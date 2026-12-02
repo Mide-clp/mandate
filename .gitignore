@@ -1,0 +1,35 @@
+# Private: plans, reasoning and agent notes never leave this machine.
+# Published: the app itself (code, config, tests, assets), README.md and LICENSE.
+/docs/
+/plans/
+/.plan/
+*.md
+!/README.md
+!/LICENSE.md
+CLAUDE.md
+AGENTS.md
+.claude/
+/fixtures/private/
+
+# Secrets and keys
+.env
+.env.*
+!.env.example
+*.key
+*-keypair.json
+/secrets/
+
+# Build output and local state
+node_modules/
+web/build/
+web/.svelte-kit/
+/dist/
+/bin/
+/tmp/
+coverage/
+test-results/
+playwright-report/
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
