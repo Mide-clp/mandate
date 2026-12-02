@@ -3,6 +3,7 @@ package wallet
 import (
 	"encoding/binary"
 	"fmt"
+	"unicode/utf8"
 )
 
 // InspectError is the inspector's refusal; Reason is a short stable code
@@ -32,6 +33,8 @@ const (
 	RefuseLookup        = "lookup"
 	RefuseSweep         = "sweep"
 	RefuseTip           = "tip"
+	RefuseMemo          = "memo"
+	RefuseSquads        = "squads"
 )
 
 // Inspect runs before every signature (the brief 5.3). It decodes the
@@ -45,7 +48,12 @@ const (
 //   - no instruction sets an authority, approves a delegate, burns, or
 //     moves SOL or tokens to an account the wallet does not own;
 //   - the one exception, with Policy.AllowSweep, is the sweep to the pinned
-//     address.
+//     address;
+//   - an SPL Memo is allowed only with Policy.MaxMemoBytes, within the cap
+//     and signed by nothing but the transaction's signers;
+//   - the Squads v4 program is allowed only with Policy.Squads, and then
+//     only to file (and, with AllowApprove, approve) a proposal for the
+//     named multisig's named vault.
 //
 // Jupiter's own instruction is allowed whole: its inner transfers are the
 // swap, which the simulation then checks against the wallet's balances.
@@ -83,6 +91,10 @@ func Inspect(tx *Transaction, tables map[PublicKey][]PublicKey, p Policy) error 
 			err = inspectToken(ix, p, selfATA)
 		case AssociatedTokenProg:
 			err = inspectATA(ix, p)
+		case MemoProgram:
+			err = inspectMemo(ix, p, m)
+		case SquadsV4Program:
+			err = inspectSquads(ix, p)
 		case p.Jupiter:
 			if p.Jupiter.IsZero() {
 				err = refuse(RefuseProgram, "no Jupiter program is pinned")
@@ -167,6 +179,24 @@ func inspectSystem(ix Instruction, p Policy, wsolATA map[PublicKey]bool, tips *i
 		return nil
 	}
 	return refuse(RefuseTransferOut, "a SOL transfer to %s, which the wallet does not own", to)
+}
+
+func inspectMemo(ix Instruction, p Policy, m *Message) error {
+	if p.MaxMemoBytes <= 0 {
+		return refuse(RefuseMemo, "memos are not allowed")
+	}
+	if len(ix.Data) > p.MaxMemoBytes {
+		return refuse(RefuseMemo, "a memo of %d bytes over the cap %d", len(ix.Data), p.MaxMemoBytes)
+	}
+	if !utf8.Valid(ix.Data) {
+		return refuse(RefuseMemo, "a memo that is not UTF-8")
+	}
+	for _, a := range ix.Accounts {
+		if !a.IsSigner || m.SignerIndex(a.PubKey) < 0 {
+			return refuse(RefuseMemo, "a memo account %s that is not a signer of the transaction", a.PubKey)
+		}
+	}
+	return nil
 }
 
 func inspectATA(ix Instruction, p Policy) error {

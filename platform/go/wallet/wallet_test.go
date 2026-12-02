@@ -501,3 +501,53 @@ func readFixture(t *testing.T, name string) []byte {
 	}
 	return b
 }
+
+// TestInspectorMemo: a memo within MaxMemoBytes signed by the wallet
+// passes; one over the cap, any memo with no cap, and a memo naming an
+// account that did not sign are refused.
+func TestInspectorMemo(t *testing.T) {
+	sg, _ := newTestSigner()
+	w := sg.PublicKey()
+	other, _ := newTestSigner()
+	p := Policy{Wallet: w, Jupiter: JupiterV6, MaxMemoBytes: 32}
+	build := func(ixs ...Instruction) *Transaction {
+		tx, err := Compile(w, ixs, Hash{1}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tx
+	}
+	ix := Memo(w, []byte("steward proposal 7"))
+	if ix.ProgramID != MemoProgram || len(ix.Accounts) != 1 || !ix.Accounts[0].IsSigner || ix.Accounts[0].IsWritable {
+		t.Fatalf("memo instruction %+v", ix)
+	}
+	for name, tx := range map[string]*Transaction{
+		"within the cap": build(ix),
+		"at the cap":     build(Memo(w, bytes.Repeat([]byte("a"), 32))),
+		"unsigned memo":  build(Instruction{ProgramID: MemoProgram, Data: []byte("no signer")}),
+	} {
+		if err := Inspect(tx, nil, p); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	noCap := p
+	noCap.MaxMemoBytes = 0
+	nonSigner := Instruction{ProgramID: MemoProgram, Data: []byte("hi"), Accounts: []AccountMeta{{PubKey: other.PublicKey()}}}
+	for name, c := range map[string]struct {
+		tx     *Transaction
+		policy Policy
+		reason string
+	}{
+		"over the cap":       {build(Memo(w, bytes.Repeat([]byte("a"), 33))), p, RefuseMemo},
+		"no cap":             {build(ix), noCap, RefuseMemo},
+		"a non-signer":       {build(nonSigner), p, RefuseMemo},
+		"not UTF-8":          {build(Memo(w, []byte{0xff, 0xfe})), p, RefuseMemo},
+		"another key signed": {build(Memo(other.PublicKey(), []byte("hi"))), p, RefuseSigners},
+	} {
+		err := Inspect(c.tx, nil, c.policy)
+		var ie *InspectError
+		if !errors.As(err, &ie) || ie.Reason != c.reason {
+			t.Errorf("%s: %v, want %s", name, err, c.reason)
+		}
+	}
+}

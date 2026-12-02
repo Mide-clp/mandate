@@ -59,6 +59,13 @@ func CloseAccount(tokenProgram, account, dest, owner PublicKey) Instruction {
 		{PubKey: account, IsWritable: true}, {PubKey: dest, IsWritable: true}, {PubKey: owner, IsSigner: true}}}
 }
 
+// Memo is an SPL Memo instruction: data is the memo's raw bytes (the
+// program wants UTF-8) and signer is the one read-only signer it verifies.
+func Memo(signer PublicKey, data []byte) Instruction {
+	return Instruction{ProgramID: MemoProgram, Data: append([]byte(nil), data...), Accounts: []AccountMeta{
+		{PubKey: signer, IsSigner: true}}}
+}
+
 // SyncNative updates a wSOL account's amount after a lamport transfer.
 func SyncNative(tokenProgram, account PublicKey) Instruction {
 	return Instruction{ProgramID: tokenProgram, Data: []byte{tokSyncNative}, Accounts: []AccountMeta{{PubKey: account, IsWritable: true}}}

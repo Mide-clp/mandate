@@ -101,7 +101,7 @@ type rig struct {
 func newRig(t *testing.T) *rig {
 	t.Helper()
 	r := &rig{store: newMem(), clk: &clock{t: time.Date(2026, 10, 11, 9, 0, 0, 0, time.UTC)}}
-	r.g = New(fakeToken, r.store).WithClock(r.clk.now)
+	r.g = New(fakeToken, r.store, console, "http://localhost:8787/").WithClock(r.clk.now)
 	mux := http.NewServeMux()
 	r.g.RegisterRoutes(mux)
 	mux.HandleFunc("POST /api/thing", r.g.Wrap(func(w http.ResponseWriter, _ *http.Request) { r.wrote++; w.WriteHeader(http.StatusNoContent) }))

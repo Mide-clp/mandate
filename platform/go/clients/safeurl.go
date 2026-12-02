@@ -16,13 +16,15 @@ var credentialNames = map[string]bool{
 	"api-key": true, "apikey": true, "api_key": true, "key": true, "token": true, "secret": true,
 	"access_token": true, "access-token": true, "accesstoken": true, "client_secret": true, "client-secret": true,
 	"auth": true, "password": true, "x-api-key": true,
+	// CoinGecko's query-string auth (the client sends the header instead).
+	"x_cg_pro_api_key": true, "x_cg_demo_api_key": true,
 }
 
 // credentialInText matches the same parameters inside free text, for error
 // messages and anything else that is not a single parseable URL. The
 // separator may be the JSON escape of an ampersand (backslash, "u0026"),
 // which encoding/json writes and the stored JSON text can carry.
-var credentialInText = regexp.MustCompile(`(?i)((?:[?&]|\\u0026)(?:api[-_]?key|x-api-key|key|token|secret|access[-_]?token|accesstoken|client[-_]?secret|auth|password)=)[^&#\s"'\\]+`)
+var credentialInText = regexp.MustCompile(`(?i)((?:[?&]|\\u0026)(?:x_cg_(?:pro|demo)_api_key|api[-_]?key|x-api-key|key|token|secret|access[-_]?token|accesstoken|client[-_]?secret|auth|password)=)[^&#\s"'\\]+`)
 
 // IsCredentialParam reports whether a query parameter name carries a credential.
 func IsCredentialParam(name string) bool { return credentialNames[strings.ToLower(name)] }

@@ -98,11 +98,33 @@ def market_of(subject: dict | None) -> str:
     return "equity" if str((subject or {}).get("kind") or "").lower() == "stock" else "crypto"
 
 
-def bundle_roles(market: str) -> tuple[tuple[str, ...], str, str]:
-    """(researchers, contrarian, synthesis) of a market's bundle."""
-    if market == "equity":
-        return EQUITY_RESEARCHERS, "contrarian_equity", "synthesis_equity"
-    return RESEARCHERS, "contrarian", "synthesis"
+@dataclass(frozen=True)
+class Team:
+    """A team's roles: the researchers that fan out, the role that waits for
+    all of them (contrarian) and the one that runs last (synthesis). An app
+    with a different team passes its own; RESEARCH_TEAMS is the research
+    app's pair."""
+    researchers: tuple[str, ...]
+    contrarian: str
+    synthesis: str
+
+    def roles(self) -> tuple[str, ...]:
+        return (*self.researchers, self.contrarian, self.synthesis)
+
+
+RESEARCH_TEAMS: dict[str, Team] = {
+    "crypto": Team(RESEARCHERS, "contrarian", "synthesis"),
+    "equity": Team(EQUITY_RESEARCHERS, "contrarian_equity", "synthesis_equity"),
+}
+
+
+def bundle_roles(market: str, teams: dict[str, Team] | None = None) -> tuple[tuple[str, ...], str, str]:
+    """(researchers, contrarian, synthesis) of a market's bundle, from the
+    app's teams (RESEARCH_TEAMS when none are passed). A market the teams do
+    not name falls back to the first team."""
+    teams = teams or RESEARCH_TEAMS
+    t = teams.get(market) or next(iter(teams.values()))
+    return t.researchers, t.contrarian, t.synthesis
 
 
 # The prompt version lock: worker/agents/versions.lock.json pins, per agent,

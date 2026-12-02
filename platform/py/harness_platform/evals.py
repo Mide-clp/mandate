@@ -41,7 +41,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from .agents import RESEARCHERS, load_registry
+from .agents import RESEARCHERS, Team, load_registry
 from .host import current
 
 
@@ -118,15 +118,19 @@ def direction_correct(direction: str, excess_pct: float, band_pct: float) -> boo
     return None
 
 
-def score_case(case: dict[str, Any], registry=None) -> dict[str, Any]:
+def score_case(case: dict[str, Any], registry=None, team: Team | None = None) -> dict[str, Any]:
     """One case's item: its status, metrics and the claim rows the Go
-    scorer reads. Never calls a model."""
+    scorer reads. Never calls a model. team names the roles (the research
+    app's crypto team when None)."""
+    researchers = team.researchers if team else RESEARCHERS
+    contrarian_role = team.contrarian if team else "contrarian"
+    synthesis_role = team.synthesis if team else "synthesis"
     SCHEMAS = current().need("schemas").SCHEMAS
     registry = registry or load_registry(overrides=False)
     item: dict[str, Any] = {"slug": case["slug"], "label": case.get("label"), "subject_id": case["slug"]}
     recorded = case.get("recorded_for") or {}
     stale = sorted(r for r, v in recorded.items() if r in registry and registry[r].agent_version != v)
-    missing = sorted(r for r in ("synthesis", "contrarian", *RESEARCHERS) if r not in (case.get("replies") or {}))
+    missing = sorted(r for r in (synthesis_role, contrarian_role, *researchers) if r not in (case.get("replies") or {}))
     if stale or missing:
         item["status"] = "needs_recording"
         item["reason"] = ("replies recorded for older prompts: " + ", ".join(f"{r} ({recorded[r]})" for r in stale)) if stale \
@@ -136,7 +140,7 @@ def score_case(case: dict[str, Any], registry=None) -> dict[str, Any]:
     usages: list[dict[str, Any]] = []
     turns = 0
     produced: dict[str, dict[str, Any]] = {}
-    for r in RESEARCHERS:
+    for r in researchers:
         out, n, u = _final(case["replies"][r])
         turns += n
         usages.append(u)
@@ -144,14 +148,14 @@ def score_case(case: dict[str, Any], registry=None) -> dict[str, Any]:
             out = SCHEMAS["RoleReport"].model_validate(out).model_dump()
             for c in out.get("claims", []):
                 produced[c["claim_id"]] = c
-    contrarian, n, u = _final(case["replies"]["contrarian"])
+    contrarian, n, u = _final(case["replies"][contrarian_role])
     turns += n
     usages.append(u)
     if contrarian is not None:
         contrarian = SCHEMAS["ContrarianReport"].model_validate(contrarian).model_dump()
         for c in contrarian.get("new_risk_claims") or []:
             produced[c["claim_id"]] = c
-    report, n, u = _final(case["replies"]["synthesis"])
+    report, n, u = _final(case["replies"][synthesis_role])
     turns += n
     usages.append(u)
     if report is None:

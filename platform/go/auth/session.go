@@ -133,7 +133,7 @@ func (g *Guard) state(s *Session) sessionOut {
 
 func (g *Guard) getSession(w http.ResponseWriter, r *http.Request) {
 	var s *Session
-	if c, err := r.Cookie(CookieName); err == nil && c.Value != "" && g.store != nil {
+	if c, err := r.Cookie(g.cookie); err == nil && c.Value != "" && g.store != nil {
 		got, err := g.store.Get(r.Context(), HashID(c.Value), g.now())
 		if err != nil {
 			writeErr(w, http.StatusServiceUnavailable, "could not check the sign-in: the database did not answer")
@@ -191,10 +191,10 @@ func (g *Guard) signIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// A browser signing in again replaces its old session.
-	if old, err := r.Cookie(CookieName); err == nil && old.Value != "" {
+	if old, err := r.Cookie(g.cookie); err == nil && old.Value != "" {
 		_ = g.store.Delete(r.Context(), HashID(old.Value))
 	}
-	http.SetCookie(w, sessionCookie(id, int(SessionTTL.Seconds()), expires))
+	http.SetCookie(w, g.sessionCookie(id, int(SessionTTL.Seconds()), expires))
 	writeJSON(w, http.StatusOK, g.state(&Session{CreatedAt: now, ExpiresAt: expires, LastUsedAt: now}))
 }
 
@@ -205,13 +205,13 @@ func (g *Guard) signOut(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusForbidden, "refused: sign out from the console's own page")
 		return
 	}
-	if c, err := r.Cookie(CookieName); err == nil && c.Value != "" && g.store != nil {
+	if c, err := r.Cookie(g.cookie); err == nil && c.Value != "" && g.store != nil {
 		if err := g.store.Delete(r.Context(), HashID(c.Value)); err != nil {
 			writeErr(w, http.StatusServiceUnavailable, "could not sign out: the database did not answer")
 			return
 		}
 	}
-	http.SetCookie(w, sessionCookie("", -1, time.Unix(0, 0)))
+	http.SetCookie(w, g.sessionCookie("", -1, time.Unix(0, 0)))
 	writeJSON(w, http.StatusOK, g.state(nil))
 }
 
@@ -220,9 +220,9 @@ func (g *Guard) signOut(w http.ResponseWriter, r *http.Request) {
 // the console is plain http on 127.0.0.1, and a Secure cookie would never be
 // sent back over http, so signing in could not work. Loopback traffic does
 // not leave the machine; if the core is ever served over https, add Secure.
-func sessionCookie(value string, maxAge int, expires time.Time) *http.Cookie {
+func (g *Guard) sessionCookie(value string, maxAge int, expires time.Time) *http.Cookie {
 	return &http.Cookie{
-		Name: CookieName, Value: value, Path: "/", MaxAge: maxAge, Expires: expires.UTC(),
+		Name: g.cookie, Value: value, Path: "/", MaxAge: maxAge, Expires: expires.UTC(),
 		HttpOnly: true, SameSite: http.SameSiteStrictMode,
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -41,6 +42,11 @@ var ErrNoFixture = errors.New("replay: no fixture")
 // of the repository unless they are synthetic.
 type ReplayTransport struct {
 	Dir string
+	// HashBody makes non-GET requests (POST, PUT, ...) with a body answer
+	// from ReplayNameBody instead of ReplayName, so JSON-RPC calls that
+	// share one URL map to one fixture per method and params. Off by
+	// default, which keeps every existing fixture name.
+	HashBody bool
 }
 
 // replayMaxName bounds a fixture name; longer names keep a readable prefix
@@ -52,7 +58,8 @@ const replayMaxName = 180
 // The scheme, so apps can record fixtures under the same names:
 //
 //  1. Start from the host (lower case, port kept) and the URL path.
-//  2. Append the query with credential parameters removed (IsCredentialParam:
+//  2. Append the query with credential parameters removed, except token=base
+//     and token=quote, which are not secrets (IsCredentialParam:
 //     api-key, key, token and the like) and the rest sorted by name, then by
 //     value, as url.Values.Encode writes it.
 //  3. Prefix the method and an underscore for anything but GET
@@ -65,7 +72,8 @@ const replayMaxName = 180
 //
 // For example GET https://pro-api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=a,b
 // maps to "pro-api.coingecko.com_api_v3_coins_markets_ids_a_2Cb_vs_currency_usd.json".
-// Request bodies are not part of the name.
+// Request bodies are not part of the name; see ReplayNameBody and
+// ReplayTransport.HashBody for that.
 func ReplayName(req *http.Request) string {
 	u := req.URL
 	var b strings.Builder
@@ -94,6 +102,53 @@ func ReplayName(req *http.Request) string {
 	return name + ".json"
 }
 
+// ReplayNameBody is ReplayName with a short hash of body added, for non-GET
+// requests (the opt-in ReplayTransport.HashBody). For GET and HEAD requests,
+// and for an empty body, it is exactly ReplayName(req).
+//
+// The hash, so apps can record fixtures under the same names:
+//
+//  1. If body is valid JSON it is canonicalised first: decoded with numbers
+//     kept as written (json.Decoder.UseNumber) and encoded again with
+//     encoding/json, which sorts object keys and drops insignificant
+//     whitespace. {"id":1, "method":"m"} and {"method":"m","id":1} hash
+//     alike. Any other body is hashed as its raw bytes.
+//  2. Take the first 12 hex digits of the SHA-256 of those bytes.
+//  3. Insert "_body-" and the digits before ".json".
+//
+// For example a JSON-RPC POST to https://rpc.example.test/ maps to
+// "POST_rpc.example.test_body-<12 hex>.json", one name per method and params.
+// The hash does not depend on time, map order or the process, so a fixture
+// recorded once replays forever. Note a JSON-RPC "id" is part of the body:
+// callers that number requests should send a fixed id when replaying.
+func ReplayNameBody(req *http.Request, body []byte) string {
+	name := ReplayName(req)
+	if req.Method == "" || req.Method == http.MethodGet || req.Method == http.MethodHead || len(body) == 0 {
+		return name
+	}
+	sum := sha256.Sum256(canonicalBody(body))
+	return strings.TrimSuffix(name, ".json") + "_body-" + hex.EncodeToString(sum[:])[:12] + ".json"
+}
+
+// canonicalBody is body re-encoded with sorted keys when it is one JSON
+// value, else body unchanged.
+func canonicalBody(body []byte) []byte {
+	dec := json.NewDecoder(bytes.NewReader(body))
+	dec.UseNumber()
+	var v any
+	if err := dec.Decode(&v); err != nil {
+		return body
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return body // trailing data: not a single JSON value
+	}
+	out, err := json.Marshal(v)
+	if err != nil {
+		return body
+	}
+	return out
+}
+
 // replayQuery is the query without credentials, sorted by name then value.
 func replayQuery(raw string) string {
 	if raw == "" {
@@ -101,13 +156,25 @@ func replayQuery(raw string) string {
 	}
 	vals, _ := url.ParseQuery(raw)
 	for k := range vals {
-		if IsCredentialParam(k) {
+		if IsCredentialParam(k) && !replayKeepsParam(k, vals[k]) {
 			delete(vals, k)
 			continue
 		}
 		sort.Strings(vals[k])
 	}
 	return vals.Encode()
+}
+
+// replayKeepsParam keeps a parameter whose name is on the credential list
+// but whose value cannot be a secret: CoinGecko's onchain OHLCV and trades
+// take token=base or token=quote, and without it the two calls would share
+// one fixture. Any other value stays out of the name.
+func replayKeepsParam(name string, values []string) bool {
+	if !strings.EqualFold(name, "token") || len(values) != 1 {
+		return false
+	}
+	v := strings.ToLower(values[0])
+	return v == "base" || v == "quote"
 }
 
 func sanitizeReplay(s string) string {
@@ -130,13 +197,25 @@ func sanitizeReplay(s string) string {
 
 // RoundTrip answers req from Dir. It never touches the network.
 func (t *ReplayTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	var reqBody []byte
 	if req.Body != nil {
+		if t.HashBody {
+			b, err := io.ReadAll(req.Body)
+			if err != nil {
+				req.Body.Close()
+				return nil, fmt.Errorf("replay: read request body: %w", err)
+			}
+			reqBody = b
+		}
 		req.Body.Close()
 	}
 	if err := req.Context().Err(); err != nil {
 		return nil, err
 	}
 	name := ReplayName(req)
+	if t.HashBody {
+		name = ReplayNameBody(req, reqBody)
+	}
 	h := http.Header{}
 	h.Set(ReplayHeader, "1")
 	h.Set(ReplayNameHeader, name)
@@ -163,12 +242,19 @@ func (t *ReplayTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	}, nil
 }
 
-// newReplayClient is a Client that answers from dir: no host limiter (no
-// vendor is called), no snapshot directory (a fixture is not evidence), its
-// own memo, and the User-Agent override of base when given.
-func newReplayClient(base *Client, dir string) *Client {
+// NewReplayClient is a Client that answers every request from dir with a
+// ReplayTransport (names from ReplayName): no host limiter (no vendor is
+// called), no snapshot directory (a fixture is not evidence), its own memo,
+// and the User-Agent override of base when given (base may be nil).
+func NewReplayClient(base *Client, dir string) *Client {
+	return NewReplayClientWith(base, &ReplayTransport{Dir: dir})
+}
+
+// NewReplayClientWith is NewReplayClient with a ReplayTransport the caller
+// configured, for example with HashBody set for JSON-RPC fixtures.
+func NewReplayClientWith(base *Client, rt *ReplayTransport) *Client {
 	c := New("")
-	c.http = &http.Client{Transport: &ReplayTransport{Dir: dir}, Timeout: 15 * time.Second}
+	c.http = &http.Client{Transport: rt, Timeout: 15 * time.Second}
 	c.noLimit = true
 	if base != nil {
 		c.UserAgent = base.UserAgent

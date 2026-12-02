@@ -1,0 +1,145 @@
+{
+  "$description": "Example brand for Tare, a starting point in its direction (a measuring instrument and a trade blotter): night by default, violet accent (hue 300) for cost and the primary action, a narrow grotesk face, square corners, dense measures. Tare owns its real brand/brand.tokens.json; this file only shows and tests the mechanism. Build: node scripts/build-tokens.mjs --out <dir> --brand examples/tare.brand.json --brand-fonts <dir with placeholder-grotesk-var.woff2> --fonts <dir>",
+  "theme": {
+    "default": "night"
+  },
+  "fonts": {
+    "shared": true,
+    "faces": [
+      {
+        "family": "Placeholder Grotesk",
+        "file": "placeholder-grotesk-var.woff2",
+        "weight": "100 900"
+      }
+    ]
+  },
+  "font": {
+    "sans": {
+      "$value": [
+        "Placeholder Grotesk",
+        "Inter",
+        "system-ui",
+        "sans-serif"
+      ]
+    }
+  },
+  "radius": {
+    "md": {
+      "$value": "2px"
+    },
+    "lg": {
+      "$value": "2px"
+    }
+  },
+  "space": {
+    "gutter": {
+      "$value": "{size.3}"
+    },
+    "page": {
+      "$value": "{size.6}"
+    }
+  },
+  "layout": {
+    "content-max": {
+      "$value": "1600px"
+    },
+    "figure": {
+      "$value": "720px",
+      "$description": "Width of the primary price figure."
+    },
+    "notes": {
+      "$value": "280px",
+      "$description": "Width of the docked swap drawer."
+    }
+  },
+  "paper": {
+    "color": {
+      "accent": {
+        "1": {
+          "$value": "oklch(0.985 0.006 300)"
+        },
+        "2": {
+          "$value": "oklch(0.97 0.011 300)"
+        },
+        "3": {
+          "$value": "oklch(0.95 0.019 300)"
+        },
+        "4": {
+          "$value": "oklch(0.925 0.028 300)"
+        },
+        "5": {
+          "$value": "oklch(0.9 0.038 300)"
+        },
+        "6": {
+          "$value": "oklch(0.86 0.052 300)"
+        },
+        "7": {
+          "$value": "oklch(0.6 0.095 300)"
+        },
+        "8": {
+          "$value": "oklch(0.53 0.114 300)"
+        },
+        "9": {
+          "$value": "oklch(0.5 0.13 300)"
+        },
+        "10": {
+          "$value": "oklch(0.43 0.12 300)"
+        },
+        "11": {
+          "$value": "oklch(0.44 0.12 300)"
+        },
+        "12": {
+          "$value": "oklch(0.28 0.07 300)"
+        }
+      }
+    }
+  },
+  "night": {
+    "color": {
+      "accent": {
+        "1": {
+          "$value": "oklch(0.19 0.011 300)"
+        },
+        "2": {
+          "$value": "oklch(0.22 0.019 300)"
+        },
+        "3": {
+          "$value": "oklch(0.26 0.033 300)"
+        },
+        "4": {
+          "$value": "oklch(0.29 0.043 300)"
+        },
+        "5": {
+          "$value": "oklch(0.32 0.052 300)"
+        },
+        "6": {
+          "$value": "oklch(0.36 0.067 300)"
+        },
+        "7": {
+          "$value": "oklch(0.54 0.095 300)"
+        },
+        "8": {
+          "$value": "oklch(0.6 0.105 300)"
+        },
+        "9": {
+          "$value": "oklch(0.55 0.13 300)"
+        },
+        "10": {
+          "$value": "oklch(0.5 0.12 300)"
+        },
+        "11": {
+          "$value": "oklch(0.78 0.1 300)"
+        },
+        "12": {
+          "$value": "oklch(0.9 0.028 300)"
+        }
+      },
+      "neutral": {
+        "1": {
+          "$value": "oklch(0.150 0.005 260)",
+          "$description": "A deeper graphite ground."
+        }
+      }
+    }
+  }
+}

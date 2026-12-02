@@ -1,0 +1,218 @@
+package clients
+
+import (
+	"context"
+	"encoding/json"
+	"net/url"
+	"strconv"
+	"strings"
+)
+
+// CoinGecko market endpoints (C6). Paths, parameters and shapes follow
+// docs.coingecko.com/reference: simple-price, simple-token-price,
+// coins-id-market-chart, coins-top-gainers-losers and insights.
+
+// CGSimplePrices is /simple/price and /simple/token_price: coin id (or
+// contract address) to fields. The field names are the currency ("usd")
+// and, when asked for, "usd_market_cap", "usd_24h_vol", "usd_24h_change"
+// and "last_updated_at" (UNIX seconds). A value CoinGecko sends as null
+// (a stale 24h change) is nil.
+type CGSimplePrices map[string]map[string]*float64
+
+// Price is the value of field for key, and whether it was present and not null.
+func (p CGSimplePrices) Price(key, field string) (float64, bool) {
+	v := p[key][field]
+	if v == nil {
+		return 0, false
+	}
+	return *v, true
+}
+
+// CGSimpleMax is the most ids or contract addresses one simple price call
+// takes (the docs give 515).
+const CGSimpleMax = 515
+
+// SimplePrice is GET /simple/price for coin ids in vsCurrencies (nil means
+// usd). q adds the optional parameters as the docs name them
+// (include_market_cap, include_24hr_vol, include_24hr_change,
+// include_last_updated_at, precision); it may be nil.
+func (g *CoinGecko) SimplePrice(ctx context.Context, ids, vsCurrencies []string, q url.Values) (CGSimplePrices, *Resp, error) {
+	v := cloneValues(q)
+	v.Set("ids", strings.Join(ids, ","))
+	v.Set("vs_currencies", joinOr(vsCurrencies, "usd"))
+	var out CGSimplePrices
+	r, err := g.get(ctx, "/simple/price", v, &out)
+	return out, r, err
+}
+
+// SimpleTokenPrice is GET /simple/token_price/{platform} for contract
+// addresses on one asset platform ("solana", "ethereum"), keyed in the
+// reply by address. vsCurrencies nil means usd; q as for SimplePrice.
+func (g *CoinGecko) SimpleTokenPrice(ctx context.Context, platform string, addresses, vsCurrencies []string, q url.Values) (CGSimplePrices, *Resp, error) {
+	v := cloneValues(q)
+	v.Set("contract_addresses", strings.Join(addresses, ","))
+	v.Set("vs_currencies", joinOr(vsCurrencies, "usd"))
+	var out CGSimplePrices
+	r, err := g.get(ctx, "/simple/token_price/"+url.PathEscape(platform), v, &out)
+	return out, r, err
+}
+
+// CGMarketChartOpts are the /coins/{id}/market_chart parameters.
+type CGMarketChartOpts struct {
+	VsCurrency string // default usd
+	Days       string // a number of days or "max"; default 1
+	Interval   string // "", 5m, hourly or daily ("" is automatic granularity)
+	Precision  string // decimal places, or "full"
+}
+
+// MarketChartWith is GET /coins/{id}/market_chart: [ms, value] pairs of
+// price, market cap and volume.
+func (g *CoinGecko) MarketChartWith(ctx context.Context, id string, o CGMarketChartOpts) (*CGChart, *Resp, error) {
+	v := url.Values{}
+	v.Set("vs_currency", orDefault(o.VsCurrency, "usd"))
+	v.Set("days", orDefault(o.Days, "1"))
+	setIf(v, "interval", o.Interval)
+	setIf(v, "precision", o.Precision)
+	var out CGChart
+	r, err := g.get(ctx, "/coins/"+url.PathEscape(id)+"/market_chart", v, &out)
+	return &out, r, err
+}
+
+// CGMover is one top gainer or loser. Figures holds every numeric field,
+// named by the vs_currency and window: "usd", "usd_24h_vol",
+// "usd_24h_change", "usd_7d_change" (nil when CoinGecko sends null).
+type CGMover struct {
+	ID            string
+	Symbol        string
+	Name          string
+	Image         string
+	MarketCapRank *int
+	Figures       map[string]*float64
+}
+
+// UnmarshalJSON reads the named fields and keeps every other one as a figure.
+func (m *CGMover) UnmarshalJSON(b []byte) error {
+	var raw map[string]json.RawMessage
+	if err := json.Unmarshal(b, &raw); err != nil {
+		return err
+	}
+	*m = CGMover{Figures: map[string]*float64{}}
+	for k, v := range raw {
+		var err error
+		switch k {
+		case "id":
+			err = json.Unmarshal(v, &m.ID)
+		case "symbol":
+			err = json.Unmarshal(v, &m.Symbol)
+		case "name":
+			err = json.Unmarshal(v, &m.Name)
+		case "image":
+			err = json.Unmarshal(v, &m.Image)
+		case "market_cap_rank":
+			err = json.Unmarshal(v, &m.MarketCapRank)
+		default:
+			var f *float64
+			if json.Unmarshal(v, &f) == nil {
+				m.Figures[k] = f
+			}
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// CGTopMovers is /coins/top_gainers_losers.
+type CGTopMovers struct {
+	TopGainers []CGMover `json:"top_gainers"`
+	TopLosers  []CGMover `json:"top_losers"`
+}
+
+// TopGainersLosers is GET /coins/top_gainers_losers (Analyst plan and up).
+// vsCurrency defaults to usd, duration to 24h (1h, 24h, 7d, 14d, 30d, 60d,
+// 1y). q adds top_coins and price_change_percentage; it may be nil.
+func (g *CoinGecko) TopGainersLosers(ctx context.Context, vsCurrency, duration string, q url.Values) (*CGTopMovers, *Resp, error) {
+	v := cloneValues(q)
+	v.Set("vs_currency", orDefault(vsCurrency, "usd"))
+	setIf(v, "duration", duration)
+	var out CGTopMovers
+	r, err := g.get(ctx, "/coins/top_gainers_losers", v, &out)
+	return &out, r, err
+}
+
+// CGInsight is one coin insight.
+type CGInsight struct {
+	Title          string   `json:"title"`
+	Description    string   `json:"description"`
+	RelatedCoinIDs []string `json:"related_coin_ids"`
+	PostedAt       string   `json:"posted_at"` // RFC 3339
+}
+
+// CGInsightsOpts are the /insights parameters; zero values are left out.
+type CGInsightsOpts struct {
+	Page    int    // 1 to 20
+	PerPage int    // 1 to 20
+	CoinID  string // only this coin
+	From    string // YYYY-MM-DD
+	To      string // YYYY-MM-DD
+}
+
+// Insights is GET /insights, the latest coin insights (Analyst plan and up).
+func (g *CoinGecko) Insights(ctx context.Context, o CGInsightsOpts) ([]CGInsight, *Resp, error) {
+	v := url.Values{}
+	setInt(v, "page", o.Page)
+	setInt(v, "per_page", o.PerPage)
+	setIf(v, "coin_id", o.CoinID)
+	setIf(v, "from", o.From)
+	setIf(v, "to", o.To)
+	var out []CGInsight
+	r, err := g.get(ctx, "/insights", v, &out)
+	return out, r, err
+}
+
+func cloneValues(q url.Values) url.Values {
+	v := url.Values{}
+	for k, vs := range q {
+		v[k] = append([]string(nil), vs...)
+	}
+	return v
+}
+
+func joinOr(s []string, def string) string {
+	if len(s) == 0 {
+		return def
+	}
+	return strings.Join(s, ",")
+}
+
+func orDefault(s, def string) string {
+	if s == "" {
+		return def
+	}
+	return s
+}
+
+func setIf(v url.Values, k, s string) {
+	if s != "" {
+		v.Set(k, s)
+	}
+}
+
+func setInt(v url.Values, k string, n int) {
+	if n != 0 {
+		v.Set(k, strconv.Itoa(n))
+	}
+}
+
+func setBool(v url.Values, k string, b bool) {
+	if b {
+		v.Set(k, "true")
+	}
+}
+
+func setFloat(v url.Values, k string, f float64) {
+	if f != 0 {
+		v.Set(k, strconv.FormatFloat(f, 'f', -1, 64))
+	}
+}
