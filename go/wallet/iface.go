@@ -237,4 +237,24 @@ type Policy struct {
 	// is allowed. Empty refuses every tip.
 	TipAccounts    []PublicKey
 	MaxTipLamports uint64
+	// MaxMemoBytes lets an SPL Memo instruction of at most this many bytes
+	// through, signed by nothing but the transaction's signers; 0 refuses
+	// every memo.
+	MaxMemoBytes int
+	// Squads lets the wallet file proposals to one Squads v4 multisig's
+	// vault (vault_transaction_create, proposal_create and, with
+	// AllowApprove, proposal_approve); nil refuses the Squads program.
+	Squads *SquadsPolicy
+}
+
+// SquadsPolicy names the one Squads v4 multisig and vault the wallet may
+// file proposals for.
+type SquadsPolicy struct {
+	// Multisig is the multisig account.
+	Multisig PublicKey
+	// VaultIndex picks the vault PDA (seeds "multisig", multisig, "vault",
+	// vault index); a vault transaction must be for this vault.
+	VaultIndex uint8
+	// AllowApprove lets the wallet, as a member, approve a proposal.
+	AllowApprove bool
 }

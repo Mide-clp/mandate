@@ -1,0 +1,106 @@
+{
+  "$description": "Example brand for Half-Life, a starting point in its direction (a printed scientific atlas): paper by default, a serif text face from system fonts (no font files), amber accent from the warning ladder by reference, a larger body size, a reading column near 680 px and a margin notes column. Half-Life owns its real brand/brand.tokens.json; this file only shows and tests the mechanism.",
+  "theme": {
+    "default": "paper"
+  },
+  "fonts": {
+    "shared": true
+  },
+  "font": {
+    "serif": {
+      "$value": [
+        "Iowan Old Style",
+        "Georgia",
+        "Times New Roman",
+        "serif"
+      ],
+      "$description": "Reading face for long text."
+    }
+  },
+  "color": {
+    "accent": {
+      "1": {
+        "$value": "{color.warning.1}"
+      },
+      "2": {
+        "$value": "{color.warning.2}"
+      },
+      "3": {
+        "$value": "{color.warning.3}"
+      },
+      "4": {
+        "$value": "{color.warning.4}"
+      },
+      "5": {
+        "$value": "{color.warning.5}"
+      },
+      "6": {
+        "$value": "{color.warning.6}"
+      },
+      "7": {
+        "$value": "{color.warning.7}"
+      },
+      "8": {
+        "$value": "{color.warning.8}"
+      },
+      "9": {
+        "$value": "{color.warning.9}"
+      },
+      "10": {
+        "$value": "{color.warning.10}"
+      },
+      "11": {
+        "$value": "{color.warning.11}"
+      },
+      "12": {
+        "$value": "{color.warning.12}"
+      }
+    }
+  },
+  "text": {
+    "body": {
+      "$value": "16px"
+    },
+    "body-lh": {
+      "$value": "26px"
+    }
+  },
+  "radius": {
+    "md": {
+      "$value": "2px"
+    },
+    "lg": {
+      "$value": "4px"
+    }
+  },
+  "layout": {
+    "prose": {
+      "$value": "680px"
+    },
+    "notes": {
+      "$value": "240px",
+      "$description": "Width of the margin notes column."
+    }
+  },
+  "paper": {
+    "color": {
+      "neutral": {
+        "1": {
+          "$value": "oklch(0.990 0.004 240)",
+          "$description": "A cool white page."
+        }
+      }
+    },
+    "solid": {
+      "contrast": {
+        "$value": "{color.neutral.12}",
+        "$description": "Dark ink on the amber fill: white on amber falls under 4.5:1."
+      },
+      "accent": {
+        "contrast": {
+          "$value": "{color.neutral.12}"
+        }
+      }
+    }
+  }
+}

@@ -173,6 +173,14 @@ var (
 	JupiterV6 = MustKey("JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4")
 	// WrappedSOL is the native mint.
 	WrappedSOL = MustKey("So11111111111111111111111111111111111111112")
+	// MemoProgram is the SPL Memo program (the current deployment, called
+	// Memo v2 in the SPL docs and v3 in solana-program/memo's interface
+	// crate; Memo1UhkJ... is the legacy v1). It checks the data is UTF-8
+	// and that every account given signed the transaction.
+	MemoProgram = MustKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr")
+	// SquadsV4Program is the Squads v4 multisig program (declare_id! in
+	// Squads-Protocol/v4 programs/squads_multisig_program/src/lib.rs).
+	SquadsV4Program = MustKey("SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf")
 )
 
 // Ed25519 field arithmetic for the off curve test a program derived

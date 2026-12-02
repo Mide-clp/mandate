@@ -1,6 +1,7 @@
 // Package migrations is the platform's base migration folder: on an empty
 // database it creates the tables the platform's own Go code reads (settings
-// with the kill_switch row, loop_runs, api_calls, console_sessions). Apps
+// with the kill_switch row, loop_runs, api_calls, console_sessions) and
+// stream_rows for go/stream. Apps
 // apply it before their own folder:
 //
 //	db.MigrateWith(ctx, pool, db.Options{}, migrations.Folder, app.Folder)

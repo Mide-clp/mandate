@@ -1,0 +1,119 @@
+{
+  "$description": "Example brand for Steward, a starting point in its direction (a charter, a governed and signed document): paper by default, teal accent (hue 182) for actions, a larger body size, medium radius, a two-pane reading view with a docked evidence pane. Steward owns its real brand/brand.tokens.json; this file only shows and tests the mechanism.",
+  "theme": {
+    "default": "paper"
+  },
+  "fonts": {
+    "shared": true
+  },
+  "text": {
+    "body": {
+      "$value": "16px"
+    },
+    "body-lh": {
+      "$value": "26px"
+    }
+  },
+  "radius": {
+    "md": {
+      "$value": "8px"
+    },
+    "lg": {
+      "$value": "12px"
+    }
+  },
+  "layout": {
+    "clause": {
+      "$value": "640px",
+      "$description": "Width of the clause pane."
+    },
+    "evidence": {
+      "$value": "420px",
+      "$description": "Width of the docked evidence pane."
+    }
+  },
+  "paper": {
+    "color": {
+      "accent": {
+        "1": {
+          "$value": "oklch(0.985 0.006 182)"
+        },
+        "2": {
+          "$value": "oklch(0.97 0.011 182)"
+        },
+        "3": {
+          "$value": "oklch(0.95 0.019 182)"
+        },
+        "4": {
+          "$value": "oklch(0.925 0.028 182)"
+        },
+        "5": {
+          "$value": "oklch(0.9 0.038 182)"
+        },
+        "6": {
+          "$value": "oklch(0.86 0.052 182)"
+        },
+        "7": {
+          "$value": "oklch(0.6 0.095 182)"
+        },
+        "8": {
+          "$value": "oklch(0.53 0.094 182)"
+        },
+        "9": {
+          "$value": "oklch(0.5 0.089 182)"
+        },
+        "10": {
+          "$value": "oklch(0.43 0.077 182)"
+        },
+        "11": {
+          "$value": "oklch(0.44 0.078 182)"
+        },
+        "12": {
+          "$value": "oklch(0.28 0.05 182)"
+        }
+      }
+    }
+  },
+  "night": {
+    "color": {
+      "accent": {
+        "1": {
+          "$value": "oklch(0.19 0.011 182)"
+        },
+        "2": {
+          "$value": "oklch(0.22 0.019 182)"
+        },
+        "3": {
+          "$value": "oklch(0.26 0.033 182)"
+        },
+        "4": {
+          "$value": "oklch(0.29 0.043 182)"
+        },
+        "5": {
+          "$value": "oklch(0.32 0.052 182)"
+        },
+        "6": {
+          "$value": "oklch(0.36 0.064 182)"
+        },
+        "7": {
+          "$value": "oklch(0.54 0.095 182)"
+        },
+        "8": {
+          "$value": "oklch(0.6 0.105 182)"
+        },
+        "9": {
+          "$value": "oklch(0.52 0.092 182)"
+        },
+        "10": {
+          "$value": "oklch(0.5 0.089 182)"
+        },
+        "11": {
+          "$value": "oklch(0.78 0.1 182)"
+        },
+        "12": {
+          "$value": "oklch(0.9 0.028 182)"
+        }
+      }
+    }
+  }
+}

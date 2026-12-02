@@ -57,9 +57,9 @@ test('a brand that changes nothing gives the plain build (plus the theme default
   assert.equal(b.fonts.split('\n').slice(1).join('\n'), plain.fonts.split('\n').slice(1).join('\n'));
 });
 
-test('instrument example: night default, overrides, additions, references, fonts', () => {
+test('tare example: night default, overrides, additions, references, fonts', () => {
   const fontsOut = join(tmp, 'inst-fonts');
-  const b = run('inst', '--brand', join(here, 'examples', 'instrument.brand.json'), '--brand-fonts', brandFontsDir, '--fonts', fontsOut);
+  const b = run('inst', '--brand', join(here, 'examples', 'tare.brand.json'), '--brand-fonts', brandFontsDir, '--fonts', fontsOut);
   const root = block(b.css, ':root'), paperBlk = block(b.css, ':root[data-theme="paper"]');
   // theme default: night on :root, paper under its attribute, no night block, machine-readable in CSS and JSON
   assert.ok(paperBlk, 'paper block');
@@ -75,36 +75,52 @@ test('instrument example: night default, overrides, additions, references, fonts
   // shared overrides and additions in both themes
   for (const t of ['paper', 'night']) {
     const j = b.json[t];
-    assert.equal(j.radius.md, '4px');
+    assert.equal(j.radius.md, '2px');
     assert.equal(j.layout.figure, '720px');
     assert.equal(j.layout.notes, '280px');
     assert.equal(j.layout.prose, plain.json[t].layout.prose);
     assert.match(j.font.sans, /^'Placeholder Grotesk', Inter/);
     assert.equal(j.space.gutter, j.size['3']); // a brand reference to a platform token
-    assert.equal(j.color.accent['9'], plain.json[t].color.success['9']); // accent ladder resolves per theme
-    assert.equal(j.solid.DEFAULT, plain.json[t].color.success['9']); // and every token over it follows
+    assert.match(j.color.accent['9'], / 300\)$/); // a per-theme violet ladder
+    assert.notEqual(j.color.accent['9'], plain.json[t].color.accent['9']);
+    assert.equal(j.solid.DEFAULT, j.color.accent['9']); // and every token over it follows
   }
   assert.equal(decl(root, 'layout-figure'), '720px');
   // fonts: shared and brand faces, all copied
   assert.match(b.fonts, /font-family: "Placeholder Grotesk";[^}]*url\(\/fonts\/placeholder-grotesk-var\.woff2\)/);
   assert.match(b.fonts, /font-family: "Inter"/);
   assert.deepEqual(readdirSync(fontsOut).sort(), ['inter-4.1-latin.woff2', 'jetbrains-mono-2.304-latin.woff2', 'placeholder-grotesk-var.woff2']);
-  const c = spawnSync(process.execPath, [contrast, join(b.out, 'tokens.json'), '--brand', join(here, 'examples', 'instrument.brand.json')], { encoding: 'utf8' });
+  const c = spawnSync(process.execPath, [contrast, join(b.out, 'tokens.json'), '--brand', join(here, 'examples', 'tare.brand.json')], { encoding: 'utf8' });
   assert.equal(c.status, 0, c.stderr + c.stdout);
 });
 
-test('ledger example: paper default, new serif token, paper-only override, no font files', () => {
-  const b = run('ledger', '--brand', join(here, 'examples', 'ledger.brand.json'));
+test('half-life example: paper default, new serif token, paper-only override, no font files', () => {
+  const b = run('ledger', '--brand', join(here, 'examples', 'half-life.brand.json'));
   assert.ok(block(b.css, ':root[data-theme="night"]'));
   assert.equal(block(b.css, ':root[data-theme="paper"]'), null);
   assert.equal(decl(block(b.css, ':root'), 'theme-default'), 'paper');
   assert.equal(b.json.default, 'paper');
   assert.match(decl(block(b.css, ':root'), 'font-serif'), /^'Iowan Old Style', Georgia/);
   assert.equal(b.json.paper.text.body, '16px');
-  assert.equal(b.json.paper.bg.app, 'oklch(0.990 0.006 85)');
+  assert.equal(b.json.paper.bg.app, 'oklch(0.990 0.004 240)');
+  assert.equal(b.json.paper.layout.prose, '680px');
+  for (const t of ['paper', 'night']) assert.equal(b.json[t].color.accent['9'], plain.json[t].color.warning['9']); // amber by reference
   assert.equal(b.json.night.bg.app, plain.json.night.bg.app);
   assert.ok(!existsSync(join(b.out, 'fonts')));
-  const c = spawnSync(process.execPath, [contrast, join(b.out, 'tokens.json'), '--brand', join(here, 'examples', 'ledger.brand.json')], { encoding: 'utf8' });
+  const c = spawnSync(process.execPath, [contrast, join(b.out, 'tokens.json'), '--brand', join(here, 'examples', 'half-life.brand.json')], { encoding: 'utf8' });
+  assert.equal(c.status, 0, c.stderr + c.stdout);
+});
+
+test('steward example: paper default, teal accent in both themes, new pane measures', () => {
+  const b = run('steward', '--brand', join(here, 'examples', 'steward.brand.json'));
+  assert.equal(b.json.default, 'paper');
+  assert.ok(block(b.css, ':root[data-theme="night"]'));
+  for (const t of ['paper', 'night']) {
+    assert.match(b.json[t].color.accent['9'], / 182\)$/);
+    assert.equal(b.json[t].radius.md, '8px');
+    assert.equal(b.json[t].layout.evidence, '420px');
+  }
+  const c = spawnSync(process.execPath, [contrast, join(b.out, 'tokens.json'), '--brand', join(here, 'examples', 'steward.brand.json')], { encoding: 'utf8' });
   assert.equal(c.status, 0, c.stderr + c.stdout);
 });
 

@@ -55,7 +55,7 @@ func NewCoinGeckoProReplay(c *Client, key, fixturesDir string) *CoinGecko {
 	if key != "" || fixturesDir == "" {
 		return NewCoinGeckoPro(c, key)
 	}
-	g := NewCoinGeckoPro(newReplayClient(c, fixturesDir), "")
+	g := NewCoinGeckoPro(NewReplayClient(c, fixturesDir), "")
 	g.replayDir = fixturesDir
 	return g
 }
@@ -78,6 +78,61 @@ func (g *CoinGecko) headers() map[string]string {
 		return map[string]string{"x-cg-pro-api-key": g.key}
 	}
 	return map[string]string{"x-cg-demo-api-key": g.key}
+}
+
+// Get fetches any CoinGecko endpoint on this client's host and decodes the
+// body into out (out may be nil), with the same auth header, limiter, memo,
+// snapshot store and replay transport as the built-in methods.
+//
+// pathAndQuery is relative to the host and starts with /api/v3/...
+// ("/api/v3/onchain/networks/solana/dexes?page=2"); a path without the
+// /api/v3 prefix ("/onchain/categories", "simple/price?ids=bitcoin") gets it
+// added. Absolute URLs are refused, and so is a credential in the query
+// (x_cg_pro_api_key and the names IsCredentialParam reports): the key only
+// ever travels in the header, never in a URL that could be stored.
+func (g *CoinGecko) Get(ctx context.Context, pathAndQuery string, out any) (*Resp, error) {
+	u, err := g.apiURL(pathAndQuery)
+	if err != nil {
+		return nil, err
+	}
+	return g.c.GetJSON(ctx, u, g.headers(), out)
+}
+
+// apiURL is the full URL for a path relative to the host, with /api/v3
+// added when missing.
+func (g *CoinGecko) apiURL(pathAndQuery string) (string, error) {
+	p := strings.TrimSpace(pathAndQuery)
+	if p == "" || strings.Contains(p, "://") || strings.HasPrefix(p, "//") {
+		return "", fmt.Errorf("coingecko: Get takes a path relative to the host, got %q", SafeURL(p))
+	}
+	if !strings.HasPrefix(p, "/") {
+		p = "/" + p
+	}
+	if p != "/api/v3" && !strings.HasPrefix(p, "/api/v3/") && !strings.HasPrefix(p, "/api/v3?") {
+		p = "/api/v3" + p
+	}
+	if i := strings.IndexByte(p, '?'); i >= 0 {
+		q, err := url.ParseQuery(p[i+1:])
+		if err != nil {
+			return "", fmt.Errorf("coingecko: bad query in %q: %w", SafeURL(g.root()+p), err)
+		}
+		for k := range q {
+			if IsCredentialParam(k) {
+				return "", fmt.Errorf("coingecko: credential parameter %q in the URL; the key is sent as a header", k)
+			}
+		}
+	}
+	return g.root() + p, nil
+}
+
+// get is Get for the built-in methods: path below /api/v3 plus a query,
+// encoded sorted by name (url.Values.Encode).
+func (g *CoinGecko) get(ctx context.Context, path string, q url.Values, out any) (*Resp, error) {
+	u := g.root() + "/api/v3" + path
+	if enc := q.Encode(); enc != "" {
+		u += "?" + enc
+	}
+	return g.c.GetJSON(ctx, u, g.headers(), out)
 }
 
 // KeyUsage is the Pro key's plan and monthly credit use (GET /api/v3/key).
@@ -287,12 +342,10 @@ type CGChart struct {
 	TotalVolumes [][2]float64 `json:"total_volumes"`
 }
 
-// MarketChart is a coin's last days of daily data (the Demo key allows 365).
+// MarketChart is a coin's last days of daily USD data (the Demo key allows
+// 365). MarketChartWith takes the other currencies, intervals and "max".
 func (g *CoinGecko) MarketChart(ctx context.Context, id string, days int) (*CGChart, *Resp, error) {
-	var out CGChart
-	u := g.root() + "/api/v3/coins/" + url.PathEscape(id) + "/market_chart?vs_currency=usd&interval=daily&days=" + strconv.Itoa(days)
-	r, err := g.c.GetJSON(ctx, u, g.headers(), &out)
-	return &out, r, err
+	return g.MarketChartWith(ctx, id, CGMarketChartOpts{Days: strconv.Itoa(days), Interval: "daily"})
 }
 
 // CGCoinCategories is the category names CoinGecko gives a coin.

@@ -1,8 +1,10 @@
 """The price table the worker prices calls with. The Go core owns it
 (platform/go/ledger/prices/<version>.json, served at GET
 /api/prices/current); the copy beside this file is a byte-identical
-fallback kept in step by `make prices-sync`. The worker asks the core once
-at start and falls back to the highest version filename here."""
+fallback kept in step by `make prices-sync`. When CORE_URL is set the
+worker asks that core once at start; without it, or when the core does not
+answer, it uses the highest version filename here. There is no default
+address: each app names its own core."""
 from __future__ import annotations
 
 import json
@@ -11,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 HERE = Path(__file__).resolve().parent
-CORE_URL = os.environ.get("CORE_URL", "http://core:8787")
+CORE_URL = os.environ.get("CORE_URL", "")
 
 _table: dict[str, Any] | None = None
 
@@ -31,7 +33,10 @@ def embedded() -> dict[str, Any]:
     return load_version(vs[-1])
 
 
-def fetch_current(url: str = CORE_URL, timeout: float = 3.0) -> dict[str, Any] | None:
+def fetch_current(url: str | None = None, timeout: float = 3.0) -> dict[str, Any] | None:
+    url = CORE_URL if url is None else url
+    if not url:
+        return None
     try:
         import httpx
         r = httpx.get(f"{url}/api/prices/current", timeout=timeout)

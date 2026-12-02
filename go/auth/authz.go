@@ -3,7 +3,7 @@
 //
 //   - the bearer token (Authorization: Bearer <core_token>), compared in
 //     constant time; this is how scripts and curl write, or
-//   - a signed-in browser: a valid, unexpired harness_session cookie AND an
+//   - a signed-in browser: a valid, unexpired session cookie AND an
 //     Origin header (or, when the browser sent none, the Referer's origin)
 //     that is the console's own address. The Origin rule is the CSRF guard
 //     for cookie writes: another site can make a browser send the cookie,
@@ -28,40 +28,50 @@ import (
 	"time"
 )
 
-// CookieName is the session cookie the console's browser holds.
-const CookieName = "harness_session"
+// CookieName is the default session cookie name. Cookies are scoped by host,
+// not port, so apps sharing a host (localhost in development) must each set
+// their own with WithCookieName.
+const CookieName = "longtail_session"
 
 // SessionTTL is how long a sign-in lasts (operator decision: 7 days). Using a
 // session does not extend it.
 const SessionTTL = 7 * 24 * time.Hour
-
-// DefaultOrigins are the addresses the console is served from. The core
-// listens on 127.0.0.1:8787 only; both spellings of loopback are accepted.
-var DefaultOrigins = []string{"http://127.0.0.1:8787", "http://localhost:8787"}
 
 // Guard decides whether a write may proceed.
 type Guard struct {
 	token   string
 	store   Store
 	origins map[string]bool
+	cookie  string
 	limit   *limiter
 	now     func() time.Time
 }
 
-// New builds the guard for the core: the bearer token and the session store.
-// HARNESS_CONSOLE_ORIGINS (comma separated, e.g. http://localhost:5173 for
-// the Vite dev server's proxy) adds origins beside the two defaults.
-func New(token string, store Store) *Guard {
-	g := &Guard{token: token, store: store, origins: map[string]bool{}, limit: newLimiter(5, time.Minute), now: time.Now}
-	for _, o := range DefaultOrigins {
-		g.origins[o] = true
-	}
-	for _, o := range strings.Split(os.Getenv("HARNESS_CONSOLE_ORIGINS"), ",") {
+// New builds the guard: the bearer token, the session store and the origins
+// the app's console page is served from (for example
+// "http://127.0.0.1:8080"). There is no default: a guard with no origins
+// refuses every signed-in write, and a bearer write still works. Trailing
+// slashes are ignored. OriginsFromEnv reads a comma-separated list.
+func New(token string, store Store, origins ...string) *Guard {
+	g := &Guard{token: token, store: store, origins: map[string]bool{}, cookie: CookieName, limit: newLimiter(5, time.Minute), now: time.Now}
+	for _, o := range origins {
 		if o = strings.TrimRight(strings.TrimSpace(o), "/"); o != "" {
 			g.origins[o] = true
 		}
 	}
 	return g
+}
+
+// OriginsFromEnv splits the comma-separated origins in the named
+// environment variable (the app picks the name, e.g. TARE_CONSOLE_ORIGINS).
+func OriginsFromEnv(name string) []string {
+	var out []string
+	for _, o := range strings.Split(os.Getenv(name), ",") {
+		if o = strings.TrimRight(strings.TrimSpace(o), "/"); o != "" {
+			out = append(out, o)
+		}
+	}
+	return out
 }
 
 // Bearer is a guard with no session store: only the bearer token writes.
@@ -70,6 +80,17 @@ func Bearer(token string) *Guard { return New(token, nil) }
 
 // WithClock replaces the clock (tests).
 func (g *Guard) WithClock(now func() time.Time) *Guard { g.now = now; return g }
+
+// WithCookieName sets the session cookie's name (e.g. "tare_session").
+func (g *Guard) WithCookieName(name string) *Guard {
+	if name != "" {
+		g.cookie = name
+	}
+	return g
+}
+
+// Cookie is the session cookie's name.
+func (g *Guard) Cookie() string { return g.cookie }
 
 // TokenMatches reports whether got is the configured token, in constant time.
 // Both sides are hashed first so the compare does not leak the length either.
@@ -136,7 +157,7 @@ func (g *Guard) Check(r *http.Request) *Denial {
 	if g.TokenMatches(bearerOf(r)) {
 		return nil
 	}
-	c, err := r.Cookie(CookieName)
+	c, err := r.Cookie(g.cookie)
 	if err != nil || c.Value == "" || g.store == nil {
 		return &Denial{http.StatusUnauthorized, "not signed in: sign in on the console or send the bearer token"}
 	}

@@ -63,7 +63,7 @@ func (s Snapshots) Save(u string, body []byte) (hash, path string, err error) {
 // the gated vendor transport, Jupiter, Jito and the websocket handshake).
 // Apps set it once at start, before the first request, to name themselves:
 //
-//	clients.UserAgent = "fillproof/0.1"
+//	clients.UserAgent = "tare/0.1"
 //
 // A Client's own UserAgent field, or VendorOptions.UserAgent, overrides it
 // for that client only.
