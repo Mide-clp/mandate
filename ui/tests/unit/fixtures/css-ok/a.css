@@ -1,0 +1,4 @@
+:root{--motion-fast:80ms;--motion-fill:260ms}
+.a{transition:scale var(--motion-fast) ease}
+.b{animation:1.8s linear infinite scan-drift}
+@keyframes scan-drift{to{background-position:0 6px}}

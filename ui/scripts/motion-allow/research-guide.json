@@ -1,0 +1,4 @@
+{ "guide-rise": 700, "guide-flash": 1200, "guide-lift": 700,
+  "study-iso-tick": 4800, "study-iso-sweep": 3200, "study-iso-pop": 4800, "study-iso-blink": 1000, "study-iso-lift": 2400, "study-iso-wave": 1600,
+  "study-flat-blink": 4200, "study-flat-nod": 3000, "study-flat-sweep": 3600, "study-flat-pop": 4800, "study-flat-wag": 900, "study-flat-lift": 3000, "study-flat-bob": 3000,
+  "study-layer-drift": 7000, "study-layer-breathe": 5000, "study-layer-turn": 7000, "study-layer-rise": 6000 }

@@ -1,0 +1,104 @@
+{
+  "name": "@platform/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The platform design system's shared code (decision D23): base and effects stylesheets, the motion modules and the motion gate, the 3D medallion, the drawn scenes and the isometric kit, the frame, cards, status, gauges, overlays, buttons, charts, table engine, stage frame and shell parts. Both consoles import it; the tokens come from platform/design.",
+  "svelte": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "svelte": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./motion": {
+      "types": "./src/motion/index.ts",
+      "default": "./src/motion/index.ts"
+    },
+    "./components": {
+      "types": "./src/components/index.ts",
+      "svelte": "./src/components/index.ts",
+      "default": "./src/components/index.ts"
+    },
+    "./charts": {
+      "types": "./src/charts/index.ts",
+      "svelte": "./src/charts/index.ts",
+      "default": "./src/charts/index.ts"
+    },
+    "./specimen": {
+      "types": "./src/specimen/index.ts",
+      "svelte": "./src/specimen/index.ts",
+      "default": "./src/specimen/index.ts"
+    },
+    "./illustrations": {
+      "types": "./src/illustrations/index.ts",
+      "svelte": "./src/illustrations/index.ts",
+      "default": "./src/illustrations/index.ts"
+    },
+    "./table": {
+      "types": "./src/table/index.ts",
+      "svelte": "./src/table/index.ts",
+      "default": "./src/table/index.ts"
+    },
+    "./stage": {
+      "types": "./src/stage/index.ts",
+      "svelte": "./src/stage/index.ts",
+      "default": "./src/stage/index.ts"
+    },
+    "./shell": {
+      "types": "./src/shell/index.ts",
+      "svelte": "./src/shell/index.ts",
+      "default": "./src/shell/index.ts"
+    },
+    "./shell/platform": {
+      "types": "./src/shell/platform.ts",
+      "default": "./src/shell/platform.ts"
+    },
+    "./kit/*": {
+      "types": "./src/illustrations/kit/*.ts",
+      "default": "./src/illustrations/kit/*.ts"
+    },
+    "./foundations/*.css": "./src/foundations/*.css",
+    "./*.svelte": {
+      "types": "./src/*.svelte",
+      "svelte": "./src/*.svelte",
+      "default": "./src/*.svelte"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "tokens": "node ../design/scripts/build-tokens.mjs --out stories/generated --fonts stories/public/fonts",
+    "dev": "npm run tokens && vite dev --port 4573",
+    "build": "npm run tokens && vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run",
+    "test:stories": "playwright test --workers=2",
+    "check:motion": "node scripts/check-motion.mjs --self",
+    "check:dashes": "node scripts/check-dashes.mjs",
+    "gate": "npm run check:dashes && npm run check && npm run test && npm run build && npm run check:motion && npm run test:stories"
+  },
+  "dependencies": {
+    "@internationalized/date": "3.12.0",
+    "@lucide/svelte": "1.53.0",
+    "@tanstack/svelte-table": "9.2.8",
+    "bits-ui": "2.19.5",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@playwright/test": "1.64.0",
+    "@sveltejs/vite-plugin-svelte": "7.3.1",
+    "@types/node": "22.20.5",
+    "@types/three": "0.170.0",
+    "style-dictionary": "5.6.0",
+    "svelte": "5.57.2",
+    "svelte-check": "4.7.6",
+    "typescript": "6.0.3",
+    "vite": "8.3.4",
+    "vitest": "5.0.3"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}
