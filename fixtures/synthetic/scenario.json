@@ -1,0 +1,11 @@
+{
+  "asof": "2026-12-02T10:02:11Z",
+  "label": "Synthetic data",
+  "monthly_burn_usd": 84000,
+  "note": "Every figure in this set is made up. Nothing here is live; nothing is signed or sent.",
+  "stable_mints": [
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+  ],
+  "team": "Orbit Labs"
+}

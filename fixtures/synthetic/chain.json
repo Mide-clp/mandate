@@ -1,0 +1,81 @@
+{
+  "multisig": "A5TQvB7qQBwVVKuycjjHkodWMHzNMV6mhR6se5Aj7yXt",
+  "vault": "9ErLkEsokBywX4nuNvyrHqfK9G9mxc9feZ5xZbdgnuL7",
+  "threshold": 3,
+  "members": [
+    {
+      "address": "2L8qTaZxbys5cgXjvS1rdeccP7nhc5KYjXBfaaQSZq8P",
+      "permissions": 7
+    },
+    {
+      "address": "3Rxu7JABX3y1cFJmJYu6bDKMFV7s5owEp4pGV98oUrTA",
+      "permissions": 7
+    },
+    {
+      "address": "5h29Dce1XmrwnA8BMJBvKmTuahYaP4wjQqUvQkQivt6x",
+      "permissions": 7
+    },
+    {
+      "address": "FwxZPTpKAjMKXDHzt1VrmxYmCTXwBNTEWNmpYykzPmDh",
+      "permissions": 7
+    },
+    {
+      "address": "6BTnkEfw7CYdzwVS6VtKq3Ew7jhLmY5SQ3qzEjkNsh71",
+      "permissions": 7
+    },
+    {
+      "address": "BXGEXfaKX3WJ3LmPzmVbMbaq1L23ptEPgnE9kHJY7N76",
+      "permissions": 1
+    }
+  ],
+  "slot": 331204118,
+  "read_at": "2026-12-02T10:02:11Z",
+  "balances": [
+    {
+      "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "raw": "612400000000",
+      "decimals": 6,
+      "native": false
+    },
+    {
+      "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+      "raw": "330500000000",
+      "decimals": 6,
+      "native": false
+    },
+    {
+      "mint": "DBLtd1x5E1LB9TaH6UizVkvSrHa7JB1a3AaGNuwBMbxR",
+      "raw": "2686445000000",
+      "decimals": 6,
+      "native": false
+    },
+    {
+      "mint": "So11111111111111111111111111111111111111112",
+      "raw": "1500000000000",
+      "decimals": 9,
+      "native": true
+    }
+  ],
+  "mints": [
+    {
+      "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "mint_authority": true,
+      "freeze_authority": true
+    },
+    {
+      "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+      "mint_authority": true,
+      "freeze_authority": true
+    },
+    {
+      "mint": "DBLtd1x5E1LB9TaH6UizVkvSrHa7JB1a3AaGNuwBMbxR",
+      "mint_authority": false,
+      "freeze_authority": false
+    },
+    {
+      "mint": "So11111111111111111111111111111111111111112",
+      "mint_authority": false,
+      "freeze_authority": false
+    }
+  ]
+}

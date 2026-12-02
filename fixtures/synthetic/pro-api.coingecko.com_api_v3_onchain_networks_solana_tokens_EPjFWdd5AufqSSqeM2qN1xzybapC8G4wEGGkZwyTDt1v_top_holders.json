@@ -1,0 +1,59 @@
+{
+  "data": {
+    "attributes": {
+      "holders": [
+        {
+          "address": "HG3SSPiXSQzUKPCxENdU33r4xjHzgQw7FmNz16oh3BwL",
+          "percentage": "7.17",
+          "rank": 1
+        },
+        {
+          "address": "7MuMSnS4LqFWCDJCjngsgydWq3gi1z6Faq42hJ286a4V",
+          "percentage": "3.58",
+          "rank": 2
+        },
+        {
+          "address": "FgCyqww6aE1jto42qDvqMd4aHV1hxcY6vM1KiXcfpJyJ",
+          "percentage": "2.39",
+          "rank": 3
+        },
+        {
+          "address": "32hkTwchNYxuemAx5NMhkutsEHK6tmWCt6vj7TVLvUHL",
+          "percentage": "1.79",
+          "rank": 4
+        },
+        {
+          "address": "9xmYH1FFYKU5LwFqq1bMVRvWofz9hUBRnGjsjL1vdhVF",
+          "percentage": "1.43",
+          "rank": 5
+        },
+        {
+          "address": "2hVj86oBbckUN1VBv43ggfbjVFB1GR777jgq4kwh4MFj",
+          "percentage": "1.19",
+          "rank": 6
+        },
+        {
+          "address": "5WKAHuNJynvBsyUR4vvnmq5viLtGvEUV44QJd57iuxKx",
+          "percentage": "1.02",
+          "rank": 7
+        },
+        {
+          "address": "2WBVbMFSWafAgKGcdbdimqziWNivVbqUMWp8GMJcTQce",
+          "percentage": "0.9",
+          "rank": 8
+        },
+        {
+          "address": "8NZyC1zppmMj5sktL9qPY7xFdJZmsxjx7kHg8cckzFGo",
+          "percentage": "0.8",
+          "rank": 9
+        },
+        {
+          "address": "HkgD5zafKaXkK7xAEVF7bWuVjAjpA2kYD5VKqqHj6nXH",
+          "percentage": "0.72",
+          "rank": 10
+        }
+      ]
+    },
+    "type": "top_holder"
+  }
+}

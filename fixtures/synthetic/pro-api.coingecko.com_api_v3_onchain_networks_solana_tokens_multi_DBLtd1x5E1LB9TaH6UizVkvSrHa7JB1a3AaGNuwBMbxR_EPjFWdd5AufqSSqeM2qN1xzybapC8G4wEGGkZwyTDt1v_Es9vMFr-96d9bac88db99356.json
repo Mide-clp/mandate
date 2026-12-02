@@ -1,0 +1,52 @@
+{
+  "data": [
+    {
+      "attributes": {
+        "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "coingecko_coin_id": "usd-coin",
+        "decimals": 6,
+        "name": "USD Coin",
+        "price_usd": "1",
+        "symbol": "USDC"
+      },
+      "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "type": "token"
+    },
+    {
+      "attributes": {
+        "address": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+        "coingecko_coin_id": "tether",
+        "decimals": 6,
+        "name": "Tether USD",
+        "price_usd": "1",
+        "symbol": "USDT"
+      },
+      "id": "solana_Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+      "type": "token"
+    },
+    {
+      "attributes": {
+        "address": "DBLtd1x5E1LB9TaH6UizVkvSrHa7JB1a3AaGNuwBMbxR",
+        "coingecko_coin_id": "orbit-synthetic",
+        "decimals": 6,
+        "name": "Orbit",
+        "price_usd": "0.4803",
+        "symbol": "ORBT"
+      },
+      "id": "solana_DBLtd1x5E1LB9TaH6UizVkvSrHa7JB1a3AaGNuwBMbxR",
+      "type": "token"
+    },
+    {
+      "attributes": {
+        "address": "So11111111111111111111111111111111111111112",
+        "coingecko_coin_id": "solana",
+        "decimals": 9,
+        "name": "Solana",
+        "price_usd": "165.31",
+        "symbol": "SOL"
+      },
+      "id": "solana_So11111111111111111111111111111111111111112",
+      "type": "token"
+    }
+  ]
+}

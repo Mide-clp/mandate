@@ -161,21 +161,33 @@ func ProposalCreate(multisig wallet.PublicKey, index uint64, creator, rentPayer 
 		}}, nil
 }
 
-// InstructionName names a Squads instruction from its discriminator, for
-// refusal sentences; "" when unknown.
+// instructionNames are every instruction in the Squads v4 IDL (2.1.0),
+// keyed by discriminator, so a refusal can say which one it saw.
+var instructionNames = func() map[[8]byte]string {
+	out := map[[8]byte]string{}
+	for _, n := range []string{
+		"program_config_init", "program_config_set_authority", "program_config_set_multisig_creation_fee",
+		"program_config_set_treasury", "multisig_create", "multisig_create_v2", "multisig_add_member",
+		"multisig_remove_member", "multisig_set_time_lock", "multisig_change_threshold",
+		"multisig_set_config_authority", "multisig_set_rent_collector", "multisig_add_spending_limit",
+		"multisig_remove_spending_limit", "config_transaction_create", "config_transaction_execute",
+		"vault_transaction_create", "transaction_buffer_create", "transaction_buffer_close",
+		"transaction_buffer_extend", "vault_transaction_create_from_buffer", "vault_transaction_execute",
+		"batch_create", "batch_add_transaction", "batch_execute_transaction", "proposal_create",
+		"proposal_activate", "proposal_approve", "proposal_reject", "proposal_cancel", "proposal_cancel_v2",
+		"spending_limit_use", "config_transaction_accounts_close", "vault_transaction_accounts_close",
+		"vault_batch_transaction_account_close", "batch_accounts_close",
+	} {
+		out[anchorDiscriminator("global", n)] = n
+	}
+	return out
+}()
+
+// InstructionName names a Squads instruction from its discriminator; ""
+// when the data is not a known Squads v4 instruction.
 func InstructionName(data []byte) string {
 	if len(data) < 8 {
 		return ""
 	}
-	switch [8]byte(data[:8]) {
-	case VaultTransactionCreateDiscriminator:
-		return "vault_transaction_create"
-	case ProposalCreateDiscriminator:
-		return "proposal_create"
-	case ProposalApproveDiscriminator:
-		return "proposal_approve"
-	case VaultTransactionExecuteDiscriminator:
-		return "vault_transaction_execute"
-	}
-	return ""
+	return instructionNames[[8]byte(data[:8])]
 }

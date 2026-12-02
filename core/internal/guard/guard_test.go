@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"strings"
@@ -301,12 +302,6 @@ func TestOuter(t *testing.T) {
 		{"unlisted program", outerFor(t, f, inner, 7, func(ixs *[]wallet.Instruction) {
 			*ixs = append(*ixs, wallet.SystemTransfer(f.agent, other, 1))
 		}), RefuseProgram},
-		{"approve", outerFor(t, f, inner, 7, func(ixs *[]wallet.Instruction) {
-			pa, _, _ := squads.ProposalAddress(f.multisig, 7)
-			data := append(squads.ProposalApproveDiscriminator[:], 0)
-			*ixs = append(*ixs, wallet.Instruction{ProgramID: squads.ProgramID, Data: data, Accounts: []wallet.AccountMeta{
-				{PubKey: f.multisig}, {PubKey: f.agent, IsSigner: true, IsWritable: true}, {PubKey: pa, IsWritable: true}}})
-		}), RefuseInstruction},
 		{"no proposal", outerFor(t, f, inner, 7, func(ixs *[]wallet.Instruction) { *ixs = (*ixs)[:2] }), RefuseInstruction},
 		{"draft", outerFor(t, f, inner, 7, func(ixs *[]wallet.Instruction) {
 			pc, _ := squads.ProposalCreate(f.multisig, 7, f.agent, f.agent, true)
@@ -324,6 +319,30 @@ func TestOuter(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { wantRefusal(t, CheckOuter(c.tx, inner, filing), StepOuter, c.reason) })
+	}
+	// Whatever the key's chain permissions, the agent may only propose:
+	// every other Squads instruction, known or not, is refused by name.
+	pa, _, _ := squads.ProposalAddress(f.multisig, 7)
+	for _, name := range []string{"proposal_approve", "proposal_reject", "proposal_cancel", "proposal_cancel_v2", "proposal_activate",
+		"vault_transaction_execute", "config_transaction_create", "config_transaction_execute", "multisig_add_member",
+		"multisig_change_threshold", "batch_create", "batch_execute_transaction", "spending_limit_use",
+		"vault_transaction_accounts_close", "transaction_buffer_create", "vault_transaction_create_from_buffer", ""} {
+		t.Run("may only propose: "+name, func(t *testing.T) {
+			data := []byte{9, 9, 9, 9, 9, 9, 9, 9, 0}
+			if name != "" {
+				h := sha256.Sum256([]byte("global:" + name))
+				data = append(h[:8:8], 0)
+			}
+			tx := outerFor(t, f, inner, 7, func(ixs *[]wallet.Instruction) {
+				*ixs = append(*ixs, wallet.Instruction{ProgramID: squads.ProgramID, Data: data, Accounts: []wallet.AccountMeta{
+					{PubKey: f.multisig}, {PubKey: f.agent, IsSigner: true, IsWritable: true}, {PubKey: pa, IsWritable: true}}})
+			})
+			r := CheckOuter(tx, inner, filing)
+			wantRefusal(t, r, StepOuter, RefuseAgentMayOnlyPropose)
+			if name != "" && r.Detail["squads_instruction"] != name {
+				t.Fatal(r.Detail)
+			}
+		})
 	}
 	// Someone else pays.
 	tx := outerFor(t, f, inner, 7, nil)

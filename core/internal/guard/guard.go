@@ -44,6 +44,9 @@ const (
 	RefusePriceGap         = "price_gap"
 	RefuseMessageMismatch  = "message_mismatch"
 	RefuseIndexMismatch    = "index_mismatch"
+	// RefuseAgentMayOnlyPropose: the agent's transaction calls a Squads
+	// instruction other than vault_transaction_create and proposal_create.
+	RefuseAgentMayOnlyPropose = "agent_may_only_propose"
 )
 
 // Result is one check's outcome. Reason is "" when OK.

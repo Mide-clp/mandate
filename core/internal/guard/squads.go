@@ -1,6 +1,7 @@
 package guard
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
@@ -130,10 +131,14 @@ func CheckOuter(tx *wallet.Transaction, inner *wallet.Message, f Filing) Result 
 					return *r
 				}
 			default:
+				// Whatever the chain lets the key do (a team may give it
+				// Vote or Execute), Mandate's own rule is that the agent only
+				// proposes: no vote, approval, rejection, cancellation,
+				// execution, config change, batch or spending-limit use.
 				if name == "" {
 					name = "an unknown instruction"
 				}
-				return refuse(RefuseInstruction, fmt.Sprintf("The filing calls Squads %s; the agent may only create a vault transaction and its proposal.", name),
+				return refuse(RefuseAgentMayOnlyPropose, fmt.Sprintf("The filing calls Squads %s. Mandate's agent only proposes; it never votes, executes or changes the multisig.", name),
 					at(map[string]any{"squads_instruction": name}))
 			}
 		default:
@@ -143,6 +148,18 @@ func CheckOuter(tx *wallet.Transaction, inner *wallet.Message, f Filing) Result 
 	}
 	if vtc < 0 || pc < 0 {
 		return refuse(RefuseInstruction, "The filing must create one vault transaction and one proposal.", map[string]any{"vault_transaction": vtc >= 0, "proposal": pc >= 0})
+	}
+	// Second gate: the platform's inspector (W2) with no approve allowed.
+	// It is looser than the checks above (it does not compare the message),
+	// so it can only add a refusal, never lift one.
+	if err := wallet.Inspect(tx, nil, wallet.Policy{Wallet: f.Agent, MaxComputeUnitPrice: f.MaxComputeUnitPrice,
+		Squads: &wallet.SquadsPolicy{Multisig: f.Multisig, VaultIndex: f.VaultIndex}}); err != nil {
+		d := map[string]any{"platform_inspector": err.Error()}
+		var ie *wallet.InspectError
+		if errors.As(err, &ie) {
+			d["platform_reason"] = ie.Reason
+		}
+		return refuse(RefuseInstruction, "The platform's transaction inspector refused the filing.", d)
 	}
 	d := map[string]any{"transaction_index": f.TransactionIndex, "squads_transaction": wantTx.String(), "squads_proposal": wantProp.String(),
 		"multisig": f.Multisig.String(), "vault_index": f.VaultIndex, "instructions": len(ixs)}

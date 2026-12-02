@@ -1,0 +1,164 @@
+{
+  "data": [
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T10:02:11Z",
+        "kind": "sell",
+        "volume_in_usd": "800"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T09:55:11Z",
+        "kind": "buy",
+        "volume_in_usd": "4579"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T09:48:11Z",
+        "kind": "buy",
+        "volume_in_usd": "8358"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T09:41:11Z",
+        "kind": "sell",
+        "volume_in_usd": "3137"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T09:34:11Z",
+        "kind": "buy",
+        "volume_in_usd": "6916"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T09:27:11Z",
+        "kind": "buy",
+        "volume_in_usd": "1695"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T09:20:11Z",
+        "kind": "sell",
+        "volume_in_usd": "5474"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T09:13:11Z",
+        "kind": "buy",
+        "volume_in_usd": "9253"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T09:06:11Z",
+        "kind": "buy",
+        "volume_in_usd": "4032"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T08:59:11Z",
+        "kind": "sell",
+        "volume_in_usd": "7811"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T08:52:11Z",
+        "kind": "buy",
+        "volume_in_usd": "2590"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T08:45:11Z",
+        "kind": "buy",
+        "volume_in_usd": "6369"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T08:38:11Z",
+        "kind": "sell",
+        "volume_in_usd": "1148"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T08:31:11Z",
+        "kind": "buy",
+        "volume_in_usd": "4927"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T08:24:11Z",
+        "kind": "buy",
+        "volume_in_usd": "8706"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T08:17:11Z",
+        "kind": "sell",
+        "volume_in_usd": "3485"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T08:10:11Z",
+        "kind": "buy",
+        "volume_in_usd": "7264"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T08:03:11Z",
+        "kind": "buy",
+        "volume_in_usd": "2043"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T07:56:11Z",
+        "kind": "sell",
+        "volume_in_usd": "5822"
+      },
+      "type": "trade"
+    },
+    {
+      "attributes": {
+        "block_timestamp": "2026-12-02T07:49:11Z",
+        "kind": "buy",
+        "volume_in_usd": "9601"
+      },
+      "type": "trade"
+    }
+  ]
+}

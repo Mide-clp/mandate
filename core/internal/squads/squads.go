@@ -15,7 +15,8 @@ import (
 
 // ProgramID is the Squads v4 program on mainnet and devnet (declare_id! in
 // programs/squads_multisig_program/src/lib.rs; also the SDK's PROGRAM_ID).
-var ProgramID = wallet.MustKey("SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf")
+// It is the platform's pin, so the two can never drift.
+var ProgramID = wallet.SquadsV4Program
 
 // PDA seeds (programs/squads_multisig_program/src/state/seeds.rs).
 var (
