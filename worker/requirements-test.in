@@ -1,0 +1,5 @@
+# Test-only dependencies, hashed like requirements.txt (pip refuses an unhashed
+# package beside a hashed lock):
+#   uv pip compile requirements-test.in --generate-hashes --universal --python-version 3.12 -o requirements-test.txt
+-c requirements.txt
+pytest>=8

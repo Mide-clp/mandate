@@ -1,0 +1,12 @@
+name: token
+version: 1
+role: Token analyst
+runner: agentic
+task_class: token
+prompt_file: prompts/token.txt
+protocol_file: prompts/protocol.txt
+tools: [policy_reading, token_pools, pool_trades, token_info, top_holders, price_history]
+output_schema: RoleReport
+max_turns: 12
+budget_share: 0.15
+wall_seconds: 300

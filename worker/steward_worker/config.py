@@ -1,0 +1,91 @@
+"""Configuration from environment variables and secret files.
+
+Every secret has a `<NAME>_FILE` variant for a mounted file, read first;
+the plain variable is the fallback. Keys are read on every use, so a key
+mounted after start-up is seen without a restart. Nothing here prints a
+secret.
+"""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+# The display name, in one place: prompts and sentences use this constant.
+APP_NAME = "Steward"
+USER_AGENT = "steward/0.1"
+
+# The worker's own files (agents/, prompts/, config/): the image puts them in
+# /app beside the package; a checkout has them one level above it.
+WORKER_ROOT = Path(os.environ.get("STEWARD_WORKER_ROOT") or Path(__file__).resolve().parents[1])
+
+NO_AI_KEY = "investigation is off: no AI key"
+
+
+def _read_secret(env_name: str) -> str | None:
+    """`<env_name>_FILE` first, then `<env_name>`; empty means absent."""
+    path = os.environ.get(f"{env_name}_FILE", "").strip()
+    if path:
+        try:
+            value = Path(path).read_text().strip()
+        except OSError:
+            value = ""
+        if value:
+            return value
+    value = os.environ.get(env_name, "").strip()
+    return value or None
+
+
+def _float(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, "") or default)
+    except ValueError:
+        return default
+
+
+def _int(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, "") or default)
+    except ValueError:
+        return default
+
+
+@dataclass
+class Settings:
+    core_url: str = field(default_factory=lambda: (os.environ.get("STEWARD_CORE_URL") or "http://core:8803").rstrip("/"))
+    poll_seconds: float = field(default_factory=lambda: _float("STEWARD_POLL_SECONDS", 5.0))
+    heartbeat_seconds: float = field(default_factory=lambda: _float("STEWARD_HEARTBEAT_SECONDS", 15.0))
+    # The core enforces the daily budget (GET /internal/controls budget_left_usd);
+    # this is only the figure used when the core does not report one.
+    daily_ai_usd: float = field(default_factory=lambda: _float("STEWARD_DAILY_AI_USD", 5.00))
+    work_dir: Path = field(default_factory=lambda: Path(os.environ.get("STEWARD_WORK_DIR") or "/tmp/steward"))
+    model_policy_file: Path = field(
+        default_factory=lambda: Path(os.environ.get("STEWARD_MODEL_POLICY_FILE") or WORKER_ROOT / "config" / "models.yaml"))
+    http_seconds: float = field(default_factory=lambda: _float("STEWARD_CORE_HTTP_SECONDS", 30.0))
+    tool_seconds: float = field(default_factory=lambda: _float("STEWARD_TOOL_SECONDS", 60.0))
+    # The worker reaches the AI provider and the core, nothing else: the SDK
+    # sandbox's network list stays empty (no Bash runs anyway).
+    allowed_domains: list[str] = field(default_factory=list)
+    max_ask_tokens: int = field(default_factory=lambda: _int("STEWARD_ASK_TOKENS", 1500))
+
+    @property
+    def internal_token(self) -> str | None:
+        return _read_secret("STEWARD_INTERNAL_TOKEN")
+
+    @property
+    def anthropic_api_key(self) -> str | None:
+        return _read_secret("ANTHROPIC_API_KEY")
+
+    @property
+    def anthropic_workspace_id(self) -> str | None:
+        return _read_secret("ANTHROPIC_WORKSPACE_ID")
+
+    # Read by harness_platform (oneshot, host.py contract); never configured here.
+    deepseek_api_key = None
+    gemini_api_key = None
+
+    def has_key(self, provider: str) -> bool:
+        return provider == "anthropic" and bool(self.anthropic_api_key)
+
+
+SETTINGS = Settings()

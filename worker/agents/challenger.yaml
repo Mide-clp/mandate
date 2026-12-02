@@ -1,0 +1,12 @@
+name: challenger
+version: 1
+role: Challenger
+runner: agentic
+task_class: challenger
+prompt_file: prompts/challenger.txt
+protocol_file: prompts/protocol.txt
+tools: [policy_reading, vault_holdings, price_history, token_pools, pool_trades, token_info, top_holders, market_context]
+output_schema: ChallengerReport
+max_turns: 8
+budget_share: 0.30
+wall_seconds: 300
