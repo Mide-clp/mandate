@@ -1,0 +1,105 @@
+package proposal
+
+import (
+	"bytes"
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"time"
+
+	"github.com/mide-clp/longtail-platform/go/wallet"
+)
+
+// Proposer is the client for the proposer sidecar (port 7070 on the
+// compose network). Its /build reply is untrusted: the outer check
+// (guard.CheckOuter) runs on it like on any filing.
+type Proposer struct {
+	BaseURL string
+	HTTP    *http.Client
+}
+
+// BuildRequest is POST /build's body.
+type BuildRequest struct {
+	Multisig      string `json:"multisig"`
+	VaultIndex    uint8  `json:"vault_index"`
+	Creator       string `json:"creator"`
+	MessageBase64 string `json:"message_base64"`
+}
+
+// BuildReply is POST /build's reply.
+type BuildReply struct {
+	TransactionBase64 string `json:"transaction_base64"`
+	TransactionIndex  uint64 `json:"transaction_index"`
+	SquadsTransaction string `json:"squads_transaction"`
+	SquadsProposal    string `json:"squads_proposal"`
+}
+
+// Transaction decodes the unsigned filing.
+func (r *BuildReply) Transaction() (*wallet.Transaction, error) {
+	return wallet.DecodeTransactionBase64(r.TransactionBase64)
+}
+
+// StatusReply is GET /status's reply.
+type StatusReply struct {
+	Status            string  `json:"status"`
+	Approvals         int     `json:"approvals"`
+	Rejections        int     `json:"rejections"`
+	ExecutedSignature *string `json:"executed_signature"`
+}
+
+func (p *Proposer) client() *http.Client {
+	if p.HTTP != nil {
+		return p.HTTP
+	}
+	return &http.Client{Timeout: 30 * time.Second}
+}
+
+func (p *Proposer) do(req *http.Request, out any) error {
+	resp, err := p.client().Do(req)
+	if err != nil {
+		return fmt.Errorf("proposer: %w", err)
+	}
+	defer resp.Body.Close()
+	b, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if err != nil {
+		return fmt.Errorf("proposer: %w", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		var e struct {
+			Error    string `json:"error"`
+			Sentence string `json:"sentence"`
+		}
+		_ = json.Unmarshal(b, &e)
+		return fmt.Errorf("proposer: http %d: %s %s", resp.StatusCode, e.Error, e.Sentence)
+	}
+	return json.Unmarshal(b, out)
+}
+
+// Build asks the sidecar for an unsigned filing of the inner message.
+func (p *Proposer) Build(ctx context.Context, multisig wallet.PublicKey, vaultIndex uint8, creator wallet.PublicKey, inner *wallet.Message) (*BuildReply, error) {
+	body, _ := json.Marshal(BuildRequest{Multisig: multisig.String(), VaultIndex: vaultIndex, Creator: creator.String(),
+		MessageBase64: base64.StdEncoding.EncodeToString(inner.Serialize())})
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.BaseURL+"/build", bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	var out BuildReply
+	return &out, p.do(req, &out)
+}
+
+// Status reads a proposal's state through the sidecar.
+func (p *Proposer) Status(ctx context.Context, multisig wallet.PublicKey, index uint64) (*StatusReply, error) {
+	q := url.Values{"multisig": {multisig.String()}, "index": {strconv.FormatUint(index, 10)}}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.BaseURL+"/status?"+q.Encode(), nil)
+	if err != nil {
+		return nil, err
+	}
+	var out StatusReply
+	return &out, p.do(req, &out)
+}
