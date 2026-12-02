@@ -20,7 +20,7 @@ ask:
   - {provider: anthropic, model: claude-sonnet-5-5, tier: standard}
 
 # Caps per session: steps (turns), wall-clock seconds and dollars. The core's
-# daily budget (STEWARD_DAILY_AI_USD) caps the sum; a session never gets more
+# daily budget (MANDATE_DAILY_AI_USD) caps the sum; a session never gets more
 # than what is left of it.
 caps:
   market:     {max_turns: 12, wall_seconds: 300, budget_usd: 0.10}

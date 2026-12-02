@@ -8,10 +8,10 @@ import pytest
 from claude_agent_sdk import PermissionResultAllow, PermissionResultDeny
 from fakes import MINT, FakeCore
 
-from steward_worker import policy
-from steward_worker.hooks import Audit
-from steward_worker.host import SessionSandbox
-from steward_worker.tools import FAILURE_REPEATS, TOOL_NAMES, ToolContext, dispatch
+from mandate_worker import policy
+from mandate_worker.hooks import Audit
+from mandate_worker.host import SessionSandbox
+from mandate_worker.tools import FAILURE_REPEATS, TOOL_NAMES, ToolContext, dispatch
 
 
 def guard_says(tool: str, tool_input: dict | None = None, allowed: frozenset | None = None):
@@ -116,7 +116,7 @@ def test_core_refusal_at_begin_denies_the_step(settings, tmp_path):
 
 def test_a_step_the_core_cannot_record_does_not_run(settings, tmp_path):
     import httpx
-    from steward_worker.core_api import CoreAPI
+    from mandate_worker.core_api import CoreAPI
 
     def down(request):
         raise httpx.ConnectError("refused")

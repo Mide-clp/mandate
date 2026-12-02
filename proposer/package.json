@@ -1,5 +1,5 @@
 {
-  "name": "steward-proposer",
+  "name": "mandate-proposer",
   "version": "0.1.0",
   "private": true,
   "description": "Builds unsigned Squads v4 vault-transaction proposals and reads proposal status. Holds no key.",

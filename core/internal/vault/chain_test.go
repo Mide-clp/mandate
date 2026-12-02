@@ -13,7 +13,7 @@ import (
 	"testing"
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
-	"github.com/mide-clp/steward/internal/squads"
+	"github.com/mide-clp/mandate/internal/squads"
 )
 
 // k is a placeholder key of 32 equal bytes; never a real address.

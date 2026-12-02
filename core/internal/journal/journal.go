@@ -10,14 +10,14 @@
 // row per decision, each a sentence built by code from the row, never
 // summarised by a model. Changes: no database (Postgres writes, Claim and
 // the advisory lock stay with the store), and the meme desk's roles and
-// trade actions are replaced by Steward's nine decision kinds.
+// trade actions are replaced by Mandate's nine decision kinds.
 package journal
 
 import (
 	"fmt"
 	"strings"
 
-	"github.com/mide-clp/steward/internal/reading"
+	"github.com/mide-clp/mandate/internal/reading"
 )
 
 // Kind is a decision kind, as stored in decision.kind.

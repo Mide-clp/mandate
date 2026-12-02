@@ -4,7 +4,7 @@
 // results and price history. Each returns a value with the facts it rests
 // on and how it was worked out, or the reason it could not be checked.
 //
-// New for Steward (no harness source). Labels and units come from the
+// New for Mandate (no harness source). Labels and units come from the
 // reading package, which replaced the harness's metric_labels.json (H7).
 //
 // Rules every measure follows:
@@ -26,9 +26,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/mide-clp/steward/internal/reading"
-	"github.com/mide-clp/steward/internal/safety"
-	"github.com/mide-clp/steward/internal/valuation"
+	"github.com/mide-clp/mandate/internal/reading"
+	"github.com/mide-clp/mandate/internal/safety"
+	"github.com/mide-clp/mandate/internal/valuation"
 )
 
 // Holding is one valued holding as the measures read it.

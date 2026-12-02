@@ -1,4 +1,4 @@
-module github.com/mide-clp/steward
+module github.com/mide-clp/mandate
 
 go 1.25.0
 

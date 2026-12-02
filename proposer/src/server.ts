@@ -134,13 +134,13 @@ export function createServer(chain: Chain): http.Server {
 }
 
 if (require.main === module) {
-  const rpc = process.env.STEWARD_SOLANA_RPC_URL;
+  const rpc = process.env.MANDATE_SOLANA_RPC_URL;
   if (!rpc) {
-    console.error("proposer: STEWARD_SOLANA_RPC_URL is not set");
+    console.error("proposer: MANDATE_SOLANA_RPC_URL is not set");
     process.exit(1);
   }
-  const port = Number(process.env.STEWARD_PROPOSER_PORT ?? "7070");
-  const host = process.env.STEWARD_PROPOSER_HOST ?? "0.0.0.0";
+  const port = Number(process.env.MANDATE_PROPOSER_PORT ?? "7070");
+  const host = process.env.MANDATE_PROPOSER_HOST ?? "0.0.0.0";
   createServer({ connection: new Connection(rpc, "confirmed") }).listen(port, host, () => {
     console.log(`proposer: listening on ${host}:${port}`);
   });

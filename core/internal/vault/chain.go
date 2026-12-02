@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
-	"github.com/mide-clp/steward/internal/squads"
+	"github.com/mide-clp/mandate/internal/squads"
 )
 
 // Treasury statuses (ARCHITECTURE section 3, table treasury).

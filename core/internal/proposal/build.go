@@ -13,8 +13,8 @@ import (
 	"fmt"
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
-	"github.com/mide-clp/steward/internal/guard"
-	"github.com/mide-clp/steward/internal/squads"
+	"github.com/mide-clp/mandate/internal/guard"
+	"github.com/mide-clp/mandate/internal/squads"
 )
 
 // MaxTransactionSize is Solana's packet limit for a wire transaction.

@@ -1,5 +1,5 @@
 """The core's internal routes, the worker's only way to data and storage
-(docs/API.md, "Internal routes"). Bearer STEWARD_INTERNAL_TOKEN, JSON.
+(docs/API.md, "Internal routes"). Bearer MANDATE_INTERNAL_TOKEN, JSON.
 
 The core makes every CoinGecko, chain and database call; the worker posts
 what its AI roles did and reads what they may use. A test passes an

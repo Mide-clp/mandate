@@ -6,7 +6,7 @@
 // 6053522e, pick H36): the per-component arithmetic (points = max ×
 // coverage × support ÷ (support + contra), coverage = min(1, support ÷
 // target)) and the version string pattern. Changes: the components are
-// Steward's five claim kinds with weights in one table; every kept claim
+// Mandate's five claim kinds with weights in one table; every kept claim
 // weighs 1 (claims rest on stored facts, so there is no source reliability
 // to weigh); the risk penalty is replaced by the challenger's deduction, an
 // idea taken from confidence_haircut in worker/worker/pipeline.py (lines 466

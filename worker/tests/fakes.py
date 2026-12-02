@@ -17,8 +17,8 @@ import httpx
 from harness_platform import prices
 from harness_platform.loops import LoopResult, price_call
 
-from steward_worker.config import Settings
-from steward_worker.core_api import CoreAPI
+from mandate_worker.config import Settings
+from mandate_worker.core_api import CoreAPI
 
 MINT = "Tok1111111111111111111111111111111111111111"     # placeholder, not a real mint
 POOL = "Poo11111111111111111111111111111111111111111"     # placeholder, not a real pool
@@ -153,7 +153,7 @@ def rows_for(model: str) -> list:
 async def sdk_step(call, name: str, args: dict[str, Any]) -> str:
     """One tool call the way the SDK makes it: the pre hook, the guard, the
     MCP handler (dispatch), the post hook."""
-    from steward_worker.tools import dispatch
+    from mandate_worker.tools import dispatch
     full = f"mcp__data__{name}" if not name[0].isupper() else name
     tid = f"tu-{time.monotonic_ns()}"
     pre = await call.audit.pre({"tool_name": full, "tool_input": args}, tid, None)

@@ -1,4 +1,4 @@
-create table steward.decision (
+create table mandate.decision (
     id          bigint generated always as identity primary key,
     breach_id   bigint,
     run_id      bigint,
@@ -10,9 +10,9 @@ create table steward.decision (
     at          timestamptz not null default now()
 );
 
-create table steward.grade (
+create table mandate.grade (
     id               bigint generated always as identity primary key,
-    run_id           bigint not null references steward.run (id),
+    run_id           bigint not null references mandate.run (id),
     horizon_days     int not null check (horizon_days in (7, 30)),
     due_on           date not null,
     status           text not null check (status in ('due', 'graded', 'no_price')),
@@ -24,26 +24,26 @@ create table steward.grade (
     unique (run_id, horizon_days)
 );
 
-create table steward.eval_case (
+create table mandate.eval_case (
     id        bigint generated always as identity primary key,
-    breach_id bigint references steward.breach (id),
+    breach_id bigint references mandate.breach (id),
     title     text not null default '',
     moment    timestamptz not null,
     fact_ids  bigint[] not null default '{}',
     outcomes  jsonb not null default '{}',
     created_at timestamptz not null default now()
 );
-create table steward.eval_run (
+create table mandate.eval_run (
     id                   bigint generated always as identity primary key,
     agent_version        text not null,
     model_policy_version int not null,
     started_at           timestamptz not null default now(),
     finished_at          timestamptz
 );
-create table steward.eval_reply (
+create table mandate.eval_reply (
     id           bigint generated always as identity primary key,
-    eval_run_id  bigint not null references steward.eval_run (id),
-    eval_case_id bigint not null references steward.eval_case (id),
+    eval_run_id  bigint not null references mandate.eval_run (id),
+    eval_case_id bigint not null references mandate.eval_case (id),
     action       text not null,
     passed       boolean not null,
     detail       jsonb not null default '{}'

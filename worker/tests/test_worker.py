@@ -6,12 +6,12 @@ import asyncio
 import pytest
 from fakes import MINT, FakeCore, FakeRunner, fact_ids_in, rows_for
 
-from steward_worker import jobs
-from steward_worker.__main__ import tick
-from steward_worker.asks import Asker
-from steward_worker.config import NO_AI_KEY, Settings, _read_secret
-from steward_worker.schema import ChallengerReport, Memo, json_schema
-from steward_worker.team import Team
+from mandate_worker import jobs
+from mandate_worker.__main__ import tick
+from mandate_worker.asks import Asker
+from mandate_worker.config import NO_AI_KEY, Settings, _read_secret
+from mandate_worker.schema import ChallengerReport, Memo, json_schema
+from mandate_worker.team import Team
 
 
 def make(core: FakeCore, settings, runner=None, caller=None):
@@ -120,8 +120,8 @@ def test_model_policy_from_file_and_from_the_run():
 def test_agent_versions_match_the_lock(settings):
     from harness_platform import agents
     from harness_platform import host as ph
-    from steward_worker.config import WORKER_ROOT
-    from steward_worker.host import make_host
+    from mandate_worker.config import WORKER_ROOT
+    from mandate_worker.host import make_host
     with ph.using(make_host(settings=settings)):
         registry = agents.load_registry(WORKER_ROOT / "agents", overrides=False)
         assert set(registry) == {"market", "token", "challenger", "memo"}
@@ -133,10 +133,10 @@ def test_agent_versions_match_the_lock(settings):
 def test_secret_file_is_read_before_the_variable(tmp_path, monkeypatch):
     f = tmp_path / "token"
     f.write_text("from-file\n")
-    monkeypatch.setenv("STEWARD_INTERNAL_TOKEN", "from-env")
-    monkeypatch.setenv("STEWARD_INTERNAL_TOKEN_FILE", str(f))
-    assert _read_secret("STEWARD_INTERNAL_TOKEN") == "from-file"
-    monkeypatch.delenv("STEWARD_INTERNAL_TOKEN_FILE")
-    assert _read_secret("STEWARD_INTERNAL_TOKEN") == "from-env"
-    monkeypatch.delenv("STEWARD_CORE_URL", raising=False)
+    monkeypatch.setenv("MANDATE_INTERNAL_TOKEN", "from-env")
+    monkeypatch.setenv("MANDATE_INTERNAL_TOKEN_FILE", str(f))
+    assert _read_secret("MANDATE_INTERNAL_TOKEN") == "from-file"
+    monkeypatch.delenv("MANDATE_INTERNAL_TOKEN_FILE")
+    assert _read_secret("MANDATE_INTERNAL_TOKEN") == "from-env"
+    monkeypatch.delenv("MANDATE_CORE_URL", raising=False)
     assert Settings().core_url == "http://core:8803"

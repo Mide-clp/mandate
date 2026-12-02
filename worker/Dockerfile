@@ -1,6 +1,6 @@
-# The Steward worker. Built from the repository root (compose.yaml), so the
+# The Mandate worker. Built from the repository root (compose.yaml), so the
 # platform package harness_platform (platform/py) sits beside the worker
-# package in /app, where `python -m steward_worker` finds both:
+# package in /app, where `python -m mandate_worker` finds both:
 #   docker build -f worker/Dockerfile .
 FROM python:3.12-slim
 
@@ -20,15 +20,15 @@ COPY worker/requirements.txt .
 RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 
 COPY platform/py/harness_platform ./harness_platform
-COPY worker/steward_worker ./steward_worker
+COPY worker/mandate_worker ./mandate_worker
 COPY worker/agents ./agents
 COPY worker/prompts ./prompts
 COPY worker/config ./config
 
 USER 10001:10001
-# STEWARD_WORK_DIR is a tmpfs in compose (read-only root): run directories,
+# MANDATE_WORK_DIR is a tmpfs in compose (read-only root): run directories,
 # transcripts and the local audit file live there and go with the container.
 ENV HOME=/home/worker PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
-    STEWARD_WORKER_ROOT=/app HARNESS_APP_ROOT=/app STEWARD_WORK_DIR=/tmp/steward \
+    MANDATE_WORKER_ROOT=/app HARNESS_APP_ROOT=/app MANDATE_WORK_DIR=/tmp/mandate \
     CORE_URL=http://core:8803
-ENTRYPOINT ["python", "-m", "steward_worker"]
+ENTRYPOINT ["python", "-m", "mandate_worker"]

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mide-clp/steward/internal/safety"
+	"github.com/mide-clp/mandate/internal/safety"
 )
 
 func ptr2(v float64) *float64 { return &v }

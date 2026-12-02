@@ -11,8 +11,8 @@ import (
 	"testing"
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
-	"github.com/mide-clp/steward/internal/guard"
-	"github.com/mide-clp/steward/internal/squads"
+	"github.com/mide-clp/mandate/internal/guard"
+	"github.com/mide-clp/mandate/internal/squads"
 )
 
 // newKey is a fresh key made at test time; never a real address.

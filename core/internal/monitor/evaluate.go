@@ -24,7 +24,7 @@ package monitor
 import (
 	"time"
 
-	"github.com/mide-clp/steward/internal/reading"
+	"github.com/mide-clp/mandate/internal/reading"
 )
 
 // Clause states, as stored in policy_line.state.

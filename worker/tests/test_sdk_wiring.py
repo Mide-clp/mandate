@@ -10,8 +10,8 @@ from claude_agent_sdk import PermissionResultDeny, ResultMessage
 from fakes import FakeCore
 from harness_platform.loops import claude_sdk
 
-from steward_worker import policy
-from steward_worker.team import Team
+from mandate_worker import policy
+from mandate_worker.team import Team
 
 
 def test_sdk_runner_wiring(settings, monkeypatch):
@@ -59,8 +59,8 @@ def test_sdk_runner_wiring(settings, monkeypatch):
 
 def test_mcp_server_serves_the_roles_tools_through_dispatch(settings):
     from harness_platform import host as ph
-    from steward_worker.host import make_host
-    from steward_worker.tools import ToolContext
+    from mandate_worker.host import make_host
+    from mandate_worker.tools import ToolContext
     core = FakeCore()
     api = core.api(settings)
     ctx = ToolContext(core=api, run_id=27, session_id=11)
@@ -71,8 +71,8 @@ def test_mcp_server_serves_the_roles_tools_through_dispatch(settings):
 
 
 def _state(team, core):
-    from steward_worker import jobs
-    from steward_worker.team import _RunState
+    from mandate_worker import jobs
+    from mandate_worker.team import _RunState
     claimed = core.claimed()
     return _RunState(run=claimed["run"], run_id=27, sessions={s["role"]: s for s in claimed["sessions"]},
                      policy=jobs.resolve(None))

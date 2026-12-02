@@ -5,7 +5,7 @@ import asyncio
 
 from fakes import FakeCore, FakeRunner, MINT
 
-from steward_worker.team import Team
+from mandate_worker.team import Team
 
 
 def run_team(core: FakeCore, runner: FakeRunner, settings):

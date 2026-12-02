@@ -1,4 +1,4 @@
-create table steward.control_event (
+create table mandate.control_event (
     id    bigint generated always as identity primary key,
     part  text not null check (part in ('watch', 'investigate', 'propose', 'everything', 'approval')),
     value text not null,
@@ -6,16 +6,16 @@ create table steward.control_event (
     at    timestamptz not null default now()
 );
 
-create table steward.model_policy (
+create table mandate.model_policy (
     version    int primary key,
     body       jsonb not null,
     active     boolean not null default false,
     created_by text not null default 'operator',
     created_at timestamptz not null default now()
 );
-create unique index model_policy_one_active on steward.model_policy (active) where active;
+create unique index model_policy_one_active on mandate.model_policy (active) where active;
 
-create table steward.ai_cost (
+create table mandate.ai_cost (
     id         bigint generated always as identity primary key,
     run_id     bigint,
     session_id bigint,
@@ -27,9 +27,9 @@ create table steward.ai_cost (
     usd        numeric not null default 0,
     at         timestamptz not null default now()
 );
-create index ai_cost_at on steward.ai_cost (at);
+create index ai_cost_at on mandate.ai_cost (at);
 
-create table steward.event (
+create table mandate.event (
     id       bigint generated always as identity primary key,
     kind     text not null,
     ref      text not null default '',
@@ -37,13 +37,13 @@ create table steward.event (
     at       timestamptz not null default now()
 );
 
-create table steward.message_state (
+create table mandate.message_state (
     key      text primary key,
     state    text not null,
     fired_at timestamptz
 );
 
-create table steward.delivery (
+create table mandate.delivery (
     id         bigint generated always as identity primary key,
     event_kind text not null,
     ref_id     text not null default '',
@@ -56,7 +56,7 @@ create table steward.delivery (
     at         timestamptz not null default now()
 );
 
-create table steward.ask (
+create table mandate.ask (
     id           bigint generated always as identity primary key,
     mint         text not null,
     symbol       text not null default '',
@@ -72,7 +72,7 @@ create table steward.ask (
     finished_at  timestamptz
 );
 
-create table steward.coingecko_usage (
+create table mandate.coingecko_usage (
     id          bigint generated always as identity primary key,
     plan        text,
     rate_limit  int,

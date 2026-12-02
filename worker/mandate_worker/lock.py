@@ -1,6 +1,6 @@
 """Check or rewrite the agent version lock (agents/versions.lock.json):
-  python -m steward_worker.lock            check; exit 1 on a problem
-  python -m steward_worker.lock --write    rewrite after bumping a version
+  python -m mandate_worker.lock            check; exit 1 on a problem
+  python -m mandate_worker.lock --write    rewrite after bumping a version
 A prompt or schema change needs a version bump in the agent file first."""
 from __future__ import annotations
 

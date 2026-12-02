@@ -19,7 +19,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/mide-clp/steward/internal/reading"
+	"github.com/mide-clp/mandate/internal/reading"
 )
 
 // Tolerance is how many days either side of a day a value may come from.

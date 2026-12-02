@@ -12,12 +12,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 # The display name, in one place: prompts and sentences use this constant.
-APP_NAME = "Steward"
-USER_AGENT = "steward/0.1"
+APP_NAME = "Mandate"
+USER_AGENT = "mandate/0.1"
 
 # The worker's own files (agents/, prompts/, config/): the image puts them in
 # /app beside the package; a checkout has them one level above it.
-WORKER_ROOT = Path(os.environ.get("STEWARD_WORKER_ROOT") or Path(__file__).resolve().parents[1])
+WORKER_ROOT = Path(os.environ.get("MANDATE_WORKER_ROOT") or Path(__file__).resolve().parents[1])
 
 NO_AI_KEY = "investigation is off: no AI key"
 
@@ -52,25 +52,25 @@ def _int(name: str, default: int) -> int:
 
 @dataclass
 class Settings:
-    core_url: str = field(default_factory=lambda: (os.environ.get("STEWARD_CORE_URL") or "http://core:8803").rstrip("/"))
-    poll_seconds: float = field(default_factory=lambda: _float("STEWARD_POLL_SECONDS", 5.0))
-    heartbeat_seconds: float = field(default_factory=lambda: _float("STEWARD_HEARTBEAT_SECONDS", 15.0))
+    core_url: str = field(default_factory=lambda: (os.environ.get("MANDATE_CORE_URL") or "http://core:8803").rstrip("/"))
+    poll_seconds: float = field(default_factory=lambda: _float("MANDATE_POLL_SECONDS", 5.0))
+    heartbeat_seconds: float = field(default_factory=lambda: _float("MANDATE_HEARTBEAT_SECONDS", 15.0))
     # The core enforces the daily budget (GET /internal/controls budget_left_usd);
     # this is only the figure used when the core does not report one.
-    daily_ai_usd: float = field(default_factory=lambda: _float("STEWARD_DAILY_AI_USD", 5.00))
-    work_dir: Path = field(default_factory=lambda: Path(os.environ.get("STEWARD_WORK_DIR") or "/tmp/steward"))
+    daily_ai_usd: float = field(default_factory=lambda: _float("MANDATE_DAILY_AI_USD", 5.00))
+    work_dir: Path = field(default_factory=lambda: Path(os.environ.get("MANDATE_WORK_DIR") or "/tmp/mandate"))
     model_policy_file: Path = field(
-        default_factory=lambda: Path(os.environ.get("STEWARD_MODEL_POLICY_FILE") or WORKER_ROOT / "config" / "models.yaml"))
-    http_seconds: float = field(default_factory=lambda: _float("STEWARD_CORE_HTTP_SECONDS", 30.0))
-    tool_seconds: float = field(default_factory=lambda: _float("STEWARD_TOOL_SECONDS", 60.0))
+        default_factory=lambda: Path(os.environ.get("MANDATE_MODEL_POLICY_FILE") or WORKER_ROOT / "config" / "models.yaml"))
+    http_seconds: float = field(default_factory=lambda: _float("MANDATE_CORE_HTTP_SECONDS", 30.0))
+    tool_seconds: float = field(default_factory=lambda: _float("MANDATE_TOOL_SECONDS", 60.0))
     # The worker reaches the AI provider and the core, nothing else: the SDK
     # sandbox's network list stays empty (no Bash runs anyway).
     allowed_domains: list[str] = field(default_factory=list)
-    max_ask_tokens: int = field(default_factory=lambda: _int("STEWARD_ASK_TOKENS", 1500))
+    max_ask_tokens: int = field(default_factory=lambda: _int("MANDATE_ASK_TOKENS", 1500))
 
     @property
     def internal_token(self) -> str | None:
-        return _read_secret("STEWARD_INTERNAL_TOKEN")
+        return _read_secret("MANDATE_INTERNAL_TOKEN")
 
     @property
     def anthropic_api_key(self) -> str | None:

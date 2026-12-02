@@ -22,7 +22,7 @@ def _no_network_prices():
 
 @pytest.fixture
 def settings(tmp_path, monkeypatch):
-    for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY_FILE", "STEWARD_INTERNAL_TOKEN", "STEWARD_INTERNAL_TOKEN_FILE"):
+    for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY_FILE", "MANDATE_INTERNAL_TOKEN", "MANDATE_INTERNAL_TOKEN_FILE"):
         monkeypatch.delenv(k, raising=False)
-    from steward_worker.config import Settings
+    from mandate_worker.config import Settings
     return Settings(core_url="http://core.test", work_dir=tmp_path / "work", heartbeat_seconds=0)

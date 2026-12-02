@@ -27,7 +27,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-# The image copies harness_platform beside steward_worker (/app); a checkout
+# The image copies harness_platform beside mandate_worker (/app); a checkout
 # keeps it in platform/py, put on the path when nothing else provides it.
 if importlib.util.find_spec("harness_platform") is None:
     _checkout = Path(__file__).resolve().parents[2] / "platform" / "py"
@@ -51,7 +51,7 @@ class ProviderOff(Exception):
     """A provider the worker may not call now."""
 
 
-class StewardLive:
+class MandateLive:
     """The provider guard (host.py's `live`): a provider is off when its key
     is not set. The kill switch, the Investigate pause and the daily budget
     are the core's, read through GET /internal/controls before a run and
@@ -150,7 +150,7 @@ SHUTDOWN = Shutdown()
 def make_host(*, settings: Settings | None = None, live: Any = None, shutdown: Any = None,
               sandbox: Any = None) -> platform_host.Host:
     s = settings or SETTINGS
-    return platform_host.Host(name=f"{APP_NAME} worker", settings=s, live=live or StewardLive(s),
+    return platform_host.Host(name=f"{APP_NAME} worker", settings=s, live=live or MandateLive(s),
                               shutdown=shutdown or SHUTDOWN, tools=tools, data_tool_names=tools.TOOL_NAMES,
                               schemas=schema, sandbox=sandbox or SessionSandbox(), extract_json=extract_json,
                               ledger_writer=_collect)

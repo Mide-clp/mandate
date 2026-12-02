@@ -18,7 +18,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/mide-clp/steward/internal/reading"
+	"github.com/mide-clp/mandate/internal/reading"
 )
 
 // Levels, mildest first.

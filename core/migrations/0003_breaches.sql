@@ -1,8 +1,8 @@
-create table steward.breach (
+create table mandate.breach (
     id             bigint generated always as identity primary key,
-    treasury_id    bigint not null references steward.treasury (id),
-    policy_line_id bigint not null references steward.policy_line (id),
-    check_id       bigint references steward."check" (id),
+    treasury_id    bigint not null references mandate.treasury (id),
+    policy_line_id bigint not null references mandate.policy_line (id),
+    check_id       bigint references mandate."check" (id),
     station        text not null default 'breached'
         check (station in ('breached', 'investigated', 'sized', 'guarded', 'proposed', 'signed', 'executed', 'checked_again')),
     status         text not null default 'running'
@@ -14,11 +14,11 @@ create table steward.breach (
     opened_at      timestamptz not null default now(),
     closed_at      timestamptz
 );
-create unique index breach_one_open on steward.breach (policy_line_id) where closed_at is null;
+create unique index breach_one_open on mandate.breach (policy_line_id) where closed_at is null;
 
-create table steward.station_run (
+create table mandate.station_run (
     id          bigint generated always as identity primary key,
-    breach_id   bigint not null references steward.breach (id),
+    breach_id   bigint not null references mandate.breach (id),
     station     text not null,
     attempt     int not null default 1,
     status      text not null check (status in ('pending', 'running', 'waiting', 'done', 'failed', 'skipped', 'interrupted')),
@@ -30,9 +30,9 @@ create table steward.station_run (
     unique (breach_id, station, attempt)
 );
 
-create table steward.gate (
+create table mandate.gate (
     id           bigint generated always as identity primary key,
-    breach_id    bigint not null references steward.breach (id),
+    breach_id    bigint not null references mandate.breach (id),
     run_id       bigint,
     kind         text not null check (kind in ('approve', 'topup')),
     status       text not null check (status in ('open', 'approved', 'rejected', 'expired')),
@@ -44,12 +44,12 @@ create table steward.gate (
     created_at   timestamptz not null default now()
 );
 
-create table steward.run (
+create table mandate.run (
     id                   bigint generated always as identity primary key,
-    breach_id            bigint references steward.breach (id),
-    treasury_id          bigint not null references steward.treasury (id),
-    policy_line_id       bigint not null references steward.policy_line (id),
-    check_id             bigint references steward."check" (id),
+    breach_id            bigint references mandate.breach (id),
+    treasury_id          bigint not null references mandate.treasury (id),
+    policy_line_id       bigint not null references mandate.policy_line (id),
+    check_id             bigint references mandate."check" (id),
     status               text not null check (status in ('queued', 'waiting', 'running', 'done', 'failed', 'held')),
     waiting_for          text check (waiting_for in ('you', 'budget', 'key')),
     decision             text check (decision in ('propose', 'decline', 'escalate')),
@@ -67,9 +67,9 @@ create table steward.run (
     created_at           timestamptz not null default now()
 );
 
-create table steward.session (
+create table mandate.session (
     id           bigint generated always as identity primary key,
-    run_id       bigint not null references steward.run (id),
+    run_id       bigint not null references mandate.run (id),
     role         text not null check (role in ('market', 'token', 'challenger', 'memo')),
     status       text not null check (status in ('pending', 'running', 'done', 'failed', 'interrupted')),
     model        text not null default '',
@@ -87,10 +87,10 @@ create table steward.session (
     unique (run_id, role)
 );
 
-create table steward.tool_call (
+create table mandate.tool_call (
     id             bigint generated always as identity primary key,
-    run_id         bigint references steward.run (id),
-    session_id     bigint references steward.session (id),
+    run_id         bigint references mandate.run (id),
+    session_id     bigint references mandate.session (id),
     ask_id         bigint,
     seq            int not null,
     tool           text not null,
@@ -102,12 +102,12 @@ create table steward.tool_call (
     started_at     timestamptz not null default now(),
     ms             int
 );
-create index tool_call_session on steward.tool_call (session_id, seq);
+create index tool_call_session on mandate.tool_call (session_id, seq);
 
-create table steward.claim (
+create table mandate.claim (
     id         bigint generated always as identity primary key,
-    run_id     bigint not null references steward.run (id),
-    session_id bigint references steward.session (id),
+    run_id     bigint not null references mandate.run (id),
+    session_id bigint references mandate.session (id),
     text       text not null,
     kind       text not null check (kind in ('price', 'depth', 'holders', 'flow', 'context')),
     supports   boolean not null,
@@ -116,19 +116,19 @@ create table steward.claim (
     status     text not null check (status in ('kept', 'dropped_unknown_fact'))
 );
 
-create table steward.attack (
+create table mandate.attack (
     id       bigint generated always as identity primary key,
-    run_id   bigint not null references steward.run (id),
-    claim_id bigint not null references steward.claim (id),
+    run_id   bigint not null references mandate.run (id),
+    claim_id bigint not null references mandate.claim (id),
     verdict  text not null check (verdict in ('refuted', 'weakened', 'unverifiable')),
     reason   text not null,
     fact_ids bigint[] not null default '{}'
 );
 
-create table steward.plan (
+create table mandate.plan (
     id               bigint generated always as identity primary key,
-    run_id           bigint references steward.run (id),
-    breach_id        bigint references steward.breach (id),
+    run_id           bigint references mandate.run (id),
+    breach_id        bigint references mandate.breach (id),
     label            text not null default '',
     kind             text not null check (kind in ('swap', 'transfer')),
     sell_mint        text not null,

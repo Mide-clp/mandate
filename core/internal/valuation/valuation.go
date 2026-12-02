@@ -5,14 +5,14 @@
 // one_source; with none it is unpriced, left out of the total, and the
 // total says so. Shares are of the priced total and add up to 1.
 //
-// New for Steward (no harness source).
+// New for Mandate (no harness source).
 package valuation
 
 import (
 	"fmt"
 	"math"
 
-	"github.com/mide-clp/steward/internal/reading"
+	"github.com/mide-clp/mandate/internal/reading"
 )
 
 // Flags, as stored in holding.flag.

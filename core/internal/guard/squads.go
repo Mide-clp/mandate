@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
-	"github.com/mide-clp/steward/internal/squads"
+	"github.com/mide-clp/mandate/internal/squads"
 )
 
 // Filing is what the outer transaction must file.

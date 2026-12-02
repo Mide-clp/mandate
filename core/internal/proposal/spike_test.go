@@ -5,10 +5,10 @@
 // and writes JSON files of public data only (addresses, unsigned
 // transactions); no key ever passes through here.
 //
-//	STEWARD_SPIKE_PHASE = build | check
-//	STEWARD_SPIKE_IN    = path of the input JSON
-//	STEWARD_SPIKE_OUT   = path to write the result JSON
-//	STEWARD_SPIKE_RPC_URL (optional) = a devnet RPC; refused unless its
+//	MANDATE_SPIKE_PHASE = build | check
+//	MANDATE_SPIKE_IN    = path of the input JSON
+//	MANDATE_SPIKE_OUT   = path to write the result JSON
+//	MANDATE_SPIKE_RPC_URL (optional) = a devnet RPC; refused unless its
 //	                      genesis hash is devnet's
 package proposal
 
@@ -21,9 +21,9 @@ import (
 	"testing"
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
-	"github.com/mide-clp/steward/internal/guard"
-	"github.com/mide-clp/steward/internal/squads"
-	"github.com/mide-clp/steward/internal/vault"
+	"github.com/mide-clp/mandate/internal/guard"
+	"github.com/mide-clp/mandate/internal/squads"
+	"github.com/mide-clp/mandate/internal/vault"
 )
 
 const devnetGenesis = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG"
@@ -57,7 +57,7 @@ func key(t *testing.T, s string) wallet.PublicKey {
 }
 
 func devnetClient(t *testing.T) *wallet.Client {
-	url := os.Getenv("STEWARD_SPIKE_RPC_URL")
+	url := os.Getenv("MANDATE_SPIKE_RPC_URL")
 	if url == "" {
 		return nil
 	}
@@ -92,11 +92,11 @@ func (in spikeIn) build(t *testing.T) (*wallet.Message, *Filing, FilingSpec) {
 }
 
 func TestSpikeS5(t *testing.T) {
-	phase := os.Getenv("STEWARD_SPIKE_PHASE")
+	phase := os.Getenv("MANDATE_SPIKE_PHASE")
 	if phase == "" {
 		t.Skip("driven by scripts/spikes")
 	}
-	raw, err := os.ReadFile(os.Getenv("STEWARD_SPIKE_IN"))
+	raw, err := os.ReadFile(os.Getenv("MANDATE_SPIKE_IN"))
 	must(t, err)
 	var in spikeIn
 	must(t, json.Unmarshal(raw, &in))
@@ -184,6 +184,6 @@ func TestSpikeS5(t *testing.T) {
 		t.Fatalf("phase %q", phase)
 	}
 	b, _ := json.MarshalIndent(out, "", "  ")
-	must(t, os.WriteFile(os.Getenv("STEWARD_SPIKE_OUT"), b, 0o600))
+	must(t, os.WriteFile(os.Getenv("MANDATE_SPIKE_OUT"), b, 0o600))
 	fmt.Println(string(b))
 }

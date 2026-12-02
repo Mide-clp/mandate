@@ -19,7 +19,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/mide-clp/steward/internal/reading"
+	"github.com/mide-clp/mandate/internal/reading"
 )
 
 // Roles in display order: the four investigation roles and the question

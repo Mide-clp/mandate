@@ -18,7 +18,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/mide-clp/steward/internal/reading"
+	"github.com/mide-clp/mandate/internal/reading"
 )
 
 // MinSamples is how many finished investigations the median needs.

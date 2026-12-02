@@ -7,7 +7,7 @@
 // clause would read afterwards; when nothing fits, the result is "no plan"
 // with the reason.
 //
-// New for Steward (no harness source). Price impact is estimated from
+// New for Mandate (no harness source). Price impact is estimated from
 // constant-product reserves (x · y = k).
 package sizing
 
@@ -16,7 +16,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/mide-clp/steward/internal/reading"
+	"github.com/mide-clp/mandate/internal/reading"
 )
 
 // Default caps.

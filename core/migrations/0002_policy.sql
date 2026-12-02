@@ -1,4 +1,4 @@
-create table steward.treasury (
+create table mandate.treasury (
     id                bigint generated always as identity primary key,
     name              text not null,
     multisig          text not null,
@@ -14,9 +14,9 @@ create table steward.treasury (
     created_at        timestamptz not null default now()
 );
 
-create table steward.policy (
+create table mandate.policy (
     id               bigint generated always as identity primary key,
-    treasury_id      bigint not null references steward.treasury (id),
+    treasury_id      bigint not null references mandate.treasury (id),
     version          int not null,
     status           text not null check (status in ('draft', 'active', 'retired')),
     monthly_burn_usd numeric not null default 0,
@@ -25,11 +25,11 @@ create table steward.policy (
     created_at       timestamptz not null default now(),
     unique (treasury_id, version)
 );
-create unique index policy_one_active on steward.policy (treasury_id) where status = 'active';
+create unique index policy_one_active on mandate.policy (treasury_id) where status = 'active';
 
-create table steward.policy_line (
+create table mandate.policy_line (
     id                 bigint generated always as identity primary key,
-    policy_id          bigint not null references steward.policy (id),
+    policy_id          bigint not null references mandate.policy (id),
     line_id            text not null,
     metric             text not null,
     params             jsonb not null default '{}',
@@ -53,17 +53,17 @@ create table steward.policy_line (
     unique (policy_id, number)
 );
 
-create table steward.line_event (
+create table mandate.line_event (
     id             bigint generated always as identity primary key,
-    policy_line_id bigint not null references steward.policy_line (id),
+    policy_line_id bigint not null references mandate.policy_line (id),
     kind           text not null check (kind in ('tripped', 'reset', 'breached', 'recovered', 'unevaluable', 'edited')),
     detail         jsonb not null default '{}',
     at             timestamptz not null default now()
 );
 
-create table steward.vault_snapshot (
+create table mandate.vault_snapshot (
     id            bigint generated always as identity primary key,
-    treasury_id   bigint not null references steward.treasury (id),
+    treasury_id   bigint not null references mandate.treasury (id),
     slot          bigint not null default 0,
     taken_at      timestamptz not null,
     total_usd     numeric,
@@ -71,41 +71,41 @@ create table steward.vault_snapshot (
     response_hash text
 );
 
-create table steward.holding (
+create table mandate.holding (
     id               bigint generated always as identity primary key,
-    vault_snapshot_id bigint not null references steward.vault_snapshot (id),
+    vault_snapshot_id bigint not null references mandate.vault_snapshot (id),
     mint             text not null,
     symbol           text not null default '',
     name             text not null default '',
     amount           numeric not null,
     decimals         int not null default 0,
     stable           boolean not null default false,
-    price_a_fact_id  bigint references steward.fact (id),
-    price_b_fact_id  bigint references steward.fact (id),
-    amount_fact_id   bigint references steward.fact (id),
-    value_fact_id    bigint references steward.fact (id),
+    price_a_fact_id  bigint references mandate.fact (id),
+    price_b_fact_id  bigint references mandate.fact (id),
+    amount_fact_id   bigint references mandate.fact (id),
+    value_fact_id    bigint references mandate.fact (id),
     price_usd        numeric,
     value_usd        numeric,
     share            numeric,
     flag             text not null check (flag in ('ok', 'prices_disagree', 'one_source', 'unpriced'))
 );
 
-create table steward."check" (
+create table mandate."check" (
     id                bigint generated always as identity primary key,
-    treasury_id       bigint not null references steward.treasury (id),
-    policy_id         bigint references steward.policy (id),
+    treasury_id       bigint not null references mandate.treasury (id),
+    policy_id         bigint references mandate.policy (id),
     trigger           text not null check (trigger in ('scheduled', 'manual', 'post_execution', 'boot', 'price_move')),
     status            text not null check (status in ('running', 'done', 'failed', 'skipped_killed', 'skipped_paused')),
-    vault_snapshot_id bigint references steward.vault_snapshot (id),
+    vault_snapshot_id bigint references mandate.vault_snapshot (id),
     started_at        timestamptz not null default now(),
     finished_at       timestamptz,
     error             text
 );
 
-create table steward.reading (
+create table mandate.reading (
     id             bigint generated always as identity primary key,
-    check_id       bigint not null references steward."check" (id),
-    policy_line_id bigint not null references steward.policy_line (id),
+    check_id       bigint not null references mandate."check" (id),
+    policy_line_id bigint not null references mandate.policy_line (id),
     value          numeric,
     unit           text not null default '',
     state          text not null,
@@ -117,4 +117,4 @@ create table steward.reading (
     sentence       text not null,
     at             timestamptz not null default now()
 );
-create index reading_line on steward.reading (policy_line_id, at desc);
+create index reading_line on mandate.reading (policy_line_id, at desc);
