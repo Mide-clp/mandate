@@ -1,5 +1,6 @@
 create table mandate.control_event (
     id    bigint generated always as identity primary key,
+    team_id bigint references mandate.team (id) on delete cascade,
     part  text not null check (part in ('watch', 'investigate', 'propose', 'everything', 'approval')),
     value text not null,
     by    text not null,
@@ -17,6 +18,7 @@ create unique index model_policy_one_active on mandate.model_policy (active) whe
 
 create table mandate.ai_cost (
     id         bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     run_id     bigint,
     session_id bigint,
     ask_id     bigint,
@@ -31,6 +33,7 @@ create index ai_cost_at on mandate.ai_cost (at);
 
 create table mandate.event (
     id       bigint generated always as identity primary key,
+    team_id bigint references mandate.team (id) on delete cascade,
     kind     text not null,
     ref      text not null default '',
     sentence text not null,
@@ -38,26 +41,30 @@ create table mandate.event (
 );
 
 create table mandate.message_state (
-    key      text primary key,
+    team_id  bigint not null references mandate.team (id) on delete cascade,
+    key      text not null,
     state    text not null,
-    fired_at timestamptz
+    fired_at timestamptz,
+    primary key (team_id, key)
 );
 
-create table mandate.delivery (
-    id         bigint generated always as identity primary key,
-    event_kind text not null,
-    ref_id     text not null default '',
-    channel    text not null default 'telegram',
-    ok         boolean not null,
-    status     int not null default 0,
-    error      text,
-    text       text not null default '',
-    attempts   int not null default 1,
-    at         timestamptz not null default now()
+-- In-app messages (F31; Telegram is dropped): one per change of state,
+-- the same sentence as Decisions and Activity.
+create table mandate.message (
+    id       bigint generated always as identity primary key,
+    team_id  bigint not null references mandate.team (id) on delete cascade,
+    kind     text not null,
+    ref      text not null default '',
+    sentence text not null,
+    link     text not null default '',
+    read_at  timestamptz,
+    at       timestamptz not null default now()
 );
+create index message_team on mandate.message (team_id, at desc);
 
 create table mandate.ask (
     id           bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     mint         text not null,
     symbol       text not null default '',
     question     text not null,
@@ -74,6 +81,7 @@ create table mandate.ask (
 
 create table mandate.coingecko_usage (
     id          bigint generated always as identity primary key,
+    team_id bigint references mandate.team (id) on delete cascade,
     plan        text,
     rate_limit  int,
     used_month  bigint,

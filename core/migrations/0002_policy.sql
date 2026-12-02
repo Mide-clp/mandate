@@ -1,5 +1,6 @@
 create table mandate.treasury (
     id                bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     name              text not null,
     multisig          text not null,
     vault_index       int not null default 0,
@@ -11,11 +12,13 @@ create table mandate.treasury (
     status            text not null default 'ok'
         check (status in ('ok', 'not_found', 'agent_not_member', 'agent_over_permitted', 'not_read')),
     read_at           timestamptz,
-    created_at        timestamptz not null default now()
+    created_at        timestamptz not null default now(),
+    unique (team_id)
 );
 
 create table mandate.policy (
     id               bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     treasury_id      bigint not null references mandate.treasury (id),
     version          int not null,
     status           text not null check (status in ('draft', 'active', 'retired')),
@@ -29,6 +32,7 @@ create unique index policy_one_active on mandate.policy (treasury_id) where stat
 
 create table mandate.policy_line (
     id                 bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     policy_id          bigint not null references mandate.policy (id),
     line_id            text not null,
     metric             text not null,
@@ -55,6 +59,7 @@ create table mandate.policy_line (
 
 create table mandate.line_event (
     id             bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     policy_line_id bigint not null references mandate.policy_line (id),
     kind           text not null check (kind in ('tripped', 'reset', 'breached', 'recovered', 'unevaluable', 'edited')),
     detail         jsonb not null default '{}',
@@ -63,6 +68,7 @@ create table mandate.line_event (
 
 create table mandate.vault_snapshot (
     id            bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     treasury_id   bigint not null references mandate.treasury (id),
     slot          bigint not null default 0,
     taken_at      timestamptz not null,
@@ -73,6 +79,7 @@ create table mandate.vault_snapshot (
 
 create table mandate.holding (
     id               bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     vault_snapshot_id bigint not null references mandate.vault_snapshot (id),
     mint             text not null,
     symbol           text not null default '',
@@ -92,6 +99,7 @@ create table mandate.holding (
 
 create table mandate."check" (
     id                bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     treasury_id       bigint not null references mandate.treasury (id),
     policy_id         bigint references mandate.policy (id),
     trigger           text not null check (trigger in ('scheduled', 'manual', 'post_execution', 'boot', 'price_move')),
@@ -104,6 +112,7 @@ create table mandate."check" (
 
 create table mandate.reading (
     id             bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     check_id       bigint not null references mandate."check" (id),
     policy_line_id bigint not null references mandate.policy_line (id),
     value          numeric,

@@ -1,5 +1,6 @@
 create table mandate.proposal (
     id                 bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     run_id             bigint references mandate.run (id),
     plan_id            bigint references mandate.plan (id),
     treasury_id        bigint not null references mandate.treasury (id),
@@ -31,6 +32,7 @@ create unique index proposal_one_open_per_breach on mandate.proposal (breach_id)
 
 create table mandate.guard_result (
     id          bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     proposal_id bigint not null references mandate.proposal (id),
     step        text not null check (step in ('inner_inspection', 'simulation', 'price_check', 'outer_inspection')),
     ok          boolean not null,
@@ -43,6 +45,7 @@ create table mandate.guard_result (
 
 create table mandate.proposal_event (
     id          bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     proposal_id bigint not null references mandate.proposal (id),
     kind        text not null,
     actor       text not null check (actor in ('agent', 'signer', 'operator', 'system')),

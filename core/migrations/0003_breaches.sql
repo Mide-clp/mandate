@@ -1,5 +1,6 @@
 create table mandate.breach (
     id             bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     treasury_id    bigint not null references mandate.treasury (id),
     policy_line_id bigint not null references mandate.policy_line (id),
     check_id       bigint references mandate."check" (id),
@@ -18,6 +19,7 @@ create unique index breach_one_open on mandate.breach (policy_line_id) where clo
 
 create table mandate.station_run (
     id          bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     breach_id   bigint not null references mandate.breach (id),
     station     text not null,
     attempt     int not null default 1,
@@ -32,6 +34,7 @@ create table mandate.station_run (
 
 create table mandate.gate (
     id           bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     breach_id    bigint not null references mandate.breach (id),
     run_id       bigint,
     kind         text not null check (kind in ('approve', 'topup')),
@@ -46,6 +49,7 @@ create table mandate.gate (
 
 create table mandate.run (
     id                   bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     breach_id            bigint references mandate.breach (id),
     treasury_id          bigint not null references mandate.treasury (id),
     policy_line_id       bigint not null references mandate.policy_line (id),
@@ -69,6 +73,7 @@ create table mandate.run (
 
 create table mandate.session (
     id           bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     run_id       bigint not null references mandate.run (id),
     role         text not null check (role in ('market', 'token', 'challenger', 'memo')),
     status       text not null check (status in ('pending', 'running', 'done', 'failed', 'interrupted')),
@@ -89,6 +94,7 @@ create table mandate.session (
 
 create table mandate.tool_call (
     id             bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     run_id         bigint references mandate.run (id),
     session_id     bigint references mandate.session (id),
     ask_id         bigint,
@@ -106,6 +112,7 @@ create index tool_call_session on mandate.tool_call (session_id, seq);
 
 create table mandate.claim (
     id         bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     run_id     bigint not null references mandate.run (id),
     session_id bigint references mandate.session (id),
     text       text not null,
@@ -118,6 +125,7 @@ create table mandate.claim (
 
 create table mandate.attack (
     id       bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     run_id   bigint not null references mandate.run (id),
     claim_id bigint not null references mandate.claim (id),
     verdict  text not null check (verdict in ('refuted', 'weakened', 'unverifiable')),
@@ -127,6 +135,7 @@ create table mandate.attack (
 
 create table mandate.plan (
     id               bigint generated always as identity primary key,
+    team_id bigint not null references mandate.team (id) on delete cascade,
     run_id           bigint references mandate.run (id),
     breach_id        bigint references mandate.breach (id),
     label            text not null default '',
