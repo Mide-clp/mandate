@@ -1,0 +1,96 @@
+{
+  "$description": "Mandate's design language (a charter: governed, legible, deliberate). Overrides on top of the platform tokens. Values from Mandate's design language, part 11.",
+  "font": {
+    "$type": "fontFamily",
+    "family": {
+      "text": { "$value": "\"Source Sans 3\", \"Source Sans Pro\", system-ui, sans-serif" },
+      "mono": { "$value": "\"IBM Plex Mono\", ui-monospace, monospace" }
+    }
+  },
+  "text": {
+    "$type": "typography",
+    "title":     { "$value": { "fontSize": "28px", "lineHeight": "36px", "fontWeight": 600 } },
+    "title-hand":{ "$value": { "fontSize": "22px", "lineHeight": "26px", "fontWeight": 600 } },
+    "h2":        { "$value": { "fontSize": "20px", "lineHeight": "28px", "fontWeight": 600 } },
+    "clause":    { "$value": { "fontSize": "17px", "lineHeight": "24px", "fontWeight": 600 } },
+    "body":      { "$value": { "fontSize": "16px", "lineHeight": "26px", "fontWeight": 400 } },
+    "secondary": { "$value": { "fontSize": "14px", "lineHeight": "20px", "fontWeight": 400 } },
+    "small":     { "$value": { "fontSize": "13px", "lineHeight": "18px", "fontWeight": 400 } },
+    "label":     { "$value": { "fontSize": "12px", "lineHeight": "16px", "fontWeight": 600, "letterSpacing": "1px", "textTransform": "uppercase" } },
+    "figure":    { "$value": { "fontSize": "36px", "lineHeight": "40px", "fontWeight": 600 } },
+    "figure-sm": { "$value": { "fontSize": "24px", "lineHeight": "32px", "fontWeight": 600 } }
+  },
+  "color": {
+    "$type": "color",
+    "paper": {
+      "bg": { "$value": "#ffffff" },
+      "bg-card": { "$value": "#f6f8fa" },
+      "ink": { "$value": "#1f2a37" },
+      "ink-2": { "$value": "#55606e" },
+      "rule": { "$value": "#c3cad3" },
+      "accent": { "$value": "#0e7c86" },
+      "accent-ink": { "$value": "#ffffff" },
+      "breach": { "$value": "#b42318" },
+      "caution": { "$value": "#8a5a00" }
+    },
+    "night": {
+      "bg": { "$value": "#111a24" },
+      "bg-card": { "$value": "#18232f" },
+      "ink": { "$value": "#e6ebf1" },
+      "ink-2": { "$value": "#a3afbd" },
+      "rule": { "$value": "#2c3a49" },
+      "accent": { "$value": "#4fc3cc" },
+      "accent-ink": { "$value": "#06262a" },
+      "breach": { "$value": "#ff8a7a" },
+      "caution": { "$value": "#e0b35a" }
+    },
+    "accent-ladder": {
+      "50": { "$value": "#e3f4f5" },
+      "100": { "$value": "#b6e3e6" },
+      "300": { "$value": "#4fc3cc" },
+      "500": { "$value": "#0e7c86" },
+      "700": { "$value": "#0a5f67" },
+      "900": { "$value": "#06434a" }
+    },
+    "success": { "$value": "{color.paper.ink}", "$description": "There is no green: holding is ink." }
+  },
+  "layout": {
+    "$type": "dimension",
+    "topbar": { "$value": "56px" },
+    "sidebar": { "$value": "264px" },
+    "evidence": { "$value": "400px" },
+    "tabbar": { "$value": "64px" },
+    "clause": { "$value": "680px" },
+    "pane-gap": { "$value": "32px" },
+    "register": { "$value": "1112px" }
+  },
+  "space": {
+    "$type": "dimension",
+    "gutter-desk": { "$value": "32px" },
+    "gutter": { "$value": "20px" },
+    "section": { "$value": "24px" }
+  },
+  "size": {
+    "$type": "dimension",
+    "row": { "$value": "48px" },
+    "button": { "$value": "44px" },
+    "banner": { "$value": "44px" }
+  },
+  "radius": {
+    "$type": "dimension",
+    "card": { "$value": "10px" },
+    "stamp": { "$value": "4px" }
+  },
+  "border": {
+    "$type": "dimension",
+    "rule-w": { "$value": "1px" },
+    "heavy-w": { "$value": "2px" }
+  },
+  "shadow": { "none": { "$value": "none" } },
+  "motion": {
+    "$type": "duration",
+    "stamp": { "$value": "240ms" },
+    "pane": { "$value": "160ms" },
+    "station": { "$value": "320ms" }
+  }
+}
