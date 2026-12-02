@@ -6,6 +6,7 @@ create table steward.response (
     fetched_at timestamptz not null,
     bytes      int not null,
     path       text not null,
+    endpoint   text not null default '',
     body       bytea,
     recorded   boolean not null default false
 );
@@ -14,7 +15,9 @@ create index response_fetched on steward.response (fetched_at desc);
 create table steward.fact (
     id            bigint generated always as identity primary key,
     name          text not null,
+    label         text not null default '',
     subject       text not null,
+    subject_label text not null default '',
     value         numeric,
     text_value    text,
     unit          text not null default '',
@@ -23,6 +26,11 @@ create table steward.fact (
     json_path     text,
     derived_from  bigint[],
     formula       text,
+    worked        text,
+    display       text not null default '',
+    source        text not null default 'coingecko'
+        check (source in ('coingecko', 'solana_rpc', 'jupiter', 'derived', 'declared')),
+    slot          bigint,
     check_id      bigint,
     run_id        bigint,
     created_at    timestamptz not null default now()
