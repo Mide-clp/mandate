@@ -1,0 +1,442 @@
+{
+  "$description": "Tier 1 base scales (paper values). Components never reference these; semantic tokens do. Hue scales are written by scripts/gen-scales.mjs from the colour skill's ladders. theme-night.tokens.json re-points the same names at the night values.",
+  "color": {
+    "$type": "color",
+    "neutral": {
+      "1": {
+        "$value": "oklch(0.985 0.004 95)"
+      },
+      "2": {
+        "$value": "oklch(0.965 0.005 95)"
+      },
+      "3": {
+        "$value": "oklch(0.945 0.005 95)"
+      },
+      "4": {
+        "$value": "oklch(0.925 0.005 95)"
+      },
+      "5": {
+        "$value": "oklch(0.905 0.005 95)"
+      },
+      "6": {
+        "$value": "oklch(0.880 0.005 95)"
+      },
+      "7": {
+        "$value": "oklch(0.600 0.004 95)"
+      },
+      "8": {
+        "$value": "oklch(0.520 0.004 95)"
+      },
+      "9": {
+        "$value": "oklch(0.500 0.004 95)"
+      },
+      "10": {
+        "$value": "oklch(0.440 0.004 95)"
+      },
+      "11": {
+        "$value": "oklch(0.480 0.006 95)"
+      },
+      "12": {
+        "$value": "oklch(0.170 0 0)"
+      }
+    },
+    "mark": {
+      "$value": "oklch(0.93 0.14 100)"
+    },
+    "paper": {
+      "$value": "{color.neutral.1}",
+      "$description": "Legacy alias; delete when unused."
+    },
+    "paper-2": {
+      "$value": "{color.neutral.2}",
+      "$description": "Legacy alias; delete when unused."
+    },
+    "rule": {
+      "$value": "{color.neutral.6}",
+      "$description": "Legacy alias; delete when unused."
+    },
+    "rule-2": {
+      "$value": "{color.neutral.7}",
+      "$description": "Legacy alias; delete when unused."
+    },
+    "ink-3": {
+      "$value": "{color.neutral.11}",
+      "$description": "Legacy alias; delete when unused."
+    },
+    "ink-2": {
+      "$value": "{color.neutral.11}",
+      "$description": "Legacy alias; delete when unused."
+    },
+    "ink": {
+      "$value": "{color.neutral.12}",
+      "$description": "Legacy alias; delete when unused."
+    },
+    "up": {
+      "$value": "{color.success.11}",
+      "$description": "Legacy alias; delete when unused."
+    },
+    "down": {
+      "$value": "{color.danger.11}",
+      "$description": "Legacy alias; delete when unused."
+    },
+    "warn": {
+      "$value": "{color.warning.11}",
+      "$description": "Legacy alias; delete when unused."
+    },
+    "live": {
+      "$value": "{color.accent.9}",
+      "$description": "Legacy alias; delete when unused."
+    },
+    "accent": {
+      "1": {
+        "$value": "oklch(0.985 0.006 258)"
+      },
+      "2": {
+        "$value": "oklch(0.97 0.011 258)"
+      },
+      "3": {
+        "$value": "oklch(0.95 0.019 258)"
+      },
+      "4": {
+        "$value": "oklch(0.925 0.028 258)"
+      },
+      "5": {
+        "$value": "oklch(0.9 0.038 258)"
+      },
+      "6": {
+        "$value": "oklch(0.86 0.052 258)"
+      },
+      "7": {
+        "$value": "oklch(0.6 0.095 258)"
+      },
+      "8": {
+        "$value": "oklch(0.53 0.114 258)"
+      },
+      "9": {
+        "$value": "oklch(0.5 0.13 258)"
+      },
+      "10": {
+        "$value": "oklch(0.43 0.12 258)"
+      },
+      "11": {
+        "$value": "oklch(0.44 0.12 258)"
+      },
+      "12": {
+        "$value": "oklch(0.28 0.07 258)"
+      },
+      "$type": "color"
+    },
+    "success": {
+      "1": {
+        "$value": "oklch(0.985 0.006 152)"
+      },
+      "2": {
+        "$value": "oklch(0.97 0.012 152)"
+      },
+      "3": {
+        "$value": "oklch(0.95 0.02 152)"
+      },
+      "4": {
+        "$value": "oklch(0.925 0.03 152)"
+      },
+      "5": {
+        "$value": "oklch(0.9 0.04 152)"
+      },
+      "6": {
+        "$value": "oklch(0.86 0.055 152)"
+      },
+      "7": {
+        "$value": "oklch(0.6 0.1 152)"
+      },
+      "8": {
+        "$value": "oklch(0.53 0.12 152)"
+      },
+      "9": {
+        "$value": "oklch(0.53 0.13 152)"
+      },
+      "10": {
+        "$value": "oklch(0.47 0.12 152)"
+      },
+      "11": {
+        "$value": "oklch(0.47 0.12 152)"
+      },
+      "12": {
+        "$value": "oklch(0.3 0.06 152)"
+      },
+      "$type": "color"
+    },
+    "warning": {
+      "1": {
+        "$value": "oklch(0.985 0.005 80)"
+      },
+      "2": {
+        "$value": "oklch(0.97 0.01 80)"
+      },
+      "3": {
+        "$value": "oklch(0.95 0.016 80)"
+      },
+      "4": {
+        "$value": "oklch(0.925 0.024 80)"
+      },
+      "5": {
+        "$value": "oklch(0.9 0.032 80)"
+      },
+      "6": {
+        "$value": "oklch(0.86 0.044 80)"
+      },
+      "7": {
+        "$value": "oklch(0.6 0.08 80)"
+      },
+      "8": {
+        "$value": "oklch(0.53 0.096 80)"
+      },
+      "9": {
+        "$value": "oklch(0.61 0.1 80)"
+      },
+      "10": {
+        "$value": "oklch(0.59 0.1 80)"
+      },
+      "11": {
+        "$value": "oklch(0.47 0.096 80)"
+      },
+      "12": {
+        "$value": "oklch(0.3 0.048 80)"
+      },
+      "$type": "color"
+    },
+    "danger": {
+      "1": {
+        "$value": "oklch(0.985 0.007 27)"
+      },
+      "2": {
+        "$value": "oklch(0.97 0.014 27)"
+      },
+      "3": {
+        "$value": "oklch(0.95 0.024 27)"
+      },
+      "4": {
+        "$value": "oklch(0.925 0.036 27)"
+      },
+      "5": {
+        "$value": "oklch(0.9 0.048 27)"
+      },
+      "6": {
+        "$value": "oklch(0.86 0.066 27)"
+      },
+      "7": {
+        "$value": "oklch(0.6 0.12 27)"
+      },
+      "8": {
+        "$value": "oklch(0.53 0.144 27)"
+      },
+      "9": {
+        "$value": "oklch(0.53 0.17 27)"
+      },
+      "10": {
+        "$value": "oklch(0.47 0.16 27)"
+      },
+      "11": {
+        "$value": "oklch(0.49 0.16 27)"
+      },
+      "12": {
+        "$value": "oklch(0.3 0.072 27)"
+      },
+      "$type": "color"
+    },
+    "info": {
+      "1": {
+        "$value": "oklch(0.985 0.004 215)"
+      },
+      "2": {
+        "$value": "oklch(0.97 0.007 215)"
+      },
+      "3": {
+        "$value": "oklch(0.95 0.012 215)"
+      },
+      "4": {
+        "$value": "oklch(0.925 0.019 215)"
+      },
+      "5": {
+        "$value": "oklch(0.9 0.025 215)"
+      },
+      "6": {
+        "$value": "oklch(0.86 0.034 215)"
+      },
+      "7": {
+        "$value": "oklch(0.6 0.062 215)"
+      },
+      "8": {
+        "$value": "oklch(0.53 0.074 215)"
+      },
+      "9": {
+        "$value": "oklch(0.53 0.081 215)"
+      },
+      "10": {
+        "$value": "oklch(0.47 0.081 215)"
+      },
+      "11": {
+        "$value": "oklch(0.47 0.074 215)"
+      },
+      "12": {
+        "$value": "oklch(0.3 0.037 215)"
+      },
+      "$type": "color"
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "sans": {
+      "$value": [
+        "Inter",
+        "system-ui",
+        "Helvetica Neue",
+        "Arial",
+        "sans-serif"
+      ]
+    },
+    "mono": {
+      "$value": [
+        "JetBrains Mono",
+        "ui-monospace",
+        "Menlo",
+        "monospace"
+      ]
+    }
+  },
+  "size": {
+    "0": {
+      "$value": "0px"
+    },
+    "1": {
+      "$value": "4px"
+    },
+    "2": {
+      "$value": "8px"
+    },
+    "3": {
+      "$value": "12px"
+    },
+    "4": {
+      "$value": "16px"
+    },
+    "5": {
+      "$value": "20px"
+    },
+    "6": {
+      "$value": "24px"
+    },
+    "8": {
+      "$value": "32px"
+    },
+    "10": {
+      "$value": "40px"
+    },
+    "12": {
+      "$value": "48px"
+    },
+    "16": {
+      "$value": "64px"
+    },
+    "$type": "dimension"
+  },
+  "duration": {
+    "$type": "duration",
+    "fast": {
+      "$value": "80ms"
+    },
+    "base": {
+      "$value": "150ms"
+    },
+    "enter": {
+      "$value": "200ms"
+    },
+    "exit": {
+      "$value": "150ms"
+    },
+    "toast": {
+      "$value": "240ms"
+    },
+    "flash": {
+      "$value": "300ms"
+    },
+    "dim": {
+      "$value": "400ms"
+    },
+    "loop": {
+      "$value": "1200ms"
+    },
+    "spin": {
+      "$value": "800ms"
+    },
+    "fill": {
+      "$value": "260ms"
+    },
+    "lift": {
+      "$value": "160ms"
+    },
+    "progress": {
+      "$value": "1100ms"
+    }
+  },
+  "ease": {
+    "$type": "cubicBezier",
+    "enter": {
+      "$value": [
+        0,
+        0,
+        0.38,
+        0.9
+      ]
+    },
+    "exit": {
+      "$value": [
+        0.2,
+        0,
+        1,
+        0.9
+      ]
+    },
+    "in-place": {
+      "$value": [
+        0.2,
+        0,
+        0.38,
+        0.9
+      ]
+    },
+    "out": {
+      "$value": "{ease.enter}",
+      "$description": "Compile alias for older components; new code uses ease.enter."
+    },
+    "studio": {
+      "$value": [
+        0.22,
+        1,
+        0.36,
+        1
+      ],
+      "$description": "System v2: the Creative Studio fill and the arrow orb (fast out, long settle)."
+    },
+    "spring": {
+      "$value": [
+        0.34,
+        1.56,
+        0.64,
+        1
+      ],
+      "$description": "System v2: the tool button press release (a slight overshoot)."
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "md": {
+      "$value": "6px"
+    },
+    "lg": {
+      "$value": "12px"
+    },
+    "pill": {
+      "$value": "999px"
+    }
+  }
+}

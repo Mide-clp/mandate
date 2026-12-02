@@ -1,0 +1,14 @@
+{
+  "$description": "Okabe-Ito span-kind set for the bundle timeline only. Stored as hex because the source palette is hex; $extensions.theme.night carries the night hex, read by scripts/build-tokens.mjs. A ninth kind gets a hatch on an existing colour, never a ninth hue.",
+  "kind": {
+    "$type": "color",
+    "gate": { "$value": "#0a0a0a", "$extensions": { "theme": { "night": "#ebebe8" }, "tag": "GA" } },
+    "scout": { "$value": "#2a86b8", "$extensions": { "theme": { "night": "#56b4e9" }, "tag": "SC" } },
+    "project": { "$value": "#0072b2", "$extensions": { "theme": { "night": "#3d9ad6" }, "tag": "PR" } },
+    "social": { "$value": "#a85a86", "$extensions": { "theme": { "night": "#cc79a7" }, "tag": "SO" } },
+    "narrative": { "$value": "#a86f00", "$extensions": { "theme": { "night": "#e69f00" }, "tag": "NA" } },
+    "onchain": { "$value": "#007a58", "$extensions": { "theme": { "night": "#1fb48a" }, "tag": "ON" } },
+    "contrarian": { "$value": "#c25400", "$extensions": { "theme": { "night": "#e8742a" }, "tag": "CO" } },
+    "synthesis": { "$value": "#8f8400", "$extensions": { "theme": { "night": "#f0e442" }, "tag": "SY" } }
+  }
+}

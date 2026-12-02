@@ -1,0 +1,21 @@
+/* The press entrance (platform/ui, decision D23; from the research console's app.html). Ten ink columns over a title
+   card part when the page has its data, once a browser session, never under reduced motion. motion/press.ts arms it
+   at first paint and motion/entrance.ts runs it. Raw colours here are the paper and night inks of the tokens, written
+   out because the sheet must cover the first paint, before the token stylesheet may have arrived; a console that
+   loads its CSS synchronously can keep this file as is. */
+.press-sheet { display: none; position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+html.press .press-sheet { display: block; }
+.press-row { display: flex; height: 50%; }
+.press-col { flex: 1; background: #1c1c1c; }
+html[data-theme="night"] .press-col { background: #ebe9e4; }
+.press-title { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #f8f7f3; font: 400 11px/16px "JetBrains Mono", ui-monospace, monospace; letter-spacing: .3em; text-transform: uppercase; }
+html[data-theme="night"] .press-title { color: #1c1c1c; }
+.press-title b { display: block; margin-bottom: 12px; font: 500 40px/44px Inter, system-ui, sans-serif; letter-spacing: -.02em; text-transform: none; }
+html.pressing .press-top .press-col { animation: press-up 700ms cubic-bezier(.96,-.02,.38,1.01) both; }
+html.pressing .press-bot .press-col { animation: press-down 700ms cubic-bezier(.96,-.02,.38,1.01) both; }
+html.pressing .press-col:nth-child(2) { animation-delay: 50ms; } html.pressing .press-col:nth-child(3) { animation-delay: 100ms; }
+html.pressing .press-col:nth-child(4) { animation-delay: 150ms; } html.pressing .press-col:nth-child(5) { animation-delay: 200ms; }
+html.pressing .press-title { animation: press-title 420ms cubic-bezier(.2,0,1,.9) both; }
+@keyframes press-up { 0%, 30% { translate: 0 0; } 100% { translate: 0 -101%; } }
+@keyframes press-down { 0%, 30% { translate: 0 0; } 100% { translate: 0 101%; } }
+@keyframes press-title { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }

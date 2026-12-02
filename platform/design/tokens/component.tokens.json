@@ -1,0 +1,320 @@
+{
+  "$description": "Tier 3 component tokens: {component}.{part}.{variant}, referencing tier 2 only. A new component adds a line here, then a token; it never reaches into tier 1.",
+  "lozenge": {
+    "$type": "color",
+    "bg": {
+      "queued": {
+        "$value": "{bg.app}"
+      },
+      "cancelled": {
+        "$value": "{bg.app}"
+      },
+      "dropped": {
+        "$value": "{bg.app}"
+      },
+      "log": {
+        "$value": "{bg.app}"
+      },
+      "running": {
+        "$value": "{bg.info.DEFAULT}"
+      },
+      "info": {
+        "$value": "{bg.info.DEFAULT}"
+      },
+      "done": {
+        "$value": "{bg.success.DEFAULT}"
+      },
+      "waiting": {
+        "$value": "{bg.warning.DEFAULT}"
+      },
+      "cooldown": {
+        "$value": "{bg.warning.DEFAULT}"
+      },
+      "failed": {
+        "$value": "{bg.danger.DEFAULT}"
+      },
+      "vetoed": {
+        "$value": "{bg.danger.DEFAULT}"
+      }
+    },
+    "fg": {
+      "queued": {
+        "$value": "{fg.muted}"
+      },
+      "cancelled": {
+        "$value": "{fg.muted}"
+      },
+      "dropped": {
+        "$value": "{fg.muted}"
+      },
+      "log": {
+        "$value": "{fg.muted}"
+      },
+      "running": {
+        "$value": "{fg.info.DEFAULT}"
+      },
+      "info": {
+        "$value": "{fg.info.DEFAULT}"
+      },
+      "done": {
+        "$value": "{fg.success.DEFAULT}"
+      },
+      "waiting": {
+        "$value": "{fg.warning.DEFAULT}"
+      },
+      "cooldown": {
+        "$value": "{fg.warning.DEFAULT}"
+      },
+      "failed": {
+        "$value": "{fg.danger.DEFAULT}"
+      },
+      "vetoed": {
+        "$value": "{fg.danger.DEFAULT}"
+      }
+    }
+  },
+  "banner": {
+    "$type": "color",
+    "bg": {
+      "stale": {
+        "$value": "{bg.warning.subtle}"
+      },
+      "paused": {
+        "$value": "{bg.info.subtle}"
+      },
+      "down": {
+        "$value": "{bg.danger.subtle}"
+      }
+    },
+    "rule": {
+      "stale": {
+        "$value": "{border.warning.subtle}"
+      },
+      "paused": {
+        "$value": "{border.info.subtle}"
+      },
+      "down": {
+        "$value": "{border.danger.subtle}"
+      }
+    }
+  },
+  "tape": {
+    "$type": "color",
+    "rule": {
+      "unread": {
+        "$value": "{solid.DEFAULT}"
+      }
+    },
+    "fg": {
+      "read": {
+        "$value": "{fg.muted}"
+      }
+    }
+  },
+  "tile": {
+    "$type": "color",
+    "fg": {
+      "unknown": {
+        "$value": "{fg.muted}"
+      }
+    }
+  },
+  "budget": {
+    "$type": "color",
+    "fill": {
+      "pace": {
+        "$value": "{solid.success.DEFAULT}"
+      },
+      "near": {
+        "$value": "{solid.warning.DEFAULT}"
+      },
+      "over": {
+        "$value": "{solid.danger.DEFAULT}"
+      }
+    },
+    "track": {
+      "$value": "{bg.subtle}"
+    },
+    "queued": {
+      "$value": "{border.DEFAULT}",
+      "$description": "Outline colour of the transparent queued segment."
+    }
+  },
+  "availability": {
+    "$type": "color",
+    "ok": {
+      "$value": "{solid.success.DEFAULT}"
+    },
+    "degraded": {
+      "$value": "{solid.warning.DEFAULT}"
+    },
+    "down": {
+      "$value": "{solid.danger.DEFAULT}"
+    },
+    "none": {
+      "$value": "{solid.neutral.DEFAULT}"
+    }
+  },
+  "tooltip": {
+    "$type": "color",
+    "bg": {
+      "$value": "{fg.DEFAULT}"
+    },
+    "fg": {
+      "DEFAULT": {
+        "$value": "{bg.app}"
+      },
+      "muted": {
+        "$value": "{bg.element.DEFAULT}"
+      }
+    }
+  },
+  "sidebar": {
+    "$type": "color",
+    "bar": {
+      "current": {
+        "$value": "{fg.DEFAULT}"
+      }
+    },
+    "count": {
+      "bg": {
+        "$value": "{solid.danger.DEFAULT}"
+      },
+      "fg": {
+        "$value": "{solid.danger.contrast}"
+      }
+    }
+  },
+  "favicon": {
+    "$type": "color",
+    "ink": {
+      "$value": "{fg.DEFAULT}"
+    },
+    "paper": {
+      "$value": "{bg.app}"
+    },
+    "accent": {
+      "$value": "{solid.DEFAULT}"
+    },
+    "danger": {
+      "$value": "{solid.danger.DEFAULT}"
+    }
+  },
+  "btn": {
+    "$type": "color",
+    "$description": "System v2 buttons (docs/design/wireframes/system-v2.md): each variant's rest surface and the fill that grows from the left on hover and focus, with the label colour it inverts to.",
+    "border": {
+      "DEFAULT": {
+        "$value": "{border.DEFAULT}",
+        "$description": "The hairline of a pill at rest: 3:1 on paper and night."
+      },
+      "quiet": {
+        "$value": "{border.subtle}",
+        "$description": "Unavailable and ghost-on-hover hairline."
+      }
+    },
+    "neutral": {
+      "fill": {
+        "DEFAULT": {
+          "$value": "{fg.DEFAULT}",
+          "$description": "Mainframe: the white pill fills with ink."
+        },
+        "fg": {
+          "$value": "{bg.app}"
+        }
+      }
+    },
+    "primary": {
+      "bg": {
+        "$value": "{solid.DEFAULT}",
+        "$description": "Ink blue at rest: the one action per view."
+      },
+      "fg": {
+        "$value": "{solid.contrast}"
+      },
+      "fill": {
+        "DEFAULT": {
+          "$value": "{fg.DEFAULT}",
+          "$description": "Ink blue deepens to ink on hover."
+        },
+        "fg": {
+          "$value": "{bg.app}"
+        }
+      }
+    },
+    "danger": {
+      "fill": {
+        "DEFAULT": {
+          "$value": "{solid.danger.DEFAULT}",
+          "$description": "Editorial red fills a destructive pill only while the pointer or focus is on it."
+        },
+        "fg": {
+          "$value": "{solid.danger.contrast}"
+        }
+      }
+    },
+    "danger-solid": {
+      "fill": {
+        "DEFAULT": {
+          "$value": "{solid.danger.hover}"
+        },
+        "fg": {
+          "$value": "{solid.danger.contrast}"
+        }
+      }
+    },
+    "ghost": {
+      "fill": {
+        "DEFAULT": {
+          "$value": "{bg.element.hover}",
+          "$description": "Row verbs: a paper-grey fill, the label keeps its colour."
+        },
+        "fg": {
+          "$value": "{fg.DEFAULT}"
+        }
+      }
+    }
+  },
+  "tool": {
+    "$type": "color",
+    "$description": "The 38 px round tool button beside a stage (Feather Atlas rail).",
+    "border": {
+      "DEFAULT": {
+        "$value": "{border.subtle}"
+      },
+      "hover": {
+        "$value": "{border.hover}"
+      }
+    },
+    "on": {
+      "bg": {
+        "$value": "{fg.DEFAULT}",
+        "$description": "On state: filled ink."
+      },
+      "fg": {
+        "$value": "{bg.app}"
+      }
+    }
+  },
+  "link": {
+    "$type": "color",
+    "hover": {
+      "$value": "{fg.danger.DEFAULT}",
+      "$description": "Newsprint: the underline draws in editorial red on hover and focus."
+    }
+  },
+  "card": {
+    "$type": "color",
+    "shadow": {
+      "$value": "{fg.DEFAULT}",
+      "$description": "Newsprint hard offset shadow under a lifted card."
+    }
+  },
+  "hover": {
+    "$type": "color",
+    "bar": {
+      "$value": "{fg.DEFAULT}",
+      "$description": "The 2 px ink bar that draws down a hovered row's left edge."
+    }
+  }
+}

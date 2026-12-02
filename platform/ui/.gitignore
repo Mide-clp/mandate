@@ -1,0 +1,7 @@
+node_modules/
+dist/
+stories/generated/
+stories/public/fonts/
+test-results/
+playwright-report/
+dist-*/

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" data-theme="paper">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Platform UI stories</title>
+    <link rel="icon" href="data:," />
+    <script>
+      // Theme and motion from the address before any CSS applies: #story=button&theme=night&motion=reduced
+      try {
+        var h = new URLSearchParams(location.hash.slice(1));
+        document.documentElement.dataset.theme = h.get('theme') === 'night' ? 'night' : 'paper';
+        document.documentElement.dataset.motion = h.get('motion') || 'full';
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

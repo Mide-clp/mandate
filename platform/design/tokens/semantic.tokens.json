@@ -1,0 +1,676 @@
+{
+  "$description": "Tier 2 functional tokens: what components reference. Colour names follow the colour skill ({role}.{semantic}); a DEFAULT key is the group's own value and is dropped from the CSS name (fg.DEFAULT is --fg, bg.element.DEFAULT is --bg-element). Old names (bg.page, fg.primary, line.*, status.*) stay as aliases until the last component stops using them.",
+  "bg": {
+    "$type": "color",
+    "app": {
+      "$value": "{color.neutral.1}"
+    },
+    "subtle": {
+      "$value": "{color.neutral.2}"
+    },
+    "element": {
+      "DEFAULT": {
+        "$value": "{color.neutral.3}"
+      },
+      "hover": {
+        "$value": "{color.neutral.4}"
+      },
+      "active": {
+        "$value": "{color.neutral.5}"
+      }
+    },
+    "popover": {
+      "$value": "{color.neutral.1}"
+    },
+    "mark": {
+      "$value": "{color.mark}"
+    },
+    "accent": {
+      "DEFAULT": {
+        "$value": "{color.accent.3}"
+      },
+      "subtle": {
+        "$value": "{color.accent.2}"
+      },
+      "hover": {
+        "$value": "{color.accent.4}"
+      },
+      "active": {
+        "$value": "{color.accent.5}"
+      }
+    },
+    "success": {
+      "DEFAULT": {
+        "$value": "{color.success.3}"
+      },
+      "subtle": {
+        "$value": "{color.success.2}"
+      },
+      "hover": {
+        "$value": "{color.success.4}"
+      },
+      "active": {
+        "$value": "{color.success.5}"
+      }
+    },
+    "warning": {
+      "DEFAULT": {
+        "$value": "{color.warning.3}"
+      },
+      "subtle": {
+        "$value": "{color.warning.2}"
+      },
+      "hover": {
+        "$value": "{color.warning.4}"
+      },
+      "active": {
+        "$value": "{color.warning.5}"
+      }
+    },
+    "danger": {
+      "DEFAULT": {
+        "$value": "{color.danger.3}"
+      },
+      "subtle": {
+        "$value": "{color.danger.2}"
+      },
+      "hover": {
+        "$value": "{color.danger.4}"
+      },
+      "active": {
+        "$value": "{color.danger.5}"
+      }
+    },
+    "info": {
+      "DEFAULT": {
+        "$value": "{color.info.3}"
+      },
+      "subtle": {
+        "$value": "{color.info.2}"
+      },
+      "hover": {
+        "$value": "{color.info.4}"
+      },
+      "active": {
+        "$value": "{color.info.5}"
+      }
+    },
+    "page": {
+      "$value": "{bg.app}",
+      "$description": "Legacy alias of bg.app."
+    },
+    "inset": {
+      "$value": "{bg.subtle}",
+      "$description": "Legacy alias of bg.subtle."
+    }
+  },
+  "border": {
+    "$type": "color",
+    "DEFAULT": {
+      "$value": "{color.neutral.7}"
+    },
+    "subtle": {
+      "$value": "{color.neutral.6}"
+    },
+    "hover": {
+      "$value": "{color.neutral.8}"
+    },
+    "strong": {
+      "$value": "{color.neutral.12}"
+    },
+    "accent": {
+      "DEFAULT": {
+        "$value": "{color.accent.7}"
+      },
+      "subtle": {
+        "$value": "{color.accent.6}"
+      },
+      "hover": {
+        "$value": "{color.accent.8}"
+      }
+    },
+    "success": {
+      "DEFAULT": {
+        "$value": "{color.success.7}"
+      },
+      "subtle": {
+        "$value": "{color.success.6}"
+      },
+      "hover": {
+        "$value": "{color.success.8}"
+      }
+    },
+    "warning": {
+      "DEFAULT": {
+        "$value": "{color.warning.7}"
+      },
+      "subtle": {
+        "$value": "{color.warning.6}"
+      },
+      "hover": {
+        "$value": "{color.warning.8}"
+      }
+    },
+    "danger": {
+      "DEFAULT": {
+        "$value": "{color.danger.7}"
+      },
+      "subtle": {
+        "$value": "{color.danger.6}"
+      },
+      "hover": {
+        "$value": "{color.danger.8}"
+      }
+    },
+    "info": {
+      "DEFAULT": {
+        "$value": "{color.info.7}"
+      },
+      "subtle": {
+        "$value": "{color.info.6}"
+      },
+      "hover": {
+        "$value": "{color.info.8}"
+      }
+    }
+  },
+  "solid": {
+    "$type": "color",
+    "DEFAULT": {
+      "$value": "{color.accent.9}"
+    },
+    "hover": {
+      "$value": "{color.accent.10}"
+    },
+    "contrast": {
+      "$value": "oklch(0.985 0.004 95)",
+      "$description": "Paper in both themes: text on the accent fill."
+    },
+    "neutral": {
+      "DEFAULT": {
+        "$value": "{color.neutral.9}"
+      },
+      "hover": {
+        "$value": "{color.neutral.10}"
+      }
+    },
+    "accent": {
+      "DEFAULT": {
+        "$value": "{color.accent.9}"
+      },
+      "hover": {
+        "$value": "{color.accent.10}"
+      },
+      "contrast": {
+        "$value": "oklch(0.985 0.004 95)"
+      }
+    },
+    "success": {
+      "DEFAULT": {
+        "$value": "{color.success.9}"
+      },
+      "hover": {
+        "$value": "{color.success.10}"
+      },
+      "contrast": {
+        "$value": "oklch(0.985 0.004 95)"
+      }
+    },
+    "warning": {
+      "DEFAULT": {
+        "$value": "{color.warning.9}"
+      },
+      "hover": {
+        "$value": "{color.warning.10}"
+      },
+      "contrast": {
+        "$value": "oklch(0.170 0 0)",
+        "$description": "Paper ink on amber in paper; the night file swaps it to paper."
+      }
+    },
+    "danger": {
+      "DEFAULT": {
+        "$value": "{color.danger.9}"
+      },
+      "hover": {
+        "$value": "{color.danger.10}"
+      },
+      "contrast": {
+        "$value": "oklch(0.985 0.004 95)"
+      }
+    },
+    "info": {
+      "DEFAULT": {
+        "$value": "{color.info.9}"
+      },
+      "hover": {
+        "$value": "{color.info.10}"
+      },
+      "contrast": {
+        "$value": "oklch(0.985 0.004 95)"
+      }
+    }
+  },
+  "fg": {
+    "$type": "color",
+    "DEFAULT": {
+      "$value": "{color.neutral.12}"
+    },
+    "muted": {
+      "$value": "{color.neutral.11}"
+    },
+    "on-solid": {
+      "$value": "{solid.contrast}"
+    },
+    "accent": {
+      "DEFAULT": {
+        "$value": "{color.accent.11}"
+      },
+      "strong": {
+        "$value": "{color.accent.12}"
+      }
+    },
+    "success": {
+      "DEFAULT": {
+        "$value": "{color.success.11}"
+      },
+      "strong": {
+        "$value": "{color.success.12}"
+      }
+    },
+    "warning": {
+      "DEFAULT": {
+        "$value": "{color.warning.11}"
+      },
+      "strong": {
+        "$value": "{color.warning.12}"
+      }
+    },
+    "danger": {
+      "DEFAULT": {
+        "$value": "{color.danger.11}"
+      },
+      "strong": {
+        "$value": "{color.danger.12}"
+      }
+    },
+    "info": {
+      "DEFAULT": {
+        "$value": "{color.info.11}"
+      },
+      "strong": {
+        "$value": "{color.info.12}"
+      }
+    },
+    "primary": {
+      "$value": "{fg.DEFAULT}",
+      "$description": "Legacy alias of fg."
+    },
+    "secondary": {
+      "$value": "{fg.muted}",
+      "$description": "Legacy alias; there is no tertiary text colour, so secondary is muted."
+    }
+  },
+  "ring": {
+    "$type": "color",
+    "DEFAULT": {
+      "$value": "{color.neutral.12}"
+    },
+    "contrast": {
+      "$value": "{bg.app}"
+    }
+  },
+  "chart": {
+    "$type": "color",
+    "1": {
+      "$value": "{solid.success.DEFAULT}"
+    },
+    "2": {
+      "$value": "{solid.warning.DEFAULT}"
+    },
+    "3": {
+      "$value": "{solid.danger.DEFAULT}"
+    },
+    "4": {
+      "$value": "{solid.info.DEFAULT}"
+    },
+    "5": {
+      "$value": "{solid.DEFAULT}"
+    }
+  },
+  "line": {
+    "$type": "color",
+    "hair": {
+      "$value": "{border.subtle}",
+      "$description": "Legacy alias of border.subtle."
+    },
+    "rule": {
+      "$value": "{border.strong}",
+      "$description": "Legacy alias of border.strong."
+    },
+    "soft": {
+      "$value": "{border.DEFAULT}",
+      "$description": "Legacy alias of border."
+    }
+  },
+  "status": {
+    "$type": "color",
+    "up": {
+      "$value": "{fg.success.DEFAULT}",
+      "$description": "Legacy alias of fg.success."
+    },
+    "down": {
+      "$value": "{fg.danger.DEFAULT}",
+      "$description": "Legacy alias of fg.danger."
+    },
+    "warn": {
+      "$value": "{fg.warning.DEFAULT}",
+      "$description": "Legacy alias of fg.warning."
+    },
+    "live": {
+      "$value": "{solid.DEFAULT}",
+      "$description": "Legacy alias of solid (the accent)."
+    }
+  },
+  "shadow": {
+    "ambient": {
+      "$value": "0 4px 16px oklch(0.17 0 0 / 0.08)",
+      "$description": "The one shadow in paper; none in night."
+    }
+  },
+  "text": {
+    "$type": "dimension",
+    "h1": {
+      "$value": "24px"
+    },
+    "h1-lh": {
+      "$value": "32px"
+    },
+    "h2": {
+      "$value": "18px"
+    },
+    "h2-lh": {
+      "$value": "24px"
+    },
+    "body": {
+      "$value": "14px"
+    },
+    "body-lh": {
+      "$value": "20px"
+    },
+    "secondary": {
+      "$value": "13px"
+    },
+    "secondary-lh": {
+      "$value": "18px"
+    },
+    "label": {
+      "$value": "12px"
+    },
+    "label-lh": {
+      "$value": "16px"
+    },
+    "micro": {
+      "$value": "11px"
+    },
+    "micro-lh": {
+      "$value": "16px"
+    },
+    "display": {
+      "$value": "64px",
+      "$description": "Display figure: the lede count (editorial tier, operator decision 11 Oct 2026)."
+    },
+    "display-lh": {
+      "$value": "56px"
+    },
+    "display-hand": {
+      "$value": "44px",
+      "$description": "Display figure under 1024 px."
+    },
+    "display-hand-lh": {
+      "$value": "40px"
+    },
+    "hero": {
+      "$value": "96px",
+      "$description": "Home hero headline (Mainframe-style front page, operator 11 Oct 2026)."
+    },
+    "hero-lh": {
+      "$value": "88px"
+    },
+    "hero-hand": {
+      "$value": "48px",
+      "$description": "Hero headline under 1024 px."
+    },
+    "hero-hand-lh": {
+      "$value": "48px"
+    }
+  },
+  "tracking": {
+    "$type": "dimension",
+    "h1": {
+      "$value": "-0.02em"
+    },
+    "h2": {
+      "$value": "-0.01em"
+    },
+    "label": {
+      "$value": "0.06em"
+    },
+    "display": {
+      "$value": "-0.04em"
+    },
+    "hero": {
+      "$value": "-0.045em"
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "gutter": {
+      "$value": "{size.4}"
+    },
+    "gutter-desk": {
+      "$value": "{size.6}"
+    },
+    "section": {
+      "$value": "{size.6}"
+    },
+    "inset": {
+      "$value": "{size.6}"
+    },
+    "nav": {
+      "$value": "{size.3}"
+    },
+    "cell": {
+      "$value": "{size.4}"
+    },
+    "row": {
+      "$value": "{size.2}"
+    },
+    "page": {
+      "$value": "{size.8}"
+    }
+  },
+  "layout": {
+    "$type": "dimension",
+    "topbar": {
+      "$value": "48px"
+    },
+    "sidebar": {
+      "$value": "240px"
+    },
+    "rail": {
+      "$value": "48px"
+    },
+    "inspector": {
+      "$value": "400px"
+    },
+    "inspector-wide": {
+      "$value": "440px"
+    },
+    "tabbar": {
+      "$value": "56px"
+    },
+    "killbar": {
+      "$value": "56px"
+    },
+    "content-max": {
+      "$value": "1408px"
+    },
+    "aside": {
+      "$value": "320px"
+    },
+    "tree": {
+      "$value": "360px"
+    },
+    "prose": {
+      "$value": "680px"
+    },
+    "empty": {
+      "$value": "304px"
+    }
+  },
+  "row": {
+    "$type": "dimension",
+    "data": {
+      "$value": "32px"
+    },
+    "action": {
+      "$value": "40px"
+    },
+    "decision": {
+      "$value": "48px",
+      "$description": "Home decision row: name over a one-line reason (operator decision 11 Oct 2026)."
+    },
+    "digest": {
+      "$value": "28px"
+    },
+    "tape": {
+      "$value": "32px"
+    },
+    "tree": {
+      "$value": "32px"
+    },
+    "tool": {
+      "$value": "28px"
+    },
+    "nav": {
+      "$value": "32px"
+    },
+    "tile": {
+      "$value": "80px"
+    },
+    "touch": {
+      "$value": "44px"
+    }
+  },
+  "motion": {
+    "$type": "duration",
+    "fast": {
+      "$value": "{duration.fast}"
+    },
+    "base": {
+      "$value": "{duration.base}"
+    },
+    "enter": {
+      "$value": "{duration.enter}"
+    },
+    "exit": {
+      "$value": "{duration.exit}"
+    },
+    "toast": {
+      "$value": "{duration.toast}"
+    },
+    "flash": {
+      "$value": "{duration.flash}"
+    },
+    "dim": {
+      "$value": "{duration.dim}"
+    },
+    "loop": {
+      "$value": "{duration.loop}"
+    },
+    "spin": {
+      "$value": "{duration.spin}"
+    },
+    "fill": {
+      "$value": "{duration.fill}",
+      "$description": "System v2: a pill's fill grows from the left."
+    },
+    "lift": {
+      "$value": "{duration.lift}",
+      "$description": "System v2: card lift, tool lift, row bar."
+    },
+    "progress": {
+      "$value": "{duration.progress}",
+      "$description": "System v2: the pending line's sweep."
+    }
+  },
+  "layer": {
+    "$type": "number",
+    "hover": {
+      "$value": 0.08
+    },
+    "focus": {
+      "$value": 0.1
+    },
+    "pressed": {
+      "$value": 0.1
+    },
+    "selected": {
+      "$value": 0.12
+    },
+    "selected-active": {
+      "$value": 0.2
+    }
+  },
+  "z": {
+    "$type": "number",
+    "content": {
+      "$value": 0
+    },
+    "inspector": {
+      "$value": 10
+    },
+    "sidebar": {
+      "$value": 20
+    },
+    "bar": {
+      "$value": 30
+    },
+    "dialog": {
+      "$value": 40
+    },
+    "popover": {
+      "$value": 50
+    },
+    "tooltip": {
+      "$value": 60
+    },
+    "toast": {
+      "$value": 60
+    }
+  },
+  "effect": {
+    "$type": "color",
+    "rgb-a": {
+      "$value": "oklch(0.62 0.25 0 / 0.55)",
+      "$description": "Signal lost: the red half of the chromatic split on stale figures (component-effects-studio)."
+    },
+    "rgb-b": {
+      "$value": "oklch(0.72 0.14 220 / 0.55)",
+      "$description": "Signal lost: the blue half of the chromatic split."
+    },
+    "neon": {
+      "$value": "oklch(0.68 0.16 258 / 0.55)",
+      "$description": "Night only: the glow on the live dot and the cursor row first verb."
+    },
+    "on-ink-up": {
+      "$value": "oklch(0.82 0.12 150)",
+      "$description": "Up figure on the ink band (ticker, inverted sections)."
+    },
+    "on-ink-down": {
+      "$value": "oklch(0.78 0.13 25)",
+      "$description": "Down figure on the ink band."
+    }
+  }
+}

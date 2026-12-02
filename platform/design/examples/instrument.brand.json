@@ -1,0 +1,105 @@
+{
+  "$description": "Example brand: Example Instrument, a fictional dark-first monitoring app. Night by default, phosphor-green accent borrowed from the success ladder by reference, its own placeholder grotesk face, tighter radii and two new layout measures. Build: node scripts/build-tokens.mjs --out <dir> --brand examples/instrument.brand.json --brand-fonts <dir with placeholder-grotesk-var.woff2> --fonts <dir>",
+  "theme": {
+    "default": "night"
+  },
+  "fonts": {
+    "shared": true,
+    "faces": [
+      {
+        "family": "Placeholder Grotesk",
+        "file": "placeholder-grotesk-var.woff2",
+        "weight": "100 900"
+      }
+    ]
+  },
+  "font": {
+    "sans": {
+      "$value": [
+        "Placeholder Grotesk",
+        "Inter",
+        "system-ui",
+        "sans-serif"
+      ]
+    }
+  },
+  "color": {
+    "accent": {
+      "1": {
+        "$value": "{color.success.1}"
+      },
+      "2": {
+        "$value": "{color.success.2}"
+      },
+      "3": {
+        "$value": "{color.success.3}"
+      },
+      "4": {
+        "$value": "{color.success.4}"
+      },
+      "5": {
+        "$value": "{color.success.5}"
+      },
+      "6": {
+        "$value": "{color.success.6}"
+      },
+      "7": {
+        "$value": "{color.success.7}"
+      },
+      "8": {
+        "$value": "{color.success.8}"
+      },
+      "9": {
+        "$value": "{color.success.9}"
+      },
+      "10": {
+        "$value": "{color.success.10}"
+      },
+      "11": {
+        "$value": "{color.success.11}"
+      },
+      "12": {
+        "$value": "{color.success.12}"
+      }
+    }
+  },
+  "radius": {
+    "md": {
+      "$value": "4px"
+    },
+    "lg": {
+      "$value": "8px"
+    }
+  },
+  "space": {
+    "gutter": {
+      "$value": "{size.3}"
+    },
+    "page": {
+      "$value": "{size.6}"
+    }
+  },
+  "layout": {
+    "content-max": {
+      "$value": "1600px"
+    },
+    "figure": {
+      "$value": "720px",
+      "$description": "Width of the primary instrument figure."
+    },
+    "notes": {
+      "$value": "280px",
+      "$description": "Width of the side notes column."
+    }
+  },
+  "night": {
+    "color": {
+      "neutral": {
+        "1": {
+          "$value": "oklch(0.150 0.005 260)",
+          "$description": "A deeper ground for the instrument panel."
+        }
+      }
+    }
+  }
+}

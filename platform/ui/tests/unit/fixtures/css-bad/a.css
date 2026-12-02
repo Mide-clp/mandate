@@ -1,0 +1,5 @@
+:root{--motion-dim:400ms}
+.a{transition:opacity var(--motion-dim) ease}
+.b{transition:height 100ms}
+.c{animation:spin 2s linear infinite}
+@keyframes mystery{to{opacity:0}}
