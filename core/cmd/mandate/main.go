@@ -146,7 +146,7 @@ func mode(replay bool, dir, label string) api.Mode {
 	case replay:
 		m.Mode, m.Network = "replay", "none"
 		m.DataLabel = label
-		m.Reason = "No CoinGecko key is set, so " + app.Name + " runs on recorded data."
+		m.Reason = "No CoinGecko key is set, so " + app.Name + " runs on synthetic data."
 		b := "Synthetic data. Nothing here is live; nothing is signed or sent."
 		if label == "recorded" {
 			on := recordedOn(dir)
