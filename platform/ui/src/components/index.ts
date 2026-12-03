@@ -6,6 +6,7 @@ export { default as Glyph, type GlyphName } from './Glyph.svelte';
 export { default as Kbd } from './Kbd.svelte';
 export { default as Tip } from './tips/Tip.svelte';
 export { default as InfoPopover } from './tips/InfoPopover.svelte';
+export { default as InfoTip } from './tips/InfoTip.svelte';
 export { default as Button } from './Button.svelte';
 export { default as RailButton } from './RailButton.svelte';
 export { default as Chip } from './Chip.svelte';

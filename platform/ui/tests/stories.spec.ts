@@ -94,10 +94,54 @@ test('Sheet sorts by a column head and says so with aria-sort', async ({ page })
   const head = table.locator('th', { hasText: 'Amount' });
   const firstAmount = () => table.locator('tbody tr').first().locator('td').nth(3);
   await expect(head).toHaveAttribute('aria-sort', 'none');
-  await head.getByRole('button').click();
+  await head.getByRole('button', { name: 'Amount', exact: true }).click();
   await expect(head).toHaveAttribute('aria-sort', 'descending');
   await expect(firstAmount()).toHaveText('$12,480.00');
-  await head.getByRole('button').click();
+  await head.getByRole('button', { name: 'Amount', exact: true }).click();
   await expect(head).toHaveAttribute('aria-sort', 'ascending');
   await expect(firstAmount()).toHaveText('$94.20');
+});
+
+test.describe('InfoTip', () => {
+  test('hover and keyboard focus open it, Escape closes it, and it never covers the rows', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desk', 'desktop pointer behaviour');
+    await open(page, 'defaults', 'paper');
+    const mark = page.getByRole('button', { name: 'About Amount' });
+    await expect(mark).toHaveAccessibleDescription('What this entry costs, in US dollars, before any refund.');
+    const bubble = page.locator('[data-infotip-bubble]');
+    await mark.hover();
+    await expect(bubble).toBeVisible();
+    const box = await bubble.boundingBox();
+    const firstRow = await mark.locator('xpath=ancestor::table').locator('tbody tr').first().boundingBox();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(firstRow!.y); // opens above the header, never over the rows
+    await page.mouse.move(0, 0);
+    await expect(bubble).toHaveCount(0);
+    // keyboard: focus the status mark, then Tab into its glossary link, Escape returns to the mark
+    const status = page.getByRole('button', { name: 'About Status' }).first();
+    await status.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(bubble).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Review in the glossary' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(bubble).toHaveCount(0);
+    await expect(status).toBeFocused();
+  });
+
+  test('a tap opens it on a phone and a tap outside closes it', async ({ browser }, info) => {
+    test.skip(info.project.name !== 'hand', 'touch behaviour');
+    const ctx = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, baseURL: info.project.use.baseURL });
+    const page = await ctx.newPage();
+    await open(page, 'defaults', 'paper');
+    const mark = page.getByRole('button', { name: 'About Budget used' }).or(page.getByRole('button', { name: 'Budget used' })).first();
+    await mark.scrollIntoViewIfNeeded();
+    await mark.tap();
+    const bubble = page.locator('[data-infotip-bubble]');
+    await expect(bubble).toBeVisible();
+    await expect(bubble).toContainText("Share of this month's budget");
+    await page.touchscreen.tap(5, 300);
+    await expect(bubble).toHaveCount(0);
+    await ctx.close();
+  });
 });

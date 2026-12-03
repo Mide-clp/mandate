@@ -8,6 +8,9 @@
   row[key]), text ascending first and figures descending first, then flips. Absent values stay last both ways. sort is
   bindable; with onsort the app sorts (on its server, say) and Sheet shows rows as given.
   maxHeight: the body scrolls inside the box and the head stays put (sticky).
+  Help in the head: a column's help (a help key from the app's copy, or { text, term } read from it) puts an InfoTip
+  mark after the label, beside the sort button, never inside it; the headTip snippet (column) is the slot for anything
+  else an app wants there (its own InfoTip with a dotted word, a unit).
   Keyboard: J/K move, Enter opens (onopen), Space peeks (onpeek). Hooks: data-sheet, tr[data-key], th[aria-sort].
 -->
 <script lang="ts" module>
@@ -15,15 +18,18 @@
   export type SheetColumn<T = Record<string, unknown>> = {
     key: string; label: string; align?: 'left' | 'right'; mono?: boolean; figure?: boolean; width?: string;
     sortable?: boolean; sortValue?: (r: T) => SortValue;
+    /** A help key in the app's copy (setHelp), or the sentence and glossary term read from it. */
+    help?: string | { text: string; term?: string };
   };
 </script>
 
 <script lang="ts" generics="T extends Record<string, unknown>">
   import type { Snippet } from 'svelte';
   import { sortRows, nextSort } from '../table/sort';
+  import InfoTip from './tips/InfoTip.svelte';
   type Col = SheetColumn<T>;
-  let { columns, rows, rowKey, onopen, onpeek, cell, empty = 'none yet', label = 'Table', sort = $bindable(null), onsort, maxHeight }:
-    { columns: Col[]; rows: T[]; rowKey: (r: T) => string; onopen?: (r: T) => void; onpeek?: (r: T) => void; cell?: Snippet<[Col, T]>; empty?: string; label?: string;
+  let { columns, rows, rowKey, onopen, onpeek, cell, headTip, empty = 'none yet', label = 'Table', sort = $bindable(null), onsort, maxHeight }:
+    { columns: Col[]; rows: T[]; rowKey: (r: T) => string; onopen?: (r: T) => void; onpeek?: (r: T) => void; cell?: Snippet<[Col, T]>; headTip?: Snippet<[Col]>; empty?: string; label?: string;
       sort?: SortState; onsort?: (s: SortState) => void; maxHeight?: string } = $props();
   const shown = $derived.by(() => {
     if (!sort || onsort) return rows;
@@ -61,7 +67,7 @@
               <path class="arr-asc" d="M5 6.5 8 3.5l3 3" /><path class="arr-desc" d="M5 9.5l3 3 3-3" />
             </svg>
           </button>
-        {:else}{c.label}{/if}
+        {:else}{c.label}{/if}{#if c.help}{#if typeof c.help === 'string'}<InfoTip label={c.label} helpKey={c.help} />{:else}<InfoTip label={c.label} text={c.help.text} term={c.help.term} />{/if}{/if}{#if headTip}{@render headTip(c)}{/if}
       </th>{/each}</tr></thead>
     <tbody>
       {#if !rows.length}<tr><td class="muted" colspan={columns.length}>{empty}</td></tr>{/if}
