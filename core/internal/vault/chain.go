@@ -16,10 +16,9 @@ import (
 
 // Treasury statuses (ARCHITECTURE section 3, table treasury).
 const (
-	StatusOK                 = "ok"
-	StatusNotFound           = "not_found"
-	StatusAgentNotMember     = "agent_not_member"
-	StatusAgentOverPermitted = "agent_over_permitted"
+	StatusOK             = "ok"
+	StatusNotFound       = "not_found"
+	StatusAgentNotMember = "agent_not_member"
 )
 
 var now = time.Now
@@ -34,23 +33,26 @@ type Member struct {
 
 // Treasury is the multisig as read from the chain.
 type Treasury struct {
-	Multisig              string    `json:"multisig"`
-	VaultIndex            uint8     `json:"vault_index"`
-	Vault                 string    `json:"vault"`
-	Threshold             int       `json:"threshold"`
-	Signers               int       `json:"signers"` // members with vote
-	TimeLock              uint32    `json:"time_lock"`
-	TransactionIndex      uint64    `json:"transaction_index"`
-	StaleTransactionIndex uint64    `json:"stale_transaction_index"`
-	ConfigAuthority       *string   `json:"config_authority"` // nil for an autonomous multisig
-	Members               []Member  `json:"members"`
-	AgentMember           *string   `json:"agent_member"`
-	AgentPermissions      []string  `json:"agent_permissions"`
-	Status                string    `json:"status"`
-	Warning               *string   `json:"warning"`
-	Slot                  uint64    `json:"slot"`
-	ReadAt                time.Time `json:"read_at"`
-	Raw                   []Raw     `json:"-"`
+	Multisig              string   `json:"multisig"`
+	VaultIndex            uint8    `json:"vault_index"`
+	Vault                 string   `json:"vault"`
+	Threshold             int      `json:"threshold"`
+	Signers               int      `json:"signers"` // members with vote
+	TimeLock              uint32   `json:"time_lock"`
+	TransactionIndex      uint64   `json:"transaction_index"`
+	StaleTransactionIndex uint64   `json:"stale_transaction_index"`
+	ConfigAuthority       *string  `json:"config_authority"` // nil for an autonomous multisig
+	Members               []Member `json:"members"`
+	AgentMember           *string  `json:"agent_member"`
+	AgentPermissions      []string `json:"agent_permissions"`
+	// AgentCanAlso lists chain permissions beyond Initiate. Information
+	// only: Mandate proposes and nothing else, whatever the chain allows.
+	AgentCanAlso []string  `json:"agent_can_also"`
+	Status       string    `json:"status"`
+	Warning      *string   `json:"warning"` // a note, never a blocking state
+	Slot         uint64    `json:"slot"`
+	ReadAt       time.Time `json:"read_at"`
+	Raw          []Raw     `json:"-"`
 }
 
 // accountInfo is getAccountInfo's value in base64; nil when the account
@@ -104,7 +106,7 @@ func ReadTreasury(ctx context.Context, c Caller, multisig wallet.PublicKey, vaul
 		return nil, err
 	}
 	t := &Treasury{Multisig: multisig.String(), VaultIndex: vaultIndex, Vault: vault.String(), Members: []Member{},
-		AgentPermissions: []string{}, ReadAt: now().UTC()}
+		AgentPermissions: []string{}, AgentCanAlso: []string{}, ReadAt: now().UTC()}
 	acc, raw, err := getAccount(ctx, c, multisig)
 	t.Raw = append(t.Raw, raw)
 	t.Slot = raw.Slot
@@ -157,6 +159,7 @@ func ReadTreasury(ctx context.Context, c Caller, multisig wallet.PublicKey, vaul
 		return t, nil
 	}
 	t.AgentPermissions = squads.PermissionNames(m.Permissions)
+	t.AgentCanAlso = extraPermissions(m.Permissions)
 	t.Status, t.Warning = judgeAgent(m.Permissions)
 	return t, nil
 }
@@ -164,28 +167,32 @@ func ReadTreasury(ctx context.Context, c Caller, multisig wallet.PublicKey, vaul
 // judgeAgent says whether the agent's permission mask is exactly what it
 // needs (Initiate) and, if not, which permission to change.
 func judgeAgent(mask uint8) (string, *string) {
-	var extra []string
-	if mask&squads.PermVote != 0 {
-		extra = append(extra, "vote")
-	}
-	if mask&squads.PermExecute != 0 {
-		extra = append(extra, "execute")
-	}
-	if len(extra) > 0 {
-		perm := "that permission"
-		if len(extra) > 1 {
-			perm = "those permissions"
-		}
-		w := fmt.Sprintf("The agent's key can also %s. Remove %s in Squads.", strings.Join(extra, " and "), perm)
-		return StatusAgentOverPermitted, &w
-	}
 	if mask&squads.PermInitiate == 0 {
 		// A member with no Initiate cannot create a vault transaction; the
 		// API has no separate status, so it reads as not a member for filing.
 		w := "The agent's key is a member but cannot propose. Give it the Initiate permission in Squads."
 		return StatusAgentNotMember, &w
 	}
+	if extra := extraPermissions(mask); len(extra) > 0 {
+		// Information only: the team decides what its key may do on the
+		// chain; Mandate's own code only ever builds proposals, and the
+		// outer check refuses anything else the key might sign.
+		w := fmt.Sprintf("In Squads the agent's key can also %s. Mandate will still only propose.", strings.Join(extra, " and "))
+		return StatusOK, &w
+	}
 	return StatusOK, nil
+}
+
+// extraPermissions are the permissions beyond Initiate, in plain words.
+func extraPermissions(mask uint8) []string {
+	extra := []string{}
+	if mask&squads.PermVote != 0 {
+		extra = append(extra, "vote")
+	}
+	if mask&squads.PermExecute != 0 {
+		extra = append(extra, "execute")
+	}
+	return extra
 }
 
 // TokenBalance is one token account the vault owns.

@@ -147,12 +147,20 @@ func BuildFiling(s FilingSpec) (*Filing, error) {
 	if s.ComputeUnitPrice > 0 {
 		ixs = append(ixs, wallet.SetComputeUnitPrice(s.ComputeUnitPrice))
 	}
-	vtc, err := squads.VaultTransactionCreate(s.Multisig, s.TransactionIndex, s.Agent, s.Agent,
-		squads.VaultTransactionCreateArgs{VaultIndex: s.VaultIndex, TransactionMessage: compact, Memo: s.Memo})
+	// The two instructions come from the platform's W2 builders; the squads
+	// package's own builders are pinned byte for byte to them in tests.
+	memo := ""
+	if s.Memo != nil {
+		if *s.Memo == "" {
+			return nil, errors.New("proposal: an empty memo cannot be told from none")
+		}
+		memo = *s.Memo
+	}
+	vtc, _, err := wallet.SquadsVaultTransactionCreate(s.Multisig, s.Agent, s.Agent, s.TransactionIndex, s.VaultIndex, 0, compact, memo)
 	if err != nil {
 		return nil, err
 	}
-	pc, err := squads.ProposalCreate(s.Multisig, s.TransactionIndex, s.Agent, s.Agent, false)
+	pc, _, err := wallet.SquadsProposalCreate(s.Multisig, s.Agent, s.Agent, s.TransactionIndex, false)
 	if err != nil {
 		return nil, err
 	}

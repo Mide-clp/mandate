@@ -116,8 +116,9 @@ func TestReadTreasuryStatuses(t *testing.T) {
 		{"propose only", ptr(squads.PermInitiate), agent, StatusOK, ""},
 		{"no key mounted", ptr(squads.PermInitiate), wallet.PublicKey{}, StatusOK, ""},
 		{"not a member", nil, agent, StatusAgentNotMember, "not a member"},
-		{"can vote", ptr(squads.PermInitiate | squads.PermVote), agent, StatusAgentOverPermitted, "can also vote. Remove that permission"},
-		{"can vote and execute", ptr(7), agent, StatusAgentOverPermitted, "can also vote and execute. Remove those permissions"},
+		{"can vote", ptr(squads.PermInitiate | squads.PermVote), agent, StatusOK, "can also vote. Mandate will still only propose."},
+		{"can vote and execute", ptr(7), agent, StatusOK, "can also vote and execute. Mandate will still only propose."},
+		{"vote without initiate", ptr(squads.PermVote), agent, StatusAgentNotMember, "cannot propose"},
 		{"no initiate", ptr(0), agent, StatusAgentNotMember, "cannot propose"},
 	}
 	for _, c := range cases {
