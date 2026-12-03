@@ -221,7 +221,24 @@ export type PlanFull = Plan & {
   fact_ids?: number[];
 };
 export type GuardCheck = { step: string; n: number; label: string; ok: boolean | null; reason: string | null; sentence: string; fact_ids: number[]; at: string | null };
+/** The fix a proposal carries (GET /api/proposals/{id} "fix", from the swap merge); null for proposals before fixes. */
+export type ApiFix = {
+  kind: 'swap' | 'transfer';
+  sell_mint: string;
+  sell_symbol: string;
+  sell_amount: number;
+  buy_mint: string;
+  buy_symbol: string;
+  min_received: number | null;
+  expected_out: number | null;
+  sentence: string;
+  price_check: { ok: boolean; sentence: string; figures?: Record<string, unknown> } | null;
+  ladder: { rung: string; reason: string; steps: unknown[] } | null;
+  route: unknown;
+};
 export type ProposalDetail = Proposal & {
+  fix?: ApiFix | null;
+  facts?: Record<string, FactLite>;
   reason: string;
   if_ignored: string;
   not_filed_reason: string | null;

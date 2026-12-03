@@ -1,36 +1,214 @@
-<!-- S09 Fix to sign. Slice 1: the verdict from the filed proposal, or says plainly that none is filed. -->
+<!-- S09 Fix to sign. Answer first: what the treasury sells for what, and "Sign the fix in Squads". The stage is the
+     fix: You sell, You get at least, Signatures; the four safety checks as punched holes with one line that opens
+     them; the token's share now and after against your limit; if nobody signs; when it expires; and the signature
+     row. The agent is out of that row: "Proposed by the agent at 13:21. The agent can never sign." sits above it,
+     once. An unsigned slot is a dashed "Not yet signed" box. A swap ("Sell 3,790,000 ORBT for at least 153,960
+     USDC") is the design; a transfer to the trading account is the fallback when no route fits. Driven by the
+     proposal's fix when the API gives one, otherwise by the chosen plan. -->
 <script lang="ts">
   import { page } from '$app/state';
   import { api } from '$lib/api';
+  import { app } from '$lib/state/app.svelte';
   import { getTeam } from '$lib/state/team.svelte';
   import { Resource } from '$lib/state/resource.svelte';
+  import { useScreen } from '$lib/ui/screen.svelte';
   import Screen from '$lib/shell/Screen.svelte';
-  import Building from '$lib/shell/Building.svelte';
+  import Stage from '$lib/ui/Stage.svelte';
   import Loading from '$lib/ui/Loading.svelte';
-  import type { Run } from '$lib/types';
-  import { problemTitle } from '$lib/words';
+  import Icon from '$lib/ui/Icon.svelte';
+  import Fig from '$lib/ui/Fig.svelte';
+  import StatusPill from '$lib/ui/StatusPill.svelte';
+  import Seats from '$lib/ui/Seats.svelte';
+  import Signature from '$lib/ui/Signature.svelte';
+  import Help from '$lib/ui/Help.svelte';
+  import type { Tool } from '$lib/ui/Rail.svelte';
+  import { num, pct, usd, usd2, hhmm, day, short } from '$lib/format';
+  import { plain, problemTitle } from '$lib/words';
+  import { fixOf, sends, gets } from '$lib/fix';
+  import type { GuardCheck, ProposalDetail, RunFull } from '$lib/types';
+  import '$lib/styles/screens/proposal.css';
+
+  useScreen('proposal');
   const team = getTeam();
-  const id = page.params.id;
-  const run = new Resource(() => api<Run>(team.path(`runs/${id}`)));
-  const prop = $derived(team.proposals.find((p) => p.run_id === Number(id)) ?? null);
-  const plan = $derived(run.data?.plans?.find((p) => p.id === run.data?.chosen_plan_id) ?? null);
-  const line = $derived(team.policy?.lines.find((l) => l.number === run.data?.line_number) ?? null);
-  const VERDICT: Record<string, string> = {
-    drafted: 'Passed its safety checks. Being sent to Squads.',
-    filed: 'In Squads, waiting for signatures.',
-    approved: 'Signed. It waits to be carried out in Squads.',
-    executed: 'Carried out. The tokens were swapped.',
-    rejected: 'Rejected. Nothing was sold.',
-    expired: 'Expired. Nothing was sold.',
-    cancelled: 'Cancelled. Nothing was sold.',
-    not_filed: 'Not sent to Squads.',
-    guard_failed: 'Not sent: a safety check failed.',
-    held: 'Held before it was sent to Squads.',
-    failed: 'Not sent: Squads could not take it.'
-  };
-  const verdict = $derived(run.loading ? ' ' : run.error ? run.error : prop ? (VERDICT[prop.status] ?? prop.sentence) : 'No fix has been filed for this problem.');
+  const runId = page.params.id;
+  const run = new Resource(() => api<RunFull>(team.path(`runs/${runId}`)));
+  const propId = $derived(run.data?.proposal_id ?? null);
+  let prop = $state<ProposalDetail | null>(null);
+  let propErr = $state('');
+  $effect(() => {
+    const id = propId;
+    if (id == null) return;
+    api<ProposalDetail>(team.path(`proposals/${id}`)).then((p) => (prop = p), (e) => (propErr = String(e?.message ?? e)));
+  });
+  const r = $derived(run.data);
+  const line = $derived(r?.line ?? null);
+  const plan = $derived(prop?.plan ?? (r?.plans.find((p) => p.id === r?.chosen_plan_id) as ProposalDetail['plan']) ?? null);
+  const fix = $derived(fixOf(plan, prop));
+  const loading = $derived(run.loading || (propId != null && !prop && !propErr));
+  const status = $derived(prop?.status ?? null);
+  const filedAt = $derived(prop?.events.find((e) => e.kind === 'filed')?.at ?? null);
+  const filed = $derived(status === 'filed' || status === 'approved' || status === 'executed' || status === 'rejected' || status === 'expired');
+  const open = $derived(status === 'filed' || status === 'approved');
+  const need = $derived(prop?.threshold ?? team.treasury?.threshold ?? 2);
+  const signed = $derived(Math.min(prop?.approvals ?? 0, need));
+  const limitTxt = $derived(line ? pct(line.threshold, 0) : '');
+  const facts = $derived(prop?.facts ?? r?.facts ?? {});
+  const shareFact = $derived(line?.reading?.fact ?? null);
+  const fixLine = $derived(fix ? (fix.sentence ? plain(fix.sentence) : `${sends(fix)} ${gets(fix)}`) + '.' : '');
+  const squadsUrl = $derived((prop?.squads as { squads_url?: string | null } | undefined)?.squads_url ?? null);
+
+  // the four safety checks, named as the design names them where the meaning is the same
+  const CHECK_NAME: Record<string, string> = { inner_inspection: 'What the treasury would do', simulation: 'Does exactly this', price_check: 'Prices agree', outer_inspection: 'What the agent signs' };
+  const checks = $derived(prop?.checks ?? []);
+  const hole = (c: GuardCheck) => (c.ok === true ? 'done' : c.ok === false ? 'fail' : '');
+  const failed = $derived(checks.find((c) => c.ok === false) ?? null);
+  const allPassed = $derived(checks.length > 0 && checks.every((c) => c.ok === true));
+
+  const v = $derived.by((): [string, string] => {
+    if (loading) return [' ', ''];
+    if (run.error || !r) return [run.error || 'This fix could not be read.', ''];
+    if (!fix) return ['There is no fix for this problem.', plain(r.sentence)];
+    switch (status) {
+      case 'filed': return [fixLine, `${signed} of ${need} signatures so far.${team.canWrite ? ' Yours is next.' : ''}`];
+      case 'approved': return [`Approved: ${fixLine.charAt(0).toLowerCase()}${fixLine.slice(1)}`, `${need} of ${need} signatures. Any member can now carry it out in Squads.`];
+      case 'executed': return [`Done. ${fix.sell} is ${fix.restores ? 'back under your limit' : 'a step closer to your limit'}.`, plain(prop?.sentence)];
+      case 'rejected': return ['Rejected. Nothing was sold.', plain(prop?.sentence)];
+      case 'expired': return ['Expired. Nothing was sold.', plain(prop?.sentence)];
+      case 'guard_failed': return ['Not sent: a safety check failed.', failed ? plain(failed.sentence) : plain(prop?.sentence)];
+      case 'not_filed': return [`Not sent to Squads: ${(prop?.not_filed_reason ?? 'it was not filed.').replace(/^./, (c) => c.toLowerCase())}`, `The agent chose this fix: ${fixLine.charAt(0).toLowerCase()}${fixLine.slice(1)} Nothing was signed or sent.`];
+      case 'cancelled': return ['Cancelled before it reached Squads.', plain(prop?.sentence)];
+      default: return [fixLine, plain(prop?.sentence ?? r.sentence)];
+    }
+  });
+
+  let tab = $state('slip');
+  let check = $state(0);
+  let width = $state(800);
+  const W = $derived(Math.max(240, Math.min(780, width)));
+  const baw = $derived(Math.max(140, W - (width >= 700 ? 140 : 108)));
+  const panelKey = $derived(check ? 'c' + check : null);
+  const tools = $derived<Tool[]>([
+    { id: 'checks', label: 'Safety checks', key: 'G', icon: 'check', show: true, pressed: tab === 'checks', onclick: () => (tab = tab === 'checks' ? 'slip' : 'checks') },
+    { id: 'squads', label: 'Open in Squads', key: 'O', icon: 'out', show: true, disabled: !squadsUrl, onclick: () => squadsUrl && window.open(squadsUrl, '_blank', 'noopener') }
+  ]);
+  function onkey(e: KeyboardEvent) {
+    if ((e.key === 'j' || e.key === 'k') && checks.length) {
+      check = Math.max(1, Math.min(checks.length, (check || (e.key === 'j' ? 0 : checks.length + 1)) + (e.key === 'j' ? 1 : -1)));
+      return true;
+    }
+  }
+  const who = (actor: string) => (actor === 'agent' ? 'The agent' : actor === 'system' || actor === 'code' ? 'Mandate' : actor === 'operator' ? 'The operator' : 'A member');
+  // Now and After against the limit, on one scale
+  const scale = $derived(Math.max(line?.gauge.max ?? 1, line?.reading?.value ?? 0));
+  const bx = (val: number) => (Math.min(val, scale) / scale) * baw;
 </script>
 
-<Screen title={line ? `Fix to sign · ${problemTitle(line, plan?.sell_symbol)}` : 'Fix to sign'} {verdict} sub={prop?.status === 'not_filed' ? prop.sentence : !prop ? 'Nothing moves until a fix is filed in Squads and enough signers approve it there.' : 'Signing happens in Squads, never here.'}>
-  {#if run.loading}<section class="stage"><div class="stage-body"><Loading /></div></section>{:else}<Building what="What the treasury sends and gets, the four safety checks, and the signatures." />{/if}
+<Screen title={line ? `Fix to sign · ${problemTitle(line, fix?.sell)}` : 'Fix to sign'} verdict={v[0]} sub={v[1]} {panelKey} panelTitle={check ? `Safety check ${check} of ${checks.length}` : ''} panel={panelKey ? panelBody : undefined} onclose={() => (check = 0)}>
+  {#snippet acts()}
+    {#if open && fix}
+      {#if !app.signedIn}<button class="btn" onclick={() => app.openSignIn()}><Icon name="wallet" />Sign in to do this for your team</button>
+      {:else if squadsUrl}<a class="btn pen" href={squadsUrl} target="_blank" rel="noopener"><Icon name={status === 'approved' ? 'out' : 'pen'} />{status === 'approved' ? 'Carry it out in Squads' : 'Sign the fix in Squads'}</a>
+      {:else}<button class="btn pen" disabled title="Squads has not given this fix an address yet"><Icon name="pen" />Sign the fix in Squads</button>{/if}
+    {:else if r}<a class="btn alt" href="/t/{team.id}/cases/{r.id}">See the problem<Icon name="right" /></a>{/if}
+  {/snippet}
+
+  {#if loading}<section class="stage"><div class="stage-body"><Loading rows={5} label="Loading the fix" /></div></section>
+  {:else if r && fix}
+    <Stage tabs={[{ id: 'slip', label: 'The fix' }, { id: 'checks', label: 'Safety checks' }, { id: 'history', label: 'History' }]} bind:tab {tools} {onkey} label="The fix" foot="{team.treasury?.read_at ? `Read from the chain at ${hhmm(team.treasury.read_at)} · ` : ''}Times are UTC · Data by CoinGecko API">
+      <div bind:clientWidth={width}>
+        {#if tab === 'slip'}
+          <div style="display:grid;gap:20px">
+            <article class="fx" aria-label="The fix to sign">
+              <div class="fx-meta"><span>{filed && filedAt ? `Sent to Squads at ${hhmm(filedAt)}` : 'Not in Squads'}</span>{#if open}<StatusPill text={status === 'approved' ? 'Approved' : 'Waiting'} date="{signed} of {need}" kind="pen" />{:else if status === 'executed'}<StatusPill text="Done" kind="ok" />{:else if status === 'rejected'}<StatusPill text="Rejected" />{:else if status === 'expired'}<StatusPill text="Expired" kind="warn" />{:else}<StatusPill text="Not sent" kind="ink" />{/if}</div>
+              <div class="tray">
+                <div class="kpi"><span class="lab"><Icon name="up" />{fix.kind === 'swap' ? 'You sell' : 'You move'}<Help label="You sell" /></span><span class="v">{num(fix.sellAmount)}<small>{fix.sell}</small></span><span class="s">{#if fix.sellUsd != null}about {usd(fix.sellUsd)}{/if}</span></div>
+                {#if fix.kind === 'swap'}
+                  <div class="kpi"><span class="lab"><Icon name="down" />{fix.minOut != null ? 'You get at least' : 'You get about'}<Help label="You get at least" /></span><span class="v">{num(fix.minOut ?? fix.out)}<small>{fix.buy}</small></span><span class="s">{fix.minOut != null ? 'or nothing moves' : 'the minimum is set when it is sent to Squads'}</span></div>
+                {:else}
+                  <div class="kpi"><span class="lab"><Icon name="down" />Goes to</span><span class="v" style="font-size:20px">The trading account</span><span class="s">to be sold there for {fix.buy}</span></div>
+                {/if}
+                <div class="kpi sg"><span class="lab"><Icon name="pen" />Signatures<Help label="Signatures" /></span><span class="v">{signed} of {need}</span><span class="s"><Seats {signed} {need} />{open && signed < need && team.canWrite ? 'yours is next' : ''}</span></div>
+              </div>
+              <div class="safe-row">
+                <span class="holes" aria-label="Safety checks">{#each checks as c (c.n)}<button class="hole pick" aria-pressed={check === c.n} aria-label="Safety check {c.n}, {CHECK_NAME[c.step] ?? c.label}: {c.ok === true ? 'passed' : c.ok === false ? 'failed' : 'not run'}" onclick={() => (check = check === c.n ? 0 : c.n)}><span class="punch {hole(c)}"></span></button>{/each}</span>
+                {#if failed}<button class="safe bad" onclick={() => (check = failed?.n ?? 1)}><Icon name="alert" />Safety check {failed.n} of {checks.length} failed: {plain(failed.sentence)}<Icon name="right" /></button>
+                {:else if allPassed}<button class="safe" onclick={() => (check = 1)}><Icon name="check" />{checks.length} safety checks passed<Icon name="right" /></button>
+                {:else}<span class="safe off"><Icon name="clock" />Safety checks not run yet{status === 'not_filed' ? ': they run when a fix is sent' : ''}</span>{/if}
+              </div>
+              {#if line && line.reading?.value != null}
+                <div class="ba"><div class="ba-h"><b>{fix.sell}'s share of your treasury<Help label="{fix.sell} share at *" key="* share at *" /></b><span>{fix.restores ? 'after the sale, inside your limit' : `after this step, still above your limit (step ${fix.step} of ${fix.steps})`}</span></div>
+                  <div class="ba-rows" role="img" aria-label="{fix.sell} is {pct(line.reading.value)} of the treasury now and {pct(fix.readingAfter)} after. Your limit is {limitTxt}.">
+                    <span></span><svg viewBox="0 0 {baw} 16" width={baw} height="16" aria-hidden="true"><text x={bx(line.threshold)} y="12" class="tb" text-anchor="middle">Your limit {limitTxt}</text></svg><span></span>
+                    {#each [['Now', line.reading.value], ['After', fix.readingAfter ?? line.reading.value]] as row (row[0])}
+                      {@const val = row[1] as number}
+                      <span class="faint">{row[0]}</span>
+                      <svg viewBox="-1 -3 {baw + 2} 24" width={baw + 2} height="24" aria-hidden="true" style="overflow:visible">
+                        <rect x="0" y="0" width={baw} height="18" rx="6" class="z-st" /><rect x="0" y="0" width={Math.min(bx(val), bx(line.threshold))} height="18" rx="6" class="i-a" />
+                        {#if val > line.threshold}<rect x={bx(line.threshold) - 6} y="0" width={bx(val) - bx(line.threshold) + 6} height="18" rx="6" class="i-b" /><rect x={bx(line.threshold) - 6} y="0" width="6" height="18" class="i-a" />{/if}
+                        <line x1={Math.round(bx(line.threshold)) + 0.5} y1="-2" x2={Math.round(bx(line.threshold)) + 0.5} y2="20" class="l-k" stroke-dasharray="3 3" />
+                      </svg>
+                      <span class="v" class:br={val > line.threshold}>{#if row[0] === 'Now' && shareFact}<Fig id={shareFact.id} text={pct(val)} />{:else}{pct(val)}{/if}</span>
+                    {/each}
+                  </div></div>
+              {/if}
+              <div class="lines"><div class="rl"><span class="lab">If nobody signs<Help label="If nobody signs" /></span><p>{open ? `Nothing moves, and ${fix.sell} stays over your limit.` : 'Nothing moves.'}</p></div>
+                <div class="rl"><span class="lab">Expires<Help label="Expires" /></span><p>{status === 'executed' ? 'Carried out.' : status === 'expired' ? `Expired on ${day(prop?.expires_at)} at ${hhmm(prop?.expires_at)}.` : filed && prop?.expires_at ? `${day(prop.expires_at)} at ${hhmm(prop.expires_at)}.` : 'Not sent, so it cannot expire.'}</p></div></div>
+              {#if status === 'not_filed' || status === 'guard_failed' || status === 'cancelled'}
+                <div class="noslip"><p class="say">Nothing went to Squads, so there is nothing to sign. {status === 'not_filed' ? `${plain(prop?.not_filed_reason)} When filing is on, the agent sends its fixes to Squads for your signers.` : 'If the rule is still outside its limit at the next hourly check, the agent tries again.'}</p></div>
+              {:else}
+                <div class="sigs-h"><b>Signatures <Seats {signed} {need} /> <span style="font-weight:500;color:var(--ink-soft)">{status === 'executed' ? 'Carried out in Squads' : `${signed} of ${need} signatures`}</span></b><span class="sig-note">You sign in <Help label="Squads">Squads</Help>, not here.</span></div>
+                <p class="proposed-by"><Icon name="robot" />{filedAt ? `Proposed by the agent at ${hhmm(filedAt)}. The agent can never sign.` : 'Not sent to Squads yet. The agent can never sign.'}</p>
+                <div class="sigs">{#each Array.from({ length: need }, (_, i) => i) as i (i)}<div>{#if i < signed}<Signature label="Signed in Squads" state="signed" />{:else}<Signature label={i === signed && open ? 'Next to sign' : 'A signer'} state={i === signed && open ? 'wait' : 'empty'} />{/if}</div>{/each}</div>
+              {/if}
+            </article>
+          </div>
+        {:else if tab === 'checks'}
+          <div class="ckl"><span>Before anything goes to Squads, code runs these four checks in order. All four must pass.</span><span>{checks.find((c) => c.at)?.at ? hhmm(checks.find((c) => c.at)?.at) : 'Not run yet'}</span></div>
+          <div class="cks">
+            {#each checks as c (c.n)}
+              <div class="ck pick" role="button" tabindex="0" aria-pressed={check === c.n} onclick={() => (check = check === c.n ? 0 : c.n)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (check = check === c.n ? 0 : c.n, e.preventDefault())}>
+                <span class="punch {hole(c)}"></span>
+                <div><h3>{CHECK_NAME[c.step] ?? plain(c.label)} <StatusPill text={c.ok === true ? 'Passed' : c.ok === false ? 'Failed' : 'Not run'} kind={c.ok === true ? 'ok' : c.ok === false ? '' : 'ink'} help={false} /></h3><p class="line">{c.ok == null && status === 'not_filed' ? 'Not run: the fix was not sent.' : plain(c.sentence)}</p></div>
+                <div class="cmp"></div>
+              </div>
+            {/each}
+          </div>
+        {:else}
+          <table class="tbl ledger"><thead><tr><th>When<Help label="When" /></th><th>Who<Help label="Who" /></th><th>What</th></tr></thead><tbody>
+            {#each prop?.events ?? [] as e, i (i)}<tr><td>{day(e.at)}, {hhmm(e.at)}</td><td>{who(e.actor)}</td><td>{plain(e.sentence)}{e.detail?.reason ? ` ${plain(String(e.detail.reason))}` : ''}</td></tr>{/each}
+            {#if open}<tr class="future"><td></td><td><span class="faint">Nobody yet</span></td><td>Next: {need - signed} more signature{need - signed === 1 ? '' : 's'}</td></tr>{/if}
+          </tbody></table>
+          <p class="faint" style="font-size:13px;margin-top:12px">Signatures are read from the chain, never typed in by Mandate.</p>
+        {/if}
+      </div>
+    </Stage>
+
+    <div class="below"><div class="two">
+      <section class="sheet" aria-label="The transaction"><div class="bar"><span>The transaction{filed ? '' : ', as planned'}</span>{#if team.treasury?.multisig}<span class="addr">{short(team.treasury.multisig)}</span>{/if}</div>
+        <table class="tbl"><thead><tr><th>Account</th><th>Token</th><th class="num">Change<Help label="Change" /></th></tr></thead><tbody>
+          <tr><td>Treasury</td><td>{fix.sell}</td><td class="num">-{num(fix.sellAmount)}</td></tr>
+          {#if fix.kind === 'swap'}<tr><td>Treasury</td><td>{fix.buy}</td><td class="num">{fix.minOut != null ? `at least +${num(fix.minOut)}` : `about +${num(fix.out)}`}</td></tr>
+          {:else}<tr><td>Trading account</td><td>{fix.sell}</td><td class="num">+{num(fix.sellAmount)}</td></tr>{/if}
+          <tr><td>Anything else</td><td>n/a</td><td class="num">Nothing moves</td></tr></tbody></table></section>
+      <section class="sheet" aria-label="Where this came from"><div class="bar"><span>Where this came from</span><span></span></div>
+        <div class="src">
+          {#if line?.since}<a href="/t/{team.id}"><span>{hhmm(line.since)}</span><span>{fix.sell} went over your {limitTxt} limit</span><Icon name="right" /></a>{/if}
+          <a href="/t/{team.id}/cases/{r.id}"><span>{hhmm(r.started_at)}</span><span>The agent looked into it</span><Icon name="right" /></a>
+          <a href="/t/{team.id}/record"><span>Before</span><span>How its past fixes did</span><Icon name="right" /></a>
+        </div></section>
+    </div></div>
+  {:else if r}
+    <section class="stage"><div class="stage-body"><p class="say">{plain(r.sentence)}</p></div></section>
+  {/if}
 </Screen>
+
+{#snippet panelBody()}
+  {@const c = checks.find((x) => x.n === check)}
+  {#if c}
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px">{CHECK_NAME[c.step] ?? plain(c.label)}</b><StatusPill text={c.ok === true ? 'Passed' : c.ok === false ? 'Failed' : 'Not run'} kind={c.ok === true ? 'ok' : c.ok === false ? '' : 'ink'} /></div>
+    <p class="say">{c.ok == null ? 'The checks run in order when a fix is sent, and stop at the first that fails. This one has not run.' : plain(c.sentence)}</p>
+    {#if c.reason}<p class="muted">{plain(c.reason)}</p>{/if}
+    {#if c.fact_ids.length}<div><div class="lab">What it compared</div><dl class="kv" style="margin-top:4px">{#each c.fact_ids as fid (fid)}<dt>{facts[String(fid)]?.label ?? 'A stored figure'}</dt><dd><Fig id={fid} text={facts[String(fid)]?.display ?? 'Open'} /></dd>{/each}</dl></div>{/if}
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt sm" onclick={() => { check = 0; tab = 'checks'; }}>All four checks</button></div>
+  {/if}
+{/snippet}

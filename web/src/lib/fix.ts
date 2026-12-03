@@ -6,6 +6,7 @@ import type { PlanFull, Proposal, ProposalDetail } from '$lib/types';
 import { num } from '$lib/format';
 
 export type Fix = {
+  sentence: string | null; // the API's own sentence for the fix, when the proposal carries one
   kind: 'swap' | 'transfer';
   sell: string;
   sellAmount: number;
@@ -30,15 +31,17 @@ export function fixOf(plan: PlanFull | null | undefined, prop: (Proposal | Propo
   if (!p) return null;
   // what was filed decides the kind: the filing station of cut 1 files a transfer
   const filedTransfer = !!prop && /^Move /.test(prop.title ?? '') && prop.status !== 'not_filed';
-  const kind = filedTransfer || p.kind === 'transfer' ? 'transfer' : 'swap';
+  const api = prop && 'fix' in prop ? prop.fix : null;
+  const kind = api ? api.kind : filedTransfer || p.kind === 'transfer' ? 'transfer' : 'swap';
   return {
+    sentence: api?.sentence ?? null,
     kind,
     sell: p.sell_symbol,
     sellAmount: p.sell_amount,
     sellUsd: p.sell_usd ?? null,
     buy: p.buy_symbol,
-    out: p.expected_out ?? null,
-    minOut: null,
+    out: api?.expected_out ?? p.expected_out ?? null,
+    minOut: prop && 'fix' in prop && prop.fix ? prop.fix.min_received : null,
     readingAfter: p.reading_after ?? null,
     restores: !!p.restores_line,
     step: p.step ?? 1,
