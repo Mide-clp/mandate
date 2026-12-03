@@ -15,6 +15,7 @@ export { default as Empty } from './Empty.svelte';
 export { default as Sheet } from './Sheet.svelte';
 export { default as Inspector } from './Inspector.svelte';
 export { default as ConfirmDialog } from './ConfirmDialog.svelte';
+export { default as Menu, type MenuEntry } from './Menu.svelte';
 export { default as Term } from './Term.svelte';
 export { default as BlockHead } from './BlockHead.svelte';
 export { default as Columns } from './Columns.svelte';

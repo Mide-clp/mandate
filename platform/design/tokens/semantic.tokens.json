@@ -826,6 +826,10 @@
       "$value": "{radius.md}",
       "$description": "Buttons, fields, segmented tracks, menu rows, tooltips. 8 px by default; a brand sets radius.md or this."
     },
+    "control-sm": {
+      "$value": "{radius.control}",
+      "$description": "Small (32 px) buttons and segmented items. Follows radius.control unless a brand rounds small controls less."
+    },
     "card": {
       "$value": "{radius.lg}",
       "$description": "Cards, menus, dialogs, panels. 12 px by default."
