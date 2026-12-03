@@ -160,8 +160,8 @@
       {:else if !c}<p class="say">{ctl.error}</p>
       {:else if tab === 'switches'}
         <div class="spend">
-          <div class="spend-h"><span><span class="big">{usd2(spent)}</span> <span class="of">of {usd2(cap)} spent today<Help label={`of ${usd2(cap)} spent today`} /></span>{#if step !== 'Normal'}<StatusPill text={step} kind={step === 'Off' ? '' : 'warn'} />{/if}</span>{#if W >= 600}<span class="faint">Starts again at 00:00 UTC</span>{/if}</div>
-          <svg viewBox="0 0 {W} 36" width={W} height="36" role="img" aria-label="Spent today {usd2(spent)} of {usd2(cap)}. Slows down at {usd2(cap * 0.9)}, stops at {usd2(cap)}.">
+          <div class="spend-h"><span><span class="big">{usd2(spent)}</span> <span class="of">of {usd2(cap)} spent since 00:00 UTC<Help label="Spent since 00:00 UTC" /></span>{#if step !== 'Normal'}<StatusPill text={step} kind={step === 'Off' ? '' : 'warn'} />{/if}</span>{#if W >= 600}<span class="faint">Starts again at 00:00 UTC</span>{/if}</div>
+          <svg viewBox="0 0 {W} 36" width={W} height="36" role="img" aria-label="Spent since 00:00 UTC: {usd2(spent)} of {usd2(cap)}. Slows down at {usd2(cap * 0.9)}, stops at {usd2(cap)}.">
             <rect x="0" y="4" width={W} height="10" class="z-st" rx="5" /><rect x={x(90)} y="4" width={W - x(90)} height="10" class="z-wn" rx="5" />
             <rect x="0" y="4" width={Math.max(10, x(pct))} height="10" class={pct >= 100 ? 'i-b' : pct >= 90 ? 'i-w' : 'i-a'} rx="5" />
             <rect x={Math.round(x(90))} y="1" width="2" height="16" class="i-e" rx="1" />
@@ -183,8 +183,8 @@
         <p class="pz"><Icon name="pause" />Pausing a part lets work already running finish. Nothing new starts until it is back on.</p>
       {:else if tab === 'budget' && lim}
         <div class="lims">
-          <label class="lrow"><span><b>The most the agent's AI work may cost in a day</b><small>{usd2(lim.daily_ai_usd)}. From {usd2(lim.daily_ai_usd * 0.9)} it checks less often. From {usd2(lim.daily_ai_usd * 0.97)} it reports problems but proposes no fixes. At {usd2(lim.daily_ai_usd)} it stops until 00:00 UTC. {usd2(spent)} spent today.</small></span><input class="inp" type="number" min="0.5" max="100" step="0.5" bind:value={lim.daily_ai_usd} disabled={locked} /></label>
-          <label class="lrow"><span><b>Fixes a day, at most</b><small>{c.limits.proposals_today} proposed today.</small></span><input class="inp" type="number" min="0" max="20" step="1" bind:value={lim.max_proposals_per_day} disabled={locked} /></label>
+          <label class="lrow"><span><b>The most the agent's AI work may cost in a day</b><small>{usd2(lim.daily_ai_usd)}. From {usd2(lim.daily_ai_usd * 0.9)} it checks less often. From {usd2(lim.daily_ai_usd * 0.97)} it reports problems but proposes no fixes. At {usd2(lim.daily_ai_usd)} it stops until 00:00 UTC. {usd2(spent)} spent since 00:00 UTC.</small></span><input class="inp" type="number" min="0.5" max="100" step="0.5" bind:value={lim.daily_ai_usd} disabled={locked} /></label>
+          <label class="lrow"><span><b>Fixes a day, at most</b><small>{c.limits.proposals_today} proposed since 00:00 UTC.</small></span><input class="inp" type="number" min="0" max="20" step="1" bind:value={lim.max_proposals_per_day} disabled={locked} /></label>
           <label class="lrow"><span><b>Most one fix may sell</b><small>A larger sale is split into steps, one fix at a time.</small></span><input class="inp" type="number" min="0" step="1000" bind:value={lim.max_proposal_usd} disabled={locked} /></label>
           <label class="lrow"><span><b>Check early when a price jumps</b><small>If a token you hold moves {c.limits.live_move_pct}% or more since the last check, Mandate checks again straight away.</small></span><input class="inp" type="number" min="0" max="100" step="0.5" bind:value={lim.live_move_pct} disabled={locked} /></label>
           {#if !locked}<div style="display:flex;gap:12px;align-items:center;margin-top:12px"><button class="btn" disabled={busy === 'limits'} onclick={saveLimits}>{busy === 'limits' ? 'Saving' : 'Save the limits'}</button><span class="faint" aria-live="polite">{limMsg}</span></div>{:else}<p class="faint" style="margin-top:12px">{lockWhy}</p>{/if}
@@ -192,7 +192,7 @@
         </div>
       {:else if tab === 'key'}
         {#if agent}
-          <div class="ksum"><dl class="kv"><dt>The agent's key<Help label="The agent's key" /></dt><dd class="addr">{short(agent.address)}</dd><dt>Allowed in Squads<Help label="Allowed in Squads" /></dt><dd style={agentOnly ? '' : 'color:var(--stamp)'}>{agentOnly ? 'Propose only' : 'Propose, and more than it should'}</dd><dt>Read from the chain<Help label="Read from the chain" /></dt><dd>{when(team.treasury?.read_at)}</dd></dl></div>
+          <div class="ksum"><dl class="kv"><dt>The agent's key<Help label="The agent's key" /></dt><dd class="addr">{short(agent.address)}</dd><dt>Allowed in Squads<Help label="Allowed in Squads" /></dt><dd style={agentOnly ? '' : 'color:var(--stamp)'}>{agentOnly ? 'Can propose only' : 'Can propose, and more than it should'}</dd><dt>Checked on Solana<Help label="Checked on Solana" /></dt><dd>{when(team.treasury?.read_at)}</dd></dl></div>
           <p class="muted" style="margin-top:12px">{agentOnly ? 'The agent can propose a fix for signing. It can never approve or carry one out.' : 'Squads lets this key do more than propose. Mandate still only proposes with it. Remove the extra permissions in Squads.'} This is the key's public address. The key itself is never shown.</p>
         {:else}
           <p class="say">The agent's key is not a member of your Squads yet, so the agent watches and writes notes. It proposes nothing.</p>
@@ -201,7 +201,7 @@
         <table class="tbl"><thead><tr><th>Member</th><th>Wallet</th><th class="hide">Can approve<Help label="Can approve" /></th></tr></thead><tbody>
           {#each team.treasury.members.filter((m) => !m.is_agent) as m (m.address)}<tr><td>{m.label}{#if m.address === team.me?.subject} <StatusPill text="You" kind="pen" />{/if}</td><td><span class="addr">{short(m.address)}</span></td><td class="hide">{@render tick(m.permissions.includes('vote'), 'Yes', 'No')}</td></tr>{/each}
         </tbody></table>
-        {#if agent}<div class="agrow"><span><b>The agent</b> <span class="addr faint">{short(agent.address)}</span><br /><span class="muted">In your Squads to propose. It never signs in here.</span></span><StatusPill text="Propose only" kind="ink" /></div>{/if}
+        {#if agent}<div class="agrow"><span><b>The agent</b> <span class="addr faint">{short(agent.address)}</span><br /><span class="muted">In your Squads to propose. It never signs in here.</span></span><StatusPill text="Can propose only" kind="ink" /></div>{/if}
       {/if}
     </div>
   </Stage>

@@ -289,10 +289,10 @@
       <section class="sheet" aria-label="Who can sign"><div class="bar"><span>Who can sign<Help label="Who can sign" /></span><span class="faint" style="font-weight:500;font-size:13px">{team.treasury ? `${team.treasury.threshold} of ${team.treasury.signers} signatures needed` : ''}</span></div>
         <div class="people">
           {#each people as m (m.address)}<div class="person"><span class="av">{initials(m.label)}</span><span><b>{m.label}{#if m.address === team.me?.subject} <span class="faint" style="font-weight:400">(you)</span>{/if}</b><span class="addr faint">{short(m.address)}</span></span><span class="faint">{role(m.permissions)}</span></div>{/each}
-          <div class="person agent"><span class="av"><Icon name="robot" /></span><span><b>The agent</b><span class="faint">Can propose. Can never approve or carry out.</span></span><StatusPill text="Propose only" kind="ok" /></div>
+          <div class="person agent"><span class="av"><Icon name="robot" /></span><span><b>The agent</b><span class="faint">Can propose a fix. Can never approve or carry one out.</span></span><StatusPill text="Can propose only" kind="ok" /></div>
         </div>
       </section>
-      <section class="sheet" aria-label="What Mandate did"><div class="bar"><span>{app.recorded ? `What Mandate did on ${day(todayISO)}` : 'What Mandate did today'}<Help label="What the agent did today" /></span><button class="link" onclick={() => { ev?.close(); edit = null; sel = null; if (one) tab = 'all'; today = true; }}>{app.recorded ? 'The whole day' : "Today's timeline"}</button></div>
+      <section class="sheet" aria-label="What Mandate did"><div class="bar"><span>{app.recorded ? `What Mandate did on ${day(todayISO)}` : 'What Mandate did since 00:00 UTC'}<Help label="What Mandate did" /></span><button class="link" onclick={() => { ev?.close(); edit = null; sel = null; if (one) tab = 'all'; today = true; }}>{app.recorded ? 'The whole day' : "Today's timeline"}</button></div>
         <div class="did-l">
           {#each did as d, i (i)}<div class="did"><span class="faint">{hhmm(d.at)}</span><span>{d.text}</span></div>{:else}<div class="did"><span></span><span class="muted">{app.recorded ? 'Nothing on this day.' : 'Nothing yet today.'}</span></div>{/each}
         </div>
@@ -311,7 +311,7 @@
     <label style="display:grid;gap:6px"><span class="lab">{l.op === 'eq' ? 'Exactly' : ceiling(l) ? 'No more than' : 'At least'} ({l.unit === 'share' ? '%' : l.unit})</span><input class="inp" type="number" step="any" bind:value={eLimit} style="width:140px" /></label>
     <label style="display:grid;gap:6px"><span class="lab">Checks in a row before it counts as broken<Help label="Checks in a row before it counts as broken" /></span><input class="inp" type="number" min="1" max="6" bind:value={eRow} style="width:140px" /></label>
     <div class="draft"><div class="lab">The rule will read<Help label="The rule will read" /></div><p>{ruleName(l)}: {l.op === 'eq' ? 'exactly' : ceiling(l) ? 'no more than' : 'at least'} {fmtv(l, fromInput(l, eLimit), true)}. Broken after {eRow} check{eRow === 1 ? '' : 's'} in a row.</p>
-      <div class="lab" style="margin-top:8px">With today's figures</div>
+      <div class="lab" style="margin-top:8px">With the latest figures</div>
       <div>{#if ePreview?.display}<b>{ePreview.display}</b> &nbsp;<StatusPill text={ePreview.would_breach ? 'Would be broken' : 'Would hold'} kind={ePreview.would_breach ? '' : 'ok'} />{:else}<Word kind="unchecked" />{/if}</div>
     </div>
     <p class="faint" style="font-size:13px">Everyone on the team gets a message naming you and the change.</p>

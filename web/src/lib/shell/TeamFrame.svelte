@@ -22,7 +22,7 @@
     evidence.close();
   });
   team.load();
-  const title = $derived(team.name ? `${team.isDemo && !team.canWrite ? 'Demo team' : team.name} · Mandate` : 'Mandate');
+  const title = $derived(team.name ? `${team.name} · Mandate` : 'Mandate');
 </script>
 
 <svelte:head><title>{title}</title></svelte:head>

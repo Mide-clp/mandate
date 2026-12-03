@@ -17,7 +17,7 @@
     <a href={href(n.path, n.id)} aria-current={cur === n.id ? 'page' : undefined}>
       <i><Icon name={n.icon} /></i><span>{n.label}</span>
       {#if n.id === 'home' && team.broken && !fresh}<span class="navn bad" title="{team.broken} broken">{team.broken}</span>{/if}
-      {#if n.id === 'cases' && team.policy && !fresh}<span class="navn" title="{team.openProblems} open">{team.openProblems}</span>{/if}
+      {#if n.id === 'cases' && team.policy && !fresh && team.openProblems > 0}<span class="navn" title="{team.openProblems} open">{team.openProblems}</span>{/if}
     </a>
   {/each}
   <div class="lab">More</div>
