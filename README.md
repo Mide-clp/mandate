@@ -2,6 +2,8 @@
 
 A treasury guard for Squads teams. It checks your rules every hour and proposes fixes you sign. It can never move money itself.
 
+![Mandate's front door: the example team's one problem, found and fixed. JUP was 47.1% of the treasury against a 40% limit; the agent proposed selling 19,315 JUP for at least 4,425 USDC; three signers signed in Squads; the check after read 40.0%.](assets/front-door.png)
+
 ## Run it
 
 ```sh
