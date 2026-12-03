@@ -107,7 +107,37 @@ export type Plan = {
   restores_line: boolean;
   within_caps: boolean;
   steps: number;
+  step?: number;
   sentence: string;
+  kind?: string;
+  pool_share?: number;
+  volume_share?: number;
+  price_impact_pct?: number;
+  refused_reason?: string | null;
+  fact_ids?: number[];
+};
+export type Claim = { id: number; role: string; text: string; kind: string; supports: boolean; fact_ids: number[]; status: string };
+export type Attack = { id: number; claim_id: number; verdict: string; reason: string; fact_ids: number[] };
+export type MemoPara = { n: number; heading: string; text: string; fact_ids: number[] };
+export type Memo = { headline: string; decision: string; plan_id: number | null; paragraphs: MemoPara[]; gaps?: string[]; could_not_support?: string[] };
+export type Role = { role: string; label: string; status: string; cost_usd: number; turns: number; wall_seconds: number; model: string; summary: string | null; session_id: number | null };
+export type StepLive = { id: number; role: string; seq: number; tool: string; ok: boolean; refused_reason: string | null; result_excerpt: string | null; fact_ids: number[]; started_at: string; ms: number };
+export type FactLite = { id: number; value: number | null; text_value: string | null; unit: string; display: string; label: string };
+export type RunFull = Run & {
+  line: Line | null;
+  line_sentence: string;
+  sentence: string;
+  claims: Claim[];
+  attacks: Attack[];
+  memo: Memo | null;
+  number_check: { ok: boolean; checked: number; unsourced: string[]; attempt: number } | null;
+  score: { parts: { kind: string; points: number; max: number; why: string }[] } | null;
+  score_total: number | null;
+  roles: Role[];
+  steps_live: StepLive[];
+  facts: Record<string, FactLite>;
+  lifecycle: { current: string; reached: string[]; exit: string | null } | null;
+  error: string | null;
 };
 export type Run = {
   id: number;

@@ -71,3 +71,7 @@ export const stepText = (p: Problem) => {
 
 /** "Too much in one token (JUP)": a problem is named by its rule, with the token the fix sells when it is about one. */
 export const problemName = (p: Pick<Problem, 'metric'>, symbol?: string | null) => problemTitle(p, symbol);
+
+/** The stage (1 to 5) of a station on a problem's way, as the API folds it (core/internal/api/problems.go stageOf). */
+export const stageOfStation = (s: string) =>
+  ['investigated', 'sized', 'guarded'].includes(s) ? 2 : s === 'proposed' ? 3 : s === 'signed' || s === 'executed' ? 4 : s === 'checked_again' ? 5 : 1;
