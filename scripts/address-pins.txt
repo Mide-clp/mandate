@@ -79,3 +79,6 @@ A5TQvB7qQBwVVKuycjjHkodWMHzNMV6mhR6se5Aj7yXt
 2cTRPCugnC7PodKTdPSXZRZo9eyiWsaLqoWECQfazMWm
 2WBVbMFSWafAgKGcdbdimqziWNivVbqUMWp8GMJcTQce
 2L8qTaZxbys5cgXjvS1rdeccP7nhc5KYjXBfaaQSZq8P
+# Added 3 Dec 2026: JUP's public mint (the recorded vault's stand-in team token) and a Go identifier fragment.
+JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN
+tTransactionExecuteDiscriminator

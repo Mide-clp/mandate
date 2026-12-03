@@ -53,8 +53,8 @@ fi
 
 # H22: addresses.
 pins=$(grep -v '^#' scripts/address-pins.txt | sed '/^$/d' | sort -u)
-found=$(tr '\n' '\0' < "$list" | grep -zv -E '(package-lock\.json|requirements[^/]*\.txt|address-pins\.txt|\.lock)$' \
-  | xargs -0 grep -ohE '\b[1-9A-HJ-NP-Za-km-z]{32,44}\b' 2>/dev/null | sort -u || true)
+found=$(tr '\n' '\0' < "$list" | grep -zv -E '(package-lock\.json|requirements[^/]*\.txt|address-pins\.txt|\.lock|go\.sum)$' \
+  | xargs -0 grep -ohE '[1-9A-HJ-NP-Za-km-z]{32,88}' 2>/dev/null | sort -u || true)
 new=$(comm -23 <(echo "$found" | sed '/^$/d') <(echo "$pins"))
 if [ -n "$new" ]; then
   n=$(echo "$new" | wc -l | tr -d ' ')
