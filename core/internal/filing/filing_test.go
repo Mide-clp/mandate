@@ -182,21 +182,13 @@ func mintData(decimals uint8) []byte {
 	return b
 }
 
-// ready seeds the demo team with an open breach on §2 and a finished
-// investigation that proposes a within-caps plan, then points the team at
-// placeholder chain accounts, an ephemeral in-memory agent key, and the
-// fakes.
-func ready(t *testing.T) *rig {
-	dsn := os.Getenv("MANDATE_TEST_DSN")
-	if dsn == "" {
-		t.Skip("MANDATE_TEST_DSN not set")
-	}
+// seedReady migrates a fresh mandate schema in pool, seeds the demo team
+// with an open breach on §2 and a finished investigation whose chosen
+// within-caps plan sells amount of mint at price, and points the team's
+// treasury at the multisig ms (vault 0, threshold 2).
+func seedReady(t *testing.T, pool *pgxpool.Pool, ms, mint wallet.PublicKey, price, amount float64) (*store.Store, store.Team, int64) {
+	t.Helper()
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
 	if _, err := pool.Exec(ctx, `drop schema if exists mandate cascade`); err != nil {
 		t.Fatal(err)
 	}
@@ -245,9 +237,6 @@ func ready(t *testing.T) *rig {
 		t.Fatal("no plan within caps")
 	}
 
-	// Placeholder chain accounts, made at run time.
-	ms, trading, mint := k(11), k(13), k(14)
-	price := 0.48
 	for _, q := range []struct {
 		sql  string
 		args []any
@@ -258,7 +247,7 @@ func ready(t *testing.T) *rig {
 		{`update mandate.treasury set multisig = $2, vault_index = 0, threshold = 2 where team_id = $1`, []any{team.ID, ms.String()}},
 		{`update mandate.fact set subject = $2 where subject = $1`, []any{plan.SellMint, mint.String()}},
 		{`update mandate.fact set value = $2 where subject = $1 and name = 'price_usd_market'`, []any{mint.String(), price}},
-		{`update mandate.plan set sell_mint = $2, sell_amount = 41000, sell_usd = $3 where id = $1`, []any{plan.ID, mint.String(), 41000 * price}},
+		{`update mandate.plan set sell_mint = $2, sell_amount = $3, sell_usd = $4 where id = $1`, []any{plan.ID, mint.String(), amount, amount * price}},
 	} {
 		if _, err := pool.Exec(ctx, q.sql, q.args...); err != nil {
 			t.Fatalf("%s: %v", q.sql, err)
@@ -268,7 +257,14 @@ func ready(t *testing.T) *rig {
 		t.Fatalf("no market price fact for the plan's token: %v", err)
 	}
 
-	// An ephemeral agent key, sealed under a random master key.
+	return s, team, *run.BreachID
+}
+
+// sealAgent makes an ephemeral agent key for the team, sealed under a
+// random master key, and stores it.
+func sealAgent(t *testing.T, s *store.Store, teamID int64) (keystore.Key, wallet.PublicKey) {
+	t.Helper()
+	ctx := context.Background()
 	master := make([]byte, 32)
 	if _, err := rand.Read(master); err != nil {
 		t.Fatal(err)
@@ -281,10 +277,32 @@ func ready(t *testing.T) *rig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PutAgentKey(ctx, store.AgentKeyRow{TeamID: team.ID, Pubkey: pub, Sealed: sealed.Bytes, KeyID: sealed.KeyID, Source: "generated"}); err != nil {
+	if err := s.PutAgentKey(ctx, store.AgentKeyRow{TeamID: teamID, Pubkey: pub, Sealed: sealed.Bytes, KeyID: sealed.KeyID, Source: "generated"}); err != nil {
 		t.Fatal(err)
 	}
 	agent, _ := wallet.ParsePublicKey(pub)
+	return sealKey, agent
+}
+
+// ready seeds the demo team with an open breach on §2 and a finished
+// investigation that proposes a within-caps plan, then points the team at
+// placeholder chain accounts, an ephemeral in-memory agent key, and the
+// fakes.
+func ready(t *testing.T) *rig {
+	dsn := os.Getenv("MANDATE_TEST_DSN")
+	if dsn == "" {
+		t.Skip("MANDATE_TEST_DSN not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	// Placeholder chain accounts, made at run time.
+	ms, trading, mint := k(11), k(13), k(14)
+	s, team, breach := seedReady(t, pool, ms, mint, 0.48, 41000)
+	sealKey, agent := sealAgent(t, s, team.ID)
 	if err := s.SetSetting(ctx, team.ID, SettingTradingAccount, trading.String(), "test"); err != nil {
 		t.Fatal(err)
 	}
@@ -302,7 +320,7 @@ func ready(t *testing.T) *rig {
 	propSrv := httptest.NewServer(prop)
 	t.Cleanup(propSrv.Close)
 
-	rg := &rig{s: s, team: team, breach: *run.BreachID, rpc: rpc, prop: prop, on: true}
+	rg := &rig{s: s, team: team, breach: breach, rpc: rpc, prop: prop, on: true}
 	rg.filer = &Filer{
 		Store:    s,
 		Proposer: &proposal.Proposer{BaseURL: propSrv.URL, HTTP: propSrv.Client()},
