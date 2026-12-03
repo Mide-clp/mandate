@@ -3,6 +3,7 @@
      a segmented range. "Today's timeline" sits behind a button. Every number opens its source. The panel is closed
      until a rule, the timeline or a figure is chosen. -->
 <script lang="ts">
+  import Help from '$lib/ui/Help.svelte';
   import { page } from '$app/state';
   import { api, send, ApiError } from '$lib/api';
   import { getTeam } from '$lib/state/team.svelte';
@@ -205,7 +206,7 @@
   {#if first && !team.loading}
     <section class="sheet fixcard" aria-label="The problem and the fix">
       <div class="fx-l">
-        <div class="fx-k"><Icon name="alert" /><span>"{ruleName(first)}" is broken</span></div>
+        <div class="fx-k"><Icon name="alert" /><span>"{ruleName(first)}" is broken<Help label={`"${ruleName(first)}" is broken`} /></span></div>
         <p class="fx-t">{plain(first.sentence, lines)}</p>
         <div class="fx-g" bind:clientWidth={fxw}><Gauge l={first} width={Math.min(420, fxw || 420)} big /></div>
         <p class="faint fx-n">Above the limit for {first.trip_count} checks in a row, since {hhmm(first.since)}. {#if first.reading?.fact}<Fig id={first.reading.fact.id} text="Where {fmtv(first, reading(first))} comes from" />{/if}</p>
@@ -280,13 +281,13 @@
 
   {#if !team.loading && !fresh}
     <div class="below"><div class="two">
-      <section class="sheet" aria-label="Who can sign"><div class="bar"><span>Who can sign</span><span class="faint" style="font-weight:500;font-size:13px">{team.treasury ? `${team.treasury.threshold} of ${team.treasury.signers} signatures needed` : ''}</span></div>
+      <section class="sheet" aria-label="Who can sign"><div class="bar"><span>Who can sign<Help label="Who can sign" /></span><span class="faint" style="font-weight:500;font-size:13px">{team.treasury ? `${team.treasury.threshold} of ${team.treasury.signers} signatures needed` : ''}</span></div>
         <div class="people">
           {#each people as m (m.address)}<div class="person"><span class="av">{initials(m.label)}</span><span><b>{m.label}{#if m.address === team.me?.subject} <span class="faint" style="font-weight:400">(you)</span>{/if}</b><span class="addr faint">{short(m.address)}</span></span><span class="faint">{role(m.permissions)}</span></div>{/each}
           <div class="person agent"><span class="av"><Icon name="robot" /></span><span><b>The agent</b><span class="faint">Can propose. Can never approve or send.</span></span><StatusPill text="Propose only" kind="ok" /></div>
         </div>
       </section>
-      <section class="sheet" aria-label="What the agent did today"><div class="bar"><span>What the agent did today</span><button class="link" onclick={() => { ev?.close(); edit = null; sel = null; if (one) tab = 'all'; today = true; }}>Today's timeline</button></div>
+      <section class="sheet" aria-label="What the agent did today"><div class="bar"><span>What the agent did today<Help label="What the agent did today" /></span><button class="link" onclick={() => { ev?.close(); edit = null; sel = null; if (one) tab = 'all'; today = true; }}>Today's timeline</button></div>
         <div class="did-l">
           {#each did as d, i (i)}<div class="did"><span class="faint">{hhmm(d.at)}</span><span>{d.text}</span></div>{:else}<div class="did"><span></span><span class="muted">Nothing yet today.</span></div>{/each}
         </div>
@@ -303,8 +304,8 @@
     {@const l = editRule}
     <p class="muted">{plain(l.sentence, lines)}</p>
     <label style="display:grid;gap:6px"><span class="lab">{l.op === 'eq' ? 'Exactly' : ceiling(l) ? 'No more than' : 'At least'} ({l.unit === 'share' ? '%' : l.unit})</span><input class="inp" type="number" step="any" bind:value={eLimit} style="width:140px" /></label>
-    <label style="display:grid;gap:6px"><span class="lab">Checks in a row before it counts as broken</span><input class="inp" type="number" min="1" max="6" bind:value={eRow} style="width:140px" /></label>
-    <div class="draft"><div class="lab">The rule will read</div><p>{ruleName(l)}: {l.op === 'eq' ? 'exactly' : ceiling(l) ? 'no more than' : 'at least'} {fmtv(l, fromInput(l, eLimit), true)}. Broken after {eRow} check{eRow === 1 ? '' : 's'} in a row.</p>
+    <label style="display:grid;gap:6px"><span class="lab">Checks in a row before it counts as broken<Help label="Checks in a row before it counts as broken" /></span><input class="inp" type="number" min="1" max="6" bind:value={eRow} style="width:140px" /></label>
+    <div class="draft"><div class="lab">The rule will read<Help label="The rule will read" /></div><p>{ruleName(l)}: {l.op === 'eq' ? 'exactly' : ceiling(l) ? 'no more than' : 'at least'} {fmtv(l, fromInput(l, eLimit), true)}. Broken after {eRow} check{eRow === 1 ? '' : 's'} in a row.</p>
       <div class="lab" style="margin-top:8px">With today's figures</div>
       <div>{#if ePreview?.display}<b>{ePreview.display}</b> &nbsp;<StatusPill text={ePreview.would_breach ? 'Would be broken' : 'Would hold'} kind={ePreview.would_breach ? '' : 'ok'} />{:else}<Word kind="unchecked" />{/if}</div>
     </div>
@@ -316,9 +317,9 @@
     {@const p = pill(l)}
     {@const v = reading(l)}
     <div><p class="ptitle">{ruleName(l)}</p><p class="muted" style="margin-top:4px">{plain(l.sentence, lines)}</p></div>
-    <div class="kpi"><div><div class="lab">Now</div><div class="big" class:br={stateOf(l) === 'breach'} style="margin-top:2px">{v == null ? 'No reading' : fmtv(l, v)}</div></div><StatusPill text={p.text} date={p.date} kind={p.kind} /></div>
+    <div class="kpi"><div><div class="lab">Now<Help label="Now" /></div><div class="big" class:br={stateOf(l) === 'breach'} style="margin-top:2px">{v == null ? 'No reading' : fmtv(l, v)}</div></div><StatusPill text={p.text} date={p.date} kind={p.kind} /></div>
     <p>{plain(l.reading?.sentence, lines)} {#if l.reading?.fact}<Fig id={l.reading.fact.id} text="Where this comes from" />{/if}</p>
-    <dl class="kv"><dt>{ceiling(l) ? 'Limit (no more than)' : 'Limit (at least)'}</dt><dd>{fmtv(l, l.threshold, true)}</dd><dt>Counts as broken after</dt><dd>{l.consecutive_checks} checks in a row</dd><dt>Last checked</dt><dd>{when(l.checked_at ?? l.reading?.at)}</dd>{#if l.reading?.reason}<dt>Why no reading</dt><dd>{plain(l.reading.reason)}</dd>{/if}</dl>
+    <dl class="kv"><dt>{ceiling(l) ? 'Limit (no more than)' : 'Limit (at least)'}</dt><dd>{fmtv(l, l.threshold, true)}</dd><dt>Counts as broken after<Help label="Counts as broken after" /></dt><dd>{l.consecutive_checks} checks in a row</dd><dt>Last checked<Help label="Last checked" /></dt><dd>{when(l.checked_at ?? l.reading?.at)}</dd>{#if l.reading?.reason}<dt>Why no reading<Help label="Why no reading" /></dt><dd>{plain(l.reading.reason)}</dd>{/if}</dl>
     <div style="display:flex;gap:8px;flex-wrap:wrap">{#if l.open_breach?.run_id}<a class="btn" href="/t/{team.id}/cases/{l.open_breach.run_id}">See the problem</a>{/if}{#if tab === 'all'}<button class="btn alt" onclick={() => openRule(l)}>History</button>{/if}{#if team.canWrite}<button class="btn alt" onclick={() => startEdit(l)}><Icon name="pen" />Change</button>{/if}</div>
   {:else if today}
     <div class="tl">{#each timeline as t, i (i)}<div><span class="tl-d {t.k}"></span><b>{hhmm(t.at)}</b> {t.text}</div>{:else}<div><span class="tl-d off"></span>Nothing has happened today yet.</div>{/each}</div>

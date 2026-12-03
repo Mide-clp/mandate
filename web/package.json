@@ -7,7 +7,7 @@
     "dev": "vite dev --port 5803",
     "build": "vite build",
     "preview": "vite preview --port 5803",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --config ./svelte.config.js"
+    "check": "svelte-kit sync && node scripts/svelte-check.mjs"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^3.0.11",

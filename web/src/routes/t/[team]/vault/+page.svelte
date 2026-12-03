@@ -3,6 +3,7 @@
      it in the panel with both of its prices, each opening the CoinGecko answer it came from. "Who can sign": the
      members and the agent, as read from Solana. The panel is closed until something is chosen. -->
 <script lang="ts">
+  import Help from '$lib/ui/Help.svelte';
   import { api, send, ApiError } from '$lib/api';
   import { getTeam } from '$lib/state/team.svelte';
   import { getEvidence } from '$lib/state/evidence.svelte';
@@ -167,17 +168,17 @@
         {:else if vault.error}
           <p class="say">{vault.error}</p>
         {:else if !holdings.length}
-          <div class="kpi" style="max-width:340px;margin-bottom:16px"><span class="lab"><Icon name="wallet" />In your treasury</span><span class="v">$0</span><span class="s"><span class="stampmark ink"><b>No tokens yet</b></span>{checked}</span></div>
+          <div class="kpi" style="max-width:340px;margin-bottom:16px"><span class="lab"><Icon name="wallet" />In your treasury<Help label="In your treasury" /></span><span class="v">$0</span><span class="s"><span class="stampmark ink"><b><Help label="No tokens yet">No tokens yet</Help></b></span>{checked}</span></div>
           <p class="muted">When tokens arrive, the next hourly check prices each one and draws it here. Until then your rules have nothing to check, and nothing is counted as zero.</p>
         {:else}
           <div class="tray" aria-label="Your treasury in three numbers">
-            <div class="kpi"><span class="lab"><Icon name="wallet" />In your treasury</span><span class="v">{#if now}<Fig id={vault.data?.total_fact?.id} text={usd(vault.data?.total_usd)} />{:else}{usd(strip[atI]?.total_usd)}{/if}</span><span class="s">{#if vault.data?.total_note}<span class="stampmark warn"><b>{plain(vault.data.total_note)}</b></span>{:else}<span class="stampmark ink"><b>{priced.length} tokens</b></span>{/if}{now ? checked : 'At ' + day(strip[atI]?.at) + ' ' + hhmm(strip[atI]?.at)}</span></div>
+            <div class="kpi"><span class="lab"><Icon name="wallet" />In your treasury<Help label="In your treasury" /></span><span class="v">{#if now}<Fig id={vault.data?.total_fact?.id} text={usd(vault.data?.total_usd)} />{:else}{usd(strip[atI]?.total_usd)}{/if}</span><span class="s">{#if vault.data?.total_note}<span class="stampmark warn"><b><Help label={plain(vault.data.total_note)}>{plain(vault.data.total_note)}</Help></b></span>{:else}<span class="stampmark ink"><b><Help label={`${priced.length} tokens`}>{priced.length} tokens</Help></b></span>{/if}{now ? checked : 'At ' + day(strip[atI]?.at) + ' ' + hhmm(strip[atI]?.at)}</span></div>
             {#if big}
-              <div class="kpi" class:bad={limit != null && (big.share ?? 0) > limit}><span class="lab"><Icon name="layers" />Biggest token</span><span class="v">{#if bigRule?.reading?.fact && bigRule.reading.fact.value != null}<Fig id={bigRule.reading.fact.id} text={pct(bigRule.reading.fact.value)} />{:else}{pct(big.share)}{/if}<small>{big.symbol}</small></span><span class="s">{#if limit != null}{#if (big.share ?? 0) > limit}<span class="stampmark"><b>Over your {limitPct} limit</b></span>{:else}<span class="stampmark ok"><b>Inside your {limitPct} limit</b></span>{/if}{/if}</span></div>
+              <div class="kpi" class:bad={limit != null && (big.share ?? 0) > limit}><span class="lab"><Icon name="layers" />Biggest token<Help label="Biggest token" /></span><span class="v">{#if bigRule?.reading?.fact && bigRule.reading.fact.value != null}<Fig id={bigRule.reading.fact.id} text={pct(bigRule.reading.fact.value)} />{:else}{pct(big.share)}{/if}<small>{big.symbol}</small></span><span class="s">{#if limit != null}{#if (big.share ?? 0) > limit}<span class="stampmark"><b><Help label={`Over your ${limitPct} limit`}>Over your {limitPct} limit</Help></b></span>{:else}<span class="stampmark ok"><b><Help label={`Inside your ${limitPct} limit`}>Inside your {limitPct} limit</Help></b></span>{/if}{/if}</span></div>
             {/if}
-            <div class="kpi"><span class="lab"><Icon name="dot" />Stablecoins</span><span class="v">{#if stableRule?.reading?.fact && stableRule.reading.fact.value != null}<Fig id={stableRule.reading.fact.id} text={pct(stableRule.reading.fact.value)} />{:else}{pct(stableShare)}{/if}<small>{priced.filter((h) => h.stable).map((h) => h.symbol).join(', ')}</small></span><span class="s">{#if stableRule}{#if stableShare >= stableRule.threshold}<span class="stampmark ok"><b>Above {valueText(stableRule.threshold, 'share')} minimum</b></span>{:else}<span class="stampmark"><b>Under {valueText(stableRule.threshold, 'share')} minimum</b></span>{/if}{/if}</span></div>
+            <div class="kpi"><span class="lab"><Icon name="dot" />Stablecoins<Help label="Stablecoins" /></span><span class="v">{#if stableRule?.reading?.fact && stableRule.reading.fact.value != null}<Fig id={stableRule.reading.fact.id} text={pct(stableRule.reading.fact.value)} />{:else}{pct(stableShare)}{/if}<small>{priced.filter((h) => h.stable).map((h) => h.symbol).join(', ')}</small></span><span class="s">{#if stableRule}{#if stableShare >= stableRule.threshold}<span class="stampmark ok"><b><Help label={`Above ${valueText(stableRule.threshold, 'share')} minimum`}>Above {valueText(stableRule.threshold, 'share')} minimum</Help></b></span>{:else}<span class="stampmark"><b><Help label={`Under ${valueText(stableRule.threshold, 'share')} minimum`}>Under {valueText(stableRule.threshold, 'share')} minimum</Help></b></span>{/if}{/if}</span></div>
           </div>
-          <div class="sect"><h2>What the treasury is made of{now ? '' : ', at ' + hhmm(strip[atI]?.at)}</h2><span>Each token as wide as its share</span></div>
+          <div class="sect"><h2>What the treasury is made of{now ? '' : ', at ' + hhmm(strip[atI]?.at)}<Help label="What the treasury is made of" /></h2><span>Each token as wide as its share</span></div>
           <CompositionBar parts={shown} {order} width={width} {limit} {sel} onpick={pick} />
           {#if strip.length > 1}
             <div class="sect sm"><h3>The same bar, every few hours since yesterday</h3><span>Select a time to see the treasury then</span></div>
@@ -191,7 +192,7 @@
                 <span class="sym"><i class="dot tk{Math.min(4, order.indexOf(h.symbol) + 1)}"></i><span>{h.symbol}<small>{h.name}</small></span></span>
                 <span class="n vl">{#if h.value_usd != null}{usd(h.value_usd)}{:else}<span class="none">No price</span>{/if}</span>
                 <span class="n sh">{h.share != null ? pct(h.share) : 'n/a'}</span>
-                <span class="nt"><span class="stampmark {s.cls}"><b>{s.text}</b></span>{#if s.note}<small>{s.note}</small>{/if}</span>
+                <span class="nt"><span class="stampmark {s.cls}"><b><Help label={s.text}>{s.text}</Help></b></span>{#if s.note}<small>{s.note}</small>{/if}</span>
                 <span class="chev"><Icon name="right" /></span>
               </div>
             {/each}
@@ -207,7 +208,7 @@
           <span class="meta">{#if t.status !== 'ok'}<Word kind="unchecked" text={t.warning ? plain(t.warning) : 'Solana did not answer at the last check'} />{:else}Checked on Solana at {hhmm(t.read_at)}{/if}</span>
         </div>
         <div class="sgl" aria-label="Who can sign">
-          <div class="sg-h"><span class="sgx">Signature</span><span>Person</span><span class="c" title="Put a fix up for signing">Propose</span><span class="c" title="Approve or reject a fix">Approve</span><span class="c" title="Carry out a fix once enough have approved">Execute</span><span class="lt"></span></div>
+          <div class="sg-h"><span class="sgx">Signature<Help label="Signature" /></span><span>Person<Help label="Person" /></span><span class="c">Propose<Help label="Propose" /></span><span class="c">Approve<Help label="Approve" /></span><span class="c">Execute<Help label="Execute" /></span><span class="lt"></span></div>
           {#each t.members.filter((m) => !m.is_agent) as m (m.address)}
             {@const p = perms(m.permissions)}
             {@const you = m.address === team.me?.subject}
@@ -219,7 +220,7 @@
           {/each}
         </div>
         <div class="lim">
-          <div class="lh"><b>The agent</b>{#if agentMissing}<span class="stampmark warn"><b>Not set up yet</b></span>{:else if agentTooMuch}<span class="stampmark"><b>Can do too much</b></span>{:else}<span class="stampmark ok"><b>Can only propose</b></span>{/if}</div>
+          <div class="lh"><b>The agent</b>{#if agentMissing}<span class="stampmark warn"><b><Help label="Not set up yet">Not set up yet</Help></b></span>{:else if agentTooMuch}<span class="stampmark"><b><Help label="Can do too much">Can do too much</Help></b></span>{:else}<span class="stampmark ok"><b><Help label="Can only propose">Can only propose</Help></b></span>{/if}</div>
           {#if agent}
             {@const ap = perms(t.agent_permissions)}
             <div class="sg-r pick" role="button" tabindex="0" aria-pressed={who === 'agent'} aria-label="The agent" onclick={() => pickWho('agent')} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (pickWho('agent'), e.preventDefault())}>
@@ -237,10 +238,10 @@
 
   {#if !vault.loading && holdings.length}
     <div class="below"><div class="two">
-      <section class="sheet" aria-label="Your rules on this treasury"><div class="bar"><span>Your rules on this treasury</span><a href="/t/{team.id}">Home</a></div>
+      <section class="sheet" aria-label="Your rules on this treasury"><div class="bar"><span>Your rules on this treasury<Help label="Your rules on this treasury" /></span><a href="/t/{team.id}">Home</a></div>
         <div class="cls">{#each lines as l (l.id)}<a href="/t/{team.id}?rule={l.line_id}"><span class="no">{ruleName(l)}</span><span>{plain(l.sentence, lines)} <span class="faint">{l.reading?.display ?? ''}</span></span><Word kind={lineKind(l)} /></a>{/each}</div>
       </section>
-      <section class="sheet" aria-label="Where the numbers come from"><div class="bar"><span>Where the numbers come from</span><span class="faint" style="font-weight:400;font-size:13px">{hhmm(vault.data?.taken_at)}</span></div>
+      <section class="sheet" aria-label="Where the numbers come from"><div class="bar"><span>Where the numbers come from<Help label="Where the numbers come from" /></span><span class="faint" style="font-weight:400;font-size:13px">{hhmm(vault.data?.taken_at)}</span></div>
         <div class="src-r"><span>What you hold</span><span>Solana, token accounts of <span class="addr">{short(t?.vault)}</span></span></div>
         <div class="src-r"><span>Price 1, pools</span><span>CoinGecko API, onchain pools</span></div>
         <div class="src-r"><span>Price 2, market</span><span>CoinGecko API, token price</span></div>
@@ -260,8 +261,8 @@
     {@const lim = (vault.data?.gap_limit ?? 0.03) * 100}
     <p class="muted" style="font-size:13px">Every token is priced twice, from two sources. If they disagree by more than {lim.toFixed(0)}%, your rules leave the token out until they agree.</p>
     <div class="two-p">
-      <div><span class="lab">Trading pools</span><span class="v">{#if h.price_a}<Fig id={h.price_a.id} text={fmtPrice(h.price_a.value)} />{:else}<span class="none">No pool</span>{/if}</span><span class="src">{h.price_a ? 'Onchain pools' : 'No pool price at this check'}</span></div>
-      <div><span class="lab">Market price</span><span class="v">{#if h.price_b}<Fig id={h.price_b.id} text={fmtPrice(h.price_b.value)} />{:else}<span class="none">None</span>{/if}</span><span class="src">Across exchanges</span></div>
+      <div><span class="lab">Trading pools<Help label="Trading pools" /></span><span class="v">{#if h.price_a}<Fig id={h.price_a.id} text={fmtPrice(h.price_a.value)} />{:else}<span class="none">No pool</span>{/if}</span><span class="src">{h.price_a ? 'Onchain pools' : 'No pool price at this check'}</span></div>
+      <div><span class="lab">Market price<Help label="Market price" /></span><span class="v">{#if h.price_b}<Fig id={h.price_b.id} text={fmtPrice(h.price_b.value)} />{:else}<span class="none">None</span>{/if}</span><span class="src">Across exchanges</span></div>
     </div>
     <div class="gapline"><span class="faint">The two prices</span>{#if gap == null}<Word kind="unchecked" text="One price only" />{:else if gap > lim}<Word kind="breach" text="{gap.toFixed(1)}% apart" />{:else}<Word kind="holds" text="Agree within {gap.toFixed(1)}%" />{/if}</div>
     {#if gap != null}
@@ -271,13 +272,13 @@
       </div>
     {/if}
     <dl class="kv">
-      <dt>Held</dt><dd><Fig id={h.amount_fact?.id} text="{num(h.amount)} {h.symbol}" /></dd>
-      <dt>Value</dt><dd>{#if h.value_usd == null}No price{:else}<Fig id={h.value_fact?.id} text={usd(h.value_usd)} />{/if}</dd>
-      <dt>Share of the treasury</dt><dd>{h.share == null ? 'Left out' : pct(h.share)}</dd>
+      <dt>Held<Help label="Held" /></dt><dd><Fig id={h.amount_fact?.id} text="{num(h.amount)} {h.symbol}" /></dd>
+      <dt>Value<Help label="Value" /></dt><dd>{#if h.value_usd == null}No price{:else}<Fig id={h.value_fact?.id} text={usd(h.value_usd)} />{/if}</dd>
+      <dt>Share of the treasury<Help label="Share of the treasury" /></dt><dd>{h.share == null ? 'Left out' : pct(h.share)}</dd>
       {#if h.safety}
-        <dt title="Someone who can create more of this token">Can be minted by</dt><dd>{authority(h.safety.mint_authority)}</dd>
-        <dt title="Someone who can freeze this token in your treasury">Can be frozen by</dt><dd style={h.safety.freeze_authority === 'live' ? 'color:var(--warn)' : ''}>{authority(h.safety.freeze_authority)}</dd>
-        {#if h.safety.top10_share != null}<dt>Ten largest holders own</dt><dd><Fig id={h.safety.fact_ids?.[0]} text={pct(h.safety.top10_share)} /></dd>{/if}
+        <dt>Can be minted by<Help label="Can be minted by" /></dt><dd>{authority(h.safety.mint_authority)}</dd>
+        <dt>Can be frozen by<Help label="Can be frozen by" /></dt><dd style={h.safety.freeze_authority === 'live' ? 'color:var(--warn)' : ''}>{authority(h.safety.freeze_authority)}</dd>
+        {#if h.safety.top10_share != null}<dt>Ten largest holders own<Help label="Ten largest holders own" /></dt><dd><Fig id={h.safety.fact_ids?.[0]} text={pct(h.safety.top10_share)} /></dd>{/if}
       {/if}
     </dl>
     {#if reads(h).length}
@@ -289,13 +290,13 @@
   {:else if who === 'agent' && agent && t}
     <p class="say">{agentTooMuch ? 'Squads shows this key can also approve. Mandate still only lets it propose, and says so wherever it appears.' : 'The agent can put a fix up for signing. It can never approve or carry one out. Mandate shows its address only, never the key.'}</p>
     <Signature label="Mandate agent" state="agent" text="Printed, never signed" address={short(agent.address)} />
-    <dl class="kv"><dt>Address</dt><dd class="addr">{short(agent.address)}</dd><dt>Allowed in Squads</dt><dd style={agentTooMuch ? 'color:var(--stamp)' : ''}>{agentTooMuch ? 'Propose and approve' : 'Propose only'}</dd><dt>Checked</dt><dd>{hhmm(t.read_at)}</dd></dl>
+    <dl class="kv"><dt>Address<Help label="Address" /></dt><dd class="addr">{short(agent.address)}</dd><dt>Allowed in Squads<Help label="Allowed in Squads" /></dt><dd style={agentTooMuch ? 'color:var(--stamp)' : ''}>{agentTooMuch ? 'Propose and approve' : 'Propose only'}</dd><dt>Checked<Help label="Checked" /></dt><dd>{hhmm(t.read_at)}</dd></dl>
     {#if team.canWrite}<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn alt" href="/t/{team.id}/controls"><Icon name="key" />The agent's key, in Controls</a></div>{/if}
   {:else if selM && t}
     {@const p = perms(selM.permissions)}
     {@const you = selM.address === team.me?.subject}
     <Signature label={selM.label} state="signed" time="specimen" {you} />
-    <dl class="kv"><dt>Address</dt><dd class="addr">{short(selM.address)}</dd><dt>Propose</dt><dd>{p.propose ? 'Yes' : 'No'}</dd><dt>Approve</dt><dd>{p.vote ? 'Yes' : 'No'}</dd><dt>Execute</dt><dd>{p.execute ? 'Yes' : 'No'}</dd><dt>Checked on Solana</dt><dd>{hhmm(t.read_at)}</dd></dl>
+    <dl class="kv"><dt>Address<Help label="Address" /></dt><dd class="addr">{short(selM.address)}</dd><dt>Propose<Help label="Propose" /></dt><dd>{p.propose ? 'Yes' : 'No'}</dd><dt>Approve<Help label="Approve" /></dt><dd>{p.vote ? 'Yes' : 'No'}</dd><dt>Execute<Help label="Execute" /></dt><dd>{p.execute ? 'Yes' : 'No'}</dd><dt>Checked on Solana<Help label="Checked on Solana" /></dt><dd>{hhmm(t.read_at)}</dd></dl>
     <p class="muted">{p.vote ? 'Can approve fixes in Squads. ' : ''}{p.execute ? `Can carry one out once ${t.threshold} have approved. ` : ''}Signing happens in Squads, never in Mandate.</p>
     <p class="faint" style="font-size:12px">The signature is a drawn specimen, the same each time. It is not a real one.</p>
   {/if}

@@ -8,8 +8,15 @@
   import { page } from '$app/state';
   import { app } from '$lib/state/app.svelte';
   import SignIn from '$lib/shell/SignIn.svelte';
-  import HelpLayer from '$lib/shell/HelpLayer.svelte';
+  import { setHelp } from '@platform/ui/context/help.svelte';
+  import { setGlossary } from '@platform/ui/context/glossary.svelte';
+  import { helpSetup, helpFor, helpPage } from '$lib/helpFor';
   let { children } = $props();
+  const hs = helpSetup();
+  setHelp(hs.entries, hs.options);
+  setGlossary(hs.glossary);
+  // for the help checks (web/tests/help-check.mjs): which labels have a sentence on this page
+  if (typeof window !== 'undefined') (window as unknown as { __help: unknown }).__help = { helpFor, page: () => helpPage(page.route.id) };
 
   onMount(() => {
     app.initTheme();
@@ -23,4 +30,3 @@
 
 {@render children()}
 {#if app.signin.open}<SignIn />{/if}
-<HelpLayer />

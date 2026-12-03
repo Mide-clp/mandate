@@ -4,6 +4,7 @@
 <script lang="ts">
   import type { Line } from '$lib/types';
   import Icon from '$lib/ui/Icon.svelte';
+  import Help from '$lib/ui/Help.svelte';
   import BulletBar from './BulletBar.svelte';
   import WeekLine from './WeekLine.svelte';
   import StatusCell from './StatusCell.svelte';
@@ -11,13 +12,13 @@
   import { hhmm } from '$lib/format';
   import { ruleName } from '$lib/words';
   let { lines, width, onopen }: { lines: Line[]; width: number; onopen: (l: Line) => void } = $props();
-  type Col = { id: string; label: string; num?: boolean; key: (l: Line) => number | string };
+  type Col = { id: string; label: string; num?: boolean; help?: string; key: (l: Line) => number | string };
   const COLS: Col[] = [
-    { id: 'rule', label: 'Rule', key: (l) => ruleName(l) },
+    { id: 'rule', label: 'Rule', help: 'rule', key: (l) => ruleName(l) },
     { id: 'now', label: 'Now', num: true, key: (l) => margin(l) },
     { id: 'limit', label: 'Limit', num: true, key: (l) => l.threshold },
     { id: 'd7', label: 'Last 7 days', key: (l) => margin(l) },
-    { id: 'status', label: 'Status', key: (l) => rank[stateOf(l)] },
+    { id: 'status', label: 'Status', help: 'rule.status', key: (l) => rank[stateOf(l)] },
     { id: 'checked', label: 'Checked', key: (l) => (stateOf(l) === 'unchecked' ? 0 : 1) }
   ];
   let sort = $state<{ col: string; dir: 1 | -1 }>({ col: 'status', dir: 1 });
@@ -43,7 +44,7 @@
   <div class="rt-head" role="row">
     {#each COLS as k (k.id)}
       <span class="rt-h c-{k.id}" class:num={k.num} role="columnheader" aria-sort={sort.col === k.id ? (sort.dir > 0 ? 'ascending' : 'descending') : 'none'}>
-        <button onclick={() => setSort(k.id)}>{k.label}<Icon name={sort.col === k.id ? (sort.dir > 0 ? 'down' : 'up') : 'sort'} /></button>
+        <button onclick={() => setSort(k.id)}>{k.label}<Icon name={sort.col === k.id ? (sort.dir > 0 ? 'down' : 'up') : 'sort'} /></button><Help label={k.label} />
       </span>
     {/each}
   </div>

@@ -3,6 +3,7 @@
      what" opens in the panel from the tools row: plain rows, no signature glyphs. Writes go through
      PUT /api/controls/{part} and PUT /api/controls/limits; Stop everything through /api/kill. -->
 <script lang="ts">
+  import Help from '$lib/ui/Help.svelte';
   import { api, send, ApiError } from '$lib/api';
   import { getTeam } from '$lib/state/team.svelte';
   import { getEvidence } from '$lib/state/evidence.svelte';
@@ -159,7 +160,7 @@
       {:else if !c}<p class="say">{ctl.error}</p>
       {:else if tab === 'switches'}
         <div class="spend">
-          <div class="spend-h"><span><span class="big">{usd2(spent)}</span><span class="of">of {usd2(cap)} spent today</span>{#if step !== 'Normal'}<StatusPill text={step} kind={step === 'Off' ? '' : 'warn'} />{/if}</span>{#if W >= 600}<span class="faint">Resets at 00:00</span>{/if}</div>
+          <div class="spend-h"><span><span class="big">{usd2(spent)}</span><span class="of">of {usd2(cap)} spent today<Help label={`of ${usd2(cap)} spent today`} /></span>{#if step !== 'Normal'}<StatusPill text={step} kind={step === 'Off' ? '' : 'warn'} />{/if}</span>{#if W >= 600}<span class="faint">Resets at 00:00</span>{/if}</div>
           <svg viewBox="0 0 {W} 36" width={W} height="36" role="img" aria-label="Spent today {usd2(spent)} of {usd2(cap)}. Slows down at 90%, stops at 100%.">
             <rect x="0" y="4" width={W} height="10" class="z-st" rx="5" /><rect x={x(90)} y="4" width={W - x(90)} height="10" class="z-wn" rx="5" />
             <rect x="0" y="4" width={Math.max(10, x(pct))} height="10" class={pct >= 100 ? 'i-b' : pct >= 90 ? 'i-w' : 'i-a'} rx="5" />
@@ -187,17 +188,17 @@
           <label class="lrow"><span><b>Most one fix may sell</b><small>A larger sale is split into steps, one fix at a time.</small></span><input class="inp" type="number" min="0" step="1000" bind:value={lim.max_proposal_usd} disabled={locked} /></label>
           <label class="lrow"><span><b>Check at once when a price moves</b><small>{plain(c.limits.live_sentence)}</small></span><input class="inp" type="number" min="0" max="100" step="0.5" bind:value={lim.live_move_pct} disabled={locked} /></label>
           {#if !locked}<div style="display:flex;gap:12px;align-items:center;margin-top:12px"><button class="btn" disabled={busy === 'limits'} onclick={saveLimits}>{busy === 'limits' ? 'Saving' : 'Save the limits'}</button><span class="faint" aria-live="polite">{limMsg}</span></div>{:else}<p class="faint" style="margin-top:12px">{lockWhy}</p>{/if}
-          <dl class="kv" style="margin-top:16px"><dt>Spent this month</dt><dd>{usd2(c.costs.month_usd)}</dd>{#if c.costs.avg_per_run_usd != null}<dt>A problem looked into costs about</dt><dd>{usd2(c.costs.avg_per_run_usd)}</dd>{/if}<dt>Rules are checked</dt><dd>every {c.limits.check_minutes === 60 ? 'hour' : c.limits.check_minutes + ' minutes'}</dd><dt>A fix waits for signatures</dt><dd>{c.limits.expiry_hours} hours</dd></dl>
+          <dl class="kv" style="margin-top:16px"><dt>Spent this month<Help label="Spent this month" /></dt><dd>{usd2(c.costs.month_usd)}</dd>{#if c.costs.avg_per_run_usd != null}<dt>A problem looked into costs about<Help label="A problem looked into costs about" /></dt><dd>{usd2(c.costs.avg_per_run_usd)}</dd>{/if}<dt>Rules are checked<Help label="Rules are checked" /></dt><dd>every {c.limits.check_minutes === 60 ? 'hour' : c.limits.check_minutes + ' minutes'}</dd><dt>A fix waits for signatures<Help label="A fix waits for signatures" /></dt><dd>{c.limits.expiry_hours} hours</dd></dl>
         </div>
       {:else if tab === 'key'}
         {#if agent}
-          <div class="ksum"><dl class="kv"><dt>The agent's key</dt><dd class="addr">{short(agent.address)}</dd><dt>Allowed in Squads</dt><dd style={agentOnly ? '' : 'color:var(--stamp)'}>{agentOnly ? 'Propose only' : 'Propose, and more than it should'}</dd><dt>Read from the chain</dt><dd>{when(team.treasury?.read_at)}</dd></dl></div>
+          <div class="ksum"><dl class="kv"><dt>The agent's key<Help label="The agent's key" /></dt><dd class="addr">{short(agent.address)}</dd><dt>Allowed in Squads<Help label="Allowed in Squads" /></dt><dd style={agentOnly ? '' : 'color:var(--stamp)'}>{agentOnly ? 'Propose only' : 'Propose, and more than it should'}</dd><dt>Read from the chain<Help label="Read from the chain" /></dt><dd>{when(team.treasury?.read_at)}</dd></dl></div>
           <p class="muted" style="margin-top:12px">{agentOnly ? 'The agent can put a fix up for signing. It can never approve or carry one out.' : 'Squads lets this key do more than propose. Mandate still only proposes with it. Remove the extra permissions in Squads.'} Mandate shows its address only, never the key.</p>
         {:else}
           <p class="say">The agent's key is not a member of your Squads yet, so the agent watches and writes notes. It proposes nothing.</p>
         {/if}
       {:else if tab === 'members' && team.treasury}
-        <table class="tbl"><thead><tr><th>Member</th><th>Wallet</th><th class="hide">Can approve</th></tr></thead><tbody>
+        <table class="tbl"><thead><tr><th>Member<Help label="Member" /></th><th>Wallet<Help label="Wallet" /></th><th class="hide">Can approve<Help label="Can approve" /></th></tr></thead><tbody>
           {#each team.treasury.members.filter((m) => !m.is_agent) as m (m.address)}<tr><td>{m.label}{#if m.address === team.me?.subject} <StatusPill text="You" kind="pen" />{/if}</td><td><span class="addr">{short(m.address)}</span></td><td class="hide"><span class="tick {m.permissions.includes('vote') ? '' : 'no'}" role="img" aria-label={m.permissions.includes('vote') ? 'Yes' : 'No'}>{#if m.permissions.includes('vote')}<Icon name="check" />{/if}</span></td></tr>{/each}
         </tbody></table>
         {#if agent}<div class="agrow"><span><b>The agent</b> <span class="addr faint">{short(agent.address)}</span><br /><span class="muted">In your Squads to propose. It never signs in here.</span></span><StatusPill text="Propose only" kind="ink" /></div>{/if}
@@ -206,7 +207,7 @@
   </Stage>
 
   <div class="below"><div class="two">
-    <section class="sheet" aria-label="What the agent can do"><div class="bar"><span>What the agent can do</span></div>
+    <section class="sheet" aria-label="What the agent can do"><div class="bar"><span>What the agent can do<Help label="What the agent can do" /></span></div>
       <table class="tbl"><tbody>
         <tr><td>Check your rules every hour</td><td>{@render tick(true)}</td></tr>
         <tr><td>Look into a problem and write a note</td><td>{@render tick(true)}</td></tr>
@@ -214,7 +215,7 @@
         <tr><td>Sign a fix</td><td>{@render tick(false)}</td></tr>
         <tr><td>Move money</td><td>{@render tick(false)}</td></tr>
       </tbody></table></section>
-    <section class="sheet" aria-label="What Stop everything does"><div class="bar"><span>What Stop everything does</span></div><div class="pad">
+    <section class="sheet" aria-label="What Stop everything does"><div class="bar"><span>What Stop everything does<Help label="What Stop everything does" /></span></div><div class="pad">
       <p class="say">All three parts stop at once, including work already running. A fix already in Squads stays there, and your signers can still act on it.</p>
       <p class="muted" style="font-size:12px">It asks you to confirm first. Any member can resume, and every member is told who stopped it. Stop is also in the top bar on every page.</p></div></section>
   </div></div>
