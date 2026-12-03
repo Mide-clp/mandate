@@ -160,8 +160,8 @@ func (s *Server) putAgent(w http.ResponseWriter, r *http.Request, c Ctx) {
 		return
 	}
 	var in struct {
-		Generate bool   `json:"generate"`
-		Raw      []int  `json:"secret"`
+		Generate bool  `json:"generate"`
+		Raw      []int `json:"secret"`
 	}
 	if err := readJSON(r, &in); err != nil {
 		problem(w, http.StatusBadRequest, "bad_body", "Send {generate: true} or {secret: [64 numbers]}.")

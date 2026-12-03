@@ -170,7 +170,7 @@ func lineOut(l store.Line, rd *store.ReadingRow, refs map[int64]store.FactRef, b
 		"op": l.Op, "threshold": l.Threshold, "unit": l.Unit, "severity": l.Severity,
 		"consecutive_checks": l.ConsecutiveChecks, "min_hours": l.MinHours,
 		"sentence": clauseSentence(l.Sentence, l.Metric, l.Op, l.Threshold, l.Unit),
-		"state": l.State, "trip_count": l.TripCount, "reading": reading,
+		"state":    l.State, "trip_count": l.TripCount, "reading": reading,
 		"gauge": gauge(l.Op, l.Threshold, l.Unit, l.LastValue, l.State == monitor.Breached), "open_breach": open,
 	}
 }
