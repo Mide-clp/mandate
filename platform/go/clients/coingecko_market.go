@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // CoinGecko market endpoints (C6). Paths, parameters and shapes follow
@@ -215,4 +216,43 @@ func setFloat(v url.Values, k string, f float64) {
 	if f != 0 {
 		v.Set(k, strconv.FormatFloat(f, 'f', -1, 64))
 	}
+}
+
+// CGFearGreedDay is one day of the Fear and Greed index.
+type CGFearGreedDay struct {
+	At        time.Time
+	Value     int
+	Sentiment string
+}
+
+// FearGreed is the daily Fear and Greed index history,
+// /global/fear_and_greed_chart (Analyst plan and above; daily from 14 Aug
+// 2024, the last UTC day usually there by 03:00 UTC). days is one of 1, 7,
+// 14, 30, 90, 180, 365 or max ("" means 1). For today's value on every
+// plan, read Global's FearAndGreedIndex instead.
+func (g *CoinGecko) FearGreed(ctx context.Context, days string) ([]CGFearGreedDay, *Resp, error) {
+	if days == "" {
+		days = "1"
+	}
+	var raw struct {
+		FearAndGreed [][]json.RawMessage `json:"fear_and_greed"`
+	}
+	r, err := g.get(ctx, "/global/fear_and_greed_chart", url.Values{"days": {days}}, &raw)
+	if err != nil {
+		return nil, r, err
+	}
+	out := make([]CGFearGreedDay, 0, len(raw.FearAndGreed))
+	for _, row := range raw.FearAndGreed {
+		if len(row) < 3 {
+			continue
+		}
+		var ms float64
+		var v float64
+		var word string
+		if json.Unmarshal(row[0], &ms) != nil || json.Unmarshal(row[1], &v) != nil || json.Unmarshal(row[2], &word) != nil {
+			continue
+		}
+		out = append(out, CGFearGreedDay{At: time.UnixMilli(int64(ms)).UTC(), Value: int(v), Sentiment: word})
+	}
+	return out, r, nil
 }

@@ -27,7 +27,7 @@
 </Tip>
 
 <style>
-  .rail-btn { position: relative; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg-app); color: var(--fg); cursor: pointer; }
+  .rail-btn { position: relative; display: grid; place-items: center; width: var(--control-tool); height: var(--control-tool); padding: 0; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg-app); color: var(--fg); cursor: pointer; }
   .rail-btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none; }
   @media (hover: hover) { .rail-btn:hover { border-color: var(--border-hover); } .rail-btn:hover::after { opacity: var(--layer-hover); } }
   .rail-btn:active::after { opacity: var(--layer-pressed); }

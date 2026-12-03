@@ -33,7 +33,7 @@
 </span>
 
 <style>
-  .lz { display: inline-flex; align-items: center; gap: var(--size-1); height: 20px; padding: 0 var(--size-2) 0 var(--size-1); border-radius: var(--radius-md); white-space: nowrap; text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .lz { display: inline-flex; align-items: center; gap: var(--size-1); height: var(--control-xs); padding: 0 var(--size-2) 0 var(--size-1); border-radius: var(--radius-md); white-space: nowrap; text-transform: none; letter-spacing: 0; font-weight: 500; }
   .lz[data-status="passed"] { background: var(--lozenge-bg-done); color: var(--lozenge-fg-done); }
   .lz[data-status="picked"] { background: var(--lozenge-bg-info); color: var(--lozenge-fg-info); }
   .lz[data-status="stage"], .lz[data-status="stage-quiet"] { background: transparent; color: var(--fg); padding-left: 0; }

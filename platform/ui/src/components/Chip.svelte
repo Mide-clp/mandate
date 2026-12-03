@@ -13,7 +13,7 @@
 
 <style>
   .chip {
-    display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 var(--size-2); white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px; height: var(--control-xs); padding: 0 var(--size-2); white-space: nowrap;
     font-family: var(--font-mono); font-size: var(--text-micro); line-height: var(--text-micro-lh); letter-spacing: var(--tracking-label); text-transform: uppercase; font-weight: 500;
     clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
     background: var(--bg-element); color: var(--fg);

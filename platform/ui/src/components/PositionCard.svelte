@@ -137,7 +137,7 @@
   /* A condition's state in shape: a ring holds, a half fill trips, a solid square broke; a dashed ring cannot be read. */
   .mark { width: 10px; height: 10px; border: 1.5px solid var(--fg-muted); border-radius: var(--radius-pill); }
   .mark[data-state="tripping"] { border-color: var(--fg-warning); background: linear-gradient(to top, var(--fg-warning) 50%, transparent 50%); }
-  .mark[data-state="broken"] { border-color: var(--fg-danger); background: var(--fg-danger); border-radius: 1px; }
+  .mark[data-state="broken"] { border-color: var(--fg-danger); background: var(--fg-danger); border-radius: var(--radius-hair); }
   .mark[data-state="unevaluable"] { border-style: dashed; }
   .mark[data-state="faulty"] { border-color: var(--fg-warning); border-style: dotted; background: linear-gradient(135deg, transparent 44%, var(--fg-warning) 44% 56%, transparent 56%); }
   .trade-fig { color: var(--fg-muted); text-wrap: pretty; }

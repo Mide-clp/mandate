@@ -55,7 +55,7 @@
   b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sub { color: var(--fg-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .step { flex: none; display: flex; align-items: center; gap: var(--size-1); padding: 2px var(--size-1); border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); }
-  .step button { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; cursor: pointer; }
+  .step button { width: var(--control-sm); height: var(--control-sm); display: grid; place-items: center; border-radius: 50%; cursor: pointer; }
   .step button:hover { background: var(--layer-hover); }
   .step span { min-width: 6ch; text-align: center; color: var(--fg-muted); }
   svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }

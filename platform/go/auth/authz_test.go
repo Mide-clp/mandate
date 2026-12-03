@@ -24,8 +24,14 @@ const console = "http://127.0.0.1:8787"
 // memStore is Store in memory, so the rule is tested without a database
 // (the PG store has its own test against a throwaway Postgres).
 type memStore struct {
-	mu   sync.Mutex
-	rows map[string]*memRow
+	mu     sync.Mutex
+	rows   map[string]*memRow
+	nonces map[string]*memNonce
+}
+
+type memNonce struct {
+	n    Nonce
+	used bool
 }
 
 type memRow struct {
@@ -33,12 +39,12 @@ type memRow struct {
 	ua string
 }
 
-func newMem() *memStore { return &memStore{rows: map[string]*memRow{}} }
+func newMem() *memStore { return &memStore{rows: map[string]*memRow{}, nonces: map[string]*memNonce{}} }
 
-func (m *memStore) Create(_ context.Context, h []byte, ua string, c, e time.Time) error {
+func (m *memStore) Create(_ context.Context, h []byte, subject string, role Role, ua string, c, e time.Time) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.rows[string(h)] = &memRow{s: Session{CreatedAt: c, ExpiresAt: e, LastUsedAt: c}, ua: ua}
+	m.rows[string(h)] = &memRow{s: Session{CreatedAt: c, ExpiresAt: e, LastUsedAt: c, Subject: subject, Role: role}, ua: ua}
 	return nil
 }
 
@@ -53,15 +59,74 @@ func (m *memStore) Get(_ context.Context, h []byte, now time.Time) (*Session, er
 	return &s, nil
 }
 
-func (m *memStore) Touch(_ context.Context, h []byte, now time.Time) (bool, error) {
+func (m *memStore) Touch(_ context.Context, h []byte, now time.Time) (*Session, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	r := m.rows[string(h)]
 	if r == nil || !r.s.ExpiresAt.After(now) {
-		return false, nil
+		return nil, nil
 	}
 	r.s.LastUsedAt = now
+	s := r.s
+	return &s, nil
+}
+
+func (m *memStore) DeleteSubject(_ context.Context, subject string) (int64, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var n int64
+	for k, r := range m.rows {
+		if r.s.Subject == subject {
+			delete(m.rows, k)
+			n++
+		}
+	}
+	return n, nil
+}
+
+func (m *memStore) PutNonce(_ context.Context, n Nonce) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.nonces[string(n.Hash)] = &memNonce{n: n}
+	return nil
+}
+
+func (m *memStore) UseNonce(_ context.Context, n Nonce, now time.Time) (bool, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	r := m.nonces[string(n.Hash)]
+	if r == nil || r.used || r.n.Address != n.Address || !r.n.IssuedAt.Equal(n.IssuedAt) ||
+		!r.n.ExpiresAt.Equal(n.ExpiresAt) || !r.n.ExpiresAt.After(now) {
+		return false, nil
+	}
+	r.used = true
 	return true, nil
+}
+
+func (m *memStore) DeleteNonces(_ context.Context, address string) (int64, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var n int64
+	for k, r := range m.nonces {
+		if r.n.Address == address {
+			delete(m.nonces, k)
+			n++
+		}
+	}
+	return n, nil
+}
+
+func (m *memStore) PruneNonces(_ context.Context, now time.Time) (int64, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var n int64
+	for k, r := range m.nonces {
+		if !r.n.ExpiresAt.After(now) {
+			delete(m.nonces, k)
+			n++
+		}
+	}
+	return n, nil
 }
 
 func (m *memStore) Delete(_ context.Context, h []byte) error {

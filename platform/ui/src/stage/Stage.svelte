@@ -185,7 +185,7 @@
   .canvas { min-width: 0; }
   .rail { display: grid; gap: var(--size-2); }
   .frame.hand .rail { display: flex; gap: var(--size-2); }
-  .tool { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); background: var(--bg-app); color: var(--fg); cursor: pointer; }
+  .tool { display: inline-grid; place-items: center; width: var(--control-tool); height: var(--control-tool); border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); background: var(--bg-app); color: var(--fg); cursor: pointer; }
   .tool:hover { border-color: var(--fg); }
   .tool:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
   .tool[aria-pressed="true"] { background: var(--fg); color: var(--bg-app); border-color: var(--fg); }

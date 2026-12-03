@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The platform design system's shared code (decision D23): base and effects stylesheets, the motion modules and the motion gate, the 3D medallion, the drawn scenes and the isometric kit, the frame, cards, status, gauges, overlays, buttons, charts, table engine, stage frame and shell parts. Both consoles import it; the tokens come from platform/design.",
+  "description": "The platform design system's shared code (decision D23): base and effects stylesheets, the motion modules and the motion gate, the 3D medallion, the drawn scenes and the isometric kit, the frame, cards, status, gauges, overlays, buttons, charts, table engine, stage frame, shell parts and the Guide page parts. Both consoles import it; the tokens come from platform/design.",
   "svelte": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
@@ -54,6 +54,11 @@
     "./shell/platform": {
       "types": "./src/shell/platform.ts",
       "default": "./src/shell/platform.ts"
+    },
+    "./guide": {
+      "types": "./src/guide/index.ts",
+      "svelte": "./src/guide/index.ts",
+      "default": "./src/guide/index.ts"
     },
     "./kit/*": {
       "types": "./src/illustrations/kit/*.ts",

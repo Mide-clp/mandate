@@ -1,0 +1,129 @@
+package clients
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestSecretValueFileThenEnvTrimmedAndReread(t *testing.T) {
+	dir := t.TempDir()
+	f := filepath.Join(dir, "example_key")
+	t.Setenv("EXAMPLE_KEY_FILE", f)
+	t.Setenv("EXAMPLE_KEY", "  from-env \n")
+
+	// no file yet: the plain variable, trimmed
+	if v := SecretValue("EXAMPLE_KEY"); v != "from-env" {
+		t.Fatalf("missing file: %q", v)
+	}
+	// an empty (or whitespace) file counts as absent
+	os.WriteFile(f, []byte(" \n\n"), 0o600)
+	if v := SecretValue("EXAMPLE_KEY"); v != "from-env" {
+		t.Fatalf("empty file: %q", v)
+	}
+	// filled in later: read again at the next use, trimmed
+	get := SecretFunc("EXAMPLE_KEY")
+	os.WriteFile(f, []byte("\tfrom-file\r\n"), 0o600)
+	if v := get(); v != "from-file" {
+		t.Fatalf("filled file: %q", v)
+	}
+	os.WriteFile(f, []byte("rotated\n"), 0o600)
+	if v := get(); v != "rotated" {
+		t.Fatalf("rotated file: %q", v)
+	}
+}
+
+func TestCoinGeckoGoesLiveWhenTheKeyFileIsFilled(t *testing.T) {
+	var gotKey string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotKey = r.Header.Get("x-cg-pro-api-key")
+		w.Write([]byte(`{"live":true}`))
+	}))
+	defer srv.Close()
+	fixtures := t.TempDir()
+	keyFile := filepath.Join(t.TempDir(), "coingecko_api_key")
+	os.WriteFile(keyFile, nil, 0o600) // the operator has not pasted it yet
+	t.Setenv("EXAMPLE_CG_KEY_FILE", keyFile)
+	t.Setenv("EXAMPLE_CG_KEY", "")
+
+	g := NewCoinGeckoProFrom(New(""), SecretFunc("EXAMPLE_CG_KEY"), fixtures)
+	g.base = srv.URL
+	req, _ := http.NewRequest("GET", srv.URL+"/api/v3/ping", nil)
+	os.WriteFile(filepath.Join(fixtures, ReplayName(req)), []byte(`{"live":false}`), 0o600)
+
+	var out struct{ Live bool }
+	if !g.Replaying() {
+		t.Fatal("empty key file must replay")
+	}
+	if _, err := g.Get(context.Background(), "/ping", &out); err != nil || out.Live {
+		t.Fatalf("replay: live=%v err=%v", out.Live, err)
+	}
+	os.WriteFile(keyFile, []byte("test-key-not-real\n"), 0o600)
+	if g.Replaying() {
+		t.Fatal("a filled key file must go live")
+	}
+	if _, err := g.Get(Fresh(context.Background()), "/ping", &out); err != nil || !out.Live || gotKey != "test-key-not-real" {
+		t.Fatalf("live: live=%v key=%q err=%v", out.Live, gotKey, err)
+	}
+}
+
+func TestSecretRPCURLNeverStoredOrLogged(t *testing.T) {
+	var hits int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":42}`))
+	}))
+	defer srv.Close()
+	rpc := srv.URL + "/fake-path-key-0123456789/"
+	f := filepath.Join(t.TempDir(), "solana_rpc_url")
+	os.WriteFile(f, []byte(rpc+"\n"), 0o600)
+	t.Setenv("SOLANA_RPC_URL_FILE", f)
+	t.Setenv("SOLANA_RPC_URL", "")
+	t.Setenv("HELIUS_API_KEY_FILE", "")
+	t.Setenv("HELIUS_API_KEY", "")
+
+	s := NewSolana(New(""), SolanaRPCURL)
+	var n int
+	r, err := s.call(context.Background(), "getSlot", nil, &n)
+	if err != nil || n != 42 || hits != 1 {
+		t.Fatalf("call: n=%d hits=%d err=%v", n, hits, err)
+	}
+	for name, v := range map[string]string{"RPCURL": s.RPCURL(), "Resp.URL": r.URL, "SafeURL": SafeURL(rpc), "RedactText": RedactText("dial " + rpc + " failed")} {
+		if strings.Contains(v, "fake-path-key") {
+			t.Fatalf("%s leaks the path key: %s", name, v)
+		}
+	}
+	// an empty file falls back to the public endpoint label
+	os.WriteFile(f, nil, 0o600)
+	if got := SolanaRPCURL(); got != PublicSolanaRPC {
+		t.Fatalf("empty file: %s", got)
+	}
+}
+
+func TestFearGreed(t *testing.T) {
+	var gotPath string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotPath = r.URL.RequestURI()
+		if strings.HasPrefix(r.URL.Path, "/api/v3/global/") {
+			w.Write([]byte(`{"fear_and_greed":[[1792281600000,44,"fear"],[1792368000000,72,"extreme_greed"],[1]]}`))
+			return
+		}
+		w.Write([]byte(`{"data":{"fear_and_greed_index":{"value":44,"sentiment":"fear"}}}`))
+	}))
+	defer srv.Close()
+	g := NewCoinGeckoPro(New(""), "test-key-not-real")
+	g.base = srv.URL
+	days, _, err := g.FearGreed(context.Background(), "7")
+	if err != nil || gotPath != "/api/v3/global/fear_and_greed_chart?days=7" || len(days) != 2 ||
+		days[1].Value != 72 || days[1].Sentiment != "extreme_greed" || days[0].At.UnixMilli() != 1792281600000 {
+		t.Fatalf("chart %s %+v %v", gotPath, days, err)
+	}
+	gl, _, err := g.Global(context.Background())
+	if err != nil || gl.Data.FearAndGreedIndex == nil || gl.Data.FearAndGreedIndex.Value != 44 {
+		t.Fatalf("global %+v %v", gl, err)
+	}
+}

@@ -429,6 +429,18 @@
   },
   "radius": {
     "$type": "dimension",
+    "hair": {
+      "$value": "1px",
+      "$description": "Micro marks: waffle cells, gauge ticks, thin bars."
+    },
+    "xs": {
+      "$value": "2px",
+      "$description": "Small marks and strips inside charts."
+    },
+    "sm": {
+      "$value": "4px",
+      "$description": "Small boxes: checkbox, stamp, terminal tag, bar ends."
+    },
     "md": {
       "$value": "6px"
     },

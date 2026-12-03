@@ -318,13 +318,48 @@ type Keys struct {
 	SolanaRPC    string
 }
 
-func secret(envName string) string {
-	if p := os.Getenv(envName + "_FILE"); p != "" {
+func secret(envName string) string { return SecretValue(envName) }
+
+// SecretValue reads a secret now: the file named by <envName>_FILE, then
+// the variable <envName>. Surrounding whitespace and newlines are trimmed,
+// and an empty or unreadable file counts as absent (the plain variable is
+// tried next). Call it at each use, not once at start: the operator may
+// fill in or replace a key file while the app runs.
+func SecretValue(envName string) string {
+	if p := strings.TrimSpace(os.Getenv(envName + "_FILE")); p != "" {
 		if b, err := os.ReadFile(p); err == nil {
-			return strings.TrimSpace(string(b))
+			if v := strings.TrimSpace(string(b)); v != "" {
+				return v
+			}
 		}
 	}
-	return os.Getenv(envName)
+	return strings.TrimSpace(os.Getenv(envName))
+}
+
+// SecretFunc returns a function that calls SecretValue(envName) each time.
+func SecretFunc(envName string) func() string {
+	return func() string { return SecretValue(envName) }
+}
+
+// PublicSolanaRPC is the keyless mainnet endpoint (slow, rate-limited).
+const PublicSolanaRPC = "https://api.mainnet-beta.solana.com"
+
+// SolanaRPCURL reads SOLANA_RPC_URL_FILE, then SOLANA_RPC_URL, now; with
+// neither, a Helius URL when HELIUS_API_KEY(_FILE) is set, else the public
+// endpoint. A configured URL usually carries a key (in its query or its
+// path), so it is registered as secret: SafeURL and RedactText reduce it to
+// its host wherever it would be stored or logged.
+func SolanaRPCURL() string {
+	u := SecretValue("SOLANA_RPC_URL")
+	if u == "" {
+		if h := SecretValue("HELIUS_API_KEY"); h != "" {
+			u = "https://mainnet.helius-rpc.com/?api-key=" + h
+		} else {
+			return PublicSolanaRPC
+		}
+	}
+	RegisterSecretURL(u)
+	return u
 }
 
 func KeysFromEnv() Keys {
@@ -334,14 +369,7 @@ func KeysFromEnv() Keys {
 		GoPlusKey:    secret("GOPLUS_APP_KEY"),
 		GoPlusSecret: secret("GOPLUS_APP_SECRET"),
 		GitHub:       secret("GITHUB_API_TOKEN"),
-		SolanaRPC:    os.Getenv("SOLANA_RPC_URL"),
-	}
-	if k.SolanaRPC == "" {
-		if k.Helius != "" {
-			k.SolanaRPC = "https://mainnet.helius-rpc.com/?api-key=" + k.Helius
-		} else {
-			k.SolanaRPC = "https://api.mainnet-beta.solana.com"
-		}
+		SolanaRPC:    SolanaRPCURL(),
 	}
 	return k
 }
@@ -368,14 +396,14 @@ func NewClients(snapshotDir string) *Clients {
 	return &Clients{
 		HTTP: h, Keys: k,
 		DexScreener: &DexScreener{c: h},
-		CoinGecko:   &CoinGecko{c: h, key: k.CoinGecko},
+		CoinGecko:   &CoinGecko{c: h, key: k.CoinGecko, keyFn: SecretFunc("COINGECKO_API_KEY")},
 		DefiLlama:   &DefiLlama{c: h},
 		Gecko:       &GeckoTerminal{c: h},
 		Exchanges:   &Exchanges{c: h},
 		RugCheck:    &RugCheck{c: h},
 		GoPlus:      &GoPlus{c: h, key: k.GoPlusKey, secret: k.GoPlusSecret},
 		GitHub:      &GitHub{c: h, token: k.GitHub},
-		Solana:      &Solana{c: h, rpc: k.SolanaRPC, helius: k.Helius},
+		Solana:      &Solana{c: h, rpc: k.SolanaRPC, rpcFn: SolanaRPCURL, helius: k.Helius},
 		GDELT:       &GDELT{c: h},
 	}
 }

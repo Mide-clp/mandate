@@ -152,7 +152,7 @@ Shared by platform/ui (decision D23): fill is a prop (absolute inside a stage, d
   .tail { margin-left: auto; white-space: nowrap; }
   .log { position: relative; max-height: 560px; min-height: 120px; overflow-y: auto; margin: 0; padding: var(--size-3) var(--size-4) var(--size-4); font-family: var(--font-mono); font-size: var(--text-secondary); line-height: var(--text-body-lh); scrollbar-width: thin; }
   .ln { overflow-wrap: anywhere; }
-  .step { min-height: 24px; align-items: center; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--size-3); width: 100%; text-align: left; color: inherit; cursor: pointer; border-radius: 4px; padding: 0 var(--size-1); margin: 0 calc(-1 * var(--size-1)); }
+  .step { min-height: 24px; align-items: center; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--size-3); width: 100%; text-align: left; color: inherit; cursor: pointer; border-radius: var(--radius-sm); padding: 0 var(--size-1); margin: 0 calc(-1 * var(--size-1)); }
   .step:hover { background: var(--layer-hover); }
   .step[aria-pressed="true"] { background: color-mix(in oklch, var(--t-prompt) 18%, transparent); box-shadow: inset 2px 0 0 var(--t-prompt); }
   .vis { white-space: pre-wrap; }
@@ -174,7 +174,7 @@ Shared by platform/ui (decision D23): fill is a prop (absolute inside a stage, d
   @keyframes -global-detail-sweep { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 380px; } }
   /* Signal lost: glitch in once, hold a faint split and denser lines, resolve on return. */
   [data-stream="lost"]::after { background-image: repeating-linear-gradient(0deg, transparent 0 1px, color-mix(in oklch, var(--color-neutral-12) 55%, transparent) 1px 2px); }
-  [data-stream="lost"] .log { text-shadow: -0.6px 0 var(--rgb-a, oklch(0.62 0.25 0 / 0.55)), 0.6px 0 var(--rgb-b, oklch(0.72 0.14 220 / 0.55)); }
+  [data-stream="lost"] .log { text-shadow: -0.6px 0 var(--effect-rgb-a), 0.6px 0 var(--effect-rgb-b); }
   @media (prefers-reduced-motion: no-preference) {
     [data-stream="lost"][data-fresh] .log { animation: detail-glitch var(--detail-glitch-ms, 260ms) steps(1, end) both; }
     [data-stream="back"] .log { animation: detail-resolve var(--detail-resolve-ms, 220ms) var(--ease-enter) both; }

@@ -114,7 +114,7 @@
 
   .sheet { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: var(--size-4); border: 0; background: transparent; display: grid; place-items: center; overflow: auto; }
   .sheet:not([open]) { display: none; }
-  .sheet::backdrop { background: oklch(0.17 0 0 / 0.36); }
+  .sheet::backdrop { background: var(--scrim); }
   .panel { width: min(100%, 760px); max-height: min(86dvh, 880px); overflow: auto; background: var(--bg-app); color: var(--fg); border: 1px solid var(--fg); border-radius: var(--radius-md); box-shadow: 8px 8px 0 var(--card-shadow); }
   .sheet[data-tone="ink"] .panel, .sheet[data-tone="ink"] .head { background: var(--fg); color: var(--bg-app); }
   .head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: start; gap: var(--size-4); padding: var(--size-5) var(--size-5) var(--size-3); background: var(--bg-app); border-bottom: 1px solid var(--border-subtle); }

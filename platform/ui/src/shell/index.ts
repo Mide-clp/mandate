@@ -11,3 +11,5 @@ export { default as AppSwitcher } from './AppSwitcher.svelte';
 export { default as AppMark } from './AppMark.svelte';
 export { default as PlatformBell } from './PlatformBell.svelte';
 export * from './platform';
+// Wallet sign-in for users (PRODUCT-PRINCIPLES): no wallet library, the app passes the callbacks.
+export { default as WalletSignIn, type WalletStep } from './WalletSignIn.svelte';

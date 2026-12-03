@@ -2,7 +2,7 @@
  * Procedural medallion faces for the case specimen (component-effects-studio, ported from
  * console/prototypes/studio/specimen.html). One canvas per side carries a guilloche rosette, waved rings, a raised
  * field with the coin's symbol struck deep, and an inscription ring with the name and the evidence score. The same
- * canvas feeds the colour map and the relief map. Fonts are the console's vendored Inter and JetBrains Mono.
+ * canvas feeds the colour map and the relief map. Fonts are the app's font.sans and font.mono tokens.
  * Shared by platform/ui (decision D23): the words come from the subject's inscription.
  */
 /**
@@ -41,12 +41,20 @@ export function hueOf(name: string): number {
   return (h >>> 0) % 360;
 }
 
+/** The app's sans and mono stacks from the tokens (font.sans, font.mono), so a brand's faces strike the medal too. */
+const face = (name: '--font-sans' | '--font-mono'): string => {
+  const fallback = name === '--font-sans' ? 'Inter, system-ui, sans-serif' : '"JetBrains Mono", ui-monospace, monospace';
+  if (typeof document === 'undefined') return fallback;
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+};
+
 export async function loadFaceFonts(): Promise<void> {
   if (typeof document === 'undefined' || !document.fonts) return;
-  await Promise.all([document.fonts.load('500 64px Inter'), document.fonts.load('500 32px "JetBrains Mono"')]).catch(() => undefined);
+  await Promise.all([document.fonts.load(`500 64px ${face('--font-sans')}`), document.fonts.load(`500 32px ${face('--font-mono')}`)]).catch(() => undefined);
 }
 
 export function paintFace(s: FaceSubject, side: 'front' | 'back', size = 512): HTMLCanvasElement {
+  const sans = face('--font-sans'), mono = face('--font-mono');
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const g = c.getContext('2d');
@@ -79,18 +87,18 @@ export function paintFace(s: FaceSubject, side: 'front' | 'back', size = 512): H
   const words = s.inscription ?? {};
   if (side === 'front') {
     const fs = s.symbol.length > 4 ? m * 0.24 : s.symbol.length > 3 ? m * 0.3 : m * 0.4;
-    g.font = `500 ${fs}px Inter, system-ui, sans-serif`;
+    g.font = `500 ${fs}px ${sans}`;
     g.shadowColor = 'rgba(255,255,255,.7)'; g.shadowOffsetX = -size / 400; g.shadowOffsetY = -size / 400;
     g.fillText(s.symbol, 0, m * 0.02); g.shadowColor = 'transparent';
-    g.font = `400 ${m * 0.06}px "JetBrains Mono", monospace`; g.fillStyle = '#555'; g.fillText(score, 0, m * 0.3);
+    g.font = `400 ${m * 0.06}px ${mono}`; g.fillStyle = '#555'; g.fillText(score, 0, m * 0.3);
   } else {
-    g.font = `500 ${m * 0.15}px Inter, system-ui, sans-serif`; g.fillText(words.backTitle ?? 'Platform', 0, -m * 0.04);
-    g.font = `400 ${m * 0.05}px "JetBrains Mono", monospace`; g.fillText(words.backLine ?? 'PAPER · EST 2026', 0, m * 0.12);
+    g.font = `500 ${m * 0.15}px ${sans}`; g.fillText(words.backTitle ?? 'Platform', 0, -m * 0.04);
+    g.font = `400 ${m * 0.05}px ${mono}`; g.fillText(words.backLine ?? 'PAPER · EST 2026', 0, m * 0.12);
   }
   // Inscription ring, letter by letter.
   const front = words.front ?? (s.stage ? `${s.name.toUpperCase()} · ${score.toUpperCase()} · ${s.stage.toUpperCase()} · ` : `${s.name.toUpperCase()} · ${score.toUpperCase()} · `);
   const text = side === 'front' ? front : (words.backRing ?? 'STRUCK ON THE PLATFORM · FOR PAPER TRADING ONLY · ');
-  g.font = `500 ${m * 0.058}px "JetBrains Mono", monospace`; g.fillStyle = '#3e3e3e';
+  g.font = `500 ${m * 0.058}px ${mono}`; g.fillStyle = '#3e3e3e';
   const R = m * 0.9, step = (Math.PI * 2) / text.length;
   for (let i = 0; i < text.length; i++) { g.save(); g.rotate(i * step - Math.PI / 2); g.translate(0, -R); g.fillText(text[i], 0, 0); g.restore(); }
   g.beginPath(); g.arc(0, 0, m * 0.955, 0, Math.PI * 2); g.lineWidth = size / 200; g.strokeStyle = 'rgba(40,40,40,.5)'; g.stroke();

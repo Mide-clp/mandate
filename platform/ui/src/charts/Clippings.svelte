@@ -22,7 +22,7 @@ Shared by platform/ui (decision D23): the quiet line is a prop (quietWord).
   .pile { position: relative; height: 112px; }
   .slip {
     position: absolute; left: 0; right: 12%; bottom: 0; margin: 0; padding: 10px 12px 10px 14px;
-    background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 2px;
+    background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-xs);
     font-family: var(--font-mono); font-size: var(--text-micro); line-height: var(--text-micro-lh); color: var(--fg);
     display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     transform-origin: 20% 100%;

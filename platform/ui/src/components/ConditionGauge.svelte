@@ -72,7 +72,7 @@
   .gauge { display: grid; gap: 2px; min-width: 0; }
   .track { position: relative; height: 14px; }
   .track::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--border-strong); opacity: 0.5; }
-  .zone { position: absolute; top: 2px; bottom: 2px; background: repeating-linear-gradient(135deg, var(--fg-muted) 0 1px, transparent 1px 4px); opacity: 0.55; border-radius: 1px; }
+  .zone { position: absolute; top: 2px; bottom: 2px; background: repeating-linear-gradient(135deg, var(--fg-muted) 0 1px, transparent 1px 4px); opacity: 0.55; border-radius: var(--radius-hair); }
   .gauge[data-state="broken"] .zone { background: repeating-linear-gradient(135deg, var(--fg-danger) 0 1px, transparent 1px 4px); opacity: 0.8; }
   .gauge[data-state="at_risk"] .zone { background: repeating-linear-gradient(135deg, var(--fg-warning) 0 1px, transparent 1px 4px); opacity: 0.8; }
   .bar { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--fg); }

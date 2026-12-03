@@ -59,3 +59,8 @@ export { default as AddressRow } from './AddressRow.svelte';
 export { default as ChainTag } from './ChainTag.svelte';
 export { default as LabelChips } from './LabelChips.svelte';
 export { type AssetPlace, placeWord, placeSentence, addressWord, explorerHref, shortAddress, safeHref } from './place';
+// Forms and attribution (PLATFORM-CHANGES S2, S12)
+export { default as CoinGeckoAttribution } from './CoinGeckoAttribution.svelte';
+export { default as Checkbox } from './Checkbox.svelte';
+export { default as ChoiceGroup, type Choice } from './ChoiceGroup.svelte';
+export { default as TextField } from './TextField.svelte';

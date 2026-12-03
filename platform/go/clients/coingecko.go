@@ -21,7 +21,11 @@ type CoinGecko struct {
 	key  string
 	base string
 	pro  bool
-	// replayDir is set when calls are answered from fixtures (ReplayTransport).
+	// keyFn, when set, is read on every call instead of key (a key file the
+	// operator may fill in or change while the app runs).
+	keyFn func() string
+	// replay answers calls from replayDir whenever the current key is empty.
+	replay    *Client
 	replayDir string
 }
 
@@ -55,13 +59,46 @@ func NewCoinGeckoProReplay(c *Client, key, fixturesDir string) *CoinGecko {
 	if key != "" || fixturesDir == "" {
 		return NewCoinGeckoPro(c, key)
 	}
-	g := NewCoinGeckoPro(NewReplayClient(c, fixturesDir), "")
+	g := NewCoinGeckoPro(c, "")
+	g.replay = NewReplayClient(c, fixturesDir)
 	g.replayDir = fixturesDir
 	return g
 }
 
-// Replaying reports whether calls are answered from fixtures, not the network.
-func (g *CoinGecko) Replaying() bool { return g.replayDir != "" }
+// NewCoinGeckoProFrom is the Pro client with its key read from key() on
+// every call (for example SecretFunc("COINGECKO_API_KEY"), which reads
+// COINGECKO_API_KEY_FILE, then COINGECKO_API_KEY). While the key is empty
+// and fixturesDir is set, calls are answered from fixturesDir and Replaying
+// reports true; once the key appears, calls go live without a restart.
+func NewCoinGeckoProFrom(c *Client, key func() string, fixturesDir string) *CoinGecko {
+	g := NewCoinGeckoPro(c, "")
+	g.keyFn = key
+	if fixturesDir != "" {
+		g.replay = NewReplayClient(c, fixturesDir)
+		g.replayDir = fixturesDir
+	}
+	return g
+}
+
+func (g *CoinGecko) currentKey() string {
+	if g.keyFn != nil {
+		return strings.TrimSpace(g.keyFn())
+	}
+	return g.key
+}
+
+// route picks the client and headers for one call from one read of the key.
+func (g *CoinGecko) route() (*Client, map[string]string) {
+	k := g.currentKey()
+	if k == "" && g.replay != nil {
+		return g.replay, nil
+	}
+	return g.c, g.headersFor(k)
+}
+
+// Replaying reports whether calls are answered from fixtures, not the network,
+// right now (the key is read again on each call).
+func (g *CoinGecko) Replaying() bool { return g.replay != nil && g.currentKey() == "" }
 
 func (g *CoinGecko) root() string {
 	if g.base != "" {
@@ -70,14 +107,14 @@ func (g *CoinGecko) root() string {
 	return CoinGeckoDemoRoot
 }
 
-func (g *CoinGecko) headers() map[string]string {
-	if g.key == "" {
+func (g *CoinGecko) headersFor(key string) map[string]string {
+	if key == "" {
 		return nil
 	}
 	if g.pro {
-		return map[string]string{"x-cg-pro-api-key": g.key}
+		return map[string]string{"x-cg-pro-api-key": key}
 	}
-	return map[string]string{"x-cg-demo-api-key": g.key}
+	return map[string]string{"x-cg-demo-api-key": key}
 }
 
 // Get fetches any CoinGecko endpoint on this client's host and decodes the
@@ -95,7 +132,7 @@ func (g *CoinGecko) Get(ctx context.Context, pathAndQuery string, out any) (*Res
 	if err != nil {
 		return nil, err
 	}
-	return g.c.GetJSON(ctx, u, g.headers(), out)
+	return g.getJSON(ctx, u, out)
 }
 
 // apiURL is the full URL for a path relative to the host, with /api/v3
@@ -132,7 +169,7 @@ func (g *CoinGecko) get(ctx context.Context, path string, q url.Values, out any)
 	if enc := q.Encode(); enc != "" {
 		u += "?" + enc
 	}
-	return g.c.GetJSON(ctx, u, g.headers(), out)
+	return g.getJSON(ctx, u, out)
 }
 
 // KeyUsage is the Pro key's plan and monthly credit use (GET /api/v3/key).
@@ -154,7 +191,7 @@ const KeyFixture = "key.json"
 // file, else an error wrapping ErrNoFixture.
 func (g *CoinGecko) Key(ctx context.Context) (KeyUsage, error) {
 	var out KeyUsage
-	if g.replayDir != "" {
+	if g.Replaying() {
 		b, err := os.ReadFile(filepath.Join(g.replayDir, KeyFixture))
 		if err == nil {
 			if err := json.Unmarshal(b, &out); err != nil {
@@ -166,7 +203,7 @@ func (g *CoinGecko) Key(ctx context.Context) (KeyUsage, error) {
 			return KeyUsage{}, fmt.Errorf("replay %s: %w", KeyFixture, err)
 		}
 	}
-	_, err := g.c.GetJSON(Fresh(NoSnapshot(ctx)), g.root()+"/api/v3/key", g.headers(), &out)
+	_, err := g.getJSON(Fresh(NoSnapshot(ctx)), g.root()+"/api/v3/key", &out)
 	if err != nil {
 		return KeyUsage{}, err
 	}
@@ -217,21 +254,21 @@ type CGCoin struct {
 
 func (g *CoinGecko) Trending(ctx context.Context) (*CGTrending, *Resp, error) {
 	var out CGTrending
-	r, err := g.c.GetJSON(ctx, g.root()+"/api/v3/search/trending", g.headers(), &out)
+	r, err := g.getJSON(ctx, g.root()+"/api/v3/search/trending", &out)
 	return &out, r, err
 }
 
 func (g *CoinGecko) Markets(ctx context.Context, ids []string) ([]CGMarket, *Resp, error) {
 	var out []CGMarket
 	u := g.root() + "/api/v3/coins/markets?vs_currency=usd&per_page=250&ids=" + url.QueryEscape(strings.Join(ids, ","))
-	r, err := g.c.GetJSON(ctx, u, g.headers(), &out)
+	r, err := g.getJSON(ctx, u, &out)
 	return out, r, err
 }
 
 func (g *CoinGecko) Coin(ctx context.Context, id string) (*CGCoin, *Resp, error) {
 	var out CGCoin
 	u := g.root() + "/api/v3/coins/" + url.PathEscape(id) + "?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false"
-	r, err := g.c.GetJSON(ctx, u, g.headers(), &out)
+	r, err := g.getJSON(ctx, u, &out)
 	return &out, r, err
 }
 
@@ -257,14 +294,14 @@ type CGCategory struct {
 // free on the Demo key). Callers cache it for a day.
 func (g *CoinGecko) CoinsList(ctx context.Context) ([]CGListCoin, *Resp, error) {
 	var out []CGListCoin
-	r, err := g.c.GetJSON(ctx, g.root()+"/api/v3/coins/list", g.headers(), &out)
+	r, err := g.getJSON(ctx, g.root()+"/api/v3/coins/list", &out)
 	return out, r, err
 }
 
 // Categories is every category with its market cap and 24 hour change.
 func (g *CoinGecko) Categories(ctx context.Context) ([]CGCategory, *Resp, error) {
 	var out []CGCategory
-	r, err := g.c.GetJSON(ctx, g.root()+"/api/v3/coins/categories", g.headers(), &out)
+	r, err := g.getJSON(ctx, g.root()+"/api/v3/coins/categories", &out)
 	return out, r, err
 }
 
@@ -272,7 +309,7 @@ func (g *CoinGecko) Categories(ctx context.Context) ([]CGCategory, *Resp, error)
 func (g *CoinGecko) MarketsByCategory(ctx context.Context, category string, perPage int) ([]CGMarket, *Resp, error) {
 	var out []CGMarket
 	u := g.root() + "/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=" + strconv.Itoa(perPage) + "&category=" + url.QueryEscape(category)
-	r, err := g.c.GetJSON(ctx, u, g.headers(), &out)
+	r, err := g.getJSON(ctx, u, &out)
 	return out, r, err
 }
 
@@ -281,7 +318,7 @@ func (g *CoinGecko) MarketsByCategory(ctx context.Context, category string, perP
 func (g *CoinGecko) MarketsBySymbol(ctx context.Context, symbol string) ([]CGMarket, *Resp, error) {
 	var out []CGMarket
 	u := g.root() + "/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=50&include_tokens=all&symbols=" + url.QueryEscape(strings.ToLower(symbol))
-	r, err := g.c.GetJSON(ctx, u, g.headers(), &out)
+	r, err := g.getJSON(ctx, u, &out)
 	return out, r, err
 }
 
@@ -299,7 +336,7 @@ type CGMarketChange struct {
 func (g *CoinGecko) MarketsTop(ctx context.Context, page int) ([]CGMarketChange, *Resp, error) {
 	var out []CGMarketChange
 	u := g.root() + "/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=" + strconv.Itoa(page) + "&price_change_percentage=7d,30d"
-	r, err := g.c.GetJSON(ctx, u, g.headers(), &out)
+	r, err := g.getJSON(ctx, u, &out)
 	return out, r, err
 }
 
@@ -308,7 +345,7 @@ func (g *CoinGecko) MarketsTop(ctx context.Context, page int) ([]CGMarketChange,
 func (g *CoinGecko) MarketsInCategory(ctx context.Context, category string) ([]CGMarketChange, *Resp, error) {
 	var out []CGMarketChange
 	u := g.root() + "/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=100&price_change_percentage=7d,30d&category=" + url.QueryEscape(category)
-	r, err := g.c.GetJSON(ctx, u, g.headers(), &out)
+	r, err := g.getJSON(ctx, u, &out)
 	return out, r, err
 }
 
@@ -316,7 +353,7 @@ func (g *CoinGecko) MarketsInCategory(ctx context.Context, category string) ([]C
 func (g *CoinGecko) MarketsChange(ctx context.Context, ids []string) ([]CGMarketChange, *Resp, error) {
 	var out []CGMarketChange
 	u := g.root() + "/api/v3/coins/markets?vs_currency=usd&per_page=250&price_change_percentage=7d,30d&ids=" + url.QueryEscape(strings.Join(ids, ","))
-	r, err := g.c.GetJSON(ctx, u, g.headers(), &out)
+	r, err := g.getJSON(ctx, u, &out)
 	return out, r, err
 }
 
@@ -325,13 +362,23 @@ type CGGlobal struct {
 	Data struct {
 		TotalMarketCap      map[string]float64 `json:"total_market_cap"`
 		MarketCapPercentage map[string]float64 `json:"market_cap_percentage"`
+		// FearAndGreedIndex is today's index (all plans; nil when absent).
+		FearAndGreedIndex *CGFearGreedNow `json:"fear_and_greed_index"`
 	} `json:"data"`
+}
+
+// CGFearGreedNow is the current Fear and Greed index: 0-100 and its word
+// (extreme_fear 0-30, fear 31-45, neutral 46-55, greed 56-70,
+// extreme_greed 71-100).
+type CGFearGreedNow struct {
+	Value     int    `json:"value"`
+	Sentiment string `json:"sentiment"`
 }
 
 // Global is the total market cap and dominance (one call).
 func (g *CoinGecko) Global(ctx context.Context) (*CGGlobal, *Resp, error) {
 	var out CGGlobal
-	r, err := g.c.GetJSON(ctx, g.root()+"/api/v3/global", g.headers(), &out)
+	r, err := g.getJSON(ctx, g.root()+"/api/v3/global", &out)
 	return &out, r, err
 }
 
@@ -360,6 +407,15 @@ type CGCoinCategories struct {
 func (g *CoinGecko) CoinCategories(ctx context.Context, id string) (*CGCoinCategories, *Resp, error) {
 	var out CGCoinCategories
 	u := g.root() + "/api/v3/coins/" + url.PathEscape(id) + "?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false"
-	r, err := g.c.GetJSON(ctx, u, g.headers(), &out)
+	r, err := g.getJSON(ctx, u, &out)
 	return &out, r, err
 }
+
+// getJSON routes one GET through the live or replay client by the key now.
+func (g *CoinGecko) getJSON(ctx context.Context, u string, out any) (*Resp, error) {
+	c, h := g.route()
+	return c.GetJSON(ctx, u, h, out)
+}
+
+// headers are the auth headers for a live call with the key as it is now.
+func (g *CoinGecko) headers() map[string]string { return g.headersFor(g.currentKey()) }

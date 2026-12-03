@@ -70,3 +70,19 @@ test('the bell links to the one Notification Center and names the split by app',
   await page.getByRole('button', { name: 'One more unread' }).click();
   await expect(bell.locator('[data-bell-count]')).toHaveText('4');
 });
+
+test('wallet sign-in: signs in to a short address; a refusal reads as cancelled; a server refusal offers Try again', async ({ page }) => {
+  await page.goto('/#story=wallet&theme=paper&motion=full');
+  const all = page.locator('[data-component="WalletSignIn"]');
+  await all.nth(0).getByRole('button', { name: 'Connect a wallet' }).click();
+  await expect(all.nth(0)).toHaveAttribute('data-phase', 'signed', { timeout: 5000 });
+  await expect(all.nth(0)).toContainText('Signed in as ExampL...XXXX');
+  await all.nth(1).getByRole('button', { name: 'Connect a wallet' }).click();
+  await expect(all.nth(1)).toHaveAttribute('data-phase', 'cancelled', { timeout: 5000 });
+  await expect(all.nth(1).getByRole('alert')).toHaveCount(0);
+  await all.nth(2).getByRole('button', { name: 'Connect a wallet' }).click();
+  await expect(all.nth(2)).toHaveAttribute('data-phase', 'error', { timeout: 5000 });
+  await expect(all.nth(2).getByRole('alert')).toContainText('The signature was not accepted');
+  await expect(all.nth(2).getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(page.locator('[data-component="WalletSignIn"] input')).toHaveCount(0);
+});
