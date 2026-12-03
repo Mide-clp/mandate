@@ -30,6 +30,7 @@ import (
 	"github.com/mide-clp/mandate/internal/grader"
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/keystore"
+	"github.com/mide-clp/mandate/internal/live"
 	"github.com/mide-clp/mandate/internal/models"
 	"github.com/mide-clp/mandate/internal/seed"
 	"github.com/mide-clp/mandate/internal/standing"
@@ -141,6 +142,17 @@ func main() {
 	grades := &grader.Grader{Store: st}
 	loops.Go(ctx, "grades", func(ctx context.Context) {
 		grades.Loop(ctx, time.Duration(envInt("GRADE_HOURS", 6))*time.Hour)
+	})
+	poller := &live.Poller{Store: st, Prices: cgc, Check: func(ctx context.Context, team store.Team, trigger string) error {
+		cctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+		defer cancel()
+		_, err := runner.Run(cctx, team, trigger)
+		return err
+	}}
+	loops.Go(ctx, "live", func(ctx context.Context) {
+		poller.Loop(ctx, time.Duration(envInt("LIVE_MINUTES", 5))*time.Minute, func(fn func() error) error {
+			return loops.Run(ctx, st.Pool, "live", time.Now, fn)
+		})
 	})
 
 	addr := env("ADDR", ":8803")

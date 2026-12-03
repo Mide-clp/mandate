@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/mide-clp/longtail-platform/go/stream"
 
@@ -101,6 +102,18 @@ func (s *Server) controls(ctx context.Context, teamID int64) (map[string]any, er
 	if _, _, err := st.Setting(ctx, teamID, "max_proposal_usd", &maxProposalUSD); err != nil {
 		return nil, err
 	}
+	expiry := 72
+	if _, _, err := st.Setting(ctx, teamID, "expiry_hours", &expiry); err != nil {
+		return nil, err
+	}
+	var tradingAccount string
+	if _, _, err := st.Setting(ctx, teamID, "trading_account", &tradingAccount); err != nil {
+		return nil, err
+	}
+	var liveMovePct float64
+	if _, _, err := st.Setting(ctx, teamID, "live_move_pct", &liveMovePct); err != nil {
+		return nil, err
+	}
 	var today, month float64
 	var proposalsToday, runsCounted int
 	var avg *float64
@@ -150,13 +163,13 @@ func (s *Server) controls(ctx context.Context, teamID int64) (map[string]any, er
 	step := budgetsteps.StepOf(today, limits)
 	var mpv *int
 	_ = st.Pool.QueryRow(ctx, `select version from mandate.model_policy where active`).Scan(&mpv)
-	expiry := 72
 	return map[string]any{
 		"killed": killed || service, "killed_by_service": service, "killed_by": nilIfEmpty(killBy), "killed_at": killAt,
 		"parts":    parts,
 		"approval": map[string]any{"on": approval.On, "usd": approval.USD, "by": nilIfEmpty(aBy), "at": aAt},
 		"limits": map[string]any{"daily_ai_usd": dailyAI, "spent_today_usd": today, "max_proposals_per_day": maxProposals, "max_proposal_usd": maxProposalUSD,
-			"proposals_today": proposalsToday, "check_minutes": s.CheckMinutes, "expiry_hours": expiry},
+			"proposals_today": proposalsToday, "check_minutes": s.CheckMinutes, "expiry_hours": expiry,
+			"trading_account": nilIfEmpty(tradingAccount), "live_move_pct": liveMovePct, "live_sentence": liveSentence(liveMovePct)},
 		"costs": map[string]any{"today_usd": today, "month_usd": month, "daily_budget_usd": dailyAI, "step": string(step),
 			"step_sentence": budgetsteps.Sentence(step, limits), "by_role": byRole, "by_day": byDay,
 			"avg_per_run_usd": avg, "runs_counted": runsCounted,
@@ -195,7 +208,8 @@ func (s *Server) getControls(w http.ResponseWriter, r *http.Request, c Ctx) {
 }
 
 // putControl is PUT /api/controls/{part}: {paused} for watch, investigate
-// and propose; {on, usd} for approval; {daily_ai_usd} for limits.
+// and propose; {on, usd} for approval; for limits any of {daily_ai_usd,
+// max_proposals_per_day, max_proposal_usd, trading_account, live_move_pct}.
 func (s *Server) putControl(w http.ResponseWriter, r *http.Request, c Ctx) {
 	ctx := r.Context()
 	part := r.PathValue("part")
@@ -236,13 +250,19 @@ func (s *Server) putControl(w http.ResponseWriter, r *http.Request, c Ctx) {
 			DailyAIUSD     *float64 `json:"daily_ai_usd"`
 			MaxProposals   *int     `json:"max_proposals_per_day"`
 			MaxProposalUSD *float64 `json:"max_proposal_usd"`
+			TradingAccount *string  `json:"trading_account"`
+			LiveMovePct    *float64 `json:"live_move_pct"`
 		}
 		bad := "Send any of {daily_ai_usd} from 0 to the service's ceiling of $" + strconv.FormatFloat(MaxDailyAIUSD, 'f', 2, 64) +
-			", {max_proposals_per_day} from 0 to " + strconv.Itoa(MaxProposalsPerDay) + ", {max_proposal_usd} above 0."
-		if err := readJSON(r, &in); err != nil || (in.DailyAIUSD == nil && in.MaxProposals == nil && in.MaxProposalUSD == nil) ||
+			", {max_proposals_per_day} from 0 to " + strconv.Itoa(MaxProposalsPerDay) + ", {max_proposal_usd} above 0" +
+			", {trading_account} a Solana address (or \"\" to clear it), {live_move_pct} from 0 (off) to " + strconv.FormatFloat(MaxLiveMovePct, 'f', 0, 64) + "."
+		if err := readJSON(r, &in); err != nil || (in.DailyAIUSD == nil && in.MaxProposals == nil && in.MaxProposalUSD == nil &&
+			in.TradingAccount == nil && in.LiveMovePct == nil) ||
 			(in.DailyAIUSD != nil && (*in.DailyAIUSD < 0 || *in.DailyAIUSD > MaxDailyAIUSD)) ||
 			(in.MaxProposals != nil && (*in.MaxProposals < 0 || *in.MaxProposals > MaxProposalsPerDay)) ||
-			(in.MaxProposalUSD != nil && *in.MaxProposalUSD <= 0) {
+			(in.MaxProposalUSD != nil && *in.MaxProposalUSD <= 0) ||
+			(in.TradingAccount != nil && *in.TradingAccount != "" && !base58Address(*in.TradingAccount)) ||
+			(in.LiveMovePct != nil && (*in.LiveMovePct < 0 || *in.LiveMovePct > MaxLiveMovePct)) {
 			problem(w, http.StatusBadRequest, "bad_body", bad)
 			return
 		}
@@ -263,6 +283,12 @@ func (s *Server) putControl(w http.ResponseWriter, r *http.Request, c Ctx) {
 		if in.MaxProposalUSD != nil && !set("max_proposal_usd", *in.MaxProposalUSD, "The largest single proposal was changed.") {
 			return
 		}
+		if in.TradingAccount != nil && !set("trading_account", *in.TradingAccount, "The trading account was changed.") {
+			return
+		}
+		if in.LiveMovePct != nil && !set("live_move_pct", *in.LiveMovePct, liveSentence(*in.LiveMovePct)) {
+			return
+		}
 	default:
 		problem(w, http.StatusNotFound, "not_found", "The parts are watch, investigate, propose, approval and limits.")
 		return
@@ -276,6 +302,31 @@ const MaxDailyAIUSD = 10.0
 
 // MaxProposalsPerDay is the most proposals a team may allow in a day.
 const MaxProposalsPerDay = 10
+
+// MaxLiveMovePct is the largest move a team may set before a live check.
+const MaxLiveMovePct = 50.0
+
+// liveSentence says what the live move setting does (F18).
+func liveSentence(pct float64) string {
+	if pct <= 0 {
+		return "Live checks are off: a sharp move waits for the next hourly check."
+	}
+	return "A move of " + strconv.FormatFloat(pct, 'f', -1, 64) + "% or more on a holding since the last check starts a check at once, at most once an hour."
+}
+
+// base58Address reports whether s has the shape of a Solana address: 32 to
+// 44 characters of the base58 alphabet (no 0, O, I or l).
+func base58Address(s string) bool {
+	if len(s) < 32 || len(s) > 44 {
+		return false
+	}
+	for _, r := range s {
+		if !strings.ContainsRune("123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz", r) {
+			return false
+		}
+	}
+	return true
+}
 
 func partWord(p string) string {
 	for _, x := range partHelp {
