@@ -30,6 +30,33 @@ type Filing struct {
 // with the inspected inner message field by field, and allows beside it
 // only proposal_create for the same index and compute budget.
 func CheckOuter(tx *wallet.Transaction, inner *wallet.Message, f Filing) Result {
+	return checkOuter(tx, inner, f, true, true)
+}
+
+// CheckOuterSplit inspects a filing made of two transactions (the route
+// ladder's fourth rung, when create and propose do not fit one packet):
+// create only creates the vault transaction carrying exactly the inspected
+// message, propose only creates the proposal for the same index. Each is
+// checked by the same rules as CheckOuter, the propose-only rule included.
+func CheckOuterSplit(create, propose *wallet.Transaction, inner *wallet.Message, f Filing) Result {
+	r1 := checkOuter(create, inner, f, true, false)
+	if !r1.OK {
+		r1.Detail["transaction"] = "create"
+		return r1
+	}
+	r2 := checkOuter(propose, inner, f, false, true)
+	if !r2.OK {
+		r2.Detail["transaction"] = "propose"
+		return r2
+	}
+	d := r1.Detail
+	d["split"] = true
+	return pass(StepOuter, fmt.Sprintf("The two transactions the agent signs file exactly the checked transaction as Squads proposal %d, one creating it and one proposing it, and do nothing else.", f.TransactionIndex), d)
+}
+
+// checkOuter is CheckOuter for a transaction that must create the vault
+// transaction (wantCreate), the proposal (wantPropose), or both.
+func checkOuter(tx *wallet.Transaction, inner *wallet.Message, f Filing, wantCreate, wantPropose bool) Result {
 	refuse := func(reason, sentence string, d map[string]any) Result { return fail(StepOuter, reason, sentence, d) }
 	if tx == nil || inner == nil {
 		return refuse(RefuseInstruction, "There is no filing transaction to check.", nil)
@@ -80,6 +107,9 @@ func CheckOuter(tx *wallet.Transaction, inner *wallet.Message, f Filing) Result 
 		case squads.ProgramID:
 			switch name := squads.InstructionName(ix.Data); name {
 			case "vault_transaction_create":
+				if !wantCreate {
+					return refuse(RefuseInstruction, "The proposal's transaction also creates a vault transaction.", at(nil))
+				}
 				if vtc >= 0 || pc >= 0 {
 					return refuse(RefuseInstruction, "The filing creates more than one vault transaction, or creates it after the proposal.", at(nil))
 				}
@@ -112,7 +142,10 @@ func CheckOuter(tx *wallet.Transaction, inner *wallet.Message, f Filing) Result 
 						at(map[string]any{"field": diff.Field, "want": diff.Want, "got": diff.Got}))
 				}
 			case "proposal_create":
-				if pc >= 0 || vtc < 0 {
+				if !wantPropose {
+					return refuse(RefuseInstruction, "The vault transaction's filing also creates a proposal; a split filing proposes separately.", at(nil))
+				}
+				if pc >= 0 || (wantCreate && vtc < 0) {
 					return refuse(RefuseInstruction, "The filing creates more than one proposal, or creates it before the vault transaction.", at(nil))
 				}
 				pc = i
@@ -146,7 +179,7 @@ func CheckOuter(tx *wallet.Transaction, inner *wallet.Message, f Filing) Result 
 				at(map[string]any{"program": ix.ProgramID.String()}))
 		}
 	}
-	if vtc < 0 || pc < 0 {
+	if (wantCreate && vtc < 0) || (wantPropose && pc < 0) {
 		return refuse(RefuseInstruction, "The filing must create one vault transaction and one proposal.", map[string]any{"vault_transaction": vtc >= 0, "proposal": pc >= 0})
 	}
 	// Second gate: the platform's inspector (W2) with no approve allowed.
