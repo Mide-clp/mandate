@@ -18,7 +18,7 @@
   import StatusPill from '$lib/ui/StatusPill.svelte';
   import Seats from '$lib/ui/Seats.svelte';
   import Help from '$lib/ui/Help.svelte';
-  import { num, pct, usd, usd2, hhmm, hms, day, plural } from '$lib/format';
+  import { num, pct, usd, usd2, hhmm, hms, day, plural, tokens } from '$lib/format';
   import { plain, problemTitle } from '$lib/words';
   import { fixOf, sends } from '$lib/fix';
   import { STAGES, stageLine, stageOfStation } from '$lib/problems';
@@ -165,7 +165,7 @@
     <section class="ans sheet" aria-label="The answer">
       <div class="ans-l">
         {#if st === 'done' && fix}
-          <div class="lab">The fix<Help label="The fix" /></div><div class="big">{num(fix.sellAmount)} {fix.sell}</div><p class="ans-t">{fix.kind === 'swap' ? `Sell ${num(fix.sellAmount)} ${fix.sell} for ${fix.buy}.` : `${sends(fix)} to the trading account, to be sold there.`}{#if !fix.restores && fix.steps > 1}{` The first of ${fix.steps} steps.`}{/if}</p>
+          <div class="lab">The fix<Help label="The fix" /></div><div class="big">{tokens(fix.sellAmount)} {fix.sell}</div><p class="ans-t">{fix.kind === 'swap' ? `Sell ${tokens(fix.sellAmount)} ${fix.sell} for ${fix.buy}.` : `${sends(fix)} to the trading account, to be sold there.`}{#if !fix.restores && fix.steps > 1}{` The first of ${fix.steps} steps.`}{/if}</p>
         {:else if st === 'running' || st === 'queued'}<div class="lab">{st === 'running' ? 'Looking into it' : 'Looked into next'}</div><p class="ans-t">Mandate checks {sym ? `${sym}'s` : "the token's"} price, how easily it can be sold and who holds it. It also argues the case for doing nothing. You get a message when there is a fix to sign.</p>
         {:else if st === 'waiting'}<div class="lab">Waiting for a yes</div><p class="ans-t">{plain(r.sentence)}</p>
         {:else if st === 'failed'}<div class="lab">Spent</div><div class="big">{usd2(r.cost_usd)}</div><p class="ans-t">{plain(r.error ?? r.sentence)}</p>
@@ -199,7 +199,7 @@
         <ul class="reasons">
           <li><b>{plan.sell_symbol} {carried ? 'was' : 'is'} {#if shareFact}<Fig id={shareFact.id} text={pct(thenV)} />{:else}{pct(thenV)}{/if} of your treasury.</b> Your limit is {limitTxt}{line.consecutive_checks > 1 ? `, and it ${carried ? 'was' : 'has been'} over it on ${line.consecutive_checks} checks in a row` : ''}.</li>
           {#if plan.pool_share != null}<li><b>The market can take this sale.</b> It is {pct(plan.pool_share)} of what the deepest pool holds{#if depthFact}{' ('}<Fig id={depthFact.id} text={depthFact.display} />){/if}{plan.price_impact_pct != null ? `, and the sale itself would push the price down about ${pct(plan.price_impact_pct / 100)}` : ''}.</li>{/if}
-          <li><b>Selling {num(plan.sell_amount)} {plan.sell_symbol} brings it to {pct(plan.reading_after)}.</b> {plan.restores_line ? 'Inside your limit.' : `Still above your limit: this is step ${plan.step ?? 1} of ${plan.steps}, one fix at a time.`}</li>
+          <li><b>Selling {tokens(plan.sell_amount)} {plan.sell_symbol} brings it to {pct(plan.reading_after)}.</b> {plan.restores_line ? 'Inside your limit.' : `Still above your limit: this is step ${plan.step ?? 1} of ${plan.steps}, one fix at a time.`}</li>
         </ul>
       {:else}<p>{isDone ? "What stopped a fix is in the agent's note below." : 'No reasons yet. They appear here once Mandate has looked into it.'}</p>{/if}
     </div>
@@ -227,7 +227,7 @@
             {#each r.plans as p (p.id)}
               {@const pp = p as PlanFull}
               <div class="opt pick" role="button" tabindex="0" aria-pressed={selPlan === p.id} onclick={() => (selPlan = selPlan === p.id ? null : p.id)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (selPlan = selPlan === p.id ? null : p.id, e.preventDefault())}>
-                <div class="om"><div class="on"><b>{planName(p)}</b>Sell {num(p.sell_amount)} {p.sell_symbol}</div><StatusPill text={p.id === r.chosen_plan_id ? 'Chosen' : 'Not chosen'} kind={p.id === r.chosen_plan_id ? 'ok' : 'ink'} icon={p.id === r.chosen_plan_id ? 'check' : 'minus'} help={false} />{#if !p.within_caps && pp.refused_reason}<p>{plain(pp.refused_reason)}</p>{/if}</div>
+                <div class="om"><div class="on"><b>{planName(p)}</b>Sell {tokens(p.sell_amount)} {p.sell_symbol}</div><StatusPill text={p.id === r.chosen_plan_id ? 'Chosen' : 'Not chosen'} kind={p.id === r.chosen_plan_id ? 'ok' : 'ink'} icon={p.id === r.chosen_plan_id ? 'check' : 'minus'} help={false} />{#if !p.within_caps && pp.refused_reason}<p>{plain(pp.refused_reason)}</p>{/if}</div>
                 <div class="oc"><p>Sells <b>{usd(p.sell_usd)}</b> of {p.sell_symbol}.{pp.price_impact_pct != null ? ` The sale itself would push ${p.sell_symbol}'s price down about ${pct(pp.price_impact_pct / 100)}.` : ''}</p></div>
                 <div class="oc"><p><b>{pct(p.reading_after)}</b>{line && p.reading_after > line.threshold ? '. Stays over its limit.' : '. Inside your limit.'}</p></div>
               </div>
@@ -332,6 +332,6 @@
     <button class="btn alt sm" onclick={() => (selClaim = null)}><Icon name="left" />Back</button>
   {:else if planP}
     <p class="say">{plain(planP.sentence).replace(/ in pool [1-9A-HJ-NP-Za-km-z]{32,44}/, ' in the deepest pool')}</p>
-    <dl class="kv"><dt>Sells</dt><dd>{num(planP.sell_amount)} {planP.sell_symbol} ({usd(planP.sell_usd)})</dd>{#if planP.pool_share != null}<dt>Share of what the deepest pool holds</dt><dd>{pct(planP.pool_share)}</dd>{/if}{#if planP.price_impact_pct != null}<dt>Pushes the price down about</dt><dd>{pct(planP.price_impact_pct / 100)}</dd>{/if}{#if planP.volume_share != null}<dt>Share of a day's trading</dt><dd>{pct(planP.volume_share)}</dd>{/if}<dt>{planP.sell_symbol} share after</dt><dd>{pct(planP.reading_after)} (limit {limitTxt})</dd></dl>
+    <dl class="kv"><dt>Sells</dt><dd>{tokens(planP.sell_amount)} {planP.sell_symbol} ({usd(planP.sell_usd)})</dd>{#if planP.pool_share != null}<dt>Share of what the deepest pool holds</dt><dd>{pct(planP.pool_share)}</dd>{/if}{#if planP.price_impact_pct != null}<dt>Pushes the price down about</dt><dd>{pct(planP.price_impact_pct / 100)}</dd>{/if}{#if planP.volume_share != null}<dt>Share of a day's trading</dt><dd>{pct(planP.volume_share)}</dd>{/if}<dt>{planP.sell_symbol} share after</dt><dd>{pct(planP.reading_after)} (limit {limitTxt})</dd></dl>
   {/if}
 {/snippet}

@@ -13,6 +13,13 @@ export const usd = (n: number | null | undefined) => (n == null ? '' : money(n))
 /** The same rule; kept as a name for small costs such as AI time. */
 export const usd2 = usd;
 export const num = (n: number | null | undefined) => (n == null ? '' : Math.round(n).toLocaleString('en-US'));
+/** A token amount as the core prints it (filing.fewTokens): cut down, never rounded up, so a sale and its minimum
+ *  read the same on every screen ("19,315 JUP"): whole tokens from 1,000, two decimals below. */
+export const tokens = (n: number | null | undefined) => {
+  if (n == null) return '';
+  if (n >= 1000) return Math.floor(n).toLocaleString('en-US');
+  return (Math.floor(n * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
+};
 /** A share as a percent: `digits` decimals from 1% (1 by default), 2 under 1%, "under 0.01%" below that. */
 export const pct = (share: number | null | undefined, digits = 1) => {
   if (share == null) return '';

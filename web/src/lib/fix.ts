@@ -3,7 +3,7 @@
 // plan and, once there is one, the proposal. Fields the API does not give yet are in docs/design/API-GAPS.md
 // (the minimum received and the price check of a filed swap): until then the amount received reads "about".
 import type { PlanFull, Proposal, ProposalDetail } from '$lib/types';
-import { num } from '$lib/format';
+import { tokens } from '$lib/format';
 
 export type Fix = {
   sentence: string | null; // the API's own sentence for the fix, when the proposal carries one
@@ -56,7 +56,7 @@ export function fixOf(plan: PlanFull | null | undefined, prop: (Proposal | Propo
 }
 
 /** "Sell 138,119 JUP" */
-export const sends = (f: Fix) => (f.kind === 'swap' ? `Sell ${num(f.sellAmount)} ${f.sell}` : `Move ${num(f.sellAmount)} ${f.sell}`);
+export const sends = (f: Fix) => (f.kind === 'swap' ? `Sell ${tokens(f.sellAmount)} ${f.sell}` : `Move ${tokens(f.sellAmount)} ${f.sell}`);
 /** "for at least 30,752 USDC", or "for about" until the minimum is known; a transfer goes to the trading account. */
-export const gets = (f: Fix) => (f.kind === 'swap' ? (f.minOut != null ? `for at least ${num(f.minOut)} ${f.buy}` : f.out != null ? `for about ${num(f.out)} ${f.buy}` : `for ${f.buy}`) : 'to the trading account, to be sold there');
+export const gets = (f: Fix) => (f.kind === 'swap' ? (f.minOut != null ? `for at least ${tokens(f.minOut)} ${f.buy}` : f.out != null ? `for about ${tokens(f.out)} ${f.buy}` : `for ${f.buy}`) : 'to the trading account, to be sold there');
 export const isOpen = (f: Fix) => f.status === 'filed' || f.status === 'approved' || f.status === 'drafted';

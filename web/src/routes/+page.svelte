@@ -15,7 +15,7 @@
   import Seats from '$lib/ui/Seats.svelte';
   import Rail, { type Tool } from '$lib/ui/Rail.svelte';
   import Loading from '$lib/ui/Loading.svelte';
-  import { num, usd, hhmm, sig3 } from '$lib/format';
+  import { num, usd, hhmm, sig3, tokens } from '$lib/format';
   import { plain, problemWords } from '$lib/words';
 
   type Reading = { value: number; display: string; at: string; state: string };
@@ -228,7 +228,7 @@
                 <div class="box fix">
                   <div class="lb"><span>Fix to sign</span><span class="chip">{filed ? 'Proposed in Squads' : 'Not proposed yet'}</span></div>
                   {#if sized && s.fix}
-                    <p class="what" class:rise-in={arrived === idx('sized')}>Sell <b>{num(s.fix.sell_amount)} {s.fix.sell_symbol}</b> for at least <b>{num(s.fix.min_received)} {s.fix.buy_symbol}</b>.</p>
+                    <p class="what" class:rise-in={arrived === idx('sized')}>Sell <b>{tokens(s.fix.sell_amount)} {s.fix.sell_symbol}</b> for at least <b>{tokens(s.fix.min_received)} {s.fix.buy_symbol}</b>.</p>
                     {#if saleUsd != null}<p class="sub">Worth about {usd(sig3(saleUsd))}.</p>{/if}
                   {:else}
                     <div class="blank"></div><div class="blank" style="width:62%"></div>

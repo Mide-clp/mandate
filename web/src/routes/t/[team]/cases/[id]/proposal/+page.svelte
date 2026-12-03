@@ -22,7 +22,7 @@
   import Signature from '$lib/ui/Signature.svelte';
   import Help from '$lib/ui/Help.svelte';
   import type { Tool } from '$lib/ui/Rail.svelte';
-  import { num, pct, usd, usd2, hhmm, day, short, sig3 } from '$lib/format';
+  import { num, pct, usd, usd2, hhmm, day, short, sig3, tokens } from '$lib/format';
   import { plain, problemTitle } from '$lib/words';
   import { fixOf, sends, gets } from '$lib/fix';
   import type { GuardCheck, ProposalDetail, RunFull } from '$lib/types';
@@ -139,7 +139,7 @@
             <article class="fx" aria-label="The fix to sign">
               <div class="fx-meta"><span>{filed && filedAt ? `Proposed in Squads at ${hhmm(filedAt)}` : 'Not proposed yet'}</span>{#if open}<StatusPill text={status === 'approved' ? 'Approved' : 'Waiting'} date="{signed} of {need}" kind="pen" />{:else if status === 'executed'}<StatusPill text="Carried out" date={carriedEv ? hhmm(carriedEv.at) : ''} kind="ok" />{:else if status === 'rejected'}<StatusPill text="Rejected" />{:else if status === 'expired'}<StatusPill text="Expired" kind="warn" />{:else}<StatusPill text="Not proposed" kind="ink" />{/if}</div>
               <div class="tray">
-                <div class="kpi"><span class="lab"><Icon name="up" />{fix.kind === 'swap' ? 'You sell' : 'You move'}<Help label="You sell" /></span><span class="v">{num(fix.sellAmount)}<small>{fix.sell}</small></span><span class="s">{#if fix.sellUsd != null}about {usd(sig3(fix.sellUsd))}{/if}</span></div>
+                <div class="kpi"><span class="lab"><Icon name="up" />{fix.kind === 'swap' ? 'You sell' : 'You move'}<Help label="You sell" /></span><span class="v">{tokens(fix.sellAmount)}<small>{fix.sell}</small></span><span class="s">{#if fix.sellUsd != null}about {usd(sig3(fix.sellUsd))}{/if}</span></div>
                 {#if fix.kind === 'swap'}
                   <div class="kpi"><span class="lab"><Icon name="down" />{fix.minOut != null ? 'You get at least' : 'You get about'}<Help label="You get at least" /></span><span class="v">{num(fix.minOut ?? fix.out)}<small>{fix.buy}</small></span><span class="s">{fix.minOut != null ? 'or nothing moves' : 'the minimum is set when it is proposed in Squads'}</span></div>
                 {:else}
@@ -205,9 +205,9 @@
     <div class="below"><div class="two">
       <section class="sheet" aria-label="The transaction"><div class="bar"><span>What moves if this is signed{filed && filedAt ? `, tested at ${hhmm(filedAt)}` : ''}</span>{#if team.treasury?.multisig}<span class="addr">{short(team.treasury.multisig)}</span>{/if}</div>
         <table class="tbl"><thead><tr><th>Account</th><th>Token</th><th class="num">Change<Help label="Change" /></th></tr></thead><tbody>
-          <tr><td>Treasury</td><td>{fix.sell}</td><td class="num">-{num(fix.sellAmount)}</td></tr>
-          {#if fix.kind === 'swap'}<tr><td>Treasury</td><td>{fix.buy}</td><td class="num">{fix.minOut != null ? `at least +${num(fix.minOut)}` : `about +${num(sig3(fix.out ?? 0))}`}</td></tr>
-          {:else}<tr><td>Trading account</td><td>{fix.sell}</td><td class="num">+{num(fix.sellAmount)}</td></tr>{/if}
+          <tr><td>Treasury</td><td>{fix.sell}</td><td class="num">-{tokens(fix.sellAmount)}</td></tr>
+          {#if fix.kind === 'swap'}<tr><td>Treasury</td><td>{fix.buy}</td><td class="num">{fix.minOut != null ? `at least +${tokens(fix.minOut)}` : `about +${num(sig3(fix.out ?? 0))}`}</td></tr>
+          {:else}<tr><td>Trading account</td><td>{fix.sell}</td><td class="num">+{tokens(fix.sellAmount)}</td></tr>{/if}
           <tr><td colspan="3">Everything else: nothing moves</td></tr></tbody></table></section>
       <section class="sheet" aria-label="Where this came from"><div class="bar"><span>Where this came from</span><span></span></div>
         <div class="src">
