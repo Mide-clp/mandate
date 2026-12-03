@@ -111,8 +111,8 @@ test('half-life example: paper default, new serif token, paper-only override, no
   assert.equal(c.status, 0, c.stderr + c.stdout);
 });
 
-test('steward example: paper default, teal accent in both themes, new pane measures', () => {
-  const b = run('steward', '--brand', join(here, 'examples', 'steward.brand.json'));
+test('mandate example: paper default, teal accent in both themes, new pane measures', () => {
+  const b = run('mandate', '--brand', join(here, 'examples', 'mandate.brand.json'));
   assert.equal(b.json.default, 'paper');
   assert.ok(block(b.css, ':root[data-theme="night"]'));
   for (const t of ['paper', 'night']) {
@@ -120,7 +120,7 @@ test('steward example: paper default, teal accent in both themes, new pane measu
     assert.equal(b.json[t].radius.md, '8px');
     assert.equal(b.json[t].layout.evidence, '420px');
   }
-  const c = spawnSync(process.execPath, [contrast, join(b.out, 'tokens.json'), '--brand', join(here, 'examples', 'steward.brand.json')], { encoding: 'utf8' });
+  const c = spawnSync(process.execPath, [contrast, join(b.out, 'tokens.json'), '--brand', join(here, 'examples', 'mandate.brand.json')], { encoding: 'utf8' });
   assert.equal(c.status, 0, c.stderr + c.stdout);
 });
 

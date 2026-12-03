@@ -1,6 +1,6 @@
 # longtail-platform
 
-Shared base for the Long Tail apps (Tare, Half-Life and Steward), taken into each app by `git subtree` under `platform/`.
+Shared base for the Long Tail apps (Tare, Half-Life and Mandate), taken into each app by `git subtree` under `platform/`.
 
 - `design/`: design tokens (DTCG) and the token builder; `design/examples/` has a sample brand file per app. Each app passes its own brand file: `node design/scripts/build-tokens.mjs --brand brand/brand.tokens.json --brand-fonts brand/fonts --out <dir>`.
 - `ui/`: `@platform/ui`, Svelte 5 components styled only through tokens.

@@ -1,11 +1,11 @@
 <!--
   AppMark: an app's mark, the one part of an app's look that is its own. 20 px by default, currentColor, the
   platform's 1.5 px stroke, decorative (the name always sits beside it). Each app brings its own mark as the `mark`
-  snippet: the shapes drawn inside a 24 by 24 viewBox, which inherit the stroke. Tare, Half-Life and Steward each
+  snippet: the shapes drawn inside a 24 by 24 viewBox, which inherit the stroke. Tare, Half-Life and Mandate each
   pass theirs from their own web/src/lib. Built in: the platform's four tiles around a hub (every app on one
   platform), the research app's ledger grid and Meme Desk's candlesticks; any other app without a mark gets a plain
   square.
-  Props: app (an app id such as tare, half-life, steward, or platform), size, mark (optional snippet).
+  Props: app (an app id such as tare, half-life, mandate, or platform), size, mark (optional snippet).
   Example:
     <AppMark app="tare">{#snippet mark()}<path d="M4 12h16M12 4v16" />{/snippet}</AppMark>
 -->
