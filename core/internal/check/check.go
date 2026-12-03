@@ -409,6 +409,14 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 		for _, e := range ev.Events {
 			_, _ = s.Emit(ctx, team.ID, "line_"+e.Kind, fmt.Sprintf("line:%d", l.ID), fmt.Sprintf("§%d %s", l.Number, ev.Sentence))
 		}
+		if ev.State.State == monitor.Holding && l.State != monitor.Holding {
+			if id, err := s.CloseRecovered(ctx, team.ID, l.ID, now); err != nil {
+				return out, err
+			} else if id != 0 {
+				_, _ = s.Emit(ctx, team.ID, "breach_closed", fmt.Sprintf("breach:%d", id),
+					fmt.Sprintf("§%d holds again, so its breach is closed.", l.Number))
+			}
+		}
 		if ev.State.State == monitor.Breached && l.Severity == "act" {
 			id, isNew, err := s.OpenBreach(ctx, team.ID, tr.ID, l.ID, checkID, r.BreachBudgetUSD)
 			if err != nil {

@@ -87,6 +87,39 @@ func TestReplayedChecksBreachLargestPosition(t *testing.T) {
 	if err != nil || len(out.Breaches) != 0 {
 		t.Fatalf("fourth check: %v %v", err, out.Breaches)
 	}
+	// The clause recovers: a looser limit holds at once and the breach closes.
+	pol, _ := s.ActivePolicy(ctx, team.ID)
+	var lines []store.NewLine
+	for _, l := range pol.Lines {
+		nl := store.NewLine{LineID: l.LineID, Metric: l.Metric, Params: l.Params, Op: l.Op, Threshold: l.Threshold, Unit: l.Unit,
+			Sentence: l.Sentence, Severity: l.Severity, ConsecutiveChecks: l.ConsecutiveChecks, MinHours: l.MinHours}
+		if l.Metric == "largest_position_share" {
+			nl.Threshold = 0.60
+		}
+		lines = append(lines, nl)
+	}
+	tr, _ := s.TreasuryOf(ctx, team.ID)
+	if _, err := s.SavePolicy(ctx, team.ID, tr.ID, pol.MonthlyBurnUSD, pol.StableMints, lines, "test"); err != nil {
+		t.Fatal(err)
+	}
+	// The edited clause starts fresh (its limit changed), so mark it breached
+	// as it was, to see the recovery close the breach.
+	if _, err := s.Pool.Exec(ctx, `update mandate.policy_line set state = 'breached', trip_count = 3 where team_id = $1 and line_id = 'largest' and policy_id = (select id from mandate.policy where team_id = $1 and status = 'active')`, team.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Pool.Exec(ctx, `update mandate.breach set policy_line_id = (select id from mandate.policy_line where team_id = $1 and line_id = 'largest' and policy_id = (select id from mandate.policy where team_id = $1 and status = 'active')) where team_id = $1`, team.ID); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(time.Hour)
+	if _, err := r.Run(ctx, team, "scheduled"); err != nil {
+		t.Fatal(err)
+	}
+	var open int
+	_ = s.Pool.QueryRow(ctx, `select count(*) from mandate.breach where team_id = $1 and closed_at is null`, team.ID).Scan(&open)
+	if open != 0 {
+		t.Fatalf("open breaches after recovery = %d, want 0", open)
+	}
+
 	// Watch paused: the check is skipped and says so.
 	if err := s.SetSetting(ctx, team.ID, "pause_watch", true, "test"); err != nil {
 		t.Fatal(err)
