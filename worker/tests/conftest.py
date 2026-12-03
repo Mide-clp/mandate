@@ -22,7 +22,19 @@ def _no_network_prices():
 
 @pytest.fixture
 def settings(tmp_path, monkeypatch):
-    for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY_FILE", "MANDATE_INTERNAL_TOKEN", "MANDATE_INTERNAL_TOKEN_FILE"):
+    for k in ("MANDATE_GEMINI_API_KEY", "MANDATE_INTERNAL_TOKEN", "MANDATE_INTERNAL_TOKEN_FILE"):
         monkeypatch.delenv(k, raising=False)
+    # never the real /run/secrets mount
+    monkeypatch.setenv("MANDATE_GEMINI_API_KEY_FILE", str(tmp_path / "no-such-key-file"))
     from mandate_worker.config import Settings
     return Settings(core_url="http://core.test", work_dir=tmp_path / "work", heartbeat_seconds=0)
+
+
+PLACEHOLDER_KEY = "placeholder-gemini-key-not-real"
+
+
+@pytest.fixture
+def keyed(settings, monkeypatch):
+    """Settings with a placeholder Gemini key in the variable (never sent anywhere real)."""
+    monkeypatch.setenv("MANDATE_GEMINI_API_KEY", PLACEHOLDER_KEY)
+    return settings

@@ -1,30 +1,50 @@
-# Which AI does each job, and its caps (F28). The core seeds the first
-# model policy version from this file; a claimed investigation carries the
-# version it started with, and the worker reads this file only when it does
-# not. For each job the list is in order: the first model, then what to use
-# if it fails with a provider problem. The worker runs Anthropic models only
-# (the Claude Agent SDK loop for the roles, a single call for Ask).
+# Which AI does each job, and its caps (F28). The harness's shape: for each
+# job an ordered list of {provider, model, tier}; the first row whose
+# provider has a key is used, the next one if it fails with a provider
+# problem. The core seeds the first model policy version from this file; a
+# claimed item carries the version it started with.
 #
-# Model ids and prices checked against harness_platform/prices/2026-11-08.1.json;
-# re-check the ids before the first live run.
+# Every role runs on harness_platform's native tool loop (loops/native.py),
+# which reaches Gemini through Google's OpenAI-compatible endpoint. To add a
+# provider later, add its row here and its key in config.py (the native loop
+# also serves DeepSeek).
+#
+# Model ids are the Gemini rows in harness_platform/prices/2026-11-08.1.json,
+# the only Gemini ids the price table prices (an unpriced model is counted at
+# the dearest listed rate):
+#   gemini-3.8-flash  newest and cheapest (0.75 / 3.75 USD per million in/out):
+#                     the analysts and the daily reviewer, which run often.
+#   gemini-3.5-flash  the dearer, "standard" tier in the platform's tier table
+#                     (1.50 / 9.00): the challenger, memo writer, drafter and
+#                     case replier, which weigh both sides. No Gemini Pro id is
+#                     in the price table, so none is named here.
+# Re-check the ids against Google's model list before the first live run.
 
 market:
-  - {provider: anthropic, model: claude-haiku-5-5,  tier: cheap}
+  - {provider: google, model: gemini-3.8-flash, tier: cheap}
 token:
-  - {provider: anthropic, model: claude-haiku-5-5,  tier: cheap}
+  - {provider: google, model: gemini-3.8-flash, tier: cheap}
+reviewer:
+  - {provider: google, model: gemini-3.8-flash, tier: cheap}
 challenger:
-  - {provider: anthropic, model: claude-sonnet-5-5, tier: standard}
+  - {provider: google, model: gemini-3.5-flash, tier: standard}
+  - {provider: google, model: gemini-3.8-flash, tier: cheap}
 memo:
-  - {provider: anthropic, model: claude-sonnet-5-5, tier: standard}
-ask:
-  - {provider: anthropic, model: claude-sonnet-5-5, tier: standard}
+  - {provider: google, model: gemini-3.5-flash, tier: standard}
+  - {provider: google, model: gemini-3.8-flash, tier: cheap}
+drafter:
+  - {provider: google, model: gemini-3.5-flash, tier: standard}
+case:
+  - {provider: google, model: gemini-3.5-flash, tier: standard}
 
-# Caps per session: steps (turns), wall-clock seconds and dollars. The core's
-# daily budget (MANDATE_DAILY_AI_USD) caps the sum; a session never gets more
-# than what is left of it.
+# Caps per session: steps (turns), wall-clock seconds and dollars. Each
+# team's daily budget (GET /internal/controls?team_id=) caps the sum; a
+# session never gets more than what is left of it.
 caps:
   market:     {max_turns: 12, wall_seconds: 300, budget_usd: 0.10}
   token:      {max_turns: 12, wall_seconds: 300, budget_usd: 0.10}
   challenger: {max_turns: 8,  wall_seconds: 300, budget_usd: 0.30}
   memo:       {max_turns: 6,  wall_seconds: 240, budget_usd: 0.30}
-  ask:        {max_turns: 1,  wall_seconds: 120, budget_usd: 0.05}
+  reviewer:   {max_turns: 6,  wall_seconds: 240, budget_usd: 0.10}
+  drafter:    {max_turns: 1,  wall_seconds: 180, budget_usd: 0.20}
+  case:       {max_turns: 1,  wall_seconds: 180, budget_usd: 0.10}

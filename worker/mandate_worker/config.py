@@ -20,11 +20,15 @@ USER_AGENT = "mandate/0.1"
 WORKER_ROOT = Path(os.environ.get("MANDATE_WORKER_ROOT") or Path(__file__).resolve().parents[1])
 
 NO_AI_KEY = "investigation is off: no AI key"
+GEMINI_KEY_FILE = "/run/secrets/gemini_api_key"
+# The providers the worker can run (harness_platform's native tool loop).
+AI_PROVIDERS = ("google",)
 
 
-def _read_secret(env_name: str) -> str | None:
-    """`<env_name>_FILE` first, then `<env_name>`; empty means absent."""
-    path = os.environ.get(f"{env_name}_FILE", "").strip()
+def _read_secret(env_name: str, default_file: str = "") -> str | None:
+    """`<env_name>_FILE` (or `default_file` when that is unset) first, then
+    `<env_name>`; whitespace is trimmed and an empty value means absent."""
+    path = (os.environ.get(f"{env_name}_FILE") or default_file).strip()
     if path:
         try:
             value = Path(path).read_text().strip()
@@ -63,29 +67,30 @@ class Settings:
         default_factory=lambda: Path(os.environ.get("MANDATE_MODEL_POLICY_FILE") or WORKER_ROOT / "config" / "models.yaml"))
     http_seconds: float = field(default_factory=lambda: _float("MANDATE_CORE_HTTP_SECONDS", 30.0))
     tool_seconds: float = field(default_factory=lambda: _float("MANDATE_TOOL_SECONDS", 60.0))
-    # The worker reaches the AI provider and the core, nothing else: the SDK
-    # sandbox's network list stays empty (no Bash runs anyway).
+    # The worker reaches the AI provider and the core, nothing else.
     allowed_domains: list[str] = field(default_factory=list)
-    max_ask_tokens: int = field(default_factory=lambda: _int("MANDATE_ASK_TOKENS", 1500))
 
     @property
     def internal_token(self) -> str | None:
         return _read_secret("MANDATE_INTERNAL_TOKEN")
 
     @property
-    def anthropic_api_key(self) -> str | None:
-        return _read_secret("ANTHROPIC_API_KEY")
+    def gemini_api_key(self) -> str | None:
+        """Read at each use: MANDATE_GEMINI_API_KEY_FILE (default
+        /run/secrets/gemini_api_key), then MANDATE_GEMINI_API_KEY."""
+        return _read_secret("MANDATE_GEMINI_API_KEY", GEMINI_KEY_FILE)
 
-    @property
-    def anthropic_workspace_id(self) -> str | None:
-        return _read_secret("ANTHROPIC_WORKSPACE_ID")
-
-    # Read by harness_platform (oneshot, host.py contract); never configured here.
+    # Read by harness_platform (host.py contract). Only Gemini is wired; a
+    # provider added to config/models.yaml later gets its key here.
     deepseek_api_key = None
-    gemini_api_key = None
+    anthropic_api_key = None
+    anthropic_workspace_id = None
 
     def has_key(self, provider: str) -> bool:
-        return provider == "anthropic" and bool(self.anthropic_api_key)
+        return provider == "google" and bool(self.gemini_api_key)
+
+    def any_key(self) -> bool:
+        return any(self.has_key(p) for p in AI_PROVIDERS)
 
 
 SETTINGS = Settings()

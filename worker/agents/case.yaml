@@ -1,0 +1,11 @@
+name: case
+version: 1
+role: Case replier
+runner: single_shot
+task_class: case
+prompt_file: prompts/case.txt
+tools: []
+output_schema: CaseReply
+max_turns: 1
+budget_share: 0.10
+wall_seconds: 180

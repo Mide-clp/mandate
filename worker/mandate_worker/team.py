@@ -9,68 +9,39 @@ that an attack naming an unknown claim is dropped, and the haircut.
 Restated for two analysts: one may fail and the memo names the gap; both
 failing ends the investigation as failed.
 
-The model loop is swappable: `runner(call)` runs one role's session and
-returns a harness_platform LoopResult. The default is the Claude Agent SDK
-loop; tests pass a fake that needs no key and no network."""
+Many teams: the claim reply names a team_id; every write for the run goes
+through a client scoped to it, and the budget is the team's own.
+
+Each role is one session on runner.Session: harness_platform's native tool
+loop by default (Gemini), a fake in tests."""
 from __future__ import annotations
 
 import asyncio
 import json
 import re
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field, replace
-from decimal import Decimal
-from pathlib import Path
+from dataclasses import dataclass, field
 from typing import Any
 
 from harness_platform import host as platform_host
-from harness_platform import models as platform_models
-from harness_platform.agents import AgentSpec, load_registry
-from harness_platform.loops import LedgerRow, LoopResult
+from harness_platform.agents import AgentSpec, Team as PlatformTeam, load_registry
+from harness_platform.loops import LoopResult
 
 from . import jobs
 from .config import APP_NAME, SETTINGS, WORKER_ROOT, Settings
-from .core_api import CoreAPI
-from .hooks import Audit
-from .host import SHUTDOWN, make_host, session_host
+from .core_api import CoreAPI, team_of
+from .host import SHUTDOWN, make_host
+from .runner import Runner, Session, budget_of, native_runner
 from .schema import Memo
 from .tools import ToolContext
 
-ANALYSTS = ("market", "token")
-ROLES = ("market", "token", "challenger", "memo")
+# The platform's team shape (harness_platform.agents.Team, v0.2): who fans
+# out, who waits for them, who runs last.
+TEAM = PlatformTeam(("market", "token"), "challenger", "memo")
+ANALYSTS = TEAM.researchers
+ROLES = TEAM.roles()
 ROLE_LABELS = {"market": "market analyst", "token": "token analyst", "challenger": "challenger", "memo": "memo writer"}
 FACT_TOKEN = re.compile(r"\{fact:(\d+)\}")
 MAX_ERROR = 500
-
-
-@dataclass
-class RoleCall:
-    """One role's session, as a runner receives it."""
-    role: str
-    spec: AgentSpec
-    model: str
-    system_prompt: str
-    task: str
-    schema_name: str
-    run_dir: Path
-    audit: Audit
-    ctx: ToolContext
-    max_turns: int
-    wall_seconds: int
-    budget_usd: float
-    host: platform_host.Host
-    attempt: int = 1
-
-
-Runner = Callable[[RoleCall], Awaitable[LoopResult]]
-
-
-async def sdk_runner(call: RoleCall) -> LoopResult:
-    """The default runner: harness_platform's Claude Agent SDK loop."""
-    from harness_platform.loops import claude_sdk
-    return await claude_sdk.run(call.model, call.system_prompt, call.task, call.schema_name, call.run_dir, call.audit,
-                                max_turns=call.max_turns, wall_seconds=call.wall_seconds, budget_usd=call.budget_usd,
-                                role=call.role, ctx=call.ctx, tools=call.spec.tools, host=call.host)
 
 
 class Stopped(Exception):
@@ -84,16 +55,6 @@ class Outcome:
     sentence: str
     memo: dict[str, Any] | None = None
     gaps: list[str] = field(default_factory=list)
-
-
-def tokens_of(row: LedgerRow) -> tuple[int, int]:
-    tin = sum(v or 0 for v in (row.uncached_input, row.cache_write_5m, row.cache_write_1h, row.cache_read))
-    return tin, row.output or 0
-
-
-def row_usd(row: LedgerRow) -> float:
-    v = row.cost_usd if row.cost_usd is not None else (row.estimated_usd or Decimal(0))
-    return float(v)
 
 
 def fact_tokens(text: str) -> list[int]:
@@ -121,7 +82,7 @@ def drop_unknown_attacks(attacks: list[dict[str, Any]], claim_ids: set[int]) -> 
 
 
 class Team:
-    def __init__(self, core: CoreAPI, *, runner: Runner = sdk_runner, host: platform_host.Host | None = None,
+    def __init__(self, core: CoreAPI, *, runner: Runner = native_runner, host: platform_host.Host | None = None,
                  settings: Settings | None = None, registry: dict[str, AgentSpec] | None = None,
                  file_policy: dict[str, Any] | None = None, heartbeat_seconds: float | None = None):
         self.core = core
@@ -149,9 +110,9 @@ class Team:
         if missing:
             return Outcome("failed", f"the core gave no session for {', '.join(missing)}")
         policy = jobs.resolve(run.get("model_policy"), self.file_policy)
-        state = _RunState(run=run, run_id=run_id, sessions=sessions, policy=policy)
-        controls = await self.core.controls()
-        state.budget_left = _budget(controls, self.settings)
+        team_id = team_of(claimed, "run")
+        core = self.core.for_team(team_id) if team_id is not None else self.core
+        state = _RunState(run=run, run_id=run_id, sessions=sessions, policy=policy, core=core, team_id=team_id)
         try:
             return await self._run(state)
         except Stopped as exc:
@@ -159,12 +120,12 @@ class Team:
 
     async def _check(self, state: "_RunState") -> None:
         """Between sessions: Stop everything, the Investigate pause, the budget."""
-        controls = await self.core.controls()
+        controls = await state.core.controls()
         if controls.get("killed"):
             raise Stopped("Stop everything is on; the investigation stopped between roles")
         if controls.get("investigate_paused"):
             raise Stopped("Investigate is paused; the investigation stopped between roles")
-        state.budget_left = _budget(controls, self.settings)
+        state.budget_left = budget_of(controls)
         if state.budget_left is not None and state.budget_left <= 0:
             raise Stopped("the day's AI budget is spent; the investigation waits for budget")
 
@@ -239,9 +200,10 @@ class Team:
     # --- the roles ---
 
     async def _analyst(self, state: "_RunState", role: str) -> dict[str, Any] | None:
-        res, audit, used_model = await self._session(state, role, self._analyst_task(state, role))
+        sess = self._session(state, role)
+        res, used_model = await self._run_session(state, sess, self._analyst_task(state, role))
         if not res.ok:
-            await self._finish(state, role, _failed(audit), res.output, res.turns, float(res.counted_usd), used_model,
+            await self._finish(state, role, _failed(sess), res.output, res.turns, float(res.counted_usd), used_model,
                                res.error or "no report")
             return None
         report = dict(res.output or {})
@@ -250,7 +212,7 @@ class Team:
         sent = [{k: c.get(k) for k in ("text", "kind", "supports", "fact_ids", "as_of")} for c in kept]
         dropped_texts = [c.get("text", "") for c in dropped]
         if sent:
-            got = await self.core.post_claims(state.run_id, state.sessions[role]["id"], sent)
+            got = await state.core.post_claims(state.run_id, state.sessions[role]["id"], sent)
             ids = list(got.get("kept") or [])
             core_dropped = int(got.get("dropped") or 0)
             if len(ids) == len(sent):
@@ -270,15 +232,16 @@ class Team:
         return report
 
     async def _challenger(self, state: "_RunState", reports: dict[str, dict[str, Any] | None]) -> dict[str, Any] | None:
-        res, audit, used_model = await self._session(state, "challenger", self._challenger_task(state, reports))
+        sess = self._session(state, "challenger")
+        res, used_model = await self._run_session(state, sess, self._challenger_task(state, reports))
         if not res.ok:
-            await self._finish(state, "challenger", _failed(audit), res.output, res.turns, float(res.counted_usd), used_model,
+            await self._finish(state, "challenger", _failed(sess), res.output, res.turns, float(res.counted_usd), used_model,
                                res.error or "no report")
             return None
         report = dict(res.output or {})
         kept, dropped = drop_unknown_attacks([dict(a) for a in report.get("attacks") or []], set(state.claims))
         if kept:
-            await self.core.post_attacks(state.run_id, [{k: a.get(k) for k in ("claim_id", "verdict", "reason", "fact_ids")}
+            await state.core.post_attacks(state.run_id, [{k: a.get(k) for k in ("claim_id", "verdict", "reason", "fact_ids")}
                                                         for a in kept])
         for a in kept:
             state.run_facts.update(a.get("fact_ids") or [])
@@ -294,16 +257,17 @@ class Team:
         verdict: dict[str, Any] = {}
         memo: dict[str, Any] | None = None
         status = "failed"
+        sess = self._session(state, "memo")
         for attempt in (1, 2):
-            res, audit, used_model = await self._session(state, "memo", task, attempt=attempt, start=(attempt == 1))
+            res, used_model = await self._run_session(state, sess, task, attempt=attempt, start=(attempt == 1))
             turns += res.turns
             spent += float(res.counted_usd)
             if not res.ok:
                 last_error = res.error or "no memo"
-                status = _failed(audit)
+                status = _failed(sess)
                 break
             memo = self._finish_memo(state, res.output or {})
-            verdict = await self.core.post_memo(state.run_id, memo)
+            verdict = await state.core.post_memo(state.run_id, memo)
             if verdict.get("retry") and attempt == 1:
                 unsourced = verdict.get("unsourced") or []
                 lines = "; ".join(f"paragraph {u.get('paragraph')}: \"{u.get('text')}\"" if isinstance(u, dict) else str(u)
@@ -346,76 +310,34 @@ class Team:
 
     # --- one session ---
 
-    async def _session(self, state: "_RunState", role: str, task: str, *, attempt: int = 1,
-                       start: bool = True) -> tuple[LoopResult, Audit, str]:
-        spec = self.registry[role]
-        job = state.policy[role]
-        session = state.sessions[role]
-        sid = int(session["id"])
-        run_dir = self.settings.work_dir / "runs" / str(state.run_id) / f"{role}-{sid}"
-        run_dir.mkdir(parents=True, exist_ok=True)
-        ctx = ToolContext(core=self.core, run_id=state.run_id, session_id=sid, role=role, run_facts=state.run_facts)
-        audit = Audit(self.core, ctx, run_dir)
-        budget = job.budget_usd
-        if state.budget_left is not None:
-            budget = max(0.0, min(budget, state.budget_left))
+    def _session(self, state: "_RunState", role: str) -> Session:
+        sid = int(state.sessions[role]["id"])
+        ctx = ToolContext(core=state.core, run_id=state.run_id, session_id=sid, role=role, run_facts=state.run_facts)
+        return Session(core=state.core, runner=self.runner, host=self.host, settings=self.settings, role=role,
+                       spec=self.registry[role], job=state.policy[role], ctx=ctx,
+                       run_dir=self.settings.work_dir / "runs" / str(state.run_id) / f"{role}-{sid}",
+                       cost_refs={"run_id": state.run_id, "session_id": sid},
+                       heartbeat=lambda: state.core.session_heartbeat(sid), heartbeat_seconds=self.heartbeat_seconds)
+
+    async def _run_session(self, state: "_RunState", sess: Session, task: str, *, attempt: int = 1,
+                           start: bool = True) -> tuple[LoopResult, str]:
+        sid = int(state.sessions[sess.role]["id"])
         if start:
-            await self.core.session_start(sid)
-        models = list(job.models) or ["claude-sonnet-5-5"]
-        res = LoopResult(None, 0, "not run")
-        used = models[0]
-        beat = asyncio.create_task(self._heartbeat(sid))
+            await state.core.session_start(sid)
+        sess.budget_left = state.budget_left
         try:
-            for model in models:
-                used = model
-                call = RoleCall(role=role, spec=spec, model=model, system_prompt=spec.system_prompt, task=task,
-                                schema_name=spec.output_schema, run_dir=run_dir, audit=audit, ctx=ctx,
-                                max_turns=job.max_turns, wall_seconds=job.wall_seconds, budget_usd=budget,
-                                host=session_host(self.host, audit, spec.tools), attempt=attempt)
-                try:
-                    res = await self.runner(call)
-                except SHUTDOWN.Interrupted:
-                    await self._finish(state, role, "interrupted", None, 0, 0.0, model, "the worker stopped")
-                    raise
-                except Exception as exc:
-                    res = LoopResult(None, 0, f"{type(exc).__name__}: {exc}")
-                await self._post_costs(state, role, sid, res.rows)
-                if res.ok or not platform_models.is_provider_outage(res.error):
-                    break
-                print(f"run {state.run_id}: {role} on {model} hit a provider problem; trying the next model", flush=True)
-        finally:
-            beat.cancel()
-        if state.budget_left is not None:
-            state.budget_left -= float(res.counted_usd)
-        if audit.killed and res.ok:
-            # Stop everything came on during the session: its output is not used
-            res = replace(res, output=None, error="Stop everything is on")
-        return res, audit, used
-
-    async def _heartbeat(self, session_id: int) -> None:
-        if self.heartbeat_seconds <= 0:
-            return
-        while True:
-            await asyncio.sleep(self.heartbeat_seconds)
-            try:
-                await self.core.session_heartbeat(session_id)
-            except Exception as exc:
-                print(f"heartbeat for session {session_id} failed: {type(exc).__name__}", flush=True)
-
-    async def _post_costs(self, state: "_RunState", role: str, sid: int, rows: list[LedgerRow]) -> None:
-        for row in rows:
-            tin, tout = tokens_of(row)
-            try:
-                await self.core.post_cost(run_id=state.run_id, session_id=sid, ask_id=None, role=role, model=row.model,
-                                          tokens_in=tin, tokens_out=tout, usd=row_usd(row))
-            except Exception as exc:
-                print(f"run {state.run_id}: a cost row for {role} was not recorded: {type(exc).__name__}: {exc}", flush=True)
+            res, used = await sess.run(task, attempt=attempt)
+        except SHUTDOWN.Interrupted:
+            await self._finish(state, sess.role, "interrupted", None, 0, 0.0, "", "the worker stopped")
+            raise
+        state.budget_left = sess.budget_left
+        return res, used
 
     async def _finish(self, state: "_RunState", role: str, status: str, output: Any, turns: int, cost: float,
                       model: str, error: str | None) -> None:
         sid = int(state.sessions[role]["id"])
         state.sessions[role]["status"] = status
-        await self.core.session_finish(sid, status=status, output=output, turns=turns, cost_usd=cost, model=model,
+        await state.core.session_finish(sid, status=status, output=output, turns=turns, cost_usd=cost, model=model,
                                        error=(error or None) and error[:MAX_ERROR])
 
     # --- the briefs ---
@@ -481,15 +403,10 @@ class _RunState:
     gaps: list[str] = field(default_factory=list)
     could_not_support: list[str] = field(default_factory=list)
     budget_left: float | None = None
+    core: CoreAPI | None = None
+    team_id: Any = None
 
 
-def _failed(audit: Audit) -> str:
+def _failed(sess: Session) -> str:
     """interrupted when Stop everything ended the session, failed otherwise."""
-    return "interrupted" if audit.killed else "failed"
-
-
-def _budget(controls: dict[str, Any], settings: Settings) -> float | None:
-    v = controls.get("budget_left_usd")
-    if isinstance(v, (int, float)) and not isinstance(v, bool):
-        return float(v)
-    return None
+    return "interrupted" if sess.audit is not None and sess.audit.killed else "failed"

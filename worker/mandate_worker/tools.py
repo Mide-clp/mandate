@@ -2,8 +2,15 @@
 
 Every tool is a thin call to POST /internal/tools/{name} on the core: the
 core makes the CoinGecko, chain or store read, records the facts under the
-calling investigation and returns them with their ids. The worker never
-reaches a data source itself.
+calling investigation (or review) and returns them with their ids. The
+worker never reaches a data source itself.
+
+Dispatch is where a step is written down: harness_platform's native tool
+loop calls `dispatch(ctx, name, args)` for every tool call the model makes,
+so each call is recorded with the core before it runs (POST
+/internal/tool_calls), refused when Stop everything is on, when the core
+refuses it or when the guard (policy.refusal) does, and closed after with
+its facts.
 
 Kept from the harness registry: ToolDenied, ToolFailed, FAILURE_REPEATS,
 ToolContext, ToolSpec, REGISTRY, to_openai and dispatch with its failure
@@ -11,12 +18,14 @@ memory (an identical call that failed twice is refused without running)."""
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from .core_api import CoreAPI, CoreError
-from .policy import redact_text
+from .policy import mint_refusal, redact_text, refusal
 
 
 class ToolDenied(Exception):
@@ -31,30 +40,50 @@ class ToolFailed(Exception):
 # An identical request that failed this many times is refused without
 # running it again, with the original error.
 FAILURE_REPEATS = 2
-# How many facts one tool answer shows the model.
 FACTS_SHOWN = 60
 TEXT_CHARS = 2400
+EXCERPT_CHARS = 2000
+
+
+class Switches:
+    """The session's view of Stop everything, read by the native loop
+    between turns as `db.kill_switch_on(ctx.conn)` (synchronous). Set by a
+    step that finds the switch on, and by the session's heartbeat."""
+
+    def __init__(self) -> None:
+        self.killed = False
 
 
 @dataclass
 class ToolContext:
     core: CoreAPI
-    run_id: int | None
-    session_id: int | None
-    ask_id: int | None = None
+    run_id: int | None = None
+    session_id: int | None = None
+    review_id: int | None = None
     role: str = ""
-    # every fact id a tool returned in this investigation (shared by its
-    # sessions in this process), and in this session alone
+    run_dir: Path | None = None
+    # read by the native loop: the kill switch view, its failure memory and tried list, paid side calls
+    conn: Switches = field(default_factory=Switches)
+    # the step recorder (hooks.Audit); None records nothing (unit tests of the registry)
+    audit: Any = None
+    # the role's tools, and for a review the mints it may look at
+    allowed: frozenset[str] | None = None
+    mints: frozenset[str] | None = None
     run_facts: set[int] = field(default_factory=set)
     session_facts: list[int] = field(default_factory=list)
-    # the fact ids of the latest answer per canonical call, for the audit's end row
     by_call: dict[str, list[int]] = field(default_factory=dict)
-    # per session: failed requests (canonical call -> [count, error]) and
-    # every call with its outcome (read by the SDK loop as ctx.tried)
     failures: dict[str, list[Any]] = field(default_factory=dict)
     tried: list[str] = field(default_factory=list)
     memo: dict[str, Any] = field(default_factory=dict)
     side_rows: list[Any] = field(default_factory=list)
+    snapshots: dict[str, str] | None = None
+
+    def refs(self) -> dict[str, Any]:
+        """The caller's ids, as the core's routes take them."""
+        out: dict[str, Any] = {"run_id": self.run_id, "session_id": self.session_id}
+        if self.review_id is not None:
+            out["review_id"] = self.review_id
+        return out
 
 
 @dataclass(frozen=True)
@@ -67,7 +96,7 @@ class ToolSpec:
 
 
 def _obj(props: dict[str, Any] | None = None, required: tuple[str, ...] = ()) -> dict[str, Any]:
-    return {"type": "object", "properties": props or {}, "required": list(required), "additionalProperties": False}
+    return {"type": "object", "properties": props or {}, "required": list(required)}
 
 
 MINT = {"type": "string", "description": "The token's mint address, as given in the brief or returned by vault_holdings"}
@@ -75,10 +104,17 @@ POOL = {"type": "string", "description": "A pool address returned by token_pools
 DAYS = {"type": "integer", "description": "How many days back, 1 to 90 (default 30)"}
 
 
+def fact_line(f: dict[str, Any]) -> str:
+    label = f.get("label") or f.get("name") or "fact"
+    subject = f.get("subject_label") or ""
+    shown = f.get("display") or (f.get("text_value") if f.get("text_value") is not None else f.get("value"))
+    return (f"fact:{f['id']} {label}" + (f" [{subject}]" if subject and subject not in str(label) else "")
+            + f" = {shown} (as of {f.get('as_of') or 'unknown'})")
+
+
 def format_result(name: str, body: dict[str, Any]) -> tuple[str, list[int]]:
     """The model's view of a tool answer: each fact as `fact:<id>` with its
-    label, display and time, then the core's note and the sources. Returns
-    (text, fact ids)."""
+    label, display and time, then the core's note and the sources."""
     facts = [f for f in (body.get("facts") or []) if isinstance(f, dict) and f.get("id") is not None]
     ids: list[int] = []
     lines = [f"{name}: {len(facts)} fact(s). Cite a figure as {{fact:<id>}}; never retype its value."]
@@ -88,13 +124,8 @@ def format_result(name: str, body: dict[str, Any]) -> tuple[str, list[int]]:
         except (TypeError, ValueError):
             continue
         ids.append(fid)
-        if len(ids) > FACTS_SHOWN:
-            continue
-        label = f.get("label") or f.get("name") or "fact"
-        subject = f.get("subject_label") or f.get("subject") or ""
-        shown = f.get("display") or (f.get("text_value") if f.get("text_value") is not None else f.get("value"))
-        lines.append(f"- fact:{fid} {label}" + (f" [{subject}]" if subject and subject not in str(label) else "")
-                     + f" = {shown} (as of {f.get('as_of') or 'unknown'})")
+        if len(ids) <= FACTS_SHOWN:
+            lines.append("- " + fact_line({**f, "id": fid}))
     if len(ids) > FACTS_SHOWN:
         lines.append(f"... {len(ids) - FACTS_SHOWN} more fact(s) not shown")
     text = (body.get("text") or "").strip()
@@ -111,17 +142,15 @@ def format_result(name: str, body: dict[str, Any]) -> tuple[str, list[int]]:
 def _core_tool(name: str) -> Callable[[ToolContext, dict[str, Any]], Awaitable[str]]:
     async def handler(ctx: ToolContext, args: dict[str, Any]) -> str:
         try:
-            body = await ctx.core.tool(name, run_id=ctx.run_id, session_id=ctx.session_id, ask_id=ctx.ask_id, args=args)
+            body = await ctx.core.tool(name, args=args, refs=ctx.refs())
         except CoreError as exc:
-            if exc.status is not None and 400 <= exc.status < 500:
-                raise ToolFailed(str(exc)) from exc
-            raise ToolFailed(f"the core could not answer: {exc}") from exc
+            raise ToolFailed(str(exc) if exc.status else f"the core could not answer: {exc}") from exc
         text, ids = format_result(name, body)
         for i in ids:
             ctx.run_facts.add(i)
             if i not in ctx.session_facts:
                 ctx.session_facts.append(i)
-        ctx.by_call[_call_key(name, args)] = ids
+        ctx.by_call[call_key(name, args)] = ids
         return text
     return handler
 
@@ -150,13 +179,8 @@ def to_openai(names: tuple[str, ...]) -> list[dict[str, Any]]:
             for n in names if n in REGISTRY]
 
 
-def _call_key(name: str, args: dict[str, Any]) -> str:
-    return name + " " + json.dumps(args or {}, sort_keys=True, default=str)
-
-
 def call_key(name: str, args: dict[str, Any]) -> str:
-    """The canonical call, with or without the mcp__data__ prefix."""
-    return _call_key(name.removeprefix("mcp__data__"), args)
+    return name.removeprefix("mcp__data__") + " " + json.dumps(args or {}, sort_keys=True, default=str)
 
 
 def _short(name: str, args: dict[str, Any]) -> str:
@@ -164,23 +188,39 @@ def _short(name: str, args: dict[str, Any]) -> str:
     return redact_text(f"{name}({text[:140]})")
 
 
-async def dispatch(ctx: ToolContext, name: str, args: dict[str, Any]) -> tuple[str, bool]:
-    """Run a tool. Returns (result text, allowed).
-
-    Failure memory: an identical call (same tool, same arguments) that
-    failed FAILURE_REPEATS times in this session is refused without running,
-    with its original error, so a model that keeps retrying costs nothing
-    more than the turn it spends asking."""
+def _declared(name: str, args: dict[str, Any]) -> dict[str, Any]:
+    """Only the arguments the tool declares (Gemini fills an empty object
+    schema with a placeholder field; that never reaches the core)."""
     spec = REGISTRY.get(name)
-    if spec is None:
-        return f"unknown tool {name}", False
-    args = args or {}
-    key = _call_key(name, args)
+    if spec is None or not isinstance(args, dict):
+        return args if isinstance(args, dict) else {}
+    props = spec.parameters.get("properties") or {}
+    return {k: v for k, v in args.items() if k in props}
+
+
+async def dispatch(ctx: ToolContext, name: str, args: dict[str, Any]) -> tuple[str, bool]:
+    """Record, check and run one tool call. Returns (result text, allowed)."""
+    args = _declared(name, args or {})
+    audit = ctx.audit
+    call_id: int | None = None
+    started = time.monotonic()
+    if audit is not None:
+        call_id, why = await audit.begin(name, args)
+        if why is not None:
+            await audit.end(call_id, ok=False, refused_reason=why)
+            ctx.tried.append(f"{_short(name, args)}: refused, {why}")
+            return f"refused: {why}", False
+    why = refusal(name, ctx.allowed) or mint_refusal(args, ctx.mints)
+    key = call_key(name, args)
     seen = ctx.failures.get(key)
-    if seen and seen[0] >= FAILURE_REPEATS:
-        ctx.tried.append(f"{_short(name, args)}: refused, failed {seen[0]} times before")
-        return (f"refused without running: this exact request already failed {seen[0]} times in this session "
-                f"({seen[1]}). Do not repeat it: use another tool, or record the gap under unknowns."), False
+    if why is None and seen and seen[0] >= FAILURE_REPEATS:
+        why = (f"this exact request already failed {seen[0]} times in this session ({seen[1]}); "
+               "use another tool, or record the gap under unknowns")
+    if why is not None:
+        if audit is not None:
+            await audit.end(call_id, ok=False, refused_reason=why)
+        ctx.tried.append(f"{_short(name, args)}: refused, {why}")
+        return f"refused without running: {why}", False
 
     def failed(msg: str) -> None:
         entry = ctx.failures.setdefault(key, [0, msg])
@@ -188,16 +228,21 @@ async def dispatch(ctx: ToolContext, name: str, args: dict[str, Any]) -> tuple[s
         entry[1] = msg[:300]
         ctx.tried.append(f"{_short(name, args)}: {msg[:160]}")
 
+    ok = True
     try:
-        out = await spec.handler(ctx, args)
+        out, allowed = await REGISTRY[name].handler(ctx, args), True
     except ToolDenied as exc:
         failed(f"denied: {exc}")
-        return f"denied: {exc}", False
+        out, allowed, ok = f"denied: {exc}", False, False
     except ToolFailed as exc:
         failed(f"unavailable: {exc}")
-        return f"unavailable: {exc}", True
+        out, allowed, ok = f"unavailable: {exc}", True, False
     except Exception as exc:  # a tool failure is a result, not a crash
         failed(f"error: {type(exc).__name__}: {exc}")
-        return f"error: {type(exc).__name__}: {exc}", True
-    ctx.tried.append(f"{_short(name, args)}: ok")
-    return out, True
+        out, allowed, ok = f"error: {type(exc).__name__}: {exc}", True, False
+    else:
+        ctx.tried.append(f"{_short(name, args)}: ok")
+    if audit is not None:
+        await audit.end(call_id, ok=ok, excerpt=out[:EXCERPT_CHARS], fact_ids=ctx.by_call.get(key, []) if ok else [],
+                        ms=int((time.monotonic() - started) * 1000))
+    return out, allowed

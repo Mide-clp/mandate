@@ -3,14 +3,14 @@ from __future__ import annotations
 
 import asyncio
 
-from fakes import FakeCore, FakeRunner, MINT
+from fakes import MINT, TEAM, FakeCore, FakeRunner
 
 from mandate_worker.team import Team
 
 
 def run_team(core: FakeCore, runner: FakeRunner, settings):
     api = core.api(settings)
-    team = Team(api, runner=runner, settings=settings, file_policy={})
+    team = Team(api, runner=runner, settings=settings)
 
     async def go():
         try:
@@ -20,9 +20,9 @@ def run_team(core: FakeCore, runner: FakeRunner, settings):
     return asyncio.run(go())
 
 
-def test_full_team_writes_claims_attacks_memo_and_costs(settings):
+def test_full_team_writes_claims_attacks_memo_and_costs(keyed):
     core, runner = FakeCore(), FakeRunner()
-    out = run_team(core, runner, settings)
+    out = run_team(core, runner, keyed)
     assert out.status == "done", out.sentence
     roles = [c.role for c in runner.calls]
     assert set(roles[:2]) == {"market", "token"} and roles[2:] == ["challenger", "memo"]
@@ -46,11 +46,16 @@ def test_full_team_writes_claims_attacks_memo_and_costs(settings):
     # the tools went to the core with the run and the session
     name, body = core.tool_hits[0]
     assert body["run_id"] == 27 and body["session_id"] in (11, 12) and body["args"] == {"mint": MINT}
+    # many teams: every write carries the claim's team, and the controls read are that team's
+    assert core.writes and all(b.get("team_id") == TEAM for _, b in core.writes)
+    assert core.control_queries and set(core.control_queries) == {str(TEAM)}
+    # the cost rows name the run and the session
+    assert all(c["run_id"] == 27 and c["session_id"] in (11, 12, 13, 14) for c in core.costs)
 
 
-def test_analysts_run_together_and_challenger_waits_for_both(settings):
+def test_analysts_run_together_and_challenger_waits_for_both(keyed):
     core, runner = FakeCore(), FakeRunner(delay=0.2)
-    out = run_team(core, runner, settings)
+    out = run_team(core, runner, keyed)
     assert out.status == "done"
     t = {(r, e): when for r, e, when in runner.events}
     # both analysts started before either finished
@@ -60,17 +65,17 @@ def test_analysts_run_together_and_challenger_waits_for_both(settings):
     assert t[("memo", "start")] >= t[("challenger", "end")]
 
 
-def test_attack_on_unknown_claim_is_dropped(settings):
+def test_attack_on_unknown_claim_is_dropped(keyed):
     core, runner = FakeCore(), FakeRunner(attack_unknown=True)
-    run_team(core, runner, settings)
+    run_team(core, runner, keyed)
     assert len(core.attacks) == 1
     assert all(a["claim_id"] in core.claims for a in core.attacks)
     assert core.finished[13]["output"]["dropped_attacks"] == 1
 
 
-def test_one_analyst_fails_the_memo_names_the_gap(settings):
+def test_one_analyst_fails_the_memo_names_the_gap(keyed):
     core, runner = FakeCore(), FakeRunner(fail={"token"})
-    out = run_team(core, runner, settings)
+    out = run_team(core, runner, keyed)
     assert out.status == "done"
     assert core.finished[12]["status"] == "failed"
     assert "The token analyst did not finish." in core.memos[0]["gaps"]
@@ -79,16 +84,16 @@ def test_one_analyst_fails_the_memo_names_the_gap(settings):
     assert any(c["role"] == "token" for c in core.costs)
 
 
-def test_both_analysts_fail_the_investigation_fails(settings):
+def test_both_analysts_fail_the_investigation_fails(keyed):
     core, runner = FakeCore(), FakeRunner(fail={"market", "token"})
-    out = run_team(core, runner, settings)
+    out = run_team(core, runner, keyed)
     assert out.status == "failed"
     assert [c.role for c in runner.calls if c.role in ("challenger", "memo")] == []
     assert core.finished[13]["status"] == "failed" and core.finished[14]["status"] == "failed"
     assert core.memos == [] and core.attacks == []
 
 
-def test_resume_skips_sessions_already_done(settings):
+def test_resume_skips_sessions_already_done(keyed):
     done_market = {"role": "market", "summary": "Earlier work.", "unknowns": [], "dropped_claims": [],
                    "claims": [{"id": 701, "text": "Price is {fact:3001}.", "kind": "price", "supports": True,
                                "fact_ids": [3001], "as_of": None}]}
@@ -101,7 +106,7 @@ def test_resume_skips_sessions_already_done(settings):
                               {"id": 14, "role": "memo", "status": "pending"}])
     core.claims = {701: {}, 702: {}}
     runner = FakeRunner(attack_unknown=False)
-    out = run_team(core, runner, settings)
+    out = run_team(core, runner, keyed)
     assert out.status == "done"
     assert [c.role for c in runner.calls] == ["challenger", "memo"]
     assert 11 not in core.started and 12 not in core.started
@@ -111,12 +116,12 @@ def test_resume_skips_sessions_already_done(settings):
     assert core.attacks and core.attacks[0]["claim_id"] == 701
 
 
-def test_memo_retry_once_then_held(settings):
+def test_memo_retry_once_then_held(keyed):
     core = FakeCore(memo_verdicts=[{"ok": False, "retry": True, "unsourced": [{"text": "52%", "paragraph": 1}]},
                                    {"ok": False, "retry": False, "status": "held",
                                     "number_check": {"ok": False, "attempt": 2}}])
     runner = FakeRunner()
-    out = run_team(core, runner, settings)
+    out = run_team(core, runner, keyed)
     assert out.status == "held"
     memo_calls = [c for c in runner.calls if c.role == "memo"]
     assert len(memo_calls) == 2 and len(core.memos) == 2
@@ -125,20 +130,20 @@ def test_memo_retry_once_then_held(settings):
     assert core.finished[14]["status"] == "done"
 
 
-def test_memo_retry_once_then_accepted(settings):
+def test_memo_retry_once_then_accepted(keyed):
     core = FakeCore(memo_verdicts=[{"ok": False, "retry": True, "unsourced": []}, {"ok": True, "status": "done"}])
-    out = run_team(core, FakeRunner(), settings)
+    out = run_team(core, FakeRunner(), keyed)
     assert out.status == "done" and len(core.memos) == 2
 
 
-def test_kill_switch_during_analysts_stops_the_run(settings):
+def test_kill_switch_during_analysts_stops_the_run(keyed):
     core, runner = FakeCore(), FakeRunner()
 
     async def market(call):
         core.controls_body = {**core.controls_body, "killed": True}
         return await FakeRunner.market(runner, call)
     runner.on_role["market"] = market
-    out = run_team(core, runner, settings)
+    out = run_team(core, runner, keyed)
     assert out.status == "stopped"
     assert not any(c.role in ("challenger", "memo") for c in runner.calls)
     assert core.finished[11]["status"] == "interrupted"
@@ -146,15 +151,15 @@ def test_kill_switch_during_analysts_stops_the_run(settings):
     assert refused and "Stop everything" in refused[0]["refused_reason"]
 
 
-def test_paused_before_start_runs_nothing(settings):
+def test_paused_before_start_runs_nothing(keyed):
     core = FakeCore(controls={"killed": False, "investigate_paused": True, "budget_left_usd": 5.0})
     runner = FakeRunner()
-    out = run_team(core, runner, settings)
+    out = run_team(core, runner, keyed)
     assert out.status == "stopped" and runner.calls == []
 
 
-def test_session_budget_never_exceeds_what_is_left_today(settings):
+def test_session_budget_never_exceeds_what_is_left_today(keyed):
     core = FakeCore(controls={"killed": False, "investigate_paused": False, "budget_left_usd": 0.02})
     runner = FakeRunner()
-    run_team(core, runner, settings)
+    run_team(core, runner, keyed)
     assert runner.calls and all(c.budget_usd <= 0.02 for c in runner.calls)

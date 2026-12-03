@@ -1,21 +1,22 @@
 """The worker's side of the platform seam (harness_platform/host.py).
 
-harness_platform owns the Claude Agent SDK loop, the agent registry, the
-model policy walker, the price table and the ledger rows; it imports
-nothing from an app. The worker hands it what it needs as a Host, following
-the meme desk's gateway (DeskLive, make_host):
+harness_platform owns the native tool loop (loops/native.py: OpenAI-style
+function calling, which it uses for Gemini through Google's compatible
+endpoint), the agent registry, the model policy walker, the price table and
+the ledger rows; it imports nothing from an app. The worker hands it what
+it needs as a Host, following the meme desk's gateway (DeskLive, make_host):
 
-- settings: the provider key, read from ANTHROPIC_API_KEY_FILE or
-  ANTHROPIC_API_KEY on every use; allowed_domains (empty);
+- settings: the Gemini key, read at each use (config.py);
 - live: the provider guard (a provider with no key is off);
+- db: kill_switch_on(conn), read by the native loop between turns; `conn`
+  is the session's Switches (tools.py), kept current by its steps and its
+  heartbeat;
 - shutdown: the worker's stop, so a session ends after the turn in flight;
 - tools, data_tool_names: the ten treasury tools (tools.py);
 - schemas: the role shapes (schema.py);
-- sandbox: the permission guard and sandbox settings (policy.py), bound per
-  session to that session's audit so a refusal is recorded;
-- extract_json: the last resort parse of a session's text result;
-- ledger_writer: rows are posted by the team after each session (the SDK
-  reports usage once, at its end), so the writer only collects.
+- extract_json: the last resort parse of a text result;
+- ledger_writer: the team posts each session's rows (LoopResult.rows) to
+  the core after the session, so the writer only satisfies the contract.
 """
 from __future__ import annotations
 
@@ -37,10 +38,10 @@ if importlib.util.find_spec("harness_platform") is None:
 from harness_platform import agents as platform_agents  # noqa: E402
 from harness_platform import host as platform_host  # noqa: E402
 
-from . import policy, schema, tools  # noqa: E402
+from . import schema, tools  # noqa: E402
 from .config import APP_NAME, SETTINGS, WORKER_ROOT, Settings  # noqa: E402
 
-NO_AI = "no AI service is usable for the investigation"
+NO_AI = "no AI service is usable"
 
 # agents.py reads prompt and protocol files under its ROOT (HARNESS_APP_ROOT,
 # /app by default); point it at the worker's own files.
@@ -53,9 +54,8 @@ class ProviderOff(Exception):
 
 class MandateLive:
     """The provider guard (host.py's `live`): a provider is off when its key
-    is not set. The kill switch, the Investigate pause and the daily budget
-    are the core's, read through GET /internal/controls before a run and
-    before every step."""
+    is not set. Stop everything, the pauses and each team's budget are the
+    core's, read through GET /internal/controls."""
 
     ProviderOff = ProviderOff
     NO_AI = NO_AI
@@ -72,10 +72,18 @@ class MandateLive:
         return None if self.settings.has_key(provider) else "no key set"
 
     def all_off(self) -> bool:
-        return not self.settings.has_key("anthropic")
+        return not self.settings.any_key()
 
     def agent_limits(self, name: str, share: float, turns: int, wall: int) -> tuple[float, int, int]:
         return share, turns, wall
+
+
+class SwitchDB:
+    """host.py's `db`: only the kill switch, from the session's Switches."""
+
+    @staticmethod
+    def kill_switch_on(conn: Any) -> bool:
+        return bool(getattr(conn, "killed", False))
 
 
 class Shutdown:
@@ -102,28 +110,8 @@ class Shutdown:
         return None
 
 
-class SessionSandbox:
-    """host.py's `sandbox` for one session: the guard is bound to the
-    session's audit (refusals become end rows) and to the role's tools."""
-
-    ALLOWED_TOOLS = policy.ALLOWED_TOOLS
-    DISALLOWED_TOOLS = policy.DISALLOWED_TOOLS
-
-    def __init__(self, audit: Any = None, allowed: frozenset[str] | None = None):
-        self.audit = audit
-        self.allowed = allowed
-
-    def make_guard(self, run_dir: Path):
-        on_refuse = getattr(self.audit, "guard_refused", None)
-        return policy.make_guard(run_dir, allowed=self.allowed, on_refuse=on_refuse)
-
-    @staticmethod
-    def sandbox_settings() -> dict[str, Any]:
-        return policy.sandbox_settings()
-
-
 def extract_json(text: str) -> dict[str, Any] | None:
-    """The first JSON object in a session's text result, or None."""
+    """The first JSON object in a text result, or None."""
     text = (text or "").strip()
     if text.startswith("```"):
         text = re.sub(r"^```[a-z]*\n?", "", text)
@@ -139,27 +127,18 @@ def extract_json(text: str) -> dict[str, Any] | None:
 
 
 def _collect(conn: Any, run_id: str, row: Any) -> None:
-    """ledger_writer: rows are posted to POST /internal/costs by the team
-    after the session (LoopResult.rows), so nothing is written here."""
+    """ledger_writer: rows are posted to POST /internal/costs after the session."""
     return None
 
 
 SHUTDOWN = Shutdown()
 
 
-def make_host(*, settings: Settings | None = None, live: Any = None, shutdown: Any = None,
-              sandbox: Any = None) -> platform_host.Host:
+def make_host(*, settings: Settings | None = None, live: Any = None, shutdown: Any = None) -> platform_host.Host:
     s = settings or SETTINGS
-    return platform_host.Host(name=f"{APP_NAME} worker", settings=s, live=live or MandateLive(s),
+    return platform_host.Host(name=f"{APP_NAME} worker", settings=s, live=live or MandateLive(s), db=SwitchDB(),
                               shutdown=shutdown or SHUTDOWN, tools=tools, data_tool_names=tools.TOOL_NAMES,
-                              schemas=schema, sandbox=sandbox or SessionSandbox(), extract_json=extract_json,
-                              ledger_writer=_collect)
-
-
-def session_host(base: platform_host.Host, audit: Any, allowed_tools: tuple[str, ...]) -> platform_host.Host:
-    """The base host with the sandbox bound to one session's audit and tools."""
-    allowed = frozenset(f"mcp__data__{n}" for n in allowed_tools)
-    return base.replace(sandbox=SessionSandbox(audit, allowed))
+                              schemas=schema, extract_json=extract_json, ledger_writer=_collect)
 
 
 def start(**kw: Any) -> platform_host.Host:

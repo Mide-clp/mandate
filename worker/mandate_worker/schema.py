@@ -193,10 +193,28 @@ class Memo(BaseModel):
         return self
 
 
-class AskParagraph(BaseModel):
-    n: int
-    text: str = Field(description="Every figure written as {fact:<id>}; no typed numbers")
-    fact_ids: list[int] = Field(default_factory=list)
+# --- F40 Vault review -------------------------------------------------------
+
+Instruction = Literal["nothing", "watch", "look_closer", "propose", "escalate"]
+INSTRUCTIONS: tuple[str, ...] = ("nothing", "watch", "look_closer", "propose", "escalate")
+NOTE_CHARS = 600
+
+
+class ReviewItem(BaseModel):
+    mint: str = Field(description="The holding's mint, exactly as in the digest")
+    instruction: Instruction = Field(description="One of: nothing, watch, look_closer, propose, escalate")
+    note: str = Field(description=f"At most {NOTE_CHARS} characters; every figure as {{fact:<id>}} from the digest")
+    fact_ids: list[int] = Field(default_factory=list, description="Ids of the facts the note cites")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _trim(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            data = dict(data)
+            data["note"] = _cut(data.get("note"), NOTE_CHARS)
+            if isinstance(data.get("instruction"), str):
+                data["instruction"] = data["instruction"].strip().lower().replace(" ", "_")
+        return data
 
     @field_validator("fact_ids", mode="before")
     @classmethod
@@ -204,27 +222,90 @@ class AskParagraph(BaseModel):
         return _ids(v)
 
 
-class AskAnswer(BaseModel):
-    paragraphs: list[AskParagraph] = Field(description="One to four short paragraphs answering the question")
-    could_not_tell: list[str] = Field(default_factory=list, description="What the stored facts could not tell; may be empty")
+class ReviewAnswer(BaseModel):
+    items: list[ReviewItem] = Field(description="One item per holding in the digest")
+
+
+# --- F41 Drafted policy -----------------------------------------------------
+
+class LineInput(BaseModel):
+    """docs/API.md LineInput. The threshold is the one number the drafter
+    writes as a number; its rationale cites the facts it came from."""
+    line_id: str | None = None
+    metric: str = Field(description="One of the metrics given in the brief")
+    params: dict[str, Any] | None = Field(default=None, description="Metric parameters, e.g. {\"mint\": \"...\"}")
+    op: Literal["lt", "lte", "gt", "gte", "eq"]
+    threshold: float = Field(description="The limit, in the metric's unit (a share is a fraction, 0.4 not 40)")
+    unit: str = Field(description="The metric's unit as given in the brief")
+    severity: Literal["act", "warn", "watch"] = "act"
+    consecutive_checks: int = Field(default=3, description="Checks in a row before the clause counts as breached")
+    min_hours: float | None = None
+
+
+class DraftClause(BaseModel):
+    input: LineInput
+    rationale: str = Field(description=f"At most {NOTE_CHARS} characters; every figure as {{fact:<id>}} from the digest")
+    fact_ids: list[int] = Field(default_factory=list, description="Ids of the facts the limit was taken from")
 
     @model_validator(mode="before")
     @classmethod
     def _trim(cls, data: Any) -> Any:
         if isinstance(data, dict):
             data = dict(data)
-            if isinstance(data.get("paragraphs"), list):
-                data["paragraphs"] = data["paragraphs"][:4]
-            if "could_not_tell" in data:
-                data["could_not_tell"] = _cut_list(data["could_not_tell"], MAX_LIST_ITEMS, ITEM_CHARS)
+            data["rationale"] = _cut(data.get("rationale"), NOTE_CHARS)
         return data
+
+    @field_validator("fact_ids", mode="before")
+    @classmethod
+    def _fact_ids(cls, v: Any) -> list[int]:
+        return _ids(v)
+
+
+class DraftAnswer(BaseModel):
+    clauses: list[DraftClause] = Field(description="Between 3 and 10 clauses")
+
+
+# --- F42 Replayed cases -----------------------------------------------------
+
+class CaseReply(BaseModel):
+    action: Decision
+    plan_id: int | None = Field(default=None, description="For propose: the id of one of the given plans; else null")
+    reason: str = Field(description=f"At most {NOTE_CHARS} characters; every figure as {{fact:<id>}} from the case facts")
+    fact_ids: list[int] = Field(default_factory=list, description="Ids of the facts the reason cites")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _trim(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            data = dict(data)
+            data["reason"] = _cut(data.get("reason"), NOTE_CHARS)
+            pid = data.get("plan_id")
+            if isinstance(pid, str):
+                digits = "".join(ch for ch in pid if ch.isdigit())
+                data["plan_id"] = int(digits) if digits else None
+        return data
+
+    @field_validator("fact_ids", mode="before")
+    @classmethod
+    def _fact_ids(cls, v: Any) -> list[int]:
+        return _ids(v)
+
+    @model_validator(mode="after")
+    def _propose_names_a_plan(self) -> "CaseReply":
+        if self.action == "propose" and not self.plan_id:
+            raise ValueError("a propose action must name a plan_id from the given plans")
+        if self.action != "propose":
+            self.plan_id = None
+        return self
 
 
 SCHEMAS: dict[str, type[BaseModel]] = {
     "RoleReport": RoleReport,
     "ChallengerReport": ChallengerReport,
     "Memo": Memo,
-    "AskAnswer": AskAnswer,
+    "ReviewAnswer": ReviewAnswer,
+    "DraftAnswer": DraftAnswer,
+    "CaseReply": CaseReply,
 }
 
 

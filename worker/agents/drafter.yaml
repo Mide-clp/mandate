@@ -1,0 +1,11 @@
+name: drafter
+version: 1
+role: Policy drafter
+runner: single_shot
+task_class: drafter
+prompt_file: prompts/drafter.txt
+tools: []
+output_schema: DraftAnswer
+max_turns: 1
+budget_share: 0.20
+wall_seconds: 180
