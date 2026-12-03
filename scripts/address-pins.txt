@@ -82,3 +82,15 @@ A5TQvB7qQBwVVKuycjjHkodWMHzNMV6mhR6se5Aj7yXt
 # Added 3 Dec 2026: JUP's public mint (the recorded vault's stand-in team token) and a Go identifier fragment.
 JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN
 tTransactionExecuteDiscriminator
+# Added by make record on 3 December 2026: the recorded vault's token mints and their pool accounts.
+23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT
+54Vp27uLaw4wNLo5n7r4fcC6zLamoQc28xBARjss4EUJ
+5ogNiNC1Qv7cDojsGgJnPUBGDfyW1g8n177FGjpi1UQb
+8cMgHPCdGTUxRgxtbBWss47dVK7Qeqi6F6Y4sPmDkatZ
+9XZav5mHCvufoxB9ir9PVXp38Zvu2phwPKWy5Nb63euB
+BZtgQEyS6eXUXicYPHecYQ7PybqodXQMvkjUbP4R8mUU
+C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz
+C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg
+Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE
+Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW
+G2h61aaxmS1QYGaR25BXDh8d9NHjfnE2Yh6WYTvZGXpP

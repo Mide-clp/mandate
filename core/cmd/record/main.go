@@ -8,7 +8,7 @@
 // Answers are cleaned before they are written: every address-shaped string
 // that is not one of the vault's token mints or their pool accounts (top
 // holders' and traders' wallets, transaction ids) becomes a numbered
-// synthetic placeholder, so no person's wallet is published. The addresses
+// placeholder (redacted-N), so no person's wallet is published. The addresses
 // kept are added to scripts/address-pins.txt for make check.
 package main
 
@@ -63,7 +63,9 @@ func (r *recorder) placeholder(a string) string {
 		return p
 	}
 	r.n++
-	p := synth.Addr(fmt.Sprintf("recorded:redacted:%d", r.n))
+	// Not address-shaped (the dash breaks a base58 run), so it can never be
+	// taken for a wallet and needs no pin.
+	p := fmt.Sprintf("redacted-%d", r.n)
 	r.seen[a] = p
 	return p
 }
@@ -308,12 +310,6 @@ func pin(keep map[string]bool, sc synth.Scenario, day string) error {
 			add = append(add, a)
 		}
 	}
-	for i := 1; i <= 500; i++ { // the numbered placeholders
-		a := synth.Addr(fmt.Sprintf("recorded:redacted:%d", i))
-		if !have[a] {
-			add = append(add, a)
-		}
-	}
 	if len(add) == 0 {
 		return nil
 	}
@@ -323,6 +319,6 @@ func pin(keep map[string]bool, sc synth.Scenario, day string) error {
 		return err
 	}
 	defer f.Close()
-	_, err = fmt.Fprintf(f, "# Added by make record on %s: the recorded vault's token mints, their pool accounts and numbered placeholders.\n%s\n", day, strings.Join(add, "\n"))
+	_, err = fmt.Fprintf(f, "# Added by make record on %s: the recorded vault's token mints and their pool accounts.\n%s\n", day, strings.Join(add, "\n"))
 	return err
 }

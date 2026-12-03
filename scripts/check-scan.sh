@@ -25,7 +25,7 @@ files > "$list"
 patterns=(
   'CG-[A-Za-z0-9]{20,}'                      # CoinGecko key
   'AIza[0-9A-Za-z_-]{35}'                    # Google API key
-  'sk-[A-Za-z0-9_-]{20,}'                    # generic secret key
+  'sk-(proj-)?[A-Za-z0-9]{20,}'              # generic secret key
   '-----BEGIN [A-Z ]*PRIVATE KEY-----'
   '[?&](api-key|api_key|apikey)=[A-Za-z0-9-]{16,}'
   '\[ *([0-9]{1,3} *, *){63}[0-9]{1,3} *\]'  # a 64-byte keypair array

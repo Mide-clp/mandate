@@ -1,0 +1,103 @@
+{
+  "data": {
+    "attributes": {
+      "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+      "base_token_price_native_currency": "1.0",
+      "base_token_price_quote_token": "70.65537",
+      "base_token_price_usd": "70.8462286712285",
+      "fdv_usd": "983472327.316596",
+      "locked_liquidity_percentage": null,
+      "market_cap_usd": "984607161.54464",
+      "name": "SOL / USDC",
+      "pool_created_at": "2026-05-01T00:00:06Z",
+      "pool_fee_percentage": null,
+      "pool_name": "SOL / USDC",
+      "price_change_percentage": {
+        "h1": "-0.903",
+        "h24": "-3.405",
+        "h6": "-1.599",
+        "m15": "-0.68",
+        "m30": "-0.993",
+        "m5": "-0.259"
+      },
+      "quote_token_price_base_token": "0.01415320591",
+      "quote_token_price_native_currency": "0.0141532059063593",
+      "quote_token_price_usd": "1.00296616119769681572247955626",
+      "reserve_in_usd": "18738403.3149",
+      "transactions": {
+        "h1": {
+          "buyers": 347,
+          "buys": 1386,
+          "sellers": 416,
+          "sells": 1813,
+          "unique_traders": 614
+        },
+        "h24": {
+          "buyers": 4867,
+          "buys": 37183,
+          "sellers": 5636,
+          "sells": 37774,
+          "unique_traders": 8961
+        },
+        "h6": {
+          "buyers": 1923,
+          "buys": 11219,
+          "sellers": 1692,
+          "sells": 9548,
+          "unique_traders": 2935
+        },
+        "m15": {
+          "buyers": 101,
+          "buys": 319,
+          "sellers": 177,
+          "sells": 562,
+          "unique_traders": 229
+        },
+        "m30": {
+          "buyers": 191,
+          "buys": 702,
+          "sellers": 265,
+          "sells": 930,
+          "unique_traders": 366
+        },
+        "m5": {
+          "buyers": 12,
+          "buys": 25,
+          "sellers": 46,
+          "sells": 92,
+          "unique_traders": 54
+        }
+      },
+      "volume_usd": {
+        "h1": "3223693.47858731",
+        "h24": "69195739.1915508",
+        "h6": "16933167.4144763",
+        "m15": "1028025.38115357",
+        "m30": "1812963.99885888",
+        "m5": "124752.26324005"
+      }
+    },
+    "id": "solana_Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+    "relationships": {
+      "base_token": {
+        "data": {
+          "id": "solana_So11111111111111111111111111111111111111112",
+          "type": "token"
+        }
+      },
+      "dex": {
+        "data": {
+          "id": "orca",
+          "type": "dex"
+        }
+      },
+      "quote_token": {
+        "data": {
+          "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "type": "token"
+        }
+      }
+    },
+    "type": "pool"
+  }
+}

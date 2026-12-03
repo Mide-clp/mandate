@@ -1,0 +1,103 @@
+{
+  "data": {
+    "attributes": {
+      "address": "G2h61aaxmS1QYGaR25BXDh8d9NHjfnE2Yh6WYTvZGXpP",
+      "base_token_price_native_currency": "5.41956330273771",
+      "base_token_price_quote_token": "384.6004312165",
+      "base_token_price_usd": "383.693267602741007170123716529",
+      "fdv_usd": "8057558619.6567",
+      "locked_liquidity_percentage": "0.0",
+      "market_cap_usd": null,
+      "name": "MONERO / USDC",
+      "pool_created_at": "2026-12-01T16:07:24Z",
+      "pool_fee_percentage": null,
+      "pool_name": "MONERO / USDC",
+      "price_change_percentage": {
+        "h1": "-0.303",
+        "h24": "-0.474",
+        "h6": "-0.732",
+        "m15": "-0.262",
+        "m30": "-0.303",
+        "m5": "0"
+      },
+      "quote_token_price_base_token": "0.002600101089",
+      "quote_token_price_native_currency": "0.0140914124448469",
+      "quote_token_price_usd": "0.9977664807375038500073208061",
+      "reserve_in_usd": "8056343506.6526",
+      "transactions": {
+        "h1": {
+          "buyers": 2,
+          "buys": 2,
+          "sellers": 2,
+          "sells": 2,
+          "unique_traders": 2
+        },
+        "h24": {
+          "buyers": 4,
+          "buys": 58,
+          "sellers": 5,
+          "sells": 58,
+          "unique_traders": 5
+        },
+        "h6": {
+          "buyers": 4,
+          "buys": 15,
+          "sellers": 4,
+          "sells": 15,
+          "unique_traders": 4
+        },
+        "m15": {
+          "buyers": 1,
+          "buys": 1,
+          "sellers": 1,
+          "sells": 1,
+          "unique_traders": 1
+        },
+        "m30": {
+          "buyers": 2,
+          "buys": 2,
+          "sellers": 2,
+          "sells": 2,
+          "unique_traders": 2
+        },
+        "m5": {
+          "buyers": 0,
+          "buys": 0,
+          "sellers": 0,
+          "sells": 0,
+          "unique_traders": 0
+        }
+      },
+      "volume_usd": {
+        "h1": "25.0813428311",
+        "h24": "593982.920332028",
+        "h6": "207654.478706242",
+        "m15": "24.6531432426",
+        "m30": "25.0813428311",
+        "m5": "0.0"
+      }
+    },
+    "id": "solana_G2h61aaxmS1QYGaR25BXDh8d9NHjfnE2Yh6WYTvZGXpP",
+    "relationships": {
+      "base_token": {
+        "data": {
+          "id": "solana_redacted-14",
+          "type": "token"
+        }
+      },
+      "dex": {
+        "data": {
+          "id": "raydium-clmm",
+          "type": "dex"
+        }
+      },
+      "quote_token": {
+        "data": {
+          "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "type": "token"
+        }
+      }
+    },
+    "type": "pool"
+  }
+}

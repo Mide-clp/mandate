@@ -1,0 +1,40 @@
+{
+  "data": {
+    "attributes": {
+      "ohlcv_list": [
+        [
+          1796256000,
+          70.47874715668682,
+          71.3598438011916,
+          70.47874715668682,
+          71.17171544730063,
+          114676.57350591815
+        ],
+        [
+          1796169600,
+          72.15227177745008,
+          72.88629737609328,
+          70.47874715668682,
+          70.47874715668682,
+          1790753.8539931087
+        ]
+      ]
+    },
+    "id": "370c0dd3-f972-410d-9706-c5e99eb843f5",
+    "type": "ohlcv_request_response"
+  },
+  "meta": {
+    "base": {
+      "address": "So11111111111111111111111111111111111111112",
+      "coingecko_coin_id": "wrapped-solana",
+      "name": "Wrapped SOL",
+      "symbol": "SOL"
+    },
+    "quote": {
+      "address": "redacted-2090",
+      "coingecko_coin_id": null,
+      "name": "XMR",
+      "symbol": "MONERO"
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "data": {
+    "attributes": {
+      "address": "Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW",
+      "base_token_price_native_currency": "0.00328316034133588",
+      "base_token_price_quote_token": "0.231971136",
+      "base_token_price_usd": "0.231988109718793",
+      "fdv_usd": "1591783027.7414",
+      "locked_liquidity_percentage": null,
+      "market_cap_usd": "770054187.118189",
+      "name": "JUP / USDC",
+      "pool_created_at": "2026-06-16T00:25:35Z",
+      "pool_fee_percentage": null,
+      "pool_name": "JUP / USDC",
+      "price_change_percentage": {
+        "h1": "0.078",
+        "h24": "-3.6",
+        "h6": "-1.407",
+        "m15": "-0.254",
+        "m30": "0.402",
+        "m5": "-0.113"
+      },
+      "quote_token_price_base_token": "4.3108811611",
+      "quote_token_price_native_currency": "0.0141533140643702",
+      "quote_token_price_usd": "1.00057989918763",
+      "reserve_in_usd": "68363.3168",
+      "transactions": {
+        "h1": {
+          "buyers": 99,
+          "buys": 184,
+          "sellers": 48,
+          "sells": 113,
+          "unique_traders": 139
+        },
+        "h24": {
+          "buyers": 820,
+          "buys": 3306,
+          "sellers": 681,
+          "sells": 2833,
+          "unique_traders": 1376
+        },
+        "h6": {
+          "buyers": 171,
+          "buys": 402,
+          "sellers": 160,
+          "sells": 415,
+          "unique_traders": 310
+        },
+        "m15": {
+          "buyers": 81,
+          "buys": 143,
+          "sellers": 3,
+          "sells": 3,
+          "unique_traders": 84
+        },
+        "m30": {
+          "buyers": 97,
+          "buys": 176,
+          "sellers": 31,
+          "sells": 54,
+          "unique_traders": 121
+        },
+        "m5": {
+          "buyers": 34,
+          "buys": 66,
+          "sellers": 0,
+          "sells": 0,
+          "unique_traders": 34
+        }
+      },
+      "volume_usd": {
+        "h1": "46719.2497356376",
+        "h24": "824392.839311183",
+        "h6": "80708.3039956133",
+        "m15": "38876.2445401922",
+        "m30": "44116.3920156516",
+        "m5": "4458.6139208136"
+      }
+    },
+    "id": "solana_Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW",
+    "relationships": {
+      "base_token": {
+        "data": {
+          "id": "solana_JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+          "type": "token"
+        }
+      },
+      "dex": {
+        "data": {
+          "id": "zerofi",
+          "type": "dex"
+        }
+      },
+      "quote_token": {
+        "data": {
+          "id": "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "type": "token"
+        }
+      }
+    },
+    "type": "pool"
+  }
+}

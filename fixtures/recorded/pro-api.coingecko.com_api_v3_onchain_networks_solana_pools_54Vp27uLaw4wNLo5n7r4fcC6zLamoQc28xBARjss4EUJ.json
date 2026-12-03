@@ -1,0 +1,103 @@
+{
+  "data": {
+    "attributes": {
+      "address": "54Vp27uLaw4wNLo5n7r4fcC6zLamoQc28xBARjss4EUJ",
+      "base_token_price_native_currency": "0.000100219534592079",
+      "base_token_price_quote_token": "0.007106509951",
+      "base_token_price_usd": "0.00712841605617730430redacted-110709801262",
+      "fdv_usd": "63267443.9594606",
+      "locked_liquidity_percentage": null,
+      "market_cap_usd": "13459439.1652317",
+      "name": "ANTFUN / USDT",
+      "pool_created_at": "2026-07-10T04:29:57Z",
+      "pool_fee_percentage": null,
+      "pool_name": "ANTFUN / USDT",
+      "price_change_percentage": {
+        "h1": "-0.232",
+        "h24": "-5.46",
+        "h6": "-0.326",
+        "m15": "0.334",
+        "m30": "0.583",
+        "m5": "0.479"
+      },
+      "quote_token_price_base_token": "140.7160486417",
+      "quote_token_price_native_currency": "0.0141024969045039",
+      "quote_token_price_usd": "1.002480142767052460405055961347362821315838359092699914945862",
+      "reserve_in_usd": "9298961.6479",
+      "transactions": {
+        "h1": {
+          "buyers": 65,
+          "buys": 207,
+          "sellers": 47,
+          "sells": 101,
+          "unique_traders": 86
+        },
+        "h24": {
+          "buyers": 439,
+          "buys": 2486,
+          "sellers": 574,
+          "sells": 1405,
+          "unique_traders": 834
+        },
+        "h6": {
+          "buyers": 153,
+          "buys": 703,
+          "sellers": 173,
+          "sells": 440,
+          "unique_traders": 271
+        },
+        "m15": {
+          "buyers": 30,
+          "buys": 75,
+          "sellers": 22,
+          "sells": 29,
+          "unique_traders": 42
+        },
+        "m30": {
+          "buyers": 43,
+          "buys": 112,
+          "sellers": 31,
+          "sells": 55,
+          "unique_traders": 58
+        },
+        "m5": {
+          "buyers": 9,
+          "buys": 10,
+          "sellers": 4,
+          "sells": 4,
+          "unique_traders": 12
+        }
+      },
+      "volume_usd": {
+        "h1": "6780.1820232714",
+        "h24": "369974.476566039",
+        "h6": "33972.6313477814",
+        "m15": "2266.6354780596",
+        "m30": "3440.2740903045",
+        "m5": "214.5115830079"
+      }
+    },
+    "id": "solana_54Vp27uLaw4wNLo5n7r4fcC6zLamoQc28xBARjss4EUJ",
+    "relationships": {
+      "base_token": {
+        "data": {
+          "id": "solana_redacted-668",
+          "type": "token"
+        }
+      },
+      "dex": {
+        "data": {
+          "id": "meteora",
+          "type": "dex"
+        }
+      },
+      "quote_token": {
+        "data": {
+          "id": "solana_Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+          "type": "token"
+        }
+      }
+    },
+    "type": "pool"
+  }
+}

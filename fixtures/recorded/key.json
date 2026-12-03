@@ -1,0 +1,7 @@
+{
+  "plan": "Other",
+  "rate_limit_request_per_minute": 500,
+  "monthly_call_credit": 500000,
+  "current_total_monthly_calls": 1485,
+  "current_remaining_monthly_calls": 498515
+}

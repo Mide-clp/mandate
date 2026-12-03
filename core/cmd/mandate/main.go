@@ -160,7 +160,7 @@ func mode(replay bool, dir, label string) api.Mode {
 		if label == "recorded" {
 			on := recordedOn(dir)
 			m.RecordedOn = &on
-			b = "Recorded on " + on + ". Nothing here is live; nothing is signed or sent."
+			b = "Recorded on " + on + ". Prices are CoinGecko's answers from that day; the vault is made up. Nothing here is live; nothing is signed or sent."
 			m.Reason = "No CoinGecko key is set, so " + app.Name + " replays answers recorded on " + on + "."
 		}
 		m.Banner = &b

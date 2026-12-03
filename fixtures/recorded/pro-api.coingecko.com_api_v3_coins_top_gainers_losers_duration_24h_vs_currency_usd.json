@@ -1,0 +1,606 @@
+{
+  "top_gainers": [
+    {
+      "id": "ritual",
+      "image": "https://coin-images.coingecko.com/coins/images/102179818/original/ritual.jpg?1793166091",
+      "market_cap_rank": 92,
+      "name": "Ritual",
+      "symbol": "RITUAL",
+      "usd": 0.27879070087748736,
+      "usd_24h_change": 1175.1793612193512,
+      "usd_24h_vol": 303424520.60385484
+    },
+    {
+      "id": "memecoin-2",
+      "image": "https://coin-images.coingecko.com/coins/images/32528/original/memecoin_%282%29.png?1698912168",
+      "market_cap_rank": 463,
+      "name": "Memecoin",
+      "symbol": "meme",
+      "usd": 0.0006098853570119565,
+      "usd_24h_change": 110.6612136441488,
+      "usd_24h_vol": 165831790.09402272
+    },
+    {
+      "id": "stonk-3",
+      "image": "https://coin-images.coingecko.com/coins/images/102175239/original/tscmgapqpfx5j4hu8gbs3aj85s7a.?1785895603",
+      "market_cap_rank": 395,
+      "name": "STONK",
+      "symbol": "STONK",
+      "usd": 0.06566340548725536,
+      "usd_24h_change": 64.23212311313644,
+      "usd_24h_vol": 28947082.788658492
+    },
+    {
+      "id": "river",
+      "image": "https://coin-images.coingecko.com/coins/images/69318/original/river-token.png?1758523089",
+      "market_cap_rank": 416,
+      "name": "River",
+      "symbol": "river",
+      "usd": 1.1542129271256663,
+      "usd_24h_change": 51.62839697677835,
+      "usd_24h_vol": 33741549.06425472
+    },
+    {
+      "id": "qanplatform",
+      "image": "https://coin-images.coingecko.com/coins/images/15977/original/qanx.png?1696515591",
+      "market_cap_rank": 689,
+      "name": "QANplatform",
+      "symbol": "qanx",
+      "usd": 0.013336248875429797,
+      "usd_24h_change": 41.20485633598652,
+      "usd_24h_vol": 3069846.9701809636
+    },
+    {
+      "id": "tacit-token",
+      "image": "https://coin-images.coingecko.com/coins/images/102180330/original/tac-logo.png?1795054885",
+      "market_cap_rank": 632,
+      "name": "Tacit Token",
+      "symbol": "tac",
+      "usd": 1.3016929642874941,
+      "usd_24h_change": 37.13918781976173,
+      "usd_24h_vol": 410415.6724138733
+    },
+    {
+      "id": "billions-network",
+      "image": "https://coin-images.coingecko.com/coins/images/68464/original/billions.png?1755828007",
+      "market_cap_rank": 924,
+      "name": "Billions Network",
+      "symbol": "bill",
+      "usd": 0.0057096876076550875,
+      "usd_24h_change": 35.49157857979457,
+      "usd_24h_vol": 17944895.0673478
+    },
+    {
+      "id": "marscoin-4",
+      "image": "https://coin-images.coingecko.com/coins/images/102175246/original/1000299474.png?1785934648",
+      "market_cap_rank": 421,
+      "name": "MarsCoin",
+      "symbol": "marscoin",
+      "usd": 0.0460282718303942,
+      "usd_24h_change": 34.82031216822365,
+      "usd_24h_vol": 35773041.18994047
+    },
+    {
+      "id": "wojak-8",
+      "image": "https://coin-images.coingecko.com/coins/images/102180396/original/f14_6-yP_400x400.png?1795407773",
+      "market_cap_rank": 679,
+      "name": "wojak",
+      "symbol": "wojak",
+      "usd": 0.02297950443183901,
+      "usd_24h_change": 33.39656054391771,
+      "usd_24h_vol": 1422055.464212222
+    },
+    {
+      "id": "quantus",
+      "image": "https://coin-images.coingecko.com/coins/images/102171910/original/Token_Icon.png?1791345433",
+      "market_cap_rank": 990,
+      "name": "Quantus",
+      "symbol": "QTC",
+      "usd": 32.41840603081595,
+      "usd_24h_change": 27.013980444223584,
+      "usd_24h_vol": 1631516.7147154494
+    },
+    {
+      "id": "anonymous-cat",
+      "image": "https://coin-images.coingecko.com/coins/images/102176753/original/zcat.webp?1788637007",
+      "market_cap_rank": 677,
+      "name": "Anonymous Cat",
+      "symbol": "zcat",
+      "usd": 0.023224572373331788,
+      "usd_24h_change": 24.00747743990945,
+      "usd_24h_vol": 1723903.8505657148
+    },
+    {
+      "id": "artificial-inu-3",
+      "image": "https://coin-images.coingecko.com/coins/images/102176647/original/5ou9sb7h478ezv28urbjpzf1fl3e.?1788401429",
+      "market_cap_rank": 702,
+      "name": "Artificial Inu",
+      "symbol": "AI",
+      "usd": 0.022351937910941973,
+      "usd_24h_change": 23.617381634198665,
+      "usd_24h_vol": 2369112.292612676
+    },
+    {
+      "id": "ape-and-pepe",
+      "image": "https://coin-images.coingecko.com/coins/images/39614/original/APEPE_200.png?1723142351",
+      "market_cap_rank": 111,
+      "name": "Ape and Pepe",
+      "symbol": "apepe",
+      "usd": 0.0000017539543862669147,
+      "usd_24h_change": 16.48145114159172,
+      "usd_24h_vol": 20332980.85945848
+    },
+    {
+      "id": "playnance",
+      "image": "https://coin-images.coingecko.com/coins/images/102172701/original/playnance_g_logo.jpg?1774965803",
+      "market_cap_rank": 644,
+      "name": "Playnance",
+      "symbol": "gcoin",
+      "usd": 0.000999649286527535,
+      "usd_24h_change": 16.41720069958412,
+      "usd_24h_vol": 104404.49933924328
+    },
+    {
+      "id": "quantum-resistant-ledger",
+      "image": "https://coin-images.coingecko.com/coins/images/700/original/qrl-logo.png?1763796842",
+      "market_cap_rank": 248,
+      "name": "Quantum Resistant Ledger",
+      "symbol": "qrl",
+      "usd": 1.1802461076680228,
+      "usd_24h_change": 16.068951478067305,
+      "usd_24h_vol": 62733.371286054055
+    },
+    {
+      "id": "useless-3",
+      "image": "https://coin-images.coingecko.com/coins/images/55684/original/coingeckoupdate.png?1755203747",
+      "market_cap_rank": 234,
+      "name": "Useless Coin",
+      "symbol": "USELESS",
+      "usd": 0.10373698584934597,
+      "usd_24h_change": 14.566916177411638,
+      "usd_24h_vol": 15878548.818295917
+    },
+    {
+      "id": "spacecoin-2",
+      "image": "https://coin-images.coingecko.com/coins/images/68297/original/download.png?1755286383",
+      "market_cap_rank": 420,
+      "name": "Spacecoin",
+      "symbol": "space",
+      "usd": 0.006723634768112507,
+      "usd_24h_change": 13.065707904251656,
+      "usd_24h_vol": 8681933.095320828
+    },
+    {
+      "id": "cash-cat",
+      "image": "https://coin-images.coingecko.com/coins/images/102174280/original/cashcat-logo.jpg?1782922765",
+      "market_cap_rank": 352,
+      "name": "Cash Cat",
+      "symbol": "CASHCAT",
+      "usd": 0.06006138876580737,
+      "usd_24h_change": 12.722227003622821,
+      "usd_24h_vol": 16206390.697209511
+    },
+    {
+      "id": "south-korea-bull-3x-etf-bstocks-tokenized-stock",
+      "image": "https://coin-images.coingecko.com/coins/images/102174771/original/korub.png?1784798671",
+      "market_cap_rank": 493,
+      "name": "South Korea Bull 3X ETF (bStocks Tokenized ETF)",
+      "symbol": "KORUB",
+      "usd": 8.59591367478516,
+      "usd_24h_change": 12.430875010855381,
+      "usd_24h_vol": 28974465.890150588
+    },
+    {
+      "id": "sahara-ai",
+      "image": "https://coin-images.coingecko.com/coins/images/66681/original/Token_Logo_3x.png?1750362133",
+      "market_cap_rank": 686,
+      "name": "Sahara AI",
+      "symbol": "sahara",
+      "usd": 0.005052836329737607,
+      "usd_24h_change": 11.459921472452027,
+      "usd_24h_vol": 41248881.22808594
+    },
+    {
+      "id": "axis-robotics",
+      "image": "https://coin-images.coingecko.com/coins/images/102178869/original/axisrobotics.png?1790578974",
+      "market_cap_rank": 967,
+      "name": "Axis Robotics",
+      "symbol": "axis",
+      "usd": 0.07647866440071456,
+      "usd_24h_change": 11.295135553307944,
+      "usd_24h_vol": 6307829.245229206
+    },
+    {
+      "id": "credible-finance",
+      "image": "https://coin-images.coingecko.com/coins/images/102174637/original/credible-finance.png?1784316427",
+      "market_cap_rank": 845,
+      "name": "Credible Finance",
+      "symbol": "CRED",
+      "usd": 0.7135940897663254,
+      "usd_24h_change": 10.751580113907222,
+      "usd_24h_vol": 98057.01643474493
+    },
+    {
+      "id": "dogs-2",
+      "image": "https://coin-images.coingecko.com/coins/images/39699/original/dogs_logo_200x200.png?1723687163",
+      "market_cap_rank": 932,
+      "name": "Dogs",
+      "symbol": "dogs",
+      "usd": 0.000026154310017916094,
+      "usd_24h_change": 10.02552140782884,
+      "usd_24h_vol": 16452217.675921027
+    },
+    {
+      "id": "cheems-token",
+      "image": "https://coin-images.coingecko.com/coins/images/30376/original/Hg4_Lhbg_400x400.jpg?1696529270",
+      "market_cap_rank": 329,
+      "name": "Cheems Token",
+      "symbol": "cheems",
+      "usd": 3.182745560560255e-7,
+      "usd_24h_change": 10.008576852488172,
+      "usd_24h_vol": 723336.9319137542
+    },
+    {
+      "id": "aurora-near",
+      "image": "https://coin-images.coingecko.com/coins/images/20582/original/aurora.jpeg?1696519989",
+      "market_cap_rank": 637,
+      "name": "Aurora",
+      "symbol": "aurora",
+      "usd": 0.03349054116876399,
+      "usd_24h_change": 9.968660174582,
+      "usd_24h_vol": 1864478.7125894153
+    },
+    {
+      "id": "unitas",
+      "image": "https://coin-images.coingecko.com/coins/images/71531/original/Logo_Mark_200.png?1772722048",
+      "market_cap_rank": 369,
+      "name": "Unitas",
+      "symbol": "UP",
+      "usd": 0.2550317372254502,
+      "usd_24h_change": 9.56882255904905,
+      "usd_24h_vol": 6819667.435429342
+    },
+    {
+      "id": "aria-ai",
+      "image": "https://coin-images.coingecko.com/coins/images/68392/original/aria.png?1755601564",
+      "market_cap_rank": 456,
+      "name": "Aria.AI",
+      "symbol": "aria",
+      "usd": 0.22126431138685146,
+      "usd_24h_change": 9.427914569179974,
+      "usd_24h_vol": 20585057.623674933
+    },
+    {
+      "id": "felysyum",
+      "image": "https://coin-images.coingecko.com/coins/images/66984/original/output-onlinepngtools_%283%29.png?1751468482",
+      "market_cap_rank": 645,
+      "name": "Felysyum",
+      "symbol": "fely",
+      "usd": 0.5716650684703863,
+      "usd_24h_change": 9.187999171382222,
+      "usd_24h_vol": 1328505.948526126
+    },
+    {
+      "id": "manta-network",
+      "image": "https://coin-images.coingecko.com/coins/images/34289/original/manta.jpg?1704468717",
+      "market_cap_rank": 810,
+      "name": "Manta Network",
+      "symbol": "manta",
+      "usd": 0.035616182510140974,
+      "usd_24h_change": 9.080109328080965,
+      "usd_24h_vol": 6299474.897102943
+    },
+    {
+      "id": "gm-3",
+      "image": "https://coin-images.coingecko.com/coins/images/102174460/original/gm.png?1783693869",
+      "market_cap_rank": 731,
+      "name": "gm",
+      "symbol": "SN28",
+      "usd": 4.522880023952296,
+      "usd_24h_change": 8.631707991388193,
+      "usd_24h_vol": 589527.456429446
+    }
+  ],
+  "top_losers": [
+    {
+      "id": "montra",
+      "image": "https://coin-images.coingecko.com/coins/images/102180229/original/st6grkdkm0fx087ncvl4r36uucre.?1794416502",
+      "market_cap_rank": 828,
+      "name": "Montra",
+      "symbol": "MONTRA",
+      "usd": 0.01862963417370314,
+      "usd_24h_change": -36.512400195368656,
+      "usd_24h_vol": 4583672.421704905
+    },
+    {
+      "id": "euler",
+      "image": "https://coin-images.coingecko.com/coins/images/26149/original/Coingecko_logo_%281%29.png?1706026067",
+      "market_cap_rank": 688,
+      "name": "Euler",
+      "symbol": "eul",
+      "usd": 0.9442964202057027,
+      "usd_24h_change": -27.30116849187414,
+      "usd_24h_vol": 13082500.256309045
+    },
+    {
+      "id": "manadia",
+      "image": "https://coin-images.coingecko.com/coins/images/102172975/original/manadia-1_%282%29.png?1776925950",
+      "market_cap_rank": 406,
+      "name": "Manadia",
+      "symbol": "umxm",
+      "usd": 0.0011592588308734335,
+      "usd_24h_change": -26.569824475378322,
+      "usd_24h_vol": 1321300.7747213598
+    },
+    {
+      "id": "apecoin",
+      "image": "https://coin-images.coingecko.com/coins/images/24383/original/APECOIN.png?1756551529",
+      "market_cap_rank": 362,
+      "name": "ApeCoin",
+      "symbol": "ape",
+      "usd": 0.056333684868777,
+      "usd_24h_change": -20.61353192864699,
+      "usd_24h_vol": 85797618.56941679
+    },
+    {
+      "id": "capybobo",
+      "image": "https://coin-images.coingecko.com/coins/images/70731/original/pybobo.png?1763353316",
+      "market_cap_rank": 373,
+      "name": "Capybobo",
+      "symbol": "pybobo",
+      "usd": 0.0003592901103842996,
+      "usd_24h_change": -14.316755796074565,
+      "usd_24h_vol": 930481.4432508843
+    },
+    {
+      "id": "elsa",
+      "image": "https://coin-images.coingecko.com/coins/images/71623/original/Red_circle_white_logo_512x512_%281%29.png?1768570174",
+      "market_cap_rank": 584,
+      "name": "HeyElsa",
+      "symbol": "elsa",
+      "usd": 0.0921265759135526,
+      "usd_24h_change": -12.223493503477755,
+      "usd_24h_vol": 28299229.700084098
+    },
+    {
+      "id": "world-liberty-financial",
+      "image": "https://coin-images.coingecko.com/coins/images/50767/original/wlfi.png?1756438915",
+      "market_cap_rank": 114,
+      "name": "World Liberty Financial",
+      "symbol": "WLFI",
+      "usd": 0.013029073803169824,
+      "usd_24h_change": -11.569088511583725,
+      "usd_24h_vol": 65765402.22524044
+    },
+    {
+      "id": "kinetiq",
+      "image": "https://coin-images.coingecko.com/coins/images/70252/original/kntq.png?1761279547",
+      "market_cap_rank": 259,
+      "name": "Kinetiq",
+      "symbol": "kntq",
+      "usd": 0.23009853424607818,
+      "usd_24h_change": -11.525588090869709,
+      "usd_24h_vol": 26824175.94202099
+    },
+    {
+      "id": "sosovalue",
+      "image": "https://coin-images.coingecko.com/coins/images/53919/original/soso.jpg?1737717378",
+      "market_cap_rank": 244,
+      "name": "SoSoValue",
+      "symbol": "SOSO",
+      "usd": 0.25886763064543455,
+      "usd_24h_change": -11.268143321863056,
+      "usd_24h_vol": 3408451.827685942
+    },
+    {
+      "id": "impossible-cloud-network-token",
+      "image": "https://coin-images.coingecko.com/coins/images/55484/original/ICNT_token_%281%29_%281%29.png?1751614146",
+      "market_cap_rank": 342,
+      "name": "Impossible Cloud Network Token",
+      "symbol": "ICNT",
+      "usd": 0.24433705354969923,
+      "usd_24h_change": -11.04266486491159,
+      "usd_24h_vol": 4064434.6018135534
+    },
+    {
+      "id": "pearl-2",
+      "image": "https://coin-images.coingecko.com/coins/images/102173580/original/pearl.png?1780324634",
+      "market_cap_rank": 89,
+      "name": "Pearl",
+      "symbol": "Pearl",
+      "usd": 1.4697786346157533,
+      "usd_24h_change": -10.872117343558507,
+      "usd_24h_vol": 16829776.051230084
+    },
+    {
+      "id": "velvet",
+      "image": "https://coin-images.coingecko.com/coins/images/67194/original/velvet.jpg?1752054592",
+      "market_cap_rank": 446,
+      "name": "Velvet",
+      "symbol": "velvet",
+      "usd": 0.08759997904229755,
+      "usd_24h_change": -10.79918849205217,
+      "usd_24h_vol": 4212627.211795342
+    },
+    {
+      "id": "antfun",
+      "image": "https://coin-images.coingecko.com/coins/images/102174619/original/antfun_logo_200x200_transparent.png?1784200901",
+      "market_cap_rank": 935,
+      "name": "AntFun",
+      "symbol": "antfun",
+      "usd": 0.007105035576979894,
+      "usd_24h_change": -9.855539332639173,
+      "usd_24h_vol": 561996.0611548665
+    },
+    {
+      "id": "utya",
+      "image": "https://coin-images.coingecko.com/coins/images/37227/original/photo_2024-04-15_18.03.55.jpeg?1713776606",
+      "market_cap_rank": 681,
+      "name": "Utya",
+      "symbol": "utya",
+      "usd": 0.022766413091412228,
+      "usd_24h_change": -9.83934575900327,
+      "usd_24h_vol": 371913.76917992375
+    },
+    {
+      "id": "terra-luna",
+      "image": "https://coin-images.coingecko.com/coins/images/8284/original/01_LunaClassic_color.png?1696508486",
+      "market_cap_rank": 144,
+      "name": "Terra Luna Classic",
+      "symbol": "lunc",
+      "usd": 0.000041590812941697,
+      "usd_24h_change": -9.462553891378533,
+      "usd_24h_vol": 7193473.258578811
+    },
+    {
+      "id": "surplus-intelligence",
+      "image": "https://coin-images.coingecko.com/coins/images/102173622/original/image2.png?1780503707",
+      "market_cap_rank": 855,
+      "name": "Surplus intelligence",
+      "symbol": "surplus",
+      "usd": 0.00015914394566925378,
+      "usd_24h_change": -8.591363202225521,
+      "usd_24h_vol": 773783.7992472666
+    },
+    {
+      "id": "falcon-finance-ff",
+      "image": "https://coin-images.coingecko.com/coins/images/69121/original/ff.png?1757573403",
+      "market_cap_rank": 121,
+      "name": "Falcon Finance",
+      "symbol": "FF",
+      "usd": 0.08210684320445852,
+      "usd_24h_change": -8.340562024310316,
+      "usd_24h_vol": 6135358.110675193
+    },
+    {
+      "id": "meet48",
+      "image": "https://coin-images.coingecko.com/coins/images/66490/original/meet48.jpg?1749563372",
+      "market_cap_rank": 418,
+      "name": "MEET48",
+      "symbol": "idol",
+      "usd": 0.020286852185994155,
+      "usd_24h_change": -8.159414780590646,
+      "usd_24h_vol": 2316839.2816923223
+    },
+    {
+      "id": "extended-2",
+      "image": "https://coin-images.coingecko.com/coins/images/102179927/original/extended.png?1793359432",
+      "market_cap_rank": 477,
+      "name": "Extended",
+      "symbol": "xten",
+      "usd": 0.1262124093591448,
+      "usd_24h_change": -8.129516680637227,
+      "usd_24h_vol": 4876948.211042598
+    },
+    {
+      "id": "aelf",
+      "image": "https://coin-images.coingecko.com/coins/images/1371/original/aelf-logo.png?1696502429",
+      "market_cap_rank": 491,
+      "name": "aelf",
+      "symbol": "elf",
+      "usd": 0.043671080013097316,
+      "usd_24h_change": -8.058064627342587,
+      "usd_24h_vol": 156344.1687593881
+    },
+    {
+      "id": "layerzero",
+      "image": "https://coin-images.coingecko.com/coins/images/28206/original/ftxG9_TJ_400x400.jpeg?1696527208",
+      "market_cap_rank": 107,
+      "name": "LayerZero",
+      "symbol": "ZRO",
+      "usd": 1.0123233051339577,
+      "usd_24h_change": -7.911882623227385,
+      "usd_24h_vol": 60391842.19025517
+    },
+    {
+      "id": "starknet",
+      "image": "https://coin-images.coingecko.com/coins/images/26433/original/starknet.png?1696525507",
+      "market_cap_rank": 152,
+      "name": "Starknet",
+      "symbol": "strk",
+      "usd": 0.02500890263993402,
+      "usd_24h_change": -7.893082478127456,
+      "usd_24h_vol": 31453762.824120026
+    },
+    {
+      "id": "akedo",
+      "image": "https://coin-images.coingecko.com/coins/images/68410/original/akedo.png?1755678461",
+      "market_cap_rank": 757,
+      "name": "Akedo",
+      "symbol": "ake",
+      "usd": 0.0008586556693149012,
+      "usd_24h_change": -7.755353974418966,
+      "usd_24h_vol": 12010984.781130958
+    },
+    {
+      "id": "wiki-cat",
+      "image": "https://coin-images.coingecko.com/coins/images/26037/original/Wiki-Logo.png?1696525114",
+      "market_cap_rank": 756,
+      "name": "Wiki Cat",
+      "symbol": "wkc",
+      "usd": 3.677492683005227e-8,
+      "usd_24h_change": -7.657587435923652,
+      "usd_24h_vol": 135929.6775400114
+    },
+    {
+      "id": "venice-token",
+      "image": "https://coin-images.coingecko.com/coins/images/54023/original/VVV_Token_Transparent.png?1741856877",
+      "market_cap_rank": 63,
+      "name": "Venice Token",
+      "symbol": "vvv",
+      "usd": 22.707624321535178,
+      "usd_24h_change": -7.569678221715003,
+      "usd_24h_vol": 26476079.46239057
+    },
+    {
+      "id": "claudia-2",
+      "image": "https://coin-images.coingecko.com/coins/images/102179377/original/claudia.png?1795766808",
+      "market_cap_rank": 987,
+      "name": "Claudia",
+      "symbol": "claudia",
+      "usd": 0.012918345469100343,
+      "usd_24h_change": -7.404229149836805,
+      "usd_24h_vol": 4224241.399259647
+    },
+    {
+      "id": "gno-land",
+      "image": "https://coin-images.coingecko.com/coins/images/102175298/original/GNOT_Token_Coingecko.png?1786173970",
+      "market_cap_rank": 911,
+      "name": "Gno.land",
+      "symbol": "gnot",
+      "usd": 0.043760439299888175,
+      "usd_24h_change": -7.31548202919885,
+      "usd_24h_vol": 903002.4531502249
+    },
+    {
+      "id": "berachain-bera",
+      "image": "https://coin-images.coingecko.com/coins/images/25235/original/BERA.png?1738822008",
+      "market_cap_rank": 587,
+      "name": "Berachain",
+      "symbol": "BERA",
+      "usd": 0.07646295506584894,
+      "usd_24h_change": -7.311987375986528,
+      "usd_24h_vol": 9414630.425664084
+    },
+    {
+      "id": "peaq-2",
+      "image": "https://coin-images.coingecko.com/coins/images/51415/original/peaq-token-brand-icon_%281%29.png?1731122664",
+      "market_cap_rank": 357,
+      "name": "peaq",
+      "symbol": "peaq",
+      "usd": 0.021894980120711578,
+      "usd_24h_change": -7.267025173920327,
+      "usd_24h_vol": 1422918.9268982876
+    },
+    {
+      "id": "neet",
+      "image": "https://coin-images.coingecko.com/coins/images/55411/original/neet.jpg?1745850587",
+      "market_cap_rank": 736,
+      "name": "Not in Employment, Education, or Training",
+      "symbol": "NEET",
+      "usd": 0.020770429247415494,
+      "usd_24h_change": -7.227279455232905,
+      "usd_24h_vol": 870208.979344012
+    }
+  ]
+}

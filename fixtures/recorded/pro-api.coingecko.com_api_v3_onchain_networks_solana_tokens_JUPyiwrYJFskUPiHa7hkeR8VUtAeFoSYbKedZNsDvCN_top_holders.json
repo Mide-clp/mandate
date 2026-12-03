@@ -1,0 +1,91 @@
+{
+  "data": {
+    "attributes": {
+      "holders": [
+        {
+          "address": "redacted-3002",
+          "amount": "1700000000.10888",
+          "label": null,
+          "percentage": "24.776",
+          "rank": 1,
+          "value": "397733612.53"
+        },
+        {
+          "address": "redacted-3003",
+          "amount": "1682700001.58308",
+          "label": null,
+          "percentage": "24.5238",
+          "rank": 2,
+          "value": "393686088.46"
+        },
+        {
+          "address": "redacted-3004",
+          "amount": "196403977.991091",
+          "label": null,
+          "percentage": "2.8624",
+          "rank": 3,
+          "value": "45950860.99"
+        },
+        {
+          "address": "redacted-3005",
+          "amount": "173404950.752821",
+          "label": null,
+          "percentage": "2.5272",
+          "rank": 4,
+          "value": "40569986.76"
+        },
+        {
+          "address": "redacted-3006",
+          "amount": "159890361.0",
+          "label": null,
+          "percentage": "2.3303",
+          "rank": 5,
+          "value": "37408100.52"
+        },
+        {
+          "address": "redacted-3007",
+          "amount": "130282971.024728",
+          "label": null,
+          "percentage": "1.8988",
+          "rank": 6,
+          "value": "30481127.48"
+        },
+        {
+          "address": "redacted-3008",
+          "amount": "126376933.041118",
+          "label": null,
+          "percentage": "1.8418",
+          "rank": 7,
+          "value": "29567267.13"
+        },
+        {
+          "address": "redacted-3009",
+          "amount": "103869516.852063",
+          "label": null,
+          "percentage": "1.5138",
+          "rank": 8,
+          "value": "24301410.69"
+        },
+        {
+          "address": "redacted-3010",
+          "amount": "94414767.978779",
+          "label": null,
+          "percentage": "1.376",
+          "rank": 9,
+          "value": "22089368.67"
+        },
+        {
+          "address": "redacted-661",
+          "amount": "67300002.0",
+          "label": null,
+          "percentage": "0.9808",
+          "rank": 10,
+          "value": "15745572.3"
+        }
+      ],
+      "last_updated_at": "2026-12-03T04:52:57.482Z"
+    },
+    "id": "solana_JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+    "type": "top_holder"
+  }
+}

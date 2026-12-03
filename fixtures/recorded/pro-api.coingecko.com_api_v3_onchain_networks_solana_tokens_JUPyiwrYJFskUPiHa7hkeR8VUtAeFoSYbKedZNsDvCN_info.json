@@ -1,0 +1,58 @@
+{
+  "data": {
+    "attributes": {
+      "address": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+      "banner_image_url": "https://assets.geckoterminal.com/x3ybsmezxnrv9d4ughwmt4o38x5p",
+      "categories": [
+        "Perpetuals Platforms"
+      ],
+      "coingecko_coin_id": "jupiter-exchange-solana",
+      "decimals": 6,
+      "description": "\nJupiter is a cryptocurrency exchange platform on the Solana blockchain, offering features such as token swapping, limit orders, dollar-cost averaging, and a bridge for asset transfers to Solana. It provides users with tools to find the best trading prices and includes a beta version for perpetual futures trading. Jupiter finds the best price route for your swap by aggregating all the major liquidity sources on Solana.",
+      "developer_address": "redacted-3001",
+      "developer_holding_percentage": "0.0",
+      "discord_url": "https://discord.com/invite/jup",
+      "farcaster_url": null,
+      "freeze_authority": "no",
+      "gt_category_ids": [
+        "perpetuals-platforms"
+      ],
+      "gt_score": 89.6103896103896,
+      "gt_score_details": {
+        "creation": 100,
+        "holders": 87.5,
+        "info": 100,
+        "pool": 85.714,
+        "transaction": 100
+      },
+      "gt_verified": true,
+      "holders": {
+        "count": 825272,
+        "distribution_percentage": {
+          "11_20": "6.4357",
+          "21_40": "5.6484",
+          "rest": "23.285",
+          "top_10": "64.6309"
+        },
+        "last_updated": "2026-12-03T04:52:57Z"
+      },
+      "image": {
+        "large": "https://coin-images.coingecko.com/coins/images/34188/large/jup.png?1704266489",
+        "small": "https://coin-images.coingecko.com/coins/images/34188/small/jup.png?1704266489",
+        "thumb": "https://coin-images.coingecko.com/coins/images/34188/thumb/jup.png?1704266489"
+      },
+      "image_url": "https://coin-images.coingecko.com/coins/images/34188/large/jup.png?1704266489",
+      "is_honeypot": "unknown",
+      "is_nsfw": false,
+      "mint_authority": "no",
+      "name": "Jupiter",
+      "symbol": "JUP",
+      "telegram_handle": "jup_marketing",
+      "twitter_handle": "JupiterExchange",
+      "websites": [],
+      "zora_url": null
+    },
+    "id": "solana_JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+    "type": "token"
+  }
+}
