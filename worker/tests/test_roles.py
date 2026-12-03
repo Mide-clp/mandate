@@ -254,3 +254,19 @@ def test_reviewer_on_the_native_loop_with_fake_gemini(settings, tmp_path, monkey
     assert len(core.costs) == 2 and all(c["tokens_in"] == 800 and c["tokens_out"] == 120 for c in core.costs)
     assert abs(core.costs[0]["usd"] - (800 * 0.75 + 120 * 3.75) / 1e6) < 1e-9
     assert body["cost_usd"] > 0
+
+
+def test_session_stopped_early_fails_cleanly_through_the_platform(settings, tmp_path):
+    """A RoleReport or ChallengerReport session that stops before its answer
+    goes through the platform's partial_report, which reads harness names off
+    the schema module. They must resolve; Mandate's roles get no partial form."""
+    from harness_platform import host as platform_host
+    from harness_platform.loops.finalize import partial_report
+    from mandate_worker.host import make_host
+
+    prev = platform_host.install(make_host(settings=settings))
+    try:
+        assert partial_report("RoleReport", "market", tmp_path, "budget") is None
+        assert partial_report("ChallengerReport", "challenger", tmp_path, "budget") is None
+    finally:
+        platform_host.install(prev)

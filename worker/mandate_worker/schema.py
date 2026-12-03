@@ -332,3 +332,13 @@ def _strict(node: Any) -> Any:
 
 def json_schema(name: str) -> dict[str, Any]:
     return _strict(SCHEMAS[name].model_json_schema())
+
+
+# The platform's early-exit code (harness_platform.loops.finalize) looks these
+# names up on the host's schema module whenever a session named "RoleReport"
+# stops before its final answer. Mandate's roles (market, token) are not the
+# harness researchers, so it builds no partial report for them and the session
+# fails cleanly; the names only have to resolve.
+ContrarianReport = ChallengerReport
+EquityContrarianReport = ChallengerReport
+EquityRoleReport = RoleReport
