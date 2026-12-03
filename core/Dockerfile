@@ -2,7 +2,18 @@
 # (compose.yaml), because core/go.mod replaces the platform module with
 # ../platform:
 #   docker build -f core/Dockerfile .
-# Pin both bases by digest before release.
+# Pin the bases by digest before release.
+
+# The web app (web/, SvelteKit): a static single-page build the core serves.
+# @platform/ui is read from source (platform/ui/src), so it is copied too.
+FROM node:22-alpine AS web
+WORKDIR /src
+COPY web/package.json web/package-lock.json ./web/
+RUN cd web && npm ci --no-audit --no-fund
+COPY platform/ui/src ./platform/ui/src
+COPY web ./web
+RUN cd web && npm run build
+
 FROM golang:1.25-alpine AS build
 WORKDIR /src
 COPY platform/go.mod platform/go.sum ./platform/
@@ -16,6 +27,8 @@ RUN cd core && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/mandate
 FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app
 COPY --from=build /out/mandate /app/mandate
+# The built web app: HTML, scripts, styles and fonts only; nothing secret.
+COPY --from=web /src/web/build /app/web
 # Synthetic (and, once made, recorded) fixtures for replay mode. They hold no
 # keys and no real wallet addresses (make check scans them).
 COPY fixtures ./fixtures
