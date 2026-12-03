@@ -44,7 +44,7 @@ const ENDS: Record<string, Pill> = {
   rejected: { kind: '', icon: 'cross', text: 'Rejected', how: 'The signers said no in Squads.' },
   recovered: { kind: 'ok', icon: 'check', text: 'Fixed itself', how: 'The rule was back inside its limit at the next check.' },
   expired: { kind: 'warn', icon: 'clock', text: 'Expired', how: 'Nobody signed in time.' },
-  fixed: { kind: 'ok', icon: 'check', text: 'Fixed', how: 'Signed, carried out and back within its limit at the next check.' },
+  fixed: { kind: 'ok', icon: 'check', text: 'Back within limit', how: 'Signed, carried out and back within its limit at the next check.' },
   escalated: { kind: 'pen', icon: 'pen', text: 'Asked the signers', how: 'The agent asked the signers to decide, without a fix.' },
   failed: { kind: '', icon: 'cross', text: 'Failed', how: 'Mandate could not finish looking into it, so nothing was proposed.' },
   skipped: { kind: 'ink', icon: 'minus', text: 'Skipped', how: 'A member chose not to have the agent look into it.' },

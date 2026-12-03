@@ -53,7 +53,20 @@
   const signed = $derived(Math.min(prop?.approvals ?? 0, need));
   const limitTxt = $derived(line ? pct(line.threshold, 0) : '');
   const facts = $derived(prop?.facts ?? r?.facts ?? {});
-  const shareFact = $derived(line?.reading?.fact ?? null);
+  // Once the fix is carried out the hourly check reads the share after it; the chart keeps the reading the fix was
+  // sized from (the latest stored reading of the same figure in the run).
+  const carriedEv = $derived(prop?.events.find((e) => e.kind === 'executed') ?? null);
+  const nameOf = (addr: unknown) => { const l = team.treasury?.members.find((m) => m.address === addr)?.label; return l && !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(l) ? l : null; };
+  const carriedBy = $derived(carriedEv ? nameOf(carriedEv.detail?.by) : null);
+  // who signed, in order (proposal events of kind signed, detail {member, n, of})
+  const signers = $derived((prop?.events ?? []).filter((e) => e.kind === 'signed').sort((a, b) => Number(a.detail?.n ?? 0) - Number(b.detail?.n ?? 0)).map((e) => ({ name: nameOf(e.detail?.member), at: e.at })));
+  const shareFact = $derived.by(() => {
+    const cur = line?.reading?.fact ?? null;
+    const label = cur?.label ?? team.policy?.lines.find((l) => l.line_id === line?.line_id)?.reading?.fact?.label;
+    const same = label && r ? Object.values(r.facts ?? {}).filter((f) => f && f.label === label && f.unit === line?.unit && f.value != null).sort((x, y) => y.id - x.id) : [];
+    return carriedEv ? (same[0] ?? cur) : (cur ?? same[0] ?? null);
+  });
+  const beforeV = $derived(shareFact?.value ?? line?.reading?.value ?? null);
   const fixLine = $derived(fix ? (fix.sentence ? plain(fix.sentence) : `${sends(fix)} ${gets(fix)}`) + '.' : '');
   const squadsUrl = $derived((prop?.squads as { squads_url?: string | null } | undefined)?.squads_url ?? null);
 
@@ -71,7 +84,7 @@
     switch (status) {
       case 'filed': return [fixLine, `${signed} of ${need} signatures so far.`];
       case 'approved': return [`Approved: ${fixLine.charAt(0).toLowerCase()}${fixLine.slice(1)}`, `${need} of ${need} signatures. Any member can now carry it out in Squads.`];
-      case 'executed': return [`Carried out. ${fix.sell} is ${fix.restores ? 'back under your limit' : 'a step closer to your limit'}.`, plain(prop?.sentence)];
+      case 'executed': return [`Carried out. ${fix.sell} is ${fix.restores ? 'back under your limit' : 'a step closer to your limit'}.`, carriedEv ? `Carried out by ${carriedBy ?? 'a signer'} at ${hhmm(carriedEv.at)}, after ${signed} of ${need} signatures.` : plain(prop?.sentence)];
       case 'rejected': return ['Rejected. Nothing was sold.', plain(prop?.sentence)];
       case 'expired': return ['Expired. Nothing was sold.', plain(prop?.sentence)];
       case 'guard_failed': return ['Not proposed: a safety check failed.', failed ? plain(failed.sentence) : plain(prop?.sentence)];
@@ -103,7 +116,7 @@
   }
   const who = (actor: string) => (actor === 'agent' ? 'The agent' : actor === 'system' || actor === 'code' ? 'Mandate' : actor === 'operator' ? 'The operator' : 'A member');
   // Now and After against the limit, on one scale
-  const scale = $derived(Math.max(line?.gauge.max ?? 1, line?.reading?.value ?? 0));
+  const scale = $derived(Math.max(line?.gauge.max ?? 1, beforeV ?? 0));
   const bx = (val: number) => (Math.min(val, scale) / scale) * baw;
 </script>
 
@@ -124,7 +137,7 @@
         {#if tab === 'slip'}
           <div style="display:grid;gap:20px">
             <article class="fx" aria-label="The fix to sign">
-              <div class="fx-meta"><span>{filed && filedAt ? `Proposed in Squads at ${hhmm(filedAt)}` : 'Not proposed yet'}</span>{#if open}<StatusPill text={status === 'approved' ? 'Approved' : 'Waiting'} date="{signed} of {need}" kind="pen" />{:else if status === 'executed'}<StatusPill text="Done" kind="ok" />{:else if status === 'rejected'}<StatusPill text="Rejected" />{:else if status === 'expired'}<StatusPill text="Expired" kind="warn" />{:else}<StatusPill text="Not proposed" kind="ink" />{/if}</div>
+              <div class="fx-meta"><span>{filed && filedAt ? `Proposed in Squads at ${hhmm(filedAt)}` : 'Not proposed yet'}</span>{#if open}<StatusPill text={status === 'approved' ? 'Approved' : 'Waiting'} date="{signed} of {need}" kind="pen" />{:else if status === 'executed'}<StatusPill text="Carried out" date={carriedEv ? hhmm(carriedEv.at) : ''} kind="ok" />{:else if status === 'rejected'}<StatusPill text="Rejected" />{:else if status === 'expired'}<StatusPill text="Expired" kind="warn" />{:else}<StatusPill text="Not proposed" kind="ink" />{/if}</div>
               <div class="tray">
                 <div class="kpi"><span class="lab"><Icon name="up" />{fix.kind === 'swap' ? 'You sell' : 'You move'}<Help label="You sell" /></span><span class="v">{num(fix.sellAmount)}<small>{fix.sell}</small></span><span class="s">{#if fix.sellUsd != null}about {usd(sig3(fix.sellUsd))}{/if}</span></div>
                 {#if fix.kind === 'swap'}
@@ -142,9 +155,9 @@
               </div>
               {#if line && line.reading?.value != null}
                 <div class="ba"><div class="ba-h"><b>{fix.sell}'s share of your treasury<Help label="{fix.sell} share at *" key="* share at *" /></b><span>{fix.restores ? 'after the sale, inside your limit' : `after this step, still above your limit (step ${fix.step} of ${fix.steps})`}</span></div>
-                  <div class="ba-rows" role="img" aria-label="{fix.sell} is {pct(line.reading.value)} of the treasury now and {pct(fix.readingAfter)} after. Your limit is {limitTxt}.">
+                  <div class="ba-rows" role="img" aria-label="{fix.sell} is {pct(beforeV)} of the treasury {carriedEv ? 'before the sale' : 'now'} and {pct(fix.readingAfter)} after. Your limit is {limitTxt}.">
                     <span></span><svg viewBox="0 0 {baw} 16" width={baw} height="16" aria-hidden="true"><text x={bx(line.threshold)} y="12" class="tb" text-anchor="middle">Your limit {limitTxt}</text></svg><span></span>
-                    {#each [['Now', line.reading.value], ['After', fix.readingAfter ?? line.reading.value]] as row (row[0])}
+                    {#each [[carriedEv ? 'Before' : 'Now', beforeV ?? line.reading.value], ['After', fix.readingAfter ?? line.reading.value]] as row (row[0])}
                       {@const val = row[1] as number}
                       <span class="faint">{row[0]}</span>
                       <svg viewBox="-1 -3 {baw + 2} 24" width={baw + 2} height="24" aria-hidden="true" style="overflow:visible">
@@ -152,18 +165,18 @@
                         {#if val > line.threshold}<rect x={bx(line.threshold) - 6} y="0" width={bx(val) - bx(line.threshold) + 6} height="18" rx="6" class="i-b" /><rect x={bx(line.threshold) - 6} y="0" width="6" height="18" class="i-a" />{/if}
                         <line x1={Math.round(bx(line.threshold)) + 0.5} y1="-2" x2={Math.round(bx(line.threshold)) + 0.5} y2="20" class="l-k" stroke-dasharray="3 3" />
                       </svg>
-                      <span class="v" class:br={val > line.threshold}>{#if row[0] === 'Now' && shareFact}<Fig id={shareFact.id} text={pct(val)} />{:else}{pct(val)}{/if}</span>
+                      <span class="v" class:br={val > line.threshold}>{#if row[0] !== 'After' && shareFact}<Fig id={shareFact.id} text={pct(val)} />{:else}{pct(val)}{/if}</span>
                     {/each}
                   </div></div>
               {/if}
-              <div class="lines"><div class="rl"><span class="lab">If nobody signs<Help label="If nobody signs" /></span><p>{open ? `Nothing moves, and ${fix.sell} stays over your limit.` : 'Nothing moves.'}</p></div>
-                <div class="rl"><span class="lab">Expires<Help label="Expires" /></span><p>{status === 'executed' ? 'Carried out.' : status === 'expired' ? `Expired on ${day(prop?.expires_at)} at ${hhmm(prop?.expires_at)}.` : filed && prop?.expires_at ? `${day(prop.expires_at)} at ${hhmm(prop.expires_at)}.` : 'Not proposed, so it cannot expire.'}</p></div></div>
+              <div class="lines">{#if status === 'executed'}<div class="rl"><span class="lab">Carried out</span><p>{carriedEv ? `At ${hhmm(carriedEv.at)}, by ${carriedBy ?? 'a signer'}, in Squads.` : 'In Squads.'}</p></div>{:else}<div class="rl"><span class="lab">If nobody signs<Help label="If nobody signs" /></span><p>{open ? `Nothing moves, and ${fix.sell} stays over your limit.` : 'Nothing moves.'}</p></div>
+                <div class="rl"><span class="lab">Expires<Help label="Expires" /></span><p>{ status === 'expired' ? `Expired on ${day(prop?.expires_at)} at ${hhmm(prop?.expires_at)}.` : filed && prop?.expires_at ? `${day(prop.expires_at)} at ${hhmm(prop.expires_at)}.` : 'Not proposed, so it cannot expire.'}</p></div>{/if}</div>
               {#if status === 'not_filed' || status === 'guard_failed' || status === 'cancelled'}
                 <div class="noslip"><p class="say">Nothing was proposed, so there is nothing to sign. {status === 'not_filed' ? `${plain(prop?.not_filed_reason)} When proposing is switched on in Controls, the agent proposes its fixes in Squads for your signers.` : 'If the rule is still outside its limit at the next hourly check, the agent tries again.'}</p></div>
               {:else}
-                <div class="sigs-h"><b>Signatures <Seats {signed} {need} /> <span style="font-weight:500;color:var(--ink-soft)">{status === 'executed' ? 'Carried out in Squads' : `${signed} of ${need} signatures`}</span></b><span class="sig-note">Open in <Help label="Squads">Squads</Help> to approve or reject. Never here.</span></div>
+                <div class="sigs-h"><b>Signatures <Seats {signed} {need} /> <span style="font-weight:500;color:var(--ink-soft)">{status === 'executed' ? 'Carried out in Squads' : `${signed} of ${need} signatures`}</span></b>{#if open}<span class="sig-note">Open in <Help label="Squads">Squads</Help> to approve or reject. Never here.</span>{/if}</div>
                 <p class="proposed-by"><Icon name="robot" />{filedAt ? `Proposed by the agent at ${hhmm(filedAt)}. The agent can never sign.` : 'Not proposed yet. The agent can never sign.'}</p>
-                <div class="sigs">{#each Array.from({ length: need }, (_, i) => i) as i (i)}<div>{#if i < signed}<Signature label="Signed in Squads" state="signed" />{:else}<Signature label={`Signature ${i + 1} of ${need}`} state={i === signed && open ? 'wait' : 'empty'} />{/if}</div>{/each}</div>
+                <div class="sigs">{#each Array.from({ length: need }, (_, i) => i) as i (i)}<div>{#if i < signed}<Signature label={signers[i]?.name ?? 'Signed in Squads'} state="signed" time={signers[i] ? hhmm(signers[i].at) : ''} />{:else}<Signature label={`Signature ${i + 1} of ${need}`} state={i === signed && open ? 'wait' : 'empty'} />{/if}</div>{/each}</div>
               {/if}
             </article>
           </div>

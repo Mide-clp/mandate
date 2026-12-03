@@ -23,7 +23,7 @@
   import { fixOf, sends } from '$lib/fix';
   import { STAGES, stageLine, stageOfStation } from '$lib/problems';
   import { ruleName } from '$lib/words';
-  import type { Claim, Plan, PlanFull, RunFull } from '$lib/types';
+  import type { Claim, Plan, PlanFull, ProposalDetail, RunFull } from '$lib/types';
   import '$lib/styles/screens/case.css';
 
   useScreen('case');
@@ -34,6 +34,21 @@
   const line = $derived(r?.line ?? team.policy?.lines.find((l) => l.number === r?.line_number) ?? null);
   const plan = $derived((r?.plans.find((p) => p.id === r?.chosen_plan_id) ?? null) as PlanFull | null);
   const prop = $derived(team.proposals.find((p) => p.id === r?.proposal_id) ?? null);
+  // A carried-out fix: who carried it out and when, and the check after it (the proposal's events).
+  let done = $state<ProposalDetail | null>(null);
+  $effect(() => {
+    const id = prop?.status === 'executed' ? prop.id : null;
+    if (id == null) return void (done = null);
+    api<ProposalDetail>(team.path(`proposals/${id}`)).then((d) => (done = d), () => (done = null));
+  });
+  const carried = $derived.by(() => {
+    const e = done?.events.find((x) => x.kind === 'executed');
+    if (!e) return null;
+    const by = String(e.detail?.by ?? ''), who = team.treasury?.members.find((m) => m.address === by)?.label;
+    return { at: e.at, who: who && !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(who) ? who : 'a signer' };
+  });
+  const checkedAgain = $derived(done?.events.find((x) => x.kind === 'checked_again')?.at ?? null);
+  const closedFixed = $derived(!!carried && !!checkedAgain && line?.reading?.value != null && line.state !== 'breached');
   const fix = $derived(fixOf(plan, prop));
   const sym = $derived(plan?.sell_symbol ?? null);
   const facts = $derived(r?.facts ?? {});
@@ -56,6 +71,8 @@
   const verdict = $derived.by(() => {
     if (run.loading) return ' ';
     if (run.error || !r) return run.error || 'This problem could not be read.';
+    if (closedFixed && line) return `Closed with a fix. The check after it read ${sym ? sym + ' at ' : ''}${pct(line.reading?.value)}, inside your ${limitTxt} limit.`;
+    if (carried) return `The fix was carried out at ${hhmm(carried.at)}. Mandate checks the rule again at the next hourly check.`;
     return ({
       done: plan ? `Sell some ${plan.sell_symbol} to get back under your ${limitTxt} limit.` : plain(r.memo?.headline),
       queued: 'Mandate will look into this next. Nothing for you to do yet.',
@@ -94,8 +111,10 @@
 
   // The sales weighed by what they are, never by letter (HANDOFF, Product review 1): the sale down to the limit,
   // the largest one the agent's limits allow, half of that, and doing nothing.
-  function planName(p: Plan): string {
-    // the API's plan name ("Full sale") gives way to the designer's words for the same sale
+  function planName(p: Plan & { name?: string }): string {
+    // The core's name where it agrees with the design; "Full sale" gives way to the designer's words for that sale.
+    if (p.name === 'Largest sale allowed' || p.name === 'Half of that') return p.name;
+    if (p.name === 'Full sale') return p.restores_line ? 'Sell down to the limit' : 'Sell all it takes';
     const ps = r?.plans ?? [], i = ps.findIndex((x) => x.id === p.id);
     if (i <= 0) return p.restores_line ? 'Sell down to the limit' : 'Sell all it takes';
     if (i === ps.length - 1 && Math.abs(p.sell_usd * 2 - ps[i - 1].sell_usd) < 1) return 'Half of that';
@@ -104,14 +123,23 @@
 
   // the depth figure behind the sale, when the plan cites one
   const depthFact = $derived(plan?.fact_ids?.map((i) => facts[String(i)]).find((f) => f && /depth|liquidity|reserve/i.test(f.label)) ?? null);
-  const shareFact = $derived(line?.reading?.fact ?? null);
+  // The reading that opened the problem: the latest stored reading of the rule the run cites (the hourly check now
+  // may read differently once the fix is carried out).
+  const shareFact = $derived.by(() => {
+    const cur = line?.reading?.fact ?? null;
+    const label = cur?.label ?? team.policy?.lines.find((l) => l.line_id === line?.line_id)?.reading?.fact?.label;
+    const same = label && r ? Object.values(r.facts ?? {}).filter((f) => f && f.label === label && f.unit === line?.unit && f.value != null).sort((x, y) => y.id - x.id) : [];
+    return carried ? (same[0] ?? cur) : (cur ?? same[0] ?? null);
+  });
+  const thenV = $derived(shareFact?.value ?? line?.reading?.value ?? null);
 
   // Now, After and the limit on one scale
   const band = $derived.by(() => {
-    if (!line || line.reading?.value == null) return null;
-    const max = Math.max(line.gauge.max, line.reading.value, plan?.reading_after ?? 0) || 1;
+    if (!line || thenV == null) return null;
+    const max = Math.max(line.gauge.max, thenV, plan?.reading_after ?? 0) || 1;
     const W = 300, x = (v: number) => 8 + (v / max) * (W - 16);
-    return { W, x, now: line.reading.value, after: plan?.reading_after ?? null, lim: line.threshold, max };
+    const after = plan?.reading_after ?? null;
+    return { W, x, now: thenV, after: plan?.reading_after ?? null, lim: line.threshold, max, nearLim: after != null && Math.abs(x(line.threshold) - x(after)) < 70 };
   });
   // the five stages
   const stage = $derived(r?.lifecycle ? stageOfStation(r.lifecycle.current) : 2);
@@ -150,9 +178,9 @@
             {#if band.after != null}<rect x={band.x(Math.min(band.after, band.now)).toFixed(1)} y="24.5" width={Math.abs(band.x(band.now) - band.x(band.after)).toFixed(1)} height="3" rx="1.5" class="i-e" />{/if}
             <line x1={Math.round(band.x(band.lim)) + 0.5} y1="14" x2={Math.round(band.x(band.lim)) + 0.5} y2="38" class="l-s" stroke-dasharray="3 3" />
             <circle cx={band.x(band.now).toFixed(1)} cy="26" r="7" class="i-b" />{#if band.after != null}<circle cx={band.x(band.after).toFixed(1)} cy="26" r="7" class={band.after > band.lim ? 'i-w' : 'i-a'} />{/if}
-            <text x={band.x(band.now)} y="10" class="tm ts" text-anchor="middle">Now {pct(band.now)}</text>
-            {#if band.after != null}{@const close = Math.abs(band.x(band.now) - band.x(band.after)) < 80}<text x={close ? band.x(band.after) + 10 : band.x(band.after) - 4} y={close ? 55 : 10} class="tm ta" text-anchor={close ? 'start' : 'end'}>After {pct(band.after)}</text>{/if}
-            <text x={band.x(band.lim)} y="55" class="tm" text-anchor="middle">Your limit {limitTxt}</text>
+            <text x={band.x(band.now)} y="10" class="tm ts" text-anchor="middle">{carried ? 'Then' : 'Now'} {pct(band.now)}</text>
+            {#if band.after != null && !band.nearLim}{@const close = Math.abs(band.x(band.now) - band.x(band.after)) < 80}<text x={close ? band.x(band.after) + 10 : band.x(band.after) - 4} y={close ? 55 : 10} class="tm ta" text-anchor={close ? 'start' : 'end'}>After {pct(band.after)}</text>{/if}
+            <text x={band.x(band.lim)} y="55" class="tm" text-anchor="middle">{band.nearLim && band.after != null ? `Your limit ${limitTxt} · after ${pct(band.after)}` : `Your limit ${limitTxt}`}</text>
           </svg>
         </div>
       {/if}
@@ -160,6 +188,7 @@
         {#if st === 'done' && r.proposal_id}
           <a class="btn lg" href="/t/{team.id}/cases/{r.id}/proposal">{filed ? 'See the fix to sign' : 'See the fix'}<Icon name="right" /></a>
           {#if filed && prop}<p class="sigl"><Seats signed={prop.approvals} need={prop.threshold} /><span>{prop.approvals} of {prop.threshold} signatures so far</span></p>
+          {:else if carried}<p class="sigl"><span>Carried out by {carried.who} at {hhmm(carried.at)}.</span></p>
           {:else if prop}<p class="sigl"><span>{plain(prop.sentence)}</span></p>{/if}
         {:else if st !== 'running' && st !== 'queued' && st !== 'waiting'}<button class="btn" onclick={() => { chk = true; document.getElementById('why')?.scrollIntoView({ block: 'start' }); }}>Read the note<Icon name="down" /></button>{/if}
       </div>
@@ -168,7 +197,7 @@
     <div class="why-h" id="why"><h2>Why<Help label="Why" /></h2>
       {#if st === 'done' && line && plan}
         <ul class="reasons">
-          <li><b>{plan.sell_symbol} is {#if shareFact}<Fig id={shareFact.id} text={pct(line.reading?.value)} />{:else}{pct(line.reading?.value)}{/if} of your treasury.</b> Your limit is {limitTxt}{line.consecutive_checks > 1 ? `, and it has been over it on ${line.consecutive_checks} checks in a row` : ''}.</li>
+          <li><b>{plan.sell_symbol} {carried ? 'was' : 'is'} {#if shareFact}<Fig id={shareFact.id} text={pct(thenV)} />{:else}{pct(thenV)}{/if} of your treasury.</b> Your limit is {limitTxt}{line.consecutive_checks > 1 ? `, and it ${carried ? 'was' : 'has been'} over it on ${line.consecutive_checks} checks in a row` : ''}.</li>
           {#if plan.pool_share != null}<li><b>The market can take this sale.</b> It is {pct(plan.pool_share)} of what the deepest pool holds{#if depthFact}{' ('}<Fig id={depthFact.id} text={depthFact.display} />){/if}{plan.price_impact_pct != null ? `, and the sale itself would push the price down about ${pct(plan.price_impact_pct / 100)}` : ''}.</li>{/if}
           <li><b>Selling {num(plan.sell_amount)} {plan.sell_symbol} brings it to {pct(plan.reading_after)}.</b> {plan.restores_line ? 'Inside your limit.' : `Still above your limit: this is step ${plan.step ?? 1} of ${plan.steps}, one fix at a time.`}</li>
         </ul>
@@ -245,6 +274,7 @@
       <section class="sheet" aria-label="Next"><div class="bar"><span>Next<Help label="Next" /></span></div><div class="pad" style="display:grid;gap:12px">
         {#if filed}<p class="muted">The fix waits for {need} more signature{need === 1 ? '' : 's'} in Squads. Signers approve or reject it there, never in Mandate.</p><div><a class="btn alt" href="/t/{team.id}/cases/{r.id}/proposal">See the fix to sign</a></div>
         {:else if prop?.status === 'not_filed'}<p class="muted">Mandate chose a fix but did not propose it. {plain(prop.sentence)} Nothing was signed or moved.</p><div><a class="btn alt" href="/t/{team.id}/cases">All problems</a></div>
+        {:else if carried}<p class="muted">{carried.who === 'a signer' ? 'A signer' : carried.who} carried out the fix at {hhmm(carried.at)}.{closedFixed ? ` The check after it read ${pct(line?.reading?.value)}, inside the limit, so the problem is closed.` : ' Mandate checks the rule again at the next hourly check.'}</p><div><a class="btn alt" href="/t/{team.id}/cases">All problems</a></div>
         {:else}<p class="muted">{plain(r.sentence)}</p><div><a class="btn alt" href="/t/{team.id}/cases">All problems</a></div>{/if}
       </div></section>
     </div></div>
@@ -280,7 +310,7 @@
           {@const f = fate(c)}
           {@const a = attackOf(c)}
           <div class="cl pick" class:drop={f.text === 'Thrown out'} role="button" tabindex="0" aria-pressed={selClaim === c.id} aria-label="Finding {claims.indexOf(c) + 1}, {NAMES[c.role]?.toLowerCase()}. {f.text}" onclick={(e) => !(e.target as Element).closest('.fig') && (selClaim = selClaim === c.id ? null : c.id)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && !(e.target as Element).closest('.fig') && (selClaim = selClaim === c.id ? null : c.id, e.preventDefault())}>
-            <span class="n">{claims.indexOf(c) + 1}</span><div class="tx"><p class="ct"><FactText text={c.text} {facts} /></p>{#if a}<p class="rep"><span>The case against:</span> <FactText text={a.reason} {facts} /></p>{/if}</div><span class="fg"></span><span class="pl"><StatusPill text={f.text} kind={f.kind} icon={f.icon} help={false} /></span>
+            <span class="n">{claims.indexOf(c) + 1}</span><div class="tx"><p class="ct"><FactText text={c.text} {facts} /></p>{#if a}<p class="rep"><span>The Doubter:</span> <FactText text={a.reason} {facts} /></p>{/if}</div><span class="fg"></span><span class="pl"><StatusPill text={f.text} kind={f.kind} icon={f.icon} help={false} /></span>
           </div>
         {/each}
       {/if}
@@ -295,7 +325,7 @@
     {@const a = attackOf(claimP)}
     <div><div class="lab">{NAMES[claimP.role] ?? 'The agent'}</div><p class="say" style="font-size:17px;line-height:1.4;margin-top:4px;{f.text === 'Thrown out' ? 'text-decoration:line-through;text-decoration-color:var(--stamp)' : ''}"><FactText text={claimP.text} {facts} /></p></div>
     <div><StatusPill text={f.text} kind={f.kind} icon={f.icon} /></div>
-    {#if a}<div class="pq"><div class="lab">The case against</div><p><FactText text={a.reason} {facts} /></p></div>{/if}
+    {#if a}<div class="pq"><div class="lab">What the Doubter said</div><p><FactText text={a.reason} {facts} /></p></div>{/if}
     <div><div class="lab">Numbers under it</div>
       {#if claimP.fact_ids.length}<dl class="kv" style="margin-top:4px">{#each claimP.fact_ids as fid (fid)}<dt>{facts[String(fid)]?.label ?? 'A figure Mandate kept'}</dt><dd><Fig id={fid} text={facts[String(fid)]?.display ?? 'Open'} /></dd>{/each}</dl>
       {:else}<p class="muted" style="margin-top:4px">None. No figure Mandate kept supports it.</p>{/if}</div>

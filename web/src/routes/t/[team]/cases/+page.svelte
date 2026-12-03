@@ -92,7 +92,7 @@
     const mk = p.open ? (pill.kind === 'pen' ? 'i-p breathe' : 'i-w') : ({ '': 'i-b', warn: 'i-w', ink: 'i-s', ok: 'i-a', pen: 'i-p' } as Record<string, string>)[pill.kind];
     return { k, cx: (j: number) => 7 + j * gap, mk };
   }
-  const ENDED_KINDS = ['Fixed', 'Rejected', 'A safety check failed', 'Held', 'Declined', 'Fixed itself', 'Expired', 'Asked the signers', 'Failed', 'Skipped', 'Not proposed'];
+  const ENDED_KINDS = ['Back within limit', 'Rejected', 'A safety check failed', 'Held', 'Declined', 'Fixed itself', 'Expired', 'Asked the signers', 'Failed', 'Skipped', 'Not proposed'];
   const endRows = $derived(ENDED_KINDS.map((k) => done.filter((p) => endOf(p).text === k)).filter((l) => l.length));
   const sum = (l: Problem[]) => l.reduce((a, p) => a + (p.cost_usd ?? 0), 0);
 </script>
@@ -147,7 +147,7 @@
           {#each endRows as l (l[0].id)}{@const pl = endOf(l[0])}<tr><td><StatusPill text={pl.text} kind={pl.kind} icon={pl.icon} /></td><td class="muted">{pl.how}</td><td style="white-space:nowrap">{#each l as p, k (p.id)}{k ? ', ' : ''}{#if href(p)}<a href={href(p)}>{day(p.opened_at)}</a>{:else}{day(p.opened_at)}{/if}{/each}</td><td class="num">{usd2(sum(l))}</td></tr>{/each}
         </tbody></table></section>
       <section class="sheet" aria-label="In short"><div class="bar"><span>In short<Help label="In short" /></span></div><div class="pad" style="display:grid;gap:10px">
-        <p class="say">{plural(all.length, 'problem', 'problems')} so far. {done.filter(withFix).length} of the {done.length} that closed reached a fix to sign: people signed {done.filter((p) => p.ending === 'fixed' || (!p.ending && p.stage >= 4)).length} and rejected {done.filter((p) => p.ending === 'rejected').length}.</p>
+        <p class="say">{plural(all.length, 'problem', 'problems')} so far. {done.filter(withFix).length} of the {done.length} that closed reached a fix to sign. Signers approved {done.filter((p) => p.ending === 'fixed' || (!p.ending && p.stage >= 4)).length} and rejected {done.filter((p) => p.ending === 'rejected').length}.</p>
         <p class="say muted">Looking into them cost {usd2(sum(done))} of AI time in all.</p><div><a class="btn alt" href="/t/{team.id}/record">Did the fixes hold up?</a></div></div></section>
     </div></div>
   {/if}
