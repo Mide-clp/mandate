@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import asyncio
 
-from fakes import MINT, TEAM, FakeCore, FakeRunner
+from fakes import MINT, TEAM, FakeCore, FakeRunner, rows_for
+from harness_platform.loops import LoopResult
 
 from mandate_worker.team import Team
 
@@ -163,3 +164,23 @@ def test_session_budget_never_exceeds_what_is_left_today(keyed):
     runner = FakeRunner()
     run_team(core, runner, keyed)
     assert runner.calls and all(c.budget_usd <= 0.02 for c in runner.calls)
+
+
+def test_a_failed_first_model_still_counts_against_the_budget(keyed):
+    """market's first model answers 503 after spending; the second model
+    works. Both tries' cost rows reach the core, whose budget sums them."""
+    core = FakeCore(controls={"killed": False, "investigate_paused": False, "budget_left_usd": 0.05})
+    runner = FakeRunner()
+    tries: list[str] = []
+
+    async def market(call):
+        tries.append(call.model)
+        if len(tries) == 1:
+            return LoopResult(None, 1, 'google 503: {"error": {"code": 503, "status": "UNAVAILABLE"}}', rows_for(call.model))
+        return await FakeRunner.market(runner, call)
+
+    runner.on_role["market"] = market
+    run_team(core, runner, keyed)
+    assert len(tries) == 2 and tries[0] != tries[1]
+    market_rows = [c for c in core.costs if c["role"] == "market"]
+    assert [c["model"] for c in market_rows] == tries and all(c["usd"] > 0 for c in market_rows)

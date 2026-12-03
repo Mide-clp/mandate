@@ -79,13 +79,13 @@ type Policy []Job
 // behind it.
 func Default() Policy {
 	return Policy{
-		{Job: "market", Models: []string{"gemini-3.8-flash"}, MaxTurns: 12, WallSeconds: 300, BudgetUSD: 0.10},
-		{Job: "token", Models: []string{"gemini-3.8-flash"}, MaxTurns: 12, WallSeconds: 300, BudgetUSD: 0.10},
+		{Job: "market", Models: []string{"gemini-3.8-flash", "gemini-3.5-flash"}, MaxTurns: 12, WallSeconds: 300, BudgetUSD: 0.10},
+		{Job: "token", Models: []string{"gemini-3.8-flash", "gemini-3.5-flash"}, MaxTurns: 12, WallSeconds: 300, BudgetUSD: 0.10},
 		{Job: "challenger", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash"}, MaxTurns: 8, WallSeconds: 300, BudgetUSD: 0.30},
 		{Job: "memo", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash"}, MaxTurns: 6, WallSeconds: 240, BudgetUSD: 0.30},
-		{Job: "reviewer", Models: []string{"gemini-3.8-flash"}, MaxTurns: 6, WallSeconds: 240, BudgetUSD: 0.10},
-		{Job: "drafter", Models: []string{"gemini-3.5-flash"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.20},
-		{Job: "case", Models: []string{"gemini-3.5-flash"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.10},
+		{Job: "reviewer", Models: []string{"gemini-3.8-flash", "gemini-3.5-flash"}, MaxTurns: 6, WallSeconds: 240, BudgetUSD: 0.10},
+		{Job: "drafter", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.20},
+		{Job: "case", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.10},
 	}
 }
 

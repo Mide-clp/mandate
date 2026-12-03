@@ -126,6 +126,7 @@ class Session:
         res = LoopResult(None, 0, NO_MODEL)
         used = self.job.models[0].model if self.job.models else ""
         beat = asyncio.create_task(self._beat())
+        spent = 0.0  # every try's cost, a failed first model's included
         try:
             for choice in choices:
                 used = choice.model
@@ -140,13 +141,14 @@ class Session:
                 except Exception as exc:
                     res = LoopResult(None, 0, f"{type(exc).__name__}: {exc}")
                 await self._post_costs(res.rows, choice.model)
+                spent += float(res.counted_usd)
                 if res.ok or not platform_models.is_provider_outage(res.error):
                     break
                 print(f"{self.role} on {choice.model} hit a provider problem; trying the next model", flush=True)
         finally:
             beat.cancel()
         if self.budget_left is not None:
-            self.budget_left -= float(res.counted_usd)
+            self.budget_left -= spent
         if self.audit.killed and res.ok:
             # Stop everything came on during the session: its output is not used
             res = replace(res, output=None, error="Stop everything is on")
