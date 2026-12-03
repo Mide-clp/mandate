@@ -97,10 +97,14 @@ func (st *Station) Tick(ctx context.Context) ([]int64, error) {
 	}
 	for _, r := range waiting {
 		if ok, _ := st.budgetAllows(ctx, r.TeamID); ok {
+			name := "it"
+			if line, err := st.Store.LineByID(ctx, r.TeamID, r.LineID); err == nil {
+				name = reading.Quoted(line.Metric)
+			}
 			if err := st.Store.SetRunStatus(ctx, r.TeamID, r.ID, "queued", ""); err != nil {
 				return opened, err
 			}
-			_, _ = st.Store.Emit(ctx, r.TeamID, "run_changed", fmt.Sprintf("run:%d", r.ID), fmt.Sprintf("Investigation %d starts: the AI budget allows it now.", r.ID))
+			_, _ = st.Store.Emit(ctx, r.TeamID, "run_changed", fmt.Sprintf("run:%d", r.ID), fmt.Sprintf("The agent starts looking into %s: the AI budget allows it now.", name))
 		}
 	}
 	return opened, nil
@@ -190,7 +194,7 @@ func (st *Station) Open(ctx context.Context, b store.BreachToStart) (int64, erro
 	if _, err := s.SavePlans(ctx, b.TeamID, runID, b.BreachID, rows); err != nil {
 		return 0, err
 	}
-	ref := journal.Ref{RunID: runID, Line: line.Number}
+	ref := journal.Ref{RunID: runID, Line: line.Number, Name: reading.RuleName(line.Metric)}
 	switch waitingFor {
 	case "you":
 		if err := s.OpenGate(ctx, b.TeamID, b.BreachID, runID, e.USD, set.USD, e.Basis); err != nil {
@@ -199,13 +203,13 @@ func (st *Station) Open(ctx context.Context, b store.BreachToStart) (int64, erro
 		if err := st.decide(ctx, b.TeamID, &b.BreachID, journal.WaitedForYouOf(ref, e.USD, set.USD)); err != nil {
 			return 0, err
 		}
-		sentence := fmt.Sprintf("Investigation %d of §%d waits for you. %s", runID, line.Number, why)
+		sentence := fmt.Sprintf("Looking into %s waits for you. %s", reading.Quoted(line.Metric), why)
 		_, _ = s.Emit(ctx, b.TeamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
 		st.message(ctx, b.TeamID, runID, "waiting", sentence)
 	case "budget":
-		_, _ = s.Emit(ctx, b.TeamID, "run_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Investigation %d of §%d waits for budget. %s", runID, line.Number, budgetWhy))
+		_, _ = s.Emit(ctx, b.TeamID, "run_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Looking into %s waits for today's AI budget. %s", reading.Quoted(line.Metric), budgetWhy))
 	default:
-		_, _ = s.Emit(ctx, b.TeamID, "run_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Investigation %d of §%d is queued. %s", runID, line.Number, res.Sentence))
+		_, _ = s.Emit(ctx, b.TeamID, "run_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("The agent looks into %s next. %s", reading.Quoted(line.Metric), res.Sentence))
 	}
 	return runID, nil
 }
@@ -264,12 +268,15 @@ func (st *Station) Approve(ctx context.Context, teamID, runID int64, approve boo
 		return err
 	}
 	line, _ := s.LineByID(ctx, teamID, run.LineID)
-	ref := journal.Ref{RunID: runID, Line: line.Number}
+	ref := journal.Ref{RunID: runID, Line: line.Number, Name: reading.RuleName(line.Metric)}
+	sentence := out.Sentence
 	if approve {
 		if err := s.SetRunStatus(ctx, teamID, runID, "queued", ""); err != nil {
 			return err
 		}
-		_ = st.decide(ctx, teamID, run.BreachID, journal.ApprovedSpendOf(ref, g.EstimateUSD, by))
+		e := journal.ApprovedSpendOf(ref, g.EstimateUSD, by)
+		sentence = e.Sentence
+		_ = st.decide(ctx, teamID, run.BreachID, e)
 	} else {
 		if err := s.SetRunStatus(ctx, teamID, runID, "done", ""); err != nil {
 			return err
@@ -277,9 +284,11 @@ func (st *Station) Approve(ctx context.Context, teamID, runID int64, approve boo
 		if run.BreachID != nil {
 			_ = s.SetBreachStation(ctx, teamID, *run.BreachID, "breached", "done", "skipped")
 		}
-		_ = st.decide(ctx, teamID, run.BreachID, journal.SkippedOf(ref, by))
+		e := journal.SkippedOf(ref, by)
+		sentence = e.Sentence
+		_ = st.decide(ctx, teamID, run.BreachID, e)
 	}
-	_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), out.Sentence)
+	_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
 	return nil
 }
 
@@ -446,7 +455,7 @@ func (st *Station) Memo(ctx context.Context, teamID, runID int64, m MemoIn) (Mem
 	if nc.Unsourced == nil {
 		nc.Unsourced = []memo.Unsourced{}
 	}
-	ref := journal.Ref{RunID: runID, Line: line.Number}
+	ref := journal.Ref{RunID: runID, Line: line.Number, Name: reading.RuleName(line.Metric)}
 	if len(probs) > 0 || !nc.OK {
 		if run.MemoAttempts == 0 {
 			if err := s.SaveMemo(ctx, teamID, runID, store.MemoResult{Status: "running", Memo: m, NumberCheck: nc}); err != nil {
@@ -467,7 +476,7 @@ func (st *Station) Memo(ctx context.Context, teamID, runID int64, m MemoIn) (Mem
 		}
 		texts = append(texts, probs...)
 		_ = st.decide(ctx, teamID, run.BreachID, journal.HeldOf(ref, texts))
-		sentence := fmt.Sprintf("Investigation %d was held: the memo failed the checks twice.", runID)
+		sentence := fmt.Sprintf("The agent's note on %s used figures it could not source, twice, so it stopped. Nothing was proposed.", reading.Quoted(line.Metric))
 		_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
 		st.message(ctx, teamID, runID, "held", sentence)
 		return MemoOut{OK: false, Status: "held", NumberCheck: nc, Unsourced: nc.Unsourced, Problems: probs}, nil
@@ -493,18 +502,18 @@ func (st *Station) Memo(ctx context.Context, teamID, runID int64, m MemoIn) (Mem
 		switch m.Decision {
 		case memo.Propose:
 			_ = s.SetBreachStation(ctx, teamID, *run.BreachID, "sized", "", "")
-			_, _ = s.Emit(ctx, teamID, "station_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("§%d: the memo chose a plan. It goes to the checks before filing.", line.Number))
-			st.message(ctx, teamID, runID, "proposed", fmt.Sprintf("Investigation %d of §%d proposes a plan: %s It goes to the checks before filing.", runID, line.Number, endSentence(m.Headline)))
+			_, _ = s.Emit(ctx, teamID, "station_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("The agent's note on %s chose a fix. It goes to the checks before filing.", reading.Quoted(line.Metric)))
+			st.message(ctx, teamID, runID, "proposed", fmt.Sprintf("The agent looked into %s and proposes a fix: %s It goes to the checks before filing.", reading.Quoted(line.Metric), endSentence(m.Headline)))
 		case memo.Decline:
 			_ = s.SetBreachStation(ctx, teamID, *run.BreachID, "investigated", "done", "declined")
 			_ = st.decide(ctx, teamID, run.BreachID, journal.DeclinedOf(ref, m.Headline))
-			sentence := fmt.Sprintf("Investigation %d declined: %s", runID, m.Headline)
+			sentence := fmt.Sprintf("The agent looked into %s and decided not to act: %s", reading.Quoted(line.Metric), endSentence(m.Headline))
 			_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
 			st.message(ctx, teamID, runID, "declined", sentence)
 		case memo.Escalate:
 			_ = s.SetBreachStation(ctx, teamID, *run.BreachID, "investigated", "done", "escalated")
 			_ = st.decide(ctx, teamID, run.BreachID, journal.EscalatedOf(ref, m.Headline))
-			sentence := fmt.Sprintf("Investigation %d escalated to the signers: %s", runID, m.Headline)
+			sentence := fmt.Sprintf("The agent looked into %s and asks the signers to decide, without a fix: %s", reading.Quoted(line.Metric), endSentence(m.Headline))
 			_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
 			st.message(ctx, teamID, runID, "escalated", sentence)
 		}
@@ -601,35 +610,37 @@ func ReadyToFile(ctx context.Context, s *store.Store, teamID int64) ([]ReadyPlan
 	return out, nil
 }
 
-// Signature is the run's signature-block sentence.
+// Signature is the run's signature-block sentence. The rule is named by its
+// name, never by its number or the run's id.
 func Signature(r store.RunRow, line store.Line) string {
+	name := reading.Quoted(line.Metric)
 	switch r.Status {
 	case "queued":
-		return fmt.Sprintf("Investigation %d of §%d is queued for the worker.", r.ID, line.Number)
+		return fmt.Sprintf("The agent looks into %s next.", name)
 	case "waiting":
 		switch derefS(r.WaitingFor) {
 		case "you":
-			return fmt.Sprintf("Investigation %d of §%d waits for you to approve its cost.", r.ID, line.Number)
+			return fmt.Sprintf("Looking into %s waits for you to approve its cost.", name)
 		case "budget":
-			return fmt.Sprintf("Investigation %d of §%d waits for today's AI budget.", r.ID, line.Number)
+			return fmt.Sprintf("Looking into %s waits for today's AI budget.", name)
 		}
-		return fmt.Sprintf("Investigation %d of §%d is waiting.", r.ID, line.Number)
+		return fmt.Sprintf("Looking into %s is waiting.", name)
 	case "running":
-		return fmt.Sprintf("Investigation %d of §%d is running.", r.ID, line.Number)
+		return fmt.Sprintf("The agent is checking prices, liquidity and holders for %s.", name)
 	case "held":
-		return fmt.Sprintf("Investigation %d of §%d was held: its memo failed the number check twice. Nothing was proposed.", r.ID, line.Number)
+		return fmt.Sprintf("The agent's note on %s used figures it could not source, twice, so it stopped. Nothing was proposed.", name)
 	case "failed":
-		return fmt.Sprintf("Investigation %d of §%d failed: %s", r.ID, line.Number, derefS(r.Error))
+		return fmt.Sprintf("Looking into %s failed: %s", name, derefS(r.Error))
 	}
 	switch derefS(r.Decision) {
 	case memo.Propose:
-		return fmt.Sprintf("Investigation %d of §%d proposes a plan, at a cost of %s.", r.ID, line.Number, reading.Cost(r.CostUSD))
+		return fmt.Sprintf("The agent looked into %s and proposes a fix, at a cost of %s.", name, reading.Cost(r.CostUSD))
 	case memo.Decline:
-		return fmt.Sprintf("Investigation %d of §%d declined to act, at a cost of %s. Nothing was signed or sent.", r.ID, line.Number, reading.Cost(r.CostUSD))
+		return fmt.Sprintf("The agent looked into %s and decided not to act, at a cost of %s. Nothing was signed or sent.", name, reading.Cost(r.CostUSD))
 	case memo.Escalate:
-		return fmt.Sprintf("Investigation %d of §%d escalated to the signers without a plan.", r.ID, line.Number)
+		return fmt.Sprintf("The agent looked into %s and asks the signers to decide, without a fix.", name)
 	}
-	return fmt.Sprintf("Investigation %d of §%d is done.", r.ID, line.Number)
+	return fmt.Sprintf("The agent finished looking into %s.", name)
 }
 
 func derefS(p *string) string {

@@ -74,7 +74,7 @@ func (s Series) Days() []time.Time {
 // Memo is the part of a memo the grade reads.
 type Memo struct {
 	RunID     int64
-	Line      int // §2
+	Line      int // the rule's position in the policy
 	Metric    string
 	Op        string
 	Threshold float64
@@ -133,7 +133,7 @@ func Compute(m Memo, horizon int, in Inputs, now time.Time) (Grade, error) {
 	r, okR := in.Readings.At(due, Tolerance)
 	if !okR {
 		g.Status = NoPrice
-		g.Sentence = fmt.Sprintf("The %d-day grade could not be made: §%d has no reading near %s. It is tried again tomorrow.", horizon, m.Line, reading.Day(due))
+		g.Sentence = fmt.Sprintf("The %d-day grade could not be made: %s has no reading near %s. It is tried again tomorrow.", horizon, reading.Quoted(m.Metric), reading.Day(due))
 		return g, ErrNoReading
 	}
 	inside, _ := reading.Holds(m.Op, r, m.Threshold)
@@ -151,8 +151,8 @@ func Compute(m Memo, horizon int, in Inputs, now time.Time) (Grade, error) {
 	if change < 0 {
 		dir = "fell"
 	}
-	g.Sentence = fmt.Sprintf("After %d days §%d read %s, %s, and %s %s %s since the memo.",
-		horizon, m.Line, reading.Value(r, unit), where, m.Symbol, dir, reading.Value(abs(change), "percent"))
+	g.Sentence = fmt.Sprintf("After %d days %s read %s, %s, and %s %s %s since the agent's note.",
+		horizon, reading.Quoted(m.Metric), reading.Value(r, unit), where, m.Symbol, dir, reading.Value(abs(change), "percent"))
 	return g, nil
 }
 
@@ -194,7 +194,7 @@ func (c Counts) Sentence() string {
 	if c.Graded == 0 {
 		return fmt.Sprintf("No advice has been graded yet; %s due.", due)
 	}
-	return fmt.Sprintf("The advice held up in %d of %s (each memo is graded at 7 and at 30 days); %s due.",
+	return fmt.Sprintf("The advice held up in %d of %s (each of the agent's notes is graded at 7 and at 30 days); %s due.",
 		c.HeldUp, plural(c.Graded, "grade", "grades"), due)
 }
 

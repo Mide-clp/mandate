@@ -354,11 +354,11 @@ func (pr *proposalRoutes) detail(r *http.Request, c Ctx, id int64) (map[string]a
 func proposalSignature(p store.ProposalRow, threshold int) string {
 	switch p.Status {
 	case "filed", "approved":
-		return fmt.Sprintf("Proposal %d was filed by the agent, which may only propose. It needs %d signers to approve it in Squads.", p.ID, threshold)
+		return fmt.Sprintf("The agent filed this fix, and may only propose. It needs %d signers to approve it in Squads.", threshold)
 	case "executed":
-		return fmt.Sprintf("Proposal %d was filed by the agent and executed by the multisig's signers.", p.ID)
+		return "The agent filed this fix and the multisig's signers executed it."
 	case "not_filed", "guard_failed", "failed", "held":
-		return fmt.Sprintf("Proposal %d was written by the agent and not filed; nothing was sent to Squads.", p.ID)
+		return "The agent wrote this fix and did not file it; nothing was sent to Squads."
 	}
-	return fmt.Sprintf("Proposal %d was written by the agent.", p.ID)
+	return "The agent wrote this fix."
 }

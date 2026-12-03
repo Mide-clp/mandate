@@ -146,7 +146,7 @@ func Sentence(s Step, l Limits) string {
 	case WakeOnly:
 		return fmt.Sprintf("%s of today's AI budget is spent, so a review runs only when something in the vault changes.", pct(l.WakeOnlyPct))
 	case Off:
-		return "Today's AI budget is spent, so no review runs until 00:00 UTC."
+		return "Today's AI budget is spent, so no review runs until 00:00."
 	}
 	return "The spending step could not be read, so no review runs."
 }
@@ -192,7 +192,7 @@ func Allows(s Step, c Call, trigger Trigger, spentUSD, projectedUSD float64, l L
 	sev := Severity(s)
 	switch {
 	case sev >= Severity(Off):
-		return false, "Today's AI budget is spent, so no model call is made until 00:00 UTC."
+		return false, "Today's AI budget is spent, so no model call is made until 00:00."
 	case c == CallCase && spentUSD+projectedUSD >= l.DailyUSD*l.SlowPct/100:
 		return false, fmt.Sprintf("A replayed case would take today's AI spend to %s, at or past the slower reviews step at %s, so it waits for tomorrow.",
 			reading.Cost(spentUSD+projectedUSD), reading.Cost(l.DailyUSD*l.SlowPct/100))

@@ -99,7 +99,7 @@ func TestNoPlan(t *testing.T) {
 		{"thin pool", func(in *Input) { in.Pool.DepthUSD = 4000 }, "the largest trade allowed by 2% of pool depth is $80, under the $100 smallest trade."},
 		{"no volume", func(in *Input) { in.Pool.Volume24hUSD = 0 }, "the largest trade allowed by 10% of 24-hour volume is $0, under the $100 smallest trade."},
 		{"no proposal cap", func(in *Input) { in.Caps.MaxUSD = 0 }, "the largest trade allowed by the cap per proposal is $0, under the $100 smallest trade."},
-		{"inside", func(in *Input) { in.Threshold = 0.6 }, "the clause reads inside its limit, so no trade is needed."},
+		{"inside", func(in *Input) { in.Threshold = 0.6 }, "the rule reads inside its limit, so no trade is needed."},
 		{"other measure", func(in *Input) { in.Metric = "days_to_exit" }, "the agent sizes trades only for runway and the largest position, and Days to exit has no trade that restores it."},
 	}
 	for _, c := range cases {

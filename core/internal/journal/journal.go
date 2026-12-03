@@ -48,15 +48,27 @@ type Entry struct {
 	ProposalID int64          `json:"proposal_id,omitempty"`
 }
 
-// Ref names the investigation and the clause a decision is about.
+// Ref names the investigation and the rule a decision is about. Sentences
+// name the rule by Name, never by its number or the run's id; RunID and
+// Line go to the row and its detail.
 type Ref struct {
 	RunID int64
-	// Line is the clause number shown as §2.
+	// Line is the rule's position in the policy, kept in the detail.
 	Line int
+	// Name is the rule's name ("One token too big", reading.RuleName of
+	// the line's metric). Empty or unknown reads as "this rule".
+	Name string
 }
 
-func (r Ref) clause() string { return fmt.Sprintf("§%d", r.Line) }
-func (r Ref) run() string    { return fmt.Sprintf("investigation %d", r.RunID) }
+// rule is the rule as a sentence names it: "One token too big" in double
+// quotes, or "this rule".
+func (r Ref) rule() string {
+	n := strings.TrimSpace(r.Name)
+	if n == "" || n == reading.RuleName("") {
+		return "this rule"
+	}
+	return `"` + n + `"`
+}
 
 func who(by string) string {
 	switch strings.ToLower(strings.TrimSpace(by)) {
@@ -82,30 +94,31 @@ func entry(k Kind, ref Ref, s string, d map[string]any) Entry {
 	return Entry{Kind: k, Sentence: s, Detail: d, RunID: ref.RunID}
 }
 
-// InvestigatedOf: "The agent investigated §2 in investigation 27 at a cost of
-// $0.84. The memo decides to propose."
+// InvestigatedOf: "The agent looked into "One token too big" at a cost of
+// $0.84. The agent's note decides to propose."
 func InvestigatedOf(ref Ref, costUSD float64, decision string) Entry {
-	s := fmt.Sprintf("The agent investigated %s in %s at a cost of %s.", ref.clause(), ref.run(), reading.Cost(costUSD))
+	s := fmt.Sprintf("The agent looked into %s at a cost of %s.", ref.rule(), reading.Cost(costUSD))
 	if decision != "" {
-		s += fmt.Sprintf(" The memo decides to %s.", decision)
+		s += fmt.Sprintf(" The agent's note decides to %s.", decision)
 	}
 	return entry(Investigated, ref, s, map[string]any{"cost_usd": costUSD, "decision": decision})
 }
 
-// ProposedOf: "The agent proposed plan B for §2 in proposal 12: sell 124,000
-// ORBT for USDC. It waits for the signers."
+// ProposedOf: "The agent proposed a fix for "One token too big": sell
+// 124,000 ORBT for USDC. It waits for the signers." The plan label and the
+// proposal id stay in the row, not in the sentence.
 func ProposedOf(ref Ref, proposalID int64, planLabel, sellAmount, sellSymbol, buySymbol string) Entry {
-	s := fmt.Sprintf("The agent proposed plan %s for %s in proposal %d: sell %s %s for %s. It waits for the signers; the agent cannot approve or execute it.",
-		planLabel, ref.clause(), proposalID, sellAmount, sellSymbol, buySymbol)
+	s := fmt.Sprintf("The agent proposed a fix for %s: sell %s %s for %s. It waits for the signers; the agent cannot approve or execute it.",
+		ref.rule(), sellAmount, sellSymbol, buySymbol)
 	e := entry(Proposed, ref, s, map[string]any{"plan": planLabel, "sell": sellAmount + " " + sellSymbol, "buy": buySymbol})
 	e.ProposalID = proposalID
 	return e
 }
 
-// DeclinedOf: "The agent declined to act on §2 in investigation 26: the pool
-// is too thin to sell into. Nothing was signed or sent."
+// DeclinedOf: "The agent looked into "One token too big" and decided not to
+// act: the pool is too thin to sell into. Nothing was signed or sent."
 func DeclinedOf(ref Ref, why string) Entry {
-	s := fmt.Sprintf("The agent declined to act on %s in %s", ref.clause(), ref.run())
+	s := fmt.Sprintf("The agent looked into %s and decided not to act", ref.rule())
 	if r := reason(why); r != "" {
 		s += ": " + r
 	}
@@ -113,50 +126,51 @@ func DeclinedOf(ref Ref, why string) Entry {
 	return entry(Declined, ref, s, map[string]any{"reason": why})
 }
 
-// EscalatedOf: "The agent escalated §2 to the signers without a plan in
-// investigation 28: <why>."
+// EscalatedOf: "The agent looked into "One token too big" and asked the
+// signers to decide, without a fix: <why>."
 func EscalatedOf(ref Ref, why string) Entry {
-	s := fmt.Sprintf("The agent escalated %s to the signers without a plan in %s", ref.clause(), ref.run())
+	s := fmt.Sprintf("The agent looked into %s and asked the signers to decide, without a fix", ref.rule())
 	if r := reason(why); r != "" {
 		s += ": " + r
 	}
 	return entry(Escalated, ref, s+".", map[string]any{"reason": why})
 }
 
-// HeldOf: "Investigation 25 on §2 was held: the memo had 1 number with no
-// source. Nothing was proposed."
+// HeldOf: "The agent stopped looking into "One token too big": its note had
+// 1 figure it could not source. Nothing was proposed."
 func HeldOf(ref Ref, unsourced []string) Entry {
 	n := len(unsourced)
-	word := "numbers"
+	word := "figures"
 	if n == 1 {
-		word = "number"
+		word = "figure"
 	}
-	s := fmt.Sprintf("Investigation %d on %s was held: the memo had %d %s with no source. Nothing was proposed.", ref.RunID, ref.clause(), n, word)
+	s := fmt.Sprintf("The agent stopped looking into %s: its note had %d %s it could not source. Nothing was proposed.", ref.rule(), n, word)
 	return entry(Held, ref, s, map[string]any{"unsourced": unsourced})
 }
 
-// WaitedForYouOf: "Investigation 28 on §2 waits for you: it is estimated at
-// $1.20, above your approval amount of $1.00."
+// WaitedForYouOf: "Looking into "One token too big" waits for you: it is
+// estimated at $1.20, above your approval amount of $1.00."
 func WaitedForYouOf(ref Ref, estimateUSD, limitUSD float64) Entry {
 	var s string
 	if limitUSD <= 0 {
-		s = fmt.Sprintf("Investigation %d on %s waits for you: it is estimated at %s, and every investigation asks first.", ref.RunID, ref.clause(), reading.Cost(estimateUSD))
+		s = fmt.Sprintf("Looking into %s waits for you: it is estimated at %s, and you approve every look first.", ref.rule(), reading.Cost(estimateUSD))
 	} else {
-		s = fmt.Sprintf("Investigation %d on %s waits for you: it is estimated at %s, above your approval amount of %s.", ref.RunID, ref.clause(), reading.Cost(estimateUSD), reading.Cost(limitUSD))
+		s = fmt.Sprintf("Looking into %s waits for you: it is estimated at %s, above your approval amount of %s.", ref.rule(), reading.Cost(estimateUSD), reading.Cost(limitUSD))
 	}
 	return entry(WaitedForYou, ref, s, map[string]any{"estimate_usd": estimateUSD, "limit_usd": limitUSD})
 }
 
-// SkippedOf: "You skipped investigation 28 on §2. The clause stays breached."
+// SkippedOf: "You skipped looking into "One token too big". The rule stays
+// broken."
 func SkippedOf(ref Ref, by string) Entry {
-	s := fmt.Sprintf("%s skipped %s on %s. The clause stays breached.", who(by), ref.run(), ref.clause())
+	s := fmt.Sprintf("%s skipped looking into %s. The rule stays broken.", who(by), ref.rule())
 	return entry(Skipped, ref, s, map[string]any{"by": who(by)})
 }
 
-// NotFiledOf: "Proposal 13 for §2 was not filed: no agent key is set.
-// Nothing was signed or sent."
+// NotFiledOf: "The fix for "One token too big" was not filed: no agent key
+// is set. Nothing was signed or sent."
 func NotFiledOf(ref Ref, proposalID int64, why string) Entry {
-	s := fmt.Sprintf("Proposal %d for %s was not filed", proposalID, ref.clause())
+	s := fmt.Sprintf("The fix for %s was not filed", ref.rule())
 	if r := reason(why); r != "" {
 		s += ": " + r
 	}
@@ -166,9 +180,9 @@ func NotFiledOf(ref Ref, proposalID int64, why string) Entry {
 	return e
 }
 
-// ApprovedSpendOf: "You approved investigation 28 on §2 at an estimated
-// $1.20."
+// ApprovedSpendOf: "You approved looking into "One token too big" at an
+// estimated $1.20."
 func ApprovedSpendOf(ref Ref, estimateUSD float64, by string) Entry {
-	s := fmt.Sprintf("%s approved %s on %s at an estimated %s.", who(by), ref.run(), ref.clause(), reading.Cost(estimateUSD))
+	s := fmt.Sprintf("%s approved looking into %s at an estimated %s.", who(by), ref.rule(), reading.Cost(estimateUSD))
 	return entry(ApprovedSpend, ref, s, map[string]any{"estimate_usd": estimateUSD, "by": who(by)})
 }

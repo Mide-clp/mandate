@@ -153,8 +153,9 @@ func Value(v float64, unit string) string {
 	return Display(v, unit)
 }
 
-// When is a time as the app prints it: "2 Dec 10:02 UTC".
-func When(t time.Time) string { return t.UTC().Format("2 Jan 15:04") + " UTC" }
+// When is a time as the app prints it: "2 Dec 10:02" (UTC; sentences never
+// print the time zone).
+func When(t time.Time) string { return t.UTC().Format("2 Jan 15:04") }
 
 // Day is a day as the app prints it: "2 December 2026" (UTC).
 func Day(t time.Time) string { return t.UTC().Format("2 January 2006") }
@@ -224,18 +225,16 @@ func Breaches(op string, v, threshold float64) (breach, ok bool) {
 	return !h, true
 }
 
-// barNoun: a floor, a ceiling or a limit.
+// barNoun: a floor or a limit (an upper bound is "the limit", never "the
+// ceiling").
 func barNoun(op string) string {
-	switch {
-	case Floor(op):
+	if Floor(op) {
 		return "floor"
-	case Ceiling(op):
-		return "ceiling"
 	}
 	return "limit"
 }
 
-// bar names the limit: "the 40% ceiling", "the floor of 9 months".
+// bar names the limit: "the 40% limit", "the floor of 9 months".
 func bar(op string, threshold float64, unit string) string {
 	if unit == "share" || unit == "percent" || unit == "usd" {
 		return "the " + Value(threshold, unit) + " " + barNoun(op)
@@ -244,7 +243,7 @@ func bar(op string, threshold float64, unit string) string {
 }
 
 // Clause is the clause as a sentence: "The largest position stays at or
-// below 40% of the vault."
+// below 40% of the treasury."
 func Clause(metric, op string, threshold float64, unit string) string {
 	m, ok := Lookup(metric)
 	if !ok {
@@ -254,7 +253,7 @@ func Clause(metric, op string, threshold float64, unit string) string {
 		unit = m.Unit
 	}
 	if metric == "authority_live" && op == "eq" && threshold == 0 {
-		return "No token the vault holds can still be minted or frozen."
+		return "No token the treasury holds can still be minted or frozen."
 	}
 	return fmt.Sprintf("%s stays %s %s%s.", m.Subject, OpWords(op), Value(threshold, unit), m.Suffix)
 }
@@ -267,9 +266,9 @@ type Words struct {
 	Measures string `json:"measures"`
 	// Rule: "stays at or below 40%".
 	Rule string `json:"rule"`
-	// Latest: "52% on 2 Dec 10:02 UTC"; "" before the first reading.
+	// Latest: "52% on 2 Dec 10:02"; "" before the first reading.
 	Latest string `json:"latest"`
-	// Gap: "30% above the ceiling".
+	// Gap: "30% above the limit".
 	Gap string `json:"gap"`
 	// Streak: "3 checks in a row over 2 hours".
 	Streak string `json:"streak"`
@@ -399,7 +398,7 @@ func Build(in Input) Reading {
 	return r
 }
 
-// line: "Read 52%, above the 40% ceiling, on 3 checks in a row over 2
+// line: "Read 52%, above the 40% limit, on 3 checks in a row over 2
 // hours." / "Could not check: prices disagree. The count stays at 3 checks
 // in a row."
 func line(in Input, r Reading, unit string) string {

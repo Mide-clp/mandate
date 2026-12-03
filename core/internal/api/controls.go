@@ -59,8 +59,8 @@ func (s *Server) getEvents(w http.ResponseWriter, r *http.Request, c Ctx) {
 }
 
 var partHelp = []struct{ part, label, help string }{
-	{"watch", "Watch", "The hourly check of the policy and the vault review."},
-	{"investigate", "Investigate", "The AI investigation that starts when a clause marked act is breached."},
+	{"watch", "Watch", "The hourly check of the policy and the treasury review."},
+	{"investigate", "Investigate", "The AI look that starts when a rule marked act is broken."},
 	{"propose", "Propose", "Filing proposals in Squads. Signers still decide every one."},
 }
 
@@ -254,7 +254,7 @@ func (s *Server) putControl(w http.ResponseWriter, r *http.Request, c Ctx) {
 			TradingAccount *string  `json:"trading_account"`
 			LiveMovePct    *float64 `json:"live_move_pct"`
 		}
-		bad := "Send any of {daily_ai_usd} from 0 to the service's ceiling of $" + strconv.FormatFloat(MaxDailyAIUSD, 'f', 2, 64) +
+		bad := "Send any of {daily_ai_usd} from 0 to the service's limit of $" + strconv.FormatFloat(MaxDailyAIUSD, 'f', 2, 64) +
 			", {max_proposals_per_day} from 0 to " + strconv.Itoa(MaxProposalsPerDay) + ", {max_proposal_usd} above 0" +
 			", {trading_account} a Solana address (or \"\" to clear it), {live_move_pct} from 0 (off) to " + strconv.FormatFloat(MaxLiveMovePct, 'f', 0, 64) + "."
 		if err := readJSON(r, &in); err != nil || (in.DailyAIUSD == nil && in.MaxProposals == nil && in.MaxProposalUSD == nil &&

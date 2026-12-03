@@ -149,8 +149,8 @@ func TestWakes(t *testing.T) {
 		{"pool fell by 30% is quiet", Marks{Holdings: []HoldingMark{{Mint: mintA, PoolDepthUSD: f(84000)}}}, 0, nil, ""},
 		{"mint authority appeared", Marks{Holdings: []HoldingMark{{Mint: mintA, Symbol: "ORBT", MintAuthority: s("Auth1111PlaceholderKey1111111111111111111"), FreezeAuthority: s("")}}}, 0, []WakeKind{AuthorityChanged}, "from none to a live key"},
 		{"authority not read is quiet", Marks{Holdings: []HoldingMark{{Mint: mintA}}}, 0, nil, ""},
-		{"clause turned tripping", Marks{Lines: []LineMark{{Number: 1, State: "tripping", Sentence: "Read 52%."}, {Number: 2, State: "breached"}}}, 0, []WakeKind{ClauseTripping}, "Clause 1 turned tripping since the last review: Read 52%."},
-		{"proposal executed", Marks{Executed: []int64{11, 12}}, 0, []WakeKind{ProposalExecuted}, "Proposal 12 was executed since the last review."},
+		{"clause turned tripping", Marks{Lines: []LineMark{{Number: 1, State: "tripping", Sentence: "Read 52%."}, {Number: 2, State: "breached"}}}, 0, []WakeKind{ClauseTripping}, "A rule turned tripping since the last review: Read 52%."},
+		{"proposal executed", Marks{Executed: []int64{11, 12}}, 0, []WakeKind{ProposalExecuted}, "A fix the agent proposed was executed since the last review."},
 		{"order by kind", Marks{Holdings: []HoldingMark{{Mint: mintA, PriceUSD: f(0.6)}}, Executed: []int64{12}}, 0, []WakeKind{ProposalExecuted, PriceMove}, ""},
 	}
 	for _, c := range cases {

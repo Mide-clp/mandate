@@ -55,11 +55,11 @@ func TestNeeds(t *testing.T) {
 func TestDecide(t *testing.T) {
 	now := time.Date(2026, 12, 13, 10, 2, 0, 0, time.UTC)
 	o, err := Decide(Approve, Open, Estimate{USD: 1.2}, "", now)
-	if err != nil || o.Status != Approved || o.Sentence != "You approved the investigation at an estimated $1.20 on 13 Dec 10:02 UTC." {
+	if err != nil || o.Status != Approved || o.Sentence != "You approved the agent's look at an estimated $1.20." {
 		t.Errorf("approve %+v %v", o, err)
 	}
 	o, err = Decide(Skip, Open, Estimate{}, "[Operator Name]", now)
-	if err != nil || o.Status != Rejected || o.By != "[Operator Name]" || o.Sentence != "[Operator Name] skipped the investigation on 13 Dec 10:02 UTC. The clause stays breached." {
+	if err != nil || o.Status != Rejected || o.By != "[Operator Name]" || o.Sentence != "[Operator Name] skipped the agent's look. The rule stays broken." {
 		t.Errorf("skip %+v %v", o, err)
 	}
 	if _, err := Decide("reopen", Open, Estimate{}, "", now); !errors.Is(err, ErrBadDecision) {

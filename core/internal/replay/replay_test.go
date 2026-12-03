@@ -58,7 +58,7 @@ func TestBuildFindsMoments(t *testing.T) {
 		sell   float64 // USD of the plan
 		limit  string
 	}{
-		{"over the ceiling", ceiling, start.AddDate(0, 0, 41), "ORBT over the 60% ceiling on 12 July 2026", 200, "today's amounts held at that day's prices"},
+		{"over the ceiling", ceiling, start.AddDate(0, 0, 41), "ORBT over the 60% limit on 12 July 2026", 200, "today's amounts held at that day's prices"},
 		{"under the floor", floor, start.AddDate(0, 0, 61), "ORBT under the -30% floor on 1 August 2026", 500, "largest step the caps allow"},
 	}
 	for _, c := range cases {

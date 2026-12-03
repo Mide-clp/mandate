@@ -232,14 +232,14 @@ func Size(in Input) Result {
 	case in.Sell.PriceUSD <= 0 || in.Buy.PriceUSD <= 0:
 		return no("a price for " + in.Sell.Symbol + " or " + in.Buy.Symbol + " is missing.")
 	case in.Sell.ValueUSD <= 0:
-		return no("the vault holds no " + in.Sell.Symbol + " to sell.")
+		return no("the treasury holds no " + in.Sell.Symbol + " to sell.")
 	case in.Metric == "largest_position_share" && in.TotalUSD <= 0:
-		return no("the vault has no priced total.")
+		return no("the treasury has no priced total.")
 	case in.Metric == "runway_months" && in.MonthlyBurnUSD <= 0:
 		return no("no monthly spend is declared.")
 	}
 	if in.restores(in.reading()) {
-		return no("the clause reads inside its limit, so no trade is needed.")
+		return no("the rule reads inside its limit, so no trade is needed.")
 	}
 
 	fullUSD, fixable := in.full()
@@ -282,7 +282,7 @@ func Size(in Input) Result {
 		refused := in.plan(fullUSD, 1, 1, false)
 		refused.WithinCaps = false
 		if !fixable {
-			refused.RefusedReason = fmt.Sprintf("Selling all of the %s would not restore the clause.", in.Sell.Symbol)
+			refused.RefusedReason = fmt.Sprintf("Selling all of the %s would not restore the rule.", in.Sell.Symbol)
 		} else {
 			refused.RefusedReason = fmt.Sprintf("The full fix sells %s, more than %s (%s).", money(fullUSD), bind.name, money(bind.usd))
 		}

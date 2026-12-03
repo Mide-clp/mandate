@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"github.com/mide-clp/mandate/internal/approval"
+	"github.com/mide-clp/mandate/internal/reading"
 	"github.com/mide-clp/mandate/internal/station"
 	"github.com/mide-clp/mandate/internal/store"
 )
@@ -265,7 +266,7 @@ func (rr *runs) start(w http.ResponseWriter, r *http.Request, c Ctx) {
 		LineID json.RawMessage `json:"line_id"`
 	}
 	if err := readJSON(r, &in); err != nil {
-		problem(w, http.StatusBadRequest, "bad_body", "Send the clause's line_id.")
+		problem(w, http.StatusBadRequest, "bad_body", "Send the rule's line_id.")
 		return
 	}
 	if h, why := rr.s.Store.Halted(ctx, c.Team.ID, "investigate"); h {
@@ -291,16 +292,16 @@ func (rr *runs) start(w http.ResponseWriter, r *http.Request, c Ctx) {
 		}
 	}
 	if line == nil {
-		problem(w, http.StatusNotFound, "not_found", "There is no such clause in the policy in force.")
+		problem(w, http.StatusNotFound, "not_found", "There is no such rule in the policy in force.")
 		return
 	}
 	if line.State != "tripping" && line.State != "breached" {
-		problem(w, http.StatusConflict, "holding", fmt.Sprintf("§%d holds, so there is nothing to investigate.", line.Number))
+		problem(w, http.StatusConflict, "holding", fmt.Sprintf("%s holds, so there is nothing to look into.", capFirst(reading.Quoted(line.Metric))))
 		return
 	}
 	last, err := rr.s.Store.LastCheck(ctx, c.Team.ID)
 	if err != nil || last == nil {
-		problem(w, http.StatusConflict, "no_check", "The vault has not been checked yet.")
+		problem(w, http.StatusConflict, "no_check", "The treasury has not been checked yet.")
 		return
 	}
 	breachID, _, err := rr.s.Store.OpenBreach(ctx, c.Team.ID, p.TreasuryID, line.ID, last.ID, 1.50)

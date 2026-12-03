@@ -64,7 +64,7 @@ func TestThreeRules(t *testing.T) {
 	if !slices.Equal(kinds(next.Events), []string{EvBreached}) {
 		t.Errorf("rule 3 events: %v", kinds(next.Events))
 	}
-	if next.Sentence != "Read 52%, above the 40% ceiling, on 3 checks in a row over 2 hours." {
+	if next.Sentence != "Read 52%, above the 40% limit, on 3 checks in a row over 2 hours." {
 		t.Errorf("rule 3 sentence: %q", next.Sentence)
 	}
 }

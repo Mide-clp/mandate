@@ -28,7 +28,7 @@ import (
 
 // Errors a caller turns into sentences.
 var (
-	ErrNoVault = errors.New("the vault has not been read yet, so there is nothing to review")
+	ErrNoVault = errors.New("the treasury has not been read yet, so there is nothing to review")
 	ErrBusy    = errors.New("one is already waiting or running for this team")
 	ErrNoAI    = errors.New("there is no AI key, so the agent cannot answer")
 	ErrHalted  = errors.New("halted")
@@ -445,9 +445,9 @@ func (s *Service) queue(ctx context.Context, teamID int64, trigger string, wake 
 	if err := s.Store.SetWakeMarks(ctx, teamID, markRows(cur), now); err != nil {
 		return id, err
 	}
-	sentence := "A vault review has started."
+	sentence := "A treasury review has started."
 	if wake != nil {
-		sentence = "A vault review has started: " + wake.Sentence
+		sentence = "A treasury review has started: " + wake.Sentence
 	}
 	_, _ = s.Store.Emit(ctx, teamID, "review_queued", fmt.Sprintf("review:%d", id), sentence)
 	return id, nil
@@ -543,9 +543,9 @@ func (s *Service) Answer(ctx context.Context, teamID, reviewID int64, a AnswerIn
 			if sym == "" {
 				sym = it.Mint
 			}
-			sentence := fmt.Sprintf("The vault review asks for a proposal on %s. No proposal is filed until a clause marked act is breached.", sym)
+			sentence := fmt.Sprintf("The treasury review asks for a proposal on %s. No proposal is filed until a rule marked act is broken.", sym)
 			if it.Instruction == review.Escalate {
-				sentence = fmt.Sprintf("The vault review asks the signers to look at %s.", sym)
+				sentence = fmt.Sprintf("The treasury review asks the signers to look at %s.", sym)
 			}
 			ref := fmt.Sprintf("review:%d", reviewID)
 			_, _ = s.Store.Emit(ctx, teamID, "review_"+string(it.Instruction), ref, sentence)

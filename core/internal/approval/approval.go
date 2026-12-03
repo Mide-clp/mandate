@@ -142,10 +142,10 @@ func Decide(d Decision, gateStatus string, e Estimate, by string, now time.Time)
 	}
 	if d == Approve {
 		o.Status = Approved
-		o.Sentence = fmt.Sprintf("%s approved the investigation at an estimated %s on %s.", who, reading.Cost(e.USD), reading.When(now))
+		o.Sentence = fmt.Sprintf("%s approved the agent's look at an estimated %s.", who, reading.Cost(e.USD))
 	} else {
 		o.Status = Rejected
-		o.Sentence = fmt.Sprintf("%s skipped the investigation on %s. The clause stays breached.", who, reading.When(now))
+		o.Sentence = fmt.Sprintf("%s skipped the agent's look. The rule stays broken.", who)
 	}
 	return o, nil
 }

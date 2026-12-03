@@ -238,7 +238,7 @@ func TestPolicyRoutes(t *testing.T) {
 	}
 	// A bad clause names its problem.
 	code, out = f.do("PUT", "/api/policy", `{"monthly_burn_usd":84000,"stable_mints":[],"lines":[{"metric":"runway_months","op":"gte","threshold":9,"unit":"share","severity":"act","consecutive_checks":3}]}`, nil, true)
-	if code != 400 || !strings.Contains(out["sentence"].(string), "§1") {
+	if code != 400 || !strings.HasPrefix(out["sentence"].(string), `"Runway": `) {
 		t.Fatalf("bad policy: %d %v", code, out)
 	}
 	// Saving makes a new version.

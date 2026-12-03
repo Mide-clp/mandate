@@ -382,7 +382,7 @@ func (b book) build(m moment) Case {
 }
 
 func title(m moment) string {
-	side, word := "over", "ceiling"
+	side, word := "over", "limit"
 	if reading.Floor(m.line.Op) {
 		side, word = "under", "floor"
 	}

@@ -262,7 +262,7 @@ func (s *Server) getPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
 	if errors.Is(err, store.ErrNotFound) {
 		writeJSON(w, http.StatusOK, map[string]any{"policy_id": nil, "version": nil, "in_force_since": nil, "monthly_burn_usd": nil,
 			"stable_mints": []string{}, "last_check": lastOut, "next_check_at": next, "vault_total_usd": total,
-			"watch_paused": watchPaused, "summary": "There is no policy yet. Write one, or ask the agent to draft one from your vault.",
+			"watch_paused": watchPaused, "summary": "There is no policy yet. Write one, or ask the agent to draft one from your treasury.",
 			"lifecycle": nil, "lines": []any{}})
 		return
 	}
@@ -376,19 +376,19 @@ func plural(n int, one, many string) string {
 func policySummary(count map[string]int, total int, paused bool) string {
 	var parts []string
 	if n := count[monitor.Breached]; n > 0 {
-		parts = append(parts, plural(n, "clause is breached", "clauses are breached"))
+		parts = append(parts, plural(n, "rule is broken", "rules are broken"))
 	}
 	if n := count[monitor.Tripping]; n > 0 {
-		parts = append(parts, plural(n, "clause is tripping", "clauses are tripping"))
+		parts = append(parts, plural(n, "rule is tripping", "rules are tripping"))
 	}
 	if n := count[monitor.Unevaluable]; n > 0 {
-		parts = append(parts, plural(n, "clause could not be checked", "clauses could not be checked"))
+		parts = append(parts, plural(n, "rule could not be checked", "rules could not be checked"))
 	}
 	out := ""
 	if len(parts) == 0 {
-		out = "Every clause holds."
+		out = "Every rule holds."
 		if total == 0 {
-			out = "The policy has no clauses."
+			out = "The policy has no rules."
 		}
 	} else {
 		out = strings.Join(parts, ", ") + "."
@@ -422,10 +422,10 @@ func (l LineInput) Validate() string {
 	switch l.Severity {
 	case "act", "warn", "watch":
 	default:
-		return "A clause's severity is act, warn or watch."
+		return "A rule's severity is act, warn or watch."
 	}
 	if l.ConsecutiveChecks < 1 || l.ConsecutiveChecks > 48 {
-		return "A clause needs from 1 to 48 checks in a row."
+		return "A rule needs from 1 to 48 checks in a row."
 	}
 	if l.MinHours < 0 || l.MinHours > 720 {
 		return "The minimum hours is from 0 to 720."
@@ -434,7 +434,7 @@ func (l LineInput) Validate() string {
 		return "The limit must be a number."
 	}
 	if len(l.Sentence) > 300 {
-		return "A clause's sentence is at most 300 characters."
+		return "A rule's sentence is at most 300 characters."
 	}
 	return ""
 }
@@ -454,7 +454,7 @@ func (s *Server) putPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
 		return
 	}
 	if len(in.Lines) > 20 {
-		problem(w, http.StatusBadRequest, "too_many", "A policy has at most 20 clauses.")
+		problem(w, http.StatusBadRequest, "too_many", "A policy has at most 20 rules.")
 		return
 	}
 	if len(in.StableMints) > 20 {
@@ -465,7 +465,7 @@ func (s *Server) putPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
 	var lines []store.NewLine
 	for i, l := range in.Lines {
 		if p := l.Validate(); p != "" {
-			problem(w, http.StatusBadRequest, "bad_line", fmt.Sprintf("§%d: %s", i+1, p))
+			problem(w, http.StatusBadRequest, "bad_line", fmt.Sprintf("%s: %s", postedRule(i, l.Metric), p))
 			return
 		}
 		id := strings.TrimSpace(l.LineID)
@@ -473,7 +473,7 @@ func (s *Server) putPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
 			id = fmt.Sprintf("%s-%d", l.Metric, i+1)
 		}
 		if seen[id] {
-			problem(w, http.StatusBadRequest, "bad_line", fmt.Sprintf("§%d: two clauses share the id %q.", i+1, id))
+			problem(w, http.StatusBadRequest, "bad_line", fmt.Sprintf("%s: two rules share the id %q.", postedRule(i, l.Metric), id))
 			return
 		}
 		seen[id] = true
@@ -498,7 +498,7 @@ func (s *Server) putPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
 func (s *Server) previewLine(w http.ResponseWriter, r *http.Request, c Ctx) {
 	var l LineInput
 	if err := readJSON(r, &l); err != nil {
-		problem(w, http.StatusBadRequest, "bad_body", "Send one clause.")
+		problem(w, http.StatusBadRequest, "bad_body", "Send one rule.")
 		return
 	}
 	if l.Severity == "" {
@@ -519,7 +519,7 @@ func (s *Server) previewLine(w http.ResponseWriter, r *http.Request, c Ctx) {
 	checkID, err := s.Store.LatestInputs(r.Context(), c.Team.ID, &in)
 	if errors.Is(err, store.ErrNotFound) {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "problem": nil, "sentence": sentence,
-			"reading": map[string]any{"value": nil, "display": nil, "sentence": "The vault has not been read yet.", "reason": nil, "fact": nil, "fact_ids": []int64{}, "at": nil}})
+			"reading": map[string]any{"value": nil, "display": nil, "sentence": "The treasury has not been read yet.", "reason": nil, "fact": nil, "fact_ids": []int64{}, "at": nil}})
 		return
 	}
 	if err != nil {
@@ -601,7 +601,7 @@ func (s *Server) getLine(w http.ResponseWriter, r *http.Request, c Ctx) {
 		writeJSON(w, http.StatusOK, map[string]any{"line": lineOut(l, latest, refs, br), "readings": out, "events": evs})
 		return
 	}
-	problem(w, http.StatusNotFound, "not_found", "There is no such clause in the policy in force.")
+	problem(w, http.StatusNotFound, "not_found", "There is no such rule in the policy in force.")
 }
 
 func (s *Server) getChecks(w http.ResponseWriter, r *http.Request, c Ctx) {

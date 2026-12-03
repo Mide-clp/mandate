@@ -62,7 +62,7 @@ func TestSentence(t *testing.T) {
 		Normal:   "Reviews run on their usual schedule.",
 		Slow:     "90% of today's AI budget is spent, so reviews run at half their usual pace and do not look closer.",
 		WakeOnly: "97% of today's AI budget is spent, so a review runs only when something in the vault changes.",
-		Off:      "Today's AI budget is spent, so no review runs until 00:00 UTC.",
+		Off:      "Today's AI budget is spent, so no review runs until 00:00.",
 	}
 	for s, want := range cases {
 		if got := Sentence(s, lim); got != want {

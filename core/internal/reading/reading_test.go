@@ -85,11 +85,11 @@ func TestClause(t *testing.T) {
 		thr        float64
 		want       string
 	}{
-		{"largest_position_share", "lte", 0.4, "The largest position stays at or below 40% of the vault."},
+		{"largest_position_share", "lte", 0.4, "The largest position stays at or below 40% of the treasury."},
 		{"runway_months", "gte", 9, "Runway stays at or above 9 months."},
 		{"days_to_exit", "lte", 5, "The time to sell the slowest holding stays at or below 5 days."},
-		{"authority_live", "eq", 0, "No token the vault holds can still be minted or frozen."},
-		{"stable_share", "gte", 0.3, "The stablecoin share stays at or above 30% of the vault."},
+		{"authority_live", "eq", 0, "No token the treasury holds can still be minted or frozen."},
+		{"stable_share", "gte", 0.3, "The stablecoin share stays at or above 30% of the treasury."},
 	}
 	for _, c := range cases {
 		if got := Clause(c.metric, c.op, c.thr, ""); got != c.want {
@@ -108,12 +108,12 @@ func TestBuild(t *testing.T) {
 	}{
 		{"breached streak", Input{Metric: "largest_position_share", Op: "lte", Threshold: 0.4, State: "breached", Value: f(0.52),
 			TripCount: 3, Needed: 3, FirstTripAt: &first, CheckedAt: &at},
-			"Read 52%, above the 40% ceiling, on 3 checks in a row over 2 hours."},
+			"Read 52%, above the 40% limit, on 3 checks in a row over 2 hours."},
 		{"holding floor", Input{Metric: "runway_months", Op: "gte", Threshold: 9, State: "holding", Value: f(11.225), CheckedAt: &at},
 			"Read 11.2 months, above the floor of 9 months."},
 		{"one check", Input{Metric: "days_to_exit", Op: "lte", Threshold: 5, State: "tripping", Value: f(6.2), Subject: "ORBT",
 			TripCount: 1, Needed: 3, FirstTripAt: &at, CheckedAt: &at},
-			"Read 6.2 days for ORBT, above the ceiling of 5 days, on 1 check."},
+			"Read 6.2 days for ORBT, above the limit of 5 days, on 1 check."},
 		{"could not check keeps count", Input{Metric: "largest_position_share", Op: "lte", Threshold: 0.4, State: "unevaluable",
 			Reason: "prices disagree", TripCount: 3, FirstTripAt: &first, CheckedAt: &at},
 			"Could not check: prices disagree. The count stays at 3 checks in a row over 2 hours."},

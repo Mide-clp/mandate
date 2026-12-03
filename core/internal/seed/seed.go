@@ -64,13 +64,13 @@ func StarterPolicy() []store.NewLine {
 		{LineID: "runway", Metric: "runway_months", Op: "gte", Threshold: 9, Unit: "months", Severity: "warn", ConsecutiveChecks: 3,
 			Sentence: "Runway in stablecoins stays at or above 9 months."},
 		{LineID: "largest", Metric: "largest_position_share", Op: "lte", Threshold: 0.40, Unit: "share", Severity: "act", ConsecutiveChecks: 3,
-			Sentence: "No single token is more than 40% of the vault."},
+			Sentence: "No single token is more than 40% of the treasury."},
 		{LineID: "exit", Metric: "days_to_exit", Op: "lte", Threshold: 7, Unit: "days", Severity: "warn", ConsecutiveChecks: 3,
 			Sentence: "Any holding can be sold within 7 days at 10% of daily volume."},
 		{LineID: "authority", Metric: "authority_live", Op: "eq", Threshold: 0, Unit: "count", Severity: "watch", ConsecutiveChecks: 1,
 			Sentence: "No held token outside the stablecoins can still be minted or frozen."},
 		{LineID: "stables", Metric: "stable_share", Op: "gte", Threshold: 0.30, Unit: "share", Severity: "warn", ConsecutiveChecks: 3,
-			Sentence: "Stablecoins are at least 30% of the vault."},
+			Sentence: "Stablecoins are at least 30% of the treasury."},
 	}
 }
 

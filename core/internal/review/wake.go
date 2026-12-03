@@ -151,16 +151,20 @@ func Wakes(last, now Marks, movePct float64) []Wake {
 	}
 	for _, l := range now.Lines {
 		if (l.State == "tripping" || l.State == "breached") && prevLine[l.Number] != "tripping" && prevLine[l.Number] != "breached" {
-			s := fmt.Sprintf("Clause %d turned %s since the last review.", l.Number, l.State)
+			state := l.State
+			if state == "breached" {
+				state = "broken"
+			}
+			s := fmt.Sprintf("A rule turned %s since the last review.", state)
 			if l.Sentence != "" {
-				s = fmt.Sprintf("Clause %d turned %s since the last review: %s", l.Number, l.State, l.Sentence)
+				s = fmt.Sprintf("A rule turned %s since the last review: %s", state, l.Sentence)
 			}
 			out = append(out, Wake{Kind: ClauseTripping, Sentence: s})
 		}
 	}
 	for _, id := range now.Executed {
 		if !slices.Contains(last.Executed, id) {
-			out = append(out, Wake{Kind: ProposalExecuted, Sentence: fmt.Sprintf("Proposal %d was executed since the last review.", id)})
+			out = append(out, Wake{Kind: ProposalExecuted, Sentence: "A fix the agent proposed was executed since the last review."})
 		}
 	}
 	slices.SortStableFunc(out, func(a, b Wake) int {

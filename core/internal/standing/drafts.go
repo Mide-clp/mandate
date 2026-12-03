@@ -63,7 +63,7 @@ func (s *Service) StartDraft(ctx context.Context, team store.Team) (int64, strin
 		if err := s.Store.AddDraftClauses(ctx, team.ID, id, clauseRows(d, in)); err != nil {
 			return id, "", err
 		}
-		_, _ = s.Store.Emit(ctx, team.ID, "draft_ready", fmt.Sprintf("draft:%d", id), "A policy draft computed from the vault is ready.")
+		_, _ = s.Store.Emit(ctx, team.ID, "draft_ready", fmt.Sprintf("draft:%d", id), "A policy draft computed from the treasury is ready.")
 		return id, d.Status, nil
 	}
 	if halted, why := s.Store.Halted(ctx, team.ID, "investigate"); halted {
@@ -84,11 +84,11 @@ func (s *Service) StartDraft(ctx context.Context, team store.Team) (int64, strin
 	if err != nil {
 		return 0, "", err
 	}
-	id, err := s.Store.NewDraft(ctx, team.ID, "drafting", draft.SourceAgent, dg, "The agent is drafting a policy from the vault.", now)
+	id, err := s.Store.NewDraft(ctx, team.ID, "drafting", draft.SourceAgent, dg, "The agent is drafting a policy from the treasury.", now)
 	if err != nil {
 		return 0, "", err
 	}
-	_, _ = s.Store.Emit(ctx, team.ID, "draft_started", fmt.Sprintf("draft:%d", id), "The agent is drafting a policy from the vault.")
+	_, _ = s.Store.Emit(ctx, team.ID, "draft_started", fmt.Sprintf("draft:%d", id), "The agent is drafting a policy from the treasury.")
 	return id, "drafting", nil
 }
 

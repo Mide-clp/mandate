@@ -373,8 +373,8 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 		if err := s.FinishCheck(ctx, checkID, "done", &snapID, "", r.now()); err != nil {
 			return Outcome{}, err
 		}
-		_, _ = s.Emit(ctx, team.ID, "check_done", fmt.Sprintf("check:%d", checkID), "Read the vault. There is no policy yet.")
-		return Outcome{Status: "done", Reason: "There is no policy yet, so only the vault was read.", TotalUSD: v.TotalUSD, Vault: v}, nil
+		_, _ = s.Emit(ctx, team.ID, "check_done", fmt.Sprintf("check:%d", checkID), "Read the treasury. There is no policy yet.")
+		return Outcome{Status: "done", Reason: "There is no policy yet, so only the treasury was read.", TotalUSD: v.TotalUSD, Vault: v}, nil
 	}
 
 	// 6. Each clause: measure, monitor, reading, breach.
@@ -410,18 +410,18 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 		// F31: every reading is observed; only a change to breached writes a
 		// message, so a clause that stays breached sends one.
 		if _, err := s.FireMessage(ctx, team.ID, messages.ClauseState, lineRef(l), ev.State.State,
-			fmt.Sprintf("§%d %s", l.Number, ev.Sentence), now); err != nil {
+			fmt.Sprintf("%s: %s", capFirst(reading.Quoted(l.Metric)), ev.Sentence), now); err != nil {
 			return out, err
 		}
 		for _, e := range ev.Events {
-			_, _ = s.Emit(ctx, team.ID, "line_"+e.Kind, fmt.Sprintf("line:%d", l.ID), fmt.Sprintf("§%d %s", l.Number, ev.Sentence))
+			_, _ = s.Emit(ctx, team.ID, "line_"+e.Kind, fmt.Sprintf("line:%d", l.ID), fmt.Sprintf("%s: %s", capFirst(reading.Quoted(l.Metric)), ev.Sentence))
 		}
 		if ev.State.State == monitor.Holding && l.State != monitor.Holding {
 			if id, err := s.CloseRecovered(ctx, team.ID, l.ID, now); err != nil {
 				return out, err
 			} else if id != 0 {
 				_, _ = s.Emit(ctx, team.ID, "breach_closed", fmt.Sprintf("breach:%d", id),
-					fmt.Sprintf("§%d holds again, so its breach is closed.", l.Number))
+					fmt.Sprintf("%s holds again, so the problem is closed.", capFirst(reading.Quoted(l.Metric))))
 			}
 		}
 		if ev.State.State == monitor.Breached && l.Severity == "act" {
@@ -432,7 +432,7 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 			if isNew {
 				out.Breaches = append(out.Breaches, id)
 				_, _ = s.Emit(ctx, team.ID, "breach_opened", fmt.Sprintf("breach:%d", id),
-					fmt.Sprintf("§%d breached. An investigation starts.", l.Number))
+					fmt.Sprintf("%s is broken. The agent looks into it.", capFirst(reading.Quoted(l.Metric))))
 			}
 		}
 	}
@@ -505,14 +505,17 @@ func summary(ls []LineOutcome) string {
 	for _, st := range []string{monitor.Holding, monitor.Tripping, monitor.Breached, monitor.Unevaluable} {
 		if count[st] > 0 {
 			w := st
-			if st == monitor.Unevaluable {
+			switch st {
+			case monitor.Unevaluable:
 				w = "could not check"
+			case monitor.Breached:
+				w = "broken"
 			}
 			parts = append(parts, fmt.Sprintf("%d %s", count[st], w))
 		}
 	}
 	if len(parts) == 0 {
-		return "no clauses."
+		return "no rules."
 	}
 	return strings.Join(parts, ", ") + "."
 }
@@ -537,4 +540,13 @@ func strp(s string) *string { return &s }
 func safetyView(r safety.Result) map[string]any {
 	return map[string]any{"mint_authority": r.MintAuthority, "freeze_authority": r.FreezeAuthority,
 		"top10_share": r.Top10Share, "level": r.Level, "sentence": r.Sentence, "fact_ids": r.FactIDs}
+}
+
+// capFirst capitalises a sentence's first letter ("this rule" opens a
+// sentence as "This rule").
+func capFirst(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
 }
