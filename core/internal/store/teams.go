@@ -148,6 +148,7 @@ var settingDefaults = map[string]any{
 	"approval":              map[string]any{"on": true, "usd": 1.50},
 	"daily_ai_usd":          5.00,
 	"max_proposals_per_day": 2,
+	"max_proposal_usd":      50000.0, // station.DefaultMaxProposalUSD
 }
 
 // Setting reads one of a team's settings into out, using the default when unset.

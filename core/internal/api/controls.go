@@ -97,6 +97,10 @@ func (s *Server) controls(ctx context.Context, teamID int64) (map[string]any, er
 	if _, _, err := st.Setting(ctx, teamID, "max_proposals_per_day", &maxProposals); err != nil {
 		return nil, err
 	}
+	var maxProposalUSD float64
+	if _, _, err := st.Setting(ctx, teamID, "max_proposal_usd", &maxProposalUSD); err != nil {
+		return nil, err
+	}
 	var today, month float64
 	var proposalsToday, runsCounted int
 	var avg *float64
@@ -151,7 +155,7 @@ func (s *Server) controls(ctx context.Context, teamID int64) (map[string]any, er
 		"killed": killed || service, "killed_by_service": service, "killed_by": nilIfEmpty(killBy), "killed_at": killAt,
 		"parts":    parts,
 		"approval": map[string]any{"on": approval.On, "usd": approval.USD, "by": nilIfEmpty(aBy), "at": aAt},
-		"limits": map[string]any{"daily_ai_usd": dailyAI, "spent_today_usd": today, "max_proposals_per_day": maxProposals,
+		"limits": map[string]any{"daily_ai_usd": dailyAI, "spent_today_usd": today, "max_proposals_per_day": maxProposals, "max_proposal_usd": maxProposalUSD,
 			"proposals_today": proposalsToday, "check_minutes": s.CheckMinutes, "expiry_hours": expiry},
 		"costs": map[string]any{"today_usd": today, "month_usd": month, "daily_budget_usd": dailyAI, "step": string(step),
 			"step_sentence": budgetsteps.Sentence(step, limits), "by_role": byRole, "by_day": byDay,
@@ -229,17 +233,36 @@ func (s *Server) putControl(w http.ResponseWriter, r *http.Request, c Ctx) {
 		_, _ = s.Store.Emit(ctx, c.Team.ID, "switch_set", "control:approval", "Approval before spending was changed.")
 	case "limits":
 		var in struct {
-			DailyAIUSD *float64 `json:"daily_ai_usd"`
+			DailyAIUSD     *float64 `json:"daily_ai_usd"`
+			MaxProposals   *int     `json:"max_proposals_per_day"`
+			MaxProposalUSD *float64 `json:"max_proposal_usd"`
 		}
-		if err := readJSON(r, &in); err != nil || in.DailyAIUSD == nil || *in.DailyAIUSD < 0 || *in.DailyAIUSD > MaxDailyAIUSD {
-			problem(w, http.StatusBadRequest, "bad_body", "Send {daily_ai_usd} from 0 to the service's ceiling of $"+strconv.FormatFloat(MaxDailyAIUSD, 'f', 2, 64)+".")
+		bad := "Send any of {daily_ai_usd} from 0 to the service's ceiling of $" + strconv.FormatFloat(MaxDailyAIUSD, 'f', 2, 64) +
+			", {max_proposals_per_day} from 0 to " + strconv.Itoa(MaxProposalsPerDay) + ", {max_proposal_usd} above 0."
+		if err := readJSON(r, &in); err != nil || (in.DailyAIUSD == nil && in.MaxProposals == nil && in.MaxProposalUSD == nil) ||
+			(in.DailyAIUSD != nil && (*in.DailyAIUSD < 0 || *in.DailyAIUSD > MaxDailyAIUSD)) ||
+			(in.MaxProposals != nil && (*in.MaxProposals < 0 || *in.MaxProposals > MaxProposalsPerDay)) ||
+			(in.MaxProposalUSD != nil && *in.MaxProposalUSD <= 0) {
+			problem(w, http.StatusBadRequest, "bad_body", bad)
 			return
 		}
-		if err := s.Store.SetSetting(ctx, c.Team.ID, "daily_ai_usd", *in.DailyAIUSD, by(c)); err != nil {
-			internalError(w, err)
+		set := func(key string, v any, sentence string) bool {
+			if err := s.Store.SetSetting(ctx, c.Team.ID, key, v, by(c)); err != nil {
+				internalError(w, err)
+				return false
+			}
+			_, _ = s.Store.Emit(ctx, c.Team.ID, "switch_set", "control:limits", sentence)
+			return true
+		}
+		if in.DailyAIUSD != nil && !set("daily_ai_usd", *in.DailyAIUSD, "The daily AI budget was changed.") {
 			return
 		}
-		_, _ = s.Store.Emit(ctx, c.Team.ID, "switch_set", "control:limits", "The daily AI budget was changed.")
+		if in.MaxProposals != nil && !set("max_proposals_per_day", *in.MaxProposals, "The most proposals a day was changed.") {
+			return
+		}
+		if in.MaxProposalUSD != nil && !set("max_proposal_usd", *in.MaxProposalUSD, "The largest single proposal was changed.") {
+			return
+		}
 	default:
 		problem(w, http.StatusNotFound, "not_found", "The parts are watch, investigate, propose, approval and limits.")
 		return
@@ -250,6 +273,9 @@ func (s *Server) putControl(w http.ResponseWriter, r *http.Request, c Ctx) {
 // MaxDailyAIUSD is the service's ceiling on one team's daily AI budget
 // (fair use of the shared AI key).
 const MaxDailyAIUSD = 10.0
+
+// MaxProposalsPerDay is the most proposals a team may allow in a day.
+const MaxProposalsPerDay = 10
 
 func partWord(p string) string {
 	for _, x := range partHelp {

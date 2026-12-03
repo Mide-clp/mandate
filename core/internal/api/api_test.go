@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -231,5 +232,25 @@ func TestPolicyRoutes(t *testing.T) {
 	code, out = f.do("PUT", "/api/policy", `{"monthly_burn_usd":84000,"stable_mints":[],"lines":[{"line_id":"runway","metric":"runway_months","op":"gte","threshold":9,"unit":"months","severity":"warn","consecutive_checks":3}]}`, nil, true)
 	if code != 200 || out["version"] != float64(2) {
 		t.Fatalf("save policy: %d %v", code, out)
+	}
+}
+
+func TestControlLimits(t *testing.T) {
+	f := setup(t)
+	q := "?team=" + strconv.FormatInt(f.teamB.ID, 10)
+	code, out := f.do("GET", "/api/controls"+q, "", nil, true)
+	limits, _ := out["limits"].(map[string]any)
+	if code != 200 || limits["max_proposal_usd"] != float64(50000) || limits["max_proposals_per_day"] != float64(2) {
+		t.Fatalf("defaults: %d %v", code, out["limits"])
+	}
+	for _, bad := range []string{`{}`, `{"max_proposal_usd":0}`, `{"max_proposals_per_day":11}`, `{"daily_ai_usd":11}`} {
+		if code, _ := f.do("PUT", "/api/controls/limits"+q, bad, nil, true); code != 400 {
+			t.Fatalf("%s: %d, want 400", bad, code)
+		}
+	}
+	code, out = f.do("PUT", "/api/controls/limits"+q, `{"max_proposal_usd":2500,"max_proposals_per_day":1}`, nil, true)
+	limits, _ = out["limits"].(map[string]any)
+	if code != 200 || limits["max_proposal_usd"] != float64(2500) || limits["max_proposals_per_day"] != float64(1) || limits["daily_ai_usd"] != float64(5) {
+		t.Fatalf("set: %d %v", code, out["limits"])
 	}
 }
