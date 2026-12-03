@@ -9,7 +9,7 @@
 # provider later, add its row here and its key in config.py (the native loop
 # also serves DeepSeek).
 #
-# Model ids are the Gemini rows in harness_platform/prices/2026-11-08.1.json,
+# Model ids are the Gemini rows in harness_platform/prices/2026-12-03.1.json,
 # the only Gemini ids the price table prices (an unpriced model is counted at
 # the dearest listed rate):
 #   gemini-3.8-flash  newest and cheapest (0.75 / 3.75 USD per million in/out):
@@ -18,30 +18,39 @@
 #                     (1.50 / 9.00): the challenger, memo writer, drafter and
 #                     case replier, which weigh both sides. No Gemini Pro id is
 #                     in the price table, so none is named here.
-# Checked against Google's model list on 3 December 2026. Every job has a
-# second model, so a 503 "high demand" on one does not end the session.
+#   gemini-3.1-flash-lite  the last fallback for every job (priced from the
+#                     2026-12-03.1 table): on 3 Dec 2026 it kept answering while
+#                     every flash model returned 503 "high demand".
+# Checked against Google's model list on 3 December 2026.
 
 market:
   - {provider: google, model: gemini-3.8-flash, tier: cheap}
   - {provider: google, model: gemini-3.5-flash, tier: standard}
+  - {provider: google, model: gemini-3.1-flash-lite, tier: cheap}
 token:
   - {provider: google, model: gemini-3.8-flash, tier: cheap}
   - {provider: google, model: gemini-3.5-flash, tier: standard}
+  - {provider: google, model: gemini-3.1-flash-lite, tier: cheap}
 reviewer:
   - {provider: google, model: gemini-3.8-flash, tier: cheap}
   - {provider: google, model: gemini-3.5-flash, tier: standard}
+  - {provider: google, model: gemini-3.1-flash-lite, tier: cheap}
 challenger:
   - {provider: google, model: gemini-3.5-flash, tier: standard}
   - {provider: google, model: gemini-3.8-flash, tier: cheap}
+  - {provider: google, model: gemini-3.1-flash-lite, tier: cheap}
 memo:
   - {provider: google, model: gemini-3.5-flash, tier: standard}
   - {provider: google, model: gemini-3.8-flash, tier: cheap}
+  - {provider: google, model: gemini-3.1-flash-lite, tier: cheap}
 drafter:
   - {provider: google, model: gemini-3.5-flash, tier: standard}
   - {provider: google, model: gemini-3.8-flash, tier: cheap}
+  - {provider: google, model: gemini-3.1-flash-lite, tier: cheap}
 case:
   - {provider: google, model: gemini-3.5-flash, tier: standard}
   - {provider: google, model: gemini-3.8-flash, tier: cheap}
+  - {provider: google, model: gemini-3.1-flash-lite, tier: cheap}
 
 # Caps per session: steps (turns), wall-clock seconds and dollars. Each
 # team's daily budget (GET /internal/controls?team_id=) caps the sum; a

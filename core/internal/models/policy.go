@@ -24,13 +24,13 @@ import (
 )
 
 // KnownModels are the model ids a policy may name: the Gemini rows of the
-// worker's dated price table (harness_platform prices 2026-11-08.1). To add
+// worker's dated price table (harness_platform prices 2026-12-03.1). To add
 // a provider, add its models here and in Providers, and its key in the
 // worker's config.
-var KnownModels = []string{"gemini-3.8-flash", "gemini-3.5-flash"}
+var KnownModels = []string{"gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite"}
 
 // Providers names the provider of each known model.
-var Providers = map[string]string{"gemini-3.8-flash": "google", "gemini-3.5-flash": "google"}
+var Providers = map[string]string{"gemini-3.8-flash": "google", "gemini-3.5-flash": "google", "gemini-3.1-flash-lite": "google"}
 
 // JobInfo describes a job in plain words.
 type JobInfo struct {
@@ -79,13 +79,13 @@ type Policy []Job
 // behind it.
 func Default() Policy {
 	return Policy{
-		{Job: "market", Models: []string{"gemini-3.8-flash", "gemini-3.5-flash"}, MaxTurns: 12, WallSeconds: 300, BudgetUSD: 0.10},
-		{Job: "token", Models: []string{"gemini-3.8-flash", "gemini-3.5-flash"}, MaxTurns: 12, WallSeconds: 300, BudgetUSD: 0.10},
-		{Job: "challenger", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash"}, MaxTurns: 8, WallSeconds: 300, BudgetUSD: 0.30},
-		{Job: "memo", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash"}, MaxTurns: 6, WallSeconds: 240, BudgetUSD: 0.30},
-		{Job: "reviewer", Models: []string{"gemini-3.8-flash", "gemini-3.5-flash"}, MaxTurns: 6, WallSeconds: 240, BudgetUSD: 0.10},
-		{Job: "drafter", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.20},
-		{Job: "case", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.10},
+		{Job: "market", Models: []string{"gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite"}, MaxTurns: 12, WallSeconds: 300, BudgetUSD: 0.10},
+		{Job: "token", Models: []string{"gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite"}, MaxTurns: 12, WallSeconds: 300, BudgetUSD: 0.10},
+		{Job: "challenger", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"}, MaxTurns: 8, WallSeconds: 300, BudgetUSD: 0.30},
+		{Job: "memo", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"}, MaxTurns: 6, WallSeconds: 240, BudgetUSD: 0.30},
+		{Job: "reviewer", Models: []string{"gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite"}, MaxTurns: 6, WallSeconds: 240, BudgetUSD: 0.10},
+		{Job: "drafter", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.20},
+		{Job: "case", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.10},
 	}
 }
 

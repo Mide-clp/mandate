@@ -53,7 +53,7 @@ func TestValidate(t *testing.T) {
 		want string
 	}{
 		{"unknown model named", edit(func(p Policy) Policy { p[3].Models = []string{"gpt-9"}; return p }),
-			`Memo writer, model 1: there is no model called "gpt-9". The known models are gemini-3.8-flash, gemini-3.5-flash.`},
+			`Memo writer, model 1: there is no model called "gpt-9". The known models are gemini-3.8-flash, gemini-3.5-flash, gemini-3.1-flash-lite.`},
 		{"unknown job", append(Default(), Job{Job: "trader", Models: []string{"gemini-3.5-flash"}, MaxTurns: 1, WallSeconds: 10, BudgetUSD: 1}),
 			`There is no job called "trader".`},
 		{"missing job", Default()[:6], "Replayed cases is missing from the policy."},

@@ -106,7 +106,7 @@ def test_model_policy_from_file_and_from_the_item():
     assert all(c.provider == "google" for c in first.values())
     assert {first[j].model for j in ("market", "token", "reviewer")} == {"gemini-3.8-flash"}
     assert {first[j].model for j in ("challenger", "memo", "drafter", "case")} == {"gemini-3.5-flash"}
-    assert [c.model for c in got["memo"].models] == ["gemini-3.5-flash", "gemini-3.8-flash"]
+    assert [c.model for c in got["memo"].models] == ["gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"]
     assert got["memo"].max_turns == 6 and got["market"].budget_usd == 0.10
     run = {"jobs": [{"job": "market", "models": [{"provider": "google", "model": "gemini-3.5-flash"}],
                      "max_turns": 4, "wall_seconds": 60, "budget_usd": 0.5}]}
@@ -118,7 +118,7 @@ def test_model_policy_from_file_and_from_the_item():
 def test_without_a_key_no_model_is_usable(settings, keyed):
     got = jobs.resolve(None, jobs.read_file())
     assert got["memo"].usable(keyed)
-    assert [c.model for c in got["challenger"].usable(keyed)] == ["gemini-3.5-flash", "gemini-3.8-flash"]
+    assert [c.model for c in got["challenger"].usable(keyed)] == ["gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"]
 
 
 def test_no_model_without_a_key(settings):
