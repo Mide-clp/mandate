@@ -1,17 +1,10 @@
 package messages
 
 import (
-	"context"
-	"encoding/json"
-	"net/http"
-	"net/http/httptest"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 )
-
-const token = "000000:PLACEHOLDER-TEST-TOKEN"
 
 func TestTenBreachedChecksSendOneMessage(t *testing.T) {
 	rule := Rules[ClauseState]
@@ -65,61 +58,31 @@ func TestDecide(t *testing.T) {
 	}
 }
 
-func TestTelegramSendAndRetry(t *testing.T) {
-	var calls atomic.Int32
-	var got map[string]any
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		n := calls.Add(1)
-		if r.URL.Path != "/bot"+token+"/sendMessage" {
-			t.Errorf("path %s", r.URL.Path)
+func TestMessageOf(t *testing.T) {
+	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
+	cases := []struct {
+		name string
+		obs  Observation
+		prev *State
+		ok   bool
+		link string
+	}{
+		{"breach opens the line", Observation{Kind: ClauseState, Ref: "line:2", State: "breached", Text: " Read 52%. "}, nil, true, "/policy#line-2"},
+		{"filed opens the proposal", Observation{Kind: ProposalState, Ref: "proposal:12", State: "filed", Text: "Filed."}, &State{LastState: "drafted"}, true, "/proposals/12"},
+		{"waiting opens the investigation", Observation{Kind: Investigation, Ref: "run:27", State: "waiting", Text: "Waiting."}, nil, true, "/investigations/27"},
+		{"unknown ref has no link", Observation{Kind: Investigation, Ref: "other", State: "held", Text: "Held."}, nil, true, ""},
+		{"quiet state writes nothing", Observation{Kind: ClauseState, Ref: "line:2", State: "holding"}, nil, false, ""},
+	}
+	for _, c := range cases {
+		m, ok := MessageOf(Decide(Rules[c.obs.Kind], c.obs, c.prev, now))
+		if ok != c.ok || m.Link != c.link {
+			t.Errorf("%s: ok %v link %q", c.name, ok, m.Link)
 		}
-		if n == 1 {
-			w.WriteHeader(http.StatusBadGateway)
-			return
-		}
-		_ = json.NewDecoder(r.Body).Decode(&got)
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer srv.Close()
-	tg := &Telegram{HTTP: srv.Client(), Base: srv.URL, Token: token, Chat: "-100000000"}
-	d := tg.Send(context.Background(), Compose("§2 is breached.", "http://localhost/policy", ""))
-	if !d.OK || d.Attempts != 2 || calls.Load() != 2 || len(d.Errors) != 1 {
-		t.Fatalf("delivery %+v calls %d", d, calls.Load())
-	}
-	if got["text"] != "§2 is breached.\nhttp://localhost/policy\nData by CoinGecko API" {
-		t.Errorf("text %q", got["text"])
-	}
-}
-
-func TestTelegramFailureKeepsTokenOut(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusUnauthorized)
-	}))
-	defer srv.Close()
-	tg := &Telegram{HTTP: srv.Client(), Base: srv.URL, Token: token, Chat: "-100000000"}
-	d := tg.Send(context.Background(), "x")
-	if d.OK || d.Attempts != 2 || d.Status != 401 {
-		t.Fatalf("delivery %+v", d)
-	}
-	// A transport error quotes the URL with the token in it.
-	srv.Close()
-	d = tg.Send(context.Background(), "x")
-	if d.OK || len(d.Errors) != 2 {
-		t.Fatalf("delivery %+v", d)
-	}
-	for _, e := range d.Errors {
-		if strings.Contains(e, token) || strings.Contains(e, "PLACEHOLDER") {
-			t.Errorf("token in stored error: %s", e)
+		if ok && (m.Sentence != strings.TrimSpace(c.obs.Text) || m.Ref != c.obs.Ref || m.Kind != c.obs.Kind) {
+			t.Errorf("%s: %+v", c.name, m)
 		}
 	}
-}
-
-func TestTelegramOff(t *testing.T) {
-	tg := &Telegram{}
-	if tg.On() || tg.Status() != "Telegram messages are off: no bot token or chat id is set." {
-		t.Errorf("status %q", tg.Status())
-	}
-	if d := tg.Send(context.Background(), "x"); d.OK || d.Channel != "none" {
-		t.Errorf("delivery %+v", d)
+	if Link("line:1/../x") != "" {
+		t.Error("a ref with a path separator must not become a link")
 	}
 }

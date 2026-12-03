@@ -1,14 +1,14 @@
-// Package messages decides when to send a Telegram message and sends it
-// (F31): a message goes out when a state changes, not while it lasts, and
-// its words are the same sentence Activity shows.
+// Package messages decides when a team gets an in-app message (F31): a
+// message is written when a state changes, not while it lasts, and its words
+// are the same sentence Decisions shows. Telegram is dropped (3 Dec 2026).
 //
 // Ported from the harness's core/internal/alerts (commit 6053522e, pick
 // H20). decide.go keeps Decide and its small types from rules.go (Decide at
 // line 85, Observation, State, Fire, StateKey, Quiet); the operator's rule
 // table, the edge rules and the price, liquidity, score, thesis and
 // position kinds are replaced by three rule kinds fixed in code. The state
-// lives in message_state (key, state, fired_at). telegram.go is notify.go
-// without Pushover.
+// lives in message_state (key, state, fired_at). The harness's notify.go
+// sender is not ported; message.go builds the in-app row instead.
 package messages
 
 import (

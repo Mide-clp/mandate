@@ -1,0 +1,265 @@
+package review
+
+import (
+	"fmt"
+	"math"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/mide-clp/mandate/internal/budgetsteps"
+	"github.com/mide-clp/mandate/internal/reading"
+)
+
+// WakeKind is why a review woke early.
+type WakeKind string
+
+// The wake kinds, in the order Primary prefers them.
+const (
+	ProposalExecuted WakeKind = "proposal_executed"
+	ClauseTripping   WakeKind = "clause_tripping"
+	AuthorityChanged WakeKind = "authority_changed"
+	PoolThinned      WakeKind = "pool_thinned"
+	PriceMove        WakeKind = "price_move"
+)
+
+var wakeOrder = []WakeKind{ProposalExecuted, ClauseTripping, AuthorityChanged, PoolThinned, PriceMove}
+
+// Wake is one wake event.
+type Wake struct {
+	Kind     WakeKind `json:"kind"`
+	Mint     *string  `json:"mint"`
+	Sentence string   `json:"sentence"`
+}
+
+// Settings.
+const (
+	// EnvMovePct names the price move that wakes a review, in percent.
+	EnvMovePct = "MANDATE_WAKE_MOVE_PCT"
+	// DefaultMovePct is used when the setting is unset or not a positive
+	// number.
+	DefaultMovePct = 8.0
+	// EnvReviewHours names the interval between scheduled reviews.
+	EnvReviewHours = "MANDATE_REVIEW_HOURS"
+	// DefaultReviewHours is used when that setting is unset or invalid.
+	DefaultReviewHours = 24
+	// ThinFraction: a pool whose depth fell by more than this fraction of
+	// its last mark wakes a review.
+	ThinFraction = 1.0 / 3.0
+)
+
+// MovePct reads the price-move setting, with the default when it is empty
+// or not a positive number.
+func MovePct(raw string) float64 {
+	v, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
+	if err != nil || v <= 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+		return DefaultMovePct
+	}
+	return v
+}
+
+// ReviewInterval reads the review-hours setting, with the default when it is
+// empty or not a positive number.
+func ReviewInterval(raw string) time.Duration {
+	v, err := strconv.ParseFloat(strings.TrimSpace(raw), 64)
+	if err != nil || v <= 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+		return DefaultReviewHours * time.Hour
+	}
+	return time.Duration(v * float64(time.Hour))
+}
+
+// HoldingMark is what a review remembers of one holding. A nil field was
+// not known.
+type HoldingMark struct {
+	Mint         string
+	Symbol       string
+	PriceUSD     *float64
+	PoolDepthUSD *float64
+	// The authorities: nil when not read, "" when there is none, else the
+	// authority's address.
+	MintAuthority   *string
+	FreezeAuthority *string
+}
+
+// LineMark is a clause's state at the mark.
+type LineMark struct {
+	Number   int
+	State    string
+	Sentence string
+}
+
+// Marks are the values at the last review, or the current values.
+type Marks struct {
+	Holdings []HoldingMark
+	Lines    []LineMark
+	// Executed are the ids of proposals known to be executed.
+	Executed []int64
+}
+
+// Wakes compares the current values with the last marks and returns the
+// wake events, in Primary's order and then by mint. movePct is in percent
+// (DefaultMovePct when zero or less). A value missing on either side is
+// left out, never read as a change.
+func Wakes(last, now Marks, movePct float64) []Wake {
+	if movePct <= 0 {
+		movePct = DefaultMovePct
+	}
+	var out []Wake
+	prev := map[string]HoldingMark{}
+	for _, h := range last.Holdings {
+		prev[h.Mint] = h
+	}
+	for _, h := range now.Holdings {
+		p, ok := prev[h.Mint]
+		if !ok {
+			continue
+		}
+		name := label(h.Symbol, h.Mint)
+		mint := h.Mint
+		if p.PriceUSD != nil && h.PriceUSD != nil && *p.PriceUSD > 0 {
+			move := 100 * (*h.PriceUSD / *p.PriceUSD - 1)
+			if math.Abs(move) > movePct {
+				dir := "rose"
+				if move < 0 {
+					dir = "fell"
+				}
+				out = append(out, Wake{Kind: PriceMove, Mint: &mint, Sentence: fmt.Sprintf(
+					"%s %s %s since the last review, from %s to %s, more than the %s that starts a review.",
+					name, dir, reading.Value(math.Abs(move), "percent"), reading.Money(*p.PriceUSD), reading.Money(*h.PriceUSD), reading.Value(movePct, "percent"))})
+			}
+		}
+		if p.PoolDepthUSD != nil && h.PoolDepthUSD != nil && *p.PoolDepthUSD > 0 &&
+			*h.PoolDepthUSD < *p.PoolDepthUSD*(1-ThinFraction) {
+			out = append(out, Wake{Kind: PoolThinned, Mint: &mint, Sentence: fmt.Sprintf(
+				"The depth of %s's pool fell from %s to %s since the last review, by more than a third.",
+				name, reading.Money(*p.PoolDepthUSD), reading.Money(*h.PoolDepthUSD))})
+		}
+		for _, a := range []struct {
+			what       string
+			before, at *string
+		}{{"mint authority", p.MintAuthority, h.MintAuthority}, {"freeze authority", p.FreezeAuthority, h.FreezeAuthority}} {
+			if a.before != nil && a.at != nil && *a.before != *a.at {
+				out = append(out, Wake{Kind: AuthorityChanged, Mint: &mint, Sentence: fmt.Sprintf(
+					"The %s of %s changed since the last review, from %s to %s.", a.what, name, authority(*a.before), authority(*a.at))})
+			}
+		}
+	}
+	prevLine := map[int]string{}
+	for _, l := range last.Lines {
+		prevLine[l.Number] = l.State
+	}
+	for _, l := range now.Lines {
+		if (l.State == "tripping" || l.State == "breached") && prevLine[l.Number] != "tripping" && prevLine[l.Number] != "breached" {
+			s := fmt.Sprintf("Clause %d turned %s since the last review.", l.Number, l.State)
+			if l.Sentence != "" {
+				s = fmt.Sprintf("Clause %d turned %s since the last review: %s", l.Number, l.State, l.Sentence)
+			}
+			out = append(out, Wake{Kind: ClauseTripping, Sentence: s})
+		}
+	}
+	for _, id := range now.Executed {
+		if !slices.Contains(last.Executed, id) {
+			out = append(out, Wake{Kind: ProposalExecuted, Sentence: fmt.Sprintf("Proposal %d was executed since the last review.", id)})
+		}
+	}
+	slices.SortStableFunc(out, func(a, b Wake) int {
+		if d := slices.Index(wakeOrder, a.Kind) - slices.Index(wakeOrder, b.Kind); d != 0 {
+			return d
+		}
+		return strings.Compare(deref(a.Mint), deref(b.Mint))
+	})
+	return out
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
+func authority(a string) string {
+	if a == "" {
+		return "none"
+	}
+	return "a live key"
+}
+
+// Primary is the wake a review names when several wait: the first in
+// Wakes' order, or nil.
+func Primary(ws []Wake) *Wake {
+	if len(ws) == 0 {
+		return nil
+	}
+	w := ws[0]
+	return &w
+}
+
+// Gate is what stops a review from starting, read by the caller from the
+// team's controls and the review table.
+type Gate struct {
+	// Stopped is the team's Stop everything, or the service's.
+	Stopped bool
+	// WatchPaused is the team's Pause Watch.
+	WatchPaused bool
+	// InFlight: a review is queued or running.
+	InFlight bool
+}
+
+// Tick is the cadence's answer for one pass of the loop.
+type Tick struct {
+	Start   bool                `json:"start"`
+	Trigger budgetsteps.Trigger `json:"trigger,omitempty"`
+	Wake    *Wake               `json:"wake,omitempty"`
+	// Due is when the next scheduled review comes due (zero when none has
+	// run yet).
+	Due time.Time `json:"due"`
+	// DropWakes: the wakes waiting are dropped (the team is stopped or
+	// paused), not kept for later.
+	DropWakes bool   `json:"drop_wakes"`
+	Reason    string `json:"reason"`
+}
+
+// Next decides whether a review starts now. lastStart is the start of the
+// last review (nil when none has run); base is the usual interval.
+func Next(lastStart *time.Time, now time.Time, step budgetsteps.Step, base time.Duration, wakes []Wake, g Gate) Tick {
+	eff := budgetsteps.EffectsOf(step, base)
+	t := Tick{}
+	if lastStart != nil {
+		t.Due = lastStart.UTC().Add(eff.Interval)
+	}
+	switch {
+	case g.Stopped:
+		t.DropWakes = true
+		t.Reason = "Stop everything is on, so no review runs."
+		return t
+	case g.WatchPaused:
+		t.DropWakes = true
+		t.Reason = "Watch is paused, so no review runs."
+		return t
+	case !eff.Calls:
+		t.Reason = budgetsteps.Sentence(step, budgetsteps.Limits{})
+		return t
+	case g.InFlight:
+		t.Reason = "A review is already running; anything that changes meanwhile joins the next one."
+		return t
+	case len(wakes) > 0 && eff.Wakes:
+		t.Start, t.Trigger, t.Wake = true, budgetsteps.Wake, Primary(wakes)
+		t.Reason = t.Wake.Sentence
+		return t
+	case !eff.Scheduled:
+		t.Reason = budgetsteps.Sentence(step, budgetsteps.Limits{})
+		return t
+	case lastStart == nil:
+		t.Start, t.Trigger = true, budgetsteps.Boot
+		t.Reason = "No review has run yet, so the first one starts now."
+		return t
+	case !now.Before(t.Due):
+		t.Start, t.Trigger = true, budgetsteps.Scheduled
+		t.Reason = fmt.Sprintf("The scheduled review came due at %s.", reading.When(t.Due))
+		return t
+	}
+	t.Reason = fmt.Sprintf("The next review is due at %s.", reading.When(t.Due))
+	return t
+}
