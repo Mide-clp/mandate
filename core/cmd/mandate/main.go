@@ -67,7 +67,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := db.ConnectTo(ctx, db.DSNFrom("MANDATE_DATABASE_URL", "MANDATE_PGPASSWORD_FILE"))
+	pool, err := db.ConnectTo(ctx, store.PublicPath(db.DSNFrom("MANDATE_DATABASE_URL", "MANDATE_PGPASSWORD_FILE")))
 	if err != nil {
 		log.Fatalf("%s: database: %v", app.Name, err)
 	}

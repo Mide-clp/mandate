@@ -6,6 +6,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mide-clp/longtail-platform/go/db"
 	"github.com/mide-clp/mandate/migrations"
+	"strings"
 )
 
 // Folder is Mandate's migrations folder, applied after the platform's base
@@ -19,3 +20,19 @@ type Store struct {
 
 // New returns a Store on pool.
 func New(pool *pgxpool.Pool) *Store { return &Store{Pool: pool} }
+
+// PublicPath pins a connection string's search_path to public. Mandate's own
+// SQL names its schema; the platform's tables (settings, console_sessions,
+// stream_rows, usage_daily, pauses) are unqualified and live in public. With
+// the default "$user", public, a login role named like the mandate schema
+// would otherwise create and read them there.
+func PublicPath(dsn string) string {
+	if strings.Contains(dsn, "search_path") {
+		return dsn
+	}
+	sep := "?"
+	if strings.Contains(dsn, "?") {
+		sep = "&"
+	}
+	return dsn + sep + "search_path=public"
+}
