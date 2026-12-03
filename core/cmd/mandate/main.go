@@ -27,6 +27,7 @@ import (
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/check"
+	"github.com/mide-clp/mandate/internal/grader"
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/keystore"
 	"github.com/mide-clp/mandate/internal/models"
@@ -137,6 +138,10 @@ func main() {
 	standingSvc := &standing.Service{Store: st, CG: cgc, AIOn: func() bool { return keys.Has(keys.Gemini) }, AgentVersion: app.Slug + "/" + app.Version}
 	api.RegisterStanding(srv, standingSvc) // vault review, drafted policy, replayed cases
 	loops.Go(ctx, "review", func(ctx context.Context) { standingSvc.Loop(ctx, 5*time.Minute) })
+	grades := &grader.Grader{Store: st}
+	loops.Go(ctx, "grades", func(ctx context.Context) {
+		grades.Loop(ctx, time.Duration(envInt("GRADE_HOURS", 6))*time.Hour)
+	})
 
 	addr := env("ADDR", ":8803")
 	hs := &http.Server{Addr: addr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}

@@ -252,6 +252,8 @@ func (rr *runs) get(w http.ResponseWriter, r *http.Request, c Ctx) {
 	out["error"] = run.Error
 	out["signature"] = station.Signature(run, line)
 	out["facts"] = factsOut
+	grades, _ := st.Grades(ctx, c.Team.ID, run.ID)
+	out["grades"] = gradesOut(grades)
 	writeJSON(w, http.StatusOK, out)
 }
 
