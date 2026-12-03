@@ -8,8 +8,9 @@
   never close it. A native modal dialog, so it sits in the top layer over any dialog that is already open. Hand: a bottom sheet, lg buttons stacked with Sign in on top. The token is passed once to signIn and
   dropped; nothing typed is kept. A rejected signIn shows errorFor(error) and the lock shakes.
   Props: open, signIn(token), onclose(ok), mark (snippet above the kind, e.g. an app's wordmark and PAPER), and the
-  words: kind, title, why, fieldLabel, hint, emptyError, successTitle, successWhy, successDetail, pendingWait,
-  errorFor(err).
+  words, all passed in by the app (the defaults are neutral and name no file, path or service): kind, title, why,
+  fieldLabel, hint, emptyError, successTitle, successWhy, successDetail, pendingWait, notNowLabel, signInLabel,
+  checkingLabel, showLabel, errorFor(err).
 -->
 <script lang="ts">
   import { tick, type Snippet } from 'svelte';
@@ -23,16 +24,18 @@
   let {
     open, signIn, onclose, mark,
     kind = 'Sign in', title = 'Sign in to make changes',
-    why = 'Changes need your platform token, so no other web page can make them for you.',
-    fieldLabel = 'Paste the token (secrets/core_token on this machine)', hint = 'It is never stored in the address.',
-    emptyError = 'Paste the token first. It is the one line in secrets/core_token.',
+    why = 'Changes need your access token, so no other web page can make them for you.',
+    fieldLabel = 'Paste your access token', hint = 'It is never stored in the address.',
+    emptyError = 'Paste the token first.',
     successTitle = 'Signed in', successWhy = 'Finishing what you started.', successDetail = '', pendingWait = 'Waiting for an answer',
+    notNowLabel = 'Not now', signInLabel = 'Sign in', checkingLabel = 'Checking...', showLabel = 'Show the token',
     notice = null, fieldName = 'token',
-    errorFor = (e: unknown) => ((e as { status?: number }).status === 401 ? 'That token was not right. Check secrets/core_token.' : `The sign-in was not accepted: ${(e as Error).message}.`),
+    errorFor = (e: unknown) => ((e as { status?: number }).status === 401 ? 'That token was not right. Check it and paste it again.' : `The sign-in was not accepted: ${(e as Error).message}.`),
   }: {
     open: boolean; signIn: (token: string) => Promise<unknown>; onclose: (ok: boolean) => void; mark?: Snippet;
     kind?: string; title?: string; why?: string; fieldLabel?: string; hint?: string; emptyError?: string;
     successTitle?: string; successWhy?: string; successDetail?: string; pendingWait?: string; errorFor?: (e: unknown) => string;
+    notNowLabel?: string; signInLabel?: string; checkingLabel?: string; showLabel?: string;
     /** A reason shown as an alert when the dialog opens (a refused token), until the operator types. */
     notice?: string | null; fieldName?: string;
   } = $props();
@@ -102,7 +105,7 @@
               autocomplete="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true"
               aria-invalid={shownError ? 'true' : undefined} aria-describedby="{uid}-hint{shownError ? ` ${uid}-err` : ''}" readonly={held}
               oninput={() => { if (phase === 'error') { phase = 'open'; } }} />
-            <button type="button" class="peek" aria-pressed={shown} aria-label="Show the token"
+            <button type="button" class="peek" aria-pressed={shown} aria-label={showLabel}
               onclick={() => { shown = !shown; input?.focus(); }}><Glyph name={shown ? 'eye-off' : 'eye'} /></button>
           </div>
           <p class="hint t-caption" id="{uid}-hint">{hint}</p>
@@ -116,8 +119,8 @@
         </div>
 
         <div class="buttons" hidden={phase === 'success'}>
-          <Button size={desk.current ? 'md' : 'lg'} variant="ghost" data-role="back-out" unavailable={phase === 'pending' ? pendingWait : undefined} onclick={notNow}>Not now</Button>
-          <Button type="submit" size={desk.current ? 'md' : 'lg'} variant="primary" orb allowWhilePaused data-role="confirm" pending={phase === 'pending'} pendingLabel="Checking...">Sign in</Button>
+          <Button size={desk.current ? 'md' : 'lg'} variant="ghost" data-role="back-out" unavailable={phase === 'pending' ? pendingWait : undefined} onclick={notNow}>{notNowLabel}</Button>
+          <Button type="submit" size={desk.current ? 'md' : 'lg'} variant="primary" orb allowWhilePaused data-role="confirm" pending={phase === 'pending'} pendingLabel={checkingLabel}>{signInLabel}</Button>
         </div>
       </form>
 </dialog>
@@ -142,12 +145,12 @@
   .field { display: grid; gap: 6px; margin-top: var(--size-2); }
   .field[hidden], .buttons[hidden] { display: none; }
   .lab { color: var(--fg); font-weight: 500; }
-  .box { display: flex; align-items: center; gap: var(--size-2); height: 40px; padding: 0 4px 0 var(--size-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-app); color: var(--fg-muted); }
+  .box { display: flex; align-items: center; gap: var(--size-2); height: var(--control-field); padding: 0 4px 0 var(--size-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-app); color: var(--fg-muted); }
   .box:focus-within { border-color: var(--fg); outline: 2px solid var(--ring); outline-offset: 2px; }
   .field[data-invalid="true"] .box { border-color: var(--fg-danger); }
   input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--fg); font-family: var(--font-mono); outline: none; }
   input::placeholder { color: var(--fg-muted); }
-  .peek { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-pill); color: var(--fg-muted); cursor: pointer; flex: none; }
+  .peek { display: grid; place-items: center; width: var(--control-md); height: var(--control-md); border-radius: var(--radius-pill); color: var(--fg-muted); cursor: pointer; flex: none; }
   @media (hover: hover) { .peek:hover { color: var(--fg); background: var(--bg-element-hover); } }
   .peek:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
   .hint { color: var(--fg-muted); margin: 0; }
@@ -167,8 +170,8 @@
   }
   :global(.signin[data-hand="true"]) .stage { border-right: 0; border-bottom: 1px solid var(--border-subtle); min-height: 0; height: 144px; padding: var(--size-2); }
   :global(.signin[data-hand="true"]) .stage > :global(*) { width: 150px; height: 128px; }
-  :global(.signin[data-hand="true"]) .box { height: 44px; }
-  :global(.signin[data-hand="true"]) .peek { width: 40px; height: 40px; }
+  :global(.signin[data-hand="true"]) .box { height: var(--control-lg); }
+  :global(.signin[data-hand="true"]) .peek { width: var(--control-field); height: var(--control-field); }
   :global(.signin[data-hand="true"]) .buttons { flex-direction: column-reverse; }
   :global(.signin[data-hand="true"]) .buttons :global(.btn) { width: 100%; }
 

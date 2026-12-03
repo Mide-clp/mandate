@@ -44,10 +44,10 @@ Shared by platform/ui (decision D23): the words are props (unitWord for what the
 <style>
   .strip { display: grid; gap: var(--size-2); padding: var(--size-4); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--bg-app); outline-offset: 2px; }
   .bars { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 3px; height: var(--h, 220px); align-items: end; }
-  .bar { position: relative; height: 100%; display: flex; align-items: flex-end; border-radius: 2px; }
+  .bar { position: relative; height: 100%; display: flex; align-items: flex-end; border-radius: var(--radius-xs); }
   .bar::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--fg); opacity: 0; pointer-events: none; }
   @media (hover: hover) { .bar:hover::after { opacity: var(--layer-hover); } }
-  .col { position: relative; width: 100%; background: var(--border); border-radius: 2px 2px 0 0; display: flex; align-items: flex-end; overflow: hidden; }
+  .col { position: relative; width: 100%; background: var(--border); border-radius: var(--radius-xs) var(--radius-xs) 0 0; display: flex; align-items: flex-end; overflow: hidden; }
   .fail { width: 100%; background: color-mix(in oklch, var(--fg-danger) 55%, var(--bg-app)); }
   .bar[data-on] .col { background: var(--fg); }
   .bar[data-on] .fail { background: var(--fg-danger); box-shadow: inset 0 2px 0 var(--bg-app); }

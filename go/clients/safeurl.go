@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"sync"
 )
 
 // credentialNames are the query parameters that carry a credential. Helius
@@ -33,6 +34,9 @@ func IsCredentialParam(name string) bool { return credentialNames[strings.ToLowe
 // removed; the other parameters keep their order. It is the only form of a
 // URL that may be stored (evidence, snapshots, gate results) or logged.
 func SafeURL(u string) string {
+	if h, ok := secretURLHost(u); ok {
+		return h
+	}
 	p, err := url.Parse(u)
 	if err != nil || p.Scheme == "" {
 		return RedactText(u)
@@ -69,7 +73,46 @@ func HostOnly(u string) string {
 }
 
 // RedactText replaces any credential query value inside free text.
-func RedactText(s string) string { return credentialInText.ReplaceAllString(s, "${1}REDACTED") }
+func RedactText(s string) string {
+	s = credentialInText.ReplaceAllString(s, "${1}REDACTED")
+	secretURLs.Range(func(k, v any) bool {
+		s = strings.ReplaceAll(s, k.(string), v.(string))
+		return true
+	})
+	return s
+}
+
+// secretURLs maps a registered secret URL (without its query) to the label
+// that replaces it: scheme://host/(redacted).
+var secretURLs sync.Map
+
+// RegisterSecretURL marks u as carrying a key anywhere in it (query, path
+// or user info): from then on SafeURL of any URL under it, and RedactText
+// of any text holding it, give only scheme://host/(redacted). RPC providers
+// often put the key in the path, where SafeURL alone would keep it.
+func RegisterSecretURL(u string) {
+	p, err := url.Parse(strings.TrimSpace(u))
+	if err != nil || p.Host == "" {
+		return
+	}
+	base := strings.TrimRight(p.Scheme+"://"+p.Host+p.EscapedPath(), "/")
+	if p.EscapedPath() == "" || p.EscapedPath() == "/" {
+		return // no path to hide; query keys are already stripped by name
+	}
+	secretURLs.Store(base, p.Scheme+"://"+p.Host+"/(redacted)")
+}
+
+func secretURLHost(u string) (string, bool) {
+	var out string
+	secretURLs.Range(func(k, v any) bool {
+		if strings.HasPrefix(u, k.(string)) {
+			out = v.(string)
+			return false
+		}
+		return true
+	})
+	return out, out != ""
+}
 
 // hostError is a transport error that names only the host; it still
 // unwraps to the cause so errors.Is(err, context.Canceled) keeps working.

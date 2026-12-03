@@ -49,12 +49,15 @@ func NewService(pool *pgxpool.Pool) *Service {
 	}
 }
 
+// secret reads <envName>_FILE, then <envName>, trimmed; an empty or missing
+// file counts as absent (same rule as clients.SecretValue).
 func secret(envName string) string {
-	if path := os.Getenv(envName + "_FILE"); path != "" {
+	if path := strings.TrimSpace(os.Getenv(envName + "_FILE")); path != "" {
 		if b, err := os.ReadFile(path); err == nil {
-			return strings.TrimSpace(string(b))
+			if v := strings.TrimSpace(string(b)); v != "" {
+				return v
+			}
 		}
-		return ""
 	}
 	return strings.TrimSpace(os.Getenv(envName))
 }

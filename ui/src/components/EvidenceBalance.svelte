@@ -67,10 +67,10 @@
   @media (width < 640px) { .scale { grid-template-columns: 1fr 1fr; } .bar { grid-column: 1 / -1; grid-row: 2; } .con { text-align: right; } }
   .bar { display: grid; grid-template-columns: 1fr 2px 1fr; height: 10px; }
   .half { position: relative; display: flex; background: var(--bg-element); }
-  .left { justify-content: flex-end; border-radius: 5px 0 0 5px; }
-  .right { border-radius: 0 5px 5px 0; }
-  .l { height: 100%; background: var(--fg); border-radius: 5px 0 0 5px; transform-origin: right; }
-  .r { height: 100%; background: var(--fg-danger); border-radius: 0 5px 5px 0; transform-origin: left; }
+  .left { justify-content: flex-end; border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+  .right { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+  .l { height: 100%; background: var(--fg); border-radius: var(--radius-sm) 0 0 var(--radius-sm); transform-origin: right; }
+  .r { height: 100%; background: var(--fg-danger); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; transform-origin: left; }
   .mid { background: var(--fg); }
   .con { color: var(--fg-danger); }
   .tops { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--size-4); }

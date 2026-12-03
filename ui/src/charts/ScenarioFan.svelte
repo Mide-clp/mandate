@@ -103,7 +103,7 @@ Shared by platform/ui (decision D23): the case words, the order and the caption 
   .case-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--size-3); align-items: baseline; width: 100%; min-height: var(--size-8); padding: var(--size-1) 0; text-align: left; color: var(--fg); cursor: pointer; border-bottom: 1px solid var(--border-subtle); }
   .case-row:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: var(--radius-md); }
   .nm { display: inline-flex; align-items: center; gap: var(--size-2); }
-  .sw { width: 14px; height: 3px; border-radius: 2px; background: var(--fg); }
+  .sw { width: 14px; height: 3px; border-radius: var(--radius-xs); background: var(--fg); }
   .sw[data-name="bull"] { background: var(--fg-success); }
   .sw[data-name="bear"] { background: var(--fg-danger); }
   .mv[data-dir="down"] { color: var(--fg-danger); }

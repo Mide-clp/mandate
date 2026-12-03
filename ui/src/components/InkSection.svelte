@@ -39,11 +39,11 @@
   .txt { display: grid; gap: 2px; }
   .txt b { font-weight: 500; }
   .txt span { opacity: 0.74; }
-  .pill { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 6px 0 20px; border-radius: var(--radius-pill); border: 1px solid color-mix(in oklch, var(--bg-app) 40%, transparent); color: var(--bg-app); text-decoration: none; font-weight: 500; cursor: pointer; }
+  .pill { position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; gap: 10px; height: var(--control-lg); padding: 0 6px 0 20px; border-radius: var(--radius-pill); border: 1px solid color-mix(in oklch, var(--bg-app) 40%, transparent); color: var(--bg-app); text-decoration: none; font-weight: 500; cursor: pointer; }
   .pill::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--bg-app); scale: 0 1; transform-origin: right; }
   .pill:hover::before, .pill:focus-visible::before { scale: 1 1; transform-origin: left; }
   .pill:hover, .pill:focus-visible { color: var(--fg); }
-  .orb { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius-pill); background: var(--solid-danger); color: var(--solid-danger-contrast); }
+  .orb { display: grid; place-items: center; width: var(--control-md); height: var(--control-md); border-radius: var(--radius-pill); background: var(--solid-danger); color: var(--solid-danger-contrast); }
   @media (prefers-reduced-motion: no-preference) {
     .pill::before { transition: scale 260ms var(--ease-enter); }
     .orb { transition: translate 260ms var(--ease-enter); }

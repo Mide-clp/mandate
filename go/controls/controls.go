@@ -1,8 +1,7 @@
-// Package controls is the platform's kill switch (TECHNICAL 7.2): one switch,
-// the settings row kill_switch, that stops every app's trading and model
-// calls. Moved from the research app's core/internal/controls in P1a; the
-// research app's own pause switches and stage budgets stay there and read the
-// switch through this package.
+// Package controls holds the service's stop controls. The kill switch (the
+// settings row kill_switch) is the service operator's: it stops every app's
+// trading and model calls. Pauses (pauses.go) are named: a user or team
+// pauses its own work, and the operator pauses one loop for everyone.
 package controls
 
 import (

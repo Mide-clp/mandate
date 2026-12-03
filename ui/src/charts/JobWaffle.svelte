@@ -27,11 +27,11 @@ Shared by platform/ui (decision D23): it marks itself for its first-sight print;
 <style>
   .waffle { display: grid; gap: var(--size-2); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, 8px); gap: 3px; min-height: 30px; }
-  b { width: 8px; height: 8px; border-radius: 1px; }
+  b { width: 8px; height: 8px; border-radius: var(--radius-hair); }
   b.ok { background: var(--fg); }
   b.bad { box-shadow: inset 0 0 0 1.5px var(--fg-danger); transition: translate 200ms var(--ease-studio); }
   .key { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-1); margin: 0; color: var(--fg-muted); }
-  .sw { display: inline-block; width: 8px; height: 8px; border-radius: 1px; margin-left: var(--size-1); }
+  .sw { display: inline-block; width: 8px; height: 8px; border-radius: var(--radius-hair); margin-left: var(--size-1); }
   .sw:first-child { margin-left: 0; }
   .sw.ok { background: var(--fg); }
   .sw.bad { box-shadow: inset 0 0 0 1.5px var(--fg-danger); }

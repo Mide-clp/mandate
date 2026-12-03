@@ -2,7 +2,7 @@
   Button: the one interactive control (buttons skill; system v2, docs/design/wireframes/system-v2.md).
   Variants: primary (ink blue pill), neutral (paper pill, hairline), destructive (red label), destructive-solid (dialog
   confirm), ghost (quiet row verb), link (inline), tool (38 px round stage tool, on state filled ink).
-  Sizes: sm 28, md 32, lg 44, kill 56. Every pill is fully round; icon-only buttons are circles.
+  Sizes: sm 28, md 32, lg 44, kill 56 (control.sm, md, lg, xl tokens; a brand changes them). Every pill is fully round; icon-only buttons are circles.
   Motion: on hover and focus-visible a fill grows from the left over motion.fill (260 ms, ease.studio) and the label
   inverts under its edge; on leave the fill exits to the right. The fill is an aria-hidden mirror of the label face whose
   text is generated content (data-t), so accessible names and textContent carry the label once. With orb, a trailing
@@ -199,14 +199,14 @@
   .btn[data-variant="tool"] { --b-border: var(--tool-border); }
 
   /* Sizes: 28, 32, 44 and the 56 px phone kill bar. The face owns the padding so the fill face lines up exactly. */
-  .btn[data-size="sm"] { height: 28px; font-size: var(--text-label); line-height: var(--text-label-lh); --pad: var(--size-3); --gap: 6px; --orb: 18px; --h: 28px; }
-  .btn[data-size="md"] { height: 32px; font-size: var(--text-secondary); line-height: var(--text-label-lh); --pad: 14px; --gap: var(--size-2); --orb: 20px; --h: 32px; }
-  .btn[data-size="lg"] { height: 44px; font-size: var(--text-body); line-height: var(--text-body-lh); --pad: var(--size-5); --gap: var(--size-2); --orb: 28px; --h: 44px; }
-  .btn[data-size="kill"] { height: 56px; width: 100%; font-size: var(--text-body); line-height: var(--text-body-lh); --pad: var(--size-5); --gap: var(--size-2); --orb: 28px; --h: 56px; }
-  .btn.icon-only[data-size="sm"] { width: 28px; --pad: 0px; }
-  .btn.icon-only[data-size="md"] { width: 32px; --pad: 0px; }
-  .btn.icon-only[data-size="lg"] { width: 44px; --pad: 0px; }
-  .btn[data-variant="tool"][data-size="md"] { width: 38px; height: 38px; }
+  .btn[data-size="sm"] { height: var(--control-sm); font-size: var(--text-label); line-height: var(--text-label-lh); --pad: var(--size-3); --gap: 6px; --orb: 18px; --h: var(--control-sm); }
+  .btn[data-size="md"] { height: var(--control-md); font-size: var(--text-secondary); line-height: var(--text-label-lh); --pad: 14px; --gap: var(--size-2); --orb: 20px; --h: var(--control-md); }
+  .btn[data-size="lg"] { height: var(--control-lg); font-size: var(--text-body); line-height: var(--text-body-lh); --pad: var(--size-5); --gap: var(--size-2); --orb: 28px; --h: var(--control-lg); }
+  .btn[data-size="kill"] { height: var(--control-xl); width: 100%; font-size: var(--text-body); line-height: var(--text-body-lh); --pad: var(--size-5); --gap: var(--size-2); --orb: 28px; --h: var(--control-xl); }
+  .btn.icon-only[data-size="sm"] { width: var(--control-sm); --pad: 0px; }
+  .btn.icon-only[data-size="md"] { width: var(--control-md); --pad: 0px; }
+  .btn.icon-only[data-size="lg"] { width: var(--control-lg); --pad: 0px; }
+  .btn[data-variant="tool"][data-size="md"] { width: var(--control-tool); height: var(--control-tool); }
   .btn.icon-only .text { display: none; }
 
   .face { display: inline-flex; align-items: center; justify-content: center; gap: var(--gap); height: 100%; padding-inline: var(--pad); --orb-ink: var(--b-bg); }
@@ -299,9 +299,9 @@
   }
   .btn[data-size="kill"]::after { transition: none; }
 
-  .skel { display: inline-block; height: 32px; width: 72px; border: 0; background: var(--bg-element); animation: skeleton-pulse var(--motion-loop) ease-in-out infinite alternate; }
-  .skel[data-size="sm"] { height: 28px; } .skel[data-size="lg"] { height: 44px; } .skel[data-size="kill"] { height: 56px; width: 100%; }
-  .skel.icon-only { width: 32px; } .skel.icon-only[data-size="sm"] { width: 28px; } .skel.icon-only[data-size="lg"] { width: 44px; } .skel[data-variant="tool"][data-size="md"] { width: 38px; height: 38px; }
+  .skel { display: inline-block; height: var(--control-md); width: 72px; border: 0; background: var(--bg-element); animation: skeleton-pulse var(--motion-loop) ease-in-out infinite alternate; }
+  .skel[data-size="sm"] { height: var(--control-sm); } .skel[data-size="lg"] { height: var(--control-lg); } .skel[data-size="kill"] { height: var(--control-xl); width: 100%; }
+  .skel.icon-only { width: var(--control-md); } .skel.icon-only[data-size="sm"] { width: var(--control-sm); } .skel.icon-only[data-size="lg"] { width: var(--control-lg); } .skel[data-variant="tool"][data-size="md"] { width: var(--control-tool); height: var(--control-tool); }
   .skel:hover { animation-play-state: paused; }
   @media (prefers-reduced-motion: reduce) { .skel { animation: none; opacity: 0.7; } }
   .btn-empty { color: var(--fg-muted); }

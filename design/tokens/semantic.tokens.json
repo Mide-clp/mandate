@@ -378,6 +378,13 @@
       "$description": "The one shadow in paper; none in night."
     }
   },
+  "scrim": {
+    "$type": "color",
+    "DEFAULT": {
+      "$value": "oklch(0.17 0 0 / 0.36)",
+      "$description": "The dimmed page behind a modal card or sheet."
+    }
+  },
   "text": {
     "$type": "dimension",
     "h1": {
@@ -527,6 +534,26 @@
     },
     "empty": {
       "$value": "304px"
+    },
+    "banner": {
+      "$value": "40px",
+      "$description": "Height of a full banner under the top bar."
+    },
+    "strip": {
+      "$value": "24px",
+      "$description": "Height of the thin strip banner."
+    },
+    "margin-note": {
+      "$value": "240px",
+      "$description": "Width of a margin note beside the reading column."
+    },
+    "panel-head": {
+      "$value": "48px",
+      "$description": "Height of a docked pane or sheet header (Inspector)."
+    },
+    "plate": {
+      "$value": "960px",
+      "$description": "Maximum width of a Guide construction plate (PlateStepper)."
     }
   },
   "row": {
@@ -561,6 +588,44 @@
     },
     "touch": {
       "$value": "44px"
+    },
+    "head": {
+      "$value": "32px",
+      "$description": "Table head row."
+    }
+  },
+  "control": {
+    "$type": "dimension",
+    "$description": "Heights of interactive controls (buttons, fields, segmented choices). A brand changes density here.",
+    "xs": {
+      "$value": "20px",
+      "$description": "Chips and lozenges."
+    },
+    "sm": {
+      "$value": "28px"
+    },
+    "md": {
+      "$value": "32px"
+    },
+    "field": {
+      "$value": "40px",
+      "$description": "A boxed text field on desk (touch fields use control.lg)."
+    },
+    "lg": {
+      "$value": "44px",
+      "$description": "Touch size."
+    },
+    "xl": {
+      "$value": "56px",
+      "$description": "The phone kill bar."
+    },
+    "tool": {
+      "$value": "38px",
+      "$description": "The round stage tool button."
+    },
+    "check": {
+      "$value": "16px",
+      "$description": "The checkbox and radio mark."
     }
   },
   "motion": {
@@ -671,6 +736,13 @@
     "on-ink-down": {
       "$value": "oklch(0.78 0.13 25)",
       "$description": "Down figure on the ink band."
+    }
+  },
+  "font": {
+    "$type": "fontFamily",
+    "text": {
+      "$value": "{font.sans}",
+      "$description": "Reading face for running text (Guide prose, margin notes). A brand points it at a serif."
     }
   }
 }

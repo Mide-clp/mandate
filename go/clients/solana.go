@@ -5,18 +5,39 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 // Solana speaks raw JSON-RPC, and Helius DAS when a key exists.
 type Solana struct {
-	c      *Client
-	rpc    string
+	c   *Client
+	rpc string
+	// rpcFn, when set, is read on every call (SolanaRPCURL re-reads the
+	// key file), so a URL the operator adds later is used without a restart.
+	rpcFn  func() string
 	helius string
+}
+
+// NewSolana is a JSON-RPC client whose endpoint is read from rpc() on every
+// call; pass SolanaRPCURL for SOLANA_RPC_URL_FILE, then SOLANA_RPC_URL, then
+// the public endpoint.
+func NewSolana(c *Client, rpc func() string) *Solana { return &Solana{c: c, rpcFn: rpc} }
+
+func (s *Solana) endpoint() string {
+	if s.rpcFn != nil {
+		if u := strings.TrimSpace(s.rpcFn()); u != "" {
+			return u
+		}
+	}
+	if s.rpc != "" {
+		return s.rpc
+	}
+	return PublicSolanaRPC
 }
 
 // RPCURL is the key-free label of the RPC endpoint, the form evidence and
 // snapshots store; the keyed URL never leaves this client.
-func (s *Solana) RPCURL() string  { return SafeURL(s.rpc) }
+func (s *Solana) RPCURL() string  { return SafeURL(s.endpoint()) }
 func (s *Solana) HasHelius() bool { return s.helius != "" }
 
 type rpcReq struct {
@@ -34,7 +55,7 @@ func (s *Solana) call(ctx context.Context, method string, params []any, out any)
 			Message string `json:"message"`
 		} `json:"error"`
 	}
-	r, err := s.c.PostJSON(ctx, s.rpc, nil, rpcReq{"2.0", 1, method, params}, &env)
+	r, err := s.c.PostJSON(ctx, s.endpoint(), nil, rpcReq{"2.0", 1, method, params}, &env)
 	if err != nil {
 		return r, err
 	}
@@ -146,7 +167,7 @@ func (s *Solana) HolderCountAtLeast(ctx context.Context, mint string, want int) 
 				} `json:"token_accounts"`
 			} `json:"result"`
 		}
-		r, err := s.c.PostJSON(ctx, s.rpc, nil, map[string]any{
+		r, err := s.c.PostJSON(ctx, s.endpoint(), nil, map[string]any{
 			"jsonrpc": "2.0", "id": 1, "method": "getTokenAccounts",
 			"params": map[string]any{"mint": mint, "limit": 1000, "page": page},
 		}, &out)

@@ -29,14 +29,24 @@ func TestBaseOnEmptyDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(applied) != 2 || applied[0] != "platform/0001_base.sql" || applied[1] != "platform/0002_stream.sql" {
-		t.Fatalf("applied %v", applied)
+	// every file in the folder, in name order
+	names, err := db.Names(migrations.Folder)
+	if err != nil || len(names) < 4 || len(applied) != len(names) {
+		t.Fatalf("applied %v of %v (err %v)", applied, names, err)
+	}
+	for i, n := range names {
+		if applied[i] != "platform/"+n {
+			t.Fatalf("applied %v, want %v", applied, names)
+		}
+	}
+	if applied[0] != "platform/0001_base.sql" {
+		t.Fatalf("first %s", applied[0])
 	}
 	again, err := db.MigrateWith(ctx, pool, db.Options{}, migrations.Folder)
 	if err != nil || len(again) != 0 {
 		t.Fatalf("second run applied %v, err %v", again, err)
 	}
-	for _, tab := range []string{"settings", "loop_runs", "api_calls", "console_sessions", "stream_rows", "platform_schema_migrations"} {
+	for _, tab := range []string{"settings", "loop_runs", "api_calls", "console_sessions", "stream_rows", "usage_daily", "platform_schema_migrations"} {
 		var ok bool
 		if err := pool.QueryRow(ctx, `select to_regclass($1) is not null`, tab).Scan(&ok); err != nil || !ok {
 			t.Fatalf("table %s missing (err %v)", tab, err)

@@ -37,7 +37,7 @@
 <style>
   .stamp { position: relative; display: inline-flex; align-items: center; height: var(--size-8); padding: 0 var(--size-3); white-space: nowrap; text-transform: uppercase;
     letter-spacing: var(--tracking-label); font-weight: 500; color: var(--fg); border: 2px solid currentColor; outline: 1px solid currentColor; outline-offset: 2px;
-    border-radius: 3px; rotate: -2deg; transform-origin: 50% 60%; }
+    border-radius: var(--radius-sm); rotate: -2deg; transform-origin: 50% 60%; }
   .stamp[data-stamp="intact"] { color: var(--fg-success-strong); }
   .stamp[data-stamp="at_risk"] { color: var(--fg-warning-strong); }
   .stamp[data-stamp="broken"] { color: var(--fg-danger-strong); }

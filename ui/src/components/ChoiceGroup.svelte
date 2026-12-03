@@ -1,0 +1,75 @@
+<!--
+  ChoiceGroup: a one-of-n choice, two looks over the same native radio group (fieldset, legend, input[type=radio]
+  sharing a name), so Tab enters at the chosen option, the arrow keys move and choose, and a form submits the value.
+    segmented  two to five short choices that apply at once (a view or a filter): a track of bg.subtle, the chosen
+               segment raised on bg.app with a hairline; control.md tall (control.lg on touch).
+    radio      two to five saved options, one per line, each with a round mark and an optional hint line.
+  Colour is never the only mark: the chosen segment is raised and bold, the chosen radio has a filled dot.
+  Look from tokens only (control.*, radius.*, bg.subtle, bg.app, border, fg, fg.muted, fg.danger).
+  Props: options ({ value, label, hint?, disabled? }[]), value (bindable), label (the group's name; required),
+  hideLabel (the legend is for screen readers only), variant (segmented | radio), name, error, disabled,
+  onchange(value). Hooks: [data-component="ChoiceGroup"][data-variant], [data-choice={value}][data-checked].
+-->
+<script lang="ts" module>
+  export type Choice = { value: string; label: string; hint?: string; disabled?: boolean };
+</script>
+<script lang="ts">
+  let { options, value = $bindable(''), label, hideLabel = false, variant = 'segmented', name, error, disabled = false, onchange }: {
+    options: Choice[]; value?: string; label: string; hideLabel?: boolean; variant?: 'segmented' | 'radio'; name?: string; error?: string;
+    disabled?: boolean; onchange?: (value: string) => void;
+  } = $props();
+  const uid = $props.id();
+  const group = $derived(name ?? `choice-${uid}`);
+</script>
+
+<fieldset class="choice" data-component="ChoiceGroup" data-variant={variant} {disabled} aria-describedby={error ? `${uid}-err` : undefined} data-invalid={error ? "true" : undefined}>
+  <legend class="legend t-label" class:sr-only={hideLabel}>{label}</legend>
+  <div class="opts">
+    {#each options as o (o.value)}
+      <label class="opt" data-choice={o.value} data-checked={value === o.value ? 'true' : undefined} data-disabled={o.disabled || disabled ? 'true' : undefined}>
+        <input type="radio" name={group} value={o.value} bind:group={value} disabled={o.disabled}
+          aria-describedby={o.hint && variant === 'radio' ? `${uid}-${o.value}-hint` : undefined} onchange={() => onchange?.(o.value)} />
+        {#if variant === 'radio'}<span class="dot" aria-hidden="true"></span>{/if}
+        <span class="words">
+          <span class="lbl" class:t-secondary={variant === 'segmented'} class:t-body={variant === 'radio'}>{o.label}</span>
+          {#if o.hint && variant === 'radio'}<span class="hint t-caption" id="{uid}-{o.value}-hint">{o.hint}</span>{/if}
+        </span>
+      </label>
+    {/each}
+  </div>
+  {#if error}<p class="err t-caption" id="{uid}-err">{error}</p>{/if}
+</fieldset>
+
+<style>
+  .choice { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: var(--size-2); }
+  .legend { padding: 0; margin: 0 0 var(--size-2); color: var(--fg-muted); }
+  .err { margin: 0; color: var(--fg-danger); }
+
+  /* Segmented: a track, the chosen segment raised. The input is invisible but keeps focus and the arrow keys. */
+  .choice[data-variant="segmented"] .opts { display: inline-flex; width: fit-content; max-width: 100%; gap: 2px; padding: 2px; border-radius: var(--radius-md); background: var(--bg-subtle); border: 1px solid var(--border-subtle); }
+  .choice[data-variant="segmented"] .opt { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 0; height: calc(var(--control-md) - 6px); padding: 0 var(--size-3); border: 1px solid transparent; border-radius: calc(var(--radius-md) - 2px); color: var(--fg-muted); cursor: pointer; white-space: nowrap; }
+  .choice[data-variant="segmented"] input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .choice[data-variant="segmented"] .opt[data-checked="true"] { background: var(--bg-app); border-color: var(--border); color: var(--fg); }
+  .choice[data-variant="segmented"] .opt[data-checked="true"] .lbl { font-weight: 500; }
+  .choice[data-variant="segmented"] .opt:has(input:focus-visible) { outline: 2px solid var(--ring); outline-offset: 1px; }
+  @media (hover: hover) { .choice[data-variant="segmented"] .opt:not([data-checked="true"]):not([data-disabled="true"]):hover { color: var(--fg); background: var(--bg-element-hover); } }
+  @media (pointer: coarse) { .choice[data-variant="segmented"] .opt { height: calc(var(--control-lg) - 6px); } }
+
+  /* Radio: one option a line, a round mark with an ink dot when chosen. */
+  .choice[data-variant="radio"] .opts { display: grid; gap: var(--size-1); }
+  .choice[data-variant="radio"] .opt { position: relative; display: grid; grid-template-columns: var(--control-check) minmax(0, 1fr); align-items: start; column-gap: var(--size-2); min-height: var(--size-6); padding-block: 2px; color: var(--fg); cursor: pointer; }
+  .choice[data-variant="radio"] input { position: absolute; left: 0; top: 4px; width: var(--control-check); height: var(--control-check); margin: 0; opacity: 0; cursor: pointer; }
+  .dot { box-sizing: border-box; width: var(--control-check); height: var(--control-check); margin-top: 2px; border: 1px solid var(--border-hover); border-radius: var(--radius-pill); background: var(--bg-app); display: grid; place-items: center; pointer-events: none; }
+  .dot::after { content: ""; width: 50%; height: 50%; border-radius: var(--radius-pill); background: var(--bg-app); opacity: 0; }
+  .opt[data-checked="true"] .dot { background: var(--fg); border-color: var(--fg); }
+  .opt[data-checked="true"] .dot::after { opacity: 1; }
+  .choice[data-variant="radio"] .opt:has(input:focus-visible) .dot { outline: 2px solid var(--ring); outline-offset: 2px; }
+  @media (hover: hover) { .choice[data-variant="radio"] .opt:not([data-checked="true"]):not([data-disabled="true"]):hover .dot { border-color: var(--fg); } }
+  .words { display: grid; gap: 2px; min-width: 0; }
+  .hint { color: var(--fg-muted); }
+  .choice[data-invalid="true"] .dot { border-color: var(--fg-danger); }
+
+  .opt[data-disabled="true"] { color: var(--fg-muted); cursor: not-allowed; }
+  .opt[data-disabled="true"] input { cursor: not-allowed; }
+  .opt[data-disabled="true"] .dot { border-color: var(--border-subtle); background: var(--bg-subtle); }
+</style>
