@@ -1,0 +1,56 @@
+# The data-folder pattern every Long Tail app uses. Copy the parts you need
+# into your app's compose.yml. Everything that matters lives in one host
+# folder, DATA_DIR (default ./data, gitignored), bind-mounted, never in a
+# named or anonymous volume: it survives `docker compose down -v`, rebuilds
+# and upgrades, and a backup is a copy of that folder or a pg_dump. Two
+# clones on one machine each have their own ./data.
+#
+#   cp .env.example .env && docker compose up
+#
+# Keys: put the prerequisite keys as one-value files in KEYS_DIR (default
+# ./data/keys) or as plain variables in .env. Keys the app can make (a
+# publisher key, a master key) are created there on first start, and only a
+# public address goes to the log. With no keys the app runs on its recorded
+# data and goes live when keys are added, without a restart.
+
+name: ${COMPOSE_PROJECT_NAME:-example-app}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_DB: app
+      # the database is reachable only on the compose network (no port is
+      # published); set POSTGRES_PASSWORD in .env when you host it
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - ${DATA_DIR:-./data}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD:-local-only}@db:5432/app
+      DATA_DIR: /data
+      KEYS_DIR: /keys
+      # read at each use: an empty file counts as absent
+      COINGECKO_API_KEY_FILE: /keys/coingecko_api_key
+      SOLANA_RPC_URL_FILE: /keys/solana_rpc_url
+      COINGECKO_API_KEY: ${COINGECKO_API_KEY:-}
+      SOLANA_RPC_URL: ${SOLANA_RPC_URL:-}
+    volumes:
+      - ${DATA_DIR:-./data}/app:/data
+      - ${KEYS_DIR:-./data/keys}:/keys
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    restart: unless-stopped

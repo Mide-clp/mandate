@@ -50,7 +50,7 @@ func DSNFrom(urlEnv, pwFileEnv string) string {
 	if path := os.Getenv(pwFileEnv); path != "" {
 		if b, err := os.ReadFile(path); err == nil {
 			pw := strings.TrimSpace(string(b))
-			if i := strings.Index(url, "://"); i >= 0 {
+			if i := strings.Index(url, "://"); i >= 0 && pw != "" {
 				rest := url[i+3:]
 				if at := strings.Index(rest, "@"); at >= 0 && !strings.Contains(rest[:at], ":") {
 					return url[:i+3] + rest[:at] + ":" + pw + "@" + rest[at+1:]

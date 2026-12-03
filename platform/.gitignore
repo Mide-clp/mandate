@@ -33,3 +33,6 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
+
+# Local data folder (DATA_DIR)
+/data/
