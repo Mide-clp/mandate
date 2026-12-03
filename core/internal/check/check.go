@@ -1,0 +1,510 @@
+// Package check runs one policy check for one team: read the multisig and
+// its vault from Solana, price every holding from two CoinGecko sources,
+// store every number as a fact, value the vault, compute each clause's
+// measure, apply the monitor's three rules and open a breach for a clause
+// marked "act" that breached (F2, F3, F4, F22, F37). No AI runs here.
+package check
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/mide-clp/mandate/internal/cg"
+	"github.com/mide-clp/mandate/internal/chainread"
+	"github.com/mide-clp/mandate/internal/measures"
+	"github.com/mide-clp/mandate/internal/monitor"
+	"github.com/mide-clp/mandate/internal/reading"
+	"github.com/mide-clp/mandate/internal/safety"
+	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/valuation"
+)
+
+// WSOL is the wrapped SOL mint CoinGecko prices native SOL under.
+const WSOL = "So11111111111111111111111111111111111111112"
+
+// HistoryDays is how much daily price history a check reads (30-day change).
+const HistoryDays = 30
+
+// Runner runs checks.
+type Runner struct {
+	Store *store.Store
+	Chain chainread.Reader
+	CG    *cg.Client
+	// AgentFor returns the team's agent public key ("" when none yet).
+	AgentFor func(ctx context.Context, teamID int64) string
+	// Window is the monitor's counting window (the check interval).
+	Window    time.Duration
+	Tolerance float64
+	// BreachBudgetUSD is the AI budget an investigation starts with.
+	BreachBudgetUSD float64
+	Now             func() time.Time
+}
+
+// Outcome is what one check did.
+type Outcome struct {
+	CheckID  int64           `json:"check_id"`
+	Status   string          `json:"status"`
+	Reason   string          `json:"reason,omitempty"`
+	TotalUSD *float64        `json:"total_usd"`
+	Lines    []LineOutcome   `json:"lines"`
+	Breaches []int64         `json:"breaches"`
+	Vault    valuation.Vault `json:"-"`
+}
+
+// LineOutcome is one clause's reading.
+type LineOutcome struct {
+	Number   int      `json:"number"`
+	Metric   string   `json:"metric"`
+	State    string   `json:"state"`
+	Value    *float64 `json:"value"`
+	Sentence string   `json:"sentence"`
+}
+
+func (r *Runner) now() time.Time {
+	if r.Now != nil {
+		return r.Now().UTC()
+	}
+	return time.Now().UTC()
+}
+
+// Run runs one check for team. trigger is scheduled, manual, boot,
+// post_execution or price_move.
+func (r *Runner) Run(ctx context.Context, team store.Team, trigger string) (Outcome, error) {
+	s := r.Store
+	tr, err := s.EnsureTreasury(ctx, team)
+	if err != nil {
+		return Outcome{}, err
+	}
+	pol, perr := s.ActivePolicy(ctx, team.ID)
+	var polID *int64
+	if perr == nil {
+		polID = &pol.ID
+	} else if !errors.Is(perr, store.ErrNotFound) {
+		return Outcome{}, perr
+	}
+	if halted, why := s.Halted(ctx, team.ID, "watch"); halted {
+		status := "skipped_paused"
+		if strings.Contains(why, "stopped") {
+			status = "skipped_killed"
+		}
+		id, err := s.StartCheck(ctx, team.ID, tr.ID, polID, trigger, status)
+		return Outcome{CheckID: id, Status: status, Reason: why}, err
+	}
+	checkID, err := s.StartCheck(ctx, team.ID, tr.ID, polID, trigger, "running")
+	if err != nil {
+		return Outcome{}, err
+	}
+	out, err := r.run(ctx, team, tr, pol, perr == nil, checkID)
+	out.CheckID = checkID
+	if err != nil {
+		out.Status = "failed"
+		_ = s.FinishCheck(ctx, checkID, "failed", nil, err.Error())
+		_, _ = s.Emit(ctx, team.ID, "check_failed", fmt.Sprintf("check:%d", checkID), "The check could not finish: "+err.Error())
+		return out, err
+	}
+	return out, nil
+}
+
+type priced struct {
+	meta    cg.TokenMeta
+	bal     chainread.Balance
+	amtFact int64
+	aFact   int64
+	bFact   int64
+	a, b    *float64
+}
+
+func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, pol store.Policy, hasPolicy bool, checkID int64) (Outcome, error) {
+	s := r.Store
+	sc := store.Scope{TeamID: team.ID, CheckID: checkID}
+	now := r.now()
+	recorded := r.Chain.Recorded()
+	saveRaw := func(rs []chainread.Raw) string {
+		var last string
+		for _, x := range rs {
+			if err := s.SaveRaw(ctx, "solana_rpc", "solana:"+x.Method, x.Method, x.Hash, x.Body, x.At, recorded); err == nil {
+				last = x.Hash
+			}
+		}
+		return last
+	}
+
+	// 1. The multisig (F2): members, threshold, the agent's row.
+	agent := ""
+	if r.AgentFor != nil {
+		agent = r.AgentFor(ctx, team.ID)
+	}
+	t, err := r.Chain.Treasury(ctx, team.Multisig, uint8(team.VaultIndex), agent)
+	if err != nil {
+		return Outcome{}, fmt.Errorf("could not read the multisig: %w", err)
+	}
+	saveRaw(t.Raw)
+	members := map[string][]string{}
+	for _, m := range t.Members {
+		members[m.Address] = m.Permissions
+	}
+	if err := s.UpdateTreasury(ctx, team.ID, store.TreasuryRead{Vault: t.Vault, Threshold: t.Threshold, Members: t.Members,
+		AgentMember: t.AgentMember, AgentPermissions: t.AgentPermissions, Status: t.Status, ReadAt: now}); err != nil {
+		return Outcome{}, err
+	}
+	if t.Status == "ok" || t.Status == "agent_not_member" {
+		if err := s.SetMembers(ctx, team.ID, members); err != nil {
+			return Outcome{}, err
+		}
+	}
+	if t.Status == "not_found" {
+		return Outcome{}, errors.New("the multisig account was not found")
+	}
+
+	// 2. The vault's balances.
+	bals, err := r.Chain.Balances(ctx, t.Vault)
+	if err != nil {
+		return Outcome{}, fmt.Errorf("could not read the vault's balances: %w", err)
+	}
+	balHash := saveRaw(bals.Raw)
+	var mints []string
+	byMint := map[string]*priced{}
+	for _, b := range bals.Items {
+		if b.Raw == 0 {
+			continue
+		}
+		m := b.Mint
+		if b.Native || m == "" {
+			m = WSOL
+		}
+		if _, dup := byMint[m]; dup {
+			byMint[m].bal.Raw += b.Raw
+			continue
+		}
+		byMint[m] = &priced{bal: b}
+		mints = append(mints, m)
+	}
+	sort.Strings(mints)
+
+	// 3. Names, decimals and coin ids; then both prices.
+	labels := map[string]string{}
+	if len(mints) > 0 {
+		meta, err := r.CG.TokensMulti(ctx, mints)
+		if err != nil {
+			return Outcome{}, fmt.Errorf("could not read token names from CoinGecko: %w", err)
+		}
+		for _, m := range mints {
+			p := byMint[m]
+			p.meta = meta[m]
+			if p.meta.Symbol == "" {
+				p.meta.Symbol = short(m)
+			}
+			labels[m] = strings.ToUpper(p.meta.Symbol)
+		}
+	}
+	for _, m := range mints {
+		p := byMint[m]
+		amt := valuation.Amount(p.bal.Raw, p.bal.Decimals)
+		id, err := s.AddChain(ctx, sc, store.ChainFact{Name: "balance", Label: labels[m] + " balance", Subject: m, SubjectLabel: labels[m],
+			Unit: "tokens", Value: &amt, Slot: bals.Slot, At: bals.ReadAt, ResponseHash: balHash, JSONPath: "balances[" + m + "]"})
+		if err != nil {
+			return Outcome{}, err
+		}
+		p.amtFact = id
+	}
+	if len(mints) > 0 {
+		a, errA := r.CG.OnchainTokenPrice(ctx, mints, labels)
+		b, errB := r.CG.SimpleTokenPrice(ctx, mints, labels)
+		if errA != nil && errB != nil {
+			return Outcome{}, fmt.Errorf("could not price the vault: %w", errA)
+		}
+		for _, m := range mints {
+			p := byMint[m]
+			if d, ok := a[m]; ok && d.Value != nil {
+				if p.aFact, err = s.AddDraft(ctx, sc, d); err != nil {
+					return Outcome{}, err
+				}
+				p.a = d.Value
+			}
+			if d, ok := b[m]; ok && d.Value != nil {
+				if p.bFact, err = s.AddDraft(ctx, sc, d); err != nil {
+					return Outcome{}, err
+				}
+				p.b = d.Value
+			}
+		}
+	}
+
+	// 4. Value the vault (F3).
+	var ins []valuation.Input
+	for _, m := range mints {
+		p := byMint[m]
+		in := valuation.Input{Mint: m, Symbol: labels[m], Raw: p.bal.Raw, Decimals: p.bal.Decimals, AmountFactID: p.amtFact}
+		if p.a != nil {
+			in.A = &valuation.Price{USD: *p.a, FactID: p.aFact}
+		}
+		if p.b != nil {
+			in.B = &valuation.Price{USD: *p.b, FactID: p.bFact}
+		}
+		ins = append(ins, in)
+	}
+	tol := r.Tolerance
+	if tol <= 0 {
+		tol = valuation.DefaultTolerance
+	}
+	v := valuation.Value(ins, tol)
+	stable := map[string]bool{}
+	for _, m := range pol.StableMints {
+		stable[m] = true
+	}
+	var hs []store.SnapshotHolding
+	var mh []measures.Holding
+	partial := false
+	for _, h := range v.Holdings {
+		p := byMint[h.Mint]
+		var valFact int64
+		if h.ValueUSD != nil {
+			valFact, err = s.AddDerived(ctx, sc, store.Derived{Name: "value_usd", Label: h.Symbol + " value", Subject: h.Mint, SubjectLabel: h.Symbol,
+				Unit: "usd", Value: h.ValueUSD, Formula: "balance × price", Worked: fmt.Sprintf("%s × %s", reading.Display(h.Amount, "tokens"), money(h.PriceUSD)),
+				Parents: h.FactIDs, At: now})
+			if err != nil {
+				return Outcome{}, err
+			}
+		} else {
+			partial = true
+		}
+		if h.Flag != "ok" {
+			partial = partial || h.Flag == "unpriced"
+		}
+		ids := h.FactIDs
+		if valFact != 0 {
+			ids = append([]int64{valFact}, ids...)
+		}
+		hs = append(hs, store.SnapshotHolding{Mint: h.Mint, Symbol: h.Symbol, Name: p.meta.Name, Amount: h.Amount, Decimals: h.Decimals,
+			Stable: stable[h.Mint], PriceAFact: p.aFact, PriceBFact: p.bFact, AmountFact: p.amtFact, ValueFact: valFact,
+			PriceUSD: h.PriceUSD, ValueUSD: h.ValueUSD, Share: h.Share, Flag: h.Flag})
+		mh = append(mh, measures.Holding{Mint: h.Mint, Symbol: h.Symbol, Amount: h.Amount, PriceUSD: h.PriceUSD, ValueUSD: h.ValueUSD,
+			Flag: h.Flag, Native: h.Mint == WSOL && p.bal.Native, FactIDs: ids})
+	}
+	if v.TotalUSD != nil {
+		if _, err := s.AddDerived(ctx, sc, store.Derived{Name: "total_usd", Label: "Vault total", Subject: t.Vault, SubjectLabel: "Vault",
+			Unit: "usd", Value: v.TotalUSD, Formula: v.Formula, Worked: v.Worked, Parents: v.FactIDs, At: now}); err != nil {
+			return Outcome{}, err
+		}
+	}
+	status := "ok"
+	if partial {
+		status = "partial"
+	}
+	snapID, err := s.SaveSnapshot(ctx, team.ID, tr.ID, bals.Slot, now, v.TotalUSD, status, hs)
+	if err != nil {
+		return Outcome{}, err
+	}
+
+	if !hasPolicy {
+		if err := s.FinishCheck(ctx, checkID, "done", &snapID, ""); err != nil {
+			return Outcome{}, err
+		}
+		return Outcome{Status: "done", Reason: "There is no policy yet, so only the vault was read.", TotalUSD: v.TotalUSD, Vault: v}, nil
+	}
+
+	// 5. What the measures need beyond holdings: safety, pools, history.
+	in := measures.Inputs{Holdings: mh, StableMints: pol.StableMints, Now: now, History: map[string][]measures.PricePoint{}}
+	if pol.MonthlyBurnUSD > 0 {
+		b := pol.MonthlyBurnUSD
+		in.MonthlyBurnUSD = &b
+		id, err := s.AddDerived(ctx, sc, store.Derived{Name: "monthly_burn_usd", Label: "Monthly spending (declared)", Subject: "policy",
+			SubjectLabel: "Policy", Unit: "usd", Value: &b, Source: "declared", Formula: "declared in the policy", At: now})
+		if err != nil {
+			return Outcome{}, err
+		}
+		in.BurnFactID = id
+	}
+	need := needs(pol.Lines)
+	for _, m := range mints {
+		p := byMint[m]
+		if need.safety {
+			in.Safety = append(in.Safety, r.safety(ctx, sc, m, labels[m], p.bal.Native))
+		}
+		if need.pools && !stable[m] {
+			pools, err := r.CG.TokenPools(ctx, m, labels[m])
+			if err == nil {
+				for _, pl := range pools {
+					rid, _ := s.AddDraft(ctx, sc, pl.Reserve)
+					vid, _ := s.AddDraft(ctx, sc, pl.Volume24h)
+					mp := measures.Pool{Address: pl.Address, Mint: m, FactIDs: []int64{rid, vid}}
+					if pl.Reserve.Value != nil {
+						mp.ReserveUSD = *pl.Reserve.Value
+					}
+					if pl.Volume24h.Value != nil {
+						mp.Volume24hUSD = *pl.Volume24h.Value
+					}
+					in.Pools = append(in.Pools, mp)
+				}
+			}
+		}
+		if need.history && !stable[m] && p.meta.CoinID != "" {
+			pts, err := r.CG.MarketChart(ctx, p.meta.CoinID, m, labels[m], HistoryDays)
+			if err == nil {
+				for i, pt := range pts {
+					if pt.Price.Value == nil {
+						continue
+					}
+					var id int64
+					if i == 0 || i == len(pts)-1 { // store the two ends the change is worked from
+						id, _ = s.AddDraft(ctx, sc, pt.Price)
+					}
+					in.History[m] = append(in.History[m], measures.PricePoint{At: pt.At, PriceUSD: *pt.Price.Value, FactID: id})
+				}
+			}
+		}
+	}
+
+	// 6. Each clause: measure, monitor, reading, breach.
+	out := Outcome{Status: "done", TotalUSD: v.TotalUSD, Vault: v, Breaches: []int64{}}
+	window := r.Window
+	if window <= 0 {
+		window = time.Hour
+	}
+	for _, l := range pol.Lines {
+		res := measures.Compute(l.Metric, measures.Params(l.Params), in)
+		ids := res.FactIDs
+		if res.Value != nil {
+			id, err := s.AddDerived(ctx, sc, store.Derived{Name: l.Metric, Label: metricLabel(l.Metric), Subject: res.Subject, SubjectLabel: res.Subject,
+				Unit: res.Unit, Value: res.Value, Formula: res.Formula, Worked: res.Worked, Parents: res.FactIDs, At: now})
+			if err != nil {
+				return out, err
+			}
+			ids = append([]int64{id}, ids...)
+		}
+		prev := monitor.State{State: l.State, TripCount: l.TripCount, FirstTripAt: l.FirstTripAt, LastCountedAt: l.LastCountedAt}
+		ev := monitor.Evaluate(monitor.Rule{Metric: l.Metric, Op: l.Op, Threshold: l.Threshold, Unit: l.Unit, Required: l.ConsecutiveChecks, MinHours: l.MinHours},
+			prev, monitor.Observation{Value: res.Value, Reason: res.Reason, Subject: res.Subject, FactIDs: ids}, now, window)
+		var evs []store.LineEvent
+		for _, e := range ev.Events {
+			evs = append(evs, store.LineEvent{Kind: e.Kind, Detail: e.Detail})
+		}
+		if _, err := s.SaveReading(ctx, team.ID, checkID, store.LineUpdate{LineID: l.ID, State: ev.State.State, TripCount: ev.State.TripCount,
+			FirstTripAt: ev.State.FirstTripAt, LastCountedAt: ev.State.LastCountedAt, Value: res.Value, Unit: res.Unit, Reason: ev.Reason,
+			Compared: ev.Compared, Counted: ev.Counted, FactIDs: ids, Sentence: ev.Sentence, Events: evs, At: now}); err != nil {
+			return out, err
+		}
+		out.Lines = append(out.Lines, LineOutcome{Number: l.Number, Metric: l.Metric, State: ev.State.State, Value: res.Value, Sentence: ev.Sentence})
+		for _, e := range ev.Events {
+			_, _ = s.Emit(ctx, team.ID, "line_"+e.Kind, fmt.Sprintf("line:%d", l.ID), fmt.Sprintf("§%d %s", l.Number, ev.Sentence))
+		}
+		if ev.State.State == monitor.Breached && l.Severity == "act" {
+			id, isNew, err := s.OpenBreach(ctx, team.ID, tr.ID, l.ID, checkID, r.BreachBudgetUSD)
+			if err != nil {
+				return out, err
+			}
+			if isNew {
+				out.Breaches = append(out.Breaches, id)
+				_, _ = s.Emit(ctx, team.ID, "breach_opened", fmt.Sprintf("breach:%d", id),
+					fmt.Sprintf("§%d breached. An investigation starts.", l.Number))
+			}
+		}
+	}
+	if err := s.FinishCheck(ctx, checkID, "done", &snapID, ""); err != nil {
+		return out, err
+	}
+	_, _ = s.Emit(ctx, team.ID, "check_done", fmt.Sprintf("check:%d", checkID), "Checked the policy: "+summary(out.Lines))
+	return out, nil
+}
+
+// safety reads both sources for one token. Native SOL has no authorities.
+func (r *Runner) safety(ctx context.Context, sc store.Scope, mint, symbol string, native bool) safety.Result {
+	var chain safety.Chain
+	if native {
+		chain.OK = true
+	} else if m, err := r.Chain.Mint(ctx, mint); err != nil {
+		chain.Err = "the chain did not answer"
+	} else if m.Exists {
+		chain.OK = true
+		if m.MintAuthority {
+			chain.MintAuthority = strp("live")
+		}
+		if m.FreezeAuthority {
+			chain.FreezeAuthority = strp("live")
+		}
+	}
+	var g safety.CoinGecko
+	info, err := r.CG.TokenInfo(ctx, mint, symbol)
+	if err == nil && info.Found && info.MintAuthority != "unknown" && info.FreezeAuthority != "unknown" {
+		g.Found = true
+		if info.MintAuthority == "live" {
+			g.MintAuthority = strp("live")
+		}
+		if info.FreezeAuthority == "live" {
+			g.FreezeAuthority = strp("live")
+		}
+	}
+	if err == nil && info.Top10Share != nil && info.Top10Share.Value != nil {
+		v := *info.Top10Share.Value
+		g.Top10Share = &v
+		if id, err := r.Store.AddDraft(ctx, sc, *info.Top10Share); err == nil {
+			g.FactIDs = append(g.FactIDs, id)
+		}
+	}
+	return safety.Assess(mint, symbol, chain, g, 0)
+}
+
+type need struct{ safety, pools, history bool }
+
+func needs(lines []store.Line) need {
+	var n need
+	for _, l := range lines {
+		switch l.Metric {
+		case "authority_live", "top10_holder_share":
+			n.safety = true
+		case "days_to_exit":
+			n.pools = true
+		case "price_change_30d":
+			n.history = true
+		}
+	}
+	return n
+}
+
+func metricLabel(k string) string {
+	if m, ok := measures.Find(k); ok {
+		return m.Label
+	}
+	return k
+}
+
+func summary(ls []LineOutcome) string {
+	count := map[string]int{}
+	for _, l := range ls {
+		count[l.State]++
+	}
+	var parts []string
+	for _, st := range []string{monitor.Holding, monitor.Tripping, monitor.Breached, monitor.Unevaluable} {
+		if count[st] > 0 {
+			w := st
+			if st == monitor.Unevaluable {
+				w = "could not check"
+			}
+			parts = append(parts, fmt.Sprintf("%d %s", count[st], w))
+		}
+	}
+	if len(parts) == 0 {
+		return "no clauses."
+	}
+	return strings.Join(parts, ", ") + "."
+}
+
+func money(p *float64) string {
+	if p == nil {
+		return "no price"
+	}
+	return reading.Display(*p, "usd")
+}
+
+func short(a string) string {
+	if len(a) <= 8 {
+		return a
+	}
+	return a[:4] + "…" + a[len(a)-4:]
+}
+
+func strp(s string) *string { return &s }
