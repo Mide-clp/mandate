@@ -5,8 +5,8 @@
   import { Banner, KillSwitch, Screen, Inspector, BlockHead, Button } from '../src';
   let status = $state<'running' | 'stopping' | 'stopped' | 'unknown'>('running');
   let pane = $state(true);
-  const stop = { kind: 'STOP SIGNING', title: 'Stop signing now?', body: 'No new transactions are signed. Reading and checks carry on.', confirm: 'Stop signing' };
-  const resume = { kind: 'RESUME', title: 'Resume signing?', body: 'Approved transactions can be signed again.', confirm: 'Resume signing' };
+  const stop = { kind: 'Stop signing', title: 'Stop signing now?', body: 'No new transactions are signed. Reading and checks carry on.', confirm: 'Stop signing' };
+  const resume = { kind: 'Resume', title: 'Resume signing?', body: 'Approved transactions can be signed again.', confirm: 'Resume signing' };
 </script>
 
 <BlockHead label="Banner variants" meta="bar, strip, note" />

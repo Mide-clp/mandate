@@ -41,7 +41,7 @@
   .row:first-child { border-top: 0; }
   dt { font-weight: 500; color: var(--fg); }
   dd { display: grid; gap: 2px; margin: 0; }
-  .v { font-family: var(--font-mono); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .v { font-family: var(--font-figure); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .note { color: var(--fg-muted); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); }
   .row[data-tone="off"] .v { color: var(--fg-muted); }
   .row[data-tone="wait"] .v { color: var(--fg-warning); }

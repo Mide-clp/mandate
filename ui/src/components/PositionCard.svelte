@@ -104,7 +104,7 @@
   .cell { min-width: 0; display: grid; align-content: start; }
   .foot { min-width: 0; margin-top: var(--size-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-app); }
   .card { display: grid; width: 100%; padding: 0; border: 0; border-radius: var(--radius-md); color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
-  .card:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+  .card:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
   .card[data-selected="true"]::after { box-shadow: inset 0 0 0 2px var(--fg); }
   .face { display: grid; gap: var(--size-1); padding: var(--size-4) var(--size-4) var(--size-4); min-width: 0; }
   .top { display: flex; align-items: center; gap: var(--size-2); min-width: 0; }

@@ -1,6 +1,6 @@
 <!--
   Skeleton: the shared loading placeholder (motion skill). Renders nothing for the first 300 ms (the memo's gate),
-  then blocks in bg.element, radius 0, pulsing in opacity at motion.loop; static at 0.7 under reduced motion; paused
+  then blocks in bg.element, radius.sm, pulsing in opacity at motion.loop; static at 0.7 under reduced motion; paused
   on hover; aria-hidden (the query region sets aria-busy).
   Props: lines, width, height (CSS lengths), gate (false renders at once, for stories).
 -->
@@ -22,7 +22,7 @@
 
 <style>
   .skel-set { display: flex; flex-direction: column; gap: var(--size-2); inline-size: 100%; }
-  .block { display: block; border-radius: 0; background: var(--bg-element); animation: skeleton-pulse var(--motion-loop) ease-in-out infinite alternate; }
+  .block { display: block; border-radius: var(--radius-sm); background: var(--bg-element); animation: skeleton-pulse var(--motion-loop) ease-in-out infinite alternate; }
   .block:hover { animation-play-state: paused; }
   @media (prefers-reduced-motion: reduce) { .block { animation: none; opacity: 0.7; } }
 </style>

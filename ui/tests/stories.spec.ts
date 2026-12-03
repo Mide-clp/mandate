@@ -47,7 +47,7 @@ test('reduced motion: no moving keyframes, every block present at once', async (
 
 test('the highlighter flashes once on a change, not on mount', async ({ page }) => {
   await open(page, 'motion', 'paper');
-  const fig = page.locator('[class*="mono"]').filter({ hasText: 'SOL' }).first();
+  const fig = page.locator('.num').filter({ hasText: 'SOL' }).first();
   await expect(fig).not.toHaveAttribute('data-flash', 'true');
   await page.waitForTimeout(1100);
   await page.getByRole('button', { name: 'Tick' }).click();

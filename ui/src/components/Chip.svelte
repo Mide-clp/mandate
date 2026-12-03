@@ -1,8 +1,8 @@
 <!--
-  Chip: a chamfered status stamp (component-effects-studio "Chamfered chip"): Live, Signal lost, Reconnecting,
-  No credit, Rated today. Never interactive, so the clip-path never clips a focus ring. Mono 11 px caps.
-  Props: tone (live, warn, danger, ok, neutral), dot (a 6 px dot before the word; it breathes on tone live),
-  children (the word).
+  Chip: a small status badge (BoardUI chip): Live, Signal lost, Reconnecting, No credit, Rated today. Never interactive.
+  A filled rounded rectangle (radius.chip), 12/16 medium in the label role (sentence case unless a brand sets
+  label.case), control.xs tall. Props: tone (live, warn, danger, ok, neutral), dot (a 6 px dot before the word; it
+  breathes on tone live), children (the word).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -14,11 +14,12 @@
 <style>
   .chip {
     display: inline-flex; align-items: center; gap: 6px; height: var(--control-xs); padding: 0 var(--size-2); white-space: nowrap;
-    font-family: var(--font-mono); font-size: var(--text-micro); line-height: var(--text-micro-lh); letter-spacing: var(--tracking-label); text-transform: uppercase; font-weight: 500;
-    clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+    font-family: var(--font-label); font-size: var(--text-label); line-height: var(--text-label-lh); letter-spacing: var(--label-tracking); text-transform: var(--label-case); font-weight: 500;
+    border-radius: var(--radius-chip);
     background: var(--bg-element); color: var(--fg);
   }
-  .chip[data-tone="live"] { background: var(--solid-danger); color: var(--solid-danger-contrast); }
+  .chip[data-tone="live"] { background: var(--bg-success-subtle); color: var(--fg-success-strong); }
+  .chip[data-tone="live"] i { background: var(--solid-success); }
   .chip[data-tone="warn"] { background: var(--bg-warning-subtle); color: var(--fg-warning-strong); }
   .chip[data-tone="danger"] { background: var(--bg-danger-subtle); color: var(--fg-danger-strong); }
   .chip[data-tone="ok"] { background: var(--bg-success-subtle); color: var(--fg-success-strong); }

@@ -4,40 +4,40 @@
     "$type": "color",
     "neutral": {
       "1": {
-        "$value": "oklch(0.180 0.005 260)"
+        "$value": "oklch(0.212 0 0)"
       },
       "2": {
-        "$value": "oklch(0.210 0.005 260)"
+        "$value": "oklch(0.238 0 0)"
       },
       "3": {
-        "$value": "oklch(0.240 0.006 260)"
+        "$value": "oklch(0.248 0 0)"
       },
       "4": {
-        "$value": "oklch(0.270 0.006 260)"
+        "$value": "oklch(0.275 0 0)"
       },
       "5": {
-        "$value": "oklch(0.300 0.006 260)"
+        "$value": "oklch(0.300 0 0)"
       },
       "6": {
-        "$value": "oklch(0.320 0.006 260)"
+        "$value": "oklch(0.318 0 0)"
       },
       "7": {
-        "$value": "oklch(0.540 0.006 260)"
+        "$value": "oklch(0.570 0 0)"
       },
       "8": {
-        "$value": "oklch(0.600 0.006 260)"
+        "$value": "oklch(0.620 0 0)"
       },
       "9": {
-        "$value": "oklch(0.600 0.006 260)"
+        "$value": "oklch(0.580 0 0)"
       },
       "10": {
-        "$value": "oklch(0.660 0.006 260)"
+        "$value": "oklch(0.640 0 0)"
       },
       "11": {
-        "$value": "oklch(0.720 0.005 260)"
+        "$value": "oklch(0.720 0 0)"
       },
       "12": {
-        "$value": "oklch(0.920 0.003 95)"
+        "$value": "oklch(0.960 0 0)"
       }
     },
     "mark": {
@@ -180,7 +180,7 @@
         "$value": "oklch(0.36 0.084 27)"
       },
       "7": {
-        "$value": "oklch(0.54 0.12 27)"
+        "$value": "oklch(0.56 0.12 27)"
       },
       "8": {
         "$value": "oklch(0.6 0.132 27)"
@@ -243,6 +243,26 @@
     "$type": "color",
     "popover": {
       "$value": "{color.neutral.3}"
+    },
+    "surface": {
+      "$value": "{color.neutral.2}",
+      "$description": "Night: a card sits one step lighter than the page."
+    },
+    "muted": {
+      "$value": "{color.neutral.1}",
+      "$description": "Night: wells and table heads sit at the page tone, darker than the card."
+    },
+    "element": {
+      "DEFAULT": {
+        "$value": "{color.neutral.4}",
+        "$description": "Night: fills (tracks, chips, keycaps) sit two steps above the card so they read on it."
+      },
+      "hover": {
+        "$value": "{color.neutral.5}"
+      },
+      "active": {
+        "$value": "{color.neutral.6}"
+      }
     }
   },
   "solid": {
@@ -270,6 +290,18 @@
   "shadow": {
     "ambient": {
       "$value": "none"
+    },
+    "xs": {
+      "$value": "0 1px 2px 0 oklch(0 0 0 / 0.32)"
+    },
+    "card": {
+      "$value": "0 1px 2px 0 oklch(0 0 0 / 0.36)"
+    },
+    "dropdown": {
+      "$value": "0 1px 1px 0 oklch(0 0 0 / 0.30), 0 6px 16px 0 oklch(0 0 0 / 0.36)"
+    },
+    "dialog": {
+      "$value": "0 20px 32px -8px oklch(0 0 0 / 0.55)"
     }
   },
   "effect": {
@@ -279,6 +311,13 @@
     },
     "on-ink-down": {
       "$value": "oklch(0.48 0.15 25)"
+    }
+  },
+  "scrim": {
+    "$type": "color",
+    "DEFAULT": {
+      "$value": "oklch(0 0 0 / 0.6)",
+      "$description": "Night: a deeper dim so a dialog stands off a dark page."
     }
   }
 }

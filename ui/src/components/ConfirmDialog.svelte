@@ -1,6 +1,7 @@
 <!--
-  ConfirmDialog: the one confirmation (forms skill dialog anatomy) on Bits AlertDialog at every width. Kind label as a
-  micro-label (fg.danger for STOP EVERYTHING and DANGER ZONE), the title as the question naming the money, a body of at
+  ConfirmDialog: the one confirmation (forms skill dialog anatomy; BoardUI modal structure) on Bits AlertDialog at every
+  width: a card (bg.popover, radius.card, shadow.dialog) over the scrim, no blur. Kind label in the label role (fg.danger
+  for Stop everything and Danger zone, in any case), the title as the question naming the money, a body of at
   most three sentences, optional consequence rows (rung 3), a form-level error line above the buttons, then back-out
   (neutral, focused at open) and confirm. No form and no submit button, so Enter at open activates the back-out and
   sends nothing. Outside click never closes. On confirm the button goes Pending and the dialog stays open until the
@@ -28,7 +29,7 @@
   let error = $state<string | null>(null);
   let guard = $state(false);
   const instant = $derived(key === 'stop' || key === 'resume');
-  const danger = $derived(kind === 'STOP EVERYTHING' || kind === 'DANGER ZONE');
+  const danger = $derived(['STOP EVERYTHING', 'DANGER ZONE'].includes(kind.toUpperCase()));
 
   $effect(() => {
     if (!open) { error = null; busy = false; return; }
@@ -80,23 +81,23 @@
 </AlertDialog.Root>
 
 <style>
-  :global(.confirm-scrim) { position: fixed; inset: 0; z-index: var(--z-dialog); backdrop-filter: blur(4px); animation: dim-in var(--motion-dim) var(--ease-enter) both; }
-  :global(.confirm-scrim::before) { content: ""; position: absolute; inset: 0; background: var(--bg-app); opacity: 0.72; }
+  :global(.confirm-scrim) { position: fixed; inset: 0; z-index: var(--z-dialog); background: var(--scrim); animation: dim-in var(--motion-dim) var(--ease-enter) both; }
   :global(.confirm-scrim[data-instant="true"]) { animation: none; }
-  :global(.confirm-dialog) { position: fixed; z-index: var(--z-dialog); left: 50%; top: 20vh; transform: translateX(-50%); width: min(440px, calc(100vw - 32px)); display: grid; gap: var(--size-2); padding: var(--space-inset); border-radius: var(--radius-lg); border: 1px solid var(--border-subtle); background: var(--bg-popover); box-shadow: var(--shadow-ambient); animation: dialog-in var(--motion-enter) var(--ease-enter) both; }
+  :global(.confirm-dialog) { position: fixed; z-index: var(--z-dialog); left: 50%; top: 20vh; transform: translateX(-50%); width: min(440px, calc(100vw - 32px)); display: grid; gap: var(--size-2); padding: var(--size-5); border-radius: var(--radius-card, var(--radius-lg)); border: 1px solid var(--border-subtle); background: var(--bg-popover); box-shadow: var(--shadow-dialog, var(--shadow-ambient)); animation: dialog-in var(--motion-enter) var(--ease-enter) both; }
   :global(.confirm-dialog[data-instant="true"]) { animation: none; }
   :global(.confirm-dialog[data-hand="true"]) { top: auto; bottom: 0; left: 0; transform: none; width: 100%; border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding-bottom: calc(var(--space-inset) + env(safe-area-inset-bottom)); }
   .kind { color: var(--fg-muted); }
   .kind.danger { color: var(--fg-danger); }
-  :global(.confirm-dialog .body) { color: var(--fg); }
-  .rows { display: grid; border-top: 1px solid var(--border-subtle); }
-  .r { display: flex; justify-content: space-between; align-items: center; min-height: var(--row-data); border-bottom: 1px solid var(--border-subtle); }
+  :global(.confirm-dialog .body) { color: var(--fg-muted); }
+  .rows { display: grid; margin: var(--size-1) 0 0; padding: var(--size-1) var(--size-3); border-radius: var(--radius-control, var(--radius-md)); background: var(--bg-muted, var(--bg-subtle)); }
+  .r { display: flex; justify-content: space-between; align-items: center; min-height: var(--row-data); }
+  .r + .r { border-top: 1px solid var(--border-subtle); }
   dt { color: var(--fg-muted); }
   .error { color: var(--fg-danger); }
-  .warning { display: flex; align-items: baseline; gap: var(--size-2); margin: 0; padding: var(--size-2) var(--size-3); border-left: 2px solid var(--fg-warning); background: var(--bg-warning-subtle); color: var(--fg-warning-strong); font-weight: 500; text-wrap: pretty; }
+  .warning { display: flex; align-items: baseline; gap: var(--size-2); margin: 0; padding: var(--size-2) var(--size-3); border-radius: var(--radius-control, var(--radius-md)); background: var(--bg-warning-subtle); color: var(--fg-warning-strong); font-weight: 500; text-wrap: pretty; }
   .warning :global(.glyph) { align-self: center; }
   .retry { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; cursor: pointer; }
-  .buttons { display: flex; justify-content: flex-end; gap: var(--size-2); margin-top: var(--size-2); }
+  .buttons { display: flex; justify-content: flex-end; gap: var(--size-2); margin-top: var(--size-3); }
   :global(.confirm-dialog[data-hand="true"]) .buttons { flex-direction: column-reverse; }
   :global(.confirm-dialog[data-hand="true"]) .buttons :global(.btn-wrap), :global(.confirm-dialog[data-hand="true"]) .buttons :global(.btn) { width: 100%; }
 </style>

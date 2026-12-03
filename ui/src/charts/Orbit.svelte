@@ -46,7 +46,7 @@
   .core { fill: var(--fg); }
   .hollow .core { fill: var(--bg-app); stroke: var(--fg-danger); stroke-width: 1.5; }
   .hollow .n { fill: var(--fg-danger); }
-  .n { fill: var(--bg-app); font-family: var(--font-mono); font-size: var(--text-micro); text-anchor: middle; dominant-baseline: central; }
+  .n { fill: var(--bg-app); font-family: var(--font-figure); font-variant-numeric: var(--figure-numeric); font-size: var(--text-micro); text-anchor: middle; dominant-baseline: central; }
   .beat { fill: none; stroke: var(--fg); stroke-width: 0.8; transform-box: fill-box; transform-origin: center; opacity: 0; }
   .sat { stroke-width: 1.5; }
   .sat.ok { fill: var(--fg-success); stroke: var(--bg-app); }

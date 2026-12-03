@@ -1,7 +1,7 @@
 <!--
-  TileStrip: the four-tile counter strip (memo inventory "Counter tile and four-tile strip"; layout skill). Equal
-  columns, 80 px tall, 24 px apart, a hairline above and below, no boxes: micro-label over a 24 px mono value over a
-  13 px sub line (the Mainframe stat cell). Two by two with 8 px gaps on hand. A tile never shows 0 for an unknown:
+  TileStrip: the four-tile counter strip (BoardUI stat cards; layout skill). Equal columns 16 px apart, each tile a
+  filled card (card.bg, card.border, radius.card, shadow.card, 16 px padding): a 12/16 label over a 24 px figure in the
+  figure role (sans, tabular by default) over a 13 px sub line. ruled (opt-in) is the editorial collapsed grid instead. Two by two with 8 px gaps on hand. A tile never shows 0 for an unknown:
   a missing figure is n/a; a money figure goes through CostTip; `estimated` follows the value in fg.muted. A figure
   that changes from the server gets the highlighter pass (lib/motion/flash.ts). A tile with a series draws a 24 px
   sparkline (the last 14 days) under its figure, traced once from the left.
@@ -54,11 +54,12 @@
 </section>
 
 <style>
-  .strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--size-2); padding-block: var(--size-2); border-block: 1px solid var(--border-subtle); }
-  @media (width >= 1024px) { .strip { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--size-6); height: var(--row-tile); padding-block: 0; align-items: center; } }
-  .tile { display: grid; align-content: center; min-width: 0; }
+  .strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--size-2); }
+  @media (width >= 1024px) { .strip { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--size-4); } }
+  .tile { display: grid; align-content: start; gap: var(--size-1); min-width: 0; padding: var(--size-4); border: 1px solid var(--card-border, var(--border-subtle)); border-radius: var(--radius-card, var(--radius-lg)); background: var(--card-bg, var(--bg-app)); box-shadow: var(--shadow-card, none); }
+  .strip:not(.ruled) .value { margin-top: 2px; }
   .strip.ruled { border-block: 0; padding-block: var(--size-3) 0; gap: 0; row-gap: var(--size-4); height: auto; }
-  .strip.ruled .tile { padding: 2px var(--size-4) 4px; border-left: 1px solid var(--border-subtle); gap: 6px; }
+  .strip.ruled .tile { padding: 2px var(--size-4) 4px; border: 0; border-left: 1px solid var(--border-subtle); border-radius: 0; background: none; box-shadow: none; gap: 6px; }
   .strip.ruled .tile:first-child { padding-left: 0; border-left: 0; }
   @media (width < 1024px) { .strip.ruled .tile:nth-child(3) { padding-left: 0; border-left: 0; } }
   .label, .sub { color: var(--fg-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -67,17 +68,18 @@
   .est { color: var(--fg-muted); }
   .fig { display: inline-block; }
   .spark { width: 100%; height: 24px; overflow: visible; }
-  .spark polyline { fill: none; stroke: var(--fg); stroke-width: 1.25; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 0; }
+  .spark polyline { fill: none; stroke: var(--solid); stroke-width: 1.25; vector-effect: non-scaling-stroke; }
   .spark-box { position: relative; display: block; }
-  .end { position: absolute; right: 0; width: 4px; height: 4px; margin: -2px -2px 0 0; border-radius: 50%; background: var(--fg); }
+  .end { position: absolute; right: 0; width: 4px; height: 4px; margin: -2px -2px 0 0; border-radius: 50%; background: var(--solid); }
   @media (prefers-reduced-motion: no-preference) { .end { animation: spark-dot 200ms 880ms var(--ease-enter) both; } }
   @keyframes -global-spark-dot { from { opacity: 0; scale: 0; } }
-  @media (prefers-reduced-motion: no-preference) { .spark polyline { animation: spark-trace 700ms 200ms var(--ease-enter) both; } }
-  .meter { position: relative; display: block; height: 3px; margin: 4px 0 2px; background: var(--border-subtle); overflow: hidden; }
-  .meter i { position: absolute; inset: 0; background: var(--fg); transform-origin: left; scale: var(--m) 1; }
+  /* Traced once from the left: a clip on the box, since dashes do not follow pathLength under a non-scaling stroke. */
+  @media (prefers-reduced-motion: no-preference) { .spark { animation: spark-trace 700ms 200ms var(--ease-enter) both; } }
+  .meter { position: relative; display: block; height: 4px; margin: 4px 0 2px; border-radius: var(--radius-pill); background: var(--bg-element); overflow: hidden; }
+  .meter i { position: absolute; inset: 0; background: var(--solid); transform-origin: left; scale: var(--m) 1; }
   .meter[data-tone="warn"] i { background: var(--fg-warning); }
   .meter[data-tone="danger"] i { background: var(--fg-danger); }
   @media (prefers-reduced-motion: no-preference) { .meter i { animation: meter-fill 900ms 260ms var(--ease-studio) both; } }
   @keyframes -global-meter-fill { from { scale: 0 1; } }
-  @keyframes -global-spark-trace { from { stroke-dashoffset: 1; } }
+  @keyframes -global-spark-trace { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 </style>

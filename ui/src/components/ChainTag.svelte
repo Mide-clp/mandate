@@ -24,5 +24,5 @@
 <style>
   .tag { display: inline-flex; align-items: baseline; gap: var(--size-1); min-width: 0; white-space: nowrap; }
   .tag[data-known="false"] .w { color: var(--fg-muted); }
-  .a { font-family: var(--font-mono); font-feature-settings: "calt" 0, "zero" 1; text-transform: none; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; }
+  .a { font-family: var(--font-code); font-feature-settings: "calt" 0, "zero" 1; text-transform: none; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; }
 </style>

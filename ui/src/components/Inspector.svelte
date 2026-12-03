@@ -1,6 +1,6 @@
 <!--
   Inspector: the detail pane beside a list. A docked panel from 1280 (400 wide, 440 from 1536), a right sheet of
-  400 under 1280, a full-screen sheet under 1024. Header: the entity kind as a micro-label and a Close control.
+  400 under 1280, a full-screen sheet under 1024. Header: the entity kind (14/20 medium) and a Close control.
   Escape closes; focus returns to the row that opened it (the sheet through Bits Dialog, the panel through onclose).
   Props: open (bindable), kind, onclose, mode (auto | docked | sheet; docked keeps it a pane at every width, as a
   two-pane reading view does), width and wideWidth (the docked pane's width as a layout token: a bare name such as
@@ -17,7 +17,7 @@
   import Button from './Button.svelte';
   import { ui } from '../context/ui.svelte';
   let { open = $bindable(false), kind = 'Detail', onclose, mode = 'auto', width = 'inspector', wideWidth, closable = true, closeLabel = 'Close',
-    emptyText = 'Nothing selected.', emptyHint = 'Select a row, or press J or K.', children }:
+    emptyText = 'Nothing selected.', emptyHint = 'Select a row to see its detail here.', children }:
     { open?: boolean; kind?: string; onclose?: () => void; mode?: 'auto' | 'docked' | 'sheet'; width?: string; wideWidth?: string; closable?: boolean;
       closeLabel?: string; emptyText?: string; emptyHint?: string; children?: Snippet } = $props();
   /** A layout token name, a custom property or a CSS length, as a CSS value. */
@@ -37,8 +37,8 @@
     <!-- svelte-ignore a11y_no_static_element_interactions -->
     <div class="inspector docked" data-component="Inspector" data-inspector data-state="open" data-motion="enter exit" onkeydown={keydown} style:--insp-w={w} style:--insp-w-wide={ww}>
       <header class="head">
-        <p class="t-label kind">{kind}</p>
-        {#if closable}<Button variant="neutral" size="md" glyph="x" iconOnly aria-label={closeLabel} onclick={close}>{closeLabel}</Button>{/if}
+        <p class="t-body kind">{kind}</p>
+        {#if closable}<Button variant="ghost" size="sm" glyph="x" iconOnly aria-label={closeLabel} onclick={close}>{closeLabel}</Button>{/if}
       </header>
       <div class="body">{#if children}{@render children()}{:else}<p class="t-body nothing">{emptyText}</p><p class="t-body hint">{emptyHint}</p>{/if}</div>
     </div>
@@ -54,9 +54,9 @@
           {#if isOpen}
             <div {...props} class="inspector sheet" class:full={!desk.current} data-component="Inspector" data-state="open" data-motion="enter exit" style:--insp-w={w}>
               <header class="head">
-                <Dialog.Title class="t-label kind">{kind}</Dialog.Title>
+                <Dialog.Title class="t-body kind">{kind}</Dialog.Title>
                 <Dialog.Close>
-                  {#snippet child({ props: cp })}<Button {...cp} variant="neutral" size={desk.current ? 'md' : 'lg'} glyph="x" iconOnly aria-label={closeLabel}>{closeLabel}</Button>{/snippet}
+                  {#snippet child({ props: cp })}<Button {...cp} variant="ghost" size={desk.current ? 'sm' : 'lg'} glyph="x" iconOnly aria-label={closeLabel}>{closeLabel}</Button>{/snippet}
                 </Dialog.Close>
               </header>
               <div class="body">{#if children}{@render children()}{:else}<p class="t-body nothing">{emptyText}</p><p class="t-body hint">{emptyHint}</p>{/if}</div>
@@ -69,15 +69,15 @@
 {/if}
 
 <style>
-  .inspector { background: var(--bg-app); display: flex; flex-direction: column; }
+  .inspector { background: var(--bg-surface, var(--bg-app)); display: flex; flex-direction: column; }
   .docked { position: sticky; top: var(--layout-topbar); height: calc(100dvh - var(--layout-topbar)); width: var(--insp-w, var(--layout-inspector)); max-width: 100%; flex: none; border-left: 1px solid var(--border-subtle); overflow-y: auto; z-index: var(--z-inspector); }
   @media (width >= 1536px) { .docked { width: var(--insp-w-wide, var(--layout-inspector-wide)); } }
-  .sheet { position: fixed; top: 0; right: 0; bottom: 0; width: var(--insp-w, var(--layout-inspector)); max-width: 100vw; border-left: 1px solid var(--border-subtle); overflow-y: auto; z-index: var(--z-dialog); outline: none; }
+  .sheet { position: fixed; top: 0; right: 0; bottom: 0; width: var(--insp-w, var(--layout-inspector)); max-width: 100vw; border-left: 1px solid var(--border-subtle); box-shadow: var(--shadow-dialog, none); overflow-y: auto; z-index: var(--z-dialog); outline: none; }
   .sheet.full { width: 100vw; height: 100dvh; border-left: 0; }
   .scrim { position: fixed; inset: 0; z-index: var(--z-dialog); animation: dim-in var(--motion-dim) var(--ease-enter) both; }
-  .scrim::before { content: ""; position: absolute; inset: 0; background: var(--fg); opacity: 0.4; }
+  .scrim::before { content: ""; position: absolute; inset: 0; background: var(--scrim); }
   .head { display: flex; align-items: center; justify-content: space-between; height: var(--layout-panel-head); padding: 0 var(--space-inset); border-bottom: 1px solid var(--border-subtle); flex: none; }
-  .kind { color: var(--fg-muted); }
+  .kind { margin: 0; color: var(--fg); font-weight: 500; }
   .body { padding: var(--space-inset); }
   .nothing { font-weight: 500; }
   .hint { color: var(--fg-muted); margin-top: var(--size-1); }

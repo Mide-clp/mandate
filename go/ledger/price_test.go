@@ -218,8 +218,11 @@ func TestFormatUSD(t *testing.T) {
 }
 
 func TestTableVersionsAndDeepSeekAlias(t *testing.T) {
-	if Current() == nil || Current().Version != "2026-11-08.1" {
+	if Current() == nil || Current().Version != "2026-12-03.1" {
 		t.Fatalf("current table: %v", Current())
+	}
+	if Current().Find("google", "gemini-3.1-flash-lite") == nil {
+		t.Fatal("gemini-3.1-flash-lite (the fallback when flash is overloaded) must be priced")
 	}
 	if Current().Find("deepseek", "deepseek-flash") == nil {
 		t.Fatal("the policy sends deepseek-flash; the table must price it")

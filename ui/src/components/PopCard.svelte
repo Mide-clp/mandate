@@ -2,7 +2,7 @@
   PopCard: one card on the Home desk (docs/design/wireframes/home.md, the desk; the case panel's focus mode taken to
   every section). At rest a card is a kicker, one big figure, one plain line and a small live illustration; it rises
   into place the first time it scrolls into view (reveal), leans up to 3 degrees toward the pointer (tilt) and lifts
-  off a Newsprint hard shadow on hover (.fx-card). A click opens the full detail: the card morphs into a centred
+  on hover (.fx-card: a filled card whose shadow rises; the Newsprint hard shadow only when a brand sets card.offset). A click opens the full detail: the card morphs into a centred
   panel (a View Transition between the two, 280 ms), the page behind is inert, and Escape, the close button or a
   click outside morphs it back into its card. Character shortcuts are off while it is open, so a key meant for the
   panel never decides a coin behind it. With no View Transitions, or under reduced motion, the panel just appears.
@@ -81,7 +81,7 @@
         <p class="t-label kicker">{kicker}</p>
         <h2 id={`${name}-h`} class="title">{title}</h2>
       </div>
-      <Button variant="tool" glyph="x" aria-label="Close" title="Close (Esc)" onclick={hide}>Close</Button>
+      <Button variant="ghost" size="sm" iconOnly glyph="x" aria-label="Close" title="Close (Esc)" onclick={hide}>Close</Button>
     </header>
     <div class="body">{#if rendered}{@render detail()}{/if}</div>
   </div>
@@ -89,13 +89,13 @@
 
 <style>
   .cell { grid-column: span var(--span); min-width: 0; display: grid; }
-  .pop { display: grid; width: 100%; min-height: 248px; padding: 0; border: 0; border-radius: var(--radius-md); color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
-  .pop:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; }
+  .pop { display: grid; width: 100%; min-height: 248px; padding: 0; border: 0; border-radius: var(--radius-card, var(--radius-lg)); color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+  .pop:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
   .face { display: grid; grid-template-rows: auto auto auto 1fr; gap: var(--size-1); padding: var(--size-5) var(--size-5) var(--size-4); min-width: 0; }
   .kicker { display: flex; justify-content: space-between; align-items: center; color: var(--fg-muted); }
   .open-hint { display: inline-flex; color: var(--fg-muted); opacity: 0.5; }
   @media (hover: hover) { .pop:hover .open-hint { opacity: 1; color: var(--fg); } }
-  .figure { display: block; margin-top: var(--size-3); font-size: var(--text-display); line-height: var(--text-display-lh); letter-spacing: var(--tracking-display); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .figure { display: block; margin-top: var(--size-3); font-family: var(--font-figure); font-size: var(--text-display); line-height: var(--text-display-lh); letter-spacing: var(--tracking-display); font-weight: var(--weight-title, 600); font-variant-numeric: var(--figure-numeric); }
   .line { display: block; color: var(--fg-muted); max-width: 44ch; }
   .viz { display: block; align-self: end; margin-top: var(--size-4); min-width: 0; }
   /* A card across the whole desk reads as a spread: the words on the left, the illustration on the right. */
@@ -115,11 +115,11 @@
   .sheet { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: var(--size-4); border: 0; background: transparent; display: grid; place-items: center; overflow: auto; }
   .sheet:not([open]) { display: none; }
   .sheet::backdrop { background: var(--scrim); }
-  .panel { width: min(100%, 760px); max-height: min(86dvh, 880px); overflow: auto; background: var(--bg-app); color: var(--fg); border: 1px solid var(--fg); border-radius: var(--radius-md); box-shadow: 8px 8px 0 var(--card-shadow); }
+  .panel { width: min(100%, 760px); max-height: min(86dvh, 880px); overflow: auto; background: var(--bg-popover); color: var(--fg); border: 1px solid var(--border-subtle); border-radius: var(--radius-card, var(--radius-lg)); box-shadow: var(--shadow-dialog, var(--shadow-ambient)); }
   .sheet[data-tone="ink"] .panel, .sheet[data-tone="ink"] .head { background: var(--fg); color: var(--bg-app); }
-  .head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: start; gap: var(--size-4); padding: var(--size-5) var(--size-5) var(--size-3); background: var(--bg-app); border-bottom: 1px solid var(--border-subtle); }
+  .head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: start; gap: var(--size-4); padding: var(--size-5) var(--size-5) var(--size-3); background: var(--bg-popover); border-bottom: 1px solid var(--border-subtle); }
   .head .kicker { margin: 0; }
-  .title { margin: var(--size-1) 0 0; font-size: var(--text-h1); line-height: var(--text-h1-lh); letter-spacing: var(--tracking-h1); font-weight: 500; }
+  .title { margin: var(--size-1) 0 0; font-size: var(--text-h1); line-height: var(--text-h1-lh); letter-spacing: var(--tracking-h1); font-weight: var(--weight-title, 600); }
   .body { padding: var(--size-4) var(--size-5) var(--size-5); }
   .sheet[data-tone="ink"] .body { padding: 0; }
 

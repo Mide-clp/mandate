@@ -139,14 +139,24 @@ def partial_report(schema_name: str, role: str | None, run_dir: Path | None, rea
         return None  # no partial form for this schema (an app's own schemas)
     from ..host import current
     s = current().need("schemas")
-    MAX_CLAIMS, MAX_LIST_ITEMS = s.MAX_CLAIMS, s.MAX_LIST_ITEMS
-    ContrarianReport, EquityContrarianReport = s.ContrarianReport, s.EquityContrarianReport
-    EquityRoleReport, RoleReport = s.EquityRoleReport, s.RoleReport
+    # An app's schema module may share a name (RoleReport) without the
+    # research app's other shapes: look each up and build nothing when the
+    # one needed, or its limits, are absent, so the real stop reason shows.
+    report_cls = getattr(s, schema_name, None)
+    MAX_CLAIMS, MAX_LIST_ITEMS = getattr(s, "MAX_CLAIMS", None), getattr(s, "MAX_LIST_ITEMS", None)
+    if report_cls is None or MAX_CLAIMS is None or MAX_LIST_ITEMS is None:
+        return None
     market = market_of_schema(schema_name)
     claims = read_evidence(run_dir, market)
     note = f"session stopped before its final answer: {reason}"[:240]
-    report_cls = {"RoleReport": RoleReport, "EquityRoleReport": EquityRoleReport}.get(schema_name)
-    if report_cls is not None and role in RESEARCH_ROLES + EQUITY_RESEARCH_ROLES and claims:
+    try:
+        return _partial(schema_name, role, report_cls, claims, note, reason, MAX_CLAIMS, MAX_LIST_ITEMS)
+    except Exception:  # an app's same-named schema with other fields: no partial form
+        return None
+
+
+def _partial(schema_name, role, report_cls, claims, note, reason, MAX_CLAIMS, MAX_LIST_ITEMS):
+    if schema_name in RESEARCH_SCHEMAS and role in RESEARCH_ROLES + EQUITY_RESEARCH_ROLES and claims:
         return report_cls.model_validate({
             "role": role,
             "summary": (f"Partial report: the {role} session stopped ({reason}) before writing its final answer. "
@@ -155,8 +165,8 @@ def partial_report(schema_name: str, role: str | None, run_dir: Path | None, rea
             "unknowns": [note],
             "partial": True, "stopped_because": reason[:300],
         }).model_dump()
-    contrarian_cls = {"ContrarianReport": ContrarianReport, "EquityContrarianReport": EquityContrarianReport}.get(schema_name)
-    if contrarian_cls is not None:
+    if schema_name in ("ContrarianReport", "EquityContrarianReport"):
+        contrarian_cls = report_cls
         risks = [c for c in claims if c.get("component") == "risk"][:MAX_LIST_ITEMS]
         if not risks:
             return None
@@ -192,8 +202,8 @@ def no_data_report(role: str, turns: int, tried: list[str], market: str = "crypt
     the gap instead of a failed role."""
     from ..host import current
     s = current().need("schemas")
-    MAX_LIST_ITEMS, EquityRoleReport, RoleReport = s.MAX_LIST_ITEMS, s.EquityRoleReport, s.RoleReport
-    report_cls = EquityRoleReport if market == "equity" else RoleReport
+    MAX_LIST_ITEMS = getattr(s, "MAX_LIST_ITEMS", 10)
+    report_cls = getattr(s, "EquityRoleReport" if market == "equity" else "RoleReport", None) or getattr(s, "RoleReport")
     seen: list[str] = []
     for t in tried:
         if t not in seen:

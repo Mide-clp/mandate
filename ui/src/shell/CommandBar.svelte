@@ -3,7 +3,8 @@
   opens at 0 ms and fades out over motion.exit. The console passes its groups (Go to, On a page, Actions, in its own
   words) and, optionally, an async search that returns hits (150 ms debounce, at least 2 characters, at most 8). Items
   match when every typed word starts a word of the item's trail or keywords; a group may ask to show only once
-  something is typed. The chosen item flashes the accent once while the bar closes; its action runs at once.
+  something is typed. The BoardUI menu recipe: a card (radius.card, shadow.dialog), rows inset 6 px with
+  radius.control and a filled hover; an item's keys print as quiet sans keycaps (Kbd), since showing keys is its job. The chosen item flashes the accent once while the bar closes; its action runs at once.
   Props: open (bindable), label (accessible name), placeholder, groups ({ id, heading, items, typedOnly? }[]),
   search ((q) => Promise<Item[]>), searchingLabel.
 -->
@@ -88,19 +89,19 @@
 
 <style>
   :global(.cmd-scrim) { position: fixed; inset: 0; z-index: var(--z-popover); }
-  :global(.cmd) { position: fixed; z-index: var(--z-popover); left: 50%; top: 12vh; transform: translateX(-50%); width: min(560px, calc(100vw - 2 * var(--size-4))); border-radius: var(--radius-lg); border: 1px solid var(--border-subtle); background: var(--bg-popover); box-shadow: var(--shadow-ambient); overflow: hidden; transition: opacity var(--motion-exit) var(--ease-exit); }
-  :global(.cmd-input) { width: 100%; height: var(--size-12); padding: 0 var(--size-4); border-bottom: 1px solid var(--border-subtle); outline: none; }
+  :global(.cmd) { position: fixed; z-index: var(--z-popover); left: 50%; top: 12vh; transform: translateX(-50%); width: min(560px, calc(100vw - 2 * var(--size-4))); border-radius: var(--radius-card, var(--radius-lg)); border: 1px solid var(--border-subtle); background: var(--bg-popover); box-shadow: var(--shadow-dialog, var(--shadow-ambient)); overflow: hidden; transition: opacity var(--motion-exit) var(--ease-exit); }
+  :global(.cmd-input) { width: 100%; height: var(--size-12); padding: 0 var(--size-4); border-bottom: 1px solid var(--border-subtle); outline: none; font-size: var(--text-body); }
   :global(.cmd-input::placeholder) { color: var(--fg-muted); }
-  :global(.cmd-list) { max-height: 272px; overflow-y: auto; padding-bottom: var(--size-1); }
-  :global(.cmd-heading) { position: sticky; top: 0; height: var(--size-6); padding: var(--size-1) var(--size-4); color: var(--fg-muted); background: var(--bg-popover); }
-  :global(.cmd-item) { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--size-3); height: var(--row-nav); padding: 0 var(--size-4); cursor: pointer; }
-  :global(.cmd-item[data-selected]) { background: var(--bg-element-hover); }
+  :global(.cmd-list) { max-height: 296px; overflow-y: auto; padding: var(--size-1) 6px 6px; }
+  :global(.cmd-heading) { position: sticky; top: 0; z-index: 1; height: var(--size-6); padding: var(--size-1) 10px; color: var(--fg-muted); background: var(--bg-popover); }
+  :global(.cmd-item) { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--size-3); height: var(--row-nav); padding: 0 10px; border-radius: var(--radius-control, var(--radius-md)); cursor: pointer; }
+  :global(.cmd-item[data-selected]) { background: var(--bg-element); }
   :global(.cmd-item[data-chosen="true"]) { background: var(--solid); color: var(--solid-contrast); animation: dim-in var(--motion-base) var(--ease-enter) both; }
   :global(.cmd-item .lbl) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   :global(.cmd-item .sec) { color: var(--fg-muted); }
   :global(.cmd-item .sep) { margin: 0 var(--size-2); color: var(--fg-muted); }
   :global(.cmd-item[data-chosen="true"] .sec), :global(.cmd-item[data-chosen="true"] .sep) { color: inherit; }
-  :global(.cmd-empty) { display: flex; align-items: center; gap: var(--size-2); padding: var(--size-3) var(--size-4); color: var(--fg-muted); }
+  :global(.cmd-empty) { display: flex; align-items: center; gap: var(--size-2); padding: var(--size-3) 10px; color: var(--fg-muted); }
   :global(.cmd-empty .spin) { animation: spin var(--motion-spin) linear infinite; }
   @media (prefers-reduced-motion: reduce) { :global(.cmd-empty .spin) { animation: none; } }
 </style>

@@ -2,8 +2,8 @@
   SignInDialog: the one sign-in, with SignInArt (shared by platform/ui, decision D23, so signing in looks the same in
   every app). Anatomy (forms and dialog skills): the picture beside the words on desk and above them on hand; the kind
   label, the title, one plain sentence of why; one masked token field with a show and hide toggle and a hint of where
-  the token lives; an error line in the field's own place; then Not now (quiet) and Sign in (primary pill with the
-  arrow orb). Enter in the field signs in. Pending: Checking..., Escape and Not now held. Success: the lock opens, the
+  the token lives; an error line in the field's own place; then Not now (neutral) and Sign in (primary).
+  Enter in the field signs in. Pending: Checking..., Escape and Not now held. Success: the lock opens, the
   title says so, and after a beat the dialog closes (onclose(true)). Not now or Escape: onclose(false). Outside clicks
   never close it. A native modal dialog, so it sits in the top layer over any dialog that is already open. Hand: a bottom sheet, lg buttons stacked with Sign in on top. The token is passed once to signIn and
   dropped; nothing typed is kept. A rejected signIn shows errorFor(error) and the lock shakes.
@@ -98,7 +98,7 @@
         <p class="t-body why" id="{uid}-why">{phase === 'success' ? successWhy : why}</p>
 
         <div class="field" data-invalid={shownError ? 'true' : undefined} hidden={phase === 'success'}>
-          <label class="t-secondary lab" for="{uid}-token">{fieldLabel}</label>
+          <label class="t-body lab" for="{uid}-token">{fieldLabel}</label>
           <div class="box" bind:this={box} data-shake={shaking ? 'true' : undefined}>
             <Glyph name="lock" />
             <input bind:this={input} bind:value id="{uid}-token" name={fieldName} class="t-data" type={shown ? 'text' : 'password'}
@@ -119,47 +119,47 @@
         </div>
 
         <div class="buttons" hidden={phase === 'success'}>
-          <Button size={desk.current ? 'md' : 'lg'} variant="ghost" data-role="back-out" unavailable={phase === 'pending' ? pendingWait : undefined} onclick={notNow}>{notNowLabel}</Button>
-          <Button type="submit" size={desk.current ? 'md' : 'lg'} variant="primary" orb allowWhilePaused data-role="confirm" pending={phase === 'pending'} pendingLabel={checkingLabel}>{signInLabel}</Button>
+          <Button size={desk.current ? 'md' : 'lg'} variant="neutral" data-role="back-out" unavailable={phase === 'pending' ? pendingWait : undefined} onclick={notNow}>{notNowLabel}</Button>
+          <Button type="submit" size={desk.current ? 'md' : 'lg'} variant="primary" allowWhilePaused data-role="confirm" pending={phase === 'pending'} pendingLabel={checkingLabel}>{signInLabel}</Button>
         </div>
       </form>
 </dialog>
 
 <style>
-  :global(.signin::backdrop) { background: color-mix(in oklch, var(--bg-app) 72%, transparent); backdrop-filter: blur(4px); animation: dim-in var(--motion-dim) var(--ease-enter) both; }
+  :global(.signin::backdrop) { background: var(--scrim); animation: dim-in var(--motion-dim) var(--ease-enter) both; }
   :global(.signin:not([open])) { display: none; }
   :global(.signin) {
     position: fixed; inset: auto; margin: 0; padding: 0; color: var(--fg); left: 50%; top: 16vh; transform: translateX(-50%); width: min(620px, calc(100vw - 32px)); max-width: none; max-height: none;
     display: grid; grid-template-columns: 220px minmax(0, 1fr); overflow: hidden;
-    border-radius: var(--radius-lg); border: 1px solid var(--border-subtle); background: var(--bg-popover); box-shadow: var(--shadow-ambient);
+    border-radius: var(--radius-card, var(--radius-lg)); border: 1px solid var(--border-subtle); background: var(--bg-popover); box-shadow: var(--shadow-dialog, var(--shadow-ambient));
     animation: dialog-in var(--motion-enter) var(--ease-enter) both;
   }
   .stage { background: var(--bg-subtle); border-right: 1px solid var(--border-subtle); display: grid; place-items: center; padding: var(--size-4) var(--size-3); min-height: 240px; overflow: hidden; }
   .stage > :global(*) { width: 196px; height: 184px; }
   .mark { display: flex; align-items: center; gap: var(--size-2); margin-bottom: var(--size-1); font-weight: 500; }
-  .main { display: grid; gap: var(--size-2); padding: var(--space-inset); align-content: start; min-width: 0; }
+  .main { display: grid; gap: var(--size-2); padding: var(--size-6) var(--size-6) var(--size-5); align-content: start; min-width: 0; }
   .kind { display: inline-flex; align-items: center; gap: 6px; color: var(--fg-muted); }
   :global(.signin[data-phase="success"]) .kind { color: var(--fg-success); }
   :global(.signin .title) { margin: 0; }
-  :global(.signin .why) { color: var(--fg); margin: 0; max-width: 46ch; }
+  :global(.signin .why) { color: var(--fg-muted); margin: 0; max-width: 46ch; }
   .field { display: grid; gap: 6px; margin-top: var(--size-2); }
   .field[hidden], .buttons[hidden] { display: none; }
   .lab { color: var(--fg); font-weight: 500; }
-  .box { display: flex; align-items: center; gap: var(--size-2); height: var(--control-field); padding: 0 4px 0 var(--size-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-app); color: var(--fg-muted); }
-  .box:focus-within { border-color: var(--fg); outline: 2px solid var(--ring); outline-offset: 2px; }
-  .field[data-invalid="true"] .box { border-color: var(--fg-danger); }
-  input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--fg); font-family: var(--font-mono); outline: none; }
+  .box { display: flex; align-items: center; gap: var(--size-2); height: var(--control-field); padding: 0 2px 0 10px; border: 1px solid var(--border); border-radius: var(--radius-control, var(--radius-md)); background: var(--bg-surface, var(--bg-app)); color: var(--fg-muted); box-shadow: var(--shadow-xs); }
+  .box:focus-within { border-color: var(--border-hover); outline: 2px solid var(--ring); outline-offset: 2px; }
+  .field[data-invalid="true"] .box { border-color: var(--border-danger); background: var(--bg-danger-subtle); }
+  input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; color: var(--fg); font-family: var(--font-code); outline: none; }
   input::placeholder { color: var(--fg-muted); }
-  .peek { display: grid; place-items: center; width: var(--control-md); height: var(--control-md); border-radius: var(--radius-pill); color: var(--fg-muted); cursor: pointer; flex: none; }
+  .peek { display: grid; place-items: center; width: var(--control-sm); height: var(--control-sm); border-radius: calc(var(--radius-control, var(--radius-md)) - 2px); color: var(--fg-muted); cursor: pointer; flex: none; }
   @media (hover: hover) { .peek:hover { color: var(--fg); background: var(--bg-element-hover); } }
   .peek:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
   .hint { color: var(--fg-muted); margin: 0; }
   .err { display: flex; align-items: flex-start; gap: 6px; color: var(--fg-danger); margin: 0; }
-  .done { display: flex; align-items: center; gap: var(--size-3); margin-top: var(--size-3); padding: var(--size-3); border-radius: var(--radius-md); background: var(--bg-success-subtle); color: var(--fg); }
+  .done { display: flex; align-items: center; gap: var(--size-3); margin-top: var(--size-3); padding: var(--size-3); border-radius: var(--radius-control, var(--radius-md)); background: var(--bg-success-subtle); color: var(--fg); }
   .done[hidden] { display: none; }
   .done strong { font-weight: 500; }
   .done .muted { color: var(--fg-muted); }
-  .seal { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-pill); background: var(--bg-app); color: var(--fg-success); flex: none; }
+  .seal { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-pill); background: var(--bg-surface, var(--bg-app)); color: var(--fg-success); flex: none; }
   .buttons { display: flex; justify-content: flex-end; gap: var(--size-2); margin-top: var(--size-3); }
 
   /* Hand: a bottom sheet, the picture above the words, large targets stacked with Sign in on top. */
@@ -171,7 +171,7 @@
   :global(.signin[data-hand="true"]) .stage { border-right: 0; border-bottom: 1px solid var(--border-subtle); min-height: 0; height: 144px; padding: var(--size-2); }
   :global(.signin[data-hand="true"]) .stage > :global(*) { width: 150px; height: 128px; }
   :global(.signin[data-hand="true"]) .box { height: var(--control-lg); }
-  :global(.signin[data-hand="true"]) .peek { width: var(--control-field); height: var(--control-field); }
+  :global(.signin[data-hand="true"]) .peek { width: var(--control-md); height: var(--control-md); }
   :global(.signin[data-hand="true"]) .buttons { flex-direction: column-reverse; }
   :global(.signin[data-hand="true"]) .buttons :global(.btn) { width: 100%; }
 

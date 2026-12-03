@@ -40,12 +40,12 @@
   .value { fill: none; stroke: var(--fg); stroke-width: 3; stroke-linecap: round; stroke-dasharray: var(--c); stroke-dashoffset: var(--off); }
   .tip { fill: var(--fg); transform-box: fill-box; transform-origin: center; }
   figcaption { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; grid-template-columns: auto auto; column-gap: 1px; align-items: baseline; }
-  .n { font-family: var(--font-mono); font-size: var(--text-h1); line-height: var(--text-h1-lh); font-weight: 500; font-feature-settings: "calt" 0; }
+  .n { font-family: var(--font-figure); font-variant-numeric: var(--figure-numeric); font-size: var(--text-h1); line-height: var(--text-h1-lh); font-weight: 500; font-feature-settings: "calt" 0; }
   .big .n { font-size: var(--text-display-hand); line-height: var(--text-display-hand-lh); letter-spacing: var(--tracking-display); }
   .big .track { stroke-width: 1.5; }
   .big .value { stroke-width: 4; }
-  .of { font-family: var(--font-mono); font-size: var(--text-micro); color: var(--fg-muted); }
-  .w { grid-column: 1 / -1; font-size: var(--text-micro); line-height: var(--text-micro-lh); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-muted); }
+  .of { font-family: var(--font-figure); font-size: var(--text-micro); color: var(--fg-muted); }
+  .w { grid-column: 1 / -1; font-size: var(--text-micro); line-height: var(--text-micro-lh); letter-spacing: var(--label-tracking); text-transform: var(--label-case); color: var(--fg-muted); }
   @media (prefers-reduced-motion: no-preference) {
     .value { animation: arc-draw 600ms var(--ease-enter) both; }
     .tip { animation: arc-tip-in 200ms 520ms var(--ease-enter) both; }

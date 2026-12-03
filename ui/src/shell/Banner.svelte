@@ -44,7 +44,7 @@
 
 <style>
   .banner { display: flex; align-items: center; justify-content: space-between; gap: var(--size-3); min-width: 0; min-height: var(--layout-banner); padding: var(--size-1) var(--space-gutter-desk); border-bottom: 1px solid var(--border-subtle); color: var(--fg); }
-  .banner.inset { padding: var(--size-2) var(--size-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); margin-bottom: var(--size-4); }
+  .banner.inset { padding: var(--size-2) var(--size-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-control, var(--radius-md)); margin-bottom: var(--size-4); }
   .banner[data-banner="paused"] { background: var(--banner-bg-paused); border-color: var(--banner-rule-paused); }
   .banner[data-banner="stale"] { background: var(--banner-bg-stale); border-color: var(--banner-rule-stale); }
   .banner[data-banner="unavailable"], .banner[data-banner="stopped"] { background: var(--banner-bg-down); border-color: var(--banner-rule-down); }

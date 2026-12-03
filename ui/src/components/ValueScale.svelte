@@ -45,9 +45,9 @@
 <style>
   .vs { margin: 0; display: grid; gap: var(--size-1); min-width: 0; }
   .fig { margin: 0; display: flex; align-items: baseline; gap: 1px; }
-  .n { font-family: var(--font-mono); font-size: var(--text-h1); line-height: var(--text-h1-lh); font-weight: 500; font-feature-settings: "calt" 0; }
-  .of { font-family: var(--font-mono); font-size: var(--text-micro); color: var(--fg-muted); }
-  .w { margin-left: var(--size-1); font-size: var(--text-micro); line-height: var(--text-micro-lh); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-muted); }
+  .n { font-family: var(--font-figure); font-variant-numeric: var(--figure-numeric); font-size: var(--text-h1); line-height: var(--text-h1-lh); font-weight: 500; font-feature-settings: "calt" 0; }
+  .of { font-family: var(--font-figure); font-size: var(--text-micro); color: var(--fg-muted); }
+  .w { margin-left: var(--size-1); font-size: var(--text-micro); line-height: var(--text-micro-lh); letter-spacing: var(--label-tracking); text-transform: var(--label-case); color: var(--fg-muted); }
   .word { margin: 0; font-size: var(--text-body); line-height: var(--text-body-lh); font-weight: 500; }
   .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; max-width: 240px; }
   .steps li { height: 8px; border: 1px solid var(--border); }

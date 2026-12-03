@@ -57,12 +57,12 @@
     <rect x="8" y="8" width="464" height="224" class="rule" />
     {#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] as g (g)}<line x1={g * 40} y1="8" x2={g * 40} y2="232" class="grid" />{/each}
     <line x1="8" y1="180" x2="472" y2="180" class="datum" />
-    <rect x="352" y="196" width="112" height="28" class="rule" /><text x="360" y="214">EXAMPLE DESK</text>
-    {#if i >= 1}<rect x="40" y="100" width="80" height="48" class="part" /><text x="50" y="128">SOURCE</text>{/if}
-    {#if i >= 2}<line x1="120" y1="124" x2="200" y2="124" class="link" /><rect x="200" y="100" width="80" height="48" class="part" /><text x="214" y="128">STORE</text>{/if}
-    {#if i >= 3}<line x1="280" y1="124" x2="360" y2="124" class="link" /><rect x="360" y="100" width="80" height="48" class="part" /><text x="374" y="128">CHECK</text>{/if}
-    {#if i >= 4}{#each [80, 240, 400] as x (x)}<circle cx={x} cy="60" r="6" class="station" />{/each}<line x1="80" y1="60" x2="400" y2="60" class="link" /><text x="60" y="44">ARRIVED</text><text x="222" y="44">STORED</text><text x="380" y="44">CHECKED</text>{/if}
-    <text x="16" y="28">PLATE {i} · {p.title.toUpperCase()}</text>
+    <rect x="352" y="196" width="112" height="28" class="rule" /><text x="360" y="214">Example desk</text>
+    {#if i >= 1}<rect x="40" y="100" width="80" height="48" class="part" /><text x="50" y="128">Source</text>{/if}
+    {#if i >= 2}<line x1="120" y1="124" x2="200" y2="124" class="link" /><rect x="200" y="100" width="80" height="48" class="part" /><text x="214" y="128">Store</text>{/if}
+    {#if i >= 3}<line x1="280" y1="124" x2="360" y2="124" class="link" /><rect x="360" y="100" width="80" height="48" class="part" /><text x="374" y="128">Check</text>{/if}
+    {#if i >= 4}{#each [80, 240, 400] as x (x)}<circle cx={x} cy="60" r="6" class="station" />{/each}<line x1="80" y1="60" x2="400" y2="60" class="link" /><text x="60" y="44">Arrived</text><text x="222" y="44">Stored</text><text x="380" y="44">Checked</text>{/if}
+    <text x="16" y="28">Step {i} · {p.title}</text>
   </svg>
 {/snippet}
 {#snippet sheetAll()}{@render drawing(plates[plates.length - 1], plates.length - 1)}{/snippet}
@@ -91,7 +91,7 @@
 
 <style>
   .plate { display: block; width: 100%; height: auto; color: var(--fg); }
-  .plate text { fill: currentColor; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.08em; }
+  .plate text { fill: currentColor; font-family: var(--font-micro); font-size: 10px; }
   .plate .rule { fill: none; stroke: currentColor; stroke-width: 1; }
   .plate .grid { stroke: var(--border-subtle); stroke-width: 0.5; }
   .plate .datum { stroke: currentColor; stroke-width: 1; stroke-dasharray: 8 3 2 3; }

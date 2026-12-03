@@ -9,8 +9,8 @@
   let went = $state('');
   let signin = $state(false);
   let signed = $state<string | null>(null);
-  const copy = { kind: 'STOP EVERYTHING', title: 'Stop every app now?', body: 'No jobs run and no AI is called. 3 open positions stay covered by stop rules only.', confirm: 'Stop everything' };
-  const resume = { kind: 'RESUME', title: 'Resume every app?', body: 'Queued work starts again.', confirm: 'Resume' };
+  const copy = { kind: 'Stop everything', title: 'Stop every app now?', body: 'No jobs run and no AI is called. 3 open positions stay covered by stop rules only.', confirm: 'Stop everything' };
+  const resume = { kind: 'Resume', title: 'Resume every app?', body: 'Queued work starts again.', confirm: 'Resume' };
 </script>
 
 <TipLayer />

@@ -150,7 +150,7 @@ Shared by platform/ui (decision D23): fill is a prop (absolute inside a stage, d
   .dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--t-fg); opacity: 0.3; }
   .head { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tail { margin-left: auto; white-space: nowrap; }
-  .log { position: relative; max-height: 560px; min-height: 120px; overflow-y: auto; margin: 0; padding: var(--size-3) var(--size-4) var(--size-4); font-family: var(--font-mono); font-size: var(--text-secondary); line-height: var(--text-body-lh); scrollbar-width: thin; }
+  .log { position: relative; max-height: 560px; min-height: 120px; overflow-y: auto; margin: 0; padding: var(--size-3) var(--size-4) var(--size-4); font-family: var(--font-code); font-size: var(--text-secondary); line-height: var(--text-body-lh); scrollbar-width: thin; }
   .ln { overflow-wrap: anywhere; }
   .step { min-height: 24px; align-items: center; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--size-3); width: 100%; text-align: left; color: inherit; cursor: pointer; border-radius: var(--radius-sm); padding: 0 var(--size-1); margin: 0 calc(-1 * var(--size-1)); }
   .step:hover { background: var(--layer-hover); }
@@ -181,7 +181,7 @@ Shared by platform/ui (decision D23): fill is a prop (absolute inside a stage, d
   }
   @keyframes -global-detail-glitch { 0% { translate: -3px 0; clip-path: inset(0 0 60% 0); } 20% { translate: 4px 0; clip-path: inset(35% 0 25% 0); } 40% { translate: -2px 0; clip-path: inset(70% 0 0 0); } 60% { translate: 2px 0; clip-path: inset(10% 0 50% 0); } 80%, 100% { translate: 0 0; clip-path: none; } }
   @keyframes -global-detail-resolve { from { filter: blur(0.6px); } to { filter: none; } }
-  .lost { position: absolute; left: var(--size-4); right: var(--size-4); bottom: var(--size-3); z-index: 4; margin: 0; padding: var(--size-2) var(--size-3); border: 1px solid var(--t-warn); color: var(--t-warn); background: var(--t-bg); font-family: var(--font-mono); font-size: var(--text-label); line-height: var(--text-label-lh); }
+  .lost { position: absolute; left: var(--size-4); right: var(--size-4); bottom: var(--size-3); z-index: 4; margin: 0; padding: var(--size-2) var(--size-3); border: 1px solid var(--t-warn); color: var(--t-warn); background: var(--t-bg); font-family: var(--font-code); font-size: var(--text-label); line-height: var(--text-label-lh); }
   @media (width < 1024px) { .fill { inset: var(--size-3) var(--size-2) calc(min(40dvh, 340px) + 56px) var(--size-2); top: 60px; }
     .log { max-height: 420px; font-size: var(--text-label); line-height: var(--text-secondary-lh); padding: var(--size-3); } }
 </style>

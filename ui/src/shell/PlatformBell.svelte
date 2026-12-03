@@ -36,7 +36,7 @@
 </a>
 
 <style>
-  .bell { position: relative; display: inline-grid; place-items: center; width: var(--size-8); height: var(--size-8); flex: none; border-radius: var(--radius-pill); color: var(--fg-muted); text-decoration: none; }
+  .bell { position: relative; display: inline-grid; place-items: center; width: var(--control-md); height: var(--control-md); flex: none; border-radius: var(--radius-control, var(--radius-md)); color: var(--fg-muted); text-decoration: none; }
   .bell.touch { width: var(--row-touch, 44px); height: var(--row-touch, 44px); }
   .bell.on, .bell[aria-current='page'] { color: var(--fg); }
   .bell[aria-current='page'] { background: var(--bg-element); }

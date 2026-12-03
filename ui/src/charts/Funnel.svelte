@@ -65,11 +65,11 @@
   .slot { fill: currentColor; opacity: 0.85; }
   .dot { fill: var(--fg-danger); opacity: 0.9; translate: var(--x) 0; }
   .dot.through { fill: var(--fg-success); }
-  .end { fill: currentColor; font-family: var(--font-mono); font-size: var(--text-micro); opacity: 0.8; }
+  .end { fill: currentColor; font-family: var(--font-figure); font-variant-numeric: var(--figure-numeric); font-size: var(--text-micro); opacity: 0.8; }
   .counts { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 0; list-style: none; height: 40px; }
   .counts li { position: absolute; translate: -50% 0; display: grid; justify-items: center; white-space: nowrap; }
   .counts .cnt { font-size: var(--text-h2); line-height: var(--text-h2-lh); font-weight: 500; color: var(--fg); }
-  .counts .lab { font-size: var(--text-micro); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-muted); }
+  .counts .lab { font-size: var(--text-micro); letter-spacing: var(--label-tracking); text-transform: var(--label-case); color: var(--fg-muted); }
   @media (width < 640px) { .counts .cnt { font-size: var(--text-body); line-height: var(--text-body-lh); } .counts .lab { font-size: 9px; letter-spacing: 0; } }
   @media (prefers-reduced-motion: no-preference) {
     .streaming .dot { animation: flow-to 4800ms linear infinite both; animation-delay: calc(var(--i) * 600ms); }

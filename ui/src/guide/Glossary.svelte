@@ -166,11 +166,11 @@
   .letter.off { color: var(--fg-muted); cursor: default; text-decoration: line-through; text-decoration-color: var(--border-subtle); }
 
   .group { display: grid; gap: var(--size-3); }
-  .gh { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--size-4); align-items: baseline; padding-top: var(--size-3); border-top: 2px solid var(--fg); }
+  .gh { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--size-4); align-items: baseline; padding-top: var(--size-3); border-top: var(--rule-width, 1px) solid var(--rule-color, var(--border-subtle)); }
   .gh p { grid-column: 1; margin: 0; }
   .gh .n { grid-column: 2; grid-row: 1; color: var(--fg-muted); }
   .gname { margin: 0; font-size: var(--text-h2); line-height: var(--text-h2-lh); letter-spacing: var(--tracking-h2); font-weight: 500; }
-  .gname.big { font-family: var(--font-mono); font-size: var(--text-display); line-height: var(--text-display-lh); }
+  .gname.big { font-family: var(--font-figure); font-size: var(--text-display); line-height: var(--text-display-lh); }
   .muted { color: var(--fg-muted); }
   .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 var(--size-6); margin: 0; }
   .entry { position: relative; display: grid; align-content: start; gap: var(--size-1); padding: var(--size-4) 0 var(--size-5); border-bottom: 1px solid var(--border-subtle); scroll-margin-top: 180px; }
@@ -180,7 +180,7 @@
   .pic { position: absolute; right: 0; top: var(--size-4); display: block; width: 72px; height: 72px; pointer-events: none; }
   .term { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--size-1) var(--size-2); }
   .anchor { position: relative; color: var(--fg); font-size: var(--text-h2); line-height: var(--text-h2-lh); letter-spacing: var(--tracking-h2); font-weight: 500; text-decoration: none; cursor: pointer; }
-  .hash { margin-left: 4px; color: var(--fg-muted); font-family: var(--font-mono); font-size: var(--text-secondary); opacity: 0; }
+  .hash { margin-left: 4px; color: var(--fg-muted); font-family: var(--font-ui); font-size: var(--text-secondary); opacity: 0; }
   .anchor:hover .hash, .anchor:focus-visible .hash { opacity: 1; }
   mark { background: var(--bg-mark); color: var(--fg); border-radius: var(--radius-xs); }
   .also { color: var(--fg-muted); }

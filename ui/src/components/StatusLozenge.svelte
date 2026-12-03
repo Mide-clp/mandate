@@ -27,13 +27,14 @@
   const glyph = $derived(glyphOverride ?? tableGlyph);
 </script>
 
-<span class="lz t-label" data-component="StatusLozenge" data-status={status} data-flash={flash ? 'true' : undefined}>
+<span class="lz" data-component="StatusLozenge" data-status={status} data-flash={flash ? 'true' : undefined}>
   <Glyph name={glyph} size={16} />
   <span class="word">{word ?? dflt}</span>
 </span>
 
 <style>
-  .lz { display: inline-flex; align-items: center; gap: var(--size-1); height: var(--control-xs); padding: 0 var(--size-2) 0 var(--size-1); border-radius: var(--radius-md); white-space: nowrap; text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .lz { display: inline-flex; align-items: center; gap: var(--size-1); height: var(--control-xs); padding: 0 var(--size-2) 0 6px; border-radius: var(--radius-chip); white-space: nowrap; font-family: var(--font-ui); font-size: var(--text-label); line-height: var(--text-label-lh); letter-spacing: 0; font-weight: 500; }
+  .lz :global(.glyph) { width: 14px; height: 14px; }
   .lz[data-status="passed"] { background: var(--lozenge-bg-done); color: var(--lozenge-fg-done); }
   .lz[data-status="picked"] { background: var(--lozenge-bg-info); color: var(--lozenge-fg-info); }
   .lz[data-status="stage"], .lz[data-status="stage-quiet"] { background: transparent; color: var(--fg); padding-left: 0; }
