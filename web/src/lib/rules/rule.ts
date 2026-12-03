@@ -10,19 +10,32 @@ export const ceiling = (l: Line) => l.op === 'lte' || l.op === 'lt' || l.op === 
 export const bad = (l: Line, v: number) => (l.op === 'eq' ? v !== l.threshold : ceiling(l) ? (l.op === 'lt' ? v >= l.threshold : v > l.threshold) : l.op === 'gt' ? v <= l.threshold : v < l.threshold);
 export const reading = (l: Line) => l.reading?.value ?? null;
 
-/** A figure in the rule's unit, short: 52%, 11.2 mo, 3.5 days, 0. */
-export function fmtv(l: Pick<Line, 'unit'>, v: number | null | undefined, long = false) {
+/** A figure in the rule's unit (review 1, finding 9): a reading against a percent limit always has one decimal
+ *  ("52.0%"), a limit or a scale tick may be whole ("40%"); months and days are spelled out; a count of none reads
+ *  "None found" as a reading and "None allowed" as a limit. `as` says which the figure is. A scale tick drops the
+ *  unit word (the end tick carries it: 0, 9, 18 months). */
+export function fmtv(l: Pick<Line, 'unit'>, v: number | null | undefined, _long = false, as: 'reading' | 'limit' | 'scale' | 'spare' = 'reading') {
   if (v == null) return '';
   if (l.unit === 'share') {
     const p = v * 100;
-    return (Math.abs(p - Math.round(p)) < 0.05 ? Math.round(p).toString() : p.toFixed(1)) + '%';
+    return (as !== 'reading' && as !== 'spare' && Math.abs(p - Math.round(p)) < 0.05 ? Math.round(p).toString() : p.toFixed(1)) + '%';
   }
-  if (l.unit === 'count') return String(Math.round(v));
+  if (l.unit === 'count') {
+    const n = Math.round(v);
+    if (as === 'scale') return String(n);
+    if (n === 0) return as === 'limit' ? 'None allowed' : 'None found';
+    return as === 'limit' ? `At most ${n}` : `${n} found`;
+  }
   const n = Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v).toString() : v.toFixed(1);
-  if (l.unit === 'months') return n + (long ? (n === '1' ? ' month' : ' months') : ' mo');
+  if (as === 'scale') return n;
+  if (l.unit === 'months') return n + (n === '1' ? ' month' : ' months');
   if (l.unit === 'days') return n + (n === '1' ? ' day' : ' days');
   return l.unit ? `${n} ${l.unit}` : n;
 }
+/** A scale's end tick, with its unit word: "18 months". */
+export const fmtEnd = (l: Pick<Line, 'unit'>, v: number) => (l.unit === 'months' || l.unit === 'days' ? fmtv(l, v) : fmtv(l, v, false, 'scale'));
+/** The limit as the table prints it: "At most 40%", "At least 9 months", "None allowed". */
+export const limitCell = (l: Line) => (l.unit === 'count' ? fmtv(l, l.threshold, false, 'limit') : `${l.op === 'eq' ? 'Exactly' : ceiling(l) ? 'At most' : 'At least'} ${fmtv(l, l.threshold, false, 'limit')}`);
 
 /** How far inside (positive) or outside (negative) the limit, as a share of the scale; no reading sorts last. */
 export function margin(l: Line) {
@@ -33,14 +46,14 @@ export function margin(l: Line) {
 }
 export const rank: Record<RuleState, number> = { breach: 0, tripping: 1, unchecked: 2, holds: 3 };
 
-/** The status cell's words: "Broken, since 11:00, 3 checks in a row", "Holds, 6% to spare". */
+/** The status cell's words: "Broken, since 11:00, 3 checks in a row", "Holds, 13.1% of the treasury to spare". */
 export function status(l: Line): { cls: 'br' | 'wn' | 'ok'; icon: 'alert' | 'gap' | 'check'; word: string; small: string } {
   const s = stateOf(l), v = reading(l);
   if (s === 'breach') return { cls: 'br', icon: 'alert', word: 'Broken', small: `since ${hhmm(l.since)}, ${l.trip_count} checks in a row` };
   if (s === 'tripping') return { cls: 'wn', icon: 'alert', word: 'Outside the limit', small: `${l.trip_count} of ${l.consecutive_checks} checks before it counts as broken` };
-  if (s === 'unchecked' || v == null) return { cls: 'wn', icon: 'gap', word: 'Could not check', small: plain(l.reading?.reason) || 'No reading yet' };
+  if (s === 'unchecked' || v == null) return { cls: 'wn', icon: 'gap', word: 'Could not check', small: plain(l.reading?.reason) || 'Not checked yet' };
   const spare = ceiling(l) ? l.threshold - v : v - l.threshold;
-  return { cls: 'ok', icon: 'check', word: 'Holds', small: l.op === 'eq' ? (l.threshold === 0 ? 'none found' : 'exactly at its limit') : `${fmtv(l, spare, true)} to spare` };
+  return { cls: 'ok', icon: 'check', word: 'Holds', small: l.op === 'eq' || l.unit === 'count' ? '' : `${fmtv(l, spare, true, 'spare')}${l.unit === 'share' ? ' of the treasury' : ''} to spare` };
 }
 
 /** The pill for a rule: Broken since 11:00, Could not check, Holds. */

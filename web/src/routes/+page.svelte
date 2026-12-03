@@ -17,6 +17,7 @@
   import Loading from '$lib/ui/Loading.svelte';
   import { num, usd, hhmm, plural } from '$lib/format';
   import { STEPS, plain, problemWords } from '$lib/words';
+  import { fmtv } from '$lib/rules/rule';
 
   type Example = { team: number; policy: Policy; line: Line; detail: LineDetail | null; run: Run | null; treasury: Treasury | null };
   let ex = $state<Example | null>(null);
@@ -43,7 +44,8 @@
   async function load() {
     try {
       // Signed out, the API's default team is the demo team (viewer access); /api/me names it.
-      const me = await api<{ team: { id: number; is_demo: boolean } | null }>('/api/me');
+      const me = await api<{ team: { id: number; is_demo: boolean; name?: string } | null }>('/api/me');
+      teamName = me.team?.name ?? '';
       const demo = app.demoId ?? (me.team?.is_demo ? me.team.id : null);
       if (!demo) return;
       const policy = await api<Policy>(teamPath(demo, 'policy'));
@@ -76,6 +78,8 @@
 
   // What the example knows, in the team's own figures.
   const plan = $derived(ex?.run?.plans?.find((p) => p.id === ex?.run?.chosen_plan_id) ?? null);
+  // The fix card and the step buttons show only once the example holds a fix (the interim fix in review 1, finding 1).
+  const hasFix = $derived(!!plan && last >= 5);
   const readings = $derived([...(ex?.detail?.readings ?? [])].sort((a, b) => a.at.localeCompare(b.at)));
   const firstTrip = $derived(ex?.detail?.events.find((e) => e.kind === 'tripped')?.at ?? readings.find((r) => r.state !== 'holding')?.at ?? null);
   const breachedAt = $derived(ex?.detail?.events.find((e) => e.kind === 'breached')?.at ?? null);
@@ -94,6 +98,8 @@
   };
   // Readings visible at each step: none before the first trip, all from Confirmed on.
   const shown = $derived(at >= 3 ? readings.length : at === 2 ? 1 : 0);
+  // The example team is named as the app names it, so the front door and Home agree (review 1, finding 6).
+  let teamName = $state('');
   const exampleTitle = $derived(last >= 9 ? 'Example: one problem, found and fixed' : last >= 5 ? 'Example: one problem, found and a fix chosen' : 'Example: one problem, found');
 
   function go(i: number, animate = false) {
@@ -119,9 +125,9 @@
     }, reduced ? 1200 : 1800);
   }
   const tools = $derived<Tool[]>(ex ? [
-    { id: 'play', show: true, label: playing ? 'Pause' : 'Replay the example', key: 'Space', icon: playing ? 'pause' : 'play', pressed: playing, onclick: play },
-    { id: 'back', show: true, label: 'Step back', key: '[', icon: 'left', disabled: at === 0, onclick: () => (stopPlay(), go(at - 1)) },
-    { id: 'on', show: true, label: 'Step on', key: ']', icon: 'right', disabled: at >= last, onclick: () => (stopPlay(), go(at + 1, true)) },
+    { id: 'play', show: hasFix, label: playing ? 'Pause' : 'Play the example', key: 'Space', icon: playing ? 'pause' : 'play', pressed: playing, onclick: play },
+    { id: 'back', show: hasFix, label: 'Step back', key: '[', icon: 'left', disabled: at === 0, onclick: () => (stopPlay(), go(at - 1)) },
+    { id: 'on', show: hasFix, label: 'Step on', key: ']', icon: 'right', disabled: at >= last, onclick: () => (stopPlay(), go(at + 1, true)) },
     { id: 'look', label: 'See this step in the example', key: 'E', icon: 'look', onclick: () => goto(seeHref(at)) }
   ] : []);
 
@@ -162,7 +168,11 @@
     const blocks = readings.map((r, i) => ({ x: i * cw, v: r.value ?? 0, bad: r.state !== 'holding', on: i < shown, label: hhmm(r.at), arrive: arrived != null && i === shown - 1 }));
     return { W, H, top, h, y, yl, cw, out, ceiling, blocks, discs: at >= 3 ? blocks.filter((b) => b.bad).slice(-ex.line.consecutive_checks) : [] };
   });
-  const limitLabel = $derived(ex ? 'Limit ' + ex.line.gauge.threshold_label.replace(/\.0%/, '%').replace(/ (ceiling|floor)$/, '') : '');
+  const limitLabel = $derived(ex ? (ex.line.unit === 'count' ? fmtv(ex.line, ex.line.threshold, false, 'limit') : 'Limit ' + fmtv(ex.line, ex.line.threshold, false, 'limit')) : '');
+  // The five stages a problem goes through (review 1, finding 10): the track labels only these; the 11 steps sit inside them.
+  const STAGE_OF: Record<string, number> = { tripping: 1, breached: 1, investigated: 2, sized: 2, guarded: 2, proposed: 3, signed: 4, executed: 4, checked_again: 5 };
+  const STAGE_NAMES = ['Found', 'Looked into', 'Fix waiting', 'Signed', 'Back within limit'];
+  const stageLine = (i: number) => { const n = STAGE_OF[STEPS[i].id]; return n ? `Stage ${n} of 5: ${STAGE_NAMES[n - 1]}` : 'Before the problem'; };
   const rd = $derived(at >= 2 && readings.length ? readings[Math.min(shown, readings.length) - 1] : null);
 
   const step = $derived(STEPS[at]);
@@ -173,7 +183,7 @@
 <svelte:window onkeydown={keydown} onpointerup={() => (dragging = false)} />
 
 <PublicFrame title="Mandate: a treasury guard for Squads teams">
-  <Screen title="Mandate, for teams on Squads" verdict="A treasury guard for Squads teams." sub="It checks your rules every hour and proposes fixes you sign. It can never move money itself." {kill} pin panelTitle={ex ? `Step ${at + 1} of 11${stepAt(at) ? ' · ' + hhmm(stepAt(at)) : ''}` : 'How it works'}>
+  <Screen title="Mandate, for teams on Squads" verdict="A treasury guard for Squads teams." sub="It checks your rules every hour and proposes fixes you sign. It can never move money itself." {kill} pin panelTitle={ex ? `${stageLine(at)}${stepAt(at) ? ' · ' + hhmm(stepAt(at)) : ''}` : 'How it works'}>
     {#snippet acts()}
       {#if ex}<a class="btn alt" href="/t/{ex.team}">Try the example{#if desk}<Icon name="right" />{/if}</a>{/if}
       {#if app.signedIn}<a class="btn" href="#connect"><Icon name="wallet" />Connect your Squads</a>{:else}<button class="btn" onclick={() => app.openSignIn()}><Icon name="wallet" />{desk ? "Connect your Squads" : "Connect"}</button>{/if}
@@ -190,8 +200,8 @@
           {:else}
             {@const l = ex.line}
             <div class="ex">
-              <div class="ex-h"><b>{exampleTitle}</b><span>{ex.treasury?.name ?? 'The demo team'}{app.mode?.recorded_on ? `, recorded ${app.mode.recorded_on}` : ''}</span></div>
-              <div class="cols">
+              <div class="ex-h"><b>{exampleTitle}</b><span>{teamName || ex.treasury?.name || 'The example team'}{app.mode?.recorded_on ? `, recorded ${app.mode.recorded_on}` : ''}</span></div>
+              <div class="cols" class:solo={!hasFix}>
                 <div class="box rule">
                   <div class="lb"><span>{problemWords(l).replace(/^./, (c) => c.toUpperCase())}</span></div>
                   <p class="tx">{plain(l.sentence, ex.policy.lines)}</p>
@@ -226,14 +236,15 @@
                     {/if}
                   </div>
                 </div>
+                {#if hasFix}
                 <div class="box fix">
-                  <div class="lb"><span>Fix to sign</span><span class="chip">{filed ? 'In Squads' : 'Not filed yet'}</span></div>
+                  <div class="lb"><span>Fix to sign</span><span class="chip">{filed ? 'Proposed in Squads' : 'Not proposed yet'}</span></div>
                   {#if at >= 5 && plan}
                     <p class="what" class:rise-in={arrived === 5}>Sell <b>{num(plan.sell_amount)} {plan.sell_symbol}</b> for at least <b>{num(plan.expected_out)} {plan.buy_symbol}</b>.</p>
                     <p class="sub">Worth about {usd(plan.sell_usd)}.{plan.steps > 1 ? ` The first of ${plan.steps} steps.` : ''}</p>
                   {:else}
                     <div class="blank"></div><div class="blank" style="width:62%"></div>
-                    <p class="sub">{at >= 4 ? 'The agent is looking into it.' : 'Nothing to fix yet.'}</p>
+                    <p class="sub">Mandate is still looking into it. No fix yet.</p>
                   {/if}
                   <div class="chk" class:on={at >= 6}>
                     {#each [0, 1, 2, 3] as i (i)}<i class="punch" class:done={at >= 6} class:punch-in={arrived === 6} style="--i:{i}"></i>{/each}
@@ -241,29 +252,30 @@
                   </div>
                   <p class="proposed-by"><Icon name="robot" />{filed ? 'Proposed by the agent. It can never sign.' : 'The agent can never sign.'}</p>
                   <div class="sigs" style="--n:{Math.min(need, 3)}">
-                    {#each signers.slice(0, Math.min(need, 3)) as m (m.address)}
-                      <Signature label={m.label} state={signedStep ? 'signed' : 'empty'} animate={arrived === 8} />
+                    {#each Array.from({ length: Math.min(need, 3) }, (_, k) => k) as k (k)}
+                      <Signature label={signedStep && signers[k] ? signers[k].label : `Signature ${k + 1} of ${need}`} state={signedStep ? 'signed' : 'empty'} animate={arrived === 8} />
                     {/each}
                   </div>
                   <div class="foot2">
-                    <span>{#if filed}<Seats signed={signedStep ? need : 0} {need} />&nbsp; {signedStep ? `${need} of ${need} signatures` : `0 of ${need} signatures`}{:else}Signing happens in Squads, never here.{/if}</span>
-                    {#if at >= 9}<StatusPill text="Done" kind="ok" settle={arrived === 9} />{/if}
+                    <span>{#if filed}<Seats signed={signedStep ? need : 0} {need} />&nbsp; {signedStep ? `${need} of ${need} signatures` : `0 of ${need} signatures`}{:else}Signers approve or reject in Squads, never here.{/if}</span>
+                    {#if at >= 9}<StatusPill text="Carried out" kind="ok" settle={arrived === 9} />{/if}
                   </div>
                 </div>
+                {/if}
               </div>
             </div>
-            <div class="scr" role="slider" tabindex="0" aria-label="Step of the example" aria-valuemin="1" aria-valuemax="11" aria-valuenow={at + 1} aria-valuetext="Step {at + 1} of 11, {step.name}" onkeydown={slider}
+            <div class="scr" role="slider" tabindex="0" aria-label="Step of the example" aria-valuemin="1" aria-valuemax="11" aria-valuenow={at + 1} aria-valuetext="{stageLine(at)}, {step.name}" onkeydown={slider}
               onpointerdown={(e) => { stopPlay(); dragging = true; const i = pick(e, e.currentTarget.querySelector('.sts') as HTMLElement); go(i, i === at + 1); }}
               onpointermove={(e) => { if (dragging) go(pick(e, e.currentTarget.querySelector('.sts') as HTMLElement)); }}>
               <div class="rule2"></div><div class="done" style="width:calc({at} * 100% / 11)"></div>
               <div class="sts">
                 {#each STEPS as s, i (s.id)}
-                  <button class="st pick" class:on={i < at} class:cur={i === at} class:later={!reached(i)} tabindex="-1" aria-label="Step {i + 1}, {s.name}{reached(i) ? '' : ', not reached in this recording'}">
-                    <span class="pt" class:breathe={i === at}></span><span class="nm">{i === at ? s.name : (s.mark ?? '')}</span><span class="tm">{i === at && stepAt(i) ? hhmm(stepAt(i)) : ''}</span><span class="n">{i + 1}</span>
+                  <button class="st pick" class:on={i < at} class:cur={i === at} class:later={!reached(i)} tabindex="-1" aria-label="Step {i + 1}, {s.name}{reached(i) ? '' : ', not reached in this example yet'}">
+                    <span class="pt" class:breathe={i === at}></span><span class="nm">{s.mark ?? ''}</span><span class="tm">{i === at && stepAt(i) ? hhmm(stepAt(i)) : ''}</span><span class="n">{i + 1}</span>
                   </button>
                 {/each}
               </div>
-              <div class="scr-now"><b>Step {at + 1} of 11: {step.name}</b> <span class="faint">{stepAt(at) ? hhmm(stepAt(at)) : ''}</span></div>
+              <div class="scr-now"><b>{stageLine(at)}</b> <span>{step.name}</span> <span class="faint">{stepAt(at) ? hhmm(stepAt(at)) : ''}</span></div>
             </div>
           {/if}
         </div>
@@ -276,8 +288,8 @@
         <section class="sheet" aria-label="What the agent can and cannot do">
           <div class="bar"><span>What the agent can and cannot do</span></div>
           <table class="tbl never"><tbody>
-            {#each [['Propose a fix in Squads', true, 'Its key is a Squads member that can only propose.'], ['Sign a fix', false, "Squads counts only your signers. The agent's key has no vote."], ['Carry out a fix', false, 'Only a signer can, after enough signatures.'], ['Hold a key that moves money', false, 'Your keys stay in your wallets. Mandate keeps only the propose key, encrypted.']] as [a, on, how] (a)}
-              <tr><td><span class="tick" class:no={!on} role="img" aria-label={on ? 'Yes' : 'No'}>{#if on}<Icon name="check" />{/if}</span>{a}</td><td>{#if on}<StatusPill text="Can" kind="ok" />{:else}<StatusPill text="Never" kind="ink" />{/if}</td><td class="muted">{how}</td></tr>
+            {#each [['Propose a fix in Squads', true, "In Squads, the agent's key is allowed to propose and nothing else."], ['Sign a fix', false, 'The agent can never do this. Squads does not allow it.'], ['Carry out a fix', false, 'Only a signer can, after enough signatures.'], ['Hold a key that moves money', false, "Your keys stay in your wallets. Mandate keeps only the agent's key, encrypted."]] as [a, on, how] (a)}
+              <tr><td>{a}</td><td>{#if on}<StatusPill text="Can" kind="ok" />{:else}<StatusPill text="Never" kind="ink" />{/if}</td><td class="muted">{how}</td></tr>
             {/each}
           </tbody></table>
         </section>
@@ -290,7 +302,7 @@
             <div><b class="k">4</b><span>Pick your rules. The agent suggests them; you choose.</span></div>
           </div>
           <div style="padding:4px 16px 16px">
-            {#if app.signedIn}<p class="faint" style="font-size:13px">Signed in. Connecting a Squads from here comes with the next build; your teams are on your <a href="/account">account</a>.</p>
+            {#if app.signedIn}<p class="faint" style="font-size:13px">Signed in. Your teams are on <a href="/account">Account</a>.</p>
             {:else}<button class="btn pen" onclick={() => app.openSignIn()}><Icon name="wallet" />Connect your Squads</button>{/if}
           </div>
         </section>
@@ -301,15 +313,15 @@
       {#if ex}
         <h2 class="pt-h">{step.name}</h2>
         <p class="say">{step.says}</p>
-        {#if !reached(at)}<p class="faint">This recording has not reached this step yet.</p>{/if}
+        {#if !reached(at)}<p class="faint">The example has not reached this step yet.</p>{/if}
         <div class="can">
-          <div><div class="lab">The agent could</div><ul>{#each step.could as t (t)}<li><span class="tick" role="img" aria-label="Yes"><Icon name="check" /></span><span>{t}</span></li>{/each}</ul></div>
-          <div><div class="lab">It could not</div><ul>{#each step.couldnt as t (t)}<li><span class="tick no" role="img" aria-label="No"></span><span>{t}</span></li>{/each}</ul></div>
+          <div><div class="lab">Could</div><ul>{#each step.could as t (t)}<li><span class="mk" aria-hidden="true"><Icon name="check" /></span><span>{t}</span></li>{/each}</ul></div>
+          <div><div class="lab">Could not</div><ul>{#each step.couldnt as t (t)}<li><span class="mk no" aria-hidden="true"><Icon name="cross" /></span><span>{t}</span></li>{/each}</ul></div>
         </div>
         <a class="btn alt" href={seeHref(at)} style="justify-self:start"><Icon name="look" />See this step in the example</a>
         <details class="more"><summary>Where the numbers come from</summary><dl class="kv"><dt>Prices and pools</dt><dd>CoinGecko API</dd><dt>Treasury and signatures</dt><dd>Solana</dd><dt>Fixes to sign</dt><dd>Squads</dd></dl></details>
       {:else}
-        <p class="say">A rule breaks, the agent looks into it and files a fix in Squads with a key that can only propose. Your signers decide.</p>
+        <p class="say">A rule breaks, Mandate looks into it and proposes a fix in Squads with a key that can propose and nothing else. Your signers approve or reject it.</p>
       {/if}
     {/snippet}
   </Screen>
@@ -322,6 +334,10 @@
   .ex-h b { font: 600 15px var(--f-form); }
   .ex-h span { font-size: 13px; color: var(--ink-faint); }
   .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+  .cols.solo { grid-template-columns: minmax(0, 1fr); }
+  .mk { display: inline-grid; place-items: center; width: 18px; height: 18px; color: var(--accent-ink); flex: none; }
+  .mk.no { color: var(--ink-faint); }
+  .mk :global(svg) { width: 14px; height: 14px; }
   .box { background: var(--field); border-radius: var(--r-xl); box-shadow: var(--sh-card); min-width: 0; display: flex; flex-direction: column; padding: 16px 18px 18px; gap: 12px; }
   .box .lb { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-faint); font-weight: 500; }
   .box .lb .chip { font-size: 12px; font-weight: 600; color: var(--ink-soft); background: var(--stock-deep); border-radius: 999px; padding: 2px 10px; }
@@ -367,7 +383,6 @@
   details.more .kv { margin-top: 6px; }
   .two2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s5); align-items: start; }
   .never td:first-child { width: 38%; white-space: nowrap; font-weight: 600; }
-  .never td:first-child .tick { margin-right: 8px; }
   .never td:nth-child(2) { white-space: nowrap; width: 72px; }
   .steps4 { display: grid; gap: 0; padding: 4px 0; }
   .steps4 div { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 10px 16px; align-items: start; }

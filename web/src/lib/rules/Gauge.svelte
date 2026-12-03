@@ -22,7 +22,7 @@
     <rect x={pad} y={y0} width={(xl - pad).toFixed(1)} height={Hh} rx={Hh / 2} class={out} /><rect x={xl.toFixed(1)} y={y0} width={(pad + w - xl).toFixed(1)} height={Hh} rx={Hh / 2} class="z-okg" />
   {/if}
   <rect x={(xl - 1).toFixed(1)} y={y0 - 4} width="2" height={Hh + 8} rx="1" class="i-k" />
-  {#if big}<text x={xl} y={y0 - 8} class="tb" text-anchor="middle">Limit {fmtv(l, l.threshold)}</text>{/if}
+  {#if big}<text x={xl} y={y0 - 8} class="tb" text-anchor="middle">{l.unit === 'count' ? fmtv(l, l.threshold, false, 'limit') : `Limit ${fmtv(l, l.threshold, false, 'limit')}`}</text>{/if}
   {#if xr != null && v != null}
     <circle cx={xr.toFixed(1)} cy={y0 + Hh / 2} {r} class={broken ? 'i-b' : 'i-dot'} style="stroke:var(--field);stroke-width:2.5" />
     {#if big}<text x={xr} y={y0 + Hh + 20} class="tb" text-anchor="middle" style={broken ? 'fill:var(--stamp)' : ''}>Now {fmtv(l, v)}</text>{/if}

@@ -6,6 +6,7 @@
   import Help from '$lib/ui/Help.svelte';
   import { api, send, ApiError } from '$lib/api';
   import { getTeam } from '$lib/state/team.svelte';
+  import { app } from '$lib/state/app.svelte';
   import { getEvidence } from '$lib/state/evidence.svelte';
   import { Resource } from '$lib/state/resource.svelte';
   import { useScreen } from '$lib/ui/screen.svelte';
@@ -16,10 +17,9 @@
   import Fig from '$lib/ui/Fig.svelte';
   import Word from '$lib/ui/Word.svelte';
   import Seats from '$lib/ui/Seats.svelte';
-  import Signature from '$lib/ui/Signature.svelte';
   import CompositionBar from '$lib/vault/CompositionBar.svelte';
   import SnapStrip from '$lib/vault/SnapStrip.svelte';
-  import { usd, pct, num, hhmm, day, short, price as fmtPrice } from '$lib/format';
+  import { usd, pct, num, hhmm, day, short, atTime, price as fmtPrice } from '$lib/format';
   import { plain, ruleName, lineKind, valueText } from '$lib/words';
   import type { Holding, Line, Snapshot, Vault } from '$lib/types';
   import '$lib/styles/screens/vault.css';
@@ -64,7 +64,7 @@
 
   const part = (p: number) => (p >= 0.45 && p <= 0.55 ? 'half' : p > 0.55 ? 'more than half' : p >= 0.3 && p <= 0.36 ? 'a third' : pct(p) + ' of');
   const limitPct = $derived(limit == null ? '' : Math.round(limit * 100) + '%');
-  const checked = $derived(vault.data?.taken_at ? (vault.data.taken_at.slice(0, 10) === new Date().toISOString().slice(0, 10) ? `Checked ${hhmm(vault.data.taken_at)} today` : `Checked ${day(vault.data.taken_at)} ${hhmm(vault.data.taken_at)}`) : '');
+  const checked = $derived(vault.data?.taken_at ? `Checked at ${atTime(vault.data.taken_at, app.recorded)}` : '');
   const t = $derived(team.treasury);
 
   function pick(sym: string) {
@@ -117,9 +117,9 @@
   function status(h: Holding): { cls: string; text: string; note?: string } {
     if (h.flag === 'prices_disagree') return { cls: '', text: 'Price uncertain', note: plain(h.flag_sentence) || 'Its two prices disagree, so your rules leave it out for now.' };
     if (h.share == null || h.flag === 'unpriced') return { cls: 'warn', text: 'No price', note: 'Left out of the total. Never counted as zero.' };
-    const one = h.flag === 'one_source' ? (h.price_a ? 'One price only: its pools.' : 'One price only: the market price. Its pools gave none.') : undefined;
+    const one = h.flag === 'one_source' ? `Only one price found for ${h.symbol}, so Mandate could not double-check it.` : undefined;
     if (limit != null && !h.stable && h.share > limit) return { cls: '', text: `Over your ${limitPct} limit`, note: one };
-    if (one) return { cls: 'warn', text: 'One price only', note: one.replace('One price only: ', '').replace(/^./, (c) => c.toUpperCase()) };
+    if (one) return { cls: 'warn', text: 'One price only', note: one };
     if (h.stable) return { cls: 'ink', text: 'Stablecoin' };
     return { cls: 'ink', text: 'Inside your limits' };
   }
@@ -208,14 +208,14 @@
           <span class="meta">{#if t.status !== 'ok'}<Word kind="unchecked" text={t.warning ? plain(t.warning) : 'Solana did not answer at the last check'} />{:else}Checked on Solana at {hhmm(t.read_at)}{/if}</span>
         </div>
         <div class="sgl" aria-label="Who can sign">
-          <div class="sg-h"><span class="sgx">Signature<Help label="Signature" /></span><span>Person<Help label="Person" /></span><span class="c">Propose<Help label="Propose" /></span><span class="c">Approve<Help label="Approve" /></span><span class="c">Execute<Help label="Execute" /></span><span class="lt"></span></div>
+          <div class="sg-h"><span>Person<Help label="Person" /></span><span class="sgx">Wallet</span><span class="c">Can propose<Help label="Propose" /></span><span class="c">Can approve<Help label="Approve" /></span><span class="c">Can carry out<Help label="Execute" /></span></div>
           {#each t.members.filter((m) => !m.is_agent) as m (m.address)}
             {@const p = perms(m.permissions)}
             {@const you = m.address === team.me?.subject}
             <div class="sg-r pick" role="button" tabindex="0" aria-pressed={who === m.address} aria-label="{m.label}{you ? ', you' : ''}" onclick={() => pickWho(m.address)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (pickWho(m.address), e.preventDefault())}>
-              <span class="sgx"><Signature label={m.label} state="signed" /></span>
-              <span class="who2"><b>{m.label}</b>{#if you} <span class="wd pen">you</span>{/if}<span class="addr">{short(m.address)}</span></span>
-              <span class="c">{@render tick(p.propose)}</span><span class="c">{@render tick(p.vote)}</span><span class="c">{@render tick(p.execute)}</span><span class="last"></span>
+              <span class="who2"><b>{m.label}</b>{#if you} <span class="wd pen">you</span>{/if}<span class="addr ph">{short(m.address)}</span></span>
+              <span class="sgx addr">{short(m.address)}</span>
+              <span class="c">{@render tick(p.propose)}</span><span class="c">{@render tick(p.vote)}</span><span class="c">{@render tick(p.execute)}</span>
             </div>
           {/each}
         </div>
@@ -224,12 +224,12 @@
           {#if agent}
             {@const ap = perms(t.agent_permissions)}
             <div class="sg-r pick" role="button" tabindex="0" aria-pressed={who === 'agent'} aria-label="The agent" onclick={() => pickWho('agent')} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (pickWho('agent'), e.preventDefault())}>
-              <span class="sgx"><Signature label="Mandate agent" state="agent" text="Printed, never signed" /></span>
-              <span class="who2"><b>{agent.label}</b><span class="addr">{short(agent.address)}</span></span>
-              <span class="c">{@render tick(ap.propose)}</span><span class="c">{@render tick(ap.vote, agentTooMuch)}</span><span class="c">{@render tick(ap.execute, agentTooMuch)}</span><span class="last"></span>
+              <span class="who2"><b>The agent</b><span class="faint" style="display:block;font-size:13px">{agentTooMuch ? 'Can propose and approve' : 'Can propose only'}</span><span class="addr ph">{short(agent.address)}</span></span>
+              <span class="sgx addr">{short(agent.address)}</span>
+              <span class="c">{@render tick(ap.propose)}</span><span class="c">{@render tick(ap.vote, agentTooMuch)}</span><span class="c">{@render tick(ap.execute, agentTooMuch)}</span>
             </div>
           {/if}
-          <div class="says">{#if agentTooMuch}<span style="color:var(--stamp)"><b style="color:inherit">It can also approve.</b> In Squads it could pass its own fix. Mandate still only lets it propose.</span>{:else if agentMissing}<span><b>Not added in Squads.</b> It watches and writes notes. It proposes nothing.</span>{:else}<span><b>Can propose a fix.</b> Can never approve or execute one.</span>{/if}</div>
+          <div class="says">{#if agentTooMuch}<span style="color:var(--stamp)"><b style="color:inherit">It can also approve.</b> In Squads it could pass its own fix. Mandate still only lets it propose.</span>{:else if agentMissing}<span><b>Not added in Squads.</b> It watches and writes notes. It proposes nothing.</span>{:else}<span><b>Can propose a fix.</b> Can never approve or carry one out.</span>{/if}</div>
         </div>
         <div class="readline" aria-live="polite">{reread}</div>
       {/if}
@@ -242,17 +242,17 @@
         <div class="cls">{#each lines as l (l.id)}<a href="/t/{team.id}?rule={l.line_id}"><span class="no">{ruleName(l)}</span><span>{plain(l.sentence, lines)} <span class="faint">{l.reading?.display ?? ''}</span></span><Word kind={lineKind(l)} /></a>{/each}</div>
       </section>
       <section class="sheet" aria-label="Where the numbers come from"><div class="bar"><span>Where the numbers come from<Help label="Where the numbers come from" /></span><span class="faint" style="font-weight:400;font-size:13px">{hhmm(vault.data?.taken_at)}</span></div>
-        <div class="src-r"><span>What you hold</span><span>Solana, token accounts of <span class="addr">{short(t?.vault)}</span></span></div>
-        <div class="src-r"><span>Price 1, pools</span><span>CoinGecko API, onchain pools</span></div>
-        <div class="src-r"><span>Price 2, market</span><span>CoinGecko API, token price</span></div>
+        <div class="src-r"><span>What you hold</span><span>Solana, your treasury <span class="addr">{short(t?.vault)}</span></span></div>
+        <div class="src-r"><span>Price from trading pools</span><span>CoinGecko API, trading pools on Solana</span></div>
+        <div class="src-r"><span>Price from the wider market</span><span>CoinGecko API, token price</span></div>
         <div class="src-r"><span>Who can sign</span><span>Solana, Squads account <span class="addr">{short(t?.multisig)}</span></span></div>
-        <div class="src-r"><span>Every answer</span><span>Kept as it arrived. Select a dotted number to open it.</span></div>
+        <div class="src-r"><span>Every source</span><span>Mandate keeps what each source said. Select a dotted number to see it.</span></div>
       </section>
     </div></div>
   {/if}
 </Screen>
 
-{#snippet tick(on: boolean, bad = false)}<span class="tick {on ? (bad ? 'bad' : '') : 'no'}" role="img" aria-label={on ? 'Yes' : 'No'}>{#if on}<Icon name="check" />{/if}</span>{/snippet}
+{#snippet tick(on: boolean, bad = false)}<span class="yn {on ? (bad ? 'bad' : 'on') : 'no'}"><Icon name={on ? 'check' : 'minus'} />{on ? 'Yes' : 'No'}</span>{/snippet}
 
 {#snippet panelBody()}
   {#if tab === 'hold' && selH}
@@ -261,7 +261,7 @@
     {@const lim = (vault.data?.gap_limit ?? 0.03) * 100}
     <p class="muted" style="font-size:13px">Every token is priced twice, from two sources. If they disagree by more than {lim.toFixed(0)}%, your rules leave the token out until they agree.</p>
     <div class="two-p">
-      <div><span class="lab">Trading pools<Help label="Trading pools" /></span><span class="v">{#if h.price_a}<Fig id={h.price_a.id} text={fmtPrice(h.price_a.value)} />{:else}<span class="none">No pool</span>{/if}</span><span class="src">{h.price_a ? 'Onchain pools' : 'No pool price at this check'}</span></div>
+      <div><span class="lab">Trading pools<Help label="Trading pools" /></span><span class="v">{#if h.price_a}<Fig id={h.price_a.id} text={fmtPrice(h.price_a.value)} />{:else}<span class="none">No pool</span>{/if}</span><span class="src">{h.price_a ? 'Trading pools on Solana' : 'No pool price at this check'}</span></div>
       <div><span class="lab">Market price<Help label="Market price" /></span><span class="v">{#if h.price_b}<Fig id={h.price_b.id} text={fmtPrice(h.price_b.value)} />{:else}<span class="none">None</span>{/if}</span><span class="src">Across exchanges</span></div>
     </div>
     <div class="gapline"><span class="faint">The two prices</span>{#if gap == null}<Word kind="unchecked" text="One price only" />{:else if gap > lim}<Word kind="breach" text="{gap.toFixed(1)}% apart" />{:else}<Word kind="holds" text="Agree within {gap.toFixed(1)}%" />{/if}</div>
@@ -288,16 +288,14 @@
     {/if}
     <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">{#if h.price_a || h.price_b}<button class="btn alt sm" onclick={() => ev?.show((h.price_a ?? h.price_b)!.id)}><Icon name="look" />Where this price came from</button>{/if}<span class="faint" style="font-size:12px">Data by CoinGecko API</span></div>
   {:else if who === 'agent' && agent && t}
-    <p class="say">{agentTooMuch ? 'Squads shows this key can also approve. Mandate still only lets it propose, and says so wherever it appears.' : 'The agent can put a fix up for signing. It can never approve or carry one out. Mandate shows its address only, never the key.'}</p>
-    <Signature label="Mandate agent" state="agent" text="Printed, never signed" address={short(agent.address)} />
+    <p class="say">{agentTooMuch ? 'Squads shows this key can also approve. Mandate still only lets it propose, and says so wherever it appears.' : 'The agent can propose a fix for signing. It can never approve or carry one out. This is the key\'s public address. The key itself is never shown.'}</p>
     <dl class="kv"><dt>Address<Help label="Address" /></dt><dd class="addr">{short(agent.address)}</dd><dt>Allowed in Squads<Help label="Allowed in Squads" /></dt><dd style={agentTooMuch ? 'color:var(--stamp)' : ''}>{agentTooMuch ? 'Propose and approve' : 'Propose only'}</dd><dt>Checked<Help label="Checked" /></dt><dd>{hhmm(t.read_at)}</dd></dl>
     {#if team.canWrite}<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn alt" href="/t/{team.id}/controls"><Icon name="key" />The agent's key, in Controls</a></div>{/if}
   {:else if selM && t}
     {@const p = perms(selM.permissions)}
     {@const you = selM.address === team.me?.subject}
-    <Signature label={selM.label} state="signed" time="specimen" {you} />
-    <dl class="kv"><dt>Address<Help label="Address" /></dt><dd class="addr">{short(selM.address)}</dd><dt>Propose<Help label="Propose" /></dt><dd>{p.propose ? 'Yes' : 'No'}</dd><dt>Approve<Help label="Approve" /></dt><dd>{p.vote ? 'Yes' : 'No'}</dd><dt>Execute<Help label="Execute" /></dt><dd>{p.execute ? 'Yes' : 'No'}</dd><dt>Checked on Solana<Help label="Checked on Solana" /></dt><dd>{hhmm(t.read_at)}</dd></dl>
-    <p class="muted">{p.vote ? 'Can approve fixes in Squads. ' : ''}{p.execute ? `Can carry one out once ${t.threshold} have approved. ` : ''}Signing happens in Squads, never in Mandate.</p>
-    <p class="faint" style="font-size:12px">The signature is a drawn specimen, the same each time. It is not a real one.</p>
+    <p class="ptitle">{selM.label}{you ? ' (you)' : ''}</p>
+    <dl class="kv"><dt>Address<Help label="Address" /></dt><dd class="addr">{short(selM.address)}</dd><dt>Can propose<Help label="Propose" /></dt><dd>{p.propose ? 'Yes' : 'No'}</dd><dt>Can approve<Help label="Approve" /></dt><dd>{p.vote ? 'Yes' : 'No'}</dd><dt>Can carry out<Help label="Execute" /></dt><dd>{p.execute ? 'Yes' : 'No'}</dd><dt>Checked on Solana<Help label="Checked on Solana" /></dt><dd>{hhmm(t.read_at)}</dd></dl>
+    <p class="muted">{p.vote ? 'Can approve fixes in Squads. ' : ''}{p.execute ? `Can carry one out once ${t.threshold} have approved. ` : ''}Signers approve or reject in Squads, never in Mandate.</p>
   {/if}
 {/snippet}

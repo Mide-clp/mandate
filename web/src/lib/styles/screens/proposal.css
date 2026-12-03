@@ -90,3 +90,4 @@ body[data-screen='proposal'] .two { grid-template-columns: minmax(0, 1fr); }
 body[data-screen='proposal'] .ledger .src-col { display: none; }
 body[data-screen='proposal'] .ledger .who svg { display: none; }
 }
+body[data-screen="proposal"] .act-note { flex-basis: 100%; margin: 4px 0 0; font-size: 13px; color: var(--ink-soft); max-width: 46ch; }

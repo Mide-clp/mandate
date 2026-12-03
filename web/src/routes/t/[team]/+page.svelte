@@ -23,7 +23,7 @@
   import Gauge from '$lib/rules/Gauge.svelte';
   import { ceiling, fmtv, pill, reading, stateOf, bad } from '$lib/rules/rule';
   import { fixOf, sends, gets, isOpen } from '$lib/fix';
-  import { usd, hhmm, day, short, initials, every, when } from '$lib/format';
+  import { usd, hhmm, day, short, initials, every, when, atTime } from '$lib/format';
   import { plain, problemWords, ruleName } from '$lib/words';
   import type { Activity, Line, Policy, ProposalDetail, Run, Vault, PlanFull } from '$lib/types';
   import '$lib/styles/screens/mandate.css';
@@ -157,13 +157,13 @@
   const todayISO = $derived((week.data?.last_check?.at ?? new Date().toISOString()).slice(0, 10));
   const timeline = $derived.by(() => {
     const out: { k: string; at: string; text: string }[] = [];
-    const acts = (activity.data ?? []).filter((a) => a.at.slice(0, 10) === todayISO).slice().reverse();
+    const acts = (activity.data ?? []).filter((a) => a.at.slice(0, 10) === todayISO).slice().sort((x, y) => (x.at < y.at ? -1 : 1));
     for (const a of acts) {
-      if (a.kind === 'line_breached') out.push({ k: 'br', at: a.at, text: `"${first ? ruleName(first) : 'A rule'}" was confirmed broken.` });
-      else if (a.kind === 'line_tripped') out.push({ k: 'br', at: a.at, text: `${first ? `"${ruleName(first)}"` : 'A rule'} went outside its limit.` });
-      else if (a.kind === 'breach_opened') out.push({ k: '', at: a.at, text: 'A problem opened. The agent started checking prices, liquidity and holders.' });
-      else if (a.kind === 'station_changed' && /memo chose a plan/.test(a.sentence)) out.push({ k: '', at: a.at, text: 'The agent chose a fix.' });
-      else if (a.kind === 'proposal') out.push({ k: /not filed/i.test(a.sentence) ? 'off' : 'pen', at: a.at, text: /not filed/i.test(a.sentence) ? `The fix was not sent to Squads. ${plain(a.sentence.replace(/^Proposal \d+ was not filed:\s*/, ''))}` : plain(a.sentence.replace(/^Proposal \d+ /, 'The fix ')) });
+      if (a.kind === 'line_breached') out.push({ k: 'br', at: a.at, text: `"${first ? ruleName(first) : 'A rule'}" is broken.` });
+      else if (a.kind === 'line_tripped') out.push({ k: 'br', at: a.at, text: `${first ? `"${ruleName(first)}"` : 'A rule'} is outside its limit.` });
+      else if (a.kind === 'breach_opened') out.push({ k: '', at: a.at, text: 'Mandate starts looking into it.' });
+      else if (a.kind === 'station_changed' && /memo chose a plan/.test(a.sentence)) out.push({ k: '', at: a.at, text: 'Mandate chose a fix.' });
+      else if (a.kind === 'proposal') out.push({ k: /not filed|not proposed/i.test(a.sentence) ? 'off' : 'pen', at: a.at, text: plain(a.sentence, lines) });
     }
     if (week.data?.next_check_at) out.push({ k: 'off', at: week.data.next_check_at, text: 'Next hourly check.' });
     return out;
@@ -171,20 +171,25 @@
   const did = $derived(
     (activity.data ?? [])
       .filter((a) => ['check_done', 'line_breached', 'breach_opened', 'station_changed', 'proposal'].includes(a.kind))
+      .slice()
+      .sort((x, y) => (x.at < y.at ? 1 : -1))
       .slice(0, 4)
-      .map((a) => ({ at: a.at, text: plain(a.sentence.replace(/^Investigation \d+ of /, '').replace(/^Proposal \d+ /, 'The fix '), lines).replace(/^Checked the policy: /, 'Checked your rules: ').replace(/\bclauses?\b/g, 'rules').replace(/ holding\b/, ' hold') }))
+      .map((a) => ({ at: a.at, text: plain(a.sentence, lines) }))
   );
 
+  // the token a problem is about: the chosen fix's, else the biggest non-stablecoin holding for the one-token rule
+  const probSym = $derived(plan?.sell_symbol ?? (first?.metric === 'largest_position_share' ? ((vault.data?.holdings ?? []).filter((h) => !h.stable && h.share != null).sort((a, b) => (b.share ?? 0) - (a.share ?? 0))[0]?.symbol ?? '') : ''));
+  const lookingLine = $derived(probSym ? `It is checking ${probSym}'s price, how easily it can be sold and who holds it. No fix yet.` : 'It is checking prices, how easily each token can be sold and who holds it. No fix yet.');
   const verdictSub = $derived.by(() => {
     if (!first) return lines.length ? `The agent checks ${every(app.mode?.check_minutes)}.` : '';
-    const sym = plan?.sell_symbol ?? '';
-    const s = `${sym ? sym + ' is ' : 'The reading is '}${fmtv(first, reading(first))} of the treasury; your limit is ${fmtv(first, first.threshold)}.`;
-    if (fix && isOpen(fix)) return `${s} ${fix.approvals} of ${fix.threshold} signatures so far.`;
-    if (fix?.status === 'not_filed') return `${s} The agent chose a fix; it was not sent to Squads.`;
+    const sym = probSym;
+    const s = first.unit === 'share' && sym ? `${sym} is ${fmtv(first, reading(first))} of the treasury. Your limit is ${fmtv(first, first.threshold, false, 'limit')}.` : `${plain(first.reading?.sentence, lines)}`;
+    if (fix && isOpen(fix)) return `${s} ${fix.approvals} of ${fix.threshold} signatures so far. Approve or reject it in Squads.`;
+    if (fix?.status === 'not_filed') return `${s} Mandate chose a fix but did not propose it.`;
     return s;
   });
   const people = $derived((team.treasury?.members ?? []).filter((m) => !m.is_agent));
-  const role = (p: string[]) => (p.includes('execute') ? 'Can approve and send' : p.includes('vote') ? 'Can approve' : 'Can propose');
+  const role = (p: string[]) => (p.includes('execute') ? 'Can approve and carry out' : p.includes('vote') ? 'Can approve' : 'Can propose');
   const fixHref = $derived(runId != null ? `/t/${team.id}/cases/${runId}/proposal` : '');
 </script>
 
@@ -192,7 +197,7 @@
   title="Home"
   sub={team.loading ? '' : verdictSub}
   panelKey={editRule ? 'edit' + editRule.id : panelRule ? 'rule' + panelRule.id : today ? 'today' : null}
-  panelTitle={editRule ? `Change "${ruleName(editRule)}"` : panelRule ? ruleName(panelRule) : 'Today'}
+  panelTitle={editRule ? `Change "${ruleName(editRule)}"` : panelRule ? ruleName(panelRule) : app.recorded ? day(todayISO) : 'Today'}
   panel={editRule || panelRule || today ? panelBody : undefined}
   onclose={() => { if (edit != null) edit = null; else if (sel != null && tab === 'all') sel = null; else if (one) tab = 'all'; else today = false; }}
 >
@@ -200,7 +205,7 @@
     {#if team.loading || week.loading}&nbsp;{:else if fresh}No rules yet. Start with the ones most treasuries use.{:else}{vault.data?.total_usd != null ? `${usd(vault.data.total_usd)} in the treasury. ` : ''}{#if broken.length === 1}<span class="br">One problem:</span> {problemWords(first!)}.{:else if broken.length > 1}<span class="br">{broken.length} problems.</span>{:else}Every rule holds.{/if}{/if}
   {/snippet}
   {#snippet acts()}
-    {#if team.isDemo && !team.canWrite}{:else if fix && isOpen(fix)}<a class="btn lg" href={fixHref}><Icon name="pen" />Sign the fix in Squads</a>{:else if fix}<a class="btn" href={fixHref}>See the fix<Icon name="right" /></a>{/if}
+    {#if team.isDemo && !team.canWrite}{:else if fix && isOpen(fix)}<a class="btn lg" href={fixHref}><Icon name="pen" />See the fix to sign<Icon name="right" /></a>{:else if fix}<a class="btn" href={fixHref}>See the fix<Icon name="right" /></a>{/if}
   {/snippet}
 
   {#if first && !team.loading}
@@ -213,20 +218,20 @@
       </div>
       <div class="fx-r">
         {#if fix}
-          {#if isOpen(fix)}<div class="fx-k pen"><Icon name="pen" /><span>The fix waiting for a signature</span></div>
-          {:else}<div class="fx-k ink"><Icon name="sheet" /><span>{fix.status === 'not_filed' ? 'The fix the agent chose' : 'The fix'}</span></div>{/if}
+          {#if isOpen(fix)}<div class="fx-k pen"><Icon name="pen" /><span>Fix to sign</span></div>
+          {:else}<div class="fx-k ink"><Icon name="sheet" /><span>{fix.status === 'not_filed' ? 'Not proposed yet' : 'Fix to sign'}</span></div>{/if}
           <p class="fx-big">{sends(fix)}<br /><span class="muted">{gets(fix)}</span></p>
           {#if isOpen(fix)}<div class="fx-s"><Seats signed={fix.approvals} need={fix.threshold} /><span><b>{fix.approvals} of {fix.threshold}</b> signatures.{#if fix.expires} Expires {when(fix.expires)}.{/if}</span></div>
-          {:else if fix.status === 'not_filed'}<p class="fx-s faint">Not sent to Squads. {plain(fix.notFiled) || ''}</p>
-          {:else if !fix.status}<p class="fx-s faint">Being checked before it goes to Squads.</p>{/if}
+          {:else if fix.status === 'not_filed'}<p class="fx-s faint">Not proposed. {plain(fix.notFiled) || ''}</p>
+          {:else if !fix.status}<p class="fx-s faint">Safety checks run before it is proposed.</p>{/if}
           <div class="fx-a"><a class="btn alt" href={fixHref}>See the fix</a>{#if runId}<a class="link" href="/t/{team.id}/cases/{runId}">Why the agent chose this</a>{/if}</div>
         {:else if runId}
-          <div class="fx-k ink"><Icon name="look" /><span>The agent is on it</span></div>
-          <p class="fx-big">Checking prices, liquidity and holders</p>
+          <div class="fx-k ink"><Icon name="look" /><span>Mandate is looking into it</span></div>
+          <p class="fx-big">{lookingLine}</p>
           <div class="fx-a"><a class="btn alt" href="/t/{team.id}/cases/{runId}">See the problem</a></div>
         {:else}
           <div class="fx-k ink"><Icon name="clock" /><span>No fix yet</span></div>
-          <p class="muted">The rule must stay broken for {first.consecutive_checks} checks before the agent looks into it.</p>
+          <p class="muted">Mandate will look into this next. Nothing for you to do yet.</p>
         {/if}
       </div>
     </section>
@@ -238,7 +243,7 @@
     <Stage
       tabs={[{ id: 'all', label: 'All rules' }, ...lines.map((l) => ({ id: String(l.id), label: ruleName(l), badge: stateOf(l) === 'holds' ? undefined : stateOf(l) === 'breach' ? dotBroken : dotWarn }))]}
       bind:tab
-      foot="{week.data?.last_check ? `Checked at ${hhmm(week.data.last_check.at)} ${week.data.last_check.at.slice(0, 10) === new Date().toISOString().slice(0, 10) ? 'today' : day(week.data.last_check.at)} · ` : ''}Times are UTC · Prices from CoinGecko API"
+      foot="{week.data?.last_check ? `Checked at ${atTime(week.data.last_check.at, app.recorded)} · ` : ''}Times are UTC · Prices from CoinGecko API"
       label="Your rules"
       {onkey}
       ontab={() => { sel = null; edit = null; at = -1; ev?.close(); }}
@@ -258,7 +263,7 @@
           <div class="one-h">
             <div><div class="lab">{ruleName(one)}</div><p class="tx">{plain(one.sentence, lines)}</p></div>
             <div class="one-v">
-              <div class="big" class:br={live ? stateOf(one) === 'breach' : atV != null && bad(one, atV)}>{#if live}{#if v == null}No reading{:else}<Fig id={one.reading?.fact?.id} text={fmtv(one, v)} />{/if}{:else}{atV == null ? 'No reading' : fmtv(one, atV)}{/if}</div>
+              <div class="big" class:br={live ? stateOf(one) === 'breach' : atV != null && bad(one, atV)}>{#if live}{#if v == null}Could not check{:else}<Fig id={one.reading?.fact?.id} text={fmtv(one, v)} />{/if}{:else}{atV == null ? 'Could not check' : fmtv(one, atV)}{/if}</div>
               <div>{#if live}<StatusPill text={p.text} date={p.date} kind={p.kind} />{:else}<Word kind={atV == null ? 'unchecked' : bad(one, atV) ? 'breach' : 'holds'} />{/if}</div>
             </div>
           </div>
@@ -284,12 +289,12 @@
       <section class="sheet" aria-label="Who can sign"><div class="bar"><span>Who can sign<Help label="Who can sign" /></span><span class="faint" style="font-weight:500;font-size:13px">{team.treasury ? `${team.treasury.threshold} of ${team.treasury.signers} signatures needed` : ''}</span></div>
         <div class="people">
           {#each people as m (m.address)}<div class="person"><span class="av">{initials(m.label)}</span><span><b>{m.label}{#if m.address === team.me?.subject} <span class="faint" style="font-weight:400">(you)</span>{/if}</b><span class="addr faint">{short(m.address)}</span></span><span class="faint">{role(m.permissions)}</span></div>{/each}
-          <div class="person agent"><span class="av"><Icon name="robot" /></span><span><b>The agent</b><span class="faint">Can propose. Can never approve or send.</span></span><StatusPill text="Propose only" kind="ok" /></div>
+          <div class="person agent"><span class="av"><Icon name="robot" /></span><span><b>The agent</b><span class="faint">Can propose. Can never approve or carry out.</span></span><StatusPill text="Propose only" kind="ok" /></div>
         </div>
       </section>
-      <section class="sheet" aria-label="What the agent did today"><div class="bar"><span>What the agent did today<Help label="What the agent did today" /></span><button class="link" onclick={() => { ev?.close(); edit = null; sel = null; if (one) tab = 'all'; today = true; }}>Today's timeline</button></div>
+      <section class="sheet" aria-label="What Mandate did"><div class="bar"><span>{app.recorded ? `What Mandate did on ${day(todayISO)}` : 'What Mandate did today'}<Help label="What the agent did today" /></span><button class="link" onclick={() => { ev?.close(); edit = null; sel = null; if (one) tab = 'all'; today = true; }}>{app.recorded ? 'The whole day' : "Today's timeline"}</button></div>
         <div class="did-l">
-          {#each did as d, i (i)}<div class="did"><span class="faint">{hhmm(d.at)}</span><span>{d.text}</span></div>{:else}<div class="did"><span></span><span class="muted">Nothing yet today.</span></div>{/each}
+          {#each did as d, i (i)}<div class="did"><span class="faint">{hhmm(d.at)}</span><span>{d.text}</span></div>{:else}<div class="did"><span></span><span class="muted">{app.recorded ? 'Nothing on this day.' : 'Nothing yet today.'}</span></div>{/each}
         </div>
       </section>
     </div></div>
@@ -317,12 +322,13 @@
     {@const p = pill(l)}
     {@const v = reading(l)}
     <div><p class="ptitle">{ruleName(l)}</p><p class="muted" style="margin-top:4px">{plain(l.sentence, lines)}</p></div>
-    <div class="kpi"><div><div class="lab">Now<Help label="Now" /></div><div class="big" class:br={stateOf(l) === 'breach'} style="margin-top:2px">{v == null ? 'No reading' : fmtv(l, v)}</div></div><StatusPill text={p.text} date={p.date} kind={p.kind} /></div>
+    <div class="kpi"><div><div class="lab">Now<Help label="Now" /></div><div class="big" class:br={stateOf(l) === 'breach'} style="margin-top:2px">{v == null ? 'Could not check' : fmtv(l, v)}</div></div><StatusPill text={p.text} date={p.date} kind={p.kind} /></div>
     <p>{plain(l.reading?.sentence, lines)} {#if l.reading?.fact}<Fig id={l.reading.fact.id} text="Where this comes from" />{/if}</p>
-    <dl class="kv"><dt>{ceiling(l) ? 'Limit (no more than)' : 'Limit (at least)'}</dt><dd>{fmtv(l, l.threshold, true)}</dd><dt>Counts as broken after<Help label="Counts as broken after" /></dt><dd>{l.consecutive_checks} checks in a row</dd><dt>Last checked<Help label="Last checked" /></dt><dd>{when(l.checked_at ?? l.reading?.at)}</dd>{#if l.reading?.reason}<dt>Why no reading<Help label="Why no reading" /></dt><dd>{plain(l.reading.reason)}</dd>{/if}</dl>
+    <dl class="kv"><dt>{ceiling(l) ? 'Limit (no more than)' : 'Limit (at least)'}</dt><dd>{fmtv(l, l.threshold, true, 'limit')}</dd><dt>Counts as broken after<Help label="Counts as broken after" /></dt><dd>{l.consecutive_checks} checks in a row</dd><dt>Last checked<Help label="Last checked" /></dt><dd>{when(l.checked_at ?? l.reading?.at)}</dd>{#if l.reading?.reason}<dt>Why no reading<Help label="Why no reading" /></dt><dd>{plain(l.reading.reason)}</dd>{/if}</dl>
     <div style="display:flex;gap:8px;flex-wrap:wrap">{#if l.open_breach?.run_id}<a class="btn" href="/t/{team.id}/cases/{l.open_breach.run_id}">See the problem</a>{/if}{#if tab === 'all'}<button class="btn alt" onclick={() => openRule(l)}>History</button>{/if}{#if team.canWrite}<button class="btn alt" onclick={() => startEdit(l)}><Icon name="pen" />Change</button>{/if}</div>
+    {#if !team.canWrite}<p class="faint" style="font-size:13px">Sign in with a wallet that can sign for this team to change a rule.</p>{/if}
   {:else if today}
-    <div class="tl">{#each timeline as t, i (i)}<div><span class="tl-d {t.k}"></span><b>{hhmm(t.at)}</b> {t.text}</div>{:else}<div><span class="tl-d off"></span>Nothing has happened today yet.</div>{/each}</div>
-    <a class="link" href="/t/{team.id}/reviews">All of the agent's rounds</a>
+    <div class="tl">{#each timeline as t, i (i)}<div><span class="tl-d {t.k}"></span><b>{hhmm(t.at)}</b> {t.text}</div>{:else}<div><span class="tl-d off"></span>Nothing has happened on this day yet.</div>{/each}</div>
+    <a class="link" href="/t/{team.id}/reviews">The agent's closer looks</a>
   {/if}
 {/snippet}

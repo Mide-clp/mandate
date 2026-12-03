@@ -84,3 +84,8 @@ body[data-screen='controls'] .leave { grid-template-columns: minmax(0, 1fr); }
 body[data-screen='controls'] .two { grid-template-columns: minmax(0, 1fr); }
 body[data-screen='controls'] .mem .tbl .hide { display: none; }
 }
+
+body[data-screen='controls'] .yn { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink-soft); }
+body[data-screen='controls'] .yn svg { width: 14px; height: 14px; }
+body[data-screen='controls'] .yn.on { color: var(--accent-ink); }
+body[data-screen='controls'] .yn.no { color: var(--ink-faint); }

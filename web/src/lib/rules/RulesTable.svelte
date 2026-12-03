@@ -8,7 +8,7 @@
   import BulletBar from './BulletBar.svelte';
   import WeekLine from './WeekLine.svelte';
   import StatusCell from './StatusCell.svelte';
-  import { ceiling, fmtv, margin, rank, reading, stateOf, text } from './rule';
+  import { ceiling, fmtv, limitCell, margin, rank, reading, stateOf, text } from './rule';
   import { hhmm } from '$lib/format';
   import { ruleName } from '$lib/words';
   let { lines, width, onopen }: { lines: Line[]; width: number; onopen: (l: Line) => void } = $props();
@@ -53,8 +53,8 @@
     {@const v = reading(l)}
     <div class="rt-row rise-in {s === 'breach' ? 'breach' : s === 'holds' ? 'holds' : 'unchecked'}" role="row" tabindex="0" style="--i:{i}" aria-label="{ruleName(l)}. {label(s)}. Open the rule." onclick={() => onopen(l)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (onopen(l), e.preventDefault())}>
       <span class="c-rule" role="cell"><b>{ruleName(l)}</b><span>{text(l, lines)}</span></span>
-      <span class="c-now num" class:breach={s === 'breach' || s === 'tripping'} role="cell"><span class="lab-ph">Now</span>{#if v == null}<span class="faint">No reading</span>{:else}{fmtv(l, v)}{/if}</span>
-      <span class="c-limit num" role="cell"><span class="lab-ph">Limit</span><span class="faint">{l.op === 'eq' && l.threshold !== 0 ? 'Exactly' : ceiling(l) ? 'At most' : 'At least'}</span> {fmtv(l, l.threshold)}</span>
+      <span class="c-now num" class:breach={s === 'breach' || s === 'tripping'} role="cell"><span class="lab-ph">Now</span>{#if v == null}<span class="faint">Could not check</span>{:else}{fmtv(l, v)}{/if}</span>
+      <span class="c-limit num" role="cell"><span class="lab-ph">Limit</span>{limitCell(l)}</span>
       <span class="c-bul" role="cell"><BulletBar {l} width={bw} /></span>
       <span class="c-d7" role="cell"><span class="lab-ph">Last 7 days</span><WeekLine {l} width={sw} /></span>
       <span class="c-status" role="cell"><StatusCell {l} /></span>

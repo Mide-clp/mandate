@@ -55,3 +55,9 @@ body[data-screen='account'] .keeps { grid-template-columns: minmax(0, 1fr); }
 body[data-screen='account'] .keeps > div + div { border-left: 0; border-top: 1px solid var(--rule); }
 body[data-screen='account'] .panel { bottom: 0; }
 }
+/* The built page: no signature box beside the address; plain marks with words in "What Mandate keeps". */
+body[data-screen='account'] .wal { grid-template-columns: 52px minmax(0, 1fr); }
+body[data-screen='account'] .keeps .mk { display: inline-grid; place-items: center; width: 18px; height: 18px; color: var(--accent-ink); flex: none; }
+body[data-screen='account'] .keeps .mk.no { color: var(--ink-faint); }
+body[data-screen='account'] .keeps .mk svg { width: 14px; height: 14px; }
+body[data-screen='account'] .btn.ghost-danger { background: transparent; color: var(--stamp); box-shadow: inset 0 0 0 1px var(--stamp); }

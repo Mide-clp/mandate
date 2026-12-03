@@ -15,10 +15,10 @@ export const problemWords = (l: Pick<Line, 'metric'>) => problemOf[l.metric] ?? 
 
 /** A rule's name, as the design names rules: never a number or a section sign. */
 export const ruleNames: Record<string, string> = {
-  largest_position_share: 'One token too big',
+  largest_position_share: 'No token too big',
   runway_months: 'Runway',
   stable_share: 'Enough in stablecoins',
-  days_to_exit: 'Can sell without moving the price',
+  days_to_exit: 'Can sell within a week',
   authority_live: 'No one can mint or freeze',
   stable_peg_gap: 'Stablecoins hold their dollar'
 };
@@ -46,17 +46,17 @@ export const plain = (s: string | null | undefined, lines: Pick<Line, 'number' |
 
 /** The eleven steps a problem passes through (the core's stations), in plain words. */
 export const STEPS: { id: string; name: string; mark?: string; says: string; could: string[]; couldnt: string[]; see: 'home' | 'case' | 'proposal' }[] = [
-  { id: 'written', name: 'Rule in force', says: 'The team put its rules in force. From then on the agent checks each one on a schedule.', could: ['Read the treasury and prices'], couldnt: ['Change a rule'], see: 'home' },
-  { id: 'checked', name: 'Checked', says: 'Code read the treasury and prices and checked every rule against its limit.', could: ['Read the treasury and prices'], couldnt: ['Act on a reading'], see: 'home' },
-  { id: 'tripping', name: 'Over the limit', mark: 'Found', says: 'A check found the rule outside its limit. One reading is not enough: the rule asks for several in a row.', could: ['Count the readings'], couldnt: ['Act on one reading'], see: 'home' },
-  { id: 'breached', name: 'Confirmed', says: 'The rule read outside its limit on enough checks in a row, so it is marked broken and every member gets a message.', could: ['Mark the rule broken', 'Tell every member'], couldnt: ['Change the limit'], see: 'home' },
-  { id: 'investigated', name: 'Looked into', mark: 'Looked into', says: 'AI analysts read prices, trading and the token itself. Each claim is tied to a figure Mandate stored, and a third AI argues against acting.', could: ['Read CoinGecko and Solana'], couldnt: ['Use a figure it did not store'], see: 'case' },
-  { id: 'sized', name: 'Fix sized', says: 'Code worked out the possible sales, including doing nothing. The agent chose one inside the caps.', could: ['Pick a size, or decline'], couldnt: ['Sell more than the caps allow'], see: 'case' },
-  { id: 'guarded', name: 'Safety checks', says: 'Before filing, code re-read everything: still outside the limit, prices agree, inside the caps, and the trade does only what it says.', could: ['Run the 4 checks'], couldnt: ['File with a check failing'], see: 'proposal' },
-  { id: 'proposed', name: 'Fix proposed', mark: 'Fix proposed', says: 'The agent filed the fix in Squads with a key that can only propose. It cannot sign it.', could: ['File one fix in Squads'], couldnt: ['Sign it', 'Move any money'], see: 'proposal' },
-  { id: 'signed', name: 'Signed', mark: 'Signed', says: 'Enough signers approved in Squads, each with their own wallet.', could: ['Read the signatures from the chain'], couldnt: ['Sign', 'Hurry a signer'], see: 'proposal' },
-  { id: 'executed', name: 'Done', says: 'A signer carried out the fix in Squads. The sale went through.', could: ['Read the result from the chain'], couldnt: ['Carry it out itself'], see: 'proposal' },
-  { id: 'checked_again', name: 'Back within limit', mark: 'Back within limit', says: 'The next check read the rule again. Inside its limit, the problem is closed.', could: ['Check the rule again'], couldnt: ['Grade its own advice'], see: 'home' }
+  { id: 'written', name: 'Rules in force', says: 'The team put its rules in force. From then on Mandate checks each one every hour.', could: ['Read the treasury and prices'], couldnt: ['Change a rule'], see: 'home' },
+  { id: 'checked', name: 'Checked', says: 'Mandate read the treasury and prices and tested every rule against its limit.', could: ['Read the treasury and prices'], couldnt: ['Act on one check'], see: 'home' },
+  { id: 'tripping', name: 'Outside its limit', mark: 'Found', says: 'A check found the rule outside its limit. One check is not enough: the rule asks for 3 in a row.', could: ['Count the checks'], couldnt: ['Act on one check'], see: 'home' },
+  { id: 'breached', name: 'Broken 3 checks in a row', says: 'The rule was outside its limit on 3 checks in a row. It is now marked broken, and every member gets a message.', could: ['Mark the rule broken', 'Tell every member'], couldnt: ['Change the limit'], see: 'home' },
+  { id: 'investigated', name: 'Looked into', mark: 'Looked into', says: "Mandate checked the token's price, how easily it can be sold and who holds it. Every finding points to a figure Mandate kept, and it also argued the case for doing nothing.", could: ['Read CoinGecko and Solana'], couldnt: ['Use a figure it did not keep'], see: 'case' },
+  { id: 'sized', name: 'Fix sized', says: 'Mandate worked out the possible sales, and doing nothing. The agent chose one inside its limits.', could: ['Pick a size, or propose nothing'], couldnt: ['Sell more than its limits allow'], see: 'case' },
+  { id: 'guarded', name: 'Safety checks', says: 'Before proposing, Mandate checked everything again: the rule is still broken, the prices agree, the sale is inside the limits, and it does only what it says.', could: ['Run the 4 safety checks'], couldnt: ['Propose with a check failing'], see: 'proposal' },
+  { id: 'proposed', name: 'The agent proposes the fix', mark: 'Fix waiting', says: "The agent proposed the fix in Squads with a key that can propose and nothing else. It cannot sign it.", could: ['Propose one fix in Squads'], couldnt: ['Sign it', 'Move any money'], see: 'proposal' },
+  { id: 'signed', name: 'Signed', mark: 'Signed', says: 'Enough signers approved in Squads, each with their own wallet.', could: ['Read the signatures from Solana'], couldnt: ['Sign', 'Hurry a signer'], see: 'proposal' },
+  { id: 'executed', name: 'Carried out', says: 'A signer carried out the fix in Squads. The sale went through.', could: ['Read the result from Solana'], couldnt: ['Carry it out itself'], see: 'proposal' },
+  { id: 'checked_again', name: 'Back within limit', mark: 'Back within limit', says: 'The next check tested the rule again. It is inside its limit, so the problem is closed.', could: ['Check the rule again'], couldnt: ['Judge its own fix'], see: 'home' }
 ];
 
 /** A rule's state as a Word kind: Holds, Broken, Could not check, or outside but not yet broken. */
@@ -75,5 +75,5 @@ export const valueText = (v: number | null | undefined, unit: string, digits = 1
 /** The plain state a screen shows until its body is built. */
 export const soon = {
   title: 'Coming soon',
-  line: 'This part of Mandate is not built yet. The line above is read from your team now.'
+  line: 'This part of Mandate opens here next. The line above is read from your team now.'
 };

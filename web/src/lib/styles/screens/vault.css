@@ -72,7 +72,13 @@ body[data-screen='vault'] .sgc-h .thr { font: 600 26px var(--f-form); letter-spa
 body[data-screen='vault'] .sgc-h .seats i { width: 16px; height: 16px; }
 body[data-screen='vault'] .sgc-h .meta { font-size: 13px; color: var(--ink-faint); text-align: right; }
 body[data-screen='vault'] .sgl { border-radius: var(--r-lg); box-shadow: var(--sh-card); overflow: hidden; background: var(--field); }
-body[data-screen='vault'] .sg-h, body[data-screen='vault'] .sg-r { display: grid; grid-template-columns: 150px minmax(0, 1fr) 60px 60px 60px 104px; gap: 0 12px; align-items: center; padding: 0 14px; }
+body[data-screen='vault'] .sg-h, body[data-screen='vault'] .sg-r { display: grid; grid-template-columns: minmax(0, 1fr) 120px 96px 96px 104px; gap: 0 12px; align-items: center; padding: 0 14px; }
+body[data-screen='vault'] .sg-r .who2 .addr.ph { display: none; }
+body[data-screen='vault'] .yn { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--ink-soft); }
+body[data-screen='vault'] .yn :global(svg), body[data-screen='vault'] .yn svg { width: 14px; height: 14px; }
+body[data-screen='vault'] .yn.on { color: var(--accent-ink); }
+body[data-screen='vault'] .yn.bad { color: var(--stamp); }
+body[data-screen='vault'] .yn.no { color: var(--ink-faint); }
 body[data-screen='vault'] .sg-h { height: 38px; background: var(--stock); color: var(--ink-faint); font: 500 13px var(--f-form); border-bottom: 1px solid var(--rule); }
 body[data-screen='vault'] .sg-h .c, body[data-screen='vault'] .sg-r .c { text-align: center; }
 body[data-screen='vault'] .sg-r { padding-top: 8px; padding-bottom: 8px; cursor: pointer; }
@@ -114,7 +120,8 @@ body[data-screen='vault'] .hr-r .nt { grid-area: nt; }
 body[data-screen='vault'] .hr-r .chev { grid-area: chev; }
 body[data-screen='vault'] .sgc-h { grid-template-columns: auto minmax(0, 1fr); }
 body[data-screen='vault'] .sgc-h .meta { grid-column: 1 / -1; text-align: left; }
-body[data-screen='vault'] .sg-h, body[data-screen='vault'] .sg-r { grid-template-columns: minmax(0, 1fr) 56px 56px 56px; gap: 0 4px; padding: 0 10px; }
+body[data-screen='vault'] .sg-h, body[data-screen='vault'] .sg-r { grid-template-columns: minmax(0, 1fr) 62px 62px 70px; gap: 0 4px; padding: 0 10px; }
+body[data-screen='vault'] .sg-r .who2 .addr.ph { display: block; }
 body[data-screen='vault'] .sg-r { padding-top: 10px; padding-bottom: 10px; }
 body[data-screen='vault'] .sg-h .sgx, body[data-screen='vault'] .sg-r .sgx, body[data-screen='vault'] .sg-h .lt, body[data-screen='vault'] .sg-r .last { display: none; }
 body[data-screen='vault'] .lim .lh { flex-wrap: wrap; }

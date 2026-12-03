@@ -18,11 +18,12 @@
   import StatusPill from '$lib/ui/StatusPill.svelte';
   import Seats from '$lib/ui/Seats.svelte';
   import Help from '$lib/ui/Help.svelte';
-  import { num, pct, usd, usd2, hhmm, hms, day } from '$lib/format';
+  import { num, pct, usd, usd2, hhmm, hms, day, plural } from '$lib/format';
   import { plain, problemTitle } from '$lib/words';
   import { fixOf, sends } from '$lib/fix';
-  import { STAGES, stageOfStation } from '$lib/problems';
-  import type { Claim, PlanFull, RunFull } from '$lib/types';
+  import { STAGES, stageLine, stageOfStation } from '$lib/problems';
+  import { ruleName } from '$lib/words';
+  import type { Claim, Plan, PlanFull, RunFull } from '$lib/types';
   import '$lib/styles/screens/case.css';
 
   useScreen('case');
@@ -36,13 +37,15 @@
   const fix = $derived(fixOf(plan, prop));
   const sym = $derived(plan?.sell_symbol ?? null);
   const facts = $derived(r?.facts ?? {});
-  const NAMES: Record<string, string> = { market: 'Market analyst', token: 'Token analyst', challenger: 'Challenger', memo: 'Note writer' };
-  const TOOLS: Record<string, string> = { policy_reading: 'Read the rules', vault_holdings: 'Read the treasury', price_history: 'Price history', market_context: 'Prices across the market', coin_insights: 'Coin insights', pool_depth: 'Pool depth', holders: 'Holders', token_safety: 'Mint and freeze', plans: 'The sizes code worked out' };
+  // The four parts of the agent, named for what they do (review 1: no analysts, roles or challenger).
+  const NAMES: Record<string, string> = { market: 'Market checker', token: 'Token checker', challenger: 'Doubter', memo: 'Note writer' };
+  const TOOLS: Record<string, string> = { policy_reading: 'Read the rules', vault_holdings: 'Read the treasury', price_history: 'Price history', market_context: 'Prices across the market', coin_insights: 'Coin insights', pool_depth: 'Pool depth', holders: 'Holders', token_safety: 'Mint and freeze', plans: 'The possible sales' };
 
   // the state of the look, in the prototype's words
   const st = $derived.by(() => {
     if (!r) return 'loading';
-    if (r.status === 'queued' || r.status === 'running') return 'running';
+    if (r.status === 'queued') return 'queued';
+    if (r.status === 'running') return 'running';
     if (r.status === 'waiting') return 'waiting';
     if (r.status === 'held') return 'held';
     if (r.status === 'failed') return 'failed';
@@ -55,12 +58,13 @@
     if (run.error || !r) return run.error || 'This problem could not be read.';
     return ({
       done: plan ? `Sell some ${plan.sell_symbol} to get back under your ${limitTxt} limit.` : plain(r.memo?.headline),
-      running: 'The agent is checking prices, liquidity and holders. Nothing to do yet.',
+      queued: 'Mandate will look into this next. Nothing for you to do yet.',
+      running: 'Mandate is looking into it. Nothing for you to do yet.',
       waiting: 'Looking into this waits for a member to approve its cost.',
-      held: "No fix: the agent's note used numbers it could not source.",
+      held: "No fix: the agent's note used figures Mandate could not trace to a source.",
       declined: 'No fix: the agent judged a sale too risky right now.',
-      escalated: 'The agent will not choose. A person should decide.',
-      failed: 'Looking into it failed. Nothing was proposed.'
+      escalated: 'Mandate did not choose a fix. Your signers should decide.',
+      failed: 'Mandate could not finish looking into it. Nothing was proposed.'
     } as Record<string, string>)[st] ?? '';
   });
 
@@ -73,7 +77,7 @@
     if (v === 'refuted' || v === 'dropped' || v === 'thrown_out') return { kind: '', icon: 'cross', text: 'Thrown out' };
     if (v === 'weakened') return { kind: 'warn', icon: 'alert', text: 'Weakened' };
     if (a || v === 'stands') return { kind: 'ok', icon: 'check', text: 'Stands' };
-    return challengerDone || isDone ? { kind: 'ink', icon: 'minus', text: 'Not challenged' } : { kind: 'ink', icon: 'clock', text: 'Not challenged yet' };
+    return challengerDone || isDone ? { kind: 'ink', icon: 'minus', text: 'Not checked' } : { kind: 'ink', icon: 'clock', text: 'Not checked yet' };
   }
   const claims = $derived(r?.claims ?? []);
   const weak = $derived(claims.filter((c) => fate(c).text === 'Weakened').length);
@@ -87,6 +91,17 @@
   let width = $state(800);
   const claimP = $derived(claims.find((c) => c.id === selClaim) ?? null);
   const planP = $derived((r?.plans.find((p) => p.id === selPlan) ?? null) as PlanFull | null);
+
+  // The sales weighed by what they are, never by letter (HANDOFF, Product review 1): the sale down to the limit,
+  // the largest one the agent's limits allow, half of that, and doing nothing.
+  function planName(p: Plan): string {
+    const named = (p as Plan & { name?: string }).name;
+    if (named) return named;
+    const ps = r?.plans ?? [], i = ps.findIndex((x) => x.id === p.id);
+    if (i <= 0) return p.restores_line ? 'Sell down to the limit' : 'Sell all it takes';
+    if (i === ps.length - 1 && Math.abs(p.sell_usd * 2 - ps[i - 1].sell_usd) < 1) return 'Half of that';
+    return 'Largest sale allowed';
+  }
 
   // the depth figure behind the sale, when the plan cites one
   const depthFact = $derived(plan?.fact_ids?.map((i) => facts[String(i)]).find((f) => f && /depth|liquidity|reserve/i.test(f.label)) ?? null);
@@ -117,14 +132,14 @@
   }
 </script>
 
-<Screen title={line ? `Problem · ${problemTitle(line, sym)}` : 'Problem'} {verdict} {panelKey} panelTitle={claimP ? `Claim ${claims.indexOf(claimP) + 1}` : planP ? `Option ${planP.label}` : ''} panel={panelKey ? panelBody : undefined} onclose={() => { selClaim = null; selPlan = null; }}>
+<Screen title={line ? `Problem · ${problemTitle(line, sym)}` : 'Problem'} {verdict} {panelKey} panelTitle={claimP ? `Finding ${claims.indexOf(claimP) + 1}` : planP ? planName(planP) : ''} panel={panelKey ? panelBody : undefined} onclose={() => { selClaim = null; selPlan = null; }}>
   {#if run.loading}<section class="stage"><div class="stage-body"><Loading rows={6} label="Loading the problem" /></div></section>
   {:else if r}
     <section class="ans sheet" aria-label="The answer">
       <div class="ans-l">
         {#if st === 'done' && fix}
           <div class="lab">The fix<Help label="The fix" /></div><div class="big">{num(fix.sellAmount)} {fix.sell}</div><p class="ans-t">{fix.kind === 'swap' ? `Sell ${num(fix.sellAmount)} ${fix.sell} for ${fix.buy}.` : `${sends(fix)} to the trading account, to be sold there.`}{#if !fix.restores && fix.steps > 1}{` The first of ${fix.steps} steps.`}{/if}</p>
-        {:else if st === 'running'}<div class="lab">Looking into it</div><p class="ans-t">Two analysts are checking prices, liquidity and holders. A challenger argues against acting. You get a message when there is a fix to sign.</p>
+        {:else if st === 'running' || st === 'queued'}<div class="lab">{st === 'running' ? 'Looking into it' : 'Looked into next'}</div><p class="ans-t">Mandate checks {sym ? `${sym}'s` : "the token's"} price, how easily it can be sold and who holds it. It also argues the case for doing nothing. You get a message when there is a fix to sign.</p>
         {:else if st === 'waiting'}<div class="lab">Waiting for a yes</div><p class="ans-t">{plain(r.sentence)}</p>
         {:else if st === 'failed'}<div class="lab">Spent</div><div class="big">{usd2(r.cost_usd)}</div><p class="ans-t">{plain(r.error ?? r.sentence)}</p>
         {:else}<div class="lab">{st === 'escalated' ? 'For a person' : 'No fix'}</div><p class="ans-t">{plain(r.memo?.headline ?? r.sentence)}</p>{/if}
@@ -147,7 +162,7 @@
           <a class="btn lg" href="/t/{team.id}/cases/{r.id}/proposal">{filed ? 'See the fix to sign' : 'See the fix'}<Icon name="right" /></a>
           {#if filed && prop}<p class="sigl"><Seats signed={prop.approvals} need={prop.threshold} /><span>{prop.approvals} of {prop.threshold} signatures so far</span></p>
           {:else if prop}<p class="sigl"><span>{plain(prop.sentence)}</span></p>{/if}
-        {:else if st !== 'running' && st !== 'waiting'}<button class="btn" onclick={() => { chk = true; document.getElementById('why')?.scrollIntoView({ block: 'start' }); }}>Read the note<Icon name="down" /></button>{/if}
+        {:else if st !== 'running' && st !== 'queued' && st !== 'waiting'}<button class="btn" onclick={() => { chk = true; document.getElementById('why')?.scrollIntoView({ block: 'start' }); }}>Read the note<Icon name="down" /></button>{/if}
       </div>
     </section>
 
@@ -155,17 +170,17 @@
       {#if st === 'done' && line && plan}
         <ul class="reasons">
           <li><b>{plan.sell_symbol} is {#if shareFact}<Fig id={shareFact.id} text={pct(line.reading?.value)} />{:else}{pct(line.reading?.value)}{/if} of your treasury.</b> Your limit is {limitTxt}{line.consecutive_checks > 1 ? `, and it has been over it on ${line.consecutive_checks} checks in a row` : ''}.</li>
-          {#if plan.pool_share != null}<li><b>The market can take this sale.</b> It is {pct(plan.pool_share)} of {#if depthFact}the deepest pool's <Fig id={depthFact.id} text={depthFact.display} /> of depth{:else}the deepest pool's depth{/if}{plan.price_impact_pct != null ? ` and moves the price about ${plan.price_impact_pct.toFixed(1)}%` : ''}.</li>{/if}
+          {#if plan.pool_share != null}<li><b>The market can take this sale.</b> It is {pct(plan.pool_share)} of what the deepest pool holds{#if depthFact} (<Fig id={depthFact.id} text={depthFact.display} />){/if}{plan.price_impact_pct != null ? `, and the sale itself would push the price down about ${pct(plan.price_impact_pct / 100)}` : ''}.</li>{/if}
           <li><b>Selling {num(plan.sell_amount)} {plan.sell_symbol} brings it to {pct(plan.reading_after)}.</b> {plan.restores_line ? 'Inside your limit.' : `Still above your limit: this is step ${plan.step ?? 1} of ${plan.steps}, one fix at a time.`}</li>
         </ul>
-      {:else}<p>{st === 'waiting' ? 'Nothing yet. The reasons fill in once the agent starts.' : isDone ? "What stopped a fix is in the agent's note below." : 'The reasons so far are below. A challenger argues against acting before any fix is written.'}</p>{/if}
+      {:else}<p>{isDone ? "What stopped a fix is in the agent's note below." : 'No reasons yet. They appear here once Mandate has looked into it.'}</p>{/if}
     </div>
 
-    <Stage tabs={[{ id: 'memo', label: 'Claims and note' }, { id: 'team', label: 'Who worked on it' }, { id: 'plans', label: 'Options' }, { id: 'steps', label: 'Every step' }]} bind:tab tools={[{ id: 'drop', label: 'Show thrown-out claims', key: 'D', icon: 'eye', show: thrown > 0, pressed: showDropped, onclick: () => (showDropped = !showDropped) }]} ontab={() => { selClaim = null; selPlan = null; }} label="The problem" foot="{line?.checked_at ? `Checked ${hhmm(line.checked_at)} · ` : ''}Times are UTC · Data by CoinGecko API">
+    <Stage tabs={[{ id: 'memo', label: 'What it found' }, { id: 'team', label: 'How it was checked' }, ...(isDone || st === 'failed' ? [{ id: 'plans', label: 'Sales weighed' }] : []), { id: 'steps', label: 'Every step' }]} bind:tab tools={[{ id: 'drop', label: 'Show findings thrown out', key: 'D', icon: 'eye', show: thrown > 0, pressed: showDropped, onclick: () => (showDropped = !showDropped) }]} ontab={() => { selClaim = null; selPlan = null; }} label="The problem" foot="{line?.checked_at ? `Checked ${hhmm(line.checked_at)} · ` : ''}Times are UTC · Data by CoinGecko API">
       <div bind:clientWidth={width}>
         {#if tab === 'memo'}
           {#if isDone}
-            <details class="checked" bind:open={chk}><summary><Icon name="down" />How the agent checked itself <span class="faint">{st === 'done' ? 'Its note, and ' : ''}{claims.length} claims, {weak} weakened, {thrown} thrown out</span></summary>
+            <details class="checked" bind:open={chk}><summary><Icon name="down" />How the agent checked itself <span class="faint">{st === 'done' ? 'Its note, and ' : ''}{plural(claims.length, 'finding', 'findings')}, {weak} weakened, {thrown} thrown out</span></summary>
               {@render note()}{@render hearing()}
             </details>
           {:else}{@render hearing()}{/if}
@@ -173,42 +188,45 @@
           <div class="tray">
             {#each r.roles as x (x.role)}
               <div class="kc"><span class="ic"><Icon name={x.role === 'challenger' ? 'alert' : x.role === 'memo' ? 'pen' : 'robot'} /></span><div class="lab">{NAMES[x.role] ?? x.label}</div><div class="kv2">{usd2(x.cost_usd)}</div>
-                <p>{x.status === 'done' ? (x.role === 'memo' ? 'Wrote the note from the claims.' : x.role === 'challenger' ? 'Argued against every claim.' : `${claims.filter((c) => c.role === x.role).length} claims.`) : x.status === 'failed' ? 'Did not finish.' : 'Not started yet.'}</p>
-                <div class="chips"><StatusPill text={x.status === 'done' ? 'Done' : x.status === 'failed' ? 'Did not finish' : 'Waiting'} kind={x.status === 'done' ? 'ok' : x.status === 'failed' ? 'warn' : 'ink'} /><span class="faint">{x.turns} turns · {x.wall_seconds} s</span></div></div>
+                <p>{x.status === 'done' ? (x.role === 'memo' ? 'Wrote the note from the findings that held up.' : x.role === 'challenger' ? 'Argued against every finding.' : plural(claims.filter((c) => c.role === x.role).length, 'finding', 'findings') + '.') : x.status === 'failed' ? 'Did not finish.' : x.status === 'running' ? 'Working.' : 'Not started.'}</p>
+                <div class="chips"><StatusPill text={x.status === 'done' ? 'Done' : x.status === 'failed' ? 'Did not finish' : x.status === 'running' ? 'Working' : 'Not started'} kind={x.status === 'done' ? 'ok' : x.status === 'failed' ? 'warn' : 'ink'} help={false} />{#if x.status === 'done' || x.status === 'failed'}<span class="faint">{plural(Math.round(x.wall_seconds), 'second', 'seconds')}</span>{/if}</div></div>
             {/each}
           </div>
-          <p class="note-s">{r.roles.length} roles, {r.steps_live.length} steps, {usd2(r.cost_usd)} in all. Every role is part of the agent: none of them can sign or move money.</p>
+          <p class="note-s">Four checkers, all part of the agent. None can sign or move money. Cost so far: {usd2(r.cost_usd)}.</p>
         {:else if tab === 'plans'}
-          <div class="opt-h"><span>Option<Help label="Option" /></span><span>The sale</span><span>{sym ?? 'Token'} share after</span></div>
+          <div class="opt-h"><span>Sale<Help label="Option" /></span><span>The sale</span><span>{sym ?? 'Token'} share after</span></div>
           <div class="opts">
             {#each r.plans as p (p.id)}
               {@const pp = p as PlanFull}
               <div class="opt pick" role="button" tabindex="0" aria-pressed={selPlan === p.id} onclick={() => (selPlan = selPlan === p.id ? null : p.id)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (selPlan = selPlan === p.id ? null : p.id, e.preventDefault())}>
-                <div class="om"><div class="on"><b>{p.label}</b>Sell {num(p.sell_amount)} {p.sell_symbol}</div><StatusPill text={p.id === r.chosen_plan_id ? 'Chosen' : 'Not chosen'} kind={p.id === r.chosen_plan_id ? 'ok' : 'ink'} icon={p.id === r.chosen_plan_id ? 'check' : 'minus'} help={false} />{#if !p.within_caps && pp.refused_reason}<p>{plain(pp.refused_reason)}</p>{/if}</div>
-                <div class="oc"><p><b>{usd(p.sell_usd)}</b>{pp.pool_share != null ? `, ${pct(pp.pool_share)} of the pool's depth.` : '.'}{pp.price_impact_pct != null ? ` Moves the price ${pp.price_impact_pct.toFixed(1)}%.` : ''}</p></div>
+                <div class="om"><div class="on"><b>{planName(p)}</b>Sell {num(p.sell_amount)} {p.sell_symbol}</div><StatusPill text={p.id === r.chosen_plan_id ? 'Chosen' : 'Not chosen'} kind={p.id === r.chosen_plan_id ? 'ok' : 'ink'} icon={p.id === r.chosen_plan_id ? 'check' : 'minus'} help={false} />{#if !p.within_caps && pp.refused_reason}<p>{plain(pp.refused_reason)}</p>{/if}</div>
+                <div class="oc"><p>Sells <b>{usd(p.sell_usd)}</b> of {p.sell_symbol}.{pp.price_impact_pct != null ? ` The sale itself would push ${p.sell_symbol}'s price down about ${pct(pp.price_impact_pct / 100)}.` : ''}</p></div>
                 <div class="oc"><p><b>{pct(p.reading_after)}</b>{line && p.reading_after > line.threshold ? '. Stays over its limit.' : '. Inside your limit.'}</p></div>
               </div>
             {/each}
           </div>
-          <p class="note-s">Code worked out these sizes from stored prices and pool depth. The agent may pick one or decline. It cannot change a size.</p>
+          <div class="opt"><div class="om"><div class="on"><b>Do nothing</b>Sell nothing</div><StatusPill text={r.decision === 'decline' ? 'Chosen' : 'Not chosen'} kind={r.decision === 'decline' ? 'ok' : 'ink'} icon={r.decision === 'decline' ? 'check' : 'minus'} help={false} /></div>
+              <div class="oc"><p>"{line ? ruleName(line) : 'The rule'}" stays broken. Kept as what the track record compares against.</p></div>
+              <div class="oc"><p><b>{line?.reading?.value != null ? pct(line.reading.value) : ''}</b>. Stays over its limit.</p></div></div>
+          <p class="note-s">Mandate works these sizes out from prices and how much trading the market can take. The agent may pick one or propose nothing. It cannot change a size.</p>
         {:else}
           <div class="steps">
             {#each ['market', 'token', 'challenger', 'memo'] as role (role)}
               {@const ss = roleSteps(role)}
               {@const ro = r.roles.find((x) => x.role === role)}
-              <div class="sg"><div class="sgh"><b>{NAMES[role]}</b><span>{ss.length} steps{ro ? ` · ${ro.wall_seconds} s · ${usd2(ro.cost_usd)}` : ''}</span></div>
+              <div class="sg"><div class="sgh"><b>{NAMES[role]}</b><span>{plural(ss.length, 'step', 'steps')}{ro && ss.length ? ` · ${plural(Math.round(ro.wall_seconds), 'second', 'seconds')} · ${usd2(ro.cost_usd)}` : ''}</span></div>
                 {#if ss.length}
                   {#each ss as s (s.id)}
                     <div class="srow pick" tabindex="0" role="button" aria-expanded={openStep.has(s.id)} onclick={() => toggleStep(s.id)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (toggleStep(s.id), e.preventDefault())}>
-                      <span class="t">{hms(s.started_at)}</span><span class="d">{TOOLS[s.tool] ?? s.tool.replace(/_/g, ' ')}{#if !s.ok} <StatusPill text={s.refused_reason ? 'Refused' : 'No answer'} kind="warn" help={false} />{/if}</span><span class="r">{(s.ms / 1000).toFixed(1)} s</span><span class="r"></span><span class="cv"><Icon name={openStep.has(s.id) ? 'up' : 'down'} /></span>
+                      <span class="t">{hms(s.started_at)}</span><span class="d">{TOOLS[s.tool] ?? s.tool.replace(/_/g, ' ')}{#if !s.ok} <StatusPill text={s.refused_reason ? 'Refused' : 'No answer'} kind="warn" help={false} />{/if}</span><span class="r">{(s.ms / 1000).toFixed(1)} seconds</span><span class="r"></span><span class="cv"><Icon name={openStep.has(s.id) ? 'up' : 'down'} /></span>
                     </div>
                     {#if openStep.has(s.id)}<div class="sx"><p>{plain(s.refused_reason ?? s.result_excerpt ?? 'No answer was kept.')}</p></div>{/if}
                   {/each}
-                {:else}<div class="srow"><span class="t"></span><span class="d faint">{ro?.status === 'failed' ? 'Did not finish.' : 'Not started yet.'}</span></div>{/if}
+                {:else}<div class="srow"><span class="t"></span><span class="d faint">{ro?.status === 'failed' ? 'Did not finish.' : 'Not started.'}</span></div>{/if}
               </div>
             {/each}
           </div>
-          <p class="note-s">Select a step to open it. Tool answers are shown as they came back.</p>
+          <p class="note-s">Select a step to see what the agent read.</p>
         {/if}
       </div>
     </Stage>
@@ -223,11 +241,11 @@
             {#if TW >= 480 || k === stage}<text x={8 + i * gap} y="38" class="tm{k === stage ? ' tb' : ''}" text-anchor={i === 0 ? 'start' : i === 4 ? 'end' : 'middle'} style={k > stage ? 'fill:var(--ink-faint)' : ''}>{t}</text>{/if}
           {/each}
         </svg>
-        <div class="trk-l"><span>{TW < 480 ? `Stage ${stage} of 5: ` : ''}{STAGES[stage - 1]}{stopped ? ', stopped here' : ''}</span>{#if filed && need}<StatusPill text="Waiting for {need} more signature{need === 1 ? '' : 's'}" kind="pen" icon="pen" />{:else if prop?.status === 'not_filed'}<StatusPill text="Not sent to Squads" kind="ink" icon="minus" />{/if}</div>
+        <div class="trk-l"><span>{stageLine(stage)}{stopped ? ', stopped here' : ''}</span>{#if filed && need}<StatusPill text="Waiting for {need} more signature{need === 1 ? '' : 's'}" kind="pen" icon="pen" />{:else if prop?.status === 'not_filed'}<StatusPill text="Not proposed" kind="ink" icon="minus" help={false} />{/if}</div>
       </div></div></section>
       <section class="sheet" aria-label="Next"><div class="bar"><span>Next<Help label="Next" /></span></div><div class="pad" style="display:grid;gap:12px">
-        {#if filed}<p class="muted">The fix waits for {need} more signature{need === 1 ? '' : 's'} in Squads. Signing happens there, never in Mandate.</p><div><a class="btn alt" href="/t/{team.id}/cases/{r.id}/proposal">See the fix to sign</a></div>
-        {:else if prop?.status === 'not_filed'}<p class="muted">The agent chose a fix, but it was not sent to Squads: {plain(prop.sentence).replace(/^Not filed\.\s*/, '').toLowerCase()} Nothing was signed or sent.</p><div><a class="btn alt" href="/t/{team.id}/cases">All problems</a></div>
+        {#if filed}<p class="muted">The fix waits for {need} more signature{need === 1 ? '' : 's'} in Squads. Signers approve or reject it there, never in Mandate.</p><div><a class="btn alt" href="/t/{team.id}/cases/{r.id}/proposal">See the fix to sign</a></div>
+        {:else if prop?.status === 'not_filed'}<p class="muted">Mandate chose a fix but did not propose it. {plain(prop.sentence)} Nothing was signed or moved.</p><div><a class="btn alt" href="/t/{team.id}/cases">All problems</a></div>
         {:else}<p class="muted">{plain(r.sentence)}</p><div><a class="btn alt" href="/t/{team.id}/cases">All problems</a></div>{/if}
       </div></section>
     </div></div>
@@ -236,11 +254,11 @@
 
 {#snippet note()}
   {#if r?.memo}
-    <div class="memo"><div class="memo-h"><h3>The agent's note<Help label="The agent's note" /></h3><span>Written {r.finished_at ? `at ${hhmm(r.finished_at)} ` : ''}from the claims that survived</span></div>
+    <div class="memo"><div class="memo-h"><h3>The agent's note<Help label="The agent's note" /></h3><span>Written {r.finished_at ? `at ${hhmm(r.finished_at)} ` : ''}from the findings that held up</span></div>
       <div class="memo-g">{#each r.memo.paragraphs as p, i (i)}<div class="para"><span class="pn">{i + 1}</span><div><h3>{p.heading}</h3><p><FactText text={p.text} {facts} /></p></div></div>{/each}</div>
       {#if r.number_check}
-        {#if r.number_check.ok}<div class="ncheck"><StatusPill text="Numbers checked" kind="ok" icon="check" /><span>All {r.number_check.checked} numbers in the note match a stored source.</span></div>
-        {:else}<div class="ncheck bad"><StatusPill text="Not checked out" icon="cross" /><div><b>{r.number_check.unsourced.length} numbers in the note have no source.</b> So the agent stopped and proposed nothing.<ul>{#each r.number_check.unsourced as u (u)}<li>"{u}" has no source.</li>{/each}</ul></div></div>{/if}
+        {#if r.number_check.ok}<div class="ncheck"><StatusPill text="Numbers checked" kind="ok" icon="check" /><span>All {r.number_check.checked} numbers in the note match a source Mandate kept.</span></div>
+        {:else}<div class="ncheck bad"><StatusPill text="Numbers without a source" icon="cross" help={false} /><div><b>{r.number_check.unsourced.length} numbers in the note have no source.</b> So the agent stopped and proposed nothing.<ul>{#each r.number_check.unsourced as u (u)}<li>"{u}" has no source.</li>{/each}</ul></div></div>{/if}
       {/if}
       {#if r.memo.gaps?.length}<p class="note-s">{r.memo.gaps.map((g) => plain(g)).join(' ')}</p>{/if}
     </div>
@@ -252,23 +270,23 @@
   <div class="sure" role="img" aria-label={scored ? `How sure the agent is: ${Math.round(r?.score_total ?? 0)} of 100.` : 'Not scored yet'}>
     <div><div class="lab">How sure the agent is<Help label="How sure the agent is" /></div><div class="sv">{#if scored}{Math.round(r?.score_total ?? 0)}<small> of 100</small>{:else}<small>Not scored yet</small>{/if}</div></div>
     <div class="sb"><svg viewBox="0 0 260 12" width="260" height="12" aria-hidden="true"><rect x="0" y="1" width="260" height="10" rx="5" class="z-st" />{#if scored}<rect x="0" y="1" width={(Math.min(100, r?.score_total ?? 0) / 100) * 260} height="10" rx="5" class="i-a" />{/if}</svg>
-      <p>{scored ? `${weak} weakened and ${thrown} thrown out. ${challengerDone ? '' : 'The challenger did not finish, so no claim was tested.'}` : 'Scored after the challenger has read every claim.'}</p></div>
+      <p>{scored ? `${weak} weakened and ${thrown} thrown out.${challengerDone ? '' : ' The case for doing nothing was not finished, so no finding was tested.'}` : 'Shown once every finding has been checked.'}</p></div>
   </div>
   <div class="claims">
     {#each ['market', 'token'] as role (role)}
       {@const l = claims.filter((c) => c.role === role && (showDropped || fate(c).text !== 'Thrown out'))}
       {#if l.length}
-        <div class="grp">{NAMES[role]} <span>{l.length} claim{l.length === 1 ? '' : 's'}</span></div>
+        <div class="grp">{NAMES[role]} <span>{plural(l.length, 'finding', 'findings')}</span></div>
         {#each l as c (c.id)}
           {@const f = fate(c)}
           {@const a = attackOf(c)}
-          <div class="cl pick" class:drop={f.text === 'Thrown out'} role="button" tabindex="0" aria-pressed={selClaim === c.id} aria-label="Claim {claims.indexOf(c) + 1} by the {NAMES[c.role]?.toLowerCase()}. {f.text}" onclick={(e) => !(e.target as Element).closest('.fig') && (selClaim = selClaim === c.id ? null : c.id)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && !(e.target as Element).closest('.fig') && (selClaim = selClaim === c.id ? null : c.id, e.preventDefault())}>
-            <span class="n">{claims.indexOf(c) + 1}</span><div class="tx"><p class="ct"><FactText text={c.text} {facts} /></p>{#if a}<p class="rep"><span>Challenger:</span> <FactText text={a.reason} {facts} /></p>{/if}</div><span class="fg"></span><span class="pl"><StatusPill text={f.text} kind={f.kind} icon={f.icon} help={false} /></span>
+          <div class="cl pick" class:drop={f.text === 'Thrown out'} role="button" tabindex="0" aria-pressed={selClaim === c.id} aria-label="Finding {claims.indexOf(c) + 1}, {NAMES[c.role]?.toLowerCase()}. {f.text}" onclick={(e) => !(e.target as Element).closest('.fig') && (selClaim = selClaim === c.id ? null : c.id)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && !(e.target as Element).closest('.fig') && (selClaim = selClaim === c.id ? null : c.id, e.preventDefault())}>
+            <span class="n">{claims.indexOf(c) + 1}</span><div class="tx"><p class="ct"><FactText text={c.text} {facts} /></p>{#if a}<p class="rep"><span>The case against:</span> <FactText text={a.reason} {facts} /></p>{/if}</div><span class="fg"></span><span class="pl"><StatusPill text={f.text} kind={f.kind} icon={f.icon} help={false} /></span>
           </div>
         {/each}
       {/if}
     {/each}
-    {#if !claims.length}<p class="muted">{st === 'running' ? 'The claims are still being written.' : 'No claims were written.'}</p>{/if}
+    {#if !claims.length}<p class="muted">{st === 'running' ? 'The findings are still being written.' : st === 'queued' ? 'No findings yet. Mandate has not started.' : 'No findings were written.'}</p>{/if}
   </div>
 {/snippet}
 
@@ -276,15 +294,15 @@
   {#if claimP}
     {@const f = fate(claimP)}
     {@const a = attackOf(claimP)}
-    <div><div class="lab">By the {NAMES[claimP.role]?.toLowerCase() ?? 'agent'}</div><p class="say" style="font-size:17px;line-height:1.4;margin-top:4px;{f.text === 'Thrown out' ? 'text-decoration:line-through;text-decoration-color:var(--stamp)' : ''}"><FactText text={claimP.text} {facts} /></p></div>
+    <div><div class="lab">{NAMES[claimP.role] ?? 'The agent'}</div><p class="say" style="font-size:17px;line-height:1.4;margin-top:4px;{f.text === 'Thrown out' ? 'text-decoration:line-through;text-decoration-color:var(--stamp)' : ''}"><FactText text={claimP.text} {facts} /></p></div>
     <div><StatusPill text={f.text} kind={f.kind} icon={f.icon} /></div>
-    {#if a}<div class="pq"><div class="lab">The challenger replied</div><p><FactText text={a.reason} {facts} /></p></div>{/if}
+    {#if a}<div class="pq"><div class="lab">The case against</div><p><FactText text={a.reason} {facts} /></p></div>{/if}
     <div><div class="lab">Numbers under it</div>
-      {#if claimP.fact_ids.length}<dl class="kv" style="margin-top:4px">{#each claimP.fact_ids as fid (fid)}<dt>{facts[String(fid)]?.label ?? 'A stored figure'}</dt><dd><Fig id={fid} text={facts[String(fid)]?.display ?? 'Open'} /></dd>{/each}</dl>
-      {:else}<p class="muted" style="margin-top:4px">None. No stored number supports it.</p>{/if}</div>
+      {#if claimP.fact_ids.length}<dl class="kv" style="margin-top:4px">{#each claimP.fact_ids as fid (fid)}<dt>{facts[String(fid)]?.label ?? 'A figure Mandate kept'}</dt><dd><Fig id={fid} text={facts[String(fid)]?.display ?? 'Open'} /></dd>{/each}</dl>
+      {:else}<p class="muted" style="margin-top:4px">None. No figure Mandate kept supports it.</p>{/if}</div>
     <button class="btn alt sm" onclick={() => (selClaim = null)}><Icon name="left" />Back</button>
   {:else if planP}
     <p class="say">{plain(planP.sentence).replace(/ in pool [1-9A-HJ-NP-Za-km-z]{32,44}/, ' in the deepest pool')}</p>
-    <dl class="kv"><dt>Sells</dt><dd>{num(planP.sell_amount)} {planP.sell_symbol} ({usd(planP.sell_usd)})</dd>{#if planP.pool_share != null}<dt>Share of the pool's depth</dt><dd>{pct(planP.pool_share)}</dd>{/if}{#if planP.price_impact_pct != null}<dt>Price moves</dt><dd>{planP.price_impact_pct.toFixed(1)}%</dd>{/if}{#if planP.volume_share != null}<dt>Share of a day's trading</dt><dd>{pct(planP.volume_share)}</dd>{/if}<dt>{planP.sell_symbol} share after</dt><dd>{pct(planP.reading_after)} (limit {limitTxt})</dd></dl>
+    <dl class="kv"><dt>Sells</dt><dd>{num(planP.sell_amount)} {planP.sell_symbol} ({usd(planP.sell_usd)})</dd>{#if planP.pool_share != null}<dt>Share of what the deepest pool holds</dt><dd>{pct(planP.pool_share)}</dd>{/if}{#if planP.price_impact_pct != null}<dt>Pushes the price down about</dt><dd>{pct(planP.price_impact_pct / 100)}</dd>{/if}{#if planP.volume_share != null}<dt>Share of a day's trading</dt><dd>{pct(planP.volume_share)}</dd>{/if}<dt>{planP.sell_symbol} share after</dt><dd>{pct(planP.reading_after)} (limit {limitTxt})</dd></dl>
   {/if}
 {/snippet}
