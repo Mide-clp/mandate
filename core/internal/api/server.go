@@ -59,10 +59,14 @@ type Server struct {
 
 	// InternalToken returns the worker's bearer token, read at each use.
 	InternalToken func() string
+	// RecordInternal, when set, is a file every internal exchange is
+	// appended to (recording the replayed investigation).
+	RecordInternal string
 
-	running        sync.Map // team id → struct{}: a check is running
-	publicRoutes   []func(*http.ServeMux)
-	internalRoutes []func(*http.ServeMux)
+	running         sync.Map // team id → struct{}: a check is running
+	internalHandler http.Handler
+	publicRoutes    []func(*http.ServeMux)
+	internalRoutes  []func(*http.ServeMux)
 }
 
 // Limits used by the routes (fair use, PRODUCT-PRINCIPLES).
@@ -293,8 +297,13 @@ func (s *Server) Handler() http.Handler {
 	for _, reg := range s.internalRoutes {
 		reg(internal)
 	}
+	var ih http.Handler = internal
+	if s.RecordInternal != "" {
+		ih = recordInternal(s.RecordInternal, internal)
+	}
+	s.internalHandler = ih
 	top := http.NewServeMux()
-	top.Handle("/internal/", s.internalAuth(internal))
+	top.Handle("/internal/", s.internalAuth(ih))
 	top.Handle("/", s.Guard.Middleware(mux))
 	return top
 }
@@ -385,3 +394,7 @@ func (s *Server) deleteMe(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"sentence": "Your sessions and sign-in records are deleted."})
 }
+
+// Internal is the worker's routes without the token check, for the replay
+// player inside the core. Call Handler first.
+func (s *Server) Internal() http.Handler { return s.internalHandler }
