@@ -63,7 +63,7 @@ func (s *Service) StartDraft(ctx context.Context, team store.Team) (int64, strin
 		if err := s.Store.AddDraftClauses(ctx, team.ID, id, clauseRows(d, in)); err != nil {
 			return id, "", err
 		}
-		_, _ = s.Store.Emit(ctx, team.ID, "draft_ready", fmt.Sprintf("draft:%d", id), "A policy draft computed from the treasury is ready.")
+		_, _ = s.Store.Emit(ctx, team.ID, "draft_ready", fmt.Sprintf("draft:%d", id), "Suggested rules, worked out from the treasury, are ready.")
 		return id, d.Status, nil
 	}
 	if halted, why := s.Store.Halted(ctx, team.ID, "investigate"); halted {
@@ -84,11 +84,11 @@ func (s *Service) StartDraft(ctx context.Context, team store.Team) (int64, strin
 	if err != nil {
 		return 0, "", err
 	}
-	id, err := s.Store.NewDraft(ctx, team.ID, "drafting", draft.SourceAgent, dg, "The agent is drafting a policy from the treasury.", now)
+	id, err := s.Store.NewDraft(ctx, team.ID, "drafting", draft.SourceAgent, dg, "The agent is suggesting rules from the treasury.", now)
 	if err != nil {
 		return 0, "", err
 	}
-	_, _ = s.Store.Emit(ctx, team.ID, "draft_started", fmt.Sprintf("draft:%d", id), "The agent is drafting a policy from the treasury.")
+	_, _ = s.Store.Emit(ctx, team.ID, "draft_started", fmt.Sprintf("draft:%d", id), "The agent is suggesting rules from the treasury.")
 	return id, "drafting", nil
 }
 
@@ -167,7 +167,7 @@ func (s *Service) AnswerDraft(ctx context.Context, teamID, draftID int64, clause
 		if len(e) > 500 {
 			e = e[:500]
 		}
-		out := draft.Draft{Source: draft.SourceAgent, Status: "failed", Sentence: "The draft did not finish: " + e}
+		out := draft.Draft{Source: draft.SourceAgent, Status: "failed", Sentence: "The suggested rules did not finish: " + e}
 		return out, s.Store.FinishDraft(ctx, teamID, draftID, "failed", out.Sentence, mp, cost, e, nil)
 	}
 	var in measures.Inputs
@@ -342,6 +342,17 @@ func (s *Service) adopt(ctx context.Context, team store.Team, adopted []LineInpu
 		return nil, err
 	}
 	_, _ = s.Store.Emit(ctx, team.ID, "policy_saved", fmt.Sprintf("policy:%d", p.Version),
-		fmt.Sprintf("Policy version %d is in force, with %d adopted from the draft.", p.Version, len(adopted)))
+		fmt.Sprintf("Your rules changed: %s from the suggestions.", adoptedWords(len(adopted))))
 	return &p, nil
+}
+
+// adoptedWords: "1 rule taken", "3 rules taken", "none taken".
+func adoptedWords(n int) string {
+	switch n {
+	case 0:
+		return "none taken"
+	case 1:
+		return "1 rule taken"
+	}
+	return fmt.Sprintf("%d rules taken", n)
 }

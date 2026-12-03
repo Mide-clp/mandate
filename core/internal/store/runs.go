@@ -8,6 +8,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/mide-clp/mandate/internal/sizing"
 )
 
 // Roles of an investigation, in order.
@@ -93,10 +95,14 @@ func (s *Store) CreateRun(ctx context.Context, n NewRun) (int64, error) {
 
 // PlanRow is one sized plan as stored.
 type PlanRow struct {
-	ID             int64    `json:"id"`
-	RunID          *int64   `json:"-"`
-	BreachID       *int64   `json:"-"`
-	Label          string   `json:"label"`
+	ID       int64  `json:"id"`
+	RunID    *int64 `json:"-"`
+	BreachID *int64 `json:"-"`
+	Label    string `json:"label"`
+	// Name is the plan as a person names it: "Full sale", "Largest sale
+	// allowed", "Half of that" (sizing.PlanName). Worked out on read, not
+	// stored.
+	Name           string   `json:"name"`
 	Kind           string   `json:"kind"`
 	SellMint       string   `json:"sell_mint"`
 	SellSymbol     string   `json:"sell_symbol"`
@@ -168,7 +174,27 @@ func (s *Store) Plans(ctx context.Context, teamID, runID int64) ([]PlanRow, erro
 	if err != nil {
 		return nil, err
 	}
-	return scanPlans(rows)
+	ps, err := scanPlans(rows)
+	if err != nil {
+		return nil, err
+	}
+	namePlans(ps)
+	return ps, nil
+}
+
+// namePlans names a run's plans from their labels: A is the full sale; when
+// the full sale was too big, B is the largest sale allowed and C half of it,
+// else B is half of the full sale.
+func namePlans(ps []PlanRow) {
+	fullFits := true
+	for _, p := range ps {
+		if p.Label == "A" {
+			fullFits = p.WithinCaps
+		}
+	}
+	for i := range ps {
+		ps[i].Name = sizing.PlanName(ps[i].Label, fullFits)
+	}
 }
 
 // Plan returns one plan.
@@ -184,7 +210,18 @@ func (s *Store) Plan(ctx context.Context, teamID, planID int64) (PlanRow, error)
 	if len(ps) == 0 {
 		return PlanRow{}, ErrNotFound
 	}
-	return ps[0], nil
+	p := ps[0]
+	p.Name = sizing.PlanName(p.Label, true)
+	if p.Label == "B" && p.RunID != nil {
+		if sib, err := s.Plans(ctx, teamID, *p.RunID); err == nil {
+			for _, x := range sib {
+				if x.ID == p.ID {
+					p.Name = x.Name
+				}
+			}
+		}
+	}
+	return p, nil
 }
 
 // RunRow is a run's own columns.

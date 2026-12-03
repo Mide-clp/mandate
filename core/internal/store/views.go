@@ -235,7 +235,9 @@ type EventRow struct {
 func (s *Store) Events(ctx context.Context, teamID, after int64, limit int) ([]EventRow, error) {
 	q := `select id, kind, ref, sentence, at from mandate.event where team_id = $1 and id > $2 order by id limit $3`
 	if after < 0 {
-		q = `select id, kind, ref, sentence, at from mandate.event where team_id = $1 and $2 < 0 order by id desc limit $3`
+		// The newest first by when each thing happened, so events written
+		// with their own time (a replayed check) sort by that time.
+		q = `select id, kind, ref, sentence, at from mandate.event where team_id = $1 and $2 < 0 order by at desc, id desc limit $3`
 	}
 	rows, err := s.Pool.Query(ctx, q, teamID, after, limit)
 	if err != nil {

@@ -59,9 +59,9 @@ func (s *Server) getEvents(w http.ResponseWriter, r *http.Request, c Ctx) {
 }
 
 var partHelp = []struct{ part, label, help string }{
-	{"watch", "Watch", "The hourly check of the policy and the treasury review."},
-	{"investigate", "Investigate", "The AI look that starts when a rule marked act is broken."},
-	{"propose", "Propose", "Filing proposals in Squads. Signers still decide every one."},
+	{"watch", "Checks", "The hourly check of your rules and the closer looks at the treasury."},
+	{"investigate", "Looking into problems", "The agent looks into a rule that is broken and set to act."},
+	{"propose", "Proposing fixes", "Proposing fixes in Squads. Signers still approve or reject every one."},
 }
 
 func (s *Server) controls(ctx context.Context, teamID int64) (map[string]any, error) {
@@ -174,7 +174,7 @@ func (s *Server) controls(ctx context.Context, teamID int64) (map[string]any, er
 		"costs": map[string]any{"today_usd": today, "month_usd": month, "daily_budget_usd": dailyAI, "step": string(step),
 			"step_sentence": budgetsteps.Sentence(step, limits), "by_role": byRole, "by_day": byDay,
 			"avg_per_run_usd": avg, "runs_counted": runsCounted,
-			"note": "Costs are priced when each call is made, from the dated price table the worker carries."},
+			"note": "Each AI cost is worked out when the work is done, from the AI provider's prices on that date."},
 		"model_policy_version": mpv,
 	}, nil
 }
@@ -182,19 +182,19 @@ func (s *Server) controls(ctx context.Context, teamID int64) (map[string]any, er
 func roleLabel(role string) string {
 	switch role {
 	case "market":
-		return "Market analyst"
+		return "Market checker"
 	case "token":
-		return "Token analyst"
+		return "Token checker"
 	case "challenger":
-		return "Challenger"
+		return "Doubter"
 	case "memo":
-		return "Memo writer"
+		return "Note writer"
 	case "reviewer":
-		return "Vault reviewer"
+		return "Closer look"
 	case "drafter":
-		return "Policy drafter"
+		return "Suggested rules"
 	case "case":
-		return "Replayed cases"
+		return "Practice runs"
 	}
 	return role
 }
@@ -278,10 +278,10 @@ func (s *Server) putControl(w http.ResponseWriter, r *http.Request, c Ctx) {
 		if in.DailyAIUSD != nil && !set("daily_ai_usd", *in.DailyAIUSD, "The daily AI budget was changed.") {
 			return
 		}
-		if in.MaxProposals != nil && !set("max_proposals_per_day", *in.MaxProposals, "The most proposals a day was changed.") {
+		if in.MaxProposals != nil && !set("max_proposals_per_day", *in.MaxProposals, "The most fixes a day was changed.") {
 			return
 		}
-		if in.MaxProposalUSD != nil && !set("max_proposal_usd", *in.MaxProposalUSD, "The largest single proposal was changed.") {
+		if in.MaxProposalUSD != nil && !set("max_proposal_usd", *in.MaxProposalUSD, "The largest single fix was changed.") {
 			return
 		}
 		if in.TradingAccount != nil && !set("trading_account", *in.TradingAccount, "The trading account was changed.") {
@@ -310,9 +310,9 @@ const MaxLiveMovePct = 50.0
 // liveSentence says what the live move setting does (F18).
 func liveSentence(pct float64) string {
 	if pct <= 0 {
-		return "Live checks are off: a sharp move waits for the next hourly check."
+		return "Early checks are off: a sharp price move waits for the next hourly check."
 	}
-	return "A move of " + strconv.FormatFloat(pct, 'f', -1, 64) + "% or more on a holding since the last check starts a check at once, at most once an hour."
+	return "If a token you hold moves " + strconv.FormatFloat(pct, 'f', -1, 64) + "% or more since the last check, Mandate checks again straight away, at most once an hour."
 }
 
 // base58Address reports whether s has the shape of a Solana address: 32 to
@@ -361,9 +361,9 @@ func (s *Server) putKill(w http.ResponseWriter, r *http.Request, c Ctx) {
 		internalError(w, err)
 		return
 	}
-	sentence := "Everything is stopped. Nothing is checked, investigated or proposed until it is resumed."
+	sentence := "Everything is stopped. Mandate checks nothing, looks into no problem and proposes nothing until it is turned back on."
 	if !*in.On {
-		sentence = "Everything is resumed."
+		sentence = "Everything is turned back on."
 	}
 	s.emitControl(r.Context(), c, "control:everything", sentence)
 	s.getKill(w, r, c)

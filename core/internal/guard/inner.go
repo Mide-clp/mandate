@@ -34,17 +34,17 @@ const (
 func CheckInner(m *wallet.Message, t Transfer) Result {
 	refuse := func(reason, sentence string, d map[string]any) Result { return fail(StepInner, reason, sentence, d) }
 	if m == nil {
-		return refuse(RefuseInstruction, "There is no vault transaction to check.", nil)
+		return refuse(RefuseInstruction, "There is no Squads transaction to check.", nil)
 	}
 	if err := t.Validate(); err != nil {
 		return refuse(RefuseInstruction, "The plan is incomplete, so the transaction cannot be checked.", map[string]any{"error": err.Error()})
 	}
 	if m.FeePayer() != t.Vault {
-		return refuse(RefuseFeePayer, "The transaction is not paid for by the vault.",
+		return refuse(RefuseFeePayer, "The transaction is not paid for by the treasury.",
 			map[string]any{"fee_payer": m.FeePayer().String(), "vault": t.Vault.String()})
 	}
 	if m.Header.NumRequiredSignatures != 1 {
-		return refuse(RefuseSigners, "The transaction needs a signature from someone other than the vault.",
+		return refuse(RefuseSigners, "The transaction needs a signature from someone other than the treasury.",
 			map[string]any{"required_signers": m.Header.NumRequiredSignatures})
 	}
 	if len(m.Lookups) > 0 {
@@ -61,7 +61,7 @@ func CheckInner(m *wallet.Message, t Transfer) Result {
 			dst, err = t.DestAccount()
 		}
 		if err != nil {
-			return refuse(RefuseInstruction, "The vault's or the destination's token account could not be worked out.", map[string]any{"error": err.Error()})
+			return refuse(RefuseInstruction, "The treasury's or the destination's token account could not be worked out.", map[string]any{"error": err.Error()})
 		}
 	}
 	transfers, limits, prices, creates := 0, 0, 0, 0
@@ -121,7 +121,7 @@ func CheckInner(m *wallet.Message, t Transfer) Result {
 				}
 				s, mint, d, auth := acct(ix, 0), acct(ix, 1), acct(ix, 2), acct(ix, 3)
 				if auth != t.Vault || s != src {
-					return refuse(RefuseTransferOut, "The token transfer does not come from the vault's own account.",
+					return refuse(RefuseTransferOut, "The token transfer does not come from the treasury's own account.",
 						at(map[string]any{"source": s.String(), "authority": auth.String(), "want_source": src.String()}))
 				}
 				if mint != t.Mint {
@@ -141,7 +141,7 @@ func CheckInner(m *wallet.Message, t Transfer) Result {
 			case tokSetAuthority:
 				return refuse(RefuseAuthority, "The transaction changes who controls a token account or mint.", at(nil))
 			case tokApprove, tokApproveChecked:
-				return refuse(RefuseAuthority, "The transaction lets someone else spend the vault's tokens.", at(nil))
+				return refuse(RefuseAuthority, "The transaction lets someone else spend the treasury's tokens.", at(nil))
 			case tokTransfer:
 				return refuse(RefuseTransferOut, "The transaction uses an unchecked token transfer, whose token cannot be proven.", at(nil))
 			case tokCloseAccount:
@@ -163,7 +163,7 @@ func CheckInner(m *wallet.Message, t Transfer) Result {
 					at(map[string]any{"owner": owner.String(), "account": ata.String()}))
 			}
 			if payer != t.Vault {
-				return refuse(RefuseInstruction, "The token account creation is not paid by the vault.", at(nil))
+				return refuse(RefuseInstruction, "The token account creation is not paid by the treasury.", at(nil))
 			}
 			if creates++; creates > 1 || transfers > 0 {
 				return refuse(RefuseInstruction, "The token account creation is repeated or comes after the transfer.", at(nil))
@@ -180,7 +180,7 @@ func CheckInner(m *wallet.Message, t Transfer) Result {
 	if !t.Native {
 		d["mint"], d["source_account"], d["destination_account"] = t.Mint.String(), src.String(), dst.String()
 	}
-	return pass(StepInner, fmt.Sprintf("The transaction moves %s from the vault to %s and nothing else.", t.Words(), t.destLabel()), d)
+	return pass(StepInner, fmt.Sprintf("The transaction moves %s from the treasury to %s and nothing else.", t.Words(), t.destLabel()), d)
 }
 
 func acct(ix wallet.Instruction, i int) wallet.PublicKey {

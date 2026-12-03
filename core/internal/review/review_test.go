@@ -88,14 +88,14 @@ func TestValidate(t *testing.T) {
 		refused string
 		summary string
 	}{
-		{"good reply is done", d, good, StatusDone, "", "Reviewed 2 holdings: 1 to look closer, 1 nothing to do."},
-		{"outside the set", d, []Item{{Mint: mintA, Instruction: "buy"}, good[1]}, StatusHeld, "is not one of nothing", "The review is held: 1 instruction was refused."},
+		{"good reply is done", d, good, StatusDone, "", "Looked closer at 2 tokens: 1 to look closer, 1 nothing to do."},
+		{"outside the set", d, []Item{{Mint: mintA, Instruction: "buy"}, good[1]}, StatusHeld, "is not one of nothing", "The closer look is held back: 1 suggestion was refused."},
 		{"look closer at slow", slow, good, StatusHeld, "not allowed at the slow spending step", ""},
 		{"mint not in vault", d, append(good, Item{Mint: "ZZZZ9999PlaceholderMint99999999999999999999", Instruction: Watch}), StatusHeld, "not a holding in the vault", ""},
 		{"duplicate mint", d, append(good, Item{Mint: mintA, Instruction: Watch}), StatusHeld, "already has an instruction", ""},
 		{"missing holding", d, good[:1], StatusHeld, "gave no instruction for USDX", ""},
 		{"fact not in digest", d, []Item{{Mint: mintA, Instruction: Watch, FactIDs: []int64{99}}, good[1]}, StatusHeld, "fact 99", ""},
-		{"unsourced number", d, []Item{{Mint: mintA, Instruction: Watch, Note: "ORBT fell 23% this week."}, good[1]}, StatusHeld, "", "The review is held: 1 number has no stored fact."},
+		{"unsourced number", d, []Item{{Mint: mintA, Instruction: Watch, Note: "ORBT fell 23% this week."}, good[1]}, StatusHeld, "", "The closer look is held back: 1 number has no source."},
 		{"token not in digest", d, []Item{{Mint: mintA, Instruction: Watch, Note: "Read {fact:77}."}, good[1]}, StatusHeld, "", ""},
 	}
 	for _, c := range cases {
@@ -140,17 +140,17 @@ func TestWakes(t *testing.T) {
 		text  string
 	}{
 		{"nothing changed", last, 0, nil, ""},
-		{"price up 9%", Marks{Holdings: []HoldingMark{{Mint: mintA, Symbol: "ORBT", PriceUSD: f(0.545)}}}, 0, []WakeKind{PriceMove}, "ORBT rose 9% since the last review, from $0.5 to $0.545, more than the 8% that starts a review."},
+		{"price up 9%", Marks{Holdings: []HoldingMark{{Mint: mintA, Symbol: "ORBT", PriceUSD: f(0.545)}}}, 0, []WakeKind{PriceMove}, "ORBT rose 9% since the last closer look, from $0.5 to $0.545, more than the 8% move that starts one."},
 		{"price up 7% is quiet", Marks{Holdings: []HoldingMark{{Mint: mintA, PriceUSD: f(0.535)}}}, 0, nil, ""},
 		{"setting of 5% wakes on 7%", Marks{Holdings: []HoldingMark{{Mint: mintA, PriceUSD: f(0.535)}}}, 5, []WakeKind{PriceMove}, ""},
 		{"price down 10%", Marks{Holdings: []HoldingMark{{Mint: mintA, Symbol: "ORBT", PriceUSD: f(0.45)}}}, 0, []WakeKind{PriceMove}, "ORBT fell 10%"},
 		{"missing price is quiet", Marks{Holdings: []HoldingMark{{Mint: mintA}}}, 0, nil, ""},
 		{"pool fell by 40%", Marks{Holdings: []HoldingMark{{Mint: mintA, Symbol: "ORBT", PoolDepthUSD: f(72000)}}}, 0, []WakeKind{PoolThinned}, "fell from $120,000 to $72,000"},
 		{"pool fell by 30% is quiet", Marks{Holdings: []HoldingMark{{Mint: mintA, PoolDepthUSD: f(84000)}}}, 0, nil, ""},
-		{"mint authority appeared", Marks{Holdings: []HoldingMark{{Mint: mintA, Symbol: "ORBT", MintAuthority: s("Auth1111PlaceholderKey1111111111111111111"), FreezeAuthority: s("")}}}, 0, []WakeKind{AuthorityChanged}, "from none to a live key"},
+		{"mint authority appeared", Marks{Holdings: []HoldingMark{{Mint: mintA, Symbol: "ORBT", MintAuthority: s("Auth1111PlaceholderKey1111111111111111111"), FreezeAuthority: s("")}}}, 0, []WakeKind{AuthorityChanged}, "from nobody to someone"},
 		{"authority not read is quiet", Marks{Holdings: []HoldingMark{{Mint: mintA}}}, 0, nil, ""},
-		{"clause turned tripping", Marks{Lines: []LineMark{{Number: 1, State: "tripping", Sentence: "Read 52%."}, {Number: 2, State: "breached"}}}, 0, []WakeKind{ClauseTripping}, "A rule turned tripping since the last review: Read 52%."},
-		{"proposal executed", Marks{Executed: []int64{11, 12}}, 0, []WakeKind{ProposalExecuted}, "A fix the agent proposed was executed since the last review."},
+		{"clause turned tripping", Marks{Lines: []LineMark{{Number: 1, State: "tripping", Sentence: "Read 52%."}, {Number: 2, State: "breached"}}}, 0, []WakeKind{ClauseTripping}, "A rule went outside its limit since the last closer look: Read 52%."},
+		{"proposal executed", Marks{Executed: []int64{11, 12}}, 0, []WakeKind{ProposalExecuted}, "A fix the agent proposed was carried out since the last closer look."},
 		{"order by kind", Marks{Holdings: []HoldingMark{{Mint: mintA, PriceUSD: f(0.6)}}, Executed: []int64{12}}, 0, []WakeKind{ProposalExecuted, PriceMove}, ""},
 	}
 	for _, c := range cases {

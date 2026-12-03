@@ -67,6 +67,10 @@ type LineOutcome struct {
 	State    string   `json:"state"`
 	Value    *float64 `json:"value"`
 	Sentence string   `json:"sentence"`
+	// TripCount and Needed: how many checks in a row it has been outside
+	// its limit, of how many it takes to be broken.
+	TripCount int `json:"trip_count"`
+	Needed    int `json:"needed"`
 }
 
 func (r *Runner) now() time.Time {
@@ -108,7 +112,7 @@ func (r *Runner) Run(ctx context.Context, team store.Team, trigger string) (Outc
 	if err != nil {
 		out.Status = "failed"
 		_ = s.FinishCheck(ctx, checkID, "failed", nil, err.Error(), r.now())
-		_, _ = s.Emit(ctx, team.ID, "check_failed", fmt.Sprintf("check:%d", checkID), "The check could not finish: "+err.Error())
+		_, _ = s.EmitAt(ctx, team.ID, "check_failed", fmt.Sprintf("check:%d", checkID), "The check could not finish: "+err.Error(), r.now())
 		return out, err
 	}
 	return out, nil
@@ -162,7 +166,7 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 		}
 	}
 	if t.Status == "not_found" {
-		return Outcome{}, errors.New("the multisig account was not found")
+		return Outcome{}, errors.New("your Squads was not found on Solana")
 	}
 
 	// 2. The vault's balances.
@@ -304,7 +308,7 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 	}
 	var totalFact int64
 	if v.TotalUSD != nil {
-		if totalFact, err = s.AddDerived(ctx, sc, store.Derived{Name: "total_usd", Label: "Vault total", Subject: t.Vault, SubjectLabel: "Vault",
+		if totalFact, err = s.AddDerived(ctx, sc, store.Derived{Name: "total_usd", Label: "Treasury total", Subject: t.Vault, SubjectLabel: "Treasury",
 			Unit: "usd", Value: v.TotalUSD, Formula: v.Formula, Worked: v.Worked, Parents: v.FactIDs, At: now}); err != nil {
 			return Outcome{}, err
 		}
@@ -323,8 +327,8 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 	if hasPolicy && pol.MonthlyBurnUSD > 0 {
 		b := pol.MonthlyBurnUSD
 		in.MonthlyBurnUSD = &b
-		id, err := s.AddDerived(ctx, sc, store.Derived{Name: "monthly_burn_usd", Label: "Monthly spending (declared)", Subject: "policy",
-			SubjectLabel: "Policy", Unit: "usd", Value: &b, Source: "declared", Formula: "declared in the policy", At: now})
+		id, err := s.AddDerived(ctx, sc, store.Derived{Name: "monthly_burn_usd", Label: "Monthly spending (set by your team)", Subject: "policy",
+			SubjectLabel: "Your rules", Unit: "usd", Value: &b, Source: "declared", Formula: "set by your team", At: now})
 		if err != nil {
 			return Outcome{}, err
 		}
@@ -373,8 +377,8 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 		if err := s.FinishCheck(ctx, checkID, "done", &snapID, "", r.now()); err != nil {
 			return Outcome{}, err
 		}
-		_, _ = s.Emit(ctx, team.ID, "check_done", fmt.Sprintf("check:%d", checkID), "Read the treasury. There is no policy yet.")
-		return Outcome{Status: "done", Reason: "There is no policy yet, so only the treasury was read.", TotalUSD: v.TotalUSD, Vault: v}, nil
+		_, _ = s.EmitAt(ctx, team.ID, "check_done", fmt.Sprintf("check:%d", checkID), "Read the treasury. There are no rules yet.", now)
+		return Outcome{Status: "done", Reason: "There are no rules yet, so only the treasury was read.", TotalUSD: v.TotalUSD, Vault: v}, nil
 	}
 
 	// 6. Each clause: measure, monitor, reading, breach.
@@ -406,7 +410,8 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 			Compared: ev.Compared, Counted: ev.Counted, FactIDs: ids, Sentence: ev.Sentence, Events: evs, At: now}); err != nil {
 			return out, err
 		}
-		out.Lines = append(out.Lines, LineOutcome{Number: l.Number, Metric: l.Metric, State: ev.State.State, Value: res.Value, Sentence: ev.Sentence})
+		out.Lines = append(out.Lines, LineOutcome{Number: l.Number, Metric: l.Metric, State: ev.State.State, Value: res.Value, Sentence: ev.Sentence,
+			TripCount: ev.State.TripCount, Needed: max(l.ConsecutiveChecks, 1)})
 		// F31: every reading is observed; only a change to breached writes a
 		// message, so a clause that stays breached sends one.
 		if _, err := s.FireMessage(ctx, team.ID, messages.ClauseState, lineRef(l), ev.State.State,
@@ -414,14 +419,14 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 			return out, err
 		}
 		for _, e := range ev.Events {
-			_, _ = s.Emit(ctx, team.ID, "line_"+e.Kind, fmt.Sprintf("line:%d", l.ID), fmt.Sprintf("%s: %s", capFirst(reading.Quoted(l.Metric)), ev.Sentence))
+			_, _ = s.EmitAt(ctx, team.ID, "line_"+e.Kind, fmt.Sprintf("line:%d", l.ID), ev.Sentence, now)
 		}
 		if ev.State.State == monitor.Holding && l.State != monitor.Holding {
 			if id, err := s.CloseRecovered(ctx, team.ID, l.ID, now); err != nil {
 				return out, err
 			} else if id != 0 {
-				_, _ = s.Emit(ctx, team.ID, "breach_closed", fmt.Sprintf("breach:%d", id),
-					fmt.Sprintf("%s holds again, so the problem is closed.", capFirst(reading.Quoted(l.Metric))))
+				_, _ = s.EmitAt(ctx, team.ID, "breach_closed", fmt.Sprintf("breach:%d", id),
+					fmt.Sprintf("%s holds again, so the problem is closed.", capFirst(reading.Quoted(l.Metric))), now)
 			}
 		}
 		if ev.State.State == monitor.Breached && l.Severity == "act" {
@@ -431,15 +436,15 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 			}
 			if isNew {
 				out.Breaches = append(out.Breaches, id)
-				_, _ = s.Emit(ctx, team.ID, "breach_opened", fmt.Sprintf("breach:%d", id),
-					fmt.Sprintf("%s is broken. The agent looks into it.", capFirst(reading.Quoted(l.Metric))))
+				_, _ = s.EmitAt(ctx, team.ID, "breach_opened", fmt.Sprintf("breach:%d", id),
+					brokenSentence(l), now)
 			}
 		}
 	}
 	if err := s.FinishCheck(ctx, checkID, "done", &snapID, "", r.now()); err != nil {
 		return out, err
 	}
-	_, _ = s.Emit(ctx, team.ID, "check_done", fmt.Sprintf("check:%d", checkID), "Checked the policy: "+summary(out.Lines))
+	_, _ = s.EmitAt(ctx, team.ID, "check_done", fmt.Sprintf("check:%d", checkID), summary(out.Lines), now)
 	return out, nil
 }
 
@@ -449,7 +454,7 @@ func (r *Runner) safety(ctx context.Context, sc store.Scope, mint, symbol string
 	if native {
 		chain.OK = true
 	} else if m, err := r.Chain.Mint(ctx, mint); err != nil {
-		chain.Err = "the chain did not answer"
+		chain.Err = "Solana did not answer"
 	} else if m.Exists {
 		chain.OK = true
 		if m.MintAuthority {
@@ -496,28 +501,47 @@ func metricLabel(k string) string {
 	return k
 }
 
+// summary is the check's line on the timeline: "Checked your rules: 4
+// hold, 1 is broken." / "Checked your rules: 4 hold, 1 is outside its
+// limit (check 1 of 3)."
 func summary(ls []LineOutcome) string {
+	if len(ls) == 0 {
+		return "Read the treasury. There are no rules yet."
+	}
 	count := map[string]int{}
+	var trip LineOutcome
 	for _, l := range ls {
 		count[l.State]++
-	}
-	var parts []string
-	for _, st := range []string{monitor.Holding, monitor.Tripping, monitor.Breached, monitor.Unevaluable} {
-		if count[st] > 0 {
-			w := st
-			switch st {
-			case monitor.Unevaluable:
-				w = "could not check"
-			case monitor.Breached:
-				w = "broken"
-			}
-			parts = append(parts, fmt.Sprintf("%d %s", count[st], w))
+		if l.State == monitor.Tripping {
+			trip = l
 		}
 	}
-	if len(parts) == 0 {
-		return "no rules."
+	var parts []string
+	if n := count[monitor.Holding]; n > 0 {
+		if n == 1 {
+			parts = append(parts, "1 holds")
+		} else {
+			parts = append(parts, fmt.Sprintf("%d hold", n))
+		}
 	}
-	return strings.Join(parts, ", ") + "."
+	if n := count[monitor.Tripping]; n == 1 {
+		p := "1 is outside its limit"
+		if trip.Needed > 1 && trip.TripCount > 0 {
+			p += fmt.Sprintf(" (check %d of %d)", trip.TripCount, trip.Needed)
+		}
+		parts = append(parts, p)
+	} else if n > 1 {
+		parts = append(parts, fmt.Sprintf("%d are outside their limits", n))
+	}
+	if n := count[monitor.Breached]; n == 1 {
+		parts = append(parts, "1 is broken")
+	} else if n > 1 {
+		parts = append(parts, fmt.Sprintf("%d are broken", n))
+	}
+	if n := count[monitor.Unevaluable]; n > 0 {
+		parts = append(parts, fmt.Sprintf("%d could not be checked", n))
+	}
+	return "Checked your rules: " + strings.Join(parts, ", ") + "."
 }
 
 func money(p *float64) string {
@@ -549,4 +573,33 @@ func capFirst(s string) string {
 		return s
 	}
 	return strings.ToUpper(s[:1]) + s[1:]
+}
+
+// brokenSentence is the timeline's line when a rule breaks: ""No token too
+// big" is broken: outside its 40% limit on 3 checks in a row."
+func brokenSentence(l store.Line) string {
+	name := capFirst(reading.Quoted(l.Metric))
+	n := max(l.ConsecutiveChecks, 1)
+	unit := l.Unit
+	if unit == "" {
+		unit = reading.MetricUnit(l.Metric, "")
+	}
+	limit := reading.Value(l.Threshold, unit)
+	noun := "limit"
+	if reading.Floor(l.Op) {
+		noun = "minimum"
+	}
+	var where string
+	switch {
+	case l.Metric == "authority_live" && l.Threshold == 0:
+		where = "outside its limit of none allowed"
+	case unit == "share" || unit == "percent" || unit == "usd":
+		where = fmt.Sprintf("outside its %s %s", limit, noun)
+	default:
+		where = fmt.Sprintf("outside its %s of %s", noun, limit)
+	}
+	if n == 1 {
+		return fmt.Sprintf("%s is broken: %s.", name, where)
+	}
+	return fmt.Sprintf("%s is broken: %s on %d checks in a row.", name, where, n)
 }

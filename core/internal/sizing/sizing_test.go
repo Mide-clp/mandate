@@ -47,14 +47,23 @@ func TestStepWhenFullFixDoesNotFit(t *testing.T) {
 		t.Fatalf("plans %+v", r.Plans)
 	}
 	b := r.Plans[1]
-	if b.Label != "B" || math.Abs(b.PoolShare-0.02) > 1e-9 || r.CapLimit != "2% of pool depth" {
+	if b.Label != "B" || math.Abs(b.PoolShare-0.02) > 1e-9 || r.CapLimit != "2% of what the pool holds" {
 		t.Errorf("plan B %+v, cap %s", b, r.CapLimit)
 	}
 	if b.RestoresLine || b.Step != 1 || b.Steps < 2 || *b.ReadingAfter < 0.49 || *b.ReadingAfter > 0.5 {
 		t.Errorf("plan B step %d of %d after %v", b.Step, b.Steps, *b.ReadingAfter)
 	}
-	if !strings.Contains(b.Sentence, "still outside the limit of 40%: step 1 of") {
+	if !strings.Contains(b.Sentence, "still outside the 40% limit: sale 1 of") {
 		t.Errorf("plan B sentence %q", b.Sentence)
+	}
+	if want := "Sells $59,600 of ORBT. The sale itself would push ORBT's price down about 4.1%."; !strings.HasPrefix(b.Sentence, want) {
+		t.Errorf("plan B sentence %q, want it to open %q", b.Sentence, want)
+	}
+	if b.Name != "Largest sale allowed" || r.Plans[0].Name != "Full sale" || r.Plans[2].Name != "Half of that" {
+		t.Errorf("names %q, %q, %q", r.Plans[0].Name, b.Name, r.Plans[2].Name)
+	}
+	if !strings.HasPrefix(r.Plans[0].RefusedReason, "Too big: this sale is $") || !strings.Contains(r.Plans[0].RefusedReason, ", and your limit for one fix is $59,600.") {
+		t.Errorf("refused %q", r.Plans[0].RefusedReason)
 	}
 	if b.PriceImpactPct <= 0 || b.PriceImpactPct > 5 {
 		t.Errorf("impact %v", b.PriceImpactPct)
@@ -96,11 +105,11 @@ func TestNoPlan(t *testing.T) {
 		edit   func(*Input)
 		reason string
 	}{
-		{"thin pool", func(in *Input) { in.Pool.DepthUSD = 4000 }, "the largest trade allowed by 2% of pool depth is $80, under the $100 smallest trade."},
-		{"no volume", func(in *Input) { in.Pool.Volume24hUSD = 0 }, "the largest trade allowed by 10% of 24-hour volume is $0, under the $100 smallest trade."},
-		{"no proposal cap", func(in *Input) { in.Caps.MaxUSD = 0 }, "the largest trade allowed by the cap per proposal is $0, under the $100 smallest trade."},
-		{"inside", func(in *Input) { in.Threshold = 0.6 }, "the rule reads inside its limit, so no trade is needed."},
-		{"other measure", func(in *Input) { in.Metric = "days_to_exit" }, "the agent sizes trades only for runway and the largest position, and Days to exit has no trade that restores it."},
+		{"thin pool", func(in *Input) { in.Pool.DepthUSD = 4000 }, "the largest sale allowed (2% of what the pool holds) is $80, under the smallest sale worth proposing, $100."},
+		{"no volume", func(in *Input) { in.Pool.Volume24hUSD = 0 }, "the largest sale allowed (10% of a day's trading) is $0, under the smallest sale worth proposing, $100."},
+		{"no proposal cap", func(in *Input) { in.Caps.MaxUSD = 0 }, "the largest sale allowed (your limit for one fix) is $0, under the smallest sale worth proposing, $100."},
+		{"inside", func(in *Input) { in.Threshold = 0.6 }, "the rule is inside its limit, so no sale is needed."},
+		{"other measure", func(in *Input) { in.Metric = "days_to_exit" }, "sales are sized only for \"Runway\" and \"No token too big\", and \"Can sell within a week\" has no sale that brings it back inside its limit."},
 	}
 	for _, c := range cases {
 		in := orbtInput()

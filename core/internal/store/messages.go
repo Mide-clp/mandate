@@ -77,7 +77,7 @@ func insertMessage(ctx context.Context, tx pgx.Tx, teamID int64, kind, ref, sent
 		teamID, kind, ref, sentence, link, at).Scan(&id); err != nil {
 		return err
 	}
-	_, err := insertEvent(ctx, tx, teamID, MessageEvent, fmt.Sprintf("message:%d", id), sentence)
+	_, err := insertEvent(ctx, tx, teamID, MessageEvent, fmt.Sprintf("message:%d", id), sentence, at)
 	return err
 }
 

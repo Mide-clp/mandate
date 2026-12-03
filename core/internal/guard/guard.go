@@ -117,7 +117,7 @@ func (t Transfer) Validate() error {
 	case !t.Native && t.TokenProgram != wallet.TokenProgram && t.TokenProgram != wallet.Token2022Program:
 		return errors.New("guard: token program is neither SPL Token nor Token-2022")
 	case t.Destination == t.Vault:
-		return errors.New("guard: destination is the vault")
+		return errors.New("guard: destination is the treasury")
 	}
 	return nil
 }

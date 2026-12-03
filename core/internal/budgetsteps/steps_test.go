@@ -59,10 +59,10 @@ func TestEffectsOf(t *testing.T) {
 
 func TestSentence(t *testing.T) {
 	cases := map[Step]string{
-		Normal:   "Reviews run on their usual schedule.",
-		Slow:     "90% of today's AI budget is spent, so reviews run at half their usual pace and do not look closer.",
-		WakeOnly: "97% of today's AI budget is spent, so a review runs only when something in the vault changes.",
-		Off:      "Today's AI budget is spent, so no review runs until 00:00.",
+		Normal:   "Closer looks run on their usual schedule.",
+		Slow:     "90% of the daily AI budget is spent, so closer looks run at half their usual pace and go no deeper.",
+		WakeOnly: "97% of the daily AI budget is spent, so a closer look runs only when something in the treasury changes.",
+		Off:      "The daily AI budget is spent, so no closer look runs until 00:00 UTC.",
 	}
 	for s, want := range cases {
 		if got := Sentence(s, lim); got != want {
@@ -83,15 +83,15 @@ func TestReserve(t *testing.T) {
 		{"normal review", 1, Request{CallReview, Scheduled, 0.2}, true, Normal, ""},
 		{"crossing into slow reports slow", 8.9, Request{CallReview, Scheduled, 0.2}, true, Slow, ""},
 		{"slow allows a scheduled review", 9.1, Request{CallReview, Scheduled, 0.1}, true, Slow, ""},
-		{"slow refuses look closer", 9.1, Request{CallLookCloser, "", 0.1}, false, Slow, "do not look closer"},
-		{"wake only refuses a scheduled review", 9.8, Request{CallReview, Scheduled, 0.05}, false, WakeOnly, "Only a review started by a change"},
+		{"slow refuses look closer", 9.1, Request{CallLookCloser, "", 0.1}, false, Slow, "go no deeper"},
+		{"wake only refuses a scheduled review", 9.8, Request{CallReview, Scheduled, 0.05}, false, WakeOnly, "runs only when something in the treasury changes"},
 		{"wake only allows a wake review", 9.8, Request{CallReview, Wake, 0.05}, true, WakeOnly, ""},
-		{"wake only refuses a draft", 9.8, Request{CallDraft, "", 0.05}, false, WakeOnly, "draft waits"},
+		{"wake only refuses a draft", 9.8, Request{CallDraft, "", 0.05}, false, WakeOnly, "Suggested rules wait"},
 		{"wake only allows an investigation", 9.8, Request{CallInvestigation, "", 0.05}, true, WakeOnly, ""},
 		{"off refuses everything", 10, Request{CallReview, Wake, 0.01}, false, Off, "budget is spent"},
 		{"over the line refuses and reads off", 9.8, Request{CallReview, Wake, 0.5}, false, Off, "over the $10.00 daily budget"},
-		{"over call max", 1, Request{CallReview, Scheduled, 1.5}, false, Normal, "allowed for one call"},
-		{"case may not reach slow", 8.5, Request{CallCase, "", 0.6}, false, Normal, "replayed case"},
+		{"over call max", 1, Request{CallReview, Scheduled, 1.5}, false, Normal, "allowed for one piece of work"},
+		{"case may not reach slow", 8.5, Request{CallCase, "", 0.6}, false, Normal, "practice run"},
 		{"case under slow", 5, Request{CallCase, "", 0.6}, true, Normal, ""},
 		{"unknown call", 1, Request{"chat", "", 0.1}, false, Normal, "not one Mandate makes"},
 		{"negative estimate", 1, Request{CallReview, Scheduled, -1}, false, Normal, "not a number"},

@@ -108,31 +108,31 @@ func proposalSentence(p store.ProposalRow, threshold int) string {
 	}
 	reason := ""
 	if p.NotFiledReason != nil {
-		reason = " " + *p.NotFiledReason
+		reason = " " + notProposedWhy(*p.NotFiledReason)
 	}
 	switch p.Status {
 	case "drafted":
-		return "Passed its checks; being filed in Squads."
+		return "Passed its safety checks; being proposed in Squads."
 	case "guard_failed":
-		return "Refused by a check before filing; nothing was sent." + reason
+		return "Not proposed: a safety check failed. Nothing was signed or moved." + reason
 	case "not_filed":
-		return "Not filed." + reason
+		return "Not proposed." + reason
 	case "held":
-		return "Held before filing." + reason
+		return "Held back before it was proposed." + reason
 	case "filed":
-		return fmt.Sprintf("Filed in Squads%s; %d of %d approvals.", idx, p.Approvals, threshold)
+		return fmt.Sprintf("Proposed in Squads%s; %d of %d signatures so far.", idx, p.Approvals, threshold)
 	case "approved":
-		return fmt.Sprintf("Approved by %d of %d signers; waits to be executed.", p.Approvals, threshold)
+		return fmt.Sprintf("Approved by %d of %d signers; waits to be carried out.", p.Approvals, threshold)
 	case "executed":
-		return "Executed by the signers."
+		return "Carried out by the signers."
 	case "rejected":
 		return "Rejected by the signers in Squads."
 	case "cancelled":
 		return "Cancelled; Mandate no longer tracks it."
 	case "expired":
-		return "Expired without enough approvals."
+		return "Expired without enough signatures."
 	case "failed":
-		return "Passed its checks but could not be filed." + reason
+		return "Passed its safety checks but could not be proposed." + reason
 	}
 	return ""
 }
@@ -226,7 +226,7 @@ func (pr *proposalRoutes) act(w http.ResponseWriter, r *http.Request, c Ctx, do 
 			problem(w, http.StatusConflict, "not_open", "This proposal is closed, so there is nothing to do with it.")
 			return
 		}
-		problem(w, http.StatusBadGateway, "not_reached", "The proposal's state could not be read just now. Try again in a minute.")
+		problem(w, http.StatusBadGateway, "not_reached", "The fix's state in Squads could not be read. Try again in a minute.")
 		return
 	}
 	out, err := pr.detail(r, c, id)
@@ -238,17 +238,17 @@ func (pr *proposalRoutes) act(w http.ResponseWriter, r *http.Request, c Ctx, do 
 }
 
 var proposalSteps = []struct{ step, label string }{
-	{"inner_inspection", "What the vault would do"},
-	{"simulation", "Simulation"},
+	{"inner_inspection", "What the treasury would do"},
+	{"simulation", "Test run"},
 	{"price_check", "Price"},
 	{"outer_inspection", "What the agent signs"},
 }
 
 var proposalEventWords = map[string]string{
-	"not_filed": "Not filed.", "guard_failed": "A check refused it; nothing was sent.", "checked": "All four checks passed.",
-	"failed": "It could not be filed.", "filed": "The agent filed it in Squads.", "approved": "The signers approved it.",
-	"executed": "The signers executed it.", "rejected": "The signers rejected it.", "cancelled": "Cancelled; Mandate stopped tracking it.",
-	"expired": "It expired.", "checked_again": "The policy was checked again.", "check_failed": "The check after execution did not run.",
+	"not_filed": "Not proposed.", "guard_failed": "Not proposed: a safety check failed.", "checked": "All four safety checks passed.",
+	"failed": "It could not be proposed.", "filed": "The agent proposed it in Squads.", "approved": "The signers approved it.",
+	"executed": "The signers carried it out.", "rejected": "The signers rejected it.", "cancelled": "Cancelled; Mandate stopped tracking it.",
+	"expired": "It expired.", "checked_again": "Mandate checked your rules again.", "check_failed": "The check after it was carried out did not run.",
 }
 
 func (pr *proposalRoutes) detail(r *http.Request, c Ctx, id int64) (map[string]any, error) {
@@ -307,10 +307,10 @@ func (pr *proposalRoutes) detail(r *http.Request, c Ctx, id int64) (map[string]a
 	out["lifecycle"], out["plan"] = lifecycle, plan
 
 	out["terms"] = []map[string]any{
-		{"n": 1, "heading": "What the vault does", "text": p.Title, "fact_ids": []int64{}},
+		{"n": 1, "heading": "What the treasury does", "text": p.Title, "fact_ids": []int64{}},
 		{"n": 2, "heading": "Why", "text": p.Reason, "fact_ids": p.Evidence},
 		{"n": 3, "heading": "If nobody acts", "text": p.IfIgnored, "fact_ids": []int64{}},
-		{"n": 4, "heading": "Expiry", "text": "Mandate stops waiting for votes on " + p.ExpiresAt.UTC().Format("Monday 2 January 2006 at 15:04 UTC") + ".",
+		{"n": 4, "heading": "Expiry", "text": "Mandate stops waiting for signatures on " + p.ExpiresAt.UTC().Format("Monday 2 January 2006 at 15:04 UTC") + ".",
 			"fact_ids": []int64{}},
 	}
 
@@ -364,11 +364,18 @@ func (pr *proposalRoutes) detail(r *http.Request, c Ctx, id int64) (map[string]a
 func proposalSignature(p store.ProposalRow, threshold int) string {
 	switch p.Status {
 	case "filed", "approved":
-		return fmt.Sprintf("The agent filed this fix, and may only propose. It needs %d signers to approve it in Squads.", threshold)
+		return fmt.Sprintf("The agent proposed this fix and can never sign. It needs %d signers to approve it in Squads.", threshold)
 	case "executed":
-		return "The agent filed this fix and the multisig's signers executed it."
+		return "The agent proposed this fix and your signers carried it out."
 	case "not_filed", "guard_failed", "failed", "held":
-		return "The agent wrote this fix and did not file it; nothing was sent to Squads."
+		return "The agent wrote this fix and did not propose it; nothing went to Squads."
 	}
 	return "The agent wrote this fix."
+}
+
+// notProposedWhy says why a fix was not proposed in the app's words: the
+// filing package's "Filing is off." reads "Proposing is switched off in
+// Controls."
+func notProposedWhy(r string) string {
+	return strings.ReplaceAll(r, filing.FilingOff, "Proposing is switched off in Controls.")
 }

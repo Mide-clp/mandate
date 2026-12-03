@@ -125,23 +125,23 @@ func Wakes(last, now Marks, movePct float64) []Wake {
 					dir = "fell"
 				}
 				out = append(out, Wake{Kind: PriceMove, Mint: &mint, Sentence: fmt.Sprintf(
-					"%s %s %s since the last review, from %s to %s, more than the %s that starts a review.",
+					"%s %s %s since the last closer look, from %s to %s, more than the %s move that starts one.",
 					name, dir, reading.Value(math.Abs(move), "percent"), reading.Money(*p.PriceUSD), reading.Money(*h.PriceUSD), reading.Value(movePct, "percent"))})
 			}
 		}
 		if p.PoolDepthUSD != nil && h.PoolDepthUSD != nil && *p.PoolDepthUSD > 0 &&
 			*h.PoolDepthUSD < *p.PoolDepthUSD*(1-ThinFraction) {
 			out = append(out, Wake{Kind: PoolThinned, Mint: &mint, Sentence: fmt.Sprintf(
-				"The depth of %s's pool fell from %s to %s since the last review, by more than a third.",
+				"What %s's pool holds fell from %s to %s since the last closer look, by more than a third.",
 				name, reading.Money(*p.PoolDepthUSD), reading.Money(*h.PoolDepthUSD))})
 		}
 		for _, a := range []struct {
 			what       string
 			before, at *string
-		}{{"mint authority", p.MintAuthority, h.MintAuthority}, {"freeze authority", p.FreezeAuthority, h.FreezeAuthority}} {
+		}{{"create more of", p.MintAuthority, h.MintAuthority}, {"freeze", p.FreezeAuthority, h.FreezeAuthority}} {
 			if a.before != nil && a.at != nil && *a.before != *a.at {
 				out = append(out, Wake{Kind: AuthorityChanged, Mint: &mint, Sentence: fmt.Sprintf(
-					"The %s of %s changed since the last review, from %s to %s.", a.what, name, authority(*a.before), authority(*a.at))})
+					"Who can %s %s changed since the last closer look, from %s to %s.", a.what, name, authority(*a.before), authority(*a.at))})
 			}
 		}
 	}
@@ -151,20 +151,20 @@ func Wakes(last, now Marks, movePct float64) []Wake {
 	}
 	for _, l := range now.Lines {
 		if (l.State == "tripping" || l.State == "breached") && prevLine[l.Number] != "tripping" && prevLine[l.Number] != "breached" {
-			state := l.State
-			if state == "breached" {
-				state = "broken"
+			state := "went outside its limit"
+			if l.State == "breached" {
+				state = "broke"
 			}
-			s := fmt.Sprintf("A rule turned %s since the last review.", state)
+			s := fmt.Sprintf("A rule %s since the last closer look.", state)
 			if l.Sentence != "" {
-				s = fmt.Sprintf("A rule turned %s since the last review: %s", state, l.Sentence)
+				s = fmt.Sprintf("A rule %s since the last closer look: %s", state, l.Sentence)
 			}
 			out = append(out, Wake{Kind: ClauseTripping, Sentence: s})
 		}
 	}
 	for _, id := range now.Executed {
 		if !slices.Contains(last.Executed, id) {
-			out = append(out, Wake{Kind: ProposalExecuted, Sentence: "A fix the agent proposed was executed since the last review."})
+			out = append(out, Wake{Kind: ProposalExecuted, Sentence: "A fix the agent proposed was carried out since the last closer look."})
 		}
 	}
 	slices.SortStableFunc(out, func(a, b Wake) int {
@@ -185,9 +185,9 @@ func deref(s *string) string {
 
 func authority(a string) string {
 	if a == "" {
-		return "none"
+		return "nobody"
 	}
-	return "a live key"
+	return "someone"
 }
 
 // Primary is the wake a review names when several wait: the first in
@@ -236,17 +236,17 @@ func Next(lastStart *time.Time, now time.Time, step budgetsteps.Step, base time.
 	switch {
 	case g.Stopped:
 		t.DropWakes = true
-		t.Reason = "Stop everything is on, so no review runs."
+		t.Reason = "Stop everything is on, so no closer look runs."
 		return t
 	case g.WatchPaused:
 		t.DropWakes = true
-		t.Reason = "Watch is paused, so no review runs."
+		t.Reason = "Checks are paused, so no closer look runs."
 		return t
 	case !eff.Calls:
 		t.Reason = budgetsteps.Sentence(step, budgetsteps.Limits{})
 		return t
 	case g.InFlight:
-		t.Reason = "A review is already running; anything that changes meanwhile joins the next one."
+		t.Reason = "A closer look is already running; anything that changes meanwhile joins the next one."
 		return t
 	case len(wakes) > 0 && eff.Wakes:
 		t.Start, t.Trigger, t.Wake = true, budgetsteps.Wake, Primary(wakes)
@@ -257,13 +257,13 @@ func Next(lastStart *time.Time, now time.Time, step budgetsteps.Step, base time.
 		return t
 	case lastStart == nil:
 		t.Start, t.Trigger = true, budgetsteps.Boot
-		t.Reason = "No review has run yet, so the first one starts now."
+		t.Reason = "No closer look has run yet, so the first one starts."
 		return t
 	case !now.Before(t.Due):
 		t.Start, t.Trigger = true, budgetsteps.Scheduled
-		t.Reason = fmt.Sprintf("The scheduled review came due at %s.", reading.When(t.Due))
+		t.Reason = fmt.Sprintf("The next closer look came due at %s UTC.", reading.When(t.Due))
 		return t
 	}
-	t.Reason = fmt.Sprintf("The next review is due at %s.", reading.When(t.Due))
+	t.Reason = fmt.Sprintf("The next closer look is due at %s UTC.", reading.When(t.Due))
 	return t
 }

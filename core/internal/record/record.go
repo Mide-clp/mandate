@@ -133,7 +133,7 @@ func Compute(m Memo, horizon int, in Inputs, now time.Time) (Grade, error) {
 	r, okR := in.Readings.At(due, Tolerance)
 	if !okR {
 		g.Status = NoPrice
-		g.Sentence = fmt.Sprintf("The %d-day grade could not be made: %s has no reading near %s. It is tried again tomorrow.", horizon, reading.Quoted(m.Metric), reading.Day(due))
+		g.Sentence = fmt.Sprintf("The %d-day grade could not be made: Mandate could not check %s near %s. It tries again the next day.", horizon, reading.Quoted(m.Metric), reading.Day(due))
 		return g, ErrNoReading
 	}
 	inside, _ := reading.Holds(m.Op, r, m.Threshold)

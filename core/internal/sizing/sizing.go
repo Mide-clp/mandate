@@ -78,8 +78,11 @@ type Input struct {
 
 // Plan is one sized trade.
 type Plan struct {
-	Label          string   `json:"label"` // A, B, C
-	Kind           string   `json:"kind"`  // swap
+	Label string `json:"label"` // A, B, C: an id, never shown
+	// Name is how a person names the plan: "Full sale", "Largest sale
+	// allowed", "Half of that".
+	Name           string   `json:"name"`
+	Kind           string   `json:"kind"` // swap
 	SellMint       string   `json:"sell_mint"`
 	SellSymbol     string   `json:"sell_symbol"`
 	BuyMint        string   `json:"buy_mint"`
@@ -220,13 +223,13 @@ func Size(in Input) Result {
 	res := Result{Plans: []Plan{}}
 	no := func(reason string) Result {
 		res.NoPlan, res.Reason = true, reason
-		res.Sentence = "No plan: " + reason
+		res.Sentence = "No fix: " + reason
 		return res
 	}
 	switch in.Metric {
 	case "largest_position_share", "runway_months":
 	default:
-		return no(fmt.Sprintf("the agent sizes trades only for runway and the largest position, and %s has no trade that restores it.", reading.MetricLabel(in.Metric)))
+		return no(fmt.Sprintf("sales are sized only for \"Runway\" and \"No token too big\", and %s has no sale that brings it back inside its limit.", reading.Quoted(in.Metric)))
 	}
 	switch {
 	case in.Sell.PriceUSD <= 0 || in.Buy.PriceUSD <= 0:
@@ -234,12 +237,12 @@ func Size(in Input) Result {
 	case in.Sell.ValueUSD <= 0:
 		return no("the treasury holds no " + in.Sell.Symbol + " to sell.")
 	case in.Metric == "largest_position_share" && in.TotalUSD <= 0:
-		return no("the treasury has no priced total.")
+		return no("no token in the treasury has a price.")
 	case in.Metric == "runway_months" && in.MonthlyBurnUSD <= 0:
-		return no("no monthly spend is declared.")
+		return no("no monthly spending is set.")
 	}
 	if in.restores(in.reading()) {
-		return no("the rule reads inside its limit, so no trade is needed.")
+		return no("the rule is inside its limit, so no sale is needed.")
 	}
 
 	fullUSD, fixable := in.full()
@@ -250,10 +253,10 @@ func Size(in Input) Result {
 		name string
 	}
 	caps := []capT{
-		{in.Caps.MaxPoolShare * in.Pool.DepthUSD, fmt.Sprintf("%s of pool depth", reading.Value(in.Caps.MaxPoolShare, "share"))},
-		{in.Caps.MaxVolumeShare * in.Pool.Volume24hUSD, fmt.Sprintf("%s of 24-hour volume", reading.Value(in.Caps.MaxVolumeShare, "share"))},
-		{in.Caps.MaxUSD, "the cap per proposal"},
-		{in.Sell.ValueUSD, "the whole holding"},
+		{in.Caps.MaxPoolShare * in.Pool.DepthUSD, fmt.Sprintf("%s of what the pool holds", reading.Value(in.Caps.MaxPoolShare, "share"))},
+		{in.Caps.MaxVolumeShare * in.Pool.Volume24hUSD, fmt.Sprintf("%s of a day's trading", reading.Value(in.Caps.MaxVolumeShare, "share"))},
+		{in.Caps.MaxUSD, "your limit for one fix"},
+		{in.Sell.ValueUSD, "all of it"},
 	}
 	bind := caps[0]
 	for _, c := range caps[1:] {
@@ -263,7 +266,7 @@ func Size(in Input) Result {
 	}
 	res.CapUSD, res.CapLimit = bind.usd, bind.name
 	if bind.usd < in.Caps.MinUSD {
-		return no(fmt.Sprintf("the largest trade allowed by %s is %s, under the %s smallest trade.", bind.name, money(bind.usd), money(in.Caps.MinUSD)))
+		return no(fmt.Sprintf("the largest sale allowed (%s) is %s, under the smallest sale worth proposing, %s.", bind.name, money(bind.usd), money(in.Caps.MinUSD)))
 	}
 
 	steps := func(usd float64) int {
@@ -282,9 +285,9 @@ func Size(in Input) Result {
 		refused := in.plan(fullUSD, 1, 1, false)
 		refused.WithinCaps = false
 		if !fixable {
-			refused.RefusedReason = fmt.Sprintf("Selling all of the %s would not restore the rule.", in.Sell.Symbol)
+			refused.RefusedReason = fmt.Sprintf("Selling all of the %s would not bring the rule back inside its limit.", in.Sell.Symbol)
 		} else {
-			refused.RefusedReason = fmt.Sprintf("The full fix sells %s, more than %s (%s).", money(fullUSD), bind.name, money(bind.usd))
+			refused.RefusedReason = fmt.Sprintf("Too big: this sale is %s, and your limit for one fix is %s.", money(fullUSD), money(bind.usd))
 		}
 		refused.Sentence = refused.RefusedReason
 		res.Plans = append(res.Plans, refused)
@@ -301,10 +304,12 @@ func Size(in Input) Result {
 		}
 		res.Plans = append(res.Plans, in.plan(usd, 1, n, true))
 	}
+	fullFits := res.Plans[0].WithinCaps
 	for i := range res.Plans {
 		res.Plans[i].Label = labels[i]
+		res.Plans[i].Name = PlanName(labels[i], fullFits)
 	}
-	res.Sentence = fmt.Sprintf("%d plans sized for %s; the full fix would sell %s of %s.", len(res.Plans), reading.MetricLabel(in.Metric), money(fullUSD), in.Sell.Symbol)
+	res.Sentence = fmt.Sprintf("%d sales sized for %s; the full fix would sell %s of %s.", len(res.Plans), reading.Quoted(in.Metric), money(fullUSD), in.Sell.Symbol)
 	return res
 }
 
@@ -326,22 +331,55 @@ func (in Input) plan(usd float64, step, steps int, within bool) Plan {
 	return p
 }
 
+// PlanName is how a person names a plan from its label: A is the full sale;
+// when the full sale is too big (fullFits false), B is the largest sale
+// allowed and C half of that, else B is half of the full sale.
+func PlanName(label string, fullFits bool) string {
+	switch label {
+	case "A":
+		return "Full sale"
+	case "B":
+		if fullFits {
+			return "Half of that"
+		}
+		return "Largest sale allowed"
+	case "C":
+		return "Half of that"
+	}
+	return "Sale"
+}
+
+// sentence: "Sells $32,041 of JUP. The sale itself would push JUP's price
+// down about 4.1%. Afterwards JUP would be 50.9% of the treasury, still
+// above the 40% limit: sale 1 of 10."
 func sentence(in Input, p Plan) string {
 	unit := reading.MetricUnit(in.Metric, "")
-	s := fmt.Sprintf("Sell %s %s (%s) for about %s %s in pool %s. This is %s of the pool's depth and %s of its 24-hour volume, with a price impact of about %s.",
-		reading.Display(p.SellAmount, "tokens"), p.SellSymbol, money(p.SellUSD), reading.Display(p.ExpectedOut, "tokens"), p.BuySymbol, p.Pool,
-		reading.Display(p.PoolShare, "share"), reading.Display(p.VolumeShare, "share"), reading.Value(p.PriceImpactPct, "percent"))
-	label := reading.MetricLabel(in.Metric)
-	after := reading.Value(*p.ReadingAfter, unit)
+	s := fmt.Sprintf("Sells %s of %s. The sale itself would push %s's price down about %s.",
+		money(p.SellUSD), p.SellSymbol, p.SellSymbol, reading.Percent(p.PriceImpactPct))
+	after := afterWords(in, p, *p.ReadingAfter)
+	limit := reading.Value(in.Threshold, unit)
 	switch {
 	case p.RestoresLine:
-		s += fmt.Sprintf(" Afterwards %s would read %s, inside the limit.", lower(label), after)
+		s += fmt.Sprintf(" Afterwards %s, back within the %s limit.", after, limit)
 	case p.Steps > 0:
-		s += fmt.Sprintf(" Afterwards %s would read %s, still outside the limit of %s: step %d of %d.", lower(label), after, reading.Value(in.Threshold, unit), p.Step, p.Steps)
+		s += fmt.Sprintf(" Afterwards %s, still outside the %s limit: sale %d of %d.", after, limit, p.Step, p.Steps)
 	default:
-		s += fmt.Sprintf(" Afterwards %s would read %s, still outside the limit of %s, and further sales of %s alone cannot restore it.", lower(label), after, reading.Value(in.Threshold, unit), p.SellSymbol)
+		s += fmt.Sprintf(" Afterwards %s, still outside the %s limit, and selling more %s alone cannot bring it back.", after, limit, p.SellSymbol)
 	}
 	return s
+}
+
+// afterWords: "JUP would be 38.9% of the treasury", "stablecoins would
+// cover 9.4 months of spending".
+func afterWords(in Input, p Plan, v float64) string {
+	unit := reading.MetricUnit(in.Metric, "")
+	switch in.Metric {
+	case "largest_position_share":
+		return fmt.Sprintf("%s would be %s of the treasury", p.SellSymbol, reading.Display(v, unit))
+	case "runway_months":
+		return fmt.Sprintf("stablecoins would cover %s of spending", reading.Display(v, unit))
+	}
+	return fmt.Sprintf("it would read %s", reading.Display(v, unit))
 }
 
 func lower(s string) string {

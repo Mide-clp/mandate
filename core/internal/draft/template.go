@@ -45,7 +45,7 @@ func Template(in measures.Inputs) Draft {
 		out = append(out, Clause{
 			Metric: m.Key, Op: op, Threshold: thr, Unit: m.Unit,
 			Severity: DefaultSeverity, ConsecutiveChecks: DefaultChecks,
-			Rationale: fmt.Sprintf("Set by the template from today's reading of %s, which holds with room.", reading.Value(v, m.Unit)),
+			Rationale: fmt.Sprintf("Set from the last check, %s, which holds with room to spare.", reading.Display(v, m.Unit)),
 			FactIDs:   r.FactIDs,
 		})
 	}

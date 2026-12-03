@@ -51,7 +51,7 @@ func CheckOuterSplit(create, propose *wallet.Transaction, inner *wallet.Message,
 	}
 	d := r1.Detail
 	d["split"] = true
-	return pass(StepOuter, fmt.Sprintf("The two transactions the agent signs file exactly the checked transaction as Squads proposal %d, one creating it and one proposing it, and do nothing else.", f.TransactionIndex), d)
+	return pass(StepOuter, fmt.Sprintf("The two transactions the agent signs propose exactly the checked transaction as Squads proposal %d, one creating it and one proposing it, and do nothing else.", f.TransactionIndex), d)
 }
 
 // checkOuter is CheckOuter for a transaction that must create the vault
@@ -59,31 +59,31 @@ func CheckOuterSplit(create, propose *wallet.Transaction, inner *wallet.Message,
 func checkOuter(tx *wallet.Transaction, inner *wallet.Message, f Filing, wantCreate, wantPropose bool) Result {
 	refuse := func(reason, sentence string, d map[string]any) Result { return fail(StepOuter, reason, sentence, d) }
 	if tx == nil || inner == nil {
-		return refuse(RefuseInstruction, "There is no filing transaction to check.", nil)
+		return refuse(RefuseInstruction, "There is no transaction for the agent to sign.", nil)
 	}
 	m := &tx.Message
 	if m.FeePayer() != f.Agent || f.Agent.IsZero() {
-		return refuse(RefuseFeePayer, "The filing is not paid for by the agent's key.",
+		return refuse(RefuseFeePayer, "What the agent signs is not paid for by the agent's key.",
 			map[string]any{"fee_payer": m.FeePayer().String(), "agent": f.Agent.String()})
 	}
 	if m.Header.NumRequiredSignatures != 1 {
-		return refuse(RefuseSigners, "The filing needs a signature from someone other than the agent's key.",
+		return refuse(RefuseSigners, "What the agent signs needs a signature from someone other than the agent's key.",
 			map[string]any{"required_signers": m.Header.NumRequiredSignatures})
 	}
 	if len(m.Lookups) > 0 {
-		return refuse(RefuseInstruction, "The filing loads accounts from a lookup table; it needs none.", map[string]any{"lookups": len(m.Lookups)})
+		return refuse(RefuseInstruction, "What the agent signs loads accounts from a lookup table; it needs none.", map[string]any{"lookups": len(m.Lookups)})
 	}
 	ixs, err := m.Decompile(nil)
 	if err != nil {
-		return refuse(RefuseInstruction, "The filing could not be read.", map[string]any{"error": err.Error()})
+		return refuse(RefuseInstruction, "What the agent signs could not be read.", map[string]any{"error": err.Error()})
 	}
 	want, err := squads.FromWallet(inner)
 	if err != nil {
-		return refuse(RefuseMessageMismatch, "The checked vault transaction could not be put in Squads form.", map[string]any{"error": err.Error()})
+		return refuse(RefuseMessageMismatch, "The checked Squads transaction could not be put in Squads form.", map[string]any{"error": err.Error()})
 	}
 	wantTx, _, err := squads.TransactionAddress(f.Multisig, f.TransactionIndex)
 	if err != nil {
-		return refuse(RefuseInstruction, "The vault transaction's address could not be worked out.", map[string]any{"error": err.Error()})
+		return refuse(RefuseInstruction, "The Squads transaction's address could not be worked out.", map[string]any{"error": err.Error()})
 	}
 	wantProp, _, err := squads.ProposalAddress(f.Multisig, f.TransactionIndex)
 	if err != nil {
@@ -108,57 +108,57 @@ func checkOuter(tx *wallet.Transaction, inner *wallet.Message, f Filing, wantCre
 			switch name := squads.InstructionName(ix.Data); name {
 			case "vault_transaction_create":
 				if !wantCreate {
-					return refuse(RefuseInstruction, "The proposal's transaction also creates a vault transaction.", at(nil))
+					return refuse(RefuseInstruction, "The proposal's transaction also creates a Squads transaction.", at(nil))
 				}
 				if vtc >= 0 || pc >= 0 {
-					return refuse(RefuseInstruction, "The filing creates more than one vault transaction, or creates it after the proposal.", at(nil))
+					return refuse(RefuseInstruction, "What the agent signs creates more than one Squads transaction, or creates it after the proposal.", at(nil))
 				}
 				vtc = i
-				if r := checkSquadsAccounts(ix, f, wantTx, "vault transaction", true); r != nil {
+				if r := checkSquadsAccounts(ix, f, wantTx, "Squads transaction", true); r != nil {
 					return *r
 				}
 				args, err := squads.DecodeVaultTransactionCreate(ix.Data)
 				if err != nil {
-					return refuse(RefuseMessageMismatch, "The vault transaction in the filing could not be read.", at(map[string]any{"error": err.Error()}))
+					return refuse(RefuseMessageMismatch, "The Squads transaction in what the agent signs could not be read.", at(map[string]any{"error": err.Error()}))
 				}
 				if args.VaultIndex != f.VaultIndex {
-					return refuse(RefuseMessageMismatch, fmt.Sprintf("The filing would spend from vault %d, not vault %d.", args.VaultIndex, f.VaultIndex),
+					return refuse(RefuseMessageMismatch, fmt.Sprintf("What the agent signs would spend from treasury %d, not treasury %d.", args.VaultIndex, f.VaultIndex),
 						at(map[string]any{"vault_index": args.VaultIndex, "want_vault_index": f.VaultIndex}))
 				}
 				if args.EphemeralSigners != 0 {
-					return refuse(RefuseSigners, "The filing asks for extra signing accounts that a transfer does not need.",
+					return refuse(RefuseSigners, "What the agent signs asks for extra signing accounts that a transfer does not need.",
 						at(map[string]any{"ephemeral_signers": args.EphemeralSigners}))
 				}
 				if args.Memo != nil && len(*args.Memo) > f.MaxMemoBytes {
-					return refuse(RefuseInstruction, "The filing carries a memo longer than allowed.", at(map[string]any{"memo_bytes": len(*args.Memo)}))
+					return refuse(RefuseInstruction, "What the agent signs carries a note longer than allowed.", at(map[string]any{"memo_bytes": len(*args.Memo)}))
 				}
 				memo = args.Memo
 				got, err := squads.DecodeMessage(args.TransactionMessage)
 				if err != nil {
-					return refuse(RefuseMessageMismatch, "The vault transaction in the filing could not be read.", at(map[string]any{"error": err.Error()}))
+					return refuse(RefuseMessageMismatch, "The Squads transaction in what the agent signs could not be read.", at(map[string]any{"error": err.Error()}))
 				}
 				if diff := squads.Diff(want, got); diff != nil {
-					return refuse(RefuseMessageMismatch, "The filing carries a different transaction from the one that was checked.",
+					return refuse(RefuseMessageMismatch, "What the agent signs carries a different transaction from the one that was checked.",
 						at(map[string]any{"field": diff.Field, "want": diff.Want, "got": diff.Got}))
 				}
 			case "proposal_create":
 				if !wantPropose {
-					return refuse(RefuseInstruction, "The vault transaction's filing also creates a proposal; a split filing proposes separately.", at(nil))
+					return refuse(RefuseInstruction, "The step that creates the Squads transaction also proposes it; proposing is a separate step.", at(nil))
 				}
 				if pc >= 0 || (wantCreate && vtc < 0) {
-					return refuse(RefuseInstruction, "The filing creates more than one proposal, or creates it before the vault transaction.", at(nil))
+					return refuse(RefuseInstruction, "What the agent signs creates more than one proposal, or creates it before the Squads transaction.", at(nil))
 				}
 				pc = i
 				args, err := squads.DecodeProposalCreate(ix.Data)
 				if err != nil {
-					return refuse(RefuseInstruction, "The proposal in the filing could not be read.", at(map[string]any{"error": err.Error()}))
+					return refuse(RefuseInstruction, "The proposal in what the agent signs could not be read.", at(map[string]any{"error": err.Error()}))
 				}
 				if args.TransactionIndex != f.TransactionIndex {
-					return refuse(RefuseIndexMismatch, fmt.Sprintf("The proposal is for transaction %d, but the vault transaction is %d.", args.TransactionIndex, f.TransactionIndex),
+					return refuse(RefuseIndexMismatch, fmt.Sprintf("The proposal is for transaction %d, but the Squads transaction is %d.", args.TransactionIndex, f.TransactionIndex),
 						at(map[string]any{"proposal_index": args.TransactionIndex, "want_index": f.TransactionIndex}))
 				}
 				if args.Draft {
-					return refuse(RefuseInstruction, "The proposal would be filed as a draft, which signers do not see as open.", at(nil))
+					return refuse(RefuseInstruction, "The proposal would be proposed as a draft, which signers do not see as open.", at(nil))
 				}
 				if r := checkSquadsAccounts(ix, f, wantProp, "proposal", false); r != nil {
 					return *r
@@ -171,16 +171,16 @@ func checkOuter(tx *wallet.Transaction, inner *wallet.Message, f Filing, wantCre
 				if name == "" {
 					name = "an unknown instruction"
 				}
-				return refuse(RefuseAgentMayOnlyPropose, fmt.Sprintf("The filing calls Squads %s. Mandate's agent only proposes; it never votes, executes or changes the multisig.", name),
+				return refuse(RefuseAgentMayOnlyPropose, fmt.Sprintf("What the agent signs calls Squads %s. Mandate's agent only proposes; it never signs, carries out or changes your Squads.", name),
 					at(map[string]any{"squads_instruction": name}))
 			}
 		default:
-			return refuse(RefuseProgram, fmt.Sprintf("The filing calls program %s; only Squads and the compute budget are allowed.", ix.ProgramID),
+			return refuse(RefuseProgram, fmt.Sprintf("What the agent signs calls program %s; only Squads and the compute budget are allowed.", ix.ProgramID),
 				at(map[string]any{"program": ix.ProgramID.String()}))
 		}
 	}
 	if (wantCreate && vtc < 0) || (wantPropose && pc < 0) {
-		return refuse(RefuseInstruction, "The filing must create one vault transaction and one proposal.", map[string]any{"vault_transaction": vtc >= 0, "proposal": pc >= 0})
+		return refuse(RefuseInstruction, "What the agent signs must create one Squads transaction and one proposal.", map[string]any{"vault_transaction": vtc >= 0, "proposal": pc >= 0})
 	}
 	// Second gate: the platform's inspector (W2) with no approve allowed.
 	// It is looser than the checks above (it does not compare the message),
@@ -192,7 +192,7 @@ func checkOuter(tx *wallet.Transaction, inner *wallet.Message, f Filing, wantCre
 		if errors.As(err, &ie) {
 			d["platform_reason"] = ie.Reason
 		}
-		return refuse(RefuseInstruction, "The platform's transaction inspector refused the filing.", d)
+		return refuse(RefuseInstruction, "The platform's transaction inspector refused what the agent signs.", d)
 	}
 	d := map[string]any{"transaction_index": f.TransactionIndex, "squads_transaction": wantTx.String(), "squads_proposal": wantProp.String(),
 		"multisig": f.Multisig.String(), "vault_index": f.VaultIndex, "instructions": len(ixs)}
@@ -214,7 +214,7 @@ func checkSquadsAccounts(ix wallet.Instruction, f Filing, wantPDA wallet.PublicK
 		return r(RefuseInstruction, fmt.Sprintf("The %s instruction has %d accounts, not 5.", what, len(ix.Accounts)), nil)
 	}
 	if a := ix.Accounts[0].PubKey; a != f.Multisig {
-		return r(RefuseInstruction, fmt.Sprintf("The %s is filed in another multisig.", what), map[string]any{"multisig": a.String(), "want_multisig": f.Multisig.String()})
+		return r(RefuseInstruction, fmt.Sprintf("The %s is in another Squads.", what), map[string]any{"multisig": a.String(), "want_multisig": f.Multisig.String()})
 	}
 	if a := ix.Accounts[1].PubKey; a != wantPDA {
 		d := map[string]any{"account": a.String(), "want_account": wantPDA.String()}
@@ -245,7 +245,7 @@ func checkSquadsAccounts(ix wallet.Instruction, f Filing, wantPDA wallet.PublicK
 		return r(RefuseInstruction, fmt.Sprintf("The %s instruction does not name the System program.", what), nil)
 	}
 	if multisigWritable && !ix.Accounts[0].IsWritable {
-		return r(RefuseInstruction, "The vault transaction instruction does not mark the multisig writable.", nil)
+		return r(RefuseInstruction, "The Squads transaction instruction does not mark your Squads writable.", nil)
 	}
 	return nil
 }

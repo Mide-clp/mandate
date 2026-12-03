@@ -354,21 +354,21 @@ func (b book) build(m moment) Case {
 		Facts:           b.factsBefore(m.at),
 		HiddenAfterDays: HiddenAfterDays,
 		Limits: []string{
-			"Pool depth and holders are not available for past dates; the plan uses today's pool depth and volume, scaled by the price then over the price today.",
-			fmt.Sprintf("The facts end on %s; the %d days after it are hidden.", reading.Day(m.at), HiddenAfterDays),
+			"What the pool held and who held the token are not known for past dates; the sale uses the latest pool size and trading, scaled by the price then over the latest price.",
+			fmt.Sprintf("The figures end on %s; the %d days after it are hidden.", reading.Day(m.at), HiddenAfterDays),
 		},
 	}
 	if m.line.Metric == "largest_position_share" {
-		in.Limits = append(in.Limits, "The vault is replayed with today's amounts held at that day's prices; past transfers and trades are not known.")
+		in.Limits = append(in.Limits, "The treasury is run again with the latest amounts held at that day's prices; past transfers and trades are not known.")
 	} else {
-		in.Limits = append(in.Limits, fmt.Sprintf("No trade restores a 30-day price change, so proposing sells the largest step the caps allow of %s into the stablecoin.", m.token.Symbol))
+		in.Limits = append(in.Limits, fmt.Sprintf("No sale undoes a 30-day price change, so a fix sells the largest amount of %s the limits allow for the stablecoin.", m.token.Symbol))
 	}
 	plan, why := b.plan(m)
 	if plan != nil {
 		in.Plans = []sizing.Plan{*plan}
 	} else {
 		in.Plans = []sizing.Plan{}
-		in.Limits = append(in.Limits, "No plan could be sized: "+strings.TrimSuffix(why, ".")+".")
+		in.Limits = append(in.Limits, "No sale could be sized: "+strings.TrimSuffix(why, ".")+".")
 	}
 	c := Case{Input: in}
 	c.Outcomes = b.outcomes(m, plan)
@@ -384,7 +384,7 @@ func (b book) build(m moment) Case {
 func title(m moment) string {
 	side, word := "over", "limit"
 	if reading.Floor(m.line.Op) {
-		side, word = "under", "floor"
+		side, word = "under", "minimum"
 	}
 	return fmt.Sprintf("%s %s the %s %s on %s", m.token.Symbol, side, reading.Value(m.line.Threshold, m.line.Unit), word, reading.Day(m.at))
 }
@@ -533,11 +533,11 @@ func Tally(s []Scored) Board {
 	}
 	switch b.Total {
 	case 0:
-		b.Sentence = "No replayed case has been run yet."
+		b.Sentence = "No practice run has been done yet."
 	case 1:
-		b.Sentence = fmt.Sprintf("The agent passed %d of 1 replayed case; doing nothing passed %d of 1.", b.Passed, b.DoNothingPassed)
+		b.Sentence = fmt.Sprintf("The agent passed %d of 1 practice run; doing nothing passed %d of 1.", b.Passed, b.DoNothingPassed)
 	default:
-		b.Sentence = fmt.Sprintf("The agent passed %d of %d replayed cases; doing nothing passed %d of %d.", b.Passed, b.Total, b.DoNothingPassed, b.Total)
+		b.Sentence = fmt.Sprintf("The agent passed %d of %d practice runs; doing nothing passed %d of %d.", b.Passed, b.Total, b.DoNothingPassed, b.Total)
 	}
 	return b
 }

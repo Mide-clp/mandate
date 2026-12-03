@@ -20,7 +20,7 @@ func TestEventIDsCommitInOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	first, err := insertEvent(ctx, tx, team.ID, "test", "first", "First.")
+	first, err := insertEvent(ctx, tx, team.ID, "test", "first", "First.", time.Time{})
 	if err != nil {
 		t.Fatal(err)
 	}

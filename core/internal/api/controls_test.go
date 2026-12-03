@@ -32,7 +32,7 @@ func TestControlLiveAndTradingAccount(t *testing.T) {
 	if code != 200 || limits["live_move_pct"] != float64(0) || limits["trading_account"] != nil {
 		t.Fatalf("clear: %d %v", code, out)
 	}
-	if s, _ := limits["live_sentence"].(string); s != "Live checks are off: a sharp move waits for the next hourly check." {
+	if s, _ := limits["live_sentence"].(string); s != "Early checks are off: a sharp price move waits for the next hourly check." {
 		t.Fatalf("off sentence: %q", s)
 	}
 }

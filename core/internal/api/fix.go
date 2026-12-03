@@ -72,7 +72,7 @@ func fixSentence(f *store.ProposalFix) string {
 		amt = fewWords(*f.SellAmount)
 	}
 	if f.Kind == "transfer" {
-		return fmt.Sprintf("Move %s %s from the vault to the trading account, for the signers to sell.", amt, sym)
+		return fmt.Sprintf("Move %s %s from the treasury to the trading account, for the signers to sell.", amt, sym)
 	}
 	if f.MinReceived != nil {
 		return fmt.Sprintf("Sell %s %s for at least %s %s.", amt, sym, fewWords(*f.MinReceived), f.BuySymbol)

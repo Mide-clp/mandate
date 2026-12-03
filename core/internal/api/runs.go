@@ -25,7 +25,7 @@ func (rr *runs) public(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/decisions", s.read(rr.decisions))
 }
 
-var runsRoleLabels = map[string]string{"market": "Market analyst", "token": "Token analyst", "challenger": "Challenger", "memo": "Memo writer"}
+var runsRoleLabels = map[string]string{"market": "Market checker", "token": "Token checker", "challenger": "Doubter", "memo": "Note writer"}
 
 func runsStamp(r store.RunRow) string {
 	switch r.Status {
@@ -111,7 +111,7 @@ func (rr *runs) list(w http.ResponseWriter, r *http.Request, c Ctx) {
 func (rr *runs) runOf(w http.ResponseWriter, r *http.Request, c Ctx) (store.RunRow, store.Line, bool) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id <= 0 {
-		problem(w, http.StatusBadRequest, "bad_id", "An investigation id is a number.")
+		problem(w, http.StatusBadRequest, "bad_id", "The address needs the number of a problem Mandate looked into.")
 		return store.RunRow{}, store.Line{}, false
 	}
 	run, err := rr.s.Store.Run(r.Context(), c.Team.ID, id)
@@ -292,7 +292,7 @@ func (rr *runs) start(w http.ResponseWriter, r *http.Request, c Ctx) {
 		}
 	}
 	if line == nil {
-		problem(w, http.StatusNotFound, "not_found", "There is no such rule in the policy in force.")
+		problem(w, http.StatusNotFound, "not_found", "There is no such rule among the rules in force.")
 		return
 	}
 	if line.State != "tripping" && line.State != "breached" {

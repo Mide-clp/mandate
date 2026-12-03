@@ -55,12 +55,12 @@ type Ref struct {
 	RunID int64
 	// Line is the rule's position in the policy, kept in the detail.
 	Line int
-	// Name is the rule's name ("One token too big", reading.RuleName of
+	// Name is the rule's name ("No token too big", reading.RuleName of
 	// the line's metric). Empty or unknown reads as "this rule".
 	Name string
 }
 
-// rule is the rule as a sentence names it: "One token too big" in double
+// rule is the rule as a sentence names it: "No token too big" in double
 // quotes, or "this rule".
 func (r Ref) rule() string {
 	n := strings.TrimSpace(r.Name)
@@ -94,39 +94,47 @@ func entry(k Kind, ref Ref, s string, d map[string]any) Entry {
 	return Entry{Kind: k, Sentence: s, Detail: d, RunID: ref.RunID}
 }
 
-// InvestigatedOf: "The agent looked into "One token too big" at a cost of
-// $0.84. The agent's note decides to propose."
+// InvestigatedOf: "The agent looked into "No token too big" at an AI cost
+// of $0.84. It chose a fix."
 func InvestigatedOf(ref Ref, costUSD float64, decision string) Entry {
-	s := fmt.Sprintf("The agent looked into %s at a cost of %s.", ref.rule(), reading.Cost(costUSD))
-	if decision != "" {
-		s += fmt.Sprintf(" The agent's note decides to %s.", decision)
+	s := fmt.Sprintf("The agent looked into %s at an AI cost of %s.", ref.rule(), reading.Cost(costUSD))
+	switch decision {
+	case "":
+	case "propose":
+		s += " It chose a fix."
+	case "decline":
+		s += " It decided to propose nothing."
+	case "escalate":
+		s += " It asked the signers to decide."
+	default:
+		s += fmt.Sprintf(" Its note decides to %s.", decision)
 	}
 	return entry(Investigated, ref, s, map[string]any{"cost_usd": costUSD, "decision": decision})
 }
 
-// ProposedOf: "The agent proposed a fix for "One token too big": sell
+// ProposedOf: "The agent proposed a fix for "No token too big": sell
 // 124,000 ORBT for USDC. It waits for the signers." The plan label and the
 // proposal id stay in the row, not in the sentence.
 func ProposedOf(ref Ref, proposalID int64, planLabel, sellAmount, sellSymbol, buySymbol string) Entry {
-	s := fmt.Sprintf("The agent proposed a fix for %s: sell %s %s for %s. It waits for the signers; the agent cannot approve or execute it.",
+	s := fmt.Sprintf("The agent proposed a fix for %s: sell %s %s for %s. It waits for the signers to approve or reject it in Squads. The agent can never sign or move money.",
 		ref.rule(), sellAmount, sellSymbol, buySymbol)
 	e := entry(Proposed, ref, s, map[string]any{"plan": planLabel, "sell": sellAmount + " " + sellSymbol, "buy": buySymbol})
 	e.ProposalID = proposalID
 	return e
 }
 
-// DeclinedOf: "The agent looked into "One token too big" and decided not to
-// act: the pool is too thin to sell into. Nothing was signed or sent."
+// DeclinedOf: "The agent looked into "No token too big" and decided to
+// propose nothing: the pool is too thin to sell into. Nothing was proposed."
 func DeclinedOf(ref Ref, why string) Entry {
-	s := fmt.Sprintf("The agent looked into %s and decided not to act", ref.rule())
+	s := fmt.Sprintf("The agent looked into %s and decided to propose nothing", ref.rule())
 	if r := reason(why); r != "" {
 		s += ": " + r
 	}
-	s += ". Nothing was signed or sent."
+	s += ". Nothing was proposed."
 	return entry(Declined, ref, s, map[string]any{"reason": why})
 }
 
-// EscalatedOf: "The agent looked into "One token too big" and asked the
+// EscalatedOf: "The agent looked into "No token too big" and asked the
 // signers to decide, without a fix: <why>."
 func EscalatedOf(ref Ref, why string) Entry {
 	s := fmt.Sprintf("The agent looked into %s and asked the signers to decide, without a fix", ref.rule())
@@ -136,7 +144,7 @@ func EscalatedOf(ref Ref, why string) Entry {
 	return entry(Escalated, ref, s+".", map[string]any{"reason": why})
 }
 
-// HeldOf: "The agent stopped looking into "One token too big": its note had
+// HeldOf: "The agent stopped looking into "No token too big": its note had
 // 1 figure it could not source. Nothing was proposed."
 func HeldOf(ref Ref, unsourced []string) Entry {
 	n := len(unsourced)
@@ -148,7 +156,7 @@ func HeldOf(ref Ref, unsourced []string) Entry {
 	return entry(Held, ref, s, map[string]any{"unsourced": unsourced})
 }
 
-// WaitedForYouOf: "Looking into "One token too big" waits for you: it is
+// WaitedForYouOf: "Looking into "No token too big" waits for you: it is
 // estimated at $1.20, above your approval amount of $1.00."
 func WaitedForYouOf(ref Ref, estimateUSD, limitUSD float64) Entry {
 	var s string
@@ -160,27 +168,27 @@ func WaitedForYouOf(ref Ref, estimateUSD, limitUSD float64) Entry {
 	return entry(WaitedForYou, ref, s, map[string]any{"estimate_usd": estimateUSD, "limit_usd": limitUSD})
 }
 
-// SkippedOf: "You skipped looking into "One token too big". The rule stays
+// SkippedOf: "You skipped looking into "No token too big". The rule stays
 // broken."
 func SkippedOf(ref Ref, by string) Entry {
 	s := fmt.Sprintf("%s skipped looking into %s. The rule stays broken.", who(by), ref.rule())
 	return entry(Skipped, ref, s, map[string]any{"by": who(by)})
 }
 
-// NotFiledOf: "The fix for "One token too big" was not filed: no agent key
-// is set. Nothing was signed or sent."
+// NotFiledOf: "The fix for "No token too big" was not proposed: no agent
+// key is set. Nothing was signed or moved."
 func NotFiledOf(ref Ref, proposalID int64, why string) Entry {
-	s := fmt.Sprintf("The fix for %s was not filed", ref.rule())
+	s := fmt.Sprintf("The fix for %s was not proposed", ref.rule())
 	if r := reason(why); r != "" {
 		s += ": " + r
 	}
-	s += ". Nothing was signed or sent."
+	s += ". Nothing was signed or moved."
 	e := entry(NotFiled, ref, s, map[string]any{"reason": why})
 	e.ProposalID = proposalID
 	return e
 }
 
-// ApprovedSpendOf: "You approved looking into "One token too big" at an
+// ApprovedSpendOf: "You approved looking into "No token too big" at an
 // estimated $1.20."
 func ApprovedSpendOf(ref Ref, estimateUSD float64, by string) Entry {
 	s := fmt.Sprintf("%s approved looking into %s at an estimated %s.", who(by), ref.rule(), reading.Cost(estimateUSD))

@@ -39,12 +39,12 @@ type Stage struct {
 
 // Stages in order. Keys are stable.
 var Stages = []Stage{
-	{Key: Watch, Label: "Watch", Help: "The hourly check of every rule against the treasury. Code, no AI.",
-		Stops: "new checks of the policy"},
-	{Key: Investigate, Label: "Investigate", Help: "The agents that look into a broken rule and write a note.",
-		Stops: "new investigations and questions", AI: true},
-	{Key: Propose, Label: "Propose", Help: "Filing a proposal in Squads for the signers after the checks pass.",
-		Stops: "new proposals being filed; a finished note waits"},
+	{Key: Watch, Label: "Checks", Help: "The hourly check of every rule against the treasury. No AI.",
+		Stops: "new checks of your rules"},
+	{Key: Investigate, Label: "Looking into problems", Help: "The agent looking into a broken rule and writing its note.",
+		Stops: "looking into new problems", AI: true},
+	{Key: Propose, Label: "Proposing fixes", Help: "Proposing a fix in Squads for the signers after the safety checks pass.",
+		Stops: "new fixes being proposed; a finished note waits"},
 }
 
 // Find returns one stage.

@@ -18,13 +18,13 @@ func TestQuote(t *testing.T) {
 		basis   string
 	}{
 		{"no history uses caps", nil, 2, 2, false,
-			"Only 0 investigations have finished, fewer than 3, so the estimate is the sum of each role's cost cap, $2.00."},
+			"The agent has not looked into a problem yet, fewer than 3, so the estimate is the most the agent's limits allow, $2.00."},
 		{"one row uses caps", []float64{0.5}, 2, 2, false,
-			"Only 1 investigation has finished, fewer than 3, so the estimate is the sum of each role's cost cap, $2.00."},
+			"The agent has looked into a problem only once, fewer than 3, so the estimate is the most the agent's limits allow, $2.00."},
 		{"three rows use the median", []float64{0.9, 0.7, 1.1}, 0.9, 2, true,
-			"Estimated from the median of the last 3 investigations, $0.90; the dearest cost $1.10, and the role caps allow at most $2.00."},
+			"Estimated from the middle cost of the last 3 times the agent looked into a problem, $0.90; the most it cost was $1.10, and the agent's limits allow at most $2.00."},
 		{"even count averages the middle", []float64{0.6, 0.8, 1.0, 3.0}, 0.9, 3, true,
-			"Estimated from the median of the last 4 investigations, $0.90; the dearest cost $3.00, and the role caps allow at most $2.00."},
+			"Estimated from the middle cost of the last 4 times the agent looked into a problem, $0.90; the most it cost was $3.00, and the agent's limits allow at most $2.00."},
 	}
 	for _, c := range cases {
 		e := Quote(c.recent, caps)

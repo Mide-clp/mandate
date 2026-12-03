@@ -55,15 +55,19 @@ func small(v float64) string {
 	return trim(strconv.FormatFloat(v, 'f', d, 64))
 }
 
-// Money is a dollar figure: $148,900, $165.40, $0.4803, $0.
+// Money is a dollar figure in the precision its size allows (PRODUCT-VOICE):
+// $1.2 million, $148,900, $165, $21.92, $0.4803 (a price far below a dollar
+// keeps four significant figures), $0.
 func Money(v float64) string {
 	sign := ""
 	if v < 0 {
 		sign, v = "-", -v
 	}
 	switch {
-	case v >= 1000:
-		return sign + "$" + commas(v)
+	case v >= 1e6:
+		return fmt.Sprintf("%s$%.1f million", sign, v/1e6)
+	case v >= 100:
+		return sign + "$" + commas(math.Round(v))
 	case v >= 1:
 		return fmt.Sprintf("%s$%.2f", sign, v)
 	case v == 0:
@@ -72,8 +76,37 @@ func Money(v float64) string {
 	return sign + "$" + small(v)
 }
 
-// Cost is an AI cost in dollars: two decimals from one cent up ("$0.90",
-// "$1.20", "$1,204.50"), else Money's significant digits ("$0.0042").
+// Exact is a dollar amount to the dollar however large, for a line-by-line
+// working the user opened ("$2,183,726"): cents under $100, and Money's
+// significant figures below a dollar.
+func Exact(v float64) string {
+	if math.Abs(v) >= 100 {
+		if v < 0 {
+			return "-$" + commas(-v)
+		}
+		return "$" + commas(v)
+	}
+	return Money(v)
+}
+
+// Percent is a percent in the precision its size allows (PRODUCT-VOICE): one
+// decimal from 1% ("52.0%", "7.1%"), two below ("0.49%"), words under 0.01%.
+func Percent(p float64) string {
+	a := math.Abs(p)
+	switch {
+	case a == 0:
+		return "0%"
+	case a < 0.01:
+		return "under 0.01%"
+	case a < 1:
+		return fmt.Sprintf("%.2f%%", p)
+	}
+	return fmt.Sprintf("%.1f%%", p)
+}
+
+// Cost is an AI cost in dollars: two decimals from one cent to $100 ("$0.90",
+// "$1.20"), whole dollars above ("$1,205"), else Money's significant digits
+// ("$0.0042").
 func Cost(v float64) string {
 	a := math.Abs(v)
 	sign := ""
@@ -81,9 +114,8 @@ func Cost(v float64) string {
 		sign = "-"
 	}
 	switch {
-	case a >= 1000:
-		cents := int64(math.Round(a * 100))
-		return fmt.Sprintf("%s$%s.%02d", sign, commas(float64(cents/100)), cents%100)
+	case a >= 100:
+		return Money(v)
 	case a >= 0.01:
 		return fmt.Sprintf("%s$%.2f", sign, a)
 	}
@@ -105,9 +137,9 @@ func Display(v float64, unit string) string {
 	case "usd", "$":
 		return Money(v)
 	case "share":
-		return fmt.Sprintf("%.1f%%", v*100)
+		return Percent(v * 100)
 	case "percent", "pct", "%":
-		return fmt.Sprintf("%.1f%%", v)
+		return Percent(v)
 	case "months", "month":
 		return plural(fmt.Sprintf("%.1f", v), "month", "months")
 	case "days", "day":
@@ -225,16 +257,17 @@ func Breaches(op string, v, threshold float64) (breach, ok bool) {
 	return !h, true
 }
 
-// barNoun: a floor or a limit (an upper bound is "the limit", never "the
-// ceiling").
+// barNoun: a minimum or a limit (an upper bound is "the limit", never "the
+// ceiling"; a lower bound is "the minimum", never "the floor").
 func barNoun(op string) string {
 	if Floor(op) {
-		return "floor"
+		return "minimum"
 	}
 	return "limit"
 }
 
-// bar names the limit: "the 40% limit", "the floor of 9 months".
+// bar names the limit: "the 40% limit", "the 25% minimum", "the minimum of 9
+// months".
 func bar(op string, threshold float64, unit string) string {
 	if unit == "share" || unit == "percent" || unit == "usd" {
 		return "the " + Value(threshold, unit) + " " + barNoun(op)
@@ -242,8 +275,8 @@ func bar(op string, threshold float64, unit string) string {
 	return "the " + barNoun(op) + " of " + Value(threshold, unit)
 }
 
-// Clause is the clause as a sentence: "The largest position stays at or
-// below 40% of the treasury."
+// Clause is the rule as a sentence: "The biggest token stays at or below
+// 40% of the treasury."
 func Clause(metric, op string, threshold float64, unit string) string {
 	m, ok := Lookup(metric)
 	if !ok {
@@ -253,7 +286,7 @@ func Clause(metric, op string, threshold float64, unit string) string {
 		unit = m.Unit
 	}
 	if metric == "authority_live" && op == "eq" && threshold == 0 {
-		return "No token the treasury holds can still be minted or frozen."
+		return "No token you hold can be created from nothing or frozen by someone else."
 	}
 	return fmt.Sprintf("%s stays %s %s%s.", m.Subject, OpWords(op), Value(threshold, unit), m.Suffix)
 }
@@ -268,7 +301,7 @@ type Words struct {
 	Rule string `json:"rule"`
 	// Latest: "52% on 2 Dec 10:02"; "" before the first reading.
 	Latest string `json:"latest"`
-	// Gap: "30% above the limit".
+	// Gap: "52.0%, your limit is 40%".
 	Gap string `json:"gap"`
 	// Streak: "3 checks in a row over 2 hours".
 	Streak string `json:"streak"`
@@ -369,18 +402,14 @@ func Build(in Input) Reading {
 	if in.Value != nil {
 		v := *in.Value
 		r.Display = Display(v, unit)
-		r.Words.Latest = Value(v, unit)
+		r.Words.Latest = Display(v, unit)
 		if in.CheckedAt != nil {
 			r.Words.Latest += " on " + When(*in.CheckedAt)
 		}
 		if (Floor(in.Op) || Ceiling(in.Op)) && in.Threshold != 0 {
 			g := (v - in.Threshold) / math.Abs(in.Threshold) * 100
 			r.GapPct = &g
-			side := "above"
-			if g < 0 {
-				side = "below"
-			}
-			r.Words.Gap = fmt.Sprintf("%s %s the %s", Value(math.Abs(g), "percent"), side, barNoun(in.Op))
+			r.Words.Gap = fmt.Sprintf("%s, your %s is %s", Display(v, unit), barNoun(in.Op), Value(in.Threshold, unit))
 		}
 	}
 	if in.TripCount > 0 {
@@ -398,39 +427,95 @@ func Build(in Input) Reading {
 	return r
 }
 
-// line: "Read 52%, above the 40% limit, on 3 checks in a row over 2
-// hours." / "Could not check: prices disagree. The count stays at 3 checks
-// in a row."
+// line: "JUP was 52.0% of the treasury, above the 40% limit, on 3 checks in
+// a row." / "Could not check: prices disagree. The count stays at 3 checks
+// in a row." A reading against its limit keeps one decimal ("52.0%"); the
+// limit is said as set ("40%").
 func line(in Input, r Reading, unit string) string {
 	if in.Value == nil {
 		if in.State == "unevaluable" || strings.TrimSpace(in.Reason) != "" {
 			s := CouldNotCheck(in.Reason)
 			if in.TripCount > 0 {
-				s += " The count stays at " + r.Words.Streak + "."
+				s += " The count stays at " + streak(in.TripCount) + "."
 			}
 			return s
 		}
 		return "Not checked yet."
 	}
 	v := *in.Value
-	s := "Read " + Value(v, unit)
-	if in.Subject != "" {
-		s += " for " + in.Subject
+	s := was(in.Metric, in.Subject, v, unit)
+	if in.Metric == "authority_live" && in.Threshold == 0 {
+		if v != 0 {
+			s += ", and none are allowed"
+		}
+	} else {
+		side := "above"
+		switch {
+		case same(v, in.Threshold):
+			side = "at"
+		case v < in.Threshold:
+			side = "below"
+		}
+		s += ", " + side + " " + bar(in.Op, in.Threshold, unit)
 	}
-	side := "above"
-	switch {
-	case same(v, in.Threshold):
-		side = "at"
-	case v < in.Threshold:
-		side = "below"
-	}
-	s += ", " + side + " " + bar(in.Op, in.Threshold, unit)
 	if in.TripCount > 0 {
-		s += ", on " + r.Words.Streak
+		s += ", on " + streak(in.TripCount)
 	}
 	s += "."
 	if in.NotCounted {
-		s += " This check fell in a window already counted, so the count did not change."
+		s += " This check came too soon after the last one counted, so the count did not change."
 	}
 	return s
+}
+
+// streak: "1 check", "3 checks in a row".
+func streak(n int) string {
+	if n > 1 {
+		return checksWord(n) + " in a row"
+	}
+	return checksWord(n)
+}
+
+// was opens a reading's sentence with what was read, in the treasurer's
+// words: "JUP was 52.0% of the treasury", "Runway was 11.2 months".
+func was(metric, subject string, v float64, unit string) string {
+	d := Display(v, unit)
+	or := func(def string) string {
+		if strings.TrimSpace(subject) != "" {
+			return subject
+		}
+		return def
+	}
+	switch metric {
+	case "largest_position_share":
+		return or("The biggest token") + " was " + d + " of the treasury"
+	case "stable_share":
+		return "Stablecoins were " + d + " of the treasury"
+	case "runway_months":
+		return "Stablecoins covered " + d + " of spending"
+	case "days_to_exit":
+		return or("The slowest token") + " would take " + d + " to sell"
+	case "authority_live":
+		switch n := int(math.Round(v)); n {
+		case 0:
+			return "No token you hold can be created from nothing or frozen"
+		case 1:
+			return "1 token you hold can still be created from nothing or frozen"
+		default:
+			return fmt.Sprintf("%d tokens you hold can still be created from nothing or frozen", n)
+		}
+	case "top10_holder_share":
+		return "The ten largest holders of " + or("a token you hold") + " owned " + d + " of it"
+	case "stable_peg_gap":
+		return or("A stablecoin") + " was " + d + " away from $1"
+	case "price_change_30d":
+		if v < 0 {
+			return or("A token you hold") + " fell " + Display(-v, unit) + " in 30 days"
+		}
+		return or("Every token you hold") + " rose " + d + " in 30 days"
+	}
+	if m, ok := Lookup(metric); ok {
+		return m.Label + " was " + d
+	}
+	return "The reading was " + d
 }

@@ -103,13 +103,13 @@ func TestCouldNotCheck(t *testing.T) {
 		{"prices disagree on a stable", "runway_months", nil, func(in *Inputs) { in.Holdings[0].Flag = "prices_disagree" },
 			"Could not check: prices disagree on USDC."},
 		{"no burn", "runway_months", nil, func(in *Inputs) { in.MonthlyBurnUSD = nil },
-			"Could not check: no monthly spend is declared."},
+			"Could not check: no monthly spending is set."},
 		{"no stables named", "runway_months", nil, func(in *Inputs) { in.StableMints = nil },
-			"Could not check: the policy names no stablecoins."},
+			"Could not check: your rules name no stablecoins."},
 		{"disagreement anywhere blocks the largest position", "largest_position_share", nil, func(in *Inputs) { in.Holdings[3].Flag = "prices_disagree" },
 			"Could not check: prices disagree on SOL."},
 		{"no pool volume", "days_to_exit", nil, func(in *Inputs) { in.Pools = in.Pools[:2] },
-			"Could not check: no pool volume is known for SOL."},
+			"Could not check: how much SOL trades in a day is not known."},
 		{"unpriced holding to exit", "days_to_exit", nil, func(in *Inputs) { in.Holdings[2].ValueUSD = nil; in.Holdings[2].Flag = "unpriced" },
 			"Could not check: ORBT has no price."},
 		{"authorities disagree", "authority_live", nil, func(in *Inputs) {
@@ -126,7 +126,7 @@ func TestCouldNotCheck(t *testing.T) {
 		{"peg with disagreement", "stable_peg_gap", nil, func(in *Inputs) { in.Holdings[1].Flag = "prices_disagree" },
 			"Could not check: prices disagree on USDT."},
 		{"stable share without stables", "stable_share", nil, func(in *Inputs) { in.StableMints = nil },
-			"Could not check: the policy names no stablecoins."},
+			"Could not check: your rules name no stablecoins."},
 		{"unknown metric", "vibes", nil, func(in *Inputs) {}, `Could not check: there is no measure called "vibes".`},
 	}
 	for _, c := range cases {
@@ -153,7 +153,7 @@ func TestUnpricedLeftOutOfTotal(t *testing.T) {
 	in := scenario()
 	in.Holdings = append(in.Holdings, Holding{Mint: "Dust1111", Symbol: "DUST", Flag: "unpriced"})
 	r := Compute("largest_position_share", nil, in)
-	if r.Value == nil || !strings.Contains(r.Worked, "left out as unpriced: DUST") {
+	if r.Value == nil || !strings.Contains(r.Worked, "left out because they have no price: DUST") {
 		t.Errorf("unpriced %+v", r)
 	}
 }
@@ -168,11 +168,11 @@ func TestValidate(t *testing.T) {
 		{"runway_months", "gte", "months", 9, ""},
 		{"price_change_30d", "gte", "share", -0.3, ""},
 		{"vibes", "lte", "share", 0.4, `There is no measure called "vibes". The measures are runway_months, largest_position_share, days_to_exit, authority_live, top10_holder_share, stable_share, stable_peg_gap, price_change_30d.`},
-		{"largest_position_share", "lte", "days", 0.4, "Largest position is measured as a share, not as days."},
+		{"largest_position_share", "lte", "days", 0.4, "Biggest token's share is measured as a share, not as days."},
 		{"runway_months", "gte", "share", 9, "Runway is measured as months, not as a share."},
 		{"runway_months", "ne", "months", 9, `The comparison "ne" is not one of lt, lte, gt, gte or eq.`},
-		{"largest_position_share", "lte", "share", 40, "Largest position is a share written as a fraction between 0 and 1, such as 0.4 for 40%."},
-		{"days_to_exit", "lte", "days", -1, "Days to exit cannot be below zero."},
+		{"largest_position_share", "lte", "share", 40, "Biggest token's share is a share written as a fraction between 0 and 1, such as 0.4 for 40%."},
+		{"days_to_exit", "lte", "days", -1, "Days to sell cannot be below zero."},
 	}
 	for _, c := range cases {
 		if got := Validate(c.metric, c.op, c.thr, c.unit); got != c.want {

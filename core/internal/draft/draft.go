@@ -107,9 +107,9 @@ func Validate(source string, clauses []Clause, in measures.Inputs, facts map[int
 	n := len(clauses)
 	switch {
 	case n < MinClauses:
-		d.Offences = append(d.Offences, fmt.Sprintf("The draft has %s; a policy needs at least %d.", count(n, "clause", "clauses"), MinClauses))
+		d.Offences = append(d.Offences, fmt.Sprintf("The suggestions have %s; a team needs at least %d.", count(n, "rule", "rules"), MinClauses))
 	case n > MaxClauses:
-		d.Offences = append(d.Offences, fmt.Sprintf("The draft has %d clauses; keep it to %d or fewer that each carry weight.", n, MaxClauses))
+		d.Offences = append(d.Offences, fmt.Sprintf("The suggestions have %d rules; keep to %d or fewer that each matter.", n, MaxClauses))
 	}
 	distinct := map[string]bool{}
 	seen := map[string]int{}
@@ -138,7 +138,7 @@ func Validate(source string, clauses []Clause, in measures.Inputs, facts map[int
 		d.Clauses = append(d.Clauses, ch)
 	}
 	if n > 0 && len(distinct) < MinMeasures {
-		d.Offences = append(d.Offences, fmt.Sprintf("The draft names %s from the closed list; it needs at least %d different measures.", count(len(distinct), "measure", "measures"), MinMeasures))
+		d.Offences = append(d.Offences, fmt.Sprintf("The suggestions cover %s; they need at least %d different kinds of rule.", count(len(distinct), "kind of rule", "kinds of rule"), MinMeasures))
 	}
 	d.Status = StatusReady
 	if len(d.Offences) > 0 {
@@ -156,21 +156,21 @@ func check(ch *Checked, in measures.Inputs, facts map[int64]memo.Fact, seen map[
 	ch.Sentence = reading.Clause(c.Metric, c.Op, c.Threshold, c.Unit)
 	key := fmt.Sprintf("%s|%v|%s|%g", c.Metric, c.Params, c.Op, c.Threshold)
 	if first, dup := seen[key]; dup {
-		return fmt.Sprintf("This clause repeats clause %d.", first)
+		return fmt.Sprintf("This rule repeats suggestion %d.", first)
 	}
 	seen[key] = ch.N
 	if facts != nil {
 		if len(c.FactIDs) == 0 {
-			return "The clause cites no fact for its limit."
+			return "The rule names no figure behind its limit."
 		}
 		for _, id := range c.FactIDs {
 			if _, ok := facts[id]; !ok {
-				return fmt.Sprintf("The clause cites fact %d, which the drafter was not shown.", id)
+				return fmt.Sprintf("The rule names figure %d, which the agent was not shown.", id)
 			}
 		}
 		chk := memo.CheckNumbers([]memo.Paragraph{{N: ch.N, Text: c.Rationale, FactIDs: c.FactIDs}}, facts, []memo.Known{{Value: c.Threshold, Unit: c.Unit}})
 		if !chk.OK {
-			return fmt.Sprintf("The rationale quotes %s with no fact behind it.", chk.Unsourced[0].Text)
+			return fmt.Sprintf("The reason quotes %s with no figure behind it.", chk.Unsourced[0].Text)
 		}
 	}
 	r := measures.Compute(c.Metric, c.Params, in)
@@ -180,31 +180,31 @@ func check(ch *Checked, in measures.Inputs, facts map[int64]memo.Fact, seen map[
 		if why == "" {
 			why = "no value came back"
 		}
-		return fmt.Sprintf("%s could not be read today (%s), so it could never be checked.", reading.MetricLabel(c.Metric), why)
+		return fmt.Sprintf("%s could not be checked (%s), so this rule could never be tested.", reading.MetricLabel(c.Metric), why)
 	}
 	if breach, _ := reading.Breaches(c.Op, *r.Value, c.Threshold); breach {
-		return fmt.Sprintf("This clause already breaks today: %s reads %s, and the clause says it %s %s, so it would fail on its first check.",
-			reading.MetricLabel(c.Metric), reading.Value(*r.Value, c.Unit), reading.OpWords(c.Op), reading.Value(c.Threshold, c.Unit))
+		return fmt.Sprintf("This rule is already outside its limit: %s is %s, and the rule says it stays %s %s, so it would fail on its first check.",
+			reading.MetricLabel(c.Metric), reading.Display(*r.Value, c.Unit), reading.OpWords(c.Op), reading.Value(c.Threshold, c.Unit))
 	}
 	return ""
 }
 
 func sentence(d Draft) string {
-	label := "The agent's draft"
+	label := "The agent's suggestions"
 	if d.Source == SourceTemplate {
-		label = "The template, computed by code from the vault's facts,"
+		label = "The starter rules, worked out from the treasury's figures"
 	}
 	if d.Status == StatusRefused {
-		return fmt.Sprintf("%s was refused: %s", label, d.Offences[0])
+		return fmt.Sprintf("%s could not be used: %s", label, d.Offences[0])
 	}
 	if len(d.Refused) == 0 {
-		return fmt.Sprintf("%s proposes %s, all readable today and none already broken.", label, count(d.Accepted, "clause", "clauses"))
+		return fmt.Sprintf("%s: %s, each can be checked and none is outside its limit.", label, count(d.Accepted, "rule", "rules"))
 	}
 	verb := "were"
 	if len(d.Refused) == 1 {
 		verb = "was"
 	}
-	return fmt.Sprintf("%s proposes %d clauses: %d can be adopted and %d %s refused.", label, len(d.Clauses), d.Accepted, len(d.Refused), verb)
+	return fmt.Sprintf("%s: %d rules; %d can be used and %d %s left out.", label, len(d.Clauses), d.Accepted, len(d.Refused), verb)
 }
 
 func count(n int, one, many string) string {

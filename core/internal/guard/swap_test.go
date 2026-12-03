@@ -74,7 +74,7 @@ func TestInnerSwapPasses(t *testing.T) {
 		}
 	}
 	f := newSwapFixture(t, jupitertest.JupMA40, nil)
-	if got := CheckInnerSwap(f.inner, f.plan).Sentence; got != "The transaction sells 50,000 JUP through Jupiter for at least 11,223 USDC, paid into the vault's own account, and does nothing else." {
+	if got := CheckInnerSwap(f.inner, f.plan).Sentence; got != "The transaction sells 50,000 JUP through Jupiter for at least 11,223 USDC, paid into the treasury's own account, and does nothing else." {
 		t.Fatal(got)
 	}
 }

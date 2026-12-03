@@ -177,7 +177,7 @@ func TestBiggest(t *testing.T) {
 	if _, ok := Biggest(base, now, nil, 20); ok {
 		t.Fatal("nothing moved 20%")
 	}
-	if s := (Move{Symbol: "BBB", Pct: -12}).Sentence(8); s != "BBB fell 12.0% since the last check, more than the 8.0% that starts a check, so the policy is checked now." {
+	if s := (Move{Symbol: "BBB", Pct: -12}).Sentence(8); s != "BBB fell 12.0% since the last check, more than the 8% move that starts a check early, so Mandate checks your rules again." {
 		t.Fatalf("sentence: %s", s)
 	}
 }

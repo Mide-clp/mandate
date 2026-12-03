@@ -37,12 +37,12 @@ func TestHolds(t *testing.T) {
 	sp := SpendToday(rows(), now)
 	l := Compute(Budget{DailyUSD: 5, RoleShare: map[string]float64{"challenger": 0.08}}, sp, now)
 	h := l.Holds()
-	if len(h) != 1 || h["challenger"].Sentence != "The challenger role reached its $0.40 share of today's budget, so it is waiting for budget until 14 Dec 00:00." {
+	if len(h) != 1 || h["challenger"].Sentence != "Doubter reached its $0.40 share of the daily AI budget, so it waits until 14 Dec 00:00 UTC." {
 		t.Errorf("holds %+v", h)
 	}
 	l = Compute(Budget{DailyUSD: 1.30}, sp, now)
 	h = l.Holds()
-	if !l.AtCap || len(h) != len(Roles) || h["memo"].Sentence != "Today's AI budget of $1.30 is spent, so new work is waiting for budget until 14 Dec 00:00." {
+	if !l.AtCap || len(h) != len(Roles) || h["memo"].Sentence != "The daily AI budget of $1.30 is spent, so new work waits until 14 Dec 00:00 UTC." {
 		t.Errorf("at cap %+v", h)
 	}
 	l = Compute(Budget{DailyUSD: 2}, sp, now)
@@ -60,10 +60,10 @@ func TestProposalCap(t *testing.T) {
 		ok         bool
 		want       string
 	}{
-		{0, 2, true, "0 of 2 proposals filed today."},
-		{1, 2, true, "1 of 2 proposals filed today."},
-		{2, 2, false, "2 proposals were filed today, the cap of 2 proposals a day, so this one is not filed."},
-		{0, 0, false, "The cap on proposals per day is zero, so no proposal can be filed."},
+		{0, 2, true, "0 of 2 fixes a day proposed since 00:00 UTC."},
+		{1, 2, true, "1 of 2 fixes a day proposed since 00:00 UTC."},
+		{2, 2, false, "2 fixes were proposed since 00:00 UTC, your limit of 2 fixes a day, so this one is not proposed."},
+		{0, 0, false, "Your limit on fixes a day is zero, so no fix can be proposed."},
 	}
 	for _, c := range cases {
 		ok, s := ProposalCap(c.filed, c.max)

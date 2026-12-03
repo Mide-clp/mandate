@@ -43,13 +43,13 @@ type JobInfo struct {
 
 // Jobs in display order.
 var Jobs = []JobInfo{
-	{"market", "Market analyst", "Asks whether the move is in this token or the whole market.", true},
-	{"token", "Token analyst", "Reads the token's pools, trades and holders.", true},
-	{"challenger", "Challenger", "Argues against acting and attacks the analysts' claims.", true},
-	{"memo", "Memo writer", "Weighs both sides and writes the memo and its decision.", true},
-	{"reviewer", "Vault reviewer", "Reads the vault's digest and says what each holding needs.", false},
-	{"drafter", "Policy drafter", "Drafts clauses for a vault from its own figures.", false},
-	{"case", "Replayed cases", "Answers past moments with their outcomes hidden.", false},
+	{"market", "Market checker", "Checks whether the price move is in this token or the whole market.", true},
+	{"token", "Token checker", "Reads where the token trades, how easily it can be sold and who holds it.", true},
+	{"challenger", "Doubter", "Argues against acting and tests every finding.", true},
+	{"memo", "Note writer", "Weighs both sides and writes the agent's note and its decision.", true},
+	{"reviewer", "Closer look", "Reads the treasury a few times a day and says what each token needs.", false},
+	{"drafter", "Suggested rules", "Suggests rules for the treasury from its own figures.", false},
+	{"case", "Practice runs", "Answers past moments with what came next hidden.", false},
 }
 
 // Limits on caps a policy may set.
@@ -102,23 +102,23 @@ func refuse(msg string) error { return &Refusal{Msg: msg} }
 func ParsePolicy(raw []byte) (Policy, error) {
 	raw = bytes.TrimSpace(raw)
 	if len(raw) == 0 || string(raw) == "null" {
-		return nil, refuse("The model policy is empty.")
+		return nil, refuse("The model settings are empty.")
 	}
 	var out Policy
 	if raw[0] == '[' {
 		if err := json.Unmarshal(raw, &out); err != nil {
-			return nil, refuse("The model policy must be a list of jobs, each with its ordered models and caps.")
+			return nil, refuse("The model settings must be a list of jobs, each with its ordered models and limits.")
 		}
 	} else {
 		dec := json.NewDecoder(bytes.NewReader(raw))
 		tok, err := dec.Token()
 		if d, ok := tok.(json.Delim); err != nil || !ok || d != '{' {
-			return nil, refuse("The model policy must be a list of jobs, each with its ordered models and caps.")
+			return nil, refuse("The model settings must be a list of jobs, each with its ordered models and limits.")
 		}
 		for dec.More() {
 			kt, err := dec.Token()
 			if err != nil {
-				return nil, refuse("The model policy could not be read.")
+				return nil, refuse("The model settings could not be read.")
 			}
 			key, _ := kt.(string)
 			var j Job
@@ -202,7 +202,7 @@ func Validate(p Policy) []Problem {
 	}
 	for _, info := range Jobs {
 		if !seen[info.Job] {
-			probs = append(probs, Problem{info.Job, -1, info.Label + " is missing from the policy."})
+			probs = append(probs, Problem{info.Job, -1, info.Label + " is missing from the model settings."})
 		}
 	}
 	return probs
@@ -331,10 +331,10 @@ func Resolve(p Policy, unavailable map[string]string) []Resolved {
 			r.Chain = append(r.Chain, l)
 		}
 		if r.Chosen != "" {
-			r.Sentence = fmt.Sprintf("%s runs on %s now.", label, r.Chosen)
+			r.Sentence = fmt.Sprintf("%s uses %s.", label, r.Chosen)
 		} else {
 			r.Waiting = true
-			r.Sentence = label + " has no usable model right now, so its work waits and retries."
+			r.Sentence = label + " has no AI model it can use, so its work waits and tries again."
 		}
 		out = append(out, r)
 	}

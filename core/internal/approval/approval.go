@@ -59,17 +59,13 @@ func Quote(recent []float64, roleCaps []float64) Estimate {
 		if caps > e.MaxUSD {
 			e.MaxUSD = caps
 		}
-		e.Basis = fmt.Sprintf("Estimated from the median of the last %d investigations, %s; the dearest cost %s, and the role caps allow at most %s.",
+		e.Basis = fmt.Sprintf("Estimated from the middle cost of the last %d times the agent looked into a problem, %s; the most it cost was %s, and the agent's limits allow at most %s.",
 			n, reading.Cost(med), reading.Cost(costs[n-1]), reading.Cost(caps))
 		return e
 	}
 	e.USD, e.MaxUSD = caps, caps
-	word := "investigations have"
-	if len(costs) == 1 {
-		word = "investigation has"
-	}
-	e.Basis = fmt.Sprintf("Only %d %s finished, fewer than %d, so the estimate is the sum of each role's cost cap, %s.",
-		len(costs), word, MinSamples, reading.Cost(caps))
+	e.Basis = fmt.Sprintf("%s, fewer than %d, so the estimate is the most the agent's limits allow, %s.",
+		times(len(costs)), MinSamples, reading.Cost(caps))
 	return e
 }
 
@@ -84,13 +80,13 @@ type Setting struct {
 func Needs(e Estimate, s Setting) (bool, string) {
 	switch {
 	case !s.On:
-		return false, "Approval before spending is off, so the investigation starts."
+		return false, "Approval before spending is off, so Mandate starts looking into it."
 	case s.USD <= 0:
-		return true, fmt.Sprintf("The investigation is estimated at %s. Your approval amount is zero, so every investigation waits for you.", reading.Cost(e.USD))
+		return true, fmt.Sprintf("Looking into it is estimated at %s. Your approval amount is $0, so every look waits for you.", reading.Cost(e.USD))
 	case e.USD > s.USD:
-		return true, fmt.Sprintf("The investigation is estimated at %s, above your approval amount of %s, so it waits for you.", reading.Cost(e.USD), reading.Cost(s.USD))
+		return true, fmt.Sprintf("Looking into it is estimated at %s, above your approval amount of %s, so it waits for you.", reading.Cost(e.USD), reading.Cost(s.USD))
 	}
-	return false, fmt.Sprintf("The investigation is estimated at %s, within your approval amount of %s, so it starts.", reading.Cost(e.USD), reading.Cost(s.USD))
+	return false, fmt.Sprintf("Looking into it is estimated at %s, within your approval amount of %s, so it starts.", reading.Cost(e.USD), reading.Cost(s.USD))
 }
 
 // Decision is approve or skip.
@@ -148,4 +144,15 @@ func Decide(d Decision, gateStatus string, e Estimate, by string, now time.Time)
 		o.Sentence = fmt.Sprintf("%s skipped the agent's look. The rule stays broken.", who)
 	}
 	return o, nil
+}
+
+// times: "The agent has looked into a problem only once".
+func times(n int) string {
+	switch n {
+	case 0:
+		return "The agent has not looked into a problem yet"
+	case 1:
+		return "The agent has looked into a problem only once"
+	}
+	return fmt.Sprintf("The agent has looked into a problem only %d times", n)
 }

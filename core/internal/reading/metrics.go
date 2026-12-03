@@ -10,7 +10,7 @@ type Metric struct {
 	// Unit is the only unit a clause on this metric may use: usd, share,
 	// months, days or count. Shares are fractions (0.4 is 40%).
 	Unit string `json:"unit"`
-	// Subject opens the clause sentence: "The largest position".
+	// Subject opens the rule sentence: "The biggest token".
 	Subject string `json:"-"`
 	// Suffix closes it: " of the treasury".
 	Suffix           string   `json:"-"`
@@ -26,26 +26,26 @@ var allOps = []string{"lt", "lte", "gt", "gte", "eq"}
 var metrics = []Metric{
 	{Key: "runway_months", Label: "Runway", Unit: "months", Subject: "Runway",
 		Ops: allOps, DefaultOp: "gte", DefaultThreshold: 9,
-		Help: "How many months the stablecoins last at the monthly spend the policy declares."},
-	{Key: "largest_position_share", Label: "Largest position", Unit: "share", Subject: "The largest position", Suffix: " of the treasury",
+		Help: "How many months the stablecoins last at the monthly spending your team set."},
+	{Key: "largest_position_share", Label: "Biggest token's share", Unit: "share", Subject: "The biggest token", Suffix: " of the treasury",
 		Ops: allOps, DefaultOp: "lte", DefaultThreshold: 0.4,
-		Help: "The largest holding that is not a stablecoin, as a share of the priced treasury."},
-	{Key: "days_to_exit", Label: "Days to exit", Unit: "days", Subject: "The time to sell the slowest holding",
+		Help: "The biggest token that is not a stablecoin, as a share of the treasury."},
+	{Key: "days_to_exit", Label: "Days to sell", Unit: "days", Subject: "The time to sell the slowest token",
 		Ops: allOps, DefaultOp: "lte", DefaultThreshold: 5,
-		Help: "The holding's value divided by 10% of its pools' 24-hour volume, for the slowest holding."},
-	{Key: "authority_live", Label: "Live mint or freeze authority", Unit: "count", Subject: "The number of held tokens that can still be minted or frozen",
+		Help: "How many days the slowest token takes to sell, selling no more than a tenth of a day's trading each day."},
+	{Key: "authority_live", Label: "Tokens that can be created or frozen", Unit: "count", Subject: "The number of tokens you hold that can still be created from nothing or frozen",
 		Ops: allOps, DefaultOp: "eq", DefaultThreshold: 0,
-		Help: "How many held tokens still have someone who can create more of them or freeze accounts."},
-	{Key: "top10_holder_share", Label: "Ten largest holders", Unit: "share", Subject: "The share owned by the ten largest holders of any held token",
+		Help: "How many tokens you hold can still be created from nothing or frozen by someone else."},
+	{Key: "top10_holder_share", Label: "Ten largest holders", Unit: "share", Subject: "The share owned by the ten largest holders of any token you hold",
 		Ops: allOps, DefaultOp: "lte", DefaultThreshold: 0.6,
-		Help: "The largest share the ten biggest holders own, across the tokens the treasury holds."},
+		Help: "The biggest share the ten largest holders own, across the tokens the treasury holds."},
 	{Key: "stable_share", Label: "Stablecoin share", Unit: "share", Subject: "The stablecoin share", Suffix: " of the treasury",
 		Ops: allOps, DefaultOp: "gte", DefaultThreshold: 0.3,
-		Help: "The stablecoins named in the policy, as a share of the priced treasury."},
+		Help: "The stablecoins named in your rules, as a share of the treasury."},
 	{Key: "stable_peg_gap", Label: "Stablecoin peg gap", Unit: "share", Subject: "The largest gap between a stablecoin and $1",
 		Ops: allOps, DefaultOp: "lte", DefaultThreshold: 0.01,
 		Help: "How far the furthest stablecoin's price sits from $1, as a share of $1."},
-	{Key: "price_change_30d", Label: "30-day price change", Unit: "share", Subject: "The 30-day price change of every held token",
+	{Key: "price_change_30d", Label: "30-day price change", Unit: "share", Subject: "The 30-day price change of every token you hold",
 		Ops: allOps, DefaultOp: "gte", DefaultThreshold: -0.3,
 		Help: "The largest 30-day fall among the tokens the treasury holds, as a share of the price 30 days ago."},
 }

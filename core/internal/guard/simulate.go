@@ -34,10 +34,10 @@ func CheckSimulation(ctx context.Context, sim Simulator, m *wallet.Message, t Tr
 		return fail(StepSimulation, RefuseSimulationFailed, sentence, d)
 	}
 	if sim == nil {
-		return refuse("No chain connection is configured, so the transaction could not be simulated.", nil)
+		return refuse("Mandate has no connection to Solana set up, so the transaction could not be test-run.", nil)
 	}
 	if m == nil {
-		return refuse("There is no vault transaction to simulate.", nil)
+		return refuse("There is no Squads transaction to test.", nil)
 	}
 	mode := SimVaultPays
 	msg := *m
@@ -55,14 +55,14 @@ func CheckSimulation(ctx context.Context, sim Simulator, m *wallet.Message, t Tr
 	d := map[string]any{"mode": mode}
 	if err != nil {
 		d["error"] = err.Error()
-		return refuse("The simulation could not be run: the chain did not answer.", d)
+		return refuse("The test run could not be done: Solana did not answer.", d)
 	}
 	d["units_consumed"] = res.UnitsConsumed
 	d["context_slot"] = res.ContextSlot
 	d["logs_tail"] = tail(res.Logs, 8)
 	if !res.OK() {
 		d["err"] = string(res.Err)
-		return refuse("The transaction fails when simulated, so it would fail for the signers too.", d)
+		return refuse("The transaction fails in a test run, so it would fail for the signers too.", d)
 	}
 	got, known, why := credited(res, &msg, t)
 	d["balances_returned"] = known
@@ -70,17 +70,17 @@ func CheckSimulation(ctx context.Context, sim Simulator, m *wallet.Message, t Tr
 		d["credited"] = got
 		if got != t.Amount {
 			d["want_credited"] = t.Amount
-			return refuse(fmt.Sprintf("In simulation %s receives %s, not the planned %s.", t.destLabel(),
+			return refuse(fmt.Sprintf("In the test run %s receives %s, not the planned %s.", t.destLabel(),
 				FormatAmount(got, t.decimals()), t.Words()), d)
 		}
 	} else {
 		d["balances_note"] = why
 	}
-	who := "the vault paying the fee"
+	who := "the treasury paying the fee"
 	if mode == SimAgentPays {
-		who = "the agent's key paying the simulated fee, because the vault holds no SOL"
+		who = "the agent's key paying the fee in the test run, because the treasury holds no SOL"
 	}
-	return pass(StepSimulation, fmt.Sprintf("The transaction succeeds in simulation, with %s.", who), d)
+	return pass(StepSimulation, fmt.Sprintf("The transaction succeeds in a test run, with %s.", who), d)
 }
 
 func simulate(ctx context.Context, sim Simulator, m *wallet.Message, t Transfer) (*wallet.SimResult, error) {

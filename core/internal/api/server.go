@@ -192,9 +192,9 @@ func (s *Server) resolve(r *http.Request) (Ctx, int, Problem) {
 	demo, err := s.demoTeam(ctx)
 	if err != nil {
 		if ok {
-			return c, http.StatusNotFound, Problem{"no_team", "You are not a member of a registered team yet. Register your multisig to start."}
+			return c, http.StatusNotFound, Problem{"no_team", "You are not a member of a team on Mandate yet. Connect your Squads to start."}
 		}
-		return c, http.StatusUnauthorized, Problem{"signed_out", "Sign in with a wallet that is a member of your team's multisig."}
+		return c, http.StatusUnauthorized, Problem{"signed_out", "Sign in with a wallet that can sign for your Squads."}
 	}
 	if wantID != 0 && wantID != demo.ID {
 		return c, http.StatusNotFound, Problem{"no_team", "There is no such team, or you are not a member of it."}
@@ -239,10 +239,10 @@ func (s *Server) write(h teamHandler) http.HandlerFunc {
 		}
 		if !c.CanWrite() {
 			if !c.SignedIn {
-				problem(w, http.StatusUnauthorized, "signed_out", "Sign in with a wallet that is a member of this team's multisig to change it.")
+				problem(w, http.StatusUnauthorized, "signed_out", "Sign in with a wallet that can sign for this team to change it.")
 				return
 			}
-			problem(w, http.StatusForbidden, "not_member", "Only members of this team's multisig can change it.")
+			problem(w, http.StatusForbidden, "not_member", "Only members of this team's Squads can change it.")
 			return
 		}
 		h(w, r, c)

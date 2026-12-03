@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/mide-clp/mandate/internal/cg"
+	"github.com/mide-clp/mandate/internal/reading"
 	"github.com/mide-clp/mandate/internal/store"
 )
 
@@ -66,8 +67,8 @@ func (m Move) Sentence(threshold float64) string {
 	if m.Pct < 0 {
 		dir = "fell"
 	}
-	return fmt.Sprintf("%s %s %.1f%% since the last check, more than the %.1f%% that starts a check, so the policy is checked now.",
-		m.Symbol, dir, math.Abs(m.Pct), threshold)
+	return fmt.Sprintf("%s %s %s since the last check, more than the %s move that starts a check early, so Mandate checks your rules again.",
+		m.Symbol, dir, reading.Percent(math.Abs(m.Pct)), reading.Value(threshold, "percent"))
 }
 
 // Tick polls once for every active team. It returns the teams checked.

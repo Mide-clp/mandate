@@ -74,7 +74,7 @@ func TestInnerPasses(t *testing.T) {
 	if !r.OK {
 		t.Fatal(r)
 	}
-	if r.Sentence != "The transaction moves 41,000 ORBT from the vault to the trading account and nothing else." {
+	if r.Sentence != "The transaction moves 41,000 ORBT from the treasury to the trading account and nothing else." {
 		t.Fatal(r.Sentence)
 	}
 	// With compute budget and the destination account created first.

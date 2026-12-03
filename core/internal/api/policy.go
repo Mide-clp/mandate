@@ -235,8 +235,12 @@ func gauge(op string, threshold float64, unit string, value *float64, breached b
 	case reading.Floor(op):
 		kind = "at_least"
 	}
+	label := "Limit " + reading.Value(threshold, unit)
+	if unit == "count" && threshold == 0 {
+		label = "None allowed"
+	}
 	return map[string]any{"min": lo, "max": hi, "threshold": threshold, "value": value, "kind": kind,
-		"threshold_label": "Limit " + reading.Display(threshold, unit), "breached": breached}
+		"threshold_label": label, "breached": breached}
 }
 
 func (s *Server) getPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
@@ -262,7 +266,7 @@ func (s *Server) getPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
 	if errors.Is(err, store.ErrNotFound) {
 		writeJSON(w, http.StatusOK, map[string]any{"policy_id": nil, "version": nil, "in_force_since": nil, "monthly_burn_usd": nil,
 			"stable_mints": []string{}, "last_check": lastOut, "next_check_at": next, "vault_total_usd": total,
-			"watch_paused": watchPaused, "summary": "There is no policy yet. Write one, or ask the agent to draft one from your treasury.",
+			"watch_paused": watchPaused, "summary": "No rules yet. Write one, or ask the agent to suggest rules from your treasury.",
 			"lifecycle": nil, "lines": []any{}})
 		return
 	}
@@ -379,7 +383,7 @@ func policySummary(count map[string]int, total int, paused bool) string {
 		parts = append(parts, plural(n, "rule is broken", "rules are broken"))
 	}
 	if n := count[monitor.Tripping]; n > 0 {
-		parts = append(parts, plural(n, "rule is tripping", "rules are tripping"))
+		parts = append(parts, plural(n, "rule is outside its limit", "rules are outside their limits"))
 	}
 	if n := count[monitor.Unevaluable]; n > 0 {
 		parts = append(parts, plural(n, "rule could not be checked", "rules could not be checked"))
@@ -388,14 +392,14 @@ func policySummary(count map[string]int, total int, paused bool) string {
 	if len(parts) == 0 {
 		out = "Every rule holds."
 		if total == 0 {
-			out = "The policy has no rules."
+			out = "There are no rules yet."
 		}
 	} else {
 		out = strings.Join(parts, ", ") + "."
 		out = strings.ToUpper(out[:1]) + out[1:]
 	}
 	if paused {
-		out += " Watch is paused, so no check runs."
+		out += " Checks are paused, so no check runs."
 	}
 	return out
 }
@@ -454,7 +458,7 @@ func (s *Server) putPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
 		return
 	}
 	if len(in.Lines) > 20 {
-		problem(w, http.StatusBadRequest, "too_many", "A policy has at most 20 rules.")
+		problem(w, http.StatusBadRequest, "too_many", "A team can have at most 20 rules.")
 		return
 	}
 	if len(in.StableMints) > 20 {
@@ -490,7 +494,7 @@ func (s *Server) putPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
 		internalError(w, err)
 		return
 	}
-	_, _ = s.Store.Emit(r.Context(), c.Team.ID, "policy_saved", "policy:"+itoa(p.Version), fmt.Sprintf("Policy version %d is in force.", p.Version))
+	_, _ = s.Store.Emit(r.Context(), c.Team.ID, "policy_saved", "policy:"+itoa(p.Version), "Your rules changed.")
 	s.getPolicy(w, r, c)
 }
 
@@ -601,7 +605,7 @@ func (s *Server) getLine(w http.ResponseWriter, r *http.Request, c Ctx) {
 		writeJSON(w, http.StatusOK, map[string]any{"line": lineOut(l, latest, refs, br), "readings": out, "events": evs})
 		return
 	}
-	problem(w, http.StatusNotFound, "not_found", "There is no such rule in the policy in force.")
+	problem(w, http.StatusNotFound, "not_found", "There is no such rule among the rules in force.")
 }
 
 func (s *Server) getChecks(w http.ResponseWriter, r *http.Request, c Ctx) {

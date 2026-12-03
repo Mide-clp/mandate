@@ -140,15 +140,15 @@ func Sentence(s Step, l Limits) string {
 	l = l.Normalised()
 	switch s {
 	case Normal:
-		return "Reviews run on their usual schedule."
+		return "Closer looks run on their usual schedule."
 	case Slow:
-		return fmt.Sprintf("%s of today's AI budget is spent, so reviews run at half their usual pace and do not look closer.", pct(l.SlowPct))
+		return fmt.Sprintf("%s of the daily AI budget is spent, so closer looks run at half their usual pace and go no deeper.", pct(l.SlowPct))
 	case WakeOnly:
-		return fmt.Sprintf("%s of today's AI budget is spent, so a review runs only when something in the vault changes.", pct(l.WakeOnlyPct))
+		return fmt.Sprintf("%s of the daily AI budget is spent, so a closer look runs only when something in the treasury changes.", pct(l.WakeOnlyPct))
 	case Off:
-		return "Today's AI budget is spent, so no review runs until 00:00."
+		return "The daily AI budget is spent, so no closer look runs until 00:00 UTC."
 	}
-	return "The spending step could not be read, so no review runs."
+	return "The AI spending so far could not be read, so no closer look runs."
 }
 
 func pct(v float64) string { return reading.Value(v/100, "share") }
@@ -192,16 +192,16 @@ func Allows(s Step, c Call, trigger Trigger, spentUSD, projectedUSD float64, l L
 	sev := Severity(s)
 	switch {
 	case sev >= Severity(Off):
-		return false, "Today's AI budget is spent, so no model call is made until 00:00."
+		return false, "The daily AI budget is spent, so the agent does no AI work until 00:00 UTC."
 	case c == CallCase && spentUSD+projectedUSD >= l.DailyUSD*l.SlowPct/100:
-		return false, fmt.Sprintf("A replayed case would take today's AI spend to %s, at or past the slower reviews step at %s, so it waits for tomorrow.",
+		return false, fmt.Sprintf("A practice run would take the day's AI spending to %s, at or past %s where closer looks slow down, so it waits until 00:00 UTC.",
 			reading.Cost(spentUSD+projectedUSD), reading.Cost(l.DailyUSD*l.SlowPct/100))
 	case c == CallLookCloser && sev >= Severity(Slow):
-		return false, fmt.Sprintf("Reviews do not look closer once %s of today's AI budget is spent.", pct(l.SlowPct))
+		return false, fmt.Sprintf("Closer looks go no deeper once %s of the daily AI budget is spent.", pct(l.SlowPct))
 	case sev >= Severity(WakeOnly) && c == CallReview && trigger != Wake:
-		return false, fmt.Sprintf("Only a review started by a change in the vault runs once %s of today's AI budget is spent.", pct(l.WakeOnlyPct))
+		return false, fmt.Sprintf("Once %s of the daily AI budget is spent, a closer look runs only when something in the treasury changes.", pct(l.WakeOnlyPct))
 	case sev >= Severity(WakeOnly) && c == CallDraft:
-		return false, fmt.Sprintf("A policy draft waits for tomorrow once %s of today's AI budget is spent.", pct(l.WakeOnlyPct))
+		return false, fmt.Sprintf("Suggested rules wait until 00:00 UTC once %s of the daily AI budget is spent.", pct(l.WakeOnlyPct))
 	}
 	return true, ""
 }
@@ -242,15 +242,15 @@ func Reserve(spentUSD float64, l Limits, r Request) Reservation {
 	case !known:
 		return refuse(step, fmt.Sprintf("The call kind %q is not one Mandate makes.", string(r.Call)))
 	case math.IsNaN(r.ProjectedUSD) || math.IsInf(r.ProjectedUSD, 0) || r.ProjectedUSD < 0:
-		return refuse(step, "The call's estimate is not a number at or above $0.00.")
+		return refuse(step, "The AI work's estimate is not a number at or above $0.")
 	case l.CallMaxUSD > 0 && r.ProjectedUSD > l.CallMaxUSD:
-		return refuse(step, fmt.Sprintf("The call is estimated at %s, over the %s allowed for one call.", reading.Cost(r.ProjectedUSD), reading.Cost(l.CallMaxUSD)))
+		return refuse(step, fmt.Sprintf("This AI work is estimated at %s, over the %s allowed for one piece of work.", reading.Cost(r.ProjectedUSD), reading.Cost(l.CallMaxUSD)))
 	}
 	if ok, why := Allows(step, r.Call, r.Trigger, spentUSD, r.ProjectedUSD, l); !ok {
 		return refuse(step, why)
 	}
 	if spentUSD+r.ProjectedUSD > l.DailyUSD {
-		return refuse(Off, fmt.Sprintf("The call would take today's AI spend to %s, over the %s daily budget.", reading.Cost(spentUSD+r.ProjectedUSD), reading.Cost(l.DailyUSD)))
+		return refuse(Off, fmt.Sprintf("This AI work would take the day's AI spending to %s, over the %s daily budget.", reading.Cost(spentUSD+r.ProjectedUSD), reading.Cost(l.DailyUSD)))
 	}
 	return Reservation{Allowed: true, ReservedUSD: math.Round(r.ProjectedUSD*1e6) / 1e6, Step: StepOf(spentUSD+r.ProjectedUSD, l)}
 }

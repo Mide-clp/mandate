@@ -62,8 +62,8 @@ func (s *Server) standingGetCases(w http.ResponseWriter, r *http.Request, c Ctx,
 				"do_nothing_passed": b.DoNothingPassed, "cost_usd": x.CostUSD, "replies": replies, "sentence": b.Sentence}
 		}
 	}
-	note := "Each case is a past day when the rule on the largest token or the 30-day price change would have broken. " +
-		"The agent sees only what was known that day; the outcome 30 days later is hidden until it answers. Doing nothing is scored on the same cases."
+	note := "Each practice run is a past day when \"No token too big\" or the 30-day price change rule would have broken. " +
+		"The agent sees only what was known that day; what happened in the 30 days after is hidden until it answers. Doing nothing is scored on the same days."
 	writeJSON(w, http.StatusOK, map[string]any{"cases": caseOut, "latest_run": latest, "runs": runOut, "note": note})
 }
 
@@ -76,7 +76,7 @@ func (s *Server) standingBuildCases(w http.ResponseWriter, r *http.Request, c Ct
 		standingError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"cases": n, "sentence": plural(n, "replayed case is ready.", "replayed cases are ready.")})
+	writeJSON(w, http.StatusOK, map[string]any{"cases": n, "sentence": plural(n, "practice run is ready.", "practice runs are ready.")})
 }
 
 func (s *Server) standingRunCases(w http.ResponseWriter, r *http.Request, c Ctx, svc *standing.Service) {

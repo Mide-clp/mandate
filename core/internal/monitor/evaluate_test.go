@@ -36,7 +36,7 @@ func TestThreeRules(t *testing.T) {
 		!r.State.FirstTripAt.Equal(t0) || !r.State.LastCountedAt.Equal(t0.Add(hour)) {
 		t.Fatalf("rule 1: %+v", r)
 	}
-	if r.Sentence != "Could not check: prices disagree. The count stays at 2 checks in a row over 2 hours." {
+	if r.Sentence != "Could not check: prices disagree. The count stays at 2 checks in a row." {
 		t.Errorf("rule 1 sentence: %q", r.Sentence)
 	}
 
@@ -64,7 +64,7 @@ func TestThreeRules(t *testing.T) {
 	if !slices.Equal(kinds(next.Events), []string{EvBreached}) {
 		t.Errorf("rule 3 events: %v", kinds(next.Events))
 	}
-	if next.Sentence != "Read 52%, above the 40% limit, on 3 checks in a row over 2 hours." {
+	if next.Sentence != "The biggest token was 52.0% of the treasury, above the 40% limit, on 3 checks in a row." {
 		t.Errorf("rule 3 sentence: %q", next.Sentence)
 	}
 }

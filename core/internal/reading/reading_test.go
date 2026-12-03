@@ -14,10 +14,10 @@ func TestDisplay(t *testing.T) {
 		want string
 	}{
 		{148900, "usd", "$148,900"},
-		{2481300, "usd", "$2,481,300"},
+		{2481300, "usd", "$2.5 million"},
 		{0.4803, "usd", "$0.4803"},
 		{0.48031234, "usd", "$0.4803"},
-		{165.4, "usd", "$165.40"},
+		{165.4, "usd", "$165"},
 		{0, "usd", "$0"},
 		{0.52, "share", "52.0%"},
 		{0.496, "share", "49.6%"},
@@ -85,10 +85,10 @@ func TestClause(t *testing.T) {
 		thr        float64
 		want       string
 	}{
-		{"largest_position_share", "lte", 0.4, "The largest position stays at or below 40% of the treasury."},
+		{"largest_position_share", "lte", 0.4, "The biggest token stays at or below 40% of the treasury."},
 		{"runway_months", "gte", 9, "Runway stays at or above 9 months."},
-		{"days_to_exit", "lte", 5, "The time to sell the slowest holding stays at or below 5 days."},
-		{"authority_live", "eq", 0, "No token the treasury holds can still be minted or frozen."},
+		{"days_to_exit", "lte", 5, "The time to sell the slowest token stays at or below 5 days."},
+		{"authority_live", "eq", 0, "No token you hold can be created from nothing or frozen by someone else."},
 		{"stable_share", "gte", 0.3, "The stablecoin share stays at or above 30% of the treasury."},
 	}
 	for _, c := range cases {
@@ -108,18 +108,25 @@ func TestBuild(t *testing.T) {
 	}{
 		{"breached streak", Input{Metric: "largest_position_share", Op: "lte", Threshold: 0.4, State: "breached", Value: f(0.52),
 			TripCount: 3, Needed: 3, FirstTripAt: &first, CheckedAt: &at},
-			"Read 52%, above the 40% limit, on 3 checks in a row over 2 hours."},
+			"The biggest token was 52.0% of the treasury, above the 40% limit, on 3 checks in a row."},
 		{"holding floor", Input{Metric: "runway_months", Op: "gte", Threshold: 9, State: "holding", Value: f(11.225), CheckedAt: &at},
-			"Read 11.2 months, above the floor of 9 months."},
+			"Stablecoins covered 11.2 months of spending, above the minimum of 9 months."},
 		{"one check", Input{Metric: "days_to_exit", Op: "lte", Threshold: 5, State: "tripping", Value: f(6.2), Subject: "ORBT",
 			TripCount: 1, Needed: 3, FirstTripAt: &at, CheckedAt: &at},
-			"Read 6.2 days for ORBT, above the limit of 5 days, on 1 check."},
+			"ORBT would take 6.2 days to sell, above the limit of 5 days, on 1 check."},
 		{"could not check keeps count", Input{Metric: "largest_position_share", Op: "lte", Threshold: 0.4, State: "unevaluable",
 			Reason: "prices disagree", TripCount: 3, FirstTripAt: &first, CheckedAt: &at},
-			"Could not check: prices disagree. The count stays at 3 checks in a row over 2 hours."},
+			"Could not check: prices disagree. The count stays at 3 checks in a row."},
 		{"reason already phrased", Input{Metric: "runway_months", Op: "gte", Threshold: 9, State: "unevaluable",
 			Reason: "Could not check: no monthly spend is declared."},
 			"Could not check: no monthly spend is declared."},
+		{"subject named", Input{Metric: "largest_position_share", Op: "lte", Threshold: 0.4, State: "breached", Value: f(0.52), Subject: "JUP",
+			TripCount: 3, Needed: 3, FirstTripAt: &first, CheckedAt: &at},
+			"JUP was 52.0% of the treasury, above the 40% limit, on 3 checks in a row."},
+		{"stablecoins above minimum", Input{Metric: "stable_share", Op: "gte", Threshold: 0.25, State: "holding", Value: f(0.31), CheckedAt: &at},
+			"Stablecoins were 31.0% of the treasury, above the 25% minimum."},
+		{"none allowed", Input{Metric: "authority_live", Op: "eq", Threshold: 0, State: "holding", Value: f(0), CheckedAt: &at},
+			"No token you hold can be created from nothing or frozen."},
 		{"never read", Input{Metric: "runway_months", Op: "gte", Threshold: 9, State: "holding"}, "Not checked yet."},
 	}
 	for _, c := range cases {
@@ -149,7 +156,7 @@ func TestMetricsClosedList(t *testing.T) {
 }
 
 func TestCost(t *testing.T) {
-	cases := map[float64]string{0.9: "$0.90", 1.2: "$1.20", 1204.5: "$1,204.50", 0.0042: "$0.0042", 0: "$0"}
+	cases := map[float64]string{0.9: "$0.90", 1.2: "$1.20", 1204.5: "$1,205", 0.0042: "$0.0042", 0: "$0"}
 	for v, want := range cases {
 		if got := Cost(v); got != want {
 			t.Errorf("Cost(%v) = %q, want %q", v, got, want)

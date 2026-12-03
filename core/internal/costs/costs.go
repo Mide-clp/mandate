@@ -154,17 +154,17 @@ func until(t time.Time) string { return reading.When(t) }
 func (l Ledger) Holds() map[string]Hold {
 	out := map[string]Hold{}
 	if l.AtCap {
-		reason := fmt.Sprintf("Today's AI budget of %s is spent", reading.Cost(l.DailyUSD))
+		reason := fmt.Sprintf("The daily AI budget of %s is spent", reading.Cost(l.DailyUSD))
 		for _, r := range Roles {
-			out[r] = Hold{Role: r, Reason: reason, Sentence: reason + ", so new work is waiting for budget until " + until(l.ResetsAt) + "."}
+			out[r] = Hold{Role: r, Reason: reason, Sentence: reason + ", so new work waits until " + until(l.ResetsAt) + " UTC."}
 		}
 		return out
 	}
 	for _, r := range Roles {
 		a := l.Roles[r]
 		if a.Has && a.AtBudget {
-			reason := fmt.Sprintf("The %s role reached its %s share of today's budget", r, reading.Cost(a.BudgetUSD))
-			out[r] = Hold{Role: r, Reason: reason, Sentence: reason + ", so it is waiting for budget until " + until(l.ResetsAt) + "."}
+			reason := fmt.Sprintf("%s reached its %s share of the daily AI budget", RoleLabel(r), reading.Cost(a.BudgetUSD))
+			out[r] = Hold{Role: r, Reason: reason, Sentence: reason + ", so it waits until " + until(l.ResetsAt) + " UTC."}
 		}
 	}
 	return out
@@ -177,7 +177,7 @@ func (l Ledger) CanStart(estimateUSD float64) (bool, string) {
 		return true, ""
 	}
 	if l.AtCap || estimateUSD > l.LeftUSD+1e-9 {
-		return false, fmt.Sprintf("The investigation is estimated at %s and today's AI budget has %s left, so it is waiting for budget until %s.",
+		return false, fmt.Sprintf("Looking into it is estimated at %s and the daily AI budget has %s left, so it waits until %s UTC.",
 			reading.Cost(estimateUSD), reading.Cost(l.LeftUSD), until(l.ResetsAt))
 	}
 	return true, ""
@@ -187,14 +187,31 @@ func (l Ledger) CanStart(estimateUSD float64) (bool, string) {
 // when filing one more would pass the cap; the sentence names the cap.
 func ProposalCap(filedToday, maxPerDay int) (bool, string) {
 	if maxPerDay <= 0 {
-		return false, "The cap on proposals per day is zero, so no proposal can be filed."
+		return false, "Your limit on fixes a day is zero, so no fix can be proposed."
 	}
-	word := "proposals"
+	word := "fixes"
 	if maxPerDay == 1 {
-		word = "proposal"
+		word = "fix"
 	}
 	if filedToday >= maxPerDay {
-		return false, fmt.Sprintf("%d proposals were filed today, the cap of %d %s a day, so this one is not filed.", filedToday, maxPerDay, word)
+		return false, fmt.Sprintf("%d fixes were proposed since 00:00 UTC, your limit of %d %s a day, so this one is not proposed.", filedToday, maxPerDay, word)
 	}
-	return true, fmt.Sprintf("%d of %d %s filed today.", filedToday, maxPerDay, word)
+	return true, fmt.Sprintf("%d of %d %s a day proposed since 00:00 UTC.", filedToday, maxPerDay, word)
+}
+
+// RoleLabel names a part of the agent as the app shows it ("Market checker").
+func RoleLabel(role string) string {
+	switch role {
+	case "market":
+		return "Market checker"
+	case "token":
+		return "Token checker"
+	case "challenger":
+		return "Doubter"
+	case "memo":
+		return "Note writer"
+	case "ask":
+		return "Questions to the agent"
+	}
+	return role
 }

@@ -131,7 +131,7 @@ func TestReviewRoundTrip(t *testing.T) {
 	if code != 200 || out["status"] != "done" || len(out["items"].([]any)) != 4 {
 		t.Fatalf("review page: %d %v", code, out)
 	}
-	if !strings.Contains(out["summary"].(string), "4 holdings") {
+	if !strings.Contains(out["summary"].(string), "4 tokens") {
 		t.Fatalf("summary: %v", out["summary"])
 	}
 	// A fact not in the digest holds the review.

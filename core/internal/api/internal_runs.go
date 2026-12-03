@@ -164,7 +164,7 @@ func (rr *runs) claim(w http.ResponseWriter, r *http.Request) {
 	for _, x := range sess {
 		ss = append(ss, sessOut{x.ID, x.Role, x.Status, x.Output})
 	}
-	_, _ = rr.s.Store.Emit(ctx, run.TeamID, "run_changed", fmt.Sprintf("run:%d", run.ID), fmt.Sprintf("The agent is checking prices, liquidity and holders for %s.", reading.Quoted(line.Metric)))
+	_, _ = rr.s.Store.Emit(ctx, run.TeamID, "run_changed", fmt.Sprintf("run:%d", run.ID), fmt.Sprintf("Mandate is looking into %s. It checks the price, how easily the token can be sold and who holds it.", reading.Quoted(line.Metric)))
 	writeJSON(w, http.StatusOK, map[string]any{
 		"team_id": run.TeamID,
 		"run": map[string]any{"id": run.ID, "team_id": run.TeamID, "breach_id": run.BreachID, "line_number": line.Number,

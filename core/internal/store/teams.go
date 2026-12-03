@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -229,7 +230,7 @@ func (s *Store) Halted(ctx context.Context, teamID int64, part string) (bool, st
 	case s.Bool(ctx, teamID, "kill_switch"):
 		return true, "Everything is stopped."
 	case s.ServicePaused(ctx, "pause_"+part):
-		return true, "The service operator has paused " + part + " for every team."
+		return true, "The service operator has paused " + strings.ToLower(partWord(part)) + " for every team."
 	case s.Bool(ctx, teamID, "pause_"+part):
 		return true, partWord(part) + " is paused."
 	}
@@ -239,21 +240,29 @@ func (s *Store) Halted(ctx context.Context, teamID int64, part string) (bool, st
 func partWord(p string) string {
 	switch p {
 	case "watch":
-		return "Watch"
+		return "Checks"
 	case "investigate":
-		return "Investigate"
+		return "Looking into problems"
 	case "propose":
-		return "Propose"
+		return "Proposing fixes"
 	}
 	return p
 }
 
-// Emit appends an event to the team's live stream and returns its id.
+// Emit appends an event to the team's live stream and returns its id. Its
+// time is now; EmitAt gives the time the thing happened.
 func (s *Store) Emit(ctx context.Context, teamID int64, kind, ref, sentence string) (int64, error) {
+	return s.EmitAt(ctx, teamID, kind, ref, sentence, time.Time{})
+}
+
+// EmitAt appends an event that happened at a given time (a check's reading
+// time), so a timeline replayed or written late shows when the thing
+// happened, not when the row was written. A zero time is now.
+func (s *Store) EmitAt(ctx context.Context, teamID int64, kind, ref, sentence string, at time.Time) (int64, error) {
 	var id int64
 	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		var err error
-		id, err = insertEvent(ctx, tx, teamID, kind, ref, sentence)
+		id, err = insertEvent(ctx, tx, teamID, kind, ref, sentence, at)
 		return err
 	})
 	return id, err
@@ -264,14 +273,18 @@ func (s *Store) Emit(ctx context.Context, teamID int64, kind, ref, sentence stri
 // handed out: a stream reader whose cursor is at id N never later finds a
 // committed event below N (the platform's stream.PGStore does the same since
 // v0.7). The two-int lock form keeps clear of the migration runner's lock
-// and of the platform's stream lock.
-func insertEvent(ctx context.Context, tx pgx.Tx, teamID int64, kind, ref, sentence string) (int64, error) {
+// and of the platform's stream lock. A zero at is now.
+func insertEvent(ctx context.Context, tx pgx.Tx, teamID int64, kind, ref, sentence string, at time.Time) (int64, error) {
 	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtext('mandate.event'), 0)`); err != nil {
 		return 0, err
 	}
+	var when *time.Time
+	if !at.IsZero() {
+		when = &at
+	}
 	var id int64
-	err := tx.QueryRow(ctx, `insert into mandate.event (team_id, kind, ref, sentence) values ($1, $2, $3, $4) returning id`,
-		nz(teamID), kind, ref, sentence).Scan(&id)
+	err := tx.QueryRow(ctx, `insert into mandate.event (team_id, kind, ref, sentence, at) values ($1, $2, $3, $4, coalesce($5, now())) returning id`,
+		nz(teamID), kind, ref, sentence, when).Scan(&id)
 	return id, err
 }
 

@@ -175,22 +175,22 @@ func DecodeJupiterRoute(ix wallet.Instruction) (*JupiterRoute, error) {
 func CheckInnerSwap(m *wallet.Message, s Swap) Result {
 	refuse := func(reason, sentence string, d map[string]any) Result { return fail(StepInner, reason, sentence, d) }
 	if m == nil {
-		return refuse(RefuseInstruction, "There is no vault transaction to check.", nil)
+		return refuse(RefuseInstruction, "There is no Squads transaction to check.", nil)
 	}
 	if err := s.Validate(); err != nil {
 		return refuse(RefuseInstruction, "The plan is incomplete, so the swap cannot be checked.", map[string]any{"error": err.Error()})
 	}
 	if m.FeePayer() != s.Vault {
-		return refuse(RefuseFeePayer, "The transaction is not paid for by the vault.",
+		return refuse(RefuseFeePayer, "The transaction is not paid for by the treasury.",
 			map[string]any{"fee_payer": m.FeePayer().String(), "vault": s.Vault.String()})
 	}
 	if m.Header.NumRequiredSignatures != 1 {
-		return refuse(RefuseSigners, "The transaction needs a signature from someone other than the vault.",
+		return refuse(RefuseSigners, "The transaction needs a signature from someone other than the treasury.",
 			map[string]any{"required_signers": m.Header.NumRequiredSignatures})
 	}
 	for _, l := range m.Lookups {
 		if _, ok := s.Tables[l.Table]; !ok {
-			return refuse(RefuseInstruction, "The transaction loads accounts from a lookup table that was not read from the chain.",
+			return refuse(RefuseInstruction, "The transaction loads accounts from a lookup table that was not read from Solana.",
 				map[string]any{"table": l.Table.String()})
 		}
 	}
@@ -204,7 +204,7 @@ func CheckInnerSwap(m *wallet.Message, s Swap) Result {
 		dst, err = s.OutputAccount()
 	}
 	if err != nil {
-		return refuse(RefuseInstruction, "The vault's token accounts could not be worked out.", map[string]any{"error": err.Error()})
+		return refuse(RefuseInstruction, "The treasury's token accounts could not be worked out.", map[string]any{"error": err.Error()})
 	}
 	var route *JupiterRoute
 	routes := 0
@@ -228,14 +228,14 @@ func CheckInnerSwap(m *wallet.Message, s Swap) Result {
 			route = r
 			switch {
 			case r.Authority != s.Vault:
-				return refuse(RefuseRouteMismatch, "The route spends from an account the vault does not sign for.", at(map[string]any{"authority": r.Authority.String()}))
+				return refuse(RefuseRouteMismatch, "The route spends from an account the treasury does not sign for.", at(map[string]any{"authority": r.Authority.String()}))
 			case !r.SourceMint.IsZero() && r.SourceMint != s.InputMint, r.DestinationMint != s.OutputMint:
 				return refuse(RefuseRouteMismatch, "The route trades other tokens than the plan's.", at(map[string]any{"source_mint": r.SourceMint.String(),
 					"destination_mint": r.DestinationMint.String()}))
 			case r.Source != src:
-				return refuse(RefuseRouteMismatch, "The route does not sell from the vault's own account.", at(map[string]any{"source": r.Source.String(), "want_source": src.String()}))
+				return refuse(RefuseRouteMismatch, "The route does not sell from the treasury's own account.", at(map[string]any{"source": r.Source.String(), "want_source": src.String()}))
 			case r.Destination != dst:
-				return refuse(RefuseTransferOut, fmt.Sprintf("The route pays %s to an account other than the vault's own.", sym(s.OutSymbol, s.OutputMint.String())),
+				return refuse(RefuseTransferOut, fmt.Sprintf("The route pays %s to an account other than the treasury's own.", sym(s.OutSymbol, s.OutputMint.String())),
 					at(map[string]any{"destination": r.Destination.String(), "want_destination": dst.String()}))
 			case r.PlatformFeeBps != 0 || r.PlatformFee != wallet.JupiterV6:
 				return refuse(RefuseTransferOut, "The route takes a platform fee, which Mandate never asks for.", at(map[string]any{"platform_fee_bps": r.PlatformFeeBps}))
@@ -256,7 +256,7 @@ func CheckInnerSwap(m *wallet.Message, s Swap) Result {
 				return refuse(RefuseTransferOut, "The transaction moves SOL, which a swap of two tokens does not need.", at(nil))
 			}
 		case wallet.ComputeBudgetProgram:
-			return refuse(RefuseProgram, "The transaction carries a compute budget instruction, which does nothing inside a vault transaction.", at(nil))
+			return refuse(RefuseProgram, "The transaction carries a compute budget instruction, which does nothing inside a Squads transaction.", at(nil))
 		default:
 			return refuse(RefuseProgram, fmt.Sprintf("The transaction calls program %s, which a swap does not need.", ix.ProgramID), at(nil))
 		}
@@ -270,19 +270,19 @@ func CheckInnerSwap(m *wallet.Message, s Swap) Result {
 	if err := wallet.Inspect(&wallet.Transaction{Signatures: make([]wallet.Signature, 1), Message: *m}, s.Tables,
 		wallet.Policy{Wallet: s.Vault, Jupiter: wallet.JupiterV6}); err != nil {
 		d := map[string]any{"platform_inspector": err.Error()}
-		reason, sentence := RefuseInstruction, "The transaction has a step a swap for the vault does not need."
+		reason, sentence := RefuseInstruction, "The transaction has a step a swap for the treasury does not need."
 		var ie *wallet.InspectError
 		if errors.As(err, &ie) {
 			d["platform_reason"] = ie.Reason
 			switch ie.Reason {
 			case wallet.RefuseTransferOut, wallet.RefuseSweep, wallet.RefuseTip:
-				reason, sentence = RefuseTransferOut, "The transaction would move SOL or tokens to an account the vault does not own."
+				reason, sentence = RefuseTransferOut, "The transaction would move SOL or tokens to an account the treasury does not own."
 			case wallet.RefuseClose:
-				reason, sentence = RefuseTransferOut, "The transaction would close a token account and send its rent away from the vault."
+				reason, sentence = RefuseTransferOut, "The transaction would close a token account and send its rent away from the treasury."
 			case wallet.RefuseAuthority:
 				reason, sentence = RefuseAuthority, "The transaction would change who controls a token account."
 			case wallet.RefuseDelegate:
-				reason, sentence = RefuseAuthority, "The transaction would let someone else spend the vault's tokens."
+				reason, sentence = RefuseAuthority, "The transaction would let someone else spend the treasury's tokens."
 			case wallet.RefuseProgram:
 				reason = RefuseProgram
 			}
@@ -293,7 +293,7 @@ func CheckInnerSwap(m *wallet.Message, s Swap) Result {
 		"in_amount": s.InAmount, "min_out": s.MinOut, "min_out_onchain": route.MinOut, "quoted_out": route.QuotedOut,
 		"slippage_bps": route.SlippageBps, "route": route.Variant, "instructions": len(ixs), "lookup_tables": len(m.Lookups),
 		"source_account": src.String(), "destination_account": dst.String()}
-	return pass(StepInner, fmt.Sprintf("The transaction sells %s through Jupiter for at least %s, paid into the vault's own account, and does nothing else.",
+	return pass(StepInner, fmt.Sprintf("The transaction sells %s through Jupiter for at least %s, paid into the treasury's own account, and does nothing else.",
 		s.SellWords(), s.MinWords()), d)
 }
 
@@ -305,10 +305,10 @@ func CheckSimulationSwap(ctx context.Context, sim Simulator, m *wallet.Message, 
 		return fail(StepSimulation, RefuseSimulationFailed, sentence, d)
 	}
 	if sim == nil {
-		return refuse("No chain connection is configured, so the transaction could not be simulated.", nil)
+		return refuse("Mandate has no connection to Solana set up, so the transaction could not be test-run.", nil)
 	}
 	if m == nil {
-		return refuse("There is no vault transaction to simulate.", nil)
+		return refuse("There is no Squads transaction to test.", nil)
 	}
 	mode := SimVaultPays
 	msg := *m
@@ -328,12 +328,12 @@ func CheckSimulationSwap(ctx context.Context, sim Simulator, m *wallet.Message, 
 	d := map[string]any{"mode": mode}
 	if err != nil {
 		d["error"] = err.Error()
-		return refuse("The simulation could not be run: the chain did not answer.", d)
+		return refuse("The test run could not be done: Solana did not answer.", d)
 	}
 	d["units_consumed"], d["context_slot"], d["logs_tail"] = res.UnitsConsumed, res.ContextSlot, tail(res.Logs, 8)
 	if !res.OK() {
 		d["err"] = string(res.Err)
-		return refuse("The swap fails when simulated, so it would fail for the signers too.", d)
+		return refuse("The swap fails in a test run, so it would fail for the signers too.", d)
 	}
 	got, known, why := swapGain(res, &msg, s)
 	d["balances_returned"] = known
@@ -341,17 +341,17 @@ func CheckSimulationSwap(ctx context.Context, sim Simulator, m *wallet.Message, 
 		d["received"] = got
 		if got < s.MinOut {
 			d["want_at_least"] = s.MinOut
-			return refuse(fmt.Sprintf("In simulation the vault receives %s, less than the minimum of %s.",
+			return refuse(fmt.Sprintf("In the test run the treasury receives %s, less than the minimum of %s.",
 				wholeTokens(TokenAmount(got, s.OutDecimals))+" "+sym(s.OutSymbol, ""), s.MinWords()), d)
 		}
 	} else {
 		d["balances_note"] = why
 	}
-	who := "the vault paying the fee"
+	who := "the treasury paying the fee"
 	if mode == SimAgentPays {
-		who = "the agent's key paying the simulated fee, because the vault holds no SOL"
+		who = "the agent's key paying the fee in the test run, because the treasury holds no SOL"
 	}
-	return pass(StepSimulation, fmt.Sprintf("The swap succeeds in simulation, with %s.", who), d)
+	return pass(StepSimulation, fmt.Sprintf("The swap succeeds in a test run, with %s.", who), d)
 }
 
 func simulateMsg(ctx context.Context, sim Simulator, m *wallet.Message) (*wallet.SimResult, error) {
@@ -378,7 +378,7 @@ func swapGain(r *wallet.SimResult, m *wallet.Message, s Swap) (uint64, bool, str
 		}
 	}
 	if idx < 0 {
-		return 0, false, "the vault's output account is not in the message"
+		return 0, false, "the treasury's output account is not in the message"
 	}
 	amount := func(list []wallet.TokenBalance) uint64 {
 		for _, b := range list {

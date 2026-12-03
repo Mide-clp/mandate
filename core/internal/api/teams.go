@@ -37,7 +37,7 @@ func (s *Server) registerTeam(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id, ok := s.Guard.Identify(r)
 	if !ok || id.Subject == "" {
-		problem(w, http.StatusUnauthorized, "signed_out", "Sign in with a wallet that is a member of the multisig first.")
+		problem(w, http.StatusUnauthorized, "signed_out", "Sign in with a wallet that can sign for your Squads first.")
 		return
 	}
 	var in struct {
@@ -46,7 +46,7 @@ func (s *Server) registerTeam(w http.ResponseWriter, r *http.Request) {
 		VaultIndex int    `json:"vault_index"`
 	}
 	if err := readJSON(r, &in); err != nil {
-		problem(w, http.StatusBadRequest, "bad_body", "Send the multisig address, a team name and the vault index.")
+		problem(w, http.StatusBadRequest, "bad_body", "Send your Squads address, a team name and the vault index.")
 		return
 	}
 	in.Multisig, in.Name = strings.TrimSpace(in.Multisig), strings.TrimSpace(in.Name)
@@ -77,16 +77,16 @@ func (s *Server) registerTeam(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if _, err := s.Store.TeamByMultisig(ctx, in.Multisig); err == nil {
-		problem(w, http.StatusConflict, "registered", "This multisig is already registered. Sign in with a member's wallet to see it.")
+		problem(w, http.StatusConflict, "registered", "This Squads is already on Mandate. Sign in with a member's wallet to see it.")
 		return
 	}
 	t, err := s.Chain.Treasury(ctx, in.Multisig, uint8(in.VaultIndex), "")
 	if err != nil {
-		problem(w, http.StatusBadGateway, "chain", "Could not read the multisig from Solana. Try again in a minute.")
+		problem(w, http.StatusBadGateway, "chain", "Could not read your Squads from Solana. Try again in a minute.")
 		return
 	}
 	if t.Status == "not_found" {
-		problem(w, http.StatusNotFound, "not_found", "There is no Squads multisig at that address.")
+		problem(w, http.StatusNotFound, "not_found", "There is no Squads at that address.")
 		return
 	}
 	members := map[string][]string{}
@@ -98,12 +98,12 @@ func (s *Server) registerTeam(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if !isMember {
-		problem(w, http.StatusForbidden, "not_member", "Your wallet is not a member of that multisig, so it cannot register it.")
+		problem(w, http.StatusForbidden, "not_member", "Your wallet is not a member of that Squads, so it cannot connect it.")
 		return
 	}
 	key, err := s.SealKey()
 	if err != nil {
-		problem(w, http.StatusServiceUnavailable, "no_master_key", "The service cannot make agent keys right now: its master key is not set.")
+		problem(w, http.StatusServiceUnavailable, "no_master_key", "Mandate cannot make the agent's key: the service is not set up for it. Ask the service operator.")
 		return
 	}
 	pub, sealed, err := keystore.Generate(key)
@@ -128,13 +128,13 @@ func (s *Server) registerTeam(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	_, _ = s.Store.Emit(ctx, team.ID, "team_registered", "team", "The team was registered. Add the agent's address to the multisig with Propose only.")
+	_, _ = s.Store.Emit(ctx, team.ID, "team_registered", "team", "The team was added. In Squads, add the agent's key as a member that can propose and nothing else.")
 	s.startCheck(team, "boot")
 	writeJSON(w, http.StatusCreated, map[string]any{
 		"team":  teamOut{team.ID, team.Name, false},
 		"agent": map[string]any{"address": pub, "source": "generated"},
-		"sentence": "Registered. Add " + pub + " to the multisig in Squads with the Propose permission only. " +
-			"Mandate only ever proposes, whatever the key is allowed.",
+		"sentence": "Connected. In Squads, add " + pub + " as a member that can propose and nothing else. " +
+			"The agent can never sign or move money.",
 	})
 }
 
@@ -172,7 +172,7 @@ func (s *Server) putAgent(w http.ResponseWriter, r *http.Request, c Ctx) {
 	}
 	key, err := s.SealKey()
 	if err != nil {
-		problem(w, http.StatusServiceUnavailable, "no_master_key", "The service cannot seal agent keys right now: its master key is not set.")
+		problem(w, http.StatusServiceUnavailable, "no_master_key", "Mandate cannot store the agent's key: the service is not set up for it. Ask the service operator.")
 		return
 	}
 	var pub, source string
@@ -210,7 +210,7 @@ func (s *Server) putAgent(w http.ResponseWriter, r *http.Request, c Ctx) {
 		internalError(w, err)
 		return
 	}
-	_, _ = s.Store.Emit(r.Context(), c.Team.ID, "agent_key_changed", "team", "The agent's key changed. Add the new address to the multisig with Propose only.")
+	_, _ = s.Store.Emit(r.Context(), c.Team.ID, "agent_key_changed", "team", "The agent's key changed. In Squads, add the new key as a member that can propose and nothing else.")
 	writeJSON(w, http.StatusOK, map[string]any{"address": pub, "source": source})
 }
 
@@ -225,7 +225,7 @@ func (s *Server) deleteTeam(w http.ResponseWriter, r *http.Request, c Ctx) {
 		internalError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"sentence": "The team and all its data are deleted. Remove the agent's address from the multisig in Squads."})
+	writeJSON(w, http.StatusOK, map[string]string{"sentence": "The team and all its data are deleted. In Squads, remove the agent's key from your members."})
 }
 
 // startCheck runs a check in the background unless one is running for the

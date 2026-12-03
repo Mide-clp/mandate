@@ -104,7 +104,7 @@ func (s *Service) BuildCases(ctx context.Context, team store.Team) (int, error) 
 		tokens = append(tokens, t)
 	}
 	if stableMint == "" {
-		return 0, errors.New("the vault holds no stablecoin, so no plan can be replayed")
+		return 0, errors.New("the treasury holds no stablecoin, so there is nothing to practise on")
 	}
 	cases := replay.Build(replay.Inputs{Tokens: tokens, Lines: lines, StableMint: stableMint, Caps: CaseCaps, Now: in.Now})
 	for _, c := range cases {
@@ -171,7 +171,7 @@ func (s *Service) StartCaseRun(ctx context.Context, team store.Team) (int64, err
 	if err != nil {
 		return 0, err
 	}
-	_, _ = s.Store.Emit(ctx, team.ID, "cases_started", fmt.Sprintf("case_run:%d", id), fmt.Sprintf("The agent is answering %d replayed cases.", len(ids)))
+	_, _ = s.Store.Emit(ctx, team.ID, "cases_started", fmt.Sprintf("case_run:%d", id), fmt.Sprintf("The agent is doing %d practice runs on past moments.", len(ids)))
 	return id, nil
 }
 

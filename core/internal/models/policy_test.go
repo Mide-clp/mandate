@@ -53,15 +53,15 @@ func TestValidate(t *testing.T) {
 		want string
 	}{
 		{"unknown model named", edit(func(p Policy) Policy { p[3].Models = []string{"gpt-9"}; return p }),
-			`Memo writer, model 1: there is no model called "gpt-9". The known models are gemini-3.8-flash, gemini-3.5-flash, gemini-3.1-flash-lite.`},
+			`Note writer, model 1: there is no model called "gpt-9". The known models are gemini-3.8-flash, gemini-3.5-flash, gemini-3.1-flash-lite.`},
 		{"unknown job", append(Default(), Job{Job: "trader", Models: []string{"gemini-3.5-flash"}, MaxTurns: 1, WallSeconds: 10, BudgetUSD: 1}),
 			`There is no job called "trader".`},
-		{"missing job", Default()[:6], "Replayed cases is missing from the policy."},
-		{"empty list", edit(func(p Policy) Policy { p[0].Models = []string{}; return p }), "Market analyst needs at least one model, or its work would wait forever."},
+		{"missing job", Default()[:6], "Practice runs is missing from the model settings."},
+		{"empty list", edit(func(p Policy) Policy { p[0].Models = []string{}; return p }), "Market checker needs at least one model, or its work would wait forever."},
 		{"duplicate model", edit(func(p Policy) Policy { p[1].Models = []string{"gemini-3.8-flash", "gemini-3.8-flash"}; return p }),
-			"Token analyst, model 2: gemini-3.8-flash is already in this list."},
-		{"turn cap", edit(func(p Policy) Policy { p[2].MaxTurns = 0; return p }), "Challenger: the step cap must be between 1 and 50 steps."},
-		{"cost cap", edit(func(p Policy) Policy { p[2].BudgetUSD = 0; return p }), "Challenger: the cost cap must be more than $0 and at most $10.00."},
+			"Token checker, model 2: gemini-3.8-flash is already in this list."},
+		{"turn cap", edit(func(p Policy) Policy { p[2].MaxTurns = 0; return p }), "Doubter: the step cap must be between 1 and 50 steps."},
+		{"cost cap", edit(func(p Policy) Policy { p[2].BudgetUSD = 0; return p }), "Doubter: the cost cap must be more than $0 and at most $10.00."},
 	}
 	for _, c := range cases {
 		err := Check(c.p)
@@ -91,14 +91,14 @@ func TestVersions(t *testing.T) {
 
 func TestResolve(t *testing.T) {
 	rs := Resolve(Default(), map[string]string{"gemini-3.5-flash": "rate limited until 10:15 UTC"})
-	if rs[2].Chosen != "gemini-3.8-flash" || rs[2].Chain[0].State != "skipped" || rs[2].Sentence != "Challenger runs on gemini-3.8-flash now." {
+	if rs[2].Chosen != "gemini-3.8-flash" || rs[2].Chain[0].State != "skipped" || rs[2].Sentence != "Doubter uses gemini-3.8-flash." {
 		t.Errorf("challenger %+v", rs[2])
 	}
 	if rs[3].Chosen != "gemini-3.8-flash" || rs[3].Chain[1].State != "runs" {
 		t.Errorf("memo %+v", rs[3])
 	}
 	rs = Resolve(Policy{{Job: "reviewer", Models: []string{"gemini-3.8-flash"}}}, map[string]string{"gemini-3.8-flash": "down"})
-	if !rs[0].Waiting || rs[0].Sentence != "Vault reviewer has no usable model right now, so its work waits and retries." {
+	if !rs[0].Waiting || rs[0].Sentence != "Closer look has no AI model it can use, so its work waits and tries again." {
 		t.Errorf("waiting %+v", rs[0])
 	}
 }

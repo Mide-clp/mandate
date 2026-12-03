@@ -166,12 +166,12 @@ func Summary(r Result) string {
 	if r.Status == StatusHeld {
 		var parts []string
 		if n := len(r.Refused); n > 0 {
-			parts = append(parts, count(n, "instruction was", "instructions were")+" refused")
+			parts = append(parts, count(n, "suggestion was", "suggestions were")+" refused")
 		}
 		if n := len(r.NumberCheck.Unsourced); n > 0 {
-			parts = append(parts, count(n, "number has", "numbers have")+" no stored fact")
+			parts = append(parts, count(n, "number has", "numbers have")+" no source")
 		}
-		return "The review is held: " + strings.Join(parts, " and ") + "."
+		return "The closer look is held back: " + strings.Join(parts, " and ") + "."
 	}
 	n := map[Instruction]int{}
 	total := 0
@@ -182,7 +182,7 @@ func Summary(r Result) string {
 		}
 	}
 	if total == 0 {
-		return "Reviewed no holdings."
+		return "Looked closer at no tokens."
 	}
 	var parts []string
 	for _, p := range phrase {
@@ -190,7 +190,7 @@ func Summary(r Result) string {
 			parts = append(parts, fmt.Sprintf("%d %s", n[p.i], p.w))
 		}
 	}
-	return fmt.Sprintf("Reviewed %s: %s.", count(total, "holding", "holdings"), strings.Join(parts, ", "))
+	return fmt.Sprintf("Looked closer at %s: %s.", count(total, "token", "tokens"), strings.Join(parts, ", "))
 }
 
 func count(n int, one, many string) string {

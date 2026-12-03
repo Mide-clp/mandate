@@ -445,9 +445,9 @@ func (s *Service) queue(ctx context.Context, teamID int64, trigger string, wake 
 	if err := s.Store.SetWakeMarks(ctx, teamID, markRows(cur), now); err != nil {
 		return id, err
 	}
-	sentence := "A treasury review has started."
+	sentence := "The agent started a closer look at the treasury."
 	if wake != nil {
-		sentence = "A treasury review has started: " + wake.Sentence
+		sentence = "The agent started a closer look at the treasury: " + wake.Sentence
 	}
 	_, _ = s.Store.Emit(ctx, teamID, "review_queued", fmt.Sprintf("review:%d", id), sentence)
 	return id, nil
@@ -506,7 +506,7 @@ func (s *Service) Answer(ctx context.Context, teamID, reviewID int64, a AnswerIn
 		if len(e) > 500 {
 			e = e[:500]
 		}
-		res := review.Result{Status: "failed", Items: []review.Checked{}, Refused: []review.Refusal{}, Summary: "The review did not finish: " + e}
+		res := review.Result{Status: "failed", Items: []review.Checked{}, Refused: []review.Refusal{}, Summary: "The closer look did not finish: " + e}
 		if err := s.Store.FinishReview(ctx, teamID, reviewID, "failed", res.Summary, nil, a.Model, cost, e, nil, now); err != nil {
 			return res, err
 		}
@@ -543,9 +543,9 @@ func (s *Service) Answer(ctx context.Context, teamID, reviewID int64, a AnswerIn
 			if sym == "" {
 				sym = it.Mint
 			}
-			sentence := fmt.Sprintf("The treasury review asks for a proposal on %s. No proposal is filed until a rule marked act is broken.", sym)
+			sentence := fmt.Sprintf("The closer look suggests a fix for %s. Nothing is proposed unless a rule set to act is broken.", sym)
 			if it.Instruction == review.Escalate {
-				sentence = fmt.Sprintf("The treasury review asks the signers to look at %s.", sym)
+				sentence = fmt.Sprintf("The closer look asks the signers to look at %s.", sym)
 			}
 			ref := fmt.Sprintf("review:%d", reviewID)
 			_, _ = s.Store.Emit(ctx, teamID, "review_"+string(it.Instruction), ref, sentence)

@@ -58,8 +58,8 @@ func TestBuildFindsMoments(t *testing.T) {
 		sell   float64 // USD of the plan
 		limit  string
 	}{
-		{"over the ceiling", ceiling, start.AddDate(0, 0, 41), "ORBT over the 60% limit on 12 July 2026", 200, "today's amounts held at that day's prices"},
-		{"under the floor", floor, start.AddDate(0, 0, 61), "ORBT under the -30% floor on 1 August 2026", 500, "largest step the caps allow"},
+		{"over the ceiling", ceiling, start.AddDate(0, 0, 41), "ORBT over the 60% limit on 12 July 2026", 200, "latest amounts held at that day's prices"},
+		{"under the floor", floor, start.AddDate(0, 0, 61), "ORBT under the -30% minimum on 1 August 2026", 500, "the limits allow for the stablecoin"},
 	}
 	for _, c := range cases {
 		got := Build(inputs(c.line))
@@ -74,7 +74,7 @@ func TestBuildFindsMoments(t *testing.T) {
 			t.Errorf("%s: plans %+v", c.name, in.Plans)
 		}
 		lim := strings.Join(in.Limits, " ")
-		if !strings.Contains(lim, "Pool depth and holders are not available for past dates") || !strings.Contains(lim, c.limit) {
+		if !strings.Contains(lim, "are not known for past dates") || !strings.Contains(lim, c.limit) {
 			t.Errorf("%s: limits %v", c.name, in.Limits)
 		}
 	}
@@ -124,7 +124,7 @@ func TestOutcomesAndScore(t *testing.T) {
 	if b.Passed != 1 || b.Total != 2 || b.DoNothingPassed != 0 {
 		t.Errorf("board %+v", b)
 	}
-	if b.Sentence != "The agent passed 1 of 2 replayed cases; doing nothing passed 0 of 2." {
+	if b.Sentence != "The agent passed 1 of 2 practice runs; doing nothing passed 0 of 2." {
 		t.Errorf("%q", b.Sentence)
 	}
 }
@@ -135,7 +135,7 @@ func TestNoCaseWithoutThirtyDaysAfter(t *testing.T) {
 	if got := Build(in); len(got) != 0 {
 		t.Errorf("%d cases", len(got))
 	}
-	if Tally(nil).Sentence != "No replayed case has been run yet." {
+	if Tally(nil).Sentence != "No practice run has been done yet." {
 		t.Error("empty tally")
 	}
 }

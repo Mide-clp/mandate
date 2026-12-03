@@ -116,7 +116,7 @@ func TestProblems(t *testing.T) {
 		return out
 	}
 	ps := list(f.demo.ID)
-	if len(ps) != 1 || ps[0]["name"] != "One token too big" || ps[0]["open"] != true || num(ps[0]["run_id"]) != runID || ps[0]["ending"] != nil {
+	if len(ps) != 1 || ps[0]["name"] != "No token too big" || ps[0]["open"] != true || num(ps[0]["run_id"]) != runID || ps[0]["ending"] != nil {
 		t.Fatalf("problems: %v", ps)
 	}
 	if s := num(ps[0]["stage"]); s < 1 || s > 2 {

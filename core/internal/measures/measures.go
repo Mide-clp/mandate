@@ -130,12 +130,12 @@ type entry struct {
 }
 
 var entries = map[string]entry{
-	"runway_months":          {"stablecoin value ÷ declared monthly spend", runway},
-	"largest_position_share": {"largest non-stable holding ÷ priced vault", largestPosition},
-	"days_to_exit":           {"holding value ÷ (10% of its pools' 24-hour volume), slowest holding", daysToExit},
-	"authority_live":         {"count of held tokens with a live mint or freeze authority", authorityLive},
-	"top10_holder_share":     {"largest share owned by a token's ten largest holders", top10},
-	"stable_share":           {"stablecoin value ÷ priced vault", stableShare},
+	"runway_months":          {"stablecoin value ÷ monthly spending", runway},
+	"largest_position_share": {"biggest token that is not a stablecoin ÷ treasury", largestPosition},
+	"days_to_exit":           {"token value ÷ (a tenth of a day's trading), slowest token", daysToExit},
+	"authority_live":         {"tokens you hold that can still be created from nothing or frozen", authorityLive},
+	"top10_holder_share":     {"biggest share owned by a token's ten largest holders", top10},
+	"stable_share":           {"stablecoin value ÷ treasury", stableShare},
 	"stable_peg_gap":         {"largest |stablecoin price − $1| ÷ $1", pegGap},
 	"price_change_30d":       {"(price now − price 30 days ago) ÷ price 30 days ago, largest fall", change30d},
 }
@@ -275,10 +275,10 @@ func priced(in Inputs) (total float64, facts []int64, note string, problem strin
 		facts = append(facts, h.FactIDs...)
 	}
 	if total <= 0 {
-		return 0, nil, "", "the vault has no priced holdings"
+		return 0, nil, "", "no token in the treasury has a price"
 	}
 	if len(unpriced) > 0 {
-		note = "; left out as unpriced: " + strings.Join(unpriced, ", ")
+		note = "; left out because they have no price: " + strings.Join(unpriced, ", ")
 	}
 	return total, facts, note, ""
 }
@@ -305,10 +305,10 @@ func selected(p Params, in Inputs, stables bool) []Holding {
 
 func runway(p Params, in Inputs) Result {
 	if len(in.StableMints) == 0 {
-		return fail("the policy names no stablecoins")
+		return fail("your rules name no stablecoins")
 	}
 	if in.MonthlyBurnUSD == nil || *in.MonthlyBurnUSD <= 0 {
-		return fail("no monthly spend is declared")
+		return fail("no monthly spending is set")
 	}
 	stable := 0.0
 	facts := []int64{in.BurnFactID}
@@ -324,7 +324,7 @@ func runway(p Params, in Inputs) Result {
 	}
 	v := stable / *in.MonthlyBurnUSD
 	return Result{Value: ptr(v), FactIDs: facts,
-		Worked: fmt.Sprintf("%s ÷ %s a month = %s", reading.Money(stable), reading.Money(*in.MonthlyBurnUSD), reading.Display(v, "months"))}
+		Worked: fmt.Sprintf("stablecoins %s ÷ spending %s a month = %s", reading.Exact(stable), reading.Exact(*in.MonthlyBurnUSD), reading.Display(v, "months"))}
 }
 
 func largestPosition(p Params, in Inputs) Result {
@@ -342,24 +342,24 @@ func largestPosition(p Params, in Inputs) Result {
 		}
 	}
 	if top == nil {
-		return Result{Value: ptr(0), FactIDs: facts, Worked: "the vault holds only stablecoins" + note}
+		return Result{Value: ptr(0), FactIDs: facts, Worked: "the treasury holds only stablecoins" + note}
 	}
 	v := *top.ValueUSD / total
 	return Result{Value: ptr(v), Subject: name(*top), FactIDs: facts,
-		Worked: fmt.Sprintf("%s %s ÷ %s priced vault = %s%s", name(*top), reading.Money(*top.ValueUSD), reading.Money(total), reading.Display(v, "share"), note)}
+		Worked: fmt.Sprintf("%s %s ÷ treasury %s = %s%s", name(*top), reading.Exact(*top.ValueUSD), reading.Exact(total), reading.Display(v, "share"), note)}
 }
 
 func daysToExit(p Params, in Inputs) Result {
 	share := p.num("volume_share", 0.10)
 	if share <= 0 || share > 1 {
-		return fail("the clause's volume share must be between 0 and 1")
+		return fail("the rule's share of a day's trading must be between 0 and 1")
 	}
 	hs := selected(p, in, false)
 	if len(hs) == 0 {
 		if p.str("mint") != "" {
-			return fail("the vault does not hold " + p.str("mint"))
+			return fail("the treasury does not hold " + p.str("mint"))
 		}
-		return Result{Value: ptr(0), FactIDs: []int64{}, Worked: "the vault holds only stablecoins"}
+		return Result{Value: ptr(0), FactIDs: []int64{}, Worked: "the treasury holds only stablecoins"}
 	}
 	type row struct {
 		h    Holding
@@ -380,7 +380,7 @@ func daysToExit(p Params, in Inputs) Result {
 			}
 		}
 		if vol <= 0 {
-			return fail("no pool volume is known for " + name(h))
+			return fail("how much " + name(h) + " trades in a day is not known")
 		}
 		facts = append(facts, h.FactIDs...)
 		rows = append(rows, row{h, *h.ValueUSD / (share * vol), vol})
@@ -388,8 +388,8 @@ func daysToExit(p Params, in Inputs) Result {
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i].days > rows[j].days })
 	r := rows[0]
 	return Result{Value: ptr(r.days), Subject: name(r.h), FactIDs: facts,
-		Worked: fmt.Sprintf("%s %s ÷ (%s of %s 24-hour volume) = %s", name(r.h), reading.Money(*r.h.ValueUSD),
-			reading.Value(share, "share"), reading.Money(r.vol), reading.Display(r.days, "days"))}
+		Worked: fmt.Sprintf("%s %s ÷ (%s of %s traded in a day) = %s", name(r.h), reading.Exact(*r.h.ValueUSD),
+			reading.Value(share, "share"), reading.Exact(r.vol), reading.Display(r.days, "days"))}
 }
 
 // safetyFor returns the safety result for each held token the safety
@@ -415,7 +415,7 @@ func safetyFor(p Params, in Inputs) ([]safety.Result, string) {
 		out = append(out, s)
 	}
 	if want != "" && len(out) == 0 {
-		return nil, "the vault does not hold " + want
+		return nil, "the treasury does not hold " + want
 	}
 	return out, ""
 }
@@ -439,7 +439,7 @@ func authorityLive(p Params, in Inputs) Result {
 	if len(live) == 0 && len(unknown) > 0 {
 		return fail(strings.Join(unknown, "; "), facts...)
 	}
-	worked := fmt.Sprintf("%d of %d tokens have a live authority", len(live), len(ss))
+	worked := authorityWorked(len(live), len(ss))
 	if len(live) > 0 {
 		worked += ": " + strings.Join(live, ", ")
 	}
@@ -455,7 +455,7 @@ func top10(p Params, in Inputs) Result {
 		return fail(why)
 	}
 	if len(ss) == 0 {
-		return Result{Value: ptr(0), FactIDs: []int64{}, Worked: "the vault holds no token to check"}
+		return Result{Value: ptr(0), FactIDs: []int64{}, Worked: "the treasury holds no token to check"}
 	}
 	var best *safety.Result
 	facts := []int64{}
@@ -474,7 +474,7 @@ func top10(p Params, in Inputs) Result {
 
 func stableShare(p Params, in Inputs) Result {
 	if len(in.StableMints) == 0 {
-		return fail("the policy names no stablecoins")
+		return fail("your rules name no stablecoins")
 	}
 	total, facts, note, why := priced(in)
 	if why != "" {
@@ -488,16 +488,16 @@ func stableShare(p Params, in Inputs) Result {
 	}
 	v := stable / total
 	return Result{Value: ptr(v), FactIDs: facts,
-		Worked: fmt.Sprintf("%s ÷ %s priced vault = %s%s", reading.Money(stable), reading.Money(total), reading.Display(v, "share"), note)}
+		Worked: fmt.Sprintf("stablecoins %s ÷ treasury %s = %s%s", reading.Exact(stable), reading.Exact(total), reading.Display(v, "share"), note)}
 }
 
 func pegGap(p Params, in Inputs) Result {
 	if len(in.StableMints) == 0 {
-		return fail("the policy names no stablecoins")
+		return fail("your rules name no stablecoins")
 	}
 	hs := selected(p, in, true)
 	if len(hs) == 0 {
-		return fail("the vault holds none of the policy's stablecoins")
+		return fail("the treasury holds none of the stablecoins your rules name")
 	}
 	var worst *Holding
 	gap := -1.0
@@ -550,7 +550,7 @@ func change30d(p Params, in Inputs) Result {
 	}
 	hs := selected(p, in, false)
 	if len(hs) == 0 {
-		return Result{Value: ptr(0), FactIDs: []int64{}, Worked: "the vault holds only stablecoins"}
+		return Result{Value: ptr(0), FactIDs: []int64{}, Worked: "the treasury holds only stablecoins"}
 	}
 	var worstH Holding
 	worst := math.Inf(1)
@@ -571,4 +571,13 @@ func change30d(p Params, in Inputs) Result {
 	return Result{Value: ptr(worst), Subject: name(worstH), FactIDs: facts,
 		Worked: fmt.Sprintf("%s from %s on %s to %s on %s = %s", name(worstH), reading.Money(from.PriceUSD), reading.Day(from.At),
 			reading.Money(to.PriceUSD), reading.Day(to.At), reading.Display(worst, "share"))}
+}
+
+// authorityWorked: "None of 2 tokens can be created from nothing or frozen",
+// "1 of 2 tokens can still be created from nothing or frozen".
+func authorityWorked(live, of int) string {
+	if live == 0 {
+		return fmt.Sprintf("none of %d tokens can be created from nothing or frozen", of)
+	}
+	return fmt.Sprintf("%d of %d tokens can still be created from nothing or frozen", live, of)
 }

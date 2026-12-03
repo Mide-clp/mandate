@@ -25,6 +25,8 @@ func (s *Switch) Balances(ctx context.Context, owner string) (*Balances, error) 
 	return s.pick().Balances(ctx, owner)
 }
 
-func (s *Switch) Mint(ctx context.Context, mint string) (*Mint, error) { return s.pick().Mint(ctx, mint) }
+func (s *Switch) Mint(ctx context.Context, mint string) (*Mint, error) {
+	return s.pick().Mint(ctx, mint)
+}
 
 func (s *Switch) Recorded() bool { return s.pick().Recorded() }
