@@ -33,6 +33,8 @@ for (const [path, ...tabs] of PAGES) {
   const p = await ctx.newPage();
   await p.goto(URL + path, { waitUntil: 'load' }); await p.waitForTimeout(1200);
   add(path, await grab(p));
+  // the front door: every moment of the example, stepped back from the finished state
+  if (path === '/') for (let i = 0; i < 11; i++) { await p.keyboard.press('['); await p.waitForTimeout(150); add(`/ [moment ${10 - i}]`, await grab(p)); }
   for (const t of tabs) { const ok = await p.getByRole('tab', { name: t, exact: false }).first().click({ timeout: 2000 }).then(() => true, () => false); if (ok) { await p.waitForTimeout(600); add(`${path} [${t}]`, await grab(p)); } }
   await p.close();
 }

@@ -72,7 +72,7 @@
            "paragraphs": [
              {"n": 1, "heading": "What broke", "text": "JUP is {fact:327} of the treasury. {rule} allows 40%. It read above the limit on 3 checks in a row, at 04:53, 05:53 and 06:53 UTC.", "fact_ids": [327, 107, 217]},
              {"n": 2, "heading": "Why it matters", "text": "JUP is worth {fact:238} of a treasury worth {fact:240}. The 10 largest holders own {fact:364} of all JUP, so a fall in its price would hit the treasury hard.", "fact_ids": [238, 240, 364]},
-             {"n": 3, "heading": "What argues against", "text": "The case for waiting was that JUP's price would fall back on its own. No figure supports that, so it was dropped. The deepest pool holds {fact:342} and trades {fact:343} a day; the sale stays under 2% of that depth.", "fact_ids": [342, 343]},
+             {"n": 3, "heading": "What argues against", "text": "The argument for waiting was that JUP's price would fall back on its own. No figure supports that, so it was dropped. The deepest pool holds {fact:342} and trades {fact:343} a day; the sale stays under 2% of that depth.", "fact_ids": [342, 343]},
              {"n": 4, "heading": "The fix", "text": "Sell the smallest amount of JUP that brings it back inside the limit, for USDC, in one swap. If nobody signs, nothing moves and {rule} stays broken.", "fact_ids": []}],
            "could_not_support": ["JUP's price will fall back within days."], "gaps": []}},
          "response": {"ok": true, "status": "done"}},
@@ -104,8 +104,8 @@
     "reason": "{rule} is broken: JUP is {share} of the treasury and the limit is {limit}. This sale brings it back inside.",
     "if_nobody_signs": "If nobody signs, nothing moves. {rule} stays broken, and Mandate reports it at every hourly check until the fix expires.",
     "checks": [
-      {"step": "inner_inspection", "sentence": "The swap sells only JUP from the treasury and sends the USDC back to it. Nothing else moves."},
-      {"step": "simulation", "sentence": "Tried out on a copy of the treasury first: it sends {sell} and receives at least {min} back."},
+      {"step": "inner_inspection", "sentence": "The swap sells only JUP from the treasury, and the USDC comes back to it. Nothing else moves."},
+      {"step": "simulation", "sentence": "Tried out on a copy of the treasury first: {sell} goes out and at least {min} comes back."},
       {"step": "price_check", "sentence": "The minimum received is within 1.5% of what CoinGecko's prices say the JUP is worth."},
       {"step": "outer_inspection", "sentence": "The agent's key only proposes the fix in Squads. It cannot approve or carry it out."}
     ]

@@ -53,7 +53,15 @@ export function status(l: Line): { cls: 'br' | 'wn' | 'ok'; icon: 'alert' | 'gap
   if (s === 'tripping') return { cls: 'wn', icon: 'alert', word: 'Outside the limit', small: `${l.trip_count} of ${l.consecutive_checks} checks before it counts as broken` };
   if (s === 'unchecked' || v == null) return { cls: 'wn', icon: 'gap', word: 'Could not check', small: plain(l.reading?.reason) || 'Not checked yet' };
   const spare = ceiling(l) ? l.threshold - v : v - l.threshold;
-  return { cls: 'ok', icon: 'check', word: 'Holds', small: l.op === 'eq' || l.unit === 'count' ? '' : `${fmtv(l, spare, true, 'spare')}${l.unit === 'share' ? ' of the treasury' : ''} to spare` };
+  return { cls: 'ok', icon: 'check', word: 'Holds', small: l.op === 'eq' || l.unit === 'count' ? '' : spareText(l, spare) };
+}
+
+/** Room left, with its base: "6.0% of the treasury to spare" for a share of the treasury, "1.8 points to spare" for any
+ *  other percentage (a share of supply, a price gap), "2.4 months to spare" otherwise (review 1, row 21). */
+export function spareText(l: Pick<Line, 'unit' | 'sentence'>, spare: number) {
+  if (l.unit !== 'share') return `${fmtv(l, spare, true, 'spare')} to spare`;
+  if (/of the treasury/.test(l.sentence ?? '')) return `${fmtv(l, spare, true, 'spare')} of the treasury to spare`;
+  return `${(spare * 100).toFixed(1)} points to spare`;
 }
 
 /** The pill for a rule: Broken since 11:00, Could not check, Holds. */

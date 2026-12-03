@@ -3,7 +3,11 @@
 // of designer-copy changes to send back to the designer.
 
 /** Whole entries replaced, keyed as in help.ts ("label" or "page:label"). An empty text removes the mark. */
-export const HELP_REPLACED: Record<string, string> = {};
+export const HELP_REPLACED: Record<string, string> = {
+  // "today" is off the term list (and wrong on sample data): the spend and the timeline say since 00:00 UTC
+  'mandate:What Mandate did': 'Everything the agent checked, wrote or proposed since 00:00 UTC, newest first.',
+  'controls:Spent since 00:00 UTC': "What the agent's AI work has cost since 00:00 UTC, against your daily limit. It starts again from $0 at 00:00 UTC."
+};
 
 /** Words in the designer's copy that the screens now say differently, applied to every help sentence in order:
  *  the screens call the agent's claims "findings" (review 1, row 53: "What it found"), and "where it comes from"

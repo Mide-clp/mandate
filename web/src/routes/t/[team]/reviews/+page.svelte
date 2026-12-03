@@ -24,6 +24,10 @@
   type Review = { id: number; trigger: string; status: string; started_at: string | null; finished_at: string | null; created_at: string; cost_usd: number; summary: string | null; items: Item[]; facts: Record<string, FactLite>; error: string | null };
   const team = getTeam();
   const res = new Resource(() => api<Review[]>(team.path('reviews')));
+  // When the next scheduled closer look is due (GET /api/reviews/next); none on sample data or when none is scheduled.
+  let nextDue = $state('');
+  $effect(() => { api<{ due_words: string }>(team.path('reviews/next')).then((n) => (nextDue = n.due_words || ''), () => (nextDue = '')); });
+  const emptyLine = $derived(nextDue ? `No closer looks yet. The next one is at ${nextDue}.` : 'No closer looks yet. They run a few times a day.');
   const all = $derived((res.data ?? []).slice().sort((a, b) => (a.created_at < b.created_at ? 1 : -1)));
   let tab = $state('today');
   let only = $state(false);
@@ -46,7 +50,7 @@
   const verdict = $derived.by(() => {
     if (res.loading) return ' ';
     if (res.error) return 'The rounds could not be read.';
-    if (!all.length) return 'No closer looks yet today.';
+    if (!all.length) return emptyLine;
     const t = all.filter((r) => at(r).slice(0, 10) === lastDay);
     const n = t.filter((r) => found(r) > 0).length;
     return `${t.length === 1 ? 'One closer look' : plural(t.length, 'closer look', 'closer looks')} on ${day(lastDay)}${n ? `, ${n} found something new` : ', nothing new found'}.`;
@@ -65,7 +69,7 @@
   <Stage tabs={all.length ? [{ id: 'today', label: 'Latest day' }, { id: 'all', label: `Every closer look (${all.length})` }] : []} bind:tab {tools} {onkey} label="Closer looks" foot="Times are UTC · Data by CoinGecko API">
     {#if res.loading}<Loading rows={4} label="Reading the closer looks" />
     {:else if !all.length}
-      <div class="empty" style="padding:8px 0;max-width:62ch"><div class="lab">Closer looks<Help label="Rounds" /></div><h2>No closer looks yet today.</h2><p class="say muted">A closer look goes over every token in the treasury and says for each one whether to leave it, watch it or propose a fix. The hourly checks run either way.</p></div>
+      <div class="empty" style="padding:8px 0;max-width:62ch"><div class="lab">Closer looks<Help label="Rounds" /></div><h2>{emptyLine}</h2><p class="say muted">A closer look goes over every token in the treasury and says for each one whether to leave it, keep watching it or propose a fix. The hourly checks run either way.</p></div>
     {:else if !shown.length}<p class="say muted">None of these found something new.</p><button class="btn alt" onclick={() => (only = false)}>Show every closer look</button>
     {:else}
       <table class="tbl"><thead><tr><th>Started<Help label="Started" /></th><th>Why it ran<Help label="Rounds" /></th><th>Found something<Help label="Found something" /></th><th class="num">AI cost<Help label="Cost of this round" /></th></tr></thead><tbody>
