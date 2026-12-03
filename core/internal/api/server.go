@@ -24,6 +24,7 @@ import (
 	"github.com/mide-clp/mandate/internal/check"
 	"github.com/mide-clp/mandate/internal/keystore"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/story"
 )
 
 // Mode is GET /api/mode.
@@ -37,6 +38,9 @@ type Mode struct {
 	CheckMinutes int     `json:"check_minutes"`
 	SignedIn     bool    `json:"signed_in"`
 	Network      string  `json:"network"`
+	// Sample is set when the team asked about is the sample team: its
+	// day, the story's clock and the banner (see sampleInfo).
+	Sample map[string]any `json:"sample"`
 }
 
 // Server holds what the routes need.
@@ -64,6 +68,12 @@ type Server struct {
 	RecordInternal string
 	// WebDir is the built web app (web/build); empty serves no app.
 	WebDir string
+	// Story is the sample team's story (internal/story) and SampleTeam
+	// the team it was played into (0 until it has been). The sample
+	// team's responses say so (sample: true) and GET /api/story serves its
+	// eleven moments.
+	Story      *story.Story
+	SampleTeam func() int64
 
 	running         sync.Map // team id → struct{}: a check is running
 	internalHandler http.Handler
@@ -225,6 +235,7 @@ func (s *Server) read(h teamHandler) http.HandlerFunc {
 			writeJSON(w, code, p)
 			return
 		}
+		s.sampleHeader(w, c.Team.ID)
 		h(w, r, c)
 	}
 }
@@ -297,6 +308,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/messages", s.read(s.getMessages))
 	mux.HandleFunc("POST /api/messages/read", s.write(s.postMessagesRead))
 	mux.HandleFunc("GET /api/record", s.read(s.getRecord))
+	mux.HandleFunc("GET /api/story", s.read(s.getStory))
 	for _, reg := range s.publicRoutes {
 		reg(mux)
 	}
@@ -349,8 +361,15 @@ func (s *Server) getMode(w http.ResponseWriter, r *http.Request) {
 	_, m.SignedIn = s.Guard.Identify(r)
 	m.CheckMinutes = s.CheckMinutes
 	m.Killed = s.Store.ServicePaused(r.Context(), "kill_switch")
-	if c, code, _ := s.resolve(r); code == 0 && !m.Killed {
-		m.Killed = s.Store.Bool(r.Context(), c.Team.ID, "kill_switch")
+	if c, code, _ := s.resolve(r); code == 0 {
+		if !m.Killed {
+			m.Killed = s.Store.Bool(r.Context(), c.Team.ID, "kill_switch")
+		}
+		if info := s.sampleInfo(c.Team.ID); info != nil {
+			m.Sample = info
+			b := s.Story.Team.SampleBanner
+			m.Banner = &b
+		}
 	}
 	writeJSON(w, http.StatusOK, m)
 }
@@ -359,6 +378,9 @@ type teamOut struct {
 	ID     int64  `json:"id"`
 	Name   string `json:"name"`
 	IsDemo bool   `json:"is_demo"`
+	// Sample is true for the sample team: the web writes its dates, never
+	// "today", and uses this name everywhere.
+	Sample bool `json:"sample"`
 }
 
 func (s *Server) getMe(w http.ResponseWriter, r *http.Request) {
@@ -377,7 +399,7 @@ func (s *Server) getMe(w http.ResponseWriter, r *http.Request) {
 			}
 			var ts []teamOut
 			for _, t := range teams {
-				ts = append(ts, teamOut{t.ID, t.Name, t.IsDemo})
+				ts = append(ts, teamOut{t.ID, t.Name, t.IsDemo, s.isSample(t.ID)})
 			}
 			if ts != nil {
 				out["teams"] = ts
@@ -385,7 +407,7 @@ func (s *Server) getMe(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if c, code, _ := s.resolve(r); code == 0 {
-		out["team"] = teamOut{c.Team.ID, c.Team.Name, c.Team.IsDemo}
+		out["team"] = teamOut{c.Team.ID, c.Team.Name, c.Team.IsDemo, s.isSample(c.Team.ID)}
 		out["access"] = map[Access]string{Viewer: "viewer", Member: "member", Admin: "admin"}[c.Access]
 	}
 	writeJSON(w, http.StatusOK, out)

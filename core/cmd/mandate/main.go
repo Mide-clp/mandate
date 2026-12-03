@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -33,10 +34,12 @@ import (
 	"github.com/mide-clp/mandate/internal/keystore"
 	"github.com/mide-clp/mandate/internal/live"
 	"github.com/mide-clp/mandate/internal/models"
+	"github.com/mide-clp/mandate/internal/sample"
 	"github.com/mide-clp/mandate/internal/seed"
 	"github.com/mide-clp/mandate/internal/standing"
 	"github.com/mide-clp/mandate/internal/station"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/story"
 )
 
 func env(name, def string) string {
@@ -131,7 +134,23 @@ func main() {
 	}
 
 	loadDemo := demo == "on" || (demo == "auto" && replaying())
+	// The sample team's story (fixtures/sample/story.json): while it is
+	// played every team rests from the loops, and after it the sample team
+	// keeps the story's clock.
+	var sto *story.Story
 	if loadDemo {
+		if s, err := story.Load(story.Find()); err == nil {
+			sto = s
+		} else if !errors.Is(err, os.ErrNotExist) {
+			log.Printf("%s: sample team's story: %v", app.Name, err)
+		}
+	}
+	var sampleID atomic.Int64
+	var playing atomic.Bool
+	playing.Store(sto != nil)
+	st.Frozen = func(id int64) bool { return playing.Load() || (id != 0 && id == sampleID.Load()) }
+	srv.Story, srv.SampleTeam = sto, sampleID.Load
+	if loadDemo && sto == nil {
 		if err := bootReplay(ctx, st, runner, dir); err != nil {
 			log.Printf("%s: demo team: %v", app.Name, err)
 		}
@@ -163,7 +182,18 @@ func main() {
 
 	addr := env("ADDR", ":8803")
 	hs := &http.Server{Addr: addr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
-	if loadDemo {
+	switch {
+	case sto != nil:
+		p := &sample.Player{Story: sto, Store: st, Runner: runner, Server: srv, Station: stn}
+		team, err := p.Play(ctx)
+		if err != nil {
+			log.Printf("%s: the sample team's story stopped: %v", app.Name, err)
+		} else {
+			sampleID.Store(team.ID)
+			log.Printf("%s: the sample team %s is ready, on %s", app.Name, team.Name, sto.DayWords())
+		}
+		playing.Store(false)
+	case loadDemo:
 		playInvestigation(ctx, srv, stn, dir)
 	}
 	go func() {

@@ -41,6 +41,8 @@ func (s *Server) getTreasury(w http.ResponseWriter, r *http.Request, c Ctx) {
 		IsAgent     bool     `json:"is_agent"`
 	}
 	out := []memberOut{}
+	labels := s.Store.MemberLabels(r.Context(), c.Team.ID)
+	roles := map[string]string{}
 	signers := 0
 	var canAlso []string
 	for i, m := range members {
@@ -53,6 +55,9 @@ func (s *Server) getTreasury(w http.ResponseWriter, r *http.Request, c Ctx) {
 					canAlso = append(canAlso, p)
 				}
 			}
+		}
+		if l, ok := labels[m.Address]; ok && l.Name != "" && !isAgent {
+			label, roles[m.Address] = l.Name, l.Role
 		}
 		if contains(m.Permissions, "vote") {
 			signers++
@@ -79,7 +84,7 @@ func (s *Server) getTreasury(w http.ResponseWriter, r *http.Request, c Ctx) {
 		"threshold": t.Threshold, "signers": signers, "members": out,
 		"agent_member": t.AgentMember, "agent_address": nilIfEmpty(agent), "agent_permissions": t.AgentPermissions,
 		"agent_can_also": orEmpty(canAlso), "status": t.Status, "warning": note, "read_at": t.ReadAt,
-		"squads_url": squads, "explorer_url": explorer,
+		"squads_url": squads, "explorer_url": explorer, "roles": roles, "sample": s.sampleInfo(c.Team.ID),
 	})
 }
 
