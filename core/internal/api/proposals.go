@@ -14,6 +14,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/loops"
 
 	"github.com/mide-clp/mandate/internal/filing"
+	"github.com/mide-clp/mandate/internal/jupiter"
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/proposal"
 	"github.com/mide-clp/mandate/internal/store"
@@ -58,6 +59,8 @@ func UseProposals(ctx context.Context, s *Server, live func() bool, tickEvery ti
 			return err
 		},
 		Now: s.Now,
+		// Swap fixes route through Jupiter (MANDATE_JUPITER_URL, default lite-api).
+		Jupiter: &jupiter.Client{BaseURL: os.Getenv(jupiter.BaseURLEnv)},
 	}
 	proposalUse(ctx, s, f, tickEvery)
 	return f
@@ -166,6 +169,10 @@ func (pr *proposalRoutes) list(w http.ResponseWriter, r *http.Request, c Ctx) {
 	for _, p := range ps {
 		out = append(out, proposalRow(p, th))
 	}
+	if err := withFixes(r.Context(), pr.s.Store, c.Team.ID, ps, out); err != nil {
+		internalError(w, err)
+		return
+	}
 	writeJSON(w, http.StatusOK, out)
 }
 
@@ -257,6 +264,9 @@ func (pr *proposalRoutes) detail(r *http.Request, c Ctx, id int64) (map[string]a
 	}
 	out := proposalRow(p, tr.Threshold)
 	out["reason"], out["if_ignored"], out["not_filed_reason"] = p.Reason, p.IfIgnored, p.NotFiledReason
+	if out["fix"], err = fixOf(ctx, st, c.Team.ID, id); err != nil {
+		return nil, err
+	}
 
 	// Facts: the evidence and every check's.
 	results, err := st.GuardResults(ctx, c.Team.ID, id)
