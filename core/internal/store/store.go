@@ -19,7 +19,14 @@ type Store struct {
 	// HideDemo, when set and true, leaves the demo team out of ActiveTeams
 	// (the loops), as when the app runs live with MANDATE_DEMO=auto.
 	HideDemo func() bool
+	// Frozen, when set and true for a team, leaves it out of every loop
+	// (checks, price moves, closer looks, grades): the sample team's clock
+	// is its story's (internal/sample), so nothing today writes over it.
+	Frozen func(teamID int64) bool
 }
+
+// IsFrozen reports whether the team's clock is a story's.
+func (s *Store) IsFrozen(teamID int64) bool { return s.Frozen != nil && s.Frozen(teamID) }
 
 // New returns a Store on pool.
 func New(pool *pgxpool.Pool) *Store { return &Store{Pool: pool} }

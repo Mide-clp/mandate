@@ -131,7 +131,7 @@ func (s *Server) registerTeam(w http.ResponseWriter, r *http.Request) {
 	_, _ = s.Store.Emit(ctx, team.ID, "team_registered", "team", "The team was added. In Squads, add the agent's key as a member that can propose and nothing else.")
 	s.startCheck(team, "boot")
 	writeJSON(w, http.StatusCreated, map[string]any{
-		"team":  teamOut{team.ID, team.Name, false},
+		"team":  teamOut{team.ID, team.Name, false, false},
 		"agent": map[string]any{"address": pub, "source": "generated"},
 		"sentence": "Connected. In Squads, add " + pub + " as a member that can propose and nothing else. " +
 			"The agent can never sign or move money.",

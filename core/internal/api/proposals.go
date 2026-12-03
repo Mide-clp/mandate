@@ -246,7 +246,7 @@ var proposalSteps = []struct{ step, label string }{
 
 var proposalEventWords = map[string]string{
 	"not_filed": "Not proposed.", "guard_failed": "Not proposed: a safety check failed.", "checked": "All four safety checks passed.",
-	"failed": "It could not be proposed.", "filed": "The agent proposed it in Squads.", "approved": "The signers approved it.",
+	"failed": "It could not be proposed.", "filed": "The agent proposed it in Squads.", "signed": "A signer signed it in Squads.", "approved": "The signers approved it.",
 	"executed": "The signers carried it out.", "rejected": "The signers rejected it.", "cancelled": "Cancelled; Mandate stopped tracking it.",
 	"expired": "It expired.", "checked_again": "Mandate checked your rules again.", "check_failed": "The check after it was carried out did not run.",
 }

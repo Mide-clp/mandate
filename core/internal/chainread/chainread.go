@@ -201,6 +201,10 @@ func (l *Live) Mint(ctx context.Context, mint string) (*Mint, error) {
 type Replay struct {
 	Dir string
 	Now func() time.Time
+	// Held, when set, replaces the recorded balances: the sample
+	// team's story holds its own treasury (internal/sample). The answer is
+	// then read at Now, and its body is the story's balances.
+	Held []synth.ChainBalance
 }
 
 func (r *Replay) load() (*synth.Chain, []byte, error) {
@@ -319,6 +323,15 @@ func (r *Replay) Balances(_ context.Context, owner string) (*Balances, error) {
 	}
 	if owner != c.Vault {
 		return &Balances{Owner: owner, Items: []Balance{}}, nil
+	}
+	if r.Held != nil {
+		c.Balances = r.Held
+		if r.Now != nil {
+			c.ReadAt = r.Now().UTC()
+		}
+		if body, err = json.Marshal(c); err != nil {
+			return nil, err
+		}
 	}
 	b := &Balances{Owner: owner, Slot: c.Slot, ReadAt: c.ReadAt, Raw: r.raw("getTokenAccountsByOwner", body, c.Slot)}
 	for _, x := range c.Balances {

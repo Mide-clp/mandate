@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // PlayInvestigation re-sends a recorded investigation (the worker's internal
@@ -27,41 +28,62 @@ import (
 // sent and stops at the first whose status differs from the recording.
 // When there is no queued run to claim, nothing is sent.
 func (s *Server) PlayInvestigation(ctx context.Context, r io.Reader) (int, error) {
+	return s.PlayStory(ctx, r, Play{})
+}
+
+// Play shapes how PlayStory plays a recording: lines left out, exchanges
+// written in the same format to send after a recorded line, a hook called
+// before each exchange is sent (the sample team's clock) and a mapping for
+// the times the recording wrote into requests ("as_of").
+type Play struct {
+	// Skip are recorded lines, 0-based, that are not sent.
+	Skip map[int]bool
+	// After are exchanges sent after a recorded line, in the recording's
+	// ids: their request ids are rewritten like the recording's, and the
+	// ids in their response (as the recording would have answered) are
+	// learned from the core's real answer, so later exchanges can name
+	// what they made. A {fact:N} the player has not learned is an error.
+	After map[int][]Exchange
+	// Before is called before each exchange is sent with its time in the
+	// recording (an added exchange's own At).
+	Before func(at time.Time)
+	// AsOf moves every "as_of" time inside a request (nil keeps them).
+	AsOf func(time.Time) time.Time
+}
+
+// PlayStory plays a recording with play (see PlayInvestigation).
+func (s *Server) PlayStory(ctx context.Context, r io.Reader, play Play) (int, error) {
 	h := s.Internal()
 	if h == nil {
 		return 0, fmt.Errorf("Handler must be called before PlayInvestigation")
 	}
-	p := &player{ids: map[string]map[int64]int64{}}
+	p := &player{ids: map[string]map[int64]int64{}, asOf: play.AsOf}
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 1<<20), 8<<20)
 	sent := 0
 	started := false
-	for sc.Scan() {
-		if err := ctx.Err(); err != nil {
-			return sent, err
-		}
-		var ex Exchange
-		if err := json.Unmarshal(sc.Bytes(), &ex); err != nil {
-			return sent, fmt.Errorf("recording line %d: %w", sent+1, err)
-		}
-		if skipExchange(ex) {
-			continue
-		}
-		if ex.Path == "/internal/runs/claim" && started {
-			break // one investigation per recording
-		}
+	line := -1
+	// send returns true when the claim found nothing queued.
+	send := func(ex Exchange, strict bool) (bool, error) {
 		path := p.path(ex.Path)
 		var body []byte
 		if len(ex.Request) > 0 {
 			var v any
 			if err := json.Unmarshal(ex.Request, &v); err != nil {
-				return sent, err
+				return false, err
 			}
+			p.missing = nil
 			b, err := json.Marshal(p.rewrite(v, ""))
 			if err != nil {
-				return sent, err
+				return false, err
+			}
+			if strict && len(p.missing) > 0 {
+				return false, fmt.Errorf("%s %s names facts the recording never fetched: %v", ex.Method, ex.Path, p.missing)
 			}
 			body = b
+		}
+		if play.Before != nil {
+			play.Before(ex.At)
 		}
 		req := httptest.NewRequest(ex.Method, path, bytes.NewReader(body)).WithContext(ctx)
 		if body != nil {
@@ -70,26 +92,57 @@ func (s *Server) PlayInvestigation(ctx context.Context, r io.Reader) (int, error
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
 		sent++
-		if ex.Path == "/internal/runs/claim" {
-			if rec.Code == http.StatusNoContent {
-				return 0, nil // nothing queued: already played, or no breach
-			}
-			started = true
+		if ex.Path == "/internal/runs/claim" && rec.Code == http.StatusNoContent {
+			return true, nil // nothing queued: already played, or no breach
 		}
 		if rec.Code != ex.Status && toolFailedThen(ex, rec.Code) {
 			// A tool that failed in the recording answers now (the core has
 			// changed since): the worker saw the failure, and a failed answer
 			// handed out no ids, so the run plays on as recorded.
-			continue
+			return false, nil
 		}
 		if rec.Code != ex.Status {
-			return sent, fmt.Errorf("%s %s: answered %d, recorded %d: %s", ex.Method, path, rec.Code, ex.Status,
+			return false, fmt.Errorf("%s %s: answered %d, recorded %d: %s", ex.Method, path, rec.Code, ex.Status,
 				strings.TrimSpace(rec.Body.String()))
 		}
 		if len(ex.Response) > 0 && rec.Body.Len() > 0 {
 			var old, now any
 			if json.Unmarshal(ex.Response, &old) == nil && json.Unmarshal(rec.Body.Bytes(), &now) == nil {
 				p.learn(ex.Path, old, now, "")
+			}
+		}
+		return false, nil
+	}
+	for sc.Scan() {
+		line++
+		if err := ctx.Err(); err != nil {
+			return sent, err
+		}
+		var ex Exchange
+		if err := json.Unmarshal(sc.Bytes(), &ex); err != nil {
+			return sent, fmt.Errorf("recording line %d: %w", line+1, err)
+		}
+		if !play.Skip[line] && !skipExchange(ex) {
+			if ex.Path == "/internal/runs/claim" && started {
+				break // one investigation per recording
+			}
+			none, err := send(ex, false)
+			if err != nil {
+				return sent, err
+			}
+			if none {
+				return 0, nil
+			}
+			if ex.Path == "/internal/runs/claim" {
+				started = true
+			}
+		}
+		for _, add := range play.After[line] {
+			if !started {
+				return sent, fmt.Errorf("an exchange is added at line %d, before the run is claimed", line)
+			}
+			if _, err := send(add, true); err != nil {
+				return sent, fmt.Errorf("added after line %d: %w", line, err)
 			}
 		}
 	}
@@ -119,7 +172,9 @@ func skipExchange(ex Exchange) bool {
 }
 
 type player struct {
-	ids map[string]map[int64]int64 // kind -> recorded id -> new id
+	ids     map[string]map[int64]int64 // kind -> recorded id -> new id
+	asOf    func(time.Time) time.Time  // moves every "as_of" in a request
+	missing []int64                    // {fact:N} tokens the last rewrite could not map
 }
 
 func (p *player) set(kind string, old, now int64) {
@@ -203,6 +258,13 @@ func (p *player) rewrite(v any, parent string) any {
 					nl[i] = p.mapNum(kind, n)
 				}
 				out[k] = nl
+			case k == "as_of" && p.asOf != nil:
+				out[k] = e
+				if str, ok := e.(string); ok {
+					if t, err := time.Parse(time.RFC3339Nano, str); err == nil {
+						out[k] = p.asOf(t).UTC().Format(time.RFC3339Nano)
+					}
+				}
 			default:
 				out[k] = p.rewrite(e, k)
 			}
@@ -220,6 +282,7 @@ func (p *player) rewrite(v any, parent string) any {
 			if m, ok := p.get("fact", n); ok {
 				return "{fact:" + strconv.FormatInt(m, 10) + "}"
 			}
+			p.missing = append(p.missing, n)
 			return t
 		})
 	}

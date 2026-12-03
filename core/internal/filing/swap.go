@@ -464,3 +464,9 @@ func (f *Filer) notFiledDone(ctx context.Context, rp station.ReadyPlan, d *draft
 	out, err := f.notFiled(ctx, rp, d, d.in(rp, "", ""), reason, nil)
 	return out, true, err
 }
+
+// SwapTitle is the title a swap fix is filed under, "Sell 3,790,000 ORBT
+// for at least 153,960 USDC" (the sample team's story uses it too).
+func SwapTitle(sellAmount float64, sellSym, buySym string, minReceived *float64) string {
+	return swapTitle(sellAmount, sellSym, buySym, minReceived)
+}
