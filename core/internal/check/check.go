@@ -256,6 +256,13 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 	for _, m := range pol.StableMints {
 		stable[m] = true
 	}
+	safetyOf := map[string]safety.Result{}
+	var safeties []safety.Result
+	for _, m := range mints {
+		sr := r.safety(ctx, sc, m, labels[m], byMint[m].bal.Native)
+		safetyOf[m] = sr
+		safeties = append(safeties, sr)
+	}
 	var hs []store.SnapshotHolding
 	var mh []measures.Holding
 	partial := false
@@ -281,12 +288,14 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 		}
 		hs = append(hs, store.SnapshotHolding{Mint: h.Mint, Symbol: h.Symbol, Name: p.meta.Name, Amount: h.Amount, Decimals: h.Decimals,
 			Stable: stable[h.Mint], PriceAFact: p.aFact, PriceBFact: p.bFact, AmountFact: p.amtFact, ValueFact: valFact,
-			PriceUSD: h.PriceUSD, ValueUSD: h.ValueUSD, Share: h.Share, Flag: h.Flag})
+			PriceUSD: h.PriceUSD, ValueUSD: h.ValueUSD, Share: h.Share, Flag: h.Flag, GapPct: h.GapPct, FlagSentence: h.FlagSentence,
+			Safety: safetyView(safetyOf[h.Mint])})
 		mh = append(mh, measures.Holding{Mint: h.Mint, Symbol: h.Symbol, Amount: h.Amount, PriceUSD: h.PriceUSD, ValueUSD: h.ValueUSD,
 			Flag: h.Flag, Native: h.Mint == WSOL && p.bal.Native, FactIDs: ids})
 	}
+	var totalFact int64
 	if v.TotalUSD != nil {
-		if _, err := s.AddDerived(ctx, sc, store.Derived{Name: "total_usd", Label: "Vault total", Subject: t.Vault, SubjectLabel: "Vault",
+		if totalFact, err = s.AddDerived(ctx, sc, store.Derived{Name: "total_usd", Label: "Vault total", Subject: t.Vault, SubjectLabel: "Vault",
 			Unit: "usd", Value: v.TotalUSD, Formula: v.Formula, Worked: v.Worked, Parents: v.FactIDs, At: now}); err != nil {
 			return Outcome{}, err
 		}
@@ -295,7 +304,7 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 	if partial {
 		status = "partial"
 	}
-	snapID, err := s.SaveSnapshot(ctx, team.ID, tr.ID, bals.Slot, now, v.TotalUSD, status, hs)
+	snapID, err := s.SaveSnapshot(ctx, team.ID, tr.ID, bals.Slot, now, v.TotalUSD, totalFact, v.TotalNote, status, hs)
 	if err != nil {
 		return Outcome{}, err
 	}
@@ -308,7 +317,7 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 	}
 
 	// 5. What the measures need beyond holdings: safety, pools, history.
-	in := measures.Inputs{Holdings: mh, StableMints: pol.StableMints, Now: now, History: map[string][]measures.PricePoint{}}
+	in := measures.Inputs{Holdings: mh, StableMints: pol.StableMints, Now: now, History: map[string][]measures.PricePoint{}, Safety: safeties}
 	if pol.MonthlyBurnUSD > 0 {
 		b := pol.MonthlyBurnUSD
 		in.MonthlyBurnUSD = &b
@@ -322,9 +331,6 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 	need := needs(pol.Lines)
 	for _, m := range mints {
 		p := byMint[m]
-		if need.safety {
-			in.Safety = append(in.Safety, r.safety(ctx, sc, m, labels[m], p.bal.Native))
-		}
 		if need.pools && !stable[m] {
 			pools, err := r.CG.TokenPools(ctx, m, labels[m])
 			if err == nil {
@@ -448,14 +454,12 @@ func (r *Runner) safety(ctx context.Context, sc store.Scope, mint, symbol string
 	return safety.Assess(mint, symbol, chain, g, 0)
 }
 
-type need struct{ safety, pools, history bool }
+type need struct{ pools, history bool }
 
 func needs(lines []store.Line) need {
 	var n need
 	for _, l := range lines {
 		switch l.Metric {
-		case "authority_live", "top10_holder_share":
-			n.safety = true
 		case "days_to_exit":
 			n.pools = true
 		case "price_change_30d":
@@ -508,3 +512,9 @@ func short(a string) string {
 }
 
 func strp(s string) *string { return &s }
+
+// safetyView is the Vault page's safety block for one holding.
+func safetyView(r safety.Result) map[string]any {
+	return map[string]any{"mint_authority": r.MintAuthority, "freeze_authority": r.FreezeAuthority,
+		"top10_share": r.Top10Share, "level": r.Level, "sentence": r.Sentence, "fact_ids": r.FactIDs}
+}

@@ -129,6 +129,11 @@ func (s *Store) DeleteTeam(ctx context.Context, teamID int64) error {
 				return err
 			}
 		}
+		for _, t := range []string{"agent_key", "team_member", "team_setting", "team_usage"} {
+			if _, err := tx.Exec(ctx, `delete from mandate.`+t+` where team_id = $1`, teamID); err != nil {
+				return err
+			}
+		}
 		_, err := tx.Exec(ctx, `update mandate.team set status = 'deleted', deleted_at = now(), multisig = multisig || ':deleted:' || id where id = $1`, teamID)
 		return err
 	})

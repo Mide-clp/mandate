@@ -252,22 +252,29 @@ type SnapshotHolding struct {
 	PriceUSD, ValueUSD *float64
 	Share              *float64
 	Flag               string
+	GapPct             *float64
+	FlagSentence       string
+	Safety             any
 }
 
 // SaveSnapshot stores a vault snapshot and its holdings.
-func (s *Store) SaveSnapshot(ctx context.Context, teamID, treasuryID int64, slot uint64, at time.Time, total *float64, status string, hs []SnapshotHolding) (int64, error) {
+func (s *Store) SaveSnapshot(ctx context.Context, teamID, treasuryID int64, slot uint64, at time.Time, total *float64, totalFact int64, totalNote, status string, hs []SnapshotHolding) (int64, error) {
 	var id int64
 	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
-		if err := tx.QueryRow(ctx, `insert into mandate.vault_snapshot (team_id, treasury_id, slot, taken_at, total_usd, status)
-			values ($1, $2, $3, $4, $5, $6) returning id`, teamID, treasuryID, int64(slot), at, total, status).Scan(&id); err != nil {
+		if err := tx.QueryRow(ctx, `insert into mandate.vault_snapshot (team_id, treasury_id, slot, taken_at, total_usd, status, total_fact_id, total_note)
+			values ($1, $2, $3, $4, $5, $6, $7, $8) returning id`, teamID, treasuryID, int64(slot), at, total, status, nz(totalFact), nzs(totalNote)).Scan(&id); err != nil {
 			return err
 		}
 		for _, h := range hs {
+			var safety []byte
+			if h.Safety != nil {
+				safety, _ = json.Marshal(h.Safety)
+			}
 			if _, err := tx.Exec(ctx, `insert into mandate.holding (team_id, vault_snapshot_id, mint, symbol, name, amount, decimals, stable,
-				price_a_fact_id, price_b_fact_id, amount_fact_id, value_fact_id, price_usd, value_usd, share, flag)
-				values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+				price_a_fact_id, price_b_fact_id, amount_fact_id, value_fact_id, price_usd, value_usd, share, flag, gap_pct, flag_sentence, safety)
+				values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
 				teamID, id, h.Mint, h.Symbol, h.Name, h.Amount, h.Decimals, h.Stable, nz(h.PriceAFact), nz(h.PriceBFact), nz(h.AmountFact),
-				nz(h.ValueFact), h.PriceUSD, h.ValueUSD, h.Share, h.Flag); err != nil {
+				nz(h.ValueFact), h.PriceUSD, h.ValueUSD, h.Share, h.Flag, h.GapPct, nzs(h.FlagSentence), safety); err != nil {
 				return err
 			}
 		}
