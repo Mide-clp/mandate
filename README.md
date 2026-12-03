@@ -1,84 +1,80 @@
 # Mandate
 
-Mandate checks a Squads multisig's holdings against the team's written treasury policy on a schedule, using CoinGecko data for every price, pool and holder figure. When a clause of the policy breaks, a small AI team investigates, code sizes a response and checks it, and the agent files a proposal in Squads for the human signers to approve or reject.
+A treasury guard for Squads teams. It checks your rules every hour and proposes fixes you sign. It can never move money itself.
 
-**Status:** planning, 2 Dec 2026. No code yet. The plan says plainly that the Must-have set (21.75 days) does not fit 3 to 15 Dec; see [Plan](docs/PLAN.md) section 1.
+## Run it
 
-**Track:** AI Agents (The Long Tail hackathon, CoinGecko and Superteam).
+```sh
+git clone <this repository> mandate && cd mandate
+cp .env.example .env
+docker compose up
+```
 
-## Who it serves
+Open http://localhost:8803. With no keys, Mandate shows sample data: an example team, recorded on 3 December 2026, labelled as sample data on every page. Everything Mandate keeps lives in `./data`, so it survives `docker compose down` and rebuilds.
 
-- **The operations lead at a Solana startup**, who signs for the team's vault and answers "how long is our runway?"
-- **The treasury committee member at a DAO**, who has to approve or reject proposals and wants to check the numbers first.
-- **The developer who runs the agent**, who needs to know what its key can do and how to stop it.
+To watch your own treasury, put keys in `./data/keys`, one value per file, and sign in with a Solana wallet that can sign for your Squads. A key added while Mandate runs is used at once.
 
-The agent's key can create proposals. It cannot approve or execute them. Funds move only when the multisig's own threshold is met.
+| File | What it is for |
+| --- | --- |
+| `coingecko_api_key` | CoinGecko Pro API key: live prices, pools and holders |
+| `solana_rpc_url` | A Solana mainnet RPC address (without it, the public one) |
+| `gemini_api_key` | Gemini API key: the agent looking into problems |
+
+Mandate makes its own master key in the same folder on first start and notes it in the log. Keep that folder with your backups. Proposing fixes in Squads is off until you set `MANDATE_PROPOSE=on` in `.env`; until then the agent looks into problems and shows the fix it would propose.
+
+## What it does
+
+1. **Your rules.** Your team writes its rules in plain sentences, each with a limit: "No single token is more than 40% of the treasury", "Stablecoins cover at least 9 months of spending". Mandate can suggest rules from what your treasury holds.
+2. **Checked every hour.** Mandate reads your treasury from Solana, prices every token twice with CoinGecko (from its trading pools and from the wider market) and tests every rule. A rule outside its limit on 3 checks in a row is broken.
+3. **Looked into.** For a broken rule, the agent checks prices, how easily the token can be sold and who holds it, and argues the case for doing nothing. Every number it writes opens where it came from. Mandate does not read news.
+4. **A fix you sign.** Mandate works out how much to sell from what the market can take; the agent picks a size or proposes nothing. Four safety checks run again, then the agent proposes the fix in your Squads: "Sell 3,790,000 ORBT for at least 153,960 USDC". You approve or reject it in Squads. If nobody signs, nothing moves.
+5. **You stay in charge.** The agent's key is allowed in Squads to propose and nothing else. The agent can never sign or move money. One switch, Stop everything, turns off checks, looking into problems and proposing at once. The agent's AI work has a daily spending limit.
+
+Also: closer looks at the whole treasury a few times a day, a track record of how each fix turned out after 7 and 30 days, practice runs on past problems, and help on every column and heading.
 
 ## What is carried and what is new
 
-Mandate is built on `crypto-research-harness`, a private research system by the same builder. The two lists below say which parts existed before 1 Dec and were moved and adapted, and which are new work for the hackathon. Files copied from the harness will be listed one by one in `COPIED.md`.
+Mandate is built on `crypto-research-harness`, a private research system by the same builder, through the shared `longtail-platform` tree. The lists below say which parts existed before 1 December 2026 and were moved and adapted, and which are new work for The Long Tail hackathon (AI Agents track).
 
-### Carried from crypto-research-harness
+### Carried from crypto-research-harness, adapted
 
-| Feature | Comes from the harness's |
+| In Mandate | Came from the harness's |
 | --- | --- |
-| F19 Investigation team | Deep dive: researchers, a contrarian, a synthesis |
-| F20 Every number opens its source | Evidence |
-| F21 Watch the agent work | AI session |
-| F22 Policy lines | Theses with conditions checked in code |
-| F23 Proposals wait for people | Lead agent (the record's shape only) |
-| F24 Ask about a holding | Ask Harness |
-| F25 Approve before it spends | Sign-off before deep research |
-| F26 You stay in charge | Controls and the kill switch |
-| F27 What the agent costs | Money |
-| F28 Which AI does what | Settings (the model policy only) |
-| F29 Did the advice hold up | Retro |
-| F30 How sure the memo is | Scoring |
-| F31 Messages | Alerts |
-| F32 Survives a restart | Workflow engine (the table shapes only) |
-| F33 Decisions | Meme Desk's head trader (the journal) |
-| F34 Calibration | Meme Desk's eval sets |
-| F35 Token safety lines | Token safety |
-| F36 Activity and Ops | Activity and System status |
-| F37 Guide | The Guide; its opening drawing is new |
-| F38 Words and sources | Meme Desk's About page |
-| F39 App frame | Platform shell, in Mandate's own design language |
+| The agent looking into a problem: two checkers, a challenger, a written note | Deep dive: researchers, a contrarian, a synthesis |
+| Every number opens where it came from | Evidence |
+| Watching the agent work, step by step | AI session |
+| Rules checked in code | Theses with conditions checked in code |
+| Fixes wait for people | The lead agent's record of decisions |
+| Stop everything and the controls | Controls and the kill switch |
+| The agent's daily spending limit | Money and spending steps |
+| Track record after 7 and 30 days | Retro |
+| How sure the agent is | Scoring |
+| Messages to members | Alerts |
+| Surviving a restart mid-problem | The workflow engine's table shapes |
+| Closer looks at the whole treasury | Meme Desk's head trader |
+| Practice runs on past problems | Meme Desk's eval sets |
+| Token safety (who can mint or freeze) | Token safety |
+| How it works, with its drawing | The Guide (its opening drawing is new) |
+| The app frame, sign-in and help marks | The platform shell, in Mandate's own design |
 
-Also carried as plumbing: the Solana transaction codec and inspector, the HTTP client that stores every answer, the Agent SDK loop, sign-in, supervised loops and the design token build. All of it arrives through the shared `longtail-platform` tree.
+Also carried as plumbing: the Solana transaction codec and inspector, the HTTP client that keeps every answer, the agent loop, supervised loops and the design token build.
 
-### Built from 1 Dec
+### New for the hackathon
 
-| Feature | What it is |
+| What | |
 | --- | --- |
-| F1 Stored CoinGecko answers | Every CoinGecko answer kept; every number points at one |
-| F2 Vault reader | Reads a Squads vault, its members and the agent's permissions from Solana |
-| F3 Two-price valuation | Values each holding from two CoinGecko endpoints and flags disagreement |
-| F4 Treasury measures | Runway, largest position, days to exit |
-| F5 Hourly check | Compares every clause with the vault on a schedule |
-| F6 Treasury tools and memo | The ten tools the AI may use, and the memo it writes |
-| F7 Sizing in code | Trade sizes worked out from pool depth, not by the AI |
-| F8 Memo number check | Code matches every number in a memo to a stored fact |
-| F9 Checks before filing | Four checks on a transaction before the agent signs |
-| F10 Squads filing | The agent files a Squads v4 proposal with a key that can only propose |
-| F11 Treasury screens | Policy, Vault, Proposals and Proposal |
-| F12 Replay mode | Runs with no keys, on recorded data labelled as recorded |
-| F13 Daily limits | An AI budget and a cap on proposals a day |
-| F15 More measures | More kinds of clause |
-| F16 Measured burn | Monthly spend measured from the vault instead of declared |
-| F17 Wallet sign-in | Sign in with a signer's wallet |
-| F18 Live triggers | Check at once on a sharp price move |
+| Every CoinGecko answer kept | Each figure points at the answer it came from |
+| Reading a Squads treasury | Balances, members and what the agent's key may do, from Solana |
+| Two prices per token | From CoinGecko's pools and its market price, with disagreement shown |
+| Treasury measures | Runway, the biggest token's share, days to sell |
+| The hourly check | Every rule tested against the treasury, broken after 3 checks in a row |
+| Sizing in code | How much to sell, worked out from pool depth, never by the AI |
+| Number check | Every number in the agent's note matched to a kept figure |
+| Safety checks | Four checks on a fix before the agent proposes it |
+| Proposing in Squads | A swap through Jupiter inside a Squads proposal, or a transfer when no route fits |
+| Suggested rules | Rules drafted from what the treasury holds |
+| Sample data | The whole app runs with no keys, on an example team |
+| Checks on sharp moves | A token moving 8% or more triggers a check straight away |
+| Runs from a clean clone | `docker compose up` and nothing else |
 
-F14 was merged into F31 Messages. Priorities and estimates are in [Features](docs/FEATURES.md).
-
-## Documents
-
-- [Use cases](docs/USE-CASES.md): the people, ten use cases in their own words, and what Mandate is not.
-- [Features](docs/FEATURES.md): F1 to F39, each starting with what you can do, with checks, endpoints, priority and estimate.
-- [Guide](docs/GUIDE.md): every word and drawing of the in-app Guide, including the glossary.
-- [Frames](docs/FRAMES.md): 59 drawn sheets (46 of screens, 13 plates) and the flow map. The drawings are in `docs/frames/`.
-- [Design language](docs/DESIGN-LANGUAGE.md): Mandate's own type, colour, measures, marks and layout.
-- [Harness picks](docs/HARNESS-PICKS.md): what is taken from the harness, file by file, and what is not.
-- [Architecture](docs/ARCHITECTURE.md): services, repo layout, data model, routes, 16 pages, loops, secrets.
-- [Plan](docs/PLAN.md): whether it fits, what to cut first, the thin path for 3 to 15 Dec, spikes, checklist, demo script, risks.
-
-Data by [CoinGecko API](https://www.coingecko.com/en/api).
+Data by [CoinGecko API](https://www.coingecko.com/en/api). Balances, members and signatures from Solana.
