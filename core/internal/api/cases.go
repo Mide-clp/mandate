@@ -62,7 +62,7 @@ func (s *Server) standingGetCases(w http.ResponseWriter, r *http.Request, c Ctx,
 				"do_nothing_passed": b.DoNothingPassed, "cost_usd": x.CostUSD, "replies": replies, "sentence": b.Sentence}
 		}
 	}
-	note := "Each case is a past day when a clause on the largest position or the 30-day price change would have broken. " +
+	note := "Each case is a past day when the rule on the largest token or the 30-day price change would have broken. " +
 		"The agent sees only what was known that day; the outcome 30 days later is hidden until it answers. Doing nothing is scored on the same cases."
 	writeJSON(w, http.StatusOK, map[string]any{"cases": caseOut, "latest_run": latest, "runs": runOut, "note": note})
 }
