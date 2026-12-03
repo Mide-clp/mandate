@@ -58,7 +58,7 @@
   .hint { position: absolute; top: var(--size-3); right: var(--size-3); z-index: 4; margin: 0; color: var(--fg-muted); pointer-events: none; transition: opacity var(--motion-exit) var(--ease-exit); }
   .hint.gone { opacity: 0; }
   .caption { margin: var(--size-2) 0 0; color: var(--fg); text-align: center; text-wrap: balance; }
-  .panel { position: absolute; top: 0; right: 0; bottom: 0; width: var(--panel-w); display: grid; grid-template-rows: auto minmax(0, 1fr); border-top: 2px solid var(--fg); background: var(--bg-app); z-index: 5;
+  .panel { position: absolute; top: 0; right: 0; bottom: 0; width: var(--panel-w); display: grid; grid-template-rows: auto minmax(0, 1fr); border-top: var(--rule-width, 1px) solid var(--rule-color, var(--border-subtle)); background: var(--bg-app); z-index: 5;
     transition: opacity var(--motion-exit) var(--ease-exit), translate var(--motion-exit) var(--ease-exit); }
   .handle { display: none; }
   .scroll { overflow-y: auto; min-height: 0; padding: var(--size-4) 0 var(--size-2); scrollbar-width: thin; }

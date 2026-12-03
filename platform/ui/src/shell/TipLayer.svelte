@@ -8,13 +8,18 @@
   - It sits above the element, or below when there is no room, kept 8 px inside the viewport, with its stem on the
     element's centre. It pops out of the element's side: 180 ms, scale 0.92 to 1 and 4 px of travel, on the studio
     ease. Reduced motion: a 120 ms fade, no travel.
-  - A trailing shortcut in brackets ("Focus the case (F)", "Close (Esc)") is drawn as a keycap; `data-tip-kbd` sets
-    one explicitly. Touch input never opens it (titles do nothing on touch either; InfoPopover is the touch face).
+  - A trailing shortcut in brackets ("Focus the case (F)", "Close (Esc)") is split off the words; `data-tip-kbd` sets
+    one explicitly. It is drawn as a quiet keycap only when keys are on (the showKeys prop, else ui.showKeys; off by
+    default), so a tip explains in words, not key chips. Touch input never opens it (titles do nothing on touch either; InfoPopover is the touch face).
   - Opt out with data-no-tip on the element or an ancestor. Elements inside a Bits UI tooltip trigger never carry a
     title, so the two systems do not overlap.
 -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import { ui } from '../context/ui.svelte';
+
+  let { showKeys }: { /** Print the shortcut as a keycap. Defaults to ui.showKeys (off). */ showKeys?: boolean } = $props();
+  const keysOn = $derived(showKeys ?? ui.showKeys);
 
   const KEY = /^(Esc|Enter|Tab|Space|Shift\+\w+|⌘\s?\w|Ctrl\+\w+|[A-Z0-9?/[\]]|[A-Z] and [A-Z]|\[ and \])$/;
   let shown = $state(false);
@@ -135,21 +140,21 @@
 
 <div {@attach (n) => { tip = n; }} {id} role="tooltip" class="tl t-caption" data-component="TipLayer" data-side={side} data-shown={shown ? '' : undefined}
   aria-hidden={shown ? undefined : 'true'} style:left={`${x}px`} style:top={`${y}px`} style:--stem={`${stem}px`}>
-  <span class="tl-text">{text}</span>{#if kbd}<kbd class="tl-kbd">{kbd}</kbd>{/if}
+  <span class="tl-text">{text}</span>{#if kbd && keysOn}<kbd class="tl-kbd">{kbd}</kbd>{/if}
 </div>
 
 <style>
   .tl {
     position: fixed; z-index: var(--z-tooltip); display: inline-flex; align-items: center; gap: var(--size-2); max-width: 280px;
-    padding: var(--size-1) var(--size-2); border-radius: var(--radius-md); background: var(--tooltip-bg); color: var(--tooltip-fg);
-    box-shadow: 3px 3px 0 var(--card-shadow); pointer-events: none; visibility: hidden; opacity: 0;
+    padding: 6px 10px; border-radius: var(--radius-control); border: 1px solid var(--tooltip-border, transparent); background: var(--tooltip-bg); color: var(--tooltip-fg);
+    box-shadow: var(--shadow-dropdown); pointer-events: none; visibility: hidden; opacity: 0;
   }
   .tl[data-shown] { visibility: visible; opacity: 1; }
   .tl::after { content: ""; position: absolute; left: var(--stem); width: 8px; height: 4px; margin-left: -4px; background: var(--tooltip-bg); }
   .tl[data-side="top"]::after { top: 100%; clip-path: polygon(0 0, 100% 0, 50% 100%); }
   .tl[data-side="bottom"]::after { bottom: 100%; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
   .tl-text { white-space: normal; }
-  .tl-kbd { padding: 0 var(--size-1); border: 1px solid currentColor; border-radius: var(--radius-md); font-family: var(--font-mono); font-size: var(--text-micro); line-height: var(--text-micro-lh); opacity: 0.8; }
+  .tl-kbd { padding: 0 6px; border-radius: var(--radius-pill); background: var(--kbd-bg); color: var(--kbd-fg); font-family: var(--font-ui); font-size: var(--text-label); line-height: var(--text-label-lh); font-weight: 500; }
   .tl[data-side="top"] { transform-origin: var(--stem) 100%; }
   .tl[data-side="bottom"] { transform-origin: var(--stem) 0; }
   @media (prefers-reduced-motion: no-preference) {

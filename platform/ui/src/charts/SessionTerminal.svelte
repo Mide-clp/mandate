@@ -70,9 +70,9 @@ Shared by platform/ui (decision D23): plain SessionLine rows; the end and loadin
   :global([data-stage].focus) .log { height: min(68dvh, 640px); max-height: none; }
   li { position: relative; }
   .line { display: grid; grid-template-columns: 72px minmax(0, max-content) minmax(0, 1fr); column-gap: var(--size-3); align-items: baseline; width: 100%; padding: 3px var(--size-4); border: 0; background: none; color: inherit; text-align: left; font: inherit; cursor: pointer; }
-  .t { font-family: var(--font-mono); font-size: var(--text-label); line-height: var(--text-secondary-lh); opacity: 0.72; }
+  .t { font-family: var(--font-code); font-size: var(--text-label); line-height: var(--text-secondary-lh); opacity: 0.72; }
   .v { font-weight: 500; white-space: nowrap; }
-  .a { font-family: var(--font-mono); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.86; }
+  .a { font-family: var(--font-code); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0.86; }
   :global([data-theme="night"]) .term .v { color: var(--fg-success); }
   li[data-tone="bad"] .v { color: var(--color-danger-6); }
   :global([data-theme="night"]) .term li[data-tone="bad"] .v { color: var(--fg-danger); }
@@ -80,7 +80,7 @@ Shared by platform/ui (decision D23): plain SessionLine rows; the end and loadin
   :global([data-theme="night"]) .term li[aria-current="step"] .line { background: color-mix(in oklch, var(--fg) 10%, transparent); box-shadow: inset 2px 0 0 var(--fg); }
   @media (hover: hover) { .line:hover { background: color-mix(in oklch, var(--bg-app) 8%, transparent); } }
   .caretline, .wait { display: grid; grid-template-columns: 72px auto; column-gap: var(--size-3); padding: 3px var(--size-4); }
-  .endline { display: flex; align-items: center; gap: var(--size-3); padding: var(--size-3) var(--size-4) 0; font-size: var(--text-micro); opacity: 0.72; letter-spacing: var(--tracking-label); text-transform: uppercase; }
+  .endline { display: flex; align-items: center; gap: var(--size-3); padding: var(--size-3) var(--size-4) 0; font-size: var(--text-micro); opacity: 0.72; letter-spacing: var(--label-tracking); text-transform: var(--label-case); }
   .endline::before, .endline::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: 0.4; }
   .caret { display: inline-block; width: 0.6em; height: 1.05em; background: currentColor; align-self: center; }
   @media (prefers-reduced-motion: no-preference) {

@@ -37,11 +37,11 @@
 <h1 class="story-head t-title" data-enter><span>Motion modules,</span> <span>watched moving.</span></h1>
 
 <BlockHead label="Highlighter flash" meta="once a second at most, after 1 s on screen" />
-<p class="t-body row">Price <span class="mono" use:flashOnChange={price}>{price.toFixed(5)} SOL</span> <Button size="sm" onclick={bump}>Tick</Button></p>
+<p class="t-body row">Price <span class="num" use:flashOnChange={price}>{price.toFixed(5)} SOL</span> <Button size="sm" onclick={bump}>Tick</Button></p>
 
 <BlockHead label="Card lift and tilt" meta=".fx-card plus tilt" />
 <div class="cards story-tiles">
-  {#each [1, 2, 3] as i (i)}<div class="card fx-card" tabindex="0" role="button" use:tilt={{ max: 3 }} {@attach reveal(i)}><p class="t-label">Card {i}</p><p class="mono big">0.0{i}4 SOL</p></div>{/each}
+  {#each [1, 2, 3] as i (i)}<div class="card fx-card" tabindex="0" role="button" use:tilt={{ max: 3 }} {@attach reveal(i)}><p class="t-label">Card {i}</p><p class="num big">0.0{i}4 SOL</p></div>{/each}
 </div>
 
 <BlockHead label="Stage turn" meta="direction-aware page turn, children staggered" />
@@ -83,7 +83,6 @@
 
 <style>
   .row { display: flex; gap: var(--size-3); align-items: center; margin: var(--size-3) 0 var(--size-8); }
-  .mono { font-family: var(--font-mono); }
   .big { font-size: var(--text-h1); line-height: var(--text-h1-lh); margin: 0; }
   .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--size-6); margin: var(--size-4) 0 var(--size-8); }
   .card { padding: var(--size-4); border-radius: var(--radius-md); }

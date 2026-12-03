@@ -64,7 +64,7 @@
   .line { margin: 0; max-width: 44ch; font-family: var(--font-text); font-size: var(--text-h2); line-height: var(--text-h2-lh); letter-spacing: var(--tracking-h2); text-wrap: pretty; }
   .body { margin: 0; max-width: 60ch; font-family: var(--font-text); color: var(--fg-muted); text-wrap: pretty; }
   .points { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: var(--size-2) var(--size-4); margin: var(--size-1) 0 0; padding: 0; list-style: none; }
-  .points li { display: grid; gap: 2px; padding-left: var(--size-3); border-left: 2px solid var(--fg); }
+  .points li { display: grid; gap: 2px; padding-left: var(--size-3); border-left: 2px solid var(--rule-color, var(--border-subtle)); }
   .points b { font-weight: 500; }
   .points span { color: var(--fg-muted); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); }
   .tags { display: flex; flex-wrap: wrap; gap: var(--size-2); margin: var(--size-2) 0 0; padding: 0; list-style: none; }

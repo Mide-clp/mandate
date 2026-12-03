@@ -68,7 +68,7 @@
 <style>
   .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--space-section) * 2); }
   .part { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--size-8); scroll-margin-top: calc(var(--layout-topbar) + var(--size-4)); }
-  .ph { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--size-5); align-items: baseline; padding-top: var(--size-3); border-top: 2px solid var(--fg); }
+  .ph { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--size-5); align-items: baseline; padding-top: var(--size-3); border-top: var(--rule-width, 1px) solid var(--rule-color, var(--border-subtle)); }
   .n { color: var(--fg-muted); font-size: var(--text-h1); line-height: var(--text-h1-lh); }
   .title { grid-column: 2; margin: 0; font-size: var(--text-display); line-height: var(--text-display-lh); letter-spacing: var(--tracking-display); font-weight: 500; }
   .line { grid-column: 2; margin: var(--size-3) 0 0; max-width: 56ch; color: var(--fg-muted); font-family: var(--font-text); font-size: var(--text-h2); line-height: var(--text-h2-lh); letter-spacing: var(--tracking-h2); }

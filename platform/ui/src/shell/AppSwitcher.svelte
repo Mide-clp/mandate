@@ -115,24 +115,24 @@
 
 <style>
   .switcher { position: relative; flex: none; }
-  .mark { position: relative; display: grid; place-items: center; width: var(--size-8); height: var(--size-8); padding: 0; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--bg-app); color: var(--fg); cursor: pointer; }
+  .mark { position: relative; display: grid; place-items: center; width: var(--control-md); height: var(--control-md); padding: 0; border-radius: var(--radius-control, var(--radius-md)); border: 1px solid var(--btn-border); background: var(--bg-surface, var(--bg-app)); color: var(--fg); box-shadow: var(--shadow-xs); cursor: pointer; }
   @media (hover: hover) { .mark:hover { border-color: var(--border-hover); background: var(--bg-element-hover); } }
   .mark:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-  .mark[aria-expanded='true'] { background: var(--bg-element); border-color: var(--fg); }
+  .mark[aria-expanded='true'] { background: var(--bg-element); border-color: var(--border-hover); box-shadow: none; }
   .dot { position: absolute; top: -3px; right: -3px; width: var(--size-2); height: var(--size-2); border-radius: var(--radius-pill); background: var(--solid-warning); box-shadow: 0 0 0 2px var(--bg-app); }
   .menu { position: absolute; left: 0; top: calc(100% + var(--size-2)); z-index: var(--z-popover); width: 320px; max-width: calc(100vw - 2 * var(--space-gutter)); max-height: calc(100dvh - var(--layout-topbar) - var(--size-4)); overflow: auto;
-    padding: var(--size-2); background: var(--bg-popover); color: var(--fg); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-ambient); outline: none; }
-  .section { padding: var(--size-2) var(--size-3) var(--size-1); color: var(--fg-muted); }
-  .item { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: var(--size-2) var(--size-3); border-radius: var(--radius-md); color: var(--fg); text-decoration: none; background: none; border: 0; font: inherit; cursor: pointer; }
+    padding: 6px; background: var(--bg-popover); color: var(--fg); border: 1px solid var(--border-subtle); border-radius: var(--radius-card, var(--radius-lg)); box-shadow: var(--shadow-dropdown, var(--shadow-ambient)); outline: none; }
+  .section { padding: var(--size-2) 10px var(--size-1); color: var(--fg-muted); }
+  .item { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: var(--size-2) 10px; border-radius: var(--radius-control, var(--radius-md)); color: var(--fg); text-decoration: none; background: none; border: 0; font: inherit; cursor: pointer; }
   @media (hover: hover) { .item:hover { background: var(--bg-element-hover); } }
   .item:focus-visible { background: var(--bg-element-hover); outline: 2px solid var(--ring); outline-offset: -2px; }
-  .item[aria-current='page'] { box-shadow: inset 2px 0 0 var(--fg); font-weight: 500; }
-  .current { cursor: default; background: var(--bg-element); box-shadow: inset 2px 0 0 var(--fg); }
+  .item[aria-current='page'] { background: var(--bg-element); font-weight: 500; }
+  .current { cursor: default; background: var(--bg-element); }
   @media (hover: hover) { .current:hover { background: var(--bg-element); } }
   .name { display: flex; align-items: center; gap: var(--size-2); font-weight: 500; }
   .small .name { font-weight: 400; }
   .nm { flex: 1; min-width: 0; }
-  .here { font-size: var(--text-label); line-height: var(--text-label-lh); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-muted); font-weight: 500; }
+  .here { font-size: var(--text-label); line-height: var(--text-label-lh); letter-spacing: var(--label-tracking); text-transform: var(--label-case); color: var(--fg-muted); font-weight: var(--label-weight); }
   .arrow { color: var(--fg-muted); }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) { .arrow { transition: translate var(--motion-fast) var(--ease-enter); } a.item:hover .arrow { translate: 3px 0; } }
   .line { display: flex; align-items: center; gap: var(--size-1); padding-left: calc(20px + var(--size-2)); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); color: var(--fg-muted); }

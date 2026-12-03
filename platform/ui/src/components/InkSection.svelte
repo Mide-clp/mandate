@@ -35,7 +35,7 @@
   .steps { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--size-4); }
   li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: var(--size-3); align-items: baseline; padding-bottom: var(--size-4); border-bottom: 1px solid color-mix(in oklch, var(--bg-app) 18%, transparent); }
   li:last-child { border-bottom: 0; padding-bottom: 0; }
-  .n { font-family: var(--font-mono); font-size: var(--text-h1); line-height: var(--text-h1-lh); color: var(--effect-on-ink-down); }
+  .n { font-family: var(--font-figure); font-variant-numeric: var(--figure-numeric); font-size: var(--text-h1); line-height: var(--text-h1-lh); color: var(--effect-on-ink-down); }
   .txt { display: grid; gap: 2px; }
   .txt b { font-weight: 500; }
   .txt span { opacity: 0.74; }

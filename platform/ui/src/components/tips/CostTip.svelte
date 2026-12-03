@@ -28,8 +28,8 @@
   const exact = $derived(!known ? null : usd8(isFormatted(raw!) ? raw!.replace(/^<?\$/, '') : raw!));
   const lines = $derived.by(() => {
     if (!known) return [kind === 'reported' ? 'The AI company\'s own figure is not in yet; it usually lands about 5 min later' : `Not priced: ${agg?.scope ?? 'no AI call priced yet'}`];
-    if (kind === 'reported') return ['FROM THE AI COMPANY\'S BILL', exact!, method ?? 'The AI companies\' own figures for this UTC day, added up'];
-    const out = ['OUR COUNT', exact!];
+    if (kind === 'reported') return ['From the AI company\'s bill', exact!, method ?? 'The AI companies\' own figures for this UTC day, added up'];
+    const out = ['Our count', exact!];
     if (agg?.calls !== undefined) out.push(`${agg.calls} AI ${agg.calls === 1 ? 'call' : 'calls'} added up, priced when each ran, rounded only at the end`);
     const sc = agg?.scope ?? scope;
     if (sc) out.push(sc);
@@ -47,7 +47,7 @@
   <data {...rest} {...props} class="{type} cost" data-component="CostTip" data-cost-tip={kind} data-provider={agg?.provider ?? provider} value={raw ?? ''} tabindex="0">{shown}</data>
 {/snippet}
 {#snippet body()}
-  {#each lines as l, i (i)}<span class="ln" class:t-label={i === 0 && known} class:t-caption={!(i === 0 && known)} data-mono={i === 1 && known ? '' : undefined}>{l}</span>{/each}
+  {#each lines as l, i (i)}<span class="ln" class:t-label={i === 0 && known} class:t-caption={!(i === 0 && known)} class:num={i === 1 && known}>{l}</span>{/each}
 {/snippet}
 
 {#if touch.current}<InfoPopover label={`Cost ${shown}`}>{#snippet trigger(p)}{@render figure(p)}{/snippet}<span class="pop">{@render body()}</span></InfoPopover>{:else}<Tooltip.Root><Tooltip.Trigger>{#snippet child({ props })}{@render figure(props)}{/snippet}</Tooltip.Trigger><Tooltip.Portal><Tooltip.Content side="top" sideOffset={6} collisionPadding={8}>{#snippet child({ props, open })}{#if open}<div {...props} class="tip cost-tip" data-component="Tip" data-motion="enter">{@render body()}</div>{/if}{/snippet}</Tooltip.Content></Tooltip.Portal></Tooltip.Root>{/if}

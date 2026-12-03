@@ -95,7 +95,7 @@
   .ticker[data-look="rule"] .c, .ticker[data-look="rule"] .tail { color: var(--fg-muted); }
   .ticker[data-look="rule"] .c.up { color: var(--fg-success); }
   .ticker[data-look="rule"] .c.down { color: var(--fg-danger); }
-  .sect { font-size: var(--text-micro); line-height: var(--text-micro-lh); letter-spacing: var(--tracking-label); text-transform: uppercase; font-weight: 500; }
+  .sect { font-size: var(--text-micro); line-height: var(--text-micro-lh); letter-spacing: var(--label-tracking); text-transform: var(--label-case); font-weight: 500; }
   .ticker[data-look="rule"] .sect { color: var(--fg-muted); }
   /* Moving: two copies slide left one copy's width per lap, so the seam never shows; it stops under the pointer and
      while focus is inside. The band no longer scrolls by hand while it moves. */

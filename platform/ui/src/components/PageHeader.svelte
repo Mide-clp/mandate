@@ -1,6 +1,6 @@
 <!--
-  PageHeader: the detail-screen header that replaces the masthead (stack, typography and layout skills). A 2 px ink
-  rule (the one per page), the entity name alone at text.h1, an identity line with middle dots, at most three
+  PageHeader: the detail-screen header that replaces the page head (stack, typography and layout skills). The entity
+  name alone at text.h1, an identity line with middle dots, at most three
   actions right-aligned, 64 tall. List screens have no page header; the top bar carries their title.
   Above the title, the breadcrumb trail when the route passes one. Shared by platform/ui (decision D23).
   Props: title (entity name only), meta (middle dots), actions (Action[], max 3; throws in dev past 3), crumbs (Crumb[]),
@@ -38,7 +38,7 @@
 </header>
 
 <style>
-  .ph { display: flex; align-items: center; justify-content: space-between; gap: var(--size-4); min-height: var(--size-16); padding: var(--size-4) 0; border-top: 2px solid var(--border-strong); }
+  .ph { display: flex; align-items: center; justify-content: space-between; gap: var(--size-4); min-height: var(--size-16); padding: var(--size-4) 0; }
   .lead { display: flex; align-items: flex-end; gap: var(--size-3); min-width: 0; }
   .mark { flex: none; padding-bottom: 2px; }
   .text { display: grid; gap: var(--size-1); min-width: 0; }

@@ -9,6 +9,8 @@
  *   it is above zero. ConfirmDialog and Sheet call block() and release on close.
  * - quietUntil: no highlighter flash before this time (a console's own action or catch-up refetch).
  * - inspectorDocked: a docked Inspector is open, so a shell can collapse its side navigation.
+ * - showKeys: tooltips (Tip, TipLayer) print their keyboard shortcut as a keycap. Off by default: a screen is explained
+ *   by its words and its drawing, not by key chips. The command bar and the shortcut sheet always show keys.
  */
 import { untrack } from 'svelte';
 
@@ -20,6 +22,8 @@ class Ui {
   alertStates = $state<string[]>(['paused', 'stopped', 'halted', 'budget']);
   blocking = $state(0);
   inspectorDocked = $state(false);
+  /** Tooltips print their shortcut keys (Tip's keys, TipLayer's "(Esc)"). Off by default; an app opts in. */
+  showKeys = $state(false);
   /** Until when (ms since epoch) no figure flashes: the operator's own action, a reconnect refetch. Written by the console. */
   quietUntil = $state(0);
   /** Increments blocking; call the returned function to release. Untracked, so an effect that blocks never reruns

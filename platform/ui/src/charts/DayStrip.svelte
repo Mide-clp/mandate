@@ -54,7 +54,7 @@ Shared by platform/ui (decision D23): the words are props (unitWord for what the
   .tick { position: absolute; left: 50%; bottom: -10px; width: 6px; height: 6px; margin-left: -3px; border-radius: var(--radius-pill); background: var(--fg); }
   @media (prefers-reduced-motion: no-preference) { :global([data-stage][data-idle]) .tick { animation: dot-pulse var(--motion-loop) ease-in-out infinite alternate; } }
   .axis { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 3px; margin-top: var(--size-2); }
-  .lab { font-family: var(--font-mono); font-size: var(--text-micro); line-height: var(--text-micro-lh); color: var(--fg-muted); white-space: nowrap; overflow: visible; }
+  .lab { font-family: var(--font-micro); font-variant-numeric: var(--figure-numeric); font-size: var(--text-micro); line-height: var(--text-micro-lh); color: var(--fg-muted); white-space: nowrap; overflow: visible; }
   @media (width < 1024px) { .bars { height: min(var(--h, 220px), 160px); gap: 2px; } .axis { gap: 2px; } }
   .col { transform-origin: bottom; }
   @media (prefers-reduced-motion: no-preference) {

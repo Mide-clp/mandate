@@ -87,7 +87,7 @@
   .keys { display: grid; gap: var(--size-5); }
   .boards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--size-6); align-items: start; }
   .board { display: grid; min-width: 0; }
-  .face { display: grid; gap: var(--size-3); padding: var(--size-5); border: 1px solid var(--fg); border-radius: var(--radius-md); background: var(--bg-app); box-shadow: 6px 6px 0 var(--card-shadow); }
+  .face { display: grid; gap: var(--size-3); padding: var(--size-5); border: 1px solid var(--card-border, var(--border-subtle)); border-radius: var(--radius-card, var(--radius-md)); background: var(--card-bg, var(--bg-app)); box-shadow: var(--card-offset, 0px) var(--card-offset, 0px) 0 var(--card-shadow), var(--shadow-card, none); }
   .bh { display: grid; gap: 2px; }
   .bh h3, .bh p { margin: 0; }
   .muted { color: var(--fg-muted); }
@@ -98,7 +98,7 @@
   .set, .combo { display: inline-flex; align-items: center; gap: var(--size-2); }
   .or, .then { color: var(--fg-muted); }
   /* The cap: an ink base with the face sitting 4 px above it; the face sinks into the base when pressed. */
-  .cap { position: relative; display: inline-grid; min-width: calc(var(--control-md) + 2px); height: calc(var(--control-md) + 2px); padding: 0 0 4px; border: 0; background: none; color: var(--fg); font-family: var(--font-mono); font-size: var(--text-secondary); line-height: 1; }
+  .cap { position: relative; display: inline-grid; min-width: calc(var(--control-md) + 2px); height: calc(var(--control-md) + 2px); padding: 0 0 4px; border: 0; background: none; color: var(--fg); font-family: var(--font-ui); font-size: var(--text-secondary); font-weight: 500; line-height: 1; }
   .cap.wide { min-width: 52px; }
   .cap::before { content: ""; position: absolute; inset: 4px 0 0; border-radius: var(--radius-md); background: var(--fg); }
   .top { position: relative; display: grid; place-items: center; padding: 0 var(--size-2); border: 1px solid var(--fg); border-radius: var(--radius-md); background: var(--bg-app); }

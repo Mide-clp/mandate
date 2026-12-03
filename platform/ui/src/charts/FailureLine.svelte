@@ -32,7 +32,7 @@ Shared by platform/ui (decision D23): a plain group (count, sentence, first, las
   .fl { display: grid; gap: var(--size-3); min-height: 260px; padding: var(--size-5) var(--size-5) var(--size-8); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); align-content: start; }
   p { margin: 0; }
   .big { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--size-5); align-items: start; }
-  .fig { font-family: var(--font-mono); font-size: var(--text-display); line-height: var(--text-display-lh); font-weight: 500; letter-spacing: var(--tracking-display); color: var(--fg-danger); }
+  .fig { font-family: var(--font-figure); font-variant-numeric: var(--figure-numeric); font-size: var(--text-display); line-height: var(--text-display-lh); font-weight: 500; letter-spacing: var(--tracking-display); color: var(--fg-danger); }
   .sent { font-size: var(--text-h1); line-height: var(--text-h1-lh); font-weight: 500; letter-spacing: var(--tracking-h1); padding-top: 6px; text-wrap: pretty; }
   .span { color: var(--fg-muted); }
   .line { position: relative; height: 44px; margin-top: var(--size-4); }
@@ -40,7 +40,7 @@ Shared by platform/ui (decision D23): a plain group (count, sentence, first, las
   .tk { position: absolute; top: 4px; width: 2px; height: 20px; margin-left: -1px; background: var(--fg-danger); }
   .tk.last { width: 3px; }
   @media (prefers-reduced-motion: no-preference) { :global([data-stage][data-idle]) .tk.last { animation: dot-pulse var(--motion-loop) ease-in-out infinite alternate; } }
-  .hl { position: absolute; top: 28px; translate: -50% 0; font-family: var(--font-mono); font-size: var(--text-micro); line-height: var(--text-micro-lh); color: var(--fg-muted); }
+  .hl { position: absolute; top: 28px; translate: -50% 0; font-family: var(--font-micro); font-variant-numeric: var(--figure-numeric); font-size: var(--text-micro); line-height: var(--text-micro-lh); color: var(--fg-muted); }
   .hl.first { translate: 0 0; }
   .hl.end { translate: -100% 0; }
   @media (width < 1024px) { .big { grid-template-columns: minmax(0, 1fr); gap: var(--size-2); } .fig { font-size: var(--text-display-hand); line-height: var(--text-display-hand-lh); } .sent { font-size: var(--text-h2); line-height: var(--text-h2-lh); } }

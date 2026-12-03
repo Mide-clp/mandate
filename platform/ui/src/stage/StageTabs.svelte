@@ -31,14 +31,14 @@
     {#each items as it, i (it.key)}
       <button type="button" role="tab" class="tab" aria-selected={i === at} tabindex={i === at || (at < 0 && i === 0) ? 0 : -1} onclick={() => go(i)}>
         {#if it.thumb}<img src={it.thumb} alt="" />{/if}
-        <span class="txt"><b>{it.name}</b><span class="sub t-caption" data-mono>{it.sub}</span></span>
+        <span class="txt"><b>{it.name}</b><span class="sub t-caption num">{it.sub}</span></span>
       </button>
     {/each}
   </div>
   {#if items.length > 1}
     <div class="step" role="group" aria-label="Previous and next">
       <button type="button" aria-label="Previous" onclick={() => go(at - 1)}><svg viewBox="0 0 24 24" role="presentation">{#each icons.prev as d (d)}<path {d} />{/each}</svg></button>
-      <span class="t-caption" data-mono>{at >= 0 ? at + 1 : '-'} of {items.length}</span>
+      <span class="t-caption num">{at >= 0 ? at + 1 : '-'} of {items.length}</span>
       <button type="button" aria-label="Next" onclick={() => go(at + 1)}><svg viewBox="0 0 24 24" role="presentation">{#each icons.next as d (d)}<path {d} />{/each}</svg></button>
     </div>
   {/if}

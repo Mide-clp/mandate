@@ -52,7 +52,7 @@
   .nodes { list-style: none; padding: 0 0 0 var(--size-3); margin: var(--size-3) 0 var(--size-8); }
   .nodes li { padding: var(--size-1) 0; }
   .nodes li.on { font-weight: 500; }
-  .nodes b { font-weight: 500; text-transform: uppercase; font-size: var(--text-label); color: var(--fg-success); }
+  .nodes b { font-weight: 500; font-size: var(--text-label); color: var(--fg-success); }
   .nodes b[data-stance='against'] { color: var(--fg-danger); }
   .nodes b[data-stance='neutral'] { color: var(--fg-muted); }
 </style>

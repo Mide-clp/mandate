@@ -32,7 +32,7 @@
   body {
     background: var(--bg-app);
     color: var(--fg);
-    font-family: var(--font-sans);
+    font-family: var(--font-ui, var(--font-sans));
     font-size: var(--text-body);
     line-height: var(--text-body-lh);
     font-weight: 400;
@@ -40,21 +40,35 @@
     text-align: left;
   }
 
-  /* Six sizes, nine styles (typography skill). Elements take their style so a page that forgets a class is still right. */
-  .t-title, h1 { font-family: var(--font-sans); font-size: var(--text-h1); line-height: var(--text-h1-lh); font-weight: 500; letter-spacing: var(--tracking-h1); font-variation-settings: "opsz" 32; }
-  .t-heading, h2 { font-family: var(--font-sans); font-size: var(--text-h2); line-height: var(--text-h2-lh); font-weight: 500; letter-spacing: var(--tracking-h2); font-variation-settings: "opsz" 32; }
-  .t-body, h3, h4, h5, h6 { font-family: var(--font-sans); font-size: var(--text-body); line-height: var(--text-body-lh); font-weight: 400; letter-spacing: 0; }
+  /* Six sizes, nine styles (typography skill). Elements take their style so a page that forgets a class is still right.
+     Every style reads a typography role token, so a brand file sets the whole look:
+       font.ui      UI text (titles, body, labels, buttons)          default sans
+       font.figure  figures (.t-data, .num, .t-tile, data, time)     default sans, with figure.numeric (tabular-nums)
+       font.code    code, samp, pre, addresses, hashes, ids          default mono (.mono, .t-code, .address, [data-mono])
+       font.label   labels, kickers, table heads (.t-label, th)      default the UI face; label.case none, label.tracking 0,
+                                                                     label.size and label.line-height 12/16, label.weight 500
+       font.micro   micro text (.t-micro)                            default sans
+     The roles fall back to the base faces so a console on an older token build still renders. */
+  .t-title, h1 { font-family: var(--font-ui, var(--font-sans)); font-size: var(--text-h1); line-height: var(--text-h1-lh); font-weight: var(--weight-title, 600); letter-spacing: var(--tracking-h1); }
+  .t-heading, h2 { font-family: var(--font-ui, var(--font-sans)); font-size: var(--text-h2); line-height: var(--text-h2-lh); font-weight: var(--weight-title, 600); letter-spacing: var(--tracking-h2); }
+  .t-body, h3, h4, h5, h6 { font-family: var(--font-ui, var(--font-sans)); font-size: var(--text-body); line-height: var(--text-body-lh); font-weight: 400; letter-spacing: 0; }
   h3, h4, h5, h6 { font-weight: 500; }
-  .t-secondary { font-family: var(--font-sans); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); font-weight: 400; letter-spacing: 0; }
-  .t-data, data, time, code, samp, .mono, [data-mono], .num { font-family: var(--font-mono); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); font-weight: 400; letter-spacing: 0; font-feature-settings: "calt" 0; white-space: nowrap; }
-  .t-data.id, data.id { font-feature-settings: "calt" 0, "zero" 1; cursor: text; }
-  .t-label, th, .label { font-family: var(--font-sans); font-size: var(--text-label); line-height: var(--text-label-lh); font-weight: 500; letter-spacing: var(--tracking-label); text-transform: uppercase; font-feature-settings: "calt" 1, "kern" 1, "case" 1; }
-  .t-caption, small, sub, sup { font-family: var(--font-sans); font-size: var(--text-label); line-height: var(--text-label-lh); font-weight: 400; letter-spacing: 0; }
-  .t-caption[data-mono] { font-family: var(--font-mono); font-feature-settings: "calt" 0; }
-  .t-micro, kbd { font-family: var(--font-mono); font-size: var(--text-micro); line-height: var(--text-micro-lh); font-weight: 400; letter-spacing: 0; font-feature-settings: "calt" 0; white-space: nowrap; }
-  .t-tile { font-family: var(--font-mono); font-size: var(--text-h1); line-height: var(--text-h1-lh); font-weight: 500; letter-spacing: 0; font-feature-settings: "calt" 0; white-space: nowrap; }
+  .t-secondary { font-family: var(--font-ui, var(--font-sans)); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); font-weight: 400; letter-spacing: 0; }
+  /* Figures: the figure face (sans by default) with tabular, lining numerals so columns align without a mono face. */
+  .t-data, data, time, .num { font-family: var(--font-figure, var(--font-sans)); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); font-weight: 400; letter-spacing: 0; font-variant-numeric: var(--figure-numeric, tabular-nums lining-nums); white-space: nowrap; }
+  /* Code, addresses, hashes and ids: the only default use of the mono face. */
+  code, samp, .mono, .t-code, .address, [data-mono] { font-family: var(--font-code, var(--font-mono)); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); font-weight: 400; letter-spacing: 0; font-feature-settings: "calt" 0; white-space: nowrap; }
+  .t-data.id, data.id { font-family: var(--font-code, var(--font-mono)); font-feature-settings: "calt" 0, "zero" 1; cursor: text; }
+  .t-label, th, .label { font-family: var(--font-label, var(--font-sans)); font-size: var(--label-size, var(--text-label)); line-height: var(--label-line-height, var(--text-label-lh)); font-weight: var(--label-weight, 500); letter-spacing: var(--label-tracking, 0); text-transform: var(--label-case, none); }
+  .t-caption, small, sub, sup { font-family: var(--font-ui, var(--font-sans)); font-size: var(--text-label); line-height: var(--text-label-lh); font-weight: 400; letter-spacing: 0; }
+  .t-caption.num, .t-secondary.num { font-family: var(--font-figure, var(--font-sans)); font-variant-numeric: var(--figure-numeric, tabular-nums lining-nums); }
+  .t-caption[data-mono] { font-family: var(--font-code, var(--font-mono)); font-size: var(--text-label); line-height: var(--text-label-lh); }
+  .t-micro { font-family: var(--font-micro, var(--font-sans)); font-size: var(--text-micro); line-height: var(--text-micro-lh); font-weight: 400; letter-spacing: 0; font-variant-numeric: var(--figure-numeric, tabular-nums lining-nums); white-space: nowrap; }
+  /* A key cap: a quiet sans chip (BoardUI kbd), 12/16 medium on a filled pill, no border. */
+  kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; padding: 2px 6px; border-radius: var(--radius-pill); background: var(--kbd-bg, var(--bg-element)); color: var(--kbd-fg, var(--fg-muted)); font-family: var(--font-ui, var(--font-sans)); font-size: var(--text-label); line-height: var(--text-label-lh); font-weight: 500; letter-spacing: 0; white-space: nowrap; }
+  .t-tile { font-family: var(--font-figure, var(--font-sans)); font-size: var(--text-h1); line-height: var(--text-h1-lh); font-weight: var(--weight-title, 600); letter-spacing: var(--tracking-h1); font-variant-numeric: var(--figure-numeric, tabular-nums lining-nums); white-space: nowrap; }
   input, textarea, [cmdk-input], [data-command-input] { font-feature-settings: "calt" 1, "kern" 1, "ss02" 1; }
-  pre, .pre { font-family: var(--font-mono); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); white-space: pre-wrap; tab-size: 2; font-feature-settings: "calt" 0; }
+  pre, .pre { font-family: var(--font-code, var(--font-mono)); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); white-space: pre-wrap; tab-size: 2; font-feature-settings: "calt" 0; }
 
   .muted, .secondary { color: var(--fg-muted); }
   .prose { max-inline-size: 72ch; }

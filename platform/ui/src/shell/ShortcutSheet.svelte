@@ -55,10 +55,10 @@
 
 <style>
   :global(.ui-sheet-scrim) { position: fixed; inset: 0; z-index: var(--z-dialog); animation: dim-in var(--motion-dim) var(--ease-enter) both; }
-  :global(.ui-sheet-scrim::before) { content: ""; position: absolute; inset: 0; background: var(--fg); opacity: 0.2; }
-  :global(.ui-sheet-panel) { position: fixed; z-index: var(--z-dialog); top: 0; right: 0; bottom: 0; width: min(var(--layout-inspector), 100vw); overflow-y: auto; padding: 0 var(--space-inset) var(--space-inset); background: var(--bg-popover); border-left: 1px solid var(--border-subtle); box-shadow: var(--shadow-ambient); animation: panel-in var(--motion-enter) var(--ease-enter) both; }
+  :global(.ui-sheet-scrim::before) { content: ""; position: absolute; inset: 0; background: var(--scrim); }
+  :global(.ui-sheet-panel) { position: fixed; z-index: var(--z-dialog); top: 0; right: 0; bottom: 0; width: min(var(--layout-inspector), 100vw); overflow-y: auto; padding: 0 var(--space-inset) var(--space-inset); background: var(--bg-popover); border-left: 1px solid var(--border-subtle); box-shadow: var(--shadow-dialog, var(--shadow-ambient)); animation: panel-in var(--motion-enter) var(--ease-enter) both; }
   .head { display: flex; align-items: center; justify-content: space-between; height: var(--size-12); }
-  .filter { width: 100%; height: var(--size-8); padding: 0 var(--size-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-app); }
+  .filter { width: 100%; height: var(--control-field, var(--size-8)); padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-control, var(--radius-md)); background: var(--bg-surface, var(--bg-app)); box-shadow: var(--shadow-xs); }
   .filter::placeholder { color: var(--fg-muted); }
   .none { color: var(--fg-muted); margin-top: var(--size-3); }
   .group { margin-top: var(--size-4); }

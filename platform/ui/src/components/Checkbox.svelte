@@ -1,9 +1,10 @@
 <!--
   Checkbox: one boolean choice, or a row's selection with a mixed state (select all over some rows). A native
   input[type=checkbox], so Space toggles it, a form submits it and a screen reader reads it as it is; the box is
-  drawn over it. The box is control.check square (16 px) with radius.sm, an ink fill when checked or mixed, inside a
-  row at least 24 px tall so the whole label is the target. Colour is never the only mark: a tick or a bar is drawn.
-  Look from tokens only (control.check, radius.sm, fg, bg.app, border, fg.danger, ring).
+  drawn over it. BoardUI checkbox: control.check square (16 px) with radius.sm on a filled surface with shadow.xs, the
+  accent fill (solid) when checked or mixed, inside a row at least 24 px tall so the whole label is the target.
+  Colour is never the only mark: a tick or a bar is drawn.
+  Look from tokens only (control.check, radius.sm, solid, solid.contrast, bg.surface, border, fg.danger, ring).
   Props: checked (bindable), indeterminate (bindable; the mixed state, cleared by the next click), label (or a
   children snippet), hint (a line under the label), error (a line under it, and aria-invalid), disabled, name, value,
   hideLabel (the label is for screen readers only, as in a table's selection column), onchange(checked).
@@ -40,18 +41,18 @@
   .row { display: inline-flex; align-items: center; gap: var(--size-2); min-height: var(--size-6); min-width: var(--size-6); color: var(--fg); cursor: pointer; }
   .mark { position: relative; display: grid; place-items: center; flex: none; width: var(--control-check); height: var(--control-check); }
   input {
-    appearance: none; margin: 0; width: 100%; height: 100%; border: 1px solid var(--border-hover); border-radius: var(--radius-sm);
-    background: var(--bg-app); cursor: pointer;
+    appearance: none; margin: 0; width: 100%; height: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--bg-surface, var(--bg-app)); box-shadow: var(--shadow-xs); cursor: pointer;
   }
-  input:checked, input:indeterminate { background: var(--fg); border-color: var(--fg); }
+  input:checked, input:indeterminate { background: var(--solid); border-color: var(--solid); box-shadow: none; }
   input:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-  .ink { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--bg-app); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; opacity: 0; }
+  .ink { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--solid-contrast); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; opacity: 0; }
   input:checked + .ink, input:indeterminate + .ink { opacity: 1; }
-  @media (hover: hover) { .row:hover input:not(:checked):not(:indeterminate):not(:disabled) { border-color: var(--fg); } }
+  @media (hover: hover) { .row:hover input:not(:checked):not(:indeterminate):not(:disabled) { border-color: var(--border-hover); } }
   .check[data-invalid="true"] input { border-color: var(--fg-danger); }
   .check[data-disabled="true"] .row { cursor: not-allowed; color: var(--fg-muted); }
   .check[data-disabled="true"] input { cursor: not-allowed; border-color: var(--border-subtle); background: var(--bg-subtle); }
-  .check[data-disabled="true"] input:checked, .check[data-disabled="true"] input:indeterminate { background: var(--fg-muted); border-color: var(--fg-muted); }
+  .check[data-disabled="true"] input:checked, .check[data-disabled="true"] input:indeterminate { background: var(--solid-neutral); border-color: var(--solid-neutral); }
   .hint, .err { margin: 0; padding-inline-start: calc(var(--control-check) + var(--size-2)); }
   .hint { color: var(--fg-muted); }
   .err { color: var(--fg-danger); }

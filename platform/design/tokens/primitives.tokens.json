@@ -4,40 +4,40 @@
     "$type": "color",
     "neutral": {
       "1": {
-        "$value": "oklch(0.985 0.004 95)"
+        "$value": "oklch(1 0 0)"
       },
       "2": {
-        "$value": "oklch(0.965 0.005 95)"
+        "$value": "oklch(0.979 0 0)"
       },
       "3": {
-        "$value": "oklch(0.945 0.005 95)"
+        "$value": "oklch(0.961 0 0)"
       },
       "4": {
-        "$value": "oklch(0.925 0.005 95)"
+        "$value": "oklch(0.943 0 0)"
       },
       "5": {
-        "$value": "oklch(0.905 0.005 95)"
+        "$value": "oklch(0.922 0 0)"
       },
       "6": {
-        "$value": "oklch(0.880 0.005 95)"
+        "$value": "oklch(0.915 0 0)"
       },
       "7": {
-        "$value": "oklch(0.600 0.004 95)"
+        "$value": "oklch(0.630 0 0)"
       },
       "8": {
-        "$value": "oklch(0.520 0.004 95)"
+        "$value": "oklch(0.580 0 0)"
       },
       "9": {
-        "$value": "oklch(0.500 0.004 95)"
+        "$value": "oklch(0.560 0 0)"
       },
       "10": {
-        "$value": "oklch(0.440 0.004 95)"
+        "$value": "oklch(0.480 0 0)"
       },
       "11": {
-        "$value": "oklch(0.480 0.006 95)"
+        "$value": "oklch(0.505 0 0)"
       },
       "12": {
-        "$value": "oklch(0.170 0 0)"
+        "$value": "oklch(0.160 0 0)"
       }
     },
     "mark": {
@@ -281,7 +281,8 @@
         "$value": "oklch(0.3 0.037 215)"
       },
       "$type": "color"
-    }
+    },
+    "$description": "Neutral greys with no hue (chroma 0): white page, filled near-white secondary surfaces, text near neutral-950, secondary text near neutral-500. A brand tints them."
   },
   "font": {
     "$type": "fontFamily",
@@ -442,10 +443,12 @@
       "$description": "Small boxes: checkbox, stamp, terminal tag, bar ends."
     },
     "md": {
-      "$value": "6px"
+      "$value": "8px",
+      "$description": "Controls: buttons, fields, segments, menus rows (radius.control reads it)."
     },
     "lg": {
-      "$value": "12px"
+      "$value": "12px",
+      "$description": "Cards, menus, dialogs (radius.card reads it)."
     },
     "pill": {
       "$value": "999px"

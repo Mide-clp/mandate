@@ -1,8 +1,9 @@
 <!--
   Masthead: the top of every list screen (editorial signatures, operator decision 11 Oct 2026; shared by platform/ui,
-  decision D23). The screen's name as the page h1 on the left, the dateline on the right in mono caps (weekday and
-  date, the edition time in UTC, the app state from ui.state and ui.stateWords), and a 2 px ink rule under both: the
-  newspaper masthead, built only from live state. Hand: the dateline drops the edition time and sits under the title.
+  decision D23). The screen's name as the page h1 on the left, the dateline on the right (weekday and date, the edition
+  time in UTC, the app state from ui.state and ui.stateWords), and a 2 px ink rule under both: the newspaper masthead,
+  built only from live state. Editorial and opt-in: Screen no longer renders it by default (masthead="dateline").
+  Its dateline reads the micro and label roles, so it is sans and sentence case unless a brand sets otherwise. Hand: the dateline drops the edition time and sits under the title.
   While the stream is lost (signal) it says so with the age.
   Props: title, meta (extra dateline items, e.g. "PAPER" or "150 subjects"), stateWord (overrides ui.stateWords).
 -->
@@ -33,7 +34,7 @@
 <style>
   .mast { display: flex; align-items: baseline; justify-content: space-between; gap: var(--size-6); padding-bottom: 14px; border-bottom: 2px solid var(--fg); }
   .title { margin: 0; font-size: var(--text-body); line-height: var(--text-body-lh); font-weight: 500; }
-  .dateline { margin: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 10px; font-family: var(--font-mono); font-size: var(--text-micro); line-height: var(--text-micro-lh); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-muted); }
+  .dateline { margin: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 10px; font-family: var(--font-micro); font-size: var(--text-label); line-height: var(--text-label-lh); letter-spacing: var(--label-tracking); text-transform: var(--label-case); color: var(--fg-muted); font-variant-numeric: var(--figure-numeric); }
   .dateline span + span::before { content: "\00B7"; margin-right: 10px; }
   .alert { color: var(--fg-danger); }
   @media (width < 1024px) {

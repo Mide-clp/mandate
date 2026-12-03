@@ -143,7 +143,7 @@ Shared by platform/ui (decision D23): plain days and trades, with fmt (money), q
   .vh { margin: 0; display: grid; gap: var(--size-2); min-width: 0; }
   .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--size-2) var(--size-4); }
   .tabs { display: flex; gap: var(--size-4); }
-  .tab { position: relative; height: var(--size-8); padding: 0; color: var(--fg-muted); font-family: var(--font-mono); font-size: var(--text-label); letter-spacing: var(--tracking-label); cursor: pointer; }
+  .tab { position: relative; height: var(--size-8); padding: 0; color: var(--fg-muted); font-family: var(--font-ui); font-size: var(--text-label); font-weight: 500; letter-spacing: 0; cursor: pointer; }
   .tab[aria-pressed="true"] { color: var(--fg); }
   .tab[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--fg); }
   @media (width < 1024px) { .tab { height: var(--row-touch, 44px); } }
@@ -167,7 +167,7 @@ Shared by platform/ui (decision D23): plain days and trades, with fmt (money), q
   .grid { stroke: var(--chart-grid, var(--border-subtle)); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .inv { fill: none; stroke: var(--fg-muted); stroke-width: 1.25; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
   .ink { fill: none; stroke: var(--chart-ink, var(--fg)); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-  .ylab { position: absolute; right: 0; width: calc(var(--axis, 72px) - 8px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; translate: 0 -50%; color: var(--chart-label, var(--fg-muted)); pointer-events: none; }
+  .ylab { font-family: var(--font-figure); position: absolute; right: 0; width: calc(var(--axis, 72px) - 8px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; translate: 0 -50%; color: var(--chart-label, var(--fg-muted)); pointer-events: none; }
   .hair { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--fg); opacity: 0.35; pointer-events: none; }
   .dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: var(--radius-pill); background: var(--fg); box-shadow: 0 0 0 3px var(--bg-app); pointer-events: none; }
   .dot.latest { background: var(--chart-5, var(--solid)); }

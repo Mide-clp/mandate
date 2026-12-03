@@ -32,3 +32,27 @@ def test_p1_modules_import_without_an_app():
     r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     importlib.import_module("harness_platform.agents")
+
+
+def test_partial_report_with_an_apps_own_role_report():
+    """Mandate request 2: an app whose schema module has a RoleReport but none
+    of the research app's other shapes gets None, never an AttributeError."""
+    from types import SimpleNamespace
+
+    from harness_platform import host as hostmod
+    from harness_platform.loops import finalize
+    from tests.fakes import host
+
+    class RoleReport:  # an app's own shape, other fields
+        @classmethod
+        def model_validate(cls, d):
+            raise ValueError("not this app's fields")
+
+    h = host(schemas=SimpleNamespace(RoleReport=RoleReport))
+    old = hostmod.install(h)
+    try:
+        assert finalize.partial_report("RoleReport", "project", None, "503 high demand") is None
+        assert finalize.partial_report("ContrarianReport", None, None, "503 high demand") is None
+        assert finalize.partial_report("SomethingElse", None, None, "x") is None
+    finally:
+        hostmod.install(old)

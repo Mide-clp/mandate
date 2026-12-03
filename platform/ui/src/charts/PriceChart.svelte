@@ -167,7 +167,7 @@
   .grid { stroke: var(--chart-grid, var(--border-subtle)); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .base { stroke: var(--chart-label, var(--fg-muted)); stroke-width: 1; stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; opacity: 0.7; }
   .ink { fill: none; stroke: var(--chart-ink, var(--fg)); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-  .ylab { position: absolute; right: 0; width: calc(var(--axis, 72px) - 8px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; translate: 0 -50%; text-align: left; color: var(--chart-label, var(--fg-muted)); pointer-events: none; }
+  .ylab { font-family: var(--font-figure); position: absolute; right: 0; width: calc(var(--axis, 72px) - 8px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; translate: 0 -50%; text-align: left; color: var(--chart-label, var(--fg-muted)); pointer-events: none; }
   .hair { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--fg); opacity: 0.35; pointer-events: none; }
   .dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: var(--radius-pill); background: var(--fg); box-shadow: 0 0 0 3px var(--bg-app); pointer-events: none; }
   .dot.latest { background: var(--chart-5, var(--solid)); }

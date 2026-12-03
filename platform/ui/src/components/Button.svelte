@@ -1,10 +1,12 @@
 <!--
-  Button: the one interactive control (buttons skill; system v2, docs/design/wireframes/system-v2.md).
-  Variants: primary (ink blue pill), neutral (paper pill, hairline), destructive (red label), destructive-solid (dialog
-  confirm), ghost (quiet row verb), link (inline), tool (38 px round stage tool, on state filled ink).
-  Sizes: sm 28, md 32, lg 44, kill 56 (control.sm, md, lg, xl tokens; a brand changes them). Every pill is fully round; icon-only buttons are circles.
-  Motion: on hover and focus-visible a fill grows from the left over motion.fill (260 ms, ease.studio) and the label
-  inverts under its edge; on leave the fill exits to the right. The fill is an aria-hidden mirror of the label face whose
+  Button: the one interactive control (buttons skill; BoardUI button structure, looks from tokens).
+  Variants: primary (the accent fill, shadow.xs), neutral (a filled surface with a quiet hairline and shadow.xs; BoardUI
+  secondary), destructive (red label; a red-tinted fill on hover), destructive-solid (dialog confirm), ghost (quiet row
+  verb), link (inline), tool (the stage tool, on state filled grey).
+  Sizes: sm, md, lg, kill (control.sm 32, md 36, lg 44, xl 56; a brand changes them). Corners are radius.control (8 px
+  by default; a brand sets a pill there); icon-only buttons are squares of the control height.
+  Motion: on hover and focus-visible the hover face (btn.*.fill) fades in over motion.fast; with btn.sweep at 100% it
+  instead grows from the left over motion.fill and the label inverts under its edge, exiting to the right on leave. The fill is an aria-hidden mirror of the label face whose
   text is generated content (data-t), so accessible names and textContent carry the label once. With orb, a trailing
   arrow orb's arrow slides out and back in. Press: scale .97 plus the 10 percent layer (tool: .92 with a spring release);
   never on kill or link. Pending keeps the variant surface, swaps the glyph for the spinner and runs a 2 px progress line.
@@ -186,21 +188,22 @@
 
   /* Each variant sets five colours; the box, the fill face and the orb read them. */
   .btn {
-    --b-bg: var(--bg-app); --b-fg: var(--fg); --b-border: var(--btn-border); --b-fill: var(--btn-neutral-fill); --b-fill-fg: var(--btn-neutral-fill-fg);
+    --b-bg: var(--bg-surface, var(--bg-app)); --b-fg: var(--fg); --b-border: var(--btn-border); --b-shadow: var(--shadow-xs); --b-fill: var(--btn-neutral-fill); --b-fill-fg: var(--btn-neutral-fill-fg); --b-hover-border: var(--border-hover);
     position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; flex: none;
-    border-radius: var(--radius-pill); border: 1px solid var(--b-border); background: var(--b-bg); color: var(--b-fg);
-    font-family: var(--font-sans); font-weight: 500; letter-spacing: 0; text-align: center;
+    border-radius: var(--radius-control, var(--radius-md)); border: 1px solid var(--b-border); background: var(--b-bg); color: var(--b-fg);
+    box-shadow: var(--b-shadow, none);
+    font-family: var(--font-ui, var(--font-sans)); font-weight: 500; letter-spacing: 0; text-align: center;
     white-space: nowrap; cursor: pointer; text-decoration: none; user-select: none; -webkit-tap-highlight-color: transparent;
   }
-  .btn[data-variant="primary"] { --b-bg: var(--btn-primary-bg); --b-fg: var(--btn-primary-fg); --b-border: transparent; --b-fill: var(--btn-primary-fill); --b-fill-fg: var(--btn-primary-fill-fg); }
-  .btn[data-variant="destructive"] { --b-fg: var(--fg-danger); --b-fill: var(--btn-danger-fill); --b-fill-fg: var(--btn-danger-fill-fg); }
-  .btn[data-variant="destructive-solid"] { --b-bg: var(--solid-danger); --b-fg: var(--solid-danger-contrast); --b-border: transparent; --b-fill: var(--btn-danger-solid-fill); --b-fill-fg: var(--btn-danger-solid-fill-fg); }
-  .btn[data-variant="ghost"] { --b-bg: transparent; --b-border: transparent; --b-fill: var(--btn-ghost-fill); --b-fill-fg: var(--btn-ghost-fill-fg); }
+  .btn[data-variant="primary"] { --b-bg: var(--btn-primary-bg); --b-fg: var(--btn-primary-fg); --b-border: var(--btn-primary-bg); --b-hover-border: var(--b-fill); --b-fill: var(--btn-primary-fill); --b-fill-fg: var(--btn-primary-fill-fg); }
+  .btn[data-variant="destructive"] { --b-fg: var(--fg-danger); --b-hover-border: var(--border-danger-subtle); --b-fill: var(--btn-danger-fill); --b-fill-fg: var(--btn-danger-fill-fg); }
+  .btn[data-variant="destructive-solid"] { --b-bg: var(--solid-danger); --b-fg: var(--solid-danger-contrast); --b-border: var(--solid-danger); --b-hover-border: var(--b-fill); --b-fill: var(--btn-danger-solid-fill); --b-fill-fg: var(--btn-danger-solid-fill-fg); }
+  .btn[data-variant="ghost"] { --b-bg: transparent; --b-border: transparent; --b-shadow: none; --b-hover-border: transparent; --b-fill: var(--btn-ghost-fill); --b-fill-fg: var(--btn-ghost-fill-fg); }
   .btn[data-variant="tool"] { --b-border: var(--tool-border); }
 
-  /* Sizes: 28, 32, 44 and the 56 px phone kill bar. The face owns the padding so the fill face lines up exactly. */
-  .btn[data-size="sm"] { height: var(--control-sm); font-size: var(--text-label); line-height: var(--text-label-lh); --pad: var(--size-3); --gap: 6px; --orb: 18px; --h: var(--control-sm); }
-  .btn[data-size="md"] { height: var(--control-md); font-size: var(--text-secondary); line-height: var(--text-label-lh); --pad: 14px; --gap: var(--size-2); --orb: 20px; --h: var(--control-md); }
+  /* Sizes: control.sm, md, lg and the 56 px phone kill bar. The face owns the padding so the fill face lines up exactly. */
+  .btn[data-size="sm"] { height: var(--control-sm); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); --pad: 10px; --gap: 6px; --orb: 18px; --h: var(--control-sm); }
+  .btn[data-size="md"] { height: var(--control-md); font-size: var(--text-body); line-height: var(--text-body-lh); --pad: var(--size-3); --gap: 6px; --orb: 20px; --h: var(--control-md); }
   .btn[data-size="lg"] { height: var(--control-lg); font-size: var(--text-body); line-height: var(--text-body-lh); --pad: var(--size-5); --gap: var(--size-2); --orb: 28px; --h: var(--control-lg); }
   .btn[data-size="kill"] { height: var(--control-xl); width: 100%; font-size: var(--text-body); line-height: var(--text-body-lh); --pad: var(--size-5); --gap: var(--size-2); --orb: 28px; --h: var(--control-xl); }
   .btn.icon-only[data-size="sm"] { width: var(--control-sm); --pad: 0px; }
@@ -217,17 +220,18 @@
   .face :global(.glyph) { vertical-align: 0; translate: 0 -0.5px; }
   .btn.icon-only .face :global(.glyph) { translate: none; }
 
-  /* The fill face: same layout, inverted colours, revealed from the left; on leave it exits to the right. */
-  .inv { position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: var(--b-fill); color: var(--b-fill-fg); --orb-ink: var(--b-fill); pointer-events: none; clip-path: inset(0 100% 0 0); }
-  .btn[data-leave="true"] .inv { clip-path: inset(0 0 0 100%); }
+  /* The hover face: same layout, the btn.*.fill colours. It fades in place by default; btn.sweep (100%) reveals it from
+     the left instead, and on leave it exits to the right. */
+  .inv { position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: var(--b-fill); color: var(--b-fill-fg); --orb-ink: var(--b-fill); pointer-events: none; opacity: 0; clip-path: inset(0 var(--btn-sweep, 0%) 0 0); }
+  .btn[data-leave="true"] .inv { clip-path: inset(0 0 0 var(--btn-sweep, 0%)); }
   .inv :global([data-t])::before { content: attr(data-t); }
   .btn[data-variant="ghost"] .face { --orb-ink: var(--bg-app); }
-  @media (hover: hover) { .btn:hover .inv { clip-path: inset(0); } }
-  .btn:focus-visible .inv { clip-path: inset(0); }
+  @media (hover: hover) { .btn:hover .inv { clip-path: inset(0); opacity: 1; } }
+  .btn:focus-visible .inv { clip-path: inset(0); opacity: 1; }
   /* The hairline takes the fill's colour the moment the pointer arrives (the fill face is clipped inside the border),
      so the outline closes first and the fill sweeps into it, with no fringe of the rest colour left at the edge. */
-  @media (hover: hover) { .btn:not([aria-disabled="true"], [data-variant="link"], [data-variant="tool"]):hover { border-color: var(--b-fill); } }
-  .btn:not([aria-disabled="true"], [data-variant="link"], [data-variant="tool"]):focus-visible { border-color: var(--b-fill); }
+  @media (hover: hover) { .btn:not([aria-disabled="true"], [data-variant="link"], [data-variant="tool"]):hover { border-color: var(--b-hover-border, var(--b-fill)); } }
+  .btn:not([aria-disabled="true"], [data-variant="link"], [data-variant="tool"]):focus-visible { border-color: var(--b-hover-border, var(--b-fill)); }
   .btn:is([aria-disabled="true"]) .inv { display: none; }
 
   /* Trailing arrow orb (Creative Studio): a solid disc in the label colour; its arrow slides out right, a twin slides in. */
@@ -264,14 +268,15 @@
   .btn:is([aria-pressed="true"], [aria-current]):is(:active, [data-pressed="true"])::after { opacity: var(--layer-selected-active); }
   .btn:is([aria-disabled="true"], [aria-busy="true"], [data-state="loading"])::after { opacity: 0; }
 
-  /* Selected (toggle, segmented choice, nav tab): an ink outline and the selected layer; tool: filled ink. */
-  .btn:is([aria-pressed="true"], [aria-current]):not([data-variant="tool"]) { --b-border: var(--fg); }
-  .btn[data-variant="tool"][aria-pressed="true"] { --b-bg: var(--tool-on-bg); --b-fg: var(--tool-on-fg); --b-border: var(--tool-on-bg); }
+  /* Selected (toggle, segmented choice, nav tab): a filled face and a firmer hairline; tool: filled (tool.on). */
+  .btn:is([aria-pressed="true"], [aria-current]):not([data-variant="tool"]) { --b-bg: var(--bg-element); --b-border: var(--border-hover); --b-shadow: none; }
+  .btn:is([aria-pressed="true"], [aria-current])::after { opacity: 0; }
+  .btn[data-variant="tool"][aria-pressed="true"] { --b-bg: var(--tool-on-bg); --b-fg: var(--tool-on-fg); --b-border: var(--border-hover); --b-shadow: none; }
   .btn[data-variant="tool"][aria-pressed="true"]::after { opacity: 0; }
-  @media (hover: hover) { .btn[data-variant="tool"]:hover { --b-border: var(--tool-border-hover); } .btn[data-variant="tool"][aria-pressed="true"]:hover { --b-border: var(--tool-on-bg); } }
+  @media (hover: hover) { .btn[data-variant="tool"]:hover { --b-border: var(--tool-border-hover); } .btn[data-variant="tool"][aria-pressed="true"]:hover { --b-border: var(--border-hover); } }
 
   /* Unavailable: the same surface for every variant; the accent and the red never promise an action that cannot be taken. */
-  .btn[aria-disabled="true"]:not([aria-busy="true"]) { --b-bg: var(--bg-app); --b-fg: var(--fg-muted); --b-border: var(--btn-border-quiet); }
+  .btn[aria-disabled="true"]:not([aria-busy="true"]) { --b-bg: var(--bg-subtle); --b-fg: var(--fg-muted); --b-border: var(--btn-border-quiet); --b-shadow: none; }
   .btn[data-variant="link"][aria-disabled="true"] { border: 0; }
   /* Pending keeps the variant's surface; neutral and ghost labels go muted, the line under them carries the progress. */
   .btn[aria-busy="true"]:is([data-variant="neutral"], [data-variant="ghost"]) { --b-fg: var(--fg-muted); }
@@ -280,7 +285,7 @@
   :global(.btn .spin) { animation: spin var(--motion-spin) linear infinite; }
 
   @media (prefers-reduced-motion: no-preference) {
-    .inv { transition: clip-path var(--motion-fill) var(--ease-studio); }
+    .inv { transition: clip-path var(--motion-fill) var(--ease-studio), opacity var(--motion-fast) var(--ease-in-place); }
     .btn[data-leave="true"] .inv { transition-duration: var(--motion-enter); }
     .orb :global(.glyph) { transition: translate var(--motion-fill) var(--ease-studio); }
     .btn[data-variant="link"]::before { transition: scale var(--motion-exit) var(--ease-exit); }

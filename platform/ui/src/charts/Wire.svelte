@@ -150,7 +150,7 @@ Shared by platform/ui (decision D23): a plain row shape (WireRow below) instead 
   .body { display: grid; gap: 2px; min-width: 0; }
   .sentence { overflow-wrap: anywhere; }
   .failed { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; color: var(--fg-danger); font-weight: 500; vertical-align: -3px; }
-  .failed span { font-size: var(--text-label); line-height: var(--text-label-lh); letter-spacing: var(--tracking-label); text-transform: uppercase; }
+  .failed span { font-size: var(--text-label); line-height: var(--text-label-lh); letter-spacing: var(--label-tracking); text-transform: var(--label-case); }
   .detail { color: var(--fg-muted); overflow-wrap: anywhere; }
   .side { display: inline-flex; gap: var(--size-3); color: var(--fg-muted); justify-self: end; }
   .more { display: inline-flex; align-items: center; gap: var(--size-1); justify-self: start; min-height: 24px; padding: 0; background: none; border: 0; color: var(--fg); cursor: pointer; }

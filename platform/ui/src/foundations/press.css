@@ -8,9 +8,9 @@ html.press .press-sheet { display: block; }
 .press-row { display: flex; height: 50%; }
 .press-col { flex: 1; background: var(--fg, #1c1c1c); }
 html[data-theme="night"] .press-col { background: var(--fg, #ebe9e4); }
-.press-title { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--bg-app, #f8f7f3); font: 400 11px/16px var(--font-mono, "JetBrains Mono", ui-monospace, monospace); letter-spacing: .3em; text-transform: uppercase; }
+.press-title { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: var(--bg-app, #f8f7f3); font: 400 13px/18px var(--font-ui, var(--font-sans, Inter, system-ui, sans-serif)); letter-spacing: 0; }
 html[data-theme="night"] .press-title { color: var(--bg-app, #1c1c1c); }
-.press-title b { display: block; margin-bottom: 12px; font: 500 40px/44px var(--font-sans, Inter, system-ui, sans-serif); letter-spacing: -.02em; text-transform: none; }
+.press-title b { display: block; margin-bottom: 12px; font: 600 40px/44px var(--font-ui, var(--font-sans, Inter, system-ui, sans-serif)); letter-spacing: -.01em; }
 html.pressing .press-top .press-col { animation: press-up 700ms cubic-bezier(.96,-.02,.38,1.01) both; }
 html.pressing .press-bot .press-col { animation: press-down 700ms cubic-bezier(.96,-.02,.38,1.01) both; }
 html.pressing .press-col:nth-child(2) { animation-delay: 50ms; } html.pressing .press-col:nth-child(3) { animation-delay: 100ms; }

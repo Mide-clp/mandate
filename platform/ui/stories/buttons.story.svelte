@@ -6,7 +6,7 @@
   let on = $state(false);
 </script>
 
-<BlockHead label="Variants" meta="hover or focus: the fill grows from the left" />
+<BlockHead label="Variants" meta="hover or focus: the fill fades in (btn.sweep grows it from the left)" />
 <div class="row">
   <Button variant="primary" orb>Read the review</Button>
   <Button variant="neutral">Copy the summary</Button>

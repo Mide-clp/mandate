@@ -158,22 +158,27 @@
   "tooltip": {
     "$type": "color",
     "bg": {
-      "$value": "{fg.DEFAULT}"
+      "$value": "{bg.popover}"
     },
     "fg": {
       "DEFAULT": {
-        "$value": "{bg.app}"
+        "$value": "{fg.DEFAULT}"
       },
       "muted": {
-        "$value": "{bg.element.DEFAULT}"
+        "$value": "{fg.muted}"
       }
+    },
+    "border": {
+      "$type": "color",
+      "$value": "{border.subtle}"
     }
   },
   "sidebar": {
     "$type": "color",
     "bar": {
       "current": {
-        "$value": "{fg.DEFAULT}"
+        "$value": "{fg.DEFAULT}",
+        "$description": "Current item mark in a sidebar."
       }
     },
     "count": {
@@ -205,8 +210,8 @@
     "$description": "System v2 buttons (docs/design/wireframes/system-v2.md): each variant's rest surface and the fill that grows from the left on hover and focus, with the label colour it inverts to.",
     "border": {
       "DEFAULT": {
-        "$value": "{border.DEFAULT}",
-        "$description": "The hairline of a pill at rest: 3:1 on paper and night."
+        "$value": "{border.subtle}",
+        "$description": "A neutral button at rest: a quiet hairline over a filled face and shadow.xs; the label carries the meaning."
       },
       "quiet": {
         "$value": "{border.subtle}",
@@ -216,40 +221,40 @@
     "neutral": {
       "fill": {
         "DEFAULT": {
-          "$value": "{fg.DEFAULT}",
-          "$description": "Mainframe: the white pill fills with ink."
+          "$value": "{bg.subtle}",
+          "$description": "Hover and focus face of a neutral button: a filled grey, the label keeps its colour."
         },
         "fg": {
-          "$value": "{bg.app}"
+          "$value": "{fg.DEFAULT}"
         }
       }
     },
     "primary": {
       "bg": {
         "$value": "{solid.DEFAULT}",
-        "$description": "Ink blue at rest: the one action per view."
+        "$description": "The accent fill: the one action per view."
       },
       "fg": {
         "$value": "{solid.contrast}"
       },
       "fill": {
         "DEFAULT": {
-          "$value": "{fg.DEFAULT}",
-          "$description": "Ink blue deepens to ink on hover."
+          "$value": "{solid.hover}",
+          "$description": "The accent deepens one step on hover."
         },
         "fg": {
-          "$value": "{bg.app}"
+          "$value": "{solid.contrast}"
         }
       }
     },
     "danger": {
       "fill": {
         "DEFAULT": {
-          "$value": "{solid.danger.DEFAULT}",
-          "$description": "Editorial red fills a destructive pill only while the pointer or focus is on it."
+          "$value": "{bg.danger.subtle}",
+          "$description": "A destructive button on hover: a red-tinted fill, the red label stays."
         },
         "fg": {
-          "$value": "{solid.danger.contrast}"
+          "$value": "{fg.danger.DEFAULT}"
         }
       }
     },
@@ -273,6 +278,11 @@
           "$value": "{fg.DEFAULT}"
         }
       }
+    },
+    "sweep": {
+      "$type": "dimension",
+      "$value": "0%",
+      "$description": "How far the hover fill sweeps in from the left (100% sweeps, 0% fades in place). Fades by default."
     }
   },
   "tool": {
@@ -288,33 +298,69 @@
     },
     "on": {
       "bg": {
-        "$value": "{fg.DEFAULT}",
-        "$description": "On state: filled ink."
+        "$value": "{bg.element.active}",
+        "$description": "On state: a filled grey with the label in ink."
       },
       "fg": {
-        "$value": "{bg.app}"
+        "$value": "{fg.DEFAULT}"
       }
     }
   },
   "link": {
     "$type": "color",
     "hover": {
-      "$value": "{fg.danger.DEFAULT}",
-      "$description": "Newsprint: the underline draws in editorial red on hover and focus."
+      "$value": "{fg.accent.DEFAULT}",
+      "$description": "The underline takes the accent on hover and focus."
     }
   },
   "card": {
     "$type": "color",
     "shadow": {
       "$value": "{fg.DEFAULT}",
-      "$description": "Newsprint hard offset shadow under a lifted card."
+      "$description": "Colour of the optional hard offset shadow under a lifted card (card.offset sets its size; 0 by default)."
+    },
+    "offset": {
+      "$type": "dimension",
+      "$value": "0px",
+      "$description": "Hard offset shadow on hover (.fx-card). 0 by default: the card takes shadow.dropdown instead; a brand sets 4px for the Newsprint lift."
+    },
+    "bg": {
+      "$type": "color",
+      "$value": "{bg.surface}"
+    },
+    "border": {
+      "$type": "color",
+      "$value": "{border.subtle}"
     }
   },
   "hover": {
     "$type": "color",
     "bar": {
-      "$value": "{fg.DEFAULT}",
-      "$description": "The 2 px ink bar that draws down a hovered row's left edge."
+      "$value": "oklch(0 0 0 / 0)",
+      "$description": "The optional 2 px bar down a hovered row (.fx-row). Off by default; a brand sets a colour to opt in.",
+      "$type": "color"
+    }
+  },
+  "kbd": {
+    "$type": "color",
+    "bg": {
+      "$value": "{bg.element.DEFAULT}",
+      "$description": "A quiet sans keycap (BoardUI kbd): filled, no border."
+    },
+    "fg": {
+      "$value": "{fg.muted}"
+    }
+  },
+  "rule": {
+    "$type": "dimension",
+    "color": {
+      "$type": "color",
+      "$value": "{border.subtle}",
+      "$description": "The rule above a block head, a guide part and a stage panel. A quiet hairline by default; a brand sets fg for the editorial 2 px ink rule."
+    },
+    "width": {
+      "$value": "1px",
+      "$description": "Width of that rule (2px for the editorial look)."
     }
   }
 }

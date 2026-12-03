@@ -114,9 +114,9 @@
     <p class="t-body why">{why}</p>
     <div class="act">
       {#if phase === 'error' || phase === 'cancelled'}
-        <Button size="md" variant="primary" orb onclick={run}>{retryLabel}</Button>
+        <Button size="md" variant="primary" onclick={run}>{retryLabel}</Button>
       {:else}
-        <Button size="md" variant="primary" orb pending={busy} pendingLabel={stepText} onclick={run}>{connectLabel}</Button>
+        <Button size="md" variant="primary" pending={busy} pendingLabel={stepText} onclick={run}>{connectLabel}</Button>
       {/if}
     </div>
     <p class="line t-secondary" role="status" data-line>
@@ -128,7 +128,7 @@
 </section>
 
 <style>
-  .wallet { display: grid; gap: var(--size-3); max-width: var(--layout-empty); min-width: 0; padding: var(--space-inset); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--bg-popover); color: var(--fg); }
+  .wallet { display: grid; gap: var(--size-3); max-width: var(--layout-empty); min-width: 0; padding: var(--size-5); border: 1px solid var(--card-border, var(--border-subtle)); border-radius: var(--radius-card, var(--radius-lg)); background: var(--card-bg, var(--bg-popover)); color: var(--fg); box-shadow: var(--shadow-card, none); }
   .kind { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--fg-muted); }
   .wallet[data-phase="signed"] .kind { color: var(--fg-success); }
   .why { margin: 0; }
@@ -137,7 +137,7 @@
   .line:empty { display: none; }
   .err { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--fg-danger); }
   .assure { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding-top: var(--size-2); border-top: 1px solid var(--border-subtle); color: var(--fg-muted); }
-  .done { display: flex; align-items: center; gap: var(--size-3); padding: var(--size-3); border-radius: var(--radius-md); background: var(--bg-success-subtle); }
+  .done { display: flex; align-items: center; gap: var(--size-3); padding: var(--size-3); border-radius: var(--radius-control, var(--radius-md)); background: var(--bg-success-subtle); }
   .seal { display: grid; place-items: center; flex: none; width: var(--control-md); height: var(--control-md); border-radius: var(--radius-pill); background: var(--bg-app); color: var(--fg-success); }
   .who { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 </style>

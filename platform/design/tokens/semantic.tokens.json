@@ -102,6 +102,14 @@
     "inset": {
       "$value": "{bg.subtle}",
       "$description": "Legacy alias of bg.subtle."
+    },
+    "surface": {
+      "$value": "{bg.app}",
+      "$description": "A card or panel on the page (filled, with border.subtle and shadow.card)."
+    },
+    "muted": {
+      "$value": "{bg.subtle}",
+      "$description": "Filled secondary surface: sidebars, table heads, segmented tracks, wells."
     }
   },
   "border": {
@@ -375,7 +383,23 @@
   "shadow": {
     "ambient": {
       "$value": "0 4px 16px oklch(0.17 0 0 / 0.08)",
-      "$description": "The one shadow in paper; none in night."
+      "$description": "Legacy single shadow; new code reads shadow.card, shadow.dropdown or shadow.dialog."
+    },
+    "xs": {
+      "$value": "0 1px 2px 0 oklch(0 0 0 / 0.05)",
+      "$description": "Buttons and fields at rest."
+    },
+    "card": {
+      "$value": "0 1px 2px 0 oklch(0 0 0 / 0.04), 0 1px 1px 0 oklch(0 0 0 / 0.03)",
+      "$description": "Cards and tiles on the page."
+    },
+    "dropdown": {
+      "$value": "0 1px 1px 0 oklch(0 0 0 / 0.04), 0 4px 12px 0 oklch(0 0 0 / 0.06)",
+      "$description": "Menus, popovers, tooltips."
+    },
+    "dialog": {
+      "$value": "0 10px 10px -5px oklch(0 0 0 / 0.04), 0 20px 25px -5px oklch(0 0 0 / 0.10)",
+      "$description": "Dialogs and sheets."
     }
   },
   "scrim": {
@@ -455,13 +479,13 @@
   "tracking": {
     "$type": "dimension",
     "h1": {
-      "$value": "-0.02em"
-    },
-    "h2": {
       "$value": "-0.01em"
     },
+    "h2": {
+      "$value": "0em"
+    },
     "label": {
-      "$value": "0.06em"
+      "$value": "0em"
     },
     "display": {
       "$value": "-0.04em"
@@ -726,8 +750,8 @@
       "$description": "Signal lost: the blue half of the chromatic split."
     },
     "neon": {
-      "$value": "oklch(0.68 0.16 258 / 0.55)",
-      "$description": "Night only: the glow on the live dot and the cursor row first verb."
+      "$value": "oklch(0 0 0 / 0)",
+      "$description": "Off by default (no glow). A brand may set a colour to opt in to the night glow on the live dot."
     },
     "on-ink-up": {
       "$value": "oklch(0.82 0.12 150)",
@@ -743,6 +767,79 @@
     "text": {
       "$value": "{font.sans}",
       "$description": "Reading face for running text (Guide prose, margin notes). A brand points it at a serif."
+    },
+    "ui": {
+      "$value": "{font.sans}",
+      "$description": "UI text: labels, buttons, menus, tabs, table heads, dialogs. Sans by default."
+    },
+    "figure": {
+      "$value": "{font.sans}",
+      "$description": "Figures: amounts, counts, prices, KPI values, axis ticks. Sans with tabular figures by default; an app may point it at a mono."
+    },
+    "code": {
+      "$value": "{font.mono}",
+      "$description": "Code, addresses, hashes and ids. The only default use of the mono face."
+    },
+    "micro": {
+      "$value": "{font.sans}",
+      "$description": "Micro text: captions under charts, tiny meta lines. Sans by default."
+    },
+    "label": {
+      "$value": "{font.ui}",
+      "$description": "Labels and kickers (.t-label, th). Reads the UI face by default."
+    }
+  },
+  "figure": {
+    "$type": "string",
+    "numeric": {
+      "$value": "tabular-nums lining-nums",
+      "$description": "font-variant-numeric for figures (the figure role). An app may add slashed-zero."
+    }
+  },
+  "label": {
+    "case": {
+      "$type": "string",
+      "$value": "none",
+      "$description": "text-transform for labels, table heads and kickers. Sentence case (none) by default; an app may set uppercase."
+    },
+    "tracking": {
+      "$type": "dimension",
+      "$value": "{tracking.label}",
+      "$description": "letter-spacing for labels (0 by default)."
+    },
+    "size": {
+      "$type": "dimension",
+      "$value": "{text.label}"
+    },
+    "line-height": {
+      "$type": "dimension",
+      "$value": "{text.label-lh}"
+    },
+    "weight": {
+      "$type": "number",
+      "$value": 500
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "control": {
+      "$value": "{radius.md}",
+      "$description": "Buttons, fields, segmented tracks, menu rows, tooltips. 8 px by default; a brand sets radius.md or this."
+    },
+    "card": {
+      "$value": "{radius.lg}",
+      "$description": "Cards, menus, dialogs, panels. 12 px by default."
+    },
+    "chip": {
+      "$value": "6px",
+      "$description": "Chips, lozenges and badges."
+    }
+  },
+  "weight": {
+    "$type": "number",
+    "title": {
+      "$value": 600,
+      "$description": "Page titles, section headings and KPI figures (h1, h2, .t-tile)."
     }
   }
 }

@@ -50,9 +50,9 @@
   .lede.nofig { grid-template-columns: minmax(0, 1fr); }
   /* Desk: the lede opens with the same 2 px rule and 12 px as every BlockHead, so the main column's first rule and
      kicker sit on the side column's first rule and label (system v2 alignment). */
-  @media (width >= 1024px) { .lede:first-child { border-top: 2px solid var(--fg); padding-top: var(--size-3); } }
+  @media (width >= 1024px) { .lede:first-child { border-top: var(--rule-width, 1px) solid var(--rule-color, var(--border-subtle)); padding-top: var(--size-3); } }
   .kicker { grid-column: 1 / -1; margin: 0 0 10px; color: var(--fg-muted); }
-  .figure { font-family: var(--font-mono); font-size: var(--text-display); line-height: var(--text-display-lh); font-weight: 500; letter-spacing: var(--tracking-display); font-feature-settings: "calt" 0; }
+  .figure { font-family: var(--font-figure); font-variant-numeric: var(--figure-numeric); font-size: var(--text-display); line-height: var(--text-display-lh); font-weight: 500; letter-spacing: var(--tracking-display); font-feature-settings: "calt" 0; }
   .head { margin: 0; max-width: 34ch; padding-top: 2px; font-size: var(--text-h1); line-height: var(--text-h1-lh); font-weight: 500; letter-spacing: var(--tracking-h1); text-wrap: pretty; }
   .line { display: block; }
   .line > span { display: block; }

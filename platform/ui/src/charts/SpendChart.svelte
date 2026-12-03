@@ -133,7 +133,7 @@ Shared by platform/ui (decision D23): plain numbers (cost per day, budget) with 
 <style>
   .chart { display: grid; grid-template-columns: 56px minmax(0, 1fr); grid-template-rows: var(--plot-h) 24px; column-gap: var(--size-2); padding-top: var(--size-6); }
   .yaxis { position: relative; grid-row: 1; }
-  .y { position: absolute; right: 0; translate: 0 50%; color: var(--fg-muted); font-size: var(--text-label); }
+  .y { position: absolute; right: 0; translate: 0 50%; color: var(--fg-muted); font-family: var(--font-figure); font-size: var(--text-label); font-variant-numeric: var(--figure-numeric); }
   .plot { position: relative; grid-row: 1; grid-column: 2; outline: none; }
   .plot:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; border-radius: var(--radius-md); }
   .grid { position: absolute; left: 0; right: 0; height: 1px; background: var(--border-subtle); }

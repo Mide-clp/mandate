@@ -1,6 +1,7 @@
 <!--
-  SectionTabs: one section's pages as a strip under the masthead, like a newspaper's section index (shared by
-  platform/ui, decision D23; each console passes its own pages). The current page in ink with a 2 px rule under it
+  SectionTabs: one section's pages as an underline tab strip under the page head (BoardUI tabs; shared by platform/ui,
+  decision D23; each console passes its own pages): 14/20, a 1 px baseline, a count in a small filled badge. The
+  current page in ink, medium weight, with a 2 px rule under it
   that slides from the page you came from (the rule's offset is kept between pages of the same section, then eased to
   the new tab); the rest muted, each with its count where the data exists. Phone: the strip scrolls sideways inside
   itself and keeps the current tab in view. With onselect the tabs are buttons (sub views on one page) instead of links.
@@ -58,8 +59,8 @@
 <style>
   .stabs { border-bottom: 1px solid var(--border-subtle); overflow-x: auto; scrollbar-width: none; }
   .stabs::-webkit-scrollbar { display: none; }
-  ul { position: relative; display: flex; gap: var(--size-6); margin: 0; padding: 0; list-style: none; width: max-content; }
-  .tab { position: relative; display: inline-flex; align-items: baseline; gap: 6px; height: var(--size-10); padding: var(--size-3) 0 0; border: 0; background: none; font: inherit; color: var(--fg-muted); text-decoration: none; white-space: nowrap; cursor: pointer; }
+  ul { position: relative; display: flex; gap: var(--size-5); margin: 0; padding: 0; list-style: none; width: max-content; }
+  .tab { position: relative; display: inline-flex; align-items: center; gap: 6px; height: var(--size-10); padding: 0 2px; border: 0; background: none; font: inherit; color: var(--fg-muted); text-decoration: none; white-space: nowrap; cursor: pointer; }
   @media (hover: hover) { .tab:hover { color: var(--fg); } }
   .tab[aria-current="page"] { color: var(--fg); font-weight: 500; }
   /* Hover hint: a faint rule draws under the tab you point at; the current tab's rule is the travelling one below. */
@@ -70,5 +71,6 @@
     .tab::after { transition: scale var(--motion-fast) var(--ease-enter); }
     .rule.travel { transition: translate var(--motion-fill) var(--ease-studio), scale var(--motion-fill) var(--ease-studio); }
   }
-  .c { color: var(--fg-muted); font-weight: 400; }
+  .c { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: var(--radius-sm); background: var(--bg-element); color: var(--fg-muted); font-size: var(--text-label); line-height: var(--text-label-lh); font-weight: 500; }
+  .tab[aria-current="page"] .c { color: var(--fg); }
 </style>

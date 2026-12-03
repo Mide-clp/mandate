@@ -70,12 +70,14 @@ const pairs = (t) => [
   ]),
   ...Object.keys(t.kind).flatMap((k) => [1, 2, 3].map((n) => [`kind.${k}`, `bg.n${n}`, 3])),
   ['tooltip.fg', 'tooltip.bg', 4.5], ['tooltip.fg.muted', 'tooltip.bg', 4.5], ['sidebar.count.fg', 'sidebar.count.bg', 4.5],
-  // System v2 buttons: every rest face and every fill face the label inverts to; the tool's on state; the red underline
-  // and the hard shadow as non-text marks on the paper surfaces.
+  // Buttons: every rest face and every fill face the label sits on; the tool's on state; the link underline and the
+  // optional hard card shadow as marks on the paper surfaces.
   ['btn.primary.fg', 'btn.primary.bg', 4.5], ['btn.primary.fill.fg', 'btn.primary.fill', 4.5], ['btn.neutral.fill.fg', 'btn.neutral.fill', 4.5],
   ['btn.danger.fill.fg', 'btn.danger.fill', 4.5], ['btn.danger-solid.fill.fg', 'btn.danger-solid.fill', 4.5], ['btn.ghost.fill.fg', 'btn.ghost.fill', 4.5],
   ['fg.danger', 'btn.ghost.fill', 4.5], ['fg.muted', 'btn.ghost.fill', 4.5], ['tool.on.fg', 'tool.on.bg', 4.5], ['ring', 'btn.primary.bg', 3],
-  ...[1, 2, 3].flatMap((n) => [['btn.border', `bg.n${n}`, 3], ['tool.border.hover', `bg.n${n}`, 3], ['link.hover', `bg.n${n}`, 4.5], ['card.shadow', `bg.n${n}`, 3]]),
+  // A neutral button's hairline is decoration (its label and filled face identify it, WCAG 1.4.11 asks nothing of it),
+  // so btn.border is not held to 3:1; the field and checkbox edge (border, border.hover) still are, above.
+  ...[1, 2, 3].flatMap((n) => [['tool.border.hover', `bg.n${n}`, 3], ['link.hover', `bg.n${n}`, 4.5], ['card.shadow', `bg.n${n}`, 3]]),
   // Illustration palette (guide/study): the one lettering token on the two surfaces a drawing can letter on, and the
   // red accent as a meaningful mark (the stop button, Reject) on the drawing's ground and floor.
   ['illo.label', 'illo.ground', 4.5], ['illo.label', 'illo.floor', 4.5], ['illo.red.2', 'illo.ground', 3], ['illo.red.2', 'illo.floor', 3],

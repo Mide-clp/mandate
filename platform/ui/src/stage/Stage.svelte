@@ -211,7 +211,7 @@
   .frame.focus .panel { position: absolute; right: var(--size-8); top: var(--size-16); width: 300px; opacity: 0; translate: 24px 0; pointer-events: none; }
 
   .sheet { position: fixed; z-index: var(--z-inspector); left: 0; right: 0; max-height: 40dvh; overflow: auto;
-    padding: var(--size-4) var(--space-gutter) var(--size-5); border-top: 2px solid var(--fg); background: var(--bg-popover); box-shadow: var(--shadow-ambient); }
+    padding: var(--size-4) var(--space-gutter) var(--size-5); border-top: var(--rule-width, 1px) solid var(--rule-color, var(--border-subtle)); background: var(--bg-popover); box-shadow: var(--shadow-dialog, var(--shadow-ambient)); }
   @media (prefers-reduced-motion: no-preference) { .sheet { animation: stagger-in 240ms var(--ease-enter) both; } }
   .close { float: right; margin-left: var(--size-2); }
 </style>
