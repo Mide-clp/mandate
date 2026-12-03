@@ -7,6 +7,7 @@
 //   node scripts/validator/chain.js setup <agent-pubkey>
 //   node scripts/validator/chain.js approve <multisig> <index>
 //   node scripts/validator/chain.js execute <multisig> <index>
+//   node scripts/validator/chain.js alt <address>...   (a lookup table holding them)
 //
 // MANDATE_VALIDATOR_URL is the validator (loopback only; refused if its
 // genesis is mainnet's, devnet's or testnet's). The human member's key is
@@ -110,6 +111,23 @@ async function execute(c, ms, index) {
   return { signature: await confirmed(c, sig) };
 }
 
+// An address lookup table holding addrs, made and paid by the human, and
+// usable once this returns (a table extended in slot n is usable from n+1).
+async function alt(c, addrs) {
+  const h = human();
+  const { AddressLookupTableProgram, Transaction, sendAndConfirmTransaction } = web3;
+  const recentSlot = await c.getSlot("finalized");
+  const [create, table] = AddressLookupTableProgram.createLookupTable({ authority: h.publicKey, payer: h.publicKey, recentSlot });
+  const extend = AddressLookupTableProgram.extendLookupTable({ authority: h.publicKey, payer: h.publicKey, lookupTable: table,
+    addresses: addrs.map((a) => new PublicKey(a)) });
+  const sig = await sendAndConfirmTransaction(c, new Transaction().add(create, extend), [h], { commitment: "confirmed" });
+  const landed = await c.getSlot("confirmed");
+  for (let i = 0; i < 60 && (await c.getSlot("confirmed")) <= landed + 1; i++) await new Promise((r) => setTimeout(r, 500));
+  const got = await c.getAddressLookupTable(table);
+  if (!got.value || got.value.state.addresses.length !== addrs.length) throw new Error("the lookup table does not hold the addresses");
+  return { table: table.toBase58(), signature: sig };
+}
+
 async function main() {
   const [phase, ...args] = process.argv.slice(2);
   const c = await local();
@@ -117,6 +135,7 @@ async function main() {
   if (phase === "setup") out = await setup(c, args[0]);
   else if (phase === "approve") out = await approve(c, args[0], args[1]);
   else if (phase === "execute") out = await execute(c, args[0], args[1]);
+  else if (phase === "alt") out = await alt(c, args);
   else throw new Error(`unknown phase ${phase}`);
   process.stdout.write(JSON.stringify(out) + "\n");
 }
