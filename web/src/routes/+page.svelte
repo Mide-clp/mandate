@@ -258,9 +258,9 @@
               <div class="rule2" style="left:calc(100% / {moments.length * 2});right:calc(100% / {moments.length * 2})"></div><div class="done" style="left:calc(100% / {moments.length * 2});width:calc({at} * 100% / {moments.length})"></div>
               <div class="sts" style="grid-template-columns:repeat({moments.length}, minmax(0, 1fr))">
                 {#each moments as x, i (x.id)}
-                  <button class="st pick" class:on={i < at} class:cur={i === at} tabindex="-1" aria-label="Moment {i + 1}, {x.title}">
+                  <span class="st" class:on={i < at} class:cur={i === at} aria-hidden="true">
                     <span class="pt" class:breathe={i === at}></span><span class="nm">{i === at ? x.title : marks[i]}</span><span class="tm">{i === at ? hhmm(x.at) : ''}</span><span class="n">{i + 1}</span>
-                  </button>
+                  </span>
                 {/each}
               </div>
               <div class="scr-now"><b>{m.stage_words}</b> {#if m.title !== m.stage}<span>{m.title}</span>{/if} <span class="faint">{hhmm(m.at)}</span></div>
@@ -375,6 +375,7 @@
     :global(html:not(.rm)) .scr .done { transition: width var(--d-enter) var(--e-out); }
   }
   @keyframes punch { from { scale: 0.3; opacity: 0; } }
+  @media (pointer: coarse) { .scr { min-height: 44px; } }
   @media (max-width: 1023px) {
     .cols { grid-template-columns: minmax(0, 1fr); gap: 12px; }
     .ex-h span { display: none; }
