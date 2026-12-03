@@ -1,0 +1,16 @@
+.git
+**/node_modules
+**/.venv
+**/__pycache__
+**/dist
+web
+docs
+brand
+assets
+keys.example
+.env
+.env.*
+platform/ui
+platform/design
+scripts/spikes
+proposer/dist

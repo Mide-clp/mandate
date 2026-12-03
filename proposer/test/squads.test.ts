@@ -87,3 +87,16 @@ test("server refuses a message not paid by the vault, before any chain call", as
     server.close();
   }
 });
+
+import { rpcURL, PUBLIC_RPC } from "../src/server";
+
+test("rpcURL reads the file at each use, trims it, and treats empty as absent", () => {
+  let content = "  https://rpc.example.test/?k=placeholder \n";
+  const read = () => content;
+  const env = { MANDATE_SOLANA_RPC_URL_FILE: "/run/secrets/solana_rpc_url" } as NodeJS.ProcessEnv;
+  assert.equal(rpcURL(env, read), "https://rpc.example.test/?k=placeholder");
+  content = "\n";
+  assert.equal(rpcURL(env, read), PUBLIC_RPC);
+  assert.equal(rpcURL({ ...env, MANDATE_SOLANA_RPC_URL: "https://other.example.test" } as NodeJS.ProcessEnv, read), "https://other.example.test");
+  assert.equal(rpcURL({} as NodeJS.ProcessEnv), PUBLIC_RPC);
+});

@@ -1,0 +1,73 @@
+# Mandate. The app's name and compose project live in one place each:
+# core/internal/app/app.go (Name, Slug) and COMPOSE_PROJECT_NAME below/.env.
+COMPOSE_PROJECT_NAME ?= mandate
+TEST_PG_PORT ?= 5543
+TEST_PG ?= mandate-testpg
+TEST_DSN ?= postgres://postgres:test@127.0.0.1:$(TEST_PG_PORT)/mandate_test?sslmode=disable
+PLATFORM_REPO ?= ../longtail-platform
+PLATFORM_TAG ?= v0.3
+KEYS_DIR ?= ../../.keys
+
+export COMPOSE_PROJECT_NAME
+
+.PHONY: up down logs build check test test-go test-worker test-proposer vet scan synth record platform-pull
+
+## up: start the app (replay mode without keys) on http://localhost:8803
+up:
+	@test -f .env || cp .env.example .env
+	docker compose up --build
+
+down:
+	docker compose down
+
+logs:
+	docker compose logs -f core worker proposer
+
+build:
+	docker compose build
+
+## check: vet, every test suite and both scans
+check: vet test scan
+
+vet:
+	cd core && go vet ./...
+
+test: test-go test-worker test-proposer
+
+# The test database runs as its own container on the test port. One that is
+# already running is used and left running; one started here is stopped
+# (and, being started with --rm, removed) when the tests end.
+test-go:
+	@started=0; \
+	if ! docker ps --format '{{.Names}}' | grep -qx $(TEST_PG); then \
+	  docker run -d --rm --name $(TEST_PG) -p 127.0.0.1:$(TEST_PG_PORT):5432 \
+	    -e POSTGRES_PASSWORD=test -e POSTGRES_DB=mandate_test postgres:16-alpine >/dev/null; started=1; \
+	  for i in $$(seq 1 30); do docker exec $(TEST_PG) pg_isready -U postgres -q && break; sleep 1; done; \
+	fi; \
+	cd core && MANDATE_TEST_DSN='$(TEST_DSN)' go test -p 1 -count=1 ./...; rc=$$?; \
+	if [ $$started = 1 ]; then docker stop $(TEST_PG) >/dev/null; fi; exit $$rc
+
+test-worker:
+	cd worker && PYTHONPATH=.:../platform/py .venv/bin/pytest -q
+
+test-proposer:
+	cd proposer && npx tsc -p tsconfig.json && node --test 'dist/test/*.test.js'
+
+## scan: no keys and no unreviewed wallet addresses in anything git would publish
+scan:
+	MANDATE_KEYS_DIR=$(KEYS_DIR) scripts/check-scan.sh
+
+## synth: rewrite fixtures/synthetic from the scenario in code
+synth:
+	cd core && go run ./cmd/synth -out ../fixtures/synthetic
+
+## record: replace replay data with CoinGecko answers recorded today
+## (needs the coingecko_api_key file), then scan them
+record:
+	cd core && MANDATE_COINGECKO_API_KEY_FILE=$(abspath $(KEYS_DIR))/coingecko_api_key go run ./cmd/record -out ../fixtures/recorded
+	$(MAKE) scan
+
+## platform-pull: take a tagged platform release (PLATFORM_TAG=v0.x)
+platform-pull:
+	git subtree pull --prefix platform $(PLATFORM_REPO) $(PLATFORM_TAG) --squash
+	git -C $(PLATFORM_REPO) rev-parse '$(PLATFORM_TAG)^{commit}' > platform.lock

@@ -2,6 +2,7 @@
 // and reads a proposal's status. It holds no key and signs nothing; the
 // core inspects whatever it returns (guard.CheckOuter) before the agent key
 // signs. Two routes plus a health check, on the compose network only.
+import { readFileSync } from "node:fs";
 import http from "node:http";
 import { Connection, PublicKey, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import * as multisig from "@sqds/multisig";
@@ -133,15 +134,41 @@ export function createServer(chain: Chain): http.Server {
   });
 }
 
-if (require.main === module) {
-  const rpc = process.env.MANDATE_SOLANA_RPC_URL;
-  if (!rpc) {
-    console.error("proposer: MANDATE_SOLANA_RPC_URL is not set");
-    process.exit(1);
+// The RPC URL is read at each use from MANDATE_SOLANA_RPC_URL_FILE (a
+// mounted secret; trimmed; an empty file counts as absent), then from
+// MANDATE_SOLANA_RPC_URL, then the public mainnet RPC. One Connection is
+// kept per URL. The URL may carry a key: it is never logged.
+export const PUBLIC_RPC = "https://api.mainnet-beta.solana.com";
+
+export function rpcURL(env: NodeJS.ProcessEnv = process.env, read: (p: string) => string = (p) => readFileSync(p, "utf8")): string {
+  const file = (env.MANDATE_SOLANA_RPC_URL_FILE ?? "").trim();
+  if (file) {
+    try {
+      const v = read(file).trim();
+      if (v) return v;
+    } catch {
+      // unreadable file: fall through to the variable, then the public RPC
+    }
   }
+  const v = (env.MANDATE_SOLANA_RPC_URL ?? "").trim();
+  return v || PUBLIC_RPC;
+}
+
+export function liveChain(url: () => string = () => rpcURL()): Chain {
+  let cached: { url: string; connection: Connection } | null = null;
+  return {
+    get connection(): Connection {
+      const u = url();
+      if (!cached || cached.url !== u) cached = { url: u, connection: new Connection(u, "confirmed") };
+      return cached.connection;
+    },
+  };
+}
+
+if (require.main === module) {
   const port = Number(process.env.MANDATE_PROPOSER_PORT ?? "7070");
   const host = process.env.MANDATE_PROPOSER_HOST ?? "0.0.0.0";
-  createServer({ connection: new Connection(rpc, "confirmed") }).listen(port, host, () => {
+  createServer(liveChain()).listen(port, host, () => {
     console.log(`proposer: listening on ${host}:${port}`);
   });
 }

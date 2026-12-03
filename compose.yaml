@@ -1,0 +1,107 @@
+# Mandate. From a fresh clone:
+#   cp .env.example .env && docker compose up
+# starts in replay mode (no keys) on http://localhost:8803.
+# Keys are one-value files in MANDATE_KEYS_DIR, mounted as secrets and read
+# at each use; an empty file means "not set".
+name: ${COMPOSE_PROJECT_NAME:-mandate}
+
+x-hardened: &hardened
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: mandate
+      POSTGRES_DB: mandate
+      POSTGRES_PASSWORD: ${MANDATE_PG_PASSWORD:?set MANDATE_PG_PASSWORD in .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mandate -d mandate"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    # Never published to the host.
+
+  # Writes the core-to-worker token once into a shared volume, so a fresh
+  # clone needs no token of its own.
+  tokens:
+    image: busybox:1.36
+    command: ["sh", "-c", "test -s /tokens/internal_token || (head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \\n' > /tokens/internal_token); chmod 0444 /tokens/internal_token"]
+    volumes:
+      - tokens:/tokens
+    restart: "no"
+
+  core:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: core/Dockerfile
+    image: mandate-core:local
+    depends_on:
+      db: {condition: service_healthy}
+      tokens: {condition: service_completed_successfully}
+    ports:
+      - "127.0.0.1:${MANDATE_PORT:-8803}:8803"
+    environment:
+      MANDATE_DATABASE_URL: postgres://mandate:${MANDATE_PG_PASSWORD}@db:5432/mandate?sslmode=disable
+      MANDATE_CHECK_MINUTES: ${MANDATE_CHECK_MINUTES:-60}
+      MANDATE_PROPOSE: ${MANDATE_PROPOSE:-off}
+      MANDATE_ADMIN_WALLETS: ${MANDATE_ADMIN_WALLETS:-}
+      MANDATE_DOMAIN: ${MANDATE_DOMAIN:-localhost:8803}
+      MANDATE_ORIGINS: ${MANDATE_ORIGINS:-http://localhost:8803,http://127.0.0.1:8803}
+      MANDATE_PROPOSER_URL: http://proposer:7070
+      MANDATE_COINGECKO_API_KEY_FILE: /run/secrets/coingecko_api_key
+      MANDATE_SOLANA_RPC_URL_FILE: /run/secrets/solana_rpc_url
+      MANDATE_GEMINI_API_KEY_FILE: /run/secrets/gemini_api_key
+      MANDATE_MASTER_KEY_FILE: /run/secrets/mandate_master_key
+      MANDATE_CONSOLE_TOKEN_FILE: /run/secrets/mandate_console_token
+      MANDATE_INTERNAL_TOKEN_FILE: /tokens/internal_token
+    secrets: [coingecko_api_key, solana_rpc_url, gemini_api_key, mandate_master_key, mandate_console_token]
+    volumes:
+      - tokens:/tokens:ro
+
+  worker:
+    <<: *hardened
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    image: mandate-worker:local
+    depends_on:
+      core: {condition: service_started}
+      tokens: {condition: service_completed_successfully}
+    environment:
+      MANDATE_CORE_URL: http://core:8803
+      MANDATE_GEMINI_API_KEY_FILE: /run/secrets/gemini_api_key
+      MANDATE_INTERNAL_TOKEN_FILE: /tokens/internal_token
+    secrets: [gemini_api_key]
+    volumes:
+      - tokens:/tokens:ro
+    tmpfs:
+      - /tmp:size=64m
+
+  proposer:
+    <<: *hardened
+    build:
+      context: ./proposer
+    image: mandate-proposer:local
+    environment:
+      MANDATE_SOLANA_RPC_URL_FILE: /run/secrets/solana_rpc_url
+    secrets: [solana_rpc_url]
+    # On the compose network only.
+
+secrets:
+  coingecko_api_key: {file: "${MANDATE_KEYS_DIR:-./keys.example}/coingecko_api_key"}
+  solana_rpc_url: {file: "${MANDATE_KEYS_DIR:-./keys.example}/solana_rpc_url"}
+  gemini_api_key: {file: "${MANDATE_KEYS_DIR:-./keys.example}/gemini_api_key"}
+  mandate_master_key: {file: "${MANDATE_KEYS_DIR:-./keys.example}/mandate_master_key"}
+  mandate_console_token: {file: "${MANDATE_KEYS_DIR:-./keys.example}/mandate_console_token"}
+
+volumes:
+  db:
+  tokens:
