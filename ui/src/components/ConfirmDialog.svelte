@@ -10,7 +10,8 @@
   Props: open (bindable), key (data-dialog), kind, title, body, rows ({ label, value }[]), warning (one line set apart
   under the body with a warning glyph, for what the operator should weigh before confirming; never a block), backOut,
   confirm, variant (destructive-solid | primary | neutral), pendingLabel, onconfirm (returns a promise; a rejection shows
-  its message). Hooks: [data-confirm-warning].
+  errorFor(error), by default the error's own message as one sentence, so an app's server can send the words its users
+  read). Hooks: [data-confirm-warning].
 -->
 <script lang="ts">
   import { AlertDialog } from 'bits-ui';
@@ -19,9 +20,16 @@
   import Glyph from './Glyph.svelte';
   import { ui } from '../context/ui.svelte';
 
-  let { open = $bindable(false), key, kind, title, body, rows = [], warning, backOut = 'Cancel', confirm, variant = 'destructive-solid', pendingLabel, onconfirm }: {
+  /** The error's own words as one sentence (one full stop at the end), or a plain line when it has none. */
+  const sentenceOf = (e: unknown): string => {
+    const m = (e instanceof Error ? e.message : typeof e === 'string' ? e : '').trim().replace(/[.\s]+$/, '');
+    return m ? `${m[0].toUpperCase()}${m.slice(1)}.` : 'That did not go through. Try again.';
+  };
+
+  let { open = $bindable(false), key, kind, title, body, rows = [], warning, backOut = 'Cancel', confirm, variant = 'destructive-solid', pendingLabel, onconfirm, errorFor = sentenceOf }: {
     open?: boolean; key: string; kind: string; title: string; body: string; rows?: { label: string; value: string }[]; warning?: string; backOut?: string;
     confirm: string; variant?: 'destructive-solid' | 'primary' | 'neutral'; pendingLabel: string; onconfirm: () => Promise<unknown>;
+    errorFor?: (e: unknown) => string;
   } = $props();
 
   const desk = new MediaQuery('(width >= 1024px)', true);
@@ -44,7 +52,7 @@
     if (busy || guard) return;
     busy = true; error = null;
     try { await onconfirm(); open = false; }
-    catch (e) { error = (e as { cancelled?: boolean }).cancelled ? null : `The API rejected this: ${(e as Error).message}.`; }
+    catch (e) { error = (e as { cancelled?: boolean }).cancelled ? null : errorFor(e); }
     finally { busy = false; }
   }
 </script>

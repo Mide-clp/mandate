@@ -16,6 +16,16 @@ Shared base for the Long Tail apps (Tare, Half-Life and Steward), taken into eac
 - `hotkey.Ensure(path, log)` and `datadir.EnsureSecret(path, n, log)` create a key the app needs on first start; only the public address is logged. An existing empty file is never overwritten.
 - `db.ConnectWait` then `db.MigrateOnStart(ctx, pool, db.Options{}, migrations.Folder, appFolder)` brings an empty database up to date at start.
 
+## Using @platform/ui in an app
+
+Apps use the components from source (`platform/ui/src`); there is no build step. Three settings make `svelte-check` and `vite build` work without installing the platform's own dev tools:
+
+1. Install the peers in the app: `svelte`, `bits-ui`, `@internationalized/date` and `@lucide/svelte` (and `three` only for the 3D medallion in `@platform/ui/specimen`).
+2. Point `platform/ui/node_modules` at the app's: `ln -sfn ../../web/node_modules platform/ui/node_modules` (adjust `web` to the app's folder; run it after `npm ci`, for example as a `postinstall` script; `node_modules` is ignored by git). The platform's files then find the app's packages.
+3. Alias `@platform/ui` to `platform/ui/src` (SvelteKit: `kit.alias` in `svelte.config.js`, which also sets the TypeScript paths; plain Vite: `resolve.alias` plus `paths` in `tsconfig.json`), and add `resolve: { dedupe: ['svelte', 'bits-ui', '@lucide/svelte', '@internationalized/date'] }` to `vite.config.ts` so there is one copy of each.
+
+`platform/ui/svelte.config.js` imports nothing on purpose: the checker finds it before `platform/ui/vite.config.ts`, which needs the platform's own dev tools. A wrong prop on a platform component is still a type error in the app.
+
 ## Checks
 
 ```sh

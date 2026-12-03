@@ -76,6 +76,17 @@
   import FileText from '@lucide/svelte/icons/file-text';
   // Notifications (15 Oct 2026): the top bar's bell.
   import Bell from '@lucide/svelte/icons/bell';
+  import Scale from '@lucide/svelte/icons/scale';
+  import Ruler from '@lucide/svelte/icons/ruler';
+  import DraftingCompass from '@lucide/svelte/icons/drafting-compass';
+  import ChartLine from '@lucide/svelte/icons/chart-line';
+  import Database from '@lucide/svelte/icons/database';
+  import Wallet from '@lucide/svelte/icons/wallet';
+  import CircleUser from '@lucide/svelte/icons/circle-user';
+  import Lightbulb from '@lucide/svelte/icons/lightbulb';
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+  import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
+  import Box from '@lucide/svelte/icons/box';
 
   export const glyphs = {
     activity: Activity, 'arrow-down': ArrowDown, 'arrow-down-right': ArrowDownRight, 'arrow-right': ArrowRight, 'arrow-up': ArrowUp, 'arrow-up-right': ArrowUpRight,
@@ -88,6 +99,8 @@
     eye: Eye, sparkles: Sparkles, 'scan-search': ScanSearch, 'flask-conical': FlaskConical, 'shield-check': ShieldCheck, 'shield-x': ShieldX, 'external-link': ExternalLink,
     'maximize-2': Maximize2, 'minimize-2': Minimize2, 'zoom-in': ZoomIn, 'zoom-out': ZoomOut, 'tag': Tag, 'columns-2': Columns2, 'chevron-left': ChevronLeft,
     lock: Lock, 'lock-open': LockOpen, 'eye-off': EyeOff, archive: Archive, 'list-checks': ListChecks, 'file-text': FileText, bell: Bell,
+    // Tare (R4): places and chart tools
+    scale: Scale, ruler: Ruler, 'drafting-compass': DraftingCompass, 'chart-line': ChartLine, database: Database, wallet: Wallet, 'circle-user': CircleUser, lightbulb: Lightbulb, 'rotate-ccw': RotateCcw, 'chevrons-up-down': ChevronsUpDown, box: Box,
   } as const;
   export type GlyphName = keyof typeof glyphs;
   export const glyphNames = Object.keys(glyphs) as GlyphName[];

@@ -99,10 +99,10 @@
         {/each}
         <hr />
         <button type="button" class="item small kill" role="menuitem" tabindex="-1" data-kill="true" onclick={kill}>
-          {apps.kill.stopped ? 'Resume every app' : 'Kill switch'}<span class="line flat">{apps.kill.stopped ? 'every app is stopped; resuming asks first' : 'stops every app, two steps'}</span>
+          {apps.kill.stopped ? 'Resume every app' : 'Stop everything'}<span class="line flat">{apps.kill.stopped ? 'every app is stopped; resuming asks first' : 'stops every app, two steps'}</span>
         </button>
       {:else}
-        <div class="item muted" role="menuitem" tabindex="-1" aria-disabled="true">The platform did not answer (GET /api/platform/apps), so the apps list is unavailable.</div>
+        <div class="item muted" role="menuitem" tabindex="-1" aria-disabled="true">The list of apps did not load. Try again in a moment.</div>
         <a class="item small" role="menuitem" tabindex="-1" href="/platform" data-platform-link="platform" onclick={() => close()}>Open the platform overview</a>
         {#if launcher}<a class="item small" role="menuitem" tabindex="-1" href={launcher} data-platform-link="launcher" onclick={() => close()}>Open the launcher</a>{/if}
       {/if}

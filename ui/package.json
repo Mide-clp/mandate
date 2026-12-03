@@ -83,27 +83,36 @@
     "check:dashes": "node scripts/check-dashes.mjs",
     "gate": "npm run check:dashes && npm run check && npm run test && npm run build && npm run check:motion && npm run test:stories"
   },
-  "dependencies": {
-    "@internationalized/date": "3.12.0",
-    "@lucide/svelte": "1.53.0",
-    "@tanstack/svelte-table": "9.2.8",
-    "bits-ui": "2.19.5",
-    "three": "0.170.0"
-  },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
+    "@internationalized/date": "3.12.0",
+    "@lucide/svelte": "1.53.0",
     "@playwright/test": "1.64.0",
     "@sveltejs/vite-plugin-svelte": "7.3.1",
     "@types/node": "22.20.5",
     "@types/three": "0.170.0",
+    "bits-ui": "2.19.5",
     "style-dictionary": "5.6.0",
     "svelte": "5.57.2",
     "svelte-check": "4.7.6",
+    "three": "0.170.0",
     "typescript": "6.0.3",
     "vite": "8.3.4",
     "vitest": "5.0.3"
   },
   "engines": {
     "node": ">=22.12"
+  },
+  "peerDependencies": {
+    "svelte": "^5.33.0",
+    "bits-ui": "2.19.5",
+    "@internationalized/date": "^3.8.1",
+    "@lucide/svelte": "1.53.0",
+    "three": "0.170.0"
+  },
+  "peerDependenciesMeta": {
+    "three": {
+      "optional": true
+    }
   }
 }

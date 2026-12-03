@@ -20,6 +20,9 @@
     sortable?: boolean; sortValue?: (r: T) => SortValue;
     /** A help key in the app's copy (setHelp), or the sentence and glossary term read from it. */
     help?: string | { text: string; term?: string };
+    /** mark (default): a help mark after the label. word: the label is the dotted word, and a sortable column gets a
+     *  separate arrows-only sort button beside it. */
+    helpForm?: 'mark' | 'word';
   };
 </script>
 
@@ -28,9 +31,9 @@
   import { sortRows, nextSort } from '../table/sort';
   import InfoTip from './tips/InfoTip.svelte';
   type Col = SheetColumn<T>;
-  let { columns, rows, rowKey, onopen, onpeek, cell, headTip, empty = 'none yet', label = 'Table', sort = $bindable(null), onsort, maxHeight }:
+  let { columns, rows, rowKey, onopen, onpeek, cell, headTip, empty = 'Nothing here yet.', label = 'Table', sort = $bindable(null), onsort, maxHeight, sortLabel = (l: string) => `Sort by ${l}` }:
     { columns: Col[]; rows: T[]; rowKey: (r: T) => string; onopen?: (r: T) => void; onpeek?: (r: T) => void; cell?: Snippet<[Col, T]>; headTip?: Snippet<[Col]>; empty?: string; label?: string;
-      sort?: SortState; onsort?: (s: SortState) => void; maxHeight?: string } = $props();
+      sort?: SortState; onsort?: (s: SortState) => void; maxHeight?: string; sortLabel?: (label: string) => string } = $props();
   const shown = $derived.by(() => {
     if (!sort || onsort) return rows;
     const col = columns.find((c) => c.key === sort!.key);
@@ -53,6 +56,8 @@
   }
 </script>
 
+{#snippet arrows(c: Col)}<svg viewBox="0 0 16 16" aria-hidden="true" data-dir={sort?.key === c.key ? sort.dir : 'none'}><path class="arr-asc" d="M5 6.5 8 3.5l3 3" /><path class="arr-desc" d="M5 9.5l3 3 3-3" /></svg>{/snippet}
+
 <!-- The scroll box takes the J and K keys; the table keeps its native table semantics (a role of grid here would need
      grid rows, which a table's rows are not). -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -60,14 +65,13 @@
   <table class="sheet" aria-rowcount={rows.length + 1}>
     <thead><tr>{#each columns as c}
       <th class="label" style:text-align={c.align ?? 'left'} style:width={c.width} aria-sort={ariaSort(c)}>
-        {#if c.sortable}
-          <button type="button" class="sort" class:end={c.align === 'right'} onclick={() => press(c)}>
-            <span>{c.label}</span>
-            <svg viewBox="0 0 16 16" aria-hidden="true" data-dir={sort?.key === c.key ? sort.dir : 'none'}>
-              <path class="arr-asc" d="M5 6.5 8 3.5l3 3" /><path class="arr-desc" d="M5 9.5l3 3 3-3" />
-            </svg>
-          </button>
-        {:else}{c.label}{/if}{#if c.help}{#if typeof c.help === 'string'}<InfoTip label={c.label} helpKey={c.help} />{:else}<InfoTip label={c.label} text={c.help.text} term={c.help.term} />{/if}{/if}{#if headTip}{@render headTip(c)}{/if}
+        {#if c.help && c.helpForm === 'word'}
+          <span class="headword" class:end={c.align === 'right'}>{#if typeof c.help === 'string'}<InfoTip label={c.label} helpKey={c.help}>{c.label}</InfoTip>{:else}<InfoTip label={c.label} text={c.help.text} term={c.help.term}>{c.label}</InfoTip>{/if}{#if c.sortable}<button type="button" class="sort only" aria-label={sortLabel(c.label)} onclick={() => press(c)}>{@render arrows(c)}</button>{/if}</span>
+        {:else}
+          {#if c.sortable}
+            <button type="button" class="sort" class:end={c.align === 'right'} onclick={() => press(c)}><span>{c.label}</span>{@render arrows(c)}</button>
+          {:else}{c.label}{/if}{#if c.help}{#if typeof c.help === 'string'}<InfoTip label={c.label} helpKey={c.help} />{:else}<InfoTip label={c.label} text={c.help.text} term={c.help.term} />{/if}{/if}
+        {/if}{#if headTip}{@render headTip(c)}{/if}
       </th>{/each}</tr></thead>
     <tbody>
       {#if !rows.length}<tr><td class="muted" colspan={columns.length}>{empty}</td></tr>{/if}
@@ -91,6 +95,9 @@
   .wrap.scroll th { position: sticky; top: 0; z-index: 1; }
   .sort { display: inline-flex; align-items: center; gap: 4px; margin: 0 -4px; padding: 2px 4px; border: 0; border-radius: var(--radius-chip, var(--radius-sm)); background: none; color: inherit; font: inherit; cursor: pointer; }
   .sort.end { flex-direction: row-reverse; }
+  .headword { display: inline-flex; align-items: center; gap: 2px; }
+  .headword.end { flex-direction: row-reverse; }
+  .sort.only { margin: 0; padding: 2px; }
   @media (hover: hover) { .sort:hover { color: var(--fg); background: var(--bg-element-hover); } }
   .sort:focus-visible { outline: 2px solid var(--ring); outline-offset: 0; }
   th[aria-sort='ascending'] .sort, th[aria-sort='descending'] .sort { color: var(--fg); }

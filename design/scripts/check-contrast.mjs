@@ -6,6 +6,17 @@
 //   node <repo>/platform/design/scripts/check-contrast.mjs [path/to/tokens.json] [--brand <file>]   (default: platform/design/build)
 // A brand build (build-tokens.mjs --brand) is checked the same way, in both themes, whatever its default; pass the same
 // --brand file here to also hold the brand's component-tier groups (and their paper/night variants) to the tier 1 rule.
+// A brand may declare, in a top-level "$contrast" block (build-tokens ignores $-keys), pairs it treats as decoration
+// and why, and how to treat colours outside sRGB:
+//   "$contrast": {
+//     "decorative": [ { "pairs": ["border", "border.hover"], "reason": "Hairlines; every field also has a filled face" },
+//                     { "pairs": ["ring on solid.*"], "reason": "The ring sits 2 px outside the button, on the page" } ],
+//     "gamut": "warn"            // default "fail"
+//   }
+// A pattern is a foreground token, or "<fg> on <bg>"; * matches any run of characters. Each group needs a reason. An
+// excused pair is still measured and printed with its reason, never silently dropped; a pattern that matches nothing
+// is reported. A colour outside sRGB is listed in its own section, and its pairs are measured on the clipped colour
+// the browser shows.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -15,6 +26,7 @@ const brandFile = bi >= 0 ? argv.splice(bi, 2)[1] : null;
 const file = argv[0] ? resolve(argv[0]) : new URL('../build/tokens.json', import.meta.url);
 const T = JSON.parse(readFileSync(file, 'utf8'));
 
+let escaped = false; // set by oklchToRgb when the last colour converted lies outside sRGB (it is clipped)
 const oklchToRgb = (L, C, H) => {
   const h = (H * Math.PI) / 180;
   const a = C * Math.cos(h), b = C * Math.sin(h);
@@ -27,8 +39,8 @@ const oklchToRgb = (L, C, H) => {
     -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
     -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
   ];
+  if (lin.some((c) => c < -0.0005 || c > 1.0005)) escaped = true;
   return lin.map((c) => {
-    if (c < -0.0005 || c > 1.0005) throw new Error(`gamut escape: oklch(${L} ${C} ${H}) linear ${lin.map((x) => x.toFixed(4)).join(' ')}`);
     const v = Math.min(1, Math.max(0, c));
     const g = v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
     return Math.round(g * 255);
@@ -84,11 +96,33 @@ const pairs = (t) => [
 ];
 
 let bad = 0, count = 0, worst = {};
+const B = brandFile ? JSON.parse(readFileSync(resolve(brandFile), 'utf8')) : {};
+const policy = B.$contrast ?? {};
+const groups = (policy.decorative ?? []).map((g, i) => {
+  if (!g || !Array.isArray(g.pairs) || !g.pairs.length || typeof g.reason !== 'string' || !g.reason.trim()) {
+    bad++; console.error(`${brandFile}: $contrast.decorative[${i}] needs "pairs" and a "reason"`); return null;
+  }
+  const rx = (s) => new RegExp(`^${s.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`);
+  return { reason: g.reason.trim(), used: new Set(), pats: g.pairs.map((s) => { const [f, b] = s.split(/\s+on\s+/); return { s, f: rx(f), b: b ? rx(b) : null }; }) };
+}).filter(Boolean);
+const excuse = (fg, bg) => {
+  for (const g of groups) for (const p of g.pats) if (p.f.test(fg) && (!p.b || p.b.test(bg))) { g.used.add(p.s); return g.reason; }
+  return null;
+};
+const gamutWarn = policy.gamut === 'warn';
+const gamut = new Map(); // "theme token" -> value
+const rgbOf = (theme, name) => {
+  const v = get(T[theme], name);
+  escaped = false;
+  const rgb = toRgb(v);
+  if (escaped) gamut.set(`${theme} ${name}`, v);
+  return rgb;
+};
+const excused = [];
 const tier1 = (readFileSync(new URL('../tokens/component.tokens.json', import.meta.url), 'utf8').match(/\{color\./g) ?? []).length;
 if (tier1) { bad++; console.error(`component.tokens.json: ${tier1} tier 1 references`); }
 if (brandFile) {
   const tier3 = Object.keys(JSON.parse(readFileSync(new URL('../tokens/component.tokens.json', import.meta.url), 'utf8'))).filter((k) => !k.startsWith('$'));
-  const B = JSON.parse(readFileSync(resolve(brandFile), 'utf8'));
   for (const scope of [B, B.paper ?? {}, B.night ?? {}]) for (const g of tier3) {
     const n = (JSON.stringify(scope[g] ?? {}).match(/\{color\./g) ?? []).length;
     if (n) { bad++; console.error(`${brandFile}: ${n} tier 1 references in component group ${g}`); }
@@ -98,12 +132,24 @@ for (const theme of ['paper', 'night']) {
   for (const [fg, bg, min] of pairs(T[theme])) {
     count++;
     let r;
-    try { r = ratio(toRgb(get(T[theme], fg)), toRgb(get(T[theme], bg))); }
+    try { r = ratio(rgbOf(theme, fg), rgbOf(theme, bg)); }
     catch (e) { bad++; console.error(`${theme} ${fg} on ${bg}: ${e.message}`); continue; }
-    if (!(r >= min)) { bad++; console.error(`${theme} ${fg} on ${bg}: ${r.toFixed(3)} < ${min}`); }
+    if (!(r >= min)) {
+      const why = excuse(fg, bg);
+      if (why) excused.push(`${theme} ${fg} on ${bg}: ${r.toFixed(3)} < ${min}, decorative: ${why}`);
+      else { bad++; console.error(`${theme} ${fg} on ${bg}: ${r.toFixed(3)} < ${min}`); }
+      continue;
+    }
     if (!worst[theme] || r - min < worst[theme].margin) worst[theme] = { fg, bg, r, min, margin: r - min };
   }
 }
+if (excused.length) { console.log(`${excused.length} pairs below their minimum, excused by ${brandFile}:`); for (const l of excused) console.log(`  ${l}`); }
+for (const g of groups) for (const p of g.pats) if (!g.used.has(p.s)) console.log(`$contrast pattern "${p.s}" excused nothing (it can go)`);
+if (gamut.size) {
+  console[gamutWarn ? 'log' : 'error'](`${gamut.size} colours outside sRGB (measured clipped)${gamutWarn ? ', reported only ($contrast.gamut "warn")' : ''}:`);
+  for (const [k, v] of gamut) console[gamutWarn ? 'log' : 'error'](`  ${k} = ${v}`);
+  if (!gamutWarn) bad += gamut.size;
+}
 for (const [theme, w] of Object.entries(worst)) console.log(`${theme}: tightest pair ${w.fg} on ${w.bg} = ${w.r.toFixed(3)} (needs ${w.min})`);
-console.log(`${count} pairs, ${bad} failures`);
+console.log(`${count} pairs, ${bad} failures${excused.length ? `, ${excused.length} excused as decorative` : ''}`);
 process.exit(bad ? 1 : 0);

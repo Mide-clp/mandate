@@ -11,30 +11,36 @@ export type HelpEntry = { text: string; term?: string };
 export type HelpOptions = {
   /** Accessible name of the help mark, given what it explains (default "About Amount"). */
   markLabel?: (label: string) => string;
-  /** Words of the glossary link, given the glossary term (default "Amount in the glossary"). */
+  /** Words of the glossary link, given the glossary term (default "Amount in All terms", the glossary's shared name). */
   moreLabel?: (term: string) => string;
   /** Where a glossary slug lives (default "/guide#term-<slug>", the Guide's deep link). */
   termHref?: (slug: string) => string;
+  /** Open the glossary in place instead of following the link (the link still carries termHref). */
+  onTerm?: (slug: string) => void;
+  /** Close an open bubble when anything scrolls, instead of moving it with its mark (default false). */
+  closeOnScroll?: boolean;
 };
+type Options = Required<Omit<HelpOptions, 'onTerm'>> & Pick<HelpOptions, 'onTerm'>;
 
 class Help {
   entries = $state.raw<Record<string, HelpEntry>>({});
-  options = $state.raw<Required<HelpOptions>>(defaults());
+  options = $state.raw<Options>(defaults());
   find(key: string): HelpEntry | undefined { return this.entries[key]; }
   /** The glossary link for an entry's term: its words and href, or undefined when there is no term. */
-  link(term: string | undefined): { href: string; label: string } | undefined {
+  link(term: string | undefined): { href: string; label: string; slug: string } | undefined {
     if (!term) return undefined;
     const slug = slugOf(term);
     const word = glossary.find(slug)?.term ?? term;
-    return { href: this.options.termHref(slug), label: this.options.moreLabel(word) };
+    return { href: this.options.termHref(slug), label: this.options.moreLabel(word), slug };
   }
 }
 
-function defaults(): Required<HelpOptions> {
+function defaults(): Options {
   return {
     markLabel: (label) => `About ${label}`,
-    moreLabel: (term) => `${term} in the glossary`,
+    moreLabel: (term) => `${term} in All terms`,
     termHref: (slug) => `/guide#term-${slug}`,
+    closeOnScroll: false,
   };
 }
 
