@@ -21,6 +21,10 @@ COPY core/go.mod core/go.sum ./core/
 RUN cd core && go mod download
 COPY platform/go ./platform/go
 COPY platform/migrations ./platform/migrations
+# The fixtures, made readable by the nonroot user whatever the host's umask
+# was when they were checked out (a 600 file stopped the sample story).
+COPY fixtures /fixtures
+RUN chmod -R a+rX /fixtures
 COPY core ./core
 RUN cd core && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/mandate ./cmd/mandate
 
@@ -31,7 +35,7 @@ COPY --from=build /out/mandate /app/mandate
 COPY --from=web /src/web/build /app/web
 # Synthetic (and, once made, recorded) fixtures for replay mode. They hold no
 # keys and no real wallet addresses (make check scans them).
-COPY fixtures ./fixtures
+COPY --from=build /fixtures ./fixtures
 USER nonroot:nonroot
 EXPOSE 8803
 ENTRYPOINT ["/app/mandate"]
