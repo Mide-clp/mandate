@@ -3,6 +3,8 @@
   import type { Snippet } from 'svelte';
   import { TeamState, setTeam } from '$lib/state/team.svelte';
   import { app } from '$lib/state/app.svelte';
+  import { Evidence, setEvidence } from '$lib/state/evidence.svelte';
+  import { page } from '$app/state';
   import TopBar from './TopBar.svelte';
   import Sidebar from './Sidebar.svelte';
   import TabBar from './TabBar.svelte';
@@ -11,6 +13,14 @@
   // svelte-ignore state_referenced_locally
   const team = new TeamState(id);
   setTeam(team);
+  // svelte-ignore state_referenced_locally
+  const evidence = new Evidence(id);
+  setEvidence(evidence);
+  // a figure's panel belongs to the screen it was opened on
+  $effect(() => {
+    page.url.pathname;
+    evidence.close();
+  });
   team.load();
   const title = $derived(team.name ? `${team.isDemo && !team.canWrite ? 'Demo team' : team.name} · Mandate` : 'Mandate');
 </script>

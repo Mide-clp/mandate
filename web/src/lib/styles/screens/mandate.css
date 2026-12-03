@@ -1,0 +1,147 @@
+/* Ported from the approved prototype (mandate.html), scoped to this screen (body[data-screen]). */
+body[data-screen='mandate'] .fixcard { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); margin-bottom: var(--s5); }
+body[data-screen='mandate'] .fixcard > div { padding: 20px 24px; display: grid; gap: 10px; align-content: start; }
+body[data-screen='mandate'] .fx-r { background: var(--stock); border-left: 1px solid var(--rule); }
+body[data-screen='mandate'] .fx-k { display: flex; gap: 8px; align-items: center; font-weight: 600; color: var(--stamp); font-size: 13px; }
+body[data-screen='mandate'] .fx-k svg { width: 16px; height: 16px; }
+body[data-screen='mandate'] .fx-k.pen { color: var(--pen); }
+body[data-screen='mandate'] .fx-t { font: 600 17px/1.35 var(--f-form); }
+body[data-screen='mandate'] .fx-g { min-height: 72px; }
+body[data-screen='mandate'] .fx-n { font-size: 13px; }
+body[data-screen='mandate'] .fx-big { font: 600 22px/1.3 var(--f-form); letter-spacing: -0.01em; }
+body[data-screen='mandate'] .fx-big .muted { font-weight: 500; font-size: 17px; }
+body[data-screen='mandate'] .fx-s { display: flex; gap: 10px; align-items: center; }
+body[data-screen='mandate'] .fx-a { display: flex; gap: 16px; align-items: center; margin-top: 4px; }
+body[data-screen='mandate'] .rules { display: grid; position: relative; }
+body[data-screen='mandate'] .stage:has(.rules) .rail { display: none; }
+body[data-screen='mandate'] .rule { display: grid; grid-template-columns: 36px minmax(0, 1fr) 160px 96px 148px; gap: 16px; align-items: center; min-height: 72px; padding: 10px 12px; border-radius: 12px; outline-offset: -2px; }
+body[data-screen='mandate'] .rule + .rule { box-shadow: 0 -1px 0 var(--rule); }
+body[data-screen='mandate'] .rule.pick { cursor: pointer; }
+body[data-screen='mandate'] .rule.pick:hover, body[data-screen='mandate'] .rule[aria-pressed='true'] { background: var(--stock); box-shadow: none; }
+body[data-screen='mandate'] .rule[aria-pressed='true'] { background: var(--accent-tint); }
+body[data-screen='mandate'] .rl-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-tint); color: var(--accent-ink); }
+body[data-screen='mandate'] .rl-ic svg { width: 18px; height: 18px; }
+body[data-screen='mandate'] .rl-ic.breach { background: var(--stamp-tint); color: var(--stamp); }
+body[data-screen='mandate'] .rl-ic.unchecked { background: var(--warn-tint); color: var(--warn); }
+body[data-screen='mandate'] .rl-t { display: grid; gap: 2px; min-width: 0; }
+body[data-screen='mandate'] .rl-t b { font-weight: 600; }
+body[data-screen='mandate'] .rl-t span { color: var(--ink-soft); font-size: 14px; line-height: 1.4; text-wrap: pretty; }
+body[data-screen='mandate'] .rl-v { font: 600 18px/1.2 var(--f-form); text-align: right; display: grid; letter-spacing: -0.01em; }
+body[data-screen='mandate'] .rl-v small { font: 400 12px var(--f-form); color: var(--ink-faint); letter-spacing: 0; }
+body[data-screen='mandate'] .rl-v.breach { color: var(--stamp); }
+body[data-screen='mandate'] .rl-p { justify-self: start; }
+body[data-screen='mandate'] .rl-c { display: none; }
+body[data-screen='mandate'] .tdot { width: 8px; height: 8px; border-radius: 50%; background: var(--stamp); display: inline-block; }
+body[data-screen='mandate'] .tdot.unchecked { background: var(--warn); }
+body[data-screen='mandate'] .one-h { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 24px; align-items: start; margin-bottom: 8px; }
+body[data-screen='mandate'] .one-h .tx { font: 600 20px/1.3 var(--f-form); margin-top: 2px; text-wrap: balance; }
+body[data-screen='mandate'] .one-v { text-align: right; display: grid; gap: 8px; justify-items: end; }
+body[data-screen='mandate'] .big.br { color: var(--stamp); }
+body[data-screen='mandate'] .hist { display: grid; gap: 4px; }
+body[data-screen='mandate'] .cl-b { cursor: ew-resize; touch-action: pan-y; }
+body[data-screen='mandate'] .cl-b svg, body[data-screen='mandate'] .ls-time svg { display: block; }
+body[data-screen='mandate'] .one-a { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px; }
+body[data-screen='mandate'] .one-a .faint { font-size: 13px; }
+body[data-screen='mandate'] .example { background: var(--stock); border-radius: 12px; padding: 4px; opacity: 0.92; }
+body[data-screen='mandate'] .example .rule { grid-template-columns: 36px minmax(0, 1fr) auto; background: var(--field); min-height: 60px; }
+body[data-screen='mandate'] .example .rule + .rule { margin-top: 4px; box-shadow: none; }
+body[data-screen='mandate'] .exl { position: absolute; top: -10px; right: 12px; font: 600 12px var(--f-form); background: var(--ink); color: var(--field); padding: 2px 10px; border-radius: 10px; }
+body[data-screen='mandate'] .fh { font: 600 24px/1.25 var(--f-hand); letter-spacing: -0.01em; }
+body[data-screen='mandate'] .first { max-width: 720px; padding: 8px 0; }
+body[data-screen='mandate'] .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s4); }
+body[data-screen='mandate'] .people, body[data-screen='mandate'] .did-l { display: grid; }
+body[data-screen='mandate'] .person { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 16px; }
+body[data-screen='mandate'] .person + .person { border-top: 1px solid var(--rule); }
+body[data-screen='mandate'] .person > span:nth-child(2) { display: grid; }
+body[data-screen='mandate'] .person .faint { font-size: 13px; }
+body[data-screen='mandate'] .av { width: 36px; height: 36px; border-radius: 50%; background: var(--pen-tint); color: var(--pen); display: grid; place-items: center; font: 600 13px var(--f-form); }
+body[data-screen='mandate'] .person.agent .av { background: var(--accent-tint); color: var(--accent-ink); border-radius: 10px; }
+body[data-screen='mandate'] .av svg { width: 18px; height: 18px; }
+body[data-screen='mandate'] .did { display: grid; grid-template-columns: 52px 1fr; gap: 10px; padding: 12px 16px; }
+body[data-screen='mandate'] .did + .did { border-top: 1px solid var(--rule); }
+body[data-screen='mandate'] .draft { display: grid; gap: 2px; padding: 14px; background: var(--stock); border-radius: 12px; }
+body[data-screen='mandate'] .ptitle { font: 600 18px/1.3 var(--f-form); }
+body[data-screen='mandate'] .kpi { display: flex; justify-content: space-between; align-items: end; gap: 12px; padding: 14px; background: var(--stock); border-radius: 12px; }
+body[data-screen='mandate'] .tl { display: grid; gap: 0; }
+body[data-screen='mandate'] .tl > div { display: grid; grid-template-columns: 16px 44px 1fr; gap: 6px; align-items: baseline; padding: 7px 0; position: relative; }
+body[data-screen='mandate'] .tl > div::before { content: ''; position: absolute; left: 4px; top: 22px; bottom: -8px; width: 2px; background: var(--rule); }
+body[data-screen='mandate'] .tl > div:last-child::before { display: none; }
+body[data-screen='mandate'] .tl-d { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); position: relative; top: 1px; }
+body[data-screen='mandate'] .tl-d.br { background: var(--stamp); }
+body[data-screen='mandate'] .tl-d.pen { background: var(--pen); }
+body[data-screen='mandate'] .tl-d.off { background: var(--edge); }
+body[data-screen='mandate'] .tl-d.ok { background: var(--accent); }
+body[data-screen='mandate'] .tl b { font-weight: 600; }
+@media (max-width: 1279px) and (min-width: 1024px) { body[data-screen='mandate'] .rule { grid-template-columns: 36px minmax(0, 1fr) 104px 148px; }
+body[data-screen='mandate'] .rl-g { display: none; }
+}
+@media (max-width: 1023px) { body[data-screen='mandate'] .fixcard { grid-template-columns: minmax(0, 1fr); }
+body[data-screen='mandate'] .fx-r { border-left: 0; border-top: 1px solid var(--rule); }
+body[data-screen='mandate'] .rule { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 6px 12px; padding: 12px 4px; }
+body[data-screen='mandate'] .rl-g { grid-column: 2 / -1; grid-row: 2; }
+body[data-screen='mandate'] .rl-v { grid-column: 3; grid-row: 1; }
+body[data-screen='mandate'] .rl-p { grid-column: 2 / -1; grid-row: 3; }
+body[data-screen='mandate'] .rl-c { display: none; }
+body[data-screen='mandate'] .two, body[data-screen='mandate'] .one-h { grid-template-columns: minmax(0, 1fr); }
+body[data-screen='mandate'] .one-v { text-align: left; justify-items: start; }
+}
+body[data-screen='mandate'] .stage-body:has(.rtable) { padding: 0; overflow: visible; }
+body[data-screen='mandate'] .stage:has(.rtable) { min-height: 0; }
+body[data-screen='mandate'] .bar button.link { width: auto; height: auto; padding: 0; white-space: nowrap; color: var(--accent-ink); font-size: 14px; }
+body[data-screen='mandate'] .bar button.link:hover { background: none; }
+body[data-screen='mandate'] .rtable { --cols: minmax(240px, 1fr) 76px 92px 132px 196px 72px; }
+body[data-screen='mandate'] .rt-head, body[data-screen='mandate'] .rt-row { display: grid; grid-template-columns: var(--cols); column-gap: 20px; align-items: center; padding: 0 20px; }
+body[data-screen='mandate'] .rt-head { position: sticky; top: var(--top); z-index: 2; min-height: 45px; background: var(--stock); box-shadow: inset 0 -1px 0 var(--rule); border-radius: var(--r-xl) var(--r-xl) 0 0; }
+body[data-screen='mandate'] .rt-h button { border: 0; background: none; padding: 0; height: 45px; display: inline-flex; align-items: center; gap: 4px; font: 500 14px var(--f-form); color: var(--ink-faint); }
+body[data-screen='mandate'] .rt-h button:hover, body[data-screen='mandate'] .rt-h[aria-sort='ascending'] button, body[data-screen='mandate'] .rt-h[aria-sort='descending'] button { color: var(--ink); }
+body[data-screen='mandate'] .rt-h button svg { width: 12px; height: 12px; opacity: 0.6; }
+body[data-screen='mandate'] .rt-h.num { justify-self: end; }
+body[data-screen='mandate'] .rt-h.c-limit { grid-column: 3; }
+body[data-screen='mandate'] .rt-row { grid-template-rows: auto auto; row-gap: 2px; padding-top: 14px; padding-bottom: 12px; cursor: pointer; outline-offset: -2px; }
+body[data-screen='mandate'] .rt-row + .rt-row { box-shadow: 0 -1px 0 var(--rule); }
+body[data-screen='mandate'] .rt-row:hover { background: var(--stock); }
+body[data-screen='mandate'] .rt-row:last-child { border-radius: 0 0 var(--r-xl) var(--r-xl); }
+body[data-screen='mandate'] .c-rule { grid-column: 1; grid-row: 1 / 3; display: grid; gap: 2px; align-self: start; }
+body[data-screen='mandate'] .c-rule b { font-weight: 600; font-size: 15px; }
+body[data-screen='mandate'] .c-rule span { color: var(--ink-soft); font-size: 14px; line-height: 1.4; text-wrap: pretty; }
+body[data-screen='mandate'] .num { text-align: right; justify-self: end; }
+body[data-screen='mandate'] .c-now { grid-column: 2; grid-row: 1; font: 600 18px/1.2 var(--f-form); letter-spacing: -0.01em; white-space: nowrap; }
+body[data-screen='mandate'] .c-now .faint { font-size: 13px; font-weight: 500; letter-spacing: 0; }
+body[data-screen='mandate'] .c-now.breach { color: var(--stamp); }
+body[data-screen='mandate'] .c-limit { grid-column: 3; grid-row: 1; font-size: 15px; font-weight: 500; white-space: nowrap; }
+body[data-screen='mandate'] .c-limit .faint { font-size: 12px; font-weight: 400; }
+body[data-screen='mandate'] .c-bul { grid-column: 2 / 4; grid-row: 2; justify-self: stretch; }
+body[data-screen='mandate'] .bul { display: block; width: 100%; overflow: visible; }
+body[data-screen='mandate'] .sheet-svg .tsc, body[data-screen='mandate'] .bul .tsc { font: 500 11px var(--f-form); fill: var(--ink-faint); }
+body[data-screen='mandate'] .c-d7 { grid-column: 4; grid-row: 1 / 3; }
+body[data-screen='mandate'] .c-d7 svg { display: block; }
+body[data-screen='mandate'] .c-status { grid-column: 5; grid-row: 1 / 3; }
+body[data-screen='mandate'] .c-checked { grid-column: 6; grid-row: 1 / 3; font-size: 13px; }
+body[data-screen='mandate'] .st-w { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; }
+body[data-screen='mandate'] .st-w svg { width: 18px; height: 18px; margin-top: 1px; }
+body[data-screen='mandate'] .st-w b { display: block; font-weight: 600; font-size: 14px; }
+body[data-screen='mandate'] .st-w small { display: block; font-size: 12px; line-height: 1.35; color: var(--ink-faint); }
+body[data-screen='mandate'] .st-w.br { color: var(--stamp); }
+body[data-screen='mandate'] .st-w.wn { color: var(--warn); }
+body[data-screen='mandate'] .st-w.ok { color: var(--accent-ink); }
+body[data-screen='mandate'] .z-okz { fill: var(--band-ok); opacity: 0.35; }
+body[data-screen='mandate'] .z-gap { fill: var(--warn-tint); }
+body[data-screen='mandate'] .l-sp { stroke: var(--ink-soft); }
+body[data-screen='mandate'] .lab-ph { display: none; }
+body[data-screen='mandate'] .seg.rng { margin-bottom: 12px; }
+@media (max-width: 1279px) and (min-width: 1024px) { body[data-screen='mandate'] .rtable { --cols: minmax(200px, 1fr) 70px 86px 110px 168px 64px; }
+}
+@media (max-width: 1023px) { body[data-screen='mandate'] .person { grid-template-columns: 36px minmax(0, 1fr); row-gap: 2px; }
+body[data-screen='mandate'] .person > :nth-child(3) { grid-column: 2; justify-self: start; }
+body[data-screen='mandate'] .rt-head { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 16px; position: static; }
+body[data-screen='mandate'] .rt-h.num { justify-self: auto; }
+body[data-screen='mandate'] .rt-h button { height: 32px; font-size: 13px; }
+body[data-screen='mandate'] .rt-row { grid-template-columns: 1fr 1fr; padding: 14px 16px; row-gap: 10px; column-gap: 12px; }
+body[data-screen='mandate'] .c-rule { grid-column: 1 / -1; grid-row: auto; }
+body[data-screen='mandate'] .c-now, body[data-screen='mandate'] .c-limit { grid-row: auto; justify-self: start; text-align: left; display: grid; }
+body[data-screen='mandate'] .c-now { grid-column: 1; }
+body[data-screen='mandate'] .c-limit { grid-column: 2; }
+body[data-screen='mandate'] .c-bul, body[data-screen='mandate'] .c-d7, body[data-screen='mandate'] .c-status { grid-column: 1 / -1; grid-row: auto; }
+body[data-screen='mandate'] .c-checked { grid-column: 1 / -1; grid-row: auto; justify-self: start; text-align: left; }
+body[data-screen='mandate'] .lab-ph { display: block; font: 500 12px var(--f-form); color: var(--ink-faint); letter-spacing: 0; }
+}

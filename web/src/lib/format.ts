@@ -41,3 +41,16 @@ export const initials = (label: string) =>
 
 /** "every hour", "every 30 minutes": how often the rules are checked. */
 export const every = (minutes: number | null | undefined) => (!minutes || minutes === 60 ? 'every hour' : minutes % 60 === 0 ? `every ${minutes / 60} hours` : `every ${minutes} minutes`);
+
+/** "14:00:03": a fetch time to the second. */
+export const hms = (iso: string | Date | null | undefined) => {
+  if (!iso) return '';
+  const t = d(iso);
+  return hhmm(t) + ':' + String(t.getUTCSeconds()).padStart(2, '0');
+};
+
+/** A price to the digits it needs: $178.62, $0.9994, $0.23198. */
+export const price = (v: number | null | undefined) => (v == null ? '' : '$' + (v >= 10 ? v.toFixed(2) : v >= 0.5 ? v.toFixed(4) : v.toFixed(5)));
+
+/** Where a fact came from, in words. */
+export const sourceName: Record<string, string> = { coingecko: 'CoinGecko API', solana_rpc: 'Solana', jupiter: 'Jupiter', derived: 'Worked out by code', declared: 'Team setting' };

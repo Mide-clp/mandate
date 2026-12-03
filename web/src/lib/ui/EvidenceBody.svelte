@@ -1,0 +1,58 @@
+<!-- P1 in the panel: the figure, how it was worked out, what it is made of (each parent opens in turn, with a
+     trail back), and where it was read, with the stored answer one click away. -->
+<script lang="ts">
+  import type { Evidence } from '$lib/state/evidence.svelte';
+  import { day, hms, sourceName } from '$lib/format';
+  import { plain } from '$lib/words';
+  import Icon from './Icon.svelte';
+  import StoredAnswer from './StoredAnswer.svelte';
+  let { ev, team }: { ev: Evidence; team: number } = $props();
+  let stored = $state<{ hash: string; path: string | null } | null>(null);
+  const f = $derived(ev.fact);
+  const label = (s: string) => plain(s).replace(/^Vault total$/, 'Treasury total').replace(/priced vault/g, 'priced treasury');
+</script>
+
+{#if ev.error}<p class="say">{ev.error}</p>
+{:else if !f || ev.loading}<div class="skel" style="height:60px"></div><div class="skel" style="height:120px"></div>
+{:else}
+  {#if ev.trail.length > 1}
+    <nav class="trail" aria-label="Back to">{#each ev.trail.slice(0, -1) as t, i (i)}<button class="link" onclick={() => ev.back(i)}>{label(ev.labelOf(t) || 'Back')}</button><Icon name="right" />{/each}</nav>
+  {/if}
+  <div><div class="lab">{label(f.label)}</div><div class="big" style="margin-top:6px">{f.display || f.text_value || 'Could not check'}</div></div>
+  {#if f.formula || f.worked}
+    <div><div class="lab">How it was worked out</div><p class="how">{label(f.worked || f.formula || '')}</p></div>
+  {/if}
+  {#if f.parents?.length}
+    <div><div class="lab">Made from</div>
+      <table class="tbl" style="margin-top:4px"><tbody>
+        {#each f.parents as p (p.id)}<tr><td>{label(p.label)}</td><td class="num"><button class="fig" onclick={() => ev.show(p.id, true)}>{p.display || p.text_value}</button></td></tr>{/each}
+      </tbody></table>
+    </div>
+  {/if}
+  {#if f.source !== 'derived'}
+    <div><div class="lab">Source</div>
+      <dl class="kv" style="margin-top:2px">
+        <dt>From</dt><dd>{sourceName[f.source] ?? f.source}</dd>
+        {#if f.endpoint}<dt>{f.source === 'solana_rpc' ? 'Read' : f.source === 'declared' ? 'Where' : 'Endpoint'}</dt><dd class="addr">{f.endpoint}</dd>{/if}
+        {#if f.fetched_at}<dt>Fetched</dt><dd>{day(f.fetched_at)} {hms(f.fetched_at)}</dd>{/if}
+        {#if f.slot}<dt>Slot</dt><dd>{f.slot.toLocaleString('en-US')}</dd>{/if}
+        {#if f.response_hash}<dt>Stored as</dt><dd class="addr">sha256 {f.response_hash.slice(0, 4)}...{f.response_hash.slice(-4)}</dd>{/if}
+      </dl>
+    </div>
+    <div class="row">
+      {#if f.response_hash}<button class="btn alt sm" onclick={() => (stored = { hash: f.response_hash!, path: f.json_path })}><Icon name="look" />Open the stored answer</button>{:else}<span></span>{/if}
+      {#if f.source === 'coingecko'}<span class="faint small">Data by CoinGecko API</span>{/if}
+    </div>
+  {:else}
+    <p class="faint small">Worked out by code from the figures above. Each one opens its own source.</p>
+  {/if}
+{/if}
+{#if stored}<StoredAnswer {team} hash={stored.hash} path={stored.path} onclose={() => (stored = null)} />{/if}
+
+<style>
+  .trail { font-size: 12px; color: var(--ink-faint); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .trail :global(svg) { width: 10px; height: 10px; }
+  .how { margin-top: 4px; line-height: 1.5; }
+  .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  .small { font-size: 12px; }
+</style>

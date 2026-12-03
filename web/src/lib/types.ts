@@ -117,7 +117,52 @@ export type RunRow = { id: number; status: string; decision: string | null; stam
 export type Message = { id: number; kind: string; sentence: string; link: string | null; read_at: string | null; at: string };
 export type Messages = { messages: Message[]; unread: number };
 
-export type Holding = { symbol: string; value_usd: number | null; share: number | null; stable: boolean; flag: string };
-export type Vault = { holdings: Holding[]; total_usd?: number | null; total?: { value: number | null } | null; [k: string]: unknown };
+export type Safety = { level: string; fact_ids: number[]; sentence: string; top10_share: number | null; mint_authority: string; freeze_authority: string };
+export type Holding = {
+  symbol: string;
+  name: string;
+  mint: string;
+  amount: number;
+  amount_fact: Fact | null;
+  price_a: Fact | null;
+  price_b: Fact | null;
+  gap_pct: number | null;
+  price_usd: number | null;
+  value_usd: number | null;
+  value_fact: Fact | null;
+  share: number | null;
+  stable: boolean;
+  flag: 'ok' | 'one_source' | 'prices_disagree' | 'unpriced' | string;
+  flag_sentence: string | null;
+  safety: Safety | null;
+};
+export type Vault = { holdings: Holding[]; total_usd: number | null; total_fact: Fact | null; total_note: string | null; taken_at: string; slot: number; status: string; gap_limit: number };
+export type Snapshot = { id: number; at: string; status: string; total_usd: number | null; holdings: { symbol: string; stable: boolean; share: number | null; value_usd: number | null }[] };
 
 export type Proposal = { id: number; run_id: number; title: string; status: string; stamp: string; approvals: number; threshold: number; created_at: string; expires_at: string | null; sentence: string };
+
+/** A fact as GET /api/t/{team}/facts/{id} returns it: where a figure comes from, with its parents. */
+export type FactFull = {
+  id: number;
+  name: string;
+  label: string;
+  subject_label: string;
+  value: number | null;
+  text_value: string | null;
+  unit: string;
+  display: string;
+  as_of: string;
+  source: 'coingecko' | 'solana_rpc' | 'jupiter' | 'derived' | 'declared' | string;
+  endpoint: string | null;
+  fetched_at: string | null;
+  response_hash: string | null;
+  json_path: string | null;
+  formula: string | null;
+  worked: string | null;
+  parents: FactFull[];
+  recorded: boolean;
+  slot: number | null;
+};
+
+/** A stored answer, exactly as it arrived (GET /api/t/{team}/responses/{hash}). */
+export type StoredAnswer = { hash: string; source: string; endpoint: string; status: number; fetched_at: string; bytes: number; recorded: boolean; body: unknown; pruned: boolean };

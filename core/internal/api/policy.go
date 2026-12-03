@@ -14,6 +14,7 @@ import (
 	"github.com/mide-clp/mandate/internal/monitor"
 	"github.com/mide-clp/mandate/internal/reading"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/valuation"
 )
 
 const maxCheck = 3 * time.Minute
@@ -101,6 +102,7 @@ func (s *Server) getVault(w http.ResponseWriter, r *http.Request, c Ctx) {
 	}
 	add(v.TotalFactID)
 	for _, h := range v.Holdings {
+		add(h.AmountFact)
 		add(h.PriceAFact)
 		add(h.PriceBFact)
 		add(h.ValueFact)
@@ -127,15 +129,36 @@ func (s *Server) getVault(w http.ResponseWriter, r *http.Request, c Ctx) {
 		}
 		hs = append(hs, map[string]any{
 			"mint": h.Mint, "symbol": h.Symbol, "name": h.Name, "amount": h.Amount, "decimals": h.Decimals, "stable": h.Stable,
-			"price_a": ref(h.PriceAFact), "price_b": ref(h.PriceBFact), "gap_pct": h.GapPct,
+			"amount_fact": ref(h.AmountFact), "price_a": ref(h.PriceAFact), "price_b": ref(h.PriceBFact), "gap_pct": h.GapPct,
 			"price_usd": h.PriceUSD, "value_usd": h.ValueUSD, "value_fact": ref(h.ValueFact), "share": h.Share,
 			"flag": h.Flag, "flag_sentence": h.FlagSentence, "safety": safety,
 		})
 	}
+	tol := valuation.DefaultTolerance
+	if s.Runner != nil && s.Runner.Tolerance > 0 {
+		tol = s.Runner.Tolerance
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
+		"gap_limit":   tol,
 		"snapshot_id": v.ID, "taken_at": v.TakenAt, "slot": v.Slot, "status": v.Status,
 		"total_usd": v.TotalUSD, "total_fact": ref(v.TotalFactID), "total_note": v.TotalNote, "holdings": hs,
 	})
+}
+
+// getVaultSnapshots lists the vault as it stood at each check since a time
+// (?hours=, default 30, at most 7 days): the Treasury's "The same bar, every
+// few hours since yesterday".
+func (s *Server) getVaultSnapshots(w http.ResponseWriter, r *http.Request, c Ctx) {
+	hours := 30
+	if n, err := strconv.Atoi(r.URL.Query().Get("hours")); err == nil && n > 0 && n <= 24*7 {
+		hours = n
+	}
+	pts, err := s.Store.Snapshots(r.Context(), c.Team.ID, time.Now().Add(-time.Duration(hours)*time.Hour), 200)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, pts)
 }
 
 // lineOut is one clause as the Policy page reads it.
@@ -167,6 +190,7 @@ func lineOut(l store.Line, rd *store.ReadingRow, refs map[int64]store.FactRef, b
 	}
 	return map[string]any{
 		"id": l.ID, "line_id": l.LineID, "number": l.Number, "metric": l.Metric, "params": params,
+		"name": RuleName(l.Metric), "since": l.FirstTripAt, "checked_at": l.LastCheckedAt,
 		"op": l.Op, "threshold": l.Threshold, "unit": l.Unit, "severity": l.Severity,
 		"consecutive_checks": l.ConsecutiveChecks, "min_hours": l.MinHours,
 		"sentence": clauseSentence(l.Sentence, l.Metric, l.Op, l.Threshold, l.Unit),
@@ -188,7 +212,11 @@ func displayOf(v float64, unit string) string { return reading.Display(v, unit) 
 func gauge(op string, threshold float64, unit string, value *float64, breached bool) map[string]any {
 	lo, hi := 0.0, threshold*2
 	if unit == "share" {
-		hi = 1
+		// a share is drawn on 0 to 1.75 times its limit (40% on 0 to 70%), never past 100%
+		hi = math.Min(1, threshold*1.75)
+		if threshold <= 0 {
+			hi = 1
+		}
 	}
 	if threshold < 0 {
 		lo, hi = threshold*2, 0
@@ -200,15 +228,15 @@ func gauge(op string, threshold float64, unit string, value *float64, breached b
 		lo = math.Min(lo, *value)
 		hi = math.Max(hi, *value*1.1)
 	}
-	word := "limit"
+	kind := "limit"
 	switch {
 	case reading.Ceiling(op):
-		word = "ceiling"
+		kind = "at_most"
 	case reading.Floor(op):
-		word = "floor"
+		kind = "at_least"
 	}
-	return map[string]any{"min": lo, "max": hi, "threshold": threshold, "value": value,
-		"threshold_label": reading.Display(threshold, unit) + " " + word, "breached": breached}
+	return map[string]any{"min": lo, "max": hi, "threshold": threshold, "value": value, "kind": kind,
+		"threshold_label": "Limit " + reading.Display(threshold, unit), "breached": breached}
 }
 
 func (s *Server) getPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
@@ -263,6 +291,20 @@ func (s *Server) getPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
 		internalError(w, err)
 		return
 	}
+	// ?range=24h|7d|30d adds each line's hourly series, ending at the last check
+	var series map[int64][]*float64
+	var seriesTo any
+	if n := rangeHours(r.URL.Query().Get("range")); n > 0 {
+		to := time.Now()
+		if last != nil {
+			to = last.StartedAt
+		}
+		if series, err = s.Store.HourlySeries(ctx, c.Team.ID, p.ID, to, n); err != nil {
+			internalError(w, err)
+			return
+		}
+		seriesTo = to.UTC().Truncate(time.Hour)
+	}
 	lines := []map[string]any{}
 	count := map[string]int{}
 	var lifecycle any
@@ -279,13 +321,35 @@ func (s *Server) getPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
 			}
 		}
 		count[l.State]++
-		lines = append(lines, lineOut(l, rd, refs, br))
+		lo := lineOut(l, rd, refs, br)
+		if series != nil {
+			sr := series[l.ID]
+			if sr == nil {
+				sr = make([]*float64, rangeHours(r.URL.Query().Get("range")))
+			}
+			lo["series"] = sr
+		}
+		lines = append(lines, lo)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"policy_id": p.ID, "version": p.Version, "in_force_since": p.CreatedAt, "monthly_burn_usd": p.MonthlyBurnUSD,
 		"stable_mints": p.StableMints, "last_check": lastOut, "next_check_at": next, "vault_total_usd": total,
 		"watch_paused": watchPaused, "summary": policySummary(count, len(p.Lines), watchPaused), "lifecycle": lifecycle, "lines": lines,
+		"series_to": seriesTo,
 	})
+}
+
+// rangeHours is the number of hourly points a ?range= asks for, 0 for none.
+func rangeHours(v string) int {
+	switch v {
+	case "24h":
+		return 24
+	case "7d":
+		return 168
+	case "30d":
+		return 720
+	}
+	return 0
 }
 
 var stations = []string{"written", "checked", "tripping", "breached", "investigated", "sized", "guarded", "proposed", "signed", "executed", "checked_again"}

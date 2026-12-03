@@ -1,0 +1,122 @@
+/* Ported from the approved prototype (vault.html), scoped to this screen (body[data-screen]). */
+body[data-screen='vault'] .tray { background: var(--stock-deep); border-radius: var(--r-xl); padding: 4px; display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 4px; margin-bottom: 20px; }
+body[data-screen='vault'] .kpi { background: var(--field); border-radius: var(--r-lg); box-shadow: var(--sh-card); padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+body[data-screen='vault'] .kpi .lab { display: flex; align-items: center; gap: 6px; }
+body[data-screen='vault'] .kpi .lab svg { width: 15px; height: 15px; color: var(--ink-faint); }
+body[data-screen='vault'] .kpi .v { font: 600 26px/1.15 var(--f-form); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; font-variant-numeric: proportional-nums; }
+body[data-screen='vault'] .kpi .v .fig { font-variant-numeric: proportional-nums; }
+body[data-screen='vault'] .kpi .v .fig { font-size: 1em; font-weight: 600; }
+body[data-screen='vault'] .kpi .v small { font-size: 14px; font-weight: 500; color: var(--ink-soft); margin-left: 5px; letter-spacing: 0; }
+body[data-screen='vault'] .kpi .s { font-size: 13px; color: var(--ink-soft); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+body[data-screen='vault'] .kpi .stampmark { font-size: 12px; white-space: normal; line-height: 1.3; }
+body[data-screen='vault'] .kpi .stampmark b { padding: 2px 9px; }
+body[data-screen='vault'] .kpi.bad .v { color: var(--stamp); }
+body[data-screen='vault'] .sect { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 8px; }
+body[data-screen='vault'] .sect h2 { font: 600 15px var(--f-form); }
+body[data-screen='vault'] .sect span { font-size: 13px; color: var(--ink-faint); }
+body[data-screen='vault'] .strip { display: block; overflow: visible; user-select: none; }
+body[data-screen='vault'] .strip .blk { cursor: pointer; outline: none; }
+body[data-screen='vault'] .strip .blk:focus-visible .sel-ring { stroke: var(--accent); stroke-width: 2; }
+body[data-screen='vault'] .on-a { fill: var(--on-accent); }
+body[data-screen='vault'] .on-t { fill: var(--accent-ink); }
+body[data-screen='vault'] .on-k { fill: var(--ink); }
+body[data-screen='vault'] .on-s { fill: var(--on-solid); }
+body[data-screen='vault'] .f-mid { fill: color-mix(in srgb, var(--accent) 45%, var(--field)); }
+body[data-screen='vault'] .strip .big-t { font: 600 14px var(--f-form); }
+body[data-screen='vault'] .strip .val-t { font: 500 12px var(--f-form); }
+body[data-screen='vault'] .snaps { display: block; margin-top: 8px; user-select: none; }
+body[data-screen='vault'] .snaps .sn { cursor: pointer; outline: none; }
+body[data-screen='vault'] .snaps .sn:focus-visible .hit { stroke: var(--accent); stroke-width: 2; }
+body[data-screen='vault'] .snaps .hit { fill: transparent; rx: 8px; }
+body[data-screen='vault'] .snaps .sn:hover .hit { fill: var(--stock); }
+body[data-screen='vault'] .hl { margin-top: 16px; border-radius: var(--r-lg); box-shadow: var(--sh-card); overflow: hidden; background: var(--field); }
+body[data-screen='vault'] .hr-h, body[data-screen='vault'] .hr-r { display: grid; grid-template-columns: minmax(0, 1fr) 112px 72px minmax(0, 1.6fr) 20px; gap: 0 12px; align-items: center; padding: 0 14px; }
+body[data-screen='vault'] .hr-h { height: 38px; background: var(--stock); color: var(--ink-faint); font: 500 13px var(--f-form); border-bottom: 1px solid var(--rule); }
+body[data-screen='vault'] .hr-h .n, body[data-screen='vault'] .hr-r .n { text-align: right; }
+body[data-screen='vault'] .hr-r { min-height: 52px; padding-top: 6px; padding-bottom: 6px; cursor: pointer; }
+body[data-screen='vault'] .hr-r + .hr-r { border-top: 1px solid var(--rule); }
+body[data-screen='vault'] .hr-r:hover { background: var(--stock); }
+body[data-screen='vault'] .hr-r[aria-pressed='true'] { background: var(--accent-tint); }
+body[data-screen='vault'] .hr-r .sym { font-weight: 600; display: flex; align-items: center; gap: 10px; min-width: 0; }
+body[data-screen='vault'] .hr-r .sym small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-faint); }
+body[data-screen='vault'] .tk1, body[data-screen='vault'] .dot.ORBT { fill: color-mix(in oklch, var(--stock-deep), var(--ink) 26%); background: color-mix(in oklch, var(--stock-deep), var(--ink) 26%); }
+body[data-screen='vault'] .tk2, body[data-screen='vault'] .dot.USDC { fill: color-mix(in oklch, var(--stock-deep), var(--ink) 16%); background: color-mix(in oklch, var(--stock-deep), var(--ink) 16%); }
+body[data-screen='vault'] .tk3, body[data-screen='vault'] .dot.SOL { fill: color-mix(in oklch, var(--stock-deep), var(--ink) 8%); background: color-mix(in oklch, var(--stock-deep), var(--ink) 8%); }
+body[data-screen='vault'] .tk4, body[data-screen='vault'] .dot.LUMA { fill: var(--stock-deep); background: var(--stock-deep); }
+body[data-screen='vault'] .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--edge), transparent 40%); }
+body[data-screen='vault'] .sect.sm h3 { font-size: 13px; font-weight: 500; color: var(--ink-soft); }
+body[data-screen='vault'] .hr-r .n { font-weight: 500; }
+body[data-screen='vault'] .hr-r .nt { font-size: 13px; color: var(--ink-soft); line-height: 1.35; display: grid; justify-items: start; gap: 3px; }
+body[data-screen='vault'] .hr-r .nt small { font-size: 12px; color: var(--ink-faint); }
+body[data-screen='vault'] .hr-r .chev { color: var(--ink-faint); display: grid; }
+body[data-screen='vault'] .hr-r .chev svg { width: 16px; height: 16px; }
+body[data-screen='vault'] .hr-r .none { color: var(--warn); font-size: 13px; font-weight: 500; }
+body[data-screen='vault'] .hr-foot { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--ink-faint); padding: 10px 2px 0; }
+body[data-screen='vault'] .example { margin-top: 12px; border-radius: var(--r-lg); background: var(--stock); padding: 14px 16px 16px; }
+body[data-screen='vault'] .example .eh { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 10px; }
+body[data-screen='vault'] .two-p { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+body[data-screen='vault'] .two-p > div { background: var(--stock); border-radius: var(--r-lg); padding: 12px; display: grid; gap: 4px; }
+body[data-screen='vault'] .two-p .v { font: 600 20px var(--f-form); letter-spacing: -0.02em; }
+body[data-screen='vault'] .two-p .v .fig { font-size: 1em; }
+body[data-screen='vault'] .two-p .src { font-size: 12px; color: var(--ink-faint); }
+body[data-screen='vault'] .gapline { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+body[data-screen='vault'] .cls { display: grid; border-radius: var(--r-lg); box-shadow: var(--sh-card); overflow: hidden; }
+body[data-screen='vault'] .cls a { display: grid; grid-template-columns: minmax(96px, 0.7fr) minmax(0, 1.3fr) auto; gap: 10px; align-items: center; min-height: 44px; padding: 6px 12px; text-decoration: none; font-size: 13px; }
+body[data-screen='vault'] .cls a + a { border-top: 1px solid var(--rule); }
+body[data-screen='vault'] .cls a:hover { background: var(--stock); }
+body[data-screen='vault'] .cls .no { font: 600 13px/1.35 var(--f-form); color: var(--ink); }
+body[data-screen='vault'] .cls .stampmark { font-size: 12px; }
+body[data-screen='vault'] .cls .stampmark b { padding: 2px 9px; }
+body[data-screen='vault'] .sgc-h { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 0 0 16px; }
+body[data-screen='vault'] .sgc-h .thr { font: 600 26px var(--f-form); letter-spacing: -0.02em; }
+body[data-screen='vault'] .sgc-h .seats i { width: 16px; height: 16px; }
+body[data-screen='vault'] .sgc-h .meta { font-size: 13px; color: var(--ink-faint); text-align: right; }
+body[data-screen='vault'] .sgl { border-radius: var(--r-lg); box-shadow: var(--sh-card); overflow: hidden; background: var(--field); }
+body[data-screen='vault'] .sg-h, body[data-screen='vault'] .sg-r { display: grid; grid-template-columns: 150px minmax(0, 1fr) 60px 60px 60px 104px; gap: 0 12px; align-items: center; padding: 0 14px; }
+body[data-screen='vault'] .sg-h { height: 38px; background: var(--stock); color: var(--ink-faint); font: 500 13px var(--f-form); border-bottom: 1px solid var(--rule); }
+body[data-screen='vault'] .sg-h .c, body[data-screen='vault'] .sg-r .c { text-align: center; }
+body[data-screen='vault'] .sg-r { padding-top: 8px; padding-bottom: 8px; cursor: pointer; }
+body[data-screen='vault'] .sg-r + .sg-r { border-top: 1px solid var(--rule); }
+body[data-screen='vault'] .sg-r:hover { background: var(--stock); }
+body[data-screen='vault'] .sg-r[aria-pressed='true'] { background: var(--accent-tint); }
+body[data-screen='vault'] .sg-r .sig .who { display: none; }
+body[data-screen='vault'] .sg-r .sig .box { height: 46px; background: var(--field); box-shadow: inset 0 0 0 1px var(--rule), inset 0 -2px 0 var(--edge); }
+body[data-screen='vault'] .sg-r .who2 b { font-weight: 600; }
+body[data-screen='vault'] .sg-r .who2 .addr { display: block; color: var(--ink-faint); margin-top: 2px; }
+body[data-screen='vault'] .sg-r .last { font-size: 13px; color: var(--ink-soft); }
+body[data-screen='vault'] .lim { margin-top: 16px; border-radius: var(--r-lg); box-shadow: var(--sh-card); overflow: hidden; background: var(--field); }
+body[data-screen='vault'] .lim .lh { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--rule); }
+body[data-screen='vault'] .lim .lh b { font-weight: 600; }
+body[data-screen='vault'] .lim .says { padding: 10px 14px; font-size: 13px; color: var(--ink-soft); border-top: 1px solid var(--rule); background: var(--stock); }
+body[data-screen='vault'] .lim .says b { color: var(--ink); }
+body[data-screen='vault'] .readline { min-height: 20px; margin-top: 10px; font-size: 13px; color: var(--ink-soft); }
+body[data-screen='vault'] .fixlist { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+body[data-screen='vault'] .two { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: var(--s4); align-items: start; }
+body[data-screen='vault'] .sheet .cls { box-shadow: none; border-radius: 0; }
+body[data-screen='vault'] .src-r { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 2px 12px; padding: 10px 16px; font-size: 13px; }
+body[data-screen='vault'] .src-r + .src-r { border-top: 1px solid var(--rule); }
+body[data-screen='vault'] .src-r > span:first-child { color: var(--ink-faint); }
+body[data-screen='vault'] .src-r .addr { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) { html:not(.rm) body[data-screen='vault'] .strip .mv { transition: transform 260ms var(--e-out); }
+}
+@media (max-width: 1023px) { body[data-screen='vault'] .tray { grid-template-columns: 1fr 1fr; }
+body[data-screen='vault'] .tray .kpi:first-child { grid-column: 1 / -1; }
+body[data-screen='vault'] .kpi { padding: 12px 14px; }
+body[data-screen='vault'] .kpi .v { font-size: 22px; }
+body[data-screen='vault'] .kpi .v small { display: block; margin: 2px 0 0; font-size: 13px; }
+body[data-screen='vault'] .sect span { display: none; }
+body[data-screen='vault'] .hr-h { display: none; }
+body[data-screen='vault'] .hr-r { grid-template-columns: minmax(0, 1fr) auto auto 16px; grid-template-areas: 'sym val share chev' 'nt nt nt nt'; row-gap: 6px; padding-top: 10px; padding-bottom: 10px; }
+body[data-screen='vault'] .hr-r .sym { grid-area: sym; }
+body[data-screen='vault'] .hr-r .sh { grid-area: share; }
+body[data-screen='vault'] .hr-r .vl { grid-area: val; }
+body[data-screen='vault'] .hr-r .nt { grid-area: nt; }
+body[data-screen='vault'] .hr-r .chev { grid-area: chev; }
+body[data-screen='vault'] .sgc-h { grid-template-columns: auto minmax(0, 1fr); }
+body[data-screen='vault'] .sgc-h .meta { grid-column: 1 / -1; text-align: left; }
+body[data-screen='vault'] .sg-h, body[data-screen='vault'] .sg-r { grid-template-columns: minmax(0, 1fr) 56px 56px 56px; gap: 0 4px; padding: 0 10px; }
+body[data-screen='vault'] .sg-r { padding-top: 10px; padding-bottom: 10px; }
+body[data-screen='vault'] .sg-h .sgx, body[data-screen='vault'] .sg-r .sgx, body[data-screen='vault'] .sg-h .lt, body[data-screen='vault'] .sg-r .last { display: none; }
+body[data-screen='vault'] .lim .lh { flex-wrap: wrap; }
+body[data-screen='vault'] .two, body[data-screen='vault'] .two-p { grid-template-columns: minmax(0, 1fr); }
+}

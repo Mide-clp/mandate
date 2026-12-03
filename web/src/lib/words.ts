@@ -58,3 +58,16 @@ export const STEPS: { id: string; name: string; mark?: string; says: string; cou
   { id: 'executed', name: 'Done', says: 'A signer carried out the fix in Squads. The sale went through.', could: ['Read the result from the chain'], couldnt: ['Carry it out itself'], see: 'proposal' },
   { id: 'checked_again', name: 'Back within limit', mark: 'Back within limit', says: 'The next check read the rule again. Inside its limit, the problem is closed.', could: ['Check the rule again'], couldnt: ['Grade its own advice'], see: 'home' }
 ];
+
+/** A rule's state as a Word kind: Holds, Broken, Could not check, or outside but not yet broken. */
+export const lineKind = (l: Pick<Line, 'state'>) => (l.state === 'holding' ? 'holds' : l.state === 'breached' ? 'breach' : l.state === 'tripping' ? 'tripping' : 'unchecked');
+
+/** The limit of a rule in its unit: "40%", "9 months". */
+export const limitText = (l: Pick<Line, 'threshold' | 'unit'>) => valueText(l.threshold, l.unit);
+export const valueText = (v: number | null | undefined, unit: string, digits = 1) => {
+  if (v == null) return '';
+  if (unit === 'share') return (v * 100).toFixed(v * 100 === Math.round(v * 100) ? 0 : digits) + '%';
+  if (unit === 'count') return String(Math.round(v));
+  const n = Number.isInteger(v) ? String(v) : v.toFixed(digits);
+  return unit ? `${n} ${unit === 'months' && v === 1 ? 'month' : unit === 'days' && v === 1 ? 'day' : unit}` : n;
+};

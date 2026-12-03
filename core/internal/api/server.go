@@ -275,6 +275,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/treasury/refresh", s.write(s.postCheck))
 	mux.HandleFunc("GET /api/vault", s.read(s.getVault))
 	mux.HandleFunc("POST /api/vault/refresh", s.write(s.postCheck))
+	mux.HandleFunc("GET /api/vault/snapshots", s.read(s.getVaultSnapshots))
 	mux.HandleFunc("GET /api/policy", s.read(s.getPolicy))
 	mux.HandleFunc("PUT /api/policy", s.write(s.putPolicy))
 	mux.HandleFunc("POST /api/policy/preview", s.read(s.previewLine))

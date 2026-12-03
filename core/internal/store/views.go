@@ -28,6 +28,7 @@ type HoldingView struct {
 	Amount             float64
 	Decimals           int
 	Stable             bool
+	AmountFact         *int64
 	PriceAFact         *int64
 	PriceBFact         *int64
 	ValueFact          *int64
@@ -49,7 +50,7 @@ func (s *Store) LatestSnapshot(ctx context.Context, teamID int64) (SnapshotView,
 	if err != nil {
 		return v, err
 	}
-	rows, err := s.Pool.Query(ctx, `select mint, symbol, name, amount::float8, decimals, stable, price_a_fact_id, price_b_fact_id, value_fact_id,
+	rows, err := s.Pool.Query(ctx, `select mint, symbol, name, amount::float8, decimals, stable, amount_fact_id, price_a_fact_id, price_b_fact_id, value_fact_id,
 		price_usd::float8, value_usd::float8, share::float8, gap_pct::float8, flag, flag_sentence, safety
 		from mandate.holding where vault_snapshot_id = $1 and team_id = $2 order by value_usd desc nulls last, symbol`, v.ID, teamID)
 	if err != nil {
@@ -59,7 +60,7 @@ func (s *Store) LatestSnapshot(ctx context.Context, teamID int64) (SnapshotView,
 	v.Holdings = []HoldingView{}
 	for rows.Next() {
 		var h HoldingView
-		if err := rows.Scan(&h.Mint, &h.Symbol, &h.Name, &h.Amount, &h.Decimals, &h.Stable, &h.PriceAFact, &h.PriceBFact, &h.ValueFact,
+		if err := rows.Scan(&h.Mint, &h.Symbol, &h.Name, &h.Amount, &h.Decimals, &h.Stable, &h.AmountFact, &h.PriceAFact, &h.PriceBFact, &h.ValueFact,
 			&h.PriceUSD, &h.ValueUSD, &h.Share, &h.GapPct, &h.Flag, &h.FlagSentence, &h.Safety); err != nil {
 			return v, err
 		}
@@ -265,4 +266,106 @@ func prefix(p, cols string) string {
 		parts[i] = p + strings.TrimSpace(c)
 	}
 	return strings.Join(parts, ", ")
+}
+
+// SnapshotPoint is one past vault snapshot, as the Treasury's history strip
+// draws it: when, the priced total, and each holding's share.
+type SnapshotPoint struct {
+	ID       int64           `json:"id"`
+	At       time.Time       `json:"at"`
+	Status   string          `json:"status"`
+	TotalUSD *float64        `json:"total_usd"`
+	Holdings []SnapshotShare `json:"holdings"`
+}
+
+// SnapshotShare is one holding in a past snapshot. A holding with no price
+// has a nil share and value: it is left out, never counted as zero.
+type SnapshotShare struct {
+	Symbol   string   `json:"symbol"`
+	Stable   bool     `json:"stable"`
+	Share    *float64 `json:"share"`
+	ValueUSD *float64 `json:"value_usd"`
+}
+
+// Snapshots returns the team's vault snapshots taken since a time, oldest
+// first, at most limit of them.
+func (s *Store) Snapshots(ctx context.Context, teamID int64, since time.Time, limit int) ([]SnapshotPoint, error) {
+	rows, err := s.Pool.Query(ctx, `select id, taken_at, status, total_usd::float8 from (
+		select id, taken_at, status, total_usd from mandate.vault_snapshot where team_id = $1 and taken_at >= $2
+		order by taken_at desc, id desc limit $3) x order by taken_at, id`, teamID, since, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := []SnapshotPoint{}
+	idx := map[int64]int{}
+	for rows.Next() {
+		var p SnapshotPoint
+		if err := rows.Scan(&p.ID, &p.At, &p.Status, &p.TotalUSD); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		p.Holdings = []SnapshotShare{}
+		idx[p.ID] = len(out)
+		out = append(out, p)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil || len(out) == 0 {
+		return out, err
+	}
+	ids := make([]int64, 0, len(out))
+	for _, p := range out {
+		ids = append(ids, p.ID)
+	}
+	hr, err := s.Pool.Query(ctx, `select vault_snapshot_id, symbol, stable, share::float8, value_usd::float8 from mandate.holding
+		where team_id = $1 and vault_snapshot_id = any($2) order by vault_snapshot_id, value_usd desc nulls last, symbol`, teamID, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer hr.Close()
+	for hr.Next() {
+		var sid int64
+		var h SnapshotShare
+		if err := hr.Scan(&sid, &h.Symbol, &h.Stable, &h.Share, &h.ValueUSD); err != nil {
+			return nil, err
+		}
+		if i, ok := idx[sid]; ok {
+			out[i].Holdings = append(out[i].Holdings, h)
+		}
+	}
+	return out, hr.Err()
+}
+
+// HourlySeries returns, for each line of a policy, one value per hour for n
+// hours ending with the hour of `to`: the last reading in each hour, nil for
+// an hour with no reading or a reading that could not be taken.
+func (s *Store) HourlySeries(ctx context.Context, teamID, policyID int64, to time.Time, n int) (map[int64][]*float64, error) {
+	end := to.UTC().Truncate(time.Hour)
+	from := end.Add(-time.Duration(n-1) * time.Hour)
+	rows, err := s.Pool.Query(ctx, `select r.policy_line_id, date_trunc('hour', r.at at time zone 'UTC'),
+		(array_agg(r.value::float8 order by r.at desc, r.id desc))[1]
+		from mandate.reading r join mandate.policy_line l on l.id = r.policy_line_id
+		where r.team_id = $1 and l.policy_id = $2 and r.at >= $3 and r.at < $4
+		group by 1, 2`, teamID, policyID, from, end.Add(time.Hour))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64][]*float64{}
+	for rows.Next() {
+		var lid int64
+		var h time.Time
+		var v *float64
+		if err := rows.Scan(&lid, &h, &v); err != nil {
+			return nil, err
+		}
+		i := int(h.Sub(from) / time.Hour)
+		if i < 0 || i >= n {
+			continue
+		}
+		if out[lid] == nil {
+			out[lid] = make([]*float64, n)
+		}
+		out[lid][i] = v
+	}
+	return out, rows.Err()
 }

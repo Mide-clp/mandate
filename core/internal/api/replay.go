@@ -76,6 +76,12 @@ func (s *Server) PlayInvestigation(ctx context.Context, r io.Reader) (int, error
 			}
 			started = true
 		}
+		if rec.Code != ex.Status && toolFailedThen(ex, rec.Code) {
+			// A tool that failed in the recording answers now (the core has
+			// changed since): the worker saw the failure, and a failed answer
+			// handed out no ids, so the run plays on as recorded.
+			continue
+		}
 		if rec.Code != ex.Status {
 			return sent, fmt.Errorf("%s %s: answered %d, recorded %d: %s", ex.Method, path, rec.Code, ex.Status,
 				strings.TrimSpace(rec.Body.String()))
@@ -88,6 +94,12 @@ func (s *Server) PlayInvestigation(ctx context.Context, r io.Reader) (int, error
 		}
 	}
 	return sent, sc.Err()
+}
+
+// toolFailedThen reports whether a tool call failed when it was recorded and
+// succeeds now.
+func toolFailedThen(ex Exchange, now int) bool {
+	return strings.HasPrefix(ex.Path, "/internal/tools/") && ex.Status >= 400 && now < 400
 }
 
 // skipExchange drops what belongs to the worker's polling rather than to the
