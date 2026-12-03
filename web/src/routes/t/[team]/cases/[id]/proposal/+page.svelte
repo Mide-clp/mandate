@@ -155,9 +155,10 @@
               </div>
               {#if line && line.reading?.value != null}
                 <div class="ba"><div class="ba-h"><b>{fix.sell}'s share of your treasury<Help label="{fix.sell} share at *" key="* share at *" /></b><span>{fix.restores ? 'after the sale, inside your limit' : `after this step, still above your limit (step ${fix.step} of ${fix.steps})`}</span></div>
-                  <div class="ba-rows" role="img" aria-label="{fix.sell} is {pct(beforeV)} of the treasury {carriedEv ? 'before the sale' : 'now'} and {pct(fix.readingAfter)} after. Your limit is {limitTxt}.">
+                  <div class="ba-rows" role="img" aria-label={carriedEv ? `${fix.sell} was ${pct(beforeV)} of the treasury before the sale; the fix planned ${pct(fix.readingAfter)} after it, and the check after it read ${pct(line.reading.value)}. Your limit is ${limitTxt}.` : `${fix.sell} is ${pct(beforeV)} of the treasury now and ${pct(fix.readingAfter)} after. Your limit is ${limitTxt}.`}>
                     <span></span><svg viewBox="0 0 {baw} 16" width={baw} height="16" aria-hidden="true"><text x={bx(line.threshold)} y="12" class="tb" text-anchor="middle">Your limit {limitTxt}</text></svg><span></span>
-                    {#each [[carriedEv ? 'Before' : 'Now', beforeV ?? line.reading.value], ['After', fix.readingAfter ?? line.reading.value]] as row (row[0])}
+                    <!-- once carried out: the reading the fix was sized from, the share it planned, and what the check after it measured -->
+                    {#each (carriedEv ? [['Before', beforeV ?? line.reading.value], ['Planned', fix.readingAfter ?? line.reading.value], ['Checked', line.reading.value]] : [['Now', beforeV ?? line.reading.value], ['After', fix.readingAfter ?? line.reading.value]]) as row (row[0])}
                       {@const val = row[1] as number}
                       <span class="faint">{row[0]}</span>
                       <svg viewBox="-1 -3 {baw + 2} 24" width={baw + 2} height="24" aria-hidden="true" style="overflow:visible">
@@ -165,7 +166,7 @@
                         {#if val > line.threshold}<rect x={bx(line.threshold) - 6} y="0" width={bx(val) - bx(line.threshold) + 6} height="18" rx="6" class="i-b" /><rect x={bx(line.threshold) - 6} y="0" width="6" height="18" class="i-a" />{/if}
                         <line x1={Math.round(bx(line.threshold)) + 0.5} y1="-2" x2={Math.round(bx(line.threshold)) + 0.5} y2="20" class="l-k" stroke-dasharray="3 3" />
                       </svg>
-                      <span class="v" class:br={val > line.threshold}>{#if row[0] !== 'After' && shareFact}<Fig id={shareFact.id} text={pct(val)} />{:else}{pct(val)}{/if}</span>
+                      <span class="v" class:br={val > line.threshold}>{#if (row[0] === 'Now' || row[0] === 'Before') && shareFact}<Fig id={shareFact.id} text={pct(val)} />{:else}{pct(val)}{/if}</span>
                     {/each}
                   </div></div>
               {/if}
