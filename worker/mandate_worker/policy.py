@@ -15,10 +15,9 @@ import re
 from typing import Any
 from urllib.parse import unquote, urlparse
 
-# The treasury tools (FEATURES F6), by name. coin_insights is not offered: the
-# CoinGecko key does not reach /coins/{id}/insights (spike S4, 3 Dec).
+# The ten treasury tools (FEATURES F6), by name.
 TOOL_NAMES: tuple[str, ...] = ("policy_reading", "vault_holdings", "price_history", "token_pools", "pool_trades",
-                               "token_info", "top_holders", "market_context", "candidate_plans")
+                               "token_info", "top_holders", "coin_insights", "market_context", "candidate_plans")
 
 # Names a model trained on agent tools may still ask for; each refused with its reason.
 FILE_TOOLS = ("Read", "Write", "Edit", "MultiEdit", "NotebookRead", "NotebookEdit", "Glob", "Grep", "LS",

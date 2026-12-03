@@ -5,7 +5,7 @@ runner: single_shot
 task_class: reviewer
 prompt_file: prompts/reviewer.txt
 # "look closer" only: offered when the spending step is normal, for the vault's own holdings
-tools: [price_history, token_pools, pool_trades, token_info, top_holders, market_context]
+tools: [price_history, token_pools, pool_trades, token_info, top_holders, market_context, coin_insights]
 output_schema: ReviewAnswer
 max_turns: 6
 budget_share: 0.10

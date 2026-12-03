@@ -14,9 +14,7 @@ import (
 	"github.com/mide-clp/mandate/internal/store"
 )
 
-// ToolNames are the tools the analysts may call (docs/API.md). The worker no
-// longer offers coin_insights (the key does not reach that endpoint, spike S4);
-// the route stays so the recorded investigation, which called it once, replays.
+// ToolNames are the tools the analysts may call (docs/API.md).
 var ToolNames = []string{"policy_reading", "vault_holdings", "price_history", "token_pools", "pool_trades", "token_info",
 	"top_holders", "coin_insights", "market_context", "candidate_plans"}
 

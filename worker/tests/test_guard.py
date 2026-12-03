@@ -25,8 +25,8 @@ def test_refusals_say_why():
     assert "file access" in policy.refusal("Read")
 
 
-def test_the_treasury_tools_are_allowed_and_offered():
-    assert len(TOOL_NAMES) == 9 and "coin_insights" not in TOOL_NAMES and set(TOOL_NAMES) == set(policy.TOOL_NAMES) == set(REGISTRY)
+def test_the_ten_tools_are_allowed_and_offered():
+    assert len(TOOL_NAMES) == 10 and set(TOOL_NAMES) == set(policy.TOOL_NAMES) == set(REGISTRY)
     for n in TOOL_NAMES:
         assert policy.refusal(n) is None and policy.refusal(f"mcp__data__{n}") is None
     offered = to_openai(("price_history", "token_pools"))
