@@ -17,8 +17,8 @@
       "schema_hash": "e651099a"
     },
     "market": {
-      "version": 1,
-      "prompt_hash": "6a8a0691",
+      "version": 2,
+      "prompt_hash": "5024b9d5",
       "schema_hash": "ed5bc9fd"
     },
     "memo": {

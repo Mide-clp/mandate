@@ -163,7 +163,6 @@ TOOLS: tuple[tuple[str, str, dict[str, Any]], ...] = (
     ("pool_trades", "Recent trades in one pool and their sizes.", _obj({"pool": POOL}, ("pool",))),
     ("token_info", "Mint and freeze authority, the data provider's score and holder spread.", _obj({"mint": MINT}, ("mint",))),
     ("top_holders", "The largest holders of the token and their share of supply.", _obj({"mint": MINT}, ("mint",))),
-    ("coin_insights", "The data provider's dated notes on the coin.", _obj({"mint": MINT}, ("mint",))),
     ("market_context", "Whether a move is market-wide: top movers and category changes.",
      _obj({"mint": {**MINT, "description": "Optional: the token to compare with the market"}})),
     ("candidate_plans", "The trade plans sized in code for this breach, each with its plan id, size, pool share and "

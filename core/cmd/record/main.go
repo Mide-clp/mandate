@@ -241,9 +241,6 @@ func run(out string) error {
 					fmt.Fprintf(os.Stderr, "record: %d-day chart of %s: %v\n", days, labels[t.Mint], err)
 				}
 			}
-			if _, err := c.Insights(ctx, m.CoinID, labels[t.Mint]); err != nil {
-				fmt.Fprintf(os.Stderr, "record: insights of %s: %v\n", labels[t.Mint], err)
-			}
 		}
 		sc.Tokens = append(sc.Tokens, tok)
 	}
