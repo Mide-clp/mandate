@@ -7,7 +7,7 @@
      content is placeholder text only. */
   import {
     AppSwitcher, PlatformBell, Breadcrumbs, Button, Glyph, Screen, TileStrip, BlockHead, Sheet, StatusLozenge, Empty, Chip,
-    TextField, ChoiceGroup, Checkbox, ConfirmDialog, WalletSignIn, SignInDialog, Tip, Menu, StageTabs, type PlatformApps, type Status, type MenuEntry, type SheetColumn,
+    TextField, ChoiceGroup, Checkbox, ConfirmDialog, WalletSignIn, SignInDialog, Tip, Menu, StageTabs, InfoTip, setHelp, type PlatformApps, type Status, type MenuEntry, type SheetColumn,
   } from '../src';
   import { SessionTerminal, type SessionLine } from '../src/charts';
   import type { SortState } from '../src/table';
@@ -38,11 +38,18 @@
     { id: 'r4', name: 'Expense report', owner: '[Member name]', status: 'failed', word: 'Rejected', amount: '$94.20', updated: 'Fri 29 Nov' },
   ];
   const cols: SheetColumn<Row>[] = [
-    { key: 'name', label: 'Name', sortable: true }, { key: 'owner', label: 'Owner' }, { key: 'status', label: 'Status', sortable: true, sortValue: (r) => r.word },
-    { key: 'amount', label: 'Amount', align: 'right', figure: true, sortable: true, sortValue: (r) => Number(r.amount.replace(/[^0-9.]/g, '')) },
+    { key: 'name', label: 'Name', sortable: true }, { key: 'owner', label: 'Owner' }, { key: 'status', label: 'Status', sortable: true, sortValue: (r) => r.word, help: 'entries.status' },
+    { key: 'amount', label: 'Amount', align: 'right', figure: true, sortable: true, help: 'entries.amount', sortValue: (r) => Number(r.amount.replace(/[^0-9.]/g, '')) },
     { key: 'updated', label: 'Updated' },
   ];
   let sort = $state<SortState>(null);
+  // The app's copy file would hold these; the story stands in for it with placeholder sentences.
+  setHelp({
+    'entries.status': { text: 'Where this entry is in review. Only approved entries count toward the budget.', term: 'Review' },
+    'entries.amount': { text: 'What this entry costs, in US dollars, before any refund.' },
+    'section.steps': { text: 'Each step the assistant took for this report, newest last.' },
+    'figure.budget': { text: 'Share of this month\'s budget already spent or promised.', term: 'Budget' },
+  });
 
   let name = $state('Example workspace');
   let email = $state('');
@@ -173,7 +180,8 @@
   </div>
 
   <section class="card pad" aria-labelledby="d-more">
-    <h2 class="t-heading" id="d-more">Menus, tabs and steps</h2>
+    <h2 class="t-heading" id="d-more">Menus, tabs and steps<InfoTip label="Menus, tabs and steps" helpKey="section.steps" /></h2>
+    <p class="t-body muted lead"><InfoTip label="Budget used" helpKey="figure.budget">Budget used</InfoTip> is 62% this month. <StatusLozenge status="waiting" word="Needs review" /><InfoTip label="Needs review" helpKey="entries.status" /></p>
     <div class="row">
       <Menu label="More" items={more} />
       <Menu label="Report actions" align="end" items={[{ title: 'Rename' }, { title: 'Duplicate' }, { separator: true }, { title: 'Delete report', danger: true }]} />
