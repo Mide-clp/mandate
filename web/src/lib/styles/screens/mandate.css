@@ -145,3 +145,5 @@ body[data-screen='mandate'] .c-bul, body[data-screen='mandate'] .c-d7, body[data
 body[data-screen='mandate'] .c-checked { grid-column: 1 / -1; grid-row: auto; justify-self: start; text-align: left; }
 body[data-screen='mandate'] .lab-ph { display: block; font: 500 12px var(--f-form); color: var(--ink-faint); letter-spacing: 0; }
 }
+/* App-only: the fix card's label when the fix is not waiting for a person (the agent is never pen blue) */
+body[data-screen='mandate'] .fx-k.ink { color: var(--ink-soft); }

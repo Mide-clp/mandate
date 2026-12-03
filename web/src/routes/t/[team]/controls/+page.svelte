@@ -1,25 +1,237 @@
-<!-- S11 Controls. Slice 1: the verdict from the switches and the day's spend; Stop everything is the action. -->
+<!-- S11 Controls. Spend today in the budget tube, then the three switches as a plain list (SwitchList), each with
+     what it does and its state. Spending and limits, the agent's key and the members are a tab away. "Who changed
+     what" opens in the panel from the tools row: plain rows, no signature glyphs. Writes go through
+     PUT /api/controls/{part} and PUT /api/controls/limits; Stop everything through /api/kill. -->
 <script lang="ts">
-  import { api } from '$lib/api';
+  import { api, send, ApiError } from '$lib/api';
   import { getTeam } from '$lib/state/team.svelte';
+  import { getEvidence } from '$lib/state/evidence.svelte';
   import { Resource } from '$lib/state/resource.svelte';
+  import { useScreen } from '$lib/ui/screen.svelte';
   import Screen from '$lib/shell/Screen.svelte';
-  import Building from '$lib/shell/Building.svelte';
-  import WriteButton from '$lib/shell/WriteButton.svelte';
   import StopDialog from '$lib/shell/StopDialog.svelte';
+  import Stage from '$lib/ui/Stage.svelte';
   import Loading from '$lib/ui/Loading.svelte';
   import Icon from '$lib/ui/Icon.svelte';
-  import { usd2 } from '$lib/format';
+  import StatusPill from '$lib/ui/StatusPill.svelte';
+  import type { Tool } from '$lib/ui/Rail.svelte';
+  import { usd, usd2, hhmm, when, short, num } from '$lib/format';
+  import { plain } from '$lib/words';
+  import '$lib/styles/screens/controls.css';
+
+  useScreen('controls');
+  type Part = { part: 'watch' | 'investigate' | 'propose'; label: string; help: string; paused: boolean; by: string | null; at: string | null; by_service: boolean };
+  type Controls = {
+    killed: boolean;
+    killed_at: string | null;
+    killed_by: string | null;
+    killed_by_service: boolean;
+    parts: Part[];
+    approval: { on: boolean; usd: number; by: string | null; at: string | null };
+    costs: { today_usd: number; daily_budget_usd: number; step: string; step_sentence: string; month_usd: number; avg_per_run_usd: number | null };
+    limits: { check_minutes: number; daily_ai_usd: number; expiry_hours: number; live_move_pct: number; live_sentence: string; max_proposal_usd: number; max_proposals_per_day: number; proposals_today: number; spent_today_usd: number; trading_account: string | null };
+  };
+  type LogRow = { at: string; who: string; you: boolean; part: string; what: string };
   const team = getTeam();
-  type Controls = { killed: boolean; parts: { part: string; paused: boolean }[]; costs: { today_usd: number; daily_budget_usd: number } };
-  const controls = new Resource(() => api<Controls>(team.path('controls')));
+  const ev = getEvidence();
+  const ctl = new Resource(() => api<Controls>(team.path('controls')));
+  const log = new Resource(() => api<LogRow[]>(team.path('controls/log')));
+
+  const NAME: Record<string, string> = { watch: 'Hourly checks', investigate: 'Looking into problems', propose: 'Proposing fixes' };
+  const DOES: Record<string, string> = {
+    watch: 'Reads your treasury and checks every rule, once an hour.',
+    investigate: 'When a rule is outside its limit, the agent checks prices, liquidity and holders.',
+    propose: 'The agent puts a fix in Squads for your signers to sign.'
+  };
+  const IFP: Record<string, string> = {
+    watch: 'Paused: no hourly checks. Readings go missing, not zero.',
+    investigate: 'Paused: a problem is noted, but nobody looks into it.',
+    propose: 'Paused: the agent writes its note but files no fix in Squads.'
+  };
+  const PART_OF: Record<string, string> = { watch: 'watch', investigate: 'investigate', propose: 'propose', everything: 'all', approval: 'budget', limits: 'budget' };
+
+  let tab = $state('switches');
+  let showLog = $state(false);
+  let logSel = $state<number | null>(null);
+  let all = $state(false);
   let stop = $state(false);
-  const paused = $derived((controls.data?.parts ?? []).filter((p) => p.paused).length);
-  const verdict = $derived(controls.loading ? ' ' : controls.error || (team.stopped || controls.data?.killed ? 'Everything is stopped. Nothing is checked or proposed.' : paused ? 'The agent is partly paused.' : 'The agent is on. It can propose fixes; it can never sign or move money.'));
+  let width = $state(800);
+  let err = $state('');
+  let busy = $state<string | null>(null);
+
+  const c = $derived(ctl.data);
+  const stopped = $derived(!!c?.killed && !c.killed_by_service);
+  const opPaused = $derived(!!c?.killed && c.killed_by_service);
+  const locked = $derived(!team.canWrite || !!c?.killed);
+  const lockWhy = $derived(stopped ? 'Resume first. Then each part can be switched again.' : opPaused ? 'Paused by the people who run Mandate. A member cannot undo this.' : 'Sign in with a wallet that can sign for this team to change it.');
+  const spent = $derived(c?.costs.today_usd ?? 0);
+  const cap = $derived(c?.costs.daily_budget_usd ?? c?.limits.daily_ai_usd ?? 0);
+  const pct = $derived(cap ? (spent / cap) * 100 : 0);
+  const step = $derived(pct >= 100 ? 'Off' : pct >= 97 ? 'Reporting only' : pct >= 90 ? 'Slower' : 'Normal');
+  const who = (by: string | null) => (!by ? '' : by === 'operator' ? 'the operator' : by === team.me?.subject ? 'you' : (team.treasury?.members.find((m) => m.address === by)?.label ?? short(by)));
+  function eff(p: Part) {
+    if (stopped) return { open: false, pill: { text: 'Stopped', kind: '' as const }, who: c?.killed_at ? `Stopped by ${who(c.killed_by) || 'a member'}, ${hhmm(c.killed_at)}` : 'Stopped' };
+    if (opPaused || p.by_service) return { open: false, pill: { text: 'Paused', kind: 'warn' as const }, who: 'Paused by the people who run Mandate' };
+    if (p.paused) return { open: false, pill: { text: 'Paused', kind: 'warn' as const }, who: p.by ? `Paused by ${who(p.by)}${p.at ? ', ' + when(p.at) : ''}` : 'Paused' };
+    if ((step === 'Reporting only' || step === 'Off') && p.part !== 'watch') return { open: false, pill: { text: 'Held until 00:00', kind: 'warn' as const }, who: "Today's money is spent. The switch stays on." };
+    return { open: true, pill: { text: 'Running', kind: 'ok' as const }, who: p.by && p.at ? `Turned on by ${who(p.by)}, ${when(p.at)}` : '' };
+  }
+  async function toggle(p: Part) {
+    if (locked) {
+      err = lockWhy;
+      return;
+    }
+    busy = p.part;
+    err = '';
+    try {
+      await api(team.path(`controls/${p.part}`), send('PUT', { paused: !p.paused }));
+      await Promise.all([ctl.reload(), log.reload()]);
+    } catch (e) {
+      err = e instanceof ApiError ? plain(e.sentence) : 'The switch did not change. Try again.';
+    } finally {
+      busy = null;
+    }
+  }
+
+  // spending and limits
+  let lim = $state<{ daily_ai_usd: number; max_proposals_per_day: number; max_proposal_usd: number; live_move_pct: number } | null>(null);
+  $effect(() => {
+    if (c && !lim) lim = { daily_ai_usd: c.limits.daily_ai_usd, max_proposals_per_day: c.limits.max_proposals_per_day, max_proposal_usd: c.limits.max_proposal_usd, live_move_pct: c.limits.live_move_pct };
+  });
+  let limMsg = $state('');
+  async function saveLimits() {
+    if (!lim) return;
+    busy = 'limits';
+    limMsg = '';
+    try {
+      await api(team.path('controls/limits'), send('PUT', lim));
+      await Promise.all([ctl.reload(), log.reload()]);
+      limMsg = 'Saved. Every member has been told.';
+    } catch (e) {
+      limMsg = e instanceof ApiError ? plain(e.sentence) : 'The limits were not saved. Try again.';
+    } finally {
+      busy = null;
+    }
+  }
+
+  const rows = $derived((log.data ?? []).slice(0, all ? undefined : 4));
+  const head = $derived.by(() => {
+    if (ctl.loading) return ' ';
+    if (ctl.error || !c) return ctl.error || 'The controls could not be read.';
+    if (stopped) return 'The agent is stopped. It does nothing until a member resumes it.';
+    if (opPaused) return 'The agent is paused by the people who run Mandate.';
+    if (step === 'Off') return 'The agent is off until 00:00. Today\'s money is spent.';
+    if (step === 'Reporting only') return 'The agent is on, reporting only, until 00:00.';
+    const shut = c.parts.filter((p) => p.paused);
+    if (!shut.length) return 'The agent is on. It can propose fixes; it can never sign or move money.';
+    if (shut.length === 3) return 'The agent is paused. All three parts are off.';
+    return `The agent is on, but ${shut.map((p) => NAME[p.part].toLowerCase()).join(' and ')} ${shut.length > 1 ? 'are' : 'is'} paused.`;
+  });
+  const tools = $derived<Tool[]>([
+    { id: 'log', label: 'Who changed what', key: 'L', icon: 'clock', show: true, pressed: showLog, onclick: () => { ev?.close(); showLog = !showLog; } }
+  ]);
+  function onkey(e: KeyboardEvent) {
+    if (['1', '2', '3'].includes(e.key) && c && tab === 'switches') {
+      toggle(c.parts[+e.key - 1]);
+      return true;
+    }
+  }
+  const W = $derived(Math.max(240, width));
+  const x = (p: number) => (Math.min(p, 100) / 100) * W;
+  const agent = $derived(team.treasury?.members.find((m) => m.is_agent) ?? null);
+  const agentOnly = $derived(!!team.treasury && !team.treasury.agent_permissions.some((p) => p === 'vote' || p === 'execute'));
 </script>
 
-<Screen title="Controls" {verdict} sub={controls.data ? `${usd2(controls.data.costs.today_usd)} of ${usd2(controls.data.costs.daily_budget_usd)} spent today.` : ''}>
-  {#snippet acts()}{#if !team.stopped && !team.isDemo}<WriteButton><button class="btn danger" onclick={() => (stop = true)}><Icon name="stop" />Stop everything</button></WriteButton>{/if}{/snippet}
-  {#if controls.loading}<section class="stage"><div class="stage-body"><Loading /></div></section>{:else}<Building what="The line from your treasury to Squads with its three switches, what the agent may spend, its key and the members." />{/if}
+<Screen
+  title="Controls"
+  sub={c && head.startsWith('The agent is on.') ? '' : 'It can propose fixes; it can never sign or move money.'}
+  panelKey={showLog ? 'log' + (logSel ?? '') : null}
+  panelTitle="Who changed what"
+  panel={showLog ? logPanel : undefined}
+  onclose={() => { showLog = false; logSel = null; }}
+>
+  {#snippet verdict()}{#if stopped}<span class="br">{head}</span>{:else}{head}{/if}{/snippet}
+  {#snippet acts()}{#if team.canWrite && !team.isDemo}{#if stopped}<StatusPill text="Stopped" date={hhmm(c?.killed_at)} />{:else}<button class="btn danger" onclick={() => (stop = true)}><Icon name="stop" />Stop everything</button>{/if}{/if}{/snippet}
+
+  <Stage tabs={[{ id: 'switches', label: 'On and off' }, { id: 'budget', label: 'Spending and limits' }, { id: 'key', label: "The agent's key" }, { id: 'members', label: 'Members' }]} bind:tab {tools} {onkey} label="Controls" foot="{team.treasury?.read_at ? `Last read from the chain ${hhmm(team.treasury.read_at)} · ` : ''}Times are UTC">
+    <div bind:clientWidth={width}>
+      {#if ctl.loading}<Loading rows={3} label="Reading the controls" />
+      {:else if !c}<p class="say">{ctl.error}</p>
+      {:else if tab === 'switches'}
+        <div class="spend">
+          <div class="spend-h"><span><span class="big">{usd2(spent)}</span><span class="of">of {usd2(cap)} spent today</span>{#if step !== 'Normal'}<StatusPill text={step} kind={step === 'Off' ? '' : 'warn'} />{/if}</span>{#if W >= 600}<span class="faint">Resets at 00:00</span>{/if}</div>
+          <svg viewBox="0 0 {W} 36" width={W} height="36" role="img" aria-label="Spent today {usd2(spent)} of {usd2(cap)}. Slows down at 90%, stops at 100%.">
+            <rect x="0" y="4" width={W} height="10" class="z-st" rx="5" /><rect x={x(90)} y="4" width={W - x(90)} height="10" class="z-wn" rx="5" />
+            <rect x="0" y="4" width={Math.max(10, x(pct))} height="10" class={pct >= 100 ? 'i-b' : pct >= 90 ? 'i-w' : 'i-a'} rx="5" />
+            <rect x={Math.round(x(90))} y="1" width="2" height="16" class="i-e" rx="1" />
+            <text x={Math.round(x(90)) - 8} y="32" text-anchor="end">{W < 600 ? 'Slows' : 'Slows down at 90%'}</text><text x={W} y="32" text-anchor="end">Stops</text>
+          </svg>
+        </div>
+        <div class="tray swl" role="list" aria-label="The three switches">
+          {#each c.parts as p, i (p.part)}
+            {@const e = eff(p)}
+            <div class="gc" role="listitem" class:hl={logSel != null && PART_OF[log.data?.[logSel]?.part ?? ''] === p.part}>
+              <span class="nm"><span class="num">{i + 1}</span>{NAME[p.part]}</span>
+              <button class="sw" role="switch" aria-checked={!p.paused} aria-label="{NAME[p.part]}, key {i + 1}" aria-keyshortcuts={String(i + 1)} title={locked ? lockWhy : IFP[p.part]} disabled={locked || busy === p.part} onclick={() => toggle(p)}></button>
+              <span class="does">{DOES[p.part]}</span>
+              <span class="st"><StatusPill text={e.pill.text} kind={e.pill.kind} />{#if e.who}<span>{e.who}</span>{/if}</span>
+            </div>
+          {/each}
+        </div>
+        {#if err}<p class="say" role="alert" style="color:var(--stamp);margin-top:10px">{err}</p>{/if}
+        <p class="pz"><Icon name="pause" />Pausing a part lets work already running finish. Nothing new starts until it is back on.</p>
+      {:else if tab === 'budget' && lim}
+        <div class="lims">
+          <label class="lrow"><span><b>Most the agent spends a day</b><small>It slows down at {usd2(lim.daily_ai_usd * 0.9)}, only reports from {usd2(lim.daily_ai_usd * 0.97)} and stops at {usd2(lim.daily_ai_usd)}. {usd2(spent)} spent today.</small></span><input class="inp" type="number" min="0.5" max="100" step="0.5" bind:value={lim.daily_ai_usd} disabled={locked} /></label>
+          <label class="lrow"><span><b>Fixes a day, at most</b><small>{c.limits.proposals_today} proposed today.</small></span><input class="inp" type="number" min="0" max="20" step="1" bind:value={lim.max_proposals_per_day} disabled={locked} /></label>
+          <label class="lrow"><span><b>Most one fix may sell</b><small>A larger sale is split into steps, one fix at a time.</small></span><input class="inp" type="number" min="0" step="1000" bind:value={lim.max_proposal_usd} disabled={locked} /></label>
+          <label class="lrow"><span><b>Check at once when a price moves</b><small>{plain(c.limits.live_sentence)}</small></span><input class="inp" type="number" min="0" max="100" step="0.5" bind:value={lim.live_move_pct} disabled={locked} /></label>
+          {#if !locked}<div style="display:flex;gap:12px;align-items:center;margin-top:12px"><button class="btn" disabled={busy === 'limits'} onclick={saveLimits}>{busy === 'limits' ? 'Saving' : 'Save the limits'}</button><span class="faint" aria-live="polite">{limMsg}</span></div>{:else}<p class="faint" style="margin-top:12px">{lockWhy}</p>{/if}
+          <dl class="kv" style="margin-top:16px"><dt>Spent this month</dt><dd>{usd2(c.costs.month_usd)}</dd>{#if c.costs.avg_per_run_usd != null}<dt>A problem looked into costs about</dt><dd>{usd2(c.costs.avg_per_run_usd)}</dd>{/if}<dt>Rules are checked</dt><dd>every {c.limits.check_minutes === 60 ? 'hour' : c.limits.check_minutes + ' minutes'}</dd><dt>A fix waits for signatures</dt><dd>{c.limits.expiry_hours} hours</dd></dl>
+        </div>
+      {:else if tab === 'key'}
+        {#if agent}
+          <div class="ksum"><dl class="kv"><dt>The agent's key</dt><dd class="addr">{short(agent.address)}</dd><dt>Allowed in Squads</dt><dd style={agentOnly ? '' : 'color:var(--stamp)'}>{agentOnly ? 'Propose only' : 'Propose, and more than it should'}</dd><dt>Read from the chain</dt><dd>{when(team.treasury?.read_at)}</dd></dl></div>
+          <p class="muted" style="margin-top:12px">{agentOnly ? 'The agent can put a fix up for signing. It can never approve or carry one out.' : 'Squads lets this key do more than propose. Mandate still only proposes with it. Remove the extra permissions in Squads.'} Mandate shows its address only, never the key.</p>
+        {:else}
+          <p class="say">The agent's key is not a member of your Squads yet, so the agent watches and writes notes. It proposes nothing.</p>
+        {/if}
+      {:else if tab === 'members' && team.treasury}
+        <table class="tbl"><thead><tr><th>Member</th><th>Wallet</th><th class="hide">Can approve</th></tr></thead><tbody>
+          {#each team.treasury.members.filter((m) => !m.is_agent) as m (m.address)}<tr><td>{m.label}{#if m.address === team.me?.subject} <StatusPill text="You" kind="pen" />{/if}</td><td><span class="addr">{short(m.address)}</span></td><td class="hide"><span class="tick {m.permissions.includes('vote') ? '' : 'no'}" role="img" aria-label={m.permissions.includes('vote') ? 'Yes' : 'No'}>{#if m.permissions.includes('vote')}<Icon name="check" />{/if}</span></td></tr>{/each}
+        </tbody></table>
+        {#if agent}<div class="agrow"><span><b>The agent</b> <span class="addr faint">{short(agent.address)}</span><br /><span class="muted">In your Squads to propose. It never signs in here.</span></span><StatusPill text="Propose only" kind="ink" /></div>{/if}
+      {/if}
+    </div>
+  </Stage>
+
+  <div class="below"><div class="two">
+    <section class="sheet" aria-label="What the agent can do"><div class="bar"><span>What the agent can do</span></div>
+      <table class="tbl"><tbody>
+        <tr><td>Check your rules every hour</td><td>{@render tick(true)}</td></tr>
+        <tr><td>Look into a problem and write a note</td><td>{@render tick(true)}</td></tr>
+        <tr><td>Propose a fix in Squads, {c?.limits.max_proposals_per_day ?? 2} a day at most</td><td>{@render tick(true)}</td></tr>
+        <tr><td>Sign a fix</td><td>{@render tick(false)}</td></tr>
+        <tr><td>Move money</td><td>{@render tick(false)}</td></tr>
+      </tbody></table></section>
+    <section class="sheet" aria-label="What Stop everything does"><div class="bar"><span>What Stop everything does</span></div><div class="pad">
+      <p class="say">All three parts stop at once, including work already running. A fix already in Squads stays there, and your signers can still act on it.</p>
+      <p class="muted" style="font-size:12px">It asks you to confirm first. Any member can resume, and every member is told who stopped it. Stop is also in the top bar on every page.</p></div></section>
+  </div></div>
 </Screen>
-{#if stop}<StopDialog {team} onclose={() => (stop = false)} />{/if}
+{#if stop}<StopDialog {team} onclose={() => { stop = false; ctl.reload(); log.reload(); }} />{/if}
+
+{#snippet tick(on: boolean)}<span class="tick {on ? '' : 'no'}" role="img" aria-label={on ? 'Yes' : 'No'}>{#if on}<Icon name="check" />{/if}</span>{/snippet}
+
+{#snippet logPanel()}
+  {#if logSel != null && log.data?.[logSel]}
+    {@const l = log.data[logSel]}
+    <div class="ksum"><p>{plain(l.what)}</p>{#if IFP[l.part]}<p class="muted">{IFP[l.part]}</p>{/if}<p class="faint">{l.who === 'Mandate' ? "Done by Mandate's code. No person was needed." : `${l.who}${l.you ? ' (you)' : ''}, ${when(l.at)}. Every member was told.`}</p></div>
+  {/if}
+  {#if log.loading}<div class="skel" style="height:120px"></div>
+  {:else if !rows.length}<p class="muted">Nobody has changed the controls yet. Every change is kept here, with who made it.</p>
+  {:else}
+    <div class="ledger">{#each rows as l, i (i)}<button class="lg pick" aria-pressed={logSel === i} onclick={() => (logSel = logSel === i ? null : i)}><span class="by {l.who === 'Mandate' ? 'cd' : 'pn'}">{l.who}{l.you ? ' (you)' : ''}</span><span class="at">{when(l.at)}</span><span class="tx">{plain(l.what).replace(/^Watch\b/, 'Hourly checks').replace(/^Investigate\b/, 'Looking into problems').replace(/^Propose\b/, 'Proposing fixes')}</span></button>{/each}</div>
+    {#if (log.data?.length ?? 0) > 4}<button class="link" onclick={() => (all = !all)}>{all ? 'Show the newest 4' : `Show all ${log.data?.length} changes`}</button>{/if}
+  {/if}
+{/snippet}

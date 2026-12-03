@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -230,7 +231,7 @@ func (s *Server) putControl(w http.ResponseWriter, r *http.Request, c Ctx) {
 		if *in.Paused {
 			word = "paused"
 		}
-		_, _ = s.Store.Emit(ctx, c.Team.ID, "switch_set", "control:"+part, partWord(part)+" is "+word+".")
+		s.emitControl(ctx, c, "control:"+part, partWord(part)+" is "+word+".")
 	case "approval":
 		var in struct {
 			On  *bool    `json:"on"`
@@ -244,7 +245,7 @@ func (s *Server) putControl(w http.ResponseWriter, r *http.Request, c Ctx) {
 			internalError(w, err)
 			return
 		}
-		_, _ = s.Store.Emit(ctx, c.Team.ID, "switch_set", "control:approval", "Approval before spending was changed.")
+		s.emitControl(ctx, c, "control:approval", "Approval before spending was changed.")
 	case "limits":
 		var in struct {
 			DailyAIUSD     *float64 `json:"daily_ai_usd"`
@@ -271,7 +272,7 @@ func (s *Server) putControl(w http.ResponseWriter, r *http.Request, c Ctx) {
 				internalError(w, err)
 				return false
 			}
-			_, _ = s.Store.Emit(ctx, c.Team.ID, "switch_set", "control:limits", sentence)
+			s.emitControl(ctx, c, "control:limits", sentence)
 			return true
 		}
 		if in.DailyAIUSD != nil && !set("daily_ai_usd", *in.DailyAIUSD, "The daily AI budget was changed.") {
@@ -364,6 +365,54 @@ func (s *Server) putKill(w http.ResponseWriter, r *http.Request, c Ctx) {
 	if !*in.On {
 		sentence = "Everything is resumed."
 	}
-	_, _ = s.Store.Emit(r.Context(), c.Team.ID, "switch_set", "control:everything", sentence)
+	s.emitControl(r.Context(), c, "control:everything", sentence)
 	s.getKill(w, r, c)
+}
+
+// emitControl records a change to the team's controls, naming who made it
+// in the ref ("control:watch by:<wallet>"), so "Who changed what" can say.
+func (s *Server) emitControl(ctx context.Context, c Ctx, ref, sentence string) {
+	_, _ = s.Store.Emit(ctx, c.Team.ID, "switch_set", ref+" by:"+by(c), sentence)
+}
+
+// getControlLog is GET /api/controls/log: who changed what, newest first.
+// Each row names the person by their label in the multisig ("Member 2"),
+// "the operator", or "Mandate" for changes the service made itself.
+func (s *Server) getControlLog(w http.ResponseWriter, r *http.Request, c Ctx) {
+	ctx := r.Context()
+	evs, err := s.Store.Events(ctx, c.Team.ID, -1, 300)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	labels := map[string]string{}
+	if t, err := s.Store.TreasuryOf(ctx, c.Team.ID); err == nil {
+		var ms []struct {
+			Address string `json:"address"`
+		}
+		_ = json.Unmarshal(t.Members, &ms)
+		for i, m := range ms {
+			labels[m.Address] = fmt.Sprintf("Member %d", i+1) // the same labels as GET /api/treasury
+		}
+	}
+	out := []map[string]any{}
+	for _, e := range evs {
+		if e.Kind != "switch_set" {
+			continue
+		}
+		ref, who, _ := strings.Cut(e.Ref, " by:")
+		part := strings.TrimPrefix(ref, "control:")
+		name := "Mandate"
+		switch {
+		case who == "operator":
+			name = "The operator"
+		case who != "":
+			name = labels[who]
+			if name == "" {
+				name = "A member"
+			}
+		}
+		out = append(out, map[string]any{"at": e.At, "who": name, "you": who != "" && who == c.Subject, "part": part, "what": e.Sentence})
+	}
+	writeJSON(w, http.StatusOK, out)
 }

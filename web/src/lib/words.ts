@@ -22,7 +22,7 @@ export const ruleNames: Record<string, string> = {
   authority_live: 'No one can mint or freeze',
   stable_peg_gap: 'Stablecoins hold their dollar'
 };
-export const ruleName = (l: Pick<Line, 'metric'>) => ruleNames[l.metric] ?? 'This rule';
+export const ruleName = (l: Pick<Line, 'metric'> & { name?: string }) => l.name ?? ruleNames[l.metric] ?? 'This rule';
 
 /** A problem is named by its rule: "Too much in one token (JUP)". */
 export const problemTitle = (l: Line, symbol?: string | null) => {

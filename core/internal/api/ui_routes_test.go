@@ -69,3 +69,30 @@ func TestToolFailedThen(t *testing.T) {
 		}
 	}
 }
+
+// "Who changed what" names who paused a part: the operator, or a member by
+// their label in the multisig ("A member" while the chain has not been read,
+// as for Team A here), and marks the caller's own changes.
+func TestControlLog(t *testing.T) {
+	f := setup(t)
+	if code, _ := f.do("PUT", "/api/controls/propose", `{"paused":true}`, nil, true); code != 200 {
+		t.Fatalf("pause: %d", code)
+	}
+	c := f.session(walletA)
+	if code, _ := f.do("PUT", "/api/t/"+itoa(int(f.teamA.ID))+"/controls/watch", `{"paused":true}`, c, false); code != 200 {
+		t.Fatalf("member pause: %d", code)
+	}
+	code, log := f.doList("/api/controls/log")
+	if code != 200 || len(log) == 0 || log[0]["who"] != "The operator" || log[0]["part"] != "propose" {
+		t.Fatalf("operator log: %d %v", code, log)
+	}
+	req := httptest.NewRequest("GET", "/api/t/"+itoa(int(f.teamA.ID))+"/controls/log", nil)
+	req.AddCookie(c)
+	rec := httptest.NewRecorder()
+	f.h.ServeHTTP(rec, req)
+	var mine []map[string]any
+	_ = json.Unmarshal(rec.Body.Bytes(), &mine)
+	if len(mine) != 1 || mine[0]["who"] != "A member" || mine[0]["you"] != true {
+		t.Fatalf("member log: %s", rec.Body.String())
+	}
+}

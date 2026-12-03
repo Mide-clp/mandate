@@ -44,13 +44,19 @@ export type Treasury = {
 
 export type Fact = { id: number; value: number | null; text_value: string | null; unit: string; display: string; label: string };
 
-export type Gauge = { breached: boolean; max: number; min: number; threshold: number; threshold_label: string; value: number | null };
+export type Gauge = { breached: boolean; max: number; min: number; threshold: number; threshold_label: string; value: number | null; kind?: 'at_most' | 'at_least' | 'limit' };
 export type Line = {
   id: number;
   line_id: string;
   number: number;
   metric: string;
-  op: 'gte' | 'lte';
+  name?: string;
+  since?: string | null;
+  checked_at?: string | null;
+  series?: (number | null)[];
+  min_hours?: number;
+  params?: Record<string, unknown>;
+  op: 'gte' | 'lte' | 'gt' | 'lt' | 'eq';
   threshold: number;
   unit: string;
   severity: string;
@@ -73,6 +79,11 @@ export type Lifecycle = {
 };
 export type Policy = {
   in_force_since: string | null;
+  series_to?: string | null;
+  next_check_at?: string | null;
+  monthly_burn_usd?: number | null;
+  stable_mints?: string[];
+  version?: number | null;
   last_check: { at: string; id: number; status: string; trigger: string } | null;
   lifecycle: Lifecycle | null;
   lines: Line[];
@@ -166,3 +177,30 @@ export type FactFull = {
 
 /** A stored answer, exactly as it arrived (GET /api/t/{team}/responses/{hash}). */
 export type StoredAnswer = { hash: string; source: string; endpoint: string; status: number; fetched_at: string; bytes: number; recorded: boolean; body: unknown; pruned: boolean };
+
+export type PlanFull = Plan & {
+  kind?: 'swap' | 'transfer' | string;
+  buy_symbol: string;
+  expected_out_usd?: number;
+  pool?: string;
+  pool_share?: number;
+  volume_share?: number;
+  price_impact_pct?: number;
+  step?: number;
+  refused_reason?: string | null;
+  fact_ids?: number[];
+};
+export type GuardCheck = { step: string; n: number; label: string; ok: boolean | null; reason: string | null; sentence: string; fact_ids: number[]; at: string | null };
+export type ProposalDetail = Proposal & {
+  reason: string;
+  if_ignored: string;
+  not_filed_reason: string | null;
+  evidence: Fact[];
+  plan: PlanFull | null;
+  checks: GuardCheck[];
+  events: { kind: string; actor: string; detail: Record<string, unknown>; at: string; sentence: string }[];
+  squads: { multisig: string; transaction_index: number | null; squads_url: string | null; explorer_url: string | null; signature: string | null };
+  lifecycle: Lifecycle | null;
+  outcome: unknown;
+};
+export type Activity = { id: number; kind: string; ref: string; sentence: string; at: string };
