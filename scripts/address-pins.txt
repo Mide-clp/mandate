@@ -99,3 +99,6 @@ TradingAccount1111111111111111111111111111111111
 TradingAccount11111111111111111111111111111
 TestGradeWaitsForAPriceThenGrades
 123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz
+# SPL Token and Token-2022 program ids (public programs; spike S3)
+TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA
+TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb
