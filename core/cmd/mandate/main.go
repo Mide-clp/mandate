@@ -73,12 +73,14 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	pool, err := db.ConnectTo(ctx, store.PublicPath(db.DSNFrom("MANDATE_DATABASE_URL", "MANDATE_PGPASSWORD_FILE")))
+	pool, err := db.ConnectWait(ctx, store.PublicPath(db.DSNFrom("MANDATE_DATABASE_URL", "MANDATE_PGPASSWORD_FILE")), time.Minute)
 	if err != nil {
 		log.Fatalf("%s: database: %v", app.Name, err)
 	}
 	defer pool.Close()
-	if _, err := db.MigrateWith(ctx, pool, db.Options{}, pmig.Folder, store.Folder); err != nil {
+	// Every pending migration at start; on a database that already has some,
+	// a snapshot goes to DATA_DIR/snapshots first.
+	if _, err := db.MigrateOnStart(ctx, pool, db.Options{}, pmig.Folder, store.Folder); err != nil {
 		log.Fatalf("%s: migrations: %v", app.Name, err)
 	}
 	st := store.New(pool)

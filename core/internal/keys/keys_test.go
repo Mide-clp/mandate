@@ -7,6 +7,7 @@ import (
 )
 
 func TestFileIsReadAtEachUseTrimmedAndEmptyIsAbsent(t *testing.T) {
+	noFolder(t)
 	dir := t.TempDir()
 	p := filepath.Join(dir, "k")
 	t.Setenv("MANDATE_GEMINI_API_KEY_FILE", p)
@@ -28,7 +29,14 @@ func TestFileIsReadAtEachUseTrimmedAndEmptyIsAbsent(t *testing.T) {
 	}
 }
 
+// noFolder keeps the tests off any keys folder in the environment.
+func noFolder(t *testing.T) {
+	t.Setenv("MANDATE_KEYS_DIR", "")
+	t.Setenv("KEYS_DIR", "")
+}
+
 func TestEnvFallback(t *testing.T) {
+	noFolder(t)
 	t.Setenv("MANDATE_COINGECKO_API_KEY_FILE", "")
 	t.Setenv("MANDATE_COINGECKO_API_KEY", " k ")
 	if Value(CoinGecko) != "k" {
@@ -37,6 +45,7 @@ func TestEnvFallback(t *testing.T) {
 }
 
 func TestKeysFolderAndEnsure(t *testing.T) {
+	noFolder(t)
 	dir := t.TempDir()
 	t.Setenv("MANDATE_KEYS_DIR", dir)
 	t.Setenv("MANDATE_MASTER_KEY_FILE", "")

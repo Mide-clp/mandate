@@ -5,7 +5,8 @@
 # live with no restart.
 #
 # Everything that matters is a bind mount under DATA_DIR (default ./data):
-#   postgres/  the database        app/  files the app writes (worker token)
+#   postgres/  the database        app/  files the app writes (worker token,
+#                                         snapshots taken before a migration)
 #   keys/      the keys folder, unless MANDATE_KEYS_DIR points elsewhere
 # so data survives `docker compose down -v` and rebuilds, and two clones
 # never share data. No named volume holds anything.
@@ -69,6 +70,8 @@ services:
       MANDATE_SOLANA_RPC_URL: ${MANDATE_SOLANA_RPC_URL:-}
       MANDATE_GEMINI_API_KEY: ${MANDATE_GEMINI_API_KEY:-}
       MANDATE_INTERNAL_TOKEN_FILE: /data/internal_token
+      # Files the app writes (pre-migration snapshots, the worker token).
+      DATA_DIR: /data
     volumes:
       - ${MANDATE_KEYS_DIR:-./data/keys}:/keys
       - ${DATA_DIR:-./data}/app:/data

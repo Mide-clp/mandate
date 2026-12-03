@@ -45,7 +45,12 @@ var FileNames = map[string]string{
 }
 
 // Dir is the keys folder, or "".
-func Dir() string { return strings.TrimSpace(os.Getenv("MANDATE_KEYS_DIR")) }
+func Dir() string {
+	if d := strings.TrimSpace(os.Getenv("MANDATE_KEYS_DIR")); d != "" {
+		return d
+	}
+	return strings.TrimSpace(os.Getenv("KEYS_DIR")) // the platform's name (datadir.KeysDir)
+}
 
 // Path is the file a secret is read from, or "": NAME_FILE when set, else
 // its file in the keys folder.

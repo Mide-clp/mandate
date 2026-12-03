@@ -7,7 +7,7 @@ TEST_DSN ?= postgres://postgres:test@127.0.0.1:$(TEST_PG_PORT)/mandate_test?sslm
 PLATFORM_REPO ?= ../longtail-platform
 PLATFORM_TAG ?= v0.3
 # The keys folder: MANDATE_KEYS_DIR from .env, else ./data/keys.
-KEYS_DIR ?= $(or $(shell sed -n 's/^MANDATE_KEYS_DIR=//p' .env 2>/dev/null),./data/keys)
+SCAN_KEYS ?= $(or $(shell sed -n 's/^MANDATE_KEYS_DIR=//p' .env 2>/dev/null),./data/keys)
 
 export COMPOSE_PROJECT_NAME
 
@@ -56,7 +56,7 @@ test-proposer:
 
 ## scan: no keys and no unreviewed wallet addresses in anything git would publish
 scan:
-	MANDATE_KEYS_DIR=$(KEYS_DIR) scripts/check-scan.sh
+	MANDATE_KEYS_DIR=$(SCAN_KEYS) scripts/check-scan.sh
 
 ## synth: rewrite fixtures/synthetic from the scenario in code
 synth:
@@ -65,7 +65,7 @@ synth:
 ## record: replace replay data with CoinGecko answers recorded today
 ## (needs the coingecko_api_key file), then scan them
 record:
-	cd core && MANDATE_COINGECKO_API_KEY_FILE=$(abspath $(KEYS_DIR))/coingecko_api_key go run ./cmd/record -out ../fixtures/recorded
+	cd core && MANDATE_COINGECKO_API_KEY_FILE=$(abspath $(SCAN_KEYS))/coingecko_api_key go run ./cmd/record -out ../fixtures/recorded
 	$(MAKE) scan
 
 ## platform-pull: take a tagged platform release (PLATFORM_TAG=v0.x)
