@@ -133,6 +133,7 @@ func main() {
 	loops.Go(ctx, "check", func(ctx context.Context) { checkLoop(ctx, st, runner, time.Duration(checkMinutes)*time.Minute) })
 	loops.Go(ctx, "sessions", guard.PruneLoop)
 	stn := api.UseRuns(ctx, srv, time.Minute) // investigations: routes and the station loop
+	api.UseProposals(ctx, srv, !replay, time.Minute)
 	standingSvc := &standing.Service{Store: st, CG: cgc, AIOn: func() bool { return keys.Has(keys.Gemini) }, AgentVersion: app.Slug + "/" + app.Version}
 	api.RegisterStanding(srv, standingSvc) // vault review, drafted policy, replayed cases
 	loops.Go(ctx, "review", func(ctx context.Context) { standingSvc.Loop(ctx, 5*time.Minute) })
