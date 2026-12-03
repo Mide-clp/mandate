@@ -114,7 +114,8 @@ func main() {
 			}
 			return keystore.DeriveKey(m, keystore.Info)
 		},
-		Mode: func(ctx context.Context) api.Mode { return mode(replay, dir, label) },
+		Mode:          func(ctx context.Context) api.Mode { return mode(replay, dir, label) },
+		InternalToken: func() string { return keys.Value(keys.Internal) },
 	}
 
 	if replay {

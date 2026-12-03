@@ -8,6 +8,7 @@ package api
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -56,7 +57,12 @@ type Server struct {
 	MaxTeamsPerWallet int
 	Now               func() time.Time
 
-	running sync.Map // team id → struct{}: a check is running
+	// InternalToken returns the worker's bearer token, read at each use.
+	InternalToken func() string
+
+	running        sync.Map // team id → struct{}: a check is running
+	publicRoutes   []func(*http.ServeMux)
+	internalRoutes []func(*http.ServeMux)
 }
 
 // Limits used by the routes (fair use, PRODUCT-PRINCIPLES).
@@ -279,7 +285,43 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/controls/{part}", s.write(s.putControl))
 	mux.HandleFunc("GET /api/kill", s.read(s.getKill))
 	mux.HandleFunc("PUT /api/kill", s.write(s.putKill))
-	return s.Guard.Middleware(mux)
+	for _, reg := range s.publicRoutes {
+		reg(mux)
+	}
+
+	internal := http.NewServeMux()
+	for _, reg := range s.internalRoutes {
+		reg(internal)
+	}
+	top := http.NewServeMux()
+	top.Handle("/internal/", s.internalAuth(internal))
+	top.Handle("/", s.Guard.Middleware(mux))
+	return top
+}
+
+// Route groups add their routes here (one file per group) before Handler
+// is called: AddPublic for /api routes behind the write guard, AddInternal
+// for the worker's /internal routes behind the internal token.
+func (s *Server) AddPublic(reg func(*http.ServeMux)) { s.publicRoutes = append(s.publicRoutes, reg) }
+func (s *Server) AddInternal(reg func(*http.ServeMux)) {
+	s.internalRoutes = append(s.internalRoutes, reg)
+}
+
+// internalAuth lets through the worker's bearer token, read from its key
+// file at each request; with no token set, every internal call is refused.
+func (s *Server) internalAuth(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		want := ""
+		if s.InternalToken != nil {
+			want = s.InternalToken()
+		}
+		got, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if want == "" || !ok || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
+			problem(w, http.StatusUnauthorized, "internal_only", "This route is for the worker.")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *Server) getMode(w http.ResponseWriter, r *http.Request) {
