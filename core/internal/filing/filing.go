@@ -17,6 +17,7 @@ package filing
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -137,6 +138,9 @@ func (f *Filer) FileReady(ctx context.Context, teamID int64) ([]Outcome, error) 
 	var out []Outcome
 	var errs []error
 	for _, rp := range plans {
+		if teamID == 0 && f.Store.IsFrozen(rp.TeamID) {
+			continue // the sample team's fix is its story's (internal/sample)
+		}
 		o, err := f.File(ctx, rp)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("breach %d: %w", rp.BreachID, err))
@@ -549,7 +553,7 @@ func (f *Filer) fileChecked(ctx context.Context, rp station.ReadyPlan, d *draft,
 		detail[k] = v
 	}
 	_ = f.Store.AddProposalEvent(ctx, rp.TeamID, id, "filed", "agent", detail)
-	sentence := fmt.Sprintf("Proposal %d is filed in Squads as transaction %d and waits for the signers.", id, index)
+	sentence := fmt.Sprintf("The agent proposed the fix in Squads as transaction %d. It waits for the signers.", index)
 	if err := f.Store.AddDecision(ctx, rp.TeamID, store.DecisionIn{BreachID: i64p(rp.BreachID), RunID: i64p(rp.RunID), ProposalID: &id,
 		Kind: "proposed", Sentence: sentence, Detail: map[string]any{"transaction_index": index}}); err != nil {
 		return Outcome{}, err
@@ -594,6 +598,9 @@ func (f *Filer) Poll(ctx context.Context, teamID int64) ([]Outcome, error) {
 	var out []Outcome
 	var errs []error
 	for _, p := range ps {
+		if teamID == 0 && f.Store.IsFrozen(p.TeamID) {
+			continue
+		}
 		o, err := f.PollOne(ctx, p)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("proposal %d: %w", p.ID, err))
@@ -648,6 +655,9 @@ func (f *Filer) PollOne(ctx context.Context, p store.ProposalRow) (Outcome, erro
 		out.Sentence = s
 		_, _ = f.Store.Emit(ctx, p.TeamID, "proposal", fmt.Sprintf("proposal:%d", p.ID), s)
 	}
+	if err := f.signatures(ctx, p, tr.Threshold, st.Approved); err != nil {
+		return out, err
+	}
 	counts := store.ProposalChain{Approvals: st.Approvals, Rejections: st.Rejections}
 	switch st.Status {
 	case "approved":
@@ -662,7 +672,7 @@ func (f *Filer) PollOne(ctx context.Context, p store.ProposalRow) (Outcome, erro
 		}
 		out.Status = "approved"
 		_ = f.Store.AddProposalEvent(ctx, p.TeamID, p.ID, "approved", "signer", map[string]any{"approvals": st.Approvals})
-		emit(fmt.Sprintf("Proposal %d is approved by %d signers and waits to be executed.", p.ID, st.Approvals))
+		emit(fmt.Sprintf("The fix is signed by %d of %d and waits to be carried out.", st.Approvals, tr.Threshold))
 		return out, breach("signed", "", "")
 	case "executed":
 		counts.Status, counts.ExecutedSignature = "executed", st.ExecutedSignature
@@ -672,11 +682,14 @@ func (f *Filer) PollOne(ctx context.Context, p store.ProposalRow) (Outcome, erro
 		}
 		out.Status = "executed"
 		detail := map[string]any{"approvals": st.Approvals}
+		if st.ExecutedBy != nil {
+			detail["by"] = *st.ExecutedBy
+		}
 		if st.ExecutedSignature != nil {
 			detail["signature"] = *st.ExecutedSignature
 		}
 		_ = f.Store.AddProposalEvent(ctx, p.TeamID, p.ID, "executed", "signer", detail)
-		emit(fmt.Sprintf("Proposal %d was executed by the signers.", p.ID))
+		emit("A signer carried out the fix in Squads.")
 		if err := breach("executed", "", ""); err != nil {
 			return out, err
 		}
@@ -697,6 +710,42 @@ func (f *Filer) PollOne(ctx context.Context, p store.ProposalRow) (Outcome, erro
 	}
 	_, err = f.Store.SetProposalChain(ctx, p.TeamID, p.ID, counts, tracked)
 	return out, err
+}
+
+// signatures records each signature Squads names that Mandate has not yet
+// seen, as a "signed" event with the signer and which signature it is
+// ("Signature 2 of 3"), at the time it was read. approved is the signers
+// in the order Squads lists them; an empty list (an older sidecar) records
+// nothing.
+func (f *Filer) signatures(ctx context.Context, p store.ProposalRow, threshold int, approved []string) error {
+	if len(approved) == 0 {
+		return nil
+	}
+	evs, err := f.Store.ProposalEvents(ctx, p.TeamID, p.ID)
+	if err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	for _, e := range evs {
+		var d struct {
+			Member string `json:"member"`
+		}
+		if e.Kind == "signed" && json.Unmarshal(e.Detail, &d) == nil && d.Member != "" {
+			seen[d.Member] = true
+		}
+	}
+	for _, m := range approved {
+		if seen[m] {
+			continue
+		}
+		seen[m] = true
+		n := len(seen)
+		if err := f.Store.AddProposalEvent(ctx, p.TeamID, p.ID, "signed", "signer", map[string]any{"member": m, "n": n, "of": threshold}); err != nil {
+			return err
+		}
+		_, _ = f.Store.Emit(ctx, p.TeamID, "proposal", fmt.Sprintf("proposal:%d", p.ID), fmt.Sprintf("Signature %d of %d on the fix is in.", n, threshold))
+	}
+	return nil
 }
 
 func stationOf(status string) string {
@@ -731,7 +780,7 @@ func (f *Filer) checkAgain(ctx context.Context, team store.Team, p store.Proposa
 		_ = f.Store.AddProposalEvent(ctx, p.TeamID, p.ID, "check_failed", "system", map[string]any{})
 		return fmt.Errorf("post-execution check: %w", err)
 	}
-	s := fmt.Sprintf("After proposal %d was executed the policy was checked again.", p.ID)
+	s := "The fix was carried out, so Mandate checked the rules again."
 	_ = f.Store.SetProposalOutcome(ctx, p.TeamID, p.ID, map[string]any{"sentence": s, "checked_at": f.now()})
 	_ = f.Store.AddProposalEvent(ctx, p.TeamID, p.ID, "checked_again", "system", map[string]any{})
 	out.Sentence = s

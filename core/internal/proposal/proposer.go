@@ -64,6 +64,11 @@ type StatusReply struct {
 	Approvals         int     `json:"approvals"`
 	Rejections        int     `json:"rejections"`
 	ExecutedSignature *string `json:"executed_signature"`
+	// Approved lists the members who approved, in Squads' order, when the
+	// sidecar reads them; each new one is recorded as a signature.
+	Approved []string `json:"approved,omitempty"`
+	// ExecutedBy is the member who carried it out, when the sidecar reads it.
+	ExecutedBy *string `json:"executed_by,omitempty"`
 }
 
 func (p *Proposer) client() *http.Client {
