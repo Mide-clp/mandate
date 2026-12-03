@@ -1,0 +1,4 @@
+{
+ "error": "Input and output mints are not allowed to be equal",
+ "errorCode": "CIRCULAR_ARBITRAGE_IS_DISABLED"
+}

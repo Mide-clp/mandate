@@ -1,0 +1,74 @@
+{
+ "inputMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+ "inAmount": "50000000000",
+ "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+ "outAmount": "11299622458",
+ "otherAmountThreshold": "11243124346",
+ "swapMode": "ExactIn",
+ "slippageBps": 50,
+ "platformFee": null,
+ "priceImpactPct": "0.0020594504710209688902425577",
+ "routePlan": [
+  {
+   "swapInfo": {
+    "ammKey": "FQf5SXcHVGy9CMDmCjTNYJQnfuYYU3JzeeDCarAp7NK1",
+    "label": "Meteora DLMM",
+    "inputMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+    "outputMint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+    "inAmount": "30500000000",
+    "outAmount": "77103194235",
+    "updateContextSlot": "477014730"
+   },
+   "percent": 61,
+   "bps": null
+  },
+  {
+   "swapInfo": {
+    "ammKey": "8rfx33uoGUvAUxUdwyQtZNy32VFZcSj1FCKN4Zw5eXii",
+    "label": "Manifest",
+    "inputMint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+    "outputMint": "So11111111111111111111111111111111111111112",
+    "inAmount": "77103194235",
+    "outAmount": "101240955300",
+    "updateContextSlot": "477029995"
+   },
+   "percent": 100,
+   "bps": null
+  },
+  {
+   "swapInfo": {
+    "ammKey": "CU8AvMxg4GXRFzL1BVYPWjuvkepje8wTy2WvMLNNdxJ6",
+    "label": "BisonFi",
+    "inputMint": "So11111111111111111111111111111111111111112",
+    "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "inAmount": "101240955300",
+    "outAmount": "6893439558",
+    "updateContextSlot": "477029996"
+   },
+   "percent": 100,
+   "bps": null
+  },
+  {
+   "swapInfo": {
+    "ammKey": "xAtb3kVTpTbuYsgepnAHsTK627DNBY8ZyKoUy4DEeTB",
+    "label": "Scorch",
+    "inputMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+    "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "inAmount": "19500000000",
+    "outAmount": "4406182900",
+    "updateContextSlot": "477029996"
+   },
+   "percent": 39,
+   "bps": null
+  }
+ ],
+ "contextSlot": 477029996,
+ "timeTaken": 0.012578161,
+ "swapUsdValue": "11293.160822856920508963262",
+ "longtailMarketQuoteReport": null,
+ "useIncurredSlippageForQuoting": null,
+ "useRewards": null,
+ "loadedLongtailToken": false,
+ "instructionVersion": null,
+ "transactionVersion": 0
+}

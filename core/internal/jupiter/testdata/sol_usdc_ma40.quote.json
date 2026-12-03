@@ -1,0 +1,48 @@
+{
+ "inputMint": "So11111111111111111111111111111111111111112",
+ "inAmount": "2000000000",
+ "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+ "outAmount": "136171250",
+ "otherAmountThreshold": "135490394",
+ "swapMode": "ExactIn",
+ "slippageBps": 50,
+ "platformFee": null,
+ "priceImpactPct": "0.0001105823162235000473753785",
+ "routePlan": [
+  {
+   "swapInfo": {
+    "ammKey": "79DEcJi7BMcBfEG6TjDdeUmVeEm9bZyb83YrEZLoJsPW",
+    "label": "BisonFi",
+    "inputMint": "So11111111111111111111111111111111111111112",
+    "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+    "inAmount": "2000000000",
+    "outAmount": "136309605",
+    "updateContextSlot": "477029998"
+   },
+   "percent": 100,
+   "bps": null
+  },
+  {
+   "swapInfo": {
+    "ammKey": "CpaTxVwSK26jgMdJNhhktNFhrsW1QDmpwoA6QJip2afu",
+    "label": "Deriverse",
+    "inputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+    "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "inAmount": "136309605",
+    "outAmount": "136171250",
+    "updateContextSlot": "477029994"
+   },
+   "percent": 100,
+   "bps": null
+  }
+ ],
+ "contextSlot": 477029998,
+ "timeTaken": 0.000529012,
+ "swapUsdValue": "136.1084323066534",
+ "longtailMarketQuoteReport": null,
+ "useIncurredSlippageForQuoting": null,
+ "useRewards": null,
+ "loadedLongtailToken": false,
+ "instructionVersion": null,
+ "transactionVersion": 0
+}

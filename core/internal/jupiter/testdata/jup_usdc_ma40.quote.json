@@ -1,0 +1,61 @@
+{
+ "inputMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+ "inAmount": "50000000000",
+ "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+ "outAmount": "11279625238",
+ "otherAmountThreshold": "11223227112",
+ "swapMode": "ExactIn",
+ "slippageBps": 50,
+ "platformFee": null,
+ "priceImpactPct": "0",
+ "routePlan": [
+  {
+   "swapInfo": {
+    "ammKey": "5TQBpWrAxuMQzU1vCN138a1fe6avH5hjjBajN2jFynJF",
+    "label": "Whirlpool",
+    "inputMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+    "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "inAmount": "1500000000",
+    "outAmount": "338131153",
+    "updateContextSlot": "477029981"
+   },
+   "percent": 3,
+   "bps": null
+  },
+  {
+   "swapInfo": {
+    "ammKey": "5fkUTDyQGgkf9RPNLoMPY3YsiDurX9YBrFBEBv9dZQZ6",
+    "label": "Scorch",
+    "inputMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+    "outputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+    "inAmount": "48500000000",
+    "outAmount": "10952703900",
+    "updateContextSlot": "477029991"
+   },
+   "percent": 97,
+   "bps": null
+  },
+  {
+   "swapInfo": {
+    "ammKey": "CpaTxVwSK26jgMdJNhhktNFhrsW1QDmpwoA6QJip2afu",
+    "label": "Deriverse",
+    "inputMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+    "outputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "inAmount": "10952703900",
+    "outAmount": "10941494085",
+    "updateContextSlot": "477029990"
+   },
+   "percent": 100,
+   "bps": null
+  }
+ ],
+ "contextSlot": 477029991,
+ "timeTaken": 0.007866452,
+ "swapUsdValue": "11273.175038171684004405682",
+ "longtailMarketQuoteReport": null,
+ "useIncurredSlippageForQuoting": null,
+ "useRewards": null,
+ "loadedLongtailToken": false,
+ "instructionVersion": null,
+ "transactionVersion": 0
+}
