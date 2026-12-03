@@ -1,18 +1,172 @@
-<!-- S07 Problems. Slice 1: the verdict from the open problems (rules outside their limit with a problem open). -->
+<!-- S07 Problems. Every problem as a clean row in one card, named by its rule ("One token too big (JUP)"): when it
+     was found, a slim track across the five stages (Found, Looked into, Fix waiting, Signed, Back within limit) and a
+     status pill. Open first. Choosing a row opens it in the panel (closed until then); Enter or a double click opens
+     the problem. Tabs All, Open and Ended; three filters in the tools row. Below: how the ended problems ended. -->
 <script lang="ts">
+  import { goto } from '$app/navigation';
+  import { api } from '$lib/api';
   import { getTeam } from '$lib/state/team.svelte';
+  import { Resource } from '$lib/state/resource.svelte';
+  import { useScreen } from '$lib/ui/screen.svelte';
   import Screen from '$lib/shell/Screen.svelte';
-  import Building from '$lib/shell/Building.svelte';
+  import Stage from '$lib/ui/Stage.svelte';
   import Loading from '$lib/ui/Loading.svelte';
   import Icon from '$lib/ui/Icon.svelte';
-  import { plural } from '$lib/format';
+  import StatusPill from '$lib/ui/StatusPill.svelte';
+  import Seats from '$lib/ui/Seats.svelte';
+  import Empty from '$lib/ui/Empty.svelte';
+  import Help from '$lib/ui/Help.svelte';
+  import type { Tool } from '$lib/ui/Rail.svelte';
+  import { day, hhmm, usd2, plural } from '$lib/format';
+  import { STAGES, pillOf, stepText, problemName, type Problem } from '$lib/problems';
+  import '$lib/styles/screens/cases.css';
+
+  useScreen('cases');
   const team = getTeam();
-  const open = $derived((team.policy?.lines ?? []).filter((l) => l.open_breach));
-  const waiting = $derived(team.proposals.some((p) => p.status === 'filed' || p.status === 'approved'));
-  const verdict = $derived(team.loading ? ' ' : open.length === 0 ? 'No open problems.' : open.length === 1 ? (waiting ? 'One open problem, waiting for a signature.' : 'One open problem. The agent is on it.') : `${plural(open.length, 'open problem', 'open problems')}.`);
+  const res = new Resource(() => api<Problem[]>(team.path('problems')));
+  const all = $derived(res.data ?? []);
+  const threshold = $derived(team.treasury?.threshold ?? 2);
+  const propOf = (p: Problem) => team.proposals.find((x) => x.id === p.proposal_id) ?? null;
+  const need = (p: Problem) => Math.max(0, (propOf(p)?.threshold ?? threshold) - (propOf(p)?.approvals ?? p.approvals ?? 0));
+  const withFix = (p: Problem) => !p.open && p.stage >= 3;
+  const FILTERS: Record<string, (p: Problem) => boolean> = { open: (p) => p.open, with: withFix, without: (p) => !p.open && !withFix(p) };
+  const FNAME: Record<string, string> = { open: 'open', with: 'ended with a fix to sign', without: 'ended without a fix' };
+
+  let tab = $state('all');
+  let f = $state<string | null>(null);
+  let sel = $state<number | null>(null);
+  let width = $state(800);
+  const desk = $derived(width >= 700);
+  const open = $derived(all.filter((p) => p.open));
+  const done = $derived(all.filter((p) => !p.open));
+  const vis = $derived(all.filter((p) => (tab === 'open' ? p.open : tab === 'ended' ? !p.open : true) && (!f || FILTERS[f](p))));
+  const groups = $derived(tab === 'all' ? ([['Open', vis.filter((p) => p.open)], ['Ended, newest first', vis.filter((p) => !p.open)]] as const) : ([[tab === 'open' ? 'Open' : 'Ended, newest first', vis]] as const));
+  const selP = $derived(vis.find((p) => p.id === sel) ?? null);
+  const href = (p: Problem) => (p.run_id ? `/t/${team.id}/cases/${p.run_id}` : null);
+  const title = (p: Problem) => problemName(p, p.symbol);
+  const found = (p: Problem) => day(p.opened_at);
+
+  const verdict = $derived.by(() => {
+    if (res.loading) return ' ';
+    if (res.error) return res.error;
+    if (!all.length) return 'No problems. Every rule has stayed inside its limit.';
+    if (!open.length) return 'No open problems. Every rule is inside its limit.';
+    const n = open.length === 1 ? 'One open problem' : `${plural(open.length, 'open problem', 'open problems')}`;
+    const w = open.filter((p) => pillOf(p).text === 'Waiting for a signature');
+    if (w.length) { const k = need(w[0]); return `${n}, waiting for ${k === 1 ? 'a signature' : k + ' signatures'}.`; }
+    if (open.length === 1) return `${n}. ${pillOf(open[0]).how.replace(/^Open\.\s*/, '')}`;
+    return `${n}.`;
+  });
+  function go(p: Problem | null) {
+    const h = p && href(p);
+    if (h) goto(h);
+  }
+  const tools = $derived<Tool[]>(
+    all.length
+      ? [
+          { id: 'open', label: 'Only open problems', key: '1', icon: 'clock', show: true, pressed: f === 'open', onclick: () => (f = f === 'open' ? null : 'open') },
+          { id: 'with', label: 'Ended with a fix to sign', key: '2', icon: 'pen', show: true, pressed: f === 'with', onclick: () => (f = f === 'with' ? null : 'with') },
+          { id: 'without', label: 'Ended without a fix', key: '3', icon: 'minus', show: true, pressed: f === 'without', onclick: () => (f = f === 'without' ? null : 'without') },
+          { id: 'look', label: 'Open the selected problem', key: 'E', icon: 'look', show: true, disabled: !selP || !href(selP), onclick: () => go(selP) }
+        ]
+      : []
+  );
+  function onkey(e: KeyboardEvent) {
+    if ((e.key === 'j' || e.key === 'k') && vis.length) {
+      const i = vis.findIndex((p) => p.id === sel);
+      const nx = Math.max(0, Math.min(vis.length - 1, i < 0 ? 0 : i + (e.key === 'j' ? 1 : -1)));
+      sel = vis[nx].id;
+      (document.querySelector(`.pr[data-p="${sel}"]`) as HTMLElement | null)?.focus();
+      return true;
+    }
+  }
+  function rowKey(e: KeyboardEvent, p: Problem) {
+    if (e.key === ' ') { sel = p.id; e.preventDefault(); }
+    if (e.key === 'Enter') { if (sel === p.id) go(p); else sel = p.id; e.preventDefault(); }
+  }
+  // the track: five stage dots on a thin line, green up to the stage reached, a marker where it stands or ended
+  const TW = $derived(desk ? 150 : Math.max(200, Math.floor(width - 64)));
+  function geo(p: Problem) {
+    const n = STAGES.length, k = Math.max(1, Math.min(5, p.stage)), gap = (TW - 14) / (n - 1);
+    const pill = pillOf(p, need(p));
+    const mk = p.open ? (pill.kind === 'pen' ? 'i-p breathe' : 'i-w') : ({ '': 'i-b', warn: 'i-w', ink: 'i-s', ok: 'i-a', pen: 'i-p' } as Record<string, string>)[pill.kind];
+    return { k, cx: (j: number) => 7 + j * gap, mk };
+  }
+  const ENDED_KINDS = ['Fixed', 'Rejected', 'Failed a check', 'Held', 'Declined', 'Fixed itself', 'Expired', 'Asked the signers', 'Failed', 'Skipped', 'Not sent to Squads'];
+  const endRows = $derived(ENDED_KINDS.map((k) => done.filter((p) => pillOf(p).text === k)).filter((l) => l.length));
+  const sum = (l: Problem[]) => l.reduce((a, p) => a + (p.cost_usd ?? 0), 0);
 </script>
 
-<Screen title="Problems" {verdict} sub={open.length ? '' : 'A problem opens when a rule stays outside its limit for the checks it asks for.'}>
-  {#snippet acts()}{#if open.length === 1 && open[0].open_breach?.run_id}<a class="btn" href="/t/{team.id}/cases/{open[0].open_breach.run_id}">Open it<Icon name="right" /></a>{/if}{/snippet}
-  {#if team.loading}<section class="stage"><div class="stage-body"><Loading /></div></section>{:else}<Building what="Every problem in one card, each with its 11-step track and where it stands." />{/if}
+<Screen title="Problems" {verdict} panelKey={selP ? String(selP.id) : null} panelTitle={selP ? title(selP) : 'Problem'} panel={selP ? panelBody : undefined} onclose={() => (sel = null)}>
+  {#snippet acts()}{#if open.length === 1 && href(open[0])}<a class="btn" href={href(open[0])}>Open it<Icon name="right" /></a>{:else if !res.loading && !all.length}<a class="btn" href="/guide">See how it works<Icon name="right" /></a>{/if}{/snippet}
+  <Stage tabs={all.length ? [{ id: 'all', label: `All (${all.length})` }, { id: 'open', label: `Open (${open.length})` }, { id: 'ended', label: `Ended (${done.length})` }] : []} bind:tab {tools} {onkey} label="Problems" foot="{team.policy?.lines[0]?.checked_at ? `Checked ${hhmm(team.policy.lines[0].checked_at)} · ` : ''}Times are UTC · Data by CoinGecko API">
+    <div bind:clientWidth={width}>
+      {#if res.loading}<Loading rows={5} label="Loading the problems" />
+      {:else if res.error}<p class="say">{res.error}</p>
+      {:else if !all.length}
+        <div class="first-c"><Empty title="Nothing is outside its limit, so there is nothing to fix." body="When a rule goes outside its limit on enough hourly checks in a row, a problem opens here. The agent looks into it and can propose a fix. It can never sign one." /></div>
+      {:else if !vis.length}
+        <div class="empty" style="padding:8px 0 16px"><h2>No problem is {[tab !== 'all' ? (tab === 'open' ? 'open' : 'ended') : null, f ? FNAME[f] : null].filter(Boolean).join(' and ')}.</h2>
+          <p class="say muted">The tab and the filter together match none of the {all.length} problems.</p>
+          <button class="btn alt" onclick={() => { f = null; tab = 'all'; }}>Show all problems</button></div>
+      {:else}
+        <div class="plist">
+          {#if desk}<div class="pr ph" role="presentation"><span>Problem<Help label="Problem" /></span><span>Stage reached<Help label="Stage reached" /></span><span>Status<Help label="Status" /></span><span></span></div>{/if}
+          {#each groups as g (g[0])}
+            {#if g[1].length}
+              <div class="pgrp">{g[0]} <span>{g[1].length}</span></div>
+              {#each g[1] as p, i (p.id)}
+                {@const pl = pillOf(p, need(p))}
+                {@const t = geo(p)}
+                <div class="pr pick" role="button" tabindex="0" data-p={p.id} aria-pressed={sel === p.id} aria-label="{title(p)}, found {found(p)}. {stepText(p)}. {pl.how}" onclick={() => (sel = p.id)} ondblclick={() => go(p)} onkeydown={(e) => rowKey(e, p)}>
+                  <div class="pt"><b>{title(p)}</b><span>Found {found(p)}</span></div>
+                  <div class="pg">
+                    <svg viewBox="0 0 {TW} 22" width={TW} height="22" aria-hidden="true">
+                      <rect x="7" y="9" width={TW - 14} height="4" rx="2" class="z-st" />
+                      <rect x="7" y="9" width={(t.cx(t.k - 1) - 7).toFixed(1)} height="4" rx="2" class="i-a fill-in" style="--i:{i}" />
+                      {#each STAGES as _, j (j)}{#if j !== t.k - 1}<circle cx={t.cx(j).toFixed(1)} cy="11" r="3.5" class={j < t.k - 1 ? 'i-a' : 'z-fd'} style={j < t.k - 1 ? '' : 'stroke:var(--rule);stroke-width:1.5'} />{/if}{/each}
+                      <circle cx={t.cx(t.k - 1).toFixed(1)} cy="11" r="7" class={t.mk} /><circle cx={t.cx(t.k - 1).toFixed(1)} cy="11" r="3" class="z-fd" />
+                    </svg>
+                    <span>{stepText(p)}</span>
+                  </div>
+                  <div class="ps"><StatusPill text={desk ? pl.text : (pl.short ?? pl.text)} kind={pl.kind} icon={pl.icon} /></div>
+                  <span class="cv"><Icon name="right" /></span>
+                </div>
+              {/each}
+            {/if}
+          {/each}
+        </div>
+      {/if}
+    </div>
+  </Stage>
+
+  {#if done.length}
+    <div class="below"><div class="ends">
+      <section class="sheet" aria-label="How problems ended"><div class="bar"><span>How the {done.length} ended problems ended<Help label="How the {done.length} ended problems ended" /></span></div>
+        <table class="tbl"><thead><tr><th>Ended<Help label="Ended" /></th><th>What that means<Help label="What that means" /></th><th>Found on<Help label="Found on" /></th><th class="num">AI cost<Help label="AI cost" /></th></tr></thead><tbody>
+          {#each endRows as l (l[0].id)}{@const pl = pillOf(l[0])}<tr><td><StatusPill text={pl.text} kind={pl.kind} icon={pl.icon} /></td><td class="muted">{pl.how}</td><td style="white-space:nowrap">{#each l as p, k (p.id)}{k ? ', ' : ''}{#if href(p)}<a href={href(p)}>{day(p.opened_at)}</a>{:else}{day(p.opened_at)}{/if}{/each}</td><td class="num">{usd2(sum(l))}</td></tr>{/each}
+        </tbody></table></section>
+      <section class="sheet" aria-label="In short"><div class="bar"><span>In short<Help label="In short" /></span></div><div class="pad" style="display:grid;gap:10px">
+        <p class="say">{plural(all.length, 'problem', 'problems')} so far. {done.filter(withFix).length} of the {done.length} that ended reached a fix to sign: people signed {done.filter((p) => p.ending === 'fixed' || (!p.ending && p.stage >= 4)).length} and rejected {done.filter((p) => p.ending === 'rejected').length}.</p>
+        <p class="say muted">Looking into them cost {usd2(sum(done))} of AI time in all.</p><div><a class="btn alt" href="/t/{team.id}/record">Did the fixes hold up?</a></div></div></section>
+    </div></div>
+  {/if}
 </Screen>
+
+{#snippet panelBody()}
+  {#if selP}
+    {@const pl = pillOf(selP, need(selP))}
+    {@const prop = propOf(selP)}
+    <div><p class="say" style="font-size:17px;line-height:1.35;font-weight:600">{title(selP)}</p><div style="margin-top:8px"><StatusPill text={pl.text} kind={pl.kind} icon={pl.icon} /></div></div>
+    <p class="say">{pl.how}</p>
+    {#if prop && (prop.status === 'filed' || prop.status === 'approved')}
+      <div class="sigbox"><div class="lab">Signatures in Squads<Help label="Signatures in Squads" /></div><p><Seats signed={prop.approvals} need={prop.threshold} /><span>{prop.approvals} of {prop.threshold} so far.{prop.expires_at ? ` Expires ${day(prop.expires_at)}, ${hhmm(prop.expires_at)}.` : ''}</span></p></div>
+    {/if}
+    <dl class="kv"><dt>Found<Help label="Found" /></dt><dd>{found(selP)}</dd><dt>Got to<Help label="Got to" /></dt><dd>{stepText(selP)}</dd>{#if selP.closed_at}<dt>Ended</dt><dd>{day(selP.closed_at)}, {hhmm(selP.closed_at)}</dd>{/if}<dt>AI cost<Help label="AI cost" /></dt><dd>{usd2(selP.cost_usd)}</dd></dl>
+    {#if href(selP)}
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href={href(selP)}>See the problem<Icon name="right" /></a>{#if selP.proposal_id}<a class="btn alt" href="{href(selP)}/proposal">{pl.text === 'Waiting for a signature' ? 'See the fix to sign' : pl.text === 'Failed a check' ? 'See the failed check' : 'See the fix'}</a>{/if}</div>
+    {:else}
+      <p class="muted" style="font-size:13px">This one fixed itself before the agent looked into it, so there is no note or fix to open.</p>
+    {/if}
+  {/if}
+{/snippet}

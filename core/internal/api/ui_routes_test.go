@@ -96,3 +96,36 @@ func TestControlLog(t *testing.T) {
 		t.Fatalf("member log: %s", rec.Body.String())
 	}
 }
+
+// TestProblems lists the demo team's broken rule by name, open, at the stage
+// the agent's look reached, with the run that looked into it; another team
+// sees none of it.
+func TestProblems(t *testing.T) {
+	f := runsSetup(t)
+	_, runID, _ := f.claimed()
+	list := func(team int64) []map[string]any {
+		req := httptest.NewRequest("GET", "/api/t/"+itoa(int(team))+"/problems", nil)
+		req.Header.Set("Authorization", "Bearer test-operator-token-not-a-secret")
+		rec := httptest.NewRecorder()
+		f.h.ServeHTTP(rec, req)
+		if rec.Code != 200 {
+			t.Fatalf("problems: %d %s", rec.Code, rec.Body.String())
+		}
+		var out []map[string]any
+		_ = json.Unmarshal(rec.Body.Bytes(), &out)
+		return out
+	}
+	ps := list(f.demo.ID)
+	if len(ps) != 1 || ps[0]["name"] != "One token too big" || ps[0]["open"] != true || num(ps[0]["run_id"]) != runID || ps[0]["ending"] != nil {
+		t.Fatalf("problems: %v", ps)
+	}
+	if s := num(ps[0]["stage"]); s < 1 || s > 2 {
+		t.Fatalf("stage %d before a fix", s)
+	}
+	if len(list(f.other.ID)) != 0 {
+		t.Fatal("another team sees the demo team's problems")
+	}
+	if stageOf("proposed") != 3 || stageOf("executed") != 4 || stageOf("checked_again") != 5 || stageOf("breached") != 1 {
+		t.Fatal("stages")
+	}
+}

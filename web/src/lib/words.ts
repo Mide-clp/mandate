@@ -11,7 +11,7 @@ export const problemOf: Record<string, string> = {
   stable_peg_gap: 'a stablecoin off its dollar'
 };
 
-export const problemWords = (l: Line) => problemOf[l.metric] ?? 'a rule is outside its limit';
+export const problemWords = (l: Pick<Line, 'metric'>) => problemOf[l.metric] ?? 'a rule is outside its limit';
 
 /** A rule's name, as the design names rules: never a number or a section sign. */
 export const ruleNames: Record<string, string> = {
@@ -25,7 +25,7 @@ export const ruleNames: Record<string, string> = {
 export const ruleName = (l: Pick<Line, 'metric'> & { name?: string }) => l.name ?? ruleNames[l.metric] ?? 'This rule';
 
 /** A problem is named by its rule: "Too much in one token (JUP)". */
-export const problemTitle = (l: Line, symbol?: string | null) => {
+export const problemTitle = (l: Pick<Line, 'metric'>, symbol?: string | null) => {
   const w = problemWords(l);
   return w.charAt(0).toUpperCase() + w.slice(1) + (symbol ? ` (${symbol})` : '');
 };

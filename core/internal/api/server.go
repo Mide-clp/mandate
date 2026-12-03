@@ -290,6 +290,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/events", s.read(s.getEvents))
 	mux.HandleFunc("GET /api/controls", s.read(s.getControls))
 	mux.HandleFunc("GET /api/controls/log", s.read(s.getControlLog))
+	mux.HandleFunc("GET /api/problems", s.read(s.getProblems))
 	mux.HandleFunc("PUT /api/controls/{part}", s.write(s.putControl))
 	mux.HandleFunc("GET /api/kill", s.read(s.getKill))
 	mux.HandleFunc("PUT /api/kill", s.write(s.putKill))
