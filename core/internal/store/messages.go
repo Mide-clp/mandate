@@ -69,20 +69,16 @@ func (s *Store) FireMessage(ctx context.Context, teamID int64, kind messages.Kin
 	return fired, err
 }
 
-type execer interface {
-	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
-}
-
-// insertMessage writes a message row and announces it on the team's stream.
-func insertMessage(ctx context.Context, q execer, teamID int64, kind, ref, sentence, link string, at time.Time) error {
+// insertMessage writes a message row and announces it on the team's stream,
+// inside tx.
+func insertMessage(ctx context.Context, tx pgx.Tx, teamID int64, kind, ref, sentence, link string, at time.Time) error {
 	var id int64
-	if err := q.QueryRow(ctx, `insert into mandate.message (team_id, kind, ref, sentence, link, at) values ($1, $2, $3, $4, $5, $6) returning id`,
+	if err := tx.QueryRow(ctx, `insert into mandate.message (team_id, kind, ref, sentence, link, at) values ($1, $2, $3, $4, $5, $6) returning id`,
 		teamID, kind, ref, sentence, link, at).Scan(&id); err != nil {
 		return err
 	}
-	var ev int64
-	return q.QueryRow(ctx, `insert into mandate.event (team_id, kind, ref, sentence) values ($1, $2, $3, $4) returning id`,
-		teamID, MessageEvent, fmt.Sprintf("message:%d", id), sentence).Scan(&ev)
+	_, err := insertEvent(ctx, tx, teamID, MessageEvent, fmt.Sprintf("message:%d", id), sentence)
+	return err
 }
 
 // Messages lists a team's messages, newest first, and how many are unread.

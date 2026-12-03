@@ -251,7 +251,26 @@ func partWord(p string) string {
 // Emit appends an event to the team's live stream and returns its id.
 func (s *Store) Emit(ctx context.Context, teamID int64, kind, ref, sentence string) (int64, error) {
 	var id int64
-	err := s.Pool.QueryRow(ctx, `insert into mandate.event (team_id, kind, ref, sentence) values ($1, $2, $3, $4) returning id`,
+	err := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		var err error
+		id, err = insertEvent(ctx, tx, teamID, kind, ref, sentence)
+		return err
+	})
+	return id, err
+}
+
+// insertEvent writes one event inside tx. Writers take turns under a
+// transaction-scoped advisory lock so event ids commit in the order they are
+// handed out: a stream reader whose cursor is at id N never later finds a
+// committed event below N (the platform's stream.PGStore does the same since
+// v0.7). The two-int lock form keeps clear of the migration runner's lock
+// and of the platform's stream lock.
+func insertEvent(ctx context.Context, tx pgx.Tx, teamID int64, kind, ref, sentence string) (int64, error) {
+	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtext('mandate.event'), 0)`); err != nil {
+		return 0, err
+	}
+	var id int64
+	err := tx.QueryRow(ctx, `insert into mandate.event (team_id, kind, ref, sentence) values ($1, $2, $3, $4) returning id`,
 		nz(teamID), kind, ref, sentence).Scan(&id)
 	return id, err
 }
