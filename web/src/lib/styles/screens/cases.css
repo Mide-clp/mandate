@@ -37,3 +37,14 @@ body[data-screen='cases'] .pr .cv { display: none; }
 body[data-screen='cases'] .pgrp { padding: 12px 12px 6px; }
 body[data-screen='cases'] .ends { grid-template-columns: minmax(0, 1fr); }
 }
+/* On a phone the closed-problems table stacks: the pill and the cost, then what it means, then when (it was clipped) */
+@media (max-width: 1023px) {
+  body[data-screen='cases'] .ends-t thead { display: none; }
+  body[data-screen='cases'] .ends-t tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 12px 14px; align-items: center; }
+  body[data-screen='cases'] .ends-t tr + tr { border-top: 1px solid var(--rule); }
+  body[data-screen='cases'] .ends-t td { display: block; padding: 0 !important; border: 0; }
+  body[data-screen='cases'] .ends-t td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  body[data-screen='cases'] .ends-t td:nth-child(3) { grid-column: 1 / -1; grid-row: 3; font-size: 13px; color: var(--ink-soft); }
+  body[data-screen='cases'] .ends-t td:nth-child(3)::before { content: 'Found on '; }
+  body[data-screen='cases'] .ends-t td:nth-child(4)::before { content: 'AI cost '; color: var(--ink-faint); font-size: 13px; }
+}

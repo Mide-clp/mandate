@@ -143,7 +143,7 @@
   {#if done.length}
     <div class="below"><div class="ends">
       <section class="sheet" aria-label="How problems ended"><div class="bar"><span>How the {done.length} closed problems ended<Help label="How the {done.length} ended problems ended" /></span></div>
-        <table class="tbl"><thead><tr><th>How it ended<Help label="Ended" /></th><th>What that means<Help label="What that means" /></th><th>Found on<Help label="Found on" /></th><th class="num">AI cost<Help label="AI cost" /></th></tr></thead><tbody>
+        <table class="tbl ends-t"><thead><tr><th>How it ended<Help label="Ended" /></th><th>What that means<Help label="What that means" /></th><th>Found on<Help label="Found on" /></th><th class="num">AI cost<Help label="AI cost" /></th></tr></thead><tbody>
           {#each endRows as l (l[0].id)}{@const pl = endOf(l[0])}<tr><td><StatusPill text={pl.text} kind={pl.kind} icon={pl.icon} /></td><td class="muted">{pl.how}</td><td style="white-space:nowrap">{#each l as p, k (p.id)}{k ? ', ' : ''}{#if href(p)}<a href={href(p)}>{day(p.opened_at)}</a>{:else}{day(p.opened_at)}{/if}{/each}</td><td class="num">{usd2(sum(l))}</td></tr>{/each}
         </tbody></table></section>
       <section class="sheet" aria-label="In short"><div class="bar"><span>In short<Help label="In short" /></span></div><div class="pad" style="display:grid;gap:10px">

@@ -73,11 +73,11 @@
         <div class="empty" style="padding:8px 0;max-width:62ch"><div class="lab">Each fix</div><h2>{fixes.length ? 'No fix has reached 7 days yet.' : 'No fixes yet.'}</h2><p class="say muted">Each time Mandate proposes a fix, it keeps what the rule would have read had nobody acted, and after 7 and 30 days compares the two.</p><p class="muted">Practice runs, on the next tab, show how the agent chooses on past markets.</p></div>
       {/if}
       {#if fixes.length}
-        <table class="tbl adv"><thead><tr><th>Rule<Help label="Rule" /></th><th class="c-when">Date<Help label="Date" /></th><th>What was done<Help label="What was done" /></th><th>Result at 7 days<Help label="After 7 days" /></th><th class="c-30">Result at 30 days<Help label="After 30 days" /></th></tr></thead><tbody>
+        <table class="tbl adv" class:r30={range === 30}><thead><tr><th>Rule<Help label="Rule" /></th><th class="c-when">Date<Help label="Date" /></th><th>What was done<Help label="What was done" /></th><th>Result at 7 days<Help label="After 7 days" /></th><th class="c-30">Result at 30 days<Help label="After 30 days" /></th></tr></thead><tbody>
           {#each fixes as f (f.runId)}
             {@const g7 = grade(f.gs.find((g) => g.horizon_days === 7))}
             {@const g30 = grade(f.gs.find((g) => g.horizon_days === 30))}
-            <tr class:cur={(range === 7 ? g7 : g30).text !== 'n/a'}><td class="c-pr"><b><a href="/t/{team.id}/cases/{f.runId}">{f.name}</a></b></td><td class="c-when">{day(f.when)}</td><td class="did">{did(f.r)}</td><td><StatusPill text={g7.text} kind={g7.kind} help={false} /></td><td class="c-30"><StatusPill text={g30.text} kind={g30.kind} help={false} /></td></tr>
+            <tr class:cur={(range === 7 ? g7 : g30).text !== 'n/a'}><td class="c-pr"><b><a href="/t/{team.id}/cases/{f.runId}">{f.name}</a></b></td><td class="c-when">{day(f.when)}</td><td class="did">{did(f.r)}</td><td class="c-7"><StatusPill text={g7.text} kind={g7.kind} help={false} /></td><td class="c-30"><StatusPill text={g30.text} kind={g30.kind} help={false} /></td></tr>
           {/each}
         </tbody></table>
         {#each fixes as f (f.runId)}{#each f.gs.filter((g) => g.horizon_days === range && g.status !== 'due') as g (g.id)}<p class="say" style="margin-top:12px"><b>{f.name}, {day(f.when)}.</b> {plain(g.sentence)}</p>{/each}{/each}

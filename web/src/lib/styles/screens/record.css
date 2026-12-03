@@ -58,3 +58,13 @@ body[data-screen='record'] .two { grid-template-columns: minmax(0, 1fr); }
 body[data-screen='record'] .dec .c-case { display: none; }
 body[data-screen='record'] .dec .p svg { display: none; }
 }
+/* On a phone each fix stacks: the rule and the result for the chosen range, then what was done (the table was clipped) */
+@media (max-width: 1023px) {
+  body[data-screen='record'] .adv thead { display: none; }
+  body[data-screen='record'] .adv tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 12px; align-items: center; }
+  body[data-screen='record'] .adv tr + tr { border-top: 1px solid var(--rule); }
+  body[data-screen='record'] .adv td { display: block; height: auto; padding: 0 !important; border: 0; }
+  body[data-screen='record'] .adv .did { grid-column: 1 / -1; grid-row: 2; min-width: 0; font-size: 13px; color: var(--ink-soft); }
+  body[data-screen='record'] .adv.r30 .c-30 { display: block; }
+  body[data-screen='record'] .adv.r30 .c-7 { display: none; }
+}
