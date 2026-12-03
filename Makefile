@@ -6,7 +6,8 @@ TEST_PG ?= mandate-testpg
 TEST_DSN ?= postgres://postgres:test@127.0.0.1:$(TEST_PG_PORT)/mandate_test?sslmode=disable
 PLATFORM_REPO ?= ../longtail-platform
 PLATFORM_TAG ?= v0.3
-KEYS_DIR ?= ../../.keys
+# The keys folder: MANDATE_KEYS_DIR from .env, else ./data/keys.
+KEYS_DIR ?= $(or $(shell sed -n 's/^MANDATE_KEYS_DIR=//p' .env 2>/dev/null),./data/keys)
 
 export COMPOSE_PROJECT_NAME
 

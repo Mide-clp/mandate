@@ -1,6 +1,7 @@
 // Command mandate is the core server: the API, the hourly check loop and,
 // with no CoinGecko key, replay mode on the fixture set with a seeded demo
-// team. Keys are read from MANDATE_<NAME>_FILE at each use (internal/keys).
+// team. Keys are read at each use from the keys folder, a MANDATE_<NAME>_FILE
+// or a variable (internal/keys); adding one switches to live with no restart.
 package main
 
 import (
@@ -81,6 +82,7 @@ func main() {
 		log.Fatalf("%s: migrations: %v", app.Name, err)
 	}
 	st := store.New(pool)
+	makeKeys()
 	if _, err := st.SeedModelPolicy(ctx, models.Default()); err != nil {
 		log.Fatalf("%s: model policy: %v", app.Name, err)
 	}
@@ -88,13 +90,11 @@ func main() {
 	dir, label := fixturesDir()
 	cgKey := func() string { return keys.Value(keys.CoinGecko) }
 	cgc := cg.New(cgKey, dir, st)
-	replay := cgc.Replaying()
-	var chain chainread.Reader
-	if replay {
-		chain = &chainread.Replay{Dir: dir}
-	} else {
-		chain = &chainread.Live{URLFn: func() string { return keys.Value(keys.SolanaRPC) }}
-	}
+	replaying := cgc.Replaying // decided at each call: a key added later goes live
+	chain := &chainread.Switch{Replay: &chainread.Replay{Dir: dir}, UseReplay: replaying,
+		Live: &chainread.Live{URLFn: func() string { return keys.Value(keys.SolanaRPC) }}}
+	demo := demoSetting()
+	st.HideDemo = func() bool { return demo == "off" || (demo == "auto" && !replaying()) }
 	checkMinutes := envInt("CHECK_MINUTES", 60)
 	runner := &check.Runner{Store: st, Chain: chain, CG: cgc, AgentFor: st.AgentPub,
 		Window: time.Duration(checkMinutes) * time.Minute, BreachBudgetUSD: 1.50}
@@ -122,20 +122,21 @@ func main() {
 			}
 			return keystore.DeriveKey(m, keystore.Info)
 		},
-		Mode:           func(ctx context.Context) api.Mode { return mode(replay, dir, label) },
+		Mode:           func(ctx context.Context) api.Mode { return mode(replaying(), dir, label) },
 		InternalToken:  func() string { return keys.Value(keys.Internal) },
 		RecordInternal: env("RECORD_INTERNAL", ""),
 	}
 
-	if replay {
+	loadDemo := demo == "on" || (demo == "auto" && replaying())
+	if loadDemo {
 		if err := bootReplay(ctx, st, runner, dir); err != nil {
-			log.Printf("%s: replay boot: %v", app.Name, err)
+			log.Printf("%s: demo team: %v", app.Name, err)
 		}
 	}
 	loops.Go(ctx, "check", func(ctx context.Context) { checkLoop(ctx, st, runner, time.Duration(checkMinutes)*time.Minute) })
 	loops.Go(ctx, "sessions", guard.PruneLoop)
 	stn := api.UseRuns(ctx, srv, time.Minute) // investigations: routes and the station loop
-	api.UseProposals(ctx, srv, !replay, time.Minute)
+	api.UseProposals(ctx, srv, func() bool { return !replaying() }, time.Minute)
 	standingSvc := &standing.Service{Store: st, CG: cgc, AIOn: func() bool { return keys.Has(keys.Gemini) }, AgentVersion: app.Slug + "/" + app.Version}
 	api.RegisterStanding(srv, standingSvc) // vault review, drafted policy, replayed cases
 	loops.Go(ctx, "review", func(ctx context.Context) { standingSvc.Loop(ctx, 5*time.Minute) })
@@ -157,7 +158,7 @@ func main() {
 
 	addr := env("ADDR", ":8803")
 	hs := &http.Server{Addr: addr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
-	if replay {
+	if loadDemo {
 		playInvestigation(ctx, srv, stn, dir)
 	}
 	go func() {
@@ -166,7 +167,7 @@ func main() {
 		defer cancel()
 		_ = hs.Shutdown(sctx)
 	}()
-	log.Printf("%s %s listening on %s (%s)", app.Name, app.Version, addr, mode(replay, dir, label).Reason)
+	log.Printf("%s %s listening on %s (%s)", app.Name, app.Version, addr, mode(replaying(), dir, label).Reason)
 	if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("%s: %v", app.Name, err)
 	}
@@ -178,18 +179,18 @@ func mode(replay bool, dir, label string) api.Mode {
 	case replay:
 		m.Mode, m.Network = "replay", "none"
 		m.DataLabel = label
-		m.Reason = "No CoinGecko key is set, so " + app.Name + " runs on synthetic data."
+		m.Reason = app.Name + " runs on synthetic data."
 		b := "Synthetic data. Nothing here is live; nothing is signed or sent."
 		if label == "recorded" {
 			on := recordedOn(dir)
 			m.RecordedOn = &on
 			b = "Recorded on " + on + ". Prices are CoinGecko's answers from that day; the vault is made up. Nothing here is live; nothing is signed or sent."
-			m.Reason = "No CoinGecko key is set, so " + app.Name + " replays answers recorded on " + on + "."
+			m.Reason = app.Name + " runs on CoinGecko answers recorded on " + on + "."
 		}
 		m.Banner = &b
 	case !keys.Has(keys.Gemini):
 		m.Mode, m.DataLabel = "watch_only", "live"
-		m.Reason = "There is no AI key, so " + app.Name + " checks the policy but does not investigate."
+		m.Reason = app.Name + " checks the policy; investigations are not running on this service."
 	case env("PROPOSE", "") != "on":
 		m.Mode, m.DataLabel = "watch_and_memo", "live"
 		m.Reason = app.Name + " checks the policy and investigates breaches. Filing proposals is off."
@@ -198,6 +199,35 @@ func mode(replay bool, dir, label string) api.Mode {
 		m.Reason = app.Name + " checks, investigates and files proposals for the signers to decide."
 	}
 	return m
+}
+
+// makeKeys quietly creates, on first start, the keys the app can make for
+// itself (the master key that seals each team's agent key, and the token the
+// worker uses) when they have no value, and says so in the log. It never
+// overwrites one.
+func makeKeys() {
+	for _, k := range []struct{ name, what string }{
+		{keys.Master, "master key (seals each team's agent key)"},
+		{keys.Internal, "worker token"},
+	} {
+		made, err := keys.Ensure(k.name)
+		switch {
+		case err != nil:
+			log.Printf("%s: could not create the %s: %v", app.Name, k.what, err)
+		case made:
+			log.Printf("%s: created the %s in %s", app.Name, k.what, keys.Path(k.name))
+		}
+	}
+}
+
+// demoSetting is MANDATE_DEMO: auto (the demo team only on recorded data,
+// the default), on or off.
+func demoSetting() string {
+	switch v := strings.ToLower(env("DEMO", "auto")); v {
+	case "on", "off":
+		return v
+	}
+	return "auto"
 }
 
 func recordedOn(dir string) string {

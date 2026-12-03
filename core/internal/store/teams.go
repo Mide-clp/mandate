@@ -61,6 +61,9 @@ func (s *Store) ActiveTeams(ctx context.Context) ([]Team, error) {
 		if err != nil {
 			return nil, err
 		}
+		if t.IsDemo && s.HideDemo != nil && s.HideDemo() {
+			continue // the demo team rests while the app runs live
+		}
 		out = append(out, t)
 	}
 	return out, rows.Err()

@@ -1,13 +1,17 @@
 // Package keys reads the service's secrets. Each secret is a one-value file
-// (mounted as NAME_FILE) or, failing that, an environment variable NAME. A
+// (named by NAME_FILE, else its usual name in the keys folder
+// MANDATE_KEYS_DIR) or, failing that, an environment variable NAME. A
 // file is re-read at every use, because the operator may paste a value in
 // while the service runs; surrounding whitespace is trimmed and an empty file
 // counts as absent. No function here returns a secret inside an error.
 package keys
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -28,8 +32,69 @@ var ErrAbsent = errors.New("not set")
 
 func env(name string) string { return os.Getenv("MANDATE_" + name) }
 
-// Path is the file a secret is read from, or "".
-func Path(name string) string { return strings.TrimSpace(env(name + "_FILE")) }
+// FileNames are the secrets' file names in the keys folder (the names the
+// README tells a developer to use).
+var FileNames = map[string]string{
+	CoinGecko: "coingecko_api_key",
+	SolanaRPC: "solana_rpc_url",
+	Gemini:    "gemini_api_key",
+	Master:    "mandate_master_key",
+	Console:   "mandate_console_token",
+	AgentKey:  "mandate_agent.json",
+	Internal:  "internal_token",
+}
+
+// Dir is the keys folder, or "".
+func Dir() string { return strings.TrimSpace(os.Getenv("MANDATE_KEYS_DIR")) }
+
+// Path is the file a secret is read from, or "": NAME_FILE when set, else
+// its file in the keys folder.
+func Path(name string) string {
+	if p := strings.TrimSpace(env(name + "_FILE")); p != "" {
+		return p
+	}
+	if d, f := Dir(), FileNames[name]; d != "" && f != "" {
+		return filepath.Join(d, f)
+	}
+	return ""
+}
+
+// Ensure makes a secret the app can make for itself: when it has no value
+// (no file content, no variable), 32 random bytes are written as hex to its
+// file with mode 0600. It never overwrites a value. It reports whether it
+// made one.
+func Ensure(name string) (bool, error) {
+	if Has(name) {
+		return false, nil
+	}
+	p := Path(name)
+	if p == "" {
+		return false, errors.New("no file is configured for " + name)
+	}
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return false, err
+	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+		return false, errors.New("the folder for " + name + " could not be made")
+	}
+	// O_EXCL, unless the file exists empty: never replace a value.
+	f, err := os.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if errors.Is(err, os.ErrExist) {
+		if Has(name) {
+			return false, nil
+		}
+		f, err = os.OpenFile(p, os.O_WRONLY|os.O_TRUNC, 0o600)
+	}
+	if err != nil {
+		return false, errors.New("the file for " + name + " could not be written")
+	}
+	defer f.Close()
+	if _, err := f.WriteString(hex.EncodeToString(b) + "\n"); err != nil {
+		return false, errors.New("the file for " + name + " could not be written")
+	}
+	return true, nil
+}
 
 // Get returns the secret's current value, trimmed. A missing or empty file
 // falls back to the environment variable; both empty is ErrAbsent.

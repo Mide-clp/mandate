@@ -2,7 +2,7 @@
 # make check's two scans over every file git would publish (tracked or not
 # ignored), outside platform/ (upstream) and binary assets.
 #   H21 secrets: no key-shaped values, and none of the values in the local
-#       key folder (MANDATE_KEYS_DIR, default ../../.keys) appear anywhere.
+#       key folder (MANDATE_KEYS_DIR, default ./data/keys) appear anywhere.
 #   H22 addresses: every Solana-address-shaped string is in
 #       scripts/address-pins.txt.
 # Prints file names only, never a matched value.
@@ -38,7 +38,7 @@ for p in "${patterns[@]}"; do
 done
 
 # H21: the operator's own key values (never printed).
-keys_dir="${MANDATE_KEYS_DIR:-../../.keys}"
+keys_dir="${MANDATE_KEYS_DIR:-./data/keys}"
 if [ -d "$keys_dir" ]; then
   for k in "$keys_dir"/*; do
     [ -f "$k" ] || continue

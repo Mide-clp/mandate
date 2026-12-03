@@ -31,7 +31,7 @@ type proposalRoutes struct {
 // Filing is on only when live (not replay) and MANDATE_PROPOSE=on, read at
 // each use; the proposer is MANDATE_PROPOSER_URL (default
 // http://proposer:7070); the RPC URL is read from its key file at each use.
-func UseProposals(ctx context.Context, s *Server, live bool, tickEvery time.Duration) *filing.Filer {
+func UseProposals(ctx context.Context, s *Server, live func() bool, tickEvery time.Duration) *filing.Filer {
 	base := strings.TrimRight(strings.TrimSpace(os.Getenv(filing.ProposerURLEnv)), "/")
 	if base == "" {
 		base = filing.DefaultProposerURL
@@ -40,7 +40,7 @@ func UseProposals(ctx context.Context, s *Server, live bool, tickEvery time.Dura
 		Store:    s.Store,
 		Proposer: &proposal.Proposer{BaseURL: base},
 		On: func() bool {
-			return live && strings.EqualFold(strings.TrimSpace(os.Getenv(filing.ProposeEnv)), "on")
+			return live() && strings.EqualFold(strings.TrimSpace(os.Getenv(filing.ProposeEnv)), "on")
 		},
 		Chain: func() (filing.Chain, error) {
 			u := keys.Value(keys.SolanaRPC)

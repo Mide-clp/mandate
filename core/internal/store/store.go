@@ -16,6 +16,9 @@ var Folder = db.Folder{Name: "mandate", FS: migrations.FS, Dir: ".", Schema: "ma
 // Store wraps the connection pool.
 type Store struct {
 	Pool *pgxpool.Pool
+	// HideDemo, when set and true, leaves the demo team out of ActiveTeams
+	// (the loops), as when the app runs live with MANDATE_DEMO=auto.
+	HideDemo func() bool
 }
 
 // New returns a Store on pool.

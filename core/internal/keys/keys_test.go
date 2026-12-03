@@ -35,3 +35,33 @@ func TestEnvFallback(t *testing.T) {
 		t.Fatal("env fallback")
 	}
 }
+
+func TestKeysFolderAndEnsure(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("MANDATE_KEYS_DIR", dir)
+	t.Setenv("MANDATE_MASTER_KEY_FILE", "")
+	t.Setenv("MANDATE_MASTER_KEY", "")
+	t.Setenv("MANDATE_COINGECKO_API_KEY_FILE", "")
+	t.Setenv("MANDATE_COINGECKO_API_KEY", "")
+	os.WriteFile(filepath.Join(dir, "coingecko_api_key"), []byte("placeholder-not-a-key\n"), 0o600)
+	if Value(CoinGecko) != "placeholder-not-a-key" {
+		t.Fatal("key not read from the keys folder")
+	}
+	made, err := Ensure(Master)
+	if err != nil || !made {
+		t.Fatalf("ensure: %v %v", made, err)
+	}
+	first := Value(Master)
+	st, _ := os.Stat(filepath.Join(dir, "mandate_master_key"))
+	if len(first) != 64 || st.Mode().Perm() != 0o600 {
+		t.Fatalf("made %d chars, mode %v", len(first), st.Mode().Perm())
+	}
+	if made, _ := Ensure(Master); made || Value(Master) != first {
+		t.Fatal("an existing key was replaced")
+	}
+	// A variable counts as a value: nothing is written.
+	t.Setenv("MANDATE_INTERNAL_TOKEN", "placeholder-token")
+	if made, _ := Ensure(Internal); made {
+		t.Fatal("made a token while the variable is set")
+	}
+}
