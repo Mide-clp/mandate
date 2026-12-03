@@ -1,0 +1,45 @@
+// The core's JSON API, same origin. Team data is always read through /api/t/{team}/..., which the core scopes to
+// that team (a member who is not in it gets 404). Errors carry the server's own sentence for the page to show.
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    public sentence: string
+  ) {
+    super(sentence || code || `HTTP ${status}`);
+  }
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+  headers.set('Accept', 'application/json');
+  let res: Response;
+  try {
+    res = await fetch(path, { credentials: 'same-origin', ...init, headers });
+  } catch {
+    throw new ApiError(0, 'offline', 'Mandate did not answer. Check the connection and try again.');
+  }
+  const text = await res.text();
+  let body: unknown = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = null;
+  }
+  if (!res.ok) {
+    const b = (body ?? {}) as { error?: string; sentence?: string };
+    // Problem bodies are {error: key, sentence}; the platform's auth routes send {error: sentence}.
+    const sentence = b.sentence || (b.error && b.error.includes(' ') ? capital(b.error) + '.' : '') || 'Something went wrong. Try again.';
+    throw new ApiError(res.status, b.sentence ? b.error || '' : '', sentence);
+  }
+  return body as T;
+}
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/\.$/, '');
+
+/** The path of a team route: teamPath(1, 'policy') is /api/t/1/policy. */
+export const teamPath = (team: number | string, rest: string) => `/api/t/${team}/${rest.replace(/^\//, '')}`;
+
+export const send = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });

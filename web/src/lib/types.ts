@@ -1,0 +1,123 @@
+// Shapes of the core's replies that the shell and the front door read (docs/API.md). Screens of later slices add
+// their own; fields the design reads that the API does not have yet are listed in docs/design/API-GAPS.md.
+
+export type Mode = {
+  mode: 'replay' | 'watch_only' | 'watch_and_memo' | 'live';
+  reason: string;
+  data_label: 'recorded' | 'synthetic' | 'live';
+  recorded_on: string | null;
+  banner: string | null;
+  killed: boolean;
+  check_minutes: number;
+  signed_in: boolean;
+  network: string;
+};
+
+export type TeamRef = { id: number; name: string; is_demo: boolean };
+
+export type Me = {
+  signed_in: boolean;
+  subject: string | null;
+  role: 'user' | 'admin' | null;
+  teams: TeamRef[];
+  team: TeamRef | null;
+  access: 'viewer' | 'member' | 'admin';
+};
+
+export type Kill = { killed: boolean; at: string | null; by: string | null; by_service: boolean };
+
+export type Member = { address: string; label: string; permissions: string[]; is_agent: boolean };
+export type Treasury = {
+  name: string;
+  multisig: string;
+  vault: string;
+  threshold: number;
+  signers: number;
+  members: Member[];
+  agent_address: string | null;
+  agent_permissions: string[];
+  agent_can_also: string[];
+  read_at: string | null;
+  status: string;
+  warning: string | null;
+};
+
+export type Fact = { id: number; value: number | null; text_value: string | null; unit: string; display: string; label: string };
+
+export type Gauge = { breached: boolean; max: number; min: number; threshold: number; threshold_label: string; value: number | null };
+export type Line = {
+  id: number;
+  line_id: string;
+  number: number;
+  metric: string;
+  op: 'gte' | 'lte';
+  threshold: number;
+  unit: string;
+  severity: string;
+  state: 'holding' | 'tripping' | 'breached' | 'unknown' | string;
+  sentence: string;
+  consecutive_checks: number;
+  trip_count: number;
+  gauge: Gauge;
+  reading: { at: string; display: string; fact: Fact | null; reason: string | null; sentence: string; value: number | null } | null;
+  open_breach: { breach_id: number; run_id: number | null; proposal_id: number | null; station: string } | null;
+};
+export type Lifecycle = {
+  breach_id: number;
+  current: string;
+  exit: string | null;
+  line_number: number;
+  proposal_id: number | null;
+  reached: string[];
+  run_id: number | null;
+};
+export type Policy = {
+  in_force_since: string | null;
+  last_check: { at: string; id: number; status: string; trigger: string } | null;
+  lifecycle: Lifecycle | null;
+  lines: Line[];
+};
+
+export type LineDetail = {
+  line: Line;
+  readings: { at: string; check_id: number; display: string; state: string; value: number | null; sentence: string }[];
+  events: { kind: string; at: string }[];
+};
+
+export type Plan = {
+  id: number;
+  label: string;
+  sell_symbol: string;
+  buy_symbol: string;
+  sell_amount: number;
+  sell_usd: number;
+  expected_out: number;
+  reading_after: number;
+  restores_line: boolean;
+  within_caps: boolean;
+  steps: number;
+  sentence: string;
+};
+export type Run = {
+  id: number;
+  status: string;
+  decision: string | null;
+  stamp: string;
+  cost_usd: number;
+  line_number: number;
+  chosen_plan_id: number | null;
+  plans: Plan[];
+  proposal_id: number | null;
+  started_at: string;
+  finished_at: string | null;
+  waiting_for: unknown;
+};
+export type RunRow = { id: number; status: string; decision: string | null; stamp: string; line_number: number; proposal_id: number | null; started_at: string };
+
+export type Message = { id: number; kind: string; sentence: string; link: string | null; read_at: string | null; at: string };
+export type Messages = { messages: Message[]; unread: number };
+
+export type Holding = { symbol: string; value_usd: number | null; share: number | null; stable: boolean; flag: string };
+export type Vault = { holdings: Holding[]; total_usd?: number | null; total?: { value: number | null } | null; [k: string]: unknown };
+
+export type Proposal = { id: number; state: string; [k: string]: unknown };
