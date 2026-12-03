@@ -1,5 +1,6 @@
 <!-- P2 Messages: this team's messages, newest first; opening the pane marks them read for a member. -->
 <script lang="ts">
+  import { plain } from '$lib/words';
   import { onMount } from 'svelte';
   import type { TeamState } from '$lib/state/team.svelte';
   import Icon from '$lib/ui/Icon.svelte';
@@ -23,7 +24,7 @@
       <div class="empty"><h2>Nothing new since you last looked.</h2><p class="muted">A message arrives when a rule breaks or recovers, when the agent needs a yes, and when a fix to sign is filed, signed or ends.</p></div>
     {:else}
       {#each list as m (m.id)}
-        <a class="msg" class:unread={!m.read_at} href="/t/{team.id}"><span class="mono">{when(m.at)}</span><span>{m.sentence}</span></a>
+        <a class="msg" class:unread={!m.read_at} href="/t/{team.id}"><span class="mono">{when(m.at)}</span><span>{plain(m.sentence, team.policy?.lines)}</span></a>
       {/each}
       <p class="faint" style="padding:12px;font-size:12px">Only members of this team see these. Messages are kept for 90 days.</p>
     {/if}

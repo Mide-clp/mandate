@@ -120,4 +120,4 @@ export type Messages = { messages: Message[]; unread: number };
 export type Holding = { symbol: string; value_usd: number | null; share: number | null; stable: boolean; flag: string };
 export type Vault = { holdings: Holding[]; total_usd?: number | null; total?: { value: number | null } | null; [k: string]: unknown };
 
-export type Proposal = { id: number; state: string; [k: string]: unknown };
+export type Proposal = { id: number; run_id: number; title: string; status: string; stamp: string; approvals: number; threshold: number; created_at: string; expires_at: string | null; sentence: string };

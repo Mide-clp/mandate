@@ -46,7 +46,7 @@ export class TeamState {
   }
   /** What needs a person now: investigations waiting for a yes, fixes waiting for signatures. */
   get needs() {
-    return this.runs.filter((r) => r.status === 'waiting').length + this.proposals.filter((p) => p.state === 'filed' || p.state === 'approved').length;
+    return this.runs.filter((r) => r.status === 'waiting').length + this.proposals.filter((p) => p.status === 'filed' || p.status === 'approved').length;
   }
   get unread() {
     return this.messages?.unread ?? 0;

@@ -173,7 +173,7 @@
 <svelte:window onkeydown={keydown} onpointerup={() => (dragging = false)} />
 
 <PublicFrame title="Mandate: a treasury guard for Squads teams">
-  <Screen title="Mandate, for teams on Squads" verdict="A treasury guard for Squads teams." sub="It checks your rules every day and proposes fixes you sign. It can never move money itself." {kill} pin panelTitle={ex ? `Step ${at + 1} of 11${stepAt(at) ? ' · ' + hhmm(stepAt(at)) : ''}` : 'How it works'}>
+  <Screen title="Mandate, for teams on Squads" verdict="A treasury guard for Squads teams." sub="It checks your rules every hour and proposes fixes you sign. It can never move money itself." {kill} pin panelTitle={ex ? `Step ${at + 1} of 11${stepAt(at) ? ' · ' + hhmm(stepAt(at)) : ''}` : 'How it works'}>
     {#snippet acts()}
       {#if ex}<a class="btn alt" href="/t/{ex.team}">Try the example{#if desk}<Icon name="right" />{/if}</a>{/if}
       {#if app.signedIn}<a class="btn" href="#connect"><Icon name="wallet" />Connect your Squads</a>{:else}<button class="btn" onclick={() => app.openSignIn()}><Icon name="wallet" />{desk ? "Connect your Squads" : "Connect"}</button>{/if}
@@ -186,7 +186,7 @@
           {#if exLoading}
             <Loading rows={3} label="Loading the example" />
           {:else if !ex}
-            <div class="empty"><h2>Your rules, checked every day.</h2><p class="muted">Sign in with a wallet that can sign for your Squads. Mandate reads who can sign, suggests rules from your treasury, and proposes a fix when one breaks.</p></div>
+            <div class="empty"><h2>Your rules, checked every hour.</h2><p class="muted">Sign in with a wallet that can sign for your Squads. Mandate reads who can sign, suggests rules from your treasury, and proposes a fix when one breaks.</p></div>
           {:else}
             {@const l = ex.line}
             <div class="ex">
@@ -194,7 +194,7 @@
               <div class="cols">
                 <div class="box rule">
                   <div class="lb"><span>{problemWords(l).replace(/^./, (c) => c.toUpperCase())}</span></div>
-                  <p class="tx">{plain(l.sentence)}</p>
+                  <p class="tx">{plain(l.sentence, ex.policy.lines)}</p>
                   <div class="cla-r">
                     <span class="rd">{#if symbol}<span class="sym">{symbol}</span>{/if} {rd ? rd.display : at < 2 ? (readings[0]?.display ?? '') : ''}</span>
                     {#if at < 2}<StatusPill text="Holds" kind="ok" />{:else if at === 2}<StatusPill text="Over the limit" date="1 of {l.consecutive_checks} checks" kind="warn" />{:else if at <= 9}<StatusPill text="Broken" date={firstTrip ? 'since ' + hhmm(firstTrip) : ''} settle={arrived === 3} />{:else}<StatusPill text="Holds" kind="ok" />{/if}
