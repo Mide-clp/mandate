@@ -1,12 +1,12 @@
-<!-- S01 Front door. The promise line, then the example: the demo team's one problem, read from the API (the rule,
-     its readings, the fix the agent chose, who must sign), stepped through the eleven steps a problem passes.
-     Steps the recording has not reached are drawn un-inked and say so; nothing is made up. -->
+<!-- S01 Front door. The promise line, then the example: the sample team's one problem, found and fixed, read from
+     GET /api/story (one source for every screen). It opens on the finished state; Step back and Step on walk the
+     eleven moments, the track prints only the five stages, and the panel names the stage with the moment beneath. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { api, teamPath } from '$lib/api';
   import { app } from '$lib/state/app.svelte';
-  import type { Kill, LineDetail, Policy, Run, Treasury, Line } from '$lib/types';
+  import type { Kill, Line, Policy } from '$lib/types';
   import PublicFrame from '$lib/shell/PublicFrame.svelte';
   import Screen from '$lib/shell/Screen.svelte';
   import Icon from '$lib/ui/Icon.svelte';
@@ -15,12 +15,29 @@
   import Seats from '$lib/ui/Seats.svelte';
   import Rail, { type Tool } from '$lib/ui/Rail.svelte';
   import Loading from '$lib/ui/Loading.svelte';
-  import { num, usd, hhmm, plural } from '$lib/format';
-  import { STEPS, plain, problemWords } from '$lib/words';
-  import { fmtv } from '$lib/rules/rule';
+  import { num, usd, hhmm, sig3 } from '$lib/format';
+  import { plain, problemWords } from '$lib/words';
 
-  type Example = { team: number; policy: Policy; line: Line; detail: LineDetail | null; run: Run | null; treasury: Treasury | null };
-  let ex = $state<Example | null>(null);
+  type Reading = { value: number; display: string; at: string; state: string };
+  type Moment = { n: number; id: string; title: string; stage: string; stage_n: number; stage_words: string; at: string; at_words: string; screen: 'home' | 'problem' | 'fix'; says: string; could: string[]; couldnt: string[]; share: Reading };
+  type Story = {
+    team: { id: number; name: string };
+    title: string;
+    stages: string[];
+    opens_at: number;
+    problem: { id: number; limit: number; limit_words: string; line_id: string; proposal_id: number | null; rule: string; run_id: number; token: string; unit: string };
+    fix: { sentence: string; title: string; sell_amount: number; sell_symbol: string; min_received: number; buy_symbol: string; proposed_at: string; expires_at: string } | null;
+    signatures: { n: number; of: number; label: string; member: string; name: string; role: string; at: string; at_words: string }[];
+    carried_out: { by: string; name: string; role: string; at: string; at_words: string; received: number; received_words: string } | null;
+    share_after: Reading | null;
+    readings: Reading[];
+    moments: Moment[];
+    sample: { day_words: string; recorded_on: string; signatures_needed: number; sign_chip: string };
+  };
+
+  let story = $state<Story | null>(null);
+  let line = $state<Line | null>(null);
+  let saleUsd = $state<number | null>(null);
   let exLoading = $state(true);
   let kill = $state<Kill | null>(null);
   let at = $state(0);
@@ -43,64 +60,40 @@
 
   async function load() {
     try {
-      // Signed out, the API's default team is the demo team (viewer access); /api/me names it.
-      const me = await api<{ team: { id: number; is_demo: boolean; name?: string } | null }>('/api/me');
-      teamName = me.team?.name ?? '';
-      const demo = app.demoId ?? (me.team?.is_demo ? me.team.id : null);
-      if (!demo) return;
-      const policy = await api<Policy>(teamPath(demo, 'policy'));
-      const lc = policy.lifecycle;
-      const line = policy.lines.find((l) => l.number === lc?.line_number) ?? policy.lines.find((l) => l.state === 'breached') ?? policy.lines[0];
-      if (!line) return;
-      const [detail, run, treasury] = await Promise.all([
-        api<LineDetail>(teamPath(demo, `policy/lines/${line.line_id}`)).catch(() => null),
-        lc?.run_id ? api<Run>(teamPath(demo, `runs/${lc.run_id}`)).catch(() => null) : Promise.resolve(null),
-        api<Treasury>(teamPath(demo, 'treasury')).catch(() => null)
+      // The story is the sample team's; with no sample team the API answers 404 and the page shows its plain promise.
+      const s = await api<Story>('/api/story');
+      const [policy, prop] = await Promise.all([
+        api<Policy>(teamPath(s.team.id, 'policy')).catch(() => null),
+        s.problem.proposal_id ? api<{ plan?: { sell_usd?: number } | null; fix?: { price_check?: { figures?: { value_usd?: number } } } | null }>(teamPath(s.team.id, `proposals/${s.problem.proposal_id}`)).catch(() => null) : Promise.resolve(null)
       ]);
-      ex = { team: demo, policy, line, detail, run, treasury };
-      at = reachedTo();
+      line = policy?.lines.find((l) => l.line_id === s.problem.line_id) ?? null;
+      saleUsd = prop?.plan?.sell_usd ?? prop?.fix?.price_check?.figures?.value_usd ?? null;
+      story = s;
+      at = Math.max(0, Math.min(s.moments.length, s.opens_at || s.moments.length) - 1);
     } catch {
-      ex = null;
+      story = null;
     } finally {
       exLoading = false;
     }
   }
 
-  /** The last step the recording reached. */
-  function reachedTo() {
-    const r = ex?.policy.lifecycle?.reached ?? [];
-    let last = 0;
-    STEPS.forEach((s, i) => r.includes(s.id) && (last = i));
-    return last;
-  }
-  const last = $derived(ex ? reachedTo() : 0);
-  const reached = (i: number) => i <= last;
-
-  // What the example knows, in the team's own figures.
-  const plan = $derived(ex?.run?.plans?.find((p) => p.id === ex?.run?.chosen_plan_id) ?? null);
-  // The fix card and the step buttons show only once the example holds a fix (the interim fix in review 1, finding 1).
-  const hasFix = $derived(!!plan && last >= 5);
-  const readings = $derived([...(ex?.detail?.readings ?? [])].sort((a, b) => a.at.localeCompare(b.at)));
-  const firstTrip = $derived(ex?.detail?.events.find((e) => e.kind === 'tripped')?.at ?? readings.find((r) => r.state !== 'holding')?.at ?? null);
-  const breachedAt = $derived(ex?.detail?.events.find((e) => e.kind === 'breached')?.at ?? null);
-  const signers = $derived((ex?.treasury?.members ?? []).filter((m) => !m.is_agent));
-  const need = $derived(ex?.treasury?.threshold ?? 0);
-  const symbol = $derived(plan?.sell_symbol ?? (ex?.line.reading?.sentence.match(/ for ([A-Z0-9]{2,10})\b/)?.[1] ?? ''));
-  const stepAt = (i: number) => {
-    const id = STEPS[i].id;
-    if (id === 'tripping') return firstTrip;
-    if (id === 'breached') return breachedAt;
-    if (id === 'investigated') return ex?.run?.started_at ?? null;
-    if (id === 'sized') return ex?.run?.finished_at ?? null;
-    if (id === 'checked') return ex?.policy.last_check?.at ?? null;
-    if (id === 'written') return ex?.policy.in_force_since ?? null;
-    return null;
-  };
-  // Readings visible at each step: none before the first trip, all from Confirmed on.
-  const shown = $derived(at >= 3 ? readings.length : at === 2 ? 1 : 0);
-  // The example team is named as the app names it, so the front door and Home agree (review 1, finding 6).
-  let teamName = $state('');
-  const exampleTitle = $derived(last >= 9 ? 'Example: one problem, found and fixed' : last >= 5 ? 'Example: one problem, found and a fix chosen' : 'Example: one problem, found');
+  const moments = $derived(story?.moments ?? []);
+  const last = $derived(Math.max(0, moments.length - 1));
+  const m = $derived(moments[at] ?? null);
+  const idx = (id: string) => moments.findIndex((x) => x.id === id);
+  const past = (id: string) => { const i = idx(id); return i >= 0 && at >= i; };
+  const readings = $derived([...(story?.readings ?? [])].sort((a, b) => a.at.localeCompare(b.at)));
+  // The last reading visible at this moment: the moment's own share reading.
+  const shown = $derived(m ? readings.filter((r) => r.at <= m.share.at).length : 0);
+  const need = $derived(story?.sample.signatures_needed ?? story?.signatures[0]?.of ?? 0);
+  const firstTrip = $derived(readings.find((r) => r.state !== 'holding')?.at ?? null);
+  const broken = $derived(past('broken') && !past('back'));
+  const sized = $derived(past('sized'));
+  const checked = $derived(past('checked'));
+  const filed = $derived(past('proposed'));
+  const signed = $derived(past('signed'));
+  const backAt = $derived(story?.share_after?.at ?? null);
+  const sym = $derived(story?.problem.token ?? '');
 
   function go(i: number, animate = false) {
     i = Math.max(0, Math.min(last, i));
@@ -124,15 +117,15 @@
       go(at + 1, true);
     }, reduced ? 1200 : 1800);
   }
-  const tools = $derived<Tool[]>(ex ? [
-    { id: 'play', show: hasFix, label: playing ? 'Pause' : 'Play the example', key: 'Space', icon: playing ? 'pause' : 'play', pressed: playing, onclick: play },
-    { id: 'back', show: hasFix, label: 'Step back', key: '[', icon: 'left', disabled: at === 0, onclick: () => (stopPlay(), go(at - 1)) },
-    { id: 'on', show: hasFix, label: 'Step on', key: ']', icon: 'right', disabled: at >= last, onclick: () => (stopPlay(), go(at + 1, true)) },
+  const tools = $derived<Tool[]>(story ? [
+    { id: 'play', show: true, label: playing ? 'Pause' : 'Play the example', key: 'Space', icon: playing ? 'pause' : 'play', pressed: playing, onclick: play },
+    { id: 'back', show: true, label: 'Step back', key: '[', icon: 'left', disabled: at === 0, onclick: () => (stopPlay(), go(at - 1)) },
+    { id: 'on', show: true, label: 'Step on', key: ']', icon: 'right', disabled: at >= last, onclick: () => (stopPlay(), go(at + 1, true)) },
     { id: 'look', label: 'See this step in the example', key: 'E', icon: 'look', onclick: () => goto(seeHref(at)) }
   ] : []);
 
   function keydown(e: KeyboardEvent) {
-    if (!ex || app.signin.open || (e.target as Element).closest('input, textarea, select, .scrim') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!story || app.signin.open || (e.target as Element).closest('input, textarea, select, .scrim') || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === ' ' && !(e.target as Element).closest('button, a, summary, [role=slider]')) (play(), e.preventDefault());
     else if (e.key === '[') (stopPlay(), go(at - 1), e.preventDefault());
     else if (e.key === ']') (stopPlay(), go(at + 1, true), e.preventDefault());
@@ -145,73 +138,69 @@
   let dragging = false;
   function pick(e: PointerEvent, el: HTMLElement) {
     const r = el.getBoundingClientRect();
-    return Math.floor(((e.clientX - r.left) / r.width) * STEPS.length);
+    return Math.floor(((e.clientX - r.left) / r.width) * moments.length);
   }
   function seeHref(i: number) {
-    if (!ex) return '/';
-    const s = STEPS[i].see, run = ex.policy.lifecycle?.run_id;
-    return s === 'home' || !run ? `/t/${ex.team}` : s === 'case' ? `/t/${ex.team}/cases/${run}` : `/t/${ex.team}/cases/${run}/proposal`;
+    if (!story) return '/';
+    const s = moments[i]?.screen, t = story.team.id, run = story.problem.run_id;
+    return s === 'home' || !run ? `/t/${t}` : s === 'problem' ? `/t/${t}/cases/${run}` : `/t/${t}/cases/${run}/proposal`;
   }
+  // The five stages are the only names printed under the line: each at the first moment of its stage.
+  const marks = $derived(moments.map((x, i) => (i === 0 || moments[i - 1].stage_n !== x.stage_n ? x.stage : '')));
 
   // The rule's band: one block per check against the limit, the checks in a row numbered.
   const band = $derived.by(() => {
-    if (!ex || !bandW) return null;
-    const l = ex.line, W = Math.floor(bandW), H = desk ? 200 : 110, top = 6, h = H - top - 18;
-    const vals = readings.map((r) => r.value ?? 0).concat([l.threshold]);
-    const lo0 = Math.min(...vals), hi0 = Math.max(...vals), pad = (hi0 - lo0) * 0.6 || l.threshold * 0.25 || 1;
-    const lo = Math.max(l.gauge.min, lo0 - pad), hi = Math.min(l.gauge.max, hi0 + pad);
+    if (!story || !bandW) return null;
+    const lim = story.problem.limit, W = Math.floor(bandW), H = desk ? 200 : 110, top = 6, h = H - top - 18;
+    const vals = readings.map((r) => r.value).concat([lim]);
+    const lo0 = Math.min(...vals), hi0 = Math.max(...vals), pad = (hi0 - lo0) * 0.6 || lim * 0.25 || 1;
+    const lo = Math.max(0, lo0 - pad), hi = hi0 + pad;
     const y = (v: number) => top + h - ((v - lo) / (hi - lo)) * h;
-    const yl = y(l.threshold), n = Math.max(readings.length, 1), cw = W / n;
-    const broken = at >= 2 && at <= 9;
-    const ceiling = l.op === 'lte';
-    const out = broken ? 'z-br' : 'z-out';
-    const blocks = readings.map((r, i) => ({ x: i * cw, v: r.value ?? 0, bad: r.state !== 'holding', on: i < shown, label: hhmm(r.at), arrive: arrived != null && i === shown - 1 }));
-    return { W, H, top, h, y, yl, cw, out, ceiling, blocks, discs: at >= 3 ? blocks.filter((b) => b.bad).slice(-ex.line.consecutive_checks) : [] };
+    const yl = y(lim), n = Math.max(readings.length, 1), cw = W / n;
+    const ceiling = line ? line.op === 'lte' : true;
+    const blocks = readings.map((r, i) => ({ x: i * cw, v: r.value, bad: r.state !== 'holding', on: i < shown, label: hhmm(r.at), arrive: arrived != null && i === shown - 1 }));
+    // the checks in a row that broke the rule: the readings up to the one that broke it
+    const bi = readings.findIndex((r) => r.state === 'breached');
+    const k = line?.consecutive_checks ?? 3;
+    const discs = broken && bi >= 0 ? blocks.slice(Math.max(0, bi - k + 1), bi + 1) : [];
+    return { W, H, top, h, y, yl, cw, out: broken ? 'z-br' : 'z-out', ceiling, blocks, discs };
   });
-  const limitLabel = $derived(ex ? (ex.line.unit === 'count' ? fmtv(ex.line, ex.line.threshold, false, 'limit') : 'Limit ' + fmtv(ex.line, ex.line.threshold, false, 'limit')) : '');
-  // The five stages a problem goes through (review 1, finding 10): the track labels only these; the 11 steps sit inside them.
-  const STAGE_OF: Record<string, number> = { tripping: 1, breached: 1, investigated: 2, sized: 2, guarded: 2, proposed: 3, signed: 4, executed: 4, checked_again: 5 };
-  const STAGE_NAMES = ['Found', 'Looked into', 'Fix waiting', 'Signed', 'Back within limit'];
-  const stageLine = (i: number) => { const n = STAGE_OF[STEPS[i].id]; return n ? `Stage ${n} of 5: ${STAGE_NAMES[n - 1]}` : 'Before the problem'; };
-  const rd = $derived(at >= 2 && readings.length ? readings[Math.min(shown, readings.length) - 1] : null);
-
-  const step = $derived(STEPS[at]);
-  const filed = $derived(at >= 7 && reached(7));
-  const signedStep = $derived(at >= 8 && reached(8));
+  const limitLabel = $derived(story ? `Limit ${story.problem.limit_words}` : '');
+  const rd = $derived(shown ? readings[shown - 1] : null);
 </script>
 
 <svelte:window onkeydown={keydown} onpointerup={() => (dragging = false)} />
 
 <PublicFrame title="Mandate: a treasury guard for Squads teams">
-  <Screen title="Mandate, for teams on Squads" verdict="A treasury guard for Squads teams." sub="It checks your rules every hour and proposes fixes you sign. It can never move money itself." {kill} pin panelTitle={ex ? `${stageLine(at)}${stepAt(at) ? ' · ' + hhmm(stepAt(at)) : ''}` : 'How it works'}>
+  <Screen title="Mandate, for teams on Squads" verdict="A treasury guard for Squads teams." sub="It checks your rules every hour and proposes fixes you sign. It can never move money itself." {kill} pin panelTitle={m ? `${m.stage_words} · ${hhmm(m.at)}` : 'How it works'}>
     {#snippet acts()}
-      {#if ex}<a class="btn alt" href="/t/{ex.team}">Try the example{#if desk}<Icon name="right" />{/if}</a>{/if}
+      {#if story}<a class="btn alt" href="/t/{story.team.id}">Try the example{#if desk}<Icon name="right" />{/if}</a>{/if}
       {#if app.signedIn}<a class="btn" href="#connect"><Icon name="wallet" />Connect your Squads</a>{:else}<button class="btn" onclick={() => app.openSignIn()}><Icon name="wallet" />{desk ? "Connect your Squads" : "Connect"}</button>{/if}
     {/snippet}
 
-    <section aria-label={exampleTitle}>
+    <section aria-label={story?.title ?? 'Example'}>
       <div class="stage">
         <Rail {tools} />
         <div class="stage-body">
           {#if exLoading}
             <Loading rows={3} label="Loading the example" />
-          {:else if !ex}
+          {:else if !story || !m}
             <div class="empty"><h2>Your rules, checked every hour.</h2><p class="muted">Sign in with a wallet that can sign for your Squads. Mandate reads who can sign, suggests rules from your treasury, and proposes a fix when one breaks.</p></div>
           {:else}
-            {@const l = ex.line}
+            {@const s = story}
             <div class="ex">
-              <div class="ex-h"><b>{exampleTitle}</b><span>{teamName || ex.treasury?.name || 'The example team'}{app.mode?.recorded_on ? `, recorded ${app.mode.recorded_on}` : ''}</span></div>
-              <div class="cols" class:solo={!hasFix}>
+              <div class="ex-h"><b>{s.title}</b><span>{s.team.name}, recorded {s.sample.recorded_on}</span></div>
+              <div class="cols">
                 <div class="box rule">
-                  <div class="lb"><span>{problemWords(l).replace(/^./, (c) => c.toUpperCase())}</span></div>
-                  <p class="tx">{plain(l.sentence, ex.policy.lines)}</p>
+                  <div class="lb"><span>{line ? problemWords(line).replace(/^./, (c) => c.toUpperCase()) : s.problem.rule}</span></div>
+                  <p class="tx">{line ? plain(line.sentence) : s.problem.rule}</p>
                   <div class="cla-r">
-                    <span class="rd">{#if symbol}<span class="sym">{symbol}</span>{/if} {rd ? rd.display : at < 2 ? (readings[0]?.display ?? '') : ''}</span>
-                    {#if at < 2}<StatusPill text="Holds" kind="ok" />{:else if at === 2}<StatusPill text="Over the limit" date="1 of {l.consecutive_checks} checks" kind="warn" />{:else if at <= 9}<StatusPill text="Broken" date={firstTrip ? 'since ' + hhmm(firstTrip) : ''} settle={arrived === 3} />{:else}<StatusPill text="Holds" kind="ok" />{/if}
+                    <span class="rd">{#if sym}<span class="sym">{sym}</span>{/if} {rd?.display ?? ''}</span>
+                    {#if at === 0}<StatusPill text="Over the limit" date="1 of {line?.consecutive_checks ?? 3} checks" kind="warn" />{:else if broken}<StatusPill text="Broken" date={firstTrip ? 'since ' + hhmm(firstTrip) : ''} settle={arrived === idx('broken')} />{:else}<StatusPill text="Holds" date={backAt ? hhmm(backAt) : ''} kind="ok" />{/if}
                   </div>
                   <div class="bandbox" bind:clientWidth={bandW}>
                     {#if band}
-                      <svg viewBox="0 0 {band.W} {band.H}" width={band.W} height={band.H} role="img" aria-label="{symbol} share at each check against the limit">
+                      <svg viewBox="0 0 {band.W} {band.H}" width={band.W} height={band.H} role="img" aria-label="{sym} share of the treasury at each check, against the {s.problem.limit_words} limit">
                         {#if band.ceiling}
                           <rect x="0" y={band.top} width={band.W} height={Math.max(0, band.yl - band.top)} class={band.out} rx="8" />
                           <rect x="0" y={band.yl} width={band.W} height={Math.max(0, band.top + band.h - band.yl)} class="z-ok" rx="8" />
@@ -230,52 +219,51 @@
                         <line x1="0" x2={band.W} y1={Math.round(band.yl) + 0.5} y2={Math.round(band.yl) + 0.5} class="l-k" stroke-width="1" stroke-dasharray="4 3" />
                         <text x="8" y={band.ceiling ? band.top + band.h - 8 : band.top + 16} class="tb">{limitLabel}</text>
                         {#each band.discs as d, k (k)}
-                          <g class:rise-in={arrived === 3} style="--i:{k + 2}"><circle cx={d.x + band.cw / 2} cy={band.y(d.v) - 14} r="7" class="i-b" /><text x={d.x + band.cw / 2} y={band.y(d.v) - 10} class="tm" text-anchor="middle" style="fill:var(--on-solid)">{k + 1}</text></g>
+                          <g class:rise-in={arrived === idx('broken')} style="--i:{k + 2}"><circle cx={d.x + band.cw / 2} cy={band.y(d.v) - 14} r="7" class="i-b" /><text x={d.x + band.cw / 2} y={band.y(d.v) - 10} class="tm" text-anchor="middle" style="fill:var(--on-solid)">{k + 1}</text></g>
                         {/each}
                       </svg>
                     {/if}
                   </div>
                 </div>
-                {#if hasFix}
                 <div class="box fix">
                   <div class="lb"><span>Fix to sign</span><span class="chip">{filed ? 'Proposed in Squads' : 'Not proposed yet'}</span></div>
-                  {#if at >= 5 && plan}
-                    <p class="what" class:rise-in={arrived === 5}>Sell <b>{num(plan.sell_amount)} {plan.sell_symbol}</b> for at least <b>{num(plan.expected_out)} {plan.buy_symbol}</b>.</p>
-                    <p class="sub">Worth about {usd(plan.sell_usd)}.{plan.steps > 1 ? ` The first of ${plan.steps} steps.` : ''}</p>
+                  {#if sized && s.fix}
+                    <p class="what" class:rise-in={arrived === idx('sized')}>Sell <b>{num(s.fix.sell_amount)} {s.fix.sell_symbol}</b> for at least <b>{num(s.fix.min_received)} {s.fix.buy_symbol}</b>.</p>
+                    {#if saleUsd != null}<p class="sub">Worth about {usd(sig3(saleUsd))}.</p>{/if}
                   {:else}
                     <div class="blank"></div><div class="blank" style="width:62%"></div>
-                    <p class="sub">Mandate is still looking into it. No fix yet.</p>
+                    <p class="sub">{past('opened') ? 'Mandate is looking into it. No fix yet.' : 'No fix yet.'}</p>
                   {/if}
-                  <div class="chk" class:on={at >= 6}>
-                    {#each [0, 1, 2, 3] as i (i)}<i class="punch" class:done={at >= 6} class:punch-in={arrived === 6} style="--i:{i}"></i>{/each}
-                    <span>{at >= 6 ? '4 safety checks passed' : 'Safety checks not run yet'}</span>
+                  <div class="chk" class:on={checked}>
+                    {#each [0, 1, 2, 3] as i (i)}<i class="punch" class:done={checked} class:punch-in={arrived === idx('checked')} style="--i:{i}"></i>{/each}
+                    <span>{checked ? '4 safety checks passed' : 'Safety checks not run yet'}</span>
                   </div>
-                  <p class="proposed-by"><Icon name="robot" />{filed ? 'Proposed by the agent. It can never sign.' : 'The agent can never sign.'}</p>
+                  <p class="proposed-by"><Icon name="robot" />{filed && s.fix ? `Proposed by the agent at ${hhmm(s.fix.proposed_at)}. It can never sign.` : 'The agent can never sign.'}</p>
                   <div class="sigs" style="--n:{Math.min(need, 3)}">
                     {#each Array.from({ length: Math.min(need, 3) }, (_, k) => k) as k (k)}
-                      <Signature label={signedStep && signers[k] ? signers[k].label : `Signature ${k + 1} of ${need}`} state={signedStep ? 'signed' : 'empty'} animate={arrived === 8} />
+                      {@const g = s.signatures[k]}
+                      {#if signed && g}<Signature label={g.name} state="signed" time={hhmm(g.at)} animate={arrived === idx('signed')} />{:else}<Signature label="Signature {k + 1} of {need}" state="empty" />{/if}
                     {/each}
                   </div>
                   <div class="foot2">
-                    <span>{#if filed}<Seats signed={signedStep ? need : 0} {need} />&nbsp; {signedStep ? `${need} of ${need} signatures` : `0 of ${need} signatures`}{:else}Signers approve or reject in Squads, never here.{/if}</span>
-                    {#if at >= 9}<StatusPill text="Carried out" kind="ok" settle={arrived === 9} />{/if}
+                    <span>{#if filed}<Seats signed={signed ? need : 0} {need} />&nbsp; {signed ? need : 0} of {need} signatures{:else}Signers approve or reject in Squads, never here.{/if}</span>
+                    {#if signed && s.carried_out}<StatusPill text="Carried out" date={hhmm(s.carried_out.at)} kind="ok" settle={arrived === idx('signed')} />{/if}
                   </div>
                 </div>
-                {/if}
               </div>
             </div>
-            <div class="scr" role="slider" tabindex="0" aria-label="Step of the example" aria-valuemin="1" aria-valuemax="11" aria-valuenow={at + 1} aria-valuetext="{stageLine(at)}, {step.name}" onkeydown={slider}
+            <div class="scr" role="slider" tabindex="0" aria-label="Moment in the example" aria-valuemin="1" aria-valuemax={moments.length} aria-valuenow={at + 1} aria-valuetext="{m.stage_words}. {m.title}" onkeydown={slider}
               onpointerdown={(e) => { stopPlay(); dragging = true; const i = pick(e, e.currentTarget.querySelector('.sts') as HTMLElement); go(i, i === at + 1); }}
               onpointermove={(e) => { if (dragging) go(pick(e, e.currentTarget.querySelector('.sts') as HTMLElement)); }}>
-              <div class="rule2"></div><div class="done" style="width:calc({at} * 100% / 11)"></div>
-              <div class="sts">
-                {#each STEPS as s, i (s.id)}
-                  <button class="st pick" class:on={i < at} class:cur={i === at} class:later={!reached(i)} tabindex="-1" aria-label="Step {i + 1}, {s.name}{reached(i) ? '' : ', not reached in this example yet'}">
-                    <span class="pt" class:breathe={i === at}></span><span class="nm">{s.mark ?? ''}</span><span class="tm">{i === at && stepAt(i) ? hhmm(stepAt(i)) : ''}</span><span class="n">{i + 1}</span>
+              <div class="rule2" style="left:calc(100% / {moments.length * 2});right:calc(100% / {moments.length * 2})"></div><div class="done" style="left:calc(100% / {moments.length * 2});width:calc({at} * 100% / {moments.length})"></div>
+              <div class="sts" style="grid-template-columns:repeat({moments.length}, minmax(0, 1fr))">
+                {#each moments as x, i (x.id)}
+                  <button class="st pick" class:on={i < at} class:cur={i === at} tabindex="-1" aria-label="Moment {i + 1}, {x.title}">
+                    <span class="pt" class:breathe={i === at}></span><span class="nm">{i === at ? x.title : marks[i]}</span><span class="tm">{i === at ? hhmm(x.at) : ''}</span><span class="n">{i + 1}</span>
                   </button>
                 {/each}
               </div>
-              <div class="scr-now"><b>{stageLine(at)}</b> <span>{step.name}</span> <span class="faint">{stepAt(at) ? hhmm(stepAt(at)) : ''}</span></div>
+              <div class="scr-now"><b>{m.stage_words}</b> {#if m.title !== m.stage}<span>{m.title}</span>{/if} <span class="faint">{hhmm(m.at)}</span></div>
             </div>
           {/if}
         </div>
@@ -289,7 +277,7 @@
           <div class="bar"><span>What the agent can and cannot do</span></div>
           <table class="tbl never"><tbody>
             {#each [['Propose a fix in Squads', true, "In Squads, the agent's key is allowed to propose and nothing else."], ['Sign a fix', false, 'The agent can never do this. Squads does not allow it.'], ['Carry out a fix', false, 'Only a signer can, after enough signatures.'], ['Hold a key that moves money', false, "Your keys stay in your wallets. Mandate keeps only the agent's key, encrypted."]] as [a, on, how] (a)}
-              <tr><td>{a}</td><td>{#if on}<StatusPill text="Can" kind="ok" />{:else}<StatusPill text="Never" kind="ink" />{/if}</td><td class="muted">{how}</td></tr>
+              <tr><td>{#if on}<span class="tick" role="img" aria-label="Yes"><Icon name="check" /></span>{:else}<span class="tick no" role="img" aria-label="No"></span>{/if}{a}</td><td>{#if on}<StatusPill text="Can" kind="ok" />{:else}<StatusPill text="Never" kind="ink" />{/if}</td><td class="muted">{how}</td></tr>
             {/each}
           </tbody></table>
         </section>
@@ -310,13 +298,12 @@
     </div>
 
     {#snippet panel()}
-      {#if ex}
-        <h2 class="pt-h">{step.name}</h2>
-        <p class="say">{step.says}</p>
-        {#if !reached(at)}<p class="faint">The example has not reached this step yet.</p>{/if}
+      {#if m}
+        <h2 class="pt-h">{m.title}</h2>
+        <p class="say">{m.says}</p>
         <div class="can">
-          <div><div class="lab">Could</div><ul>{#each step.could as t (t)}<li><span class="mk" aria-hidden="true"><Icon name="check" /></span><span>{t}</span></li>{/each}</ul></div>
-          <div><div class="lab">Could not</div><ul>{#each step.couldnt as t (t)}<li><span class="mk no" aria-hidden="true"><Icon name="cross" /></span><span>{t}</span></li>{/each}</ul></div>
+          <div><div class="lab">The agent could</div><ul>{#each m.could as t (t)}<li><span class="tick" role="img" aria-label="Yes"><Icon name="check" /></span><span>{t}</span></li>{/each}</ul></div>
+          <div><div class="lab">It could not</div><ul>{#each m.couldnt as t (t)}<li><span class="tick no" role="img" aria-label="No"></span><span>{t}</span></li>{/each}</ul></div>
         </div>
         <a class="btn alt" href={seeHref(at)} style="justify-self:start"><Icon name="look" />See this step in the example</a>
         <details class="more"><summary>Where the numbers come from</summary><dl class="kv"><dt>Prices and pools</dt><dd>CoinGecko API</dd><dt>Treasury and signatures</dt><dd>Solana</dd><dt>Fixes to sign</dt><dd>Squads</dd></dl></details>
@@ -334,10 +321,6 @@
   .ex-h b { font: 600 15px var(--f-form); }
   .ex-h span { font-size: 13px; color: var(--ink-faint); }
   .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
-  .cols.solo { grid-template-columns: minmax(0, 1fr); }
-  .mk { display: inline-grid; place-items: center; width: 18px; height: 18px; color: var(--accent-ink); flex: none; }
-  .mk.no { color: var(--ink-faint); }
-  .mk :global(svg) { width: 14px; height: 14px; }
   .box { background: var(--field); border-radius: var(--r-xl); box-shadow: var(--sh-card); min-width: 0; display: flex; flex-direction: column; padding: 16px 18px 18px; gap: 12px; }
   .box .lb { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-faint); font-weight: 500; }
   .box .lb .chip { font-size: 12px; font-weight: 600; color: var(--ink-soft); background: var(--stock-deep); border-radius: 999px; padding: 2px 10px; }
@@ -363,13 +346,11 @@
   .scr { position: relative; margin: 20px 0 0; padding: 0 2px; touch-action: none; user-select: none; }
   .scr .rule2 { position: absolute; left: calc(100% / 22); right: calc(100% / 22); top: 9px; height: 4px; border-radius: 2px; background: var(--stock-deep); }
   .scr .done { position: absolute; left: calc(100% / 22); top: 9px; height: 4px; border-radius: 2px; background: var(--accent); }
-  .scr .sts { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); position: relative; }
+  .scr .sts { display: grid; position: relative; }
   .st { background: none; border: 0; padding: 0 0 2px; display: grid; justify-items: center; gap: 4px; color: var(--ink-faint); min-width: 0; min-height: 58px; align-content: start; border-radius: var(--r-md); }
   .st .pt { width: 12px; height: 12px; border-radius: 50%; background: var(--field); box-shadow: inset 0 0 0 2px var(--edge); margin-top: 5px; }
   .st.on .pt { background: var(--accent); box-shadow: none; }
   .st.cur .pt { width: 22px; height: 22px; margin-top: 0; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-tint); }
-  .st.later { cursor: not-allowed; }
-  .st.later .pt { box-shadow: inset 0 0 0 2px var(--rule); }
   .st .nm { font: 500 13px/1.2 var(--f-form); white-space: nowrap; color: var(--ink-soft); }
   .st .tm { font-size: 12px; }
   .st.cur .nm { color: var(--ink); font-weight: 700; }
@@ -383,6 +364,7 @@
   details.more .kv { margin-top: 6px; }
   .two2 { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s5); align-items: start; }
   .never td:first-child { width: 38%; white-space: nowrap; font-weight: 600; }
+  .never td:first-child .tick { margin-right: 8px; }
   .never td:nth-child(2) { white-space: nowrap; width: 72px; }
   .steps4 { display: grid; gap: 0; padding: 4px 0; }
   .steps4 div { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 10px 16px; align-items: start; }
@@ -410,6 +392,7 @@
     .can { grid-template-columns: 1fr; }
     .two2 { grid-template-columns: minmax(0, 1fr); }
     .never td:first-child { white-space: normal; width: auto; }
+    .never td:first-child .tick { display: none; }
     .bandbox { min-height: 110px; }
   }
 </style>
