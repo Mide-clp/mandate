@@ -19,12 +19,12 @@
   ],
   "signatures_needed": 3,
   "treasury": {
-    "monthly_spend_usd": 15000,
+    "monthly_spend_usd": 2250,
     "holdings": [
-      {"symbol": "JUP", "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", "amount": 850000, "decimals": 6},
-      {"symbol": "USDC", "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "amount": 120000, "decimals": 6},
-      {"symbol": "USDT", "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", "amount": 52000, "decimals": 6},
-      {"symbol": "SOL", "mint": "So11111111111111111111111111111111111111112", "amount": 700, "decimals": 9, "native": true}
+      {"symbol": "JUP", "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", "amount": 127500, "decimals": 6},
+      {"symbol": "USDC", "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "amount": 18000, "decimals": 6},
+      {"symbol": "USDT", "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB", "amount": 7800, "decimals": 6},
+      {"symbol": "SOL", "mint": "So11111111111111111111111111111111111111112", "amount": 105, "decimals": 9, "native": true}
     ]
   },
   "problem": {"rule": "largest", "token": "JUP"},
@@ -89,13 +89,9 @@
   "fix": {
     "plan": "A",
     "sell_symbol": "JUP",
-    "sell_amount": 130376.09,
+    "sell_amount": 19315.74,
     "buy_symbol": "USDC",
     "buy_mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-    "min_received": 29990,
-    "route_out": 30141,
-    "price_impact_pct": 0.4,
-    "slippage_bps": 50,
     "amms": ["Meteora DLMM", "Orca Whirlpool"],
     "transaction_index": 7,
     "built_at": "2026-12-03T06:56:20Z",
@@ -106,7 +102,7 @@
     "checks": [
       {"step": "inner_inspection", "sentence": "The swap sells only JUP from the treasury, and the USDC comes back to it. Nothing else moves."},
       {"step": "simulation", "sentence": "Tried out on a copy of the treasury first: {sell} goes out and at least {min} comes back."},
-      {"step": "price_check", "sentence": "The minimum received is within 1.5% of what CoinGecko's prices say the JUP is worth."},
+      {"step": "price_check", "sentence": ""},
       {"step": "outer_inspection", "sentence": "The agent's key only proposes the fix in Squads. It cannot approve or carry it out."}
     ]
   },
@@ -115,7 +111,7 @@
     {"member": "3Rxu7JABX3y1cFJmJYu6bDKMFV7s5owEp4pGV98oUrTA", "at": "2026-12-03T08:12:40Z"},
     {"member": "5h29Dce1XmrwnA8BMJBvKmTuahYaP4wjQqUvQkQivt6x", "at": "2026-12-03T08:38:05Z"}
   ],
-  "carried_out": {"by": "5h29Dce1XmrwnA8BMJBvKmTuahYaP4wjQqUvQkQivt6x", "at": "2026-12-03T08:44:30Z", "received": 30128},
+  "carried_out": {"by": "5h29Dce1XmrwnA8BMJBvKmTuahYaP4wjQqUvQkQivt6x", "at": "2026-12-03T08:44:30Z"},
   "check_after": "2026-12-03T08:45:10Z",
   "moments": [
     {"id": "over_limit", "title": "Over the limit", "stage": "Found", "screen": "home",
@@ -149,7 +145,7 @@
      "says": "{signed_by} signed in Squads, with their own wallets. Then {carried_by} carried out the fix.",
      "could": ["Read the signatures from Solana"], "couldnt": ["Sign", "Hurry a signer"]},
     {"id": "back", "title": "Back within limit", "stage": "Back within limit", "screen": "home",
-     "says": "The check after the fix read {token} at {share_after}, under the {limit} limit. The problem is closed.",
+     "says": "The check after the fix read {token} at {share_after}, back within the {limit} limit. The problem is closed.",
      "could": ["Check the rule again"], "couldnt": ["Judge its own fixes"]}
   ]
 }

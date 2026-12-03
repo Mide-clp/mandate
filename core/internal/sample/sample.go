@@ -33,6 +33,7 @@ import (
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/check"
 	"github.com/mide-clp/mandate/internal/filing"
+	"github.com/mide-clp/mandate/internal/guard"
 	"github.com/mide-clp/mandate/internal/proposal"
 	"github.com/mide-clp/mandate/internal/reading"
 	"github.com/mide-clp/mandate/internal/seed"
@@ -383,11 +384,63 @@ func (p *Player) chosen(ctx context.Context) (store.RunRow, store.PlanRow, error
 }
 
 // Words are the figures the story's texts name, read from what was stored.
-func words(s *story.Story, plan store.PlanRow, share float64, limit float64) *strings.Replacer {
+func words(s *story.Story, plan store.PlanRow, share, limit, min float64) *strings.Replacer {
 	return strings.NewReplacer(
 		"{share}", reading.Display(share, "share"), "{limit}", reading.Value(limit, "share"),
 		"{sell}", fmt.Sprintf("%s %s", reading.Display(math.Floor(plan.SellAmount), "tokens"), plan.SellSymbol),
-		"{min}", fmt.Sprintf("%s %s", reading.Display(math.Floor(s.Fix.MinReceived), "tokens"), s.Fix.BuySymbol))
+		"{min}", fmt.Sprintf("%s %s", reading.Display(math.Floor(min), "tokens"), s.Fix.BuySymbol))
+}
+
+// route is the swap the sample fix stands for, from the plan the code
+// sized: it gives out the plan's expected amount, and its minimum is that
+// less the slippage the team's policy allows. The price check is the
+// station's own (guard.CheckSwapPrice) on CoinGecko's stored prices.
+type route struct {
+	expected, min float64
+	slippageBps   int
+	price         guard.Result
+	priceFacts    []int64
+}
+
+func (p *Player) route(ctx context.Context, plan store.PlanRow) (route, error) {
+	s, st, team := p.Story, p.Store, p.team
+	r := route{expected: plan.ExpectedOut, slippageBps: filing.DefaultSlippageBps}
+	if _, _, err := st.Setting(ctx, team.ID, filing.SettingSlippageBps, &r.slippageBps); err != nil || r.slippageBps <= 0 || r.slippageBps > 1000 {
+		r.slippageBps = filing.DefaultSlippageBps
+	}
+	if r.expected <= 0 {
+		return r, fmt.Errorf("sale %s has no expected amount", plan.Label)
+	}
+	r.min = story.MinReceived(r.expected, r.slippageBps)
+	sellH, ok1 := s.Holding(plan.SellSymbol)
+	buyH, ok2 := s.Holding(s.Fix.BuySymbol)
+	if !ok1 || !ok2 {
+		return r, fmt.Errorf("the treasury does not hold %s and %s", plan.SellSymbol, s.Fix.BuySymbol)
+	}
+	raw := func(v float64, dec int) uint64 { return uint64(math.Floor(v * math.Pow10(dec))) }
+	in := guard.SwapPriceInput{SellAmount: raw(plan.SellAmount, sellH.Decimals), SellDecimals: uint8(sellH.Decimals), SellSymbol: plan.SellSymbol,
+		MinOut: raw(r.min, buyH.Decimals), BuyDecimals: uint8(buyH.Decimals), BuySymbol: s.Fix.BuySymbol, PriceSource: "CoinGecko",
+		MaxGap: filing.DefaultMaxPriceGap / 100}
+	if f, err := st.PriceFact(ctx, team.ID, plan.SellMint, plan.FactIDs); err == nil && f.Value != nil {
+		in.SellPriceUSD = *f.Value
+		r.priceFacts = append(r.priceFacts, f.ID)
+	}
+	if f, err := st.PriceFact(ctx, team.ID, s.Fix.BuyMint, plan.FactIDs); err == nil && f.Value != nil {
+		in.BuyPriceUSD = *f.Value
+		r.priceFacts = append(r.priceFacts, f.ID)
+	} else {
+		in.BuyPriceUSD, in.BuyPriceAssumed = 1, true // the story buys a dollar stablecoin
+	}
+	in.FactIDs = r.priceFacts
+	gap := filing.DefaultMaxPriceGap
+	if _, _, err := st.Setting(ctx, team.ID, filing.SettingMaxPriceGap, &gap); err == nil && gap > 0 && gap < 50 {
+		in.MaxGap = gap / 100
+	}
+	r.price = guard.CheckSwapPrice(in)
+	if !r.price.OK {
+		return r, fmt.Errorf("the sample fix fails the price check: %s", r.price.Sentence)
+	}
+	return r, nil
 }
 
 // propose stores the fix as the proposal station would after a route was
@@ -414,12 +467,13 @@ func (p *Player) propose(ctx context.Context) (store.ProposalRow, store.PlanRow,
 	if line.LastValue != nil {
 		share = *line.LastValue
 	}
-	w := words(s, plan, share, line.Threshold)
-	evidence := append([]int64{}, plan.FactIDs...)
-	if f, err := st.PriceFact(ctx, team.ID, plan.SellMint, plan.FactIDs); err == nil {
-		evidence = append(evidence, f.ID)
+	rt, err := p.route(ctx, plan)
+	if err != nil {
+		return store.ProposalRow{}, plan, err
 	}
-	min := s.Fix.MinReceived
+	min := rt.min
+	w := words(s, plan, share, line.Threshold, min)
+	evidence := append(append([]int64{}, plan.FactIDs...), rt.priceFacts...)
 	idx := s.Fix.TransactionIndex
 	expiry := s.Team.ExpiryHours
 	if expiry <= 0 {
@@ -439,10 +493,9 @@ func (p *Player) propose(ctx context.Context) (store.ProposalRow, store.PlanRow,
 	sell, expected := plan.SellAmount, plan.ExpectedOut
 	used := "A route was found with at most 40 accounts, so the swap fits one transaction."
 	ladder, _ := json.Marshal([]filing.LadderStep{{Rung: "max_accounts_40", Used: true, Why: used, Hops: len(s.Fix.AMMs), MinReceived: &min}})
-	route, _ := json.Marshal(map[string]any{"hops": len(s.Fix.AMMs), "amms": s.Fix.AMMs, "price_impact_pct": s.Fix.PriceImpactPct,
-		"slippage_bps": s.Fix.SlippageBPS, "out": s.Fix.RouteOut, "split": false, "sample": true})
-	price, _ := json.Marshal(map[string]any{"ok": true, "sentence": w.Replace(s.Fix.Checks[2].Sentence),
-		"figures": map[string]any{"value_usd": plan.SellUSD, "min_received_tokens": min, "max_gap_pct": 1.5}})
+	route, _ := json.Marshal(map[string]any{"hops": len(s.Fix.AMMs), "amms": s.Fix.AMMs, "price_impact_pct": plan.PriceImpactPct,
+		"slippage_bps": rt.slippageBps, "out": rt.expected, "min_received": min, "split": false, "sample": true})
+	price, _ := json.Marshal(map[string]any{"ok": rt.price.OK, "sentence": rt.price.Sentence, "figures": rt.price.Detail})
 	if err := st.SetProposalFix(ctx, team.ID, id, store.ProposalFix{Kind: "swap", SellMint: plan.SellMint, SellSymbol: plan.SellSymbol,
 		SellAmount: &sell, BuyMint: s.Fix.BuyMint, BuySymbol: s.Fix.BuySymbol, MinReceived: &min, ExpectedOut: &expected,
 		Rung: "max_accounts_40", RungReason: used, Ladder: ladder, Price: price, Route: route}); err != nil {
@@ -453,8 +506,12 @@ func (p *Player) propose(ctx context.Context) (store.ProposalRow, store.PlanRow,
 		return store.ProposalRow{}, plan, err
 	}
 	for _, c := range s.Fix.Checks {
-		if err := st.AddGuardResult(ctx, team.ID, id, store.GuardResultIn{Step: c.Step, OK: true, Sentence: w.Replace(c.Sentence),
-			Detail: map[string]any{"sample": true}}); err != nil {
+		in := store.GuardResultIn{Step: c.Step, OK: true, Sentence: w.Replace(c.Sentence), Detail: map[string]any{"sample": true}}
+		if c.Step == guard.StepPrice {
+			// the price check is the station's own, on the stored prices
+			in = store.GuardResultIn{Step: c.Step, OK: rt.price.OK, Sentence: rt.price.Sentence, Detail: rt.price.Detail, FactIDs: rt.priceFacts}
+		}
+		if err := st.AddGuardResult(ctx, team.ID, id, in); err != nil {
 			return store.ProposalRow{}, plan, err
 		}
 	}
@@ -507,7 +564,7 @@ func (p *Player) sign(ctx context.Context, prop store.ProposalRow, plan store.Pl
 	s := p.Story
 	q := &squads{}
 	var at time.Time
-	after := held(s.Treasury.Holdings, map[string]float64{plan.SellSymbol: -plan.SellAmount, s.Fix.BuySymbol: s.CarriedOut.Received})
+	after := held(s.Treasury.Holdings, map[string]float64{plan.SellSymbol: -plan.SellAmount, s.Fix.BuySymbol: story.Received(plan.ExpectedOut)})
 	f := &filing.Filer{Store: p.Store, Proposer: q, Now: func() time.Time { return at },
 		PostCheck: func(ctx context.Context, team store.Team) error {
 			at = s.CheckAfter

@@ -3,7 +3,6 @@ package api
 import (
 	"encoding/json"
 	"fmt"
-	"math"
 	"net/http"
 	"sort"
 	"strings"
@@ -252,7 +251,11 @@ func (s *Server) storyOf(r *http.Request, team store.Team) (map[string]any, erro
 		_ = json.Unmarshal(execDetail, &d)
 		carriedBy = name(d.By)
 		carried = map[string]any{"by": d.By, "name": carriedBy, "role": labels[d.By].Role, "at": executedAt, "at_words": atWords(*executedAt),
-			"received": sto.CarriedOut.Received, "received_words": fmt.Sprintf("%s %s", reading.Display(math.Floor(sto.CarriedOut.Received), "tokens"), fix.BuySymbol)}
+			"received": nil, "received_words": nil}
+		if fix.ExpectedOut != nil {
+			got := story.Received(*fix.ExpectedOut) // the sample swap fills at the plan's expected amount
+			carried["received"], carried["received_words"] = got, fmt.Sprintf("%s %s", reading.Display(got, "tokens"), fix.BuySymbol)
+		}
 	}
 	checkedAgain, _ := propEvent("checked_again")
 	checkedAt, _ := propEvent("checked")

@@ -20,6 +20,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"time"
@@ -111,18 +112,17 @@ type Looking struct {
 }
 
 // Fix is the fix the agent proposes: a swap of the plan the agent chose.
-// SellAmount must be the plan's (code sizes it from the stored facts);
-// the route's figures are synthetic, as no route can be asked for.
+// SellAmount must be the plan's (code sizes it from the stored facts). No
+// route can be asked for, so the route's figures come from the plan: it
+// gives out the plan's expected amount, its minimum is that less the
+// slippage the policy allows (MinReceived), and the swap fills at the
+// expected amount (Received).
 type Fix struct {
 	Plan             string   `json:"plan"`
 	SellSymbol       string   `json:"sell_symbol"`
 	SellAmount       float64  `json:"sell_amount"`
 	BuySymbol        string   `json:"buy_symbol"`
 	BuyMint          string   `json:"buy_mint"`
-	MinReceived      float64  `json:"min_received"`
-	RouteOut         float64  `json:"route_out"`
-	PriceImpactPct   float64  `json:"price_impact_pct"`
-	SlippageBPS      int      `json:"slippage_bps"`
 	AMMs             []string `json:"amms"`
 	TransactionIndex int64    `json:"transaction_index"`
 	BuiltAt          Time     `json:"built_at"`
@@ -133,7 +133,9 @@ type Fix struct {
 	IfNobodySigns    string   `json:"if_nobody_signs"`
 }
 
-// Check is one of the four safety checks, as it passed.
+// Check is one of the four safety checks, as it passed. The price check has
+// no sentence: it is the station's own check (guard.CheckSwapPrice), run on
+// the stored prices, and says its own figures.
 type Check struct {
 	Step     string `json:"step"`
 	Sentence string `json:"sentence"`
@@ -145,13 +147,21 @@ type Signed struct {
 	At     Time   `json:"at"`
 }
 
-// CarriedOut is the signer who carried the fix out, when, and what the
-// treasury received.
+// CarriedOut is the signer who carried the fix out, and when.
 type CarriedOut struct {
-	By       string  `json:"by"`
-	At       Time    `json:"at"`
-	Received float64 `json:"received"`
+	By string `json:"by"`
+	At Time   `json:"at"`
 }
+
+// MinReceived is the least the swap may give back: the expected amount less
+// the slippage the policy allows (basis points), in whole tokens.
+func MinReceived(expected float64, slippageBps int) float64 {
+	return math.Floor(expected * (1 - float64(slippageBps)/10000))
+}
+
+// Received is what the sample swap gave back: the plan's expected amount,
+// in whole tokens.
+func Received(expected float64) float64 { return math.Floor(expected) }
 
 // Moment is one of the eleven moments the front door steps through.
 type Moment struct {

@@ -9,6 +9,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -147,6 +149,97 @@ func (e *env) get(path string, out any) http.Header {
 	return rec.Header()
 }
 
+// raw is a route's answer as JSON values.
+func (e *env) raw(path string) any {
+	e.t.Helper()
+	var v any
+	e.get(path, &v)
+	return v
+}
+
+// texts are every string inside v.
+func texts(v any, out *[]string) {
+	switch x := v.(type) {
+	case string:
+		*out = append(*out, x)
+	case []any:
+		for _, y := range x {
+			texts(y, out)
+		}
+	case map[string]any:
+		for _, y := range x {
+			texts(y, out)
+		}
+	}
+}
+
+var (
+	factLine = regexp.MustCompile(`(?m)^- fact:(\d+) (.+?) = (.+) \(as of [^)]*\)$`)
+)
+
+// figuresAgree reads every route a sample screen draws from, the run's
+// sessions included, and fails on a figure that disagrees with what the
+// story stored: a step excerpt whose fact line differs from the fact, a
+// share of token other than the ones allowed, or the old "Largest
+// position" label.
+func (e *env) figuresAgree(runID int64, token string, shares []string) {
+	t := e.t
+	t.Helper()
+	paths := []string{"/api/story", "/api/problems", "/api/proposals", "/api/runs", fmt.Sprintf("/api/runs/%d", runID),
+		"/api/activity", "/api/messages", "/api/policy", "/api/treasury", "/api/checks", "/api/decisions"}
+	rows, err := e.pool.Query(e.ctx, `select id from mandate.session where team_id = $1 order by id`, e.team.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var id int64
+		_ = rows.Scan(&id)
+		paths = append(paths, fmt.Sprintf("/api/runs/%d/sessions/%d", runID, id))
+	}
+	rows.Close()
+	var ps []struct{ ID int64 }
+	e.get("/api/proposals", &ps)
+	for _, p := range ps {
+		paths = append(paths, fmt.Sprintf("/api/proposals/%d", p.ID))
+	}
+	share := regexp.MustCompile(regexp.QuoteMeta(token) + `(?:: [\d,.]+ tokens,| at| is| read) (\d+(?:\.\d)?%)`)
+	type fact struct{ Label, Display string }
+	facts := map[string]fact{}
+	excerpts := 0
+	for _, p := range paths {
+		var all []string
+		texts(e.raw(p), &all)
+		for _, s := range all {
+			if strings.Contains(s, "Largest position") {
+				t.Errorf("%s still says Largest position: %.120q", p, s)
+			}
+			for _, m := range share.FindAllStringSubmatch(s, -1) {
+				if !slices.Contains(shares, m[1]) {
+					t.Errorf("%s shows %s at %s, the story %v: %.160q", p, token, m[1], shares, s)
+				}
+			}
+			for _, m := range factLine.FindAllStringSubmatch(s, -1) {
+				excerpts++
+				f, ok := facts[m[1]]
+				if !ok {
+					e.get("/api/facts/"+m[1], &f)
+					facts[m[1]] = f
+				}
+				label, shown := m[2], m[3]
+				if i := strings.Index(label, " ["); i > 0 {
+					label = label[:i]
+				}
+				if label != f.Label || (f.Display != "" && shown != f.Display) {
+					t.Errorf("%s: a step says %q = %q, the fact is %q = %q", p, label, shown, f.Label, f.Display)
+				}
+			}
+		}
+	}
+	if excerpts == 0 {
+		t.Error("no step excerpt was read")
+	}
+}
+
 type moment struct {
 	N, StageN       int
 	ID, Title, Says string
@@ -167,7 +260,9 @@ type storyOut struct {
 	Problem struct {
 		ID         int64
 		ProposalID int64  `json:"proposal_id"`
+		RunID      int64  `json:"run_id"`
 		LimitWords string `json:"limit_words"`
+		Limit      float64
 		Token      string
 	}
 	Fix struct {
@@ -182,12 +277,16 @@ type storyOut struct {
 		At          time.Time
 	}
 	CarriedOut struct {
-		Name string
-		At   time.Time
+		Name     string
+		At       time.Time
+		Received float64
 	} `json:"carried_out"`
-	ShareAfter struct{ Display string } `json:"share_after"`
-	Moments    []moment
-	Sample     struct {
+	ShareAfter struct {
+		Value   float64
+		Display string
+	} `json:"share_after"`
+	Moments []moment
+	Sample  struct {
 		Day      string
 		SignChip string `json:"sign_chip"`
 	}
@@ -318,24 +417,71 @@ func TestSampleStory(t *testing.T) {
 			Sentence    string
 			SellAmount  float64 `json:"sell_amount"`
 			MinReceived float64 `json:"min_received"`
+			ExpectedOut float64 `json:"expected_out"`
 			Kind        string
+			PriceCheck  struct {
+				OK      bool
+				Figures struct {
+					MinReceivedTokens float64 `json:"min_received_tokens"`
+					ShortfallPct      float64 `json:"shortfall_pct"`
+					MaxGapPct         float64 `json:"max_gap_pct"`
+				}
+			} `json:"price_check"`
+			Route struct {
+				Out         float64
+				MinReceived float64 `json:"min_received"`
+				SlippageBps int     `json:"slippage_bps"`
+			}
 		}
-		Events []struct {
-			Kind string
-			At   time.Time
+		Plan struct {
+			ExpectedOut  float64  `json:"expected_out"`
+			ReadingAfter *float64 `json:"reading_after"`
+		}
+		Checks []struct {
+			Step     string
+			OK       *bool
+			Sentence string
 		}
 	}
 	e.get(fmt.Sprintf("/api/proposals/%d", so.Problem.ProposalID), &prop)
-	if prop.Status != "executed" || prop.Fix.Kind != "swap" || prop.Fix.Sentence != so.Fix.Sentence {
-		t.Errorf("fix: %s %s %q vs %q", prop.Status, prop.Fix.Kind, prop.Fix.Sentence, so.Fix.Sentence)
+	f := prop.Fix
+	if prop.Status != "executed" || f.Kind != "swap" || f.Sentence != so.Fix.Sentence {
+		t.Errorf("fix: %s %s %q vs %q", prop.Status, f.Kind, f.Sentence, so.Fix.Sentence)
 	}
-	if math.Abs(prop.Fix.SellAmount-s.Fix.SellAmount) >= 1 || prop.Fix.MinReceived != s.Fix.MinReceived || so.Fix.MinReceived != s.Fix.MinReceived {
-		t.Errorf("amounts: %v %v, story %v %v", prop.Fix.SellAmount, prop.Fix.MinReceived, s.Fix.SellAmount, s.Fix.MinReceived)
+	// One set of figures: the plan's expected amount, the minimum that is
+	// it less the policy's slippage, the route, the price check, the title.
+	if f.MinReceived <= 0 || f.MinReceived > f.ExpectedOut {
+		t.Errorf("the minimum received %v is above the expected %v", f.MinReceived, f.ExpectedOut)
 	}
-	want := fmt.Sprintf("Sell %s %s for at least %s %s", reading.Display(math.Floor(s.Fix.SellAmount), "tokens"), s.Fix.SellSymbol,
-		reading.Display(s.Fix.MinReceived, "tokens"), s.Fix.BuySymbol)
-	if !strings.HasPrefix(prop.Title, want) {
-		t.Errorf("title %q, want %q", prop.Title, want)
+	if f.ExpectedOut != prop.Plan.ExpectedOut || f.Route.Out != f.ExpectedOut {
+		t.Errorf("expected out: fix %v, plan %v, route %v", f.ExpectedOut, prop.Plan.ExpectedOut, f.Route.Out)
+	}
+	if f.Route.SlippageBps != 50 || f.MinReceived != story.MinReceived(f.ExpectedOut, f.Route.SlippageBps) || f.Route.MinReceived != f.MinReceived {
+		t.Errorf("minimum %v is not %v less %d bps", f.MinReceived, f.ExpectedOut, f.Route.SlippageBps)
+	}
+	if !f.PriceCheck.OK || f.PriceCheck.Figures.MinReceivedTokens != f.MinReceived || f.PriceCheck.Figures.ShortfallPct > f.PriceCheck.Figures.MaxGapPct {
+		t.Errorf("price check: %+v", f.PriceCheck)
+	}
+	for _, c := range prop.Checks {
+		if c.OK == nil || !*c.OK || c.Sentence == "" {
+			t.Errorf("safety check %s: %+v", c.Step, c)
+		}
+	}
+	if math.Abs(f.SellAmount-s.Fix.SellAmount) >= 1 || so.Fix.MinReceived != f.MinReceived {
+		t.Errorf("amounts: %v %v, story %v %v", f.SellAmount, f.MinReceived, s.Fix.SellAmount, so.Fix.MinReceived)
+	}
+	want := fmt.Sprintf("Sell %s %s for at least %s %s", reading.Display(math.Floor(f.SellAmount), "tokens"), s.Fix.SellSymbol,
+		reading.Display(f.MinReceived, "tokens"), s.Fix.BuySymbol)
+	if !strings.HasPrefix(prop.Title, want) || !strings.HasPrefix(so.Fix.Sentence, want) || !strings.Contains(so.Moments[6].Says, want) {
+		t.Errorf("title %q, story %q, moment %q; want %q", prop.Title, so.Fix.Sentence, so.Moments[6].Says, want)
+	}
+	if so.CarriedOut.Received < f.MinReceived {
+		t.Errorf("the swap gave %v, under its minimum %v", so.CarriedOut.Received, f.MinReceived)
+	}
+	// The fix page's chart: Before is the broken reading, Planned the plan's
+	// share after, Checked the reading after; planned and checked both inside.
+	if prop.Plan.ReadingAfter == nil || *prop.Plan.ReadingAfter >= so.Problem.Limit || so.ShareAfter.Value >= so.Problem.Limit {
+		t.Errorf("after the fix: planned %v, checked %v, limit %v", prop.Plan.ReadingAfter, so.ShareAfter.Value, so.Problem.Limit)
 	}
 	if !strings.Contains(prop.Reason, broken) || !strings.Contains(prop.Reason, so.Problem.LimitWords) {
 		t.Errorf("the fix's reason %q does not say %s against %s", prop.Reason, broken, so.Problem.LimitWords)
@@ -373,6 +519,12 @@ func TestSampleStory(t *testing.T) {
 			t.Errorf("timeline entry %q at %s is outside the story", a.Sentence, a.At)
 		}
 	}
+
+	// No figure a sample screen shows disagrees with the story: every step's
+	// excerpt names each fact as the core stores it, the token's share is
+	// only ever the broken reading or the one after the fix, and the old
+	// label is gone.
+	e.figuresAgree(so.Problem.RunID, so.Problem.Token, []string{broken, so.ShareAfter.Display})
 
 	// The note passed its number check.
 	var nc string
