@@ -12,9 +12,9 @@
   const reviews = new Resource(() => api<Review[]>(team.path('reviews')));
   const today = new Date().toISOString().slice(0, 10);
   const todays = $derived((reviews.data ?? []).filter((r) => (r.at ?? r.started_at ?? r.created_at ?? '').slice(0, 10) === today));
-  const verdict = $derived(reviews.loading ? ' ' : reviews.error ? 'The rounds could not be read.' : todays.length ? `Today the agent looked at your treasury ${todays.length === 1 ? 'once' : plural(todays.length, 'time', 'times')}.` : 'No daily round yet today.');
+  const verdict = $derived(reviews.loading ? ' ' : reviews.error ? 'The rounds could not be read.' : todays.length ? `Today the agent looked at your treasury ${todays.length === 1 ? 'once' : plural(todays.length, 'time', 'times')}.` : 'The agent has not looked at your treasury yet today.');
 </script>
 
-<Screen title="Daily rounds" {verdict} sub={reviews.data && !todays.length ? 'A few times a day the agent takes a closer look at your treasury and writes down what it decided.' : ''}>
+<Screen title="The agent's rounds" {verdict} sub={reviews.data && !todays.length ? 'A few times a day the agent takes a closer look at your treasury and writes down what it decided.' : ''}>
   {#if reviews.loading}<section class="stage"><div class="stage-body"><Loading /></div></section>{:else}<Building what="Each round, one line per token with what the agent decided, and today's timeline." />{/if}
 </Screen>

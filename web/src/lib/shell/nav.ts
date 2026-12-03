@@ -10,7 +10,7 @@ export const NAV: NavItem[] = [
   { id: 'controls', label: 'Controls', path: '/controls', icon: 'controls' }
 ];
 export const MORE: NavItem[] = [
-  { id: 'reviews', label: 'Daily rounds', path: '/reviews', icon: 'roll' },
+  { id: 'reviews', label: "The agent's rounds", path: '/reviews', icon: 'roll' },
   { id: 'guide', label: 'How it works', path: '/guide', icon: 'book' },
   { id: 'account', label: 'Account', path: '/account', icon: 'person' }
 ];

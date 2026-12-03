@@ -7,7 +7,7 @@
   const team = getTeam();
   const items: [string, GlyphName, string, string][] = [
     [`/t/${team.id}/controls`, 'controls', 'Controls', 'Switch the agent on or off, and set what it may spend.'],
-    [`/t/${team.id}/reviews`, 'roll', 'Daily rounds', 'A few times a day the agent takes a closer look at your treasury.'],
+    [`/t/${team.id}/reviews`, 'roll', "The agent's rounds", 'A few times a day the agent takes a closer look at your treasury.'],
     ['/guide', 'book', 'How it works', 'How Mandate works, built up part by part, and how to use it.'],
     ['/account', 'person', 'Account', 'Your wallet and your teams.']
   ];
