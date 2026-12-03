@@ -59,7 +59,7 @@ scan:
 
 ## synth: rewrite fixtures/synthetic from the scenario in code
 synth:
-	cd core && go run ./cmd/synth -out ../fixtures/synthetic
+	cd core && go run ./cmd/synth ../fixtures/synthetic
 
 ## record: replace replay data with CoinGecko answers recorded today
 ## (needs the coingecko_api_key file), then scan them
