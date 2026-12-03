@@ -29,6 +29,7 @@ import (
 	"github.com/mide-clp/mandate/internal/check"
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/keystore"
+	"github.com/mide-clp/mandate/internal/models"
 	"github.com/mide-clp/mandate/internal/seed"
 	"github.com/mide-clp/mandate/internal/store"
 )
@@ -76,6 +77,9 @@ func main() {
 		log.Fatalf("%s: migrations: %v", app.Name, err)
 	}
 	st := store.New(pool)
+	if _, err := st.SeedModelPolicy(ctx, models.Default()); err != nil {
+		log.Fatalf("%s: model policy: %v", app.Name, err)
+	}
 
 	dir, label := fixturesDir()
 	cgKey := func() string { return keys.Value(keys.CoinGecko) }

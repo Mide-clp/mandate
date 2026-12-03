@@ -10,7 +10,7 @@
 // the versioning shape. Changes: Anthropic models only, so a list entry is a
 // model id (no provider or tier); each job carries its caps (max_turns,
 // wall_seconds, budget_usd) from worker/config/models.yaml's role settings;
-// the jobs are market, token, challenger, memo and ask; no database, knobs,
+// the jobs are market, token, challenger, memo, reviewer, drafter and case; no database, knobs,
 // ledger prices, EstimateFor or Cheapest.
 package models
 
@@ -23,8 +23,14 @@ import (
 	"time"
 )
 
-// KnownModels are the model ids a policy may name.
-var KnownModels = []string{"claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2"}
+// KnownModels are the model ids a policy may name: the Gemini rows of the
+// worker's dated price table (harness_platform prices 2026-11-08.1). To add
+// a provider, add its models here and in Providers, and its key in the
+// worker's config.
+var KnownModels = []string{"gemini-3.8-flash", "gemini-3.5-flash"}
+
+// Providers names the provider of each known model.
+var Providers = map[string]string{"gemini-3.8-flash": "google", "gemini-3.5-flash": "google"}
 
 // JobInfo describes a job in plain words.
 type JobInfo struct {
@@ -41,7 +47,9 @@ var Jobs = []JobInfo{
 	{"token", "Token analyst", "Reads the token's pools, trades and holders.", true},
 	{"challenger", "Challenger", "Argues against acting and attacks the analysts' claims.", true},
 	{"memo", "Memo writer", "Weighs both sides and writes the memo and its decision.", true},
-	{"ask", "Questions", "Answers one question about a holding.", false},
+	{"reviewer", "Vault reviewer", "Reads the vault's digest and says what each holding needs.", false},
+	{"drafter", "Policy drafter", "Drafts clauses for a vault from its own figures.", false},
+	{"case", "Replayed cases", "Answers past moments with their outcomes hidden.", false},
 }
 
 // Limits on caps a policy may set.
@@ -64,15 +72,20 @@ type Job struct {
 // Policy keeps the job order the page shows.
 type Policy []Job
 
-// Default is the policy seeded at first start: analysts on Haiku with
-// Sonnet behind them, challenger and memo on Sonnet with Opus behind them.
+// Default is the policy seeded at first start, the same as the worker's
+// config/models.yaml (a test keeps them equal): the analysts and the
+// reviewer on the cheaper Gemini model; the challenger, memo writer, drafter
+// and case replier on the standard one, the first two with the cheaper one
+// behind it.
 func Default() Policy {
 	return Policy{
-		{Job: "market", Models: []string{"claude-haiku-5-5", "claude-sonnet-5-5"}, MaxTurns: 12, WallSeconds: 300, BudgetUSD: 0.40},
-		{Job: "token", Models: []string{"claude-haiku-5-5", "claude-sonnet-5-5"}, MaxTurns: 12, WallSeconds: 300, BudgetUSD: 0.40},
-		{Job: "challenger", Models: []string{"claude-sonnet-5-5", "claude-opus-5-5"}, MaxTurns: 10, WallSeconds: 300, BudgetUSD: 0.60},
-		{Job: "memo", Models: []string{"claude-sonnet-5-5", "claude-opus-5-5"}, MaxTurns: 6, WallSeconds: 240, BudgetUSD: 0.60},
-		{Job: "ask", Models: []string{"claude-haiku-5-5", "claude-sonnet-5-5"}, MaxTurns: 6, WallSeconds: 120, BudgetUSD: 0.20},
+		{Job: "market", Models: []string{"gemini-3.8-flash"}, MaxTurns: 12, WallSeconds: 300, BudgetUSD: 0.10},
+		{Job: "token", Models: []string{"gemini-3.8-flash"}, MaxTurns: 12, WallSeconds: 300, BudgetUSD: 0.10},
+		{Job: "challenger", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash"}, MaxTurns: 8, WallSeconds: 300, BudgetUSD: 0.30},
+		{Job: "memo", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash"}, MaxTurns: 6, WallSeconds: 240, BudgetUSD: 0.30},
+		{Job: "reviewer", Models: []string{"gemini-3.8-flash"}, MaxTurns: 6, WallSeconds: 240, BudgetUSD: 0.10},
+		{Job: "drafter", Models: []string{"gemini-3.5-flash"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.20},
+		{Job: "case", Models: []string{"gemini-3.5-flash"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.10},
 	}
 }
 

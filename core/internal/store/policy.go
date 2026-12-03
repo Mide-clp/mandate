@@ -375,3 +375,20 @@ func (s *Store) LatestInputs(ctx context.Context, teamID int64, out any) (int64,
 	}
 	return id, json.Unmarshal(b, out)
 }
+
+// SeedModelPolicy stores body as model policy version 1 when there is no
+// active version yet, and returns the active version.
+func (s *Store) SeedModelPolicy(ctx context.Context, body any) (int, error) {
+	b, err := json.Marshal(body)
+	if err != nil {
+		return 0, err
+	}
+	if _, err := s.Pool.Exec(ctx, `insert into mandate.model_policy (version, body, active, created_by)
+		select 1, $1, true, 'seed' where not exists (select 1 from mandate.model_policy where active)
+		on conflict (version) do nothing`, b); err != nil {
+		return 0, err
+	}
+	var v int
+	err = s.Pool.QueryRow(ctx, `select version from mandate.model_policy where active`).Scan(&v)
+	return v, err
+}
