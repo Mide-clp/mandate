@@ -71,3 +71,48 @@ export const valueText = (v: number | null | undefined, unit: string, digits = 1
   const n = Number.isInteger(v) ? String(v) : v.toFixed(digits);
   return unit ? `${n} ${unit === 'months' && v === 1 ? 'month' : unit === 'days' && v === 1 ? 'day' : unit}` : n;
 };
+
+/** The plain state a screen shows until its body is built. */
+export const soon = {
+  title: 'Coming soon',
+  line: 'This part of Mandate is not built yet. The line above is read from your team now.'
+};
+
+/** Help marks: one plain sentence per label, keyed by the label's text, per page and in common. The shape follows
+ *  the prototype's help.js (the designer's copy file). Only the designer's sentences go here: the Guide's glossary
+ *  (docs/GUIDE.md, "Words you will see") and the prototype's title text. A label with no sentence gets no mark;
+ *  the missing ones are listed in API-GAPS under "Help copy needed". `term` links to the Guide's glossary word. */
+export type HelpItem = string | { say: string; term?: string };
+export const help: { ui: { about: string; glossary: string }; common: Record<string, HelpItem>; pages: Record<string, Record<string, HelpItem>> } = {
+  ui: { about: 'About', glossary: 'In the glossary:' },
+  common: {
+    Rule: { say: 'One sentence your team agreed, with a limit, such as "No single token is more than 40% of the treasury."', term: 'Rule' },
+    Holds: { say: 'What the last hourly check found for a rule. Could not check always says why.', term: 'Holds, Broken, Could not check' },
+    Broken: { say: 'What the last hourly check found for a rule. Could not check always says why.', term: 'Holds, Broken, Could not check' },
+    'Could not check': { say: 'What the last hourly check found for a rule. Could not check always says why.', term: 'Holds, Broken, Could not check' },
+    Problem: { say: 'A rule outside its limit on 3 checks in a row. It goes Found, Looked into, Fix waiting, Signed, Back within limit.', term: 'Problem' },
+    'Fix to sign': { say: 'A proposal the agent posted in your Squads treasury. Your signers sign it in Squads, not in Mandate.', term: 'Fix to sign' },
+    "The agent's rounds": { say: 'A closer look over your whole treasury, a few times a day, on top of the hourly checks.', term: "The agent's rounds" },
+    'Track record': { say: 'How past fixes did against doing nothing.', term: 'Track record' }
+  },
+  pages: {
+    vault: {
+      'Can sell before price moves 2%': 'How much can trade before the price moves 2%',
+      'Can be minted by': 'Someone who can create more of this token',
+      'Can be frozen by': 'Someone who can freeze this token in your treasury',
+      Propose: 'Put a fix up for signing',
+      Approve: 'Approve or reject a fix',
+      Execute: 'Carry out a fix once enough have approved'
+    },
+    proposal: { Squads: "Squads: your team's shared wallet on Solana" }
+  }
+};
+/** The page a route reads its help from, named like the prototype's pages. */
+export function helpPage(routeId: string | null): string {
+  const r = routeId ?? '/';
+  if (r === '/') return 'index';
+  if (r === '/t/[team]') return 'mandate';
+  if (r.endsWith('/proposal')) return 'proposal';
+  if (r.endsWith('/cases/[id]')) return 'case';
+  return r.split('/').pop() ?? 'index';
+}

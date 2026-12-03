@@ -1,13 +1,14 @@
-<!-- A stand-in for a screen body that a later build fills in. The verdict above it is live; this says so plainly. -->
+<!-- A screen body that is not built yet: a plain "Coming soon" state, Empty-style. The words live in words.ts. -->
 <script lang="ts">
-  let { what }: { what: string } = $props();
+  import { soon } from '$lib/words';
+  let { what = '' }: { what?: string } = $props();
 </script>
 
-<section class="sheet building" aria-label="Coming next">
+<section class="sheet building" aria-label={soon.title}>
   <div class="pad">
-    <p class="lab">Coming next</p>
-    <p class="say">{what}</p>
-    <p class="faint small">The line above is read from this team's data now.</p>
+    <p class="lab">{soon.title}</p>
+    {#if what}<p class="say">{what}</p>{/if}
+    <p class="faint small">{soon.line}</p>
   </div>
 </section>
 <div class="under"><span></span><span class="foot">Times are UTC</span></div>

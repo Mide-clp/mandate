@@ -8,6 +8,7 @@
   import { page } from '$app/state';
   import { app } from '$lib/state/app.svelte';
   import SignIn from '$lib/shell/SignIn.svelte';
+  import HelpLayer from '$lib/shell/HelpLayer.svelte';
   let { children } = $props();
 
   onMount(() => {
@@ -22,3 +23,4 @@
 
 {@render children()}
 {#if app.signin.open}<SignIn />{/if}
+<HelpLayer />
