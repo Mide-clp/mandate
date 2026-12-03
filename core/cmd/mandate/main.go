@@ -31,6 +31,7 @@ import (
 	"github.com/mide-clp/mandate/internal/keystore"
 	"github.com/mide-clp/mandate/internal/models"
 	"github.com/mide-clp/mandate/internal/seed"
+	"github.com/mide-clp/mandate/internal/standing"
 	"github.com/mide-clp/mandate/internal/store"
 )
 
@@ -129,6 +130,9 @@ func main() {
 	}
 	loops.Go(ctx, "check", func(ctx context.Context) { checkLoop(ctx, st, runner, time.Duration(checkMinutes)*time.Minute) })
 	loops.Go(ctx, "sessions", guard.PruneLoop)
+	standingSvc := &standing.Service{Store: st, CG: cgc, AIOn: func() bool { return keys.Has(keys.Gemini) }, AgentVersion: app.Slug + "/" + app.Version}
+	api.RegisterStanding(srv, standingSvc) // vault review, drafted policy, replayed cases
+	loops.Go(ctx, "review", func(ctx context.Context) { standingSvc.Loop(ctx, 5*time.Minute) })
 
 	addr := env("ADDR", ":8803")
 	hs := &http.Server{Addr: addr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
