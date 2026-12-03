@@ -7,7 +7,7 @@
  */
 export const SAFETY_MS = 3200;
 
-export function armPress({ key = 'harness.press', when = () => true }: { key?: string; when?: () => boolean } = {}): boolean {
+export function armPress({ key = 'longtail.press', when = () => true }: { key?: string; when?: () => boolean } = {}): boolean {
   if (typeof window === 'undefined') return false;
   try {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

@@ -11,7 +11,7 @@ describe('motion', () => {
     expect(() => new Function(s)).not.toThrow();
   });
   test('the research Home targets stay the defaults', () => {
-    expect(RESEARCH_HOME.key).toBe('harness.press');
+    expect(RESEARCH_HOME.key).toBe('longtail.press');
     expect(RESEARCH_HOME.head).toContain('HomeHero');
   });
 });

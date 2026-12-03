@@ -15,7 +15,7 @@
     screen: string; hint: string; caption: string; focus?: boolean; tabs?: Snippet; stage: Snippet; rail?: Snippet; pill?: Snippet; panel: Snippet; panelLabel?: string;
   } = $props();
 
-  const KEY = $derived(`harness_hint_${screen}`); // the research key, kept so a hint seen once stays seen
+  const KEY = $derived(`longtail.hint.${screen}`);
   let hinted = $state(true);
   onMount(() => { try { hinted = localStorage.getItem(KEY) === '1'; } catch { hinted = false; } });
   function used() { if (hinted) return; hinted = true; try { localStorage.setItem(KEY, '1'); } catch { /* private window */ } }

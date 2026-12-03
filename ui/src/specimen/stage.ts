@@ -31,13 +31,13 @@ export const thumbnail = (s: SpecimenInput, size = 256) => faceThumbnail({ name:
 
 /**
  * Throws on no WebGL, and on a software rasteriser (SwiftShader, llvmpipe), which cannot strike and light the medal
- * without starving the page; the caller shows the flat face. localStorage harness_specimen=force overrides it.
+ * without starving the page; the caller shows the flat face. localStorage longtail_specimen=force overrides it.
  */
 export async function createSpecimen(stage: HTMLElement, canvas: HTMLCanvasElement, input: SpecimenInput & { id: string },
   opts: { inset?: () => number; reduce: () => boolean; onHot: (k: number, at: { x: number; y: number } | null) => void; onPoke: () => void; ongrab?: (on: boolean) => void }): Promise<SpecimenHandle> {
   const gl = webglProbe();
   let force = false;
-  try { force = localStorage.getItem('harness_specimen') === 'force'; } catch { /* private window */ }
+  try { force = localStorage.getItem('longtail_specimen') === 'force'; } catch { /* private window */ }
   if (!gl.ok || (gl.soft && !force)) throw new Error('software renderer');
   const [THREE, env] = await Promise.all([
     import('three'), import('three/examples/jsm/environments/RoomEnvironment.js'),

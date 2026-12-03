@@ -14,7 +14,7 @@
   import { onMount } from 'svelte';
   import { motion } from '../motion/motion.svelte';
   import Termed from './Termed.svelte';
-  let { kicker, figure, head, detail, typed = false, typedKey = 'harness.typed', size = 'default' }: {
+  let { kicker, figure, head, detail, typed = false, typedKey = 'longtail.typed', size = 'default' }: {
     kicker: string; figure?: string | number | null; head: string; detail?: string; typed?: boolean;
     /** Session key that remembers the typed detail was seen; each console or screen may keep its own. */
     typedKey?: string;

@@ -7,9 +7,10 @@
      content is placeholder text only. */
   import {
     AppSwitcher, PlatformBell, Breadcrumbs, Button, Glyph, Screen, TileStrip, BlockHead, Sheet, StatusLozenge, Empty, Chip,
-    TextField, ChoiceGroup, Checkbox, ConfirmDialog, WalletSignIn, SignInDialog, Tip, Menu, StageTabs, type PlatformApps, type Status, type MenuEntry,
+    TextField, ChoiceGroup, Checkbox, ConfirmDialog, WalletSignIn, SignInDialog, Tip, Menu, StageTabs, type PlatformApps, type Status, type MenuEntry, type SheetColumn,
   } from '../src';
   import { SessionTerminal, type SessionLine } from '../src/charts';
+  import type { SortState } from '../src/table';
 
   const apps: PlatformApps = {
     apps: [
@@ -36,10 +37,12 @@
     { id: 'r3', name: 'Supplier renewal', owner: '[Member name]', status: 'running', word: 'In progress', amount: '$860.00', updated: 'Mon 2 Dec' },
     { id: 'r4', name: 'Expense report', owner: '[Member name]', status: 'failed', word: 'Rejected', amount: '$94.20', updated: 'Fri 29 Nov' },
   ];
-  const cols = [
-    { key: 'name', label: 'Name' }, { key: 'owner', label: 'Owner' }, { key: 'status', label: 'Status' },
-    { key: 'amount', label: 'Amount', align: 'right' as const, figure: true }, { key: 'updated', label: 'Updated' },
+  const cols: SheetColumn<Row>[] = [
+    { key: 'name', label: 'Name', sortable: true }, { key: 'owner', label: 'Owner' }, { key: 'status', label: 'Status', sortable: true, sortValue: (r) => r.word },
+    { key: 'amount', label: 'Amount', align: 'right', figure: true, sortable: true, sortValue: (r) => Number(r.amount.replace(/[^0-9.]/g, '')) },
+    { key: 'updated', label: 'Updated' },
   ];
+  let sort = $state<SortState>(null);
 
   let name = $state('Example workspace');
   let email = $state('');
@@ -99,7 +102,7 @@
         {#snippet list()}
           <BlockHead label="Recent entries" meta="4 of 18" />
           <div class="card table">
-            <Sheet columns={cols} {rows} rowKey={(r) => r.id}>
+            <Sheet columns={cols} {rows} rowKey={(r) => r.id} bind:sort label="Recent entries">
               {#snippet cell(c, r)}
                 {#if c.key === 'status'}<StatusLozenge status={r.status} word={r.word} />
                 {:else if c.key === 'name'}<span class="strong">{r.name}</span>

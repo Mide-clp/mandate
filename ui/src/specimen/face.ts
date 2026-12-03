@@ -7,23 +7,12 @@
  */
 /**
  * The words struck on the medal, passed in by the console (platform/ui, decision D23): the front ring, and the back's
- * title, line and ring. Anything left out gets a plain platform default; the research console passes RESEARCH_WORDS.
+ * title, line and ring. Anything left out gets a plain platform default.
  */
 export type Inscription = { front?: string; backTitle?: string; backLine?: string; backRing?: string; scoreWord?: string };
 
 /** score: a number out of 100, a printed figure ("72.5"), or null for no score; stage (optional) joins the inscription. */
 export type FaceSubject = { name: string; symbol: string; score: number | string | null; stage?: string; inscription?: Inscription };
-
-/** The research console's own words, for its pass-through (they were the only words before the move). */
-export const RESEARCH_WORDS = (s: FaceSubject): Inscription => {
-  const figure = s.score === null ? null : typeof s.score === 'number' ? String(Math.round(s.score)) : s.score;
-  const score = figure === null ? (s.inscription?.scoreWord ?? 'no score') : `${figure} / 100`;
-  const words = s.inscription ?? {};
-  return {
-    front: s.stage ? `${s.name.toUpperCase()} · EVIDENCE ${figure ?? 'NO SCORE'} OF 100 · ${s.stage.toUpperCase()} · ` : `${s.name.toUpperCase()} · EVIDENCE ${score.toUpperCase()} · RESEARCHED BY THE HARNESS · `,
-    backTitle: 'Harness', backLine: 'PAPER BOOK · EST 2026', backRing: 'RESEARCHED BY THE HARNESS · FOR PAPER TRADING ONLY · ',
-  };
-};
 
 /** A short symbol from a name: "$WIF" gives WIF, "Jupiter" JUP, "Loopscale Curation" LC. */
 export function symbolOf(name: string): string {

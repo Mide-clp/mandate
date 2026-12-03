@@ -9,8 +9,8 @@
   shows its tooltip, so a list beside it can drive it too.
   three 0.170.0 is fetched with a dynamic import on mount; the canvas follows its box, the pixel ratio is at most 2,
   the loop runs only on screen in a visible tab, and everything (the WebGL context included) is disposed on destroy.
-  Fallback, designed rather than absent: no WebGL, a software rasteriser (unless localStorage harness_specimen is
-  "force" or harness.specimen is "on"), a renderer that fails, or reduced motion (the system's or the console's)
+  Fallback, designed rather than absent: no WebGL, a software rasteriser (unless localStorage longtail_specimen is
+  "force" or longtail.specimen is "on"), a renderer that fails, or reduced motion (the system's or the console's)
   show the flat struck face with the beads drawn round it, still; onfail() is called so a parent may show its own.
   Props: subject (SpecimenSubject: id, name, symbol, hue, score, stage, inscription, nodes), dir (+1 or -1), hot (a
   node id or null), onhover(id), onfail(), focused, frame ([x, y, scale]: where the medal sits across and down the
@@ -36,7 +36,7 @@
   let failed = $state(false);
   let switching = $state(false);
   let grabbing = $state(false);
-  const HINT_KEY = 'harness.hint.specimen';
+  const HINT_KEY = 'longtail.hint.specimen';
   let hinted = $state(true);
 
   const flat = $derived(still || failed || motion.reduced);
@@ -49,7 +49,7 @@
   const toEngine = () => nodes.map((n, i) => ({ id: i, weight: Math.max(0, Math.min(1, n.weight)), stance: n.stance }));
 
   const forced = () => {
-    try { return localStorage.getItem('harness_specimen') === 'force' || localStorage.getItem('harness.specimen') === 'on'; } catch { return false; }
+    try { return localStorage.getItem('longtail_specimen') === 'force' || localStorage.getItem('longtail.specimen') === 'on'; } catch { return false; }
   };
   const fail = (why?: string) => { if (why) console.warn('Specimen shows the flat face:', why); failed = true; onfail?.(); };
 

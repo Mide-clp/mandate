@@ -56,7 +56,7 @@
   }
 
   // The hint: shown until the first touch on this screen's stage, then remembered.
-  const HINT = $derived(`harness.hint.${id}`);
+  const HINT = $derived(`longtail.hint.${id}`);
   onMount(() => { try { hinted = localStorage.getItem(HINT) === '1'; } catch { hinted = false; } });
   // Idle life: 1.8 s without a pointer move or key inside the frame.
   let idleTimer: ReturnType<typeof setTimeout> | undefined;
