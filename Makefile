@@ -11,7 +11,7 @@ SCAN_KEYS ?= $(or $(shell sed -n 's/^MANDATE_KEYS_DIR=//p' .env 2>/dev/null),./d
 
 export COMPOSE_PROJECT_NAME
 
-.PHONY: up down logs build check test test-go test-worker test-proposer vet scan synth record platform-pull
+.PHONY: up down logs build check test test-go test-worker test-proposer test-validator vet scan synth record platform-pull
 
 ## up: start the app (replay mode without keys) on http://localhost:8803
 up:
@@ -46,6 +46,31 @@ test-go:
 	  for i in $$(seq 1 30); do docker exec $(TEST_PG) pg_isready -U postgres -q && break; sleep 1; done; \
 	fi; \
 	cd core && MANDATE_TEST_DSN='$(TEST_DSN)' go test -p 1 -count=1 ./...; rc=$$?; \
+	if [ $$started = 1 ]; then docker stop $(TEST_PG) >/dev/null; fi; exit $$rc
+
+## test-validator: the proposal station end to end on a LOCAL Solana test
+## validator in Docker (Squads v4 cloned into it; keys made in memory; never
+## devnet or mainnet) with the real proposer sidecar and the test Postgres.
+## Brings the validator up, runs filing's TestValidatorStation, tears it down.
+# Its own compose project: COMPOSE_PROJECT_NAME (exported above) would
+# otherwise put it in the app's project, and down would touch the app.
+VALIDATOR_COMPOSE ?= -p mandate-spike-validator -f scripts/spikes/validator/compose.yaml
+VALIDATOR_URL ?= http://127.0.0.1:18899
+test-validator:
+	@started=0; \
+	docker compose $(VALIDATOR_COMPOSE) up -d || exit 1; \
+	if ! docker ps --format '{{.Names}}' | grep -qx $(TEST_PG); then \
+	  docker run -d --rm --name $(TEST_PG) -p 127.0.0.1:$(TEST_PG_PORT):5432 \
+	    -e POSTGRES_PASSWORD=test -e POSTGRES_DB=mandate_test postgres:16-alpine >/dev/null; started=1; \
+	  for i in $$(seq 1 30); do docker exec $(TEST_PG) pg_isready -U postgres -q && break; sleep 1; done; \
+	fi; \
+	(cd proposer && npx tsc -p tsconfig.json); \
+	echo "waiting for the validator (slow under amd64 emulation)..."; \
+	for i in $$(seq 1 180); do \
+	  curl -s -X POST -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' $(VALIDATOR_URL) | grep -q '"ok"' && break; sleep 2; \
+	done; \
+	(cd core && MANDATE_VALIDATOR_URL=$(VALIDATOR_URL) MANDATE_TEST_DSN='$(TEST_DSN)' go test -count=1 -v -run '^TestValidatorStation$$' ./internal/filing/); rc=$$?; \
+	docker compose $(VALIDATOR_COMPOSE) down >/dev/null 2>&1; \
 	if [ $$started = 1 ]; then docker stop $(TEST_PG) >/dev/null; fi; exit $$rc
 
 test-worker:
