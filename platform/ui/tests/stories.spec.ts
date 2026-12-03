@@ -87,3 +87,17 @@ test('signal lost marks the root and the figure', async ({ page }) => {
   await page.getByRole('button', { name: 'Reconnect' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-stream', /back|live/);
 });
+
+test('Sheet sorts by a column head and says so with aria-sort', async ({ page }) => {
+  await open(page, 'defaults', 'paper');
+  const table = page.getByRole('region', { name: 'Recent entries' });
+  const head = table.locator('th', { hasText: 'Amount' });
+  const firstAmount = () => table.locator('tbody tr').first().locator('td').nth(3);
+  await expect(head).toHaveAttribute('aria-sort', 'none');
+  await head.getByRole('button').click();
+  await expect(head).toHaveAttribute('aria-sort', 'descending');
+  await expect(firstAmount()).toHaveText('$12,480.00');
+  await head.getByRole('button').click();
+  await expect(head).toHaveAttribute('aria-sort', 'ascending');
+  await expect(firstAmount()).toHaveText('$94.20');
+});

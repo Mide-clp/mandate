@@ -5,7 +5,7 @@ test.describe('specimen', () => {
   test.skip(({ viewport }) => (viewport?.width ?? 0) < 1000, 'desk only');
 
   test('renders and turns with WebGL (forced past a software rasteriser)', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('harness_specimen', 'force'));
+    await page.addInitScript(() => localStorage.setItem('longtail_specimen', 'force'));
     await page.goto('/#story=specimen&theme=paper&motion=full');
     const stage = page.locator('[data-testid="stage3d"] [data-component="Specimen"]');
     await expect(stage).toHaveAttribute('data-state', 'ready', { timeout: 20_000 });
@@ -45,7 +45,7 @@ test.describe('specimen', () => {
 
   test('leaving the story disposes the WebGL context', async ({ page }) => {
     await page.addInitScript(() => {
-      localStorage.setItem('harness_specimen', 'force');
+      localStorage.setItem('longtail_specimen', 'force');
       const w = window as unknown as { __lost: number };
       w.__lost = 0;
       const orig = HTMLCanvasElement.prototype.getContext;

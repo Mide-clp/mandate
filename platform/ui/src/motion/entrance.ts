@@ -29,7 +29,7 @@ export type EntranceTargets = {
 };
 
 export const RESEARCH_HOME: Required<EntranceTargets> = {
-  key: 'harness.press',
+  key: 'longtail.press',
   blocks: '[data-enter]',
   head: '[data-component="HomeHero"] .head',
   headLines: '[data-component="HomeHero"] .head > span',

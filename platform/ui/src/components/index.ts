@@ -12,7 +12,7 @@ export { default as Chip } from './Chip.svelte';
 export { default as StatusLozenge, type Status } from './StatusLozenge.svelte';
 export { default as Skeleton } from './Skeleton.svelte';
 export { default as Empty } from './Empty.svelte';
-export { default as Sheet } from './Sheet.svelte';
+export { default as Sheet, type SheetColumn } from './Sheet.svelte';
 export { default as Inspector } from './Inspector.svelte';
 export { default as ConfirmDialog } from './ConfirmDialog.svelte';
 export { default as Menu, type MenuEntry } from './Menu.svelte';

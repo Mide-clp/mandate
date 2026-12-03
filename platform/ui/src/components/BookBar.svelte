@@ -12,7 +12,7 @@
 </script>
 
 <script lang="ts">
-  let { positions, format = (v: number) => `$${Math.round(v).toLocaleString('en-US')}`, totalLabel = 'Book value', ofWhat = 'the book', sessionKey = 'harness.bookbar', label = 'Book by position' }: {
+  let { positions, format = (v: number) => `$${Math.round(v).toLocaleString('en-US')}`, totalLabel = 'Book value', ofWhat = 'the book', sessionKey = 'longtail.bookbar', label = 'Book by position' }: {
     positions: BookPart[]; format?: (v: number) => string; totalLabel?: string; ofWhat?: string; sessionKey?: string; label?: string;
   } = $props();
   /** Drawn once per session: later mounts show the finished state. */

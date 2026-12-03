@@ -1,8 +1,8 @@
-// Motion gate (platform/ui, decision D23; from the research console's scripts/check-motion.mjs), run on a console's
+// Motion gate (platform/ui), run on a console's
 // built CSS: no transition over 300 ms (var() resolved), no layout or colour transition, keyframes only from the
 // allow-lists, each within its maximum duration, and no global reduced-motion override. Prints "motion ok".
 //
-//   node check-motion.mjs --app meme --css <dir>    a console's build (every .css file under <dir>, recursively)
+//   node check-motion.mjs --app tare --css <dir>    a console's build (every .css file under <dir>, recursively)
 //   node check-motion.mjs --self                    platform/ui's own stories build (dist/)
 //   --extra-allow <dir>                             also read every *.json in <dir> (a console's own allow-lists)
 //

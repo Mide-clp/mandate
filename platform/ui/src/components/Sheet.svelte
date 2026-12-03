@@ -4,32 +4,68 @@
   Props: columns: {key, label, align?, figure? (the figure role: tabular, right for amounts), mono? (the code face, for
   addresses and hashes), width?}[], rows: Record<string, unknown>[], rowKey, onselect?(row), selected?, cell snippet
   (optional custom rendering), label (the scroll region's accessible name, default "Table").
-  Keyboard: J/K move, Enter opens (onopen), Space peeks (onpeek). Hooks: data-sheet, tr[data-key].
+  Sorting (S5): a column with sortable gets a head button and aria-sort; pressing it sorts by sortValue(row) (default
+  row[key]), text ascending first and figures descending first, then flips. Absent values stay last both ways. sort is
+  bindable; with onsort the app sorts (on its server, say) and Sheet shows rows as given.
+  maxHeight: the body scrolls inside the box and the head stays put (sticky).
+  Keyboard: J/K move, Enter opens (onopen), Space peeks (onpeek). Hooks: data-sheet, tr[data-key], th[aria-sort].
 -->
+<script lang="ts" module>
+  import type { SortState, SortValue } from '../table/sort';
+  export type SheetColumn<T = Record<string, unknown>> = {
+    key: string; label: string; align?: 'left' | 'right'; mono?: boolean; figure?: boolean; width?: string;
+    sortable?: boolean; sortValue?: (r: T) => SortValue;
+  };
+</script>
+
 <script lang="ts" generics="T extends Record<string, unknown>">
   import type { Snippet } from 'svelte';
-  type Col = { key: string; label: string; align?: 'left' | 'right'; mono?: boolean; figure?: boolean; width?: string };
-  let { columns, rows, rowKey, onopen, onpeek, cell, empty = 'none yet', label = 'Table' }:
-    { columns: Col[]; rows: T[]; rowKey: (r: T) => string; onopen?: (r: T) => void; onpeek?: (r: T) => void; cell?: Snippet<[Col, T]>; empty?: string; label?: string } = $props();
+  import { sortRows, nextSort } from '../table/sort';
+  type Col = SheetColumn<T>;
+  let { columns, rows, rowKey, onopen, onpeek, cell, empty = 'none yet', label = 'Table', sort = $bindable(null), onsort, maxHeight }:
+    { columns: Col[]; rows: T[]; rowKey: (r: T) => string; onopen?: (r: T) => void; onpeek?: (r: T) => void; cell?: Snippet<[Col, T]>; empty?: string; label?: string;
+      sort?: SortState; onsort?: (s: SortState) => void; maxHeight?: string } = $props();
+  const shown = $derived.by(() => {
+    if (!sort || onsort) return rows;
+    const col = columns.find((c) => c.key === sort!.key);
+    if (!col) return rows;
+    const val = col.sortValue ?? ((r: T) => r[col.key] as SortValue);
+    return sortRows(rows, val, sort.dir);
+  });
+  function press(c: Col) {
+    sort = nextSort(sort, c.key, c.figure);
+    onsort?.(sort);
+  }
+  const ariaSort = (c: Col) => (!c.sortable ? undefined : sort?.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none');
   let cursor = $state(-1);
   function key(e: KeyboardEvent) {
-    if (!rows.length) return;
-    if (e.key === 'j' || e.key === 'ArrowDown') { cursor = Math.min(rows.length - 1, cursor + 1); e.preventDefault(); }
+    if (!shown.length || (e.target as HTMLElement).closest('th')) return;
+    if (e.key === 'j' || e.key === 'ArrowDown') { cursor = Math.min(shown.length - 1, cursor + 1); e.preventDefault(); }
     else if (e.key === 'k' || e.key === 'ArrowUp') { cursor = Math.max(0, cursor - 1); e.preventDefault(); }
-    else if (e.key === 'Enter' && cursor >= 0) { onopen?.(rows[cursor]); }
-    else if (e.key === ' ' && cursor >= 0) { onpeek?.(rows[cursor]); e.preventDefault(); }
+    else if (e.key === 'Enter' && cursor >= 0) { onopen?.(shown[cursor]); }
+    else if (e.key === ' ' && cursor >= 0) { onpeek?.(shown[cursor]); e.preventDefault(); }
   }
 </script>
 
 <!-- The scroll box takes the J and K keys; the table keeps its native table semantics (a role of grid here would need
      grid rows, which a table's rows are not). -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-<div class="wrap" data-sheet tabindex="0" onkeydown={key} role="region" aria-label={label}>
+<div class="wrap" class:scroll={!!maxHeight} style:max-height={maxHeight} data-sheet tabindex="0" onkeydown={key} role="region" aria-label={label}>
   <table class="sheet" aria-rowcount={rows.length + 1}>
-    <thead><tr>{#each columns as c}<th class="label" style:text-align={c.align ?? 'left'} style:width={c.width}>{c.label}</th>{/each}</tr></thead>
+    <thead><tr>{#each columns as c}
+      <th class="label" style:text-align={c.align ?? 'left'} style:width={c.width} aria-sort={ariaSort(c)}>
+        {#if c.sortable}
+          <button type="button" class="sort" class:end={c.align === 'right'} onclick={() => press(c)}>
+            <span>{c.label}</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true" data-dir={sort?.key === c.key ? sort.dir : 'none'}>
+              <path class="arr-asc" d="M5 6.5 8 3.5l3 3" /><path class="arr-desc" d="M5 9.5l3 3 3-3" />
+            </svg>
+          </button>
+        {:else}{c.label}{/if}
+      </th>{/each}</tr></thead>
     <tbody>
       {#if !rows.length}<tr><td class="muted" colspan={columns.length}>{empty}</td></tr>{/if}
-      {#each rows as r, i (rowKey(r))}
+      {#each shown as r, i (rowKey(r))}
         <tr data-key={rowKey(r)} class:cursor={i === cursor} onclick={() => { cursor = i; onpeek?.(r); }} ondblclick={() => onopen?.(r)}>
           {#each columns as c}
             <td class:mono={c.mono} class:num={c.figure} style:text-align={c.align ?? 'left'}>
@@ -44,7 +80,18 @@
 
 <style>
   .wrap { overflow-x: auto; outline: none; }
-  .wrap:focus-visible { outline: 2px solid var(--fg-primary); outline-offset: 2px; }
+  .wrap:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  .wrap.scroll { overflow-y: auto; }
+  .wrap.scroll th { position: sticky; top: 0; z-index: 1; }
+  .sort { display: inline-flex; align-items: center; gap: 4px; margin: 0 -4px; padding: 2px 4px; border: 0; border-radius: var(--radius-chip, var(--radius-sm)); background: none; color: inherit; font: inherit; cursor: pointer; }
+  .sort.end { flex-direction: row-reverse; }
+  @media (hover: hover) { .sort:hover { color: var(--fg); background: var(--bg-element-hover); } }
+  .sort:focus-visible { outline: 2px solid var(--ring); outline-offset: 0; }
+  th[aria-sort='ascending'] .sort, th[aria-sort='descending'] .sort { color: var(--fg); }
+  .sort svg { width: 12px; height: 12px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .sort svg path { opacity: 0.35; }
+  .sort svg[data-dir='asc'] .arr-asc, .sort svg[data-dir='desc'] .arr-desc { opacity: 1; }
+  .sort svg[data-dir='asc'] .arr-desc, .sort svg[data-dir='desc'] .arr-asc { opacity: 0; }
   .sheet { width: 100%; }
   th { height: var(--row-head); padding: 0 var(--size-3); background: var(--bg-muted, var(--bg-subtle)); color: var(--fg-muted); border-block: 1px solid var(--border-subtle); white-space: nowrap; }
   td { height: var(--row-action); padding: var(--size-2) var(--size-3); vertical-align: middle; }

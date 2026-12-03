@@ -3,10 +3,12 @@ package stream
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -140,6 +142,54 @@ func TestStreamPG(t *testing.T) {
 		t.Fatal(err)
 	}
 	exercise(t, New(PGStore{Pool: pool}))
+}
+
+// A reader never sees a row while a lower id is still uncommitted, so its
+// cursor cannot jump past a row that commits late.
+func TestPGStoreCommitsInIDOrder(t *testing.T) {
+	dsn := dbtest.Fresh(t)
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	if _, err := dbtest.Migrate(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	s := PGStore{Pool: pool}
+	inserted, release := make(chan struct{}), make(chan struct{})
+	releaseOnce := sync.OnceFunc(func() { close(release) })
+	t.Cleanup(releaseOnce) // runs before pool.Close, so a failed check never leaves a writer holding its transaction
+	first := make(chan error, 1)
+	go func() {
+		_, err := s.append(ctx, "t", json.RawMessage(`1`), func() { close(inserted); <-release })
+		first <- err
+	}()
+	<-inserted
+	second := make(chan error, 1)
+	go func() { _, err := s.Append(ctx, "t", json.RawMessage(`2`)); second <- err }()
+	time.Sleep(300 * time.Millisecond) // the second writer has had time to commit, were it not waiting its turn
+	seen, err := s.After(ctx, 0, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(seen) != 0 {
+		t.Fatalf("a reader saw %d row(s) while id 1 was uncommitted; its cursor would skip id 1", len(seen))
+	}
+	releaseOnce()
+	for _, ch := range []chan error{first, second} {
+		if err := <-ch; err != nil {
+			t.Fatal(err)
+		}
+	}
+	all, err := s.After(ctx, 0, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != 2 || all[0].ID >= all[1].ID || string(all[0].Data) != "1" {
+		t.Fatalf("want rows 1 then 2, got %+v", all)
+	}
 }
 
 func TestEmitNeedsATopic(t *testing.T) {

@@ -72,9 +72,32 @@ func (p PGStore) table() string {
 	return pgx.Identifier{p.Table}.Sanitize()
 }
 
+// Append writes one row. Writers to the same table take turns under a
+// transaction-scoped advisory lock, so ids commit in the order they are
+// handed out: a reader whose cursor is at id N never later finds a committed
+// row below N (with a bare bigserial, a slow writer holding id N-1 could
+// commit after N and be skipped). The two-int lock form keeps clear of the
+// migration runner's bigint lock.
 func (p PGStore) Append(ctx context.Context, topic string, data json.RawMessage) (Row, error) {
+	return p.append(ctx, topic, data, nil)
+}
+
+// append is Append with a hook run after the insert and before the commit
+// (tests hold a writer open there).
+func (p PGStore) append(ctx context.Context, topic string, data json.RawMessage, beforeCommit func()) (Row, error) {
 	row := Row{Topic: topic, Data: data}
-	err := p.Pool.QueryRow(ctx, `insert into `+p.table()+` (topic, data) values ($1, $2) returning id, at`, topic, []byte(data)).Scan(&row.ID, &row.At)
+	err := pgx.BeginFunc(ctx, p.Pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtext('longtail.stream'), hashtext($1))`, p.table()); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, `insert into `+p.table()+` (topic, data) values ($1, $2) returning id, at`, topic, []byte(data)).Scan(&row.ID, &row.At); err != nil {
+			return err
+		}
+		if beforeCommit != nil {
+			beforeCommit()
+		}
+		return nil
+	})
 	return row, err
 }
 

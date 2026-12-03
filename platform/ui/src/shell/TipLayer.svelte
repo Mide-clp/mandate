@@ -33,7 +33,7 @@
   let target: HTMLElement | null = null;
   let timer = 0;
   let lastHide = 0;
-  const id = 'harness-tip';
+  const id = 'longtail-tip';
 
   /** Moves a native title into data-tip once, keeping its words for assistive tech. */
   function adopt(el: HTMLElement) {
