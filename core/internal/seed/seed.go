@@ -16,6 +16,7 @@ import (
 // Scenario is the part of scenario.json and chain.json the seed reads.
 type Scenario struct {
 	Team           string   `json:"team"`
+	Asof           string   `json:"asof"`
 	Label          string   `json:"label"`
 	MonthlyBurnUSD float64  `json:"monthly_burn_usd"`
 	StableMints    []string `json:"stable_mints"`

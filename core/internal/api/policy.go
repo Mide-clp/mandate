@@ -1,0 +1,627 @@
+package api
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/mide-clp/mandate/internal/measures"
+	"github.com/mide-clp/mandate/internal/monitor"
+	"github.com/mide-clp/mandate/internal/reading"
+	"github.com/mide-clp/mandate/internal/store"
+)
+
+const maxCheck = 3 * time.Minute
+
+func itoa(n int) string { return strconv.Itoa(n) }
+
+func (s *Server) getTreasury(w http.ResponseWriter, r *http.Request, c Ctx) {
+	t, err := s.Store.TreasuryOf(r.Context(), c.Team.ID)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	var members []struct {
+		Address     string   `json:"address"`
+		Permissions []string `json:"permissions"`
+		IsAgent     bool     `json:"is_agent"`
+	}
+	_ = json.Unmarshal(t.Members, &members)
+	agent := s.Store.AgentPub(r.Context(), c.Team.ID)
+	type memberOut struct {
+		Address     string   `json:"address"`
+		Label       string   `json:"label"`
+		Permissions []string `json:"permissions"`
+		IsAgent     bool     `json:"is_agent"`
+	}
+	out := []memberOut{}
+	signers := 0
+	var canAlso []string
+	for i, m := range members {
+		isAgent := agent != "" && m.Address == agent
+		label := fmt.Sprintf("Member %d", i+1)
+		if isAgent {
+			label = "Mandate's agent"
+			for _, p := range m.Permissions {
+				if p != "initiate" {
+					canAlso = append(canAlso, p)
+				}
+			}
+		}
+		if contains(m.Permissions, "vote") {
+			signers++
+		}
+		out = append(out, memberOut{m.Address, label, m.Permissions, isAgent})
+	}
+	var note *string
+	switch {
+	case t.Status == "agent_not_member":
+		n := "The agent's key is not a member with the Propose permission yet. Add it in Squads with Propose only."
+		note = &n
+	case len(canAlso) > 0:
+		n := "The agent's key can also " + strings.Join(canAlso, " and ") + " in Squads. Mandate will still only propose."
+		note = &n
+	}
+	var squads, explorer *string
+	if !c.Team.IsDemo {
+		sq := "https://app.squads.so/squads/" + t.Multisig + "/home"
+		ex := "https://explorer.solana.com/address/" + t.Multisig
+		squads, explorer = &sq, &ex
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"name": t.Name, "multisig": t.Multisig, "vault": t.Vault, "vault_index": t.VaultIndex,
+		"threshold": t.Threshold, "signers": signers, "members": out,
+		"agent_member": t.AgentMember, "agent_address": nilIfEmpty(agent), "agent_permissions": t.AgentPermissions,
+		"agent_can_also": orEmpty(canAlso), "status": t.Status, "warning": note, "read_at": t.ReadAt,
+		"squads_url": squads, "explorer_url": explorer,
+	})
+}
+
+func (s *Server) getVault(w http.ResponseWriter, r *http.Request, c Ctx) {
+	ctx := r.Context()
+	v, err := s.Store.LatestSnapshot(ctx, c.Team.ID)
+	if errors.Is(err, store.ErrNotFound) {
+		writeJSON(w, http.StatusOK, nil)
+		return
+	}
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	var ids []int64
+	add := func(p *int64) {
+		if p != nil {
+			ids = append(ids, *p)
+		}
+	}
+	add(v.TotalFactID)
+	for _, h := range v.Holdings {
+		add(h.PriceAFact)
+		add(h.PriceBFact)
+		add(h.ValueFact)
+	}
+	refs, err := s.Store.FactRefs(ctx, c.Team.ID, ids)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	ref := func(p *int64) any {
+		if p == nil {
+			return nil
+		}
+		if f, ok := refs[*p]; ok {
+			return f
+		}
+		return nil
+	}
+	hs := []map[string]any{}
+	for _, h := range v.Holdings {
+		var safety any
+		if len(h.Safety) > 0 {
+			safety = json.RawMessage(h.Safety)
+		}
+		hs = append(hs, map[string]any{
+			"mint": h.Mint, "symbol": h.Symbol, "name": h.Name, "amount": h.Amount, "decimals": h.Decimals, "stable": h.Stable,
+			"price_a": ref(h.PriceAFact), "price_b": ref(h.PriceBFact), "gap_pct": h.GapPct,
+			"price_usd": h.PriceUSD, "value_usd": h.ValueUSD, "value_fact": ref(h.ValueFact), "share": h.Share,
+			"flag": h.Flag, "flag_sentence": h.FlagSentence, "safety": safety,
+		})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"snapshot_id": v.ID, "taken_at": v.TakenAt, "slot": v.Slot, "status": v.Status,
+		"total_usd": v.TotalUSD, "total_fact": ref(v.TotalFactID), "total_note": v.TotalNote, "holdings": hs,
+	})
+}
+
+// lineOut is one clause as the Policy page reads it.
+func lineOut(l store.Line, rd *store.ReadingRow, refs map[int64]store.FactRef, br *store.OpenBreachRow) map[string]any {
+	reading := map[string]any{"value": l.LastValue, "display": nil, "sentence": "Not read yet.", "reason": l.LastReason,
+		"fact": nil, "fact_ids": []int64{}, "at": l.LastCheckedAt}
+	if rd != nil {
+		reading["value"] = rd.Value
+		reading["sentence"] = rd.Sentence
+		reading["reason"] = rd.Reason
+		reading["fact_ids"] = rd.FactIDs
+		reading["at"] = rd.At
+		if rd.Value != nil {
+			reading["display"] = displayOf(*rd.Value, l.Unit)
+		}
+		if len(rd.FactIDs) > 0 {
+			if f, ok := refs[rd.FactIDs[0]]; ok {
+				reading["fact"] = f
+			}
+		}
+	}
+	var open any
+	if br != nil {
+		open = br
+	}
+	params := l.Params
+	if params == nil {
+		params = map[string]any{}
+	}
+	return map[string]any{
+		"id": l.ID, "line_id": l.LineID, "number": l.Number, "metric": l.Metric, "params": params,
+		"op": l.Op, "threshold": l.Threshold, "unit": l.Unit, "severity": l.Severity,
+		"consecutive_checks": l.ConsecutiveChecks, "min_hours": l.MinHours,
+		"sentence": clauseSentence(l.Sentence, l.Metric, l.Op, l.Threshold, l.Unit),
+		"state": l.State, "trip_count": l.TripCount, "reading": reading,
+		"gauge": gauge(l.Op, l.Threshold, l.Unit, l.LastValue, l.State == monitor.Breached), "open_breach": open,
+	}
+}
+
+func clauseSentence(written, metric, op string, threshold float64, unit string) string {
+	if strings.TrimSpace(written) != "" {
+		return written
+	}
+	return reading.Clause(metric, op, threshold, unit)
+}
+
+func displayOf(v float64, unit string) string { return reading.Display(v, unit) }
+
+// gauge is the scale the Policy page draws a reading on.
+func gauge(op string, threshold float64, unit string, value *float64, breached bool) map[string]any {
+	lo, hi := 0.0, threshold*2
+	if unit == "share" {
+		hi = 1
+	}
+	if threshold < 0 {
+		lo, hi = threshold*2, 0
+	}
+	if hi == lo {
+		hi = lo + 1
+	}
+	if value != nil {
+		lo = math.Min(lo, *value)
+		hi = math.Max(hi, *value*1.1)
+	}
+	word := "limit"
+	switch {
+	case reading.Ceiling(op):
+		word = "ceiling"
+	case reading.Floor(op):
+		word = "floor"
+	}
+	return map[string]any{"min": lo, "max": hi, "threshold": threshold, "value": value,
+		"threshold_label": reading.Display(threshold, unit) + " " + word, "breached": breached}
+}
+
+func (s *Server) getPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
+	ctx := r.Context()
+	watchPaused, _ := s.Store.Halted(ctx, c.Team.ID, "watch")
+	last, err := s.Store.LastCheck(ctx, c.Team.ID)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	var lastOut, next any
+	if last != nil {
+		lastOut = map[string]any{"id": last.ID, "at": last.StartedAt, "status": last.Status, "trigger": last.Trigger}
+		if !watchPaused && s.CheckMinutes > 0 {
+			next = last.StartedAt.Add(time.Duration(s.CheckMinutes) * time.Minute)
+		}
+	}
+	var total *float64
+	if v, err := s.Store.LatestSnapshot(ctx, c.Team.ID); err == nil {
+		total = v.TotalUSD
+	}
+	p, err := s.Store.ActivePolicy(ctx, c.Team.ID)
+	if errors.Is(err, store.ErrNotFound) {
+		writeJSON(w, http.StatusOK, map[string]any{"policy_id": nil, "version": nil, "in_force_since": nil, "monthly_burn_usd": nil,
+			"stable_mints": []string{}, "last_check": lastOut, "next_check_at": next, "vault_total_usd": total,
+			"watch_paused": watchPaused, "summary": "There is no policy yet. Write one, or ask the agent to draft one from your vault.",
+			"lifecycle": nil, "lines": []any{}})
+		return
+	}
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	rds, err := s.Store.LatestReadings(ctx, c.Team.ID, p.ID)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	brs, err := s.Store.OpenBreaches(ctx, c.Team.ID)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	var ids []int64
+	for _, rd := range rds {
+		if len(rd.FactIDs) > 0 {
+			ids = append(ids, rd.FactIDs[0])
+		}
+	}
+	refs, err := s.Store.FactRefs(ctx, c.Team.ID, ids)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	lines := []map[string]any{}
+	count := map[string]int{}
+	var lifecycle any
+	for _, l := range p.Lines {
+		var rd *store.ReadingRow
+		if x, ok := rds[l.ID]; ok {
+			rd = &x
+		}
+		var br *store.OpenBreachRow
+		if x, ok := brs[l.ID]; ok {
+			br = &x
+			if lifecycle == nil {
+				lifecycle = lifecycleOf(l, x)
+			}
+		}
+		count[l.State]++
+		lines = append(lines, lineOut(l, rd, refs, br))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"policy_id": p.ID, "version": p.Version, "in_force_since": p.CreatedAt, "monthly_burn_usd": p.MonthlyBurnUSD,
+		"stable_mints": p.StableMints, "last_check": lastOut, "next_check_at": next, "vault_total_usd": total,
+		"watch_paused": watchPaused, "summary": policySummary(count, len(p.Lines), watchPaused), "lifecycle": lifecycle, "lines": lines,
+	})
+}
+
+var stations = []string{"written", "checked", "tripping", "breached", "investigated", "sized", "guarded", "proposed", "signed", "executed", "checked_again"}
+
+func lifecycleOf(l store.Line, b store.OpenBreachRow) map[string]any {
+	var reached []string
+	for _, st := range stations {
+		reached = append(reached, st)
+		if st == b.Station {
+			break
+		}
+	}
+	return map[string]any{"current": b.Station, "reached": reached, "exit": nil, "breach_id": b.BreachID,
+		"run_id": b.RunID, "proposal_id": b.ProposalID, "line_number": l.Number}
+}
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return itoa(n) + " " + many
+}
+
+func policySummary(count map[string]int, total int, paused bool) string {
+	var parts []string
+	if n := count[monitor.Breached]; n > 0 {
+		parts = append(parts, plural(n, "clause is breached", "clauses are breached"))
+	}
+	if n := count[monitor.Tripping]; n > 0 {
+		parts = append(parts, plural(n, "clause is tripping", "clauses are tripping"))
+	}
+	if n := count[monitor.Unevaluable]; n > 0 {
+		parts = append(parts, plural(n, "clause could not be checked", "clauses could not be checked"))
+	}
+	out := ""
+	if len(parts) == 0 {
+		out = "Every clause holds."
+		if total == 0 {
+			out = "The policy has no clauses."
+		}
+	} else {
+		out = strings.Join(parts, ", ") + "."
+		out = strings.ToUpper(out[:1]) + out[1:]
+	}
+	if paused {
+		out += " Watch is paused, so no check runs."
+	}
+	return out
+}
+
+// LineInput is one clause to save or preview.
+type LineInput struct {
+	LineID            string         `json:"line_id"`
+	Metric            string         `json:"metric"`
+	Params            map[string]any `json:"params"`
+	Op                string         `json:"op"`
+	Threshold         float64        `json:"threshold"`
+	Unit              string         `json:"unit"`
+	Severity          string         `json:"severity"`
+	ConsecutiveChecks int            `json:"consecutive_checks"`
+	MinHours          float64        `json:"min_hours"`
+	Sentence          string         `json:"sentence"`
+}
+
+// Validate returns the problem with a clause as a sentence, or "".
+func (l LineInput) Validate() string {
+	if p := measures.Validate(l.Metric, l.Op, l.Threshold, l.Unit); p != "" {
+		return p
+	}
+	switch l.Severity {
+	case "act", "warn", "watch":
+	default:
+		return "A clause's severity is act, warn or watch."
+	}
+	if l.ConsecutiveChecks < 1 || l.ConsecutiveChecks > 48 {
+		return "A clause needs from 1 to 48 checks in a row."
+	}
+	if l.MinHours < 0 || l.MinHours > 720 {
+		return "The minimum hours is from 0 to 720."
+	}
+	if math.IsNaN(l.Threshold) || math.IsInf(l.Threshold, 0) {
+		return "The limit must be a number."
+	}
+	if len(l.Sentence) > 300 {
+		return "A clause's sentence is at most 300 characters."
+	}
+	return ""
+}
+
+func (s *Server) putPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
+	var in struct {
+		MonthlyBurnUSD float64     `json:"monthly_burn_usd"`
+		StableMints    []string    `json:"stable_mints"`
+		Lines          []LineInput `json:"lines"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		problem(w, http.StatusBadRequest, "bad_body", "Send monthly_burn_usd, stable_mints and lines.")
+		return
+	}
+	if in.MonthlyBurnUSD < 0 || math.IsNaN(in.MonthlyBurnUSD) {
+		problem(w, http.StatusBadRequest, "bad_burn", "The monthly spend is a number of dollars, zero or more.")
+		return
+	}
+	if len(in.Lines) > 20 {
+		problem(w, http.StatusBadRequest, "too_many", "A policy has at most 20 clauses.")
+		return
+	}
+	if len(in.StableMints) > 20 {
+		problem(w, http.StatusBadRequest, "too_many", "Name at most 20 stablecoins.")
+		return
+	}
+	seen := map[string]bool{}
+	var lines []store.NewLine
+	for i, l := range in.Lines {
+		if p := l.Validate(); p != "" {
+			problem(w, http.StatusBadRequest, "bad_line", fmt.Sprintf("§%d: %s", i+1, p))
+			return
+		}
+		id := strings.TrimSpace(l.LineID)
+		if id == "" {
+			id = fmt.Sprintf("%s-%d", l.Metric, i+1)
+		}
+		if seen[id] {
+			problem(w, http.StatusBadRequest, "bad_line", fmt.Sprintf("§%d: two clauses share the id %q.", i+1, id))
+			return
+		}
+		seen[id] = true
+		lines = append(lines, store.NewLine{LineID: id, Metric: l.Metric, Params: l.Params, Op: l.Op, Threshold: l.Threshold, Unit: l.Unit,
+			Sentence: strings.TrimSpace(l.Sentence), Severity: l.Severity, ConsecutiveChecks: l.ConsecutiveChecks, MinHours: l.MinHours})
+	}
+	t, err := s.Store.TreasuryOf(r.Context(), c.Team.ID)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	p, err := s.Store.SavePolicy(r.Context(), c.Team.ID, t.ID, in.MonthlyBurnUSD, in.StableMints, lines, by(c))
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	_, _ = s.Store.Emit(r.Context(), c.Team.ID, "policy_saved", "policy:"+itoa(p.Version), fmt.Sprintf("Policy version %d is in force.", p.Version))
+	s.getPolicy(w, r, c)
+}
+
+// previewLine reads a clause against the latest check without saving it.
+func (s *Server) previewLine(w http.ResponseWriter, r *http.Request, c Ctx) {
+	var l LineInput
+	if err := readJSON(r, &l); err != nil {
+		problem(w, http.StatusBadRequest, "bad_body", "Send one clause.")
+		return
+	}
+	if l.Severity == "" {
+		l.Severity = "warn"
+	}
+	if l.ConsecutiveChecks == 0 {
+		l.ConsecutiveChecks = 3
+	}
+	sentence := ""
+	if measures.Validate(l.Metric, l.Op, l.Threshold, l.Unit) == "" {
+		sentence = reading.Clause(l.Metric, l.Op, l.Threshold, l.Unit)
+	}
+	if p := l.Validate(); p != "" {
+		writeJSON(w, http.StatusOK, map[string]any{"ok": false, "problem": p, "sentence": sentence, "reading": nil})
+		return
+	}
+	var in measures.Inputs
+	checkID, err := s.Store.LatestInputs(r.Context(), c.Team.ID, &in)
+	if errors.Is(err, store.ErrNotFound) {
+		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "problem": nil, "sentence": sentence,
+			"reading": map[string]any{"value": nil, "display": nil, "sentence": "The vault has not been read yet.", "reason": nil, "fact": nil, "fact_ids": []int64{}, "at": nil}})
+		return
+	}
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	res := measures.Compute(l.Metric, measures.Params(l.Params), in)
+	at := in.Now
+	ev := monitor.Evaluate(monitor.Rule{Metric: l.Metric, Op: l.Op, Threshold: l.Threshold, Unit: l.Unit, Required: 1}, monitor.State{},
+		monitor.Observation{Value: res.Value, Reason: res.Reason, Subject: res.Subject, FactIDs: res.FactIDs}, at, time.Hour)
+	var disp any
+	if res.Value != nil {
+		disp = reading.Display(*res.Value, res.Unit)
+	}
+	var reason any
+	if res.Reason != "" {
+		reason = res.Reason
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "problem": nil, "sentence": sentence, "check_id": checkID,
+		"reading": map[string]any{"value": res.Value, "display": disp, "sentence": ev.Sentence, "reason": reason,
+			"fact": nil, "fact_ids": orEmptyIDs(res.FactIDs), "at": at, "worked": res.Worked, "would_breach": ev.Breach}})
+}
+
+func (s *Server) getMetrics(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, reading.Metrics())
+}
+
+func (s *Server) getLine(w http.ResponseWriter, r *http.Request, c Ctx) {
+	ctx := r.Context()
+	p, err := s.Store.ActivePolicy(ctx, c.Team.ID)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	want := r.PathValue("line_id")
+	for _, l := range p.Lines {
+		if l.LineID != want && strconv.FormatInt(l.ID, 10) != want {
+			continue
+		}
+		rds, err := s.Store.LineReadings(ctx, c.Team.ID, l.ID, 100)
+		if err != nil {
+			internalError(w, err)
+			return
+		}
+		evs, err := s.Store.LineEvents(ctx, c.Team.ID, l.ID, 100)
+		if err != nil {
+			internalError(w, err)
+			return
+		}
+		var ids []int64
+		for _, rd := range rds {
+			if len(rd.FactIDs) > 0 {
+				ids = append(ids, rd.FactIDs[0])
+			}
+		}
+		refs, err := s.Store.FactRefs(ctx, c.Team.ID, ids)
+		if err != nil {
+			internalError(w, err)
+			return
+		}
+		brs, _ := s.Store.OpenBreaches(ctx, c.Team.ID)
+		var br *store.OpenBreachRow
+		if x, ok := brs[l.ID]; ok {
+			br = &x
+		}
+		var latest *store.ReadingRow
+		if len(rds) > 0 {
+			latest = &rds[0]
+		}
+		out := []map[string]any{}
+		for _, rd := range rds {
+			var disp any
+			if rd.Value != nil {
+				disp = reading.Display(*rd.Value, l.Unit)
+			}
+			out = append(out, map[string]any{"check_id": rd.CheckID, "at": rd.At, "value": rd.Value, "display": disp,
+				"state": rd.State, "counted": rd.Counted, "sentence": rd.Sentence, "fact_ids": rd.FactIDs})
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"line": lineOut(l, latest, refs, br), "readings": out, "events": evs})
+		return
+	}
+	problem(w, http.StatusNotFound, "not_found", "There is no such clause in the policy in force.")
+}
+
+func (s *Server) getChecks(w http.ResponseWriter, r *http.Request, c Ctx) {
+	limit := 50
+	if n, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && n > 0 && n <= 500 {
+		limit = n
+	}
+	cs, err := s.Store.Checks(r.Context(), c.Team.ID, limit)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, cs)
+}
+
+func (s *Server) postCheck(w http.ResponseWriter, r *http.Request, c Ctx) {
+	if halted, why := s.Store.Halted(r.Context(), c.Team.ID, "watch"); halted {
+		problem(w, http.StatusConflict, "paused", why+" No check runs.")
+		return
+	}
+	if !s.limit(w, r, "team:"+itoa(int(c.Team.ID)), "check") {
+		return
+	}
+	if !s.startCheck(c.Team, "manual") {
+		problem(w, http.StatusConflict, "busy", "A check is already running for this team.")
+		return
+	}
+	writeJSON(w, http.StatusAccepted, map[string]any{"sentence": "A check has started. The page updates when it finishes."})
+}
+
+func (s *Server) getFact(w http.ResponseWriter, r *http.Request, c Ctx) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		problem(w, http.StatusBadRequest, "bad_id", "A fact id is a number.")
+		return
+	}
+	f, err := s.Store.GetFact(r.Context(), c.Team.ID, id)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, f)
+}
+
+func (s *Server) getResponse(w http.ResponseWriter, r *http.Request, c Ctx) {
+	h := r.PathValue("hash")
+	if len(h) != 64 || strings.Trim(h, "0123456789abcdef") != "" {
+		problem(w, http.StatusBadRequest, "bad_hash", "A response is named by its SHA-256 in hex.")
+		return
+	}
+	resp, err := s.Store.GetResponse(r.Context(), c.Team.ID, h)
+	if err != nil {
+		internalError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, resp)
+}
+
+func contains(xs []string, x string) bool {
+	for _, v := range xs {
+		if v == x {
+			return true
+		}
+	}
+	return false
+}
+
+func nilIfEmpty(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+func orEmpty(xs []string) []string {
+	if xs == nil {
+		return []string{}
+	}
+	return xs
+}
+
+func orEmptyIDs(xs []int64) []int64 {
+	if xs == nil {
+		return []int64{}
+	}
+	return xs
+}

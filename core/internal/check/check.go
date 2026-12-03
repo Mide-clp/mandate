@@ -26,6 +26,10 @@ import (
 // WSOL is the wrapped SOL mint CoinGecko prices native SOL under.
 const WSOL = "So11111111111111111111111111111111111111112"
 
+// DefaultStables are the stablecoins assumed before a team names its own
+// (USDC and USDT on Solana).
+var DefaultStables = []string{"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"}
+
 // HistoryDays is how much daily price history a check reads (30-day change).
 const HistoryDays = 30
 
@@ -91,10 +95,10 @@ func (r *Runner) Run(ctx context.Context, team store.Team, trigger string) (Outc
 		if strings.Contains(why, "stopped") {
 			status = "skipped_killed"
 		}
-		id, err := s.StartCheck(ctx, team.ID, tr.ID, polID, trigger, status)
+		id, err := s.StartCheck(ctx, team.ID, tr.ID, polID, trigger, status, r.now())
 		return Outcome{CheckID: id, Status: status, Reason: why}, err
 	}
-	checkID, err := s.StartCheck(ctx, team.ID, tr.ID, polID, trigger, "running")
+	checkID, err := s.StartCheck(ctx, team.ID, tr.ID, polID, trigger, "running", r.now())
 	if err != nil {
 		return Outcome{}, err
 	}
@@ -102,7 +106,7 @@ func (r *Runner) Run(ctx context.Context, team store.Team, trigger string) (Outc
 	out.CheckID = checkID
 	if err != nil {
 		out.Status = "failed"
-		_ = s.FinishCheck(ctx, checkID, "failed", nil, err.Error())
+		_ = s.FinishCheck(ctx, checkID, "failed", nil, err.Error(), r.now())
 		_, _ = s.Emit(ctx, team.ID, "check_failed", fmt.Sprintf("check:%d", checkID), "The check could not finish: "+err.Error())
 		return out, err
 	}
@@ -252,8 +256,12 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 		tol = valuation.DefaultTolerance
 	}
 	v := valuation.Value(ins, tol)
+	stables := pol.StableMints
+	if !hasPolicy {
+		stables = DefaultStables
+	}
 	stable := map[string]bool{}
-	for _, m := range pol.StableMints {
+	for _, m := range stables {
 		stable[m] = true
 	}
 	safetyOf := map[string]safety.Result{}
@@ -309,16 +317,9 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 		return Outcome{}, err
 	}
 
-	if !hasPolicy {
-		if err := s.FinishCheck(ctx, checkID, "done", &snapID, ""); err != nil {
-			return Outcome{}, err
-		}
-		return Outcome{Status: "done", Reason: "There is no policy yet, so only the vault was read.", TotalUSD: v.TotalUSD, Vault: v}, nil
-	}
-
 	// 5. What the measures need beyond holdings: safety, pools, history.
-	in := measures.Inputs{Holdings: mh, StableMints: pol.StableMints, Now: now, History: map[string][]measures.PricePoint{}, Safety: safeties}
-	if pol.MonthlyBurnUSD > 0 {
+	in := measures.Inputs{Holdings: mh, StableMints: stables, Now: now, History: map[string][]measures.PricePoint{}, Safety: safeties}
+	if hasPolicy && pol.MonthlyBurnUSD > 0 {
 		b := pol.MonthlyBurnUSD
 		in.MonthlyBurnUSD = &b
 		id, err := s.AddDerived(ctx, sc, store.Derived{Name: "monthly_burn_usd", Label: "Monthly spending (declared)", Subject: "policy",
@@ -328,10 +329,9 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 		}
 		in.BurnFactID = id
 	}
-	need := needs(pol.Lines)
 	for _, m := range mints {
 		p := byMint[m]
-		if need.pools && !stable[m] {
+		if !stable[m] {
 			pools, err := r.CG.TokenPools(ctx, m, labels[m])
 			if err == nil {
 				for _, pl := range pools {
@@ -348,7 +348,7 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 				}
 			}
 		}
-		if need.history && !stable[m] && p.meta.CoinID != "" {
+		if !stable[m] && p.meta.CoinID != "" {
 			pts, err := r.CG.MarketChart(ctx, p.meta.CoinID, m, labels[m], HistoryDays)
 			if err == nil {
 				for i, pt := range pts {
@@ -363,6 +363,17 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 				}
 			}
 		}
+	}
+
+	if err := s.SaveCheckInputs(ctx, checkID, in); err != nil {
+		return Outcome{}, err
+	}
+	if !hasPolicy {
+		if err := s.FinishCheck(ctx, checkID, "done", &snapID, "", r.now()); err != nil {
+			return Outcome{}, err
+		}
+		_, _ = s.Emit(ctx, team.ID, "check_done", fmt.Sprintf("check:%d", checkID), "Read the vault. There is no policy yet.")
+		return Outcome{Status: "done", Reason: "There is no policy yet, so only the vault was read.", TotalUSD: v.TotalUSD, Vault: v}, nil
 	}
 
 	// 6. Each clause: measure, monitor, reading, breach.
@@ -410,7 +421,7 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 			}
 		}
 	}
-	if err := s.FinishCheck(ctx, checkID, "done", &snapID, ""); err != nil {
+	if err := s.FinishCheck(ctx, checkID, "done", &snapID, "", r.now()); err != nil {
 		return out, err
 	}
 	_, _ = s.Emit(ctx, team.ID, "check_done", fmt.Sprintf("check:%d", checkID), "Checked the policy: "+summary(out.Lines))
@@ -452,21 +463,6 @@ func (r *Runner) safety(ctx context.Context, sc store.Scope, mint, symbol string
 		}
 	}
 	return safety.Assess(mint, symbol, chain, g, 0)
-}
-
-type need struct{ pools, history bool }
-
-func needs(lines []store.Line) need {
-	var n need
-	for _, l := range lines {
-		switch l.Metric {
-		case "days_to_exit":
-			n.pools = true
-		case "price_change_30d":
-			n.history = true
-		}
-	}
-	return n
 }
 
 func metricLabel(k string) string {

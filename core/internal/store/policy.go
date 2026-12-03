@@ -224,18 +224,18 @@ func (s *Store) SavePolicy(ctx context.Context, teamID, treasuryID int64, burnUS
 }
 
 // StartCheck records a check that has begun (or was skipped).
-func (s *Store) StartCheck(ctx context.Context, teamID, treasuryID int64, policyID *int64, trigger, status string) (int64, error) {
+func (s *Store) StartCheck(ctx context.Context, teamID, treasuryID int64, policyID *int64, trigger, status string, at time.Time) (int64, error) {
 	var id int64
-	err := s.Pool.QueryRow(ctx, `insert into mandate."check" (team_id, treasury_id, policy_id, trigger, status, finished_at)
-		values ($1, $2, $3, $4, $5, case when $5 = 'running' then null else now() end) returning id`,
-		teamID, treasuryID, policyID, trigger, status).Scan(&id)
+	err := s.Pool.QueryRow(ctx, `insert into mandate."check" (team_id, treasury_id, policy_id, trigger, status, started_at, finished_at)
+		values ($1, $2, $3, $4, $5, $6::timestamptz, case when $5 = 'running' then null else $6::timestamptz end) returning id`,
+		teamID, treasuryID, policyID, trigger, status, at).Scan(&id)
 	return id, err
 }
 
 // FinishCheck closes a check.
-func (s *Store) FinishCheck(ctx context.Context, checkID int64, status string, snapshotID *int64, errText string) error {
-	_, err := s.Pool.Exec(ctx, `update mandate."check" set status = $2, vault_snapshot_id = $3, finished_at = now(), error = $4 where id = $1`,
-		checkID, status, snapshotID, nzs(errText))
+func (s *Store) FinishCheck(ctx context.Context, checkID int64, status string, snapshotID *int64, errText string, at time.Time) error {
+	_, err := s.Pool.Exec(ctx, `update mandate."check" set status = $2, vault_snapshot_id = $3, error = $4, finished_at = $5 where id = $1`,
+		checkID, status, snapshotID, nzs(errText), at)
 	return err
 }
 
@@ -348,4 +348,30 @@ func (s *Store) OpenBreach(ctx context.Context, teamID, treasuryID, lineID, chec
 		return id, false, err
 	}
 	return id, err == nil, err
+}
+
+// SaveCheckInputs keeps what the measures read at a check.
+func (s *Store) SaveCheckInputs(ctx context.Context, checkID int64, inputs any) error {
+	b, err := json.Marshal(inputs)
+	if err != nil {
+		return err
+	}
+	_, err = s.Pool.Exec(ctx, `update mandate."check" set inputs = $2 where id = $1`, checkID, b)
+	return err
+}
+
+// LatestInputs returns the measure inputs of the team's newest check that
+// kept them, decoded into out, and that check's id.
+func (s *Store) LatestInputs(ctx context.Context, teamID int64, out any) (int64, error) {
+	var id int64
+	var b []byte
+	err := s.Pool.QueryRow(ctx, `select id, inputs from mandate."check" where team_id = $1 and inputs is not null
+		order by started_at desc, id desc limit 1`, teamID).Scan(&id, &b)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, ErrNotFound
+	}
+	if err != nil {
+		return 0, err
+	}
+	return id, json.Unmarshal(b, out)
 }
