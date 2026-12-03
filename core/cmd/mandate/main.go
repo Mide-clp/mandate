@@ -127,6 +127,7 @@ func main() {
 		Mode:           func(ctx context.Context) api.Mode { return mode(replaying(), dir, label) },
 		InternalToken:  func() string { return keys.Value(keys.Internal) },
 		RecordInternal: env("RECORD_INTERNAL", ""),
+		WebDir:         env("WEB_DIR", "/app/web"),
 	}
 
 	loadDemo := demo == "on" || (demo == "auto" && replaying())

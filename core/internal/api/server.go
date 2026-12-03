@@ -62,6 +62,8 @@ type Server struct {
 	// RecordInternal, when set, is a file every internal exchange is
 	// appended to (recording the replayed investigation).
 	RecordInternal string
+	// WebDir is the built web app (web/build); empty serves no app.
+	WebDir string
 
 	running         sync.Map // team id → struct{}: a check is running
 	internalHandler http.Handler
@@ -295,6 +297,9 @@ func (s *Server) Handler() http.Handler {
 	for _, reg := range s.publicRoutes {
 		reg(mux)
 	}
+	if s.WebDir != "" {
+		mux.Handle("GET /", s.web(s.WebDir))
+	}
 
 	internal := http.NewServeMux()
 	for _, reg := range s.internalRoutes {
@@ -307,7 +312,7 @@ func (s *Server) Handler() http.Handler {
 	s.internalHandler = ih
 	top := http.NewServeMux()
 	top.Handle("/internal/", s.internalAuth(ih))
-	top.Handle("/", s.Guard.Middleware(mux))
+	top.Handle("/", teamScoped(s.Guard.Middleware(mux)))
 	return top
 }
 

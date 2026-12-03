@@ -150,6 +150,19 @@ func TestTeamScoping(t *testing.T) {
 	if code, out := f.do("GET", "/api/treasury?team="+id(f.teamB), "", a, false); code != 404 {
 		t.Fatalf("A reads team B: %d %v", code, out)
 	}
+	// The same through the web app's form, /api/t/{team}/...
+	if code, out := f.do("GET", "/api/t/"+id(f.teamA)+"/me", "", a, false); code != 200 || teamName(out) != "Team A" || out["access"] != "member" {
+		t.Fatalf("A me via /api/t: %d %v", code, out)
+	}
+	if code, out := f.do("GET", "/api/t/"+id(f.teamB)+"/treasury", "", a, false); code != 404 {
+		t.Fatalf("A reads team B via /api/t: %d %v", code, out)
+	}
+	if code, out := f.do("GET", "/api/t/"+id(f.demo)+"/treasury", "", nil, false); code != 200 || out["name"] != "Orbit Labs" {
+		t.Fatalf("anonymous reads the demo team via /api/t: %d %v", code, out)
+	}
+	if code, _ := f.do("PUT", "/api/t/"+id(f.teamB)+"/kill", `{"on":true}`, a, false); code != 404 {
+		t.Fatalf("A stops team B via /api/t: %d", code)
+	}
 	if code, _ := f.do("PUT", "/api/kill?team="+id(f.teamB), `{"on":true}`, a, false); code != 404 {
 		t.Fatalf("A stops team B: %d", code)
 	}
