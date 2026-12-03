@@ -59,7 +59,7 @@ func TestCompute(t *testing.T) {
 func TestCount(t *testing.T) {
 	yes, no := true, false
 	c := Count([]Grade{{Status: Graded, InsideLimit: &yes}, {Status: Graded, InsideLimit: &no}, {Status: Due}, {Status: NoPrice}})
-	if c != (Counts{Graded: 2, HeldUp: 1, Due: 2}) || c.Sentence() != "1 of 2 graded memos held up; 2 grades are due." {
+	if c != (Counts{Graded: 2, HeldUp: 1, Due: 2}) || c.Sentence() != "The advice held up in 1 of 2 grades (each memo is graded at 7 and at 30 days); 2 grades are due." {
 		t.Errorf("counts %+v %q", c, c.Sentence())
 	}
 }

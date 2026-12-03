@@ -190,8 +190,17 @@ func Count(gs []Grade) Counts {
 
 // Sentence says the counts with their sample size.
 func (c Counts) Sentence() string {
+	due := plural(c.Due, "grade is", "grades are")
 	if c.Graded == 0 {
-		return fmt.Sprintf("No memo has been graded yet; %d grades are due.", c.Due)
+		return fmt.Sprintf("No advice has been graded yet; %s due.", due)
 	}
-	return fmt.Sprintf("%d of %d graded memos held up; %d grades are due.", c.HeldUp, c.Graded, c.Due)
+	return fmt.Sprintf("The advice held up in %d of %s (each memo is graded at 7 and at 30 days); %s due.",
+		c.HeldUp, plural(c.Graded, "grade", "grades"), due)
+}
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return "1 " + one
+	}
+	return fmt.Sprintf("%d %s", n, many)
 }

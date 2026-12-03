@@ -13,7 +13,7 @@ func TestRecordRoute(t *testing.T) {
 	if code != 200 || counts == nil || counts["graded"] != float64(0) || grades == nil || len(grades) != 0 {
 		t.Fatalf("empty record: %d %v", code, out)
 	}
-	if s, _ := out["sentence"].(string); !strings.HasPrefix(s, "No memo has been graded yet") {
+	if s, _ := out["sentence"].(string); !strings.HasPrefix(s, "No advice has been graded yet") {
 		t.Fatalf("sentence: %v", out["sentence"])
 	}
 }
