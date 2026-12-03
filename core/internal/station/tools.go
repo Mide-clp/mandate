@@ -225,7 +225,7 @@ func (t *Tools) Call(ctx context.Context, sc Scope, name string, args map[string
 			if h.Share != nil {
 				share = reading.Display(*h.Share, "share")
 			}
-			a.say("%s: %s tokens, %s of the vault, flag %s.", h.Symbol, reading.Display(h.Amount, "tokens"), share, h.Flag)
+			a.say("%s: %s tokens, %s of the treasury, flag %s.", h.Symbol, reading.Display(h.Amount, "tokens"), share, h.Flag)
 		}
 	case "price_history":
 		label, err := needMint()

@@ -73,7 +73,11 @@ func (s *Server) PlayStory(ctx context.Context, r io.Reader, play Play) (int, er
 				return false, err
 			}
 			p.missing = nil
-			b, err := json.Marshal(p.rewrite(v, ""))
+			v = p.rewrite(v, "")
+			if toolCallEnd.MatchString(ex.Path) {
+				p.excerpt(v)
+			}
+			b, err := json.Marshal(v)
 			if err != nil {
 				return false, err
 			}
@@ -104,6 +108,9 @@ func (s *Server) PlayStory(ctx context.Context, r io.Reader, play Play) (int, er
 		if rec.Code != ex.Status {
 			return false, fmt.Errorf("%s %s: answered %d, recorded %d: %s", ex.Method, path, rec.Code, ex.Status,
 				strings.TrimSpace(rec.Body.String()))
+		}
+		if name, ok := strings.CutPrefix(ex.Path, "/internal/tools/"); ok && rec.Code < 300 && ex.Status < 300 {
+			p.tool = &toolAnswer{name: name, body: append([]byte(nil), rec.Body.Bytes()...)}
 		}
 		if len(ex.Response) > 0 && rec.Body.Len() > 0 {
 			var old, now any
@@ -175,6 +182,144 @@ type player struct {
 	ids     map[string]map[int64]int64 // kind -> recorded id -> new id
 	asOf    func(time.Time) time.Time  // moves every "as_of" in a request
 	missing []int64                    // {fact:N} tokens the last rewrite could not map
+	tool    *toolAnswer                // the core's last tool answer, until its step ends
+}
+
+// toolAnswer is what the core answered a tool now.
+type toolAnswer struct {
+	name string
+	body []byte
+}
+
+// toolCallEnd matches the request that ends a step ("POST
+// /internal/tool_calls/{id}"), which carries the worker's excerpt.
+var toolCallEnd = regexp.MustCompile(`^/internal/tool_calls/\d+$`)
+
+// excerpt writes the step's excerpt again from what the core answered the
+// tool now, the way the worker writes it (format_result in
+// worker/mandate_worker/tools.py), so the step shows the figures the run
+// has, not the ones the recording was made on. A step that failed when
+// recorded, or whose tool did not answer, keeps its recorded words.
+func (p *player) excerpt(v any) {
+	t := p.tool
+	p.tool = nil
+	m, ok := v.(map[string]any)
+	if t == nil || !ok || m["ok"] != true {
+		return
+	}
+	text, ids, err := formatToolResult(t.name, t.body)
+	if err != nil {
+		return
+	}
+	m["result_excerpt"], m["fact_ids"] = text, ids
+}
+
+// The worker's limits on an excerpt (tools.py FACTS_SHOWN, TEXT_CHARS,
+// EXCERPT_CHARS).
+const (
+	excerptFacts = 60
+	excerptText  = 2400
+	excerptChars = 2000
+)
+
+// formatToolResult is the worker's format_result: each fact as
+// "fact:<id> label = display (as of time)", then the core's note and the
+// sources, cut to the excerpt's length.
+func formatToolResult(name string, body []byte) (string, []int64, error) {
+	var b struct {
+		Facts []struct {
+			ID           *int64   `json:"id"`
+			Name         string   `json:"name"`
+			Label        string   `json:"label"`
+			SubjectLabel string   `json:"subject_label"`
+			Display      *string  `json:"display"`
+			TextValue    *string  `json:"text_value"`
+			Value        *float64 `json:"value"`
+			AsOf         *string  `json:"as_of"`
+		} `json:"facts"`
+		Text    string `json:"text"`
+		Sources []struct {
+			Endpoint  string `json:"endpoint"`
+			FetchedAt string `json:"fetched_at"`
+			Recorded  bool   `json:"recorded"`
+		} `json:"sources"`
+	}
+	if err := json.Unmarshal(body, &b); err != nil {
+		return "", nil, err
+	}
+	ids := []int64{}
+	var lines []string
+	for _, f := range b.Facts {
+		if f.ID == nil {
+			continue
+		}
+		ids = append(ids, *f.ID)
+		if len(ids) > excerptFacts {
+			continue
+		}
+		label := f.Label
+		if label == "" {
+			label = f.Name
+		}
+		if label == "" {
+			label = "fact"
+		}
+		shown := "None"
+		switch {
+		case f.Display != nil && *f.Display != "":
+			shown = *f.Display
+		case f.TextValue != nil:
+			shown = *f.TextValue
+		case f.Value != nil:
+			shown = strconv.FormatFloat(*f.Value, 'f', -1, 64)
+		}
+		line := fmt.Sprintf("- fact:%d %s", *f.ID, label)
+		if f.SubjectLabel != "" && !strings.Contains(label, f.SubjectLabel) {
+			line += " [" + f.SubjectLabel + "]"
+		}
+		asOf := "unknown"
+		if f.AsOf != nil && *f.AsOf != "" {
+			asOf = *f.AsOf
+		}
+		lines = append(lines, line+" = "+shown+" (as of "+asOf+")")
+	}
+	head := fmt.Sprintf("%s: %d fact(s). Cite a figure as {fact:<id>}; never retype its value.", name, len(ids))
+	lines = append([]string{head}, lines...)
+	if len(ids) > excerptFacts {
+		lines = append(lines, fmt.Sprintf("... %d more fact(s) not shown", len(ids)-excerptFacts))
+	}
+	if text := strings.TrimSpace(b.Text); text != "" {
+		if r := []rune(text); len(r) > excerptText {
+			text = string(r[:excerptText])
+		}
+		lines = append(lines, "note: "+text)
+	}
+	if len(b.Sources) > 0 {
+		var ss []string
+		for i, s := range b.Sources {
+			if i == 6 {
+				break
+			}
+			e, at := s.Endpoint, s.FetchedAt
+			if e == "" {
+				e = "?"
+			}
+			if at == "" {
+				at = "?"
+			}
+			x := e + " at " + at
+			if s.Recorded {
+				x += " (recorded)"
+			}
+			ss = append(ss, x)
+		}
+		lines = append(lines, "sources: "+strings.Join(ss, "; "))
+	}
+	out := strings.Join(lines, "\n")
+	if r := []rune(out); len(r) > excerptChars {
+		out = string(r[:excerptChars])
+	}
+	return out, ids, nil
 }
 
 func (p *player) set(kind string, old, now int64) {
