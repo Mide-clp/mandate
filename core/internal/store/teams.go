@@ -65,6 +65,9 @@ func (s *Store) ActiveTeams(ctx context.Context) ([]Team, error) {
 		if t.IsDemo && s.HideDemo != nil && s.HideDemo() {
 			continue // the demo team rests while the app runs live
 		}
+		if s.IsFrozen(t.ID) {
+			continue // the sample team keeps its story's clock
+		}
 		out = append(out, t)
 	}
 	return out, rows.Err()

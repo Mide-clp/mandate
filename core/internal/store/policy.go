@@ -401,7 +401,7 @@ func (s *Store) CloseRecovered(ctx context.Context, teamID, lineID int64, at tim
 	var id int64
 	err := s.Pool.QueryRow(ctx, `update mandate.breach set closed_at = $3,
 		status = case when status in ('running', 'waiting_gate', 'budget_exhausted') then 'done' else status end,
-		exit = coalesce(exit, 'skipped')
+		exit = case when station in ('executed', 'checked_again') then exit else coalesce(exit, 'skipped') end
 		where team_id = $1 and policy_line_id = $2 and closed_at is null and station not in ('proposed', 'signed')
 		returning id`, teamID, lineID, at).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
