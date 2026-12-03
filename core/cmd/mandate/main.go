@@ -32,6 +32,7 @@ import (
 	"github.com/mide-clp/mandate/internal/models"
 	"github.com/mide-clp/mandate/internal/seed"
 	"github.com/mide-clp/mandate/internal/standing"
+	"github.com/mide-clp/mandate/internal/station"
 	"github.com/mide-clp/mandate/internal/store"
 )
 
@@ -131,13 +132,16 @@ func main() {
 	}
 	loops.Go(ctx, "check", func(ctx context.Context) { checkLoop(ctx, st, runner, time.Duration(checkMinutes)*time.Minute) })
 	loops.Go(ctx, "sessions", guard.PruneLoop)
-	api.UseRuns(ctx, srv, time.Minute) // investigations: routes and the station loop
+	stn := api.UseRuns(ctx, srv, time.Minute) // investigations: routes and the station loop
 	standingSvc := &standing.Service{Store: st, CG: cgc, AIOn: func() bool { return keys.Has(keys.Gemini) }, AgentVersion: app.Slug + "/" + app.Version}
 	api.RegisterStanding(srv, standingSvc) // vault review, drafted policy, replayed cases
 	loops.Go(ctx, "review", func(ctx context.Context) { standingSvc.Loop(ctx, 5*time.Minute) })
 
 	addr := env("ADDR", ":8803")
 	hs := &http.Server{Addr: addr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	if replay {
+		playInvestigation(ctx, srv, stn, dir)
+	}
 	go func() {
 		<-ctx.Done()
 		sctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -220,6 +224,29 @@ func bootReplay(ctx context.Context, st *store.Store, r *check.Runner, dir strin
 		}
 	}
 	return nil
+}
+
+// playInvestigation opens the run for the demo team's breach and plays the
+// investigation recorded live with Gemini (investigation.jsonl), once: on a
+// database where it has been played there is no queued run left to claim.
+func playInvestigation(ctx context.Context, srv *api.Server, st *station.Station, dir string) {
+	f, err := os.Open(filepath.Join(dir, "investigation.jsonl"))
+	if err != nil {
+		return // no recorded investigation in this set
+	}
+	defer f.Close()
+	if _, err := st.Tick(ctx); err != nil {
+		log.Printf("%s: replayed investigation: %v", app.Name, err)
+		return
+	}
+	n, err := srv.PlayInvestigation(ctx, f)
+	if err != nil {
+		log.Printf("%s: replayed investigation stopped after %d calls: %v", app.Name, n, err)
+		return
+	}
+	if n > 0 {
+		log.Printf("%s: replayed the recorded investigation (%d calls)", app.Name, n)
+	}
 }
 
 // checkLoop checks every active team once per interval.

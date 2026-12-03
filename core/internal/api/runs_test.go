@@ -30,6 +30,7 @@ const runsWorkerToken = "test-internal-token-not-a-secret"
 type runsFix struct {
 	t     *testing.T
 	s     *store.Store
+	srv   *Server
 	h     http.Handler
 	st    *station.Station
 	demo  store.Team
@@ -37,7 +38,7 @@ type runsFix struct {
 	pool  *pgxpool.Pool
 }
 
-func runsSetup(t *testing.T) *runsFix {
+func runsSetup(t *testing.T, opts ...func(*Server)) *runsFix {
 	dsn := os.Getenv("MANDATE_TEST_DSN")
 	if dsn == "" {
 		t.Skip("MANDATE_TEST_DSN not set")
@@ -81,8 +82,11 @@ func runsSetup(t *testing.T) *runsFix {
 	srv := &Server{Store: s, Guard: guard, Runner: runner, Chain: &chainread.Replay{Dir: dir}, CheckMinutes: 60,
 		Mode:          func(context.Context) Mode { return Mode{Mode: "replay"} },
 		InternalToken: func() string { return runsWorkerToken }}
+	for _, o := range opts {
+		o(srv)
+	}
 	st := UseRuns(ctx, srv, 0)
-	return &runsFix{t: t, s: s, h: srv.Handler(), st: st, demo: demo, other: other, pool: pool}
+	return &runsFix{t: t, s: s, srv: srv, h: srv.Handler(), st: st, demo: demo, other: other, pool: pool}
 }
 
 // post calls an internal route as the worker.
