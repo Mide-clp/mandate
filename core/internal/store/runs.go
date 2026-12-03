@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Roles of an investigation, in order.
@@ -61,6 +62,10 @@ type NewRun struct {
 	Caps                                 map[string]SessionCaps
 }
 
+// ErrRunOpen means the breach already has an open run (another tick made it
+// first).
+var ErrRunOpen = errors.New("the breach already has an open run")
+
 // CreateRun creates a run and its four sessions.
 func (s *Store) CreateRun(ctx context.Context, n NewRun) (int64, error) {
 	var id int64
@@ -68,6 +73,10 @@ func (s *Store) CreateRun(ctx context.Context, n NewRun) (int64, error) {
 		if err := tx.QueryRow(ctx, `insert into mandate.run (team_id, breach_id, treasury_id, policy_line_id, check_id, status, waiting_for,
 			model_policy_version, sized_from_check) values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
 			n.TeamID, n.BreachID, n.TreasuryID, n.LineID, n.CheckID, n.Status, nzs(n.WaitingFor), max(1, n.ModelPolicyVersion), nz(n.SizedFrom)).Scan(&id); err != nil {
+			var pe *pgconn.PgError
+			if errors.As(err, &pe) && pe.Code == "23505" && pe.ConstraintName == "run_one_per_breach" {
+				return ErrRunOpen
+			}
 			return err
 		}
 		for _, role := range Roles {

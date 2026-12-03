@@ -83,6 +83,9 @@ func (st *Station) Tick(ctx context.Context) ([]int64, error) {
 			continue
 		}
 		id, err := st.Open(ctx, b)
+		if errors.Is(err, store.ErrRunOpen) {
+			continue // a concurrent tick opened it
+		}
 		if err != nil {
 			return opened, fmt.Errorf("breach %d: %w", b.BreachID, err)
 		}
