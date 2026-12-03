@@ -26,8 +26,8 @@ const (
 	// ProposalState fires when a proposal waits for the signers or is
 	// decided.
 	ProposalState Kind = "proposal_state"
-	// Investigation fires when an investigation waits for you, is held,
-	// declined or escalated.
+	// Investigation fires when an investigation waits for you, or ends
+	// proposed, held, declined or escalated.
 	Investigation Kind = "investigation"
 )
 
@@ -49,7 +49,7 @@ var Rules = map[Kind]Rule{
 var loud = map[Kind][]string{
 	ClauseState:   {"breached"},
 	ProposalState: {"filed", "approved", "rejected", "executed", "expired", "cancelled", "failed", "not_filed"},
-	Investigation: {"waiting", "held", "declined", "escalated"},
+	Investigation: {"waiting", "proposed", "held", "declined", "escalated"},
 }
 
 // Observation is the current state of one thing a rule watches.

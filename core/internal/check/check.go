@@ -16,6 +16,7 @@ import (
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/measures"
+	"github.com/mide-clp/mandate/internal/messages"
 	"github.com/mide-clp/mandate/internal/monitor"
 	"github.com/mide-clp/mandate/internal/reading"
 	"github.com/mide-clp/mandate/internal/safety"
@@ -406,6 +407,12 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 			return out, err
 		}
 		out.Lines = append(out.Lines, LineOutcome{Number: l.Number, Metric: l.Metric, State: ev.State.State, Value: res.Value, Sentence: ev.Sentence})
+		// F31: every reading is observed; only a change to breached writes a
+		// message, so a clause that stays breached sends one.
+		if _, err := s.FireMessage(ctx, team.ID, messages.ClauseState, lineRef(l), ev.State.State,
+			fmt.Sprintf("§%d %s", l.Number, ev.Sentence), now); err != nil {
+			return out, err
+		}
 		for _, e := range ev.Events {
 			_, _ = s.Emit(ctx, team.ID, "line_"+e.Kind, fmt.Sprintf("line:%d", l.ID), fmt.Sprintf("§%d %s", l.Number, ev.Sentence))
 		}
@@ -471,6 +478,15 @@ func (r *Runner) safety(ctx context.Context, sc store.Scope, mint, symbol string
 		}
 	}
 	return safety.Assess(mint, symbol, chain, g, 0)
+}
+
+// lineRef names a clause for messages: its stable line id, so a new policy
+// version does not make a lasting breach send again.
+func lineRef(l store.Line) string {
+	if l.LineID != "" {
+		return "line:" + l.LineID
+	}
+	return fmt.Sprintf("line:%d", l.ID)
 }
 
 func metricLabel(k string) string {

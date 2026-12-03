@@ -55,11 +55,10 @@ func (s *Store) AISpentToday(ctx context.Context, teamID int64) (float64, error)
 	return v, err
 }
 
-// AddMessageRow writes an in-app message for the team.
+// AddMessageRow writes an in-app message for the team and announces it on
+// the team's stream (message_sent).
 func (s *Store) AddMessageRow(ctx context.Context, teamID int64, kind, ref, sentence, link string) error {
-	_, err := s.Pool.Exec(ctx, `insert into mandate.message (team_id, kind, ref, sentence, link) values ($1, $2, $3, $4, $5)`,
-		teamID, kind, ref, sentence, link)
-	return err
+	return insertMessage(ctx, s.Pool, teamID, kind, ref, sentence, link, time.Now().UTC())
 }
 
 // HoldingFactIDs returns the amount fact of each holding of a snapshot.

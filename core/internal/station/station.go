@@ -20,6 +20,7 @@ import (
 	"github.com/mide-clp/mandate/internal/journal"
 	"github.com/mide-clp/mandate/internal/measures"
 	"github.com/mide-clp/mandate/internal/memo"
+	"github.com/mide-clp/mandate/internal/messages"
 	"github.com/mide-clp/mandate/internal/models"
 	"github.com/mide-clp/mandate/internal/reading"
 	"github.com/mide-clp/mandate/internal/sizing"
@@ -195,13 +196,31 @@ func (st *Station) Open(ctx context.Context, b store.BreachToStart) (int64, erro
 		if err := st.decide(ctx, b.TeamID, &b.BreachID, journal.WaitedForYouOf(ref, e.USD, set.USD)); err != nil {
 			return 0, err
 		}
-		_, _ = s.Emit(ctx, b.TeamID, "run_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Investigation %d of §%d waits for you. %s", runID, line.Number, why))
+		sentence := fmt.Sprintf("Investigation %d of §%d waits for you. %s", runID, line.Number, why)
+		_, _ = s.Emit(ctx, b.TeamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
+		st.message(ctx, b.TeamID, runID, "waiting", sentence)
 	case "budget":
 		_, _ = s.Emit(ctx, b.TeamID, "run_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Investigation %d of §%d waits for budget. %s", runID, line.Number, budgetWhy))
 	default:
 		_, _ = s.Emit(ctx, b.TeamID, "run_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Investigation %d of §%d is queued. %s", runID, line.Number, res.Sentence))
 	}
 	return runID, nil
+}
+
+// message writes the team's in-app message for a run's change of state
+// (F31). A failed write never stops the run: the
+// decision row and the event already carry the sentence.
+func (st *Station) message(ctx context.Context, teamID, runID int64, state, sentence string) {
+	_, _ = st.Store.FireMessage(ctx, teamID, messages.Investigation, fmt.Sprintf("run:%d", runID), state, sentence, st.now())
+}
+
+// endSentence gives a headline a closing full stop.
+func endSentence(s string) string {
+	s = strings.TrimSpace(s)
+	if s == "" || strings.HasSuffix(s, ".") || strings.HasSuffix(s, "!") || strings.HasSuffix(s, "?") {
+		return s
+	}
+	return s + "."
 }
 
 func (st *Station) decide(ctx context.Context, teamID int64, breachID *int64, e journal.Entry) error {
@@ -445,7 +464,9 @@ func (st *Station) Memo(ctx context.Context, teamID, runID int64, m MemoIn) (Mem
 		}
 		texts = append(texts, probs...)
 		_ = st.decide(ctx, teamID, run.BreachID, journal.HeldOf(ref, texts))
-		_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Investigation %d was held: the memo failed the checks twice.", runID))
+		sentence := fmt.Sprintf("Investigation %d was held: the memo failed the checks twice.", runID)
+		_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
+		st.message(ctx, teamID, runID, "held", sentence)
 		return MemoOut{OK: false, Status: "held", NumberCheck: nc, Unsourced: nc.Unsourced, Problems: probs}, nil
 	}
 
@@ -467,14 +488,19 @@ func (st *Station) Memo(ctx context.Context, teamID, runID int64, m MemoIn) (Mem
 		case memo.Propose:
 			_ = s.SetBreachStation(ctx, teamID, *run.BreachID, "sized", "", "")
 			_, _ = s.Emit(ctx, teamID, "station_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("§%d: the memo chose a plan. It goes to the checks before filing.", line.Number))
+			st.message(ctx, teamID, runID, "proposed", fmt.Sprintf("Investigation %d of §%d proposes a plan: %s It goes to the checks before filing.", runID, line.Number, endSentence(m.Headline)))
 		case memo.Decline:
 			_ = s.SetBreachStation(ctx, teamID, *run.BreachID, "investigated", "done", "declined")
 			_ = st.decide(ctx, teamID, run.BreachID, journal.DeclinedOf(ref, m.Headline))
-			_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Investigation %d declined: %s", runID, m.Headline))
+			sentence := fmt.Sprintf("Investigation %d declined: %s", runID, m.Headline)
+			_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
+			st.message(ctx, teamID, runID, "declined", sentence)
 		case memo.Escalate:
 			_ = s.SetBreachStation(ctx, teamID, *run.BreachID, "investigated", "done", "escalated")
 			_ = st.decide(ctx, teamID, run.BreachID, journal.EscalatedOf(ref, m.Headline))
-			_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Investigation %d escalated to the signers: %s", runID, m.Headline))
+			sentence := fmt.Sprintf("Investigation %d escalated to the signers: %s", runID, m.Headline)
+			_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
+			st.message(ctx, teamID, runID, "escalated", sentence)
 		}
 	}
 	return MemoOut{OK: true, Status: "done", NumberCheck: nc, Score: &score}, nil

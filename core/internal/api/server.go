@@ -289,6 +289,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT /api/controls/{part}", s.write(s.putControl))
 	mux.HandleFunc("GET /api/kill", s.read(s.getKill))
 	mux.HandleFunc("PUT /api/kill", s.write(s.putKill))
+	mux.HandleFunc("GET /api/messages", s.read(s.getMessages))
+	mux.HandleFunc("POST /api/messages/read", s.write(s.postMessagesRead))
 	for _, reg := range s.publicRoutes {
 		reg(mux)
 	}
