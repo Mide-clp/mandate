@@ -238,6 +238,16 @@ type Input struct {
 	Filing   Filing
 	Price    PriceInput
 	Sim      Simulator
+
+	// Swap, when set, makes this a swap fix: checks 1 to 3 judge the
+	// Jupiter route (CheckInnerSwap, CheckSimulationSwap, CheckSwapPrice)
+	// and Transfer and Price are unused.
+	Swap      *Swap
+	SwapPrice SwapPriceInput
+	// Propose, when set, is the second transaction of a split filing:
+	// Outer then only creates the vault transaction and Propose only
+	// creates its proposal (CheckOuterSplit).
+	Propose *wallet.Transaction
 }
 
 // Run runs the four checks in order and stops after the first refusal: a
@@ -249,6 +259,14 @@ func Run(ctx context.Context, in Input) []Result {
 		func() Result { return CheckSimulation(ctx, in.Sim, in.Inner, in.Transfer, in.Filing.Agent) },
 		func() Result { return CheckPrice(in.Price) },
 		func() Result { return CheckOuter(in.Outer, in.Inner, in.Filing) },
+	}
+	if in.Swap != nil {
+		steps[0] = func() Result { return CheckInnerSwap(in.Inner, *in.Swap) }
+		steps[1] = func() Result { return CheckSimulationSwap(ctx, in.Sim, in.Inner, *in.Swap, in.Filing.Agent) }
+		steps[2] = func() Result { return CheckSwapPrice(in.SwapPrice) }
+	}
+	if in.Propose != nil {
+		steps[3] = func() Result { return CheckOuterSplit(in.Outer, in.Propose, in.Inner, in.Filing) }
 	}
 	for _, s := range steps {
 		r := s()

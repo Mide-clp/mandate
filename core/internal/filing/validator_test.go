@@ -631,6 +631,111 @@ func TestValidatorStation(t *testing.T) {
 		}
 		t.Logf("agent signed %d of %d transactions on its address, all propose-only; proposal %s, approvals %d", signed, len(sigs), ps.Status, len(prop.Approved))
 	})
+
+	// 6. The swap filing's shape with an address lookup table, executed. The
+	// Jupiter program and its pools are not on the local validator, so a
+	// token transfer from the vault stands in for the route: the inner
+	// message is v0, compiled by the same BuildSwapMessage the swap path
+	// uses, and takes the mint, the destination and both token accounts from
+	// a real lookup table on the chain. The real proposer wraps it, the
+	// outer check (S5) compares the embedded lookups, the agent signs and
+	// sends create + propose; the human approves and executes (the Squads
+	// SDK resolves the table), and the balances move.
+	t.Run("lookup_table_inner_executed", func(t *testing.T) {
+		const altRaw = 2_500 * 1_000_000
+		dest := randomKey(t)
+		destATA, _ := wallet.AssociatedTokenAddress(dest, mint, wallet.TokenProgram)
+		vaultATA, _ := wallet.AssociatedTokenAddress(vaultKey, mint, wallet.TokenProgram)
+		ixs, err := proposal.TransferInstructions(guard.Transfer{Vault: vaultKey, Mint: mint, TokenProgram: wallet.TokenProgram, Decimals: su.Decimals,
+			Amount: altRaw, Destination: dest, CreateDestinationAccount: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var lt struct{ Table string }
+		human.run(t, &lt, "alt", mint.String(), dest.String(), destATA.String(), vaultATA.String())
+		tableKey, _ := wallet.ParsePublicKey(lt.Table)
+		addrs, err := chain.GetAddressLookupTable(ctx, tableKey)
+		if err != nil || len(addrs) != 4 {
+			t.Fatalf("lookup table: %d addresses, %v", len(addrs), err)
+		}
+		inner, err := proposal.BuildSwapMessage(vaultKey, ixs, []wallet.LookupTable{{Key: tableKey, Addresses: addrs}}, wallet.Hash{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if inner.Version != 0 || len(inner.Lookups) != 1 {
+			t.Fatalf("inner message version %d with %d lookups, want v0 with 1", inner.Version, len(inner.Lookups))
+		}
+		lk := inner.Lookups[0]
+		if n := len(lk.WritableIndexes) + len(lk.ReadonlyIndexes); n != 4 {
+			t.Fatalf("the inner message takes %d accounts from the table, want 4", n)
+		}
+
+		idx := chainIndex(t) + 1
+		spec := proposal.FilingSpec{Multisig: ms, VaultIndex: 0, TransactionIndex: idx, Agent: agent, Inner: inner}
+		reply, err := (&proposal.Proposer{BaseURL: propSrv.URL}).Build(ctx, ms, 0, agent, inner)
+		if err != nil {
+			t.Fatal(err)
+		}
+		outer, err := reply.Transaction()
+		if err != nil {
+			t.Fatal(err)
+		}
+		r := guard.CheckOuter(outer, inner, spec.GuardFiling(0))
+		if !r.OK {
+			t.Fatalf("outer check refused the lookup-table filing: %s %s", r.Reason, r.Sentence)
+		}
+		// The same filing against a message whose lookups differ is refused.
+		moved := *inner
+		moved.Lookups = []wallet.MessageLookup{{Table: lk.Table, WritableIndexes: lk.ReadonlyIndexes, ReadonlyIndexes: lk.WritableIndexes}}
+		if r2 := guard.CheckOuter(outer, &moved, spec.GuardFiling(0)); r2.OK || r2.Reason != guard.RefuseMessageMismatch {
+			t.Fatalf("outer check with swapped lookup indexes: %+v", r2)
+		}
+		ak, err := keystore.OpenAgent(sealKey, sealed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		signer, err := AgentSigner(ak)
+		if err != nil {
+			t.Fatal(err)
+		}
+		signed, _, err := proposal.SignFiling(&proposal.Filing{Tx: outer}, inner, spec, 0, signer)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sig, err := chain.SendTransaction(ctx, signed.Serialize())
+		if err != nil {
+			t.Fatal(err)
+		}
+		confirmSig(t, chain, sig.String())
+		vt := readVaultTx(t, chain, ms, idx)
+		want, _ := squads.FromWallet(inner)
+		if d := squads.Diff(want, &vt.Message); d != nil || len(vt.Message.AddressTableLookups) != 1 || vt.Message.AddressTableLookups[0].AccountKey != tableKey {
+			t.Fatalf("stored vault transaction: diff %v, lookups %+v", d, vt.Message.AddressTableLookups)
+		}
+
+		tokenOf := func(owner wallet.PublicKey) uint64 {
+			b, err := vault.ReadBalances(ctx, chain, owner)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, tb := range b.Tokens {
+				if tb.Mint == mint.String() {
+					return tb.Amount
+				}
+			}
+			return 0
+		}
+		before := tokenOf(vaultKey)
+		var hr struct{ Signature string }
+		human.run(t, &hr, "approve", ms.String(), fmt.Sprint(idx))
+		human.run(t, &hr, "execute", ms.String(), fmt.Sprint(idx))
+		after, got := tokenOf(vaultKey), tokenOf(dest)
+		if before-after != altRaw || got != altRaw {
+			t.Fatalf("vault %d -> %d, destination %d; want %d moved", before, after, got, altRaw)
+		}
+		t.Logf("lookup table %d addresses (%d writable, %d read-only taken by the inner v0 message); filed %d by the agent; executed by the human; vault %d -> %d raw units, destination holds %d",
+			len(addrs), len(lk.WritableIndexes), len(lk.ReadonlyIndexes), idx, before, after, got)
+	})
 }
 
 func readAccount(t *testing.T, c *wallet.Client, k wallet.PublicKey) []byte {

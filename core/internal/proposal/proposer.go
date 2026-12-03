@@ -29,19 +29,33 @@ type BuildRequest struct {
 	VaultIndex    uint8  `json:"vault_index"`
 	Creator       string `json:"creator"`
 	MessageBase64 string `json:"message_base64"`
+	// Split asks for two transactions: transaction_base64 then only
+	// creates the vault transaction, propose_transaction_base64 only
+	// creates the proposal.
+	Split bool `json:"split,omitempty"`
 }
 
 // BuildReply is POST /build's reply.
 type BuildReply struct {
-	TransactionBase64 string `json:"transaction_base64"`
-	TransactionIndex  uint64 `json:"transaction_index"`
-	SquadsTransaction string `json:"squads_transaction"`
-	SquadsProposal    string `json:"squads_proposal"`
+	TransactionBase64        string `json:"transaction_base64"`
+	ProposeTransactionBase64 string `json:"propose_transaction_base64,omitempty"`
+	TransactionIndex         uint64 `json:"transaction_index"`
+	SquadsTransaction        string `json:"squads_transaction"`
+	SquadsProposal           string `json:"squads_proposal"`
 }
 
 // Transaction decodes the unsigned filing.
 func (r *BuildReply) Transaction() (*wallet.Transaction, error) {
 	return wallet.DecodeTransactionBase64(r.TransactionBase64)
+}
+
+// ProposeTransaction decodes a split filing's second transaction; nil
+// when the filing is one transaction.
+func (r *BuildReply) ProposeTransaction() (*wallet.Transaction, error) {
+	if r.ProposeTransactionBase64 == "" {
+		return nil, nil
+	}
+	return wallet.DecodeTransactionBase64(r.ProposeTransactionBase64)
 }
 
 // StatusReply is GET /status's reply.
@@ -82,8 +96,18 @@ func (p *Proposer) do(req *http.Request, out any) error {
 
 // Build asks the sidecar for an unsigned filing of the inner message.
 func (p *Proposer) Build(ctx context.Context, multisig wallet.PublicKey, vaultIndex uint8, creator wallet.PublicKey, inner *wallet.Message) (*BuildReply, error) {
+	return p.build(ctx, multisig, vaultIndex, creator, inner, false)
+}
+
+// BuildSplit asks the sidecar for a filing in two transactions (create,
+// then propose).
+func (p *Proposer) BuildSplit(ctx context.Context, multisig wallet.PublicKey, vaultIndex uint8, creator wallet.PublicKey, inner *wallet.Message) (*BuildReply, error) {
+	return p.build(ctx, multisig, vaultIndex, creator, inner, true)
+}
+
+func (p *Proposer) build(ctx context.Context, multisig wallet.PublicKey, vaultIndex uint8, creator wallet.PublicKey, inner *wallet.Message, split bool) (*BuildReply, error) {
 	body, _ := json.Marshal(BuildRequest{Multisig: multisig.String(), VaultIndex: vaultIndex, Creator: creator.String(),
-		MessageBase64: base64.StdEncoding.EncodeToString(inner.Serialize())})
+		MessageBase64: base64.StdEncoding.EncodeToString(inner.Serialize()), Split: split})
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, p.BaseURL+"/build", bytes.NewReader(body))
 	if err != nil {
 		return nil, err

@@ -46,14 +46,22 @@ export async function build(chain: Chain, body: Json): Promise<Json> {
   );
   const pc = multisig.instructions.proposalCreate({ multisigPda, transactionIndex, creator, rentPayer: creator, isDraft: false });
   const { blockhash } = await chain.connection.getLatestBlockhash("confirmed");
-  const message = new TransactionMessage({ payerKey: creator, recentBlockhash: blockhash, instructions: [vtc, pc] }).compileToLegacyMessage();
-  const tx = new VersionedTransaction(message);
-  return {
-    transaction_base64: Buffer.from(tx.serialize()).toString("base64"),
+  const legacy = (instructions: typeof vtc[]) =>
+    new VersionedTransaction(new TransactionMessage({ payerKey: creator, recentBlockhash: blockhash, instructions }).compileToLegacyMessage());
+  const out: Json = {
     transaction_index: Number(transactionIndex),
     squads_transaction: transactionPda.toBase58(),
     squads_proposal: proposalPda.toBase58(),
   };
+  // split: the vault transaction and the proposal in two transactions, for
+  // a vault message too large to share a packet with the proposal.
+  if (body.split === true) {
+    out.transaction_base64 = Buffer.from(legacy([vtc]).serialize()).toString("base64");
+    out.propose_transaction_base64 = Buffer.from(legacy([pc]).serialize()).toString("base64");
+  } else {
+    out.transaction_base64 = Buffer.from(legacy([vtc, pc]).serialize()).toString("base64");
+  }
+  return out;
 }
 
 export async function status(chain: Chain, q: URLSearchParams): Promise<Json> {
