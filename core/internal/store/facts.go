@@ -1,6 +1,7 @@
 package store
 
 import (
+	"fmt"
 	"context"
 	"encoding/json"
 	"errors"
@@ -231,6 +232,10 @@ type StoredResponse struct {
 	Bytes     int             `json:"bytes"`
 	Recorded  bool            `json:"recorded"`
 	Body      json.RawMessage `json:"body"`
+	// Pruned: the answer's body was removed after RetentionDays; the
+	// address, time and size stay (Note says so in a sentence).
+	Pruned bool   `json:"pruned"`
+	Note   string `json:"note,omitempty"`
 }
 
 // GetResponse returns a saved answer, but only one that backs a fact of the
@@ -239,12 +244,20 @@ type StoredResponse struct {
 func (s *Store) GetResponse(ctx context.Context, teamID int64, hash string) (StoredResponse, error) {
 	var r StoredResponse
 	var body []byte
-	err := s.Pool.QueryRow(ctx, `select hash, source, url, endpoint, status, fetched_at, bytes, recorded, coalesce(body, '')
+	err := s.Pool.QueryRow(ctx, `select hash, source, url, endpoint, status, fetched_at, bytes, recorded, body
 		from mandate.response r where hash = $1 and (source = 'coingecko'
 		or exists (select 1 from mandate.fact f where f.response_hash = r.hash and f.team_id = $2))`, hash, teamID).
 		Scan(&r.Hash, &r.Source, &r.URL, &r.Endpoint, &r.Status, &r.FetchedAt, &r.Bytes, &r.Recorded, &body)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return r, ErrNotFound
+	}
+	if err != nil {
+		return r, err
+	}
+	if body == nil {
+		r.Pruned, r.Body = true, json.RawMessage("null")
+		r.Note = fmt.Sprintf("The saved answer was removed after %d days; its address, time and size are kept.", RetentionDays)
+		return r, nil
 	}
 	if json.Valid(body) {
 		r.Body = body

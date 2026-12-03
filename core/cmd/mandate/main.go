@@ -158,6 +158,8 @@ func main() {
 		})
 	})
 
+	loops.Go(ctx, "retention", func(ctx context.Context) { retentionLoop(ctx, st) })
+
 	addr := env("ADDR", ":8803")
 	hs := &http.Server{Addr: addr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	if loadDemo {
@@ -296,6 +298,25 @@ func playInvestigation(ctx context.Context, srv *api.Server, st *station.Station
 	}
 	if n > 0 {
 		log.Printf("%s: replayed the recorded investigation (%d calls)", app.Name, n)
+	}
+}
+
+// retentionLoop prunes, once a day, readings and saved answers older than
+// store.RetentionDays that back no proposal.
+func retentionLoop(ctx context.Context, st *store.Store) {
+	for {
+		_ = loops.Run(ctx, st.Pool, "retention", time.Now, func() error {
+			p, err := st.Prune(ctx, time.Now().AddDate(0, 0, -store.RetentionDays))
+			if err == nil && (p.Readings > 0 || p.Answers > 0) {
+				log.Printf("%s: retention removed %d readings and %d saved answers older than %d days", app.Name, p.Readings, p.Answers, store.RetentionDays)
+			}
+			return err
+		})
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(24 * time.Hour):
+		}
 	}
 }
 
