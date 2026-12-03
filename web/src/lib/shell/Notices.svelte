@@ -22,7 +22,7 @@
 </script>
 
 {#if k?.killed && k.by_service}
-  <Banner icon="pause"><b>Checks are paused for everyone</b> since {hhmm(k.at)} UTC by the people who run Mandate. Signers can still act in Squads.</Banner>
+  <Banner icon="pause"><b>Checks are paused for everyone</b> since {hhmm(k.at)} by the people who run Mandate. Signers can still act in Squads.</Banner>
 {:else if k?.killed}
   <Banner kind="stop" icon="stop">
     <b>Stopped</b> by {who(k.by)} at {hhmm(k.at)}. Checks, reviews, investigations and proposals are all off. Signers can still act in Squads.{#if err} {err}{/if}

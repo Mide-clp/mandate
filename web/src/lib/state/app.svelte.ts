@@ -20,6 +20,17 @@ class AppState {
   get wallet() {
     return this.me?.subject ?? null;
   }
+  /** The wallet app used to sign in ("Phantom"), kept in this browser only; the server knows the address alone. */
+  walletApp = $state<string | null>(null);
+  setWalletApp(name: string | null) {
+    this.walletApp = name;
+    try {
+      if (name) localStorage.setItem('m-wallet-app', name);
+      else localStorage.removeItem('m-wallet-app');
+    } catch {
+      /* private mode */
+    }
+  }
   /** No keys: the app shows the recorded team under one banner. */
   get recorded() {
     return this.mode?.mode === 'replay';
@@ -36,6 +47,11 @@ class AppState {
   }
 
   initTheme() {
+    try {
+      this.walletApp = localStorage.getItem('m-wallet-app');
+    } catch {
+      /* private mode */
+    }
     const t = document.documentElement.dataset.theme;
     this.theme = t === 'night' ? 'night' : 'day';
   }

@@ -9,11 +9,13 @@
   import Icon from '$lib/ui/Icon.svelte';
   import { short, plural } from '$lib/format';
   const teams = $derived((app.me?.teams ?? []).filter((t) => !t.is_demo));
-  const verdict = $derived(!app.loaded ? ' ' : app.signedIn ? `Signed in as ${short(app.wallet)}. You are in ${teams.length === 0 ? 'no team yet' : plural(teams.length, 'team', 'teams')}.` : 'You are not signed in.');
+  const verdict = $derived(!app.loaded ? ' ' : app.signedIn ? (app.walletApp ? `Signed in with ${app.walletApp}.` : 'Signed in.') : 'You are not signed in.');
+  const sub = $derived(app.signedIn ? `Wallet ${short(app.wallet)}. You are in ${teams.length === 0 ? 'no team yet' : plural(teams.length, 'team', 'teams')}.` : 'Sign in with a wallet that can sign for your Squads to see your teams.');
   let busy = $state(false);
   async function signOut() {
     busy = true;
     await api('/auth/signout', send('POST')).catch(() => {});
+    app.setWalletApp(null);
     await app.refresh();
     busy = false;
     goto('/');
@@ -21,9 +23,9 @@
 </script>
 
 <PublicFrame scope="account" title="Account · Mandate">
-  <Screen title="Account" {verdict} sub={app.signedIn ? '' : 'Sign in with a wallet that can sign for your Squads to see your teams.'}>
+  <Screen title="Account" {verdict} {sub}>
     {#snippet acts()}
-      {#if app.signedIn}<button class="btn alt" disabled={busy} onclick={signOut}><Icon name="signout" />Sign out</button>{:else if app.loaded}<button class="btn" onclick={() => app.openSignIn()}><Icon name="wallet" />Sign in</button>{/if}
+      {#if app.signedIn}<button class="btn alt" disabled={busy} onclick={signOut}>Sign out</button>{:else if app.loaded}<button class="btn" onclick={() => app.openSignIn()}><Icon name="wallet" />Sign in</button>{/if}
     {/snippet}
     {#if app.signedIn}
       <section class="sheet" aria-label="Your teams">

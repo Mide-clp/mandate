@@ -17,6 +17,6 @@
 </script>
 
 <Screen title="Treasury" verdict={verdict || ' '} sub={vault.data?.total_usd != null ? `${usd(vault.data.total_usd)} in the treasury.` : vault.error}>
-  {#snippet acts()}{#if runId}<a class="btn lg" href="/t/{team.id}/cases/{runId}">See the problem<Icon name="right" /></a>{/if}{/snippet}
+  {#snippet acts()}{#if runId}<a class="btn" href="/t/{team.id}/cases/{runId}">See the problem<Icon name="right" /></a>{/if}{/snippet}
   {#if vault.loading}<section class="stage"><div class="stage-body"><Loading /></div></section>{:else}<Building what="The treasury as one bar, what you hold token by token, and who can sign." />{/if}
 </Screen>

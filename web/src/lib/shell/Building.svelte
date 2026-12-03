@@ -10,6 +10,7 @@
     <p class="faint small">The line above is read from this team's data now.</p>
   </div>
 </section>
+<div class="under"><span></span><span class="foot">Times are UTC</span></div>
 
 <style>
   .building .pad { display: grid; gap: 6px; padding: 20px 24px; }

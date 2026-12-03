@@ -1,4 +1,4 @@
-<!-- A signature box: a soft box with a base line. Pen ink only when a person signed; the agent's box is printed,
+<!-- A signature box: a soft box with a base line; an empty slot is a waiting state, never a field to type in. Pen ink only when a person signed; the agent's box is printed,
      never signed. state: signed | wait | empty | agent | rejected -->
 <script lang="ts">
   import { sigPath } from './signature';
@@ -14,7 +14,7 @@
     {:else if state === 'rejected'}
       <span class="printed" style="color:var(--stamp)">Rejected {time}</span>
     {:else}
-      <span class="x">x</span>
+      <span class="printed faint">{state === 'wait' ? 'Waiting for your signature in Squads' : 'Not yet signed'}</span>
     {/if}
   </div>
   <div class="who"><span>{label}{you ? ' (you)' : ''}</span><span class="mono">{state === 'signed' ? 'Signed ' + time : state === 'wait' ? 'Not yet signed' : address}</span></div>

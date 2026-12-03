@@ -76,6 +76,7 @@
       if (mine !== attempt) return;
       await api('/auth/verify', send('POST', { address, message: nonce.message, signature: base64(sig) }));
       clearInterval(timer);
+      app.setWalletApp(chosen.name);
       await app.refresh();
       set('signed');
     } catch (e) {
@@ -129,8 +130,8 @@
     {#if app.demoId}<p class="faint small">No wallet? <a href={demoHref} onclick={(e) => (e.preventDefault(), go(demoHref))}>Open the demo team</a>. It needs none.</p>{/if}
   {:else if st === 'waiting' && nonce}
     <p class="say">Your wallet is showing this message. Read it there, then sign.</p>
-    <pre class="hash msg">{nonce.message}</pre>
-    <Signature label={short(address)} state="wait" />
+    <pre class="hash sigmsg">{nonce.message}</pre>
+    <Signature label="Your wallet" state="wait" />
     <p class="faint small">Waiting for the signature. The message expires in {plural(minutes, 'minute', 'minutes')}.</p>
   {:else if st === 'signed'}
     <p class="say">{teams.length ? `Signed. This wallet is a member of ${plural(teams.length, 'team', 'teams')}.` : 'Signed. This wallet is not in a team on Mandate yet.'}</p>
@@ -182,5 +183,5 @@
   .wn { display: inline-flex; align-items: center; gap: 10px; }
   .wn img { border-radius: 5px; }
   .small { font-size: 12px; }
-  .msg { background: var(--stock); padding: 12px; margin: 0; white-space: pre-wrap; font-size: 12px; line-height: 1.6; border-radius: 10px; overflow-wrap: anywhere; }
+  .sigmsg { background: var(--stock); padding: 12px; margin: 0; white-space: pre-wrap; font-size: 12px; line-height: 1.6; border-radius: 10px; overflow-wrap: anywhere; }
 </style>

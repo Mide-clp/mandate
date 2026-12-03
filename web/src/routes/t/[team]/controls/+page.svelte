@@ -19,7 +19,7 @@
 </script>
 
 <Screen title="Controls" {verdict} sub={controls.data ? `${usd2(controls.data.costs.today_usd)} of ${usd2(controls.data.costs.daily_budget_usd)} spent today.` : ''}>
-  {#snippet acts()}{#if !team.stopped}<WriteButton lg><button class="btn danger lg" onclick={() => (stop = true)}><Icon name="stop" />Stop everything</button></WriteButton>{/if}{/snippet}
+  {#snippet acts()}{#if !team.stopped && !team.isDemo}<WriteButton><button class="btn danger" onclick={() => (stop = true)}><Icon name="stop" />Stop everything</button></WriteButton>{/if}{/snippet}
   {#if controls.loading}<section class="stage"><div class="stage-body"><Loading /></div></section>{:else}<Building what="The line from your treasury to Squads with its three switches, what the agent may spend, its key and the members." />{/if}
 </Screen>
 {#if stop}<StopDialog {team} onclose={() => (stop = false)} />{/if}
