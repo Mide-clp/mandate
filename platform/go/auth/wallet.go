@@ -259,6 +259,44 @@ var (
 	ErrSignature = errors.New("the signature does not match the wallet")
 )
 
+// Sign-in error codes, the "code" field of a wallet route's error body. They
+// are stable: clients branch on them, never on the sentence.
+const (
+	CodeExpired     = "expired"     // the sign-in message timed out; ask for a new nonce
+	CodeNonce       = "nonce"       // the nonce was already used or never issued
+	CodeSignature   = "signature"   // the signature does not match the address
+	CodeDomain      = "domain"      // the message names another site
+	CodeMessage     = "message"     // the message is not the one this app issued
+	CodeFormat      = "format"      // the text is not a sign-in message at all
+	CodeTooMany     = "too_many"    // rate limited; Retry-After says when
+	CodeOrigin      = "origin"      // the request did not come from the app's own page
+	CodeBadRequest  = "bad_request" // the body is not the expected JSON
+	CodeAddress     = "address"     // not a Solana address
+	CodeUnavailable = "unavailable" // the database did not answer; try again
+	CodeInternal    = "internal"    // anything else on the server
+)
+
+// signInCode maps a check error to its code.
+func signInCode(err error) string {
+	switch {
+	case errors.Is(err, ErrExpired):
+		return CodeExpired
+	case errors.Is(err, ErrNonce):
+		return CodeNonce
+	case errors.Is(err, ErrSignature):
+		return CodeSignature
+	case errors.Is(err, ErrDomain):
+		return CodeDomain
+	case errors.Is(err, ErrMessage):
+		return CodeMessage
+	case errors.Is(err, ErrMessageFormat):
+		return CodeFormat
+	case errors.Is(err, errStore):
+		return CodeUnavailable
+	}
+	return CodeSignature
+}
+
 // DecodeAddress returns the 32-byte public key of a base58 Solana address.
 func DecodeAddress(address string) (ed25519.PublicKey, error) {
 	if address == "" || len(address) > 44 {
@@ -335,7 +373,7 @@ func limited(rw http.ResponseWriter, k *keyed, key string, now time.Time, what s
 	}
 	secs := int(wait.Seconds()) + 1
 	rw.Header().Set("Retry-After", strconv.Itoa(secs))
-	writeErr(rw, http.StatusTooManyRequests, "too many sign-in attempts "+what+"; try again in "+strconv.Itoa(secs)+" s")
+	writeErrCode(rw, http.StatusTooManyRequests, "too many sign-in attempts "+what+"; try again in "+strconv.Itoa(secs)+" s", CodeTooMany)
 	return true
 }
 
@@ -350,7 +388,7 @@ type nonceOut struct {
 // sign. Limited per IP and per address.
 func (w *WalletAuth) Nonce(rw http.ResponseWriter, r *http.Request) {
 	if w.g.foreignOrigin(r) {
-		writeErr(rw, http.StatusForbidden, "refused: sign in from the app's own page")
+		writeErrCode(rw, http.StatusForbidden, "refused: sign in from the app's own page", CodeOrigin)
 		return
 	}
 	now := w.g.now()
@@ -361,12 +399,12 @@ func (w *WalletAuth) Nonce(rw http.ResponseWriter, r *http.Request) {
 		Address string `json:"address"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(rw, r.Body, 1024)).Decode(&in); err != nil {
-		writeErr(rw, http.StatusBadRequest, "body must be {address: string}")
+		writeErrCode(rw, http.StatusBadRequest, "body must be {address: string}", CodeBadRequest)
 		return
 	}
 	in.Address = strings.TrimSpace(in.Address)
 	if _, err := DecodeAddress(in.Address); err != nil {
-		writeErr(rw, http.StatusBadRequest, "that is not a Solana wallet address")
+		writeErrCode(rw, http.StatusBadRequest, "that is not a Solana wallet address", CodeAddress)
 		return
 	}
 	if limited(rw, w.nonceAddr, in.Address, now, "for this wallet") {
@@ -374,7 +412,7 @@ func (w *WalletAuth) Nonce(rw http.ResponseWriter, r *http.Request) {
 	}
 	var raw [16]byte
 	if _, err := rand.Read(raw[:]); err != nil {
-		writeErr(rw, http.StatusInternalServerError, "could not start a sign-in")
+		writeErrCode(rw, http.StatusInternalServerError, "could not start a sign-in", CodeInternal)
 		return
 	}
 	issued := now.UTC().Truncate(time.Second)
@@ -383,7 +421,7 @@ func (w *WalletAuth) Nonce(rw http.ResponseWriter, r *http.Request) {
 		Nonce: hex.EncodeToString(raw[:]), IssuedAt: issued, ExpiresAt: issued.Add(w.cfg.TTL),
 	}
 	if err := w.nonces.PutNonce(r.Context(), Nonce{Hash: nonceHash(m.Nonce), Address: m.Address, IssuedAt: m.IssuedAt, ExpiresAt: m.ExpiresAt}); err != nil {
-		writeErr(rw, http.StatusServiceUnavailable, "could not start a sign-in: the database did not answer")
+		writeErrCode(rw, http.StatusServiceUnavailable, "could not start a sign-in: the database did not answer", CodeUnavailable)
 		return
 	}
 	writeJSON(rw, http.StatusOK, nonceOut{Message: m.Message(), Nonce: m.Nonce, IssuedAt: m.IssuedAt, ExpiresAt: m.ExpiresAt})
@@ -429,7 +467,7 @@ func (w *WalletAuth) check(ctx context.Context, address, msg, sig string, now ti
 // the wallet and sets the cookie. Limited per IP and per address.
 func (w *WalletAuth) Verify(rw http.ResponseWriter, r *http.Request) {
 	if w.g.foreignOrigin(r) {
-		writeErr(rw, http.StatusForbidden, "refused: sign in from the app's own page")
+		writeErrCode(rw, http.StatusForbidden, "refused: sign in from the app's own page", CodeOrigin)
 		return
 	}
 	now := w.g.now()
@@ -442,12 +480,12 @@ func (w *WalletAuth) Verify(rw http.ResponseWriter, r *http.Request) {
 		Signature string `json:"signature"`
 	}
 	if err := json.NewDecoder(http.MaxBytesReader(rw, r.Body, 8192)).Decode(&in); err != nil {
-		writeErr(rw, http.StatusBadRequest, "body must be {address, message, signature}")
+		writeErrCode(rw, http.StatusBadRequest, "body must be {address, message, signature}", CodeBadRequest)
 		return
 	}
 	in.Address = strings.TrimSpace(in.Address)
 	if _, err := DecodeAddress(in.Address); err != nil {
-		writeErr(rw, http.StatusBadRequest, "that is not a Solana wallet address")
+		writeErrCode(rw, http.StatusBadRequest, "that is not a Solana wallet address", CodeAddress)
 		return
 	}
 	if limited(rw, w.verifyAddr, in.Address, now, "for this wallet") {
@@ -456,10 +494,10 @@ func (w *WalletAuth) Verify(rw http.ResponseWriter, r *http.Request) {
 	subject, err := w.check(r.Context(), in.Address, in.Message, in.Signature, now)
 	switch {
 	case errors.Is(err, errStore):
-		writeErr(rw, http.StatusServiceUnavailable, err.Error())
+		writeErrCode(rw, http.StatusServiceUnavailable, err.Error(), CodeUnavailable)
 		return
 	case err != nil:
-		writeErr(rw, http.StatusUnauthorized, err.Error())
+		writeErrCode(rw, http.StatusUnauthorized, err.Error(), signInCode(err))
 		return
 	}
 	role := RoleUser

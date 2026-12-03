@@ -575,6 +575,10 @@
       "$value": "48px",
       "$description": "Height of a docked pane or sheet header (Inspector)."
     },
+    "sheet-bottom": {
+      "$value": "56dvh",
+      "$description": "Height of the phone bottom sheet (Inspector sheet bottom), above the app tab bar."
+    },
     "plate": {
       "$value": "960px",
       "$description": "Maximum width of a Guide construction plate (PlateStepper)."

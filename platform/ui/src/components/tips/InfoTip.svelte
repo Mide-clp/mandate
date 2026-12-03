@@ -15,7 +15,14 @@
   the sentence (always in the DOM, visually hidden), and aria-expanded and aria-controls for the bubble.
   Look from tokens: tooltip.bg, tooltip.fg, tooltip.border, shadow.dropdown, radius.control; max 280 px wide.
   Motion: the bubble fades in over 120 ms (infotip-in); reduced motion: it is there at once.
-  Props: label (what is explained, for the mark's name), helpKey, or text and term; side (top or bottom), children.
+  Placement: side (top, bottom, left, right; default top) is tried first, then its opposite, then the other two; the
+  first that fits on screen and keeps clear of protect (an element the bubble must never cover, such as a card's hero
+  figure) wins. closeOnScroll (default from setHelp, false) closes the bubble on any scroll instead of moving it.
+  Keyboard: with the bubble open, Enter or Down moves focus to the glossary link, and Tab reaches it too; Escape comes
+  back. tabbable false takes the trigger out of the tab order (a status word inside a row that is one tab stop); it
+  still opens on hover and tap. setHelp's onTerm(slug) opens the glossary in place instead of following the link.
+  Props: label (what is explained, for the mark's name), helpKey, or text and term; side, protect, tabbable,
+  closeOnScroll, children.
   Hooks: [data-component="InfoTip"][data-help-key], [data-infotip-bubble].
 -->
 <script lang="ts" module>
@@ -29,9 +36,12 @@
   import { onMount, tick } from 'svelte';
   import { help } from '../../context/help.svelte';
 
-  let { label, helpKey, text, term, side = 'top', children }: {
-    label: string; helpKey?: string; text?: string; term?: string; side?: 'top' | 'bottom'; children?: Snippet;
+  type Side = 'top' | 'bottom' | 'left' | 'right';
+  let { label, helpKey, text, term, side = 'top', protect, tabbable = true, closeOnScroll, children }: {
+    label: string; helpKey?: string; text?: string; term?: string; side?: Side; protect?: HTMLElement | null;
+    tabbable?: boolean; closeOnScroll?: boolean; children?: Snippet;
   } = $props();
+  const scrollCloses = $derived(closeOnScroll ?? help.options.closeOnScroll);
 
   const entry = $derived(helpKey ? help.find(helpKey) : text ? { text, term } : undefined);
   const link = $derived(help.link(entry?.term));
@@ -45,7 +55,7 @@
   let refocusing = false; // focus handed back by Escape must not reopen it
   let mark = $state<HTMLButtonElement>();
   let bubble = $state<HTMLSpanElement>();
-  let pos = $state({ left: 0, top: 0, below: false, placed: false });
+  let pos = $state<{ left: number; top: number; side: Side; placed: boolean }>({ left: 0, top: 0, side: 'top', placed: false });
   let timer: ReturnType<typeof setTimeout> | undefined;
   const canHover = () => typeof matchMedia !== 'undefined' && matchMedia('(hover: hover)').matches;
 
@@ -65,15 +75,28 @@
     await tick();
     place();
   }
+  const ORDER: Record<Side, Side[]> = {
+    top: ['top', 'bottom', 'right', 'left'], bottom: ['bottom', 'top', 'right', 'left'],
+    left: ['left', 'right', 'top', 'bottom'], right: ['right', 'left', 'top', 'bottom'],
+  };
+  /** Each side in turn: the first that fits on screen and keeps clear of protect wins; then the first that fits. */
   function place() {
     if (!mark || !bubble) return;
     const m = mark.getBoundingClientRect(), b = bubble.getBoundingClientRect();
     const gap = 6, edge = 8;
-    const roomAbove = m.top - gap - b.height >= edge;
-    const roomBelow = m.bottom + gap + b.height <= innerHeight - edge;
-    const below = side === 'bottom' ? roomBelow || !roomAbove : !roomAbove && roomBelow;
-    const left = Math.min(Math.max(edge, m.left + m.width / 2 - b.width / 2), innerWidth - edge - b.width);
-    pos = { left, top: below ? m.bottom + gap : m.top - gap - b.height, below, placed: true };
+    const clampX = (x: number) => Math.min(Math.max(edge, x), innerWidth - edge - b.width);
+    const clampY = (y: number) => Math.min(Math.max(edge, y), innerHeight - edge - b.height);
+    const at = (s: Side) =>
+      s === 'top' ? { left: clampX(m.left + m.width / 2 - b.width / 2), top: m.top - gap - b.height }
+      : s === 'bottom' ? { left: clampX(m.left + m.width / 2 - b.width / 2), top: m.bottom + gap }
+      : s === 'left' ? { left: m.left - gap - b.width, top: clampY(m.top + m.height / 2 - b.height / 2) }
+      : { left: m.right + gap, top: clampY(m.top + m.height / 2 - b.height / 2) };
+    const fits = (r: { left: number; top: number }) => r.left >= edge - 0.5 && r.top >= edge - 0.5 && r.left + b.width <= innerWidth - edge + 0.5 && r.top + b.height <= innerHeight - edge + 0.5;
+    const keep = protect?.getBoundingClientRect();
+    const clear = (r: { left: number; top: number }) => !keep || r.left >= keep.right || r.left + b.width <= keep.left || r.top >= keep.bottom || r.top + b.height <= keep.top;
+    const sides = ORDER[side];
+    const best = sides.find((s) => fits(at(s)) && clear(at(s))) ?? sides.find((s) => fits(at(s))) ?? side;
+    pos = { ...at(best), side: best, placed: true };
   }
   const later = (fn: () => void, ms: number) => { clearTimeout(timer); timer = setTimeout(fn, ms); };
 
@@ -82,6 +105,18 @@
   function onfocus() {
     if (refocusing) { refocusing = false; return; }
     if (canHover() && mark?.matches(':focus-visible')) show();
+  }
+  /** With the bubble open, Enter or Down moves focus to its glossary link (Escape brings it back). */
+  async function onkeydown(e: KeyboardEvent) {
+    if (!open || !link || (e.key !== 'Enter' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    await tick();
+    bubble?.querySelector<HTMLElement>('a')?.focus();
+  }
+  function onterm(e: MouseEvent) {
+    const go = help.options.onTerm;
+    close();
+    if (go && link) { e.preventDefault(); go(link.slug); }
   }
   function onclick() {
     if (open && pinned) { close(); return; }
@@ -106,16 +141,17 @@
       const t = e.target as Node;
       if (!mark?.contains(t) && !bubble?.contains(t)) close();
     };
-    const move = () => { if (open) place(); };
+    const move = () => { if (!open) return; if (scrollCloses) close(); else place(); };
+    const resize = () => { if (open) place(); };
     addEventListener('keydown', key);
     addEventListener('pointerdown', down, true);
     addEventListener('scroll', move, true);
-    addEventListener('resize', move);
+    addEventListener('resize', resize);
     return () => {
       removeEventListener('keydown', key);
       removeEventListener('pointerdown', down, true);
       removeEventListener('scroll', move, true);
-      removeEventListener('resize', move);
+      removeEventListener('resize', resize);
       if (closeOpen === close) closeOpen = null;
       clearTimeout(timer);
     };
@@ -124,8 +160,8 @@
 
 {#if entry}<span class="infotip" data-component="InfoTip" data-help-key={helpKey} onfocusout={onfocusout}><button bind:this={mark} type="button" class={children ? 'word' : 'mark'}
     aria-label={children ? undefined : help.options.markLabel(label)} aria-describedby={`${id}-text`} aria-expanded={open} aria-controls={`${id}-bubble`}
-    onpointerenter={onenter} onpointerleave={onleave} onfocus={onfocus} onclick={onclick}>{#if children}{@render children()}{:else}<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" /><path d="M6.4 6.3a1.7 1.7 0 0 1 3.3.5c0 1.1-1.7 1.4-1.7 2.4" /><circle class="dot" cx="8" cy="11.4" r="0.55" /></svg>{/if}</button><span id={`${id}-text`} class="sr-only">{entry.text}</span>{#if open}<!-- svelte-ignore a11y_no_static_element_interactions (pointer only keeps it open for a mouse moving in; focus is handled by focusout) --><span bind:this={bubble} id={`${id}-bubble`} class="bubble" data-infotip-bubble data-below={pos.below ? 'true' : undefined}
-    style:left="{pos.left}px" style:top="{pos.top}px" style:visibility={pos.placed ? undefined : 'hidden'} onpointerenter={() => clearTimeout(timer)} onpointerleave={onleave}><span class="s" aria-hidden="true">{entry.text}</span>{#if link}<a class="more" href={link.href} onclick={close}>{link.label}</a>{/if}</span>{/if}</span>{:else if children}{@render children()}{/if}
+    tabindex={tabbable ? undefined : -1} onpointerenter={onenter} onpointerleave={onleave} onfocus={onfocus} onclick={onclick} onkeydown={onkeydown}>{#if children}{@render children()}{:else}<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" /><path d="M6.4 6.3a1.7 1.7 0 0 1 3.3.5c0 1.1-1.7 1.4-1.7 2.4" /><circle class="dot" cx="8" cy="11.4" r="0.55" /></svg>{/if}</button><span id={`${id}-text`} class="sr-only">{entry.text}</span>{#if open}<!-- svelte-ignore a11y_no_static_element_interactions (pointer only keeps it open for a mouse moving in; focus is handled by focusout) --><span bind:this={bubble} id={`${id}-bubble`} class="bubble" data-infotip-bubble data-side={pos.side}
+    style:left="{pos.left}px" style:top="{pos.top}px" style:visibility={pos.placed ? undefined : 'hidden'} onpointerenter={() => clearTimeout(timer)} onpointerleave={onleave}><span class="s" aria-hidden="true">{entry.text}</span>{#if link}<a class="more" href={link.href} onclick={onterm}>{link.label}</a>{/if}</span>{/if}</span>{:else if children}{@render children()}{/if}
 
 <style>
   .infotip { position: relative; display: inline; } /* keeps the hidden sentence inside a scrolling table */

@@ -164,3 +164,34 @@ test('bad brand input fails the build', () => {
   assert.match(fails('--brand', withFaces, '--brand-fonts', brandFontsDir).stderr, /not found/);
   assert.notEqual(fails('--brand', brandFile('badref', { fg: { DEFAULT: { $value: '{color.nope.1}' } } })).status, 0);
 });
+
+test('a brand can excuse decorative pairs with a reason and report colours outside sRGB', () => {
+  const soft = {
+    border: { DEFAULT: { $value: 'oklch(0.93 0 0)' }, hover: { $value: 'oklch(0.90 0 0)' } },
+    night: { border: { danger: { DEFAULT: { $value: 'oklch(0.70 0.40 30)' } } } },
+  };
+  const check = (name, obj) => {
+    const f = brandFile(name, obj);
+    const b = run(name, '--brand', f);
+    return spawnSync(process.execPath, [contrast, join(b.out, 'tokens.json'), '--brand', f], { encoding: 'utf8' });
+  };
+  const strict = check('soft-strict', soft);
+  assert.notEqual(strict.status, 0);
+  assert.match(strict.stderr, /paper border on bg\.n1: .* < 3/);
+  assert.match(strict.stderr, /colours outside sRGB/);
+  assert.match(strict.stderr, /night border\.danger = oklch\(0\.70 0\.40 30\)/);
+
+  const excused = check('soft-excused', { ...soft, $contrast: {
+    decorative: [{ pairs: ['border', 'border.hover on bg.*', 'tool.border.hover'], reason: 'Hairlines; every field also has a filled face' }, { pairs: ['nothing.here'], reason: 'stale' }],
+    gamut: 'warn',
+  } });
+  assert.equal(excused.status, 0, excused.stderr);
+  assert.match(excused.stdout, /excused by .*:\n  paper border on bg\.n1: .* decorative: Hairlines; every field also has a filled face/);
+  assert.match(excused.stdout, /pattern "nothing\.here" excused nothing/);
+  assert.match(excused.stdout, /outside sRGB \(measured clipped\), reported only/);
+  assert.match(excused.stdout, /failures, \d+ excused as decorative/);
+
+  const noReason = check('soft-noreason', { ...soft, $contrast: { decorative: [{ pairs: ['border'] }], gamut: 'warn' } });
+  assert.notEqual(noReason.status, 0);
+  assert.match(noReason.stderr, /needs "pairs" and a "reason"/);
+});

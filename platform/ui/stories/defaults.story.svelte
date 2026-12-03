@@ -38,18 +38,23 @@
     { id: 'r4', name: 'Expense report', owner: '[Member name]', status: 'failed', word: 'Rejected', amount: '$94.20', updated: 'Fri 29 Nov' },
   ];
   const cols: SheetColumn<Row>[] = [
-    { key: 'name', label: 'Name', sortable: true }, { key: 'owner', label: 'Owner' }, { key: 'status', label: 'Status', sortable: true, sortValue: (r) => r.word, help: 'entries.status' },
+    { key: 'name', label: 'Name', sortable: true, help: 'entries.name', helpForm: 'word' }, { key: 'owner', label: 'Owner' }, { key: 'status', label: 'Status', sortable: true, sortValue: (r) => r.word, help: 'entries.status' },
     { key: 'amount', label: 'Amount', align: 'right', figure: true, sortable: true, help: 'entries.amount', sortValue: (r) => Number(r.amount.replace(/[^0-9.]/g, '')) },
     { key: 'updated', label: 'Updated' },
   ];
   let sort = $state<SortState>(null);
+  let termOpened = $state('');
+  let hero = $state<HTMLElement | null>(null);
   // The app's copy file would hold these; the story stands in for it with placeholder sentences.
   setHelp({
     'entries.status': { text: 'Where this entry is in review. Only approved entries count toward the budget.', term: 'Review' },
     'entries.amount': { text: 'What this entry costs, in US dollars, before any refund.' },
     'section.steps': { text: 'Each step the assistant took for this report, newest last.' },
     'figure.budget': { text: 'Share of this month\'s budget already spent or promised.', term: 'Budget' },
-  });
+    'entries.name': { text: 'The entry\'s title, as its owner wrote it.' },
+    'figure.left': { text: 'What is left of this month\'s budget after every approved entry.' },
+    'chart.legend': { text: 'Spent so far this month, by week.' },
+  }, { onTerm: (slug) => (termOpened = slug) });
 
   let name = $state('Example workspace');
   let email = $state('');
@@ -57,6 +62,7 @@
   let notify = $state('important');
   let terms = $state(true);
   let confirm = $state(false);
+  let refused = $state(false);
   let signin = $state(false);
   const wait = () => new Promise((r) => setTimeout(r, 500));
   const more: MenuEntry[] = [
@@ -154,7 +160,7 @@
           <dl class="rows"><div class="r"><dt class="t-label">Entries</dt><dd class="t-data">18</dd></div><div class="r"><dt class="t-label">Last edited</dt><dd class="t-data">Today, 09:12</dd></div></dl>
           <div class="buttons"><Button tabindex={-1}>Cancel</Button><Button tabindex={-1} variant="destructive-solid">Delete report</Button></div>
         </div>
-        <div class="actions start"><Button onclick={() => (confirm = true)}>Open the dialog</Button></div>
+        <div class="actions start"><Button onclick={() => (confirm = true)}>Open the dialog</Button><Button onclick={() => (refused = true)}>Try a refused action</Button></div>
       </section>
       <section class="card pad" aria-labelledby="d-empty">
         <h2 class="t-heading" id="d-empty">Empty state</h2>
@@ -182,6 +188,12 @@
   <section class="card pad" aria-labelledby="d-more">
     <h2 class="t-heading" id="d-more">Menus, tabs and steps<InfoTip label="Menus, tabs and steps" helpKey="section.steps" /></h2>
     <p class="t-body muted lead"><InfoTip label="Budget used" helpKey="figure.budget">Budget used</InfoTip> is 62% this month. <StatusLozenge status="waiting" word="Needs review" /><InfoTip label="Needs review" helpKey="entries.status" /></p>
+    <div class="row hero-row">
+      <div class="stack"><span class="hero-figure num" bind:this={hero} data-hero>$30,400 left</span><span class="muted">Spent by week<InfoTip label="Spent by week" helpKey="chart.legend" protect={hero} /></span></div>
+      <span class="muted" data-row-status>Row status: <InfoTip label="In review" helpKey="entries.status" tabbable={false}>In review</InfoTip></span>
+      <span class="muted">Closes on scroll<InfoTip label="Left this month" helpKey="figure.left" closeOnScroll /></span>
+      <span class="muted" data-term-opened>{termOpened ? `Opened in place: ${termOpened}` : ''}</span>
+    </div>
     <div class="row">
       <Menu label="More" items={more} />
       <Menu label="Report actions" align="end" items={[{ title: 'Rename' }, { title: 'Duplicate' }, { separator: true }, { title: 'Delete report', danger: true }]} />
@@ -196,6 +208,8 @@
   </section>
 </div>
 
+<ConfirmDialog bind:open={refused} key="defaults-refused" kind="Pause" title="Pause this workspace?" body="Members can read it but not change it until you resume."
+  confirm="Pause workspace" variant="primary" pendingLabel="Pausing..." onconfirm={async () => { await wait(); throw new Error('Sign in first.'); }} />
 <ConfirmDialog bind:open={confirm} key="defaults-delete" kind="Delete report" title="Delete the weekly summary?" body="It leaves every member's list. Comments on it are deleted too."
   rows={[{ label: 'Entries', value: '18' }, { label: 'Last edited', value: 'Today, 09:12' }]} confirm="Delete report" pendingLabel="Deleting..." onconfirm={wait} />
 <SignInDialog open={signin} signIn={() => wait()} onclose={() => (signin = false)} />
@@ -244,6 +258,9 @@
   .buttons { display: flex; justify-content: flex-end; gap: var(--size-2); margin-top: var(--size-3); }
   .well { padding: 0 var(--size-4); border-radius: var(--radius-control); background: var(--bg-muted); }
   .chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-2); }
+  .hero-figure { font-size: 32px; line-height: 40px; font-weight: 600; }
+  .hero-row { align-items: end; }
+  .stack { display: grid; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-2); }
   .tipme { margin-left: auto; color: var(--fg-muted); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; cursor: help; }
   @media (width < 1280px) { .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }

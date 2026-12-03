@@ -138,6 +138,12 @@ func errOf(w *httptest.ResponseRecorder) string {
 	return out.Error
 }
 
+func codeOf(w *httptest.ResponseRecorder) string {
+	var out struct{ Code string }
+	_ = json.Unmarshal(w.Body.Bytes(), &out)
+	return out.Code
+}
+
 func TestMessageFormat(t *testing.T) {
 	issued := time.Date(2026, 10, 11, 9, 0, 0, 0, time.UTC)
 	m := SignIn{Domain: "app.example", Address: "ADDRESS", Statement: "Sign in to Example App. This is not a transaction and costs nothing.",
@@ -236,7 +242,7 @@ func TestWalletWrongSignature(t *testing.T) {
 		"other text":   k.sign("something else"),
 	} {
 		w := r.verify(k.addr, n.Message, sig)
-		if w.Code != http.StatusUnauthorized || errOf(w) != ErrSignature.Error() {
+		if w.Code != http.StatusUnauthorized || errOf(w) != ErrSignature.Error() || codeOf(w) != CodeSignature {
 			t.Fatalf("%s: %d %s", name, w.Code, w.Body)
 		}
 	}
@@ -258,7 +264,7 @@ func TestWalletReplayedNonce(t *testing.T) {
 		t.Fatalf("first: %d", w.Code)
 	}
 	w := r.verify(k.addr, n.Message, sig)
-	if w.Code != http.StatusUnauthorized || errOf(w) != ErrNonce.Error() {
+	if w.Code != http.StatusUnauthorized || errOf(w) != ErrNonce.Error() || codeOf(w) != CodeNonce {
 		t.Fatalf("replay: %d %s", w.Code, w.Body)
 	}
 	if len(r.store.rows) != 1 {
@@ -272,7 +278,7 @@ func TestWalletExpiredNonce(t *testing.T) {
 	n := r.nonce(t, k.addr)
 	r.clk.t = r.clk.t.Add(NonceTTL)
 	w := r.verify(k.addr, n.Message, k.sign(n.Message))
-	if w.Code != http.StatusUnauthorized || errOf(w) != ErrExpired.Error() {
+	if w.Code != http.StatusUnauthorized || errOf(w) != ErrExpired.Error() || codeOf(w) != CodeExpired {
 		t.Fatalf("expired: %d %s", w.Code, w.Body)
 	}
 }
@@ -288,7 +294,7 @@ func TestWalletWrongDomain(t *testing.T) {
 	m.Domain = "evil.example"
 	msg := m.Message()
 	w := r.verify(k.addr, msg, k.sign(msg))
-	if w.Code != http.StatusUnauthorized || errOf(w) != ErrDomain.Error() {
+	if w.Code != http.StatusUnauthorized || errOf(w) != ErrDomain.Error() || codeOf(w) != CodeDomain {
 		t.Fatalf("wrong domain: %d %s", w.Code, w.Body)
 	}
 }

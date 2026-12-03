@@ -5,6 +5,9 @@ export { default as KillSwitch } from './KillSwitch.svelte';
 export { default as ShortcutSheet, type ShortcutRow } from './ShortcutSheet.svelte';
 export { default as CommandBar, type CommandItem, type CommandGroup } from './CommandBar.svelte';
 export { default as TipLayer } from './TipLayer.svelte';
+// The one status toast: mount Toast once, call toast() or dismissToast() from anywhere.
+export { default as Toast } from './Toast.svelte';
+export { toast, dismissToast, type ToastOptions } from './toast.svelte.js';
 export { default as SignInDialog } from './SignInDialog.svelte';
 // The app and platform switcher, every app's bell and the app marks (decision D37): one of each for every console.
 export { default as AppSwitcher } from './AppSwitcher.svelte';

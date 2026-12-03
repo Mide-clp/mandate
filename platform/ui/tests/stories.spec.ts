@@ -123,7 +123,7 @@ test.describe('InfoTip', () => {
     await page.keyboard.press('Tab');
     await expect(bubble).toBeVisible();
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('link', { name: 'Review in the glossary' })).toBeFocused();
+    await expect(page.getByRole('link', { name: 'Review in All terms' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(bubble).toHaveCount(0);
     await expect(status).toBeFocused();
@@ -144,4 +144,145 @@ test.describe('InfoTip', () => {
     await expect(bubble).toHaveCount(0);
     await ctx.close();
   });
+});
+
+test.describe('InfoTip options', () => {
+  test.beforeEach(({}, info) => test.skip(info.project.name !== 'desk', 'desktop pointer and keyboard'));
+
+  test('a dotted-word head keeps a separate sort button', async ({ page }) => {
+    await open(page, 'defaults', 'paper');
+    const table = page.getByRole('region', { name: 'Recent entries' });
+    await expect(table.getByRole('button', { name: 'Name', exact: true })).toHaveAccessibleDescription("The entry's title, as its owner wrote it.");
+    await table.getByRole('button', { name: 'Sort by Name' }).click();
+    await expect(table.locator('th', { hasText: 'Name' })).toHaveAttribute('aria-sort', 'ascending');
+    await expect(table.locator('tbody tr').first().locator('td').first()).toHaveText('Draft budget');
+  });
+
+  test('a word that is not a tab stop still opens on hover', async ({ page }) => {
+    await open(page, 'defaults', 'paper');
+    const word = page.locator('[data-row-status]').getByRole('button', { name: 'In review' });
+    await expect(word).toHaveAttribute('tabindex', '-1');
+    await word.hover();
+    await expect(page.locator('[data-infotip-bubble]')).toBeVisible();
+  });
+
+  test('the bubble keeps clear of a protected figure', async ({ page }) => {
+    await open(page, 'defaults', 'paper');
+    const mark = page.getByRole('button', { name: 'About Spent by week' });
+    await mark.scrollIntoViewIfNeeded();
+    await mark.hover();
+    const bubble = page.locator('[data-infotip-bubble]');
+    await expect(bubble).toBeVisible();
+    const b = (await bubble.boundingBox())!, h = (await page.locator('[data-hero]').boundingBox())!;
+    const overlaps = b.x < h.x + h.width && b.x + b.width > h.x && b.y < h.y + h.height && b.y + b.height > h.y;
+    expect(overlaps).toBe(false);
+    await expect(bubble).not.toHaveAttribute('data-side', 'top');
+  });
+
+  test('closeOnScroll closes on scroll; the default follows the mark', async ({ page }) => {
+    await open(page, 'defaults', 'paper');
+    const bubble = page.locator('[data-infotip-bubble]');
+    const follows = page.getByRole('button', { name: 'About Spent by week' });
+    await follows.scrollIntoViewIfNeeded();
+    await follows.hover();
+    await expect(bubble).toBeVisible();
+    await page.evaluate(() => scrollBy(0, -40));
+    await expect(bubble).toBeVisible();
+    const closes = page.getByRole('button', { name: 'About Left this month' });
+    await closes.hover();
+    await expect(bubble).toBeVisible();
+    await page.evaluate(() => scrollBy(0, -40));
+    await expect(bubble).toHaveCount(0);
+  });
+
+  test('Enter moves into the bubble and onTerm opens the term in place', async ({ page }) => {
+    await open(page, 'defaults', 'paper');
+    const mark = page.getByRole('button', { name: 'About Status' }).first();
+    await mark.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('[data-infotip-bubble]')).toBeVisible();
+    await page.keyboard.press('Enter');
+    const link = page.getByRole('link', { name: 'Review in All terms' });
+    await expect(link).toBeFocused();
+    const url = page.url();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-term-opened]')).toHaveText('Opened in place: review');
+    expect(page.url()).toBe(url);
+  });
+});
+
+test('ConfirmDialog shows the refusal in the app server words, one full stop', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desk', 'one viewport is enough');
+  await open(page, 'defaults', 'paper');
+  await page.getByRole('button', { name: 'Try a refused action' }).click();
+  await page.getByRole('button', { name: 'Pause workspace' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog.getByRole('status')).toHaveText('Sign in first. Retry');
+  await expect(dialog).not.toContainText('API');
+  await expect(dialog).not.toContainText('..');
+});
+
+test.describe('Inspector forms', () => {
+  test('the card variant floats at the inspector width with no hairline', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desk', 'the docked card on desk');
+    await open(page, 'sheets', 'paper');
+    const card = page.locator('[data-component="Inspector"][data-variant="card"]');
+    await expect(card).toBeVisible();
+    await expect(card).toContainText('Grocery run');
+    const look = await card.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { radius: s.borderTopLeftRadius, edge: s.borderLeftWidth, shadow: s.boxShadow, width: el.getBoundingClientRect().width };
+    });
+    expect(look.radius).toBe('12px');
+    expect(look.edge).toBe('0px');
+    expect(look.shadow).not.toBe('none');
+    expect(look.width).toBeCloseTo(400, 0);
+    await page.getByRole('button', { name: 'Close the card' }).first().click();
+    await expect(card).toHaveCount(0);
+  });
+
+  test('on a phone the bottom sheet opens above the tab bar, Escape closes it and focus returns', async ({ page }, info) => {
+    test.skip(info.project.name !== 'hand', 'the phone form');
+    await open(page, 'sheets', 'paper');
+    const opener = page.getByRole('button', { name: 'Open the details' });
+    await opener.click();
+    const sheet = page.getByRole('dialog', { name: 'Grocery run' });
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toHaveAttribute('data-sheet', 'bottom');
+    await expect(sheet.locator('[data-inspector-handle]')).toBeAttached();
+    await expect.poll(() => sheet.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+    await page.waitForTimeout(300);
+    const box = (await sheet.boundingBox())!;
+    expect(Math.round(box.y + box.height)).toBe(844 - 56); // above the 56 px tab bar
+    expect(Math.abs(box.height - 844 * 0.56)).toBeLessThan(1);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await opener.click();
+    await page.getByRole('dialog', { name: 'Grocery run' }).getByRole('button', { name: 'Close the details' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  });
+});
+
+test('a toast is announced in the status region, a second one replaces it, Escape closes it', async ({ page }, info) => {
+  await open(page, 'sheets', 'paper');
+  const region = page.locator('[data-component="Toast"] [role="status"]');
+  await expect(region).toHaveCount(1); // the live region is there before any toast
+  await expect(region).toHaveAttribute('aria-live', 'polite');
+  await expect(region).toHaveText('');
+  await page.getByRole('button', { name: 'Show a toast' }).click();
+  await expect(region).toHaveText('Receipt saved.');
+  await expect(page.locator('[data-component="Toast"]')).toHaveAttribute('data-state', 'open');
+  await page.getByRole('button', { name: 'Show another' }).click();
+  await expect(region).toHaveText('Budget updated for this week.');
+  await expect(page.getByText('Receipt saved.')).toHaveCount(0);
+  const box = (await region.locator('xpath=..').boundingBox())!;
+  const bottomGap = (info.project.name === 'hand' ? 844 : 900) - (box.y + box.height);
+  if (info.project.name === 'hand') expect(bottomGap).toBeGreaterThanOrEqual(56); // above the tab bar
+  expect(Math.abs(box.x + box.width / 2 - (info.project.name === 'hand' ? 195 : 720))).toBeLessThan(2); // centred
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-component="Toast"]')).toHaveAttribute('data-state', 'closed');
+  await expect(region).toHaveCount(1);
 });
