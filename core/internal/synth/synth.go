@@ -297,10 +297,6 @@ func (s Scenario) WriteFixtures(dir string) error {
 				return err
 			}
 		}
-		if err := fx(dir, "/api/v3/coins/"+t.CoinID+"/insights", nil, []map[string]any{
-			{"date": s.Asof.AddDate(0, 0, -2).Format("2006-01-02"), "title": t.Name + " volume rose", "summary": "Synthetic note: trading volume rose across its main pools."}}); err != nil {
-			return err
-		}
 	}
 	if err := fx(dir, "/api/v3/coins/top_gainers_losers", url.Values{"vs_currency": {"usd"}, "duration": {"24h"}}, map[string]any{
 		"top_gainers": []map[string]any{{"id": "orbit-synthetic", "symbol": "orbt", "usd_24h_change": 9.4}, {"id": "synthetic-two", "symbol": "syn2", "usd_24h_change": 7.1}},

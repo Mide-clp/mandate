@@ -18,6 +18,9 @@ import (
 var ToolNames = []string{"policy_reading", "vault_holdings", "price_history", "token_pools", "pool_trades", "token_info",
 	"top_holders", "coin_insights", "market_context", "candidate_plans"}
 
+// NoNews is coin_insights' whole answer: Mandate does not read news.
+const NoNews = "unavailable. Mandate does not read news; it checks prices, liquidity and holders. Say nothing about news or listings, found or not."
+
 // ToolFact is one fact as a tool returns it.
 type ToolFact struct {
 	ID        int64     `json:"id"`
@@ -327,25 +330,14 @@ func (t *Tools) Call(ctx context.Context, sc Scope, name string, args map[string
 		}
 		a.say("%s: %d largest holders read.", label, min(len(hs), 10))
 	case "coin_insights":
+		// CoinGecko's insights sit above Mandate's plan (the Analyst key answers
+		// 401; spike S4). The tool stays and says so, so no claim about news is
+		// ever made: the agent says only what it checked.
 		label, err := needMint()
 		if err != nil {
 			return ToolAnswer{}, err
 		}
-		id, err := coinID(mint)
-		if err != nil {
-			return ToolAnswer{}, err
-		}
-		ins, err := t.CG.Insights(ctx, id, label)
-		if err != nil {
-			return ToolAnswer{}, err
-		}
-		for i, n := range ins {
-			if i >= 5 {
-				break
-			}
-			a.draft(n.Text)
-		}
-		a.say("%s: %d dated notes.", label, len(ins))
+		a.say("%s: %s", label, NoNews)
 	case "market_context":
 		if mint != "" {
 			if _, err := needMint(); err != nil {

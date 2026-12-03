@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -136,5 +137,27 @@ func TestApprovalGateAndPause(t *testing.T) {
 	}
 	if err := st.Approve(ctx, team.ID, run.ID, true, "test"); err == nil {
 		t.Fatal("a second decision on a closed gate was accepted")
+	}
+}
+
+// coin_insights sits above Mandate's CoinGecko plan: it answers that Mandate
+// does not read news, with no facts, so the agent never claims a news finding.
+func TestInsightsAnswerNoNews(t *testing.T) {
+	s, team := breached(t)
+	ctx := context.Background()
+	dir, _ := filepath.Abs("../../../fixtures/synthetic")
+	tools := &Tools{Store: s, CG: cg.New(func() string { return "" }, dir, s)}
+	v, err := tools.vault(ctx, team.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for mint := range v.label {
+		got, err := tools.Call(ctx, Scope{TeamID: team.ID}, "coin_insights", map[string]any{"mint": mint})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got.Facts) != 0 || !strings.Contains(got.Text, "Mandate does not read news") {
+			t.Fatalf("coin_insights answered %+v", got)
+		}
 	}
 }

@@ -1,5 +1,5 @@
 name: market
-version: 1
+version: 2
 role: Market analyst
 runner: agentic
 task_class: market
