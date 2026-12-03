@@ -8,7 +8,7 @@ import (
 )
 
 // Squads v4: the builders and the inspector's policy for filing a vault
-// transaction proposal to a multisig (the Steward app). Account layouts,
+// transaction proposal to a multisig (the Mandate app). Account layouts,
 // argument encodings and seeds follow Squads-Protocol/v4
 // (programs/squads_multisig_program, Anchor 0.29, and its IDL).
 

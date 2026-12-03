@@ -1,5 +1,5 @@
 {
-  "$description": "Example brand for Steward, a starting point in its direction (a charter, a governed and signed document): paper by default, teal accent (hue 182) for actions, a larger body size, medium radius, a two-pane reading view with a docked evidence pane. Steward owns its real brand/brand.tokens.json; this file only shows and tests the mechanism.",
+  "$description": "Example brand for Mandate, a starting point in its direction (a charter, a governed and signed document): paper by default, teal accent (hue 182) for actions, a larger body size, medium radius, a two-pane reading view with a docked evidence pane. Mandate owns its real brand/brand.tokens.json; this file only shows and tests the mechanism.",
   "theme": {
     "default": "paper"
   },

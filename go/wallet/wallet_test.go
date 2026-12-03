@@ -517,7 +517,7 @@ func TestInspectorMemo(t *testing.T) {
 		}
 		return tx
 	}
-	ix := Memo(w, []byte("steward proposal 7"))
+	ix := Memo(w, []byte("mandate proposal 7"))
 	if ix.ProgramID != MemoProgram || len(ix.Accounts) != 1 || !ix.Accounts[0].IsSigner || ix.Accounts[0].IsWritable {
 		t.Fatalf("memo instruction %+v", ix)
 	}
