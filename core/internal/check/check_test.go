@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	pmig "github.com/mide-clp/longtail-platform/migrations"
 	"github.com/mide-clp/longtail-platform/go/db"
+	pmig "github.com/mide-clp/longtail-platform/migrations"
 
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/chainread"
