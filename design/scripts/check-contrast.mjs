@@ -72,7 +72,7 @@ const pairs = (t) => [
   ['tooltip.fg', 'tooltip.bg', 4.5], ['tooltip.fg.muted', 'tooltip.bg', 4.5], ['sidebar.count.fg', 'sidebar.count.bg', 4.5],
   // Buttons: every rest face and every fill face the label sits on; the tool's on state; the link underline and the
   // optional hard card shadow as marks on the paper surfaces.
-  ['btn.primary.fg', 'btn.primary.bg', 4.5], ['btn.primary.fill.fg', 'btn.primary.fill', 4.5], ['btn.neutral.fill.fg', 'btn.neutral.fill', 4.5],
+  ['btn.primary.fg', 'btn.primary.bg', 4.5], ['btn.primary.fill.fg', 'btn.primary.fill', 4.5], ['btn.accent.fg', 'btn.accent.bg', 4.5], ['btn.accent.fill.fg', 'btn.accent.fill', 4.5], ['btn.neutral.fill.fg', 'btn.neutral.fill', 4.5],
   ['btn.danger.fill.fg', 'btn.danger.fill', 4.5], ['btn.danger-solid.fill.fg', 'btn.danger-solid.fill', 4.5], ['btn.ghost.fill.fg', 'btn.ghost.fill', 4.5],
   ['fg.danger', 'btn.ghost.fill', 4.5], ['fg.muted', 'btn.ghost.fill', 4.5], ['tool.on.fg', 'tool.on.bg', 4.5], ['ring', 'btn.primary.bg', 3],
   // A neutral button's hairline is decoration (its label and filled face identify it, WCAG 1.4.11 asks nothing of it),

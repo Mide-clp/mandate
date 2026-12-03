@@ -247,6 +247,24 @@
         }
       }
     },
+    "accent": {
+      "bg": {
+        "$value": "{solid.accent.DEFAULT}",
+        "$description": "The accent button: at most one per screen, when the brand keeps primary for ink. Same as primary until a brand splits them."
+      },
+      "fg": {
+        "$value": "{solid.accent.contrast}"
+      },
+      "fill": {
+        "DEFAULT": {
+          "$value": "{solid.accent.hover}",
+          "$description": "The accent deepens one step on hover."
+        },
+        "fg": {
+          "$value": "{solid.accent.contrast}"
+        }
+      }
+    },
     "danger": {
       "fill": {
         "DEFAULT": {

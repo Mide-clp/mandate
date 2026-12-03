@@ -1,10 +1,11 @@
 <!--
   Button: the one interactive control (buttons skill; BoardUI button structure, looks from tokens).
-  Variants: primary (the accent fill, shadow.xs), neutral (a filled surface with a quiet hairline and shadow.xs; BoardUI
+  Variants: primary (the accent fill, shadow.xs), accent (btn.accent: at most one per screen, for a brand whose primary is
+  ink; the same as primary until the brand splits them), neutral (a filled surface with a quiet hairline and shadow.xs; BoardUI
   secondary), destructive (red label; a red-tinted fill on hover), destructive-solid (dialog confirm), ghost (quiet row
   verb), link (inline), tool (the stage tool, on state filled grey).
   Sizes: sm, md, lg, kill (control.sm 32, md 36, lg 44, xl 56; a brand changes them). Corners are radius.control (8 px
-  by default; a brand sets a pill there); icon-only buttons are squares of the control height.
+  by default; a brand sets a pill there), sm uses radius.control-sm; icon-only buttons are squares of the control height.
   Motion: on hover and focus-visible the hover face (btn.*.fill) fades in over motion.fast; with btn.sweep at 100% it
   instead grows from the left over motion.fill and the label inverts under its edge, exiting to the right on leave. The fill is an aria-hidden mirror of the label face whose
   text is generated content (data-t), so accessible names and textContent carry the label once. With orb, a trailing
@@ -13,7 +14,7 @@
   Only clip-path, translate, scale and opacity animate; reduced motion keeps every state and drops the movement.
   Ten states: default, hover, focus-visible, pressed, selected, unavailable (aria-disabled with a reason tooltip and an
   sr-only description), pending (width locked), error (line under the control with Retry), empty (a sentence instead of
-  a button), loading (skeleton pill). While the app is paused (the paused prop, else ui.paused) every primary except the one that
+  a button), loading (skeleton pill). While the app is paused (the paused prop, else ui.paused) every primary and accent except the one that
   resumes it renders as neutral (headers skill), unless allowWhilePaused is set. data-variant, data-size and data-state mirror the props for
   tests (a caller's own data-component wins, e.g. HaltControl); stories force pointer states through .storybook/preview.css.
 -->
@@ -24,7 +25,7 @@
   import Tip from './tips/Tip.svelte';
   import { ui } from '../context/ui.svelte';
 
-  type Variant = 'primary' | 'neutral' | 'destructive' | 'destructive-solid' | 'ghost' | 'link' | 'tool';
+  type Variant = 'primary' | 'accent' | 'neutral' | 'destructive' | 'destructive-solid' | 'ghost' | 'link' | 'tool';
   type Size = 'sm' | 'md' | 'lg' | 'kill';
   let {
     variant = 'neutral', size = 'md', glyph, selected = false, unavailable, pending = false, pendingLabel = 'Working...',
@@ -50,7 +51,7 @@
   let pressed = $state(false);
   let leaving = $state(false);
 
-  const effectiveVariant = $derived<Variant>(variant === 'primary' && (paused ?? ui.paused) && !allowWhilePaused ? 'neutral' : variant);
+  const effectiveVariant = $derived<Variant>((variant === 'primary' || variant === 'accent') && (paused ?? ui.paused) && !allowWhilePaused ? 'neutral' : variant);
   const tool = $derived(effectiveVariant === 'tool');
   const round = $derived(iconOnly || tool);
   const isUnavailable = $derived(!!unavailable);
@@ -196,13 +197,14 @@
     white-space: nowrap; cursor: pointer; text-decoration: none; user-select: none; -webkit-tap-highlight-color: transparent;
   }
   .btn[data-variant="primary"] { --b-bg: var(--btn-primary-bg); --b-fg: var(--btn-primary-fg); --b-border: var(--btn-primary-bg); --b-hover-border: var(--b-fill); --b-fill: var(--btn-primary-fill); --b-fill-fg: var(--btn-primary-fill-fg); }
+  .btn[data-variant="accent"] { --b-bg: var(--btn-accent-bg); --b-fg: var(--btn-accent-fg); --b-border: var(--btn-accent-bg); --b-hover-border: var(--b-fill); --b-fill: var(--btn-accent-fill); --b-fill-fg: var(--btn-accent-fill-fg); }
   .btn[data-variant="destructive"] { --b-fg: var(--fg-danger); --b-hover-border: var(--border-danger-subtle); --b-fill: var(--btn-danger-fill); --b-fill-fg: var(--btn-danger-fill-fg); }
   .btn[data-variant="destructive-solid"] { --b-bg: var(--solid-danger); --b-fg: var(--solid-danger-contrast); --b-border: var(--solid-danger); --b-hover-border: var(--b-fill); --b-fill: var(--btn-danger-solid-fill); --b-fill-fg: var(--btn-danger-solid-fill-fg); }
   .btn[data-variant="ghost"] { --b-bg: transparent; --b-border: transparent; --b-shadow: none; --b-hover-border: transparent; --b-fill: var(--btn-ghost-fill); --b-fill-fg: var(--btn-ghost-fill-fg); }
   .btn[data-variant="tool"] { --b-border: var(--tool-border); }
 
   /* Sizes: control.sm, md, lg and the 56 px phone kill bar. The face owns the padding so the fill face lines up exactly. */
-  .btn[data-size="sm"] { height: var(--control-sm); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); --pad: 10px; --gap: 6px; --orb: 18px; --h: var(--control-sm); }
+  .btn[data-size="sm"] { border-radius: var(--radius-control-sm, var(--radius-control, var(--radius-md))); height: var(--control-sm); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); --pad: 10px; --gap: 6px; --orb: 18px; --h: var(--control-sm); }
   .btn[data-size="md"] { height: var(--control-md); font-size: var(--text-body); line-height: var(--text-body-lh); --pad: var(--size-3); --gap: 6px; --orb: 20px; --h: var(--control-md); }
   .btn[data-size="lg"] { height: var(--control-lg); font-size: var(--text-body); line-height: var(--text-body-lh); --pad: var(--size-5); --gap: var(--size-2); --orb: 28px; --h: var(--control-lg); }
   .btn[data-size="kill"] { height: var(--control-xl); width: 100%; font-size: var(--text-body); line-height: var(--text-body-lh); --pad: var(--size-5); --gap: var(--size-2); --orb: 28px; --h: var(--control-xl); }

@@ -7,8 +7,9 @@
      content is placeholder text only. */
   import {
     AppSwitcher, PlatformBell, Breadcrumbs, Button, Glyph, Screen, TileStrip, BlockHead, Sheet, StatusLozenge, Empty, Chip,
-    TextField, ChoiceGroup, Checkbox, ConfirmDialog, WalletSignIn, SignInDialog, Tip, type PlatformApps, type Status,
+    TextField, ChoiceGroup, Checkbox, ConfirmDialog, WalletSignIn, SignInDialog, Tip, Menu, StageTabs, type PlatformApps, type Status, type MenuEntry,
   } from '../src';
+  import { SessionTerminal, type SessionLine } from '../src/charts';
 
   const apps: PlatformApps = {
     apps: [
@@ -48,6 +49,22 @@
   let confirm = $state(false);
   let signin = $state(false);
   const wait = () => new Promise((r) => setTimeout(r, 500));
+  const more: MenuEntry[] = [
+    { heading: 'Learn' },
+    { title: 'Guide', description: 'How the numbers are counted', href: '#story=defaults' },
+    { title: 'Glossary', description: 'Every term in one place', href: '#story=defaults' },
+    { separator: true },
+    { title: 'Export', description: 'A file of this page', onselect: () => {} },
+    { title: 'Archived reports', description: 'Nothing here yet', disabled: true },
+  ];
+  const views = [{ key: 'chart', name: 'Chart' }, { key: 'table', name: 'Table' }, { key: 'notes', name: 'Notes' }];
+  let view = $state('chart');
+  const steps: SessionLine[] = [
+    { key: 's1', at: '2026-12-03T09:12:04Z', verb: 'Read', arg: 'the weekly summary', kind: 'start' },
+    { key: 's2', at: '2026-12-03T09:12:09Z', verb: 'Compared', arg: 'last week', kind: 'tool' },
+    { key: 's3', at: '2026-12-03T09:12:15Z', verb: 'Wrote', arg: 'a draft note', kind: 'tool' },
+  ];
+  let step = $state(2);
 </script>
 
 <div class="page">
@@ -151,6 +168,21 @@
       </section>
     </div>
   </div>
+
+  <section class="card pad" aria-labelledby="d-more">
+    <h2 class="t-heading" id="d-more">Menus, tabs and steps</h2>
+    <div class="row">
+      <Menu label="More" items={more} />
+      <Menu label="Report actions" align="end" items={[{ title: 'Rename' }, { title: 'Duplicate' }, { separator: true }, { title: 'Delete report', danger: true }]} />
+      <span class="sp"></span>
+      <Button size="sm">Neutral</Button>
+      <Button size="sm" variant="primary">Primary</Button>
+      <Button size="sm" variant="accent">Accent</Button>
+    </div>
+    <div class="row"><StageTabs look="segmented" items={views} selected={view} label="View (segmented)" onselect={(k) => (view = k)} /></div>
+    <div class="row"><StageTabs look="underline" items={views} selected={view} label="View (underline)" onselect={(k) => (view = k)} /></div>
+    <SessionTerminal lines={steps} bind:current={step} live label="Steps (rows)" />
+  </section>
 </div>
 
 <ConfirmDialog bind:open={confirm} key="defaults-delete" kind="Delete report" title="Delete the weekly summary?" body="It leaves every member's list. Comments on it are deleted too."
@@ -201,6 +233,7 @@
   .buttons { display: flex; justify-content: flex-end; gap: var(--size-2); margin-top: var(--size-3); }
   .well { padding: 0 var(--size-4); border-radius: var(--radius-control); background: var(--bg-muted); }
   .chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-2); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--size-2); }
   .tipme { margin-left: auto; color: var(--fg-muted); text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; cursor: help; }
   @media (width < 1280px) { .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
   @media (width < 1024px) { .shell { grid-template-columns: minmax(0, 1fr); } .side { display: none; } .content { margin: 0; border: 0; border-radius: 0; } .grid { grid-template-columns: minmax(0, 1fr); } .search { display: none; } .top { padding: 0 var(--size-4); } }
