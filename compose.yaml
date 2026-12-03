@@ -63,13 +63,6 @@ services:
       MANDATE_DOMAIN: ${MANDATE_DOMAIN:-localhost:8803}
       MANDATE_ORIGINS: ${MANDATE_ORIGINS:-http://localhost:8803,http://127.0.0.1:8803}
       MANDATE_PROPOSER_URL: http://proposer:7070
-      # The platform's pre-migration snapshot (v0.10) reads an unqualified
-      # schema_migrations and copies only the public schema, while every
-      # Mandate table lives in the mandate schema: on an upgrade it stops the
-      # core, and when it runs it saves none of Mandate's data. Off until the
-      # platform snapshots named schemas (requests/mandate.md); back up by
-      # copying DATA_DIR.
-      HARNESS_MIGRATE_SNAPSHOT: "off"
       MANDATE_DEMO: ${MANDATE_DEMO:-auto}
       # Keys: files in the keys folder (/keys), else these variables from .env.
       MANDATE_KEYS_DIR: /keys
