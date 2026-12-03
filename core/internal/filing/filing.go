@@ -1,6 +1,8 @@
 // Package filing is the proposal station (F9, F10, F23): for each plan an
-// investigation chose, it builds the transfer from the vault to the team's
-// trading account, asks the proposer sidecar for the Squads filing, runs
+// investigation chose, it builds the fix (a Jupiter swap from the vault,
+// found by the route ladder in swap.go, or else the transfer from the vault
+// to the team's trading account), asks the proposer sidecar for the Squads
+// filing, runs
 // the four checks on what came back (inner inspection, simulation, price
 // against the plan's CoinGecko price fact, outer inspection with the
 // propose-only rule), and only when all four pass signs it with the team's
@@ -25,6 +27,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/wallet"
 
 	"github.com/mide-clp/mandate/internal/guard"
+	"github.com/mide-clp/mandate/internal/jupiter"
 	"github.com/mide-clp/mandate/internal/keystore"
 	"github.com/mide-clp/mandate/internal/proposal"
 	"github.com/mide-clp/mandate/internal/squads"
@@ -61,12 +64,15 @@ var ErrNotOpen = errors.New("filing: the proposal is not open")
 type Chain interface {
 	vault.Caller
 	guard.Simulator
+	tableReader
+	statuser
 	SendTransaction(ctx context.Context, tx []byte) (wallet.Signature, error)
 }
 
 // Proposer is the sidecar; *proposal.Proposer satisfies it.
 type Proposer interface {
 	Build(ctx context.Context, multisig wallet.PublicKey, vaultIndex uint8, creator wallet.PublicKey, inner *wallet.Message) (*proposal.BuildReply, error)
+	BuildSplit(ctx context.Context, multisig wallet.PublicKey, vaultIndex uint8, creator wallet.PublicKey, inner *wallet.Message) (*proposal.BuildReply, error)
 	Status(ctx context.Context, multisig wallet.PublicKey, index uint64) (*proposal.StatusReply, error)
 }
 
@@ -85,6 +91,14 @@ type Filer struct {
 	// with trigger "post_execution").
 	PostCheck func(ctx context.Context, team store.Team) error
 	Now       func() time.Time
+	// Jupiter routes swap fixes; nil files every fix as a transfer.
+	Jupiter *jupiter.Client
+	// MaxTxSize overrides the 1,232 byte packet limit the ladder fits
+	// filings to (tests only); 0 is the limit.
+	MaxTxSize int
+	// ConfirmWait bounds the wait for a split filing's first transaction
+	// to land before the second is sent; 0 is 60 s.
+	ConfirmWait time.Duration
 }
 
 // Outcome is what happened to one plan or one tracked proposal.
@@ -143,6 +157,10 @@ type draft struct {
 	ifIgnored string
 	evidence  []int64
 	expires   time.Time
+	// fix is what the fix does, stored beside the proposal.
+	fix store.ProposalFix
+	// transferTitle is the title when the fix ends as a transfer.
+	transferTitle string
 }
 
 func clip(s string, n int) string {
@@ -186,6 +204,7 @@ func (f *Filer) draft(ctx context.Context, rp station.ReadyPlan) (*draft, error)
 	}
 	amount := guard.FormatAmount(uint64(math.Round(p.SellAmount*1e6)), 6)
 	d.title = clip(fmt.Sprintf("Move %s %s from the vault to the trading account (plan %s)", amount, sym, p.Label), 200)
+	d.transferTitle = d.title
 	reason := p.Sentence
 	if strings.TrimSpace(reason) == "" {
 		reason = fmt.Sprintf("Investigation %d chose plan %s to bring §%d back inside its limit.", rp.RunID, p.Label, line.Number)
@@ -217,7 +236,7 @@ func (d *draft) in(rp station.ReadyPlan, status, notFiled string) store.Proposal
 
 // notFiled stores a proposal that was not filed, with its reason, and ends
 // the breach's path there (exit not_filed).
-func (f *Filer) notFiled(ctx context.Context, rp station.ReadyPlan, d *draft, in store.ProposalIn, reason string, results []guard.Result, priceFact int64) (Outcome, error) {
+func (f *Filer) notFiled(ctx context.Context, rp station.ReadyPlan, d *draft, in store.ProposalIn, reason string, results []guard.Result, priceFact ...int64) (Outcome, error) {
 	if in.Status == "" {
 		in.Status = "not_filed"
 	}
@@ -226,7 +245,13 @@ func (f *Filer) notFiled(ctx context.Context, rp station.ReadyPlan, d *draft, in
 	if err != nil {
 		return Outcome{}, err
 	}
-	if err := f.saveResults(ctx, rp.TeamID, id, results, priceFact); err != nil {
+	if d.fix.Kind != "" && d.fix.RungReason == "" && d.fix.Rung == "" {
+		d.fix.RungReason = "No route was asked for: " + reason
+	}
+	if err := f.saveFix(ctx, rp.TeamID, id, d); err != nil {
+		return Outcome{}, err
+	}
+	if err := f.saveResults(ctx, rp.TeamID, id, results, priceFact...); err != nil {
 		return Outcome{}, err
 	}
 	kind := "not_filed"
@@ -248,11 +273,25 @@ func (f *Filer) notFiled(ctx context.Context, rp station.ReadyPlan, d *draft, in
 	return Outcome{TeamID: rp.TeamID, BreachID: rp.BreachID, ProposalID: id, Status: in.Status, Sentence: sentence}, nil
 }
 
-func (f *Filer) saveResults(ctx context.Context, teamID, proposalID int64, rs []guard.Result, priceFact int64) error {
+func (f *Filer) saveFix(ctx context.Context, teamID, proposalID int64, d *draft) error {
+	if d.fix.Kind == "" {
+		return nil
+	}
+	if len(d.fix.Ladder) == 0 {
+		d.fix.Ladder = ladderJSON(nil)
+	}
+	return f.Store.SetProposalFix(ctx, teamID, proposalID, d.fix)
+}
+
+func (f *Filer) saveResults(ctx context.Context, teamID, proposalID int64, rs []guard.Result, priceFacts ...int64) error {
 	for _, r := range rs {
 		var facts []int64
-		if r.Step == guard.StepPrice && priceFact > 0 {
-			facts = []int64{priceFact}
+		if r.Step == guard.StepPrice {
+			for _, id := range priceFacts {
+				if id > 0 {
+					facts = append(facts, id)
+				}
+			}
 		}
 		if err := f.Store.AddGuardResult(ctx, teamID, proposalID, store.GuardResultIn{Step: r.Step, OK: r.OK, Reason: r.Reason,
 			Sentence: r.Sentence, Detail: r.Detail, FactIDs: facts}); err != nil {
@@ -296,45 +335,43 @@ func (f *Filer) File(ctx context.Context, rp station.ReadyPlan) (Outcome, error)
 	if err != nil {
 		return Outcome{}, err
 	}
+	d.fix = f.plannedFix(rp.Plan)
+	if d.fix.Kind == "swap" {
+		d.title = swapTitle(rp.Plan.SellAmount, rp.Plan.SellSymbol, d.fix.BuySymbol, nil)
+	}
 	if !f.on() {
-		return f.notFiled(ctx, rp, d, d.in(rp, "not_filed", ""), FilingOff, nil, 0)
+		return f.notFiled(ctx, rp, d, d.in(rp, "not_filed", ""), FilingOff, nil)
 	}
 	p := rp.Plan
 
-	// The agent key and the destination.
+	// The agent key, the vault and the trading account (needed only when
+	// the fix ends as a transfer).
 	keyRow, err := f.Store.AgentKey(ctx, rp.TeamID)
 	if errors.Is(err, store.ErrNotFound) || (err == nil && keyRow.Pubkey == "") {
-		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "This team has no agent key, so there is nothing to sign the filing with.", nil, 0)
+		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "This team has no agent key, so there is nothing to sign the filing with.", nil)
 	}
 	if err != nil {
 		return Outcome{}, err
 	}
 	agent, err := wallet.ParsePublicKey(keyRow.Pubkey)
 	if err != nil {
-		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The team's agent key is not a valid address.", nil, 0)
+		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The team's agent key is not a valid address.", nil)
 	}
 	var trading string
 	if _, _, err := f.Store.Setting(ctx, rp.TeamID, SettingTradingAccount, &trading); err != nil && !errors.Is(err, store.ErrNotFound) {
 		return Outcome{}, err
 	}
-	dest, err := wallet.ParsePublicKey(strings.TrimSpace(trading))
-	if err != nil {
-		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "No trading account is set for this team, so the tokens have nowhere to go.", nil, 0)
-	}
 	multisig, err := wallet.ParsePublicKey(d.treasury.Multisig)
 	if err != nil {
-		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The team's multisig is not a valid address.", nil, 0)
+		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The team's multisig is not a valid address.", nil)
 	}
 	if d.treasury.VaultIndex < 0 || d.treasury.VaultIndex > 255 {
-		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The team's vault index is out of range.", nil, 0)
+		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The team's vault index is out of range.", nil)
 	}
 	vaultIndex := uint8(d.treasury.VaultIndex)
 	vaultKey, _, err := squads.VaultAddress(multisig, vaultIndex)
 	if err != nil {
 		return Outcome{}, err
-	}
-	if dest == vaultKey || dest == multisig {
-		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The trading account is the vault itself, so there is nothing to move.", nil, 0)
 	}
 
 	// The chain: the multisig (the next transaction index, the agent's
@@ -350,42 +387,67 @@ func (f *Filer) File(ctx context.Context, rp station.ReadyPlan) (Outcome, error)
 	switch tr.Status {
 	case "ok":
 	case "not_found":
-		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The multisig was not found on chain.", nil, 0)
+		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The multisig was not found on chain.", nil)
 	case "agent_not_member":
-		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The agent's key is not a member of the multisig with the Propose permission, so it cannot file.", nil, 0)
+		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The agent's key is not a member of the multisig with the Propose permission, so it cannot file.", nil)
 	default:
-		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The multisig could not be read as Squads v4.", nil, 0)
+		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The multisig could not be read as Squads v4.", nil)
 	}
-	t := guard.Transfer{Vault: vaultKey, Destination: dest, Symbol: p.SellSymbol, DestinationLabel: "the trading account"}
 	mint, err := wallet.ParsePublicKey(p.SellMint)
 	if err != nil {
-		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The plan's token is not a valid mint address.", nil, 0)
+		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The plan's token is not a valid mint address.", nil)
 	}
-	if mint == wallet.WrappedSOL {
-		t.Native, t.Decimals = true, 9
-	} else {
+	native := mint == wallet.WrappedSOL
+	decimals, program := uint8(9), wallet.TokenProgram
+	if !native {
 		m, err := vault.ReadMint(ctx, chain, mint)
 		if err != nil {
 			return Outcome{}, err
 		}
 		if !m.Exists || !m.Initialized {
-			return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The plan's token mint was not found on chain.", nil, 0)
+			return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The plan's token mint was not found on chain.", nil)
 		}
-		t.Mint, t.Decimals, t.TokenProgram, t.CreateDestinationAccount = mint, m.Decimals, wallet.TokenProgram, true
+		decimals = m.Decimals
 		if m.Program == "token-2022" {
-			t.TokenProgram = wallet.Token2022Program
+			program = wallet.Token2022Program
 		}
 	}
-	raw := p.SellAmount * math.Pow10(int(t.Decimals))
+	raw := p.SellAmount * math.Pow10(int(decimals))
 	if !(raw >= 1) || raw > math.MaxUint64/2 {
-		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The plan's amount cannot be expressed in the token's units.", nil, 0)
+		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The plan's amount cannot be expressed in the token's units.", nil)
 	}
-	t.Amount = uint64(math.Round(raw))
+	amount := uint64(math.Round(raw))
+	index := tr.TransactionIndex + 1
+
+	// A swap first, down the route ladder; with no route that fits, the
+	// transfer below (rung five), with the ladder recorded on the fix.
+	if d.fix.Kind == "swap" {
+		out, done, err := f.fileSwap(ctx, rp, d, chain, keyRow, swapPlan{multisig: multisig, vault: vaultKey, agent: agent, vaultIndex: vaultIndex,
+			index: index, sell: mint, sellProgram: program, sellDecimals: decimals, amount: amount})
+		if done || err != nil {
+			return out, err
+		}
+		d.title = d.transferTitle
+	}
+
+	dest, err := wallet.ParsePublicKey(strings.TrimSpace(trading))
+	if err != nil {
+		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "No trading account is set for this team, so the tokens have nowhere to go.", nil)
+	}
+	if dest == vaultKey || dest == multisig {
+		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The trading account is the vault itself, so there is nothing to move.", nil)
+	}
+	t := guard.Transfer{Vault: vaultKey, Destination: dest, Symbol: p.SellSymbol, DestinationLabel: "the trading account",
+		Decimals: decimals, Amount: amount}
+	if native {
+		t.Native = true
+	} else {
+		t.Mint, t.TokenProgram, t.CreateDestinationAccount = mint, program, true
+	}
 	inner, err := proposal.BuildTransferMessage(t, proposal.MessageOptions{})
 	if err != nil {
-		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The transfer could not be built: "+err.Error(), nil, 0)
+		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The transfer could not be built: "+err.Error(), nil)
 	}
-	index := tr.TransactionIndex + 1
 	spec := proposal.FilingSpec{Multisig: multisig, VaultIndex: vaultIndex, TransactionIndex: index, Agent: agent, Inner: inner}
 
 	// The proposer's filing is untrusted: the four checks run on it.
@@ -404,23 +466,55 @@ func (f *Filer) File(ctx context.Context, rp station.ReadyPlan) (Outcome, error)
 		results[3] = guard.Result{Step: guard.StepOuter, Reason: guard.RefuseMessageMismatch,
 			Sentence: "The proposer's filing could not be read as a Solana transaction.", Detail: map[string]any{}}
 	}
+	in := d.draftedIn(rp, inner, multisig, index)
+	if !guard.AllOK(results) {
+		in.Status = "guard_failed"
+		return f.notFiled(ctx, rp, d, in, failing(results), results, priceFact)
+	}
+	return f.fileChecked(ctx, rp, d, in, results, []int64{priceFact}, keyRow, agent, index, func(signer proposal.Signer) (filedTx, error) {
+		signed, _, err := proposal.SignFiling(&proposal.Filing{Tx: outer}, inner, spec, 0, signer)
+		if err != nil {
+			return filedTx{}, errors.New("The filing could not be signed.")
+		}
+		sig, err := chain.SendTransaction(ctx, signed.Serialize())
+		if err != nil {
+			return filedTx{}, errors.New("The chain did not take the filing.")
+		}
+		return filedTx{outer: signed.Serialize(), sig: sig}, nil
+	})
+}
+
+// draftedIn is the proposal row for a built fix, before the checks' verdict.
+func (d *draft) draftedIn(rp station.ReadyPlan, inner *wallet.Message, multisig wallet.PublicKey, index uint64) store.ProposalIn {
 	ta, _, _ := squads.TransactionAddress(multisig, index)
 	pa, _, _ := squads.ProposalAddress(multisig, index)
 	in := d.in(rp, "drafted", "")
 	in.InnerMessage, in.InnerHash = inner.Serialize(), proposal.InnerHash(inner)
 	in.TransactionIndex = i64p(int64(index))
 	in.SquadsTransaction, in.SquadsProposal = ta.String(), pa.String()
-	if !guard.AllOK(results) {
-		in.Status = "guard_failed"
-		return f.notFiled(ctx, rp, d, in, failing(results), results, priceFact)
-	}
+	return in
+}
 
-	// All four passed: store, sign with the team's key, send.
+// filedTx is what signing and sending a filing produced.
+type filedTx struct {
+	outer []byte
+	sig   wallet.Signature
+	extra map[string]any // the filed event's extra detail
+}
+
+// fileChecked stores a proposal whose four checks all passed, then signs
+// it with the team's key and sends it (send does both, for one transaction
+// or a split pair).
+func (f *Filer) fileChecked(ctx context.Context, rp station.ReadyPlan, d *draft, in store.ProposalIn, results []guard.Result, priceFacts []int64,
+	keyRow store.AgentKeyRow, agent wallet.PublicKey, index uint64, send func(proposal.Signer) (filedTx, error)) (Outcome, error) {
 	id, err := f.Store.InsertProposal(ctx, rp.TeamID, in)
 	if err != nil {
 		return Outcome{}, err
 	}
-	if err := f.saveResults(ctx, rp.TeamID, id, results, priceFact); err != nil {
+	if err := f.saveFix(ctx, rp.TeamID, id, d); err != nil {
+		return Outcome{}, err
+	}
+	if err := f.saveResults(ctx, rp.TeamID, id, results, priceFacts...); err != nil {
 		return Outcome{}, err
 	}
 	_ = f.Store.AddProposalEvent(ctx, rp.TeamID, id, "checked", "system", map[string]any{"passed": 4})
@@ -443,18 +537,18 @@ func (f *Filer) File(ctx context.Context, rp station.ReadyPlan) (Outcome, error)
 	if err != nil {
 		return fail(err.Error())
 	}
-	signed, _, err := proposal.SignFiling(&proposal.Filing{Tx: outer}, inner, spec, 0, signer)
+	s, err := send(signer)
 	if err != nil {
-		return fail("The filing could not be signed.")
+		return fail(err.Error())
 	}
-	sig, err := chain.SendTransaction(ctx, signed.Serialize())
-	if err != nil {
-		return fail("The chain did not take the filing.")
-	}
-	if err := f.Store.SetProposalFiled(ctx, rp.TeamID, id, store.ProposalFiled{OuterTx: signed.Serialize(), Signature: sig.String(), At: f.now()}); err != nil {
+	if err := f.Store.SetProposalFiled(ctx, rp.TeamID, id, store.ProposalFiled{OuterTx: s.outer, Signature: s.sig.String(), At: f.now()}); err != nil {
 		return Outcome{}, err
 	}
-	_ = f.Store.AddProposalEvent(ctx, rp.TeamID, id, "filed", "agent", map[string]any{"signature": sig.String(), "transaction_index": index})
+	detail := map[string]any{"signature": s.sig.String(), "transaction_index": index}
+	for k, v := range s.extra {
+		detail[k] = v
+	}
+	_ = f.Store.AddProposalEvent(ctx, rp.TeamID, id, "filed", "agent", detail)
 	sentence := fmt.Sprintf("Proposal %d is filed in Squads as transaction %d and waits for the signers.", id, index)
 	if err := f.Store.AddDecision(ctx, rp.TeamID, store.DecisionIn{BreachID: i64p(rp.BreachID), RunID: i64p(rp.RunID), ProposalID: &id,
 		Kind: "proposed", Sentence: sentence, Detail: map[string]any{"transaction_index": index}}); err != nil {

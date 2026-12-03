@@ -94,6 +94,8 @@ func (f *fakeRPC) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		result = fmt.Sprintf("%q", tx.Signatures[0].String())
+	case "getSignatureStatuses":
+		result = `{"context":{"slot":7},"value":[{"slot":7,"confirmations":null,"err":null,"confirmationStatus":"confirmed"}]}`
 	default:
 		fmt.Fprintf(w, `{"jsonrpc":"2.0","id":%d,"error":{"code":-32601,"message":"no"}}`, req.ID)
 		return
@@ -115,6 +117,7 @@ type fakeProposer struct {
 	tamper   bool
 	status   proposal.StatusReply
 	builds   int
+	splits   int
 }
 
 func (p *fakeProposer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -138,6 +141,17 @@ func (p *fakeProposer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		creator, _ := wallet.ParsePublicKey(in.Creator)
 		spec := proposal.FilingSpec{Multisig: p.multisig, VaultIndex: in.VaultIndex, TransactionIndex: txIndex + 1, Agent: creator,
 			Inner: &wrapped.Message, Blockhash: wallet.Hash(k(77))}
+		if in.Split {
+			p.splits++
+			sf, err := proposal.BuildSplitFiling(spec)
+			if err != nil {
+				http.Error(w, err.Error(), 500)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(proposal.BuildReply{TransactionBase64: sf.Create.Base64(), ProposeTransactionBase64: sf.Propose.Base64(),
+				TransactionIndex: txIndex + 1, SquadsTransaction: sf.SquadsTransaction.String(), SquadsProposal: sf.SquadsProposal.String()})
+			return
+		}
 		f, err := proposal.BuildFiling(spec)
 		if err != nil {
 			http.Error(w, err.Error(), 500)
@@ -289,6 +303,12 @@ func sealAgent(t *testing.T, s *store.Store, teamID int64) (keystore.Key, wallet
 // placeholder chain accounts, an ephemeral in-memory agent key, and the
 // fakes.
 func ready(t *testing.T) *rig {
+	return readyWith(t, k(11), k(14), 0.48, 41000)
+}
+
+// readyWith is ready for a given multisig, mint (6 decimals), price and
+// amount.
+func readyWith(t *testing.T, ms, mint wallet.PublicKey, price, amount float64) *rig {
 	dsn := os.Getenv("MANDATE_TEST_DSN")
 	if dsn == "" {
 		t.Skip("MANDATE_TEST_DSN not set")
@@ -300,8 +320,8 @@ func ready(t *testing.T) *rig {
 	}
 	t.Cleanup(pool.Close)
 	// Placeholder chain accounts, made at run time.
-	ms, trading, mint := k(11), k(13), k(14)
-	s, team, breach := seedReady(t, pool, ms, mint, 0.48, 41000)
+	trading := k(13)
+	s, team, breach := seedReady(t, pool, ms, mint, price, amount)
 	sealKey, agent := sealAgent(t, s, team.ID)
 	if err := s.SetSetting(ctx, team.ID, SettingTradingAccount, trading.String(), "test"); err != nil {
 		t.Fatal(err)
