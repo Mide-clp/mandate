@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/mide-clp/mandate/internal/standing"
 	"github.com/mide-clp/mandate/internal/store"
@@ -16,6 +17,7 @@ import (
 func RegisterStanding(s *Server, svc *standing.Service) {
 	s.AddPublic(func(mux *http.ServeMux) {
 		mux.HandleFunc("GET /api/reviews", s.read(func(w http.ResponseWriter, r *http.Request, c Ctx) { s.standingGetReviews(w, r, c, svc) }))
+		mux.HandleFunc("GET /api/reviews/next", s.read(func(w http.ResponseWriter, r *http.Request, c Ctx) { s.standingNextReview(w, r, c, svc) }))
 		mux.HandleFunc("GET /api/reviews/{id}", s.read(func(w http.ResponseWriter, r *http.Request, c Ctx) { s.standingGetReview(w, r, c) }))
 		mux.HandleFunc("POST /api/reviews", s.write(func(w http.ResponseWriter, r *http.Request, c Ctx) { s.standingPostReview(w, r, c, svc) }))
 		mux.HandleFunc("GET /api/policy/draft", s.read(func(w http.ResponseWriter, r *http.Request, c Ctx) { s.standingGetDraft(w, r, c) }))
@@ -150,4 +152,24 @@ func (s *Server) standingPostReview(w http.ResponseWriter, r *http.Request, c Ct
 		return
 	}
 	writeJSON(w, http.StatusAccepted, map[string]any{"review_id": id})
+}
+
+// standingNextReview says when the next scheduled closer look is due:
+// {"due_at": RFC 3339 or null, "due_words": "16:00 UTC" or ""}. Null when
+// none is scheduled (see standing.Service.NextDue), and on sample data,
+// where no closer look runs.
+func (s *Server) standingNextReview(w http.ResponseWriter, r *http.Request, c Ctx, svc *standing.Service) {
+	out := map[string]any{"due_at": nil, "due_words": ""}
+	if svc != nil && !c.Team.IsDemo {
+		due, err := svc.NextDue(r.Context(), c.Team.ID)
+		if err != nil {
+			internalError(w, err)
+			return
+		}
+		if !due.IsZero() {
+			out["due_at"] = due.UTC().Format(time.RFC3339)
+			out["due_words"] = due.UTC().Format("15:04") + " UTC"
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
 }

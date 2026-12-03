@@ -582,3 +582,33 @@ func (s *Service) Loop(ctx context.Context, every time.Duration) {
 		}
 	}
 }
+
+// NextDue is when the team's next scheduled closer look comes due, as the
+// cadence in Tick would decide it: the last start plus the interval of the
+// team's spend step. It is zero when none is scheduled: no closer look has
+// run yet, the AI is off, the team or the service is stopped, checks are
+// paused, or the spend step allows no scheduled look.
+func (s *Service) NextDue(ctx context.Context, teamID int64) (time.Time, error) {
+	if !s.aiOn() {
+		return time.Time{}, nil
+	}
+	if s.Store.ServicePaused(ctx, "kill_switch") || s.Store.Bool(ctx, teamID, "kill_switch") {
+		return time.Time{}, nil
+	}
+	if watch, _ := s.Store.Halted(ctx, teamID, "watch"); watch {
+		return time.Time{}, nil
+	}
+	step, _, err := s.Step(ctx, teamID)
+	if err != nil {
+		return time.Time{}, err
+	}
+	eff := budgetsteps.EffectsOf(step, s.every())
+	if !eff.Calls || !eff.Scheduled {
+		return time.Time{}, nil
+	}
+	last, err := s.Store.LastReviewStart(ctx, teamID)
+	if err != nil || last == nil {
+		return time.Time{}, err
+	}
+	return last.UTC().Add(eff.Interval), nil
+}

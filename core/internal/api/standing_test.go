@@ -150,6 +150,21 @@ func TestReviewRoundTrip(t *testing.T) {
 	if code, list := f.list("/api/reviews", a); code != 200 || len(list) != 0 {
 		t.Fatalf("A's reviews: %d %v", code, list)
 	}
+	// The next closer look: due one interval after the last start once one has run, none before; the route
+	// names none for the sample team (no closer look runs on sample data) or a team with none run yet.
+	due, err := f.svc.NextDue(context.Background(), f.demo.ID)
+	if err != nil || due.IsZero() {
+		t.Fatalf("next due after a review: %v %v", due, err)
+	}
+	if due, err := f.svc.NextDue(context.Background(), f.teamA.ID); err != nil || !due.IsZero() {
+		t.Fatalf("next due with none run: %v %v", due, err)
+	}
+	if code, out := f.do("GET", "/api/reviews/next", "", nil, true); code != 200 || out["due_at"] != nil {
+		t.Fatalf("next on the sample team: %d %v", code, out)
+	}
+	if code, out := f.do("GET", "/api/reviews/next", "", a, false); code != 200 || out["due_at"] != nil || out["due_words"] != "" {
+		t.Fatalf("next for team A: %d %v", code, out)
+	}
 }
 
 func TestTemplateDraftAndAdopt(t *testing.T) {
