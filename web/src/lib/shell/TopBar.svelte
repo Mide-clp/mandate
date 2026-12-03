@@ -25,8 +25,8 @@
   <a class="mark" href={home} aria-label="Mandate, home"><Mark /><span>Mandate</span></a>
   {#if scope === 'team' && team}
     <button class="tbtn team" id="teambtn" aria-haspopup="menu" aria-expanded={menu} onclick={() => ((menu = !menu), (pane = false))}>
-      {team.isDemo && !member ? 'Demo team' : team.name}
-      {#if team.treasury}<small>{team.treasury.threshold} of {team.treasury.signers}</small>{/if}
+      {team.name}
+      {#if team.treasury}<small>· {team.treasury.threshold} of {team.treasury.signers} sign</small>{/if}
       <Icon name="down" />
     </button>
   {:else if scope === 'admin'}
@@ -41,8 +41,7 @@
     {/if}
     <button class="tbtn" id="msgbtn" aria-label="Messages, {fresh ? 0 : team.unread} unread" aria-expanded={pane} onclick={() => ((pane = !pane), (menu = false))}><Icon name="bell" />{#if team.unread && !fresh}<span class="n">{team.unread}</span>{/if}</button>
   {/if}
-  <a class="tbtn guide" href="/guide" aria-label="Guide: how Mandate works"><Icon name="book" /><span class="lbl">Guide</span></a>
-  <button class="tbtn" id="themebtn" aria-label="Switch between day and night" onclick={() => app.toggleTheme()}><Icon name={app.theme === 'night' ? 'sun' : 'moon'} /></button>
+  <button class="tbtn" id="themebtn" aria-label="Switch between light and dark" onclick={() => app.toggleTheme()}><Icon name={app.theme === 'night' ? 'sun' : 'moon'} /></button>
   {#if member && fresh}
     <button class="tbtn stop" aria-disabled="true" title="Nothing is running yet. Stop turns on with your first rule."><Icon name="stop" /><span class="lbl">Stop</span></button>
   {:else if member}

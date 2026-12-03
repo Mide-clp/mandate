@@ -8,12 +8,12 @@
   let res = $state<StoredAnswer | null>(null);
   let err = $state('');
   // svelte-ignore state_referenced_locally
-  api<StoredAnswer>(teamPath(team, `responses/${hash}`)).then((r) => (res = r), (e) => (err = e instanceof ApiError ? e.sentence : 'The stored answer could not be read.'));
+  api<StoredAnswer>(teamPath(team, `responses/${hash}`)).then((r) => (res = r), (e) => (err = e instanceof ApiError ? e.sentence : 'What the source said could not be read just now.'));
   const body = $derived(res ? JSON.stringify(res.body, null, 2) : '');
   const MAX = 6000;
 </script>
 
-<Dialog kicker="Where a figure comes from" title="The stored answer" {onclose}>
+<Dialog kicker="Where a figure comes from" title="What the source said" {onclose}>
   <p class="muted">Kept exactly as it arrived, so the figure can be checked later.</p>
   {#if err}<p class="say">{err}</p>
   {:else if !res}<div class="skel" style="height:120px;border-radius:10px"></div>

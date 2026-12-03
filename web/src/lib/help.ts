@@ -55,8 +55,8 @@ export const glossary: { term: string; def: string }[] = [
   "def": "The AI that looks into a problem and writes a fix. It can propose; it can never sign or move money."
  },
  {
-  "term": "The agent's rounds",
-  "def": "A closer look over your whole treasury, a few times a day, on top of the hourly checks."
+  "term": "Closer look",
+  "def": "The agent reviewing your whole treasury a few times a day, beyond the hourly checks. The page \"The agent's rounds\" lists them."
  },
  {
   "term": "Safety checks",
@@ -64,15 +64,15 @@ export const glossary: { term: string; def: string }[] = [
  },
  {
   "term": "Track record",
-  "def": "How past fixes did against doing nothing, graded a week and a month later."
+  "def": "How each past fix turned out after 7 and 30 days, against doing nothing."
  },
  {
   "term": "Doing nothing",
-  "def": "What the rule would have read had nobody acted, from the same prices. Every fix is graded against it."
+  "def": "What the rule would have read had nobody acted, from the same prices. Every fix is compared with it."
  },
  {
   "term": "Practice run",
-  "def": "A past market replayed from CoinGecko prices to see what the agent would have chosen. Not your money."
+  "def": "A past market, run again on CoinGecko prices, to see what the agent would have chosen. Not your money."
  },
  {
   "term": "Stop everything",
@@ -81,15 +81,15 @@ export const glossary: { term: string; def: string }[] = [
 ];
 export const help: Record<string, HelpItem> = {
  "Rule": {
-  "say": "The sentence your team agreed. Select a row to see its history and change it.",
+  "say": "The rule your team agreed. Select it to see its history.",
   "term": "Rule"
  },
  "Now": {
-  "say": "What the rule read at the last hourly check.",
+  "say": "Where this stood at the last hourly check.",
   "term": "Rule"
  },
  "Limit": {
-  "say": "Where the rule breaks: the reading must stay at or under (or at or over) this.",
+  "say": "The line your team set. Past it, the rule is broken.",
   "term": "Limit"
  },
  "Last 7 days": {
@@ -116,7 +116,7 @@ export const help: Record<string, HelpItem> = {
   "term": "Holds, Broken, Could not check"
  },
  "* is broken": {
-  "say": "This rule is outside its limit and has been for 3 checks in a row, so it is a problem.",
+  "say": "This rule has been outside its limit for 3 hourly checks in a row, so Mandate treats it as a problem.",
   "term": "Problem"
  },
  "Now *": {
@@ -137,8 +137,8 @@ export const help: Record<string, HelpItem> = {
   "say": "What the agent proposes to bring the rule back within its limit. Nothing happens until your signers sign it in Squads.",
   "term": "Fix to sign"
  },
- "The fix waiting for a signature": {
-  "say": "A fix the agent posted in your Squads treasury. It moves no money until enough of your signers sign.",
+ "Fix to sign": {
+  "say": "A fix the agent proposed in your Squads. It moves no money until enough of your signers approve it.",
   "term": "Fix to sign"
  },
  "Who can sign": {
@@ -169,7 +169,7 @@ export const help: Record<string, HelpItem> = {
   "say": "Signatures so far, out of how many the fix needs.",
   "term": "Signature"
  },
- "Propose only": {
+ "Can propose only": {
   "say": "The agent can put a fix in Squads but can never approve or carry one out.",
   "term": "The agent"
  },
@@ -202,7 +202,7 @@ export const help: Record<string, HelpItem> = {
   "term": "Problem"
  },
  "Looked into": {
-  "say": "The agent checked prices, liquidity and holders and worked out a fix.",
+  "say": "The agent checked prices, how easily the token can be sold and who holds it, and worked out a fix.",
   "term": "Problem"
  },
  "Fix waiting": {
@@ -253,25 +253,25 @@ export const help: Record<string, HelpItem> = {
   "term": "The agent"
  },
  "Stands": {
-  "say": "The challenger argued against this claim and it held up.",
+  "say": "The doubter argued against this claim and it held up.",
   "term": "The agent"
  },
  "Weakened": {
-  "say": "The challenger found a real doubt in this claim, so it counts for less.",
+  "say": "The doubter found a real doubt in this claim, so it counts for less.",
   "term": "The agent"
  },
  "Thrown out": {
-  "say": "The challenger showed this claim was wrong or had no source, so it was not used.",
+  "say": "The doubter showed this claim was wrong or had no source, so it was not used.",
   "term": "The agent"
  },
  "Running": {
   "say": "This part is on and working."
  },
  "Where the numbers come from": {
-  "say": "Balances are read from Solana and prices from CoinGecko. Select any dotted figure to see the stored answer."
+  "say": "Balances are read from Solana and prices from CoinGecko. Select any dotted figure to see what its source said."
  },
  "Where this came from": {
-  "say": "The sources behind this fix. Select any dotted figure to see the stored answer."
+  "say": "The sources behind this fix. Select any dotted figure to see what its source said."
  },
  "Stablecoin": {
   "say": "A token meant to stay worth one dollar.",
@@ -320,8 +320,8 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "say": "What setting up takes: sign in, pick your Squads, choose rules, add the agent as a proposer.",
    "term": "Squads"
   },
-  "Step * of *": {
-   "say": "Where this example problem is in its story, from the rule breaking to the check after the fix.",
+  "Stage * of 5: *": {
+   "say": "Where this example problem stands among the five stages, from Found to Back within limit.",
    "term": "Problem"
   },
   "The agent could": {
@@ -387,15 +387,11 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
   "Now, *": {
    "say": "This rule's reading at the last check."
   },
-  "0.0 mo": {
-   "say": "The scale of the bar, in months of spending."
+  "18 months": {
+   "say": "The end of the bar's scale, in months of spending."
   },
-  "9.0 mo": {
-   "say": "Your limit on the scale, in months of spending.",
-   "term": "Limit"
-  },
-  "18.0 mo": {
-   "say": "The scale of the bar, in months of spending."
+  "14 days": {
+   "say": "The end of the bar's scale, in days to sell."
   }
  },
  "vault": {
@@ -407,16 +403,8 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "say": "How the treasury's make-up changed since yesterday. Select a time to see it then.",
    "term": "Treasury"
   },
-  "Signature": {
-   "say": "Each signer's mark when they last signed in to Mandate.",
-   "term": "Signature"
-  },
-  "Person": {
-   "say": "A signer on your Squads treasury.",
-   "term": "2 of 3"
-  },
-  "Last here": {
-   "say": "When this person last opened Mandate."
+  "Signed in to Mandate": {
+   "say": "When this person last signed in to Mandate. Signing in is not signing a fix."
   },
   "In your treasury": {
    "say": "The value of everything your Squads holds, at CoinGecko prices.",
@@ -516,16 +504,16 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
   "Address": {
    "say": "This signer's wallet address on Solana."
   },
-  "Propose": {
-   "say": "Whether this wallet can put a proposal in Squads.",
+  "Can propose": {
+   "say": "Whether this person can put a fix in Squads for the signers to decide.",
    "term": "Squads"
   },
-  "Approve": {
-   "say": "Whether this wallet can sign proposals in Squads.",
+  "Can approve": {
+   "say": "Whether this person can approve or reject a fix in Squads.",
    "term": "Signature"
   },
-  "Execute": {
-   "say": "Whether this wallet can carry out a fully signed proposal.",
+  "Can carry out": {
+   "say": "Whether this person can carry out a fully signed fix, so the money moves.",
    "term": "Squads"
   },
   "Last signed in to Mandate": {
@@ -536,8 +524,12 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
   }
  },
  "cases": {
-  "Ended": {
-   "say": "How the problem finished.",
+  "How it closed": {
+   "say": "How the problem finished: fixed, held, rejected or no fix proposed.",
+   "term": "Problem"
+  },
+  "Status": {
+   "say": "Where this problem stands now.",
    "term": "Problem"
   },
   "What that means": {
@@ -548,8 +540,8 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "say": "The day each problem was found. Select one to open it.",
    "term": "Problem"
   },
-  "How the * ended problems ended": {
-   "say": "Every finished problem, grouped by how it ended.",
+  "How the * closed problems closed": {
+   "say": "Every closed problem, grouped by how it closed.",
    "term": "Problem"
   },
   "In short": {
@@ -564,38 +556,38 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
   }
  },
  "case": {
-  "Option": {
+  "Sale": {
    "say": "A sale the agent weighed, from none to the largest your limits allow."
   },
   "* share after*": {
-   "say": "Where the token's share would stand after each option. The dashed line is your limit.",
+   "say": "Where the token's share would stand after each sale. The dashed line is your limit.",
    "term": "Limit"
   },
   "Sale, against what the market can absorb": {
-   "say": "Each option's sale against how much the market can take before the price moves 2%.",
+   "say": "Each sale against how much the market can take before the price moves 2%.",
    "term": "Market depth"
   },
   "How sure the agent is": {
-   "say": "The agent's confidence out of 100, after the challenger took points off for doubts.",
+   "say": "The agent's confidence out of 100, after the doubter took points off for doubts.",
    "term": "The agent"
   },
-  "Market analyst *": {
+  "Market checker *": {
    "say": "The claims about prices and how much the market can absorb.",
    "term": "The agent"
   },
-  "Token analyst *": {
+  "Token checker *": {
    "say": "The claims about the token itself: its supply and its holders.",
    "term": "The agent"
   },
-  "Market analyst": {
+  "Market checker": {
    "say": "The part of the agent that reads prices and market depth.",
    "term": "The agent"
   },
-  "Token analyst": {
+  "Token checker": {
    "say": "The part of the agent that reads the token's supply and holders.",
    "term": "The agent"
   },
-  "Challenger": {
+  "Doubter": {
    "say": "The part of the agent whose job is to argue against acting.",
    "term": "The agent"
   },
@@ -611,7 +603,7 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "term": "Fix to sign"
   },
   "Not chosen": {
-   "say": "An option the agent weighed and did not propose. Why is shown with it."
+   "say": "A sale the agent weighed and did not propose. Why is shown with it."
   }
  },
  "proposal": {
@@ -634,12 +626,12 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
   "What happened so far": {
    "say": "Every step of this fix, from the check that found the problem to the latest signature."
   },
-  "The transaction, as tested at *": {
-   "say": "Exactly what the transaction would change, from a test run just before posting.",
+  "What moves if this is signed, tested at *": {
+   "say": "Exactly what would leave and reach your treasury, from a test run just before proposing.",
    "term": "Safety checks"
   },
-  "Before you sign": {
-   "say": "What to know before you open Squads and sign.",
+  "Before you approve or reject": {
+   "say": "What to know before you open Squads to approve or reject this fix.",
    "term": "Signature"
   },
   "Sale, in dollars": {
@@ -648,8 +640,8 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
   "Agent's cost to work it out": {
    "say": "What the agent's AI work on this fix cost."
   },
-  "Sent to Squads": {
-   "say": "When the fix was posted in Squads.",
+  "Proposed in Squads": {
+   "say": "When the agent put the fix in Squads for your signers.",
    "term": "Squads"
   },
   "* share at *": {
@@ -700,8 +692,8 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "say": "When Mandate checked the problem was still there.",
    "term": "Safety checks"
   },
-  "Sent *": {
-   "say": "When the fix was posted in Squads.",
+  "Proposed *": {
+   "say": "When the agent put the fix in Squads for your signers.",
    "term": "Squads"
   },
   "Next: *": {
@@ -738,15 +730,15 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "say": "How many fixes held up, in a few figures.",
    "term": "Track record"
   },
-  "How a grade is made": {
+  "How a result is judged": {
    "say": "A week and a month after a fix, Mandate compares the rule's reading with doing nothing, from the same prices.",
    "term": "Doing nothing"
   },
   "What was known then": {
    "say": "What the agent could see when it proposed, and nothing from later."
   },
-  "What was advised": {
-   "say": "What the agent proposed.",
+  "What the agent proposed": {
+   "say": "The fix the agent put in Squads, as your signers saw it.",
    "term": "Fix to sign"
   },
   "What happened": {
@@ -763,7 +755,7 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "say": "What the rule would have read with no fix, from the same prices.",
    "term": "Doing nothing"
   },
-  "Grade at * days": {
+  "Result at * days": {
    "say": "Good if the fix kept the rule closer to its limit than doing nothing.",
    "term": "Track record"
   },
@@ -786,23 +778,35 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "say": "A month after the fix."
   },
   "due *": {
-   "say": "This grade is not in yet; it comes on this date."
+   "say": "This result is not in yet; it comes on this date."
   },
   "Practice run: *": {
-   "say": "A past market replayed to test the agent. Not your money.",
+   "say": "A past market, run again to test the agent. Not your money.",
    "term": "Practice run"
   },
-  "Plan": {
-   "say": "One of the sales the agent weighed, or doing nothing.",
+  "Sale": {
+   "say": "One of the sales the agent weighed, or no sale.",
    "term": "Practice run"
   },
   "Reading": {
-   "say": "What the rule would have read a week later with this plan.",
+   "say": "What the rule would have read a week later with this sale.",
    "term": "Practice run"
   },
-  "Nothing": {
+  "Larger sale": {
+   "say": "A sale bigger than needed, leaving room under the limit.",
+   "term": "Practice run"
+  },
+  "Sale to the limit": {
+   "say": "The smallest sale that brings the rule back inside its limit.",
+   "term": "Practice run"
+  },
+  "No sale": {
    "say": "Doing nothing: no sale.",
    "term": "Doing nothing"
+  },
+  "What the agent chose": {
+   "say": "Which of the three sales the agent picked, or none.",
+   "term": "Practice run"
   },
   "Decisions": {
    "say": "Every decision on a fix: who made it and when."
@@ -817,9 +821,12 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "say": "What the agent's AI work has cost today, against your daily limit. It resets at 00:00 UTC."
   },
   "Slows down at *": {
-   "say": "Past this point the agent only checks and reports; it starts nothing new."
+   "say": "From here the agent checks less often, to stay inside your daily limit."
   },
   "Stops": {
+   "say": "At your daily limit the agent turns off until 00:00 UTC. Hourly checks go on."
+  },
+  "Stops at *": {
    "say": "At your daily limit the agent turns off until 00:00 UTC. Hourly checks go on."
   },
   "* spent today": {
@@ -848,8 +855,8 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "say": "When your team added the agent's key to Squads as a proposer.",
    "term": "Squads"
   },
-  "Last read from the chain": {
-   "say": "When Mandate last confirmed on Solana what the key may do."
+  "Last read from Solana": {
+   "say": "When Mandate last read on Solana what the key may do."
   },
   "Agent's key": {
    "say": "The key the agent uses to post fixes in Squads.",
@@ -870,12 +877,6 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "say": "Squads does not let the agent's key do this.",
    "term": "The agent"
   },
-  "Member": {
-   "say": "A person on your team."
-  },
-  "Wallet": {
-   "say": "Their wallet address on Solana."
-  },
   "Can sign in Squads": {
    "say": "Whether this person can sign fixes in your Squads.",
    "term": "Signature"
@@ -892,103 +893,103 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
  },
  "reviews": {
   "Decided": {
-   "say": "What the round decided for this token.",
-   "term": "The agent's rounds"
+   "say": "What the closer look decided for this token.",
+   "term": "Closer look"
   },
   "Why, as the agent wrote it": {
-   "say": "The agent's own reason, with its figures. It claims only what it checked: prices, liquidity and holders.",
+   "say": "The agent's own reason, with its figures. It claims only what it checked: prices, how easily the token can be sold, and who holds it.",
    "term": "The agent"
   },
   "Now *": {
-   "say": "The time now, on today's line of rounds."
+   "say": "The time now, on today's line of closer looks."
   },
-  "Today's rounds": {
+  "Today's closer looks": {
    "say": "Each time today the agent looked over your whole treasury.",
-   "term": "The agent's rounds"
+   "term": "Closer look"
   },
-  "Rounds today": {
-   "say": "How many rounds the agent has run today.",
-   "term": "The agent's rounds"
+  "Closer looks today": {
+   "say": "How many closer looks the agent has run today.",
+   "term": "Closer look"
   },
   "Found something": {
-   "say": "How many rounds today found something new.",
-   "term": "The agent's rounds"
+   "say": "How many closer looks today found something new.",
+   "term": "Closer look"
   },
   "Cost today": {
-   "say": "What today's rounds cost in AI time."
+   "say": "What today's closer looks cost in AI time."
   },
-  "Next round": {
+  "Next closer look": {
    "say": "When the agent looks again. It also looks sooner when something moves fast.",
-   "term": "The agent's rounds"
+   "term": "Closer look"
   },
   "What the agent can decide, for each token": {
-   "say": "The five things a round can decide about a token, from nothing to do to proposing a fix.",
+   "say": "The five things a closer look can decide about a token, from nothing to do to proposing a fix.",
    "term": "The agent"
   },
-  "* in the * round": {
-   "say": "What this round found for this token.",
-   "term": "The agent's rounds"
+  "* in the * closer look": {
+   "say": "What this closer look found for this token.",
+   "term": "Closer look"
   },
   "Numbers in the note": {
    "say": "The figures behind the note, each with its source."
   },
-  "Why this round started early": {
-   "say": "What moved enough to start a round before its time.",
-   "term": "The agent's rounds"
+  "Why this closer look started early": {
+   "say": "What moved enough to start a closer look before its time.",
+   "term": "Closer look"
   },
   "Started": {
-   "say": "When this round began."
+   "say": "When this closer look began."
   },
-  "Cost of this round": {
-   "say": "What this round cost in AI time."
+  "Cost of this closer look": {
+   "say": "What this closer look cost in AI time."
   },
   "Ran early": {
-   "say": "Something moved fast, so this round started before its time.",
-   "term": "The agent's rounds"
+   "say": "Something moved fast, so this closer look started before its time.",
+   "term": "Closer look"
   },
   "Ran early*": {
-   "say": "Rounds that started early because something moved fast.",
-   "term": "The agent's rounds"
+   "say": "Closer looks that started early because something moved fast.",
+   "term": "Closer look"
   },
   "* fix proposed": {
-   "say": "This round led to a fix in Squads.",
+   "say": "This closer look led to a fix in Squads.",
    "term": "Fix to sign"
   },
   "Later today": {
-   "say": "Rounds still to come today.",
-   "term": "The agent's rounds"
+   "say": "Closer looks still to come today.",
+   "term": "Closer look"
   },
   "Next *": {
-   "say": "When the next round is due.",
-   "term": "The agent's rounds"
+   "say": "When the next closer look is due.",
+   "term": "Closer look"
   },
   "early": {
-   "say": "This round started early.",
-   "term": "The agent's rounds"
+   "say": "This closer look started early.",
+   "term": "Closer look"
   },
-  "* round": {
-   "say": "One of today's rounds. Select it to read what it found.",
-   "term": "The agent's rounds"
+  "* closer look": {
+   "say": "One of today's closer looks. Select it to read what it found.",
+   "term": "Closer look"
   },
-  "Rounds": {
-   "say": "All the rounds in this range.",
-   "term": "The agent's rounds"
+  "Closer looks": {
+   "say": "All the closer looks in this range.",
+   "term": "Closer look"
   },
   "Found something new": {
-   "say": "Rounds that changed what the agent thinks about a token.",
-   "term": "The agent's rounds"
+   "say": "Closer looks that changed what the agent thinks about a token.",
+   "term": "Closer look"
   },
   "Regular": {
-   "say": "Rounds that ran on time.",
-   "term": "The agent's rounds"
+   "say": "Closer looks that ran on time.",
+   "term": "Closer look"
   },
-  "* rounds, * new": {
-   "say": "That day's rounds, and how many found something new.",
-   "term": "The agent's rounds"
+  "* closer looks, * new": {
+   "say": "That day's closer looks, and how many found something new.",
+   "term": "Closer look"
   },
   "* early": {
-   "say": "Rounds that day that started early.",
-   "term": "The agent's rounds"
+   "say": "Closer looks that day that started early.",
+   "term": "Closer look"
   }
  },
  "account": {
@@ -1144,7 +1145,7 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "term": "Signature"
   },
   "Where the data comes from": {
-   "say": "Solana for your treasury and signers; CoinGecko for prices, liquidity and holders."
+   "say": "Solana for your treasury and signers; CoinGecko for prices, trading and holders."
   },
   "Words you will see": {
    "say": "The few words the app uses, in plain terms."

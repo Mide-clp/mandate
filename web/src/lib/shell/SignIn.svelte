@@ -24,7 +24,7 @@
   const st = $derived(app.signin.state);
   const set = (s: typeof app.signin.state) => (app.signin = { open: true, state: s });
 
-  const titles: Record<string, string> = { choose: 'Sign in with a wallet', connecting: 'Sign in with a wallet', waiting: 'Sign the message', signed: 'You are signed in', refused: 'Not signed in', none: 'No wallet found', expired: 'The message expired', failed: 'Not signed in' };
+  const titles: Record<string, string> = { choose: 'Sign in with a Solana wallet', connecting: 'Sign in with a Solana wallet', waiting: 'Sign the message', signed: 'You are signed in', refused: 'Not signed in', none: 'Sign in with a Solana wallet', expired: 'The message expired', failed: 'Not signed in' };
   const teams = $derived((app.me?.teams ?? []).filter((t) => !t.is_demo));
   const list = $derived.by(() => {
     const found = wallets ?? [];
@@ -116,9 +116,9 @@
   const demoHref = $derived(app.demoId ? `/t/${app.demoId}` : '/');
 </script>
 
-<Dialog kicker="Sign in" title={titles[st]} onclose={close}>
+<Dialog title={titles[st]} onclose={close}>
   {#if st === 'choose' || st === 'connecting'}
-    <p class="say">Choose the wallet that is a member of your team's Squads multisig. Mandate never asks for a private key.</p>
+    <p class="say">Choose the wallet that is a member of your team's Squads. You sign a message, not a transaction. No key, no fee.</p>
     <div class="wl">
       {#each list as row (row.name)}
         <button class="btn alt" disabled={!row.w || st === 'connecting'} onclick={() => row.w && start(row.w)}>
@@ -127,7 +127,7 @@
         </button>
       {/each}
     </div>
-    {#if app.demoId}<p class="faint small">No wallet? <a href={demoHref} onclick={(e) => (e.preventDefault(), go(demoHref))}>Open the demo team</a>. It needs none.</p>{/if}
+    {#if app.demoId}<p class="faint small">No wallet? <a href={demoHref} onclick={(e) => (e.preventDefault(), go(demoHref))}>Open the example team</a>. It needs none.</p>{/if}
   {:else if st === 'waiting' && nonce}
     <p class="say">Your wallet is showing this message. Read it there, then sign.</p>
     <pre class="hash sigmsg">{nonce.message}</pre>
@@ -138,10 +138,10 @@
     <Signature label={short(address || app.wallet)} state="signed" time="now" animate />
   {:else if st === 'refused'}
     <p class="say">The wallet refused to sign. Nothing happened and nothing was stored.</p>
-    <p class="muted">You can try again, or look around the demo team without a wallet.</p>
+    <p class="muted">You can try again, or look around the example team without a wallet.</p>
   {:else if st === 'none'}
     <p class="say">No Solana wallet was found in this browser.</p>
-    <p class="muted">Mandate works with Phantom, Solflare and Backpack. The demo team needs no wallet.</p>
+    <p class="muted">Mandate works with Phantom, Solflare and Backpack. The example team needs no wallet. You sign a message, not a transaction. No key, no fee.</p>
   {:else if st === 'expired'}
     <p class="say">The message expired before it was signed.</p>
     <p class="muted">Messages last {plural(minutes, 'minute', 'minutes')} so an old one cannot be reused. Ask for a new one.</p>
@@ -161,13 +161,13 @@
         <button class="btn alt" onclick={() => go('/#connect')}>Connect another Squads</button>
       {:else}
         <button class="btn" onclick={() => go('/#connect')}>Connect your Squads</button>
-        {#if app.demoId}<button class="btn alt" onclick={() => go(demoHref)}>Open the demo team</button>{/if}
+        {#if app.demoId}<button class="btn alt" onclick={() => go(demoHref)}>Open the example team</button>{/if}
       {/if}
     {:else if st === 'refused' || st === 'failed'}
       <button class="btn" onclick={() => set('choose')}>Try again</button>
-      {#if app.demoId}<button class="btn alt" onclick={() => go(demoHref)}>Open the demo team</button>{:else}<button class="btn alt" onclick={close}>Close</button>{/if}
+      {#if app.demoId}<button class="btn alt" onclick={() => go(demoHref)}>Open the example team</button>{:else}<button class="btn alt" onclick={close}>Close</button>{/if}
     {:else if st === 'none'}
-      {#if app.demoId}<button class="btn" onclick={() => go(demoHref)}>Open the demo team</button>{/if}
+      {#if app.demoId}<button class="btn" onclick={() => go(demoHref)}>Open the example team</button>{/if}
       <button class="btn alt" onclick={close}>Close</button>
     {:else if st === 'expired'}
       <button class="btn" onclick={again}>Make a new message</button>

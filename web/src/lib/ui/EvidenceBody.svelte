@@ -9,7 +9,7 @@
   let { ev, team }: { ev: Evidence; team: number } = $props();
   let stored = $state<{ hash: string; path: string | null } | null>(null);
   const f = $derived(ev.fact);
-  const label = (s: string) => plain(s).replace(/^Vault total$/, 'Treasury total').replace(/priced vault/g, 'priced treasury');
+  const label = (s: string) => plain(s).replace(/^Vault total$/, 'Treasury total').replace(/priced (vault|treasury)/g, 'treasury').replace(/^Largest position$/, "Biggest token's share");
 </script>
 
 {#if ev.error}<p class="say">{ev.error}</p>
@@ -40,11 +40,11 @@
       </dl>
     </div>
     <div class="row">
-      {#if f.response_hash}<button class="btn alt sm" onclick={() => (stored = { hash: f.response_hash!, path: f.json_path })}><Icon name="look" />Open the stored answer</button>{:else}<span></span>{/if}
+      {#if f.response_hash}<button class="btn alt sm" onclick={() => (stored = { hash: f.response_hash!, path: f.json_path })}><Icon name="look" />See what the source said</button>{:else}<span></span>{/if}
       {#if f.source === 'coingecko'}<span class="faint small">Data by CoinGecko API</span>{/if}
     </div>
   {:else}
-    <p class="faint small">Worked out by code from the figures above. Each one opens its own source.</p>
+    <p class="faint small">Worked out from the figures above. Select one to see where it came from.</p>
   {/if}
 {/if}
 {#if stored}<StoredAnswer {team} hash={stored.hash} path={stored.path} onclose={() => (stored = null)} />{/if}

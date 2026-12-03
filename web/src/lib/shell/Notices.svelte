@@ -5,7 +5,7 @@
   import { getTeam } from '$lib/state/team.svelte';
   import type { Kill } from '$lib/types';
   import Banner from '$lib/ui/Banner.svelte';
-  import { hhmm, short } from '$lib/format';
+  import { hhmm, short, longDay } from '$lib/format';
   import { ApiError } from '$lib/api';
   let { kill = null }: { kill?: Kill | null } = $props();
   const team = getTeam();
@@ -25,17 +25,17 @@
   <Banner icon="pause"><b>Checks are paused for everyone</b> since {hhmm(k.at)} by the people who run Mandate. Signers can still act in Squads.</Banner>
 {:else if k?.killed}
   <Banner kind="stop" icon="stop">
-    <b>Stopped</b> by {who(k.by)} at {hhmm(k.at)}. Checks, reviews, investigations and proposals are all off. Signers can still act in Squads.{#if err} {err}{/if}
+    <b>Stopped</b> by {who(k.by)} at {hhmm(k.at)}. Checks, closer looks, looking into problems and proposing fixes are all off. Signers can still act in Squads.{#if err} {err}{/if}
     {#snippet action()}{#if team?.canWrite}<button class="btn sm alt" onclick={resume}>Resume</button>{:else}<span></span>{/if}{/snippet}
   </Banner>
 {/if}
 {#if app.recorded && app.mode?.data_label === 'synthetic'}
-  <Banner kind="demo" icon="eye"><b>Example data.</b> This copy of Mandate is showing a made-up team. Nothing here is live.</Banner>
+  <Banner kind="demo" icon="eye"><b>Sample data.</b> This is a made-up example team. Nothing here is live.</Banner>
 {:else if app.recorded}
-  <Banner kind="demo" icon="eye"><b>Recorded data.</b> {app.mode?.recorded_on ? `This copy of Mandate is showing a team recorded on ${app.mode.recorded_on}.` : 'This copy of Mandate is showing a recorded team.'} Nothing here is live.</Banner>
+  <Banner kind="demo" icon="eye"><b>Sample data.</b> {app.mode?.recorded_on ? `This is an example team, recorded on ${longDay(app.mode.recorded_on)}.` : 'This is an example team.'} Nothing here is live.</Banner>
 {:else if team?.isDemo && !team.canWrite}
   <Banner kind="demo" icon="eye">
-    Recorded demo team. Nothing here is live and nothing can be changed.
+    <b>Sample data.</b> This is an example team. Nothing here is live and nothing can be changed.
     {#snippet action()}<button class="btn sm" onclick={() => app.openSignIn()}>Sign in to use it for your team</button>{/snippet}
   </Banner>
 {/if}

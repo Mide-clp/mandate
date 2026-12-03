@@ -1,6 +1,7 @@
 import type { GlyphName } from '$lib/ui/glyphs';
 
 // The team's navigation: five primary places, then More. Routes are relative to /t/{team}.
+// How it works (/guide) is left out of every menu until it is built (product review 1, finding 2).
 export type NavItem = { id: string; label: string; path: string; icon: GlyphName };
 export const NAV: NavItem[] = [
   { id: 'home', label: 'Home', path: '', icon: 'sheet' },
@@ -11,7 +12,6 @@ export const NAV: NavItem[] = [
 ];
 export const MORE: NavItem[] = [
   { id: 'reviews', label: "The agent's rounds", path: '/reviews', icon: 'roll' },
-  { id: 'guide', label: 'How it works', path: '/guide', icon: 'book' },
   { id: 'account', label: 'Account', path: '/account', icon: 'person' }
 ];
 

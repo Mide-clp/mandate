@@ -1,5 +1,6 @@
 // Finding a help sentence for a label, the way the prototype's m.js does: the page's own key first, then the common
 // one; exact keys before keys with * (which match live figures). The sentences live in help.ts, never here.
+import { voiced, HELP_REPLACED } from './helpVoice';
 import { help, helpPages, glossary, helpUi, type HelpItem } from './help';
 
 const rx = new Map<string, RegExp>();
@@ -16,7 +17,11 @@ function find(map: Record<string, HelpItem> | undefined, text: string): HelpItem
 }
 export function helpFor(pg: string, text: string): HelpItem | null {
   const t = text.replace(/\s+/g, ' ').trim();
-  return (helpPages[pg]?.[t] ?? help[t] ?? find(helpPages[pg], t) ?? find(help, t)) || null;
+  // review 1 and PRODUCT-VOICE come first (helpVoice.ts); an empty replacement means no mark
+  const over = HELP_REPLACED[`${pg}:${t}`] ?? HELP_REPLACED[t];
+  if (over !== undefined) return over ? { say: over } : null;
+  const e = (helpPages[pg]?.[t] ?? help[t] ?? find(helpPages[pg], t) ?? find(help, t)) || null;
+  return e ? { say: voiced('', e.say), term: GUIDE_LINKED ? e.term : undefined } : null;
 }
 /** The prototype page a route reads its help from. */
 export function helpPage(routeId: string | null): string {
@@ -27,16 +32,23 @@ export function helpPage(routeId: string | null): string {
   if (r.endsWith('/cases/[id]')) return 'case';
   return r.split('/').pop() ?? 'index';
 }
+/** Whether How it works is linked from the app. Off until slice 3 builds it. */
+export const GUIDE_LINKED = false;
 /** Everything setHelp and setGlossary need, from the copy file. Page entries are keyed "page:label". */
 export function helpSetup() {
   const entries: Record<string, { text: string; term?: string }> = {};
-  for (const [k, v] of Object.entries(help)) entries[k] = { text: v.say, term: v.term };
-  for (const [pg, m] of Object.entries(helpPages)) for (const [k, v] of Object.entries(m)) entries[`${pg}:${k}`] = { text: v.say, term: v.term };
+  // No link to All terms while How it works is unlinked (product review 1, finding 2): an entry without a term has none.
+  const term = (t: string | undefined) => (GUIDE_LINKED ? t : undefined);
+  for (const [k, v] of Object.entries(help)) entries[k] = { text: voiced(k, v.say), term: term(v.term) };
+  for (const [pg, m] of Object.entries(helpPages)) for (const [k, v] of Object.entries(m)) entries[`${pg}:${k}`] = { text: voiced(`${pg}:${k}`, v.say), term: term(v.term) };
+  // entries the copy file does not have yet, from the review (see helpVoice.ts)
+  for (const [k, t] of Object.entries(HELP_REPLACED)) if (!(k in entries) && t) entries[k] = { text: t };
+  for (const k of Object.keys(entries)) if (!entries[k].text) delete entries[k];
   return {
     entries,
     options: {
       markLabel: (label: string) => `${helpUi.about} ${label}`,
-      moreLabel: (term: string) => `${helpUi.glossary} ${term}`,
+      moreLabel: (term: string) => `All terms: ${term}`, // PRODUCT-VOICE names the list "All terms"
       termHref: (slug: string) => `/guide#w-${slug}`
     },
     glossary: glossary.map((g) => ({ term: g.term, def: g.def }))

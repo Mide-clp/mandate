@@ -1,9 +1,26 @@
 // How Mandate prints numbers, money, times and addresses. Times are UTC, as the core writes them.
 
-export const usd = (n: number | null | undefined) => (n == null ? '' : '$' + Math.round(n).toLocaleString('en-US'));
-export const usd2 = (n: number | null | undefined) => (n == null ? '' : '$' + n.toFixed(2));
+// Precision by size (PRODUCT-VOICE): $1.2 million from a million, whole dollars from $100, cents below.
+const MINUS = String.fromCharCode(0x2212);
+const money = (n: number) => {
+  const a = Math.abs(n), sign = n < 0 ? MINUS : '';
+  if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(1)} million`;
+  if (a >= 100) return `${sign}$${Math.round(a).toLocaleString('en-US')}`;
+  return `${sign}$${a.toFixed(2)}`;
+};
+/** Money in the size's precision: $1.2 million, $1,227, $21.92. */
+export const usd = (n: number | null | undefined) => (n == null ? '' : money(n));
+/** The same rule; kept as a name for small costs such as AI time. */
+export const usd2 = usd;
 export const num = (n: number | null | undefined) => (n == null ? '' : Math.round(n).toLocaleString('en-US'));
-export const pct = (share: number | null | undefined, digits = 1) => (share == null ? '' : (share * 100).toFixed(digits) + '%');
+/** A share as a percent: `digits` decimals from 1% (1 by default), 2 under 1%, "under 0.01%" below that. */
+export const pct = (share: number | null | undefined, digits = 1) => {
+  if (share == null) return '';
+  const p = share * 100, a = Math.abs(p), sign = p < 0 ? MINUS : '';
+  if (a === 0) return '0%';
+  if (a < 0.01) return 'under 0.01%';
+  return sign + a.toFixed(a < 1 ? Math.max(2, digits) : digits) + '%';
+};
 
 /** An address in its short form, Abc1...xYz2. The full form is never printed in the interface. */
 export const short = (a: string | null | undefined) => (!a ? '' : a.length <= 11 ? a : a.slice(0, 4) + '...' + a.slice(-4));
@@ -15,16 +32,43 @@ export const hhmm = (iso: string | Date | null | undefined) => {
   const t = d(iso);
   return String(t.getUTCHours()).padStart(2, '0') + ':' + String(t.getUTCMinutes()).padStart(2, '0');
 };
+/** "3 Dec 2026", the date as tables print it (PRODUCT-VOICE). */
 export const day = (iso: string | Date | null | undefined) => {
   if (!iso) return '';
   const t = d(iso);
-  return t.getUTCDate() + ' ' + MONTHS[t.getUTCMonth()];
+  return t.getUTCDate() + ' ' + MONTHS[t.getUTCMonth()] + ' ' + t.getUTCFullYear();
 };
-/** "14:06" today, else "3 Dec 14:06". */
+const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** "3 December 2026", the date as sentences print it. A date already in words passes through. */
+export const longDay = (iso: string | Date | null | undefined) => {
+  if (!iso) return '';
+  if (typeof iso === 'string' && !/^\d{4}-\d{2}-\d{2}/.test(iso)) return iso;
+  const t = d(iso);
+  return t.getUTCDate() + ' ' + LONG[t.getUTCMonth()] + ' ' + t.getUTCFullYear();
+};
+
+/** On sample data a time never says "today": the day it was recorded is printed instead (review 1, row 39). */
+let sample = false;
+export const setSample = (on: boolean) => (sample = on);
+const isToday = (t: Date, now = new Date()) => !sample && t.toISOString().slice(0, 10) === now.toISOString().slice(0, 10);
+/** "04:53 today" on live data, else "04:53 on 3 Dec 2026". */
+export const atTime = (iso: string | Date | null | undefined, onSample = sample) => {
+  if (!iso) return '';
+  const t = d(iso);
+  return !onSample && isToday(t) ? `${hhmm(t)} today` : `${hhmm(t)} on ${day(t)}`;
+};
+/** "14:06" today on live data, else "3 Dec 2026, 14:06". */
 export const when = (iso: string | Date | null | undefined, now = new Date()) => {
   if (!iso) return '';
   const t = d(iso);
-  return t.toISOString().slice(0, 10) === now.toISOString().slice(0, 10) ? hhmm(t) : day(t) + ' ' + hhmm(t);
+  return isToday(t, now) ? hhmm(t) : day(t) + ', ' + hhmm(t);
+};
+
+/** A figure rounded to 3 significant figures, for "about" (review 1, row 81): 156,148 is 156,000. */
+export const sig3 = (n: number) => {
+  if (n === 0) return 0;
+  const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.abs(n))) - 2));
+  return Math.round(n / p) * p;
 };
 
 export const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
@@ -53,4 +97,4 @@ export const hms = (iso: string | Date | null | undefined) => {
 export const price = (v: number | null | undefined) => (v == null ? '' : '$' + (v >= 10 ? v.toFixed(2) : v >= 0.5 ? v.toFixed(4) : v.toFixed(5)));
 
 /** Where a fact came from, in words. */
-export const sourceName: Record<string, string> = { coingecko: 'CoinGecko API', solana_rpc: 'Solana', jupiter: 'Jupiter', derived: 'Worked out by code', declared: 'Team setting' };
+export const sourceName: Record<string, string> = { coingecko: 'CoinGecko API', solana_rpc: 'Solana', jupiter: 'Jupiter', derived: 'Worked out by Mandate', declared: 'Team setting' };

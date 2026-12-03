@@ -5,7 +5,7 @@
   import { NAV, current } from './nav';
   let { team }: { team: number } = $props();
   const cur = $derived(current(page.url.pathname));
-  const more = $derived(['more', 'controls', 'reviews', 'guide', 'account'].includes(cur));
+  const more = $derived(['more', 'controls', 'reviews', 'account'].includes(cur));
 </script>
 
 <nav class="tabbar" aria-label="This team">

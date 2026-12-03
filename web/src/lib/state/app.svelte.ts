@@ -1,6 +1,7 @@
 // App-wide state: who is signed in (/api/me), the service's mode (/api/mode), the theme, and the sign-in dialog.
 import { api } from '$lib/api';
 import type { Me, Mode } from '$lib/types';
+import { setSample } from '$lib/format';
 
 export type Theme = 'day' | 'night';
 export type SignInState = 'choose' | 'connecting' | 'waiting' | 'signed' | 'refused' | 'none' | 'expired' | 'failed';
@@ -42,7 +43,10 @@ class AppState {
       this.me = me.value;
       if (me.value.team?.is_demo) this.demoId = me.value.team.id;
     }
-    if (mode.status === 'fulfilled') this.mode = mode.value;
+    if (mode.status === 'fulfilled') {
+      this.mode = mode.value;
+      setSample(mode.value.mode === 'replay');
+    }
     this.loaded = true;
   }
 

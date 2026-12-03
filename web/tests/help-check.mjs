@@ -39,9 +39,9 @@ const settle = (p, ms = 300) => p.waitForTimeout(ms);
   const bt = await bubble(p); ok('badge explains itself', !!bt, bt ? JSON.stringify(bt.text.slice(0, 50)) : '');
   const bb = await badge.boundingBox(); ok('badge bubble beside, not over, the badge', bt && ov(bt, { left: bb.x, right: bb.x + bb.width, top: bb.y, bottom: bb.y + bb.height }) === 0);
   ok('a badge click does not open its row', p.url() === url0 && !(await p.$('aside.panel, .sheet-panel[open]')), '');
-  // a mark with a glossary word links to the Guide's entry
+  // How it works is not linked until it is built (review 1, finding 2): no bubble links to it
   await p.locator('[role="columnheader"] button[aria-label="What this means: Rule"]').hover(); await settle(p);
-  const g = await bubble(p); ok('links to the glossary', g && /^\/guide#w-/.test(g.link ?? ''), g?.link ?? '');
+  const g = await bubble(p); ok('no link to the unbuilt Guide', g && g.link === null, g?.link ?? '');
   await ctx.close();
 }
 {

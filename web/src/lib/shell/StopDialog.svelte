@@ -20,7 +20,7 @@
 </script>
 
 <Dialog kicker="Stop everything" title="Stop the agent for {team.name}?" {onclose}>
-  <p class="say">Checks, reviews, investigations and proposals all stop now. Running work is cut off. Proposals already filed stay in Squads, where signers can still approve or reject them.</p>
+  <p class="say">Checks, closer looks, looking into problems and proposing fixes all stop now. Work under way is cut off. Fixes already proposed stay in Squads, where signers can still approve or reject them.</p>
   <p class="muted">Any member can resume. Everyone on the team gets a message naming who stopped it.</p>
   {#if err}<p role="alert" style="color:var(--stamp)">{err}</p>{/if}
   {#snippet actions()}
