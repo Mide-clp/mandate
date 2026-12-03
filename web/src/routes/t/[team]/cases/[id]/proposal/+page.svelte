@@ -75,7 +75,7 @@
       case 'rejected': return ['Rejected. Nothing was sold.', plain(prop?.sentence)];
       case 'expired': return ['Expired. Nothing was sold.', plain(prop?.sentence)];
       case 'guard_failed': return ['Not proposed: a safety check failed.', failed ? plain(failed.sentence) : plain(prop?.sentence)];
-      case 'not_filed': return [`Not proposed: ${(plain(prop?.not_filed_reason) || 'Mandate chose this fix but did not propose it.').replace(/^./, (c) => c.toLowerCase())}`, `Mandate chose this fix: ${fixLine.charAt(0).toLowerCase()}${fixLine.slice(1)} Nothing was signed or moved.`];
+      case 'not_filed': return [`Not proposed: ${(plain(prop?.not_filed_reason) || 'Mandate chose this fix but did not propose it.').replace(/^./, (c) => c.toLowerCase())}`, `Mandate chose this fix: ${fixLine.charAt(0).toLowerCase()}${fixLine.slice(1).replace(/\.$/, '')}. Nothing was signed or moved.`];
       case 'cancelled': return ['Cancelled before it was proposed.', plain(prop?.sentence)];
       default: return [fixLine, plain(prop?.sentence ?? r.sentence)];
     }
@@ -93,7 +93,7 @@
   const tools = $derived<Tool[]>([
     { id: 'about', label: aboutTitle, key: 'B', icon: 'look', show: !!fix, pressed: about && !check, onclick: () => { check = 0; about = !about; } },
     { id: 'checks', label: 'Safety checks', key: 'G', icon: 'check', show: true, pressed: tab === 'checks', onclick: () => (tab = tab === 'checks' ? 'slip' : 'checks') },
-    { id: 'squads', label: 'Open in Squads', key: 'O', icon: 'out', show: true, disabled: !squadsUrl, onclick: () => squadsUrl && window.open(squadsUrl, '_blank', 'noopener') }
+    { id: 'squads', label: 'Open in Squads', key: 'O', icon: 'out', show: !!squadsUrl, onclick: () => squadsUrl && window.open(squadsUrl, '_blank', 'noopener') }
   ]);
   function onkey(e: KeyboardEvent) {
     if ((e.key === 'j' || e.key === 'k') && checks.length) {
