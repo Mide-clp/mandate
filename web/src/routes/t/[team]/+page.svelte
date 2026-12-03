@@ -219,7 +219,7 @@
       <div class="fx-r">
         {#if fix}
           {#if isOpen(fix)}<div class="fx-k pen"><Icon name="pen" /><span>Fix to sign</span></div>
-          {:else}<div class="fx-k ink"><Icon name="sheet" /><span>{fix.status === 'not_filed' ? 'Not proposed yet' : 'Fix to sign'}</span></div>{/if}
+          {:else}<div class="fx-k ink"><Icon name="sheet" /><span>{fix.status === 'not_filed' || !fix.status ? 'Not proposed yet' : 'The fix'}</span></div>{/if}
           <p class="fx-big">{sends(fix)}<br /><span class="muted">{gets(fix)}</span></p>
           {#if isOpen(fix)}<div class="fx-s"><Seats signed={fix.approvals} need={fix.threshold} /><span><b>{fix.approvals} of {fix.threshold}</b> signatures.{#if fix.expires} Expires {when(fix.expires)}.{/if}</span></div>
           {:else if fix.status === 'not_filed'}<p class="fx-s faint">Not proposed. {plain(fix.notFiled) || ''}</p>

@@ -8,4 +8,4 @@
   const parts = $derived(plain(text).split(/(\{fact:\d+\})/g).filter(Boolean));
 </script>
 
-{#each parts as p, i (i)}{@const m = p.match(/^\{fact:(\d+)\}$/)}{#if m}<span class="nw"><Fig id={+m[1]} text={facts[m[1]]?.display ?? 'a stored figure'} /></span>{:else}{p}{/if}{/each}
+{#each parts as p, i (i)}{@const m = p.match(/^\{fact:(\d+)\}$/)}{#if m}<span class="nw"><Fig id={+m[1]} text={facts[m[1]]?.display ?? 'a figure Mandate kept'} /></span>{:else}{p}{/if}{/each}

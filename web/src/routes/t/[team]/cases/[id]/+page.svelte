@@ -95,8 +95,7 @@
   // The sales weighed by what they are, never by letter (HANDOFF, Product review 1): the sale down to the limit,
   // the largest one the agent's limits allow, half of that, and doing nothing.
   function planName(p: Plan): string {
-    const named = (p as Plan & { name?: string }).name;
-    if (named) return named;
+    // the API's plan name ("Full sale") gives way to the designer's words for the same sale
     const ps = r?.plans ?? [], i = ps.findIndex((x) => x.id === p.id);
     if (i <= 0) return p.restores_line ? 'Sell down to the limit' : 'Sell all it takes';
     if (i === ps.length - 1 && Math.abs(p.sell_usd * 2 - ps[i - 1].sell_usd) < 1) return 'Half of that';
@@ -170,7 +169,7 @@
       {#if st === 'done' && line && plan}
         <ul class="reasons">
           <li><b>{plan.sell_symbol} is {#if shareFact}<Fig id={shareFact.id} text={pct(line.reading?.value)} />{:else}{pct(line.reading?.value)}{/if} of your treasury.</b> Your limit is {limitTxt}{line.consecutive_checks > 1 ? `, and it has been over it on ${line.consecutive_checks} checks in a row` : ''}.</li>
-          {#if plan.pool_share != null}<li><b>The market can take this sale.</b> It is {pct(plan.pool_share)} of what the deepest pool holds{#if depthFact} (<Fig id={depthFact.id} text={depthFact.display} />){/if}{plan.price_impact_pct != null ? `, and the sale itself would push the price down about ${pct(plan.price_impact_pct / 100)}` : ''}.</li>{/if}
+          {#if plan.pool_share != null}<li><b>The market can take this sale.</b> It is {pct(plan.pool_share)} of what the deepest pool holds{#if depthFact}{' ('}<Fig id={depthFact.id} text={depthFact.display} />){/if}{plan.price_impact_pct != null ? `, and the sale itself would push the price down about ${pct(plan.price_impact_pct / 100)}` : ''}.</li>{/if}
           <li><b>Selling {num(plan.sell_amount)} {plan.sell_symbol} brings it to {pct(plan.reading_after)}.</b> {plan.restores_line ? 'Inside your limit.' : `Still above your limit: this is step ${plan.step ?? 1} of ${plan.steps}, one fix at a time.`}</li>
         </ul>
       {:else}<p>{isDone ? "What stopped a fix is in the agent's note below." : 'No reasons yet. They appear here once Mandate has looked into it.'}</p>{/if}

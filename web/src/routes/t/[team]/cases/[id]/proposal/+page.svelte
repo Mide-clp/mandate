@@ -83,11 +83,15 @@
 
   let tab = $state('slip');
   let check = $state(0);
+  const aboutTitle = $derived(['not_filed', 'cancelled', 'guard_failed'].includes(status ?? '') ? 'What was planned' : ['executed', 'rejected', 'expired'].includes(status ?? '') ? 'What was asked' : 'Before you approve or reject');
   let width = $state(800);
   const W = $derived(Math.max(240, Math.min(780, width)));
   const baw = $derived(Math.max(140, W - (width >= 700 ? 140 : 108)));
-  const panelKey = $derived(check ? 'c' + check : null);
+  // the panel: one safety check, or "Before you approve or reject" (HANDOFF, Product review 1); closed until chosen
+  let about = $state(false);
+  const panelKey = $derived(check ? 'c' + check : about ? 'about' : null);
   const tools = $derived<Tool[]>([
+    { id: 'about', label: aboutTitle, key: 'B', icon: 'look', show: !!fix, pressed: about && !check, onclick: () => { check = 0; about = !about; } },
     { id: 'checks', label: 'Safety checks', key: 'G', icon: 'check', show: true, pressed: tab === 'checks', onclick: () => (tab = tab === 'checks' ? 'slip' : 'checks') },
     { id: 'squads', label: 'Open in Squads', key: 'O', icon: 'out', show: true, disabled: !squadsUrl, onclick: () => squadsUrl && window.open(squadsUrl, '_blank', 'noopener') }
   ]);
@@ -103,7 +107,7 @@
   const bx = (val: number) => (Math.min(val, scale) / scale) * baw;
 </script>
 
-<Screen title={line ? `Fix to sign · ${problemTitle(line, fix?.sell)}` : 'Fix to sign'} verdict={v[0]} sub={v[1]} {panelKey} panelTitle={check ? `Safety check ${check} of ${checks.length}` : ''} panel={panelKey ? panelBody : undefined} onclose={() => (check = 0)}>
+<Screen title={line ? `Fix to sign · ${problemTitle(line, fix?.sell)}` : 'Fix to sign'} verdict={v[0]} sub={v[1]} {panelKey} panelTitle={check ? `Safety check ${check} of ${checks.length}` : aboutTitle} panel={panelKey ? panelBody : undefined} onclose={() => { check = 0; about = false; }}>
   {#snippet acts()}
     {#if open && fix}
       {#if !app.signedIn}<button class="btn" onclick={() => app.openSignIn()}><Icon name="wallet" />Sign in to do this for your team</button>
@@ -205,11 +209,16 @@
 
 {#snippet panelBody()}
   {@const c = checks.find((x) => x.n === check)}
-  {#if c}
+  {#if !c && about && fix}
+    <p class="say">{fixLine}</p>
+    <div><div class="lab">Safety checks</div><div style="display:grid;gap:4px;margin-top:6px">{#each checks as k (k.n)}<button class="btn alt sm" style="justify-content:space-between" onclick={() => (check = k.n)}><span>{CHECK_NAME[k.step] ?? plain(k.label)}</span><span class="faint">{k.ok === true ? 'Passed' : k.ok === false ? 'Failed' : 'Not run'}</span></button>{/each}</div></div>
+    <dl class="kv">{#if fix.sellUsd != null}<dt>Sale, in dollars</dt><dd>about {usd(sig3(fix.sellUsd))}</dd>{/if}<dt>Agent's cost to work it out</dt><dd>{usd2(r?.cost_usd ?? 0)}</dd><dt>Proposed in Squads</dt><dd>{filed && filedAt ? hhmm(filedAt) : 'Not proposed'}</dd></dl>
+    {#if r}<a class="link" href="/t/{team.id}/cases/{r.id}">Why the agent proposes this</a>{/if}
+  {:else if c}
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px">{CHECK_NAME[c.step] ?? plain(c.label)}</b><StatusPill text={c.ok === true ? 'Passed' : c.ok === false ? 'Failed' : 'Not run'} kind={c.ok === true ? 'ok' : c.ok === false ? '' : 'ink'} /></div>
     <p class="say">{c.ok == null ? 'The checks run in order just before a fix is proposed, and stop at the first that fails. This one has not run.' : plain(c.sentence)}</p>
     {#if c.reason}<p class="muted">{plain(c.reason)}</p>{/if}
-    {#if c.fact_ids.length}<div><div class="lab">What it compared</div><dl class="kv" style="margin-top:4px">{#each c.fact_ids as fid (fid)}<dt>{facts[String(fid)]?.label ?? 'A stored figure'}</dt><dd><Fig id={fid} text={facts[String(fid)]?.display ?? 'Open'} /></dd>{/each}</dl></div>{/if}
+    {#if c.fact_ids.length}<div><div class="lab">What it compared</div><dl class="kv" style="margin-top:4px">{#each c.fact_ids as fid (fid)}<dt>{facts[String(fid)]?.label ?? 'A figure Mandate kept'}</dt><dd><Fig id={fid} text={facts[String(fid)]?.display ?? 'Open'} /></dd>{/each}</dl></div>{/if}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt sm" onclick={() => { check = 0; tab = 'checks'; }}>All four checks</button></div>
   {/if}
 {/snippet}
