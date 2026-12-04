@@ -16,7 +16,7 @@
   import Help from '$lib/ui/Help.svelte';
   import FourLines from '$lib/checkup/FourLines.svelte';
   import { day, hhmm } from '$lib/format';
-  import { COIN_PAGE, follow, keep, pastedHref, pastedKind, sampleAddresses, ticker, startCheckup, type CheckupView, type Part } from '$lib/checkup';
+  import { COIN_PAGE, SAMPLE_ONLY, follow, keep, pastedHref, pastedKind, readsAddresses, sampleAddresses, ticker, startCheckup, type CheckupView, type Part } from '$lib/checkup';
 
   let kill = $state<Kill | null>(null);
   let addr = $state('');
@@ -52,7 +52,7 @@
     if (!rep) return '';
     const n = rep.verdict.need_work, all = ps.length;
     if (!n) return 'Sample check-up: nothing needs work.';
-    return `Sample check-up: ${n} of ${all} parts ${n === 1 ? 'needs' : 'need'} work.${rep.verdict.fix_ready ? ` Mandate has a fix ready for ${n === 1 ? 'it' : 'one'}.` : ''}`;
+    return `Sample check-up: ${n} of ${all} parts ${n === 1 ? 'needs' : 'need'} work.${rep.verdict.fix_ready ? ' Mandate has a fix ready for the money.' : ''}`;
   });
   const stamp = $derived(rep ? `Sample data · ${rep.sample && rep.kind !== 'wallet' ? 'Example Co-op, ' : ''}${day(rep.as_of)}, ${hhmm(rep.as_of)} UTC` : '');
   const hrefOf = (p: Pick<Part, 'id'>) => keep(`/checkup/${sample?.id}#${p.id}`);
@@ -65,8 +65,11 @@
     if (kind === 'coin') return `A coin: ${ticker(v)}. You will see Mandate's view on it and the warning signs to look out for.`;
     if (kind === 'address') return 'That looks like an address. Mandate works out whether it is a Squads, a wallet or a coin, then opens the right page.';
     if (kind === 'bad') return 'Keep going. A Solana address is 32 to 44 letters and numbers.';
-    return "A Squads gets the full check-up. A wallet shows each token it holds and the warning signs to look out for. A coin name shows Mandate's view on that coin.";
+    // product review 2, N2: promise only what is built (no holdings page; the coin line waits for the coin page)
+    return COIN_PAGE ? "A coin name shows Mandate's view on that coin." : '';
   });
+  // N1: a copy with no Solana connection says so before anything is pasted
+  const live = $derived(readsAddresses(app.mode));
   let going = $state(false);
   async function submit(e: SubmitEvent) {
     e.preventDefault();
@@ -94,13 +97,14 @@
 <PublicFrame title="Mandate: check your Squads in a minute">
   <Screen title="Mandate, for teams on Squads" verdict="Find out what could hurt your team's treasury. It takes about a minute." sub="Paste your Squads or wallet address. You get four answers. Do enough people have to sign? Is too much in one token? How long will your stablecoins last? What would a bad market day cost you?" {kill} sample={false}>
     <form class="paste" novalidate aria-label="Check an address" onsubmit={submit}>
-      <label for="addr">Squads address, wallet address or coin name</label>
+      <label for="addr">{COIN_PAGE ? 'Squads address, wallet address or coin name' : 'A Squads or a wallet address'}</label>
       <div class="row">
-        <input id="addr" name="a" bind:this={field} bind:value={addr} autocomplete="off" spellcheck="false" placeholder="Paste an address, or type a coin name like JUP" aria-invalid={bad ? 'true' : undefined} aria-describedby={bad ? 'addr-hint addr-err' : 'addr-hint'} oninput={() => bad && (kind === 'coin' || kind === 'address') && (bad = false)} />
-        {#if bad}<p class="err" id="addr-err" role="alert"><Icon name="alert" />Mandate cannot find that. A Solana address is 32 to 44 letters and numbers. A coin name is short, like JUP. Check it was copied whole.</p>{/if}
+        <input id="addr" name="a" bind:this={field} bind:value={addr} autocomplete="off" spellcheck="false" placeholder={COIN_PAGE ? 'Paste an address, or type a coin name like JUP' : 'Paste an address'} aria-invalid={bad ? 'true' : undefined} aria-describedby={bad ? 'addr-hint addr-err' : 'addr-hint'} oninput={() => bad && (kind === 'coin' || kind === 'address') && (bad = false)} />
+        {#if bad}<p class="err" id="addr-err" role="alert"><Icon name="alert" />{COIN_PAGE ? 'Mandate cannot find that. A Solana address is 32 to 44 letters and numbers. A coin name is short, like JUP. Check it was copied whole.' : 'That is not a whole address. A Solana address is 32 to 44 letters and numbers.'}</p>{/if}
         <button class="btn lg" type="submit" disabled={going}><Icon name="look" />Check this address</button>
       </div>
-      <p class="hint" id="addr-hint" aria-live="polite">{hint}</p>
+      <!-- the error above says it once (review 2, row 19); with no Solana connection the field says so first (row 1 to 3) -->
+      <p class="hint" class:off={!live} id="addr-hint" aria-live="polite">{!live ? SAMPLE_ONLY.field : bad ? '' : hint}</p>
       {#if sq || wa || COIN_PAGE}<p class="or">No address to hand? {#if wa}<a href={checkHref(wa)}>See a sample wallet</a>{/if}{#if sq}<a href={checkHref(sq)}>See the sample Squads</a>{/if}{#if COIN_PAGE}<a href={keep('/coin/JUP')}>See JUP</a>{/if}</p>{/if}
       <p class="safe"><Icon name="shield" />Mandate only looks at what is public on Solana and CoinGecko. You do not sign in, and it never asks for a key.</p>
     </form>
@@ -155,6 +159,8 @@
   .paste .row .btn { grid-column: 2; grid-row: 1; }
   .paste .row .err { grid-column: 1; grid-row: 2; }
   .paste .hint { font-size: 13px; color: var(--ink-soft); margin: 0; }
+  .paste .hint:empty { display: none; }
+  .paste .hint.off { color: var(--ink); font-weight: 600; }
   .paste .err { color: var(--stamp); font-size: 14px; display: flex; gap: 6px; align-items: flex-start; }
   .paste .err :global(svg) { width: 15px; height: 15px; flex: none; margin-top: 3px; }
   .paste .or { font-size: 14px; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 4px 14px; }

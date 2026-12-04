@@ -249,6 +249,19 @@ export function sampleAddresses(mode: unknown): { squads: string | null; wallet:
   return { squads: s('sample_squads'), wallet: s('sample_wallet') };
 }
 
+/** False on a copy with no Solana connection (/api/mode's checkup.reads_addresses): it checks the sample only, and the
+ *  front door says so before anything is pasted. */
+export function readsAddresses(mode: unknown): boolean {
+  const c = (mode as { checkup?: Record<string, unknown> } | null)?.checkup;
+  return !c || c.reads_addresses !== false;
+}
+/** What a copy with no Solana connection says (product review 2, wording rows 1 to 3). */
+export const SAMPLE_ONLY = {
+  field: 'This copy shows the sample only. It cannot read other addresses.',
+  line: 'This copy of Mandate shows the sample only.',
+  sub: 'It has no connection to Solana, so it cannot read other addresses. Nothing was saved.',
+  button: 'See the sample Squads'
+};
 /** Reads a check-up until it is ready or could not finish, calling on() with each view. Returns a stop function. */
 export function follow(id: string, on: (v: CheckupView) => void, onError: (e: unknown) => void, read: (id: string) => Promise<CheckupView> = getCheckup): () => void {
   let stopped = false, timer: ReturnType<typeof setTimeout> | undefined;
