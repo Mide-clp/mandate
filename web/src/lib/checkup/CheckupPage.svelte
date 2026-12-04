@@ -23,7 +23,7 @@
   import { short } from '$lib/format';
   import {
     ApiError, READS, about, factsBase, fid, fixShown, follow, fv, getShared, isWallet, keep, limitWords, looksLikeAddress,
-    retryPart, sampleAddresses, share, startCheckup, stopSharing, type CheckupView, type Figure, type Part
+    retryPart, SAMPLE_ONLY, sampleAddresses, share, startCheckup, stopSharing, type CheckupView, type Figure, type Part
   } from '$lib/checkup';
 
   let { id = null, address = null, token = null }: { id?: string | null; address?: string | null; token?: string | null } = $props();
@@ -32,7 +32,7 @@
   const ev = new Evidence(token ? `/api/shares/${encodeURIComponent(token)}/` : factsBase(id ?? 'none'));
   setEvidence(ev);
 
-  type Err = { kind: 'failed' | 'notfound' | 'limit' | 'badinput' | 'nolink'; line: string; sub: string };
+  type Err = { kind: 'failed' | 'notfound' | 'limit' | 'badinput' | 'nolink' | 'sampleonly'; line: string; sub: string };
   let cu = $state<CheckupView | null>(null);
   let startErr = $state<Err | null>(null);
   let dialog = $state<'share' | 'unshare' | null>(null);
@@ -48,6 +48,8 @@
       const [first, ...rest] = e.sentence.split(/(?<=\.)\s+/);
       return { kind: 'limit', line: first, sub: rest.join(' ') };
     }
+    // product review 2, N1: a copy with no Solana connection says so, never that Solana did not answer
+    if (e instanceof ApiError && e.code === 'sample_only') return { kind: 'sampleonly', line: SAMPLE_ONLY.line, sub: SAMPLE_ONLY.sub };
     if (e instanceof ApiError && e.code === 'bad_address') return { kind: 'badinput', line: 'This is not a Solana address.', sub: e.sentence };
     if (e instanceof ApiError && (e.code === 'no_checkup' || e.code === 'no_share')) return { kind: 'nolink', line: 'This link does not open a check-up.', sub: 'The link may be cut short, or the person who made it stopped sharing. Check it was copied whole, or ask them for a new link.' };
     return { kind: 'failed', line: 'Mandate could not check this address just now.', sub: e instanceof ApiError ? e.sentence : 'Nothing was saved, and this try does not use up one of your check-ups for today. Try again in a minute.' };
@@ -202,16 +204,20 @@
 
 {#snippet actions()}
   {#if err}
-    {#if err.kind === 'failed' && addrNow}<button class="btn lg" disabled={!!busy} onclick={again}><Icon name="refresh" />Check it again</button>
-    {:else if err.kind === 'limit' && sq}<a class="btn lg" href={keep(`/checkup?a=${encodeURIComponent(sq)}`)}><Icon name="eye" />See the sample check-up</a>
+    {#if err.kind === 'sampleonly' && sq}<a class="btn lg" href={keep(`/checkup?a=${encodeURIComponent(sq)}`)}><Icon name="eye" />{SAMPLE_ONLY.button}</a>
+    {:else if err.kind === 'failed' && addrNow}<button class="btn lg" disabled={!!busy} onclick={again}><Icon name="refresh" />Check it again</button>{@render another()}
+    {:else if err.kind === 'limit' && sq}<a class="btn lg" href={keep(`/checkup?a=${encodeURIComponent(sq)}`)}><Icon name="eye" />See the sample check-up</a>{@render another()}
     {:else}<a class="btn lg" href={keep('/')}><Icon name="look" />Check another address</a>{/if}
   {:else if rep && shared}
     <a class="btn lg" href={keep('/')}><Icon name="look" />Check your own Squads</a>
   {:else if rep}
     {#if fixShown(rep)}<a class="btn alt lg" href="#fix" onclick={(e) => (e.preventDefault(), toFix())}><Icon name="pen" />See the fix</a>{/if}
     <button class="btn lg" onclick={watchUs}><Icon name="eye" />Check this every hour</button>
+    {@render another()}
   {/if}
 {/snippet}
+<!-- product review 2, N4: after a check-up, finished or not, there is always somewhere to go -->
+{#snippet another()}<a class="btn alt lg" href={keep('/')}><Icon name="look" />Check another address</a>{/snippet}
 
 {#snippet sec(p: Part | null, body: import('svelte').Snippet)}
   {#if p}<section class="sheet part" id={p.id} aria-label={p.name}><div class="bar"><span>{p.name} <Help label={p.name} /></span><Grade g={p.grade} /></div><div class="in">{@render body()}</div></section>{/if}
@@ -225,7 +231,7 @@
 
 <PublicFrame title={title}>
   <Screen title="Check-up" sample={false} pin={!!rep}
-    verdict={err ? err.line : rep ? rep.verdict.sentence : `Checking ${kindWord}${short(addrNow)}.`}
+    verdict={err ? err.line : rep ? rep.verdict.sentence : addrNow ? `Checking ${kindWord}${short(addrNow)}.` : 'Checking this address.'}
     sub={err ? err.sub : rep ? rep.verdict.sub : cu?.step === 'waiting' && cu.step_sentence ? cu.step_sentence : 'Mandate is checking this address. It takes about a minute. You can leave and come back to this link.'}
     acts={err || rep ? actions : undefined}>
     {#snippet notices()}
@@ -257,8 +263,8 @@
           {:else}<button class="btn alt sm" onclick={() => (dialog = 'share')}><Icon name="link" />Share this check-up</button>{/if}
         {/if}
       </div>
-      <p class="sr-only" role="status">{said}</p>
-      {#if said}<p class="said" aria-hidden="true">{said}</p>{/if}
+      <!-- one line, read out and shown once (review 2, N6: it was there twice) -->
+      <p class="said" role="status">{said}</p>
 
       <section class="sheet" aria-label="Your check-up in four parts">
         <div class="bar"><span>Your check-up in four parts <Help label="Your check-up in four parts" /></span></div>
@@ -458,6 +464,7 @@
   .meta .shared { color: var(--accent-ink); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
   .meta :global(svg) { width: 14px; height: 14px; vertical-align: -2px; }
   .said { font-size: 13px; color: var(--accent-ink); margin: -8px 0 var(--s3); }
+  .said:empty { display: none; }
   .pad { padding: 14px 18px 18px; }
   .part { scroll-margin-top: calc(var(--top, 56px) + 16px); }
   .part .bar { display: flex; align-items: center; gap: 12px; }
