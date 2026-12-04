@@ -22,10 +22,10 @@ import (
 // (internal/resolve), public. Fair use, from the environment:
 //
 //	MANDATE_RESOLVE_PER_DAY     texts a visitor may resolve a day; unknown ones are not counted (100)
-//	MANDATE_RESOLVE_CG_PER_DAY  CoinGecko calls all resolves may make a day (100)
+//	MANDATE_RESOLVE_CG_PER_DAY  CoinGecko calls all resolves may make a day (70)
 func useResolve(srv *api.Server, st *store.Store, pool *pgxpool.Pool, dir string) {
 	counter := fairuse.PGCounter{Pool: pool}
-	cgPerDay := envInt("RESOLVE_CG_PER_DAY", 100)
+	cgPerDay := envInt("RESOLVE_CG_PER_DAY", 70)
 	cgc := cg.New(func() string { return keys.Value(keys.CoinGecko) }, dir, st)
 	cgc.Allow = func(ctx context.Context) error {
 		day := time.Now().UTC().Truncate(24 * time.Hour)
