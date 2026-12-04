@@ -70,6 +70,18 @@ services:
       MANDATE_FINGERPRINT: ${MANDATE_FINGERPRINT:-off}
       # Keys: files in the keys folder (/keys), else these variables from .env.
       MANDATE_KEYS_DIR: /keys
+      # Live keys: KEYS_DIR in .env names a folder of one-value files
+      # (coingecko_api_key, solana_rpc_url, gemini_api_key, mandate_agent.json)
+      # mounted read-only; without it they are read from the keys folder.
+      # Mandate's own master key always stays in the keys folder above.
+      MANDATE_COINGECKO_API_KEY_FILE: /run/live-keys/coingecko_api_key
+      MANDATE_SOLANA_RPC_URL_FILE: /run/live-keys/solana_rpc_url
+      MANDATE_GEMINI_API_KEY_FILE: /run/live-keys/gemini_api_key
+      MANDATE_AGENT_KEY_FILE: /run/live-keys/mandate_agent.json
+      # off: the analyst and collector services run the notes and the daily
+      # collection, so core does not run them a second time.
+      MANDATE_CORE_NOTES: ${MANDATE_CORE_NOTES:-on}
+      MANDATE_CORE_COLLECT: ${MANDATE_CORE_COLLECT:-on}
       MANDATE_COINGECKO_API_KEY: ${MANDATE_COINGECKO_API_KEY:-}
       MANDATE_SOLANA_RPC_URL: ${MANDATE_SOLANA_RPC_URL:-}
       MANDATE_GEMINI_API_KEY: ${MANDATE_GEMINI_API_KEY:-}
@@ -79,6 +91,7 @@ services:
     volumes:
       - ${MANDATE_KEYS_DIR:-./data/keys}:/keys
       - ${DATA_DIR:-./data}/app:/data
+      - ${KEYS_DIR:-./data/keys}:/run/live-keys:ro
 
   worker:
     <<: *hardened
@@ -91,11 +104,12 @@ services:
     user: "65532:65532"
     environment:
       MANDATE_CORE_URL: http://core:8803
-      MANDATE_GEMINI_API_KEY_FILE: /keys/gemini_api_key
+      MANDATE_GEMINI_API_KEY_FILE: /run/live-keys/gemini_api_key
       MANDATE_GEMINI_API_KEY: ${MANDATE_GEMINI_API_KEY:-}
       MANDATE_INTERNAL_TOKEN_FILE: /data/internal_token
     volumes:
       - ${MANDATE_KEYS_DIR:-./data/keys}:/keys:ro
+      - ${KEYS_DIR:-./data/keys}:/run/live-keys:ro
       - ${DATA_DIR:-./data}/app:/data:ro
     tmpfs:
       - /tmp:size=64m
@@ -204,9 +218,10 @@ services:
       prepare: {condition: service_completed_successfully}
     user: "65532:65532"
     environment:
-      MANDATE_SOLANA_RPC_URL_FILE: /keys/solana_rpc_url
+      MANDATE_SOLANA_RPC_URL_FILE: /run/live-keys/solana_rpc_url
       MANDATE_SOLANA_RPC_URL: ${MANDATE_SOLANA_RPC_URL:-}
     volumes:
       - ${MANDATE_KEYS_DIR:-./data/keys}:/keys:ro
+      - ${KEYS_DIR:-./data/keys}:/run/live-keys:ro
     # On the compose network only.
 

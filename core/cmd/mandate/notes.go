@@ -239,5 +239,11 @@ func useNotes(ctx context.Context, srv *api.Server, st *store.Store, pool *pgxpo
 	srv.AddInternal(svc.Internal)
 	srv.NotesHandler = svc.Handler()
 	srv.WatchsetHandler = watchset.Handler(pool, batchStart(), batchHour())
+	// MANDATE_CORE_NOTES=off: the pages only; the batches and fingerprints
+	// run in the analyst service (compose profile analyst) instead.
+	if strings.EqualFold(env("CORE_NOTES", "on"), "off") {
+		log.Printf("%s: notes: batches and fingerprints run elsewhere (MANDATE_CORE_NOTES=off)", app.Name)
+		return
+	}
 	notesLoops(ctx, pool, batchRunner(pool, svc, cgc))
 }
