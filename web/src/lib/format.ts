@@ -10,7 +10,7 @@ const money = (n: number) => {
 };
 /** Money in the size's precision: $1.2 million, $1,227, $21.92. */
 export const usd = (n: number | null | undefined) => (n == null ? '' : money(n));
-/** The same rule; kept as a name for small costs such as AI time. */
+/** The same rule; kept as a name for small costs such as AI fees. */
 export const usd2 = usd;
 export const num = (n: number | null | undefined) => (n == null ? '' : Math.round(n).toLocaleString('en-US'));
 /** A token amount as the core prints it (filing.fewTokens): cut down, never rounded up, so a sale and its minimum

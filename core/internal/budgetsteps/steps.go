@@ -192,7 +192,7 @@ func Allows(s Step, c Call, trigger Trigger, spentUSD, projectedUSD float64, l L
 	sev := Severity(s)
 	switch {
 	case sev >= Severity(Off):
-		return false, "The daily AI budget is spent, so the agent does no AI work until 00:00 UTC."
+		return false, "The daily AI budget is spent, so the agent spends nothing more on AI fees until 00:00 UTC."
 	case c == CallCase && spentUSD+projectedUSD >= l.DailyUSD*l.SlowPct/100:
 		return false, fmt.Sprintf("A practice run would take the day's AI spending to %s, at or past %s where closer looks slow down, so it waits until 00:00 UTC.",
 			reading.Cost(spentUSD+projectedUSD), reading.Cost(l.DailyUSD*l.SlowPct/100))

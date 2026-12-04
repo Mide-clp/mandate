@@ -37,7 +37,7 @@
     return { d: d.trim(), gaps, dots, lastDot, yl: y(l.threshold), solo };
   });
   const outN = $derived(ser.filter((v) => v != null && bad(l, v)).length);
-  const label = $derived(outN ? `Last 7 days: ${outN} hourly readings outside the limit` : ser.some((v) => v != null) ? 'Last 7 days: every reading inside the limit' : 'Last 7 days: no readings');
+  const label = $derived(outN ? `Last 7 days: outside its limit on ${outN} hourly checks` : ser.some((v) => v != null) ? 'Last 7 days: within its limit on every check' : 'Last 7 days: no checks yet');
 </script>
 
 <svg viewBox="0 0 {width} {height}" {width} {height} role="img" aria-label={label}>

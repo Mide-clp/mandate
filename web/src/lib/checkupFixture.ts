@@ -27,9 +27,9 @@ const H = (symbol: string, value: number | null, share: number | null, days: num
 const squads = (): Report => ({
   version: 1, address: SQ, address_short: 'Sqd8...4mNo', kind: 'squads', kind_words: 'Squads', multisig: SQ, vault: TR, vault_short: 'Vau3...t7Hc', vault_index: 0,
   sample: true, banner: null, as_of: AS_OF, as_of_words: '3 Dec 2026, 14:00 UTC',
-  verdict: { sentence: 'This Squads: two things need work. A fix is ready for one.', sub: 'Signing and money need work. Runway is good. Every figure opens where it came from.', need_work: 2, could_not_check: 0, fix_ready: true },
+  verdict: { sentence: 'This Squads: two things need work. A fix is ready for one.', sub: 'Signing and money need work. Runway is good. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
   parts: [
-    P('signing', 'Signing setup', 'work', 'Needs work', '2 of 3 signatures, no time lock. Like Drift', 'The standard asks for at least 3 of 5 at this size.'),
+    P('signing', 'Who must sign', 'work', 'Needs work', '2 of 3 signatures, no time lock. Like Drift', 'The standard asks for at least 3 of 5 at this size.'),
     P('money', 'Money', 'work', 'Needs work', '52.0% is in one token, ORBT', 'Mandate suggests no token above 40%. Selling a quarter would move its price about 1.5%.'),
     P('runway', 'Runway', 'good', 'Good', 'Stablecoins cover 11.4 months', 'At $35,000 a month, what left the treasury over the last 90 days.'),
     P('days', 'If this day happened again', 'not_checked', 'Not checked yet', 'Not checked yet', '10 October 2025 and 11 March 2023.')
@@ -72,9 +72,9 @@ const wallet = (): Report => {
   const r = squads();
   return {
     ...r, address: WA, address_short: '9fJw...r2Td', kind: 'wallet', kind_words: 'Wallet', multisig: null, vault: WA, vault_short: '9fJw...r2Td', vault_index: null, signing: null,
-    verdict: { sentence: 'This wallet: two things need work. A fix is ready for one.', sub: 'Money and runway need work. Signing is graded only for a Squads. Every figure opens where it came from.', need_work: 2, could_not_check: 0, fix_ready: true },
+    verdict: { sentence: 'This wallet: two things need work. A fix is ready for one.', sub: 'Money and runway need work. Signing is graded only for a Squads. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
     parts: [
-      P('signing', 'Signing setup', 'none', 'Not graded', 'One key signs alone', 'A plain wallet has one key. Mandate grades signing only for a Squads.'),
+      P('signing', 'Who must sign', 'none', 'Not graded', 'One key signs alone', 'A plain wallet has one key. Mandate grades signing only for a Squads.'),
       P('money', 'Money', 'work', 'Needs work', '62.0% is in one token, SOL', 'Mandate suggests no token above 40%. SOL can be sold within a day at this size.'),
       P('runway', 'Runway', 'work', 'Needs work', 'Stablecoins cover 4.3 months', 'At $1,900 a month. Mandate suggests at least 9 months.'),
       r.parts[3]
@@ -87,7 +87,7 @@ const wallet = (): Report => {
 
 const partial = (): Report => {
   const r = squads();
-  r.verdict = { sentence: 'This Squads: one thing needs work, two could not be fully checked. A fix is ready for one.', sub: 'Signing needs work. Money and one market day could not be fully checked. Every figure opens where it came from.', need_work: 1, could_not_check: 2, fix_ready: true };
+  r.verdict = { sentence: 'This Squads: one thing needs work, two could not be fully checked. A fix is ready for one.', sub: 'Signing needs work. Money and one market day could not be fully checked. Select any number to see its source.', need_work: 1, could_not_check: 2, fix_ready: true };
   r.parts[1] = P('money', 'Money', 'unknown', 'Could not check', '53.5% of what was priced is in ORBT', 'LUMA could not be priced. How far a sale would move the ORBT price could not be checked.', true);
   r.money = { ...r.money, grade: 'unknown', partial: true, line: r.parts[1].line, total: F(1248340, 'usd', '$1.2 million', 1), total_words: 'priced, LUMA left out', unpriced: ['LUMA'],
     holdings: [H('ORBT', 667836, 0.535, 2.4, 'Over the 40% Mandate suggests', [11, 12]), H('USDC', 398133, 0.319, 0.1), H('SOL', 182371, 0.146, 0.1), H('LUMA', null, null, null, 'No price from CoinGecko. Left out of the total')],

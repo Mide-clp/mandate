@@ -21,7 +21,7 @@
   <div class="bar"><span>Messages · {team.name}</span><button aria-label="Close messages" bind:this={x} onclick={onclose}><Icon name="cross" /></button></div>
   <div class="list">
     {#if !list.length}
-      <div class="empty"><h2>Nothing new since you last looked.</h2><p class="muted">A message arrives when a rule breaks or recovers, when the agent needs a yes, and when a fix to sign is filed, signed or ends.</p></div>
+      <div class="empty"><h2>You have no new messages.</h2><p class="muted">You get a message when a rule breaks or comes back within its limit, when the agent needs your go-ahead, and when a fix is proposed, signed or closed.</p></div>
     {:else}
       {#each list as m (m.id)}
         <a class="msg" class:unread={!m.read_at} href="/t/{team.id}"><span class="mono">{when(m.at)}</span><span>{plain(m.sentence, team.policy?.lines)}</span></a>

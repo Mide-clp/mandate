@@ -1188,9 +1188,9 @@ func (b *builder) parts() {
 	}
 	var sign Part
 	if r.Signing == nil {
-		sign = part("signing", "Signing setup", GradeNone, "One signature moves everything", "A plain wallet has one signer. Mandate grades signing only for a Squads.", false)
+		sign = part("signing", "Who must sign", GradeNone, "One signature moves everything", "A plain wallet has one signer. Mandate grades signing only for a Squads.", false)
 	} else {
-		sign = part("signing", "Signing setup", r.Signing.Grade.Grade, r.Signing.Line, r.Signing.Say, false)
+		sign = part("signing", "Who must sign", r.Signing.Grade.Grade, r.Signing.Line, r.Signing.Say, false)
 	}
 	r.Parts = []Part{
 		sign,

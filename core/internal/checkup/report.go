@@ -318,7 +318,7 @@ func countWord(n int) string {
 
 // verdict builds the opening: "This Squads: two things need work. A fix is
 // ready for one." and the line under it: "Signing and money need work.
-// Runway is good. Every figure opens where it came from."
+// Runway is good. Select any number to see its source."
 func verdict(kind string, parts []Part, fixReady bool) Verdict {
 	who := "This Squads"
 	if kind == KindWallet {
@@ -365,7 +365,7 @@ func verdict(kind string, parts []Part, fixReady bool) Verdict {
 	if kind == KindWallet {
 		sub = append(sub, "Signing is graded only for a Squads.")
 	}
-	sub = append(sub, "Every figure opens where it came from.")
+	sub = append(sub, "Select any number to see its source.")
 	v.Sub = strings.Join(sub, " ")
 	return v
 }
@@ -382,8 +382,8 @@ func lowerNames(names []string) string {
 	var out []string
 	for _, n := range names {
 		switch n {
-		case "Signing setup":
-			n = "signing"
+		case "Who must sign":
+			n = "who must sign"
 		case "If this day happened again":
 			n = "the market days"
 		}

@@ -48,14 +48,14 @@ export function margin(l: Line) {
 }
 export const rank: Record<RuleState, number> = { breach: 0, tripping: 1, unchecked: 2, holds: 3 };
 
-/** The status cell's words: "Broken, since 11:00, 3 checks in a row", "Holds, 13.1% of the treasury to spare". */
+/** The status cell's words: "Broken, since 11:00, 3 checks in a row", "Within limit, 13.1% of the treasury to spare". */
 export function status(l: Line): { cls: 'br' | 'wn' | 'ok'; icon: 'alert' | 'gap' | 'check'; word: string; small: string } {
   const s = stateOf(l), v = reading(l);
   if (s === 'breach') return { cls: 'br', icon: 'alert', word: 'Broken', small: `since ${hhmm(l.since)}, ${l.trip_count} checks in a row` };
   if (s === 'tripping') return { cls: 'wn', icon: 'alert', word: 'Outside the limit', small: `${l.trip_count} of ${l.consecutive_checks} checks before it counts as broken` };
   if (s === 'unchecked' || v == null) return { cls: 'wn', icon: 'gap', word: 'Could not check', small: plain(l.reading?.reason) || 'Not checked yet' };
   const spare = ceiling(l) ? l.threshold - v : v - l.threshold;
-  return { cls: 'ok', icon: 'check', word: 'Holds', small: l.op === 'eq' || l.unit === 'count' ? '' : spareText(l, spare, v, l.threshold) };
+  return { cls: 'ok', icon: 'check', word: 'Within limit', small: l.op === 'eq' || l.unit === 'count' ? '' : spareText(l, spare, v, l.threshold) };
 }
 
 /** Room left, with its base: "6.0% of the treasury to spare" for a share of the treasury, "1.8 points to spare" for any
@@ -69,13 +69,13 @@ export function spareText(l: Pick<Line, 'unit' | 'sentence'>, spare: number, now
   return `${(spare * 100).toFixed(1)} points to spare`;
 }
 
-/** The pill for a rule: Broken since 11:00, Could not check, Holds. */
+/** The pill for a rule: Broken since 11:00, Could not check, Within limit. */
 export function pill(l: Line): { text: string; date: string; kind: '' | 'warn' | 'ok' } {
   const s = stateOf(l);
   if (s === 'breach') return { text: 'Broken', date: l.since ? 'since ' + hhmm(l.since) : '', kind: '' };
   if (s === 'tripping') return { text: 'Outside the limit', date: `${l.trip_count} of ${l.consecutive_checks}`, kind: 'warn' };
   if (s === 'unchecked') return { text: 'Could not check', date: '', kind: 'warn' };
-  return { text: 'Holds', date: '', kind: 'ok' };
+  return { text: 'Within limit', date: '', kind: 'ok' };
 }
 
 export const text = (l: Line, lines: Line[]) => plain(l.sentence, lines);

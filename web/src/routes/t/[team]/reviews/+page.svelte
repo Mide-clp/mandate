@@ -65,7 +65,7 @@
   }
 </script>
 
-<Screen title="The agent's rounds" {verdict} sub="These are its closer looks, a few times a day, beyond the hourly checks." panelKey={selR ? String(selR.id) : null} panelTitle={selR ? `Closer look at ${hhmm(at(selR))}` : ''} panel={selR ? panelBody : undefined} onclose={() => (sel = null)}>
+<Screen title="Closer looks" {verdict} sub="These are its closer looks, a few times a day, beyond the hourly checks." panelKey={selR ? String(selR.id) : null} panelTitle={selR ? `Closer look at ${hhmm(at(selR))}` : ''} panel={selR ? panelBody : undefined} onclose={() => (sel = null)}>
   <Stage tabs={all.length ? [{ id: 'today', label: 'Latest day' }, { id: 'all', label: `Every closer look (${all.length})` }] : []} bind:tab {tools} {onkey} label="Closer looks" foot="Times are UTC · Data by CoinGecko API">
     {#if res.loading}<Loading rows={4} label="Reading the closer looks" />
     {:else if !all.length}
@@ -89,7 +89,7 @@
       <table class="tbl"><tbody>{#each Object.entries(INSTR) as [k, v] (k)}<tr><td><b>{v}</b><br /><span class="muted" style="font-size:13px">{MEANS[k]}</span></td></tr>{/each}</tbody></table>
       <p class="muted pad" style="font-size:13px">A closer look never signs and never moves money. A fix it proposes goes through the same safety checks and signatures as any other.</p></section>
     <section class="sheet" aria-label="In short"><div class="bar"><span>In short</span></div><div class="pad">
-      <p class="say">{all.length ? `${plural(all.length, 'closer look', 'closer looks')} so far, ${usd2(all.reduce((a, r) => a + r.cost_usd, 0))} of AI time in all.` : 'No closer looks yet, so nothing has been spent on them.'}</p></div></section>
+      <p class="say">{all.length ? `${plural(all.length, 'closer look', 'closer looks')} so far, ${usd2(all.reduce((a, r) => a + r.cost_usd, 0))} in AI fees.` : 'No closer looks yet, so nothing has been spent on them.'}</p></div></section>
   </div></div>
 </Screen>
 

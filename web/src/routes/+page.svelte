@@ -1,6 +1,6 @@
 <!-- S01 Front door: the check-up. One promise, one box that takes a wallet, a coin or a Squads ("Check", with a live
      hint under it; an address is resolved by GET /api/resolve first), links to a sample wallet, the sample Squads and
-     JUP (once the coin page is built), a finished sample answer in four lines, then what "Watch this for us" adds and what the agent can
+     JUP (once the coin page is built), a finished sample answer in four lines, then what "Check this every hour" adds and what the agent can
      and cannot do. No sign-in needed anywhere on it. A wrong paste is answered beside the field. The sample's
      addresses come from /api/mode's sample block; its answer is the sample's own check-up. -->
 <script lang="ts">
@@ -106,13 +106,13 @@
 
     {#if sampleLoading && sq}
       <section class="sheet sample" aria-label="A sample check-up" aria-busy="true"><div class="bar"><span>A sample check-up</span></div>
-        <FourLines parts={[{ id: 'signing', name: 'Signing setup', grade: 'good', line: '', say: '' }, { id: 'money', name: 'Money', grade: 'good', line: '', say: '' }, { id: 'runway', name: 'Runway', grade: 'good', line: '', say: '' }, { id: 'days', name: 'If this day happened again', grade: 'good', line: '', say: '' }]} href={() => '#'} pending={['signing', 'money', 'runway', 'days']} />
+        <FourLines parts={[{ id: 'signing', name: 'Who must sign', grade: 'good', line: '', say: '' }, { id: 'money', name: 'Money', grade: 'good', line: '', say: '' }, { id: 'runway', name: 'Runway', grade: 'good', line: '', say: '' }, { id: 'days', name: 'If this day happened again', grade: 'good', line: '', say: '' }]} href={() => '#'} pending={['signing', 'money', 'runway', 'days']} />
       </section>
     {:else if rep && sample}
       <section class="sheet sample" aria-label="A sample check-up">
         <div class="bar"><span>{head} <Help label={head} /></span><small>{stamp}</small></div>
         <FourLines parts={ps} href={hrefOf} home />
-        <div class="foot3"><span>Every figure opens where it came from · Data by CoinGecko API · Balances and signers from Solana</span><a class="btn alt sm" href={keep(`/checkup/${sample.id}`)}>Open the sample check-up<Icon name="right" /></a></div>
+        <div class="foot3"><span>Select any number to see its source · Data by CoinGecko API · Balances and signers from Solana</span><a class="btn alt sm" href={keep(`/checkup/${sample.id}`)}>Open the sample check-up<Icon name="right" /></a></div>
       </section>
     {/if}
 

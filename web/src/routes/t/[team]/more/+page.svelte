@@ -1,4 +1,4 @@
-<!-- More (phone): Controls, the agent's rounds, Account. -->
+<!-- More (phone): Controls, Closer looks, Account. -->
 <script lang="ts">
   import { getTeam } from '$lib/state/team.svelte';
   import Screen from '$lib/shell/Screen.svelte';
@@ -7,7 +7,7 @@
   const team = getTeam();
   const items: [string, GlyphName, string, string][] = [
     [`/t/${team.id}/controls`, 'controls', 'Controls', 'Switch the agent on or off, and set what it may spend.'],
-    [`/t/${team.id}/reviews`, 'roll', "The agent's rounds", 'Closer looks at your treasury, a few times a day.'],
+    [`/t/${team.id}/reviews`, 'roll', 'Closer looks', 'Closer looks at your treasury, a few times a day.'],
     ['/account', 'person', 'Account', 'Your wallet and your teams.']
   ];
 </script>

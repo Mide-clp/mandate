@@ -148,7 +148,7 @@
         </tbody></table></section>
       <section class="sheet" aria-label="In short"><div class="bar"><span>In short<Help label="In short" /></span></div><div class="pad" style="display:grid;gap:10px">
         <p class="say">{plural(all.length, 'problem', 'problems')} so far. {done.filter(withFix).length} of the {done.length} that closed reached a fix to sign. Signers approved {done.filter((p) => p.ending === 'fixed' || (!p.ending && p.stage >= 4)).length} and rejected {done.filter((p) => p.ending === 'rejected').length}.</p>
-        <p class="say muted">Looking into them cost {usd2(sum(done))} of AI time in all.</p><div><a class="btn alt" href="/t/{team.id}/record">Did the fixes hold up?</a></div></div></section>
+        <p class="say muted">Looking into them cost {usd2(sum(done))} in AI fees.</p><div><a class="btn alt" href="/t/{team.id}/record">Did the fixes hold up?</a></div></div></section>
     </div></div>
   {/if}
 </Screen>

@@ -1,6 +1,6 @@
 <!-- S15 Check-up. Public, no sign-in, never indexed. The verdict, "The check-up in four lines", each part opened
-     (Signing setup, Money, Runway, If this day happened again), The fix, the "Keep this checked every hour" band, then
-     "Watch this for us" and "See the fix". Every figure is dotted and opens where it came from, in the check-up's own
+     (Who must sign, Money, Runway, On a bad market day), The fix, the "Keep this checked every hour" band, then
+     "Check this every hour" and "See the fix". Every figure is dotted and opens where it came from, in the check-up's own
      scope (facts_base). The verdict, the four lines and the grades are the core's words. States: starting (the front
      door's ?a=), loading with the 5 reads, ready, partial, plain wallet, shared (/r/{token}, and the maker's view of a
      shared link: views and Stop sharing), failed, notfound and limit. -->
@@ -138,7 +138,7 @@
     await tick();
     flash = true;
   }
-  const watchUs = () => app.openSignIn(); // TODO S16: Watch this for us (watch.html) replaces the sign-in dialog
+  const watchUs = () => app.openSignIn(); // TODO S16: Check this every hour (watch.html) replaces the sign-in dialog
   async function again() {
     if (!addrNow || !looksLikeAddress(addrNow)) return goto(keep('/'));
     busy = 'all';
@@ -190,7 +190,7 @@
   const href = (p: Pick<Part, 'id'>) => `#${p.id}`;
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   const PENDING = [
-    { id: 'signing', name: 'Signing setup' },
+    { id: 'signing', name: 'Who must sign' },
     { id: 'money', name: 'Money' },
     { id: 'runway', name: 'Runway' },
     { id: 'days', name: 'If this day happened again' }
@@ -208,7 +208,7 @@
     <a class="btn lg" href={keep('/')}><Icon name="look" />Check your own Squads</a>
   {:else if rep}
     {#if fixShown(rep)}<a class="btn alt lg" href="#fix" onclick={(e) => (e.preventDefault(), toFix())}><Icon name="pen" />See the fix</a>{/if}
-    <button class="btn lg" onclick={watchUs}><Icon name="eye" />Watch this for us</button>
+    <button class="btn lg" onclick={watchUs}><Icon name="eye" />Check this every hour</button>
   {/if}
 {/snippet}
 
@@ -275,7 +275,7 @@
           </div>
           <p class="prog-foot">{#if cu?.step === 'waiting' && cu.waiting}{cu.waiting} {cu.waiting === 1 ? 'check-up is' : 'check-ups are'} ahead of this one.{' '}{/if}Mandate reads only what anyone can see on Solana and CoinGecko. It never asks for a key.</p>
         </section>
-        <div class="below">{@render wait('Signing setup')}{@render wait('Money')}{@render wait('Runway')}{@render wait('If this day happened again')}</div>
+        <div class="below">{@render wait('Who must sign')}{@render wait('Money')}{@render wait('Runway')}{@render wait('If this day happened again')}</div>
       {:else if rep}
         {@const m = rep.money}
         {@const lg = m.largest}
@@ -299,13 +299,13 @@
                 {@const [what, rest] = s.drift.split(/ (?=is how)/)}
                 <div class="drift"><Icon name="shield" /><span><b>Like Drift.</b> <Fig id={sf('drift')} text={what} /> {rest}</span></div>
               {/if}
-              <div class="rows" role="table" aria-label="Signing setup against the standard">
+              <div class="rows" role="table" aria-label="Who must sign, against the standard">
                 <div class="r h" role="row"><span role="columnheader">What</span><span role="columnheader">This Squads</span><span role="columnheader">The standard asks</span><span role="columnheader">Result</span></div>
                 {#each s.rows as r, i (r.key)}
                   <div class="r" role="row"><span role="cell">{r.what}</span><span role="cell">{#if rowFact(r.key, i) != null}<Fig id={rowFact(r.key, i)} text={r.here} />{:else}{r.here}{/if}</span><span class="std" role="cell">{r.standard}</span><span role="cell"><Grade g={r.grade === 'unknown' && r.key === 'people' ? 'none' : r.grade} shown /></span></div>
                 {/each}
               </div>
-              {#if s.retry}{@render again_('signing', 'Check the signing setup again')}{/if}
+              {#if s.retry}{@render again_('signing', 'Check who must sign again')}{/if}
               {#if s.change.length}
                 <div class="tray"><span class="lab">What to change in Squads <Help label="What to change in Squads" /></span><ol class="steps3">{#each s.change as c (c)}<li>{c}</li>{/each}</ol>
                   <p class="note2">Your signers make these changes in Squads. Mandate does not propose changes to who can sign. <a class="ext" href={s.source_url} target="_blank" rel="noopener noreferrer">Read the Solana security standard</a></p></div>
@@ -404,7 +404,7 @@
               {#if fixShown(rep)}
                 <div class="fixc">
                   <div><span class="lab">What it fixes <Help label="What it fixes" /></span><div class="now"><Fig id={fid(F.fixes)} text={fv(F.fixes)} /><small>of the {holder} is {F.sell_symbol}. Suggested limit {limitWords(F.limit)}.</small></div>
-                    {#if !wallet}<p class="note2">The signing setup is not part of this fix. Your signers change it in Squads (see Signing setup).</p>{/if}</div>
+                    {#if !wallet}<p class="note2">Who must sign is not part of this fix. Your signers change it in Squads (see Who must sign).</p>{/if}</div>
                   <div><span class="lab">The fix</span>
                     <p class="what">{#if sale}Sell <b>{sale[1]}</b> for at least <b>{sale[2]}</b>.{:else}{F.title}.{/if}</p>
                     <p class="muted">Worth <Fig id={fid(F.worth)} text={about(F.worth).replace(/^about /, 'about ')} />. {F.sell_symbol} would then be {fv(F.after)} of the {holder}, inside the {limitWords(F.limit)} limit. Before proposing it, Mandate runs its 4 safety checks again.</p>
@@ -421,9 +421,9 @@
           {/if}
 
           <!-- watch this for us -->
-          <section class="watch" aria-label="Watch this for us"><div><h2>{shared ? (wallet ? 'Is this your wallet?' : 'Is this your Squads?') : 'Keep this checked every hour'}</h2>
+          <section class="watch" aria-label="Check this every hour"><div><h2>{shared ? (wallet ? 'Is this your wallet?' : 'Is this your Squads?') : 'Keep this checked every hour'}</h2>
             <p>{wallet ? 'Mandate turns this check-up into rules, checks them every hour and messages you when one breaks.' : 'Mandate turns this check-up into rules and checks them every hour. When one breaks, the agent looks into it and proposes a fix in your Squads. Your signers approve or reject it there.'} <span class="fixed">The agent can never sign or move money.</span></p></div>
-            <button class="btn lg" class:alt={!shared} onclick={watchUs}><Icon name="eye" />Watch this for us</button></section>
+            <button class="btn lg" class:alt={!shared} onclick={watchUs}><Icon name="eye" />Check this every hour</button></section>
         </div>
         <p class="faint" style="margin-top:var(--s5);font-size:13px">Times are UTC · {(rep.sources.length ? rep.sources : ['Balances and signers from Solana', 'Data by CoinGecko API']).join(' · ')}</p>
       {/if}

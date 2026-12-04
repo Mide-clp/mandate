@@ -1,6 +1,6 @@
 // Finding a help sentence for a label, the way the prototype's m.js does: the page's own key first, then the common
 // one; exact keys before keys with * (which match live figures). The sentences live in help.ts, never here.
-import { voiced, HELP_REPLACED } from './helpVoice';
+import { voiced, HELP_REPLACED, GLOSSARY_REPLACED } from './helpVoice';
 import { help, helpPages, glossary, helpUi, type HelpItem } from './help';
 
 const rx = new Map<string, RegExp>();
@@ -15,10 +15,20 @@ function find(map: Record<string, HelpItem> | undefined, text: string): HelpItem
   for (const k in map) if (k.includes('*') && wild(k).test(text)) return map[k];
   return null;
 }
+const PAGE_KEY = /^(index|checkup|watch|mandate|vault|cases|case|proposal|record|controls|reviews|account|admin|guide|more):/;
+/** A replacement from helpVoice.ts for a label: the page's own key first, then the common one; exact before *. */
+function replaced(pg: string, t: string): string | undefined {
+  const exact = HELP_REPLACED[`${pg}:${t}`] ?? HELP_REPLACED[t];
+  if (exact !== undefined) return exact;
+  const keys = Object.keys(HELP_REPLACED).filter((k) => k.includes('*'));
+  for (const k of keys) if (k.startsWith(pg + ':') && wild(k.slice(pg.length + 1)).test(t)) return HELP_REPLACED[k];
+  for (const k of keys) if (!PAGE_KEY.test(k) && wild(k).test(t)) return HELP_REPLACED[k];
+  return undefined;
+}
 export function helpFor(pg: string, text: string): HelpItem | null {
   const t = text.replace(/\s+/g, ' ').trim();
-  // review 1 and PRODUCT-VOICE come first (helpVoice.ts); an empty replacement means no mark
-  const over = HELP_REPLACED[`${pg}:${t}`] ?? HELP_REPLACED[t];
+  // review 1, PRODUCT-VOICE and the plain-words deck come first (helpVoice.ts); an empty replacement means no mark
+  const over = replaced(pg, t);
   if (over !== undefined) return over ? { say: over } : null;
   const e = (helpPages[pg]?.[t] ?? help[t] ?? find(helpPages[pg], t) ?? find(help, t)) || null;
   return e ? { say: voiced('', e.say), term: GUIDE_LINKED ? e.term : undefined } : null;
@@ -52,6 +62,9 @@ export function helpSetup() {
       moreLabel: (term: string) => `All terms: ${term}`, // PRODUCT-VOICE names the list "All terms"
       termHref: (slug: string) => `/guide#w-${slug}`
     },
-    glossary: glossary.map((g) => ({ term: g.term, def: g.def }))
+    glossary: glossary.flatMap((g) => {
+      const r = GLOSSARY_REPLACED[g.term];
+      return r === null ? [] : [r ?? { term: g.term, def: g.def }];
+    })
   };
 }
