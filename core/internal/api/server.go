@@ -22,6 +22,7 @@ import (
 
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/check"
+	"github.com/mide-clp/mandate/internal/checkup"
 	"github.com/mide-clp/mandate/internal/keystore"
 	"github.com/mide-clp/mandate/internal/store"
 	"github.com/mide-clp/mandate/internal/story"
@@ -41,6 +42,16 @@ type Mode struct {
 	// Sample is set when the team asked about is the sample team: its
 	// day, the story's clock and the banner (see sampleInfo).
 	Sample map[string]any `json:"sample"`
+	// Checkup is the public check-up's front door: the sample Squads to
+	// try it with and the day's allowance (set whether or not signed in).
+	Checkup *CheckupMode `json:"checkup"`
+}
+
+// CheckupMode is GET /api/mode's checkup block.
+type CheckupMode struct {
+	SampleSquads *string `json:"sample_squads"`
+	SampleVault  *string `json:"sample_vault"`
+	PerDay       int     `json:"per_day"`
 }
 
 // Server holds what the routes need.
@@ -74,6 +85,14 @@ type Server struct {
 	// eleven moments.
 	Story      *story.Story
 	SampleTeam func() int64
+
+	// Checkups runs the public check-ups (internal/checkup); nil turns
+	// the routes off. CheckupFair bounds them; RequesterKey keys the
+	// hashes of visitors and maker secrets (derived from the master key,
+	// read at each use; a random key for the process when nil).
+	Checkups     *checkup.Service
+	CheckupFair  CheckupFair
+	RequesterKey func() []byte
 
 	running         sync.Map // team id → struct{}: a check is running
 	internalHandler http.Handler
@@ -327,6 +346,12 @@ func (s *Server) Handler() http.Handler {
 	s.internalHandler = ih
 	top := http.NewServeMux()
 	top.Handle("/internal/", s.internalAuth(ih))
+	// The public check-up has no sign-in, so it sits outside the write
+	// guard (fair use bounds it instead).
+	cu := s.checkupHandler()
+	top.Handle("/api/checkups", cu)
+	top.Handle("/api/checkups/", cu)
+	top.Handle("/api/shares/", cu)
 	top.Handle("/", teamScoped(s.Guard.Middleware(mux)))
 	return top
 }
@@ -361,6 +386,12 @@ func (s *Server) getMode(w http.ResponseWriter, r *http.Request) {
 	_, m.SignedIn = s.Guard.Identify(r)
 	m.CheckMinutes = s.CheckMinutes
 	m.Killed = s.Store.ServicePaused(r.Context(), "kill_switch")
+	if s.Checkups != nil {
+		m.Checkup = &CheckupMode{PerDay: s.CheckupFair.PerDay}
+		if sm := s.Checkups.Sample; sm != nil {
+			m.Checkup.SampleSquads, m.Checkup.SampleVault = &sm.Multisig, &sm.Vault
+		}
+	}
 	if c, code, _ := s.resolve(r); code == 0 {
 		if !m.Killed {
 			m.Killed = s.Store.Bool(r.Context(), c.Team.ID, "kill_switch")

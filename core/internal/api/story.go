@@ -26,10 +26,14 @@ func (s *Server) sampleInfo(teamID int64) map[string]any {
 		return nil
 	}
 	st := s.Story
-	return map[string]any{"day": st.Team.RecordedOn, "day_words": st.DayWords(),
+	info := map[string]any{"day": st.Team.RecordedOn, "day_words": st.DayWords(),
 		"recorded_on": st.Day().Format("2 January 2006"), "clock": st.End(), "banner": st.Team.SampleBanner,
 		"members": len(st.Members), "signatures_needed": st.SignaturesNeeded,
-		"sign_chip": fmt.Sprintf("%d of %d sign", st.SignaturesNeeded, len(st.Members))}
+		"sign_chip": fmt.Sprintf("%d of %d sign", st.SignaturesNeeded, len(st.Members)), "time_lock_hours": st.TimeLockHours}
+	if s.Checkups != nil && s.Checkups.Sample != nil {
+		info["checkup_squads"] = s.Checkups.Sample.Multisig
+	}
+	return info
 }
 
 // sampleHeader marks every response about the sample team, so the web can

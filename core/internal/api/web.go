@@ -34,6 +34,11 @@ func (s *Server) web(dir string) http.Handler {
 			problem(w, http.StatusNotFound, "not_found", "There is no such route.")
 			return
 		}
+		if strings.HasPrefix(p, "/r/") || p == "/checkup" || strings.HasPrefix(p, "/checkup/") {
+			// Check-up reports and share links are for whoever holds the link.
+			w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+			w.Header().Set("Referrer-Policy", "no-referrer")
+		}
 		name := strings.TrimPrefix(p, "/")
 		if name != "" && fs.ValidPath(name) {
 			if st, err := fs.Stat(fsys, name); err == nil && st.Mode().IsRegular() {
@@ -68,7 +73,9 @@ func serveFile(w http.ResponseWriter, r *http.Request, fsys fs.FS, name string, 
 		h.Set("Cache-Control", "no-cache")
 	}
 	h.Set("X-Content-Type-Options", "nosniff")
-	h.Set("Referrer-Policy", "same-origin")
+	if h.Get("Referrer-Policy") == "" {
+		h.Set("Referrer-Policy", "same-origin")
+	}
 	if strings.HasSuffix(name, ".html") {
 		// The page's own CSP (script and style sources with hashes) is a meta
 		// tag written by the build; framing can only be refused by a header.

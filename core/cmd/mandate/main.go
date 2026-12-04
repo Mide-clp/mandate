@@ -138,6 +138,8 @@ func main() {
 		WebDir:         env("WEB_DIR", "/app/web"),
 	}
 
+	useCheckups(ctx, srv, st, pool, dir) // the public check-up: routes outside sign-in, fair use from the environment
+
 	loadDemo := demo == "on" || (demo == "auto" && replaying())
 	// The sample team's story (fixtures/sample/story.json): while it is
 	// played every team rests from the loops, and after it the sample team
