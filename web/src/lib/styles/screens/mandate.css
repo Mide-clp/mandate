@@ -89,7 +89,9 @@ body[data-screen='mandate'] .stage-body:has(.rtable) { padding: 0; overflow: vis
 body[data-screen='mandate'] .stage:has(.rtable) { min-height: 0; }
 body[data-screen='mandate'] .bar button.link { width: auto; height: auto; padding: 0; white-space: nowrap; color: var(--accent-ink); font-size: 14px; }
 body[data-screen='mandate'] .bar button.link:hover { background: none; }
-body[data-screen='mandate'] .rtable { --cols: minmax(220px, 1fr) 104px 140px 132px 196px 56px; }
+body[data-screen='mandate'] .rtable { --cols: minmax(200px, 1fr) 104px 140px 132px 184px 96px; }
+/* the last header (Checked, its sort chevron and its help mark) ends inside the table (cross-check finding 10) */
+body[data-screen='mandate'] .rt-h.c-checked { justify-self: end; }
 body[data-screen='mandate'] .rt-head, body[data-screen='mandate'] .rt-row { display: grid; grid-template-columns: var(--cols); column-gap: 20px; align-items: center; padding: 0 20px; }
 body[data-screen='mandate'] .rt-head { position: sticky; top: var(--top); z-index: 2; min-height: 45px; background: var(--stock); box-shadow: inset 0 -1px 0 var(--rule); border-radius: var(--r-xl) var(--r-xl) 0 0; }
 body[data-screen='mandate'] .rt-h button { border: 0; background: none; padding: 0; height: 45px; display: inline-flex; align-items: center; gap: 4px; font: 500 14px var(--f-form); color: var(--ink-faint); }
@@ -128,12 +130,16 @@ body[data-screen='mandate'] .z-okz { fill: var(--band-ok); opacity: 0.35; }
 body[data-screen='mandate'] .z-gap { fill: var(--warn-tint); }
 body[data-screen='mandate'] .l-sp { stroke: var(--ink-soft); }
 body[data-screen='mandate'] .lab-ph { display: none; }
+/* the phone's Sort by select stands for the header row (cross-check finding 8) */
+body[data-screen='mandate'] .rt-sortp { display: none; }
 body[data-screen='mandate'] .seg.rng { margin-bottom: 12px; }
-@media (max-width: 1279px) and (min-width: 1024px) { body[data-screen='mandate'] .rtable { --cols: minmax(200px, 1fr) 70px 86px 110px 168px 64px; }
+@media (max-width: 1279px) and (min-width: 1024px) { body[data-screen='mandate'] .rtable { --cols: minmax(180px, 1fr) 70px 86px 110px 160px 96px; }
 }
 @media (max-width: 1023px) { body[data-screen='mandate'] .person { grid-template-columns: 36px minmax(0, 1fr); row-gap: 2px; }
 body[data-screen='mandate'] .person > :nth-child(3) { grid-column: 2; justify-self: start; }
-body[data-screen='mandate'] .rt-head { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 16px; position: static; }
+body[data-screen='mandate'] .rt-head { display: none; }
+body[data-screen='mandate'] .rt-sortp { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--rule); font-size: 14px; color: var(--ink-soft); }
+body[data-screen='mandate'] .rt-sortp select { height: 44px; min-width: 0; flex: 0 1 auto; border: 1px solid var(--edge); border-radius: 10px; background: var(--field); padding: 0 10px; font: 600 14px var(--f-form); color: var(--ink); }
 body[data-screen='mandate'] .rt-h.num { justify-self: auto; }
 body[data-screen='mandate'] .rt-h button { height: 32px; font-size: 13px; }
 body[data-screen='mandate'] .rt-row { grid-template-columns: 1fr 1fr; padding: 14px 16px; row-gap: 10px; column-gap: 12px; }

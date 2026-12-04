@@ -107,3 +107,6 @@ export const SIG = {
   waiting: 'Waiting for your signature in Squads',
   notYet: 'Not yet signed'
 };
+
+/** The phone's one sort control on Home's rules (cross-check finding 8). */
+export const SORT_BY = 'Sort by';
