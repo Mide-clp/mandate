@@ -201,7 +201,7 @@
         <table class="tbl"><thead><tr><th>Member</th><th>Wallet</th><th class="hide">Can approve<Help label="Can approve" /></th></tr></thead><tbody>
           {#each team.treasury.members.filter((m) => !m.is_agent) as m (m.address)}<tr><td>{m.label}{#if m.address === team.me?.subject} <StatusPill text="You" kind="pen" />{/if}</td><td><span class="addr">{short(m.address)}</span></td><td class="hide">{@render tick(m.permissions.includes('vote'), 'Yes', 'No')}</td></tr>{/each}
         </tbody></table>
-        {#if agent}<div class="agrow"><span><b>The agent</b> <span class="addr faint">{short(agent.address)}</span><br /><span class="muted">In your Squads to propose. It never signs in here.</span></span><StatusPill text="Can propose only" kind="ink" /></div>{/if}
+        {#if agent}<div class="agrow"><span><b>The agent</b> <span class="addr faint">{short(agent.address)}</span><br /><span class="muted">In your Squads to propose. It never signs in here.</span></span><StatusPill text={agentOnly ? 'Can propose only' : 'Can propose, and more than it should'} kind="ink" /></div>{/if}
       {/if}
     </div>
   </Stage>

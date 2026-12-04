@@ -139,7 +139,7 @@
      "says": "Before proposing, Mandate read everything again: still over the limit, prices agree, inside the caps, and the swap does only what it says. All 4 passed.",
      "could": ["Run the 4 checks"], "couldnt": ["Propose with a check failing"]},
     {"id": "proposed", "title": "The agent proposes the fix", "stage": "Fix waiting", "screen": "fix",
-     "says": "The agent proposed the fix in Squads with a key that can only propose. It could not sign it. {need} of the {members} members must sign.",
+     "says": "The agent proposed the fix in Squads. Mandate only ever proposes; a person approves in Squads. {need} of the {members} members must sign.",
      "could": ["Propose one fix in Squads"], "couldnt": ["Sign it", "Move any money"]},
     {"id": "signed", "title": "Signed and carried out", "stage": "Signed", "screen": "fix",
      "says": "{signed_by} signed in Squads, with their own wallets. Then {carried_by} carried out the fix.",

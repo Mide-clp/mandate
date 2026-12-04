@@ -291,7 +291,7 @@
     <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">{#if h.price_a || h.price_b}<button class="btn alt sm" onclick={() => ev?.show((h.price_a ?? h.price_b)!.id)}><Icon name="look" />Where this price came from</button>{/if}<span class="faint" style="font-size:12px">Data by CoinGecko API</span></div>
   {:else if who === 'agent' && agent && t}
     <p class="say">{agentTooMuch ? 'Squads shows this key can also approve. Mandate still only lets it propose, and says so wherever it appears.' : 'The agent can propose a fix for signing. It can never approve or carry one out. This is the key\'s public address. The key itself is never shown.'}</p>
-    <Signature label="Mandate agent" state="agent" text="Can propose only" address={short(agent.address)} />
+    <Signature label="Mandate agent" state="agent" text={agentTooMuch ? 'Can propose and approve' : 'Can propose only'} address={short(agent.address)} />
     <dl class="kv"><dt>Address<Help label="Address" /></dt><dd class="addr">{short(agent.address)}</dd><dt>Allowed in Squads<Help label="Allowed in Squads" /></dt><dd style={agentTooMuch ? 'color:var(--stamp)' : ''}>{agentTooMuch ? 'Can propose and approve' : 'Can propose only'}</dd><dt>Checked<Help label="Checked" /></dt><dd>{hhmm(t.read_at)}</dd></dl>
     {#if team.canWrite}<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn alt" href="/t/{team.id}/controls"><Icon name="key" />The agent's key, in Controls</a></div>{/if}
   {:else if selM && t}

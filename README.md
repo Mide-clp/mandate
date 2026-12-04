@@ -30,7 +30,7 @@ Mandate makes its own master key in the same folder on first start and notes it 
 2. **Checked every hour.** Mandate reads your treasury from Solana, prices every token twice with CoinGecko (from its trading pools and from the wider market) and tests every rule. A rule outside its limit on 3 checks in a row is broken.
 3. **Looked into.** For a broken rule, the agent checks prices, how easily the token can be sold and who holds it, and argues the case for doing nothing. Every number it writes opens where it came from. Mandate does not read news.
 4. **A fix you sign.** Mandate works out how much to sell from what the market can take; the agent picks a size or proposes nothing. Four safety checks run again, then the agent proposes the fix in your Squads: "Sell 3,790,000 ORBT for at least 153,960 USDC". You approve or reject it in Squads. If nobody signs, nothing moves.
-5. **You stay in charge.** The agent's key is allowed in Squads to propose and nothing else. The agent can never sign or move money. One switch, Stop everything, turns off checks, looking into problems and proposing at once. The agent's AI work has a daily spending limit.
+5. **You stay in charge.** Mandate only ever proposes; a person approves in Squads. The agent can never sign or move money. One switch, Stop everything, turns off checks, looking into problems and proposing at once. The agent's AI work has a daily spending limit.
 
 Also: closer looks at the whole treasury a few times a day, a track record of how each fix turned out after 7 and 30 days, practice runs on past problems, and help on every column and heading.
 

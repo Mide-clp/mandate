@@ -142,7 +142,7 @@ export const help: Record<string, HelpItem> = {
   "term": "Fix to sign"
  },
  "Who can sign": {
-  "say": "The people who can approve fixes in your Squads treasury, and the agent, which can only propose.",
+  "say": "The people who can approve fixes in your Squads treasury, and the agent. Mandate only ever proposes; a person approves.",
   "term": "2 of 3"
  },
  "Signatures": {
@@ -863,7 +863,7 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "term": "The agent"
   },
   "May do": {
-   "say": "What Squads lets the agent's key do: propose only.",
+   "say": "What Squads lets the agent's key do. Whatever Squads allows, Mandate only ever proposes with it.",
    "term": "The agent"
   },
   "Read": {

@@ -276,7 +276,7 @@
         <section class="sheet" aria-label="What the agent can and cannot do">
           <div class="bar"><span>What the agent can and cannot do</span></div>
           <table class="tbl never"><tbody>
-            {#each [['Propose a fix in Squads', true, "In Squads, the agent's key is allowed to propose and nothing else."], ['Sign a fix', false, 'The agent can never do this. Squads does not allow it.'], ['Carry out a fix', false, 'Only a signer can, after enough signatures.'], ['Hold a key that moves money', false, "Your keys stay in your wallets. Mandate keeps only the agent's key, encrypted."]] as [a, on, how] (a)}
+            {#each [['Propose a fix in Squads', true, "Mandate only ever proposes; a person approves in Squads."], ['Sign a fix', false, 'The agent never does this. Mandate\'s own code refuses to.'], ['Carry out a fix', false, 'Only a signer can, after enough signatures.'], ['Hold a key that moves money', false, "Your keys stay in your wallets. Mandate keeps only the agent's key, encrypted."]] as [a, on, how] (a)}
               <tr><td>{#if on}<span class="tick" role="img" aria-label="Yes"><Icon name="check" /></span>{:else}<span class="tick no" role="img" aria-label="No"></span>{/if}{a}</td><td>{#if on}<StatusPill text="Can" kind="ok" />{:else}<StatusPill text="Never" kind="ink" />{/if}</td><td class="muted">{how}</td></tr>
             {/each}
           </tbody></table>
@@ -308,7 +308,7 @@
         <a class="btn alt" href={seeHref(at)} style="justify-self:start"><Icon name="look" />See this step in the example</a>
         <details class="more"><summary>Where the numbers come from</summary><dl class="kv"><dt>Prices and pools</dt><dd>CoinGecko API</dd><dt>Treasury and signatures</dt><dd>Solana</dd><dt>Fixes to sign</dt><dd>Squads</dd></dl></details>
       {:else}
-        <p class="say">A rule breaks, Mandate looks into it and proposes a fix in Squads with a key that can propose and nothing else. Your signers approve or reject it.</p>
+        <p class="say">A rule breaks, Mandate looks into it and proposes a fix in Squads. Mandate only ever proposes; your signers approve or reject it.</p>
       {/if}
     {/snippet}
   </Screen>
