@@ -120,8 +120,12 @@ def _job(job: str, models: tuple[Choice, ...], caps: dict[str, Any] | None) -> J
 
 
 def parse(body: dict[str, Any] | None) -> dict[str, Job]:
-    """Every job the body names, in either form."""
-    body = body or {}
+    """Every job the body names, in either form (a bare list of jobs is
+    the core's active policy as stored)."""
+    if isinstance(body, list):
+        body = {"jobs": body}
+    if not isinstance(body, dict):
+        body = {}
     out: dict[str, Job] = {}
     if isinstance(body.get("jobs"), list):
         for j in body["jobs"]:

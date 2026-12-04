@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import signal
+import traceback
 from typing import Any
 
 from harness_platform import prices
@@ -116,7 +117,8 @@ async def main(settings: Settings | None = None) -> None:
             except SHUTDOWN.Interrupted:
                 break
             except Exception as exc:  # one bad pass never ends the worker
-                log(f"pass failed: {type(exc).__name__}: {exc}")
+                where = traceback.extract_tb(exc.__traceback__)[-3:]
+                log(f"pass failed: {type(exc).__name__}: {exc} (at " + "; ".join(f"{f.filename.rsplit('/', 1)[-1]}:{f.lineno} {f.name}" for f in where) + ")")
             if did:
                 continue
             for _ in range(int(max(1, s.poll_seconds * 10))):
