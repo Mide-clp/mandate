@@ -181,7 +181,7 @@ func TestLiveCheckupWithoutPrices(t *testing.T) {
 	if r.Runway.Known || r.Runway.Grade != GradeUnknown || r.Runway.Say != SentenceNoPrices || r.Fix.Status != "none" {
 		t.Fatalf("runway %+v fix %+v", r.Runway, r.Fix)
 	}
-	if !strings.HasPrefix(r.Verdict.Sentence, "This Squads: one thing needs work, two could not be fully checked.") {
+	if !strings.HasPrefix(r.Verdict.Sentence, "1 of 4 parts of this Squads needs work: too few signers must approve. 2 parts could not be fully checked.") {
 		t.Fatalf("verdict %q", r.Verdict.Sentence)
 	}
 	// Never a key or a setup step in what a person reads about the money.

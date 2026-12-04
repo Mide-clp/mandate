@@ -5,7 +5,7 @@
     "name": "Example Co-op",
     "recorded_on": "2026-12-03",
     "rules_in_force_since": "2026-11-02T09:00:00Z",
-    "sample_banner": "Sample data. This is a made-up team so you can try Mandate. Its figures are dated 3 December 2026, 08:45 UTC, and nothing here is live.",
+    "sample_banner": "Sample data. This is a made-up team so you can try Mandate. Its numbers are from 3 December 2026, 08:45 UTC and do not update.",
     "expiry_hours": 72,
     "max_proposal_usd": 100000
   },

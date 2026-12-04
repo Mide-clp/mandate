@@ -62,7 +62,7 @@ const (
 
 // GradeWords are the grades as the page prints them.
 var GradeWords = map[string]string{GradeGood: "Good", GradeWork: "Needs work", GradeUnknown: "Could not check",
-	GradeNone: "Not graded", GradeNotChecked: "Not checked yet"}
+	GradeNone: "Not checked", GradeNotChecked: "Not checked yet"}
 
 // Verdict is the page's opening sentence and the line under it.
 type Verdict struct {
@@ -132,9 +132,9 @@ type Money struct {
 	PricesKnown bool `json:"prices_known"`
 	// Partial is true when some tokens have no price: shares are of what
 	// could be priced.
-	Partial bool   `json:"partial"`
-	Line    string `json:"line"`
-	Say     string `json:"say"`
+	Partial bool    `json:"partial"`
+	Line    string  `json:"line"`
+	Say     string  `json:"say"`
 	Total   *Figure `json:"total"`
 	// TotalWords follows the total in the address line: "in the treasury",
 	// "priced, LUMA left out".
@@ -316,41 +316,50 @@ func countWord(n int) string {
 	return fmt.Sprint(n)
 }
 
-// verdict builds the opening: "This Squads: two things need work. A fix is
-// ready for one." and the line under it: "Signing and money need work.
-// Runway is good. Select any number to see its source."
+// verdict builds the opening: "1 of 4 parts of this Squads needs work: too
+// much is in one token. Mandate has a fix ready." and the line under it:
+// "Money needs work. Who must sign and runway are good. The bad market day
+// part is not checked yet. Select any number to see its source."
 func verdict(kind string, parts []Part, fixReady bool) Verdict {
-	who := "This Squads"
+	who := "this Squads"
 	if kind == KindWallet {
-		who = "This wallet"
+		who = "this wallet"
 	}
 	v := Verdict{FixReady: fixReady}
-	var work, good, unknown []string
+	var work, good, unknown, notYet []string
+	var workID string
 	for _, p := range parts {
 		switch p.Grade {
 		case GradeWork:
-			work = append(work, p.Name)
+			work, workID = append(work, p.Name), p.ID
 		case GradeGood:
 			good = append(good, p.Name)
 		case GradeUnknown:
 			unknown = append(unknown, p.Name)
+		case GradeNotChecked:
+			notYet = append(notYet, p.Name)
 		}
 	}
 	v.NeedWork, v.CouldNotCheck = len(work), len(unknown)
 	switch len(work) {
 	case 0:
-		v.Sentence = who + ": nothing needs work"
+		v.Sentence = "Nothing in " + who + " needs work"
 	case 1:
-		v.Sentence = who + ": one thing needs work"
+		v.Sentence = fmt.Sprintf("1 of %d parts of %s needs work", len(parts), who)
+		if why := workWhy[workID]; why != "" {
+			v.Sentence += ": " + why
+		}
 	default:
-		v.Sentence = who + ": " + strings.ToLower(countWord(len(work))) + " things need work"
+		v.Sentence = fmt.Sprintf("%d of %d parts of %s need work", len(work), len(parts), who)
 	}
-	if len(unknown) > 0 {
-		v.Sentence += ", " + strings.ToLower(countWord(len(unknown))) + " could not be fully checked"
+	v.Sentence = capFirst(v.Sentence) + "."
+	if len(unknown) == 1 {
+		v.Sentence += " 1 part could not be fully checked."
+	} else if len(unknown) > 1 {
+		v.Sentence += fmt.Sprintf(" %d parts could not be fully checked.", len(unknown))
 	}
-	v.Sentence += "."
 	if fixReady {
-		v.Sentence += " A fix is ready for one."
+		v.Sentence += " Mandate has a fix ready."
 	}
 	var sub []string
 	if len(work) > 0 {
@@ -362,12 +371,22 @@ func verdict(kind string, parts []Part, fixReady bool) Verdict {
 	if len(unknown) > 0 {
 		sub = append(sub, capFirst(lowerNames(unknown))+" could not be fully checked.")
 	}
+	if len(notYet) > 0 {
+		sub = append(sub, capFirst(lowerNames(notYet))+" "+verb(len(notYet), "is", "are")+" not checked yet.")
+	}
 	if kind == KindWallet {
-		sub = append(sub, "Signing is graded only for a Squads.")
+		sub = append(sub, "Mandate only checks who must sign for a Squads.")
 	}
 	sub = append(sub, "Select any number to see its source.")
 	v.Sub = strings.Join(sub, " ")
 	return v
+}
+
+// workWhy names the one part that needs work, in the reader's words.
+var workWhy = map[string]string{
+	"signing": "too few signers must approve",
+	"money":   "too much is in one token",
+	"runway":  "the stablecoins do not last long enough",
 }
 
 func verb(n int, one, many string) string {

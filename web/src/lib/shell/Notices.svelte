@@ -33,7 +33,7 @@
 {#if sample && (app.recorded || (team?.isDemo && !team.canWrite))}
   <!-- HANDOFF row 55: one sample banner, then the date its figures are from -->
   <Banner kind="demo" icon="eye">
-    <b>Sample data.</b> This is a made-up team so you can try Mandate.{' '}{#if app.mode?.recorded_on}Its figures are dated {longDay(app.mode.recorded_on)}, and nothing here is live{:else}Nothing here is live{/if}{#if !app.recorded}{' and nothing can be changed'}{/if}.
+    <b>Sample data.</b> This is a made-up team so you can try Mandate.{' '}{#if app.mode?.recorded_on}Its numbers are from {longDay(app.mode.recorded_on)} and do not update{:else}Its numbers do not update{/if}{#if !app.recorded}{', and nothing can be changed'}{/if}.
     {#snippet action()}{#if !app.recorded}<button class="btn sm" onclick={() => app.openSignIn()}>Sign in to use it for your team</button>{:else}<span></span>{/if}{/snippet}
   </Banner>
 {/if}

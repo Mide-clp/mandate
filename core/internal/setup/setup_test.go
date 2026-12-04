@@ -35,13 +35,13 @@ func TestPrototypeSample(t *testing.T) {
 	if g.Grade != Work || g.NeedsWork != 2 {
 		t.Fatalf("grade %s, %d need work", g.Grade, g.NeedsWork)
 	}
-	if !strings.HasPrefix(g.Drift, "Two signatures and no time lock") {
+	if !strings.HasPrefix(g.Drift, "Two signatures and no waiting time") {
 		t.Fatal(g.Drift)
 	}
 	wantChange := []string{
 		"Add 2 signers in Squads, so there are 5.",
 		"Then, as a separate change, require 3 signatures.",
-		"Think about a time lock of up to 24 hours, with a way to cancel during it.",
+		"Think about adding a wait of up to 24 hours before money moves, with a way to cancel during it.",
 	}
 	if strings.Join(g.Change, "|") != strings.Join(wantChange, "|") {
 		t.Fatalf("%q", g.Change)

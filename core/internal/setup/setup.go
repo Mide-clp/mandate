@@ -12,6 +12,7 @@ package setup
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/mide-clp/mandate/internal/reading"
 )
@@ -118,6 +119,17 @@ func plural(n int, unit string) string {
 	return fmt.Sprintf("%d %ss", n, unit)
 }
 
+// tierWords names the standard's treasury row in a sentence: "a treasury under $1 million".
+func tierWords(t Tier) string {
+	if t.Name == "size not known" {
+		return "a treasury of unknown size"
+	}
+	if strings.HasPrefix(t.Name, "$") {
+		return "a treasury of " + t.Name
+	}
+	return "a treasury " + t.Name
+}
+
 // LikeDrift: 2 signatures or fewer and no time lock, as Drift's Squads was
 // (2 of 5, no time lock) when it lost about $285 million on 1 April 2026.
 func LikeDrift(in Input) bool { return in.Threshold <= 2 && in.TimeLockSeconds == 0 }
@@ -133,7 +145,7 @@ func Check(in Input) Grade {
 	if in.TimeLockSeconds > 0 {
 		wait = fmt.Sprintf("There is a waiting time of %s before money moves.", Hours(in.TimeLockSeconds))
 	}
-	size := "a treasury of " + t.Name
+	size := tierWords(t)
 	if in.TreasuryUSD != nil {
 		size = "a treasury of " + reading.Money(*in.TreasuryUSD)
 	}
@@ -148,8 +160,8 @@ func Check(in Input) Grade {
 	}
 
 	// Signatures needed: never 1 of N, and the minimum for the size.
-	thr := Row{Key: "threshold", What: "Signatures needed", Here: setup,
-		Standard: fmt.Sprintf("At least %s for %s; never 1 of N", want, t.Name), Grade: Good,
+	thr := Row{Key: "threshold", What: "Signers who must approve", Here: setup,
+		Standard: fmt.Sprintf("At least %s for %s. Never one signer alone.", want, tierWords(t)), Grade: Good,
 		Formula: fmt.Sprintf("Read from the Squads account: threshold %d, members who can approve %d.", in.Threshold, in.Signers)}
 	g.Say = "That meets " + std + ". " + wait
 	if in.Threshold <= 1 {
@@ -163,7 +175,7 @@ func Check(in Input) Grade {
 
 	// Spare signers: one lost key must not lock the treasury.
 	spare := in.Signers - in.Threshold
-	sp := Row{Key: "spare", What: "Spare signers", Here: fmt.Sprintf("%d", spare),
+	sp := Row{Key: "spare", What: "Signers you could lose", Here: fmt.Sprintf("%d", spare),
 		Standard: "More than 1, so one lost key cannot lock the treasury", Grade: Good,
 		Formula: fmt.Sprintf("Members who can approve, less signatures needed = %d - %d.", in.Signers, in.Threshold)}
 	if spare < 2 {
@@ -172,8 +184,8 @@ func Check(in Input) Grade {
 	add(sp)
 
 	// Time lock.
-	tl := Row{Key: "timelock", What: "Time lock", Here: Hours(in.TimeLockSeconds),
-		Standard: "Up to 24 hours under $10 million; 24 to 48 hours above", Grade: Good,
+	tl := Row{Key: "timelock", What: "Waiting time before money moves", Here: Hours(in.TimeLockSeconds),
+		Standard: "Up to 24 hours for a treasury under $10 million. 24 to 48 hours above that.", Grade: Good,
 		Formula: fmt.Sprintf("Read from the Squads account: time lock %d seconds.", in.TimeLockSeconds)}
 	if t.MinTimeLockH > 0 && in.TimeLockSeconds < uint32(t.MinTimeLockH)*3600 {
 		tl.Grade = Work
@@ -191,7 +203,7 @@ func Check(in Input) Grade {
 	add(cf)
 
 	// Spending limits on the main treasury.
-	lm := Row{Key: "limits", What: "Spending limits on the treasury", Standard: "None on the main treasury"}
+	lm := Row{Key: "limits", What: "Amounts a member can spend alone", Standard: "None on the main treasury"}
 	switch {
 	case in.SpendingLimits == nil:
 		lm.Here, lm.Grade, lm.Formula = "Not known", Unknown, "Spending limits could not be read from Solana."
@@ -232,9 +244,9 @@ func Check(in Input) Grade {
 	}
 	switch {
 	case tl.Grade == Work:
-		g.Change = append(g.Change, fmt.Sprintf("Set a time lock of %d to %d hours, with a way to cancel during it.", t.MinTimeLockH, t.MaxTimeLockH))
+		g.Change = append(g.Change, fmt.Sprintf("Add a wait of %d to %d hours before money moves, with a way to cancel during it.", t.MinTimeLockH, t.MaxTimeLockH))
 	case in.TimeLockSeconds == 0:
-		g.Change = append(g.Change, "Think about a time lock of up to 24 hours, with a way to cancel during it.")
+		g.Change = append(g.Change, "Think about adding a wait of up to 24 hours before money moves, with a way to cancel during it.")
 	}
 
 	if LikeDrift(in) {
@@ -242,7 +254,7 @@ func Check(in Input) Grade {
 		if in.Threshold <= 1 {
 			n = "One signature"
 		}
-		g.Drift = n + " and no time lock is how Drift was set up when it lost about $285 million on 1 April 2026."
+		g.Drift = n + " and no waiting time is how Drift was set up when it lost about $285 million on 1 April 2026."
 	}
 	g.Grade = Good
 	if g.NeedsWork > 0 {

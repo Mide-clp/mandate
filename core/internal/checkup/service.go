@@ -64,23 +64,23 @@ type Read struct {
 
 // Reads are the five reads, in order.
 var Reads = []Read{
-	{StepAddress, "Read the address from Solana", "What it is: a Squads, a vault of one, or a wallet"},
-	{StepBalances, "Read what it holds", "Every token and SOL"},
-	{StepPrices, "Price each token with CoinGecko", "Two prices for each token, and its pools"},
+	{StepAddress, "Find the address on Solana", "Is it a Squads, a Squads treasury or a wallet?"},
+	{StepBalances, "List what it holds", "SOL and every token"},
+	{StepPrices, "Get each token's price from CoinGecko", "Two prices for each token, and where it trades"},
 	{StepPayments, "Work out the spending", "What left it in the last 90 days, apart from swaps"},
-	{StepMarketDays, "Put the holdings through 2 market days", "10 Oct 2025 and 11 Mar 2023"},
+	{StepMarketDays, "See what 2 bad market days would do to what it holds", "10 Oct 2025 and 11 Mar 2023"},
 }
 
 // Sentences a person reads.
 const (
-	SentenceNoPrices = "Prices could not be read right now."
-	SentenceNotFound = "There is nothing to check at this address. It is not a Squads, and it holds no tokens Mandate can price. If you copied it from the Squads app, copy the address under Settings, then paste it again."
+	SentenceNoPrices = "Mandate could not get prices just now."
+	SentenceNotFound = "There is nothing to check at this address. It is not a Squads, and it holds no tokens Mandate has a price for. If you copied it from the Squads app, copy the address under Settings, then paste it again."
 )
 
 // SentenceFailed is why a check-up could not finish when Solana did not
 // answer.
 func SentenceFailed(at time.Time) string {
-	return fmt.Sprintf("Mandate could not read this address just now. Solana did not answer at %s UTC. Nothing was saved, and this did not count against your check-ups for the day. Try again in a minute.",
+	return fmt.Sprintf("Mandate could not check this address just now. Solana did not answer at %s UTC. Nothing was saved, and this try does not use up one of your check-ups for today. Try again in a minute.",
 		at.UTC().Format("15:04"))
 }
 
@@ -375,7 +375,7 @@ func (s *Service) readSample(ctx context.Context, sc store.Scope, cu store.Check
 	zero := 0
 	none := "None"
 	v := 0.0
-	id, err := s.Store.AddDerived(ctx, sc, store.Derived{Name: "spending_limits", Label: "Spending limits on the treasury", Subject: t.Multisig,
+	id, err := s.Store.AddDerived(ctx, sc, store.Derived{Name: "spending_limits", Label: "Amounts a member can spend alone", Subject: t.Multisig,
 		SubjectLabel: "Your Squads", Unit: "count", Value: &v, Text: &none, Source: "declared", Formula: "the sample team has none", At: g.now})
 	if err != nil {
 		return err
@@ -408,7 +408,7 @@ func (s *Service) setupFacts(ctx context.Context, sc store.Scope, g *gathered, t
 	}
 	var err error
 	ids := g.setupIDs
-	if ids["threshold"], err = chain("threshold", "Signatures needed", float64(t.Threshold), "count", nil); err != nil {
+	if ids["threshold"], err = chain("threshold", "Signers who must approve", float64(t.Threshold), "count", nil); err != nil {
 		return err
 	}
 	if ids["signers"], err = chain("signers", "Members who can approve", float64(t.Signers), "count", nil); err != nil {
@@ -417,10 +417,10 @@ func (s *Service) setupFacts(ctx context.Context, sc store.Scope, g *gathered, t
 	lock := setup.Hours(t.TimeLock)
 	secs := float64(t.TimeLock)
 	if sample {
-		ids["timelock"], err = s.Store.AddDerived(ctx, sc, store.Derived{Name: "time_lock", Label: "Time lock", Subject: t.Multisig, SubjectLabel: "Your Squads",
+		ids["timelock"], err = s.Store.AddDerived(ctx, sc, store.Derived{Name: "time_lock", Label: "Waiting time before money moves", Subject: t.Multisig, SubjectLabel: "Your Squads",
 			Unit: "seconds", Value: &secs, Text: &lock, Source: "declared", Formula: "the sample team's time lock", At: at})
 	} else {
-		ids["timelock"], err = chain("time_lock", "Time lock", secs, "seconds", &lock)
+		ids["timelock"], err = chain("time_lock", "Waiting time before money moves", secs, "seconds", &lock)
 	}
 	if err != nil {
 		return err
@@ -454,7 +454,7 @@ func (s *Service) spendingLimits(ctx context.Context, sc store.Scope, g *gathere
 	if n > 0 {
 		text = strconv.Itoa(n)
 	}
-	id, err := s.Store.AddChain(ctx, sc, store.ChainFact{Name: "spending_limits", Label: "Spending limits on the treasury", Subject: multisig,
+	id, err := s.Store.AddChain(ctx, sc, store.ChainFact{Name: "spending_limits", Label: "Amounts a member can spend alone", Subject: multisig,
 		SubjectLabel: "Your Squads", Unit: "count", Value: &v, Text: &text, At: g.now, ResponseHash: hash, JSONPath: "result.length"})
 	if err != nil {
 		return
@@ -846,8 +846,8 @@ func (b *builder) money() error {
 	case len(mo.Holdings) == 0:
 		mo.Grade, mo.Line = GradeGood, capFirst(where)+" holds no tokens and no SOL"
 	case !mo.PricesKnown:
-		mo.Grade, mo.Line, mo.Say = GradeUnknown, SentenceNoPrices, "The amounts held are listed without dollar values."
-		mo.CouldNotCheck = append(mo.CouldNotCheck, "The value of each token: "+lowerFirst(SentenceNoPrices))
+		mo.Grade, mo.Line, mo.Say = GradeUnknown, SentenceNoPrices, "CoinGecko did not answer. You can see how many of each token there are, but not what they are worth."
+		mo.CouldNotCheck = append(mo.CouldNotCheck, "What each token is worth. "+SentenceNoPrices)
 	default:
 		mo.Total = fig(*pr.Vault.TotalUSD, "usd", pr.TotalFact)
 		mo.TotalWords = "in " + where
@@ -875,7 +875,7 @@ func (b *builder) money() error {
 			if mo.Exit != nil && mo.Exit.PriceMove != nil {
 				mo.Say += fmt.Sprintf(" If you sold a quarter of your %s, its price would drop %s.", l.Symbol, mo.Exit.PriceMove.Display)
 			} else if mo.Exit != nil {
-				mo.CouldNotCheck = append(mo.CouldNotCheck, fmt.Sprintf("How far a sale would move the %s price: no pool depth was returned at %s UTC. Mandate does not guess it.",
+				mo.CouldNotCheck = append(mo.CouldNotCheck, fmt.Sprintf("How far a sale would push the %s price down. CoinGecko did not say how much its biggest market holds at %s UTC, and Mandate does not guess it.",
 					l.Symbol, g.now.Format("15:04")))
 			}
 			mo.Grade = GradeGood
@@ -913,12 +913,12 @@ func (b *builder) exit() *Exit {
 		}
 	}
 	if best == nil {
-		e.Sentence = fmt.Sprintf("No pool for %s was found, so how far a sale would move its price could not be checked.", h.Symbol)
+		e.Sentence = fmt.Sprintf("Mandate found no market for %s, so it could not check how far a sale would push its price down.", h.Symbol)
 		return e
 	}
 	move, ok := sizing.PriceMove(sizing.Pool{Address: best.Address, DepthUSD: best.ReserveUSD, FeeRate: 0.0025}, *h.PriceUSD, qty)
 	if !ok {
-		e.Sentence = fmt.Sprintf("How far a sale of %s would move its price could not be checked.", h.Symbol)
+		e.Sentence = fmt.Sprintf("Mandate could not check how far a sale of %s would push its price down.", h.Symbol)
 		return e
 	}
 	parents := append(append([]int64{}, best.FactIDs...), h.FactIDs...)
@@ -967,7 +967,7 @@ func (b *builder) signing() error {
 		return ""
 	}
 	spare := float64(in.Signers - in.Threshold)
-	id, err := b.s.Store.AddDerived(ctx, b.sc, store.Derived{Name: "spare_signers", Label: "Spare signers", Subject: g.found.Multisig, SubjectLabel: "Your Squads",
+	id, err := b.s.Store.AddDerived(ctx, b.sc, store.Derived{Name: "spare_signers", Label: "Signers you could lose", Subject: g.found.Multisig, SubjectLabel: "Your Squads",
 		Unit: "count", Value: &spare, Formula: rowFormula("spare"), Parents: facts["threshold"], At: g.now})
 	if err != nil {
 		return err
@@ -982,7 +982,7 @@ func (b *builder) signing() error {
 	}
 	facts["std"] = []int64{id}
 	if gr.Drift != "" {
-		drift := "2 of 5, no time lock"
+		drift := "2 of 5, no waiting time"
 		id, err = b.s.Store.AddDerived(ctx, b.sc, store.Derived{Name: "drift", Label: "Drift's setup", Subject: setup.DriftURL, SubjectLabel: setup.DriftName,
 			Text: &drift, Source: "declared", Formula: fmt.Sprintf("As reported by %s after the loss on 1 April 2026 (%s).", setup.DriftName, setup.DriftURL), At: g.now})
 		if err != nil {
@@ -1032,7 +1032,7 @@ func (b *builder) runway() error {
 			how = fmt.Sprintf("the average that left %s over the last %s, apart from swaps", where, plural(rw.Days, "day", "days"))
 			period = fmt.Sprintf("over the last %s (its %d most recent transactions)", plural(rw.Days, "day", "days"), rw.TransactionsRead)
 		}
-		rw.Note = fmt.Sprintf("Spending is the average that left %s each month %s, read from Solana and valued at today's prices. Swaps between tokens are not counted as spending.", where, period)
+		rw.Note = fmt.Sprintf("Mandate valued what left %s %s at today's prices.", where, period)
 		if len(rw.LeftOut) > 0 {
 			pron := "them"
 			if len(rw.LeftOut) == 1 {
@@ -1042,14 +1042,14 @@ func (b *builder) runway() error {
 		}
 	}
 	unknown := func(say string, retry bool) error {
-		rw.Grade, rw.Line, rw.Say, rw.Retry = GradeUnknown, "Runway could not be checked", say, retry
+		rw.Grade, rw.Line, rw.Say, rw.Retry = GradeUnknown, "Mandate could not work out your runway.", say, retry
 		return nil
 	}
 	switch {
 	case g.noPrices:
 		return unknown(SentenceNoPrices, g.priceErr)
 	case g.spendErr:
-		return unknown("What left "+where+" could not be read on Solana just now.", true)
+		return unknown("Mandate could not get what left "+where+" from Solana just now.", true)
 	case g.spendUSD == nil:
 		return unknown(fmt.Sprintf("Nothing left %s in the last 90 days apart from swaps, so there is no spending to divide by. Give a monthly spend to work it out.", where), false)
 	}
@@ -1100,7 +1100,7 @@ func (b *builder) fix() {
 	l := r.Money.Largest
 	switch {
 	case !r.Money.PricesKnown:
-		none("A fix is worked out from prices, which could not be read right now.")
+		none("Mandate needs prices to work out a fix, and could not get them just now.")
 		return
 	case l == nil || !l.Above:
 		fx.Status, fx.StatusWords = "not_needed", "Nothing to fix"
@@ -1149,24 +1149,24 @@ func (b *builder) fix() {
 		fx.After = fig(*plan.ReadingAfter, "share", ids...)
 	}
 	where := holder(g.found.Kind)
-	fx.Sentence = "Worth " + fx.Worth.Display + "."
+	fx.Sentence = fmt.Sprintf("That is %s of %s.", fx.Worth.Display, plan.SellSymbol)
 	if fx.After != nil {
 		if plan.RestoresLine {
-			fx.Sentence += fmt.Sprintf(" %s would then be %s of %s, inside the %s limit.", plan.SellSymbol, fx.After.Display, where, fx.Limit.Display)
+			fx.Sentence += fmt.Sprintf(" Afterwards %s would be %s of %s, within the %s limit.", plan.SellSymbol, fx.After.Display, where, fx.Limit.Display)
 		} else {
-			fx.Sentence += fmt.Sprintf(" It is step %d of %d: %s would then be %s of %s, still above %s.", plan.Step, plan.Steps, plan.SellSymbol,
+			fx.Sentence += fmt.Sprintf(" This is step %d of %d. Afterwards %s would be %s of %s, still over the %s limit.", plan.Step, plan.Steps, plan.SellSymbol,
 				fx.After.Display, where, fx.Limit.Display)
 		}
 	}
 	if g.found.Kind == KindWallet {
 		fx.Status, fx.StatusWords = "yourself", "You make it yourself"
-		fx.Sentence += " Mandate proposes fixes only into a Squads. For a plain wallet it shows the sale, and you make it yourself."
+		fx.Sentence += " This is a plain wallet, so Mandate cannot propose the fix. It shows you the sale and you make it yourself."
 	} else {
 		fx.Status, fx.StatusWords = "ready", "Ready to propose"
-		fx.Sentence += " Before proposing it, Mandate runs its 4 safety checks again."
+		fx.Sentence += " Mandate runs its 4 safety checks again before it proposes this."
 		fx.Path = []string{
-			"Watch this for us: sign in with a wallet that can sign for this Squads, and choose your rules.",
-			"Add the agent in Squads. Mandate only ever proposes; a person approves in Squads.",
+			"Sign in with a wallet that can sign for this Squads, then choose your rules.",
+			"Add the agent's key in Squads. Mandate only ever proposes; a person approves in Squads.",
 			"The agent proposes the fix. Your signers approve or reject it in Squads.",
 		}
 		fx.Never = "The agent never moves money on its own."
@@ -1189,7 +1189,7 @@ func (b *builder) parts() {
 	}
 	var sign Part
 	if r.Signing == nil {
-		sign = part("signing", "Who must sign", GradeNone, "One signature moves everything", "A plain wallet has one signer. Mandate grades signing only for a Squads.", false)
+		sign = part("signing", "Who must sign", GradeNone, "One key controls this wallet.", "Whoever holds that key can move everything. Mandate only checks who must sign for a Squads.", false)
 	} else {
 		sign = part("signing", "Who must sign", r.Signing.Grade.Grade, r.Signing.Line, r.Signing.Say, false)
 	}

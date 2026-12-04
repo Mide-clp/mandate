@@ -1,4 +1,4 @@
-<!-- A part's grade on the check-up: Needs work, Good, Could not check, Not graded, Not shown, 2 market days or Not
+<!-- A part's grade on the check-up: Needs work, Good, Could not check, Not checked (a wallet's signers), Not shown, 2 market days or Not
      checked yet, as a status pill with its glyph. -->
 <script lang="ts">
   import StatusPill from '$lib/ui/StatusPill.svelte';
@@ -9,7 +9,7 @@
     work: ['Needs work', '', 'alert'],
     good: ['Good', 'ok', 'check'],
     unknown: ['Could not check', 'warn', 'clock'],
-    none: ['Not graded', 'ink', 'dot'],
+    none: ['Not checked', 'ink', 'dot'],
     days: ['2 market days', 'ink', 'calendar'],
     not_checked: ['Not checked yet', 'ink', 'clock']
   };

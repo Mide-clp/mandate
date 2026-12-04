@@ -27,43 +27,43 @@ const H = (symbol: string, value: number | null, share: number | null, days: num
 const squads = (): Report => ({
   version: 1, address: SQ, address_short: 'Sqd8...4mNo', kind: 'squads', kind_words: 'Squads', multisig: SQ, vault: TR, vault_short: 'Vau3...t7Hc', vault_index: 0,
   sample: true, banner: null, as_of: AS_OF, as_of_words: '3 Dec 2026, 14:00 UTC',
-  verdict: { sentence: 'This Squads: two things need work. A fix is ready for one.', sub: 'Signing and money need work. Runway is good. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
+  verdict: { sentence: '2 of 4 parts of this Squads need work. Mandate has a fix ready.', sub: 'Who must sign and money need work. Runway is good. The bad market day part is not checked yet. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
   parts: [
-    P('signing', 'Who must sign', 'work', 'Needs work', '2 of 3 signatures, no time lock. Like Drift', 'The standard asks for at least 3 of 5 at this size.'),
-    P('money', 'Money', 'work', 'Needs work', '52.0% is in one token, ORBT', 'Mandate suggests no token above 40%. Selling a quarter would move its price about 1.5%.'),
-    P('runway', 'Runway', 'good', 'Good', 'Stablecoins cover 11.4 months', 'At $35,000 a month, what left the treasury over the last 90 days.'),
-    P('days', 'If this day happened again', 'not_checked', 'Not checked yet', 'Not checked yet', '10 October 2025 and 11 March 2023.')
+    P('signing', 'Who must sign', 'work', 'Needs work', '2 of your 3 signers must approve before money moves.', 'That is below the Solana security standard, which asks for at least 3 of 5 for a treasury of $1.3 million. There is no waiting time before money moves.'),
+    P('money', 'Money', 'work', 'Needs work', '52.0% of your treasury is in one token, ORBT.', 'Mandate suggests keeping any one token at 40% or less. If you sold a quarter of your ORBT, its price would drop about 1.5%.'),
+    P('runway', 'Runway', 'good', 'Good', 'Your stablecoins cover 11.4 months of spending.', 'That is $398,133 in stablecoins at $35,000 a month, the average that left the treasury over the last 90 days, apart from swaps.'),
+    P('days', 'On a bad market day', 'not_checked', 'Not checked yet', 'Mandate has not checked this yet.', 'It will show what you would have lost on 10 October 2025 and 11 March 2023.')
   ],
   signing: {
-    grade: 'work', line: '2 of 3 signatures, no time lock', say: 'For a treasury of $1.3 million, the Solana security standard asks for at least 3 of 5.',
-    drift: 'Two signatures and no time lock is how Drift was set up when it lost about $285 million on 1 April 2026.',
+    grade: 'work', line: '2 of your 3 signers must approve before money moves.', say: 'That is below the Solana security standard, which asks for at least 3 of 5 for a treasury of $1.3 million. There is no waiting time before money moves.',
+    drift: 'Two signatures and no waiting time is how Drift was set up when it lost about $285 million on 1 April 2026.',
     rows: [
-      { key: 'threshold', what: 'Signatures needed', here: '2 of 3', standard: 'At least 3 of 5 for $1 million to $10 million; never 1 of N', grade: 'work', formula: '' },
-      { key: 'spare', what: 'Spare signers', here: '1', standard: 'More than 1, so one lost key cannot lock the treasury', grade: 'work', formula: '' },
-      { key: 'timelock', what: 'Time lock', here: 'None', standard: 'Up to 24 hours under $10 million; 24 to 48 hours above', grade: 'good', formula: '' },
+      { key: 'threshold', what: 'Signers who must approve', here: '2 of 3', standard: 'At least 3 of 5 for a treasury of $1 million to $10 million. Never one signer alone.', grade: 'work', formula: '' },
+      { key: 'spare', what: 'Signers you could lose', here: '1', standard: 'More than 1, so one lost key cannot lock the treasury', grade: 'work', formula: '' },
+      { key: 'timelock', what: 'Waiting time before money moves', here: 'None', standard: 'Up to 24 hours for a treasury under $10 million. 24 to 48 hours above that.', grade: 'good', formula: '' },
       { key: 'config', what: 'Who can change the signers', here: 'The signers together', standard: 'The same signatures as any payment', grade: 'good', formula: '' },
-      { key: 'limits', what: 'Spending limits on the treasury', here: 'None', standard: 'None on the main treasury', grade: 'good', formula: '' },
+      { key: 'limits', what: 'Amounts a member can spend alone', here: 'None', standard: 'None on the main treasury', grade: 'good', formula: '' },
       { key: 'people', what: 'Each signer a different person, with a hardware wallet', here: 'Not shown on Solana', standard: 'Ask your signers', grade: 'unknown', formula: '' }
     ],
-    change: ['Add 2 signers in Squads, so there are 5.', 'Then, as a separate change, require 3 signatures.', 'Think about a time lock of up to 24 hours, with a way to cancel during it.'],
+    change: ['Add 2 signers in Squads, so there are 5.', 'Then, as a separate change, require 3 signatures.', 'Think about adding a wait of up to 24 hours before money moves, with a way to cancel during it.'],
     needs_work: 2, tier: { name: '$1 million to $10 million', min_threshold: 3, min_signers: 5, min_time_lock_hours: 0, max_time_lock_hours: 24 },
     value_known: true, source: 'Solana Operational Security Standard', source_url: 'https://publish.obsidian.md/sos/standard/wiki/squads',
     facts: { threshold: [2], spare: [4], timelock: [3], config: [5], limits: [6], std: [7], drift: [8] }, config_authority: null, retry: false
   },
   money: {
-    grade: 'work', prices_known: true, partial: false, line: '52.0% is in one token, ORBT', say: '', total: F(1284300, 'usd', '$1.3 million', 1), total_words: 'in the treasury',
+    grade: 'work', prices_known: true, partial: false, line: '52.0% of your treasury is in one token, ORBT.', say: '', total: F(1284300, 'usd', '$1.3 million', 1), total_words: 'in the treasury',
     holdings: [H('ORBT', 667836, 0.52, 2.4, 'Over the 40% Mandate suggests', [11, 12]), H('USDC', 398133, 0.31, 0.1), H('SOL', 182371, 0.142, 0.1), H('LUMA', 35960, 0.028, null, 'One price only. No trading data since 12:00')],
     largest: { symbol: 'ORBT', mint: 'mint-ORBT', share: F(0.52, 'share', '52.0%', 12), limit: F(0.4, 'share', '40%'), above: true },
     stablecoins: F(398133, 'usd', '$398,133', 13),
     exit: { symbol: 'ORBT', mint: 'mint-ORBT', sell_amount: null, sell_value: null, price_move: F(1.5, 'percent', 'about 1.5%', 14), pool_depth: null, pool: '', sentence: '' },
     unpriced: [], not_read: null, could_not_check: [], limit: F(0.4, 'share', '40%')
   },
-  runway: { grade: 'good', known: true, line: 'Stablecoins cover 11.4 months', say: '', months: F(11.4, 'months', '11.4 months', 15), monthly_spend: F(35000, 'usd', '$35,000', 16), stablecoins: F(398133, 'usd', '$398,133', 13), minimum: F(9, 'months', '9 months'), scale_months: 18, spend_from: 'estimated', payments: 21, transactions_read: 140, days: 90, left_out: [], note: '', retry: false },
+  runway: { grade: 'good', known: true, line: 'Your stablecoins cover 11.4 months of spending.', say: '', months: F(11.4, 'months', '11.4 months', 15), monthly_spend: F(35000, 'usd', '$35,000', 16), stablecoins: F(398133, 'usd', '$398,133', 13), minimum: F(9, 'months', '9 months'), scale_months: 18, spend_from: 'estimated', payments: 21, transactions_read: 140, days: 90, left_out: [], note: '', retry: false },
   market_days: DAYS,
   fix: {
     status: 'ready', status_words: 'Ready to propose', title: 'Sell 3,790,000 ORBT for at least 153,960 USDC', sentence: '', fixes: F(0.52, 'share', '52.0%', 12), sell_symbol: 'ORBT', sell_amount: F(3790000, 'tokens', '3,790,000'),
     buy_symbol: 'USDC', min_received: F(153960, 'tokens', '153,960'), worth: F(156000, 'usd', 'about $156,000', 19), after: F(0.399, 'share', '39.9%'), limit: F(0.4, 'share', '40%'), step: 1, steps: 1,
-    path: ['Watch this for us: sign in with a wallet that can sign for this Squads, and choose your rules.', 'Add the agent in Squads. Mandate only ever proposes; a person approves in Squads.', 'The agent proposes the fix. Your signers approve or reject it in Squads.']
+    path: ['Sign in with a wallet that can sign for this Squads, then choose your rules.', "Add the agent's key in Squads. Mandate only ever proposes; a person approves in Squads.", 'The agent proposes the fix. Your signers approve or reject it in Squads.']
   },
   done: ['signing', 'money', 'runway', 'days', 'fix'], sources: []
 });
@@ -72,14 +72,14 @@ const wallet = (): Report => {
   const r = squads();
   return {
     ...r, address: WA, address_short: '9fJw...r2Td', kind: 'wallet', kind_words: 'Wallet', multisig: null, vault: WA, vault_short: '9fJw...r2Td', vault_index: null, signing: null,
-    verdict: { sentence: 'This wallet: two things need work. A fix is ready for one.', sub: 'Money and runway need work. Signing is graded only for a Squads. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
+    verdict: { sentence: '2 of 4 parts of this wallet need work. Mandate has a fix ready.', sub: 'Money and runway need work. The bad market day part is not checked yet. Mandate only checks who must sign for a Squads. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
     parts: [
-      P('signing', 'Who must sign', 'none', 'Not graded', 'One key signs alone', 'A plain wallet has one key. Mandate grades signing only for a Squads.'),
-      P('money', 'Money', 'work', 'Needs work', '62.0% is in one token, SOL', 'Mandate suggests no token above 40%. SOL can be sold within a day at this size.'),
-      P('runway', 'Runway', 'work', 'Needs work', 'Stablecoins cover 4.3 months', 'At $1,900 a month. Mandate suggests at least 9 months.'),
+      P('signing', 'Who must sign', 'none', 'Not checked', 'One key controls this wallet.', 'Whoever holds that key can move everything. Mandate only checks who must sign for a Squads.'),
+      P('money', 'Money', 'work', 'Needs work', '62.0% of your wallet is in one token, SOL.', 'Mandate suggests keeping any one token at 40% or less. SOL can be sold within a day at this size.'),
+      P('runway', 'Runway', 'work', 'Needs work', 'Your stablecoins cover 4.3 months of spending.', 'That is $8,194 in stablecoins at $1,900 a month. Mandate suggests at least 9 months.'),
       r.parts[3]
     ],
-    money: { ...r.money, total: F(48200, 'usd', '$48,200'), holdings: [H('SOL', 29884, 0.62, 0.1, 'Over the 40% Mandate suggests'), H('JUP', 10122, 0.21, 0.1), H('USDC', 8194, 0.17, 0.1)], largest: { symbol: 'SOL', mint: 'mint-SOL', share: F(0.62, 'share', '62.0%'), limit: F(0.4, 'share', '40%'), above: true }, exit: null, line: '62.0% is in one token, SOL' },
+    money: { ...r.money, total: F(48200, 'usd', '$48,200'), holdings: [H('SOL', 29884, 0.62, 0.1, 'Over the 40% Mandate suggests'), H('JUP', 10122, 0.21, 0.1), H('USDC', 8194, 0.17, 0.1)], largest: { symbol: 'SOL', mint: 'mint-SOL', share: F(0.62, 'share', '62.0%'), limit: F(0.4, 'share', '40%'), above: true }, exit: null, line: '62.0% of your wallet is in one token, SOL.' },
     runway: { ...r.runway, grade: 'work', months: F(4.3, 'months', '4.3 months'), monthly_spend: F(1900, 'usd', '$1,900'), stablecoins: F(8194, 'usd', '$8,194') },
     fix: { ...r.fix, status: 'yourself', status_words: 'You make it yourself', title: 'Sell 59 SOL for at least 10,420 USDC', fixes: F(0.62, 'share', '62.0%'), sell_symbol: 'SOL', sell_amount: F(59, 'tokens', '59'), min_received: F(10420, 'tokens', '10,420'), worth: F(10500, 'usd', 'about $10,500'), after: F(0.4, 'share', '40.0%'), path: [] }
   };
@@ -87,13 +87,13 @@ const wallet = (): Report => {
 
 const partial = (): Report => {
   const r = squads();
-  r.verdict = { sentence: 'This Squads: one thing needs work, two could not be fully checked. A fix is ready for one.', sub: 'Signing needs work. Money and one market day could not be fully checked. Select any number to see its source.', need_work: 1, could_not_check: 2, fix_ready: true };
-  r.parts[1] = P('money', 'Money', 'unknown', 'Could not check', '53.5% of what was priced is in ORBT', 'LUMA could not be priced. How far a sale would move the ORBT price could not be checked.', true);
+  r.verdict = { sentence: '1 of 4 parts of this Squads needs work: too few signers must approve. 2 parts could not be fully checked. Mandate has a fix ready.', sub: 'Who must sign needs work. Money and one market day could not be fully checked. Select any number to see its source.', need_work: 1, could_not_check: 2, fix_ready: true };
+  r.parts[1] = P('money', 'Money', 'unknown', 'Could not check', '53.5% of the tokens Mandate has prices for is in one token, ORBT.', 'CoinGecko has no price for LUMA, so it is left out of the shares. Mandate could not check how far a sale of ORBT would push its price down.', true);
   r.money = { ...r.money, grade: 'unknown', partial: true, line: r.parts[1].line, total: F(1248340, 'usd', '$1.2 million', 1), total_words: 'priced, LUMA left out', unpriced: ['LUMA'],
     holdings: [H('ORBT', 667836, 0.535, 2.4, 'Over the 40% Mandate suggests', [11, 12]), H('USDC', 398133, 0.319, 0.1), H('SOL', 182371, 0.146, 0.1), H('LUMA', null, null, null, 'No price from CoinGecko. Left out of the total')],
     largest: { symbol: 'ORBT', mint: 'mint-ORBT', share: F(0.535, 'share', '53.5%', 12), limit: F(0.4, 'share', '40%'), above: true },
     exit: { symbol: 'ORBT', mint: 'mint-ORBT', sell_amount: null, sell_value: null, price_move: null, pool_depth: null, pool: '', sentence: '' },
-    could_not_check: ['How far a sale would move the ORBT price: CoinGecko returned no pool depth at 14:00 UTC. Mandate does not guess it.'] };
+    could_not_check: ['How far a sale would push the ORBT price down. CoinGecko did not say how much its biggest market holds at 14:00 UTC, and Mandate does not guess it.'] };
   r.fix = { ...r.fix, fixes: F(0.535, 'share', '53.5%', 12) };
   return r;
 };
@@ -122,11 +122,11 @@ export function start(_address: string) {
 }
 
 const READS = [
-  ['reading_address', 'Read the address from Solana', 'What it is: a Squads, a vault of one, or a wallet'],
-  ['reading_balances', 'Read what it holds', 'Every token and SOL'],
-  ['reading_prices', 'Price each token with CoinGecko', 'Two prices for each token, and its pools'],
+  ['reading_address', 'Find the address on Solana', 'Is it a Squads, a Squads treasury or a wallet?'],
+  ['reading_balances', 'List what it holds', 'SOL and every token'],
+  ['reading_prices', "Get each token's price from CoinGecko", 'Two prices for each token, and where it trades'],
   ['reading_payments', 'Work out the spending', 'What left it in the last 90 days, apart from swaps'],
-  ['market_days', 'Put the holdings through 2 market days', '10 Oct 2025 and 11 Mar 2023']
+  ['market_days', 'See what 2 bad market days would do to what it holds', '10 Oct 2025 and 11 Mar 2023']
 ];
 export function view(id: string, sharedLink = false): CheckupView {
   const s = state();
@@ -142,7 +142,7 @@ export function view(id: string, sharedLink = false): CheckupView {
     return { ...base, report: squads() };
   }
   if (s === 'failed') return { ...base, status: 'could_not_finish', error: 'failed', sentence: 'Solana did not answer at 14:00 UTC. Nothing was saved, and this did not count against your check-ups for the day. Try again in a minute.' };
-  if (s === 'notfound') return { ...base, status: 'could_not_finish', error: 'notfound', kind: 'wallet', sentence: 'It is not a Squads, and it holds no tokens Mandate can price. If you copied it from the Squads app, copy the address under Settings, then paste it again.' };
+  if (s === 'notfound') return { ...base, status: 'could_not_finish', error: 'notfound', kind: 'wallet', sentence: 'It is not a Squads, and it holds no tokens Mandate has a price for. If you copied it from the Squads app, copy the address under Settings, then paste it again.' };
   return { ...base, report: s === 'wallet' ? wallet() : s === 'partial' ? partial() : s === 'days' ? answered() : squads() };
 }
 
@@ -150,13 +150,13 @@ const sol = (label: string, display: string, formula: string, endpoint: string, 
 const der = (label: string, display: string, formula: string): Partial<FactFull> => ({ label, display, formula, source: 'derived' });
 const FACTS: Record<number, Partial<FactFull>> = {
   1: der('Treasury value', '$1,284,300', 'Sum of 4 tokens, each amount x price.'),
-  2: sol('Signatures needed', '2 of 3', "Read from the Squads account: threshold 2, members 3. The agent's key is not counted.", 'Squads account Sqd8...4mNo', 1, 381204417),
-  3: sol('Time lock', 'None', 'Read from the Squads account: time lock 0 seconds.', 'Squads account Sqd8...4mNo', 1, 381204417),
-  4: der('Spare signers', '1', 'Members who can approve, less signatures needed = 3 - 2.'),
+  2: sol('Signers who must approve', '2 of 3', "Read from the Squads account: threshold 2, members 3. The agent's key is not counted.", 'Squads account Sqd8...4mNo', 1, 381204417),
+  3: sol('Waiting time before money moves', 'None', 'Read from the Squads account: time lock 0 seconds.', 'Squads account Sqd8...4mNo', 1, 381204417),
+  4: der('Signers you could lose', '1', 'Members who can approve, less signatures needed = 3 - 2.'),
   5: sol('Who can change the signers', 'The signers together', 'The Squads account has no settings key of its own, so a change needs 2 of 3 signatures like any payment.', 'Squads account Sqd8...4mNo', 1, 381204417),
   6: sol('Spending limits on the treasury', 'None', 'No spending-limit accounts point at this treasury.', 'Squads spending limits for Sqd8...4mNo', 2, 381204418),
   7: { label: 'What the standard asks', display: 'At least 3 of 5', formula: 'Solana Operational Security Standard, Squads page: $1 million to $10 million needs at least 3 of 5; never 1 of N.', source: 'standard', endpoint: 'publish.obsidian.md/sos/standard/wiki/squads', fetched_at: '2026-12-03T00:00:00Z' },
-  8: { label: "Drift's setup", display: '2 of 5, no time lock', formula: 'As reported by BlockSec after the loss on 1 April 2026.', source: 'report', endpoint: 'blocksec.com/blog/drift-protocol-incident-multisig-governance-compromise-via-durable-nonce-exploitation', fetched_at: '2026-12-03T00:00:00Z' },
+  8: { label: "Drift's setup", display: '2 of 5, no waiting time', formula: 'As reported by BlockSec after the loss on 1 April 2026.', source: 'report', endpoint: 'blocksec.com/blog/drift-protocol-incident-multisig-governance-compromise-via-durable-nonce-exploitation', fetched_at: '2026-12-03T00:00:00Z' },
   11: { label: 'ORBT value', display: '$667,836', formula: 'amount x price = 16,209,600 x $0.0412', source: 'coingecko', endpoint: '/onchain/simple/networks/solana/token_price/{mint}', fetched_at: '2026-12-03T14:00:04Z' },
   12: der("Biggest token's share", '52.0%', 'ORBT value / treasury value = 667,836 / 1,284,300'),
   13: der('Stablecoins', '$398,133', 'USDC held, at $1.00.'),

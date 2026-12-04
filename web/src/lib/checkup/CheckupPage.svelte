@@ -49,8 +49,8 @@
       return { kind: 'limit', line: first, sub: rest.join(' ') };
     }
     if (e instanceof ApiError && e.code === 'bad_address') return { kind: 'badinput', line: 'This is not a Solana address.', sub: e.sentence };
-    if (e instanceof ApiError && (e.code === 'no_checkup' || e.code === 'no_share')) return { kind: 'nolink', line: e.code === 'no_share' ? 'This link does not open a report.' : 'There is no check-up at this link.', sub: e.code === 'no_share' ? 'It may have been copied in part, or its maker stopped sharing it.' : 'Check it was copied whole.' };
-    return { kind: 'failed', line: 'Mandate could not read this address just now.', sub: e instanceof ApiError ? e.sentence : 'Nothing was saved, and this did not count against your check-ups for the day. Try again in a minute.' };
+    if (e instanceof ApiError && (e.code === 'no_checkup' || e.code === 'no_share')) return { kind: 'nolink', line: 'This link does not open a check-up.', sub: 'The link may be cut short, or the person who made it stopped sharing. Check it was copied whole, or ask them for a new link.' };
+    return { kind: 'failed', line: 'Mandate could not check this address just now.', sub: e instanceof ApiError ? e.sentence : 'Nothing was saved, and this try does not use up one of your check-ups for today. Try again in a minute.' };
   }
   let stop: (() => void) | undefined;
   function watch(cid: string) {
@@ -87,8 +87,8 @@
     startErr ??
       (cu?.status === 'could_not_finish'
         ? cu.error === 'notfound'
-          ? { kind: 'notfound', line: 'There is nothing to check at this address.', sub: cu.sentence || 'It is not a Squads, and it holds no tokens Mandate can price.' }
-          : { kind: 'failed', line: 'Mandate could not read this address just now.', sub: cu.sentence || 'Nothing was saved, and this did not count against your check-ups for the day. Try again in a minute.' }
+          ? { kind: 'notfound', line: 'There is nothing to check at this address.', sub: cu.sentence || 'It is not a Squads, and it holds no tokens Mandate has a price for.' }
+          : { kind: 'failed', line: 'Mandate could not check this address just now.', sub: cu.sentence || 'Nothing was saved, and this try does not use up one of your check-ups for today. Try again in a minute.' }
         : null)
   );
   const loading = $derived(!err && !rep);
@@ -110,7 +110,7 @@
     const local = (f: Partial<FactFull> & { id: number }) => ev.register({ ...base, label: '', display: '', source: 'derived', endpoint: null, formula: null, ...f } as FactFull);
     const t = s.tier;
     if (!s.facts?.std?.length) local({ id: -1, label: 'What the standard asks', display: `At least ${t.min_threshold} of ${t.min_signers}`, formula: `Solana Operational Security Standard, Squads page: ${t.name} needs at least ${t.min_threshold} of ${t.min_signers}; never 1 of N.`, source: 'standard', endpoint: s.source_url.replace(/^https?:\/\//, '') });
-    if (!s.facts?.drift?.length) local({ id: -2, label: "Drift's setup", display: '2 of 5, no time lock', formula: 'As reported by BlockSec after the loss on 1 April 2026.', source: 'report', endpoint: 'blocksec.com/blog/drift-protocol-incident-multisig-governance-compromise-via-durable-nonce-exploitation' });
+    if (!s.facts?.drift?.length) local({ id: -2, label: "Drift's setup", display: '2 of 5, no waiting time', formula: 'As reported by BlockSec after the loss on 1 April 2026.', source: 'report', endpoint: 'blocksec.com/blog/drift-protocol-incident-multisig-governance-compromise-via-durable-nonce-exploitation' });
     s.rows.forEach((r, i) => { if (!s.facts?.[r.key]?.length && r.formula) local({ id: -10 - i, label: r.what, display: r.here, formula: r.formula }); });
   });
   const sf = (k: string) => rep?.signing?.facts?.[k]?.[0] ?? ({ std: -1, drift: -2 } as Record<string, number>)[k] ?? null;
@@ -159,7 +159,7 @@
       await retryPart(cu.id, p);
       watch(cu.id);
     } catch (e) {
-      said = e instanceof ApiError ? e.sentence : 'This part could not be read again just now. Try again in a minute.';
+      said = e instanceof ApiError ? e.sentence : 'Mandate could not check this part again just now. Try again in a minute.';
     } finally {
       busy = '';
     }
@@ -170,7 +170,7 @@
       const s = await share(cu.id);
       await navigator.clipboard?.writeText(`${location.origin}${s.path || '/r/' + s.token}`).catch(() => {});
       cu = { ...cu, share: s };
-      said = 'Link copied. Anyone with it can see this report.';
+      said = 'Link copied. Anyone who has it can see this check-up.';
     } catch (e) {
       said = e instanceof ApiError ? e.sentence : 'The link could not be made just now. Try again.';
     }
@@ -181,7 +181,7 @@
     try {
       await stopSharing(cu.id);
       cu = { ...cu, share: null };
-      said = 'Sharing stopped. The link no longer opens this report.';
+      said = 'Sharing stopped. The link no longer opens this check-up.';
     } catch (e) {
       said = e instanceof ApiError ? e.sentence : 'Sharing could not be stopped just now. Try again.';
     }
@@ -225,20 +225,20 @@
 <PublicFrame title={title}>
   <Screen title="Check-up" sample={false} pin={!!rep}
     verdict={err ? err.line : rep ? rep.verdict.sentence : `Checking ${kindWord}${short(addrNow)}.`}
-    sub={err ? err.sub : rep ? rep.verdict.sub : cu?.step === 'waiting' && cu.step_sentence ? cu.step_sentence : 'The report appears as soon as it is ready. This takes about a minute. You can leave this page and come back to this link.'}
+    sub={err ? err.sub : rep ? rep.verdict.sub : cu?.step === 'waiting' && cu.step_sentence ? cu.step_sentence : 'Mandate is checking this address. It takes about a minute. You can leave and come back to this link.'}
     acts={err || rep ? actions : undefined}>
     {#snippet notices()}
       {#if shared && rep}
-        <Banner kind="demo" icon="link"><b>Shared check-up.</b> Figures from {rep.as_of_words}, not updating. Only people with this link can see it; it is not listed or searchable.</Banner>
+        <Banner kind="demo" icon="link"><b>Shared check-up.</b> These numbers are from {rep.as_of_words} and do not update. Only people with this link can see it.</Banner>
       {:else if rep?.sample && !err}
-        <Banner kind="demo" icon="eye"><b>Sample data.</b> This is a made-up {wallet ? 'wallet' : 'team'} so you can try Mandate. Its figures are dated {rep.as_of_words}, and nothing here is live.</Banner>
+        <Banner kind="demo" icon="eye"><b>Sample data.</b> This is a made-up {wallet ? 'wallet' : 'team'} so you can try Mandate. Its numbers are from {rep.as_of_words} and do not update.</Banner>
       {/if}
     {/snippet}
 
     {#if err}
       {#if err.kind === 'limit' || err.kind === 'notfound'}
         <div class="below"><section class="sheet"><div class="bar"><span>{err.kind === 'limit' ? 'Why there is a limit' : 'What Mandate tried'}</span></div>
-          <div class="pad"><p class="say">{err.kind === 'limit' ? 'The limit keeps the free check-up running for everyone.' : 'Mandate read the address on Solana. It is a plain address with no tokens, and no Squads points at it. A Squads address and its treasury address both work; either one finds the other.'}</p></div></section></div>
+          <div class="pad"><p class="say">{err.kind === 'limit' ? 'The limit keeps the free check-up running for everyone.' : 'Mandate found this address on Solana. It holds no tokens and belongs to no Squads. You can paste a Squads address or its treasury address. Either one works.'}</p></div></section></div>
       {/if}
     {:else}
       <div class="meta">
@@ -253,27 +253,27 @@
           {#if cu.share}
             <span class="shared"><Icon name="link" />Shared · {cu.share.views} {cu.share.views === 1 ? 'view' : 'views'}</span>
             <button class="link" onclick={() => (dialog = 'unshare')}>Stop sharing</button>
-          {:else}<button class="btn alt sm" onclick={() => (dialog = 'share')}><Icon name="link" />Copy a link to this report</button>{/if}
+          {:else}<button class="btn alt sm" onclick={() => (dialog = 'share')}><Icon name="link" />Share this check-up</button>{/if}
         {/if}
       </div>
       <p class="sr-only" role="status">{said}</p>
       {#if said}<p class="said" aria-hidden="true">{said}</p>{/if}
 
-      <section class="sheet" aria-label="The check-up in four lines">
-        <div class="bar"><span>The check-up in four lines <Help label="The check-up in four lines" /></span></div>
+      <section class="sheet" aria-label="Your check-up in four parts">
+        <div class="bar"><span>Your check-up in four parts <Help label="Your check-up in four parts" /></span></div>
         {#if rep}<FourLines parts={ps} {href} />{:else}<FourLines parts={PENDING} href={() => '#'} pending={['signing', 'money', 'runway', 'days']} />{/if}
       </section>
 
       {#if loading}
-        <section class="sheet" style="margin-top:var(--s4)" aria-label="What Mandate is doing">
-          <div class="bar"><span>What Mandate is doing <Help label="What Mandate is doing" /></span><span class="faint" style="font-weight:500">{done} of {reads.length} done</span></div>
+        <section class="sheet" style="margin-top:var(--s4)" aria-label="What Mandate is checking">
+          <div class="bar"><span>What Mandate is checking <Help label="What Mandate is checking" /></span><span class="faint" style="font-weight:500">{done} of {reads.length} done</span></div>
           <div class="prog">
             {#each reads as r (r.step)}
               {@const st = r.state === 'done' ? 'done' : r.state === 'now' ? 'run' : ''}
               <div class={st}><i>{#if r.state === 'done'}<Icon name="check" />{/if}</i><b>{r.title}</b><small>{r.state === 'now' && cu?.step_sentence && cu.step !== 'waiting' ? cu.step_sentence : r.detail}</small></div>
             {/each}
           </div>
-          <p class="prog-foot">{#if cu?.step === 'waiting' && cu.waiting}{cu.waiting} {cu.waiting === 1 ? 'check-up is' : 'check-ups are'} ahead of this one.{' '}{/if}Mandate reads only what anyone can see on Solana and CoinGecko. It never asks for a key.</p>
+          <p class="prog-foot">{#if cu?.step === 'waiting' && cu.waiting}{cu.waiting} {cu.waiting === 1 ? 'check-up is' : 'check-ups are'} ahead of yours.{' '}{/if}Mandate only looks at what is public on Solana and CoinGecko. It never asks for a key.</p>
         </section>
         <div class="below">{@render wait('Who must sign')}{@render wait('Money')}{@render wait('Runway')}{@render wait('On a bad market day')}</div>
       {:else if rep}
@@ -285,22 +285,23 @@
           <!-- 1. Signing setup -->
           {#snippet signing()}
             {#if wallet || !rep.signing}
-              <p class="lead2">One key signs alone.</p>
-              <p>A plain wallet has one key, so whoever holds it can move everything. Mandate grades signing only for a Squads. The Solana security standard asks that a team's money never sit behind one key.</p>
+              <p class="lead2">One key controls this wallet.</p>
+              <p>Whoever holds that key can move everything. Mandate only checks who must sign for a Squads. The Solana security standard says a team's money should never depend on one key.</p>
               <div class="tray"><span class="lab">If this is a team's money</span><p class="say">Move it into a Squads with at least 2 of 3 signers, then check that Squads here.</p></div>
             {:else}
               {@const s = rep.signing}
               {@const thr = s.rows.find((r) => r.key === 'threshold')}
               {@const tl = s.rows.find((r) => r.key === 'timelock')}
-              <p class="lead2"><Fig id={sf('threshold')} text={thr?.here ?? ''} /> signatures, <Fig id={sf('timelock')} text={!tl || tl.here === 'None' ? 'no time lock' : 'a time lock of ' + tl.here.toLowerCase()} />.</p>
+              {@const [need, of] = (thr?.here ?? '').split(' of ')}
+              <p class="lead2"><Fig id={sf('threshold')} text="{need} of your {of} signers" /> must approve before money moves.</p>
               {#if thr?.here.startsWith('1 of')}<p>{s.say}</p>
-              {:else}<p>For a treasury of {#if m.total}<Fig id={fid(m.total)} text={fv(m.total)} />{:else}{s.tier.name}{/if}, the Solana security standard asks for <Fig id={sf('std')} text="at least {s.tier.min_threshold} of {s.tier.min_signers}" />.</p>{/if}
+              {:else}<p>That {thr?.grade === 'good' ? 'meets' : 'is below'} the Solana security standard, which asks for <Fig id={sf('std')} text="at least {s.tier.min_threshold} of {s.tier.min_signers}" /> for a treasury {#if m.total}of <Fig id={fid(m.total)} text={fv(m.total)} />{:else}{s.tier.name}{/if}. There is <Fig id={sf('timelock')} text={!tl || tl.here === 'None' ? 'no waiting time' : 'a waiting time of ' + tl.here.toLowerCase()} /> before money moves.</p>{/if}
               {#if s.drift}
                 {@const [what, rest] = s.drift.split(/ (?=is how)/)}
                 <div class="drift"><Icon name="shield" /><span><b>Like Drift.</b> <Fig id={sf('drift')} text={what} /> {rest}</span></div>
               {/if}
               <div class="rows" role="table" aria-label="Who must sign, against the standard">
-                <div class="r h" role="row"><span role="columnheader">What</span><span role="columnheader">This Squads</span><span role="columnheader">The standard asks</span><span role="columnheader">Result</span></div>
+                <div class="r h" role="row"><span role="columnheader">What Mandate looked at</span><span role="columnheader">This Squads</span><span role="columnheader">The standard asks for</span><span role="columnheader">Result</span></div>
                 {#each s.rows as r, i (r.key)}
                   <div class="r" role="row"><span role="cell">{r.what}</span><span role="cell">{#if rowFact(r.key, i) != null}<Fig id={rowFact(r.key, i)} text={r.here} />{:else}{r.here}{/if}</span><span class="std" role="cell">{r.standard}</span><span role="cell"><Grade g={r.grade === 'unknown' && r.key === 'people' ? 'none' : r.grade} shown /></span></div>
                 {/each}
@@ -317,11 +318,11 @@
           <!-- 2. Money -->
           {#snippet money()}
             {#if !m.prices_known || !lg}
-              <p class="lead2">The tokens could not be priced.</p>
-              <p>{m.say || 'CoinGecko did not answer, so the tokens have amounts but no values.'}</p>
+              <p class="lead2">Mandate could not get prices for these tokens.</p>
+              <p>{m.say || 'CoinGecko did not answer. You can see how many of each token there are, but not what they are worth.'} Try again in a minute.</p>
             {:else}
-              <p class="lead2"><Fig id={fid(lg.share)} text={fv(lg.share)} />{m.partial ? ' of what could be priced is in one token, ' : ' is in one token, '}{lg.symbol}.</p>
-              <p>{#if m.unpriced.length}{joinAnd(m.unpriced)} had no price from CoinGecko, so the shares leave {m.unpriced.length === 1 ? 'it' : 'them'} out.{' '}{/if}Mandate suggests no token above {limitWords(m.limit)} of the {holder}.{#if m.exit?.price_move}{' '}Selling a quarter of the {m.exit.symbol} would move its price <Fig id={fid(m.exit.price_move)} text={about(m.exit.price_move)} />.{/if}</p>
+              <p class="lead2"><Fig id={fid(lg.share)} text={fv(lg.share)} />{m.partial ? ' of the tokens Mandate has prices for is in one token, ' : ` of your ${holder} is in one token, `}{lg.symbol}.</p>
+              <p>{#if m.unpriced.length}CoinGecko has no price for {joinAnd(m.unpriced)}, so {m.unpriced.length === 1 ? 'it is' : 'they are'} left out of the shares.{' '}{/if}Mandate suggests keeping any one token at {limitWords(m.limit)} or less.{#if m.exit?.price_move}{' '}If you sold a quarter of your {m.exit.symbol}, its price would drop <Fig id={fid(m.exit.price_move)} text={about(m.exit.price_move)} />.{/if}</p>
             {/if}
             {#if bar && bar.hs.length}
               <div class="tbar" role="img" aria-label="The {holder} as one bar: {bar.hs.map((h) => `${h.sym} ${h.p.toFixed(1)}%`).join(', ')}. Suggested limit {bar.lim.toFixed(0)}%.">
@@ -363,9 +364,9 @@
                 <span class="trk"></span><span class="ok" style="left:{pos(min)}%;right:0"></span><span class="tk" style="left:{pos(min)}%"></span><span class="dot" class:bad={rw.grade === 'work'} style="left:{pos(mo)}%"></span>
                 <span class="t k" style="left:{pos(mo)}%">{fv(rw.months)}</span><span class="t" style="left:{pos(min)}%">Suggested minimum {fv(rw.minimum) || '9 months'}</span><span class="t" style="left:0;transform:none">0</span><span class="t" style="left:auto;right:0;transform:none">{rw.scale_months || 18} months</span>
               </div>
-              <p class="note2">{rw.spend_from === 'estimated' ? `Spending is the average that left the ${holder} each month over the last ${rw.days || 90} days, read from Solana. Swaps between tokens are not counted as spending.` : part('runway')?.say}{#if rw.note}{' '}{rw.note}{/if}</p>
+              <p class="note2">{rw.spend_from === 'estimated' ? `Mandate worked out your spending from what left the ${holder} in the last ${rw.days || 90} days. Swapping one token for another is not counted as spending.` : part('runway')?.say}{#if rw.note}{' '}{rw.note}{/if}</p>
             {:else}
-              <p class="lead2">Runway is not known.</p><p>{part('runway')?.say}{#if rw.note}{' '}{rw.note}{/if}</p>
+              <p class="lead2">Mandate could not work out your runway.</p><p>{part('runway')?.say}{#if rw.note}{' '}{rw.note}{/if}</p>
               {#if rw.retry}{@render again_('runway', 'Work out the spending again')}{/if}
             {/if}
           {/snippet}
@@ -373,17 +374,17 @@
 
           <!-- 4. If this day happened again -->
           {#snippet days()}
-            <p>The holdings at the check-up, moved as each token moved on two named days: from its price at 00:00 UTC to its lowest hourly price that day. Prices from CoinGecko.</p>
+            <p>Mandate takes what you hold now and plays two bad days again. Each token falls as far as it fell that day, from 00:00 UTC to its lowest hourly price. Prices from CoinGecko.</p>
             <div class="days">
               {#each rep.market_days as d (d.id)}
                 {#if !d.lost}
                   <div class="day"><span class="dt"><Icon name="calendar" />{d.date}: {d.name}</span><p class="wh">{d.what}</p><Grade g={d.grade === 'days' ? 'unknown' : d.grade} />{#if d.sentence && d.sentence !== `${d.grade_words}.`}<p class="say">{d.sentence}</p>{/if}</div>
                 {:else}
                   <div class="day"><span class="dt"><Icon name="calendar" />{d.date}: {d.name}</span><p class="wh">{d.what}</p>
-                    <div class="lost"><span class="lab">Would have lost, with these holdings <Help label="Would have lost, with these holdings" /></span><span class="big"><Fig id={fid(d.lost)} text={about(d.lost)} /></span></div>
+                    <div class="lost"><span class="lab">You would have lost <Help label="You would have lost" /></span><span class="big"><Fig id={fid(d.lost)} text={about(d.lost)} /></span></div>
                     {#if d.says}<p class="says">{d.says}</p>{/if}
                     {#if d.moves?.length}
-                      <table class="tbl"><thead><tr><th>Token</th><th class="num">That day <Help label="That day" /></th></tr></thead><tbody>
+                      <table class="tbl"><thead><tr><th>Token</th><th class="num">Fell that day <Help label="Fell that day" /></th></tr></thead><tbody>
                         {#each d.moves as mv (mv.symbol)}<tr><td>{mv.symbol}</td><td class="num">{#if move(mv.move) == null}<span class="faint">No price then</span>{:else}{move(mv.move)}{/if}</td></tr>{/each}
                         {#if d.runway_before && d.runway_after}<tr><td>Runway</td><td class="num">{d.runway_before.value === d.runway_after.value ? `${fv(d.runway_before)}, no change` : `${(d.runway_before.value ?? 0).toFixed(1)} to ${fv(d.runway_after)}`}</td></tr>{/if}
                       </tbody></table>
@@ -407,8 +408,8 @@
                     {#if !wallet}<p class="note2">Who must sign is not part of this fix. Your signers change it in Squads (see Who must sign).</p>{/if}</div>
                   <div><span class="lab">The fix</span>
                     <p class="what">{#if sale}Sell <b>{sale[1]}</b> for at least <b>{sale[2]}</b>.{:else}{F.title}.{/if}</p>
-                    <p class="muted">Worth <Fig id={fid(F.worth)} text={about(F.worth).replace(/^about /, 'about ')} />. {F.sell_symbol} would then be {fv(F.after)} of the {holder}, inside the {limitWords(F.limit)} limit. Before proposing it, Mandate runs its 4 safety checks again.</p>
-                    {#if wallet}<p class="say">Mandate proposes fixes only into a Squads. For a plain wallet it shows the sale, and you make it yourself.</p>
+                    <p class="muted">That is <Fig id={fid(F.worth)} text={about(F.worth)} /> of {F.sell_symbol}. Afterwards {F.sell_symbol} would be {fv(F.after)} of the {holder}, within the {limitWords(F.limit)} limit. Mandate runs its 4 safety checks again before it proposes this.</p>
+                    {#if wallet}<p class="say">This is a plain wallet, so Mandate cannot propose the fix. It shows you the sale and you make it yourself.</p>
                     {:else}
                       <span class="lab">To have it proposed <Help label="To have it proposed" /></span>
                       <ol class="path">{#each F.path as s (s)}<li>{s}</li>{/each}</ol>
@@ -422,7 +423,7 @@
 
           <!-- watch this for us -->
           <section class="watch" aria-label="Check this every hour"><div><h2>{shared ? (wallet ? 'Is this your wallet?' : 'Is this your Squads?') : 'Keep this checked every hour'}</h2>
-            <p>{wallet ? 'Mandate turns this check-up into rules, checks them every hour and messages you when one breaks.' : 'Mandate turns this check-up into rules and checks them every hour. When one breaks, the agent looks into it and proposes a fix in your Squads. Your signers approve or reject it there.'} <span class="fixed">The agent can never sign or move money.</span></p></div>
+            <p>{wallet ? 'Mandate can turn this check-up into rules, check them every hour and message you if one breaks.' : 'Mandate can turn this check-up into rules and check them every hour. If a rule breaks, the agent looks into it and proposes a fix in your Squads. Your signers approve or reject it there.'} <span class="fixed">The agent can never sign or move money.</span></p></div>
             <button class="btn lg" class:alt={!shared} onclick={watchUs}><Icon name="eye" />Check this every hour</button></section>
         </div>
         <p class="faint" style="margin-top:var(--s5);font-size:13px">Times are UTC · {(rep.sources.length ? rep.sources : ['Balances and signers from Solana', 'Data by CoinGecko API']).join(' · ')}</p>
@@ -432,13 +433,13 @@
 </PublicFrame>
 
 {#if dialog === 'share' && rep}
-  <Dialog kicker="Share" title="Copy a link to this report?" onclose={() => (dialog = null)}>
-    <p class="say">Anyone with the link sees this report as it is now, from {rep.as_of_words}. It is not listed or searchable, and it never shows a team's name.</p>
+  <Dialog kicker="Share" title="Share this check-up?" onclose={() => (dialog = null)}>
+    <p class="say">Anyone with the link sees this check-up as it is now, from {rep.as_of_words}. Nobody can find it without the link. It never shows your team's name.</p>
     <p class="muted">You can stop sharing from this page, in this browser, at any time.</p>
     {#snippet actions()}<button class="btn alt" onclick={() => (dialog = null)}>Not now</button><button class="btn" onclick={makeLink}><Icon name="link" />Copy the link</button>{/snippet}
   </Dialog>
 {:else if dialog === 'unshare'}
-  <Dialog title="Stop sharing this report?" onclose={() => (dialog = null)}>
+  <Dialog title="Stop sharing this check-up?" onclose={() => (dialog = null)}>
     <p class="say">The link stops working at once for everyone who has it. You can make a new link later.</p>
     {#snippet actions()}<button class="btn alt" onclick={() => (dialog = null)}>Keep sharing</button><button class="btn danger" onclick={unshare}>Stop sharing</button>{/snippet}
   </Dialog>

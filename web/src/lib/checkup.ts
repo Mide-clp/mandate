@@ -313,11 +313,11 @@ export function joinAnd(xs: string[]) {
 }
 /** The five reads, before the core has listed them. */
 export const READS: Read[] = [
-  { step: 'reading_address', title: 'Read the address from Solana', detail: 'What it is: a Squads, a vault of one, or a wallet', state: 'now' },
-  { step: 'reading_balances', title: 'Read what it holds', detail: 'Every token and SOL', state: 'later' },
-  { step: 'reading_prices', title: 'Price each token with CoinGecko', detail: 'Two prices for each token, and its pools', state: 'later' },
+  { step: 'reading_address', title: 'Find the address on Solana', detail: 'Is it a Squads, a Squads treasury or a wallet?', state: 'now' },
+  { step: 'reading_balances', title: 'List what it holds', detail: 'SOL and every token', state: 'later' },
+  { step: 'reading_prices', title: "Get each token's price from CoinGecko", detail: 'Two prices for each token, and where it trades', state: 'later' },
   { step: 'reading_payments', title: 'Work out the spending', detail: 'What left it in the last 90 days, apart from swaps', state: 'later' },
-  { step: 'market_days', title: 'Put the holdings through 2 market days', detail: '10 Oct 2025 and 11 Mar 2023', state: 'later' }
+  { step: 'market_days', title: 'See what 2 bad market days would do to what it holds', detail: '10 Oct 2025 and 11 Mar 2023', state: 'later' }
 ];
 
 /** Dev only: a link keeps ?fixture= so the drawn states follow it. In the built app it returns href as is. */
