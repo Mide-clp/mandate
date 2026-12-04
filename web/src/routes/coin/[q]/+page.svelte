@@ -222,7 +222,7 @@
   .past td, .past th { padding: 10px; vertical-align: top; }
   .past td:first-child, .past th:first-child { padding-left: 18px; }
   .past a { color: var(--accent-ink); }
-  .foot { font-size: 13px; color: var(--ink-faint); padding: 10px 18px 14px; border-top: 1px solid var(--rule); margin: 0; }
+  .foot { font-size: 13px; color: var(--ink-faint); padding: 10px 18px 14px; border-top: 1px solid var(--rule); margin: 0; white-space: normal; text-align: left; }
   @media (max-width: 1023px) {
     .two4 { grid-template-columns: minmax(0, 1fr); }
     .call { grid-template-columns: minmax(0, 1fr); padding: 14px; }

@@ -253,6 +253,12 @@ func (s *Service) Page(ctx context.Context, q string) (Page, error) {
 		if err != nil {
 			return p, err
 		}
+		// A limit as a sentence says it: "40%", not "40.0%".
+		for i := range out.Conditions {
+			if l := &out.Conditions[i].Limit; l.Value != nil {
+				l.Display = reading.Value(*l.Value, out.Conditions[i].Unit)
+			}
+		}
 		p.State, p.Note = StateNote, out
 		if p.Symbol == "" {
 			p.Symbol = strings.ToUpper(n.Token.Symbol)
@@ -329,6 +335,8 @@ func noteSentence(who string, n *notes.NoteOut) (string, string) {
 	case total == 0:
 	case total == 1 && within == 1:
 		sub = append(sub, "The one condition in the note is within its limit.")
+	case total == 2 && within == 2:
+		sub = append(sub, "Both conditions in the note are within their limits.")
 	case within == total:
 		sub = append(sub, fmt.Sprintf("All %d conditions in the note are within their limits.", total))
 	default:
