@@ -357,7 +357,7 @@
               {@const min = rw.minimum?.value ?? 9}
               <div class="rnum">
                 <div><span class="lab">Runway <Help label="Runway" /></span><span class="big"><Fig id={fid(rw.months)} text={fv(rw.months)} /></span></div>
-                {#if rw.monthly_spend}<div><span class="lab">Monthly spending <Help label="Monthly spending" /></span><span class="big"><Fig id={fid(rw.monthly_spend)} text={fv(rw.monthly_spend)} /></span></div>{/if}
+                {#if rw.monthly_spend}<div><span class="lab">Monthly spending <Help label={rw.spend_from === 'given' ? 'Monthly spending you gave' : rw.spend_from === 'team' ? 'Monthly spending the team set' : 'Monthly spending'} /></span><span class="big"><Fig id={fid(rw.monthly_spend)} text={fv(rw.monthly_spend)} /></span></div>{/if}
                 {#if rw.stablecoins}<div><span class="lab">Stablecoins</span><span class="big"><Fig id={fid(rw.stablecoins)} text={fv(rw.stablecoins)} /></span></div>{/if}
               </div>
               <div class="rscale" role="img" aria-label="Runway {fv(rw.months)} on a scale of 0 to {rw.scale_months || 18} months. Suggested minimum {fv(rw.minimum) || '9 months'}.">

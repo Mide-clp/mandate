@@ -29,6 +29,9 @@ export const HELP_REPLACED: Record<string, string> = {
   'checkup:Share of the treasury': '',
   'checkup:Runway': 'How many months your stablecoins would last if you keep spending as you do now.',
   'checkup:Monthly spending': 'What your team spends in a month. Mandate adds up what left the treasury in the last 90 days, leaves out swaps, and divides by 3.',
+  // bug 11: the help follows where the spending came from (runway.spend_from)
+  'checkup:Monthly spending you gave': 'The monthly spending you gave with this check-up. Mandate did not work it out from Solana.',
+  'checkup:Monthly spending the team set': 'The monthly spending the team set itself. Mandate did not work it out from Solana.',
   'checkup:On a bad market day': 'What you would lose if either of two real bad days happened again today.',
   'checkup:You would have lost': "The fall in value of what you hold now, at each token's worst price that day.",
   'checkup:Fell that day': 'How far each token fell that day, from 00:00 UTC to its lowest hourly price.',
