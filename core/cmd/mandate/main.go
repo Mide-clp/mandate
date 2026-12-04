@@ -203,7 +203,12 @@ func main() {
 	hs := &http.Server{Addr: addr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	switch {
 	case sto != nil:
-		p := &sample.Player{Story: sto, Store: st, Runner: runner, Server: srv, Station: stn}
+		// The story always plays from its recorded answers, never live: with
+		// keys present a live runner made real calls for every step and kept
+		// the port closed for many minutes.
+		storyRunner := &check.Runner{Store: st, Chain: &chainread.Replay{Dir: dir}, CG: cg.New(func() string { return "" }, dir, st),
+			AgentFor: st.AgentPub, Window: runner.Window, BreachBudgetUSD: runner.BreachBudgetUSD}
+		p := &sample.Player{Story: sto, Store: st, Runner: storyRunner, Server: srv, Station: stn}
 		team, err := p.Play(ctx)
 		if err != nil {
 			log.Printf("%s: the sample team's story stopped: %v", app.Name, err)
