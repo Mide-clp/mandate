@@ -195,9 +195,15 @@ func (t *txResult) keys() []string {
 	return k
 }
 
+// maxTxVersion is the newest transaction version the check-up reads. Solana
+// refuses a version 1 transaction to a client that asks for 0 at most, and a
+// wallet using one could not be checked at all; versions 0 and 1 give the
+// same accountKeys, instructions and meta.
+const maxTxVersion = 1
+
 func getTransaction(ctx context.Context, c vault.Caller, sig string) (*txResult, json.RawMessage, error) {
 	var raw json.RawMessage
-	if err := c.Call(ctx, "getTransaction", []any{sig, map[string]any{"encoding": "json", "maxSupportedTransactionVersion": 0,
+	if err := c.Call(ctx, "getTransaction", []any{sig, map[string]any{"encoding": "json", "maxSupportedTransactionVersion": maxTxVersion,
 		"commitment": wallet.Confirmed}}, &raw); err != nil {
 		return nil, nil, fmt.Errorf("getTransaction: %w", err)
 	}
