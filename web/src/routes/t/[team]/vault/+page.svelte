@@ -65,7 +65,6 @@
   const now = $derived(atI === last);
   const shown = $derived(!now && strip[atI] ? strip[atI].holdings : holdings.map((h) => ({ symbol: h.symbol, stable: h.stable, share: h.share, value_usd: h.value_usd })));
 
-  const part = (p: number) => (p >= 0.45 && p <= 0.55 ? 'half' : p > 0.55 ? 'more than half' : p >= 0.3 && p <= 0.36 ? 'a third' : pct(p) + ' of');
   const limitPct = $derived(limit == null ? '' : Math.round(limit * 100) + '%');
   const checked = $derived(vault.data?.taken_at ? `Checked at ${atTime(vault.data.taken_at, app.recorded)}` : '');
   const t = $derived(team.treasury);
@@ -113,23 +112,23 @@
       await Promise.all([vault.reload(), snaps.reload(), team.load()]);
       reread = `Checked again at ${hhmm(new Date())}.`;
     } catch (e) {
-      reread = e instanceof ApiError ? e.sentence : 'Solana could not be read again. Try in a minute.';
+      reread = e instanceof ApiError ? e.sentence : 'Mandate could not reach Solana. Try again in a minute.';
     }
   }
 
   function status(h: Holding): { cls: '' | 'warn' | 'ink'; text: string; note?: string } {
-    if (h.flag === 'prices_disagree') return { cls: '', text: 'Price uncertain', note: plain(h.flag_sentence) || 'Its two prices disagree, so your rules leave it out for now.' };
-    if (h.share == null || h.flag === 'unpriced') return { cls: 'warn', text: 'No price', note: 'Left out of the total. Never counted as zero.' };
-    const one = h.flag === 'one_source' ? `Only one price found for ${h.symbol}, so Mandate could not double-check it.` : undefined;
+    if (h.flag === 'prices_disagree') return { cls: '', text: 'Price unclear', note: plain(h.flag_sentence) || 'Mandate has two prices for this token and they disagree. Your rules leave it out until they agree.' };
+    if (h.share == null || h.flag === 'unpriced') return { cls: 'warn', text: 'No price', note: 'Mandate has no price for this token, so it is not in your total. It is not counted as zero.' };
+    const one = h.flag === 'one_source' ? `Mandate found only one price for ${h.symbol}, so it could not double-check it.` : undefined;
     if (limit != null && !h.stable && h.share > limit) return { cls: '', text: `Over your ${limitPct} limit`, note: one };
     if (one) return { cls: 'warn', text: 'One price only', note: one };
     if (h.stable) return { cls: 'ink', text: 'Stablecoin' };
-    return { cls: 'ink', text: 'Inside your limits' };
+    return { cls: 'ink', text: 'Within your limits' };
   }
   /** The rules that read a holding. */
   const reads = (h: Holding) =>
     lines.filter((l) => (l.metric === 'largest_position_share' && !h.stable) || ((l.metric === 'runway_months' || l.metric === 'stable_share' || l.metric === 'stable_peg_gap') && h.stable) || (l.metric === 'authority_live' && !h.stable) || l.metric === 'days_to_exit' || l.metric === 'top10_holder_share');
-  const authority = (a: string | undefined) => (a === 'none' ? 'No one' : a === 'live' ? 'Held by a key' : 'Could not check');
+  const authority = (a: string | undefined) => (a === 'none' ? 'No one' : a === 'live' ? 'Someone holds a key that can' : 'Could not check');
   const selH = $derived(holdings.find((h) => h.symbol === sel) ?? null);
   const selM = $derived(who && who !== 'agent' ? (t?.members ?? []).find((m) => m.address === who) ?? null : null);
   const agent = $derived((t?.members ?? []).find((m) => m.is_agent) ?? null);
@@ -139,17 +138,17 @@
   const gapW = 150;
   const verdictText = $derived.by(() => {
     if (vault.loading) return ' ';
-    if (vault.error) return 'The treasury could not be read.';
+    if (vault.error) return 'Mandate could not load your treasury just now. Try again in a minute.';
     if (!holdings.length) return 'Your treasury is empty.';
-    if (tab === 'sign' && t) return `${t.threshold} of ${t.signers} signatures needed to move money.`;
+    if (tab === 'sign' && t) return `${t.threshold} of your ${t.signers} signers must approve before money moves.`;
     if (!big) return 'Your treasury is all in stablecoins.';
-    return `${big.symbol} is ${part(big.share ?? 0)} your treasury.`;
+    return `Your biggest token is ${big.symbol}, at ${pct(big.share)} of your treasury.`;
   });
   const verdictMore = $derived.by(() => {
     if (vault.loading || vault.error || !holdings.length) return '';
-    if (tab === 'sign') return agentTooMuch ? "The agent's key can also approve. It should only propose." : agentMissing ? 'The agent is not set up in Squads yet, so it can only watch.' : 'The agent can propose a fix, never sign one.';
+    if (tab === 'sign') return agentTooMuch ? "In Squads, the agent's key is allowed to approve. Remove that permission so it can only propose." : agentMissing ? "The agent's key is not in your Squads yet. It can check your rules but cannot propose a fix." : 'The agent can propose a fix. It can never sign one.';
     if (!big || limit == null) return '';
-    return (big.share ?? 0) > limit ? `Your limit for one token is ${limitPct}.` : `That is inside your ${limitPct} limit.`;
+    return (big.share ?? 0) > limit ? `That is over your ${limitPct} limit for one token.` : `That is within your ${limitPct} limit for one token.`;
   });
 </script>
 
@@ -172,19 +171,19 @@
           <p class="say">{vault.error}</p>
         {:else if !holdings.length}
           <div class="kpi" style="max-width:340px;margin-bottom:16px"><span class="lab"><Icon name="wallet" />In your treasury<Help label="In your treasury" /></span><span class="v">$0</span><span class="s"><StatusPill text="No tokens yet" kind="ink" />{checked}</span></div>
-          <p class="muted">When tokens arrive, the next hourly check prices each one and draws it here. Until then your rules have nothing to check, and nothing is counted as zero.</p>
+          <p class="muted">Your treasury holds no tokens yet. When some arrive, Mandate shows them here after the next hourly check. Until then your rules have nothing to check.</p>
         {:else}
           <div class="tray" aria-label="Your treasury in three numbers">
             <div class="kpi"><span class="lab"><Icon name="wallet" />In your treasury<Help label="In your treasury" /></span><span class="v">{#if now}<Fig id={vault.data?.total_fact?.id} text={usd(vault.data?.total_usd)} />{:else}{usd(strip[atI]?.total_usd)}{/if}</span><span class="s">{#if vault.data?.total_note}<StatusPill text={plain(vault.data.total_note)} kind="warn" />{:else}<StatusPill text={`${priced.length} tokens`} kind="ink" />{/if}{now ? checked : 'At ' + day(strip[atI]?.at) + ' ' + hhmm(strip[atI]?.at)}</span></div>
             {#if big}
-              <div class="kpi" class:bad={limit != null && (big.share ?? 0) > limit}><span class="lab"><Icon name="layers" />Biggest token<Help label="Biggest token" /></span><span class="v">{#if bigRule?.reading?.fact && bigRule.reading.fact.value != null}<Fig id={bigRule.reading.fact.id} text={pct(bigRule.reading.fact.value)} />{:else}{pct(big.share)}{/if}<small>{big.symbol}</small></span><span class="s">{#if limit != null}{#if (big.share ?? 0) > limit}<StatusPill text={`Over your ${limitPct} limit`} />{:else}<StatusPill text={`Inside your ${limitPct} limit`} kind="ok" />{/if}{/if}</span></div>
+              <div class="kpi" class:bad={limit != null && (big.share ?? 0) > limit}><span class="lab"><Icon name="layers" />Biggest token<Help label="Biggest token" /></span><span class="v">{#if bigRule?.reading?.fact && bigRule.reading.fact.value != null}<Fig id={bigRule.reading.fact.id} text={pct(bigRule.reading.fact.value)} />{:else}{pct(big.share)}{/if}<small>{big.symbol}</small></span><span class="s">{#if limit != null}{#if (big.share ?? 0) > limit}<StatusPill text={`Over your ${limitPct} limit`} />{:else}<StatusPill text={`Within your ${limitPct} limit`} kind="ok" />{/if}{/if}</span></div>
             {/if}
             <div class="kpi"><span class="lab"><Icon name="dot" />Stablecoins<Help label="Stablecoins" /></span><span class="v">{#if stableRule?.reading?.fact && stableRule.reading.fact.value != null}<Fig id={stableRule.reading.fact.id} text={pct(stableRule.reading.fact.value)} />{:else}{pct(stableShare)}{/if}<small>{priced.filter((h) => h.stable).map((h) => h.symbol).join(', ')}</small></span><span class="s">{#if stableRule}{#if stableShare >= stableRule.threshold}<StatusPill text={`Above ${valueText(stableRule.threshold, 'share')} minimum`} kind="ok" />{:else}<StatusPill text={`Under ${valueText(stableRule.threshold, 'share')} minimum`} />{/if}{/if}</span></div>
           </div>
-          <div class="sect"><h2>What the treasury is made of{now ? '' : ', at ' + hhmm(strip[atI]?.at)}<Help label="What the treasury is made of" /></h2><span>Each token as wide as its share</span></div>
+          <div class="sect"><h2>What your treasury is made of{now ? '' : ', at ' + hhmm(strip[atI]?.at)}<Help label="What your treasury is made of" /></h2><span>The wider the block, the bigger the share</span></div>
           <CompositionBar parts={shown} {order} width={width} {limit} {sel} onpick={pick} />
           {#if strip.length > 1}
-            <div class="sect sm"><h3>The same bar, every few hours since yesterday</h3><span>Select a time to see the treasury then</span></div>
+            <div class="sect sm"><h3>Your treasury every few hours since yesterday</h3><span>Select a time to see what it held then</span></div>
             <SnapStrip snaps={strip} {order} width={width} {limit} at={atI} onpick={(i) => (at = i)} />
           {/if}
           <div class="hl" aria-label="What you hold">
@@ -200,15 +199,15 @@
               </div>
             {/each}
           </div>
-          <div class="hr-foot"><span>{now ? `Prices at ${hhmm(vault.data?.taken_at)}.` : `The bar shows ${hhmm(strip[atI]?.at)}. The rows show now.`} Select a token to see both of its prices.</span><span>Data by CoinGecko API</span></div>
+          <div class="hr-foot"><span>{now ? `Prices from ${hhmm(vault.data?.taken_at)} UTC.` : `The bar shows ${hhmm(strip[atI]?.at)} UTC. The rows below show now.`} Select a token to see both of its prices.</span><span>Data by CoinGecko API</span></div>
         {/if}
       {:else if !t}
         <Loading rows={4} label="Reading who can sign" />
       {:else}
         <div class="sgc-h">
           <span class="thr">{t.threshold} of {t.signers}</span>
-          <span><Seats signed={0} need={t.threshold} /> <span class="muted" style="margin-left:6px">signatures needed in Squads before money moves</span></span>
-          <span class="meta">{#if t.status !== 'ok'}<Word kind="unchecked" text={t.warning ? plain(t.warning) : 'Solana did not answer at the last check'} />{:else}Checked on Solana at {hhmm(t.read_at)}{/if}</span>
+          <span><Seats signed={0} need={t.threshold} /> <span class="muted" style="margin-left:6px">of your signers must approve in Squads before money moves</span></span>
+          <span class="meta">{#if t.status !== 'ok'}<Word kind="unchecked" text={t.warning ? plain(t.warning) : 'Mandate could not reach Solana at the last check. This list may be out of date.'} />{:else}Checked on Solana at {hhmm(t.read_at)} UTC{/if}</span>
         </div>
         <div class="sgl" aria-label="Who can sign">
           <div class="sg-h"><span>Person</span><span class="sgx">Wallet</span><span class="c">Can propose<Help label="Can propose" /></span><span class="c">Can approve<Help label="Can approve" /></span><span class="c">Can carry out<Help label="Can carry out" /></span></div>
@@ -232,7 +231,7 @@
               <span class="c">{@render tick(ap.propose)}</span><span class="c">{@render tick(ap.vote, agentTooMuch)}</span><span class="c">{@render tick(ap.execute, agentTooMuch)}</span>
             </div>
           {/if}
-          <div class="says">{#if agentTooMuch}<span style="color:var(--stamp)"><b style="color:inherit">It can also approve.</b> In Squads it could pass its own fix. Mandate still only lets it propose.</span>{:else if agentMissing}<span><b>Not added in Squads.</b> It watches and writes notes. It proposes nothing.</span>{:else}<span><b>Can propose a fix.</b> Can never approve or carry one out.</span>{/if}</div>
+          <div class="says">{#if agentTooMuch}<span style="color:var(--stamp)"><b style="color:inherit">The agent's key can also approve.</b> That means it could approve its own fix in Squads. Mandate never does this, but you should remove the permission.</span>{:else if agentMissing}<span><b>The agent's key is not in your Squads.</b> It can check your rules and write notes. It cannot propose a fix.</span>{:else}<span><b>Can propose a fix.</b> Can never approve or carry one out.</span>{/if}</div>
         </div>
         <div class="readline" aria-live="polite">{reread}</div>
       {/if}
@@ -246,10 +245,10 @@
       </section>
       <section class="sheet" aria-label="Where the numbers come from"><div class="bar"><span>Where the numbers come from<Help label="Where the numbers come from" /></span><span class="faint" style="font-weight:400;font-size:13px">{hhmm(vault.data?.taken_at)}</span></div>
         <div class="src-r"><span>What you hold</span><span>Solana, your treasury <span class="addr">{short(t?.vault)}</span></span></div>
-        <div class="src-r"><span>Price from trading pools</span><span>CoinGecko API, pools on Solana</span></div>
-        <div class="src-r"><span>Price from the wider market</span><span>CoinGecko API, market price</span></div>
+        <div class="src-r"><span>Price on Solana</span><span>CoinGecko API, where it trades on Solana</span></div>
+        <div class="src-r"><span>Price on exchanges</span><span>CoinGecko API, across big exchanges</span></div>
         <div class="src-r"><span>Who can sign</span><span>Solana, Squads account <span class="addr">{short(t?.multisig)}</span></span></div>
-        <div class="src-r"><span>Every source</span><span>Mandate keeps what each source said. Select a dotted number to see it.</span></div>
+        <div class="src-r"><span>Every number</span><span>Mandate keeps a copy of where each number came from. Select a dotted number to see it.</span></div>
       </section>
     </div></div>
   {/if}
@@ -262,12 +261,12 @@
     {@const h = selH}
     {@const gap = h.gap_pct}
     {@const lim = (vault.data?.gap_limit ?? 0.03) * 100}
-    <p class="muted" style="font-size:13px">Every token is priced twice, from two sources. If they disagree by more than {lim.toFixed(0)}%, your rules leave the token out until they agree.</p>
+    <p class="muted" style="font-size:13px">Mandate gets two prices for every token. If they are more than {lim.toFixed(0)}% apart, your rules leave the token out until they agree.</p>
     <div class="two-p">
-      <div><span class="lab">Trading pools<Help label="Trading pools" /></span><span class="v">{#if h.price_a}<Fig id={h.price_a.id} text={fmtPrice(h.price_a.value)} />{:else}<span class="none">No pool</span>{/if}</span><span class="src">{h.price_a ? 'Trading pools on Solana' : 'No pool price at this check'}</span></div>
-      <div><span class="lab">Market price<Help label="Market price" /></span><span class="v">{#if h.price_b}<Fig id={h.price_b.id} text={fmtPrice(h.price_b.value)} />{:else}<span class="none">None</span>{/if}</span><span class="src">Across exchanges</span></div>
+      <div><span class="lab">Price on Solana<Help label="Price on Solana" /></span><span class="v">{#if h.price_a}<Fig id={h.price_a.id} text={fmtPrice(h.price_a.value)} />{:else}<span class="none">None</span>{/if}</span><span class="src">{h.price_a ? 'Where it trades on Solana' : 'No Solana price at this check'}</span></div>
+      <div><span class="lab">Price on exchanges<Help label="Price on exchanges" /></span><span class="v">{#if h.price_b}<Fig id={h.price_b.id} text={fmtPrice(h.price_b.value)} />{:else}<span class="none">None</span>{/if}</span><span class="src">Across big exchanges</span></div>
     </div>
-    <div class="gapline"><span class="faint">The two prices</span>{#if gap == null}<Word kind="unchecked" text="One price only" />{:else if gap > lim}<Word kind="breach" text="{gap.toFixed(1)}% apart" />{:else}<Word kind="holds" text="Agree within {gap.toFixed(1)}%" />{/if}</div>
+    <div class="gapline"><span class="faint">The two prices</span>{#if gap == null}<Word kind="unchecked" text="One price only" />{:else if gap > lim}<Word kind="breach" text="{gap.toFixed(1)}% apart, too far to trust" />{:else}<Word kind="holds" text="{gap.toFixed(1)}% apart, close enough" />{/if}</div>
     {#if gap != null}
       {@const sc = (x: number) => (Math.min(x, lim * 2) / (lim * 2)) * gapW}
       <div class="gapline"><span class="faint">Gap, limit {lim.toFixed(0)}%</span>
@@ -279,8 +278,8 @@
       <dt>Value<Help label="Value" /></dt><dd>{#if h.value_usd == null}No price{:else}<Fig id={h.value_fact?.id} text={usd(h.value_usd)} />{/if}</dd>
       <dt>Share of the treasury<Help label="Share of the treasury" /></dt><dd>{h.share == null ? 'Left out' : pct(h.share)}</dd>
       {#if h.safety}
-        <dt>Can be minted by<Help label="Can be minted by" /></dt><dd>{authority(h.safety.mint_authority)}</dd>
-        <dt>Can be frozen by<Help label="Can be frozen by" /></dt><dd style={h.safety.freeze_authority === 'live' ? 'color:var(--warn)' : ''}>{authority(h.safety.freeze_authority)}</dd>
+        <dt>Who can make more<Help label="Who can make more" /></dt><dd>{authority(h.safety.mint_authority)}</dd>
+        <dt>Who can freeze it<Help label="Who can freeze it" /></dt><dd style={h.safety.freeze_authority === 'live' ? 'color:var(--warn)' : ''}>{authority(h.safety.freeze_authority)}</dd>
         {#if h.safety.top10_share != null}<dt>Ten largest holders own<Help label="Ten largest holders own" /></dt><dd><Fig id={h.safety.fact_ids?.[0]} text={pct(h.safety.top10_share)} /></dd>{/if}
       {/if}
     </dl>
@@ -291,7 +290,7 @@
     {/if}
     <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">{#if h.price_a || h.price_b}<button class="btn alt sm" onclick={() => ev?.show((h.price_a ?? h.price_b)!.id)}><Icon name="look" />Where this price came from</button>{/if}<span class="faint" style="font-size:12px">Data by CoinGecko API</span></div>
   {:else if who === 'agent' && agent && t}
-    <p class="say">{agentTooMuch ? 'Squads shows this key can also approve. Mandate still only lets it propose, and says so wherever it appears.' : 'The agent can propose a fix for signing. It can never approve or carry one out. This is the key\'s public address. The key itself is never shown.'}</p>
+    <p class="say">{agentTooMuch ? 'In Squads, this key is allowed to approve. Mandate only uses it to propose. Remove the extra permission in Squads.' : 'The agent can propose a fix for signing. It can never approve or carry one out. This is the key\'s public address. The key itself is never shown.'}</p>
     <Signature label="Mandate agent" state="agent" text={agentTooMuch ? 'Can propose and approve' : 'Can propose only'} address={short(agent.address)} />
     <dl class="kv"><dt>Address<Help label="Address" /></dt><dd class="addr">{short(agent.address)}</dd><dt>Allowed in Squads<Help label="Allowed in Squads" /></dt><dd style={agentTooMuch ? 'color:var(--stamp)' : ''}>{agentTooMuch ? 'Can propose and approve' : 'Can propose only'}</dd><dt>Checked<Help label="Checked" /></dt><dd>{hhmm(t.read_at)}</dd></dl>
     {#if team.canWrite}<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn alt" href="/t/{team.id}/controls"><Icon name="key" />The agent's key, in Controls</a></div>{/if}
@@ -300,6 +299,6 @@
     {@const you = selM.address === team.me?.subject}
     <p class="ptitle">{selM.label}{you ? ' (you)' : ''}</p>
     <dl class="kv"><dt>Address<Help label="Address" /></dt><dd class="addr">{short(selM.address)}</dd><dt>Can propose<Help label="Can propose" /></dt><dd>{p.propose ? 'Yes' : 'No'}</dd><dt>Can approve<Help label="Can approve" /></dt><dd>{p.vote ? 'Yes' : 'No'}</dd><dt>Can carry out<Help label="Can carry out" /></dt><dd>{p.execute ? 'Yes' : 'No'}</dd><dt>Checked on Solana<Help label="Checked on Solana" /></dt><dd>{hhmm(t.read_at)}</dd></dl>
-    <p class="muted">{p.vote ? 'Can approve fixes in Squads. ' : ''}{p.execute ? `Can carry one out once ${t.threshold} have approved. ` : ''}Signers approve or reject in Squads, never in Mandate.</p>
+    <p class="muted">{p.vote ? 'This person can approve a fix in Squads. ' : ''}{p.execute ? `They can carry one out once ${t.threshold} signers have approved. ` : ''}Approving happens in Squads, never in Mandate.</p>
   {/if}
 {/snippet}

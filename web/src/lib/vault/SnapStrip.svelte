@@ -39,7 +39,7 @@
   }
 </script>
 
-<svg class="snaps" viewBox="0 0 {W} 52" width={W} height="52" role="group" aria-label="The treasury at each stored reading">
+<svg class="snaps" viewBox="0 0 {W} 52" width={W} height="52" role="group" aria-label="Your treasury at each saved check">
   <line x1="0" y1={RY + 0.5} x2={W} y2={RY + 0.5} class="l-r" stroke-width="1" />
   {#each snaps as s, i (s.id)}
     {@const g = cells(s, i)}
@@ -48,7 +48,7 @@
     <g class="sn pick" tabindex="0" role="button" aria-pressed={i === at} aria-label="The treasury at {day(s.at)} {hhmm(s.at)}" onclick={() => onpick(i)} onkeydown={(e) => key(e, i)}>
       <rect class="hit" x={(i * cw + 2).toFixed(1)} y="-4" width={(cw - 4).toFixed(1)} height="56" />
       {#if g.unread}
-        <rect x={g.x0} y="2" width={g.w} height={mh} class="z-wn" rx="4" /><text x={g.x0 + 6} y="12" class="tw">{desk ? 'Could not read' : 'No read'}</text>
+        <rect x={g.x0} y="2" width={g.w} height={mh} class="z-wn" rx="4" /><text x={g.x0 + 6} y="12" class="tw">{desk ? 'Could not check' : 'No check'}</text>
       {:else}
         <clipPath id="{cid}{i}"><rect x={g.x0.toFixed(1)} y="2" width={g.w.toFixed(1)} height={mh} rx="4" /></clipPath>
         <g clip-path="url(#{cid}{i})">{#each g.out as r, k (k)}<rect x={r.x.toFixed(1)} y="2" width={Math.max(0, r.w).toFixed(1)} height={mh} class={r.cls} />{/each}</g>

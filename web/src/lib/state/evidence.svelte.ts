@@ -69,7 +69,7 @@ export class Evidence {
         this.error = '';
       }
     } catch (e) {
-      this.error = e instanceof ApiError ? e.sentence : 'The figure could not be read.';
+      this.error = e instanceof ApiError ? e.sentence : 'Mandate could not load where this number came from. Try again.';
     } finally {
       this.loading = false;
     }
