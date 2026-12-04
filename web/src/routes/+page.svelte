@@ -15,7 +15,7 @@
   import Help from '$lib/ui/Help.svelte';
   import FourLines from '$lib/checkup/FourLines.svelte';
   import { day, hhmm } from '$lib/format';
-  import { follow, keep, looksLikeAddress, parts, sampleAddresses, startCheckup, verdict, type CheckupView, type Part } from '$lib/checkup';
+  import { follow, keep, looksLikeAddress, sampleAddresses, startCheckup, type CheckupView, type Part } from '$lib/checkup';
 
   let kill = $state<Kill | null>(null);
   let addr = $state('');
@@ -46,14 +46,14 @@
   });
 
   const rep = $derived(sample?.status === 'ready' ? sample.report : null);
-  const ps = $derived(rep ? parts(rep) : []);
+  const ps = $derived(rep?.parts ?? []);
   const head = $derived.by(() => {
     if (!rep) return '';
-    const v = verdict(rep, ps).line.replace(/^This (Squads|wallet): /, '').replace(/\. A fix is ready for one\.$/, ', a fix is ready for one').replace(/\.$/, '');
+    const v = rep.verdict.sentence.replace(/^This (Squads|wallet): /, '').replace(/\. A fix is ready for one\.$/, ', a fix is ready for one').replace(/\.$/, '');
     return `A sample check-up: ${v}`;
   });
-  const stamp = $derived(rep ? `Sample data · ${rep.name ? rep.name + ', ' : ''}${day(rep.as_of)}, ${hhmm(rep.as_of)} UTC` : '');
-  const hrefOf = (p: Part) => keep(`/checkup/${sample?.id}#${p.id}`);
+  const stamp = $derived(rep ? `Sample data · ${rep.sample && rep.kind !== 'wallet' ? 'Example Co-op, ' : ''}${day(rep.as_of)}, ${hhmm(rep.as_of)} UTC` : '');
+  const hrefOf = (p: Pick<Part, 'id'>) => keep(`/checkup/${sample?.id}#${p.id}`);
   const checkHref = (a: string) => keep(`/checkup?a=${encodeURIComponent(a)}`);
 
   function submit(e: SubmitEvent) {
@@ -90,7 +90,7 @@
 
     {#if sampleLoading && sq}
       <section class="sheet sample" aria-label="A sample check-up" aria-busy="true"><div class="bar"><span>A sample check-up</span></div>
-        <FourLines parts={[{ id: 'signing', name: 'Signing setup', g: 'good', line: '', say: '' }, { id: 'money', name: 'Money', g: 'good', line: '', say: '' }, { id: 'runway', name: 'Runway', g: 'good', line: '', say: '' }, { id: 'days', name: 'If this day happened again', g: 'good', line: '', say: '' }]} href={() => '#'} pending={['signing', 'money', 'runway', 'days']} />
+        <FourLines parts={[{ id: 'signing', name: 'Signing setup', grade: 'good', line: '', say: '' }, { id: 'money', name: 'Money', grade: 'good', line: '', say: '' }, { id: 'runway', name: 'Runway', grade: 'good', line: '', say: '' }, { id: 'days', name: 'If this day happened again', grade: 'good', line: '', say: '' }]} href={() => '#'} pending={['signing', 'money', 'runway', 'days']} />
       </section>
     {:else if rep && sample}
       <section class="sheet sample" aria-label="A sample check-up">

@@ -1,103 +1,114 @@
 // Dev only (?fixture=<state> on a check-up page): the designer's sample check-up (prototype data.js, MD.checkup) in
-// the core's report shape, so every state can be drawn before the core's routes land. Made-up addresses; never in the
-// built app (checkup.ts imports it only under import.meta.env.DEV).
-// States: squads (default), wallet, partial, loading (or at0 to at4), failed, notfound, shared, limit.
-import type { CheckupView, Figure, Report } from './checkup';
+// the core's report shape (core/internal/checkup/report.go), so every state can be drawn on the dev server.
+// Placeholder addresses that are not address-shaped; never in the built app (checkup.ts imports it only in dev).
+// States: squads (default), wallet, partial, loading (or at0 to at4), failed, notfound, shared, limit, days (market
+// days answered, as the core will give them).
+import type { CheckupView, Figure, Report, Part, MarketDay } from './checkup';
 import type { FactFull } from './types';
 import { ApiError } from './api';
 
-const F = (value: number, unit: string, ...ids: number[]): Figure => ({ value, unit, display: '', fact_ids: ids });
+const F = (value: number, unit: string, display: string, ...ids: number[]): Figure => ({ value, unit, display, fact_ids: ids });
 const SQ = 'Sqd8-fixture-squads-4mNo';
 const TR = 'Vau3-fixture-treasury-t7Hc';
 const WA = '9fJw-fixture-wallet-r2Td';
 const AS_OF = '2026-12-03T14:00:00Z';
+const P = (id: Part['id'], name: string, grade: Part['grade'], grade_words: string, line: string, say: string, retry = false): Part => ({ id, name, grade, grade_words, line, say, retry });
+const DAYS: MarketDay[] = [
+  { id: 'd1010', date: '10 October 2025', name: 'The October sell-off', what: 'The largest day of forced selling in crypto on record.', grade: 'not_checked', grade_words: 'Not checked yet', sentence: 'Not checked yet.' },
+  { id: 'd0311', date: '11 March 2023', name: 'USDC slips to $0.88', what: "A bank holding USDC's reserves failed. USDC fell 12.3% before it recovered.", grade: 'not_checked', grade_words: 'Not checked yet', sentence: 'Not checked yet.' }
+];
+const H = (symbol: string, value: number | null, share: number | null, days: number | null, note = '', ids: number[] = []) => ({
+  mint: 'mint-' + symbol, symbol, name: symbol, stable: symbol === 'USDC', amount: null, price_pools: null, price_market: null, price: null,
+  value: value == null ? null : F(value, 'usd', '$' + value.toLocaleString('en-US'), ...ids.slice(0, 1)),
+  share: share == null ? null : F(share, 'share', (share * 100).toFixed(1) + '%', ...ids.slice(1)),
+  days_to_sell: days == null ? null : F(days, 'days', days < 1 ? 'Within a day' : days.toFixed(1) + ' days'), note, flag: 'ok'
+});
 
 const squads = (): Report => ({
-  version: 1, address: SQ, address_short: 'Sqd8...4mNo', kind: 'squads', kind_words: 'Squads', multisig: SQ, vault: TR, vault_index: 0,
-  sample: true, banner: 'Sample data. This is an example team, as Solana and CoinGecko showed it on 3 December 2026 at 14:00 UTC. Nothing here is live.',
-  as_of: AS_OF, as_of_words: '3 December 2026, 14:00 UTC',
-  headline: { problems: 2, sentence: '', items: [] },
-  setup: {
-    grade: {
-      grade: 'work', line: '2 of 3 signatures, no time lock', say: 'For a treasury of $1.3 million, the Solana security standard asks for at least 3 of 5.',
-      drift: 'Two signatures and no time lock is how Drift was set up when it lost about $285 million on 1 April 2026.',
-      rows: [
-        { key: 'threshold', what: 'Signatures needed', here: '2 of 3', standard: 'At least 3 of 5 for $1 million to $10 million; never 1 of N', grade: 'work', formula: 'Read from the Squads account: threshold 2, members who can approve 3.' },
-        { key: 'spare', what: 'Spare signers', here: '1', standard: 'More than 1, so one lost key cannot lock the treasury', grade: 'work', formula: 'Members who can approve, less signatures needed = 3 - 2.' },
-        { key: 'timelock', what: 'Time lock', here: 'None', standard: 'Up to 24 hours under $10 million; 24 to 48 hours above', grade: 'good', formula: 'Read from the Squads account: time lock 0 seconds.' },
-        { key: 'config', what: 'Who can change the signers', here: 'The signers together', standard: 'The same signatures as any payment', grade: 'good', formula: 'The Squads account has no settings key of its own, so a change needs 2 of 3 signatures like any payment.' },
-        { key: 'limits', what: 'Spending limits on the treasury', here: 'None', standard: 'None on the main treasury', grade: 'good', formula: 'No spending-limit accounts point at this treasury.' },
-        { key: 'people', what: 'Each signer a different person, with a hardware wallet', here: 'Not shown on Solana', standard: 'Ask your signers', grade: 'unknown', formula: '' }
-      ],
-      change: ['Add 2 signers in Squads, so there are 5.', 'Then, as a separate change, require 3 signatures.', 'Think about a time lock of up to 24 hours, with a way to cancel during it.'],
-      needs_work: 2, tier: { name: '$1 million to $10 million', min_threshold: 3, min_signers: 5, min_time_lock_hours: 0, max_time_lock_hours: 24 },
-      value_known: true, source: 'Solana Operational Security Standard', source_url: 'https://publish.obsidian.md/sos/standard/wiki/squads'
-    },
-    summary: '', threshold: F(2, 'count', 2), signers: F(3, 'count', 2), members: F(3, 'count', 2), time_lock: F(0, 'seconds', 3), config_authority: null
+  version: 1, address: SQ, address_short: 'Sqd8...4mNo', kind: 'squads', kind_words: 'Squads', multisig: SQ, vault: TR, vault_short: 'Vau3...t7Hc', vault_index: 0,
+  sample: true, banner: null, as_of: AS_OF, as_of_words: '3 Dec 2026, 14:00 UTC',
+  verdict: { sentence: 'This Squads: two things need work. A fix is ready for one.', sub: 'Signing and money need work. Runway is good. Every figure opens where it came from.', need_work: 2, could_not_check: 0, fix_ready: true },
+  parts: [
+    P('signing', 'Signing setup', 'work', 'Needs work', '2 of 3 signatures, no time lock. Like Drift', 'The standard asks for at least 3 of 5 at this size.'),
+    P('money', 'Money', 'work', 'Needs work', '52.0% is in one token, ORBT', 'Mandate suggests no token above 40%. Selling a quarter would move its price about 1.5%.'),
+    P('runway', 'Runway', 'good', 'Good', 'Stablecoins cover 11.4 months', 'At $35,000 a month, what left the treasury over the last 90 days.'),
+    P('days', 'If this day happened again', 'not_checked', 'Not checked yet', 'Not checked yet', '10 October 2025 and 11 March 2023.')
+  ],
+  signing: {
+    grade: 'work', line: '2 of 3 signatures, no time lock', say: 'For a treasury of $1.3 million, the Solana security standard asks for at least 3 of 5.',
+    drift: 'Two signatures and no time lock is how Drift was set up when it lost about $285 million on 1 April 2026.',
+    rows: [
+      { key: 'threshold', what: 'Signatures needed', here: '2 of 3', standard: 'At least 3 of 5 for $1 million to $10 million; never 1 of N', grade: 'work', formula: '' },
+      { key: 'spare', what: 'Spare signers', here: '1', standard: 'More than 1, so one lost key cannot lock the treasury', grade: 'work', formula: '' },
+      { key: 'timelock', what: 'Time lock', here: 'None', standard: 'Up to 24 hours under $10 million; 24 to 48 hours above', grade: 'good', formula: '' },
+      { key: 'config', what: 'Who can change the signers', here: 'The signers together', standard: 'The same signatures as any payment', grade: 'good', formula: '' },
+      { key: 'limits', what: 'Spending limits on the treasury', here: 'None', standard: 'None on the main treasury', grade: 'good', formula: '' },
+      { key: 'people', what: 'Each signer a different person, with a hardware wallet', here: 'Not shown on Solana', standard: 'Ask your signers', grade: 'unknown', formula: '' }
+    ],
+    change: ['Add 2 signers in Squads, so there are 5.', 'Then, as a separate change, require 3 signatures.', 'Think about a time lock of up to 24 hours, with a way to cancel during it.'],
+    needs_work: 2, tier: { name: '$1 million to $10 million', min_threshold: 3, min_signers: 5, min_time_lock_hours: 0, max_time_lock_hours: 24 },
+    value_known: true, source: 'Solana Operational Security Standard', source_url: 'https://publish.obsidian.md/sos/standard/wiki/squads',
+    facts: { threshold: [2], spare: [4], timelock: [3], config: [5], limits: [6], std: [7], drift: [8] }, config_authority: null, retry: false
   },
   money: {
-    prices_known: true, sentence: '', total: F(1284300, 'usd', 1),
-    holdings: [
-      { mint: 'm1', symbol: 'ORBT', name: 'Orbit', stable: false, amount: F(16209600, 'tokens', 10), price_pools: null, price_market: null, price: null, value: F(667836, 'usd', 11), share: F(0.52, 'share', 12), flag: '', days_to_sell: F(2.4, 'days') },
-      { mint: 'm2', symbol: 'USDC', name: 'USD Coin', stable: true, amount: F(398133, 'tokens'), price_pools: null, price_market: null, price: null, value: F(398133, 'usd'), share: F(0.31, 'share'), flag: '', days_to_sell: F(0.1, 'days') },
-      { mint: 'm3', symbol: 'SOL', name: 'Solana', stable: false, amount: F(1021, 'tokens'), price_pools: null, price_market: null, price: null, value: F(182371, 'usd'), share: F(0.142, 'share'), flag: '', days_to_sell: F(0.1, 'days') },
-      { mint: 'm4', symbol: 'LUMA', name: 'Luma', stable: false, amount: F(899000, 'tokens'), price_pools: null, price_market: null, price: null, value: F(35960, 'usd'), share: F(0.028, 'share'), flag: 'one_price', flag_sentence: 'One price only. No trading data since 12:00', days_to_sell: null }
-    ],
-    largest: { symbol: 'ORBT', mint: 'm1', share: F(0.52, 'share', 12), limit: F(0.4, 'share'), above: true, sentence: '' },
-    stablecoins: { share: F(0.31, 'share'), value: F(398133, 'usd', 13), limit: F(0.3, 'share'), below: false, sentence: '' },
-    exit: { symbol: 'ORBT', mint: 'm1', sell_amount: F(4052400, 'tokens'), sell_value: F(167000, 'usd'), price_move: F(1.5, 'percent', 14), pool_depth: F(410000, 'usd'), pool: 'p', known: true, sentence: '' },
-    unpriced: [], not_read: null, notes: [], limits: { largest_share: 0.4, stable_share: 0.3, runway_months: 9 }
+    grade: 'work', prices_known: true, partial: false, line: '52.0% is in one token, ORBT', say: '', total: F(1284300, 'usd', '$1.3 million', 1), total_words: 'in the treasury',
+    holdings: [H('ORBT', 667836, 0.52, 2.4, 'Over the 40% Mandate suggests', [11, 12]), H('USDC', 398133, 0.31, 0.1), H('SOL', 182371, 0.142, 0.1), H('LUMA', 35960, 0.028, null, 'One price only. No trading data since 12:00')],
+    largest: { symbol: 'ORBT', mint: 'mint-ORBT', share: F(0.52, 'share', '52.0%', 12), limit: F(0.4, 'share', '40%'), above: true },
+    stablecoins: F(398133, 'usd', '$398,133', 13),
+    exit: { symbol: 'ORBT', mint: 'mint-ORBT', sell_amount: null, sell_value: null, price_move: F(1.5, 'percent', 'about 1.5%', 14), pool_depth: null, pool: '', sentence: '' },
+    unpriced: [], not_read: null, could_not_check: [], limit: F(0.4, 'share', '40%')
   },
-  runway: { known: true, months: F(11.4, 'months', 15), monthly_spend: F(35000, 'usd', 16), stablecoins: F(398133, 'usd', 13), minimum: F(9, 'months'), below: false, spend_from: 'estimated', payments: 21, transactions_read: 140, days: 90, sentence: '', spend_sentence: '' },
-  replays: [
-    { id: 'd1010', date: '10 October 2025', name: 'The October sell-off', what: 'The largest day of forced selling in crypto on record.', known: true, lost: F(301800, 'usd', 17), fall: F(23.5, 'percent', 17), runway_before: F(11.4, 'months'), runway_after: F(11.4, 'months'),
-      moves: [{ symbol: 'ORBT', move: F(-41.2, 'percent') }, { symbol: 'SOL', move: F(-14.6, 'percent') }, { symbol: 'USDC', move: F(0, 'percent') }, { symbol: 'LUMA', move: null }],
-      says: 'The treasury would have lost about $302,000 in a day, 24% of it. Runway would not change: it is in USDC.', fix_saves: F(64200, 'usd'), fix_line: 'With the fix, it would have lost about $64,200 less.', note: 'LUMA had no price that day, so it keeps its price at the check-up.' },
-    { id: 'd0311', date: '11 March 2023', name: 'USDC slips to $0.88', what: "A bank holding USDC's reserves failed. USDC fell 12.3% before it recovered.", known: true, lost: F(121900, 'usd', 18), fall: F(9.5, 'percent', 18), runway_before: F(11.4, 'months'), runway_after: F(10.0, 'months'),
-      moves: [{ symbol: 'ORBT', move: F(-9.6, 'percent') }, { symbol: 'SOL', move: F(-4.8, 'percent') }, { symbol: 'USDC', move: F(-12.3, 'percent') }, { symbol: 'LUMA', move: null }],
-      says: 'The treasury would have lost about $122,000, 9.5% of it, and runway would have dropped to 10.0 months for a day.', fix_saves: F(-3900, 'usd'), fix_line: 'The fix would not help here: it moves money into USDC, the token that fell.', note: 'LUMA had no price that day, so it keeps its price at the check-up.' }
-  ],
-  sources: [],
-  fix: { sell_amount: 3790000, sell_symbol: 'ORBT', min_received: 153960, buy_symbol: 'USDC', worth: F(156000, 'usd', 19), share_now: F(0.52, 'share', 12), share_after: F(0.399, 'share'), limit: F(0.4, 'share'), checks: 4 }
+  runway: { grade: 'good', known: true, line: 'Stablecoins cover 11.4 months', say: '', months: F(11.4, 'months', '11.4 months', 15), monthly_spend: F(35000, 'usd', '$35,000', 16), stablecoins: F(398133, 'usd', '$398,133', 13), minimum: F(9, 'months', '9 months'), scale_months: 18, spend_from: 'estimated', payments: 21, transactions_read: 140, days: 90, left_out: [], note: '', retry: false },
+  market_days: DAYS,
+  fix: {
+    status: 'ready', status_words: 'Ready to propose', title: 'Sell 3,790,000 ORBT for at least 153,960 USDC', sentence: '', fixes: F(0.52, 'share', '52.0%', 12), sell_symbol: 'ORBT', sell_amount: F(3790000, 'tokens', '3,790,000'),
+    buy_symbol: 'USDC', min_received: F(153960, 'tokens', '153,960'), worth: F(156000, 'usd', 'about $156,000', 19), after: F(0.399, 'share', '39.9%'), limit: F(0.4, 'share', '40%'), step: 1, steps: 1,
+    path: ['Watch this for us: sign in with a wallet that can sign for this Squads, and choose your rules.', 'Add the agent in Squads. Mandate only ever proposes; a person approves in Squads.', 'The agent proposes the fix. Your signers approve or reject it in Squads.']
+  },
+  done: ['signing', 'money', 'runway', 'days', 'fix'], sources: []
 });
 
 const wallet = (): Report => {
   const r = squads();
   return {
-    ...r, address: WA, address_short: '9fJw...r2Td', kind: 'wallet', kind_words: 'Wallet', multisig: null, vault: WA, vault_index: null, setup: null,
-    banner: 'Sample data. This is a made-up wallet, as Solana and CoinGecko showed it on 3 December 2026 at 14:00 UTC. Nothing here is live.',
-    money: {
-      ...r.money, total: F(48200, 'usd'),
-      holdings: [
-        { mint: 's', symbol: 'SOL', name: 'Solana', stable: false, amount: F(167, 'tokens'), price_pools: null, price_market: null, price: null, value: F(29884, 'usd'), share: F(0.62, 'share'), flag: '', days_to_sell: F(0.1, 'days') },
-        { mint: 'j', symbol: 'JUP', name: 'Jupiter', stable: false, amount: F(19800, 'tokens'), price_pools: null, price_market: null, price: null, value: F(10122, 'usd'), share: F(0.21, 'share'), flag: '', days_to_sell: F(0.1, 'days') },
-        { mint: 'u', symbol: 'USDC', name: 'USD Coin', stable: true, amount: F(8194, 'tokens'), price_pools: null, price_market: null, price: null, value: F(8194, 'usd'), share: F(0.17, 'share'), flag: '', days_to_sell: F(0.1, 'days') }
-      ],
-      largest: { symbol: 'SOL', mint: 's', share: F(0.62, 'share'), limit: F(0.4, 'share'), above: true, sentence: '' },
-      stablecoins: { share: F(0.17, 'share'), value: F(8194, 'usd'), limit: F(0.3, 'share'), below: true, sentence: '' },
-      exit: null
-    },
-    runway: { ...r.runway, months: F(4.3, 'months'), monthly_spend: F(1900, 'usd'), stablecoins: F(8194, 'usd'), below: true },
-    replays: [
-      { ...r.replays[0], lost: F(7400, 'usd'), runway_before: F(4.3, 'months'), runway_after: F(4.3, 'months'), moves: [{ symbol: 'SOL', move: F(-14.6, 'percent') }, { symbol: 'JUP', move: F(-30.4, 'percent') }, { symbol: 'USDC', move: F(0, 'percent') }], says: 'This wallet would have lost about $7,400 in a day, 15% of it.', fix_saves: null, fix_line: '', note: '' },
-      { ...r.replays[1], lost: F(2500, 'usd'), runway_before: F(4.3, 'months'), runway_after: F(3.8, 'months'), moves: [{ symbol: 'SOL', move: F(-4.8, 'percent') }, { symbol: 'USDC', move: F(-12.3, 'percent') }, { symbol: 'JUP', move: null }], says: 'This wallet would have lost about $2,500, 5.1% of it, and runway would have dropped to 3.8 months.', fix_saves: null, fix_line: '', note: 'JUP had no price that day, so it keeps its price at the check-up.' }
+    ...r, address: WA, address_short: '9fJw...r2Td', kind: 'wallet', kind_words: 'Wallet', multisig: null, vault: WA, vault_short: '9fJw...r2Td', vault_index: null, signing: null,
+    verdict: { sentence: 'This wallet: two things need work. A fix is ready for one.', sub: 'Money and runway need work. Signing is graded only for a Squads. Every figure opens where it came from.', need_work: 2, could_not_check: 0, fix_ready: true },
+    parts: [
+      P('signing', 'Signing setup', 'none', 'Not graded', 'One key signs alone', 'A plain wallet has one key. Mandate grades signing only for a Squads.'),
+      P('money', 'Money', 'work', 'Needs work', '62.0% is in one token, SOL', 'Mandate suggests no token above 40%. SOL can be sold within a day at this size.'),
+      P('runway', 'Runway', 'work', 'Needs work', 'Stablecoins cover 4.3 months', 'At $1,900 a month. Mandate suggests at least 9 months.'),
+      r.parts[3]
     ],
-    fix: { sell_amount: 59, sell_symbol: 'SOL', min_received: 10420, buy_symbol: 'USDC', worth: F(10500, 'usd'), share_now: F(0.62, 'share'), share_after: F(0.4, 'share'), limit: F(0.4, 'share'), checks: 4 }
+    money: { ...r.money, total: F(48200, 'usd', '$48,200'), holdings: [H('SOL', 29884, 0.62, 0.1, 'Over the 40% Mandate suggests'), H('JUP', 10122, 0.21, 0.1), H('USDC', 8194, 0.17, 0.1)], largest: { symbol: 'SOL', mint: 'mint-SOL', share: F(0.62, 'share', '62.0%'), limit: F(0.4, 'share', '40%'), above: true }, exit: null, line: '62.0% is in one token, SOL' },
+    runway: { ...r.runway, grade: 'work', months: F(4.3, 'months', '4.3 months'), monthly_spend: F(1900, 'usd', '$1,900'), stablecoins: F(8194, 'usd', '$8,194') },
+    fix: { ...r.fix, status: 'yourself', status_words: 'You make it yourself', title: 'Sell 59 SOL for at least 10,420 USDC', fixes: F(0.62, 'share', '62.0%'), sell_symbol: 'SOL', sell_amount: F(59, 'tokens', '59'), min_received: F(10420, 'tokens', '10,420'), worth: F(10500, 'usd', 'about $10,500'), after: F(0.4, 'share', '40.0%'), path: [] }
   };
 };
 
 const partial = (): Report => {
   const r = squads();
-  const h = r.money.holdings;
-  h[0] = { ...h[0], share: F(0.535, 'share', 12) };
-  h[1] = { ...h[1], share: F(0.319, 'share') };
-  h[2] = { ...h[2], share: F(0.146, 'share') };
-  h[3] = { ...h[3], value: null, share: null, flag: 'unpriced', flag_sentence: 'No price from CoinGecko. Left out of the total', days_to_sell: null };
-  r.money.total = F(1248340, 'usd', 1);
-  r.money.unpriced = ['LUMA'];
-  r.money.largest = { ...r.money.largest!, share: F(0.535, 'share', 12) };
-  r.money.exit = { ...r.money.exit!, known: false, price_move: null };
-  r.replays[1] = { ...r.replays[1], known: false, lost: null };
+  r.verdict = { sentence: 'This Squads: one thing needs work, two could not be fully checked. A fix is ready for one.', sub: 'Signing needs work. Money and one market day could not be fully checked. Every figure opens where it came from.', need_work: 1, could_not_check: 2, fix_ready: true };
+  r.parts[1] = P('money', 'Money', 'unknown', 'Could not check', '53.5% of what was priced is in ORBT', 'LUMA could not be priced. How far a sale would move the ORBT price could not be checked.', true);
+  r.money = { ...r.money, grade: 'unknown', partial: true, line: r.parts[1].line, total: F(1248340, 'usd', '$1.2 million', 1), total_words: 'priced, LUMA left out', unpriced: ['LUMA'],
+    holdings: [H('ORBT', 667836, 0.535, 2.4, 'Over the 40% Mandate suggests', [11, 12]), H('USDC', 398133, 0.319, 0.1), H('SOL', 182371, 0.146, 0.1), H('LUMA', null, null, null, 'No price from CoinGecko. Left out of the total')],
+    largest: { symbol: 'ORBT', mint: 'mint-ORBT', share: F(0.535, 'share', '53.5%', 12), limit: F(0.4, 'share', '40%'), above: true },
+    exit: { symbol: 'ORBT', mint: 'mint-ORBT', sell_amount: null, sell_value: null, price_move: null, pool_depth: null, pool: '', sentence: '' },
+    could_not_check: ['How far a sale would move the ORBT price: CoinGecko returned no pool depth at 14:00 UTC. Mandate does not guess it.'] };
+  r.fix = { ...r.fix, fixes: F(0.535, 'share', '53.5%', 12) };
+  return r;
+};
+
+const answered = (): Report => {
+  const r = squads();
+  r.parts[3] = P('days', 'If this day happened again', 'days', '2 market days', 'Lost about $302,000 on 10 October 2025', 'And about $122,000 when USDC slipped in March 2023. The fix would cut the first loss by about $64,200.');
+  r.market_days = [
+    { ...DAYS[0], grade: 'days', grade_words: '', sentence: '', lost: F(301800, 'usd', 'about $302,000', 17), says: 'The treasury would have lost about $302,000 in a day, 24% of it. Runway would not change: it is in USDC.',
+      moves: [{ symbol: 'ORBT', move: F(-41.2, 'percent', '-41.2%') }, { symbol: 'SOL', move: F(-14.6, 'percent', '-14.6%') }, { symbol: 'USDC', move: F(0, 'percent', '0%') }, { symbol: 'LUMA', move: null }],
+      runway_before: F(11.4, 'months', '11.4 months'), runway_after: F(11.4, 'months', '11.4 months'), fix_saves: F(64200, 'usd', 'about $64,200'), fix_line: 'With the fix, it would have lost about $64,200 less.', note: 'LUMA had no price that day, so it keeps its price at the check-up.' },
+    { ...DAYS[1], grade: 'days', grade_words: '', sentence: '', lost: F(121900, 'usd', 'about $122,000', 18), says: 'The treasury would have lost about $122,000, 9.5% of it, and runway would have dropped to 10.0 months for a day.',
+      moves: [{ symbol: 'ORBT', move: F(-9.6, 'percent', '-9.6%') }, { symbol: 'SOL', move: F(-4.8, 'percent', '-4.8%') }, { symbol: 'USDC', move: F(-12.3, 'percent', '-12.3%') }, { symbol: 'LUMA', move: null }],
+      runway_before: F(11.4, 'months', '11.4 months'), runway_after: F(10, 'months', '10.0 months'), fix_saves: F(-3900, 'usd', ''), fix_line: 'The fix would not help here: it moves money into USDC, the token that fell.', note: 'LUMA had no price that day, so it keeps its price at the check-up.' }
+  ];
   return r;
 };
 
@@ -105,28 +116,34 @@ const state = () => (typeof location === 'undefined' ? 'squads' : new URLSearchP
 let started = 0;
 
 export function start(_address: string) {
-  if (state() === 'limit') throw new ApiError(429, 'checkup_limit', 'You have started 10 check-ups in the last hour. You can start another after 15:04 UTC. The check-ups you started still open from their links.');
+  if (state() === 'limit') throw new ApiError(429, 'limit', 'You have run 10 check-ups today. You can run more after 00:00 UTC. Check-ups you already ran, and shared links, still open.');
   started = Date.now();
   return { id: 'fx' + state(), status: 'working' };
 }
 
-export function view(id: string): CheckupView {
+const READS = [
+  ['reading_address', 'Read the address from Solana', 'What it is: a Squads, a vault of one, or a wallet'],
+  ['reading_balances', 'Read what it holds', 'Every token and SOL'],
+  ['reading_prices', 'Price each token with CoinGecko', 'Two prices for each token, and its pools'],
+  ['reading_payments', 'Work out the spending', 'What left it in the last 90 days, apart from swaps'],
+  ['market_days', 'Put the holdings through 2 market days', '10 Oct 2025 and 11 Mar 2023']
+];
+export function view(id: string, sharedLink = false): CheckupView {
   const s = state();
+  const reads = (at: number) => READS.map(([step, title, detail], i) => ({ step, title, detail, state: (i < at ? 'done' : i === at ? 'now' : 'later') as 'done' | 'now' | 'later' }));
   const base: CheckupView = {
-    id, address: s === 'wallet' ? WA : SQ, kind: s === 'wallet' ? 'wallet' : 'squads', status: 'ready', step: 'done', step_sentence: '', step_detail: {}, steps: [], waiting: 0,
-    report: null, created_at: AS_OF, finished_at: AS_OF
+    id: sharedLink ? '' : id, address: s === 'wallet' ? WA : SQ, kind: s === 'wallet' ? 'wallet' : 'squads', status: 'ready', error: '', step: 'done', step_sentence: '', step_detail: {}, reads: reads(5), waiting: 0,
+    report: null, retries: 0, facts_base: '/api/checkups/fx/', created_at: AS_OF, finished_at: AS_OF, mine: !sharedLink, share: s === 'shared' && !sharedLink ? { token: 'fxshared', path: '/r/fxshared', views: 4, made_at: AS_OF } : null, shared: sharedLink
   };
   if (s === 'loading' || s.startsWith('at')) {
     if (!started) started = Date.now();
     const at = s.startsWith('at') ? Number(s.slice(2)) : Math.floor((Date.now() - started) / 1500);
-    const steps = ['reading_address', 'reading_balances', 'reading_prices', 'reading_payments', 'writing'];
-    if (at < 5) return { ...base, status: 'working', step: steps[at], step_sentence: at === 2 ? 'Pricing 3 of 4 tokens.' : '', finished_at: null };
+    if (at < 5) return { ...base, status: 'working', step: READS[at][0], step_sentence: at === 2 ? 'Pricing 3 of 4 tokens.' : '', reads: reads(at), finished_at: null };
     return { ...base, report: squads() };
   }
-  if (s === 'failed') return { ...base, status: 'could_not_finish', sentence: 'Solana did not answer at 14:00 UTC. Nothing was saved, and this did not count against your check-ups for the day. Try again in a minute.' };
-  if (s === 'notfound') return { ...base, kind: 'wallet', report: { ...wallet(), money: { ...wallet().money, holdings: [], largest: null, total: null } } };
-  if (s === 'shared') return { ...base, report: squads(), share: { token: id, views: 4, made_at: AS_OF } };
-  return { ...base, report: s === 'wallet' ? wallet() : s === 'partial' ? partial() : squads() };
+  if (s === 'failed') return { ...base, status: 'could_not_finish', error: 'failed', sentence: 'Solana did not answer at 14:00 UTC. Nothing was saved, and this did not count against your check-ups for the day. Try again in a minute.' };
+  if (s === 'notfound') return { ...base, status: 'could_not_finish', error: 'notfound', kind: 'wallet', sentence: 'It is not a Squads, and it holds no tokens Mandate can price. If you copied it from the Squads app, copy the address under Settings, then paste it again.' };
+  return { ...base, report: s === 'wallet' ? wallet() : s === 'partial' ? partial() : s === 'days' ? answered() : squads() };
 }
 
 const sol = (label: string, display: string, formula: string, endpoint: string, sec: number, slot: number): Partial<FactFull> => ({ label, display, formula, source: 'solana_rpc', endpoint, fetched_at: `2026-12-03T14:00:${String(sec).padStart(2, '0')}Z`, slot });
@@ -135,14 +152,19 @@ const FACTS: Record<number, Partial<FactFull>> = {
   1: der('Treasury value', '$1,284,300', 'Sum of 4 tokens, each amount x price.'),
   2: sol('Signatures needed', '2 of 3', "Read from the Squads account: threshold 2, members 3. The agent's key is not counted.", 'Squads account Sqd8...4mNo', 1, 381204417),
   3: sol('Time lock', 'None', 'Read from the Squads account: time lock 0 seconds.', 'Squads account Sqd8...4mNo', 1, 381204417),
+  4: der('Spare signers', '1', 'Members who can approve, less signatures needed = 3 - 2.'),
+  5: sol('Who can change the signers', 'The signers together', 'The Squads account has no settings key of its own, so a change needs 2 of 3 signatures like any payment.', 'Squads account Sqd8...4mNo', 1, 381204417),
+  6: sol('Spending limits on the treasury', 'None', 'No spending-limit accounts point at this treasury.', 'Squads spending limits for Sqd8...4mNo', 2, 381204418),
+  7: { label: 'What the standard asks', display: 'At least 3 of 5', formula: 'Solana Operational Security Standard, Squads page: $1 million to $10 million needs at least 3 of 5; never 1 of N.', source: 'standard', endpoint: 'publish.obsidian.md/sos/standard/wiki/squads', fetched_at: '2026-12-03T00:00:00Z' },
+  8: { label: "Drift's setup", display: '2 of 5, no time lock', formula: 'As reported by BlockSec after the loss on 1 April 2026.', source: 'report', endpoint: 'blocksec.com/blog/drift-protocol-incident-multisig-governance-compromise-via-durable-nonce-exploitation', fetched_at: '2026-12-03T00:00:00Z' },
   11: { label: 'ORBT value', display: '$667,836', formula: 'amount x price = 16,209,600 x $0.0412', source: 'coingecko', endpoint: '/onchain/simple/networks/solana/token_price/{mint}', fetched_at: '2026-12-03T14:00:04Z' },
   12: der("Biggest token's share", '52.0%', 'ORBT value / treasury value = 667,836 / 1,284,300'),
   13: der('Stablecoins', '$398,133', 'USDC held, at $1.00.'),
   14: der('Price move from selling a quarter of the ORBT', 'about 1.5%', 'Selling 4,052,400 ORBT (about $167,000) against $410,000 of pool depth within 2%.'),
   15: der('Runway', '11.4 months', 'stablecoins / monthly spending = 398,133 / 35,000'),
   16: sol('Monthly spending', '$35,000', 'What left the treasury in the last 90 days, apart from swaps, divided by 3 = 105,000 / 3.', 'Treasury Vau3...t7Hc, transfers out since 4 Sep 2026', 6, 381204431),
-  17: { label: 'Fall on 10 October 2025', display: '23.5%', formula: 'Each token moved from its price at 00:00 UTC to its lowest hourly price that day: ORBT -41.2%, SOL -14.6%, USDC 0%.', source: 'coingecko', endpoint: '/coins/{id}/market_chart/range?from=2025-10-10&to=2025-10-11', fetched_at: '2026-12-03T14:00:09Z' },
-  18: { label: 'Fall on 11 March 2023', display: '9.5%', formula: 'Each token moved from its price at 00:00 UTC to its lowest hourly price that day: ORBT -9.6%, SOL -4.8%, USDC -12.3%.', source: 'coingecko', endpoint: '/coins/{id}/market_chart/range?from=2023-03-11&to=2023-03-12', fetched_at: '2026-12-03T14:00:10Z' },
+  17: { label: 'Fall on 10 October 2025', display: '23.5%', formula: 'Each token moved from its price at 00:00 UTC to its lowest hourly price that day.', source: 'coingecko', endpoint: '/coins/{id}/market_chart/range?from=2025-10-10&to=2025-10-11', fetched_at: '2026-12-03T14:00:09Z' },
+  18: { label: 'Fall on 11 March 2023', display: '9.5%', formula: 'Each token moved from its price at 00:00 UTC to its lowest hourly price that day.', source: 'coingecko', endpoint: '/coins/{id}/market_chart/range?from=2023-03-11&to=2023-03-12', fetched_at: '2026-12-03T14:00:10Z' },
   19: der('Worth of the sale', 'about $156,000', '3,790,000 ORBT x $0.0412.')
 };
 export function fact(id: number): FactFull {

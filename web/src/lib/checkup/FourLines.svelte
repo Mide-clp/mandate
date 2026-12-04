@@ -4,7 +4,7 @@
   import type { Part } from '$lib/checkup';
   import Icon from '$lib/ui/Icon.svelte';
   import Grade from './Grade.svelte';
-  let { parts, href, home = false, pending = [] }: { parts: Part[]; href: (p: Part) => string; home?: boolean; pending?: string[] } = $props();
+  let { parts, href, home = false, pending = [] }: { parts: Pick<Part, 'id' | 'name' | 'grade' | 'line' | 'say'>[]; href: (p: Pick<Part, 'id'>) => string; home?: boolean; pending?: string[] } = $props();
 </script>
 
 <div class="four">
@@ -12,7 +12,7 @@
     {#if pending.includes(p.id)}
       <div class="r" aria-busy="true"><span class="nm">{p.name}</span><span class="grade"><span class="skel" style="width:96px;height:24px;border-radius:999px;display:block"></span></span><span class="ln"><span class="skel" style="width:58%;height:16px;display:block"></span><span class="skel" style="width:82%;height:12px;margin-top:8px;display:block"></span></span><span class="go"></span></div>
     {:else}
-      <div class="r"><span class="nm">{p.name}</span><span class="grade"><Grade g={p.g} /></span><span class="ln"><a class="stretch" href={href(p)}><b>{p.line}</b></a><span>{home ? (p.sayHome ?? p.say) : p.say}</span></span><span class="go" aria-hidden="true">See why<Icon name={home ? 'right' : 'down'} /></span></div>
+      <div class="r"><span class="nm">{p.name}</span><span class="grade"><Grade g={p.grade} /></span><span class="ln"><a class="stretch" href={href(p)}><b>{p.line}</b></a><span>{p.say}</span></span><span class="go" aria-hidden="true">See why<Icon name={home ? 'right' : 'down'} /></span></div>
     {/if}
   {/each}
 </div>

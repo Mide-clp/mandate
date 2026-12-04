@@ -12,6 +12,7 @@ export default defineConfig({
     port: 5803,
     strictPort: true,
     fs: { allow: ['..'] },
-    proxy: { '/api': core, '/auth': core }
+    // a dev server on another port (1880x) writes as the core's own page: the core allows only its listed origins
+    proxy: Object.fromEntries(['/api', '/auth'].map((k) => [k, { target: core, configure: (p: { on: (e: 'proxyReq', f: (r: { getHeader: (h: string) => unknown; setHeader: (h: string, v: string) => void }) => void) => void }) => p.on('proxyReq', (r) => { if (r.getHeader('origin')) r.setHeader('origin', new URL(core).origin); }) }]))
   }
 });
