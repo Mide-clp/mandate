@@ -30,6 +30,7 @@ export function helpPage(routeId: string | null): string {
   if (r === '/t/[team]') return 'mandate';
   if (r.endsWith('/proposal')) return 'proposal';
   if (r.endsWith('/cases/[id]')) return 'case';
+  if (r.startsWith('/checkup') || r.startsWith('/r/')) return 'checkup';
   return r.split('/').pop() ?? 'index';
 }
 /** Whether How it works is linked from the app. Off until slice 3 builds it. */

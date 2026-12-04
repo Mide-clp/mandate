@@ -1,7 +1,10 @@
 // P1 "Where a figure comes from": any Fig opens it in the screen's detail panel (the sheet on phone). A trail lets
-// the reader walk up through a figure's parents and back. Facts are read once from /api/t/{team}/facts/{id}.
+// the reader walk up through a figure's parents and back. Facts are read once from /api/t/{team}/facts/{id}, or, for a
+// check-up, from its own scope (/api/checkups/{id}/facts/{id}). A figure from a published source (the Solana security
+// standard, BlockSec) is registered on the page with a negative id and opens the same way.
 import { getContext, setContext } from 'svelte';
 import { api, teamPath, ApiError } from '$lib/api';
+import { getFact } from '$lib/checkup';
 import type { FactFull } from '$lib/types';
 
 export class Evidence {
@@ -10,7 +13,16 @@ export class Evidence {
   error = $state('');
   loading = $state(false);
   private cache = new Map<number, FactFull>();
-  constructor(public team: number) {}
+  /** A team's id, or the base path of a check-up's facts ("/api/checkups/{id}/"). */
+  constructor(public team: number | string) {}
+  /** Where this panel reads facts and what the sources said: "/api/t/1/" or "/api/checkups/{id}/". */
+  get base() {
+    return typeof this.team === 'number' ? teamPath(this.team, '') : this.team;
+  }
+  /** A figure the page knows already (a published source); it opens without a read. */
+  register(f: FactFull) {
+    this.cache.set(f.id, f);
+  }
 
   get open() {
     return this.trail.length > 0;
@@ -49,7 +61,7 @@ export class Evidence {
     }
     this.loading = true;
     try {
-      const f = await api<FactFull>(teamPath(this.team, `facts/${id}`));
+      const f = typeof this.team === 'number' ? await api<FactFull>(teamPath(this.team, `facts/${id}`)) : await getFact(this.team, id);
       this.cache.set(id, f);
       for (const p of f.parents ?? []) if (!this.cache.has(p.id) && p.parents?.length) this.cache.set(p.id, p);
       if (this.current === id) {

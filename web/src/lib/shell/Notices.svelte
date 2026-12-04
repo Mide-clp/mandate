@@ -7,7 +7,8 @@
   import Banner from '$lib/ui/Banner.svelte';
   import { hhmm, short, longDay } from '$lib/format';
   import { ApiError } from '$lib/api';
-  let { kill = null }: { kill?: Kill | null } = $props();
+  // sample={false}: the page says sample data in its own words (the front door, a check-up's own banner)
+  let { kill = null, sample = true }: { kill?: Kill | null; sample?: boolean } = $props();
   const team = getTeam();
   const k = $derived(team ? team.kill : kill);
   let err = $state('');
@@ -29,11 +30,11 @@
     {#snippet action()}{#if team?.canWrite}<button class="btn sm alt" onclick={resume}>Resume</button>{:else}<span></span>{/if}{/snippet}
   </Banner>
 {/if}
-{#if app.recorded && app.mode?.data_label === 'synthetic'}
+{#if sample && app.recorded && app.mode?.data_label === 'synthetic'}
   <Banner kind="demo" icon="eye"><b>Sample data.</b> This is a made-up example team. Nothing here is live.</Banner>
-{:else if app.recorded}
+{:else if sample && app.recorded}
   <Banner kind="demo" icon="eye"><b>Sample data.</b> {app.mode?.recorded_on ? `This is an example team, recorded on ${longDay(app.mode.recorded_on)}.` : 'This is an example team.'} Nothing here is live.</Banner>
-{:else if team?.isDemo && !team.canWrite}
+{:else if sample && team?.isDemo && !team.canWrite}
   <Banner kind="demo" icon="eye">
     <b>Sample data.</b> This is an example team. Nothing here is live and nothing can be changed.
     {#snippet action()}<button class="btn sm" onclick={() => app.openSignIn()}>Sign in to use it for your team</button>{/snippet}

@@ -40,5 +40,8 @@ export const glyphs = {
   robot: 'M3.5 5.5h9v7h-9zM8 5.5v-3M6 8.5v1.5M10 8.5v1.5M1.5 8v3M14.5 8v3',
   gap: 'M2.5 8h2.5M7 8h2M11 8h2.5',
   sort: 'M5 6l3-3 3 3M5 10l3 3 3-3',
+  link: 'M6.5 9.5l3-3M7 4.5l1.2-1.2a2.5 2.5 0 013.5 3.5L10.5 8M9 11.5l-1.2 1.2a2.5 2.5 0 01-3.5-3.5L5.5 8',
+  shield: 'M8 1.8l5 2v4c0 3-2.2 5.2-5 6.4-2.8-1.2-5-3.4-5-6.4v-4z',
+  calendar: 'M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3',
 } as const;
 export type GlyphName = keyof typeof glyphs;

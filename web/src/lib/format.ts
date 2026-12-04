@@ -104,4 +104,4 @@ export const hms = (iso: string | Date | null | undefined) => {
 export const price = (v: number | null | undefined) => (v == null ? '' : '$' + (v >= 10 ? v.toFixed(2) : v >= 0.5 ? v.toFixed(4) : v.toFixed(5)));
 
 /** Where a fact came from, in words. */
-export const sourceName: Record<string, string> = { coingecko: 'CoinGecko API', solana_rpc: 'Solana', jupiter: 'Jupiter', derived: 'Worked out by Mandate', declared: 'Team setting' };
+export const sourceName: Record<string, string> = { coingecko: 'CoinGecko API', solana_rpc: 'Solana', jupiter: 'Jupiter', derived: 'Worked out by Mandate', declared: 'Team setting', standard: 'Published standard', report: 'Published report' };

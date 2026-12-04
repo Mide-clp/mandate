@@ -1,14 +1,14 @@
 <!-- The stored answer: the response behind a figure, kept exactly as it arrived, so the figure can be checked later. -->
 <script lang="ts">
-  import { api, teamPath, ApiError } from '$lib/api';
+  import { api, ApiError } from '$lib/api';
   import type { StoredAnswer } from '$lib/types';
   import { day, hms, sourceName } from '$lib/format';
   import Dialog from './Dialog.svelte';
-  let { team, hash, path = null, onclose }: { team: number; hash: string; path?: string | null; onclose: () => void } = $props();
+  let { base, hash, path = null, onclose }: { base: string; hash: string; path?: string | null; onclose: () => void } = $props();
   let res = $state<StoredAnswer | null>(null);
   let err = $state('');
   // svelte-ignore state_referenced_locally
-  api<StoredAnswer>(teamPath(team, `responses/${hash}`)).then((r) => (res = r), (e) => (err = e instanceof ApiError ? e.sentence : 'What the source said could not be read just now.'));
+  api<StoredAnswer>(`${base}responses/${hash}`).then((r) => (res = r), (e) => (err = e instanceof ApiError ? e.sentence : 'What the source said could not be read just now.'));
   const body = $derived(res ? JSON.stringify(res.body, null, 2) : '');
   const MAX = 6000;
 </script>

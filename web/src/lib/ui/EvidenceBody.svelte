@@ -6,7 +6,9 @@
   import { plain } from '$lib/words';
   import Icon from './Icon.svelte';
   import StoredAnswer from './StoredAnswer.svelte';
-  let { ev, team }: { ev: Evidence; team: number } = $props();
+  let { ev }: { ev: Evidence } = $props();
+  // Solana is Read, an API is Endpoint; anything else (a team setting, a published standard or report) is Where
+  const where = (src: string) => (src === 'solana_rpc' ? 'Read' : src === 'coingecko' || src === 'jupiter' ? 'Endpoint' : 'Where');
   let stored = $state<{ hash: string; path: string | null } | null>(null);
   const f = $derived(ev.fact);
   const label = (s: string) => plain(s).replace(/^Vault total$/, 'Treasury total').replace(/priced (vault|treasury)/g, 'treasury').replace(/^Largest position$/, "Biggest token's share");
@@ -33,8 +35,8 @@
     <div><div class="lab">Source</div>
       <dl class="kv" style="margin-top:2px">
         <dt>From</dt><dd>{sourceName[f.source] ?? f.source}</dd>
-        {#if f.endpoint}<dt>{f.source === 'solana_rpc' ? 'Read' : f.source === 'declared' ? 'Where' : 'Endpoint'}</dt><dd class="addr">{f.endpoint}</dd>{/if}
-        {#if f.fetched_at}<dt>Fetched</dt><dd>{day(f.fetched_at)} {hms(f.fetched_at)}</dd>{/if}
+        {#if f.endpoint}<dt>{where(f.source)}</dt><dd class:addr={where(f.source) !== 'Where'}>{f.endpoint}</dd>{/if}
+        {#if f.fetched_at}<dt>Fetched</dt><dd>{day(f.fetched_at)}{#if where(f.source) !== 'Where'} {hms(f.fetched_at)}{/if}</dd>{/if}
         {#if f.slot}<dt>Slot</dt><dd>{f.slot.toLocaleString('en-US')}</dd>{/if}
         {#if f.response_hash}<dt>Stored as</dt><dd class="addr">sha256 {f.response_hash.slice(0, 4)}...{f.response_hash.slice(-4)}</dd>{/if}
       </dl>
@@ -43,11 +45,11 @@
       {#if f.response_hash}<button class="btn alt sm" onclick={() => (stored = { hash: f.response_hash!, path: f.json_path })}><Icon name="look" />See what the source said</button>{:else}<span></span>{/if}
       {#if f.source === 'coingecko'}<span class="faint small">Data by CoinGecko API</span>{/if}
     </div>
-  {:else}
+  {:else if f.parents?.length}
     <p class="faint small">Worked out from the figures above. Select one to see where it came from.</p>
   {/if}
 {/if}
-{#if stored}<StoredAnswer {team} hash={stored.hash} path={stored.path} onclose={() => (stored = null)} />{/if}
+{#if stored}<StoredAnswer base={ev.base} hash={stored.hash} path={stored.path} onclose={() => (stored = null)} />{/if}
 
 <style>
   .trail { font-size: 12px; color: var(--ink-faint); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }

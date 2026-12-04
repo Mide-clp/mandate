@@ -22,7 +22,8 @@
     pin = false,
     kill = null,
     panelKey = null,
-    onclose
+    onclose,
+    sample = true
   }: {
     title: string;
     verdict?: Snippet | string;
@@ -38,6 +39,8 @@
     /** What the panel shows; when it changes to something, the phone sheet opens. */
     panelKey?: string | null;
     onclose?: () => void;
+    /** false: the page carries its own sample-data words, so the shared banner is left out. */
+    sample?: boolean;
   } = $props();
   let open = $state(false);
   const ev = getEvidence();
@@ -66,7 +69,7 @@
       </p>
     {/if}
   </div>
-  <div id="notices"><Notices {kill} />{#if notices}{@render notices()}{/if}</div>
+  <div id="notices"><Notices {kill} {sample} />{#if notices}{@render notices()}{/if}</div>
   {#if children}{@render children()}{/if}
 </main>
 {#if showPanel}
@@ -74,7 +77,7 @@
     <button class="grip" aria-label="Open or close the detail sheet" aria-expanded={open} onclick={() => (open = !open)}></button>
     {#if evOpen && ev}
       <div class="bar"><span id="panel-title">Where it comes from</span><span id="panel-tools"><button aria-label="Close" onclick={closeEv}><Icon name="cross" /></button></span></div>
-      {#key ev.current}<div class="panel-body swap" id="panel-body" aria-live="polite"><EvidenceBody {ev} team={ev.team} /></div>{/key}
+      {#key ev.current}<div class="panel-body swap" id="panel-body" aria-live="polite"><EvidenceBody {ev} /></div>{/key}
     {:else if panel}
       <div class="bar"><span id="panel-title">{panelTitle}</span><span id="panel-tools">{#if panelTools}{@render panelTools()}{/if}{#if onclose}<button aria-label="Close" onclick={onclose}><Icon name="cross" /></button>{/if}</span></div>
       {#key panelKey}<div class="panel-body swap" id="panel-body" aria-live="polite">{@render panel()}</div>{/key}
