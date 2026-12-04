@@ -158,9 +158,9 @@
     {:else if st === 'signed'}
       {#if teams.length}
         <button class="btn" onclick={() => go(`/t/${teams[0].id}`)}>Open {teams[0].name}</button>
-        <button class="btn alt" onclick={() => go('/#connect')}>Connect another Squads</button>
+        <button class="btn alt" onclick={() => go('/')}>Check another Squads</button>
       {:else}
-        <button class="btn" onclick={() => go('/#connect')}>Connect your Squads</button>
+        <button class="btn" onclick={() => go('/')}>Check your Squads</button>
         {#if app.demoId}<button class="btn alt" onclick={() => go(demoHref)}>Open the example team</button>{/if}
       {/if}
     {:else if st === 'refused' || st === 'failed'}

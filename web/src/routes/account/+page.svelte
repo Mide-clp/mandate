@@ -1,6 +1,7 @@
-<!-- S12 Account: the wallet you signed in with and the teams it belongs to; the settings in the panel (closed until
-     opened); what Mandate keeps about you below, with Delete my data in two steps (DELETE /api/me). Sessions are not
-     listed: the API keeps them but does not list them yet (API-GAPS). -->
+<!-- S12 Account: the wallet you signed in with and the teams it belongs to; Sessions in the panel (closed until
+     opened); what Mandate keeps about you below, with Delete my data in two steps (DELETE /api/me). Preferences are
+     parked (HANDOFF 4 Dec): theme stays in the top bar and motion follows the system. Other sessions are not listed:
+     the API keeps them but does not list them yet (API-GAPS), so the panel shows this one. -->
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { api, send, ApiError } from '$lib/api';
@@ -52,7 +53,7 @@
     }
   }
   const tools = $derived<Tool[]>(app.signedIn ? [
-    { id: 'settings', label: 'Settings', key: 'S', icon: 'controls', show: true, pressed: settings, onclick: () => (settings = !settings) },
+    { id: 'settings', label: 'Sessions', key: 'S', icon: 'controls', show: true, pressed: settings, onclick: () => (settings = !settings) },
     { id: 'signout', label: 'Sign out', key: 'O', icon: 'out', show: true, onclick: () => (dialog = 'signout') }
   ] : []);
   const KEPT: [string, string][] = [['Your address', 'So it knows which teams are yours.'], ['Your sessions', 'Where you are signed in, and since when.'], ['Your changes to a team', 'Who changed which rule or switch, and when. Every member can see these.']];
@@ -60,7 +61,7 @@
 </script>
 
 <PublicFrame scope="account" title="Account · Mandate">
-  <Screen title="Account" {verdict} {sub} panelKey={settings ? 'settings' : null} panelTitle="Settings" panel={settings ? panelBody : undefined} onclose={() => (settings = false)}>
+  <Screen title="Account" {verdict} {sub} panelKey={settings ? 'sessions' : null} panelTitle="Sessions" panel={settings ? panelBody : undefined} onclose={() => (settings = false)}>
     {#snippet acts()}
       {#if app.signedIn}<button class="btn alt" disabled={busy} onclick={() => (dialog = 'signout')}>Sign out</button>{:else if app.loaded}<button class="btn" onclick={() => app.openSignIn()}><Icon name="wallet" />Sign in with a Solana wallet</button>{/if}
     {/snippet}
@@ -87,8 +88,8 @@
 </PublicFrame>
 
 {#snippet panelBody()}
-  <div><div class="lab">Light or dark</div>
-    <div class="seg" role="group" aria-label="Light or dark" style="margin-top:6px"><button aria-pressed={app.theme === 'day'} onclick={() => app.theme !== 'day' && app.toggleTheme()}>Light</button><button aria-pressed={app.theme === 'night'} onclick={() => app.theme !== 'night' && app.toggleTheme()}>Dark</button></div></div>
+  <div><div class="lab">Sessions</div>
+    <div class="ses" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><b style="font-weight:500">This browser</b><StatusPill text="This one" kind="ok" /></div></div>
   <div style="display:flex;gap:8px;align-items:center"><button class="btn alt" onclick={() => (dialog = 'signout')}>Sign out</button><span class="faint" style="font-size:13px">Signing out ends this session only.</span></div>
 {/snippet}
 
