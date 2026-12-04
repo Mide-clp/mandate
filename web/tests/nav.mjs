@@ -29,5 +29,26 @@ async function run(w, h, nav) {
 }
 await run(1440, 900, 'nav.nav a');
 await run(390, 844, 'nav.tabbar a');
+// the front door to the check-up and back: the sample's link, a line of the four, the field, Check another address.
+// Uses the drawn sample (?fixture=1) on the dev server; against a build it needs the core's sample block.
+{
+  const fx = process.env.MANDATE_FIXTURE === '0' ? '' : '?fixture=1';
+  const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  await p.goto(base + '/' + fx, { waitUntil: 'networkidle' });
+  await p.evaluate(() => (window.__mark = 1));
+  const steps = [
+    ['Open the sample check-up', () => p.getByRole('link', { name: 'Open the sample check-up' }).click()],
+    ['a line of the four', () => p.locator('.four a.stretch').nth(1).click()],
+    ['the logo, to the front door', () => p.getByRole('link', { name: 'Mandate, home' }).click()],
+    ['Check this address', async () => { await p.fill('#addr', '1'.repeat(32)); await p.getByRole('button', { name: 'Check this address' }).click(); }]
+  ];
+  for (const [name, act] of steps) {
+    await act().catch((e) => console.log(`check-up ${name}: ${e.message.split('\n')[0]}`));
+    await p.waitForTimeout(800);
+    const ok = await p.evaluate(() => window.__mark === 1);
+    console.log(`1440px check-up ${name}: ${ok ? 'no reload' : 'RELOADED'}`);
+    if (!ok) bad++;
+  }
+}
 await b.close();
 process.exit(bad ? 1 : 0);

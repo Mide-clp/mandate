@@ -7,7 +7,9 @@ const require = createRequire((process.env.PLAYWRIGHT_FROM ?? '.') + '/');
 const { chromium } = require('playwright');
 const URL = process.env.MANDATE_URL ?? 'http://127.0.0.1:18803';
 // path, then the tabs to visit by their text
-const PAGES = [['/'], ['/t/1', 'All rules'], ['/t/1/vault', 'Who can sign'], ['/t/1/cases', 'Closed'], ['/t/1/cases/1', 'How it was checked', 'Sales weighed', 'Every step'],
+// the check-up states read the drawn sample (?fixture=, dev server only); against a build they show the core's answer
+const CU = ['squads', 'wallet', 'partial', 'at2', 'failed', 'notfound'].map((f) => [`/checkup/fx${f}?fixture=${f}`]).concat([['/r/fxshared?fixture=shared'], ['/checkup?a=fixture-squads&fixture=limit'], ['/checkup?a=abc']]);
+const PAGES = [['/'], ...CU, ['/t/1', 'All rules'], ['/t/1/vault', 'Who can sign'], ['/t/1/cases', 'Closed'], ['/t/1/cases/1', 'How it was checked', 'Sales weighed', 'Every step'],
   ['/t/1/cases/1/proposal', 'Safety checks', 'History'], ['/t/1/record', 'Practice runs', 'Every decision'], ['/t/1/controls', 'Spending and limits', "The agent's key", 'Members'],
   ['/t/1/reviews'], ['/t/1/more'], ['/account'], ['/admin'], ['/nope']];
 const BAN = [
@@ -33,8 +35,6 @@ for (const [path, ...tabs] of PAGES) {
   const p = await ctx.newPage();
   await p.goto(URL + path, { waitUntil: 'load' }); await p.waitForTimeout(1200);
   add(path, await grab(p));
-  // the front door: every moment of the example, stepped back from the finished state
-  if (path === '/') for (let i = 0; i < 11; i++) { await p.keyboard.press('['); await p.waitForTimeout(150); add(`/ [moment ${10 - i}]`, await grab(p)); }
   for (const t of tabs) { const ok = await p.getByRole('tab', { name: t, exact: false }).first().click({ timeout: 2000 }).then(() => true, () => false); if (ok) { await p.waitForTimeout(600); add(`${path} [${t}]`, await grab(p)); } }
   await p.close();
 }

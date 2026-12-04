@@ -5,7 +5,7 @@ const require = createRequire((process.env.PLAYWRIGHT_FROM ?? '.') + '/');
 const { chromium } = require('playwright');
 const base = process.argv[2] ?? 'http://127.0.0.1:18803';
 const b = await chromium.launch();
-const pages = ['/', '/t/1', '/t/1/vault', '/t/1/cases', '/t/1/cases/1', '/t/1/cases/1/proposal', '/t/1/record', '/t/1/reviews', '/t/1/controls', '/t/1/more', '/account', '/nope'];
+const pages = ['/', '/checkup/fxsquads?fixture=squads', '/checkup/fxat2?fixture=at2', '/checkup/fxwallet?fixture=wallet', '/r/fxshared?fixture=shared', '/t/1', '/t/1/vault', '/t/1/cases', '/t/1/cases/1', '/t/1/cases/1/proposal', '/t/1/record', '/t/1/reviews', '/t/1/controls', '/t/1/more', '/account', '/nope'];
 for (const scheme of ['light', 'dark']) for (const path of pages) {
   const p = await b.newPage({ viewport: { width: 390, height: 844 }, colorScheme: scheme, hasTouch: true, isMobile: true });
   await p.goto(base + path, { waitUntil: 'networkidle' }); await p.waitForTimeout(500);
