@@ -952,6 +952,21 @@ func (b *builder) money() error {
 		if l := mo.Largest; l == nil && lgUnknown != "" {
 			// Never "everything is in stablecoins" when the share could not be worked out.
 			mo.Grade, mo.Line, mo.Say = GradeUnknown, "Mandate could not work out how much of "+your+" is in one token.", lgUnknown+" "+suggest
+			// Two prices that disagree, but the same answer at either: say the
+			// range and grade it. No sale is sized from such prices.
+			if bd, ok := b.shareBounds(); ok && (bd.lo > b.limits.largest || bd.hi <= b.limits.largest) {
+				rng := "Between " + reading.Display(bd.lo, "share") + " and " + reading.Display(bd.hi, "share")
+				if reading.Display(bd.lo, "share") == reading.Display(bd.hi, "share") {
+					rng = reading.Display(bd.lo, "share")
+				}
+				mo.Line = fmt.Sprintf("%s of %s is in one token, %s.", rng, your, bd.sym)
+				mo.Say = fmt.Sprintf("CoinGecko gives %s two prices that differ by %s, so Mandate works out the share at both. ", bd.sym, reading.Display(bd.gap, "share")) + suggest
+				mo.Grade = GradeGood
+				if bd.lo > b.limits.largest {
+					mo.Grade = GradeWork
+					mo.CouldNotCheck = append(mo.CouldNotCheck, fmt.Sprintf("How much %s to sell. Mandate does not work out a sale while its two prices disagree.", bd.sym))
+				}
+			}
 		} else if l == nil && mo.Stables != nil && mo.Stables.Value != nil && *mo.Stables.Value > 0 {
 			mo.Grade, mo.Line, mo.Say = GradeGood, "Everything is in stablecoins", suggest
 			if mo.Partial {
@@ -1007,6 +1022,67 @@ func (b *builder) shareUnknown() string {
 		}
 	}
 	return "No token in it has a price Mandate can use."
+}
+
+type bounds struct {
+	sym         string
+	lo, hi, gap float64
+}
+
+// shareBounds is the largest non-stablecoin's share worked out at both of
+// each token's prices: lo with that token at its lower price and the rest at
+// their higher, hi the other way round. ok is false when a token with a
+// value has neither price, or nothing is held but stablecoins.
+func (b *builder) shareBounds() (bounds, bool) {
+	type hv struct {
+		sym, mint string
+		lo, hi    float64
+		stable    bool
+	}
+	var hs []hv
+	gap := 0.0
+	for _, h := range b.pr.Holdings {
+		if h.ValueUSD == nil {
+			continue // unpriced: already left out of every share
+		}
+		t := b.pr.By[h.Mint]
+		lo, hi := *h.ValueUSD, *h.ValueUSD
+		if h.Flag == valuation.FlagPricesDisagree {
+			if t == nil || t.A == nil || t.B == nil {
+				return bounds{}, false
+			}
+			lo, hi = h.Amount*math.Min(*t.A, *t.B), h.Amount*math.Max(*t.A, *t.B)
+			if h.GapPct != nil && *h.GapPct/100 > gap {
+				gap = *h.GapPct / 100
+			}
+		}
+		hs = append(hs, hv{sym: h.Symbol, mint: h.Mint, lo: lo, hi: hi, stable: h.Stable})
+	}
+	var out bounds
+	found := false
+	for i, x := range hs {
+		if x.stable {
+			continue
+		}
+		othersLo, othersHi := 0.0, 0.0
+		for j, y := range hs {
+			if j != i {
+				othersLo += y.lo
+				othersHi += y.hi
+			}
+		}
+		if x.lo+othersHi <= 0 || x.hi+othersLo <= 0 {
+			continue
+		}
+		lo, hi := x.lo/(x.lo+othersHi), x.hi/(x.hi+othersLo)
+		if !found || hi > out.hi {
+			out.sym = x.sym
+		}
+		out.lo, out.hi = math.Max(out.lo, lo), math.Max(out.hi, hi)
+		found = true
+	}
+	out.gap = gap
+	return out, found && gap > 0
 }
 
 // exit works out how far selling a quarter of the largest token would move
