@@ -73,6 +73,18 @@ type Check struct {
 	OK        bool        `json:"ok"`
 	Checked   int         `json:"checked"`
 	Unsourced []Unsourced `json:"unsourced"`
+	// Numbers is every number checked, in order, with the fact it matched
+	// (0 when it matched a known value instead, or nothing), so a page can
+	// show the check number by number.
+	Numbers []Checked `json:"numbers,omitempty"`
+}
+
+// Checked is one number the check read.
+type Checked struct {
+	Text      string `json:"text"`
+	Paragraph int    `json:"paragraph"`
+	FactID    int64  `json:"fact_id,omitempty"`
+	Matches   bool   `json:"matches"`
 }
 
 var (
@@ -219,15 +231,19 @@ func CheckNumbers(paras []Paragraph, facts map[int64]Fact, known []Known) Check 
 		for _, m := range tokenRe.FindAllStringSubmatch(p.Text, -1) {
 			res.Checked++
 			id, _ := strconv.ParseInt(m[1], 10, 64)
-			if _, ok := facts[id]; !ok {
+			_, ok := facts[id]
+			if !ok {
 				res.Unsourced = append(res.Unsourced, Unsourced{Text: m[0], Paragraph: p.N})
 			}
+			res.Numbers = append(res.Numbers, Checked{Text: m[0], Paragraph: p.N, FactID: id, Matches: ok})
 		}
 		for _, n := range numbers(p.Text) {
 			res.Checked++
-			if !sourced(n, cited, facts, known) {
+			id, ok := sourcedBy(n, cited, facts, known)
+			if !ok {
 				res.Unsourced = append(res.Unsourced, Unsourced{Text: n.text, Paragraph: p.N})
 			}
+			res.Numbers = append(res.Numbers, Checked{Text: n.text, Paragraph: p.N, FactID: id, Matches: ok})
 		}
 	}
 	res.OK = len(res.Unsourced) == 0
@@ -235,21 +251,32 @@ func CheckNumbers(paras []Paragraph, facts map[int64]Fact, known []Known) Check 
 }
 
 func sourced(n number, cited map[int64]bool, facts map[int64]Fact, known []Known) bool {
+	_, ok := sourcedBy(n, cited, facts, known)
+	return ok
+}
+
+// sourcedBy is the cited fact a number matches (the lowest id when several
+// do, so the result is the same every run), or 0 and true for a known value.
+func sourcedBy(n number, cited map[int64]bool, facts map[int64]Fact, known []Known) (int64, bool) {
+	var best int64
 	for id := range cited {
 		f, ok := facts[id]
 		if !ok || f.Value == nil {
 			continue
 		}
-		if n.matches(*f.Value, f.Unit) {
-			return true
+		if n.matches(*f.Value, f.Unit) && (best == 0 || id < best) {
+			best = id
 		}
+	}
+	if best != 0 {
+		return best, true
 	}
 	for _, k := range known {
 		if n.matches(k.Value, k.Unit) {
-			return true
+			return 0, true
 		}
 	}
-	return false
+	return 0, false
 }
 
 // Sentence says the result in plain words.
