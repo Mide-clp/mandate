@@ -39,18 +39,21 @@ type Story struct {
 	Team    Team   `json:"team"`
 	// Fixtures is the folder of recorded answers the story is played on
 	// (prices from CoinGecko, the multisig from chain.json).
-	Fixtures         string     `json:"fixtures"`
-	Members          []Member   `json:"members"`
-	SignaturesNeeded int        `json:"signatures_needed"`
-	Treasury         Treasury   `json:"treasury"`
-	Problem          Problem    `json:"problem"`
-	Checks           []Time     `json:"checks"`
-	LookingInto      Looking    `json:"looking_into"`
-	Fix              Fix        `json:"fix"`
-	Signatures       []Signed   `json:"signatures"`
-	CarriedOut       CarriedOut `json:"carried_out"`
-	CheckAfter       Time       `json:"check_after"`
-	Moments          []Moment   `json:"moments"`
+	Fixtures         string   `json:"fixtures"`
+	Members          []Member `json:"members"`
+	SignaturesNeeded int      `json:"signatures_needed"`
+	// TimeLockHours is the team's Squads time lock: how long an approved
+	// transaction waits before it can run (0: none).
+	TimeLockHours float64    `json:"time_lock_hours"`
+	Treasury      Treasury   `json:"treasury"`
+	Problem       Problem    `json:"problem"`
+	Checks        []Time     `json:"checks"`
+	LookingInto   Looking    `json:"looking_into"`
+	Fix           Fix        `json:"fix"`
+	Signatures    []Signed   `json:"signatures"`
+	CarriedOut    CarriedOut `json:"carried_out"`
+	CheckAfter    Time       `json:"check_after"`
+	Moments       []Moment   `json:"moments"`
 }
 
 // Time is an RFC 3339 UTC time.
@@ -251,6 +254,9 @@ func (s *Story) Validate() error {
 	if len(s.Members) == 0 || s.SignaturesNeeded <= 0 || s.SignaturesNeeded > len(s.Members) {
 		bad("%d signatures of %d members", s.SignaturesNeeded, len(s.Members))
 	}
+	if s.TimeLockHours < 0 {
+		bad("a time lock of %v hours", s.TimeLockHours)
+	}
 	if len(s.Signatures) != s.SignaturesNeeded {
 		bad("%d signatures, %d needed", len(s.Signatures), s.SignaturesNeeded)
 	}
@@ -312,4 +318,17 @@ func (s *Story) Validate() error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// SampleAt is the moment a check-up of the sample team reads: the last
+// hourly check before the problem was looked into (the check that found
+// it), on the treasury it held then.
+func (s *Story) SampleAt() time.Time {
+	at := s.Day()
+	for _, c := range s.Checks {
+		if !c.After(s.LookingInto.StartsAt) {
+			at = c
+		}
+	}
+	return at.UTC()
 }

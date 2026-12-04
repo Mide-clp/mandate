@@ -18,6 +18,7 @@
     {"address": "6BTnkEfw7CYdzwVS6VtKq3Ew7jhLmY5SQ3qzEjkNsh71", "name": "Lea Novak", "role": "Community"}
   ],
   "signatures_needed": 3,
+  "time_lock_hours": 0,
   "treasury": {
     "monthly_spend_usd": 2250,
     "holdings": [
