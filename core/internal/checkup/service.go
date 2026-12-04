@@ -938,6 +938,10 @@ func (b *builder) money() error {
 		mo.TotalWords = "in " + where
 		if mo.Partial {
 			mo.TotalWords = "of the tokens Mandate has prices for; " + unpricedWords + " left out"
+			if len(mo.Unpriced) > 3 {
+				// a wallet can hold dozens with no price: count them, the table names each
+				mo.TotalWords = fmt.Sprintf("of the tokens Mandate has prices for; %d with no price left out", len(mo.Unpriced))
+			}
 		}
 		suggest := fmt.Sprintf("Mandate suggests keeping any one token at %s or less.", mo.Limit.Display)
 		your := strings.Replace(where, "the ", "your ", 1)

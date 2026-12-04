@@ -30,6 +30,9 @@ func TestMoneyPricesDisagree(t *testing.T) {
 	if m.Grade != GradeUnknown || m.Line == "Everything is in stablecoins" || !strings.HasPrefix(m.Line, "Mandate could not work out how much of your treasury is in one token") {
 		t.Fatalf("money %q %q %s", m.Line, m.Say, m.Grade)
 	}
+	if m.TotalWords != "in the treasury" {
+		t.Fatalf("total words %q", m.TotalWords)
+	}
 	if !strings.HasPrefix(m.Say, "The two prices Mandate got for SOL differ by 10.1%, more than the 3% it accepts") {
 		t.Fatalf("say %q", m.Say)
 	}
