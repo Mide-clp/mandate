@@ -140,8 +140,18 @@ func redact(err error) error {
 	if err == nil {
 		return nil
 	}
-	return errors.New(clients.RedactText(err.Error()))
+	return redacted{msg: clients.RedactText(err.Error()), err: err}
 }
+
+// redacted says an error without the secrets in its text, and keeps it
+// for errors.Is and errors.As (a check-up tells Solana's from its own).
+type redacted struct {
+	msg string
+	err error
+}
+
+func (r redacted) Error() string { return r.msg }
+func (r redacted) Unwrap() error { return r.err }
 
 // Recorded is false for live reads.
 func (l *Live) Recorded() bool { return false }
