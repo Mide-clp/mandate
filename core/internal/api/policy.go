@@ -395,7 +395,10 @@ func policySummary(count map[string]int, total int, paused bool) string {
 	}
 	out := ""
 	if len(parts) == 0 {
-		out = "Every rule holds."
+		out = "All " + itoa(total) + " rules are within their limits."
+		if total == 1 {
+			out = "Your rule is within its limit."
+		}
 		if total == 0 {
 			out = "There are no rules yet."
 		}
