@@ -23,6 +23,7 @@ import (
 	"github.com/mide-clp/mandate/internal/collect"
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/watchset"
 )
 
 func main() {
@@ -43,6 +44,8 @@ func main() {
 		func() string { return keys.Value(keys.CoinGecko) },
 		func() string { return keys.Value(keys.DemoWallet) })
 	c.Logf = log.Printf
+	// the watch set in rank order, then every other token with a note
+	c.NoteTokens = func(ctx context.Context) ([]string, error) { return watchset.CollectMints(ctx, pool) }
 	ready := func() bool { return keys.Has(keys.CoinGecko) }
 	if *once {
 		if !ready() {

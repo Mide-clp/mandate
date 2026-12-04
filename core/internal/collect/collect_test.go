@@ -185,3 +185,30 @@ func TestParseBalancesLargestFirst(t *testing.T) {
 		t.Fatalf("%+v %v", toks, err)
 	}
 }
+
+func TestNotesTokensComeFirst(t *testing.T) {
+	pool := freshPool(t)
+	var logs bytes.Buffer
+	c := newCollector(pool, recorded(t), &logs)
+	c.NoteTokens = func(ctx context.Context) ([]string, error) { return []string{tok2}, nil }
+	c.Budget = 4 // wallet 1, tokens/multi 1, pools/multi 1, then one token's info: the note's
+	s, err := c.RunDay(context.Background())
+	if err != nil || s.Tokens != 3 || s.Calls != 4 {
+		t.Fatalf("%+v %v", s, err)
+	}
+	var n int
+	if err := pool.QueryRow(context.Background(), `select count(*) from mandate.collect_reading where address = $1 and measure = 'top10_share'`, tok2).Scan(&n); err != nil || n != 1 {
+		t.Fatal("the note's token was not read first", n, err)
+	}
+	if err := pool.QueryRow(context.Background(), `select count(*) from mandate.collect_reading where address = $1 and measure = 'top10_share'`, tok1).Scan(&n); err != nil || n != 0 {
+		t.Fatal("a wallet token was read before the note's", n, err)
+	}
+	var srcs []string
+	if err := pool.QueryRow(context.Background(), `select sources from mandate.collect_token where address = $1`, tok2).Scan(&srcs); err != nil || fmt.Sprint(srcs) != "[note demo_wallet]" {
+		t.Fatalf("sources %v %v", srcs, err)
+	}
+	c.StartHour = 13
+	if c.Due() {
+		t.Fatal("the run starts from 13:00 UTC; the clock says 12:00")
+	}
+}

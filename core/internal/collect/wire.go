@@ -20,6 +20,9 @@ import (
 //	MANDATE_COLLECT_CG_PER_DAY  CoinGecko calls the collection may make a day (120)
 //	MANDATE_COLLECT_TOKENS      the demo wallet's largest holdings collected (40)
 //	MANDATE_COLLECT_MINTS       more Solana mints to collect, comma-separated
+//	MANDATE_COLLECT_HOUR        the UTC hour from which the day's run may start (10)
+//
+// The caller sets NoteTokens (the watch set and the notes' tokens).
 //
 // The day's calls are counted in usage_daily (subject collect), so a
 // restart, or the core and the collector container on one database, never
@@ -46,8 +49,12 @@ func FromEnv(pool *pgxpool.Pool, sink cg.Sink, key, wallet func() string) *Colle
 			listed = append(listed, m)
 		}
 	}
+	hour := DefaultStartHour
+	if h, err := strconv.Atoi(strings.TrimSpace(os.Getenv("MANDATE_COLLECT_HOUR"))); err == nil && h >= 0 && h <= 23 {
+		hour = h
+	}
 	return &Collector{Pool: pool, CG: stored, Private: private, Wallet: wallet, Listed: listed,
-		MaxTokens: envInt("COLLECT_TOKENS", DefaultMaxTokens), Budget: perDay}
+		MaxTokens: envInt("COLLECT_TOKENS", DefaultMaxTokens), Budget: perDay, StartHour: hour}
 }
 
 func envInt(name string, def int) int {

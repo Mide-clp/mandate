@@ -50,6 +50,7 @@ const (
 	DefaultMaxTokens = 40  // the wallet's largest holdings collected
 	DefaultBudget    = 120 // CoinGecko calls a run may make
 	TopPools         = 3   // pools per token whose own money is stored
+	DefaultStartHour = 10  // UTC; the watch set's batch starts at 09:00
 )
 
 // Collector runs the day's collection.
@@ -64,11 +65,16 @@ type Collector struct {
 	Wallet func() string
 	// Listed are extra mints to collect (MANDATE_COLLECT_MINTS).
 	Listed []string
-	// NoteTokens returns the mints Mandate's notes cover, when notes exist.
+	// NoteTokens returns the mints Mandate's notes cover: the watch set and
+	// every token with a note (internal/watchset.CollectMints).
 	NoteTokens func(ctx context.Context) ([]string, error)
-	MaxTokens  int
-	Budget     int
-	Now        func() time.Time
+	// StartHour is the UTC hour from which the day's run may start (10,
+	// after the watch set's batch at 09:00, so the list frozen on its day
+	// is collected that day).
+	StartHour int
+	MaxTokens int
+	Budget    int
+	Now       func() time.Time
 	// Logf, when set, gets one line per run. It never gets the wallet.
 	Logf func(format string, args ...any)
 }
@@ -206,10 +212,22 @@ func (r *run) tokens(ctx context.Context) ([]token, error) {
 		order = append(order, t.address)
 	}
 
-	wallet, err := r.walletTokens(ctx)
+	// The notes' tokens come first (the watch set in rank order, then
+	// every other token with a note), so a run that reaches its call
+	// budget leaves out the wallet's smallest holdings, never a note's.
+	wallet, werr := r.walletTokens(ctx)
+	if c.NoteTokens != nil {
+		mints, err := c.NoteTokens(ctx)
+		if err != nil {
+			r.note("notes' tokens could not be read")
+		}
+		for _, m := range mints {
+			add(token{address: m}, FromNote)
+		}
+	}
 	switch {
-	case err != nil:
-		r.note("%s", err.Error())
+	case werr != nil:
+		r.note("%s", werr.Error())
 		// Fall back on the wallet's tokens as last listed.
 		prev, perr := r.lastWalletTokens(ctx)
 		if perr != nil {
@@ -221,15 +239,6 @@ func (r *run) tokens(ctx context.Context) ([]token, error) {
 	default:
 		for _, t := range wallet {
 			add(t, FromWallet)
-		}
-	}
-	if c.NoteTokens != nil {
-		mints, err := c.NoteTokens(ctx)
-		if err != nil {
-			r.note("notes' tokens could not be read")
-		}
-		for _, m := range mints {
-			add(token{address: m}, FromNote)
 		}
 	}
 	for _, m := range c.Listed {
@@ -443,11 +452,14 @@ func (r *run) collect(ctx context.Context, toks []token) error {
 	return nil
 }
 
-// Loop runs RunDay once each UTC day while ready reports true (a CoinGecko
+// Due says whether the day's run may start: from StartHour UTC.
+func (c *Collector) Due() bool { return c.now().Hour() >= c.StartHour }
+
+// Loop runs RunDay once each UTC day, from StartHour, while ready reports true (a CoinGecko
 // key is present), checking every interval.
 func (c *Collector) Loop(ctx context.Context, every time.Duration, ready func() bool) {
 	for {
-		if ready == nil || ready() {
+		if (ready == nil || ready()) && c.Due() {
 			if done, err := c.Done(ctx); err == nil && !done {
 				if _, err := c.RunDay(ctx); err != nil && c.Logf != nil {
 					c.Logf("collection: %v", err)
