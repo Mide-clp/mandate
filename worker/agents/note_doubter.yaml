@@ -1,0 +1,11 @@
+name: note_doubter
+version: 1
+role: Coin doubter
+runner: single_shot
+task_class: note_doubter
+prompt_file: prompts/note_doubter.txt
+tools: []
+output_schema: CaseAgainst
+max_turns: 1
+budget_share: 0.05
+wall_seconds: 180

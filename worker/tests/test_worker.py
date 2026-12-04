@@ -133,7 +133,7 @@ def test_agent_versions_match_the_lock(settings):
     from mandate_worker.host import make_host
     with ph.using(make_host(settings=settings)):
         registry = agents.load_registry(WORKER_ROOT / "agents", overrides=False)
-        assert set(registry) == {"market", "token", "challenger", "memo", "reviewer", "drafter", "case"}
+        assert set(registry) == {"market", "token", "challenger", "memo", "reviewer", "drafter", "case", "analyst", "note_doubter"}
         assert agents.check_versions(registry, directory=WORKER_ROOT / "agents") == []
         for spec in registry.values():
             assert "{fact:<id>}" in spec.system_prompt and spec.prompt_file.endswith(".txt")

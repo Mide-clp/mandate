@@ -67,6 +67,8 @@ class Settings:
         default_factory=lambda: Path(os.environ.get("MANDATE_MODEL_POLICY_FILE") or WORKER_ROOT / "config" / "models.yaml"))
     http_seconds: float = field(default_factory=lambda: _float("MANDATE_CORE_HTTP_SECONDS", 30.0))
     tool_seconds: float = field(default_factory=lambda: _float("MANDATE_TOOL_SECONDS", 60.0))
+    # "notes": claim coins' notes only (the analyst service); empty: everything.
+    only: str = field(default_factory=lambda: (os.environ.get("MANDATE_WORKER_ONLY") or "").strip().lower())
     # The worker reaches the AI provider and the core, nothing else.
     allowed_domains: list[str] = field(default_factory=list)
 

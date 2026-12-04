@@ -53,7 +53,8 @@ class FakeCore:
     def __init__(self, *, controls: dict[str, Any] | None = None, memo_verdicts: list[dict[str, Any]] | None = None,
                  sessions: list[dict[str, Any]] | None = None, begin_refused: str | None = None,
                  reviews: list[dict[str, Any]] | None = None, drafts: list[dict[str, Any]] | None = None,
-                 cases: list[dict[str, Any]] | None = None, runs: bool = True):
+                 cases: list[dict[str, Any]] | None = None, runs: bool = True,
+                 notes: list[dict[str, Any]] | None = None, note_verdicts: list[dict[str, Any]] | None = None):
         self.controls_body = controls or {"killed": False, "investigate_paused": False, "budget_left_usd": 5.0}
         self.memo_verdicts = list(memo_verdicts or [{"ok": True, "number_check": {"ok": True, "checked": 3}, "status": "done"}])
         self.begin_refused = begin_refused
@@ -85,6 +86,10 @@ class FakeCore:
                                      {"id": 13, "role": "challenger", "status": "pending"},
                                      {"id": 14, "role": "memo", "status": "pending"}]
         self.claimable = runs
+        self.notes = list(notes or [])
+        self.note_verdicts = list(note_verdicts or [])
+        self.note_answers: list[tuple[int, dict[str, Any]]] = []
+        self.note_costs: list[dict[str, Any]] = []
 
     def claimed(self) -> dict[str, Any]:
         return {"team_id": TEAM,
@@ -119,6 +124,18 @@ class FakeCore:
         for route, queue in (("reviews", self.reviews), ("drafts", self.drafts), ("cases", self.cases)):
             if path == f"/internal/{route}/claim":
                 return httpx.Response(200, json=queue.pop(0)) if queue else httpx.Response(204)
+        if path == "/internal/notes/claim":
+            return httpx.Response(200, json=self.notes.pop(0)) if self.notes else httpx.Response(204)
+        m = re.fullmatch(r"/internal/notes/(\d+)/answer", path)
+        if m:
+            self.note_answers.append((int(m.group(1)), body))
+            if "error" in body:
+                return httpx.Response(200, json={"ok": False, "status": "failed"})
+            v = self.note_verdicts.pop(0) if self.note_verdicts else {"ok": True, "status": "ready", "sha256": "ab" * 32}
+            return httpx.Response(200, json=v)
+        if path == "/internal/notes/costs":
+            self.note_costs.append(body)
+            return httpx.Response(200, json={"ok": True})
         m = re.fullmatch(r"/internal/sessions/(\d+)/(start|heartbeat|finish)", path)
         if m:
             sid, what = int(m.group(1)), m.group(2)

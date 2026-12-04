@@ -299,6 +299,51 @@ class CaseReply(BaseModel):
         return self
 
 
+# --- Notes (M3/M4): a coin's case, call and conditions ----------------------
+
+CASE_CHARS = 900
+WHY_CHARS = 300
+
+
+class NoteCondition(BaseModel):
+    """One condition: a measure from the brief's list, a comparison and a
+    limit. The limit is the only number the analyst types."""
+    measure: str = Field(description="The id of one measure from the brief's list")
+    op: Literal["lt", "lte", "gt", "gte", "eq"]
+    limit: float | None = Field(default=None, description="The limit in the measure's unit (a share is a fraction); null for a word measure")
+    limit_text: str | None = Field(default=None, description="For a word measure only: none or live")
+    why: str = Field(description=f"One sentence, at most {WHY_CHARS} characters; every figure as {{fact:<id>}}")
+    fact_ids: list[int] = Field(default_factory=list, description="Ids of the facts the reason cites")
+
+    @field_validator("fact_ids", mode="before")
+    @classmethod
+    def _fact_ids(cls, v: Any) -> list[int]:
+        return _ids(v)
+
+
+class NoteCall(BaseModel):
+    benchmark: Literal["SOL", "ETH", "BTC"] = "SOL"
+    said: Literal["beats", "trails", "moves_with"]
+    confidence: int = Field(description="How sure, 0 to 100; 50 is a coin toss")
+
+    @field_validator("confidence", mode="before")
+    @classmethod
+    def _conf(cls, v: Any) -> Any:
+        if isinstance(v, float):
+            return int(round(v))
+        return v
+
+
+class NoteDraft(BaseModel):
+    case_for: str = Field(description=f"At most {CASE_CHARS} characters; every figure as {{fact:<id>}}")
+    conditions: list[NoteCondition] = Field(description="Three to five conditions")
+    call: NoteCall
+
+
+class CaseAgainst(BaseModel):
+    case_against: str = Field(description=f"At most {CASE_CHARS} characters; every figure as {{fact:<id>}}")
+
+
 SCHEMAS: dict[str, type[BaseModel]] = {
     "RoleReport": RoleReport,
     "ChallengerReport": ChallengerReport,
@@ -306,6 +351,8 @@ SCHEMAS: dict[str, type[BaseModel]] = {
     "ReviewAnswer": ReviewAnswer,
     "DraftAnswer": DraftAnswer,
     "CaseReply": CaseReply,
+    "NoteDraft": NoteDraft,
+    "CaseAgainst": CaseAgainst,
 }
 
 

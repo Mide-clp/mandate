@@ -10,7 +10,7 @@
 // the versioning shape. Changes: Anthropic models only, so a list entry is a
 // model id (no provider or tier); each job carries its caps (max_turns,
 // wall_seconds, budget_usd) from worker/config/models.yaml's role settings;
-// the jobs are market, token, challenger, memo, reviewer, drafter and case; no database, knobs,
+// the jobs are market, token, challenger, memo, reviewer, drafter, case, analyst and note_doubter; no database, knobs,
 // ledger prices, EstimateFor or Cheapest.
 package models
 
@@ -39,17 +39,23 @@ type JobInfo struct {
 	Help  string `json:"help"`
 	// Investigation is true for the four roles of an investigation.
 	Investigation bool `json:"investigation"`
+	// Optional jobs may be left out of a saved policy: the worker then
+	// takes them from its config/models.yaml (jobs added after a policy
+	// was first saved, such as the notes').
+	Optional bool `json:"optional"`
 }
 
 // Jobs in display order.
 var Jobs = []JobInfo{
-	{"market", "Market checker", "Checks whether the price move is in this token or the whole market.", true},
-	{"token", "Token checker", "Reads where the token trades, how easily it can be sold and who holds it.", true},
-	{"challenger", "Doubter", "Argues against acting and tests every finding.", true},
-	{"memo", "Note writer", "Weighs both sides and writes the agent's note and its decision.", true},
-	{"reviewer", "Closer look", "Reads the treasury a few times a day and says what each token needs.", false},
-	{"drafter", "Suggested rules", "Suggests rules for the treasury from its own figures.", false},
-	{"case", "Practice runs", "Answers past moments with what came next hidden.", false},
+	{"market", "Market checker", "Checks whether the price move is in this token or the whole market.", true, false},
+	{"token", "Token checker", "Reads where the token trades, how easily it can be sold and who holds it.", true, false},
+	{"challenger", "Doubter", "Argues against acting and tests every finding.", true, false},
+	{"memo", "Note writer", "Weighs both sides and writes the agent's note and its decision.", true, false},
+	{"reviewer", "Closer look", "Reads the treasury a few times a day and says what each token needs.", false, false},
+	{"drafter", "Suggested rules", "Suggests rules for the treasury from its own figures.", false, false},
+	{"case", "Practice runs", "Answers past moments with what came next hidden.", false, false},
+	{"analyst", "Coin analyst", "Writes a coin's case, its call and the conditions that would prove it wrong.", false, true},
+	{"note_doubter", "Coin doubter", "Writes the case against a coin's note.", false, true},
 }
 
 // Limits on caps a policy may set.
@@ -86,6 +92,8 @@ func Default() Policy {
 		{Job: "reviewer", Models: []string{"gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite"}, MaxTurns: 6, WallSeconds: 240, BudgetUSD: 0.10},
 		{Job: "drafter", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.20},
 		{Job: "case", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.10},
+		{Job: "analyst", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.10},
+		{Job: "note_doubter", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.05},
 	}
 }
 
@@ -201,7 +209,7 @@ func Validate(p Policy) []Problem {
 		}
 	}
 	for _, info := range Jobs {
-		if !seen[info.Job] {
+		if !seen[info.Job] && !info.Optional {
 			probs = append(probs, Problem{info.Job, -1, info.Label + " is missing from the model settings."})
 		}
 	}

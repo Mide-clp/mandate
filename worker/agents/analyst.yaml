@@ -1,0 +1,11 @@
+name: analyst
+version: 1
+role: Coin analyst
+runner: single_shot
+task_class: analyst
+prompt_file: prompts/analyst.txt
+tools: []
+output_schema: NoteDraft
+max_turns: 1
+budget_share: 0.10
+wall_seconds: 180

@@ -27,7 +27,7 @@ from harness_platform.models import Choice
 
 from .config import SETTINGS, Settings
 
-JOBS = ("market", "token", "challenger", "memo", "reviewer", "drafter", "case")
+JOBS = ("market", "token", "challenger", "memo", "reviewer", "drafter", "case", "analyst", "note_doubter")
 # Providers the native loop has an endpoint for.
 RUNNABLE = frozenset(native.ENDPOINTS)
 
@@ -39,6 +39,8 @@ DEFAULT_CAPS: dict[str, dict[str, float]] = {
     "reviewer": {"max_turns": 6, "wall_seconds": 240, "budget_usd": 0.10},
     "drafter": {"max_turns": 1, "wall_seconds": 180, "budget_usd": 0.20},
     "case": {"max_turns": 1, "wall_seconds": 180, "budget_usd": 0.10},
+    "analyst": {"max_turns": 1, "wall_seconds": 180, "budget_usd": 0.10},
+    "note_doubter": {"max_turns": 1, "wall_seconds": 180, "budget_usd": 0.05},
 }
 
 

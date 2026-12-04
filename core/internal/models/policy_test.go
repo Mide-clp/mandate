@@ -29,7 +29,7 @@ func TestDefaultIsValid(t *testing.T) {
 func TestParsePolicyBothForms(t *testing.T) {
 	arr, _ := json.Marshal(Default())
 	p, err := ParsePolicy(arr)
-	if err != nil || len(p) != 7 || p[0].Job != "market" {
+	if err != nil || len(p) != 9 || p[0].Job != "market" {
 		t.Fatalf("array form: %v %v", p, err)
 	}
 	obj := []byte(`{"memo": {"models": [" gemini-3.5-flash "], "max_turns": 6, "wall_seconds": 240, "budget_usd": 0.3},

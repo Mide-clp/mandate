@@ -6,6 +6,8 @@
    team), a vault review (F40), a policy draft (F41), a replayed case (F42).
    The core round-robins each claim across teams; every claim reply names
    its team_id, and the item checks that team's own controls and budget.
+3. Then a coin's note waiting for words (M3/M4), on the notes' own daily
+   limit. MANDATE_WORKER_ONLY=notes claims notes only (the analyst service).
 
 One item at a time; after an item the next pass starts at once. SIGTERM
 finishes the turn in flight and exits.
@@ -21,7 +23,7 @@ from harness_platform import prices
 from .config import APP_NAME, NO_AI_KEY, SETTINGS, Settings
 from .core_api import CoreAPI, CoreError
 from .host import SHUTDOWN, start
-from .roles import CaseReplier, Drafter, Reviewer
+from .roles import CaseReplier, Drafter, NoteWriter, Reviewer
 from .team import Team
 
 
@@ -38,6 +40,7 @@ class Workers:
         self.reviewer = Reviewer(core, settings=settings, **kw)
         self.drafter = Drafter(core, settings=settings, **kw)
         self.cases = CaseReplier(core, settings=settings, **kw)
+        self.notes = NoteWriter(core, settings=settings, **kw)
 
 
 async def tick(workers: Workers, settings: Settings, state: dict) -> bool:
@@ -56,6 +59,8 @@ async def tick(workers: Workers, settings: Settings, state: dict) -> bool:
         return False
     if controls.get("killed"):
         return False
+    if settings.only == "notes":
+        return await claim_note(workers)
     claimed = await core.claim_run()
     if claimed:
         run = claimed.get("run") or {}
@@ -73,7 +78,20 @@ async def tick(workers: Workers, settings: Settings, state: dict) -> bool:
             status = await worker.run(claimed)
             log(f"{kind} {item.get('id')} for team {claimed.get('team_id', item.get('team_id'))}: {status}")
             return True
-    return False
+    if SHUTDOWN.requested():
+        return False
+    return await claim_note(workers)
+
+
+async def claim_note(workers: Workers) -> bool:
+    claimed = await workers.core.claim_note()
+    if not claimed:
+        return False
+    note = claimed.get("note") or {}
+    token = note.get("token") or {}
+    status = await workers.notes.run(claimed)
+    log(f"note {note.get('id')} on {token.get('symbol') or 'a token'}: {status}")
+    return True
 
 
 async def main(settings: Settings | None = None) -> None:

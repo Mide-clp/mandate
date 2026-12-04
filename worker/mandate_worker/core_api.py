@@ -115,6 +115,14 @@ class CoreAPI:
     async def claim_case(self) -> dict[str, Any] | None:
         return await self._call("POST", "/internal/cases/claim")
 
+    async def claim_note(self) -> dict[str, Any] | None:
+        """A coin's note waiting for words: {note, measures, facts, unread, ...}."""
+        return await self._call("POST", "/internal/notes/claim")
+
+    async def answer_note(self, note_id: int, body: dict[str, Any]) -> dict[str, Any]:
+        """{ok, retry, status, problems, sha256, verdict}"""
+        return await self._call("POST", f"/internal/notes/{note_id}/answer", body) or {}
+
     # --- investigations ---
 
     async def session_start(self, session_id: int) -> Any:
@@ -174,6 +182,11 @@ class CoreAPI:
 
     async def post_cost(self, *, refs: dict[str, Any], role: str, model: str, tokens_in: int, tokens_out: int,
                         usd: float) -> Any:
+        if refs.get("note_id"):
+            # a note's cost counts against the notes' own daily limit
+            return await self._call("POST", "/internal/notes/costs",
+                                    {"note_id": refs["note_id"], "role": role, "model": model, "tokens_in": tokens_in,
+                                     "tokens_out": tokens_out, "usd": round(usd, 8)})
         return await self._call("POST", "/internal/costs",
                                 {**refs, "role": role, "model": model, "tokens_in": tokens_in,
                                  "tokens_out": tokens_out, "usd": round(usd, 8)})

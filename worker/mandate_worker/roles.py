@@ -31,7 +31,7 @@ from .config import APP_NAME, SETTINGS, WORKER_ROOT, Settings
 from .core_api import CoreAPI, team_of
 from .host import make_host
 from .runner import Runner, Session, budget_of, native_runner
-from .schema import INSTRUCTIONS, CaseReply, DraftAnswer, ReviewAnswer
+from .schema import INSTRUCTIONS, CaseAgainst, CaseReply, DraftAnswer, NoteDraft, ReviewAnswer
 from .team import fact_tokens
 from .tools import ToolContext, fact_line
 
@@ -350,3 +350,146 @@ class CaseReplier(_Base):
         await core.reply_case(cid, {"run_id": run_id, "action": reply["action"], "plan_id": reply["plan_id"],
                                     "reason": reply["reason"], "model": model, "cost_usd": round(cost, 8)})
         return "done"
+
+
+# --- Notes (M3/M4) -----------------------------------------------------------
+
+def check_note(raw: Any, measures: dict[str, dict[str, Any]], unread: set[str], known: set[int],
+               lo: int = 3, hi: int = 5) -> tuple[dict | None, list[str]]:
+    """The worker's own look before the core's review: closed measure list,
+    comparisons, units, 3 to 5 conditions, facts that exist."""
+    try:
+        d = NoteDraft.model_validate(raw).model_dump()
+    except ValidationError as exc:
+        return None, [f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()[:8]]
+    problems: list[str] = []
+    n = len(d["conditions"])
+    if not lo <= n <= hi:
+        problems.append(f"a note has {lo} to {hi} conditions, not {n}")
+    used: set[str] = set()
+    for i, c in enumerate(d["conditions"], start=1):
+        m = measures.get(c["measure"])
+        if m is None:
+            problems.append(f"condition {i}: {c['measure']} is not one of the measures Mandate can read")
+            continue
+        if c["measure"] in unread:
+            problems.append(f"condition {i}: {c['measure']} could not be read today; choose another measure")
+        if c["measure"] in used:
+            problems.append(f"condition {i}: {c['measure']} is used twice")
+        used.add(c["measure"])
+        if m.get("unit") == "word":
+            if c["op"] != "eq" or (c.get("limit_text") or "").strip().lower() not in ("none", "live"):
+                problems.append(f"condition {i}: {c['measure']} is a word; use op eq with limit_text none or live")
+            c["limit"] = None
+        else:
+            if c["op"] == "eq":
+                problems.append(f"condition {i}: a figure takes lt, lte, gt or gte")
+            if c.get("limit") is None:
+                problems.append(f"condition {i} has no limit")
+            elif m.get("unit") == "share" and not 0 <= c["limit"] <= 1:
+                problems.append(f"condition {i}: a share is a fraction from 0 to 1 (45% is 0.45)")
+            c["limit_text"] = None
+        c["fact_ids"] = list(dict.fromkeys([*c["fact_ids"], *fact_tokens(c["why"])]))
+    cited = set(fact_tokens(d["case_for"]))
+    for c in d["conditions"]:
+        cited |= set(c["fact_ids"])
+    unknown = sorted(cited - known)
+    if unknown:
+        problems.append("cites facts that do not exist: " + ", ".join(map(str, unknown)))
+    return d, problems
+
+
+def check_against(raw: Any, known: set[int]) -> tuple[dict | None, list[str]]:
+    try:
+        d = CaseAgainst.model_validate(raw).model_dump()
+    except ValidationError as exc:
+        return None, [f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()[:8]]
+    unknown = sorted(set(fact_tokens(d["case_against"])) - known)
+    return d, ([f"cites facts that do not exist: {', '.join(map(str, unknown))}"] if unknown else [])
+
+
+def note_facts(claimed: dict[str, Any]) -> list[str]:
+    out = []
+    for f in claimed.get("facts") or []:
+        if isinstance(f, dict) and f.get("id") is not None:
+            out.append("- {fact:%s} %s: %s (measure %s, unit %s)" % (
+                f["id"], f.get("label") or f.get("measure"), f.get("display"), f.get("measure") or "price", f.get("unit") or ""))
+    return out
+
+
+class NoteWriter(_Base):
+    """A coin's note: the analyst (case, call, conditions), then the doubter
+    (the case against), then the core's review and number check, once more
+    with what was refused."""
+    role = "analyst"
+
+    def _session(self, role: str, core: CoreAPI, ctx: ToolContext, nid: int, policy: Any, budget_left: float | None) -> Session:
+        return Session(core=core, runner=self.runner, host=self.host, settings=self.settings, role=role,
+                       spec=self.registry[role], job=jobs.resolve(policy, self.file_policy)[role], ctx=ctx,
+                       run_dir=self.settings.work_dir / "notes" / str(nid), cost_refs={"note_id": nid},
+                       budget_left=budget_left, heartbeat_seconds=0, tools=())
+
+    async def run(self, claimed: dict[str, Any]) -> str:
+        note = claimed["note"]
+        nid = int(note["id"])
+        token = note.get("token") or {}
+        name = token.get("symbol") or token.get("mint") or "the token"
+        core = self.core
+        budget_left = claimed.get("budget_left_usd")
+        budget_left = float(budget_left) if isinstance(budget_left, (int, float)) and not isinstance(budget_left, bool) else None
+        measures = {str(m["id"]): m for m in claimed.get("measures") or [] if isinstance(m, dict) and m.get("id")}
+        unread = {str(u.get("measure")) for u in claimed.get("unread") or [] if isinstance(u, dict)}
+        known = {int(f["id"]) for f in claimed.get("facts") or [] if isinstance(f, dict) and f.get("id") is not None}
+        lo, hi = int(claimed.get("min_conditions") or 3), int(claimed.get("max_conditions") or 5)
+        policy = note.get("model_policy")
+        ctx = ToolContext(core=core, role="analyst", run_facts=set(known))
+        brief = [
+            f"A note on {name} for {APP_NAME} (mint {token.get('mint')}).",
+            "FACTS (cite as {fact:<id>}):", *note_facts(claimed),
+            "MEASURES a condition may use (id, label, unit):",
+            *[json.dumps({k: m.get(k) for k in ("id", "label", "unit")}, ensure_ascii=False) for m in measures.values()],
+            "COULD NOT BE READ TODAY (do not use): " + (", ".join(
+                f"{u.get('measure')} ({u.get('why')})" for u in claimed.get("unread") or [] if isinstance(u, dict)) or "none"),
+        ]
+        cost, model = 0.0, ""
+        problems: list[str] = []
+        for attempt in (1, 2):
+            again = ("\n\nYOUR LAST NOTE WAS REFUSED: " + "; ".join(problems) + ". Write it again, complete.") if problems else ""
+            sess = self._session("analyst", core, ctx, nid, policy, budget_left)
+            draft, p1, model, c1, err = await self.ask(
+                sess, "\n".join([*brief, f"Return a NoteDraft with {lo} to {hi} conditions."]) + again,
+                lambda raw: check_note(raw, measures, unread, known, lo, hi))
+            cost += c1
+            if budget_left is not None:
+                budget_left -= c1
+            if err or draft is None or p1:
+                why = (err or "; ".join(p1) or "no reply")[:500]
+                await core.answer_note(nid, {"model": model, "attempt": attempt, "error": "The analyst gave no usable note: " + why})
+                return "failed"
+            dsess = self._session("note_doubter", core, ToolContext(core=core, role="note_doubter", run_facts=set(known)),
+                                  nid, policy, budget_left)
+            against, p2, dmodel, c2, err = await self.ask(dsess, "\n".join([
+                *brief[:2 + len(note_facts(claimed))],
+                "THE CASE: " + draft["case_for"],
+                "THE CALL: " + json.dumps(draft["call"]),
+                "THE CONDITIONS:", *[json.dumps(c, ensure_ascii=False) for c in draft["conditions"]],
+                "Return a CaseAgainst.",
+            ]) + again, lambda raw: check_against(raw, known))
+            cost += c2
+            if budget_left is not None:
+                budget_left -= c2
+            if err or against is None or p2:
+                why = (err or "; ".join(p2) or "no reply")[:500]
+                await core.answer_note(nid, {"model": model, "attempt": attempt, "error": "The doubter gave no usable case against: " + why})
+                return "failed"
+            body = {"case_for": draft["case_for"], "case_against": against["case_against"],
+                    "conditions": [{k: c.get(k) for k in ("measure", "op", "limit", "limit_text", "why", "fact_ids")}
+                                   for c in draft["conditions"]],
+                    "call": draft["call"], "model": model if model == dmodel else f"{model} and {dmodel}", "attempt": attempt}
+            got = await core.answer_note(nid, body)
+            if got.get("ok"):
+                return "ready"
+            problems = [str(p) for p in got.get("problems") or []]
+            if not got.get("retry"):
+                return str(got.get("status") or "refused")
+        return "refused"
