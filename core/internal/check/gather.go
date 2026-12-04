@@ -33,6 +33,8 @@ type Gather struct {
 	// History reads 30 days of daily prices for each token not a
 	// stablecoin.
 	History bool
+	// StablePools reads the pools of stablecoins too (Markets).
+	StablePools bool
 	// NoPrices stores the amounts only, named by Names: no CoinGecko call.
 	NoPrices bool
 	// Names names a mint when CoinGecko is not asked (NoPrices).
@@ -219,7 +221,8 @@ func (g Gather) Price(ctx context.Context, sc store.Scope, bals *chainread.Balan
 }
 
 // Markets adds to in the pools of every token that is not a stablecoin
-// and, with History, its daily prices, each stored as a fact.
+// (with StablePools, of every token) and, with History, its daily prices,
+// each stored as a fact. It reads the tokens in p.Mints.
 func (g Gather) Markets(ctx context.Context, sc store.Scope, p *Priced, in *measures.Inputs) {
 	s := g.Store
 	if in.History == nil {
@@ -227,7 +230,7 @@ func (g Gather) Markets(ctx context.Context, sc store.Scope, p *Priced, in *meas
 	}
 	for _, m := range p.Mints {
 		t := p.By[m]
-		if !p.Stable[m] {
+		if !p.Stable[m] || g.StablePools {
 			pools, err := g.CG.TokenPools(ctx, m, p.Labels[m])
 			if err == nil {
 				for _, pl := range pools {

@@ -10,55 +10,80 @@ import (
 	"github.com/mide-clp/mandate/internal/setup"
 )
 
-// Report is one check-up's answer, stored as the check-up's report and
-// served by GET /api/checkups/{id}. Every figure names the facts it came
-// from (FactIDs): GET /api/checkups/{id}/facts/{fact_id} opens each one,
-// with the stored CoinGecko answer or Solana read behind it.
+// Report is one check-up's answer (the designer's check-up, HANDOFF 4 Dec,
+// S15), stored as the check-up's report and served by GET
+// /api/checkups/{id} and, read-only, GET /api/shared/{token}. Every figure
+// names the facts it came from (FactIDs); GET /api/checkups/{id}/facts/{n}
+// opens each one with the stored CoinGecko answer or Solana read behind it.
 type Report struct {
 	Version int    `json:"version"` // 1
-	Address string `json:"address"` // as pasted, in full (the page shows it to whoever has the link)
+	Address string `json:"address"`
 	Short   string `json:"address_short"`
 	// Kind is squads (the multisig), squads_vault (a vault of one) or
-	// wallet (a plain wallet: money and runway only, no setup grade).
+	// wallet (a plain wallet: money and runway, signing not graded).
 	Kind      string  `json:"kind"`
-	KindWords string  `json:"kind_words"` // "Squads", "Squads vault", "Wallet"
+	KindWords string  `json:"kind_words"` // "Squads", "Wallet"
 	Multisig  *string `json:"multisig"`   // Squads only
 	// Vault is the address whose balances were read (vault index 0 of a
-	// multisig, the pasted vault, or the wallet).
+	// multisig, the pasted vault, or the wallet); VaultShort its short form.
 	Vault      string `json:"vault"`
+	VaultShort string `json:"vault_short"`
 	VaultIndex *int   `json:"vault_index"`
-	// Name is the team's name for the sample team, else empty.
-	Name   string  `json:"name,omitempty"`
-	Sample bool    `json:"sample"`
-	Banner *string `json:"banner"` // the sample banner, word for word
-	// AsOf is when Solana was read; AsOfWords says it: "3 December 2026,
-	// 10:00 UTC".
+	Sample     bool   `json:"sample"`
+	// Banner is the sample banner, word for word (sample data only).
+	Banner *string `json:"banner"`
+	// AsOf is when the check-up read Solana; AsOfWords says it: "3 Dec
+	// 2026, 06:53 UTC".
 	AsOf      time.Time `json:"as_of"`
 	AsOfWords string    `json:"as_of_words"`
-	Headline  Headline  `json:"headline"`
-	Setup     *Setup    `json:"setup"` // nil for a plain wallet
-	Money     Money     `json:"money"`
-	Runway    Runway    `json:"runway"`
-	// Replays are named market days run against today's holdings (to come;
-	// always present, empty for now).
-	Replays []any    `json:"replays"`
+	// Verdict opens the page: "This Squads: two things need work. A fix
+	// is ready for one." Never a team's name.
+	Verdict Verdict `json:"verdict"`
+	// Parts is "the check-up in four lines": signing, money, runway, days.
+	Parts      []Part      `json:"parts"`
+	Signing    *Signing    `json:"signing"` // nil for a plain wallet
+	Money      Money       `json:"money"`
+	Runway     Runway      `json:"runway"`
+	MarketDays []MarketDay `json:"market_days"`
+	Fix        Fix         `json:"fix"`
+	// Done lists the parts written so far while the check-up works.
+	Done    []string `json:"done"`
 	Sources []string `json:"sources"`
 }
 
-// Headline opens the report: "1 problem: 47.1% in one token (JUP), above
-// the suggested 40% limit."
-type Headline struct {
-	Problems int       `json:"problems"`
-	Sentence string    `json:"sentence"`
-	Items    []Problem `json:"items"`
+// Grades of a part.
+const (
+	GradeGood       = setup.Good    // Good
+	GradeWork       = setup.Work    // Needs work
+	GradeUnknown    = setup.Unknown // Could not check
+	GradeNone       = "none"        // Not graded (signing for a plain wallet)
+	GradeNotChecked = "not_checked" // Not checked yet (market days, for now)
+)
+
+// GradeWords are the grades as the page prints them.
+var GradeWords = map[string]string{GradeGood: "Good", GradeWork: "Needs work", GradeUnknown: "Could not check",
+	GradeNone: "Not graded", GradeNotChecked: "Not checked yet"}
+
+// Verdict is the page's opening sentence and the line under it.
+type Verdict struct {
+	Sentence      string `json:"sentence"`
+	Sub           string `json:"sub"`
+	NeedWork      int    `json:"need_work"`
+	CouldNotCheck int    `json:"could_not_check"`
+	FixReady      bool   `json:"fix_ready"`
 }
 
-// Problem is one thing the check-up found wrong.
-type Problem struct {
-	Key     string  `json:"key"`  // setup, largest, stablecoins, runway
-	Part    string  `json:"part"` // setup, money, runway
-	Words   string  `json:"words"`
-	FactIDs []int64 `json:"fact_ids"`
+// Part is one of the four lines.
+type Part struct {
+	ID         string `json:"id"` // signing, money, runway, days
+	Name       string `json:"name"`
+	Grade      string `json:"grade"`
+	GradeWords string `json:"grade_words"`
+	Line       string `json:"line"`
+	Say        string `json:"say"`
+	// Retry is true when the part could not be checked and asking again
+	// may help (POST /api/checkups/{id}/retry?part=...).
+	Retry bool `json:"retry"`
 }
 
 // Figure is one number: its value, unit, how it prints and the facts it
@@ -86,43 +111,45 @@ func nonZero(ids []int64) []int64 {
 	return out
 }
 
-// Setup is the signing setup and its grade (Squads only).
-type Setup struct {
-	Grade   setup.Grade `json:"grade"`
-	Summary string      `json:"summary"`
-	// Signatures needed, signers (members who can approve) and members.
-	Threshold Figure `json:"threshold"`
-	Signers   Figure `json:"signers"`
-	Members   Figure `json:"members"`
-	// TimeLock is in seconds; its Display is "none" or "24 hours".
-	TimeLock Figure `json:"time_lock"`
-	// ConfigAuthority is the short form of the one key that can change the
-	// setup without signatures, if there is one.
+// Signing is the signing setup graded against the Solana security
+// standard (internal/setup), with the facts behind each row.
+type Signing struct {
+	setup.Grade
+	// Facts are the facts behind each row (by row key: threshold, spare,
+	// timelock, config, limits), behind "what the standard asks" (std)
+	// and behind "Like Drift" (drift).
+	Facts map[string][]int64 `json:"facts"`
+	// ConfigAuthority is the short form of the settings key, if any.
 	ConfigAuthority *string `json:"config_authority"`
+	// Retry: the spending limits could not be read.
+	Retry bool `json:"retry"`
 }
 
 // Money is what the address holds.
 type Money struct {
+	Grade string `json:"grade"`
 	// PricesKnown is false when CoinGecko could not be read: amounts only.
-	PricesKnown bool       `json:"prices_known"`
-	Sentence    string     `json:"sentence"`
-	Total       *Figure    `json:"total"`
-	Holdings    []Holding  `json:"holdings"`
-	Largest     *Largest   `json:"largest"`
-	Stablecoins *Stables   `json:"stablecoins"`
-	Exit        *Exit      `json:"exit"`
-	Unpriced    []string   `json:"unpriced"`
-	NotRead     *NotRead   `json:"not_read"`
-	Notes       []string   `json:"notes"`
-	Limits      MoneyLimit `json:"limits"`
-}
-
-// MoneyLimit are the limits the money part is read against: Mandate's
-// starter rules (internal/seed).
-type MoneyLimit struct {
-	LargestShare float64 `json:"largest_share"` // 0.40
-	StableShare  float64 `json:"stable_share"`  // 0.30
-	RunwayMonths float64 `json:"runway_months"` // 9
+	PricesKnown bool `json:"prices_known"`
+	// Partial is true when some tokens have no price: shares are of what
+	// could be priced.
+	Partial bool   `json:"partial"`
+	Line    string `json:"line"`
+	Say     string `json:"say"`
+	Total   *Figure `json:"total"`
+	// TotalWords follows the total in the address line: "in the treasury",
+	// "priced, LUMA left out".
+	TotalWords string    `json:"total_words"`
+	Holdings   []Holding `json:"holdings"`
+	Largest    *Largest  `json:"largest"`
+	Stables    *Figure   `json:"stablecoins"`
+	Exit       *Exit     `json:"exit"`
+	Unpriced   []string  `json:"unpriced"`
+	NotRead    *NotRead  `json:"not_read"`
+	// CouldNotCheck are the money figures that could not be read, each a
+	// sentence ("How far a sale would move the JUP price: ...").
+	CouldNotCheck []string `json:"could_not_check"`
+	// Limit is the suggested largest share (Mandate's starter rule, 40%).
+	Limit *Figure `json:"limit"`
 }
 
 // NotRead counts the tokens left out when an address holds more than a
@@ -132,41 +159,35 @@ type NotRead struct {
 	Sentence string `json:"sentence"`
 }
 
-// Holding is one token held, with both CoinGecko prices.
+// Holding is one row of the token table: Value, Share of the treasury,
+// Days to sell, Note; with the amount and both CoinGecko prices behind it.
 type Holding struct {
-	Mint   string `json:"mint"`
-	Symbol string `json:"symbol"`
-	Name   string `json:"name"`
-	Stable bool   `json:"stable"`
-	Amount Figure `json:"amount"`
+	Mint   string  `json:"mint"`
+	Symbol string  `json:"symbol"`
+	Name   string  `json:"name"`
+	Stable bool    `json:"stable"`
+	Amount *Figure `json:"amount"`
 	// PricePools is CoinGecko's price from the token's pools; PriceMarket
 	// its market price. Price is the one used, Value the amount at it.
-	PricePools   *Figure `json:"price_pools"`
-	PriceMarket  *Figure `json:"price_market"`
-	Price        *Figure `json:"price"`
-	Value        *Figure `json:"value"`
-	Share        *Figure `json:"share"`
-	Flag         string  `json:"flag"`
-	FlagSentence string  `json:"flag_sentence,omitempty"`
+	PricePools  *Figure `json:"price_pools"`
+	PriceMarket *Figure `json:"price_market"`
+	Price       *Figure `json:"price"`
+	Value       *Figure `json:"value"`
+	Share       *Figure `json:"share"`
+	// DaysToSell: the value over a tenth of a day's trading; "Within a
+	// day" under 1; nil when it could not be checked.
+	DaysToSell *Figure `json:"days_to_sell"`
+	Note       string  `json:"note"`
+	Flag       string  `json:"flag"`
 }
 
 // Largest is the biggest token that is not a stablecoin.
 type Largest struct {
-	Symbol   string  `json:"symbol"`
-	Mint     string  `json:"mint"`
-	Share    *Figure `json:"share"`
-	Limit    *Figure `json:"limit"`
-	Above    bool    `json:"above"`
-	Sentence string  `json:"sentence"`
-}
-
-// Stables is the stablecoin share.
-type Stables struct {
-	Share    *Figure `json:"share"`
-	Value    *Figure `json:"value"`
-	Limit    *Figure `json:"limit"`
-	Below    bool    `json:"below"`
-	Sentence string  `json:"sentence"`
+	Symbol string  `json:"symbol"`
+	Mint   string  `json:"mint"`
+	Share  *Figure `json:"share"`
+	Limit  *Figure `json:"limit"`
+	Above  bool    `json:"above"`
 }
 
 // Exit is how far selling a quarter of the largest token would move its
@@ -179,26 +200,77 @@ type Exit struct {
 	PriceMove  *Figure `json:"price_move"`
 	PoolDepth  *Figure `json:"pool_depth"`
 	Pool       string  `json:"pool"`
-	Known      bool    `json:"known"`
 	Sentence   string  `json:"sentence"`
 }
 
-// Runway is how many months the stablecoins cover.
+// Runway is stablecoins over what left the treasury in the last 90 days
+// apart from swaps, on a 0 to 18 months scale with the suggested 9 months.
 type Runway struct {
+	Grade        string  `json:"grade"`
 	Known        bool    `json:"known"`
+	Line         string  `json:"line"`
+	Say          string  `json:"say"`
 	Months       *Figure `json:"months"`
 	MonthlySpend *Figure `json:"monthly_spend"`
 	Stablecoins  *Figure `json:"stablecoins"`
 	Minimum      *Figure `json:"minimum"`
-	Below        bool    `json:"below"`
-	// SpendFrom is estimated (from payments read on Solana), given (with
-	// the check-up), team (the sample team's own) or none.
-	SpendFrom        string `json:"spend_from"`
-	Payments         int    `json:"payments"`
-	TransactionsRead int    `json:"transactions_read"`
-	Days             int    `json:"days"`
-	Sentence         string `json:"sentence"`
-	SpendSentence    string `json:"spend_sentence"`
+	ScaleMonths  float64 `json:"scale_months"` // 18
+	// SpendFrom is estimated (what left the treasury, read on Solana),
+	// given (with the check-up), team (the sample team's own) or none.
+	SpendFrom        string   `json:"spend_from"`
+	Payments         int      `json:"payments"`
+	TransactionsRead int      `json:"transactions_read"`
+	Days             int      `json:"days"`
+	LeftOut          []string `json:"left_out"`
+	Note             string   `json:"note"`
+	Retry            bool     `json:"retry"`
+}
+
+// MarketDay is a named market day run against today's holdings (to come).
+type MarketDay struct {
+	ID         string `json:"id"`
+	Date       string `json:"date"`
+	Name       string `json:"name"`
+	What       string `json:"what"`
+	Grade      string `json:"grade"`
+	GradeWords string `json:"grade_words"`
+	Sentence   string `json:"sentence"`
+}
+
+// MarketDays are the two named days, not checked yet.
+func MarketDays() []MarketDay {
+	return []MarketDay{
+		{ID: "d1010", Date: "10 October 2025", Name: "The October sell-off", What: "The largest day of forced selling in crypto on record.",
+			Grade: GradeNotChecked, GradeWords: GradeWords[GradeNotChecked], Sentence: "Not checked yet."},
+		{ID: "d0311", Date: "11 March 2023", Name: "USDC slips to $0.88", What: "A bank holding USDC's reserves failed. USDC fell 12.3% before it recovered.",
+			Grade: GradeNotChecked, GradeWords: GradeWords[GradeNotChecked], Sentence: "Not checked yet."},
+	}
+}
+
+// Fix is the one sale that would bring the largest token back inside the
+// suggested limit, sized in code from pool depth (internal/sizing).
+type Fix struct {
+	// Status is ready (a Squads: the agent can propose it once watched),
+	// yourself (a plain wallet: you make it), none (no sale would help, or
+	// none fits) or not_needed (nothing over the limit).
+	Status      string `json:"status"`
+	StatusWords string `json:"status_words"`
+	// Title is the fix as it would be filed: "Sell 19,315 JUP for at least
+	// 4,425 USDC".
+	Title       string   `json:"title"`
+	Sentence    string   `json:"sentence"`
+	Fixes       *Figure  `json:"fixes"` // the share it fixes
+	SellSymbol  string   `json:"sell_symbol"`
+	SellAmount  *Figure  `json:"sell_amount"`
+	BuySymbol   string   `json:"buy_symbol"`
+	MinReceived *Figure  `json:"min_received"`
+	Worth       *Figure  `json:"worth"`
+	After       *Figure  `json:"after"`
+	Limit       *Figure  `json:"limit"`
+	Step        int      `json:"step"`
+	Steps       int      `json:"steps"`
+	Path        []string `json:"path"`
+	Never       string   `json:"never,omitempty"`
 }
 
 // ---- words ----
@@ -221,8 +293,12 @@ func aboutPercent(p float64) string {
 	return reading.Percent(p)
 }
 
-// limitPercent is a limit as a sentence says it: "40%".
-func limitPercent(share float64) string { return reading.Value(share, "share") }
+// limitFig is a limit as the report prints it: "40%", "9 months".
+func limitFig(v float64, unit string) *Figure {
+	f := fig(v, unit)
+	f.Display = reading.Value(v, unit)
+	return f
+}
 
 func plural(n int, one, many string) string {
 	if n == 1 {
@@ -231,40 +307,103 @@ func plural(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
-// headline is the opening sentence: "No problems found.", "1 problem:
-// X.", "2 problems: X; Y."
-func headline(items []Problem) Headline {
-	h := Headline{Problems: len(items), Items: items}
-	if h.Items == nil {
-		h.Items = []Problem{}
+var numberWords = []string{"No", "One", "Two", "Three", "Four"}
+
+func countWord(n int) string {
+	if n >= 0 && n < len(numberWords) {
+		return numberWords[n]
 	}
-	if len(items) == 0 {
-		h.Sentence = "No problems found."
-		return h
+	return fmt.Sprint(n)
+}
+
+// verdict builds the opening: "This Squads: two things need work. A fix is
+// ready for one." and the line under it: "Signing and money need work.
+// Runway is good. Every figure opens where it came from."
+func verdict(kind string, parts []Part, fixReady bool) Verdict {
+	who := "This Squads"
+	if kind == KindWallet {
+		who = "This wallet"
 	}
-	var words []string
-	for _, p := range items {
-		words = append(words, p.Words)
+	v := Verdict{FixReady: fixReady}
+	var work, good, unknown []string
+	for _, p := range parts {
+		switch p.Grade {
+		case GradeWork:
+			work = append(work, p.Name)
+		case GradeGood:
+			good = append(good, p.Name)
+		case GradeUnknown:
+			unknown = append(unknown, p.Name)
+		}
 	}
-	h.Sentence = plural(len(items), "problem", "problems") + ": " + strings.Join(words, "; ") + "."
-	return h
+	v.NeedWork, v.CouldNotCheck = len(work), len(unknown)
+	switch len(work) {
+	case 0:
+		v.Sentence = who + ": nothing needs work"
+	case 1:
+		v.Sentence = who + ": one thing needs work"
+	default:
+		v.Sentence = who + ": " + strings.ToLower(countWord(len(work))) + " things need work"
+	}
+	if len(unknown) > 0 {
+		v.Sentence += ", " + strings.ToLower(countWord(len(unknown))) + " could not be fully checked"
+	}
+	v.Sentence += "."
+	if fixReady {
+		v.Sentence += " A fix is ready for one."
+	}
+	var sub []string
+	if len(work) > 0 {
+		sub = append(sub, capFirst(lowerNames(work))+" "+verb(len(work), "needs", "need")+" work.")
+	}
+	if len(good) > 0 {
+		sub = append(sub, capFirst(lowerNames(good))+" "+verb(len(good), "is", "are")+" good.")
+	}
+	if len(unknown) > 0 {
+		sub = append(sub, capFirst(lowerNames(unknown))+" could not be fully checked.")
+	}
+	if kind == KindWallet {
+		sub = append(sub, "Signing is graded only for a Squads.")
+	}
+	sub = append(sub, "Every figure opens where it came from.")
+	v.Sub = strings.Join(sub, " ")
+	return v
+}
+
+func verb(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
+}
+
+// lowerNames joins part names as a sentence says them: "signing and money".
+func lowerNames(names []string) string {
+	var out []string
+	for _, n := range names {
+		switch n {
+		case "Signing setup":
+			n = "signing"
+		case "If this day happened again":
+			n = "the market days"
+		}
+		out = append(out, strings.ToLower(n[:1])+n[1:])
+	}
+	return joinAnd(out)
 }
 
 func kindWords(kind string) string {
-	switch kind {
-	case KindSquads:
-		return "Squads"
-	case KindSquadsVault:
-		return "Squads vault"
+	if kind == KindWallet {
+		return "Wallet"
 	}
-	return "Wallet"
+	return "Squads"
 }
 
 // holder is how a sentence names what was read: "the treasury" for a
-// Squads, "this wallet" otherwise.
+// Squads, "the wallet" otherwise.
 func holder(kind string) string {
 	if kind == KindWallet {
-		return "this wallet"
+		return "the wallet"
 	}
 	return "the treasury"
 }
@@ -276,6 +415,13 @@ func capFirst(s string) string {
 	return strings.ToUpper(s[:1]) + s[1:]
 }
 
+func lowerFirst(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToLower(s[:1]) + s[1:]
+}
+
 func joinAnd(xs []string) string {
 	switch len(xs) {
 	case 0:
@@ -284,4 +430,12 @@ func joinAnd(xs []string) string {
 		return xs[0]
 	}
 	return strings.Join(xs[:len(xs)-1], ", ") + " and " + xs[len(xs)-1]
+}
+
+// daysWords is days to sell as the table prints it.
+func daysWords(d float64) string {
+	if d < 1 {
+		return "Within a day"
+	}
+	return reading.Display(d, "days")
 }

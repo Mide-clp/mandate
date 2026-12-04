@@ -13,6 +13,7 @@ package checkup
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -162,6 +163,9 @@ type txResult struct {
 	BlockTime *int64 `json:"blockTime"`
 	Meta      *struct {
 		Err               json.RawMessage `json:"err"`
+		Fee               uint64          `json:"fee"`
+		PreBalances       []uint64        `json:"preBalances"`
+		PostBalances      []uint64        `json:"postBalances"`
 		PreTokenBalances  []tokenBalance  `json:"preTokenBalances"`
 		PostTokenBalances []tokenBalance  `json:"postTokenBalances"`
 		LoadedAddresses   struct {
@@ -264,4 +268,38 @@ func findMultisig(ctx context.Context, c vault.Caller, addr wallet.PublicKey, ma
 		}
 	}
 	return wallet.PublicKey{}, 0, read, nil
+}
+
+// spendingLimitDisc is the Squads v4 SpendingLimit account discriminator
+// (the first 8 bytes of sha256("account:SpendingLimit")).
+var spendingLimitDisc = func() []byte {
+	h := sha256.Sum256([]byte("account:SpendingLimit"))
+	return h[:8]
+}()
+
+// SpendingLimits counts the Squads spending-limit accounts on vault index
+// 0 of multisig. The account (state/spending_limit.rs) is the
+// discriminator, then multisig (offset 8), create_key (40) and vault_index
+// (72). It returns the count and the RPC's answer, kept as the fact's
+// source.
+func SpendingLimits(ctx context.Context, c vault.Caller, multisig string) (int, []byte, error) {
+	var res json.RawMessage
+	err := c.Call(ctx, "getProgramAccounts", []any{squads.ProgramID.String(), map[string]any{
+		"encoding": "base64", "commitment": wallet.Confirmed, "dataSlice": map[string]any{"offset": 0, "length": 0},
+		"filters": []any{
+			map[string]any{"memcmp": map[string]any{"offset": 0, "bytes": wallet.Base58Encode(spendingLimitDisc)}},
+			map[string]any{"memcmp": map[string]any{"offset": 8, "bytes": multisig}},
+			map[string]any{"memcmp": map[string]any{"offset": 72, "bytes": wallet.Base58Encode([]byte{0})}},
+		}}}, &res)
+	if err != nil {
+		return 0, nil, fmt.Errorf("getProgramAccounts: %w", err)
+	}
+	var accs []struct {
+		Pubkey string `json:"pubkey"`
+	}
+	if err := json.Unmarshal(res, &accs); err != nil {
+		return 0, nil, fmt.Errorf("getProgramAccounts: %w", err)
+	}
+	body, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "result": res})
+	return len(accs), body, nil
 }

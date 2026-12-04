@@ -27,6 +27,8 @@ type fakeRPC struct {
 	txs      map[string]any           // getTransaction (marshalled as is)
 	lamports map[string]uint64        // getBalance
 	tokens   map[string][]fakeTokenAc // getTokenAccountsByOwner (token program only)
+	limits   map[string]int           // getProgramAccounts: spending limits by multisig
+	noLimits bool                     // getProgramAccounts fails
 	calls    map[string]int
 }
 
@@ -43,7 +45,7 @@ type fakeTokenAc struct {
 
 func newFake() *fakeRPC {
 	return &fakeRPC{accounts: map[string]fakeAccount{}, sigs: map[string][]sigInfo{}, txs: map[string]any{},
-		lamports: map[string]uint64{}, tokens: map[string][]fakeTokenAc{}, calls: map[string]int{}}
+		lamports: map[string]uint64{}, tokens: map[string][]fakeTokenAc{}, limits: map[string]int{}, calls: map[string]int{}}
 }
 
 func (f *fakeRPC) Call(_ context.Context, method string, params any, out any) error {
@@ -93,6 +95,24 @@ func (f *fakeRPC) Call(_ context.Context, method string, params any, out any) er
 			vals = []any{}
 		}
 		res = map[string]any{"context": map[string]any{"slot": 100}, "value": vals}
+	case "getProgramAccounts":
+		if f.noLimits {
+			return fmt.Errorf("fake RPC: getProgramAccounts timed out")
+		}
+		opts, _ := ps[1].(map[string]any)
+		filters, _ := opts["filters"].([]any)
+		ms := ""
+		for _, x := range filters {
+			mc := x.(map[string]any)["memcmp"].(map[string]any)
+			if mc["offset"] == 8 {
+				ms, _ = mc["bytes"].(string)
+			}
+		}
+		accs := []any{}
+		for i := range f.limits[ms] {
+			accs = append(accs, map[string]any{"pubkey": key(ms + " limit " + strconv.Itoa(i)).String()})
+		}
+		res = accs
 	default:
 		return fmt.Errorf("fake RPC: no answer for %s", method)
 	}

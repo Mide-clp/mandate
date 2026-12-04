@@ -2,7 +2,10 @@ package checkup
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"math"
@@ -20,11 +23,13 @@ import (
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/check"
+	"github.com/mide-clp/mandate/internal/filing"
 	"github.com/mide-clp/mandate/internal/measures"
 	"github.com/mide-clp/mandate/internal/reading"
 	"github.com/mide-clp/mandate/internal/seed"
 	"github.com/mide-clp/mandate/internal/setup"
 	"github.com/mide-clp/mandate/internal/sizing"
+	"github.com/mide-clp/mandate/internal/station"
 	"github.com/mide-clp/mandate/internal/store"
 	"github.com/mide-clp/mandate/internal/story"
 	"github.com/mide-clp/mandate/internal/synth"
@@ -33,26 +38,54 @@ import (
 
 // Defaults for a check-up's reading.
 const (
-	DefaultSpendTx   = 60 // transactions read to estimate spending
+	DefaultSpendTx   = 60 // transactions read to work out the spending
 	DefaultMaxTokens = 30 // tokens priced (CoinGecko takes 30 addresses a call)
+	DefaultPoolReads = 10 // tokens whose pools are read (days to sell, the exit)
 	DefaultTimeout   = 3 * time.Minute
 )
 
-// Progress steps a working check-up passes through, in order.
+// The five reads a working check-up goes through, in order, after waiting
+// for a free place.
 const (
-	StepWaiting  = "waiting"
-	StepAddress  = "reading_address"
-	StepBalances = "reading_balances"
-	StepPrices   = "reading_prices"
-	StepPayments = "reading_payments"
-	StepWriting  = "writing"
+	StepWaiting    = "waiting"
+	StepAddress    = "reading_address"
+	StepBalances   = "reading_balances"
+	StepPrices     = "reading_prices"
+	StepPayments   = "reading_payments"
+	StepMarketDays = "market_days"
 )
+
+// Read is one of the five reads as "What Mandate is doing" lists them.
+type Read struct {
+	Step   string `json:"step"`
+	Title  string `json:"title"`
+	Detail string `json:"detail"`
+}
+
+// Reads are the five reads, in order.
+var Reads = []Read{
+	{StepAddress, "Read the address from Solana", "What it is: a Squads, a vault of one, or a wallet"},
+	{StepBalances, "Read what it holds", "Every token and SOL"},
+	{StepPrices, "Price each token with CoinGecko", "Two prices for each token, and its pools"},
+	{StepPayments, "Work out the spending", "What left it in the last 90 days, apart from swaps"},
+	{StepMarketDays, "Put the holdings through 2 market days", "10 Oct 2025 and 11 Mar 2023"},
+}
 
 // Sentences a person reads.
 const (
 	SentenceNoPrices = "Prices could not be read right now."
-	SentenceFailed   = "Mandate could not read this address on Solana just now. Nothing was counted against your hourly limit. Try again in a minute."
+	SentenceNotFound = "There is nothing to check at this address. It is not a Squads, and it holds no tokens Mandate can price. If you copied it from the Squads app, copy the address under Settings, then paste it again."
 )
+
+// SentenceFailed is why a check-up could not finish when Solana did not
+// answer.
+func SentenceFailed(at time.Time) string {
+	return fmt.Sprintf("Mandate could not read this address just now. Solana did not answer at %s UTC. Nothing was saved, and this did not count against your check-ups for the day. Try again in a minute.",
+		at.UTC().Format("15:04"))
+}
+
+// errNotFound: not a Squads and nothing to price.
+var errNotFound = errors.New("nothing to check")
 
 // Service runs check-ups in the background, a few at once.
 type Service struct {
@@ -71,6 +104,7 @@ type Service struct {
 	SpendTx   int
 	VaultTx   int
 	MaxTokens int
+	PoolReads int
 	Timeout   time.Duration
 	Now       func() time.Time
 	// Base is the server's lifetime: a check-up stops when it ends.
@@ -87,7 +121,6 @@ type Sample struct {
 	Dir      string // the recorded answers (story.Fixtures)
 	Multisig string
 	Vault    string
-	Members  int // everyone in the recorded Squads, the agent's key too
 	CG       *cg.Client
 }
 
@@ -109,7 +142,7 @@ func LoadSample(st *story.Story, base string, sink cg.Sink) (*Sample, error) {
 	at := st.SampleAt()
 	g := cg.New(func() string { return "" }, dir, sink)
 	g.SetClock(func() time.Time { return at })
-	return &Sample{Story: st, Dir: dir, Multisig: c.Multisig, Vault: c.Vault, Members: len(c.Members), CG: g}, nil
+	return &Sample{Story: st, Dir: dir, Multisig: c.Multisig, Vault: c.Vault, CG: g}, nil
 }
 
 // IsSample reports whether address is the sample team's.
@@ -152,28 +185,23 @@ func (s *Service) Start(cu store.Checkup, requester string) {
 			s.waiting.Add(-1)
 		}
 		if err != nil {
-			log.Printf("check-up %s of %s could not finish: %s", cu.ID[:4], Short(cu.Address), clients.RedactText(err.Error()))
-			_ = s.Store.FailCheckup(context.Background(), cu.ID, SentenceFailed)
+			s.fail(cu, err)
 		}
 	}()
 }
 
-func (s *Service) step(ctx context.Context, id, step, sentence string, extra map[string]any) {
-	d := map[string]any{"sentence": sentence}
-	for k, v := range extra {
-		d[k] = v
+func (s *Service) fail(cu store.Checkup, err error) {
+	ctx := context.Background()
+	if errors.Is(err, errNotFound) {
+		_ = s.Store.FailCheckup(ctx, cu.ID, store.CheckupNotFound, SentenceNotFound)
+		return
 	}
-	_ = s.Store.CheckupStep(ctx, id, step, d)
+	log.Printf("check-up %s of %s could not finish: %s", cu.ID[:4], Short(cu.Address), clients.RedactText(err.Error()))
+	_ = s.Store.FailCheckup(ctx, cu.ID, store.CheckupFailed, SentenceFailed(s.now()))
 }
 
-// Steps are the sentences for each step, as the page shows them.
-var Steps = map[string]string{
-	StepWaiting:  "Waiting for other check-ups to finish. This takes about a minute. You can leave this page and come back to this link.",
-	StepAddress:  "Reading the address on Solana.",
-	StepBalances: "Reading what it holds.",
-	StepPrices:   "Reading prices and pools from CoinGecko.",
-	StepPayments: "Reading payments from the last 90 days.",
-	StepWriting:  "Writing the check-up.",
+func (s *Service) step(ctx context.Context, id, step string, detail map[string]any) {
+	_ = s.Store.CheckupStep(ctx, id, step, detail)
 }
 
 // gathered is everything read, before the report is worked out.
@@ -183,24 +211,30 @@ type gathered struct {
 	now     time.Time
 	bals    *chainread.Balances
 	balHash string
-	// setup, Squads only
+	cg      *cg.Client
+	// Squads only
 	setupIn  *setup.Input
-	setupIDs struct{ threshold, signers, members, timeLock int64 }
+	setupIDs map[string]int64 // threshold, signers, timelock, config, limits
 	config   *string
-	cg       *cg.Client
+	// prices
 	noPrices bool
+	priceErr bool
 	// spending
-	spendFrom string
-	spend     *Spend
-	spendUSD  *float64
-	spendFact int64
+	spendFrom  string
+	spend      *Spend
+	spendErr   bool
+	spendUSD   *float64
+	spendFact  int64
+	valued     *Valued
+	paymentIDs []int64
 }
 
-// Run does one check-up and stores its report (or why it could not finish).
+// Run does one check-up and stores its report (or returns why it could
+// not finish: errNotFound, or a read that failed).
 func (s *Service) Run(ctx context.Context, cu store.Checkup) error {
 	sc := store.Scope{CheckupID: cu.ID}
-	g := &gathered{now: s.now(), cg: s.CG}
-	s.step(ctx, cu.ID, StepAddress, Steps[StepAddress], nil)
+	g := &gathered{now: s.now(), cg: s.CG, setupIDs: map[string]int64{}}
+	s.step(ctx, cu.ID, StepAddress, nil)
 	var reader chainread.Reader
 	if s.IsSample(cu.Address) {
 		if err := s.readSample(ctx, sc, cu, g); err != nil {
@@ -222,6 +256,7 @@ func (s *Service) Run(ctx context.Context, cu store.Checkup) error {
 			if err := s.setupFacts(ctx, sc, g, f.Treasury, false); err != nil {
 				return err
 			}
+			s.spendingLimits(ctx, sc, g, c, f.Multisig)
 		}
 		reader = &chainread.Live{Caller: c}
 		g.noPrices = s.CG == nil || s.CG.Replaying()
@@ -230,69 +265,86 @@ func (s *Service) Run(ctx context.Context, cu store.Checkup) error {
 		return err
 	}
 
-	s.step(ctx, cu.ID, StepBalances, Steps[StepBalances], nil)
+	s.step(ctx, cu.ID, StepBalances, nil)
 	bals, err := reader.Balances(ctx, g.found.Vault)
 	if err != nil {
 		return fmt.Errorf("balances: %w", err)
 	}
 	g.bals = bals
 	g.balHash = s.saveRaw(ctx, bals.Raw, reader.Recorded())
-	if !g.sample {
+	if !g.sample && !bals.ReadAt.IsZero() {
 		g.now = bals.ReadAt.UTC()
-		if g.now.IsZero() {
-			g.now = s.now()
-		}
 	}
 	notRead := s.trim(g)
+	if g.found.Kind == KindWallet && len(g.bals.Items) == 0 {
+		return errNotFound
+	}
 
-	stables := s.Stables
-	if len(stables) == 0 {
-		stables = check.DefaultStables
-	}
-	if !g.noPrices {
-		s.step(ctx, cu.ID, StepPrices, Steps[StepPrices], nil)
-	}
-	gth := check.Gather{Store: s.Store, CG: g.cg, NoPrices: g.noPrices, Names: knownName}
+	stables := s.stables()
+	s.step(ctx, cu.ID, StepPrices, map[string]any{"tokens": len(g.bals.Items)})
+	gth := check.Gather{Store: s.Store, CG: g.cg, NoPrices: g.noPrices, Names: knownName, StablePools: true}
 	pr, err := gth.Price(ctx, sc, bals, g.balHash, stables, g.found.Vault, g.now)
 	if err != nil && !g.noPrices {
 		// CoinGecko did not answer (or the day's allowance is used): amounts only.
 		log.Printf("check-up %s of %s: prices could not be read: %s", cu.ID[:4], Short(cu.Address), clients.RedactText(err.Error()))
-		g.noPrices = true
+		g.noPrices, g.priceErr = true, true
 		gth.NoPrices = true
 		pr, err = gth.Price(ctx, sc, bals, g.balHash, stables, g.found.Vault, g.now)
 	}
 	if err != nil {
 		return err
 	}
+	if g.found.Kind == KindWallet && !g.noPrices && pr.Vault.TotalUSD == nil {
+		return errNotFound // a plain wallet holding nothing CoinGecko can price
+	}
 	in := measures.Inputs{Holdings: pr.Measures, StableMints: stables, Now: g.now, History: map[string][]measures.PricePoint{}}
 	if !g.noPrices {
-		// Pools for the largest token that is not a stablecoin only: the
-		// exit figure reads its deepest pool.
-		if top := largestMint(pr); top != "" {
-			one := *pr
-			one.Mints = []string{top}
-			gth.Markets(ctx, sc, &one, &in)
-		}
+		one := *pr
+		one.Mints = topByValue(pr, s.poolReads())
+		gth.Markets(ctx, sc, &one, &in)
 	}
-
-	// Spending.
-	if err := s.spending(ctx, sc, cu, g); err != nil {
-		return err
-	}
-	if g.spendUSD != nil {
-		in.MonthlyBurnUSD, in.BurnFactID = g.spendUSD, g.spendFact
-	}
-
-	s.step(ctx, cu.ID, StepWriting, Steps[StepWriting], nil)
-	rep, err := s.report(ctx, sc, g, pr, in, notRead)
+	b := &builder{s: s, sc: sc, g: g, pr: pr, in: in, notRead: notRead}
+	rep, err := b.start()
 	if err != nil {
 		return err
 	}
-	if err := s.Store.FinishCheckup(ctx, cu.ID, rep); err != nil {
+	_ = s.Store.CheckupReport(ctx, cu.ID, rep)
+
+	s.step(ctx, cu.ID, StepPayments, nil)
+	if err := s.spending(ctx, sc, cu, g, pr); err != nil {
+		return err
+	}
+	if g.spendUSD != nil {
+		b.in.MonthlyBurnUSD, b.in.BurnFactID = g.spendUSD, g.spendFact
+	}
+	if err := b.runway(); err != nil {
+		return err
+	}
+	b.r.Done = append(b.r.Done, "runway")
+	b.parts()
+	_ = s.Store.CheckupReport(ctx, cu.ID, b.r)
+
+	s.step(ctx, cu.ID, StepMarketDays, nil)
+	b.finish()
+	if err := s.Store.FinishCheckup(ctx, cu.ID, b.r); err != nil {
 		return err
 	}
 	log.Printf("check-up %s of %s is ready: %s", cu.ID[:4], Short(cu.Address), g.found.Kind)
 	return nil
+}
+
+func (s *Service) stables() []string {
+	if len(s.Stables) > 0 {
+		return s.Stables
+	}
+	return check.DefaultStables
+}
+
+func (s *Service) poolReads() int {
+	if s.PoolReads > 0 {
+		return s.PoolReads
+	}
+	return DefaultPoolReads
 }
 
 // readSample reads the sample team's Squads from the story and its
@@ -306,7 +358,7 @@ func (s *Service) readSample(ctx context.Context, sc store.Scope, cu store.Check
 		return err
 	}
 	// The setup is the story's: its signatures needed, its people and its
-	// time lock; the members (the agent's key too) are the recorded Squads'.
+	// time lock (the agent's key is not counted).
 	t.Threshold = sm.Story.SignaturesNeeded
 	t.Signers = len(sm.Story.Members)
 	t.TimeLock = uint32(math.Round(sm.Story.TimeLockHours * 3600))
@@ -316,7 +368,20 @@ func (s *Service) readSample(ctx context.Context, sc store.Scope, cu store.Check
 		kind = KindSquadsVault
 	}
 	g.found = &Found{Kind: kind, Address: cu.Address, Multisig: sm.Multisig, Vault: sm.Vault, Treasury: t}
-	return s.setupFacts(ctx, sc, g, t, true)
+	if err := s.setupFacts(ctx, sc, g, t, true); err != nil {
+		return err
+	}
+	// The sample team has no spending limits.
+	zero := 0
+	none := "None"
+	v := 0.0
+	id, err := s.Store.AddDerived(ctx, sc, store.Derived{Name: "spending_limits", Label: "Spending limits on the treasury", Subject: t.Multisig,
+		SubjectLabel: "Your Squads", Unit: "count", Value: &v, Text: &none, Source: "declared", Formula: "the sample team has none", At: g.now})
+	if err != nil {
+		return err
+	}
+	g.setupIn.SpendingLimits, g.setupIDs["limits"] = &zero, id
+	return nil
 }
 
 func (s *Service) saveRaw(ctx context.Context, rs []chainread.Raw, recorded bool) string {
@@ -342,45 +407,67 @@ func (s *Service) setupFacts(ctx context.Context, sc store.Scope, g *gathered, t
 			Unit: unit, Value: &v, Text: text, Slot: t.Slot, At: at, ResponseHash: hash, JSONPath: name})
 	}
 	var err error
-	ids := &g.setupIDs
-	if ids.threshold, err = chain("threshold", "Signatures needed", float64(t.Threshold), "count", nil); err != nil {
+	ids := g.setupIDs
+	if ids["threshold"], err = chain("threshold", "Signatures needed", float64(t.Threshold), "count", nil); err != nil {
 		return err
 	}
-	if ids.signers, err = chain("signers", "Signers", float64(t.Signers), "count", nil); err != nil {
-		return err
-	}
-	members := len(t.Members)
-	if sample {
-		members = s.Sample.Members
-	}
-	if ids.members, err = chain("members", "Members", float64(members), "count", nil); err != nil {
+	if ids["signers"], err = chain("signers", "Members who can approve", float64(t.Signers), "count", nil); err != nil {
 		return err
 	}
 	lock := setup.Hours(t.TimeLock)
 	secs := float64(t.TimeLock)
 	if sample {
-		ids.timeLock, err = s.Store.AddDerived(ctx, sc, store.Derived{Name: "time_lock", Label: "Time lock", Subject: t.Multisig, SubjectLabel: "Your Squads",
+		ids["timelock"], err = s.Store.AddDerived(ctx, sc, store.Derived{Name: "time_lock", Label: "Time lock", Subject: t.Multisig, SubjectLabel: "Your Squads",
 			Unit: "seconds", Value: &secs, Text: &lock, Source: "declared", Formula: "the sample team's time lock", At: at})
 	} else {
-		ids.timeLock, err = chain("time_lock", "Time lock", secs, "seconds", &lock)
+		ids["timelock"], err = chain("time_lock", "Time lock", secs, "seconds", &lock)
 	}
 	if err != nil {
 		return err
 	}
+	who := "The signers together"
+	has := 0.0
 	if t.ConfigAuthority != nil {
+		who, has = "One settings key", 1
 		c := Short(*t.ConfigAuthority)
 		g.config = &c
 	}
-	g.setupIn = &setup.Input{Threshold: t.Threshold, Signers: t.Signers, Members: members, TimeLockSeconds: t.TimeLock, ConfigAuthority: t.ConfigAuthority != nil}
+	if ids["config"], err = chain("config_authority", "Who can change the signers", has, "count", &who); err != nil {
+		return err
+	}
+	g.setupIn = &setup.Input{Threshold: t.Threshold, Signers: t.Signers, TimeLockSeconds: t.TimeLock, ConfigAuthority: t.ConfigAuthority != nil}
 	return nil
+}
+
+// spendingLimits counts the spending limits on the main treasury and
+// stores the read; when Solana does not answer it stays not known.
+func (s *Service) spendingLimits(ctx context.Context, sc store.Scope, g *gathered, c vault.Caller, multisig string) {
+	n, body, err := SpendingLimits(ctx, c, multisig)
+	if err != nil {
+		log.Printf("check-up of %s: spending limits could not be read: %s", Short(multisig), clients.RedactText(err.Error()))
+		return
+	}
+	raw := chainread.Raw{Method: "getProgramAccounts", Body: body, At: g.now, Hash: hashOf(body)}
+	hash := s.saveRaw(ctx, []chainread.Raw{raw}, false)
+	v := float64(n)
+	text := "None"
+	if n > 0 {
+		text = strconv.Itoa(n)
+	}
+	id, err := s.Store.AddChain(ctx, sc, store.ChainFact{Name: "spending_limits", Label: "Spending limits on the treasury", Subject: multisig,
+		SubjectLabel: "Your Squads", Unit: "count", Value: &v, Text: &text, At: g.now, ResponseHash: hash, JSONPath: "result.length"})
+	if err != nil {
+		return
+	}
+	g.setupIn.SpendingLimits, g.setupIDs["limits"] = &n, id
 }
 
 // trim keeps the tokens a check-up prices when an address holds more than
 // MaxTokens: SOL and stablecoins first, then the largest amounts.
 func (s *Service) trim(g *gathered) int {
-	max := s.MaxTokens
-	if max <= 0 {
-		max = DefaultMaxTokens
+	limit := s.MaxTokens
+	if limit <= 0 {
+		limit = DefaultMaxTokens
 	}
 	var items []chainread.Balance
 	for _, b := range g.bals.Items {
@@ -388,18 +475,19 @@ func (s *Service) trim(g *gathered) int {
 			items = append(items, b)
 		}
 	}
-	if len(items) <= max {
+	g.bals.Items = items
+	if len(items) <= limit {
 		return 0
 	}
 	stable := map[string]bool{}
-	for _, m := range check.DefaultStables {
+	for _, m := range s.stables() {
 		stable[m] = true
 	}
 	rank := func(b chainread.Balance) int {
-		if b.Native || b.Mint == check.WSOL {
+		switch {
+		case b.Native || b.Mint == check.WSOL:
 			return 0
-		}
-		if stable[b.Mint] {
+		case stable[b.Mint]:
 			return 1
 		}
 		return 2
@@ -411,88 +499,109 @@ func (s *Service) trim(g *gathered) int {
 		}
 		return float64(items[i].Raw)/math.Pow10(items[i].Decimals) > float64(items[j].Raw)/math.Pow10(items[j].Decimals)
 	})
-	cut := len(items) - max
-	g.bals.Items = items[:max]
-	return cut
+	g.bals.Items = items[:limit]
+	return len(items) - limit
 }
 
 // spending finds the monthly spend: given with the check-up, the sample
-// team's own, or estimated from payments read on Solana.
-func (s *Service) spending(ctx context.Context, sc store.Scope, cu store.Checkup, g *gathered) error {
+// team's own, or what left the treasury in the last 90 days apart from
+// swaps, at today's prices.
+func (s *Service) spending(ctx context.Context, sc store.Scope, cu store.Checkup, g *gathered, pr *check.Priced) error {
+	declared := func(v float64, label, subject, subjectLabel, formula string) (int64, error) {
+		return s.Store.AddDerived(ctx, sc, store.Derived{Name: "monthly_burn_usd", Label: label, Subject: subject, SubjectLabel: subjectLabel,
+			Unit: "usd", Value: &v, Source: "declared", Formula: formula, At: g.now})
+	}
 	switch {
 	case cu.MonthlySpendUSD != nil:
 		v := *cu.MonthlySpendUSD
-		id, err := s.Store.AddDerived(ctx, sc, store.Derived{Name: "monthly_burn_usd", Label: "Monthly spending (given with the check-up)", Subject: "checkup",
-			SubjectLabel: "This check-up", Unit: "usd", Value: &v, Source: "declared", Formula: "given with the check-up", At: g.now})
+		id, err := declared(v, "Monthly spending (given with the check-up)", "checkup", "This check-up", "given with the check-up")
 		if err != nil {
 			return err
 		}
 		g.spendFrom, g.spendUSD, g.spendFact = "given", &v, id
+		return nil
 	case g.sample:
 		v := s.Sample.Story.Treasury.MonthlySpendUSD
-		id, err := s.Store.AddDerived(ctx, sc, store.Derived{Name: "monthly_burn_usd", Label: "Monthly spending (set by " + s.Sample.Story.Team.Name + ")", Subject: "policy",
-			SubjectLabel: "Their rules", Unit: "usd", Value: &v, Source: "declared", Formula: "set by the team", At: g.now})
+		id, err := declared(v, "Monthly spending (set by the example team)", "policy", "Their rules", "set by the example team")
 		if err != nil {
 			return err
 		}
 		g.spendFrom, g.spendUSD, g.spendFact = "team", &v, id
-	default:
-		stables := map[string]bool{}
-		for _, m := range s.Stables {
-			stables[m] = true
+		return nil
+	}
+	g.spendFrom = "none"
+	maxTx := s.SpendTx
+	if maxTx <= 0 {
+		maxTx = DefaultSpendTx
+	}
+	sp, err := EstimateSpend(ctx, s.RPC(), g.found.Vault, g.now, maxTx, func(read, of int) {
+		if read%10 == 0 || read == of {
+			s.step(ctx, cu.ID, StepPayments, map[string]any{"read": read, "of": of})
 		}
-		if len(stables) == 0 {
-			for _, m := range check.DefaultStables {
-				stables[m] = true
-			}
+	})
+	if err != nil {
+		// Spending is one part; the rest of the check-up still stands.
+		log.Printf("check-up %s of %s: payments could not be read: %s", cu.ID[:4], Short(cu.Address), clients.RedactText(err.Error()))
+		g.spendErr = true
+		return nil
+	}
+	g.spend = &sp
+	if g.noPrices {
+		return nil
+	}
+	prices := map[string]float64{}
+	for _, h := range pr.Measures {
+		if h.PriceUSD != nil {
+			prices[h.Mint] = *h.PriceUSD
 		}
-		maxTx := s.SpendTx
-		if maxTx <= 0 {
-			maxTx = DefaultSpendTx
+	}
+	v := sp.Value(prices)
+	g.valued = &v
+	if v.MonthlyUSD == nil {
+		return nil
+	}
+	for k, i := range v.Counted {
+		p := sp.Payments[i]
+		if err := s.Store.SaveRaw(ctx, "solana_rpc", "solana:getTransaction", "getTransaction", p.Hash, p.Body, g.now, false); err != nil {
+			return err
 		}
-		s.step(ctx, cu.ID, StepPayments, Steps[StepPayments], nil)
-		sp, err := EstimateSpend(ctx, s.RPC(), g.found.Vault, stables, g.now, maxTx, func(read, of int) {
-			if read%10 == 0 || read == of {
-				s.step(ctx, cu.ID, StepPayments, fmt.Sprintf("Reading payments from the last 90 days: %d of %d transactions.", read, of),
-					map[string]any{"read": read, "of": of})
-			}
-		})
-		if err != nil {
-			// Spending is one part; the rest of the check-up still stands.
-			log.Printf("check-up %s of %s: payments could not be read: %s", cu.ID[:4], Short(cu.Address), clients.RedactText(err.Error()))
-			g.spendFrom = "none"
-			return nil
-		}
-		g.spend = &sp
-		g.spendFrom = "none"
-		if sp.MonthlyUSD == nil {
-			return nil
-		}
-		var parents []int64
-		for _, p := range sp.Payments {
-			if err := s.Store.SaveRaw(ctx, "solana_rpc", "solana:getTransaction", "getTransaction", p.Hash, p.Body, g.now, false); err != nil {
-				return err
-			}
-			amt := p.Amount
-			sym := knownName(p.Mint)
-			id, err := s.Store.AddChain(ctx, sc, store.ChainFact{Name: "payment", Label: "Stablecoin payment out", Subject: p.Mint, SubjectLabel: sym,
-				Unit: "usd", Value: &amt, Slot: p.Slot, At: p.At, ResponseHash: p.Hash, JSONPath: "meta.postTokenBalances"})
-			if err != nil {
-				return err
-			}
-			parents = append(parents, id)
-		}
-		m := *sp.MonthlyUSD
-		id, err := s.Store.AddDerived(ctx, sc, store.Derived{Name: "monthly_burn_usd", Label: "Monthly spending (estimated)", Subject: g.found.Vault,
-			SubjectLabel: "Treasury", Unit: "usd", Value: &m, Formula: "stablecoin payments out ÷ days read × 30",
-			Worked:  fmt.Sprintf("%s ÷ %s days × 30 = %s", reading.Exact(sp.TotalUSD), strconv.FormatFloat(math.Round(sp.Days*10)/10, 'f', -1, 64), reading.Money(m)),
-			Parents: parents, At: g.now})
+		usd := v.USD[k]
+		id, err := s.Store.AddChain(ctx, sc, store.ChainFact{Name: "paid_out", Label: "Left the treasury: " + outWords(p.Out, pr.Labels),
+			Subject: g.found.Vault, SubjectLabel: "Treasury", Unit: "usd", Value: &usd, Slot: p.Slot, At: p.At, ResponseHash: p.Hash,
+			JSONPath: "meta.postTokenBalances"})
 		if err != nil {
 			return err
 		}
-		g.spendFrom, g.spendUSD, g.spendFact = "estimated", &m, id
+		g.paymentIDs = append(g.paymentIDs, id)
 	}
+	m := *v.MonthlyUSD
+	id, err := s.Store.AddDerived(ctx, sc, store.Derived{Name: "monthly_burn_usd", Label: "Monthly spending", Subject: g.found.Vault,
+		SubjectLabel: "Treasury", Unit: "usd", Value: &m,
+		Formula: "what left the treasury apart from swaps, at today's prices ÷ days read × 30",
+		Worked:  fmt.Sprintf("%s ÷ %s days × 30 = %s", reading.Exact(v.TotalUSD), strconv.FormatFloat(math.Round(sp.Days*10)/10, 'f', -1, 64), reading.Money(m)),
+		Parents: g.paymentIDs, At: g.now})
+	if err != nil {
+		return err
+	}
+	g.spendFrom, g.spendUSD, g.spendFact = "estimated", &m, id
 	return nil
+}
+
+// outWords names what one payment sent: "3,000 USDC and 2.5 SOL".
+func outWords(out map[string]float64, labels map[string]string) string {
+	var parts []string
+	for m, amt := range out {
+		sym := labels[m]
+		if sym == "" {
+			sym = knownName(m)
+		}
+		if sym == "" {
+			sym = Short(m)
+		}
+		parts = append(parts, reading.Display(amt, "tokens")+" "+sym)
+	}
+	sort.Strings(parts)
+	return joinAnd(parts)
 }
 
 // knownName names the tokens everyone holds when CoinGecko is not asked.
@@ -508,18 +617,24 @@ func knownName(mint string) string {
 	return ""
 }
 
-// largestMint is the most valuable token that is not a stablecoin.
-func largestMint(p *check.Priced) string {
-	best, top := "", -1.0
+// topByValue is the n most valuable tokens.
+func topByValue(p *check.Priced, n int) []string {
+	type kv struct {
+		mint string
+		v    float64
+	}
+	var xs []kv
 	for _, h := range p.Measures {
-		if p.Stable[h.Mint] || h.ValueUSD == nil {
-			continue
-		}
-		if *h.ValueUSD > top {
-			best, top = h.Mint, *h.ValueUSD
+		if h.ValueUSD != nil {
+			xs = append(xs, kv{h.Mint, *h.ValueUSD})
 		}
 	}
-	return best
+	sort.SliceStable(xs, func(i, j int) bool { return xs[i].v > xs[j].v })
+	var out []string
+	for i := 0; i < len(xs) && i < n; i++ {
+		out = append(out, xs[i].mint)
+	}
+	return out
 }
 
 // held turns the story's whole-token holdings into the chain's balances.
@@ -542,44 +657,136 @@ func starter(metric string) float64 {
 	return 0
 }
 
-// ---- the report ----
+// maxProposalUSD caps the fix's sale: the sample team's own cap, else the
+// station's default for a team that has set none.
+func (s *Service) maxProposalUSD(g *gathered) float64 {
+	if g.sample && s.Sample.Story.Team.MaxProposalUSD > 0 {
+		return s.Sample.Story.Team.MaxProposalUSD
+	}
+	return station.DefaultMaxProposalUSD
+}
 
-func (s *Service) report(ctx context.Context, sc store.Scope, g *gathered, pr *check.Priced, in measures.Inputs, notRead int) (*Report, error) {
-	f := g.found
+// Parse is ParseAddress returning the canonical form.
+func Parse(s string) (string, error) {
+	k, err := ParseAddress(s)
+	if err != nil {
+		return "", err
+	}
+	return k.String(), nil
+}
+
+func hashOf(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}
+
+// ---- the report, part by part ----
+
+type builder struct {
+	s       *Service
+	sc      store.Scope
+	g       *gathered
+	pr      *check.Priced
+	in      measures.Inputs
+	notRead int
+	r       *Report
+	limits  struct{ largest, runway float64 }
+	largest *measures.Holding
+}
+
+func (b *builder) derive(metric string, res measures.Result) (int64, error) {
+	if res.Value == nil {
+		return 0, nil
+	}
+	label := reading.MetricLabel(metric)
+	return b.s.Store.AddDerived(context.Background(), b.sc, store.Derived{Name: metric, Label: label, Subject: res.Subject, SubjectLabel: res.Subject,
+		Unit: res.Unit, Value: res.Value, Formula: res.Formula, Worked: res.Worked, Parents: res.FactIDs, At: b.g.now})
+}
+
+// start writes everything but the runway and the fix: the address, the
+// money and the signing setup (graded for the treasury's size).
+func (b *builder) start() (*Report, error) {
+	g, f := b.g, b.g.found
+	b.limits.largest, b.limits.runway = starter("largest_position_share"), starter("runway_months")
 	r := &Report{Version: 1, Address: f.Address, Short: Short(f.Address), Kind: f.Kind, KindWords: kindWords(f.Kind), Vault: f.Vault,
-		AsOf: g.now, AsOfWords: g.now.Format("2 January 2006, 15:04") + " UTC", Replays: []any{}}
+		VaultShort: Short(f.Vault), AsOf: g.now, AsOfWords: g.now.Format("2 Jan 2006, 15:04") + " UTC", MarketDays: MarketDays(),
+		Sources: []string{"Balances and signers from Solana"}}
 	if f.Kind != KindWallet {
 		ms := f.Multisig
 		idx := int(f.VaultIndex)
 		r.Multisig, r.VaultIndex = &ms, &idx
 	}
 	if g.sample {
-		r.Sample, r.Name = true, s.Sample.Story.Team.Name
-		b := s.Sample.Story.Team.SampleBanner
-		r.Banner = &b
+		r.Sample = true
+		bn := b.s.Sample.Story.Team.SampleBanner
+		r.Banner = &bn
 	}
-	limits := MoneyLimit{LargestShare: starter("largest_position_share"), StableShare: starter("stable_share"), RunwayMonths: starter("runway_months")}
-	derive := func(metric string, res measures.Result) (int64, error) {
-		if res.Value == nil {
-			return 0, nil
-		}
-		m, _ := measures.Find(metric)
-		return s.Store.AddDerived(ctx, sc, store.Derived{Name: metric, Label: m.Label, Subject: res.Subject, SubjectLabel: res.Subject,
-			Unit: res.Unit, Value: res.Value, Formula: res.Formula, Worked: res.Worked, Parents: res.FactIDs, At: g.now})
+	b.r = r
+	if err := b.money(); err != nil {
+		return nil, err
 	}
-	var problems []Problem
-	where := holder(f.Kind)
+	if err := b.signing(); err != nil {
+		return nil, err
+	}
+	r.Runway = Runway{ScaleMonths: 18, Minimum: limitFig(b.limits.runway, "months"), LeftOut: []string{}}
+	r.Fix = Fix{Path: []string{}}
+	r.Done = []string{"signing", "money"}
+	b.parts()
+	return r, nil
+}
 
-	// Money.
-	mo := Money{PricesKnown: !g.noPrices && pr.Vault.TotalUSD != nil, Holdings: []Holding{}, Unpriced: []string{}, Notes: []string{}, Limits: limits}
-	byMint := map[string]int{}
+func (b *builder) money() error {
+	g, pr, r := b.g, b.pr, b.r
+	where := holder(g.found.Kind)
+	mo := Money{PricesKnown: !g.noPrices && pr.Vault.TotalUSD != nil, Holdings: []Holding{}, Unpriced: []string{}, CouldNotCheck: []string{},
+		Limit: limitFig(b.limits.largest, "share")}
+	if !g.noPrices {
+		for _, h := range pr.Holdings {
+			if h.ValueUSD == nil {
+				mo.Unpriced = append(mo.Unpriced, h.Symbol)
+			}
+		}
+	}
+	mo.Partial = mo.PricesKnown && len(mo.Unpriced) > 0
+
+	// The largest token that is not a stablecoin, against the 40% line.
+	if mo.PricesKnown {
+		lg := measures.Compute("largest_position_share", nil, b.in)
+		id, err := b.derive("largest_position_share", lg)
+		if err != nil {
+			return err
+		}
+		if lg.Value != nil && lg.Subject != "" {
+			for i := range b.in.Holdings {
+				h := &b.in.Holdings[i]
+				if h.Symbol == lg.Subject && !pr.Stable[h.Mint] {
+					b.largest = h
+				}
+			}
+			if b.largest != nil {
+				mo.Largest = &Largest{Symbol: lg.Subject, Mint: b.largest.Mint, Share: fig(*lg.Value, "share", append([]int64{id}, lg.FactIDs...)...),
+					Limit: limitFig(b.limits.largest, "share"), Above: *lg.Value > b.limits.largest}
+				mo.Exit = b.exit()
+			}
+		}
+		sum, ids := 0.0, []int64{}
+		for _, h := range pr.Holdings {
+			if h.Stable && h.ValueUSD != nil {
+				sum += *h.ValueUSD
+				ids = append(ids, h.ValueFact)
+			}
+		}
+		mo.Stables = fig(sum, "usd", ids...)
+	}
+
+	// The token table.
 	for _, h := range pr.Holdings {
-		hd := Holding{Mint: h.Mint, Symbol: h.Symbol, Name: h.Name, Stable: h.Stable, Amount: *fig(h.Amount, "tokens", h.AmountFact), Flag: h.Flag, FlagSentence: h.FlagSentence}
 		t := pr.By[h.Mint]
-		if t.A != nil {
+		hd := Holding{Mint: h.Mint, Symbol: h.Symbol, Name: h.Name, Stable: h.Stable, Amount: fig(h.Amount, "tokens", h.AmountFact), Flag: h.Flag}
+		if t != nil && t.A != nil {
 			hd.PricePools = fig(*t.A, "usd", h.PriceAFact)
 		}
-		if t.B != nil {
+		if t != nil && t.B != nil {
 			hd.PriceMarket = fig(*t.B, "usd", h.PriceBFact)
 		}
 		if h.PriceUSD != nil {
@@ -587,175 +794,142 @@ func (s *Service) report(ctx context.Context, sc store.Scope, g *gathered, pr *c
 		}
 		if h.ValueUSD != nil {
 			hd.Value = fig(*h.ValueUSD, "usd", h.ValueFact)
-		} else if !g.noPrices {
-			mo.Unpriced = append(mo.Unpriced, h.Symbol)
 		}
 		if h.Share != nil {
 			hd.Share = fig(*h.Share, "share", h.ValueFact, pr.TotalFact)
 		}
-		if g.noPrices {
-			hd.Flag, hd.FlagSentence = "unpriced", ""
+		switch {
+		case g.noPrices:
+			hd.Flag = "unpriced"
+		case h.ValueUSD == nil:
+			hd.Note = "No price from CoinGecko. Left out of the total"
+		case mo.Largest != nil && mo.Largest.Above && h.Mint == mo.Largest.Mint:
+			hd.Note = fmt.Sprintf("Over the %s Mandate suggests", mo.Limit.Display)
+		case h.FlagSentence != "":
+			hd.Note = strings.TrimSuffix(h.FlagSentence, ".")
 		}
-		byMint[h.Mint] = len(mo.Holdings)
+		if h.ValueUSD != nil {
+			res := measures.Compute("days_to_exit", measures.Params{"mint": h.Mint}, b.in)
+			if res.Value != nil {
+				id, err := b.derive("days_to_exit", res)
+				if err != nil {
+					return err
+				}
+				hd.DaysToSell = fig(*res.Value, "days", append([]int64{id}, res.FactIDs...)...)
+				hd.DaysToSell.Display = daysWords(*res.Value)
+			}
+		}
 		mo.Holdings = append(mo.Holdings, hd)
 	}
-	// Largest first, by value when known, else as read.
 	sort.SliceStable(mo.Holdings, func(i, j int) bool {
-		a, b := mo.Holdings[i].Value, mo.Holdings[j].Value
+		a, c := mo.Holdings[i].Value, mo.Holdings[j].Value
 		switch {
-		case a != nil && b != nil:
-			return *a.Value > *b.Value
+		case a != nil && c != nil:
+			return *a.Value > *c.Value
 		case a != nil:
 			return true
 		}
 		return false
 	})
-	if notRead > 0 {
-		left := fmt.Sprintf("%d are left out", notRead)
-		if notRead == 1 {
+	if b.notRead > 0 {
+		left := fmt.Sprintf("%d are left out", b.notRead)
+		if b.notRead == 1 {
 			left = "1 is left out"
 		}
-		mo.NotRead = &NotRead{Tokens: notRead, Sentence: fmt.Sprintf("Mandate read the %d largest of the %d tokens %s holds; %s.",
-			len(mo.Holdings), len(mo.Holdings)+notRead, where, left)}
+		mo.NotRead = &NotRead{Tokens: b.notRead, Sentence: fmt.Sprintf("Mandate read the %d largest of the %d tokens %s holds; %s.",
+			len(mo.Holdings), len(mo.Holdings)+b.notRead, where, left)}
 	}
+
+	// Grade, line and what it says.
+	unpricedWords := joinAnd(mo.Unpriced)
 	switch {
 	case len(mo.Holdings) == 0:
-		mo.Sentence = capFirst(where) + " holds no tokens and no SOL."
+		mo.Grade, mo.Line = GradeGood, capFirst(where)+" holds no tokens and no SOL"
 	case !mo.PricesKnown:
-		mo.Sentence = SentenceNoPrices
+		mo.Grade, mo.Line, mo.Say = GradeUnknown, SentenceNoPrices, "The amounts held are listed without dollar values."
+		mo.CouldNotCheck = append(mo.CouldNotCheck, "The value of each token: "+lowerFirst(SentenceNoPrices))
 	default:
 		mo.Total = fig(*pr.Vault.TotalUSD, "usd", pr.TotalFact)
-		mo.Sentence = fmt.Sprintf("%s holds %s.", capFirst(where), mo.Total.Display)
-		if len(mo.Unpriced) > 0 {
-			mo.Notes = append(mo.Notes, fmt.Sprintf("%s %s no price, so %s left out of the total.", joinAnd(mo.Unpriced),
-				map[bool]string{true: "has", false: "have"}[len(mo.Unpriced) == 1], map[bool]string{true: "it is", false: "they are"}[len(mo.Unpriced) == 1]))
+		mo.TotalWords = "in " + where
+		if mo.Partial {
+			mo.TotalWords = "of what could be priced; " + unpricedWords + " left out"
 		}
-	}
-	if mo.PricesKnown {
-		lg := measures.Compute("largest_position_share", nil, in)
-		if id, err := derive("largest_position_share", lg); err != nil {
-			return nil, err
-		} else if lg.Value != nil && lg.Subject != "" {
-			mint := ""
-			for _, h := range pr.Measures {
-				if h.Symbol == lg.Subject && !pr.Stable[h.Mint] {
-					mint = h.Mint
-				}
-			}
-			l := &Largest{Symbol: lg.Subject, Mint: mint, Share: fig(*lg.Value, "share", append([]int64{id}, lg.FactIDs...)...),
-				Limit: limitFig(limits.LargestShare, "share"), Above: *lg.Value > limits.LargestShare}
-			l.Sentence = fmt.Sprintf("%s is %s of %s. Mandate suggests no more than %s in one token.", l.Symbol, l.Share.Display, where, limitPercent(limits.LargestShare))
-			mo.Largest = l
-			if l.Above {
-				problems = append(problems, Problem{Key: "largest", Part: "money", FactIDs: l.Share.FactIDs,
-					Words: fmt.Sprintf("%s in one token (%s), above the suggested %s limit", l.Share.Display, l.Symbol, limitPercent(limits.LargestShare))})
-			}
-			mo.Exit = s.exit(ctx, sc, g, pr, in, mint)
-		} else if lg.Reason != "" {
-			mo.Notes = append(mo.Notes, lg.Reason)
-		}
-		ss := measures.Compute("stable_share", nil, in)
-		if id, err := derive("stable_share", ss); err != nil {
-			return nil, err
-		} else if ss.Value != nil {
-			st := &Stables{Share: fig(*ss.Value, "share", append([]int64{id}, ss.FactIDs...)...), Limit: limitFig(limits.StableShare, "share"),
-				Below: *ss.Value < limits.StableShare}
-			sum, ids := 0.0, []int64{}
-			for _, h := range pr.Holdings {
-				if h.Stable && h.ValueUSD != nil {
-					sum += *h.ValueUSD
-					ids = append(ids, h.ValueFact)
-				}
-			}
-			st.Value = fig(sum, "usd", ids...)
-			if sum == 0 {
-				st.Sentence = fmt.Sprintf("%s holds no stablecoins. Mandate suggests at least %s in stablecoins.", capFirst(where), limitPercent(limits.StableShare))
+		suggest := fmt.Sprintf("Mandate suggests no token above %s of %s.", mo.Limit.Display, where)
+		if l := mo.Largest; l == nil {
+			mo.Grade, mo.Line, mo.Say = GradeGood, "Everything is in stablecoins", suggest
+		} else {
+			if mo.Partial {
+				mo.Line = fmt.Sprintf("%s of what could be priced is in one token, %s", l.Share.Display, l.Symbol)
 			} else {
-				st.Sentence = fmt.Sprintf("Stablecoins are %s of %s (%s). Mandate suggests at least %s.", st.Share.Display, where, st.Value.Display, limitPercent(limits.StableShare))
+				mo.Line = fmt.Sprintf("%s is in one token, %s", l.Share.Display, l.Symbol)
 			}
-			mo.Stablecoins = st
-			if st.Below {
-				problems = append(problems, Problem{Key: "stablecoins", Part: "money", FactIDs: st.Share.FactIDs,
-					Words: fmt.Sprintf("stablecoins %s of %s, below the suggested %s", st.Share.Display, where, limitPercent(limits.StableShare))})
+			mo.Say = suggest
+			if mo.Partial {
+				pron := "them"
+				if len(mo.Unpriced) == 1 {
+					pron = "it"
+				}
+				mo.Say = fmt.Sprintf("%s could not be priced, so the shares leave %s out. ", unpricedWords, pron) + suggest
+			}
+			if mo.Exit != nil && mo.Exit.PriceMove != nil {
+				mo.Say += fmt.Sprintf(" Selling a quarter of the %s would move its price %s.", l.Symbol, mo.Exit.PriceMove.Display)
+			} else if mo.Exit != nil {
+				mo.CouldNotCheck = append(mo.CouldNotCheck, fmt.Sprintf("How far a sale would move the %s price: no pool depth was returned at %s UTC. Mandate does not guess it.",
+					l.Symbol, g.now.Format("15:04")))
+			}
+			mo.Grade = GradeGood
+			if l.Above {
+				mo.Grade = GradeWork
 			}
 		}
-	}
-
-	// Setup (Squads only): graded for the treasury's size when known.
-	if g.setupIn != nil {
-		in := *g.setupIn
-		if mo.PricesKnown {
-			v := *pr.Vault.TotalUSD
-			in.TreasuryUSD = &v
+		if mo.Partial && mo.Grade == GradeGood {
+			mo.Grade = GradeUnknown
 		}
-		gr := setup.Check(in)
-		ids := g.setupIDs
-		lock := float64(in.TimeLockSeconds)
-		tl := Figure{Value: &lock, Unit: "seconds", Display: setup.Hours(in.TimeLockSeconds), FactIDs: nonZero([]int64{ids.timeLock})}
-		r.Setup = &Setup{Grade: gr, Summary: gr.Summary(), Threshold: *fig(float64(in.Threshold), "count", ids.threshold),
-			Signers: *fig(float64(in.Signers), "count", ids.signers), Members: *fig(float64(in.Members), "count", ids.members),
-			TimeLock: tl, ConfigAuthority: g.config}
-		if gr.Below > 0 {
-			setupProblem := Problem{Key: "setup", Part: "setup", Words: "signing below the security standard",
-				FactIDs: nonZero([]int64{ids.threshold, ids.signers, ids.timeLock, pr.TotalFact})}
-			problems = append([]Problem{setupProblem}, problems...)
-		}
-	}
-
-	// Runway.
-	r.Runway = s.runway(ctx, g, pr, in, limits, derive, &problems)
-	r.Money = mo
-	r.Headline = headline(problems)
-	r.Sources = []string{"Balances, members and payments read from Solana."}
-	if mo.PricesKnown {
 		r.Sources = append([]string{"Data by CoinGecko API"}, r.Sources...)
 	}
-	return r, nil
+	r.Money = mo
+	return nil
 }
 
 // exit works out how far selling a quarter of the largest token would move
 // its price in its deepest pool.
-func (s *Service) exit(ctx context.Context, sc store.Scope, g *gathered, pr *check.Priced, in measures.Inputs, mint string) *Exit {
-	var h *measures.Holding
-	for i := range in.Holdings {
-		if in.Holdings[i].Mint == mint {
-			h = &in.Holdings[i]
-		}
-	}
+func (b *builder) exit() *Exit {
+	h := b.largest
 	if h == nil || h.PriceUSD == nil || h.ValueUSD == nil {
 		return nil
 	}
-	e := &Exit{Symbol: h.Symbol, Mint: mint}
+	e := &Exit{Symbol: h.Symbol, Mint: h.Mint}
 	qty := h.Amount / 4
 	e.SellAmount = fig(qty, "tokens", h.FactIDs...)
 	sellUSD := *h.ValueUSD / 4
 	e.SellValue = fig(sellUSD, "usd", h.FactIDs...)
 	e.SellValue.Display = "about " + reading.Money(about(sellUSD))
 	var best *measures.Pool
-	for i := range in.Pools {
-		p := &in.Pools[i]
-		if p.Mint == mint && p.ReserveUSD > 0 && (best == nil || p.ReserveUSD > best.ReserveUSD) {
+	for i := range b.in.Pools {
+		p := &b.in.Pools[i]
+		if p.Mint == h.Mint && p.ReserveUSD > 0 && (best == nil || p.ReserveUSD > best.ReserveUSD) {
 			best = p
 		}
 	}
 	if best == nil {
-		e.Sentence = fmt.Sprintf("No pool for %s was found, so how far a sale would move its price is not known.", h.Symbol)
+		e.Sentence = fmt.Sprintf("No pool for %s was found, so how far a sale would move its price could not be checked.", h.Symbol)
 		return e
 	}
 	move, ok := sizing.PriceMove(sizing.Pool{Address: best.Address, DepthUSD: best.ReserveUSD, FeeRate: 0.0025}, *h.PriceUSD, qty)
 	if !ok {
-		e.Sentence = fmt.Sprintf("How far a sale of %s would move its price is not known.", h.Symbol)
+		e.Sentence = fmt.Sprintf("How far a sale of %s would move its price could not be checked.", h.Symbol)
 		return e
 	}
 	parents := append(append([]int64{}, best.FactIDs...), h.FactIDs...)
-	id, err := s.Store.AddDerived(ctx, sc, store.Derived{Name: "price_move_quarter", Label: "Price move from selling a quarter of " + h.Symbol, Subject: mint,
-		SubjectLabel: h.Symbol, Unit: "percent", Value: &move, Formula: "1 − (half the pool's depth ÷ (half its depth + a quarter of the holding))², deepest pool, 0.25% fee",
-		Worked: fmt.Sprintf("selling %s %s (%s) into a pool %s deep moves the price %s", reading.Display(qty, "tokens"), h.Symbol, reading.Money(sellUSD),
-			reading.Money(best.ReserveUSD), reading.Percent(move)), Parents: parents, At: g.now})
+	id, err := b.s.Store.AddDerived(context.Background(), b.sc, store.Derived{Name: "price_move_quarter", Label: "Price move from selling a quarter of the " + h.Symbol,
+		Subject: h.Mint, SubjectLabel: h.Symbol, Unit: "percent", Value: &move,
+		Formula: "how far the price falls in its deepest pool (half its depth on each side, constant product, after a 0.25% fee)",
+		Worked: fmt.Sprintf("Selling %s %s (about %s) against %s of pool depth", reading.Display(qty, "tokens"), h.Symbol, reading.Money(about(sellUSD)),
+			reading.Money(best.ReserveUSD)), Parents: parents, At: b.g.now})
 	if err != nil {
 		return e
 	}
-	e.Known, e.Pool = true, best.Address
+	e.Pool = best.Address
 	e.PriceMove = fig(move, "percent", append([]int64{id}, parents...)...)
 	e.PriceMove.Display = "about " + aboutPercent(move)
 	e.PoolDepth = fig(best.ReserveUSD, "usd", best.FactIDs...)
@@ -764,48 +938,127 @@ func (s *Service) exit(ctx context.Context, sc store.Scope, g *gathered, pr *che
 	return e
 }
 
-func (s *Service) runway(ctx context.Context, g *gathered, pr *check.Priced, in measures.Inputs, limits MoneyLimit,
-	derive func(string, measures.Result) (int64, error), problems *[]Problem) Runway {
-	rw := Runway{SpendFrom: g.spendFrom, Minimum: limitFig(limits.RunwayMonths, "months")}
+func (b *builder) signing() error {
+	g := b.g
+	if g.setupIn == nil {
+		return nil
+	}
+	ctx := context.Background()
+	in := *g.setupIn
+	if b.r.Money.PricesKnown {
+		v := *b.pr.Vault.TotalUSD
+		in.TreasuryUSD = &v
+	}
+	gr := setup.Check(in)
+	ids := g.setupIDs
+	facts := map[string][]int64{
+		"threshold": nonZero([]int64{ids["threshold"], ids["signers"]}),
+		"timelock":  nonZero([]int64{ids["timelock"]}),
+		"config":    nonZero([]int64{ids["config"]}),
+		"limits":    nonZero([]int64{ids["limits"]}),
+	}
+	rowFormula := func(key string) string {
+		for _, r := range gr.Rows {
+			if r.Key == key {
+				return r.Formula
+			}
+		}
+		return ""
+	}
+	spare := float64(in.Signers - in.Threshold)
+	id, err := b.s.Store.AddDerived(ctx, b.sc, store.Derived{Name: "spare_signers", Label: "Spare signers", Subject: g.found.Multisig, SubjectLabel: "Your Squads",
+		Unit: "count", Value: &spare, Formula: rowFormula("spare"), Parents: facts["threshold"], At: g.now})
+	if err != nil {
+		return err
+	}
+	facts["spare"] = []int64{id}
+	want := fmt.Sprintf("At least %d of %d", gr.Tier.MinThreshold, gr.Tier.MinSigners)
+	id, err = b.s.Store.AddDerived(ctx, b.sc, store.Derived{Name: "standard", Label: "What the standard asks", Subject: setup.SourceURL, SubjectLabel: setup.SourceName,
+		Text: &want, Source: "declared",
+		Formula: fmt.Sprintf("%s, Squads page (%s): %s for %s; never 1 of N.", setup.SourceName, setup.SourceURL, lowerFirst(want), gr.Tier.Name), At: g.now})
+	if err != nil {
+		return err
+	}
+	facts["std"] = []int64{id}
+	if gr.Drift != "" {
+		drift := "2 of 5, no time lock"
+		id, err = b.s.Store.AddDerived(ctx, b.sc, store.Derived{Name: "drift", Label: "Drift's setup", Subject: setup.DriftURL, SubjectLabel: setup.DriftName,
+			Text: &drift, Source: "declared", Formula: fmt.Sprintf("As reported by %s after the loss on 1 April 2026 (%s).", setup.DriftName, setup.DriftURL), At: g.now})
+		if err != nil {
+			return err
+		}
+		facts["drift"] = []int64{id}
+	}
+	b.r.Signing = &Signing{Grade: gr, Facts: facts, ConfigAuthority: g.config, Retry: in.SpendingLimits == nil}
+	b.r.Sources = append(b.r.Sources, "Signing graded against the "+setup.SourceName)
+	return nil
+}
+
+func (b *builder) runway() error {
+	g, pr := b.g, b.pr
+	rw := &b.r.Runway
+	rw.SpendFrom = g.spendFrom
+	where := holder(g.found.Kind)
 	if g.spend != nil {
 		rw.Payments, rw.TransactionsRead, rw.Days = len(g.spend.Payments), g.spend.Read, int(math.Round(g.spend.Days))
-	}
-	switch g.spendFrom {
-	case "given":
-		rw.SpendSentence = "At the monthly spending you gave."
-	case "team":
-		rw.SpendSentence = fmt.Sprintf("At the monthly spending %s set.", s.Sample.Story.Team.Name)
-	case "estimated":
-		period := "the last 90 days"
-		if g.spend.Capped {
-			period = fmt.Sprintf("the last %s (the %d most recent transactions)", plural(rw.Days, "day", "days"), rw.TransactionsRead)
+		if g.valued != nil {
+			rw.Payments = len(g.valued.Counted)
+			for _, m := range g.valued.LeftOut {
+				sym := pr.Labels[m]
+				if sym == "" {
+					sym = knownName(m)
+				}
+				if sym == "" {
+					sym = Short(m)
+				}
+				rw.LeftOut = append(rw.LeftOut, sym)
+			}
 		}
-		rw.SpendSentence = fmt.Sprintf("Monthly spending is estimated from %s of stablecoins out of %s in %s.",
-			plural(rw.Payments, "payment", "payments"), holder(g.found.Kind), period)
 	}
 	if g.spendUSD != nil {
 		rw.MonthlySpend = fig(*g.spendUSD, "usd", g.spendFact)
 	}
-	if g.spendUSD == nil {
-		if g.spend != nil {
-			rw.Sentence = fmt.Sprintf("Runway is not known: no stablecoin payments left %s in the last 90 days. Give a monthly spend to work it out.", holder(g.found.Kind))
-		} else {
-			rw.Sentence = "Runway is not known: payments could not be read on Solana just now. Give a monthly spend to work it out."
+	var how string
+	switch g.spendFrom {
+	case "given":
+		how = "the spending you gave"
+	case "team":
+		how = "the spending the example team set"
+	case "estimated":
+		how = "the average that left " + where + " over the last 90 days, apart from swaps"
+		period := "over the last 90 days"
+		if g.spend.Capped {
+			how = fmt.Sprintf("the average that left %s over the last %s, apart from swaps", where, plural(rw.Days, "day", "days"))
+			period = fmt.Sprintf("over the last %s (its %d most recent transactions)", plural(rw.Days, "day", "days"), rw.TransactionsRead)
 		}
-		return rw
-	}
-	if g.noPrices || pr.Vault.TotalUSD == nil {
-		rw.Sentence = "Runway is not known: " + lowerFirst(SentenceNoPrices)
-		return rw
-	}
-	res := measures.Compute("runway_months", nil, in)
-	id, err := derive("runway_months", res)
-	if err != nil || res.Value == nil {
-		rw.Sentence = "Runway is not known: " + lowerFirst(res.Reason)
-		if res.Reason == "" {
-			rw.Sentence = "Runway is not known."
+		rw.Note = fmt.Sprintf("Spending is the average that left %s each month %s, read from Solana and valued at today's prices. Swaps between tokens are not counted as spending.", where, period)
+		if len(rw.LeftOut) > 0 {
+			pron := "them"
+			if len(rw.LeftOut) == 1 {
+				pron = "it"
+			}
+			rw.Note += fmt.Sprintf(" %s %s no price today, so what was paid in %s is left out.", joinAnd(rw.LeftOut), verb(len(rw.LeftOut), "has", "have"), pron)
 		}
-		return rw
+	}
+	unknown := func(say string, retry bool) error {
+		rw.Grade, rw.Line, rw.Say, rw.Retry = GradeUnknown, "Runway could not be checked", say, retry
+		return nil
+	}
+	switch {
+	case g.noPrices:
+		return unknown(SentenceNoPrices, g.priceErr)
+	case g.spendErr:
+		return unknown("What left "+where+" could not be read on Solana just now.", true)
+	case g.spendUSD == nil:
+		return unknown(fmt.Sprintf("Nothing left %s in the last 90 days apart from swaps, so there is no spending to divide by. Give a monthly spend to work it out.", where), false)
+	}
+	res := measures.Compute("runway_months", nil, b.in)
+	id, err := b.derive("runway_months", res)
+	if err != nil {
+		return err
+	}
+	if res.Value == nil {
+		return unknown(capFirst(strings.TrimPrefix(res.Reason, "Could not check: ")), false)
 	}
 	sum, ids := 0.0, []int64{}
 	for _, h := range pr.Holdings {
@@ -817,38 +1070,132 @@ func (s *Service) runway(ctx context.Context, g *gathered, pr *check.Priced, in 
 	rw.Known = true
 	rw.Months = fig(*res.Value, "months", append([]int64{id}, res.FactIDs...)...)
 	rw.Stablecoins = fig(sum, "usd", ids...)
-	rw.Below = *res.Value < limits.RunwayMonths
-	rw.Sentence = fmt.Sprintf("Stablecoins cover %s at %s a month.", rw.Months.Display, rw.MonthlySpend.Display)
-	if sum == 0 {
-		rw.Sentence = fmt.Sprintf("%s holds no stablecoins, so they cover 0 months at %s a month.", capFirst(holder(g.found.Kind)), rw.MonthlySpend.Display)
+	rw.Grade = GradeGood
+	rw.Line = "Stablecoins cover " + rw.Months.Display
+	rw.Say = fmt.Sprintf("At %s a month, %s.", rw.MonthlySpend.Display, how)
+	if *res.Value < b.limits.runway {
+		rw.Grade = GradeWork
+		rw.Say += fmt.Sprintf(" Mandate suggests at least %s.", rw.Minimum.Display)
 	}
-	if rw.Below {
-		rw.Sentence += fmt.Sprintf(" Mandate suggests at least %s.", reading.Value(limits.RunwayMonths, "months"))
-		*problems = append(*problems, Problem{Key: "runway", Part: "runway", FactIDs: rw.Months.FactIDs,
-			Words: fmt.Sprintf("stablecoins cover %s, below the suggested %s", rw.Months.Display, reading.Value(limits.RunwayMonths, "months"))})
-	}
-	return rw
+	return nil
 }
 
-// limitFig is a limit as the report prints it: "40%", "9 months".
-func limitFig(v float64, unit string) *Figure {
-	f := fig(v, unit)
-	f.Display = reading.Value(v, unit)
-	return f
+// finish writes the fix and the four lines.
+func (b *builder) finish() {
+	b.fix()
+	b.r.Done = append(b.r.Done, "days", "fix")
+	b.parts()
 }
 
-func lowerFirst(s string) string {
-	if s == "" {
-		return s
+// fix sizes the sale that brings the largest token back inside the
+// suggested limit, in code from pool depth, as the agent would.
+func (b *builder) fix() {
+	g, r := b.g, b.r
+	fx := Fix{Limit: limitFig(b.limits.largest, "share"), Path: []string{}}
+	none := func(sentence string) {
+		fx.Status, fx.StatusWords, fx.Sentence = "none", "No fix", sentence
+		r.Fix = fx
 	}
-	return strings.ToLower(s[:1]) + s[1:]
-}
-
-// Parse is ParseAddress returning the canonical form.
-func Parse(s string) (string, error) {
-	k, err := ParseAddress(s)
+	l := r.Money.Largest
+	switch {
+	case !r.Money.PricesKnown:
+		none("A fix is worked out from prices, which could not be read right now.")
+		return
+	case l == nil || !l.Above:
+		fx.Status, fx.StatusWords = "not_needed", "Nothing to fix"
+		fx.Sentence = fmt.Sprintf("No token is above the %s Mandate suggests, so there is nothing to sell.", fx.Limit.Display)
+		r.Fix = fx
+		return
+	}
+	fx.Fixes = l.Share
+	line := store.Line{Metric: "largest_position_share", Op: "lte", Threshold: b.limits.largest}
+	res := station.Size(line, store.Policy{StableMints: b.s.stables()}, b.in, sizing.Caps{MaxUSD: b.s.maxProposalUSD(g)})
+	var plan *sizing.Plan
+	for i := range res.Plans {
+		if res.Plans[i].WithinCaps {
+			plan = &res.Plans[i]
+			break
+		}
+	}
+	if res.NoPlan || plan == nil {
+		why := capFirst(res.Reason)
+		if why == "" {
+			why = "No sale fits inside the limits on pool depth and a day's trading."
+		}
+		none(why)
+		return
+	}
+	min := story.MinReceived(plan.ExpectedOut, filing.DefaultSlippageBps)
+	fx.Title = filing.SwapTitle(plan.SellAmount, plan.SellSymbol, plan.BuySymbol, &min)
+	sell := plan.SellAmount
+	id, err := b.s.Store.AddDerived(context.Background(), b.sc, store.Derived{Name: "fix_sell", Label: "The fix: " + fx.Title, Subject: plan.SellMint,
+		SubjectLabel: plan.SellSymbol, Unit: "tokens", Value: &sell,
+		Formula: "the smallest sale that brings the token back inside the limit, within the caps on pool depth and a day's trading",
+		Worked:  plan.Sentence, Parents: plan.FactIDs, At: g.now})
 	if err != nil {
-		return "", err
+		none("The fix could not be worked out just now.")
+		return
 	}
-	return k.String(), nil
+	ids := append([]int64{id}, plan.FactIDs...)
+	fx.SellSymbol, fx.BuySymbol = plan.SellSymbol, plan.BuySymbol
+	fx.SellAmount = fig(plan.SellAmount, "tokens", ids...)
+	fx.MinReceived = fig(min, "tokens", ids...)
+	fx.Worth = fig(plan.SellUSD, "usd", ids...)
+	fx.Worth.Display = "about " + reading.Money(about(plan.SellUSD))
+	fx.Step, fx.Steps = plan.Step, plan.Steps
+	if plan.ReadingAfter != nil {
+		fx.After = fig(*plan.ReadingAfter, "share", ids...)
+	}
+	where := holder(g.found.Kind)
+	fx.Sentence = "Worth " + fx.Worth.Display + "."
+	if fx.After != nil {
+		if plan.RestoresLine {
+			fx.Sentence += fmt.Sprintf(" %s would then be %s of %s, inside the %s limit.", plan.SellSymbol, fx.After.Display, where, fx.Limit.Display)
+		} else {
+			fx.Sentence += fmt.Sprintf(" It is step %d of %d: %s would then be %s of %s, still above %s.", plan.Step, plan.Steps, plan.SellSymbol,
+				fx.After.Display, where, fx.Limit.Display)
+		}
+	}
+	if g.found.Kind == KindWallet {
+		fx.Status, fx.StatusWords = "yourself", "You make it yourself"
+		fx.Sentence += " Mandate proposes fixes only into a Squads. For a plain wallet it shows the sale, and you make it yourself."
+	} else {
+		fx.Status, fx.StatusWords = "ready", "Ready to propose"
+		fx.Sentence += " Before proposing it, Mandate runs its 4 safety checks again."
+		fx.Path = []string{
+			"Watch this for us: sign in with a wallet that can sign for this Squads, and choose your rules.",
+			"Add the agent in Squads. Mandate only ever proposes; a person approves in Squads.",
+			"The agent proposes the fix. Your signers approve or reject it in Squads.",
+		}
+		fx.Never = "The agent never moves money on its own."
+	}
+	r.Fix = fx
+}
+
+// parts writes the four lines and the verdict from what is done.
+func (b *builder) parts() {
+	r := b.r
+	done := map[string]bool{}
+	for _, d := range r.Done {
+		done[d] = true
+	}
+	part := func(id, name, grade, line, say string, retry bool) Part {
+		if !done[id] && id != "days" {
+			return Part{ID: id, Name: name}
+		}
+		return Part{ID: id, Name: name, Grade: grade, GradeWords: GradeWords[grade], Line: line, Say: say, Retry: retry && grade == GradeUnknown}
+	}
+	var sign Part
+	if r.Signing == nil {
+		sign = part("signing", "Signing setup", GradeNone, "One signature moves everything", "A plain wallet has one signer. Mandate grades signing only for a Squads.", false)
+	} else {
+		sign = part("signing", "Signing setup", r.Signing.Grade.Grade, r.Signing.Line, r.Signing.Say, false)
+	}
+	r.Parts = []Part{
+		sign,
+		part("money", "Money", r.Money.Grade, r.Money.Line, r.Money.Say, b.g.priceErr),
+		part("runway", "Runway", r.Runway.Grade, r.Runway.Line, r.Runway.Say, r.Runway.Retry),
+		part("days", "If this day happened again", GradeNotChecked, "Not checked yet", "10 October 2025 and 11 March 2023.", false),
+	}
+	r.Verdict = verdict(r.Kind, r.Parts, r.Fix.Status == "ready" || r.Fix.Status == "yourself")
 }

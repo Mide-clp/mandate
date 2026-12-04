@@ -124,36 +124,41 @@ func TestEstimateSpend(t *testing.T) {
 	f.txs["in"] = makeTx(day(20), keys, nil, []map[string]any{tokenBal(0, usdc, owner, 1_000_000, 6)}, []map[string]any{tokenBal(0, usdc, owner, 9_000_000, 6)})
 	// 1,500 USDT paid out.
 	f.txs["pay2"] = makeTx(day(40), keys, nil, []map[string]any{tokenBal(0, usdt, owner, 2_000_000_000, 6)}, []map[string]any{tokenBal(0, usdt, owner, 500_000_000, 6)})
-	// 600 USDC out and 100 USDT in: 500 paid out; another owner's balances are not read.
-	f.txs["both"] = makeTx(day(60), keys, nil, []map[string]any{tokenBal(0, usdc, owner, 1_000_000_000, 6), tokenBal(1, usdt, owner, 0, 6), tokenBal(2, usdc, keys[1], 0, 6)},
-		[]map[string]any{tokenBal(0, usdc, owner, 400_000_000, 6), tokenBal(1, usdt, owner, 100_000_000, 6), tokenBal(2, usdc, keys[1], 900_000_000, 6)})
-	stables := map[string]bool{usdc: true, usdt: true}
+	// 600 USDC and 5 of another token out, with another owner's balances
+	// that are not read: one payment of two tokens.
+	f.txs["both"] = makeTx(day(60), keys, nil, []map[string]any{tokenBal(0, usdc, owner, 1_000_000_000, 6), tokenBal(1, other, owner, 5_000_000, 6), tokenBal(2, usdc, keys[1], 0, 6)},
+		[]map[string]any{tokenBal(0, usdc, owner, 400_000_000, 6), tokenBal(1, other, owner, 0, 6), tokenBal(2, usdc, keys[1], 900_000_000, 6)})
 	var last [2]int
-	sp, err := EstimateSpend(context.Background(), f, owner, stables, now, 50, func(r, of int) { last = [2]int{r, of} })
+	sp, err := EstimateSpend(context.Background(), f, owner, now, 50, func(r, of int) { last = [2]int{r, of} })
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(sp.Payments) != 3 || sp.Read != 5 || sp.Capped || sp.Days != 90 {
 		t.Fatalf("payments %d read %d capped %v days %v", len(sp.Payments), sp.Read, sp.Capped, sp.Days)
 	}
-	if sp.TotalUSD != 5000 || sp.MonthlyUSD == nil || *sp.MonthlyUSD < 1666.6 || *sp.MonthlyUSD > 1666.7 {
-		t.Fatalf("total %v monthly %v", sp.TotalUSD, sp.MonthlyUSD)
-	}
-	if sp.Payments[0].Signature != "pay1" || sp.Payments[2].Amount != 500 || sp.Payments[0].Hash == "" {
+	if sp.Payments[0].Signature != "pay1" || sp.Payments[2].Out[usdc] != 600 || sp.Payments[2].Out[other] != 5 || sp.Payments[0].Hash == "" {
 		t.Fatalf("payments %+v", sp.Payments)
 	}
 	if last != [2]int{5, 5} {
 		t.Fatalf("progress %v", last)
 	}
+	// Valued at today's prices; a token with no price is left out.
+	v := sp.Value(map[string]float64{usdc: 1, usdt: 1})
+	if v.TotalUSD != 5100 || v.MonthlyUSD == nil || *v.MonthlyUSD != 1700 || len(v.Counted) != 3 || len(v.LeftOut) != 1 || v.LeftOut[0] != other {
+		t.Fatalf("valued %+v", v)
+	}
 	// A cap of 2 stops before the window's start: the estimate covers the
 	// 10 days the two transactions span.
-	sp, err = EstimateSpend(context.Background(), f, owner, stables, now, 2, nil)
-	if err != nil || !sp.Capped || sp.Read != 2 || sp.Days != 10 || len(sp.Payments) != 1 || *sp.MonthlyUSD != 9000 {
+	sp, err = EstimateSpend(context.Background(), f, owner, now, 2, nil)
+	if err != nil || !sp.Capped || sp.Read != 2 || sp.Days != 10 || len(sp.Payments) != 1 {
 		t.Fatalf("capped: %+v %v", sp, err)
 	}
+	if v := sp.Value(map[string]float64{usdc: 1}); v.MonthlyUSD == nil || *v.MonthlyUSD != 9000 {
+		t.Fatalf("capped value %+v", v)
+	}
 	// No payments: no monthly figure.
-	sp, err = EstimateSpend(context.Background(), f, key("quiet").String(), stables, now, 50, nil)
-	if err != nil || sp.MonthlyUSD != nil || sp.Read != 0 {
+	sp, err = EstimateSpend(context.Background(), f, key("quiet").String(), now, 50, nil)
+	if err != nil || len(sp.Payments) != 0 || sp.Read != 0 || sp.Value(nil).MonthlyUSD != nil {
 		t.Fatalf("quiet: %+v %v", sp, err)
 	}
 }

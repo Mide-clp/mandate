@@ -6,7 +6,6 @@ import (
 	"os"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mide-clp/longtail-platform/go/db"
@@ -45,7 +44,7 @@ func testStore(t *testing.T) *store.Store {
 func runOne(t *testing.T, s *Service, address string, spend *float64) (store.Checkup, Report) {
 	t.Helper()
 	ctx := context.Background()
-	cu, err := s.Store.CreateCheckup(ctx, address, spend, "test")
+	cu, err := s.Store.CreateCheckup(ctx, address, spend, "test", "maker")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,30 +80,42 @@ func TestSampleCheckup(t *testing.T) {
 		RPC: func() vault.Caller { t.Fatal("the sample team needs no Solana read"); return nil }}
 	cu, r := runOne(t, s, sm.Multisig, nil)
 	b, _ := json.MarshalIndent(r, "", "  ")
+	_ = os.WriteFile(os.TempDir()+"/checkup-sample.json", b, 0o600)
 	t.Logf("%s", b)
-	if !r.Sample || r.Name != "Orbit Labs" || r.Banner == nil || *r.Banner != sto.Team.SampleBanner || r.Kind != KindSquads {
+	if !r.Sample || r.Banner == nil || *r.Banner != sto.Team.SampleBanner || r.Kind != KindSquads {
 		t.Fatalf("sample labels %+v", r)
 	}
-	if r.Money.Total == nil || r.Money.Total.Display != "$62,779" {
+	if strings.Contains(string(b), sto.Team.Name) {
+		t.Fatal("a check-up never names a team")
+	}
+	if r.Money.Total == nil || r.Money.Total.Display != "$62,779" || r.Money.Grade != GradeWork {
 		t.Fatalf("total %+v", r.Money.Total)
 	}
 	if l := r.Money.Largest; l == nil || l.Symbol != "JUP" || l.Share.Display != "47.1%" || !l.Above || l.Limit.Display != "40%" {
 		t.Fatalf("largest %+v", r.Money.Largest)
 	}
-	if r.Headline.Sentence != "1 problem: 47.1% in one token (JUP), above the suggested 40% limit." {
-		t.Fatalf("headline %q", r.Headline.Sentence)
+	if r.Money.Line != "47.1% is in one token, JUP" || !strings.HasPrefix(r.Money.Say, "Mandate suggests no token above 40% of the treasury. Selling a quarter of the JUP would move its price about ") {
+		t.Fatalf("money line %q say %q", r.Money.Line, r.Money.Say)
 	}
-	if rw := r.Runway; !rw.Known || rw.Months.Display != "11.5 months" || rw.MonthlySpend.Display != "$2,250" || rw.SpendFrom != "team" {
+	if rw := r.Runway; !rw.Known || rw.Months.Display != "11.5 months" || rw.MonthlySpend.Display != "$2,250" || rw.SpendFrom != "team" || rw.Grade != GradeGood {
 		t.Fatalf("runway %+v", rw)
 	}
-	if su := r.Setup; su == nil || su.Grade.Setup != "3 of 5" || su.Grade.Result != "meets" || su.TimeLock.Display != "none" || su.Members.Display != "6" {
-		t.Fatalf("setup %+v", r.Setup)
+	if sg := r.Signing; sg == nil || sg.Line != "3 of 5 signatures, no time lock" || len(sg.Rows) != 6 || len(sg.Facts["limits"]) != 1 || len(sg.Facts["std"]) != 1 || sg.Retry {
+		t.Fatalf("signing %+v", r.Signing)
 	}
-	if e := r.Money.Exit; e == nil || !e.Known || !strings.HasPrefix(e.Sentence, "Selling a quarter of the JUP (31,875 JUP, about $") {
+	if e := r.Money.Exit; e == nil || e.PriceMove == nil || !strings.HasPrefix(e.Sentence, "Selling a quarter of the JUP (31,875 JUP, about $") {
 		t.Fatalf("exit %+v", r.Money.Exit)
 	}
-	if len(r.Replays) != 0 || r.Replays == nil {
-		t.Fatal("replays must be an empty list")
+	if fx := r.Fix; fx.Status != "ready" || !strings.HasPrefix(fx.Title, "Sell ") || !strings.Contains(fx.Title, " JUP for at least ") || fx.SellAmount == nil {
+		t.Fatalf("fix %+v", r.Fix)
+	}
+	if len(r.Parts) != 4 || r.Parts[3].Grade != GradeNotChecked || len(r.MarketDays) != 2 || r.Verdict.Sentence == "" || !r.Verdict.FixReady {
+		t.Fatalf("parts %+v verdict %+v", r.Parts, r.Verdict)
+	}
+	for _, h := range r.Money.Holdings {
+		if h.Value != nil && h.Share == nil {
+			t.Fatalf("holding %+v", h)
+		}
 	}
 	// The total opens its fact, worked from each holding's value.
 	f, err := st.CheckupFact(context.Background(), cu.ID, r.Money.Total.FactIDs[0])
@@ -148,13 +159,10 @@ func TestLiveCheckupWithoutPrices(t *testing.T) {
 	if r.Sample || r.Kind != KindSquads || r.Vault != v0.String() {
 		t.Fatalf("kind %s vault %s", r.Kind, r.Vault)
 	}
-	if r.Setup == nil || r.Setup.Grade.Result != "below" || r.Setup.Grade.Setup != "1 of 2" || r.Setup.Grade.ValueKnown {
-		t.Fatalf("setup %+v", r.Setup)
+	if sg := r.Signing; sg == nil || sg.Grade.Grade != GradeWork || sg.Line != "1 of 2 signatures, no time lock" || sg.ValueKnown || sg.Retry || len(sg.Facts["limits"]) != 1 {
+		t.Fatalf("signing %+v", r.Signing)
 	}
-	if r.Headline.Sentence != "1 problem: signing below the security standard." {
-		t.Fatalf("headline %q", r.Headline.Sentence)
-	}
-	if r.Money.PricesKnown || r.Money.Sentence != SentenceNoPrices || r.Money.Total != nil || len(r.Money.Holdings) != 3 {
+	if r.Money.PricesKnown || r.Money.Line != SentenceNoPrices || r.Money.Grade != GradeUnknown || r.Money.Total != nil || len(r.Money.Holdings) != 3 {
 		t.Fatalf("money %+v", r.Money)
 	}
 	syms := map[string]string{}
@@ -167,23 +175,43 @@ func TestLiveCheckupWithoutPrices(t *testing.T) {
 	if syms["USDC"] != "12,000" || syms["SOL"] != "2.5" {
 		t.Fatalf("amounts %v", syms)
 	}
-	if r.Runway.Known || !strings.HasPrefix(r.Runway.Sentence, "Runway is not known") || len(r.Sources) != 1 {
-		t.Fatalf("runway %+v sources %v", r.Runway, r.Sources)
+	if r.Runway.Known || r.Runway.Grade != GradeUnknown || r.Runway.Say != SentenceNoPrices || r.Fix.Status != "none" {
+		t.Fatalf("runway %+v fix %+v", r.Runway, r.Fix)
 	}
-	for _, w := range []string{"key", "Key", "CoinGecko key", "setup"} {
-		b, _ := json.Marshal(r.Money)
-		if strings.Contains(string(b), w+" ") {
-			t.Fatalf("money part mentions %q", w)
+	if !strings.HasPrefix(r.Verdict.Sentence, "This Squads: one thing needs work, two could not be fully checked.") {
+		t.Fatalf("verdict %q", r.Verdict.Sentence)
+	}
+	// Never a key or a setup step in what a person reads about the money.
+	b, _ := json.Marshal([]any{r.Money, r.Runway, r.Verdict})
+	for _, w := range []string{"key", "Key", "setup", "Orbit"} {
+		if strings.Contains(string(b), w) {
+			t.Fatalf("report mentions %q", w)
 		}
 	}
 
-	// A plain wallet with a monthly spend given: no setup part.
+	// Spending limits that could not be read: not known, with a retry.
+	f.noLimits = true
+	_, r2 := runOne(t, s, ms.String(), nil)
+	if r2.Signing == nil || !r2.Signing.Retry || len(r2.Signing.Facts["limits"]) != 0 {
+		t.Fatalf("limits unread %+v", r2.Signing)
+	}
+	f.noLimits = false
+
+	// A plain wallet with a monthly spend given: signing not graded.
 	w := key("wallet")
 	f.lamports[w.String()] = 1_000_000_000
 	spend := 1000.0
 	_, rw := runOne(t, s, w.String(), &spend)
-	if rw.Kind != KindWallet || rw.Setup != nil || rw.Runway.SpendFrom != "given" || rw.Headline.Sentence != "No problems found." {
+	if rw.Kind != KindWallet || rw.Signing != nil || rw.Runway.SpendFrom != "given" || rw.Parts[0].Grade != GradeNone {
 		t.Fatalf("wallet %+v", rw)
 	}
-	_ = time.Now
+
+	// A plain wallet holding nothing: nothing to check.
+	cu, err := st.CreateCheckup(context.Background(), key("nothing").String(), nil, "test", "maker")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Run(context.Background(), cu); err != errNotFound {
+		t.Fatalf("empty wallet: %v", err)
+	}
 }

@@ -19,7 +19,7 @@ func TestCheckupScope(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cu, err := s.CreateCheckup(ctx, "WaLLetAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", nil, "req")
+	cu, err := s.CreateCheckup(ctx, "WaLLetAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", nil, "req", "maker")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,19 +85,50 @@ func TestCheckupScope(t *testing.T) {
 	if _, err := s.RecentCheckup(ctx, cu.Address, &spend, now.Add(-15*time.Minute)); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("a check-up with another monthly spend was reused: %v", err)
 	}
-	re, err := s.ReuseCheckup(ctx, recent, "req2")
+	re, err := s.ReuseCheckup(ctx, recent, "req2", "maker2")
 	if err != nil || re.ID == cu.ID || re.Status != CheckupReady {
 		t.Fatalf("reuse %+v %v", re, err)
 	}
 	if _, err := s.CheckupFact(ctx, re.ID, cuFact); err != nil {
 		t.Fatalf("reused check-up fact: %v", err)
 	}
-	other, _ := s.CreateCheckup(ctx, "WaLLetBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB", nil, "req")
+	other, _ := s.CreateCheckup(ctx, "WaLLetBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB", nil, "req", "maker")
 	if _, err := s.CheckupFact(ctx, other.ID, cuFact); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("another check-up read this one's fact: %v", err)
 	}
 	if n, _ := s.CheckupsSince(ctx, "req", now.Add(-time.Hour)); n != 2 {
 		t.Fatalf("requester count %d, want 2", n)
+	}
+	// One Solana did not answer is not counted; one with nothing to check is.
+	if err := s.FailCheckup(ctx, other.ID, CheckupFailed, "x"); err != nil {
+		t.Fatal(err)
+	}
+	if n, _ := s.CheckupsSince(ctx, "req", now.Add(-time.Hour)); n != 1 {
+		t.Fatalf("requester count after a failure %d, want 1", n)
+	}
+	if again, err := s.RetryCheckup(ctx, other.ID); err != nil || again.Status != CheckupWorking || again.Retries != 1 {
+		t.Fatalf("retry %+v %v", again, err)
+	}
+	if _, err := s.RetryCheckup(ctx, re.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("a reused check-up was retried: %v", err)
+	}
+
+	// Share links: one live link, views counted, stopped at once.
+	sh, err := s.ShareCheckup(ctx, cu.ID)
+	if err != nil || len(sh.Token) < 22 || sh.Token == cu.ID {
+		t.Fatalf("share %+v %v", sh, err)
+	}
+	if again, _ := s.ShareCheckup(ctx, cu.ID); again.Token != sh.Token {
+		t.Fatal("a second share made a second link")
+	}
+	if got, s2, err := s.SharedCheckup(ctx, sh.Token, true); err != nil || got.ID != cu.ID || s2.Views != 1 {
+		t.Fatalf("shared %v %+v %v", got.ID, s2, err)
+	}
+	if n, _ := s.StopSharing(ctx, cu.ID); n != 1 {
+		t.Fatalf("stopped %d", n)
+	}
+	if _, _, err := s.SharedCheckup(ctx, sh.Token, true); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("a stopped link still opens: %v", err)
 	}
 	if n, _ := s.AbandonCheckups(ctx, "stopped"); n != 1 {
 		t.Fatalf("abandoned %d, want 1", n)
