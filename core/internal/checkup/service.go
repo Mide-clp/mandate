@@ -1319,7 +1319,7 @@ func (b *builder) parts() {
 	}
 	var sign Part
 	if r.Signing == nil {
-		sign = part("signing", "Who must sign", GradeNone, "One key controls this wallet.", "Whoever holds that key can move everything. Mandate only checks who must sign for a Squads.", false)
+		sign = part("signing", "Who must sign", GradeNone, "One key controls this wallet. There is no signing setup to grade.", "Whoever holds that key can move everything. Mandate only checks who must sign for a Squads.", false)
 	} else {
 		sign = part("signing", "Who must sign", r.Signing.Grade.Grade, r.Signing.Line, r.Signing.Say, false)
 	}

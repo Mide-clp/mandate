@@ -225,7 +225,8 @@ func TestLiveCheckupWithoutPrices(t *testing.T) {
 	f.lamports[w.String()] = 1_000_000_000
 	spend := 1000.0
 	_, rw := runOne(t, s, w.String(), &spend)
-	if rw.Kind != KindWallet || rw.Signing != nil || rw.Runway.SpendFrom != "given" || rw.Parts[0].Grade != GradeNone {
+	if rw.Kind != KindWallet || rw.Signing != nil || rw.Runway.SpendFrom != "given" || rw.Parts[0].Grade != GradeNone ||
+		rw.Parts[0].Line != "One key controls this wallet. There is no signing setup to grade." {
 		t.Fatalf("wallet %+v", rw)
 	}
 

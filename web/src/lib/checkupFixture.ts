@@ -74,7 +74,7 @@ const wallet = (): Report => {
     ...r, address: WA, address_short: '9fJw...r2Td', kind: 'wallet', kind_words: 'Wallet', multisig: null, vault: WA, vault_short: '9fJw...r2Td', vault_index: null, signing: null,
     verdict: { sentence: '2 of 4 parts of this wallet need work. Mandate has a fix ready.', sub: 'Money and runway need work. The market days are not checked yet. Mandate only checks who must sign for a Squads. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
     parts: [
-      P('signing', 'Who must sign', 'none', 'Not checked', 'One key controls this wallet.', 'Whoever holds that key can move everything. Mandate only checks who must sign for a Squads.'),
+      P('signing', 'Who must sign', 'none', 'Not checked', 'One key controls this wallet. There is no signing setup to grade.', 'Whoever holds that key can move everything. Mandate only checks who must sign for a Squads.'),
       P('money', 'Money', 'work', 'Needs work', '62.0% of your wallet is in one token, SOL.', 'Mandate suggests keeping any one token at 40% or less. SOL can be sold within a day at this size.'),
       P('runway', 'Runway', 'work', 'Needs work', 'Your stablecoins cover 4.3 months of spending.', 'That is $8,194 in stablecoins at $1,900 a month. Mandate suggests at least 9 months.'),
       r.parts[3]
