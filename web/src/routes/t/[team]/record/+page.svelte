@@ -30,6 +30,14 @@
   let tab = $state('advice');
   let range = $state(7);
   const lineOf = (n: number) => team.policy?.lines.find((l) => l.number === n) ?? null;
+  // bug 5: both rows count fixes the same way ("0 of 1"); the looks to come count looks, so say which
+  const lookedAt = (h: number) => rec.data?.grades.filter((g) => g.horizon_days === h && g.status !== 'due').length ?? 0;
+  const stillToCome = $derived.by(() => {
+    const due = (h: number) => rec.data?.grades.filter((g) => g.horizon_days === h && g.status === 'due').length ?? 0;
+    const parts = [7, 30].filter((h) => due(h) > 0).map((h) => `${due(h) === 1 ? 'one' : due(h)} at ${h} days`);
+    const n = rec.data?.counts.due ?? 0;
+    return parts.length > 1 ? `${n} (${parts.join(', ')})` : `${n}`;
+  });
   const fixes = $derived.by(() => {
     const byRun = new Map<number, Grade[]>();
     for (const g of rec.data?.grades ?? []) byRun.set(g.run_id, [...(byRun.get(g.run_id) ?? []), g]);
@@ -111,9 +119,9 @@
     <div class="below"><div class="two">
       <section class="sheet" aria-label="The record in numbers"><div class="bar"><span>In numbers<Help label="In numbers" /></span></div>
         <table class="tbl"><tbody>
-          <tr><td>Fixes looked at again after 7 days ({rec.data?.grades.filter((g) => g.horizon_days === 7 && g.status !== 'due').length ?? 0})</td><td class="num">{rec.data?.counts.graded ? `${rec.data.counts.held_up} within the limit` : 'None yet'}</td></tr>
-          <tr><td>Fixes looked at again after 30 days</td><td class="num">{rec.data?.grades.filter((g) => g.horizon_days === 30 && g.status !== 'due').length ?? 0} of {fixes.length}</td></tr>
-          <tr><td>Looks still to come</td><td class="num">{rec.data?.counts.due ?? 0}</td></tr>
+          <tr><td>Fixes looked at again after 7 days</td><td class="num">{lookedAt(7)} of {fixes.length}</td></tr>
+          <tr><td>Fixes looked at again after 30 days</td><td class="num">{lookedAt(30)} of {fixes.length}</td></tr>
+          <tr><td>Looks still to come</td><td class="num">{stillToCome}</td></tr>
           <tr><td>Practice runs</td><td class="num">{cases.data?.cases.length ? cases.data.cases.length : 'None yet'}</td></tr>
           <tr><td>AI fees for looking into problems</td><td class="num">{usd2((runs.data ?? []).reduce((a, r) => a + ((r as RunRow & { cost_usd?: number }).cost_usd ?? 0), 0))}</td></tr>
         </tbody></table></section>
