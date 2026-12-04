@@ -2,9 +2,9 @@
   "_note": "Written by python -m worker.agents --write-lock. A prompt or schema change needs a version bump in the agent file first; the self check fails otherwise.",
   "agents": {
     "analyst": {
-      "version": 1,
-      "prompt_hash": "177ad5ad",
-      "schema_hash": "5c2d0eb8"
+      "version": 2,
+      "prompt_hash": "e3fdb594",
+      "schema_hash": "0157aab4"
     },
     "case": {
       "version": 1,

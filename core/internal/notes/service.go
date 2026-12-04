@@ -29,14 +29,11 @@ type Chain interface {
 }
 
 // Market is the CoinGecko reads the notes make themselves: names and
-// prices of a wallet's tokens, and the benchmark coins' prices.
+// prices of a wallet's tokens, and SOL's price for the call.
 type Market interface {
 	TokensMulti(ctx context.Context, mints []string) (map[string]cg.TokenMeta, error)
 	SimplePrice(ctx context.Context, ids []string, subject map[string]string, labels map[string]string) (map[string]cg.Draft, error)
 }
-
-// Benchmark coins' CoinGecko ids.
-var benchIDs = map[string]string{"SOL": "solana", "ETH": "ethereum", "BTC": "bitcoin"}
 
 // Mints that are listed and never judged.
 const WSOL = "So11111111111111111111111111111111111111112"
@@ -120,20 +117,26 @@ func (s *Service) canQueue(ctx context.Context) (bool, string) {
 	return true, ""
 }
 
+// CanStart says whether a note may be started now, and why not.
+func (s *Service) CanStart(ctx context.Context) (bool, string) { return s.canQueue(ctx) }
+
 // Pass reads every configured wallet and queues a note for each judged
-// holding without a note from the last 24 hours.
-func (s *Service) Pass(ctx context.Context) error {
+// holding without a note from the last 24 hours. fresh reads the wallets
+// again even when a read from the last 24 hours exists (a batch's day
+// starts from today's holdings). It returns how many notes it started.
+func (s *Service) Pass(ctx context.Context, fresh bool) (int, error) {
 	if ok, why := s.canQueue(ctx); !ok {
 		s.sayOnce(why)
-		return nil
+		return 0, nil
 	}
 	if s.Wallets == nil {
-		return nil
+		return 0, nil
 	}
 	var errs []error
+	total := 0
 	for _, w := range s.Wallets() {
 		short := ShortAddress(w)
-		hs, err := s.ReadWallet(ctx, w)
+		hs, err := s.readWallet(ctx, w, fresh)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("wallet %s: %s", short, clients.RedactText(err.Error())))
 			continue
@@ -156,16 +159,21 @@ func (s *Service) Pass(ctx context.Context) error {
 				queued++
 			}
 		}
+		total += queued
 		s.sayOnce(fmt.Sprintf("wallet %s: %d holdings read, %d notes started", short, len(hs), queued))
 	}
-	return errors.Join(errs...)
+	return total, errors.Join(errs...)
 }
 
 // ReadWallet reads a wallet's largest holdings and stores them, once a day:
 // a read from the last 24 hours is reused.
 func (s *Service) ReadWallet(ctx context.Context, address string) ([]Holding, error) {
+	return s.readWallet(ctx, address, false)
+}
+
+func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([]Holding, error) {
 	wh := WalletHash(address)
-	if _, at, hs, _, err := s.DB.Holdings(ctx, wh); err == nil && at != nil && s.now().Sub(*at) < CacheFor {
+	if _, at, hs, _, err := s.DB.Holdings(ctx, wh); !fresh && err == nil && at != nil && s.now().Sub(*at) < CacheFor {
 		return hs, nil
 	}
 	bals, err := s.Chain.Balances(ctx, address)
@@ -364,7 +372,7 @@ func (s *Service) gather(ctx context.Context, t Token, price *cg.Draft) ([]int64
 		}
 		ids = append(ids, got.ID)
 	}
-	// the call's starting prices: the token's and each benchmark's
+	// the call's starting prices: the token's and SOL's
 	if price != nil {
 		got, err := s.DB.AddFact(ctx, t.Mint, factFromDraft(*price, "price_usd"))
 		if err != nil {
@@ -372,17 +380,13 @@ func (s *Service) gather(ctx context.Context, t Token, price *cg.Draft) ([]int64
 		}
 		ids = append(ids, got.ID)
 	}
-	bids := []string{"solana", "ethereum", "bitcoin"}
-	bl := map[string]string{"solana": "SOL", "ethereum": "ETH", "bitcoin": "BTC"}
-	if ps, err := s.Market.SimplePrice(ctx, bids, nil, bl); err == nil {
-		for _, id := range bids {
-			if d, ok := ps[id]; ok {
-				got, err := s.DB.AddFact(ctx, t.Mint, factFromDraft(d, "benchmark_"+bl[id]))
-				if err != nil {
-					return nil, err
-				}
-				ids = append(ids, got.ID)
+	if ps, err := s.Market.SimplePrice(ctx, []string{"solana"}, nil, map[string]string{"solana": Benchmark}); err == nil {
+		if d, ok := ps["solana"]; ok {
+			got, err := s.DB.AddFact(ctx, t.Mint, factFromDraft(d, "benchmark_"+Benchmark))
+			if err != nil {
+				return nil, err
 			}
+			ids = append(ids, got.ID)
 		}
 	}
 	return ids, nil
@@ -430,19 +434,15 @@ func (s *Service) Answer(ctx context.Context, id int64, d Draft, model string, a
 		return AnswerResult{Status: "refused", Problems: problems}, s.DB.Fail(ctx, id, "refused", strings.Join(problems, " "), problems, model)
 	}
 	at := s.now()
-	byMeasure := map[string]Fact{}
-	var tokenPrice, benchPrice *Fact
+	byMeasure := LatestByMeasure(facts)
+	var tokenPrice, solPrice *Fact
 	for _, f := range facts {
 		f := f
-		switch {
-		case f.Measure == "price_usd":
+		switch f.Measure {
+		case "price_usd":
 			tokenPrice = &f
-		case f.Measure == "benchmark_"+d.Call.Benchmark:
-			benchPrice = &f
-		case f.Measure != "":
-			if old, ok := byMeasure[f.Measure]; !ok || f.ID > old.ID {
-				byMeasure[f.Measure] = f
-			}
+		case "benchmark_" + Benchmark:
+			solPrice = &f
 		}
 	}
 	mByID := map[string]Measure{}
@@ -459,10 +459,7 @@ func (s *Service) Answer(ctx context.Context, id int64, d Draft, model string, a
 		if f, ok := byMeasure[c.Measure]; ok {
 			fid := f.ID
 			sc.FactID, sc.Value, sc.Text = &fid, f.Value, f.Text
-			r = &Reading{Measure: c.Measure, Value: f.Value, Text: f.Text, Unit: f.Unit}
-			if f.Value == nil && f.Text == nil {
-				r.Why = strings.TrimPrefix(f.Formula, "Could not be read: ")
-			}
+			r = readingOf(f)
 		}
 		sc.State, sc.StateWhy = State(c, m.Unit, r)
 		conds = append(conds, sc)
@@ -471,7 +468,7 @@ func (s *Service) Answer(ctx context.Context, id int64, d Draft, model string, a
 			Unit: m.Unit, Sentence: sc.Sentence, Why: c.Why, FactID: sc.FactID, State: sc.State})
 	}
 	verdict := Verdict(states, sentences)
-	call := CallWith(d.Call, tokenPrice, benchPrice)
+	call := CallWith(d.Call, tokenPrice, solPrice)
 	var fl []Fact
 	for _, id := range n.FactIDs {
 		if f, ok := facts[id]; ok {
@@ -497,7 +494,7 @@ func renderText(t Token, d Draft, conds []StoredCondition, facts map[int64]Fact,
 	var b strings.Builder
 	name := orStr(t.Symbol, ShortAddress(t.Mint))
 	fmt.Fprintf(&b, "%s. %s\n\n", name, verdict)
-	fmt.Fprintf(&b, "The call: %s over 7 and 30 days, %d out of 100 sure.\n\n", SaidWords(d.Call.Said, d.Call.Benchmark), d.Call.Confidence)
+	fmt.Fprintf(&b, "The call: %s, %d out of 100 sure.\n\n", SaidWords(d.Call.Said), d.Call.Confidence)
 	fmt.Fprintf(&b, "The case: %s\n\nThe case against: %s\n\nWhat would prove it wrong:\n", Render(d.CaseFor, facts), Render(d.CaseAgainst, facts))
 	for _, c := range conds {
 		read := "not known"

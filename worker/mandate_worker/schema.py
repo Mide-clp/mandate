@@ -322,8 +322,12 @@ class NoteCondition(BaseModel):
 
 
 class NoteCall(BaseModel):
-    benchmark: Literal["SOL", "ETH", "BTC"] = "SOL"
-    said: Literal["beats", "trails", "moves_with"]
+    """One call for 7 days against SOL only (M8): the token ends the week
+    more than 5 percentage points ahead of SOL, more than 5 behind, or
+    within 5 points of it."""
+    benchmark: Literal["SOL"] = "SOL"
+    said: Literal["ahead", "behind", "within"] = Field(
+        description="ahead: the token's 7-day change beats SOL's by more than 5 points; behind: trails it by more than 5; within: within 5 points")
     confidence: int = Field(description="How sure, 0 to 100; 50 is a coin toss")
 
     @field_validator("confidence", mode="before")

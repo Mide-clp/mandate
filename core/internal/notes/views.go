@@ -56,7 +56,8 @@ type CallOut struct {
 	Said       string   `json:"said"`
 	SaidWords  string   `json:"said_words"`
 	Confidence int      `json:"confidence"`
-	Horizons   []int    `json:"horizon_days"`
+	Horizon    int      `json:"horizon_days"`
+	BandPoints float64  `json:"band_points"`
 	TokenUSD   *float64 `json:"token_price_usd"`
 	BenchUSD   *float64 `json:"benchmark_price_usd"`
 	TokenFact  *int64   `json:"token_price_fact_id"`
@@ -143,8 +144,8 @@ func (s *Service) noteOut(ctx context.Context, n Note) (*NoteOut, error) {
 	}
 	var call CanonicalCall
 	if len(n.Call) > 0 && json.Unmarshal(n.Call, &call) == nil {
-		out.Call = &CallOut{Benchmark: call.Benchmark, Said: call.Said, SaidWords: SaidWords(call.Said, call.Benchmark),
-			Confidence: call.Confidence, Horizons: call.Horizons, TokenUSD: call.TokenPriceUSD, BenchUSD: call.BenchPriceUSD,
+		out.Call = &CallOut{Benchmark: call.Benchmark, Said: call.Said, SaidWords: SaidWords(call.Said),
+			Confidence: call.Confidence, Horizon: call.HorizonDays, BandPoints: call.BandPoints, TokenUSD: call.TokenPriceUSD, BenchUSD: call.BenchPriceUSD,
 			TokenFact: call.TokenPriceFact, BenchFact: call.BenchPriceFact}
 	}
 	for _, c := range conds {
@@ -223,7 +224,7 @@ func (s *Service) Coin(ctx context.Context, mint string) (CoinOut, error) {
 		}
 		var call CanonicalCall
 		if json.Unmarshal(p.Call, &call) == nil {
-			po.SaidWords, po.Confidence = SaidWords(call.Said, call.Benchmark), call.Confidence
+			po.SaidWords, po.Confidence = SaidWords(call.Said), call.Confidence
 		}
 		out.Past = append(out.Past, po)
 	}

@@ -2,8 +2,9 @@
 // token, the case for, the case against (the doubter) and 3 to 5 conditions
 // that would prove it wrong, each a measure from the closed M2 list
 // (internal/tokenmeasures), a comparison and a limit, with today's reading
-// and its state. Plus the call the Record grades after 7 and 30 days: the
-// token against a benchmark coin, and how sure, out of 100.
+// and its state. Plus the call the Record grades after 7 days (M8): the
+// token ahead of SOL, behind it, or within 5 points of it, and how sure,
+// out of 100.
 //
 // The drafter is given only the measure list and the token's readings as
 // facts; the review here refuses any condition outside the list, and every
@@ -101,14 +102,27 @@ type Condition struct {
 	FactIDs   []int64  `json:"fact_ids"`
 }
 
-// Benchmarks a call may be made against, and what a call may say.
-var (
-	Benchmarks = []string{"SOL", "ETH", "BTC"}
-	Saids      = []string{"beats", "trails", "moves_with"}
+// The call (PLAN-v3 M8): one call per note, for 7 days, against SOL only.
+// The note says the token ends the 7 days ahead of SOL, behind SOL, or
+// within 5 percentage points of it.
+const (
+	Benchmark   = "SOL"
+	HorizonDays = 7
+	BandPoints  = 5.0
 )
 
-// Call is what the note says the token will do over 7 and 30 days against a
-// benchmark coin, and how sure (0 to 100).
+// What a call may say.
+const (
+	Ahead  = "ahead"
+	Behind = "behind"
+	Within = "within"
+)
+
+// Saids lists what a call may say.
+var Saids = []string{Ahead, Behind, Within}
+
+// Call is what the note says the token will do over 7 days against SOL,
+// and how sure (0 to 100).
 type Call struct {
 	Benchmark  string `json:"benchmark"`
 	Said       string `json:"said"`
@@ -129,24 +143,15 @@ const (
 	MaxConditions = 5
 )
 
-// MovesWithBand is how far apart, in percent, the token's and the
-// benchmark's changes may end and still count as moving together; beyond
-// it, beats or trails. Stored on every call so the grade reads the rule the
-// call was made under.
-var MovesWithBand = map[int]float64{7: 5, 30: 10}
-
-// Horizons are the days after which a call is graded.
-var Horizons = []int{7, 30}
-
-// SaidWords is a call in the page's words: "Beats SOL".
-func SaidWords(said, bench string) string {
+// SaidWords is a call in the page's words: "Ahead of SOL over 7 days".
+func SaidWords(said string) string {
 	switch said {
-	case "beats":
-		return "Beats " + bench
-	case "trails":
-		return "Trails " + bench
-	case "moves_with":
-		return "Moves with " + bench
+	case Ahead:
+		return "Ahead of SOL over 7 days"
+	case Behind:
+		return "Behind SOL over 7 days"
+	case Within:
+		return "Within 5 points of SOL over 7 days"
 	}
 	return ""
 }

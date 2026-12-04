@@ -134,7 +134,8 @@ func (s *Service) Internal(mux *http.ServeMux) {
 		}
 		writeJSON(w, http.StatusOK, map[string]any{
 			"note":     map[string]any{"id": n.ID, "token": n.Token, "attempt": n.Attempts, "model_policy": mp},
-			"measures": s.Measures(), "facts": fl, "unread": unread, "benchmarks": Benchmarks, "saids": Saids,
+			"measures": s.Measures(), "facts": fl, "unread": unread, "benchmark": Benchmark, "saids": Saids,
+			"horizon_days": HorizonDays, "band_points": BandPoints,
 			"min_conditions": MinConditions, "max_conditions": MaxConditions, "budget_left_usd": left,
 		})
 	})

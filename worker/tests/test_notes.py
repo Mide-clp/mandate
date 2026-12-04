@@ -47,7 +47,7 @@ def draft(**over) -> dict[str, Any]:
          "conditions": [{"measure": "holders_change_7d", "op": "gte", "limit": 0, "why": "Growth is the case, now {fact:31}."},
                         {"measure": "top10_share", "op": "lte", "limit": 0.45, "why": "Now {fact:32}."},
                         {"measure": "mint_authority", "op": "eq", "limit_text": "none", "why": "No one can make more."}],
-         "call": {"benchmark": "SOL", "said": "beats", "confidence": 58}}
+         "call": {"benchmark": "SOL", "said": "ahead", "confidence": 58}}
     d.update(over)
     return d
 
@@ -73,7 +73,7 @@ def test_note_is_written_and_posted(keyed):
     nid, body = core.note_answers[0]
     assert nid == 7 and body["attempt"] == 1 and body["case_against"] == AGAINST["case_against"]
     assert [c["measure"] for c in body["conditions"]] == ["holders_change_7d", "top10_share", "mint_authority"]
-    assert body["conditions"][1]["fact_ids"] == [32] and body["call"]["said"] == "beats"
+    assert body["conditions"][1]["fact_ids"] == [32] and body["call"]["said"] == "ahead"
     assert core.note_costs and all(c["note_id"] == 7 for c in core.note_costs) and not core.costs
     assert [c.role for c in runner.calls] == ["analyst", "note_doubter"]
     assert "{fact:33}" in runner.calls[0].task and "volume_vs_30d_average (no pool)" in runner.calls[0].task
@@ -106,3 +106,15 @@ def test_no_usable_note_fails_it(keyed):
     core, runner = FakeCore(runs=False), Script([None])
     assert run(core, keyed, runner) == "failed"
     assert "error" in core.note_answers[0][1]
+
+
+def test_the_call_is_7_days_against_sol_only():
+    known = {31, 32, 33, 34}
+    measures = {m["id"]: m for m in MEASURES}
+    for call in ({"benchmark": "SOL", "said": "within", "confidence": 50}, {"said": "behind", "confidence": 40}):
+        d, problems = check_note(draft(call=call), measures, set(), known)
+        assert not problems and d["call"]["benchmark"] == "SOL"
+    for call in ({"benchmark": "ETH", "said": "ahead", "confidence": 50}, {"benchmark": "SOL", "said": "beats", "confidence": 50},
+                 {"benchmark": "BTC", "said": "moves_with", "confidence": 50}):
+        d, problems = check_note(draft(call=call), measures, set(), known)
+        assert d is None and any(p.startswith("call.") for p in problems)

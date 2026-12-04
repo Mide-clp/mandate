@@ -112,7 +112,7 @@ func newService(t *testing.T) *Service {
 func TestNoteEndToEnd(t *testing.T) {
 	s := newService(t)
 	ctx := context.Background()
-	if err := s.Pass(ctx); err != nil {
+	if _, err := s.Pass(ctx, false); err != nil {
 		t.Fatal(err)
 	}
 	wo, err := s.Wallet(ctx, testWallet)
@@ -126,7 +126,7 @@ func TestNoteEndToEnd(t *testing.T) {
 		t.Fatalf("states: %+v", wo.Rows)
 	}
 	// a second pass starts nothing new
-	if err := s.Pass(ctx); err != nil {
+	if _, err := s.Pass(ctx, false); err != nil {
 		t.Fatal(err)
 	}
 	var n int
@@ -192,7 +192,7 @@ func TestNoteEndToEnd(t *testing.T) {
 		t.Fatalf("%+v %v", co, err)
 	}
 	no := co.Note
-	if len(no.Conditions) != 4 || no.Call == nil || no.Call.SaidWords != "Beats SOL" || no.Call.BenchUSD == nil || *no.Call.BenchUSD != 150 {
+	if len(no.Conditions) != 4 || no.Call == nil || no.Call.SaidWords != "Ahead of SOL over 7 days" || no.Call.Horizon != 7 || no.Call.BenchUSD == nil || *no.Call.BenchUSD != 150 {
 		t.Fatalf("note: %+v", no)
 	}
 	if no.Conditions[1].State != Close || no.Conditions[1].LastRead.Display != "41.8%" || no.Conditions[1].Changed == nil {

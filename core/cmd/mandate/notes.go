@@ -94,7 +94,7 @@ func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service) {
 			_ = loops.Run(ctx, pool, "notes", time.Now, func() error {
 				pctx, cancel := context.WithTimeout(ctx, 20*time.Minute)
 				defer cancel()
-				err := svc.Pass(pctx)
+				_, err := svc.Pass(pctx, false)
 				if err != nil {
 					log.Printf("notes: %s", clients.RedactText(err.Error()))
 				}

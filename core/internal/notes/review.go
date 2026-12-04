@@ -100,11 +100,12 @@ func Review(d Draft, measures []Measure, facts map[int64]Fact) (problems []strin
 			problems = append(problems, fmt.Sprintf("%s leans on %q, which Mandate cannot read.", at, m))
 		}
 	}
-	if !slices.Contains(Benchmarks, d.Call.Benchmark) {
-		problems = append(problems, fmt.Sprintf("The call's benchmark is %q; it is one of %s.", d.Call.Benchmark, strings.Join(Benchmarks, ", ")))
+	if b := strings.TrimSpace(d.Call.Benchmark); b != "" && b != Benchmark {
+		problems = append(problems, fmt.Sprintf("The call is against %s only, not %q.", Benchmark, d.Call.Benchmark))
 	}
 	if !slices.Contains(Saids, d.Call.Said) {
-		problems = append(problems, fmt.Sprintf("The call says %q; it is one of %s.", d.Call.Said, strings.Join(Saids, ", ")))
+		problems = append(problems, fmt.Sprintf("The call says %q; it is one of %s (ahead of SOL, behind SOL, or within %g points of it over %d days).",
+			d.Call.Said, strings.Join(Saids, ", "), BandPoints, HorizonDays))
 	}
 	if d.Call.Confidence < 0 || d.Call.Confidence > 100 {
 		problems = append(problems, "How sure is a whole number from 0 to 100.")
@@ -117,11 +118,70 @@ func Review(d Draft, measures []Measure, facts map[int64]Fact) (problems []strin
 			}
 		}
 	}
+	problems = append(problems, AtWriting(d, measures, facts)...)
 	check = NumberCheck(d, measures, facts)
 	if !check.OK {
 		problems = append(problems, check.Sentence())
 	}
 	return problems, check
+}
+
+// LatestByMeasure is the newest of the note's facts for each measure (the
+// call's prices are not measures and are left out).
+func LatestByMeasure(facts map[int64]Fact) map[string]Fact {
+	out := map[string]Fact{}
+	for _, f := range facts {
+		if f.Measure == "" || f.Measure == "price_usd" || strings.HasPrefix(f.Measure, "benchmark_") {
+			continue
+		}
+		if old, ok := out[f.Measure]; !ok || f.ID > old.ID {
+			out[f.Measure] = f
+		}
+	}
+	return out
+}
+
+// readingOf is a fact as a reading for State.
+func readingOf(f Fact) *Reading {
+	r := &Reading{Measure: f.Measure, Value: f.Value, Text: f.Text, Unit: f.Unit}
+	if f.Value == nil && f.Text == nil {
+		r.Why = strings.TrimPrefix(f.Formula, "Could not be read: ")
+	}
+	return r
+}
+
+// AtWriting refuses a condition that does not hold when the note is
+// written: each must hold, or be close to its limit, on the note's own
+// facts. A note whose conditions are already broken proves nothing (on 4
+// Dec a test note on BET was written with all 4 broken).
+func AtWriting(d Draft, measures []Measure, facts map[int64]Fact) []string {
+	byID := map[string]Measure{}
+	for _, m := range measures {
+		byID[m.ID] = m
+	}
+	latest := LatestByMeasure(facts)
+	var problems []string
+	for i, c := range d.Conditions {
+		m, ok := byID[c.Measure]
+		if !ok {
+			continue // refused above as not on the list
+		}
+		var r *Reading
+		f, have := latest[c.Measure]
+		if have {
+			r = readingOf(f)
+		}
+		state, why := State(c, m.Unit, r)
+		switch state {
+		case Broken:
+			problems = append(problems, fmt.Sprintf("Condition %d is already broken today: %s, and today's number is %s. Set a limit that holds today.",
+				i+1, lower(Sentence(m, c)), orStr(f.Display, "not known")))
+		case Unknown:
+			problems = append(problems, fmt.Sprintf("Condition %d cannot be checked today (%s); use a measure that has a number today.",
+				i+1, strings.TrimSuffix(why, ".")))
+		}
+	}
+	return problems
 }
 
 // paragraphs are the note's words as the number check reads them.
@@ -187,20 +247,22 @@ type CanonicalCondition struct {
 // CanonicalCall is the call in the fingerprinted JSON, with the prices it
 // starts from and the rule it will be graded by.
 type CanonicalCall struct {
-	Benchmark        string             `json:"benchmark"`
-	Said             string             `json:"said"`
-	Confidence       int                `json:"confidence"`
-	Horizons         []int              `json:"horizon_days"`
-	MovesWithBandPct map[string]float64 `json:"moves_with_band_pct"`
-	TokenPriceFact   *int64             `json:"token_price_fact_id"`
-	BenchPriceFact   *int64             `json:"benchmark_price_fact_id"`
-	TokenPriceUSD    *float64           `json:"token_price_usd"`
-	BenchPriceUSD    *float64           `json:"benchmark_price_usd"`
-	Rule             string             `json:"rule"`
+	Benchmark      string   `json:"benchmark"`
+	Said           string   `json:"said"`
+	Confidence     int      `json:"confidence"`
+	HorizonDays    int      `json:"horizon_days"`
+	BandPoints     float64  `json:"band_points"`
+	TokenPriceFact *int64   `json:"token_price_fact_id"`
+	BenchPriceFact *int64   `json:"benchmark_price_fact_id"`
+	TokenPriceUSD  *float64 `json:"token_price_usd"`
+	BenchPriceUSD  *float64 `json:"benchmark_price_usd"`
+	Rule           string   `json:"rule"`
 }
 
 // GradeRule says, in the call, how it is graded.
-const GradeRule = "change = price at the horizon / price at writing - 1, for the token and the benchmark, in US dollars from CoinGecko; beats when the token's change exceeds the benchmark's by more than the band, trails when it falls short by more than the band, moves_with otherwise"
+const GradeRule = "change = price 7 days after writing / price at writing - 1, for the token and for SOL, in US dollars from CoinGecko; " +
+	"ahead when the token's change is more than 5 percentage points above SOL's, behind when it is more than 5 points below, " +
+	"within otherwise (a gap of exactly 5 points is within)"
 
 // Canonical is the note as fingerprinted. Field order is fixed by the
 // struct and maps are written with sorted keys, so the same note always
@@ -229,41 +291,44 @@ func (c Canonical) Encode() ([]byte, string, error) {
 	return b, hex.EncodeToString(h[:]), nil
 }
 
-// CallWith is the canonical call for a draft and its starting prices.
-func CallWith(c Call, tokenPrice, benchPrice *Fact) CanonicalCall {
-	out := CanonicalCall{Benchmark: c.Benchmark, Said: c.Said, Confidence: c.Confidence, Horizons: Horizons,
-		MovesWithBandPct: map[string]float64{}, Rule: GradeRule}
-	for d, b := range MovesWithBand {
-		out.MovesWithBandPct[strconv.Itoa(d)] = b
-	}
+// CallWith is the canonical call for a draft and its starting prices: the
+// token's and SOL's.
+func CallWith(c Call, tokenPrice, solPrice *Fact) CanonicalCall {
+	out := CanonicalCall{Benchmark: Benchmark, Said: c.Said, Confidence: c.Confidence, HorizonDays: HorizonDays,
+		BandPoints: BandPoints, Rule: GradeRule}
 	if tokenPrice != nil {
 		id := tokenPrice.ID
 		out.TokenPriceFact, out.TokenPriceUSD = &id, tokenPrice.Value
 	}
-	if benchPrice != nil {
-		id := benchPrice.ID
-		out.BenchPriceFact, out.BenchPriceUSD = &id, benchPrice.Value
+	if solPrice != nil {
+		id := solPrice.ID
+		out.BenchPriceFact, out.BenchPriceUSD = &id, solPrice.Value
 	}
 	return out
 }
 
-// Grade is a call's outcome at one horizon, for the Record (M1 grades
-// Mandate's own calls only).
-func Grade(call CanonicalCall, days int, tokenNow, benchNow float64) (said string, right bool, ok bool) {
-	if call.TokenPriceUSD == nil || call.BenchPriceUSD == nil || *call.TokenPriceUSD <= 0 || *call.BenchPriceUSD <= 0 || tokenNow <= 0 || benchNow <= 0 {
-		return "", false, false
+// Grade is a call's outcome 7 days after writing, from the token's and
+// SOL's US-dollar prices then (M1 grades Mandate's own calls only). The gap
+// is in percentage points: the token's change less SOL's.
+func Grade(call CanonicalCall, tokenThen, solThen float64) (said string, gap float64, right bool, ok bool) {
+	if call.TokenPriceUSD == nil || call.BenchPriceUSD == nil || *call.TokenPriceUSD <= 0 || *call.BenchPriceUSD <= 0 || tokenThen <= 0 || solThen <= 0 {
+		return "", 0, false, false
 	}
-	band := call.MovesWithBandPct[strconv.Itoa(days)]
-	diff := ((tokenNow / *call.TokenPriceUSD) - (benchNow / *call.BenchPriceUSD)) * 100
+	band := call.BandPoints
+	if band <= 0 {
+		band = BandPoints
+	}
+	gap = ((tokenThen / *call.TokenPriceUSD) - (solThen / *call.BenchPriceUSD)) * 100
+	gap = math.Round(gap*1e6) / 1e6 // so a gap of 5 points is 5, not 5.000000000004
 	switch {
-	case diff > band:
-		said = "beats"
-	case diff < -band:
-		said = "trails"
+	case gap > band:
+		said = Ahead
+	case gap < -band:
+		said = Behind
 	default:
-		said = "moves_with"
+		said = Within
 	}
-	return said, said == call.Said, true
+	return said, gap, said == call.Said, true
 }
 
 // WrittenWords is "Written by Mandate on 5 Dec 2026, 09:12 UTC".

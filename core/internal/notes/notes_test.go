@@ -1,6 +1,7 @@
 package notes
 
 import (
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -64,7 +65,7 @@ func goodDraft() Draft {
 			{Measure: "pool_money", Op: "gte", Limit: f64(20000000), Why: "Pools hold {fact:3}."},
 			{Measure: "mint_authority", Op: "eq", LimitText: "none", Why: "No one can make more."},
 		},
-		Call: Call{Benchmark: "SOL", Said: "beats", Confidence: 58},
+		Call: Call{Benchmark: "SOL", Said: "ahead", Confidence: 58},
 	}
 }
 
@@ -92,7 +93,7 @@ func TestReviewRefuses(t *testing.T) {
 	d.Call.Benchmark = "DOGE"
 	probs, check := Review(d, testMeasures, testFacts())
 	all := strings.Join(probs, " | ")
-	for _, want := range []string{"etf_flows", "news", "benchmark", "no source"} {
+	for _, want := range []string{"etf_flows", "news", "against SOL only", "no source"} {
 		if !strings.Contains(all, want) {
 			t.Errorf("missing %q in %s", want, all)
 		}
@@ -128,16 +129,66 @@ func TestCanonicalIsStable(t *testing.T) {
 }
 
 func TestGrade(t *testing.T) {
-	tp, bp := 1.0, 100.0
-	call := CanonicalCall{Said: "beats", TokenPriceUSD: &tp, BenchPriceUSD: &bp, MovesWithBandPct: map[string]float64{"7": 5, "30": 10}}
-	if said, right, ok := Grade(call, 7, 1.2, 100); !ok || said != "beats" || !right {
-		t.Error(said, right, ok)
+	tp, sp := 1.0, 100.0
+	call := CallWith(Call{Said: Ahead}, &Fact{ID: 1, Value: &tp}, &Fact{ID: 2, Value: &sp})
+	if call.Benchmark != "SOL" || call.HorizonDays != 7 || call.BandPoints != 5 || !strings.Contains(call.Rule, "5 percentage points") {
+		t.Fatalf("%+v", call)
 	}
-	if said, right, _ := Grade(call, 7, 1.02, 100); said != "moves_with" || right {
-		t.Error(said, right)
+	cases := []struct {
+		token, sol float64
+		said       string
+		gap        float64
+	}{
+		{1.20, 100, Ahead, 20},  // +20% against 0%
+		{1.05, 100, Within, 5},  // exactly 5 points is within
+		{1.10, 105, Within, 5},  // +10% against +5%
+		{1.02, 110, Behind, -8}, // +2% against +10%
+		{0.80, 100, Behind, -20},
+		{0.97, 99, Within, -2},
 	}
-	if said, _, _ := Grade(call, 30, 0.8, 100); said != "trails" {
-		t.Error(said)
+	for i, c := range cases {
+		said, gap, right, ok := Grade(call, c.token, c.sol)
+		if !ok || said != c.said || math.Abs(gap-c.gap) > 1e-9 || right != (c.said == Ahead) {
+			t.Errorf("case %d: %s %v %v %v", i, said, gap, right, ok)
+		}
+	}
+	if _, _, _, ok := Grade(CanonicalCall{Said: Ahead}, 1, 1); ok {
+		t.Error("a call with no starting prices cannot be graded")
+	}
+	if SaidWords(Within) != "Within 5 points of SOL over 7 days" || SaidWords(Behind) != "Behind SOL over 7 days" {
+		t.Error(SaidWords(Within))
+	}
+}
+
+func TestBrokenAtWriting(t *testing.T) {
+	// a 4 Dec test note (BET) was written with all 4 conditions broken
+	d := goodDraft()
+	d.Conditions[0] = Condition{Measure: "holders_change_7d", Op: "gte", Limit: f64(10), Why: "Growth is the case."} // today 6.2%
+	d.Conditions[2] = Condition{Measure: "pool_money", Op: "gte", Limit: f64(30000000), Why: "Pools hold {fact:3}."}  // today $24.6 million
+	probs, _ := Review(d, testMeasures, testFacts())
+	all := strings.Join(probs, " | ")
+	if !strings.Contains(all, "Condition 1 is already broken today") || !strings.Contains(all, "Condition 3 is already broken today") ||
+		!strings.Contains(all, "6.2%") || strings.Contains(all, "Condition 2 is") {
+		t.Fatal(all)
+	}
+	// close to its limit is fine: top10 at 41.8% against a limit of 45%
+	if probs := AtWriting(goodDraft(), testMeasures, testFacts()); len(probs) != 0 {
+		t.Fatal(probs)
+	}
+	// a measure with no number today cannot be a condition
+	d = goodDraft()
+	d.Conditions[0] = Condition{Measure: "volume_vs_30d_average", Op: "gte", Limit: f64(0.5), Why: "Trading holds up."}
+	facts := testFacts()
+	facts[5] = Fact{ID: 5, Measure: "volume_vs_30d_average", Unit: "ratio", Display: "not known", Formula: "Could not be read: CoinGecko returned no pool"}
+	if probs := AtWriting(d, testMeasures, facts); len(probs) != 1 || !strings.Contains(probs[0], "cannot be checked today (CoinGecko returned no pool)") {
+		t.Fatal(probs)
+	}
+	// a word condition that is broken: new tokens can still be made
+	d = goodDraft()
+	facts = testFacts()
+	facts[4] = Fact{ID: 4, Measure: "mint_authority", Text: str("live"), Display: "live"}
+	if probs := AtWriting(d, testMeasures, facts); len(probs) != 1 || !strings.Contains(probs[0], "Condition 4 is already broken today: no one can make new tokens") {
+		t.Fatal(probs)
 	}
 }
 
