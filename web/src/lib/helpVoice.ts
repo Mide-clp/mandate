@@ -86,6 +86,15 @@ export const HELP_REPLACED: Record<string, string> = {
   // bug 3: the core's sure.Score is how well the findings cover five kinds of evidence (price, how easily it sells,
   // trading, holders, the market), less what the Doubter knocked down; it does not decide whether a fix is proposed
   'case:How sure the agent is': 'How well the findings back the fix, out of 100. Price, how easily the token sells, trading, holders and the wider market each earn points when findings support the fix. Doubted findings take points off. A low score does not stop a fix.',
+  // bug 14: labels on the screens that matched no help key
+  'mandate:Why Mandate could not check': 'Why the last check found no number for this rule. Mandate tries again at the next hourly check.',
+  'mandate:Checks in a row before it counts as broken': 'How many hourly checks in a row must find the rule outside its limit before it counts as broken. One check alone never does.',
+  'mandate:Your rule will say': 'Your rule as it will read once you save it.',
+  'case:Choice': 'Each sale Mandate worked out, and doing nothing. The agent picked one within the limits you set in Controls.',
+  'controls:Rules are checked': 'How often Mandate checks every rule. It also checks early when a price moves fast.',
+  'controls:A fix can be signed for': 'How long a fix stays open in Squads. If not enough signers approve by then, it expires and nothing is sold.',
+  'controls:Can approve': 'Whether this person can approve or reject a fix in Squads.',
+  'proposal:What moves if your signers approve': 'The exact transaction in Squads. If your signers approve and a member carries it out, this is all that moves.',
   // bug 6: the heading's help, whatever the count, and the ending column
   'cases:How the closed problems ended': 'Every closed problem, grouped by how it closed.',
   'cases:How it ended': 'Whether the problem closed with a fix your signers carried out, without a fix, or because the rule came back within its limit by itself.',

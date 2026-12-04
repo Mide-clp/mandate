@@ -224,7 +224,7 @@
           </div>
           <p class="note-s">The agent has four parts. None of them can sign or move money. AI fees so far: {usd2(r.cost_usd)}.</p>
         {:else if tab === 'plans'}
-          <div class="opt-h"><span>Choice<Help label="Option" /></span><span>What it sells</span><span>{sym ?? 'Token'} after the sale</span></div>
+          <div class="opt-h"><span>Choice<Help label="Choice" /></span><span>What it sells</span><span>{sym ?? 'Token'} after the sale</span></div>
           <div class="opts">
             {#each r.plans as p (p.id)}
               {@const pp = p as PlanFull}

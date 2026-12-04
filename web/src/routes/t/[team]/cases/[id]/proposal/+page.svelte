@@ -205,7 +205,7 @@
     </Stage>
 
     <div class="below"><div class="two">
-      <section class="sheet" aria-label="The transaction"><div class="bar"><span>What moves if your signers approve{filed && filedAt ? ` (tried out at ${hhmm(filedAt)} UTC)` : ''}</span>{#if team.treasury?.multisig}<span class="addr">{short(team.treasury.multisig)}</span>{/if}</div>
+      <section class="sheet" aria-label="The transaction"><div class="bar"><span>What moves if your signers approve{filed && filedAt ? ` (tried out at ${hhmm(filedAt)} UTC)` : ''}<Help label="What moves if your signers approve" /></span>{#if team.treasury?.multisig}<span class="addr">{short(team.treasury.multisig)}</span>{/if}</div>
         <table class="tbl"><thead><tr><th>Account</th><th>Token</th><th class="num">Change<Help label="Change" /></th></tr></thead><tbody>
           <tr><td>Treasury</td><td>{fix.sell}</td><td class="num">-{tokens(fix.sellAmount)}</td></tr>
           {#if fix.kind === 'swap'}<tr><td>Treasury</td><td>{fix.buy}</td><td class="num">{fix.minOut != null ? `at least +${tokens(fix.minOut)}` : `about +${num(sig3(fix.out ?? 0))}`}</td></tr>
