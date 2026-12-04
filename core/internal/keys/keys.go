@@ -25,6 +25,9 @@ const (
 	Multisig  = "MULTISIG"      // the demo team's multisig address
 	Console   = "CONSOLE_TOKEN" // the service operator's admin access
 	Internal  = "INTERNAL_TOKEN"
+	// DemoWallet is the demo wallet's address (one line). It is personal:
+	// read at run time only, never logged or stored in a URL.
+	DemoWallet = "DEMO_WALLET"
 )
 
 // ErrAbsent means the secret is not set, or its file is empty.
@@ -35,13 +38,14 @@ func env(name string) string { return os.Getenv("MANDATE_" + name) }
 // FileNames are the secrets' file names in the keys folder (the names the
 // README tells a developer to use).
 var FileNames = map[string]string{
-	CoinGecko: "coingecko_api_key",
-	SolanaRPC: "solana_rpc_url",
-	Gemini:    "gemini_api_key",
-	Master:    "mandate_master_key",
-	Console:   "mandate_console_token",
-	AgentKey:  "mandate_agent.json",
-	Internal:  "internal_token",
+	CoinGecko:  "coingecko_api_key",
+	SolanaRPC:  "solana_rpc_url",
+	Gemini:     "gemini_api_key",
+	Master:     "mandate_master_key",
+	Console:    "mandate_console_token",
+	AgentKey:   "mandate_agent.json",
+	Internal:   "internal_token",
+	DemoWallet: "mandate_demo_wallet",
 }
 
 // Dir is the keys folder, or "".

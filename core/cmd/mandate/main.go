@@ -139,6 +139,7 @@ func main() {
 	}
 
 	useCheckups(ctx, srv, st, pool, dir) // the public check-up: routes outside sign-in, fair use from the environment
+	useCollect(ctx, st, pool)            // the daily collection, only while a CoinGecko key is present
 
 	loadDemo := demo == "on" || (demo == "auto" && replaying())
 	// The sample team's story (fixtures/sample/story.json): while it is

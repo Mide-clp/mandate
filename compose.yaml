@@ -97,6 +97,40 @@ services:
     tmpfs:
       - /tmp:size=64m
 
+  # The daily collection on its own (internal/collect), off unless asked:
+  #   MANDATE_COLLECT_KEYS_DIR=/path/to/keys docker compose --profile collect up -d collector
+  # Only two files are mounted from that folder, read-only: the CoinGecko
+  # key and the demo wallet. The core also collects by itself while it has
+  # a CoinGecko key; the two share one run a day and one call allowance.
+  collector:
+    <<: *hardened
+    profiles: [collect]
+    build:
+      context: .
+      dockerfile: core/collect.Dockerfile
+    image: mandate-collect:local
+    depends_on:
+      db: {condition: service_healthy}
+    user: "65532:65532"
+    environment:
+      MANDATE_DATABASE_URL: postgres://mandate:${MANDATE_PG_PASSWORD}@db:5432/mandate?sslmode=disable
+      MANDATE_COINGECKO_API_KEY_FILE: /run/keys/coingecko_api_key
+      MANDATE_DEMO_WALLET_FILE: /run/keys/mandate_demo_wallet
+      MANDATE_COLLECT_CG_PER_DAY: ${MANDATE_COLLECT_CG_PER_DAY:-120}
+      MANDATE_COLLECT_TOKENS: ${MANDATE_COLLECT_TOKENS:-40}
+      MANDATE_COLLECT_MINTS: ${MANDATE_COLLECT_MINTS:-}
+    volumes:
+      - type: bind
+        source: ${MANDATE_COLLECT_KEYS_DIR:-./data/keys}/coingecko_api_key
+        target: /run/keys/coingecko_api_key
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${MANDATE_COLLECT_WALLET_DIR:-./data/keys}/mandate_demo_wallet
+        target: /run/keys/mandate_demo_wallet
+        read_only: true
+        bind: {create_host_path: false}
+
   proposer:
     <<: *hardened
     build:
