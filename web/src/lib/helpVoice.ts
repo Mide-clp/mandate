@@ -168,7 +168,19 @@ export const HELP_REPLACED: Record<string, string> = {
   'reviews:early': '',
   'reviews:Started': '',
   // Plain words 11, account: the label "Sessions" became "Where you are signed in"
-  'account:Where you are signed in': 'Browsers where this wallet is signed in now. Sign out any you do not know.'
+  'account:Where you are signed in': 'Browsers where this wallet is signed in now. Sign out any you do not know.',
+  // Plain words, help marks to remove without a table row: each repeats its label or the text beside it (rule 6).
+  // Problem statuses only on the problems list, where "What that means" sits beside them.
+  Token: '', Account: '', Change: '', When: '', Who: '', Found: '', Stablecoin: '',
+  'cases:Fix waiting': '', 'cases:Signed': '', 'cases:Back within limit': '', 'cases:Declined': '', 'cases:Fixed': '',
+  'cases:Rejected': '', 'cases:Fixed itself': '', 'cases:Failed a check': '', 'cases:Held': '',
+  'proposal:What': '', 'proposal:Read from': '', 'proposal:Your limit': '', 'proposal:Proposed *': '', 'proposal:Checked *': '',
+  'proposal:The fix at *': '', 'proposal:Sale, in dollars': '',
+  'record:7 days': '', 'record:30 days': '', 'record:No sale': '', 'record:Decisions': '',
+  'vault:Share': '', 'vault:Held': '', 'vault:Value': '', 'vault:Address': '', 'vault:Change, 24 hours': '', 'vault:Pools': '',
+  'vault:* · $*': '', 'vault:Now, *': '',
+  'account:Wallet': '', 'account:Kept': '', 'account:Never held': '', 'account:Settings': '', 'account:This one': '',
+  'account:All rules hold': ''
 };
 
 /** Words in the designer's copy that the screens now say differently, applied to every help sentence in order:
