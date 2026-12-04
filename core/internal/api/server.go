@@ -94,6 +94,9 @@ type Server struct {
 	// hashes of visitors and maker secrets (derived from the master key,
 	// read at each use; a random key for the process when nil).
 	Checkups *checkup.Service
+	// Coins serves the coin door, GET /api/coins/{q} (internal/coinpage),
+	// public and read-only; nil serves none.
+	Coins http.Handler
 	// NotesHandler serves the analyst's notes (internal/notes), public
 	// and outside sign-in like the check-up; nil serves none.
 	NotesHandler http.Handler
@@ -369,6 +372,9 @@ func (s *Server) Handler() http.Handler {
 	}
 	if s.NotesHandler != nil {
 		top.Handle("/api/notes/", s.NotesHandler)
+	}
+	if s.Coins != nil {
+		top.Handle("/api/coins/", s.Coins)
 	}
 	if s.WatchsetHandler != nil {
 		top.Handle("/api/watchset", s.WatchsetHandler)

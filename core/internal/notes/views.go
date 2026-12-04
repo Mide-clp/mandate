@@ -299,3 +299,22 @@ func (s *Service) Wallet(ctx context.Context, address string) (WalletOut, error)
 	}
 	return out, nil
 }
+
+// View is a stored note as the pages read it.
+func (s *Service) View(ctx context.Context, n Note) (*NoteOut, error) { return s.noteOut(ctx, n) }
+
+// PastView is an earlier note as the coin page's list reads it.
+func PastView(p Note) PastOut {
+	po := PastOut{ID: p.ID, WrittenAt: p.WrittenAt, Verdict: p.Verdict}
+	if p.SHA256 != nil {
+		po.SHA256 = *p.SHA256
+	}
+	if p.FPState == "landed" && p.FPSignature != nil {
+		po.Signature = *p.FPSignature
+	}
+	var call CanonicalCall
+	if json.Unmarshal(p.Call, &call) == nil {
+		po.SaidWords, po.Confidence = SaidWords(call.Said, call.Benchmark), call.Confidence
+	}
+	return po
+}

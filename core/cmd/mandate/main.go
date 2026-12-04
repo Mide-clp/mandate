@@ -150,6 +150,7 @@ func main() {
 	useNotes(ctx, srv, st, pool, dir)    // the analyst's notes and their fingerprints, while the keys are present
 	useCollect(ctx, st, pool)            // the daily collection, only while a CoinGecko key is present
 	useResolve(srv, st, pool, dir)       // the paste box: GET /api/resolve, public with fair use
+	useCoins(srv, st, pool, dir)         // the coin door: GET /api/coins/{q}, public, never starts a note
 
 	loadDemo := demo == "on" || (demo == "auto" && replaying())
 	// The sample team's story (fixtures/sample/story.json): while it is

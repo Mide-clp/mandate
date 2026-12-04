@@ -360,3 +360,27 @@ func (d DB) Holdings(ctx context.Context, walletHash string) (string, *time.Time
 	}
 	return short, at, out, more, rows.Err()
 }
+
+// Latest is a token's newest ready note, whatever its age (the coin page
+// shows it with its written time), else ErrNotFound.
+func (d DB) Latest(ctx context.Context, mint string) (Note, error) {
+	return scanNote(d.Pool.QueryRow(ctx, `select `+noteCols+` from mandate.analyst_note where mint = $1 and status = 'ready'
+		order by written_at desc limit 1`, mint))
+}
+
+// Writing is the token's note being written now, else ErrNotFound.
+func (d DB) Writing(ctx context.Context, mint string) (Note, error) {
+	return scanNote(d.Pool.QueryRow(ctx, `select `+noteCols+` from mandate.analyst_note where mint = $1 and status = 'writing' limit 1`, mint))
+}
+
+// BySymbol is the token Mandate last wrote a ready note on under this
+// ticker (any case), else ErrNotFound.
+func (d DB) BySymbol(ctx context.Context, symbol string) (Token, error) {
+	var t Token
+	err := d.Pool.QueryRow(ctx, `select mint, symbol, name, coin_id from mandate.analyst_note where upper(symbol) = upper($1) and status = 'ready'
+		order by written_at desc limit 1`, symbol).Scan(&t.Mint, &t.Symbol, &t.Name, &t.CoinID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return t, ErrNotFound
+	}
+	return t, err
+}
