@@ -121,8 +121,9 @@ func TestSampleCheckup(t *testing.T) {
 	}
 	// Both market days carry numbers from the recorded CoinGecko answers;
 	// JUP did not trade on 11 March 2023, so it stays at today's price.
-	if p := r.Parts[3]; p.Line != "10 October 2025: this treasury would have fallen 14.5%, to $53,700. JUP fell most." ||
-		p.Say != "11 March 2023: this treasury would have fallen 4.0%, to $60,300. USDC fell most. CoinGecko has no price for JUP that day, so it stays at today's price." ||
+	if p := r.Parts[3]; p.Name != "On a bad market day" || p.Line != "You would have lost about $9,100 on 10 October 2025." ||
+		p.Say != "And about $2,530 on 11 March 2023, not counting JUP, which had no price that day. The fix would cut the first loss by about $1,220." ||
+		r.MarketDays[0].Says != "Your treasury would have fallen 14.5%, to $53,700. JUP fell most." ||
 		strings.Contains(p.Line, p.GradeWords) {
 		t.Fatalf("days part %+v", p)
 	}

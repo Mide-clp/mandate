@@ -27,12 +27,12 @@ const H = (symbol: string, value: number | null, share: number | null, days: num
 const squads = (): Report => ({
   version: 1, address: SQ, address_short: 'Sqd8...4mNo', kind: 'squads', kind_words: 'Squads', multisig: SQ, vault: TR, vault_short: 'Vau3...t7Hc', vault_index: 0,
   sample: true, banner: null, as_of: AS_OF, as_of_words: '3 Dec 2026, 14:00 UTC',
-  verdict: { sentence: '2 of 4 parts of this Squads need work. Mandate has a fix ready.', sub: 'Who must sign and money need work. Runway is good. The market days are not checked yet. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
+  verdict: { sentence: '2 of 4 parts of this Squads need work. Mandate has a fix ready.', sub: 'Who must sign and money need work. Runway is good. The bad market day part is not checked yet. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
   parts: [
     P('signing', 'Who must sign', 'work', 'Needs work', '2 of your 3 signers must approve before money moves.', 'That is below the Solana security standard, which asks for at least 3 of 5 for a treasury of $1.3 million. There is no waiting time before money moves.'),
     P('money', 'Money', 'work', 'Needs work', '52.0% of your treasury is in one token, ORBT.', 'Mandate suggests keeping any one token at 40% or less. If you sold a quarter of your ORBT, its price would drop about 1.5%.'),
     P('runway', 'Runway', 'good', 'Good', 'Your stablecoins cover 11.4 months of spending.', 'That is $398,133 in stablecoins at $35,000 a month, the average that left the treasury over the last 90 days, apart from swaps.'),
-    P('days', 'On two of the worst market days', 'not_checked', 'Not checked yet', 'Mandate has not put these holdings through the two days.', '')
+    P('days', 'On a bad market day', 'not_checked', 'Not checked yet', 'Mandate has not put these holdings through the two days.', '')
   ],
   signing: {
     grade: 'work', line: '2 of your 3 signers must approve before money moves.', say: 'That is below the Solana security standard, which asks for at least 3 of 5 for a treasury of $1.3 million. There is no waiting time before money moves.',
@@ -72,7 +72,7 @@ const wallet = (): Report => {
   const r = squads();
   return {
     ...r, address: WA, address_short: '9fJw...r2Td', kind: 'wallet', kind_words: 'Wallet', multisig: null, vault: WA, vault_short: '9fJw...r2Td', vault_index: null, signing: null,
-    verdict: { sentence: '2 of 4 parts of this wallet need work. Mandate has a fix ready.', sub: 'Money and runway need work. The market days are not checked yet. Mandate only checks who must sign for a Squads. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
+    verdict: { sentence: '2 of 4 parts of this wallet need work. Mandate has a fix ready.', sub: 'Money and runway need work. The bad market day part is not checked yet. Mandate only checks who must sign for a Squads. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
     parts: [
       P('signing', 'Who must sign', 'none', 'Not checked', 'One key controls this wallet. There is no signing setup to grade.', 'Whoever holds that key can move everything. Mandate only checks who must sign for a Squads.'),
       P('money', 'Money', 'work', 'Needs work', '62.0% of your wallet is in one token, SOL.', 'Mandate suggests keeping any one token at 40% or less. SOL can be sold within a day at this size.'),
@@ -100,7 +100,7 @@ const partial = (): Report => {
 
 const answered = (): Report => {
   const r = squads();
-  r.parts[3] = P('days', 'On two of the worst market days', 'days', '2 market days', '10 October 2025: this treasury would have fallen 23.5%, to $982,000. ORBT fell most.', '11 March 2023: this treasury would have fallen 9.5%, to $1.2 million. USDC fell most.');
+  r.parts[3] = P('days', 'On a bad market day', 'days', '2 market days', 'You would have lost about $302,000 on 10 October 2025.', 'And about $122,000 on 11 March 2023. The fix would cut the first loss by about $64,200.');
   r.market_days = [
     { ...DAYS[0], grade: 'days', grade_words: '2 market days', sentence: '10 October 2025: this treasury would have fallen 23.5%, to $982,000. ORBT fell most.', lost: F(301800, 'usd', 'about $302,000', 17), says: 'The treasury would have lost about $302,000 in a day, 24% of it. Runway would not change: it is in USDC.',
       moves: [{ symbol: 'ORBT', move: F(-41.2, 'percent', '-41.2%') }, { symbol: 'SOL', move: F(-14.6, 'percent', '-14.6%') }, { symbol: 'USDC', move: F(0, 'percent', '0%') }, { symbol: 'LUMA', move: null }],

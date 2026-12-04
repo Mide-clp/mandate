@@ -1,5 +1,5 @@
 <!-- S15 Check-up. Public, no sign-in, never indexed. The verdict, "The check-up in four lines", each part opened
-     (Who must sign, Money, Runway, On two of the worst market days), The fix, the "Keep this checked every hour" band, then
+     (Who must sign, Money, Runway, On a bad market day), The fix, the "Keep this checked every hour" band, then
      "Check this every hour" and "See the fix". Every figure is dotted and opens where it came from, in the check-up's own
      scope (facts_base). The verdict, the four lines and the grades are the core's words. States: starting (the front
      door's ?a=), loading with the 5 reads, ready, partial, plain wallet, shared (/r/{token}, and the maker's view of a
@@ -194,7 +194,7 @@
     { id: 'signing', name: 'Who must sign' },
     { id: 'money', name: 'Money' },
     { id: 'runway', name: 'Runway' },
-    { id: 'days', name: 'On two of the worst market days' }
+    { id: 'days', name: 'On a bad market day' }
   ].map((p) => ({ ...p, grade: 'good', line: '', say: '' })) as Pick<Part, 'id' | 'name' | 'grade' | 'line' | 'say'>[];
 </script>
 
@@ -276,7 +276,7 @@
           </div>
           <p class="prog-foot">{#if cu?.step === 'waiting' && cu.waiting}{cu.waiting} {cu.waiting === 1 ? 'check-up is' : 'check-ups are'} ahead of yours.{' '}{/if}Mandate only looks at what is public on Solana and CoinGecko. It never asks for a key.</p>
         </section>
-        <div class="below">{@render wait('Who must sign')}{@render wait('Money')}{@render wait('Runway')}{@render wait('On two of the worst market days')}</div>
+        <div class="below">{@render wait('Who must sign')}{@render wait('Money')}{@render wait('Runway')}{@render wait('On a bad market day')}</div>
       {:else if rep}
         {@const m = rep.money}
         {@const lg = m.largest}
@@ -375,7 +375,7 @@
           {/snippet}
           {@render sec(part('runway'), runway)}
 
-          <!-- 4. On two of the worst market days -->
+          <!-- 4. On a bad market day -->
           {#snippet days()}
             <!-- bug 12: while the part is not checked, say so once (the part's grade), not again on each day -->
             <p>{part('days')?.grade === 'not_checked' ? 'Mandate has not put these holdings through the two days. When it does, it takes' : 'Mandate takes'} what {wallet ? 'the wallet' : 'the treasury'} holds now and plays two of the worst market days again. Each token falls as far as it fell that day, from 00:00 UTC to its lowest hourly price. Prices from CoinGecko.</p>

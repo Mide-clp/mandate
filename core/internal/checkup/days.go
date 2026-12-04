@@ -28,7 +28,7 @@ const MaxDayTokens = 4
 const GradeDays = "days"
 
 // DaysName is the fourth part's name and section heading.
-const DaysName = "On two of the worst market days"
+const DaysName = "On a bad market day"
 
 // namedDay is one of the two market days.
 type namedDay struct {
@@ -177,7 +177,7 @@ func (b *builder) oneDay(ctx context.Context, nd namedDay, d *MarketDay) {
 		fall = lost / total * 100
 	}
 	where := holder(g.found.Kind)
-	this := strings.Replace(where, "the ", "this ", 1)
+	your := strings.Replace(where, "the ", "your ", 1)
 	afterID, err := b.s.Store.AddDerived(ctx, b.sc, store.Derived{Name: "day_after", Label: fmt.Sprintf("The %s after %s", strings.TrimPrefix(where, "the "), nd.date),
 		Subject: g.found.Vault, SubjectLabel: capFirst(strings.TrimPrefix(where, "the ")), Unit: "usd", Value: &after,
 		Formula: "each token's value at the check-up × (1 + how far it fell that day); tokens with no price that day keep their value",
@@ -198,19 +198,13 @@ func (b *builder) oneDay(ctx context.Context, nd namedDay, d *MarketDay) {
 	d.Lost.Display = "about " + reading.Money(about(lost))
 	d.Grade, d.GradeWords = GradeDays, GradeWords[GradeDays]
 	if lost <= 0 || worst == nil {
-		d.Sentence = fmt.Sprintf("%s: %s would not have fallen. None of its tokens dropped that day.", nd.date, this)
+		d.Says = fmt.Sprintf("%s would not have fallen. None of its tokens dropped that day.", capFirst(your))
 	} else {
-		d.Sentence = fmt.Sprintf("%s: %s would have fallen %s, to %s. %s fell most.", nd.date, this, reading.Percent(fall), afterFig.Display, worst.h.Symbol)
+		d.Says = fmt.Sprintf("%s would have fallen %s, to %s. %s fell most.", capFirst(your), reading.Percent(fall), afterFig.Display, worst.h.Symbol)
 		d.Worst = worst.h.Symbol
 	}
-	d.Says = d.Sentence
-	if len(missing) > 0 {
-		pron := "it stays"
-		if len(missing) > 1 {
-			pron = "they stay"
-		}
-		d.Sentence += fmt.Sprintf(" CoinGecko has no price for %s that day, so %s at today's price.", joinAnd(missing), pron)
-	}
+	d.Sentence = nd.date + ": " + lowerFirst(d.Says)
+	d.NoPrice = missing
 
 	for _, t := range toks[:min(len(toks), MaxDayTokens)] {
 		mv := Move{Symbol: t.h.Symbol}
@@ -271,7 +265,7 @@ func (b *builder) oneDay(ctx context.Context, nd namedDay, d *MarketDay) {
 				d.FixSaves.Display = "about " + reading.Money(about(math.Abs(saves)))
 				switch {
 				case saves >= 1:
-					d.FixLine = fmt.Sprintf("With the fix, %s would have lost %s less.", this, d.FixSaves.Display)
+					d.FixLine = fmt.Sprintf("With the fix, you would have lost %s less.", d.FixSaves.Display)
 				case saves <= -1:
 					d.FixLine = fmt.Sprintf("The fix would not help on this day: it moves money into %s, which fell more than %s.", fx.BuySymbol, fx.SellSymbol)
 				}
@@ -301,7 +295,9 @@ func idsOf(t *dayToken) []int64 {
 	return t.ids
 }
 
-// daysPart is the fourth line from the two days.
+// daysPart is the fourth line from the two days: "You would have lost
+// about $9,100 on 10 October 2025." and "And about $2,530 on 11 March 2023."
+// The grade (2 market days, or Could not check) never repeats the line.
 func daysPart(days []MarketDay) (grade, line, say string) {
 	var done, failed []MarketDay
 	for _, d := range days {
@@ -312,25 +308,47 @@ func daysPart(days []MarketDay) (grade, line, say string) {
 			failed = append(failed, d)
 		}
 	}
+	why := func(d MarketDay) string { return strings.TrimPrefix(d.Sentence, "Could not check: ") }
 	switch {
 	case len(done) == 0 && len(failed) == 0:
 		return GradeNotChecked, "Mandate has not put these holdings through the two days.", ""
 	case len(done) == 0:
-		// The grade already says it could not be checked; the line says why.
-		line = strings.TrimPrefix(failed[0].Sentence, "Could not check: ")
-		if len(failed) > 1 && failed[1].Sentence != failed[0].Sentence {
-			say = strings.TrimPrefix(failed[1].Sentence, "Could not check: ")
+		line = why(failed[0])
+		if len(failed) > 1 && why(failed[1]) != line {
+			say = why(failed[1])
 		}
 		return GradeUnknown, line, say
 	}
-	line = done[0].Sentence
+	lostOn := func(d MarketDay, first bool) string {
+		s := ""
+		switch {
+		case d.Lost == nil || d.Lost.Value == nil || *d.Lost.Value < 0.5:
+			s = fmt.Sprintf("You would have lost nothing on %s", d.Date)
+			if !first {
+				s = fmt.Sprintf("And nothing on %s", d.Date)
+			}
+		case first:
+			s = fmt.Sprintf("You would have lost %s on %s", d.Lost.Display, d.Date)
+		default:
+			s = fmt.Sprintf("And %s on %s", d.Lost.Display, d.Date)
+		}
+		if len(d.NoPrice) > 0 {
+			s += fmt.Sprintf(", not counting %s, which had no price that day", joinAnd(d.NoPrice))
+		}
+		return s + "."
+	}
+	line = lostOn(done[0], true)
+	var more []string
 	switch {
 	case len(done) > 1:
-		say = done[1].Sentence
+		more = append(more, lostOn(done[1], false))
 	case len(failed) > 0:
-		say = failed[0].Date + " could not be checked: " + strings.TrimPrefix(failed[0].Sentence, "Could not check: ")
+		more = append(more, failed[0].Date+" could not be checked: "+why(failed[0]))
 	}
-	return GradeDays, line, say
+	if f := done[0].FixSaves; f != nil && f.Value != nil && *f.Value >= 1 {
+		more = append(more, fmt.Sprintf("The fix would cut the first loss by %s.", f.Display))
+	}
+	return GradeDays, line, strings.Join(more, " ")
 }
 
 // daysLine is the fourth line as parts writes it.

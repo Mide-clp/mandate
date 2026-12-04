@@ -252,6 +252,9 @@ type MarketDay struct {
 	RunwayAfter  *Figure `json:"runway_after,omitempty"`
 	FixSaves     *Figure `json:"fix_saves,omitempty"`
 	FixLine      string  `json:"fix_line,omitempty"`
+	// NoPrice names the tokens CoinGecko has no price for that day; they
+	// stay at their price at the check-up.
+	NoPrice []string `json:"no_price,omitempty"`
 	Note         string  `json:"note,omitempty"`
 }
 
@@ -422,7 +425,7 @@ func lowerNames(names []string) string {
 		case "Who must sign":
 			n = "who must sign"
 		case DaysName:
-			n = "the market days"
+			n = "the bad market day part"
 		}
 		out = append(out, strings.ToLower(n[:1])+n[1:])
 	}

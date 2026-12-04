@@ -32,7 +32,7 @@ export const HELP_REPLACED: Record<string, string> = {
   // bug 11: the help follows where the spending came from (runway.spend_from)
   'checkup:Monthly spending you gave': 'The monthly spending you gave with this check-up. Mandate did not work it out from Solana.',
   'checkup:Monthly spending the team set': 'The monthly spending the team set itself. Mandate did not work it out from Solana.',
-  'checkup:On two of the worst market days': 'What these holdings would lose if either of two real bad days happened again today.',
+  'checkup:On a bad market day': 'What these holdings would lose if either of two real bad days happened again today.',
   'checkup:Would have lost': "How much less these holdings would be worth at each token's worst price that day. Select it to see each price.",
   'checkup:Fell that day': 'How far each token fell that day, from 00:00 UTC to its lowest hourly price.',
   'checkup:Ready to propose': 'The fix is worked out. The agent can put it in your Squads once you add its key.',
