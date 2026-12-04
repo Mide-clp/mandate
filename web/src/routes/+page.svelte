@@ -50,8 +50,9 @@
   const ps = $derived(rep?.parts ?? []);
   const head = $derived.by(() => {
     if (!rep) return '';
-    const v = rep.verdict.sentence.replace(/^This (Squads|wallet): /, '').replace(/\. A fix is ready for one\.$/, ', a fix is ready for one').replace(/\.$/, '');
-    return `A sample check-up: ${v}`;
+    const n = rep.verdict.need_work, all = ps.length;
+    if (!n) return 'Sample check-up: nothing needs work.';
+    return `Sample check-up: ${n} of ${all} parts ${n === 1 ? 'needs' : 'need'} work.${rep.verdict.fix_ready ? ` Mandate has a fix ready for ${n === 1 ? 'it' : 'one'}.` : ''}`;
   });
   const stamp = $derived(rep ? `Sample data · ${rep.sample && rep.kind !== 'wallet' ? 'Example Co-op, ' : ''}${day(rep.as_of)}, ${hhmm(rep.as_of)} UTC` : '');
   const hrefOf = (p: Pick<Part, 'id'>) => keep(`/checkup/${sample?.id}#${p.id}`);
@@ -61,10 +62,10 @@
   const kind = $derived(pastedKind(addr.trim()));
   const hint = $derived.by(() => {
     const v = addr.trim();
-    if (kind === 'coin') return `A coin: ${ticker(v)}. Check opens its call and what would prove it wrong.`;
-    if (kind === 'address') return 'An address. Mandate asks Solana whether it is a Squads, a wallet or a coin, then opens the right check.';
-    if (kind === 'bad') return 'Not a whole address yet: a Solana address is 32 to 44 letters and numbers.';
-    return 'A wallet shows each holding and what would prove it wrong. A coin shows its call. A Squads gets the check-up.';
+    if (kind === 'coin') return `A coin: ${ticker(v)}. You will see Mandate's view on it and the warning signs to watch.`;
+    if (kind === 'address') return 'That looks like an address. Mandate works out whether it is a Squads, a wallet or a coin, then opens the right page.';
+    if (kind === 'bad') return 'Keep going. A Solana address is 32 to 44 letters and numbers.';
+    return "A Squads gets the full check-up. A wallet shows each token it holds and the warning signs to watch. A coin name shows Mandate's view on that coin.";
   });
   let going = $state(false);
   async function submit(e: SubmitEvent) {
@@ -84,29 +85,29 @@
   }
   const NEVER: [string, boolean, string][] = [
     ['Propose a fix in Squads', true, 'Mandate only ever proposes; a person approves in Squads.'],
-    ['Sign a fix', false, "Squads counts only your signers. The agent's key cannot sign."],
+    ['Sign a fix', false, "Only your signers' approvals count in Squads. The agent is not a signer."],
     ['Carry out a fix', false, 'Only a signer can, after enough signatures.'],
     ['Hold a key that moves money', false, "Your keys stay in your wallets. Mandate keeps only the agent's key, encrypted."]
   ];
 </script>
 
 <PublicFrame title="Mandate: check your Squads in a minute">
-  <Screen title="Mandate, for teams on Squads" verdict="See what would hurt your treasury, in a minute." sub="Paste a Squads or wallet address. Mandate grades how it signs, then checks the money, the runway and how it would have done on two of the worst market days." {kill} sample={false}>
+  <Screen title="Mandate, for teams on Squads" verdict="Find out what could hurt your team's treasury. It takes about a minute." sub="Paste your Squads or wallet address. You get four answers. Do enough people have to sign? Is too much in one token? How long will your stablecoins last? What would a bad market day cost you?" {kill} sample={false}>
     <form class="paste" novalidate aria-label="Check an address" onsubmit={submit}>
-      <label for="addr">A wallet, a coin or a Squads</label>
+      <label for="addr">Squads address, wallet address or coin name</label>
       <div class="row">
-        <input id="addr" name="a" bind:this={field} bind:value={addr} autocomplete="off" spellcheck="false" placeholder="Paste an address, or type a coin like JUP" aria-invalid={bad ? 'true' : undefined} aria-describedby={bad ? 'addr-hint addr-err' : 'addr-hint'} oninput={() => bad && (kind === 'coin' || kind === 'address') && (bad = false)} />
-        {#if bad}<p class="err" id="addr-err" role="alert"><Icon name="alert" />That is not a whole address or a coin. A Solana address is 32 to 44 letters and numbers; a coin is its ticker, like JUP.</p>{/if}
-        <button class="btn lg" type="submit" disabled={going}><Icon name="look" />Check</button>
+        <input id="addr" name="a" bind:this={field} bind:value={addr} autocomplete="off" spellcheck="false" placeholder="Paste an address, or type a coin name like JUP" aria-invalid={bad ? 'true' : undefined} aria-describedby={bad ? 'addr-hint addr-err' : 'addr-hint'} oninput={() => bad && (kind === 'coin' || kind === 'address') && (bad = false)} />
+        {#if bad}<p class="err" id="addr-err" role="alert"><Icon name="alert" />Mandate cannot find that. A Solana address is 32 to 44 letters and numbers. A coin name is short, like JUP. Check it was copied whole.</p>{/if}
+        <button class="btn lg" type="submit" disabled={going}><Icon name="look" />Check this address</button>
       </div>
       <p class="hint" id="addr-hint" aria-live="polite">{hint}</p>
       {#if sq || wa || COIN_PAGE}<p class="or">No address to hand? {#if wa}<a href={checkHref(wa)}>See a sample wallet</a>{/if}{#if sq}<a href={checkHref(sq)}>See the sample Squads</a>{/if}{#if COIN_PAGE}<a href={keep('/coin/JUP')}>See JUP</a>{/if}</p>{/if}
-      <p class="safe"><Icon name="shield" />Reads only what anyone can see on Solana and CoinGecko. No sign-in, and never a key.</p>
+      <p class="safe"><Icon name="shield" />Mandate only looks at what is public on Solana and CoinGecko. You do not sign in, and it never asks for a key.</p>
     </form>
 
     {#if sampleLoading && sq}
       <section class="sheet sample" aria-label="A sample check-up" aria-busy="true"><div class="bar"><span>A sample check-up</span></div>
-        <FourLines parts={[{ id: 'signing', name: 'Who must sign', grade: 'good', line: '', say: '' }, { id: 'money', name: 'Money', grade: 'good', line: '', say: '' }, { id: 'runway', name: 'Runway', grade: 'good', line: '', say: '' }, { id: 'days', name: 'If this day happened again', grade: 'good', line: '', say: '' }]} href={() => '#'} pending={['signing', 'money', 'runway', 'days']} />
+        <FourLines parts={[{ id: 'signing', name: 'Who must sign', grade: 'good', line: '', say: '' }, { id: 'money', name: 'Money', grade: 'good', line: '', say: '' }, { id: 'runway', name: 'Runway', grade: 'good', line: '', say: '' }, { id: 'days', name: 'On a bad market day', grade: 'good', line: '', say: '' }]} href={() => '#'} pending={['signing', 'money', 'runway', 'days']} />
       </section>
     {:else if rep && sample}
       <section class="sheet sample" aria-label="A sample check-up">
@@ -119,11 +120,11 @@
     <div class="below">
       <div class="two2">
         <section class="sheet" aria-label="After the check-up">
-          <div class="bar"><span>After the check-up: Watch this for us <Help label="After the check-up: Watch this for us" /></span></div>
+          <div class="bar"><span>After the check-up: have Mandate check every hour <Help label="After the check-up: have Mandate check every hour" /></span></div>
           <div class="steps4">
             <div><b class="k">1</b><span><b>Sign in</b> with a wallet that can sign for your Squads. You sign a message, not a transaction.</span></div>
-            <div><b class="k">2</b><span><b>Choose your rules.</b> Mandate suggests them from the check-up, each with its reading now.</span></div>
-            <div><b class="k">3</b><span><b>Add the agent's key</b> in Squads. Mandate then checks your rules every hour, and only ever proposes.</span></div>
+            <div><b class="k">2</b><span><b>Choose your rules.</b> Mandate suggests some from your check-up and shows where each one stands today.</span></div>
+            <div><b class="k">3</b><span><b>Add the agent's key</b> in Squads. Mandate then checks your rules every hour. It can suggest a fix, never sign one.</span></div>
             <div><b class="k">4</b><span><b>When a rule breaks,</b> the agent looks into it and proposes a fix. Your signers approve or reject it in Squads.</span></div>
           </div>
         </section>

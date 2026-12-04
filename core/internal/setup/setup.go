@@ -64,8 +64,8 @@ type Row struct {
 // Grade is the whole signing part of a check-up.
 type Grade struct {
 	Grade      string   `json:"grade"` // good or work
-	Line       string   `json:"line"`  // "2 of 3 signatures, no time lock"
-	Say        string   `json:"say"`   // what the standard asks for this size
+	Line       string   `json:"line"`  // "2 of your 3 signers must approve before money moves."
+	Say        string   `json:"say"`   // whether that meets the standard for this size, and the waiting time
 	Drift      string   `json:"drift,omitempty"`
 	Rows       []Row    `json:"rows"`
 	Change     []string `json:"change"` // what to change in Squads; Mandate never proposes these
@@ -127,17 +127,18 @@ func Check(in Input) Grade {
 	t := TierFor(in.TreasuryUSD)
 	g := Grade{Tier: t, ValueKnown: in.TreasuryUSD != nil, Source: SourceName, SourceURL: SourceURL, Change: []string{}}
 	setup := fmt.Sprintf("%d of %d", in.Threshold, in.Signers)
-	lock := "no time lock"
+	// A sentence about the team first; the waiting time (the Squads time lock) goes on the next line.
+	g.Line = fmt.Sprintf("%d of your %d signers must approve before money moves.", in.Threshold, in.Signers)
+	wait := "There is no waiting time before money moves."
 	if in.TimeLockSeconds > 0 {
-		lock = "a time lock of " + Hours(in.TimeLockSeconds)
+		wait = fmt.Sprintf("There is a waiting time of %s before money moves.", Hours(in.TimeLockSeconds))
 	}
-	g.Line = fmt.Sprintf("%s signatures, %s", setup, lock)
 	size := "a treasury of " + t.Name
 	if in.TreasuryUSD != nil {
 		size = "a treasury of " + reading.Money(*in.TreasuryUSD)
 	}
 	want := fmt.Sprintf("%d of %d", t.MinThreshold, t.MinSigners)
-	g.Say = fmt.Sprintf("For %s, the Solana security standard asks for at least %s.", size, want)
+	std := fmt.Sprintf("the Solana security standard, which asks for at least %s for %s", want, size)
 
 	add := func(r Row) {
 		g.Rows = append(g.Rows, r)
@@ -150,11 +151,13 @@ func Check(in Input) Grade {
 	thr := Row{Key: "threshold", What: "Signatures needed", Here: setup,
 		Standard: fmt.Sprintf("At least %s for %s; never 1 of N", want, t.Name), Grade: Good,
 		Formula: fmt.Sprintf("Read from the Squads account: threshold %d, members who can approve %d.", in.Threshold, in.Signers)}
+	g.Say = "That meets " + std + ". " + wait
 	if in.Threshold <= 1 {
 		thr.Grade = Work
-		g.Say = "Any one signer can move the whole treasury alone. The Solana security standard says never to use 1 of N for anything that holds real value."
+		g.Say = "Any one signer can move the whole treasury alone. The Solana security standard says money that matters should never depend on one signer. " + wait
 	} else if in.Threshold < t.MinThreshold || in.Signers < t.MinSigners {
 		thr.Grade = Work
+		g.Say = "That is below " + std + ". " + wait
 	}
 	add(thr)
 

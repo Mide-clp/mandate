@@ -9,6 +9,14 @@ export const HELP_REPLACED: Record<string, string> = {
   'Failed a check': '',
   'controls:* proposed today': 'How many fixes the agent has proposed since 00:00 UTC.',
   "controls:Agent's key": 'The key the agent uses to propose fixes in Squads.',
+  // plain words 1, front door
+  'index:Good': 'Nothing to change here.',
+  'index:Needs work': 'This part is weaker than Mandate suggests. Open it to see why and what to do.',
+  'index:Sample check-up: *': 'A finished check-up of the example team, so you can see the answer before pasting your own.',
+  'index:After the check-up: have Mandate check every hour': 'Four steps to have Mandate check your treasury every hour. None of them moves money.',
+  'index:What the agent can and cannot do': 'The agent can look at your treasury and suggest a fix. It can never sign, move money or change your rules.',
+  'index:Can': '',
+  'index:Never': 'Mandate is built so the agent cannot do this, whatever its AI writes.',
   // "today" is off the term list (and wrong on sample data): the spend and the timeline say since 00:00 UTC
   'mandate:What Mandate did': 'Everything the agent checked, wrote or proposed since 00:00 UTC, newest first.',
   'controls:Spent since 00:00 UTC': "What the agent's AI work has cost since 00:00 UTC, against your daily limit. It starts again from $0 at 00:00 UTC.",

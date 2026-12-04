@@ -384,8 +384,8 @@ func lowerNames(names []string) string {
 		switch n {
 		case "Who must sign":
 			n = "who must sign"
-		case "If this day happened again":
-			n = "the market days"
+		case "On a bad market day":
+			n = "the bad market day part"
 		}
 		out = append(out, strings.ToLower(n[:1])+n[1:])
 	}

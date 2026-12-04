@@ -193,7 +193,7 @@
     { id: 'signing', name: 'Who must sign' },
     { id: 'money', name: 'Money' },
     { id: 'runway', name: 'Runway' },
-    { id: 'days', name: 'If this day happened again' }
+    { id: 'days', name: 'On a bad market day' }
   ].map((p) => ({ ...p, grade: 'good', line: '', say: '' })) as Pick<Part, 'id' | 'name' | 'grade' | 'line' | 'say'>[];
 </script>
 
@@ -275,7 +275,7 @@
           </div>
           <p class="prog-foot">{#if cu?.step === 'waiting' && cu.waiting}{cu.waiting} {cu.waiting === 1 ? 'check-up is' : 'check-ups are'} ahead of this one.{' '}{/if}Mandate reads only what anyone can see on Solana and CoinGecko. It never asks for a key.</p>
         </section>
-        <div class="below">{@render wait('Who must sign')}{@render wait('Money')}{@render wait('Runway')}{@render wait('If this day happened again')}</div>
+        <div class="below">{@render wait('Who must sign')}{@render wait('Money')}{@render wait('Runway')}{@render wait('On a bad market day')}</div>
       {:else if rep}
         {@const m = rep.money}
         {@const lg = m.largest}

@@ -94,16 +94,16 @@ func TestSampleCheckup(t *testing.T) {
 	if l := r.Money.Largest; l == nil || l.Symbol != "JUP" || l.Share.Display != "47.1%" || !l.Above || l.Limit.Display != "40%" {
 		t.Fatalf("largest %+v", r.Money.Largest)
 	}
-	if r.Money.Line != "47.1% is in one token, JUP" || !strings.HasPrefix(r.Money.Say, "Mandate suggests no token above 40% of the treasury. Selling a quarter of the JUP would move its price about ") {
+	if r.Money.Line != "47.1% of your treasury is in one token, JUP." || !strings.HasPrefix(r.Money.Say, "Mandate suggests keeping any one token at 40% or less. If you sold a quarter of your JUP, its price would drop about ") {
 		t.Fatalf("money line %q say %q", r.Money.Line, r.Money.Say)
 	}
 	if rw := r.Runway; !rw.Known || rw.Months.Display != "11.5 months" || rw.MonthlySpend.Display != "$2,250" || rw.SpendFrom != "team" || rw.Grade != GradeGood {
 		t.Fatalf("runway %+v", rw)
 	}
-	if sg := r.Signing; sg == nil || sg.Line != "3 of 5 signatures, no time lock" || len(sg.Rows) != 6 || len(sg.Facts["limits"]) != 1 || len(sg.Facts["std"]) != 1 || sg.Retry {
+	if sg := r.Signing; sg == nil || sg.Line != "3 of your 5 signers must approve before money moves." || len(sg.Rows) != 6 || len(sg.Facts["limits"]) != 1 || len(sg.Facts["std"]) != 1 || sg.Retry {
 		t.Fatalf("signing %+v", r.Signing)
 	}
-	if e := r.Money.Exit; e == nil || e.PriceMove == nil || !strings.HasPrefix(e.Sentence, "Selling a quarter of the JUP (31,875 JUP, about $") {
+	if e := r.Money.Exit; e == nil || e.PriceMove == nil || !strings.HasPrefix(e.Sentence, "If you sold a quarter of your JUP (31,875 JUP, about $") {
 		t.Fatalf("exit %+v", r.Money.Exit)
 	}
 	if fx := r.Fix; fx.SellAmount != nil && !strings.Contains(fx.Title, "Sell "+fx.SellAmount.Display+" ") {
@@ -162,7 +162,7 @@ func TestLiveCheckupWithoutPrices(t *testing.T) {
 	if r.Sample || r.Kind != KindSquads || r.Vault != v0.String() {
 		t.Fatalf("kind %s vault %s", r.Kind, r.Vault)
 	}
-	if sg := r.Signing; sg == nil || sg.Grade.Grade != GradeWork || sg.Line != "1 of 2 signatures, no time lock" || sg.ValueKnown || sg.Retry || len(sg.Facts["limits"]) != 1 {
+	if sg := r.Signing; sg == nil || sg.Grade.Grade != GradeWork || sg.Line != "1 of your 2 signers must approve before money moves." || sg.ValueKnown || sg.Retry || len(sg.Facts["limits"]) != 1 {
 		t.Fatalf("signing %+v", r.Signing)
 	}
 	if r.Money.PricesKnown || r.Money.Line != SentenceNoPrices || r.Money.Grade != GradeUnknown || r.Money.Total != nil || len(r.Money.Holdings) != 3 {

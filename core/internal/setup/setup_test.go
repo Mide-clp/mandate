@@ -20,10 +20,10 @@ func row(g Grade, key string) Row {
 // The designer's sample: 2 of 3, no time lock, $1.3 million.
 func TestPrototypeSample(t *testing.T) {
 	g := Check(Input{Threshold: 2, Signers: 3, SpendingLimits: cnt(0), TreasuryUSD: usd(1_284_300)})
-	if g.Line != "2 of 3 signatures, no time lock" {
+	if g.Line != "2 of your 3 signers must approve before money moves." {
 		t.Fatal(g.Line)
 	}
-	if g.Say != "For a treasury of $1.3 million, the Solana security standard asks for at least 3 of 5." {
+	if g.Say != "That is below the Solana security standard, which asks for at least 3 of 5 for a treasury of $1.3 million. There is no waiting time before money moves." {
 		t.Fatal(g.Say)
 	}
 	want := map[string]string{"threshold": Work, "spare": Work, "timelock": Good, "config": Good, "limits": Good, "people": Unknown}
@@ -50,7 +50,7 @@ func TestPrototypeSample(t *testing.T) {
 
 func TestOneOfN(t *testing.T) {
 	g := Check(Input{Threshold: 1, Signers: 2, TreasuryUSD: usd(5)})
-	if row(g, "threshold").Grade != Work || !strings.Contains(g.Say, "never to use 1 of N") {
+	if row(g, "threshold").Grade != Work || !strings.Contains(g.Say, "should never depend on one signer") {
 		t.Fatal(g.Say)
 	}
 	if !strings.HasPrefix(g.Drift, "One signature") {

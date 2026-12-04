@@ -852,27 +852,28 @@ func (b *builder) money() error {
 		mo.Total = fig(*pr.Vault.TotalUSD, "usd", pr.TotalFact)
 		mo.TotalWords = "in " + where
 		if mo.Partial {
-			mo.TotalWords = "of what could be priced; " + unpricedWords + " left out"
+			mo.TotalWords = "of the tokens Mandate has prices for; " + unpricedWords + " left out"
 		}
-		suggest := fmt.Sprintf("Mandate suggests no token above %s of %s.", mo.Limit.Display, where)
+		suggest := fmt.Sprintf("Mandate suggests keeping any one token at %s or less.", mo.Limit.Display)
+		your := strings.Replace(where, "the ", "your ", 1)
 		if l := mo.Largest; l == nil {
 			mo.Grade, mo.Line, mo.Say = GradeGood, "Everything is in stablecoins", suggest
 		} else {
 			if mo.Partial {
-				mo.Line = fmt.Sprintf("%s of what could be priced is in one token, %s", l.Share.Display, l.Symbol)
+				mo.Line = fmt.Sprintf("%s of the tokens Mandate has prices for is in one token, %s.", l.Share.Display, l.Symbol)
 			} else {
-				mo.Line = fmt.Sprintf("%s is in one token, %s", l.Share.Display, l.Symbol)
+				mo.Line = fmt.Sprintf("%s of %s is in one token, %s.", l.Share.Display, your, l.Symbol)
 			}
 			mo.Say = suggest
 			if mo.Partial {
-				pron := "them"
+				pron := "they are"
 				if len(mo.Unpriced) == 1 {
-					pron = "it"
+					pron = "it is"
 				}
-				mo.Say = fmt.Sprintf("%s could not be priced, so the shares leave %s out. ", unpricedWords, pron) + suggest
+				mo.Say = fmt.Sprintf("CoinGecko has no price for %s, so %s left out of the shares. ", unpricedWords, pron) + suggest
 			}
 			if mo.Exit != nil && mo.Exit.PriceMove != nil {
-				mo.Say += fmt.Sprintf(" Selling a quarter of the %s would move its price %s.", l.Symbol, mo.Exit.PriceMove.Display)
+				mo.Say += fmt.Sprintf(" If you sold a quarter of your %s, its price would drop %s.", l.Symbol, mo.Exit.PriceMove.Display)
 			} else if mo.Exit != nil {
 				mo.CouldNotCheck = append(mo.CouldNotCheck, fmt.Sprintf("How far a sale would move the %s price: no pool depth was returned at %s UTC. Mandate does not guess it.",
 					l.Symbol, g.now.Format("15:04")))
@@ -933,7 +934,7 @@ func (b *builder) exit() *Exit {
 	e.PriceMove = fig(move, "percent", append([]int64{id}, parents...)...)
 	e.PriceMove.Display = "about " + aboutPercent(move)
 	e.PoolDepth = fig(best.ReserveUSD, "usd", best.FactIDs...)
-	e.Sentence = fmt.Sprintf("Selling a quarter of the %s (%s %s, %s) would move its price %s.", h.Symbol, e.SellAmount.Display, h.Symbol,
+	e.Sentence = fmt.Sprintf("If you sold a quarter of your %s (%s %s, %s), its price would drop %s.", h.Symbol, e.SellAmount.Display, h.Symbol,
 		e.SellValue.Display, e.PriceMove.Display)
 	return e
 }
@@ -1071,8 +1072,8 @@ func (b *builder) runway() error {
 	rw.Months = fig(*res.Value, "months", append([]int64{id}, res.FactIDs...)...)
 	rw.Stablecoins = fig(sum, "usd", ids...)
 	rw.Grade = GradeGood
-	rw.Line = "Stablecoins cover " + rw.Months.Display
-	rw.Say = fmt.Sprintf("At %s a month, %s.", rw.MonthlySpend.Display, how)
+	rw.Line = "Your stablecoins cover " + rw.Months.Display + " of spending."
+	rw.Say = fmt.Sprintf("That is %s in stablecoins at %s a month, %s.", rw.Stablecoins.Display, rw.MonthlySpend.Display, how)
 	if *res.Value < b.limits.runway {
 		rw.Grade = GradeWork
 		rw.Say += fmt.Sprintf(" Mandate suggests at least %s.", rw.Minimum.Display)
@@ -1196,7 +1197,7 @@ func (b *builder) parts() {
 		sign,
 		part("money", "Money", r.Money.Grade, r.Money.Line, r.Money.Say, b.g.priceErr),
 		part("runway", "Runway", r.Runway.Grade, r.Runway.Line, r.Runway.Say, r.Runway.Retry),
-		part("days", "If this day happened again", GradeNotChecked, "Not checked yet", "10 October 2025 and 11 March 2023.", false),
+		part("days", "On a bad market day", GradeNotChecked, "Mandate has not checked this yet.", "It will show what you would have lost on 10 October 2025 and 11 March 2023.", false),
 	}
 	r.Verdict = verdict(r.Kind, r.Parts, r.Fix.Status == "ready" || r.Fix.Status == "yourself")
 }
