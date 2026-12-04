@@ -136,10 +136,26 @@ export const HELP_REPLACED: Record<string, string> = {
   'record:Reading': 'Where the rule would have been a week later with this sale.',
   // "today" is off the term list (and wrong on sample data): the spend and the timeline say since 00:00 UTC
   'mandate:What Mandate did': 'What Mandate and the agent have done since 00:00 UTC. The newest is first.',
-  'controls:Spent since 00:00 UTC': "What the agent's AI work has cost since 00:00 UTC, against your daily limit. It starts again from $0 at 00:00 UTC.",
+  'controls:Spent since 00:00 UTC': 'The agent pays AI fees when it looks into a problem. This is not money from your treasury.',
   // operator rule (34dabb7): never claim the key is allowed to propose only; Mandate only ever proposes
   'Who can sign': 'These people can approve a fix in Squads. The agent is listed too. Mandate only ever proposes; a person approves in Squads.',
-  'controls:May do': "What Squads lets the agent's key do. Whatever Squads allows, Mandate only ever proposes with it."
+  'controls:May do': "What Squads lets the agent's key do. Mandate only uses the key to propose a fix, whatever Squads allows.",
+  'controls:Allowed in Squads': "What Squads lets the agent's key do. Mandate only uses the key to propose a fix, whatever Squads allows.",
+  // Plain words 9, controls
+  'controls:Running': '',
+  'controls:Slows down at *': 'From this amount the agent looks into things less often, so it does not run out before 00:00 UTC.',
+  'controls:Stops': 'At your daily limit the agent turns off until 00:00 UTC. Mandate still checks your rules every hour.',
+  'controls:Stops at *': 'At your daily limit the agent turns off until 00:00 UTC. Mandate still checks your rules every hour.',
+  'controls:* used, resets *': 'How much price data Mandate has looked up for you since 00:00 UTC. Every team on Mandate shares one daily allowance.',
+  // operator rule: not "may propose a fix and nothing else"
+  'controls:Key address': "The public address of the agent's key. Mandate only ever proposes; a person approves in Squads.",
+  "controls:The agent's key": "The public address of the agent's key. Mandate only ever proposes; a person approves in Squads.",
+  'controls:Last read from Solana': 'When Mandate last looked up on Solana what the key may do.',
+  'controls:Checked on Solana': 'When Mandate last looked up on Solana what the key may do.',
+  'controls:Read': '',
+  'controls:You': '',
+  'controls:What the agent can do': '',
+  'controls:What Stop everything does': ''
 };
 
 /** Words in the designer's copy that the screens now say differently, applied to every help sentence in order:
