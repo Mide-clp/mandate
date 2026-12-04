@@ -59,7 +59,8 @@
   };
   function grade(g: Grade | undefined) {
     if (!g) return { text: NOT_KNOWN, kind: 'ink' as const };
-    if (g.status === 'due') return { text: `Checked on ${day(g.due_on)}`, kind: 'ink' as const };
+    // product review 2, B3 and row 20: the made-up team carries no dates in the real calendar
+    if (g.status === 'due') return { text: team.isDemo ? `Judged ${g.horizon_days} days after the fix` : `Checked on ${day(g.due_on)}`, kind: 'ink' as const };
     // the core grades a fix by whether the rule is within its limit at 7 and 30 days (core/internal/record)
     if (g.inside_limit) return { text: 'Within its limit', kind: 'ok' as const };
     if (g.inside_limit === false) return { text: 'Still outside its limit', kind: 'warn' as const };
@@ -69,7 +70,7 @@
   const tooSoon = $derived(carriedN ? `Your team has carried out ${carriedN === 1 ? '1 fix' : carriedN + ' fixes'}. It is too soon to say how ${carriedN === 1 ? 'it' : 'they'} turned out.` : 'It is too soon to say how your fixes turned out.');
   const verdict = $derived(rec.loading ? ' ' : rec.error || (rec.data?.counts.graded ? `In ${rec.data.counts.held_up} of ${rec.data.counts.graded} later checks on your fixes, the rule was within its limit.` : fixes.length ? tooSoon : 'Your team has had no fixes yet.'));
   const dueOn = (h: number) => rec.data?.grades.find((g) => g.status === 'due' && g.horizon_days === h)?.due_on;
-  const sub = $derived(rec.data && !rec.data.counts.graded ? (rec.data.counts.due ? `Mandate looks again on ${day(dueOn(7) ?? dueOn(30))}, 7 days after the fix${dueOn(30) ? `, and on ${day(dueOn(30))}, 30 days after` : ''}. Each time it compares the fix with doing nothing.` : 'When the agent proposes its first fix, this page shows how it turned out 7 and 30 days later.') : '');
+  const sub = $derived(rec.data && !rec.data.counts.graded ? (rec.data.counts.due && team.isDemo ? 'Mandate looks again 7 days after the fix, and 30 days after. Each time it compares the fix with doing nothing.' : rec.data.counts.due ? `Mandate looks again on ${day(dueOn(7) ?? dueOn(30))}, 7 days after the fix${dueOn(30) ? `, and on ${day(dueOn(30))}, 30 days after` : ''}. Each time it compares the fix with doing nothing.` : 'When the agent proposes its first fix, this page shows how it turned out 7 and 30 days later.') : '');
   const tools = $derived<Tool[]>([
     { id: 'd7', show: tab === 'advice', seg: 'Judged after', label: 'After 7 days', key: '7', pressed: range === 7, onclick: () => (range = 7) },
     { id: 'd30', show: tab === 'advice', seg: 'Judged after', label: 'After 30 days', key: '3', pressed: range === 30, onclick: () => (range = 30) }
@@ -119,8 +120,9 @@
     <div class="below"><div class="two">
       <section class="sheet" aria-label="The record in numbers"><div class="bar"><span>In numbers<Help label="In numbers" /></span></div>
         <table class="tbl"><tbody>
-          <tr><td>Fixes looked at again after 7 days</td><td class="num">{lookedAt(7)} of {fixes.length}</td></tr>
-          <tr><td>Fixes looked at again after 30 days</td><td class="num">{lookedAt(30)} of {fixes.length}</td></tr>
+          <!-- row 21: none looked at yet reads None yet, not 0 of 1 -->
+          <tr><td>Fixes looked at again after 7 days</td><td class="num">{lookedAt(7) ? `${lookedAt(7)} of ${fixes.length}` : 'None yet'}</td></tr>
+          <tr><td>Fixes looked at again after 30 days</td><td class="num">{lookedAt(30) ? `${lookedAt(30)} of ${fixes.length}` : 'None yet'}</td></tr>
           <tr><td>Looks still to come</td><td class="num">{stillToCome}</td></tr>
           <tr><td>Practice runs</td><td class="num">{cases.data?.cases.length ? cases.data.cases.length : 'None yet'}</td></tr>
           <tr><td>AI fees for looking into problems</td><td class="num">{usd2((runs.data ?? []).reduce((a, r) => a + ((r as RunRow & { cost_usd?: number }).cost_usd ?? 0), 0))}</td></tr>
