@@ -162,7 +162,7 @@ func Check(in Input) Grade {
 	// Signatures needed: never 1 of N, and the minimum for the size.
 	thr := Row{Key: "threshold", What: "Signers who must approve", Here: setup,
 		Standard: fmt.Sprintf("At least %s for %s. Never one signer alone.", want, tierWords(t)), Grade: Good,
-		Formula: fmt.Sprintf("Read from the Squads account: threshold %d, members who can approve %d.", in.Threshold, in.Signers)}
+		Formula: fmt.Sprintf("From the Squads account: %d signatures needed, %d members who can approve.", in.Threshold, in.Signers)}
 	g.Say = "That meets " + std + ". " + wait
 	if in.Threshold <= 1 {
 		thr.Grade = Work
@@ -186,7 +186,7 @@ func Check(in Input) Grade {
 	// Time lock.
 	tl := Row{Key: "timelock", What: "Waiting time before money moves", Here: Hours(in.TimeLockSeconds),
 		Standard: "Up to 24 hours for a treasury under $10 million. 24 to 48 hours above that.", Grade: Good,
-		Formula: fmt.Sprintf("Read from the Squads account: time lock %d seconds.", in.TimeLockSeconds)}
+		Formula: fmt.Sprintf("From the Squads account: a waiting time of %d seconds.", in.TimeLockSeconds)}
 	if t.MinTimeLockH > 0 && in.TimeLockSeconds < uint32(t.MinTimeLockH)*3600 {
 		tl.Grade = Work
 	}
@@ -206,7 +206,7 @@ func Check(in Input) Grade {
 	lm := Row{Key: "limits", What: "Amounts a member can spend alone", Standard: "None on the main treasury"}
 	switch {
 	case in.SpendingLimits == nil:
-		lm.Here, lm.Grade, lm.Formula = "Not known", Unknown, "Spending limits could not be read from Solana."
+		lm.Here, lm.Grade, lm.Formula = "Not known", Unknown, "Mandate could not check this treasury's spending limits on Solana."
 	case *in.SpendingLimits == 0:
 		lm.Here, lm.Grade, lm.Formula = "None", Good, "No spending-limit accounts point at this treasury."
 	default:

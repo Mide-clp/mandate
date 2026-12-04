@@ -257,9 +257,9 @@ export function readsAddresses(mode: unknown): boolean {
 }
 /** What a copy with no Solana connection says (product review 2, wording rows 1 to 3). */
 export const SAMPLE_ONLY = {
-  field: 'This copy shows the sample only. It cannot read other addresses.',
+  field: 'This copy shows the sample only. It cannot check other addresses.',
   line: 'This copy of Mandate shows the sample only.',
-  sub: 'It has no connection to Solana, so it cannot read other addresses. Nothing was saved.',
+  sub: 'It has no connection to Solana, so it cannot check other addresses. Nothing was saved.',
   button: 'See the sample Squads'
 };
 /** Reads a check-up until it is ready or could not finish, calling on() with each view. Returns a stop function. */

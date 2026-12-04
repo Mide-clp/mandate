@@ -228,7 +228,7 @@ func TestLiveCheckupWithoutPrices(t *testing.T) {
 	spend := 1000.0
 	_, rw := runOne(t, s, w.String(), &spend)
 	if rw.Kind != KindWallet || rw.Signing != nil || rw.Runway.SpendFrom != "given" || rw.Parts[0].Grade != GradeNone ||
-		rw.Parts[0].Line != "One key controls this wallet. There is no signing setup to grade." {
+		rw.Parts[0].Line != "One key controls this wallet." {
 		t.Fatalf("wallet %+v", rw)
 	}
 
@@ -252,9 +252,9 @@ func TestFailSentence(t *testing.T) {
 		err  error
 		want string
 	}{
-		{fmt.Errorf("balances: %w", sol), "Solana did not answer at 14:23 UTC. Nothing was saved, and this did not count against your check-ups for the day. Try again in a minute."},
+		{fmt.Errorf("balances: %w", sol), "Solana did not answer at 14:23 UTC. Nothing was saved, and this try does not use up one of your check-ups for today. Try again in a minute."},
 		{fmt.Errorf("x: %w", context.DeadlineExceeded), "The check-up took longer than 3 minutes, so Mandate stopped it at 14:23 UTC."},
-		{errors.New("store: connection reset"), "Something went wrong inside Mandate at 14:23 UTC."},
+		{errors.New("store: connection reset"), "Mandate could not finish this check-up at 14:23 UTC because of a problem on its own side."},
 	}
 	for _, c := range cases {
 		if got := s.failSentence(c.err); !strings.HasPrefix(got, c.want) {

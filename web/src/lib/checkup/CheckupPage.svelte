@@ -292,7 +292,7 @@
           <!-- 1. Signing setup -->
           {#snippet signing()}
             {#if wallet || !rep.signing}
-              <p class="lead2">One key controls this wallet. There is no signing setup to grade.</p>
+              <p class="lead2">One key controls this wallet.</p>
               <p>Whoever holds that key can move everything. Mandate only checks who must sign for a Squads. The Solana security standard says a team's money should never depend on one key.</p>
               <div class="tray"><span class="lab">If this is a team's money</span><p class="say">Move it into a Squads with at least 2 of 3 signers, then check that Squads here.</p></div>
             {:else}

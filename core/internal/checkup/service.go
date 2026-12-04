@@ -82,10 +82,10 @@ const (
 	// HeadlineSampleOnly and SentenceSampleOnly answer a real address on a
 	// copy with no Solana connection: it shows the sample only.
 	HeadlineSampleOnly = "This copy of Mandate shows the sample only."
-	SentenceSampleOnly = "It has no connection to Solana, so it cannot read other addresses. Nothing was saved."
+	SentenceSampleOnly = "It has no connection to Solana, so it cannot check other addresses. Nothing was saved."
 )
 
-const notCounted = "Nothing was saved, and this did not count against your check-ups for the day. Try again in a minute."
+const notCounted = "Nothing was saved, and this try does not use up one of your check-ups for today. Try again in a minute."
 
 // SentenceFailed is why a check-up could not finish when Solana was asked
 // and did not answer.
@@ -101,7 +101,7 @@ func SentenceTooLong(at time.Time, d time.Duration) string {
 // SentenceFault is why a check-up stopped on a fault inside Mandate, with
 // Solana and CoinGecko answering.
 func SentenceFault(at time.Time) string {
-	return fmt.Sprintf("Something went wrong inside Mandate at %s UTC. %s", at.UTC().Format("15:04"), notCounted)
+	return fmt.Sprintf("Mandate could not finish this check-up at %s UTC because of a problem on its own side. %s", at.UTC().Format("15:04"), notCounted)
 }
 
 // errSolana marks an error from a call to Solana.
@@ -498,7 +498,7 @@ func (s *Service) setupFacts(ctx context.Context, sc store.Scope, g *gathered, t
 	secs := float64(t.TimeLock)
 	if sample {
 		ids["timelock"], err = s.Store.AddDerived(ctx, sc, store.Derived{Name: "time_lock", Label: "Waiting time before money moves", Subject: t.Multisig, SubjectLabel: "Your Squads",
-			Unit: "seconds", Value: &secs, Text: &lock, Source: "declared", Formula: "the sample team's time lock", At: at})
+			Unit: "seconds", Value: &secs, Text: &lock, Source: "declared", Formula: "the sample team's waiting time before money moves", At: at})
 	} else {
 		ids["timelock"], err = chain("time_lock", "Waiting time before money moves", secs, "seconds", &lock)
 	}
@@ -1403,7 +1403,7 @@ func (b *builder) parts() {
 	}
 	var sign Part
 	if r.Signing == nil {
-		sign = part("signing", "Who must sign", GradeNone, "One key controls this wallet. There is no signing setup to grade.", "Whoever holds that key can move everything. Mandate only checks who must sign for a Squads.", false)
+		sign = part("signing", "Who must sign", GradeNone, "One key controls this wallet.", "Whoever holds that key can move everything. Mandate only checks who must sign for a Squads.", false)
 	} else {
 		sign = part("signing", "Who must sign", r.Signing.Grade.Grade, r.Signing.Line, r.Signing.Say, false)
 	}

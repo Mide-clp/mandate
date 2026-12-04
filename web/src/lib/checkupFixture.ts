@@ -74,7 +74,7 @@ const wallet = (): Report => {
     ...r, address: WA, address_short: '9fJw…r2Td', kind: 'wallet', kind_words: 'Wallet', multisig: null, vault: WA, vault_short: '9fJw…r2Td', vault_index: null, signing: null,
     verdict: { sentence: '2 of 4 parts of this wallet need work. Mandate has a fix ready.', sub: 'Money and runway need work. The bad market day part is not checked yet. Mandate only checks who must sign for a Squads. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
     parts: [
-      P('signing', 'Who must sign', 'none', 'Not checked', 'One key controls this wallet. There is no signing setup to grade.', 'Whoever holds that key can move everything. Mandate only checks who must sign for a Squads.'),
+      P('signing', 'Who must sign', 'none', 'Not checked', 'One key controls this wallet.', 'Whoever holds that key can move everything. Mandate only checks who must sign for a Squads.'),
       P('money', 'Money', 'work', 'Needs work', '62.0% of your wallet is in one token, SOL.', 'Mandate suggests keeping any one token at 40% or less. SOL can be sold within a day at this size.'),
       P('runway', 'Runway', 'work', 'Needs work', 'Your stablecoins cover 4.3 months of spending.', 'That is $8,194 in stablecoins at $1,900 a month. Mandate suggests at least 9 months.'),
       r.parts[3]
@@ -89,7 +89,7 @@ const partial = (): Report => {
   const r = squads();
   r.verdict = { sentence: '1 of 4 parts of this Squads needs work: too few signers must approve. 2 parts could not be fully checked. Mandate has a fix ready.', sub: 'Who must sign needs work. Money and one market day could not be fully checked. Select any number to see its source.', need_work: 1, could_not_check: 2, fix_ready: true };
   r.parts[1] = P('money', 'Money', 'unknown', 'Could not check', '53.5% of the tokens Mandate has prices for is in one token, ORBT.', 'CoinGecko has no price for LUMA, so it is left out of the shares. Mandate could not check how far a sale of ORBT would push its price down.', true);
-  r.money = { ...r.money, grade: 'unknown', partial: true, line: r.parts[1].line, total: F(1248340, 'usd', '$1.2 million', 1), total_words: 'priced, LUMA left out', unpriced: ['LUMA'],
+  r.money = { ...r.money, grade: 'unknown', partial: true, line: r.parts[1].line, total: F(1248340, 'usd', '$1.2 million', 1), total_words: 'of the tokens Mandate has prices for; LUMA left out', unpriced: ['LUMA'],
     holdings: [H('ORBT', 667836, 0.535, 2.4, 'Over the 40% Mandate suggests', [11, 12]), H('USDC', 398133, 0.319, 0.1), H('SOL', 182371, 0.146, 0.1), H('LUMA', null, null, null, 'No price from CoinGecko. Left out of the total')],
     largest: { symbol: 'ORBT', mint: 'mint-ORBT', share: F(0.535, 'share', '53.5%', 12), limit: F(0.4, 'share', '40%'), above: true },
     exit: { symbol: 'ORBT', mint: 'mint-ORBT', sell_amount: null, sell_value: null, price_move: null, pool_depth: null, pool: '', sentence: '' },
@@ -141,7 +141,7 @@ export function view(id: string, sharedLink = false): CheckupView {
     if (at < 5) return { ...base, status: 'working', step: READS[at][0], step_sentence: at === 2 ? 'Pricing 3 of 4 tokens.' : '', reads: reads(at), finished_at: null };
     return { ...base, report: squads() };
   }
-  if (s === 'failed') return { ...base, status: 'could_not_finish', error: 'failed', sentence: 'Solana did not answer at 14:00 UTC. Nothing was saved, and this did not count against your check-ups for the day. Try again in a minute.' };
+  if (s === 'failed') return { ...base, status: 'could_not_finish', error: 'failed', sentence: 'Solana did not answer at 14:00 UTC. Nothing was saved, and this try does not use up one of your check-ups for today. Try again in a minute.' };
   if (s === 'notfound') return { ...base, status: 'could_not_finish', error: 'notfound', kind: 'wallet', sentence: 'It is not a Squads, and it holds no tokens Mandate has a price for. If you copied it from the Squads app, copy the address under Settings, then paste it again.' };
   return { ...base, report: s === 'wallet' ? wallet() : s === 'partial' ? partial() : s === 'days' ? answered() : squads() };
 }
@@ -150,8 +150,8 @@ const sol = (label: string, display: string, formula: string, endpoint: string, 
 const der = (label: string, display: string, formula: string): Partial<FactFull> => ({ label, display, formula, source: 'derived' });
 const FACTS: Record<number, Partial<FactFull>> = {
   1: der('Treasury value', '$1,284,300', 'Sum of 4 tokens, each amount x price.'),
-  2: sol('Signers who must approve', '2 of 3', "Read from the Squads account: threshold 2, members 3. The agent's key is not counted.", 'Squads account Sqd8…4mNo', 1, 381204417),
-  3: sol('Waiting time before money moves', 'None', 'Read from the Squads account: time lock 0 seconds.', 'Squads account Sqd8…4mNo', 1, 381204417),
+  2: sol('Signers who must approve', '2 of 3', "From the Squads account: 2 signatures needed, 3 members who can approve. The agent's key is not counted.", 'Squads account Sqd8…4mNo', 1, 381204417),
+  3: sol('Waiting time before money moves', 'None', 'From the Squads account: a waiting time of 0 seconds.', 'Squads account Sqd8…4mNo', 1, 381204417),
   4: der('Signers you could lose', '1', 'Members who can approve, less signatures needed = 3 - 2.'),
   5: sol('Who can change the signers', 'The signers together', 'The Squads account has no settings key of its own, so a change needs 2 of 3 signatures like any payment.', 'Squads account Sqd8…4mNo', 1, 381204417),
   6: sol('Spending limits on the treasury', 'None', 'No spending-limit accounts point at this treasury.', 'Squads spending limits for Sqd8…4mNo', 2, 381204418),
