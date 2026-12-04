@@ -166,7 +166,9 @@ export const HELP_REPLACED: Record<string, string> = {
   'reviews:Closer looks': '',
   'reviews:Later today': '',
   'reviews:early': '',
-  'reviews:Started': ''
+  'reviews:Started': '',
+  // Plain words 11, account: the label "Sessions" became "Where you are signed in"
+  'account:Where you are signed in': 'Browsers where this wallet is signed in now. Sign out any you do not know.'
 };
 
 /** Words in the designer's copy that the screens now say differently, applied to every help sentence in order:

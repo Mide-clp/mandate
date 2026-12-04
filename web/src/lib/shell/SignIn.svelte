@@ -90,7 +90,7 @@
   }
 
   function fail(e: unknown) {
-    failure = e instanceof ApiError ? e.sentence : 'The wallet could not sign. Nothing happened and nothing was stored.';
+    failure = e instanceof ApiError ? e.sentence : 'Your wallet did not sign the message. You are not signed in, and nothing was saved.';
     set('failed');
   }
 
@@ -119,12 +119,12 @@
 
 <Dialog title={titles[st]} onclose={close}>
   {#if st === 'choose' || st === 'connecting'}
-    <p class="say">Choose the wallet that is a member of your team's Squads. You sign a message, not a transaction. No key, no fee.</p>
+    <p class="say">Choose the wallet you use in your team's Squads. You sign a message, not a transaction. No key, no fee.</p>
     <div class="wl">
       {#each list as row (row.name)}
         <button class="btn alt" disabled={!row.w || st === 'connecting'} onclick={() => row.w && start(row.w)}>
           <span class="wn">{#if row.w?.icon}<img src={row.w.icon} alt="" width="20" height="20" />{/if}{row.name}</span>
-          <span class="faint">{st === 'connecting' && chosen?.name === row.name ? 'Asking for your address...' : row.w ? 'Installed' : wallets ? 'Not installed' : ''}</span>
+          <span class="faint">{st === 'connecting' && chosen?.name === row.name ? 'Waiting for your wallet. Approve the request there.' : row.w ? 'Installed' : wallets ? 'Not installed' : ''}</span>
         </button>
       {/each}
     </div>
@@ -133,19 +133,19 @@
     <p class="say">Your wallet is showing this message. Read it there, then sign.</p>
     <pre class="hash sigmsg">{nonce.message}</pre>
     <Signature label="Your wallet" state="wait" />
-    <p class="faint small">Waiting for the signature. The message expires in {plural(minutes, 'minute', 'minutes')}.</p>
+    <p class="faint small">Waiting for you to sign. The message expires in {plural(minutes, 'minute', 'minutes')}.</p>
   {:else if st === 'signed'}
-    <p class="say">{teams.length ? `Signed. This wallet is a member of ${plural(teams.length, 'team', 'teams')}.` : 'Signed. This wallet is not in a team on Mandate yet.'}</p>
+    <p class="say">{teams.length ? `You are signed in. This wallet belongs to ${plural(teams.length, 'team', 'teams')}.` : 'You are signed in. This wallet is not in a team on Mandate yet. Check your Squads to start one.'}</p>
     <Signature label={SIG.signedInLabel} state="signed" text={SIG.signedIn} time={hhmm(new Date().toISOString())} address={short(address || app.wallet)} animate />
   {:else if st === 'refused'}
-    <p class="say">The wallet refused to sign. Nothing happened and nothing was stored.</p>
+    <p class="say">Your wallet did not sign the message. You are not signed in, and nothing was saved.</p>
     <p class="muted">You can try again, or look around the example team without a wallet.</p>
   {:else if st === 'none'}
     <p class="say">No Solana wallet was found in this browser.</p>
     <p class="muted">Mandate works with Phantom, Solflare and Backpack. The example team needs no wallet. You sign a message, not a transaction. No key, no fee.</p>
   {:else if st === 'expired'}
     <p class="say">The message expired before it was signed.</p>
-    <p class="muted">Messages last {plural(minutes, 'minute', 'minutes')} so an old one cannot be reused. Ask for a new one.</p>
+    <p class="muted">For safety a message only lasts {plural(minutes, 'minute', 'minutes')}. Make a new one and sign it.</p>
   {:else if st === 'failed'}
     <p class="say">{failure}</p>
     <p class="muted">Nothing was signed in. You can try again.</p>

@@ -53,26 +53,26 @@
     }
   }
   const tools = $derived<Tool[]>(app.signedIn ? [
-    { id: 'settings', label: 'Sessions', key: 'S', icon: 'controls', show: true, pressed: settings, onclick: () => (settings = !settings) },
+    { id: 'settings', label: 'Where you are signed in', key: 'S', icon: 'controls', show: true, pressed: settings, onclick: () => (settings = !settings) },
     { id: 'signout', label: 'Sign out', key: 'O', icon: 'out', show: true, onclick: () => (dialog = 'signout') }
   ] : []);
-  const KEPT: [string, string][] = [['Your address', 'So it knows which teams are yours.'], ['Your sessions', 'Where you are signed in, and since when.'], ['Your changes to a team', 'Who changed which rule or switch, and when. Every member can see these.']];
+  const KEPT: [string, string][] = [['Your address', 'So Mandate knows which teams are yours.'], ['Where you are signed in', 'Which browsers you are signed in on, and since when.'], ['Your changes to a team', 'Which rules or switches you changed, and when. Every member of that team can see these.']];
   const NEVER: [string, string][] = [['A private key', 'You sign in by signing a message. It moves nothing.'], ['Your email or name', 'Mandate never asks for them.'], ['Anything from another team', 'Each team sees only its own treasury.']];
 </script>
 
 <PublicFrame scope="account" title="Account · Mandate">
-  <Screen title="Account" {verdict} {sub} panelKey={settings ? 'sessions' : null} panelTitle="Sessions" panel={settings ? panelBody : undefined} onclose={() => (settings = false)}>
+  <Screen title="Account" {verdict} {sub} panelKey={settings ? 'sessions' : null} panelTitle="Where you are signed in" panel={settings ? panelBody : undefined} onclose={() => (settings = false)}>
     {#snippet acts()}
       {#if app.signedIn}<button class="btn alt" disabled={busy} onclick={() => (dialog = 'signout')}>Sign out</button>{:else if app.loaded}<button class="btn" onclick={() => app.openSignIn()}><Icon name="wallet" />Sign in with a Solana wallet</button>{/if}
     {/snippet}
     {#if app.signedIn}
       <Stage {tools} label="Your account">
         <div class="card">
-          <div class="wal"><span class="av"><Icon name="wallet" /></span><div><span class="lab">Address</span><span class="addr">{short(app.wallet)}</span><p class="sub">Signed in{app.walletApp ? ` with ${app.walletApp}` : ''} by signing a message. Nothing moved.</p></div></div>
+          <div class="wal"><span class="av"><Icon name="wallet" /></span><div><span class="lab">Address</span><span class="addr">{short(app.wallet)}</span><p class="sub">You signed in{app.walletApp ? ` with ${app.walletApp}` : ''} by signing a message. No money moved.</p></div></div>
           <div class="sect"><h2>Your teams <span>{teams.length ? `${teams.length} with this wallet` : 'none yet'}</span></h2>
             <div class="list">
               {#each teams as t, i (t.id)}<a class="tm" href="/t/{t.id}"><span class="ic">{t.name[0]}</span><span><b>{t.name}</b><small>Member{i === 0 ? '' : ''}</small></span><span class="st"></span><Icon name="right" /></a>{/each}
-              {#if !teams.length}<div class="none"><p>A team shows up here when someone on your Squads adds Mandate and this wallet is one of its members.</p>{#if app.demoId}<a class="btn" href="/t/{app.demoId}">Look at the example team<Icon name="right" /></a>{/if}</div>{/if}
+              {#if !teams.length}<div class="none"><p>You have no teams yet. A team appears here when this wallet is a member of a Squads that uses Mandate.</p>{#if app.demoId}<a class="btn" href="/t/{app.demoId}">Look at the example team<Icon name="right" /></a>{/if}</div>{/if}
               {#if admin && ADMIN_LINKED}<a class="tm op" href="/admin"><span class="ic"><Icon name="controls" /></span><span><b>Service operator</b><small>This wallet can run the shared service. You never see a team's money there.</small></span><span class="st"><StatusPill text="Admin" kind="warn" help={false} /></span><Icon name="right" /></a>{/if}
             </div></div>
         </div>
@@ -81,16 +81,16 @@
         <div class="keeps">
           <div><span class="lab">Kept</span><ul>{#each KEPT as [a, b] (a)}<li><span class="mk"><Icon name="check" /></span><span>{a}<small>{b}</small></span></li>{/each}</ul></div>
           <div><span class="lab">Never held</span><ul>{#each NEVER as [a, b] (a)}<li><span class="mk no"><Icon name="minus" /></span><span>{a}<small>{b}</small></span></li>{/each}</ul></div>
-          <div class="del"><button class="btn ghost-danger" onclick={() => (dialog = 'del1')}>Delete my data</button><p>Removes your sessions and sign-in records. A team's record of who changed what stays.</p></div>
+          <div class="del"><button class="btn ghost-danger" onclick={() => (dialog = 'del1')}>Delete my data</button><p>This deletes your sign-ins. Changes you made to a team stay on that team's list of who changed what.</p></div>
         </div></section></div>
     {/if}
   </Screen>
 </PublicFrame>
 
 {#snippet panelBody()}
-  <div><div class="lab">Sessions</div>
+  <div><div class="lab">Where you are signed in</div>
     <div class="ses" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px"><b style="font-weight:500">This browser</b><StatusPill text="This one" kind="ok" /></div></div>
-  <div style="display:flex;gap:8px;align-items:center"><button class="btn alt" onclick={() => (dialog = 'signout')}>Sign out</button><span class="faint" style="font-size:13px">Signing out ends this session only.</span></div>
+  <div style="display:flex;gap:8px;align-items:center"><button class="btn alt" onclick={() => (dialog = 'signout')}>Sign out</button><span class="faint" style="font-size:13px">Signing out only signs this browser out.</span></div>
 {/snippet}
 
 {#if dialog === 'signout'}

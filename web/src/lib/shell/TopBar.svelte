@@ -43,7 +43,7 @@
   {/if}
   <button class="tbtn" id="themebtn" aria-label="Switch between light and dark" onclick={() => app.toggleTheme()}><Icon name={app.theme === 'night' ? 'sun' : 'moon'} /></button>
   {#if member && fresh}
-    <button class="tbtn stop" aria-disabled="true" title="Nothing is running yet. Stop turns on with your first rule."><Icon name="stop" /><span class="lbl">Stop</span></button>
+    <button class="tbtn stop" aria-disabled="true" title="There is nothing to stop yet. This button works once you have a rule."><Icon name="stop" /><span class="lbl">Stop</span></button>
   {:else if member}
     <button class="tbtn stop" id="stopbtn" aria-label="Stop everything" onclick={() => (stop = true)}><Icon name="stop" /><span class="lbl">Stop</span></button>
   {/if}

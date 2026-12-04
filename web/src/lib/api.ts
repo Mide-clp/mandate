@@ -19,7 +19,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     res = await fetch(path, { credentials: 'same-origin', ...init, headers });
   } catch {
-    throw new ApiError(0, 'offline', 'Mandate did not answer. Check the connection and try again.');
+    throw new ApiError(0, 'offline', 'Mandate did not answer. Check your connection and try again.');
   }
   const text = await res.text();
   let body: unknown = null;
@@ -31,7 +31,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!res.ok) {
     const b = (body ?? {}) as { error?: string; sentence?: string };
     // Problem bodies are {error: key, sentence}; the platform's auth routes send {error: sentence}.
-    const sentence = b.sentence || (b.error && b.error.includes(' ') ? capital(b.error) + '.' : '') || 'Something went wrong. Try again.';
+    const sentence = b.sentence || (b.error && b.error.includes(' ') ? capital(b.error) + '.' : '') || 'Mandate could not do that just now. Nothing was changed. Try again.';
     throw new ApiError(res.status, b.sentence ? b.error || '' : '', sentence);
   }
   return body as T;

@@ -23,10 +23,10 @@
 </script>
 
 {#if k?.killed && k.by_service}
-  <Banner icon="pause"><b>Checks are paused for everyone</b> since {hhmm(k.at)} by the people who run Mandate. Signers can still act in Squads.</Banner>
+  <Banner icon="pause"><b>The people who run Mandate paused checks for every team</b> at {hhmm(k.at)} UTC. Your signers can still approve or reject in Squads.</Banner>
 {:else if k?.killed}
   <Banner kind="stop" icon="stop">
-    <b>Stopped</b> by {who(k.by)} at {hhmm(k.at)}. Checks, closer looks, looking into problems and proposing fixes are all off. Signers can still act in Squads.{#if err} {err}{/if}
+    <b>Stopped</b> by {who(k.by)} at {hhmm(k.at)} UTC. Checks, closer looks, looking into problems and proposing fixes are all off. Your signers can still approve or reject in Squads.{#if err} {err}{/if}
     {#snippet action()}{#if team?.canWrite}<button class="btn sm alt" onclick={resume}>Resume</button>{:else}<span></span>{/if}{/snippet}
   </Banner>
 {/if}

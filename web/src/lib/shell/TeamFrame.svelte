@@ -30,7 +30,7 @@
 {#if team.missing}
   <TopBar scope="public" />
   <div class="frame bare">
-    <Screen title="Team" verdict="There is no such team, or you are not a member of it." sub={app.signedIn ? 'Open one of your teams from your account, or connect your Squads.' : 'Sign in with a wallet that can sign for the team.'}>
+    <Screen title="Team" verdict="Mandate cannot show you this team. Either it does not exist or your wallet is not in it." sub={app.signedIn ? 'Open one of your teams from Account, or check your own Squads.' : 'Sign in with a wallet that can sign for the team.'}>
       {#snippet acts()}{#if app.signedIn}<a class="btn" href="/account">Open your account</a>{:else}<button class="btn" onclick={() => app.openSignIn()}>Sign in</button>{/if}{/snippet}
     </Screen>
   </div>

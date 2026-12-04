@@ -65,7 +65,7 @@ export class TeamState {
       if (!this.me.team || this.me.team.id !== this.id) throw new ApiError(404, 'no_team', '');
     } catch (e) {
       this.missing = e instanceof ApiError && (e.status === 404 || e.status === 401);
-      this.error = this.missing ? '' : e instanceof ApiError ? e.sentence : 'Mandate did not answer.';
+      this.error = this.missing ? '' : e instanceof ApiError ? e.sentence : 'Mandate did not answer. Check your connection and try again.';
       this.loading = false;
       return;
     }

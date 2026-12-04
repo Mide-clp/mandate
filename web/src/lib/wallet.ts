@@ -52,11 +52,11 @@ function fromStandard(w: StdWallet): Wallet | null {
     async connect() {
       const out = await connect.connect();
       account = (out?.accounts ?? w.accounts)[0] ?? null;
-      if (!account) throw new Error('The wallet shared no account.');
+      if (!account) throw new Error('Your wallet did not share an address. Unlock it and try again.');
       return account.address;
     },
     async signMessage(message: string) {
-      if (!account) throw new Error('Connect the wallet first.');
+      if (!account) throw new Error('Choose a wallet first.');
       const [res] = await sign.signMessage({ account, message: new TextEncoder().encode(message) });
       return res.signature as Uint8Array;
     }
@@ -77,7 +77,7 @@ function fromInjected(name: string, p: Injected | undefined): Wallet | null {
     async connect() {
       const out = await p.connect();
       const key = (out && 'publicKey' in out && out.publicKey) || p.publicKey;
-      if (!key) throw new Error('The wallet shared no account.');
+      if (!key) throw new Error('Your wallet did not share an address. Unlock it and try again.');
       return key.toString();
     },
     async signMessage(message: string) {
