@@ -192,7 +192,8 @@ func TestNoteEndToEnd(t *testing.T) {
 		t.Fatalf("%+v %v", co, err)
 	}
 	no := co.Note
-	if len(no.Conditions) != 4 || no.Call == nil || no.Call.SaidWords != "Ahead of SOL over 7 days" || no.Call.Horizon != 7 || no.Call.BenchUSD == nil || *no.Call.BenchUSD != 150 {
+	if len(no.Conditions) != 4 || no.Call == nil || no.Call.SaidWords != "Ahead of SOL" || no.Call.Horizon != 7 ||
+		!strings.HasPrefix(no.Call.GradeSentence, "Right if it ends the week more than 5 points ahead of SOL. Graded on ") || no.Call.BenchUSD == nil || *no.Call.BenchUSD != 150 {
 		t.Fatalf("note: %+v", no)
 	}
 	if no.Conditions[1].State != Close || no.Conditions[1].LastRead.Display != "41.8%" || no.Conditions[1].Changed == nil {
@@ -237,4 +238,40 @@ func tok(id int64) string { return "{fact:" + itoa(id) + "}" }
 func itoa(n int64) string {
 	b, _ := json.Marshal(n)
 	return string(b)
+}
+
+func TestSOLIsJudgedAgainstBTC(t *testing.T) {
+	s := newService(t)
+	ctx := context.Background()
+	id, err := s.Ask(ctx, Token{Mint: WSOL, Symbol: "SOL", CoinID: "solana"}, "", "")
+	if err != nil || id == 0 {
+		t.Fatal(id, err)
+	}
+	n, err := s.DB.Claim(ctx, time.Now())
+	if err != nil || n.ID != id {
+		t.Fatal(err)
+	}
+	facts, _ := s.DB.Facts(ctx, n.FactIDs)
+	if BenchmarkOf(facts) != "BTC" {
+		t.Fatal("SOL's note holds no BTC price")
+	}
+	ids := map[string]int64{}
+	for _, f := range facts {
+		ids[f.Measure] = f.ID
+	}
+	d := goodDraft()
+	d.Call = Call{Said: Within, Confidence: 55} // the worker may leave the benchmark out
+	d.CaseFor = strings.NewReplacer("{fact:1}", tok(ids["holders_change_7d"]), "{fact:3}", tok(ids["pool_money"])).Replace(d.CaseFor)
+	d.CaseAgainst = strings.ReplaceAll(d.CaseAgainst, "{fact:2}", tok(ids["top10_share"]))
+	d.Conditions[1].Why = strings.ReplaceAll(d.Conditions[1].Why, "{fact:2}", tok(ids["top10_share"]))
+	d.Conditions[2].Why = strings.ReplaceAll(d.Conditions[2].Why, "{fact:3}", tok(ids["pool_money"]))
+	res, err := s.Answer(ctx, id, d, "gemini-test", 1, "")
+	if err != nil || !res.OK {
+		t.Fatalf("%+v %v", res, err)
+	}
+	co, err := s.Coin(ctx, WSOL)
+	if err != nil || co.Note == nil || co.Note.Call.Benchmark != "BTC" || co.Note.Call.SaidWords != "Within 5 points of BTC" ||
+		co.Note.Call.BenchUSD == nil || *co.Note.Call.BenchUSD != 90000 || !strings.Contains(co.Note.Text, "within 5 points of BTC") {
+		t.Fatalf("%+v %v", co.Note, err)
+	}
 }

@@ -24,10 +24,10 @@ Mandate reads only the facts in the brief: holders and their change, how much th
 
 ## The call
 
-One call, for the next 7 days, against SOL only.
+One call, for the next 7 days, against the coin the brief names: SOL for every token, BTC for SOL itself.
 
-- `benchmark`: always `SOL`.
-- `said`: `ahead` (the token's price change over the next 7 days beats SOL's by more than 5 percentage points), `behind` (it trails SOL's by more than 5 points) or `within` (the two end within 5 points of each other).
+- `benchmark`: the coin the brief names (`SOL`, or `BTC` when the note is on SOL).
+- `said`: `ahead` (the token's price change over the next 7 days beats the benchmark's by more than 5 percentage points), `behind` (it trails the benchmark's by more than 5 points) or `within` (the two end within 5 points of each other).
 - `confidence`: how sure, a whole number from 0 to 100. 50 is a coin toss. Facts this thin rarely justify more than 65.
 
 ## Voice

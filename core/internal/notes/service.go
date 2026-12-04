@@ -372,7 +372,8 @@ func (s *Service) gather(ctx context.Context, t Token, price *cg.Draft) ([]int64
 		}
 		ids = append(ids, got.ID)
 	}
-	// the call's starting prices: the token's and SOL's
+	// the call's starting prices: the token's and its benchmark's (SOL's,
+	// or BTC's for SOL itself)
 	if price != nil {
 		got, err := s.DB.AddFact(ctx, t.Mint, factFromDraft(*price, "price_usd"))
 		if err != nil {
@@ -380,9 +381,11 @@ func (s *Service) gather(ctx context.Context, t Token, price *cg.Draft) ([]int64
 		}
 		ids = append(ids, got.ID)
 	}
-	if ps, err := s.Market.SimplePrice(ctx, []string{"solana"}, nil, map[string]string{"solana": Benchmark}); err == nil {
-		if d, ok := ps["solana"]; ok {
-			got, err := s.DB.AddFact(ctx, t.Mint, factFromDraft(d, "benchmark_"+Benchmark))
+	bench := BenchmarkFor(t)
+	coin := benchCoins[bench]
+	if ps, err := s.Market.SimplePrice(ctx, []string{coin}, nil, map[string]string{coin: bench}); err == nil {
+		if d, ok := ps[coin]; ok {
+			got, err := s.DB.AddFact(ctx, t.Mint, factFromDraft(d, "benchmark_"+bench))
 			if err != nil {
 				return nil, err
 			}
@@ -435,14 +438,16 @@ func (s *Service) Answer(ctx context.Context, id int64, d Draft, model string, a
 	}
 	at := s.now()
 	byMeasure := LatestByMeasure(facts)
-	var tokenPrice, solPrice *Fact
+	bench := BenchmarkOf(facts)
+	d.Call.Benchmark = bench
+	var tokenPrice, benchPrice *Fact
 	for _, f := range facts {
 		f := f
 		switch f.Measure {
 		case "price_usd":
 			tokenPrice = &f
-		case "benchmark_" + Benchmark:
-			solPrice = &f
+		case "benchmark_" + bench:
+			benchPrice = &f
 		}
 	}
 	mByID := map[string]Measure{}
@@ -468,7 +473,7 @@ func (s *Service) Answer(ctx context.Context, id int64, d Draft, model string, a
 			Unit: m.Unit, Sentence: sc.Sentence, Why: c.Why, FactID: sc.FactID, State: sc.State})
 	}
 	verdict := Verdict(states, sentences)
-	call := CallWith(d.Call, tokenPrice, solPrice)
+	call := CallWith(d.Call, bench, tokenPrice, benchPrice, at)
 	var fl []Fact
 	for _, id := range n.FactIDs {
 		if f, ok := facts[id]; ok {
@@ -494,7 +499,8 @@ func renderText(t Token, d Draft, conds []StoredCondition, facts map[int64]Fact,
 	var b strings.Builder
 	name := orStr(t.Symbol, ShortAddress(t.Mint))
 	fmt.Fprintf(&b, "%s. %s\n\n", name, verdict)
-	fmt.Fprintf(&b, "The call: %s, %d out of 100 sure.\n\n", SaidWords(d.Call.Said), d.Call.Confidence)
+	fmt.Fprintf(&b, "The call: %s over the next 7 days, %d out of 100 sure. %s\n\n", SaidWords(d.Call.Said, d.Call.Benchmark), d.Call.Confidence,
+		GradeSentence(d.Call.Said, d.Call.Benchmark, at))
 	fmt.Fprintf(&b, "The case: %s\n\nThe case against: %s\n\nWhat would prove it wrong:\n", Render(d.CaseFor, facts), Render(d.CaseAgainst, facts))
 	for _, c := range conds {
 		read := "not known"

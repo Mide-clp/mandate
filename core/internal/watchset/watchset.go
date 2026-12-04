@@ -31,8 +31,8 @@ const (
 
 // Rule is the watch set's rule in one sentence, as the How it works page
 // prints it.
-const Rule = "Mandate's watch set is the 60 largest coins by market value in CoinGecko's Solana Ecosystem category on 5 Dec 2026 " +
-	"that started on Solana and trade there, less stablecoins, wrapped, bridged and staked coins and tokenized stocks, funds and gold, " +
+const Rule = "Mandate's watch set is the 60 largest coins by market value in CoinGecko's Solana Ecosystem category on 5 Dec 2026, " +
+	"SOL included, that started on Solana and trade there, less stablecoins, wrapped, bridged and staked coins and tokenized stocks, funds and gold, " +
 	"frozen that day before any note was written."
 
 // The CoinGecko answers the list is chosen from.
@@ -97,7 +97,7 @@ var DropRule = []string{
 	"Leave out stablecoins: CoinGecko's Stablecoins and Yield-Bearing Stablecoin categories, a symbol with USD in it, or a price from $0.98 to $1.02 with a 24-hour high and low within 1% of each other.",
 	"Leave out wrapped, bridged and staked coins: CoinGecko's Wrapped-Tokens, Bridged-Tokens, Tokenized BTC and Liquid Staking Tokens categories, a symbol ending in BTC, or a name that says wrapped, bridged or staked (or Wormhole, Portal, Allbridge or Sollet in brackets).",
 	"Leave out tokenized stocks, funds, bonds and metals: CoinGecko's Tokenized Assets and Tokenized Stocks categories.",
-	"Keep only coins that started on Solana: CoinGecko's coin list gives a Solana token address and lists Solana first among the coin's chains. SOL itself has no token address and is left out.",
+	"Keep only coins that started on Solana: CoinGecko's coin list gives a Solana token address and lists Solana first among the coin's chains. SOL itself is native to Solana and is kept, with wrapped SOL's address standing for it in Solana's pools; its call is made against BTC.",
 	"Keep only coins that trade on Solana: at least $50,000 in their Solana pools.",
 	"Take the rest in order until 60 are kept, reading CoinGecko's next 250 only if the first 250 run out.",
 }
@@ -238,8 +238,14 @@ func ParseHomes(body []byte) (map[string]Home, error) {
 			out[r.ID] = h
 		}
 	}
+	// SOL is native to Solana and has no token address of its own: wrapped
+	// SOL's address stands for it in Solana's pools.
+	out[SOLCoin] = Home{Mint: WSOL, First: "solana"}
 	return out, nil
 }
+
+// SOLCoin is SOL's CoinGecko id.
+const SOLCoin = "solana"
 
 // orderedStrings reads a JSON object of strings in its order.
 func orderedStrings(raw json.RawMessage) (keys, vals []string, err error) {

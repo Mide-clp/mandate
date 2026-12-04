@@ -100,12 +100,13 @@ func Review(d Draft, measures []Measure, facts map[int64]Fact) (problems []strin
 			problems = append(problems, fmt.Sprintf("%s leans on %q, which Mandate cannot read.", at, m))
 		}
 	}
-	if b := strings.TrimSpace(d.Call.Benchmark); b != "" && b != Benchmark {
-		problems = append(problems, fmt.Sprintf("The call is against %s only, not %q.", Benchmark, d.Call.Benchmark))
+	bench := BenchmarkOf(facts)
+	if b := strings.TrimSpace(d.Call.Benchmark); b != "" && b != bench {
+		problems = append(problems, fmt.Sprintf("The call on this coin is against %s only, not %q.", bench, d.Call.Benchmark))
 	}
 	if !slices.Contains(Saids, d.Call.Said) {
-		problems = append(problems, fmt.Sprintf("The call says %q; it is one of %s (ahead of SOL, behind SOL, or within %g points of it over %d days).",
-			d.Call.Said, strings.Join(Saids, ", "), BandPoints, HorizonDays))
+		problems = append(problems, fmt.Sprintf("The call says %q; it is one of %s (more than %g points ahead of %s, more than %g behind, or within %g points of it over %d days).",
+			d.Call.Said, strings.Join(Saids, ", "), BandPoints, bench, BandPoints, BandPoints, HorizonDays))
 	}
 	if d.Call.Confidence < 0 || d.Call.Confidence > 100 {
 		problems = append(problems, "How sure is a whole number from 0 to 100.")
@@ -124,6 +125,17 @@ func Review(d Draft, measures []Measure, facts map[int64]Fact) (problems []strin
 		problems = append(problems, check.Sentence())
 	}
 	return problems, check
+}
+
+// BenchmarkOf is the benchmark a note's facts were gathered for: BTC when
+// they hold BTC's price (SOL's own note), else SOL.
+func BenchmarkOf(facts map[int64]Fact) string {
+	for _, f := range facts {
+		if f.Measure == "benchmark_"+SOLBenchmark {
+			return SOLBenchmark
+		}
+	}
+	return Benchmark
 }
 
 // LatestByMeasure is the newest of the note's facts for each measure (the
@@ -245,7 +257,7 @@ type CanonicalCondition struct {
 }
 
 // CanonicalCall is the call in the fingerprinted JSON, with the prices it
-// starts from and the rule it will be graded by.
+// starts from, the rule it will be graded by and the day it is graded.
 type CanonicalCall struct {
 	Benchmark      string   `json:"benchmark"`
 	Said           string   `json:"said"`
@@ -257,12 +269,16 @@ type CanonicalCall struct {
 	TokenPriceUSD  *float64 `json:"token_price_usd"`
 	BenchPriceUSD  *float64 `json:"benchmark_price_usd"`
 	Rule           string   `json:"rule"`
+	GradeSentence  string   `json:"grade_sentence"`
+	GradedOn       string   `json:"graded_on"`
 }
 
-// GradeRule says, in the call, how it is graded.
-const GradeRule = "change = price 7 days after writing / price at writing - 1, for the token and for SOL, in US dollars from CoinGecko; " +
-	"ahead when the token's change is more than 5 percentage points above SOL's, behind when it is more than 5 points below, " +
-	"within otherwise (a gap of exactly 5 points is within)"
+// GradeRule says, in the call, how it is graded against its benchmark.
+func GradeRule(bench string) string {
+	return "change = price 7 days after writing / price at writing - 1, for the token and for " + bench + ", in US dollars from CoinGecko; " +
+		"ahead when the token's change is more than 5 percentage points above " + bench + "'s, behind when it is more than 5 points below, " +
+		"within otherwise (a gap of exactly 5 points is within)"
+}
 
 // Canonical is the note as fingerprinted. Field order is fixed by the
 // struct and maps are written with sorted keys, so the same note always
@@ -291,34 +307,40 @@ func (c Canonical) Encode() ([]byte, string, error) {
 	return b, hex.EncodeToString(h[:]), nil
 }
 
-// CallWith is the canonical call for a draft and its starting prices: the
-// token's and SOL's.
-func CallWith(c Call, tokenPrice, solPrice *Fact) CanonicalCall {
-	out := CanonicalCall{Benchmark: Benchmark, Said: c.Said, Confidence: c.Confidence, HorizonDays: HorizonDays,
-		BandPoints: BandPoints, Rule: GradeRule}
+// CallWith is the canonical call for a draft against its benchmark, with
+// the starting prices (the token's and the benchmark's) and the day it was
+// written.
+func CallWith(c Call, bench string, tokenPrice, benchPrice *Fact, written time.Time) CanonicalCall {
+	if bench == "" {
+		bench = Benchmark
+	}
+	out := CanonicalCall{Benchmark: bench, Said: c.Said, Confidence: c.Confidence, HorizonDays: HorizonDays,
+		BandPoints: BandPoints, Rule: GradeRule(bench), GradeSentence: GradeSentence(c.Said, bench, written),
+		GradedOn: GradedOn(written).Format("2006-01-02")}
 	if tokenPrice != nil {
 		id := tokenPrice.ID
 		out.TokenPriceFact, out.TokenPriceUSD = &id, tokenPrice.Value
 	}
-	if solPrice != nil {
-		id := solPrice.ID
-		out.BenchPriceFact, out.BenchPriceUSD = &id, solPrice.Value
+	if benchPrice != nil {
+		id := benchPrice.ID
+		out.BenchPriceFact, out.BenchPriceUSD = &id, benchPrice.Value
 	}
 	return out
 }
 
 // Grade is a call's outcome 7 days after writing, from the token's and
-// SOL's US-dollar prices then (M1 grades Mandate's own calls only). The gap
-// is in percentage points: the token's change less SOL's.
-func Grade(call CanonicalCall, tokenThen, solThen float64) (said string, gap float64, right bool, ok bool) {
-	if call.TokenPriceUSD == nil || call.BenchPriceUSD == nil || *call.TokenPriceUSD <= 0 || *call.BenchPriceUSD <= 0 || tokenThen <= 0 || solThen <= 0 {
+// its benchmark's US-dollar prices then (M1 grades Mandate's own calls
+// only). The gap is in percentage points: the token's change less the
+// benchmark's.
+func Grade(call CanonicalCall, tokenThen, benchThen float64) (said string, gap float64, right bool, ok bool) {
+	if call.TokenPriceUSD == nil || call.BenchPriceUSD == nil || *call.TokenPriceUSD <= 0 || *call.BenchPriceUSD <= 0 || tokenThen <= 0 || benchThen <= 0 {
 		return "", 0, false, false
 	}
 	band := call.BandPoints
 	if band <= 0 {
 		band = BandPoints
 	}
-	gap = ((tokenThen / *call.TokenPriceUSD) - (solThen / *call.BenchPriceUSD)) * 100
+	gap = ((tokenThen / *call.TokenPriceUSD) - (benchThen / *call.BenchPriceUSD)) * 100
 	gap = math.Round(gap*1e6) / 1e6 // so a gap of 5 points is 5, not 5.000000000004
 	switch {
 	case gap > band:

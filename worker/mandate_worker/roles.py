@@ -442,9 +442,10 @@ class NoteWriter(_Base):
         known = {int(f["id"]) for f in claimed.get("facts") or [] if isinstance(f, dict) and f.get("id") is not None}
         lo, hi = int(claimed.get("min_conditions") or 3), int(claimed.get("max_conditions") or 5)
         policy = note.get("model_policy")
+        bench = str(claimed.get("benchmark") or "SOL")
         ctx = ToolContext(core=core, role="analyst", run_facts=set(known))
         brief = [
-            f"A note on {name} for {APP_NAME} (mint {token.get('mint')}).",
+            f"A note on {name} for {APP_NAME} (mint {token.get('mint')}). THE CALL is against {bench} over the next 7 days.",
             "FACTS (cite as {fact:<id>}):", *note_facts(claimed),
             "MEASURES a condition may use (id, label, unit):",
             *[json.dumps({k: m.get(k) for k in ("id", "label", "unit")}, ensure_ascii=False) for m in measures.values()],
@@ -466,6 +467,7 @@ class NoteWriter(_Base):
                 why = (err or "; ".join(p1) or "no reply")[:500]
                 await core.answer_note(nid, {"model": model, "attempt": attempt, "error": "The analyst gave no usable note: " + why})
                 return "failed"
+            draft["call"]["benchmark"] = bench  # the core decides it: SOL, or BTC for SOL itself
             dsess = self._session("note_doubter", core, ToolContext(core=core, role="note_doubter", run_facts=set(known)),
                                   nid, policy, budget_left)
             against, p2, dmodel, c2, err = await self.ask(dsess, "\n".join([

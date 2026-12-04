@@ -108,6 +108,24 @@ def test_no_usable_note_fails_it(keyed):
     assert "error" in core.note_answers[0][1]
 
 
+def test_sol_itself_is_called_against_btc(keyed):
+    c = claim()
+    c["benchmark"] = "BTC"
+    c["note"]["token"] = {"mint": "So11111111111111111111111111111111111111112", "symbol": "SOL"}
+    core, runner = FakeCore(runs=False), Script([draft(), AGAINST])
+    api = core.api(keyed)
+    w = NoteWriter(api, runner=runner, settings=keyed)
+
+    async def go():
+        try:
+            return await w.run(c)
+        finally:
+            await api.aclose()
+    assert asyncio.run(go()) == "ready"
+    assert core.note_answers[0][1]["call"]["benchmark"] == "BTC"
+    assert "THE CALL is against BTC" in runner.calls[0].task
+
+
 def test_the_call_is_7_days_against_sol_only():
     known = {31, 32, 33, 34}
     measures = {m["id"]: m for m in MEASURES}
@@ -115,6 +133,6 @@ def test_the_call_is_7_days_against_sol_only():
         d, problems = check_note(draft(call=call), measures, set(), known)
         assert not problems and d["call"]["benchmark"] == "SOL"
     for call in ({"benchmark": "ETH", "said": "ahead", "confidence": 50}, {"benchmark": "SOL", "said": "beats", "confidence": 50},
-                 {"benchmark": "BTC", "said": "moves_with", "confidence": 50}):
+                 {"benchmark": "SOL", "said": "moves_with", "confidence": 50}):
         d, problems = check_note(draft(call=call), measures, set(), known)
         assert d is None and any(p.startswith("call.") for p in problems)

@@ -173,7 +173,6 @@ func TestSelectFollowsTheRule(t *testing.T) {
 		why[x.CoinID] = x.Reason
 	}
 	want := map[string]string{
-		"solana":                 "no Solana token address",
 		"usd-coin":               "Stablecoins category",
 		"jito-staked-sol":        "Liquid Staking Tokens",
 		"quiet-dollar":           "a stablecoin by its price: $1.0030",
@@ -197,8 +196,11 @@ func TestSelectFollowsTheRule(t *testing.T) {
 	if len(dropped) != len(want) {
 		t.Errorf("%d dropped, want %d: %+v", len(dropped), len(want), dropped)
 	}
-	if kept[0].CoinID != "coin-3" || kept[0].Rank != 1 || kept[0].Symbol != "C3" || kept[0].Mint != mintOf(3) || kept[0].PoolUSD != 1250000.5 {
+	if kept[0].CoinID != "solana" || kept[0].Rank != 1 || kept[0].Symbol != "SOL" || kept[0].Mint != WSOL || kept[0].PoolUSD != 1250000.5 {
 		t.Errorf("first: %+v", kept[0])
+	}
+	if kept[1].CoinID != "coin-3" || kept[1].Mint != mintOf(3) {
+		t.Errorf("second: %+v", kept[1])
 	}
 	found := false
 	for _, k := range kept {
@@ -212,8 +214,8 @@ func TestSelectFollowsTheRule(t *testing.T) {
 	if !found {
 		t.Error("a coin near $1 that moves more than 1% a day is not a stablecoin")
 	}
-	// 80 coins, 15 left out: the 60th kept is coin 75; 76 to 80 are below the cut and not listed
-	if kept[59].CoinID != "coin-75" {
+	// 80 coins, 14 left out: the 60th kept is coin 74; 75 to 80 are below the cut and not listed
+	if kept[59].CoinID != "coin-74" {
 		t.Errorf("60th: %+v", kept[59])
 	}
 	if from, to := RanksOf(3); from != 41 || to != 60 {
@@ -227,14 +229,14 @@ func TestSelectFollowsTheRule(t *testing.T) {
 func TestSecondPage(t *testing.T) {
 	d := synthetic()
 	g := &fakeCG{d: d, page2: d.markets[70:80]}
-	g.d.markets = d.markets[:70] // 15 left out of 70: only 55 on the first page
+	g.d.markets = d.markets[:70] // 14 left out of 70: only 56 on the first page
 	l, err := (&Freezer{CG: g}).Build(context.Background())
-	if err != nil || len(l.Coins) != Size || l.Coins[59].CoinID != "coin-75" || l.CategoryHashes["solana-ecosystem-page-2"] == "" {
+	if err != nil || len(l.Coins) != Size || l.Coins[59].CoinID != "coin-74" || l.CategoryHashes["solana-ecosystem-page-2"] == "" {
 		t.Fatalf("%v %+v", err, l)
 	}
 	g = &fakeCG{d: d, page2: nil}
 	g.d.markets = d.markets[:70]
-	if l, err := (&Freezer{CG: g}).Build(context.Background()); err != nil || len(l.Coins) != 55 {
+	if l, err := (&Freezer{CG: g}).Build(context.Background()); err != nil || len(l.Coins) != 56 {
 		t.Fatalf("a shorter list that fills a batch is kept: %v", err)
 	}
 }
@@ -341,7 +343,7 @@ func TestFreezeAndBatches(t *testing.T) {
 	if len(g.calls) != 2+len(DropCategories)+3 {
 		t.Fatalf("freeze calls: %v", g.calls)
 	}
-	if len(n.asked) != 20 || n.asked[0].Mint != mintOf(3) || n.asked[0].CoinID != "coin-3" || n.passes != 1 {
+	if len(n.asked) != 20 || n.asked[0].Mint != WSOL || n.asked[0].CoinID != "solana" || n.asked[1].CoinID != "coin-3" || n.passes != 1 {
 		t.Fatalf("batch 1 asked %d, passes %d", len(n.asked), n.passes)
 	}
 	if !strings.Contains(strings.Join(logs, "\n"), "batch 1 (ranks 1 to 20 and the demo wallet's holdings): 20 notes started, 0 coins already had a note") {
@@ -365,7 +367,7 @@ func TestFreezeAndBatches(t *testing.T) {
 		t.Fatal(res, err)
 	}
 	l, err := Load(ctx, pool)
-	if err != nil || l == nil || len(l.Coins) != 60 || len(l.Dropped) != 15 || l.Coins[59].Rank != 60 || len(l.CategoryHashes) != len(DropCategories)+3 || l.Coins[0].PoolUSD != 1250000.5 {
+	if err != nil || l == nil || len(l.Coins) != 60 || len(l.Dropped) != 14 || l.Coins[59].Rank != 60 || len(l.CategoryHashes) != len(DropCategories)+3 || l.Coins[0].PoolUSD != 1250000.5 {
 		t.Fatalf("%+v %v", l, err)
 	}
 	// day 2 by hand ahead of time; day 3 by the loop on 7 Dec
@@ -391,7 +393,7 @@ func TestFreezeAndBatches(t *testing.T) {
 		t.Fatal(err)
 	}
 	ms, err := CollectMints(ctx, pool)
-	if err != nil || len(ms) != 61 || ms[0] != mintOf(3) || ms[60] != mintOf(78) {
+	if err != nil || len(ms) != 61 || ms[0] != WSOL || ms[1] != mintOf(3) || ms[60] != mintOf(78) {
 		t.Fatal(len(ms), err)
 	}
 

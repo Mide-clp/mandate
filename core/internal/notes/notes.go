@@ -102,14 +102,28 @@ type Condition struct {
 	FactIDs   []int64  `json:"fact_ids"`
 }
 
-// The call (PLAN-v3 M8): one call per note, for 7 days, against SOL only.
-// The note says the token ends the 7 days ahead of SOL, behind SOL, or
-// within 5 percentage points of it.
+// The call (PLAN-v3 M8): one call per note, for 7 days, against SOL (SOL
+// itself against BTC). The note says the token ends the 7 days more than
+// 5 percentage points ahead of its benchmark, more than 5 behind, or
+// within 5 points of it.
 const (
-	Benchmark   = "SOL"
-	HorizonDays = 7
-	BandPoints  = 5.0
+	Benchmark    = "SOL"
+	SOLBenchmark = "BTC" // the benchmark of SOL's own note
+	HorizonDays  = 7
+	BandPoints   = 5.0
 )
+
+// BenchmarkFor is the coin a token's call is made against: BTC for SOL
+// itself, SOL for every other token.
+func BenchmarkFor(t Token) string {
+	if t.Mint == WSOL || t.CoinID == "solana" {
+		return SOLBenchmark
+	}
+	return Benchmark
+}
+
+// benchCoins are the benchmarks' CoinGecko ids.
+var benchCoins = map[string]string{Benchmark: "solana", SOLBenchmark: "bitcoin"}
 
 // What a call may say.
 const (
@@ -121,8 +135,8 @@ const (
 // Saids lists what a call may say.
 var Saids = []string{Ahead, Behind, Within}
 
-// Call is what the note says the token will do over 7 days against SOL,
-// and how sure (0 to 100).
+// Call is what the note says the token will do over 7 days against its
+// benchmark (SOL, or BTC for SOL itself), and how sure (0 to 100).
 type Call struct {
 	Benchmark  string `json:"benchmark"`
 	Said       string `json:"said"`
@@ -143,17 +157,47 @@ const (
 	MaxConditions = 5
 )
 
-// SaidWords is a call in the page's words: "Ahead of SOL over 7 days".
-func SaidWords(said string) string {
+// SaidWords is a call in the page's words: "Ahead of SOL", "Behind SOL"
+// or "Within 5 points of SOL".
+func SaidWords(said, bench string) string {
+	if bench == "" {
+		bench = Benchmark
+	}
 	switch said {
 	case Ahead:
-		return "Ahead of SOL over 7 days"
+		return "Ahead of " + bench
 	case Behind:
-		return "Behind SOL over 7 days"
+		return "Behind " + bench
 	case Within:
-		return "Within 5 points of SOL over 7 days"
+		return "Within 5 points of " + bench
 	}
 	return ""
+}
+
+// GradedOn is the day a call is graded: 7 days after it was written.
+func GradedOn(written time.Time) time.Time {
+	return written.UTC().AddDate(0, 0, HorizonDays)
+}
+
+// GradeSentence says when a call is right and when it is graded, for the
+// coin page to print under the call: "Right if it ends the week more than
+// 5 points ahead of SOL. Graded on 12 December."
+func GradeSentence(said, bench string, written time.Time) string {
+	if bench == "" {
+		bench = Benchmark
+	}
+	var right string
+	switch said {
+	case Ahead:
+		right = "more than 5 points ahead of " + bench
+	case Behind:
+		right = "more than 5 points behind " + bench
+	case Within:
+		right = "within 5 points of " + bench
+	default:
+		return ""
+	}
+	return "Right if it ends the week " + right + ". Graded on " + GradedOn(written).Format("2 January") + "."
 }
 
 // ShortAddress is an address as notes and logs print it: 2QUf…zRuR.

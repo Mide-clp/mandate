@@ -258,7 +258,7 @@ func Load(ctx context.Context, pool *pgxpool.Pool) (*List, error) {
 	return l, rows.Err()
 }
 
-// WSOL stands for SOL in mint lists; it is never collected for a note.
+// WSOL stands for SOL in mint lists.
 const WSOL = "So11111111111111111111111111111111111111112"
 
 // CollectMints are the mints the daily collection covers for the notes
@@ -269,7 +269,7 @@ func CollectMints(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
 			select mint, rank as o, '' as s from mandate.watchset_coin
 			union all
 			select mint, 1000, min(symbol) from mandate.analyst_note where status in ('ready', 'writing') group by mint
-		) x where mint <> $1 order by o, s, mint`, WSOL)
+		) x order by o, s, mint`)
 	if err != nil {
 		return nil, err
 	}

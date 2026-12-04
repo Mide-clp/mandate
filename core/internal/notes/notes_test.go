@@ -117,7 +117,7 @@ func TestCanonicalIsStable(t *testing.T) {
 	tp := Fact{ID: 7, Value: f64(0.41)}
 	bp := Fact{ID: 8, Value: f64(150)}
 	c := Canonical{Version: "mandate note v1", Token: Token{Mint: "Mint111", Symbol: "JUP"}, WrittenAt: time.Date(2026, 12, 5, 9, 12, 0, 0, time.UTC).Format(time.RFC3339),
-		Call: CallWith(goodDraft().Call, &tp, &bp)}
+		Call: CallWith(goodDraft().Call, "SOL", &tp, &bp, time.Date(2026, 12, 5, 9, 12, 0, 0, time.UTC))}
 	a, ha, _ := c.Encode()
 	b, hb, _ := c.Encode()
 	if string(a) != string(b) || ha != hb || len(ha) != 64 {
@@ -130,8 +130,10 @@ func TestCanonicalIsStable(t *testing.T) {
 
 func TestGrade(t *testing.T) {
 	tp, sp := 1.0, 100.0
-	call := CallWith(Call{Said: Ahead}, &Fact{ID: 1, Value: &tp}, &Fact{ID: 2, Value: &sp})
-	if call.Benchmark != "SOL" || call.HorizonDays != 7 || call.BandPoints != 5 || !strings.Contains(call.Rule, "5 percentage points") {
+	written := time.Date(2026, 12, 5, 9, 12, 0, 0, time.UTC)
+	call := CallWith(Call{Said: Ahead}, "SOL", &Fact{ID: 1, Value: &tp}, &Fact{ID: 2, Value: &sp}, written)
+	if call.Benchmark != "SOL" || call.HorizonDays != 7 || call.BandPoints != 5 || !strings.Contains(call.Rule, "5 percentage points") ||
+		call.GradeSentence != "Right if it ends the week more than 5 points ahead of SOL. Graded on 12 December." || call.GradedOn != "2026-12-12" {
 		t.Fatalf("%+v", call)
 	}
 	cases := []struct {
@@ -155,8 +157,27 @@ func TestGrade(t *testing.T) {
 	if _, _, _, ok := Grade(CanonicalCall{Said: Ahead}, 1, 1); ok {
 		t.Error("a call with no starting prices cannot be graded")
 	}
-	if SaidWords(Within) != "Within 5 points of SOL over 7 days" || SaidWords(Behind) != "Behind SOL over 7 days" {
-		t.Error(SaidWords(Within))
+	if SaidWords(Within, "SOL") != "Within 5 points of SOL" || SaidWords(Behind, "SOL") != "Behind SOL" || SaidWords(Ahead, "BTC") != "Ahead of BTC" {
+		t.Error(SaidWords(Within, "SOL"))
+	}
+	if GradeSentence(Within, "BTC", written) != "Right if it ends the week within 5 points of BTC. Graded on 12 December." ||
+		GradeSentence(Behind, "SOL", time.Date(2026, 12, 7, 23, 59, 0, 0, time.UTC)) != "Right if it ends the week more than 5 points behind SOL. Graded on 14 December." {
+		t.Error(GradeSentence(Within, "BTC", written))
+	}
+	// SOL itself is judged against BTC; every other token against SOL
+	if BenchmarkFor(Token{Mint: WSOL}) != "BTC" || BenchmarkFor(Token{CoinID: "solana"}) != "BTC" || BenchmarkFor(Token{Mint: "JUP"}) != "SOL" {
+		t.Error("benchmarks")
+	}
+	sol := testFacts()
+	sol[9] = Fact{ID: 9, Measure: "benchmark_BTC", Value: f64(90000), Unit: "usd", Display: "$90,000"}
+	d := goodDraft()
+	d.Call.Benchmark = "SOL"
+	if probs, _ := Review(d, testMeasures, sol); len(probs) != 1 || !strings.Contains(probs[0], "against BTC only") {
+		t.Error(probs)
+	}
+	d.Call.Benchmark = "BTC"
+	if probs, _ := Review(d, testMeasures, testFacts()); len(probs) != 1 || !strings.Contains(probs[0], "against SOL only") {
+		t.Error(probs)
 	}
 }
 
