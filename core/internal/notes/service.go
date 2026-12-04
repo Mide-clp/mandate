@@ -1,0 +1,526 @@
+package notes
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log"
+	"math"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/mide-clp/longtail-platform/go/clients"
+
+	"github.com/mide-clp/mandate/internal/cg"
+	"github.com/mide-clp/mandate/internal/chainread"
+	"github.com/mide-clp/mandate/internal/reading"
+)
+
+// Reader reads the M2 measures of one token (internal/tokenmeasures).
+type Reader interface {
+	Read(ctx context.Context, t Token) ([]Reading, error)
+}
+
+// Chain reads a wallet's balances (internal/chainread).
+type Chain interface {
+	Balances(ctx context.Context, owner string) (*chainread.Balances, error)
+}
+
+// Market is the CoinGecko reads the notes make themselves: names and
+// prices of a wallet's tokens, and the benchmark coins' prices.
+type Market interface {
+	TokensMulti(ctx context.Context, mints []string) (map[string]cg.TokenMeta, error)
+	SimplePrice(ctx context.Context, ids []string, subject map[string]string, labels map[string]string) (map[string]cg.Draft, error)
+}
+
+// Benchmark coins' CoinGecko ids.
+var benchIDs = map[string]string{"SOL": "solana", "ETH": "ethereum", "BTC": "bitcoin"}
+
+// Mints that are listed and never judged.
+const WSOL = "So11111111111111111111111111111111111111112"
+
+// MaxHoldings is how many of a wallet's largest holdings are shown.
+const MaxHoldings = 12
+
+// CacheFor is how long a coin's note serves every visitor.
+const CacheFor = 24 * time.Hour
+
+// Service writes and serves notes.
+type Service struct {
+	DB       DB
+	Chain    Chain
+	Market   Market
+	Reader   Reader           // nil until the M2 readers are wired: no note is queued
+	Measures func() []Measure // the closed M2 list
+	Stables  []string
+	// Wallets are the wallets whose holdings get notes (read at each pass;
+	// MANDATE_NOTES_WALLETS_FILE). Never logged in full.
+	Wallets func() []string
+	// Ready says whether notes can be written now (live CoinGecko and a
+	// Gemini key); why says what is missing.
+	Ready     func() (ok bool, why string)
+	Killed    func(ctx context.Context) bool
+	DailyUSD  float64 // the notes' daily AI limit
+	PerDay    int     // notes queued a day at most
+	Now       func() time.Time
+	saidMu    sync.Mutex
+	said      string
+	ModelInfo func(ctx context.Context) any
+}
+
+func (s *Service) now() time.Time {
+	if s.Now != nil {
+		return s.Now().UTC()
+	}
+	return time.Now().UTC()
+}
+
+// sayOnce logs a sentence when it differs from the last one.
+func (s *Service) sayOnce(msg string) {
+	s.saidMu.Lock()
+	defer s.saidMu.Unlock()
+	if msg != s.said {
+		log.Printf("notes: %s", msg)
+		s.said = msg
+	}
+}
+
+// BudgetLeft is what is left of the notes' daily AI limit.
+func (s *Service) BudgetLeft(ctx context.Context) float64 {
+	spent, err := s.DB.SpentToday(ctx, s.now())
+	if err != nil {
+		return 0
+	}
+	return math.Max(0, s.DailyUSD-spent)
+}
+
+// canQueue says whether another note may be queued now, and why not.
+func (s *Service) canQueue(ctx context.Context) (bool, string) {
+	if s.Reader == nil {
+		return false, "the measure readers are not wired yet; no note is written"
+	}
+	if s.Ready != nil {
+		if ok, why := s.Ready(); !ok {
+			return false, why
+		}
+	}
+	if s.Killed != nil && s.Killed(ctx) {
+		return false, "Stop everything is on"
+	}
+	if s.BudgetLeft(ctx) <= 0 {
+		return false, "the notes' daily AI limit is spent"
+	}
+	if s.PerDay > 0 {
+		if n, err := s.DB.WrittenToday(ctx, s.now()); err != nil || n >= s.PerDay {
+			return false, fmt.Sprintf("%d notes were started today, the daily limit", s.PerDay)
+		}
+	}
+	return true, ""
+}
+
+// Pass reads every configured wallet and queues a note for each judged
+// holding without a note from the last 24 hours.
+func (s *Service) Pass(ctx context.Context) error {
+	if ok, why := s.canQueue(ctx); !ok {
+		s.sayOnce(why)
+		return nil
+	}
+	if s.Wallets == nil {
+		return nil
+	}
+	var errs []error
+	for _, w := range s.Wallets() {
+		short := ShortAddress(w)
+		hs, err := s.ReadWallet(ctx, w)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("wallet %s: %s", short, clients.RedactText(err.Error())))
+			continue
+		}
+		queued := 0
+		for _, h := range hs {
+			if !h.Judged {
+				continue
+			}
+			if ok, why := s.canQueue(ctx); !ok {
+				s.sayOnce(why)
+				break
+			}
+			id, err := s.Ask(ctx, Token{Mint: h.Mint, Symbol: h.Symbol}, WalletHash(w), short)
+			if err != nil {
+				errs = append(errs, fmt.Errorf("%s: %s", h.Symbol, clients.RedactText(err.Error())))
+				continue
+			}
+			if id > 0 {
+				queued++
+			}
+		}
+		s.sayOnce(fmt.Sprintf("wallet %s: %d holdings read, %d notes started", short, len(hs), queued))
+	}
+	return errors.Join(errs...)
+}
+
+// ReadWallet reads a wallet's largest holdings and stores them, once a day:
+// a read from the last 24 hours is reused.
+func (s *Service) ReadWallet(ctx context.Context, address string) ([]Holding, error) {
+	wh := WalletHash(address)
+	if _, at, hs, _, err := s.DB.Holdings(ctx, wh); err == nil && at != nil && s.now().Sub(*at) < CacheFor {
+		return hs, nil
+	}
+	bals, err := s.Chain.Balances(ctx, address)
+	if err != nil {
+		return nil, err
+	}
+	at := s.now()
+	stable := map[string]bool{}
+	for _, m := range s.Stables {
+		stable[m] = true
+	}
+	var mints []string
+	amount := map[string]float64{}
+	for _, b := range bals.Items {
+		if b.Raw == 0 {
+			continue
+		}
+		amount[b.Mint] += float64(b.Raw) / math.Pow10(b.Decimals)
+		if !b.Native && b.Mint != WSOL {
+			mints = append(mints, b.Mint)
+		}
+	}
+	sort.Strings(mints)
+	meta := map[string]cg.TokenMeta{}
+	for i := 0; i < len(mints) && i < 90; i += 30 {
+		j := min(i+30, len(mints))
+		got, err := s.Market.TokensMulti(ctx, mints[i:j])
+		if err != nil {
+			return nil, err
+		}
+		for k, v := range got {
+			meta[k] = v
+		}
+	}
+	type row struct {
+		h     Holding
+		price *cg.Draft
+	}
+	var rows []row
+	if a := amount[WSOL]; a > 0 {
+		p, err := s.Market.SimplePrice(ctx, []string{"solana"}, map[string]string{"solana": WSOL}, map[string]string{"solana": "SOL"})
+		if err != nil {
+			return nil, err
+		}
+		r := row{h: Holding{Mint: WSOL, Symbol: "SOL", WhyNot: "SOL is listed, not judged"}}
+		if d, ok := p["solana"]; ok {
+			r.price = &d
+		}
+		rows = append(rows, r)
+	}
+	for _, m := range mints {
+		t, ok := meta[m]
+		if !ok || t.PriceUSD == nil || t.PriceUSD.Value == nil || *t.PriceUSD.Value <= 0 {
+			continue // CoinGecko cannot price it: not counted among the largest
+		}
+		r := row{h: Holding{Mint: m, Symbol: t.Symbol, Judged: !stable[m]}, price: t.PriceUSD}
+		if stable[m] {
+			r.h.WhyNot = "Stablecoins are listed, not judged"
+		}
+		rows = append(rows, r)
+	}
+	for i := range rows {
+		if rows[i].price != nil && rows[i].price.Value != nil {
+			v := amount[rows[i].h.Mint] * *rows[i].price.Value
+			rows[i].h.ValueUSD = &v
+		}
+	}
+	sort.SliceStable(rows, func(i, j int) bool { return val(rows[i].h.ValueUSD) > val(rows[j].h.ValueUSD) })
+	more := 0
+	if len(rows) > MaxHoldings {
+		more = len(rows) - MaxHoldings
+		rows = rows[:MaxHoldings]
+	}
+	var out []Holding
+	for i, r := range rows {
+		r.h.Rank = i + 1
+		if r.h.ValueUSD != nil && r.price != nil {
+			pf, err := s.DB.AddFact(ctx, r.h.Mint, factFromDraft(*r.price, ""))
+			if err != nil {
+				return nil, err
+			}
+			vf, err := s.DB.AddFact(ctx, r.h.Mint, Fact{Name: "holding_value_usd", Label: r.h.Symbol + " value held", Value: r.h.ValueUSD,
+				Unit: "usd", Display: reading.Display(*r.h.ValueUSD, "usd"), AsOf: at, Source: "derived",
+				Formula: fmt.Sprintf("amount held x %s (fact %d)", strings.ToLower(pf.Label), pf.ID)})
+			if err != nil {
+				return nil, err
+			}
+			id := vf.ID
+			r.h.ValueFactID = &id
+		}
+		out = append(out, r.h)
+	}
+	if err := s.DB.SaveHoldings(ctx, wh, ShortAddress(address), at, out, more); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func val(p *float64) float64 {
+	if p == nil {
+		return -1
+	}
+	return *p
+}
+
+func factFromDraft(d cg.Draft, measure string) Fact {
+	f := Fact{Measure: measure, Name: d.Name, Label: d.Label, Value: d.Value, Text: d.Text, Unit: d.Unit, AsOf: d.AsOf,
+		ResponseHash: d.ResponseHash, JSONPath: d.JSONPath, Source: "coingecko"}
+	if f.AsOf.IsZero() {
+		f.AsOf = time.Now().UTC()
+	}
+	if d.Value != nil {
+		f.Display = reading.Display(*d.Value, d.Unit)
+	} else if d.Text != nil {
+		f.Display = *d.Text
+	}
+	return f
+}
+
+// Ask queues a note for a token unless one from the last 24 hours exists
+// or one is being written. It reads the token's measures and prices first,
+// so the writer is handed facts only. It returns the new note's id, or 0.
+func (s *Service) Ask(ctx context.Context, t Token, walletHash, walletShort string) (int64, error) {
+	if _, err := s.DB.Current(ctx, t.Mint, s.now().Add(-CacheFor)); err == nil {
+		return 0, nil
+	} else if !errors.Is(err, ErrNotFound) {
+		return 0, err
+	}
+	if ok, why := s.canQueue(ctx); !ok {
+		return 0, errors.New(why)
+	}
+	var price *cg.Draft
+	if got, err := s.Market.TokensMulti(ctx, []string{t.Mint}); err == nil {
+		if m, ok := got[t.Mint]; ok {
+			t.Symbol, t.Name, t.CoinID = orStr(t.Symbol, m.Symbol), orStr(t.Name, m.Name), orStr(t.CoinID, m.CoinID)
+			price = m.PriceUSD
+		}
+	}
+	ids, err := s.gather(ctx, t, price)
+	if err != nil {
+		return 0, err
+	}
+	id, ok, err := s.DB.Queue(ctx, t, walletHash, walletShort, ids)
+	if err != nil || !ok {
+		return 0, err
+	}
+	log.Printf("notes: note %d for %s started", id, orStr(t.Symbol, ShortAddress(t.Mint)))
+	return id, nil
+}
+
+func orStr(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
+// gather reads the token's M2 measures and the call's starting prices and
+// stores each as a fact of the note.
+func (s *Service) gather(ctx context.Context, t Token, price *cg.Draft) ([]int64, error) {
+	rs, err := s.Reader.Read(ctx, t)
+	if err != nil {
+		return nil, fmt.Errorf("measures: %w", err)
+	}
+	labels := map[string]string{}
+	for _, m := range s.Measures() {
+		labels[m.ID] = m.Label
+	}
+	var ids []int64
+	for _, r := range rs {
+		if _, ok := labels[r.Measure]; !ok {
+			continue // not on the list: never shown to the writer
+		}
+		f := Fact{Measure: r.Measure, Name: r.Measure, Label: strings.TrimSpace(orStr(t.Symbol, "Token") + " " + orStr(r.Label, labels[r.Measure])),
+			Value: r.Value, Text: r.Text, Unit: r.Unit, AsOf: r.AsOf, ResponseHash: r.ResponseHash, JSONPath: r.JSONPath,
+			Formula: strings.TrimSpace(strings.TrimSpace(r.Formula + " " + r.Worked)), Source: "coingecko"}
+		if r.ResponseHash == "" {
+			f.Source = "derived"
+		}
+		if f.AsOf.IsZero() {
+			f.AsOf = s.now()
+		}
+		switch {
+		case r.Value != nil:
+			f.Display = reading.Display(*r.Value, r.Unit)
+		case r.Text != nil:
+			f.Display = *r.Text
+		default:
+			f.Display = "not known"
+			f.Formula = strings.TrimSpace("Could not be read: " + r.Why)
+			f.Source = "derived"
+		}
+		got, err := s.DB.AddFact(ctx, t.Mint, f)
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, got.ID)
+	}
+	// the call's starting prices: the token's and each benchmark's
+	if price != nil {
+		got, err := s.DB.AddFact(ctx, t.Mint, factFromDraft(*price, "price_usd"))
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, got.ID)
+	}
+	bids := []string{"solana", "ethereum", "bitcoin"}
+	bl := map[string]string{"solana": "SOL", "ethereum": "ETH", "bitcoin": "BTC"}
+	if ps, err := s.Market.SimplePrice(ctx, bids, nil, bl); err == nil {
+		for _, id := range bids {
+			if d, ok := ps[id]; ok {
+				got, err := s.DB.AddFact(ctx, t.Mint, factFromDraft(d, "benchmark_"+bl[id]))
+				if err != nil {
+					return nil, err
+				}
+				ids = append(ids, got.ID)
+			}
+		}
+	}
+	return ids, nil
+}
+
+// Errors the answer route tells apart.
+var (
+	ErrNotWriting = errors.New("the note is not waiting for words")
+)
+
+// Verdict of an answer.
+type AnswerResult struct {
+	OK       bool     `json:"ok"`
+	Retry    bool     `json:"retry"`
+	Status   string   `json:"status"`
+	Problems []string `json:"problems"`
+	SHA256   string   `json:"sha256,omitempty"`
+	Verdict  string   `json:"verdict,omitempty"`
+}
+
+// Answer reviews the writer's draft. A refused first draft is sent back
+// once (retry); a refused second one ends the note as refused. A draft that
+// passes is stored with its conditions, readings, canonical JSON and SHA-256.
+func (s *Service) Answer(ctx context.Context, id int64, d Draft, model string, attempt int, errText string) (AnswerResult, error) {
+	n, err := s.DB.Note(ctx, id)
+	if err != nil {
+		return AnswerResult{}, err
+	}
+	if n.Status != "writing" {
+		return AnswerResult{}, ErrNotWriting
+	}
+	if errText != "" {
+		return AnswerResult{Status: "failed"}, s.DB.Fail(ctx, id, "failed", errText, nil, model)
+	}
+	facts, err := s.DB.Facts(ctx, n.FactIDs)
+	if err != nil {
+		return AnswerResult{}, err
+	}
+	measures := s.Measures()
+	problems, check := Review(d, measures, facts)
+	if len(problems) > 0 {
+		if attempt < 2 {
+			return AnswerResult{Retry: true, Status: "writing", Problems: problems}, nil
+		}
+		return AnswerResult{Status: "refused", Problems: problems}, s.DB.Fail(ctx, id, "refused", strings.Join(problems, " "), problems, model)
+	}
+	at := s.now()
+	byMeasure := map[string]Fact{}
+	var tokenPrice, benchPrice *Fact
+	for _, f := range facts {
+		f := f
+		switch {
+		case f.Measure == "price_usd":
+			tokenPrice = &f
+		case f.Measure == "benchmark_"+d.Call.Benchmark:
+			benchPrice = &f
+		case f.Measure != "":
+			if old, ok := byMeasure[f.Measure]; !ok || f.ID > old.ID {
+				byMeasure[f.Measure] = f
+			}
+		}
+	}
+	mByID := map[string]Measure{}
+	for _, m := range measures {
+		mByID[m.ID] = m
+	}
+	var conds []StoredCondition
+	var states, sentences []string
+	var canon []CanonicalCondition
+	for i, c := range d.Conditions {
+		m := mByID[c.Measure]
+		sc := StoredCondition{Condition: c, N: i + 1, Unit: m.Unit, Sentence: Sentence(m, c)}
+		var r *Reading
+		if f, ok := byMeasure[c.Measure]; ok {
+			fid := f.ID
+			sc.FactID, sc.Value, sc.Text = &fid, f.Value, f.Text
+			r = &Reading{Measure: c.Measure, Value: f.Value, Text: f.Text, Unit: f.Unit}
+			if f.Value == nil && f.Text == nil {
+				r.Why = strings.TrimPrefix(f.Formula, "Could not be read: ")
+			}
+		}
+		sc.State, sc.StateWhy = State(c, m.Unit, r)
+		conds = append(conds, sc)
+		states, sentences = append(states, sc.State), append(sentences, sc.Sentence)
+		canon = append(canon, CanonicalCondition{N: sc.N, Measure: c.Measure, Op: c.Op, Limit: c.Limit, LimitText: c.LimitText,
+			Unit: m.Unit, Sentence: sc.Sentence, Why: c.Why, FactID: sc.FactID, State: sc.State})
+	}
+	verdict := Verdict(states, sentences)
+	call := CallWith(d.Call, tokenPrice, benchPrice)
+	var fl []Fact
+	for _, id := range n.FactIDs {
+		if f, ok := facts[id]; ok {
+			fl = append(fl, f)
+		}
+	}
+	c := Canonical{Version: "mandate note v1", App: "Mandate", Token: n.Token, WrittenAt: at.Format(time.RFC3339), Model: model,
+		CaseFor: d.CaseFor, CaseAgainst: d.CaseAgainst, Call: call, Conditions: canon, Verdict: verdict, Facts: fl}
+	raw, sha, err := c.Encode()
+	if err != nil {
+		return AnswerResult{}, err
+	}
+	text := renderText(n.Token, d, conds, facts, verdict, at)
+	if err := s.DB.Finish(ctx, id, d.CaseFor, d.CaseAgainst, text, verdict, call, check, conds, model, raw, sha, at); err != nil {
+		return AnswerResult{}, err
+	}
+	log.Printf("notes: note %d for %s is written (sha256 %s…)", id, orStr(n.Token.Symbol, ShortAddress(n.Token.Mint)), sha[:12])
+	return AnswerResult{OK: true, Status: "ready", SHA256: sha, Verdict: verdict}, nil
+}
+
+// renderText is the note in plain words, as one text.
+func renderText(t Token, d Draft, conds []StoredCondition, facts map[int64]Fact, verdict string, at time.Time) string {
+	var b strings.Builder
+	name := orStr(t.Symbol, ShortAddress(t.Mint))
+	fmt.Fprintf(&b, "%s. %s\n\n", name, verdict)
+	fmt.Fprintf(&b, "The call: %s over 7 and 30 days, %d out of 100 sure.\n\n", SaidWords(d.Call.Said, d.Call.Benchmark), d.Call.Confidence)
+	fmt.Fprintf(&b, "The case: %s\n\nThe case against: %s\n\nWhat would prove it wrong:\n", Render(d.CaseFor, facts), Render(d.CaseAgainst, facts))
+	for _, c := range conds {
+		read := "not known"
+		if c.FactID != nil {
+			if f, ok := facts[*c.FactID]; ok && f.Display != "" {
+				read = f.Display
+			}
+		}
+		fmt.Fprintf(&b, "%d. %s. Last read: %s. %s.\n", c.N, c.Sentence, read, StateWords(c.State))
+	}
+	fmt.Fprintf(&b, "\n%s.\n", WrittenWords(at))
+	return b.String()
+}
+
+// StateWords is a state as the page says it.
+func StateWords(s string) string {
+	switch s {
+	case Holds:
+		return "Holds"
+	case Close:
+		return "Close to its limit"
+	case Broken:
+		return "Broken"
+	}
+	return "Could not check"
+}
