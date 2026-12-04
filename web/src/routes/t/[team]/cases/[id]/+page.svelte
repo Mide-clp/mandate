@@ -20,7 +20,7 @@
   import Help from '$lib/ui/Help.svelte';
   import { num, pct, usd, usd2, hhmm, hms, day, plural, tokens, approvals } from '$lib/format';
   import { plain, problemTitle } from '$lib/words';
-  import { fixOf, sends } from '$lib/fix';
+  import { fixOf, sends, gets } from '$lib/fix';
   import { STAGES, stageLine, stageOfStation } from '$lib/problems';
   import { ruleName } from '$lib/words';
   import type { Claim, Plan, PlanFull, ProposalDetail, RunFull } from '$lib/types';
@@ -49,7 +49,8 @@
   });
   const checkedAgain = $derived(done?.events.find((x) => x.kind === 'checked_again')?.at ?? null);
   const closedFixed = $derived(!!carried && !!checkedAgain && line?.reading?.value != null && line.state !== 'breached');
-  const fix = $derived(fixOf(plan, prop));
+  // bug 13: the executed fix's detail carries the same fix as the list; either gives the route's minimum
+  const fix = $derived(fixOf(plan, done ?? prop));
   const sym = $derived(plan?.sell_symbol ?? null);
   const facts = $derived(r?.facts ?? {});
   // The four parts of the agent, named for what they do (review 1: no analysts, roles or challenger).
@@ -166,7 +167,7 @@
     <section class="ans sheet" aria-label="The answer">
       <div class="ans-l">
         {#if st === 'done' && fix}
-          <div class="lab">The fix<Help label="The fix" /></div><div class="big">{tokens(fix.sellAmount)} {fix.sell}</div><p class="ans-t">{fix.kind === 'swap' ? (fix.minOut != null ? `Sell ${tokens(fix.sellAmount)} ${fix.sell} for at least ${num(fix.minOut)} ${fix.buy}.` : `Sell ${tokens(fix.sellAmount)} ${fix.sell} for ${fix.buy}.`) : `${sends(fix)} to the trading account, to be sold there.`}{#if !fix.restores && fix.steps > 1}{` The first of ${fix.steps} steps.`}{/if}</p>
+          <div class="lab">The fix<Help label="The fix" /></div><div class="big">{tokens(fix.sellAmount)} {fix.sell}</div><p class="ans-t">{fix.kind === 'swap' ? `${sends(fix)} ${gets(fix)}.` : `${sends(fix)} to the trading account, to be sold there.`}{#if !fix.restores && fix.steps > 1}{` The first of ${fix.steps} steps.`}{/if}</p>
         {:else if st === 'running' || st === 'queued'}<div class="lab">{st === 'running' ? 'Looking into it' : 'Looked into next'}</div><p class="ans-t">Mandate is looking at {sym ? `${sym}'s` : "the token's"} price, how easily it can be sold and who holds it. It also tests whether doing nothing would be better. You get a message when there is a fix to sign.</p>
         {:else if st === 'waiting'}<div class="lab">Waiting for your go-ahead</div><p class="ans-t">{plain(r.sentence)}</p>
         {:else if st === 'failed'}<div class="lab">Spent</div><div class="big">{usd2(r.cost_usd)}</div><p class="ans-t">{plain(r.error ?? r.sentence)}</p>
