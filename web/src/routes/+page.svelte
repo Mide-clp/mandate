@@ -127,7 +127,7 @@
           <div class="bar"><span>After the check-up: have Mandate check every hour <Help label="After the check-up: have Mandate check every hour" /></span></div>
           <div class="steps4">
             <div><b class="k">1</b><span><b>Sign in</b> with a wallet that can sign for your Squads. You sign a message, not a transaction.</span></div>
-            <div><b class="k">2</b><span><b>Choose your rules.</b> Mandate suggests some from your check-up and shows where each one stands now.</span></div>
+            <div><b class="k">2</b><span><b>Choose your rules.</b> Mandate suggests some from your check-up and shows where each one stands today.</span></div>
             <div><b class="k">3</b><span><b>Add the agent's key</b> in Squads. Mandate then checks your rules every hour. It can suggest a fix, never sign one.</span></div>
             <div><b class="k">4</b><span><b>When a rule breaks,</b> the agent looks into it and proposes a fix. Your signers approve or reject it in Squads.</span></div>
           </div>
