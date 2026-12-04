@@ -36,7 +36,7 @@
       <dl class="kv" style="margin-top:2px">
         <dt>From</dt><dd>{sourceName[f.source] ?? f.source}</dd>
         {#if f.endpoint}<dt>{where(f.source)}</dt><dd class:addr={where(f.source) !== 'Where'}>{f.endpoint}</dd>{/if}
-        {#if f.fetched_at}<dt>Fetched</dt><dd>{day(f.fetched_at)}{#if where(f.source) !== 'Where'} {hms(f.fetched_at)}{/if}</dd>{/if}
+        {#if f.fetched_at}<dt>Fetched</dt><dd>{day(f.fetched_at)}{#if where(f.source) !== 'Where'}{', ' + hms(f.fetched_at)}{/if}</dd>{/if}
         {#if f.slot}<dt>Slot</dt><dd>{f.slot.toLocaleString('en-US')}</dd>{/if}
         {#if f.response_hash}<dt>Stored as</dt><dd class="addr">sha256 {f.response_hash.slice(0, 4)}...{f.response_hash.slice(-4)}</dd>{/if}
       </dl>
