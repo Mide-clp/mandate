@@ -122,7 +122,7 @@ func proposalSentence(p store.ProposalRow, threshold int) string {
 	case "filed":
 		return fmt.Sprintf("Proposed in Squads%s; %d of %d signatures so far.", idx, p.Approvals, threshold)
 	case "approved":
-		return fmt.Sprintf("Approved by %d of %d signers; waits to be carried out.", p.Approvals, threshold)
+		return fmt.Sprintf("%d of %d signers approved. A signer can now carry it out in Squads.", p.Approvals, threshold)
 	case "executed":
 		return "Carried out by the signers."
 	case "rejected":
@@ -238,10 +238,10 @@ func (pr *proposalRoutes) act(w http.ResponseWriter, r *http.Request, c Ctx, do 
 }
 
 var proposalSteps = []struct{ step, label string }{
-	{"inner_inspection", "What the treasury would do"},
-	{"simulation", "Test run"},
-	{"price_check", "Price"},
-	{"outer_inspection", "What the agent signs"},
+	{"inner_inspection", "The sale does only what it says"},
+	{"simulation", "The sale was tried out first"},
+	{"price_check", "The two prices agree"},
+	{"outer_inspection", "Nothing extra was added"},
 }
 
 var proposalEventWords = map[string]string{

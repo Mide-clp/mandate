@@ -71,7 +71,8 @@
   const squadsUrl = $derived((prop?.squads as { squads_url?: string | null } | undefined)?.squads_url ?? null);
 
   // the four safety checks, named as the design names them where the meaning is the same
-  const CHECK_NAME: Record<string, string> = { inner_inspection: 'What the treasury would do', simulation: 'Does exactly this', price_check: 'Prices agree', outer_inspection: 'What the agent signs' };
+  // named for what each proves (core/internal/guard: 1 the message moves only this, 2 the trial run, 3 the two prices, 4 nothing beside it)
+  const CHECK_NAME: Record<string, string> = { inner_inspection: 'The sale does only what it says', simulation: 'The sale was tried out first', price_check: 'The two prices agree', outer_inspection: 'Nothing extra was added' };
   const checks = $derived(prop?.checks ?? []);
   const hole = (c: GuardCheck) => (c.ok === true ? 'done' : c.ok === false ? 'fail' : '');
   const failed = $derived(checks.find((c) => c.ok === false) ?? null);
@@ -80,15 +81,15 @@
   const v = $derived.by((): [string, string] => {
     if (loading) return [' ', ''];
     if (run.error || !r) return [run.error || 'This fix could not be read.', ''];
-    if (!fix) return ['No fix yet. Mandate is still looking into this problem.', ''];
+    if (!fix) return ['There is no fix yet. Mandate is still looking into this problem, and there is nothing for you to do.', ''];
     switch (status) {
-      case 'filed': return [fixLine, `${signed} of ${need} signatures so far.`];
-      case 'approved': return [`Approved: ${fixLine.charAt(0).toLowerCase()}${fixLine.slice(1)}`, `${need} of ${need} signatures. Any member can now carry it out in Squads.`];
-      case 'executed': return [`Carried out. ${fix.sell} is ${fix.restores ? 'back under your limit' : 'a step closer to your limit'}.`, carriedEv ? `Carried out by ${carriedBy ?? 'a signer'} at ${hhmm(carriedEv.at)}, after ${signed} of ${need} signatures.` : plain(prop?.sentence)];
-      case 'rejected': return ['Rejected. Nothing was sold.', plain(prop?.sentence)];
-      case 'expired': return ['Expired. Nothing was sold.', plain(prop?.sentence)];
-      case 'guard_failed': return ['Not proposed: a safety check failed.', failed ? plain(failed.sentence) : plain(prop?.sentence)];
-      case 'not_filed': return [`Not proposed: ${(plain(prop?.not_filed_reason) || 'Mandate chose this fix but did not propose it.').replace(/^./, (c) => c.toLowerCase())}`, `Mandate chose this fix: ${fixLine.charAt(0).toLowerCase()}${fixLine.slice(1).replace(/\.$/, '')}. Nothing was signed or moved.`];
+      case 'filed': return [fixLine, `This fix needs ${need} signatures. It has ${signed} so far.`];
+      case 'approved': return [`Approved: ${fixLine.charAt(0).toLowerCase()}${fixLine.slice(1)}`, `All ${need} signatures are in. A signer can now carry out the fix in Squads.`];
+      case 'executed': return [`Your team sold ${tokens(fix.sellAmount)} ${fix.sell}. ${fix.sell} is ${fix.restores ? `back within your ${limitTxt} limit` : `closer to your ${limitTxt} limit but still over it`}.`, carriedEv ? `${carriedBy ?? 'A signer'} carried it out at ${hhmm(carriedEv.at)} UTC, after ${signed} signers approved.` : plain(prop?.sentence)];
+      case 'rejected': return ['Your signers rejected this fix. Nothing was sold.', plain(prop?.sentence)];
+      case 'expired': return ['Nobody signed this fix in time, so it expired. Nothing was sold.', plain(prop?.sentence)];
+      case 'guard_failed': return ['Mandate did not propose this fix, because a safety check failed. Nothing was sold.', failed ? plain(failed.sentence) : plain(prop?.sentence)];
+      case 'not_filed': return [`Not proposed: ${(plain(prop?.not_filed_reason) || 'Mandate worked out this fix but did not propose it.').replace(/^./, (c) => c.toLowerCase())}`, `Mandate worked out this fix: ${fixLine.charAt(0).toLowerCase()}${fixLine.slice(1).replace(/\.$/, '')}. It was never put in Squads, so nothing was signed or sold.`];
       case 'cancelled': return ['Cancelled before it was proposed.', plain(prop?.sentence)];
       default: return [fixLine, plain(prop?.sentence ?? r.sentence)];
     }
@@ -96,7 +97,7 @@
 
   let tab = $state('slip');
   let check = $state(0);
-  const aboutTitle = $derived(['not_filed', 'cancelled', 'guard_failed'].includes(status ?? '') ? 'What was planned' : ['executed', 'rejected', 'expired'].includes(status ?? '') ? 'What was asked' : 'Before you approve or reject');
+  const aboutTitle = $derived(['not_filed', 'cancelled', 'guard_failed'].includes(status ?? '') ? 'What the fix would have done' : ['executed', 'rejected', 'expired'].includes(status ?? '') ? 'What the fix asked for' : 'Before you approve or reject');
   let width = $state(800);
   const W = $derived(Math.max(240, Math.min(780, width)));
   const baw = $derived(Math.max(140, W - (width >= 700 ? 140 : 108)));
@@ -126,13 +127,13 @@
       {#if !app.signedIn}<button class="btn" onclick={() => app.openSignIn()}><Icon name="wallet" />Sign in to do this for your team</button>
       {:else if squadsUrl}<a class="btn pen" href={squadsUrl} target="_blank" rel="noopener"><Icon name={status === 'approved' ? 'out' : 'pen'} />{status === 'approved' ? 'Open in Squads to carry it out' : 'Open in Squads to approve or reject'}</a>
       {:else}<span class="faint" style="font-size:13px;max-width:32ch">Squads has not given this fix an address yet, so it cannot be opened from here.</span>{/if}
-      {#if status === 'filed'}<p class="act-note">You approve or reject in Squads, never here. If you reject, nothing is sold and the rule stays broken.</p>{/if}
+      {#if status === 'filed'}<p class="act-note">You approve or reject in Squads, never in Mandate. If you reject, nothing is sold and the rule stays broken.</p>{/if}
     {:else if r}<a class="btn alt" href="/t/{team.id}/cases/{r.id}">See the problem<Icon name="right" /></a>{/if}
   {/snippet}
 
   {#if loading}<section class="stage"><div class="stage-body"><Loading rows={5} label="Loading the fix" /></div></section>
   {:else if r && fix}
-    <Stage tabs={[{ id: 'slip', label: 'The fix' }, { id: 'checks', label: 'Safety checks' }, { id: 'history', label: 'History' }]} bind:tab {tools} {onkey} label="The fix" foot="{team.treasury?.read_at ? `Read from Solana at ${hhmm(team.treasury.read_at)} · ` : ''}Times are UTC · Data by CoinGecko API">
+    <Stage tabs={[{ id: 'slip', label: 'The fix' }, { id: 'checks', label: 'Safety checks' }, { id: 'history', label: 'History' }]} bind:tab {tools} {onkey} label="The fix" foot="{team.treasury?.read_at ? `Checked on Solana at ${hhmm(team.treasury.read_at)} · ` : ''}Times are UTC · Data by CoinGecko API">
       <div bind:clientWidth={width}>
         {#if tab === 'slip'}
           <div style="display:grid;gap:20px">
@@ -141,7 +142,7 @@
               <div class="tray">
                 <div class="kpi"><span class="lab"><Icon name="up" />{fix.kind === 'swap' ? 'You sell' : 'You move'}<Help label="You sell" /></span><span class="v">{tokens(fix.sellAmount)}<small>{fix.sell}</small></span><span class="s">{#if fix.sellUsd != null}about {usd(sig3(fix.sellUsd))}{/if}</span></div>
                 {#if fix.kind === 'swap'}
-                  <div class="kpi"><span class="lab"><Icon name="down" />{fix.minOut != null ? 'You get at least' : 'You get about'}<Help label="You get at least" /></span><span class="v">{num(fix.minOut ?? fix.out)}<small>{fix.buy}</small></span><span class="s">{fix.minOut != null ? 'or nothing moves' : 'the minimum is set when it is proposed in Squads'}</span></div>
+                  <div class="kpi"><span class="lab"><Icon name="down" />{fix.minOut != null ? 'You get at least' : 'You get about'}<Help label="You get at least" /></span><span class="v">{num(fix.minOut ?? fix.out)}<small>{fix.buy}</small></span><span class="s">{fix.minOut != null ? 'or the sale does not happen' : 'Mandate sets the exact minimum when it proposes the fix in Squads'}</span></div>
                 {:else}
                   <div class="kpi"><span class="lab"><Icon name="down" />Goes to</span><span class="v" style="font-size:20px">The trading account</span><span class="s">to be sold there for {fix.buy}</span></div>
                 {/if}
@@ -154,11 +155,11 @@
                 {:else}<span class="safe off"><Icon name="clock" />Safety checks not run yet{status === 'not_filed' ? ': they run just before a fix is proposed' : ''}</span>{/if}
               </div>
               {#if line && line.reading?.value != null}
-                <div class="ba"><div class="ba-h"><b>{fix.sell}'s share of your treasury<Help label="{fix.sell} share at *" key="* share at *" /></b><span>{fix.restores ? 'after the sale, inside your limit' : `after this step, still above your limit (step ${fix.step} of ${fix.steps})`}</span></div>
+                <div class="ba"><div class="ba-h"><b>How much of your treasury is {fix.sell}<Help label="{fix.sell} share at *" key="* share at *" /></b><span>{fix.restores ? 'After the sale it is within your limit' : `After this step it is still over your limit (step ${fix.step} of ${fix.steps})`}</span></div>
                   <div class="ba-rows" role="img" aria-label={carriedEv ? `${fix.sell} was ${pct(beforeV)} of the treasury before the sale; the fix planned ${pct(fix.readingAfter)} after it, and the check after it read ${pct(line.reading.value)}. Your limit is ${limitTxt}.` : `${fix.sell} is ${pct(beforeV)} of the treasury now and ${pct(fix.readingAfter)} after. Your limit is ${limitTxt}.`}>
                     <span></span><svg viewBox="0 0 {baw} 16" width={baw} height="16" aria-hidden="true"><text x={bx(line.threshold)} y="12" class="tb" text-anchor="middle">Your limit {limitTxt}</text></svg><span></span>
                     <!-- once carried out: the reading the fix was sized from, the share it planned, and what the check after it measured -->
-                    {#each (carriedEv ? [['Before', beforeV ?? line.reading.value], ['Planned', fix.readingAfter ?? line.reading.value], ['Checked', line.reading.value]] : [['Now', beforeV ?? line.reading.value], ['After', fix.readingAfter ?? line.reading.value]]) as row (row[0])}
+                    {#each (carriedEv ? [['Before the sale', beforeV ?? line.reading.value], ['The plan', fix.readingAfter ?? line.reading.value], ['After the sale', line.reading.value]] : [['Now', beforeV ?? line.reading.value], ['After the sale', fix.readingAfter ?? line.reading.value]]) as row (row[0])}
                       {@const val = row[1] as number}
                       <span class="faint">{row[0]}</span>
                       <svg viewBox="-1 -3 {baw + 2} 24" width={baw + 2} height="24" aria-hidden="true" style="overflow:visible">
@@ -166,23 +167,23 @@
                         {#if val > line.threshold}<rect x={bx(line.threshold) - 6} y="0" width={bx(val) - bx(line.threshold) + 6} height="18" rx="6" class="i-b" /><rect x={bx(line.threshold) - 6} y="0" width="6" height="18" class="i-a" />{/if}
                         <line x1={Math.round(bx(line.threshold)) + 0.5} y1="-2" x2={Math.round(bx(line.threshold)) + 0.5} y2="20" class="l-k" stroke-dasharray="3 3" />
                       </svg>
-                      <span class="v" class:br={val > line.threshold}>{#if (row[0] === 'Now' || row[0] === 'Before') && shareFact}<Fig id={shareFact.id} text={pct(val)} />{:else}{pct(val)}{/if}</span>
+                      <span class="v" class:br={val > line.threshold}>{#if (row[0] === 'Now' || row[0] === 'Before the sale') && shareFact}<Fig id={shareFact.id} text={pct(val)} />{:else}{pct(val)}{/if}</span>
                     {/each}
                   </div></div>
               {/if}
-              <div class="lines">{#if status === 'executed'}<div class="rl"><span class="lab">Carried out</span><p>{carriedEv ? `At ${hhmm(carriedEv.at)}, by ${carriedBy ?? 'a signer'}, in Squads.` : 'In Squads.'}</p></div>{:else}<div class="rl"><span class="lab">If nobody signs<Help label="If nobody signs" /></span><p>{open ? `Nothing moves, and ${fix.sell} stays over your limit.` : 'Nothing moves.'}</p></div>
+              <div class="lines">{#if status === 'executed'}<div class="rl"><span class="lab">Carried out</span><p>{carriedEv ? `At ${hhmm(carriedEv.at)}, by ${carriedBy ?? 'a signer'}, in Squads.` : 'In Squads.'}</p></div>{:else}<div class="rl"><span class="lab">If nobody signs<Help label="If nobody signs" /></span><p>{open ? `Nothing is sold, and ${fix.sell} stays outside your limit.` : 'Nothing is sold.'}</p></div>
                 <div class="rl"><span class="lab">Expires<Help label="Expires" /></span><p>{ status === 'expired' ? `Expired on ${day(prop?.expires_at)} at ${hhmm(prop?.expires_at)}.` : filed && prop?.expires_at ? `${day(prop.expires_at)} at ${hhmm(prop.expires_at)}.` : 'Not proposed, so it cannot expire.'}</p></div>{/if}</div>
               {#if status === 'not_filed' || status === 'guard_failed' || status === 'cancelled'}
                 <div class="noslip"><p class="say">Nothing was proposed, so there is nothing to sign. {status === 'not_filed' ? `${plain(prop?.not_filed_reason)} When proposing is switched on in Controls, the agent proposes its fixes in Squads for your signers.` : 'If the rule is still outside its limit at the next hourly check, the agent tries again.'}</p></div>
               {:else}
-                <div class="sigs-h"><b>Signatures <Seats {signed} {need} /> <span style="font-weight:500;color:var(--ink-soft)">{status === 'executed' ? 'Carried out in Squads' : `${signed} of ${need} signatures`}</span></b>{#if open}<span class="sig-note">Open in <Help label="Squads">Squads</Help> to approve or reject. Never here.</span>{/if}</div>
+                <div class="sigs-h"><b>Signatures <Seats {signed} {need} /> <span style="font-weight:500;color:var(--ink-soft)">{status === 'executed' ? 'Carried out in Squads' : `${signed} of ${need} signatures`}</span></b>{#if open}<span class="sig-note">You approve or reject in <Help label="Squads">Squads</Help>, never in Mandate.</span>{/if}</div>
                 <p class="proposed-by"><Icon name="robot" />{filedAt ? `Proposed by the agent at ${hhmm(filedAt)}. The agent can never sign.` : 'Not proposed yet. The agent can never sign.'}</p>
                 <div class="sigs">{#each Array.from({ length: need }, (_, i) => i) as i (i)}<div>{#if i < signed}<Signature label={signers[i]?.name ?? 'Signed in Squads'} state="signed" time={signers[i] ? hhmm(signers[i].at) : ''} address={signers[i]?.address ?? ''} />{:else}<Signature label={`Signature ${i + 1} of ${need}`} state={i === signed && open ? 'wait' : 'empty'} />{/if}</div>{/each}</div>
               {/if}
             </article>
           </div>
         {:else if tab === 'checks'}
-          <div class="ckl"><span>Before anything goes to Squads, code runs these four checks in order. All four must pass.</span><span>{checks.find((c) => c.at)?.at ? hhmm(checks.find((c) => c.at)?.at) : 'Not run yet'}</span></div>
+          <div class="ckl"><span>Before a fix goes to Squads, Mandate runs these four checks in order. All four must pass.</span><span>{checks.find((c) => c.at)?.at ? hhmm(checks.find((c) => c.at)?.at) : 'Not run yet'}</span></div>
           <div class="cks">
             {#each checks as c (c.n)}
               <div class="ck pick" role="button" tabindex="0" aria-pressed={check === c.n} onclick={() => (check = check === c.n ? 0 : c.n)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (check = check === c.n ? 0 : c.n, e.preventDefault())}>
@@ -197,23 +198,23 @@
             {#each prop?.events ?? [] as e, i (i)}<tr><td>{day(e.at)}, {hhmm(e.at)}</td><td>{who(e.actor)}</td><td>{plain(e.sentence)}{e.detail?.reason ? ` ${plain(String(e.detail.reason))}` : ''}</td></tr>{/each}
             {#if open}<tr class="future"><td></td><td><span class="faint">Nobody yet</span></td><td>Next: {need - signed} more signature{need - signed === 1 ? '' : 's'}</td></tr>{/if}
           </tbody></table>
-          <p class="faint" style="font-size:13px;margin-top:12px">Signatures are read from Solana, never typed in by Mandate.</p>
+          <p class="faint" style="font-size:13px;margin-top:12px">Mandate takes signatures straight from Solana. It cannot add or change one.</p>
         {/if}
       </div>
     </Stage>
 
     <div class="below"><div class="two">
-      <section class="sheet" aria-label="The transaction"><div class="bar"><span>What moves if this is signed{filed && filedAt ? `, tested at ${hhmm(filedAt)}` : ''}</span>{#if team.treasury?.multisig}<span class="addr">{short(team.treasury.multisig)}</span>{/if}</div>
+      <section class="sheet" aria-label="The transaction"><div class="bar"><span>What moves if your signers approve{filed && filedAt ? ` (tried out at ${hhmm(filedAt)} UTC)` : ''}</span>{#if team.treasury?.multisig}<span class="addr">{short(team.treasury.multisig)}</span>{/if}</div>
         <table class="tbl"><thead><tr><th>Account</th><th>Token</th><th class="num">Change<Help label="Change" /></th></tr></thead><tbody>
           <tr><td>Treasury</td><td>{fix.sell}</td><td class="num">-{tokens(fix.sellAmount)}</td></tr>
           {#if fix.kind === 'swap'}<tr><td>Treasury</td><td>{fix.buy}</td><td class="num">{fix.minOut != null ? `at least +${tokens(fix.minOut)}` : `about +${num(sig3(fix.out ?? 0))}`}</td></tr>
           {:else}<tr><td>Trading account</td><td>{fix.sell}</td><td class="num">+{tokens(fix.sellAmount)}</td></tr>{/if}
-          <tr><td colspan="3">Everything else: nothing moves</td></tr></tbody></table></section>
+          <tr><td colspan="3">Nothing else moves</td></tr></tbody></table></section>
       <section class="sheet" aria-label="Where this came from"><div class="bar"><span>Where this came from</span><span></span></div>
         <div class="src">
           {#if line?.since}<a href="/t/{team.id}"><span>{hhmm(line.since)}</span><span>{fix.sell} went over your {limitTxt} limit</span><Icon name="right" /></a>{/if}
           <a href="/t/{team.id}/cases/{r.id}"><span>{hhmm(r.started_at)}</span><span>The agent looked into it</span><Icon name="right" /></a>
-          <a href="/t/{team.id}/record"><span>Before</span><span>How its past fixes did</span><Icon name="right" /></a>
+          <a href="/t/{team.id}/record"><span>Earlier</span><span>See how past fixes turned out</span><Icon name="right" /></a>
         </div></section>
     </div></div>
   {:else if r}
@@ -226,13 +227,13 @@
   {#if !c && about && fix}
     <p class="say">{fixLine}</p>
     <div><div class="lab">Safety checks</div><div style="display:grid;gap:4px;margin-top:6px">{#each checks as k (k.n)}<button class="btn alt sm" style="justify-content:space-between" onclick={() => (check = k.n)}><span>{CHECK_NAME[k.step] ?? plain(k.label)}</span><span class="faint">{k.ok === true ? 'Passed' : k.ok === false ? 'Failed' : 'Not run'}</span></button>{/each}</div></div>
-    <dl class="kv">{#if fix.sellUsd != null}<dt>Sale, in dollars</dt><dd>about {usd(sig3(fix.sellUsd))}</dd>{/if}<dt>Agent's cost to work it out</dt><dd>{usd2(r?.cost_usd ?? 0)}</dd><dt>Proposed in Squads</dt><dd>{filed && filedAt ? hhmm(filedAt) : 'Not proposed'}</dd></dl>
+    <dl class="kv">{#if fix.sellUsd != null}<dt>Sale, in dollars</dt><dd>about {usd(sig3(fix.sellUsd))}</dd>{/if}<dt>AI fees for working this out</dt><dd>{usd2(r?.cost_usd ?? 0)}</dd><dt>Proposed in Squads</dt><dd>{filed && filedAt ? hhmm(filedAt) : 'Not proposed'}</dd></dl>
     {#if r}<a class="link" href="/t/{team.id}/cases/{r.id}">Why the agent proposes this</a>{/if}
   {:else if c}
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:15px">{CHECK_NAME[c.step] ?? plain(c.label)}</b><StatusPill text={c.ok === true ? 'Passed' : c.ok === false ? 'Failed' : 'Not run'} kind={c.ok === true ? 'ok' : c.ok === false ? '' : 'ink'} /></div>
-    <p class="say">{c.ok == null ? 'The checks run in order just before a fix is proposed, and stop at the first that fails. This one has not run.' : plain(c.sentence)}</p>
+    <p class="say">{c.ok == null ? 'This check has not run. The four checks run in order just before a fix is proposed, and stop at the first one that fails.' : plain(c.sentence)}</p>
     {#if c.reason}<p class="muted">{plain(c.reason)}</p>{/if}
-    {#if c.fact_ids.length}<div><div class="lab">What it compared</div><dl class="kv" style="margin-top:4px">{#each c.fact_ids as fid (fid)}<dt>{facts[String(fid)]?.label ?? 'A figure Mandate kept'}</dt><dd><Fig id={fid} text={facts[String(fid)]?.display ?? 'Open'} /></dd>{/each}</dl></div>{/if}
+    {#if c.fact_ids.length}<div><div class="lab">What it compared</div><dl class="kv" style="margin-top:4px">{#each c.fact_ids as fid (fid)}<dt>{facts[String(fid)]?.label ?? 'A number Mandate kept'}</dt><dd><Fig id={fid} text={facts[String(fid)]?.display ?? 'Open'} /></dd>{/each}</dl></div>{/if}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn alt sm" onclick={() => { check = 0; tab = 'checks'; }}>All four checks</button></div>
   {/if}
 {/snippet}
