@@ -148,9 +148,9 @@ func EscalatedOf(ref Ref, why string) Entry {
 // 1 figure it could not source. Nothing was proposed."
 func HeldOf(ref Ref, unsourced []string) Entry {
 	n := len(unsourced)
-	word := "figures"
+	word := "numbers"
 	if n == 1 {
-		word = "figure"
+		word = "number"
 	}
 	s := fmt.Sprintf("The agent stopped looking into %s: its note had %d %s it could not source. Nothing was proposed.", ref.rule(), n, word)
 	return entry(Held, ref, s, map[string]any{"unsourced": unsourced})

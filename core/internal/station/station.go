@@ -476,7 +476,7 @@ func (st *Station) Memo(ctx context.Context, teamID, runID int64, m MemoIn) (Mem
 		}
 		texts = append(texts, probs...)
 		_ = st.decide(ctx, teamID, run.BreachID, journal.HeldOf(ref, texts))
-		sentence := fmt.Sprintf("The agent stopped looking into %s: twice its note used figures it could not trace to a source. Nothing was proposed.", reading.Quoted(line.Metric))
+		sentence := fmt.Sprintf("The agent stopped looking into %s: twice its note used numbers it could not trace to a source. Nothing was proposed.", reading.Quoted(line.Metric))
 		_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
 		st.message(ctx, teamID, runID, "held", sentence)
 		return MemoOut{OK: false, Status: "held", NumberCheck: nc, Unsourced: nc.Unsourced, Problems: probs}, nil
@@ -628,7 +628,7 @@ func Signature(r store.RunRow, line store.Line) string {
 	case "running":
 		return fmt.Sprintf("Mandate is looking into %s. It checks the price, how easily the token can be sold and who holds it. No fix yet.", name)
 	case "held":
-		return fmt.Sprintf("The agent stopped looking into %s: twice its note used figures it could not trace to a source. Nothing was proposed.", name)
+		return fmt.Sprintf("The agent stopped looking into %s: twice its note used numbers it could not trace to a source. Nothing was proposed.", name)
 	case "failed":
 		return fmt.Sprintf("Looking into %s failed: %s", name, derefS(r.Error))
 	}

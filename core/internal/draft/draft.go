@@ -161,16 +161,16 @@ func check(ch *Checked, in measures.Inputs, facts map[int64]memo.Fact, seen map[
 	seen[key] = ch.N
 	if facts != nil {
 		if len(c.FactIDs) == 0 {
-			return "The rule names no figure behind its limit."
+			return "The rule names no number behind its limit."
 		}
 		for _, id := range c.FactIDs {
 			if _, ok := facts[id]; !ok {
-				return fmt.Sprintf("The rule names figure %d, which the agent was not shown.", id)
+				return fmt.Sprintf("The rule points to number %d, which the agent was not shown.", id)
 			}
 		}
 		chk := memo.CheckNumbers([]memo.Paragraph{{N: ch.N, Text: c.Rationale, FactIDs: c.FactIDs}}, facts, []memo.Known{{Value: c.Threshold, Unit: c.Unit}})
 		if !chk.OK {
-			return fmt.Sprintf("The reason quotes %s with no figure behind it.", chk.Unsourced[0].Text)
+			return fmt.Sprintf("The reason quotes %s with no number behind it.", chk.Unsourced[0].Text)
 		}
 	}
 	r := measures.Compute(c.Metric, c.Params, in)
@@ -192,7 +192,7 @@ func check(ch *Checked, in measures.Inputs, facts map[int64]memo.Fact, seen map[
 func sentence(d Draft) string {
 	label := "The agent's suggestions"
 	if d.Source == SourceTemplate {
-		label = "The starter rules, worked out from the treasury's figures"
+		label = "The starter rules, worked out from the treasury's numbers"
 	}
 	if d.Status == StatusRefused {
 		return fmt.Sprintf("%s could not be used: %s", label, d.Offences[0])

@@ -73,12 +73,12 @@ func TestValidateClauses(t *testing.T) {
 	}{
 		{"three good clauses", good, StatusReady, "", ""},
 		{"unknown measure", with(cl("market_mood", "gte", 1, "count")), StatusReady, `no measure called "market_mood"`, ""},
-		{"wrong unit", with(cl("runway_months", "gte", 6, "days")), StatusReady, "measured as months, not as days", ""},
+		{"wrong unit", with(cl("runway_months", "gte", 6, "days")), StatusReady, "given as months, not as days", ""},
 		{"already broken with its reading", with(cl("largest_position_share", "lte", 0.4, "share")), StatusReady, "already outside its limit: Biggest token's share is 52.0%", ""},
 		{"not readable today", with(Clause{Metric: "days_to_exit", Op: "lte", Threshold: 5, Unit: "days", Params: measures.Params{"mint": "None1111PlaceholderMint11111111111111111111"}, FactIDs: []int64{10}}), StatusReady, "could never be tested", ""},
 		{"duplicate", with(good[0]), StatusReady, "repeats suggestion 1", ""},
-		{"cites nothing", with(Clause{Metric: "stable_share", Op: "gte", Threshold: 0.2, Unit: "share"}), StatusReady, "names no figure", ""},
-		{"cites a fact not shown", with(Clause{Metric: "stable_share", Op: "gte", Threshold: 0.2, Unit: "share", FactIDs: []int64{999}}), StatusReady, "figure 999", ""},
+		{"cites nothing", with(Clause{Metric: "stable_share", Op: "gte", Threshold: 0.2, Unit: "share"}), StatusReady, "names no number", ""},
+		{"cites a fact not shown", with(Clause{Metric: "stable_share", Op: "gte", Threshold: 0.2, Unit: "share", FactIDs: []int64{999}}), StatusReady, "number 999", ""},
 		{"unsourced number in rationale", with(Clause{Metric: "stable_share", Op: "gte", Threshold: 0.2, Unit: "share", FactIDs: []int64{10}, Rationale: "Peers keep 35% in stables."}), StatusReady, "quotes 35%", ""},
 		{"too few", good[:2], StatusRefused, "", "at least 3"},
 		{"one measure only", []Clause{cl("runway_months", "gte", 6, "months"), cl("runway_months", "gte", 5, "months"), cl("runway_months", "gte", 4, "months")}, StatusRefused, "", "at least 2 different kinds of rule"},
@@ -141,7 +141,7 @@ func TestTemplate(t *testing.T) {
 			t.Errorf("%s: %s %v accepted %v facts %v", c.Metric, c.Op, c.Threshold, c.Accepted, c.FactIDs)
 		}
 	}
-	if !strings.HasPrefix(d.Sentence, "The starter rules, worked out from the treasury's figures:") {
+	if !strings.HasPrefix(d.Sentence, "The starter rules, worked out from the treasury's numbers:") {
 		t.Errorf("sentence %q", d.Sentence)
 	}
 	// With no spend declared and no stables, runway and stable share are left out.
