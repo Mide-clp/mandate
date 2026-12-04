@@ -23,11 +23,11 @@
       <dt>{res.source === 'solana_rpc' ? 'Looked up at' : 'Asked'}</dt><dd class="addr">{res.endpoint}</dd>
       <dt>Fetched</dt><dd>{day(res.fetched_at)} {hms(res.fetched_at)}</dd>
       {#if path}<dt>Where in the answer</dt><dd class="addr">{path}</dd>{/if}
-      <dt>Fingerprint</dt><dd class="addr">sha256 {res.hash.slice(0, 4)}...{res.hash.slice(-4)}</dd>
+      <dt>Fingerprint</dt><dd class="addr">sha256 {res.hash.slice(0, 4)}…{res.hash.slice(-4)}</dd>
     </dl>
     {#if res.pruned}<p class="say">Mandate deletes full answers after 180 days. The number and where it came from are still kept.</p>
     {:else}<pre class="hash answer">{body.length > MAX ? body.slice(0, MAX) + '\n...' : body}</pre>{/if}
-    {#if res.recorded}<p class="faint small">Sample data: this answer is from the day shown. Nothing here is live.</p>{/if}
+    {#if res.recorded}<p class="faint small">Sample data: this answer is from the day shown and does not update.</p>{/if}
   {/if}
   {#snippet actions()}<button class="btn alt" onclick={onclose}>Close</button>{/snippet}
 </Dialog>

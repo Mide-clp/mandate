@@ -166,7 +166,7 @@
     <div bind:clientWidth={width}>
       {#if tab === 'hold'}
         {#if vault.loading}
-          <div aria-busy="true" aria-label="Reading the treasury"><div class="skel" style="height:20px;width:40%;margin-bottom:14px"></div><div class="skel" style="height:72px;margin-top:26px"></div><div class="skel" style="height:40px;margin-top:40px"></div><Loading rows={4} /></div>
+          <div aria-busy="true" aria-label="Loading the treasury"><div class="skel" style="height:20px;width:40%;margin-bottom:14px"></div><div class="skel" style="height:72px;margin-top:26px"></div><div class="skel" style="height:40px;margin-top:40px"></div><Loading rows={4} /></div>
         {:else if vault.error}
           <p class="say">{vault.error}</p>
         {:else if !holdings.length}
@@ -202,7 +202,7 @@
           <div class="hr-foot"><span>{now ? `Prices from ${hhmm(vault.data?.taken_at)} UTC.` : `The bar shows ${hhmm(strip[atI]?.at)} UTC. The rows below show now.`} Select a token to see both of its prices.</span><span>Data by CoinGecko API</span></div>
         {/if}
       {:else if !t}
-        <Loading rows={4} label="Reading who can sign" />
+        <Loading rows={4} label="Loading who can sign" />
       {:else}
         <div class="sgc-h">
           <span class="thr">{t.threshold} of {t.signers}</span>

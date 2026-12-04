@@ -38,7 +38,7 @@
         {#if f.endpoint}<dt>{where(f.source)}</dt><dd class:addr={where(f.source) !== 'Where'}>{f.endpoint}</dd>{/if}
         {#if f.fetched_at}<dt>Fetched</dt><dd>{day(f.fetched_at)}{#if where(f.source) !== 'Where'}{', ' + hms(f.fetched_at)}{/if}</dd>{/if}
         {#if f.slot}<dt>Slot</dt><dd>{f.slot.toLocaleString('en-US')}</dd>{/if}
-        {#if f.response_hash}<dt>Fingerprint</dt><dd class="addr">sha256 {f.response_hash.slice(0, 4)}...{f.response_hash.slice(-4)}</dd>{/if}
+        {#if f.response_hash}<dt>Fingerprint</dt><dd class="addr">sha256 {f.response_hash.slice(0, 4)}…{f.response_hash.slice(-4)}</dd>{/if}
       </dl>
     </div>
     <div class="row">
@@ -46,7 +46,7 @@
       {#if f.source === 'coingecko'}<span class="faint small">Data by CoinGecko API</span>{/if}
     </div>
   {:else if f.parents?.length}
-    <p class="faint small">Worked out from the figures above. Select one to see where it came from.</p>
+    <p class="faint small">Worked out from the numbers above. Select one to see where it came from.</p>
   {/if}
 {/if}
 {#if stored}<StoredAnswer base={ev.base} hash={stored.hash} path={stored.path} onclose={() => (stored = null)} />{/if}

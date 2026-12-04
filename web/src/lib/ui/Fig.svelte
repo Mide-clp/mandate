@@ -8,4 +8,4 @@
   const on = $derived(!!ev && id != null && ev.current === id);
 </script>
 
-{#if id != null && ev}<button class="fig" aria-pressed={on ? 'true' : undefined} title="Where this figure comes from" onclick={(e) => { e.stopPropagation(); ev.show(id); }} onkeydown={(e) => e.stopPropagation()}>{#if children}{@render children()}{:else}{text}{/if}</button>{:else if children}{@render children()}{:else}{text}{/if}
+{#if id != null && ev}<button class="fig" aria-pressed={on ? 'true' : undefined} title="Where this number comes from" onclick={(e) => { e.stopPropagation(); ev.show(id); }} onkeydown={(e) => e.stopPropagation()}>{#if children}{@render children()}{:else}{text}{/if}</button>{:else if children}{@render children()}{:else}{text}{/if}

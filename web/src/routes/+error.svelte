@@ -11,8 +11,8 @@
   const missing = $derived(page.status === 404);
 </script>
 
-<PublicFrame title={missing ? 'No page here · Mandate' : 'Something went wrong · Mandate'}>
-  <Screen title={missing ? 'No page here' : 'Something went wrong'} verdict={missing ? 'There is no page at this address.' : 'Mandate could not open this page just now.'} sub={missing ? '' : 'Nothing was changed. Try again in a moment.'}>
+<PublicFrame title={missing ? 'No page here · Mandate' : 'Mandate could not open this page · Mandate'}>
+  <Screen title={missing ? 'No page here' : 'Mandate could not open this page'} verdict={missing ? 'There is no page at this address.' : 'Mandate could not open this page just now.'} sub={missing ? '' : 'Nothing was changed. Try again in a moment.'}>
     {#snippet acts()}<a class="btn" href={home}>Go to Home</a>{/snippet}
   </Screen>
 </PublicFrame>

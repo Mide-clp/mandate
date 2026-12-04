@@ -133,7 +133,7 @@ func Validate(r Reply, d Digest) Result {
 
 func short(mint string) string {
 	if len(mint) > 12 {
-		return mint[:4] + "..." + mint[len(mint)-4:]
+		return mint[:4] + "…" + mint[len(mint)-4:]
 	}
 	if mint == "" {
 		return "(empty)"
