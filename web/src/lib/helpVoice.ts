@@ -19,6 +19,8 @@ export const HELP_REPLACED: Record<string, string> = {
   'index:Never': 'Mandate is built so the agent cannot do this, whatever its AI writes.',
   // plain words 2, check-up
   'checkup:Good': 'Nothing to change here.',
+  // review 2: the check-up has parts, not rules
+  'checkup:Could not check': 'Mandate could not get everything this part needs. The reason is in the part.',
   'checkup:Needs work': 'This part is weaker than Mandate suggests. See why and what to do below.',
   'checkup:Your check-up in four parts': 'Each part gets its own result. Select one to see the reasons.',
   'checkup:Who must sign': 'Could one or two stolen keys empty this treasury? Mandate compares your setup with the Solana security standard.',
