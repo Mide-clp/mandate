@@ -14,7 +14,7 @@ COPY platform/ui/src ./platform/ui/src
 COPY web ./web
 RUN cd web && npm run build
 
-FROM golang:1.25-alpine AS build
+FROM golang:1.26-alpine AS build
 WORKDIR /src
 COPY platform/go.mod platform/go.sum ./platform/
 COPY core/go.mod core/go.sum ./core/
