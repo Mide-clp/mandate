@@ -889,6 +889,10 @@ func (b *builder) money() error {
 			hd.Note = "No price from CoinGecko. Left out of the total"
 		case mo.Largest != nil && mo.Largest.Above && h.Mint == mo.Largest.Mint:
 			hd.Note = fmt.Sprintf("Over the %s Mandate suggests", mo.Limit.Display)
+		case h.Flag == valuation.FlagPricesDisagree && hd.PricePools != nil && hd.PriceMarket != nil && h.GapPct != nil:
+			// the two prices in plain words, without "tolerance"
+			hd.Note = fmt.Sprintf("Its two prices differ by %s: %s from its pools, %s from CoinGecko's market price",
+				reading.Display(*h.GapPct/100, "share"), hd.PricePools.Display, hd.PriceMarket.Display)
 		case h.FlagSentence != "":
 			hd.Note = strings.TrimSuffix(h.FlagSentence, ".")
 		}
@@ -998,7 +1002,7 @@ func (b *builder) shareUnknown() string {
 			if h.GapPct != nil {
 				gap = " by " + reading.Display(*h.GapPct/100, "share")
 			}
-			return fmt.Sprintf("The two prices Mandate got for %s differ%s, more than the %s%% it accepts, so it uses neither.", h.Symbol, gap,
+			return fmt.Sprintf("The two prices Mandate got for %s differ%s. That is more than the %s%% it accepts, so it does not work out shares from them.", h.Symbol, gap,
 				strconv.FormatFloat(valuation.DefaultTolerance*100, 'f', -1, 64))
 		}
 	}

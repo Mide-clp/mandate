@@ -3,6 +3,7 @@ package check
 import (
 	"context"
 	"fmt"
+	"html"
 	"sort"
 	"strings"
 	"time"
@@ -102,6 +103,8 @@ func (g Gather) Price(ctx context.Context, sc store.Scope, bals *chainread.Balan
 			if t.Meta.Symbol == "" {
 				t.Meta.Symbol = short(m)
 			}
+			// CoinGecko sends some symbols HTML-escaped ("M&amp;Ms"): say them as written
+			t.Meta.Symbol = html.UnescapeString(t.Meta.Symbol)
 			p.Labels[m] = strings.ToUpper(t.Meta.Symbol)
 		}
 	} else {

@@ -33,7 +33,7 @@ func TestMoneyPricesDisagree(t *testing.T) {
 	if m.TotalWords != "in the treasury" {
 		t.Fatalf("total words %q", m.TotalWords)
 	}
-	if !strings.HasPrefix(m.Say, "The two prices Mandate got for SOL differ by 10.1%, more than the 3% it accepts") {
+	if !strings.HasPrefix(m.Say, "The two prices Mandate got for SOL differ by 10.1%. That is more than the 3% it accepts, so it does not work out shares from them.") {
 		t.Fatalf("say %q", m.Say)
 	}
 }
