@@ -1,5 +1,6 @@
-<!-- S01 Front door: the check-up. One promise, one field ("Check this address"), links to the sample Squads and a
-     sample wallet, a finished sample answer in four lines, then what "Watch this for us" adds and what the agent can
+<!-- S01 Front door: the check-up. One promise, one box that takes a wallet, a coin or a Squads ("Check", with a live
+     hint under it; an address is resolved by GET /api/resolve first), links to a sample wallet, the sample Squads and
+     JUP (once the coin page is built), a finished sample answer in four lines, then what "Watch this for us" adds and what the agent can
      and cannot do. No sign-in needed anywhere on it. A wrong paste is answered beside the field. The sample's
      addresses come from /api/mode's sample block; its answer is the sample's own check-up. -->
 <script lang="ts">
@@ -15,7 +16,7 @@
   import Help from '$lib/ui/Help.svelte';
   import FourLines from '$lib/checkup/FourLines.svelte';
   import { day, hhmm } from '$lib/format';
-  import { follow, keep, looksLikeAddress, sampleAddresses, startCheckup, type CheckupView, type Part } from '$lib/checkup';
+  import { COIN_PAGE, follow, keep, pastedHref, pastedKind, sampleAddresses, ticker, startCheckup, type CheckupView, type Part } from '$lib/checkup';
 
   let kill = $state<Kill | null>(null);
   let addr = $state('');
@@ -56,16 +57,30 @@
   const hrefOf = (p: Pick<Part, 'id'>) => keep(`/checkup/${sample?.id}#${p.id}`);
   const checkHref = (a: string) => keep(`/checkup?a=${encodeURIComponent(a)}`);
 
-  function submit(e: SubmitEvent) {
+  // one box, three kinds: the hint under the field says which it looks like before anything is sent
+  const kind = $derived(pastedKind(addr.trim()));
+  const hint = $derived.by(() => {
+    const v = addr.trim();
+    if (kind === 'coin') return `A coin: ${ticker(v)}. Check opens its call and what would prove it wrong.`;
+    if (kind === 'address') return 'An address. Mandate asks Solana whether it is a Squads, a wallet or a coin, then opens the right check.';
+    if (kind === 'bad') return 'Not a whole address yet: a Solana address is 32 to 44 letters and numbers.';
+    return 'A wallet shows each holding and what would prove it wrong. A coin shows its call. A Squads gets the check-up.';
+  });
+  let going = $state(false);
+  async function submit(e: SubmitEvent) {
     e.preventDefault();
     const v = addr.trim();
-    if (!looksLikeAddress(v)) {
+    const fx = import.meta.env.DEV && fixture && v.startsWith('fixture');
+    if (!fx && kind !== 'coin' && kind !== 'address') {
       bad = true;
       field.focus();
       return;
     }
     bad = false;
-    goto(checkHref(v));
+    going = true;
+    const to = fx ? `/checkup?a=${encodeURIComponent(v)}` : await pastedHref(v);
+    going = false;
+    if (to) goto(keep(to));
   }
   const NEVER: [string, boolean, string][] = [
     ['Propose a fix in Squads', true, 'Mandate only ever proposes; a person approves in Squads.'],
@@ -78,13 +93,14 @@
 <PublicFrame title="Mandate: check your Squads in a minute">
   <Screen title="Mandate, for teams on Squads" verdict="See what would hurt your treasury, in a minute." sub="Paste a Squads or wallet address. Mandate grades how it signs, then checks the money, the runway and how it would have done on two of the worst market days." {kill} sample={false}>
     <form class="paste" novalidate aria-label="Check an address" onsubmit={submit}>
-      <label for="addr">Squads or wallet address <Help label="Squads or wallet address" /></label>
+      <label for="addr">A wallet, a coin or a Squads</label>
       <div class="row">
-        <input id="addr" name="a" bind:this={field} bind:value={addr} autocomplete="off" spellcheck="false" placeholder="Paste the address from Squads or your wallet" aria-invalid={bad ? 'true' : undefined} aria-describedby={bad ? 'addr-err' : undefined} oninput={() => bad && looksLikeAddress(addr.trim()) && (bad = false)} />
-        {#if bad}<p class="err" id="addr-err" role="alert"><Icon name="alert" />A Solana address is 32 to 44 letters and numbers. Check it was copied whole.</p>{/if}
-        <button class="btn lg" type="submit"><Icon name="look" />Check this address</button>
+        <input id="addr" name="a" bind:this={field} bind:value={addr} autocomplete="off" spellcheck="false" placeholder="Paste an address, or type a coin like JUP" aria-invalid={bad ? 'true' : undefined} aria-describedby={bad ? 'addr-hint addr-err' : 'addr-hint'} oninput={() => bad && (kind === 'coin' || kind === 'address') && (bad = false)} />
+        {#if bad}<p class="err" id="addr-err" role="alert"><Icon name="alert" />That is not a whole address or a coin. A Solana address is 32 to 44 letters and numbers; a coin is its ticker, like JUP.</p>{/if}
+        <button class="btn lg" type="submit" disabled={going}><Icon name="look" />Check</button>
       </div>
-      {#if sq || wa}<p class="or">No address to hand? {#if sq}<a href={checkHref(sq)}>See the sample Squads</a>{/if}{#if wa}<a href={checkHref(wa)}>See a sample wallet</a>{/if}</p>{/if}
+      <p class="hint" id="addr-hint" aria-live="polite">{hint}</p>
+      {#if sq || wa || COIN_PAGE}<p class="or">No address to hand? {#if wa}<a href={checkHref(wa)}>See a sample wallet</a>{/if}{#if sq}<a href={checkHref(sq)}>See the sample Squads</a>{/if}{#if COIN_PAGE}<a href={keep('/coin/JUP')}>See JUP</a>{/if}</p>{/if}
       <p class="safe"><Icon name="shield" />Reads only what anyone can see on Solana and CoinGecko. No sign-in, and never a key.</p>
     </form>
 
@@ -137,8 +153,9 @@
   .paste :global(.btn.lg) { height: 52px; padding: 0 22px; font-size: 16px; }
   .paste .row .btn { grid-column: 2; grid-row: 1; }
   .paste .row .err { grid-column: 1; grid-row: 2; }
-  .paste .err { color: var(--stamp); font-size: 14px; display: flex; gap: 6px; align-items: center; }
-  .paste .err :global(svg) { width: 15px; height: 15px; flex: none; }
+  .paste .hint { font-size: 13px; color: var(--ink-soft); margin: 0; }
+  .paste .err { color: var(--stamp); font-size: 14px; display: flex; gap: 6px; align-items: flex-start; }
+  .paste .err :global(svg) { width: 15px; height: 15px; flex: none; margin-top: 3px; }
   .paste .or { font-size: 14px; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 4px 14px; }
   .paste .or a { color: var(--accent-ink); font-weight: 600; }
   .paste .safe { font-size: 13px; color: var(--ink-faint); display: flex; gap: 6px; align-items: center; }

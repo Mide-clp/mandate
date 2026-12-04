@@ -331,3 +331,31 @@ export function keep(href: string): string {
 /** A Solana address as the front door checks it before sending: 32 to 44 letters and numbers, no 0, O, I or l. */
 export const looksLikeAddress = (v: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v);
 export { ApiError };
+
+/* The front door's one box takes three kinds (HANDOFF 4 Dec, paste box): a coin by its ticker (2 to 10 letters, a
+   leading $ allowed), an address (asked of GET /api/resolve before it opens anything), or neither. */
+export type Pasted = '' | 'coin' | 'address' | 'bad';
+export const pastedKind = (v: string): Pasted =>
+  !v ? '' : looksLikeAddress(v) ? 'address' : /^\$?[A-Za-z][A-Za-z0-9]{1,9}$/.test(v) ? 'coin' : 'bad';
+export const ticker = (v: string) => v.replace(/^\$/, '').toUpperCase();
+/** The coin page (M4) is not built yet: until it is, nothing links to it and a coin is not offered as a sample. */
+export const COIN_PAGE = false;
+export type Resolved = { kind: 'squads' | 'wallet' | 'mint' | 'coin' | 'unknown'; id: string };
+/** What an address is. Null when the core cannot say (its route not there yet, or no answer): the check-up then finds out. */
+export async function resolve(q: string): Promise<Resolved | null> {
+  if (import.meta.env.DEV && q.startsWith('fixture')) return null;
+  try {
+    return await api<Resolved>(`/api/resolve?q=${encodeURIComponent(q)}`);
+  } catch {
+    return null;
+  }
+}
+/** Where the front door sends what was pasted. */
+export async function pastedHref(v: string): Promise<string | null> {
+  const k = pastedKind(v);
+  if (k === 'coin') return `/coin/${encodeURIComponent(ticker(v))}`;
+  if (k !== 'address') return null;
+  const r = await resolve(v);
+  if (r && (r.kind === 'mint' || r.kind === 'coin') && r.id) return `/coin/${encodeURIComponent(r.id)}`;
+  return `/checkup?a=${encodeURIComponent(v)}`;
+}

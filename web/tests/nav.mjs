@@ -40,7 +40,7 @@ await run(390, 844, 'nav.tabbar a');
     ['Open the sample check-up', () => p.getByRole('link', { name: 'Open the sample check-up' }).click()],
     ['a line of the four', () => p.locator('.four a.stretch').nth(1).click()],
     ['the logo, to the front door', () => p.getByRole('link', { name: 'Mandate, home' }).click()],
-    ['Check this address', async () => { await p.fill('#addr', '1'.repeat(32)); await p.getByRole('button', { name: 'Check this address' }).click(); }]
+    ['Check', async () => { await p.fill('#addr', '1'.repeat(32)); await p.getByRole('button', { name: 'Check', exact: true }).click(); }]
   ];
   for (const [name, act] of steps) {
     await act().catch((e) => console.log(`check-up ${name}: ${e.message.split('\n')[0]}`));
