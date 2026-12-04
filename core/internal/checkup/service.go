@@ -1139,6 +1139,7 @@ func (b *builder) fix() {
 	ids := append([]int64{id}, plan.FactIDs...)
 	fx.SellSymbol, fx.BuySymbol = plan.SellSymbol, plan.BuySymbol
 	fx.SellAmount = fig(plan.SellAmount, "tokens", ids...)
+	fx.SellAmount.Display = filing.FewTokens(plan.SellAmount) // as the title says it, never rounded up
 	fx.MinReceived = fig(min, "tokens", ids...)
 	fx.Worth = fig(plan.SellUSD, "usd", ids...)
 	fx.Worth.Display = "about " + reading.Money(about(plan.SellUSD))

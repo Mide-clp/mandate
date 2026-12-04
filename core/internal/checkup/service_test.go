@@ -106,6 +106,9 @@ func TestSampleCheckup(t *testing.T) {
 	if e := r.Money.Exit; e == nil || e.PriceMove == nil || !strings.HasPrefix(e.Sentence, "Selling a quarter of the JUP (31,875 JUP, about $") {
 		t.Fatalf("exit %+v", r.Money.Exit)
 	}
+	if fx := r.Fix; fx.SellAmount != nil && !strings.Contains(fx.Title, "Sell "+fx.SellAmount.Display+" ") {
+		t.Fatalf("the fix's amount %q must read as its title says it: %q", fx.SellAmount.Display, fx.Title)
+	}
 	if fx := r.Fix; fx.Status != "ready" || !strings.HasPrefix(fx.Title, "Sell ") || !strings.Contains(fx.Title, " JUP for at least ") || fx.SellAmount == nil {
 		t.Fatalf("fix %+v", r.Fix)
 	}
