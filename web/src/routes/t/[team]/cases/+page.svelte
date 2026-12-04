@@ -30,6 +30,19 @@
   const need = (p: Problem) => Math.max(0, (propOf(p)?.threshold ?? threshold) - (propOf(p)?.approvals ?? p.approvals ?? 0));
   const withFix = (p: Problem) => !p.open && p.stage >= 3;
   const FILTERS: Record<string, (p: Problem) => boolean> = { open: (p) => p.open, with: withFix, without: (p) => !p.open && !withFix(p) };
+  // bug 6: singular forms for one problem
+  const inShort = $derived.by(() => {
+    const a = all.length, d = done.length;
+    const fixed = done.filter(withFix).length;
+    const ok = done.filter((p) => p.ending === 'fixed' || (!p.ending && p.stage >= 4)).length;
+    const no = done.filter((p) => p.ending === 'rejected').length;
+    const had = a === 1 ? 'You have had one problem.' : `You have had ${a} problems.`;
+    const closed = d === a ? (a === 1 ? 'It is closed.' : 'All of them are closed.') : `${d} ${d === 1 ? 'is' : 'are'} closed.`;
+    const them = d === 1 ? 'it' : 'them';
+    const prop = fixed === 0 ? `The agent proposed no fix for ${them}.` : d === 1 ? 'The agent proposed a fix for it.' : `The agent proposed a fix for ${fixed} of them.`;
+    const signed = fixed === 0 ? '' : fixed === 1 ? (ok ? ' Your signers approved it.' : no ? ' Your signers rejected it.' : '') : ` Your signers approved ${ok} and rejected ${no}.`;
+    return `${had} ${closed} ${prop}${signed}`;
+  });
   const FNAME: Record<string, string> = { open: 'open', with: 'closed with a fix', without: 'closed without a fix' };
 
   let tab = $state('all');
@@ -144,12 +157,12 @@
 
   {#if done.length}
     <div class="below"><div class="ends">
-      <section class="sheet" aria-label="How problems ended"><div class="bar"><span>How your {done.length} closed problems ended<Help label="How the {done.length} ended problems ended" /></span></div>
-        <table class="tbl ends-t"><thead><tr><th>How it ended<Help label="Ended" /></th><th>What that means<Help label="What that means" /></th><th>Found on<Help label="Found on" /></th><th class="num">AI fees<Help label="AI fees" /></th></tr></thead><tbody>
+      <section class="sheet" aria-label="How problems ended"><div class="bar"><span>{done.length === 1 ? 'How your closed problem ended' : `How your ${done.length} closed problems ended`}<Help label="How the closed problems ended" /></span></div>
+        <table class="tbl ends-t"><thead><tr><th>How it ended<Help label="How it ended" /></th><th>What that means<Help label="What that means" /></th><th>Found on<Help label="Found on" /></th><th class="num">AI fees<Help label="AI fees" /></th></tr></thead><tbody>
           {#each endRows as l (l[0].id)}{@const pl = endOf(l[0])}<tr><td><StatusPill text={pl.text} kind={pl.kind} icon={pl.icon} /></td><td class="muted">{pl.how}</td><td style="white-space:nowrap">{#each l as p, k (p.id)}{k ? ', ' : ''}{#if href(p)}<a href={href(p)}>{day(p.opened_at)}</a>{:else}{day(p.opened_at)}{/if}{/each}</td><td class="num">{usd2(sum(l))}</td></tr>{/each}
         </tbody></table></section>
       <section class="sheet" aria-label="In short"><div class="bar"><span>In short<Help label="In short" /></span></div><div class="pad" style="display:grid;gap:10px">
-        <p class="say">You have had {all.length} problems. {done.length} are closed. The agent proposed a fix for {done.filter(withFix).length} of them. Your signers approved {done.filter((p) => p.ending === 'fixed' || (!p.ending && p.stage >= 4)).length} and rejected {done.filter((p) => p.ending === 'rejected').length}.</p>
+        <p class="say">{inShort}</p>
         <p class="say muted">Looking into them cost {usd2(sum(done))} in AI fees.</p><div><a class="btn alt" href="/t/{team.id}/record">See how the fixes turned out</a></div></div></section>
     </div></div>
   {/if}

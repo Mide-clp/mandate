@@ -83,6 +83,9 @@ export const HELP_REPLACED: Record<string, string> = {
   // bug 3: the core's sure.Score is how well the findings cover five kinds of evidence (price, how easily it sells,
   // trading, holders, the market), less what the Doubter knocked down; it does not decide whether a fix is proposed
   'case:How sure the agent is': 'How well the findings back the fix, out of 100. Price, how easily the token sells, trading, holders and the wider market each earn points when findings support the fix. Doubted findings take points off. A low score does not stop a fix.',
+  // bug 6: the heading's help, whatever the count, and the ending column
+  'cases:How the closed problems ended': 'Every closed problem, grouped by how it closed.',
+  'cases:How it ended': 'Whether the problem closed with a fix your signers carried out, without a fix, or because the rule came back within its limit by itself.',
   'case:Not tested by the Doubter': 'The Doubter picks the findings it can argue with. It did not argue with this one.',
   'case:Market checker': 'The part of the agent that looks at prices and how much can be sold.',
   'case:Market checker *': 'The findings about prices and how much can be sold.',
