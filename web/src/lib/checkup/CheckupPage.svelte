@@ -374,11 +374,12 @@
 
           <!-- 4. If this day happened again -->
           {#snippet days()}
-            <p>Mandate takes what you hold now and plays two bad days again. Each token falls as far as it fell that day, from 00:00 UTC to its lowest hourly price. Prices from CoinGecko.</p>
+            <!-- bug 12: while the part is not checked, say so once (the part's grade), not again on each day -->
+            <p>{part('days')?.grade === 'not_checked' ? 'Mandate has not checked this part yet. When it does, it takes' : 'Mandate takes'} what you hold now and plays two bad days again. Each token falls as far as it fell that day, from 00:00 UTC to its lowest hourly price. Prices from CoinGecko.</p>
             <div class="days">
               {#each rep.market_days as d (d.id)}
                 {#if !d.lost}
-                  <div class="day"><span class="dt"><Icon name="calendar" />{d.date}: {d.name}</span><p class="wh">{d.what}</p><Grade g={d.grade === 'days' ? 'unknown' : d.grade} />{#if d.sentence && d.sentence !== `${d.grade_words}.`}<p class="say">{d.sentence}</p>{/if}</div>
+                  <div class="day"><span class="dt"><Icon name="calendar" />{d.date}: {d.name}</span><p class="wh">{d.what}</p>{#if d.grade !== 'not_checked'}<Grade g={d.grade === 'days' ? 'unknown' : d.grade} />{/if}{#if d.sentence && d.sentence !== `${d.grade_words}.`}<p class="say">{d.sentence}</p>{/if}</div>
                 {:else}
                   <div class="day"><span class="dt"><Icon name="calendar" />{d.date}: {d.name}</span><p class="wh">{d.what}</p>
                     <div class="lost"><span class="lab">You would have lost <Help label="You would have lost" /></span><span class="big"><Fig id={fid(d.lost)} text={about(d.lost)} /></span></div>
