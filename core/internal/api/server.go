@@ -93,6 +93,9 @@ type Server struct {
 	Checkups     *checkup.Service
 	CheckupFair  CheckupFair
 	RequesterKey func() []byte
+	// Resolve serves GET /api/resolve?q= (internal/resolve), public with
+	// its own fair use; nil serves none.
+	Resolve http.Handler
 
 	running         sync.Map // team id → struct{}: a check is running
 	internalHandler http.Handler
@@ -352,6 +355,9 @@ func (s *Server) Handler() http.Handler {
 	top.Handle("/api/checkups", cu)
 	top.Handle("/api/checkups/", cu)
 	top.Handle("/api/shares/", cu)
+	if s.Resolve != nil {
+		top.Handle("/api/resolve", s.Resolve)
+	}
 	top.Handle("/", teamScoped(s.Guard.Middleware(mux)))
 	return top
 }

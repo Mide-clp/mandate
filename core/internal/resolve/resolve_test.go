@@ -1,0 +1,205 @@
+package resolve
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/mide-clp/longtail-platform/go/fairuse"
+	"github.com/mide-clp/longtail-platform/go/wallet"
+
+	"github.com/mide-clp/mandate/internal/cg"
+	"github.com/mide-clp/mandate/internal/squads"
+	"github.com/mide-clp/mandate/internal/vault"
+)
+
+// key makes a synthetic address from a name at run time, so no address is
+// written in the source.
+func key(name string) wallet.PublicKey {
+	return wallet.PublicKey(sha256.Sum256([]byte("mandate resolve test " + name)))
+}
+
+type account struct {
+	owner wallet.PublicKey
+	data  []byte
+}
+
+// fakeRPC answers as Solana would from a map; no network.
+type fakeRPC struct {
+	accounts map[string]account
+	calls    int
+	fail     bool
+	failSigs bool // getSignaturesForAddress errors (a transaction Solana cannot hand back)
+}
+
+func (f *fakeRPC) Call(_ context.Context, method string, params any, out any) error {
+	f.calls++
+	if f.fail {
+		return fmt.Errorf("fake RPC: down")
+	}
+	ps, _ := params.([]any)
+	first, _ := ps[0].(string)
+	var res any
+	switch method {
+	case "getAccountInfo":
+		a, ok := f.accounts[first]
+		if !ok {
+			res = map[string]any{"context": map[string]any{"slot": 1}, "value": nil}
+			break
+		}
+		res = map[string]any{"context": map[string]any{"slot": 1}, "value": map[string]any{"owner": a.owner.String(), "lamports": 1,
+			"data": []string{base64.StdEncoding.EncodeToString(a.data), "base64"}}}
+	case "getSignaturesForAddress":
+		if f.failSigs {
+			return fmt.Errorf("fake RPC: transaction version not supported")
+		}
+		res = []any{}
+	case "getBalance":
+		res = map[string]any{"context": map[string]any{"slot": 1}, "value": 0}
+	case "getTokenAccountsByOwner":
+		res = map[string]any{"context": map[string]any{"slot": 1}, "value": []any{}}
+	default:
+		return fmt.Errorf("fake RPC: no answer for %s", method)
+	}
+	b, _ := json.Marshal(res)
+	return json.Unmarshal(b, out)
+}
+
+func setup(t *testing.T) (*Resolver, *fakeRPC, map[string]wallet.PublicKey) {
+	t.Helper()
+	f := &fakeRPC{accounts: map[string]account{}}
+	k := map[string]wallet.PublicKey{"mint": key("mint"), "mint22": key("mint22"), "tokacct": key("tokacct"),
+		"multisig": key("multisig"), "wallet": key("wallet")}
+	f.accounts[k["mint"].String()] = account{wallet.TokenProgram, make([]byte, 82)}
+	m22 := make([]byte, 200)
+	m22[165] = 1
+	f.accounts[k["mint22"].String()] = account{wallet.Token2022Program, m22}
+	f.accounts[k["tokacct"].String()] = account{wallet.TokenProgram, make([]byte, 165)}
+	f.accounts[k["multisig"].String()] = account{squads.ProgramID, squads.EncodeMultisig(&squads.Multisig{
+		CreateKey: key("create"), Threshold: 2, Members: []squads.Member{
+			{Key: key("m1"), Permissions: squads.PermInitiate | squads.PermVote | squads.PermExecute},
+			{Key: key("m2"), Permissions: squads.PermInitiate | squads.PermVote | squads.PermExecute}}})}
+
+	// Recorded CoinGecko answers (replay: no key, no network).
+	dir := t.TempDir()
+	put := func(path string, q url.Values, body string) {
+		if err := os.WriteFile(filepath.Join(dir, cg.FixtureName(path, q)), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("/api/v3/search", url.Values{"query": {"exa"}}, `{"coins":[
+		{"id":"exa-small","name":"Exa Small","symbol":"EXA","market_cap_rank":900},
+		{"id":"exa","name":"Example","symbol":"EXA","market_cap_rank":42},
+		{"id":"exam","name":"Exam","symbol":"EXAM","market_cap_rank":1}]}`)
+	coinQ := url.Values{"localization": {"false"}, "tickers": {"false"}, "market_data": {"false"}, "community_data": {"false"},
+		"developer_data": {"false"}, "sparkline": {"false"}}
+	put("/api/v3/coins/exa", coinQ, `{"id":"exa","platforms":{"ethereum":"0xabc","solana":"`+k["mint"].String()+`"}}`)
+	put("/api/v3/search", url.Values{"query": {"nosuch"}}, `{"coins":[{"id":"other","symbol":"OTH"}]}`)
+	put("/api/v3/onchain/networks/solana/tokens/"+k["mint"].String(), nil,
+		`{"data":{"attributes":{"address":"`+k["mint"].String()+`","symbol":"EXA","name":"Example"}}}`)
+	r := &Resolver{CG: cg.New(func() string { return "" }, dir, nil), RPC: func() vault.Caller { return f }}
+	return r, f, k
+}
+
+func TestResolve(t *testing.T) {
+	r, _, k := setup(t)
+	ctx := context.Background()
+	cases := []struct {
+		q    string
+		want Result
+	}{
+		{"$exa", Result{Kind: KindCoin, ID: "exa", Symbol: "EXA", Name: "Example", Mint: k["mint"].String()}},
+		{"NOSUCH", Result{Kind: KindUnknown}},
+		{k["mint"].String(), Result{Kind: KindMint, ID: k["mint"].String(), Symbol: "EXA", Name: "Example"}},
+		{k["mint22"].String(), Result{Kind: KindMint, ID: k["mint22"].String()}},
+		{k["tokacct"].String(), Result{Kind: KindWallet, ID: k["tokacct"].String()}},
+		{k["multisig"].String(), Result{Kind: KindSquads, ID: k["multisig"].String()}},
+		{k["wallet"].String(), Result{Kind: KindWallet, ID: k["wallet"].String()}},
+		{"hello world", Result{Kind: KindUnknown}},
+		{"X", Result{Kind: KindUnknown}},
+		{"ZZZZ", Result{Kind: KindUnknown}}, // no recorded answer on sample data
+	}
+	for _, c := range cases {
+		got, err := r.Resolve(ctx, c.q)
+		if err != nil || got != c.want {
+			t.Errorf("%q: got %+v %v, want %+v", c.q, got, err, c.want)
+		}
+	}
+}
+
+func TestResolveCachesKnownAnswers(t *testing.T) {
+	r, f, k := setup(t)
+	ctx := context.Background()
+	if _, err := r.Resolve(ctx, k["wallet"].String()); err != nil {
+		t.Fatal(err)
+	}
+	n := f.calls
+	f.fail = true
+	got, err := r.Resolve(ctx, k["wallet"].String())
+	if err != nil || got.Kind != KindWallet || f.calls != n {
+		t.Fatalf("%+v %v, calls %d then %d", got, err, n, f.calls)
+	}
+	r.now = func() time.Time { return time.Now().Add(2 * CacheFor) }
+	if _, err := r.Resolve(ctx, k["wallet"].String()); err == nil {
+		t.Fatal("an old answer was used past the hour")
+	}
+}
+
+func get(h http.Handler, q string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodGet, "/api/resolve?q="+url.QueryEscape(q), nil)
+	req.RemoteAddr = "192.0.2.1:1234"
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	return w
+}
+
+// An unknown text is never counted; known ones are, up to PerDay; a source
+// that does not answer is a 502 and not counted.
+func TestHandlerFairUse(t *testing.T) {
+	r, f, k := setup(t)
+	h := &Handler{Resolver: r, Counter: fairuse.NewMemCounter(), PerDay: 2, Key: func() []byte { return []byte("k") }}
+	for range 5 {
+		if w := get(h, "NOSUCH"); w.Code != 200 {
+			t.Fatalf("unknown: %d", w.Code)
+		}
+	}
+	if w := get(h, "$exa"); w.Code != 200 {
+		t.Fatalf("coin: %d %s", w.Code, w.Body)
+	}
+	f.fail = true
+	if w := get(h, k["mint22"].String()); w.Code != http.StatusBadGateway {
+		t.Fatalf("down: %d", w.Code)
+	}
+	f.fail = false
+	w := get(h, k["mint22"].String())
+	var res Result
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &res) != nil || res.Kind != KindMint {
+		t.Fatalf("mint: %d %s", w.Code, w.Body)
+	}
+	if w := get(h, k["wallet"].String()); w.Code != http.StatusTooManyRequests || w.Header().Get("Retry-After") == "" {
+		t.Fatalf("third known: %d", w.Code)
+	}
+	if w := get(h, "NOSUCH"); w.Code != http.StatusTooManyRequests {
+		t.Fatalf("after the limit: %d", w.Code)
+	}
+}
+
+// A wallet whose transactions cannot be read is still a wallet: the account
+// read answered, so it is no multisig.
+func TestResolveWalletWhenTransactionsFail(t *testing.T) {
+	r, f, k := setup(t)
+	f.failSigs = true
+	got, err := r.Resolve(context.Background(), k["wallet"].String())
+	if err != nil || got.Kind != KindWallet {
+		t.Fatalf("%+v %v", got, err)
+	}
+}
