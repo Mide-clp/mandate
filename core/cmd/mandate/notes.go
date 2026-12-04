@@ -37,7 +37,7 @@ import (
 //
 //	MANDATE_NOTES_DAILY_USD      the notes' daily AI limit in dollars (5.00, at most 10)
 //	MANDATE_NOTES_PER_DAY        notes started a day at most (40)
-//	MANDATE_NOTES_CG_PER_DAY     CoinGecko calls the notes may make a day (400)
+//	MANDATE_NOTES_CG_PER_DAY     CoinGecko calls the notes may make a day (330)
 //	MANDATE_NOTES_MINUTES        minutes between passes over the wallets (30)
 //	MANDATE_DEMO_WALLET_FILE     the wallet whose holdings get notes (several: separated by spaces)
 //	MANDATE_FINGERPRINT          off (default) or on: send each note's memo to Solana
@@ -48,7 +48,7 @@ const notesDailyLimit = 10.0
 
 func notesService(st *store.Store, pool *pgxpool.Pool, dir string) *notes.Service {
 	counter := fairuse.PGCounter{Pool: pool}
-	perDay := envInt("NOTES_CG_PER_DAY", 400)
+	perDay := envInt("NOTES_CG_PER_DAY", 330)
 	cgc := cg.New(func() string { return keys.Value(keys.CoinGecko) }, dir, st)
 	cgc.Allow = func(ctx context.Context) error {
 		day := time.Now().UTC().Truncate(24 * time.Hour)

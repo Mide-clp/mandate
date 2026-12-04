@@ -30,7 +30,7 @@ import (
 //
 //	MANDATE_CHECKUP_PER_DAY        check-ups a visitor may run a day (10; resets 00:00 UTC)
 //	MANDATE_CHECKUP_RUNNING        check-ups read at once; the rest wait in turn (3)
-//	MANDATE_CHECKUP_CG_PER_DAY     CoinGecko calls all check-ups may make a day (500)
+//	MANDATE_CHECKUP_CG_PER_DAY     CoinGecko calls all check-ups may make a day (250)
 //	MANDATE_CHECKUP_REUSE_MINUTES  a finished check-up of the same address is handed out again for this long (15)
 //	MANDATE_CHECKUP_SPEND_TX       transactions read to work out the spending (60)
 func useCheckups(ctx context.Context, srv *api.Server, st *store.Store, pool *pgxpool.Pool, dir string) {
@@ -40,7 +40,7 @@ func useCheckups(ctx context.Context, srv *api.Server, st *store.Store, pool *pg
 	} else if n > 0 {
 		log.Printf("%s: %d check-ups stopped by the restart", app.Name, n)
 	}
-	cgPerDay := envInt("CHECKUP_CG_PER_DAY", 500)
+	cgPerDay := envInt("CHECKUP_CG_PER_DAY", 250)
 	counter := fairuse.PGCounter{Pool: pool}
 	// The check-ups' own CoinGecko client, with its own daily allowance so
 	// they never use up the teams' calls.
