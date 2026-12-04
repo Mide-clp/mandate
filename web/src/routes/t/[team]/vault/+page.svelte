@@ -4,6 +4,7 @@
      members and the agent, as read from Solana. The panel is closed until something is chosen. -->
 <script lang="ts">
   import Help from '$lib/ui/Help.svelte';
+  import StatusPill from '$lib/ui/StatusPill.svelte';
   import { api, send, ApiError } from '$lib/api';
   import { getTeam } from '$lib/state/team.svelte';
   import { app } from '$lib/state/app.svelte';
@@ -116,7 +117,7 @@
     }
   }
 
-  function status(h: Holding): { cls: string; text: string; note?: string } {
+  function status(h: Holding): { cls: '' | 'warn' | 'ink'; text: string; note?: string } {
     if (h.flag === 'prices_disagree') return { cls: '', text: 'Price uncertain', note: plain(h.flag_sentence) || 'Its two prices disagree, so your rules leave it out for now.' };
     if (h.share == null || h.flag === 'unpriced') return { cls: 'warn', text: 'No price', note: 'Left out of the total. Never counted as zero.' };
     const one = h.flag === 'one_source' ? `Only one price found for ${h.symbol}, so Mandate could not double-check it.` : undefined;
@@ -170,15 +171,15 @@
         {:else if vault.error}
           <p class="say">{vault.error}</p>
         {:else if !holdings.length}
-          <div class="kpi" style="max-width:340px;margin-bottom:16px"><span class="lab"><Icon name="wallet" />In your treasury<Help label="In your treasury" /></span><span class="v">$0</span><span class="s"><span class="stampmark ink"><b><Help label="No tokens yet">No tokens yet</Help></b></span>{checked}</span></div>
+          <div class="kpi" style="max-width:340px;margin-bottom:16px"><span class="lab"><Icon name="wallet" />In your treasury<Help label="In your treasury" /></span><span class="v">$0</span><span class="s"><StatusPill text="No tokens yet" kind="ink" />{checked}</span></div>
           <p class="muted">When tokens arrive, the next hourly check prices each one and draws it here. Until then your rules have nothing to check, and nothing is counted as zero.</p>
         {:else}
           <div class="tray" aria-label="Your treasury in three numbers">
-            <div class="kpi"><span class="lab"><Icon name="wallet" />In your treasury<Help label="In your treasury" /></span><span class="v">{#if now}<Fig id={vault.data?.total_fact?.id} text={usd(vault.data?.total_usd)} />{:else}{usd(strip[atI]?.total_usd)}{/if}</span><span class="s">{#if vault.data?.total_note}<span class="stampmark warn"><b><Help label={plain(vault.data.total_note)}>{plain(vault.data.total_note)}</Help></b></span>{:else}<span class="stampmark ink"><b><Help label={`${priced.length} tokens`}>{priced.length} tokens</Help></b></span>{/if}{now ? checked : 'At ' + day(strip[atI]?.at) + ' ' + hhmm(strip[atI]?.at)}</span></div>
+            <div class="kpi"><span class="lab"><Icon name="wallet" />In your treasury<Help label="In your treasury" /></span><span class="v">{#if now}<Fig id={vault.data?.total_fact?.id} text={usd(vault.data?.total_usd)} />{:else}{usd(strip[atI]?.total_usd)}{/if}</span><span class="s">{#if vault.data?.total_note}<StatusPill text={plain(vault.data.total_note)} kind="warn" />{:else}<StatusPill text={`${priced.length} tokens`} kind="ink" />{/if}{now ? checked : 'At ' + day(strip[atI]?.at) + ' ' + hhmm(strip[atI]?.at)}</span></div>
             {#if big}
-              <div class="kpi" class:bad={limit != null && (big.share ?? 0) > limit}><span class="lab"><Icon name="layers" />Biggest token<Help label="Biggest token" /></span><span class="v">{#if bigRule?.reading?.fact && bigRule.reading.fact.value != null}<Fig id={bigRule.reading.fact.id} text={pct(bigRule.reading.fact.value)} />{:else}{pct(big.share)}{/if}<small>{big.symbol}</small></span><span class="s">{#if limit != null}{#if (big.share ?? 0) > limit}<span class="stampmark"><b><Help label={`Over your ${limitPct} limit`}>Over your {limitPct} limit</Help></b></span>{:else}<span class="stampmark ok"><b><Help label={`Inside your ${limitPct} limit`}>Inside your {limitPct} limit</Help></b></span>{/if}{/if}</span></div>
+              <div class="kpi" class:bad={limit != null && (big.share ?? 0) > limit}><span class="lab"><Icon name="layers" />Biggest token<Help label="Biggest token" /></span><span class="v">{#if bigRule?.reading?.fact && bigRule.reading.fact.value != null}<Fig id={bigRule.reading.fact.id} text={pct(bigRule.reading.fact.value)} />{:else}{pct(big.share)}{/if}<small>{big.symbol}</small></span><span class="s">{#if limit != null}{#if (big.share ?? 0) > limit}<StatusPill text={`Over your ${limitPct} limit`} />{:else}<StatusPill text={`Inside your ${limitPct} limit`} kind="ok" />{/if}{/if}</span></div>
             {/if}
-            <div class="kpi"><span class="lab"><Icon name="dot" />Stablecoins<Help label="Stablecoins" /></span><span class="v">{#if stableRule?.reading?.fact && stableRule.reading.fact.value != null}<Fig id={stableRule.reading.fact.id} text={pct(stableRule.reading.fact.value)} />{:else}{pct(stableShare)}{/if}<small>{priced.filter((h) => h.stable).map((h) => h.symbol).join(', ')}</small></span><span class="s">{#if stableRule}{#if stableShare >= stableRule.threshold}<span class="stampmark ok"><b><Help label={`Above ${valueText(stableRule.threshold, 'share')} minimum`}>Above {valueText(stableRule.threshold, 'share')} minimum</Help></b></span>{:else}<span class="stampmark"><b><Help label={`Under ${valueText(stableRule.threshold, 'share')} minimum`}>Under {valueText(stableRule.threshold, 'share')} minimum</Help></b></span>{/if}{/if}</span></div>
+            <div class="kpi"><span class="lab"><Icon name="dot" />Stablecoins<Help label="Stablecoins" /></span><span class="v">{#if stableRule?.reading?.fact && stableRule.reading.fact.value != null}<Fig id={stableRule.reading.fact.id} text={pct(stableRule.reading.fact.value)} />{:else}{pct(stableShare)}{/if}<small>{priced.filter((h) => h.stable).map((h) => h.symbol).join(', ')}</small></span><span class="s">{#if stableRule}{#if stableShare >= stableRule.threshold}<StatusPill text={`Above ${valueText(stableRule.threshold, 'share')} minimum`} kind="ok" />{:else}<StatusPill text={`Under ${valueText(stableRule.threshold, 'share')} minimum`} />{/if}{/if}</span></div>
           </div>
           <div class="sect"><h2>What the treasury is made of{now ? '' : ', at ' + hhmm(strip[atI]?.at)}<Help label="What the treasury is made of" /></h2><span>Each token as wide as its share</span></div>
           <CompositionBar parts={shown} {order} width={width} {limit} {sel} onpick={pick} />
@@ -194,7 +195,7 @@
                 <span class="sym"><i class="dot tk{Math.min(4, order.indexOf(h.symbol) + 1)}"></i><span>{h.symbol}<small>{h.name}</small></span></span>
                 <span class="n vl">{#if h.value_usd != null}{usd(h.value_usd)}{:else}<span class="none">No price</span>{/if}</span>
                 <span class="n sh">{h.share != null ? pct(h.share) : 'n/a'}</span>
-                <span class="nt"><span class="stampmark {s.cls}"><b><Help label={s.text}>{s.text}</Help></b></span>{#if s.note}<small>{s.note}</small>{/if}</span>
+                <span class="nt"><StatusPill text={s.text} kind={s.cls} />{#if s.note}<small>{s.note}</small>{/if}</span>
                 <span class="chev"><Icon name="right" /></span>
               </div>
             {/each}
@@ -222,7 +223,7 @@
           {/each}
         </div>
         <div class="lim">
-          <div class="lh"><b>The agent</b>{#if agentMissing}<span class="stampmark warn"><b><Help label="Not set up yet">Not set up yet</Help></b></span>{:else if agentTooMuch}<span class="stampmark"><b><Help label="Can do too much">Can do too much</Help></b></span>{:else}<span class="stampmark ok"><b><Help label="Can propose only">Can propose only</Help></b></span>{/if}</div>
+          <div class="lh"><b>The agent</b>{#if agentMissing}<StatusPill text="Not set up yet" kind="warn" />{:else if agentTooMuch}<StatusPill text="Can do too much" />{:else}<StatusPill text="Can propose only" kind="ok" />{/if}</div>
           {#if agent}
             {@const ap = perms(t.agent_permissions)}
             <div class="sg-r pick" role="button" tabindex="0" aria-pressed={who === 'agent'} aria-label="The agent" onclick={() => pickWho('agent')} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (pickWho('agent'), e.preventDefault())}>

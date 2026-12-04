@@ -50,7 +50,11 @@
   body[data-screen='proposal'] .holes { gap: 20px !important; }
   body[data-screen='proposal'] .safe { height: 44px !important; }
 }
-/* a pill's own help word in a card's bar keeps the pill's size (the bar's icon-button rule is for close and tools) */
-.bar .stampmark button { width: auto; height: auto; display: inline; border-radius: 0; }
-.bar .stampmark button:hover { background: none; }
-.bar > .stampmark:last-child { margin-right: 10px; }
+/* a status is never a control (cross-check finding 5): the badge stays plain words and its help is a separate "?"
+   beside it, the two kept together as one unit (the prototype's .hb and .hm-b) */
+.hb { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; vertical-align: middle; max-width: 100%; }
+.hb > .help-w, .hb > .help-w > [data-component='InfoTip'] { display: inline-flex; align-items: center; }
+.hb > .help-w [data-component='InfoTip'] > button.mark { margin-inline-start: 2px; vertical-align: 0; }
+.bar .hb button.mark { display: inline-grid; width: 16px; height: 16px; border-radius: 50%; }
+.bar .hb button.mark:hover { background: none; }
+.bar > .hb:last-child, .bar > .stampmark:last-child { margin-right: 10px; }
