@@ -1,7 +1,7 @@
 // How a rule reads on screen: its kind (at most, at least), whether a value is outside its limit, its figures in
 // the table's short form, its status, and the order the RulesTable sorts by. Built from GET /api/policy's lines.
 import type { Line } from '$lib/types';
-import { hhmm } from '$lib/format';
+import { hhmm, hoursOf, atLimit } from '$lib/format';
 import { plain, ruleName } from '$lib/words';
 
 export type RuleState = 'breach' | 'tripping' | 'unchecked' | 'holds';
@@ -26,6 +26,8 @@ export function fmtv(l: Pick<Line, 'unit'>, v: number | null | undefined, _long 
     if (n === 0) return as === 'limit' ? 'None allowed' : 'None found';
     return as === 'limit' ? `At most ${n}` : `${n} found`;
   }
+  // a figure in days under one day reads in hours: "about 2 hours" (cross-check finding 9)
+  if (l.unit === 'days' && as !== 'scale') { const h = hoursOf(v); if (h) return h; }
   const n = Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v).toString() : v.toFixed(1);
   if (as === 'scale') return n;
   if (l.unit === 'months') return n + (n === '1' ? ' month' : ' months');
@@ -53,12 +55,15 @@ export function status(l: Line): { cls: 'br' | 'wn' | 'ok'; icon: 'alert' | 'gap
   if (s === 'tripping') return { cls: 'wn', icon: 'alert', word: 'Outside the limit', small: `${l.trip_count} of ${l.consecutive_checks} checks before it counts as broken` };
   if (s === 'unchecked' || v == null) return { cls: 'wn', icon: 'gap', word: 'Could not check', small: plain(l.reading?.reason) || 'Not checked yet' };
   const spare = ceiling(l) ? l.threshold - v : v - l.threshold;
-  return { cls: 'ok', icon: 'check', word: 'Holds', small: l.op === 'eq' || l.unit === 'count' ? '' : spareText(l, spare) };
+  return { cls: 'ok', icon: 'check', word: 'Holds', small: l.op === 'eq' || l.unit === 'count' ? '' : spareText(l, spare, v, l.threshold) };
 }
 
 /** Room left, with its base: "6.0% of the treasury to spare" for a share of the treasury, "1.8 points to spare" for any
- *  other percentage (a share of supply, a price gap), "2.4 months to spare" otherwise (review 1, row 21). */
-export function spareText(l: Pick<Line, 'unit' | 'sentence'>, spare: number) {
+ *  other percentage (a share of supply, a price gap), "2.4 months to spare" otherwise (review 1, row 21). Given the
+ *  reading and the limit, one that prints the same as its limit reads "At the limit: 40.0%, your limit is 40%". */
+export function spareText(l: Pick<Line, 'unit' | 'sentence'>, spare: number, now?: number, limit?: number) {
+  // a reading that prints the same as its limit is at the limit, never "0.0% ... to spare" (cross-check finding 9)
+  if (now != null && limit != null && fmtv(l, now) === fmtv(l, limit)) return atLimit(fmtv(l, now), fmtv(l, limit, false, 'limit'));
   if (l.unit !== 'share') return `${fmtv(l, spare, true, 'spare')} to spare`;
   if (/of the treasury/.test(l.sentence ?? '')) return `${fmtv(l, spare, true, 'spare')} of the treasury to spare`;
   return `${(spare * 100).toFixed(1)} points to spare`;

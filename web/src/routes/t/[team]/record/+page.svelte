@@ -11,7 +11,7 @@
   import StatusPill from '$lib/ui/StatusPill.svelte';
   import Help from '$lib/ui/Help.svelte';
   import type { Tool } from '$lib/ui/Rail.svelte';
-  import { day, hhmm, pct, usd2 } from '$lib/format';
+  import { day, hhmm, pct, usd2, NOT_KNOWN } from '$lib/format';
   import { plain, ruleName } from '$lib/words';
   import type { RunRow } from '$lib/types';
   import '$lib/styles/screens/record.css';
@@ -50,7 +50,7 @@
     return 'Proposed a fix';
   };
   function grade(g: Grade | undefined) {
-    if (!g) return { text: 'n/a', kind: 'ink' as const };
+    if (!g) return { text: NOT_KNOWN, kind: 'ink' as const };
     if (g.status === 'due') return { text: `Due ${day(g.due_on)}`, kind: 'ink' as const };
     if (g.inside_limit) return { text: 'Good', kind: 'ok' as const };
     if (g.inside_limit === false) return { text: 'Not yet inside', kind: 'warn' as const };
@@ -77,7 +77,7 @@
           {#each fixes as f (f.runId)}
             {@const g7 = grade(f.gs.find((g) => g.horizon_days === 7))}
             {@const g30 = grade(f.gs.find((g) => g.horizon_days === 30))}
-            <tr class:cur={(range === 7 ? g7 : g30).text !== 'n/a'}><td class="c-pr"><b><a href="/t/{team.id}/cases/{f.runId}">{f.name}</a></b></td><td class="c-when">{day(f.when)}</td><td class="did">{did(f.r)}</td><td class="c-7"><StatusPill text={g7.text} kind={g7.kind} help={false} /></td><td class="c-30"><StatusPill text={g30.text} kind={g30.kind} help={false} /></td></tr>
+            <tr class:cur={(range === 7 ? g7 : g30).text !== NOT_KNOWN}><td class="c-pr"><b><a href="/t/{team.id}/cases/{f.runId}">{f.name}</a></b></td><td class="c-when">{day(f.when)}</td><td class="did">{did(f.r)}</td><td class="c-7"><StatusPill text={g7.text} kind={g7.kind} help={false} /></td><td class="c-30"><StatusPill text={g30.text} kind={g30.kind} help={false} /></td></tr>
           {/each}
         </tbody></table>
         {#each fixes as f (f.runId)}{#each f.gs.filter((g) => g.horizon_days === range && g.status !== 'due') as g (g.id)}<p class="say" style="margin-top:12px"><b>{f.name}, {day(f.when)}.</b> {plain(g.sentence)}</p>{/each}{/each}

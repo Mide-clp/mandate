@@ -105,3 +105,20 @@ export const price = (v: number | null | undefined) => (v == null ? '' : '$' + (
 
 /** Where a fact came from, in words. */
 export const sourceName: Record<string, string> = { coingecko: 'CoinGecko API', solana_rpc: 'Solana', jupiter: 'Jupiter', derived: 'Worked out by Mandate', declared: 'Team setting', standard: 'Published standard', report: 'Published report' };
+
+/** An unknown value (cross-check finding 9, PRODUCT-VOICE): "Not known", never "n/a". */
+export const NOT_KNOWN = 'Not known';
+
+/** A figure in days under one day reads in hours, as core/internal/reading.Hours says it (cross-check finding 9):
+ *  "about 2 hours", "about 1 hour", "under an hour"; null from one day up, where it stays in days. */
+export const hoursOf = (days: number): string | null => {
+  if (days < 0 || days >= 1) return null;
+  const h = Math.round(days * 24);
+  if (days * 24 < 1) return 'under an hour';
+  if (h >= 24) return null;
+  return h === 1 ? 'about 1 hour' : `about ${h} hours`;
+};
+
+/** A reading exactly at its limit (it prints the same as the limit): "At the limit: 40.0%, your limit is 40%",
+ *  never "0.0% ... to spare" (cross-check finding 9; the prototype's spare). */
+export const atLimit = (now: string, limit: string) => `At the limit: ${now}, your limit is ${limit}`;

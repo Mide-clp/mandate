@@ -163,3 +163,30 @@ func TestCost(t *testing.T) {
 		}
 	}
 }
+
+// Cross-check finding 9: a figure in days under one day reads in hours, and a
+// reading that prints the same as its limit is at the limit.
+func TestHoursAndAtLimit(t *testing.T) {
+	for _, c := range []struct {
+		days float64
+		want string
+	}{{0.077, "about 2 hours"}, {0.03, "under an hour"}, {0.05, "about 1 hour"}, {0, "under an hour"}, {0.5, "about 12 hours"}} {
+		if got := Display(c.days, "days"); got != c.want {
+			t.Errorf("Display(%v days) = %q, want %q", c.days, got, c.want)
+		}
+		if got := Value(c.days, "days"); got != c.want {
+			t.Errorf("Value(%v days) = %q, want %q", c.days, got, c.want)
+		}
+	}
+	if got := Display(3.1, "days"); got != "3.1 days" {
+		t.Errorf("3.1 days reads %q", got)
+	}
+	v := 0.39999570024070474
+	r := Build(Input{Metric: "largest_position_share", Op: "lte", Threshold: 0.4, Unit: "share", Value: &v, Subject: "JUP", State: "holding"})
+	if r.Words.Gap != "At the limit: 40.0%, your limit is 40%" {
+		t.Errorf("gap at the limit reads %q", r.Words.Gap)
+	}
+	if r.Words.Line != "JUP was 40.0% of the treasury, at the 40% limit." {
+		t.Errorf("line at the limit reads %q", r.Words.Line)
+	}
+}

@@ -143,6 +143,9 @@ func Display(v float64, unit string) string {
 	case "months", "month":
 		return plural(fmt.Sprintf("%.1f", v), "month", "months")
 	case "days", "day":
+		if h, ok := Hours(v); ok {
+			return h
+		}
 		return plural(fmt.Sprintf("%.1f", v), "day", "days")
 	case "hours", "hour":
 		return plural(fmt.Sprintf("%.1f", v), "hour", "hours")
@@ -178,11 +181,40 @@ func Value(v float64, unit string) string {
 	case "months", "month":
 		return plural(trim(fmt.Sprintf("%.1f", v)), "month", "months")
 	case "days", "day":
+		if h, ok := Hours(v); ok {
+			return h
+		}
 		return plural(trim(fmt.Sprintf("%.1f", v)), "day", "days")
 	case "hours", "hour":
 		return plural(trim(fmt.Sprintf("%.1f", v)), "hour", "hours")
 	}
 	return Display(v, unit)
+}
+
+// Hours says a figure in days that is under one day in hours, as a person
+// would (cross-check finding 9): "about 2 hours", "about 1 hour", "under an
+// hour". ok is false from one day up, where the figure stays in days.
+func Hours(days float64) (string, bool) {
+	if days < 0 || days >= 1 {
+		return "", false
+	}
+	h := int(math.Round(days * 24))
+	switch {
+	case days*24 < 1:
+		return "under an hour", true
+	case h == 1:
+		return "about 1 hour", true
+	case h >= 24:
+		return "", false
+	}
+	return fmt.Sprintf("about %d hours", h), true
+}
+
+// AtLimit reports whether a reading prints the same as its limit, so it is
+// said to be at the limit rather than a 0.0 of room on either side
+// (cross-check finding 9).
+func AtLimit(v, threshold float64, unit string) bool {
+	return same(v, threshold) || Display(v, unit) == Display(threshold, unit)
 }
 
 // When is a time as the app prints it: "2 Dec 10:02" (UTC; sentences never
@@ -410,6 +442,9 @@ func Build(in Input) Reading {
 			g := (v - in.Threshold) / math.Abs(in.Threshold) * 100
 			r.GapPct = &g
 			r.Words.Gap = fmt.Sprintf("%s, your %s is %s", Display(v, unit), barNoun(in.Op), Value(in.Threshold, unit))
+			if AtLimit(v, in.Threshold, unit) {
+				r.Words.Gap = "At the limit: " + r.Words.Gap
+			}
 		}
 	}
 	if in.TripCount > 0 {
@@ -451,7 +486,7 @@ func line(in Input, r Reading, unit string) string {
 	} else {
 		side := "above"
 		switch {
-		case same(v, in.Threshold):
+		case AtLimit(v, in.Threshold, unit):
 			side = "at"
 		case v < in.Threshold:
 			side = "below"

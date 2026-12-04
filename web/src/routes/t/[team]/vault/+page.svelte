@@ -22,7 +22,7 @@
   import { fmtv } from '$lib/rules/rule';
   import CompositionBar from '$lib/vault/CompositionBar.svelte';
   import SnapStrip from '$lib/vault/SnapStrip.svelte';
-  import { usd, pct, num, hhmm, day, short, atTime, price as fmtPrice } from '$lib/format';
+  import { usd, pct, num, hhmm, day, short, atTime, price as fmtPrice, NOT_KNOWN } from '$lib/format';
   import { plain, ruleName, lineKind, valueText } from '$lib/words';
   import type { Holding, Line, Snapshot, Vault } from '$lib/types';
   import '$lib/styles/screens/vault.css';
@@ -194,7 +194,7 @@
               <div class="hr-r pick" role="button" tabindex="0" aria-pressed={sel === h.symbol} aria-label="{h.symbol}, {s.text}" onclick={() => pick(h.symbol)} onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (pick(h.symbol), e.preventDefault())}>
                 <span class="sym"><i class="dot tk{Math.min(4, order.indexOf(h.symbol) + 1)}"></i><span>{h.symbol}<small>{h.name}</small></span></span>
                 <span class="n vl">{#if h.value_usd != null}{usd(h.value_usd)}{:else}<span class="none">No price</span>{/if}</span>
-                <span class="n sh">{h.share != null ? pct(h.share) : 'n/a'}</span>
+                <span class="n sh">{h.share != null ? pct(h.share) : NOT_KNOWN}</span>
                 <span class="nt"><StatusPill text={s.text} kind={s.cls} />{#if s.note}<small>{s.note}</small>{/if}</span>
                 <span class="chev"><Icon name="right" /></span>
               </div>
