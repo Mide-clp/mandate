@@ -181,8 +181,8 @@ func TestValidatorFingerprint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(sigs) != 1 {
-		t.Fatalf("%d transactions from the agent's key, want 1", len(sigs))
+	if len(sigs) != 2 { // the airdrop that funded it, and one memo
+		t.Fatalf("%d transactions on the agent's key, want 2 (the airdrop and one memo)", len(sigs))
 	}
 
 	// A crash after recording but before landing: the stored signature is

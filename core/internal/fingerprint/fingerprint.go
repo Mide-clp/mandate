@@ -80,7 +80,7 @@ const MinLamports = 5_000_000
 
 // ComputeUnits is the compute limit set on every memo transaction; a memo
 // of 80 bytes with one signer uses well under it.
-const ComputeUnits = 30_000
+const ComputeUnits = 100_000
 
 // RPC is what sending and reading a memo needs (wallet.Client has it).
 type RPC interface {
