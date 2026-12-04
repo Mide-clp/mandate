@@ -309,7 +309,7 @@ func (s *Store) PriceFact(ctx context.Context, teamID int64, mint string, prefer
 		prefer = []int64{}
 	}
 	var id int64
-	err := s.Pool.QueryRow(ctx, `select id from mandate.fact where (team_id = $1 or team_id is null) and name = 'price_usd_market'
+	err := s.Pool.QueryRow(ctx, `select id from mandate.fact where (team_id = $1 or (team_id is null and checkup_id is null)) and name = 'price_usd_market'
 		and subject = $2 and value is not null order by (id = any($3)) desc, as_of desc, id desc limit 1`, teamID, mint, prefer).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Fact{}, ErrNotFound

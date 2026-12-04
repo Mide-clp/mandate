@@ -103,7 +103,7 @@ func (s *Store) PriceDays(ctx context.Context, teamID int64, mint string, from, 
 	rows, err := s.Pool.Query(ctx, `select distinct on (day) day, value, id from (
 			select date_trunc('day', as_of at time zone 'utc') as day, value::float8 as value, id, as_of,
 				case name when 'price_usd_market' then 0 when 'price_usd_close' then 1 else 2 end as pri
-			from mandate.fact where (team_id = $1 or team_id is null) and subject = $2
+			from mandate.fact where (team_id = $1 or (team_id is null and checkup_id is null)) and subject = $2
 				and name in ('price_usd_market', 'price_usd_close', 'price_usd_onchain') and value is not null and value > 0
 				and as_of >= $3 and as_of < $4) x
 		order by day, pri, as_of desc, id desc`, teamID, mint, from, to)

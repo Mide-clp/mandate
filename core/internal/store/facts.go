@@ -35,6 +35,9 @@ type Scope struct {
 	TeamID  int64
 	CheckID int64
 	RunID   int64
+	// CheckupID marks a fact made for a public check-up (no team). Team
+	// queries never read such a fact and a check-up reads only its own.
+	CheckupID string
 }
 
 func nz(v int64) any {
@@ -58,10 +61,10 @@ func display(v *float64, text *string, unit string) string {
 func (s *Store) AddDraft(ctx context.Context, sc Scope, d cg.Draft) (int64, error) {
 	var id int64
 	err := s.Pool.QueryRow(ctx, `insert into mandate.fact (team_id, name, label, subject, subject_label, value, text_value, unit, as_of,
-		response_hash, json_path, display, source, check_id, run_id)
-		values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'coingecko',$13,$14) returning id`,
+		response_hash, json_path, display, source, check_id, run_id, checkup_id)
+		values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'coingecko',$13,$14,$15) returning id`,
 		nz(sc.TeamID), d.Name, d.Label, d.Subject, d.SubjectLabel, d.Value, d.Text, d.Unit, d.AsOf,
-		d.ResponseHash, d.JSONPath, display(d.Value, d.Text, d.Unit), nz(sc.CheckID), nz(sc.RunID)).Scan(&id)
+		d.ResponseHash, d.JSONPath, display(d.Value, d.Text, d.Unit), nz(sc.CheckID), nz(sc.RunID), nzs(sc.CheckupID)).Scan(&id)
 	return id, err
 }
 
@@ -83,10 +86,10 @@ func (s *Store) AddChain(ctx context.Context, sc Scope, f ChainFact) (int64, err
 		hash = f.ResponseHash
 	}
 	err := s.Pool.QueryRow(ctx, `insert into mandate.fact (team_id, name, label, subject, subject_label, value, text_value, unit, as_of,
-		response_hash, json_path, display, source, slot, check_id, run_id)
-		values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'solana_rpc',$13,$14,$15) returning id`,
+		response_hash, json_path, display, source, slot, check_id, run_id, checkup_id)
+		values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'solana_rpc',$13,$14,$15,$16) returning id`,
 		nz(sc.TeamID), f.Name, f.Label, f.Subject, f.SubjectLabel, f.Value, f.Text, f.Unit, f.At, hash, nzs(f.JSONPath),
-		display(f.Value, f.Text, f.Unit), int64(f.Slot), nz(sc.CheckID), nz(sc.RunID)).Scan(&id)
+		display(f.Value, f.Text, f.Unit), int64(f.Slot), nz(sc.CheckID), nz(sc.RunID), nzs(sc.CheckupID)).Scan(&id)
 	return id, err
 }
 
@@ -122,10 +125,10 @@ func (s *Store) AddDerived(ctx context.Context, sc Scope, d Derived) (int64, err
 	}
 	var id int64
 	err := s.Pool.QueryRow(ctx, `insert into mandate.fact (team_id, name, label, subject, subject_label, value, text_value, unit, as_of,
-		derived_from, formula, worked, display, source, check_id, run_id)
-		values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) returning id`,
+		derived_from, formula, worked, display, source, check_id, run_id, checkup_id)
+		values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) returning id`,
 		nz(sc.TeamID), d.Name, d.Label, d.Subject, d.SubjectLabel, d.Value, d.Text, d.Unit, d.At, d.Parents,
-		nzs(d.Formula), nzs(d.Worked), display(d.Value, d.Text, d.Unit), src, nz(sc.CheckID), nz(sc.RunID)).Scan(&id)
+		nzs(d.Formula), nzs(d.Worked), display(d.Value, d.Text, d.Unit), src, nz(sc.CheckID), nz(sc.RunID), nzs(sc.CheckupID)).Scan(&id)
 	return id, err
 }
 
@@ -175,13 +178,13 @@ func scanFact(row pgx.Row) (Fact, error) {
 // GetFact returns one of the team's facts with its parents, one level deep.
 func (s *Store) GetFact(ctx context.Context, teamID, id int64) (Fact, error) {
 	f, err := scanFact(s.Pool.QueryRow(ctx, `select `+factCols+` from mandate.fact f left join mandate.response r on r.hash = f.response_hash
-		where f.id = $1 and (f.team_id = $2 or f.team_id is null)`, id, teamID))
+		where f.id = $1 and (f.team_id = $2 or (f.team_id is null and f.checkup_id is null))`, id, teamID))
 	if err != nil {
 		return f, err
 	}
 	for _, pid := range f.parentIDs {
 		p, err := scanFact(s.Pool.QueryRow(ctx, `select `+factCols+` from mandate.fact f left join mandate.response r on r.hash = f.response_hash
-			where f.id = $1 and (f.team_id = $2 or f.team_id is null)`, pid, teamID))
+			where f.id = $1 and (f.team_id = $2 or (f.team_id is null and f.checkup_id is null))`, pid, teamID))
 		if err == nil {
 			f.Parents = append(f.Parents, p)
 		}
@@ -206,7 +209,7 @@ func (s *Store) FactRefs(ctx context.Context, teamID int64, ids []int64) (map[in
 		return out, nil
 	}
 	rows, err := s.Pool.Query(ctx, `select id, value::float8, text_value, unit, display, label from mandate.fact
-		where id = any($1) and (team_id = $2 or team_id is null)`, ids, teamID)
+		where id = any($1) and (team_id = $2 or (team_id is null and checkup_id is null))`, ids, teamID)
 	if err != nil {
 		return nil, err
 	}
@@ -245,7 +248,8 @@ func (s *Store) GetResponse(ctx context.Context, teamID int64, hash string) (Sto
 	var r StoredResponse
 	var body []byte
 	err := s.Pool.QueryRow(ctx, `select hash, source, url, endpoint, status, fetched_at, bytes, recorded, body
-		from mandate.response r where hash = $1 and (source = 'coingecko'
+		from mandate.response r where hash = $1 and ((source = 'coingecko'
+			and not exists (select 1 from mandate.fact f where f.response_hash = r.hash and f.checkup_id is not null))
 		or exists (select 1 from mandate.fact f where f.response_hash = r.hash and f.team_id = $2))`, hash, teamID).
 		Scan(&r.Hash, &r.Source, &r.URL, &r.Endpoint, &r.Status, &r.FetchedAt, &r.Bytes, &r.Recorded, &body)
 	if errors.Is(err, pgx.ErrNoRows) {
