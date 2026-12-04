@@ -114,6 +114,11 @@
   ],
   "carried_out": {"by": "5h29Dce1XmrwnA8BMJBvKmTuahYaP4wjQqUvQkQivt6x", "at": "2026-12-03T08:44:30Z"},
   "check_after": "2026-12-03T08:45:10Z",
+  "week_before": {
+    "hours": 168,
+    "came_in": {"JUP": 53500},
+    "about": "Made up, like the team: the week before the first check, hourly checks on the treasury as it was before 53,500 JUP came in between 03:53 and 04:53 on 3 December, which put JUP over its limit. It gives every rule 7 days of hourly readings."
+  },
   "moments": [
     {"id": "over_limit", "title": "Over the limit", "stage": "Found", "screen": "home",
      "says": "The hourly check found {token} at {share_first} of the treasury. {rule} allows {limit}. One reading is not enough: the rule asks for {need_checks} in a row.",

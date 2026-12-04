@@ -502,7 +502,33 @@ func TestSampleStory(t *testing.T) {
 		t.Errorf("carried out: %+v", so.CarriedOut)
 	}
 
-	// The timeline, newest first, every entry on the story's day.
+	// Seven days of hourly readings for every rule (cross-check finding 4):
+	// the week before's checks fill the chart, the broken rule inside its
+	// limit until the tokens came in.
+	var week struct {
+		Lines []struct {
+			LineID string     `json:"line_id"`
+			Series []*float64 `json:"series"`
+		}
+	}
+	e.get("/api/policy?range=7d", &week)
+	for _, l := range week.Lines {
+		n := 0
+		for _, v := range l.Series {
+			if v != nil {
+				n++
+			}
+		}
+		if n < 160 {
+			t.Errorf("rule %s has %d hourly readings in 7 days, want a week's", l.LineID, n)
+		}
+		if l.LineID == s.Problem.Rule && len(l.Series) > 0 && (l.Series[0] == nil || *l.Series[0] >= 0.4) {
+			t.Errorf("rule %s starts the week at %v, want inside its limit", l.LineID, l.Series[0])
+		}
+	}
+
+	// The timeline, newest first, every entry on the story's day apart from
+	// the week before's checks.
 	var acts []struct {
 		At       time.Time
 		Sentence string
@@ -514,6 +540,10 @@ func TestSampleStory(t *testing.T) {
 	for i, a := range acts {
 		if i > 0 && a.At.After(acts[i-1].At) {
 			t.Errorf("timeline entry %q (%s) is newer than the one above it", a.Sentence, a.At)
+		}
+		// the week before's hourly checks find every rule holding (cross-check finding 4)
+		if w := s.WeekChecks(); len(w) > 0 && a.At.Before(s.Day()) && !a.At.Before(w[0].Add(-time.Second)) && a.Sentence == "Checked your rules: 5 hold." {
+			continue
 		}
 		if !a.At.UTC().Truncate(24*time.Hour).Equal(s.Day()) || a.At.After(s.End().Add(time.Second)) {
 			t.Errorf("timeline entry %q at %s is outside the story", a.Sentence, a.At)

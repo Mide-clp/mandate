@@ -54,6 +54,18 @@ type Story struct {
 	CarriedOut    CarriedOut `json:"carried_out"`
 	CheckAfter    Time       `json:"check_after"`
 	Moments       []Moment   `json:"moments"`
+	// WeekBefore is the week before the first check: hourly checks on the
+	// treasury as it was before some tokens came in, so every rule has 7
+	// days of hourly readings to draw (cross-check finding 4).
+	WeekBefore *WeekBefore `json:"week_before,omitempty"`
+}
+
+// WeekBefore names how many hourly checks ran before the story's first
+// one, and the whole tokens by symbol that came in after the last of them.
+type WeekBefore struct {
+	Hours  int                `json:"hours"`
+	CameIn map[string]float64 `json:"came_in"`
+	About  string             `json:"about"`
 }
 
 // Time is an RFC 3339 UTC time.
@@ -217,6 +229,19 @@ func (s *Story) Day() time.Time {
 // DayWords is the day as a table writes it: "3 Dec 2026".
 func (s *Story) DayWords() string { return s.Day().Format("2 Jan 2006") }
 
+// WeekChecks are the hourly checks of the week before the first check,
+// oldest first, the last one an hour before it.
+func (s *Story) WeekChecks() []time.Time {
+	if s.WeekBefore == nil || len(s.Checks) == 0 {
+		return nil
+	}
+	out := make([]time.Time, 0, s.WeekBefore.Hours)
+	for i := s.WeekBefore.Hours; i >= 1; i-- {
+		out = append(out, s.Checks[0].Add(-time.Duration(i)*time.Hour).UTC())
+	}
+	return out
+}
+
 // End is the story's last moment: the check after the fix.
 func (s *Story) End() time.Time { return s.CheckAfter.UTC() }
 
@@ -305,6 +330,18 @@ func (s *Story) Validate() error {
 	for i := 1; i < len(s.Checks); i++ {
 		if !s.Checks[i].After(s.Checks[i-1]) {
 			bad("check %d is not after the one before", i+1)
+		}
+	}
+	if w := s.WeekBefore; w != nil {
+		if w.Hours < 1 || w.Hours > 24*30 {
+			bad("week_before.hours %d is not 1 to 720", w.Hours)
+		} else if len(s.Checks) > 0 && s.WeekChecks()[0].Before(s.Team.RulesInForceSince) {
+			bad("week_before starts before the rules were in force")
+		}
+		for sym := range w.CameIn {
+			if _, ok := s.Holding(sym); !ok {
+				bad("week_before.came_in names %s, which the treasury does not hold", sym)
+			}
 		}
 	}
 	steps := []time.Time{s.LookingInto.StartsAt, s.Fix.BuiltAt, s.Fix.CheckedAt, s.Fix.ProposedAt}

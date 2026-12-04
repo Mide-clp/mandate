@@ -168,8 +168,22 @@ func (p *Player) Play(ctx context.Context) (store.Team, error) {
 		}
 	}
 
-	// Found: the hourly checks until the rule is broken.
+	// The week before: hourly checks on the treasury as it was before some
+	// tokens came in, so every rule has 7 days of readings.
 	before := held(s.Treasury.Holdings, nil)
+	if w := s.WeekBefore; w != nil {
+		out := map[string]float64{}
+		for sym, n := range w.CameIn {
+			out[sym] = -n
+		}
+		week := held(s.Treasury.Holdings, out)
+		for _, at := range s.WeekChecks() {
+			if err := p.check(ctx, at, week, "scheduled"); err != nil {
+				return team, err
+			}
+		}
+	}
+	// Found: the hourly checks until the rule is broken.
 	for _, at := range s.Checks[:3] {
 		if err := p.check(ctx, at, before, "scheduled"); err != nil {
 			return team, err
