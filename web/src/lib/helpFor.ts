@@ -1,7 +1,7 @@
 // Finding a help sentence for a label, the way the prototype's m.js does: the page's own key first, then the common
 // one; exact keys before keys with * (which match live figures). The sentences live in help.ts, never here.
-import { voiced, HELP_REPLACED, GLOSSARY_REPLACED, GLOSSARY_ADDED } from './helpVoice';
-import { help, helpPages, glossary, helpUi, type HelpItem } from './help';
+import { voiced, HELP_REPLACED, GLOSSARY_REPLACED, GLOSSARY_ADDED, HELP_UI } from './helpVoice';
+import { help, helpPages, glossary, type HelpItem } from './help';
 
 const rx = new Map<string, RegExp>();
 function wild(key: string) {
@@ -59,8 +59,8 @@ export function helpSetup() {
   return {
     entries,
     options: {
-      markLabel: (label: string) => `${helpUi.about} ${label}`,
-      moreLabel: (term: string) => `All terms: ${term}`, // PRODUCT-VOICE names the list "All terms"
+      markLabel: (label: string) => `${HELP_UI.about} ${label}`,
+      moreLabel: (term: string) => `${HELP_UI.glossary} ${term}`, // PRODUCT-VOICE names the list "All terms"
       termHref: (slug: string) => `/guide#w-${slug}`
     },
     glossary: [

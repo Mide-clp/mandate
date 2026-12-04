@@ -166,6 +166,11 @@ export const HELP_REPLACED: Record<string, string> = {
   'record:with the fix': "The rule's number after the fix was carried out.",
   'record:doing nothing': 'Where the rule would be if nobody had acted.',
   'record:Reading': 'Where the rule would have been a week later with this sale.',
+  // HANDOFF 5 Dec, Tools and checks (v3.1): no "reading" for a number
+  'Your limit*': 'The number your team set. If the rule stays past it for 3 checks in a row, it is broken.',
+  'Limit *': 'The number your team set. If the rule stays past it for 3 checks in a row, it is broken.',
+  'mandate:Limit (no less than)': 'The lowest this number may go.',
+  'record:How a result is judged': 'A week and a month after a fix, Mandate compares where the rule was with where it would be if nobody had acted, using the same prices.',
   // "today" is off the term list (and wrong on sample data): the spend and the timeline say since 00:00 UTC
   'mandate:What Mandate did': 'What Mandate and the agent have done since 00:00 UTC. The newest is first.',
   'controls:Spent since 00:00 UTC': 'The agent pays AI fees when it looks into a problem. This is not money from your treasury.',
@@ -224,8 +229,14 @@ export const HELP_WORDS: [RegExp, string][] = [
   [/\bclaims\b/g, 'findings'],
   [/\bclaim\b/g, 'finding'],
   // bug 7: one phrase for a reading on the right side of its limit, "within"
-  [/\binside (its|the|your)\b/g, 'within $1']
+  [/\binside (its|the|your)\b/g, 'within $1'],
+  // PRODUCT-VOICE 1: "number", never "figure", to the reader
+  [/\bfigures\b/g, 'numbers'],
+  [/\bfigure\b/g, 'number']
 ];
+
+/** The help bubble's own words (HANDOFF 5 Dec, item 8): its link to the term list reads "In All terms:". */
+export const HELP_UI = { about: 'What this means:', glossary: 'In All terms:' } as const;
 
 /** Glossary entries replaced, keyed by the term in help.ts. null removes the entry. */
 export const GLOSSARY_REPLACED: Record<string, { term: string; def: string } | null> = {
