@@ -555,6 +555,24 @@ func TestSampleStory(t *testing.T) {
 	// only ever the broken reading or the one after the fix, and the old
 	// label is gone.
 	e.figuresAgree(so.Problem.RunID, so.Problem.Token, []string{broken, so.ShareAfter.Display})
+	// Every share the agent's findings cite is the broken reading (copy deck
+	// bug 2: the week before's readings were paired with the recording's).
+	var bad []string
+	if rows, err := e.pool.Query(e.ctx, `select c.text || ' = ' || coalesce(f.display, '')
+		from mandate.claim c join mandate.fact f on f.id = any(c.fact_ids)
+		where c.team_id = $1 and f.name = 'largest_position_share' and f.display <> $2`, e.team.ID, broken); err == nil {
+		for rows.Next() {
+			var b string
+			_ = rows.Scan(&b)
+			bad = append(bad, b)
+		}
+		rows.Close()
+	} else {
+		t.Error(err)
+	}
+	if len(bad) > 0 {
+		t.Errorf("findings cite a share other than the broken %s: %v", broken, bad)
+	}
 
 	// The note passed its number check.
 	var nc string

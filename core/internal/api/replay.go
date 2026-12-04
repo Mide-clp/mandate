@@ -480,9 +480,48 @@ func (p *player) learn(path string, old, now any, parent string) {
 		if !ok {
 			return
 		}
+		if parent == "facts" {
+			p.learnFacts(path, o, n)
+			return
+		}
 		for i := 0; i < len(o) && i < len(n); i++ {
 			p.learn(path, o[i], n[i], parent)
 		}
+	}
+}
+
+// learnFacts pairs a recorded list of facts with the new one by what each
+// fact is (its name and subject, in order), not by place: the new answer
+// can hold more facts than the recording (a story's week of earlier checks
+// gives a rule more past readings), and pairing by place would map the
+// recording's fact to an older reading. A fact the recording lists twice is
+// paired once.
+func (p *player) learnFacts(path string, old, now []any) {
+	key := func(v any) (string, float64, bool) {
+		m, ok := v.(map[string]any)
+		if !ok {
+			return "", 0, false
+		}
+		id, ok := m["id"].(float64)
+		name, _ := m["name"].(string)
+		subj, _ := m["subject"].(string)
+		return name + "\x00" + subj, id, ok
+	}
+	queue := map[string][]any{}
+	for _, v := range now {
+		if k, _, ok := key(v); ok {
+			queue[k] = append(queue[k], v)
+		}
+	}
+	seen := map[float64]bool{}
+	for _, v := range old {
+		k, id, ok := key(v)
+		if !ok || seen[id] || len(queue[k]) == 0 {
+			continue
+		}
+		seen[id] = true
+		p.learn(path, v, queue[k][0], "facts")
+		queue[k] = queue[k][1:]
 	}
 }
 
