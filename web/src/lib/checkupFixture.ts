@@ -25,7 +25,7 @@ const H = (symbol: string, value: number | null, share: number | null, days: num
 });
 
 const squads = (): Report => ({
-  version: 1, address: SQ, address_short: 'Sqd8...4mNo', kind: 'squads', kind_words: 'Squads', multisig: SQ, vault: TR, vault_short: 'Vau3...t7Hc', vault_index: 0,
+  version: 1, address: SQ, address_short: 'Sqd8…4mNo', kind: 'squads', kind_words: 'Squads', multisig: SQ, vault: TR, vault_short: 'Vau3…t7Hc', vault_index: 0,
   sample: true, banner: null, as_of: AS_OF, as_of_words: '3 Dec 2026, 14:00 UTC',
   verdict: { sentence: '2 of 4 parts of this Squads need work. Mandate has a fix ready.', sub: 'Who must sign and money need work. Runway is good. The bad market day part is not checked yet. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
   parts: [
@@ -71,7 +71,7 @@ const squads = (): Report => ({
 const wallet = (): Report => {
   const r = squads();
   return {
-    ...r, address: WA, address_short: '9fJw...r2Td', kind: 'wallet', kind_words: 'Wallet', multisig: null, vault: WA, vault_short: '9fJw...r2Td', vault_index: null, signing: null,
+    ...r, address: WA, address_short: '9fJw…r2Td', kind: 'wallet', kind_words: 'Wallet', multisig: null, vault: WA, vault_short: '9fJw…r2Td', vault_index: null, signing: null,
     verdict: { sentence: '2 of 4 parts of this wallet need work. Mandate has a fix ready.', sub: 'Money and runway need work. The bad market day part is not checked yet. Mandate only checks who must sign for a Squads. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
     parts: [
       P('signing', 'Who must sign', 'none', 'Not checked', 'One key controls this wallet. There is no signing setup to grade.', 'Whoever holds that key can move everything. Mandate only checks who must sign for a Squads.'),
@@ -150,11 +150,11 @@ const sol = (label: string, display: string, formula: string, endpoint: string, 
 const der = (label: string, display: string, formula: string): Partial<FactFull> => ({ label, display, formula, source: 'derived' });
 const FACTS: Record<number, Partial<FactFull>> = {
   1: der('Treasury value', '$1,284,300', 'Sum of 4 tokens, each amount x price.'),
-  2: sol('Signers who must approve', '2 of 3', "Read from the Squads account: threshold 2, members 3. The agent's key is not counted.", 'Squads account Sqd8...4mNo', 1, 381204417),
-  3: sol('Waiting time before money moves', 'None', 'Read from the Squads account: time lock 0 seconds.', 'Squads account Sqd8...4mNo', 1, 381204417),
+  2: sol('Signers who must approve', '2 of 3', "Read from the Squads account: threshold 2, members 3. The agent's key is not counted.", 'Squads account Sqd8…4mNo', 1, 381204417),
+  3: sol('Waiting time before money moves', 'None', 'Read from the Squads account: time lock 0 seconds.', 'Squads account Sqd8…4mNo', 1, 381204417),
   4: der('Signers you could lose', '1', 'Members who can approve, less signatures needed = 3 - 2.'),
-  5: sol('Who can change the signers', 'The signers together', 'The Squads account has no settings key of its own, so a change needs 2 of 3 signatures like any payment.', 'Squads account Sqd8...4mNo', 1, 381204417),
-  6: sol('Spending limits on the treasury', 'None', 'No spending-limit accounts point at this treasury.', 'Squads spending limits for Sqd8...4mNo', 2, 381204418),
+  5: sol('Who can change the signers', 'The signers together', 'The Squads account has no settings key of its own, so a change needs 2 of 3 signatures like any payment.', 'Squads account Sqd8…4mNo', 1, 381204417),
+  6: sol('Spending limits on the treasury', 'None', 'No spending-limit accounts point at this treasury.', 'Squads spending limits for Sqd8…4mNo', 2, 381204418),
   7: { label: 'What the standard asks', display: 'At least 3 of 5', formula: 'Solana Operational Security Standard, Squads page: $1 million to $10 million needs at least 3 of 5; never 1 of N.', source: 'standard', endpoint: 'publish.obsidian.md/sos/standard/wiki/squads', fetched_at: '2026-12-03T00:00:00Z' },
   8: { label: "Drift's setup", display: '2 of 5, no waiting time', formula: 'As reported by BlockSec after the loss on 1 April 2026.', source: 'report', endpoint: 'blocksec.com/blog/drift-protocol-incident-multisig-governance-compromise-via-durable-nonce-exploitation', fetched_at: '2026-12-03T00:00:00Z' },
   11: { label: 'ORBT value', display: '$667,836', formula: 'amount x price = 16,209,600 x $0.0412', source: 'coingecko', endpoint: '/onchain/simple/networks/solana/token_price/{mint}', fetched_at: '2026-12-03T14:00:04Z' },
@@ -162,7 +162,7 @@ const FACTS: Record<number, Partial<FactFull>> = {
   13: der('Stablecoins', '$398,133', 'USDC held, at $1.00.'),
   14: der('Price move from selling a quarter of the ORBT', 'about 1.5%', 'Selling 4,052,400 ORBT (about $167,000) against $410,000 of pool depth within 2%.'),
   15: der('Runway', '11.4 months', 'stablecoins / monthly spending = 398,133 / 35,000'),
-  16: sol('Monthly spending', '$35,000', 'What left the treasury in the last 90 days, apart from swaps, divided by 3 = 105,000 / 3.', 'Treasury Vau3...t7Hc, transfers out since 4 Sep 2026', 6, 381204431),
+  16: sol('Monthly spending', '$35,000', 'What left the treasury in the last 90 days, apart from swaps, divided by 3 = 105,000 / 3.', 'Treasury Vau3…t7Hc, transfers out since 4 Sep 2026', 6, 381204431),
   17: { label: 'Fall on 10 October 2025', display: '23.5%', formula: 'Each token moved from its price at 00:00 UTC to its lowest hourly price that day.', source: 'coingecko', endpoint: '/coins/{id}/market_chart/range?from=2025-10-10&to=2025-10-11', fetched_at: '2026-12-03T14:00:09Z' },
   18: { label: 'Fall on 11 March 2023', display: '9.5%', formula: 'Each token moved from its price at 00:00 UTC to its lowest hourly price that day.', source: 'coingecko', endpoint: '/coins/{id}/market_chart/range?from=2023-03-11&to=2023-03-12', fetched_at: '2026-12-03T14:00:10Z' },
   19: der('Worth of the sale', 'about $156,000', '3,790,000 ORBT x $0.0412.')

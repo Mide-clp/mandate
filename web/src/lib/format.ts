@@ -29,8 +29,8 @@ export const pct = (share: number | null | undefined, digits = 1) => {
   return sign + a.toFixed(a < 1 ? Math.max(2, digits) : digits) + '%';
 };
 
-/** An address in its short form, Abc1...xYz2. The full form is never printed in the interface. */
-export const short = (a: string | null | undefined) => (!a ? '' : a.length <= 11 ? a : a.slice(0, 4) + '...' + a.slice(-4));
+/** An address in its short form, Abc1…xYz2 (one way everywhere, as the core's checkup.Short). The full form is never printed in the interface. */
+export const short = (a: string | null | undefined) => (!a ? '' : a.length <= 11 ? a : a.slice(0, 4) + '…' + a.slice(-4));
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const d = (iso: string | Date) => (iso instanceof Date ? iso : new Date(iso));
