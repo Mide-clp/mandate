@@ -94,8 +94,11 @@ type Server struct {
 	// NotesHandler serves the analyst's notes (internal/notes), public
 	// and outside sign-in like the check-up; nil serves none.
 	NotesHandler http.Handler
-	CheckupFair  CheckupFair
-	RequesterKey func() []byte
+	// WatchsetHandler serves GET /api/watchset (internal/watchset), the
+	// public list notes are written on; nil serves none.
+	WatchsetHandler http.Handler
+	CheckupFair     CheckupFair
+	RequesterKey    func() []byte
 	// Resolve serves GET /api/resolve?q= (internal/resolve), public with
 	// its own fair use; nil serves none.
 	Resolve http.Handler
@@ -363,6 +366,9 @@ func (s *Server) Handler() http.Handler {
 	}
 	if s.NotesHandler != nil {
 		top.Handle("/api/notes/", s.NotesHandler)
+	}
+	if s.WatchsetHandler != nil {
+		top.Handle("/api/watchset", s.WatchsetHandler)
 	}
 	top.Handle("/", teamScoped(s.Guard.Middleware(mux)))
 	return top

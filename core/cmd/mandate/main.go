@@ -92,6 +92,7 @@ func main() {
 		log.Fatalf("%s: migrations: %v", app.Name, err)
 	}
 	st := store.New(pool)
+	runCommandIfAsked(ctx, pool, st) // mandate watchset ... | notes batch ... (commands.go)
 	if env("ONLY", "") == "analyst" {
 		runAnalyst(ctx, pool, st) // the notes and their fingerprints alone (compose profile analyst)
 		return

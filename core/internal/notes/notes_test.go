@@ -164,7 +164,7 @@ func TestBrokenAtWriting(t *testing.T) {
 	// a 4 Dec test note (BET) was written with all 4 conditions broken
 	d := goodDraft()
 	d.Conditions[0] = Condition{Measure: "holders_change_7d", Op: "gte", Limit: f64(10), Why: "Growth is the case."} // today 6.2%
-	d.Conditions[2] = Condition{Measure: "pool_money", Op: "gte", Limit: f64(30000000), Why: "Pools hold {fact:3}."}  // today $24.6 million
+	d.Conditions[2] = Condition{Measure: "pool_money", Op: "gte", Limit: f64(30000000), Why: "Pools hold {fact:3}."} // today $24.6 million
 	probs, _ := Review(d, testMeasures, testFacts())
 	all := strings.Join(probs, " | ")
 	if !strings.Contains(all, "Condition 1 is already broken today") || !strings.Contains(all, "Condition 3 is already broken today") ||

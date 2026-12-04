@@ -27,6 +27,7 @@ import (
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/watchset"
 )
 
 // The analyst's notes and their fingerprints (PLAN-v3 M3, M4, M6). They run
@@ -38,15 +39,21 @@ import (
 //	MANDATE_NOTES_DAILY_USD      the notes' daily AI limit in dollars (5.00, at most 10)
 //	MANDATE_NOTES_PER_DAY        notes started a day at most (40)
 //	MANDATE_NOTES_CG_PER_DAY     CoinGecko calls the notes may make a day (330)
-//	MANDATE_NOTES_MINUTES        minutes between passes over the wallets (30)
-//	MANDATE_DEMO_WALLET_FILE     the wallet whose holdings get notes (several: separated by spaces)
+//	MANDATE_DEMO_WALLET_FILE     the wallet whose holdings get notes in batch 1 (several: separated by spaces)
+//	MANDATE_BATCH_HOUR           the UTC hour each day's batch of the watch set starts (9)
+//	MANDATE_BATCH_START          the first batch day, which is also the day the watch set is frozen (2026-12-05)
+//
+// Notes are started only by the watch set's batches (internal/watchset):
+// day 1 is ranks 1 to 20 and the demo wallet's holdings, day 2 ranks 21 to
+// 40, day 3 ranks 41 to 60, each at MANDATE_BATCH_HOUR, never twice. By
+// hand: mandate notes batch --day N.
 //	MANDATE_FINGERPRINT          off (default) or on: send each note's memo to Solana
 //	MANDATE_FINGERPRINT_CLUSTER  the cluster memos may go to (mainnet-beta)
 
 // notesDailyLimit is the service's ceiling on the notes' daily AI limit.
 const notesDailyLimit = 10.0
 
-func notesService(st *store.Store, pool *pgxpool.Pool, dir string) *notes.Service {
+func notesService(st *store.Store, pool *pgxpool.Pool, dir string) (*notes.Service, *cg.Client) {
 	counter := fairuse.PGCounter{Pool: pool}
 	perDay := envInt("NOTES_CG_PER_DAY", 330)
 	cgc := cg.New(func() string { return keys.Value(keys.CoinGecko) }, dir, st)
@@ -83,27 +90,49 @@ func notesService(st *store.Store, pool *pgxpool.Pool, dir string) *notes.Servic
 	if reader != nil {
 		svc.Reader = reader
 	}
-	return svc
+	return svc, cgc
 }
 
-// notesLoops starts the pass over the wallets and the fingerprint loop.
-func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service) {
-	every := time.Duration(envInt("NOTES_MINUTES", 30)) * time.Minute
-	loops.Go(ctx, "notes", func(ctx context.Context) {
+// batchStart and batchHour are the batches' first day and UTC hour.
+func batchStart() time.Time {
+	if t, err := time.Parse("2006-01-02", env("BATCH_START", "")); err == nil {
+		return t.UTC()
+	}
+	return watchset.DefaultStart
+}
+
+func batchHour() int {
+	if h, err := strconv.Atoi(env("BATCH_HOUR", "")); err == nil && h >= 0 && h <= 23 {
+		return h
+	}
+	return watchset.DefaultHour
+}
+
+// batchRunner is the watch set's freezer and batches over the notes.
+func batchRunner(pool *pgxpool.Pool, svc *notes.Service, cgc *cg.Client) *watchset.Runner {
+	start := batchStart()
+	fz := &watchset.Freezer{CG: cgc, Pool: pool, Day: start, Live: func() bool { return !cgc.Replaying() }}
+	return &watchset.Runner{Pool: pool, Freezer: fz, Notes: svc, Start: start, Hour: batchHour()}
+}
+
+// notesLoops starts the watch set's batches and the fingerprint loop.
+func notesLoops(ctx context.Context, pool *pgxpool.Pool, b *watchset.Runner) {
+	loops.Go(ctx, "batches", func(ctx context.Context) {
 		for {
-			_ = loops.Run(ctx, pool, "notes", time.Now, func() error {
-				pctx, cancel := context.WithTimeout(ctx, 20*time.Minute)
+			var wait time.Duration
+			_ = loops.Run(ctx, pool, "batches", time.Now, func() error {
+				bctx, cancel := context.WithTimeout(ctx, time.Hour)
 				defer cancel()
-				_, err := svc.Pass(pctx, false)
-				if err != nil {
-					log.Printf("notes: %s", clients.RedactText(err.Error()))
-				}
-				return err
+				wait = b.Tick(bctx)
+				return nil
 			})
+			if wait <= 0 {
+				wait = time.Minute
+			}
 			select {
 			case <-ctx.Done():
 				return
-			case <-time.After(every):
+			case <-time.After(wait):
 			}
 		}
 	})
@@ -166,8 +195,8 @@ func runAnalyst(ctx context.Context, pool *pgxpool.Pool, st *store.Store) {
 		log.Printf("%s: the worker token: %v", app.Name, err)
 	}
 	dir, _ := fixturesDir()
-	svc := notesService(st, pool, dir)
-	notesLoops(ctx, pool, svc)
+	svc, cgc := notesService(st, pool, dir)
+	notesLoops(ctx, pool, batchRunner(pool, svc, cgc))
 	internal := http.NewServeMux()
 	svc.Internal(internal)
 	internal.HandleFunc("GET /internal/controls", func(w http.ResponseWriter, r *http.Request) {
@@ -186,6 +215,7 @@ func runAnalyst(ctx context.Context, pool *pgxpool.Pool, st *store.Store) {
 		internal.ServeHTTP(w, r)
 	}))
 	top.Handle("/api/notes/", svc.Handler())
+	top.Handle("/api/watchset", watchset.Handler(pool, batchStart(), batchHour()))
 	addr := env("ADDR", ":8803")
 	hs := &http.Server{Addr: addr, Handler: top, ReadHeaderTimeout: 10 * time.Second}
 	go func() {
@@ -201,11 +231,13 @@ func runAnalyst(ctx context.Context, pool *pgxpool.Pool, st *store.Store) {
 }
 
 // useNotes adds the notes to the full core: the read routes (public,
-// outside sign-in), the worker's routes and the loops. With no keys the
-// loops say why once and wait.
+// outside sign-in), the watch set's list (GET /api/watchset, public), the
+// worker's routes and the loops. With no keys the loops say why once and
+// wait; the watch set is frozen only from live answers.
 func useNotes(ctx context.Context, srv *api.Server, st *store.Store, pool *pgxpool.Pool, dir string) {
-	svc := notesService(st, pool, dir)
+	svc, cgc := notesService(st, pool, dir)
 	srv.AddInternal(svc.Internal)
 	srv.NotesHandler = svc.Handler()
-	notesLoops(ctx, pool, svc)
+	srv.WatchsetHandler = watchset.Handler(pool, batchStart(), batchHour())
+	notesLoops(ctx, pool, batchRunner(pool, svc, cgc))
 }

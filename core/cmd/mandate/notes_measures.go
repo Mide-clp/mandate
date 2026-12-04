@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/notes"
@@ -20,14 +22,45 @@ func notesMeasures(c *cg.Client) (func() []notes.Measure, notes.Reader) {
 		}
 		return out
 	}
-	return list, measureReader{r: &tokenmeasures.Reader{CG: c}}
+	return list, &measureReader{r: &tokenmeasures.Reader{CG: c}}
 }
 
-type measureReader struct{ r *tokenmeasures.Reader }
+// measureReader reads a token's measures. SOL's and BTC's daily prices
+// (the price against SOL, the change against BTC) are read once an hour
+// and shared by every note in that hour: two calls a note fewer, so a
+// day's batch fits the notes' CoinGecko allowance.
+type measureReader struct {
+	r        *tokenmeasures.Reader
+	mu       sync.Mutex
+	at       time.Time
+	sol, btc *tokenmeasures.Series
+}
 
-func (m measureReader) Read(ctx context.Context, t notes.Token) ([]notes.Reading, error) {
+const seriesFor = time.Hour
+
+func (m *measureReader) series(ctx context.Context) (sol, btc *tokenmeasures.Series) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if time.Since(m.at) > seriesFor {
+		m.sol, m.btc, m.at = nil, nil, time.Now()
+	}
+	if m.sol == nil {
+		if s, err := m.r.MarketChart(ctx, tokenmeasures.SOLCoin, 31); err == nil {
+			m.sol = &s
+		}
+	}
+	if m.btc == nil {
+		if s, err := m.r.MarketChart(ctx, tokenmeasures.BTCCoin, 31); err == nil {
+			m.btc = &s
+		}
+	}
+	return m.sol, m.btc
+}
+
+func (m *measureReader) Read(ctx context.Context, t notes.Token) ([]notes.Reading, error) {
 	var out []notes.Reading
-	for _, rd := range m.r.All(ctx, "solana", t.Mint, nil, nil) {
+	sol, btc := m.series(ctx)
+	for _, rd := range m.r.All(ctx, "solana", t.Mint, sol, btc) {
 		n := notes.Reading{Measure: rd.Measure, Value: rd.Value, Unit: rd.Unit, AsOf: rd.AsOf, Worked: rd.Worked, Why: rd.Reason}
 		if rd.Text != "" {
 			txt := rd.Text
