@@ -6,42 +6,58 @@ import (
 )
 
 func usd(v float64) *float64 { return &v }
+func cnt(n int) *int         { return &n }
 
-func find(g Grade, key string) Finding {
-	for _, f := range g.Findings {
-		if f.Key == key {
-			return f
+func row(g Grade, key string) Row {
+	for _, r := range g.Rows {
+		if r.Key == key {
+			return r
 		}
 	}
-	return Finding{}
+	return Row{}
 }
 
-func TestDriftSetupIsNamed(t *testing.T) {
-	g := Check(Input{Threshold: 2, Signers: 5, Members: 5, TreasuryUSD: usd(2.1e6)})
-	if !g.Drift || g.DriftNote == "" {
-		t.Fatal("2 of 5 with no time lock should be named as Drift's setup")
+// The designer's sample: 2 of 3, no time lock, $1.3 million.
+func TestPrototypeSample(t *testing.T) {
+	g := Check(Input{Threshold: 2, Signers: 3, SpendingLimits: cnt(0), TreasuryUSD: usd(1_284_300)})
+	if g.Line != "2 of 3 signatures, no time lock" {
+		t.Fatal(g.Line)
 	}
-	if find(g, "threshold").Result != "below" || g.Result != "below" {
-		t.Fatalf("2 of 5 for $2.1 million is below 3 of 5: %+v", g)
+	if g.Say != "For a treasury of $1.3 million, the Solana security standard asks for at least 3 of 5." {
+		t.Fatal(g.Say)
 	}
-	if !strings.Contains(find(g, "threshold").Sentence, "at least 3 of 5") {
-		t.Fatal(find(g, "threshold").Sentence)
+	want := map[string]string{"threshold": Work, "spare": Work, "timelock": Good, "config": Good, "limits": Good, "people": Unknown}
+	for k, v := range want {
+		if row(g, k).Grade != v {
+			t.Errorf("%s: %s want %s", k, row(g, k).Grade, v)
+		}
 	}
-	if g.Headline != "2 of 5 signatures, no time lock." {
-		t.Fatal(g.Headline)
+	if g.Grade != Work || g.NeedsWork != 2 {
+		t.Fatalf("grade %s, %d need work", g.Grade, g.NeedsWork)
+	}
+	if !strings.HasPrefix(g.Drift, "Two signatures and no time lock") {
+		t.Fatal(g.Drift)
+	}
+	wantChange := []string{
+		"Add 2 signers in Squads, so there are 5.",
+		"Then, as a separate change, require 3 signatures.",
+		"Think about a time lock of up to 24 hours, with a way to cancel during it.",
+	}
+	if strings.Join(g.Change, "|") != strings.Join(wantChange, "|") {
+		t.Fatalf("%q", g.Change)
 	}
 }
 
-func TestNeverOneOfN(t *testing.T) {
-	g := Check(Input{Threshold: 1, Signers: 3, TreasuryUSD: usd(50_000)})
-	if find(g, "never_one").Result != "below" {
-		t.Fatal("1 of 3 must be below")
+func TestOneOfN(t *testing.T) {
+	g := Check(Input{Threshold: 1, Signers: 2, TreasuryUSD: usd(5)})
+	if row(g, "threshold").Grade != Work || !strings.Contains(g.Say, "never to use 1 of N") {
+		t.Fatal(g.Say)
 	}
-	if find(g, "threshold").Key != "" {
-		t.Fatal("no second threshold finding for 1 of N")
+	if !strings.HasPrefix(g.Drift, "One signature") {
+		t.Fatal(g.Drift)
 	}
-	if g.Below != 1 {
-		t.Fatalf("one finding below, got %d", g.Below)
+	if row(g, "limits").Grade != Unknown {
+		t.Fatal("unread spending limits are not known")
 	}
 }
 
@@ -62,35 +78,29 @@ func TestTiers(t *testing.T) {
 	}
 }
 
-func TestTimeLockAboveTenMillion(t *testing.T) {
-	g := Check(Input{Threshold: 4, Signers: 7, TreasuryUSD: usd(20e6)})
-	if find(g, "time_lock").Result != "below" {
-		t.Fatal("no time lock over $10 million is below")
+func TestLargeTreasuryMeets(t *testing.T) {
+	g := Check(Input{Threshold: 4, Signers: 7, SpendingLimits: cnt(0), TreasuryUSD: usd(20e6)})
+	if row(g, "timelock").Grade != Work {
+		t.Fatal("no time lock over $10 million needs work")
 	}
-	g = Check(Input{Threshold: 4, Signers: 7, TimeLockSeconds: 86400, TreasuryUSD: usd(20e6)})
-	if g.Result != "meets" || find(g, "time_lock").Result != "meets" {
-		t.Fatalf("4 of 7 with 24 hours meets: %+v", g.Findings)
-	}
-	if !strings.Contains(g.Summary(), "Meets") {
-		t.Fatal(g.Summary())
+	g = Check(Input{Threshold: 4, Signers: 7, TimeLockSeconds: 86400, SpendingLimits: cnt(0), TreasuryUSD: usd(20e6)})
+	if g.Grade != Good || len(g.Change) != 0 || g.Drift != "" {
+		t.Fatalf("4 of 7 with 24 hours is good: %+v", g)
 	}
 }
 
-func TestConfigAuthorityAndSpare(t *testing.T) {
-	g := Check(Input{Threshold: 3, Signers: 3, ConfigAuthority: true, TreasuryUSD: usd(100_000)})
-	if find(g, "setup_change").Result != "below" {
-		t.Fatal("a config authority is below")
+func TestConfigAndLimits(t *testing.T) {
+	g := Check(Input{Threshold: 3, Signers: 5, ConfigAuthority: true, SpendingLimits: cnt(2), TimeLockSeconds: 3600, TreasuryUSD: usd(100_000)})
+	if row(g, "config").Grade != Work || row(g, "limits").Grade != Work || row(g, "limits").Here != "2" {
+		t.Fatalf("%+v", g.Rows)
 	}
-	if find(g, "spare_signers").Result != "note" {
-		t.Fatal("3 of 3 has no spare")
-	}
-	if !strings.Contains(g.Summary(), "one key can change the signers") {
-		t.Fatal(g.Summary())
+	if g.NeedsWork != 2 || len(g.Change) != 2 {
+		t.Fatalf("%d %q", g.NeedsWork, g.Change)
 	}
 }
 
 func TestHours(t *testing.T) {
-	for sec, want := range map[uint32]string{0: "none", 1800: "30 minutes", 3600: "1 hour", 86400: "24 hours", 172800: "2 days", 5400: "1.5 hours"} {
+	for sec, want := range map[uint32]string{0: "None", 1800: "30 minutes", 3600: "1 hour", 86400: "24 hours", 172800: "2 days", 5400: "1.5 hours"} {
 		if got := Hours(sec); got != want {
 			t.Errorf("%d: %q want %q", sec, got, want)
 		}

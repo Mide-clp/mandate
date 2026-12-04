@@ -1,73 +1,83 @@
-// Package setup grades a Squads signing setup (how many signatures, how many
-// signers, the time lock and who can change the setup) against the Solana
-// Operational Security Standard's Squads page
+// Package setup grades a Squads signing setup (how many signatures, spare
+// signers, the time lock, who can change the signers, spending limits) against
+// the Solana Operational Security Standard's Squads page
 // (https://publish.obsidian.md/sos/standard/wiki/squads, read 4 Dec 2026).
+// The shape follows the designer's check-up (HANDOFF, 4 Dec, S15 Signing
+// setup grade; prototype data.js checkup.signing).
 //
-// Only what Solana shows is graded. The standard's rules about people
-// (one hardware wallet each, signers in different places, member audits) are
-// listed as not checkable, never passed.
+// Only what Solana shows is graded. The standard's rules about people (one
+// hardware wallet each, signers in different places) read "Not shown on
+// Solana", never passed.
 package setup
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/mide-clp/mandate/internal/reading"
 )
 
-// Source names the standard on every finding.
+// Sources cited by the report.
 const (
 	SourceName = "Solana Operational Security Standard"
 	SourceURL  = "https://publish.obsidian.md/sos/standard/wiki/squads"
+	DriftName  = "BlockSec"
+	DriftURL   = "https://blocksec.com/blog/drift-protocol-incident-multisig-governance-compromise-via-durable-nonce-exploitation"
 )
 
-// Input is the setup as read from Solana, plus the treasury's dollar value
-// (nil when not known).
+// Grades, as the page shows them: Good, Needs work, Could not check.
+const (
+	Good    = "good"
+	Work    = "work"
+	Unknown = "unknown"
+)
+
+// Input is the setup as read from Solana, plus the treasury's dollar value.
 type Input struct {
 	Threshold       int      // signatures needed
-	Signers         int      // members allowed to sign (Vote permission)
-	Members         int      // all members
+	Signers         int      // members allowed to approve (Vote permission)
 	TimeLockSeconds uint32   // Squads time lock
-	ConfigAuthority bool     // a single key can change the setup without signatures
+	ConfigAuthority bool     // a settings key of its own can change the signers
+	SpendingLimits  *int     // spending-limit accounts on the main treasury; nil: not read
 	TreasuryUSD     *float64 // nil: not known
 }
 
 // Tier is the standard's row for a treasury of this size.
 type Tier struct {
-	Name         string `json:"name"`                // "$1 million to $10 million"
-	MinThreshold int    `json:"min_threshold"`       // 3
-	MinSigners   int    `json:"min_signers"`         // 5
-	MinTimeLockH int    `json:"min_time_lock_hours"` // 0 under $10 million
-	RecTimeLockH int    `json:"rec_time_lock_hours"` // upper end of the standard's range
+	Name         string `json:"name"`
+	MinThreshold int    `json:"min_threshold"`
+	MinSigners   int    `json:"min_signers"`
+	MinTimeLockH int    `json:"min_time_lock_hours"`
+	MaxTimeLockH int    `json:"max_time_lock_hours"`
 }
 
-// Finding is one graded point.
-type Finding struct {
-	Key      string `json:"key"`      // never_one, threshold, time_lock, setup_change, spare_signers
-	Result   string `json:"result"`   // meets, below, note
-	Title    string `json:"title"`    // short, for a row
-	Sentence string `json:"sentence"` // what is true and what the standard asks
+// Row is one graded line: what, this Squads, what the standard asks, grade,
+// and the key of the fact that opens where it came from.
+type Row struct {
+	Key      string `json:"key"` // threshold, spare, timelock, config, limits, people
+	What     string `json:"what"`
+	Here     string `json:"here"`
+	Standard string `json:"standard"`
+	Grade    string `json:"grade"`
+	Formula  string `json:"formula"` // how the figure was read or worked out
 }
 
-// Grade is the whole result.
+// Grade is the whole signing part of a check-up.
 type Grade struct {
-	Result     string    `json:"result"`    // meets, below
-	Headline   string    `json:"headline"`  // "2 of 5 signatures, no time lock."
-	Setup      string    `json:"setup"`     // "2 of 5"
-	TimeLock   string    `json:"time_lock"` // "none", "24 hours"
-	Tier       Tier      `json:"tier"`
-	ValueKnown bool      `json:"value_known"`
-	Findings   []Finding `json:"findings"`
-	Below      int       `json:"below"` // findings below the standard
-	Drift      bool      `json:"drift"` // same setup as Drift on 1 April 2026
-	DriftNote  string    `json:"drift_note,omitempty"`
-	NotChecked []string  `json:"not_checked"`
-	Source     string    `json:"source"`
-	SourceURL  string    `json:"source_url"`
+	Grade      string   `json:"grade"` // good or work
+	Line       string   `json:"line"`  // "2 of 3 signatures, no time lock"
+	Say        string   `json:"say"`   // what the standard asks for this size
+	Drift      string   `json:"drift,omitempty"`
+	Rows       []Row    `json:"rows"`
+	Change     []string `json:"change"` // what to change in Squads; Mandate never proposes these
+	NeedsWork  int      `json:"needs_work"`
+	Tier       Tier     `json:"tier"`
+	ValueKnown bool     `json:"value_known"`
+	Source     string   `json:"source"`
+	SourceURL  string   `json:"source_url"`
 }
 
 // TierFor picks the standard's treasury row. Under $1 million (or not known)
-// the standard's lowest treasury minimum applies: 2 of 3 (level 1).
+// the standard's level 1 treasury minimum applies: 2 of 3.
 func TierFor(usd *float64) Tier {
 	v := -1.0
 	if usd != nil {
@@ -75,22 +85,22 @@ func TierFor(usd *float64) Tier {
 	}
 	switch {
 	case v > 100e6:
-		return Tier{Name: "over $100 million", MinThreshold: 5, MinSigners: 9, MinTimeLockH: 24, RecTimeLockH: 48}
+		return Tier{Name: "over $100 million", MinThreshold: 5, MinSigners: 9, MinTimeLockH: 24, MaxTimeLockH: 48}
 	case v > 10e6:
-		return Tier{Name: "$10 million to $100 million", MinThreshold: 4, MinSigners: 7, MinTimeLockH: 24, RecTimeLockH: 48}
+		return Tier{Name: "$10 million to $100 million", MinThreshold: 4, MinSigners: 7, MinTimeLockH: 24, MaxTimeLockH: 48}
 	case v >= 1e6:
-		return Tier{Name: "$1 million to $10 million", MinThreshold: 3, MinSigners: 5, MinTimeLockH: 0, RecTimeLockH: 24}
+		return Tier{Name: "$1 million to $10 million", MinThreshold: 3, MinSigners: 5, MaxTimeLockH: 24}
 	case v >= 0:
-		return Tier{Name: "under $1 million", MinThreshold: 2, MinSigners: 3, MinTimeLockH: 0, RecTimeLockH: 24}
+		return Tier{Name: "under $1 million", MinThreshold: 2, MinSigners: 3, MaxTimeLockH: 24}
 	}
-	return Tier{Name: "size not known", MinThreshold: 2, MinSigners: 3, MinTimeLockH: 0, RecTimeLockH: 24}
+	return Tier{Name: "size not known", MinThreshold: 2, MinSigners: 3, MaxTimeLockH: 24}
 }
 
-// Hours prints a time lock in words: "none", "45 minutes", "24 hours", "2 days".
+// Hours prints a time lock: "None", "45 minutes", "24 hours", "2 days".
 func Hours(sec uint32) string {
 	switch {
 	case sec == 0:
-		return "none"
+		return "None"
 	case sec < 3600:
 		return plural(int((sec+59)/60), "minute")
 	case sec%86400 == 0 && sec >= 2*86400:
@@ -108,113 +118,132 @@ func plural(n int, unit string) string {
 	return fmt.Sprintf("%d %ss", n, unit)
 }
 
-// IsDrift is the setup Drift's Squads had when it lost about $285 million on
-// 1 April 2026: 2 of 5 signatures and no time lock.
-func IsDrift(in Input) bool { return in.Threshold == 2 && in.Signers == 5 && in.TimeLockSeconds == 0 }
+// LikeDrift: 2 signatures or fewer and no time lock, as Drift's Squads was
+// (2 of 5, no time lock) when it lost about $285 million on 1 April 2026.
+func LikeDrift(in Input) bool { return in.Threshold <= 2 && in.TimeLockSeconds == 0 }
 
 // Check grades in.
 func Check(in Input) Grade {
 	t := TierFor(in.TreasuryUSD)
-	g := Grade{
-		Setup:      fmt.Sprintf("%d of %d", in.Threshold, in.Signers),
-		TimeLock:   Hours(in.TimeLockSeconds),
-		Tier:       t,
-		ValueKnown: in.TreasuryUSD != nil,
-		Source:     SourceName,
-		SourceURL:  SourceURL,
-		NotChecked: []string{
-			"Each signer is a different person with their own hardware wallet.",
-			"Signers do not live or work in the same place.",
-			"The member list is reviewed every quarter.",
-		},
-	}
+	g := Grade{Tier: t, ValueKnown: in.TreasuryUSD != nil, Source: SourceName, SourceURL: SourceURL, Change: []string{}}
+	setup := fmt.Sprintf("%d of %d", in.Threshold, in.Signers)
 	lock := "no time lock"
 	if in.TimeLockSeconds > 0 {
-		lock = "a time lock of " + g.TimeLock
+		lock = "a time lock of " + Hours(in.TimeLockSeconds)
 	}
-	g.Headline = fmt.Sprintf("%d of %d signatures, %s.", in.Threshold, in.Signers, lock)
+	g.Line = fmt.Sprintf("%s signatures, %s", setup, lock)
 	size := "a treasury of " + t.Name
 	if in.TreasuryUSD != nil {
 		size = "a treasury of " + reading.Money(*in.TreasuryUSD)
 	}
+	want := fmt.Sprintf("%d of %d", t.MinThreshold, t.MinSigners)
+	g.Say = fmt.Sprintf("For %s, the Solana security standard asks for at least %s.", size, want)
 
-	add := func(f Finding) {
-		g.Findings = append(g.Findings, f)
-		if f.Result == "below" {
-			g.Below++
+	add := func(r Row) {
+		g.Rows = append(g.Rows, r)
+		if r.Grade == Work {
+			g.NeedsWork++
 		}
 	}
 
-	// 1. Never 1 of N.
+	// Signatures needed: never 1 of N, and the minimum for the size.
+	thr := Row{Key: "threshold", What: "Signatures needed", Here: setup,
+		Standard: fmt.Sprintf("At least %s for %s; never 1 of N", want, t.Name), Grade: Good,
+		Formula: fmt.Sprintf("Read from the Squads account: threshold %d, members who can approve %d.", in.Threshold, in.Signers)}
 	if in.Threshold <= 1 {
-		add(Finding{Key: "never_one", Result: "below", Title: "One signature moves everything",
-			Sentence: "Any one signer can move the whole treasury alone. The standard says never to use 1 of N for anything that holds real value."})
-	} else {
-		add(Finding{Key: "never_one", Result: "meets", Title: "More than one signature",
-			Sentence: fmt.Sprintf("No single signer can move money alone: %d signatures are needed.", in.Threshold)})
+		thr.Grade = Work
+		g.Say = "Any one signer can move the whole treasury alone. The Solana security standard says never to use 1 of N for anything that holds real value."
+	} else if in.Threshold < t.MinThreshold || in.Signers < t.MinSigners {
+		thr.Grade = Work
 	}
+	add(thr)
 
-	// 2. Signatures for the treasury's size.
-	want := fmt.Sprintf("%d of %d", t.MinThreshold, t.MinSigners)
-	if in.Threshold >= t.MinThreshold && in.Signers >= t.MinSigners {
-		add(Finding{Key: "threshold", Result: "meets", Title: "Enough signatures for its size",
-			Sentence: fmt.Sprintf("For %s the standard asks for at least %s. This Squads has %s.", size, want, g.Setup)})
-	} else if in.Threshold > 1 {
-		add(Finding{Key: "threshold", Result: "below", Title: "Too few signatures for its size",
-			Sentence: fmt.Sprintf("For %s the standard asks for at least %s. This Squads has %s.", size, want, g.Setup)})
+	// Spare signers: one lost key must not lock the treasury.
+	spare := in.Signers - in.Threshold
+	sp := Row{Key: "spare", What: "Spare signers", Here: fmt.Sprintf("%d", spare),
+		Standard: "More than 1, so one lost key cannot lock the treasury", Grade: Good,
+		Formula: fmt.Sprintf("Members who can approve, less signatures needed = %d - %d.", in.Signers, in.Threshold)}
+	if spare < 2 {
+		sp.Grade = Work
 	}
+	add(sp)
 
-	// 3. Time lock.
-	h := float64(in.TimeLockSeconds) / 3600
-	switch {
-	case t.MinTimeLockH > 0 && h < float64(t.MinTimeLockH):
-		add(Finding{Key: "time_lock", Result: "below", Title: "No time to stop a bad approval",
-			Sentence: fmt.Sprintf("For a treasury over $10 million the standard asks for a time lock of %d to %d hours, so a wrongly approved transaction can be stopped before it runs. This Squads has %s.", t.MinTimeLockH, t.RecTimeLockH, lock)})
-	case in.TimeLockSeconds == 0:
-		add(Finding{Key: "time_lock", Result: "note", Title: "No time lock",
-			Sentence: "An approved transaction runs at once. The standard allows this under $10 million (0 to 24 hours); a time lock gives signers time to stop a wrong approval."})
-	default:
-		add(Finding{Key: "time_lock", Result: "meets", Title: "Time lock set",
-			Sentence: fmt.Sprintf("An approved transaction waits %s before it can run, so a wrong approval can be stopped.", g.TimeLock)})
+	// Time lock.
+	tl := Row{Key: "timelock", What: "Time lock", Here: Hours(in.TimeLockSeconds),
+		Standard: "Up to 24 hours under $10 million; 24 to 48 hours above", Grade: Good,
+		Formula: fmt.Sprintf("Read from the Squads account: time lock %d seconds.", in.TimeLockSeconds)}
+	if t.MinTimeLockH > 0 && in.TimeLockSeconds < uint32(t.MinTimeLockH)*3600 {
+		tl.Grade = Work
 	}
+	add(tl)
 
-	// 4. Who can change the setup.
+	// Who can change the signers.
+	cf := Row{Key: "config", What: "Who can change the signers", Here: "The signers together",
+		Standard: "The same signatures as any payment", Grade: Good,
+		Formula: fmt.Sprintf("The Squads account has no settings key of its own, so a change needs %s signatures like any payment.", setup)}
 	if in.ConfigAuthority {
-		add(Finding{Key: "setup_change", Result: "below", Title: "One key can change the signers",
-			Sentence: "A single key can add or remove members and change how many signatures are needed, without the signers. The standard asks for these changes to need the same signatures as any other."})
-	} else {
-		add(Finding{Key: "setup_change", Result: "meets", Title: "Changes need signatures",
-			Sentence: "Adding members or changing the signatures needed takes the same signatures as moving money."})
+		cf.Here, cf.Grade = "One settings key", Work
+		cf.Formula = "The Squads account names a settings key of its own, which can add or remove members and change the signatures needed without the signers."
+	}
+	add(cf)
+
+	// Spending limits on the main treasury.
+	lm := Row{Key: "limits", What: "Spending limits on the treasury", Standard: "None on the main treasury"}
+	switch {
+	case in.SpendingLimits == nil:
+		lm.Here, lm.Grade, lm.Formula = "Not known", Unknown, "Spending limits could not be read from Solana."
+	case *in.SpendingLimits == 0:
+		lm.Here, lm.Grade, lm.Formula = "None", Good, "No spending-limit accounts point at this treasury."
+	default:
+		lm.Here, lm.Grade = fmt.Sprintf("%d", *in.SpendingLimits), Work
+		lm.Formula = fmt.Sprintf("%d spending-limit accounts point at this treasury. Each lets a member move money up to its amount without other signatures.", *in.SpendingLimits)
+	}
+	add(lm)
+
+	add(Row{Key: "people", What: "Each signer a different person, with a hardware wallet", Here: "Not shown on Solana",
+		Standard: "Ask your signers", Grade: Unknown})
+
+	// What to change in Squads, in the order to do it.
+	if thr.Grade == Work || sp.Grade == Work {
+		needSigners := t.MinSigners
+		if in.Threshold+2 > needSigners {
+			needSigners = in.Threshold + 2
+		}
+		needThr := t.MinThreshold
+		if in.Threshold > needThr {
+			needThr = in.Threshold
+		}
+		if in.Signers < needSigners {
+			n := needSigners - in.Signers
+			g.Change = append(g.Change, fmt.Sprintf("Add %s in Squads, so there are %d.", plural(n, "signer"), needSigners))
+		}
+		if in.Threshold < needThr {
+			g.Change = append(g.Change, fmt.Sprintf("Then, as a separate change, require %d signatures.", needThr))
+		}
+	}
+	if cf.Grade == Work {
+		g.Change = append(g.Change, "Remove the settings key, so changing the signers needs their signatures.")
+	}
+	if lm.Grade == Work {
+		g.Change = append(g.Change, "Remove the spending limits from the main treasury; keep them on a separate one for day-to-day costs.")
+	}
+	switch {
+	case tl.Grade == Work:
+		g.Change = append(g.Change, fmt.Sprintf("Set a time lock of %d to %d hours, with a way to cancel during it.", t.MinTimeLockH, t.MaxTimeLockH))
+	case in.TimeLockSeconds == 0:
+		g.Change = append(g.Change, "Think about a time lock of up to 24 hours, with a way to cancel during it.")
 	}
 
-	// 5. A lost key does not lock the treasury.
-	if in.Signers > 1 && in.Threshold >= in.Signers {
-		add(Finding{Key: "spare_signers", Result: "note", Title: "No spare signer",
-			Sentence: fmt.Sprintf("Every signer must sign, so one lost key locks the treasury. %s leaves no spare.", g.Setup)})
+	if LikeDrift(in) {
+		n := "Two signatures"
+		if in.Threshold <= 1 {
+			n = "One signature"
+		}
+		g.Drift = n + " and no time lock is how Drift was set up when it lost about $285 million on 1 April 2026."
 	}
-
-	if IsDrift(in) {
-		g.Drift = true
-		g.DriftNote = "This is how Drift's Squads was set up when it lost about $285 million on 1 April 2026: 2 of 5 signatures and no time lock."
-	}
-	g.Result = "meets"
-	if g.Below > 0 {
-		g.Result = "below"
+	g.Grade = Good
+	if g.NeedsWork > 0 {
+		g.Grade = Work
 	}
 	return g
-}
-
-// Summary is one line for the report's opening: what is below the standard,
-// or that it meets it.
-func (g Grade) Summary() string {
-	if g.Below == 0 {
-		return g.Headline + " Meets the security standard for its size."
-	}
-	var titles []string
-	for _, f := range g.Findings {
-		if f.Result == "below" {
-			titles = append(titles, strings.ToLower(f.Title[:1])+f.Title[1:])
-		}
-	}
-	return g.Headline + " Below the security standard: " + strings.Join(titles, "; ") + "."
 }
