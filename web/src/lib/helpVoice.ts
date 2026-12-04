@@ -80,7 +80,10 @@ export const HELP_REPLACED: Record<string, string> = {
   'Thrown out': 'The Doubter showed this finding was wrong or had no source. The agent did not use it.',
   "The agent's note": 'Why the agent suggests this, in its own words. Mandate checks every number in it against its source.',
   'Numbers checked': 'If one number had no source, the agent would have stopped and proposed nothing.',
-  'case:How sure the agent is': '100 means every finding survived the Doubter. Each doubted or thrown-out finding lowers the score.',
+  // bug 3: the core's sure.Score is how well the findings cover five kinds of evidence (price, how easily it sells,
+  // trading, holders, the market), less what the Doubter knocked down; it does not decide whether a fix is proposed
+  'case:How sure the agent is': 'How well the findings back the fix, out of 100. Price, how easily the token sells, trading, holders and the wider market each earn points when findings support the fix. Doubted findings take points off. A low score does not stop a fix.',
+  'case:Not tested by the Doubter': 'The Doubter picks the findings it can argue with. It did not argue with this one.',
   'case:Market checker': 'The part of the agent that looks at prices and how much can be sold.',
   'case:Market checker *': 'The findings about prices and how much can be sold.',
   'case:Doubter': 'The part of the agent that tries to prove a sale is a bad idea.',
