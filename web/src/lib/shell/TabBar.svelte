@@ -1,4 +1,4 @@
-<!-- The phone tab bar (64): Home, Treasury, Problems, Record, More. The selected item is in green ink. -->
+<!-- The phone tab bar (64): Home, Treasury, Problems, Track record, More. The selected item is in green ink. -->
 <script lang="ts">
   import { page } from '$app/state';
   import Icon from '$lib/ui/Icon.svelte';
@@ -10,7 +10,7 @@
 
 <nav class="tabbar" aria-label="This team">
   {#each NAV.slice(0, 4) as n (n.id)}
-    <a href="/t/{team}{n.path}" aria-current={cur === n.id ? 'page' : undefined}><Icon name={n.icon} />{n.label === 'Track record' ? 'Record' : n.label}</a>
+    <a href="/t/{team}{n.path}" aria-current={cur === n.id ? 'page' : undefined}><Icon name={n.icon} />{n.label}</a>
   {/each}
   <a href="/t/{team}/more" aria-current={more ? 'page' : undefined}><Icon name="more" />More</a>
 </nav>

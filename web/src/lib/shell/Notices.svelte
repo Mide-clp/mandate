@@ -30,13 +30,10 @@
     {#snippet action()}{#if team?.canWrite}<button class="btn sm alt" onclick={resume}>Resume</button>{:else}<span></span>{/if}{/snippet}
   </Banner>
 {/if}
-{#if sample && app.recorded && app.mode?.data_label === 'synthetic'}
-  <Banner kind="demo" icon="eye"><b>Sample data.</b> This is a made-up example team. Nothing here is live.</Banner>
-{:else if sample && app.recorded}
-  <Banner kind="demo" icon="eye"><b>Sample data.</b> {app.mode?.recorded_on ? `This is an example team, recorded on ${longDay(app.mode.recorded_on)}.` : 'This is an example team.'} Nothing here is live.</Banner>
-{:else if sample && team?.isDemo && !team.canWrite}
+{#if sample && (app.recorded || (team?.isDemo && !team.canWrite))}
+  <!-- HANDOFF row 55: one sample banner, then the date its figures are from -->
   <Banner kind="demo" icon="eye">
-    <b>Sample data.</b> This is an example team. Nothing here is live and nothing can be changed.
-    {#snippet action()}<button class="btn sm" onclick={() => app.openSignIn()}>Sign in to use it for your team</button>{/snippet}
+    <b>Sample data.</b> This is a made-up team so you can try Mandate.{' '}{#if app.mode?.recorded_on}Its figures are dated {longDay(app.mode.recorded_on)}, and nothing here is live{:else}Nothing here is live{/if}{#if !app.recorded}{' and nothing can be changed'}{/if}.
+    {#snippet action()}{#if !app.recorded}<button class="btn sm" onclick={() => app.openSignIn()}>Sign in to use it for your team</button>{:else}<span></span>{/if}{/snippet}
   </Banner>
 {/if}
