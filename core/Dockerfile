@@ -12,7 +12,8 @@ COPY web/package.json web/package-lock.json ./web/
 RUN cd web && npm ci --no-audit --no-fund
 COPY platform/ui/src ./platform/ui/src
 COPY web ./web
-RUN cd web && npm run build
+# svelte-kit sync first writes .svelte-kit/tsconfig.json, which tsconfig extends.
+RUN cd web && npx svelte-kit sync && npm run build
 
 FROM golang:1.26-alpine AS build
 WORKDIR /src

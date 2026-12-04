@@ -49,20 +49,27 @@ services:
     build:
       context: .
       dockerfile: core/Dockerfile
-    image: mandate-core:local
+    image: ${COMPOSE_PROJECT_NAME:-mandate}-core:local
     depends_on:
       db: {condition: service_healthy}
       prepare: {condition: service_completed_successfully}
     ports:
       - "127.0.0.1:${MANDATE_PORT:-8803}:8803"
+    # Healthy once the API answers (the image has no shell: the binary asks itself).
+    healthcheck:
+      test: ["CMD", "/app/mandate", "health"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
     environment:
       MANDATE_DATABASE_URL: postgres://mandate:${MANDATE_PG_PASSWORD}@db:5432/mandate?sslmode=disable
       MANDATE_CHECK_MINUTES: ${MANDATE_CHECK_MINUTES:-60}
       MANDATE_CHECKUP_PER_DAY: ${MANDATE_CHECKUP_PER_DAY:-10}
       MANDATE_PROPOSE: ${MANDATE_PROPOSE:-off}
       MANDATE_ADMIN_WALLETS: ${MANDATE_ADMIN_WALLETS:-}
-      MANDATE_DOMAIN: ${MANDATE_DOMAIN:-localhost:8803}
-      MANDATE_ORIGINS: ${MANDATE_ORIGINS:-http://localhost:8803,http://127.0.0.1:8803}
+      MANDATE_DOMAIN: ${MANDATE_DOMAIN:-localhost:${MANDATE_PORT:-8803}}
+      MANDATE_ORIGINS: ${MANDATE_ORIGINS:-http://localhost:${MANDATE_PORT:-8803},http://127.0.0.1:${MANDATE_PORT:-8803}}
       MANDATE_PROPOSER_URL: http://proposer:7070
       MANDATE_DEMO: ${MANDATE_DEMO:-auto}
       # Note fingerprints on Solana (one memo per note, by the agent's key
@@ -98,7 +105,7 @@ services:
     build:
       context: .
       dockerfile: worker/Dockerfile
-    image: mandate-worker:local
+    image: ${COMPOSE_PROJECT_NAME:-mandate}-worker:local
     depends_on:
       core: {condition: service_started}
     user: "65532:65532"
@@ -125,7 +132,7 @@ services:
     build:
       context: .
       dockerfile: core/collect.Dockerfile
-    image: mandate-collect:local
+    image: ${COMPOSE_PROJECT_NAME:-mandate}-collect:local
     depends_on:
       db: {condition: service_healthy}
     user: "65532:65532"
@@ -161,7 +168,7 @@ services:
     build:
       context: .
       dockerfile: core/Dockerfile
-    image: mandate-core:local
+    image: ${COMPOSE_PROJECT_NAME:-mandate}-core:local
     depends_on:
       db: {condition: service_healthy}
       prepare: {condition: service_completed_successfully}
@@ -194,7 +201,7 @@ services:
     build:
       context: .
       dockerfile: worker/Dockerfile
-    image: mandate-worker:local
+    image: ${COMPOSE_PROJECT_NAME:-mandate}-worker:local
     depends_on:
       analyst: {condition: service_started}
     user: "65532:65532"
@@ -213,7 +220,7 @@ services:
     <<: *hardened
     build:
       context: ./proposer
-    image: mandate-proposer:local
+    image: ${COMPOSE_PROJECT_NAME:-mandate}-proposer:local
     depends_on:
       prepare: {condition: service_completed_successfully}
     user: "65532:65532"

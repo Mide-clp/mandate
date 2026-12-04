@@ -12,7 +12,7 @@ cp .env.example .env
 docker compose up
 ```
 
-Open http://localhost:8803. With no keys, Mandate shows sample data: a made-up team, Example Co-op, so you can try Mandate, with figures dated 3 December 2026 and labelled as sample data on every page. Everything Mandate keeps lives in `./data`, so it survives `docker compose down` and rebuilds.
+Open http://localhost:8803 (`docker compose ps` shows `core` as healthy once it answers; to use another port, set `MANDATE_PORT` in `.env`, and wallet sign-in follows it). With no keys, Mandate shows sample data: a made-up team, Example Co-op, so you can try Mandate, with numbers dated 3 December 2026 and labelled as sample data on every page. Everything Mandate keeps lives in `./data`, so it survives `docker compose down` and rebuilds.
 
 To watch your own treasury, put keys in `./data/keys`, one value per file, and sign in with a Solana wallet that can sign for your Squads. A key added while Mandate runs is used at once.
 
@@ -22,7 +22,11 @@ To watch your own treasury, put keys in `./data/keys`, one value per file, and s
 | `solana_rpc_url` | A Solana mainnet RPC address (without it, the public one) |
 | `gemini_api_key` | Gemini API key: the agent looking into problems |
 
+Keys kept in another folder can be named with `KEYS_DIR` in `.env`; that folder is mounted read-only, and the master key stays in `./data/keys`.
+
 Mandate makes its own master key in the same folder on first start and notes it in the log. Keep that folder with your backups. Proposing fixes in Squads is off until you set `MANDATE_PROPOSE=on` in `.env`; until then the agent looks into problems and shows the fix it would propose.
+
+The proposer's log starts with `bigint: Failed to load bindings, pure JS will be used`. That is expected: its packages are installed without running their install scripts, so a pure JavaScript fallback is used.
 
 ## What it does
 

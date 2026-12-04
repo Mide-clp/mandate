@@ -75,6 +75,9 @@ func main() {
 	time.Local = time.UTC // every time the API writes is UTC (docs/API.md)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if len(os.Args) == 2 && os.Args[1] == "health" {
+		os.Exit(health()) // the container's healthcheck: no database needed
+	}
 
 	pool, err := db.ConnectWait(ctx, store.PublicPath(db.DSNFrom("MANDATE_DATABASE_URL", "MANDATE_PGPASSWORD_FILE")), time.Minute)
 	if err != nil {
@@ -390,4 +393,18 @@ func checkLoop(ctx context.Context, st *store.Store, r *check.Runner, every time
 			})
 		}
 	}
+}
+
+// health asks this container's API for its mode: 0 when it answers 200.
+func health() int {
+	c := &http.Client{Timeout: 2 * time.Second}
+	resp, err := c.Get("http://127.0.0.1:8803/api/mode")
+	if err != nil {
+		return 1
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return 1
+	}
+	return 0
 }
