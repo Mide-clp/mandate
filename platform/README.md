@@ -4,7 +4,7 @@ Shared base for the Long Tail apps (Tare, Half-Life and Mandate), taken into eac
 
 - `design/`: design tokens (DTCG) and the token builder; `design/examples/` has a sample brand file per app. Each app passes its own brand file: `node design/scripts/build-tokens.mjs --brand brand/brand.tokens.json --brand-fonts brand/fonts --out <dir>`.
 - `ui/`: `@platform/ui`, Svelte 5 components styled only through tokens.
-- `go/`: Go packages (`github.com/mide-clp/longtail-platform`): HTTP clients, wallet, auth, controls, loops, ledger, migrations runner, Solana memos, share cards. The fonts under `go/sharecard/themes/*/fonts` are under their own licences (SIL OFL 1.1), not Apache-2.0.
+- `go/`: Go packages (`github.com/mide-clp/longtail-platform`): HTTP clients, wallet, auth, controls, loops, ledger, migrations runner, Solana memos, share cards, rates with their ranges. The fonts under `go/sharecard/themes/*/fonts` are under their own licences (SIL OFL 1.1), not Apache-2.0.
 - `migrations/`: the base migration folder. Apply `migrations.Folder` before an app's own folder; it creates `settings` (with the kill switch row), `loop_runs`, `api_calls` and `console_sessions` on an empty database.
 - `py/`: the `harness_platform` Python package for workers.
 - `deploy/public/`: the public-hosting kit (Caddy on HTTPS with sslip.io names, fair-use limits, one override per app); `deploy/public/RUNBOOK.txt` is the one-page runbook.
@@ -38,6 +38,13 @@ out, err := memos.Send(ctx, "mandate:v1:note:"+hex.EncodeToString(sum[:]), func(
 })
 // out.Explorer is the link to show beside the note
 ```
+
+## Rates and "recording since"
+
+One rule for every rate on a public page: the figure, the count behind it and its 90% range, or no figure while the sample is small.
+
+- Go: `rate.New(k, n)` (minimum 30) or `rate.NewAt(k, n, min)` gives a `Share` (`{"k","n","min","value","lo","hi","reason"}`, Wilson 90% range; `value`, `lo` and `hi` are null under the minimum). `Share.State()` is `none`, `counts` or `rate`, the three forms of a line such as "first grades". `rate.Pct` prints "2.3%" or "48%"; `Share.Range()` prints "26% to 53%". `rate.SinceOf(first, now)` gives the record's start day for the "recording since" line. Half-Life's `lifetable.Share` is the same shape.
+- Svelte: `<Rate share={fromServer} noun="calls" one="call" what="right a week later" none="No grades yet." />`, or `k`, `n` and `min` to work it out in the page; `inline` for a table cell or a sentence. It prints "Too few to judge" with the count and the size it needs under the minimum. `<RecordingSince since="2026-12-04" />` prints "Recording since 4 Dec 2026"; `verb` and `after` change the words ("Written down since 5 Dec 2026; 61 notes").
 
 ## Share cards (Go)
 
