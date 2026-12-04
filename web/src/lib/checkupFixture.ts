@@ -45,7 +45,7 @@ const squads = (): Report => ({
       { key: 'limits', what: 'Amounts a member can spend alone', here: 'None', standard: 'None on the main treasury', grade: 'good', formula: '' },
       { key: 'people', what: 'Each signer a different person, with a hardware wallet', here: 'Not shown on Solana', standard: 'Ask your signers', grade: 'unknown', formula: '' }
     ],
-    change: ['Add 2 signers in Squads, so there are 5.', 'Then, as a separate change, require 3 signatures.', 'Think about adding a wait of up to 24 hours before money moves, with a way to cancel during it.'],
+    change: ['Add 2 signers in Squads, so there are 5.', 'Then, as a separate change, require 3 signatures.', 'Not needed for a treasury this size, but worth having: a wait of up to 24 hours before money moves, with a way to cancel during it.'],
     needs_work: 2, tier: { name: '$1 million to $10 million', min_threshold: 3, min_signers: 5, min_time_lock_hours: 0, max_time_lock_hours: 24 },
     value_known: true, source: 'Solana Operational Security Standard', source_url: 'https://publish.obsidian.md/sos/standard/wiki/squads',
     facts: { threshold: [2], spare: [4], timelock: [3], config: [5], limits: [6], std: [7], drift: [8] }, config_authority: null, retry: false
