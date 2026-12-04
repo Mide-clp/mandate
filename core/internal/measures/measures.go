@@ -407,7 +407,7 @@ func safetyFor(p Params, in Inputs) ([]safety.Result, string) {
 		}
 		s, ok := by[h.Mint]
 		if !ok {
-			return nil, "no safety reading for " + name(h)
+			return nil, "no mint or freeze check for " + name(h)
 		}
 		if s.Symbol == "" || s.Symbol == s.Mint {
 			s.Symbol = name(h)

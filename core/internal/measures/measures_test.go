@@ -117,7 +117,7 @@ func TestCouldNotCheck(t *testing.T) {
 			in.Safety[0] = safety.Assess(orbt, "ORBT", safety.Chain{OK: true, FreezeAuthority: &s}, safety.CoinGecko{Found: true}, 0)
 		}, "Could not check: ORBT (sources disagree)."},
 		{"no safety record", "top10_holder_share", nil, func(in *Inputs) { in.Safety = nil },
-			"Could not check: no safety reading for ORBT."},
+			"Could not check: no mint or freeze check for ORBT."},
 		{"no CoinGecko record", "top10_holder_share", nil, func(in *Inputs) {
 			in.Safety[0] = safety.Assess(orbt, "ORBT", safety.Chain{OK: true}, safety.CoinGecko{Found: false}, 0)
 		}, "Could not check: the ten largest holders of ORBT are not known."},
