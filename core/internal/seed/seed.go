@@ -66,9 +66,9 @@ func StarterPolicy() []store.NewLine {
 		{LineID: "largest", Metric: "largest_position_share", Op: "lte", Threshold: 0.40, Unit: "share", Severity: "act", ConsecutiveChecks: 3,
 			Sentence: "No single token is more than 40% of the treasury."},
 		{LineID: "exit", Metric: "days_to_exit", Op: "lte", Threshold: 7, Unit: "days", Severity: "warn", ConsecutiveChecks: 3,
-			Sentence: "Every token can be sold within 7 days without being more than a tenth of a day's trading."},
+			Sentence: "You can sell every token within 7 days without pushing its price down."},
 		{LineID: "authority", Metric: "authority_live", Op: "eq", Threshold: 0, Unit: "count", Severity: "watch", ConsecutiveChecks: 1,
-			Sentence: "No token you hold can be created from nothing or frozen by someone else. Stablecoins are left out."},
+			Sentence: "Nobody else can make more of a token you hold, or freeze it. Stablecoins are not checked."},
 		{LineID: "stables", Metric: "stable_share", Op: "gte", Threshold: 0.30, Unit: "share", Severity: "warn", ConsecutiveChecks: 3,
 			Sentence: "Stablecoins are at least 30% of the treasury."},
 	}

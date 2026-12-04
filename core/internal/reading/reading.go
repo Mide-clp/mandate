@@ -318,7 +318,7 @@ func Clause(metric, op string, threshold float64, unit string) string {
 		unit = m.Unit
 	}
 	if metric == "authority_live" && op == "eq" && threshold == 0 {
-		return "No token you hold can be created from nothing or frozen by someone else."
+		return "Nobody else can make more of a token you hold, or freeze it."
 	}
 	return fmt.Sprintf("%s stays %s %s%s.", m.Subject, OpWords(op), Value(threshold, unit), m.Suffix)
 }
@@ -533,11 +533,11 @@ func was(metric, subject string, v float64, unit string) string {
 	case "authority_live":
 		switch n := int(math.Round(v)); n {
 		case 0:
-			return "No token you hold can be created from nothing or frozen"
+			return "Nobody else can make more of any token you hold, or freeze it"
 		case 1:
-			return "1 token you hold can still be created from nothing or frozen"
+			return "Someone else can still make more of 1 token you hold, or freeze it"
 		default:
-			return fmt.Sprintf("%d tokens you hold can still be created from nothing or frozen", n)
+			return fmt.Sprintf("Someone else can still make more of %d tokens you hold, or freeze them", n)
 		}
 	case "top10_holder_share":
 		return "The ten largest holders of " + or("a token you hold") + " owned " + d + " of it"

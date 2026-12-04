@@ -24,6 +24,6 @@
   {#each MORE as n (n.id)}
     <a href={href(n.path, n.id)} aria-current={cur === n.id ? 'page' : undefined}><i><Icon name={n.icon} /></i><span>{n.label}</span></a>
   {/each}
-  <div class="agent"><b>The agent</b>Can propose fixes. Can never sign or move money.</div>
+  <div class="agent"><b>The agent</b>It can suggest a fix. It can never sign or move money.</div>
   <div class="attr">Data by CoinGecko API</div>
 </nav>

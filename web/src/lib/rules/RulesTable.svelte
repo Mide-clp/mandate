@@ -38,7 +38,7 @@
   function setSort(id: string) {
     sort = { col: id, dir: sort.col === id ? (sort.dir === 1 ? -1 : 1) : 1 };
   }
-  const label = (s: string) => (s === 'breach' ? 'Broken' : s === 'tripping' ? 'Outside the limit' : s === 'unchecked' ? 'Could not check' : 'Within limit');
+  const label = (s: string) => (s === 'breach' ? 'Broken' : s === 'tripping' ? 'Outside its limit' : s === 'unchecked' ? 'Could not check' : 'Within limit');
 </script>
 
 <div class="rtable" role="table" aria-label="Your rules, {broken} broken">

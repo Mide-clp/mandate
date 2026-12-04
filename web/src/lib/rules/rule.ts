@@ -52,7 +52,7 @@ export const rank: Record<RuleState, number> = { breach: 0, tripping: 1, uncheck
 export function status(l: Line): { cls: 'br' | 'wn' | 'ok'; icon: 'alert' | 'gap' | 'check'; word: string; small: string } {
   const s = stateOf(l), v = reading(l);
   if (s === 'breach') return { cls: 'br', icon: 'alert', word: 'Broken', small: `since ${hhmm(l.since)}, ${l.trip_count} checks in a row` };
-  if (s === 'tripping') return { cls: 'wn', icon: 'alert', word: 'Outside the limit', small: `${l.trip_count} of ${l.consecutive_checks} checks before it counts as broken` };
+  if (s === 'tripping') return { cls: 'wn', icon: 'alert', word: 'Outside its limit', small: `On ${l.trip_count} check${l.trip_count === 1 ? '' : 's'} so far. It counts as broken after ${l.consecutive_checks} in a row.` };
   if (s === 'unchecked' || v == null) return { cls: 'wn', icon: 'gap', word: 'Could not check', small: plain(l.reading?.reason) || 'Not checked yet' };
   const spare = ceiling(l) ? l.threshold - v : v - l.threshold;
   return { cls: 'ok', icon: 'check', word: 'Within limit', small: l.op === 'eq' || l.unit === 'count' ? '' : spareText(l, spare, v, l.threshold) };
@@ -73,7 +73,7 @@ export function spareText(l: Pick<Line, 'unit' | 'sentence'>, spare: number, now
 export function pill(l: Line): { text: string; date: string; kind: '' | 'warn' | 'ok' } {
   const s = stateOf(l);
   if (s === 'breach') return { text: 'Broken', date: l.since ? 'since ' + hhmm(l.since) : '', kind: '' };
-  if (s === 'tripping') return { text: 'Outside the limit', date: `${l.trip_count} of ${l.consecutive_checks}`, kind: 'warn' };
+  if (s === 'tripping') return { text: 'Outside its limit', date: `${l.trip_count} of ${l.consecutive_checks}`, kind: 'warn' };
   if (s === 'unchecked') return { text: 'Could not check', date: '', kind: 'warn' };
   return { text: 'Within limit', date: '', kind: 'ok' };
 }

@@ -254,7 +254,7 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 				return out, err
 			} else if id != 0 {
 				_, _ = s.EmitAt(ctx, team.ID, "breach_closed", fmt.Sprintf("breach:%d", id),
-					fmt.Sprintf("%s holds again, so the problem is closed.", capFirst(reading.Quoted(l.Metric))), now)
+					fmt.Sprintf("%s is back within its limit, so the problem is closed.", capFirst(reading.Quoted(l.Metric))), now)
 			}
 		}
 		if ev.State.State == monitor.Breached && l.Severity == "act" {
@@ -292,9 +292,9 @@ func metricLabel(k string) string {
 	return k
 }
 
-// summary is the check's line on the timeline: "Checked your rules: 4
-// hold, 1 is broken." / "Checked your rules: 4 hold, 1 is outside its
-// limit (check 1 of 3)."
+// summary is the check's line on the timeline: "Checked your 5 rules. All
+// are within their limits." / "Checked your 5 rules: 4 are within their
+// limits, 1 is outside its limit (check 1 of 3)."
 func summary(ls []LineOutcome) string {
 	if len(ls) == 0 {
 		return "Read the treasury. There are no rules yet."
@@ -307,13 +307,17 @@ func summary(ls []LineOutcome) string {
 			trip = l
 		}
 	}
-	var parts []string
-	if n := count[monitor.Holding]; n > 0 {
-		if n == 1 {
-			parts = append(parts, "1 holds")
-		} else {
-			parts = append(parts, fmt.Sprintf("%d hold", n))
+	if count[monitor.Holding] == len(ls) {
+		if len(ls) == 1 {
+			return "Checked your rule. It is within its limit."
 		}
+		return fmt.Sprintf("Checked your %d rules. All are within their limits.", len(ls))
+	}
+	var parts []string
+	if n := count[monitor.Holding]; n == 1 {
+		parts = append(parts, "1 is within its limit")
+	} else if n > 1 {
+		parts = append(parts, fmt.Sprintf("%d are within their limits", n))
 	}
 	if n := count[monitor.Tripping]; n == 1 {
 		p := "1 is outside its limit"
@@ -332,7 +336,10 @@ func summary(ls []LineOutcome) string {
 	if n := count[monitor.Unevaluable]; n > 0 {
 		parts = append(parts, fmt.Sprintf("%d could not be checked", n))
 	}
-	return "Checked your rules: " + strings.Join(parts, ", ") + "."
+	if len(ls) == 1 {
+		return "Checked your rule: " + strings.Join(parts, ", ") + "."
+	}
+	return fmt.Sprintf("Checked your %d rules: ", len(ls)) + strings.Join(parts, ", ") + "."
 }
 
 func money(p *float64) string {

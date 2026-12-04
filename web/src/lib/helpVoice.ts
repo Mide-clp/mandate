@@ -36,11 +36,28 @@ export const HELP_REPLACED: Record<string, string> = {
   'The fix': 'The one sale that would bring this back within its limit. Nothing is sold until your signers approve it in Squads.',
   'checkup:To have it proposed': 'Three steps, and none of them moves money.',
   'checkup:What Mandate is checking': 'The five steps of a check-up. Each part of your result appears as its step finishes.',
+  // plain words 3, Home
+  'Within limit*': 'Nothing for you to do.',
+  'Broken*': 'The rule was outside its limit on 3 checks in a row. The agent is looking into it.',
+  'Could not check': 'Mandate could not get the numbers this rule needs. The reason is shown beside it.',
+  Rule: 'Select a rule to see how it has done over time.',
+  Now: 'The number at the last hourly check.',
+  Limit: 'The number your team set. If the rule stays past it for 3 checks in a row, it is broken.',
+  'Last 7 days': 'How this rule did each hour for the past week. The dashed line is your limit. A red dot is an hour outside it.',
+  Status: '',
+  Checked: 'The time of the last check, in UTC. The next one is within the hour.',
+  'Can propose only': '',
+  'Can only propose': '',
+  'mandate:Limit (no more than)': 'The highest this number may go.',
+  'mandate:Limit (at least)': 'The lowest this number may go.',
+  'mandate:Counts as broken after': 'A rule must be outside its limit this many checks in a row before it counts as broken. One bad hour is not enough.',
+  'mandate:Last checked': '',
+  'mandate:Now, *': "This rule's number at the last check.",
   // "today" is off the term list (and wrong on sample data): the spend and the timeline say since 00:00 UTC
-  'mandate:What Mandate did': 'Everything the agent checked, wrote or proposed since 00:00 UTC, newest first.',
+  'mandate:What Mandate did': 'What Mandate and the agent have done since 00:00 UTC. The newest is first.',
   'controls:Spent since 00:00 UTC': "What the agent's AI work has cost since 00:00 UTC, against your daily limit. It starts again from $0 at 00:00 UTC.",
   // operator rule (34dabb7): never claim the key is allowed to propose only; Mandate only ever proposes
-  'Who can sign': 'The people who can approve fixes in your Squads treasury, and the agent. Mandate only ever proposes; a person approves.',
+  'Who can sign': 'These people can approve a fix in Squads. The agent is listed too. Mandate only ever proposes; a person approves in Squads.',
   'controls:May do': "What Squads lets the agent's key do. Whatever Squads allows, Mandate only ever proposes with it."
 };
 

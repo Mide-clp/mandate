@@ -88,7 +88,7 @@ func TestClause(t *testing.T) {
 		{"largest_position_share", "lte", 0.4, "The biggest token stays at or below 40% of the treasury."},
 		{"runway_months", "gte", 9, "Runway stays at or above 9 months."},
 		{"days_to_exit", "lte", 5, "The time to sell the slowest token stays at or below 5 days."},
-		{"authority_live", "eq", 0, "No token you hold can be created from nothing or frozen by someone else."},
+		{"authority_live", "eq", 0, "Nobody else can make more of a token you hold, or freeze it."},
 		{"stable_share", "gte", 0.3, "The stablecoin share stays at or above 30% of the treasury."},
 	}
 	for _, c := range cases {
@@ -126,7 +126,7 @@ func TestBuild(t *testing.T) {
 		{"stablecoins above minimum", Input{Metric: "stable_share", Op: "gte", Threshold: 0.25, State: "holding", Value: f(0.31), CheckedAt: &at},
 			"Stablecoins were 31.0% of the treasury, above the 25% minimum."},
 		{"none allowed", Input{Metric: "authority_live", Op: "eq", Threshold: 0, State: "holding", Value: f(0), CheckedAt: &at},
-			"No token you hold can be created from nothing or frozen."},
+			"Nobody else can make more of any token you hold, or freeze it."},
 		{"never read", Input{Metric: "runway_months", Op: "gte", Threshold: 9, State: "holding"}, "Not checked yet."},
 	}
 	for _, c := range cases {

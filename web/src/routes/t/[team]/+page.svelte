@@ -179,13 +179,14 @@
 
   // the token a problem is about: the chosen fix's, else the biggest non-stablecoin holding for the one-token rule
   const probSym = $derived(plan?.sell_symbol ?? (first?.metric === 'largest_position_share' ? ((vault.data?.holdings ?? []).filter((h) => !h.stable && h.share != null).sort((a, b) => (b.share ?? 0) - (a.share ?? 0))[0]?.symbol ?? '') : ''));
-  const lookingLine = $derived(probSym ? `It is checking ${probSym}'s price, how easily it can be sold and who holds it. No fix yet.` : 'It is checking prices, how easily each token can be sold and who holds it. No fix yet.');
+  const lookingLine = $derived(probSym ? `Mandate is looking at ${probSym}'s price, how easily it can be sold and who holds it. There is no fix yet, and nothing for you to do.` : 'Mandate is looking at prices, how easily each token can be sold and who holds it. There is no fix yet, and nothing for you to do.');
   const verdictSub = $derived.by(() => {
-    if (!first) return lines.length ? `The agent checks ${every(app.mode?.check_minutes)}.` : '';
+    const lastAt = week.data?.last_check?.at;
+    if (!first) return lines.length ? `Mandate checks your rules ${every(app.mode?.check_minutes)}.${lastAt ? ` The last check was at ${hhmm(lastAt)} UTC on ${day(lastAt)}.` : ''}` : '';
     const sym = probSym;
     const s = first.unit === 'share' && sym ? `${sym} is ${fmtv(first, reading(first))} of the treasury. Your limit is ${fmtv(first, first.threshold, false, 'limit')}.` : `${plain(first.reading?.sentence, lines)}`;
-    if (fix && isOpen(fix)) return `${s} ${fix.approvals} of ${fix.threshold} signatures so far. Approve or reject it in Squads.`;
-    if (fix?.status === 'not_filed') return `${s} Mandate chose a fix but did not propose it.`;
+    if (fix && isOpen(fix)) return `${s} A fix is waiting in Squads. It has ${fix.approvals} of the ${fix.threshold} signatures it needs. Approve or reject it there.`;
+    if (fix?.status === 'not_filed') return `${s} Mandate worked out a fix but has not put it in Squads. Open the fix to see why.`;
     return s;
   });
   const people = $derived((team.treasury?.members ?? []).filter((m) => !m.is_agent));
@@ -202,7 +203,7 @@
   onclose={() => { if (edit != null) edit = null; else if (sel != null && tab === 'all') sel = null; else if (one) tab = 'all'; else today = false; }}
 >
   {#snippet verdict()}
-    {#if team.loading || week.loading}&nbsp;{:else if fresh}No rules yet. Start with the ones most treasuries use.{:else}{vault.data?.total_usd != null ? `${usd(vault.data.total_usd)} in the treasury. ` : ''}{#if broken.length === 1}<span class="br">One problem:</span> {problemWords(first!)}.{:else if broken.length > 1}<span class="br">{broken.length} problems.</span>{:else}Every rule holds.{/if}{/if}
+    {#if team.loading || week.loading}&nbsp;{:else if fresh}You have no rules yet. Start with the ones most treasuries use.{:else}{vault.data?.total_usd != null ? `Your treasury holds ${usd(vault.data.total_usd)}. ` : ''}{#if broken.length === 1}<span class="br">One rule is broken:</span> {problemWords(first!)}.{:else if broken.length > 1}<span class="br">{broken.length} of your {lines.length} rules are broken.</span>{:else if lines.length === 1}Your rule is within its limit.{:else}All {lines.length} rules are within their limits.{/if}{/if}
   {/snippet}
   {#snippet acts()}
     {#if team.isDemo && !team.canWrite}{:else if fix && isOpen(fix)}<a class="btn lg" href={fixHref}><Icon name="pen" />See the fix to sign<Icon name="right" /></a>{:else if fix}<a class="btn" href={fixHref}>See the fix<Icon name="right" /></a>{/if}
@@ -214,16 +215,16 @@
         <div class="fx-k"><Icon name="alert" /><span>"{ruleName(first)}" is broken<Help label={`"${ruleName(first)}" is broken`} /></span></div>
         <p class="fx-t">{plain(first.sentence, lines)}</p>
         <div class="fx-g" bind:clientWidth={fxw}><Gauge l={first} width={Math.min(420, fxw || 420)} big /></div>
-        <p class="faint fx-n">Above the limit for {first.trip_count} checks in a row, since {hhmm(first.since)}. {#if first.reading?.fact}<Fig id={first.reading.fact.id} text="Where {fmtv(first, reading(first))} comes from" />{/if}</p>
+        <p class="faint fx-n">Outside its limit on {first.trip_count} checks in a row, since {hhmm(first.since)} UTC. {#if first.reading?.fact}<Fig id={first.reading.fact.id} text="See where {fmtv(first, reading(first))} comes from" />{/if}</p>
       </div>
       <div class="fx-r">
         {#if fix}
           {#if isOpen(fix)}<div class="fx-k pen"><Icon name="pen" /><span>Fix to sign</span></div>
-          {:else}<div class="fx-k ink"><Icon name="sheet" /><span>{fix.status === 'not_filed' || !fix.status ? 'Not proposed yet' : 'The fix'}</span></div>{/if}
+          {:else}<div class="fx-k ink"><Icon name="sheet" /><span>{fix.status === 'not_filed' || !fix.status ? 'Fix not proposed yet' : 'The fix'}</span></div>{/if}
           <p class="fx-big">{sends(fix)}<br /><span class="muted">{gets(fix)}</span></p>
           {#if isOpen(fix)}<div class="fx-s"><Seats signed={fix.approvals} need={fix.threshold} /><span><b>{fix.approvals} of {fix.threshold}</b> signatures.{#if fix.expires} Expires {when(fix.expires)}.{/if}</span></div>
           {:else if fix.status === 'not_filed'}<p class="fx-s faint">Not proposed. {plain(fix.notFiled) || ''}</p>
-          {:else if !fix.status}<p class="fx-s faint">Safety checks run before it is proposed.</p>{/if}
+          {:else if !fix.status}<p class="fx-s faint">Mandate runs 4 safety checks before it proposes this fix.</p>{/if}
           <div class="fx-a"><a class="btn alt" href={fixHref}>See the fix</a>{#if runId}<a class="link" href="/t/{team.id}/cases/{runId}">Why the agent chose this</a>{/if}</div>
         {:else if runId}
           <div class="fx-k ink"><Icon name="look" /><span>Mandate is looking into it</span></div>
@@ -238,7 +239,7 @@
   {/if}
 
   {#if fresh}
-    <Stage label="Your rules"><div class="first"><h2 class="fh">Rules are what the agent checks every hour.</h2><p class="muted" style="margin:6px 0 16px">With no rules in force, the agent watches the treasury and proposes nothing.</p></div></Stage>
+    <Stage label="Your rules"><div class="first"><h2 class="fh">A rule is a limit your team sets. Mandate checks each one every hour.</h2><p class="muted" style="margin:6px 0 16px">You have no rules yet, so Mandate has nothing to check and will propose nothing.</p></div></Stage>
   {:else}
     <Stage
       tabs={[{ id: 'all', label: 'All rules' }, ...lines.map((l) => ({ id: String(l.id), label: ruleName(l), badge: stateOf(l) === 'holds' ? undefined : stateOf(l) === 'breach' ? dotBroken : dotWarn }))]}
@@ -267,7 +268,7 @@
               <div>{#if live}<StatusPill text={p.text} date={p.date} kind={p.kind} />{:else}<Word kind={atV == null ? 'unchecked' : bad(one, atV) ? 'breach' : 'holds'} />{/if}</div>
             </div>
           </div>
-          <p class="say muted" style="margin-bottom:16px">{#if live}{plain(one.reading?.sentence, lines)}{:else}At {oneH && week.data?.series_to ? '' : ''}{when(new Date(new Date(hist?.data?.series_to ?? Date.now()).getTime() - (ser.length - 1 - atI) * 3600e3))} this rule {atV == null ? 'had no reading' : 'read ' + fmtv(one, atV, true)}.{/if}</p>
+          <p class="say muted" style="margin-bottom:16px">{#if live}{plain(one.reading?.sentence, lines)}{:else}{@const atWhen = when(new Date(new Date(hist?.data?.series_to ?? Date.now()).getTime() - (ser.length - 1 - atI) * 3600e3))}{atV == null ? `Mandate could not check this rule at ${atWhen}.` : `At ${atWhen} this rule was at ${fmtv(one, atV, true)}.`}{/if}</p>
           <div class="seg rng" role="group" aria-label="Time range">{#each [['24h', 'Last 24 hours'], ['7d', 'Last 7 days'], ['30d', 'Last 30 days']] as r (r[0])}<button aria-pressed={range === r[0]} onclick={() => { range = r[0] as typeof range; at = -1; }}>{r[1]}</button>{/each}</div>
           {#if oneH && hist?.data?.series_to}
             <RuleHistory l={oneH} series={ser} to={hist.data.series_to} width={width - 4} height={width >= 700 ? 200 : 150} bind:at />
@@ -277,7 +278,7 @@
           <div class="one-a">
             {#if one.open_breach?.run_id}<a class="btn alt" href="/t/{team.id}/cases/{one.open_breach.run_id}">See the problem<Icon name="right" /></a>{/if}
             {#if team.canWrite}<button class="btn alt" onclick={() => startEdit(one)}><Icon name="pen" />Change this rule</button>{/if}
-            <span class="faint">Drag across the chart to see any hour.</span>
+            <span class="faint">Drag across the chart to see the number for any hour.</span>
           </div>
         {/if}
       </div>
@@ -286,15 +287,15 @@
 
   {#if !team.loading && !fresh}
     <div class="below"><div class="two">
-      <section class="sheet" aria-label="Who can sign"><div class="bar"><span>Who can sign<Help label="Who can sign" /></span><span class="faint" style="font-weight:500;font-size:13px">{team.treasury ? `${team.treasury.threshold} of ${team.treasury.signers} signatures needed` : ''}</span></div>
+      <section class="sheet" aria-label="Who can sign"><div class="bar"><span>Who can sign<Help label="Who can sign" /></span><span class="faint" style="font-weight:500;font-size:13px">{team.treasury ? `${team.treasury.threshold} of your ${team.treasury.signers} signers must approve` : ''}</span></div>
         <div class="people">
           {#each people as m (m.address)}<div class="person"><span class="av">{initials(m.label)}</span><span><b>{m.label}{#if m.address === team.me?.subject} <span class="faint" style="font-weight:400">(you)</span>{/if}</b><span class="addr faint">{short(m.address)}</span></span><span class="faint">{role(m.permissions)}</span></div>{/each}
           <div class="person agent"><span class="av"><Icon name="robot" /></span><span><b>The agent</b><span class="faint">Can propose a fix. Can never approve or carry one out.</span></span><StatusPill text="Can propose only" kind="ok" /></div>
         </div>
       </section>
-      <section class="sheet" aria-label="What Mandate did"><div class="bar"><span>{app.recorded ? `What Mandate did on ${day(todayISO)}` : 'What Mandate did since 00:00 UTC'}<Help label="What Mandate did" /></span><button class="link" onclick={() => { ev?.close(); edit = null; sel = null; if (one) tab = 'all'; today = true; }}>{app.recorded ? 'The whole day' : "Today's timeline"}</button></div>
+      <section class="sheet" aria-label="What Mandate did"><div class="bar"><span>{app.recorded ? `What Mandate did on ${day(todayISO)}` : 'What Mandate did since 00:00 UTC'}<Help label="What Mandate did" /></span><button class="link" onclick={() => { ev?.close(); edit = null; sel = null; if (one) tab = 'all'; today = true; }}>{app.recorded ? 'See the whole day' : 'See today so far'}</button></div>
         <div class="did-l">
-          {#each did as d, i (i)}<div class="did"><span class="faint">{hhmm(d.at)}</span><span>{d.text}</span></div>{:else}<div class="did"><span></span><span class="muted">{app.recorded ? 'Nothing on this day.' : 'Nothing yet today.'}</span></div>{/each}
+          {#each did as d, i (i)}<div class="did"><span class="faint">{hhmm(d.at)}</span><span>{d.text}</span></div>{:else}<div class="did"><span></span><span class="muted">{app.recorded ? 'Mandate did nothing on this day.' : 'Nothing yet today. The next check is within the hour.'}</span></div>{/each}
         </div>
       </section>
     </div></div>
@@ -310,9 +311,9 @@
     <p class="muted">{plain(l.sentence, lines)}</p>
     <label style="display:grid;gap:6px"><span class="lab">{l.op === 'eq' ? 'Exactly' : ceiling(l) ? 'No more than' : 'At least'} ({l.unit === 'share' ? '%' : l.unit})</span><input class="inp" type="number" step="any" bind:value={eLimit} style="width:140px" /></label>
     <label style="display:grid;gap:6px"><span class="lab">Checks in a row before it counts as broken<Help label="Checks in a row before it counts as broken" /></span><input class="inp" type="number" min="1" max="6" bind:value={eRow} style="width:140px" /></label>
-    <div class="draft"><div class="lab">The rule will read<Help label="The rule will read" /></div><p>{ruleName(l)}: {l.op === 'eq' ? 'exactly' : ceiling(l) ? 'no more than' : 'at least'} {fmtv(l, fromInput(l, eLimit), true)}. Broken after {eRow} check{eRow === 1 ? '' : 's'} in a row.</p>
-      <div class="lab" style="margin-top:8px">With the latest figures</div>
-      <div>{#if ePreview?.display}<b>{ePreview.display}</b> &nbsp;<StatusPill text={ePreview.would_breach ? 'Would be broken' : 'Would hold'} kind={ePreview.would_breach ? '' : 'ok'} />{:else}<Word kind="unchecked" />{/if}</div>
+    <div class="draft"><div class="lab">Your rule will say<Help label="Your rule will say" /></div><p>{ruleName(l)}: {l.op === 'eq' ? 'exactly' : ceiling(l) ? 'no more than' : 'at least'} {fmtv(l, fromInput(l, eLimit), true)}. Broken after {eRow} check{eRow === 1 ? '' : 's'} in a row.</p>
+      <div class="lab" style="margin-top:8px">With today's numbers</div>
+      <div>{#if ePreview?.display}<b>{ePreview.display}</b> &nbsp;<StatusPill text={ePreview.would_breach ? 'Would be outside its limit' : 'Would be within its limit'} kind={ePreview.would_breach ? '' : 'ok'} />{:else}<Word kind="unchecked" />{/if}</div>
     </div>
     <p class="faint" style="font-size:13px">Everyone on the team gets a message naming you and the change.</p>
     {#if eErr}<p class="say" style="color:var(--stamp)">{eErr}</p>{/if}
@@ -324,7 +325,7 @@
     <div><p class="ptitle">{ruleName(l)}</p><p class="muted" style="margin-top:4px">{plain(l.sentence, lines)}</p></div>
     <div class="kpi"><div><div class="lab">Now<Help label="Now" /></div><div class="big" class:br={stateOf(l) === 'breach'} style="margin-top:2px">{v == null ? 'Could not check' : fmtv(l, v)}</div></div><StatusPill text={p.text} date={p.date} kind={p.kind} /></div>
     <p>{plain(l.reading?.sentence, lines)} {#if l.reading?.fact}<Fig id={l.reading.fact.id} text="Where this comes from" />{/if}</p>
-    <dl class="kv"><dt>{ceiling(l) ? 'Limit (no more than)' : 'Limit (at least)'}</dt><dd>{fmtv(l, l.threshold, true, 'limit')}</dd><dt>Counts as broken after<Help label="Counts as broken after" /></dt><dd>{l.consecutive_checks} checks in a row</dd><dt>Last checked<Help label="Last checked" /></dt><dd>{when(l.checked_at ?? l.reading?.at)}</dd>{#if l.reading?.reason}<dt>Why no reading<Help label="Why no reading" /></dt><dd>{plain(l.reading.reason)}</dd>{/if}</dl>
+    <dl class="kv"><dt>{ceiling(l) ? 'Limit (no more than)' : 'Limit (at least)'}</dt><dd>{fmtv(l, l.threshold, true, 'limit')}</dd><dt>Counts as broken after<Help label="Counts as broken after" /></dt><dd>{l.consecutive_checks} checks in a row</dd><dt>Last checked<Help label="Last checked" /></dt><dd>{when(l.checked_at ?? l.reading?.at)}</dd>{#if l.reading?.reason}<dt>Why Mandate could not check<Help label="Why Mandate could not check" /></dt><dd>{plain(l.reading.reason)}</dd>{/if}</dl>
     <div style="display:flex;gap:8px;flex-wrap:wrap">{#if l.open_breach?.run_id}<a class="btn" href="/t/{team.id}/cases/{l.open_breach.run_id}">See the problem</a>{/if}{#if tab === 'all'}<button class="btn alt" onclick={() => openRule(l)}>History</button>{/if}{#if team.canWrite}<button class="btn alt" onclick={() => startEdit(l)}><Icon name="pen" />Change</button>{/if}</div>
     {#if !team.canWrite}<p class="faint" style="font-size:13px">Sign in with a wallet that can sign for this team to change a rule.</p>{/if}
   {:else if today}

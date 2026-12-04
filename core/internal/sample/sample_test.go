@@ -542,7 +542,7 @@ func TestSampleStory(t *testing.T) {
 			t.Errorf("timeline entry %q (%s) is newer than the one above it", a.Sentence, a.At)
 		}
 		// the week before's hourly checks find every rule holding (cross-check finding 4)
-		if w := s.WeekChecks(); len(w) > 0 && a.At.Before(s.Day()) && !a.At.Before(w[0].Add(-time.Second)) && a.Sentence == "Checked your rules: 5 hold." {
+		if w := s.WeekChecks(); len(w) > 0 && a.At.Before(s.Day()) && !a.At.Before(w[0].Add(-time.Second)) && a.Sentence == "Checked your 5 rules. All are within their limits." {
 			continue
 		}
 		if !a.At.UTC().Truncate(24*time.Hour).Equal(s.Day()) || a.At.After(s.End().Add(time.Second)) {

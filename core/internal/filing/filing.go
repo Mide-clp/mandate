@@ -672,7 +672,7 @@ func (f *Filer) PollOne(ctx context.Context, p store.ProposalRow) (Outcome, erro
 		}
 		out.Status = "approved"
 		_ = f.Store.AddProposalEvent(ctx, p.TeamID, p.ID, "approved", "signer", map[string]any{"approvals": st.Approvals})
-		emit(fmt.Sprintf("The fix is signed by %d of %d and waits to be carried out.", st.Approvals, tr.Threshold))
+		emit(fmt.Sprintf("%d of the %d signers needed have approved. A signer can now carry out the fix in Squads.", st.Approvals, tr.Threshold))
 		return out, breach("signed", "", "")
 	case "executed":
 		counts.Status, counts.ExecutedSignature = "executed", st.ExecutedSignature
