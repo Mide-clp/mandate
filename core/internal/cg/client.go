@@ -149,6 +149,9 @@ func (c *Client) Get(ctx context.Context, endpoint, path string, query url.Value
 	var raw json.RawMessage
 	resp, err := g.Get(clients.Fresh(ctx), pq, &raw)
 	if err != nil {
+		if resp != nil {
+			a.Status = resp.Status
+		}
 		if errors.Is(err, clients.ErrNoFixture) {
 			return a, fmt.Errorf("CoinGecko %s: no recorded answer for this call", endpoint)
 		}

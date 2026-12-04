@@ -14,8 +14,8 @@ const WA = '9fJw-fixture-wallet-r2Td';
 const AS_OF = '2026-12-03T14:00:00Z';
 const P = (id: Part['id'], name: string, grade: Part['grade'], grade_words: string, line: string, say: string, retry = false): Part => ({ id, name, grade, grade_words, line, say, retry });
 const DAYS: MarketDay[] = [
-  { id: 'd1010', date: '10 October 2025', name: 'The October sell-off', what: 'The largest day of forced selling in crypto on record.', grade: 'not_checked', grade_words: 'Not checked yet', sentence: 'Not checked yet.' },
-  { id: 'd0311', date: '11 March 2023', name: 'USDC slips to $0.88', what: "A bank holding USDC's reserves failed. USDC fell 12.3% before it recovered.", grade: 'not_checked', grade_words: 'Not checked yet', sentence: 'Not checked yet.' }
+  { id: 'd1010', date: '10 October 2025', name: 'The October sell-off', what: 'The largest day of forced selling in crypto on record.', grade: 'not_checked', grade_words: 'Not checked yet', sentence: 'Mandate has not put these holdings through this day.' },
+  { id: 'd0311', date: '11 March 2023', name: 'USDC slips to $0.88', what: "A bank holding USDC's reserves failed. USDC fell 12.3% before it recovered.", grade: 'not_checked', grade_words: 'Not checked yet', sentence: 'Mandate has not put these holdings through this day.' }
 ];
 const H = (symbol: string, value: number | null, share: number | null, days: number | null, note = '', ids: number[] = []) => ({
   mint: 'mint-' + symbol, symbol, name: symbol, stable: symbol === 'USDC', amount: null, price_pools: null, price_market: null, price: null,
@@ -27,12 +27,12 @@ const H = (symbol: string, value: number | null, share: number | null, days: num
 const squads = (): Report => ({
   version: 1, address: SQ, address_short: 'Sqd8...4mNo', kind: 'squads', kind_words: 'Squads', multisig: SQ, vault: TR, vault_short: 'Vau3...t7Hc', vault_index: 0,
   sample: true, banner: null, as_of: AS_OF, as_of_words: '3 Dec 2026, 14:00 UTC',
-  verdict: { sentence: '2 of 4 parts of this Squads need work. Mandate has a fix ready.', sub: 'Who must sign and money need work. Runway is good. The bad market day part is not checked yet. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
+  verdict: { sentence: '2 of 4 parts of this Squads need work. Mandate has a fix ready.', sub: 'Who must sign and money need work. Runway is good. The market days are not checked yet. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
   parts: [
     P('signing', 'Who must sign', 'work', 'Needs work', '2 of your 3 signers must approve before money moves.', 'That is below the Solana security standard, which asks for at least 3 of 5 for a treasury of $1.3 million. There is no waiting time before money moves.'),
     P('money', 'Money', 'work', 'Needs work', '52.0% of your treasury is in one token, ORBT.', 'Mandate suggests keeping any one token at 40% or less. If you sold a quarter of your ORBT, its price would drop about 1.5%.'),
     P('runway', 'Runway', 'good', 'Good', 'Your stablecoins cover 11.4 months of spending.', 'That is $398,133 in stablecoins at $35,000 a month, the average that left the treasury over the last 90 days, apart from swaps.'),
-    P('days', 'On a bad market day', 'not_checked', 'Not checked yet', 'Mandate has not checked this yet.', 'It will show what you would have lost on 10 October 2025 and 11 March 2023.')
+    P('days', 'On two of the worst market days', 'not_checked', 'Not checked yet', 'Mandate has not put these holdings through the two days.', '')
   ],
   signing: {
     grade: 'work', line: '2 of your 3 signers must approve before money moves.', say: 'That is below the Solana security standard, which asks for at least 3 of 5 for a treasury of $1.3 million. There is no waiting time before money moves.',
@@ -72,7 +72,7 @@ const wallet = (): Report => {
   const r = squads();
   return {
     ...r, address: WA, address_short: '9fJw...r2Td', kind: 'wallet', kind_words: 'Wallet', multisig: null, vault: WA, vault_short: '9fJw...r2Td', vault_index: null, signing: null,
-    verdict: { sentence: '2 of 4 parts of this wallet need work. Mandate has a fix ready.', sub: 'Money and runway need work. The bad market day part is not checked yet. Mandate only checks who must sign for a Squads. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
+    verdict: { sentence: '2 of 4 parts of this wallet need work. Mandate has a fix ready.', sub: 'Money and runway need work. The market days are not checked yet. Mandate only checks who must sign for a Squads. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
     parts: [
       P('signing', 'Who must sign', 'none', 'Not checked', 'One key controls this wallet.', 'Whoever holds that key can move everything. Mandate only checks who must sign for a Squads.'),
       P('money', 'Money', 'work', 'Needs work', '62.0% of your wallet is in one token, SOL.', 'Mandate suggests keeping any one token at 40% or less. SOL can be sold within a day at this size.'),
@@ -100,12 +100,12 @@ const partial = (): Report => {
 
 const answered = (): Report => {
   const r = squads();
-  r.parts[3] = P('days', 'If this day happened again', 'days', '2 market days', 'Lost about $302,000 on 10 October 2025', 'And about $122,000 when USDC slipped in March 2023. The fix would cut the first loss by about $64,200.');
+  r.parts[3] = P('days', 'On two of the worst market days', 'days', '2 market days', '10 October 2025: this treasury would have fallen 23.5%, to $982,000. ORBT fell most.', '11 March 2023: this treasury would have fallen 9.5%, to $1.2 million. USDC fell most.');
   r.market_days = [
-    { ...DAYS[0], grade: 'days', grade_words: '', sentence: '', lost: F(301800, 'usd', 'about $302,000', 17), says: 'The treasury would have lost about $302,000 in a day, 24% of it. Runway would not change: it is in USDC.',
+    { ...DAYS[0], grade: 'days', grade_words: '2 market days', sentence: '10 October 2025: this treasury would have fallen 23.5%, to $982,000. ORBT fell most.', lost: F(301800, 'usd', 'about $302,000', 17), says: 'The treasury would have lost about $302,000 in a day, 24% of it. Runway would not change: it is in USDC.',
       moves: [{ symbol: 'ORBT', move: F(-41.2, 'percent', '-41.2%') }, { symbol: 'SOL', move: F(-14.6, 'percent', '-14.6%') }, { symbol: 'USDC', move: F(0, 'percent', '0%') }, { symbol: 'LUMA', move: null }],
       runway_before: F(11.4, 'months', '11.4 months'), runway_after: F(11.4, 'months', '11.4 months'), fix_saves: F(64200, 'usd', 'about $64,200'), fix_line: 'With the fix, it would have lost about $64,200 less.', note: 'LUMA had no price that day, so it keeps its price at the check-up.' },
-    { ...DAYS[1], grade: 'days', grade_words: '', sentence: '', lost: F(121900, 'usd', 'about $122,000', 18), says: 'The treasury would have lost about $122,000, 9.5% of it, and runway would have dropped to 10.0 months for a day.',
+    { ...DAYS[1], grade: 'days', grade_words: '2 market days', sentence: '11 March 2023: this treasury would have fallen 9.5%, to $1.2 million. USDC fell most.', lost: F(121900, 'usd', 'about $122,000', 18), says: 'The treasury would have lost about $122,000, 9.5% of it, and runway would have dropped to 10.0 months for a day.',
       moves: [{ symbol: 'ORBT', move: F(-9.6, 'percent', '-9.6%') }, { symbol: 'SOL', move: F(-4.8, 'percent', '-4.8%') }, { symbol: 'USDC', move: F(-12.3, 'percent', '-12.3%') }, { symbol: 'LUMA', move: null }],
       runway_before: F(11.4, 'months', '11.4 months'), runway_after: F(10, 'months', '10.0 months'), fix_saves: F(-3900, 'usd', ''), fix_line: 'The fix would not help here: it moves money into USDC, the token that fell.', note: 'LUMA had no price that day, so it keeps its price at the check-up.' }
   ];

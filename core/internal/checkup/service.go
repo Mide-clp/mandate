@@ -405,7 +405,7 @@ func (s *Service) Run(ctx context.Context, cu store.Checkup) error {
 	_ = s.Store.CheckupReport(ctx, cu.ID, b.r)
 
 	s.step(ctx, cu.ID, StepMarketDays, nil)
-	b.finish()
+	b.finish(ctx, func(date string) { s.step(ctx, cu.ID, StepMarketDays, map[string]any{"day": date}) })
 	if err := s.Store.FinishCheckup(ctx, cu.ID, b.r); err != nil {
 		return err
 	}
@@ -1192,8 +1192,9 @@ func (b *builder) runway() error {
 }
 
 // finish writes the fix and the four lines.
-func (b *builder) finish() {
+func (b *builder) finish(ctx context.Context, onDay func(date string)) {
 	b.fix()
+	b.marketDays(ctx, onDay)
 	b.r.Done = append(b.r.Done, "days", "fix")
 	b.parts()
 }
@@ -1292,7 +1293,7 @@ func (b *builder) parts() {
 		done[d] = true
 	}
 	part := func(id, name, grade, line, say string, retry bool) Part {
-		if !done[id] && id != "days" {
+		if !done[id] {
 			return Part{ID: id, Name: name}
 		}
 		return Part{ID: id, Name: name, Grade: grade, GradeWords: GradeWords[grade], Line: line, Say: say, Retry: retry && grade == GradeUnknown}
@@ -1307,7 +1308,7 @@ func (b *builder) parts() {
 		sign,
 		part("money", "Money", r.Money.Grade, r.Money.Line, r.Money.Say, b.g.priceErr),
 		part("runway", "Runway", r.Runway.Grade, r.Runway.Line, r.Runway.Say, r.Runway.Retry),
-		part("days", "On a bad market day", GradeNotChecked, "Mandate has not checked this yet.", "It will show what you would have lost on 10 October 2025 and 11 March 2023.", false),
+		daysLine(part, r.MarketDays),
 	}
 	r.Verdict = verdict(r.Kind, r.Parts, r.Fix.Status == "ready" || r.Fix.Status == "yourself")
 }

@@ -115,8 +115,24 @@ func TestSampleCheckup(t *testing.T) {
 	if fx := r.Fix; fx.Status != "ready" || !strings.HasPrefix(fx.Title, "Sell ") || !strings.Contains(fx.Title, " JUP for at least ") || fx.SellAmount == nil {
 		t.Fatalf("fix %+v", r.Fix)
 	}
-	if len(r.Parts) != 4 || r.Parts[3].Grade != GradeNotChecked || len(r.MarketDays) != 2 || r.Verdict.Sentence == "" || !r.Verdict.FixReady {
+	if len(r.Parts) != 4 || r.Parts[3].Grade != GradeDays || len(r.MarketDays) != 2 || r.Verdict.Sentence == "" || !r.Verdict.FixReady {
 		t.Fatalf("parts %+v verdict %+v", r.Parts, r.Verdict)
+	}
+	// Both market days carry numbers from the recorded CoinGecko answers;
+	// JUP did not trade on 11 March 2023, so it stays at today's price.
+	if p := r.Parts[3]; p.Line != "10 October 2025: this treasury would have fallen 14.5%, to $53,700. JUP fell most." ||
+		p.Say != "11 March 2023: this treasury would have fallen 4.0%, to $60,300. USDC fell most. CoinGecko has no price for JUP that day, so it stays at today's price." ||
+		strings.Contains(p.Line, p.GradeWords) {
+		t.Fatalf("days part %+v", p)
+	}
+	d0, d1 := r.MarketDays[0], r.MarketDays[1]
+	if d0.Lost == nil || d0.Fall == nil || len(d0.Moves) != 4 || d0.Moves[0].Move == nil || d0.FixLine == "" || d1.Moves[0].Move != nil || d1.Note == "" ||
+		d1.RunwayAfter == nil || d1.RunwayAfter.Display != "10.5 months" {
+		t.Fatalf("days %+v %+v", d0, d1)
+	}
+	mf, err := st.CheckupFact(context.Background(), cu.ID, d0.Moves[0].Move.FactIDs[1])
+	if err != nil || mf.ResponseHash == nil || *mf.ResponseHash == "" {
+		t.Fatalf("a day's price opens its CoinGecko answer: %+v %v", mf, err)
 	}
 	for _, h := range r.Money.Holdings {
 		if h.Value != nil && h.Share == nil {
@@ -184,7 +200,7 @@ func TestLiveCheckupWithoutPrices(t *testing.T) {
 	if r.Runway.Known || r.Runway.Grade != GradeUnknown || r.Runway.Say != SentenceNoCoinGecko || r.Runway.Retry || r.Parts[1].Retry || r.Fix.Status != "none" {
 		t.Fatalf("runway %+v fix %+v", r.Runway, r.Fix)
 	}
-	if !strings.HasPrefix(r.Verdict.Sentence, "1 of 4 parts of this Squads needs work: too few signers must approve. 2 parts could not be fully checked.") {
+	if !strings.HasPrefix(r.Verdict.Sentence, "1 of 4 parts of this Squads needs work: too few signers must approve. 3 parts could not be fully checked.") {
 		t.Fatalf("verdict %q", r.Verdict.Sentence)
 	}
 	// Never a key or a setup step in what a person reads about the money.

@@ -271,3 +271,19 @@ func (s *Store) GetResponse(ctx context.Context, teamID int64, hash string) (Sto
 	}
 	return r, err
 }
+
+// AnswerByURL is the latest stored CoinGecko answer for url (a past day's
+// prices never change, so one stored answer serves every later ask).
+func (s *Store) AnswerByURL(ctx context.Context, url string) (cg.Answer, bool, error) {
+	a := cg.Answer{URL: url}
+	err := s.Pool.QueryRow(ctx, `select hash, endpoint, status, fetched_at, body, recorded from mandate.response
+		where source = 'coingecko' and url = $1 and status = 200 and body is not null order by fetched_at desc limit 1`, url).
+		Scan(&a.Hash, &a.Endpoint, &a.Status, &a.FetchedAt, &a.Body, &a.Recorded)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return a, false, nil
+	}
+	if err != nil {
+		return a, false, err
+	}
+	return a, true, nil
+}

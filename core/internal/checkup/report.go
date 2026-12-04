@@ -57,12 +57,12 @@ const (
 	GradeWork       = setup.Work    // Needs work
 	GradeUnknown    = setup.Unknown // Could not check
 	GradeNone       = "none"        // Not graded (signing for a plain wallet)
-	GradeNotChecked = "not_checked" // Not checked yet (market days, for now)
+	GradeNotChecked = "not_checked" // Not checked yet (market days not played)
 )
 
 // GradeWords are the grades as the page prints them.
 var GradeWords = map[string]string{GradeGood: "Good", GradeWork: "Needs work", GradeUnknown: "Could not check",
-	GradeNone: "Not checked", GradeNotChecked: "Not checked yet"}
+	GradeNone: "Not checked", GradeNotChecked: "Not checked yet", GradeDays: "2 market days"}
 
 // Verdict is the page's opening sentence and the line under it.
 type Verdict struct {
@@ -226,7 +226,9 @@ type Runway struct {
 	Retry            bool     `json:"retry"`
 }
 
-// MarketDay is a named market day run against today's holdings (to come).
+// MarketDay is a named market day run against today's holdings: each of
+// the largest tokens moved from its price at 00:00 UTC to its lowest hourly
+// price that day (CoinGecko), the rest kept at the check-up's price.
 type MarketDay struct {
 	ID         string `json:"id"`
 	Date       string `json:"date"`
@@ -234,17 +236,33 @@ type MarketDay struct {
 	What       string `json:"what"`
 	Grade      string `json:"grade"`
 	GradeWords string `json:"grade_words"`
-	Sentence   string `json:"sentence"`
+	// Sentence is the day in one line: "10 October 2025: this treasury
+	// would have fallen 18.4%, to $51,200. JUP fell most." or "Could not
+	// check: CoinGecko has no price for JUP on that day."
+	Sentence string `json:"sentence"`
+	// Fall is the percent lost, After the value after the day, Lost the
+	// dollars lost; each opens its working down to CoinGecko's answers.
+	Fall         *Figure `json:"fall,omitempty"`
+	After        *Figure `json:"after,omitempty"`
+	Lost         *Figure `json:"lost,omitempty"`
+	Worst        string  `json:"worst,omitempty"`
+	Says         string  `json:"says,omitempty"`
+	Moves        []Move  `json:"moves,omitempty"`
+	RunwayBefore *Figure `json:"runway_before,omitempty"`
+	RunwayAfter  *Figure `json:"runway_after,omitempty"`
+	FixSaves     *Figure `json:"fix_saves,omitempty"`
+	FixLine      string  `json:"fix_line,omitempty"`
+	Note         string  `json:"note,omitempty"`
 }
 
-// MarketDays are the two named days, not checked yet.
+// MarketDays are the two named days, before they are played.
 func MarketDays() []MarketDay {
-	return []MarketDay{
-		{ID: "d1010", Date: "10 October 2025", Name: "The October sell-off", What: "The largest day of forced selling in crypto on record.",
-			Grade: GradeNotChecked, GradeWords: GradeWords[GradeNotChecked], Sentence: "Not checked yet."},
-		{ID: "d0311", Date: "11 March 2023", Name: "USDC slips to $0.88", What: "A bank holding USDC's reserves failed. USDC fell 12.3% before it recovered.",
-			Grade: GradeNotChecked, GradeWords: GradeWords[GradeNotChecked], Sentence: "Not checked yet."},
+	out := make([]MarketDay, 0, len(namedDays))
+	for _, d := range namedDays {
+		out = append(out, MarketDay{ID: d.id, Date: d.date, Name: d.name, What: d.what, Grade: GradeNotChecked, GradeWords: GradeWords[GradeNotChecked],
+			Sentence: "Mandate has not put these holdings through this day."})
 	}
+	return out
 }
 
 // Fix is the one sale that would bring the largest token back inside the
@@ -403,8 +421,8 @@ func lowerNames(names []string) string {
 		switch n {
 		case "Who must sign":
 			n = "who must sign"
-		case "On a bad market day":
-			n = "the bad market day part"
+		case DaysName:
+			n = "the market days"
 		}
 		out = append(out, strings.ToLower(n[:1])+n[1:])
 	}

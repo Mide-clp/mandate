@@ -350,6 +350,9 @@ func (s *Server) view(cu store.Checkup) checkupView {
 		case i == at:
 			st = "now"
 			v.StepSentence = rd.Title
+			if day := stepDay(cu.StepDetail); rd.Step == checkup.StepMarketDays && day != "" {
+				v.StepSentence = "Checking " + day
+			}
 		}
 		v.Reads = append(v.Reads, readView{Step: rd.Step, Title: rd.Title, Detail: rd.Detail, State: st})
 	}
@@ -650,4 +653,15 @@ func (s *Server) getSharedResponse(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.writeResponse(w, r, cu, true)
+}
+
+// stepDay is the market day a check-up is playing, from its step detail.
+func stepDay(detail json.RawMessage) string {
+	var d struct {
+		Day string `json:"day"`
+	}
+	if len(detail) == 0 || json.Unmarshal(detail, &d) != nil {
+		return ""
+	}
+	return d.Day
 }

@@ -87,7 +87,11 @@ export type MarketDay = {
   grade: Grade | 'days';
   grade_words: string;
   sentence: string;
+  /** The percent lost, the value after the day and the dollars lost; each opens its working. */
+  fall?: Figure | null;
+  after?: Figure | null;
   lost?: Figure | null;
+  worst?: string;
   says?: string;
   moves?: { symbol: string; move: Figure | null }[];
   runway_before?: Figure | null;
