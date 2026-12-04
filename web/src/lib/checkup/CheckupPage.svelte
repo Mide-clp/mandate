@@ -140,7 +140,7 @@
     await tick();
     flash = true;
   }
-  const watchUs = () => app.openSignIn(); // TODO S16: Check this every hour (watch.html) replaces the sign-in dialog
+  const watchUs = () => app.openSignIn('choose', rep?.sample ? rep.as_of : undefined); // TODO S16: Check this every hour (watch.html) replaces the sign-in dialog
   async function again() {
     if (!addrNow || !looksLikeAddress(addrNow)) return goto(keep('/'));
     busy = 'all';

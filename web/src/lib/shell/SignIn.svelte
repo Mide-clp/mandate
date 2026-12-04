@@ -23,7 +23,7 @@
   let attempt = 0;
 
   const st = $derived(app.signin.state);
-  const set = (s: typeof app.signin.state) => (app.signin = { open: true, state: s });
+  const set = (s: typeof app.signin.state) => (app.signin = { ...app.signin, open: true, state: s });
 
   const titles: Record<string, string> = { choose: 'Sign in with a Solana wallet', connecting: 'Sign in with a Solana wallet', waiting: 'Sign the message', signed: 'You are signed in', refused: 'Not signed in', none: 'Sign in with a Solana wallet', expired: 'The message expired', failed: 'Not signed in' };
   const teams = $derived((app.me?.teams ?? []).filter((t) => !t.is_demo));
@@ -114,7 +114,9 @@
     close();
     goto(href);
   }
-  const demoHref = $derived(app.demoId ? `/t/${app.demoId}` : '/');
+  // from the sample check-up the example team is the same team two hours on (product review 2, N5, rows 17 and 18)
+  const demoHref = $derived(app.demoId ? `/t/${app.demoId}${app.signin.sample ? `?from=checkup&at=${encodeURIComponent(app.signin.sample)}` : ''}` : '/');
+  const demoWords = $derived(app.signin.sample ? 'See the example team after the fix' : 'Open the example team');
 </script>
 
 <Dialog title={titles[st]} onclose={close}>
@@ -128,7 +130,7 @@
         </button>
       {/each}
     </div>
-    {#if app.demoId}<p class="faint small">No wallet? <a href={demoHref} onclick={(e) => (e.preventDefault(), go(demoHref))}>Open the example team</a>. It needs none.</p>{/if}
+    {#if app.demoId}<p class="faint small">No wallet? <a href={demoHref} onclick={(e) => (e.preventDefault(), go(demoHref))}>{demoWords}</a>. It needs none.</p>{/if}
   {:else if st === 'waiting' && nonce}
     <p class="say">Your wallet is showing this message. Read it there, then sign.</p>
     <pre class="hash sigmsg">{nonce.message}</pre>
@@ -162,13 +164,13 @@
         <button class="btn alt" onclick={() => go('/')}>Check another Squads</button>
       {:else}
         <button class="btn" onclick={() => go('/')}>Check your Squads</button>
-        {#if app.demoId}<button class="btn alt" onclick={() => go(demoHref)}>Open the example team</button>{/if}
+        {#if app.demoId}<button class="btn alt" onclick={() => go(demoHref)}>{demoWords}</button>{/if}
       {/if}
     {:else if st === 'refused' || st === 'failed'}
       <button class="btn" onclick={() => set('choose')}>Try again</button>
-      {#if app.demoId}<button class="btn alt" onclick={() => go(demoHref)}>Open the example team</button>{:else}<button class="btn alt" onclick={close}>Close</button>{/if}
+      {#if app.demoId}<button class="btn alt" onclick={() => go(demoHref)}>{demoWords}</button>{:else}<button class="btn alt" onclick={close}>Close</button>{/if}
     {:else if st === 'none'}
-      {#if app.demoId}<button class="btn" onclick={() => go(demoHref)}>Open the example team</button>{/if}
+      {#if app.demoId}<button class="btn" onclick={() => go(demoHref)}>{demoWords}</button>{/if}
       <button class="btn alt" onclick={close}>Close</button>
     {:else if st === 'expired'}
       <button class="btn" onclick={again}>Make a new message</button>

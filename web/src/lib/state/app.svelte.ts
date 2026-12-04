@@ -13,7 +13,8 @@ class AppState {
   /** The demo team's id, seen while signed out (the API's viewer access); null when there is none. */
   demoId = $state<number | null>(null);
   theme = $state<Theme>('day');
-  signin = $state<{ open: boolean; state: SignInState }>({ open: false, state: 'choose' });
+  /** sample: opened from the sample check-up (its time); the example team is the same team, after the fix. */
+  signin = $state<{ open: boolean; state: SignInState; sample?: string }>({ open: false, state: 'choose' });
 
   get signedIn() {
     return !!this.me?.signed_in && !!this.me?.subject;
@@ -69,8 +70,8 @@ class AppState {
     }
   }
 
-  openSignIn(state: SignInState = 'choose') {
-    this.signin = { open: true, state };
+  openSignIn(state: SignInState = 'choose', sample?: string) {
+    this.signin = { open: true, state, sample };
   }
   closeSignIn() {
     this.signin = { open: false, state: 'choose' };

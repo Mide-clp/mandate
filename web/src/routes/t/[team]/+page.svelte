@@ -4,6 +4,7 @@
      until a rule, the timeline or a figure is chosen. -->
 <script lang="ts">
   import Help from '$lib/ui/Help.svelte';
+  import Banner from '$lib/ui/Banner.svelte';
   import { page } from '$app/state';
   import { api, send, ApiError } from '$lib/api';
   import { getTeam } from '$lib/state/team.svelte';
@@ -55,6 +56,26 @@
   const plan = $derived(run?.plans?.find((p) => p.id === run?.chosen_plan_id) ?? prop?.plan ?? null);
   const fix = $derived(fixOf(plan, prop ?? propRow));
   const fresh = $derived(!!team.policy && !team.loading && lines.length === 0);
+
+  // product review 2, N5 (row 18): reached from the sample check-up, the example team says it is the same team later on,
+  // with the fix's own times from its proposal
+  const fromCheckup = $derived(team.isDemo && page.url.searchParams.get('from') === 'checkup');
+  let after = $state('');
+  $effect(() => {
+    if (!fromCheckup) return;
+    const done = [...team.proposals].reverse().find((p) => p.status === 'executed');
+    if (!done) return;
+    const at = Date.parse(page.url.searchParams.get('at') ?? '');
+    api<ProposalDetail>(team.path(`proposals/${done.id}`)).then((p) => {
+      const ev = (k: string) => p.events.find((e) => e.kind === k)?.at;
+      const filed = ev('filed'), carried = ev('executed');
+      if (!filed || !carried) return;
+      const clock = (app.mode as { sample?: { clock?: string } } | null)?.sample?.clock ?? carried;
+      const h = Math.round((Date.parse(clock) - at) / 3_600_000);
+      const later = !Number.isFinite(h) || h < 1 ? 'later on' : `${['', 'one hour', 'two hours', 'three hours'][h] ?? h + ' hours'} after its check-up`;
+      after = `This is the same team ${later}. The fix was proposed at ${hhmm(filed)} and carried out at ${hhmm(carried)}.`;
+    }, () => {});
+  });
 
   // the stage: all rules, or one rule's history
   let tab = $state('all');
@@ -205,6 +226,7 @@
   {#snippet verdict()}
     {#if team.loading || week.loading}&nbsp;{:else if fresh}You have no rules yet. Start with the ones most treasuries use.{:else}{vault.data?.total_usd != null ? `Your treasury holds ${usd(vault.data.total_usd)}. ` : ''}{#if broken.length === 1}<span class="br">One rule is broken:</span> {problemWords(first!)}.{:else if broken.length > 1}<span class="br">{broken.length} of your {lines.length} rules are broken.</span>{:else if lines.length === 1}Your rule is within its limit.{:else}All {lines.length} rules are within their limits.{/if}{/if}
   {/snippet}
+  {#snippet notices()}{#if fromCheckup && after}<Banner kind="demo" icon="clock">{after}</Banner>{/if}{/snippet}
   {#snippet acts()}
     {#if team.isDemo && !team.canWrite}{:else if fix && isOpen(fix)}<a class="btn lg" href={fixHref}><Icon name="pen" />See the fix to sign<Icon name="right" /></a>{:else if fix}<a class="btn" href={fixHref}>See the fix<Icon name="right" /></a>{/if}
   {/snippet}
