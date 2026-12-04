@@ -337,22 +337,25 @@ func countWord(n int) string {
 	return fmt.Sprint(n)
 }
 
-// verdict builds the opening: "1 of 4 parts of this Squads needs work: too
-// much is in one token. Mandate has a fix ready." and the line under it:
-// "Money needs work. Who must sign and runway are good. The bad market day
-// part is not checked yet. Select any number to see its source."
+// verdict builds the opening (the designer's 5 Dec words): "2 of 4 parts
+// of this Squads need work." and the line under it, which names the
+// problems and says the fix is for the money: "Too few signers must
+// approve, and too much is in one token. Mandate has a fix ready for the
+// money. Runway is good. Select any number to see its source."
 func verdict(kind string, parts []Part, fixReady bool) Verdict {
 	who := "this Squads"
 	if kind == KindWallet {
 		who = "this wallet"
 	}
 	v := Verdict{FixReady: fixReady}
-	var work, good, unknown, notYet []string
-	var workID string
+	var work, good, unknown, notYet, whys []string
 	for _, p := range parts {
 		switch p.Grade {
 		case GradeWork:
-			work, workID = append(work, p.Name), p.ID
+			work = append(work, p.Name)
+			if why := workWhy[p.ID]; why != "" {
+				whys = append(whys, why)
+			}
 		case GradeGood:
 			good = append(good, p.Name)
 		case GradeUnknown:
@@ -362,29 +365,25 @@ func verdict(kind string, parts []Part, fixReady bool) Verdict {
 		}
 	}
 	v.NeedWork, v.CouldNotCheck = len(work), len(unknown)
-	switch len(work) {
-	case 0:
-		v.Sentence = "Nothing in " + who + " needs work"
-	case 1:
-		v.Sentence = fmt.Sprintf("1 of %d parts of %s needs work", len(parts), who)
-		if why := workWhy[workID]; why != "" {
-			v.Sentence += ": " + why
+	if len(work) == 0 {
+		v.Sentence = "Nothing in " + who + " needs work."
+		// never "nothing needs work" alone when a part could not be checked
+		if len(unknown) == 1 {
+			v.Sentence += " 1 part could not be fully checked."
+		} else if len(unknown) > 1 {
+			v.Sentence += fmt.Sprintf(" %d parts could not be fully checked.", len(unknown))
 		}
-	default:
-		v.Sentence = fmt.Sprintf("%d of %d parts of %s need work", len(work), len(parts), who)
-	}
-	v.Sentence = capFirst(v.Sentence) + "."
-	if len(unknown) == 1 {
-		v.Sentence += " 1 part could not be fully checked."
-	} else if len(unknown) > 1 {
-		v.Sentence += fmt.Sprintf(" %d parts could not be fully checked.", len(unknown))
-	}
-	if fixReady {
-		v.Sentence += " Mandate has a fix ready."
+	} else {
+		v.Sentence = fmt.Sprintf("%d of %d parts of %s %s work.", len(work), len(parts), who, verb(len(work), "needs", "need"))
 	}
 	var sub []string
-	if len(work) > 0 {
+	if len(whys) > 0 {
+		sub = append(sub, capFirst(strings.Join(whys, ", and "))+".")
+	} else if len(work) > 0 {
 		sub = append(sub, capFirst(lowerNames(work))+" "+verb(len(work), "needs", "need")+" work.")
+	}
+	if fixReady {
+		sub = append(sub, "Mandate has a fix ready for the money.")
 	}
 	if len(good) > 0 {
 		sub = append(sub, capFirst(lowerNames(good))+" "+verb(len(good), "is", "are")+" good.")

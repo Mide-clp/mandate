@@ -202,8 +202,9 @@ func TestLiveCheckupWithoutPrices(t *testing.T) {
 	if r.Runway.Known || r.Runway.Grade != GradeUnknown || r.Runway.Say != SentenceNoCoinGecko || r.Runway.Retry || r.Parts[1].Retry || r.Fix.Status != "none" {
 		t.Fatalf("runway %+v fix %+v", r.Runway, r.Fix)
 	}
-	if !strings.HasPrefix(r.Verdict.Sentence, "1 of 4 parts of this Squads needs work: too few signers must approve. 3 parts could not be fully checked.") {
-		t.Fatalf("verdict %q", r.Verdict.Sentence)
+	if r.Verdict.Sentence != "1 of 4 parts of this Squads needs work." || !strings.HasPrefix(r.Verdict.Sentence+" "+r.Verdict.Sub,
+		"1 of 4 parts of this Squads needs work. Too few signers must approve. Money, runway and") {
+		t.Fatalf("verdict %q %q", r.Verdict.Sentence, r.Verdict.Sub)
 	}
 	// Never a key or a setup step in what a person reads about the money.
 	b, _ := json.Marshal([]any{r.Money, r.Runway, r.Verdict})
@@ -271,4 +272,6 @@ func TestFailSentence(t *testing.T) {
 
 type deadCaller struct{}
 
-func (deadCaller) Call(context.Context, string, any, any) error { return errors.New("connection refused") }
+func (deadCaller) Call(context.Context, string, any, any) error {
+	return errors.New("connection refused")
+}
