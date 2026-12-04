@@ -81,7 +81,7 @@
 
   const v = $derived.by((): [string, string] => {
     if (loading) return [' ', ''];
-    if (run.error || !r) return [run.error || 'This fix could not be read.', ''];
+    if (run.error || !r) return [run.error || 'Mandate could not load this fix just now. Try again in a minute.', ''];
     if (!fix) return ['There is no fix yet. Mandate is still looking into this problem, and there is nothing for you to do.', ''];
     switch (status) {
       case 'filed': return [fixLine, approvals(signed, voters, need, false)];
@@ -157,7 +157,7 @@
               </div>
               {#if line && line.reading?.value != null}
                 <div class="ba"><div class="ba-h"><b>How much of your treasury is {fix.sell}<Help label="{fix.sell} share at *" key="* share at *" /></b><span>{fix.restores ? 'After the sale it is within your limit' : `After this step it is still over your limit (step ${fix.step} of ${fix.steps})`}</span></div>
-                  <div class="ba-rows" role="img" aria-label={carriedEv ? `${fix.sell} was ${pct(beforeV)} of the treasury before the sale; the fix planned ${pct(fix.readingAfter)} after it, and the check after it read ${pct(line.reading.value)}. Your limit is ${limitTxt}.` : `${fix.sell} is ${pct(beforeV)} of the treasury now and ${pct(fix.readingAfter)} after. Your limit is ${limitTxt}.`}>
+                  <div class="ba-rows" role="img" aria-label={carriedEv ? `${fix.sell} was ${pct(beforeV)} of the treasury before the sale; the fix planned ${pct(fix.readingAfter)} after it, and the check after it found ${pct(line.reading.value)}. Your limit is ${limitTxt}.` : `${fix.sell} is ${pct(beforeV)} of the treasury now and ${pct(fix.readingAfter)} after. Your limit is ${limitTxt}.`}>
                     <span></span><svg viewBox="0 0 {baw} 16" width={baw} height="16" aria-hidden="true"><text x={bx(line.threshold)} y="12" class="tb" text-anchor="middle">Your limit {limitTxt}</text></svg><span></span>
                     <!-- once carried out: the reading the fix was sized from, the share it planned, and what the check after it measured -->
                     {#each (carriedEv ? [['Before the sale', beforeV ?? line.reading.value], ['The plan', fix.readingAfter ?? line.reading.value], ['After the sale', line.reading.value]] : [['Now', beforeV ?? line.reading.value], ['After the sale', fix.readingAfter ?? line.reading.value]]) as row (row[0])}

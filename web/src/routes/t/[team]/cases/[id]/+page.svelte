@@ -71,7 +71,7 @@
   const limitTxt = $derived(line ? pct(line.threshold, 0) : '');
   const verdict = $derived.by(() => {
     if (run.loading) return ' ';
-    if (run.error || !r) return run.error || 'This problem could not be read.';
+    if (run.error || !r) return run.error || 'Mandate could not load this problem just now. Try again in a minute.';
     if (closedFixed && line) return `This problem is fixed. ${sym ?? 'The token'} is now ${pct(line.reading?.value)} of your treasury, within your ${limitTxt} limit.`;
     if (carried) return `Your team carried out the fix at ${hhmm(carried.at)} UTC. Mandate checks the rule again within the hour.`;
     return ({
