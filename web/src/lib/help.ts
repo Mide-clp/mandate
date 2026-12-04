@@ -2,10 +2,26 @@
    the designer's checks map). One plain sentence per label, what it means for you, and the glossary word where one
    exists. Keys are the label exactly as shown; a key with * matches live figures ("Now *" matches "Now 52.0%").
    A label with no key gets no mark. Page keys override common keys. Do not edit by hand: re-port from help.js.
-   292 sentences, 18 glossary words. */
+   316 sentences, 22 glossary words. */
 export type HelpItem = { say: string; term?: string };
 export const helpUi = {"about":"What this means:","glossary":"In the glossary:"} as const;
 export const glossary: { term: string; def: string }[] = [
+ {
+  "term": "Check-up",
+  "def": "A one-off report on any Squads or wallet: signing setup, money, runway and two market days. Public, no sign-in."
+ },
+ {
+  "term": "Signing setup",
+  "def": "How your Squads is set to approve: signatures needed, spare signers, time lock and who can change the signers."
+ },
+ {
+  "term": "Time lock",
+  "def": "A wait between the last signature and the money moving, so a bad approval can be cancelled in time."
+ },
+ {
+  "term": "Solana security standard",
+  "def": "The Solana Operational Security Standard: published guidance on how many signatures a Squads of each size needs."
+ },
  {
   "term": "Rule",
   "def": "One sentence your team agreed, with a limit, such as \"No single token is more than 40% of the treasury.\""
@@ -16,15 +32,15 @@ export const glossary: { term: string; def: string }[] = [
  },
  {
   "term": "Holds, Broken, Could not check",
-  "def": "What the last hourly check found for a rule. Broken means outside its limit; Could not check always says why."
+  "def": "What the last hourly check found for a rule. Broken means outside its limit on 3 checks in a row; Could not check always says why."
  },
  {
   "term": "Problem",
-  "def": "A rule outside its limit on 3 checks in a row. It goes Found, Looked into, Fix waiting, Signed, Back within limit."
+  "def": "A broken rule Mandate is dealing with. It goes Found, Looked into, Fix waiting, Signed, Back within limit."
  },
  {
   "term": "Fix to sign",
-  "def": "A proposal the agent posted in your Squads treasury. Your signers sign it in Squads, not in Mandate."
+  "def": "A fix the agent proposed in your Squads. Your signers approve or reject it in Squads, not in Mandate."
  },
  {
   "term": "Signature",
@@ -36,7 +52,7 @@ export const glossary: { term: string; def: string }[] = [
  },
  {
   "term": "Squads",
-  "def": "The shared wallet your team already uses. Your treasury lives there, and signing happens there."
+  "def": "The shared account your team already uses. Your treasury lives there, and signing happens there."
  },
  {
   "term": "Treasury",
@@ -52,7 +68,7 @@ export const glossary: { term: string; def: string }[] = [
  },
  {
   "term": "The agent",
-  "def": "The AI that looks into a problem and writes a fix. It can propose; it can never sign or move money."
+  "def": "The part of Mandate that looks into a problem and proposes a fix. It can never sign or move money."
  },
  {
   "term": "Closer look",
@@ -60,7 +76,7 @@ export const glossary: { term: string; def: string }[] = [
  },
  {
   "term": "Safety checks",
-  "def": "Four checks Mandate runs just before posting a fix: the problem is still there, prices agree, it is within your limits, and it does exactly what it says."
+  "def": "Four checks Mandate runs just before proposing a fix: the problem is still there, prices agree, it is within your limits, and it does exactly what it says."
  },
  {
   "term": "Track record",
@@ -72,7 +88,7 @@ export const glossary: { term: string; def: string }[] = [
  },
  {
   "term": "Practice run",
-  "def": "A past market, run again on CoinGecko prices, to see what the agent would have chosen. Not your money."
+  "def": "A past market, put through the agent again on CoinGecko prices, to see what it would have chosen. Not your money."
  },
  {
   "term": "Stop everything",
@@ -142,7 +158,7 @@ export const help: Record<string, HelpItem> = {
   "term": "Fix to sign"
  },
  "Who can sign": {
-  "say": "The people who can approve fixes in your Squads treasury, and the agent. Mandate only ever proposes; a person approves.",
+  "say": "The people who can approve fixes in your Squads treasury, and the agent, which can only propose.",
   "term": "2 of 3"
  },
  "Signatures": {
@@ -312,41 +328,33 @@ export const help: Record<string, HelpItem> = {
 };
 export const helpPages: Record<string, Record<string, HelpItem>> = {
  "index": {
+  "Squads or wallet address": {
+   "say": "The public address of your Squads, its treasury, or any wallet. Mandate reads it; it never needs a key.",
+   "term": "Squads"
+  },
+  "A sample check-up: *": {
+   "say": "A finished check-up of the example team, so you can see the answer before pasting your own.",
+   "term": "Check-up"
+  },
+  "Needs work": {
+   "say": "This part falls short of the standard or of what Mandate suggests. Open it to see why.",
+   "term": "Check-up"
+  },
+  "Good": {
+   "say": "This part meets the standard or what Mandate suggests.",
+   "term": "Check-up"
+  },
+  "2 market days": {
+   "say": "Two named bad days in the market, put through the holdings at the check-up.",
+   "term": "Check-up"
+  },
+  "After the check-up: Watch this for us": {
+   "say": "What happens if you ask Mandate to keep checking: sign in, choose rules, add the agent's key.",
+   "term": "Rule"
+  },
   "What the agent can and cannot do": {
    "say": "The agent can read and propose. It can never sign, move money or change your rules.",
    "term": "The agent"
-  },
-  "Connect your Squads in 4 steps": {
-   "say": "What setting up takes: sign in, pick your Squads, choose rules, add the agent as a proposer.",
-   "term": "Squads"
-  },
-  "Stage * of 5: *": {
-   "say": "Where this example problem stands among the five stages, from Found to Back within limit.",
-   "term": "Problem"
-  },
-  "The agent could": {
-   "say": "What the agent did in this example.",
-   "term": "The agent"
-  },
-  "It could not": {
-   "say": "What the agent is never able to do, in this example or ever.",
-   "term": "The agent"
-  },
-  "Prices and pools": {
-   "say": "Read from CoinGecko: prices, and how much can be sold before the price moves.",
-   "term": "Market depth"
-  },
-  "Treasury and signatures": {
-   "say": "Read from Solana: what your Squads holds and who has signed.",
-   "term": "Treasury"
-  },
-  "Fixes to sign": {
-   "say": "The agent may post a fix in Squads. Only your signers can sign it.",
-   "term": "Fix to sign"
-  },
-  "Done *": {
-   "say": "The fix was carried out in Squads at this time.",
-   "term": "Fix to sign"
   },
   "Can": {
    "say": "The agent is allowed to do this.",
@@ -355,6 +363,115 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
   "Never": {
    "say": "The agent can never do this, whatever it writes.",
    "term": "The agent"
+  }
+ },
+ "checkup": {
+  "The check-up in four lines": {
+   "say": "Each part graded on its own. Select a line to jump to why.",
+   "term": "Check-up"
+  },
+  "Needs work": {
+   "say": "This part falls short of the standard or of what Mandate suggests.",
+   "term": "Check-up"
+  },
+  "Good": {
+   "say": "This part meets the standard or what Mandate suggests.",
+   "term": "Check-up"
+  },
+  "Not graded": {
+   "say": "A plain wallet has one key, so there is no signing setup to grade.",
+   "term": "Signing setup"
+  },
+  "Not shown": {
+   "say": "Solana does not show this, so Mandate cannot grade it. Ask your signers.",
+   "term": "Signing setup"
+  },
+  "2 market days": {
+   "say": "Two named bad days in the market, put through the holdings at the check-up."
+  },
+  "Ready to propose": {
+   "say": "Sized and ready. The agent proposes it in your Squads once you add its key.",
+   "term": "Fix to sign"
+  },
+  "You make it yourself": {
+   "say": "Mandate proposes fixes only into a Squads. In a plain wallet you make the sale.",
+   "term": "Squads"
+  },
+  "Signing setup": {
+   "say": "Whether one or two stolen keys could empty this treasury, against the Solana security standard.",
+   "term": "Signing setup"
+  },
+  "What to change in Squads": {
+   "say": "Steps your signers take in Squads to meet the standard. Mandate never proposes them.",
+   "term": "Signing setup"
+  },
+  "Money": {
+   "say": "How much rests on one token, and how hard it would be to sell.",
+   "term": "Market depth"
+  },
+  "Share of the treasury": {
+   "say": "Each token's value as a part of the whole treasury.",
+   "term": "Treasury"
+  },
+  "Share of the wallet": {
+   "say": "Each token's value as a part of the whole wallet."
+  },
+  "Days to sell": {
+   "say": "How long selling all of it would take without being more than a tenth of a day's trading.",
+   "term": "Market depth"
+  },
+  "Runway": {
+   "say": "How many months the stablecoins would pay for spending at the recent rate.",
+   "term": "Stablecoin"
+  },
+  "Monthly spending": {
+   "say": "What left over the last 90 days, apart from swaps, divided by 3."
+  },
+  "If this day happened again": {
+   "say": "What these holdings would have lost on two of the worst days the market has had."
+  },
+  "Would have lost, with these holdings": {
+   "say": "The loss from 00:00 UTC to each token's lowest hourly price that day."
+  },
+  "That day": {
+   "say": "How far each token fell that day, from 00:00 UTC to its lowest hourly price."
+  },
+  "What it fixes": {
+   "say": "The part of the check-up this sale brings back inside the suggested limit.",
+   "term": "Limit"
+  },
+  "To have it proposed": {
+   "say": "What has to happen before the agent can put this fix in your Squads.",
+   "term": "Fix to sign"
+  },
+  "What Mandate is doing": {
+   "say": "The reads behind the check-up, in order. Each part appears when its reads are done."
+  }
+ },
+ "watch": {
+  "Outside its limit": {
+   "say": "The reading now is on the wrong side of the limit. It is broken after 3 checks in a row.",
+   "term": "Limit"
+  },
+  "Holds": {
+   "say": "The reading now is inside the limit.",
+   "term": "Holds, Broken, Could not check"
+  },
+  "Could not check": {
+   "say": "Mandate cannot get the figures for this rule yet, and says so on every check.",
+   "term": "Holds, Broken, Could not check"
+  },
+  "Rules": {
+   "say": "The rules Mandate now checks every hour.",
+   "term": "Rule"
+  },
+  "Outside its limit now": {
+   "say": "Rules whose reading is outside the limit already. Three checks in a row make them broken.",
+   "term": "Limit"
+  },
+  "Fixes": {
+   "say": "Where the agent's fixes go: into your Squads, for your signers to approve or reject.",
+   "term": "Fix to sign"
   }
  },
  "mandate": {
@@ -863,7 +980,7 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "term": "The agent"
   },
   "May do": {
-   "say": "What Squads lets the agent's key do. Whatever Squads allows, Mandate only ever proposes with it.",
+   "say": "What Squads lets the agent's key do: propose only.",
    "term": "The agent"
   },
   "Read": {
@@ -993,6 +1110,9 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
   }
  },
  "account": {
+  "Sessions": {
+   "say": "Browsers where this wallet is signed in now. Sign out any you do not know."
+  },
   "Wallet": {
    "say": "The wallet you signed in with. Mandate never holds your keys."
   },
@@ -1117,14 +1237,19 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
   }
  },
  "guide": {
-  "Part": {
-   "say": "One of the nine parts of Mandate as you meet it."
+  "The check-up: what it reads": {
+   "say": "The four parts of a check-up and where each figure comes from.",
+   "term": "Check-up"
   },
-  "Kind": {
-   "say": "What sort of part it is; each kind has one shape in the drawing."
+  "What it reads": {
+   "say": "The figures behind this part."
   },
-  "What it does for you": {
-   "say": "The part in one sentence, from your side."
+  "From": {
+   "say": "Solana for anything on your account; CoinGecko for prices and pools."
+  },
+  "After Watch this for us: when a rule breaks": {
+   "say": "The five stages a problem goes through, from Found to Back within limit.",
+   "term": "Problem"
   },
   "Act": {
    "say": "Something that can happen to your treasury."
@@ -1137,24 +1262,12 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "say": "Whether your team can do it.",
    "term": "Signature"
   },
-  "Every part": {
-   "say": "All nine parts of the drawing, in one list."
-  },
   "What Mandate never does without you": {
    "say": "The acts only your team can do.",
    "term": "Signature"
   },
   "Where the data comes from": {
-   "say": "Solana for your treasury and signers; CoinGecko for prices, trading and holders."
-  },
-  "Words you will see": {
-   "say": "The few words the app uses, in plain terms."
-  },
-  "Where to start": {
-   "say": "The first screen to open."
-  },
-  "Parts list": {
-   "say": "The parts of the drawing and their kinds."
+   "say": "Solana for your treasury and signers; CoinGecko for prices, pools and history."
   }
  }
 };

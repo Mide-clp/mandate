@@ -6,7 +6,10 @@
 export const HELP_REPLACED: Record<string, string> = {
   // "today" is off the term list (and wrong on sample data): the spend and the timeline say since 00:00 UTC
   'mandate:What Mandate did': 'Everything the agent checked, wrote or proposed since 00:00 UTC, newest first.',
-  'controls:Spent since 00:00 UTC': "What the agent's AI work has cost since 00:00 UTC, against your daily limit. It starts again from $0 at 00:00 UTC."
+  'controls:Spent since 00:00 UTC': "What the agent's AI work has cost since 00:00 UTC, against your daily limit. It starts again from $0 at 00:00 UTC.",
+  // operator rule (34dabb7): never claim the key is allowed to propose only; Mandate only ever proposes
+  'Who can sign': 'The people who can approve fixes in your Squads treasury, and the agent. Mandate only ever proposes; a person approves.',
+  'controls:May do': "What Squads lets the agent's key do. Whatever Squads allows, Mandate only ever proposes with it."
 };
 
 /** Words in the designer's copy that the screens now say differently, applied to every help sentence in order:

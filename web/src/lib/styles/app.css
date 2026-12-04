@@ -212,7 +212,7 @@ kbd { font: 500 11px var(--f-form); background: var(--stock-deep); color: var(--
 .stampmark b { padding: 3px 10px; font-weight: 600; letter-spacing: 0; text-transform: none; display: inline-flex; align-items: center; gap: 6px; }
 .stampmark b:not(:has(svg))::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .stampmark b svg { width: 14px; height: 14px; }
-.stampmark span { padding: 3px 10px 3px 0; font-weight: 500; opacity: 0.85; }
+.stampmark > span { padding: 3px 10px 3px 0; font-weight: 500; opacity: 0.85; }
 .stampmark.ink { background: var(--stock-deep); color: var(--ink); }
 .stampmark.pen { background: var(--pen-tint); color: var(--pen); }
 .stampmark.warn { background: var(--warn-tint); color: var(--warn); }

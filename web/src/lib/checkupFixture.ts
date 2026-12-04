@@ -1,9 +1,10 @@
 // Dev only (?fixture=<state> on a check-up page): the designer's sample check-up (prototype data.js, MD.checkup) in
 // the core's report shape, so every state can be drawn before the core's routes land. Made-up addresses; never in the
 // built app (checkup.ts imports it only under import.meta.env.DEV).
-// States: squads (default), wallet, partial, loading, failed, notfound.
+// States: squads (default), wallet, partial, loading (or at0 to at4), failed, notfound, shared, limit.
 import type { CheckupView, Figure, Report } from './checkup';
 import type { FactFull } from './types';
+import { ApiError } from './api';
 
 const F = (value: number, unit: string, ...ids: number[]): Figure => ({ value, unit, display: '', fact_ids: ids });
 const SQ = 'Sqd8SampLeSquadsAddressNotReaLxxxxxxxxx4mNo';
@@ -104,6 +105,7 @@ const state = () => (typeof location === 'undefined' ? 'squads' : new URLSearchP
 let started = 0;
 
 export function start(_address: string) {
+  if (state() === 'limit') throw new ApiError(429, 'checkup_limit', 'You have started 10 check-ups in the last hour. You can start another after 15:04 UTC. The check-ups you started still open from their links.');
   started = Date.now();
   return { id: 'fx' + state(), status: 'working' };
 }

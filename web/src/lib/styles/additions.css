@@ -50,3 +50,7 @@
   body[data-screen='proposal'] .holes { gap: 20px !important; }
   body[data-screen='proposal'] .safe { height: 44px !important; }
 }
+/* a pill's own help word in a card's bar keeps the pill's size (the bar's icon-button rule is for close and tools) */
+.bar .stampmark button { width: auto; height: auto; display: inline; border-radius: 0; }
+.bar .stampmark button:hover { background: none; }
+.bar > .stampmark:last-child { margin-right: 10px; }

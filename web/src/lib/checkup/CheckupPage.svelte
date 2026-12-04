@@ -233,7 +233,7 @@
     {#if err}
       {#if err.kind === 'limit' || err.kind === 'notfound'}
         <div class="below"><section class="sheet"><div class="bar"><span>{err.kind === 'limit' ? 'Why there is a limit' : 'What Mandate tried'}</span></div>
-          <div class="pad"><p class="say">{err.kind === 'limit' ? 'The limit keeps the free check-up running for everyone. Check-ups you already ran, and shared links, still open.' : 'Mandate read the address on Solana. It is a plain address with no tokens, and no Squads points at it. A Squads address and its treasury address both work; either one finds the other.'}</p></div></section></div>
+          <div class="pad"><p class="say">{err.kind === 'limit' ? 'The limit keeps the free check-up running for everyone.' : 'Mandate read the address on Solana. It is a plain address with no tokens, and no Squads points at it. A Squads address and its treasury address both work; either one finds the other.'}</p></div></section></div>
       {/if}
     {:else}
       <div class="meta">
@@ -328,7 +328,7 @@
                 <div class="labs">{#each bar.hs as h (h.sym)}<span class:tiny={h.p < 10} style="flex:{h.over > 0 ? `0 0 calc(${h.p}% - 3px)` : `1 1 ${h.p}%`}"><b>{h.sym}</b>{h.p.toFixed(1)}%</span>{/each}</div>
               </div>
             {/if}
-            <table class="tbl tok"><thead><tr><th>Token <Help label="Token" /></th><th class="num">Value</th><th class="num">Share of the {holder} <Help label="Share of the {holder}" /></th>{#if daysCol}<th class="num hide-p">Days to sell <Help label="Days to sell" /></th>{/if}<th class="hide-p">Note</th></tr></thead>
+            <table class="tbl tok"><thead><tr><th>Token</th><th class="num">Value</th><th class="num">Share of the {holder} <Help label="Share of the {holder}" /></th>{#if daysCol}<th class="num hide-p">Days to sell <Help label="Days to sell" /></th>{/if}<th class="hide-p">Note</th></tr></thead>
               <tbody>
                 {#each m.holdings as h (h.mint)}
                   <tr><td><b>{h.symbol}</b></td><td class="num">{#if h.value == null}<span class="faint">Not known</span>{:else}<Fig id={fid(h.value)} text={usd(h.value.value)} />{/if}</td><td class="num">{#if h.share}<Fig id={fid(h.share)} text={fv(h.share)} />{/if}</td>{#if daysCol}<td class="num hide-p">{#if h.days_to_sell?.value != null}{sellDays(h.days_to_sell)}{:else}<span class="faint">Could not check</span>{/if}</td>{/if}<td class="hide-p muted">{note(h)}</td></tr>
@@ -447,7 +447,7 @@
   .meta .shared { color: var(--accent-ink); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
   .meta :global(svg) { width: 14px; height: 14px; vertical-align: -2px; }
   .said { font-size: 13px; color: var(--accent-ink); margin: -8px 0 var(--s3); }
-  .pad { padding: 4px 18px 18px; }
+  .pad { padding: 14px 18px 18px; }
   .part { scroll-margin-top: calc(var(--top, 56px) + 16px); }
   .part .bar { display: flex; align-items: center; gap: 12px; }
   .part .bar > span:first-child { flex: 1; }
