@@ -108,8 +108,8 @@ func TestNoPlan(t *testing.T) {
 		{"thin pool", func(in *Input) { in.Pool.DepthUSD = 4000 }, "the largest sale allowed (2% of what the pool holds) is $80, under the smallest sale worth proposing, $100."},
 		{"no volume", func(in *Input) { in.Pool.Volume24hUSD = 0 }, "the largest sale allowed (10% of a day's trading) is $0, under the smallest sale worth proposing, $100."},
 		{"no proposal cap", func(in *Input) { in.Caps.MaxUSD = 0 }, "the largest sale allowed (your limit for one fix) is $0, under the smallest sale worth proposing, $100."},
-		{"inside", func(in *Input) { in.Threshold = 0.6 }, "the rule is inside its limit, so no sale is needed."},
-		{"other measure", func(in *Input) { in.Metric = "days_to_exit" }, "sales are sized only for \"Runway\" and \"No token too big\", and \"Can sell within a week\" has no sale that brings it back inside its limit."},
+		{"inside", func(in *Input) { in.Threshold = 0.6 }, "the rule is within its limit, so no sale is needed."},
+		{"other measure", func(in *Input) { in.Metric = "days_to_exit" }, "sales are sized only for \"Runway\" and \"No token too big\", and \"Can sell within a week\" has no sale that brings it back within its limit."},
 	}
 	for _, c := range cases {
 		in := orbtInput()

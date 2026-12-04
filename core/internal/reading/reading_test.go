@@ -183,7 +183,7 @@ func TestHoursAndAtLimit(t *testing.T) {
 	}
 	v := 0.39999570024070474
 	r := Build(Input{Metric: "largest_position_share", Op: "lte", Threshold: 0.4, Unit: "share", Value: &v, Subject: "JUP", State: "holding"})
-	if r.Words.Gap != "At the limit: 40.0%, your limit is 40%" {
+	if r.Words.Gap != "Right at your limit: 40.0%, and your limit is 40%" {
 		t.Errorf("gap at the limit reads %q", r.Words.Gap)
 	}
 	if r.Words.Line != "JUP was 40.0% of the treasury, at the 40% limit." {

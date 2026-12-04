@@ -43,7 +43,7 @@ func TestCompute(t *testing.T) {
 	if err != nil || g.Status != Graded || !*g.InsideLimit || *g.TokenChangePct > -12.4 || *g.TokenChangePct < -12.6 {
 		t.Fatalf("graded: %+v %v", g, err)
 	}
-	if g.Sentence != `After 7 days "No token too big" read 38%, back inside its limit, and ORBT fell 12.5% since the agent's note.` {
+	if g.Sentence != `After 7 days "No token too big" read 38%, back within its limit, and ORBT fell 12.5% since the agent's note.` {
 		t.Errorf("sentence %q", g.Sentence)
 	}
 	g, err = Compute(memo(), 30, Inputs{prices, readings}, written.AddDate(0, 0, 30))

@@ -74,7 +74,7 @@ export const STEPS: { id: string; name: string; mark?: string; says: string; cou
   { id: 'proposed', name: 'The agent proposes the fix', mark: 'Fix waiting', says: 'The agent put the fix in Squads. Mandate only ever proposes; a person approves in Squads.', could: ['Propose one fix in Squads'], couldnt: ['Sign it', 'Move any money'], see: 'proposal' },
   { id: 'signed', name: 'Signed', mark: 'Signed', says: 'Enough signers approved in Squads, each with their own wallet.', could: ['Read the signatures from Solana'], couldnt: ['Sign', 'Hurry a signer'], see: 'proposal' },
   { id: 'executed', name: 'Carried out', says: 'A signer carried out the fix in Squads. The sale went through.', could: ['Read the result from Solana'], couldnt: ['Carry it out itself'], see: 'proposal' },
-  { id: 'checked_again', name: 'Back within limit', mark: 'Back within limit', says: 'The next check tested the rule again. It is inside its limit, so the problem is closed.', could: ['Check the rule again'], couldnt: ['Judge its own fix'], see: 'home' }
+  { id: 'checked_again', name: 'Back within limit', mark: 'Back within limit', says: 'The next check tested the rule again. It is back within its limit, so the problem is closed.', could: ['Check the rule again'], couldnt: ['Judge its own fix'], see: 'home' }
 ];
 
 /** A rule's state as a Word kind: Holds, Broken, Could not check, or outside but not yet broken. */

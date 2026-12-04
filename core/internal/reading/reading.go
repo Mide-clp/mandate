@@ -443,7 +443,8 @@ func Build(in Input) Reading {
 			r.GapPct = &g
 			r.Words.Gap = fmt.Sprintf("%s, your %s is %s", Display(v, unit), barNoun(in.Op), Value(in.Threshold, unit))
 			if AtLimit(v, in.Threshold, unit) {
-				r.Words.Gap = "At the limit: " + r.Words.Gap
+				// within the limit (at most and at least include it), said as the web's atLimit says it
+				r.Words.Gap = fmt.Sprintf("Right at your %s: %s, and your %s is %s", barNoun(in.Op), Display(v, unit), barNoun(in.Op), Value(in.Threshold, unit))
 			}
 		}
 	}

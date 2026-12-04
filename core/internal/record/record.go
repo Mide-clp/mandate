@@ -143,7 +143,7 @@ func Compute(m Memo, horizon int, in Inputs, now time.Time) (Grade, error) {
 	if unit == "" {
 		unit = reading.MetricUnit(m.Metric, "")
 	}
-	where := "back inside its limit"
+	where := "back within its limit"
 	if !inside {
 		where = "still outside its limit"
 	}

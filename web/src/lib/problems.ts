@@ -32,7 +32,7 @@ export const STAGE_SAY = [
   "Mandate looked at the token's price, how easily it can be sold and who holds it. It also tested whether doing nothing would be better.",
   'Mandate proposed a fix. It waits in Squads for your signers to approve or reject.',
   'Your signers approved the fix in Squads and carried it out.',
-  'The next check found the rule inside its limit.'
+  'The next check found the rule back within its limit.'
 ];
 
 type Pill = { kind: '' | 'warn' | 'ok' | 'pen' | 'ink'; icon: GlyphName; text: string; short?: string; how: string };

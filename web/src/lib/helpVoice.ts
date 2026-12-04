@@ -196,7 +196,9 @@ export const HELP_WORDS: [RegExp, string][] = [
   [/\bstored answers?\b/g, 'what the source said'],
   [/\ba stored source\b/g, 'a source Mandate kept'],
   [/\bclaims\b/g, 'findings'],
-  [/\bclaim\b/g, 'finding']
+  [/\bclaim\b/g, 'finding'],
+  // bug 7: one phrase for a reading on the right side of its limit, "within"
+  [/\binside (its|the|your)\b/g, 'within $1']
 ];
 
 /** Glossary entries replaced, keyed by the term in help.ts. null removes the entry. */

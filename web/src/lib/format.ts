@@ -128,6 +128,6 @@ export const hoursOf = (days: number): string | null => {
   return h === 1 ? 'about 1 hour' : `about ${h} hours`;
 };
 
-/** A reading exactly at its limit (it prints the same as the limit): "At the limit: 40.0%, your limit is 40%",
+/** A reading exactly at its limit (it prints the same as the limit): "Right at your limit: 40.0%, and your limit is 40%",
  *  never "0.0% ... to spare" (cross-check finding 9; the prototype's spare). */
 export const atLimit = (now: string, limit: string) => `Right at your limit: ${now}, and your limit is ${limit}`;

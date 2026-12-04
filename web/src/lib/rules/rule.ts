@@ -60,7 +60,7 @@ export function status(l: Line): { cls: 'br' | 'wn' | 'ok'; icon: 'alert' | 'gap
 
 /** Room left, with its base: "6.0% of the treasury to spare" for a share of the treasury, "1.8 points to spare" for any
  *  other percentage (a share of supply, a price gap), "2.4 months to spare" otherwise (review 1, row 21). Given the
- *  reading and the limit, one that prints the same as its limit reads "At the limit: 40.0%, your limit is 40%". */
+ *  reading and the limit, one that prints the same as its limit reads "Right at your limit: 40.0%, and your limit is 40%". */
 export function spareText(l: Pick<Line, 'unit' | 'sentence'>, spare: number, now?: number, limit?: number) {
   // a reading that prints the same as its limit is at the limit, never "0.0% ... to spare" (cross-check finding 9)
   if (now != null && limit != null && fmtv(l, now) === fmtv(l, limit)) return atLimit(fmtv(l, now), fmtv(l, limit, false, 'limit'));

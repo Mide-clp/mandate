@@ -134,7 +134,7 @@ func TestGradeWaitsForAPriceThenGrades(t *testing.T) {
 		x.ReadingThen == nil || *x.ReadingThen != 0.35 || len(x.FactIDs) != 2 || x.GradedAt == nil {
 		t.Fatalf("graded: %+v", x)
 	}
-	if !strings.Contains(x.Sentence, "back inside its limit") || !strings.Contains(x.Sentence, "fell 20") {
+	if !strings.Contains(x.Sentence, "back within its limit") || !strings.Contains(x.Sentence, "fell 20") {
 		t.Fatalf("sentence: %s", x.Sentence)
 	}
 	if gs[1].Status != "due" {

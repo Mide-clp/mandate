@@ -39,8 +39,8 @@
         {"method": "POST", "path": "/internal/runs/1/claims", "status": 200, "at": "2026-12-03T10:18:21.480Z",
          "request": {"session_id": 1, "team_id": 1, "claims": [
            {"text": "JUP is {fact:327} of the treasury, and {rule} allows 40%.", "kind": "context", "supports": true, "fact_ids": [327], "as_of": "2026-12-03T10:18:21Z"},
-           {"text": "It read {fact:107}, {fact:217} and {fact:327} on three checks in a row, so the share is not coming back under the limit on its own.", "kind": "flow", "supports": true, "fact_ids": [107, 217, 327], "as_of": "2026-12-03T10:18:21Z"},
-           {"text": "Whole sectors moved about {fact:337} in 24 hours, so JUP's price will fall back within days and bring the share under the limit without a sale.", "kind": "price", "supports": false, "fact_ids": [337], "as_of": "2026-12-03T10:18:21Z"}]},
+           {"text": "It read {fact:107}, {fact:217} and {fact:327} on three checks in a row, so the share is not coming back within the limit on its own.", "kind": "flow", "supports": true, "fact_ids": [107, 217, 327], "as_of": "2026-12-03T10:18:21Z"},
+           {"text": "Whole sectors moved about {fact:337} in 24 hours, so JUP's price will fall back within days and bring the share back within the limit without a sale.", "kind": "price", "supports": false, "fact_ids": [337], "as_of": "2026-12-03T10:18:21Z"}]},
          "response": {"dropped": 0, "kept": [101, 102, 103]}},
         {"method": "POST", "path": "/internal/costs", "status": 200, "at": "2026-12-03T10:18:21.482Z",
          "request": {"run_id": 1, "session_id": 1, "role": "market", "model": "gemini-3.1-flash-lite", "tokens_in": 6120, "tokens_out": 540, "usd": 0.0021, "team_id": 1},
@@ -69,12 +69,12 @@
       "104": [
         {"method": "POST", "path": "/internal/runs/1/memo", "status": 200, "at": "2026-12-03T10:19:46.240Z",
          "request": {"team_id": 1, "memo": {"decision": "propose", "plan_id": 1,
-           "headline": "Sell some JUP for USDC, enough to bring it back under 40% of the treasury.",
+           "headline": "Sell some JUP for USDC, enough to bring it back within its 40% limit.",
            "paragraphs": [
              {"n": 1, "heading": "What broke", "text": "JUP is {fact:327} of the treasury. {rule} allows 40%. It read above the limit on 3 checks in a row, at 04:53, 05:53 and 06:53 UTC.", "fact_ids": [327, 107, 217]},
              {"n": 2, "heading": "Why it matters", "text": "JUP is worth {fact:238} of a treasury worth {fact:240}. The 10 largest holders own {fact:364} of all JUP, so a fall in its price would hit the treasury hard.", "fact_ids": [238, 240, 364]},
              {"n": 3, "heading": "What argues against", "text": "The argument for waiting was that JUP's price would fall back on its own. No figure supports that, so it was dropped. The deepest pool holds {fact:342} and trades {fact:343} a day; the sale stays under 2% of that depth.", "fact_ids": [342, 343]},
-             {"n": 4, "heading": "The fix", "text": "Sell the smallest amount of JUP that brings it back inside the limit, for USDC, in one swap. If nobody signs, nothing moves and {rule} stays broken.", "fact_ids": []}],
+             {"n": 4, "heading": "The fix", "text": "Sell the smallest amount of JUP that brings it back within the limit, for USDC, in one swap. If nobody signs, nothing moves and {rule} stays broken.", "fact_ids": []}],
            "could_not_support": ["JUP's price will fall back within days."], "gaps": []}},
          "response": {"ok": true, "status": "done"}},
         {"method": "POST", "path": "/internal/costs", "status": 200, "at": "2026-12-03T10:19:46.244Z",
@@ -98,7 +98,7 @@
     "built_at": "2026-12-03T06:56:20Z",
     "checked_at": "2026-12-03T06:56:40Z",
     "proposed_at": "2026-12-03T06:57:05Z",
-    "reason": "{rule} is broken: JUP is {share} of the treasury and the limit is {limit}. This sale brings it back inside.",
+    "reason": "{rule} is broken: JUP is {share} of the treasury and the limit is {limit}. This sale brings it back within the limit.",
     "if_nobody_signs": "If nobody signs, nothing moves. {rule} stays broken, and Mandate reports it at every hourly check until the fix expires.",
     "checks": [
       {"step": "inner_inspection", "sentence": "The swap sells only JUP from the treasury, and the USDC comes back to it. Nothing else moves."},
@@ -139,7 +139,7 @@
      "says": "The Note writer wrote a short note from what survived. Every one of its {figures} numbers matches a number Mandate kept.",
      "could": ["Explain the problem in plain words"], "couldnt": ["Print a number with no source"]},
     {"id": "sized", "title": "Fix sized", "stage": "Looked into", "screen": "problem",
-     "says": "Mandate worked out the sales, including doing nothing. The agent chose the smallest that gets back under {limit}: {fix}",
+     "says": "Mandate worked out the sales, including doing nothing. The agent chose the smallest that brings it back within {limit}: {fix}",
      "could": ["Pick a size, or propose nothing"], "couldnt": ["Sell more than the caps allow"]},
     {"id": "checked", "title": "Safety checks", "stage": "Looked into", "screen": "fix",
      "says": "Before proposing, Mandate read everything again: still over the limit, prices agree, inside the caps, and the swap does only what it says. All 4 passed.",

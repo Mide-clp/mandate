@@ -250,7 +250,7 @@ func Size(in Input) Result {
 	switch in.Metric {
 	case "largest_position_share", "runway_months":
 	default:
-		return no(fmt.Sprintf("sales are sized only for \"Runway\" and \"No token too big\", and %s has no sale that brings it back inside its limit.", reading.Quoted(in.Metric)))
+		return no(fmt.Sprintf("sales are sized only for \"Runway\" and \"No token too big\", and %s has no sale that brings it back within its limit.", reading.Quoted(in.Metric)))
 	}
 	switch {
 	case in.Sell.PriceUSD <= 0 || in.Buy.PriceUSD <= 0:
@@ -263,7 +263,7 @@ func Size(in Input) Result {
 		return no("no monthly spending is set.")
 	}
 	if in.restores(in.reading()) {
-		return no("the rule is inside its limit, so no sale is needed.")
+		return no("the rule is within its limit, so no sale is needed.")
 	}
 
 	fullUSD, fixable := in.full()
@@ -306,7 +306,7 @@ func Size(in Input) Result {
 		refused := in.plan(fullUSD, 1, 1, false)
 		refused.WithinCaps = false
 		if !fixable {
-			refused.RefusedReason = fmt.Sprintf("Selling all of the %s would not bring the rule back inside its limit.", in.Sell.Symbol)
+			refused.RefusedReason = fmt.Sprintf("Selling all of the %s would not bring the rule back within its limit.", in.Sell.Symbol)
 		} else {
 			refused.RefusedReason = fmt.Sprintf("Too big: this sale is %s, and your limit for one fix is %s.", money(fullUSD), money(bind.usd))
 		}
