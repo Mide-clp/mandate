@@ -9,7 +9,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"sort"
 	"strings"
 	"time"
 
@@ -118,15 +117,6 @@ func (r *Runner) Run(ctx context.Context, team store.Team, trigger string) (Outc
 	return out, nil
 }
 
-type priced struct {
-	meta    cg.TokenMeta
-	bal     chainread.Balance
-	amtFact int64
-	aFact   int64
-	bFact   int64
-	a, b    *float64
-}
-
 func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, pol store.Policy, hasPolicy bool, checkID int64) (Outcome, error) {
 	s := r.Store
 	sc := store.Scope{TeamID: team.ID, CheckID: checkID}
@@ -175,155 +165,27 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 		return Outcome{}, fmt.Errorf("could not read the vault's balances: %w", err)
 	}
 	balHash := saveRaw(bals.Raw)
-	var mints []string
-	byMint := map[string]*priced{}
-	for _, b := range bals.Items {
-		if b.Raw == 0 {
-			continue
-		}
-		m := b.Mint
-		if b.Native || m == "" {
-			m = WSOL
-		}
-		if _, dup := byMint[m]; dup {
-			byMint[m].bal.Raw += b.Raw
-			continue
-		}
-		byMint[m] = &priced{bal: b}
-		mints = append(mints, m)
-	}
-	sort.Strings(mints)
-
-	// 3. Names, decimals and coin ids; then both prices.
-	labels := map[string]string{}
-	if len(mints) > 0 {
-		meta, err := r.CG.TokensMulti(ctx, mints)
-		if err != nil {
-			return Outcome{}, fmt.Errorf("could not read token names from CoinGecko: %w", err)
-		}
-		for _, m := range mints {
-			p := byMint[m]
-			p.meta = meta[m]
-			if p.meta.Symbol == "" {
-				p.meta.Symbol = short(m)
-			}
-			labels[m] = strings.ToUpper(p.meta.Symbol)
-		}
-	}
-	for _, m := range mints {
-		p := byMint[m]
-		amt := valuation.Amount(p.bal.Raw, p.bal.Decimals)
-		id, err := s.AddChain(ctx, sc, store.ChainFact{Name: "balance", Label: labels[m] + " balance", Subject: m, SubjectLabel: labels[m],
-			Unit: "tokens", Value: &amt, Slot: bals.Slot, At: bals.ReadAt, ResponseHash: balHash, JSONPath: "balances[" + m + "]"})
-		if err != nil {
-			return Outcome{}, err
-		}
-		p.amtFact = id
-	}
-	if len(mints) > 0 {
-		a, errA := r.CG.OnchainTokenPrice(ctx, mints, labels)
-		b, errB := r.CG.SimpleTokenPrice(ctx, mints, labels)
-		if errA != nil && errB != nil {
-			return Outcome{}, fmt.Errorf("could not price the vault: %w", errA)
-		}
-		for _, m := range mints {
-			p := byMint[m]
-			if d, ok := a[m]; ok && d.Value != nil {
-				if p.aFact, err = s.AddDraft(ctx, sc, d); err != nil {
-					return Outcome{}, err
-				}
-				p.a = d.Value
-			}
-			if d, ok := b[m]; ok && d.Value != nil {
-				if p.bFact, err = s.AddDraft(ctx, sc, d); err != nil {
-					return Outcome{}, err
-				}
-				p.b = d.Value
-			}
-		}
-	}
-
-	// 4. Value the vault (F3).
-	var ins []valuation.Input
-	for _, m := range mints {
-		p := byMint[m]
-		in := valuation.Input{Mint: m, Symbol: labels[m], Raw: p.bal.Raw, Decimals: p.bal.Decimals, AmountFactID: p.amtFact}
-		if p.a != nil {
-			in.A = &valuation.Price{USD: *p.a, FactID: p.aFact}
-		}
-		if p.b != nil {
-			in.B = &valuation.Price{USD: *p.b, FactID: p.bFact}
-		}
-		ins = append(ins, in)
-	}
-	tol := r.Tolerance
-	if tol <= 0 {
-		tol = valuation.DefaultTolerance
-	}
-	v := valuation.Value(ins, tol)
 	stables := pol.StableMints
 	if !hasPolicy {
 		stables = DefaultStables
 	}
-	stable := map[string]bool{}
-	for _, m := range stables {
-		stable[m] = true
+	g := Gather{Store: s, CG: r.CG, Chain: r.Chain, Tolerance: r.Tolerance, Safety: true, History: true}
+	pr, err := g.Price(ctx, sc, bals, balHash, stables, t.Vault, now)
+	if err != nil {
+		return Outcome{}, err
 	}
-	safetyOf := map[string]safety.Result{}
-	var safeties []safety.Result
-	for _, m := range mints {
-		sr := r.safety(ctx, sc, m, labels[m], byMint[m].bal.Native)
-		safetyOf[m] = sr
-		safeties = append(safeties, sr)
-	}
-	var hs []store.SnapshotHolding
-	var mh []measures.Holding
-	partial := false
-	for _, h := range v.Holdings {
-		p := byMint[h.Mint]
-		var valFact int64
-		if h.ValueUSD != nil {
-			valFact, err = s.AddDerived(ctx, sc, store.Derived{Name: "value_usd", Label: h.Symbol + " value", Subject: h.Mint, SubjectLabel: h.Symbol,
-				Unit: "usd", Value: h.ValueUSD, Formula: "balance × price", Worked: fmt.Sprintf("%s × %s", reading.Display(h.Amount, "tokens"), money(h.PriceUSD)),
-				Parents: h.FactIDs, At: now})
-			if err != nil {
-				return Outcome{}, err
-			}
-		} else {
-			partial = true
-		}
-		if h.Flag != "ok" {
-			partial = partial || h.Flag == "unpriced"
-		}
-		ids := h.FactIDs
-		if valFact != 0 {
-			ids = append([]int64{valFact}, ids...)
-		}
-		hs = append(hs, store.SnapshotHolding{Mint: h.Mint, Symbol: h.Symbol, Name: p.meta.Name, Amount: h.Amount, Decimals: h.Decimals,
-			Stable: stable[h.Mint], PriceAFact: p.aFact, PriceBFact: p.bFact, AmountFact: p.amtFact, ValueFact: valFact,
-			PriceUSD: h.PriceUSD, ValueUSD: h.ValueUSD, Share: h.Share, Flag: h.Flag, GapPct: h.GapPct, FlagSentence: h.FlagSentence,
-			Safety: safetyView(safetyOf[h.Mint])})
-		mh = append(mh, measures.Holding{Mint: h.Mint, Symbol: h.Symbol, Amount: h.Amount, PriceUSD: h.PriceUSD, ValueUSD: h.ValueUSD,
-			Flag: h.Flag, Native: h.Mint == WSOL && p.bal.Native, FactIDs: ids})
-	}
-	var totalFact int64
-	if v.TotalUSD != nil {
-		if totalFact, err = s.AddDerived(ctx, sc, store.Derived{Name: "total_usd", Label: "Treasury total", Subject: t.Vault, SubjectLabel: "Treasury",
-			Unit: "usd", Value: v.TotalUSD, Formula: v.Formula, Worked: v.Worked, Parents: v.FactIDs, At: now}); err != nil {
-			return Outcome{}, err
-		}
-	}
+	v := pr.Vault
 	status := "ok"
-	if partial {
+	if pr.Partial {
 		status = "partial"
 	}
-	snapID, err := s.SaveSnapshot(ctx, team.ID, tr.ID, bals.Slot, now, v.TotalUSD, totalFact, v.TotalNote, status, hs)
+	snapID, err := s.SaveSnapshot(ctx, team.ID, tr.ID, bals.Slot, now, v.TotalUSD, pr.TotalFact, v.TotalNote, status, pr.Holdings)
 	if err != nil {
 		return Outcome{}, err
 	}
 
 	// 5. What the measures need beyond holdings: safety, pools, history.
-	in := measures.Inputs{Holdings: mh, StableMints: stables, Now: now, History: map[string][]measures.PricePoint{}, Safety: safeties}
+	in := measures.Inputs{Holdings: pr.Measures, StableMints: stables, Now: now, History: map[string][]measures.PricePoint{}, Safety: pr.Safety}
 	if hasPolicy && pol.MonthlyBurnUSD > 0 {
 		b := pol.MonthlyBurnUSD
 		in.MonthlyBurnUSD = &b
@@ -334,41 +196,7 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 		}
 		in.BurnFactID = id
 	}
-	for _, m := range mints {
-		p := byMint[m]
-		if !stable[m] {
-			pools, err := r.CG.TokenPools(ctx, m, labels[m])
-			if err == nil {
-				for _, pl := range pools {
-					rid, _ := s.AddDraft(ctx, sc, pl.Reserve)
-					vid, _ := s.AddDraft(ctx, sc, pl.Volume24h)
-					mp := measures.Pool{Address: pl.Address, Mint: m, FactIDs: []int64{rid, vid}}
-					if pl.Reserve.Value != nil {
-						mp.ReserveUSD = *pl.Reserve.Value
-					}
-					if pl.Volume24h.Value != nil {
-						mp.Volume24hUSD = *pl.Volume24h.Value
-					}
-					in.Pools = append(in.Pools, mp)
-				}
-			}
-		}
-		if !stable[m] && p.meta.CoinID != "" {
-			pts, err := r.CG.MarketChart(ctx, p.meta.CoinID, m, labels[m], HistoryDays)
-			if err == nil {
-				for i, pt := range pts {
-					if pt.Price.Value == nil {
-						continue
-					}
-					var id int64
-					if i == 0 || i == len(pts)-1 { // store the two ends the change is worked from
-						id, _ = s.AddDraft(ctx, sc, pt.Price)
-					}
-					in.History[m] = append(in.History[m], measures.PricePoint{At: pt.At, PriceUSD: *pt.Price.Value, FactID: id})
-				}
-			}
-		}
-	}
+	g.Markets(ctx, sc, pr, &in)
 
 	if err := s.SaveCheckInputs(ctx, checkID, in); err != nil {
 		return Outcome{}, err
@@ -446,43 +274,6 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 	}
 	_, _ = s.EmitAt(ctx, team.ID, "check_done", fmt.Sprintf("check:%d", checkID), summary(out.Lines), now)
 	return out, nil
-}
-
-// safety reads both sources for one token. Native SOL has no authorities.
-func (r *Runner) safety(ctx context.Context, sc store.Scope, mint, symbol string, native bool) safety.Result {
-	var chain safety.Chain
-	if native {
-		chain.OK = true
-	} else if m, err := r.Chain.Mint(ctx, mint); err != nil {
-		chain.Err = "Solana did not answer"
-	} else if m.Exists {
-		chain.OK = true
-		if m.MintAuthority {
-			chain.MintAuthority = strp("live")
-		}
-		if m.FreezeAuthority {
-			chain.FreezeAuthority = strp("live")
-		}
-	}
-	var g safety.CoinGecko
-	info, err := r.CG.TokenInfo(ctx, mint, symbol)
-	if err == nil && info.Found && info.MintAuthority != "unknown" && info.FreezeAuthority != "unknown" {
-		g.Found = true
-		if info.MintAuthority == "live" {
-			g.MintAuthority = strp("live")
-		}
-		if info.FreezeAuthority == "live" {
-			g.FreezeAuthority = strp("live")
-		}
-	}
-	if err == nil && info.Top10Share != nil && info.Top10Share.Value != nil {
-		v := *info.Top10Share.Value
-		g.Top10Share = &v
-		if id, err := r.Store.AddDraft(ctx, sc, *info.Top10Share); err == nil {
-			g.FactIDs = append(g.FactIDs, id)
-		}
-	}
-	return safety.Assess(mint, symbol, chain, g, 0)
 }
 
 // lineRef names a clause for messages: its stable line id, so a new policy
