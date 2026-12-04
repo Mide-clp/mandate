@@ -555,6 +555,16 @@ func TestSampleStory(t *testing.T) {
 	// only ever the broken reading or the one after the fix, and the old
 	// label is gone.
 	e.figuresAgree(so.Problem.RunID, so.Problem.Token, []string{broken, so.ShareAfter.Display})
+	// Controls counts the AI fees on the story's day, as the problem does (copy deck bug 4).
+	var ctl struct {
+		Limits struct {
+			Spent float64 `json:"spent_today_usd"`
+		} `json:"limits"`
+	}
+	e.get("/api/controls", &ctl)
+	if ctl.Limits.Spent <= 0 {
+		t.Errorf("controls: %v spent on the story's day, want the problem's AI fees", ctl.Limits.Spent)
+	}
 	// Every share the agent's findings cite is the broken reading (copy deck
 	// bug 2: the week before's readings were paired with the recording's).
 	var bad []string

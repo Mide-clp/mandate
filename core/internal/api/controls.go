@@ -115,21 +115,28 @@ func (s *Server) controls(ctx context.Context, teamID int64) (map[string]any, er
 	if _, _, err := st.Setting(ctx, teamID, "live_move_pct", &liveMovePct); err != nil {
 		return nil, err
 	}
+	// The day the spend is counted on: now, or on the sample team the
+	// story's own moment (copy deck bug 4: the problem's $0.02 on 3 December
+	// read $0.00 on Controls, counted on the real day).
+	clock := s.now()
+	if s.isSample(teamID) {
+		clock = s.Story.End()
+	}
 	var today, month float64
 	var proposalsToday, runsCounted int
 	var avg *float64
 	if err := st.Pool.QueryRow(ctx, `select
-		coalesce((select sum(usd) from mandate.ai_cost where team_id = $1 and at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'), 0)::float8,
-		coalesce((select sum(usd) from mandate.ai_cost where team_id = $1 and at >= date_trunc('month', now() at time zone 'utc') at time zone 'utc'), 0)::float8,
-		(select count(*) from mandate.proposal where team_id = $1 and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc'),
+		coalesce((select sum(usd) from mandate.ai_cost where team_id = $1 and at >= date_trunc('day', $2::timestamptz at time zone 'utc') at time zone 'utc'), 0)::float8,
+		coalesce((select sum(usd) from mandate.ai_cost where team_id = $1 and at >= date_trunc('month', $2::timestamptz at time zone 'utc') at time zone 'utc'), 0)::float8,
+		(select count(*) from mandate.proposal where team_id = $1 and created_at >= date_trunc('day', $2::timestamptz at time zone 'utc') at time zone 'utc'),
 		(select count(distinct run_id) from mandate.ai_cost where team_id = $1 and run_id is not null),
 		(select avg(t)::float8 from (select sum(usd) t from mandate.ai_cost where team_id = $1 and run_id is not null group by run_id) x)`,
-		teamID).Scan(&today, &month, &proposalsToday, &runsCounted, &avg); err != nil {
+		teamID, clock).Scan(&today, &month, &proposalsToday, &runsCounted, &avg); err != nil {
 		return nil, err
 	}
 	byRole := []map[string]any{}
 	rows, err := st.Pool.Query(ctx, `select role, sum(usd)::float8, count(*) from mandate.ai_cost where team_id = $1
-		and at >= date_trunc('month', now() at time zone 'utc') at time zone 'utc' group by role order by 2 desc`, teamID)
+		and at >= date_trunc('month', $2::timestamptz at time zone 'utc') at time zone 'utc' group by role order by 2 desc`, teamID, clock)
 	if err != nil {
 		return nil, err
 	}
@@ -146,7 +153,7 @@ func (s *Server) controls(ctx context.Context, teamID int64) (map[string]any, er
 	rows.Close()
 	byDay := []map[string]any{}
 	rows, err = st.Pool.Query(ctx, `select to_char(date_trunc('day', at at time zone 'utc'), 'YYYY-MM-DD'), sum(usd)::float8 from mandate.ai_cost
-		where team_id = $1 and at >= now() - interval '30 days' group by 1 order by 1`, teamID)
+		where team_id = $1 and at >= $2::timestamptz - interval '30 days' group by 1 order by 1`, teamID, clock)
 	if err != nil {
 		return nil, err
 	}
