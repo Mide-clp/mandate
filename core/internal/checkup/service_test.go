@@ -3,9 +3,12 @@ package checkup
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mide-clp/longtail-platform/go/db"
@@ -165,7 +168,7 @@ func TestLiveCheckupWithoutPrices(t *testing.T) {
 	if sg := r.Signing; sg == nil || sg.Grade.Grade != GradeWork || sg.Line != "1 of your 2 signers must approve before money moves." || sg.ValueKnown || sg.Retry || len(sg.Facts["limits"]) != 1 {
 		t.Fatalf("signing %+v", r.Signing)
 	}
-	if r.Money.PricesKnown || r.Money.Line != SentenceNoPrices || r.Money.Grade != GradeUnknown || r.Money.Total != nil || len(r.Money.Holdings) != 3 {
+	if r.Money.PricesKnown || r.Money.Line != SentenceNoCoinGecko || r.Money.Grade != GradeUnknown || r.Money.Total != nil || len(r.Money.Holdings) != 3 {
 		t.Fatalf("money %+v", r.Money)
 	}
 	syms := map[string]string{}
@@ -178,7 +181,7 @@ func TestLiveCheckupWithoutPrices(t *testing.T) {
 	if syms["USDC"] != "12,000" || syms["SOL"] != "2.5" {
 		t.Fatalf("amounts %v", syms)
 	}
-	if r.Runway.Known || r.Runway.Grade != GradeUnknown || r.Runway.Say != SentenceNoPrices || r.Fix.Status != "none" {
+	if r.Runway.Known || r.Runway.Grade != GradeUnknown || r.Runway.Say != SentenceNoCoinGecko || r.Runway.Retry || r.Parts[1].Retry || r.Fix.Status != "none" {
 		t.Fatalf("runway %+v fix %+v", r.Runway, r.Fix)
 	}
 	if !strings.HasPrefix(r.Verdict.Sentence, "1 of 4 parts of this Squads needs work: too few signers must approve. 2 parts could not be fully checked.") {
@@ -218,3 +221,35 @@ func TestLiveCheckupWithoutPrices(t *testing.T) {
 		t.Fatalf("empty wallet: %v", err)
 	}
 }
+
+// Why a check-up stopped: Solana's words only when Solana was asked and
+// did not answer.
+func TestFailSentence(t *testing.T) {
+	at := time.Date(2026, 12, 5, 14, 23, 0, 0, time.UTC)
+	s := &Service{Now: func() time.Time { return at }}
+	sol := solanaCaller{c: deadCaller{}}.Call(context.Background(), "getAccountInfo", nil, nil)
+	cases := []struct {
+		err  error
+		want string
+	}{
+		{fmt.Errorf("balances: %w", sol), "Solana did not answer at 14:23 UTC. Nothing was saved, and this did not count against your check-ups for the day. Try again in a minute."},
+		{fmt.Errorf("x: %w", context.DeadlineExceeded), "The check-up took longer than 3 minutes, so Mandate stopped it at 14:23 UTC."},
+		{errors.New("store: connection reset"), "Something went wrong inside Mandate at 14:23 UTC."},
+	}
+	for _, c := range cases {
+		if got := s.failSentence(c.err); !strings.HasPrefix(got, c.want) {
+			t.Errorf("%v: %q", c.err, got)
+		}
+	}
+	if !s.ReadsAddresses() {
+		t.Fatal("no Connected: reads addresses")
+	}
+	s.Connected = func() bool { return false }
+	if s.ReadsAddresses() {
+		t.Fatal("not connected: sample only")
+	}
+}
+
+type deadCaller struct{}
+
+func (deadCaller) Call(context.Context, string, any, any) error { return errors.New("connection refused") }

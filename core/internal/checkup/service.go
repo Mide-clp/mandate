@@ -74,14 +74,49 @@ var Reads = []Read{
 // Sentences a person reads.
 const (
 	SentenceNoPrices = "Mandate could not get prices just now."
-	SentenceNotFound = "There is nothing to check at this address. It is not a Squads, and it holds no tokens Mandate has a price for. If you copied it from the Squads app, copy the address under Settings, then paste it again."
+	// SentenceNoCoinGecko is the money's line when this copy has no
+	// connection to CoinGecko at all (not one that failed).
+	SentenceNoCoinGecko = "This copy of Mandate has no connection to CoinGecko, so it cannot get prices."
+	SentenceNotFound    = "There is nothing to check at this address. It is not a Squads, and it holds no tokens Mandate has a price for. If you copied it from the Squads app, copy the address under Settings, then paste it again."
+	// HeadlineSampleOnly and SentenceSampleOnly answer a real address on a
+	// copy with no Solana connection: it shows the sample only.
+	HeadlineSampleOnly = "This copy of Mandate shows the sample only."
+	SentenceSampleOnly = "It has no connection to Solana, so it cannot read other addresses. Nothing was saved."
 )
 
-// SentenceFailed is why a check-up could not finish when Solana did not
-// answer.
+const notCounted = "Nothing was saved, and this did not count against your check-ups for the day. Try again in a minute."
+
+// SentenceFailed is why a check-up could not finish when Solana was asked
+// and did not answer.
 func SentenceFailed(at time.Time) string {
-	return fmt.Sprintf("Mandate could not check this address just now. Solana did not answer at %s UTC. Nothing was saved, and this try does not use up one of your check-ups for today. Try again in a minute.",
-		at.UTC().Format("15:04"))
+	return fmt.Sprintf("Solana did not answer at %s UTC. %s", at.UTC().Format("15:04"), notCounted)
+}
+
+// SentenceTooLong is why a check-up stopped when it ran out of time.
+func SentenceTooLong(at time.Time, d time.Duration) string {
+	return fmt.Sprintf("The check-up took longer than %d minutes, so Mandate stopped it at %s UTC. %s", int(d.Minutes()), at.UTC().Format("15:04"), notCounted)
+}
+
+// SentenceFault is why a check-up stopped on a fault inside Mandate, with
+// Solana and CoinGecko answering.
+func SentenceFault(at time.Time) string {
+	return fmt.Sprintf("Something went wrong inside Mandate at %s UTC. %s", at.UTC().Format("15:04"), notCounted)
+}
+
+// errSolana marks an error from a call to Solana.
+type errSolana struct{ err error }
+
+func (e errSolana) Error() string { return "solana: " + e.err.Error() }
+func (e errSolana) Unwrap() error { return e.err }
+
+// solanaCaller marks every error its Caller returns as Solana's.
+type solanaCaller struct{ c vault.Caller }
+
+func (s solanaCaller) Call(ctx context.Context, method string, params any, out any) error {
+	if err := s.c.Call(ctx, method, params, out); err != nil {
+		return errSolana{err}
+	}
+	return nil
 }
 
 // errNotFound: not a Squads and nothing to price.
@@ -96,9 +131,12 @@ type Service struct {
 	CG *cg.Client
 	// RPC returns the Solana client, made at each use (its URL is read
 	// from its key file each time).
-	RPC    func() vault.Caller
-	Sample *Sample
-	Queue  *fairuse.Queue
+	RPC func() vault.Caller
+	// Connected reports whether this copy has a Solana connection set up
+	// (nil: it has). Without one it checks the sample only.
+	Connected func() bool
+	Sample    *Sample
+	Queue     *fairuse.Queue
 	// Stables are counted as stablecoins (check.DefaultStables).
 	Stables   []string
 	SpendTx   int
@@ -144,6 +182,10 @@ func LoadSample(st *story.Story, base string, sink cg.Sink) (*Sample, error) {
 	g.SetClock(func() time.Time { return at })
 	return &Sample{Story: st, Dir: dir, Multisig: c.Multisig, Vault: c.Vault, CG: g}, nil
 }
+
+// ReadsAddresses reports whether this copy can check an address that is
+// not the sample team's.
+func (s *Service) ReadsAddresses() bool { return s.Connected == nil || s.Connected() }
 
 // IsSample reports whether address is the sample team's.
 func (s *Service) IsSample(address string) bool {
@@ -197,7 +239,25 @@ func (s *Service) fail(cu store.Checkup, err error) {
 		return
 	}
 	log.Printf("check-up %s of %s could not finish: %s", cu.ID[:4], Short(cu.Address), clients.RedactText(err.Error()))
-	_ = s.Store.FailCheckup(ctx, cu.ID, store.CheckupFailed, SentenceFailed(s.now()))
+	_ = s.Store.FailCheckup(ctx, cu.ID, store.CheckupFailed, s.failSentence(err))
+}
+
+// failSentence says why a check-up stopped: Solana did not answer, it ran
+// out of time, or a fault inside Mandate. Never Solana's when Solana was
+// not the cause.
+func (s *Service) failSentence(err error) string {
+	var sol errSolana
+	switch {
+	case errors.As(err, &sol):
+		return SentenceFailed(s.now())
+	case errors.Is(err, context.DeadlineExceeded):
+		d := s.Timeout
+		if d <= 0 {
+			d = DefaultTimeout
+		}
+		return SentenceTooLong(s.now(), d)
+	}
+	return SentenceFault(s.now())
 }
 
 func (s *Service) step(ctx context.Context, id, step string, detail map[string]any) {
@@ -219,6 +279,10 @@ type gathered struct {
 	// prices
 	noPrices bool
 	priceErr bool
+	// noCG: this copy has no connection to CoinGecko (not one that failed)
+	noCG    bool
+	priceAt time.Time
+	usedUp  bool // the check-ups' CoinGecko calls for today are used
 	// spending
 	spendFrom  string
 	spend      *Spend
@@ -227,6 +291,19 @@ type gathered struct {
 	spendFact  int64
 	valued     *Valued
 	paymentIDs []int64
+}
+
+// noPricesWhy is the line and the reason when a check-up has no prices:
+// this copy has no CoinGecko connection, today's calls are used, or
+// CoinGecko did not answer.
+func (g *gathered) noPricesWhy() (line, why string) {
+	switch {
+	case g.noCG:
+		return SentenceNoCoinGecko, ""
+	case g.usedUp:
+		return SentenceNoPrices, "Mandate has used all of today's CoinGecko prices for check-ups. More are free from 00:00 UTC."
+	}
+	return SentenceNoPrices, fmt.Sprintf("CoinGecko did not answer at %s UTC.", g.priceAt.UTC().Format("15:04"))
 }
 
 // Run does one check-up and stores its report (or returns why it could
@@ -242,7 +319,7 @@ func (s *Service) Run(ctx context.Context, cu store.Checkup) error {
 		}
 		reader = &chainread.Replay{Dir: s.Sample.Dir, Now: func() time.Time { return g.now }, Held: held(s.Sample.Story.Treasury.Holdings)}
 	} else {
-		c := s.RPC()
+		c := solanaCaller{s.RPC()}
 		addr, err := ParseAddress(cu.Address)
 		if err != nil {
 			return err
@@ -260,6 +337,7 @@ func (s *Service) Run(ctx context.Context, cu store.Checkup) error {
 		}
 		reader = &chainread.Live{Caller: c}
 		g.noPrices = s.CG == nil || s.CG.Replaying()
+		g.noCG = g.noPrices
 	}
 	if err := s.Store.CheckupKind(ctx, cu.ID, g.found.Kind); err != nil {
 		return err
@@ -287,7 +365,8 @@ func (s *Service) Run(ctx context.Context, cu store.Checkup) error {
 	if err != nil && !g.noPrices {
 		// CoinGecko did not answer (or the day's allowance is used): amounts only.
 		log.Printf("check-up %s of %s: prices could not be read: %s", cu.ID[:4], Short(cu.Address), clients.RedactText(err.Error()))
-		g.noPrices, g.priceErr = true, true
+		g.noPrices, g.priceErr, g.priceAt = true, true, s.now()
+		g.usedUp = errors.Is(err, cg.ErrAllowanceUsed)
 		gth.NoPrices = true
 		pr, err = gth.Price(ctx, sc, bals, g.balHash, stables, g.found.Vault, g.now)
 	}
@@ -534,7 +613,7 @@ func (s *Service) spending(ctx context.Context, sc store.Scope, cu store.Checkup
 	if maxTx <= 0 {
 		maxTx = DefaultSpendTx
 	}
-	sp, err := EstimateSpend(ctx, s.RPC(), g.found.Vault, g.now, maxTx, func(read, of int) {
+	sp, err := EstimateSpend(ctx, solanaCaller{s.RPC()}, g.found.Vault, g.now, maxTx, func(read, of int) {
 		if read%10 == 0 || read == of {
 			s.step(ctx, cu.ID, StepPayments, map[string]any{"read": read, "of": of})
 		}
@@ -846,8 +925,9 @@ func (b *builder) money() error {
 	case len(mo.Holdings) == 0:
 		mo.Grade, mo.Line = GradeGood, capFirst(where)+" holds no tokens and no SOL"
 	case !mo.PricesKnown:
-		mo.Grade, mo.Line, mo.Say = GradeUnknown, SentenceNoPrices, "CoinGecko did not answer. You can see how many of each token there are, but not what they are worth."
-		mo.CouldNotCheck = append(mo.CouldNotCheck, "What each token is worth. "+SentenceNoPrices)
+		line, why := g.noPricesWhy()
+		mo.Grade, mo.Line, mo.Say = GradeUnknown, line, strings.TrimSpace(why+" You can see how many of each token there are, but not what they are worth.")
+		mo.CouldNotCheck = append(mo.CouldNotCheck, strings.TrimSpace("What each token is worth. "+line+" "+why))
 	default:
 		mo.Total = fig(*pr.Vault.TotalUSD, "usd", pr.TotalFact)
 		mo.TotalWords = "in " + where
@@ -1047,7 +1127,8 @@ func (b *builder) runway() error {
 	}
 	switch {
 	case g.noPrices:
-		return unknown(SentenceNoPrices, g.priceErr)
+		line, _ := g.noPricesWhy()
+		return unknown(line, g.priceErr)
 	case g.spendErr:
 		return unknown("Mandate could not get what left "+where+" from Solana just now.", true)
 	case g.spendUSD == nil:

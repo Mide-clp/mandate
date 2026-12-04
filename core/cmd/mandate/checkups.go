@@ -50,12 +50,15 @@ func useCheckups(ctx context.Context, srv *api.Server, st *store.Store, pool *pg
 		if _, ok, err := counter.Incr(ctx, day, "checkups", "coingecko", cgPerDay); err != nil {
 			return err
 		} else if !ok {
-			return errors.New("the check-ups' CoinGecko calls for today are used")
+			return cg.ErrAllowanceUsed
 		}
 		return nil
 	}
 	svc := &checkup.Service{Store: st, CG: cgc, Queue: fairuse.NewQueue(envInt("CHECKUP_RUNNING", 3)), Base: ctx,
 		SpendTx: envInt("CHECKUP_SPEND_TX", checkup.DefaultSpendTx),
+		// Without a Solana RPC URL this copy checks the sample only: it says
+		// so, rather than blaming Solana for an answer it never asked for.
+		Connected: func() bool { return keys.Has(keys.SolanaRPC) },
 		RPC: func() vault.Caller {
 			u := keys.Value(keys.SolanaRPC)
 			if u == "" {

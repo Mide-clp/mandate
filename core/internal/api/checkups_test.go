@@ -201,6 +201,24 @@ func TestCheckupRoutes(t *testing.T) {
 	}
 	f.wait(failedID)
 
+	// A copy with no Solana connection: the sample only, said before and
+	// after a paste; nothing started or counted, and never Solana's fault.
+	f.srv.Checkups.Connected = func() bool { return false }
+	if rec, out := f.do("POST", "/api/checkups", `{"address": "`+other+`"}`, nil); rec.Code != http.StatusServiceUnavailable || out["error"] != "sample_only" ||
+		out["sentence"] != checkup.HeadlineSampleOnly+" "+checkup.SentenceSampleOnly {
+		t.Fatalf("sample only %d %v", rec.Code, out)
+	}
+	if rec, _ := f.do("POST", "/api/checkups/"+failedID+"/retry", "", nil); rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("sample only retry %d", rec.Code)
+	}
+	if rec, _ := f.do("POST", "/api/checkups", `{"address": "`+f.sm.Multisig+`"}`, nil); rec.Code != http.StatusAccepted && rec.Code != http.StatusCreated {
+		t.Fatalf("the sample still opens %d", rec.Code)
+	}
+	if _, m := f.do("GET", "/api/mode", "", nil); m["checkup"].(map[string]any)["reads_addresses"] != false {
+		t.Fatalf("mode %v", m["checkup"])
+	}
+	f.srv.Checkups.Connected = nil
+
 	// Ten a day (two here), counted per visitor; then the limit.
 	req := httptest.NewRequest("POST", "/api/checkups", nil)
 	who := f.srv.requester(req)

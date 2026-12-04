@@ -27,8 +27,10 @@ import (
 //	mandate watchset show          print the frozen list
 //	mandate notes batch --day N    run day N's batch now (1 to 3); never a batch that has run
 //	         [--again]             re-ask a day that ran, for coins without a note from the last 24 hours
+//	mandate notes daily            read today every condition not yet read today (M5)
 const usage = `mandate watchset freeze | preview | show
-mandate notes batch --day N [--again]`
+mandate notes batch --day N [--again]
+mandate notes daily`
 
 // command runs one command and returns the exit code.
 func command(ctx context.Context, pool *pgxpool.Pool, st *store.Store, args []string, out io.Writer) int {
@@ -86,6 +88,13 @@ func command(ctx context.Context, pool *pgxpool.Pool, st *store.Store, args []st
 			return fail(err)
 		}
 		fmt.Fprintln(out, res.Sentence())
+		return 0
+	case "notes daily":
+		res, err := svc.DailyCheck(ctx, notesCallsLeft(pool))
+		if err != nil {
+			return fail(err)
+		}
+		fmt.Fprintf(out, "Daily check: %s.\n", res)
 		return 0
 	}
 	fmt.Fprintln(out, usage)

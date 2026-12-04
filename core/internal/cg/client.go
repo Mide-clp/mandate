@@ -47,6 +47,9 @@ type Sink interface {
 // ErrNoData means CoinGecko answered but had nothing for the subject.
 var ErrNoData = errors.New("CoinGecko has no data for this")
 
+// ErrAllowanceUsed is what an Allow returns when the day's calls are used.
+var ErrAllowanceUsed = errors.New("the CoinGecko calls allowed for today are used")
+
 // ErrNoSource means there is no key and no recordings to answer from.
 var ErrNoSource = errors.New("there is no CoinGecko key and no recorded answers")
 

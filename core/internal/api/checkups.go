@@ -194,6 +194,10 @@ func (s *Server) postCheckup(w http.ResponseWriter, r *http.Request) {
 	now := s.now()
 	who := s.requester(r)
 	sample := s.Checkups.IsSample(address)
+	if !sample && !s.Checkups.ReadsAddresses() {
+		sampleOnly(w)
+		return
+	}
 	fair := s.CheckupFair
 	// The sample team's check-up reads nothing live, so it is never counted.
 	counted := who
@@ -241,6 +245,12 @@ func (s *Server) postCheckup(w http.ResponseWriter, r *http.Request) {
 	log.Printf("check-up %s of %s started", cu.ID[:4], checkup.Short(address))
 	s.Checkups.Start(cu, who)
 	writeJSON(w, http.StatusAccepted, checkupOut{ID: cu.ID, Status: cu.Status, MakerSecret: secret})
+}
+
+// sampleOnly answers a real address on a copy with no Solana connection:
+// nothing is started, saved or counted.
+func sampleOnly(w http.ResponseWriter) {
+	problem(w, http.StatusServiceUnavailable, "sample_only", checkup.HeadlineSampleOnly+" "+checkup.SentenceSampleOnly)
 }
 
 // checkupView is GET /api/checkups/{id} and GET /api/shares/{token}.
@@ -514,6 +524,10 @@ func (s *Server) postCheckupRetry(w http.ResponseWriter, r *http.Request) {
 	case "", "all", "signing", "money", "runway":
 	default:
 		problem(w, http.StatusBadRequest, "bad_part", "A part is signing, money or runway.")
+		return
+	}
+	if !s.Checkups.IsSample(cu.Address) && !s.Checkups.ReadsAddresses() {
+		sampleOnly(w)
 		return
 	}
 	if cu.ReusedFrom != nil || !retryable(cu, part) {

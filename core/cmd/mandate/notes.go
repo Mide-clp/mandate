@@ -55,7 +55,7 @@ const notesDailyLimit = 10.0
 
 func notesService(st *store.Store, pool *pgxpool.Pool, dir string) (*notes.Service, *cg.Client) {
 	counter := fairuse.PGCounter{Pool: pool}
-	perDay := envInt("NOTES_CG_PER_DAY", 330)
+	perDay := notesCGPerDay()
 	cgc := cg.New(func() string { return keys.Value(keys.CoinGecko) }, dir, st)
 	cgc.Allow = func(ctx context.Context) error {
 		day := time.Now().UTC().Truncate(24 * time.Hour)
@@ -116,7 +116,47 @@ func batchRunner(pool *pgxpool.Pool, svc *notes.Service, cgc *cg.Client) *watchs
 }
 
 // notesLoops starts the watch set's batches and the fingerprint loop.
-func notesLoops(ctx context.Context, pool *pgxpool.Pool, b *watchset.Runner) {
+func notesCGPerDay() int { return envInt("NOTES_CG_PER_DAY", 330) }
+
+// notesCallsLeft is how many of the notes' CoinGecko calls remain today.
+func notesCallsLeft(pool *pgxpool.Pool) func(context.Context) int {
+	counter := fairuse.PGCounter{Pool: pool}
+	return func(ctx context.Context) int {
+		n, err := counter.Count(ctx, time.Now().UTC().Truncate(24*time.Hour), "notes", "coingecko")
+		if err != nil {
+			return 0
+		}
+		return notesCGPerDay() - n
+	}
+}
+
+// dailyHour is the UTC hour from which the daily check (M5) runs: after the
+// day's batch (09:00) and the daily collection (10:00).
+func dailyHour() int { return envInt("DAILY_HOUR", 11) }
+
+func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service, b *watchset.Runner) {
+	loops.Go(ctx, "daily", func(ctx context.Context) {
+		for {
+			if time.Now().UTC().Hour() >= dailyHour() {
+				_ = loops.Run(ctx, pool, "daily", time.Now, func() error {
+					dctx, cancel := context.WithTimeout(ctx, time.Hour)
+					defer cancel()
+					res, err := svc.DailyCheck(dctx, notesCallsLeft(pool))
+					if err != nil {
+						log.Printf("notes: daily check: %s", clients.RedactText(err.Error()))
+					} else if res.Conditions > 0 {
+						log.Printf("notes: daily check: %s", res)
+					}
+					return nil
+				})
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(15 * time.Minute):
+			}
+		}
+	})
 	loops.Go(ctx, "batches", func(ctx context.Context) {
 		for {
 			var wait time.Duration
@@ -196,7 +236,7 @@ func runAnalyst(ctx context.Context, pool *pgxpool.Pool, st *store.Store) {
 	}
 	dir, _ := fixturesDir()
 	svc, cgc := notesService(st, pool, dir)
-	notesLoops(ctx, pool, batchRunner(pool, svc, cgc))
+	notesLoops(ctx, pool, svc, batchRunner(pool, svc, cgc))
 	internal := http.NewServeMux()
 	svc.Internal(internal)
 	internal.HandleFunc("GET /internal/controls", func(w http.ResponseWriter, r *http.Request) {
@@ -245,5 +285,5 @@ func useNotes(ctx context.Context, srv *api.Server, st *store.Store, pool *pgxpo
 		log.Printf("%s: notes: batches and fingerprints run elsewhere (MANDATE_CORE_NOTES=off)", app.Name)
 		return
 	}
-	notesLoops(ctx, pool, batchRunner(pool, svc, cgc))
+	notesLoops(ctx, pool, svc, batchRunner(pool, svc, cgc))
 }

@@ -52,6 +52,9 @@ type CheckupMode struct {
 	SampleSquads *string `json:"sample_squads"`
 	SampleVault  *string `json:"sample_vault"`
 	PerDay       int     `json:"per_day"`
+	// ReadsAddresses is false on a copy with no Solana connection: it
+	// checks the sample only, and the front door says so before a paste.
+	ReadsAddresses bool `json:"reads_addresses"`
 }
 
 // Server holds what the routes need.
@@ -405,7 +408,7 @@ func (s *Server) getMode(w http.ResponseWriter, r *http.Request) {
 	m.CheckMinutes = s.CheckMinutes
 	m.Killed = s.Store.ServicePaused(r.Context(), "kill_switch")
 	if s.Checkups != nil {
-		m.Checkup = &CheckupMode{PerDay: s.CheckupFair.PerDay}
+		m.Checkup = &CheckupMode{PerDay: s.CheckupFair.PerDay, ReadsAddresses: s.Checkups.ReadsAddresses()}
 		if sm := s.Checkups.Sample; sm != nil {
 			m.Checkup.SampleSquads, m.Checkup.SampleVault = &sm.Multisig, &sm.Vault
 		}
