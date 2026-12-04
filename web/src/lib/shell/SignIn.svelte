@@ -7,7 +7,8 @@
   import { api, ApiError, send } from '$lib/api';
   import { app } from '$lib/state/app.svelte';
   import { findWallets, KNOWN, base64, refused, type Wallet } from '$lib/wallet';
-  import { short, plural } from '$lib/format';
+  import { short, plural, hhmm } from '$lib/format';
+  import { SIG } from '$lib/words';
   import Dialog from '$lib/ui/Dialog.svelte';
   import Signature from '$lib/ui/Signature.svelte';
 
@@ -135,7 +136,7 @@
     <p class="faint small">Waiting for the signature. The message expires in {plural(minutes, 'minute', 'minutes')}.</p>
   {:else if st === 'signed'}
     <p class="say">{teams.length ? `Signed. This wallet is a member of ${plural(teams.length, 'team', 'teams')}.` : 'Signed. This wallet is not in a team on Mandate yet.'}</p>
-    <Signature label={short(address || app.wallet)} state="signed" time="now" animate />
+    <Signature label={SIG.signedInLabel} state="signed" text={SIG.signedIn} time={hhmm(new Date().toISOString())} address={short(address || app.wallet)} animate />
   {:else if st === 'refused'}
     <p class="say">The wallet refused to sign. Nothing happened and nothing was stored.</p>
     <p class="muted">You can try again, or look around the example team without a wallet.</p>

@@ -299,9 +299,7 @@
     {@const p = perms(selM.permissions)}
     {@const you = selM.address === team.me?.subject}
     <p class="ptitle">{selM.label}{you ? ' (you)' : ''}</p>
-    <Signature label={selM.label} state="signed" {you} />
     <dl class="kv"><dt>Address<Help label="Address" /></dt><dd class="addr">{short(selM.address)}</dd><dt>Can propose<Help label="Can propose" /></dt><dd>{p.propose ? 'Yes' : 'No'}</dd><dt>Can approve<Help label="Can approve" /></dt><dd>{p.vote ? 'Yes' : 'No'}</dd><dt>Can carry out<Help label="Can carry out" /></dt><dd>{p.execute ? 'Yes' : 'No'}</dd><dt>Checked on Solana<Help label="Checked on Solana" /></dt><dd>{hhmm(t.read_at)}</dd></dl>
     <p class="muted">{p.vote ? 'Can approve fixes in Squads. ' : ''}{p.execute ? `Can carry one out once ${t.threshold} have approved. ` : ''}Signers approve or reject in Squads, never in Mandate.</p>
-    <p class="faint" style="font-size:12px">This drawn mark stands for their signature on a fix in Squads. It is the same each time and is not a real one.</p>
   {/if}
 {/snippet}

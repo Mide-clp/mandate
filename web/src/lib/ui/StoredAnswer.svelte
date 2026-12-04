@@ -27,7 +27,7 @@
     </dl>
     {#if res.pruned}<p class="say">The body of this answer was removed after 180 days. The figure and its record stay.</p>
     {:else}<pre class="hash answer">{body.length > MAX ? body.slice(0, MAX) + '\n...' : body}</pre>{/if}
-    {#if res.recorded}<p class="faint small">Recorded on the day shown. Nothing here is live.</p>{/if}
+    {#if res.recorded}<p class="faint small">Sample data: this answer is from the day shown. Nothing here is live.</p>{/if}
   {/if}
   {#snippet actions()}<button class="btn alt" onclick={onclose}>Close</button>{/snippet}
 </Dialog>

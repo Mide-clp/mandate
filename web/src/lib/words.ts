@@ -95,3 +95,15 @@ export const soon = {
   title: 'Coming soon',
   line: 'This part of Mandate opens here next. The line above is read from your team now.'
 };
+
+/** A signature slot (cross-check finding 7): an approval is a wallet signature, written as words, never drawn. */
+export const SIG = {
+  approved: 'Approved in Squads',
+  at: (hhmm: string) => `at ${hhmm} UTC`,
+  signedIn: 'Message signed, nothing moved',
+  signedInLabel: 'Signed message',
+  agent: 'Proposed. Cannot approve.',
+  rejected: 'Rejected',
+  waiting: 'Waiting for your signature in Squads',
+  notYet: 'Not yet signed'
+};

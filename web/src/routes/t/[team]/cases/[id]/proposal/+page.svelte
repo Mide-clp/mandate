@@ -59,7 +59,7 @@
   const nameOf = (addr: unknown) => { const l = team.treasury?.members.find((m) => m.address === addr)?.label; return l && !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(l) ? l : null; };
   const carriedBy = $derived(carriedEv ? nameOf(carriedEv.detail?.by) : null);
   // who signed, in order (proposal events of kind signed, detail {member, n, of})
-  const signers = $derived((prop?.events ?? []).filter((e) => e.kind === 'signed').sort((a, b) => Number(a.detail?.n ?? 0) - Number(b.detail?.n ?? 0)).map((e) => ({ name: nameOf(e.detail?.member), at: e.at })));
+  const signers = $derived((prop?.events ?? []).filter((e) => e.kind === 'signed').sort((a, b) => Number(a.detail?.n ?? 0) - Number(b.detail?.n ?? 0)).map((e) => ({ name: nameOf(e.detail?.member), address: e.detail?.member ? short(String(e.detail.member)) : '', at: e.at })));
   const shareFact = $derived.by(() => {
     const cur = line?.reading?.fact ?? null;
     const label = cur?.label ?? team.policy?.lines.find((l) => l.line_id === line?.line_id)?.reading?.fact?.label;
@@ -177,7 +177,7 @@
               {:else}
                 <div class="sigs-h"><b>Signatures <Seats {signed} {need} /> <span style="font-weight:500;color:var(--ink-soft)">{status === 'executed' ? 'Carried out in Squads' : `${signed} of ${need} signatures`}</span></b>{#if open}<span class="sig-note">Open in <Help label="Squads">Squads</Help> to approve or reject. Never here.</span>{/if}</div>
                 <p class="proposed-by"><Icon name="robot" />{filedAt ? `Proposed by the agent at ${hhmm(filedAt)}. The agent can never sign.` : 'Not proposed yet. The agent can never sign.'}</p>
-                <div class="sigs">{#each Array.from({ length: need }, (_, i) => i) as i (i)}<div>{#if i < signed}<Signature label={signers[i]?.name ?? 'Signed in Squads'} state="signed" time={signers[i] ? hhmm(signers[i].at) : ''} />{:else}<Signature label={`Signature ${i + 1} of ${need}`} state={i === signed && open ? 'wait' : 'empty'} />{/if}</div>{/each}</div>
+                <div class="sigs">{#each Array.from({ length: need }, (_, i) => i) as i (i)}<div>{#if i < signed}<Signature label={signers[i]?.name ?? 'Signed in Squads'} state="signed" time={signers[i] ? hhmm(signers[i].at) : ''} address={signers[i]?.address ?? ''} />{:else}<Signature label={`Signature ${i + 1} of ${need}`} state={i === signed && open ? 'wait' : 'empty'} />{/if}</div>{/each}</div>
               {/if}
             </article>
           </div>
