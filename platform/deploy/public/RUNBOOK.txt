@@ -1,0 +1,54 @@
+PUBLIC HOSTING RUNBOOK (Sat 12): Tare, Reckoner and Mandate on one server, behind Caddy, on HTTPS.
+
+What you need
+  - One Linux server with a public IPv4 address, Docker and the compose plugin (2.24 or newer), ports 80
+    and 443 open, and 4 GB of memory or more. The three repositories cloned side by side, each with its .env
+    and key files in place as for local running (keys stay in each app's KEYS_DIR, never in this folder).
+  - No domain, DNS change or account: sslip.io answers <ip> for tare.<ip>.sslip.io. Caddy registers itself
+    with Let's Encrypt on first start (no email needed) and keeps the certificates in EDGE_DATA_DIR.
+
+1. Set the address once
+     export PUBLIC_IP=203.0.113.10          # the server's public IPv4
+
+2. Start each app from its own folder, with its public settings (DATA_DIR and KEYS_DIR unchanged)
+     cd tare     && docker compose -f compose.yaml -f platform/deploy/public/tare.public.yml up -d --build
+     cd reckoner && docker compose -f compose.yaml -f platform/deploy/public/reckoner.public.yml up -d --build
+     cd mandate  && docker compose -f compose.yaml -f platform/deploy/public/mandate.public.yml up -d --build
+   (Reckoner's folder is half-life until the rename lands.) Each still listens on 127.0.0.1 only (8801, 8802, 8803). Check: curl -sI http://127.0.0.1:8801 (and 8802, 8803).
+
+3. Start the edge (from any app's platform/deploy/public)
+     cp edge.env.example .env && sed -i "s/^PUBLIC_IP=.*/PUBLIC_IP=$PUBLIC_IP/" .env
+     docker compose -f compose.edge.yml up -d --build
+   First start builds Caddy with the rate limit module (a few minutes) and fetches three certificates.
+
+4. Check, from your own computer
+     curl -sI https://tare.$PUBLIC_IP.sslip.io      | grep -iE '^HTTP|strict-transport|ratelimit-policy'
+     curl -sI https://reckoner.$PUBLIC_IP.sslip.io  | grep -iE '^HTTP|strict-transport'
+     curl -sI https://mandate.$PUBLIC_IP.sslip.io   | grep -iE '^HTTP|strict-transport'
+   Then open each address, sign in with a wallet on Mandate (the message must name mandate.<ip>.sslip.io),
+   and make a share link on Tare (it must start with https://tare.<ip>.sslip.io).
+
+Fair use
+  Per visitor address: ALL_PER_MINUTE (600) requests a minute in all and API_PER_MINUTE (60) on /api/*. Over
+  that, a plain 429 "Too many requests from your address. Wait a minute, then try again." with Retry-After.
+  Every response carries RateLimit-Policy. The apps' own limits (CoinGecko budget, check-ups per day, wallet
+  sign-in) still apply and see the visitor's real address: Caddy writes it to X-Forwarded-For and the apps
+  trust it only from 127.0.0.1 or a private address (TRUST_PROXY settings above; fairuse.BehindProxy).
+  Change a limit: edit .env, then docker compose -f compose.edge.yml up -d.
+
+When something is wrong
+  - A name does not load: docker compose -f compose.edge.yml logs caddy | grep -i -E 'error|acme'.
+    Ports 80 and 443 must be open to the internet for the certificate. Let's Encrypt allows 5 failed
+    attempts an hour per name; fix the cause before restarting again.
+  - 502 Bad Gateway: that app is down. docker compose ps in its folder; logs with docker compose logs.
+  - Everyone gets 429 at once: an app sees every visitor as one address. Check its TRUST_PROXY setting.
+  - Take one app offline: stop it in its folder; its name answers 502, the others are untouched.
+  - Take everything offline: docker compose -f compose.edge.yml down (apps keep running on 127.0.0.1).
+
+Back up
+  Each app's DATA_DIR (database, keys, editions) as before, plus EDGE_DATA_DIR/caddy (certificates; losing it
+  only means new certificates on the next start).
+
+Not here on purpose
+  No server is created and nothing is deployed by this kit; whoever runs it owns the server, its firewall and
+  its bill. Keys are never copied into this folder or into Caddy.

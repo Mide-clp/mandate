@@ -1,0 +1,11 @@
+# Mandate behind the public edge. From Mandate's folder:
+#   PUBLIC_IP=203.0.113.10 docker compose -f compose.yaml -f platform/deploy/public/mandate.public.yml up -d --build
+# MANDATE_TRUST_PROXY takes effect once Mandate wraps its handler in fairuse.BehindProxy (platform v0.13);
+# until then every visitor counts as one address for the check-up allowance.
+services:
+  core:
+    environment:
+      MANDATE_DOMAIN: mandate.${PUBLIC_IP:?set PUBLIC_IP}.sslip.io
+      MANDATE_ORIGINS: https://mandate.${PUBLIC_IP}.sslip.io
+      MANDATE_SECURE_COOKIES: "1"
+      MANDATE_TRUST_PROXY: "true"

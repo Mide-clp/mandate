@@ -1,0 +1,8 @@
+# Caddy with the rate_limit module (github.com/mholt/caddy-ratelimit): stock Caddy cannot limit requests.
+# Built on the server at first `up`; no registry account needed.
+FROM caddy:2.10-builder AS build
+ARG RATELIMIT_VERSION=v0.1.0
+RUN xcaddy build --with github.com/mholt/caddy-ratelimit@${RATELIMIT_VERSION}
+
+FROM caddy:2.10
+COPY --from=build /usr/bin/caddy /usr/bin/caddy
