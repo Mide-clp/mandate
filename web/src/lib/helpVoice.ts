@@ -182,7 +182,23 @@ export const HELP_WORDS: [RegExp, string][] = [
 ];
 
 /** Glossary entries replaced, keyed by the term in help.ts. null removes the entry. */
-export const GLOSSARY_REPLACED: Record<string, { term: string; def: string } | null> = {};
+export const GLOSSARY_REPLACED: Record<string, { term: string; def: string } | null> = {
+  'Check-up': { term: 'Check-up', def: 'A free, one-time look at any Squads or wallet. It covers who must sign, where the money is, how long it lasts and two bad market days. You do not sign in.' },
+  'Signing setup': { term: 'Who must sign', def: 'How many of your signers must approve before money moves, and how long the wait is after they do.' },
+  'Time lock': { term: 'Waiting time', def: 'A set wait between the last signature and the money moving. It gives you time to cancel a mistake.' },
+  Limit: { term: 'Limit', def: 'The number in a rule. For example "at most 40%" or "at least 9 months".' },
+  'Holds, Broken, Could not check': { term: 'Within limit, Broken, Could not check', def: 'What the last hourly check found. "Broken" means outside its limit on 3 checks in a row. "Could not check" always comes with the reason.' },
+  // "today" is off the term list
+  Treasury: { term: 'Treasury', def: "Everything your team's Squads holds, at the latest prices." },
+  'Market depth': { term: 'How much can be sold', def: 'The amount of a token you can sell before its price drops 2%. Mandate works it out from CoinGecko data.' },
+  'Closer look': { term: 'Closer look', def: 'A few times a day the agent goes over your whole treasury, token by token. This is on top of the hourly checks.' },
+  // the four checks the core runs (guard: inner_inspection, simulation, price_check, outer_inspection), named as on the fix page
+  'Safety checks': { term: 'Safety checks', def: 'Four checks Mandate runs just before it proposes a fix. The sale does only what it says. It was tried out first. The two prices agree. Nothing extra was added.' },
+  'Doing nothing': { term: 'Doing nothing', def: 'Where the rule would be if nobody had acted, using the same prices. Mandate compares every fix with this.' },
+  // "replayed" is off the term list
+  'Practice run': { term: 'Practice run', def: 'A real day from the past, played again with CoinGecko prices to see what the agent would have chosen. No money is involved.' },
+  'Stop everything': { term: 'Stop everything', def: 'One button that turns off checks, the agent and new fixes at once. A fix already in Squads stays there, and your signers can still approve or reject it.' }
+};
 
 export function voiced(key: string, text: string): string {
   if (key in HELP_REPLACED) return HELP_REPLACED[key];
