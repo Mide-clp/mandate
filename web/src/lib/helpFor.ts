@@ -1,6 +1,6 @@
 // Finding a help sentence for a label, the way the prototype's m.js does: the page's own key first, then the common
 // one; exact keys before keys with * (which match live figures). The sentences live in help.ts, never here.
-import { voiced, HELP_REPLACED, GLOSSARY_REPLACED } from './helpVoice';
+import { voiced, HELP_REPLACED, GLOSSARY_REPLACED, GLOSSARY_ADDED } from './helpVoice';
 import { help, helpPages, glossary, helpUi, type HelpItem } from './help';
 
 const rx = new Map<string, RegExp>();
@@ -15,7 +15,7 @@ function find(map: Record<string, HelpItem> | undefined, text: string): HelpItem
   for (const k in map) if (k.includes('*') && wild(k).test(text)) return map[k];
   return null;
 }
-const PAGE_KEY = /^(index|checkup|watch|mandate|vault|cases|case|proposal|record|controls|reviews|account|admin|guide|more):/;
+const PAGE_KEY = /^(index|checkup|coin|watch|mandate|vault|cases|case|proposal|record|controls|reviews|account|admin|guide|more):/;
 /** A replacement from helpVoice.ts for a label: the page's own key first, then the common one; exact before *. */
 function replaced(pg: string, t: string): string | undefined {
   const exact = HELP_REPLACED[`${pg}:${t}`] ?? HELP_REPLACED[t];
@@ -41,6 +41,7 @@ export function helpPage(routeId: string | null): string {
   if (r.endsWith('/proposal')) return 'proposal';
   if (r.endsWith('/cases/[id]')) return 'case';
   if (r.startsWith('/checkup') || r.startsWith('/r/')) return 'checkup';
+  if (r.startsWith('/coin/')) return 'coin';
   return r.split('/').pop() ?? 'index';
 }
 /** Whether How it works is linked from the app. Off until slice 3 builds it. */
@@ -62,9 +63,12 @@ export function helpSetup() {
       moreLabel: (term: string) => `All terms: ${term}`, // PRODUCT-VOICE names the list "All terms"
       termHref: (slug: string) => `/guide#w-${slug}`
     },
-    glossary: glossary.flatMap((g) => {
-      const r = GLOSSARY_REPLACED[g.term];
-      return r === null ? [] : [r ?? { term: g.term, def: g.def }];
-    })
+    glossary: [
+      ...glossary.flatMap((g) => {
+        const r = GLOSSARY_REPLACED[g.term];
+        return r === null ? [] : [r ?? { term: g.term, def: g.def }];
+      }),
+      ...GLOSSARY_ADDED.filter((a) => !glossary.some((g) => g.term === a.term))
+    ]
   };
 }

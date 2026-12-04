@@ -355,8 +355,8 @@ export type Pasted = '' | 'coin' | 'address' | 'bad';
 export const pastedKind = (v: string): Pasted =>
   !v ? '' : looksLikeAddress(v) ? 'address' : /^\$?[A-Za-z][A-Za-z0-9]{1,9}$/.test(v) ? 'coin' : 'bad';
 export const ticker = (v: string) => v.replace(/^\$/, '').toUpperCase();
-/** The coin page (M4) is not built yet: until it is, nothing links to it and a coin is not offered as a sample. */
-export const COIN_PAGE = false;
+/** The coin page (M4, /coin/{ticker or mint}) is built: the front door offers JUP as a sample. */
+export const COIN_PAGE = true;
 export type Resolved = { kind: 'squads' | 'wallet' | 'mint' | 'coin' | 'unknown'; id: string };
 /** What an address is. Null when the core cannot say (its route not there yet, or no answer): the check-up then finds out. */
 export async function resolve(q: string): Promise<Resolved | null> {

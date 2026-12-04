@@ -86,7 +86,7 @@ func TestCoinPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	if p.State != StateNote || p.Mint != mintA || p.Symbol != "AAA" || p.Note == nil || len(p.Note.Conditions) != 1 ||
-		p.Sentence != "Mandate expects AAA to end the week ahead of SOL." || p.Fingerprint != FPWaiting || p.FingerprintWords != "Waiting to be put on Solana." ||
+		p.Sentence != "Mandate says AAA will end the week ahead of SOL." || p.Sub != "The one condition in the note is within its limit. Mandate checks each condition once a day." || p.Fingerprint != FPWaiting || p.FingerprintWords != "Waiting to be put on Solana." ||
 		p.FingerprintAt != nil || p.FactsBase != "/api/coins/"+mintA+"/" {
 		b, _ := json.Marshal(p)
 		t.Fatalf("note page %s", b)

@@ -280,21 +280,73 @@ func (s *Service) Page(ctx context.Context, q string) (Page, error) {
 	return p, nil
 }
 
-// noteSentence opens a page with a note: what Mandate expects, then how its
-// conditions stand.
+// noteSentence opens a page with a note, in the designer's words (5 Dec):
+// "Mandate says JUP will end the week ahead of SOL." and a line that counts
+// the conditions within their limits and names a close one with both
+// numbers; when one is broken, it leads with the warning sign.
 func noteSentence(who string, n *notes.NoteOut) (string, string) {
+	said := ""
+	if n.Call != nil {
+		said = lowerFirst(n.Call.SaidWords)
+	}
+	total := len(n.Conditions)
+	var within, unknown int
+	var close, broken *notes.ConditionOut
+	for i := range n.Conditions {
+		c := &n.Conditions[i]
+		switch c.State {
+		case notes.Holds:
+			within++
+		case notes.Close:
+			within++
+			if close == nil {
+				close = c
+			}
+		case notes.Broken:
+			if broken == nil {
+				broken = c
+			}
+		default:
+			unknown++
+		}
+	}
+	daily := "Mandate checks each condition once a day."
+	if broken != nil {
+		sentence := fmt.Sprintf("A warning sign has gone off on %s: %s.", who, lowerFirst(strings.TrimSuffix(broken.Sentence, ".")))
+		if said != "" {
+			sentence = fmt.Sprintf("Mandate said %s would end the week %s. A warning sign has gone off: %s.", who, said, lowerFirst(strings.TrimSuffix(broken.Sentence, ".")))
+		}
+		sub := fmt.Sprintf("It was at %s at the last check, and the limit is %s. That is 1 of the %d conditions in the note. %s",
+			broken.LastRead.Display, broken.Limit.Display, total, daily)
+		return sentence, sub
+	}
 	sentence := fmt.Sprintf("Mandate's note on %s.", who)
-	if n.Call != nil && n.Call.SaidWords != "" {
-		sentence = fmt.Sprintf("Mandate expects %s to end the week %s.", who, lowerFirst(n.Call.SaidWords))
+	if said != "" {
+		sentence = fmt.Sprintf("Mandate says %s will end the week %s.", who, said)
 	}
-	sub := n.Verdict
-	if sub != "" && !strings.HasSuffix(sub, ".") {
-		sub += "."
+	var sub []string
+	switch {
+	case total == 0:
+	case total == 1 && within == 1:
+		sub = append(sub, "The one condition in the note is within its limit.")
+	case within == total:
+		sub = append(sub, fmt.Sprintf("All %d conditions in the note are within their limits.", total))
+	default:
+		sub = append(sub, fmt.Sprintf("%d of the %d conditions in the note are within their limits.", within, total))
 	}
-	if len(n.Conditions) > 0 {
-		sub = strings.TrimSpace(sub + " Mandate checks each condition once a day.")
+	if close != nil {
+		sub = append(sub, fmt.Sprintf("One is close: %s. It was at %s at the last check, and the limit is %s.",
+			lowerFirst(strings.TrimSuffix(close.Sentence, ".")), close.LastRead.Display, close.Limit.Display))
 	}
-	return sentence, sub
+	if unknown == 1 {
+		sub = append(sub, "Mandate could not check 1 of them at the last check.")
+	} else if unknown > 1 {
+		sub = append(sub, fmt.Sprintf("Mandate could not check %d of them at the last check.", unknown))
+	}
+	if total > 0 {
+		sub = append(sub, daily)
+	}
+	return sentence, strings.Join(sub, " ")
 }
 
 func lowerFirst(s string) string {

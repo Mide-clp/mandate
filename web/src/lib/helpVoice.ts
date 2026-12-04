@@ -17,6 +17,18 @@ export const HELP_REPLACED: Record<string, string> = {
   'index:What the agent can and cannot do': 'The agent can look at your treasury and suggest a fix. It can never sign, move money or change your rules.',
   'index:Can': '',
   'index:Never': 'Mandate is built so the agent cannot do this, whatever its AI writes.',
+  // the coin page (HANDOFF 5 Dec, S18): what each thing means for the reader
+  'coin:The call': 'Where Mandate says this coin will end the week against SOL. If you hold it, this is the reason to keep it or not.',
+  'coin:How sure it is': 'Above 50 means Mandate leans towards its call. Near 50 means it could easily go the other way.',
+  'coin:The case': 'Why Mandate made this call, in plain words.',
+  'coin:The case against': 'The best reason to think the call is wrong. Read it before you act on the call.',
+  'coin:What would prove it wrong': 'Warning signs written down with the note. If one goes off, the reason for the call may no longer hold.',
+  'coin:Last check': 'Where the number was at the last daily check. Select it to see its source.',
+  'coin:State': 'Close means the number is within a tenth of its limit. Broken means it went past.',
+  "coin:Mandate's notes on *": 'Every note Mandate has written on this coin, and whether each call came out right.',
+  'coin:Right after 7 days?': 'Each call is checked 7 days after it was written. Until then it shows the day it will be checked.',
+  'coin:Fingerprint': 'A short code made from the note and saved on Solana, so nobody can change the note later.',
+  'coin:Where the note is up to': 'You can leave this page. The note will be here when you come back.',
   // plain words 2, check-up
   'checkup:Good': 'Nothing to change here.',
   // review 2: the check-up has parts, not rules
@@ -233,6 +245,17 @@ export const GLOSSARY_REPLACED: Record<string, { term: string; def: string } | n
   'Practice run': { term: 'Practice run', def: 'A real day from the past, played again with CoinGecko prices to see what the agent would have chosen. No money is involved.' },
   'Stop everything': { term: 'Stop everything', def: 'One button that turns off checks, the agent and new fixes at once. A fix already in Squads stays there, and your signers can still approve or reject it.' }
 };
+
+/** Glossary entries the copy file does not have yet (HANDOFF 5 Dec: the personal analyst's words). */
+export const GLOSSARY_ADDED: { term: string; def: string }[] = [
+  { term: 'Note', def: 'What Mandate writes about one coin: its call, the case for and against, and the conditions that would prove it wrong.' },
+  { term: 'Call', def: 'Where Mandate says a coin will end the next 7 days against SOL: more than 5 points ahead, more than 5 points behind, or within 5 points.' },
+  { term: 'Condition', def: 'A warning sign written into a note, with a limit. Mandate checks it once a day. If it goes past its limit, it is broken.' },
+  { term: 'Fingerprint', def: 'A short code made from a note and saved on Solana. If one letter of the note changed, the code would not match, so nobody can change it later.' },
+  { term: 'Record', def: 'Every note Mandate has written since 5 December 2026, and whether each call was right 7 days later. Nothing on it is older than that.' },
+  { term: 'Watch set', def: 'The 60 largest Solana coins on CoinGecko on 5 December 2026, less stablecoins and wrapped coins. Mandate wrote a note on each, so its record does not depend on coins it picked.' },
+  { term: 'Prepared sale', def: 'A sale Mandate works out for you when a condition breaks. Mandate only ever prepares; you sign in your own wallet.' }
+];
 
 export function voiced(key: string, text: string): string {
   if (key in HELP_REPLACED) return HELP_REPLACED[key];
