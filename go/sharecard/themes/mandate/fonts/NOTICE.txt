@@ -1,0 +1,3 @@
+The fonts in this folder are modified versions (one weight each, Latin only, renamed "Mandate Card ...")
+of the faces the app ships, made by design/scripts/card-fonts.py. Each is under the licence file
+beside it (SIL Open Font License 1.1), not under the platform's Apache-2.0 licence.

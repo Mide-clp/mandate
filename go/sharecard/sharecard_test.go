@@ -1,0 +1,404 @@
+package sharecard_test
+
+import (
+	"bytes"
+	"errors"
+	"flag"
+	"image"
+	"image/png"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/mide-clp/longtail-platform/go/sharecard"
+	"github.com/mide-clp/longtail-platform/go/sharecard/themes/halflife"
+	"github.com/mide-clp/longtail-platform/go/sharecard/themes/mandate"
+	"github.com/mide-clp/longtail-platform/go/sharecard/themes/tare"
+)
+
+var update = flag.Bool("update", false, "write the golden images again")
+
+// A made-up address in the shape of a Solana one; no real wallet appears in these tests.
+const fakeAddr = "TestWa11etAddressABCDEFGHJKMNPQRSTUV"
+
+// tareTemplate is the designer's card (HANDOFF section 4, ShareCard) as a template an app keeps with its copy.
+var tareTemplate = sharecard.Template{
+	Promise:  "See what your Solana trades really cost you.",
+	Chip:     `{{if .sample}}Sample data{{end}}`,
+	Kicker:   `{{.who}} · {{.period}} · {{.trades}} trades`,
+	Figure:   "{{.cost}}",
+	Unit:     "SOL",
+	Headline: "lost to costs",
+	Sub:      "{{.share}} of what this wallet traded, {{.usd}}",
+	Parts:    &sharecard.PartsTemplate{Each: "parts", Name: "{{.name}}", Value: "{{.value}}", Unit: `{{index data "unit"}}`, Note: `{{with index . "note"}}{{.}}{{end}}`, Weight: "{{.v}}", Tone: "{{.tone}}"},
+	Link:     "tare.example/r/{{.code}}",
+	Source:   "Prices: Data by CoinGecko API",
+	Alt:      "{{.who}} lost {{.cost}} SOL to costs in {{.period}}.",
+}
+
+func tareData() map[string]any {
+	return map[string]any{
+		"sample": true, "who": "Sample wallet", "period": "November 2026", "trades": "147", "cost": "6.79",
+		"share": "2.1%", "usd": "$1,061", "code": "7Hq2xk", "unit": "SOL",
+		"parts": []any{
+			map[string]any{"name": "Your trade size moved the price", "value": "1.87", "v": 1.87, "tone": 1},
+			map[string]any{"name": "The price moved before your trade landed", "value": "1.21", "v": 1.21, "tone": 2},
+			map[string]any{"name": "Size or waiting, can’t tell which", "value": "0.67", "v": 0.67, "tone": 3},
+			map[string]any{"name": "Fees and tips", "value": "3.04", "v": 3.04, "tone": 4, "note": "1.54 SOL of it trading bot fees"},
+		},
+	}
+}
+
+func tareCard(t *testing.T) sharecard.Card {
+	t.Helper()
+	c, err := tareTemplate.Fill(tareData())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+var halfLifeCard = sharecard.Card{
+	Kicker:   "Pump.fun · tokens born 23 to 29 Nov 2026",
+	Figure:   "1 in 3",
+	Headline: "still trading a week after launch",
+	Sub:      "31.4%, based on 18,420 tokens a week old",
+	Link:     "halflife.example/launchpad/pump-fun",
+	Source:   "Data by CoinGecko API",
+}
+
+var mandateCard = sharecard.Card{
+	Promise:  "A treasury that keeps its own rules.",
+	Kicker:   "Example team · checked 4 Dec 2026, 09:00 UTC",
+	Figure:   "52.0%",
+	Headline: "of the treasury in one token",
+	Sub:      "The limit is 40%. A fix is waiting for 3 of 5 signatures.",
+	Parts: []sharecard.Part{
+		{Name: "SOL", Value: "52.0%", Weight: 52}, {Name: "USDC", Value: "30.1%", Weight: 30.1},
+		{Name: "JUP", Value: "11.9%", Weight: 11.9}, {Name: "Everything else", Value: "6.0%", Weight: 6},
+	},
+	Link:   "mandate.example/c/Q2xq",
+	Source: "Prices: Data by CoinGecko API",
+}
+
+func renderer(t *testing.T, th sharecard.Theme, o sharecard.Options) *sharecard.Renderer {
+	t.Helper()
+	r, err := sharecard.New(th, o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+// TestGolden draws each app's card at both sizes and compares it with testdata. go test -run Golden -update
+// writes them again after a deliberate change (and bump sharecard.Version).
+func TestGolden(t *testing.T) {
+	cases := []struct {
+		name  string
+		theme sharecard.Theme
+		card  func(*testing.T) sharecard.Card
+	}{
+		{"tare", tare.Theme(), tareCard},
+		{"halflife", halflife.Theme(), func(*testing.T) sharecard.Card { return halfLifeCard }},
+		{"mandate", mandate.Theme(), func(*testing.T) sharecard.Card { return mandateCard }},
+	}
+	for _, tc := range cases {
+		r := renderer(t, tc.theme, sharecard.Options{})
+		for _, size := range []sharecard.Size{sharecard.Wide, sharecard.Square} {
+			t.Run(tc.name+"-"+string(size), func(t *testing.T) {
+				b, err := r.PNG(tc.card(t), size)
+				if err != nil {
+					t.Fatal(err)
+				}
+				got, err := png.Decode(bytes.NewReader(b))
+				if err != nil {
+					t.Fatal(err)
+				}
+				w, h := size.Dims()
+				if got.Bounds() != image.Rect(0, 0, w, h) {
+					t.Fatalf("size %v, want %dx%d", got.Bounds(), w, h)
+				}
+				path := filepath.Join("testdata", tc.name+"-"+string(size)+".png")
+				if *update {
+					if err := os.WriteFile(path, b, 0o644); err != nil {
+						t.Fatal(err)
+					}
+					return
+				}
+				wb, err := os.ReadFile(path)
+				if err != nil {
+					t.Fatalf("no golden image (run with -update): %v", err)
+				}
+				want, err := png.Decode(bytes.NewReader(wb))
+				if err != nil {
+					t.Fatal(err)
+				}
+				if n, worst := diff(got, want); n > w*h/1000 || worst > 48 {
+					out := filepath.Join(t.TempDir(), "got.png")
+					_ = os.WriteFile(out, b, 0o644)
+					t.Fatalf("%d pixels differ (worst channel %d); got %s", n, worst, out)
+				}
+			})
+		}
+	}
+}
+
+// diff counts pixels that differ by more than 2 in any channel (float rounding can differ by one between CPUs)
+// and the largest difference.
+func diff(a, b image.Image) (n, worst int) {
+	if a.Bounds() != b.Bounds() {
+		return a.Bounds().Dx() * a.Bounds().Dy(), 255
+	}
+	r := a.Bounds()
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		for x := r.Min.X; x < r.Max.X; x++ {
+			c1 := [4]uint32{}
+			c2 := [4]uint32{}
+			c1[0], c1[1], c1[2], c1[3] = a.At(x, y).RGBA()
+			c2[0], c2[1], c2[2], c2[3] = b.At(x, y).RGBA()
+			big := 0
+			for i := range c1 {
+				d := int(c1[i]>>8) - int(c2[i]>>8)
+				if d < 0 {
+					d = -d
+				}
+				big = max(big, d)
+			}
+			if big > 2 {
+				n++
+			}
+			worst = max(worst, big)
+		}
+	}
+	return n, worst
+}
+
+func TestAddressNeedsAllow(t *testing.T) {
+	r := renderer(t, tare.Theme(), sharecard.Options{})
+	short := tareCard(t)
+	short.Kicker = "Wallet TeWa…STUV · November 2026 · 147 trades"
+	whole := tareCard(t)
+	whole.Sub = "Wallet " + fakeAddr
+	inPart := tareCard(t)
+	inPart.Parts[3].Note = "paid to " + fakeAddr
+	for name, c := range map[string]sharecard.Card{"short": short, "whole": whole, "part": inPart} {
+		if _, err := r.PNG(c, sharecard.Wide); !errors.Is(err, sharecard.ErrAddress) {
+			t.Errorf("%s: err = %v, want ErrAddress", name, err)
+		} else if strings.Contains(err.Error(), "STUV") {
+			t.Errorf("%s: the error repeats the address: %v", name, err)
+		}
+		c.AllowAddress = true
+		if _, err := r.PNG(c, sharecard.Wide); err != nil {
+			t.Errorf("%s with AllowAddress: %v", name, err)
+		}
+	}
+	// The template's short helper still needs the card's permission.
+	tpl := tareTemplate
+	tpl.Kicker = "Wallet {{short .addr}} · {{.period}}"
+	d := tareData()
+	d["addr"] = fakeAddr
+	c, err := tpl.Fill(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Kicker != "Wallet Test…STUV · November 2026" {
+		t.Fatalf("kicker %q", c.Kicker)
+	}
+	if _, err := r.PNG(c, sharecard.Wide); !errors.Is(err, sharecard.ErrAddress) {
+		t.Fatalf("short from a template: err = %v", err)
+	}
+	// Ordinary words, links and codes are not addresses.
+	for _, s := range []string{"tare.example/r/7Hq2xk", "Prices: Data by CoinGecko API", "1.54 SOL of it trading bot fees", "mandate.example/c/Q2xq"} {
+		if sharecard.HasAddress(s) {
+			t.Errorf("HasAddress(%q) = true", s)
+		}
+	}
+}
+
+func TestTemplateErrors(t *testing.T) {
+	if _, err := (sharecard.Template{Kicker: "{{.missing}}"}).Fill(map[string]any{}); err == nil {
+		t.Error("a missing key should fail")
+	}
+	bad := sharecard.Template{Parts: &sharecard.PartsTemplate{Each: "parts", Name: "{{.n}}", Weight: "{{.w}}"}}
+	if _, err := bad.Fill(map[string]any{"parts": []any{map[string]any{"n": "a", "w": "lots"}}}); err == nil {
+		t.Error("a weight that is not a number should fail")
+	}
+	if c, err := bad.Fill(map[string]any{}); err != nil || len(c.Parts) != 0 {
+		t.Errorf("no parts: %v %v", c.Parts, err)
+	}
+}
+
+func TestCacheByContent(t *testing.T) {
+	dir := t.TempDir()
+	r := renderer(t, tare.Theme(), sharecard.Options{Dir: dir})
+	c := tareCard(t)
+	k1 := r.Key(c, sharecard.Wide)
+	if k1 != r.Key(c, sharecard.Wide) {
+		t.Fatal("key is not stable")
+	}
+	c2 := c
+	c2.Figure = "6.80"
+	if r.Key(c2, sharecard.Wide) == k1 || r.Key(c, sharecard.Square) == k1 {
+		t.Fatal("a different figure or size must give a different key")
+	}
+	b1, err := r.PNG(c, sharecard.Wide)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, k1[:2], k1+".png")); err != nil {
+		t.Fatalf("not on disk: %v", err)
+	}
+	// A new renderer over the same folder serves the stored file without drawing.
+	r2 := renderer(t, tare.Theme(), sharecard.Options{Dir: dir})
+	if err := os.WriteFile(filepath.Join(dir, k1[:2], k1+".png"), []byte("stored"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := r2.PNG(c, sharecard.Wide); string(b) != "stored" {
+		t.Fatal("the disk cache was not used")
+	}
+	if b, _ := r.PNG(c, sharecard.Wide); !bytes.Equal(b, b1) {
+		t.Fatal("the memory cache was not used")
+	}
+	// Another theme never shares a key.
+	if renderer(t, mandate.Theme(), sharecard.Options{}).Key(c, sharecard.Wide) == k1 {
+		t.Fatal("themes share a key")
+	}
+}
+
+func TestServe(t *testing.T) {
+	r := renderer(t, tare.Theme(), sharecard.Options{})
+	c := tareCard(t)
+	h := http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		r.Serve(w, req, c, sharecard.ParseSize(req.URL.Query().Get("size")))
+	})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/r/7Hq2xk/card.png?size=square", nil))
+	if rec.Code != 200 || rec.Header().Get("Content-Type") != "image/png" || rec.Header().Get("ETag") == "" {
+		t.Fatalf("%d %v", rec.Code, rec.Header())
+	}
+	img, err := png.Decode(rec.Body)
+	if err != nil || img.Bounds().Dx() != 1080 {
+		t.Fatalf("not a square PNG: %v", err)
+	}
+	req := httptest.NewRequest("GET", "/r/7Hq2xk/card.png?size=square", nil)
+	req.Header.Set("If-None-Match", rec.Header().Get("ETag"))
+	rec2 := httptest.NewRecorder()
+	h.ServeHTTP(rec2, req)
+	if rec2.Code != http.StatusNotModified || rec2.Body.Len() != 0 {
+		t.Fatalf("revalidation: %d", rec2.Code)
+	}
+	c.Kicker = "Wallet TeWa…STUV · November 2026"
+	rec3 := httptest.NewRecorder()
+	h.ServeHTTP(rec3, httptest.NewRequest("GET", "/r/x/card.png", nil))
+	if rec3.Code != http.StatusForbidden || strings.Contains(rec3.Body.String(), "STUV") {
+		t.Fatalf("an address without permission: %d %q", rec3.Code, rec3.Body.String())
+	}
+}
+
+func TestMeta(t *testing.T) {
+	m := sharecard.Meta{
+		SiteName: "Tare", Title: `Sample wallet lost 6.79 SOL to costs`, Description: `Costs "in full" & <fees>`,
+		PageURL: "https://tare.example/r/7Hq2xk", ImageURL: "https://tare.example/r/7Hq2xk/card.png?size=wide&v=1",
+		ImageAlt: "Sample wallet lost 6.79 SOL to costs in November 2026.",
+	}
+	tags := m.Tags()
+	for _, want := range []string{
+		`<meta property="og:image" content="https://tare.example/r/7Hq2xk/card.png?size=wide&amp;v=1">`,
+		`<meta property="og:image:width" content="1200">`, `<meta property="og:image:height" content="630">`,
+		`<meta property="og:image:type" content="image/png">`, `<meta name="twitter:card" content="summary_large_image">`,
+		`<meta property="og:description" content="Costs &#34;in full&#34; &amp; &lt;fees&gt;">`,
+		`<meta name="twitter:image:alt" content="Sample wallet lost 6.79 SOL to costs in November 2026.">`,
+		`<meta property="og:url" content="https://tare.example/r/7Hq2xk">`,
+	} {
+		if !strings.Contains(tags, want) {
+			t.Errorf("missing %s in\n%s", want, tags)
+		}
+	}
+	page := []byte("<!doctype html><html><head><title>Tare</title>\n<meta property=\"og:title\" content=\"old\">\n<meta charset=\"utf-8\"></head><body></body></html>")
+	out := string(sharecard.InjectMeta(page, m))
+	if strings.Contains(out, `content="old"`) || !strings.Contains(out, `<meta charset="utf-8">`) {
+		t.Fatalf("old tags not replaced or others lost:\n%s", out)
+	}
+	if !strings.Contains(out, "<title>Sample wallet lost 6.79 SOL to costs</title>") || strings.Count(out, "og:title") != 1 {
+		t.Fatalf("title:\n%s", out)
+	}
+	if i, j := strings.Index(out, "og:image\""), strings.Index(out, "</head>"); i < 0 || i > j {
+		t.Fatalf("tags not in head:\n%s", out)
+	}
+}
+
+func TestColour(t *testing.T) {
+	for in, want := range map[string][4]uint8{
+		"oklch(1 0 0)":                        {255, 255, 255, 255},
+		"oklch(0 0 0)":                        {0, 0, 0, 255},
+		"oklch(0.6279 0.2577 29.23)":          {255, 0, 0, 255},
+		"oklch(62.79% 0.2577 29.23deg / 0.5)": {255, 0, 0, 128},
+		"#7f8":                                {0x77, 0xff, 0x88, 255},
+	} {
+		c, err := sharecard.ParseColor(in)
+		if err != nil {
+			t.Fatalf("%s: %v", in, err)
+		}
+		got := [4]uint8{c.R, c.G, c.B, c.A}
+		for i := range got {
+			if d := int(got[i]) - int(want[i]); d > 1 || d < -1 {
+				t.Errorf("%s = %v, want %v", in, got, want)
+				break
+			}
+		}
+	}
+	if _, err := sharecard.ParseColor("rgb(1,2,3)"); err == nil {
+		t.Error("rgb() should be refused")
+	}
+}
+
+func TestThemeChecks(t *testing.T) {
+	th := tare.Theme()
+	th.Palette.Ink = "blue"
+	if _, err := sharecard.New(th, sharecard.Options{}); err == nil {
+		t.Error("a bad colour should fail")
+	}
+	th = tare.Theme()
+	th.Fonts.Mono = nil
+	if _, err := sharecard.New(th, sharecard.Options{}); err == nil {
+		t.Error("a missing font should fail")
+	}
+	th = tare.Theme()
+	th.Mark.Shapes = append(th.Mark.Shapes, sharecard.Shape{D: "M1 1 X", Stroke: "ink"})
+	if _, err := sharecard.New(th, sharecard.Options{}); err == nil {
+		t.Error("a bad path should fail")
+	}
+}
+
+// Long words never run off the card: the kicker is cut with an ellipsis and the legend keeps to its room.
+func TestLongWordsStayInside(t *testing.T) {
+	r := renderer(t, tare.Theme(), sharecard.Options{})
+	c := tareCard(t)
+	c.Kicker = strings.Repeat("A very long name for a sample wallet ", 8)
+	c.Headline = strings.Repeat("lost to costs and more ", 6)
+	for i := 0; i < 6; i++ {
+		c.Parts = append(c.Parts, sharecard.Part{Name: "Another part with a long name that wraps", Value: "0.01", Unit: "SOL", Weight: 0.01})
+	}
+	for _, s := range []sharecard.Size{sharecard.Wide, sharecard.Square} {
+		img, err := r.Image(c, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The right padding stays empty (the card's own white) on every row below the top band.
+		w, h := s.Dims()
+		pad := 64
+		if s == sharecard.Square {
+			pad = 80
+		}
+		for y := 9; y < h; y++ {
+			for x := w - pad + 2; x < w; x++ {
+				if c := img.RGBAAt(x, y); c.R < 250 || c.G < 250 || c.B < 250 {
+					t.Fatalf("%s: ink at (%d,%d) inside the right padding", s, x, y)
+				}
+			}
+		}
+	}
+}
