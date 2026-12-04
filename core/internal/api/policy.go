@@ -528,7 +528,7 @@ func (s *Server) previewLine(w http.ResponseWriter, r *http.Request, c Ctx) {
 	checkID, err := s.Store.LatestInputs(r.Context(), c.Team.ID, &in)
 	if errors.Is(err, store.ErrNotFound) {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "problem": nil, "sentence": sentence,
-			"reading": map[string]any{"value": nil, "display": nil, "sentence": "The treasury has not been read yet.", "reason": nil, "fact": nil, "fact_ids": []int64{}, "at": nil}})
+			"reading": map[string]any{"value": nil, "display": nil, "sentence": "Mandate has not checked the treasury yet.", "reason": nil, "fact": nil, "fact_ids": []int64{}, "at": nil}})
 		return
 	}
 	if err != nil {

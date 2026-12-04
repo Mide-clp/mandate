@@ -153,7 +153,7 @@ func internalError(w http.ResponseWriter, err error) {
 		problem(w, http.StatusNotFound, "not_found", "There is nothing here.")
 		return
 	}
-	problem(w, http.StatusInternalServerError, "internal", "Something went wrong on the server. Try again in a minute.")
+	problem(w, http.StatusInternalServerError, "internal", "Mandate could not do that just now. Try again in a minute.")
 }
 
 func readJSON(r *http.Request, v any) error {
@@ -401,7 +401,7 @@ func (s *Server) internalAuth(next http.Handler) http.Handler {
 		}
 		got, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 		if want == "" || !ok || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
-			problem(w, http.StatusUnauthorized, "internal_only", "This route is for the worker.")
+			problem(w, http.StatusUnauthorized, "internal_only", "This address is for Mandate's own worker.")
 			return
 		}
 		next.ServeHTTP(w, r)

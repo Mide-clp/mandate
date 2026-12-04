@@ -126,30 +126,30 @@ func DecodeJupiterRoute(ix wallet.Instruction) (*JupiterRoute, error) {
 		// destination_token_account, source_mint, destination_mint,
 		// platform_fee_account, token_2022_program, event_authority, program.
 		if len(ix.Accounts) < 13 {
-			return nil, errors.New("the shared-accounts route has too few accounts")
+			return nil, errors.New("the shared-accounts swap has too few accounts")
 		}
 		r.Variant = "shared_accounts_route"
 		r.Authority, r.Source, r.Destination, r.SourceMint, r.DestinationMint, r.PlatformFee = a(2), a(3), a(6), a(7), a(8), a(9)
 		if !ix.Accounts[2].IsSigner {
-			return nil, errors.New("the route's authority is not a signer")
+			return nil, errors.New("the swap's authority is not a signer")
 		}
 	case jupRoute:
 		// token_program, user_transfer_authority, user_source,
 		// user_destination, destination_token_account (optional),
 		// destination_mint, platform_fee_account, event_authority, program.
 		if len(ix.Accounts) < 9 {
-			return nil, errors.New("the route has too few accounts")
+			return nil, errors.New("the swap has too few accounts")
 		}
 		r.Variant = "route"
 		r.Authority, r.Source, r.Destination, r.DestinationMint, r.PlatformFee = a(1), a(2), a(3), a(5), a(6)
 		if dst := a(4); dst != ix.ProgramID && dst != r.Destination {
-			return nil, errors.New("the route pays a destination account other than the user's")
+			return nil, errors.New("the swap pays a destination account other than the user's")
 		}
 		if !ix.Accounts[1].IsSigner {
-			return nil, errors.New("the route's authority is not a signer")
+			return nil, errors.New("the swap's authority is not a signer")
 		}
 	default:
-		return nil, errors.New("not an exact-in Jupiter route")
+		return nil, errors.New("not an exact-in Jupiter swap")
 	}
 	t := ix.Data[len(ix.Data)-19:]
 	r.InAmount = binary.LittleEndian.Uint64(t[0:8])
@@ -190,7 +190,7 @@ func CheckInnerSwap(m *wallet.Message, s Swap) Result {
 	}
 	for _, l := range m.Lookups {
 		if _, ok := s.Tables[l.Table]; !ok {
-			return refuse(RefuseInstruction, "The transaction loads accounts from a lookup table that was not read from Solana.",
+			return refuse(RefuseInstruction, "The transaction loads accounts from a lookup table that Mandate did not check on Solana.",
 				map[string]any{"table": l.Table.String()})
 		}
 	}
@@ -219,34 +219,34 @@ func CheckInnerSwap(m *wallet.Message, s Swap) Result {
 		switch ix.ProgramID {
 		case wallet.JupiterV6:
 			if routes++; routes > 1 {
-				return refuse(RefuseInstruction, "The transaction calls Jupiter more than once; a swap fix has one route.", at(nil))
+				return refuse(RefuseInstruction, "The transaction calls Jupiter more than once. A swap fix calls it once.", at(nil))
 			}
 			r, err := DecodeJupiterRoute(ix)
 			if err != nil {
-				return refuse(RefuseInstruction, "The transaction calls Jupiter with something other than an exact-in route: "+err.Error()+".", at(nil))
+				return refuse(RefuseInstruction, "The transaction calls Jupiter with something other than an exact-in swap: "+err.Error()+".", at(nil))
 			}
 			route = r
 			switch {
 			case r.Authority != s.Vault:
-				return refuse(RefuseRouteMismatch, "The route spends from an account the treasury does not sign for.", at(map[string]any{"authority": r.Authority.String()}))
+				return refuse(RefuseRouteMismatch, "The swap spends from an account the treasury does not sign for.", at(map[string]any{"authority": r.Authority.String()}))
 			case !r.SourceMint.IsZero() && r.SourceMint != s.InputMint, r.DestinationMint != s.OutputMint:
-				return refuse(RefuseRouteMismatch, "The route trades other tokens than the plan's.", at(map[string]any{"source_mint": r.SourceMint.String(),
+				return refuse(RefuseRouteMismatch, "The swap trades other tokens than the plan's.", at(map[string]any{"source_mint": r.SourceMint.String(),
 					"destination_mint": r.DestinationMint.String()}))
 			case r.Source != src:
-				return refuse(RefuseRouteMismatch, "The route does not sell from the treasury's own account.", at(map[string]any{"source": r.Source.String(), "want_source": src.String()}))
+				return refuse(RefuseRouteMismatch, "The swap does not sell from the treasury's own account.", at(map[string]any{"source": r.Source.String(), "want_source": src.String()}))
 			case r.Destination != dst:
-				return refuse(RefuseTransferOut, fmt.Sprintf("The route pays %s to an account other than the treasury's own.", sym(s.OutSymbol, s.OutputMint.String())),
+				return refuse(RefuseTransferOut, fmt.Sprintf("The swap pays %s to an account other than the treasury's own.", sym(s.OutSymbol, s.OutputMint.String())),
 					at(map[string]any{"destination": r.Destination.String(), "want_destination": dst.String()}))
 			case r.PlatformFeeBps != 0 || r.PlatformFee != wallet.JupiterV6:
-				return refuse(RefuseTransferOut, "The route takes a platform fee, which Mandate never asks for.", at(map[string]any{"platform_fee_bps": r.PlatformFeeBps}))
+				return refuse(RefuseTransferOut, "The swap takes a platform fee, which Mandate never asks for.", at(map[string]any{"platform_fee_bps": r.PlatformFeeBps}))
 			case r.InAmount != s.InAmount:
-				return refuse(RefuseRouteMismatch, fmt.Sprintf("The route sells %s, not the planned %s.", FormatAmount(r.InAmount, s.InDecimals)+" "+sym(s.InSymbol, ""), s.SellWords()),
+				return refuse(RefuseRouteMismatch, fmt.Sprintf("The swap sells %s, not the planned %s.", FormatAmount(r.InAmount, s.InDecimals)+" "+sym(s.InSymbol, ""), s.SellWords()),
 					at(map[string]any{"in_amount": r.InAmount, "want_in_amount": s.InAmount}))
 			case r.MinOut+1 < s.MinOut:
 				// The program enforces quoted less slippage, rounded down;
 				// the quote's threshold rounds up, so one unit apart is the
 				// same minimum.
-				return refuse(RefuseRouteMismatch, fmt.Sprintf("The route accepts as little as %s, less than the quote's minimum of %s.",
+				return refuse(RefuseRouteMismatch, fmt.Sprintf("The swap accepts as little as %s, less than the quote's minimum of %s.",
 					wholeTokens(TokenAmount(r.MinOut, s.OutDecimals))+" "+sym(s.OutSymbol, ""), s.MinWords()),
 					at(map[string]any{"min_out_onchain": r.MinOut, "min_out_quote": s.MinOut}))
 			}
@@ -262,7 +262,7 @@ func CheckInnerSwap(m *wallet.Message, s Swap) Result {
 		}
 	}
 	if route == nil {
-		return refuse(RefuseInstruction, "The transaction has no Jupiter route.", nil)
+		return refuse(RefuseInstruction, "The transaction has no Jupiter swap.", nil)
 	}
 	// Second gate: the platform's inspector with the vault as the wallet.
 	// Looser than the rules above for Jupiter itself, stricter on every
@@ -436,14 +436,14 @@ func CheckSwapPrice(in SwapPriceInput) Result {
 	bad := func(v float64) bool { return math.IsNaN(v) || math.IsInf(v, 0) || v <= 0 }
 	if bad(in.SellPriceUSD) {
 		d["no_price"] = true
-		return fail(StepPrice, RefusePriceGap, fmt.Sprintf("There is no %s price for %s, so the route's price cannot be checked.", src, sell), d)
+		return fail(StepPrice, RefusePriceGap, fmt.Sprintf("There is no %s price for %s, so the swap's price cannot be checked.", src, sell), d)
 	}
 	if bad(in.BuyPriceUSD) {
 		d["no_price"] = true
-		return fail(StepPrice, RefusePriceGap, fmt.Sprintf("There is no %s price for %s, so the route's price cannot be checked.", src, buy), d)
+		return fail(StepPrice, RefusePriceGap, fmt.Sprintf("There is no %s price for %s, so the swap's price cannot be checked.", src, buy), d)
 	}
 	if in.MinOut == 0 || in.SellAmount == 0 {
-		return fail(StepPrice, RefusePriceGap, "The route has no amounts to check.", d)
+		return fail(StepPrice, RefusePriceGap, "The swap has no amounts to check.", d)
 	}
 	sellWords := FormatAmount(in.SellAmount, in.SellDecimals) + " " + sell
 	valueUSD := TokenAmount(in.SellAmount, in.SellDecimals) * in.SellPriceUSD
@@ -460,12 +460,12 @@ func CheckSwapPrice(in SwapPriceInput) Result {
 	limit := trimPct(maxGap * 100)
 	switch {
 	case shortfall > maxGap:
-		return fail(StepPrice, RefusePriceGap, fmt.Sprintf("The route promises at least %s, %.1f%% below %s; the limit is %s%%.",
+		return fail(StepPrice, RefusePriceGap, fmt.Sprintf("The swap promises at least %s, %.1f%% below %s; the limit is %s%%.",
 			minWords, shortfall*100, worth, limit), d)
 	case shortfall <= 0:
-		return pass(StepPrice, fmt.Sprintf("The route promises at least %s, no less than %s.", minWords, worth), d)
+		return pass(StepPrice, fmt.Sprintf("The swap promises at least %s, no less than %s.", minWords, worth), d)
 	}
-	return pass(StepPrice, fmt.Sprintf("The route promises at least %s, %.1f%% below %s, within the %s%% limit.",
+	return pass(StepPrice, fmt.Sprintf("The swap promises at least %s, %.1f%% below %s, within the %s%% limit.",
 		minWords, shortfall*100, worth, limit), d)
 }
 

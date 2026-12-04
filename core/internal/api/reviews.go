@@ -36,7 +36,7 @@ func standingError(w http.ResponseWriter, err error) {
 	case errors.Is(err, store.ErrNotFound):
 		problem(w, http.StatusNotFound, "not_found", "There is nothing here.")
 	case errors.Is(err, standing.ErrNoVault):
-		problem(w, http.StatusConflict, "no_vault", "The treasury has not been read yet. Run a check first.")
+		problem(w, http.StatusConflict, "no_vault", "Mandate has not checked the treasury yet. Run a check first.")
 	case errors.Is(err, standing.ErrBusy):
 		problem(w, http.StatusConflict, "busy", "One is already waiting or running for this team.")
 	case errors.Is(err, standing.ErrNoAI):

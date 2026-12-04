@@ -280,7 +280,7 @@ func closeScale(unit string) float64 {
 // within a tenth of its limit), broken, or unknown with why.
 func State(c Condition, unit string, r *Reading) (state, why string) {
 	if r == nil {
-		return Unknown, "CoinGecko gave no reading for it."
+		return Unknown, "CoinGecko gave no number for it."
 	}
 	if r.Why != "" && r.Value == nil && r.Text == nil {
 		return Unknown, r.Why

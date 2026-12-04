@@ -216,7 +216,7 @@ func (s *Service) Digest(ctx context.Context, teamID int64, step budgetsteps.Ste
 		if h.Share != nil && x.value != 0 && totalID != 0 {
 			v := *h.Share
 			x.share, err = s.Store.AddDerived(ctx, sc, store.Derived{Name: "share", Label: h.Symbol + " share of the vault", Subject: h.Mint,
-				SubjectLabel: h.Symbol, Unit: "share", Value: &v, Formula: "holding value ÷ priced vault", Parents: []int64{x.value, totalID}, At: st.snap.TakenAt})
+				SubjectLabel: h.Symbol, Unit: "share", Value: &v, Formula: "holding value ÷ treasury", Parents: []int64{x.value, totalID}, At: st.snap.TakenAt})
 			if err != nil {
 				return review.Digest{}, review.Marks{}, err
 			}

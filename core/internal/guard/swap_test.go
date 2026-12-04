@@ -233,7 +233,7 @@ func TestSwapPrice(t *testing.T) {
 	if !r.OK {
 		t.Fatal(r)
 	}
-	if r.Sentence != "The route promises at least 153,960 USDC, 0.9% below CoinGecko's value of 3,790,000 ORBT (155,390 USDC at $0.041 each), within the 1.5% limit." {
+	if r.Sentence != "The swap promises at least 153,960 USDC, 0.9% below CoinGecko's value of 3,790,000 ORBT (155,390 USDC at $0.041 each), within the 1.5% limit." {
 		t.Fatal(r.Sentence)
 	}
 	if r.Detail["shortfall_pct"] != 0.92 || r.Detail["max_gap_pct"] != 1.5 {

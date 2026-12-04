@@ -195,7 +195,7 @@ func Validate(metric, op string, threshold float64, unit string) string {
 		return fmt.Sprintf("There is no measure called %q. The measures are %s.", metric, strings.Join(keys, ", "))
 	}
 	if unit != m.Unit {
-		return fmt.Sprintf("%s is measured as %s, not as %s.", m.Label, reading.UnitWord(m.Unit), reading.UnitWord(unit))
+		return fmt.Sprintf("%s is given as %s, not as %s.", m.Label, reading.UnitWord(m.Unit), reading.UnitWord(unit))
 	}
 	if !reading.KnownOp(op) {
 		return fmt.Sprintf("The comparison %q is not one of lt, lte, gt, gte or eq.", op)

@@ -31,7 +31,7 @@ func (s *Server) web(dir string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := path.Clean("/" + r.URL.Path)
 		if isAPIPath(p) {
-			problem(w, http.StatusNotFound, "not_found", "There is no such route.")
+			problem(w, http.StatusNotFound, "not_found", "There is no page at this address.")
 			return
 		}
 		if strings.HasPrefix(p, "/r/") || p == "/checkup" || strings.HasPrefix(p, "/checkup/") {
@@ -115,7 +115,7 @@ func teamScoped(next http.Handler) http.Handler {
 			u.Path = path.Clean("/api/" + tail)
 		}
 		if !strings.HasPrefix(u.Path, "/api/") || strings.HasPrefix(u.Path, "/api/t/") {
-			problem(w, http.StatusNotFound, "not_found", "There is no such route.")
+			problem(w, http.StatusNotFound, "not_found", "There is no page at this address.")
 			return
 		}
 		u.RawPath = ""

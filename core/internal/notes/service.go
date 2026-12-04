@@ -509,7 +509,7 @@ func renderText(t Token, d Draft, conds []StoredCondition, facts map[int64]Fact,
 				read = f.Display
 			}
 		}
-		fmt.Fprintf(&b, "%d. %s. Last read: %s. %s.\n", c.N, c.Sentence, read, StateWords(c.State))
+		fmt.Fprintf(&b, "%d. %s. Last check: %s. %s.\n", c.N, c.Sentence, read, StateWords(c.State))
 	}
 	fmt.Fprintf(&b, "\n%s.\n", WrittenWords(at))
 	return b.String()
@@ -519,7 +519,7 @@ func renderText(t Token, d Draft, conds []StoredCondition, facts map[int64]Fact,
 func StateWords(s string) string {
 	switch s {
 	case Holds:
-		return "Holds"
+		return "Within limit"
 	case Close:
 		return "Close to its limit"
 	case Broken:

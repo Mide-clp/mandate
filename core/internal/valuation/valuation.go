@@ -160,8 +160,8 @@ func Value(ins []Input, tolerance float64) Vault {
 	}
 	if priced > 0 {
 		out.TotalUSD = &total
-		out.Formula = "sum of priced holdings' values"
-		out.Worked = fmt.Sprintf("%d priced holdings sum to %s", priced, reading.Money(total))
+		out.Formula = "sum of the values of the holdings with a price"
+		out.Worked = fmt.Sprintf("%d holdings with a price sum to %s", priced, reading.Money(total))
 		if total > 0 {
 			for i := range out.Holdings {
 				if v := out.Holdings[i].ValueUSD; v != nil {

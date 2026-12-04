@@ -553,5 +553,5 @@ func was(metric, subject string, v float64, unit string) string {
 	if m, ok := Lookup(metric); ok {
 		return m.Label + " was " + d
 	}
-	return "The reading was " + d
+	return "The number was " + d
 }
