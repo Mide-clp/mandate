@@ -33,6 +33,7 @@ import (
 	"github.com/mide-clp/mandate/internal/store"
 	"github.com/mide-clp/mandate/internal/story"
 	"github.com/mide-clp/mandate/internal/synth"
+	"github.com/mide-clp/mandate/internal/valuation"
 	"github.com/mide-clp/mandate/internal/vault"
 )
 
@@ -829,8 +830,12 @@ func (b *builder) money() error {
 	mo.Partial = mo.PricesKnown && len(mo.Unpriced) > 0
 
 	// The largest token that is not a stablecoin, against the 40% line.
+	var lgUnknown string // why the largest token's share could not be worked out
 	if mo.PricesKnown {
 		lg := measures.Compute("largest_position_share", nil, b.in)
+		if lg.Value == nil {
+			lgUnknown = b.shareUnknown()
+		}
 		id, err := b.derive("largest_position_share", lg)
 		if err != nil {
 			return err
@@ -936,8 +941,16 @@ func (b *builder) money() error {
 		}
 		suggest := fmt.Sprintf("Mandate suggests keeping any one token at %s or less.", mo.Limit.Display)
 		your := strings.Replace(where, "the ", "your ", 1)
-		if l := mo.Largest; l == nil {
+		if l := mo.Largest; l == nil && lgUnknown != "" {
+			// Never "everything is in stablecoins" when the share could not be worked out.
+			mo.Grade, mo.Line, mo.Say = GradeUnknown, "Mandate could not work out how much of "+your+" is in one token.", lgUnknown+" "+suggest
+		} else if l == nil && mo.Stables != nil && mo.Stables.Value != nil && *mo.Stables.Value > 0 {
 			mo.Grade, mo.Line, mo.Say = GradeGood, "Everything is in stablecoins", suggest
+			if mo.Partial {
+				mo.Line = "Every token Mandate has a price for is a stablecoin"
+			}
+		} else if l == nil {
+			mo.Grade, mo.Line, mo.Say = GradeUnknown, "Mandate could not work out how much of "+your+" is in one token.", suggest
 		} else {
 			if mo.Partial {
 				mo.Line = fmt.Sprintf("%s of the tokens Mandate has prices for is in one token, %s.", l.Share.Display, l.Symbol)
@@ -970,6 +983,22 @@ func (b *builder) money() error {
 	}
 	r.Money = mo
 	return nil
+}
+
+// shareUnknown says why the largest token's share could not be worked
+// out: two prices that disagree, or no price.
+func (b *builder) shareUnknown() string {
+	for _, h := range b.pr.Holdings {
+		if h.Flag == valuation.FlagPricesDisagree {
+			gap := ""
+			if h.GapPct != nil {
+				gap = " by " + reading.Display(*h.GapPct/100, "share")
+			}
+			return fmt.Sprintf("The two prices Mandate got for %s differ%s, more than the %s%% it accepts, so it uses neither.", h.Symbol, gap,
+				strconv.FormatFloat(valuation.DefaultTolerance*100, 'f', -1, 64))
+		}
+	}
+	return "No token in it has a price Mandate can use."
 }
 
 // exit works out how far selling a quarter of the largest token would move
