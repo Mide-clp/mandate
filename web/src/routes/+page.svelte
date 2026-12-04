@@ -62,10 +62,10 @@
   const kind = $derived(pastedKind(addr.trim()));
   const hint = $derived.by(() => {
     const v = addr.trim();
-    if (kind === 'coin') return `A coin: ${ticker(v)}. You will see Mandate's view on it and the warning signs to watch.`;
+    if (kind === 'coin') return `A coin: ${ticker(v)}. You will see Mandate's view on it and the warning signs to look out for.`;
     if (kind === 'address') return 'That looks like an address. Mandate works out whether it is a Squads, a wallet or a coin, then opens the right page.';
     if (kind === 'bad') return 'Keep going. A Solana address is 32 to 44 letters and numbers.';
-    return "A Squads gets the full check-up. A wallet shows each token it holds and the warning signs to watch. A coin name shows Mandate's view on that coin.";
+    return "A Squads gets the full check-up. A wallet shows each token it holds and the warning signs to look out for. A coin name shows Mandate's view on that coin.";
   });
   let going = $state(false);
   async function submit(e: SubmitEvent) {
@@ -123,7 +123,7 @@
           <div class="bar"><span>After the check-up: have Mandate check every hour <Help label="After the check-up: have Mandate check every hour" /></span></div>
           <div class="steps4">
             <div><b class="k">1</b><span><b>Sign in</b> with a wallet that can sign for your Squads. You sign a message, not a transaction.</span></div>
-            <div><b class="k">2</b><span><b>Choose your rules.</b> Mandate suggests some from your check-up and shows where each one stands today.</span></div>
+            <div><b class="k">2</b><span><b>Choose your rules.</b> Mandate suggests some from your check-up and shows where each one stands now.</span></div>
             <div><b class="k">3</b><span><b>Add the agent's key</b> in Squads. Mandate then checks your rules every hour. It can suggest a fix, never sign one.</span></div>
             <div><b class="k">4</b><span><b>When a rule breaks,</b> the agent looks into it and proposes a fix. Your signers approve or reject it in Squads.</span></div>
           </div>
@@ -137,7 +137,7 @@
           </tbody></table>
         </section>
       </div>
-      <p class="faint" style="font-size:13px">Times are UTC · Data by CoinGecko API · Signing graded against the Solana Operational Security Standard</p>
+      <p class="faint" style="font-size:13px">Times are UTC · Data by CoinGecko API · Who must sign checked against the Solana Operational Security Standard</p>
     </div>
   </Screen>
 </PublicFrame>

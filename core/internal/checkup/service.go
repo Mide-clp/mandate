@@ -991,7 +991,7 @@ func (b *builder) signing() error {
 		facts["drift"] = []int64{id}
 	}
 	b.r.Signing = &Signing{Grade: gr, Facts: facts, ConfigAuthority: g.config, Retry: in.SpendingLimits == nil}
-	b.r.Sources = append(b.r.Sources, "Signing graded against the "+setup.SourceName)
+	b.r.Sources = append(b.r.Sources, "Who must sign checked against the "+setup.SourceName)
 	return nil
 }
 

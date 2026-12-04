@@ -64,7 +64,7 @@
   const stopped = $derived(!!c?.killed && !c.killed_by_service);
   const opPaused = $derived(!!c?.killed && c.killed_by_service);
   const locked = $derived(!team.canWrite || !!c?.killed);
-  const lockWhy = $derived(stopped ? 'Everything is stopped. Resume first, then you can switch each part.' : opPaused ? 'The people who run Mandate paused this. Your team cannot turn it back on.' : 'To change this, sign in with a wallet that can sign for this team.');
+  const lockWhy = $derived(stopped ? 'Everything is stopped. Resume first, then you can switch each part.' : opPaused ? 'The people who run Mandate paused this. Your team cannot switch it back on.' : 'To change this, sign in with a wallet that can sign for this team.');
   const spent = $derived(c?.costs.today_usd ?? 0);
   const cap = $derived(c?.costs.daily_budget_usd ?? c?.limits.daily_ai_usd ?? 0);
   const pct = $derived(cap ? (spent / cap) * 100 : 0);
@@ -180,7 +180,7 @@
           {/each}
         </div>
         {#if err}<p class="say" role="alert" style="color:var(--stamp);margin-top:10px">{err}</p>{/if}
-        <p class="pz"><Icon name="pause" />If you pause a part, work it has already started still finishes. Nothing new starts until you turn it back on.</p>
+        <p class="pz"><Icon name="pause" />If you pause a part, work it has already started still finishes. Nothing new starts until you switch it back on.</p>
       {:else if tab === 'budget' && lim}
         <div class="lims">
           <label class="lrow"><span><b>Daily limit on AI fees</b><small>The limit is {usd2(lim.daily_ai_usd)}. At {usd2(lim.daily_ai_usd * 0.9)} the agent looks less often. At {usd2(lim.daily_ai_usd * 0.97)} it reports problems but proposes no fix. At {usd2(lim.daily_ai_usd)} it stops until 00:00 UTC. It has spent {usd2(spent)} since 00:00 UTC.</small></span><input class="inp" type="number" min="0.5" max="100" step="0.5" bind:value={lim.daily_ai_usd} disabled={locked} /></label>
