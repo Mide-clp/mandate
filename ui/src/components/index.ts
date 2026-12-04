@@ -57,6 +57,9 @@ export { default as ExitLadder, type Rung } from './ExitLadder.svelte';
 export { default as GainStory, type GainPart } from './GainStory.svelte';
 // Status (increment 2)
 export { default as RelativeTime } from './RelativeTime.svelte';
+export { default as Rate } from './Rate.svelte';
+export { default as RecordingSince } from './RecordingSince.svelte';
+export { share as rateShare, wilson, pct as ratePct, stateOf as rateState, dayWords, MIN_SAMPLE, type Share as RateShare, type RateState } from './rate';
 export { default as AddressRow } from './AddressRow.svelte';
 export { default as ChainTag } from './ChainTag.svelte';
 export { default as LabelChips } from './LabelChips.svelte';

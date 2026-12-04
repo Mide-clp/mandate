@@ -2,7 +2,7 @@
   export const meta = { title: 'Meters, arcs, ladders, stamps, gauges', group: 'Gauges', note: 'cells ink in, arcs draw, stamps press' };
 </script>
 <script lang="ts">
-  import { ChanceMeter, ScoreArc, ValueScale, StageTallies, StageSwitch, ExitLadder, GainStory, ConditionGauge, ThesisStamp, RollingFigure, EvidenceBalance, BlockHead, Columns } from '../src';
+  import { ChanceMeter, ScoreArc, ValueScale, StageTallies, StageSwitch, ExitLadder, GainStory, ConditionGauge, ThesisStamp, RollingFigure, EvidenceBalance, BlockHead, Columns, Rate, RecordingSince } from '../src';
   const sol = (v: number) => `${v.toFixed(5)} SOL`;
   let price = $state(0.00052);
   let paused = $state(false);
@@ -30,6 +30,19 @@
     <EvidenceBalance rows={[{ stance: 'for', claim: 'Holder count rising for 3 h', source: 'GeckoTerminal' }, { stance: 'for', claim: 'Called by two sources', source: 'Channel A' }, { stance: 'against', claim: 'Dev wallet holds 6 %', source: 'chain' }]} />
   {/snippet}
   {#snippet side()}
+    <BlockHead label="Rate" meta="none yet, too few, the rate with its range" />
+    <div class="stack" data-testid="rate-states">
+      <Rate n={0} noun="grades" none="No grades yet. The first are due 12 Dec." label="Calls right a week later" />
+      <Rate k={6} n={20} noun="calls" one="call" what="right a week later" label="Calls right a week later" />
+      <Rate k={12} n={31} noun="calls" one="call" what="right a week later" label="Calls right a week later" />
+      <p class="t-body">Still trading a week later: <Rate inline k={18} n={767} noun="tokens" /></p>
+    </div>
+    <BlockHead label="RecordingSince" />
+    <div class="stack">
+      <RecordingSince since="2026-12-04" />
+      <RecordingSince since="2026-12-05" verb="Written down" after="61 notes, 20 a week old" />
+      <RecordingSince since={null} />
+    </div>
     <BlockHead label="ScoreArc" />
     <div class="row"><ScoreArc score={64} /><ScoreArc score={3} max={10} word="rug risk" slug={null} size={112} big /><ScoreArc score={null} /></div>
     <BlockHead label="ThesisStamp and RollingFigure" />
