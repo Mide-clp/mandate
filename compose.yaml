@@ -8,7 +8,6 @@
 #   postgres/  the database        app/  files the app writes (worker token,
 #                                         snapshots taken before a migration)
 #   keys/      the keys folder, unless MANDATE_KEYS_DIR points elsewhere
-#   import/    harness exports loaded at start (read-only to the app)
 # so data survives `docker compose down -v` and rebuilds, and two clones
 # never share data. No named volume holds anything.
 name: ${COMPOSE_PROJECT_NAME:-mandate}
@@ -40,7 +39,7 @@ services:
   # the app's user (65532). Touches nothing outside DATA_DIR.
   prepare:
     image: busybox:1.36
-    command: ["sh", "-c", "mkdir -p /data/postgres /data/keys /data/app /data/import && chown 65532:65532 /data/keys /data/app && chmod 0700 /data/keys /data/app"]
+    command: ["sh", "-c", "mkdir -p /data/postgres /data/keys /data/app && chown 65532:65532 /data/keys /data/app && chmod 0700 /data/keys /data/app"]
     volumes:
       - ${DATA_DIR:-./data}:/data
     restart: "no"
@@ -77,9 +76,6 @@ services:
     volumes:
       - ${MANDATE_KEYS_DIR:-./data/keys}:/keys
       - ${DATA_DIR:-./data}/app:/data
-      # Rows exported from the research system Mandate is built on, loaded
-      # at start (internal/harness); read-only, gitignored, never served yet.
-      - ${DATA_DIR:-./data}/import:/import:ro
 
   worker:
     <<: *hardened

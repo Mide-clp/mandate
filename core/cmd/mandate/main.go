@@ -91,7 +91,6 @@ func main() {
 	if _, err := db.MigrateWith(ctx, pool, db.Options{}, pmig.Folder, store.Folder); err != nil {
 		log.Fatalf("%s: migrations: %v", app.Name, err)
 	}
-	loadHarness(ctx, pool)
 	st := store.New(pool)
 	makeKeys()
 	if _, err := st.SeedModelPolicy(ctx, models.Default()); err != nil {
