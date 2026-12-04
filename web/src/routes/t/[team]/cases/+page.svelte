@@ -49,13 +49,13 @@
   const verdict = $derived.by(() => {
     if (res.loading) return ' ';
     if (res.error) return res.error;
-    if (!all.length) return 'No problems. Every rule has stayed inside its limit.';
-    if (!open.length) return 'No open problems. Every rule is inside its limit.';
-    const n = open.length === 1 ? 'One open problem' : `${plural(open.length, 'open problem', 'open problems')}`;
+    if (!all.length) return 'You have had no problems. Every rule has stayed within its limit.';
+    if (!open.length) return 'You have no open problems. All your rules are within their limits.';
+    const n = open.length === 1 ? 'You have one open problem.' : `You have ${plural(open.length, 'open problem', 'open problems')}.`;
     const w = open.filter((p) => pillOf(p).text === 'Fix waiting for signatures');
-    if (w.length) { const k = need(w[0]); return `${n}, waiting for ${k === 1 ? 'a signature' : k + ' signatures'}.`; }
-    if (open.length === 1) return `${n}. ${pillOf(open[0]).how.replace(/^Open\.\s*/, '')}`;
-    return `${n}.`;
+    if (w.length) { const k = need(w[0]); const more = k === 1 ? 'one more signature' : `${k} more signatures`; return open.length === 1 ? `${n} Its fix needs ${more} in Squads.` : `${n} One has a fix that needs ${more} in Squads.`; }
+    if (open.length === 1) return `${n} ${pillOf(open[0]).how.replace(/^Open\.\s*/, '')}`;
+    return n;
   });
   function go(p: Problem | null) {
     const h = p && href(p);
@@ -64,10 +64,10 @@
   const tools = $derived<Tool[]>(
     all.length
       ? [
-          { id: 'open', label: 'Only open problems', key: '1', icon: 'clock', show: true, pressed: f === 'open', onclick: () => (f = f === 'open' ? null : 'open') },
-          { id: 'with', label: 'Closed with a fix', key: '2', icon: 'pen', show: true, pressed: f === 'with', onclick: () => (f = f === 'with' ? null : 'with') },
-          { id: 'without', label: 'Closed without a fix', key: '3', icon: 'minus', show: true, pressed: f === 'without', onclick: () => (f = f === 'without' ? null : 'without') },
-          { id: 'look', label: 'Open the selected problem', key: 'E', icon: 'look', show: true, disabled: !selP || !href(selP), onclick: () => go(selP) }
+          { id: 'open', label: 'Show only open', key: '1', icon: 'clock', show: true, pressed: f === 'open', onclick: () => (f = f === 'open' ? null : 'open') },
+          { id: 'with', label: 'Show closed with a fix', key: '2', icon: 'pen', show: true, pressed: f === 'with', onclick: () => (f = f === 'with' ? null : 'with') },
+          { id: 'without', label: 'Show closed without a fix', key: '3', icon: 'minus', show: true, pressed: f === 'without', onclick: () => (f = f === 'without' ? null : 'without') },
+          { id: 'look', label: 'See this problem', key: 'E', icon: 'look', show: true, disabled: !selP || !href(selP), onclick: () => go(selP) }
         ]
       : []
   );
@@ -92,7 +92,9 @@
     const mk = p.open ? (pill.kind === 'pen' ? 'i-p breathe' : 'i-w') : ({ '': 'i-b', warn: 'i-w', ink: 'i-s', ok: 'i-a', pen: 'i-p' } as Record<string, string>)[pill.kind];
     return { k, cx: (j: number) => 7 + j * gap, mk };
   }
-  const ENDED_KINDS = ['Back within limit', 'Rejected', 'A safety check failed', 'Held', 'Declined', 'Fixed itself', 'Expired', 'Asked the signers', 'Failed', 'Skipped', 'Not proposed'];
+  const ENDED_KINDS = ['Back within limit', 'Rejected', 'A safety check failed', 'Stopped', 'No fix proposed', 'Fixed itself', 'Expired', 'Left to your signers', 'Failed', 'Skipped', 'Not proposed'];
+  // how many checks in a row open a problem, from the team's own rules
+  const rowN = $derived(team.policy?.lines?.[0]?.consecutive_checks ?? 3);
   const endRows = $derived(ENDED_KINDS.map((k) => done.filter((p) => endOf(p).text === k)).filter((l) => l.length));
   const sum = (l: Problem[]) => l.reduce((a, p) => a + (p.cost_usd ?? 0), 0);
 </script>
@@ -104,10 +106,10 @@
       {#if res.loading}<Loading rows={5} label="Loading the problems" />
       {:else if res.error}<p class="say">{res.error}</p>
       {:else if !all.length}
-        <div class="first-c"><Empty title="Nothing is outside its limit, so there is nothing to fix." body="When a rule goes outside its limit on enough hourly checks in a row, a problem opens here. The agent looks into it and can propose a fix. It can never sign one." /></div>
+        <div class="first-c"><Empty title="All your rules are within their limits, so there is nothing to fix." body="If a rule is outside its limit on {rowN} hourly checks in a row, a problem opens here. The agent looks into it and can propose a fix. It can never sign one." /></div>
       {:else if !vis.length}
-        <div class="empty" style="padding:8px 0 16px"><h2>No problem is {[tab !== 'all' ? (tab === 'open' ? 'open' : 'closed') : null, f ? FNAME[f] : null].filter(Boolean).join(' and ')}.</h2>
-          <p class="say muted">The tab and the filter together match none of the {all.length} problems.</p>
+        <div class="empty" style="padding:8px 0 16px"><h2>None of your {all.length} problems is {[tab !== 'all' ? (tab === 'open' ? 'open' : 'closed') : null, f ? FNAME[f] : null].filter(Boolean).join(' and ')}.</h2>
+          <p class="say muted">Clear the filter to see them all.</p>
           <button class="btn alt" onclick={() => { f = null; tab = 'all'; }}>Show all problems</button></div>
       {:else}
         <div class="plist">
@@ -142,13 +144,13 @@
 
   {#if done.length}
     <div class="below"><div class="ends">
-      <section class="sheet" aria-label="How problems ended"><div class="bar"><span>How the {done.length} closed problems ended<Help label="How the {done.length} ended problems ended" /></span></div>
-        <table class="tbl ends-t"><thead><tr><th>How it ended<Help label="Ended" /></th><th>What that means<Help label="What that means" /></th><th>Found on<Help label="Found on" /></th><th class="num">AI cost<Help label="AI cost" /></th></tr></thead><tbody>
+      <section class="sheet" aria-label="How problems ended"><div class="bar"><span>How your {done.length} closed problems ended<Help label="How the {done.length} ended problems ended" /></span></div>
+        <table class="tbl ends-t"><thead><tr><th>How it ended<Help label="Ended" /></th><th>What that means<Help label="What that means" /></th><th>Found on<Help label="Found on" /></th><th class="num">AI fees<Help label="AI fees" /></th></tr></thead><tbody>
           {#each endRows as l (l[0].id)}{@const pl = endOf(l[0])}<tr><td><StatusPill text={pl.text} kind={pl.kind} icon={pl.icon} /></td><td class="muted">{pl.how}</td><td style="white-space:nowrap">{#each l as p, k (p.id)}{k ? ', ' : ''}{#if href(p)}<a href={href(p)}>{day(p.opened_at)}</a>{:else}{day(p.opened_at)}{/if}{/each}</td><td class="num">{usd2(sum(l))}</td></tr>{/each}
         </tbody></table></section>
       <section class="sheet" aria-label="In short"><div class="bar"><span>In short<Help label="In short" /></span></div><div class="pad" style="display:grid;gap:10px">
-        <p class="say">{plural(all.length, 'problem', 'problems')} so far. {done.filter(withFix).length} of the {done.length} that closed reached a fix to sign. Signers approved {done.filter((p) => p.ending === 'fixed' || (!p.ending && p.stage >= 4)).length} and rejected {done.filter((p) => p.ending === 'rejected').length}.</p>
-        <p class="say muted">Looking into them cost {usd2(sum(done))} in AI fees.</p><div><a class="btn alt" href="/t/{team.id}/record">Did the fixes hold up?</a></div></div></section>
+        <p class="say">You have had {all.length} problems. {done.length} are closed. The agent proposed a fix for {done.filter(withFix).length} of them. Your signers approved {done.filter((p) => p.ending === 'fixed' || (!p.ending && p.stage >= 4)).length} and rejected {done.filter((p) => p.ending === 'rejected').length}.</p>
+        <p class="say muted">Looking into them cost {usd2(sum(done))} in AI fees.</p><div><a class="btn alt" href="/t/{team.id}/record">See how the fixes turned out</a></div></div></section>
     </div></div>
   {/if}
 </Screen>
@@ -160,13 +162,13 @@
     <div><p class="say" style="font-size:17px;line-height:1.35;font-weight:600">{title(selP)}</p><div style="margin-top:8px"><StatusPill text={pl.text} kind={pl.kind} icon={pl.icon} /></div></div>
     <p class="say">{pl.how}</p>
     {#if prop && (prop.status === 'filed' || prop.status === 'approved')}
-      <div class="sigbox"><div class="lab">Signatures in Squads<Help label="Signatures in Squads" /></div><p><Seats signed={prop.approvals} need={prop.threshold} /><span>{prop.approvals} of {prop.threshold} so far.{prop.expires_at ? ` Expires ${day(prop.expires_at)}, ${hhmm(prop.expires_at)}.` : ''}</span></p></div>
+      <div class="sigbox"><div class="lab">Signatures in Squads<Help label="Signatures in Squads" /></div><p><Seats signed={prop.approvals} need={prop.threshold} /><span>{prop.approvals} of the {prop.threshold} signatures it needs.{prop.expires_at ? ` It expires on ${day(prop.expires_at)} at ${hhmm(prop.expires_at)} UTC.` : ''}</span></p></div>
     {/if}
-    <dl class="kv"><dt>Found<Help label="Found" /></dt><dd>{found(selP)}</dd><dt>Stage reached<Help label="Stage reached" /></dt><dd>{selP.open ? stageLine(selP.stage) : stepText(selP)}</dd>{#if selP.closed_at}<dt>Closed</dt><dd>{day(selP.closed_at)}, {hhmm(selP.closed_at)}</dd>{/if}<dt>AI cost<Help label="AI cost" /></dt><dd>{usd2(selP.cost_usd)}</dd></dl>
+    <dl class="kv"><dt>Found<Help label="Found" /></dt><dd>{found(selP)}</dd><dt>Stage reached<Help label="Stage reached" /></dt><dd>{selP.open ? stageLine(selP.stage) : stepText(selP)}</dd>{#if selP.closed_at}<dt>Closed</dt><dd>{day(selP.closed_at)}, {hhmm(selP.closed_at)}</dd>{/if}<dt>AI fees<Help label="AI fees" /></dt><dd>{usd2(selP.cost_usd)}</dd></dl>
     {#if href(selP)}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href={href(selP)}>See the problem<Icon name="right" /></a>{#if selP.proposal_id}<a class="btn alt" href="{href(selP)}/proposal">{pl.text === 'Fix waiting for signatures' ? 'See the fix to sign' : pl.text === 'A safety check failed' ? 'See the failed check' : 'See the fix'}</a>{/if}</div>
     {:else}
-      <p class="muted" style="font-size:13px">This one fixed itself before the agent looked into it, so there is no note or fix to open.</p>
+      <p class="muted" style="font-size:13px">This rule came back within its limit before the agent looked into it. There is no note or fix to see.</p>
     {/if}
   {/if}
 {/snippet}

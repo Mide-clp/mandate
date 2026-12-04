@@ -90,6 +90,13 @@ export const HELP_REPLACED: Record<string, string> = {
   'case:Sale, next to how much can be sold': 'Each sale next to how much can be sold before the price drops 2%.',
   'Where this problem is': '',
   Next: '',
+  // plain words 6, problems
+  Problem: 'A rule that was outside its limit on 3 checks in a row. Each problem is named after what went wrong.',
+  'Stage reached': 'Every problem goes through five stages: Found, Looked into, Fix waiting, Signed, Back within limit.',
+  'cases:Status': '',
+  'cases:What that means': '',
+  'AI fees': 'What the agent paid in AI fees to look into this. It comes out of the daily limit you set in Controls.',
+  'cases:In short': '',
   // "today" is off the term list (and wrong on sample data): the spend and the timeline say since 00:00 UTC
   'mandate:What Mandate did': 'What Mandate and the agent have done since 00:00 UTC. The newest is first.',
   'controls:Spent since 00:00 UTC': "What the agent's AI work has cost since 00:00 UTC, against your daily limit. It starts again from $0 at 00:00 UTC.",
