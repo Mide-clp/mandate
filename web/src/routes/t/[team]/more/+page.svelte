@@ -6,8 +6,8 @@
   import type { GlyphName } from '$lib/ui/glyphs';
   const team = getTeam();
   const items: [string, GlyphName, string, string][] = [
-    [`/t/${team.id}/controls`, 'controls', 'Controls', 'Switch the agent on or off, and set what it may spend.'],
-    [`/t/${team.id}/reviews`, 'roll', 'Closer looks', 'Closer looks at your treasury, a few times a day.'],
+    [`/t/${team.id}/controls`, 'controls', 'Controls', 'Turn the agent on or off, and set its daily limit for AI fees.'],
+    [`/t/${team.id}/reviews`, 'roll', 'Closer looks', "The agent's full look over your treasury, a few times a day."],
     ['/account', 'person', 'Account', 'Your wallet and your teams.']
   ];
 </script>

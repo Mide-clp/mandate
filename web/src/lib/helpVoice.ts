@@ -155,7 +155,18 @@ export const HELP_REPLACED: Record<string, string> = {
   'controls:Read': '',
   'controls:You': '',
   'controls:What the agent can do': '',
-  'controls:What Stop everything does': ''
+  'controls:What Stop everything does': '',
+  // Plain words 10, closer looks
+  'reviews:Why, as the agent wrote it': "The agent's reason in its own words. It may only talk about prices, how easily the token can be sold and who holds it.",
+  'reviews:Next closer look': 'The agent also looks sooner if a price moves fast.',
+  'reviews:Cost today': 'AI fees for the closer looks since 00:00 UTC. They come out of your daily limit in Controls.',
+  'reviews:Cost of this closer look': 'AI fees for this closer look. They come out of your daily limit in Controls.',
+  'reviews:Why it ran': 'Most closer looks run on a schedule. One can start early if a price moves fast, or when a member asks for it.',
+  'reviews:Closer looks today': '',
+  'reviews:Closer looks': '',
+  'reviews:Later today': '',
+  'reviews:early': '',
+  'reviews:Started': ''
 };
 
 /** Words in the designer's copy that the screens now say differently, applied to every help sentence in order:
