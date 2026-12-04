@@ -229,12 +229,37 @@ func Middleware(l *Limiter, resource string, subject func(*http.Request) string,
 }
 
 // ClientIP is the request's remote address without the port. Behind a
-// proxy, wrap the handler with something that sets RemoteAddr from a
-// header the proxy controls; forwarded headers are not trusted here.
+// proxy, wrap the handler in BehindProxy so RemoteAddr is the visitor's;
+// forwarded headers are not trusted here.
 func ClientIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
 	if err != nil {
 		return r.RemoteAddr
 	}
 	return host
+}
+
+// BehindProxy makes r.RemoteAddr the visitor's address for everything after
+// it (ClientIP, limits, logs) when the request reached the app through a
+// proxy on the same host: one from a loopback or private address (Docker's
+// published ports arrive from the network's gateway). The visitor is the
+// last X-Forwarded-For entry, the one the proxy wrote (the platform's edge
+// Caddy writes only the address it saw). Use it only when the app's port is
+// bound to 127.0.0.1 behind that proxy, as the platform's compose files do:
+// anyone who can reach the port directly could name any address.
+func BehindProxy(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if ip := net.ParseIP(ClientIP(r)); ip != nil && (ip.IsLoopback() || ip.IsPrivate()) {
+			if xff := r.Header.Values("X-Forwarded-For"); len(xff) > 0 {
+				parts := strings.Split(xff[len(xff)-1], ",")
+				if v := net.ParseIP(strings.TrimSpace(parts[len(parts)-1])); v != nil {
+					r2 := r.Clone(r.Context())
+					r2.RemoteAddr = net.JoinHostPort(v.String(), "0")
+					next.ServeHTTP(w, r2)
+					return
+				}
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
 }

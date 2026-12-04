@@ -4,9 +4,10 @@ Shared base for the Long Tail apps (Tare, Half-Life and Mandate), taken into eac
 
 - `design/`: design tokens (DTCG) and the token builder; `design/examples/` has a sample brand file per app. Each app passes its own brand file: `node design/scripts/build-tokens.mjs --brand brand/brand.tokens.json --brand-fonts brand/fonts --out <dir>`.
 - `ui/`: `@platform/ui`, Svelte 5 components styled only through tokens.
-- `go/`: Go packages (`github.com/mide-clp/longtail-platform`): HTTP clients, wallet, auth, controls, loops, ledger, migrations runner, share cards. The fonts under `go/sharecard/themes/*/fonts` are under their own licences (SIL OFL 1.1), not Apache-2.0.
+- `go/`: Go packages (`github.com/mide-clp/longtail-platform`): HTTP clients, wallet, auth, controls, loops, ledger, migrations runner, Solana memos, share cards. The fonts under `go/sharecard/themes/*/fonts` are under their own licences (SIL OFL 1.1), not Apache-2.0.
 - `migrations/`: the base migration folder. Apply `migrations.Folder` before an app's own folder; it creates `settings` (with the kill switch row), `loop_runs`, `api_calls` and `console_sessions` on an empty database.
 - `py/`: the `harness_platform` Python package for workers.
+- `deploy/public/`: the public-hosting kit (Caddy on HTTPS with sslip.io names, fair-use limits, one override per app); `deploy/public/RUNBOOK.txt` is the one-page runbook.
 - `deploy/`: the compose pattern apps copy: all data in one bind-mounted folder (`DATA_DIR`, default `./data`), keys as files in `KEYS_DIR` or plain values in `.env`.
 
 ## Data, keys and start-up (Go)
@@ -15,6 +16,28 @@ Shared base for the Long Tail apps (Tare, Half-Life and Mandate), taken into eac
 - `clients.SecretValue("NAME")` reads `NAME_FILE`, then `NAME`, at each use; an empty file counts as absent.
 - `hotkey.Ensure(path, log)` and `datadir.EnsureSecret(path, n, log)` create a key the app needs on first start; only the public address is logged. An existing empty file is never overwritten.
 - `db.ConnectWait` then `db.MigrateOnStart(ctx, pool, db.Options{}, migrations.Folder, appFolder)` brings an empty database up to date at start.
+
+## Memos on Solana (Go)
+
+`go/memo` writes one SPL Memo (a fingerprint such as `mandate:v1:note:<sha256>`, at most 128 bytes) signed by the app's own key, and reads it back. It is Half-Life's proven `proof` package plus a `Sender`:
+
+- `memo.NewSender(memo.Config{KeyFile, RPC, Cluster, MaxPerDay, ReserveLamports})`. The key file (solana-keygen's 64-byte JSON array, mode 600) and the RPC URL are checked before each send; an empty key file is no key yet (`ErrNoKey`), and `Create: true` makes a missing one, logging only the address to fund. The RPC's genesis hash must match `Cluster` (`memo.Localnet`, `memo.Devnet`, `memo.Mainnet`).
+- Before each send: the memo is 1 to 128 bytes of printable text, today's count is under `MaxPerDay` (default 24, kept in `CapFile`, default `$DATA_DIR/memo-cap-<address>.json`, so a restart does not reset it; a damaged file stops sending), and the balance covers the 5,000 lamport fee plus `ReserveLamports` (`ErrLowBalance`). The count goes up before anything is signed.
+- No retry loop: one call builds one transaction; while its blockhash is valid the same signed bytes are broadcast again (Solana charges once). `ErrExpired` means it never landed; sending again is a new call that counts again. Store the signature and last valid height from the `sent` callback, and settle after a crash with `memo.Recheck`.
+- `Send` returns the signature, slot, time and an explorer link (`memo.Explorer`: Solscan, or the Solana Explorer pointed at a local validator). `Status` gives the address, balance, memos the balance pays for and today's count, for an Ops page. `ReadMemo` and `Check` verify a memo from its signature.
+- Test on a local validator: `docker run -d --name lp-test-solana --platform linux/amd64 -p 127.0.0.1:58899:8899 --entrypoint solana-test-validator anzaxyz/agave:v2.3.13 --ledger /tmp/ledger --reset --quiet`, then `LONGTAIL_TEST_SOLANA_RPC=http://127.0.0.1:58899 go test -run LocalValidator ./go/memo`. The test refuses anything but a local cluster.
+
+```go
+memos, err := memo.NewSender(memo.Config{
+	KeyFile: filepath.Join(datadir.KeysDir(), "memo-key.json"),
+	RPC:     func() string { return clients.SecretValue("SOLANA_RPC_URL") },
+	Cluster: memo.Devnet, MaxPerDay: 24,
+})
+out, err := memos.Send(ctx, "mandate:v1:note:"+hex.EncodeToString(sum[:]), func(sig string, lastValid uint64) {
+	// save both with the note before the first broadcast
+})
+// out.Explorer is the link to show beside the note
+```
 
 ## Share cards (Go)
 

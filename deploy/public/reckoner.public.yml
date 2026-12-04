@@ -1,0 +1,10 @@
+# Reckoner (Half-Life until the rename lands) behind the public edge. From its folder:
+#   PUBLIC_IP=203.0.113.10 docker compose -f compose.yaml -f platform/deploy/public/reckoner.public.yml up -d --build
+# Both prefixes are set so this works before and after the rename; the unused ones are ignored.
+services:
+  core:
+    environment:
+      HALFLIFE_DOMAIN: reckoner.${PUBLIC_IP:?set PUBLIC_IP}.sslip.io
+      HALFLIFE_TRUST_PROXY: "true"
+      RECKONER_DOMAIN: reckoner.${PUBLIC_IP}.sslip.io
+      RECKONER_TRUST_PROXY: "true"

@@ -1,0 +1,82 @@
+# The public edge for Tare, Reckoner and Mandate: HTTPS on free sslip.io names, fair-use limits, safe headers.
+# Names: tare.<ip>.sslip.io, reckoner.<ip>.sslip.io, mandate.<ip>.sslip.io (sslip.io answers <ip> for any of
+# them, so there is no DNS to set up). Certificates come from Let's Encrypt on first request and live in
+# $EDGE_DATA_DIR/caddy. Values in {$...} come from .env beside compose.edge.yml.
+{
+	{$EDGE_GLOBAL}
+	order rate_limit before reverse_proxy
+	# No trusted_proxies: visitors connect straight to Caddy, so an X-Forwarded-For they send is replaced by
+	# the address Caddy saw before it reaches an app.
+}
+
+# Fair use: per visitor address, a ceiling on everything and a lower one on the API, where the shared
+# CoinGecko, RPC and Gemini budgets are spent. The apps keep their own finer limits (platform fairuse).
+(fair_use) {
+	rate_limit {
+		zone api {
+			match {
+				path /api/*
+			}
+			key {remote_host}
+			events {$API_PER_MINUTE:60}
+			window 1m
+		}
+		zone all {
+			key {remote_host}
+			events {$ALL_PER_MINUTE:600}
+			window 1m
+		}
+	}
+	header {
+		RateLimit-Policy "\"all\";q={$ALL_PER_MINUTE:600};w=60, \"api\";q={$API_PER_MINUTE:60};w=60"
+		X-Fair-Use "Shared keys: keep to the limits in RateLimit-Policy; a 429 says when to try again."
+	}
+	handle_errors 429 {
+		header Content-Type "text/plain; charset=utf-8"
+		respond "Too many requests from your address. Wait a minute, then try again." 429
+	}
+}
+
+(common) {
+	encode zstd gzip
+	request_body {
+		max_size 1MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		-Server
+	}
+	log {
+		output stdout
+		format json
+	}
+}
+
+tare.{$PUBLIC_IP}.sslip.io {
+	import common
+	import fair_use
+	header X-Frame-Options "DENY"
+	reverse_proxy {$UPSTREAM_HOST:127.0.0.1}:{$TARE_PORT:8801}
+}
+
+# Reckoner's charts are made to be embedded in other sites (F10), so its pages may be framed.
+reckoner.{$PUBLIC_IP}.sslip.io {
+	import common
+	import fair_use
+	reverse_proxy {$UPSTREAM_HOST:127.0.0.1}:{$RECKONER_PORT:8802}
+}
+
+mandate.{$PUBLIC_IP}.sslip.io {
+	import common
+	import fair_use
+	header X-Frame-Options "DENY"
+	reverse_proxy {$UPSTREAM_HOST:127.0.0.1}:{$MANDATE_PORT:8803}
+}
+
+# The old name keeps working until people have the new one.
+half-life.{$PUBLIC_IP}.sslip.io {
+	redir https://reckoner.{$PUBLIC_IP}.sslip.io{uri} 308
+}

@@ -1,0 +1,9 @@
+# Tare behind the public edge. From Tare's folder:
+#   PUBLIC_IP=203.0.113.10 docker compose -f compose.yaml -f platform/deploy/public/tare.public.yml up -d --build
+services:
+  app:
+    environment:
+      TARE_PUBLIC_URL: https://tare.${PUBLIC_IP:?set PUBLIC_IP}.sslip.io
+      TARE_PUBLIC_MODE: "true"
+      TARE_TRUST_PROXY: "true"
+      TARE_SECURE_COOKIES: "true"
