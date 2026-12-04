@@ -7,9 +7,9 @@ import type { FactFull } from './types';
 import { ApiError } from './api';
 
 const F = (value: number, unit: string, ...ids: number[]): Figure => ({ value, unit, display: '', fact_ids: ids });
-const SQ = 'Sqd8SampLeSquadsAddressNotReaLxxxxxxxxx4mNo';
-const TR = 'Vau3SampLeTreasuryAddressNotReaLxxxxxxt7Hc';
-const WA = '9fJwSampLeWaLLetAddressNotReaLxxxxxxxxxr2Td';
+const SQ = 'Sqd8-fixture-squads-4mNo';
+const TR = 'Vau3-fixture-treasury-t7Hc';
+const WA = '9fJw-fixture-wallet-r2Td';
 const AS_OF = '2026-12-03T14:00:00Z';
 
 const squads = (): Report => ({
