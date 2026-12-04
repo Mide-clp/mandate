@@ -1260,6 +1260,7 @@ func (b *builder) fix() {
 		fx.After = fig(*plan.ReadingAfter, "share", ids...)
 	}
 	where := holder(g.found.Kind)
+	b.moneyAfterFix(plan, fx)
 	fx.Sentence = fmt.Sprintf("That is %s of %s.", fx.Worth.Display, plan.SellSymbol)
 	if fx.After != nil {
 		if plan.RestoresLine {
@@ -1283,6 +1284,24 @@ func (b *builder) fix() {
 		fx.Never = "The agent never moves money on its own."
 	}
 	r.Fix = fx
+}
+
+// moneyAfterFix says the money's one sale as the fix sizes it, so the
+// money part, the fix and the problem name the same sale and the same
+// price move: "Selling 19,315 JUP (15% of it) would bring it to 40.0%
+// and move its price about 0.80%."
+func (b *builder) moneyAfterFix(plan *sizing.Plan, fx Fix) {
+	mo := &b.r.Money
+	if b.largest == nil || b.largest.Amount <= 0 || fx.After == nil || !plan.RestoresLine || mo.Partial {
+		return
+	}
+	of := plan.SellAmount / b.largest.Amount
+	mo.Say = fmt.Sprintf("Mandate suggests no token above %s of %s. Selling %s %s (%s of it) would bring it to %s",
+		mo.Limit.Display, holder(b.g.found.Kind), fx.SellAmount.Display, plan.SellSymbol, aboutPercent(of*100), fx.After.Display)
+	if plan.PriceImpactPct > 0 {
+		mo.Say += " and move its price about " + aboutPercent(plan.PriceImpactPct)
+	}
+	mo.Say += "."
 }
 
 // parts writes the four lines and the verdict from what is done.

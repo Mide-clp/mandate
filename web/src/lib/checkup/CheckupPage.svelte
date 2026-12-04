@@ -22,7 +22,7 @@
   import Grade from './Grade.svelte';
   import { short } from '$lib/format';
   import {
-    ApiError, READS, about, factsBase, fid, fixShown, follow, fv, getShared, isWallet, joinAnd, keep, limitWords, looksLikeAddress,
+    ApiError, READS, about, factsBase, fid, fixShown, follow, fv, getShared, isWallet, keep, limitWords, looksLikeAddress,
     retryPart, sampleAddresses, share, startCheckup, stopSharing, type CheckupView, type Figure, type Part
   } from '$lib/checkup';
 
@@ -189,6 +189,7 @@
   }
   const href = (p: Pick<Part, 'id'>) => `#${p.id}`;
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const dot = (s: string) => (/[.!?]$/.test(s) ? s : s + '.');
   const PENDING = [
     { id: 'signing', name: 'Who must sign' },
     { id: 'money', name: 'Money' },
@@ -318,11 +319,13 @@
           <!-- 2. Money -->
           {#snippet money()}
             {#if !m.prices_known || !lg}
-              <p class="lead2">Mandate could not get prices for these tokens.</p>
-              <p>{m.say || 'CoinGecko did not answer. You can see how many of each token there are, but not what they are worth.'} Try again in a minute.</p>
+              <!-- the core's own words: no prices (and why), everything in stablecoins, or a share it could not work out -->
+              <p class="lead2">{dot(m.line)}</p>
+              {#if m.say}<p>{m.say}</p>{/if}
             {:else}
               <p class="lead2"><Fig id={fid(lg.share)} text={fv(lg.share)} />{m.partial ? ' of the tokens Mandate has prices for is in one token, ' : ` of your ${holder} is in one token, `}{lg.symbol}.</p>
-              <p>{#if m.unpriced.length}CoinGecko has no price for {joinAnd(m.unpriced)}, so {m.unpriced.length === 1 ? 'it is' : 'they are'} left out of the shares.{' '}{/if}Mandate suggests keeping any one token at {limitWords(m.limit)} or less.{#if m.exit?.price_move}{' '}If you sold a quarter of your {m.exit.symbol}, its price would drop <Fig id={fid(m.exit.price_move)} text={about(m.exit.price_move)} />.{/if}</p>
+              <!-- the core says the one sale: the fix's when there is one, so money, the fix and the problem agree -->
+              <p>{m.say}</p>
             {/if}
             {#if bar && bar.hs.length}
               <div class="tbar" role="img" aria-label="The {holder} as one bar: {bar.hs.map((h) => `${h.sym} ${h.p.toFixed(1)}%`).join(', ')}. Suggested limit {bar.lim.toFixed(0)}%.">
