@@ -2,6 +2,7 @@ package cg_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/mide-clp/mandate/internal/cg"
@@ -81,5 +82,34 @@ func TestParsersOnSyntheticReplay(t *testing.T) {
 	}
 	if _, err := c.TokenPools(ctx, synth.Addr("nothing"), "X"); err == nil {
 		t.Fatal("missing fixture should fail")
+	}
+}
+
+// Allow is asked before a live call and stops it (here before any
+// network); answers from recordings are never counted.
+func TestAllowance(t *testing.T) {
+	dir := t.TempDir()
+	if err := synth.Default().WriteFixtures(dir); err != nil {
+		t.Fatal(err)
+	}
+	stop := errors.New("allowance used")
+	asked := 0
+	allow := func(context.Context) error { asked++; return stop }
+	live := cg.New(func() string { return "a-key" }, dir, &sink{})
+	live.Allow = allow
+	var mints []string
+	for _, tk := range synth.Default().Tokens {
+		mints = append(mints, tk.Mint)
+	}
+	if _, err := live.SimpleTokenPrice(context.Background(), mints, nil); !errors.Is(err, stop) {
+		t.Fatalf("live call with no allowance: %v", err)
+	}
+	r := cg.New(func() string { return "" }, dir, &sink{})
+	r.Allow = allow
+	if _, err := r.SimpleTokenPrice(context.Background(), mints, nil); err != nil {
+		t.Fatalf("recorded answer stopped: %v", err)
+	}
+	if asked != 1 {
+		t.Fatalf("asked %d times, want 1", asked)
 	}
 }

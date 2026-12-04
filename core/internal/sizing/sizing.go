@@ -151,6 +151,27 @@ func Impact(p Pool, sellPrice, buyPrice, dx float64) (out, impactPct float64) {
 	return out, impactPct
 }
 
+// PriceMove is how far, in percent, selling dx sell tokens through the
+// pool moves the pool's price of the sell token (constant product: the
+// price after is (x / (x + dx))² of the price before). With no reserves,
+// each side is half the pool's depth at sellPrice. ok is false when the
+// pool's depth is not known.
+func PriceMove(p Pool, sellPrice, dx float64) (pct float64, ok bool) {
+	x := p.ReserveSell
+	if x <= 0 {
+		if sellPrice <= 0 || p.DepthUSD <= 0 {
+			return 0, false
+		}
+		x = p.DepthUSD / 2 / sellPrice
+	}
+	if dx <= 0 {
+		return 0, true
+	}
+	in := dx * (1 - p.FeeRate)
+	r := x / (x + in)
+	return (1 - r*r) * 100, true
+}
+
 type sim struct {
 	sellUSD, sellAmt, out, outUSD, impact, after float64
 }

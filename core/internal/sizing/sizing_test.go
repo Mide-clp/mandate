@@ -128,3 +128,19 @@ func TestImpactConstantProduct(t *testing.T) {
 		t.Errorf("out %v impact %v", out, imp)
 	}
 }
+
+func TestPriceMove(t *testing.T) {
+	// $1,000,000 deep at $1: 500,000 tokens a side. Selling 25,000 moves the
+	// price by 1 − (500,000 / 525,000)² ≈ 9.3%.
+	p := Pool{DepthUSD: 1_000_000}
+	got, ok := PriceMove(p, 1, 25_000)
+	if !ok || math.Abs(got-9.297) > 0.01 {
+		t.Fatalf("move %.3f %v", got, ok)
+	}
+	if _, ok := PriceMove(Pool{}, 1, 10); ok {
+		t.Fatal("no depth must not be known")
+	}
+	if got, ok := PriceMove(p, 1, 0); !ok || got != 0 {
+		t.Fatalf("nothing sold %v %v", got, ok)
+	}
+}

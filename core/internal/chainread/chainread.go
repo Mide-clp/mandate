@@ -42,6 +42,8 @@ type Treasury struct {
 	VaultIndex       uint8     `json:"vault_index"`
 	Threshold        int       `json:"threshold"`
 	Signers          int       `json:"signers"`
+	TimeLock         uint32    `json:"time_lock"`
+	ConfigAuthority  *string   `json:"config_authority"` // nil: changes need signatures
 	Members          []Member  `json:"members"`
 	AgentMember      *string   `json:"agent_member"`
 	AgentPermissions []string  `json:"agent_permissions"`
@@ -103,9 +105,15 @@ type Reader interface {
 type Live struct {
 	URLFn func() string
 	HTTP  *http.Client
+	// Caller, when set, answers every read instead (tests, and readers
+	// that share one client).
+	Caller vault.Caller
 }
 
-func (l *Live) client() *wallet.Client {
+func (l *Live) client() vault.Caller {
+	if l.Caller != nil {
+		return l.Caller
+	}
 	u := PublicRPC
 	if l.URLFn != nil {
 		if v := l.URLFn(); v != "" {
@@ -155,6 +163,7 @@ func (l *Live) Treasury(ctx context.Context, multisig string, vaultIndex uint8, 
 		return nil, redact(err)
 	}
 	out := &Treasury{Multisig: t.Multisig, Vault: t.Vault, VaultIndex: t.VaultIndex, Threshold: t.Threshold, Signers: t.Signers,
+		TimeLock: t.TimeLock, ConfigAuthority: t.ConfigAuthority,
 		AgentMember: t.AgentMember, AgentPermissions: t.AgentPermissions, AgentCanAlso: t.AgentCanAlso, Status: t.Status,
 		Note: t.Warning, Slot: t.Slot, ReadAt: t.ReadAt, Raw: raws(t.Raw)}
 	for _, m := range t.Members {

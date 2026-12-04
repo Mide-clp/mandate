@@ -63,6 +63,11 @@ type Client struct {
 	live    *clients.CoinGecko
 	replay  *clients.CoinGecko
 	test    *clients.CoinGecko // tests: a fixed client
+
+	// Allow, when set, is asked before every live call; an error stops the
+	// call (a daily allowance, such as the check-ups' own). Answers from
+	// recordings are never counted.
+	Allow func(ctx context.Context) error
 }
 
 // New returns a client. keyFn is called at every request; "" means replay
@@ -132,6 +137,11 @@ func (c *Client) Get(ctx context.Context, endpoint, path string, query url.Value
 	g, replay, err := c.pick()
 	if err != nil {
 		return a, err
+	}
+	if !replay && c.Allow != nil {
+		if err := c.Allow(ctx); err != nil {
+			return a, err
+		}
 	}
 	var raw json.RawMessage
 	resp, err := g.Get(clients.Fresh(ctx), pq, &raw)
