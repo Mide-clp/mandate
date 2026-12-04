@@ -65,6 +65,9 @@ services:
       MANDATE_ORIGINS: ${MANDATE_ORIGINS:-http://localhost:8803,http://127.0.0.1:8803}
       MANDATE_PROPOSER_URL: http://proposer:7070
       MANDATE_DEMO: ${MANDATE_DEMO:-auto}
+      # Note fingerprints on Solana (one memo per note, by the agent's key
+      # mandate_agent.json in the keys folder): off unless set to on.
+      MANDATE_FINGERPRINT: ${MANDATE_FINGERPRINT:-off}
       # Keys: files in the keys folder (/keys), else these variables from .env.
       MANDATE_KEYS_DIR: /keys
       MANDATE_COINGECKO_API_KEY: ${MANDATE_COINGECKO_API_KEY:-}
@@ -130,6 +133,67 @@ services:
         target: /run/keys/mandate_demo_wallet
         read_only: true
         bind: {create_host_path: false}
+
+  # The analyst's notes and their fingerprints on their own (MANDATE_ONLY=
+  # analyst), off unless asked, so the preview on 8803 stays keyless:
+  #   MANDATE_ANALYST_KEYS_DIR=/path/to/keys docker compose --profile analyst up -d analyst analyst-worker
+  # Each key is mounted by itself, read-only: the CoinGecko key, the Solana
+  # RPC URL, the agent's key (fingerprints) and the demo wallet for the
+  # analyst; the Gemini key for its worker. Same database, its own tables.
+  # Fingerprints stay off until MANDATE_FINGERPRINT=on.
+  analyst:
+    <<: *hardened
+    profiles: [analyst]
+    build:
+      context: .
+      dockerfile: core/Dockerfile
+    image: mandate-core:local
+    depends_on:
+      db: {condition: service_healthy}
+      prepare: {condition: service_completed_successfully}
+    environment:
+      MANDATE_ONLY: analyst
+      MANDATE_DATABASE_URL: postgres://mandate:${MANDATE_PG_PASSWORD}@db:5432/mandate?sslmode=disable
+      MANDATE_COINGECKO_API_KEY_FILE: /run/keys/coingecko_api_key
+      MANDATE_SOLANA_RPC_URL_FILE: /run/keys/solana_rpc_url
+      MANDATE_AGENT_KEY_FILE: /run/keys/mandate_agent.json
+      MANDATE_DEMO_WALLET_FILE: /run/keys/mandate_demo_wallet
+      MANDATE_GEMINI_API_KEY_FILE: /run/keys/gemini_api_key
+      MANDATE_INTERNAL_TOKEN_FILE: /data/internal_token
+      MANDATE_FINGERPRINT: ${MANDATE_FINGERPRINT:-off}
+      MANDATE_NOTES_DAILY_USD: ${MANDATE_NOTES_DAILY_USD:-5}
+      MANDATE_NOTES_PER_DAY: ${MANDATE_NOTES_PER_DAY:-40}
+      MANDATE_NOTES_CG_PER_DAY: ${MANDATE_NOTES_CG_PER_DAY:-400}
+      DATA_DIR: /data
+    volumes:
+      - ${DATA_DIR:-./data}/app:/data
+      - {type: bind, source: "${MANDATE_ANALYST_KEYS_DIR:-./data/keys}/coingecko_api_key", target: /run/keys/coingecko_api_key, read_only: true, bind: {create_host_path: false}}
+      - {type: bind, source: "${MANDATE_ANALYST_KEYS_DIR:-./data/keys}/solana_rpc_url", target: /run/keys/solana_rpc_url, read_only: true, bind: {create_host_path: false}}
+      - {type: bind, source: "${MANDATE_ANALYST_KEYS_DIR:-./data/keys}/mandate_agent.json", target: /run/keys/mandate_agent.json, read_only: true, bind: {create_host_path: false}}
+      - {type: bind, source: "${MANDATE_ANALYST_KEYS_DIR:-./data/keys}/gemini_api_key", target: /run/keys/gemini_api_key, read_only: true, bind: {create_host_path: false}}
+      - {type: bind, source: "${MANDATE_ANALYST_WALLET_DIR:-./data/keys}/mandate_demo_wallet", target: /run/keys/mandate_demo_wallet, read_only: true, bind: {create_host_path: false}}
+    # On the compose network only: its worker reaches it at analyst:8803.
+
+  analyst-worker:
+    <<: *hardened
+    profiles: [analyst]
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    image: mandate-worker:local
+    depends_on:
+      analyst: {condition: service_started}
+    user: "65532:65532"
+    environment:
+      MANDATE_CORE_URL: http://analyst:8803
+      MANDATE_WORKER_ONLY: notes
+      MANDATE_GEMINI_API_KEY_FILE: /run/keys/gemini_api_key
+      MANDATE_INTERNAL_TOKEN_FILE: /data/internal_token
+    volumes:
+      - ${DATA_DIR:-./data}/app:/data:ro
+      - {type: bind, source: "${MANDATE_ANALYST_KEYS_DIR:-./data/keys}/gemini_api_key", target: /run/keys/gemini_api_key, read_only: true, bind: {create_host_path: false}}
+    tmpfs:
+      - /tmp:size=64m
 
   proposer:
     <<: *hardened

@@ -92,6 +92,10 @@ func main() {
 		log.Fatalf("%s: migrations: %v", app.Name, err)
 	}
 	st := store.New(pool)
+	if env("ONLY", "") == "analyst" {
+		runAnalyst(ctx, pool, st) // the notes and their fingerprints alone (compose profile analyst)
+		return
+	}
 	makeKeys()
 	if _, err := st.SeedModelPolicy(ctx, models.Default()); err != nil {
 		log.Fatalf("%s: model policy: %v", app.Name, err)
@@ -139,6 +143,7 @@ func main() {
 	}
 
 	useCheckups(ctx, srv, st, pool, dir) // the public check-up: routes outside sign-in, fair use from the environment
+	useNotes(ctx, srv, st, pool, dir)    // the analyst's notes and their fingerprints, while the keys are present
 	useCollect(ctx, st, pool)            // the daily collection, only while a CoinGecko key is present
 	useResolve(srv, st, pool, dir)       // the paste box: GET /api/resolve, public with fair use
 

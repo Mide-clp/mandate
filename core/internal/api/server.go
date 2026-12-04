@@ -90,7 +90,10 @@ type Server struct {
 	// the routes off. CheckupFair bounds them; RequesterKey keys the
 	// hashes of visitors and maker secrets (derived from the master key,
 	// read at each use; a random key for the process when nil).
-	Checkups     *checkup.Service
+	Checkups *checkup.Service
+	// NotesHandler serves the analyst's notes (internal/notes), public
+	// and outside sign-in like the check-up; nil serves none.
+	NotesHandler http.Handler
 	CheckupFair  CheckupFair
 	RequesterKey func() []byte
 	// Resolve serves GET /api/resolve?q= (internal/resolve), public with
@@ -357,6 +360,9 @@ func (s *Server) Handler() http.Handler {
 	top.Handle("/api/shares/", cu)
 	if s.Resolve != nil {
 		top.Handle("/api/resolve", s.Resolve)
+	}
+	if s.NotesHandler != nil {
+		top.Handle("/api/notes/", s.NotesHandler)
 	}
 	top.Handle("/", teamScoped(s.Guard.Middleware(mux)))
 	return top
