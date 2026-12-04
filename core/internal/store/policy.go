@@ -25,6 +25,27 @@ type Treasury struct {
 	ReadAt           *time.Time      `json:"read_at"`
 }
 
+// Signers counts the members who can approve (the Squads vote permission),
+// as the policy route counts them for "3 of your 5 signers".
+func (t Treasury) Signers() int {
+	var ms []struct {
+		Permissions []string `json:"permissions"`
+	}
+	if json.Unmarshal(t.Members, &ms) != nil {
+		return 0
+	}
+	n := 0
+	for _, m := range ms {
+		for _, p := range m.Permissions {
+			if p == "vote" {
+				n++
+				break
+			}
+		}
+	}
+	return n
+}
+
 const treasuryCols = `id, team_id, name, multisig, vault_index, vault, threshold, members, agent_member, agent_permissions, status, read_at`
 
 func scanTreasury(row pgx.Row) (Treasury, error) {

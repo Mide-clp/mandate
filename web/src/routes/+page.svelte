@@ -86,7 +86,7 @@
   const NEVER: [string, boolean, string][] = [
     ['Propose a fix in Squads', true, 'Mandate only ever proposes; a person approves in Squads.'],
     ['Sign a fix', false, "Only your signers' approvals count in Squads. The agent is not a signer."],
-    ['Carry out a fix', false, 'Only a signer can, after enough signatures.'],
+    ['Carry out a fix', false, 'Only a member your Squads allows to, after enough signers approve.'],
     ['Hold a key that moves money', false, "Your keys stay in your wallets. Mandate keeps only the agent's key, encrypted."]
   ];
 </script>

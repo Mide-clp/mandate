@@ -79,6 +79,15 @@ export const sig3 = (n: number) => {
 };
 
 export const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+/** Signers counted one way everywhere, as the core's filing.Approvals says it (copy deck, bug 1):
+ *  "3 of your 5 signers approved. 3 were needed." done: the fix is approved; otherwise the count so far. */
+export function approvals(a: number, signers: number, need: number, done: boolean): string {
+  const who = signers > 0 ? `${a} of your ${signers} signers` : plural(a, 'signer', 'signers');
+  if (done) return `${who} approved. ${need} ${need === 1 ? 'was' : 'were'} needed.`;
+  return `${who} ${a === 1 ? 'has' : 'have'} approved so far. ${need} ${need === 1 ? 'is' : 'are'} needed.`;
+}
+/** Who may carry out an approved fix: a member Squads gives the execute permission (core: filing.CarryOut). */
+export const CARRY_OUT = 'A member who can carry out fixes in Squads can now do it.';
 
 /** Initials for a person's avatar: "Treasury lead" is TL. */
 export const initials = (label: string) =>

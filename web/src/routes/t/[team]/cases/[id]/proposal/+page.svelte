@@ -22,7 +22,7 @@
   import Signature from '$lib/ui/Signature.svelte';
   import Help from '$lib/ui/Help.svelte';
   import type { Tool } from '$lib/ui/Rail.svelte';
-  import { num, pct, usd, usd2, hhmm, day, short, sig3, tokens } from '$lib/format';
+  import { num, pct, usd, usd2, hhmm, day, short, sig3, tokens, approvals, CARRY_OUT } from '$lib/format';
   import { plain, problemTitle } from '$lib/words';
   import { fixOf, sends, gets } from '$lib/fix';
   import type { GuardCheck, ProposalDetail, RunFull } from '$lib/types';
@@ -51,6 +51,7 @@
   const open = $derived(status === 'filed' || status === 'approved');
   const need = $derived(prop?.threshold ?? team.treasury?.threshold ?? 2);
   const signed = $derived(Math.min(prop?.approvals ?? 0, need));
+  const voters = $derived(team.treasury?.signers ?? 0);
   const limitTxt = $derived(line ? pct(line.threshold, 0) : '');
   const facts = $derived(prop?.facts ?? r?.facts ?? {});
   // Once the fix is carried out the hourly check reads the share after it; the chart keeps the reading the fix was
@@ -83,8 +84,8 @@
     if (run.error || !r) return [run.error || 'This fix could not be read.', ''];
     if (!fix) return ['There is no fix yet. Mandate is still looking into this problem, and there is nothing for you to do.', ''];
     switch (status) {
-      case 'filed': return [fixLine, `This fix needs ${need} signatures. It has ${signed} so far.`];
-      case 'approved': return [`Approved: ${fixLine.charAt(0).toLowerCase()}${fixLine.slice(1)}`, `All ${need} signatures are in. A signer can now carry out the fix in Squads.`];
+      case 'filed': return [fixLine, approvals(signed, voters, need, false)];
+      case 'approved': return [`Approved: ${fixLine.charAt(0).toLowerCase()}${fixLine.slice(1)}`, `${approvals(signed, voters, need, true)} ${CARRY_OUT}`];
       case 'executed': return [`Your team sold ${tokens(fix.sellAmount)} ${fix.sell}. ${fix.sell} is ${fix.restores ? `back within your ${limitTxt} limit` : `closer to your ${limitTxt} limit but still over it`}.`, carriedEv ? `${carriedBy ?? 'A signer'} carried it out at ${hhmm(carriedEv.at)} UTC, after ${signed} signers approved.` : plain(prop?.sentence)];
       case 'rejected': return ['Your signers rejected this fix. Nothing was sold.', plain(prop?.sentence)];
       case 'expired': return ['Nobody signed this fix in time, so it expired. Nothing was sold.', plain(prop?.sentence)];
@@ -176,7 +177,7 @@
               {#if status === 'not_filed' || status === 'guard_failed' || status === 'cancelled'}
                 <div class="noslip"><p class="say">Nothing was proposed, so there is nothing to sign. {status === 'not_filed' ? `${plain(prop?.not_filed_reason)} When proposing is switched on in Controls, the agent proposes its fixes in Squads for your signers.` : 'If the rule is still outside its limit at the next hourly check, the agent tries again.'}</p></div>
               {:else}
-                <div class="sigs-h"><b>Signatures <Seats {signed} {need} /> <span style="font-weight:500;color:var(--ink-soft)">{status === 'executed' ? 'Carried out in Squads' : `${signed} of ${need} signatures`}</span></b>{#if open}<span class="sig-note">You approve or reject in <Help label="Squads">Squads</Help>, never in Mandate.</span>{/if}</div>
+                <div class="sigs-h"><b>Signatures <Seats {signed} {need} /> <span style="font-weight:500;color:var(--ink-soft)">{status === 'executed' ? 'Carried out in Squads' : approvals(signed, voters, need, status !== 'filed')}</span></b>{#if open}<span class="sig-note">You approve or reject in <Help label="Squads">Squads</Help>, never in Mandate.</span>{/if}</div>
                 <p class="proposed-by"><Icon name="robot" />{filedAt ? `Proposed by the agent at ${hhmm(filedAt)}. The agent can never sign.` : 'Not proposed yet. The agent can never sign.'}</p>
                 <div class="sigs">{#each Array.from({ length: need }, (_, i) => i) as i (i)}<div>{#if i < signed}<Signature label={signers[i]?.name ?? 'Signed in Squads'} state="signed" time={signers[i] ? hhmm(signers[i].at) : ''} address={signers[i]?.address ?? ''} />{:else}<Signature label={`Signature ${i + 1} of ${need}`} state={i === signed && open ? 'wait' : 'empty'} />{/if}</div>{/each}</div>
               {/if}

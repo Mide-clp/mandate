@@ -101,7 +101,7 @@ var proposalStamps = map[string]string{
 	"approved": "approved", "rejected": "rejected", "executed": "executed", "cancelled": "cancelled", "expired": "expired", "failed": "failed",
 }
 
-func proposalSentence(p store.ProposalRow, threshold int) string {
+func proposalSentence(p store.ProposalRow, threshold, signers int) string {
 	idx := ""
 	if p.TransactionIndex != nil {
 		idx = fmt.Sprintf(" as transaction %d", *p.TransactionIndex)
@@ -120,9 +120,9 @@ func proposalSentence(p store.ProposalRow, threshold int) string {
 	case "held":
 		return "Held back before it was proposed." + reason
 	case "filed":
-		return fmt.Sprintf("Proposed in Squads%s; %d of %d signatures so far.", idx, p.Approvals, threshold)
+		return fmt.Sprintf("Proposed in Squads%s. %s", idx, filing.Approvals(p.Approvals, signers, threshold, false))
 	case "approved":
-		return fmt.Sprintf("%d of %d signers approved. A signer can now carry it out in Squads.", p.Approvals, threshold)
+		return filing.Approvals(p.Approvals, signers, threshold, true) + " " + filing.CarryOut
 	case "executed":
 		return "Carried out by the signers."
 	case "rejected":
@@ -137,18 +137,16 @@ func proposalSentence(p store.ProposalRow, threshold int) string {
 	return ""
 }
 
-func proposalRow(p store.ProposalRow, threshold int) map[string]any {
+func proposalRow(p store.ProposalRow, tr store.Treasury) map[string]any {
+	threshold := tr.Threshold
 	return map[string]any{"id": p.ID, "run_id": p.RunID, "title": p.Title, "status": p.Status, "stamp": proposalStamps[p.Status],
-		"approvals": p.Approvals, "threshold": threshold, "created_at": p.CreatedAt, "expires_at": p.ExpiresAt,
-		"sentence": proposalSentence(p, threshold)}
+		"approvals": p.Approvals, "threshold": threshold, "signers": tr.Signers(), "created_at": p.CreatedAt, "expires_at": p.ExpiresAt,
+		"sentence": proposalSentence(p, threshold, tr.Signers())}
 }
 
-func proposalThreshold(r *http.Request, s *Server, teamID int64) int {
-	t, err := s.Store.TreasuryOf(r.Context(), teamID)
-	if err != nil {
-		return 0
-	}
-	return t.Threshold
+func proposalTreasury(r *http.Request, s *Server, teamID int64) store.Treasury {
+	t, _ := s.Store.TreasuryOf(r.Context(), teamID)
+	return t
 }
 
 func (pr *proposalRoutes) list(w http.ResponseWriter, r *http.Request, c Ctx) {
@@ -164,7 +162,7 @@ func (pr *proposalRoutes) list(w http.ResponseWriter, r *http.Request, c Ctx) {
 		internalError(w, err)
 		return
 	}
-	th := proposalThreshold(r, pr.s, c.Team.ID)
+	th := proposalTreasury(r, pr.s, c.Team.ID)
 	out := make([]map[string]any, 0, len(ps))
 	for _, p := range ps {
 		out = append(out, proposalRow(p, th))
@@ -262,7 +260,7 @@ func (pr *proposalRoutes) detail(r *http.Request, c Ctx, id int64) (map[string]a
 	if err != nil {
 		return nil, err
 	}
-	out := proposalRow(p, tr.Threshold)
+	out := proposalRow(p, tr)
 	out["reason"], out["if_ignored"], out["not_filed_reason"] = p.Reason, p.IfIgnored, p.NotFiledReason
 	if out["fix"], err = fixOf(ctx, st, c.Team.ID, id); err != nil {
 		return nil, err

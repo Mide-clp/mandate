@@ -17,7 +17,7 @@
   import Empty from '$lib/ui/Empty.svelte';
   import Help from '$lib/ui/Help.svelte';
   import type { Tool } from '$lib/ui/Rail.svelte';
-  import { day, hhmm, usd2, plural } from '$lib/format';
+  import { day, hhmm, usd2, plural, approvals } from '$lib/format';
   import { STAGES, pillOf, endOf, stageLine, stepText, problemName, type Problem } from '$lib/problems';
   import '$lib/styles/screens/cases.css';
 
@@ -162,7 +162,7 @@
     <div><p class="say" style="font-size:17px;line-height:1.35;font-weight:600">{title(selP)}</p><div style="margin-top:8px"><StatusPill text={pl.text} kind={pl.kind} icon={pl.icon} /></div></div>
     <p class="say">{pl.how}</p>
     {#if prop && (prop.status === 'filed' || prop.status === 'approved')}
-      <div class="sigbox"><div class="lab">Signatures in Squads<Help label="Signatures in Squads" /></div><p><Seats signed={prop.approvals} need={prop.threshold} /><span>{prop.approvals} of the {prop.threshold} signatures it needs.{prop.expires_at ? ` It expires on ${day(prop.expires_at)} at ${hhmm(prop.expires_at)} UTC.` : ''}</span></p></div>
+      <div class="sigbox"><div class="lab">Signatures in Squads<Help label="Signatures in Squads" /></div><p><Seats signed={prop.approvals} need={prop.threshold} /><span>{approvals(prop.approvals, team.treasury?.signers ?? 0, prop.threshold, prop.approvals >= prop.threshold)}{prop.expires_at ? ` It expires on ${day(prop.expires_at)} at ${hhmm(prop.expires_at)} UTC.` : ''}</span></p></div>
     {/if}
     <dl class="kv"><dt>Found<Help label="Found" /></dt><dd>{found(selP)}</dd><dt>Stage reached<Help label="Stage reached" /></dt><dd>{selP.open ? stageLine(selP.stage) : stepText(selP)}</dd>{#if selP.closed_at}<dt>Closed</dt><dd>{day(selP.closed_at)}, {hhmm(selP.closed_at)}</dd>{/if}<dt>AI fees<Help label="AI fees" /></dt><dd>{usd2(selP.cost_usd)}</dd></dl>
     {#if href(selP)}

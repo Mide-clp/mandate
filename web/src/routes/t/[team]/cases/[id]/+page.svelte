@@ -18,7 +18,7 @@
   import StatusPill from '$lib/ui/StatusPill.svelte';
   import Seats from '$lib/ui/Seats.svelte';
   import Help from '$lib/ui/Help.svelte';
-  import { num, pct, usd, usd2, hhmm, hms, day, plural, tokens } from '$lib/format';
+  import { num, pct, usd, usd2, hhmm, hms, day, plural, tokens, approvals } from '$lib/format';
   import { plain, problemTitle } from '$lib/words';
   import { fixOf, sends } from '$lib/fix';
   import { STAGES, stageLine, stageOfStation } from '$lib/problems';
@@ -188,7 +188,7 @@
       <div class="ans-r">
         {#if st === 'done' && r.proposal_id}
           <a class="btn lg" href="/t/{team.id}/cases/{r.id}/proposal">{filed ? 'See the fix to sign' : 'See the fix'}<Icon name="right" /></a>
-          {#if filed && prop}<p class="sigl"><Seats signed={prop.approvals} need={prop.threshold} /><span>{prop.approvals} of {prop.threshold} signatures so far</span></p>
+          {#if filed && prop}<p class="sigl"><Seats signed={prop.approvals} need={prop.threshold} /><span>{approvals(prop.approvals, team.treasury?.signers ?? 0, prop.threshold, prop.approvals >= prop.threshold)}</span></p>
           {:else if carried}<p class="sigl"><span>{carried.who === 'a signer' ? 'A signer' : carried.who} carried it out at {hhmm(carried.at)} UTC.</span></p>
           {:else if prop}<p class="sigl"><span>{plain(prop.sentence)}</span></p>{/if}
         {:else if st !== 'running' && st !== 'queued' && st !== 'waiting'}<button class="btn" onclick={() => { chk = true; document.getElementById('why')?.scrollIntoView({ block: 'start' }); }}>Read the note<Icon name="down" /></button>{/if}

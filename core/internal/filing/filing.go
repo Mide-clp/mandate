@@ -655,7 +655,7 @@ func (f *Filer) PollOne(ctx context.Context, p store.ProposalRow) (Outcome, erro
 		out.Sentence = s
 		_, _ = f.Store.Emit(ctx, p.TeamID, "proposal", fmt.Sprintf("proposal:%d", p.ID), s)
 	}
-	if err := f.signatures(ctx, p, tr.Threshold, st.Approved); err != nil {
+	if err := f.signatures(ctx, p, tr.Signers(), tr.Threshold, st.Approved); err != nil {
 		return out, err
 	}
 	counts := store.ProposalChain{Approvals: st.Approvals, Rejections: st.Rejections}
@@ -672,7 +672,7 @@ func (f *Filer) PollOne(ctx context.Context, p store.ProposalRow) (Outcome, erro
 		}
 		out.Status = "approved"
 		_ = f.Store.AddProposalEvent(ctx, p.TeamID, p.ID, "approved", "signer", map[string]any{"approvals": st.Approvals})
-		emit(fmt.Sprintf("%d of the %d signers needed have approved. A signer can now carry out the fix in Squads.", st.Approvals, tr.Threshold))
+		emit(Approvals(st.Approvals, tr.Signers(), tr.Threshold, true) + " " + CarryOut)
 		return out, breach("signed", "", "")
 	case "executed":
 		counts.Status, counts.ExecutedSignature = "executed", st.ExecutedSignature
@@ -712,12 +712,35 @@ func (f *Filer) PollOne(ctx context.Context, p store.ProposalRow) (Outcome, erro
 	return out, err
 }
 
+// CarryOut is who may carry out an approved fix: a member Squads gives the
+// execute permission, which is not every signer.
+const CarryOut = "A member who can carry out fixes in Squads can now do it."
+
+// Approvals counts signers one way everywhere (copy deck, bug 1): "3 of
+// your 5 signers approved. 3 were needed." done is the approved fix (past
+// tense); otherwise the count so far. signers 0 (members not read) leaves
+// out "of your N".
+func Approvals(approvals, signers, threshold int, done bool) string {
+	who := fmt.Sprintf("%d of your %d signers", approvals, signers)
+	if signers <= 0 {
+		who = fmt.Sprintf("%d %s", approvals, map[bool]string{true: "signer", false: "signers"}[approvals == 1])
+	}
+	if done {
+		return fmt.Sprintf("%s approved. %d %s needed.", who, threshold, map[bool]string{true: "was", false: "were"}[threshold == 1])
+	}
+	verb := "have"
+	if approvals == 1 {
+		verb = "has"
+	}
+	return fmt.Sprintf("%s %s approved so far. %d %s needed.", who, verb, threshold, map[bool]string{true: "is", false: "are"}[threshold == 1])
+}
+
 // signatures records each signature Squads names that Mandate has not yet
 // seen, as a "signed" event with the signer and which signature it is
 // ("Signature 2 of 3"), at the time it was read. approved is the signers
 // in the order Squads lists them; an empty list (an older sidecar) records
 // nothing.
-func (f *Filer) signatures(ctx context.Context, p store.ProposalRow, threshold int, approved []string) error {
+func (f *Filer) signatures(ctx context.Context, p store.ProposalRow, signers, threshold int, approved []string) error {
 	if len(approved) == 0 {
 		return nil
 	}
@@ -743,7 +766,7 @@ func (f *Filer) signatures(ctx context.Context, p store.ProposalRow, threshold i
 		if err := f.Store.AddProposalEvent(ctx, p.TeamID, p.ID, "signed", "signer", map[string]any{"member": m, "n": n, "of": threshold}); err != nil {
 			return err
 		}
-		_, _ = f.Store.Emit(ctx, p.TeamID, "proposal", fmt.Sprintf("proposal:%d", p.ID), fmt.Sprintf("Signature %d of %d on the fix is in.", n, threshold))
+		_, _ = f.Store.Emit(ctx, p.TeamID, "proposal", fmt.Sprintf("proposal:%d", p.ID), Approvals(n, signers, threshold, false))
 	}
 	return nil
 }

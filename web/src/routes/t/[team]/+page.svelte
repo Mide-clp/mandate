@@ -23,7 +23,7 @@
   import Gauge from '$lib/rules/Gauge.svelte';
   import { ceiling, fmtv, pill, reading, stateOf, bad } from '$lib/rules/rule';
   import { fixOf, sends, gets, isOpen } from '$lib/fix';
-  import { usd, hhmm, day, short, initials, every, when, atTime } from '$lib/format';
+  import { usd, hhmm, day, short, initials, every, when, atTime, approvals } from '$lib/format';
   import { plain, problemWords, ruleName } from '$lib/words';
   import type { Activity, Line, Policy, ProposalDetail, Run, Vault, PlanFull } from '$lib/types';
   import '$lib/styles/screens/mandate.css';
@@ -185,7 +185,7 @@
     if (!first) return lines.length ? `Mandate checks your rules ${every(app.mode?.check_minutes)}.${lastAt ? ` The last check was at ${hhmm(lastAt)} UTC on ${day(lastAt)}.` : ''}` : '';
     const sym = probSym;
     const s = first.unit === 'share' && sym ? `${sym} is ${fmtv(first, reading(first))} of the treasury. Your limit is ${fmtv(first, first.threshold, false, 'limit')}.` : `${plain(first.reading?.sentence, lines)}`;
-    if (fix && isOpen(fix)) return `${s} A fix is waiting in Squads. It has ${fix.approvals} of the ${fix.threshold} signatures it needs. Approve or reject it there.`;
+    if (fix && isOpen(fix)) return `${s} A fix is waiting in Squads. ${approvals(fix.approvals, team.treasury?.signers ?? 0, fix.threshold, false)} Approve or reject it there.`;
     if (fix?.status === 'not_filed') return `${s} Mandate worked out a fix but has not put it in Squads. Open the fix to see why.`;
     return s;
   });
@@ -222,7 +222,7 @@
           {#if isOpen(fix)}<div class="fx-k pen"><Icon name="pen" /><span>Fix to sign</span></div>
           {:else}<div class="fx-k ink"><Icon name="sheet" /><span>{fix.status === 'not_filed' || !fix.status ? 'Fix not proposed yet' : 'The fix'}</span></div>{/if}
           <p class="fx-big">{sends(fix)}<br /><span class="muted">{gets(fix)}</span></p>
-          {#if isOpen(fix)}<div class="fx-s"><Seats signed={fix.approvals} need={fix.threshold} /><span><b>{fix.approvals} of {fix.threshold}</b> signatures.{#if fix.expires} Expires {when(fix.expires)}.{/if}</span></div>
+          {#if isOpen(fix)}<div class="fx-s"><Seats signed={fix.approvals} need={fix.threshold} /><span>{approvals(fix.approvals, team.treasury?.signers ?? 0, fix.threshold, fix.approvals >= fix.threshold)}{#if fix.expires} Expires {when(fix.expires)}.{/if}</span></div>
           {:else if fix.status === 'not_filed'}<p class="fx-s faint">Not proposed. {plain(fix.notFiled) || ''}</p>
           {:else if !fix.status}<p class="fx-s faint">Mandate runs 4 safety checks before it proposes this fix.</p>{/if}
           <div class="fx-a"><a class="btn alt" href={fixHref}>See the fix</a>{#if runId}<a class="link" href="/t/{team.id}/cases/{runId}">Why the agent chose this</a>{/if}</div>
