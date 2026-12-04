@@ -183,7 +183,7 @@ func TestLiveCheckupWithoutPrices(t *testing.T) {
 	}
 	// Never a key or a setup step in what a person reads about the money.
 	b, _ := json.Marshal([]any{r.Money, r.Runway, r.Verdict})
-	for _, w := range []string{"key", "Key", "setup", "Orbit"} {
+	for _, w := range []string{"key", "Key", "setup", "Example Co-op", "Co-op"} {
 		if strings.Contains(string(b), w) {
 			t.Fatalf("report mentions %q", w)
 		}

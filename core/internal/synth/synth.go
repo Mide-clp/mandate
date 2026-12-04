@@ -1,5 +1,5 @@
 // Package synth is the synthetic data set Mandate runs on when there is no
-// CoinGecko key: a fictional team ("Orbit Labs"), its vault, and CoinGecko
+// CoinGecko key: a made-up team ("Example Co-op"), its vault, and CoinGecko
 // answers shaped like the real ones. It is labelled "Synthetic data" on every
 // screen and is never presented as recorded or live. Addresses for the
 // fictional token, pools, multisig and members are derived from fixed seeds
@@ -90,12 +90,12 @@ func Default() Scenario {
 	agent := Addr("agent:orbit-labs")
 	members = append(members, Member{Address: agent, Perms: 1})
 	return Scenario{
-		Asof: asof, TeamName: "Orbit Labs", Multisig: Addr("multisig:orbit-labs"), Vault: Addr("vault:orbit-labs"),
+		Asof: asof, TeamName: "Example Co-op", Multisig: Addr("multisig:orbit-labs"), Vault: Addr("vault:orbit-labs"),
 		Threshold: 3, Members: members, Agent: agent, MonthlyUSD: 84_000, Slot: 331_204_118,
 		Tokens: []Token{
 			{Mint: USDC, Symbol: "USDC", Name: "USD Coin", CoinID: "usd-coin", Decimals: 6, Amount: 612_400, PriceA: 1.0, PriceB: 1.0, Stable: true, Top10: 0.21, MintAuth: "live", FreezeAuth: "live"},
 			{Mint: USDT, Symbol: "USDT", Name: "Tether USD", CoinID: "tether", Decimals: 6, Amount: 330_500, PriceA: 1.0, PriceB: 1.0, Stable: true, Top10: 0.33, MintAuth: "live", FreezeAuth: "live"},
-			{Mint: Addr("mint:orbt"), Symbol: "ORBT", Name: "Orbit", CoinID: "orbit-synthetic", Decimals: 6, Amount: 2_686_445, PriceA: 0.4803, PriceB: 0.4811,
+			{Mint: Addr("mint:orbt"), Symbol: "ORBT", Name: "Co-op token", CoinID: "orbit-synthetic", Decimals: 6, Amount: 2_686_445, PriceA: 0.4803, PriceB: 0.4811,
 				Pools: []Pool{orbtMain, orbtSol}, Top10: 0.38, MintAuth: "none", FreezeAuth: "none"},
 			{Mint: WSOL, Symbol: "SOL", Name: "Solana", CoinID: "solana", Decimals: 9, Amount: 1_500, PriceA: 165.31, PriceB: 165.40,
 				Pools: []Pool{solMain}, Top10: 0.0, MintAuth: "none", FreezeAuth: "none"},

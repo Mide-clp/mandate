@@ -12,7 +12,7 @@ cp .env.example .env
 docker compose up
 ```
 
-Open http://localhost:8803. With no keys, Mandate shows sample data: an example team, recorded on 3 December 2026, labelled as sample data on every page. Everything Mandate keeps lives in `./data`, so it survives `docker compose down` and rebuilds.
+Open http://localhost:8803. With no keys, Mandate shows sample data: a made-up team, Example Co-op, so you can try Mandate, with figures dated 3 December 2026 and labelled as sample data on every page. Everything Mandate keeps lives in `./data`, so it survives `docker compose down` and rebuilds.
 
 To watch your own treasury, put keys in `./data/keys`, one value per file, and sign in with a Solana wallet that can sign for your Squads. A key added while Mandate runs is used at once.
 

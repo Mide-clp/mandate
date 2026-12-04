@@ -133,7 +133,7 @@ func TestTeamScoping(t *testing.T) {
 	id := func(t store.Team) string { return itoa(int(t.ID)) }
 
 	// Anonymous: the demo team, read only.
-	if code, out := f.do("GET", "/api/me", "", nil, false); code != 200 || teamName(out) != "Orbit Labs" || out["access"] != "viewer" {
+	if code, out := f.do("GET", "/api/me", "", nil, false); code != 200 || teamName(out) != "Example Co-op" || out["access"] != "viewer" {
 		t.Fatalf("anonymous me: %d %v", code, out)
 	}
 	if code, _ := f.do("GET", "/api/treasury", "", nil, false); code != 200 {
@@ -157,7 +157,7 @@ func TestTeamScoping(t *testing.T) {
 	if code, out := f.do("GET", "/api/t/"+id(f.teamB)+"/treasury", "", a, false); code != 404 {
 		t.Fatalf("A reads team B via /api/t: %d %v", code, out)
 	}
-	if code, out := f.do("GET", "/api/t/"+id(f.demo)+"/treasury", "", nil, false); code != 200 || out["name"] != "Orbit Labs" {
+	if code, out := f.do("GET", "/api/t/"+id(f.demo)+"/treasury", "", nil, false); code != 200 || out["name"] != "Example Co-op" {
 		t.Fatalf("anonymous reads the demo team via /api/t: %d %v", code, out)
 	}
 	if code, _ := f.do("PUT", "/api/t/"+id(f.teamB)+"/kill", `{"on":true}`, a, false); code != 404 {
