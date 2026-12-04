@@ -100,9 +100,11 @@ func (s *Store) Checkup(ctx context.Context, id string) (Checkup, error) {
 
 // RecentCheckup is the latest ready check-up of address since, with the
 // same monthly spend given (nil: none given), if any.
+// Only an original check-up is handed out again, never a copy: a copy
+// would carry an old report past the reuse window, again and again.
 func (s *Store) RecentCheckup(ctx context.Context, address string, monthlySpend *float64, since time.Time) (Checkup, error) {
 	return scanCheckup(s.Pool.QueryRow(ctx, `select `+checkupCols+` from mandate.checkup
-		where address = $1 and status = 'ready' and created_at >= $2 and monthly_spend_usd is not distinct from $3::numeric
+		where address = $1 and status = 'ready' and reused_from is null and created_at >= $2 and monthly_spend_usd is not distinct from $3::numeric
 		order by created_at desc limit 1`, address, since, monthlySpend))
 }
 
