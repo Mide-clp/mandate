@@ -29,7 +29,7 @@ export type Problem = {
 export const STAGES = ['Found', 'Looked into', 'Fix waiting', 'Signed', 'Back within limit'];
 export const STAGE_SAY = [
   'Mandate saw the rule outside its limit on 3 checks in a row.',
-  "Mandate checked the token's price, how easily it can be sold and who holds it, and argued the case for doing nothing.",
+  "Mandate looked at the token's price, how easily it can be sold and who holds it. It also tested whether doing nothing would be better.",
   'Mandate proposed a fix. It waits in Squads for your signers to approve or reject.',
   'Your signers approved the fix in Squads and carried it out.',
   'The next check found the rule inside its limit.'

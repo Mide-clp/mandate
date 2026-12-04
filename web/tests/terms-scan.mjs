@@ -9,7 +9,7 @@ const URL = process.env.MANDATE_URL ?? 'http://127.0.0.1:18803';
 // path, then the tabs to visit by their text
 // the check-up states read the drawn sample (?fixture=, dev server only); against a build they show the core's answer
 const CU = ['squads', 'wallet', 'partial', 'at2', 'failed', 'notfound'].map((f) => [`/checkup/fx${f}?fixture=${f}`]).concat([['/r/fxshared?fixture=shared'], ['/checkup?a=fixture-squads&fixture=limit'], ['/checkup?a=abc']]);
-const PAGES = [['/'], ...CU, ['/t/1', 'All rules'], ['/t/1/vault', 'Who can sign'], ['/t/1/cases', 'Closed'], ['/t/1/cases/1', 'How it was checked', 'Sales weighed', 'Every step'],
+const PAGES = [['/'], ...CU, ['/t/1', 'All rules'], ['/t/1/vault', 'Who can sign'], ['/t/1/cases', 'Closed'], ['/t/1/cases/1', 'Who checked it', 'Sales it compared', 'Every step'],
   ['/t/1/cases/1/proposal', 'Safety checks', 'History'], ['/t/1/record', 'Practice runs', 'Every decision'], ['/t/1/controls', 'Spending and limits', "The agent's key", 'Members'],
   ['/t/1/reviews'], ['/t/1/more'], ['/account'], ['/admin'], ['/nope']];
 const BAN = [
