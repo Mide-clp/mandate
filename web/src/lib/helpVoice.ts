@@ -58,7 +58,7 @@ export const HELP_REPLACED: Record<string, string> = {
   'calls:Conditions': 'The warning signs written into the note, and where they stand at the last daily check.',
   'calls:After 7 days': 'Whether the call was right a week after it was written. Until then, the day it will be checked.',
   'calls:Fingerprint': 'A short code made from the note and saved on Solana, so nobody can change the note later.',
-  'calls:Recording since *': 'The day Mandate wrote its first note. Nothing on the Record is older.',
+  'calls:Every note since *': 'The day Mandate wrote its first note. Nothing on the Record is older.',
   // Activity, from the designer's help.js
   'activity:What Mandate did': 'Each step Mandate took, newest first, with a link to where it happened.',
   "activity:For a team's Squads": "A team's activity is its problems and the fixes the agent proposed in Squads.",

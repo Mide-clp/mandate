@@ -1,6 +1,6 @@
 <!-- S17 Record. Public. Every note
      Mandate itself has written since its first, and nothing else. Counts first, as one sentence in each of three states
-     (none a week old; counts only; a rate with its likely range from 30), with the Recording since line under it. Then
+     (none a week old; counts only; a rate with its likely range from 30), with the "Every note since" line under it. Then
      three boxes (Notes written, Right after 7 days, How a call is checked, which says once that there are no 30-day
      results), the tabs Notes and Squads fixes (the team's track record), the filters All, Right, Wrong and With a broken
      condition with their counts, and every note, newest first. Selecting a note opens it in the panel, with a link to
@@ -188,7 +188,7 @@
     {#if !r && !err}
       <section class="sheet" aria-busy="true"><div class="sk"><span class="skel" style="width:40%;height:20px"></span><span class="skel" style="width:70%;height:14px"></span><span class="skel" style="height:40px"></span></div></section>
     {:else if r && c}
-      {#if c.notes}      <div class="since"><RecordingSince since={r.recording_since} after={c.notes ? `${c.notes} ${c.notes === 1 ? 'note' : 'notes'}, ${c.graded} a week old` : undefined} notYet="No notes yet." /> <Help label="Recording since {r.recording_since ? day(r.recording_since) : ''}" /></div>{/if}
+      {#if c.notes}      <div class="since"><RecordingSince verb="Every note" since={r.recording_since} after={c.notes ? `${c.notes} ${c.notes === 1 ? 'note' : 'notes'}, ${c.graded} a week old` : undefined} notYet="No notes yet." /> <Help label="Every note since {r.recording_since ? day(r.recording_since) : ''}" /></div>{/if}
 
       {#if !c.notes}
         <section class="sheet" aria-label="How a call is checked"><div class="howone">
