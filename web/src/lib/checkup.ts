@@ -375,5 +375,7 @@ export async function pastedHref(v: string): Promise<string | null> {
   if (k !== 'address') return null;
   const r = await resolve(v);
   if (r && (r.kind === 'mint' || r.kind === 'coin') && r.id) return `/coin/${encodeURIComponent(r.id)}`;
+  // A plain wallet opens Holdings (M3, HANDOFF 4 Dec paste box); Holdings links to the wallet's check-up.
+  if (r && r.kind === 'wallet') return `/wallet/${encodeURIComponent(v)}`;
   return `/checkup?a=${encodeURIComponent(v)}`;
 }
