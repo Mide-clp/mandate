@@ -32,8 +32,7 @@
       <div><dt>Steps</dt><dd class="t-data">{last.turns ?? 'n/a'}</dd></div>
       <div><dt>Actions</dt><dd class="t-data">{last.tool_calls}</dd></div>
       <div><dt>Claims</dt><dd class="t-data">{last.evidence_rows}</dd></div>
-      <div><dt>Took</dt><dd class="t-data">{last.took}</dd></div>
-      <div><dt>Cost</dt><dd class="t-data">{last.cost}</dd></div>
+      <div class="pair"><div><dt>Took</dt><dd class="t-data">{last.took}</dd></div><div><dt>Cost</dt><dd class="t-data">{last.cost}</dd></div></div>
     </dl>
     {#if err?.code}<p class="t-caption muted">{err.code}</p>{/if}
   {/if}
@@ -46,7 +45,7 @@
     </ol>
   {/if}
   {#if last}
-    <a class="closeup" href="/research/admin/runs/{last.id}"><b>Close look</b><span class="t-caption muted">Read every step this AI took, as it took them.</span></a>
+    {#if who.admin}<a class="closeup" href="/research/admin/runs/{last.id}"><b>Close look</b><span class="t-caption muted">Read every step this AI took, as it took them.</span></a>{/if}
   {/if}
 </article>
 
@@ -62,6 +61,8 @@
   .figs dt { color: var(--fg-muted); font-size: var(--text-label); line-height: var(--text-label-lh); }
   .figs dd { margin: 0; font-size: var(--text-h2); line-height: var(--text-h2-lh); }
   .muted { color: var(--fg-muted); }
+  .figs .pair { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--size-4); }
+  .figs .pair dd { white-space: normal; }
   .tries { display: grid; margin: var(--size-2) 0 0; }
   .tries a { display: flex; justify-content: space-between; gap: var(--size-2); padding: var(--size-1) var(--size-2); margin: 0 calc(-1 * var(--size-2)); border-radius: var(--radius-md); }
   .tries a:hover { background: var(--layer-hover); }

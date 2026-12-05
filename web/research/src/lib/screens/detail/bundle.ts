@@ -101,7 +101,7 @@ export function summary(d: BundleDetail) {
 export function caption(d: BundleDetail) {
   const s = summary(d);
   return `${plural(s.researchers, 'researcher')} wrote ${plural(s.claims, 'claim')}${s.code_claims ? `, technicals added ${plural(s.code_claims, 'claim')}` : ''}`
-    + `${s.objections ? `, the devil's advocate raised ${plural(s.objections, 'objection')}` : ''}${s.failed_tries ? `; ${plural(s.failed_tries, 'try', 'tries')} failed` : ''}.`;
+    + `${s.objections ? ` and the case against raised ${plural(s.objections, 'objection')}` : ''}${s.failed_tries ? `; ${plural(s.failed_tries, 'try', 'tries')} failed` : ''}.`;
 }
 
 export function timeline(d: BundleDetail) {
@@ -119,5 +119,5 @@ export function timeline(d: BundleDetail) {
 }
 
 /** "project-3" reads "Project claim 3". */
-export const claimName = (id: string) => { const m = id.match(/^([a-z_]+)-(\d+)$/); return m ? `${roleShortWord(m[1])} claim ${m[2]}` : id; };
+export const claimName = (id: string) => { const m = id.match(/^([a-z_]+)-(\d+)$/); return m ? (m[1] === 'scout' || m[1] === 'gate' ? `claim ${m[2]}` : `${roleShortWord(m[1])} claim ${m[2]}`) : id; };
 export { verdictWord };

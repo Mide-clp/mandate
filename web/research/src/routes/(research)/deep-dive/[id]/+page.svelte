@@ -43,7 +43,7 @@
   const subject = $derived(subj.data?.subject?.name ?? subj.data?.subject?.identifier ?? (subjectId ? 'this asset' : 'no asset'));
   const title = $derived(d ? `${subj.data?.subject ? subject : 'Deep dive'}${subj.data?.subject ? ' deep dive' : ''}` : 'Deep dive');
   const stateWord: Record<string, string> = { done: 'Finished', failed: 'Stopped', running: 'Running', waiting: 'Waiting', queued: 'Queued' };
-  const meta = $derived(d ? [stateWord[d.bundle.status] ?? d.bundle.status, `started ${when(d.bundle.started_at)}`, d.bundle.finished_at ? `ran ${duration(span(d.bundle.started_at, d.bundle.finished_at))}` : null, `#${d.bundle.id.slice(0, 8)}`].filter(Boolean).join(' · ') : '');
+  const meta = $derived(d ? [stateWord[d.bundle.status] ?? d.bundle.status, `started ${when(d.bundle.started_at)}`, d.bundle.finished_at ? `ran ${duration(span(d.bundle.started_at, d.bundle.finished_at))}` : null, who.admin ? `#${d.bundle.id.slice(0, 8)}` : null].filter(Boolean).join(' · ') : '');
   const actions = $derived<Action[]>(subjectId ? [{ label: "Open the coin's research", onclick: () => goto(`/research/coin/${subjectId}`) }] : []);
   const lede = $derived(d ? headline(d, subject) : null);
   const strip = $derived(d ? steps(d) : []);
@@ -117,7 +117,7 @@
         {#snippet rail()}
           <RailButton label="Focus on the flow" icon={icons.focus} pressed={focus} onclick={() => (focus = !focus)} />
           <RailButton label={theme.resolved === 'night' ? 'Day light' : 'Dusk light'} icon={icons.light} pressed={theme.resolved === 'night'} onclick={() => theme.toggle()} />
-          {#if tries.length}<RailButton label="Close look: read the steps" icon={icons.look} onclick={() => goto(`/research/admin/runs/${tries.at(-1)?.id}`)} />{/if}
+          {#if tries.length && who.admin}<RailButton label="Close look: read the steps" icon={icons.look} onclick={() => goto(`/research/admin/runs/${tries.at(-1)?.id}`)} />{/if}
         {/snippet}
         {#snippet pill()}
           <TurnPill label="Roles" back={{ label: 'Previous role', icon: icons.prev, onclick: () => flow?.step(-1) }}
@@ -136,11 +136,11 @@
       <Columns>
         {#snippet main()}
           <section aria-labelledby="ses-h" data-block="sessions" data-primary {@attach rise(1)}>
-            <BlockHead id="ses-h" label="AI sessions" meta={`${plural(d.runs.length, 'session')} · open one to read its steps`} />
+            <BlockHead id="ses-h" label="AI sessions" meta={who.admin ? `${plural(d.runs.length, 'session')} · open one to read its steps` : plural(d.runs.length, 'session')} />
             {#if rows.length}<SessionList {rows} />{:else}<p class="t-secondary muted">No AI session started; the deep dive stopped before any role ran.</p>{/if}
           </section>
           <section aria-labelledby="obj-h" data-block="objections" {@attach rise(2)}>
-            <BlockHead id="obj-h" label="Devil's advocate" meta={d.attacks.length ? plural(d.attacks.length, 'objection') : ''} />
+            <BlockHead id="obj-h" label="The case against" meta={d.attacks.length ? plural(d.attacks.length, 'objection') : ''} />
             {#if d.attacks.length}<Objections attacks={d.attacks} />{:else}<p class="t-secondary muted">No objections recorded{d.runs.some((r) => stageOf(d, r) === 'challenge') ? '.' : '; the devil\'s advocate did not run.'}</p>{/if}
           </section>
           <section aria-labelledby="rev-h" data-block="review" {@attach rise(3)}>
@@ -162,7 +162,7 @@
             <BlockHead id="sp-h" label="Spent" meta="our count" />
             <SpendLine spent={d.bundle.cost_usd} budget={who.admin ? d.bundle.budget_usd : null} {unpriced} />
           </section>
-          {#if versions.length}
+          {#if versions.length && who.admin}
             <section aria-labelledby="ver-h" {@attach rise(2)}>
               <BlockHead id="ver-h" label="Instructions used" meta="version per role" />
               <RowList rows={versions} />

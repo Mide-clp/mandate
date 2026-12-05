@@ -91,7 +91,14 @@ export const getIdentity = (id: string) => api.get<AssetIdentity>(`/api/subjects
 export const getReport = (id: string) => api.get<{ report: FullReport; evidence: Evidence[]; snapshots: Snapshot[] }>(`/api/reports/${enc(id)}`);
 export const getRun = (id: string) => api.get<RunDetail>(`/api/runs/${enc(id)}`);
 export const getRunLedger = (id: string) => api.get<RunLedger>(`/api/runs/${enc(id)}/ledger`);
-export const getBundle = (id: string) => api.get<BundleDetail>(`/api/bundles/${enc(id)}`);
+/** The engine's own name for the challenge role is shown as "The case against" wherever it is a label. */
+const ours = (s: string) => s.replace(/Devil['’]s advocate/g, 'The case against').replace(/devil['’]s advocate/g, 'the case against');
+const relabel = <T,>(v: T): T => {
+  if (Array.isArray(v)) return v.map(relabel) as T;
+  if (v && typeof v === 'object') { const o = v as Record<string, unknown>; for (const k of Object.keys(o)) { if ((k === 'label' || k === 'short') && typeof o[k] === 'string') o[k] = ours(o[k] as string); else if (o[k] && typeof o[k] === 'object') relabel(o[k]); } }
+  return v;
+};
+export const getBundle = (id: string) => api.get<BundleDetail>(`/api/bundles/${enc(id)}`).then(relabel);
 export const listBundles = () => api.get<Bundle[]>('/api/bundles');
 export const putStatus = (id: string, status: 'watchlist' | 'vetoed' | 'promoted', reason = '') =>
   api.put<UndoTicket>(`/api/subjects/${enc(id)}/status`, { status, reason });
