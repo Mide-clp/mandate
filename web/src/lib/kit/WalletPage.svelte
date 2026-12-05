@@ -101,7 +101,7 @@
     if (!d || withNote.length === n) return '';
     if (d.state === 'limit') return 'No new notes until 00:00 UTC. The facts on every coin are ready now.';
     if (writing) return 'A note takes about a minute a coin, largest holding first. The facts on each coin are ready now.';
-    return mine ? 'The facts on each coin are ready now. The notes follow.' : 'The facts on each coin are ready now. Sign in with this wallet to have a note written on each.';
+    return 'The facts on each coin are ready now. Open a coin to have its note written.';
   });
   const top2 = $derived.by(() => {
     if (!d) return null;
@@ -211,6 +211,7 @@
   .prose { padding: 18px 0 4px; }
   .hold > a, .hold > div { grid-template-columns: 150px 150px 170px minmax(0, 1fr) auto; align-items: start; }
   .hold > div { display: grid; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--rule); color: var(--ink-2); }
+  .hold .sy { min-height: 46px; }
   .hold .sy b { font-weight: 700; display: block; overflow-wrap: anywhere; }
   .hold .sy span { color: var(--ink-3); font-size: 13px; }
   .hold .val b { font-weight: 600; }
