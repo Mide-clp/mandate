@@ -391,7 +391,7 @@ func Changes(rows []Row, since time.Time) []Change {
 			if c.State == notes.Holds && fresh {
 				continue
 			}
-			out = append(out, Change{Symbol: r.Symbol, Mint: r.Mint, State: c.State, Words: changeWords(c), At: *c.Changed})
+			out = append(out, Change{Symbol: r.Symbol, Mint: r.Mint, State: c.State, Words: changeWords(r.Symbol, c), At: *c.Changed})
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool {
@@ -410,17 +410,17 @@ func readWords(c notes.ConditionOut) string {
 	return fmt.Sprintf(" It was at %s, and the limit is %s.", c.LastRead.Display, c.Limit.Display)
 }
 
-func changeWords(c notes.ConditionOut) string {
+func changeWords(sym string, c notes.ConditionOut) string {
 	s := lowerFirst(strings.TrimSuffix(c.Sentence, "."))
 	switch c.State {
 	case notes.Broken:
-		return "A warning sign went off: " + s + "." + readWords(c)
+		return sym + " broke a condition: " + s + "." + readWords(c)
 	case notes.Close:
-		return "Close to its limit: " + s + "." + readWords(c)
+		return sym + " is close to a limit: " + s + "." + readWords(c)
 	case notes.Holds:
-		return "Back within its limit: " + s + "."
+		return sym + " is back within a limit: " + s + "."
 	}
-	w := "Could not check: " + s + "."
+	w := "Mandate could not check one condition on " + sym + ": " + s + "."
 	if c.StateWhy != "" {
 		w += " " + strings.TrimSuffix(c.StateWhy, ".") + "."
 	}

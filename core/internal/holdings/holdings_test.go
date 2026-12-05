@@ -188,7 +188,7 @@ func TestHoldings(t *testing.T) {
 	since := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	p, _ = s.Build(ctx, walletA, false, &since)
 	if p.Since == nil || len(p.Since.Changes) != 1 || p.Since.Changes[0].Symbol != "TF" || p.Since.Changes[0].State != "broken" ||
-		!strings.HasPrefix(p.Since.Changes[0].Words, "A warning sign went off: share held by the 10 largest holders") {
+		!strings.HasPrefix(p.Since.Changes[0].Words, "TF broke a condition: share held by the 10 largest holders") {
 		b, _ := json.Marshal(p.Since)
 		t.Fatalf("since %s", b)
 	}

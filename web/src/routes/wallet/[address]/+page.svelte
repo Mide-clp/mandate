@@ -109,7 +109,7 @@
           <div class="bar"><span>Since your last visit <Help label="Since your last visit" /></span><span class="faint" style="font-weight:500">Last visit {visitAt(p.since.last_visit)}</span></div>
           {#each p.since.changes as c (c.mint + c.at + c.words)}
             {@const w = STATE[c.state] ?? STATE.unknown}
-            <div class="it"><span class="stw {c.state}" title={w[0]}><Icon name={w[1]} /></span><span><b>{c.symbol}</b> {c.words}</span><a class="link" href={keep(`/coin/${encodeURIComponent(c.mint)}`)}>See {c.symbol}</a></div>
+            <div class="it"><span class="stw {c.state}" title={w[0]}><Icon name={w[1]} /></span><span>{#if c.words.startsWith(c.symbol + ' ')}<b>{c.symbol}</b>{c.words.slice(c.symbol.length)}{:else}{c.words}{/if}</span><a class="link" href={keep(`/coin/${encodeURIComponent(c.mint)}`)}>See {c.symbol}</a></div>
           {:else}
             <p class="muted none">No condition has changed since your last visit.</p>
           {/each}
