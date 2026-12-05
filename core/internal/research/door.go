@@ -346,3 +346,57 @@ func (s *Seam) OpenAsks(ctx context.Context) error {
 	return s.call(ctx, writeTimeout, http.MethodPut, "/api/settings/knobs/asks_enabled",
 		map[string]any{"value": true, "actor": "mandate", "reason": "questions are open to signed-in wallets"}, nil, http.StatusOK)
 }
+
+// Stages says which of the engine's stages are paused ("all" among them).
+func (s *Seam) Stages(ctx context.Context) (map[string]bool, error) {
+	if s == nil {
+		return nil, ErrOff
+	}
+	var got struct {
+		All struct {
+			Paused bool `json:"paused"`
+		} `json:"all"`
+		Stages []struct {
+			Key    string `json:"key"`
+			Paused bool   `json:"paused"`
+		} `json:"stages"`
+	}
+	if err := s.call(ctx, readTimeout, http.MethodGet, "/api/controls", nil, &got, http.StatusOK); err != nil {
+		return nil, err
+	}
+	out := map[string]bool{"all": got.All.Paused}
+	for _, st := range got.Stages {
+		out[st.Key] = st.Paused
+	}
+	return out, nil
+}
+
+// SetStage pauses or resumes one of the engine's stages; what is running
+// finishes. It needs the write token.
+func (s *Seam) SetStage(ctx context.Context, stage string, paused bool) error {
+	if s == nil || s.token() == "" {
+		return ErrOff
+	}
+	verb := "resume"
+	if paused {
+		verb = "pause"
+	}
+	return s.call(ctx, writeTimeout, http.MethodPost, "/api/controls/"+url.PathEscape(stage)+"/"+verb, map[string]string{"note": "from Running Mandate"}, nil, http.StatusOK)
+}
+
+// Money is what the engine spent on AI today and its day's limit, in USD.
+func (s *Seam) Money(ctx context.Context) (spent, limit float64, err error) {
+	if s == nil {
+		return 0, 0, ErrOff
+	}
+	var got struct {
+		Spent  json.Number `json:"spent_today"`
+		Budget json.Number `json:"budget_today"`
+	}
+	if err := s.call(ctx, readTimeout, http.MethodGet, "/api/money/home", nil, &got, http.StatusOK); err != nil {
+		return 0, 0, err
+	}
+	spent, _ = got.Spent.Float64()
+	limit, _ = got.Budget.Float64()
+	return spent, limit, nil
+}

@@ -88,7 +88,10 @@ func notesService(st *store.Store, pool *pgxpool.Pool) (*notes.Service, *cg.Clie
 			}
 			return true, ""
 		},
-		Killed:    func(ctx context.Context) bool { return st.ServicePaused(ctx, "kill_switch") },
+		// Stop everything, or the notes switched off by an admin wallet
+		Killed: func(ctx context.Context) bool {
+			return st.ServicePaused(ctx, "kill_switch") || st.ServicePaused(ctx, "pause_notes")
+		},
 		ModelInfo: func(ctx context.Context) any { _, mp := st.ActiveModelPolicy(ctx); return mp },
 	}
 	if reader != nil {

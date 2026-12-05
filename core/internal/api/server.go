@@ -120,6 +120,8 @@ type Server struct {
 	// Wallets serves Holdings, GET /api/wallets/{address}
 	// (internal/holdings), public and read-only; nil serves none.
 	Wallets http.Handler
+	// Admin serves /api/admin/ (internal/admin), for admin wallets.
+	Admin http.Handler
 	// LastCheck is when the coins' conditions were last checked (nil: not
 	// yet); DailyHour is the hour (UTC) the daily check starts. For
 	// GET /api/status.
@@ -405,6 +407,9 @@ func (s *Server) Handler() http.Handler {
 	}
 	if s.Research != nil {
 		top.Handle("/api/research/", s.Research)
+	}
+	if s.Admin != nil {
+		top.Handle("/api/admin/", s.Admin)
 	}
 	if s.Sales != nil {
 		top.Handle("/api/sales", s.Sales)
