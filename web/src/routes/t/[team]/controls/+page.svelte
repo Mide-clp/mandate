@@ -1,8 +1,9 @@
 <!-- S11 Controls. The three switches as a plain list (SwitchList), each with
-     what it does and its state. Spending and limits, the agent's key and the members are a tab away. "Who changed
+     what it does and its state. Limits, the agent's key and the members are a tab away. "Who changed
      what" opens in the panel from the tools row: plain rows, no signature glyphs. Writes go through
      PUT /api/controls/{part} and PUT /api/controls/limits; Stop everything through /api/kill. -->
 <script lang="ts">
+  import { page } from '$app/state';
   import Help from '$lib/ui/Help.svelte';
   import { api, send, ApiError } from '$lib/api';
   import { getTeam } from '$lib/state/team.svelte';
@@ -51,7 +52,10 @@
   };
   const PART_OF: Record<string, string> = { watch: 'watch', investigate: 'investigate', propose: 'propose', everything: 'all', approval: 'limits', limits: 'limits' };
 
-  let tab = $state('switches');
+  // ?tab= opens a tab; the old link tab=budget opens Limits
+  const TABS = ['switches', 'limits', 'key', 'members'];
+  const askedTab = page.url.searchParams.get('tab') === 'budget' ? 'limits' : page.url.searchParams.get('tab') ?? '';
+  let tab = $state(TABS.includes(askedTab) ? askedTab : 'switches');
   let showLog = $state(false);
   let logSel = $state<number | null>(null);
   let all = $state(false);
@@ -74,7 +78,7 @@
     if (stopped) return { open: false, pill: { text: 'Stopped', kind: '' as const }, who: c?.killed_at ? `Stopped by ${who(c.killed_by) || 'a member'}, ${hhmm(c.killed_at)}` : 'Stopped' };
     if (opPaused || p.by_service) return { open: false, pill: { text: 'Paused', kind: 'warn' as const }, who: 'Mandate is paused for every team' };
     if (p.paused) return { open: false, pill: { text: 'Paused', kind: 'warn' as const }, who: p.by ? `Paused by ${who(p.by)}${p.at ? ', ' + when(p.at) : ''}` : 'Paused' };
-    if ((step === 'Reporting only' || step === 'Off') && p.part !== 'watch') return { open: false, pill: { text: 'Off until 00:00 UTC', kind: 'warn' as const }, who: 'Closer looks are paused until 00:00 UTC. Hourly checks still run.' };
+    if ((step === 'Reporting only' || step === 'Off') && p.part !== 'watch') return { open: false, pill: { text: 'Off until 00:00 UTC', kind: 'warn' as const }, who: 'This switch is still on. It works again at 00:00 UTC.' };
     return { open: true, pill: { text: 'Running', kind: 'ok' as const }, who: p.by && p.at ? `Turned on by ${who(p.by)}, ${when(p.at)}` : '' };
   }
   async function toggle(p: Part) {

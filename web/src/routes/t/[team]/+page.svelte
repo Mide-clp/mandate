@@ -25,7 +25,7 @@
   import { ceiling, fmtv, pill, reading, stateOf, bad } from '$lib/rules/rule';
   import { fixOf, sends, gets, isOpen } from '$lib/fix';
   import { usd, hhmm, day, short, initials, every, when, atTime, approvals } from '$lib/format';
-  import { plain, problemWords, ruleName } from '$lib/words';
+  import { plain, problemWords, ruleName, ruleNames } from '$lib/words';
   import type { Activity, Line, Policy, ProposalDetail, Run, Vault, PlanFull } from '$lib/types';
   import '$lib/styles/screens/mandate.css';
 
@@ -241,7 +241,7 @@
   {/if}
 
   {#if fresh}
-    <Stage label="Your rules"><div class="first"><h2 class="fh">A rule is a limit your team sets. Mandate checks each one every hour.</h2><p class="muted" style="margin:6px 0 16px">You have no rules yet, so Mandate has nothing to check and will propose nothing.</p></div></Stage>
+    <Stage label="Your rules"><div class="first"><h2 class="fh">A rule is a limit your team sets. Mandate checks each one every hour.</h2><p class="muted" style="margin:6px 0 16px">You have no rules yet, so Mandate has nothing to check and will propose nothing. These are the rules Mandate suggests from a treasury. You choose which to keep and change any limit.</p><ul class="rnames">{#each Object.values(ruleNames).slice(0, 5) as n (n)}<li><Icon name="check" />{n}</li>{/each}</ul></div></Stage>
   {:else}
     <Stage
       tabs={[{ id: 'all', label: 'All rules' }, ...lines.map((l) => ({ id: String(l.id), label: ruleName(l), badge: stateOf(l) === 'holds' ? undefined : stateOf(l) === 'breach' ? dotBroken : dotWarn }))]}
@@ -335,3 +335,8 @@
     {#if team.hasReviews}<a class="link" href="/t/{team.id}/reviews">The agent's closer looks</a>{/if}
   {/if}
 {/snippet}
+
+<style>
+  .rnames { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .rnames li { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+</style>
