@@ -105,6 +105,7 @@ The thesis engine is being carried file by file (code only; no stored rows, cach
 | `worker/mandate_worker/thesis/__init__.py` | `worker/worker/thesis/__init__.py` | Jobs claimed from the core and closed over its internal routes |
 | `worker/mandate_worker/thesis/llm.py` | `worker/worker/thesis/llm.py` | Mandate's model list and caller; a cost row per call on the notes' daily AI limit |
 | `core/internal/thesis/`, `core/migrations/0031_thesis.sql` | `worker/worker/thesis/store.py` | Storage moved to the core: the job queue, packs, theses, conditions, checks and reviews |
+| `core/internal/social/`, `core/migrations/0032_social.sql` | `worker/worker/data/social.py` (Telegram and Discord) | In Go, in the core: one reading a day of every watch-set coin's public Telegram channel and Discord server, stored so the counts have a trend; channels found from CoinGecko's coin links, kept a week; Reddit, X and YouTube not carried (no access) |
 
 Also carried as plumbing: the Solana transaction codec and inspector, the HTTP client that keeps every answer, the agent loop, supervised loops and the design token build.
 

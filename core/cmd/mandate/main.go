@@ -131,6 +131,7 @@ func main() {
 	useCheckups(ctx, srv, st, pool) // the public check-up: routes outside sign-in, fair use from the environment
 	useNotes(ctx, srv, st, pool)    // the analyst's notes and their fingerprints, while the keys are present
 	useCollect(ctx, st, pool)       // the daily collection, only while a CoinGecko key is present
+	useSocial(ctx, st, pool)        // Telegram and Discord counts, once a day for the watch set
 	useResolve(srv, st, pool)       // the paste box: GET /api/resolve, public with fair use
 	useCoins(srv, st, pool)         // the coin door: GET /api/coins/{q}, public, never starts a note
 	useRecord(srv, st, pool)        // the Record: GET /api/record, public, Mandate's own notes and their 7-day results
