@@ -24,7 +24,7 @@ type Client struct {
 	url  string
 	http *http.Client
 	// Meter, when set, is called once per request with the method name: the
-	// executor counts its Helius calls in the desk's share (D13).
+	// executor counts its Helius calls in the desk's share.
 	Meter func(method string)
 	// Do, when set, carries every call instead of the client's own HTTP
 	// (meme-core routes its calls through the vendor queue and the

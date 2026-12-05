@@ -7,9 +7,8 @@ package clients
 // It dials directly: net.Dialer, then TLS for wss. It never reads
 // HTTP_PROXY, HTTPS_PROXY or ALL_PROXY and never goes through an
 // http.Transport, which PumpPortal's terms need (one connection from the
-// host's own address, no proxy: D19 P2). It is written here rather than
-// taken from a module so the platform, the research core and meme-core
-// keep their dependency lists as they are.
+// host's own address, no proxy). It is written here rather than taken from a module so the
+// apps keep their dependency lists as they are.
 
 import (
 	"bufio"

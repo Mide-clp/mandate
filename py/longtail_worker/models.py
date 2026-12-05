@@ -3,7 +3,7 @@ against availability, budget, mounted keys and the runners that exist.
 
 The policy comes from config/models.yaml, or from the settings row
 `model_policy` in Postgres when present (so it can be changed live through the
-core API without a rebuild). HARNESS_MODEL still pins the agent model outright.
+core API without a rebuild). WORKER_MODEL still pins the agent model outright.
 """
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def is_provider_outage(text: str | None) -> bool:
     return outage_class(text) is not None
 
 
-# Meme Desk's task classes (M5 brief 13): the head trader's single shot, the
+# A trading desk's task classes: the head trader's single shot, the
 # entry and position specialists' tool loop, and the lookup. Their automatic
 # fallback is off (fallback.turn_off_auto_fallback, at the desk worker's
 # start); the operator's own list in models.yaml orders them.
@@ -112,7 +112,7 @@ def load_policy(path: str | None = None, override: dict[str, Any] | None = None)
     if override:
         raw = override
     else:
-        p = Path(path or os.environ.get("HARNESS_MODEL_POLICY_FILE", "/app/config/models.yaml"))
+        p = Path(path or os.environ.get("WORKER_MODEL_POLICY_FILE", "/app/config/models.yaml"))
         raw = yaml.safe_load(p.read_text()) or {}
     policy: dict[str, list[Choice]] = {}
     for task, entries in raw.items():
@@ -172,7 +172,7 @@ def choose(task: str, policy: dict[str, list[Choice]], *, share_left: float,
     """The entry a step runs on now, or ProviderUnavailable with every
     reason. `notify(task, choice, skipped)` hears the answer (the tape line
     when a stage moves to another service because of a cap)."""
-    override = os.environ.get("HARNESS_MODEL")
+    override = os.environ.get("WORKER_MODEL")
     if task == "agent_research" and override and not (skip and skip("anthropic")) and (only is None or "anthropic" in only):
         return Choice("anthropic", override, "override")
     choice, skipped = resolve(task, policy, share_left=share_left, usable=usable, has_key=has_key, skip=skip,

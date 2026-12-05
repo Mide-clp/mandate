@@ -1,5 +1,5 @@
 <!--
-  Skeleton: the shared loading placeholder (motion skill). Renders nothing for the first 300 ms (the memo's gate),
+  Skeleton: the shared loading placeholder. Renders nothing for the first 300 ms (the memo's gate),
   then blocks in bg.element, radius.sm, pulsing in opacity at motion.loop; static at 0.7 under reduced motion; paused
   on hover; aria-hidden (the query region sets aria-busy).
   Props: lines, width, height (CSS lengths), gate (false renders at once, for stories).

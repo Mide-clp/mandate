@@ -471,7 +471,7 @@ type JupStats struct {
 	NumOrganicBuyers  *int64   `json:"numOrganicBuyers"`
 }
 
-// VolumeUSD is buyVolume plus sellVolume (brief 6.1), nil unless both are present.
+// VolumeUSD is buyVolume plus sellVolume, nil unless both are present.
 func (s *JupStats) VolumeUSD() *float64 {
 	if s == nil || s.BuyVolume == nil || s.SellVolume == nil {
 		return nil
@@ -500,7 +500,7 @@ func (a *JupAudit) DevShare() *float64 {
 }
 
 // JupToken is a full Tokens v2 row, the desk's primary market and activity
-// read (brief 6.1). Raw is the row as received.
+// read. Raw is the row as received.
 type JupToken struct {
 	ID                string   `json:"id"`
 	Name              string   `json:"name"`
@@ -511,7 +511,7 @@ type JupToken struct {
 	Dev               string   `json:"dev"`
 	CreatedAt         string   `json:"createdAt"`
 	UpdatedAt         string   `json:"updatedAt"`
-	PriceBlockID      *int64   `json:"priceBlockId"` // a slot (brief 6.1)
+	PriceBlockID      *int64   `json:"priceBlockId"` // a slot
 	USDPrice          *float64 `json:"usdPrice"`
 	MCap              *float64 `json:"mcap"`
 	FDV               *float64 `json:"fdv"`

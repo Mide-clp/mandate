@@ -1,6 +1,6 @@
 <!--
   WalletSignIn: how a user signs in to an app on the platform(accounts are a Solana wallet and a
-  signed message, never a console token). It depends on no wallet library: the app passes four callbacks and keeps
+  signed message, never an app token). It depends on no wallet library: the app passes four callbacks and keeps
   the wallet adapter, the nonce, the expiry and the cookie on its own side.
     connect()                              asks the wallet to connect; resolves to the address
     fetchNonce(address)                    asks the app's server for the message to sign (nonce and expiry inside)

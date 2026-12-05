@@ -6,22 +6,12 @@
      accent, radius.control and radius.card, shadow.card and shadow.dropdown, the sans UI, figure and label roles). The
      content is placeholder text only. */
   import {
-    AppSwitcher, PlatformBell, Breadcrumbs, Button, Glyph, Screen, TileStrip, BlockHead, Sheet, StatusLozenge, Empty, Chip,
-    TextField, ChoiceGroup, Checkbox, ConfirmDialog, WalletSignIn, SignInDialog, Tip, Menu, StageTabs, InfoTip, setHelp, type PlatformApps, type Status, type MenuEntry, type SheetColumn,
+    Breadcrumbs, Button, Glyph, Screen, TileStrip, BlockHead, Sheet, StatusLozenge, Empty, Chip,
+    TextField, ChoiceGroup, Checkbox, ConfirmDialog, WalletSignIn, SignInDialog, Tip, Menu, StageTabs, InfoTip, setHelp, type Status, type MenuEntry, type SheetColumn,
   } from '../src';
   import { SessionTerminal, type SessionLine } from '../src/charts';
   import type { SortState } from '../src/table';
 
-  const apps: PlatformApps = {
-    apps: [
-      { id: 'research', name: 'Example app', line: 'a placeholder app', href: '#', state: 'running', reachable: true },
-      { id: 'meme', name: 'Second app', line: 'another placeholder', href: '#', state: 'paper', reachable: true },
-    ],
-    services: [{ id: 'settings', name: 'Settings', href: '#' }],
-    platform: { name: 'Platform', href: '#' },
-    bell: { count: 2, by_app: { research: 2 } },
-    kill: { stopped: false, since: null },
-  };
   const nav = [
     { label: 'Overview', glyph: 'house', current: true },
     { label: 'Activity', glyph: 'activity' },
@@ -86,7 +76,7 @@
 <div class="page">
   <section class="shell" aria-label="App shell">
     <nav class="side" aria-label="Main">
-      <div class="brand"><AppSwitcher {apps} current="research" onkill={() => {}} /><span class="app">Example app</span></div>
+      <div class="brand"><span class="app">Example app</span></div>
       <ul class="nav">
         {#each nav as n (n.label)}
           <li><a href="#story=defaults" class="item" aria-current={'current' in n ? 'page' : undefined}><Glyph name={n.glyph} />{n.label}</a></li>
@@ -99,7 +89,6 @@
         <Breadcrumbs items={[{ label: 'Workspace', href: '#story=defaults' }, { label: 'Reports', href: '#story=defaults' }, { label: 'Weekly summary' }]} />
         <span class="sp"></span>
         <button type="button" class="search t-body"><Glyph name="search" /><span>Search</span><kbd>/</kbd></button>
-        <PlatformBell bell={apps.bell} href="#story=defaults" />
         <Button variant="primary" glyph="plus">New report</Button>
       </header>
       <Screen id="defaults" title="Weekly summary" main={false} mastMeta={['Week 49', 'Updated 2 minutes ago']}

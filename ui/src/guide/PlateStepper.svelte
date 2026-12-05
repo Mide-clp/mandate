@@ -1,5 +1,5 @@
 <!--
-  PlateStepper: the opening of every app's Guide, a construction drawing made of N plates (GUIDE-AND-FRAMES section 1):
+  PlateStepper: the opening of every app's Guide, a construction drawing made of N plates:
   plate 0 the empty sheet, then one component per plate, the lifecycle, the assembly. The reader steps through them
   with Next and Back, or the arrow keys (Left and Right, Home and End) while focus is anywhere in the stepper; a
   status line says "Plate n of N" and is announced politely. Each plate is the app's own drawing (the plate snippet,

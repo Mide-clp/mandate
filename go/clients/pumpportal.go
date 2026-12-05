@@ -13,7 +13,7 @@ import (
 // (wss://pumpportal.fun/api/data: subscribeNewToken, subscribeMigration).
 // The paid trade streams are never subscribed.
 //
-// Terms (vendor terms 9; D19 P2; D22): one websocket connection at a time,
+// Terms (vendor terms 9): one websocket connection at a time,
 // from the host's own address, never through a VPN or proxy. So:
 //   - Run holds a process wide slot; a second Run while one is active
 //     returns ErrPumpPortalBusy and opens nothing;

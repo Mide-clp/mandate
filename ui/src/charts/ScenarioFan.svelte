@@ -7,7 +7,7 @@
   (each from the origin, 60 ms apart, with a slight overshoot) and settle; reduced motion draws them open.
   Props: cases ({ name, probability, implied_change_pct, assumption }[]), benchmark (BTC, SOL, SPY), horizon (days).
   Hooks: [data-component="ScenarioFan"], [data-case={name}], [data-hot].
-Shared by platform/ui: the case words, the order and the caption are props, so a console names its own cases.
+Shared by platform/ui: the case words, the order and the caption are props, so an app names its own cases.
   Props also: order (case names top to bottom), caseWord (name to label), caption, noMoveWord.
 -->
 <script lang="ts">

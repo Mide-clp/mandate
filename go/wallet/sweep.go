@@ -5,7 +5,7 @@ import (
 	"fmt"
 )
 
-// SweepPlan is what the sweep moves to the pinned address (the brief 5.6):
+// SweepPlan is what the sweep moves to the pinned address:
 // every token, then every lamport but the last transaction's fee. Tokens
 // go first, in their own transaction, so the SOL sweep is computed from the
 // balance after them.

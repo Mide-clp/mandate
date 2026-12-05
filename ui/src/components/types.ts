@@ -1,4 +1,4 @@
-/** Shared component contracts (platform/ui): plain data at the boundary, no console API types. */
+/** Shared component contracts (platform/ui): plain data at the boundary, no app API types. */
 
 /** A cost as a ledger reports it: an exact decimal string, or an aggregate with its basis for the audit tip. */
 export type CostAggregate = { cost_usd: string | null; calls?: number; unpriced_calls?: number; price_table_versions?: string[]; scope?: string; provider?: string };

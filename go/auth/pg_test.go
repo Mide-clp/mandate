@@ -15,7 +15,7 @@ import (
 )
 
 // The console_sessions table against a throwaway Postgres (LONGTAIL_TEST_DSN,
-// never the harness database): create, read, touch without extending,
+// never the app database): create, read, touch without extending,
 // expiry, delete and the daily prune.
 func TestPGStoreLifecycle(t *testing.T) {
 	ctx := context.Background()

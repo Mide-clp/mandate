@@ -1,5 +1,5 @@
 <!--
-  Monitor: what the harness is doing now, a screen on a stand showing a live line, with a small status lamp; three
+  Monitor: what the app is doing now, a screen on a stand showing a live line, with a small status lamp; three
   pipes (the AI services) run into its back. Drawn at its own origin (the floor under the stand).
   Moving part (data-k): beat (the dot running along the line).
 -->

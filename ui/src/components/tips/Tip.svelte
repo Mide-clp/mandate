@@ -5,7 +5,7 @@
   Timing lives on the one Tooltip.Provider in +layout.svelte (200 open, 300 warm, 0 close); keyboard focus opens at 0 ms.
   Props: text, keys (kbd is the older name), showKeys, side, trigger (snippet receiving the trigger props to spread on
   your element), disabled.
-  Never holds required information and never equals the trigger's label (tooltips skill).
+  Never holds required information and never equals the trigger's label.
 -->
 <script lang="ts">
   import { Tooltip } from 'bits-ui';

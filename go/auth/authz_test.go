@@ -298,7 +298,7 @@ func TestSignInRateLimitsFailures(t *testing.T) {
 	}
 }
 
-func TestCookieWriteNeedsTheConsoleOrigin(t *testing.T) {
+func TestCookieWriteNeedsTheAppOrigin(t *testing.T) {
 	r := newRig(t)
 	c := r.signIn(t)
 	cases := []struct {
@@ -411,9 +411,8 @@ func TestNoTokenConfiguredRefusesEveryWrite(t *testing.T) {
 }
 
 // Every write check in the core goes through this package: no handler
-// compares the bearer itself any more (the audit found three copies with a
-// plain, not constant-time, compare). Since P1a this package is the
-// platform's, so the walk covers the research core and the platform module.
+// compares the bearer itself with a plain, not constant-time, compare. The
+// walk covers the platform module.
 func TestNoHandRolledTokenCompares(t *testing.T) {
 	// The platform's own Go tree; each app runs noHandRolled's rule on its own.
 	noHandRolled(t, filepath.Join("..", ".."))

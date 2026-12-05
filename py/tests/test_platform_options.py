@@ -35,8 +35,8 @@ def test_p1_modules_import_without_an_app():
 
 
 def test_partial_report_with_an_apps_own_role_report():
-    """Mandate request 2: an app whose schema module has a RoleReport but none
-    of the research app's other shapes gets None, never an AttributeError."""
+    """An app whose schema module has a RoleReport but none
+    of the other shapes gets None, never an AttributeError."""
     from types import SimpleNamespace
 
     from longtail_worker import host as hostmod

@@ -1,5 +1,5 @@
 <!--
-  PageHeader: the detail-screen header that replaces the page head (stack, typography and layout skills). The entity
+  PageHeader: the detail-screen header that replaces the page head. The entity
   name alone at text.h1, an identity line with middle dots, at most three
   actions right-aligned, 64 tall. List screens have no page header; the top bar carries their title.
   Above the title, the breadcrumb trail when the route passes one. Shared by platform/ui.

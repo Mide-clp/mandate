@@ -1,7 +1,7 @@
 <!--
   SpecimenMark: the subject's struck face at mark size (48 px by default) for a page header or a card, painted in 2D
   from the same face as the 3D medallion, with an optional "Turn the medallion" control that opens the 3D view
-  (platform/ui; after the research console's AssetMark). The face is decorative; the control has its
+  (platform/ui). The face is decorative; the control has its
   own words. Under reduced motion it is the same still face.
   Props: subject (name, symbol, hue, score, stage, inscription), size (px), onturn (shows the control when set),
   turnLabel.

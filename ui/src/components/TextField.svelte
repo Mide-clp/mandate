@@ -3,7 +3,7 @@
   field's own place. The label is always a real label (hideLabel keeps it for screen readers only, as beside a search
   glyph); the hint and the error are tied to the input with aria-describedby, and an error sets aria-invalid. The
   error shows when the app passes one (validate on blur, then live, is the app's choice); nothing here guesses.
-  BoardUI input structure: control.field tall on desk (36 px), control.lg on touch (44 px); radius.control; a filled
+  Size: control.field tall on desk (36 px), control.lg on touch (44 px); radius.control; a filled
   surface (bg.surface) with the 3:1 field hairline (border) and shadow.xs, the hairline darkening on hover and the ring
   on focus; a 14/20 medium label above, a 12/16 hint under. Look from tokens only (control.*, radius.control, border,
   fg, fg.muted, fg.danger, bg.surface, ring, font.ui, and the figure role for numeric fields).

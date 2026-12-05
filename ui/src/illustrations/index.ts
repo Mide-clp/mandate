@@ -12,7 +12,7 @@ export { P, pts, at, LEFT, RIGHT, TOP, rect, ngon, octo, type Pt } from './kit/i
 export { inset, hull, star, sparkle, bubble } from './kit/shapes';
 export { cast, type Look, type Role } from './kit/cast';
 export { VIEW as PIC_VIEW, TITLE as PIC_TITLE, type PicName } from './kit/pics';
-/** The research Guide's workshop layout (stations, belts, stops, cameras); a console drawing its own world brings its own. */
+/** The research Guide's workshop layout (stations, belts, stops, cameras); an app drawing its own world brings its own. */
 export * as world from './kit/world';
 
 // Building blocks.

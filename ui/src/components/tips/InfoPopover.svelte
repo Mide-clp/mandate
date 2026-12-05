@@ -1,5 +1,5 @@
 <!--
-  InfoPopover: tier 3 popover on Bits Popover (tooltips skill). Click or Enter opens at 0 ms; hover opens after 200 ms
+  InfoPopover: tier 3 popover on Bits Popover. Click or Enter opens at 0 ms; hover opens after 200 ms
   and closes 300 ms after leaving. bg.popover, hairline, 12 px radius, no stem, max 360 px. Also the touch form of a
   cost tooltip and of an aria-disabled reason. The only file that uses Popover.Root.
   Props: label (accessible name of the trigger when it has no text), trigger (snippet receiving the props), children.

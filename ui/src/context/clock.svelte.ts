@@ -1,6 +1,6 @@
 /**
- * A one-second clock for relative times and datelines (platform/ui; from the research console's freshness store).
- * start() is idempotent; a console starts it in its layout. Time words are UTC.
+ * A one-second clock for relative times and datelines (platform/ui).
+ * start() is idempotent; an app starts it in its layout. Time words are UTC.
  */
 const pad = (n: number) => String(n).padStart(2, '0');
 export const hhmmss = (d: Date) => `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;

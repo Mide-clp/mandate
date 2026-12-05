@@ -1,4 +1,4 @@
-"""The portable schema form and its local check (M5 brief 3.7), opt in.
+"""The portable schema form and its local check, opt in.
 
 No provider enforces a schema as an app writes it: Anthropic's structured
 outputs refuse string and number bounds, DeepSeek's JSON mode checks only
@@ -22,8 +22,7 @@ checks the full rules locally:
   the full schema and the caller's cross field rules, with one corrective
   retry that quotes what was wrong.
 
-Nothing here changes a call that does not use it: the research app's calls
-are as they were (D5).
+Nothing here changes a call that does not use it.
 """
 from __future__ import annotations
 
@@ -39,7 +38,7 @@ from .models import Choice
 NULL = {"type": "null"}
 
 # What each provider refuses or ignores, removed from its copy and stated in
-# the description (V on 8 Nov 2026, the M5 brief 3.7 and 14).
+# the description (checked 8 Nov 2026).
 TRIM: dict[str, tuple[str, ...]] = {
     "anthropic": ("minLength", "maxLength", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
                   "multipleOf", "minItems", "maxItems", "pattern"),

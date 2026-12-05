@@ -1,11 +1,11 @@
 <!--
-  ConfirmDialog: the one confirmation (forms skill dialog anatomy; BoardUI modal structure) on Bits AlertDialog at every
+  ConfirmDialog: the one confirmation on Bits AlertDialog at every
   width: a card (bg.popover, radius.card, shadow.dialog) over the scrim, no blur. Kind label in the label role (fg.danger
   for Stop everything and Danger zone, in any case), the title as the question naming the money, a body of at
   most three sentences, optional consequence rows (rung 3), a form-level error line above the buttons, then back-out
   (neutral, focused at open) and confirm. No form and no submit button, so Enter at open activates the back-out and
   sends nothing. Outside click never closes. On confirm the button goes Pending and the dialog stays open until the
-  response. The stop and resume dialogs enter at 0 ms with the scrim opaque on frame 1 (motion skill); on hand the
+  response. The stop and resume dialogs enter at 0 ms with the scrim opaque on frame 1; on hand the
   dialog is a bottom sheet with stacked lg buttons, and a destructive confirm is aria-disabled for its first 400 ms.
   Props: open (bindable), key (data-dialog), kind, title, body, rows ({ label, value }[]), warning (one line set apart
   under the body with a warning glyph, for what the operator should weigh before confirming; never a block), backOut,

@@ -161,7 +161,7 @@ type GTTxns struct {
 }
 
 // GTPoolDetail is a pool with every field the desk's signals and snapshot
-// groups read (brief 6.3, 6.4). A number the reply gives as null (common for
+// groups read. A number the reply gives as null (common for
 // new pools) is nil. Windows are m5, m15, m30, h1, h6, h24.
 type GTPoolDetail struct {
 	ID                   string
@@ -276,7 +276,7 @@ func (g *GeckoTerminal) NewPools(ctx context.Context, network string, page int) 
 }
 
 // TrendingPoolsPage reads one page (from 1) of a network's trending pools
-// with every field; TrendingPools keeps the research app's shape.
+// with every field; TrendingPools keeps the app's shape.
 func (g *GeckoTerminal) TrendingPoolsPage(ctx context.Context, network string, page int) ([]GTPoolDetail, *Resp, error) {
 	if page < 1 {
 		page = 1

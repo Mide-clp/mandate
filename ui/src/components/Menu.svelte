@@ -1,5 +1,5 @@
 <!--
-  Menu: a dropdown of actions or destinations from a button (BoardUI dropdown structure, looks from tokens), on Bits
+  Menu: a dropdown of actions or destinations from a button (looks from tokens), on Bits
   DropdownMenu, so the keys are the APG menu button's: Enter, Space or Down opens on the first item, Up on the last; the
   arrows move, Home and End jump, typing a letter jumps to the item it starts; Escape or Tab closes and focus returns
   to the trigger. Items are a title with an optional line of description under it; an item with href is a real link,

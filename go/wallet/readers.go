@@ -15,7 +15,7 @@ const BaseFeeLamports = 5_000
 // TokenAccountSize is an SPL token account's size (rent exempt minimum).
 const TokenAccountSize = 165
 
-// Snapshot is the wallet as the readers saw it (the brief 5.6).
+// Snapshot is the wallet as the readers saw it.
 type Snapshot struct {
 	Address  PublicKey
 	Lamports uint64
@@ -54,7 +54,7 @@ func ReadWallet(ctx context.Context, rpc RPC, owner PublicKey, now time.Time) (S
 	return Snapshot{Address: owner, Lamports: lam, Tokens: toks, At: now}, nil
 }
 
-// Cap is the wallet's ceiling (the brief 5.6): the rule set's exposure cap
+// Cap is the wallet's ceiling: the rule set's exposure cap
 // plus the fee and rent reserve.
 type Cap struct {
 	MaxExposureSOL float64

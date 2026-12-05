@@ -7,8 +7,8 @@ import (
 	"net/http"
 )
 
-// The trade poller's reads (M2 brief 7.8): while the Helius key is on the
-// Free plan, which refuses transactionSubscribe, Meme Desk follows each
+// The trade poller's reads: while the Helius key is on the
+// Free plan, which refuses transactionSubscribe, a desk follows each
 // watched curve or pool by polling getSignaturesForAddress since its cursor
 // and fetching the new successful transactions. Credits
 // (helius.dev/docs/billing/credits, 8 Nov 2026): getSignaturesForAddress 1,

@@ -1,5 +1,5 @@
 <!--
-  Specimen: the struck 3D medallion with its nodes in orbit (platform/ui; from the research console's
+  Specimen: the struck 3D medallion with its nodes in orbit (platform/ui;
   case stage). A metal medal per subject (lathe rim, procedural faces with a guilloche rosette, the symbol struck deep
   and an inscription ring, tinted by the subject's hue), and one bead per node in orbit (size by weight, ink or
   success when for, danger when against, muted when neutral).
@@ -10,7 +10,7 @@
   three 0.170.0 is fetched with a dynamic import on mount; the canvas follows its box, the pixel ratio is at most 2,
   the loop runs only on screen in a visible tab, and everything (the WebGL context included) is disposed on destroy.
   Fallback, designed rather than absent: no WebGL, a software rasteriser (unless localStorage longtail_specimen is
-  "force" or longtail.specimen is "on"), a renderer that fails, or reduced motion (the system's or the console's)
+  "force" or longtail.specimen is "on"), a renderer that fails, or reduced motion (the system's or the app's)
   show the flat struck face with the beads drawn round it, still; onfail() is called so a parent may show its own.
   Props: subject (SpecimenSubject: id, name, symbol, hue, score, stage, inscription, nodes), dir (+1 or -1), hot (a
   node id or null), onhover(id), onfail(), focused, frame ([x, y, scale]: where the medal sits across and down the

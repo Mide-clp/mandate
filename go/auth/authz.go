@@ -5,7 +5,7 @@
 //     constant time; this is how scripts and curl write, or
 //   - a signed-in browser: a valid, unexpired session cookie AND an
 //     Origin header (or, when the browser sent none, the Referer's origin)
-//     that is the console's own address. The Origin rule is the CSRF guard
+//     that is the app's own address. The Origin rule is the CSRF guard
 //     for cookie writes: another site can make a browser send the cookie,
 //     but not forge the Origin.
 //
@@ -36,7 +36,7 @@ import (
 // their own with WithCookieName.
 const CookieName = "longtail_session"
 
-// SessionTTL is how long a sign-in lasts (operator decision: 7 days). Using a
+// SessionTTL is how long a sign-in lasts (7 days). Using a
 // session does not extend it.
 const SessionTTL = 7 * 24 * time.Hour
 
@@ -54,7 +54,7 @@ type Guard struct {
 }
 
 // New builds the guard: the bearer token, the session store and the origins
-// the app's console page is served from (for example
+// the app's app page is served from (for example
 // "http://127.0.0.1:8080"). There is no default: a guard with no origins
 // refuses every signed-in write, and a bearer write still works. Trailing
 // slashes are ignored. OriginsFromEnv reads a comma-separated list.
@@ -119,7 +119,7 @@ func (g *Guard) TokenMatches(got string) bool {
 // token sign-in are off, and writes are refused unless wallet sign-in is on.
 func (g *Guard) Configured() bool { return g.token != "" }
 
-// OriginAllowed reports whether the request comes from the console's own
+// OriginAllowed reports whether the request comes from the app's own
 // page: its Origin header, or when that is absent its Referer's origin, is one
 // of the allowed origins. A request with neither is not allowed.
 func (g *Guard) OriginAllowed(r *http.Request) bool {
@@ -139,7 +139,7 @@ func (g *Guard) OriginAllowed(r *http.Request) bool {
 }
 
 // foreignOrigin reports a request that names an origin (or referer) other
-// than the console's. A request naming none is not foreign (curl).
+// than the app's. A request naming none is not foreign (curl).
 func (g *Guard) foreignOrigin(r *http.Request) bool {
 	if r.Header.Get("Origin") == "" && r.Header.Get("Referer") == "" {
 		return false
@@ -181,7 +181,7 @@ func (g *Guard) check(r *http.Request) (Identity, *Denial) {
 		return Identity{}, &Denial{http.StatusUnauthorized, "not signed in: sign in on the console or send the bearer token"}
 	}
 	if !g.OriginAllowed(r) {
-		return Identity{}, &Denial{http.StatusForbidden, "refused: a signed-in write must come from the console's own page (Origin " + quoteOrNone(r.Header.Get("Origin")) + ")"}
+		return Identity{}, &Denial{http.StatusForbidden, "refused: a signed-in write must come from the app's own page (Origin " + quoteOrNone(r.Header.Get("Origin")) + ")"}
 	}
 	s, err := g.store.Touch(r.Context(), HashID(c.Value), g.now())
 	if err != nil {

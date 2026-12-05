@@ -1,5 +1,4 @@
-// Package db connects to Postgres and applies migration folders (TECHNICAL
-// 7.5 and 8.2). Moved from the research app's core/internal/db in P1a: the
+// Package db connects to Postgres and applies migration folders (the
 // connection helpers, the runner with its advisory lock and the
 // pre-migration snapshot are the platform's; each app keeps its own folder of
 // .sql files and hands it to the runner as a Folder.
@@ -27,8 +26,8 @@ func DSN() string {
 }
 
 // MigrateDSN is the connection the migrations run on. With the separate
-// roles switched on (docker-compose.roles.yml) the core runs as harness_core,
-// which may not change the schema, and migrates as the owner named by
+// roles switched on (docker-compose.roles.yml) the core runs as a role
+// that may not change the schema, and migrates as the owner named by
 // MIGRATE_DATABASE_URL and MIGRATE_PGPASSWORD_FILE. Unset, it is DSN().
 func MigrateDSN() string {
 	if os.Getenv("MIGRATE_DATABASE_URL") == "" {
@@ -82,7 +81,7 @@ func ConnectTo(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 // MigrateLockKey is the Postgres advisory lock held while migrations run, so
 // two cores starting together (a deploy overlapping a restart) cannot apply
 // the same file twice.
-const MigrateLockKey int64 = 0x6861726e657373 // "harness"
+const MigrateLockKey int64 = 0x6861726e657373 // a fixed key every app shares
 
 // Options shape a migration run.
 type Options struct {
@@ -101,7 +100,7 @@ type Options struct {
 type Folder struct {
 	// Name labels the folder's files in the returned list and the logs
 	// ("platform/0001_platform.sql"); empty leaves the file names bare, as
-	// the research app's folder has always been reported.
+	// the first app folder has always been reported.
 	Name string
 	FS   fs.FS
 	Dir  string

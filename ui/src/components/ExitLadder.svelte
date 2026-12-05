@@ -1,9 +1,9 @@
-<!-- copy-lint-ignore-file: a harness desk part (paper trades, AI cost); no Long Tail app renders it. -->
+<!-- copy-lint-ignore-file: a trading desk part (paper trades, AI cost) that no Long Tail app renders yet. -->
 <!--
-  ExitLadder: prices as rungs against a reference (shared by platform/ui; from the research console's
+  ExitLadder: prices as rungs against a reference (shared by platform/ui;
   exit plan). One rung per price, highest at the top, each with its label, price, an optional note (how much to sell)
   and how far the price now is from it; the price now sits on the ladder as an ink marker between the rungs it falls
-  between, and a reached rung is ticked in the up colour with its word. Meme Desk uses it read-only for the price path
+  between, and a reached rung is ticked in the up colour with its word. A desk uses it read-only for the price path
   after entry (5 m, 15 m, 1 h, 4 h, 24 h) with the entry as the reference; with onsave the plan can be edited (label,
   price and share per rung, add and remove, Save or Cancel). It is a plan only: nothing sells on its own. The rungs
   step in from the top on first sight; reduced motion shows them at once.

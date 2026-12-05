@@ -1,6 +1,6 @@
 <!--
   SignInDialog: the one sign-in, with SignInArt (shared by platform/ui, so signing in looks the same in
-  every app). Anatomy (forms and dialog skills): the picture beside the words on desk and above them on hand; the kind
+  every app). Anatomy: the picture beside the words on desk and above them on hand; the kind
   label, the title, one plain sentence of why; one masked token field with a show and hide toggle and a hint of where
   the token lives; an error line in the field's own place; then Not now (neutral) and Sign in (primary).
   Enter in the field signs in. Pending: Checking..., Escape and Not now held. Success: the lock opens, the

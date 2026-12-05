@@ -1,15 +1,15 @@
 <!--
-  Banner: one banner at a time under the top bar (headers skill; shared by platform/ui). Kinds and their
+  Banner: one banner at a time under the top bar (shared by platform/ui). Kinds and their
   grounds: paused (the app paused or halted), unavailable (the service is not answering; a danger glyph and a heading),
   stale (figures are old; masked in screenshots), stopped (the platform kill switch), info (a budget step and similar).
-  Copy is each console's. Three variants, every measure a token a brand file can change:
+  Copy is each app's. Three variants, every measure a token a brand file can change:
     bar    (default) full width, layout.banner tall (40 px), a hairline below, pushes content and never overlays.
     strip  a thin line, layout.strip tall (24 px), caption text, the action as an underlined text button; for a
            status that must stay on screen without taking a row (a frozen edition).
     note   a margin note, at most layout.margin-note wide (240 px), a rule on its leading edge in the kind's colour,
            heading on its own line; sits in a reading column's margin or beside a figure.
   Props: kind, heading, text, action ({ label, onclick, href }), variant (bar | strip | note), inset (a bar inside the
-  content column, rounded, as Meme Desk's banners do), children (extra inline content after the text).
+  content column, rounded), children (extra inline content after the text).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

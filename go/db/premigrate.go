@@ -6,7 +6,7 @@ package db
 // consistent moment), one gzip file per table, plus a manifest naming the
 // migrations already applied. The schema is the migrations at that point,
 // so a restore is: a scratch database, the migrations in the manifest, then
-// COPY FROM for each file (docs/plan/MIGRATIONS.md, "Restoring a
+// COPY FROM for each file ("Restoring a
 // pre-migration snapshot"). The nightly pg_dump (scripts/backup.sh) remains
 // the primary backup; this is the safety net for the minute before a
 // migration runs.

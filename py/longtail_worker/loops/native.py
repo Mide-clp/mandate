@@ -249,7 +249,7 @@ async def run(choice: Choice, system_prompt: str, task: str, tools: tuple[str, .
               provider_schema: bool = False) -> LoopResult:
     """One role's session. `host` is the caller's dependencies (host.py)
     for this session; the installed one when None. `provider_schema` (opt
-    in, M5 brief 3.7) sends Gemini's final answer the role's schema (in the
+    in) sends Gemini's final answer the role's schema (in the
     portable form, portable.py) as a json_schema response format instead of
     plain JSON mode; off, every request is as it was."""
     with using(host):

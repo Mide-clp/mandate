@@ -1,9 +1,7 @@
 // Package rate is the one rule every app uses to print a rate: k of n with its 90% range, or no figure at all
 // while the sample is too small.
 //
-// Lifted from Half-Life's core/internal/lifetable/interval.go (itself carried from crypto-research-harness:
-// memegate/score/wilson.go and model/retro.go). The JSON shape is the same, so Half-Life can switch by
-// changing its import.
+// Half-Life's lifetable.Share has the same JSON shape.
 package rate
 
 import (

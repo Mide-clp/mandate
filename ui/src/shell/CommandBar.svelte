@@ -1,9 +1,9 @@
 <!--
-  CommandBar (headers skill; shared by platform/ui): Bits UI Command inside a Dialog, 560 wide at 12vh,
-  opens at 0 ms and fades out over motion.exit. The console passes its groups (Go to, On a page, Actions, in its own
+  CommandBar (shared by platform/ui): Bits UI Command inside a Dialog, 560 wide at 12vh,
+  opens at 0 ms and fades out over motion.exit. The app passes its groups (Go to, On a page, Actions, in its own
   words) and, optionally, an async search that returns hits (150 ms debounce, at least 2 characters, at most 8). Items
   match when every typed word starts a word of the item's trail or keywords; a group may ask to show only once
-  something is typed. The BoardUI menu recipe: a card (radius.card, shadow.dialog), rows inset 6 px with
+  something is typed. The recipe: a card (radius.card, shadow.dialog), rows inset 6 px with
   radius.control and a filled hover; an item's keys print as quiet sans keycaps (Kbd), since showing keys is its job. The chosen item flashes the accent once while the bar closes; its action runs at once.
   Props: open (bindable), label (accessible name), placeholder, groups ({ id, heading, items, typedOnly? }[]),
   search ((q) => Promise<Item[]>), searchingLabel.

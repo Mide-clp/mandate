@@ -2,7 +2,7 @@
   Termed: running text in which the first mention of each glossary term on the page becomes a <Term> (a dotted
   underline with its plain definition). Server-composed sentences pass through untouched otherwise; a later mention
   of a term the page already explained stays plain, so a page never turns into a field of underlines.
-  Shared by platform/ui: the terms are the console's own (setGlossary); setTipSlugs narrows them.
+  Shared by platform/ui: the terms are the app's own (setGlossary); setTipSlugs narrows them.
   Props: text.
 -->
 <script lang="ts">
@@ -13,7 +13,7 @@
   const me = Symbol('termed');
   onDestroy(() => releaseTerms(me));
   const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  // The console's glossary may arrive after mount; no phrases means plain text (an empty pattern would match nothing useful).
+  // The app's glossary may arrive after mount; no phrases means plain text (an empty pattern would match nothing useful).
   const phrases = $derived(tipPhrases());
   const re = $derived(phrases.length ? new RegExp(`\\b(${phrases.map((p) => esc(p.m)).join('|')})\\b`, 'i') : null);
   /** The text split at the first claimable mention of each term. */

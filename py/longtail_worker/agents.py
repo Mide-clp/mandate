@@ -13,7 +13,7 @@ import yaml
 
 from .host import current
 
-ROOT = Path(os.environ.get("HARNESS_APP_ROOT", "/app"))
+ROOT = Path(os.environ.get("WORKER_APP_ROOT", "/app"))
 
 
 @dataclass(frozen=True)
@@ -87,7 +87,7 @@ def load_registry(directory: Path | None = None, *, overrides: bool = True) -> d
 # Which roles run, in which order. The four researchers fan out; the
 # Contrarian waits for all of them; Synthesis runs last.
 RESEARCHERS = ("project", "social", "narrative", "onchain")
-# A stock's bundle (docs/plan/stocks.md, section 3): four equity
+# A stock's bundle (section 3): four equity
 # researchers, technicals computed in code, its own Contrarian and Synthesis.
 EQUITY_RESEARCHERS = ("business", "fundamentals", "ownership", "news")
 ALL_RESEARCHERS = RESEARCHERS + EQUITY_RESEARCHERS
@@ -102,8 +102,8 @@ def market_of(subject: dict | None) -> str:
 class Team:
     """A team's roles: the researchers that fan out, the role that waits for
     all of them (contrarian) and the one that runs last (synthesis). An app
-    with a different team passes its own; RESEARCH_TEAMS is the research
-    app's pair."""
+    with a different team passes its own; RESEARCH_TEAMS is the
+    default pair."""
     researchers: tuple[str, ...]
     contrarian: str
     synthesis: str

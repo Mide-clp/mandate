@@ -1,5 +1,4 @@
-"""The platform's model gateway, moved from the
-research worker in P1b: the model policy walker (models), the automatic
+"""The platform's model gateway: the model policy walker (models), the automatic
 fallback with its per task class switch (fallback), call limits (calls),
 deadlines (deadline), the single shot (oneshot), the native tool loop and the
 Claude Agent SDK runner (loops), the agent registry and its version lock

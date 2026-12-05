@@ -2,13 +2,11 @@
 
 Shared base for the Long Tail apps (Tare, Half-Life and Mandate), taken into each app by `git subtree` under `platform/`.
 
-**Carried and new.** Carried from `crypto-research-harness`, a private research system by the same builder, as code only (no data): `go/auth`, `go/clients`, `go/controls`, `go/db`, `go/dbtest`, `go/events`, `go/knobs`, `go/loops`, `go/wallet`, the Python worker package (`py/`), the Svelte component library (`ui/`) and the design token set. Written from 2 December 2026: `go/datadir`, `go/fairuse`, `go/memo`, `go/rate`, `go/sharecard`, `go/stream`, `go/clients/clienttest`, the database start and the two database modes, the brand file and per-app themes, the Guide parts, the plain-words check, and `deploy/` (the compose pattern and the public-hosting kit).
-
 - `design/`: design tokens (DTCG) and the token builder; `design/examples/` has a sample brand file per app. Each app passes its own brand file: `node design/scripts/build-tokens.mjs --brand brand/brand.tokens.json --brand-fonts brand/fonts --out <dir>`.
 - `ui/`: `@platform/ui`, Svelte 5 components styled only through tokens.
-- `go/`: Go packages (`github.com/mide-clp/longtail-platform`): HTTP clients, wallet, auth, controls, loops, ledger, migrations runner, Solana memos, share cards, rates with their ranges. The fonts under `go/sharecard/themes/*/fonts` are under their own licences (SIL OFL 1.1), not Apache-2.0.
+- `go/`: Go packages (`github.com/mide-clp/longtail-platform`): HTTP clients, wallet, wallet sign-in, controls, scheduled loops, fair-use limits, the migrations runner, share cards, rates with their ranges. The fonts under `go/sharecard/themes/*/fonts` are under their own licences (SIL OFL 1.1), not Apache-2.0.
 - `migrations/`: the base migration folder. Apply `migrations.Folder` before an app's own folder; it creates `settings` (with the kill switch row), `loop_runs`, `api_calls` and `console_sessions` on an empty database.
-- `py/`: the `longtail_worker` Python package for an app's AI worker (Mandate's). An app with no worker leaves `platform/py` out of its public copy.
+- `py/`: the `longtail_worker` Python package for an app's AI worker.
 - `deploy/public/`: the public-hosting kit (Caddy on HTTPS with sslip.io names, fair-use limits, one override per app); `deploy/public/RUNBOOK.txt` is the one-page runbook.
 - `deploy/`: the compose pattern apps copy: all data in one bind-mounted folder (`DATA_DIR`, default `./data`), keys as files in `KEYS_DIR` or plain values in `.env`.
 
@@ -32,28 +30,6 @@ Shared base for the Long Tail apps (Tare, Half-Life and Mandate), taken into eac
   The role must own the database (or have `CREATE` on it), and that is all an app's migrations may need: no `CREATE ROLE`. Postgres on the same machine is `HOST=host.docker.internal`.
 - The pattern is `deploy/compose.example.yml` (bundled), `deploy/compose.db-external.example.yml` (the override) and `deploy/env.db.example` (the `.env` lines for both).
 
-## Memos on Solana (Go)
-
-`go/memo` writes one SPL Memo (a fingerprint such as `mandate:v1:note:<sha256>`, at most 128 bytes) signed by the app's own key, and reads it back. It is Half-Life's proven `proof` package plus a `Sender`:
-
-- `memo.NewSender(memo.Config{KeyFile, RPC, Cluster, MaxPerDay, ReserveLamports})`. The key file (solana-keygen's 64-byte JSON array, mode 600) and the RPC URL are checked before each send; an empty key file is no key yet (`ErrNoKey`), and `Create: true` makes a missing one, logging only the address to fund. The RPC's genesis hash must match `Cluster` (`memo.Localnet`, `memo.Devnet`, `memo.Mainnet`).
-- Before each send: the memo is 1 to 128 bytes of printable text, today's count is under `MaxPerDay` (default 24, kept in `CapFile`, default `$DATA_DIR/memo-cap-<address>.json`, so a restart does not reset it; a damaged file stops sending), and the balance covers the 5,000 lamport fee plus `ReserveLamports` (`ErrLowBalance`). The count goes up before anything is signed.
-- No retry loop: one call builds one transaction; while its blockhash is valid the same signed bytes are broadcast again (Solana charges once). `ErrExpired` means it never landed; sending again is a new call that counts again. Store the signature and last valid height from the `sent` callback, and settle after a crash with `memo.Recheck`.
-- `Send` returns the signature, slot, time and an explorer link (`memo.Explorer`: Solscan, or the Solana Explorer pointed at a local validator). `Status` gives the address, balance, memos the balance pays for and today's count, for an Ops page. `ReadMemo` and `Check` verify a memo from its signature.
-- Test on a local validator: `docker run -d --name lp-test-solana --platform linux/amd64 -p 127.0.0.1:58899:8899 --entrypoint solana-test-validator anzaxyz/agave:v2.3.13 --ledger /tmp/ledger --reset --quiet`, then `LONGTAIL_TEST_SOLANA_RPC=http://127.0.0.1:58899 go test -run LocalValidator ./go/memo`. The test refuses anything but a local cluster.
-
-```go
-memos, err := memo.NewSender(memo.Config{
-	KeyFile: filepath.Join(datadir.KeysDir(), "memo-key.json"),
-	RPC:     func() string { return clients.SecretValue("SOLANA_RPC_URL") },
-	Cluster: memo.Devnet, MaxPerDay: 24,
-})
-out, err := memos.Send(ctx, "mandate:v1:note:"+hex.EncodeToString(sum[:]), func(sig string, lastValid uint64) {
-	// save both with the note before the first broadcast
-})
-// out.Explorer is the link to show beside the note
-```
-
 ## Rates and "recording since"
 
 One rule for every rate on a public page: the figure, the count behind it and its 90% range, or no figure while the sample is small.
@@ -72,11 +48,11 @@ One rule for every rate on a public page: the figure, the count behind it and it
 
 `go/sharecard` draws a share image in the app's own server: no browser, no outside service, at 1200 × 630 (`sharecard.Wide`, posts and link previews) or 1080 × 1080 (`sharecard.Square`). Always paper, whatever the reader's theme. `Card.Layout` picks one of three drawings:
 
-- `sharecard.Cost` (the default): the app's mark and name, a promise line, an optional chip, a kicker, one big figure with its unit, what it is and one line under it, an optional bar with a legend, the link and the source (Tare's first `ShareCard`).
+- `sharecard.Cost` (the default): the app's mark and name, a promise line, an optional chip, a kicker, one big figure with its unit, what it is and one line under it, an optional bar with a legend, the link and the source.
 - `sharecard.Result`: Tare's review card. `Trend` ("up" or "down") puts a glyph before a worded figure ("Made 9.76" SOL), the sentence and its split sit beside it, the bar's parts are 4 px apart with the legend in one line (`Part.Ink` draws a part in ink), then `Findings` ("Where it went": a bold lead, the rest, a glyph each; `Empty` when there are none).
-- `sharecard.Statement`: Reckoner's card. The mark, name and promise; the kicker; one large serif sentence (`Headline`) whose `Emphasis` is drawn heavier, in the figure colour when `Trend` is "down"; the base line (`Sub`); a `Chart` (`RangesChart`: a dot and its range per row against a dashed "no change", hollow for the comparison; `LineChart`: a line since an upright labelled `Start`, against a dashed line at zero labelled `Ref`); the source at the left of the foot and the chip at its right. The square form was not drawn by the designer and follows the wide one.
+- `sharecard.Statement`: Reckoner's card. The mark, name and promise; the kicker; one large serif sentence (`Headline`) whose `Emphasis` is drawn heavier, in the figure colour when `Trend` is "down"; the base line (`Sub`); a `Chart` (`RangesChart`: a dot and its range per row against a dashed "no change", hollow for the comparison; `LineChart`: a line since an upright labelled `Start`, against a dashed line at zero labelled `Ref`); the source at the left of the foot and the chip at its right. The square form follows the wide one.
 
-- Themes: `sharecard/themes/tare`, `themes/halflife`, `themes/reckoner` (Half-Life's faces and colours with the Reckoner mark, the card ground of the designer's share card and Source Serif's display cut for the sentence) and `themes/mandate` hold each app's paper colours, mark and fonts (its own faces, made from the files the app ships by `design/scripts/card-fonts.py`, embedded; licences beside them in `fonts/`). Import only your own, or build a `sharecard.Theme` from your tokens (`ParseColor` reads `oklch(...)` and hex).
+- Themes: `sharecard/themes/tare`, `themes/halflife`, `themes/reckoner` (Half-Life's faces and colours with the Reckoner mark, its card ground and Source Serif's display cut for the sentence) and `themes/mandate` hold each app's paper colours, mark and fonts (its own faces, made from the files the app ships by `design/scripts/card-fonts.py`, embedded; licences beside them in `fonts/`). Import only your own, or build a `sharecard.Theme` from your tokens (`ParseColor` reads `oklch(...)` and hex).
 - Words: a `sharecard.Card` holds every slot in your words, already formatted. Or keep a `sharecard.Template` (JSON, `text/template` slots such as `{{.period}}`) with your copy and call `tpl.Fill(data)`; `Parts` makes one bar part and legend row per item of a list, `Findings` one finding per item. A `Chart` holds numbers: set it on the filled card. A slot that names a missing key fails; read an optional one with `{{with index . "note"}}`.
 - Wallet addresses: a card that shows one, whole or shortened (`5f64…ac31`), is refused with `sharecard.ErrAddress` unless the card sets `AllowAddress: true`. The template helper `short` shortens an address but does not allow it.
 - Cache: images are kept by content hash (theme, words, size and renderer version), in memory and, with `Options.Dir`, on disk. The same card is drawn once; a changed figure gives a new image at the same address.

@@ -22,7 +22,7 @@ type GoPlus struct {
 	c           *Client
 	key, secret string
 	base        string // tests; "" is the public API
-	fresh       bool   // never read or fill the client's per run memo (Meme Desk)
+	fresh       bool   // never read or fill the client's per run memo
 
 	mu          sync.Mutex
 	token       string
@@ -41,7 +41,7 @@ func (g *GoPlus) root() string {
 
 func (g *GoPlus) Enabled() bool { return g.key != "" && g.secret != "" }
 
-// NewDeskGoPlus is GoPlus for Meme Desk: calls go through httpc (the vendor
+// NewDeskGoPlus is GoPlus for a trading desk: calls go through httpc (the vendor
 // queue's transport, so the queue sees each status), with no per host wait
 // and no snapshot files (the queue owns the rate; the desk keeps its own
 // bodies) and no per run memo. Without a key and secret the token security
@@ -51,7 +51,7 @@ func NewDeskGoPlus(httpc *http.Client, key, secret, base string) *GoPlus {
 	return &GoPlus{c: newDeskClient(httpc), key: key, secret: secret, base: strings.TrimRight(base, "/"), fresh: true}
 }
 
-// newDeskClient is a Client for a Meme Desk caller: the given HTTP client,
+// newDeskClient is a Client for a trading desk: the given HTTP client,
 // no host limiter, no snapshot directory.
 func newDeskClient(httpc *http.Client) *Client {
 	c := New("")

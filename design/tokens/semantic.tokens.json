@@ -1,5 +1,5 @@
 {
-  "$description": "Tier 2 functional tokens: what components reference. Colour names follow the colour skill ({role}.{semantic}); a DEFAULT key is the group's own value and is dropped from the CSS name (fg.DEFAULT is --fg, bg.element.DEFAULT is --bg-element). Old names (bg.page, fg.primary, line.*, status.*) stay as aliases until the last component stops using them.",
+  "$description": "Tier 2 functional tokens: what components reference. Colour names are {role}.{semantic}; a DEFAULT key is the group's own value and is dropped from the CSS name (fg.DEFAULT is --fg, bg.element.DEFAULT is --bg-element). Old names (bg.page, fg.primary, line.*, status.*) stay as aliases until the last component stops using them.",
   "bg": {
     "$type": "color",
     "app": {

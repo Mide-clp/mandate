@@ -1,7 +1,7 @@
 package clients
 
 // These tests decode the vendor replies recorded by meme/scripts/vendor-check
-// (gitignored; vendor data stays on the operator's machine, D19 A3). The
+// (gitignored; vendor data stays on the operator's machine). The
 // folder is named by the LONGTAIL_VENDOR_FIXTURES environment variable; the
 // tests read the files at test time and skip when the variable is unset or
 // the folder or file is absent, and they assert against values computed

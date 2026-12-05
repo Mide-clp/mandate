@@ -1,6 +1,6 @@
 <!--
   CoinGeckoAttribution: the line every app shows wherever CoinGecko data appears ("Data by CoinGecko API", linking to
-  CoinGecko's site), required by CoinGecko's attribution terms and by GUIDE-AND-FRAMES section 4. The words are fixed
+  CoinGecko's site), required by CoinGecko's attribution terms. The words are fixed
   on purpose; only the look is the app's, and it comes from tokens only (type, colour, radius, control height).
   Variants: full (a quiet bordered pill with an outward arrow, for a page foot or a Guide's data sources part) and
   compact (one caption-size line with no box, for under a chart or a table). The link opens in a new tab and says so

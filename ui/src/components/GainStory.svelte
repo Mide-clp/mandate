@@ -1,10 +1,10 @@
 <!--
-  GainStory: what the book is made of, told plainly (shared by platform/ui; from the research console's
+  GainStory: what the book is made of, told plainly (shared by platform/ui;
   portfolio). A split bar of up to three parts, what was put in, the gain still open (hatched, it moves with every
   price) and the gain banked (solid), each labelled under its segment with its figure, then one sentence in the
   book's own numbers. A loss takes no width (its label still says it, in the loss colour with its sign). The bar grows
-  from the left once on first sight; reduced motion draws it. The console passes the figures already formatted in its
-  unit (SOL for Meme Desk) and the sentence; children (cards under it) are optional.
+  from the left once on first sight; reduced motion draws it. The app passes the figures already formatted in its
+  unit (SOL, for example) and the sentence; children (cards under it) are optional.
   Props: parts ({ id: 'in' | 'paper' | 'banked', label, value (number, for the width), text (the printed figure) }[]),
   sentence, children.
   Hooks: [data-component="GainStory"], [data-split], [data-seg="in|paper|banked"].

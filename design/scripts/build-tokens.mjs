@@ -1,7 +1,7 @@
-// The platform design system's build (7 Nov 2026): one token set for every console on the platform.
-// Reads platform/design/tokens/*.tokens.json (the single source) and writes, into the consuming console's folder:
+// The platform design system's build (7 Nov 2026): one token set for every app on the platform.
+// Reads platform/design/tokens/*.tokens.json (the single source) and writes, into the consuming app's folder:
 //   tokens.css   every token on :root (paper, the default), then the colour tokens re-resolved against the night
-//                base under :root[data-theme="night"]; no prefers-color-scheme block (each console resolves "system"
+//                base under :root[data-theme="night"]; no prefers-color-scheme block (each app resolves "system"
 //                and always writes data-theme)
 //   tokens.json  the resolved values per theme ({ paper, night }), read by scripts/check-contrast.mjs
 //   fonts.css    the @font-face rules for the two shared faces, pointing at --font-url (default /fonts/)
@@ -11,9 +11,9 @@
 //                                                        [--brand <file.json>] [--brand-fonts <dir>]
 //
 // Paths are relative to the working directory. Style Dictionary is resolved from the working directory first (the
-// consuming console's node_modules) and then from platform/design, so a console needs no second install.
-// The transforms and the two-theme output are the research console's build-tokens.mjs as it stood when the tokens
-// moved here, so a console reading this build gets the same CSS it had. Without --brand the output is unchanged.
+// consuming app's node_modules) and then from platform/design, so an app needs no second install.
+// The transforms and the two-theme output are the app's build-tokens.mjs as it stood when the tokens
+// moved here, so an app reading this build gets the same CSS it had. Without --brand the output is unchanged.
 //
 // BRANDS (--brand <file>). Each app on the platform keeps its own design language in one DTCG JSON brand file that is
 // merged LAST onto the platform tokens. Top-level keys of the brand file:

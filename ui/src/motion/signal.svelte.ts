@@ -1,11 +1,11 @@
 /**
- * The console's own signal for stale figures (component-effects-studio, operator decision 11 Oct 2026; shared by
- * platform/ui). Watches the console's event stream and writes :root[data-stream] = live | lost | back.
+ * The app's own signal for stale figures (component-effects-studio; shared by
+ * platform/ui). Watches the app's event stream and writes :root[data-stream] = live | lost | back.
  * "lost" waits a 2 s grace so a reconnect blip never strobes; "back" lasts 220 ms (the resolve keyframe) and returns
  * to "live". Figures marked .signal show the chromatic split and drifting scanlines while lost (effects.css); words
  * always accompany the effect (a Masthead prints "Signal lost n s ago", a top bar "Reconnecting").
  *
- * Each console passes its own stream: signal.start(() => stream.status === 'open'). The function is read inside an
+ * Each app passes its own stream: signal.start(() => stream.status === 'open'). The function is read inside an
  * effect, so it must read reactive state for the signal to follow it.
  */
 export const GRACE_MS = 2000;
@@ -48,7 +48,7 @@ export class Signal {
     });
   }
 
-  /** Stops watching (tests, or a console that swaps its stream). */
+  /** Stops watching (tests, or an app that swaps its stream). */
   reset() {
     this.stop?.();
     this.stop = null;

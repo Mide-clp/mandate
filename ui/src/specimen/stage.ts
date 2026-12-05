@@ -41,7 +41,7 @@ export async function createSpecimen(stage: HTMLElement, canvas: HTMLCanvasEleme
   if (!gl.ok || (gl.soft && !force)) throw new Error('software renderer');
   const [THREE, env] = await Promise.all([
     import('three'), import('three/examples/jsm/environments/RoomEnvironment.js'),
-    // The struck letters want the console's fonts; never wait more than 1.2 s for them.
+    // The struck letters want the app's fonts; never wait more than 1.2 s for them.
     Promise.race([loadFaceFonts(), new Promise((r) => setTimeout(r, 1200))]),
   ]);
   const inset = () => opts.inset?.() ?? 0;

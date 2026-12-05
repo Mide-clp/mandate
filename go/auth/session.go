@@ -218,7 +218,7 @@ func (g *Guard) signIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if g.foreignOrigin(r) {
-		writeErr(w, http.StatusForbidden, "refused: sign in from the console's own page")
+		writeErr(w, http.StatusForbidden, "refused: sign in from the app's own page")
 		return
 	}
 	now := g.now()
@@ -252,7 +252,7 @@ func (g *Guard) signIn(w http.ResponseWriter, r *http.Request) {
 // POST /auth/signout is the same handler.
 func (g *Guard) signOut(w http.ResponseWriter, r *http.Request) {
 	if g.foreignOrigin(r) {
-		writeErr(w, http.StatusForbidden, "refused: sign out from the console's own page")
+		writeErr(w, http.StatusForbidden, "refused: sign out from the app's own page")
 		return
 	}
 	if c, err := r.Cookie(g.cookie); err == nil && c.Value != "" && g.store != nil {
@@ -269,7 +269,7 @@ func (g *Guard) signOut(w http.ResponseWriter, r *http.Request) {
 // (no other site's page, link or form sends it) and Path=/. It is Secure when
 // the request came over TLS or the app set WithSecureCookies(true) (an app
 // behind a TLS-terminating proxy). It is not Secure by default because a
-// console on plain http://127.0.0.1 would never get a Secure cookie back.
+// app on plain http://127.0.0.1 would never get a Secure cookie back.
 func (g *Guard) sessionCookie(r *http.Request, value string, maxAge int, expires time.Time) *http.Cookie {
 	return &http.Cookie{
 		Name: g.cookie, Value: value, Path: "/", MaxAge: maxAge, Expires: expires.UTC(),

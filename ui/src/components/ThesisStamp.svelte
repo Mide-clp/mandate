@@ -12,7 +12,7 @@
   import { onFirstSight } from '../motion/seen';
 
   type S = 'intact' | 'at_risk' | 'broken' | 'unchecked' | 'none';
-  let { status, size = 'lg', id, word }: { status: S; size?: 'lg' | 'sm'; id?: string; /** The stamped word, when the console's differs ("Marked to zero", "Hit 14:02"). */ word?: string } = $props();
+  let { status, size = 'lg', id, word }: { status: S; size?: 'lg' | 'sm'; id?: string; /** The stamped word, when the app's differs ("Marked to zero", "Hit 14:02"). */ word?: string } = $props();
   const WORD: Record<S, string> = { intact: 'Intact', at_risk: 'At risk', broken: 'Broken', unchecked: 'Not checked yet', none: 'No thesis' };
   let inked = $state(false);
 

@@ -41,14 +41,14 @@
   { group: 'Navigate', label: 'Overview', keys: ['1'] }, { group: 'Navigate', label: 'Book', keys: ['2'] },
   { group: 'On a stage', label: 'Expand the stage', keys: ['f'], where: 'Book', live: false }, { group: 'Anywhere', label: 'Search', keys: ['/', 'mod+k'] },
 ]} />
-<CommandBar bind:open={cmd} label="Meme Desk commands" groups={[
+<CommandBar bind:open={cmd} label="Example app commands" groups={[
   { id: 'go', heading: 'Go to', items: [{ value: 'go:overview', trail: ['Overview'], kbd: '1', run: () => (went = 'Overview') }, { value: 'go:book', trail: ['Book'], kbd: '2', run: () => (went = 'Book') }, { value: 'go:fills', trail: ['Performance', 'Fills'], run: () => (went = 'Fills') }] },
   { id: 'act', heading: 'Actions', items: [{ value: 'act:theme', trail: ['Switch to Night'], keywords: ['theme'], run: () => (went = 'Night') }] },
 ]} search={async (q) => [{ value: `tok:${q}`, trail: ['Token', q.toUpperCase()], run: () => (went = q) }]} />
 
 <SignInDialog open={signin} signIn={(t) => new Promise((ok, no) => setTimeout(() => (t === 'wrong' ? no(Object.assign(new Error('401'), { status: 401 })) : ok(null)), 300))}
   onclose={(ok) => { signin = false; signed = ok ? 'done' : 'cancelled'; }} successDetail="This browser stays signed in for 7 days.">
-  {#snippet mark()}<span>Meme Desk</span><span class="t-label">Paper</span>{/snippet}
+  {#snippet mark()}<span>Example app</span>{/snippet}
 </SignInDialog>
 
 <style>

@@ -1,7 +1,7 @@
 <!--
   Checkbox: one boolean choice, or a row's selection with a mixed state (select all over some rows). A native
   input[type=checkbox], so Space toggles it, a form submits it and a screen reader reads it as it is; the box is
-  drawn over it. BoardUI checkbox: control.check square (16 px) with radius.sm on a filled surface with shadow.xs, the
+  drawn over it. Box: control.check square (16 px) with radius.sm on a filled surface with shadow.xs, the
   accent fill (solid) when checked or mixed, inside a row at least 24 px tall so the whole label is the target.
   Colour is never the only mark: a tick or a bar is drawn.
   Look from tokens only (control.check, radius.sm, solid, solid.contrast, bg.surface, border, fg.danger, ring).

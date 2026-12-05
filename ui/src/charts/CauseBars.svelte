@@ -4,7 +4,7 @@
   the first time the card rises into view. With nothing failed, one quiet line says so.
   Props: groups ({ cause, count }[]), window (the span the counts cover, for the empty line).
 Shared by platform/ui: it marks itself for its first-sight growth; the bars may carry a value word (fmt), a tone and whiskers for a
-  90 percent interval (lo, hi on the same scale as count), which Meme Desk's SourceBoard uses; noneWord is the empty line.
+  90 percent interval (lo, hi on the same scale as count), which a source board uses; noneWord is the empty line.
   Props also: fmt, tone (danger, ink, success), max (how many bars), noneWord, sort (default true).
 -->
 <script lang="ts">

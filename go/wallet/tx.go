@@ -377,7 +377,7 @@ type compileAcct struct {
 // Compile builds an unsigned v0 message transaction (legacy when tables is
 // empty and legacy is set) from instructions: the payer first and the
 // only fee payer, every signer and writable account static, and every
-// other account that a given lookup table holds taken from the table, as
+// other account that a given lookup table holds, as
 // the runtime requires (program ids and signers are never looked up).
 func Compile(payer PublicKey, ixs []Instruction, blockhash Hash, tables []LookupTable) (*Transaction, error) {
 	order := []PublicKey{payer}

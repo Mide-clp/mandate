@@ -13,8 +13,8 @@ import (
 // HeliusStream is one websocket to Helius's enhanced endpoint for
 // transactionSubscribe (Developer plan and up). It keeps the connection with
 // a ping every 30 seconds (the docs ask for one a minute against a 10 minute
-// inactivity timer), reconnects with backoff (1, 2, 4, 8, 16, then 30 s;
-// brief 11), and re-issues every registered subscription on each new
+// inactivity timer), reconnects with backoff (1, 2, 4, 8, 16, then 30 s)
+// and re-issues every registered subscription on each new
 // connection, because Helius does not replay missed messages. Each
 // reconnect is reported with the last slot seen, so the caller can record
 // the gap and backfill it.
@@ -71,14 +71,14 @@ type TxOptions struct {
 	MaxSupportedTransactionVersion *int   `json:"maxSupportedTransactionVersion,omitempty"`
 }
 
-// DeskTxFilter is brief 7.1's filter: the curve and pool accounts, no vote
+// DeskTxFilter is the desk's filter: the curve and pool accounts, no vote
 // and no failed transactions.
 func DeskTxFilter(accounts []string) TxFilter {
 	f := false
 	return TxFilter{AccountInclude: accounts, Vote: &f, Failed: &f}
 }
 
-// DeskTxOptions are brief 7.1's options: confirmed, base64, full details,
+// DeskTxOptions are the desk's options: confirmed, base64, full details,
 // no rewards, transaction versions up to 1.
 func DeskTxOptions() TxOptions {
 	f, v := false, 1

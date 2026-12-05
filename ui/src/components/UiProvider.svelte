@@ -1,6 +1,6 @@
 <!--
-  UiProvider: what the shared components need above them, mounted once in a console's root layout (platform/ui). The one tooltip provider with the platform's timing (200 ms to open, 300 ms warm, 0 to close;
-  keyboard focus opens at once), so Tip and InfoPopover work in any console.
+  UiProvider: what the shared components need above them, mounted once in an app's root layout (platform/ui). The one tooltip provider with the platform's timing (200 ms to open, 300 ms warm, 0 to close;
+  keyboard focus opens at once), so Tip and InfoPopover work in any app.
   Props: children.
 -->
 <script lang="ts">

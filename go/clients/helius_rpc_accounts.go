@@ -333,7 +333,7 @@ type ParsedAccountsRead struct {
 
 // ParsedAccounts reads up to 100 accounts with jsonParsed encoding in one
 // call (1 credit): mints and token accounts come back parsed, the curve and
-// pool accounts as bytes. The rug screen's stage A batch (the M3 brief 5.2)
+// pool accounts as bytes. The rug screen's stage A batch
 // reads the mint, the curve or pool, both vaults, the LP mint and the
 // creator's token account this way.
 func (h *HeliusRPC) ParsedAccounts(ctx context.Context, addresses []string) (*ParsedAccountsRead, *Resp, error) {
@@ -540,8 +540,8 @@ func (h *HeliusRPC) TokenLargestAccounts(ctx context.Context, mint string) (*Lar
 }
 
 // Call is one JSON-RPC request of any method at the credits given, through
-// the same rate share, meter and key handling as the named methods (D39:
-// Meme Desk's paper orders simulate and read accounts with it).
+// the same rate share, meter and key handling as the named methods (a
+// desk's paper orders simulate and read accounts with it).
 func (h *HeliusRPC) Call(ctx context.Context, method string, credits float64, params any, out any) (*Resp, error) {
 	return heliusCall(ctx, h.vx, h.url, method, credits, params, out)
 }
