@@ -115,13 +115,13 @@ func ParsePolicy(raw []byte) (Policy, error) {
 	var out Policy
 	if raw[0] == '[' {
 		if err := json.Unmarshal(raw, &out); err != nil {
-			return nil, refuse("The model settings must be a list of jobs, each with its ordered models and limits.")
+			return nil, refuse("The model settings must be a list of tasks, each with its ordered models and limits.")
 		}
 	} else {
 		dec := json.NewDecoder(bytes.NewReader(raw))
 		tok, err := dec.Token()
 		if d, ok := tok.(json.Delim); err != nil || !ok || d != '{' {
-			return nil, refuse("The model settings must be a list of jobs, each with its ordered models and limits.")
+			return nil, refuse("The model settings must be a list of tasks, each with its ordered models and limits.")
 		}
 		for dec.More() {
 			kt, err := dec.Token()
@@ -173,7 +173,7 @@ func Validate(p Policy) []Problem {
 	for _, j := range p {
 		info, ok := Info(j.Job)
 		if !ok {
-			probs = append(probs, Problem{j.Job, -1, fmt.Sprintf("There is no job called %q.", j.Job)})
+			probs = append(probs, Problem{j.Job, -1, fmt.Sprintf("There is no task called %q.", j.Job)})
 			continue
 		}
 		if seen[j.Job] {

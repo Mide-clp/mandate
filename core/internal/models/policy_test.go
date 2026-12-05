@@ -55,7 +55,7 @@ func TestValidate(t *testing.T) {
 		{"unknown model named", edit(func(p Policy) Policy { p[3].Models = []string{"gpt-9"}; return p }),
 			`Note writer, model 1: there is no model called "gpt-9". The known models are gemini-3.8-flash, gemini-3.5-flash, gemini-3.1-flash-lite.`},
 		{"unknown job", append(Default(), Job{Job: "trader", Models: []string{"gemini-3.5-flash"}, MaxTurns: 1, WallSeconds: 10, BudgetUSD: 1}),
-			`There is no job called "trader".`},
+			`There is no task called "trader".`},
 		{"missing job", Default()[:6], "Practice runs is missing from the model settings."},
 		{"empty list", edit(func(p Policy) Policy { p[0].Models = []string{}; return p }), "Market checker needs at least one model, or its work would wait forever."},
 		{"duplicate model", edit(func(p Policy) Policy { p[1].Models = []string{"gemini-3.8-flash", "gemini-3.8-flash"}; return p }),

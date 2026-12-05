@@ -505,7 +505,7 @@ func (p *Player) propose(ctx context.Context) (store.ProposalRow, store.PlanRow,
 		return store.ProposalRow{}, plan, err
 	}
 	sell, expected := plan.SellAmount, plan.ExpectedOut
-	used := "A route was found with at most 40 accounts, so the swap fits one transaction."
+	used := "A swap was found with at most 40 accounts, so it fits one transaction."
 	ladder, _ := json.Marshal([]filing.LadderStep{{Rung: "max_accounts_40", Used: true, Why: used, Hops: len(s.Fix.AMMs), MinReceived: &min}})
 	route, _ := json.Marshal(map[string]any{"hops": len(s.Fix.AMMs), "amms": s.Fix.AMMs, "price_impact_pct": plan.PriceImpactPct,
 		"slippage_bps": rt.slippageBps, "out": rt.expected, "min_received": min, "split": false, "sample": true})
