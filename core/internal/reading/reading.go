@@ -150,6 +150,9 @@ func Percent(p float64) string {
 	case a < 1:
 		return fmt.Sprintf("%.2f%%", p)
 	}
+	if a == 100 {
+		return fmt.Sprintf("%.0f%%", p) // all of it: "100%"
+	}
 	return fmt.Sprintf("%.1f%%", p)
 }
 

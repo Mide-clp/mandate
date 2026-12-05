@@ -201,8 +201,10 @@ func (b *builder) oneDay(ctx context.Context, nd namedDay, d *MarketDay) {
 	switch {
 	case lost <= 0:
 		d.Lost.Display = "nothing"
-	case lost < 1 || fall < 0.01:
+	case fall < 0.01:
 		d.Lost.Display = "almost nothing"
+	case lost < 1:
+		d.Lost.Display = "under $1" // a small holding that fell a real share: the figures beside it say so too
 	}
 	d.Grade, d.GradeWords = GradeDays, GradeWords[GradeDays]
 	if lost <= 0 || worst == nil {
@@ -306,7 +308,11 @@ func idsOf(t *dayToken) []int64 {
 // daysPart is the fourth line from the two days: "You would have lost
 // about $9,100 on 10 October 2025." and "And about $2,530 on 11 March 2023."
 // The grade (2 market days, or Could not check) never repeats the line.
-func daysPart(days []MarketDay) (grade, line, say string) {
+func daysPart(kind string, days []MarketDay) (grade, line, say string) {
+	who := "You"
+	if kind == KindWallet {
+		who = "This wallet" // anyone may have entered it
+	}
 	var done, failed []MarketDay
 	for _, d := range days {
 		switch d.Grade {
@@ -331,12 +337,12 @@ func daysPart(days []MarketDay) (grade, line, say string) {
 		s := ""
 		switch {
 		case d.Lost == nil || d.Lost.Value == nil || *d.Lost.Value <= 0:
-			s = fmt.Sprintf("You would have lost nothing on %s", d.Date)
+			s = fmt.Sprintf("%s would have lost nothing on %s", who, d.Date)
 			if !first {
 				s = fmt.Sprintf("And nothing on %s", d.Date)
 			}
 		case first:
-			s = fmt.Sprintf("You would have lost %s on %s", d.Lost.Display, d.Date)
+			s = fmt.Sprintf("%s would have lost %s on %s", who, d.Lost.Display, d.Date)
 		default:
 			s = fmt.Sprintf("And %s on %s", d.Lost.Display, d.Date)
 		}
@@ -360,7 +366,7 @@ func daysPart(days []MarketDay) (grade, line, say string) {
 }
 
 // daysLine is the fourth line as parts writes it.
-func daysLine(part func(id, name, grade, line, say string, retry bool) Part, days []MarketDay) Part {
-	grade, line, say := daysPart(days)
+func daysLine(kind string, part func(id, name, grade, line, say string, retry bool) Part, days []MarketDay) Part {
+	grade, line, say := daysPart(kind, days)
 	return part("days", DaysName, grade, line, say, false)
 }

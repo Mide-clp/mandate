@@ -1279,7 +1279,7 @@ func (b *builder) parts() {
 		sign,
 		part("money", "Money", r.Money.Grade, r.Money.Line, r.Money.Say, b.g.priceErr),
 		part("runway", "Runway", r.Runway.Grade, r.Runway.Line, r.Runway.Say, r.Runway.Retry),
-		daysLine(part, r.MarketDays),
+		daysLine(r.Kind, part, r.MarketDays),
 	}
 	r.Verdict = verdict(r.Kind, r.Parts, r.Fix.Status == "ready" || r.Fix.Status == "yourself", signingWhy(r.Signing))
 }

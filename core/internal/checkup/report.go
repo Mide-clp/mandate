@@ -396,7 +396,15 @@ func verdict(kind string, parts []Part, fixReady bool, signWhy string) Verdict {
 			v.Sentence += fmt.Sprintf(" %d parts could not be fully checked.", len(unknown))
 		}
 	} else {
-		v.Sentence = fmt.Sprintf("%d of %d parts of %s %s work.", len(work), len(parts), who, verb(len(work), "needs", "need"))
+		// of the parts that were checked: a wallet has no signers to
+		// check, and a part not checked yet is not counted
+		checked := len(work) + len(good) + len(unknown)
+		for _, p := range parts {
+			if p.Grade == GradeDays {
+				checked++
+			}
+		}
+		v.Sentence = fmt.Sprintf("%d of %d parts of %s %s work.", len(work), checked, who, verb(len(work), "needs", "need"))
 	}
 	var sub []string
 	if len(whys) > 0 {
