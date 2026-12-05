@@ -179,7 +179,7 @@ func GradedOn(written time.Time) time.Time {
 
 // GradeSentence says when a call is right and when it is graded, for the
 // coin page to print under the call: "Right if it ends the week more than
-// 5 points ahead of SOL. Graded on 12 December."
+// 5 points ahead of SOL. Checked on 12 December."
 func GradeSentence(said, bench string, written time.Time) string {
 	if bench == "" {
 		bench = Benchmark
@@ -195,7 +195,7 @@ func GradeSentence(said, bench string, written time.Time) string {
 	default:
 		return ""
 	}
-	return "Right if it ends the week " + right + ". Graded on " + GradedOn(written).Format("2 January") + "."
+	return "Right if it ends the week " + right + ". Checked on " + GradedOn(written).Format("2 January") + "."
 }
 
 // ShortAddress is an address as notes and logs print it: Abcd…wxyz.

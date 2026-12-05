@@ -60,7 +60,7 @@ type CallOut struct {
 	Horizon    int     `json:"horizon_days"`
 	BandPoints float64 `json:"band_points"`
 	// GradeSentence is printed under the call: "Right if it ends the week
-	// more than 5 points ahead of SOL. Graded on 12 December."
+	// more than 5 points ahead of SOL. Checked on 12 December."
 	GradeSentence string   `json:"grade_sentence"`
 	GradedOn      string   `json:"graded_on"`
 	TokenUSD      *float64 `json:"token_price_usd"`
@@ -153,6 +153,10 @@ func (s *Service) noteOut(ctx context.Context, n Note) (*NoteOut, error) {
 			Confidence: call.Confidence, Horizon: call.HorizonDays, BandPoints: call.BandPoints,
 			GradeSentence: call.GradeSentence, GradedOn: call.GradedOn, TokenUSD: call.TokenPriceUSD, BenchUSD: call.BenchPriceUSD,
 			TokenFact: call.TokenPriceFact, BenchFact: call.BenchPriceFact}
+		// the page's words are written now; the stored call is never changed
+		if n.WrittenAt != nil && call.Said != "" {
+			out.Call.GradeSentence = GradeSentence(call.Said, call.Benchmark, *n.WrittenAt)
+		}
 	}
 	for _, c := range conds {
 		lv := LimitView{Value: c.Limit, Text: c.LimitText}

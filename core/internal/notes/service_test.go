@@ -199,7 +199,7 @@ func TestNoteEndToEnd(t *testing.T) {
 	}
 	no := co.Note
 	if len(no.Conditions) != 4 || no.Call == nil || no.Call.SaidWords != "Ahead of SOL" || no.Call.Horizon != 7 ||
-		!strings.HasPrefix(no.Call.GradeSentence, "Right if it ends the week more than 5 points ahead of SOL. Graded on ") || no.Call.BenchUSD == nil || *no.Call.BenchUSD != 150 {
+		!strings.HasPrefix(no.Call.GradeSentence, "Right if it ends the week more than 5 points ahead of SOL. Checked on ") || no.Call.BenchUSD == nil || *no.Call.BenchUSD != 150 {
 		t.Fatalf("note: %+v", no)
 	}
 	if no.Conditions[1].State != Close || no.Conditions[1].LastRead.Display != "41.8%" || no.Conditions[1].Changed == nil {
