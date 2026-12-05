@@ -128,6 +128,7 @@
         </section></div>
       {/if}
 
+      {#if p.state !== 'empty'}
       <div class="below"><section class="sheet" aria-label="Every holding">
         <div class="bar"><span>Every holding <Help label="Every holding" /></span><span class="faint" style="font-weight:500">Worst first</span></div>
         {#if !p.judged.length}
@@ -163,7 +164,9 @@
         <p class="note3">{#if p.capped}Showing the largest {p.shown} of {p.count} holdings. Sign in with this wallet to see the largest 12.{:else if p.count > p.shown}Mandate judges the largest {p.shown} holdings. This wallet has {p.count}.{:else}Mandate judges the largest 12 holdings. This wallet has {p.count}.{/if} Each mark is one condition, worst first, with its state drawn in it. Mandate only ever prepares; you sign in your own wallet.</p>
       </section></div>
 
-      {#if !p.owner && !p.demo}
+      {/if}
+
+      {#if !p.owner && !p.demo && p.state !== 'empty'}
         <div class="below"><section class="sheet" aria-label="Check this wallet every day"><div class="pad band">
           <span><b>Check this wallet every day.</b> <span class="muted">Sign in with the wallet to see its largest 12 holdings here. Mandate checks each condition once a day and shows what changed. You sign a message, not a transaction.</span></span>
           <button class="btn alt" onclick={() => app.openSignIn('choose')}><Icon name="wallet" />Sign in with this wallet</button>
