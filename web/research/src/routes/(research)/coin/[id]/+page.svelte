@@ -120,6 +120,8 @@
   const symbol = $derived((fd?.symbol || idn?.symbol || (s ? symOf(s) : '')).toUpperCase());
   const short = $derived(symbol || name);
   const label = $derived(symbol && symbol !== name.toUpperCase() ? `${name} ($${symbol})` : name);
+  /** The service says it does not know this coin (as against failing to answer). */
+  const unknown = $derived(subj.error instanceof ApiError && (subj.error.status === 404 || subj.error.status === 400));
   const lead = $derived<Lead>(leadFor(s?.status, pos));
   const held = $derived(lead === 'held');
 
@@ -470,7 +472,8 @@
         {/snippet}
       </AssetHeader>
     {:else if subj.isError}
-      <Banner kind="unavailable" heading="This asset did not load." text={apiLine(`/api/subjects/${id}`, subj.error)} action={{ label: 'Retry', onclick: () => subj.refetch() }} />
+      {#if unknown}<Banner kind="unavailable" heading="Mandate has no research on this coin yet." text="" action={{ label: 'Go to the start', onclick: () => { location.href = '/'; } }} />
+      {:else}<Banner kind="unavailable" heading="Mandate could not load this coin's research." text={apiLine(`/api/subjects/${id}`, subj.error)} action={{ label: 'Retry', onclick: () => subj.refetch() }} />{/if}
     {:else}
       <Skeleton lines={3} />
     {/if}
@@ -541,7 +544,7 @@
             <BlockHead id="research-h" label={`${num('research')} · Research`} meta={report ? [dayText(report.created_at), analysts ? plural(analysts, 'researcher') : null, plural(rows.length, 'claim')].filter(Boolean).join(' · ') : 'not researched yet'} />
             {#if latest && !report && rep.isPending}<Skeleton lines={6} />
             {:else if rep.isError && latest}
-              <Banner kind="unavailable" heading="The report did not load." text={apiLine(`/api/reports/${latest.id}`, rep.error)} action={{ label: 'Retry', onclick: () => rep.refetch() }} />
+              <Banner kind="unavailable" heading="Mandate could not load the report." text={apiLine(`/api/reports/${latest.id}`, rep.error)} action={{ label: 'Retry', onclick: () => rep.refetch() }} />
             {:else if report}
               <Stack>
                 {#if report.summary}<p class="t-body">{report.summary}</p>{/if}
@@ -591,7 +594,7 @@
             <Stack>
               <AskBox quote={asked?.quote ?? null} assets={comparable} open={asked?.open ?? false} name={short} onask={sendAsk} />
               {#if asksQ.isError && !asked}
-                <Banner kind="unavailable" heading="Your questions did not load." text={apiLine(`/api/subjects/${id}/asks`, asksQ.error)} action={{ label: 'Retry', onclick: () => asksQ.refetch() }} />
+                <Banner kind="unavailable" heading="Mandate could not load the questions." text={apiLine(`/api/subjects/${id}/asks`, asksQ.error)} action={{ label: 'Retry', onclick: () => asksQ.refetch() }} />
               {/if}
               {#if asked?.asks.length}
                 <Stack gap="sm" data-asked>

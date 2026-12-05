@@ -65,7 +65,7 @@ export const screens: Screen[] = [
   { id: 'runs', label: 'AI sessions', value: 'go:runs', path: '/research/admin/runs', nav: false, parent: 'researched', order: 5, chord: null, phone: false, title: () => 'AI sessions', tier: 5 * MIN, keywords: ['runs', 'models', 'turns'] },
   { id: 'evidence', label: 'Evidence', value: 'go:evidence', path: '/research/admin/evidence', nav: false, parent: 'researched', order: 6, chord: null, phone: false, title: () => 'Evidence', tier: 5 * MIN, keywords: ['claims', 'sources', 'for and against'] },
   // Detail screens: no chord and no Go to value because they need an id; the command bar reaches them by search hits.
-  { id: 'subject', label: 'Asset', value: null, path: '/research/coin/[id]', nav: false, parent: 'subjects', chord: null, phone: false, title: (p) => p.subject ?? 'Asset', tier: 5 * MIN },
+  { id: 'subject', label: 'Coin', value: null, path: '/research/coin/[id]', nav: false, parent: 'subjects', chord: null, phone: false, title: (p) => p.subject ?? 'Coin', tier: 5 * MIN },
   { id: 'bundle', label: 'Deep dive', value: null, path: '/research/deep-dive/[id]', nav: false, parent: 'bundles', chord: null, phone: false, title: (p) => `Deep dive ${(p.id ?? '').slice(0, 8)}`, tier: 5 * MIN },
   { id: 'run', label: 'AI session', value: null, path: '/research/admin/runs/[id]', nav: false, parent: 'runs', chord: null, phone: false, title: (p) => `AI session ${(p.id ?? '').slice(0, 8)}`, tier: 5 * MIN },
 

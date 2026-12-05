@@ -95,7 +95,7 @@
     {#if d}
       <PageHeader {title} crumbs={who.admin ? crumbsFor('bundle', title) : []} meta={desk.current ? meta : [stateWord[d.bundle.status] ?? d.bundle.status, when(d.bundle.started_at)].join(' · ')} {actions} />
     {:else if q.isError}
-      <Banner kind="unavailable" heading="This deep dive did not load." text={apiLine(q.error)} action={{ label: 'Retry', onclick: () => q.refetch() }} />
+      <Banner kind="unavailable" heading="Mandate could not load this deep dive." text={apiLine(q.error)} action={{ label: 'Retry', onclick: () => q.refetch() }} />
     {:else}
       <Skeleton lines={2} />
     {/if}
