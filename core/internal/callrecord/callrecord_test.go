@@ -360,6 +360,9 @@ func TestRecordEmptyAndRate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if len(out.Plot) != 30 || out.Plot[0].E7 != out.Notes[29].Result.GapPoints || !out.Plot[0].Right || out.Plot[29].Right {
+		t.Fatalf("plot: %+v", out.Plot)
+	}
 	if out.RateState != "rate" || out.Rate.Value == nil || out.Sentence != "Mandate was right on 18 of its 30 calls that are a week old." || !strings.Contains(out.Sub, "That is 60%, and the true rate is likely between") {
 		t.Fatalf("rate: %q %q %+v", out.Sentence, out.Sub, out.Rate)
 	}

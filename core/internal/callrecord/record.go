@@ -118,6 +118,14 @@ type Row struct {
 	Fp         FP              `json:"fingerprint"`
 }
 
+// Dot is one checked call on the Record's plot.
+type Dot struct {
+	ID    int64   `json:"id"`
+	Coin  string  `json:"coin"`
+	E7    float64 `json:"e7"`
+	Right bool    `json:"right"`
+}
+
 // Out is GET /api/record.
 type Out struct {
 	Sentence       string     `json:"sentence"`
@@ -144,6 +152,10 @@ type Out struct {
 	Notes      []Row          `json:"notes"`
 	FactsBase  string         `json:"facts_base"`
 	DataBy     string         `json:"data_by"`
+	// Plot is every checked call as one dot, oldest first: E7 is how far
+	// the coin ended from its benchmark after 7 days, in points (ahead is
+	// positive), and Right whether the call was right.
+	Plot []Dot `json:"plot"`
 	// Wallet is the short form of the wallet the Record is scoped to: only
 	// the notes on its researched coins. Empty: every note.
 	Wallet string `json:"wallet,omitempty"`
@@ -221,7 +233,7 @@ func (r *Record) build(ctx context.Context, f string, mints []string) (Out, erro
 	default:
 		f = FilterAll
 	}
-	out := Out{Filter: f, Filters: map[string]int{}, ByDay: []DayCount{}, Notes: []Row{}, FactsBase: "/api/record/",
+	out := Out{Filter: f, Filters: map[string]int{}, ByDay: []DayCount{}, Notes: []Row{}, Plot: []Dot{}, FactsBase: "/api/record/",
 		DataBy: "Data by CoinGecko API"}
 	rows, raw, err := r.notes(ctx, mints)
 	if err != nil {
@@ -310,6 +322,15 @@ func (r *Record) build(ctx context.Context, f string, mints []string) (Out, erro
 		}
 	}
 	out.Filters[FilterAll] = len(rows)
+	for i := len(rows) - 1; i >= 0; i-- { // rows are newest first
+		if x := rows[i]; x.Result != nil {
+			coin := x.Coin.Symbol
+			if coin == "" {
+				coin = notes.ShortAddress(x.Coin.Mint)
+			}
+			out.Plot = append(out.Plot, Dot{ID: x.ID, Coin: coin, E7: x.Result.GapPoints, Right: x.Result.Right})
+		}
+	}
 	return out, nil
 }
 
