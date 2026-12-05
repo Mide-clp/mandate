@@ -1,0 +1,55 @@
+/* The coin page's tabs: the call, the cases, the conditions and the notes tables. Scoped under .coinp. */
+.coinp .call { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 24px; padding: 16px 20px; align-items: center; }
+.coinp .call .lab { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-faint); }
+.coinp .call .said { font: 600 22px/1.25 var(--f-form); letter-spacing: -0.01em; margin: 2px 0 4px; }
+.coinp .by { font-size: 13px; color: var(--ink-faint); line-height: 1.5; margin: 2px 0; }
+.coinp .by a { font-family: var(--f-machine); color: var(--accent-ink); }
+.coinp .by svg { width: 13px; height: 13px; vertical-align: -2px; }
+.coinp .call .sure { text-align: right; }
+.coinp .call .sure .big { font: 600 26px/1 var(--f-form); }
+.coinp .call .sure small { display: block; font-size: 13px; color: var(--ink-faint); margin-top: 4px; }
+.coinp .two4 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
+.coinp .pad { padding: 14px 18px 18px; line-height: 1.55; }
+.coinp .say { margin: 0; }
+.coinp .cond td, .coinp .cond th { vertical-align: top; padding: 12px 10px; }
+.coinp .cond td:first-child, .coinp .cond th:first-child { padding-left: 18px; }
+.coinp .cond td.tx { font-weight: 600; max-width: 380px; }
+.coinp .cond tr.broken td { background: var(--stamp-tint); }
+.coinp .cond .rd { font-weight: 600; }
+.coinp .cond small, .coinp .past small { display: block; font-weight: 400; font-size: 12px; color: var(--ink-faint); }
+.coinp .stw { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; white-space: nowrap; }
+.coinp .stw svg { width: 15px; height: 15px; }
+.coinp .stw.holds { color: var(--accent-ink); }
+.coinp .stw.close, .coinp .stw.unknown { color: var(--warn); }
+.coinp .stw.broken { color: var(--stamp); }
+.coinp .stw + small { margin-top: 2px; white-space: normal; }
+.coinp .cond .brk { display: block; font-size: 13px; margin-top: 4px; }
+.coinp .past td, .coinp .past th { padding: 10px; vertical-align: top; }
+.coinp .past td:first-child, .coinp .past th:first-child { padding-left: 18px; }
+.coinp .past a { color: var(--accent-ink); }
+.coinp .foot { font-size: 13px; color: var(--ink-faint); padding: 10px 18px 14px; border-top: 1px solid var(--rule); margin: 0; white-space: normal; text-align: left; }
+.coinp .short { list-style: none; margin: 0; padding: 0; }
+.coinp .short li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 10px 18px; border-top: 1px solid var(--rule); align-items: baseline; }
+.coinp .short li:first-child { border-top: 0; }
+@media (max-width: 1023px) {
+  .coinp .two4 { grid-template-columns: minmax(0, 1fr); }
+  .coinp .call { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+  .coinp .call .sure { text-align: left; }
+  .coinp .short li { grid-template-columns: minmax(0, 1fr); padding: 10px 14px; }
+  .coinp .cond thead, .coinp .past thead { display: none; }
+  .coinp .cond tr, .coinp .past tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px; padding: 12px 14px; border-top: 1px solid var(--rule); }
+  .coinp .cond tr.broken { background: var(--stamp-tint); }
+  .coinp .cond tr.broken td { background: none; }
+  .coinp .cond td, .coinp .past td { padding: 0 !important; border: 0 !important; display: block; min-width: 0; height: auto !important; background: none !important; }
+  .coinp .cond td.tx { order: 1; grid-column: 1 / -1; }
+  .coinp .cond td.st { order: 2; grid-column: 1 / -1; }
+  .coinp .cond td.lim { order: 3; }
+  .coinp .cond td.rd { order: 4; }
+  .coinp .cond td.ch { order: 5; grid-column: 1 / -1; font-size: 12px; color: var(--ink-faint); }
+  .coinp .cond td.lim::before, .coinp .cond td.rd::before { display: block; font-size: 12px; font-weight: 400; color: var(--ink-faint); }
+  .coinp .cond td.lim::before { content: 'Limit'; }
+  .coinp .cond td.rd::before { content: 'Last check'; }
+  .coinp .cond td.ch::before { content: 'Last changed '; }
+  .coinp .past td.r7::before { content: 'How it turned out: '; color: var(--ink-faint); }
+  .coinp .past td.fp { grid-column: 1 / -1; }
+}

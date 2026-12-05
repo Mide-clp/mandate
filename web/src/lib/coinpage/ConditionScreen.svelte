@@ -5,8 +5,9 @@
      signed in, or the wallet in ?w=; ?sale=1 opens it), else See the note. States: a
      condition that is not broken says its state
      plainly, no alarm; check=miss (a number in the note did not match CoinGecko): the note and the doubter are held
-     back and the break is still stated. kind=team is not built: a coin note's condition is not a team's rule, and the
-     team's problem page (S09) has its own route. The sentences at the top are the core's. -->
+     back and the break is still stated. A coin note's condition is not a team's rule; the team's problem page has
+     its own route. The sentences at the top are the core's. Shown at /coin/{id}/conditions/{n} under the Conditions
+     tab, and at the older /coin/{id}/broken/{condition id} when that condition is not in the latest note. -->
 <script lang="ts">
   import { page } from '$app/state';
   import { Evidence, setEvidence } from '$lib/state/evidence.svelte';
@@ -20,9 +21,9 @@
   import { getCondition, STATE, explorerTx, type ConditionPage, type DayCheck } from '$lib/coin';
   import { app } from '$lib/state/app.svelte';
   import SaleSheet from '$lib/ui/SaleSheet.svelte';
+  import CoinTabs from './CoinTabs.svelte';
 
-  const q = $derived((page.params.q ?? '').trim());
-  const cid = $derived(page.params.condition ?? '');
+  let { q, cid }: { q: string; cid: string } = $props();
   // svelte-ignore state_referenced_locally
   const ev = new Evidence('/api/coins/none/');
   setEvidence(ev);
@@ -61,6 +62,7 @@
   const note = $derived(p?.note ?? null);
   const call = $derived(note?.call ?? null);
   const coinHref = $derived(`/coin/${encodeURIComponent(q)}`);
+  const condsHref = $derived(`/coin/${encodeURIComponent(q)}/conditions`);
   const title = $derived(p ? `${sym} · ${broken ? 'a condition broke' : 'a condition'}` : sym);
   const written = (iso: string | null | undefined) => (iso ? `${day(iso)}, ${hhmm(iso)} UTC` : '');
   const checkDay = $derived(call?.graded_on ? day(call.graded_on + 'T00:00:00Z').replace(/ \d{4}$/, '') : '');
@@ -124,6 +126,7 @@
     verdict={err ? err.line : p ? p.sentence : 'Opening this condition.'}
     sub={err ? err.sub : p ? p.sub : ''}
     acts={p || err ? actions : undefined}>
+    <CoinTabs {q} cur="conditions" />
     {#if loading}
       <section class="sheet" aria-busy="true"><div class="sk"><span class="skel" style="width:40%;height:20px"></span><span class="skel" style="width:70%;height:14px"></span><span class="skel" style="height:80px"></span></div></section>
     {:else if p && c && note}
@@ -131,7 +134,7 @@
         {#if p.changed_at}<span>{broken ? 'Broke at the daily check' : 'Last changed'}, {written(p.changed_at)}</span>{/if}
         {#if note.written_at}<span>Note written {written(note.written_at)}</span>{/if}
         {#if call}<span>The call: {call.said_words}, written {day(note.written_at)}</span>{/if}
-        <span><a class="link" href={coinHref}>All of {sym}'s conditions</a></span>
+        <span><a class="link" href={condsHref}>All of {sym}'s conditions</a></span>
       </div>
       {#if !note.latest}
         <p class="muted older">This condition is from an earlier note on {sym}. Mandate has written a newer note since, and still checks this one every day.</p>
