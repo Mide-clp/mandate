@@ -11,7 +11,13 @@ import (
 )
 
 // Card is what one share image says, every slot already in the app's words. Empty slots are left out.
+//
+// Layout picks the drawing: "" is the cost card (a figure, what it is, a bar with a legend in rows); Result is
+// Tare's review card (a trend glyph and a worded figure, the sentence beside it, a two-part bar with its
+// legend in one line, then Findings); Statement is Reckoner's card (one large sentence with Emphasis, the
+// base line under it, then a Chart, the source and the chip at the foot).
 type Card struct {
+	Layout   Layout `json:"layout,omitempty"`
 	Promise  string `json:"promise,omitempty"`  // the app's promise line beside its name
 	Chip     string `json:"chip,omitempty"`     // a pill at the top right ("Sample data")
 	Kicker   string `json:"kicker,omitempty"`   // who, when, how many ("Sample wallet · November 2026 · 147 trades")
@@ -22,6 +28,15 @@ type Card struct {
 	Parts    []Part `json:"parts,omitempty"`    // the bar and its legend, in order
 	Link     string `json:"link,omitempty"`     // the share link as printed ("tare.example/r/7Hq2xk")
 	Source   string `json:"source,omitempty"`   // attribution ("Prices: Data by CoinGecko API")
+	// Trend is "up" or "down": Result draws the matching glyph before the figure; Statement draws Emphasis in
+	// the figure colour only when it is "down" (a fall), in ink otherwise.
+	Trend string `json:"trend,omitempty"`
+	// Emphasis is the part of Headline drawn heavier in a Statement ("down 12%"); it must occur in Headline.
+	Emphasis string `json:"emphasis,omitempty"`
+	// Findings is Result's "Where it went" list.
+	Findings *Findings `json:"findings,omitempty"`
+	// Chart is Statement's picture under the sentence.
+	Chart *Chart `json:"chart,omitempty"`
 	// Alt describes the image for screen readers and link previews (og:image:alt); not drawn.
 	Alt string `json:"alt,omitempty"`
 	// AllowAddress lets a wallet address, whole or shortened, appear on the card. Off by default: a card that
@@ -39,6 +54,65 @@ type Part struct {
 	// Tone picks the colour from the theme's Parts (1 is the first); 0 takes the part's position. Give it when a
 	// part can be left out, so the others keep their colours.
 	Tone int `json:"tone,omitempty"`
+	// Ink draws the part in the ink colour instead of a tone (Result's "This wallet kept").
+	Ink bool `json:"ink,omitempty"`
+}
+
+// Layout is a card's arrangement.
+type Layout string
+
+const (
+	Cost      Layout = ""          // the figure, what it is, the bar and a legend in rows (Tare's cost card)
+	Result    Layout = "result"    // a trend glyph and worded figure, the sentence beside it, a two-part bar, Findings
+	Statement Layout = "statement" // one large sentence with its emphasis, the base line, a Chart (Reckoner)
+)
+
+// Findings is a titled list of short findings ("Where it went"). With no Items, Empty is said instead.
+type Findings struct {
+	Title string    `json:"title,omitempty"`
+	Items []Finding `json:"items,omitempty"`
+	Empty string    `json:"empty,omitempty"`
+}
+
+// Finding is one row: a trend glyph ("up", "down" or ""), the lead in bold, then ": " and the rest.
+type Finding struct {
+	Trend string `json:"trend,omitempty"`
+	Lead  string `json:"lead"`
+	Text  string `json:"text,omitempty"`
+}
+
+// Chart is a Statement's picture. Kind RangesChart draws one row per Row: its label, a line from Lo to Hi and a dot
+// at Value (hollow when Hollow), on one scale from Min to Max (both 0: fitted to the rows and zero), with a
+// dashed upright at zero labelled Zero. Kind LineChart draws Points (shares, 0 is no change) from left to right
+// after an upright labelled Start, against a dashed line at zero labelled Ref; Trend "down" draws it in the
+// figure colour.
+type Chart struct {
+	Kind   ChartKind `json:"kind"`
+	Rows   []Range   `json:"rows,omitempty"`
+	Min    float64   `json:"min,omitempty"`
+	Max    float64   `json:"max,omitempty"`
+	Zero   string    `json:"zero,omitempty"`
+	Points []float64 `json:"points,omitempty"`
+	Start  string    `json:"start,omitempty"`
+	Ref    string    `json:"ref,omitempty"`
+	Trend  string    `json:"trend,omitempty"`
+}
+
+// ChartKind names a Chart's drawing.
+type ChartKind string
+
+const (
+	RangesChart ChartKind = "ranges"
+	LineChart   ChartKind = "line"
+)
+
+// Range is one row of a Ranges chart.
+type Range struct {
+	Label  string  `json:"label"`
+	Value  float64 `json:"value"`
+	Lo     float64 `json:"lo"`
+	Hi     float64 `json:"hi"`
+	Hollow bool    `json:"hollow,omitempty"`
 }
 
 // ErrAddress is returned when a card would show a wallet address that the caller did not allow.
@@ -61,8 +135,21 @@ func (c Card) check() error {
 	}
 	slots := map[string]string{"promise": c.Promise, "chip": c.Chip, "kicker": c.Kicker, "figure": c.Figure, "unit": c.Unit,
 		"headline": c.Headline, "sub": c.Sub, "link": c.Link, "source": c.Source}
+	slots["emphasis"] = c.Emphasis
 	for i, p := range c.Parts {
 		slots[fmt.Sprintf("part %d", i+1)] = p.Name + " " + p.Value + " " + p.Unit + " " + p.Note
+	}
+	if f := c.Findings; f != nil {
+		slots["findings"] = f.Title + " " + f.Empty
+		for i, it := range f.Items {
+			slots[fmt.Sprintf("finding %d", i+1)] = it.Lead + " " + it.Text
+		}
+	}
+	if ch := c.Chart; ch != nil {
+		slots["chart"] = ch.Zero + " " + ch.Start + " " + ch.Ref
+		for i, r := range ch.Rows {
+			slots[fmt.Sprintf("chart row %d", i+1)] = r.Label
+		}
 	}
 	for name, v := range slots {
 		if HasAddress(v) {
@@ -75,6 +162,7 @@ func (c Card) check() error {
 // Template is a card written once, with text/template slots ("{{.period}}") filled from data per card. Apps keep
 // it with their copy, so the words stay theirs. Parts, when set, makes one part per item of data[Parts.Each].
 type Template struct {
+	Layout   Layout         `json:"layout,omitempty"`
 	Promise  string         `json:"promise,omitempty"`
 	Chip     string         `json:"chip,omitempty"`
 	Kicker   string         `json:"kicker,omitempty"`
@@ -86,6 +174,21 @@ type Template struct {
 	Link     string         `json:"link,omitempty"`
 	Source   string         `json:"source,omitempty"`
 	Alt      string         `json:"alt,omitempty"`
+	Trend    string         `json:"trend,omitempty"`
+	Emphasis string         `json:"emphasis,omitempty"`
+	// Findings, when set, makes Result's list from data[Findings.Each]. A Chart holds numbers: set it on the
+	// filled Card.
+	Findings *FindingsTemplate `json:"findings,omitempty"`
+}
+
+// FindingsTemplate fills Findings: Title and Empty from the whole data, one Finding per item of data[Each].
+type FindingsTemplate struct {
+	Title string `json:"title,omitempty"`
+	Empty string `json:"empty,omitempty"`
+	Each  string `json:"each"`
+	Trend string `json:"trend,omitempty"`
+	Lead  string `json:"lead"`
+	Text  string `json:"text,omitempty"`
 }
 
 // PartsTemplate fills one Part per item of the list at data[Each]; each slot sees the item as its dot, and
@@ -134,25 +237,35 @@ func (t Template) Fill(data map[string]any) (Card, error) {
 	c.Link = one("link", t.Link, data)
 	c.Source = one("source", t.Source, data)
 	c.Alt = one("alt", t.Alt, data)
+	c.Trend = one("trend", t.Trend, data)
+	c.Emphasis = one("emphasis", t.Emphasis, data)
+	c.Layout = t.Layout
 	if err != nil {
 		return Card{}, err
+	}
+	if f := t.Findings; f != nil {
+		c.Findings = &Findings{Title: one("findings title", f.Title, data), Empty: one("findings empty", f.Empty, data)}
+		list, lerr := listOf(data, "findings", f.Each)
+		if lerr != nil {
+			return Card{}, lerr
+		}
+		for i, it := range list {
+			c.Findings.Items = append(c.Findings.Items, Finding{
+				Trend: one(fmt.Sprintf("finding %d trend", i+1), f.Trend, it),
+				Lead:  one(fmt.Sprintf("finding %d lead", i+1), f.Lead, it),
+				Text:  one(fmt.Sprintf("finding %d text", i+1), f.Text, it),
+			})
+		}
+		if err != nil {
+			return Card{}, err
+		}
 	}
 	if t.Parts == nil {
 		return c, nil
 	}
-	items, ok := data[t.Parts.Each].([]map[string]any)
-	if !ok {
-		if list, isList := data[t.Parts.Each].([]any); isList {
-			for _, it := range list {
-				m, isMap := it.(map[string]any)
-				if !isMap {
-					return Card{}, fmt.Errorf("sharecard: template parts: %q holds a %T, want objects", t.Parts.Each, it)
-				}
-				items = append(items, m)
-			}
-		} else if data[t.Parts.Each] != nil {
-			return Card{}, fmt.Errorf("sharecard: template parts: %q is a %T, want a list", t.Parts.Each, data[t.Parts.Each])
-		}
+	items, lerr := listOf(data, "parts", t.Parts.Each)
+	if lerr != nil {
+		return Card{}, lerr
 	}
 	for i, it := range items {
 		p := Part{
@@ -179,6 +292,29 @@ func (t Template) Fill(data map[string]any) (Card, error) {
 		c.Parts = append(c.Parts, p)
 	}
 	return c, nil
+}
+
+// listOf reads data[key] as a list of objects; absent is an empty list.
+func listOf(data map[string]any, what, key string) ([]map[string]any, error) {
+	if items, ok := data[key].([]map[string]any); ok {
+		return items, nil
+	}
+	list, isList := data[key].([]any)
+	if !isList {
+		if data[key] != nil {
+			return nil, fmt.Errorf("sharecard: template %s: %q is a %T, want a list", what, key, data[key])
+		}
+		return nil, nil
+	}
+	var items []map[string]any
+	for _, it := range list {
+		m, isMap := it.(map[string]any)
+		if !isMap {
+			return nil, fmt.Errorf("sharecard: template %s: %q holds a %T, want objects", what, key, it)
+		}
+		items = append(items, m)
+	}
+	return items, nil
 }
 
 // run executes one slot with dot as its data; data() returns the whole card's data.

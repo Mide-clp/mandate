@@ -16,6 +16,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/sharecard"
 	"github.com/mide-clp/longtail-platform/go/sharecard/themes/halflife"
 	"github.com/mide-clp/longtail-platform/go/sharecard/themes/mandate"
+	"github.com/mide-clp/longtail-platform/go/sharecard/themes/reckoner"
 	"github.com/mide-clp/longtail-platform/go/sharecard/themes/tare"
 )
 
@@ -84,6 +85,76 @@ var mandateCard = sharecard.Card{
 	Source: "Prices: Data by CoinGecko API",
 }
 
+// tareResult is the review card (Tare HANDOFF 5 Dec, redraw 6), filled from a template as the app would.
+var tareResultTemplate = sharecard.Template{
+	Layout:   sharecard.Result,
+	Promise:  "Where Solana trading makes and loses money, and what it costs.",
+	Chip:     `{{if .sample}}Sample data{{end}}`,
+	Kicker:   `{{.who}} · {{.period}} · {{.checked}} of {{.sold}} buys checked`,
+	Figure:   `{{if .made}}Made{{else}}Lost{{end}} {{.net}}`,
+	Unit:     "SOL",
+	Trend:    `{{if .made}}up{{else}}down{{end}}`,
+	Headline: "This wallet {{if .made}}made{{else}}lost{{end}} {{.net}} SOL on the buys it has since sold, from {{.from}} to {{.to}}.",
+	Sub:      "{{.rose}} SOL because the tokens rose in price, less {{.costs}} SOL on fees, tips and price moves.",
+	Parts:    &sharecard.PartsTemplate{Each: "parts", Name: "{{.name}}", Value: "{{.value}}", Unit: "SOL", Weight: "{{.v}}", Tone: "{{.tone}}"},
+	Findings: &sharecard.FindingsTemplate{Title: "Where it went", Empty: "Too few buys to find a pattern yet.", Each: "went",
+		Trend: "{{.trend}}", Lead: "{{.lead}}", Text: "{{.text}}"},
+	Link:   "tare.example/r/{{.code}}",
+	Source: "Data by CoinGecko API",
+	Alt:    "This wallet made {{.net}} SOL on the buys it has since sold, from {{.from}} to {{.to}}.",
+}
+
+func tareResult(t *testing.T) sharecard.Card {
+	t.Helper()
+	c, err := tareResultTemplate.Fill(map[string]any{
+		"sample": true, "who": "Sample wallet", "period": "November 2026", "checked": 60, "sold": 65, "made": true, "net": "9.76",
+		"from": "1 Nov", "to": "30 Nov", "rose": "15.24", "costs": "5.48", "code": "7Hq2xk",
+		"parts": []any{map[string]any{"name": "This wallet kept", "value": "9.76", "v": 9.76, "tone": 0},
+			map[string]any{"name": "Fees, tips and price moves", "value": "5.48", "v": 5.48, "tone": 1}},
+		"went": []any{
+			map[string]any{"trend": "up", "lead": "Buys of 2.5 SOL and over", "text": "18 buys, made 8.33 SOL"},
+			map[string]any{"trend": "down", "lead": "Buys held under 2 minutes", "text": "14 buys, lost 1.55 SOL"},
+			map[string]any{"trend": "up", "lead": "Tokens under 1 hour old when bought", "text": "14 buys, made 0.37 SOL"},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Parts[0].Ink = true // "This wallet kept" is drawn in ink
+	return c
+}
+
+// The Reckoner cards (Half-Life HANDOFF, redraw 11, share.html), with the designer's sample figures.
+var reckonerList = sharecard.Card{
+	Layout:   sharecard.Statement,
+	Promise:  "What happened next, on Solana.",
+	Kicker:   "Trending on Solana, 4 to 13 December 2026",
+	Headline: "A token bought when it hit this list was down 12% a day later, on average.",
+	Emphasis: "down 12%",
+	Trend:    "down",
+	Sub:      "From 276 tokens. The true average is probably between 15% down and 8.1% down. Random tokens: down 1.9%.",
+	Chart: &sharecard.Chart{Kind: sharecard.RangesChart, Min: -0.45, Max: 0.3, Zero: "no change", Rows: []sharecard.Range{
+		{Label: "Trending on Solana", Value: -0.12, Lo: -0.15, Hi: -0.081},
+		{Label: "Random tokens", Value: -0.019, Lo: -0.03, Hi: -0.008, Hollow: true},
+	}},
+	Source: "Each day's list written to Solana · Data by CoinGecko API",
+	Chip:   "Sample data",
+}
+
+var reckonerNarrative = sharecard.Card{
+	Layout:   sharecard.Statement,
+	Promise:  "What happened next, on Solana.",
+	Kicker:   "Quantum-resistant, named on 6 December 2026",
+	Headline: "Since it was named, its coins are down 1.0% against Bitcoin.",
+	Emphasis: "down 1.0%",
+	Trend:    "down",
+	Sub:      "0 of 3 warning signs hit. It is emerging. Counted on the 12 coins it had that day.",
+	Chart: &sharecard.Chart{Kind: sharecard.LineChart, Start: "Named 6 Dec", Ref: "Bitcoin",
+		Points: []float64{0, -0.001, 0.02, 0.028, 0.03, 0.012, 0.005, -0.01}},
+	Source: "Prices: Data by CoinGecko API",
+	Chip:   "Sample data",
+}
+
 func renderer(t *testing.T, th sharecard.Theme, o sharecard.Options) *sharecard.Renderer {
 	t.Helper()
 	r, err := sharecard.New(th, o)
@@ -104,6 +175,9 @@ func TestGolden(t *testing.T) {
 		{"tare", tare.Theme(), tareCard},
 		{"halflife", halflife.Theme(), func(*testing.T) sharecard.Card { return halfLifeCard }},
 		{"mandate", mandate.Theme(), func(*testing.T) sharecard.Card { return mandateCard }},
+		{"tare-result", tare.Theme(), tareResult},
+		{"reckoner-list", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerList }},
+		{"reckoner-narrative", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerNarrative }},
 	}
 	for _, tc := range cases {
 		r := renderer(t, tc.theme, sharecard.Options{})
@@ -400,5 +474,33 @@ func TestLongWordsStayInside(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestLayoutsGuardAndFallBack(t *testing.T) {
+	r := renderer(t, reckoner.Theme(), sharecard.Options{})
+	c := reckonerList
+	c.Chart = &sharecard.Chart{Kind: sharecard.RangesChart, Rows: []sharecard.Range{{Label: "Bought by " + fakeAddr}}}
+	if _, err := r.PNG(c, sharecard.Wide); !errors.Is(err, sharecard.ErrAddress) {
+		t.Fatalf("an address in a chart label: %v", err)
+	}
+	c = reckonerList
+	c.Layout = "poster"
+	if _, err := r.PNG(c, sharecard.Wide); err == nil {
+		t.Fatal("an unknown layout must fail")
+	}
+	// No findings, a finding list that is empty, a long sentence and an emphasis that is not in it all draw.
+	tr := renderer(t, tare.Theme(), sharecard.Options{})
+	res := tareResult(t)
+	res.Findings.Items = nil
+	res.Headline = strings.Repeat("This wallet made a lot of SOL on its buys. ", 8)
+	if _, err := tr.PNG(res, sharecard.Square); err != nil {
+		t.Fatal(err)
+	}
+	st := reckonerNarrative
+	st.Emphasis = "not in the sentence"
+	st.Headline = strings.Repeat("Since it was named, its coins are down against Bitcoin. ", 6)
+	if _, err := r.PNG(st, sharecard.Wide); err != nil {
+		t.Fatal(err)
 	}
 }
