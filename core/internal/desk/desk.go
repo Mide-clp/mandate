@@ -249,6 +249,10 @@ type Coin struct {
 	Line         string           `json:"line,omitempty"` // the one neutral line at a limit
 	Price        *Num             `json:"price"`
 	VsBench7d    *Gap             `json:"vs_bench_7d"`
+	// SoFar is how the coin has done against the note's benchmark since
+	// the note was written: Points (ahead is positive) after Day whole
+	// days (0 on the day it was written, at most the call's 7).
+	SoFar *SoFar `json:"so_far,omitempty"`
 	Note         *Note            `json:"note"`
 	Facts        []Fact           `json:"facts"`
 	FactsAt      *time.Time       `json:"facts_at"`
@@ -274,6 +278,15 @@ type Coin struct {
 	Trades24h    *int                `json:"trades_24h,omitempty"`
 	PoolUSD      *float64            `json:"pool_usd,omitempty"`
 	Rules        *holdingrules.Rules `json:"rules,omitempty"`
+}
+
+// SoFar is the coin against its benchmark since the note.
+type SoFar struct {
+	Points    float64 `json:"points"`
+	Words     string  `json:"words"`
+	Benchmark string  `json:"benchmark"`
+	Day       int     `json:"day"`
+	Of        int     `json:"of"`
 }
 
 // Service builds coin desks.
@@ -367,6 +380,11 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 
 	out.State = StateReady
 	n := base.Note
+	if base.Since != nil && n.WrittenAt != nil {
+		d := int(s.now().Sub(*n.WrittenAt).Hours() / 24)
+		d = max(0, min(d, notes.HorizonDays))
+		out.SoFar = &SoFar{Points: base.Since.Points, Words: base.Since.Words, Benchmark: base.Since.Benchmark, Day: d, Of: notes.HorizonDays}
+	}
 	th, err := s.thesisOf(ctx, n.ID)
 	if err != nil {
 		return out, err
