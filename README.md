@@ -27,6 +27,14 @@ Mandate makes its own master key in the same folder on first start and notes it 
 
 The research engine (`research/`) runs as two more services, `research-core` and `research-worker`, only when the compose profile `research` is named (for example `COMPOSE_PROFILES=research` in `.env`). It keeps its own database, `research`, in the same Postgres: with the bundled database `research-db-init` creates it empty with a login role `research` that owns only that database; with your own Postgres, create an empty database owned by a role (no `CREATEDB` or `CREATEROLE` needed) and set `MANDATE_RESEARCH_DATABASE_URL`. Its files live in `./data/research`, it reads `coingecko_api_key` and `gemini_api_key` from the keys folder, and `research-core` is never published to the host. Its limits (`MANDATE_RESEARCH_CG_PER_DAY`, the daily and per-session AI caps) are in `.env.example`.
 
+To run it:
+
+1. Make the token Mandate's core and `research-core` share, readable by you only: `(umask 077; openssl rand -hex 32 > data/keys/research_core_token)` (or in the folder `KEYS_DIR` names).
+2. Set `MANDATE_RESEARCH_URL=http://research-core:8787` in `.env`.
+3. Add `research` to `COMPOSE_PROFILES` in `.env` (for example `COMPOSE_PROFILES=analyst,collect,research`), then `docker compose up -d --build`.
+
+`docker compose ps` then shows `research-core` and `research-worker` as healthy. Mandate's core sends a coin for research only when a person looks it up and it passes the market and listing rules, or when it is among the researched holdings of a wallet someone signed in with or entered, at most `MANDATE_RESEARCH_SUBJECTS_PER_DAY` new coins a day.
+
 The proposer's log starts with `bigint: Failed to load bindings, pure JS will be used`. That is expected: its packages are installed without running their install scripts, so a pure JavaScript fallback is used.
 
 ## What it does
