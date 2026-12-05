@@ -82,6 +82,7 @@ func TestDoor(t *testing.T) {
 		{"GET", "/api/research/money/home", "admin", "", 200, `"/api/money/home"`},
 		{"GET", "/api/research/runs/r1/retry", "", "", 401, DoorSignedOut},
 		{"GET", "/api/research/controls", "", "", 401, DoorSignedOut},
+		{"GET", "/api/research/stages", "", "", 401, DoorSignedOut},
 		// the session: an admin wallet is signed in; nothing else is served there
 		{"GET", "/api/research/session", "", "", 200, `"signed_in":false`},
 		{"GET", "/api/research/session", "member", "", 200, `"signed_in":false`},

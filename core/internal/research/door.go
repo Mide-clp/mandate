@@ -66,10 +66,10 @@ func PublicRead(rest string) bool {
 		return false
 	}
 	switch rest {
-	case "healthz", "events", "stages", "research/counts", "bundles", "evidence", "runs", "reports", "thesis", "thesis/states", "subjects":
+	case "healthz", "events", "research/counts", "bundles", "evidence", "runs", "reports", "thesis", "thesis/states", "subjects":
 		return true
 	}
-	for _, pre := range []string{"subjects/", "reports/", "bundles/", "runs/", "asks/", "thesis/", "stages/",
+	for _, pre := range []string{"subjects/", "reports/", "bundles/", "runs/", "asks/", "thesis/",
 		"portfolio/price-history/", "portfolio/assets/", "portfolio/positions/"} {
 		if strings.HasPrefix(rest, pre) && len(rest) > len(pre) {
 			return true
