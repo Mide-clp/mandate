@@ -20,8 +20,7 @@ export type PlatformApps = {
 /** The Notification Center's groups, in the order the page shows them. */
 export type NoteScope = 'research' | 'meme' | 'platform';
 export const NOTE_SCOPES: { id: NoteScope; name: string; line: string }[] = [
-  { id: 'research', name: 'Research', line: 'research jobs, deep dives, the portfolio and themes' },
-  { id: 'meme', name: 'Meme Desk', line: 'the desk, its sources and its paper book' },
+  { id: 'research', name: 'Research', line: 'research jobs and deep dives' },
   { id: 'platform', name: 'Platform', line: 'the kill switch, the daily cap, AI services and spend' },
 ];
 export const scopeName = (s: string) => NOTE_SCOPES.find((x) => x.id === s)?.name ?? s;

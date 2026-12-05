@@ -20,17 +20,16 @@
 
   const NAMES: Record<AppId, { name: string; own: string; ownLabel: string }> = {
     research: { name: 'Research', own: '/research/admin/money', ownLabel: "Research's Money screen" },
-    meme: { name: 'Meme Desk', own: '/meme/performance', ownLabel: "Meme Desk's Performance" },
   };
   const focus = $derived(APP_IDS.find((a) => a === page.url.searchParams.get('app')) ?? null);
   const all = useAppMoney('all');
-  const money = { research: useAppMoney('research'), meme: useAppMoney('meme') };
-  const days = { research: useAppDays('research'), meme: useAppDays('meme') };
+  const money = { research: useAppMoney('research') };
+  const days = { research: useAppDays('research') };
 
   const num = (v: string | null | undefined) => (v ? Number(v) || 0 : 0);
   const cap = $derived(num(all.data?.budget_today));
   const spent = $derived(num(all.data?.spent_today));
-  const totalDays = $derived.by(() => { const r = perDay(days.research.data?.rows), m = perDay(days.meme.data?.rows); return r.map((v, i) => v + (m[i] ?? 0)); });
+  const totalDays = $derived.by(() => { return perDay(days.research.data?.rows); });
   const parts = $derived(APP_IDS.map((a) => ({ label: NAMES[a].name, value: num(money[a].data?.spent_today) })).filter((p) => p.value > 0));
   const head = $derived(!all.data ? 'What every app spent today.' : cap ? `${formatUsd(all.data.spent_today)} of the ${formatUsd(all.data.budget_today)} daily cap spent today.` : `${formatUsd(all.data.spent_today)} spent today across every app.`);
   const detail = $derived(!all.data ? '' : [
@@ -77,7 +76,7 @@
           </li>
         {/each}
       </ul>
-      <p class="t-secondary muted">Change the cap and each app's budgets in <a class="u" href="/research/platform/settings#daily-budget">Settings</a>; Meme Desk's AI line is in its <a class="u" href="/research/platform/settings#meme">segment</a>.</p>
+      <p class="t-secondary muted">Change the cap and each app's budgets in <a class="u" href="/research/platform/settings#daily-budget">Settings</a>.</p>
     </section>
   {/snippet}
   {#snippet inspector()}<Inspector open={false} kind="App" />{/snippet}

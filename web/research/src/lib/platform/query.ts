@@ -6,8 +6,8 @@
 import { createQuery } from '@tanstack/svelte-query';
 import { api, type MoneyHome, type LedgerResponse } from '#lib/api';
 
-export type AppId = 'research' | 'meme';
-export const APP_IDS: AppId[] = ['research', 'meme'];
+export type AppId = 'research';
+export const APP_IDS: AppId[] = ['research'];
 const day = (d: Date) => d.toISOString().slice(0, 10);
 /** The last 14 UTC days, oldest first, as the ledger's window. */
 export function lastDays(now = new Date(), n = 14): string[] {

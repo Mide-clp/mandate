@@ -45,9 +45,6 @@
   import Connections from '#lib/screens/settings/sections/Connections.svelte';
   import SessionRow from '#lib/screens/settings/sections/SessionRow.svelte';
   import HistoryList from '#lib/screens/settings/sections/HistoryList.svelte';
-  import AppSegment from '#lib/screens/settings/segment/AppSegment.svelte';
-  import MyWallets from '#lib/screens/settings/segment/MyWallets.svelte';
-  import MemeSources from '#lib/screens/settings/segment/MemeSources.svelte';
   import { replaceState } from '$app/navigation';
   import { useServices, useCatalog, useResolved, useBudgets, useKnobs, useHistory, useGate, useTrading, useTeam, useConnections, useSizes } from '#lib/screens/settings/query';
   import { useSettingsWrite } from '#lib/screens/settings/write';
@@ -58,11 +55,11 @@
   const desk = new MediaQuery('(width >= 1024px)', true);
   // The segments: Platform, Research and each app's own, kept in the URL hash (#meme opens the meme app's,
   // and #meme-<section> opens it at that section: #meme-limits, #meme-sources, #meme-mode, #meme-chats and the rest).
-  type Seg = 'platform' | 'research' | 'meme';
-  const segOf = (h: string): Seg | null => (h === '#meme' || h.startsWith('#meme-') ? 'meme' : h === '#platform' ? 'platform' : h === '#research' ? 'research' : null);
+  type Seg = 'platform' | 'research';
+  const segOf = (h: string): Seg | null => (h === '#platform' ? 'platform' : h === '#research' ? 'research' : null);
   let segment = $state<Seg>('platform');
   $effect(() => {
-    const read = () => { const s = segOf(location.hash); if (s) segment = s; else if (location.hash && segment === 'meme') segment = 'platform'; };
+    const read = () => { const s = segOf(location.hash); if (s) segment = s; };
     read();
     addEventListener('hashchange', read);
     return () => removeEventListener('hashchange', read);
@@ -282,20 +279,12 @@
 
   // The meme app's chip reads the desk's own mode (GET /meme/api/policy/mode, the same read and key as the Mode
   // control), so it says live once the switch has gone live; until the desk answers it reads the safe word, paper.
-  const memeModeQ = createQuery(() => ({ queryKey: ['app-mode', 'meme'], queryFn: () => apiFetch<{ mode: string }>('/meme/api/policy/mode'),
-    refetchInterval: 15_000, enabled: segment === 'meme' }));
-  const memeChip = $derived(`Meme Desk · ${memeModeQ.data?.mode === 'live' ? 'live' : 'paper'}`);
 </script>
 
 <Screen views platform id="tune" title="Settings">
   {#snippet decision()}
     <div class="stack">
-      <Segmented size="md" label="Settings for" value={segment} onchange={pickSegment} options={[{ value: 'platform', label: 'Platform' }, { value: 'research', label: 'Research' }, { value: 'meme', label: 'Meme Desk' }]} />
-      {#if segment === 'meme'}
-        <AppSegment app="meme" chip={memeChip} extraWords={{ sources: 'turn back on keep on never switch off exempt retro switched off feeds', my_wallets: 'my wallets addresses add address label sweep remove rename' }}>
-          {#snippet extra(id: string)}{#if id === 'sources'}<MemeSources />{:else if id === 'my_wallets'}<MyWallets />{/if}{/snippet}
-        </AppSegment>
-      {:else}
+      <Segmented size="md" label="Settings for" value={segment} onchange={pickSegment} options={[{ value: 'platform', label: 'Platform' }, { value: 'research', label: 'Research' }]} />
       <div class="lead">
         {#if tasks || providers.data}
           <Lede kicker="Settings" figure={tasks?.length ? tasks.length : null} head={ledeHead} detail={ledeDetail} />
@@ -546,12 +535,11 @@
         <BlockHead id="history-h" label="History" meta="newest first, each with Revert" />
         {#if history.data}<HistoryList changes={history.data} />{:else if history.isError}<p class="t-secondary muted">The history needs a newer core.</p>{:else}<Skeleton lines={3} />{/if}
       </section>
-      {/if}
     </div>
   {/snippet}
   {#snippet note()}{/snippet}
   {#snippet list()}
-      {#if segment === 'meme'}{:else if desk.current}
+      {#if desk.current}
         <section class="danger rise" aria-labelledby="danger-h" id="danger" {@attach reveal(0)}>
           <h2 class="t-label danger-h" id="danger-h">Danger Zone</h2>
           <div class="d-row">

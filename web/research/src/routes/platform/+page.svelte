@@ -25,8 +25,8 @@
   const apps = usePlatformApps();
   const count = usePlatformNoteCount();
   const all = useAppMoney('all');
-  const money = { research: useAppMoney('research'), meme: useAppMoney('meme') };
-  const days = { research: useAppDays('research'), meme: useAppDays('meme') };
+  const money = { research: useAppMoney('research') };
+  const days = { research: useAppDays('research') };
 
   const appList = $derived(apps.data?.apps ?? []);
   const byApp = $derived(count.data?.by_app ?? {});
@@ -40,8 +40,8 @@
     count.data ? (count.data.unread ? `${count.data.unread} unread across every app${split ? ` (${split})` : ''}.` : 'Nothing unread in any app.') : '',
     all.data ? `${formatUsd(all.data.spent_today)} spent today${all.data.budget_today ? ` of the ${formatUsd(all.data.budget_today)} daily cap` : ''}.` : '',
   ].filter(Boolean).join(' '));
-  const appMoney = (id: string) => (id === 'research' || id === 'meme' ? money[id].data : undefined);
-  const appDays = (id: string) => (id === 'research' || id === 'meme' ? perDay(days[id].data?.rows) : []);
+  const appMoney = (id: string) => (id === 'research' ? money[id].data : undefined);
+  const appDays = (id: string) => (id === 'research' ? perDay(days[id].data?.rows) : []);
   const tone = (s: string) => (['running', 'paper'].includes(s) ? 'ok' : s === 'live' ? 'live' : ['halted', 'stopped'].includes(s) ? 'held' : 'off');
 </script>
 
@@ -53,7 +53,7 @@
     <section class="kill" class:on={stopped} aria-labelledby="kill-h" data-platform-kill>
       <div class="kill-text">
         <h2 class="t-label" id="kill-h">The kill switch</h2>
-        <p class="t-body">{stopped ? 'Every app is stopped: no research job runs and Meme Desk takes no new entries. Open positions keep their stop rules.' : 'One switch stops every app at once: research jobs are cancelled or left to finish, as Settings says, and Meme Desk takes no new entries.'}</p>
+        <p class="t-body">{stopped ? 'Research is stopped: no research job runs.' : 'One switch stops research: its jobs are cancelled or left to finish, as Settings says.'}</p>
         <p class="t-secondary muted">Two steps: the switch opens a dialog that names what is running; only its confirm stops anything.</p>
       </div>
       <KillSwitch onstop={kill.stop} onresume={kill.resume} sentence={false} />

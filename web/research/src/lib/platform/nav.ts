@@ -7,6 +7,6 @@ export type PlatformPage = { id: 'overview' | 'notifications' | 'settings' | 'sp
 export const PLATFORM_NAV: PlatformPage[] = [
   { id: 'overview', label: 'Overview', href: '/research/platform', line: 'Every app, its state and what is unread.' },
   { id: 'notifications', label: 'Notifications', href: '/research/platform/notifications', line: 'One Notification Center for every app, grouped by app.' },
-  { id: 'settings', label: 'Settings', href: '/research/platform/settings', line: 'One Settings screen: the platform, research and Meme Desk, a segment each.' },
+  { id: 'settings', label: 'Settings', href: '/research/platform/settings', line: 'One Settings screen: the platform and research, a segment each.' },
   { id: 'spend', label: 'Spend by app', short: 'Spend', href: '/research/platform/spend', line: 'What each app spent against the platform\'s daily cap.' },
 ];

@@ -79,12 +79,12 @@ export const screens: Screen[] = [
   // The platform's own pages: one Notification Center and one Settings for
   // every app, under /platform with the platform layout. They are not research sections (no sidebar row, no tab); the
   // switcher, the bell and the command bar reach them, and G then T still opens Settings.
-  { id: 'tune', label: 'Settings', value: 'go:tune', path: '/research/platform/settings', nav: false, platform: true, chord: 'T', phone: false, title: () => 'Settings', glyph: 'sliders-horizontal', tier: 5 * MIN, keywords: ['tune', 'policy', 'which AI', 'prompts', 'budgets', 'kill switch', 'theme', 'shortcuts', 'platform', 'meme desk settings'] },
+  { id: 'tune', label: 'Settings', value: 'go:tune', path: '/research/platform/settings', nav: false, platform: true, chord: 'T', phone: false, title: () => 'Settings', glyph: 'sliders-horizontal', tier: 5 * MIN, keywords: ['tune', 'policy', 'which AI', 'prompts', 'budgets', 'kill switch', 'theme', 'shortcuts', 'platform'] },
   // In-app notifications, one Notification Center
   // for every app: grouped by app, with a filter per app.
-  { id: 'notifications', label: 'Notifications', value: 'go:notifications', path: '/research/platform/notifications', nav: false, platform: true, chord: null, phone: false, title: () => 'Notifications', tier: MIN, keywords: ['alerts', 'bell', 'inbox', 'needs you', 'worth knowing', 'fyi', 'failed jobs', 'mark read', 'unread', 'meme desk', 'platform'] },
-  { id: 'platform-spend', label: 'Spend by app', value: 'go:platform-spend', path: '/research/platform/spend', nav: false, platform: true, chord: null, phone: false, title: () => 'Spend by app', tier: 5 * MIN, keywords: ['spend', 'daily cap', 'meme desk spend', 'every app', 'platform'] },
-  { id: 'platform', label: 'Platform overview', value: 'go:platform', path: '/research/platform', nav: false, platform: true, chord: null, phone: false, title: () => 'Platform', tier: 5 * MIN, keywords: ['platform', 'apps', 'switch app', 'meme desk', 'every app'] },
+  { id: 'notifications', label: 'Notifications', value: 'go:notifications', path: '/research/platform/notifications', nav: false, platform: true, chord: null, phone: false, title: () => 'Notifications', tier: MIN, keywords: ['alerts', 'bell', 'inbox', 'needs you', 'worth knowing', 'fyi', 'failed jobs', 'mark read', 'unread', 'platform'] },
+  { id: 'platform-spend', label: 'Spend by app', value: 'go:platform-spend', path: '/research/platform/spend', nav: false, platform: true, chord: null, phone: false, title: () => 'Spend by app', tier: 5 * MIN, keywords: ['spend', 'daily cap', 'every app', 'platform'] },
+  { id: 'platform', label: 'Platform overview', value: 'go:platform', path: '/research/platform', nav: false, platform: true, chord: null, phone: false, title: () => 'Platform', tier: 5 * MIN, keywords: ['platform', 'apps', 'switch app', 'every app'] },
 ];
 
 /** Registry screens whose route is built on Screen (it brings its own main landmark and regions). */
