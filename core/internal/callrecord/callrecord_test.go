@@ -404,3 +404,17 @@ func TestRecordFirstNotesFailed(t *testing.T) {
 		t.Fatalf("no promise: %q %q", out.FirstLine, out.Sub)
 	}
 }
+
+// Before any call is a week old, the Record says when the first is.
+func TestFirstResultsOn(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	at := time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
+	addNote(t, pool, fmt.Sprintf("Mint%039d", 1), "T", "", notes.Ahead, "SOL", 1, 100, at.Add(time.Hour))
+	addNote(t, pool, fmt.Sprintf("Mint%039d", 2), "U", "", notes.Ahead, "SOL", 1, 100, at)
+	rec := &Record{Pool: pool, Now: func() time.Time { return at.Add(48 * time.Hour) }}
+	out, err := rec.Build(ctx, "all")
+	if err != nil || out.FirstResultsOn != "2026-12-12" {
+		t.Fatalf("%q %v", out.FirstResultsOn, err)
+	}
+}

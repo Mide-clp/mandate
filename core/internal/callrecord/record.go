@@ -135,6 +135,9 @@ type Out struct {
 	Rate           rate.Share `json:"rate"` // a rate only from 30 calls with a 7-day result
 	RateState      string     `json:"rate_state"`
 	NextCheckOn    string     `json:"next_check_on,omitempty"`
+	// FirstResultsOn is the day the first note is 7 days old (2026-12-12),
+	// while no call has a 7-day result; empty after, and with no note.
+	FirstResultsOn string `json:"first_results_on,omitempty"`
 	FirstNotesAt   *time.Time `json:"first_notes_at,omitempty"` // before the first note: when the first batch is written
 	// Before the first note, once its time has passed: how many notes are
 	// being written, and whether the first ones failed (none being written).
@@ -303,6 +306,9 @@ func (r *Record) build(ctx context.Context, f string, mints []string) (Out, erro
 	}
 	if !next.IsZero() {
 		out.NextCheckOn = next.Format("2006-01-02")
+	}
+	if c.Graded == 0 && len(rows) > 0 {
+		out.FirstResultsOn = rows[len(rows)-1].WrittenAt.Add(Horizon).Format("2006-01-02")
 	}
 	out.Rate = rate.New(c.Right, c.Graded)
 	out.RateState = out.Rate.State()
