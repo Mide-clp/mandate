@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log"
 	"math"
 	"net/http"
@@ -536,7 +535,7 @@ func (s *Server) postCheckupRetry(w http.ResponseWriter, r *http.Request) {
 		maxRetries = DefaultCheckupRetries
 	}
 	if cu.Retries >= maxRetries {
-		problem(w, http.StatusTooManyRequests, "limit", fmt.Sprintf("This check-up has been read again %d times. Start a new check-up of the address instead.", cu.Retries))
+		problem(w, http.StatusTooManyRequests, "limit", "This check-up cannot be read again. Start a new check-up of the address instead.")
 		return
 	}
 	cu, err := s.Store.RetryCheckup(r.Context(), cu.ID)

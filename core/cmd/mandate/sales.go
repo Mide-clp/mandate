@@ -8,13 +8,13 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mide-clp/longtail-platform/go/fairuse"
-	"github.com/mide-clp/longtail-platform/go/wallet"
 
 	"github.com/mide-clp/mandate/internal/api"
 	"github.com/mide-clp/mandate/internal/jupiter"
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/sale"
+	"github.com/mide-clp/mandate/internal/vault"
 )
 
 // useSales turns on the prepared sale, POST /api/sales (internal/sale),
@@ -40,7 +40,7 @@ func useSales(srv *api.Server, pool *pgxpool.Pool) {
 			if u == "" {
 				return nil
 			}
-			return wallet.NewClient(u, hc)
+			return vault.NewClient(u, hc)
 		},
 		MaxDropPct:       float64(envInt("SALE_MAX_DROP_BPS", 100)) / 100,
 		ComputeUnitPrice: uint64(envInt("SALE_CU_PRICE", sale.DefaultComputeUnitPrice)),

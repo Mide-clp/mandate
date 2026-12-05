@@ -68,7 +68,7 @@ type SetupKey struct {
 
 // CheckupMode is GET /api/mode's checkup block.
 type CheckupMode struct {
-	PerDay int `json:"per_day"`
+	PerDay int `json:"-"` // never sent: a person is not shown how the limits work
 	// ReadsAddresses is false while the copy cannot read Solana.
 	ReadsAddresses bool `json:"reads_addresses"`
 }
@@ -81,6 +81,13 @@ type Server struct {
 	Runner *check.Runner
 	Chain  chainread.Reader
 	Limits *fairuse.Limiter
+	// Visitors bounds every public request per visitor and per signed-in
+	// wallet (VisitorLimits, visitors.go); nil bounds none.
+	Visitors *fairuse.Limiter
+	// AIAllow and AIDone gate the worker's AI work (AIGate); nil lets
+	// every claim through.
+	AIAllow func(context.Context) bool
+	AIDone  func(context.Context)
 	// Mode reports the run mode (without the per-request fields).
 	Mode func(ctx context.Context) Mode
 	// SealKey derives the key that seals agent keys from the master key
@@ -365,7 +372,7 @@ func (s *Server) Handler() http.Handler {
 	for _, reg := range s.internalRoutes {
 		reg(internal)
 	}
-	var ih http.Handler = internal
+	var ih http.Handler = AIGate(s.AIAllow, s.AIDone, internal)
 	top := http.NewServeMux()
 	top.Handle("/internal/", s.internalAuth(ih))
 	// The public check-up has no sign-in, so it sits outside the write
@@ -407,7 +414,7 @@ func (s *Server) Handler() http.Handler {
 		top.Handle("/api/record/responses/", s.PublicRecord)
 	}
 	top.Handle("/", teamScoped(s.Guard.Middleware(mux)))
-	return top
+	return s.visitors(top)
 }
 
 // Route groups add their routes here (one file per group) before Handler

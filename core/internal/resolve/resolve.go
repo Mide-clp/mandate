@@ -333,7 +333,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if n, err := h.Counter.Count(r.Context(), day, who, "resolve"); err == nil && n >= per {
 			w.Header().Set("Retry-After", fmt.Sprint(int(day.Add(24*time.Hour).Sub(now).Seconds())+1))
 			writeJSON(w, http.StatusTooManyRequests, problem{"limit",
-				fmt.Sprintf("You have looked up %d addresses and coins today, the most for one visitor. It starts again at 00:00 UTC.", per)})
+				"Daily limit reached, resets at 00:00 UTC."})
 			return
 		}
 	}

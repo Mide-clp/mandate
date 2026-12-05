@@ -19,8 +19,9 @@ type GuideFacts struct {
 	// days (2026-12-05, ...).
 	BatchHour int      `json:"batch_hour"`
 	BatchDays []string `json:"batch_days"`
-	// NotesCGPerDay is the notes' own CoinGecko calls a day.
-	NotesCGPerDay int `json:"notes_coingecko_calls_per_day"`
+	// NotesCGPerDay is the notes' own CoinGecko calls a day, never sent:
+	// a person is not shown how the limits work.
+	NotesCGPerDay int `json:"-"`
 }
 
 // GuideOut is GET /api/guide.
@@ -29,7 +30,7 @@ type GuideOut struct {
 	CheckMinutes       int      `json:"check_minutes"`         // a team's rules are checked this often
 	BrokenAfter        int      `json:"broken_after"`          // checks in a row outside a limit before a rule is broken
 	HorizonDays        int      `json:"horizon_days"`          // a call is checked this many days after it is written
-	CheckupsPerDay     int      `json:"checkups_per_day"`      // one visitor's check-ups a day
+	CheckupsPerDay     int      `json:"-"`                     // one visitor's check-ups a day, never sent
 	MaxDailyAIUSD      float64  `json:"max_daily_ai_usd"`      // the most a team may let its agent spend on AI a day
 	MaxProposalsPerDay int      `json:"max_proposals_per_day"` // the most fixes a team may let the agent propose a day
 	MarketDays         []string `json:"market_days"`           // the check-up's two bad market days, in words

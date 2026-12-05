@@ -80,6 +80,7 @@ func main() {
 		log.Fatalf("%s: migrations: %v", app.Name, err)
 	}
 	st := store.New(pool)
+	limitProviders(pool)             // ceilings on the Solana RPC and the AI work (limits.go)
 	runCommandIfAsked(ctx, pool, st) // mandate watchset ... | notes batch ... (commands.go)
 	if env("ONLY", "") == "analyst" {
 		runAnalyst(ctx, pool, st) // the notes and their fingerprints alone (compose profile analyst)
@@ -138,6 +139,7 @@ func main() {
 	useWallets(srv, st, pool)       // Holdings: GET /api/wallets/{address}, public, never starts a note
 	useSales(srv, pool)             // the prepared sale, parked: mounted only with MANDATE_SALE=on
 	useActivity(srv, pool, dk)      // Activity: GET /api/activity, public; How it works' facts: GET /api/guide
+	useLimits(srv, pool)            // every public route per visitor and per wallet; the AI work's daily ceiling (limits.go)
 
 	loops.Go(ctx, "check", func(ctx context.Context) { checkLoop(ctx, st, runner, time.Duration(checkMinutes)*time.Minute) })
 	loops.Go(ctx, "sessions", guard.PruneLoop)

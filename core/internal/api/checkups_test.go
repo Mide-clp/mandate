@@ -256,9 +256,9 @@ func TestCheckupRoutes(t *testing.T) {
 		t.Fatalf("limit %d %v", rec.Code, out)
 	}
 
-	// /api/mode carries the day's limit for the front door.
+	// /api/mode never carries the day's limit: no one is shown how it works.
 	_, mode := f.do("GET", "/api/mode", "", nil)
-	if c, _ := mode["checkup"].(map[string]any); c == nil || c["per_day"].(float64) != 3 {
+	if c, _ := mode["checkup"].(map[string]any); c == nil || c["per_day"] != nil {
 		t.Fatalf("mode %v", mode["checkup"])
 	}
 }

@@ -126,8 +126,8 @@ func (s *Service) Handler(signed func(*http.Request) string, limits *fairuse.Lim
 		if limits != nil && req.Wallet != "" {
 			if err := limits.Take(r.Context(), visitor(r), "sale"); err != nil {
 				writeJSON(w, http.StatusOK, Sale{State: StateLimit, Mint: req.Mint, ReadOnly: !owner,
-					Sentence: "Mandate has prepared as many sales from here as it allows for now.",
-					Sub:      "Nothing was prepared. Try again in a few minutes."})
+					Sentence: "Try again later.",
+					Sub:      "Nothing was prepared."})
 				return
 			}
 		}

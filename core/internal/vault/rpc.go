@@ -62,6 +62,9 @@ func (s *sink) last() []byte {
 type capture struct{ base http.RoundTripper }
 
 func (c capture) RoundTrip(req *http.Request) (*http.Response, error) {
+	if err := allowRPC(req.Context()); err != nil {
+		return nil, err
+	}
 	resp, err := c.base.RoundTrip(req)
 	if err != nil {
 		return resp, err

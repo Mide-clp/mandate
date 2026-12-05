@@ -560,7 +560,7 @@ func (s *Server) makeTeam(ctx context.Context, wallet, name, multisig string, va
 			return store.Team{}, http.StatusInternalServerError, "internal", "Mandate could not do that just now. Try again in a minute."
 		}
 		if n >= s.MaxTeamsPerWallet {
-			return store.Team{}, http.StatusTooManyRequests, "too_many_teams", "This wallet has added as many teams as Mandate allows, " + itoa(s.MaxTeamsPerWallet) + ". Another member of this Squads can add it."
+			return store.Team{}, http.StatusTooManyRequests, "too_many_teams", "This wallet cannot add more teams. Another member of this Squads can add it."
 		}
 	}
 	if s.SealKey == nil {

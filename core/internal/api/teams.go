@@ -19,8 +19,7 @@ func (s *Server) limit(w http.ResponseWriter, r *http.Request, subject, resource
 	if err := s.Limits.Take(r.Context(), subject, resource); err != nil {
 		var le *fairuse.LimitError
 		if errors.As(err, &le) {
-			w.Header().Set("Retry-After", itoa(int(le.RetryAfter.Seconds())+1))
-			problem(w, http.StatusTooManyRequests, "limit", le.Message)
+			writeLimit(w, le)
 			return false
 		}
 		internalError(w, err)

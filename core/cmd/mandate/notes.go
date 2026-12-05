@@ -15,7 +15,6 @@ import (
 	"github.com/mide-clp/longtail-platform/go/clients"
 	"github.com/mide-clp/longtail-platform/go/fairuse"
 	"github.com/mide-clp/longtail-platform/go/loops"
-	"github.com/mide-clp/longtail-platform/go/wallet"
 	"github.com/mide-clp/longtail-platform/go/wallet/hotkey"
 
 	"github.com/mide-clp/mandate/internal/api"
@@ -28,6 +27,7 @@ import (
 	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/store"
 	"github.com/mide-clp/mandate/internal/thesis"
+	"github.com/mide-clp/mandate/internal/vault"
 	"github.com/mide-clp/mandate/internal/watchset"
 )
 
@@ -282,7 +282,7 @@ func fingerprintSender(ctx context.Context) (*fingerprint.Sender, string, error)
 	if u == "" {
 		u = chainread.PublicRPC
 	}
-	rpc := wallet.NewClient(u, &http.Client{Timeout: 20 * time.Second})
+	rpc := vault.NewClient(u, &http.Client{Timeout: 20 * time.Second})
 	var g string
 	cctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
@@ -315,6 +315,7 @@ func runAnalyst(ctx context.Context, pool *pgxpool.Pool, st *store.Store) {
 		killed := st.ServicePaused(r.Context(), "kill_switch")
 		_, _ = w.Write([]byte(`{"killed":` + strconv.FormatBool(killed) + `,"investigate_paused":false,"budget_left_usd":null}`))
 	})
+	gated := gateAI(pool, internal)
 	top := http.NewServeMux()
 	top.Handle("/internal/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		want := keys.Value(keys.Internal)
@@ -323,7 +324,7 @@ func runAnalyst(ctx context.Context, pool *pgxpool.Pool, st *store.Store) {
 			http.Error(w, `{"error":"internal_only"}`, http.StatusUnauthorized)
 			return
 		}
-		internal.ServeHTTP(w, r)
+		gated.ServeHTTP(w, r)
 	}))
 	top.Handle("/api/notes/", svc.Handler())
 	top.Handle("/api/watchset", watchset.Handler(pool, batchStart(), batchHour()))
