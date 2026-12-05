@@ -258,7 +258,7 @@ export function readsAddresses(mode: unknown): boolean {
 /** What a copy with no Solana connection says (product review 2, wording rows 1 to 3; the page's words are the
  *  designer's N1, HANDOFF 5 Dec). */
 export const SAMPLE_ONLY = {
-  field: 'This copy shows the sample only. It cannot check other addresses.',
+  field: 'Mandate is showing sample data only here. It cannot check other addresses.',
   line: 'Mandate is showing sample data only.',
   sub: 'It has no connection to Solana here, so it cannot check other addresses. Nothing was saved.',
   button: 'See the sample Squads'
