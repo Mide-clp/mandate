@@ -1,7 +1,8 @@
 // S14 How it works: the parts, the build's steps and the one Squads' stops, in the prototype's words (guide.js)
 // worded true for this build. A watched Squads' rules are checked every hour (S16 Check this every hour); a note's
-// conditions are checked once a day from the daily check's hour (HANDOFF 5 Dec "S14, flag"), so the checking part
-// is "Checked every day" and its dial reads 1 day. Cadences and counts come from GET /api/guide, the sample team's
+// conditions are checked once a day from the daily check's hour, and only a broken rule leads to a fix (HANDOFF 5 Dec
+// "S14 How it works (settles the S14 flag)"): the checking part is "Mandate checks", its dial the hourly cadence, and
+// a condition breaking (stop 5) is apart from a rule breaking (stop 6). Cadences and counts come from GET /api/guide, the sample team's
 // signers from GET /api/mode, the Record's sentence from GET /api/record; none is typed here.
 import type { GuideFacts } from '$lib/activity';
 import { every, hourUTC } from '$lib/activity';
@@ -19,6 +20,8 @@ export type Live = {
   sample: { chip: string | null; need: number | null; members: number | null };
   record: string | null;
 };
+
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).map((w) => w[0].toUpperCase()).join('').replace(/[^A-Z0-9]/g, '').slice(0, 3) || 'M';
 
@@ -56,8 +59,8 @@ export function words(d: Live): Words {
     { id: 'record', name: 'The Record', kind: 'store', layer: 'sto',
       means: 'Every note is kept, right or wrong. Its fingerprint goes to Solana, so nobody can change it later.',
       place: 'Record', act: 'See every note', href: '/record', live: d.record ?? '' },
-    { id: 'check', name: 'Checked every day', kind: 'work', layer: 'job',
-      means: `${daily}, Mandate checks each note's conditions against new numbers. If one is past its limit, it is broken and the coin's page shows what changed.`,
+    { id: 'check', name: 'Mandate checks', kind: 'work', layer: 'job',
+      means: `${cap(hourly)}, your Squads against its rules: ${inRow} past a limit and the rule breaks. ${daily}, each note's conditions; one past its limit is broken, and the coin's page shows what changed.`,
       place: 'Activity', act: 'See the daily checks', href: '/activity?f=checks', live: g ? `Conditions: every day from ${hourUTC(g.daily_check_hour)} UTC. A watched Squads' rules: ${hourly}.` : '' },
     { id: 'fix', name: 'Fix to sign', kind: 'get', layer: 'own',
       means: `When a rule on your Squads is outside its limit on ${inRow}, Mandate proposes a fix in your Squads. It waits there for your signers. Mandate cannot approve it.`,
@@ -75,7 +78,7 @@ export function words(d: Live): Words {
     { name: 'Mandate reads it', parts: ['read'], line: 'Your Squads and its prices: the check-up.' },
     { name: 'The note', parts: ['note'], line: 'What would prove it wrong, as conditions.' },
     { name: 'The Record', parts: ['record'], line: 'Every note is kept, right or wrong.' },
-    { name: 'Checked every day', parts: ['check'], line: g ? `Each condition against new numbers, from ${hourUTC(g.daily_check_hour)} UTC.` : 'Each condition against new numbers, once a day.' },
+    { name: 'Mandate checks', parts: ['check'], line: `Your rules ${hourly}, each condition every day.` },
     { name: 'Fix to sign', parts: ['fix'], line: 'Proposed in your Squads, for your signers.' }
   ];
 
@@ -83,15 +86,16 @@ export function words(d: Live): Words {
     { name: 'You paste your Squads', p: 'squads', pipes: ['sq-read'], cap: ['your address', 'p'], line: 'Paste its address on Home. No sign-in, no key.' },
     { name: 'Mandate reads it', p: 'read', pipes: ['sq-read', 'cg-read'], route: 'cg-read', cap: ['prices', 'n'], line: 'Balances and signers from Solana, prices from CoinGecko.' },
     { name: 'The note', p: 'note', pipes: ['read-note', 'note-rec'], route: 'read-note', cap: ['note', 'g'], line: 'For each coin it watches: 3 to 5 conditions that would prove it wrong. This one has 4.' },
-    { name: 'Checked every day', p: 'check', pipes: ['read-check', 'note-check'], route: 'read-check', cap: ['new prices', 'n'], line: `${daily}, each condition against new prices.` },
-    { name: 'A condition breaks', p: 'check', pipes: ['check-fix'], broke: true, cap: ['broken rule', 'r'], line: `One is past its limit. A rule on your Squads breaks after ${inRow}, checked ${hourly}.` },
+    { name: 'Mandate checks', p: 'check', pipes: ['read-check', 'note-check'], route: 'read-check', cap: ['new prices', 'n'], line: `Your rules ${hourly}, each condition every day${g ? ` from ${hourUTC(g.daily_check_hour)} UTC` : ''}.` },
+    { name: 'A condition breaks', p: 'note', pipes: [], broke: true, cap: ['broken condition', 'r'], line: "One condition is past its limit. The coin's page shows what changed." },
+    { name: 'A rule breaks', p: 'check', pipes: ['check-fix'], broke: true, cap: ['broken rule', 'r'], line: `"No token too big": one token is over its limit on ${inRow}.` },
     { name: 'A fix in your Squads', p: 'fix', pipes: ['fix-sq'], broke: true, cap: ['fix to sign', 'g'], line: 'When a rule on your Squads breaks, Mandate proposes a fix there. Mandate cannot approve it.' },
     { name: 'Your signers decide', p: 'signers', pipes: ['sig-sq'], broke: true, cap: ['signature', 'p'], line: 'They approve or reject it in Squads. If nobody signs, nothing moves.' }
   ];
 
   return {
     parts, build, stops,
-    faces: { sign: d.own ? null : d.sample.chip, mark: initials(d.teamName ?? 'Squads'), dial: '1 day' },
+    faces: { sign: d.own ? null : d.sample.chip, mark: initials(d.teamName ?? 'Squads'), dial: g ? (g.check_minutes % 60 === 0 ? `${g.check_minutes / 60}h` : `${g.check_minutes}m`) : '1h' },
     pipeCaps: { 'sq-read': 'your address', 'cg-read': 'prices', 'read-note': 'note', 'note-rec': 'note', 'note-check': 'conditions', 'read-check': 'new prices', 'check-fix': 'broken rule', 'fix-sq': 'fix to sign', 'sig-sq': 'signature' }
   };
 }
