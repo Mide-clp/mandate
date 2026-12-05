@@ -126,7 +126,7 @@
         <button class="btn lg" type="submit" disabled={going}><Icon name="look" />Check this address</button>
       </div>
       <!-- the error above says it once; with no Solana connection the field says so first -->
-      <p class="hint" class:off={!live} id="addr-hint" aria-live="polite">{!live ? SAMPLE_ONLY.field : bad ? '' : hint}</p>
+      <p class="hint" class:off={!live} id="addr-hint" aria-live="polite">{!live ? (app.mode?.snapshot ? SAMPLE_ONLY.snapshotField : SAMPLE_ONLY.field) : bad ? '' : hint}</p>
       <p class="or">Try: {#if wa}<a href={keep(`/wallet/${SAMPLE_WALLET}`)}><Icon name="wallet" />a sample wallet</a>{/if}{#if sq}<a href={checkHref(sq)}><Icon name="shield" />a sample Squads</a>{/if}<a href={keep('/coin/JUP')}><Icon name="look" />JUP</a></p>
       <p class="safe"><Icon name="shield" />Mandate only looks at what is public on Solana and CoinGecko. You do not sign in, and it never asks for a key.</p>
     </form>

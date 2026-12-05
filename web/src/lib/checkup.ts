@@ -259,6 +259,8 @@ export function readsAddresses(mode: unknown): boolean {
  *  designer's N1, HANDOFF 5 Dec). */
 export const SAMPLE_ONLY = {
   field: 'Mandate is showing sample data only here. It cannot check other addresses.',
+  /** the field's line when a snapshot of Mandate's own copy is loaded (HANDOFF 5 Dec, the no-keys snapshot) */
+  snapshotField: 'Mandate is showing a snapshot here. It cannot check other addresses.',
   line: 'Mandate is showing sample data only.',
   sub: 'It has no connection to Solana here, so it cannot check other addresses. Nothing was saved.',
   button: 'See the sample Squads'

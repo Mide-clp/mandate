@@ -51,7 +51,7 @@
         {#if bad}<p class="err" id="waddr-err" role="alert"><Icon name="alert" />That is not a whole address. A Solana address is 32 to 44 letters and numbers. Check it was copied whole.</p>{/if}
         <button class="btn lg" type="submit" disabled={going}><Icon name="wallet" />Show its holdings</button>
       </div>
-      <p class="hint" class:off={!live} id="waddr-hint" aria-live="polite">{!live ? SAMPLE_ONLY.field : bad ? '' : 'A Squads address opens its check-up instead.'}</p>
+      <p class="hint" class:off={!live} id="waddr-hint" aria-live="polite">{!live ? (app.mode?.snapshot ? SAMPLE_ONLY.snapshotField : SAMPLE_ONLY.field) : bad ? '' : 'A Squads address opens its check-up instead.'}</p>
       {#if mine || sample || sq}
         <p class="or">
           {#if mine}<a href={keep(`/wallet/${encodeURIComponent(mine)}`)}><Icon name="wallet" />Your wallet, {short(mine)}</a>{/if}
