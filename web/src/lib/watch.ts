@@ -28,6 +28,8 @@ export type Watch = {
   wallet_short?: string;
   member: boolean | null;
   members?: number;
+  /** members who can approve (Voter); the agent's key is never counted */
+  signers?: number;
   threshold?: number;
   team: WatchTeam | null;
   checkup: { as_of_words: string; sample: boolean } | null;

@@ -305,7 +305,7 @@
           <ol class="how">
             <li>In Squads, open Settings, then Members, and choose Add member.</li>
             <li>Paste the agent's address and give it Proposer only.</li>
-            <li>Your signers approve the change in Squads. {#if w?.threshold && people}Signers who must approve stay at {w.threshold} of {people}: the agent is not counted.{:else}The agent is not counted as a signer.{/if}</li>
+            <li>Your signers approve the change in Squads. {#if w?.threshold && w.signers}Signers who must approve stay at {w.threshold} of {w.signers}: the agent is not counted.{:else}The agent is not counted as a signer.{/if}</li>
           </ol>
           <div aria-live="polite">
             {#if keyErr}

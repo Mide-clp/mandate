@@ -350,13 +350,17 @@ func (s *Server) getWatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	member := memberOf(t, id.Subject)
-	people := 0
+	people, signers := 0, 0
 	for _, m := range t.Members {
-		if !m.IsAgent {
-			people++
+		if m.IsAgent {
+			continue
+		}
+		people++
+		if contains(m.Permissions, "vote") {
+			signers++
 		}
 	}
-	out["kind"], out["member"], out["members"], out["threshold"] = "squads", member, people, t.Threshold
+	out["kind"], out["member"], out["members"], out["signers"], out["threshold"] = "squads", member, people, signers, t.Threshold
 	if !member {
 		writeJSON(w, http.StatusOK, out)
 		return
