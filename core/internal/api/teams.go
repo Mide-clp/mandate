@@ -65,17 +65,6 @@ func (s *Server) registerTeam(w http.ResponseWriter, r *http.Request) {
 	if !s.limit(w, r, "user:"+id.Subject, "register") {
 		return
 	}
-	if s.MaxTeamsPerWallet > 0 {
-		var n int
-		if err := s.Store.Pool.QueryRow(ctx, `select count(*) from mandate.team where created_by = $1 and status <> 'deleted'`, id.Subject).Scan(&n); err != nil {
-			internalError(w, err)
-			return
-		}
-		if n >= s.MaxTeamsPerWallet {
-			problem(w, http.StatusTooManyRequests, "too_many_teams", "This wallet has registered as many teams as the service allows.")
-			return
-		}
-	}
 	if _, err := s.Store.TeamByMultisig(ctx, in.Multisig); err == nil {
 		problem(w, http.StatusConflict, "registered", "This Squads is already on Mandate. Sign in with a member's wallet to see it.")
 		return
@@ -101,34 +90,12 @@ func (s *Server) registerTeam(w http.ResponseWriter, r *http.Request) {
 		problem(w, http.StatusForbidden, "not_member", "Your wallet is not a member of that Squads, so it cannot connect it.")
 		return
 	}
-	key, err := s.SealKey()
-	if err != nil {
-		problem(w, http.StatusServiceUnavailable, "no_master_key", "Mandate cannot make the agent's key: the service is not set up for it. Ask the service operator.")
+	team, code, key, sentence := s.makeTeam(ctx, id.Subject, in.Name, in.Multisig, in.VaultIndex, members)
+	if code != 0 {
+		problem(w, code, key, sentence)
 		return
 	}
-	pub, sealed, err := keystore.Generate(key)
-	if err != nil {
-		internalError(w, err)
-		return
-	}
-	team, err := s.Store.CreateTeam(ctx, in.Name, in.Multisig, in.VaultIndex, id.Subject, false)
-	if err != nil {
-		internalError(w, err)
-		return
-	}
-	if err := s.Store.SetMembers(ctx, team.ID, members); err != nil {
-		internalError(w, err)
-		return
-	}
-	if err := s.Store.PutAgentKey(ctx, store.AgentKeyRow{TeamID: team.ID, Pubkey: pub, Sealed: sealed.Bytes, KeyID: sealed.KeyID, Source: "generated"}); err != nil {
-		internalError(w, err)
-		return
-	}
-	if _, err := s.Store.EnsureTreasury(ctx, team); err != nil {
-		internalError(w, err)
-		return
-	}
-	_, _ = s.Store.Emit(ctx, team.ID, "team_registered", "team", "The team was added. In Squads, add the agent's key as a member that can propose and nothing else.")
+	pub := s.Store.AgentPub(ctx, team.ID)
 	s.startCheck(team, "boot")
 	writeJSON(w, http.StatusCreated, map[string]any{
 		"team":  teamOut{team.ID, team.Name, false, false},

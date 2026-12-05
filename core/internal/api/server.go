@@ -128,6 +128,10 @@ var Limits = map[string]fairuse.Limit{
 	"check":    {PerMinute: 2, Burst: 2, PerDay: 48},
 	"register": {PerMinute: 1, Burst: 1, PerDay: 5},
 	"key":      {PerMinute: 1, Burst: 2, PerDay: 10},
+	// "Check this every hour": reading a Squads' members, and the agent's
+	// key polled each minute while a team waits for it.
+	"watch":    {PerMinute: 6, Burst: 6, PerDay: 200},
+	"agentkey": {PerMinute: 3, Burst: 3, PerDay: 2000},
 }
 
 func (s *Server) now() time.Time {
@@ -323,6 +327,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/team", s.write(s.deleteTeam))
 	mux.HandleFunc("GET /api/team/agent", s.read(s.getAgent))
 	mux.HandleFunc("PUT /api/team/agent", s.write(s.putAgent))
+	s.watchRoutes(mux)
 
 	mux.HandleFunc("GET /api/treasury", s.read(s.getTreasury))
 	mux.HandleFunc("POST /api/treasury/refresh", s.write(s.postCheck))
