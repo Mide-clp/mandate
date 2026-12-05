@@ -495,6 +495,15 @@ func holder(kind string) string {
 	return "the treasury"
 }
 
+// yours names the holder to its reader: a team reads about its own
+// treasury, a wallet anyone may have entered is "this wallet".
+func yours(kind string) string {
+	if kind == KindWallet {
+		return "this wallet"
+	}
+	return "your treasury"
+}
+
 func capFirst(s string) string {
 	if s == "" {
 		return s

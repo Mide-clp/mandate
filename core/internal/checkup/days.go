@@ -177,7 +177,7 @@ func (b *builder) oneDay(ctx context.Context, nd namedDay, d *MarketDay) {
 		fall = lost / total * 100
 	}
 	where := holder(g.found.Kind)
-	your := strings.Replace(where, "the ", "your ", 1)
+	your := yours(g.found.Kind)
 	afterID, err := b.s.Store.AddDerived(ctx, b.sc, store.Derived{Name: "day_after", Label: fmt.Sprintf("The %s after %s", strings.TrimPrefix(where, "the "), nd.date),
 		Subject: g.found.Vault, SubjectLabel: capFirst(strings.TrimPrefix(where, "the ")), Unit: "usd", Value: &after,
 		Formula: "each token's value at the check-up × (1 + how far it fell that day); tokens with no price that day keep their value",

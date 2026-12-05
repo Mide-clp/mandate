@@ -818,7 +818,7 @@ func (b *builder) money() error {
 			}
 		}
 		suggest := fmt.Sprintf("Mandate suggests keeping any one token at %s or less.", mo.Limit.Display)
-		your := strings.Replace(where, "the ", "your ", 1)
+		your := yours(g.found.Kind)
 		if l := mo.Largest; l == nil && lgUnknown != "" {
 			// Never "everything is in stablecoins" when the share could not be worked out.
 			mo.Grade, mo.Line, mo.Say = GradeUnknown, "Mandate could not work out how much of "+your+" is in one token.", lgUnknown+" "+suggest
