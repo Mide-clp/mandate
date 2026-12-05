@@ -106,6 +106,14 @@ type Row struct {
 	// BrokenID is the first broken condition's id, for its page and the
 	// prepared sale (/coin/{mint}/broken/{id}); nil when none is broken.
 	BrokenID *int64 `json:"broken_condition_id"`
+	// Research is the coin's id in the research engine, once it is there
+	// (its full research is /research/coin/{subject_id}).
+	Research *RowResearch `json:"research,omitempty"`
+}
+
+// RowResearch is a holding's id in the research engine.
+type RowResearch struct {
+	SubjectID string `json:"subject_id"`
 }
 
 // Change is one thing that changed since the last visit.
@@ -184,7 +192,10 @@ type Service struct {
 	// (an error wrapping notes.ErrDayLimit is a day's limit). Nil: the page
 	// never starts a note.
 	StartNote func(ctx context.Context, t notes.Token) error
-	Now       func() time.Time
+	// Subject is a coin's id in the research engine, "" when it is not
+	// there. Nil: no row carries one.
+	Subject func(ctx context.Context, mint string) string
+	Now     func() time.Time
 }
 
 func (s *Service) now() time.Time {
@@ -311,6 +322,11 @@ func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.H
 			continue
 		}
 		row.State = RowNone
+		if s.Subject != nil {
+			if id := s.Subject(ctx, h.Mint); id != "" {
+				row.Research = &RowResearch{SubjectID: id}
+			}
+		}
 		if _, err := s.Notes.DB.Writing(ctx, h.Mint); err == nil {
 			row.State = RowWriting
 		} else if !errors.Is(err, notes.ErrNotFound) {

@@ -16,6 +16,10 @@ import (
 // A part the engine's report does not hold is left empty, and the page
 // leaves its section out; nothing is filled in.
 type Report struct {
+	// SubjectID is the coin's id in the engine; BundleID is its newest deep
+	// dive's, empty before the first.
+	SubjectID string
+	BundleID  string
 	// Researching is true while a deep dive on the coin is queued or running.
 	Researching bool
 	// Ways are the report's three cases (bear, base, bull) as outcomes
@@ -30,6 +34,12 @@ type Report struct {
 	Dive *Dive
 	// Asks are the questions asked about the coin, newest first.
 	Asks []Ask
+}
+
+// IDs are a coin's ids in the engine, for the links to its full research.
+type IDs struct {
+	SubjectID string `json:"subject_id"`
+	BundleID  string `json:"bundle_id,omitempty"`
 }
 
 // Way is one way the call's period could go.
@@ -175,7 +185,21 @@ func (s *Seam) read(ctx context.Context, mint, sym string) (Report, bool, error)
 		}
 		return out, false, err
 	}
+	out.SubjectID = subject
 	out.Researching = p.Open != nil
+	var dives []struct {
+		ID       string `json:"id"`
+		ReportID string `json:"report_id"`
+	}
+	if err := s.call(ctx, readTimeout, http.MethodGet, "/api/bundles?subject_id="+subject, nil, &dives, http.StatusOK); err == nil && len(dives) > 0 {
+		out.BundleID = dives[0].ID // newest first
+		for _, d := range dives {
+			if p.LastReportID != "" && d.ReportID == p.LastReportID {
+				out.BundleID = d.ID // the deep dive the page's report came from
+				break
+			}
+		}
+	}
 	if p.LastReportID != "" {
 		if err := s.readReport(ctx, p.LastReportID, sym, &out); err != nil {
 			return out, false, err

@@ -82,6 +82,8 @@ func visitorUse(r *http.Request) string {
 		return useNote
 	case r.Method == http.MethodPost && strings.HasPrefix(p, "/api/coin/") && strings.HasSuffix(p, "/asks"):
 		return useAsk
+	case r.Method == http.MethodPost && strings.HasPrefix(p, "/api/research/subjects/") && strings.HasSuffix(p, "/asks"):
+		return useAsk
 	case r.Method != http.MethodGet && r.Method != http.MethodHead:
 		return useWrite
 	}

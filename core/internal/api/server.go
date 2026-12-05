@@ -120,6 +120,9 @@ type Server struct {
 	// Wallets serves Holdings, GET /api/wallets/{address}
 	// (internal/holdings), public and read-only; nil serves none.
 	Wallets http.Handler
+	// Research serves /api/research/, the door to the research engine
+	// (internal/research.Door); nil: research is off.
+	Research http.Handler
 	// Sales serves the prepared sale, POST /api/sales (internal/sale),
 	// public with its own fair use; nil serves none.
 	Sales http.Handler
@@ -394,6 +397,9 @@ func (s *Server) Handler() http.Handler {
 	}
 	if s.Wallets != nil {
 		top.Handle("/api/wallets/", s.Wallets)
+	}
+	if s.Research != nil {
+		top.Handle("/api/research/", s.Research)
 	}
 	if s.Sales != nil {
 		top.Handle("/api/sales", s.Sales)

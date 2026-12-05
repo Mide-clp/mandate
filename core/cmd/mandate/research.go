@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"log"
+	"net/http"
+	"net/url"
 	"strconv"
 	"sync"
 
@@ -53,4 +55,43 @@ func useResearch(pool *pgxpool.Pool) *research.Seam {
 		}
 	})
 	return researchSeam
+}
+
+// useResearchDoor turns on /api/research/ (research.Door): the research
+// pages read the engine through it. A coin's research is open to anyone
+// inside the visitor limits; a signed-in wallet may ask about a coin
+// Mandate sent, inside its share of questions; everything else is for the
+// admin wallets (MANDATE_ADMIN_WALLETS). The engine itself is never
+// reachable from outside.
+func useResearchDoor(srv *api.Server, pool *pgxpool.Pool) {
+	rs := useResearch(pool)
+	if rs == nil {
+		return
+	}
+	d := &research.Door{Seam: rs,
+		Who: func(r *http.Request) research.Who {
+			if srv.Guard == nil {
+				return research.Who{}
+			}
+			id, ok := srv.Guard.Identify(r)
+			if !ok {
+				return research.Who{}
+			}
+			return research.Who{Signed: id.Subject, Admin: id.IsAdmin()}
+		},
+		// a write names Mandate's own page as its origin, or none
+		SameOrigin: func(r *http.Request) bool {
+			o := r.Header.Get("Origin")
+			if o == "" {
+				o = r.Header.Get("Referer")
+			}
+			if o == "" {
+				return true
+			}
+			if u, err := url.Parse(o); err == nil && u.Host == r.Host {
+				return true
+			}
+			return srv.Guard != nil && srv.Guard.OriginAllowed(r)
+		}}
+	srv.Research = d.Handler()
 }

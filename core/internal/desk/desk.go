@@ -291,6 +291,10 @@ type Coin struct {
 	Dive          *research.Dive  `json:"dive,omitempty"`
 	Asks          *[]research.Ask `json:"asks,omitempty"` // [] once the engine's list is read
 	Researching   bool            `json:"researching,omitempty"`
+	// Research is the coin's ids in the research engine, once it is there:
+	// its full research is /research/coin/{subject_id}, its newest deep
+	// dive /research/deep-dive/{bundle_id}.
+	Research *research.IDs `json:"research,omitempty"`
 }
 
 // Research is the research engine as the coin page sees it
@@ -475,6 +479,9 @@ func (s *Service) research(ctx context.Context, out *Coin, sym string) {
 		return
 	}
 	out.Researching, out.Ways, out.Risks, out.OpenQuestions, out.Dive = r.Researching, r.Ways, r.Risks, r.OpenQuestions, r.Dive
+	if r.SubjectID != "" {
+		out.Research = &research.IDs{SubjectID: r.SubjectID, BundleID: r.BundleID}
+	}
 	if r.Asks != nil {
 		a := r.Asks
 		out.Asks = &a

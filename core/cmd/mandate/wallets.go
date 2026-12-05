@@ -60,6 +60,12 @@ func useWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 	// notes, a few at a time, inside the notes' limits and the visitor's share.
 	ns, _ := notesService(st, pool)
 	svc.StartNote = startNote(ns, true)
+	if rs := useResearch(pool); rs != nil {
+		svc.Subject = func(ctx context.Context, mint string) string {
+			id, _, _, _ := rs.Added(ctx, mint)
+			return id
+		}
+	}
 	srv.Wallets = svc.Handler()
 }
 
