@@ -92,7 +92,8 @@ func read(r *http.Request, v any) error {
 func (s *Service) Internal(mux *http.ServeMux) {
 	mux.HandleFunc("POST /internal/notes/claim", func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
-		if s.Killed != nil && s.Killed(ctx) {
+		if s.Thesis != nil || (s.Killed != nil && s.Killed(ctx)) {
+			// with the thesis pipeline on, notes get their words from it
 			w.WriteHeader(http.StatusNoContent)
 			return
 		}

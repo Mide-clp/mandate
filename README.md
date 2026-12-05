@@ -92,6 +92,20 @@ The tables below say which parts existed before 1 December 2026 and were moved a
 | How it works, with its drawing | The Guide (its opening drawing is new) |
 | The app frame, sign-in and help marks | The platform shell, in Mandate's own design |
 
+The thesis engine is being carried file by file (code only; no stored rows, caches or articles). Each file names its source in its first line. Carried so far:
+
+| Mandate file | Harness file | What changed |
+| --- | --- | --- |
+| `worker/mandate_worker/facts/pack.py` | `worker/worker/facts/pack.py` | Crypto path only; CoinGecko profile, community, developer and onchain pool and holder facts replace CoinMarketCap; past theses read from the core |
+| `worker/mandate_worker/facts/registry.py` | `worker/worker/facts/registry.py` | Crypto metrics only (32); CoinGecko replaces CoinMarketCap; new holder, pool and community metrics |
+| `worker/mandate_worker/facts/sources.py` | `worker/worker/facts/sources.py` | CoinGecko read through the core, on the notes' daily CoinGecko ceiling, every answer stored; DefiLlama, fear and greed, GitHub kept |
+| `worker/mandate_worker/facts/corpus.py`, `rss.py` | same names | Google News and crypto RSS feeds only, fetched live |
+| `worker/mandate_worker/facts/hash.py`, `identity.py`, `labels.py`, `series.py`, `cache.py`, `resolver_known.py`, `llm.py` | same names | Crypto fields only; cache under Mandate's work folder |
+| `worker/mandate_worker/facts/book.py` | `worker/worker/facts/book.py` | No portfolio: the coins being researched, by mint |
+| `worker/mandate_worker/thesis/__init__.py` | `worker/worker/thesis/__init__.py` | Jobs claimed from the core and closed over its internal routes |
+| `worker/mandate_worker/thesis/llm.py` | `worker/worker/thesis/llm.py` | Mandate's model list and caller; a cost row per call on the notes' daily AI limit |
+| `core/internal/thesis/`, `core/migrations/0031_thesis.sql` | `worker/worker/thesis/store.py` | Storage moved to the core: the job queue, packs, theses, conditions, checks and reviews |
+
 Also carried as plumbing: the Solana transaction codec and inspector, the HTTP client that keeps every answer, the agent loop, supervised loops and the design token build.
 
 ### New for the hackathon

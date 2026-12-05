@@ -48,6 +48,9 @@ type Service struct {
 	Chain    Chain
 	Market   Market
 	Reader   Reader           // nil until the M2 readers are wired: no note is queued
+	// Thesis, when set, writes the notes: Ask queues the coin's fact pack
+	// and the thesis pipeline gives the note its words (thesis.go).
+	Thesis ThesisQueue
 	Measures func() []Measure // the closed M2 list
 	Stables  []string
 	// OwnersPerDay is how many wallets whose owner signed in (owners.go)
@@ -96,7 +99,7 @@ func (s *Service) BudgetLeft(ctx context.Context) float64 {
 
 // canQueue says whether another note may be queued now, and why not.
 func (s *Service) canQueue(ctx context.Context) (bool, string) {
-	if s.Reader == nil {
+	if s.Reader == nil && s.Thesis == nil {
 		return false, "the measure readers are not wired yet; no note is written"
 	}
 	if s.Ready != nil {
@@ -288,13 +291,25 @@ func (s *Service) Ask(ctx context.Context, t Token, walletHash, walletShort stri
 			price = m.PriceUSD
 		}
 	}
-	ids, err := s.gather(ctx, t, price)
+	var ids []int64
+	var err error
+	if s.Thesis != nil {
+		ids, err = s.prices(ctx, t, price)
+	} else {
+		ids, err = s.gather(ctx, t, price)
+	}
 	if err != nil {
 		return 0, err
 	}
 	id, ok, err := s.DB.Queue(ctx, t, walletHash, walletShort, ids)
 	if err != nil || !ok {
 		return 0, err
+	}
+	if s.Thesis != nil {
+		if err := s.Thesis.QueueFactPack(ctx, id, t); err != nil {
+			_ = s.DB.Fail(ctx, id, "failed", "The coin's facts could not be queued.", nil, "")
+			return 0, err
+		}
 	}
 	log.Printf("notes: note %d for %s started", id, orStr(t.Symbol, ShortAddress(t.Mint)))
 	return id, nil
@@ -348,8 +363,17 @@ func (s *Service) gather(ctx context.Context, t Token, price *cg.Draft) ([]int64
 		}
 		ids = append(ids, got.ID)
 	}
-	// the call's starting prices: the token's and its benchmark's (SOL's,
-	// or BTC's for SOL itself)
+	more, err := s.prices(ctx, t, price)
+	if err != nil {
+		return nil, err
+	}
+	return append(ids, more...), nil
+}
+
+// prices stores the call's starting prices as facts: the token's and its
+// benchmark's (SOL's, or BTC's for SOL itself).
+func (s *Service) prices(ctx context.Context, t Token, price *cg.Draft) ([]int64, error) {
+	var ids []int64
 	if price != nil {
 		got, err := s.DB.AddFact(ctx, t.Mint, factFromDraft(*price, "price_usd"))
 		if err != nil {
