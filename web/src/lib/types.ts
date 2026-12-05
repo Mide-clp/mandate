@@ -93,6 +93,9 @@ export type Policy = {
   last_check: { at: string; id: number; status: string; trigger: string } | null;
   lifecycle: Lifecycle | null;
   lines: Line[];
+  /** The hourly check is paused for this team. */
+  watch_paused?: boolean;
+  vault_total_usd?: number | null;
 };
 
 export type LineDetail = {

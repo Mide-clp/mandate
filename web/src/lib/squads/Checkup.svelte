@@ -1,0 +1,238 @@
+<!-- The check-up of one address, read from Solana: the headline counts the parts, then four parts as ruled rows, each
+     with its grade, one paragraph, what to change where there is something, and its numbers at right. While it is
+     being read each part says so. Then "Keep it checked". The verdict, the grades and every sentence are the core's. -->
+<script lang="ts">
+  import { app } from '$lib/state/app.svelte';
+  import { ApiError, NOT_READING, READS, fixShown, follow, fv, looksLikeAddress, retryPart, startCheckup, type CheckupView, type Part } from '$lib/checkup';
+  import { every, short } from '$lib/format';
+  import { FIXED, gradeSt, keepCheckup, keptCheckup } from './team';
+  import Icon from '$lib/kit/Icon.svelte';
+  import Mark from '$lib/kit/Mark.svelte';
+  import Foot from '$lib/kit/Foot.svelte';
+
+  let { address }: { address: string } = $props();
+
+  type Err = { kind: 'failed' | 'notfound' | 'limit' | 'badinput' | 'unavailable'; line: string; sub: string };
+  let cu = $state<CheckupView | null>(null);
+  let startErr = $state<Err | null>(null);
+  let busy = $state('');
+  let said = $state('');
+  let stop: (() => void) | undefined;
+
+  function toErr(e: unknown): Err {
+    if (e instanceof ApiError && e.status === 429) {
+      const [first, ...rest] = e.sentence.split(/(?<=\.)\s+/);
+      return { kind: 'limit', line: first, sub: rest.join(' ') };
+    }
+    if (e instanceof ApiError && e.code === 'unavailable') return { kind: 'unavailable', line: NOT_READING.line, sub: NOT_READING.sub };
+    if (e instanceof ApiError && e.code === 'bad_address') return { kind: 'badinput', line: 'This is not a Solana address.', sub: e.sentence };
+    return { kind: 'failed', line: 'Mandate could not check this address just now.', sub: 'Nothing was saved. Try again in a minute.' };
+  }
+  function watch(id: string, missing?: () => void) {
+    stop?.();
+    stop = follow(id, (v) => (cu = v), (e) => {
+      if (missing && e instanceof ApiError && (e.status === 404 || e.code === 'no_checkup')) return missing();
+      startErr = toErr(e);
+    });
+  }
+  function begin(a: string) {
+    startCheckup(a).then((r) => {
+      if (a !== address) return;
+      keepCheckup(a, r.id);
+      watch(r.id);
+    }, (e) => a === address && (startErr = toErr(e)));
+  }
+  $effect(() => {
+    const a = address;
+    cu = null;
+    startErr = null;
+    said = '';
+    if (!looksLikeAddress(a)) {
+      startErr = { kind: 'badinput', line: 'This is not a Solana address.', sub: 'A Solana address is 32 to 44 letters and numbers. Check it was copied whole.' };
+      return;
+    }
+    const id = keptCheckup(a);
+    if (id) watch(id, () => (keepCheckup(a, null), begin(a)));
+    else begin(a);
+    return () => stop?.();
+  });
+
+  const rep = $derived(cu?.report ?? null);
+  const ready = $derived(cu?.status === 'ready' && !!rep);
+  const err = $derived<Err | null>(
+    startErr ??
+      (cu?.status === 'could_not_finish'
+        ? cu.error === 'notfound'
+          ? { kind: 'notfound', line: 'There is nothing to check at this address.', sub: cu.sentence || 'It is not a Squads, and it has no tokens Mandate has a price for.' }
+          : { kind: 'failed', line: 'Mandate could not check this address just now.', sub: cu.sentence || 'Nothing was saved. Try again in a minute.' }
+        : null)
+  );
+  const wallet = $derived(rep ? rep.kind === 'wallet' : cu?.kind === 'wallet');
+  const what = $derived(wallet ? 'wallet' : 'Squads');
+  const squads = $derived(rep?.multisig ?? address);
+  const reads = $derived(cu?.reads?.length ? cu.reads : READS);
+  const now = $derived(reads.find((r) => r.state === 'now') ?? null);
+  // the page has no figure that opens its source, so the core's closing line about selecting one is not shown
+  const sub = $derived((rep?.verdict.sub ?? '').replace(/\s*Select any number to see its source\.?/, ''));
+  const PARTS: { id: Part['id']; name: string }[] = [
+    { id: 'signing', name: 'Who must sign' },
+    { id: 'money', name: 'Money' },
+    { id: 'runway', name: 'Runway' },
+    { id: 'days', name: 'On a bad market day' }
+  ];
+  const part = (id: string) => (rep && (ready || rep.done?.includes(id)) ? (rep.parts.find((p) => p.id === id) ?? null) : null);
+  const MINUS = String.fromCharCode(0x2212);
+
+  /** The numbers at the right of a part, each as the core printed it. */
+  function numbers(id: string): [string, string][] {
+    if (!rep) return [];
+    const out: [string, string][] = [];
+    const add = (k: string, v: string | null | undefined) => v && out.push([k, v]);
+    if (id === 'signing') for (const r of rep.signing?.rows ?? []) add(r.what, r.here);
+    if (id === 'money') {
+      const m = rep.money;
+      add(wallet ? 'Wallet' : 'Treasury', fv(m.total));
+      if (m.largest) add('Largest token', `${m.largest.symbol}${m.largest.share ? ', ' + fv(m.largest.share) : ''}`);
+      add('In stablecoins', fv(m.stablecoins));
+    }
+    if (id === 'runway') {
+      const r = rep.runway;
+      add('Stablecoins', fv(r.stablecoins));
+      add('Spent a month', fv(r.monthly_spend));
+      add('Covers', fv(r.months));
+    }
+    if (id === 'days') for (const d of rep.market_days) add(d.date, d.lost?.value != null && /^\$/.test(fv(d.lost)) ? MINUS + fv(d.lost) : d.fall?.value != null ? MINUS + fv(d.fall) : fv(d.lost));
+    return out;
+  }
+  /** What to change, where the core says there is something. */
+  function change(id: string): string {
+    if (!rep) return '';
+    if (id === 'signing') return (rep.signing?.change ?? []).join(' ');
+    if (id === 'money' && fixShown(rep) && rep.fix.title) return /[.!?]$/.test(rep.fix.title) ? rep.fix.title : rep.fix.title + '.';
+    return '';
+  }
+
+  async function again() {
+    busy = 'all';
+    startErr = null;
+    cu = null;
+    keepCheckup(address, null);
+    try {
+      const r = await startCheckup(address);
+      keepCheckup(address, r.id);
+      watch(r.id);
+    } catch (e) {
+      startErr = toErr(e);
+    } finally {
+      busy = '';
+    }
+  }
+  async function retry(p: string) {
+    if (!cu?.id) return;
+    busy = p;
+    said = '';
+    try {
+      await retryPart(cu.id, p);
+      watch(cu.id);
+    } catch (e) {
+      said = e instanceof ApiError ? e.sentence : 'Mandate could not check this part again just now. Try again in a minute.';
+    } finally {
+      busy = '';
+    }
+  }
+</script>
+
+<svelte:head><title>{looksLikeAddress(address) ? `Check-up of ${short(address)} · Mandate` : 'Check-up · Mandate'}</title><meta name="robots" content="noindex, nofollow" /></svelte:head>
+
+{#if err}
+  <header class="ph">
+    <p class="eyebrow"><a href="/check">Squads</a> · check-up{#if looksLikeAddress(address)}{' · '}<span class="mono">{short(address)}</span>{/if}</p>
+    <h1 class="h1">{err.line}</h1>
+    <p class="lede">{err.sub}</p>
+    <p class="acts">
+      {#if err.kind === 'failed' && looksLikeAddress(address)}<button class="btn go" disabled={!!busy} onclick={again}>Check it again</button>{/if}
+      <a class="btn" href="/check">Check another address</a>
+    </p>
+  </header>
+  <Foot />
+{:else}
+  <header class="ph">
+    <p class="eyebrow"><a href="/check">Squads</a> · {rep?.kind_words ? `${rep.kind_words} check-up` : 'check-up'} · <span class="mono">{short(squads)}</span>{#if ready && rep}{' · '}read from Solana {rep.as_of_words}{/if}</p>
+    {#if ready && rep}
+      <h1 class="h1">{rep.verdict.sentence}</h1>
+      {#if sub}<p class="lede">{sub}</p>{/if}
+    {:else}
+      <h1 class="h1">Reading this {cu?.kind === 'wallet' ? 'wallet' : cu?.kind?.startsWith('squads') ? 'Squads' : 'address'} from Solana.</h1>
+      <p class="lede">{cu?.step === 'waiting' && cu.step_sentence ? cu.step_sentence : 'It takes about a minute. You can leave and come back to this page.'}</p>
+    {/if}
+  </header>
+  {#if said}<p class="err" role="status">{said}</p>{/if}
+
+  <section class="sec first">
+    <header><h2 class="h2">The check-up</h2><span class="by">{#if ready}Every number is read from Solana or CoinGecko{:else if now}{now.title}{:else}Reading{/if}</span></header>
+    {#each PARTS as P (P.id)}
+      {@const p = part(P.id)}
+      {#if p}
+        {@const kv = numbers(P.id)}
+        {@const ch = change(P.id)}
+        <div class="part">
+          <div><h3>{p.name}</h3><span class="g"><Mark st={gradeSt(p.grade)} word={p.grade_words} /></span></div>
+          <div>
+            <p class="say">{p.line}{p.say ? ' ' + p.say : ''}</p>
+            {#if ch}<p class="fix"><b>What to change.</b> {ch}</p>{/if}
+            {#if p.retry && cu?.mine}<p class="again"><button class="btn sm" disabled={!!busy} onclick={() => retry(p.id)}>Check this part again</button></p>{/if}
+          </div>
+          {#if kv.length}<dl>{#each kv as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>{:else}<span></span>{/if}
+        </div>
+      {:else}
+        <div class="part" aria-busy="true"><div><h3>{P.name}</h3><span class="g mk unknown"><Icon name="clock" />Reading</span></div><p class="muted">Not ready yet.</p><span></span></div>
+      {/if}
+    {/each}
+  </section>
+
+  {#if ready && rep}
+    <section class="sec">
+      <header><h2 class="h2">{wallet ? 'Its coins' : 'Keep it checked'}</h2></header>
+      <div class="keepit">
+        <div>
+          {#if wallet}
+            <p class="prose">This is a wallet, not a Squads. Mandate keeps rules for a Squads only. For a wallet it researches the coins in it and checks each note every day.</p>
+          {:else}
+            <p class="prose">A member of this Squads can keep the check-up as rules. Mandate then checks them {every(app.mode?.check_minutes)}, and proposes a fix in Squads when one breaks.</p>
+            <p class="fixed-line">{FIXED}</p>
+          {/if}
+        </div>
+        <span class="btns">
+          {#if !wallet}<a class="btn go" href={`/check/${encodeURIComponent(squads)}/keep`}>Check this {every(app.mode?.check_minutes)}</a>{/if}
+          <a class="btn" class:go={wallet} href={`/wallet/${encodeURIComponent(wallet ? rep.address : rep.vault || rep.address)}`}>See its coins</a>
+          <button class="btn" disabled={!!busy} onclick={again}>Check it again</button>
+        </span>
+      </div>
+    </section>
+  {/if}
+  <Foot />
+{/if}
+
+<style>
+  .acts { margin-top: 22px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .sec.first { margin-top: 28px; }
+  .part { display: grid; grid-template-columns: 220px minmax(0, 1fr) 300px; gap: 32px; padding: 22px 0; border-bottom: 1px solid var(--rule); align-items: start; }
+  .part h3 { font: 500 22px/1.2 var(--serif); }
+  .part .g { margin-top: 8px; display: block; }
+  .part .g.mk { display: flex; }
+  .part .say { font: 400 17px/1.55 var(--serif); }
+  .part .fix { font-size: 14px; color: var(--ink-2); margin-top: 8px; }
+  .part .fix b { color: var(--ink); }
+  .part .again { margin-top: 12px; }
+  .part dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; }
+  .part dt { color: var(--ink-3); }
+  .part dd { margin: 0; font-weight: 600; text-align: right; }
+  .keepit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: center; padding: 20px 0; }
+  .keepit .prose { font-size: 17px; }
+  .keepit .fixed-line { margin-top: 10px; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  @media (max-width: 860px) {
+    .part { grid-template-columns: 1fr; gap: 10px; }
+    .keepit { grid-template-columns: 1fr; gap: 16px; }
+  }
+</style>
