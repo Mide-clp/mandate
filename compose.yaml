@@ -71,6 +71,14 @@ services:
       # true only behind a proxy on this host (Caddy): each visitor's limits
       # are counted by the address the proxy forwards.
       MANDATE_TRUST_PROXY: ${MANDATE_TRUST_PROXY:-false}
+      # CoinGecko calls a day at most, by part (see .env.example)
+      MANDATE_NOTES_CG_PER_DAY: ${MANDATE_NOTES_CG_PER_DAY:-278}
+      MANDATE_CHECKUP_CG_PER_DAY: ${MANDATE_CHECKUP_CG_PER_DAY:-190}
+      MANDATE_COLLECT_CG_PER_DAY: ${MANDATE_COLLECT_CG_PER_DAY:-120}
+      MANDATE_RECORD_CG_PER_DAY: ${MANDATE_RECORD_CG_PER_DAY:-72}
+      MANDATE_COIN_CG_PER_DAY: ${MANDATE_COIN_CG_PER_DAY:-50}
+      MANDATE_WALLET_CG_PER_DAY: ${MANDATE_WALLET_CG_PER_DAY:-50}
+      MANDATE_RESOLVE_CG_PER_DAY: ${MANDATE_RESOLVE_CG_PER_DAY:-40}
       MANDATE_DOMAIN: ${MANDATE_DOMAIN:-localhost:${MANDATE_PORT:-8803}}
       MANDATE_ORIGINS: ${MANDATE_ORIGINS:-http://localhost:${MANDATE_PORT:-8803},http://127.0.0.1:${MANDATE_PORT:-8803}}
       MANDATE_PROPOSER_URL: http://proposer:7070
