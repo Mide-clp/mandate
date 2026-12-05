@@ -97,7 +97,7 @@
   const loShown = $derived(loBig.length && !loAll ? loBig : leftOut);
   /** A row's reason with its own figures only: the thresholds are said once, above the list. */
   const own = (t: string) => t.replace(/, under \$?[\d,]+/g, '').replace(/; /g, ', ');
-  const canAnyway = (o: { value_usd: number | null }) => (o.value_usd ?? 0) >= (d?.rules?.min_value ?? 10);
+  const canAnyway = (o: { anyway: boolean }) => o.anyway;
   const whole = (v: number) => '$' + v.toLocaleString('en-US');
   const coins = (k: number) => (k === 1 ? '1 coin' : `${k} coins`);
   const name = (r: { symbol: string; mint: string }) => r.symbol || short(r.mint);
@@ -163,7 +163,7 @@
               <span class="nm" role="cell">{#if o.symbol}<b>{o.symbol}</b>{#if o.name && o.name !== o.symbol}{' '}<span class="faint">{o.name}</span>{/if}{:else}<span class="mono">{short(o.mint)}</span>{/if}</span>
               <span class="num" role="cell">{o.value_usd == null ? 'No price' : o.value_usd > 0 && o.value_usd < 0.01 ? 'Under $0.01' : usd(o.value_usd)}</span>
               <span class="why" role="cell">{own(o.detail)}</span>
-              <span class="do" role="cell">{#if canAnyway(o)}{#if app.signedIn}<a href="/coin/{encodeURIComponent(o.mint)}?w=1">Research it anyway</a>{:else}<button class="lk" onclick={() => app.openSignIn()}>Sign in to research it</button>{/if}{/if}</span>
+              <span class="do" role="cell">{#if canAnyway(o)}{#if app.signedIn}<a href="/coin/{encodeURIComponent(o.mint)}?w=1&anyway=1">Research it anyway</a>{:else}<button class="lk" onclick={() => app.openSignIn()}>Sign in to research it</button>{/if}{/if}</span>
             </div>
           {/each}
         </div>

@@ -50,7 +50,7 @@
         if (first) {
           only = !desk() && r.state === 'ready';
           // a coin entered in the field or opened from a wallet starts its note at once
-          if (r.state === 'none' && page.url.searchParams.get('w') === '1') start(true);
+          if (r.state === 'none' && page.url.searchParams.get('w') === '1') start(!anyway);
           const k = Number(page.url.searchParams.get('k')), f = Number(page.url.searchParams.get('fact'));
           if (k) tick().then(() => openCond(k));
           else if (f) tick().then(() => openFact(f));
@@ -141,6 +141,8 @@
     if (rail) rail.scrollTop = 0;
   }
 
+  // a coin left out for its market is researched only when a signed-in wallet asks for it by name
+  const anyway = $derived(page.url.searchParams.get('anyway') === '1' && app.signedIn);
   let startBusy = $state(false);
   let startErr = $state('');
   async function start(quiet = false) {
@@ -148,7 +150,7 @@
     startBusy = true;
     startErr = '';
     try {
-      await api(`/api/coin/${encodeURIComponent(d.id || q)}/note`, send('POST'));
+      await api(`/api/coin/${encodeURIComponent(d.id || q)}/note${anyway ? '?anyway=1' : ''}`, send('POST'));
       clearTimeout(timer);
       load(q, false);
     } catch (e) {
