@@ -1,0 +1,626 @@
+/* Generated from platform/design/tokens/*.tokens.json by platform/design/scripts/build-tokens.mjs. Do not edit; edit the platform tokens. */
+/**
+ * Do not edit directly, this file was auto-generated.
+ */
+
+:root {
+  --color-neutral-1: oklch(0.985 0.004 95);
+  --color-neutral-2: oklch(0.965 0.005 95);
+  --color-neutral-3: oklch(0.945 0.005 95);
+  --color-neutral-4: oklch(0.925 0.005 95);
+  --color-neutral-5: oklch(0.905 0.005 95);
+  --color-neutral-6: oklch(0.880 0.005 95);
+  --color-neutral-7: oklch(0.600 0.004 95);
+  --color-neutral-8: oklch(0.520 0.004 95);
+  --color-neutral-9: oklch(0.500 0.004 95);
+  --color-neutral-10: oklch(0.440 0.004 95);
+  --color-neutral-11: oklch(0.480 0.006 95);
+  --color-neutral-12: oklch(0.170 0 0);
+  --color-mark: oklch(0.93 0.14 100);
+  --color-paper: oklch(0.985 0.004 95); /** Legacy alias; delete when unused. */
+  --color-paper-2: oklch(0.965 0.005 95); /** Legacy alias; delete when unused. */
+  --color-rule: oklch(0.880 0.005 95); /** Legacy alias; delete when unused. */
+  --color-rule-2: oklch(0.600 0.004 95); /** Legacy alias; delete when unused. */
+  --color-ink-3: oklch(0.480 0.006 95); /** Legacy alias; delete when unused. */
+  --color-ink-2: oklch(0.480 0.006 95); /** Legacy alias; delete when unused. */
+  --color-ink: oklch(0.170 0 0); /** Legacy alias; delete when unused. */
+  --color-up: oklch(0.47 0.12 152); /** Legacy alias; delete when unused. */
+  --color-down: oklch(0.49 0.16 27); /** Legacy alias; delete when unused. */
+  --color-warn: oklch(0.47 0.096 80); /** Legacy alias; delete when unused. */
+  --color-live: oklch(0.5 0.13 258); /** Legacy alias; delete when unused. */
+  --color-accent-1: oklch(0.985 0.006 258);
+  --color-accent-2: oklch(0.97 0.011 258);
+  --color-accent-3: oklch(0.95 0.019 258);
+  --color-accent-4: oklch(0.925 0.028 258);
+  --color-accent-5: oklch(0.9 0.038 258);
+  --color-accent-6: oklch(0.86 0.052 258);
+  --color-accent-7: oklch(0.6 0.095 258);
+  --color-accent-8: oklch(0.53 0.114 258);
+  --color-accent-9: oklch(0.5 0.13 258);
+  --color-accent-10: oklch(0.43 0.12 258);
+  --color-accent-11: oklch(0.44 0.12 258);
+  --color-accent-12: oklch(0.28 0.07 258);
+  --color-success-1: oklch(0.985 0.006 152);
+  --color-success-2: oklch(0.97 0.012 152);
+  --color-success-3: oklch(0.95 0.02 152);
+  --color-success-4: oklch(0.925 0.03 152);
+  --color-success-5: oklch(0.9 0.04 152);
+  --color-success-6: oklch(0.86 0.055 152);
+  --color-success-7: oklch(0.6 0.1 152);
+  --color-success-8: oklch(0.53 0.12 152);
+  --color-success-9: oklch(0.53 0.13 152);
+  --color-success-10: oklch(0.47 0.12 152);
+  --color-success-11: oklch(0.47 0.12 152);
+  --color-success-12: oklch(0.3 0.06 152);
+  --color-warning-1: oklch(0.985 0.005 80);
+  --color-warning-2: oklch(0.97 0.01 80);
+  --color-warning-3: oklch(0.95 0.016 80);
+  --color-warning-4: oklch(0.925 0.024 80);
+  --color-warning-5: oklch(0.9 0.032 80);
+  --color-warning-6: oklch(0.86 0.044 80);
+  --color-warning-7: oklch(0.6 0.08 80);
+  --color-warning-8: oklch(0.53 0.096 80);
+  --color-warning-9: oklch(0.61 0.1 80);
+  --color-warning-10: oklch(0.59 0.1 80);
+  --color-warning-11: oklch(0.47 0.096 80);
+  --color-warning-12: oklch(0.3 0.048 80);
+  --color-danger-1: oklch(0.985 0.007 27);
+  --color-danger-2: oklch(0.97 0.014 27);
+  --color-danger-3: oklch(0.95 0.024 27);
+  --color-danger-4: oklch(0.925 0.036 27);
+  --color-danger-5: oklch(0.9 0.048 27);
+  --color-danger-6: oklch(0.86 0.066 27);
+  --color-danger-7: oklch(0.6 0.12 27);
+  --color-danger-8: oklch(0.53 0.144 27);
+  --color-danger-9: oklch(0.53 0.17 27);
+  --color-danger-10: oklch(0.47 0.16 27);
+  --color-danger-11: oklch(0.49 0.16 27);
+  --color-danger-12: oklch(0.3 0.072 27);
+  --color-info-1: oklch(0.985 0.004 215);
+  --color-info-2: oklch(0.97 0.007 215);
+  --color-info-3: oklch(0.95 0.012 215);
+  --color-info-4: oklch(0.925 0.019 215);
+  --color-info-5: oklch(0.9 0.025 215);
+  --color-info-6: oklch(0.86 0.034 215);
+  --color-info-7: oklch(0.6 0.062 215);
+  --color-info-8: oklch(0.53 0.074 215);
+  --color-info-9: oklch(0.53 0.081 215);
+  --color-info-10: oklch(0.47 0.081 215);
+  --color-info-11: oklch(0.47 0.074 215);
+  --color-info-12: oklch(0.3 0.037 215);
+  --font-sans: Inter, system-ui, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --size-0: 0px;
+  --size-1: 4px;
+  --size-2: 8px;
+  --size-3: 12px;
+  --size-4: 16px;
+  --size-5: 20px;
+  --size-6: 24px;
+  --size-8: 32px;
+  --size-10: 40px;
+  --size-12: 48px;
+  --size-16: 64px;
+  --duration-fast: 80ms;
+  --duration-base: 150ms;
+  --duration-enter: 200ms;
+  --duration-exit: 150ms;
+  --duration-toast: 240ms;
+  --duration-flash: 300ms;
+  --duration-dim: 400ms;
+  --duration-loop: 1200ms;
+  --duration-spin: 800ms;
+  --duration-fill: 260ms;
+  --duration-lift: 160ms;
+  --duration-progress: 1100ms;
+  --ease-enter: cubic-bezier(0, 0, 0.38, 0.9);
+  --ease-exit: cubic-bezier(0.2, 0, 1, 0.9);
+  --ease-in-place: cubic-bezier(0.2, 0, 0.38, 0.9);
+  --ease-out: cubic-bezier(0, 0, 0.38, 0.9); /** Compile alias for older components; new code uses ease.enter. */
+  --ease-studio: cubic-bezier(0.22, 1, 0.36, 1); /** System v2: the Creative Studio fill and the arrow orb (fast out, long settle). */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); /** System v2: the tool button press release (a slight overshoot). */
+  --radius-md: 6px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  --bg-app: oklch(0.985 0.004 95);
+  --bg-subtle: oklch(0.965 0.005 95);
+  --bg-element: oklch(0.945 0.005 95);
+  --bg-element-hover: oklch(0.925 0.005 95);
+  --bg-element-active: oklch(0.905 0.005 95);
+  --bg-popover: oklch(0.985 0.004 95);
+  --bg-mark: oklch(0.93 0.14 100);
+  --bg-accent: oklch(0.95 0.019 258);
+  --bg-accent-subtle: oklch(0.97 0.011 258);
+  --bg-accent-hover: oklch(0.925 0.028 258);
+  --bg-accent-active: oklch(0.9 0.038 258);
+  --bg-success: oklch(0.95 0.02 152);
+  --bg-success-subtle: oklch(0.97 0.012 152);
+  --bg-success-hover: oklch(0.925 0.03 152);
+  --bg-success-active: oklch(0.9 0.04 152);
+  --bg-warning: oklch(0.95 0.016 80);
+  --bg-warning-subtle: oklch(0.97 0.01 80);
+  --bg-warning-hover: oklch(0.925 0.024 80);
+  --bg-warning-active: oklch(0.9 0.032 80);
+  --bg-danger: oklch(0.95 0.024 27);
+  --bg-danger-subtle: oklch(0.97 0.014 27);
+  --bg-danger-hover: oklch(0.925 0.036 27);
+  --bg-danger-active: oklch(0.9 0.048 27);
+  --bg-info: oklch(0.95 0.012 215);
+  --bg-info-subtle: oklch(0.97 0.007 215);
+  --bg-info-hover: oklch(0.925 0.019 215);
+  --bg-info-active: oklch(0.9 0.025 215);
+  --bg-page: oklch(0.985 0.004 95); /** Legacy alias of bg.app. */
+  --bg-inset: oklch(0.965 0.005 95); /** Legacy alias of bg.subtle. */
+  --border: oklch(0.600 0.004 95);
+  --border-subtle: oklch(0.880 0.005 95);
+  --border-hover: oklch(0.520 0.004 95);
+  --border-strong: oklch(0.170 0 0);
+  --border-accent: oklch(0.6 0.095 258);
+  --border-accent-subtle: oklch(0.86 0.052 258);
+  --border-accent-hover: oklch(0.53 0.114 258);
+  --border-success: oklch(0.6 0.1 152);
+  --border-success-subtle: oklch(0.86 0.055 152);
+  --border-success-hover: oklch(0.53 0.12 152);
+  --border-warning: oklch(0.6 0.08 80);
+  --border-warning-subtle: oklch(0.86 0.044 80);
+  --border-warning-hover: oklch(0.53 0.096 80);
+  --border-danger: oklch(0.6 0.12 27);
+  --border-danger-subtle: oklch(0.86 0.066 27);
+  --border-danger-hover: oklch(0.53 0.144 27);
+  --border-info: oklch(0.6 0.062 215);
+  --border-info-subtle: oklch(0.86 0.034 215);
+  --border-info-hover: oklch(0.53 0.074 215);
+  --solid: oklch(0.5 0.13 258);
+  --solid-hover: oklch(0.43 0.12 258);
+  --solid-contrast: oklch(0.985 0.004 95); /** Paper in both themes: text on the accent fill. */
+  --solid-neutral: oklch(0.500 0.004 95);
+  --solid-neutral-hover: oklch(0.440 0.004 95);
+  --solid-accent: oklch(0.5 0.13 258);
+  --solid-accent-hover: oklch(0.43 0.12 258);
+  --solid-accent-contrast: oklch(0.985 0.004 95);
+  --solid-success: oklch(0.53 0.13 152);
+  --solid-success-hover: oklch(0.47 0.12 152);
+  --solid-success-contrast: oklch(0.985 0.004 95);
+  --solid-warning: oklch(0.61 0.1 80);
+  --solid-warning-hover: oklch(0.59 0.1 80);
+  --solid-warning-contrast: oklch(0.170 0 0); /** Paper ink on amber in paper; the night file swaps it to paper. */
+  --solid-danger: oklch(0.53 0.17 27);
+  --solid-danger-hover: oklch(0.47 0.16 27);
+  --solid-danger-contrast: oklch(0.985 0.004 95);
+  --solid-info: oklch(0.53 0.081 215);
+  --solid-info-hover: oklch(0.47 0.081 215);
+  --solid-info-contrast: oklch(0.985 0.004 95);
+  --fg: oklch(0.170 0 0);
+  --fg-muted: oklch(0.480 0.006 95);
+  --fg-on-solid: oklch(0.985 0.004 95);
+  --fg-accent: oklch(0.44 0.12 258);
+  --fg-accent-strong: oklch(0.28 0.07 258);
+  --fg-success: oklch(0.47 0.12 152);
+  --fg-success-strong: oklch(0.3 0.06 152);
+  --fg-warning: oklch(0.47 0.096 80);
+  --fg-warning-strong: oklch(0.3 0.048 80);
+  --fg-danger: oklch(0.49 0.16 27);
+  --fg-danger-strong: oklch(0.3 0.072 27);
+  --fg-info: oklch(0.47 0.074 215);
+  --fg-info-strong: oklch(0.3 0.037 215);
+  --fg-primary: oklch(0.170 0 0); /** Legacy alias of fg. */
+  --fg-secondary: oklch(0.480 0.006 95); /** Legacy alias; there is no tertiary text colour, so secondary is muted. */
+  --ring: oklch(0.170 0 0);
+  --ring-contrast: oklch(0.985 0.004 95);
+  --chart-1: oklch(0.53 0.13 152);
+  --chart-2: oklch(0.61 0.1 80);
+  --chart-3: oklch(0.53 0.17 27);
+  --chart-4: oklch(0.53 0.081 215);
+  --chart-5: oklch(0.5 0.13 258);
+  --line-hair: oklch(0.880 0.005 95); /** Legacy alias of border.subtle. */
+  --line-rule: oklch(0.170 0 0); /** Legacy alias of border.strong. */
+  --line-soft: oklch(0.600 0.004 95); /** Legacy alias of border. */
+  --status-up: oklch(0.47 0.12 152); /** Legacy alias of fg.success. */
+  --status-down: oklch(0.49 0.16 27); /** Legacy alias of fg.danger. */
+  --status-warn: oklch(0.47 0.096 80); /** Legacy alias of fg.warning. */
+  --status-live: oklch(0.5 0.13 258); /** Legacy alias of solid (the accent). */
+  --shadow-ambient: 0 4px 16px oklch(0.17 0 0 / 0.08); /** The one shadow in paper; none in night. */
+  --text-h1: 24px;
+  --text-h1-lh: 32px;
+  --text-h2: 18px;
+  --text-h2-lh: 24px;
+  --text-body: 14px;
+  --text-body-lh: 20px;
+  --text-secondary: 13px;
+  --text-secondary-lh: 18px;
+  --text-label: 12px;
+  --text-label-lh: 16px;
+  --text-micro: 11px;
+  --text-micro-lh: 16px;
+  --text-display: 64px; /** Display figure: the lede count (editorial tier, operator decision 11 Oct 2026). */
+  --text-display-lh: 56px;
+  --text-display-hand: 44px; /** Display figure under 1024 px. */
+  --text-display-hand-lh: 40px;
+  --text-hero: 96px; /** Home hero headline (Mainframe-style front page, operator 11 Oct 2026). */
+  --text-hero-lh: 88px;
+  --text-hero-hand: 48px; /** Hero headline under 1024 px. */
+  --text-hero-hand-lh: 48px;
+  --tracking-h1: -0.02em;
+  --tracking-h2: -0.01em;
+  --tracking-label: 0.06em;
+  --tracking-display: -0.04em;
+  --tracking-hero: -0.045em;
+  --space-gutter: 16px;
+  --space-gutter-desk: 24px;
+  --space-section: 24px;
+  --space-inset: 24px;
+  --space-nav: 12px;
+  --space-cell: 16px;
+  --space-row: 8px;
+  --space-page: 32px;
+  --layout-topbar: 48px;
+  --layout-sidebar: 240px;
+  --layout-rail: 48px;
+  --layout-inspector: 400px;
+  --layout-inspector-wide: 440px;
+  --layout-tabbar: 56px;
+  --layout-killbar: 56px;
+  --layout-content-max: 1408px;
+  --layout-aside: 320px;
+  --layout-tree: 360px;
+  --layout-prose: 680px;
+  --layout-empty: 304px;
+  --row-data: 32px;
+  --row-action: 40px;
+  --row-decision: 48px; /** Home decision row: name over a one-line reason (operator decision 11 Oct 2026). */
+  --row-digest: 28px;
+  --row-tape: 32px;
+  --row-tree: 32px;
+  --row-tool: 28px;
+  --row-nav: 32px;
+  --row-tile: 80px;
+  --row-touch: 44px;
+  --motion-fast: 80ms;
+  --motion-base: 150ms;
+  --motion-enter: 200ms;
+  --motion-exit: 150ms;
+  --motion-toast: 240ms;
+  --motion-flash: 300ms;
+  --motion-dim: 400ms;
+  --motion-loop: 1200ms;
+  --motion-spin: 800ms;
+  --motion-fill: 260ms; /** System v2: a pill's fill grows from the left. */
+  --motion-lift: 160ms; /** System v2: card lift, tool lift, row bar. */
+  --motion-progress: 1100ms; /** System v2: the pending line's sweep. */
+  --layer-hover: 0.08;
+  --layer-focus: 0.1;
+  --layer-pressed: 0.1;
+  --layer-selected: 0.12;
+  --layer-selected-active: 0.2;
+  --z-content: 0;
+  --z-inspector: 10;
+  --z-sidebar: 20;
+  --z-bar: 30;
+  --z-dialog: 40;
+  --z-popover: 50;
+  --z-tooltip: 60;
+  --z-toast: 60;
+  --effect-rgb-a: oklch(0.62 0.25 0 / 0.55); /** Signal lost: the red half of the chromatic split on stale figures (component-effects-studio). */
+  --effect-rgb-b: oklch(0.72 0.14 220 / 0.55); /** Signal lost: the blue half of the chromatic split. */
+  --effect-neon: oklch(0.68 0.16 258 / 0.55); /** Night only: the glow on the live dot and the cursor row first verb. */
+  --effect-on-ink-up: oklch(0.82 0.12 150); /** Up figure on the ink band (ticker, inverted sections). */
+  --effect-on-ink-down: oklch(0.78 0.13 25); /** Down figure on the ink band. */
+  --lozenge-bg-queued: oklch(0.985 0.004 95);
+  --lozenge-bg-cancelled: oklch(0.985 0.004 95);
+  --lozenge-bg-dropped: oklch(0.985 0.004 95);
+  --lozenge-bg-log: oklch(0.985 0.004 95);
+  --lozenge-bg-running: oklch(0.95 0.012 215);
+  --lozenge-bg-info: oklch(0.95 0.012 215);
+  --lozenge-bg-done: oklch(0.95 0.02 152);
+  --lozenge-bg-waiting: oklch(0.95 0.016 80);
+  --lozenge-bg-cooldown: oklch(0.95 0.016 80);
+  --lozenge-bg-failed: oklch(0.95 0.024 27);
+  --lozenge-bg-vetoed: oklch(0.95 0.024 27);
+  --lozenge-fg-queued: oklch(0.480 0.006 95);
+  --lozenge-fg-cancelled: oklch(0.480 0.006 95);
+  --lozenge-fg-dropped: oklch(0.480 0.006 95);
+  --lozenge-fg-log: oklch(0.480 0.006 95);
+  --lozenge-fg-running: oklch(0.47 0.074 215);
+  --lozenge-fg-info: oklch(0.47 0.074 215);
+  --lozenge-fg-done: oklch(0.47 0.12 152);
+  --lozenge-fg-waiting: oklch(0.47 0.096 80);
+  --lozenge-fg-cooldown: oklch(0.47 0.096 80);
+  --lozenge-fg-failed: oklch(0.49 0.16 27);
+  --lozenge-fg-vetoed: oklch(0.49 0.16 27);
+  --banner-bg-stale: oklch(0.97 0.01 80);
+  --banner-bg-paused: oklch(0.97 0.007 215);
+  --banner-bg-down: oklch(0.97 0.014 27);
+  --banner-rule-stale: oklch(0.86 0.044 80);
+  --banner-rule-paused: oklch(0.86 0.034 215);
+  --banner-rule-down: oklch(0.86 0.066 27);
+  --tape-rule-unread: oklch(0.5 0.13 258);
+  --tape-fg-read: oklch(0.480 0.006 95);
+  --tile-fg-unknown: oklch(0.480 0.006 95);
+  --budget-fill-pace: oklch(0.53 0.13 152);
+  --budget-fill-near: oklch(0.61 0.1 80);
+  --budget-fill-over: oklch(0.53 0.17 27);
+  --budget-track: oklch(0.965 0.005 95);
+  --budget-queued: oklch(0.600 0.004 95); /** Outline colour of the transparent queued segment. */
+  --availability-ok: oklch(0.53 0.13 152);
+  --availability-degraded: oklch(0.61 0.1 80);
+  --availability-down: oklch(0.53 0.17 27);
+  --availability-none: oklch(0.500 0.004 95);
+  --tooltip-bg: oklch(0.170 0 0);
+  --tooltip-fg: oklch(0.985 0.004 95);
+  --tooltip-fg-muted: oklch(0.945 0.005 95);
+  --sidebar-bar-current: oklch(0.170 0 0);
+  --sidebar-count-bg: oklch(0.53 0.17 27);
+  --sidebar-count-fg: oklch(0.985 0.004 95);
+  --favicon-ink: oklch(0.170 0 0);
+  --favicon-paper: oklch(0.985 0.004 95);
+  --favicon-accent: oklch(0.5 0.13 258);
+  --favicon-danger: oklch(0.53 0.17 27);
+  --btn-border: oklch(0.600 0.004 95); /** The hairline of a pill at rest: 3:1 on paper and night. */
+  --btn-border-quiet: oklch(0.880 0.005 95); /** Unavailable and ghost-on-hover hairline. */
+  --btn-neutral-fill: oklch(0.170 0 0); /** Mainframe: the white pill fills with ink. */
+  --btn-neutral-fill-fg: oklch(0.985 0.004 95);
+  --btn-primary-bg: oklch(0.5 0.13 258); /** Ink blue at rest: the one action per view. */
+  --btn-primary-fg: oklch(0.985 0.004 95);
+  --btn-primary-fill: oklch(0.170 0 0); /** Ink blue deepens to ink on hover. */
+  --btn-primary-fill-fg: oklch(0.985 0.004 95);
+  --btn-danger-fill: oklch(0.53 0.17 27); /** Editorial red fills a destructive pill only while the pointer or focus is on it. */
+  --btn-danger-fill-fg: oklch(0.985 0.004 95);
+  --btn-danger-solid-fill: oklch(0.47 0.16 27);
+  --btn-danger-solid-fill-fg: oklch(0.985 0.004 95);
+  --btn-ghost-fill: oklch(0.925 0.005 95); /** Row verbs: a paper-grey fill, the label keeps its colour. */
+  --btn-ghost-fill-fg: oklch(0.170 0 0);
+  --tool-border: oklch(0.880 0.005 95);
+  --tool-border-hover: oklch(0.520 0.004 95);
+  --tool-on-bg: oklch(0.170 0 0); /** On state: filled ink. */
+  --tool-on-fg: oklch(0.985 0.004 95);
+  --link-hover: oklch(0.49 0.16 27); /** Newsprint: the underline draws in editorial red on hover and focus. */
+  --card-shadow: oklch(0.170 0 0); /** Newsprint hard offset shadow under a lifted card. */
+  --hover-bar: oklch(0.170 0 0); /** The 2 px ink bar that draws down a hovered row's left edge. */
+  --kind-gate: #0a0a0a;
+  --kind-scout: #2a86b8;
+  --kind-project: #0072b2;
+  --kind-social: #a85a86;
+  --kind-narrative: #a86f00;
+  --kind-onchain: #007a58;
+  --kind-contrarian: #c25400;
+  --kind-synthesis: #8f8400;
+  --illo-ink: oklch(0.3 0.03 265);
+  --illo-paper: oklch(0.995 0.003 95);
+  --illo-ground: oklch(0.95 0.014 85);
+  --illo-floor: oklch(0.905 0.022 80);
+  --illo-light: oklch(0.985 0.022 95);
+  --illo-shadow: oklch(0.36 0.05 275);
+  --illo-label: oklch(0.3 0.03 265);
+  --illo-sand-1: oklch(0.94 0.05 88);
+  --illo-sand-2: oklch(0.83 0.11 80);
+  --illo-sand-3: oklch(0.67 0.11 62);
+  --illo-sage-1: oklch(0.92 0.04 155);
+  --illo-sage-2: oklch(0.74 0.075 160);
+  --illo-sage-3: oklch(0.55 0.07 170);
+  --illo-slate-1: oklch(0.91 0.032 245);
+  --illo-slate-2: oklch(0.67 0.075 252);
+  --illo-slate-3: oklch(0.48 0.08 262);
+  --illo-plum-1: oklch(0.9 0.035 330);
+  --illo-plum-2: oklch(0.66 0.08 335);
+  --illo-plum-3: oklch(0.47 0.08 342);
+  --illo-red-1: oklch(0.9 0.045 27);
+  --illo-red-2: oklch(0.53 0.17 27);
+  --illo-red-3: oklch(0.47 0.16 27);
+  --illo-skin-1: oklch(0.87 0.045 62);
+  --illo-skin-2: oklch(0.71 0.08 55);
+  --illo-skin-3: oklch(0.5 0.07 45);
+}
+
+/**
+ * Do not edit directly, this file was auto-generated.
+ */
+
+:root[data-theme="night"] {
+  --bg-app: oklch(0.180 0.005 260);
+  --bg-subtle: oklch(0.210 0.005 260);
+  --bg-element: oklch(0.240 0.006 260);
+  --bg-element-hover: oklch(0.270 0.006 260);
+  --bg-element-active: oklch(0.300 0.006 260);
+  --bg-popover: oklch(0.240 0.006 260);
+  --bg-mark: oklch(0.35 0.07 100);
+  --bg-accent: oklch(0.26 0.033 258);
+  --bg-accent-subtle: oklch(0.22 0.019 258);
+  --bg-accent-hover: oklch(0.29 0.043 258);
+  --bg-accent-active: oklch(0.32 0.052 258);
+  --bg-success: oklch(0.26 0.035 152);
+  --bg-success-subtle: oklch(0.22 0.02 152);
+  --bg-success-hover: oklch(0.29 0.045 152);
+  --bg-success-active: oklch(0.32 0.055 152);
+  --bg-warning: oklch(0.26 0.028 80);
+  --bg-warning-subtle: oklch(0.22 0.016 80);
+  --bg-warning-hover: oklch(0.29 0.036 80);
+  --bg-warning-active: oklch(0.32 0.044 80);
+  --bg-danger: oklch(0.26 0.042 27);
+  --bg-danger-subtle: oklch(0.22 0.024 27);
+  --bg-danger-hover: oklch(0.29 0.054 27);
+  --bg-danger-active: oklch(0.32 0.066 27);
+  --bg-info: oklch(0.26 0.022 215);
+  --bg-info-subtle: oklch(0.22 0.012 215);
+  --bg-info-hover: oklch(0.29 0.028 215);
+  --bg-info-active: oklch(0.32 0.034 215);
+  --bg-page: oklch(0.180 0.005 260); /** Legacy alias of bg.app. */
+  --bg-inset: oklch(0.210 0.005 260); /** Legacy alias of bg.subtle. */
+  --border: oklch(0.540 0.006 260);
+  --border-subtle: oklch(0.320 0.006 260);
+  --border-hover: oklch(0.600 0.006 260);
+  --border-strong: oklch(0.920 0.003 95);
+  --border-accent: oklch(0.54 0.095 258);
+  --border-accent-subtle: oklch(0.36 0.067 258);
+  --border-accent-hover: oklch(0.6 0.105 258);
+  --border-success: oklch(0.54 0.1 152);
+  --border-success-subtle: oklch(0.36 0.07 152);
+  --border-success-hover: oklch(0.6 0.11 152);
+  --border-warning: oklch(0.54 0.08 80);
+  --border-warning-subtle: oklch(0.36 0.056 80);
+  --border-warning-hover: oklch(0.6 0.088 80);
+  --border-danger: oklch(0.54 0.12 27);
+  --border-danger-subtle: oklch(0.36 0.084 27);
+  --border-danger-hover: oklch(0.6 0.132 27);
+  --border-info: oklch(0.54 0.062 215);
+  --border-info-subtle: oklch(0.36 0.043 215);
+  --border-info-hover: oklch(0.6 0.068 215);
+  --solid: oklch(0.55 0.13 258);
+  --solid-hover: oklch(0.5 0.12 258);
+  --solid-contrast: oklch(0.985 0.004 95); /** Paper in both themes: text on the accent fill. */
+  --solid-neutral: oklch(0.600 0.006 260);
+  --solid-neutral-hover: oklch(0.660 0.006 260);
+  --solid-accent: oklch(0.55 0.13 258);
+  --solid-accent-hover: oklch(0.5 0.12 258);
+  --solid-accent-contrast: oklch(0.985 0.004 95);
+  --solid-success: oklch(0.54 0.12 152);
+  --solid-success-hover: oklch(0.5 0.12 152);
+  --solid-success-contrast: oklch(0.985 0.004 95);
+  --solid-warning: oklch(0.54 0.1 80);
+  --solid-warning-hover: oklch(0.53 0.1 80);
+  --solid-warning-contrast: oklch(0.985 0.004 95);
+  --solid-danger: oklch(0.56 0.16 27);
+  --solid-danger-hover: oklch(0.52 0.15 27);
+  --solid-danger-contrast: oklch(0.985 0.004 95);
+  --solid-info: oklch(0.54 0.074 215);
+  --solid-info-hover: oklch(0.5 0.074 215);
+  --solid-info-contrast: oklch(0.985 0.004 95);
+  --fg: oklch(0.920 0.003 95);
+  --fg-muted: oklch(0.720 0.005 260);
+  --fg-on-solid: oklch(0.985 0.004 95);
+  --fg-accent: oklch(0.78 0.1 258);
+  --fg-accent-strong: oklch(0.9 0.028 258);
+  --fg-success: oklch(0.76 0.12 152);
+  --fg-success-strong: oklch(0.9 0.03 152);
+  --fg-warning: oklch(0.76 0.096 80);
+  --fg-warning-strong: oklch(0.9 0.024 80);
+  --fg-danger: oklch(0.75 0.13 27);
+  --fg-danger-strong: oklch(0.9 0.036 27);
+  --fg-info: oklch(0.76 0.074 215);
+  --fg-info-strong: oklch(0.9 0.019 215);
+  --fg-primary: oklch(0.920 0.003 95); /** Legacy alias of fg. */
+  --fg-secondary: oklch(0.720 0.005 260); /** Legacy alias; there is no tertiary text colour, so secondary is muted. */
+  --ring: oklch(0.920 0.003 95);
+  --ring-contrast: oklch(0.180 0.005 260);
+  --chart-1: oklch(0.54 0.12 152);
+  --chart-2: oklch(0.54 0.1 80);
+  --chart-3: oklch(0.56 0.16 27);
+  --chart-4: oklch(0.54 0.074 215);
+  --chart-5: oklch(0.55 0.13 258);
+  --line-hair: oklch(0.320 0.006 260); /** Legacy alias of border.subtle. */
+  --line-rule: oklch(0.920 0.003 95); /** Legacy alias of border.strong. */
+  --line-soft: oklch(0.540 0.006 260); /** Legacy alias of border. */
+  --status-up: oklch(0.76 0.12 152); /** Legacy alias of fg.success. */
+  --status-down: oklch(0.75 0.13 27); /** Legacy alias of fg.danger. */
+  --status-warn: oklch(0.76 0.096 80); /** Legacy alias of fg.warning. */
+  --status-live: oklch(0.55 0.13 258); /** Legacy alias of solid (the accent). */
+  --shadow-ambient: none;
+  --effect-rgb-a: oklch(0.62 0.25 0 / 0.55); /** Signal lost: the red half of the chromatic split on stale figures (component-effects-studio). */
+  --effect-rgb-b: oklch(0.72 0.14 220 / 0.55); /** Signal lost: the blue half of the chromatic split. */
+  --effect-neon: oklch(0.68 0.16 258 / 0.55); /** Night only: the glow on the live dot and the cursor row first verb. */
+  --effect-on-ink-up: oklch(0.45 0.12 150);
+  --effect-on-ink-down: oklch(0.48 0.15 25);
+  --lozenge-bg-queued: oklch(0.180 0.005 260);
+  --lozenge-bg-cancelled: oklch(0.180 0.005 260);
+  --lozenge-bg-dropped: oklch(0.180 0.005 260);
+  --lozenge-bg-log: oklch(0.180 0.005 260);
+  --lozenge-bg-running: oklch(0.26 0.022 215);
+  --lozenge-bg-info: oklch(0.26 0.022 215);
+  --lozenge-bg-done: oklch(0.26 0.035 152);
+  --lozenge-bg-waiting: oklch(0.26 0.028 80);
+  --lozenge-bg-cooldown: oklch(0.26 0.028 80);
+  --lozenge-bg-failed: oklch(0.26 0.042 27);
+  --lozenge-bg-vetoed: oklch(0.26 0.042 27);
+  --lozenge-fg-queued: oklch(0.720 0.005 260);
+  --lozenge-fg-cancelled: oklch(0.720 0.005 260);
+  --lozenge-fg-dropped: oklch(0.720 0.005 260);
+  --lozenge-fg-log: oklch(0.720 0.005 260);
+  --lozenge-fg-running: oklch(0.76 0.074 215);
+  --lozenge-fg-info: oklch(0.76 0.074 215);
+  --lozenge-fg-done: oklch(0.76 0.12 152);
+  --lozenge-fg-waiting: oklch(0.76 0.096 80);
+  --lozenge-fg-cooldown: oklch(0.76 0.096 80);
+  --lozenge-fg-failed: oklch(0.75 0.13 27);
+  --lozenge-fg-vetoed: oklch(0.75 0.13 27);
+  --banner-bg-stale: oklch(0.22 0.016 80);
+  --banner-bg-paused: oklch(0.22 0.012 215);
+  --banner-bg-down: oklch(0.22 0.024 27);
+  --banner-rule-stale: oklch(0.36 0.056 80);
+  --banner-rule-paused: oklch(0.36 0.043 215);
+  --banner-rule-down: oklch(0.36 0.084 27);
+  --tape-rule-unread: oklch(0.55 0.13 258);
+  --tape-fg-read: oklch(0.720 0.005 260);
+  --tile-fg-unknown: oklch(0.720 0.005 260);
+  --budget-fill-pace: oklch(0.54 0.12 152);
+  --budget-fill-near: oklch(0.54 0.1 80);
+  --budget-fill-over: oklch(0.56 0.16 27);
+  --budget-track: oklch(0.210 0.005 260);
+  --budget-queued: oklch(0.540 0.006 260); /** Outline colour of the transparent queued segment. */
+  --availability-ok: oklch(0.54 0.12 152);
+  --availability-degraded: oklch(0.54 0.1 80);
+  --availability-down: oklch(0.56 0.16 27);
+  --availability-none: oklch(0.600 0.006 260);
+  --tooltip-bg: oklch(0.270 0.006 260);
+  --tooltip-fg: oklch(0.920 0.003 95);
+  --tooltip-fg-muted: oklch(0.720 0.005 260);
+  --sidebar-bar-current: oklch(0.920 0.003 95);
+  --sidebar-count-bg: oklch(0.56 0.16 27);
+  --sidebar-count-fg: oklch(0.985 0.004 95);
+  --favicon-ink: oklch(0.920 0.003 95);
+  --favicon-paper: oklch(0.180 0.005 260);
+  --favicon-accent: oklch(0.55 0.13 258);
+  --favicon-danger: oklch(0.56 0.16 27);
+  --btn-border: oklch(0.540 0.006 260); /** The hairline of a pill at rest: 3:1 on paper and night. */
+  --btn-border-quiet: oklch(0.320 0.006 260); /** Unavailable and ghost-on-hover hairline. */
+  --btn-neutral-fill: oklch(0.920 0.003 95); /** Mainframe: the white pill fills with ink. */
+  --btn-neutral-fill-fg: oklch(0.180 0.005 260);
+  --btn-primary-bg: oklch(0.55 0.13 258); /** Ink blue at rest: the one action per view. */
+  --btn-primary-fg: oklch(0.985 0.004 95);
+  --btn-primary-fill: oklch(0.920 0.003 95); /** Ink blue deepens to ink on hover. */
+  --btn-primary-fill-fg: oklch(0.180 0.005 260);
+  --btn-danger-fill: oklch(0.56 0.16 27); /** Editorial red fills a destructive pill only while the pointer or focus is on it. */
+  --btn-danger-fill-fg: oklch(0.985 0.004 95);
+  --btn-danger-solid-fill: oklch(0.52 0.15 27);
+  --btn-danger-solid-fill-fg: oklch(0.985 0.004 95);
+  --btn-ghost-fill: oklch(0.270 0.006 260); /** Row verbs: a paper-grey fill, the label keeps its colour. */
+  --btn-ghost-fill-fg: oklch(0.920 0.003 95);
+  --tool-border: oklch(0.320 0.006 260);
+  --tool-border-hover: oklch(0.600 0.006 260);
+  --tool-on-bg: oklch(0.920 0.003 95); /** On state: filled ink. */
+  --tool-on-fg: oklch(0.180 0.005 260);
+  --link-hover: oklch(0.75 0.13 27); /** Newsprint: the underline draws in editorial red on hover and focus. */
+  --card-shadow: oklch(0.920 0.003 95); /** Newsprint hard offset shadow under a lifted card. */
+  --hover-bar: oklch(0.920 0.003 95); /** The 2 px ink bar that draws down a hovered row's left edge. */
+  --kind-gate: #ebebe8;
+  --kind-scout: #56b4e9;
+  --kind-project: #3d9ad6;
+  --kind-social: #cc79a7;
+  --kind-narrative: #e69f00;
+  --kind-onchain: #1fb48a;
+  --kind-contrarian: #e8742a;
+  --kind-synthesis: #f0e442;
+  --illo-ink: oklch(0.16 0.012 265);
+  --illo-paper: oklch(0.47 0.012 255);
+  --illo-ground: oklch(0.235 0.012 260);
+  --illo-floor: oklch(0.265 0.014 260);
+  --illo-light: oklch(0.93 0.05 90);
+  --illo-shadow: oklch(0.08 0.01 270);
+  --illo-label: oklch(0.93 0.01 95);
+  --illo-sand-1: oklch(0.8 0.08 88);
+  --illo-sand-2: oklch(0.7 0.11 78);
+  --illo-sand-3: oklch(0.53 0.1 60);
+  --illo-sage-1: oklch(0.7 0.055 155);
+  --illo-sage-2: oklch(0.58 0.07 160);
+  --illo-sage-3: oklch(0.43 0.06 172);
+  --illo-slate-1: oklch(0.66 0.05 245);
+  --illo-slate-2: oklch(0.54 0.075 252);
+  --illo-slate-3: oklch(0.39 0.07 262);
+  --illo-plum-1: oklch(0.64 0.05 330);
+  --illo-plum-2: oklch(0.52 0.075 335);
+  --illo-plum-3: oklch(0.38 0.07 342);
+  --illo-red-1: oklch(0.7 0.09 27);
+  --illo-red-2: oklch(0.56 0.16 27);
+  --illo-red-3: oklch(0.52 0.15 27);
+  --illo-skin-1: oklch(0.76 0.045 62);
+  --illo-skin-2: oklch(0.62 0.075 55);
+  --illo-skin-3: oklch(0.44 0.065 45);
+}

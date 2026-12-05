@@ -1,0 +1,6 @@
+/* Mandate's two interface faces, for the theme in mandate-theme.css. */
+@font-face { font-family: 'Schibsted Grotesk'; src: url('/research/fonts/SchibstedGrotesk-var.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'Azeret Mono'; src: url('/research/fonts/AzeretMono-var.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+/* Schibsted Grotesk's tabular figures also widen the full stop and the comma, which opens gaps inside sentences
+   ("53 . 96K"). Running text keeps proportional figures; tables and data keep the mono face, which is tabular. */
+@layer overrides { body { font-variant-numeric: lining-nums; } }

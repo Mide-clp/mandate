@@ -136,6 +136,8 @@ export type Desk = {
   /** The parts "how sure" is added from, in code. */
   sure_parts?: { label: string; points: number; max: number }[];
   dive?: { id: number | string; at: string; sources: number; claims: number; kept: number } | null;
+  /** The research engine's ids for this coin: the full research opens at /research/assets/{subject_id}. */
+  research?: { subject_id: string; bundle_id?: string | null } | null;
   asks?: Ask[];
   /** Since the note was written: points against the benchmark, and the day of 7. */
   so_far?: { points: number; day: number } | null;

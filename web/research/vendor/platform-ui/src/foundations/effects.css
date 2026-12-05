@@ -1,0 +1,84 @@
+/* Effects layer (component-effects-studio, operator decision 11 Oct 2026). Calm is the base layer; these are the
+   craft layer, each tied to data or a moment. Movement lives inside no-preference; every effect has words beside it.
+   Keyframe names are allowed by platform/ui/scripts/motion-allow/shared-effects.json. Shared by every console
+   through platform/ui (decision D23). */
+
+@layer components {
+  /* Signal: figures fed by the event stream go visibly stale while it is lost. */
+  .signal { position: relative; isolation: isolate; }
+  :root[data-stream="lost"] .signal { text-shadow: -0.6px 0 var(--effect-rgb-a), 0.6px 0 var(--effect-rgb-b); }
+  :root[data-stream="lost"] .signal::after {
+    content: ""; position: absolute; inset: -2px -4px; z-index: 2; pointer-events: none;
+    background: repeating-linear-gradient(0deg, transparent 0 2px, color-mix(in oklch, var(--fg) 9%, transparent) 2px 3px);
+  }
+
+  /* Links (Newsprint, system v2): the resting ink underline stays; a red stroke draws in over it from the left on hover
+     and focus. The stroke sits on the inline box's bottom edge, which is where the 2 px offset underline falls. */
+  :where(a.u, .link, .prose a) { position: relative; }
+  :where(a.u, .link, .prose a)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0.11em; height: 1px; background: var(--link-hover); scale: 0 1; transform-origin: left; pointer-events: none; }
+
+  /* Rows (system v2): a hovered row gets the 8 percent film and a 2 px ink bar drawn down its left margin, in the
+     gutter, so the text never moves. Put .fx-row on any list row that is not already a cursor list. */
+  .fx-row { position: relative; isolation: isolate; }
+  .fx-row::before { content: ""; position: absolute; left: calc(-1 * var(--size-3)); top: var(--size-2); bottom: var(--size-2); width: 2px; background: var(--hover-bar); scale: 1 0; pointer-events: none; }
+  .fx-row::after { content: ""; position: absolute; inset: 0 calc(-1 * var(--size-2)); z-index: -1; background: var(--fg); opacity: 0; pointer-events: none; }
+  @media (hover: hover) { .fx-row:hover::before { scale: 1 1; } .fx-row:hover::after { opacity: var(--layer-hover); } }
+  .fx-row:focus-within::before { scale: 1 1; }
+
+  /* Cards (Newsprint hard offset shadow): the card lifts up and left 2 px while its ink shadow steps 4 px out; a press
+     lands it flat. Two layers inside the card (shadow below its paper) because box-shadow may not transition. */
+  .fx-card { position: relative; isolation: isolate; background: transparent; }
+  .fx-card::before, .fx-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+  .fx-card::before { z-index: -2; background: var(--card-shadow); }
+  .fx-card::after { z-index: -1; background: var(--bg-app); box-shadow: inset 0 0 0 1px var(--border-subtle); }
+  @media (hover: hover) { .fx-card:hover { translate: -2px -2px; } .fx-card:hover::before { translate: 4px 4px; } .fx-card:hover::after { box-shadow: inset 0 0 0 1px var(--fg); } }
+  .fx-card:focus-visible { translate: -2px -2px; } .fx-card:focus-visible::before { translate: 4px 4px; }
+  .fx-card:active { translate: 0 0; } .fx-card:active::before { translate: 0 0; }
+
+  /* Tabs: an ink underline draws in from the left under a hovered tab; the selected tab keeps it at 2 px. */
+  .fx-tab { position: relative; }
+  .fx-tab::after { content: ""; position: absolute; left: var(--fx-tab-inset, 0); right: var(--fx-tab-inset, 0); bottom: 0; height: 2px; background: var(--fg); scale: 0 1; transform-origin: left; pointer-events: none; }
+  @media (hover: hover) { .fx-tab:hover::after { scale: 1 1; opacity: 0.32; } }
+  .fx-tab:is([aria-selected="true"], [aria-current="page"], [aria-pressed="true"])::after { scale: 1 1; opacity: 1; }
+
+  /* Night neon: only the live dot and the cursor row's first verb glow, nothing else. */
+  :root[data-theme="night"] .sse[data-state="connected"] .dot { box-shadow: 0 0 6px 1px var(--effect-neon); }
+  :root[data-theme="night"] .row[data-cursor="true"] .btn[data-variant="primary"] { box-shadow: 0 0 14px 0 var(--effect-neon); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-stream="lost"] .signal { animation: glitch-in 260ms steps(1, end) both; }
+  :root[data-stream="lost"] .signal::after { animation: scan-drift 1800ms linear infinite; }
+  :root[data-stream="back"] .signal { animation: resolve 220ms var(--ease-enter) both; }
+  :where(a.u, .link, .prose a)::after { transition: scale 120ms var(--ease-exit); }
+  :where(a.u, .link, .prose a):hover::after, :where(a.u, .link, .prose a):focus-visible::after { scale: 1 1; transition: scale 200ms var(--ease-enter); }
+  .fx-row::before { transition: scale var(--motion-lift) var(--ease-studio); }
+  .fx-row::after { transition: opacity var(--motion-fast) var(--ease-in-place); }
+  .fx-card, .fx-card::before { transition: translate 120ms var(--ease-exit); }
+  .fx-card:is(:hover, :focus-visible), .fx-card:is(:hover, :focus-visible)::before { transition: translate 120ms var(--ease-enter); }
+  .fx-card:active, .fx-card:active::before { transition-duration: 60ms; }
+  .fx-tab::after { transition: scale var(--motion-lift) var(--ease-studio), opacity var(--motion-fast) var(--ease-in-place); }
+
+  @keyframes glitch-in {
+    0% { translate: -2px 0; clip-path: inset(0 0 62% 0); text-shadow: -3px 0 var(--effect-rgb-a), 3px 0 var(--effect-rgb-b); }
+    18% { translate: 3px 0; clip-path: inset(40% 0 20% 0); }
+    36% { translate: -1px 0; clip-path: inset(10% 0 55% 0); text-shadow: 2px 0 var(--effect-rgb-a), -2px 0 var(--effect-rgb-b); }
+    54% { translate: 1px 0; clip-path: inset(70% 0 0 0); }
+    72% { translate: 0 0; clip-path: none; text-shadow: -1.5px 0 var(--effect-rgb-a), 1.5px 0 var(--effect-rgb-b); }
+    100% { translate: 0 0; clip-path: none; text-shadow: -0.6px 0 var(--effect-rgb-a), 0.6px 0 var(--effect-rgb-b); }
+  }
+  @keyframes scan-drift { to { background-position: 0 6px; } }
+  @keyframes resolve { from { text-shadow: -2px 0 var(--effect-rgb-a), 2px 0 var(--effect-rgb-b); filter: blur(0.6px); } to { text-shadow: none; filter: none; } }
+}
+/* Theme cross-fade: the View Transition snapshots fade over 600 ms (only while :root[data-theming] is set). */
+:root[data-theming]::view-transition-old(root), :root[data-theming]::view-transition-new(root) { animation-duration: 600ms; animation-timing-function: var(--ease-in-place); }
+/* Home desk pop-out (PopCard): the card and its panel share one view-transition-name while it morphs; the page behind
+   only cross-fades. The fallback (no View Transitions or reduced motion) never reaches these rules. */
+.pop, [data-pop-panel] .panel { view-transition-class: pop; }
+::view-transition-group(*.pop) { animation-duration: 280ms; animation-timing-function: var(--ease-studio); }
+::view-transition-old(*.pop), ::view-transition-new(*.pop) { animation-duration: 200ms; height: 100%; object-fit: cover; overflow: clip; }
+
+@media (prefers-reduced-motion: reduce) {
+  :where(a.u, .link, .prose a):hover::after, :where(a.u, .link, .prose a):focus-visible::after { scale: 1 1; }
+  .fx-card:is(:hover, :focus-visible), .fx-card:is(:hover, :focus-visible)::before { translate: none; }
+}

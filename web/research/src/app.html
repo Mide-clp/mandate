@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-theme="paper">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Mandate</title>
+    <link rel="icon" href="data:," />
+    <script>
+      // First paint: resolve the saved edition (absent means paper, "system" follows the OS) before any CSS applies, so
+      // there is one dark source, the data-theme attribute. +layout.svelte keeps it current after boot.
+      try {
+        var s = localStorage.getItem('mandate.theme');
+        var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = (s === 'system' ? dark : localStorage.getItem('m-theme') === 'night') ? 'night' : 'paper';
+      } catch (e) { document.documentElement.dataset.theme = 'paper'; }
+      // The press opening (component-effects-studio): the first Home load of a browser session, never under reduced
+      // motion. lib/motion/entrance.ts runs it once Home has its data; the timeout guarantees the page always shows.
+      try {
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var seen = sessionStorage.getItem('mandate.press') === '1';
+        if (/^\/research\/?$/.test(location.pathname) && !reduce && !seen && !/[?&]still\b/.test(location.search)) {
+          document.documentElement.classList.add('press', 'intro');
+          setTimeout(function () { document.documentElement.classList.remove('press', 'pressing', 'intro'); }, 3200);
+        }
+      } catch (e) {}
+    </script>
+    <style>
+      /* Inline because the app's CSS arrives with its JavaScript; the sheet must cover the first paint. */
+      .press-sheet { display: none; position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+      html.press .press-sheet { display: block; }
+      .press-row { display: flex; height: 50%; }
+      .press-col { flex: 1; background: #1c1c1c; }
+      html[data-theme="night"] .press-col { background: #ebe9e4; }
+      .press-title { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #f8f7f3; font: 400 11px/16px "JetBrains Mono", ui-monospace, monospace; letter-spacing: .3em; text-transform: uppercase; }
+      html[data-theme="night"] .press-title { color: #1c1c1c; }
+      .press-title b { display: block; margin-bottom: 12px; font: 500 40px/44px Inter, system-ui, sans-serif; letter-spacing: -.02em; text-transform: none; }
+      html.pressing .press-top .press-col { animation: press-up 700ms cubic-bezier(.96,-.02,.38,1.01) both; }
+      html.pressing .press-bot .press-col { animation: press-down 700ms cubic-bezier(.96,-.02,.38,1.01) both; }
+      html.pressing .press-col:nth-child(2) { animation-delay: 50ms; } html.pressing .press-col:nth-child(3) { animation-delay: 100ms; }
+      html.pressing .press-col:nth-child(4) { animation-delay: 150ms; } html.pressing .press-col:nth-child(5) { animation-delay: 200ms; }
+      html.pressing .press-title { animation: press-title 420ms cubic-bezier(.2,0,1,.9) both; }
+      @keyframes press-up { 0%, 30% { translate: 0 0; } 100% { translate: 0 -101%; } }
+      @keyframes press-down { 0%, 30% { translate: 0 0; } 100% { translate: 0 101%; } }
+      @keyframes press-title { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
+      html.intro [data-enter]:not([data-component="HomeHero"]), html.intro [data-block="tiles"] [data-tile] { opacity: 0; }
+      html.intro [data-component="HomeHero"] .head { clip-path: inset(0 -.12em 100% -.12em); }
+    </style>
+    %sveltekit.head%
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div class="press-sheet" aria-hidden="true">
+      <div class="press-row press-top"><i class="press-col"></i><i class="press-col"></i><i class="press-col"></i><i class="press-col"></i><i class="press-col"></i></div>
+      <div class="press-row press-bot"><i class="press-col"></i><i class="press-col"></i><i class="press-col"></i><i class="press-col"></i><i class="press-col"></i></div>
+      <div class="press-title"><b>The morning sheet</b><span>Going to press</span></div>
+    </div>
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

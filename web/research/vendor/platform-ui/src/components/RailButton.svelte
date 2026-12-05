@@ -1,0 +1,41 @@
+<!--
+  RailButton: one 38 px round tool on a stage's rail (interaction-feel tool rail: tools where the object is, state
+  visible). Icon only, or a short text face for a cycling tool (24h, 7d), so it carries a label and a designed tooltip
+  (the tip, or the label when the tool has no other words); aria-pressed when it toggles, the on state filled in ink.
+  The face presses to .92 under the pointer. A 44 px touch target below 1024.
+  Props: label (accessible name), tip (tooltip sentence, defaults to the label), glyph (a Glyph name) or icon (24 px
+  path d strings drawn at 1.5 px), text (the short face), pressed (undefined for a plain or cycling action), flip
+  (mirror the glyph), kbd (the key shown in the tooltip), side (tooltip side, default right), onclick.
+-->
+<script lang="ts">
+  import Glyph, { type GlyphName } from './Glyph.svelte';
+  import Tip from './tips/Tip.svelte';
+  let { label, tip, glyph, icon, text, pressed, flip = false, kbd, side = 'right', onclick }: {
+    label: string; tip?: string; glyph?: GlyphName; icon?: string[]; text?: string; pressed?: boolean; flip?: boolean; kbd?: string;
+    side?: 'right' | 'bottom' | 'top' | 'left'; onclick: () => void;
+  } = $props();
+</script>
+
+<Tip text={tip ?? label} {kbd} {side}>
+  {#snippet trigger(tp)}
+    <button {...tp} type="button" class="rail-btn" class:flip aria-label={label} aria-pressed={pressed} {onclick} data-component="RailButton">
+      {#if glyph}<Glyph name={glyph} />{/if}
+      {#if icon}<svg viewBox="0 0 24 24" role="presentation" focusable="false">{#each icon as d (d)}<path {d} />{/each}</svg>{/if}
+      {#if text}<span class="txt">{text}</span>{/if}
+    </button>
+  {/snippet}
+</Tip>
+
+<style>
+  .rail-btn { position: relative; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg-app); color: var(--fg); cursor: pointer; }
+  .rail-btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none; }
+  @media (hover: hover) { .rail-btn:hover { border-color: var(--border-hover); } .rail-btn:hover::after { opacity: var(--layer-hover); } }
+  .rail-btn:active::after { opacity: var(--layer-pressed); }
+  .rail-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; box-shadow: 0 0 0 6px var(--ring-contrast); }
+  .rail-btn[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg-app); }
+  .flip :global(.glyph) { transform: scaleX(-1); }
+  svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .txt { font-family: var(--font-mono); font-size: var(--text-micro); line-height: var(--text-micro-lh); font-weight: 500; }
+  @media (prefers-reduced-motion: no-preference) { .rail-btn { transition: scale var(--motion-fast) var(--ease-enter); } .rail-btn:active { scale: 0.92; } }
+  @media (width < 1024px) { .rail-btn { width: var(--row-touch); height: var(--row-touch); } }
+</style>

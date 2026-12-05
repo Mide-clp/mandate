@@ -1,0 +1,80 @@
+{
+  "name": "@platform/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared Svelte code the research screens are built on.",
+  "svelte": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "svelte": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./motion": {
+      "types": "./src/motion/index.ts",
+      "default": "./src/motion/index.ts"
+    },
+    "./components": {
+      "types": "./src/components/index.ts",
+      "svelte": "./src/components/index.ts",
+      "default": "./src/components/index.ts"
+    },
+    "./charts": {
+      "types": "./src/charts/index.ts",
+      "svelte": "./src/charts/index.ts",
+      "default": "./src/charts/index.ts"
+    },
+    "./specimen": {
+      "types": "./src/specimen/index.ts",
+      "svelte": "./src/specimen/index.ts",
+      "default": "./src/specimen/index.ts"
+    },
+    "./illustrations": {
+      "types": "./src/illustrations/index.ts",
+      "svelte": "./src/illustrations/index.ts",
+      "default": "./src/illustrations/index.ts"
+    },
+    "./table": {
+      "types": "./src/table/index.ts",
+      "svelte": "./src/table/index.ts",
+      "default": "./src/table/index.ts"
+    },
+    "./stage": {
+      "types": "./src/stage/index.ts",
+      "svelte": "./src/stage/index.ts",
+      "default": "./src/stage/index.ts"
+    },
+    "./shell": {
+      "types": "./src/shell/index.ts",
+      "svelte": "./src/shell/index.ts",
+      "default": "./src/shell/index.ts"
+    },
+    "./shell/platform": {
+      "types": "./src/shell/platform.ts",
+      "default": "./src/shell/platform.ts"
+    },
+    "./kit/*": {
+      "types": "./src/illustrations/kit/*.ts",
+      "default": "./src/illustrations/kit/*.ts"
+    },
+    "./foundations/*.css": "./src/foundations/*.css",
+    "./*.svelte": {
+      "types": "./src/*.svelte",
+      "svelte": "./src/*.svelte",
+      "default": "./src/*.svelte"
+    },
+    "./package.json": "./package.json"
+  },
+  "dependencies": {
+    "@internationalized/date": "3.12.0",
+    "@lucide/svelte": "1.53.0",
+    "@tanstack/svelte-table": "9.2.8",
+    "bits-ui": "2.19.5",
+    "three": "0.170.0"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

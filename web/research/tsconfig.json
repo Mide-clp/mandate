@@ -1,0 +1,26 @@
+{
+  "extends": "$app/tsconfig",
+  "include": [
+    "src",
+    "test",
+    "*"
+  ],
+  "exclude": [
+    "src/service-worker",
+    "storybook-static",
+    "node_modules"
+  ],
+  "compilerOptions": {
+    "strict": true,
+    "moduleResolution": "bundler",
+    "paths": {
+      "#lib/*": [
+        "./src/lib/*"
+      ]
+    },
+    "types": [
+      "$app/types",
+      "node"
+    ]
+  }
+}

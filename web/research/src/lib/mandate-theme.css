@@ -1,0 +1,92 @@
+/* Mandate's theme for the copied research screens.
+   Load this AFTER the copied tokens.css (and fonts). It only re-points the copied screens' own tokens at Mandate's
+   paper, ink, green and type, in light and in night. No selector of a copied screen is touched, and nothing here
+   changes spacing, sizes or layout. Tokens that are not named here (info, charts, lozenges, motion, sizes) keep
+   the copied values in both themes.
+   The front-door pages use other names (--paper, --ink, --green ...), so the two sets do not collide. */
+
+:root {
+  /* type: Mandate's two UI faces. The copied screens have no serif and get none. */
+  --font-sans: 'Schibsted Grotesk', system-ui, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'Azeret Mono', ui-monospace, Menlo, monospace;
+
+  /* neutrals: warm paper and green-black ink */
+  --color-neutral-1: #f6f4ee; --color-neutral-2: #efece4; --color-neutral-3: #e9e6de; --color-neutral-4: #e2ded4;
+  --color-neutral-5: #dad6cb; --color-neutral-6: #dcd8cd; --color-neutral-7: #8d897c; --color-neutral-8: #77736a;
+  --color-neutral-9: #6b6f68; --color-neutral-10: #5e635c; --color-neutral-11: #5e635c; --color-neutral-12: #151814;
+  --bg-app: #f6f4ee; --bg-page: #f6f4ee; --bg-subtle: #efece4; --bg-inset: #efece4;
+  --bg-element: #e9e6de; --bg-element-hover: #e2ded4; --bg-element-active: #dad6cb; --bg-popover: #fffefb;
+  --border-subtle: #dcd8cd; --border: #8d897c; --border-hover: #77736a; --border-strong: #151814;
+  --line-hair: #dcd8cd; --line-soft: #8d897c; --line-rule: #151814;
+  --fg: #151814; --fg-primary: #151814; --fg-muted: #5e635c; --fg-secondary: #5e635c; --fg-on-solid: #ffffff;
+  --ring: #151814; --ring-contrast: #f6f4ee;
+  --color-paper: #f6f4ee; --color-paper-2: #efece4; --color-rule: #dcd8cd; --color-rule-2: #8d897c;
+  --color-ink: #151814; --color-ink-2: #5e635c; --color-ink-3: #5e635c;
+  --solid-neutral: #6b6f68; --solid-neutral-hover: #5e635c;
+
+  /* the accent: the copied screens' blue becomes Mandate's green (links, the primary button, the live point) */
+  --color-accent-1: #f3f8f5; --color-accent-2: #eef5f0; --color-accent-3: #e3efe8; --color-accent-4: #d5e6dc;
+  --color-accent-5: #c7dcd0; --color-accent-6: #b9d4c6; --color-accent-7: #5f9a82; --color-accent-8: #3f7f66;
+  --color-accent-9: #0e5a41; --color-accent-10: #0b4734; --color-accent-11: #0e5a41; --color-accent-12: #0b3a2b;
+  --bg-accent: #e3efe8; --bg-accent-subtle: #eef5f0; --bg-accent-hover: #d5e6dc; --bg-accent-active: #c7dcd0;
+  --border-accent: #5f9a82; --border-accent-subtle: #b9d4c6; --border-accent-hover: #3f7f66;
+  --solid: #0e5a41; --solid-hover: #0b4734; --solid-contrast: #ffffff;
+  --solid-accent: #0e5a41; --solid-accent-hover: #0b4734; --solid-accent-contrast: #ffffff;
+  --fg-accent: #0e5a41; --fg-accent-strong: #0b3a2b; --color-live: #0e5a41; --chart-5: #0e5a41;
+
+  /* states: Mandate's red and amber. Success stays a green close to the copied one, a step away from the accent. */
+  --bg-danger: #f9e3df; --bg-danger-subtle: #fcefec; --bg-danger-hover: #f3d3ce; --bg-danger-active: #ecc2bc;
+  --border-danger: #d98a83; --border-danger-subtle: #efc4bf; --border-danger-hover: #c2584f;
+  --solid-danger: #b3261e; --solid-danger-hover: #9a1f18; --solid-danger-contrast: #ffffff;
+  --fg-danger: #ad241c; --fg-danger-strong: #6f1711; --color-down: #ad241c; --chart-3: #b3261e;
+  --bg-warning: #faedd3; --bg-warning-subtle: #fcf5e6; --bg-warning-hover: #f5e2bb; --bg-warning-active: #efd6a2;
+  --border-warning: #d9a441; --border-warning-subtle: #ecd29b; --border-warning-hover: #b98524;
+  --solid-warning: #d9a441; --solid-warning-hover: #cc962f; --solid-warning-contrast: #151814;
+  --fg-warning: #8f4d00; --fg-warning-strong: #5c3200; --color-warn: #8f4d00; --chart-2: #b98524;
+  --bg-success: #e1efe4; --bg-success-subtle: #eef6f0; --bg-success-hover: #d2e6d7; --bg-success-active: #c3dcc9;
+  --border-success: #6ba77f; --border-success-subtle: #b7d6c0; --border-success-hover: #4a8a61;
+  --solid-success: #23794a; --solid-success-hover: #1b653c; --solid-success-contrast: #ffffff;
+  --fg-success: #1b653c; --fg-success-strong: #114126; --color-up: #1b653c; --status-up: #1b653c; --chart-1: #23794a;
+
+  /* shape: Mandate's corners */
+  --radius-md: 6px; --radius-lg: 10px;
+}
+
+:root[data-theme='night'] {
+  --color-neutral-1: #111310; --color-neutral-2: #171a16; --color-neutral-3: #1e221d; --color-neutral-4: #262a24;
+  --color-neutral-5: #2e332c; --color-neutral-6: #2c302a; --color-neutral-7: #666d62; --color-neutral-8: #6f766b;
+  --color-neutral-9: #8b9087; --color-neutral-10: #a3a89e; --color-neutral-11: #a3a89e; --color-neutral-12: #edebe3;
+  --bg-app: #111310; --bg-page: #111310; --bg-subtle: #171a16; --bg-inset: #171a16;
+  --bg-element: #1e221d; --bg-element-hover: #262a24; --bg-element-active: #2e332c; --bg-popover: #191c18;
+  --border-subtle: #2c302a; --border: #666d62; --border-hover: #6f766b; --border-strong: #edebe3;
+  --line-hair: #2c302a; --line-soft: #666d62; --line-rule: #edebe3;
+  --fg: #edebe3; --fg-primary: #edebe3; --fg-muted: #a3a89e; --fg-secondary: #a3a89e; --fg-on-solid: #0b1f17;
+  --ring: #edebe3; --ring-contrast: #111310;
+  --color-paper: #111310; --color-paper-2: #171a16; --color-rule: #2c302a; --color-rule-2: #666d62;
+  --color-ink: #edebe3; --color-ink-2: #a3a89e; --color-ink-3: #a3a89e;
+  --solid-neutral: #8b9087; --solid-neutral-hover: #a3a89e;
+
+  --color-accent-1: #0e1a16; --color-accent-2: #12241f; --color-accent-3: #17302a; --color-accent-4: #1d3d35;
+  --color-accent-5: #234a40; --color-accent-6: #24493d; --color-accent-7: #3f7f66; --color-accent-8: #58a384;
+  --color-accent-9: #74d3aa; --color-accent-10: #8fe0bc; --color-accent-11: #74d3aa; --color-accent-12: #c4f1dc;
+  --bg-accent: #17302a; --bg-accent-subtle: #12241f; --bg-accent-hover: #1d3d35; --bg-accent-active: #234a40;
+  --border-accent: #3f7f66; --border-accent-subtle: #24493d; --border-accent-hover: #58a384;
+  /* In night the green fill is light, so the words on it are dark. The copied screens assume paper on the fill in
+     both themes; these three lines are the one place that assumption is changed. */
+  --solid: #74d3aa; --solid-hover: #8fe0bc; --solid-contrast: #0b1f17;
+  --solid-accent: #74d3aa; --solid-accent-hover: #8fe0bc; --solid-accent-contrast: #0b1f17;
+  --fg-accent: #74d3aa; --fg-accent-strong: #c4f1dc; --color-live: #74d3aa; --chart-5: #74d3aa;
+
+  --bg-danger: #3b1815; --bg-danger-subtle: #2a1210; --bg-danger-hover: #4a1e1a; --bg-danger-active: #59241f;
+  --border-danger: #8f3a33; --border-danger-subtle: #5a2420; --border-danger-hover: #b34b42;
+  --solid-danger: #c93a30; --solid-danger-hover: #d9483e; --solid-danger-contrast: #ffffff;
+  --fg-danger: #ff9085; --fg-danger-strong: #ffc2bb; --color-down: #ff9085; --chart-3: #e5675d;
+  --bg-warning: #35270f; --bg-warning-subtle: #261c0b; --bg-warning-hover: #433213; --bg-warning-active: #513c17;
+  --border-warning: #b98524; --border-warning-subtle: #5c4313; --border-warning-hover: #d9a441;
+  --solid-warning: #d9a441; --solid-warning-hover: #e4b458; --solid-warning-contrast: #111310;
+  --fg-warning: #f0b660; --fg-warning-strong: #f8d59c; --color-warn: #f0b660; --chart-2: #d9a441;
+  --bg-success: #17301f; --bg-success-subtle: #122418; --bg-success-hover: #1d3d27; --bg-success-active: #234a2f;
+  --border-success: #3f8055; --border-success-subtle: #24492f; --border-success-hover: #58a372;
+  --solid-success: #4fae76; --solid-success-hover: #66bf8a; --solid-success-contrast: #0b1f12;
+  --fg-success: #86d6a4; --fg-success-strong: #bff0d0; --color-up: #86d6a4; --status-up: #86d6a4; --chart-1: #4fae76;
+}

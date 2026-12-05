@@ -512,9 +512,15 @@
             <li><span class="d">{dd(note.written_at)}</span><span class="mk holds"><Icon name="pen" />Note written</span><span class="tx">Note {note.version}, with {d.conditions.length} {d.conditions.length === 1 ? 'condition' : 'conditions'}.</span></li>
           </ul>
         </section>
+        {#if d.research?.subject_id}
+          <section class="sec">
+            <header><h2 class="h2">The full research on {sym}</h2><a class="more" data-sveltekit-reload href="/research/assets/{encodeURIComponent(d.research.subject_id)}">Open the full research</a></header>
+            <p class="lede divesay">Each researcher's section, the case against, every claim with its source, the thesis with its conditions, the valuation and the review.</p>
+          </section>
+        {/if}
         {#if d.sure_parts?.length || d.dive}
           <section class="sec">
-            <header><h2 class="h2">Where this note came from</h2>{#if d.dive}<a class="more" href="/coin/{encodeURIComponent(q)}/research">Open the deep dive</a>{/if}</header>
+            <header><h2 class="h2">Where this note came from</h2>{#if d.research?.bundle_id}<a class="more" data-sveltekit-reload href="/research/deep-dives/{encodeURIComponent(d.research.bundle_id)}">Open the deep dive</a>{:else if d.dive}<a class="more" href="/coin/{encodeURIComponent(q)}/research">Open the deep dive</a>{/if}</header>
             {#if d.dive}<p class="lede divesay">A deep dive on {dd(d.dive.at)}: four researchers read {d.dive.sources} sources and recorded {d.dive.claims} claims. A second pass attacked them, and {d.dive.kept} were kept.</p>{/if}
             {#if d.sure_parts?.length && call}
               <p class="sub">How "{call.confidence} of 100" adds up</p>
