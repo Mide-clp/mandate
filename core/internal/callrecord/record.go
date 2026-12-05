@@ -144,6 +144,9 @@ type Out struct {
 	Notes      []Row          `json:"notes"`
 	FactsBase  string         `json:"facts_base"`
 	DataBy     string         `json:"data_by"`
+	// Wallet is the short form of the wallet the Record is scoped to: only
+	// the notes on its researched coins. Empty: every note.
+	Wallet string `json:"wallet,omitempty"`
 }
 
 // Record builds the Record.
@@ -175,6 +178,43 @@ func GapWords(points float64, bench string) string { return coinpage.SinceWords(
 
 // Build is the Record with the notes that match f.
 func (r *Record) Build(ctx context.Context, f string) (Out, error) {
+	return r.build(ctx, f, nil)
+}
+
+// ForWallet is the Record on the researched coins of a wallet's latest
+// holdings read only. A wallet Mandate has not read has no notes.
+func (r *Record) ForWallet(ctx context.Context, f, address string) (Out, error) {
+	_, at, hs, _, err := notes.DB{Pool: r.Pool}.Holdings(ctx, notes.WalletHash(address))
+	if err != nil {
+		return Out{}, err
+	}
+	mints := []string{}
+	for _, h := range hs {
+		if h.Judged {
+			mints = append(mints, h.Mint)
+		}
+	}
+	out, err := r.build(ctx, f, mints)
+	if err != nil {
+		return out, err
+	}
+	out.Wallet = notes.ShortAddress(address)
+	if out.Counts.Notes == 0 {
+		out.FirstNotesAt, out.FirstWriting, out.FirstFailed, out.FirstLine = nil, 0, false, ""
+		out.ThirtyDays = ""
+		out.Sentence = "Mandate has no note on this wallet's coins yet."
+		out.Sub = "Every note it writes on them is kept here, right or wrong."
+		if at == nil {
+			out.Sentence = "Mandate has not read this wallet."
+			out.Sub = "Open the wallet to see its coins. The Record then keeps every note Mandate writes on them."
+		}
+	}
+	return out, nil
+}
+
+// build is the Record with the notes that match f, on the coins mints
+// (nil: every coin).
+func (r *Record) build(ctx context.Context, f string, mints []string) (Out, error) {
 	now := r.now()
 	switch f {
 	case FilterRight, FilterWrong, FilterBroken:
@@ -183,7 +223,7 @@ func (r *Record) Build(ctx context.Context, f string) (Out, error) {
 	}
 	out := Out{Filter: f, Filters: map[string]int{}, ByDay: []DayCount{}, Notes: []Row{}, FactsBase: "/api/record/",
 		DataBy: "Data by CoinGecko API"}
-	rows, raw, err := r.notes(ctx)
+	rows, raw, err := r.notes(ctx, mints)
 	if err != nil {
 		return out, err
 	}
@@ -214,7 +254,7 @@ func (r *Record) Build(ctx context.Context, f string) (Out, error) {
 			next = d
 		}
 	}
-	c.BrokenThisWeek, err = r.brokenThisWeek(ctx, now)
+	c.BrokenThisWeek, err = r.brokenThisWeek(ctx, now, mints)
 	if err != nil {
 		return out, err
 	}
@@ -353,9 +393,10 @@ func plural(n int, one, many string) string {
 }
 
 // notes loads every written note, newest first, with their raw calls.
-func (r *Record) notes(ctx context.Context) ([]*Row, map[int64]notes.CanonicalCall, error) {
+func (r *Record) notes(ctx context.Context, mints []string) ([]*Row, map[int64]notes.CanonicalCall, error) {
 	q, err := r.Pool.Query(ctx, `select id, mint, symbol, name, coin_id, written_at, call, sha256, fingerprint_state, fingerprint_signature, fingerprinted_at
-		from mandate.analyst_note where status = 'ready' and written_at is not null order by written_at desc, id desc`)
+		from mandate.analyst_note where status = 'ready' and written_at is not null and ($1::text[] is null or mint = any($1))
+		order by written_at desc, id desc`, mints)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -467,10 +508,11 @@ const conditionsSQL = `select c.note_id, coalesce(r.state, 'unknown'),
 
 // brokenThisWeek counts conditions still broken whose break began in the
 // last 7 days.
-func (r *Record) brokenThisWeek(ctx context.Context, now time.Time) (int, error) {
+func (r *Record) brokenThisWeek(ctx context.Context, now time.Time, mints []string) (int, error) {
 	var n int
-	err := r.Pool.QueryRow(ctx, `select count(*) from (`+conditionsSQL+`) b(note_id, state, changed) where b.state = 'broken' and b.changed >= $1`,
-		now.Add(-7*24*time.Hour)).Scan(&n)
+	err := r.Pool.QueryRow(ctx, `select count(*) from (`+conditionsSQL+`) b(note_id, state, changed) where b.state = 'broken' and b.changed >= $1
+		and ($2::text[] is null or b.note_id in (select id from mandate.analyst_note where mint = any($2)))`,
+		now.Add(-7*24*time.Hour), mints).Scan(&n)
 	return n, err
 }
 

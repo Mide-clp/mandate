@@ -6,10 +6,12 @@ import (
 	"log"
 	"net/http"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/mide-clp/longtail-platform/go/clients"
+	"github.com/mide-clp/longtail-platform/go/wallet"
 )
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
@@ -41,13 +43,25 @@ type Answer struct {
 // Handler serves, public and read-only:
 //
 //	GET /api/record?f=all|right|wrong|broken   the Record (counts, the notes, their 7-day results)
+//	GET /api/record?wallet=...                 the same, on one wallet's researched coins only
 //	GET /api/record/responses/{hash}           a stored CoinGecko answer behind a price on it
 //
 // The team's track record (fixes) keeps its own address under /api/t/{team}/record.
 func (r *Record) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/record", func(w http.ResponseWriter, req *http.Request) {
-		out, err := r.Build(req.Context(), req.URL.Query().Get("f"))
+		q := req.URL.Query()
+		var out Out
+		var err error
+		if a := strings.TrimSpace(q.Get("wallet")); a != "" {
+			if _, perr := wallet.ParsePublicKey(a); perr != nil {
+				problem(w, http.StatusBadRequest, "bad_wallet", "That is not a Solana wallet address.")
+				return
+			}
+			out, err = r.ForWallet(req.Context(), q.Get("f"), a)
+		} else {
+			out, err = r.Build(req.Context(), q.Get("f"))
+		}
 		if err != nil {
 			log.Printf("record: %s", clients.RedactText(err.Error()))
 			problem(w, http.StatusInternalServerError, "internal", "Mandate could not build its Record just now. Try again in a minute.")

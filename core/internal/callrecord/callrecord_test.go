@@ -338,7 +338,24 @@ func TestRecordEmptyAndRate(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// Scoped to a wallet: only its researched coins (two of the 30); a coin
+	// it holds and is left out of research is not counted.
+	wa := "WaLLetAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+	v := 50.0
+	if err := (notes.DB{Pool: pool}).SaveHoldings(ctx, notes.WalletHash(wa), notes.ShortAddress(wa), first, []notes.Holding{
+		{Rank: 1, Mint: fmt.Sprintf("Mint%039d", 0), ValueUSD: &v, Judged: true},
+		{Rank: 2, Mint: fmt.Sprintf("Mint%039d", 1), ValueUSD: &v, Judged: true},
+		{Rank: 3, Mint: fmt.Sprintf("Mint%039d", 2), ValueUSD: &v, Rule: "value"},
+	}, 0); err != nil {
+		t.Fatal(err)
+	}
 	rec.Now = func() time.Time { return first.AddDate(0, 0, 8) }
+	if w, err := rec.ForWallet(ctx, "all", wa); err != nil || w.Counts.Notes != 2 || len(w.Notes) != 2 || w.Counts.Graded != 2 || w.Wallet != notes.ShortAddress(wa) {
+		t.Fatalf("scoped: %+v %v", w.Counts, err)
+	}
+	if w, err := rec.ForWallet(ctx, "all", "WaLLetBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"); err != nil || w.Counts.Notes != 0 || w.Sentence != "Mandate has not read this wallet." {
+		t.Fatalf("unread: %+v %v", w, err)
+	}
 	out, err = rec.Build(ctx, "")
 	if err != nil {
 		t.Fatal(err)
