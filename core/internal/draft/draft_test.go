@@ -74,7 +74,7 @@ func TestValidateClauses(t *testing.T) {
 		{"three good clauses", good, StatusReady, "", ""},
 		{"unknown measure", with(cl("market_mood", "gte", 1, "count")), StatusReady, `no measure called "market_mood"`, ""},
 		{"wrong unit", with(cl("runway_months", "gte", 6, "days")), StatusReady, "given as months, not as days", ""},
-		{"already broken with its reading", with(cl("largest_position_share", "lte", 0.4, "share")), StatusReady, "already outside its limit: Biggest token's share is 52.0%", ""},
+		{"already broken with its reading", with(cl("largest_position_share", "lte", 0.4, "share")), StatusReady, "already outside its limit. Biggest token's share is 52.0%", ""},
 		{"not readable today", with(Clause{Metric: "days_to_exit", Op: "lte", Threshold: 5, Unit: "days", Params: measures.Params{"mint": "None1111PlaceholderMint11111111111111111111"}, FactIDs: []int64{10}}), StatusReady, "could never be tested", ""},
 		{"duplicate", with(good[0]), StatusReady, "repeats suggestion 1", ""},
 		{"cites nothing", with(Clause{Metric: "stable_share", Op: "gte", Threshold: 0.2, Unit: "share"}), StatusReady, "names no number", ""},

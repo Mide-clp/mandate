@@ -246,7 +246,7 @@ func Check(in Input) Grade {
 	case tl.Grade == Work:
 		g.Change = append(g.Change, fmt.Sprintf("Add a wait of %d to %d hours before money moves, with a way to cancel during it.", t.MinTimeLockH, t.MaxTimeLockH))
 	case in.TimeLockSeconds == 0:
-		g.Change = append(g.Change, "Not needed for a treasury this size, but worth having: a wait of up to 24 hours before money moves, with a way to cancel during it.")
+		g.Change = append(g.Change, "Not needed for a treasury this size, but worth having. Add a wait of up to 24 hours before money moves, with a way to cancel during it.")
 	}
 
 	if LikeDrift(in) {

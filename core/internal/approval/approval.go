@@ -59,7 +59,7 @@ func Quote(recent []float64, roleCaps []float64) Estimate {
 		if caps > e.MaxUSD {
 			e.MaxUSD = caps
 		}
-		e.Basis = fmt.Sprintf("Estimated from the middle cost of the last %d times the agent looked into a problem, %s; the most it cost was %s, and the agent's limits allow at most %s.",
+		e.Basis = fmt.Sprintf("Estimated from the middle cost of the last %d times the agent looked into a problem, %s. The most it cost was %s, and the agent's limits allow at most %s.",
 			n, reading.Cost(med), reading.Cost(costs[n-1]), reading.Cost(caps))
 		return e
 	}

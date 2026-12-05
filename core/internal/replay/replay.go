@@ -354,7 +354,7 @@ func (b book) build(m moment) Case {
 		Facts:           b.factsBefore(m.at),
 		HiddenAfterDays: HiddenAfterDays,
 		Limits: []string{
-			"What the pool held and who held the token are not known for past dates; the sale uses the latest pool size and trading, scaled by the price then over the latest price.",
+			"What the pool held and who held the token are not known for past dates. The sale uses the latest pool size and trading, scaled by the price then over the latest price.",
 			fmt.Sprintf("The figures end on %s; the %d days after it are hidden.", reading.Day(m.at), HiddenAfterDays),
 		},
 	}

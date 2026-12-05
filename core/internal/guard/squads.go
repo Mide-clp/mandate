@@ -51,7 +51,7 @@ func CheckOuterSplit(create, propose *wallet.Transaction, inner *wallet.Message,
 	}
 	d := r1.Detail
 	d["split"] = true
-	return pass(StepOuter, fmt.Sprintf("The two transactions the agent signs propose exactly the checked transaction as Squads proposal %d, one creating it and one proposing it, and do nothing else.", f.TransactionIndex), d)
+	return pass(StepOuter, fmt.Sprintf("The agent signs two transactions, one creating Squads proposal %d and one proposing it. Together they propose exactly the checked transaction and do nothing else.", f.TransactionIndex), d)
 }
 
 // checkOuter is CheckOuter for a transaction that must create the vault
@@ -199,7 +199,7 @@ func checkOuter(tx *wallet.Transaction, inner *wallet.Message, f Filing, wantCre
 	if memo != nil {
 		d["memo"] = *memo
 	}
-	return pass(StepOuter, fmt.Sprintf("The transaction the agent signs files exactly the checked transaction as Squads proposal %d, and does nothing else.", f.TransactionIndex), d)
+	return pass(StepOuter, fmt.Sprintf("The transaction the agent signs proposes exactly the checked transaction as Squads proposal %d, and does nothing else.", f.TransactionIndex), d)
 }
 
 // checkSquadsAccounts checks a create instruction's five accounts:

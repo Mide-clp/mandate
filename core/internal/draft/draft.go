@@ -183,7 +183,7 @@ func check(ch *Checked, in measures.Inputs, facts map[int64]memo.Fact, seen map[
 		return fmt.Sprintf("%s could not be checked (%s), so this rule could never be tested.", reading.MetricLabel(c.Metric), why)
 	}
 	if breach, _ := reading.Breaches(c.Op, *r.Value, c.Threshold); breach {
-		return fmt.Sprintf("This rule is already outside its limit: %s is %s, and the rule says it stays %s %s, so it would fail on its first check.",
+		return fmt.Sprintf("This rule is already outside its limit. %s is %s, and the rule says it stays %s %s, so it would fail on its first check.",
 			reading.MetricLabel(c.Metric), reading.Display(*r.Value, c.Unit), reading.OpWords(c.Op), reading.Value(c.Threshold, c.Unit))
 	}
 	return ""

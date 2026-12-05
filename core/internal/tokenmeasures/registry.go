@@ -96,7 +96,7 @@ var Registry = []Measure{
 	{ID: VolumeVs30d, Label: "24-hour trading against its 30-day average", Unit: UnitRatio, Endpoints: []string{EPToken, EPTokenOHLCV}, History: true, Calls: 2,
 		How: "The largest pool's trading in the last 24 hours over the average of its 30 full days before today. 1 is an ordinary day."},
 	{ID: PriceVsSOL7, Label: "price against SOL over 7 days", Unit: UnitPercent, Endpoints: []string{EPToken, EPTokenOHLCV, EPMarketChart}, History: true, Calls: 3,
-		How: "The token's change over 7 days less SOL's, as one ratio: (price now / price 7 days ago) / (SOL now / SOL 7 days ago) - 1, in percent."},
+		How: "The token's change over 7 days less SOL's, as one ratio. It is (price now / price 7 days ago) / (SOL now / SOL 7 days ago) - 1, in percent."},
 	{ID: PriceVsSOL30, Label: "price against SOL over 30 days", Unit: UnitPercent, Endpoints: []string{EPToken, EPTokenOHLCV, EPMarketChart}, History: true, Calls: 3,
 		How: "As over 7 days, across 30."},
 	{ID: FDVToMarketCap, Label: "fully diluted value against market value", Unit: UnitRatio, Endpoints: []string{EPToken, EPCoin}, Calls: 1,

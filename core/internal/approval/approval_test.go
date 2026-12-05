@@ -22,9 +22,9 @@ func TestQuote(t *testing.T) {
 		{"one row uses caps", []float64{0.5}, 2, 2, false,
 			"The agent has looked into a problem only once, fewer than 3, so the estimate is the most the agent's limits allow, $2.00."},
 		{"three rows use the median", []float64{0.9, 0.7, 1.1}, 0.9, 2, true,
-			"Estimated from the middle cost of the last 3 times the agent looked into a problem, $0.90; the most it cost was $1.10, and the agent's limits allow at most $2.00."},
+			"Estimated from the middle cost of the last 3 times the agent looked into a problem, $0.90. The most it cost was $1.10, and the agent's limits allow at most $2.00."},
 		{"even count averages the middle", []float64{0.6, 0.8, 1.0, 3.0}, 0.9, 3, true,
-			"Estimated from the middle cost of the last 4 times the agent looked into a problem, $0.90; the most it cost was $3.00, and the agent's limits allow at most $2.00."},
+			"Estimated from the middle cost of the last 4 times the agent looked into a problem, $0.90. The most it cost was $3.00, and the agent's limits allow at most $2.00."},
 	}
 	for _, c := range cases {
 		e := Quote(c.recent, caps)

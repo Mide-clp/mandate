@@ -41,7 +41,7 @@ func TestPrototypeSample(t *testing.T) {
 	wantChange := []string{
 		"Add 2 signers in Squads, so there are 5.",
 		"Then, as a separate change, require 3 signatures.",
-		"Not needed for a treasury this size, but worth having: a wait of up to 24 hours before money moves, with a way to cancel during it.",
+		"Not needed for a treasury this size, but worth having. Add a wait of up to 24 hours before money moves, with a way to cancel during it.",
 	}
 	if strings.Join(g.Change, "|") != strings.Join(wantChange, "|") {
 		t.Fatalf("%q", g.Change)
