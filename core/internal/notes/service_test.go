@@ -78,6 +78,11 @@ func (m *fakeMarket) TokensMulti(ctx context.Context, mints []string) (map[strin
 			out[x] = v
 		}
 	}
+	for k, v := range out { // a live market
+		tr, pool := 500, 1e6
+		v.Trades24h, v.ReserveUSD = &tr, &pool
+		out[k] = v
+	}
 	return out, nil
 }
 

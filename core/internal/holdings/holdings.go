@@ -40,11 +40,12 @@ import (
 	"github.com/mide-clp/longtail-platform/go/wallet"
 
 	"github.com/mide-clp/mandate/internal/cg"
+	"github.com/mide-clp/mandate/internal/holdingrules"
 	"github.com/mide-clp/mandate/internal/notes"
 )
 
 // Caps: a visitor sees the largest 5 holdings; the wallet's owner, signed
-// in with it, sees the largest 12.
+// in with it, sees every researched one (at most notes.MaxHoldings).
 const (
 	VisitorCap = 5
 	FullCap    = notes.MaxHoldings
@@ -140,6 +141,24 @@ type Page struct {
 	Writing int   `json:"writing"`
 	// Since is set when the browser sent a last visit.
 	Since *Since `json:"since"`
+	// Skipped is the one line of how many coins are researched, how many
+	// are shown and not researched, and how many are left out and why;
+	// LeftOut the coins left out, largest first; Rules the thresholds.
+	Skipped string             `json:"skipped"`
+	LeftOut []Left             `json:"left_out"`
+	Rules   holdingrules.Rules `json:"rules"`
+}
+
+// Left is a coin the holdings rules leave out of research.
+type Left struct {
+	Mint      string   `json:"mint"`
+	Symbol    string   `json:"symbol"`
+	ValueUSD  *float64 `json:"value_usd"`
+	Rule      string   `json:"rule"` // unlisted, nomarket, small or overcap
+	Why       string   `json:"why"`
+	Anyway    bool     `json:"anyway"` // can be researched anyway
+	Trades24h *int     `json:"trades_24h,omitempty"`
+	PoolUSD   *float64 `json:"pool_usd,omitempty"`
 }
 
 // Service builds Holdings pages.
@@ -198,7 +217,7 @@ func (s *Service) engineNote(ctx context.Context, noteID int64) bool {
 // Build is the page for a wallet. owner says the visitor is signed in
 // with it; since is the browser's last visit (nil on a first visit).
 func (s *Service) Build(ctx context.Context, address string, owner bool, since *time.Time) (Page, error) {
-	p := Page{Wallet: notes.ShortAddress(address), Judged: []Row{}, Listed: []Row{}, Owner: owner}
+	p := Page{Wallet: notes.ShortAddress(address), Judged: []Row{}, Listed: []Row{}, LeftOut: []Left{}, Owner: owner, Rules: s.Notes.HoldingRules()}
 	p.Cap = VisitorCap
 	if owner {
 		p.Cap = FullCap
@@ -230,6 +249,22 @@ func (s *Service) Build(ctx context.Context, address string, owner bool, since *
 // fill builds the page's rows and headline from a holdings read.
 func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.Holding, at *time.Time, more int, since *time.Time) (Page, error) {
 	p.ReadAt = at
+	var kept []notes.Holding
+	vs := make([]holdingrules.Verdict, 0, len(hs))
+	for _, h := range hs {
+		v := holdingrules.Verdict{Code: h.Rule, Reason: h.WhyNot}
+		vs = append(vs, v)
+		if v.Shown() {
+			kept = append(kept, h)
+			continue
+		}
+		p.LeftOut = append(p.LeftOut, Left{Mint: h.Mint, Symbol: h.Symbol, ValueUSD: h.ValueUSD, Rule: h.Rule, Why: h.WhyNot,
+			Anyway: v.Anyway(), Trades24h: h.Trades24h, PoolUSD: h.PoolUSD})
+	}
+	if len(hs) > 0 {
+		p.Skipped = p.Rules.Line(holdingrules.Count(vs))
+	}
+	hs = kept
 	p.Count = len(hs) + more
 	shown := hs
 	if len(shown) > p.Cap {
@@ -255,8 +290,8 @@ func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.H
 		if h.Mint == notes.WSOL {
 			row.Name = "Solana"
 		}
-		// SOL has a note like any coin (against Bitcoin); stablecoins have none.
-		if !h.Judged && h.Mint != notes.WSOL {
+		// SOL and stablecoins are shown and not researched.
+		if !h.Judged {
 			p.Listed = append(p.Listed, row)
 			continue
 		}

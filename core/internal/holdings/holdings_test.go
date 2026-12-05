@@ -97,6 +97,11 @@ func (m *fakeMarket) TokensMulti(ctx context.Context, ms []string) (map[string]c
 			}
 		}
 	}
+	for k, v := range out { // a live market
+		tr, pool := 500, 1e6
+		v.Trades24h, v.ReserveUSD = &tr, &pool
+		out[k] = v
+	}
 	return out, nil
 }
 
@@ -150,17 +155,18 @@ func TestHoldings(t *testing.T) {
 	s := &Service{Notes: &notes.Service{DB: notes.DB{Pool: pool}, Chain: chain, Market: market, Stables: []string{usdc}, Now: func() time.Time { return now }},
 		Connected: func() bool { return connected }, Now: func() time.Time { return now }}
 
-	// A visitor: the largest 5 of 8 (TF $60, TE $50, USDC $50, SOL $45, TD $40), worst first.
+	// A visitor: the largest 5 of 8 (TF $60, TE $50, USDC $50, SOL $45, TD $40), worst first;
+	// SOL and USDC are shown and not researched.
 	p, err := s.Build(ctx, walletA, false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.State != StateReady || p.Wallet != "WaLL…AAAA" || p.Count != 8 || p.Shown != 5 || p.Cap != 5 || !p.Capped || len(p.Judged) != 4 || len(p.Listed) != 1 {
+	if p.State != StateReady || p.Wallet != "WaLL…AAAA" || p.Count != 8 || p.Shown != 5 || p.Cap != 5 || !p.Capped || len(p.Judged) != 3 || len(p.Listed) != 2 {
 		b, _ := json.Marshal(p)
 		t.Fatalf("visitor page %s", b)
 	}
 	if p.Judged[0].Symbol != "TF" || p.Judged[0].Worst != "broken" || p.Judged[1].Symbol != "TE" || p.Judged[1].Worst != "holds" ||
-		p.Judged[3].Symbol != "TD" || p.Judged[3].State != RowNone || p.Judged[2].Symbol != "SOL" || p.Judged[0].Tally != "1 of 2 within limit, 1 broken" {
+		p.Judged[2].Symbol != "TD" || p.Judged[2].State != RowNone || p.Listed[1].Symbol != "SOL" || p.Judged[0].Tally != "1 of 2 within limit, 1 broken" {
 		b, _ := json.Marshal(p.Judged)
 		t.Fatalf("judged rows %s", b)
 	}
@@ -168,9 +174,12 @@ func TestHoldings(t *testing.T) {
 		t.Fatalf("the broken condition's id: %v %v", p.Judged[0].BrokenID, p.Judged[1].BrokenID)
 	}
 	if p.Sentence != "A condition broke on TF, one of the 5 coins in this wallet." ||
-		p.Sub != "Share held by the 10 largest holders stays at or below 40%. 2 more have no note yet. "+
-			"Mandate does not start notes for visitors. If this is your wallet, sign in with it to get a note on each of its largest 12 holdings." {
+		p.Sub != "Share held by the 10 largest holders stays at or below 40%. 1 more has no note yet. "+
+			"Mandate does not start notes for visitors. If this is your wallet, sign in with it to get a note on each of its largest 25 holdings." {
 		t.Fatalf("headline %q / %q", p.Sentence, p.Sub)
+	}
+	if p.Skipped != "Mandate researches 6 of the 8 coins in this wallet. 2 are shown and not researched: a stablecoin and wrapped SOL." || len(p.LeftOut) != 0 {
+		t.Fatalf("skipped %q %+v", p.Skipped, p.LeftOut)
 	}
 	if c := p.Judged[0].Note.Conditions[0]; c.Changed == nil || !c.Changed.Equal(d7) {
 		t.Fatalf("broken condition changed %+v", c.Changed)
@@ -184,7 +193,7 @@ func TestHoldings(t *testing.T) {
 
 	// The owner, signed in with the wallet, sees all 8, from the stored read (no new calls).
 	p, _ = s.Build(ctx, walletA, true, nil)
-	if p.Shown != 8 || p.Cap != 12 || p.Capped || len(p.Judged) != 7 || chain.calls != 1 || market.calls != 2 {
+	if p.Shown != 8 || p.Cap != 25 || p.Capped || len(p.Judged) != 6 || chain.calls != 1 || market.calls != 2 {
 		t.Fatalf("owner: shown %d cap %d calls %d/%d", p.Shown, p.Cap, chain.calls, market.calls)
 	}
 
@@ -206,7 +215,7 @@ func TestHoldings(t *testing.T) {
 
 	// Only SOL and a stablecoin: nothing to judge.
 	p, _ = s.Build(ctx, walletB, false, nil)
-	if p.State != StateNothing || len(p.Listed) != 1 || p.Sentence != "This wallet has 2 coins. Mandate has no note on any of them yet." {
+	if p.State != StateNothing || len(p.Listed) != 2 || p.Sentence != "This wallet has 2 coins. Mandate has no note on any of them yet." {
 		t.Fatalf("nothing %+v", p)
 	}
 	// No holdings at all.

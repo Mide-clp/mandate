@@ -225,12 +225,16 @@ func (s Scenario) WriteFixtures(dir string) error {
 
 	prices := map[string]string{}
 	simple := map[string]map[string]any{}
-	var multi []map[string]any
+	var multi, pools []map[string]any
 	for _, t := range s.Tokens {
 		prices[t.Mint] = f(t.PriceA)
 		simple[t.Mint] = map[string]any{"usd": t.PriceB, "last_updated_at": s.Asof.Add(-90 * time.Second).Unix()}
 		multi = append(multi, map[string]any{"id": "solana_" + t.Mint, "type": "token", "attributes": map[string]any{
-			"address": t.Mint, "name": t.Name, "symbol": t.Symbol, "decimals": t.Decimals, "price_usd": f(t.PriceA), "coingecko_coin_id": t.CoinID}})
+			"address": t.Mint, "name": t.Name, "symbol": t.Symbol, "decimals": t.Decimals, "price_usd": f(t.PriceA), "coingecko_coin_id": t.CoinID,
+			"total_reserve_in_usd": "250000.0"},
+			"relationships": map[string]any{"top_pools": map[string]any{"data": []any{map[string]any{"id": "solana_pool_" + t.Mint, "type": "pool"}}}}})
+		pools = append(pools, map[string]any{"id": "solana_pool_" + t.Mint, "type": "pool", "attributes": map[string]any{
+			"transactions": map[string]any{"h24": map[string]any{"buys": 60, "sells": 40}}}})
 	}
 	if err := fx(dir, "/api/v3/onchain/simple/networks/solana/token_price/"+join, nil,
 		map[string]any{"data": map[string]any{"id": "synthetic", "type": "simple_token_price", "attributes": map[string]any{"token_prices": prices}}}); err != nil {
@@ -249,7 +253,7 @@ func (s Scenario) WriteFixtures(dir string) error {
 	if err := fx(dir, "/api/v3/simple/price", url.Values{"ids": {strings.Join(ids, ",")}, "vs_currencies": {"usd"}, "include_last_updated_at": {"true"}}, byID); err != nil {
 		return err
 	}
-	if err := fx(dir, "/api/v3/onchain/networks/solana/tokens/multi/"+join, nil, map[string]any{"data": multi}); err != nil {
+	if err := fx(dir, "/api/v3/onchain/networks/solana/tokens/multi/"+join, url.Values{"include": {"top_pools"}}, map[string]any{"data": multi, "included": pools}); err != nil {
 		return err
 	}
 	for _, t := range s.Tokens {

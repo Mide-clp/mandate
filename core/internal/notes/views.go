@@ -6,6 +6,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/mide-clp/mandate/internal/holdingrules"
 	"github.com/mide-clp/mandate/internal/reading"
 )
 
@@ -252,6 +253,9 @@ type WalletOut struct {
 	Rows     []HoldingOut `json:"rows"`
 	More     int          `json:"more"`
 	Sentence string       `json:"sentence"`
+	// Skipped is the holdings rules' line; the coins it leaves out are
+	// not among Rows.
+	Skipped string `json:"skipped"`
 }
 
 // Wallet is a wallet's holdings as last read, each judged one with its
@@ -267,6 +271,17 @@ func (s *Service) Wallet(ctx context.Context, address string) (WalletOut, error)
 		return out, nil
 	}
 	out.ReadAt, out.More = at, more
+	vs := make([]holdingrules.Verdict, 0, len(hs))
+	kept := hs[:0:0]
+	for _, h := range hs {
+		v := holdingrules.Verdict{Code: h.Rule}
+		vs = append(vs, v)
+		if v.Shown() {
+			kept = append(kept, h)
+		}
+	}
+	out.Skipped = s.rules().Line(holdingrules.Count(vs))
+	hs = kept
 	var total float64
 	for _, h := range hs {
 		total += val(h.ValueUSD)

@@ -181,28 +181,55 @@ type TokenMeta struct {
 	Address, Name, Symbol, CoinID string
 	Decimals                      int
 	PriceUSD                      *Draft
+	// ReserveUSD is the money in all its pools; Trades24h the trades in
+	// the last 24 hours across its top pools. Nil when not given.
+	ReserveUSD *float64
+	Trades24h  *int
 }
 
 // TokensMulti reads names, symbols, decimals and CoinGecko coin ids.
 func (c *Client) TokensMulti(ctx context.Context, mints []string) (map[string]TokenMeta, error) {
-	a, err := c.Get(ctx, EPTokensMulti, "/api/v3/onchain/networks/solana/tokens/multi/"+joinSorted(mints), nil)
+	a, err := c.Get(ctx, EPTokensMulti, "/api/v3/onchain/networks/solana/tokens/multi/"+joinSorted(mints), url.Values{"include": {"top_pools"}})
 	if err != nil {
 		return nil, err
 	}
 	var body struct {
 		Data []struct {
 			Attributes struct {
-				Address  string          `json:"address"`
-				Name     string          `json:"name"`
-				Symbol   string          `json:"symbol"`
-				Decimals int             `json:"decimals"`
-				PriceUSD json.RawMessage `json:"price_usd"`
-				CoinID   *string         `json:"coingecko_coin_id"`
+				Address    string          `json:"address"`
+				Name       string          `json:"name"`
+				Symbol     string          `json:"symbol"`
+				Decimals   int             `json:"decimals"`
+				PriceUSD   json.RawMessage `json:"price_usd"`
+				CoinID     *string         `json:"coingecko_coin_id"`
+				ReserveUSD json.RawMessage `json:"total_reserve_in_usd"`
 			} `json:"attributes"`
+			Relationships struct {
+				TopPools struct {
+					Data []struct {
+						ID string `json:"id"`
+					} `json:"data"`
+				} `json:"top_pools"`
+			} `json:"relationships"`
 		} `json:"data"`
+		Included []struct {
+			ID         string `json:"id"`
+			Attributes struct {
+				Transactions struct {
+					H24 struct {
+						Buys  int `json:"buys"`
+						Sells int `json:"sells"`
+					} `json:"h24"`
+				} `json:"transactions"`
+			} `json:"attributes"`
+		} `json:"included"`
 	}
 	if err := json.Unmarshal(a.Body, &body); err != nil {
 		return nil, fmt.Errorf("CoinGecko %s: unreadable answer", EPTokensMulti)
+	}
+	trades := map[string]int{}
+	for _, p := range body.Included {
+		trades[p.ID] = p.Attributes.Transactions.H24.Buys + p.Attributes.Transactions.H24.Sells
 	}
 	out := map[string]TokenMeta{}
 	for i, d := range body.Data {
@@ -213,6 +240,18 @@ func (c *Client) TokensMulti(ctx context.Context, mints []string) (map[string]To
 		if v, ok := parseNum(d.Attributes.PriceUSD); ok {
 			dr := draft(a, "price_usd_onchain", t.Symbol+" pool price", t.Address, t.Symbol, "usd", fmt.Sprintf("data[%d].attributes.price_usd", i), v, time.Time{})
 			t.PriceUSD = &dr
+		}
+		if v, ok := parseNum(d.Attributes.ReserveUSD); ok {
+			t.ReserveUSD = &v
+		}
+		if len(d.Relationships.TopPools.Data) > 0 {
+			n := 0
+			for _, p := range d.Relationships.TopPools.Data {
+				if tx, ok := trades[p.ID]; ok {
+					n += tx
+				}
+			}
+			t.Trades24h = &n
 		}
 		out[t.Address] = t
 	}

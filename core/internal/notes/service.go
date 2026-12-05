@@ -13,6 +13,7 @@ import (
 
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/chainread"
+	"github.com/mide-clp/mandate/internal/holdingrules"
 	"github.com/mide-clp/mandate/internal/reading"
 )
 
@@ -36,23 +37,26 @@ type Market interface {
 // Mints that are listed and never judged.
 const WSOL = "So11111111111111111111111111111111111111112"
 
-// MaxHoldings is how many of a wallet's largest holdings are shown.
-const MaxHoldings = 12
+// MaxHoldings is the most of a wallet's holdings researched by default
+// (holdingrules.Default.MaxCoins).
+const MaxHoldings = 25
 
 // CacheFor is how long a coin's note serves every visitor.
 const CacheFor = 24 * time.Hour
 
 // Service writes and serves notes.
 type Service struct {
-	DB       DB
-	Chain    Chain
-	Market   Market
-	Reader   Reader           // nil until the M2 readers are wired: no note is queued
+	DB     DB
+	Chain  Chain
+	Market Market
+	Reader Reader // nil until the M2 readers are wired: no note is queued
 	// Thesis, when set, writes the notes: Ask queues the coin's fact pack
 	// and the thesis pipeline gives the note its words (thesis.go).
-	Thesis ThesisQueue
+	Thesis   ThesisQueue
 	Measures func() []Measure // the closed M2 list
 	Stables  []string
+	// Rules decide which holdings get research; zero: holdingrules.Default.
+	Rules holdingrules.Rules
 	// OwnersPerDay is how many wallets whose owner signed in (owners.go)
 	// are passed a UTC day at most; 0 passes none.
 	OwnersPerDay int
@@ -191,26 +195,31 @@ func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([
 		h     Holding
 		price *cg.Draft
 	}
+	// Only the coins CoinGecko was asked about (the first 90) are counted.
 	var rows []row
 	if a := amount[WSOL]; a > 0 {
 		p, err := s.Market.SimplePrice(ctx, []string{"solana"}, map[string]string{"solana": WSOL}, map[string]string{"solana": "SOL"})
 		if err != nil {
 			return nil, err
 		}
-		r := row{h: Holding{Mint: WSOL, Symbol: "SOL", WhyNot: "SOL is listed, with no call"}}
+		r := row{h: Holding{Mint: WSOL, Symbol: "SOL"}}
 		if d, ok := p["solana"]; ok {
 			r.price = &d
 		}
 		rows = append(rows, r)
 	}
-	for _, m := range mints {
-		t, ok := meta[m]
-		if !ok || t.PriceUSD == nil || t.PriceUSD.Value == nil || *t.PriceUSD.Value <= 0 {
-			continue // CoinGecko cannot price it: not counted among the largest
+	listed := map[string]bool{WSOL: true}
+	for i, m := range mints {
+		if i >= 90 {
+			break
 		}
-		r := row{h: Holding{Mint: m, Symbol: t.Symbol, Judged: !stable[m]}, price: t.PriceUSD}
-		if stable[m] {
-			r.h.WhyNot = "Stablecoins are listed, with no call"
+		r := row{h: Holding{Mint: m}}
+		if t, ok := meta[m]; ok {
+			listed[m] = true
+			r.h.Symbol, r.h.Trades24h, r.h.PoolUSD = t.Symbol, t.Trades24h, t.ReserveUSD
+			if t.PriceUSD != nil && t.PriceUSD.Value != nil && *t.PriceUSD.Value > 0 {
+				r.price = t.PriceUSD
+			}
 		}
 		rows = append(rows, r)
 	}
@@ -220,12 +229,27 @@ func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([
 			rows[i].h.ValueUSD = &v
 		}
 	}
-	sort.SliceStable(rows, func(i, j int) bool { return val(rows[i].h.ValueUSD) > val(rows[j].h.ValueUSD) })
-	more := 0
-	if len(rows) > MaxHoldings {
-		more = len(rows) - MaxHoldings
-		rows = rows[:MaxHoldings]
+	coins := make([]holdingrules.Coin, len(rows))
+	for i, r := range rows {
+		coins[i] = holdingrules.Coin{Mint: r.h.Mint, Symbol: r.h.Symbol, Listed: listed[r.h.Mint], ValueUSD: r.h.ValueUSD,
+			Trades24h: r.h.Trades24h, PoolUSD: r.h.PoolUSD}
 	}
+	verdicts := s.rules().Classify(coins, stable, WSOL)
+	for i, v := range verdicts {
+		rows[i].h.Judged, rows[i].h.Rule, rows[i].h.WhyNot = v.Researched(), v.Code, v.Reason
+		if !v.Shown() {
+			rows[i].price = nil // no facts are kept for a coin left out
+		}
+	}
+	// shown rows first, largest first; then the left out, largest first
+	sort.SliceStable(rows, func(i, j int) bool {
+		si, sj := holdingrules.Verdict{Code: rows[i].h.Rule}.Shown(), holdingrules.Verdict{Code: rows[j].h.Rule}.Shown()
+		if si != sj {
+			return si
+		}
+		return val(rows[i].h.ValueUSD) > val(rows[j].h.ValueUSD)
+	})
+	more := 0
 	var out []Holding
 	for i, r := range rows {
 		r.h.Rank = i + 1
@@ -250,6 +274,17 @@ func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([
 	}
 	return out, nil
 }
+
+// rules are the holdings rules in force.
+func (s *Service) rules() holdingrules.Rules {
+	if s.Rules == (holdingrules.Rules{}) {
+		return holdingrules.Default
+	}
+	return s.Rules
+}
+
+// HoldingRules are the holdings rules in force.
+func (s *Service) HoldingRules() holdingrules.Rules { return s.rules() }
 
 func val(p *float64) float64 {
 	if p == nil {
