@@ -27,6 +27,14 @@
 
   /* ---------- live facts ---------- */
   let g = $state<GuideFacts | null>(null);
+  // How Mandate reads a coin, in five steps; the check hour is the build's own
+  const READS = $derived([
+    ['It gathers the facts', 'Price and trading, holders, the money in its pools, safety, social activity and the news. Each fact keeps its source and its time. What it cannot check, it lists.'],
+    ['It writes a note', 'From those facts only: a call for the next 7 days against SOL or Bitcoin, the case for, and what would prove it wrong. Every claim cites a numbered fact.'],
+    ['A second pass argues against it', 'It writes the case against and can lower how sure the note is.'],
+    ['It checks every day', `Each condition is checked once a day${g ? ` from ${String(g.daily_check_hour).padStart(2, '0')}:00 UTC` : ''}. A condition breaks only after enough checks in a row outside its limit; each condition says how many.`],
+    ['It shows the result', "The note's fingerprint goes to Solana when it is written. Seven days later the call is checked, right or wrong, on the Record."]
+  ]);
   let recordLine = $state<string | null>(null);
   getGuide().then((x) => (g = x), () => (g = null));
   getRecord().then((x) => (recordLine = x.sentence), () => (recordLine = null));
@@ -333,6 +341,13 @@
 
 <PublicFrame title="How it works · Mandate">
   <Screen title="How it works" verdict={CAP[st.tab]} {panelTitle} {panelKey} onclose={terms ? closeTerms : st.sel ? () => (st.sel = null) : undefined}>
+    <section class="sheet gd-coin" aria-label="How Mandate reads a coin">
+      <div class="bar"><span>How Mandate reads a coin</span><a class="link" href="/">Look up a coin</a></div>
+      <ol>
+        {#each READS as [a, b], i (a)}<li><b class="k">{i + 1}</b><span><b>{a}.</b> {b}</span></li>{/each}
+      </ol>
+    </section>
+    <h2 class="gd-h2">For a team's Squads, drawn part by part</h2>
     <Stage tabs={[{ id: 'build', label: '1. The build' }, { id: 'life', label: '2. One Squads' }, { id: 'use', label: '3. How to use it' }, { id: 'whole', label: '4. The whole thing' }]} tab={st.tab} ontab={setTab} {tools} {onkey} foot="" label="How it works">
       <div class="gws">
         {#if lmenu}

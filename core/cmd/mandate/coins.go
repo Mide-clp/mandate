@@ -27,7 +27,7 @@ import (
 //
 // Call after useResolve: a ticker Mandate has no note on is found through
 // the paste box's resolver and its allowance.
-func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
+func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Service {
 	counter := fairuse.PGCounter{Pool: pool}
 	perDay := envInt("COIN_CG_PER_DAY", 50)
 	cgc := cg.New(func() string { return keys.Value(keys.CoinGecko) }, st)
@@ -58,4 +58,5 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 		return err == nil && ns.PerDay > 0 && n >= ns.PerDay
 	}}
 	srv.Desk = dk.Handler()
+	return dk
 }

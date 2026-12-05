@@ -1,13 +1,14 @@
-// Activity: GET /api/activity (core/internal/activity), what Mandate did, newest first;
-// for a signed-in member, the fixes waiting for signatures in Squads first. How it works' live facts: GET /api/guide.
+// Activity: GET /api/activity (core/internal/activity), what Mandate did on the coins it has notes on, newest first:
+// each note written, each daily check with what changed in it, each day calls were checked after 7 days.
+// How it works' live facts: GET /api/guide.
 import { api } from '$lib/api';
 import type { GlyphName } from '$lib/ui/glyphs';
 
-export type ActivityFilter = 'all' | 'wait' | 'notes' | 'checks';
+export type ActivityFilter = 'all' | 'notes' | 'checks' | 'results';
 export type ActivityStep = {
   id: string;
   at: string;
-  kind: 'wait' | 'notes' | 'checks';
+  kind: 'notes' | 'checks' | 'results';
   glyph: GlyphName;
   tone?: 'broken';
   lead: string;
@@ -22,10 +23,8 @@ export type ActivityOut = {
   empty: boolean;
   filter: ActivityFilter;
   counts: Partial<Record<ActivityFilter, number>>;
-  waiting: ActivityStep[];
   steps: ActivityStep[];
   first_notes_at?: string;
-  fixed: string;
   data_by: string;
 };
 
@@ -34,9 +33,9 @@ export const getActivity = () => api<ActivityOut>('/api/activity');
 /** The filters in the page's words. */
 export const ACTIVITY_FILTERS: [ActivityFilter, string][] = [
   ['all', 'All'],
-  ['wait', 'Waiting for you'],
   ['notes', 'Notes'],
-  ['checks', 'Daily checks']
+  ['checks', 'Daily checks'],
+  ['results', 'Results']
 ];
 
 export type GuideFacts = {

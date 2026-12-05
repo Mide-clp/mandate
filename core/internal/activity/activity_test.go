@@ -12,6 +12,8 @@ import (
 	"github.com/mide-clp/longtail-platform/go/db"
 	pmig "github.com/mide-clp/longtail-platform/migrations"
 
+	"github.com/mide-clp/mandate/internal/coinpage"
+	"github.com/mide-clp/mandate/internal/desk"
 	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/store"
 )
@@ -50,11 +52,11 @@ func TestEmpty(t *testing.T) {
 	pool := testPool(t)
 	first := time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
 	f := &Feed{Pool: pool, FirstBatch: func() time.Time { return first }, Now: func() time.Time { return first.Add(-time.Hour) }}
-	out, err := f.Build(context.Background(), "all", nil)
+	out, err := f.Build(context.Background(), "all")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !out.Empty || out.Sentence != "Nothing yet." || !strings.Contains(out.Sub, "09:00 UTC on 5 Dec 2026") || out.FirstNotesAt == nil {
+	if !out.Empty || out.Sentence != "Nothing yet. Mandate writes its first notes at 09:00 UTC on 5 Dec." || out.FirstNotesAt == nil {
 		t.Fatalf("empty: %+v", out)
 	}
 }
@@ -63,9 +65,8 @@ func TestSteps(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
 	day1 := time.Date(2026, 12, 5, 9, 12, 0, 0, time.UTC)
-	note := func(mint, sym, wallet string, written time.Time, landed *time.Time) int64 {
+	note := func(mint, sym, wallet string, written time.Time, landed bool) int64 {
 		call, _ := json.Marshal(notes.CanonicalCall{Benchmark: "SOL", Said: notes.Ahead, Confidence: 58, HorizonDays: 7, BandPoints: 5})
-		check := `{"ok":true,"checked":7,"unsourced":[]}`
 		wh, ws := "", ""
 		if wallet != "" {
 			wh, ws = notes.WalletHash(wallet), notes.ShortAddress(wallet)
@@ -73,23 +74,21 @@ func TestSteps(t *testing.T) {
 		var id int64
 		var sig *string
 		state := ""
-		if landed != nil {
+		if landed {
 			s := "sig-" + sym
 			sig, state = &s, "landed"
 		}
-		if err := pool.QueryRow(ctx, `insert into mandate.analyst_note (mint, symbol, status, call, number_check, sha256, written_at, wallet_hash, wallet_short,
+		if err := pool.QueryRow(ctx, `insert into mandate.analyst_note (mint, symbol, status, call, sha256, written_at, wallet_hash, wallet_short,
 				fingerprint_state, fingerprint_signature, fingerprinted_at)
-			values ($1, $2, 'ready', $3, $4, md5($1 || $5::timestamptz::text), $5::timestamptz, $6, $7, $8, $9, $10) returning id`,
-			mint, sym, call, check, written, wh, ws, state, sig, landed).Scan(&id); err != nil {
+			values ($1, $2, 'ready', $3, md5($1 || $4::timestamptz::text), $4::timestamptz, $5, $6, $7, $8, $4::timestamptz) returning id`,
+			mint, sym, call, written, wh, ws, state, sig).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
 		return id
 	}
-	soon := day1.Add(2 * time.Minute)
-	a := note(mintA, "JUP", "", day1, &soon)
-	late := day1.Add(30 * time.Hour)
-	note(mintB, "BONK", visitor, day1.Add(time.Minute), &late)
-	note(mintC, "WIF", owner, day1.Add(2*time.Minute), nil)
+	a := note(mintA, "JUP", "", day1, true)
+	note(mintB, "BONK", visitor, day1.Add(time.Minute), true)
+	note(mintC, "WIF", owner, day1.Add(2*time.Minute), false)
 	var c1, c2 int64
 	for n, ptr := range []*int64{&c1, &c2} {
 		if err := pool.QueryRow(ctx, `insert into mandate.analyst_condition (note_id, n, measure, op, limit_value, sentence) values ($1, $2, 'holders', 'gt', 100, 'Holders stay above 100.') returning id`,
@@ -106,20 +105,25 @@ func TestSteps(t *testing.T) {
 	read(c2, "holds", day1)
 	d2 := time.Date(2026, 12, 6, 11, 5, 0, 0, time.UTC)
 	read(c1, "broken", d2)
-	read(c2, "close", d2)
+	read(c2, "holds", d2)
 	d3 := d2.Add(24 * time.Hour)
-	read(c1, "broken", d3) // still broken: not a new break
+	read(c1, "broken", d3) // still broken: not a new change
 	read(c2, "unknown", d3)
-	if _, err := pool.Exec(ctx, `insert into mandate.checkup (id, address, kind, status, created_at, finished_at) values
-		('aaaaaaaaaaaaaaaaaaaaaaaaaa', $1, 'wallet', 'ready', $2, $2), ('bbbbbbbbbbbbbbbbbbbbbbbbbb', $1, 'wallet', 'ready', $2, $2)`, visitor, d2); err != nil {
+	d4 := d3.Add(24 * time.Hour)
+	read(c1, "broken", d4)
+	read(c2, "unknown", d4)
+	g := time.Date(2026, 12, 12, 9, 20, 0, 0, time.UTC)
+	if _, err := pool.Exec(ctx, `insert into mandate.response (hash, source, url, endpoint, status, fetched_at, bytes, path, body) values ('h1', 'coingecko', 'u', 'e', 200, $1, 2, '', '{}')`, g); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into mandate.watchset_batch (day, started_at, finished_at, ranks, started, wallet_notes) values (1, $1, $1, 'ranks 1 to 20', 20, 1)`, day1.Add(-12*time.Minute)); err != nil {
+	if _, err := pool.Exec(ctx, `insert into mandate.analyst_grade (note_id, target_at, benchmark, said, came, is_right, gap_points, token_start_usd, bench_start_usd, token_usd, token_at,
+		token_response_hash, token_json_path, bench_usd, bench_at, bench_response_hash, bench_json_path, graded_at) values ($1, $2, 'SOL', 'ahead', 'ahead', true, 6.4, 1, 1, 1, $2, 'h1', 'x', 1, $2, 'h1', 'x', $2)`, a, g); err != nil {
 		t.Fatal(err)
 	}
 
-	f := &Feed{Pool: pool, Now: func() time.Time { return d3 }}
-	out, err := f.Build(ctx, "all", nil)
+	cp := &coinpage.Service{Pool: pool, Notes: &notes.Service{DB: notes.DB{Pool: pool}}, Now: func() time.Time { return d4 }}
+	f := &Feed{Pool: pool, Desk: &desk.Service{Pool: pool, Coins: cp, Now: func() time.Time { return g }}, Now: func() time.Time { return g }}
+	out, err := f.Build(ctx, "all")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,65 +134,44 @@ func TestSteps(t *testing.T) {
 			t.Fatalf("an address is printed: %s", js)
 		}
 	}
+	if out.Sentence != "Mandate has written 3 notes and run 3 daily checks since 5 December." {
+		t.Fatalf("sentence: %q", out.Sentence)
+	}
 	byID := map[string]Step{}
 	for _, s := range out.Steps {
 		byID[s.ID] = s
 	}
 	jup := byID["note-1"]
-	if jup.Lead != "Wrote the call on JUP" || jup.Rest != ": ahead of SOL over 7 days, how sure: 58 of 100. 2 conditions. All 7 numbers in it matched CoinGecko." || jup.Signature == "" {
+	if jup.Lead != "Wrote the first note on JUP" || jup.Rest != ": ahead of SOL over 7 days, how sure: 58 of 100. 2 conditions." || jup.Signature == "" {
 		t.Fatalf("note step: %+v", jup)
 	}
-	if !strings.Contains(jup.Quiet, "To be checked on 12 December") {
-		t.Fatalf("note quiet: %q", jup.Quiet)
+	if !strings.Contains(jup.Quiet, "Checked on 12 December") || !strings.Contains(byID["note-3"].Quiet, "Fingerprint not on Solana yet") {
+		t.Fatalf("note quiet: %q / %q", jup.Quiet, byID["note-3"].Quiet)
 	}
-	if _, ok := byID["fp-2"]; !ok {
-		t.Fatalf("a fingerprint that landed later has no step of its own: %v", byID)
+	if d := byID["daily-2026-12-06"]; d.Rest != " 1 broke (JUP)." || d.Tone != "broken" || d.Link == nil || d.Link.Href != "/coin/"+mintA+"/conditions/1" {
+		t.Fatalf("daily 6 Dec: %+v", d)
 	}
-	if byID["fp-2"].Signature == "" || byID["note-2"].Signature != "" {
-		t.Fatal("the late fingerprint belongs on its own step")
-	}
-	breaks := 0
-	for _, s := range out.Steps {
-		if strings.HasPrefix(s.ID, "broke-") {
-			breaks++
-			if s.Link == nil || s.Link.Href != "/coin/"+mintA+"/broken/1" || s.Tone != "broken" {
-				t.Fatalf("break: %+v", s)
-			}
-		}
-	}
-	if breaks != 1 {
-		t.Fatalf("breaks: %d, want 1 (a condition still broken is not a new break)", breaks)
-	}
-	if d := byID["daily-2026-12-06"]; d.Rest != ": checked 2 conditions on 1 coin. 1 broke (JUP). 1 is close to a limit (JUP)." {
-		t.Fatalf("daily 6 Dec: %q", d.Rest)
-	}
-	if d := byID["daily-2026-12-07"]; d.Rest != ": checked 2 conditions on 1 coin. None broke. 1 could not be checked." {
+	if d := byID["daily-2026-12-07"]; d.Rest != " 1 could not be checked (JUP)." {
 		t.Fatalf("daily 7 Dec: %q", d.Rest)
+	}
+	if d := byID["daily-2026-12-08"]; d.Rest != " No condition changed state." || d.Link != nil {
+		t.Fatalf("daily 8 Dec: %+v", d)
 	}
 	if _, ok := byID["daily-2026-12-05"]; ok {
 		t.Fatal("the reading taken when a note was written is not a daily check")
 	}
-	if c := byID["checkups-2026-12-06"]; c.Lead != "Ran 2 check-ups" {
-		t.Fatalf("check-ups: %+v", c)
-	}
-	if b := byID["batch-1"]; !strings.Contains(b.Rest, "started 20 notes on the coins ranked 1 to 20") {
-		t.Fatalf("batch: %+v", b)
-	}
-	if _, ok := byID["wallet-2026-12-05"]; ok {
-		t.Fatal("a wallet's notes have no step of their own")
+	if r := byID["grades-2026-12-12"]; r.Kind != KindResults || r.Lead != "Checked the first call after 7 days." || r.Rest != " 1 was right and 0 were wrong." {
+		t.Fatalf("results: %+v", r)
 	}
 	for i := 1; i < len(out.Steps); i++ {
 		if out.Steps[i].At.After(out.Steps[i-1].At) {
 			t.Fatal("steps are not newest first")
 		}
 	}
-	if out.Counts["all"] != len(out.Steps) || out.Counts["notes"]+out.Counts["checks"] != out.Counts["all"] || out.Sentence != "Nothing waits for you." {
-		t.Fatalf("counts: %v %q", out.Counts, out.Sentence)
+	if out.Counts["all"] != 7 || out.Counts["notes"] != 3 || out.Counts["checks"] != 3 || out.Counts["results"] != 1 {
+		t.Fatalf("counts: %v", out.Counts)
 	}
-
-	// filters, and a member's waiting fix first
-	w := []Step{{ID: "fix-1-1", At: d3, Lead: "A fix for Team waits for signatures in Squads", Rest: "."}}
-	out, err = f.Build(ctx, "checks", w)
+	out, err = f.Build(ctx, "checks")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,9 +179,5 @@ func TestSteps(t *testing.T) {
 		if s.Kind != KindChecks {
 			t.Fatalf("filter checks let through %+v", s)
 		}
-	}
-	if len(out.Waiting) != 1 || out.Waiting[0].Kind != KindWait || out.Counts["wait"] != 1 || out.Fixed != FixedTeam ||
-		out.Sentence != "One thing waits for you: a fix for Team waits for signatures in Squads." {
-		t.Fatalf("waiting: %+v %q", out.Waiting, out.Sentence)
 	}
 }

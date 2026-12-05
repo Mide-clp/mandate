@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 
@@ -50,23 +52,7 @@ func (s *Service) Changed(ctx context.Context) (Changed, error) {
 	now := s.now()
 	var all []Change
 	for _, id := range ids {
-		n, err := s.Coins.Notes.DB.Note(ctx, id)
-		if err != nil {
-			return out, err
-		}
-		v, err := s.Coins.Notes.View(ctx, n)
-		if err != nil {
-			return out, err
-		}
-		th, err := s.thesisOf(ctx, n.ID)
-		if err != nil {
-			return out, err
-		}
-		cids, err := s.Coins.Notes.DB.ConditionIDs(ctx, n.ID)
-		if err != nil {
-			return out, err
-		}
-		conds, err := s.conditions(ctx, v, cids, th, map[int64]int{})
+		sym, mint, conds, err := s.noteConds(ctx, id)
 		if err != nil {
 			return out, err
 		}
@@ -74,7 +60,7 @@ func (s *Service) Changed(ctx context.Context) (Changed, error) {
 		if last != nil && (out.LastCheckAt == nil || last.After(*out.LastCheckAt)) {
 			out.LastCheckAt = last
 		}
-		all = append(all, changedOf(symOf(n.Token), n.Token.Mint, events(conds), last, now)...)
+		all = append(all, changedOf(sym, mint, events(conds), last, now)...)
 	}
 	out.FirstDay = out.LastCheckAt == nil
 	// only the newest check day counts across coins
@@ -94,6 +80,95 @@ func (s *Service) Changed(ctx context.Context) (Changed, error) {
 		all = all[:MaxChanged]
 	}
 	out.Rows = append(out.Rows, all...)
+	return out, nil
+}
+
+// noteConds is one note's coin and its conditions with every check.
+func (s *Service) noteConds(ctx context.Context, id int64) (string, string, []Condition, error) {
+	n, err := s.Coins.Notes.DB.Note(ctx, id)
+	if err != nil {
+		return "", "", nil, err
+	}
+	v, err := s.Coins.Notes.View(ctx, n)
+	if err != nil {
+		return "", "", nil, err
+	}
+	th, err := s.thesisOf(ctx, n.ID)
+	if err != nil {
+		return "", "", nil, err
+	}
+	cids, err := s.Coins.Notes.DB.ConditionIDs(ctx, n.ID)
+	if err != nil {
+		return "", "", nil, err
+	}
+	conds, err := s.conditions(ctx, v, cids, th, map[int64]int{})
+	if err != nil {
+		return "", "", nil, err
+	}
+	return symOf(n.Token), n.Token.Mint, conds, nil
+}
+
+// Day is one daily check across every note: when it ran and each change
+// of state it found, worst first.
+type Day struct {
+	At      time.Time `json:"at"`
+	Changes []Change  `json:"changes"`
+}
+
+// History is every daily check across every written note, newest first,
+// with the changes each one found, in the same words as the coin page.
+func (s *Service) History(ctx context.Context) ([]Day, error) {
+	rows, err := s.Pool.Query(ctx, `select id from mandate.analyst_note where status = 'ready' and written_at is not null order by written_at limit 2000`)
+	if err != nil {
+		return nil, err
+	}
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	days := map[string]*Day{}
+	for _, id := range ids {
+		sym, mint, conds, err := s.noteConds(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		for _, c := range conds {
+			for _, k := range c.Checks {
+				key := k.At.Format("2006-01-02")
+				d := days[key]
+				if d == nil {
+					d = &Day{Changes: []Change{}}
+					days[key] = d
+				}
+				if k.At.After(d.At) {
+					d.At = k.At
+				}
+			}
+		}
+		for _, e := range events(conds) {
+			d := days[e.At.Format("2006-01-02")]
+			if d == nil {
+				continue
+			}
+			d.Changes = append(d.Changes, Change{Coin: sym, CoinID: mint, State: e.State, Head: e.Head + ".", Text: e.Text, Condition: e.Condition,
+				Href: fmt.Sprintf("/coin/%s/conditions/%d", mint, e.Condition), At: e.At})
+		}
+	}
+	out := make([]Day, 0, len(days))
+	for _, d := range days {
+		sortChanges(d.Changes)
+		out = append(out, *d)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].At.After(out[j].At) })
 	return out, nil
 }
 

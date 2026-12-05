@@ -1,12 +1,10 @@
-// Package activity is Activity: what Mandate did,
-// step by step, newest first, read from the tables the notes, the watch
-// set, the daily check, the 7-day results and the check-up already keep.
-// It writes nothing.
+// Package activity is Activity: what Mandate did on the coins it has notes
+// on, newest first: each note written, each daily check with what changed
+// in it, and each day calls were checked after 7 days. It reads the notes,
+// the daily checks and the 7-day results, and writes nothing.
 //
-// The public list never names a person: notes are listed by their coin,
-// check-ups by their count, and it prints no address. What waits for a signed-in
-// member (fixes waiting for signatures in Squads) is added by the caller,
-// which alone knows who is asking.
+// The list never names a person: notes are listed by their coin and it
+// prints no address.
 package activity
 
 import (
@@ -19,17 +17,16 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/mide-clp/mandate/internal/memo"
+	"github.com/mide-clp/mandate/internal/desk"
 	"github.com/mide-clp/mandate/internal/notes"
-	"github.com/mide-clp/mandate/internal/watchset"
 )
 
 // Kinds of step, which are also the filters (with all).
 const (
-	KindWait   = "wait"
-	KindNotes  = "notes"
-	KindChecks = "checks"
-	FilterAll  = "all"
+	KindNotes   = "notes"
+	KindChecks  = "checks"
+	KindResults = "results"
+	FilterAll   = "all"
 )
 
 // Link is where a step happened.
@@ -61,16 +58,16 @@ type Out struct {
 	Empty        bool           `json:"empty"`
 	Filter       string         `json:"filter"`
 	Counts       map[string]int `json:"counts"`
-	Waiting      []Step         `json:"waiting"`
 	Steps        []Step         `json:"steps"`
 	FirstNotesAt *time.Time     `json:"first_notes_at,omitempty"`
-	Fixed        string         `json:"fixed"` // the fixed sentence under the list
 	DataBy       string         `json:"data_by"`
 }
 
 // Feed builds Activity.
 type Feed struct {
 	Pool *pgxpool.Pool
+	// Desk tells each daily check's changes in the coin page's words.
+	Desk *desk.Service
 	// FirstBatch is when the first notes are written (the empty state).
 	FirstBatch func() time.Time
 	Now        func() time.Time
@@ -79,12 +76,6 @@ type Feed struct {
 // MaxSteps is the most steps one answer carries.
 const MaxSteps = 300
 
-// FixedPublic and FixedTeam are the product's fixed sentences.
-const (
-	FixedPublic = "Mandate only ever prepares; you sign in your own wallet."
-	FixedTeam   = "Mandate only ever proposes; a person approves in Squads."
-)
-
 func (f *Feed) now() time.Time {
 	if f.Now != nil {
 		return f.Now().UTC()
@@ -92,16 +83,16 @@ func (f *Feed) now() time.Time {
 	return time.Now().UTC()
 }
 
-// Build is Activity with the steps of kind filter, waiting first.
-func (f *Feed) Build(ctx context.Context, filter string, waiting []Step) (Out, error) {
+// Build is Activity with the steps of kind filter.
+func (f *Feed) Build(ctx context.Context, filter string) (Out, error) {
 	switch filter {
-	case KindWait, KindNotes, KindChecks:
+	case KindNotes, KindChecks, KindResults:
 	default:
 		filter = FilterAll
 	}
-	out := Out{Filter: filter, Counts: map[string]int{}, Waiting: []Step{}, Steps: []Step{}, Fixed: FixedPublic, DataBy: "Data by CoinGecko API"}
+	out := Out{Filter: filter, Counts: map[string]int{FilterAll: 0, KindNotes: 0, KindChecks: 0, KindResults: 0}, Steps: []Step{}, DataBy: "Data by CoinGecko API"}
 	var all []Step
-	for _, part := range []func(context.Context) ([]Step, error){f.noteSteps, f.readingSteps, f.gradeSteps, f.checkupSteps, f.watchsetSteps} {
+	for _, part := range []func(context.Context) ([]Step, error){f.noteSteps, f.checkSteps, f.gradeSteps} {
 		s, err := part(ctx)
 		if err != nil {
 			return out, err
@@ -114,61 +105,56 @@ func (f *Feed) Build(ctx context.Context, filter string, waiting []Step) (Out, e
 		}
 		return all[i].At.After(all[j].At)
 	})
+	notesN, checksN := 0, 0
+	var since time.Time
+	for _, s := range all {
+		out.Counts[s.Kind]++
+		switch s.Kind {
+		case KindNotes:
+			notesN++
+			if since.IsZero() || s.At.Before(since) {
+				since = s.At
+			}
+		case KindChecks:
+			checksN++
+		}
+	}
 	if len(all) > MaxSteps {
 		all = all[:MaxSteps]
 	}
-	for i := range waiting {
-		waiting[i].Kind = KindWait
-	}
-	out.Waiting = append(out.Waiting, waiting...)
-	if len(waiting) > 0 {
-		out.Fixed = FixedTeam
-	}
-	out.Counts[KindWait] = len(waiting)
-	for _, s := range all {
-		out.Counts[s.Kind]++
-	}
-	out.Counts[FilterAll] = len(all) + len(waiting)
+	out.Counts[FilterAll] = out.Counts[KindNotes] + out.Counts[KindChecks] + out.Counts[KindResults]
 	for _, s := range all {
 		if filter == FilterAll || filter == s.Kind {
 			out.Steps = append(out.Steps, s)
 		}
 	}
-	out.Empty = len(all) == 0 && len(waiting) == 0
-	out.Sentence, out.Sub = f.sentences(out)
-	if out.Empty && f.FirstBatch != nil {
-		t := f.FirstBatch().UTC()
-		out.FirstNotesAt = &t
+	out.Empty = len(all) == 0
+	if out.Empty {
+		out.Sentence = "Nothing yet."
+		out.Sub = "Activity lists each note Mandate writes, each daily check and what changed in it, and each call checked after 7 days."
+		if f.FirstBatch != nil {
+			t := f.FirstBatch().UTC()
+			out.FirstNotesAt = &t
+			if t.After(f.now()) {
+				out.Sentence = fmt.Sprintf("Nothing yet. Mandate writes its first notes at %s UTC on %s.", t.Format("15:04"), t.Format("2 Jan"))
+			}
+		}
+		return out, nil
 	}
+	out.Sentence = fmt.Sprintf("Mandate has written %s and run %s since %s.", plural(notesN, "note", "notes"), plural(checksN, "daily check", "daily checks"), since.Format("2 January"))
+	out.Sub = "Every step, newest first. Every note is also on the Record, right or wrong."
 	return out, nil
 }
 
-func (f *Feed) sentences(o Out) (string, string) {
-	now := f.now()
-	switch {
-	case len(o.Waiting) == 1:
-		return "One thing waits for you: " + lowerFirst(o.Waiting[0].Lead) + ".", "Everything Mandate did, newest first. " + FixedTeam
-	case len(o.Waiting) > 1:
-		return fmt.Sprintf("%d things wait for you: fixes waiting for signatures in Squads.", len(o.Waiting)), "Everything Mandate did, newest first. " + FixedTeam
-	case o.Empty:
-		sub := "Activity lists each note Mandate writes, each daily check and each call checked after 7 days."
-		if f.FirstBatch != nil {
-			if t := f.FirstBatch().UTC(); t.After(now) {
-				sub = fmt.Sprintf("The first notes are written at %s UTC on %s. %s", t.Format("15:04"), t.Format("2 Jan 2006"), sub)
-			}
-		}
-		return "Nothing yet.", sub
-	}
-	return "Nothing waits for you.", "Everything Mandate did, newest first: each note, each daily check and each call checked after 7 days."
-}
-
-// noteSteps: each note written, with its fingerprint when it landed with
-// it, and a step of its own when the fingerprint landed later.
+// noteSteps: each note written, with its version on its coin, its call and
+// its fingerprint.
 func (f *Feed) noteSteps(ctx context.Context) ([]Step, error) {
-	rows, err := f.Pool.Query(ctx, `select n.id, n.mint, n.symbol, n.written_at, n.call, n.number_check,
-			n.fingerprint_state, coalesce(n.fingerprint_signature, ''), n.fingerprinted_at,
+	rows, err := f.Pool.Query(ctx, `select n.id, n.mint, n.symbol, n.written_at, n.call,
+			n.fingerprint_state, coalesce(n.fingerprint_signature, ''),
 			(select count(*) from mandate.analyst_condition c where c.note_id = n.id),
-			g.graded_at, g.is_right
+			coalesce(cardinality(n.fact_ids), 0),
+			row_number() over (partition by n.mint order by n.written_at, n.id),
+			g.graded_at
 		from mandate.analyst_note n left join mandate.analyst_grade g on g.note_id = n.id
 		where n.status = 'ready' and n.written_at is not null`)
 	if err != nil {
@@ -177,14 +163,13 @@ func (f *Feed) noteSteps(ctx context.Context) ([]Step, error) {
 	defer rows.Close()
 	var out []Step
 	for rows.Next() {
-		var id int64
+		var id, version int64
 		var mint, sym, fpState, sig string
 		var written time.Time
-		var rawCall, rawCheck []byte
-		var fpAt, gradedAt *time.Time
-		var conds int
-		var right *bool
-		if err := rows.Scan(&id, &mint, &sym, &written, &rawCall, &rawCheck, &fpState, &sig, &fpAt, &conds, &gradedAt, &right); err != nil {
+		var rawCall []byte
+		var gradedAt *time.Time
+		var conds, facts int
+		if err := rows.Scan(&id, &mint, &sym, &written, &rawCall, &fpState, &sig, &conds, &facts, &version, &gradedAt); err != nil {
 			return nil, err
 		}
 		written = written.UTC()
@@ -192,31 +177,27 @@ func (f *Feed) noteSteps(ctx context.Context) ([]Step, error) {
 		if coin == "" {
 			coin = notes.ShortAddress(mint)
 		}
-		s := Step{ID: fmt.Sprintf("note-%d", id), At: written, Kind: KindNotes, Glyph: "pen",
-			Lead: "Wrote the call on " + coin, Link: &Link{Label: "See the note", Href: "/coin/" + mint}}
+		s := Step{ID: fmt.Sprintf("note-%d", id), At: written, Kind: KindNotes, Glyph: "pen", Lead: "Wrote the first note on " + coin,
+			Link: &Link{Label: "See " + coin, Href: "/coin/" + mint}}
+		if version > 1 {
+			s.Lead = fmt.Sprintf("Wrote version %d of the note on %s", version, coin)
+		}
 		var call notes.CanonicalCall
-		var rest []string
 		if len(rawCall) > 0 && json.Unmarshal(rawCall, &call) == nil && call.Said != "" {
 			s.Rest = fmt.Sprintf(": %s over 7 days, how sure: %d of 100.", lowerFirst(notes.SaidWords(call.Said, call.Benchmark)), call.Confidence)
 		} else {
-			s.Lead = "Wrote a note on " + coin
 			s.Rest = "."
 		}
-		if conds > 0 {
-			rest = append(rest, plural(conds, "condition", "conditions")+".")
-		}
-		if w := numbersWords(rawCheck); w != "" {
-			rest = append(rest, w)
-		}
-		if len(rest) > 0 {
-			s.Rest += " " + strings.Join(rest, " ")
+		if conds > 0 && facts > 0 {
+			s.Rest += fmt.Sprintf(" %s, from %s.", plural(conds, "condition", "conditions"), plural(facts, "fact", "facts"))
+		} else if conds > 0 {
+			s.Rest += " " + plural(conds, "condition", "conditions") + "."
 		}
 		var quiet []string
-		landed := fpState == "landed" && sig != "" && fpAt != nil
-		if landed && fpAt.Sub(written) <= time.Hour {
+		if fpState == "landed" && sig != "" {
 			s.Signature = sig
-		} else if !landed {
-			quiet = append(quiet, "Fingerprint waiting to go to Solana")
+		} else {
+			quiet = append(quiet, "Fingerprint not on Solana yet")
 		}
 		if gradedAt != nil {
 			quiet = append(quiet, "Checked on "+gradedAt.UTC().Format("2 January"))
@@ -225,134 +206,53 @@ func (f *Feed) noteSteps(ctx context.Context) ([]Step, error) {
 		}
 		s.Quiet = strings.Join(quiet, " · ")
 		out = append(out, s)
-		if landed && fpAt.Sub(written) > time.Hour {
-			out = append(out, Step{ID: fmt.Sprintf("fp-%d", id), At: fpAt.UTC(), Kind: KindNotes, Glyph: "shield",
-				Lead:      "Put the fingerprint of the note on " + coin + " on Solana",
-				Rest:      fmt.Sprintf(". The note was written on %s; the fingerprint shows it has not changed since.", written.Format("2 January, 15:04")),
-				Signature: sig, Link: &Link{Label: "See the note", Href: "/coin/" + mint}})
-		}
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return out, nil
+	return out, rows.Err()
 }
 
-// numbersWords says how a note's numbers matched CoinGecko.
-func numbersWords(raw []byte) string {
-	var c memo.Check
-	if len(raw) == 0 || string(raw) == "null" || json.Unmarshal(raw, &c) != nil {
-		return ""
+// checkSteps: each daily check, with what changed in it.
+func (f *Feed) checkSteps(ctx context.Context) ([]Step, error) {
+	if f.Desk == nil {
+		return nil, nil
 	}
-	checked := max(c.Checked, len(c.Numbers))
-	matched := checked - len(c.Unsourced)
-	if len(c.Numbers) > 0 {
-		matched = 0
-		for _, x := range c.Numbers {
-			if x.Matches {
-				matched++
-			}
-		}
-	}
-	switch {
-	case checked == 0:
-		return ""
-	case checked == 1 && matched == 1:
-		return "The 1 number in it matched CoinGecko."
-	case matched == checked:
-		return fmt.Sprintf("All %d numbers in it matched CoinGecko.", checked)
-	}
-	return fmt.Sprintf("%d of %d numbers in it matched CoinGecko.", matched, checked)
-}
-
-// readingSteps: each day's daily check with its counts, and each condition
-// that broke. The reading taken when a note was written is not a check.
-func (f *Feed) readingSteps(ctx context.Context) ([]Step, error) {
-	rows, err := f.Pool.Query(ctx, `select x.condition_id, x.mint, x.symbol, x.sentence, x.state, x.read_at, x.prev, x.k from (
-			select r.condition_id, n.mint, n.symbol, c.sentence, r.state, r.read_at,
-				lag(r.state) over w as prev, row_number() over w as k
-			from mandate.analyst_reading r
-			join mandate.analyst_condition c on c.id = r.condition_id
-			join mandate.analyst_note n on n.id = c.note_id
-			where n.status = 'ready'
-			window w as (partition by r.condition_id order by r.read_at, r.id)) x
-		where x.k > 1 order by x.read_at`)
+	days, err := f.Desk.History(ctx)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	type day struct {
-		at                    time.Time
-		conds, close, unknown int
-		coins                 map[string]bool
-		broke, closeCoins     []string
-	}
-	days := map[string]*day{}
-	var out []Step
-	for rows.Next() {
-		var cid int64
-		var mint, sym, sentence, state string
-		var at time.Time
-		var prev *string
-		var k int
-		if err := rows.Scan(&cid, &mint, &sym, &sentence, &state, &at, &prev, &k); err != nil {
-			return nil, err
+	out := make([]Step, 0, len(days))
+	for _, d := range days {
+		by := map[string][]string{}
+		count := map[string]int{}
+		for _, c := range d.Changes {
+			count[c.State]++
+			by[c.State] = addOnce(by[c.State], c.Coin)
 		}
-		at = at.UTC()
-		coin := sym
-		if coin == "" {
-			coin = notes.ShortAddress(mint)
+		var parts []string
+		if n := count[desk.Broken]; n > 0 {
+			parts = append(parts, fmt.Sprintf("%d broke (%s)", n, names(by[desk.Broken])))
 		}
-		key := at.Format("2006-01-02")
-		d := days[key]
-		if d == nil {
-			d = &day{coins: map[string]bool{}}
-			days[key] = d
+		if n := count[desk.Out]; n > 0 {
+			parts = append(parts, fmt.Sprintf("%d %s (%s)", n, pick(n, "is outside its limit", "are outside their limits"), names(by[desk.Out])))
 		}
-		if at.After(d.at) {
-			d.at = at
+		if n := count[desk.Unknown]; n > 0 {
+			parts = append(parts, fmt.Sprintf("%d could not be checked (%s)", n, names(by[desk.Unknown])))
 		}
-		d.conds++
-		d.coins[mint] = true
-		switch state {
-		case "close":
-			d.close++
-			d.closeCoins = addOnce(d.closeCoins, coin)
-		case "unknown":
-			d.unknown++
-		case "broken":
-			if prev == nil || *prev != "broken" {
-				d.broke = append(d.broke, coin)
-				out = append(out, Step{ID: fmt.Sprintf("broke-%d-%s", cid, key), At: at, Kind: KindChecks, Glyph: "cross", Tone: "broken",
-					Lead: "A condition on " + coin + " broke", Rest: ": " + strings.TrimSuffix(sentence, ".") + ".",
-					Quiet: "Found at the daily check on " + at.Format("2 January"),
-					Link:  &Link{Label: "See what changed", Href: fmt.Sprintf("/coin/%s/broken/%d", mint, cid)}})
-			}
+		if n := count[desk.Holds]; n > 0 {
+			parts = append(parts, fmt.Sprintf("%d %s (%s)", n, pick(n, "is back within its limit", "are back within their limits"), names(by[desk.Holds])))
 		}
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	for key, d := range days {
-		parts := []string{fmt.Sprintf(": checked %s on %s.", plural(d.conds, "condition", "conditions"), plural(len(d.coins), "coin", "coins"))}
-		switch len(d.broke) {
-		case 0:
-			parts = append(parts, "None broke.")
-		default:
-			parts = append(parts, fmt.Sprintf("%d broke (%s).", len(d.broke), names(d.broke)))
+		s := Step{ID: "daily-" + d.At.Format("2006-01-02"), At: d.At.UTC(), Kind: KindChecks, Glyph: "check", Lead: "Daily check:",
+			Rest: " No condition changed state.", Quiet: "Every condition is where it was at the check before"}
+		if len(parts) > 0 {
+			s.Rest = " " + capFirst(strings.Join(parts, ", ")) + "."
+			top := d.Changes[0]
+			s.Quiet = top.Coin + ": " + top.Text
+			s.Link = &Link{Label: "See " + top.Coin, Href: top.Href}
 		}
-		if d.close > 0 {
-			parts = append(parts, fmt.Sprintf("%d %s close to a limit (%s).", d.close, isAre(d.close), names(d.closeCoins)))
-		}
-		if d.unknown > 0 {
-			parts = append(parts, fmt.Sprintf("%d could not be checked.", d.unknown))
-		}
-		s := Step{ID: "daily-" + key, At: d.at, Kind: KindChecks, Glyph: "check", Lead: "Daily check", Rest: strings.Join(parts, " "),
-			Quiet: "Numbers from CoinGecko", Link: &Link{Label: "See the Record", Href: "/record?f=broken"}}
-		if len(d.broke) > 0 {
+		switch {
+		case count[desk.Broken] > 0:
 			s.Glyph, s.Tone = "cross", "broken"
-		} else {
-			s.Link.Href = "/record"
+		case count[desk.Out] > 0:
+			s.Glyph = "alert"
 		}
 		out = append(out, s)
 	}
@@ -361,8 +261,9 @@ func (f *Feed) readingSteps(ctx context.Context) ([]Step, error) {
 
 // gradeSteps: the calls checked at 7 days, one step a day.
 func (f *Feed) gradeSteps(ctx context.Context) ([]Step, error) {
-	rows, err := f.Pool.Query(ctx, `select to_char(graded_at at time zone 'utc', 'YYYY-MM-DD'), max(graded_at), count(*), count(*) filter (where is_right)
-		from mandate.analyst_grade group by 1`)
+	rows, err := f.Pool.Query(ctx, `select to_char(graded_at at time zone 'utc', 'YYYY-MM-DD'), max(graded_at), count(*), count(*) filter (where is_right),
+			(select count(*) from mandate.analyst_grade g2 where g2.graded_at < min(g.graded_at))
+		from mandate.analyst_grade g group by 1`)
 	if err != nil {
 		return nil, err
 	}
@@ -371,99 +272,20 @@ func (f *Feed) gradeSteps(ctx context.Context) ([]Step, error) {
 	for rows.Next() {
 		var key string
 		var at time.Time
-		var n, right int
-		if err := rows.Scan(&key, &at, &n, &right); err != nil {
+		var n, right, before int
+		if err := rows.Scan(&key, &at, &n, &right, &before); err != nil {
 			return nil, err
 		}
-		lead := fmt.Sprintf("Checked %s that %s 7 days old", plural(n, "call", "calls"), wasWere(n))
-		out = append(out, Step{ID: "grades-" + key, At: at.UTC(), Kind: KindChecks, Glyph: "record", Lead: lead,
-			Rest:  fmt.Sprintf(": %d right, %d wrong.", right, n-right),
-			Quiet: "Prices from CoinGecko", Link: &Link{Label: "See the Record", Href: "/record"}})
-	}
-	return out, rows.Err()
-}
-
-// checkupSteps: how many check-ups were run each day, and nothing else
-// about them.
-func (f *Feed) checkupSteps(ctx context.Context) ([]Step, error) {
-	rows, err := f.Pool.Query(ctx, `select to_char(created_at at time zone 'utc', 'YYYY-MM-DD'), max(coalesce(finished_at, created_at)), count(*)
-		from mandate.checkup where status = 'ready' group by 1`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []Step
-	for rows.Next() {
-		var key string
-		var at time.Time
-		var n int
-		if err := rows.Scan(&key, &at, &n); err != nil {
-			return nil, err
-		}
-		out = append(out, Step{ID: "checkups-" + key, At: at.UTC(), Kind: KindChecks, Glyph: "look",
-			Lead: "Ran " + plural(n, "check-up", "check-ups"), Rest: " for addresses people pasted.",
-			Quiet: "Mandate does not list whose they were", Link: &Link{Label: "Run a check-up", Href: "/"}})
-	}
-	return out, rows.Err()
-}
-
-// watchsetSteps: the freezing of the watch set and its batches.
-func (f *Feed) watchsetSteps(ctx context.Context) ([]Step, error) {
-	var out []Step
-	var frozen *time.Time
-	var coins int
-	if err := f.Pool.QueryRow(ctx, `select (select frozen_at from mandate.watchset), (select count(*) from mandate.watchset_coin)`).Scan(&frozen, &coins); err != nil {
-		return nil, err
-	}
-	if frozen != nil {
-		out = append(out, Step{ID: "watchset", At: frozen.UTC(), Kind: KindNotes, Glyph: "sheet",
-			Lead: "Chose the coins it writes notes on", Rest: fmt.Sprintf(": %s chosen by a rule, before any note was written.", plural(coins, "coin", "coins")),
-			Quiet: "Market values from CoinGecko", Link: &Link{Label: "See the rule", Href: "/record#rule"}})
-	}
-	rows, err := f.Pool.Query(ctx, `select b.day, b.ranks, b.started_at, b.finished_at, b.started, b.skipped, b.failed,
-		(select count(*) from mandate.analyst_note n where n.status = 'ready' and n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now())),
-		(select count(*) from mandate.analyst_note n where n.status = 'failed' and n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now())
-			and not exists (select 1 from mandate.analyst_note r where r.id = n.retry_note_id and r.status = 'ready')),
-		(select count(*) from mandate.analyst_note n join mandate.analyst_note r on r.id = n.retry_note_id and r.status = 'ready'
-			where n.status = 'failed' and n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now()))
-		from mandate.watchset_batch b order by b.day`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var day, started, skipped, failed, written, notWritten, later int
-		var ranks string
-		var at time.Time
-		var done *time.Time
-		if err := rows.Scan(&day, &ranks, &at, &done, &started, &skipped, &failed, &written, &notWritten, &later); err != nil {
-			return nil, err
-		}
-		rest := fmt.Sprintf(": started %s on the coins ranked %s.", plural(started, "note", "notes"), strings.TrimPrefix(ranks, "ranks "))
-		if done == nil {
-			rest = fmt.Sprintf(": writing notes on the coins ranked %s.", strings.TrimPrefix(ranks, "ranks "))
-		}
-		if skipped > 0 {
-			rest += fmt.Sprintf(" %s already had a note from the last 24 hours.", plural(skipped, "coin", "coins"))
-		}
-		if failed > 0 {
-			rest += fmt.Sprintf(" %d could not be started.", failed)
-		}
-		// what became of the notes started (they are written after the batch hands them on)
-		// (a note tried again later, on its own, and written then counts as written later)
-		if notWritten > 0 || later > 0 {
-			all := written + later
-			rest += fmt.Sprintf(" %d %s written", all, plural2(all, "was", "were"))
-			if later > 0 {
-				rest += fmt.Sprintf(", %d of them later", later)
+		lead := fmt.Sprintf("Checked %s after 7 days.", plural(n, "call", "calls"))
+		if before == 0 {
+			lead = fmt.Sprintf("Checked the first %s after 7 days.", plural(n, "call", "calls"))
+			if n == 1 {
+				lead = "Checked the first call after 7 days."
 			}
-			if notWritten > 0 {
-				rest += fmt.Sprintf("; %d could not be written", notWritten)
-			}
-			rest += "."
 		}
-		out = append(out, Step{ID: fmt.Sprintf("batch-%d", day), At: at.UTC(), Kind: KindNotes, Glyph: "layers",
-			Lead: fmt.Sprintf("Notes, day %d of %d", day, watchset.Batches), Rest: rest, Link: &Link{Label: "See the Record", Href: "/record"}})
+		out = append(out, Step{ID: "grades-" + key, At: at.UTC(), Kind: KindResults, Glyph: "record", Lead: lead,
+			Rest:  fmt.Sprintf(" %d %s right and %d %s wrong.", right, pick(right, "was", "were"), n-right, pick(n-right, "was", "were")),
+			Quiet: "Each coin against its benchmark, from CoinGecko prices 7 days apart", Link: &Link{Label: "See the Record", Href: "/record"}})
 	}
 	return out, rows.Err()
 }
@@ -473,20 +295,6 @@ func plural(n int, one, many string) string {
 		return "1 " + one
 	}
 	return fmt.Sprintf("%d %s", n, many)
-}
-
-func isAre(n int) string {
-	if n == 1 {
-		return "is"
-	}
-	return "are"
-}
-
-func wasWere(n int) string {
-	if n == 1 {
-		return "was"
-	}
-	return "were"
 }
 
 // names lists up to 5 coins, then how many more.
@@ -513,10 +321,17 @@ func lowerFirst(s string) string {
 	return strings.ToLower(s[:1]) + s[1:]
 }
 
-// plural2 picks the singular or plural word for n.
-func plural2(n int, one, many string) string {
+// pick picks the singular or plural words for n.
+func pick(n int, one, many string) string {
 	if n == 1 {
 		return one
 	}
 	return many
+}
+
+func capFirst(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
 }
