@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strconv"
 	"sync"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -27,6 +28,7 @@ var (
 //	MANDATE_RESEARCH_URL                research-core on the compose network (http://research-core:8787); empty: off
 //	MANDATE_RESEARCH_TOKEN_FILE         its write token, research_core_token in the keys folder
 //	MANDATE_RESEARCH_SUBJECTS_PER_DAY   new coins sent for research a UTC day (10; 0: none)
+//	MANDATE_RESEARCH_ASKS               true: signed-in wallets may ask about a coin (default); false: leave the engine's switch as it is
 //
 // One visitor brings at most api.VisitorLimits[api.UseResearch] new coins
 // a day of those.
@@ -119,6 +121,23 @@ func useResearchDoor(srv *api.Server, pool *pgxpool.Pool) {
 		}
 		n, lim, err := srv.Visitors.Used(ctx, "user:"+wallet, api.UseAsk)
 		return n, lim, err == nil
+	}
+	// questions: the engine ships with them off; Mandate opens them when it
+	// starts, and tries again while the engine is still coming up
+	if on, err := strconv.ParseBool(env("RESEARCH_ASKS", "true")); err == nil && on && keys.Has(keys.Research) {
+		go func() {
+			for i := 0; i < 20; i++ {
+				ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+				err := rs.OpenAsks(ctx)
+				cancel()
+				if err == nil {
+					log.Printf("research: questions about a coin are open to signed-in wallets")
+					return
+				}
+				time.Sleep(30 * time.Second)
+			}
+			log.Printf("research: questions could not be opened; the engine did not answer")
+		}()
 	}
 	srv.Research = d.Handler()
 }

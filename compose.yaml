@@ -122,6 +122,7 @@ services:
       MANDATE_RESEARCH_URL: ${MANDATE_RESEARCH_URL:-}
       MANDATE_RESEARCH_TOKEN_FILE: /run/live-keys/research_core_token
       MANDATE_RESEARCH_SUBJECTS_PER_DAY: ${MANDATE_RESEARCH_SUBJECTS_PER_DAY:-10}
+      MANDATE_RESEARCH_ASKS: ${MANDATE_RESEARCH_ASKS:-true}
       # Files the app writes (pre-migration snapshots, the worker token).
       DATA_DIR: /data
     volumes:

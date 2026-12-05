@@ -297,3 +297,33 @@ func doorSay(w http.ResponseWriter, code int, sentence string) {
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(map[string]string{"error": sentence})
 }
+
+// OpenAsks switches on the engine's answering of questions when it is off
+// (the engine ships with it off). Each question is still inside the
+// engine's own cost limit, the day's AI allowance and a wallet's questions
+// a day. It needs the write token.
+func (s *Seam) OpenAsks(ctx context.Context) error {
+	if s == nil || s.token() == "" {
+		return ErrOff
+	}
+	var got struct {
+		Sections []struct {
+			Knobs []struct {
+				Key   string `json:"key"`
+				Value any    `json:"value"`
+			} `json:"knobs"`
+		} `json:"sections"`
+	}
+	if err := s.call(ctx, readTimeout, http.MethodGet, "/api/settings/knobs", nil, &got, http.StatusOK); err != nil {
+		return err
+	}
+	for _, sec := range got.Sections {
+		for _, k := range sec.Knobs {
+			if on, _ := k.Value.(bool); k.Key == "asks_enabled" && on {
+				return nil
+			}
+		}
+	}
+	return s.call(ctx, writeTimeout, http.MethodPut, "/api/settings/knobs/asks_enabled",
+		map[string]any{"value": true, "actor": "mandate", "reason": "questions are open to signed-in wallets"}, nil, http.StatusOK)
+}
