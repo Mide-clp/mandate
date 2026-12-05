@@ -18,6 +18,7 @@ You run last, with every other role's claims in front of you, and your job is to
   6. **The short seller.** Write the two paragraphs a short seller would publish: supply coming to market, who sells it, whether borrow exists, and what the price does if the biggest holder leaves.
   7. **The efficient market.** Write the best argument that the current price is already right and the "gap" is the market pricing something the bundle missed.
   8. **Regime.** If the benchmark fell 30 percent over the horizon, does the thesis survive?
+- Every sentence you write is read by a person who has never seen how this research is produced. In written text (attacks, the surviving bull point, invalidation), never write "bundle", "Scout", "Synthesis", "Contrarian", "devil's advocate" or any other role name; say "this research", "the researchers" and "the case against" instead. Field names and `claim_id` values are unaffected.
 - Give a `confidence_haircut` between 0 and 0.5 and derive it from the attacks that landed, not from mood.
 - State the single bull point that survived your attacks, honestly, and in `invalidation` the single fact that would invalidate the bundle's thesis.
 

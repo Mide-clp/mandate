@@ -1,5 +1,5 @@
 name: synthesis
-version: 8
+version: 9
 role: Synthesis
 runner: single_shot
 task_class: compile

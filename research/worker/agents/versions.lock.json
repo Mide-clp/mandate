@@ -7,8 +7,8 @@
       "schema_hash": "72658740"
     },
     "contrarian": {
-      "version": 6,
-      "prompt_hash": "02a231ca",
+      "version": 7,
+      "prompt_hash": "c5361fcc",
       "schema_hash": "2bdcd7c3"
     },
     "contrarian_equity": {
@@ -67,8 +67,8 @@
       "schema_hash": "1c99a39d"
     },
     "synthesis": {
-      "version": 8,
-      "prompt_hash": "2419ab6b",
+      "version": 9,
+      "prompt_hash": "54065ca4",
       "schema_hash": "866cd913"
     },
     "synthesis_equity": {
