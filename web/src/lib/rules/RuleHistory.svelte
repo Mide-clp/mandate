@@ -76,7 +76,7 @@
       {#if geo.pts.length === 1}<circle cx={geo.pts[0][0].toFixed(1)} cy={geo.pts[0][1].toFixed(1)} r="3.5" class={geo.pts[0][2] ? 'i-b' : 'i-a'} />{/if}
       <line x1="0" y1={Math.round(yl) + 0.5} x2={W} y2={Math.round(yl) + 0.5} class="l-k" stroke-width="1.5" stroke-dasharray="4 4" />
       <rect x="4" y={(ceiling(l) ? yl - 24 : yl + 6).toFixed(1)} width="96" height="20" rx="6" class="z-fd" /><text x="10" y={ceiling(l) ? yl - 10 : yl + 20} class="tb">{l.unit === 'count' ? fmtv(l, l.threshold, false, 'limit') : `Limit ${fmtv(l, l.threshold, false, 'limit')}`}</text>
-      {#if geo.first < 0}<text x={W / 2} y={height / 2} class="tb tw" text-anchor="middle">No checks in this period</text>{/if}
+      {#if geo.first < 0}<text x={W / 2} y={height / 2} class="tb tw" text-anchor="middle">{n <= 24 ? `No checks from ${day(hourAt(0))} ${hh(hourAt(0))} to ${day(hourAt(n - 1))} ${hh(hourAt(n - 1))} UTC` : `No checks from ${day(hourAt(0))} to ${day(hourAt(n - 1))}`}</text>{/if}
       <line x1={Math.round((i + 0.5) * step) + 0.5} y1="0" x2={Math.round((i + 0.5) * step) + 0.5} y2={height} class="l-s" stroke-width="1" />
       {#if cur != null}<circle cx={((i + 0.5) * step).toFixed(1)} cy={y(cur).toFixed(1)} r="5" class={outNow ? 'i-b' : 'i-a'} style="stroke:var(--field);stroke-width:2" />{/if}
     </svg>
