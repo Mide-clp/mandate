@@ -6,9 +6,8 @@ from __future__ import annotations
 
 import json
 from typing import Any
-from urllib.parse import quote
 
-from . import (DataUnavailable, Got, capability, chain_info, fact, get_json, key, norm_chain, result, rnd)
+from . import (DataUnavailable, Got, capability, cg_headers, chain_info, fact, get_json, helius_url, key, norm_chain, result, rnd)
 from . import evm, sources as S
 from ..tools import REGISTRY, ToolContext, ToolSpec
 
@@ -32,8 +31,7 @@ def _int(args: dict[str, Any], name: str, default: int, lo: int, hi: int) -> int
 
 
 def _cg_headers() -> dict[str, str]:
-    k = key("COINGECKO_API_KEY")
-    return {"x-cg-demo-api-key": k} if k else {}
+    return cg_headers()
 
 
 # --- DefiLlama ----------------------------------------------------------------
@@ -258,7 +256,7 @@ async def market_peers(ctx: ToolContext, args: dict[str, Any]) -> str:
     h = _cg_headers()
     notes = []
     if category:
-        cg = await get_json(ctx, S.CATEGORIES_URL, source="CoinGecko", headers=h, ttl=86400)
+        cg = await get_json(ctx, S.categories_url(), source="CoinGecko", headers=h, ttl=86400)
         cat_id, near = S.match_category(cg.data, category)
         if cat_id is None:
             raise DataUnavailable(f"no CoinGecko category {category!r}; close ids: {', '.join(near) or 'none'}")
@@ -306,8 +304,8 @@ async def dex_pairs(ctx: ToolContext, args: dict[str, Any]) -> str:
 # --- Holders --------------------------------------------------------------------
 
 def _helius() -> tuple[str, str] | None:
-    k = key("HELIUS_API_KEY")
-    return (f"https://mainnet.helius-rpc.com/?api-key={quote(k)}", "https://mainnet.helius-rpc.com/") if k else None
+    u = helius_url()
+    return (u, "https://mainnet.helius-rpc.com/") if u else None
 
 
 HOLDER_COUNT_TTL = 86400

@@ -183,7 +183,7 @@ services:
     <<: *hardened
     profiles: [analyst]
     healthcheck:
-      test: ["CMD", "/app/mandate", "health", "/api/watchset"]
+      test: ["CMD", "/app/mandate", "health", "/api/health"]
       interval: 10s
       timeout: 3s
       retries: 30
@@ -337,10 +337,13 @@ services:
       MANDATE_RESEARCH_OFF: feeds_enabled,feed_theme_enabled,feed_mispricing_enabled,themes_enabled,themes_review_enabled,ai_fallback
       MANDATE_RESEARCH_PAUSED: screen,scout
       MANDATE_RESEARCH_DAILY_BUDGET_USD: ${MANDATE_RESEARCH_DAILY_BUDGET_USD:-5.00}
-      # CoinGecko calls a day at most from research-core (0: none).
+      # CoinGecko calls a day at most, research-core and research-worker
+      # together (0: none), and the CoinGecko key's plan: pro or demo.
       MANDATE_RESEARCH_CG_PER_DAY: ${MANDATE_RESEARCH_CG_PER_DAY:-150}
+      MANDATE_RESEARCH_COINGECKO_PLAN: ${MANDATE_RESEARCH_COINGECKO_PLAN:-pro}
       COINGECKO_API_KEY_FILE: /run/live-keys/coingecko_api_key
       GEMINI_API_KEY_FILE: /run/live-keys/gemini_api_key
+      SOLANA_RPC_URL_FILE: /run/live-keys/solana_rpc_url
     volumes:
       - ${DATA_DIR:-./data}/research/workspace:/workspace
       - ${KEYS_DIR:-./data/keys}:/run/live-keys:ro
@@ -374,8 +377,11 @@ services:
       MANDATE_RESEARCH_ALLOWED_DOMAINS: "*"
       MANDATE_RESEARCH_POLL_SECONDS: "10"
       MANDATE_RESEARCH_USER_AGENT: "python:mandate-research:0.2"
+      MANDATE_RESEARCH_CG_PER_DAY: ${MANDATE_RESEARCH_CG_PER_DAY:-150}
+      MANDATE_RESEARCH_COINGECKO_PLAN: ${MANDATE_RESEARCH_COINGECKO_PLAN:-pro}
       COINGECKO_API_KEY_FILE: /run/live-keys/coingecko_api_key
       GEMINI_API_KEY_FILE: /run/live-keys/gemini_api_key
+      SOLANA_RPC_URL_FILE: /run/live-keys/solana_rpc_url
     volumes:
       - ${DATA_DIR:-./data}/research/workspace:/workspace
       - ${KEYS_DIR:-./data/keys}:/run/live-keys:ro

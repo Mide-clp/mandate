@@ -9,6 +9,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -493,5 +494,18 @@ func TestParseSimResultBalances(t *testing.T) {
 	old, _ := ParseSimResult(json.RawMessage(`{"err":null,"logs":[],"unitsConsumed":1}`))
 	if old.HasBalances() {
 		t.Fatal("an older reply has no balances")
+	}
+}
+
+// An RPC error names the host only: neither a key in the query nor one in
+// the path reaches its text.
+func TestRPCErrorsHideTheURLsKey(t *testing.T) {
+	const made = "madeup1"
+	for _, u := range []string{"http://127.0.0.1:1/" + made, "http://127.0.0.1:1/?api-key=" + made} {
+		c := NewClient(u, nil)
+		err := c.Call(context.Background(), "getSlot", nil, nil)
+		if err == nil || strings.Contains(err.Error(), made) {
+			t.Fatalf("error %v", err)
+		}
 	}
 }

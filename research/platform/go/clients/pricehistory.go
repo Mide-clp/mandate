@@ -152,7 +152,7 @@ func (p *PriceHistory) cgRoot() string {
 	if p.cgBase != "" {
 		return p.cgBase
 	}
-	return "https://api.coingecko.com"
+	return CoinGeckoRoot(p.key)
 }
 
 func (p *PriceHistory) gtRoot() string {
@@ -163,10 +163,7 @@ func (p *PriceHistory) gtRoot() string {
 }
 
 func (p *PriceHistory) cgHeaders() map[string]string {
-	if p.key == "" {
-		return nil
-	}
-	return map[string]string{"x-cg-demo-api-key": p.key}
+	return CoinGeckoHeaders(p.key)
 }
 
 type cgMarketChart struct {

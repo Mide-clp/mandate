@@ -24,6 +24,21 @@ FMP_DAILY_LIMIT = 250
 FMP_CEILING = 230
 FMP_PRICE_CEILING = 190
 
+# CoinGecko: one count a UTC day for the core and the worker together, under
+# the host the core counts it as (core/cmd/core/cg_ceiling.go), against the
+# same ceiling MANDATE_RESEARCH_CG_PER_DAY (default 150; 0 sends none).
+CG = "coingecko"
+CG_DEFAULT_CEILING = 150
+
+
+def cg_ceiling() -> int:
+    try:
+        n = int((os.environ.get("MANDATE_RESEARCH_CG_PER_DAY") or "").strip() or CG_DEFAULT_CEILING)
+    except ValueError:
+        return CG_DEFAULT_CEILING
+    return n if n >= 0 else CG_DEFAULT_CEILING
+
+
 _lock = threading.Lock()
 
 

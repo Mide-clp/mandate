@@ -38,6 +38,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/mide-clp/mandate/research/platform/go/clients"
 )
 
 // MarketTarget names the asset to read: its kind and the ids each family
@@ -372,7 +374,7 @@ func (m *Market) cgBase() string {
 	if m.S != nil && m.S.CoinGeckoBase != "" {
 		return m.S.CoinGeckoBase
 	}
-	return "https://api.coingecko.com"
+	return clients.CoinGeckoDemoRoot
 }
 
 func (m *Market) cgHeaders() map[string]string {

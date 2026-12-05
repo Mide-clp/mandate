@@ -101,11 +101,25 @@ def yf_calendar(ticker: str) -> Any:
     return _memo(f"yf_cal:{ticker}", TTL_YF_MEMO, produce)
 
 
+def _cg_request_headers() -> dict:
+    """The CoinGecko key header for the configured plan (none without a key)."""
+    from ..data import cg_headers
+    return {"User-Agent": GENERIC_UA, **cg_headers()}
+
+
+def _cg_take() -> Optional[str]:
+    """One call from the CoinGecko day shared with the core, or the sentence
+    that refuses it."""
+    from ..data import cg_refusal
+    return cg_refusal()
+
+
 def coingecko_coin(coin_id: str) -> tuple[Optional[dict], Optional[str], Optional[str]]:
     """Full CoinGecko coin record: market data, community data, developer data."""
     if not coin_id:
         return None, None, "no coingecko_id on this asset"
-    url = ("https://api.coingecko.com/api/v3/coins/" + urllib.parse.quote(coin_id) +
+    from ..data import cg_api
+    url = (cg_api() + "/coins/" + urllib.parse.quote(coin_id) +
            "?localization=false&tickers=false&market_data=true"
            "&community_data=true&developer_data=true&sparkline=false")
 
@@ -114,8 +128,8 @@ def coingecko_coin(coin_id: str) -> tuple[Optional[dict], Optional[str], Optiona
             return f"CoinGecko returned no market_data for id '{coin_id}'"
         return None
 
-    payload, as_of, err = cached_json("coingecko", coin_id, url, TTL_COINGECKO,
-                                      timeout=25, validator=check)
+    payload, as_of, err = cached_json("coingecko", coin_id, url, TTL_COINGECKO, headers=_cg_request_headers(),
+                                      timeout=25, validator=check, before_fetch=_cg_take)
     if payload is not None:
         _snapshot_counters(coin_id, payload)
     return payload, as_of, err
@@ -126,7 +140,8 @@ def coingecko_chart(coin_id: str, days: int = 365) -> tuple[Optional[dict], Opti
     365, so anything needing multi year history is not available for crypto."""
     if not coin_id:
         return None, None, "no coingecko_id on this asset"
-    url = ("https://api.coingecko.com/api/v3/coins/" + urllib.parse.quote(coin_id) +
+    from ..data import cg_api
+    url = (cg_api() + "/coins/" + urllib.parse.quote(coin_id) +
            f"/market_chart?vs_currency=usd&days={days}")
 
     def check(payload: Any) -> Optional[str]:
@@ -134,8 +149,8 @@ def coingecko_chart(coin_id: str, days: int = 365) -> tuple[Optional[dict], Opti
             return f"CoinGecko market_chart empty for id '{coin_id}'"
         return None
 
-    return cached_json("coingecko_chart", f"{coin_id}_{days}", url, TTL_COINGECKO,
-                       timeout=30, validator=check)
+    return cached_json("coingecko_chart", f"{coin_id}_{days}", url, TTL_COINGECKO, headers=_cg_request_headers(),
+                       timeout=30, validator=check, before_fetch=_cg_take)
 
 
 def defillama_protocols() -> tuple[Optional[list], Optional[str], Optional[str]]:

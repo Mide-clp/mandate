@@ -59,7 +59,7 @@ func (f *mkFake) handler(w http.ResponseWriter, r *http.Request) {
 	f.calls[r.URL.Path]++
 	f.query = append(f.query, r.URL.RawQuery)
 	if strings.HasPrefix(r.URL.Path, "/cg/") {
-		f.keys = append(f.keys, r.Header.Get("x-cg-demo-api-key"))
+		f.keys = append(f.keys, r.Header.Get("x-cg-pro-api-key"))
 	}
 	delay := f.delay
 	f.mu.Unlock()

@@ -14,7 +14,9 @@ import (
 )
 
 // CoinGeckoCount is the api_calls host every CoinGecko call of this process
-// is counted under, whichever CoinGecko address it goes to.
+// is counted under, whichever CoinGecko address it goes to. The research
+// worker counts its own CoinGecko calls under the same host against the
+// same ceiling (worker/worker/quota.py), so the two share one day.
 const CoinGeckoCount = "coingecko"
 
 // cgCeiling counts every request this process sends to CoinGecko in
@@ -37,7 +39,7 @@ func (c cgCeiling) RoundTrip(r *http.Request) (*http.Response, error) {
 			return nil, fmt.Errorf("CoinGecko call not counted, so not sent: %w", err)
 		}
 		if !ok {
-			return nil, fmt.Errorf("CoinGecko: this part's %d calls for today are used; it resumes at 00:00 UTC", c.ceiling)
+			return nil, fmt.Errorf("CoinGecko: research's %d calls for today are used; it resumes at 00:00 UTC", c.ceiling)
 		}
 	}
 	return c.next.RoundTrip(r)
@@ -45,12 +47,12 @@ func (c cgCeiling) RoundTrip(r *http.Request) (*http.Response, error) {
 
 // installCoinGeckoCeiling wraps http.DefaultTransport with the daily
 // ceiling MANDATE_RESEARCH_CG_PER_DAY (default 150; 0 sends no CoinGecko
-// call at all).
+// call at all), shared with the research worker.
 func installCoinGeckoCeiling(_ context.Context, pool *pgxpool.Pool) {
 	n, err := strconv.Atoi(env("MANDATE_RESEARCH_CG_PER_DAY", "150"))
 	if err != nil || n < 0 {
 		n = 150
 	}
 	http.DefaultTransport = cgCeiling{next: http.DefaultTransport, pool: pool, ceiling: n}
-	log.Printf("coingecko: at most %d calls a day from this part", n)
+	log.Printf("coingecko: at most %d calls a day for research, core and worker together", n)
 }

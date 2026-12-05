@@ -78,7 +78,7 @@ type Sources struct {
 func NewSources() *Sources {
 	return &Sources{
 		HTTP:          &http.Client{Timeout: 20 * time.Second},
-		CoinGeckoBase: "https://api.coingecko.com",
+		CoinGeckoBase: clients.CoinGeckoRoot(Secret("COINGECKO_API_KEY")),
 		CoinGeckoKey:  Secret("COINGECKO_API_KEY"),
 		DexBase:       "https://api.dexscreener.com",
 		FMPBase:       "https://financialmodelingprep.com",
@@ -167,10 +167,7 @@ func redact(u string) string {
 func (s *Sources) CoinGecko(ctx context.Context, ids []string) (map[string]float64, error) {
 	out := map[string]float64{}
 	uniq := uniqSorted(ids)
-	var headers map[string]string
-	if s.CoinGeckoKey != "" {
-		headers = map[string]string{"x-cg-demo-api-key": s.CoinGeckoKey}
-	}
+	headers := s.cgHeaders()
 	var firstErr error
 	for start := 0; start < len(uniq); start += 100 {
 		end := min(start+100, len(uniq))
@@ -229,10 +226,7 @@ const (
 )
 
 func (s *Sources) cgHeaders() map[string]string {
-	if s.CoinGeckoKey == "" {
-		return nil
-	}
-	return map[string]string{"x-cg-demo-api-key": s.CoinGeckoKey}
+	return clients.CoinGeckoHeaders(s.CoinGeckoKey)
 }
 
 // lookup finds an address in a CoinGecko answer: EVM keys come back lower
@@ -648,10 +642,7 @@ func (s *Sources) ResolveCoin(ctx context.Context, symbol string) (id, sym strin
 	var data struct {
 		Coins []CoinCandidate `json:"coins"`
 	}
-	var headers map[string]string
-	if s.CoinGeckoKey != "" {
-		headers = map[string]string{"x-cg-demo-api-key": s.CoinGeckoKey}
-	}
+	headers := s.cgHeaders()
 	if err := s.getJSON(ctx, s.CoinGeckoBase+"/api/v3/search?query="+url.QueryEscape(want), headers, &data); err != nil {
 		return "", "", false
 	}

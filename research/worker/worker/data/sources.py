@@ -7,7 +7,7 @@ import time
 from typing import Any
 from urllib.parse import quote
 
-from . import Got, fact, iso_from_unix, rnd
+from . import Got, cg_api, fact, iso_from_unix, rnd
 
 # --- DefiLlama ---------------------------------------------------------------
 LLAMA = "https://api.llama.fi"
@@ -108,20 +108,19 @@ def fees_window(d: dict[str, Any], days: int) -> tuple[float | None, float | Non
 
 
 # --- CoinGecko ---------------------------------------------------------------
-CG = "https://api.coingecko.com/api/v3"
 COIN_PARAMS = "localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false"
 
 
 def coin_url(coin_id: str) -> str:
-    return f"{CG}/coins/{quote(coin_id)}?{COIN_PARAMS}"
+    return f"{cg_api()}/coins/{quote(coin_id)}?{COIN_PARAMS}"
 
 
 def contract_url(platform: str, address: str) -> str:
-    return f"{CG}/coins/{quote(platform)}/contract/{quote(address)}"
+    return f"{cg_api()}/coins/{quote(platform)}/contract/{quote(address)}"
 
 
 def tickers_url(coin_id: str) -> str:
-    return f"{CG}/coins/{quote(coin_id)}/tickers?depth=true&order=volume_desc"
+    return f"{cg_api()}/coins/{quote(coin_id)}/tickers?depth=true&order=volume_desc"
 
 
 def coin_facts(d: dict[str, Any], got: Got) -> list[dict[str, Any]]:
@@ -167,7 +166,7 @@ def ticker_rows(d: dict[str, Any], top: int = 5) -> tuple[list[dict[str, Any]], 
 
 
 def markets_url(ids: list[str] | None = None, category: str | None = None, per_page: int = 10) -> str:
-    u = f"{CG}/coins/markets?vs_currency=usd&price_change_percentage=7d,30d&per_page={per_page}&page=1&order=market_cap_desc"
+    u = f"{cg_api()}/coins/markets?vs_currency=usd&price_change_percentage=7d,30d&per_page={per_page}&page=1&order=market_cap_desc"
     if ids:
         u += "&ids=" + ",".join(quote(i) for i in ids)
     if category:
@@ -188,7 +187,8 @@ def market_rows(d: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
-CATEGORIES_URL = f"{CG}/coins/categories/list"
+def categories_url() -> str:
+    return f"{cg_api()}/coins/categories/list"
 
 
 def match_category(cats: list[dict[str, Any]], q: str) -> tuple[str | None, list[str]]:

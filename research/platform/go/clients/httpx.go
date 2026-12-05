@@ -74,7 +74,7 @@ func New(snapshotDir string) *Client {
 		limiters:  map[string]*limiter{},
 		rates: map[string]time.Duration{
 			"api.dexscreener.com": 300 * time.Millisecond, // 200 a minute, under the documented 300
-			// api.coingecko.com is limited per key across the process: sharedRates in limiter.go
+			// api.coingecko.com and pro-api.coingecko.com are limited per key across the process: sharedRates in limiter.go
 			"api.llama.fi":                time.Second,
 			"api.rugcheck.xyz":            2 * time.Second,
 			"api.gopluslabs.io":           time.Second,
@@ -306,7 +306,7 @@ func KeysFromEnv() Keys {
 		GoPlusKey:    secret("GOPLUS_APP_KEY"),
 		GoPlusSecret: secret("GOPLUS_APP_SECRET"),
 		GitHub:       secret("GITHUB_API_TOKEN"),
-		SolanaRPC:    os.Getenv("SOLANA_RPC_URL"),
+		SolanaRPC:    secret("SOLANA_RPC_URL"),
 	}
 	if k.SolanaRPC == "" {
 		if k.Helius != "" {

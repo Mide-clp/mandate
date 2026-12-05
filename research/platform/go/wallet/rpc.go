@@ -59,15 +59,22 @@ type RPCError struct {
 
 func (e *RPCError) Error() string { return fmt.Sprintf("rpc %s: %d %s", e.Method, e.Code, e.Message) }
 
-// scrub removes the URL's query (where Helius puts its key) from err.
+// scrub removes the URL's path and query (where providers put their key)
+// from err, so an error names the RPC host only.
 func (c *Client) scrub(err error) error {
 	if err == nil {
 		return nil
 	}
 	s := err.Error()
-	if u, perr := url.Parse(c.url); perr == nil && u.RawQuery != "" {
-		s = strings.ReplaceAll(s, u.RawQuery, "REDACTED")
-		s = strings.ReplaceAll(s, url.QueryEscape(u.RawQuery), "REDACTED")
+	if u, perr := url.Parse(c.url); perr == nil {
+		s = strings.ReplaceAll(s, c.url, u.Scheme+"://"+u.Host)
+		if u.RawQuery != "" {
+			s = strings.ReplaceAll(s, u.RawQuery, "REDACTED")
+			s = strings.ReplaceAll(s, url.QueryEscape(u.RawQuery), "REDACTED")
+		}
+		if len(u.EscapedPath()) > 1 {
+			s = strings.ReplaceAll(s, u.EscapedPath(), "/REDACTED")
+		}
 	}
 	return errors.New(s)
 }

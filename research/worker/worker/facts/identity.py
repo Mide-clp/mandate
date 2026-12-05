@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from typing import Any, Optional
 
-SEARCH_URL = "https://api.coingecko.com/api/v3/search?query={q}"
+SEARCH_PATH = "/search?query={q}"
 
 
 def candidates(symbol: str, fetch=None) -> list[dict]:
@@ -19,7 +19,11 @@ def candidates(symbol: str, fetch=None) -> list[dict]:
         if fetch is not None:
             coins = fetch(want)
         else:
-            req = urllib.request.Request(SEARCH_URL.format(q=urllib.parse.quote(want)), headers={"User-Agent": "mandate-research/1.0"})
+            from ..data import cg_api, cg_headers, cg_refusal
+            if cg_refusal():
+                return []
+            req = urllib.request.Request(cg_api() + SEARCH_PATH.format(q=urllib.parse.quote(want)),
+                                         headers={"User-Agent": "mandate-research/1.0", **cg_headers()})
             with urllib.request.urlopen(req, timeout=20) as resp:
                 coins = json.loads(resp.read().decode()).get("coins") or []
     except Exception:

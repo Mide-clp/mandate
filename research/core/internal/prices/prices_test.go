@@ -447,7 +447,7 @@ func TestCoinGeckoCallsShareOneLimiterAndTheKeyStaysInTheHeader(t *testing.T) {
 	var waited []string
 	var headerKey, queryKey string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		headerKey = r.Header.Get("x-cg-demo-api-key")
+		headerKey = r.Header.Get("x-cg-pro-api-key")
 		queryKey = r.URL.RawQuery
 		if strings.Contains(r.URL.Path, "onchain") {
 			w.WriteHeader(429)
@@ -465,7 +465,7 @@ func TestCoinGeckoCallsShareOneLimiterAndTheKeyStaysInTheHeader(t *testing.T) {
 		t.Fatalf("every call takes a turn from the shared limiter: %v", waited)
 	}
 	if headerKey != "placeholder-cg-key" || strings.Contains(queryKey, "placeholder-cg-key") {
-		t.Fatal("the Demo key goes in the header only")
+		t.Fatal("the key goes in the header only")
 	}
 	ok, errText, errAt := s.CoinGeckoStatus()
 	if ok.IsZero() || errAt.IsZero() || !strings.Contains(errText, "http 429") || strings.Contains(errText, "placeholder-cg-key") {

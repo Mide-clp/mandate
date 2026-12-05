@@ -145,3 +145,26 @@ func toS(v any) string {
 	}
 	return ""
 }
+
+// The RPC URL comes from its key file (SOLANA_RPC_URL_FILE), the plain
+// variable only when no file is named, and errors name the host only.
+func TestSolanaRPCURLFromItsKeyFile(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "solana_rpc_url")
+	if err := os.WriteFile(f, []byte("https://rpc.example.invalid/made-up-path-key/?api-key="+fakeKey+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HELIUS_API_KEY", "")
+	t.Setenv("SOLANA_RPC_URL", "https://plain.example.invalid/")
+	t.Setenv("SOLANA_RPC_URL_FILE", f)
+	if k := KeysFromEnv(); k.SolanaRPC != "https://rpc.example.invalid/made-up-path-key/?api-key="+fakeKey {
+		t.Fatal("the RPC URL is not read from its key file")
+	}
+	t.Setenv("SOLANA_RPC_URL_FILE", "")
+	if k := KeysFromEnv(); k.SolanaRPC != "https://plain.example.invalid/" {
+		t.Fatal("the plain variable is the fallback")
+	}
+	err := safeErr("https://rpc.example.invalid/made-up-path-key/?api-key="+fakeKey, errors.New("connection refused"))
+	if strings.Contains(err.Error(), "made-up-path-key") || strings.Contains(err.Error(), fakeKey) {
+		t.Fatal("a transport error names more than the host")
+	}
+}

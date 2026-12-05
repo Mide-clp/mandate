@@ -86,7 +86,7 @@ func TestPriceHistoryEndpoints(t *testing.T) {
 	var gotPath, gotKey string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotPath = r.URL.Path + "?" + r.URL.RawQuery
-		gotKey = r.Header.Get("x-cg-demo-api-key")
+		gotKey = r.Header.Get("x-cg-pro-api-key")
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case strings.Contains(r.URL.Path, "/market_chart/range"):

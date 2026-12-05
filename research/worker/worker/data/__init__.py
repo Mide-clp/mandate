@@ -28,7 +28,7 @@ import time
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 from ..config import SETTINGS
 from ..policy import redact_text, safe_url
@@ -110,6 +110,48 @@ def key(name: str) -> str:
     return (os.environ.get(name) or "").strip()
 
 
+def helius_url() -> str | None:
+    """The keyed Helius RPC URL: from helius_api_key, else the Solana RPC URL
+    (SOLANA_RPC_URL_FILE, the keys folder's solana_rpc_url) when it is a
+    Helius one. It carries a key: never logged, stored or shown."""
+    k = key("HELIUS_API_KEY")
+    if k:
+        return f"https://mainnet.helius-rpc.com/?api-key={quote(k)}"
+    rpc = key("SOLANA_RPC_URL")
+    if rpc and (urlparse(rpc).hostname or "").lower() == "mainnet.helius-rpc.com":
+        return rpc
+    return None
+
+
+# --- CoinGecko plan ---------------------------------------------------------
+
+# MANDATE_RESEARCH_COINGECKO_PLAN is pro (the default) or demo. A Pro key goes
+# to pro-api.coingecko.com in x-cg-pro-api-key, a Demo key to
+# api.coingecko.com in x-cg-demo-api-key; without a key every call is keyless
+# on api.coingecko.com.
+CG_DEMO_HOST = "api.coingecko.com"
+CG_PRO_HOST = "pro-api.coingecko.com"
+CG_HOSTS = (CG_DEMO_HOST, CG_PRO_HOST)
+
+
+def cg_pro() -> bool:
+    return (os.environ.get("MANDATE_RESEARCH_COINGECKO_PLAN") or "").strip().lower() != "demo"
+
+
+def cg_api() -> str:
+    """The CoinGecko API root for the configured plan and key."""
+    host = CG_PRO_HOST if cg_pro() and key("COINGECKO_API_KEY") else CG_DEMO_HOST
+    return f"https://{host}/api/v3"
+
+
+def cg_headers() -> dict[str, str]:
+    """The key in the header its plan expects; empty without a key."""
+    k = key("COINGECKO_API_KEY")
+    if not k:
+        return {}
+    return {"x-cg-pro-api-key": k} if cg_pro() else {"x-cg-demo-api-key": k}
+
+
 # --- Capabilities ---------------------------------------------------------
 
 # What each kind of data needs, per chain. A role declares the kinds it
@@ -139,8 +181,8 @@ def capability(kind: str, chain: str | None) -> tuple[bool, str]:
         return True, "DexScreener and GeckoTerminal, no key"
     if kind == "holders":
         if c == "solana":
-            return (True, "Helius RPC") if key("HELIUS_API_KEY") else (
-                False, "Solana top holders need a Helius key (helius_api_key in the keys folder, mounted into the worker); not configured")
+            return (True, "Helius RPC") if helius_url() else (
+                False, "Solana top holders need a Helius key (helius_api_key, or a Helius solana_rpc_url, in the keys folder); not configured")
         if c == "sui":
             return False, "Sui holder lists need a paid indexer; no free source"
         if info.get("family") == "evm":
@@ -207,6 +249,9 @@ def coverage_note(chain: str | None) -> str:
 #     call every 3 s; the worker takes one every 2 s, so both together stay
 #     near 50 a minute. The month is the binding limit, not the minute.
 #     Keyless: IP-shared and unpublished; 3 s.
+#   CoinGecko Pro (pro-api.coingecko.com): far more a minute; one call every
+#     0.25 s. The daily ceiling shared with the core (quota.CG, api_calls)
+#     bounds the spend.
 #   Blockscout PRO free: 5 requests a second, 100,000 credits a day, 20
 #     credits a call by default (docs.blockscout.com/devs/pro-api).
 #   DexScreener: 300 a minute on pair and token endpoints.
@@ -214,6 +259,7 @@ def coverage_note(chain: str | None) -> str:
 HOST_INTERVAL: dict[str, float] = {
     "api.dexscreener.com": 0.3,        # 200 a minute, under the documented 300
     "api.coingecko.com": 2.0,          # Demo key: 30 a minute, see above (3 s keyless, interval())
+    "pro-api.coingecko.com": 0.25,     # Pro key, see above
     "api.llama.fi": 1.0,
     "yields.llama.fi": 1.0,
     "stablecoins.llama.fi": 1.0,
@@ -249,7 +295,7 @@ HOST_INTERVAL: dict[str, float] = {
     "query1.finance.yahoo.com": 2.0,
     "query2.finance.yahoo.com": 2.0,
 }
-KEYLESS_INTERVAL = {"api.coingecko.com": 3.0}
+KEYLESS_INTERVAL = {"api.coingecko.com": 3.0, "pro-api.coingecko.com": 3.0}
 RATE_SCALE = 1.0
 # DefiLlama's /protocols is 8.4 MB uncompressed and yields' /pools 11.6 MB
 # (11 Oct 2026); both are read in code and never shown.
@@ -301,7 +347,7 @@ class HostLimiter:
 
     def interval(self, host: str) -> float:
         gap = HOST_INTERVAL.get(host, 1.0)
-        if host == "api.coingecko.com" and not key("COINGECKO_API_KEY"):
+        if host in KEYLESS_INTERVAL and not key("COINGECKO_API_KEY"):
             gap = KEYLESS_INTERVAL[host]
         return gap * RATE_SCALE
 
@@ -341,7 +387,7 @@ BLOCKSCOUT_DAILY_CREDITS = 100_000
 # Refuse Blockscout calls once the day's remaining credits fall this low, so
 # a runaway session cannot spend the last of the day.
 BLOCKSCOUT_CREDIT_FLOOR = 2_000
-METERED = ("api.blockscout.com", "api.coingecko.com", "mainnet.helius-rpc.com", "www.googleapis.com", "oauth.reddit.com",
+METERED = ("api.blockscout.com", "api.coingecko.com", "pro-api.coingecko.com", "mainnet.helius-rpc.com", "www.googleapis.com", "oauth.reddit.com",
            "financialmodelingprep.com", "www.sec.gov", "data.sec.gov", "efts.sec.gov")
 
 
@@ -417,7 +463,9 @@ class Usage:
                          + (f", {left:,} left per x-credits-remaining" if left is not None else ""))
         else:
             parts.append("Blockscout PRO 0 calls")
-        for host, name in (("api.coingecko.com", "CoinGecko"), ("mainnet.helius-rpc.com", "Helius"), ("oauth.reddit.com", "Reddit"),
+        cg = sum((counts.get(h) or {}).get("calls", 0) for h in CG_HOSTS)
+        parts.append(f"CoinGecko {cg} calls")
+        for host, name in (("mainnet.helius-rpc.com", "Helius"), ("oauth.reddit.com", "Reddit"),
                            ("www.googleapis.com", "YouTube"), ("financialmodelingprep.com", "FMP"), ("data.sec.gov", "SEC data"),
                            ("www.sec.gov", "SEC www")):
             parts.append(f"{name} {(counts.get(host) or {}).get('calls', 0)} calls")
@@ -449,7 +497,7 @@ USAGE = Usage()
 # Hosts whose health Settings shows, by connection_status name. A 4xx about
 # the subject (400, 404) is the service answering, so it counts as a
 # success; refusals (401, 402, 403), 429, 5xx and no answer are errors.
-CONNECTION_NAMES = {"api.coingecko.com": "coingecko", "api.blockscout.com": "blockscout"}
+CONNECTION_NAMES = {"api.coingecko.com": "coingecko", "pro-api.coingecko.com": "coingecko", "api.blockscout.com": "blockscout"}
 CONNECTION_ERRORS = (401, 402, 403, 429)
 _conn_marks: dict[str, tuple[bool, float]] = {}
 CONNECTION_MARK_EVERY = 60.0
@@ -690,6 +738,11 @@ async def _call_once(ctx: ToolContext, url: str, shown: str, k: str, *, source: 
     retries = RETRIES.get(host, 1)
     status, rh, raw = 0, {}, b""
     for attempt in range(retries + 1):
+        if host in CG_HOSTS:
+            refused = cg_refusal(ctx.conn)
+            if refused:
+                memo[k] = DataUnavailable(refused)
+                raise memo[k]
         await _wait_turn(host)
         try:
             status, rh, raw = await TRANSPORT(method, url, headers, raw_body)
@@ -751,6 +804,19 @@ async def _call_once(ctx: ToolContext, url: str, shown: str, k: str, *, source: 
         _disk_write(k, {"status": status, "data": data, "fetched_at": fetched_at, "location": location,
                         "text": text if len(text) <= SNAPSHOT_MAX else ""})
     return got
+
+
+def cg_refusal(conn: Any = None) -> str | None:
+    """Count one CoinGecko call in the day shared with the core (api_calls,
+    host coingecko, ceiling MANDATE_RESEARCH_CG_PER_DAY); the sentence that
+    refuses it once the day's calls are used, else None."""
+    from .. import quota
+    n = quota.cg_ceiling()
+    ok, _ = quota.take(quota.CG, n, conn)
+    if ok:
+        return None
+    return (f"CoinGecko: research's {n} calls for today are used; it resumes at 00:00 UTC, "
+            "do not retry this session")
 
 
 # --- Facts and results -----------------------------------------------------

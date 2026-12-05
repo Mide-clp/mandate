@@ -17,14 +17,11 @@ func (g *CoinGecko) root() string {
 	if g.base != "" {
 		return g.base
 	}
-	return "https://api.coingecko.com"
+	return CoinGeckoRoot(g.key)
 }
 
 func (g *CoinGecko) headers() map[string]string {
-	if g.key == "" {
-		return nil
-	}
-	return map[string]string{"x-cg-demo-api-key": g.key}
+	return CoinGeckoHeaders(g.key)
 }
 
 type CGTrending struct {

@@ -53,6 +53,9 @@ func (l *limiter) Wait(ctx context.Context) error {
 // per host. CoinGecko's Demo key allows 100 calls a minute and 10,000 a month
 // (coingecko.com/en/api/pricing, 11 Oct 2026); the core keeps to one call
 // every 3 seconds and the worker, which shares the key, to one every 2.
+// A Pro key (pro-api.coingecko.com) allows far more a minute; both keep to
+// one call every 250 ms there, and the daily ceiling in api_calls is what
+// bounds the spend.
 //
 // SEC EDGAR allows 10 requests a second per client across sec.gov
 // (sec.gov/os/accessing-edgar-data); the core keeps to 4 a second on each of
@@ -71,6 +74,7 @@ func (l *limiter) Wait(ctx context.Context) error {
 // apart (core/internal/cmc).
 var sharedRates = map[string]time.Duration{
 	"api.coingecko.com":         3 * time.Second,
+	"pro-api.coingecko.com":     250 * time.Millisecond,
 	"pro-api.coinmarketcap.com": 1500 * time.Millisecond,
 	"www.sec.gov":               250 * time.Millisecond,
 	"data.sec.gov":              250 * time.Millisecond,
