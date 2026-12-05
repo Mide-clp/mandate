@@ -46,6 +46,12 @@ type Mode struct {
 	// Checkup is the public check-up's front door: the sample Squads to
 	// try it with and the day's allowance (set whether or not signed in).
 	Checkup *CheckupMode `json:"checkup"`
+	// Snapshot is true on a copy with no keys that shows a snapshot of
+	// Mandate's own copy's notes (internal/snapshot): the day it was taken
+	// and the line every page showing it says once.
+	Snapshot        bool    `json:"snapshot"`
+	SnapshotTakenOn *string `json:"snapshot_taken_on"`
+	SnapshotLine    *string `json:"snapshot_line"`
 }
 
 // CheckupMode is GET /api/mode's checkup block.

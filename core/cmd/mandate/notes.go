@@ -81,6 +81,8 @@ func notesService(st *store.Store, pool *pgxpool.Pool, dir string) (*notes.Servi
 				return false, "no CoinGecko key; notes are written only on live data"
 			case !keys.Has(keys.Gemini):
 				return false, "no Gemini key; no note is written"
+			case snapshotLoaded(pool):
+				return false, "this copy shows a snapshot of Mandate's own copy; restart it with its keys to write its own notes"
 			}
 			return true, ""
 		},
@@ -158,8 +160,22 @@ func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service, b *
 		}
 	})
 	loops.Go(ctx, "batches", func(ctx context.Context) {
+		said := false
 		for {
 			var wait time.Duration
+			if snapshotLoaded(pool) {
+				// never a batch over the snapshot's watch set
+				if !said {
+					log.Printf("batches: this copy shows a snapshot of Mandate's own copy; no batch runs until it restarts with its keys")
+					said = true
+				}
+				select {
+				case <-ctx.Done():
+					return
+				case <-time.After(10 * time.Minute):
+				}
+				continue
+			}
 			_ = loops.Run(ctx, pool, "batches", time.Now, func() error {
 				bctx, cancel := context.WithTimeout(ctx, time.Hour)
 				defer cancel()
@@ -238,6 +254,7 @@ func runAnalyst(ctx context.Context, pool *pgxpool.Pool, st *store.Store) {
 	if _, err := keys.Ensure(keys.Internal); err != nil {
 		log.Printf("%s: the worker token: %v", app.Name, err)
 	}
+	startSnapshot(ctx, pool, false) // with a key, a snapshot loaded before is removed
 	dir, _ := fixturesDir()
 	svc, cgc := notesService(st, pool, dir)
 	notesLoops(ctx, pool, svc, batchRunner(pool, svc, cgc))

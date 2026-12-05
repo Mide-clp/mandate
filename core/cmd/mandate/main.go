@@ -82,6 +82,7 @@ func main() {
 		}
 		os.Exit(health(path)) // the container's healthcheck: no database needed
 	}
+	snapshotCommandIfAsked(ctx) // mandate snapshot dump | export | show (snapshot.go)
 
 	pool, err := db.ConnectWait(ctx, store.PublicPath(db.DSNFrom("MANDATE_DATABASE_URL", "MANDATE_PGPASSWORD_FILE")), time.Minute)
 	if err != nil {
@@ -108,6 +109,7 @@ func main() {
 	if _, err := st.SeedModelPolicy(ctx, models.Default()); err != nil {
 		log.Fatalf("%s: model policy: %v", app.Name, err)
 	}
+	startSnapshot(ctx, pool, true) // no key and no notes: Mandate's own notes, read-only (snapshot.go)
 
 	dir, label := fixturesDir()
 	cgKey := func() string { return keys.Value(keys.CoinGecko) }
@@ -144,7 +146,11 @@ func main() {
 			}
 			return keystore.DeriveKey(m, keystore.Info)
 		},
-		Mode:           func(ctx context.Context) api.Mode { return mode(replaying(), dir, label) },
+		Mode: func(ctx context.Context) api.Mode {
+			m := mode(replaying(), dir, label)
+			withSnapshot(ctx, pool, &m)
+			return m
+		},
 		InternalToken:  func() string { return keys.Value(keys.Internal) },
 		RecordInternal: env("RECORD_INTERNAL", ""),
 		WebDir:         env("WEB_DIR", "/app/web"),

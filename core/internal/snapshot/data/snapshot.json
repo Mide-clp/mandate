@@ -1,0 +1,510 @@
+{
+  "format": 1,
+  "taken_on": "2026-12-04",
+  "about": "A made-up snapshot for testing, taken 4 Dec 2026.",
+  "synthetic": true,
+  "counts": {
+    "notes": 2,
+    "conditions": 3,
+    "readings": 12,
+    "results_7_days": 1,
+    "facts": 5,
+    "answers": 3,
+    "watch_set_coins": 3
+  },
+  "tables": {
+    "watchset": [
+      {
+        "rule": "The 3 largest made-up coins.",
+        "drop_rule": "Never a stablecoin.",
+        "frozen_at": "2026-11-26T09:00:00+00:00",
+        "list_hash": "a330395cc0a53ad1207736546afff4735940937564bbf75ce1edad40780d9139",
+        "markets_url": "/coins/markets?vs_currency=usd",
+        "mint_source": "/coins/list",
+        "markets_hash": "6c6948d75b800d135f242fbdd79d88c199529b353e0fe2d466304212e9a7c598",
+        "category_hashes": {
+          "stablecoins": "77af778b51abd4a3c51c5ddd97204a9c3ae614ebccb75a606c3b6865aed6744e"
+        }
+      }
+    ],
+    "watchset_coin": [
+      {
+        "mint": "Tok1111111111111111111111111111111111111111",
+        "name": "Synthetic SYNA",
+        "rank": 1,
+        "symbol": "SYNA",
+        "coin_id": "synthetic-syna",
+        "pool_usd": 2500000,
+        "frozen_at": "2026-11-26T09:00:00+00:00",
+        "price_usd": 1.25,
+        "response_hash": "6c6948d75b800d135f242fbdd79d88c199529b353e0fe2d466304212e9a7c598",
+        "market_cap_usd": 900000000,
+        "market_cap_rank": 1
+      },
+      {
+        "mint": "Tok2222222222222222222222222222222222222222",
+        "name": "Synthetic SYNB",
+        "rank": 2,
+        "symbol": "SYNB",
+        "coin_id": "synthetic-synb",
+        "pool_usd": 2500000,
+        "frozen_at": "2026-11-26T09:00:00+00:00",
+        "price_usd": 1.25,
+        "response_hash": "6c6948d75b800d135f242fbdd79d88c199529b353e0fe2d466304212e9a7c598",
+        "market_cap_usd": 800000000,
+        "market_cap_rank": 2
+      },
+      {
+        "mint": "Tok3333333333333333333333333333333333333333",
+        "name": "Synthetic SYNC",
+        "rank": 3,
+        "symbol": "SYNC",
+        "coin_id": "synthetic-sync",
+        "pool_usd": 2500000,
+        "frozen_at": "2026-11-26T09:00:00+00:00",
+        "price_usd": 1.25,
+        "response_hash": "6c6948d75b800d135f242fbdd79d88c199529b353e0fe2d466304212e9a7c598",
+        "market_cap_usd": 700000000,
+        "market_cap_rank": 3
+      }
+    ],
+    "watchset_dropped": [
+      {
+        "name": "Synthetic dollar",
+        "reason": "a stablecoin",
+        "symbol": "SUSD",
+        "coin_id": "synthetic-usd",
+        "position": 2,
+        "market_cap_usd": 500000000
+      }
+    ],
+    "watchset_batch": [
+      {
+        "day": 1,
+        "note": "",
+        "ranks": "ranks 1 to 20",
+        "failed": 0,
+        "skipped": 0,
+        "started": 2,
+        "started_at": "2026-11-26T09:00:00+00:00",
+        "finished_at": "2026-11-26T10:12:00+00:00",
+        "wallet_notes": 0
+      }
+    ],
+    "analyst_fact": [
+      {
+        "id": 1,
+        "mint": "Tok1111111111111111111111111111111111111111",
+        "name": "Price",
+        "unit": "usd",
+        "as_of": "2026-11-26T09:11:00+00:00",
+        "label": "Price",
+        "value": 1.25,
+        "source": "coingecko",
+        "worked": null,
+        "display": "$1.25",
+        "formula": null,
+        "measure": "price",
+        "json_path": "data.attributes.price_usd",
+        "created_at": "2026-12-05T02:50:52.796831+00:00",
+        "text_value": null,
+        "response_hash": "96b3cf423f937d4705578375fbe87f29bd36ebef4f090793bf9ac462154fe931"
+      },
+      {
+        "id": 2,
+        "mint": "Tok1111111111111111111111111111111111111111",
+        "name": "Holders",
+        "unit": "",
+        "as_of": "2026-11-26T09:11:00+00:00",
+        "label": "Holders",
+        "value": 1234,
+        "source": "coingecko",
+        "worked": null,
+        "display": "1234",
+        "formula": null,
+        "measure": "holders",
+        "json_path": "data.attributes.holders.count",
+        "created_at": "2026-12-05T02:50:52.798074+00:00",
+        "text_value": null,
+        "response_hash": "96b3cf423f937d4705578375fbe87f29bd36ebef4f090793bf9ac462154fe931"
+      },
+      {
+        "id": 3,
+        "mint": "Tok1111111111111111111111111111111111111111",
+        "name": "Who can mint",
+        "unit": "usd",
+        "as_of": "2026-11-26T09:11:00+00:00",
+        "label": "Who can mint",
+        "value": 0,
+        "source": "solana_rpc",
+        "worked": null,
+        "display": "$0",
+        "formula": null,
+        "measure": "mint_authority",
+        "json_path": "result.value.owner",
+        "created_at": "2026-12-05T02:50:52.79867+00:00",
+        "text_value": null,
+        "response_hash": null
+      },
+      {
+        "id": 4,
+        "mint": "Tok2222222222222222222222222222222222222222",
+        "name": "Price",
+        "unit": "usd",
+        "as_of": "2026-11-26T09:11:00+00:00",
+        "label": "Price",
+        "value": 0.5,
+        "source": "coingecko",
+        "worked": null,
+        "display": "$0.5",
+        "formula": null,
+        "measure": "price",
+        "json_path": "tok2222222222222222222222222222222222222222.usd",
+        "created_at": "2026-12-05T02:50:52.799324+00:00",
+        "text_value": null,
+        "response_hash": "10ff791cfcb6bff3bf4973f357318d65627277d9deaad1f7a8d6a8e6c35cb210"
+      },
+      {
+        "id": 6,
+        "mint": "Tok1111111111111111111111111111111111111111",
+        "name": "Holders",
+        "unit": "",
+        "as_of": "2026-11-26T09:11:00+00:00",
+        "label": "Holders",
+        "value": 95,
+        "source": "coingecko",
+        "worked": null,
+        "display": "95",
+        "formula": null,
+        "measure": "holders",
+        "json_path": "data.attributes.holders.count",
+        "created_at": "2026-12-05T02:50:52.800524+00:00",
+        "text_value": null,
+        "response_hash": "96b3cf423f937d4705578375fbe87f29bd36ebef4f090793bf9ac462154fe931"
+      }
+    ],
+    "analyst_note": [
+      {
+        "id": 1,
+        "call": {
+          "rule": "",
+          "said": "ahead",
+          "benchmark": "SOL",
+          "graded_on": "",
+          "confidence": 58,
+          "band_points": 5,
+          "horizon_days": 7,
+          "grade_sentence": "",
+          "token_price_usd": 1.25,
+          "benchmark_price_usd": null,
+          "token_price_fact_id": null,
+          "benchmark_price_fact_id": null
+        },
+        "mint": "Tok1111111111111111111111111111111111111111",
+        "name": "Synthetic SYNA",
+        "text": "A made-up note.",
+        "model": "synthetic-model",
+        "sha256": "b866ef6fdad516e20e631c115b748545b8cf027a2533aad8320e6eabe271bd89",
+        "status": "ready",
+        "symbol": "SYNA",
+        "coin_id": "synthetic-syna",
+        "verdict": "hold",
+        "case_for": "Made-up case for.",
+        "fact_ids": [
+          1,
+          2,
+          3
+        ],
+        "canonical": "{\"mint\":\"Tok1111111111111111111111111111111111111111\",\"said\":\"ahead\"}",
+        "created_at": "2026-11-26T09:12:00+00:00",
+        "written_at": "2026-11-26T09:12:00+00:00",
+        "case_against": "Made-up case against.",
+        "number_check": {
+          "ok": true,
+          "checked": 2,
+          "unsourced": []
+        },
+        "fingerprint_memo": "mandate:v1:b866ef6fdad516e20e631c115b748545b8cf027a2533aad8320e6eabe271bd89",
+        "fingerprint_slot": 334455,
+        "fingerprinted_at": "2026-11-26T09:14:00+00:00",
+        "fingerprint_state": "landed",
+        "fingerprint_signature": "5ynthSig11111111111111111111111111111111111111111111111111111111111111111111111111111111"
+      },
+      {
+        "id": 2,
+        "call": {
+          "rule": "",
+          "said": "behind",
+          "benchmark": "SOL",
+          "graded_on": "",
+          "confidence": 58,
+          "band_points": 5,
+          "horizon_days": 7,
+          "grade_sentence": "",
+          "token_price_usd": 1.25,
+          "benchmark_price_usd": null,
+          "token_price_fact_id": null,
+          "benchmark_price_fact_id": null
+        },
+        "mint": "Tok2222222222222222222222222222222222222222",
+        "name": "Synthetic SYNB",
+        "text": "A made-up note.",
+        "model": "synthetic-model",
+        "sha256": "76065fd2d4e31c52d6639c6576b492189295b075ca32bdff02a5864216b6d248",
+        "status": "ready",
+        "symbol": "SYNB",
+        "coin_id": "synthetic-synb",
+        "verdict": "hold",
+        "case_for": "Made-up case for.",
+        "fact_ids": [
+          4
+        ],
+        "canonical": "{\"mint\":\"Tok2222222222222222222222222222222222222222\",\"said\":\"behind\"}",
+        "created_at": "2026-11-26T09:13:00+00:00",
+        "written_at": "2026-11-26T09:13:00+00:00",
+        "case_against": "Made-up case against.",
+        "number_check": {
+          "ok": true,
+          "checked": 2,
+          "unsourced": []
+        },
+        "fingerprint_memo": null,
+        "fingerprint_slot": 334455,
+        "fingerprinted_at": null,
+        "fingerprint_state": "",
+        "fingerprint_signature": null
+      }
+    ],
+    "analyst_condition": [
+      {
+        "n": 1,
+        "id": 1,
+        "op": "gt",
+        "why": "Made up.",
+        "unit": "",
+        "measure": "holders",
+        "note_id": 1,
+        "fact_ids": [
+          2
+        ],
+        "sentence": "Holders stay above 1,000.",
+        "limit_text": null,
+        "limit_value": 1000
+      },
+      {
+        "n": 2,
+        "id": 2,
+        "op": "gt",
+        "why": "Made up.",
+        "unit": "",
+        "measure": "price",
+        "note_id": 1,
+        "fact_ids": [
+          1
+        ],
+        "sentence": "The price stays above $1.",
+        "limit_text": null,
+        "limit_value": 1
+      },
+      {
+        "n": 1,
+        "id": 3,
+        "op": "gt",
+        "why": "Made up.",
+        "unit": "",
+        "measure": "price",
+        "note_id": 2,
+        "fact_ids": [
+          4
+        ],
+        "sentence": "The price stays above $0.25.",
+        "limit_text": null,
+        "limit_value": 0.25
+      }
+    ],
+    "analyst_reading": [
+      {
+        "id": 1,
+        "why": "",
+        "state": "holds",
+        "value": 1234,
+        "fact_id": 2,
+        "read_at": "2026-11-26T09:12:00+00:00",
+        "text_value": null,
+        "condition_id": 1
+      },
+      {
+        "id": 2,
+        "why": "",
+        "state": "holds",
+        "value": 1.25,
+        "fact_id": 1,
+        "read_at": "2026-11-26T09:12:00+00:00",
+        "text_value": null,
+        "condition_id": 2
+      },
+      {
+        "id": 3,
+        "why": "",
+        "state": "holds",
+        "value": 0.5,
+        "fact_id": 4,
+        "read_at": "2026-11-26T09:13:00+00:00",
+        "text_value": null,
+        "condition_id": 3
+      },
+      {
+        "id": 5,
+        "why": "",
+        "state": "holds",
+        "value": 1234,
+        "fact_id": 2,
+        "read_at": "2026-11-27T11:12:00+00:00",
+        "text_value": null,
+        "condition_id": 1
+      },
+      {
+        "id": 6,
+        "why": "",
+        "state": "close",
+        "value": 1.25,
+        "fact_id": 1,
+        "read_at": "2026-11-27T11:12:00+00:00",
+        "text_value": null,
+        "condition_id": 2
+      },
+      {
+        "id": 7,
+        "why": "",
+        "state": "unknown",
+        "value": 0,
+        "fact_id": null,
+        "read_at": "2026-11-27T11:13:00+00:00",
+        "text_value": null,
+        "condition_id": 3
+      },
+      {
+        "id": 8,
+        "why": "",
+        "state": "holds",
+        "value": 1234,
+        "fact_id": 2,
+        "read_at": "2026-11-28T11:12:00+00:00",
+        "text_value": null,
+        "condition_id": 1
+      },
+      {
+        "id": 9,
+        "why": "",
+        "state": "close",
+        "value": 1.25,
+        "fact_id": 1,
+        "read_at": "2026-11-28T11:12:00+00:00",
+        "text_value": null,
+        "condition_id": 2
+      },
+      {
+        "id": 10,
+        "why": "",
+        "state": "unknown",
+        "value": 0,
+        "fact_id": null,
+        "read_at": "2026-11-28T11:13:00+00:00",
+        "text_value": null,
+        "condition_id": 3
+      },
+      {
+        "id": 11,
+        "why": "",
+        "state": "broken",
+        "value": 95,
+        "fact_id": 6,
+        "read_at": "2026-11-29T11:12:00+00:00",
+        "text_value": null,
+        "condition_id": 1
+      },
+      {
+        "id": 12,
+        "why": "",
+        "state": "close",
+        "value": 1.25,
+        "fact_id": 1,
+        "read_at": "2026-11-29T11:12:00+00:00",
+        "text_value": null,
+        "condition_id": 2
+      },
+      {
+        "id": 13,
+        "why": "",
+        "state": "unknown",
+        "value": 0,
+        "fact_id": null,
+        "read_at": "2026-11-29T11:13:00+00:00",
+        "text_value": null,
+        "condition_id": 3
+      }
+    ],
+    "analyst_grade": [
+      {
+        "came": "ahead",
+        "said": "ahead",
+        "source": "coingecko_market",
+        "note_id": 1,
+        "bench_at": "2026-12-03T09:12:00+00:00",
+        "is_right": true,
+        "token_at": "2026-12-03T09:12:00+00:00",
+        "bench_usd": 141,
+        "benchmark": "SOL",
+        "graded_at": "2026-12-03T12:12:00+00:00",
+        "target_at": "2026-12-03T09:12:00+00:00",
+        "token_usd": 1.4,
+        "gap_points": 6.2,
+        "horizon_days": 7,
+        "bench_then_at": "2026-11-26T09:12:00+00:00",
+        "token_then_at": "2026-11-26T09:12:00+00:00",
+        "bench_then_usd": 140,
+        "token_then_usd": 1.25,
+        "bench_json_path": "prices[1][1]",
+        "bench_start_usd": 140,
+        "token_json_path": "prices[1][1]",
+        "token_start_usd": 1.25,
+        "bench_response_hash": "039434894657ee82e69ba72a0e55368f25d17489bcb2b32113e7a68ab8d80632",
+        "token_response_hash": "039434894657ee82e69ba72a0e55368f25d17489bcb2b32113e7a68ab8d80632",
+        "bench_then_json_path": "prices[0][1]",
+        "token_then_json_path": "prices[0][1]"
+      }
+    ]
+  },
+  "answers": [
+    {
+      "hash": "039434894657ee82e69ba72a0e55368f25d17489bcb2b32113e7a68ab8d80632",
+      "source": "coingecko",
+      "url": "https://pro-api.coingecko.com/api/v3/coins/synthetic-syna/market_chart/range?from=1\u0026to=2\u0026vs_currency=usd",
+      "endpoint": "/coins/{id}/market_chart/range",
+      "status": 200,
+      "fetched_at": "2026-11-26T09:11:00Z",
+      "bytes": 53,
+      "recorded": false
+    },
+    {
+      "hash": "10ff791cfcb6bff3bf4973f357318d65627277d9deaad1f7a8d6a8e6c35cb210",
+      "source": "coingecko",
+      "url": "https://pro-api.coingecko.com/api/v3/simple/token_price/solana?contract_addresses=Tok2222222222222222222222222222222222222222",
+      "endpoint": "/simple/token_price/{id}",
+      "status": 200,
+      "fetched_at": "2026-11-26T09:11:00Z",
+      "bytes": 59,
+      "recorded": false
+    },
+    {
+      "hash": "96b3cf423f937d4705578375fbe87f29bd36ebef4f090793bf9ac462154fe931",
+      "source": "coingecko",
+      "url": "https://pro-api.coingecko.com/api/v3/onchain/networks/solana/tokens/Tok1111111111111111111111111111111111111111/info",
+      "endpoint": "/onchain/networks/{network}/tokens/{address}/info",
+      "status": 200,
+      "fetched_at": "2026-11-26T09:11:00Z",
+      "bytes": 184,
+      "recorded": false
+    }
+  ]
+}
