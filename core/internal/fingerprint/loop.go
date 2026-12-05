@@ -145,7 +145,7 @@ func (l *Loop) send(ctx context.Context, s *Sender, p pending) error {
 	defer cancel()
 	landed, err := s.Send(sctx, memo, func(sig string, lastValid uint64) error {
 		tag, err := l.Pool.Exec(ctx, `update mandate.analyst_note set fingerprint_state = 'sending', fingerprint_memo = $2,
-			fingerprint_signature = $3, fingerprint_last_valid = $4, fingerprint_error = ''
+			fingerprint_signature = $3, fingerprint_last_valid = $4
 			where id = $1 and fingerprint_state = ''`, p.id, memo, sig, int64(lastValid))
 		if err != nil {
 			return err
@@ -199,12 +199,18 @@ func (l *Loop) settle(ctx context.Context, s *Sender, p pending) {
 	case OnChain:
 		_ = l.landed(ctx, p.id, ld)
 	case Dropped, FailedOnChain:
-		why := "its memo never landed; it will be sent again"
+		// Never a retry loop: a note is sent again once at most. The first
+		// miss leaves a reason in fingerprint_error; a second miss refuses
+		// the note, and a person decides.
+		why := "its memo never landed"
 		if o == FailedOnChain {
-			why = "its memo landed with an error; it will be sent again"
+			why = "its memo landed with an error"
 		}
 		log.Printf("fingerprint: note %d: %s", p.id, why)
-		_, _ = l.Pool.Exec(ctx, `update mandate.analyst_note set fingerprint_state = '', fingerprint_error = $3
+		_, _ = l.Pool.Exec(ctx, `update mandate.analyst_note set
+				fingerprint_state = case when fingerprint_error = '' then '' else 'refused' end,
+				fingerprint_error = case when fingerprint_error = '' then $3 || '; it will be sent once more'
+					else fingerprint_error || '; ' || $3 || ' again, so it is not sent again' end
 			where id = $1 and fingerprint_signature = $2 and fingerprint_state = 'sending'`, p.id, *p.sig, why)
 	}
 }
