@@ -44,6 +44,7 @@ const (
 	useLookup = "visitor_lookup" // pages that may ask CoinGecko or Solana
 	useSignIn = "visitor_signin" // sign-in attempts
 	useWrite  = "visitor_write"  // every change (team, rules, check-ups)
+	useNote   = "visitor_note"   // starting a coin's note (AI work)
 )
 
 // VisitorLimits are what one visitor, and one signed-in wallet, may use.
@@ -52,6 +53,7 @@ var VisitorLimits = map[string]fairuse.Limit{
 	useLookup: {PerMinute: 20, Burst: 10, PerDay: 400},
 	useSignIn: {PerMinute: 10, Burst: 5, PerDay: 100},
 	useWrite:  {PerMinute: 30, Burst: 15, PerDay: 1000},
+	useNote:   {PerMinute: 3, Burst: 3, PerDay: 10},
 }
 
 // visitorUse is the resource a request uses, "" for none (the web app's
@@ -66,6 +68,8 @@ func visitorUse(r *http.Request) string {
 		return useSignIn
 	case !strings.HasPrefix(p, "/api/"):
 		return ""
+	case r.Method == http.MethodPost && strings.HasPrefix(p, "/api/coin/") && strings.HasSuffix(p, "/note"):
+		return useNote
 	case r.Method != http.MethodGet && r.Method != http.MethodHead:
 		return useWrite
 	}

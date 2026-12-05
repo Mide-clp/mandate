@@ -61,7 +61,16 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 	}}
 	dk.PriceNow, dk.Market = marketCache(cgc)
 	dk.Rules = holdingrules.FromEnv()
-	srv.Desk = dk.Handler()
+	// POST /api/coin/{q}/note: anyone may start a coin's note, inside the
+	// notes' daily count and AI allowance and the visitor limits.
+	st0 := &desk.Starter{Desk: dk, StartNote: func(ctx context.Context, t notes.Token) error {
+		if dk.Limited(ctx) {
+			return desk.ErrDayLimit
+		}
+		_, err := ns.Ask(ctx, t, "", "")
+		return err
+	}}
+	srv.Desk = st0.WithStart(dk.Handler())
 	return dk
 }
 
