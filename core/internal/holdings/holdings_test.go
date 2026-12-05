@@ -253,6 +253,15 @@ func TestHoldings(t *testing.T) {
 	if _, out := get("/api/wallets/"+walletA, walletB); out.Owner || out.Shown != 5 {
 		t.Fatalf("signed in as another wallet %+v", out)
 	}
+
+	// The sample wallet opens by name, as a visitor sees it, with only its short form; none set: 404.
+	if c, _ := get("/api/wallets/sample", ""); c != 404 || s.SampleWallet() != "" {
+		t.Fatalf("no sample wallet %d", c)
+	}
+	s.Demo = func() []string { return []string{walletA, walletB} }
+	if c, out := get("/api/wallets/sample", walletA); c != 200 || !out.Sample || out.Owner || out.Wallet != "WaLL…AAAA" || out.Shown != 8 {
+		t.Fatalf("sample wallet %d %+v", c, out)
+	}
 }
 
 func TestParseSince(t *testing.T) {

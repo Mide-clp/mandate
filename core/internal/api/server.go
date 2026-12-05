@@ -56,6 +56,9 @@ type CheckupMode struct {
 	// ReadsAddresses is false on a copy with no Solana connection: it
 	// checks the sample only, and the front door says so before a paste.
 	ReadsAddresses bool `json:"reads_addresses"`
+	// SampleWallet says this copy has a demo wallet, opened at
+	// GET /api/wallets/sample; its address is never sent.
+	SampleWallet bool `json:"sample_wallet"`
 }
 
 // Server holds what the routes need.
@@ -104,6 +107,8 @@ type Server struct {
 	// Wallets serves Holdings, GET /api/wallets/{address}
 	// (internal/holdings), public and read-only; nil serves none.
 	Wallets http.Handler
+	// HasSampleWallet says Holdings has a demo wallet (GET /api/wallets/sample).
+	HasSampleWallet func() bool
 	// WatchsetHandler serves GET /api/watchset (internal/watchset), the
 	// public list notes are written on; nil serves none.
 	WatchsetHandler http.Handler
@@ -449,6 +454,7 @@ func (s *Server) getMode(w http.ResponseWriter, r *http.Request) {
 		if sm := s.Checkups.Sample; sm != nil {
 			m.Checkup.SampleSquads, m.Checkup.SampleVault = &sm.Multisig, &sm.Vault
 		}
+		m.Checkup.SampleWallet = s.HasSampleWallet != nil && s.HasSampleWallet()
 	}
 	if c, code, _ := s.resolve(r); code == 0 {
 		if !m.Killed {

@@ -571,27 +571,54 @@ func ParseSince(v string, now time.Time) *time.Time {
 // Handler serves, public and read-only:
 //
 //	GET /api/wallets/{address}?since=  a wallet's Holdings page; since is the browser's last visit
+//	GET /api/wallets/sample?since=     the demo wallet's, when one is set (its address is never sent)
 func (s *Service) Handler() http.Handler {
 	mux := http.NewServeMux()
+	// The demo wallet's Holdings, opened by name so its address never
+	// reaches a browser or a URL (the page prints only its short form).
+	mux.HandleFunc("GET /api/wallets/sample", func(w http.ResponseWriter, r *http.Request) {
+		a := s.SampleWallet()
+		if a == "" {
+			problem(w, http.StatusNotFound, "no_sample", "This copy of Mandate has no sample wallet. Paste a wallet address instead.")
+			return
+		}
+		s.serve(w, r, a, false)
+	})
 	mux.HandleFunc("GET /api/wallets/{address}", func(w http.ResponseWriter, r *http.Request) {
 		a := r.PathValue("address")
 		if _, err := wallet.ParsePublicKey(a); err != nil {
 			problem(w, http.StatusBadRequest, "bad_address", "That is not a whole Solana address. Paste all of it.")
 			return
 		}
-		owner := s.Signed != nil && s.Signed(r) == a
-		p, err := s.Build(r.Context(), a, owner, ParseSince(r.URL.Query().Get("since"), s.now()))
-		if errors.Is(err, ErrSource) {
-			log.Printf("holdings: wallet %s: %s", notes.ShortAddress(a), clients.RedactText(strings.ReplaceAll(err.Error(), a, notes.ShortAddress(a))))
-			problem(w, http.StatusBadGateway, "source", "Solana or CoinGecko did not answer just now. Nothing was saved. Try again in a minute.")
-			return
-		}
-		if err != nil {
-			log.Printf("holdings: wallet %s: %s", notes.ShortAddress(a), clients.RedactText(strings.ReplaceAll(err.Error(), a, notes.ShortAddress(a))))
-			problem(w, http.StatusInternalServerError, "internal", "Mandate could not build this page just now. Try again in a minute.")
-			return
-		}
-		writeJSON(w, http.StatusOK, p)
+		s.serve(w, r, a, s.Signed != nil && s.Signed(r) == a)
 	})
 	return mux
+}
+
+// SampleWallet is the first demo wallet, or "" when none is set.
+func (s *Service) SampleWallet() string {
+	if s.Demo == nil {
+		return ""
+	}
+	if d := s.Demo(); len(d) > 0 {
+		if _, err := wallet.ParsePublicKey(d[0]); err == nil {
+			return d[0]
+		}
+	}
+	return ""
+}
+
+func (s *Service) serve(w http.ResponseWriter, r *http.Request, a string, owner bool) {
+	p, err := s.Build(r.Context(), a, owner, ParseSince(r.URL.Query().Get("since"), s.now()))
+	if errors.Is(err, ErrSource) {
+		log.Printf("holdings: wallet %s: %s", notes.ShortAddress(a), clients.RedactText(strings.ReplaceAll(err.Error(), a, notes.ShortAddress(a))))
+		problem(w, http.StatusBadGateway, "source", "Solana or CoinGecko did not answer just now. Nothing was saved. Try again in a minute.")
+		return
+	}
+	if err != nil {
+		log.Printf("holdings: wallet %s: %s", notes.ShortAddress(a), clients.RedactText(strings.ReplaceAll(err.Error(), a, notes.ShortAddress(a))))
+		problem(w, http.StatusInternalServerError, "internal", "Mandate could not build this page just now. Try again in a minute.")
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
 }

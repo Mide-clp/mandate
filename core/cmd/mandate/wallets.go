@@ -54,4 +54,5 @@ func useWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool, dir string
 			return ""
 		}}
 	srv.Wallets = svc.Handler()
+	srv.HasSampleWallet = func() bool { return svc.SampleWallet() != "" }
 }
