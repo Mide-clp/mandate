@@ -9,8 +9,8 @@
 3. Then a coin's note waiting for words (M3/M4), on the notes' own daily
    limit. MANDATE_WORKER_ONLY=notes claims notes only (the analyst service).
    With MANDATE_THESIS=on the notes are written by the thesis engine
-   instead: a thesis job (fact_pack, thesis_build, predicate_check,
-   book_review; mandate_worker.thesis). MANDATE_THESIS=facts takes the fact
+   instead: a thesis job (fact_pack, thesis_build, predicate_check;
+   mandate_worker.thesis). MANDATE_THESIS=facts takes the fact
    packs only, which make no AI call.
 
 One item at a time; after an item the next pass starts at once. SIGTERM

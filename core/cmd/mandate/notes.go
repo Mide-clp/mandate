@@ -187,11 +187,6 @@ func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service, b *
 					} else if n > 0 {
 						log.Printf("thesis: daily check queued for %d coins", n)
 					}
-					if ok, err := th.QueueReview(dctx); err != nil {
-						log.Printf("thesis: book review: %s", clients.RedactText(err.Error()))
-					} else if ok {
-						log.Printf("thesis: book review queued")
-					}
 					return nil
 				})
 			}

@@ -217,6 +217,8 @@ type Predicate struct {
 	LastCheckedAt *time.Time      `json:"last_checked_at"`
 	BreachedAt    *time.Time      `json:"breached_at"`
 	ConditionID   *int64          `json:"condition_id"`
+	FirstTripAt   *time.Time      `json:"first_trip_at"`
+	TripAt        json.RawMessage `json:"trip_at"`
 }
 
 // Event is one entry of a thesis's audit trail.
@@ -338,14 +340,14 @@ func (d DB) LinkConditions(ctx context.Context, thesisID int64, byPredicate map[
 // Predicates loads a thesis's conditions.
 func (d DB) Predicates(ctx context.Context, thesisID int64) ([]Predicate, error) {
 	rows, err := d.Pool.Query(ctx, `select id, predicate_id, kind, claim, spec, severity, state, trip_count, last_value::float8,
-		last_checked_at, breached_at, condition_id from mandate.thesis_predicate where thesis_id = $1 order by id`, thesisID)
+		last_checked_at, breached_at, condition_id, first_trip_at, trip_at from mandate.thesis_predicate where thesis_id = $1 order by id`, thesisID)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Predicate, error) {
 		var p Predicate
 		err := r.Scan(&p.ID, &p.PredicateID, &p.Kind, &p.Claim, &p.Spec, &p.Severity, &p.State, &p.TripCount, &p.LastValue,
-			&p.LastCheckedAt, &p.BreachedAt, &p.ConditionID)
+			&p.LastCheckedAt, &p.BreachedAt, &p.ConditionID, &p.FirstTripAt, &p.TripAt)
 		return p, err
 	})
 }
@@ -412,6 +414,8 @@ type Check struct {
 	Why         string          `json:"why"`
 	Breach      json.RawMessage `json:"breach"`
 	Trace       json.RawMessage `json:"trace"`
+	FirstTripAt *time.Time      `json:"first_trip_at"`
+	TripAt      json.RawMessage `json:"trip_at"`
 }
 
 // RecordChecks stores a pass over one thesis: each condition's state, the
@@ -424,9 +428,10 @@ func (d DB) RecordChecks(ctx context.Context, thesisID int64, checks []Check, at
 			var cid *int64
 			var severity string
 			if err := tx.QueryRow(ctx, `update mandate.thesis_predicate set state = $3, trip_count = $4, last_value = coalesce($5, last_value),
-					last_checked_at = $6, breached_at = case when $3 = 'breached' and breached_at is null then $6 else breached_at end
+					last_checked_at = $6, breached_at = case when $3 = 'breached' and breached_at is null then $6 else breached_at end,
+					first_trip_at = $7, trip_at = $8
 				where thesis_id = $1 and predicate_id = $2 returning condition_id, severity`,
-				thesisID, c.PredicateID, c.State, c.TripCount, c.Value, at).Scan(&cid, &severity); err != nil {
+				thesisID, c.PredicateID, c.State, c.TripCount, c.Value, at, c.FirstTripAt, orJSON(c.TripAt, "[]")).Scan(&cid, &severity); err != nil {
 				if errors.Is(err, pgx.ErrNoRows) {
 					continue
 				}

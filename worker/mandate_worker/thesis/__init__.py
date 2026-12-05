@@ -3,10 +3,11 @@
 The thesis engine's four job kinds, run in Mandate's worker:
 
     fact_pack        build the coin's fact pack and store it through the core
-    thesis_build     research, compile, the freeze and the 30 day cooldown;
-                     the frozen thesis writes the coin's note
+    thesis_build     research, compile, the freeze and the cooldown; the
+                     frozen thesis writes the coin's note
     predicate_check  the daily pass over a coin's active thesis
-    book_review      the weekly ranking of every coin with an active thesis
+
+The harness's fourth kind, book_review (ranking a portfolio), is not carried.
 
 What changed: there is no database here. A job is claimed from the core
 (POST /internal/thesis/claim), every read and write goes through the core's
@@ -24,10 +25,9 @@ from typing import Any
 from ..facts import book as _book
 from ..facts import llm as _llm
 
-KINDS = ("fact_pack", "predicate_check", "thesis_build", "book_review")
-AI_KINDS = ("predicate_check", "thesis_build", "book_review")
-VERSIONS = {"fact_pack": "fact-pack-v1", "predicate_check": "thesis-monitor-v1",
-            "thesis_build": "thesis-engine-v1", "book_review": "book-review-v1"}
+KINDS = ("fact_pack", "predicate_check", "thesis_build")
+AI_KINDS = ("predicate_check", "thesis_build")
+VERSIONS = {"fact_pack": "fact-pack-v1", "predicate_check": "thesis-monitor-v1", "thesis_build": "thesis-engine-v1"}
 PACK_MAX_AGE_HOURS = 36
 
 
@@ -96,10 +96,16 @@ def run_predicate_check(core, job: dict, claimed: dict) -> dict:
     from . import monitor
 
     coin = coin_of(job, claimed)
+    if not coin["mint"]:
+        raise ValueError("predicate_check needs the coin's mint")
 
     def ctx_for(thesis: dict):
         pack, _ = stored_pack(core, thesis["mint"])
-        return {"metric_evaluator": monitor.pack_evaluator(pack)} if pack else None
+        if not pack:
+            return None
+        if not coin.get("coin_id") and pack.get("coingecko_id"):
+            _book.current().add({**coin, "coin_id": pack["coingecko_id"]})
+        return {"metric_evaluator": monitor.pack_evaluator(pack)}
 
     return monitor.run_daily_pass(core, coin["mint"], ctx_for)
 
@@ -111,22 +117,19 @@ def run_thesis_build(core, job: dict, claimed: dict) -> dict:
     coin = coin_of(job, claimed)
     if not coin["mint"]:
         raise ValueError("thesis_build needs the coin's mint")
+    from .grounding import enabled as grounding_on
+
     note = claimed.get("note") or {}
     status = s.get("status") or ("proposed" if s.get("reason") in ("fact_change", "predicate_trip") else "active")
+    pack, fact_ids = stored_pack(core, coin["mint"])
     return engine.build_thesis_blocking(None, coin["mint"], int(s.get("horizon_months") or 12),
                                         user_reason=s.get("user_reason"), force=bool(s.get("force") or job.get("note_id")),
-                                        use_grounding=True, persist=True, status=status, core=core,
-                                        note_id=job.get("note_id"), benchmark=note.get("benchmark") or "SOL")
+                                        use_grounding=grounding_on(), persist=True, status=status, core=core,
+                                        note_id=job.get("note_id"), benchmark=note.get("benchmark") or "SOL",
+                                        pack=pack, fact_ids=fact_ids if pack else None)
 
 
-def run_book_review(core, job: dict, claimed: dict) -> dict:
-    from . import review
-
-    return review.review_book_blocking(core, persist=True, job_id=job.get("id"))
-
-
-RUNNERS = {"fact_pack": run_fact_pack, "predicate_check": run_predicate_check,
-           "thesis_build": run_thesis_build, "book_review": run_book_review}
+RUNNERS = {"fact_pack": run_fact_pack, "predicate_check": run_predicate_check, "thesis_build": run_thesis_build}
 
 
 def dispatch(core, claimed: dict, caller=None) -> dict:
