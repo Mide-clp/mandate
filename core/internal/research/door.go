@@ -433,7 +433,7 @@ func (s *Seam) Queue(ctx context.Context) ([]admin.Job, error) {
 			if len(coin) > 12 {
 				coin = Short(coin)
 			}
-			out = append(out, admin.Job{Job: name, Coin: coin, AskedAt: j.CreatedAt.UTC(), StateWords: words, Retry: words == waitingWords})
+			out = append(out, admin.Job{Job: name, Coin: coin, AskedAt: j.CreatedAt.UTC(), StateWords: words})
 		}
 	}
 	add(got.Running, "Running")
@@ -442,4 +442,5 @@ func (s *Seam) Queue(ctx context.Context) ([]admin.Job, error) {
 	return out, nil
 }
 
-const waitingWords = "Waiting. Mandate starts it by itself when it can."
+// not yet tried, so not a retry
+const waitingWords = "Waiting to start"

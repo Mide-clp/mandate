@@ -86,7 +86,8 @@ type Job struct {
 	Coin       string    `json:"coin"` // its ticker, else its short address
 	AskedAt    time.Time `json:"asked_at"`
 	StateWords string    `json:"state_words"`
-	// Retry: Mandate tries it again by itself; nothing needs pressing.
+	// Retry: it did not finish and Mandate tries it again by itself (the
+	// page says so in its own line, so StateWords never does).
 	Retry bool `json:"retry"`
 }
 
@@ -95,14 +96,17 @@ type Job struct {
 // research engine's running and waiting work. Newest first.
 func (s *Service) Queue(ctx context.Context) []Job {
 	out := []Job{}
-	rows, err := s.Pool.Query(ctx, `select distinct on (mint) symbol, mint, status, created_at from mandate.analyst_note
+	rows, err := s.Pool.Query(ctx, `select distinct on (mint) symbol, mint, status, created_at,
+			count(*) filter (where status = 'failed') over (partition by mint) as tries
+		from mandate.analyst_note
 		where status = 'writing' or (status = 'failed' and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc')
 		order by mint, created_at desc`)
 	if err == nil {
 		for rows.Next() {
 			var sym, mint, status string
 			var at time.Time
-			if rows.Scan(&sym, &mint, &status, &at) != nil {
+			var tries int
+			if rows.Scan(&sym, &mint, &status, &at, &tries) != nil {
 				continue
 			}
 			j := Job{Job: "Note", Coin: sym, AskedAt: at, StateWords: "Being written"}
@@ -110,7 +114,8 @@ func (s *Service) Queue(ctx context.Context) []Job {
 				j.Coin = short(mint)
 			}
 			if status == "failed" {
-				j.StateWords, j.Retry = "Not written yet. Mandate tries again by itself.", true
+				// today's are tried again once notes can be written
+				j.StateWords, j.Retry = fmt.Sprintf("Did not finish after %s", triesWords(tries)), true
 			}
 			out = append(out, j)
 		}
@@ -123,6 +128,13 @@ func (s *Service) Queue(ctx context.Context) []Job {
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].AskedAt.After(out[j].AskedAt) })
 	return out
+}
+
+func triesWords(n int) string {
+	if n == 1 {
+		return "1 try"
+	}
+	return fmt.Sprintf("%d tries", n)
 }
 
 func short(a string) string {

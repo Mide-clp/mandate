@@ -156,7 +156,7 @@ func TestAdmin(t *testing.T) {
 		t.Fatal(err)
 	}
 	q := s.Queue(ctx)
-	if len(q) != 3 || q[0].Coin != "AAA" || !q[0].Retry || q[1].Coin != "Tok2…2222" || q[1].StateWords != "Being written" || q[2].Job != "Deep dive" {
+	if len(q) != 3 || q[0].Coin != "AAA" || !q[0].Retry || q[0].StateWords != "Did not finish after 2 tries" || q[1].Coin != "Tok2…2222" || q[1].StateWords != "Being written" || q[2].Job != "Deep dive" {
 		t.Fatalf("queue %+v", q)
 	}
 	if c, body := do("GET", "/api/admin/queue", "admin", ""); c != 200 || !strings.HasPrefix(body, `[{"job":"Note","coin":"AAA"`) {
