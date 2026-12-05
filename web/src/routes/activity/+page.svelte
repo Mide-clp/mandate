@@ -13,6 +13,7 @@
   import Screen from '$lib/shell/Screen.svelte';
   import Icon from '$lib/ui/Icon.svelte';
   import Help from '$lib/ui/Help.svelte';
+  import SnapshotLine from '$lib/ui/SnapshotLine.svelte';
   import { short, hhmm, longDay } from '$lib/format';
   import { ApiError } from '$lib/api';
   import { explorerTx } from '$lib/coin';
@@ -65,6 +66,8 @@
 
 <svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
+{#snippet snapline()}<SnapshotLine as="banner" />{/snippet}
+
 {#snippet acts()}
   {#if firstWait?.link && !empty}<a class="btn lg" href={firstWait.link.href}><Icon name="pen" />{firstWait.link.label}</a>{/if}
 {/snippet}
@@ -73,7 +76,8 @@
   <Screen title="Activity" sample={false}
     verdict={err ? err.line : empty ? 'Nothing yet.' : a ? a.sentence : 'Opening Activity.'}
     sub={err ? err.sub : a ? a.sub : ''}
-    acts={firstWait && !empty ? acts : undefined}>
+    acts={firstWait && !empty ? acts : undefined}
+    notices={a && !empty ? snapline : undefined}>
     {#if !a && !err}
       <section class="sheet" aria-busy="true"><div class="sk"><span class="skel" style="width:40%;height:20px"></span><span class="skel" style="width:70%;height:14px"></span><span class="skel" style="height:40px"></span></div></section>
     {:else if a && empty}

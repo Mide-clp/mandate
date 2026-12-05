@@ -13,6 +13,7 @@
   import Icon from '$lib/ui/Icon.svelte';
   import Fig from '$lib/ui/Fig.svelte';
   import Help from '$lib/ui/Help.svelte';
+  import SnapshotLine from '$lib/ui/SnapshotLine.svelte';
   import { short, day, hhmm } from '$lib/format';
   import { keep } from '$lib/checkup';
   import { ApiError } from '$lib/api';
@@ -97,11 +98,14 @@
   {/if}
 {/snippet}
 
+{#snippet snapline()}<SnapshotLine as="banner" />{/snippet}
+
 <PublicFrame title="{title} · Mandate">
   <Screen title={title} sample={false} pin={!!p}
     verdict={err ? err.line : p ? p.sentence : `Opening ${q.toUpperCase()}.`}
     sub={err ? err.sub : p ? p.sub : ''}
-    acts={p || err ? actions : undefined}>
+    acts={p || err ? actions : undefined}
+    notices={note ? snapline : undefined}>
     {#if loading}
       <section class="sheet" aria-busy="true"><div class="sk"><span class="skel" style="width:40%;height:20px"></span><span class="skel" style="width:70%;height:14px"></span><span class="skel" style="height:40px"></span></div></section>
     {:else if p && (p.state === 'not_found' || p.state === 'not_solana')}

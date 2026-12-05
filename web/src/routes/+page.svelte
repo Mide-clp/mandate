@@ -18,6 +18,7 @@
   import Icon from '$lib/ui/Icon.svelte';
   import StatusPill from '$lib/ui/StatusPill.svelte';
   import Help from '$lib/ui/Help.svelte';
+  import SnapshotLine from '$lib/ui/SnapshotLine.svelte';
   import Rate from '@platform/ui/components/Rate.svelte';
   import RecordingSince from '@platform/ui/components/RecordingSince.svelte';
   import { day, hhmm, longDay, short } from '$lib/format';
@@ -131,7 +132,7 @@
     </form>
 
     <section class="sheet ledger" aria-label="Mandate's notes so far" aria-busy={!rec && !recErr}>
-      <div class="bar"><span>Mandate's notes so far <Help label="Mandate's notes so far" /></span>{#if rec?.recording_since}<RecordingSince since={rec.recording_since} />{/if}</div>
+      <div class="bar"><span>Mandate's notes so far <Help label="Mandate's notes so far" /></span>{#if rec?.recording_since}<RecordingSince since={rec.recording_since} />{/if}<SnapshotLine /></div>
       {#if !rec && !recErr}
         <div class="sk"><span class="skel" style="width:60%;height:20px"></span><span class="skel" style="width:40%;height:14px"></span></div>
       {:else if !rec}
@@ -202,6 +203,8 @@
   .ledger .bar { display: flex; gap: 12px; align-items: center; }
   .ledger .bar > span:first-child { flex: 1; }
   .ledger .bar :global([data-component='RecordingSince']) { font: 400 13px var(--f-form); }
+  .ledger .bar:has(:global([data-component='SnapshotLine'])) { flex-wrap: wrap; }
+  .ledger .bar :global([data-component='SnapshotLine']) { flex-basis: 100%; }
   .sk { display: grid; gap: 10px; padding: 16px 18px; }
   .lline { margin: 0; padding: 14px 18px 12px; font-size: 17px; line-height: 1.4; border-bottom: 1px solid var(--rule); }
   .lline b { font-weight: 650; }

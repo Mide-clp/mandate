@@ -18,6 +18,7 @@
   import Icon from '$lib/ui/Icon.svelte';
   import Fig from '$lib/ui/Fig.svelte';
   import Help from '$lib/ui/Help.svelte';
+  import SnapshotLine from '$lib/ui/SnapshotLine.svelte';
   import Rate from '@platform/ui/components/Rate.svelte';
   import RecordingSince from '@platform/ui/components/RecordingSince.svelte';
   import { short, day, hhmm, longDay } from '$lib/format';
@@ -177,7 +178,7 @@
     {#if !r && !err}
       <section class="sheet" aria-busy="true"><div class="sk"><span class="skel" style="width:40%;height:20px"></span><span class="skel" style="width:70%;height:14px"></span><span class="skel" style="height:40px"></span></div></section>
     {:else if r && c}
-      <div class="since"><RecordingSince since={r.recording_since} after={c.notes ? `${c.notes} ${c.notes === 1 ? 'note' : 'notes'}, ${c.graded} a week old` : undefined} notYet="No notes yet." /> <Help label="Recording since {r.recording_since ? day(r.recording_since) : ''}" /></div>
+      <div class="since"><RecordingSince since={r.recording_since} after={c.notes ? `${c.notes} ${c.notes === 1 ? 'note' : 'notes'}, ${c.graded} a week old` : undefined} notYet="No notes yet." /> <Help label="Recording since {r.recording_since ? day(r.recording_since) : ''}" /><SnapshotLine /></div>
 
       <section class="sheet" aria-label="The record in numbers"><div class="rates">
         <div>
@@ -265,6 +266,8 @@
 <style>
   /* S17, from the prototype's record.html */
   .since { display: flex; align-items: center; gap: 6px; margin: -8px 0 var(--s4); font-size: 13px; }
+  .since:has(:global([data-component='SnapshotLine'])) { flex-wrap: wrap; }
+  .since :global([data-component='SnapshotLine']) { flex-basis: 100%; }
   .sk { display: grid; gap: 10px; padding: 18px; }
   .rates { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 0; }
   .rates > div { padding: 16px 20px; display: grid; gap: 6px; align-content: start; min-width: 0; }

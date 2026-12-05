@@ -11,6 +11,10 @@ export type Mode = {
   check_minutes: number;
   signed_in: boolean;
   network: string;
+  /** A copy with no keys showing a snapshot of Mandate's own copy: the day it was taken and the line to show once. */
+  snapshot?: boolean;
+  snapshot_taken_on?: string | null;
+  snapshot_line?: string | null;
 };
 
 export type TeamRef = { id: number; name: string; is_demo: boolean };
