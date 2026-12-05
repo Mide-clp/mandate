@@ -5,6 +5,7 @@ import (
 
 	"github.com/mide-clp/mandate/internal/checkup"
 	"github.com/mide-clp/mandate/internal/draft"
+	"github.com/mide-clp/mandate/internal/holdingrules"
 	"github.com/mide-clp/mandate/internal/notes"
 )
 
@@ -22,6 +23,9 @@ type GuideFacts struct {
 	// NotesCGPerDay is the notes' own CoinGecko calls a day, never sent:
 	// a person is not shown how the limits work.
 	NotesCGPerDay int `json:"-"`
+	// HoldingsRules are the thresholds that decide which of a wallet's
+	// coins get research (internal/holdingrules).
+	HoldingsRules holdingrules.Rules `json:"holdings_rules"`
 }
 
 // GuideOut is GET /api/guide.
@@ -47,6 +51,9 @@ func (s *Server) getGuide(w http.ResponseWriter, r *http.Request) {
 		MarketDays: marketDays()}
 	if out.CheckupsPerDay <= 0 {
 		out.CheckupsPerDay = DefaultCheckupsPerDay
+	}
+	if out.HoldingsRules == (holdingrules.Rules{}) {
+		out.HoldingsRules = holdingrules.Default
 	}
 	if out.BatchDays == nil {
 		out.BatchDays = []string{}
