@@ -34,5 +34,5 @@ USER 10001:10001
 # calls the core's public /api/prices route. The Gemini key is a mounted
 # secret at /run/secrets/gemini_api_key (MANDATE_GEMINI_API_KEY_FILE).
 ENV HOME=/home/worker PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
-    MANDATE_WORKER_ROOT=/app HARNESS_APP_ROOT=/app MANDATE_WORK_DIR=/tmp/mandate
+    MANDATE_WORKER_ROOT=/app WORKER_APP_ROOT=/app MANDATE_WORK_DIR=/tmp/mandate
 ENTRYPOINT ["python", "-m", "mandate_worker"]

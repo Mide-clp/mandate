@@ -43,7 +43,7 @@ from .config import APP_NAME, SETTINGS, WORKER_ROOT, Settings  # noqa: E402
 
 NO_AI = "no AI service is usable"
 
-# agents.py reads prompt and protocol files under its ROOT (HARNESS_APP_ROOT,
+# agents.py reads prompt and protocol files under its ROOT (WORKER_APP_ROOT,
 # /app by default); point it at the worker's own files.
 platform_agents.ROOT = WORKER_ROOT
 
