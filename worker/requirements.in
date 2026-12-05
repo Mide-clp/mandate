@@ -3,7 +3,7 @@
 #   uv pip compile requirements.in --generate-hashes --universal --python-version 3.12 -o requirements.txt
 # (pip-compile --generate-hashes gives the same). Change this file, recompile,
 # rebuild, run the tests, commit both.
-# No AI SDK: harness_platform's native tool loop speaks the providers' HTTP
+# No AI SDK: longtail_worker's native tool loop speaks the providers' HTTP
 # APIs through httpx (Gemini's OpenAI-compatible endpoint).
 # No database driver: the core owns the database; the worker reaches it only
 # through the core's internal routes.

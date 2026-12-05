@@ -1,6 +1,6 @@
-"""The worker's side of the platform seam (harness_platform/host.py).
+"""The worker's side of the platform seam (longtail_worker/host.py).
 
-harness_platform owns the native tool loop (loops/native.py: OpenAI-style
+longtail_worker owns the native tool loop (loops/native.py: OpenAI-style
 function calling, which it uses for Gemini through Google's compatible
 endpoint), the agent registry, the model policy walker, the price table and
 the ledger rows; it imports nothing from an app. The worker hands it what
@@ -28,15 +28,15 @@ import threading
 from pathlib import Path
 from typing import Any
 
-# The image copies harness_platform beside mandate_worker (/app); a checkout
+# The image copies longtail_worker beside mandate_worker (/app); a checkout
 # keeps it in platform/py, put on the path when nothing else provides it.
-if importlib.util.find_spec("harness_platform") is None:
+if importlib.util.find_spec("longtail_worker") is None:
     _checkout = Path(__file__).resolve().parents[2] / "platform" / "py"
-    if (_checkout / "harness_platform").is_dir():
+    if (_checkout / "longtail_worker").is_dir():
         sys.path.append(str(_checkout))
 
-from harness_platform import agents as platform_agents  # noqa: E402
-from harness_platform import host as platform_host  # noqa: E402
+from longtail_worker import agents as platform_agents  # noqa: E402
+from longtail_worker import host as platform_host  # noqa: E402
 
 from . import schema, tools  # noqa: E402
 from .config import APP_NAME, SETTINGS, WORKER_ROOT, Settings  # noqa: E402

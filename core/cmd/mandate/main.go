@@ -64,7 +64,7 @@ func main() {
 		os.Exit(health(path)) // the container's healthcheck: no database needed
 	}
 
-	pool, err := db.ConnectWait(ctx, store.PublicPath(db.DSNFrom("MANDATE_DATABASE_URL", "MANDATE_PGPASSWORD_FILE")), time.Minute)
+	pool, err := db.ConnectWait(ctx, store.PublicPath(db.DSNFrom("MANDATE_DATABASE_URL", "MANDATE_PGPASSWORD_FILE")), db.Wait())
 	if err != nil {
 		log.Fatalf("%s: database: %v", app.Name, err)
 	}

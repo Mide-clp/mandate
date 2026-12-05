@@ -70,7 +70,7 @@ def test_tick_claims_review_then_draft_then_case_when_no_run(keyed):
 
 
 async def _fail(call):
-    from harness_platform.loops import LoopResult
+    from longtail_worker.loops import LoopResult
     return LoopResult(None, 1, "no reply")
 
 
@@ -127,8 +127,8 @@ def test_no_model_without_a_key(settings):
 
 
 def test_agent_versions_match_the_lock(settings):
-    from harness_platform import agents
-    from harness_platform import host as ph
+    from longtail_worker import agents
+    from longtail_worker import host as ph
     from mandate_worker.config import WORKER_ROOT
     from mandate_worker.host import make_host
     with ph.using(make_host(settings=settings)):

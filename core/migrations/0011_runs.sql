@@ -10,4 +10,3 @@ alter table mandate.plan add column if not exists sentence text not null default
 create index if not exists run_team_status on mandate.run (team_id, status);
 create index if not exists tool_call_run on mandate.tool_call (run_id);
 create unique index if not exists run_one_per_breach on mandate.run (breach_id) where status in ('queued', 'waiting', 'running');
-grant insert on mandate.plan to mandate_worker;

@@ -2,7 +2,7 @@
 before it runs and closed after; Stop everything is honoured between steps.
 The run directory keeps a local audit.jsonl.
 
-harness_platform's native tool loop calls `record` and `record_result`
+longtail_worker's native tool loop calls `record` and `record_result`
 (synchronous) around each dispatch; those only write the local file. The
 core rows are written by `begin` and `end`, which tools.dispatch awaits.
 

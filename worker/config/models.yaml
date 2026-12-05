@@ -4,12 +4,12 @@
 # problem. The core seeds the first model policy version from this file; a
 # claimed item carries the version it started with.
 #
-# Every role runs on harness_platform's native tool loop (loops/native.py),
+# Every role runs on longtail_worker's native tool loop (loops/native.py),
 # which reaches Gemini through Google's OpenAI-compatible endpoint. To add a
 # provider later, add its row here and its key in config.py (the native loop
 # also serves DeepSeek).
 #
-# Model ids are the Gemini rows in harness_platform/prices/2026-12-03.1.json,
+# Model ids are the Gemini rows in longtail_worker/prices/2026-12-03.1.json,
 # the only Gemini ids the price table prices (an unpriced model is counted at
 # the dearest listed rate):
 #   gemini-3.8-flash  newest and cheapest (0.75 / 3.75 USD per million in/out):

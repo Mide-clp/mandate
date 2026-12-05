@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import sys
 
-from harness_platform import agents
-from harness_platform import host as platform_host
+from longtail_worker import agents
+from longtail_worker import host as platform_host
 
 from .config import WORKER_ROOT
 from .host import make_host

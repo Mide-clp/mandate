@@ -22,6 +22,7 @@ import (
 	"net/http"
 
 	"github.com/mide-clp/longtail-platform/go/clients"
+	"github.com/mide-clp/longtail-platform/go/clients/clienttest"
 )
 
 // Public mints (well known, pinned).
@@ -171,7 +172,7 @@ func FixtureName(path string, query url.Values) string {
 		u += "?" + query.Encode()
 	}
 	req, _ := http.NewRequest(http.MethodGet, u, nil)
-	return clients.ReplayName(req)
+	return clienttest.Name(req)
 }
 
 func f(v float64) string { return fmt.Sprintf("%g", v) }
@@ -209,7 +210,7 @@ func (s Scenario) History(t Token) [][2]float64 {
 }
 
 // WriteFixtures writes every CoinGecko answer the scenario needs, under the
-// platform's ReplayName file names, plus chain.json and key.json.
+// platform's clienttest file names, plus chain.json.
 func (s Scenario) WriteFixtures(dir string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
@@ -320,7 +321,7 @@ func (s Scenario) WriteFixtures(dir string) error {
 		{"id": "stablecoins", "name": "Stablecoins", "market_cap_change_24h": 0.1}}); err != nil {
 		return err
 	}
-	if err := write(dir, "key.json", map[string]any{"plan": "Synthetic", "rate_limit_request_per_minute": 500,
+	if err := fx(dir, "/api/v3/key", nil, map[string]any{"plan": "Synthetic", "rate_limit_request_per_minute": 500,
 		"monthly_call_credit": 500000, "current_total_monthly_calls": 1204, "current_remaining_monthly_calls": 498796}); err != nil {
 		return err
 	}

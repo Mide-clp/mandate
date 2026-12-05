@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fakes import FakeCore, rows_for
-from harness_platform.loops import LoopResult
+from longtail_worker.loops import LoopResult
 
 from mandate_worker.roles import NoteWriter, check_note
 

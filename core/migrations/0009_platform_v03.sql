@@ -12,4 +12,3 @@ alter table mandate.vault_snapshot add column if not exists total_note text;
 alter table mandate.vault_snapshot add column if not exists total_fact_id bigint references mandate.fact (id);
 
 -- The worker reads controls per team.
-grant select on mandate.team_setting, mandate.team_usage to mandate_worker;

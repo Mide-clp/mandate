@@ -80,6 +80,3 @@ create table mandate.draft_clause (
     unique (draft_id, n)
 );
 
-grant select, update on mandate.review, mandate.policy_draft to mandate_worker;
-grant insert on mandate.review_item, mandate.draft_clause, mandate.eval_reply to mandate_worker;
-grant select on mandate.message to mandate_worker;

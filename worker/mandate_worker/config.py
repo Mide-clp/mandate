@@ -21,7 +21,7 @@ WORKER_ROOT = Path(os.environ.get("MANDATE_WORKER_ROOT") or Path(__file__).resol
 
 NO_AI_KEY = "investigation is off: no AI key"
 GEMINI_KEY_FILE = "/run/secrets/gemini_api_key"
-# The providers the worker can run (harness_platform's native tool loop).
+# The providers the worker can run (longtail_worker's native tool loop).
 AI_PROVIDERS = ("google",)
 
 
@@ -82,7 +82,7 @@ class Settings:
         /run/secrets/gemini_api_key), then MANDATE_GEMINI_API_KEY."""
         return _read_secret("MANDATE_GEMINI_API_KEY", GEMINI_KEY_FILE)
 
-    # Read by harness_platform (host.py contract). Only Gemini is wired; a
+    # Read by longtail_worker (host.py contract). Only Gemini is wired; a
     # provider added to config/models.yaml later gets its key here.
     deepseek_api_key = None
     anthropic_api_key = None

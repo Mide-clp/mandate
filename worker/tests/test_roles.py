@@ -1,5 +1,5 @@
 """Reviewer (F40), drafter (F41) and case replier (F42) against a fake core:
-a scripted runner for the rules, and harness_platform's real native loop over
+a scripted runner for the rules, and longtail_worker's real native loop over
 a fake Gemini endpoint for the wiring. No network, no real key."""
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Any
 
 from fakes import (MINT, MINT_B, TEAM, FakeCore, FakeGemini, answer, digest, fact_ids_in, last_tool_text, rows_for,
                    step, tool_call)
-from harness_platform.loops import LoopResult
+from longtail_worker.loops import LoopResult
 
 from mandate_worker.roles import CaseReplier, Drafter, Reviewer, case_task
 
@@ -231,7 +231,7 @@ def test_reviewer_on_the_native_loop_with_fake_gemini(settings, tmp_path, monkey
     gemini.install(monkeypatch)
     core = FakeCore(runs=False)
     api = core.api(settings)
-    worker = Reviewer(api, settings=settings)       # the default runner: harness_platform's native loop
+    worker = Reviewer(api, settings=settings)       # the default runner: longtail_worker's native loop
 
     async def go():
         try:
@@ -260,8 +260,8 @@ def test_session_stopped_early_fails_cleanly_through_the_platform(settings, tmp_
     """A RoleReport or ChallengerReport session that stops before its answer
     goes through the platform's partial_report, which reads harness names off
     the schema module. They must resolve; Mandate's roles get no partial form."""
-    from harness_platform import host as platform_host
-    from harness_platform.loops.finalize import partial_report
+    from longtail_worker import host as platform_host
+    from longtail_worker.loops.finalize import partial_report
     from mandate_worker.host import make_host
 
     prev = platform_host.install(make_host(settings=settings))

@@ -5,7 +5,7 @@ core makes the CoinGecko, chain or store read, records the facts under the
 calling investigation (or review) and returns them with their ids. The
 worker never reaches a data source itself.
 
-Dispatch is where a step is written down: harness_platform's native tool
+Dispatch is where a step is written down: longtail_worker's native tool
 loop calls `dispatch(ctx, name, args)` for every tool call the model makes,
 so each call is recorded with the core before it runs (POST
 /internal/tool_calls), refused when Stop everything is on, when the core

@@ -25,4 +25,3 @@ create table if not exists mandate.proposal_fix (
 );
 create index if not exists proposal_fix_team on mandate.proposal_fix (team_id);
 -- Like the proposal tables (0007), the worker cannot read or touch it.
-revoke all on mandate.proposal_fix from mandate_worker;

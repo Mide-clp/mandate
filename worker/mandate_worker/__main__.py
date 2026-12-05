@@ -19,7 +19,7 @@ import signal
 import traceback
 from typing import Any
 
-from harness_platform import prices
+from longtail_worker import prices
 
 from .config import APP_NAME, NO_AI_KEY, SETTINGS, Settings
 from .core_api import CoreAPI, CoreError
@@ -98,7 +98,7 @@ async def claim_note(workers: Workers) -> bool:
 async def main(settings: Settings | None = None) -> None:
     s = settings or SETTINGS
     host = start(settings=s)
-    prices.set_table(prices.embedded())   # the dated copy beside harness_platform; the core serves no price route
+    prices.set_table(prices.embedded())   # the dated copy beside longtail_worker; the core serves no price route
     core = CoreAPI(s)
     workers = Workers(core, s, host=host)
     loop = asyncio.get_running_loop()

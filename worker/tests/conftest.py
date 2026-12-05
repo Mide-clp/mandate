@@ -10,7 +10,7 @@ for p in (ROOT, ROOT.parent / "platform" / "py", Path(__file__).resolve().parent
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
-from harness_platform import prices  # noqa: E402
+from longtail_worker import prices  # noqa: E402
 
 
 @pytest.fixture(autouse=True)

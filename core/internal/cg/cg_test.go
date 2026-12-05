@@ -77,7 +77,7 @@ func TestParsersOnSyntheticReplay(t *testing.T) {
 		t.Fatalf("key: %v %+v", err, u)
 	}
 	for _, ans := range s.got {
-		if !ans.Recorded || ans.Hash == "" || ans.Endpoint == "" {
+		if ans.Hash == "" || ans.Endpoint == "" {
 			t.Fatalf("answer not marked: %+v", ans.Endpoint)
 		}
 	}

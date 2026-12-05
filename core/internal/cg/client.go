@@ -140,17 +140,14 @@ func (c *Client) Get(ctx context.Context, endpoint, path string, query url.Value
 		if resp != nil {
 			a.Status = resp.Status
 		}
-		if errors.Is(err, clients.ErrNoFixture) {
-			return a, fmt.Errorf("CoinGecko %s: no answer for this call", endpoint)
-		}
 		return a, fmt.Errorf("CoinGecko %s did not answer: %s", endpoint, clients.RedactText(err.Error()))
 	}
-	a.Status, a.Body, a.Recorded = resp.Status, resp.Body, resp.Replay
+	a.Status, a.Body = resp.Status, resp.Body
 	if a.Status == 0 {
 		a.Status = http.StatusOK
 	}
 	a.FetchedAt = resp.FetchedAt.UTC()
-	if a.FetchedAt.IsZero() || a.Recorded {
+	if a.FetchedAt.IsZero() {
 		a.FetchedAt = c.now()
 	}
 	if resp.URL != "" {

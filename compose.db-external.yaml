@@ -1,0 +1,21 @@
+# External database for Mandate: lay over compose.yaml (COMPOSE_FILE in .env).
+x-external: &external
+  MANDATE_DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env for an external database}
+  DATABASE_WAIT: ${DATABASE_WAIT:-2m}
+services:
+  db:
+    profiles: [bundled-db]
+  core:
+    depends_on: !override
+      prepare: {condition: service_completed_successfully}
+    environment: *external
+    extra_hosts: [host.docker.internal:host-gateway]
+  analyst:
+    depends_on: !override
+      prepare: {condition: service_completed_successfully}
+    environment: *external
+    extra_hosts: [host.docker.internal:host-gateway]
+  collector:
+    depends_on: !override {}
+    environment: *external
+    extra_hosts: [host.docker.internal:host-gateway]

@@ -22,8 +22,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from harness_platform import host as platform_host
-from harness_platform.agents import AgentSpec, load_registry
+from longtail_worker import host as platform_host
+from longtail_worker.agents import AgentSpec, load_registry
 from pydantic import ValidationError
 
 from . import jobs

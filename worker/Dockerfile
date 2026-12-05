@@ -1,10 +1,10 @@
 # The Mandate worker. Built from the repository root (compose.yaml), so the
-# platform package harness_platform (platform/py) sits beside the worker
+# platform package longtail_worker (platform/py) sits beside the worker
 # package in /app, where `python -m mandate_worker` finds both:
 #   docker build -f worker/Dockerfile .
 FROM python:3.12-slim
 
-# The AI runs on harness_platform's native tool loop (plain HTTPS to Google's
+# The AI runs on longtail_worker's native tool loop (plain HTTPS to Google's
 # Gemini endpoint), so no command sandbox is installed. ca-certificates for
 # the provider's TLS. No git and no curl: the worker clones nothing and
 # fetches nothing but the AI provider and the core's internal routes.
@@ -20,7 +20,7 @@ WORKDIR /app
 COPY worker/requirements.txt .
 RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 
-COPY platform/py/harness_platform ./harness_platform
+COPY platform/py/longtail_worker ./longtail_worker
 COPY worker/mandate_worker ./mandate_worker
 COPY worker/agents ./agents
 COPY worker/prompts ./prompts

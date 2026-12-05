@@ -1,5 +1,5 @@
 """A fake core (httpx MockTransport over the internal routes), a fake model
-runner, and a fake Gemini endpoint for harness_platform's real native tool
+runner, and a fake Gemini endpoint for longtail_worker's real native tool
 loop: everything runs with no network and no real key.
 
 All addresses, names, team ids and figures here are placeholders."""
@@ -15,8 +15,8 @@ from datetime import datetime, timezone
 from typing import Any, Callable
 
 import httpx
-from harness_platform import prices
-from harness_platform.loops import LoopResult, price_call
+from longtail_worker import prices
+from longtail_worker.loops import LoopResult, price_call
 
 from mandate_worker.config import Settings
 from mandate_worker.core_api import CoreAPI
@@ -312,7 +312,7 @@ class FakeGemini:
                                          "usage": {"prompt_tokens": 800, "completion_tokens": 120, "total_tokens": 920}})
 
     def install(self, monkeypatch) -> None:
-        from harness_platform.loops import native
+        from longtail_worker.loops import native
         real = httpx.AsyncClient
         transport = httpx.MockTransport(self.handler)
 

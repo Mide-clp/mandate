@@ -24,7 +24,7 @@ import (
 )
 
 // KnownModels are the model ids a policy may name: the Gemini rows of the
-// worker's dated price table (harness_platform prices 2026-12-03.1). To add
+// worker's dated price table (longtail_worker prices 2026-12-03.1). To add
 // a provider, add its models here and in Providers, and its key in the
 // worker's config.
 var KnownModels = []string{"gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite"}

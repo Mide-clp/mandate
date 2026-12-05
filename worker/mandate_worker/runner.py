@@ -2,7 +2,7 @@
 roles (reviewer, drafter, case replier).
 
 The model loop is swappable: `runner(call)` runs one session and returns a
-harness_platform LoopResult. The default is harness_platform's native tool
+longtail_worker LoopResult. The default is longtail_worker's native tool
 loop (loops/native.py), which reaches Gemini through Google's
 OpenAI-compatible endpoint with function calling; tests pass a fake runner,
 or the real loop over a fake provider transport. Neither needs a key or a
@@ -21,11 +21,11 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from harness_platform import host as platform_host
-from harness_platform import models as platform_models
-from harness_platform.agents import AgentSpec
-from harness_platform.loops import LedgerRow, LoopResult
-from harness_platform.models import Choice
+from longtail_worker import host as platform_host
+from longtail_worker import models as platform_models
+from longtail_worker.agents import AgentSpec
+from longtail_worker.loops import LedgerRow, LoopResult
+from longtail_worker.models import Choice
 
 from . import jobs
 from .config import Settings
@@ -63,8 +63,8 @@ Runner = Callable[[RoleCall], Awaitable[LoopResult]]
 
 
 async def native_runner(call: RoleCall) -> LoopResult:
-    """The default runner: harness_platform's native tool loop."""
-    from harness_platform.loops import native
+    """The default runner: longtail_worker's native tool loop."""
+    from longtail_worker.loops import native
     return await native.run(call.choice, call.system_prompt, call.task, call.tools, call.schema_name, call.ctx,
                             max_turns=call.max_turns, wall_seconds=call.wall_seconds, budget_usd=call.budget_usd,
                             audit=call.audit, role=call.role, limits=native.Limits(), host=call.host)

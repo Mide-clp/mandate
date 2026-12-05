@@ -1,5 +1,5 @@
-// Package testkit is what Go tests share: the synthetic data set in
-// testdata (written by synth), a CoinGecko client and a chain reader that
+// Package testkit is what Go tests share: the synthetic data set
+// (written by synth into a temporary folder), a CoinGecko client and a chain reader that
 // answer from it, and a team made from it. Only tests import it; the app
 // never reads any of it.
 package testkit
@@ -10,24 +10,40 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"runtime"
+	"sync"
 
-	"github.com/mide-clp/longtail-platform/go/clients"
+	"github.com/mide-clp/longtail-platform/go/clients/clienttest"
 
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/testkit/synth"
 )
 
-// Dir is the absolute path of the synthetic data set.
+// Dir is a temporary folder holding the synthetic data set, written once
+// per test binary by synth (the tests' own files; nothing is committed).
 func Dir() string {
-	_, file, _, _ := runtime.Caller(0)
-	return filepath.Join(filepath.Dir(file), "testdata")
+	dirOnce.Do(func() {
+		d, err := os.MkdirTemp("", "mandate-testkit-")
+		if err == nil {
+			err = synth.Default().WriteFixtures(d)
+		}
+		if err != nil {
+			panic("testkit: " + err.Error())
+		}
+		dirPath = d
+	})
+	return dirPath
 }
+
+var (
+	dirOnce sync.Once
+	dirPath string
+)
 
 // CG returns a CoinGecko client that answers from the files in dir (named
 // by synth.FixtureName), storing each answer in sink.
 func CG(dir string, sink cg.Sink) *cg.Client {
-	return cg.NewForTest(clients.NewCoinGeckoProReplay(clients.New(""), "", dir), sink)
+	return cg.NewForTest(clienttest.CoinGecko(dir), sink)
 }
 
 // Scenario is the part of scenario.json and chain.json a test team reads.

@@ -3,7 +3,7 @@
 The policy keeps the harness's shape, `{job: [{provider, model, tier}]}`
 plus a `caps` block, so another provider can be added later by adding a
 row (and its key). Today the rows are Gemini's: the worker runs every role
-on harness_platform's native tool loop, which serves Google (and DeepSeek)
+on longtail_worker's native tool loop, which serves Google (and DeepSeek)
 through their OpenAI-compatible endpoints.
 
 A claimed item may carry the model policy it started with
@@ -21,9 +21,9 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from harness_platform import models as platform_models
-from harness_platform.loops import native
-from harness_platform.models import Choice
+from longtail_worker import models as platform_models
+from longtail_worker.loops import native
+from longtail_worker.models import Choice
 
 from .config import SETTINGS, Settings
 

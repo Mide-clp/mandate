@@ -51,4 +51,3 @@ end $$;
 create index if not exists fact_checkup on mandate.fact (checkup_id) where checkup_id is not null;
 
 -- The worker never reads check-ups.
-revoke all on mandate.checkup, mandate.checkup_share from mandate_worker;

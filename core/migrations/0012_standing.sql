@@ -12,5 +12,3 @@ create table if not exists mandate.eval_queue (
     primary key (eval_run_id, eval_case_id)
 );
 
-grant select, update on mandate.eval_queue, mandate.eval_run to mandate_worker;
-grant insert on mandate.eval_reply to mandate_worker;

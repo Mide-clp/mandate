@@ -12,7 +12,7 @@ failing ends the investigation as failed.
 Many teams: the claim reply names a team_id; every write for the run goes
 through a client scoped to it, and the budget is the team's own.
 
-Each role is one session on runner.Session: harness_platform's native tool
+Each role is one session on runner.Session: longtail_worker's native tool
 loop by default (Gemini), a fake in tests."""
 from __future__ import annotations
 
@@ -22,9 +22,9 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from harness_platform import host as platform_host
-from harness_platform.agents import AgentSpec, Team as PlatformTeam, load_registry
-from harness_platform.loops import LoopResult
+from longtail_worker import host as platform_host
+from longtail_worker.agents import AgentSpec, Team as PlatformTeam, load_registry
+from longtail_worker.loops import LoopResult
 
 from . import jobs
 from .config import APP_NAME, SETTINGS, WORKER_ROOT, Settings
@@ -34,7 +34,7 @@ from .runner import Runner, Session, budget_of, native_runner
 from .schema import Memo
 from .tools import ToolContext
 
-# The platform's team shape (harness_platform.agents.Team, v0.2): who fans
+# The platform's team shape (longtail_worker.agents.Team, v0.2): who fans
 # out, who waits for them, who runs last.
 TEAM = PlatformTeam(("market", "token"), "challenger", "memo")
 ANALYSTS = TEAM.researchers

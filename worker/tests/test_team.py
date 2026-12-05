@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 
 from fakes import MINT, TEAM, FakeCore, FakeRunner, rows_for
-from harness_platform.loops import LoopResult
+from longtail_worker.loops import LoopResult
 
 from mandate_worker.team import Team
 
