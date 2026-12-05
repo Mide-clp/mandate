@@ -101,7 +101,7 @@
     {#if loading}
       <section class="sheet" aria-busy="true"><div class="sk"><span class="skel" style="width:40%;height:20px"></span><span class="skel" style="width:70%;height:14px"></span><span class="skel" style="height:40px"></span></div></section>
     {:else if p && (p.state === 'not_found' || p.state === 'not_solana')}
-      <p class="muted" style="max-width:62ch">Mandate only writes about coins on Solana it can check on CoinGecko: holders, the share of the 10 largest wallets, money in pools, trading and price. Nothing was counted against your check-ups for today.</p>
+      <p class="muted" style="max-width:62ch">Mandate only writes about coins on Solana it can check on CoinGecko. It looks at holders, the share of the 10 largest wallets, money in pools, trading and price. Nothing was counted against your check-ups for today.</p>
     {:else if p}
       <div class="meta">
         <span>Address <span class="addr">{short(p.mint)}</span></span>
@@ -170,7 +170,7 @@
         <!-- no note yet: the coin's numbers now -->
         {#if p.writing}
           <section class="sheet" aria-label="Where the note is up to"><div class="bar"><span>Where the note is up to <Help label="Where the note is up to" /></span></div>
-            <div class="pad"><p class="say">Mandate started writing a note on {sym} at {hhmm(p.writing_since)} UTC. It gets the numbers from CoinGecko, writes the case and the case against, has the doubter argue the other side, and checks every number against CoinGecko.</p></div></section>
+            <div class="pad"><p class="say">Mandate started writing a note on {sym} at {hhmm(p.writing_since)} UTC. It gets the numbers from CoinGecko and writes the case and the case against. The doubter argues the other side, and Mandate checks every number against CoinGecko.</p></div></section>
         {/if}
         <div class="below"><section class="sheet" aria-label="{sym}'s numbers now">
           <div class="bar"><span>{sym}'s numbers now</span>{#if p.measures_at}<span class="faint" style="font-weight:500">Checked {written(p.measures_at)}</span>{/if}</div>
