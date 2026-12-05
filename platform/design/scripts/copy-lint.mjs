@@ -195,7 +195,7 @@ function attributes(src, start, end) {
 // Is this string something a person reads, rather than code (a class list, a key, a path, CSS, SQL)?
 export function isProse(text, attr) {
   const t = text.replace(/%[-+ #0]*\d*(?:\.\d+)?[a-zA-Z]/g, 'N').trim();
-  if (!/[A-Za-z]{2}/.test(t)) return false;
+  if (!/[A-Za-z]{3}/.test(t)) return false; // no word of three letters: a code or SVG path data
   if (/^(?:https?:|mailto:|\/|\.\.?\/|#|@|--)/.test(t)) return false;
   if (/var\(|[a-z-]+\s*:\s*[^;]+;|^\s*[.#][\w-]+\s*[{,]/.test(t)) return false; // CSS
   if (/^\s*(select|insert|update|delete|with|create|alter|drop|truncate|begin|commit)\s/i.test(t) || /\bFROM\s+\w|\bWHERE\b|\$\d+\b|::\w+|\bon conflict\b/.test(t)) return false; // SQL

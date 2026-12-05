@@ -27,7 +27,7 @@
     <span class="ed">{edition}</span>
     {#if word}<span class:alert data-state={ui.state}>{word}</span>{/if}
     {#each metas as m (m)}<span>{m}</span>{/each}
-    {#if signal.state === 'lost' && signal.since}<span class="alert" role="status">Signal lost {ageText(Math.max(0, clock.now - signal.since))}, showing the last figures</span>{/if}
+    {#if signal.state === 'lost' && signal.since}<span class="alert" role="status">Signal lost {ageText(Math.max(0, clock.now - signal.since))}, showing the last numbers</span>{/if}
   </p>
 </header>
 

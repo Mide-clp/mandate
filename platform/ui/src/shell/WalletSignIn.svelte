@@ -41,7 +41,7 @@
     signedAs = (short: string) => `Signed in as ${short}`, signOutLabel = 'Sign out',
     cancelledText = 'Sign-in cancelled. Nothing was signed.', retryLabel = 'Try again',
     errorFor = (e: unknown, step: WalletStep) => {
-      const what = step === 'connect' ? 'The wallet did not connect' : step === 'nonce' ? 'The sign-in message could not be fetched'
+      const what = step === 'connect' ? 'The wallet did not connect' : step === 'nonce' ? 'The message to sign did not arrive'
         : step === 'sign' ? 'The wallet did not sign' : 'The signature was not accepted';
       const m = (e as Error | null)?.message;
       return m ? `${what}: ${m}.` : `${what}.`;

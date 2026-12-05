@@ -1,3 +1,4 @@
+// copy-lint-ignore-file: harness-only words; no Long Tail app shows them.
 /**
  * The Guide's pictures: every small drawing outside the film (the tour's page pictures, the glossary's topic icons and
  * term pictures), by name, with the view each is framed in and the short title a screen reader would hear if one ever

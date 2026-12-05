@@ -105,6 +105,7 @@ Apps use the components from source (`platform/ui/src`); there is no build step.
 go vet ./... && go build ./... && go test ./...
 LONGTAIL_TEST_DSN=postgres://postgres:<password>@localhost:5432/app_test?sslmode=disable go test ./...   # database tests
 (cd design && npm run check)   # tokens, contrast, brand files, copy-lint tests
+node design/scripts/copy-lint.mjs ui/src go   # the platform's own words
 (cd ui && npm ci && npm run check && npm run build)
 (cd py && python3 -m pytest tests)
 ```
