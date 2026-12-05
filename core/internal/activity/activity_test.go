@@ -208,3 +208,10 @@ func TestSteps(t *testing.T) {
 		t.Fatalf("unread wallet: %+v %v", out, err)
 	}
 }
+
+func TestNoWallet(t *testing.T) {
+	out := NoWallet("checks")
+	if !out.Empty || len(out.Steps) != 0 || out.Filter != "checks" || out.Sentence != "Activity is about your coins." {
+		t.Fatalf("%+v", out)
+	}
+}

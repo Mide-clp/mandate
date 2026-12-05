@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/mide-clp/longtail-platform/go/auth"
 	"github.com/mide-clp/longtail-platform/go/clients"
 	"github.com/mide-clp/longtail-platform/go/wallet"
 
@@ -12,6 +13,7 @@ import (
 )
 
 // getPublicActivity is GET /api/activity?f=all|notes|checks|results[&wallet=]:
+// with no wallet named, the signed-in wallet; with neither, no steps.
 // what Mandate did on the coins it has notes on, newest first, public and
 // read-only. A team's own event log keeps its address, /api/t/{team}/activity.
 func (s *Server) getPublicActivity(w http.ResponseWriter, r *http.Request) {
@@ -28,8 +30,12 @@ func (s *Server) getPublicActivity(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		out, err = s.Activity.ForWallet(r.Context(), q.Get("f"), a)
+	} else if id, ok := s.identify(r); ok && id.Subject != "" {
+		// no wallet named: the signed-in wallet's coins
+		out, err = s.Activity.ForWallet(r.Context(), q.Get("f"), id.Subject)
 	} else {
-		out, err = s.Activity.Build(r.Context(), q.Get("f"))
+		// Activity is only ever about a wallet's coins
+		out = activity.NoWallet(q.Get("f"))
 	}
 	if err != nil {
 		log.Printf("activity: %s", clients.RedactText(err.Error()))
@@ -37,4 +43,12 @@ func (s *Server) getPublicActivity(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// identify is the signed-in identity, if any (none without a guard).
+func (s *Server) identify(r *http.Request) (auth.Identity, bool) {
+	if s.Guard == nil {
+		return auth.Identity{}, false
+	}
+	return s.Guard.Identify(r)
 }

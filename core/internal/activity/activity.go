@@ -91,6 +91,19 @@ func (f *Feed) Build(ctx context.Context, filter string) (Out, error) {
 	return f.BuildFor(ctx, filter, nil)
 }
 
+// NoWallet is Activity with no wallet in view: Activity is only ever
+// about a wallet's coins, so it has no steps.
+func NoWallet(filter string) Out {
+	switch filter {
+	case KindNotes, KindChecks, KindResults:
+	default:
+		filter = FilterAll
+	}
+	return Out{Filter: filter, Counts: map[string]int{FilterAll: 0, KindNotes: 0, KindChecks: 0, KindResults: 0}, Steps: []Step{},
+		Empty: true, Sentence: "Activity is about your coins.", Sub: "Sign in with your wallet, or enter a wallet's address, to see what Mandate does on its coins.",
+		DataBy: "Data by CoinGecko API"}
+}
+
 // ForWallet is Activity on the researched coins of a wallet's latest
 // holdings read only. A wallet Mandate has not read has no steps.
 func (f *Feed) ForWallet(ctx context.Context, filter, address string) (Out, error) {
