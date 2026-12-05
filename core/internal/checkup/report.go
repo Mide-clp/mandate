@@ -307,11 +307,25 @@ func about(v float64) float64 {
 
 // aboutPercent is an estimated percent in a sentence: whole numbers from
 // 10%, one decimal from 1%, two below.
+//
+// It carries its own "about", and never says "about under" (audit S11):
+// a move too small to print is "under 0.01%".
 func aboutPercent(p float64) string {
 	if p >= 10 {
-		return fmt.Sprintf("%.0f%%", p)
+		return fmt.Sprintf("about %.0f%%", p)
 	}
-	return reading.Percent(p)
+	return aboutWords(reading.Percent(p))
+}
+
+// aboutWords puts "about" before an estimate, unless the estimate is
+// already a bound ("under 0.01%", "less than $1"): never "about under".
+func aboutWords(s string) string {
+	for _, bound := range []string{"under ", "less than ", "over ", "more than "} {
+		if strings.HasPrefix(s, bound) {
+			return s
+		}
+	}
+	return "about " + s
 }
 
 // limitFig is a limit as the report prints it: "40%", "9 months".

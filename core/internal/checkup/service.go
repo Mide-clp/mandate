@@ -1097,7 +1097,7 @@ func (b *builder) exit() *Exit {
 	e.SellAmount = fig(qty, "tokens", h.FactIDs...)
 	sellUSD := *h.ValueUSD / 4
 	e.SellValue = fig(sellUSD, "usd", h.FactIDs...)
-	e.SellValue.Display = "about " + reading.Money(about(sellUSD))
+	e.SellValue.Display = aboutWords(reading.Money(about(sellUSD)))
 	var best *measures.Pool
 	for i := range b.in.Pools {
 		p := &b.in.Pools[i]
@@ -1125,7 +1125,7 @@ func (b *builder) exit() *Exit {
 	}
 	e.Pool = best.Address
 	e.PriceMove = fig(move, "percent", append([]int64{id}, parents...)...)
-	e.PriceMove.Display = "about " + aboutPercent(move)
+	e.PriceMove.Display = aboutPercent(move)
 	e.PoolDepth = fig(best.ReserveUSD, "usd", best.FactIDs...)
 	e.Sentence = fmt.Sprintf("If you sold a quarter of your %s (%s %s, %s), its price would drop %s.", h.Symbol, e.SellAmount.Display, h.Symbol,
 		e.SellValue.Display, e.PriceMove.Display)
@@ -1338,7 +1338,7 @@ func (b *builder) fix() {
 	fx.SellAmount.Display = filing.FewTokens(plan.SellAmount) // as the title says it, never rounded up
 	fx.MinReceived = fig(min, "tokens", ids...)
 	fx.Worth = fig(plan.SellUSD, "usd", ids...)
-	fx.Worth.Display = "about " + reading.Money(about(plan.SellUSD))
+	fx.Worth.Display = aboutWords(reading.Money(about(plan.SellUSD)))
 	fx.Step, fx.Steps = plan.Step, plan.Steps
 	if plan.ReadingAfter != nil {
 		fx.After = fig(*plan.ReadingAfter, "share", ids...)
@@ -1383,7 +1383,7 @@ func (b *builder) moneyAfterFix(plan *sizing.Plan, fx Fix) {
 	mo.Say = fmt.Sprintf("Mandate suggests keeping any one token at %s or less. Selling %s %s, the fix below, would bring it to %s",
 		mo.Limit.Display, fx.SellAmount.Display, plan.SellSymbol, fx.After.Display)
 	if plan.PriceImpactPct > 0 {
-		mo.Say += " and drop its price about " + aboutPercent(plan.PriceImpactPct)
+		mo.Say += " and drop its price " + aboutPercent(plan.PriceImpactPct)
 	}
 	mo.Say += "."
 }

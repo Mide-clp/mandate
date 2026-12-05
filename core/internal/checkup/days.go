@@ -195,7 +195,7 @@ func (b *builder) oneDay(ctx context.Context, nd namedDay, d *MarketDay) {
 	afterFig.Display = reading.Money(about(after))
 	d.Fall, d.After = fallFig, afterFig
 	d.Lost = fig(lost, "usd", lostID, afterID)
-	d.Lost.Display = "about " + reading.Money(about(lost))
+	d.Lost.Display = aboutWords(reading.Money(about(lost)))
 	d.Grade, d.GradeWords = GradeDays, GradeWords[GradeDays]
 	if lost <= 0 || worst == nil {
 		d.Says = fmt.Sprintf("%s would not have fallen. None of its tokens dropped that day.", capFirst(your))
@@ -262,7 +262,7 @@ func (b *builder) oneDay(ctx context.Context, nd namedDay, d *MarketDay) {
 				Parents: nonZero(append(append([]int64{}, fx.Worth.FactIDs...), append(sell.ids, idsOf(buy)...)...)), At: g.now})
 			if err == nil {
 				d.FixSaves = fig(saves, "usd", id)
-				d.FixSaves.Display = "about " + reading.Money(about(math.Abs(saves)))
+				d.FixSaves.Display = aboutWords(reading.Money(about(math.Abs(saves))))
 				switch {
 				case saves >= 1:
 					d.FixLine = fmt.Sprintf("With the fix, you would have lost %s less.", d.FixSaves.Display)
