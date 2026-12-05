@@ -207,7 +207,7 @@
   {:else if phase === 'waiting' || phase === 'sent'}
     <button class="btn alt" onclick={close}>Not now</button>
   {:else if phase === 'done'}
-    <a class="btn" href={holdingsHref} onclick={close}>Back to Holdings</a>
+    <a class="btn" href={holdingsHref} onclick={close}>{wallet ? "Back to the wallet" : "Go to Coins"}</a>
   {:else if phase === 'failed' || phase === 'refused'}
     <button class="btn alt" onclick={close}>Close</button>
     <button class="btn" onclick={load}>Prepare it again</button>

@@ -81,7 +81,7 @@
       <section class="sheet"><div class="empty2">
         <h3>Mandate has not done anything here yet.</h3>
         <p class="muted">{#if a.first_notes_at && new Date(a.first_notes_at) > new Date()}The first notes are written at {hhmm(a.first_notes_at)} UTC on {longDay(a.first_notes_at)}, and each one appears here as it is finished.{:else}Each note, daily check and check-up appears here as it happens.{/if}</p>
-        <div class="row"><a class="btn" href="/">Go to Home</a><a class="btn alt" href="/guide">See how it works</a></div>
+        <div class="row"><a class="btn" href="/">Go to Coins</a><a class="btn alt" href="/guide">See how it works</a></div>
       </div></section>
     {:else if a}
       <div class="filt">

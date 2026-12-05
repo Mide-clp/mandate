@@ -28,9 +28,9 @@ export function words(d: Live): Words {
   const inRow = g ? `${g.broken_after} checks in a row` : 'several checks in a row';
   const days = g ? `${g.horizon_days} days` : 'a week';
   const enc = encodeURIComponent;
-  const checkup = '/#addr';
-  const watch = '/holdings';
-  const team = d.teamId ? `/t/${d.teamId}` : '/#addr';
+  const checkup = '/check';
+  const watch = '/check';
+  const team = d.teamId ? `/t/${d.teamId}` : '/check';
 
   const P: Omit<Part, 'no'>[] = [
     { id: 'solana', name: 'Solana', kind: 'source', layer: 'out',
@@ -38,10 +38,10 @@ export function words(d: Live): Words {
       place: 'Check-up', act: 'See what was read', href: checkup, live: '' },
     { id: 'squads', name: 'Your Squads', kind: 'bring', layer: 'out',
       means: "What you paste: your team's Squads address. Mandate only reads it. Money moves only when enough of your signers sign.",
-      place: 'Home', act: 'Paste your Squads', href: '/#addr', live: '' },
+      place: 'Squads', act: 'Paste your Squads', href: '/check', live: '' },
     { id: 'signers', name: 'Your signers', kind: 'approve', layer: 'out',
       means: 'The people on your team who sign in Squads. A fix needs enough of them before anything moves.',
-      place: d.own ? 'Your team' : 'Home', act: d.own ? 'Open your team' : 'Paste your Squads', href: team, live: '' },
+      place: d.own ? 'Your team' : 'Squads', act: d.own ? 'Open your team' : 'Paste your Squads', href: team, live: '' },
     { id: 'cg', name: 'CoinGecko', kind: 'source', layer: 'out',
       means: 'Market prices, pools and holders for every token. Each number on a check-up opens where it came from.',
       place: 'Check-up', act: 'See where a number came from', href: checkup, live: '' },
@@ -78,7 +78,7 @@ export function words(d: Live): Words {
   ];
 
   const stops: Stop[] = [
-    { name: 'You paste your Squads', p: 'squads', pipes: ['sq-read'], cap: ['your address', 'p'], line: 'Paste its address on Home. No sign-in, no key.' },
+    { name: 'You paste your Squads', p: 'squads', pipes: ['sq-read'], cap: ['your address', 'p'], line: 'Paste its address on Squads. No sign-in, no key.' },
     { name: 'Mandate reads it', p: 'read', pipes: ['sq-read', 'cg-read'], route: 'cg-read', cap: ['prices', 'n'], line: 'Balances and signers from Solana, prices from CoinGecko.' },
     { name: 'The note', p: 'note', pipes: ['read-note', 'note-rec'], route: 'read-note', cap: ['note', 'g'], line: 'For each coin it watches: 3 to 5 conditions that would prove it wrong. This one has 4.' },
     { name: 'Mandate checks', p: 'check', pipes: ['read-check', 'note-check'], route: 'read-check', cap: ['new prices', 'n'], line: `Your rules ${hourly}, each condition every day${g ? ` from ${hourUTC(g.daily_check_hour)} UTC` : ''}.` },

@@ -13,6 +13,6 @@
 
 <PublicFrame title={missing ? 'No page here · Mandate' : 'Mandate could not open this page · Mandate'}>
   <Screen title={missing ? 'No page here' : 'Mandate could not open this page'} verdict={missing ? 'There is no page at this address.' : 'Mandate could not open this page just now.'} sub={missing ? '' : 'Nothing was changed. Try again in a moment.'}>
-    {#snippet acts()}<a class="btn" href={home}>Go to Home</a>{/snippet}
+    {#snippet acts()}<a class="btn" href={home}>{inTeam || mine ? 'Go to Home' : 'Go to Coins'}</a>{/snippet}
   </Screen>
 </PublicFrame>

@@ -40,11 +40,11 @@ export function helpPage(routeId: string | null): string {
   if (r === '/t/[team]') return 'mandate';
   if (r.endsWith('/proposal')) return 'proposal';
   if (r.endsWith('/cases/[id]')) return 'case';
-  if (r.startsWith('/checkup') || r.startsWith('/r/')) return 'checkup';
-  if (r.startsWith('/coin/') && r.includes('/broken/')) return 'broken';
+  if (r === '/check' || r.startsWith('/checkup') || r.startsWith('/r/')) return 'checkup';
+  if (r.startsWith('/coin/') && (r.includes('/broken/') || r.includes('/conditions/['))) return 'broken';
   if (r.startsWith('/coin/')) return 'coin';
   if (r === '/record') return 'calls'; // the public Record of notes; /t/[team]/record keeps 'record' (the fixes)
-  if (r.startsWith('/wallet/')) return 'holdings';
+  if (r === '/wallet' || r.startsWith('/wallet/')) return 'holdings';
   if (r.startsWith('/watch/')) return 'watch';
   return r.split('/').pop() ?? 'index';
 }

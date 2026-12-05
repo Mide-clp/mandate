@@ -98,7 +98,7 @@
           <ol class="dates">{#each steps as [w, what] (w)}<li><b>{w}</b><span>{what}</span></li>{/each}</ol>
         </section>
       {/if}
-      <div class="how"><div class="acts"><button class="btn lg" onclick={onhome}><Icon name="right" />Go to Home</button></div></div>
+      <div class="how"><div class="acts"><button class="btn lg" onclick={onhome}><Icon name="right" />Go to Coins</button></div></div>
     {/if}
   </Screen>
 </div>

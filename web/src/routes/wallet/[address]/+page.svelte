@@ -59,7 +59,7 @@
   });
 
   const shortAddr = $derived(p?.wallet || (address.length > 11 ? address.slice(0, 4) + '…' + address.slice(-4) : address));
-  const title = $derived(`Holdings of ${shortAddr}`);
+  const title = $derived(`Wallet ${shortAddr}`);
   const at = (iso: string | null) => (iso ? `${day(iso)}, ${hhmm(iso)} UTC` : '');
   const visitAt = (iso: string) => `${day(iso).replace(/ \d{4}$/, '')}, ${hhmm(iso)} UTC`;
   const share = (v: number | null) => (v == null ? '' : `${(v * 100).toFixed(1)}% of the wallet`);
@@ -71,7 +71,11 @@
   const checkupHref = $derived(`/checkup?a=${encodeURIComponent(address)}`);
   const open = (r: HoldingRow) => goto(coinHref(r));
   // the prepared sale over the broken condition, for this wallet
-  const saleHref = (r: HoldingRow) => `/coin/${encodeURIComponent(r.mint)}/broken/${r.broken_condition_id}?sale=1&w=${encodeURIComponent(address)}`;
+  const saleHref = (r: HoldingRow) => {
+    const n = r.note?.conditions.find((c) => c.state === 'broken')?.n;
+    const to = n != null ? `conditions/${n}` : `broken/${r.broken_condition_id}`;
+    return `/coin/${encodeURIComponent(r.mint)}/${to}?sale=1&w=${encodeURIComponent(address)}`;
+  };
 </script>
 
 <svelte:head><meta name="robots" content="noindex" /><meta name="referrer" content="no-referrer" /></svelte:head>
@@ -80,11 +84,11 @@
   {#if firstBroken}
     <a class="btn lg" href={coinHref(firstBroken)}><Icon name="look" />See what changed on {firstBroken.symbol}</a>
   {:else if p?.state === 'unavailable' || p?.state === 'limit'}
-    <a class="btn alt lg" href={'/'}><Icon name="look" />Go to Home</a>
+    <a class="btn alt lg" href={'/'}><Icon name="look" />Go to Coins</a>
   {:else if p?.state === 'nothing'}
     <a class="btn alt lg" href={'/coin/JUP'}><Icon name="look" />See a call on JUP</a>
   {:else if err}
-    <a class="btn alt lg" href={'/'}><Icon name="look" />Check another address</a>
+    <a class="btn alt lg" href={'/wallet'}><Icon name="look" />Check another address</a>
   {/if}
 {/snippet}
 
@@ -94,7 +98,7 @@
 {/snippet}
 
 <PublicFrame title="{title} · Mandate">
-  <Screen title="Holdings" pin={!!firstBroken}
+  <Screen title="Wallets" pin={!!firstBroken}
     verdict={err ? err.line : p ? p.sentence : `Opening the wallet ${shortAddr}.`}
     sub={err ? err.sub : p ? p.sub : ''}
     acts={p || err ? actions : undefined}>

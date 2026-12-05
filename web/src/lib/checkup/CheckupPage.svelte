@@ -231,7 +231,7 @@
 <!-- product review 2, N4: after a check-up, finished or not, there is always somewhere to go -->
 {#snippet another()}<a class="btn alt lg" href={'/'}><Icon name="look" />Check another address</a>{/snippet}
 <!-- N1 and N4: when check-ups are not available, or at the day's limit, the way out is Home -->
-{#snippet home()}<a class="btn alt lg" href={'/'}><Icon name="look" />Go to Home</a>{/snippet}
+{#snippet home()}<a class="btn alt lg" href={'/'}><Icon name="look" />Go to Coins</a>{/snippet}
 
 {#snippet sec(p: Part | null, body: import('svelte').Snippet)}
   {#if p}<section class="sheet part" id={p.id} aria-label={p.name}><div class="bar"><span>{p.name} <Help label={p.name} /></span><Grade g={p.grade} /></div><div class="in">{@render body()}</div></section>{/if}
