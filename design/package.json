@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The platform design system (decision D21): the one token set and the shared fonts every console on the platform uses. tokens/ is the single source; scripts/build-tokens.mjs emits tokens.css, tokens.json and fonts.css for a consuming console.",
+  "description": "The platform design system: the one token set and the shared fonts every console on the platform uses. tokens/ is the single source; scripts/build-tokens.mjs emits tokens.css, tokens.json and fonts.css for a consuming console.",
   "scripts": {
     "build": "node scripts/build-tokens.mjs --out build",
     "check:contrast": "node scripts/build-tokens.mjs --out build && node scripts/check-contrast.mjs build/tokens.json",

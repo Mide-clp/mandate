@@ -2,20 +2,15 @@ package clients
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"fmt"
-	"io/fs"
 	"net/url"
-	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 )
 
 // CoinGecko is the CoinGecko API client. NewClients makes the Demo one from
 // COINGECKO_API_KEY; NewCoinGeckoDemo, NewCoinGeckoPro and
-// NewCoinGeckoProReplay make one for an app that holds its own key.
+// NewCoinGeckoProFrom make one for an app that holds its own key.
 type CoinGecko struct {
 	c    *Client
 	key  string
@@ -24,9 +19,6 @@ type CoinGecko struct {
 	// keyFn, when set, is read on every call instead of key (a key file the
 	// operator may fill in or change while the app runs).
 	keyFn func() string
-	// replay answers calls from replayDir whenever the current key is empty.
-	replay    *Client
-	replayDir string
 }
 
 // CoinGecko hosts. Every path the client builds starts with /api/v3, so the
@@ -49,34 +41,13 @@ func NewCoinGeckoPro(c *Client, key string) *CoinGecko {
 	return &CoinGecko{c: c, key: key, base: CoinGeckoProRoot, pro: true}
 }
 
-// NewCoinGeckoProReplay is NewCoinGeckoPro, except that when key is "" and
-// fixturesDir is not, every call is answered from fixturesDir by a
-// ReplayTransport (see ReplayName for the file names) and Replaying reports
-// true. Replayed calls skip the rate limiter and the snapshot store and keep
-// c's User-Agent override. With a key, fixturesDir is ignored and the
-// client calls the network.
-func NewCoinGeckoProReplay(c *Client, key, fixturesDir string) *CoinGecko {
-	if key != "" || fixturesDir == "" {
-		return NewCoinGeckoPro(c, key)
-	}
-	g := NewCoinGeckoPro(c, "")
-	g.replay = NewReplayClient(c, fixturesDir)
-	g.replayDir = fixturesDir
-	return g
-}
-
 // NewCoinGeckoProFrom is the Pro client with its key read from key() on
 // every call (for example SecretFunc("COINGECKO_API_KEY"), which reads
-// COINGECKO_API_KEY_FILE, then COINGECKO_API_KEY). While the key is empty
-// and fixturesDir is set, calls are answered from fixturesDir and Replaying
-// reports true; once the key appears, calls go live without a restart.
-func NewCoinGeckoProFrom(c *Client, key func() string, fixturesDir string) *CoinGecko {
+// COINGECKO_API_KEY_FILE, then COINGECKO_API_KEY). Every call is live; once
+// a key appears in the file it is used without a restart.
+func NewCoinGeckoProFrom(c *Client, key func() string) *CoinGecko {
 	g := NewCoinGeckoPro(c, "")
 	g.keyFn = key
-	if fixturesDir != "" {
-		g.replay = NewReplayClient(c, fixturesDir)
-		g.replayDir = fixturesDir
-	}
 	return g
 }
 
@@ -89,16 +60,8 @@ func (g *CoinGecko) currentKey() string {
 
 // route picks the client and headers for one call from one read of the key.
 func (g *CoinGecko) route() (*Client, map[string]string) {
-	k := g.currentKey()
-	if k == "" && g.replay != nil {
-		return g.replay, nil
-	}
-	return g.c, g.headersFor(k)
+	return g.c, g.headersFor(g.currentKey())
 }
-
-// Replaying reports whether calls are answered from fixtures, not the network,
-// right now (the key is read again on each call).
-func (g *CoinGecko) Replaying() bool { return g.replay != nil && g.currentKey() == "" }
 
 func (g *CoinGecko) root() string {
 	if g.base != "" {
@@ -119,7 +82,7 @@ func (g *CoinGecko) headersFor(key string) map[string]string {
 
 // Get fetches any CoinGecko endpoint on this client's host and decodes the
 // body into out (out may be nil), with the same auth header, limiter, memo,
-// snapshot store and replay transport as the built-in methods.
+// and snapshot store as the built-in methods.
 //
 // pathAndQuery is relative to the host and starts with /api/v3/...
 // ("/api/v3/onchain/networks/solana/dexes?page=2"); a path without the
@@ -181,28 +144,10 @@ type KeyUsage struct {
 	CurrentRemainingMonthlyCalls int64  `json:"current_remaining_monthly_calls"`
 }
 
-// KeyFixture is the fixture file Key reads first when replaying, before the
-// ReplayName of the /api/v3/key request.
-const KeyFixture = "key.json"
-
 // Key reads the key's plan, rate limit and monthly credit use. It is a Pro
-// endpoint; it is never memoised. When replaying it answers from KeyFixture
-// in the fixtures directory if present, else from the request's ReplayName
-// file, else an error wrapping ErrNoFixture.
+// endpoint; it is never memoised.
 func (g *CoinGecko) Key(ctx context.Context) (KeyUsage, error) {
 	var out KeyUsage
-	if g.Replaying() {
-		b, err := os.ReadFile(filepath.Join(g.replayDir, KeyFixture))
-		if err == nil {
-			if err := json.Unmarshal(b, &out); err != nil {
-				return KeyUsage{}, fmt.Errorf("decode replay %s: %w", KeyFixture, err)
-			}
-			return out, nil
-		}
-		if !errors.Is(err, fs.ErrNotExist) {
-			return KeyUsage{}, fmt.Errorf("replay %s: %w", KeyFixture, err)
-		}
-	}
 	_, err := g.getJSON(Fresh(NoSnapshot(ctx)), g.root()+"/api/v3/key", &out)
 	if err != nil {
 		return KeyUsage{}, err
@@ -411,7 +356,7 @@ func (g *CoinGecko) CoinCategories(ctx context.Context, id string) (*CGCoinCateg
 	return &out, r, err
 }
 
-// getJSON routes one GET through the live or replay client by the key now.
+// getJSON sends one GET with the key as it is now.
 func (g *CoinGecko) getJSON(ctx context.Context, u string, out any) (*Resp, error) {
 	c, h := g.route()
 	return c.GetJSON(ctx, u, h, out)

@@ -3,7 +3,7 @@
   "Signal lost" and "Showing the last figures that arrived, 12 s ago." Back: nothing (the resolve says it). Offline
   (never connected): a quiet chip and one sentence. role="status" so the change is announced without focus.
   Props: signal (from useSignal), now (freshness clock, ms).
-Shared by platform/ui (decision D23): reads the state from props (the motion signal or a console's own) and its words are props.
+Shared by platform/ui: reads the state from props (the motion signal or a console's own) and its words are props.
   Props: signal ({ state: live | lost | back | offline, lostAt }), now, connecting, words.
 -->
 <script lang="ts">

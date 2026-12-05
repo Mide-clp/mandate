@@ -1,5 +1,5 @@
 /**
- * The shared charts (platform/ui, decision D23): plain SVG, data in as plain arrays, words in as props (a formatter
+ * The shared charts (platform/ui): plain SVG, data in as plain arrays, words in as props (a formatter
  * where units differ). Each draws on first sight, prints its figures as text, is still under reduced motion and
  * never re-animates on refetch.
  */

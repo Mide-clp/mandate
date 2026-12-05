@@ -11,7 +11,7 @@
 
 <BlockHead label="Banner variants" meta="bar, strip, note" />
 <div class="stack">
-  <Banner kind="stale" variant="strip" text="Replaying the edition of 1 Nov. Figures are frozen at 09:00." action={{ label: 'Back to live', onclick: () => {} }} />
+  <Banner kind="stale" variant="strip" text="The edition of 1 Nov. Figures are frozen at 09:00." action={{ label: 'Back to live', onclick: () => {} }} />
   <Banner kind="info" variant="strip" text="A shorter strip for a quiet, standing status." />
   <div class="reading">
     <p class="t-body prose">A reading column with a note in its margin. The note sits beside the paragraph it qualifies and carries its kind as a rule on its leading edge, not as a filled box.</p>

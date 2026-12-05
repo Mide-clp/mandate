@@ -28,9 +28,6 @@ type Resp struct {
 	Hash      string
 	Path      string
 	FetchedAt time.Time
-	// Replay is true when the body came from a fixture (ReplayTransport),
-	// not from the network.
-	Replay bool
 }
 
 // Snapshots keeps fetched bodies under their hash so evidence outlives the source.
@@ -257,11 +254,7 @@ func (c *Client) Do(ctx context.Context, method, u string, headers map[string]st
 		} else {
 			hash, path, _ = c.snapshots.Save(safe, b)
 		}
-		replay := resp.Header.Get(ReplayHeader) != ""
-		out := &Resp{URL: safe, Status: resp.StatusCode, Body: b, Hash: hash, Path: path, FetchedAt: time.Now().UTC(), Replay: replay}
-		if replay && resp.StatusCode == http.StatusNotFound {
-			return out, fmt.Errorf("%w: %s", ErrNoFixture, resp.Header.Get(ReplayNameHeader))
-		}
+		out := &Resp{URL: safe, Status: resp.StatusCode, Body: b, Hash: hash, Path: path, FetchedAt: time.Now().UTC()}
 		if resp.StatusCode >= 400 {
 			return out, fmt.Errorf("%s: status %d", parsed.Host, resp.StatusCode)
 		}

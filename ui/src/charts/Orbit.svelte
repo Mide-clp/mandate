@@ -3,7 +3,7 @@
   each service is a satellite on the ring, filled green when usable and a hollow red ring when paused. The ring turns
   slowly only while a session runs (motion means work is happening) and the core sends out a soft ring each beat;
   standing still means nothing is running. Names are spelled out beside it, so the colour is never the only signal.
-  Shared by platform/ui (decision D23): the words are props (okWord, offWord, coreLabel) so a console names its own
+  Shared by platform/ui: the words are props (okWord, offWord, coreLabel) so a console names its own
   satellites (Meme Desk: the entry analyst, position manager and stop rules around the head trader's reviews today);
   the ring also turns while `live` is set, and a hollow core says the centre is not answering.
   Props: services ({ name, ok, word? }[]), running (the core's count), live (spin even when running is 0), hollow,

@@ -5,7 +5,7 @@
   reading now (520 ms, ease.studio) and a broken rule's zone pulses once; under reduced motion it is drawn at rest.
   Without a reading at lock the dot simply lands. The ticks say rule, lock and now; the figures themselves sit in
   the row beside it, in the core's words. A reading with no number (a soft condition, an event) draws nothing.
-  Shared by platform/ui (decision D23): Meme Desk's InvalidationTrack draws each invalidation with it.
+  Shared by platform/ui: Meme Desk's InvalidationTrack draws each invalidation with it.
   Props: reading ({ threshold, last_value, value_at_lock }), op (lt, lte, gt, gte), cond (CondState), label (accessible sentence).
   Hooks: [data-component="ConditionGauge"], [data-gauge-zone], [data-gauge-lock], [data-gauge-now], [data-moved].
 -->

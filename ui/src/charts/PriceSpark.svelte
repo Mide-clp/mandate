@@ -6,7 +6,7 @@
   the coin has moved so far that it would flatten the line (then a caption says the entry is far above or below). Trace draw once per coin per session: a clip
   scales in from the left over 200 ms (transition on scale only); later mounts, keyboard arrival and reduced motion
   render it formed. With `axis` it prints the first and last day and the high and low.
-  Shared by platform/ui (decision D23): words come in as props (fmt for the price, day for the axis, entryWord for
+  Shared by platform/ui: words come in as props (fmt for the price, day for the axis, entryWord for
   what the dashed line is, "price when added" by default; Meme Desk passes "entry").
   Props: points ({ t: ms, p: price }[], oldest first), entry (price when added or null), height (px), axis, key
   (draw-once memory), label (the accessible sentence), fmt, day, entryWord.

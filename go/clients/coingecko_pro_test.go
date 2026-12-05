@@ -2,11 +2,9 @@ package clients
 
 import (
 	"context"
-	"errors"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -50,7 +48,7 @@ func TestUserAgentPackageDefaultAndClientOverride(t *testing.T) {
 
 func TestCoinGeckoProAndDemoHeadersAndHosts(t *testing.T) {
 	h := NewTestClients("").HTTP
-	if g := NewCoinGeckoPro(h, fakeCGKey); g.root() != "https://pro-api.coingecko.com" || g.Replaying() {
+	if g := NewCoinGeckoPro(h, fakeCGKey); g.root() != "https://pro-api.coingecko.com" {
 		t.Fatalf("pro root = %q", g.root())
 	}
 	if g := NewCoinGeckoDemo(h, fakeCGKey); g.root() != "https://api.coingecko.com" {
@@ -92,121 +90,9 @@ func TestCoinGeckoKeyLive(t *testing.T) {
 	}
 }
 
-func TestReplayName(t *testing.T) {
-	get := func(u string) *http.Request {
-		r, err := http.NewRequest(http.MethodGet, u, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return r
-	}
-	cases := map[string]string{
-		"https://pro-api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=a,b":         "pro-api.coingecko.com_api_v3_coins_markets_ids_a_2Cb_vs_currency_usd.json",
-		"https://pro-api.coingecko.com/api/v3/coins/markets?ids=a%2Cb&vs_currency=usd":       "pro-api.coingecko.com_api_v3_coins_markets_ids_a_2Cb_vs_currency_usd.json",
-		"https://pro-api.coingecko.com/api/v3/key":                                           "pro-api.coingecko.com_api_v3_key.json",
-		"https://Example.TEST:8443/x/y?api-key=" + fakeCGKey + "&b=2&a=1&token=" + fakeCGKey: "example.test_8443_x_y_a_1_b_2.json",
-		"https://example.test/": "example.test.json",
-	}
-	for u, want := range cases {
-		if got := ReplayName(get(u)); got != want {
-			t.Errorf("ReplayName(%s) = %q, want %q", u, got, want)
-		}
-	}
-	post, _ := http.NewRequest(http.MethodPost, "https://example.test/rpc", strings.NewReader("{}"))
-	if got := ReplayName(post); got != "POST_example.test_rpc.json" {
-		t.Errorf("POST name = %q", got)
-	}
-	long := ReplayName(get("https://example.test/" + strings.Repeat("seg/", 100)))
-	if len(long) != replayMaxName+len(".json") || !strings.HasSuffix(long, ".json") {
-		t.Errorf("long name %d bytes: %q", len(long), long)
-	}
-	if long == ReplayName(get("https://example.test/"+strings.Repeat("seg/", 101))) {
-		t.Error("long names must differ by their hash")
-	}
-}
-
-func TestReplayTransportHeadersAndMiss(t *testing.T) {
-	dir := t.TempDir()
-	req, _ := http.NewRequest(http.MethodGet, "https://example.test/thing?q=1", nil)
-	name := ReplayName(req)
-	if err := os.WriteFile(filepath.Join(dir, name), []byte(`{"ok":true}`), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	rt := &ReplayTransport{Dir: dir}
-	resp, err := rt.RoundTrip(req)
-	if err != nil || resp.StatusCode != 200 || resp.Header.Get(ReplayHeader) != "1" || resp.Header.Get(ReplayNameHeader) != name {
-		t.Fatalf("hit: %v %+v", err, resp)
-	}
-	miss, _ := http.NewRequest(http.MethodGet, "https://example.test/other", nil)
-	resp, err = rt.RoundTrip(miss)
-	if err != nil || resp.StatusCode != 404 || resp.Header.Get(ReplayHeader) != "1" {
-		t.Fatalf("miss: %v %+v", err, resp)
-	}
-}
-
-func TestCoinGeckoProReplay(t *testing.T) {
-	dir := t.TempDir()
-	write := func(name, body string) {
-		t.Helper()
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	write("pro-api.coingecko.com_api_v3_search_trending.json",
-		`{"coins":[{"item":{"id":"example-coin","name":"Example Coin","symbol":"EXC","market_cap_rank":7}}]}`)
-
-	// A key wins over the fixtures: the client goes to the network.
-	if NewCoinGeckoProReplay(New(""), fakeCGKey, dir).Replaying() {
-		t.Fatal("a key must not replay")
-	}
-	if NewCoinGeckoProReplay(New(""), "", "").Replaying() {
-		t.Fatal("no fixtures dir must not replay")
-	}
-
-	base := New("")
-	base.UserAgent = "replay-test/1"
-	g := NewCoinGeckoProReplay(base, "", dir)
-	if !g.Replaying() {
-		t.Fatal("empty key with a fixtures dir must replay")
-	}
-	ctx := context.Background()
-	start := time.Now()
-	tr, r, err := g.Trending(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(tr.Coins) != 1 || tr.Coins[0].Item.ID != "example-coin" || tr.Coins[0].Item.MarketCapRank != 7 {
-		t.Fatalf("trending = %+v", tr)
-	}
-	if !r.Replay || r.Path != "" || r.URL != "https://pro-api.coingecko.com/api/v3/search/trending" {
-		t.Fatalf("resp = %+v", r)
-	}
-	// Replayed calls skip the pro host's shared limiter.
-	for i := 0; i < 5; i++ {
-		if _, _, err := g.Trending(Fresh(ctx)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if time.Since(start) > time.Second {
-		t.Fatal("replay waited on the rate limiter")
-	}
-
-	if _, _, err := g.Global(ctx); !errors.Is(err, ErrNoFixture) || !strings.Contains(err.Error(), "pro-api.coingecko.com_api_v3_global.json") {
-		t.Fatalf("missing fixture error = %v", err)
-	}
-
-	// Key: no fixture at all, then the request-named fixture, then key.json first.
-	if _, err := g.Key(ctx); !errors.Is(err, ErrNoFixture) {
-		t.Fatalf("Key without fixture: %v", err)
-	}
-	write("pro-api.coingecko.com_api_v3_key.json", `{"plan":"Named","monthly_call_credit":10}`)
-	if k, err := g.Key(ctx); err != nil || k.Plan != "Named" || k.MonthlyCallCredit != 10 {
-		t.Fatalf("Key from named fixture = %+v, %v", k, err)
-	}
-	write(KeyFixture, `{"plan":"Synthetic","rate_limit_request_per_minute":1,"monthly_call_credit":2,"current_total_monthly_calls":3,"current_remaining_monthly_calls":4}`)
-	k, err := g.Key(ctx)
-	want := KeyUsage{Plan: "Synthetic", RateLimitRequestPerMinute: 1, MonthlyCallCredit: 2, CurrentTotalMonthlyCalls: 3, CurrentRemainingMonthlyCalls: 4}
-	if err != nil || k != want {
-		t.Fatalf("Key from key.json = %+v, %v", k, err)
+func TestCGDec(t *testing.T) {
+	var d struct{ A, B, C CGDec }
+	if err := json.Unmarshal([]byte(`{"A":"0.000012345678901234567890","B":12.5,"C":null}`), &d); err != nil || d.A != "0.000012345678901234567890" || d.B != "12.5" || d.C != "" {
+		t.Fatalf("CGDec = %+v %v", d, err)
 	}
 }

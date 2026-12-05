@@ -2,7 +2,7 @@
   FailureLine: the System status stage, one failure cause big: the count as the display figure, the sentence, the
   time span, and a 24 hour line with one tick per failure (newest at the right), the last tick breathing while the
   screen is still. Props: g (the failure group), now (ms).
-Shared by platform/ui (decision D23): a plain group (count, sentence, first, last, times, subjects) instead of the research API type.
+Shared by platform/ui: a plain group (count, sentence, first, last, times, subjects) instead of the research API type.
 -->
 <script lang="ts">
   import { clockTime as hhmm, day } from './words';

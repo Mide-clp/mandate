@@ -1,5 +1,5 @@
 /**
- * Termed's bookkeeping (platform/ui, decision D23; from the research console's copy/term-claims and the glossary's
+ * Termed's bookkeeping (platform/ui; from the research console's copy/term-claims and the glossary's
  * tipPhrases). First occurrence per page: a term gets its quick tip the first time it appears on a page, not every
  * time. Each Termed claims the slugs it wraps when it mounts and gives them back when it unmounts.
  * The phrases come from the console's glossary (setGlossary): each term's name and other names longer than three

@@ -4,7 +4,7 @@
   last item is the page itself (aria-current="page", plain ink). BoardUI breadcrumb: 12/16 medium in the UI face,
   muted ancestors that take a soft filled pill on hover, a chevron separator drawn in CSS so screen readers never read it. Each crumb steps in from the left in turn (nav-unfold); reduced motion shows
   them at once. Phone: the trail keeps one line and the middle crumbs ellipsize first.
-  Shared by platform/ui (decision D23).
+  Shared by platform/ui.
   Props: items (Crumb[]: label, href?), label (landmark name, default "Breadcrumb").
 -->
 <script lang="ts" module>

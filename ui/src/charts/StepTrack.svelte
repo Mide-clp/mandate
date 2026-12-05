@@ -7,7 +7,7 @@
   Laid out by its own width: a row on the desk, a list on a phone, so six labels never squeeze or scroll sideways.
   Reduced motion: no sweep; every state stays.
   Props: steps (QueueStep[]).
-Shared by platform/ui (decision D23): plain steps with a regressed state (drawn in the loss colour: Meme Desk's Progress) and the words as props;
+Shared by platform/ui: plain steps with a regressed state (drawn in the loss colour: Meme Desk's Progress) and the words as props;
   short trims a label for under the node. Meme Desk's FillTimeline, GateBoard and decision trail build on it.
   Props also: words (state to word), short (label to short name), label (accessible name).
 -->

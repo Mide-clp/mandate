@@ -1,4 +1,4 @@
-/* Base layer of the platform design system (platform/ui, decision D23; copied from the research console's
+/* Base layer of the platform design system (platform/ui; copied from the research console's
    src/lib/base.css): reset, element defaults, the nine type styles, focus ring, breakpoints and the allowed
    keyframes. Import after the tokens (platform/design) and the Tailwind layers. Components never use raw colours or
    sizes; every value here is a var() over tokens.css. The breakpoints are written as plain width queries so a

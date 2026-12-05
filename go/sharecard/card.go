@@ -19,8 +19,8 @@ import (
 type Card struct {
 	Layout   Layout `json:"layout,omitempty"`
 	Promise  string `json:"promise,omitempty"`  // the app's promise line beside its name
-	Chip     string `json:"chip,omitempty"`     // a pill at the top right ("Sample data")
-	Kicker   string `json:"kicker,omitempty"`   // who, when, how many ("Sample wallet · November 2026 · 147 trades")
+	Chip     string `json:"chip,omitempty"`     // a pill at the top right ("Live")
+	Kicker   string `json:"kicker,omitempty"`   // who, when, how many ("Your wallet · November 2026 · 147 trades")
 	Figure   string `json:"figure,omitempty"`   // the one big number, formatted ("6.79")
 	Unit     string `json:"unit,omitempty"`     // its unit ("SOL")
 	Headline string `json:"headline,omitempty"` // what the figure is ("lost to costs")

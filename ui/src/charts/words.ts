@@ -1,5 +1,5 @@
 /**
- * Default words for the charts (platform/ui, decision D23): every chart takes a formatter prop so a console prints
+ * Default words for the charts (platform/ui): every chart takes a formatter prop so a console prints
  * its own units (Meme Desk's SOL, the research console's dollars); these are the defaults. Hyphen-minus for
  * negatives, n/a for unknown, no dashes.
  */

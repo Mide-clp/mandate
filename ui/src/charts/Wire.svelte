@@ -11,7 +11,7 @@
   operator catches up in sequence; the lines already seen follow, newest first, under the divider.
   Props: rows (newest first), marker (ms or null), unreadFirst, limit (lines before the "more" link), moreHref, now,
   details (print a failed line's second sentence under it; the log screen only).
-Shared by platform/ui (decision D23): a plain row shape (WireRow below) instead of the research tape type; the words are props (lineWord, failedWord,
+Shared by platform/ui: a plain row shape (WireRow below) instead of the research tape type; the words are props (lineWord, failedWord,
   sinceWord, moreWord) and the more link is optional. Meme Desk's SignalWire and recent events build on it.
 -->
 <script lang="ts">

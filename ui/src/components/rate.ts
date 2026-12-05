@@ -1,5 +1,5 @@
 // The one rule for printing a rate, the same as go/rate: k of n with its 90% Wilson range, or no figure while
-// the sample is under its minimum (PLAN rules 7 and 11). A server that already sends a go/rate Share passes it
+// the sample is under its minimum. A server that already sends a go/rate Share passes it
 // straight through; otherwise share(k, n, min) works it out here.
 
 export const Z90 = 1.6449;

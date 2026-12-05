@@ -1,7 +1,7 @@
 /**
  * Where a crypto asset lives, as the core serves it on watchlist rows and book positions (`place`, core/internal/identity
  * place.go): its chain, "Native coin" for a layer 1's own coin, or "Chain not known"; and for a token its contract or
- * mint address with the chain's explorer (shared by platform/ui, decision D23). The core never guesses: an unknown chain stays "Chain not known".
+ * mint address with the chain's explorer (shared by platform/ui). The core never guesses: an unknown chain stays "Chain not known".
  */
 /** Only an http or https URL becomes an href. */
 export const safeHref = (u: string | undefined | null) => (u && /^https?:\/\/[^\s]+$/i.test(u) ? u : null);

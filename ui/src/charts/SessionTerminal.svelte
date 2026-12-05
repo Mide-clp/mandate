@@ -10,7 +10,7 @@
   step on bg.element, and while live a quiet liveWord line instead of a caret; no glass, scanlines or sweep. terminal is
   the glass described above, opt-in for an app whose design asks for it.
   Props: lines, current (bindable index), live, loading, look, liveWord, empty (sentence when the session has no steps stored).
-Shared by platform/ui (decision D23): plain SessionLine rows; the end and loading words are props (endWord, loadingWord). Meme Desk's ReasoningTrail
+Shared by platform/ui: plain SessionLine rows; the end and loading words are props (endWord, loadingWord). Meme Desk's ReasoningTrail
   can use it for a review's steps.
 -->
 <script lang="ts">

@@ -4,7 +4,7 @@
   own voice, and the detail panel on the right (desk) or as a 40 dvh bottom sheet over the stage (phone). A hint names
   the gestures once and fades on the first touch, remembered per screen. Focus mode (F, or the rail's focus tool):
   the tabs fade up 16 px, the panel slides 24 px out and fades, the stage takes the whole frame; Escape returns.
-  Shared by platform/ui (decision D23).
+  Shared by platform/ui.
   Props: screen (hint memory key), hint, caption, focus (bindable), tabs, stage, rail, pill, panel snippets,
   panelLabel (accessible name of the panel region).
 -->

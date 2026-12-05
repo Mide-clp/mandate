@@ -3,7 +3,7 @@
   value, a dashed line for what was put in, and a dot at today's value. The curve wipes in from the left
   the first time its card scrolls into view ([data-reveal="in"] on the card); on hover of the card the end dot
   breathes. With `axis` it prints the first and last dates and the two end values (the pop-out panel).
-  Shared by platform/ui (decision D23): the curve marks itself for its own first-sight wipe when no card around it
+  Shared by platform/ui: the curve marks itself for its own first-sight wipe when no card around it
   does, and the words come in as props (fmt for values, day for dates, investedWord for the dashed line; Meme Desk
   passes a zero line as invested and "break even").
   Props: points ({ date, value, invested }[], oldest first), height (px, default 84), axis, cursor (index of a point

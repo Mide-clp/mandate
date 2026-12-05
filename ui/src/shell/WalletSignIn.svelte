@@ -1,5 +1,5 @@
 <!--
-  WalletSignIn: how a user signs in to an app on the platform (PRODUCT-PRINCIPLES: accounts are a Solana wallet and a
+  WalletSignIn: how a user signs in to an app on the platform(accounts are a Solana wallet and a
   signed message, never a console token). It depends on no wallet library: the app passes four callbacks and keeps
   the wallet adapter, the nonce, the expiry and the cookie on its own side.
     connect()                              asks the wallet to connect; resolves to the address

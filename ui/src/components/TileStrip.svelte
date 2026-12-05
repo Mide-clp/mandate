@@ -5,7 +5,7 @@
   a missing figure is n/a; a money figure goes through CostTip; `estimated` follows the value in fg.muted. A figure
   that changes from the server gets the highlighter pass (lib/motion/flash.ts). A tile with a series draws a 24 px
   sparkline (the last 14 days) under its figure, traced once from the left.
-  Shared by platform/ui (decision D23); adds meter and tone for a figure against its limit.
+  Shared by platform/ui; adds meter and tone for a figure against its limit.
   Props: tiles ({ label, value?, cost?, sub?, estimated?, series?, meter?, tone? }[], four of them), ruled.
   Hooks: section[data-block="tiles"] (no heading: each label names itself), [data-tile].
 -->

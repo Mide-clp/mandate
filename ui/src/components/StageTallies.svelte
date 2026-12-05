@@ -10,7 +10,7 @@
 <script lang="ts" module>
   export type StageTally = { in: number; passed: number | null; dropped: number | null };
   export type TallyWords = { in: string; passed?: string; dropped?: string; waiting?: string };
-  /** One stage's counts in its own words (shared by platform/ui, decision D23). */
+  /** One stage's counts in its own words (shared by platform/ui). */
   export type TallyStage = { label: string; today: StageTally; week: StageTally; waiting: number | null; running: number; words: TallyWords };
 </script>
 

@@ -25,7 +25,7 @@ var update = flag.Bool("update", false, "write the golden images again")
 // A made-up address in the shape of a Solana one; no real wallet appears in these tests.
 const fakeAddr = "TestWa11etAddressABCDEFGHJKMNPQRSTUV"
 
-// tareTemplate is the designer's card (HANDOFF section 4, ShareCard) as a template an app keeps with its copy.
+// tareTemplate is the designer's card (ShareCard) as a template an app keeps with its copy.
 var tareTemplate = sharecard.Template{
 	Promise:  "See what your Solana trades really cost you.",
 	Chip:     `{{if .sample}}Sample data{{end}}`,
@@ -85,7 +85,7 @@ var mandateCard = sharecard.Card{
 	Source: "Prices: Data by CoinGecko API",
 }
 
-// tareResult is the review card (Tare HANDOFF 5 Dec, redraw 6), filled from a template as the app would.
+// tareResult is the review card, filled from a template as the app would.
 var tareResultTemplate = sharecard.Template{
 	Layout:   sharecard.Result,
 	Promise:  "Where Solana trading makes and loses money, and what it costs.",
@@ -124,7 +124,7 @@ func tareResult(t *testing.T) sharecard.Card {
 	return c
 }
 
-// The Reckoner cards (Half-Life HANDOFF, redraw 11, share.html), with the designer's sample figures.
+// The Reckoner cards, with the designer's sample figures.
 var reckonerList = sharecard.Card{
 	Layout:   sharecard.Statement,
 	Promise:  "What happened next, on Solana.",

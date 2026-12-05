@@ -5,7 +5,7 @@ import json
 from types import SimpleNamespace
 from typing import Any
 
-from harness_platform.host import Host
+from longtail_worker.host import Host
 
 
 class ProviderOff(Exception):

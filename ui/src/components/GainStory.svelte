@@ -1,5 +1,5 @@
 <!--
-  GainStory: what the book is made of, told plainly (shared by platform/ui, decision D23; from the research console's
+  GainStory: what the book is made of, told plainly (shared by platform/ui; from the research console's
   portfolio). A split bar of up to three parts, what was put in, the gain still open (hatched, it moves with every
   price) and the gain banked (solid), each labelled under its segment with its figure, then one sentence in the
   book's own numbers. A loss takes no width (its label still says it, in the loss colour with its sign). The bar grows

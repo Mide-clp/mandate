@@ -11,7 +11,7 @@
   Draws once per mount: bars rise left to right and the budget rule traces in; refetches swap geometry instantly.
   Props: days (oldest first), budget (8-digit string or null), cursor (bindable day), selected (bindable day or
   null), height (plot px), oninteract (first touch, for the stage hint).
-Shared by platform/ui (decision D23): plain numbers (cost per day, budget) with a money formatter and day words as props; the detail id and the
+Shared by platform/ui: plain numbers (cost per day, budget) with a money formatter and day words as props; the detail id and the
   budget words are props. Meme Desk's cost per review and AI spend per day use it.
   Props also: fmt, dayShort, dayLong, budgetWord, detailId, label, today (YYYY-MM-DD, default today in UTC).
 -->

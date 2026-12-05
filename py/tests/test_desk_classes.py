@@ -1,7 +1,7 @@
 """The desk's task classes have runners and, once the desk turns it off,
 no automatic fallback; the research classes keep theirs."""
-from harness_platform import fallback, models
-from harness_platform.models import Choice
+from longtail_worker import fallback, models
+from longtail_worker.models import Choice
 
 
 def test_desk_classes_have_runners_and_lose_the_automatic_layer():

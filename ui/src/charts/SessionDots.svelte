@@ -4,7 +4,7 @@
   The dots drop into place column by column the first time the card scrolls into view, and today's column lifts
   when the card is hovered. The first and last day are labelled in words.
   Props: runs (AI sessions per day, oldest first).
-Shared by platform/ui (decision D23): it marks itself for its first-sight drop; the words are props.
+Shared by platform/ui: it marks itself for its first-sight drop; the words are props.
   Props also: fromWord, toWord, unitWord, label.
 -->
 <script lang="ts">

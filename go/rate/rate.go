@@ -1,5 +1,5 @@
 // Package rate is the one rule every app uses to print a rate: k of n with its 90% range, or no figure at all
-// while the sample is too small (PLAN rules 7 and 11: the count behind every rate, the range beside it).
+// while the sample is too small.
 //
 // Lifted from Half-Life's core/internal/lifetable/interval.go (itself carried from crypto-research-harness:
 // memegate/score/wilson.go and model/retro.go). The JSON shape is the same, so Half-Life can switch by
@@ -123,8 +123,8 @@ func (s Share) Range() string {
 	return Pct(*s.Lo) + " to " + Pct(*s.Hi)
 }
 
-// Since is the date a record started, for the "recording since 4 Dec 2026" line every record page prints
-// (PLAN rule 7). Day is UTC midnight of the first day; Days counts it as day 1.
+// Since is the date a record started, for the "recording since 4 Dec 2026" line every record page prints.
+// Day is UTC midnight of the first day; Days counts it as day 1.
 type Since struct {
 	Day  string `json:"day"` // 2026-12-04
 	Days int    `json:"days"`

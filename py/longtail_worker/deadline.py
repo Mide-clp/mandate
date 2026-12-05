@@ -36,7 +36,6 @@ KIND_DEFAULTS: dict[str, int] = {
     "research_single": 1200,
     "research": 1200,  # the bundle
     "retro": 120,
-    "eval_replay": 300,
     "position_note": 180,
     "theme_note": 180,
     "theme_upside": 240,
@@ -44,7 +43,7 @@ KIND_DEFAULTS: dict[str, int] = {
     "asset_ask": 180,  # stored data and one call; FRESH_DEFAULTS when it searches the web
     "idea_lines": 180,
 }
-SYNC_KINDS = ("scout", "retro", "fact_pack", "predicate_check", "thesis_build", "book_review", "eval_replay",
+SYNC_KINDS = ("scout", "retro", "fact_pack", "predicate_check", "thesis_build", "book_review",
               "position_note", "idea_lines", "theme_note", "theme_upside", "lead_plan", "asset_ask")
 # Kinds whose job may ask for fresh web research (its subject's "fresh"):
 # up to two grounded searches before the call need more room.

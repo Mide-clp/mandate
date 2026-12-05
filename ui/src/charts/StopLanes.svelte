@@ -5,7 +5,7 @@
   view so the difference is seen, not read; under reduced motion they stand at their end state. The card's line
   says the same in words.
   Props: mode ('abort' | 'finish').
-Shared by platform/ui (decision D23): the lanes and words are props, so Meme Desk draws its circuit breakers and stop rules as lanes cut at their lines:
+Shared by platform/ui: the lanes and words are props, so Meme Desk draws its circuit breakers and stop rules as lanes cut at their lines:
   each lane has a label, where its line sits (stop, 0 to 1), today's reading (0 to 1) and whether it was crossed.
   Without lanes it draws the research console's three stop lanes by mode.
   Props also: lanes ({ label, stop, reading, crossed?, word? }[]), words ({ wait, stop, end }).

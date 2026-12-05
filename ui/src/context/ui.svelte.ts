@@ -1,5 +1,5 @@
 /**
- * The few pieces of console state the shared components read (platform/ui, decision D23). Each console writes them
+ * The few pieces of console state the shared components read (platform/ui). Each console writes them
  * from its own stores in its layout; nothing here fetches. Defaults keep a component sensible when a console never
  * sets them (stories, a console without a pause).
  *

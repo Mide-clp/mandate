@@ -1,6 +1,5 @@
 <!--
-  UiProvider: what the shared components need above them, mounted once in a console's root layout (platform/ui,
-  decision D23). The one tooltip provider with the platform's timing (200 ms to open, 300 ms warm, 0 to close;
+  UiProvider: what the shared components need above them, mounted once in a console's root layout (platform/ui). The one tooltip provider with the platform's timing (200 ms to open, 300 ms warm, 0 to close;
   keyboard focus opens at once), so Tip and InfoPopover work in any console.
   Props: children.
 -->

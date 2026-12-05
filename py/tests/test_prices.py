@@ -4,8 +4,8 @@ Flash-Lite (checked on Google's pricing page on 3 Dec 2026)."""
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from harness_platform import prices
-from harness_platform.loops import find_price, price_call
+from longtail_worker import prices
+from longtail_worker.loops import find_price, price_call
 
 
 def test_the_newest_table_is_the_corrected_one():

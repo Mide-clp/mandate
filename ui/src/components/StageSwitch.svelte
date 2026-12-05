@@ -22,7 +22,7 @@
 <script lang="ts" module>
   /** The dialog for the next change, in the console's words. */
   export type ConfirmCopy = { kind: string; title: string; body: string; confirm: string; back_out: string };
-  /** One switchable section, as a console's controls API describes it (shared by platform/ui, decision D23). */
+  /** One switchable section, as a console's controls API describes it (shared by platform/ui). */
   export type SwitchView = {
     key: string; label: string; help: string; paused: boolean; by?: string; at?: string; note?: string; off?: boolean; held?: string;
     queued: number | null; behind: string; state: string; confirm: ConfirmCopy; at_budget?: boolean; waiting?: string;

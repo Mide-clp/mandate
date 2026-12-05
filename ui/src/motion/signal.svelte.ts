@@ -1,6 +1,6 @@
 /**
  * The console's own signal for stale figures (component-effects-studio, operator decision 11 Oct 2026; shared by
- * platform/ui, decision D23). Watches the console's event stream and writes :root[data-stream] = live | lost | back.
+ * platform/ui). Watches the console's event stream and writes :root[data-stream] = live | lost | back.
  * "lost" waits a 2 s grace so a reconnect blip never strobes; "back" lasts 220 ms (the resolve keyframe) and returns
  * to "live". Figures marked .signal show the chromatic split and drifting scanlines while lost (effects.css); words
  * always accompany the effect (a Masthead prints "Signal lost n s ago", a top bar "Reconnecting").

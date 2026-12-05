@@ -10,18 +10,26 @@ What you need
 1. Set the address once
      export PUBLIC_IP=203.0.113.10          # the server's public IPv4
 
-2. Start each app from its own folder, with its public settings (DATA_DIR and KEYS_DIR unchanged)
+2. In each app's folder, before its first start: a real database password, owner-only .env and keys
+     cp .env.example .env            # then your settings
+     platform/deploy/public/db-password.sh
+   It puts a random password for the bundled database in .env (never shown) and does nothing for an external
+   database (COMPOSE_FILE=compose.yaml:compose.db-external.yaml and DATABASE_URL in .env; the password is in the
+   URL). If a database already exists in DATA_DIR/postgres it stops and prints how to change the password there.
+
+3. Start each app from its own folder, with its public settings (DATA_DIR and KEYS_DIR unchanged)
      cd tare     && docker compose -f compose.yaml -f platform/deploy/public/tare.public.yml up -d --build
      cd reckoner && docker compose -f compose.yaml -f platform/deploy/public/reckoner.public.yml up -d --build
      cd mandate  && docker compose -f compose.yaml -f platform/deploy/public/mandate.public.yml up -d --build
+   With an external database, put compose.db-external.yaml after compose.yaml in each -f list.
    (Reckoner's folder is half-life until the rename lands.) Each still listens on 127.0.0.1 only (8801, 8802, 8803). Check: curl -sI http://127.0.0.1:8801 (and 8802, 8803).
 
-3. Start the edge (from any app's platform/deploy/public)
+4. Start the edge (from any app's platform/deploy/public)
      cp edge.env.example .env && sed -i "s/^PUBLIC_IP=.*/PUBLIC_IP=$PUBLIC_IP/" .env
      docker compose -f compose.edge.yml up -d --build
    First start builds Caddy with the rate limit module (a few minutes) and fetches three certificates.
 
-4. Check, from your own computer
+5. Check, from your own computer
      curl -sI https://tare.$PUBLIC_IP.sslip.io      | grep -iE '^HTTP|strict-transport|ratelimit-policy'
      curl -sI https://reckoner.$PUBLIC_IP.sslip.io  | grep -iE '^HTTP|strict-transport'
      curl -sI https://mandate.$PUBLIC_IP.sslip.io   | grep -iE '^HTTP|strict-transport'
@@ -46,8 +54,19 @@ When something is wrong
   - Take everything offline: docker compose -f compose.edge.yml down (apps keep running on 127.0.0.1).
 
 Back up
-  Each app's DATA_DIR (database, keys, editions) as before, plus EDGE_DATA_DIR/caddy (certificates; losing it
-  only means new certificates on the next start).
+  Each app's backup service (in its *.public.yml) dumps the app's database every night at BACKUP_AT (UTC,
+  default 03:15) into DATA_DIR/backups and keeps the newest BACKUP_KEEP (7). It reads the same database as the
+  app, bundled or external. Check it once: BACKUP_NOW=1 with the up command of step 3, then
+  docker compose logs backup (one "backup: wrote" line) and ls DATA_DIR/backups.
+  Copy off the server every day, pulling from a computer you own (no credentials on the server):
+     rsync -a server:/path/to/tare/data/backups/ ~/longtail-backups/tare/      (and reckoner, mandate)
+  The keys folders are not in the dumps: copy each KEYS_DIR once (and again when a key changes) to somewhere
+  private. EDGE_DATA_DIR/caddy needs no backup: losing it only means new certificates on the next start.
+  Restore: pg_restore --clean --if-exists -d "<the app's database URL>" <file>.dump with the app stopped.
+
+Logs
+  Caddy's access log (each visitor's address and path) is in EDGE_DATA_DIR/caddy/data/logs, one file a day,
+  deleted after 7 days, and sent nowhere. Errors still go to docker compose -f compose.edge.yml logs caddy.
 
 Not here on purpose
   No server is created and nothing is deployed by this kit; whoever runs it owns the server, its firewall and

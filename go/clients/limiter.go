@@ -73,7 +73,7 @@ func (l *limiter) Wait(ctx context.Context) error {
 // CoinGecko's Pro host (paid key, NewCoinGeckoPro) is spaced at one call
 // every 400 ms per process (150 a minute), a share of the paid plan's
 // per-minute limit that leaves room for a second process on the same key.
-// Replayed calls (ReplayTransport) never wait.
+// A test client (NewTestClient) never waits.
 var sharedRates = map[string]time.Duration{
 	"api.coingecko.com":         3 * time.Second,
 	"pro-api.coingecko.com":     400 * time.Millisecond,

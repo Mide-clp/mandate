@@ -6,7 +6,7 @@
   itself, one character every 28 ms after 500 ms, with a blinking caret while it types; screen readers get the
   whole sentence at once. Later visits and reduced motion show it whole.
   The first mention of a glossary term in head or detail gets its quick definition (Termed).
-  Shared by platform/ui (decision D23).
+  Shared by platform/ui.
   Props: kicker, figure (number or short string; omitted for a text-only lede), head, detail, typed, typedKey, size.
   Hooks: [data-lede], .line (each headline line, for the entrance line-mask reveal).
 -->

@@ -1,4 +1,4 @@
-// The platform design system's build (decision D21, 7 Nov 2026): one token set for every console on the platform.
+// The platform design system's build (7 Nov 2026): one token set for every console on the platform.
 // Reads platform/design/tokens/*.tokens.json (the single source) and writes, into the consuming console's folder:
 //   tokens.css   every token on :root (paper, the default), then the colour tokens re-resolved against the night
 //                base under :root[data-theme="night"]; no prefers-color-scheme block (each console resolves "system"

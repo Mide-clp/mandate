@@ -1,5 +1,5 @@
 <!--
-  ShortcutSheet (headers skill; shared by platform/ui, decision D23): a right overlay sheet 400 wide, title
+  ShortcutSheet (headers skill; shared by platform/ui): a right overlay sheet 400 wide, title
   "Keyboard shortcuts", a filter field, the groups as micro-labels, each row label left and Kbd right (two keys joined
   by "or"). The console passes its own rows, so every key it answers is listed and nothing listed is dead; a row with
   `where` names the screen it works on and reads muted while `live` says it is not listening here. Rows with

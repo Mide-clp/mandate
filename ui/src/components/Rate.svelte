@@ -1,5 +1,5 @@
 <!--
-  Rate: one rate printed the way every app must (PLAN rules 7 and 11): the figure, the count behind it and its
+  Rate: one rate printed the way every app must: the figure, the count behind it and its
   90% range, or, under the minimum, "Too few to judge" with the count so far and the size it needs. Three states,
   as go/rate's Share.State(): none (nothing counted yet; `none` gives the words), counts, rate.
   Props: share (a go/rate Share as served) or k, n and min (default 30); noun and one (plural and singular, e.g.
