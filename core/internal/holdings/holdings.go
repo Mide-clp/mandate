@@ -166,7 +166,34 @@ func (s *Service) now() time.Time {
 // ErrSource means Solana or CoinGecko did not answer while reading.
 var ErrSource = errors.New("a source could not be read")
 
-var rank = map[string]int{notes.Broken: 0, notes.Close: 1, notes.Unknown: 2, notes.Holds: 3}
+// Out is a condition outside its limit on some checks, not yet broken
+// (a note the thesis engine wrote keeps it as "close").
+const Out = "out"
+
+var rank = map[string]int{notes.Broken: 0, Out: 1, notes.Unknown: 2, notes.Holds: 3}
+
+// settle maps a note's condition states to the page's: "close" is
+// outside its limit for a note the thesis engine wrote, and within its
+// limit (near it) for an earlier note.
+func settle(cs []notes.ConditionOut, engine bool) {
+	for i := range cs {
+		if cs[i].State == notes.Close {
+			if engine {
+				cs[i].State, cs[i].StateWords = Out, "Outside its limit"
+			} else {
+				// near its limit is not a change of state
+				cs[i].State, cs[i].StateWords, cs[i].Changed = notes.Holds, "Within limit", nil
+			}
+		}
+	}
+}
+
+// engineNote says whether the thesis engine wrote a note.
+func (s *Service) engineNote(ctx context.Context, noteID int64) bool {
+	var ok bool
+	_ = s.Notes.DB.Pool.QueryRow(ctx, `select exists (select 1 from mandate.thesis where note_id = $1)`, noteID).Scan(&ok)
+	return ok
+}
 
 // Build is the page for a wallet. owner says the visitor is signed in
 // with it; since is the browser's last visit (nil on a first visit).
@@ -228,7 +255,8 @@ func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.H
 		if h.Mint == notes.WSOL {
 			row.Name = "Solana"
 		}
-		if !h.Judged {
+		// SOL has a note like any coin (against Bitcoin); stablecoins have none.
+		if !h.Judged && h.Mint != notes.WSOL {
 			p.Listed = append(p.Listed, row)
 			continue
 		}
@@ -245,6 +273,7 @@ func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.H
 			if err != nil {
 				return p, err
 			}
+			settle(out.Conditions, s.engineNote(ctx, n.ID))
 			row.State, row.Name = RowReady, n.Token.Name
 			row.Note = &Note{ID: out.ID, Call: out.Call, WrittenAt: out.WrittenAt, Conditions: out.Conditions}
 			row.Worst, row.Tally = Worst(out.Conditions), Tally(out.Conditions)
@@ -333,11 +362,11 @@ func (s *Service) notesLine(ctx context.Context, p Page, address string, none in
 		return "Mandate is not starting new notes just now, so these holdings have no note yet.", nil
 	case notes.PassDay:
 		if !lp.At.Before(today) {
-			return "Mandate has started as many notes as it allows itself today. These holdings can get theirs after 00:00 UTC.", nil
+			return "No new notes until 00:00 UTC.", nil
 		}
 	case notes.PassFull:
 		if !lp.At.Before(today) {
-			return fmt.Sprintf("Mandate has started notes for as many signed-in wallets as it allows itself today (%d). This wallet can get its notes after 00:00 UTC.", lp.PerDay), nil
+			return "No new notes until 00:00 UTC.", nil
 		}
 	case notes.PassOff:
 		return "Mandate is not starting new notes just now, so these holdings have no note yet.", nil
@@ -427,7 +456,7 @@ func Worst(cs []notes.ConditionOut) string {
 }
 
 // Tally is a row's marks in words: "2 of 4 within limit,
-// 1 broken, 1 not checked today". Close counts as within its limit.
+// 1 outside its limit, 1 broken".
 func Tally(cs []notes.ConditionOut) string {
 	n := map[string]int{}
 	for _, c := range cs {
@@ -437,15 +466,15 @@ func Tally(cs []notes.ConditionOut) string {
 		}
 		n[st]++
 	}
-	out := []string{fmt.Sprintf("%d of %d within limit", n[notes.Holds]+n[notes.Close], len(cs))}
+	out := []string{fmt.Sprintf("%d of %d within limit", n[notes.Holds], len(cs))}
+	if n[Out] > 0 {
+		out = append(out, fmt.Sprintf("%d outside its limit", n[Out]))
+	}
 	if n[notes.Broken] > 0 {
 		out = append(out, fmt.Sprintf("%d broken", n[notes.Broken]))
 	}
-	if n[notes.Close] > 0 {
-		out = append(out, fmt.Sprintf("%d close", n[notes.Close]))
-	}
 	if n[notes.Unknown] > 0 {
-		out = append(out, fmt.Sprintf("%d not checked today", n[notes.Unknown]))
+		out = append(out, fmt.Sprintf("%d could not be checked", n[notes.Unknown]))
 	}
 	return strings.Join(out, ", ")
 }
@@ -492,8 +521,8 @@ func changeWords(sym string, c notes.ConditionOut) string {
 	switch c.State {
 	case notes.Broken:
 		return sym + " broke a condition: " + s + "." + readWords(c)
-	case notes.Close:
-		return sym + " is close to a limit: " + s + "." + readWords(c)
+	case Out:
+		return sym + " is outside a limit: " + s + "." + readWords(c)
 	case notes.Holds:
 		return sym + " is back within a limit: " + s + "."
 	}
@@ -532,49 +561,37 @@ func holdingsWord(n int) string {
 	return "holdings"
 }
 
-// headline is the page's state and its two lines, leading with what
-// happened to this wallet.
+// headline is the page's state and its two lines, by the worst state on
+// the wallet's coins.
 func headline(p Page, ready, none int, line string) (string, string, string) {
-	listed := ""
-	if len(p.Listed) > 0 {
-		listed = " SOL and stablecoins are listed, with no call."
-	}
-	n := len(p.Judged)
+	n := p.Shown
+	coins := fmt.Sprintf("%d %s", n, map[bool]string{true: "coin", false: "coins"}[n == 1])
 	switch {
 	case p.Shown == 0:
-		return StateEmpty, "Mandate found no coins in this wallet that it can price.",
-			"It counts the coins CoinGecko has a price for. Check that the address was copied whole."
-	case n == 0:
-		if p.Capped {
-			return StateNothing, fmt.Sprintf("This wallet's largest %d holdings are SOL and stablecoins, so Mandate has no call to make on them.", p.Shown),
-				"Mandate compares other coins with SOL. Look up a coin on Coins to see its call."
-		}
-		return StateNothing, "This wallet holds only SOL and stablecoins, so Mandate has no call to make.",
-			"Mandate compares other coins with SOL. Look up a coin on Coins to see its call."
+		return StateEmpty, "Mandate found no coins in this wallet.", "It lists the coins CoinGecko has a price for."
 	case ready == 0 && p.Writing > 0:
-		return StateWriting, fmt.Sprintf("Mandate is writing a note on %d of this wallet's %s.", p.Writing, holdingsWord(p.Writing)),
+		return StateWriting, fmt.Sprintf("Mandate is writing a note on %d of the %s in this wallet.", p.Writing, coins),
 			"A note says how the coin should do against SOL this week, and what would prove it wrong. You can leave and come back to this page."
 	case ready == 0:
-		return StateNoNotes, fmt.Sprintf("Mandate has no note yet on this wallet's %d %s with a call.", n, holdingsWord(n)),
-			strings.TrimSpace(line + " Each holding's value is below." + listed)
+		return StateNothing, fmt.Sprintf("This wallet has %s. Mandate has no note on any of them yet.", coins), strings.TrimSpace(line)
 	}
-	var broken, close []Row
+	var broken, out []Row
 	for _, r := range p.Judged {
 		switch r.Worst {
 		case notes.Broken:
 			broken = append(broken, r)
-		case notes.Close:
-			close = append(close, r)
+		case Out:
+			out = append(out, r)
 		}
 	}
 	var sub []string
 	var sentence string
-	if len(broken) > 0 {
+	switch {
+	case len(broken) > 0:
 		b := broken[0]
+		sentence = fmt.Sprintf("A condition broke on %s, one of the %s in this wallet.", b.Symbol, coins)
 		if n == 1 {
-			sentence = fmt.Sprintf("A warning sign went off on %s, this wallet's one holding with a call.", b.Symbol)
-		} else {
-			sentence = fmt.Sprintf("A warning sign went off on %s, one of this wallet's %d holdings with a call.", b.Symbol, n)
+			sentence = fmt.Sprintf("A condition broke on %s, the one coin in this wallet.", b.Symbol)
 		}
 		for _, c := range b.Note.Conditions {
 			if c.State == notes.Broken {
@@ -585,23 +602,20 @@ func headline(p Page, ready, none int, line string) (string, string, string) {
 		if len(broken) > 1 {
 			sub = append(sub, fmt.Sprintf("%s also %s a broken condition.", names(broken[1:]), map[bool]string{true: "has", false: "have"}[len(broken) == 2]))
 		}
-	} else if ready == n {
-		sentence = fmt.Sprintf("Every condition on this wallet's %d %s with a call is within its limit.", n, holdingsWord(n))
+	case len(out) == 1:
+		sentence = fmt.Sprintf("This wallet has %s. %s has a condition outside its limit.", coins, out[0].Symbol)
+	case len(out) > 1:
+		sentence = fmt.Sprintf("This wallet has %s. %s have conditions outside their limits.", coins, names(out))
+	case ready == len(p.Judged) && len(p.Listed) == 0:
+		sentence = fmt.Sprintf("This wallet has %s. Every condition on them is within its limit.", coins)
 		if n == 1 {
-			sentence = "Every condition on this wallet's one holding with a call is within its limit."
+			sentence = "This wallet has 1 coin. Every condition on it is within its limit."
 		}
-	} else {
-		sentence = fmt.Sprintf("No warning sign has gone off on the %d of this wallet's holdings with a note.", ready)
-		if ready == 1 {
-			sentence = "No warning sign has gone off on the one holding with a note."
-		}
+	default:
+		sentence = fmt.Sprintf("This wallet has %s. Every condition on the %d with a note is within its limit.", coins, ready)
 	}
-	if len(close) > 0 {
-		verb := "is"
-		if len(close) > 1 {
-			verb = "are"
-		}
-		sub = append(sub, fmt.Sprintf("%s %s close to a limit.", names(close), verb))
+	if len(broken) > 0 && len(out) > 0 {
+		sub = append(sub, fmt.Sprintf("%s %s outside a limit.", names(out), map[bool]string{true: "is", false: "are"}[len(out) == 1]))
 	}
 	if none > 0 {
 		sub = append(sub, fmt.Sprintf("%d more %s no note yet.", none, map[bool]string{true: "has", false: "have"}[none == 1]))
@@ -609,7 +623,7 @@ func headline(p Page, ready, none int, line string) (string, string, string) {
 			sub = append(sub, line)
 		}
 	}
-	return StateReady, sentence, strings.TrimSpace(strings.Join(sub, " ") + listed)
+	return StateReady, sentence, strings.TrimSpace(strings.Join(sub, " "))
 }
 
 // ---- route ----

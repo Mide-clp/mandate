@@ -1,5 +1,5 @@
-<!-- Wallets with no wallet chosen: one field, Wallet address, and the button Show this wallet's coins. Signed in, it
-     lists the wallet you signed in with. A Squads pasted here opens its check-up instead. -->
+<!-- Wallets with no wallet chosen: one field, Wallet address, and the button Show this wallet's coins, then the Keep a
+     wallet here card. Signed in, it lists the wallet you signed in with. A Squads pasted here opens its check-up. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -39,22 +39,30 @@
 <svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
 <PublicFrame title="Wallets · Mandate">
-  <Screen title="Wallets" verdict="Which wallet should Mandate look at?" sub="Paste a wallet address. Mandate lists the coins it holds, each opening its coin page.">
+  <Screen title="Wallets" verdict="See the coins in a wallet." sub="Each coin opens its coin page, with Mandate's note on it.">
     <form class="paste" novalidate aria-label="Show a wallet's coins" onsubmit={submit}>
       <label for="waddr">Wallet address</label>
       <div class="row">
-        <input id="waddr" name="a" bind:this={field} bind:value={addr} autocomplete="off" spellcheck="false" placeholder="Paste a wallet address" aria-invalid={bad ? 'true' : undefined} aria-describedby={bad ? 'waddr-hint waddr-err' : 'waddr-hint'} oninput={() => bad && looksLikeAddress(addr.trim()) && (bad = false)} />
+        <input id="waddr" name="a" bind:this={field} bind:value={addr} autocomplete="off" spellcheck="false" placeholder="Paste a Solana wallet address" aria-invalid={bad ? 'true' : undefined} aria-describedby={bad ? 'waddr-hint waddr-err' : 'waddr-hint'} oninput={() => bad && looksLikeAddress(addr.trim()) && (bad = false)} />
         {#if bad}<p class="err" id="waddr-err" role="alert"><Icon name="alert" />That is not a whole address. A Solana address is 32 to 44 letters and numbers. Check it was copied whole.</p>{/if}
         <button class="btn lg" type="submit" disabled={going}><Icon name="wallet" />Show this wallet's coins</button>
       </div>
-      <p class="hint" class:off={!live} id="waddr-hint" aria-live="polite">{!live ? NOT_READING.field : bad ? '' : 'A Squads address opens its check-up instead.'}</p>
+      <p class="hint" class:off={!live} id="waddr-hint" aria-live="polite">{!live ? NOT_READING.field : bad ? '' : 'Any wallet works. Mandate only looks at what is public on Solana.'}</p>
       {#if mine}<p class="or">Your wallet: <a href={`/wallet/${encodeURIComponent(mine)}`}><Icon name="wallet" />{short(mine)}</a></p>{/if}
-      <p class="safe"><Icon name="shield" />Mandate only looks at what is public on Solana and CoinGecko. You do not sign in, and it never asks for a key.</p>
+      <p class="safe"><Icon name="shield" />You do not sign in, and Mandate never asks for a key.</p>
     </form>
+    {#if !app.signedIn}
+      <section class="sheet keep" aria-label="Keep a wallet"><div class="pad band">
+        <span><b>Keep a wallet here.</b> <span class="muted">Sign in, and Mandate keeps a note on the largest coins in your wallet and shows what changed since your last visit. You sign a message, not a transaction.</span></span>
+        <button class="btn alt" onclick={() => app.openSignIn('choose')}><Icon name="wallet" />Sign in</button>
+      </div></section>
+    {/if}
   </Screen>
 </PublicFrame>
 
 <style>
+  .keep { max-width: 720px; margin-top: var(--s4); }
+  .band { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
   .paste { background: var(--field); border-radius: var(--r-xl); box-shadow: var(--sh-card); padding: 20px 22px; display: grid; gap: 10px; max-width: 720px; }
   .paste label { font-weight: 600; font-size: 14px; }
   .paste .row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }

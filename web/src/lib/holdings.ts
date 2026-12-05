@@ -15,11 +15,11 @@ export type HoldingRow = {
   why_not?: string;
   /** ready, writing, none (no note yet) or listed (SOL and stablecoins). */
   state: 'ready' | 'writing' | 'none' | 'listed';
-  /** The note's worst condition state: broken, close, unknown or holds; empty with no note. */
-  worst: '' | 'broken' | 'close' | 'unknown' | 'holds';
+  /** The note's worst condition state: broken, out (outside its limit), unknown or holds; empty with no note. */
+  worst: '' | 'broken' | 'out' | 'unknown' | 'holds';
   tally: string;
   note: HoldingNote | null;
-  /** The first broken condition's id, for its page and the prepared sale; null when none is broken. */
+  /** The first broken condition's id; null when none is broken. */
   broken_condition_id?: number | null;
 };
 export type HoldingChange = { symbol: string; mint: string; state: string; words: string; at: string };

@@ -1,12 +1,9 @@
-<!-- S19 Holdings: a pasted wallet's largest
-     holdings, worst first. The headline leads with what happened to this wallet. "Since your last visit" lists what
-     changed since this browser last opened the page (the last visit is kept here, never on the server). Each noted
-     holding shows its call and its conditions as marks, a glyph in each so the row reads without colour (Within limit,
-     Close to its limit, Broken, Could not check), with the tally in words. SOL and stablecoins are listed, with no note.
-     A visitor sees the largest 5; signed in with the wallet, the largest 12. States: first visit (no since), writing,
-     no notes yet, nothing (only SOL and stablecoins), many (capped at 5), empty, unavailable, limit. A holding whose
-     condition broke links to the prepared sale (M7, S21) over that condition. The sentences at the top are the core's.
-     -->
+<!-- Wallet: a pasted wallet's coins, worst first, each handing off to its coin page. The verdict is the core's, by
+     the worst state on the wallet's coins. "Since your last visit" lists what changed since this browser last opened
+     the page (the last visit is kept here, never on the server). Each coin with a note shows Mandate's call and its
+     conditions as marks, a glyph in each so the row reads without colour (Within limit, Outside its limit, Broken,
+     Could not check). A stablecoin has no note. A visitor sees the largest 5; signed in with the wallet, the largest
+     12. States: first visit, writing, nothing (coins, none with a note), empty, unavailable, limit. -->
 <script lang="ts">
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -18,7 +15,7 @@
   import { usd, day, hhmm } from '$lib/format';
   import { looksLikeAddress } from '$lib/checkup';
   import { ApiError } from '$lib/api';
-  import { STATE } from '$lib/coin';
+  import { STATE, NEVER_TRADES } from '$lib/desk';
   import { getHoldings, lastVisit, rememberVisit, type HoldingsPage, type HoldingRow } from '$lib/holdings';
 
   const address = $derived((page.params.address ?? '').trim());
@@ -26,7 +23,7 @@
   let err = $state<{ line: string; sub: string } | null>(null);
   let loading = $state(true);
 
-  const RANK: Record<string, number> = { broken: 0, close: 1, unknown: 2, holds: 3 };
+  const RANK: Record<string, number> = { broken: 0, out: 1, unknown: 2, holds: 3 };
   function load(a: string) {
     loading = true;
     p = null;
@@ -60,6 +57,15 @@
 
   const shortAddr = $derived(p?.wallet || (address.length > 11 ? address.slice(0, 4) + '…' + address.slice(-4) : address));
   const title = $derived(`Wallet ${shortAddr}`);
+  const brokenN = (r: HoldingRow) => r.note?.conditions.find((c) => c.state === 'broken')?.n ?? null;
+  const stable = (r: HoldingRow) => /stablecoin/i.test(r.why_not ?? '');
+  // the two largest coins and their share, from the rows shown
+  const top2 = $derived.by(() => {
+    if (!p) return null;
+    const all = [...p.judged, ...p.listed].filter((r) => r.value_usd != null && r.share != null).sort((a, b) => (b.value_usd ?? 0) - (a.value_usd ?? 0));
+    if (all.length < 3) return null;
+    return { names: `${all[0].symbol} and ${all[1].symbol}`, share: (((all[0].share ?? 0) + (all[1].share ?? 0)) * 100).toFixed(1) };
+  });
   const at = (iso: string | null) => (iso ? `${day(iso)}, ${hhmm(iso)} UTC` : '');
   const visitAt = (iso: string) => `${day(iso).replace(/ \d{4}$/, '')}, ${hhmm(iso)} UTC`;
   const share = (v: number | null) => (v == null ? '' : `${(v * 100).toFixed(1)}% of the wallet`);
@@ -70,25 +76,17 @@
   const coinHref = (r: HoldingRow) => `/coin/${encodeURIComponent(r.mint)}`;
   const checkupHref = $derived(`/checkup?a=${encodeURIComponent(address)}`);
   const open = (r: HoldingRow) => goto(coinHref(r));
-  // the prepared sale over the broken condition, for this wallet
-  const saleHref = (r: HoldingRow) => {
-    const n = r.note?.conditions.find((c) => c.state === 'broken')?.n;
-    const to = n != null ? `conditions/${n}` : `broken/${r.broken_condition_id}`;
-    return `/coin/${encodeURIComponent(r.mint)}/${to}?sale=1&w=${encodeURIComponent(address)}`;
-  };
 </script>
 
 <svelte:head><meta name="robots" content="noindex" /><meta name="referrer" content="no-referrer" /></svelte:head>
 
 {#snippet actions()}
   {#if firstBroken}
-    <a class="btn lg" href={coinHref(firstBroken)}><Icon name="look" />See what changed on {firstBroken.symbol}</a>
+    <a class="btn lg" href={brokenN(firstBroken) != null ? `${coinHref(firstBroken)}/conditions/${brokenN(firstBroken)}` : coinHref(firstBroken)}><Icon name="look" />See what broke on {firstBroken.symbol}</a>
   {:else if p?.state === 'unavailable' || p?.state === 'limit'}
-    <a class="btn alt lg" href={'/'}><Icon name="look" />Go to Coins</a>
-  {:else if p?.state === 'nothing'}
-    <a class="btn alt lg" href={'/coin/JUP'}><Icon name="look" />See a call on JUP</a>
-  {:else if err}
-    <a class="btn alt lg" href={'/wallet'}><Icon name="look" />Check another address</a>
+    <a class="btn alt lg" href={'/'}><Icon name="look" />Look up a coin</a>
+  {:else if err || p?.state === 'empty'}
+    <a class="btn alt lg" href={'/wallet'}><Icon name="wallet" />Show another wallet</a>
   {/if}
 {/snippet}
 
@@ -98,7 +96,7 @@
 {/snippet}
 
 <PublicFrame title="{title} · Mandate">
-  <Screen title="Wallets" pin={!!firstBroken}
+  <Screen title="Wallet" pin={!!firstBroken}
     verdict={err ? err.line : p ? p.sentence : `Opening the wallet ${shortAddr}.`}
     sub={err ? err.sub : p ? p.sub : ''}
     acts={p || err ? actions : undefined}>
@@ -109,7 +107,7 @@
         <span>Wallet <span class="addr">{p.wallet}</span></span>
         {#if p.total_usd != null}<span>{usd(p.total_usd)} in {p.count > p.total_of ? `its largest ${p.total_of}` : p.total_of} {p.total_of === 1 ? 'holding' : 'holdings'}</span>{/if}
         {#if p.checked_at}<span>Checked {at(p.checked_at)}, once a day</span>{:else if p.read_at}<span>Read {at(p.read_at)}</span>{/if}
-        <span>Data by CoinGecko API</span>
+        <a href="/wallet">Show another wallet</a>
       </div>
 
       {#if p.since}
@@ -137,39 +135,33 @@
       {/if}
 
       {#if p.state !== 'empty'}
-      <div class="below"><section class="sheet" aria-label="Every holding">
-        <div class="bar"><span>Every holding <Help label="Every holding" /></span><span class="faint" style="font-weight:500">Worst first</span></div>
-        {#if !p.judged.length}
-          <div class="empty2"><h3>No coins with a call.</h3><p class="muted">Mandate writes a call on any coin it can check on CoinGecko, except SOL and stablecoins.</p><a class="btn alt" href={'/coin/JUP'}>See a call on JUP</a></div>
-        {/if}
+      <div class="below"><section class="sheet" aria-label="This wallet's coins">
+        <div class="bar"><span>This wallet's coins</span><span class="faint" style="font-weight:500">Worst first</span></div>
         {#if p.judged.length || p.listed.length}
-          <table class="tbl hold"><thead><tr><th>Holding</th><th>Value</th><th>The call <Help label="The call" /></th><th>Conditions <Help label="Conditions" /></th><th>State</th><th></th></tr></thead><tbody>
+          <table class="tbl hold"><thead><tr><th>Coin</th><th>Value</th><th>Mandate's call</th><th>Conditions</th><th>State</th><th></th></tr></thead><tbody>
             {#each p.judged as r (r.mint)}
               {@const conds = sorted(r)}
               <tr class="pick {r.worst}" tabindex="0" onclick={(e) => { if (!(e.target as HTMLElement).closest('a')) open(r); }} onkeydown={(e) => { if (e.key === 'Enter') open(r); }}>
                 <td class="cn"><b>{r.symbol}</b><span>{r.name}</span></td>
                 <td class="v"><b>{usd(r.value_usd)}</b><small>{held(r)}</small></td>
                 {#if r.note}
-                  <td class="sd">{r.note.call?.said_words ?? ''}{#if r.note.call}<small>How sure: {r.note.call.confidence} of 100</small>{/if}{#if r.note.written_at}<small>Written {day(r.note.written_at).replace(/ \d{4}$/, '')}</small>{/if}</td>
+                  <td class="sd">{r.note.call?.said_words ?? ''}{#if r.note.call}<small>How sure: {r.note.call.confidence} of 100</small>{/if}</td>
                   <td class="mk"><span class="marks" role="img" aria-label="Conditions: {r.tally}">{#each conds as c (c.n)}{@render mark(c.state)}{/each}</span><small>{r.tally}</small></td>
                   <td class="st">{#if r.worst}{@const w = STATE[r.worst] ?? STATE.unknown}<span class="stw {r.worst}"><Icon name={w[1]} />{w[0]}</span>{/if}</td>
                 {:else}
-                  <td class="sd soft">{r.state === 'writing' ? 'Mandate is writing a note now' : 'No note yet'}</td>
+                  <td class="sd soft">{r.state === 'writing' ? 'Mandate is writing a note now.' : 'No note yet.'}</td>
                   <td class="mk"></td>
                   <td class="st"></td>
                 {/if}
-                <td class="go">{#if r.worst === 'broken' && r.broken_condition_id}<a class="link" href={saleHref(r)}>See the prepared sale <Icon name="right" /></a>{:else}<a class="link" href={coinHref(r)}>See {r.symbol} <Icon name="right" /></a>{/if}</td>
+                <td class="go"><a class="link" href={coinHref(r)}>{r.note ? 'Open' : 'Look up'} {r.symbol} <Icon name="right" /></a></td>
               </tr>
             {/each}
-            {#if p.listed.length}
-              <tr class="sep"><td colspan="6">Listed, no note <Help label="Listed, no note" /></td></tr>
-              {#each p.listed as r (r.mint)}
-                <tr class="nj"><td class="cn"><b>{r.symbol}</b><span>{r.name}</span></td><td class="v"><b>{usd(r.value_usd)}</b><small>{held(r)}</small></td><td class="sd"></td><td class="mk"></td><td class="st" colspan="2">{r.why_not}</td></tr>
-              {/each}
-            {/if}
+            {#each p.listed as r (r.mint)}
+              <tr class="nj"><td class="cn"><b>{r.symbol}</b><span>{r.name}</span></td><td class="v"><b>{usd(r.value_usd)}</b><small>{held(r)}</small></td><td class="sd soft" colspan="4">{stable(r) ? 'A stablecoin. Mandate writes no note on stablecoins.' : 'No note yet.'}</td></tr>
+            {/each}
           </tbody></table>
         {/if}
-        <p class="note3">{#if p.capped}Showing the largest {p.shown} of {p.count} holdings. Sign in with this wallet to see the largest 12.{:else if p.count > p.shown}Mandate writes notes on the largest {p.shown} holdings. This wallet has {p.count}.{:else}Mandate writes notes on the largest 12 holdings. This wallet has {p.count}.{/if} Each mark is one condition, worst first, with its state drawn in it. Mandate only ever prepares; you sign in your own wallet.</p>
+        <p class="note3">{#if top2}The two largest, {top2.names}, are {top2.share}% of this wallet. {/if}{#if p.capped}Showing the largest {p.shown} of {p.count} coins. Sign in with this wallet to see the largest 12.{/if} Each mark is one condition, worst first. {NEVER_TRADES}</p>
       </section></div>
 
       {/if}
@@ -201,7 +193,7 @@
   .stw { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; white-space: nowrap; }
   .stw :global(svg) { width: 15px; height: 15px; flex: none; }
   .stw.holds { color: var(--accent-ink); }
-  .stw.close, .stw.unknown { color: var(--warn); }
+  .stw.out, .stw.unknown { color: var(--warn); }
   .stw.broken { color: var(--stamp); }
   .stw.wait { color: var(--ink-faint); }
   .soft { color: var(--ink-soft); }
@@ -222,7 +214,7 @@
   .marks i { width: 20px; height: 20px; border-radius: 5px; display: inline-grid; place-items: center; border: 1px solid var(--edge); background: var(--field); }
   .marks i :global(svg) { width: 12px; height: 12px; }
   .marks i.holds { color: var(--accent-ink); border-color: color-mix(in oklab, var(--accent-ink) 35%, transparent); }
-  .marks i.close, .marks i.unknown { color: var(--warn); border-color: color-mix(in oklab, var(--warn) 45%, transparent); }
+  .marks i.out, .marks i.unknown { color: var(--warn); border-color: color-mix(in oklab, var(--warn) 45%, transparent); }
   .marks i.broken { color: #fff; background: var(--stamp); border-color: var(--stamp); }
   .mk small { display: block; font-size: 12px; color: var(--ink-faint); margin-top: 4px; }
   .hold tr.sep td { background: var(--stock); font-size: 12px; font-weight: 600; color: var(--ink-soft); padding-top: 8px; padding-bottom: 8px; }
@@ -230,8 +222,6 @@
   .note3 { font-size: 13px; color: var(--ink-faint); padding: 10px 18px 14px; border-top: 1px solid var(--rule); margin: 0; }
   .steps3 { padding: 6px 18px 16px; display: grid; gap: 8px; font-size: 14px; }
   .steps3 div { display: flex; gap: 10px; align-items: center; }
-  .empty2 { padding: 26px 18px; display: grid; gap: 8px; justify-items: start; }
-  .empty2 h3 { margin: 0; font-size: 17px; }
   .band { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
   .foot2 { font-size: 13px; color: var(--ink-faint); margin-top: var(--s4); }
   @media (max-width: 1023px) {

@@ -155,21 +155,21 @@ func TestHoldings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.State != StateReady || p.Wallet != "WaLL…AAAA" || p.Count != 8 || p.Shown != 5 || p.Cap != 5 || !p.Capped || len(p.Judged) != 3 || len(p.Listed) != 2 {
+	if p.State != StateReady || p.Wallet != "WaLL…AAAA" || p.Count != 8 || p.Shown != 5 || p.Cap != 5 || !p.Capped || len(p.Judged) != 4 || len(p.Listed) != 1 {
 		b, _ := json.Marshal(p)
 		t.Fatalf("visitor page %s", b)
 	}
-	if p.Judged[0].Symbol != "TF" || p.Judged[0].Worst != "broken" || p.Judged[1].Symbol != "TE" || p.Judged[1].Worst != "close" ||
-		p.Judged[2].Symbol != "TD" || p.Judged[2].State != RowNone || p.Judged[0].Tally != "1 of 2 within limit, 1 broken" {
+	if p.Judged[0].Symbol != "TF" || p.Judged[0].Worst != "broken" || p.Judged[1].Symbol != "TE" || p.Judged[1].Worst != "holds" ||
+		p.Judged[3].Symbol != "TD" || p.Judged[3].State != RowNone || p.Judged[2].Symbol != "SOL" || p.Judged[0].Tally != "1 of 2 within limit, 1 broken" {
 		b, _ := json.Marshal(p.Judged)
 		t.Fatalf("judged rows %s", b)
 	}
 	if p.Judged[0].BrokenID == nil || p.Judged[1].BrokenID != nil {
 		t.Fatalf("the broken condition's id: %v %v", p.Judged[0].BrokenID, p.Judged[1].BrokenID)
 	}
-	if p.Sentence != "A warning sign went off on TF, one of this wallet's 3 holdings with a call." ||
-		p.Sub != "Share held by the 10 largest holders stays at or below 40%. TE is close to a limit. 1 more has no note yet. "+
-			"Mandate does not start notes for visitors. If this is your wallet, sign in with it to get a note on each of its largest 12 holdings. SOL and stablecoins are listed, with no call." {
+	if p.Sentence != "A condition broke on TF, one of the 5 coins in this wallet." ||
+		p.Sub != "Share held by the 10 largest holders stays at or below 40%. 2 more have no note yet. "+
+			"Mandate does not start notes for visitors. If this is your wallet, sign in with it to get a note on each of its largest 12 holdings." {
 		t.Fatalf("headline %q / %q", p.Sentence, p.Sub)
 	}
 	if c := p.Judged[0].Note.Conditions[0]; c.Changed == nil || !c.Changed.Equal(d7) {
@@ -184,7 +184,7 @@ func TestHoldings(t *testing.T) {
 
 	// The owner, signed in with the wallet, sees all 8, from the stored read (no new calls).
 	p, _ = s.Build(ctx, walletA, true, nil)
-	if p.Shown != 8 || p.Cap != 12 || p.Capped || len(p.Judged) != 6 || chain.calls != 1 || market.calls != 2 {
+	if p.Shown != 8 || p.Cap != 12 || p.Capped || len(p.Judged) != 7 || chain.calls != 1 || market.calls != 2 {
 		t.Fatalf("owner: shown %d cap %d calls %d/%d", p.Shown, p.Cap, chain.calls, market.calls)
 	}
 
@@ -196,17 +196,17 @@ func TestHoldings(t *testing.T) {
 		b, _ := json.Marshal(p.Since)
 		t.Fatalf("since %s", b)
 	}
-	// Since 5 Dec 12:00: TE became close on 6 Dec too, the broken one first.
+	// Since 5 Dec 12:00: TE came near its limit on 6 Dec, which is within it and not a change.
 	since = time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
 	p, _ = s.Build(ctx, walletA, false, &since)
-	if len(p.Since.Changes) != 2 || p.Since.Changes[0].State != "broken" || p.Since.Changes[1].Symbol != "TE" {
+	if len(p.Since.Changes) != 1 || p.Since.Changes[0].State != "broken" {
 		b, _ := json.Marshal(p.Since)
 		t.Fatalf("since 5 Dec %s", b)
 	}
 
 	// Only SOL and a stablecoin: nothing to judge.
 	p, _ = s.Build(ctx, walletB, false, nil)
-	if p.State != StateNothing || len(p.Listed) != 2 || p.Sentence != "This wallet holds only SOL and stablecoins, so Mandate has no call to make." {
+	if p.State != StateNothing || len(p.Listed) != 1 || p.Sentence != "This wallet has 2 coins. Mandate has no note on any of them yet." {
 		t.Fatalf("nothing %+v", p)
 	}
 	// No holdings at all.
@@ -291,7 +291,7 @@ func TestOwnerNotes(t *testing.T) {
 
 	// A visitor, and someone signed in with another wallet: not added.
 	p := get("")
-	if registered() || p.State != StateNoNotes || !strings.HasPrefix(p.Sub, "Mandate does not start notes for visitors. If this is your wallet, sign in with it") {
+	if registered() || p.State != StateNothing || !strings.HasPrefix(p.Sub, "Mandate does not start notes for visitors. If this is your wallet, sign in with it") {
 		t.Fatalf("visitor: added %v, %q", registered(), p.Sub)
 	}
 	get(walletB)
@@ -301,7 +301,7 @@ func TestOwnerNotes(t *testing.T) {
 
 	// The owner, before the analyst ever passed: no promise.
 	p = get(walletA)
-	if !registered() || !p.Owner || p.Sub != "Mandate is not starting new notes just now, so these holdings have no note yet. Each holding's value is below. SOL and stablecoins are listed, with no call." {
+	if !registered() || !p.Owner || p.Sub != "Mandate is not starting new notes just now, so these holdings have no note yet." {
 		t.Fatalf("owner, no pass: %q", p.Sub)
 	}
 	var addr string
@@ -322,11 +322,11 @@ func TestOwnerNotes(t *testing.T) {
 		t.Fatalf("ok: %q", got)
 	}
 	pass(notes.PassFull, now.Add(-5*time.Minute))
-	if got := sub(); !strings.HasPrefix(got, "Mandate has started notes for as many signed-in wallets as it allows itself today (10). This wallet can get its notes after 00:00 UTC.") {
+	if got := sub(); !strings.HasPrefix(got, "No new notes until 00:00 UTC.") {
 		t.Fatalf("full: %q", got)
 	}
 	pass(notes.PassDay, now.Add(-5*time.Minute))
-	if got := sub(); !strings.HasPrefix(got, "Mandate has started as many notes as it allows itself today.") {
+	if got := sub(); !strings.HasPrefix(got, "No new notes until 00:00 UTC.") {
 		t.Fatalf("day: %q", got)
 	}
 	pass(notes.PassRefused, now.Add(-5*time.Minute))
@@ -362,7 +362,7 @@ func TestParseSince(t *testing.T) {
 
 func TestTally(t *testing.T) {
 	cs := []notes.ConditionOut{{State: "holds"}, {State: "holds"}, {State: "broken"}, {State: "unknown"}}
-	if got := Tally(cs); got != "2 of 4 within limit, 1 broken, 1 not checked today" {
+	if got := Tally(cs); got != "2 of 4 within limit, 1 broken, 1 could not be checked" {
 		t.Fatal(got)
 	}
 	if Worst(cs) != "broken" || Worst(nil) != "holds" {
