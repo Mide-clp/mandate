@@ -1,7 +1,7 @@
 <!-- The coin page, /coin/{id} (a ticker or a mint): one read of GET /api/coin/{q} for all four tabs. The head (the
      coin's name, the verdict and its sub line, one primary action only when a condition broke), the meta line, the
      tabs with their counts, the tab, the panel (one fact or one condition; a bottom sheet on phone) and the footer.
-     States: ready, writing, limit, thin and none (only Facts is open), not_found and not_solana. -->
+     States: ready, writing, limit, thin and none (only Facts is open); dead (fails the market or listing rule, not researched), not_found and not_solana. -->
 <script lang="ts">
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -64,7 +64,7 @@
   // a coin opened from a wallet carries the symbol the wallet showed (?as=BET), so an address never stands in for its name
   const hint = $derived((page.url.searchParams.get('as') ?? '').trim().slice(0, 16));
   const sym = $derived(d?.symbol || hint || (d?.mint ? short(d.mint) : q.length > 20 ? short(q) : q.toUpperCase().replace(/^\$/, '')));
-  const found = $derived(!!d && d.state !== 'not_found' && d.state !== 'not_solana');
+  const found = $derived(!!d && d.state !== 'not_found' && d.state !== 'not_solana' && d.state !== 'dead');
   const busy = $derived(!!d && found && d.state !== 'ready');
   const title = $derived(found && d ? `${sym}${d.name ? ' · ' + d.name : ''}` : sym);
   const note = $derived(d?.note ?? null);
@@ -82,6 +82,7 @@
     switch (d.state) {
       case 'not_found': return `Mandate cannot find a Solana coin called ${sym}.`;
       case 'not_solana': return `${sym} is not a coin on Solana.`;
+      case 'dead': return d.line ?? `Mandate does not research ${sym}.`;
       case 'writing': return `Mandate is writing its note on ${sym}. It takes about a minute.`;
       case 'thin': return `Mandate found too few facts on ${sym} to write a note.`;
       case 'limit': case 'none': return `Mandate has the facts on ${sym}, and no note yet.`;
@@ -95,6 +96,7 @@
     if (!d) return '';
     switch (d.state) {
       case 'not_found': return "Check the spelling, or paste the coin's address instead. Your wallet shows the address beside the coin.";
+      case 'dead': return deadSub(d);
       case 'not_solana': return 'Mandate only writes about coins on Solana. Paste a Solana coin\'s address, or look up another coin.';
       case 'writing': return 'The facts are in, and you can read them now. The call, the case for and against, and the conditions appear here when the note is written. You can leave and come back.';
       case 'thin': return 'A note needs numbers Mandate can check again every day. The facts it did find are below, with what it could not check.';
@@ -108,6 +110,14 @@
     return [note?.headline ?? '', condLine(d.conditions)].filter(Boolean).join(' ');
   });
   const first = $derived(fatal ?? broken[0] ?? null);
+
+  function deadSub(x: NonNullable<typeof d>): string {
+    const r = x.rules;
+    if (x.rule === 'delisted' || !r) return 'CoinGecko onchain no longer lists it.';
+    const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+    const t = x.trades_24h ?? 0;
+    return `${t} ${t === 1 ? 'trade' : 'trades'} in the last 24 hours (Mandate needs ${r.min_trades_24h}) and ${usd(x.pool_usd ?? 0)} in its pools (it needs ${usd(r.min_pool_usd)}).`;
+  }
 
   const TABS = [['call', 'The call', ''], ['facts', 'Facts', '/facts'], ['conditions', 'Conditions', '/conditions'], ['calls', 'Past calls', '/calls']] as const;
   const count = (t: string) => (!d || busy ? 0 : t === 'facts' ? d.facts.length : t === 'conditions' ? d.conditions.length : t === 'calls' ? d.versions.length : 0);
@@ -146,6 +156,8 @@
     <div class="coinp">
       {#if v.loading}
         <section class="sheet" aria-busy="true"><div class="sk"><span class="skel" style="width:40%;height:20px"></span><span class="skel" style="width:70%;height:14px"></span><span class="skel" style="height:40px"></span></div></section>
+      {:else if d && d.state === 'dead'}
+        {#if d.rules}<p class="muted" style="max-width:62ch">Mandate researches a coin only while it has a live market on CoinGecko onchain: at least {d.rules.min_trades_24h} trades in the last 24 hours and ${Math.round(d.rules.min_pool_usd).toLocaleString('en-US')} in its pools.</p>{/if}
       {:else if d && !found}
         <p class="muted" style="max-width:62ch">Mandate looks a coin up by its name or its address, and needs two sources to agree on which coin it is. A name that only looks similar is never used.</p>
       {:else if d}

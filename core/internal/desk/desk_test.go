@@ -15,6 +15,7 @@ import (
 	pmig "github.com/mide-clp/longtail-platform/migrations"
 
 	"github.com/mide-clp/mandate/internal/coinpage"
+	"github.com/mide-clp/mandate/internal/holdingrules"
 	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/store"
 )
@@ -244,5 +245,36 @@ func TestUnknownCoin(t *testing.T) {
 	c, err := s.Coin(context.Background(), "FOO")
 	if err != nil || c.State != StateNotFound {
 		t.Fatalf("%+v %v", c, err)
+	}
+}
+
+// A coin entered on its own with no note is checked for its listing and
+// market only: one that fails is not researched (state dead).
+func TestDeadCoin(t *testing.T) {
+	pool := testPool(t)
+	s := service(pool, time.Now())
+	trades, money := 3, 2100.0
+	market := map[string]holdingrules.Coin{
+		mintA: {Mint: mintA, Listed: true, Trades24h: &trades, PoolUSD: &money},
+		mintB: {Mint: mintB},
+	}
+	read := true
+	s.Market = func(ctx context.Context, mint string) (holdingrules.Coin, bool) { return market[mint], read }
+	c, err := s.Coin(context.Background(), mintA)
+	if err != nil || c.State != StateDead || c.Researchable || c.Rule != holdingrules.NoMarket || *c.Trades24h != 3 || *c.PoolUSD != 2100 ||
+		c.Rules == nil || c.Rules.MinPoolUSD != 10000 || c.Line != "Mandate does not research Tok1…1111: it has no live market." {
+		t.Fatalf("no market: %+v %v", c, err)
+	}
+	if c, _ = s.Coin(context.Background(), mintB); c.State != StateDead || c.Rule != holdingrules.Unlisted || !strings.HasSuffix(c.Line, "it is no longer listed.") {
+		t.Fatalf("delisted: %+v", c)
+	}
+	// A live market passes; a market that could not be read is not judged.
+	trades, money = 400, 5e5
+	if c, _ = s.Coin(context.Background(), mintA); c.State == StateDead || !c.Researchable {
+		t.Fatalf("live: %+v", c)
+	}
+	read = false
+	if c, _ = s.Coin(context.Background(), mintB); c.State == StateDead || !c.Researchable {
+		t.Fatalf("unread: %+v", c)
 	}
 }

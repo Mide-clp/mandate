@@ -27,6 +27,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mide-clp/mandate/internal/coinpage"
+	"github.com/mide-clp/mandate/internal/holdingrules"
 	"github.com/mide-clp/mandate/internal/notes"
 )
 
@@ -37,6 +38,7 @@ const (
 	StateLimit     = "limit"      // no note, and no new note until 00:00 UTC
 	StateThin      = "thin"       // too few facts to write a note
 	StateNone      = "none"       // no note yet
+	StateDead      = "dead"       // fails the market or listing rule: not researched
 	StateNotFound  = "not_found"  // no Solana coin by that name or address
 	StateNotSolana = "not_solana" // a coin, not on Solana
 )
@@ -264,6 +266,14 @@ type Coin struct {
 	CheckHour    int              `json:"check_hour"`
 	WritingSince *time.Time       `json:"writing_since,omitempty"`
 	FactsBase    string           `json:"facts_base"`
+	// Researchable is false for a coin that fails the holdings rules'
+	// listing or market rule (state dead); Rule says which (market or
+	// delisted), with its two numbers and the thresholds.
+	Researchable bool                `json:"researchable"`
+	Rule         string              `json:"rule,omitempty"`
+	Trades24h    *int                `json:"trades_24h,omitempty"`
+	PoolUSD      *float64            `json:"pool_usd,omitempty"`
+	Rules        *holdingrules.Rules `json:"rules,omitempty"`
 }
 
 // Service builds coin desks.
@@ -277,7 +287,12 @@ type Service struct {
 	CheckHour int
 	// PriceNow reads a coin's price when it has no note (nil: no price).
 	PriceNow func(ctx context.Context, mint string) (float64, bool)
-	Now      func() time.Time
+	// Market reads a coin's listing and market for the holdings rules
+	// (ok false: it could not be read, and the coin is not judged dead).
+	Market func(ctx context.Context, mint string) (holdingrules.Coin, bool)
+	// Rules are the holdings rules; zero: holdingrules.Default.
+	Rules holdingrules.Rules
+	Now   func() time.Time
 }
 
 func (s *Service) now() time.Time {
@@ -329,8 +344,12 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 	out.VsBench7d = s.vsBench(ctx, out.Mint, base)
 	out.RecordSince = s.recordSince(ctx, out.Mint)
 
+	out.Researchable = true
 	if base.State != coinpage.StateNote || base.Note == nil {
 		out.State = StateNone
+		if !base.Writing && s.dead(ctx, &out, sym) {
+			return out, nil
+		}
 		switch {
 		case base.Writing:
 			out.State, out.WritingSince = StateWriting, base.WritingSince
@@ -394,6 +413,35 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 	out.Checks = levels(sym, out.Facts, conds, th)
 	groupGaps(&out)
 	return out, nil
+}
+
+// dead applies the holdings rules' listing and market rules to a coin with
+// no note (a coin entered on its own skips the value rule). A coin that
+// fails is not researched: state dead, with the rule, its two numbers,
+// the thresholds and one line.
+func (s *Service) dead(ctx context.Context, out *Coin, sym string) bool {
+	if s.Market == nil || out.Mint == "" {
+		return false
+	}
+	c, ok := s.Market(ctx, out.Mint)
+	if !ok {
+		return false
+	}
+	r := s.Rules
+	if r == (holdingrules.Rules{}) {
+		r = holdingrules.Default
+	}
+	v := r.Market(c)
+	if v.Researched() {
+		return false
+	}
+	out.State, out.Researchable, out.Rule, out.Trades24h, out.PoolUSD, out.Rules = StateDead, false, v.Code, c.Trades24h, c.PoolUSD, &r
+	why := "it has no live market"
+	if v.Code == holdingrules.Unlisted {
+		why = "it is no longer listed"
+	}
+	out.Line = fmt.Sprintf("Mandate does not research %s: %s.", sym, why)
+	return true
 }
 
 // recordSince is when Mandate wrote its first note on the coin.

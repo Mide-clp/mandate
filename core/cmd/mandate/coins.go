@@ -13,6 +13,7 @@ import (
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/coinpage"
 	"github.com/mide-clp/mandate/internal/desk"
+	"github.com/mide-clp/mandate/internal/holdingrules"
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/resolve"
@@ -58,40 +59,59 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 		n, err := ns.DB.WrittenToday(ctx, time.Now().UTC())
 		return err == nil && ns.PerDay > 0 && n >= ns.PerDay
 	}}
-	dk.PriceNow = priceCache(cgc)
+	dk.PriceNow, dk.Market = marketCache(cgc)
+	dk.Rules = holdingrules.FromEnv()
 	srv.Desk = dk.Handler()
 	return dk
 }
 
-// priceCache reads a coin's price on CoinGecko for a coin with no note,
-// kept 30 minutes so a busy page spends one call, on the coin pages' calls.
-func priceCache(c *cg.Client) func(ctx context.Context, mint string) (float64, bool) {
+// marketCache reads a coin with no note on CoinGecko onchain: its price,
+// and its listing, trades and pool money for the holdings rules. One call
+// serves both, kept 30 minutes so a busy page spends one call, on the coin
+// pages' calls.
+func marketCache(c *cg.Client) (func(ctx context.Context, mint string) (float64, bool), func(ctx context.Context, mint string) (holdingrules.Coin, bool)) {
 	type hit struct {
-		v  float64
-		at time.Time
+		read bool // CoinGecko answered
+		c    holdingrules.Coin
+		v    float64
+		at   time.Time
 	}
 	var mu sync.Mutex
 	seen := map[string]hit{}
-	return func(ctx context.Context, mint string) (float64, bool) {
+	get := func(ctx context.Context, mint string) hit {
 		mu.Lock()
 		h, ok := seen[mint]
 		mu.Unlock()
 		if ok && time.Since(h.at) < 30*time.Minute {
-			return h.v, h.v > 0
+			return h
 		}
+		h = hit{c: holdingrules.Coin{Mint: mint}, at: time.Now()}
 		if !c.Live() {
-			return 0, false
+			return h
 		}
-		d, err := c.OnchainTokenPrice(ctx, []string{mint}, nil)
-		var v float64
-		if err == nil {
-			if dr, ok := d[mint]; ok && dr.Value != nil {
-				v = *dr.Value
+		got, err := c.TokensMulti(ctx, []string{mint})
+		if err != nil {
+			return h // not kept: tried again next time
+		}
+		h.read = true
+		if t, ok := got[mint]; ok {
+			h.c.Listed, h.c.Symbol, h.c.Trades24h, h.c.PoolUSD = true, t.Symbol, t.Trades24h, t.ReserveUSD
+			if t.PriceUSD != nil && t.PriceUSD.Value != nil {
+				h.v = *t.PriceUSD.Value
 			}
 		}
 		mu.Lock()
-		seen[mint] = hit{v, time.Now()}
+		seen[mint] = h
 		mu.Unlock()
-		return v, v > 0
+		return h
 	}
+	price := func(ctx context.Context, mint string) (float64, bool) {
+		h := get(ctx, mint)
+		return h.v, h.v > 0
+	}
+	market := func(ctx context.Context, mint string) (holdingrules.Coin, bool) {
+		h := get(ctx, mint)
+		return h.c, h.read
+	}
+	return price, market
 }
