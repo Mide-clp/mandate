@@ -174,10 +174,10 @@ func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([
 		if b.Raw == 0 {
 			continue
 		}
-		amount[b.Mint] += float64(b.Raw) / math.Pow10(b.Decimals)
-		if !b.Native && b.Mint != WSOL {
-			mints = append(mints, b.Mint)
+		if _, seen := amount[b.Mint]; !seen && !b.Native && b.Mint != WSOL {
+			mints = append(mints, b.Mint) // once a coin, however many token accounts hold it
 		}
+		amount[b.Mint] += float64(b.Raw) / math.Pow10(b.Decimals)
 	}
 	sort.Strings(mints)
 	meta := map[string]cg.TokenMeta{}
