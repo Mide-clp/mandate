@@ -1,10 +1,5 @@
--- The no-keys snapshot (PLAN-v3 1f, Fri 11): a copy with no CoinGecko key
--- and no notes of its own opens on a labelled snapshot of Mandate's own
--- copy (internal/snapshot). Its rows are marked snapshot = true and are
--- read-only: the note writer, the daily check, the batches, the 7-day
--- results, the fingerprint sender and retention never run on, change or
--- resend them. A copy that later starts with a key removes them and writes
--- its own. Additive: every existing row stays snapshot = false.
+-- A read-only copy of notes for a copy without keys. Retired: 0029 drops
+-- what this made. Kept so a database migrated before stays in step.
 
 -- One loaded snapshot at most: the day it was taken, its sentence and when
 -- it was loaded.

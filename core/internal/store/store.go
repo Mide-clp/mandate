@@ -11,7 +11,10 @@ import (
 
 // Folder is Mandate's migrations folder, applied after the platform's base
 // folder: db.MigrateWith(ctx, pool, opt, platformmigrations.Folder, store.Folder).
-var Folder = db.Folder{Name: "mandate", FS: migrations.FS, Dir: ".", Schema: "mandate", Table: "mandate.schema_migrations"}
+// Two files were renamed after they ran (what they made is dropped by 0029);
+// Renamed records the old names as the new ones so neither runs again.
+var Folder = db.Folder{Name: "mandate", FS: migrations.FS, Dir: ".", Schema: "mandate", Table: "mandate.schema_migrations",
+	Renamed: map[string]string{"0025_snapshot.sql": "0025_keyless_copy.sql", "0027_snapshot_wallet.sql": "0027_keyless_copy_wallet.sql"}}
 
 // Store wraps the connection pool.
 type Store struct {
