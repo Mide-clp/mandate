@@ -1,6 +1,4 @@
-"""Carried from crypto-research-harness worker/worker/thesis/engine.py.
-
-Research, compile, the freeze and the cooldown: the coin's thesis.
+"""Research, compile, the freeze and the cooldown: the coin's thesis.
 
 Two passes, then a freeze that happens in code:
 
@@ -18,13 +16,10 @@ Two passes, then a freeze that happens in code:
 
 Nothing here computes a number the fact pack could have computed.
 
-What changed: the subject is a coin and nothing is held, so the position,
-the holder's prior view, the stance words, conviction and price targets are
-gone; in their place the compile returns Mandate's call (ahead of its
-benchmark, behind it, or within 5 points over 7 days, with how sure out of
-100) and the case for and the case against, whose every figure is
-{fact:<id>}, the id the core gave that pack fact. Themes, the CoinMarketCap
-block, the history card and the deep dive are not carried. The thesis is
+The subject is a coin and nothing is held. The compile returns Mandate's
+call (ahead of its benchmark, behind it, or within 5 points over 7 days,
+with how sure out of 100) and the case for and the case against, whose
+every figure is {fact:<id>}, the id the core gave that pack fact. The thesis is
 stored through the core (POST /internal/thesis/theses), which also writes
 the coin's note from it. The 30 day cooldown keeps its length for a coin
 whose facts have not moved; when the trigger hash moved, a new version may
@@ -71,7 +66,7 @@ MAX_CORPUS_ARTICLES = 45
 MAX_SUMMARY_CHARS = 260
 RESEARCH_WORD_CAP = 800
 
-# Mandate's call, in place of the harness's stance words.
+# Mandate's call on the coin against its benchmark.
 VALID_CALL = ("ahead", "behind", "within")
 CALL_DAYS = 7
 CALL_BAND_POINTS = 5
@@ -798,7 +793,7 @@ def _case_offences(name: str, text: str, fact_ids: set[int]) -> list[str]:
 
 
 def _clean_call(raw: Any, benchmark: str, offences: list) -> dict:
-    """Mandate's call, in place of the harness's stance."""
+    """Mandate's call on the coin against its benchmark."""
     raw = raw if isinstance(raw, dict) else {}
     said = str(raw.get("said") or "").strip().lower()
     if said not in VALID_CALL:

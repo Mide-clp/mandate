@@ -1,15 +1,11 @@
-"""Carried from crypto-research-harness worker/worker/thesis/__init__.py.
-
-The thesis engine's four job kinds, run in Mandate's worker:
+"""The thesis engine's three job kinds, run in Mandate's worker:
 
     fact_pack        build the coin's fact pack and store it through the core
     thesis_build     research, compile, the freeze and the cooldown; the
                      frozen thesis writes the coin's note
     predicate_check  the daily pass over a coin's active thesis
 
-The harness's fourth kind, book_review (ranking a portfolio), is not carried.
-
-What changed: there is no database here. A job is claimed from the core
+There is no database here. A job is claimed from the core
 (POST /internal/thesis/claim), every read and write goes through the core's
 internal routes (core_sync.SyncCore), and each model response's cost row is
 posted to the core as it returns (thesis/llm.py). `dispatch` runs one claimed

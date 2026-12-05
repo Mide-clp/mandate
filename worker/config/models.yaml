@@ -1,4 +1,4 @@
-# Which AI does each job, and its caps (F28). The harness's shape: for each
+# Which AI does each job, and its caps. For each
 # job an ordered list of {provider, model, tier}; the first row whose
 # provider has a key is used, the next one if it fails with a provider
 # problem. The core seeds the first model policy version from this file; a

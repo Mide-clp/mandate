@@ -12,9 +12,8 @@ so each call is recorded with the core before it runs (POST
 refuses it or when the guard (policy.refusal) does, and closed after with
 its facts.
 
-Kept from the harness registry: ToolDenied, ToolFailed, FAILURE_REPEATS,
-ToolContext, ToolSpec, REGISTRY, to_openai and dispatch with its failure
-memory (an identical call that failed twice is refused without running)."""
+The registry: ToolDenied, ToolFailed, FAILURE_REPEATS, ToolContext,
+ToolSpec, REGISTRY, to_openai and dispatch with its failure memory (an identical call that failed twice is refused without running)."""
 from __future__ import annotations
 
 import json

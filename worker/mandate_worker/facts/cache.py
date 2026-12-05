@@ -1,5 +1,4 @@
-"""Carried from crypto-research-harness worker/worker/facts/cache.py.
-Fact pack plumbing: HTTP with a disk cache, the in process memo, small
+"""Fact pack plumbing: HTTP with a disk cache, the in process memo, small
 coercions. The cache lives under the worker's work directory
 (MANDATE_WORK_DIR); it holds only answers this install fetched itself.
 Never an em dash or an en dash, anywhere.

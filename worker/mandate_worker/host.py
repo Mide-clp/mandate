@@ -4,7 +4,7 @@ longtail_worker owns the native tool loop (loops/native.py: OpenAI-style
 function calling, which it uses for Gemini through Google's compatible
 endpoint), the agent registry, the model policy walker, the price table and
 the ledger rows; it imports nothing from an app. The worker hands it what
-it needs as a Host, following the meme desk's gateway (DeskLive, make_host):
+it needs as a Host (make_host):
 
 - settings: the Gemini key, read at each use (config.py);
 - live: the provider guard (a provider with no key is off);

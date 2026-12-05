@@ -1,17 +1,14 @@
-"""Carried from crypto-research-harness worker/worker/thesis/grounding.py.
-
-Live web evidence for the research pass and the soft predicate judge.
+"""Live web evidence for the research pass and the soft predicate judge.
 
 Grounded search (Gemini with the google_search tool) sits behind
 MANDATE_THESIS_GROUNDING, off by default. When it is off, evidence comes
 from the news already fetched (Google News RSS per query plus the coin's
 corpus), which keeps soft predicates judgeable through the bound caller.
 
-What changed: the grounded call itself is not carried yet. Mandate's single
-shot has no grounded runner, and a grounded request is priced apart from
-tokens, so it stays off until it is priced and capped at one a thesis. With
-the switch on, the research pass and the judge say so and fall back to the
-fetched news; nothing is called.
+The grounded call itself is not available yet: the single shot model call
+has no grounded runner, and a grounded request is priced apart from tokens.
+With the switch on, the research pass and the judge say so and fall back to
+the fetched news; nothing is called.
 """
 from __future__ import annotations
 
@@ -22,7 +19,7 @@ from typing import Any
 
 REASON_OFF = ("grounded search is off (MANDATE_THESIS_GROUNDING): evidence comes from the fetched news "
               "instead")
-REASON_NOT_CARRIED = "grounded search is not carried into Mandate yet: evidence comes from the fetched news instead"
+REASON_NOT_AVAILABLE = "grounded search is not available yet: evidence comes from the fetched news instead"
 
 
 def enabled() -> bool:
@@ -30,7 +27,7 @@ def enabled() -> bool:
 
 
 def _gemini_grounded(prompt: str, timeout: float = 120.0) -> dict[str, Any]:
-    return {"brief": "", "reason": REASON_NOT_CARRIED, "mode": "off"}
+    return {"brief": "", "reason": REASON_NOT_AVAILABLE, "mode": "off"}
 
 
 def corpus_evidence(queries: list[str], since: str | None = None, fetch=None) -> dict[str, Any]:
@@ -73,7 +70,7 @@ def grounded_search(prompt: str, label: str = "", queries: list[str] | None = No
                 return {"brief": "", "reason": f"grounded search failed: {exc}", "mode": "grounded"}
     if queries:
         return corpus_evidence(queries, since)
-    return {"brief": "", "reason": REASON_OFF if not enabled() else REASON_NOT_CARRIED, "mode": "off"}
+    return {"brief": "", "reason": REASON_OFF if not enabled() else REASON_NOT_AVAILABLE, "mode": "off"}
 
 
 def run_grounding(ticker: str, asset_type: str, company_name: str | None = None, timeout: int = 90) -> dict:

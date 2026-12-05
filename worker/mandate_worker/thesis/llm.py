@@ -1,10 +1,8 @@
-"""Carried from crypto-research-harness worker/worker/thesis/llm.py.
+"""The model caller a thesis job binds for its duration. Every model call in
+the thesis engine and the monitor's soft judge asks this object for a
+completion by task class (research, compile, classify, rank).
 
-The model caller a thesis job binds for its duration. Every model call in
-the thesis engine, the monitor's soft judge and the book review asks this
-object for a completion by task class (research, compile, classify, rank).
-
-What changed: the task resolves to one of Mandate's jobs in the model
+The task resolves to one of Mandate's jobs in the model
 policy (jobs.resolve: the claimed job's policy, then config/models.yaml),
 so the provider order and keys are Mandate's; each call is the platform's
 single shot (longtail_worker.oneshot.complete); every response's cost row

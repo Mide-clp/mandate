@@ -1,17 +1,14 @@
-"""Carried from crypto-research-harness worker/worker/facts/sources.py.
-
-Source fetchers for the fact pack: CoinGecko (the coin, its chart, the
+"""Source fetchers for the fact pack: CoinGecko (the coin, its chart, the
 global market, search, and for a Solana token its onchain info and pools),
 DefiLlama, alternative.me, the community counters, GitHub, and the core's
 stored daily Telegram and Discord readings.
 
-What changed: CoinGecko is read through the core (POST
+CoinGecko is read through the core (POST
 /internal/thesis/coingecko), which counts each read on the notes' daily
 ceiling and stores every answer, so a number can point at the answer it
 came from (its sha256 rides along as the field's response_hash). The disk
 cache keeps a read for an hour, so one pack and the monitor's reads that
-day cost one call each. Yahoo, Alpha Vantage and SEC EDGAR are left out:
-Mandate's subjects are coins only. Social activity is never fetched here:
+day cost one call each. Social activity is never fetched here:
 the core reads each watch-set coin's public Telegram channel and Discord
 server once a day, and the pack reads those stored rows (social_readings).
 """

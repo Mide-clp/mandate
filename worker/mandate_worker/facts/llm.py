@@ -1,8 +1,7 @@
-"""Carried from crypto-research-harness worker/worker/facts/llm.py.
-The one door every model call in facts and thesis goes through.
+"""The one door every model call in facts and thesis goes through.
 
-A job binds a `Caller` (worker.thesis.llm) for its duration; the ported
-legacy code asks for a completion by task class and never names a provider,
+A job binds a `Caller` (worker.thesis.llm) for its duration; the fact and
+thesis code asks for a completion by task class and never names a provider,
 so the user's model policy order applies and every response's ledger row
 lands on the caller for db.finish_run. With nothing bound (unit tests, a
 fact pack built outside a job) a model backed metric reports itself

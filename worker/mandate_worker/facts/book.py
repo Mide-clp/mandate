@@ -1,7 +1,4 @@
-"""Carried from crypto-research-harness worker/worker/facts/book.py.
-
-The book a job reads, bound for its duration. In the harness it was the
-operator's portfolio in Postgres; in Mandate there is no portfolio: the
+"""The book a job reads, bound for its duration. There is no portfolio: the
 book is the coins being researched (the watch set's and the notes'), each
 known by its Solana mint, symbol, name and CoinGecko id, and the core's
 stored theses, read over its internal routes. Nothing is ever held, so every

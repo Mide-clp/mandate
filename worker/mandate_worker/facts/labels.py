@@ -1,6 +1,4 @@
-"""Carried from crypto-research-harness worker/worker/facts/labels.py.
-
-What each registry metric measures, in plain words. A condition shows these
+"""What each registry metric measures, in plain words. A condition shows these
 words under its claim ("Measures: total value locked"), so a claim about
 revenue that reads total value locked shows the mismatch at a glance. Each
 label is a short noun phrase, lower case, that fits after "Measures:" and

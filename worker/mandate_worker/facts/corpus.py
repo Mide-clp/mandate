@@ -1,9 +1,6 @@
-"""Carried from crypto-research-harness worker/worker/facts/corpus.py.
-
-The news corpus: Google News RSS and the crypto wire feeds (Cointelegraph,
+"""The news corpus: Google News RSS and the crypto wire feeds (Cointelegraph,
 Decrypt, The Block), fetched live and deduplicated on the normalised
-headline. Alpha Vantage, yfinance news and SEC EDGAR are left out (no key,
-and coins only), so there is no numeric sentiment.
+headline. There is no numeric sentiment.
 """
 from .cache import *  # noqa: F401,F403
 from .sources import *  # noqa: F401,F403

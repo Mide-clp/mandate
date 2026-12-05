@@ -1,11 +1,8 @@
-"""Carried from crypto-research-harness worker/worker/facts/pack.py.
-
-The fact pack: everything a thesis may cite, computed in code, every field
+"""The fact pack: everything a thesis may cite, computed in code, every field
 with a value, a source and an as_of, missing data recorded with a reason.
 
-What changed: coins only, and nothing is held, so there is no position, log
-or portfolio. The CoinMarketCap block is gone; CoinGecko's community and
-developer data stay in the market block and, for a Solana token, an onchain
+Coins only, and nothing is held, so there is no position, log or
+portfolio. CoinGecko's community and developer data are in the market block and, for a Solana token, an onchain
 block adds its holders, top 10 share and pools (CoinGecko onchain), and a
 social block reads the core's stored daily Telegram and Discord readings
 (Reddit is not read: it needs credentials Mandate does not have). The
@@ -166,7 +163,7 @@ def _crypto_market_facts(ticker: str, ctx: dict, failures: list) -> dict:
                                 response_hash=cg_hash("coingecko", coin_id),
                                 json_path=field if field.startswith(("community_data", "developer_data", "name", "watchlist", "sentiment"))
                                 else "market_data." + field)
-        # CoinGecko's profile, in the place the CoinMarketCap block held:
+        # CoinGecko's profile:
         # categories, a short description, the rank and the main links.
         h = cg_hash("coingecko", coin_id)
         cats = [c for c in (coin.get("categories") or []) if c][:8]

@@ -1,22 +1,17 @@
-"""Carried from crypto-research-harness worker/worker/facts/registry.py.
-
-The metric registry: the closed set of metrics a thesis condition may name,
+"""The metric registry: the closed set of metrics a thesis condition may name,
 each a pure fetch plus arithmetic that never raises and never invents a
 value. Every metric obeys the same contract:
     fn(ticker, params, ctx) -> (value | None, source_or_reason)
 
-What changed: crypto only (the equity, FX and theme metrics are left out).
-CoinGecko replaces CoinMarketCap: the spot price, dominance, the 90 day
-change and the 7 against 30 day volume pace now come from CoinGecko's coin
-record, its daily chart and /global; the CoinMarketCap-only metrics
-(unlocked supply, CoinMarketCap's fear and greed, category change) are gone.
-New: social activity from Mandate's own daily Telegram and Discord readings
+Crypto only. The spot price, dominance, the 90 day change and the 7
+against 30 day volume pace come from CoinGecko's coin record, its daily
+chart and /global. Social activity from Mandate's own daily Telegram and Discord readings
 (usable in a condition once 5 days are stored; CoinGecko's community data
 is empty for these coins, so its Telegram count is retired) and, for a
 Solana token, its onchain holders, top 10 share, pool money and pool trading. The developer
-metrics read GitHub through the repository CoinGecko lists. The news
-sentiment metrics are left out: their only free source was a model call,
-and the fact pack makes none.
+metrics read GitHub through the repository CoinGecko lists. There are no news
+sentiment metrics: their only free source is a model call, and the fact
+pack makes none.
 """
 from .cache import *  # noqa: F401,F403
 from .sources import *  # noqa: F401,F403

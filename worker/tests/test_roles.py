@@ -258,8 +258,8 @@ def test_reviewer_on_the_native_loop_with_fake_gemini(settings, tmp_path, monkey
 
 def test_session_stopped_early_fails_cleanly_through_the_platform(settings, tmp_path):
     """A RoleReport or ChallengerReport session that stops before its answer
-    goes through the platform's partial_report, which reads harness names off
-    the schema module. They must resolve; Mandate's roles get no partial form."""
+    goes through the platform's partial_report, which reads fixed report names
+    off the schema module. They must resolve; Mandate's roles get no partial form."""
     from longtail_worker import host as platform_host
     from longtail_worker.loops.finalize import partial_report
     from mandate_worker.host import make_host

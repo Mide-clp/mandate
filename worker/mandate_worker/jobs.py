@@ -1,6 +1,6 @@
 """Which AI does each job, and its caps (FEATURES F28).
 
-The policy keeps the harness's shape, `{job: [{provider, model, tier}]}`
+The policy's shape is `{job: [{provider, model, tier}]}`
 plus a `caps` block, so another provider can be added later by adding a
 row (and its key). Today the rows are Gemini's: the worker runs every role
 on longtail_worker's native tool loop, which serves Google (and DeepSeek)

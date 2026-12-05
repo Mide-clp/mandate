@@ -1,12 +1,12 @@
 """The investigation team (FEATURES F19): the market and token analysts
 together, then the challenger over their claims, then the memo writer.
 
-Kept from the harness's run_bundle and synthesize: the order of work
+The order of work
 (analysts with asyncio.gather, then the challenger with the collected
 claims in its brief, then one memo with one retry), the resume rule (a
 session that finished is reused, never run or paid for again), the rule
 that an attack naming an unknown claim is dropped, and the haircut.
-Restated for two analysts: one may fail and the memo names the gap; both
+With two analysts, one may fail and the memo names the gap; both
 failing ends the investigation as failed.
 
 Many teams: the claim reply names a team_id; every write for the run goes

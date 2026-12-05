@@ -1,5 +1,4 @@
-"""Carried from crypto-research-harness worker/worker/facts/identity.py.
-Is the CoinGecko id on file plausibly the coin this symbol means? (A coin
+"""Is the CoinGecko id on file plausibly the coin this symbol means? (A coin
 at rank 70 and a token literally named the same at rank 5168 share a
 symbol.) A warning, never an automatic switch. CoinGecko's search is read
 through the core, on the notes' daily ceiling.
@@ -53,7 +52,7 @@ def check_identity(ticker: str, coingecko_id: str, fetch=None) -> dict:
 
 
 def resolve(symbol: str, known: Optional[dict] = None, fetch=None) -> Optional[tuple[str, str]]:
-    """(coingecko_id, canonical symbol) for a coin symbol, the legacy resolve."""
+    """(coingecko_id, canonical symbol) for a coin symbol, the resolve."""
     from .resolver_known import KNOWN
     want = (symbol or "").strip().upper()
     if not want:

@@ -1,13 +1,10 @@
-"""Carried from crypto-research-harness worker/worker/thesis/figures.py.
-
-What a thesis condition compared, in plain words, and whether it could ever
+"""What a thesis condition compared, in plain words, and whether it could ever
 have been a fair test: the monitor writes each condition's reading line and
 the freeze refuses a faulty condition (faults: its words disagree with its
 numbers; loose_reason: a limit so loose it can never break). No model is
 called here.
 
-What changed: the theme bounds are gone (Mandate has no themes); the
-bounded figures are the coin metrics that live between 0 and 100.
+The bounded figures are the coin metrics that live between 0 and 100.
 """
 from __future__ import annotations
 

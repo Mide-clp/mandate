@@ -1,6 +1,5 @@
-"""Carried from crypto-research-harness worker/worker/facts/series.py.
-Wilder's RSI in plain Python. The Yahoo chart history and the yfinance
-switches are left out: Mandate's coins are read from CoinGecko only.
+"""Wilder's RSI in plain Python. Mandate's coins are read from CoinGecko
+only.
 """
 from __future__ import annotations
 

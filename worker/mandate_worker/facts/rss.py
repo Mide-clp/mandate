@@ -1,5 +1,4 @@
-"""Carried from crypto-research-harness worker/worker/facts/rss.py.
-RSS and Atom parsing with the standard library, in place of feedparser.
+"""RSS and Atom parsing with the standard library, in place of feedparser.
 Entries expose the attributes the corpus code reads: title, link, summary,
 source (a dict with a title) and published_parsed (a time.struct_time)."""
 from __future__ import annotations

@@ -1,5 +1,5 @@
 """The core's thesis routes, synchronously, for the engine's code (which
-runs in a thread, as the harness's did): the job's only way to CoinGecko,
+runs in a thread): the job's only way to CoinGecko,
 to the stored fact packs and theses, and to cost rows. Bearer
 MANDATE_INTERNAL_TOKEN, JSON. A test passes an httpx transport.
 """

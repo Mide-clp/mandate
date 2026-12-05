@@ -1,6 +1,4 @@
-"""Carried from crypto-research-harness worker/worker/thesis/monitor.py.
-
-Predicate evaluation and the daily pass over a coin's active thesis, run as
+"""Predicate evaluation and the daily pass over a coin's active thesis, run as
 the worker job kind predicate_check; the core queues one a coin a day.
 
 No AI runs here for a hard predicate. It names a metric from the closed
@@ -23,13 +21,12 @@ The three rules that make this trustworthy, in order of importance:
 A predicate is counted at most once per UTC day, so a second pass on the
 same day re-reads the metric but cannot manufacture a breach.
 
-What changed: there is no database here. The pass reads the active theses
+There is no database here. The pass reads the active theses
 from the core (GET /internal/thesis/active) and posts each thesis's results
 in one call (POST /internal/thesis/theses/{id}/checks), which also writes
 the readings of the note's conditions. A condition's trip streak (its first
-trip and the time of each counted check) is stored on its row, in place of
-the harness's trip events. The locked trade conditions and the evening
-schedule are gone (Mandate holds nothing; the core schedules the pass).
+trip and the time of each counted check) is stored on its row. The core
+schedules the pass.
 """
 import json
 import logging
@@ -755,8 +752,7 @@ def _num_or_none(v):
 def _check_row(thesis: dict, row: dict, trace: dict) -> dict:
     """One evaluation as the core stores it: the state, the streak, the
     reading, a plain line for the note's condition, the trace, and on a
-    breach the permanent breach record. In the harness these were separate
-    writes (state, trip and untrip events, record_breach)."""
+    breach the permanent breach record, all in one row."""
     pid = trace["predicate_id"]
     state = trace["state"]
     stamps = [str(t) for t in (row.get("trip_at") or []) if t]

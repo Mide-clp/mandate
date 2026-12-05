@@ -1,8 +1,6 @@
-"""Carried from crypto-research-harness worker/worker/facts/hash.py.
-The two hashes a fact pack carries.
+"""The two hashes a fact pack carries.
 
-`fact_hash` is the legacy exact hash (thesis_facts._normalise_for_hash and
-fact_hash, unchanged), kept on the thesis row. It moves on every build: the
+`fact_hash` is the exact hash, kept on the thesis row. It moves on every build: the
 pack includes the position, its log, the prior thesis and the spot price.
 
 `trigger_hash` decides whether the world moved enough to re-research. It is

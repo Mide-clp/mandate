@@ -1,9 +1,8 @@
 """The shapes the AI roles return, validated in code (pydantic).
 
-A claim's source is a stored fact: `fact_ids` replace the harness claim's
-source address, snapshot, excerpt and fetch time, because the fact already
-holds the endpoint, the fetch time and the saved answer. `kind` replaces
-the research score component. Over-long text is trimmed, never refused: a
+A claim's source is a stored fact: `fact_ids` name it, because the fact
+already holds the endpoint, the fetch time and the saved answer. `kind` is
+the claim's score component. Over-long text is trimmed, never refused: a
 few characters over is not worth a lost session."""
 from __future__ import annotations
 

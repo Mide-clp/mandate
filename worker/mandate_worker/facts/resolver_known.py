@@ -1,5 +1,4 @@
-"""Carried from crypto-research-harness worker/worker/facts/resolver_known.py.
-The legacy coin_resolver correction list; the Go prices package keeps the
+"""The coin resolver's correction list; the Go prices package keeps the
 same table (prices.KnownCoins)."""
 KNOWN: dict[str, str] = {
     "ARB": "arbitrum", "SOL": "solana", "SUI": "sui", "ZEC": "zcash", "OP": "optimism",
