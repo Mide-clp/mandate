@@ -177,3 +177,25 @@ func TestNotesTokensComeFirst(t *testing.T) {
 		t.Fatal("the run starts from 13:00 UTC; the clock says 12:00")
 	}
 }
+
+// A first start before the watch set exists collects nothing and leaves
+// the day open, so the next pass collects once there is a list.
+func TestRunDay_emptyListKeepsDayOpen(t *testing.T) {
+	pool := freshPool(t)
+	ctx := context.Background()
+	var logs bytes.Buffer
+	c := newCollector(pool, recorded(t), &logs)
+	listed := c.Listed
+	c.Listed = nil
+	s, err := c.RunDay(ctx)
+	if err != nil || s.Skipped == "" || s.Calls != 0 {
+		t.Fatalf("%+v %v", s, err)
+	}
+	if done, err := c.Done(ctx); err != nil || done {
+		t.Fatalf("day closed with nothing collected: %v %v", done, err)
+	}
+	c.Listed = listed
+	if s, err := c.RunDay(ctx); err != nil || s.Tokens != 3 || s.Calls != 5 {
+		t.Fatalf("second pass %+v %v", s, err)
+	}
+}

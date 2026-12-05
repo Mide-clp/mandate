@@ -152,6 +152,16 @@ func (c *Collector) RunDay(ctx context.Context) (Summary, error) {
 		r.budget = DefaultBudget
 	}
 	toks, err := r.tokens(ctx)
+	if err == nil && len(toks) == 0 {
+		// Nothing to collect yet (a first start, before the watch set is
+		// frozen): the day stays open, so the next pass collects once
+		// there is a list, with no restart.
+		if _, err := c.Pool.Exec(ctx, `delete from mandate.collect_run where day = $1 and finished_at is null`, day); err != nil {
+			return s, err
+		}
+		s.Skipped = "nothing to collect yet"
+		return s, nil
+	}
 	if err == nil {
 		err = r.collect(ctx, toks)
 	}
