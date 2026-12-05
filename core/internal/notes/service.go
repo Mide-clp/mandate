@@ -34,7 +34,7 @@ type Market interface {
 	SimplePrice(ctx context.Context, ids []string, subject map[string]string, labels map[string]string) (map[string]cg.Draft, error)
 }
 
-// Mints that are listed and never judged.
+// WSOL is SOL's address: native and wrapped SOL are one holding under it.
 const WSOL = "So11111111111111111111111111111111111111112"
 
 // ErrDayLimit marks a note not started because a day's limit is reached
@@ -163,7 +163,7 @@ func (s *Service) ReadWallet(ctx context.Context, address string) ([]Holding, er
 
 func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([]Holding, error) {
 	wh := WalletHash(address)
-	if _, at, hs, _, err := s.DB.Holdings(ctx, wh); !fresh && err == nil && at != nil && s.now().Sub(*at) < CacheFor {
+	if _, at, hs, _, err := s.DB.Holdings(ctx, wh); !fresh && err == nil && at != nil && s.now().Sub(*at) < CacheFor && !Outdated(hs) {
 		s.BringHoldings(ctx, hs)
 		return hs, nil
 	}
@@ -282,6 +282,17 @@ func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([
 	}
 	s.BringHoldings(ctx, out)
 	return out, nil
+}
+
+// Outdated says whether a stored read was judged by rules since changed
+// (SOL shown and not researched), so the wallet is read again.
+func Outdated(hs []Holding) bool {
+	for _, h := range hs {
+		if h.Rule == holdingrules.WSOL {
+			return true
+		}
+	}
+	return false
 }
 
 // BringHoldings sends a wallet's researched holdings (those that pass the

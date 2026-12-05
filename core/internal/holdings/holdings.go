@@ -140,7 +140,8 @@ type Page struct {
 	ReadAt   *time.Time `json:"read_at"`
 	// CheckedAt is the newest daily reading among the shown notes.
 	CheckedAt *time.Time `json:"checked_at"`
-	// TotalUSD is the value of the largest TotalOf holdings (at most 12).
+	// TotalUSD is the value of every coin in the wallet with a price,
+	// TotalOf of them: researched, shown or left out.
 	TotalUSD *float64 `json:"total_usd"`
 	TotalOf  int      `json:"total_of"`
 	// Count is how many holdings CoinGecko could price; Shown how many
@@ -166,12 +167,17 @@ type Page struct {
 
 // Left is a coin the holdings rules leave out of research.
 type Left struct {
-	Mint      string   `json:"mint"`
-	Symbol    string   `json:"symbol"`
-	ValueUSD  *float64 `json:"value_usd"`
-	Rule      string   `json:"rule"` // value, market, delisted or cap
-	Detail    string   `json:"detail"`
-	Anyway    bool     `json:"anyway"` // can be researched anyway
+	Mint     string   `json:"mint"`
+	Symbol   string   `json:"symbol"`
+	Name     string   `json:"name,omitempty"`
+	ValueUSD *float64 `json:"value_usd"`
+	Share    *float64 `json:"share"` // of the wallet's value, every priced coin counted
+	Rule     string   `json:"rule"`  // value, market, delisted or cap
+	Detail   string   `json:"detail"`
+	// Anyway: a signed-in person can have it researched anyway
+	// (POST /api/coin/{mint}/note?anyway=1): worth the least value held or
+	// more, and left out for its market or for being past the largest.
+	Anyway    bool     `json:"anyway"`
 	Trades24h *int     `json:"trades_24h,omitempty"`
 	PoolUSD   *float64 `json:"pool_usd,omitempty"`
 }
@@ -269,21 +275,50 @@ func (s *Service) Build(ctx context.Context, address string, owner bool, since *
 	return s.fill(ctx, p, address, hs, at, more, since)
 }
 
+// hasNote says whether a coin has a note, or one being written.
+func (s *Service) hasNote(ctx context.Context, mint string) bool {
+	if _, err := s.Notes.DB.Writing(ctx, mint); err == nil {
+		return true
+	}
+	_, err := s.Notes.DB.Latest(ctx, mint)
+	return err == nil
+}
+
 // fill builds the page's rows and headline from a holdings read.
 func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.Holding, at *time.Time, more int, since *time.Time) (Page, error) {
 	p.ReadAt = at
 	var kept []notes.Holding
 	vs := make([]holdingrules.Verdict, 0, len(hs))
-	for _, h := range hs {
+	for i, h := range hs {
 		v := holdingrules.Verdict{Code: h.Rule, Reason: h.WhyNot}
+		// a left-out coin someone had researched anyway (it has a note, or
+		// one is being written) is a researched row from then on
+		if p.Rules.AnywayFor(v, h.ValueUSD) && s.hasNote(ctx, h.Mint) {
+			v = holdingrules.Verdict{}
+			h.Judged, h.Rule, h.WhyNot = true, "", ""
+			hs[i] = h
+		}
 		vs = append(vs, v)
 		if v.Shown() {
 			kept = append(kept, h)
 			continue
 		}
-		p.LeftOut = append(p.LeftOut, Left{Mint: h.Mint, Symbol: h.Symbol, ValueUSD: h.ValueUSD, Rule: h.Rule, Detail: h.WhyNot,
-			Anyway: v.Anyway(), Trades24h: h.Trades24h, PoolUSD: h.PoolUSD})
+		p.LeftOut = append(p.LeftOut, Left{Mint: h.Mint, Symbol: h.Symbol, Name: h.Name, ValueUSD: h.ValueUSD, Rule: h.Rule, Detail: h.WhyNot,
+			Anyway: p.Rules.AnywayFor(v, h.ValueUSD), Trades24h: h.Trades24h, PoolUSD: h.PoolUSD})
 	}
+	// the left out, largest first: those worth the least value held or
+	// more come before the small ones, a coin with no price last
+	sort.SliceStable(p.LeftOut, func(i, j int) bool {
+		a, b := p.LeftOut[i].ValueUSD, p.LeftOut[j].ValueUSD
+		switch {
+		case a == nil || b == nil:
+			return a != nil
+		}
+		return *a > *b
+	})
+	// The wallet's value, and each row's share of it, cover every coin
+	// with a price: researched, shown or left out.
+	all := hs
 	if len(hs) > 0 {
 		p.Counts = holdingrules.Count(vs)
 		p.Skipped = p.Rules.Line(p.Counts)
@@ -296,13 +331,21 @@ func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.H
 	}
 	p.Shown, p.Capped = len(shown), p.Count > len(shown) && p.Cap == VisitorCap
 	var total float64
-	for _, h := range hs {
+	priced := 0
+	for _, h := range all {
 		if h.ValueUSD != nil {
 			total += *h.ValueUSD
+			priced++
 		}
 	}
 	if total > 0 {
-		p.TotalUSD, p.TotalOf = &total, len(hs)
+		p.TotalUSD, p.TotalOf = &total, priced
+		for i := range p.LeftOut {
+			if v := p.LeftOut[i].ValueUSD; v != nil {
+				sh := *v / total
+				p.LeftOut[i].Share = &sh
+			}
+		}
 	}
 	var ready, none, started int
 	var startErr error
@@ -493,7 +536,7 @@ func (s *Service) readStored(ctx context.Context, address string) ([]notes.Holdi
 	if err != nil {
 		return nil, nil, 0, err
 	}
-	if at != nil && s.now().Sub(*at) < notes.CacheFor {
+	if at != nil && s.now().Sub(*at) < notes.CacheFor && !notes.Outdated(hs) {
 		return hs, at, more, nil
 	}
 	if s.Connected != nil && !s.Connected() {

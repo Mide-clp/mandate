@@ -10,7 +10,9 @@ import (
 
 	"github.com/mide-clp/longtail-platform/go/clients"
 
+	"github.com/mide-clp/mandate/internal/holdingrules"
 	"github.com/mide-clp/mandate/internal/notes"
+	"github.com/mide-clp/mandate/internal/research"
 )
 
 // StartLine is the one line when a note cannot start for a reason other
@@ -28,7 +30,13 @@ type Starter struct {
 	// StartNote queues the coin's note; an error wrapping ErrDayLimit is a
 	// day's limit. Nil: notes cannot start.
 	StartNote func(ctx context.Context, t notes.Token) error
+	// Signed is the wallet signed in on the request, or "". Nil: nobody
+	// is signed in, and no coin is researched anyway.
+	Signed func(r *http.Request) string
 }
+
+// AnywayLine is the line when "research it anyway" is asked signed out.
+const AnywayLine = "Sign in with a wallet to have this coin researched anyway."
 
 // Start starts a coin's note for anyone, inside the backend's limits, and
 // returns the coin as it now stands. A coin that has a note, or is being
@@ -36,8 +44,21 @@ type Starter struct {
 // found, not on Solana) is returned with that state. When a note cannot
 // start, the state is limit (with its line) or thin, never none.
 func (s *Starter) Start(ctx context.Context, q string) (Coin, error) {
+	return s.start(ctx, q, false)
+}
+
+// StartAnyway is Start for a signed-in person who asks for a coin the
+// rules leave out for its market: the note starts all the same, inside
+// the same limits, and the coin goes to the research engine. A coin
+// CoinGecko does not list has nothing to read and stays as it is.
+func (s *Starter) StartAnyway(ctx context.Context, q string) (Coin, error) {
+	return s.start(ctx, q, true)
+}
+
+func (s *Starter) start(ctx context.Context, q string, anyway bool) (Coin, error) {
 	c, err := s.Desk.Coin(ctx, q)
-	if err != nil || c.State != StateNone {
+	anyway = anyway && c.State == StateDead && c.Rule == holdingrules.NoMarket && c.Mint != ""
+	if err != nil || (c.State != StateNone && !anyway) {
 		return c, err
 	}
 	if s.StartNote == nil {
@@ -52,11 +73,14 @@ func (s *Starter) Start(ctx context.Context, q string) (Coin, error) {
 		}
 		return c, nil
 	}
+	if anyway && s.Desk.Research != nil {
+		s.Desk.Research.Bring(ctx, c.Mint, c.Symbol, research.ViaCoin)
+	}
 	after, err := s.Desk.Coin(ctx, q)
 	if err != nil {
 		return c, err
 	}
-	if after.State == StateNone { // queued and already turned away
+	if after.State == StateNone || (anyway && after.State == StateDead) { // queued and already turned away
 		after.State, after.Line = StateLimit, StartLine
 	}
 	return after, nil
@@ -83,7 +107,15 @@ func (s *Starter) WithStart(h http.Handler) http.Handler {
 			writeStart(w, http.StatusNotFound, map[string]string{"error": "not_found", "sentence": "There is nothing here."})
 			return
 		}
-		c, err := s.Start(r.Context(), q)
+		start := s.Start
+		if r.URL.Query().Get("anyway") != "" {
+			if s.Signed == nil || s.Signed(r) == "" {
+				writeStart(w, http.StatusUnauthorized, map[string]string{"error": "sign_in", "sentence": AnywayLine})
+				return
+			}
+			start = s.StartAnyway
+		}
+		c, err := start(r.Context(), q)
 		if err != nil {
 			log.Printf("desk: start: %s", clients.RedactText(err.Error()))
 			writeStart(w, http.StatusInternalServerError, map[string]string{"error": "internal", "sentence": "Mandate could not start the note just now. Try again in a minute."})

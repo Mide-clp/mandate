@@ -125,7 +125,7 @@ func TestNoteEndToEnd(t *testing.T) {
 	if err != nil || len(wo.Rows) != 4 || wo.Wallet != "WaLL…AAAA" {
 		t.Fatalf("%+v %v", wo, err)
 	}
-	if wo.Rows[0].Symbol != "AAA" || wo.Rows[1].Symbol != "SOL" || wo.Rows[1].Judged || wo.Rows[2].Symbol != "USDC" || wo.Rows[2].Judged {
+	if wo.Rows[0].Symbol != "AAA" || wo.Rows[1].Symbol != "SOL" || !wo.Rows[1].Judged || wo.Rows[2].Symbol != "USDC" || wo.Rows[2].Judged {
 		t.Fatalf("order or judging: %+v", wo.Rows)
 	}
 	if wo.Rows[0].State != "writing" || wo.Rows[3].State != "writing" {
@@ -137,8 +137,8 @@ func TestNoteEndToEnd(t *testing.T) {
 	}
 	var n int
 	_ = s.DB.Pool.QueryRow(ctx, `select count(*) from mandate.analyst_note`).Scan(&n)
-	if n != 2 {
-		t.Fatalf("%d notes, want 2", n)
+	if n != 3 { // AAA, SOL and BBB
+		t.Fatalf("%d notes, want 3", n)
 	}
 
 	// the worker's side, through the routes

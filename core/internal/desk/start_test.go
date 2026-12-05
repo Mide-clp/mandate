@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mide-clp/mandate/internal/holdingrules"
 	"github.com/mide-clp/mandate/internal/notes"
 )
 
@@ -75,4 +76,61 @@ func TestStartNote(t *testing.T) {
 		t.Fatalf("get: %v %v", resp, err)
 	}
 	resp.Body.Close()
+}
+
+// "Research it anyway": a signed-in person starts the note on a coin the
+// market rule leaves out; signed out it is refused; a coin that is no
+// longer listed stays as it is.
+func TestStartAnyway(t *testing.T) {
+	pool := testPool(t)
+	s := service(pool, time.Now())
+	three, small := 3, 2100.0
+	s.Market = func(ctx context.Context, mint string) (holdingrules.Coin, bool) {
+		if mint == mintB {
+			return holdingrules.Coin{Mint: mint}, true // not listed
+		}
+		return holdingrules.Coin{Mint: mint, Listed: true, Trades24h: &three, PoolUSD: &small}, true
+	}
+	var started []string
+	st := &Starter{Desk: s, Signed: func(r *http.Request) string { return r.Header.Get("X-Test-Wallet") }}
+	st.StartNote = func(ctx context.Context, tk notes.Token) error {
+		started = append(started, tk.Mint)
+		_, err := pool.Exec(ctx, `insert into mandate.analyst_note (mint, symbol, status, created_at) values ($1, 'AAA', 'writing', now())`, tk.Mint)
+		return err
+	}
+	srv := httptest.NewServer(st.WithStart(s.Handler()))
+	defer srv.Close()
+	post := func(path, wallet string) (int, Coin) {
+		req, _ := http.NewRequest("POST", srv.URL+path, nil)
+		req.Header.Set("X-Test-Wallet", wallet)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		var c Coin
+		_ = json.NewDecoder(resp.Body).Decode(&c)
+		return resp.StatusCode, c
+	}
+	// without "anyway" the coin stays left out
+	if code, c := post("/api/coin/"+mintA+"/note", "WaLLetA"); code != 200 || c.State != StateDead || len(started) != 0 {
+		t.Fatalf("plain start: %d %s %v", code, c.State, started)
+	}
+	if code, _ := post("/api/coin/"+mintA+"/note?anyway=1", ""); code != 401 || len(started) != 0 {
+		t.Fatalf("signed out: %d %v", code, started)
+	}
+	if code, c := post("/api/coin/"+mintB+"/note?anyway=1", "WaLLetA"); code != 200 || c.State != StateDead || len(started) != 0 {
+		t.Fatalf("not listed: %d %s %v", code, c.State, started)
+	}
+	if code, c := post("/api/coin/"+mintA+"/note?anyway=1", "WaLLetA"); code != 200 || c.State != StateWriting || len(started) != 1 || started[0] != mintA {
+		t.Fatalf("anyway: %d %s %v", code, c.State, started)
+	}
+	// the day's limit says so in one line
+	if _, err := pool.Exec(context.Background(), `delete from mandate.analyst_note`); err != nil {
+		t.Fatal(err)
+	}
+	st.StartNote = func(ctx context.Context, tk notes.Token) error { return ErrDayLimit }
+	if code, c := post("/api/coin/"+mintA+"/note?anyway=1", "WaLLetA"); code != 200 || c.State != StateLimit || c.Line != LimitLine {
+		t.Fatalf("limit: %d %+v", code, c)
+	}
 }

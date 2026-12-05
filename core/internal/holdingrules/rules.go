@@ -1,8 +1,9 @@
 // Package holdingrules decides which of a wallet's coins get research,
 // before any research starts, by fixed rules applied in this order:
 //
-//  1. a stablecoin or wrapped SOL (a fixed list of addresses) is shown and
-//     not researched;
+//  1. a stablecoin (a fixed list of addresses) is shown and not researched;
+//     SOL, native and wrapped counted as one holding, is researched like
+//     any coin and always has a market;
 //  2. a coin CoinGecko onchain does not list is left out;
 //  3. a coin with no live market (fewer than MinTrades24h trades in the last
 //     24 hours, or under MinPoolUSD in its pools) is left out;
@@ -29,7 +30,7 @@ import (
 // Codes: why a coin is not researched. Empty: it is researched.
 const (
 	Stable   = "stablecoin"  // shown, not researched
-	WSOL     = "wrapped_sol" // shown, not researched
+	WSOL     = "wrapped_sol" // no longer given: SOL is researched (kept for reads stored before)
 	Unlisted = "delisted"    // left out
 	NoMarket = "market"      // left out
 	Small    = "value"       // left out; can be researched anyway
@@ -88,8 +89,16 @@ func (v Verdict) Researched() bool { return v.Code == "" }
 // stablecoin or wrapped SOL), not one of the left out.
 func (v Verdict) Shown() bool { return v.Code == "" || v.Code == Stable || v.Code == WSOL }
 
-// Anyway says whether a left-out coin can be researched anyway.
-func (v Verdict) Anyway() bool { return v.Code == Small || v.Code == OverCap }
+// Anyway says whether a left-out coin can be researched anyway, when the
+// wallet holds MinUSD or more of it (AnywayFor): one with no live market,
+// or past the largest. A coin CoinGecko does not list has nothing to read.
+func (v Verdict) Anyway() bool { return v.Code == NoMarket || v.Code == OverCap }
+
+// AnywayFor says whether a left-out coin of this value can be researched
+// anyway by a signed-in person.
+func (r Rules) AnywayFor(v Verdict, valueUSD *float64) bool {
+	return v.Anyway() && valueUSD != nil && *valueUSD >= r.MinUSD
+}
 
 // Market applies the listing and market rules only: the rules for a coin
 // entered on its own. Empty Code: it passes.
@@ -120,18 +129,17 @@ func (r Rules) Market(c Coin) Verdict {
 
 // Classify applies every rule to a wallet's coins, in order, and returns
 // one verdict per coin, in the order given. stable is the fixed list of
-// stablecoin addresses; wsol is wrapped SOL's.
+// stablecoin addresses; wsol is SOL's (native and wrapped, one holding),
+// which skips the listing and market rules.
 func (r Rules) Classify(coins []Coin, stable map[string]bool, wsol string) []Verdict {
 	out := make([]Verdict, len(coins))
 	var keep []int
 	for i, c := range coins {
 		switch {
-		case c.Mint == wsol:
-			out[i] = Verdict{WSOL, "Wrapped SOL"}
 		case stable[c.Mint]:
 			out[i] = Verdict{Stable, "A stablecoin"}
 		default:
-			if v := r.Market(c); !v.Researched() {
+			if v := r.Market(c); !v.Researched() && c.Mint != wsol {
 				out[i] = v
 			} else if c.ValueUSD == nil || *c.ValueUSD < r.MinUSD {
 				out[i] = Verdict{Small, "Worth under " + usd(r.MinUSD)}

@@ -43,14 +43,21 @@ func TestCapAndClauses(t *testing.T) {
 	r.MaxCoins = 2
 	coins := []Coin{live("A", 20), live("B", 900), live("C", 400), live("SOLW", 5)}
 	vs := r.Classify(coins, nil, "SOLW")
-	if vs[0].Code != OverCap || vs[1].Code != "" || vs[2].Code != "" || vs[3].Code != WSOL {
+	// SOL is a coin like any other: here worth under $10, so left out for its value
+	if vs[0].Code != OverCap || vs[1].Code != "" || vs[2].Code != "" || vs[3].Code != Small {
 		t.Fatalf("got %+v", vs)
 	}
-	if !vs[0].Anyway() || vs[3].Anyway() || !vs[3].Shown() {
-		t.Fatal("anyway/shown")
+	v20, v5 := 20.0, 5.0
+	if !r.AnywayFor(vs[0], &v20) || r.AnywayFor(vs[0], &v5) || r.AnywayFor(vs[3], &v20) || r.AnywayFor(Verdict{Code: NoMarket}, nil) || !r.AnywayFor(Verdict{Code: NoMarket}, &v20) {
+		t.Fatal("anyway")
+	}
+	// SOL with no pool figures still has a market, and is researched when large enough
+	sol := Coin{Mint: "SOLW", Listed: true, ValueUSD: f(4000)}
+	if got := r.Classify([]Coin{sol, live("B", 900)}, nil, "SOLW"); got[0].Code != "" || got[1].Code != "" {
+		t.Fatalf("SOL: %+v", got)
 	}
 	got := r.Line(Count(vs))
-	want := "Mandate researches 2 of the 4 coins in this wallet. 1 is shown and not researched: wrapped SOL. 1 is left out: 1 past the 2 largest."
+	want := "Mandate researches 2 of the 4 coins in this wallet. 2 are left out: 1 worth under $10, 1 past the 2 largest."
 	if got != want {
 		t.Errorf("got %s", got)
 	}

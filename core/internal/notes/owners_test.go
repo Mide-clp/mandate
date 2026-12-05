@@ -51,8 +51,8 @@ func TestOwnerPass(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// every wallet holds the same two judged tokens: the notes are the coins', shared
-	if n != 2 || noteCount(t, s) != 2 {
+	// every wallet holds the same three judged coins (SOL among them): the notes are the coins', shared
+	if n != 3 || noteCount(t, s) != 3 {
 		t.Fatalf("started %d, %d notes", n, noteCount(t, s))
 	}
 	if _, err := s.DB.Owner(ctx, WalletHash(ownerOld)); err != ErrNotFound {
