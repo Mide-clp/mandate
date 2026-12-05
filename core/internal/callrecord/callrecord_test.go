@@ -1,0 +1,321 @@
+package callrecord
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mide-clp/longtail-platform/go/clients"
+	"github.com/mide-clp/longtail-platform/go/db"
+	pmig "github.com/mide-clp/longtail-platform/migrations"
+
+	"github.com/mide-clp/mandate/internal/cg"
+	"github.com/mide-clp/mandate/internal/notes"
+	"github.com/mide-clp/mandate/internal/store"
+)
+
+// Synthetic notes and made-up prices only.
+
+func testPool(t *testing.T) *pgxpool.Pool {
+	dsn := os.Getenv("MANDATE_TEST_DSN")
+	if dsn == "" {
+		t.Skip("MANDATE_TEST_DSN not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	if _, err := pool.Exec(ctx, `drop schema if exists mandate cascade`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.MigrateWith(ctx, pool, db.Options{}, pmig.Folder, store.Folder); err != nil {
+		t.Fatal(err)
+	}
+	return pool
+}
+
+const (
+	mintA = "Tok1111111111111111111111111111111111111111"
+	mintB = "Tok2222222222222222222222222222222222222222"
+	mintC = "Tok3333333333333333333333333333333333333333"
+	mintD = "Tok4444444444444444444444444444444444444444"
+)
+
+func f(v float64) *float64 { return &v }
+
+func addNote(t *testing.T, pool *pgxpool.Pool, mint, sym, coinID, said, bench string, tok, bp float64, written time.Time) int64 {
+	t.Helper()
+	call := notes.CanonicalCall{Benchmark: bench, Said: said, Confidence: 60, HorizonDays: 7, BandPoints: 5, TokenPriceUSD: f(tok), BenchPriceUSD: f(bp)}
+	raw, _ := json.Marshal(call)
+	sum := sha256.Sum256([]byte(mint + written.String()))
+	var id int64
+	err := pool.QueryRow(context.Background(), `insert into mandate.analyst_note (mint, symbol, name, coin_id, status, call, sha256, written_at)
+		values ($1, $2, $2, $3, 'ready', $4, $5, $6) returning id`, mint, sym, coinID, raw, hex.EncodeToString(sum[:]), written).Scan(&id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+// fakeCG answers market_chart/range with hourly prices from price(path, t),
+// and stores each answer as the real client does.
+type fakeCG struct {
+	pool  *pgxpool.Pool
+	calls []string
+	price func(path string, at time.Time) float64
+}
+
+func (c *fakeCG) Get(ctx context.Context, endpoint, path string, q url.Values) (cg.Answer, error) {
+	c.calls = append(c.calls, path)
+	from, _ := strconv.ParseInt(q.Get("from"), 10, 64)
+	to, _ := strconv.ParseInt(q.Get("to"), 10, 64)
+	var ps [][2]float64
+	for s := from; s <= to; s += 3600 {
+		at := time.Unix(s, 0).UTC().Add(90 * time.Second) // CoinGecko's hourly points are a little after the hour
+		if p := c.price(path, at); p > 0 {
+			ps = append(ps, [2]float64{float64(at.UnixMilli()), p})
+		}
+	}
+	body, _ := json.Marshal(map[string]any{"prices": ps})
+	sum := sha256.Sum256(body)
+	a := cg.Answer{Endpoint: endpoint, URL: clients.SafeURL(clients.CoinGeckoProRoot + path + "?" + q.Encode()), Status: 200, Body: body,
+		Hash: hex.EncodeToString(sum[:]), FetchedAt: time.Now().UTC()}
+	_, err := c.pool.Exec(ctx, `insert into mandate.response (hash, source, url, endpoint, status, fetched_at, bytes, path, body, recorded)
+		values ($1, 'coingecko', $2, $3, 200, $4, $5, '', $6, false) on conflict (hash) do nothing`, a.Hash, a.URL, endpoint, a.FetchedAt, len(body), body)
+	return a, err
+}
+
+var day5 = time.Date(2026, 12, 5, 9, 12, 0, 0, time.UTC)
+
+func prices(path string, at time.Time) float64 {
+	after := at.After(day5.Add(Horizon - 2*time.Hour))
+	switch {
+	case strings.Contains(path, "/coins/aaa/"): // +10%
+		if after {
+			return 1.10
+		}
+		return 1
+	case strings.Contains(path, "/contract/"+mintB+"/"): // +1%
+		if after {
+			return 2.02
+		}
+		return 2
+	case strings.Contains(path, "/coins/solana/"): // +2%
+		if after {
+			return 102
+		}
+		return 100
+	case strings.Contains(path, "/coins/bitcoin/"): // -3%
+		if after {
+			return 97000
+		}
+		return 100000
+	}
+	return 0 // CoinGecko has no price for anything else
+}
+
+func TestWindowAndNearest(t *testing.T) {
+	from, to := Window(time.Date(2026, 12, 12, 9, 12, 0, 0, time.UTC))
+	if from.Hour() != 8 || to.Hour() != 11 {
+		t.Fatalf("window %s to %s", from, to)
+	}
+	body, _ := json.Marshal(map[string]any{"prices": [][2]float64{
+		{float64(time.Date(2026, 12, 12, 8, 1, 0, 0, time.UTC).UnixMilli()), 1},
+		{float64(time.Date(2026, 12, 12, 9, 1, 0, 0, time.UTC).UnixMilli()), 2},
+		{float64(time.Date(2026, 12, 12, 10, 1, 0, 0, time.UTC).UnixMilli()), 3}}})
+	p, ok := Nearest(cg.Answer{Body: body, Hash: "h"}, time.Date(2026, 12, 12, 9, 12, 0, 0, time.UTC))
+	if !ok || p.USD != 2 || p.JSONPath != "prices[1][1]" {
+		t.Fatalf("nearest: %+v %v", p, ok)
+	}
+	if _, ok := Nearest(cg.Answer{Body: body}, time.Date(2026, 12, 12, 11, 50, 0, 0, time.UTC)); ok {
+		t.Fatal("a price more than 45 minutes away was used")
+	}
+}
+
+func TestGradePass(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	a := addNote(t, pool, mintA, "AAA", "aaa", notes.Ahead, "SOL", 1, 100, day5)                                   // +10% against +2%: ahead, right
+	b := addNote(t, pool, mintB, "BBB", "", notes.Behind, "SOL", 2, 100, day5.Add(18*time.Minute))                 // +1% against +2%: within, wrong
+	s := addNote(t, pool, notes.WSOL, "SOL", "solana", notes.Within, "BTC", 100, 100000, day5.Add(30*time.Minute)) // +2% against -3%: 5 points, within, right
+	c := addNote(t, pool, mintC, "CCC", "ccc", notes.Ahead, "SOL", 1, 100, day5.Add(40*time.Minute))               // no price: waits
+	addNote(t, pool, mintD, "DDD", "ddd", notes.Ahead, "SOL", 1, 100, day5.Add(48*time.Hour))                      // 7 Dec: not due yet
+
+	fake := &fakeCG{pool: pool, price: prices}
+	now := time.Date(2026, 12, 12, 12, 0, 0, 0, time.UTC)
+	g := &Grader{Pool: pool, CG: fake, Now: func() time.Time { return now }}
+	res, err := g.Pass(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Graded != 3 || res.Right != 2 || res.Waiting != 1 {
+		t.Fatalf("pass: %s", res)
+	}
+	// AAA, BBB, CCC, SOL's window (shared by the SOL benchmark and SOL's own note) and BTC's
+	if res.Calls != 5 {
+		t.Fatalf("calls %d: %v", res.Calls, fake.calls)
+	}
+	type row struct {
+		came  string
+		right bool
+		gap   float64
+		hash  string
+		path  string
+	}
+	get := func(id int64) row {
+		var r row
+		if err := pool.QueryRow(ctx, `select came, is_right, gap_points::float8, token_response_hash, token_json_path from mandate.analyst_grade where note_id = $1`, id).
+			Scan(&r.came, &r.right, &r.gap, &r.hash, &r.path); err != nil {
+			t.Fatalf("note %d: %v", id, err)
+		}
+		return r
+	}
+	if r := get(a); r.came != notes.Ahead || !r.right || r.gap != 8 || r.hash == "" || r.path == "" {
+		t.Fatalf("AAA: %+v", r)
+	}
+	if r := get(b); r.came != notes.Within || r.right || r.gap != -1 {
+		t.Fatalf("BBB: %+v", r)
+	}
+	if r := get(s); r.came != notes.Within || !r.right || r.gap != 5 {
+		t.Fatalf("SOL: %+v", r)
+	}
+	var why string
+	if err := pool.QueryRow(ctx, `select why from mandate.analyst_grade_try where note_id = $1`, c).Scan(&why); err != nil || !strings.Contains(why, "no price") {
+		t.Fatalf("CCC try: %q %v", why, err)
+	}
+
+	// A second pass changes nothing and makes no call; CCC waits RetryEvery.
+	fake.calls = nil
+	res, err = g.Pass(ctx)
+	if err != nil || res.Graded != 0 || res.Calls != 0 || len(fake.calls) != 0 {
+		t.Fatalf("second pass: %s %v %v", res, err, fake.calls)
+	}
+	// A stored result never changes.
+	if _, err := pool.Exec(ctx, `update mandate.analyst_grade set is_right = not is_right where note_id = $1`, a); err == nil {
+		t.Fatal("a stored result was changed")
+	}
+	// Later, CCC is tried again (one call, its token's window is not stored).
+	now = now.Add(RetryEvery + time.Minute)
+	res, err = g.Pass(ctx)
+	if err != nil || res.Graded != 0 || res.Waiting != 1 || res.Calls != 1 {
+		t.Fatalf("retry: %s %v", res, err)
+	}
+
+	// No key: nothing is tried.
+	g.Live = func() bool { return false }
+	if res, _ := g.Pass(ctx); res.Off == "" {
+		t.Fatal("graded without a key")
+	}
+
+	// The Record.
+	rec := &Record{Pool: pool, Now: func() time.Time { return now }}
+	out, err := rec.Build(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cn := out.Counts
+	if cn.Notes != 5 || cn.Graded != 3 || cn.Right != 2 || cn.Wrong != 1 {
+		t.Fatalf("counts %+v", cn)
+	}
+	if out.RecordingSince == nil || !out.RecordingSince.Equal(day5) {
+		t.Fatalf("since %v", out.RecordingSince)
+	}
+	if out.RateState != "counts" || out.Rate.Value != nil || out.Rate.N != 3 {
+		t.Fatalf("rate %+v", out.Rate)
+	}
+	if out.Sentence != "3 of Mandate's calls are a week old, and 2 of them were right." {
+		t.Fatalf("sentence %q", out.Sentence)
+	}
+	if !strings.Contains(out.Sub, "The next calls are checked on 14 Dec.") {
+		t.Fatalf("sub %q", out.Sub)
+	}
+	if !strings.Contains(out.ThirtyDays, "4 January 2027") {
+		t.Fatalf("30 days %q", out.ThirtyDays)
+	}
+	if out.Filters["all"] != 5 || out.Filters["right"] != 2 || out.Filters["wrong"] != 1 || out.Filters["broken"] != 0 {
+		t.Fatalf("filters %v", out.Filters)
+	}
+	if out.Notes[0].Coin.Symbol != "DDD" || out.Notes[0].CheckOn != "2026-12-14" || out.Notes[0].Result != nil {
+		t.Fatalf("newest first: %+v", out.Notes[0])
+	}
+	for _, x := range out.Notes {
+		if x.Coin.Symbol == "AAA" && (x.Result == nil || x.Result.Words != "8.0 points ahead of SOL" || x.Fp.State != FPWaiting) {
+			t.Fatalf("AAA row %+v %+v", x, x.Result)
+		}
+		if x.Coin.Symbol == "CCC" && x.Waiting == "" {
+			t.Fatal("CCC does not say it is waiting")
+		}
+	}
+	wrong, _ := rec.Build(ctx, "wrong")
+	if len(wrong.Notes) != 1 || wrong.Notes[0].Coin.Symbol != "BBB" {
+		t.Fatalf("wrong filter: %+v", wrong.Notes)
+	}
+
+	// The route and a stored answer behind a price.
+	srv := httptest.NewServer(rec.Handler())
+	defer srv.Close()
+	resp, err := http.Get(srv.URL + "/api/record/responses/" + get(a).hash)
+	if err != nil || resp.StatusCode != 200 {
+		t.Fatalf("answer: %v %v", resp, err)
+	}
+	resp.Body.Close()
+	resp, _ = http.Get(srv.URL + "/api/record?f=right")
+	var got Out
+	_ = json.NewDecoder(resp.Body).Decode(&got)
+	resp.Body.Close()
+	if got.Filter != "right" || len(got.Notes) != 2 {
+		t.Fatalf("route: %s %d", got.Filter, len(got.Notes))
+	}
+}
+
+func TestRecordEmptyAndRate(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	first := time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
+	rec := &Record{Pool: pool, Now: func() time.Time { return first.Add(-time.Hour) }, FirstBatch: func() time.Time { return first }}
+	out, err := rec.Build(ctx, "all")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.RecordingSince != nil || out.Sentence != "Mandate has not written a note yet." || !strings.Contains(out.Sub, "09:00 UTC on 5 Dec 2026") || out.RateState != "none" {
+		t.Fatalf("empty: %+v", out)
+	}
+	// 30 graded, 18 right: a rate with its range.
+	for i := 0; i < 30; i++ {
+		id := addNote(t, pool, fmt.Sprintf("Mint%039d", i), "T", "", notes.Ahead, "SOL", 1, 100, first.Add(time.Duration(i)*time.Minute))
+		var hash string
+		body := []byte(fmt.Sprintf(`{"prices":[[0,%d]]}`, i))
+		sum := sha256.Sum256(body)
+		hash = hex.EncodeToString(sum[:])
+		if _, err := pool.Exec(ctx, `insert into mandate.response (hash, source, url, endpoint, status, fetched_at, bytes, path, body, recorded)
+			values ($1, 'coingecko', 'u', 'e', 200, now(), 1, '', $2, false)`, hash, body); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, `insert into mandate.analyst_grade (note_id, target_at, benchmark, said, came, is_right, gap_points, token_start_usd, bench_start_usd,
+			token_usd, token_at, token_response_hash, token_json_path, bench_usd, bench_at, bench_response_hash, bench_json_path)
+			values ($1, now(), 'SOL', 'ahead', 'ahead', $2, 6, 1, 100, 1.1, now(), $3, 'prices[0][1]', 104, now(), $3, 'prices[0][1]')`, id, i < 18, hash); err != nil {
+			t.Fatal(err)
+		}
+	}
+	rec.Now = func() time.Time { return first.AddDate(0, 0, 8) }
+	out, err = rec.Build(ctx, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.RateState != "rate" || out.Rate.Value == nil || out.Sentence != "Mandate was right on 18 of its 30 calls that are a week old." || !strings.Contains(out.Sub, "That is 60%, and the true rate is likely between") {
+		t.Fatalf("rate: %q %q %+v", out.Sentence, out.Sub, out.Rate)
+	}
+}

@@ -176,6 +176,10 @@ func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service, b *
 			}
 		}
 	})
+	// the 7-day results (PLAN-v3 M1), through the notes' CoinGecko client
+	if c, ok := b.Freezer.CG.(*cg.Client); ok && c != nil {
+		gradeLoop(ctx, pool, noteGrader(pool, c))
+	}
 	fl := &fingerprint.Loop{Pool: pool, On: func() bool { return strings.EqualFold(env("FINGERPRINT", "off"), "on") },
 		Sender: fingerprintSender, Cluster: env("FINGERPRINT_CLUSTER", fingerprint.Mainnet), MaxPerPass: 12}
 	loops.Go(ctx, "fingerprint", func(ctx context.Context) {

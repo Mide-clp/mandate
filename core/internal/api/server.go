@@ -106,8 +106,13 @@ type Server struct {
 	// WatchsetHandler serves GET /api/watchset (internal/watchset), the
 	// public list notes are written on; nil serves none.
 	WatchsetHandler http.Handler
-	CheckupFair     CheckupFair
-	RequesterKey    func() []byte
+	// PublicRecord serves the Record of Mandate's own notes, GET
+	// /api/record and /api/record/responses/{hash} (internal/callrecord),
+	// public and read-only; nil serves none. A team's track record keeps
+	// its own address, /api/t/{team}/record.
+	PublicRecord http.Handler
+	CheckupFair  CheckupFair
+	RequesterKey func() []byte
 	// Resolve serves GET /api/resolve?q= (internal/resolve), public with
 	// its own fair use; nil serves none.
 	Resolve http.Handler
@@ -384,6 +389,10 @@ func (s *Server) Handler() http.Handler {
 	}
 	if s.Wallets != nil {
 		top.Handle("/api/wallets/", s.Wallets)
+	}
+	if s.PublicRecord != nil {
+		top.Handle("/api/record", s.PublicRecord)
+		top.Handle("/api/record/responses/", s.PublicRecord)
 	}
 	top.Handle("/", teamScoped(s.Guard.Middleware(mux)))
 	return top

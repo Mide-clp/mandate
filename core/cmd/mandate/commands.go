@@ -28,9 +28,11 @@ import (
 //	mandate notes batch --day N    run day N's batch now (1 to 3); never a batch that has run
 //	         [--again]             re-ask a day that ran, for coins without a note from the last 24 hours
 //	mandate notes daily            read today every condition not yet read today (M5)
+//	mandate notes grade            store the 7-day result of every note that is due (M1); never changes a stored one
 const usage = `mandate watchset freeze | preview | show
 mandate notes batch --day N [--again]
-mandate notes daily`
+mandate notes daily
+mandate notes grade`
 
 // command runs one command and returns the exit code.
 func command(ctx context.Context, pool *pgxpool.Pool, st *store.Store, args []string, out io.Writer) int {
@@ -88,6 +90,13 @@ func command(ctx context.Context, pool *pgxpool.Pool, st *store.Store, args []st
 			return fail(err)
 		}
 		fmt.Fprintln(out, res.Sentence())
+		return 0
+	case "notes grade":
+		res, err := noteGrader(pool, cgc).Pass(ctx)
+		if err != nil {
+			return fail(err)
+		}
+		fmt.Fprintf(out, "7-day results: %s.\n", res)
 		return 0
 	case "notes daily":
 		res, err := svc.DailyCheck(ctx, notesCallsLeft(pool))

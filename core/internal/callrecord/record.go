@@ -1,0 +1,446 @@
+package callrecord
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"math"
+	"sort"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mide-clp/longtail-platform/go/rate"
+
+	"github.com/mide-clp/mandate/internal/coinpage"
+	"github.com/mide-clp/mandate/internal/notes"
+)
+
+// Filters of the notes list.
+const (
+	FilterAll    = "all"
+	FilterRight  = "right"
+	FilterWrong  = "wrong"
+	FilterBroken = "broken"
+)
+
+// Fingerprint states, as the coin page has them.
+const (
+	FPOnSolana = coinpage.FPOnSolana
+	FPWaiting  = coinpage.FPWaiting
+	FPNone     = coinpage.FPNone
+)
+
+// Counts are the Record's counts, each worked out from the rows.
+type Counts struct {
+	Notes          int `json:"notes"`
+	Conditions     int `json:"conditions"`       // under the daily check
+	BrokenThisWeek int `json:"broken_this_week"` // conditions that broke in the last 7 days and are still broken
+	Graded         int `json:"graded"`           // calls with a 7-day result
+	Right          int `json:"right"`
+	Wrong          int `json:"wrong"`
+}
+
+// DayCount is the notes written on one UTC day.
+type DayCount struct {
+	Day   string `json:"day"` // 2026-12-05
+	Notes int    `json:"notes"`
+}
+
+// CallRow is a note's call.
+type CallRow struct {
+	Benchmark  string `json:"benchmark"`
+	Said       string `json:"said"`
+	SaidWords  string `json:"said_words"`
+	Confidence int    `json:"confidence"`
+}
+
+// CondSummary is where a note's conditions stand at their last check.
+type CondSummary struct {
+	Total     int        `json:"total"`
+	Within    int        `json:"within"`
+	Close     int        `json:"close"`
+	Broken    int        `json:"broken"`
+	Unknown   int        `json:"unknown"`
+	LastBroke *time.Time `json:"last_broke_at"`
+}
+
+// PriceOut is one price behind a result, with the stored answer it came
+// from.
+type PriceOut struct {
+	USD          float64   `json:"usd"`
+	At           time.Time `json:"at"`
+	StartUSD     float64   `json:"start_usd"`
+	ResponseHash string    `json:"response_hash"`
+	JSONPath     string    `json:"json_path"`
+}
+
+// Result7 is a call's 7-day result.
+type Result7 struct {
+	Right     bool      `json:"right"`
+	Came      string    `json:"came"` // ahead, behind or within
+	GapPoints float64   `json:"gap_points"`
+	Words     string    `json:"words"` // "6.2 points ahead of SOL"
+	TargetAt  time.Time `json:"target_at"`
+	GradedAt  time.Time `json:"graded_at"`
+	Token     PriceOut  `json:"token"`
+	Bench     PriceOut  `json:"benchmark"`
+}
+
+// FP is where a note's fingerprint is. It is never dated before it landed.
+type FP struct {
+	State     string     `json:"state"` // on_solana, waiting or none
+	Signature string     `json:"signature,omitempty"`
+	At        *time.Time `json:"at"`
+}
+
+// Row is one note on the Record.
+type Row struct {
+	ID         int64           `json:"id"`
+	Coin       notes.Token     `json:"coin"`
+	CoinPath   string          `json:"coin_path"`
+	WrittenAt  time.Time       `json:"written_at"`
+	Call       *CallRow        `json:"call"`
+	Since      *coinpage.Since `json:"since"`
+	Conditions CondSummary     `json:"conditions"`
+	Result     *Result7        `json:"after_7_days"`
+	CheckOn    string          `json:"checked_on"`        // the day the call is checked, 2026-12-12
+	Waiting    string          `json:"waiting,omitempty"` // due and not checked yet: why
+	Fp         FP              `json:"fingerprint"`
+}
+
+// Out is GET /api/record.
+type Out struct {
+	Sentence       string         `json:"sentence"`
+	Sub            string         `json:"sub"`
+	RecordingSince *time.Time     `json:"recording_since"` // the first note's written_at; null before the first note
+	Counts         Counts         `json:"counts"`
+	Rate           rate.Share     `json:"rate"` // a rate only from 30 calls with a 7-day result
+	RateState      string         `json:"rate_state"`
+	NextCheckOn    string         `json:"next_check_on,omitempty"`
+	FirstNotesAt   *time.Time     `json:"first_notes_at,omitempty"` // before the first note: when the first batch is written
+	ByDay          []DayCount     `json:"written_by_day"`
+	ThirtyDays     string         `json:"thirty_days"`
+	Filter         string         `json:"filter"`
+	Filters        map[string]int `json:"filters"`
+	Notes          []Row          `json:"notes"`
+	FactsBase      string         `json:"facts_base"`
+	DataBy         string         `json:"data_by"`
+}
+
+// Record builds the Record.
+type Record struct {
+	Pool *pgxpool.Pool
+	// Tracker gives "since then, against SOL"; nil leaves it out.
+	Tracker *Tracker
+	// FirstBatch is when the first notes are written (the empty state).
+	FirstBatch func() time.Time
+	Now        func() time.Time
+}
+
+func (r *Record) now() time.Time {
+	if r.Now != nil {
+		return r.Now().UTC()
+	}
+	return time.Now().UTC()
+}
+
+// dayWords is "5 Dec"; monthWords "5 December".
+func dayWords(t time.Time) string   { return t.UTC().Format("2 Jan") }
+func monthWords(t time.Time) string { return t.UTC().Format("2 January") }
+
+// GapWords says a gap in points against a coin.
+func GapWords(points float64, bench string) string { return coinpage.SinceWords(points, bench) }
+
+// Build is the Record with the notes that match f.
+func (r *Record) Build(ctx context.Context, f string) (Out, error) {
+	now := r.now()
+	switch f {
+	case FilterRight, FilterWrong, FilterBroken:
+	default:
+		f = FilterAll
+	}
+	out := Out{Filter: f, Filters: map[string]int{}, ByDay: []DayCount{}, Notes: []Row{}, FactsBase: "/api/record/",
+		DataBy: "Data by CoinGecko API"}
+	rows, raw, err := r.notes(ctx)
+	if err != nil {
+		return out, err
+	}
+	if err := r.conditions(ctx, rows, now); err != nil {
+		return out, err
+	}
+	if err := r.results(ctx, rows, now); err != nil {
+		return out, err
+	}
+	if r.Tracker != nil {
+		r.Tracker.Fill(ctx, rows, raw)
+	}
+	var c Counts
+	days := map[string]int{}
+	var next time.Time
+	for _, x := range rows {
+		c.Notes++
+		c.Conditions += x.Conditions.Total
+		days[x.WrittenAt.Format("2006-01-02")]++
+		if x.Result != nil {
+			c.Graded++
+			if x.Result.Right {
+				c.Right++
+			} else {
+				c.Wrong++
+			}
+		} else if d := x.WrittenAt.Add(Horizon); d.After(now) && (next.IsZero() || d.Before(next)) {
+			next = d
+		}
+	}
+	c.BrokenThisWeek, err = r.brokenThisWeek(ctx, now)
+	if err != nil {
+		return out, err
+	}
+	out.Counts = c
+	for d, n := range days {
+		out.ByDay = append(out.ByDay, DayCount{Day: d, Notes: n})
+	}
+	sort.Slice(out.ByDay, func(i, j int) bool { return out.ByDay[i].Day < out.ByDay[j].Day })
+	if len(rows) > 0 {
+		first := rows[len(rows)-1].WrittenAt
+		out.RecordingSince = &first
+		out.ThirtyDays = fmt.Sprintf("No 30-day results yet. The first notes were written on %s, so none can be 30 days old before %s.",
+			first.Format("2 January 2006"), first.AddDate(0, 0, 30).Format("2 January 2006"))
+		if !now.Before(first.AddDate(0, 0, 30)) {
+			out.ThirtyDays = "Mandate checks each call at 7 days only. It gives no 30-day results."
+		}
+	} else {
+		out.ThirtyDays = "No 30-day results yet. No note has been written."
+		if r.FirstBatch != nil {
+			t := r.FirstBatch().UTC()
+			out.FirstNotesAt = &t
+		}
+	}
+	if !next.IsZero() {
+		out.NextCheckOn = next.Format("2006-01-02")
+	}
+	out.Rate = rate.New(c.Right, c.Graded)
+	out.RateState = out.Rate.State()
+	out.Sentence, out.Sub = sentences(out, now)
+	for _, x := range rows {
+		if match(x, FilterRight) {
+			out.Filters[FilterRight]++
+		}
+		if match(x, FilterWrong) {
+			out.Filters[FilterWrong]++
+		}
+		if match(x, FilterBroken) {
+			out.Filters[FilterBroken]++
+		}
+		if match(x, f) {
+			out.Notes = append(out.Notes, *x)
+		}
+	}
+	out.Filters[FilterAll] = len(rows)
+	return out, nil
+}
+
+func match(x *Row, f string) bool {
+	switch f {
+	case FilterRight:
+		return x.Result != nil && x.Result.Right
+	case FilterWrong:
+		return x.Result != nil && !x.Result.Right
+	case FilterBroken:
+		return x.Conditions.Broken > 0
+	}
+	return true
+}
+
+// sentences are the head of the page, in its three states.
+func sentences(o Out, now time.Time) (string, string) {
+	c := o.Counts
+	nextWords := ""
+	if o.NextCheckOn != "" {
+		if t, err := time.Parse("2006-01-02", o.NextCheckOn); err == nil {
+			nextWords = dayWords(t)
+		}
+	}
+	switch {
+	case c.Notes == 0:
+		sub := "Each call is checked when it is 7 days old."
+		if o.FirstNotesAt != nil {
+			if o.FirstNotesAt.After(now) {
+				sub = fmt.Sprintf("The first notes are written at %s UTC on %s. %s", o.FirstNotesAt.Format("15:04"), o.FirstNotesAt.Format("2 Jan 2006"), sub)
+			} else {
+				sub = "The first notes are being written now. " + sub
+			}
+		}
+		return "Mandate has not written a note yet.", sub
+	case c.Graded == 0:
+		s := fmt.Sprintf("Mandate has written %d %s since %s. None is a week old yet.", c.Notes, plural(c.Notes, "note", "notes"), monthWords(*o.RecordingSince))
+		sub := "Every note is listed below, so a wrong call is as easy to find as a right one."
+		if nextWords != "" {
+			sub = fmt.Sprintf("The first calls are checked on %s, 7 days after they were written. %s", nextWords, sub)
+		}
+		return s, sub
+	case o.Rate.Value == nil:
+		s := fmt.Sprintf("%d of Mandate's calls %s a week old, and %d of them %s right.", c.Graded, plural(c.Graded, "is", "are"), c.Right, plural(c.Right, "was", "were"))
+		sub := fmt.Sprintf("That is too few to judge Mandate by. This line gains a rate once %d calls are a week old.", o.Rate.Min)
+		if nextWords != "" {
+			sub += fmt.Sprintf(" The next calls are checked on %s.", nextWords)
+		}
+		return s, sub
+	}
+	s := fmt.Sprintf("Mandate was right on %d of its %d calls that are a week old.", c.Right, c.Graded)
+	sub := fmt.Sprintf("That is %s, and the true rate is likely between %s and %s. One week of one market proves little, so the page keeps counting.",
+		rate.Pct(*o.Rate.Value), rate.Pct(*o.Rate.Lo), rate.Pct(*o.Rate.Hi))
+	return s, sub
+}
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
+}
+
+// notes loads every written note, newest first, with their raw calls.
+func (r *Record) notes(ctx context.Context) ([]*Row, map[int64]notes.CanonicalCall, error) {
+	q, err := r.Pool.Query(ctx, `select id, mint, symbol, name, coin_id, written_at, call, sha256, fingerprint_state, fingerprint_signature, fingerprinted_at
+		from mandate.analyst_note where status = 'ready' and written_at is not null order by written_at desc, id desc`)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer q.Close()
+	var out []*Row
+	calls := map[int64]notes.CanonicalCall{}
+	for q.Next() {
+		x := &Row{}
+		var raw []byte
+		var sha, sig *string
+		var fpState string
+		var fpAt *time.Time
+		if err := q.Scan(&x.ID, &x.Coin.Mint, &x.Coin.Symbol, &x.Coin.Name, &x.Coin.CoinID, &x.WrittenAt, &raw, &sha, &fpState, &sig, &fpAt); err != nil {
+			return nil, nil, err
+		}
+		x.WrittenAt = x.WrittenAt.UTC()
+		x.CoinPath = "/coin/" + x.Coin.Mint
+		x.CheckOn = x.WrittenAt.Add(Horizon).Format("2006-01-02")
+		var call notes.CanonicalCall
+		if len(raw) > 0 && json.Unmarshal(raw, &call) == nil && call.Said != "" {
+			calls[x.ID] = call
+			x.Call = &CallRow{Benchmark: call.Benchmark, Said: call.Said, SaidWords: notes.SaidWords(call.Said, call.Benchmark), Confidence: call.Confidence}
+		}
+		switch {
+		case fpState == "landed" && sig != nil:
+			x.Fp = FP{State: FPOnSolana, Signature: *sig, At: fpAt}
+		case sha != nil && *sha != "":
+			x.Fp = FP{State: FPWaiting}
+		default:
+			x.Fp = FP{State: FPNone}
+		}
+		out = append(out, x)
+	}
+	return out, calls, q.Err()
+}
+
+// conditions fills each note's conditions as they stand at their last
+// check.
+func (r *Record) conditions(ctx context.Context, rows []*Row, now time.Time) error {
+	by := map[int64]*Row{}
+	for _, x := range rows {
+		by[x.ID] = x
+	}
+	q, err := r.Pool.Query(ctx, conditionsSQL)
+	if err != nil {
+		return err
+	}
+	defer q.Close()
+	for q.Next() {
+		var id int64
+		var state string
+		var changed *time.Time
+		if err := q.Scan(&id, &state, &changed); err != nil {
+			return err
+		}
+		x := by[id]
+		if x == nil {
+			continue
+		}
+		s := &x.Conditions
+		s.Total++
+		switch state {
+		case notes.Holds:
+			s.Within++
+		case notes.Close:
+			s.Close++
+		case notes.Broken:
+			s.Broken++
+			if changed != nil && (s.LastBroke == nil || changed.After(*s.LastBroke)) {
+				t := changed.UTC()
+				s.LastBroke = &t
+			}
+		default:
+			s.Unknown++
+		}
+	}
+	return q.Err()
+}
+
+// conditionsSQL is every ready note's conditions with the state of their
+// latest check and when that state began.
+const conditionsSQL = `select c.note_id, coalesce(r.state, 'unknown'),
+		(select min(x.read_at) from mandate.analyst_reading x where x.condition_id = c.id and x.state = r.state
+			and x.read_at > coalesce((select max(y.read_at) from mandate.analyst_reading y where y.condition_id = c.id and y.state <> r.state), '-infinity'))
+	from mandate.analyst_condition c
+	join mandate.analyst_note n on n.id = c.note_id and n.status = 'ready' and n.written_at is not null
+	left join lateral (select z.state from mandate.analyst_reading z where z.condition_id = c.id order by z.read_at desc, z.id desc limit 1) r on true`
+
+// brokenThisWeek counts conditions still broken whose break began in the
+// last 7 days.
+func (r *Record) brokenThisWeek(ctx context.Context, now time.Time) (int, error) {
+	var n int
+	err := r.Pool.QueryRow(ctx, `select count(*) from (`+conditionsSQL+`) b(note_id, state, changed) where b.state = 'broken' and b.changed >= $1`,
+		now.Add(-7*24*time.Hour)).Scan(&n)
+	return n, err
+}
+
+// results fills each note's 7-day result, or why a due note has none yet.
+func (r *Record) results(ctx context.Context, rows []*Row, now time.Time) error {
+	by := map[int64]*Row{}
+	for _, x := range rows {
+		by[x.ID] = x
+	}
+	q, err := r.Pool.Query(ctx, `select note_id, target_at, benchmark, came, is_right, gap_points::float8, token_start_usd::float8, bench_start_usd::float8,
+		token_usd::float8, token_at, token_response_hash, token_json_path, bench_usd::float8, bench_at, bench_response_hash, bench_json_path, graded_at
+		from mandate.analyst_grade`)
+	if err != nil {
+		return err
+	}
+	defer q.Close()
+	for q.Next() {
+		var id int64
+		var bench string
+		g := &Result7{}
+		if err := q.Scan(&id, &g.TargetAt, &bench, &g.Came, &g.Right, &g.GapPoints, &g.Token.StartUSD, &g.Bench.StartUSD,
+			&g.Token.USD, &g.Token.At, &g.Token.ResponseHash, &g.Token.JSONPath, &g.Bench.USD, &g.Bench.At, &g.Bench.ResponseHash,
+			&g.Bench.JSONPath, &g.GradedAt); err != nil {
+			return err
+		}
+		x := by[id]
+		if x == nil {
+			continue
+		}
+		g.TargetAt, g.Token.At, g.Bench.At, g.GradedAt = g.TargetAt.UTC(), g.Token.At.UTC(), g.Bench.At.UTC(), g.GradedAt.UTC()
+		g.GapPoints = math.Round(g.GapPoints*100) / 100
+		g.Words = GapWords(g.GapPoints, bench)
+		x.Result = g
+	}
+	if err := q.Err(); err != nil {
+		return err
+	}
+	q.Close()
+	// due, not checked yet
+	for _, x := range rows {
+		if x.Result == nil && !x.WrittenAt.Add(Horizon).After(now) {
+			x.Waiting = "Mandate is waiting for CoinGecko's prices at 7 days. It checks again within a few hours."
+		}
+	}
+	return nil
+}
