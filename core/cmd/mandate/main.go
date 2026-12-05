@@ -136,7 +136,7 @@ func main() {
 	dk := useCoins(srv, st, pool)   // the coin door: GET /api/coins/{q}, public, never starts a note
 	useRecord(srv, st, pool)        // the Record: GET /api/record, public, Mandate's own notes and their 7-day results
 	useWallets(srv, st, pool)       // Holdings: GET /api/wallets/{address}, public, never starts a note
-	useSales(srv, pool)             // the prepared sale: POST /api/sales, public; never signs or sends
+	useSales(srv, pool)             // the prepared sale, parked: mounted only with MANDATE_SALE=on
 	useActivity(srv, pool, dk)      // Activity: GET /api/activity, public; How it works' facts: GET /api/guide
 
 	loops.Go(ctx, "check", func(ctx context.Context) { checkLoop(ctx, st, runner, time.Duration(checkMinutes)*time.Minute) })

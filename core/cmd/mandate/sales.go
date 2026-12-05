@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -25,8 +26,12 @@ import (
 //
 //	MANDATE_SALE_MAX_DROP_BPS  the most a sale may drop the price, in hundredths of a percent (100, 1%)
 //	MANDATE_SALE_CU_PRICE      the priority fee, microlamports a compute unit (100000; capped at 1000000)
+//	MANDATE_SALE               on: mount the sale routes (off: parked, no route answers)
 //	MANDATE_JUPITER_URL        Jupiter's Swap API (lite-api.jup.ag/swap/v1)
 func useSales(srv *api.Server, pool *pgxpool.Pool) {
+	if !strings.EqualFold(env("SALE", "off"), "on") {
+		return
+	}
 	var hc = &http.Client{Timeout: 20 * time.Second}
 	svc := &sale.Service{Pool: pool, Notes: notes.DB{Pool: pool},
 		Jupiter: &jupiter.Client{BaseURL: os.Getenv(jupiter.BaseURLEnv)},
