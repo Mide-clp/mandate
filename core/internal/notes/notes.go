@@ -200,7 +200,7 @@ func GradeSentence(said, bench string, written time.Time) string {
 	return "Right if it ends the week " + right + ". Graded on " + GradedOn(written).Format("2 January") + "."
 }
 
-// ShortAddress is an address as notes and logs print it: 2QUf…zRuR.
+// ShortAddress is an address as notes and logs print it: Abcd…wxyz.
 func ShortAddress(a string) string {
 	if len(a) <= 8 {
 		return a

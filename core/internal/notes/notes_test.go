@@ -221,8 +221,8 @@ func TestSentenceAndWords(t *testing.T) {
 	if s := Sentence(testMeasures[4], Condition{Op: "eq", LimitText: "none"}); s != "No one can make new tokens" {
 		t.Error(s)
 	}
-	if ShortAddress("2QUfAAAAAAAAAAAAzRuR") != "2QUf…zRuR" {
-		t.Error(ShortAddress("2QUfAAAAAAAAAAAAzRuR"))
+	if ShortAddress("AbcdAAAAAAAAAAAAwxyz") != "Abcd…wxyz" {
+		t.Error(ShortAddress("AbcdAAAAAAAAAAAAwxyz"))
 	}
 	if WrittenWords(time.Date(2026, 12, 5, 9, 12, 0, 0, time.UTC)) != "Written by Mandate on 5 Dec 2026, 09:12 UTC" {
 		t.Error("written words")
