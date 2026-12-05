@@ -16,6 +16,11 @@
   body:not(:has(.tabbar)) .pinned { height: 64px; align-items: center; }
   body:not(:has(.tabbar)):has(.pinned) .panel { bottom: 64px; }
   body:not(:has(.tabbar)):has(.pinned) .frame { padding-bottom: calc(64px + 56px); }
+  /* the public pages carry the five-place tab bar too: the pinned actions sit above it, and a long label wraps
+     instead of running off the screen */
+  .pinned > * { min-width: 0; }
+  .pinned .btn { white-space: normal; text-align: center; line-height: 1.2; }
+  body:has(.tabbar):has(.pinned) .frame { padding-bottom: calc(64px + 128px + 24px); }
 }
 /* a header cell keeps its sort button and help mark on one line */
 .rt-h { display: flex !important; align-items: center; gap: 0; }

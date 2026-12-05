@@ -1,5 +1,6 @@
 <!-- The top bar (56, white, a rule under it): mark and name; on a team, the team switcher, Needs you, messages and
-     Stop; Guide and the theme everywhere; the wallet's short address, or Sign in for a visitor. -->
+     Stop; on the public pages the five places (Home, Holdings, Record, Activity, How it works) and a member's own team;
+     the theme everywhere; the wallet's short address, or Sign in for a visitor. -->
 <script lang="ts">
   import { app } from '$lib/state/app.svelte';
   import type { TeamState } from '$lib/state/team.svelte';
@@ -10,6 +11,7 @@
   import MessagesPane from './MessagesPane.svelte';
   import StopDialog from './StopDialog.svelte';
   import { page } from '$app/state';
+  import { PLACES, placeOf } from './places';
 
   let { scope = 'public', team = null }: { scope?: 'team' | 'public' | 'account' | 'admin'; team?: TeamState | null } = $props();
   let menu = $state(false);
@@ -19,6 +21,9 @@
   // First use: no rules yet, so no counts and nothing to stop.
   const fresh = $derived(!!team?.policy && team.policy.lines.length === 0);
   const home = $derived(scope === 'team' && team ? `/t/${team.id}` : '/');
+  const cur = $derived(placeOf(page.url.pathname));
+  // a signed-in member's own team, linked from the public shell (the team area keeps its own sidebar)
+  const myTeam = $derived(app.signedIn ? ((app.me?.teams ?? []).find((t) => !t.is_demo) ?? null) : null);
   const needsHref = $derived(team ? `/t/${team.id}/cases` : '/');
 </script>
 
@@ -33,13 +38,15 @@
   {:else if scope === 'admin'}
     <span class="tbtn team">Service operator</span>
   {/if}
-  <span class="sp"></span>
   {#if scope === 'public' || scope === 'account'}
-    <!-- two of the five places, added before the shell's redraw (PLAN-v3 1b); the current one underlined in green -->
-    <nav class="places" aria-label="Places">
-      <a class="tbtn" href="/activity" aria-current={page.url.pathname === '/activity' ? 'page' : undefined}>Activity</a>
-      <a class="tbtn" href="/guide" aria-current={page.url.pathname === '/guide' ? 'page' : undefined}>How it works</a>
+    <!-- the five places (PLAN-v3 1b), the current one underlined in green; on the phone they are the tab bar -->
+    <nav class="pnav" aria-label="Mandate">
+      {#each PLACES as n (n.id)}<a href={n.href} aria-current={cur === n.id ? 'page' : undefined}>{n.label}</a>{/each}
     </nav>
+  {/if}
+  <span class="sp"></span>
+  {#if (scope === 'public' || scope === 'account') && myTeam}
+    <a class="tbtn" href="/t/{myTeam.id}" aria-label="Your team, {myTeam.name}"><Icon name="vault" /><span class="lbl">{myTeam.name}</span></a>
   {/if}
   {#if member && team}
     {#if fresh}
@@ -67,7 +74,9 @@
 {#if stop && team}<StopDialog {team} onclose={() => (stop = false)} />{/if}
 
 <style>
-  .places { display: flex; gap: 2px; }
-  .places a[aria-current='page'] { box-shadow: inset 0 -2px 0 var(--accent); border-radius: 0; }
-  @media (max-width: 639px) { .places { display: none; } }
+  .pnav { display: flex; gap: 2px; margin-left: var(--s3); }
+  .pnav a { height: 36px; padding: 0 12px; display: inline-flex; align-items: center; border-radius: var(--r-lg); text-decoration: none; font-weight: 500; color: var(--ink-soft); white-space: nowrap; }
+  .pnav a:hover { background: var(--stock); color: var(--ink); }
+  .pnav a[aria-current='page'] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); border-radius: 0; }
+  @media (max-width: 1023px) { .pnav { display: none; } }
 </style>
