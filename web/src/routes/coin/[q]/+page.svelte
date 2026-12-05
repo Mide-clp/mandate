@@ -72,6 +72,8 @@
   });
   const title = $derived(p && p.state !== 'not_found' && p.state !== 'not_solana' ? `${sym}${p.name ? ' · ' + p.name : ''}` : sym);
   const conds = $derived(note?.conditions ?? []);
+  // A broken condition takes the top action (prototype coin.js): See what changed.
+  const brokenId = $derived.by(() => { const b = conds.find((c) => c.state === 'broken'); return b ? p?.condition_ids?.[b.n] : undefined; });
   const written = (iso: string | null) => (iso ? `${day(iso)}, ${hhmm(iso)} UTC` : '');
   const changed = (iso: string | null) => (iso ? day(iso).replace(/ \d{4}$/, '') : '');
   type Row = { id: number; written_at: string | null; said: string; sha: string; sig: string; mine: boolean };
@@ -86,7 +88,9 @@
 <svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
 {#snippet actions()}
-  {#if p?.state === 'note' || p?.state === 'measures'}
+  {#if brokenId}
+    <a class="btn lg" href={keep(conditionHref(q, brokenId))}><Icon name="look" />See what changed</a>
+  {:else if p?.state === 'note' || p?.state === 'measures'}
     <a class="btn lg alt" href={keep('/')}><Icon name="wallet" />Check a wallet that holds {sym}</a>
   {:else if p || err}
     <a class="btn lg alt" href={keep('/')}><Icon name="look" />Check something else</a>
