@@ -299,10 +299,10 @@ export const GLOSSARY_ADDED: { term: string; def: string }[] = [
   { term: 'Condition', def: 'A warning sign written into a note, with a limit. Mandate checks it once a day. If it goes past its limit, it is broken.' },
   { term: 'Fingerprint', def: 'A short code made from a note and saved on Solana. If one letter of the note changed, the code would not match, so nobody can change it later.' },
   { term: 'Record', def: 'Every note Mandate has written since 5 December 2026, and whether each call was right 7 days later. Nothing on it is older than that.' },
-  { term: 'Holding', def: 'A coin a wallet owns. SOL and stablecoins are listed on Wallets but get no note.' },
-  { term: 'Broken', def: 'Past its limit. A condition is broken when one daily check finds it past its limit. A rule on a Squads is broken when its hourly checks find it past its limit enough times in a row: 3 for most rules.' },
-  { term: 'Since then, against SOL', def: 'How far a coin has moved since its note was written, less how far SOL moved, in points. Plus 3 means it did 3 points better than SOL.' },
-  { term: 'Prepared sale', def: 'A sale Mandate works out for you when a condition breaks. Mandate only ever prepares; you sign in your own wallet.' }
+  { term: 'Holding', def: 'A coin a wallet owns. Stablecoins are listed on Wallets but get no note.' },
+  { term: 'Outside its limit', def: 'A daily check found the number past its limit, but not yet on enough checks in a row to break. One check outside the limit is not a break.' },
+  { term: 'Broken', def: 'Past its limit on enough daily checks in a row; each condition says how many. A broken condition stays broken for its note. A rule on a Squads is broken when its hourly checks find it past its limit enough times in a row: 3 for most rules.' },
+  { term: 'Since then, against SOL', def: 'How far a coin has moved since its note was written, less how far SOL moved, in points. Plus 3 means it did 3 points better than SOL.' }
 ];
 
 export function voiced(key: string, text: string): string {
