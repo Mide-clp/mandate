@@ -49,6 +49,8 @@
         err = '';
         if (first) {
           only = !desk() && r.state === 'ready';
+          // a coin entered in the field or opened from a wallet starts its note at once
+          if (r.state === 'none' && page.url.searchParams.get('w') === '1') start(true);
           const k = Number(page.url.searchParams.get('k')), f = Number(page.url.searchParams.get('fact'));
           if (k) tick().then(() => openCond(k));
           else if (f) tick().then(() => openFact(f));
@@ -137,6 +139,22 @@
     if (!desk()) return void (sheet = { kind: 'cond', n });
     cond = n;
     if (rail) rail.scrollTop = 0;
+  }
+
+  let startBusy = $state(false);
+  let startErr = $state('');
+  async function start(quiet = false) {
+    if (!d || startBusy) return;
+    startBusy = true;
+    startErr = '';
+    try {
+      await api(`/api/coin/${encodeURIComponent(d.id || q)}/note`, send('POST'));
+      clearTimeout(timer);
+      load(q, false);
+    } catch (e) {
+      if (!quiet) startErr = e instanceof ApiError && e.status !== 404 && e.status !== 405 && e.sentence ? e.sentence : 'Mandate could not start the note just now. The facts are ready now.';
+    }
+    startBusy = false;
   }
 
   async function ask() {
@@ -340,7 +358,7 @@
     <header class="mast">
       {@render idline(d, false)}
       <h1 class="h1 wide">{d.state === 'writing' ? `Mandate is writing its note on ${sym}.` : d.state === 'thin' ? `Mandate found too few facts on ${sym} to write a note.` : `Mandate has the facts on ${sym}, and no note yet.`}</h1>
-      <p class="lede">{d.state === 'writing' ? 'It takes about a minute. The facts are ready now, beside this.' : d.state === 'thin' ? 'A note needs enough facts with a source to rest on. What Mandate did find is beside this, with what it could not check.' : `${d.state === 'limit' ? (d.line ?? '') + ' ' : ''}The facts are ready now, beside this.`}</p>
+      <p class="lede">{d.state === 'writing' ? 'It takes about a minute. The facts are ready now.' : d.state === 'thin' ? 'A note needs enough facts with a source to rest on. What Mandate did find is on this page, with what it could not check.' : d.state === 'limit' ? `${d.line ?? 'No new notes until 00:00 UTC.'} The facts are ready now.` : 'A note is a call for the next 7 days, the case for, the case against and what would prove it wrong. It takes about a minute.'}</p>
     </header>
   {:else}
     <header class="mast">
@@ -412,7 +430,12 @@
             <li class="todo"><Icon name="dash" /><span>Checking every claim and every number against the facts</span></li>
           </ol>
         {:else}
-          <p class="back"><a class="btn" href={view.home}>{view.address ? 'Back to your coins' : 'Enter another coin'}</a></p>
+          <p class="back">
+            {#if d.state === 'none'}<button class="btn go lg" disabled={startBusy} onclick={() => start()}>Write the note on {sym}</button>{/if}
+            <a class="btn" class:lg={d.state === 'none'} href={view.home}>{view.address ? 'Back to your coins' : 'Enter another coin'}</a>
+          </p>
+          {#if startErr}<p class="err" role="alert">{startErr}</p>{/if}
+          {#if d.state === 'none'}<p class="note">Anyone can ask for a note. It is written once and is the same for everyone who opens this coin.</p>{/if}
         {/if}
       {:else if note}
         <section class="sec">
@@ -515,7 +538,7 @@
           <p class="note">Mandate never rewrites a note. A new one gets its own fingerprint on Solana the moment it is written. It writes a new note at most once a day for a coin, and only when its facts have moved enough to matter.</p>
         </section>
       {/if}
-      <Foot extra={d.record_since ? `Mandate's record on ${sym} starts on ${ddy(d.record_since)}` : ''} />
+      <div class="footd"><Foot extra={d.record_since ? `Mandate's record on ${sym} starts on ${ddy(d.record_since)}` : ''} /></div>
     </article>
     <aside class="rail" id="rail" aria-label={noNote ? 'The facts' : 'The evidence'} bind:this={rail}>
       {#if cond != null && d.conditions.find((c) => c.n === cond)}
@@ -526,6 +549,7 @@
       {/if}
     </aside>
   </div>
+  <div class="footp"><Foot extra={d.record_since ? `Mandate's record on ${sym} starts on ${ddy(d.record_since)}` : ''} /></div>
 {/if}
 
 {#if sheet && d}
@@ -580,7 +604,8 @@
 
   .cols { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 56px; align-items: start; }
   .note-col .sec:first-child { margin-top: 36px; }
-  .back { margin-top: 28px; }
+  .back { margin-top: 28px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .footp { display: none; }
   .none { padding: 14px 0; border-bottom: 1px solid var(--rule); color: var(--ink-2); }
   .nw { white-space: nowrap; }
   .blk { display: block; }
@@ -693,6 +718,8 @@
   .smore { font-size: 14px; margin-top: 10px; }
   @media (max-width: 1100px) { .cols { grid-template-columns: minmax(0, 1fr) 380px; gap: 36px; } }
   @media (max-width: 860px) {
+    .footd { display: none; }
+    .footp { display: block; }
     .cols { display: block; }
     .gauges { grid-template-columns: 1fr; }
     .gauges > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }

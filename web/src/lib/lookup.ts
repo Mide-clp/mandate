@@ -10,6 +10,8 @@ export type Match = SearchMatch;
 export const findCoins = (q: string): Promise<Match[]> => (q.trim() ? searchCoins(q.trim()).catch(() => []) : Promise.resolve([]));
 
 export const coinHref = (id: string) => `/coin/${encodeURIComponent(id)}`;
+/** A coin the person entered or opened from a wallet: its note starts at once when there is none. */
+export const enteredHref = (id: string) => `${coinHref(id)}?w=1`;
 
 /** What a pasted address is, asked once and kept for the page. */
 const asked = new Map<string, Promise<Resolved | null>>();
@@ -25,11 +27,11 @@ export async function lookupHref(v: string): Promise<string | null> {
   if (looksLikeAddress(t)) {
     const r = await whatIs(t);
     if (r?.kind === 'wallet') return `/wallet/${encodeURIComponent(t)}`;
-    if (r?.kind === 'squads') return `/checkup?a=${encodeURIComponent(t)}`;
-    return coinHref(t);
+    if (r?.kind === 'squads') return `/check/${encodeURIComponent(t)}`;
+    return enteredHref(t);
   }
   const m = (await findCoins(t))[0];
-  if (m) return coinHref(m.id);
-  if (/^\$?[A-Za-z][A-Za-z0-9]{1,9}$/.test(t)) return coinHref(ticker(t));
+  if (m) return enteredHref(m.id);
+  if (/^\$?[A-Za-z][A-Za-z0-9]{1,9}$/.test(t)) return enteredHref(ticker(t));
   return null;
 }

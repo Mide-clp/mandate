@@ -136,7 +136,7 @@
                   <td>{#if o.symbol}<b>{o.symbol}</b>{#if o.name}{' '}<span class="faint">{o.name}</span>{/if}{:else}<span class="mono">{short(o.mint)}</span>{/if}</td>
                   <td class="num">{o.value_usd != null ? usd(o.value_usd) : 'No price'}</td>
                   <td>{o.detail}</td>
-                  <td class="num">{#if o.anyway}<a href="/coin/{encodeURIComponent(o.mint)}">Research {o.symbol || 'it'} anyway</a>{/if}</td>
+                  <td class="num">{#if o.anyway}<a href="/coin/{encodeURIComponent(o.mint)}?w=1">Research {o.symbol || 'it'} anyway</a>{/if}</td>
                 </tr>
               {/each}
             </tbody>
@@ -181,7 +181,7 @@
     <header><h2 class="h2">Holdings</h2><span class="by">{withNote.length ? 'What needs you comes first, then the largest' : 'Largest first'}</span></header>
     <div class="rows hold">
       {#each rows as { r, s } (r.rank)}
-        <a href="/coin/{encodeURIComponent(r.mint)}" class:needs={s.needs}>
+        <a href="/coin/{encodeURIComponent(r.mint)}{r.note ? '' : '?w=1'}" class:needs={s.needs}>
           <span class="sy"><b>{name(r)}</b>{#if r.name}<span>{r.name}</span>{/if}</span>
           <span class="val"><b>{r.value_usd != null ? usd(r.value_usd) : 'No price'}</b> {#if r.share != null}<small>{pct(r.share)}</small><span class="sharebar"><i style="width:{Math.min(100, r.share * 100)}%"></i></span>{/if}</span>
           <span>{#if s.st === 'wait'}<span class="mk unknown"><Icon name={s.icon ?? 'clock'} />{s.word}</span>{:else}<Mark st={s.st} word={s.word} />{/if}{#if r.note?.call}<small class="faint call">{r.note.call.said_words}</small>{/if}</span>

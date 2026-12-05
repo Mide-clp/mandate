@@ -4,7 +4,7 @@
   import { goto } from '$app/navigation';
   import Icon from './Icon.svelte';
   import { looksLikeAddress } from '$lib/checkup';
-  import { findCoins, coinHref, lookupHref, type Match } from '$lib/lookup';
+  import { findCoins, enteredHref as coinHref, lookupHref, type Match } from '$lib/lookup';
   import { short } from '$lib/format';
 
   let { big = false, onbad, ondone }: { big?: boolean; onbad?: (bad: boolean) => void; ondone?: () => void } = $props();

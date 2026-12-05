@@ -17,7 +17,8 @@
   const id = $derived.by(() => {
     const p = page.url.pathname;
     if (p === '/') return view.address ? 'coins' : 'door';
-    if (p.startsWith('/wallet') || p.startsWith('/coin')) return 'coins';
+    if (p.startsWith('/wallet')) return 'coins';
+    if (p.startsWith('/coin')) return view.address ? 'coins' : 'coin';
     if (p.startsWith('/activity')) return 'activity';
     if (p.startsWith('/record')) return 'record';
     if (p.startsWith('/check')) return 'squads';
