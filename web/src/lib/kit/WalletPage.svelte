@@ -89,6 +89,14 @@
     const big = (v: number | null) => ((v ?? 0) >= min ? 0 : 1);
     return (d?.left_out ?? []).slice().sort((a, b) => big(a.value_usd) - big(b.value_usd) || (b.value_usd ?? 0) - (a.value_usd ?? 0));
   });
+  const minValue = $derived(d?.rules?.min_value ?? 10);
+  const loBig = $derived(leftOut.filter((o) => (o.value_usd ?? 0) >= minValue));
+  const loRest = $derived(leftOut.filter((o) => (o.value_usd ?? 0) < minValue));
+  let loOpen = $state(false);
+  let loAll = $state(false);
+  const loShown = $derived(loBig.length && !loAll ? loBig : leftOut);
+  /** A row's reason with its own figures only: the thresholds are said once, above the list. */
+  const own = (t: string) => t.replace(/, under \$?[\d,]+/g, '').replace(/; /g, ', ');
   const canAnyway = (o: { value_usd: number | null }) => (o.value_usd ?? 0) >= (d?.rules?.min_value ?? 10);
   const whole = (v: number) => '$' + v.toLocaleString('en-US');
   const coins = (k: number) => (k === 1 ? '1 coin' : `${k} coins`);
@@ -137,24 +145,32 @@
   {#if x.skipped}
     <section class="skip1" aria-label="What Mandate does not research here">
       <p><b>{skip[0]}</b>{skip[1]}</p>
-      {#if x.left_out?.length}
-        <details>
-          <summary>See the {x.left_out.length} left out, with each coin's value and reason</summary>
-          <table class="tbl stack">
-            <thead><tr><th>Coin</th><th class="num">{mine ? 'You hold' : 'It holds'}</th><th>Why it is left out</th><th></th></tr></thead>
-            <tbody>
-              {#each leftOut as o (o.mint)}
-                <tr>
-                  <td>{#if o.symbol}<b>{o.symbol}</b>{#if o.name}{' '}<span class="faint">{o.name}</span>{/if}{:else}<span class="mono">{short(o.mint)}</span>{/if}</td>
-                  <td class="num">{o.value_usd == null ? 'No price' : o.value_usd > 0 && o.value_usd < 0.01 ? 'Under $0.01' : usd(o.value_usd)}</td>
-                  <td>{o.detail}</td>
-                  <td class="num">{#if canAnyway(o)}{#if app.signedIn}<a href="/coin/{encodeURIComponent(o.mint)}?w=1">Research it anyway</a>{:else}<button class="lk" onclick={() => app.openSignIn()}>Sign in to research it</button>{/if}{/if}</td>
-                </tr>
-              {/each}
-            </tbody>
-          </table>
-          {#if x.rules}<p class="rules">A coin is researched when the wallet holds at least {whole(x.rules.min_value)} of it, it had at least {x.rules.min_trades_24h} trades in the last 24 hours and at least {whole(x.rules.min_pool_usd)} in its pools on CoinGecko, and it is still listed. Stablecoins and wrapped SOL are shown and not researched. Code applies these rules, the same way for every wallet.</p>{/if}
-        </details>
+    </section>
+  {/if}
+{/snippet}
+{#snippet leftout(x: HoldingsPage)}
+  {#if x.left_out?.length}
+    <section class="sec lo" aria-labelledby="lo-h">
+      <header><h2 class="h2" id="lo-h">Left out</h2><span class="by">{loBig.length ? `Worth ${whole(minValue)} or more first` : 'Largest first'}</span></header>
+      {#if !loOpen}
+        <p class="more1"><button class="lk green" aria-expanded="false" onclick={() => (loOpen = true)}>See the {x.left_out.length} left out, with each coin's value and reason</button></p>
+      {:else}
+        {#if x.rules}<p class="rules">A live market means at least {x.rules.min_trades_24h} trades in 24 hours and at least {whole(x.rules.min_pool_usd)} in its pools.</p>{/if}
+        <div class="lorows" role="table" aria-label="Coins left out">
+          <div class="lohead" role="row"><span role="columnheader">Coin</span><span class="num" role="columnheader">Value held</span><span role="columnheader">Why it is left out</span><span></span></div>
+          {#each loShown as o (o.mint)}
+            <div role="row">
+              <span class="nm" role="cell">{#if o.symbol}<b>{o.symbol}</b>{#if o.name && o.name !== o.symbol}{' '}<span class="faint">{o.name}</span>{/if}{:else}<span class="mono">{short(o.mint)}</span>{/if}</span>
+              <span class="num" role="cell">{o.value_usd == null ? 'No price' : o.value_usd > 0 && o.value_usd < 0.01 ? 'Under $0.01' : usd(o.value_usd)}</span>
+              <span class="why" role="cell">{own(o.detail)}</span>
+              <span class="do" role="cell">{#if canAnyway(o)}{#if app.signedIn}<a href="/coin/{encodeURIComponent(o.mint)}?w=1">Research it anyway</a>{:else}<button class="lk" onclick={() => app.openSignIn()}>Sign in to research it</button>{/if}{/if}</span>
+            </div>
+          {/each}
+        </div>
+        {#if loBig.length && loRest.length && !loAll}
+          <p class="more1"><button class="lk green" onclick={() => (loAll = true)}>Show the other {loRest.length}, worth under {whole(minValue)} or with no price</button></p>
+        {/if}
+        {#if x.rules}<p class="rules">A coin is researched when the wallet holds at least {whole(x.rules.min_value)} of it, it has a live market on CoinGecko, and it is still listed. Code applies these rules, the same way for every wallet.</p>{/if}
       {/if}
     </section>
   {/if}
@@ -169,6 +185,7 @@
 {:else if !n}
   <header class="ph">{@render eyebrow()}<h1 class="h1">Nothing in this wallet meets Mandate's rules for research.</h1><p class="lede">Mandate leaves out dead coins, dust and worthless tokens before it researches anything. You can still enter one coin by its address or name.</p>{@render other()}</header>
   {@render skipped(d)}
+  {@render leftout(d)}
   <Foot />
 {:else}
   <header class="ph">{@render eyebrow()}<h1 class="h1">{head}</h1>{#if sub}<p class="lede">{sub}</p>{/if}</header>
@@ -194,16 +211,16 @@
     <div class="rows hold">
       {#each rows as { r, s } (r.rank)}
         <a href="/coin/{encodeURIComponent(r.mint)}{r.note ? '' : '?w=1'}" class:needs={s.needs}>
-          <span class="sy"><b>{name(r)}</b>{#if r.name}<span>{r.name}</span>{/if}</span>
+          <span class="sy"><b>{name(r)}</b>{#if r.name && r.name !== name(r)}<span>{r.name}</span>{/if}</span>
           <span class="val"><b>{r.value_usd != null ? usd(r.value_usd) : 'No price'}</b> {#if shareOf(r.value_usd) != null}<small>{pct(shareOf(r.value_usd))}</small><span class="sharebar"><i style="width:{Math.min(100, (shareOf(r.value_usd) ?? 0) * 100)}%"></i></span>{/if}</span>
           <span>{#if s.st === 'wait'}<span class="mk unknown"><Icon name={s.icon ?? 'clock'} />{s.word}</span>{:else}<Mark st={s.st} word={s.word} />{/if}{#if r.note?.call}<small class="faint call">{r.note.call.said_words}</small>{/if}</span>
           <span class="rv" class:plain={s.st === 'wait'}>{s.line}</span>
-          <span class="go faint">Open {name(r)}</span>
+          <span class="go">Open {name(r)}<Icon name="right" /></span>
         </a>
       {/each}
       {#each d.listed as r (r.rank)}
         <div>
-          <span class="sy"><b>{name(r)}</b>{#if r.name}<span>{r.name}</span>{/if}</span>
+          <span class="sy"><b>{name(r)}</b>{#if r.name && r.name !== name(r)}<span>{r.name}</span>{/if}</span>
           <span class="val"><b>{r.value_usd != null ? usd(r.value_usd) : 'No price'}</b> {#if shareOf(r.value_usd) != null}<small>{pct(shareOf(r.value_usd))}</small><span class="sharebar"><i style="width:{Math.min(100, (shareOf(r.value_usd) ?? 0) * 100)}%"></i></span>{/if}</span>
           <span class="faint">Not researched</span><span class="rv">{r.why_not}</span><span></span>
         </div>
@@ -211,6 +228,7 @@
     </div>
     <p class="note">Mandate reads this wallet from Solana once a day and when this page is opened. It only writes down and checks. It never trades.</p>
   </section>
+  {@render leftout(d)}
   {#if !mine && !app.signedIn}
     <div class="keepit"><span>Sign in with this wallet and it opens here each time, with what changed since your last visit.</span><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></div>
   {/if}
@@ -236,18 +254,28 @@
   .skip1 { padding: 16px 0; border-bottom: 1px solid var(--rule); }
   .skip1 > p { font-size: 15.5px; max-width: 96ch; }
   .skip1 > p b { font-weight: 600; }
-  .skip1 details { margin-top: 8px; }
-  .skip1 summary { cursor: pointer; color: var(--green); font-weight: 600; font-size: 14.5px; width: fit-content; max-width: 100%; }
-  .skip1 .tbl { margin-top: 10px; }
-  .skip1 .lk { background: none; border: 0; padding: 0; font: inherit; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-  .skip1 .tbl td.num:nth-child(2), .skip1 .tbl th.num { padding-right: 40px; }
-  .skip1 .rules { margin: 14px 0 0; font-size: 14px; color: var(--ink-2); max-width: 86ch; }
+  .hold .go { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+  .lk { background: none; border: 0; padding: 0; font: inherit; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+  .lk.green { color: var(--green); font-weight: 600; font-size: 14.5px; text-decoration: none; }
+  .lk.green:hover { text-decoration: underline; }
+  .lo .more1 { padding: 14px 0 0; }
+  .lo .rules { margin: 14px 0 0; font-size: 14px; color: var(--ink-2); max-width: 86ch; }
+  .lorows { margin-top: 10px; }
+  .lorows > div { display: grid; grid-template-columns: 220px 110px minmax(0, 1fr) auto; gap: 6px 24px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .lorows .lohead { font: 500 12.5px var(--sans); color: var(--ink-3); padding: 10px 0 8px; border-bottom-color: var(--rule-2); }
+  .lorows .num { text-align: right; }
+  .lorows .nm { overflow-wrap: anywhere; }
+  .lorows .why { color: var(--ink-2); }
+  .lorows .do { text-align: right; white-space: nowrap; }
   .keepit { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 20px; padding: 14px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
   .keepit span { flex: 1 1 320px; color: var(--ink-2); font-size: 15px; }
   @media (max-width: 860px) {
     .hold > a, .hold > div { grid-template-columns: 1fr 1fr; gap: 6px 12px; }
     .hold .rv, .hold .go { grid-column: 1 / -1; }
     .hold a.needs { box-shadow: -20px 0 0 var(--red-wash), 20px 0 0 var(--red-wash); }
-    .skip1 .tbl td.num:nth-child(2) { padding-right: 0; }
+    .lorows .lohead { display: none; }
+    .lorows > div { grid-template-columns: minmax(0, 1fr) auto; }
+    .lorows .why, .lorows .do { grid-column: 1 / -1; text-align: left; }
+    .lorows .do:empty { display: none; }
   }
 </style>
