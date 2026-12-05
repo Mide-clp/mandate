@@ -74,6 +74,7 @@
   import OnChainPanel from '#lib/screens/asset/OnChainPanel.svelte';
   import RecentTimeline, { type TimelineItem } from '#lib/screens/asset/RecentTimeline.svelte';
   import ActionsPanel, { type ActionRow } from '#lib/screens/asset/ActionsPanel.svelte';
+  import { who } from '#lib/mandate/me.svelte';
   import More from '#lib/screens/asset/More.svelte';
   import Stack from '#lib/screens/asset/Stack.svelte';
   import { rise } from '#lib/screens/detail/rise';
@@ -422,7 +423,9 @@
 
   // ---- numbering: the parts on the page, in order ----
   const sectionOrder = $derived(['overview', 'position', 'thesis', 'research', 'valuation', 'asks', ...(isStock ? ['fund', 'news'] : ['onchain']), 'recent', 'actions']
-    .filter((k) => k !== 'valuation' || !!value || !!valuation));
+    .filter((k) => k !== 'valuation' || !!value || !!valuation)
+    // The page's verbs change what Mandate does for everyone, so only an admin wallet has them.
+    .filter((k) => k !== 'actions' || who.admin));
   const num = (k: string) => sectionOrder.indexOf(k) + 1;
   const flags = $derived<Record<string, 'danger' | 'warn'>>(stamp === 'broken' ? { 'thesis-h': 'danger' } : stamp === 'at_risk' ? { 'thesis-h': 'warn' } : {});
 
@@ -463,7 +466,7 @@
         {/snippet}
         {#snippet box()}
           <RatingBox stampId="asset-stamp-src" thesis={{ label: thesisLabel, state: stamp }} rating={researchV?.stance ?? null} conviction={researchV?.conviction ?? null} horizon={researchV?.horizon_months ?? null}
-              {fair} {relative} evidence={latest?.score_total ?? null} confidence={conf} {changed} action={primary && (lead === 'held' || lead === 'watchlist') ? boxAction : undefined} />
+              {fair} {relative} evidence={latest?.score_total ?? null} confidence={conf} {changed} action={who.admin && primary && (lead === 'held' || lead === 'watchlist') ? boxAction : undefined} />
         {/snippet}
       </AssetHeader>
     {:else if subj.isError}
@@ -623,6 +626,7 @@
             <RecentTimeline items={timeline} bind:hot {since} />
           </section>
 
+          {#if who.admin}
           <section id="actions" aria-labelledby="actions-h" data-block="actions" {@attach rise(0)}>
             <BlockHead id="actions-h" label={`${num('actions')} · Actions`} meta="each asks first" />
             <ActionsPanel rows={actionRows}>
@@ -649,6 +653,7 @@
               </Stack>
             </ActionsPanel>
           </section>
+          {/if}
         {/snippet}
         {#snippet notes()}
           {#if idn}
