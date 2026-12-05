@@ -109,8 +109,8 @@ func (s *Store) IsMember(ctx context.Context, teamID int64, wallet string) (bool
 	return ok, err
 }
 
-// DeleteTeam removes a team and everything it owns (PRODUCT-PRINCIPLES:
-// a user can delete their data). Answers shared with other teams stay.
+// DeleteTeam removes a team and everything it owns:
+// a user can delete their data. Answers shared with other teams stay.
 func (s *Store) DeleteTeam(ctx context.Context, teamID int64) error {
 	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		for _, t := range []string{"draft_clause", "policy_draft", "review_item", "review", "wake_mark", "eval_reply", "eval_run", "eval_case",

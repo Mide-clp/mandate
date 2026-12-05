@@ -1,4 +1,4 @@
--- Teams (PRODUCT-PRINCIPLES): every row a team creates carries team_id and
+-- Teams: every row a team creates carries team_id and
 -- every query is scoped to it. A team exists because a wallet that is a member
 -- of its Squads multisig signed in and registered it.
 create table mandate.team (

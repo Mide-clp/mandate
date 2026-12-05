@@ -178,7 +178,7 @@ func (s *Server) putAgent(w http.ResponseWriter, r *http.Request, c Ctx) {
 }
 
 // deleteTeam is DELETE /api/team: the team and everything it owns are
-// deleted (PRODUCT-PRINCIPLES: a user can delete their data).
+// deleted (a user can delete their data).
 func (s *Server) deleteTeam(w http.ResponseWriter, r *http.Request, c Ctx) {
 	if err := s.Store.DeleteTeam(r.Context(), c.Team.ID); err != nil {
 		internalError(w, err)

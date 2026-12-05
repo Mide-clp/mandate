@@ -1,5 +1,5 @@
 // Package store is Mandate's database access. Every query that touches a
-// team's rows takes the team id and filters by it (PRODUCT-PRINCIPLES).
+// team's rows takes the team id and filters by it.
 package store
 
 import (

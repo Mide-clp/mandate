@@ -138,7 +138,7 @@ type Server struct {
 	internalRoutes []func(*http.ServeMux)
 }
 
-// Limits used by the routes (fair use, PRODUCT-PRINCIPLES).
+// Limits used by the routes (fair use).
 var Limits = map[string]fairuse.Limit{
 	"check":    {PerMinute: 2, Burst: 2, PerDay: 48},
 	"register": {PerMinute: 1, Burst: 1, PerDay: 5},
