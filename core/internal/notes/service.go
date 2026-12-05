@@ -206,7 +206,7 @@ func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([
 		if err != nil {
 			return nil, err
 		}
-		r := row{h: Holding{Mint: WSOL, Symbol: "SOL"}}
+		r := row{h: Holding{Mint: WSOL, Symbol: "SOL", Name: "Solana"}}
 		if d, ok := p["solana"]; ok {
 			r.price = &d
 		}
@@ -220,7 +220,7 @@ func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([
 		r := row{h: Holding{Mint: m}}
 		if t, ok := meta[m]; ok {
 			listed[m] = true
-			r.h.Symbol, r.h.Trades24h, r.h.PoolUSD = t.Symbol, t.Trades24h, t.ReserveUSD
+			r.h.Symbol, r.h.Name, r.h.Trades24h, r.h.PoolUSD = t.Symbol, t.Name, t.Trades24h, t.ReserveUSD
 			if t.PriceUSD != nil && t.PriceUSD.Value != nil && *t.PriceUSD.Value > 0 {
 				r.price = t.PriceUSD
 			}

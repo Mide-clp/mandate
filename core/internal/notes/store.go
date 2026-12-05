@@ -348,6 +348,7 @@ type Holding struct {
 	Rank        int      `json:"rank"`
 	Mint        string   `json:"mint"`
 	Symbol      string   `json:"symbol"`
+	Name        string   `json:"name,omitempty"`
 	ValueUSD    *float64 `json:"value_usd"`
 	ValueFactID *int64   `json:"value_fact_id"`
 	Judged      bool     `json:"judged"` // researched
@@ -364,8 +365,8 @@ func (d DB) SaveHoldings(ctx context.Context, walletHash, walletShort string, at
 	return pgx.BeginFunc(ctx, d.Pool, func(tx pgx.Tx) error {
 		for _, h := range hs {
 			if _, err := tx.Exec(ctx, `insert into mandate.analyst_holding (wallet_hash, wallet_short, read_at, rank, mint, symbol, value_usd,
-				value_fact_id, judged, why_not, more, rule, trades_24h, pool_usd) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
-				walletHash, walletShort, at, h.Rank, h.Mint, h.Symbol, h.ValueUSD, h.ValueFactID, h.Judged, h.WhyNot, more, h.Rule, h.Trades24h, h.PoolUSD); err != nil {
+				value_fact_id, judged, why_not, more, rule, trades_24h, pool_usd, name) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+				walletHash, walletShort, at, h.Rank, h.Mint, h.Symbol, h.ValueUSD, h.ValueFactID, h.Judged, h.WhyNot, more, h.Rule, h.Trades24h, h.PoolUSD, h.Name); err != nil {
 				return err
 			}
 		}
@@ -385,7 +386,7 @@ func (d DB) Holdings(ctx context.Context, walletHash string) (string, *time.Time
 	if err != nil {
 		return "", nil, nil, 0, err
 	}
-	rows, err := d.Pool.Query(ctx, `select rank, mint, symbol, value_usd::float8, value_fact_id, judged, why_not, more, rule, trades_24h, pool_usd::float8
+	rows, err := d.Pool.Query(ctx, `select rank, mint, symbol, value_usd::float8, value_fact_id, judged, why_not, more, rule, trades_24h, pool_usd::float8, name
 		from mandate.analyst_holding where wallet_hash = $1 and read_at = $2 order by rank`, walletHash, *at)
 	if err != nil {
 		return "", nil, nil, 0, err
@@ -395,7 +396,7 @@ func (d DB) Holdings(ctx context.Context, walletHash string) (string, *time.Time
 	more := 0
 	for rows.Next() {
 		var h Holding
-		if err := rows.Scan(&h.Rank, &h.Mint, &h.Symbol, &h.ValueUSD, &h.ValueFactID, &h.Judged, &h.WhyNot, &more, &h.Rule, &h.Trades24h, &h.PoolUSD); err != nil {
+		if err := rows.Scan(&h.Rank, &h.Mint, &h.Symbol, &h.ValueUSD, &h.ValueFactID, &h.Judged, &h.WhyNot, &more, &h.Rule, &h.Trades24h, &h.PoolUSD, &h.Name); err != nil {
 			return "", nil, nil, 0, err
 		}
 		out = append(out, h)

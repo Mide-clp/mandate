@@ -291,6 +291,7 @@ func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.H
 			sh := *h.ValueUSD / total
 			row.Share = &sh
 		}
+		row.Name = h.Name
 		if h.Mint == notes.WSOL {
 			row.Name = "Solana"
 		}
@@ -313,7 +314,10 @@ func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.H
 				return p, err
 			}
 			settle(out.Conditions, s.engineNote(ctx, n.ID))
-			row.State, row.Name = RowReady, n.Token.Name
+			row.State = RowReady
+			if n.Token.Name != "" {
+				row.Name = n.Token.Name
+			}
 			row.Note = &Note{ID: out.ID, Call: out.Call, WrittenAt: out.WrittenAt, Conditions: out.Conditions}
 			row.Worst, row.Tally = Worst(out.Conditions), Tally(out.Conditions)
 			if row.Worst == notes.Broken {

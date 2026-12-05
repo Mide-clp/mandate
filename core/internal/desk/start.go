@@ -16,7 +16,7 @@ import (
 // StartLine is the one line when a note cannot start for a reason other
 // than the day's limits (no key, Stop everything, the AI provider turning
 // notes away).
-const StartLine = "Mandate cannot start a note right now. Try again later."
+const StartLine = "Mandate could not start the note just now. Try again in a minute."
 
 // ErrDayLimit marks a start refused by the day's limits (the notes' daily
 // count or AI allowance): the line is LimitLine.

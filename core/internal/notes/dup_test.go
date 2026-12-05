@@ -25,7 +25,7 @@ func TestOneHoldingPerCoin(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(hs) != 1 || hs[0].Mint != mintA || hs[0].ValueUSD == nil || *hs[0].ValueUSD != 500 {
+	if len(hs) != 1 || hs[0].Mint != mintA || hs[0].Name != "Token A" || hs[0].ValueUSD == nil || *hs[0].ValueUSD != 500 {
 		t.Fatalf("%+v", hs)
 	}
 }
