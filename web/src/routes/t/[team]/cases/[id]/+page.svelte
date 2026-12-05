@@ -210,7 +210,7 @@
       <div bind:clientWidth={width}>
         {#if tab === 'memo'}
           {#if isDone}
-            <details class="checked" bind:open={chk}><summary><Icon name="down" />How the agent checked its own work <span class="faint">{st === 'done' ? 'Its note and ' : ''}{plural(claims.length, 'finding', 'findings')}. {weak} {weak === 1 ? 'was' : 'were'} doubted and {thrown} thrown out.</span></summary>
+            <details class="checked" bind:open={chk}><summary><Icon name="down" />How the agent checked its own work <span class="faint">{st === 'done' ? 'Its note, and ' : ''}{plural(claims.length, 'finding', 'findings')}: {weak} doubted and {thrown} thrown out</span></summary>
               {@render note()}{@render hearing()}
             </details>
           {:else}{@render hearing()}{/if}

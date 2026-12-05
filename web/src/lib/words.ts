@@ -72,7 +72,7 @@ export const STEPS: { id: string; name: string; mark?: string; says: string; cou
   { id: 'sized', name: 'Fix worked out', says: 'Mandate worked out the possible sales. The agent picked one, or doing nothing, within the limits you set in Controls.', could: ['Pick a size, or propose nothing'], couldnt: ['Sell more than its limits allow'], see: 'case' },
   { id: 'guarded', name: 'Safety checks', says: 'Just before proposing, Mandate checked four things. The sale does only what it says. It was tried out first. The two prices agree. Nothing extra was added.', could: ['Run the 4 safety checks'], couldnt: ['Propose with a check failing'], see: 'proposal' },
   { id: 'proposed', name: 'The agent proposes the fix', mark: 'Fix waiting', says: 'The agent put the fix in Squads. Mandate only ever proposes; a person approves in Squads.', could: ['Propose one fix in Squads'], couldnt: ['Sign it', 'Move any money'], see: 'proposal' },
-  { id: 'signed', name: 'Signed', mark: 'Signed', says: 'Enough signers approved in Squads, each with their own wallet.', could: ['Read the signatures from Solana'], couldnt: ['Sign', 'Hurry a signer'], see: 'proposal' },
+  { id: 'signed', name: 'Signed', mark: 'Signed', says: 'Enough signers approved in Squads, each with their own wallet.', could: ['Take the signatures from Solana'], couldnt: ['Sign', 'Hurry a signer'], see: 'proposal' },
   { id: 'executed', name: 'Carried out', says: 'A signer carried out the fix in Squads. The sale went through.', could: ['Read the result from Solana'], couldnt: ['Carry it out itself'], see: 'proposal' },
   { id: 'checked_again', name: 'Back within limit', mark: 'Back within limit', says: 'The next check tested the rule again. It is back within its limit, so the problem is closed.', could: ['Check the rule again'], couldnt: ['Judge its own fix'], see: 'home' }
 ];
@@ -93,7 +93,7 @@ export const valueText = (v: number | null | undefined, unit: string, digits = 1
 /** The plain state a screen shows until its body is built. */
 export const soon = {
   title: 'Coming soon',
-  line: 'This part of Mandate opens here next. The line above is read from your team now.'
+  line: 'This part of Mandate opens here next. The line above comes from your team now.'
 };
 
 /** A signature slot (cross-check finding 7): an approval is a wallet signature, written as words, never drawn. */
