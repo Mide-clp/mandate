@@ -40,7 +40,7 @@
   .back:hover { color: var(--fg); }
   .lead { display: flex; align-items: flex-end; gap: var(--size-3); min-width: 0; }
   .mark { flex: none; padding-bottom: 2px; }
-  .text { display: grid; gap: var(--size-1); min-width: 0; }
+  .text { display: grid; gap: var(--size-1); min-width: 0; overflow-wrap: anywhere; }
   .meta { color: var(--fg-muted); }
   /* With a mark on a phone, the verbs take their own row under the name so the title keeps its width. */
   @media (width < 640px) { .ph:has(.mark) { flex-wrap: wrap; align-items: flex-start; } .ph:has(.mark) .actions { flex: 1 1 100%; justify-content: start; } }

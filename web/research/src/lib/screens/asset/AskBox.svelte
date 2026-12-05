@@ -12,6 +12,7 @@
 -->
 <script lang="ts">
   import { who } from '#lib/mandate/me.svelte';
+  import { session } from '#lib/api/session.svelte';
   import Button from '#lib/components/Button.svelte';
   import Toggle from '#lib/screens/settings/controls/Toggle.svelte';
   import { STARTERS, shapeOf, usd, type AskInput, type AskQuote } from './asks';
@@ -36,7 +37,9 @@
   const cap = $derived(quote ? (fresh ? quote.cap_fresh_usd : quote.cap_usd) : null);
   const left = $derived(quote && quote.left_usd !== null && quote.budget_usd !== null ? `; ${usd(quote.left_usd)} of ${usd(quote.budget_usd)} left today` : '');
   // People never see what a question costs before it runs or what is left of a day's allowance: one neutral line.
-  const cost = 'A wallet can ask 5 questions a day.';
+  const limit = $derived(session.asksLimit ?? 5);
+  const used = $derived(session.asksToday !== null && session.asksToday >= limit);
+  const cost = $derived(used ? `You have asked ${limit} questions today. Ask again after 00:00 UTC.` : `A wallet can ask ${limit} questions a day.`);
   $effect(() => { void left; void cap; });
   const where = $derived(quote && (quote.budget_usd !== null && (quote.budget_usd <= 0 || (quote.left_usd ?? 0) < quote.cap_usd)) ? '/research/platform/settings#controls' : '/research/platform/settings#asks');
   const matches = $derived.by(() => {
@@ -45,7 +48,8 @@
     return assets.filter((a) => a.name.toLowerCase().includes(q)).slice(0, 6);
   });
   const why = $derived(
-    !quote ? 'Reading whether a question can be asked.'
+    used ? `You have asked ${limit} questions today. Ask again after 00:00 UTC.`
+      : !quote ? 'Reading whether a question can be asked.'
       : !quote.ready ? 'Mandate is not taking questions right now. Ask again after 00:00 UTC.'
       : open ? `A question about ${name} is still being answered; ask the next one once it lands.`
       : !length ? 'Type a question first.'

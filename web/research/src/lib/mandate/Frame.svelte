@@ -27,9 +27,9 @@
   };
 
   /** Research's own places; the second group is for admin wallets. */
-  /* Research's own places. Deep dives, Evidence, Wallet review, Your list and Research log join Coins once each can
+  /* Research's own places. Evidence, Wallet review, Your list and Research log join Coins and Deep dives once each can
      be read for one wallet's coins; until then only an admin wallet has them, for every coin, in the second group. */
-  const PLACES: [string, string][] = [['/research', 'Coins']];
+  const PLACES: [string, string][] = [['/research', 'Coins'], ['/research/deep-dives', 'Deep dives']];
   const ADMIN: [string, string][] = [
     ['/research/admin', 'Desk'], ['/research/admin/researched', 'Researched'], ['/research/admin/deep-dives', 'Deep dives'], ['/research/admin/evidence', 'Evidence'],
     ['/research/admin/portfolio', 'Book'], ['/research/admin/watchlist', 'Lists'], ['/research/admin/live', 'Log'],
@@ -38,7 +38,7 @@
     ['/research/platform/settings', 'Settings'],
   ];
   const path = $derived(page.url.pathname.replace(/\/$/, ''));
-  const here = (href: string) => (href === '/research' ? path === href || path.startsWith('/research/coin') || path.startsWith('/research/deep-dive/') : href === '/research/admin' ? path === href : path === href || path.startsWith(href + '/')) ? 'page' : undefined;
+  const here = (href: string) => (href === '/research' ? path === href || path.startsWith('/research/coin') : href === '/research/deep-dives' ? path === href || path.startsWith('/research/deep-dive/') : href === '/research/admin' ? path === href : path === href || path.startsWith(href + '/')) ? 'page' : undefined;
 
   let more = $state(false);
   let searching = $state(false);

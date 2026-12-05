@@ -106,7 +106,7 @@
   const decide = useSignoffDecide();
   const desk = new MediaQuery('(width >= 1024px)', true);
 
-  const name = $derived(s?.name ?? s?.identifier ?? 'Coin');
+  const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$|^0x[0-9a-fA-F]{40}$/;
   const report = $derived(rep.data?.report && latest && rep.data.report.id === latest.id ? rep.data.report : null);
   const evidence = $derived(report ? rep.data?.evidence ?? [] : []);
   const out = $derived(report && run.data?.run?.id === latest?.run_id ? run.data?.run?.report ?? null : null);
@@ -118,6 +118,7 @@
   const idn = $derived(ident.data?.subject_id === id ? ident.data : null);
   const diveList = $derived([...(dives.data ?? [])].filter((b) => b.subject_id === id).sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at)));
   const symbol = $derived((fd?.symbol || idn?.symbol || (s ? symOf(s) : '')).toUpperCase());
+  const name = $derived(s?.name ?? (s?.identifier && !ADDRESS.test(s.identifier) ? s.identifier : null) ?? (symbol || 'Coin'));
   const short = $derived(symbol || name);
   const label = $derived(symbol && symbol !== name.toUpperCase() ? `${name} ($${symbol})` : name);
   /** The service says it does not know this coin (as against failing to answer). */
@@ -126,7 +127,7 @@
   const held = $derived(lead === 'held');
 
   // ---- the header: identity line, verdict, price, rating box ----
-  const meta = $derived(s ? [symbol || null, kindWord(s.kind), isStock ? (idn?.exchange || null) : idn?.chain_label || s.chain, stageWord(s.status)].filter(Boolean).join(' · ') : '');
+  const meta = $derived(s ? [symbol || null, kindWord(s.kind), isStock ? (idn?.exchange || null) : idn?.chain_label || s.chain, who.admin ? stageWord(s.status) : null].filter(Boolean).join(' · ') : '');
   const markInput = $derived(s ? { id: s.id, name, sym: symbol || symOf(s), score: report ? scoreText(report.score_total) : 'n/a',
     stage: report ? `researched ${when(report.created_at, false)}` : stageWord(s.status), hue: hueOf(s.id), claims: specimenClaims(evidence) } : null);
   const priceNow = $derived(mk ? (mk.primary === 'tvl' ? mk.tvl_usd : mk.price_usd) ?? pos?.price ?? null : pos?.price ?? null);
@@ -254,6 +255,7 @@
     return { state: 'Not researched yet.', cost: costText ? `${cap(costText)} from today's AI budget` : undefined, action: { label: isStock ? 'Research this stock' : 'Research this', variant: 'primary', onclick: () => onverb('research'), pending: researchPending === 'research', pendingLabel: 'Queuing...' } };
   });
   const primary = $derived.by((): Action | null => {
+    if (!who.admin) return null; // the page's verbs are for admin wallets
     if (held && lock?.exit_prompt) return closeA;
     if (lead === 'idea') return research.action ?? null;
     if (lead === 'passed') return fd?.signoff.state === 'rejected' ? research.action ?? null : null;
@@ -449,7 +451,7 @@
     return () => { clearTimeout(t); stop(); };
   });
   const steps = $derived.by(() => {
-    const researched = (list.data ?? []).filter((x) => x.reports > 0).sort((a, b) => (b.best_score ?? 0) - (a.best_score ?? 0)).map((x) => ({ key: x.id, name: x.name ?? x.identifier ?? 'Asset' }));
+    const researched = (list.data ?? []).filter((x) => !who.admin || x.reports > 0).sort((a, b) => (b.best_score ?? 0) - (a.best_score ?? 0)).map((x) => ({ key: x.id, name: x.name ?? (x.identifier && !ADDRESS.test(x.identifier) ? x.identifier : null) ?? 'Coin' }));
     if (s && !researched.some((i) => i.key === s.id)) researched.unshift({ key: s.id, name });
     return researched;
   });
@@ -570,7 +572,7 @@
                 {#if report.score_components}<More label="How the evidence strength was scored"><ScoreBreakdown parts={report.score_components!} /></More>{/if}
               </Stack>
             {:else}
-              <p class="t-secondary">Not researched yet. A deep dive reads the sources, argues the case against it and writes a report; it is under Actions.</p>
+              <p class="t-secondary">Not researched yet. A deep dive reads the sources, argues the case against it and writes a report{who.admin ? '; it is under Actions' : ''}.</p>
             {/if}
           </section>
 
@@ -682,7 +684,7 @@
             </Stack>
           {/if}
           <ThemeChips subjectId={id} />
-          <!-- The stepper walks the coins of the wallet in view; it is mounted once that list can be read for one wallet. -->
+          {#if desk.current && steps.length > 1 && (who.admin || who.view)}<AssetStepper items={steps} current={id} />{/if}
         {/snippet}
       </NoteFrame>
     {/if}

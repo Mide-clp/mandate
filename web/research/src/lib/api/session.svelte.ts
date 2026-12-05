@@ -6,7 +6,7 @@
  */
 import { ApiError } from './error';
 
-export type SessionState = { signed_in: boolean; expires_at?: string; created_at?: string; writes_enabled: boolean };
+export type SessionState = { signed_in: boolean; expires_at?: string; created_at?: string; writes_enabled: boolean; asks_today?: number; asks_limit?: number };
 
 class Session {
   /** False until GET /api/session has answered once. */
@@ -14,6 +14,9 @@ class Session {
   signedIn = $state(false);
   expiresAt = $state<string | null>(null);
   writesEnabled = $state(true);
+  /** Questions the signed-in wallet has asked today, and how many a day it may ask (absent when signed out). */
+  asksToday = $state<number | null>(null);
+  asksLimit = $state<number | null>(null);
   /** The dialog is asking (SignInDialog reads this). */
   asking = $state(false);
   private waiters: ((ok: boolean) => void)[] = [];
@@ -24,6 +27,8 @@ class Session {
     this.signedIn = s.signed_in;
     this.expiresAt = s.signed_in ? (s.expires_at ?? null) : null;
     this.writesEnabled = s.writes_enabled;
+    this.asksToday = s.asks_today ?? null;
+    this.asksLimit = s.asks_limit ?? null;
   }
 
   /** Reads GET /api/session; a failure leaves the state unknown (a write then simply tries, and a 401 asks). */

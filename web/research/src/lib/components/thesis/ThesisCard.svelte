@@ -35,6 +35,8 @@
   [data-trade-drop={predicate id}].
 -->
 <script lang="ts">
+  // Building a thesis and what a build costs against the day's limit are for admin wallets.
+  import { who } from '#lib/mandate/me.svelte';
   import Chip from '../Chip.svelte';
   import Button from '../Button.svelte';
   import Skeleton from '../Skeleton.svelte';
@@ -99,7 +101,7 @@
         <details class="body" data-thesis-stale-why><summary class="t-secondary">Why it is out of date</summary>
           <ul class="t-secondary prose list">{#each v.stale.reasons as r, i (i)}<li>{r.text}</li>{/each}</ul>
         </details>
-        {#if v.can_rebuild && onrebuild}
+        {#if v.can_rebuild && onrebuild && who.admin}
           <p class="t-secondary cost">Build again writes a proposed version {v.version + 1} for {v.scope} from the newest research; version {v.version} stands until you accept it. A build costs <b>{view?.estimate.text}</b>.</p>
           <div class="acts"><Button variant="primary" size="sm" glyph="rotate-cw" data-thesis-build-again={v.id} pending={busy === 'rebuild'} pendingLabel="Queuing..." onclick={() => onrebuild?.(v)}>Build again</Button></div>
         {/if}
@@ -238,7 +240,7 @@
       {#if view.state === 'none' || view.state === 'unlisted'}
         <p class="t-secondary muted">A thesis is the research's claim with the conditions that would prove it wrong; we check them every night.</p>
       {/if}
-      {#if view.can_build && !compact}
+      {#if view.can_build && !compact && who.admin}
         <p class="t-secondary cost" data-thesis-cost>A build costs <b>{view.estimate.text}</b>{view.estimate.typical ? `, from the last ${view.estimate.samples} builds` : ''}. {view.budget.sentence}</p>
         <div class="acts"><Button variant="primary" size="sm" glyph="flask-conical" data-thesis-build pending={busy === 'build'} pendingLabel="Queuing..." onclick={() => onbuild?.()}>{view.build_label}</Button></div>
       {/if}

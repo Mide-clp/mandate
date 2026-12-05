@@ -10,6 +10,9 @@ class Who {
   admin = $state(false);
   entered = $state<string | null>(null);
   private asked = false;
+  private settle: () => void = () => undefined;
+  /** Settles once GET /api/me has answered (or failed). */
+  readonly ready = new Promise<void>((r) => { this.settle = r; });
 
   start() {
     if (this.asked || typeof window === 'undefined') return;
@@ -18,7 +21,7 @@ class Who {
     fetch('/api/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
       .then(async (r) => { if (!r.ok) return; const m = (await r.json()) as Me; this.wallet = m.signed_in ? m.subject : null; this.admin = m.role === 'admin'; })
       .catch(() => undefined)
-      .finally(() => { this.known = true; });
+      .finally(() => { this.known = true; this.settle(); });
   }
   /** The wallet whose coins Research shows. */
   get view(): string | null { return this.wallet ?? this.entered; }

@@ -22,16 +22,17 @@
   const own = $derived(!!hit && onScreen.has(hit.screen.id));
   const title = $derived(hit && screenTitle.value ? screenTitle.value : titleFor(path));
   const home = $derived(path.replace(/\/$/, '') === '/research');
+  const dives = $derived(path.replace(/\/$/, '') === '/research/deep-dives');
   const forAdmin = $derived(path.startsWith('/research/admin'));
   $effect(() => { const to = path + page.url.search; try { localStorage.setItem(LAST_ROUTE_KEY, to); } catch { /* private mode */ } });
   $effect(() => shortcuts.register({ key: '?', scope: 'global', run: () => (sheetOpen = true) }));
 </script>
 
 <svelte:head>
-  <title>{home ? 'Research' : title} · Mandate</title>
+  <title>{home ? 'Research' : dives ? 'Deep dives' : title} · Mandate</title>
 </svelte:head>
 
-<Frame crumb={home ? '' : title}>
+<Frame crumb={home ? '' : dives ? 'Deep dives' : title}>
   {#if forAdmin && !who.known}
     <main class="legacy" id="content" tabindex="-1" aria-busy="true"></main>
   {:else if forAdmin && !who.admin}
@@ -40,7 +41,7 @@
       <p class="t-body muted">It shows the queue, the controls and the costs of running Mandate. {who.wallet ? 'The wallet you signed in with is not an admin wallet.' : 'Sign in with an admin wallet to open it.'}</p>
       <p><a class="lnk" href="/research">Back to Research</a>{#if !who.wallet} · <a class="lnk" href="/?signin=1">Sign in with your wallet</a>{/if}</p>
     </main>
-  {:else if own || home}{@render children()}
+  {:else if own || home || dives}{@render children()}
   {:else}<main class="legacy" aria-label="Content" id="content" tabindex="-1">{@render children()}</main>{/if}
 </Frame>
 <ShortcutSheet bind:open={sheetOpen} />

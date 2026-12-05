@@ -8,6 +8,7 @@
 import { toast } from 'svelte-sonner';
 import { ApiError } from './error';
 import { session } from './session.svelte';
+import { who } from '#lib/mandate/me.svelte';
 
 export { ApiError };
 
@@ -27,6 +28,17 @@ export async function apiFetch<T>(path: string, init: { method?: string; body?: 
   const write = method !== 'GET' && method !== 'HEAD';
   const headers: Record<string, string> = { ...(init.headers ?? {}) };
   if (init.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (!write && typeof window !== 'undefined') {
+    const m = /^\/api\/(subjects|bundles|runs|evidence|reports)(\?(.*))?$/.exec(path);
+    if (m && !/(^|&)(subject_id|bundle_id|run_id|report_id|wallet)=/.test(m[3] ?? '')) {
+      who.start();
+      await who.ready;
+      if (!who.admin) {
+        if (!who.view || (m[1] !== 'subjects' && m[1] !== 'bundles')) return [] as T;
+        path = `/api/${m[1]}?wallet=${encodeURIComponent(who.view)}${m[3] ? `&${m[3]}` : ''}`;
+      }
+    }
+  }
   const url = path.startsWith('/api/') ? `/api/research/${path.slice(5)}` : path === '/healthz' ? '/api/research/healthz' : path;
   const send = () => fetch(url, { method, headers, credentials: 'same-origin', body: init.body === undefined ? undefined : JSON.stringify(init.body), signal: init.signal });
 

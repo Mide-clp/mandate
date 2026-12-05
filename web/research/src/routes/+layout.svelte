@@ -36,9 +36,11 @@
   import { setFavicon } from '#lib/favicon';
   import { setKill } from '#lib/shell/apps';
   import { session } from '#lib/api/session.svelte';
+  import { who } from '#lib/mandate/me.svelte';
 
   let { children } = $props();
 
+  who.start();
   theme.start();
   motion.start();
   shortcuts.start();
@@ -54,9 +56,9 @@
   const desk = new MediaQuery('(width >= 1024px)');
   const touch = new MediaQuery('(hover: none) and (pointer: coarse)');
 
-  const settings = createQuery(() => ({ queryKey: keys.settings.all(), queryFn: listSettings, staleTime: 60_000 }), () => queryClient);
-  const jobs = createQuery(() => ({ queryKey: keys.job.all(), queryFn: listJobs, staleTime: 60_000 }), () => queryClient);
-  const needs = createQuery(() => ({ queryKey: keys.needs_you.all(), queryFn: getNeedsYou, staleTime: 60_000 }), () => queryClient);
+  const settings = createQuery(() => ({ queryKey: keys.settings.all(), queryFn: listSettings, staleTime: 60_000, enabled: who.admin }), () => queryClient);
+  const jobs = createQuery(() => ({ queryKey: keys.job.all(), queryFn: listJobs, staleTime: 60_000, enabled: who.admin }), () => queryClient);
+  const needs = createQuery(() => ({ queryKey: keys.needs_you.all(), queryFn: getNeedsYou, staleTime: 60_000, enabled: who.admin }), () => queryClient);
   // Kill switch (forms skill rung K): POST /api/kill only from Stop everything inside the dialog, POST /api/resume
   // only from Resume inside its dialog. Pessimistic: the state flips when the settings refetch lands. It stops every
   // app, so it lives here and both layouts call it.
@@ -70,6 +72,7 @@
   // The console's own settings (motion, density, first page) from Settings. The layout sits outside the query
   // provider it renders, so it reads the shared client directly and re-applies whenever the knobs query updates.
   $effect(() => {
+    if (!who.admin) return;
     const key = keys.settings.one('knobs');
     const apply = () => { const d = queryClient.getQueryData<Awaited<ReturnType<typeof getKnobs>>>(key); if (d) applyConsolePrefs(d.sections, page.url.pathname, (to) => goto(to)); };
     queryClient.fetchQuery({ queryKey: key, queryFn: getKnobs, staleTime: 60_000, retry: false }).then(apply, () => undefined);
