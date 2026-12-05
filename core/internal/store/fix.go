@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ProposalFix is what a proposal's fix does (F10): a swap through a
+// ProposalFix is what a proposal's fix does: a swap through a
 // Jupiter route, or a transfer to the trading account when no route fits.
 // Amounts are whole tokens. It lives beside the proposal row, one per
 // proposal.

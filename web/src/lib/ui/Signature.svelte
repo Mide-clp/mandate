@@ -1,6 +1,6 @@
 <!-- A signature slot: a soft box with the signer under it; an empty slot is a waiting state, never a field to type in.
-     An approval is a wallet signature, so a signed slot is words, never a drawn mark (cross-check finding 7, the
-     prototype's sig): a tick and "Approved in Squads at 13:42 UTC" on the pen tint, the signer's name and short
+     An approval is a wallet signature, so a signed slot is words, never a drawn mark:
+     a tick and "Approved in Squads at 13:42 UTC" on the pen tint, the signer's name and short
      address under it. The agent's box is printed, never signed.
      state: signed | wait | empty | agent | rejected. text replaces "Approved in Squads" (sign-in: "Message signed,
      nothing moved"); time is hh:mm UTC. -->

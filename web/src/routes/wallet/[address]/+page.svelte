@@ -182,7 +182,7 @@
 </PublicFrame>
 
 <style>
-  /* S19, from the prototype's holdings.html */
+  /* S19, from the design's holdings.html */
   .meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-soft); margin: -8px 0 var(--s4); }
   .meta .addr { font-size: 12px; }
   .sk { display: grid; gap: 10px; padding: 18px; }

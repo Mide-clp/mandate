@@ -638,7 +638,7 @@ func TestValidatorStation(t *testing.T) {
 	// message is v0, compiled by the same BuildSwapMessage the swap path
 	// uses, and takes the mint, the destination and both token accounts from
 	// a real lookup table on the chain. The real proposer wraps it, the
-	// outer check (S5) compares the embedded lookups, the agent signs and
+	// outer check compares the embedded lookups, the agent signs and
 	// sends create + propose; the human approves and executes (the Squads
 	// SDK resolves the table), and the balances move.
 	t.Run("lookup_table_inner_executed", func(t *testing.T) {

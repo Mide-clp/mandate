@@ -1,4 +1,4 @@
-// Package valuation values each holding from two CoinGecko prices (F3): one
+// Package valuation values each holding from two CoinGecko prices: one
 // from the token's pools (onchain, price A) and CoinGecko's market price
 // (price B). Within the tolerance the holding is valued; outside it the
 // holding is flagged prices_disagree; with one price it is valued and marked

@@ -90,7 +90,7 @@ export const valueText = (v: number | null | undefined, unit: string, digits = 1
   return unit ? `${n} ${unit === 'months' && v === 1 ? 'month' : unit === 'days' && v === 1 ? 'day' : unit}` : n;
 };
 
-/** A signature slot (cross-check finding 7): an approval is a wallet signature, written as words, never drawn. */
+/** A signature slot: an approval is a wallet signature, written as words, never drawn. */
 export const SIG = {
   approved: 'Approved in Squads',
   at: (hhmm: string) => `at ${hhmm} UTC`,
@@ -102,5 +102,5 @@ export const SIG = {
   notYet: 'Not yet signed'
 };
 
-/** The phone's one sort control on Home's rules (cross-check finding 8). */
+/** The phone's one sort control on Home's rules. */
 export const SORT_BY = 'Sort by';

@@ -1,4 +1,4 @@
-// Mandate's one drawn glyph set (16 px grid, 1.5 stroke, round caps), from the prototype (m.js, P).
+// Mandate's one drawn glyph set (16 px grid, 1.5 stroke, round caps), from the design (m.js, P).
 export const glyphs = {
   check: 'M3 8.5l3.2 3.2L13 4.8',
   cross: 'M4 4l8 8M12 4l-8 8',

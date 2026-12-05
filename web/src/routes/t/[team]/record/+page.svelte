@@ -28,7 +28,7 @@
   const runs = new Resource(() => api<(RunRow & { line_sentence?: string })[]>(team.path('runs')));
 
   let tab = $state('advice');
-  // audit S9: Practice runs is a tab only once there is one
+  // Practice runs is a tab only once there is one
   const hasPractice = $derived(!!cases.data?.cases.length);
   const tabs = $derived([{ id: 'advice', label: 'Each fix' }, ...(hasPractice ? [{ id: 'practice', label: 'Practice runs' }] : []), { id: 'decisions', label: 'Every decision' }]);
   $effect(() => { if (tab === 'practice' && !hasPractice) tab = 'advice'; });

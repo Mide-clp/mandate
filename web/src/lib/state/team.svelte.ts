@@ -47,7 +47,7 @@ export class TeamState {
   get needs() {
     return this.runs.filter((r) => r.status === 'waiting').length + this.proposals.filter((p) => p.status === 'filed' || p.status === 'approved').length;
   }
-  /** Closer looks is listed only once the team has one (audit S9); its page still opens from a link. */
+  /** Closer looks is listed only once the team has one; its page still opens from a link. */
   get hasReviews() {
     return (this.reviewCount ?? 0) > 0;
   }

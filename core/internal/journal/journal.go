@@ -1,5 +1,5 @@
 // Package journal builds the sentence for each decision the agent or a
-// person makes (F33): one function per decision kind, and the same string
+// person makes: one function per decision kind, and the same string
 // is shown on Decisions, on Activity and in the Telegram message, so the
 // history cannot drift. The caller stores the Entry as a decision row; rows
 // are never edited or removed.

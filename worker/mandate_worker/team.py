@@ -1,4 +1,4 @@
-"""The investigation team (FEATURES F19): the market and token analysts
+"""The investigation team: the market and token analysts
 together, then the challenger over their claims, then the memo writer.
 
 The order of work

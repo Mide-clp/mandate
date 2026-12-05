@@ -1,4 +1,4 @@
-// S14 How it works: the parts, the build's steps and the one Squads' stops, in the prototype's words (guide.js)
+// S14 How it works: the parts, the build's steps and the one Squads' stops, in the design's words (guide.js)
 // worded true for this build. A watched Squads' rules are checked every hour (S16 Check this every hour); a note's
 // conditions are checked once a day from the daily check's hour, and only a broken rule leads to a fix:
 // the checking part is "Mandate checks", its dial the hourly cadence, and

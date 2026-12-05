@@ -1,4 +1,4 @@
-/* App-only rules on top of app.css (the prototype's classes). */
+/* App-only rules on top of app.css (the design's classes). */
 /* a frame with no detail panel among its children drops the panel column */
 .frame:not(:has(> .panel)) { grid-template-columns: var(--nav) minmax(0, 1fr); }
 .frame.bare:not(:has(> .panel)) { grid-template-columns: minmax(0, 1fr); }
@@ -55,8 +55,8 @@
   body[data-screen='proposal'] .holes { gap: 20px !important; }
   body[data-screen='proposal'] .safe { height: 44px !important; }
 }
-/* a status is never a control (cross-check finding 5): the badge stays plain words and its help is a separate "?"
-   beside it, the two kept together as one unit (the prototype's .hb and .hm-b) */
+/* a status is never a control: the badge stays plain words and its help is a separate "?"
+   beside it, the two kept together as one unit */
 .hb { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; vertical-align: middle; max-width: 100%; }
 .hb > .help-w, .hb > .help-w > [data-component='InfoTip'] { display: inline-flex; align-items: center; }
 .hb > .help-w [data-component='InfoTip'] > button.mark { margin-inline-start: 2px; vertical-align: 0; }

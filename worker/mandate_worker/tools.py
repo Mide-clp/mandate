@@ -1,4 +1,4 @@
-"""The ten treasury tools (FEATURES F6) and their dispatch.
+"""The ten treasury tools and their dispatch.
 
 Every tool is a thin call to POST /internal/tools/{name} on the core: the
 core makes the CoinGecko, chain or store read, records the facts under the

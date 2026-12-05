@@ -15,7 +15,7 @@ import re
 from typing import Any
 from urllib.parse import unquote, urlparse
 
-# The ten treasury tools (FEATURES F6), by name.
+# The ten treasury tools, by name.
 TOOL_NAMES: tuple[str, ...] = ("policy_reading", "vault_holdings", "price_history", "token_pools", "pool_trades",
                                "token_info", "top_holders", "coin_insights", "market_context", "candidate_plans")
 

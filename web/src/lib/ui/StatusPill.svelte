@@ -1,5 +1,5 @@
-<!-- The status pill (the prototype's stamp): tinted and round, a dot or glyph, one word, an optional time. A status
-     is never a control (cross-check finding 5): the pill is plain words and is not focusable; its help, when the copy
+<!-- The status pill (the design's stamp): tinted and round, a dot or glyph, one word, an optional time. A status
+     is never a control: the pill is plain words and is not focusable; its help, when the copy
      file has a sentence for it, is a separate "?" mark beside the pill, the two kept together (.hb). help={false}, or
      a pill inside a link or button, shows no mark.
      kind: '' (red: broken, stopped, refused), warn, ok, pen (people), ink (neutral). -->

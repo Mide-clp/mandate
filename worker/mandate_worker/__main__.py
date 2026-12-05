@@ -3,7 +3,7 @@
 1. With no AI key, idle and say so once: "investigation is off: no AI key".
 2. Read GET /internal/controls (the service's). With Stop everything off,
    claim one item and run it, in this order: a queued investigation (the
-   team), a vault review (F40), a policy draft (F41), a replayed case (F42).
+   team), a vault review, a policy draft, a replayed case.
    The core round-robins each claim across teams; every claim reply names
    its team_id, and the item checks that team's own controls and budget.
 3. Then a coin's note waiting for words (M3/M4), on the notes' own daily

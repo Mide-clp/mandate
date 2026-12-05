@@ -1,5 +1,5 @@
 // Package approval asks before an investigation that would cost more than an
-// amount the operator sets (F25). Code estimates the cost from recent
+// amount the operator sets. Code estimates the cost from recent
 // investigations; above the amount, the investigation waits until someone
 // approves or skips it. Skipping is recorded and the clause stays breached.
 //

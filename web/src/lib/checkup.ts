@@ -1,4 +1,4 @@
-// The public check-up (S15): types for the core's report (core/internal/checkup/report.go, the signing grade from
+// The public check-up: types for the core's report (core/internal/checkup/report.go, the signing grade from
 // core/internal/setup/setup.go) and the client for its routes (core/internal/api/checkups.go). Public, no sign-in.
 // The verdict, the four lines and the part grades are the core's words; the page prints each figure through
 // format.ts and opens it where it came from ({facts_base}facts/{id}).

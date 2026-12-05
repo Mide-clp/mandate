@@ -1,5 +1,5 @@
 // Package measures is the closed registry of treasury measures a clause may
-// name (F4, F15, F35). Each measure is plain arithmetic over facts the core
+// name. Each measure is plain arithmetic over facts the core
 // already holds: valued holdings, the declared monthly spend, pools, safety
 // results and price history. Each returns a value with the facts it rests
 // on and how it was worked out, or the reason it could not be checked.
@@ -10,7 +10,7 @@
 //   - A holding flagged prices_disagree makes every measure that reads its
 //     value "Could not check: prices disagree on X". For the vault-wide
 //     measures (largest position, stablecoin share) that is any holding.
-//   - An unpriced holding is left out of the priced total (F3) and noted in
+//   - An unpriced holding is left out of the priced total and noted in
 //     Worked; a measure that needs that holding's own value (runway for a
 //     stablecoin, days to exit for that holding) could not check.
 //   - Stablecoins are the policy's named mints, never guessed from a symbol.

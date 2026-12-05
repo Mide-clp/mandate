@@ -11,7 +11,7 @@ import (
 	"github.com/mide-clp/mandate/internal/watchset"
 )
 
-// useActivity serves GET /api/activity (S22), public and read-only, and
+// useActivity serves GET /api/activity, public and read-only, and
 // sets the live facts How it works prints (GET /api/guide, S14).
 func useActivity(srv *api.Server, pool *pgxpool.Pool, dk *desk.Service) {
 	b := &watchset.Runner{Start: batchStart(), Hour: batchHour()}

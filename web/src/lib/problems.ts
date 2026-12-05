@@ -1,5 +1,5 @@
 import { problemTitle } from './words';
-// Problems (S07, S08): a broken rule from found to back within its limit, named by its rule. The API gives codes
+// Problems: a broken rule from found to back within its limit, named by its rule. The API gives codes
 // (GET /api/problems: stage 1 to 5, ending, run and proposal status); the words for them live here.
 import type { GlyphName } from './ui/glyphs';
 
@@ -36,7 +36,7 @@ export const STAGE_SAY = [
 ];
 
 type Pill = { kind: '' | 'warn' | 'ok' | 'pen' | 'ink'; icon: GlyphName; text: string; short?: string; how: string };
-// Endings, with the designer's glosses (prototype cases.js EXIT) where the design has one.
+// Endings, with the designer's glosses (the design's cases.js EXIT) where the design has one.
 const ENDS: Record<string, Pill> = {
   declined: { kind: 'ink', icon: 'minus', text: 'No fix proposed', how: 'The agent decided a sale would do more harm than good, so it proposed nothing.' },
   held: { kind: 'warn', icon: 'pause', text: 'Stopped', how: "The agent's note used numbers with no source, so the agent stopped and proposed nothing." },

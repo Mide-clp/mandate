@@ -1,4 +1,4 @@
--- Automatic retries of notes the AI provider turned away (audit S2, 5 Dec).
+-- Automatic retries of notes the AI provider turned away.
 -- When the provider answers again, Mandate tries each of the day's notes
 -- that failed this way once more, through the same path as a new note.
 -- retried_at marks a failed note as tried again (never twice); retry_note_id

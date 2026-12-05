@@ -15,7 +15,7 @@ export const MORE: NavItem[] = [
   { id: 'account', label: 'Account', path: '/account', icon: 'person' }
 ];
 
-/** More, less Closer looks while the team has none (audit S9). */
+/** More, less Closer looks while the team has none. */
 export function moreFor(hasReviews: boolean): NavItem[] {
   return MORE.filter((n) => n.id !== 'reviews' || hasReviews);
 }

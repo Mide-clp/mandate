@@ -1,4 +1,4 @@
-// Package memo checks a memo before anyone sees it as final (F8): every
+// Package memo checks a memo before anyone sees it as final: every
 // number in its text must come from a fact the memo cites, and its decision
 // must be one the code allows. A mismatch sends the memo back once; a second
 // failure ends the investigation as Held (the caller's rule).

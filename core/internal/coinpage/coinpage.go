@@ -86,7 +86,7 @@ type Page struct {
 	Sub      string         `json:"sub"`
 	Note     *notes.NoteOut `json:"note"`
 	// ConditionIDs are the note's conditions' ids by their number, for the
-	// link to a condition's own page (S20).
+	// link to a condition's own page.
 	ConditionIDs map[int]int64 `json:"condition_ids"`
 	// Fingerprint is on_solana (with its time and transaction), waiting
 	// (the note has its hash but the memo has not landed) or none.
@@ -587,7 +587,7 @@ func problem(w http.ResponseWriter, code int, kind, sentence string) {
 // Handler serves, public and read-only:
 //
 //	GET /api/coins/{q}                   the coin page for a ticker or a mint
-//	GET /api/coins/{q}/conditions/{id}   one condition of a note on the coin (S20)
+//	GET /api/coins/{q}/conditions/{id}   one condition of a note on the coin
 //	GET /api/coins/{mint}/facts/{id}     one of the coin's note facts, with its CoinGecko answer
 //	GET /api/coins/{mint}/responses/{hash} a stored CoinGecko answer behind the page
 func (s *Service) Handler() http.Handler {

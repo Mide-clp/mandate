@@ -1,4 +1,4 @@
-// Finding a help sentence for a label, the way the prototype's m.js does: the page's own key first, then the common
+// Finding a help sentence for a label, the way the design's m.js does: the page's own key first, then the common
 // one; exact keys before keys with * (which match live figures). The sentences live in help.ts, never here.
 import { voiced, HELP_REPLACED, GLOSSARY_REPLACED, GLOSSARY_ADDED, HELP_UI } from './helpVoice';
 import { help, helpPages, glossary, type HelpItem } from './help';
@@ -33,7 +33,7 @@ export function helpFor(pg: string, text: string): HelpItem | null {
   const e = (helpPages[pg]?.[t] ?? help[t] ?? find(helpPages[pg], t) ?? find(help, t)) || null;
   return e ? { say: voiced('', e.say), term: GUIDE_LINKED ? e.term : undefined } : null;
 }
-/** The prototype page a route reads its help from. */
+/** The help page a route reads its help from. */
 export function helpPage(routeId: string | null): string {
   const r = routeId ?? '/';
   if (r === '/') return 'index';

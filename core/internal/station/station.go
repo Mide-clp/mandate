@@ -215,7 +215,7 @@ func (st *Station) Open(ctx context.Context, b store.BreachToStart) (int64, erro
 }
 
 // message writes the team's in-app message for a run's change of state
-// (F31). A failed write never stops the run: the
+//. A failed write never stops the run: the
 // decision row and the event already carry the sentence.
 func (st *Station) message(ctx context.Context, teamID, runID int64, state, sentence string) {
 	_, _ = st.Store.FireMessage(ctx, teamID, messages.Investigation, fmt.Sprintf("run:%d", runID), state, sentence, st.now())

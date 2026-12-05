@@ -57,7 +57,7 @@
   const NAMES: Record<string, string> = { market: 'Market checker', token: 'Token checker', challenger: 'Doubter', memo: 'Note writer' };
   const TOOLS: Record<string, string> = { policy_reading: 'Read the rules', vault_holdings: 'Read the treasury', price_history: 'Price history', market_context: 'Prices across the market', coin_insights: 'Coin insights', pool_depth: 'Pool depth', holders: 'Holders', token_safety: 'Mint and freeze', plans: 'The possible sales' };
 
-  // the state of the look, in the prototype's words
+  // the state of the look, in the design's words
   const st = $derived.by(() => {
     if (!r) return 'loading';
     if (r.status === 'queued') return 'queued';

@@ -1,4 +1,4 @@
-<!-- RulesTable (S04): Rule, Now, Limit, Last 7 days, Status, Checked. A 45 px sticky header on stock, 14 px weight
+<!-- RulesTable: Rule, Now, Limit, Last 7 days, Status, Checked. A 45 px sticky header on stock, 14 px weight
      500, sentence case, sort chevrons; broken rows first; every column sorts; the whole row opens the rule. Under
      Now and Limit one BulletBar on a labelled scale. On phone the cells stack in the same order with small labels,
      and the header row gives way to one Sort by select (44 px). -->
@@ -42,7 +42,7 @@
 </script>
 
 <div class="rtable" role="table" aria-label="Your rules, {broken} broken">
-  <!-- on a phone the cards label their own values, so one Sort by select stands for the header row (cross-check finding 8) -->
+  <!-- on a phone the cards label their own values, so one Sort by select stands for the header row -->
   <label class="rt-sortp"><span>{SORT_BY}</span><select value={sort.col} onchange={(e) => (sort = { col: e.currentTarget.value, dir: 1 })}>{#each COLS as k (k.id)}<option value={k.id}>{k.label}</option>{/each}</select></label>
   <div class="rt-head" role="row">
     {#each COLS as k (k.id)}

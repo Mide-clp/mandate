@@ -308,7 +308,7 @@ const MaxProposalsPerDay = 10
 // MaxLiveMovePct is the largest move a team may set before a live check.
 const MaxLiveMovePct = 50.0
 
-// liveSentence says what the live move setting does (F18).
+// liveSentence says what the live move setting does.
 func liveSentence(pct float64) string {
 	if pct <= 0 {
 		return "Early checks are off: a sharp price move waits for the next hourly check."

@@ -1,4 +1,4 @@
-"""Reviewer (F40), drafter (F41) and case replier (F42) against a fake core:
+"""Reviewer, drafter and case replier against a fake core:
 a scripted runner for the rules, and longtail_worker's real native loop over
 a fake Gemini endpoint for the wiring. No network, no real key."""
 from __future__ import annotations

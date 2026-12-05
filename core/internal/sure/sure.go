@@ -1,5 +1,5 @@
 // Package sure scores how well a memo's decision is supported, out of 100,
-// and how much the challenger took off (F30). Code scores the evidence; the
+// and how much the challenger took off. Code scores the evidence; the
 // AI never scores itself. The number is not the chance the trade does well.
 //
 // Each component scores points = max × coverage × support ÷ (support +

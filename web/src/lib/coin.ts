@@ -52,7 +52,7 @@ export type CoinPage = {
   sentence: string;
   sub: string;
   note: CoinNote | null;
-  /** The note's conditions' ids by their number, for a condition's own page (S20). */
+  /** The note's conditions' ids by their number, for a condition's own page. */
   condition_ids?: Record<string, number>;
   fingerprint_state: 'on_solana' | 'waiting' | 'none';
   fingerprint_words: string;

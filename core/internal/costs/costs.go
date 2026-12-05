@@ -1,5 +1,5 @@
-// Package costs is the arithmetic behind what the agent costs (F27) and the
-// daily limits (F13): today's spend by role against one daily AI budget,
+// Package costs is the arithmetic behind what the agent costs and the
+// daily limits: today's spend by role against one daily AI budget,
 // optional per-role shares of it, what the budget holds back, and the cap on
 // proposals filed per day. Every AI call is priced when it is made and
 // written to ai_cost; this package only sums rows the caller passes. The

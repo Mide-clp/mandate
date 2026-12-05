@@ -10,7 +10,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/clients"
 )
 
-// Retries (audit S2). A note the AI provider turned away (providerRefusal:
+// Retries. A note the AI provider turned away (providerRefusal:
 // a key or billing problem) is tried once more, on its own, the same UTC
 // day, once the provider answers again. Mandate knows it answers again
 // when a note is written after the latest refusal, or when ProviderCheck,
@@ -264,7 +264,7 @@ func (d DB) BatchOutcomes(ctx context.Context) ([]BatchOutcome, error) {
 }
 
 // SayBatchFailures logs one line for each batch whose notes are all done
-// and some of them failed, once per change of its count (audit D7). The
+// and some of them failed, once per change of its count. The
 // line names the batch's day and counts only: no address, no error text.
 func (s *Service) SayBatchFailures(ctx context.Context) error {
 	bs, err := s.DB.BatchOutcomes(ctx)

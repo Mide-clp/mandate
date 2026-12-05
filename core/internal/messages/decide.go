@@ -1,4 +1,4 @@
-// Package messages decides when a team gets an in-app message (F31): a
+// Package messages decides when a team gets an in-app message: a
 // message is written when a state changes, not while it lasts, and its words
 // are the same sentence Decisions shows. Messages are in-app only.
 //

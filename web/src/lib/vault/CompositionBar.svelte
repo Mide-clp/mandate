@@ -1,4 +1,4 @@
-<!-- CompositionBar (S05): the treasury as one bar, each token as wide as its share, in neutral greys. The limit for
+<!-- CompositionBar: the treasury as one bar, each token as wide as its share, in neutral greys. The limit for
      one token is a dashed rule through the bar; only the slice of a token over it is red, labelled "52.0%, limit
      40%". Each block's figures sit inside it, or under the bar when it is too narrow. Blocks slide to a new snapshot
      (transform only). A block is a button: choosing it opens the token in the panel. -->

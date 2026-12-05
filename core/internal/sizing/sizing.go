@@ -1,5 +1,5 @@
 // Package sizing computes the size of any trade from arithmetic on pool
-// depth, never from the AI (F7). For a breached clause it returns up to
+// depth, never from the AI. For a breached clause it returns up to
 // three plans to sell the over-weight token for a stablecoin, each inside
 // fixed caps: at most 2% of the pool's depth, at most 10% of its 24-hour
 // volume, and at most the cap per proposal. When the full fix does not fit,

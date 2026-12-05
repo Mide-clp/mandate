@@ -1,4 +1,4 @@
-// Package record grades whether a memo's advice held up (F29): 7 and 30
+// Package record grades whether a memo's advice held up: 7 and 30
 // days after a memo, code reads the clause again and the token's price, and
 // grades the advice. No AI is used. A missing price or reading is retried
 // the next day, never guessed.

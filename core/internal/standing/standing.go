@@ -1,6 +1,6 @@
 // Package standing is the agent's standing work for each team, beside the
-// hourly check: the vault review on a cadence and on wake events (F40), a
-// drafted policy (F41) and the practice cases scoreboard (F42). Code builds
+// hourly check: the vault review on a cadence and on wake events, a
+// drafted policy and the practice cases scoreboard. Code builds
 // what the AI reads and checks what it answers; the worker does the
 // reading. Every row and query carries the team's id.
 package standing

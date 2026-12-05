@@ -7,7 +7,7 @@ import (
 	"github.com/mide-clp/mandate/internal/record"
 )
 
-// GradeRow is one stored grade (F29) with what it grades.
+// GradeRow is one stored grade with what it grades.
 type GradeRow struct {
 	ID             int64      `json:"id"`
 	TeamID         int64      `json:"-"`

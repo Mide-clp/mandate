@@ -154,7 +154,7 @@ func (g Gather) Price(ctx context.Context, sc store.Scope, bals *chainread.Balan
 		}
 	}
 
-	// Value the vault (F3).
+	// Value the vault.
 	var ins []valuation.Input
 	for _, m := range p.Mints {
 		t := p.By[m]

@@ -1,5 +1,5 @@
 <!-- Loading: rounded grey shapes of the final rows, shown only after 300 ms so a quick answer never flashes them.
-     The region says it is busy. (The prototype's .skel shapes; @platform/ui's Skeleton has the same gate but
+     The region says it is busy. (@platform/ui's Skeleton has the same gate but
      cannot be type-checked from this app yet: requests/mandate.md.) -->
 <script lang="ts">
   import { onMount } from 'svelte';

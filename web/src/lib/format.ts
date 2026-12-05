@@ -130,7 +130,7 @@ export const sourceName: Record<string, string> = { coingecko: 'CoinGecko API', 
 /** An unknown value: "Not known", never "n/a". */
 export const NOT_KNOWN = 'Not known';
 
-/** A figure in days under one day reads in hours, as core/internal/reading.Hours says it (cross-check finding 9):
+/** A figure in days under one day reads in hours, as core/internal/reading.Hours says it:
  *  "about 2 hours", "about 1 hour", "under an hour"; null from one day up, where it stays in days. */
 export const hoursOf = (days: number): string | null => {
   if (days < 0 || days >= 1) return null;
@@ -141,5 +141,5 @@ export const hoursOf = (days: number): string | null => {
 };
 
 /** A reading exactly at its limit (it prints the same as the limit): "Right at your limit: 40.0%, and your limit is 40%",
- *  never "0.0% ... to spare" (cross-check finding 9; the prototype's spare). */
+ *  never "0.0% ... to spare". */
 export const atLimit = (now: string, limit: string) => `Right at your limit: ${now}, and your limit is ${limit}`;

@@ -1,4 +1,4 @@
-// Package draft checks a drafted policy (F41) and computes the fixed
+// Package draft checks a drafted policy and computes the fixed
 // template used when there is no AI key. The agent writes clauses; code
 // accepts a clause only when it names a known measure in that measure's
 // unit, can be read today, and is not already broken.

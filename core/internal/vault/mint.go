@@ -10,7 +10,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/wallet"
 )
 
-// Mint is a token mint's authorities as the chain holds them (F35).
+// Mint is a token mint's authorities as the chain holds them.
 type Mint struct {
 	Address         string    `json:"address"`
 	Exists          bool      `json:"exists"`

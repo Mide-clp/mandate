@@ -12,8 +12,8 @@ import (
 	"github.com/mide-clp/mandate/internal/store"
 )
 
-// RegisterStanding adds the routes of the vault review (F40), the drafted
-// policy (F41) and the practice cases (F42).
+// RegisterStanding adds the routes of the vault review, the drafted
+// policy and the practice cases.
 func RegisterStanding(s *Server, svc *standing.Service) {
 	s.AddPublic(func(mux *http.ServeMux) {
 		mux.HandleFunc("GET /api/reviews", s.read(func(w http.ResponseWriter, r *http.Request, c Ctx) { s.standingGetReviews(w, r, c, svc) }))

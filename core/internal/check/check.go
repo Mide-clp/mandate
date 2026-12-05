@@ -2,7 +2,7 @@
 // its vault from Solana, price every holding from two CoinGecko sources,
 // store every number as a fact, value the vault, compute each clause's
 // measure, apply the monitor's three rules and open a breach for a clause
-// marked "act" that breached (F2, F3, F4, F22, F37). No AI runs here.
+// marked "act" that breached. No AI runs here.
 package check
 
 import (
@@ -132,7 +132,7 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 		return last
 	}
 
-	// 1. The multisig (F2): members, threshold, the agent's row.
+	// 1. The multisig: members, threshold, the agent's row.
 	agent := ""
 	if r.AgentFor != nil {
 		agent = r.AgentFor(ctx, team.ID)

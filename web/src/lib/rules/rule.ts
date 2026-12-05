@@ -26,7 +26,7 @@ export function fmtv(l: Pick<Line, 'unit'>, v: number | null | undefined, _long 
     if (n === 0) return as === 'limit' ? 'None allowed' : 'None found';
     return as === 'limit' ? `At most ${n}` : `${n} found`;
   }
-  // a figure in days under one day reads in hours: "about 2 hours" (cross-check finding 9)
+  // a figure in days under one day reads in hours: "about 2 hours"
   if (l.unit === 'days' && as !== 'scale') { const h = hoursOf(v); if (h) return h; }
   const n = Math.abs(v - Math.round(v)) < 0.05 ? Math.round(v).toString() : v.toFixed(1);
   if (as === 'scale') return n;
@@ -62,7 +62,7 @@ export function status(l: Line): { cls: 'br' | 'wn' | 'ok'; icon: 'alert' | 'gap
  *  other percentage (a share of supply, a price gap), "2.4 months to spare" otherwise (review 1, row 21). Given the
  *  reading and the limit, one that prints the same as its limit reads "Right at your limit: 40.0%, and your limit is 40%". */
 export function spareText(l: Pick<Line, 'unit' | 'sentence'>, spare: number, now?: number, limit?: number) {
-  // a reading that prints the same as its limit is at the limit, never "0.0% ... to spare" (cross-check finding 9)
+  // a reading that prints the same as its limit is at the limit, never "0.0% ... to spare"
   if (now != null && limit != null && fmtv(l, now) === fmtv(l, limit)) return atLimit(fmtv(l, now), fmtv(l, limit, false, 'limit'));
   if (l.unit !== 'share') return `${fmtv(l, spare, true, 'spare')} to spare`;
   if (/of the treasury/.test(l.sentence ?? '')) return `${fmtv(l, spare, true, 'spare')} of the treasury to spare`;

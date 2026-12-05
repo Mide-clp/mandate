@@ -1,4 +1,4 @@
-// Package controls is the pause model (F26): three parts the operator can
+// Package controls is the pause model: three parts the operator can
 // pause on their own (watch, investigate, propose) and the kill switch (Stop
 // everything). A pause stops a part starting new work; what is already
 // running finishes. Every loop and every route that starts work checks here

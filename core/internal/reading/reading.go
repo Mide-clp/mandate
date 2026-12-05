@@ -241,7 +241,7 @@ func Value(v float64, unit string) string {
 }
 
 // Hours says a figure in days that is under one day in hours, as a person
-// would (cross-check finding 9): "about 2 hours", "about 1 hour", "under an
+// would: "about 2 hours", "about 1 hour", "under an
 // hour". ok is false from one day up, where the figure stays in days.
 func Hours(days float64) (string, bool) {
 	if days < 0 || days >= 1 {
@@ -261,7 +261,7 @@ func Hours(days float64) (string, bool) {
 
 // AtLimit reports whether a reading prints the same as its limit, so it is
 // said to be at the limit rather than a 0.0 of room on either side
-// (cross-check finding 9).
+//.
 func AtLimit(v, threshold float64, unit string) bool {
 	return same(v, threshold) || Display(v, unit) == Display(threshold, unit)
 }

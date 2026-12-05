@@ -21,7 +21,7 @@
   let minutes = $state(5);
   let timer: ReturnType<typeof setInterval> | undefined;
   let attempt = 0;
-  // a flow's own signed-in line and next step (S16), worked out once signed in
+  // a flow's own signed-in line and next step, worked out once signed in
   let flowSigned = $state<{ say: string; next?: { label: string; href: string } } | null>(null);
   const flow = $derived(app.signin.flow);
 

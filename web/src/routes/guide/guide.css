@@ -1,4 +1,4 @@
-/* S14 How it works: the slim Guide's styles, from the prototype's guide.html. Global because the drawing is one
+/* S14 How it works: the slim Guide's styles, from the design's guide.html. Global because the drawing is one
    inline SVG string; every rule is held under the workspace (.gws), the drawing (.sheet-svg), the panel (.gpanel)
    or the end lines (.gd-end), so nothing leaks to other pages. */
 .stage-body:has(> .gws) { padding: 0; }

@@ -1,7 +1,7 @@
 <!-- A help mark (@platform/ui InfoTip) for one label, its sentence read from the copy file (help.ts) by the label's
      text and the page. Without children: a "?" after the thing it explains. With children (a status, a badge, a word
      in a sentence): the children stay plain words, never a control, and the "?" mark sits beside them, the two kept
-     together as one unit (.hb); the bubble keeps clear of both (cross-check finding 5, the prototype's attachHelp).
+     together as one unit (.hb); the bubble keeps clear of both.
      Inside a link or button the children get no mark (a mark is never put inside another control). No sentence, no
      mark. -->
 <script lang="ts">

@@ -312,7 +312,7 @@ func about(v float64) float64 {
 // aboutPercent is an estimated percent in a sentence: whole numbers from
 // 10%, one decimal from 1%, two below.
 //
-// It carries its own "about", and never says "about under" (audit S11):
+// It carries its own "about", and never says "about under":
 // a move too small to print is "under 0.01%".
 func aboutPercent(p float64) string {
 	if p >= 10 {

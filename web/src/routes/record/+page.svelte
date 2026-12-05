@@ -281,7 +281,7 @@
 </PublicFrame>
 
 <style>
-  /* S17, from the prototype's record.html */
+  /* S17, from the design's record.html */
   .since { display: flex; align-items: center; gap: 6px; margin: -8px 0 var(--s4); font-size: 13px; }
   .sk { display: grid; gap: 10px; padding: 18px; }
   .rates { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 0; }

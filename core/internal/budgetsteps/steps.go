@@ -1,5 +1,5 @@
 // Package budgetsteps holds the spending steps that slow the vault review
-// (F40) as the day's AI budget is used: normal, slow at 90% (reviews at
+// as the day's AI budget is used: normal, slow at 90% (reviews at
 // half the cadence, no look_closer), wake_only at 97% (only reviews started
 // by a wake event) and off at 100% (no call). A reservation is checked
 // before every model call, against the day's settled spend plus the calls

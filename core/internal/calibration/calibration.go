@@ -1,5 +1,5 @@
 // Package calibration asks the agent again about past breaches whose
-// outcome is known (F34). A case freezes the facts as they stood at the
+// outcome is known. A case freezes the facts as they stood at the
 // breach, with what happened next hidden; the agent's choice passes when the
 // result of the action it chose is at least the median of the other
 // actions' results.

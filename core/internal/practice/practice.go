@@ -1,4 +1,4 @@
-// Package practice builds practice cases (F42) from a daily price series per
+// Package practice builds practice cases from a daily price series per
 // held token: past moments when a policy clause would have breached, the
 // facts as they stood that day with what came next hidden, a plan sized by
 // code, and the outcome of each action over the next 7 and 30 days, scored

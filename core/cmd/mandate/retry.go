@@ -17,10 +17,10 @@ import (
 	"github.com/mide-clp/mandate/internal/notes"
 )
 
-// Retries of refused notes (audit S2; internal/notes retry.go). Every
+// Retries of refused notes. Every
 // notes.RetryCheckEvery the retries loop tries again today's notes the AI
 // provider turned away, once it answers again, and logs once each batch
-// whose notes failed (audit D7).
+// whose notes failed.
 
 // checkModel is the model of the one-word check: the cheapest in the price
 // table (0.75 / 3.75 USD per million tokens in / out, 2026-12-03.1).

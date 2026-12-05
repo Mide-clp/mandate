@@ -337,7 +337,7 @@
 </PublicFrame>
 
 <style>
-  /* S16, from the prototype's watch.html */
+  /* S16, from the design's watch.html */
   .wz { max-width: 920px; display: grid; gap: var(--s4); }
   .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; margin: 0; padding: 0; }
   .steps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--r-lg); background: var(--field); box-shadow: var(--sh-card); font-size: 14px; color: var(--ink-soft); }

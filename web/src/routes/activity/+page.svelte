@@ -122,7 +122,7 @@
 </PublicFrame>
 
 <style>
-  /* S22, from the prototype's activity.html */
+  /* S22, from the design's activity.html */
   .sk { display: grid; gap: 10px; padding: 18px; }
   .filt { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 0 var(--s3); }
   .filt .seg button { min-height: 36px; }

@@ -138,7 +138,7 @@ func (s *Store) DeleteTeam(ctx context.Context, teamID int64) error {
 	})
 }
 
-// Settings defaults for a team (F13, F25, F26).
+// Settings defaults for a team.
 var settingDefaults = map[string]any{
 	"pause_watch":           false,
 	"pause_investigate":     false,
@@ -150,7 +150,7 @@ var settingDefaults = map[string]any{
 	"max_proposal_usd":      50000.0, // station.DefaultMaxProposalUSD
 	"expiry_hours":          72,      // filing.DefaultExpiryHours
 	"trading_account":       "",      // filing.SettingTradingAccount; "" until a member sets it
-	"live_move_pct":         8.0,     // live.DefaultMovePct: a move this large starts a check (F18); 0 is off
+	"live_move_pct":         8.0,     // live.DefaultMovePct: a move this large starts a check; 0 is off
 }
 
 // Setting reads one of a team's settings into out, using the default when unset.

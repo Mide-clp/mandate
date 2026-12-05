@@ -1,5 +1,5 @@
 // Package guard holds the four checks the core runs before the agent key
-// signs a Squads filing (F9). Each returns a Result with a stable refusal
+// signs a Squads filing. Each returns a Result with a stable refusal
 // code and a plain sentence. The proposal is a transfer from the vault to
 // one named account (cut 1), so the checks are written for exactly that:
 //

@@ -10,7 +10,7 @@ import (
 	"github.com/mide-clp/mandate/internal/messages"
 )
 
-// MessageRow is one in-app message (F31).
+// MessageRow is one in-app message.
 type MessageRow struct {
 	ID       int64      `json:"id"`
 	Kind     string     `json:"kind"`

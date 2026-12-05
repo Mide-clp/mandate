@@ -28,7 +28,7 @@ func gradeCounts(gs []store.GradeRow) record.Counts {
 	return record.Count(rs)
 }
 
-// getRecord is GET /api/record (F29): every grade and the counts with
+// getRecord is GET /api/record: every grade and the counts with
 // their sample size.
 func (s *Server) getRecord(w http.ResponseWriter, r *http.Request, c Ctx) {
 	gs, err := s.Store.Grades(r.Context(), c.Team.ID, 0)

@@ -8,7 +8,7 @@ import (
 	"github.com/mide-clp/mandate/internal/notes"
 )
 
-// GuideFacts are the cadences and allowances How it works (S14) prints, set
+// GuideFacts are the cadences and allowances How it works prints, set
 // where they are configured (cmd/mandate), so the page never carries a
 // typed number that can drift from what runs.
 type GuideFacts struct {

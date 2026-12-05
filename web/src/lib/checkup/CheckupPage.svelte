@@ -219,7 +219,7 @@
     <a class="btn lg" href={'/check'}><Icon name="look" />Check your own Squads</a>
   {:else if rep}
     {#if fixShown(rep)}<a class="btn alt lg" href="#fix" onclick={(e) => (e.preventDefault(), toFix())}><Icon name="pen" />See the fix</a>{/if}
-    <!-- product review 2, B6: a plain wallet's next step is "Check this wallet every day", leading to Holdings (S19) -->
+    <!-- product review 2, B6: a plain wallet's next step is "Check this wallet every day", leading to Holdings -->
     {#if wallet && addrNow}
       <a class="btn lg" href={`/wallet/${encodeURIComponent(addrNow)}`}><Icon name="eye" />Check this wallet every day</a>
     {:else}
@@ -472,7 +472,7 @@
 {/if}
 
 <style>
-  /* S15, from the prototype's checkup.html */
+  /* S15, from the design's checkup.html */
   .meta { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 13px; color: var(--ink-soft); margin: -8px 0 var(--s4); }
   .meta .addr { font-size: 12px; }
   .meta .sp { flex: 1; }

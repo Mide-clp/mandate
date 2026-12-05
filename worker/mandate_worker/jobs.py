@@ -1,4 +1,4 @@
-"""Which AI does each job, and its caps (FEATURES F28).
+"""Which AI does each job, and its caps.
 
 The policy's shape is `{job: [{provider, model, tier}]}`
 plus a `caps` block, so another provider can be added later by adding a

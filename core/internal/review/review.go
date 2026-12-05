@@ -1,4 +1,4 @@
-// Package review is the standing vault review (F40): code builds a digest
+// Package review is the standing vault review: code builds a digest
 // of stored facts, one AI call gives one instruction per holding from a
 // closed set, and code checks the reply before anything is kept. It also
 // decides when a review is due (the cadence and the wake events) and writes

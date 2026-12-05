@@ -7,7 +7,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/clients"
 )
 
-// getPublicActivity is GET /api/activity?f=all|notes|checks|results (S22):
+// getPublicActivity is GET /api/activity?f=all|notes|checks|results:
 // what Mandate did on the coins it has notes on, newest first, public and
 // read-only. A team's own event log keeps its address, /api/t/{team}/activity.
 func (s *Server) getPublicActivity(w http.ResponseWriter, r *http.Request) {
