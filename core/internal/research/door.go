@@ -39,7 +39,8 @@ type Who struct {
 //   - GET /api/research/session answers {signed_in, writes_enabled} for
 //     this browser; nothing else under session is served.
 //   - GET /api/research/healthz is the engine's /healthz.
-//   - A read of a coin's research (PublicRead) is open to anyone.
+//   - A read of a coin's research (PublicRead) is open to anyone; a list
+//     is open only when it names a wallet, coin, deep dive or run (Scoped).
 //   - GET subjects?wallet= and bundles?wallet= are the engine's rows on
 //     that wallet's researched coins only.
 //   - A signed-in wallet may ask a question on a coin Mandate sent
@@ -143,6 +144,24 @@ func PublicRead(rest string) bool {
 		}
 	}
 	return false
+}
+
+// Scoped says whether a read of {rest} names what it is about. A list is
+// open only with a filter the engine or the door applies (a wallet, a
+// coin, a run); every coin at once is for admin wallets.
+func Scoped(rest string, q url.Values) bool {
+	has := func(k string) bool { return strings.TrimSpace(q.Get(k)) != "" }
+	switch rest {
+	case "subjects":
+		return has("wallet") // filtered here (byWallet)
+	case "bundles":
+		return has("wallet") || has("subject_id")
+	case "evidence":
+		return has("run_id")
+	case "runs", "reports", "thesis":
+		return false // the engine lists these whole
+	}
+	return true
 }
 
 // Closed says whether a write to {rest} is refused for everyone: Mandate
@@ -257,7 +276,7 @@ func (d *Door) Handler() http.Handler {
 			return
 		}
 		switch {
-		case read && (PublicRead(rest) || who.Admin):
+		case read && (who.Admin || (PublicRead(rest) && Scoped(rest, r.URL.Query()))):
 		case read && who.Signed == "":
 			doorSay(w, http.StatusUnauthorized, DoorSignedOut)
 			return

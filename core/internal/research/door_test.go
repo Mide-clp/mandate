@@ -83,6 +83,14 @@ func TestDoor(t *testing.T) {
 		{"GET", "/api/research/runs/r1/retry", "", "", 401, DoorSignedOut},
 		{"GET", "/api/research/controls", "", "", 401, DoorSignedOut},
 		{"GET", "/api/research/stages", "", "", 401, DoorSignedOut},
+		// a list of every coin's: admin wallets only; one coin's or one deep dive's: anyone
+		{"GET", "/api/research/subjects", "", "", 401, DoorSignedOut},
+		{"GET", "/api/research/bundles", "member", "", 403, DoorNotYours},
+		{"GET", "/api/research/bundles", "admin", "", 200, `"/api/bundles"`},
+		{"GET", "/api/research/bundles?subject_id=abc", "", "", 200, `"query":"subject_id=abc"`},
+		{"GET", "/api/research/evidence?run_id=r1", "", "", 200, `"/api/evidence"`},
+		{"GET", "/api/research/evidence", "", "", 401, DoorSignedOut},
+		{"GET", "/api/research/runs?wallet=WaLLetA", "", "", 401, DoorSignedOut},
 		// the session: an admin wallet is signed in; nothing else is served there
 		{"GET", "/api/research/session", "", "", 200, `"signed_in":false`},
 		{"GET", "/api/research/session", "member", "", 200, `"signed_in":false`},
@@ -204,7 +212,6 @@ func TestDoorListsByWallet(t *testing.T) {
 		"/api/research/bundles?wallet=WaLLetA":  `[{"id":"b3","started_at":"2026-01-03T00:00:00Z"},{"id":"b1","started_at":"2026-01-02T00:00:00Z"},{"id":"b2","started_at":"2026-01-01T00:00:00Z"}]`,
 		"/api/research/bundles?wallet=WaLLetB":  `[]`,
 		"/api/research/subjects?wallet=WaLLetB": `[]`,
-		"/api/research/runs?wallet=WaLLetA":     `[{"id":"every"}]`,
 	} {
 		if got := get(p); got != want {
 			t.Errorf("%s:\n got %s\nwant %s", p, got, want)
