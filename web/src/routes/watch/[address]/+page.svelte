@@ -219,7 +219,7 @@
         <section class="card"><div class="in">
           <h2>This is the sample Squads</h2>
           <p class="say">Mandate already checks it every hour, as the example team. Its rules and the agent's key are in place, so you can see each step done.</p>
-          <div class="acts2"><a class="btn lg" href={keep(`/t/${w.team.id}`)}><Icon name="sheet" />Open the example team</a><a class="btn alt" href={keep('/')}><Icon name="look" />Check your own Squads</a></div>
+          <div class="acts2"><a class="btn lg" href={keep(`/t/${w.team.id}?from=checkup`)}><Icon name="sheet" />See the example team after the fix</a><a class="btn alt" href={keep('/')}><Icon name="look" />Check your own Squads</a></div>
         </div></section>
       {:else if w?.kind === 'none' || w?.kind === 'wallet'}
         <section class="card"><div class="in">
@@ -319,7 +319,7 @@
             {/if}
           </div>
           <div class="acts2">
-            {#if st === 'added' || (st === 'toomuch' && key?.perms.includes('initiate'))}<a class="btn lg" href={href(4)}><Icon name="check" />Start checking every hour</a>
+            {#if st === 'added' || (st === 'toomuch' && key?.perms.includes('initiate'))}<a class="btn lg" href={href(4)}><Icon name="check" />See what Mandate checks</a>
             {:else}<a class="btn lg alt" href={href(4, { state: 'nokey' })}>Start without the key</a><span class="hint">Mandate checks your rules and messages you, but proposes nothing until the key is added.</span>{/if}
           </div>
         </div></section>
