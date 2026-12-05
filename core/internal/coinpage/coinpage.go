@@ -253,6 +253,9 @@ func (s *Service) Page(ctx context.Context, q string) (Page, error) {
 		if err != nil {
 			return p, err
 		}
+		if err := s.fillReads(ctx, out); err != nil {
+			return p, err
+		}
 		// A limit as a sentence says it: "40%", not "40.0%".
 		for i := range out.Conditions {
 			if l := &out.Conditions[i].Limit; l.Value != nil {
@@ -578,6 +581,7 @@ func problem(w http.ResponseWriter, code int, kind, sentence string) {
 // Handler serves, public and read-only:
 //
 //	GET /api/coins/{q}                   the coin page for a ticker or a mint
+//	GET /api/coins/{q}/conditions/{id}   one condition of a note on the coin (S20)
 //	GET /api/coins/{mint}/facts/{id}     one of the coin's note facts, with its CoinGecko answer
 //	GET /api/coins/{mint}/responses/{hash} a stored CoinGecko answer behind the page
 func (s *Service) Handler() http.Handler {
@@ -599,6 +603,26 @@ func (s *Service) Handler() http.Handler {
 			return
 		}
 		writeJSON(w, http.StatusOK, p)
+	})
+	mux.HandleFunc("GET /api/coins/{q}/conditions/{id}", func(w http.ResponseWriter, r *http.Request) {
+		q := r.PathValue("q")
+		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+		if err != nil || id <= 0 || len(q) > 64 {
+			problem(w, http.StatusNotFound, "not_found", "There is nothing here.")
+			return
+		}
+		p, err := s.Condition(r.Context(), q, id)
+		switch {
+		case errors.Is(err, ErrNoCondition):
+			problem(w, http.StatusNotFound, "not_found", "This condition is not in any of Mandate's notes on this coin.")
+		case errors.Is(err, ErrSource):
+			problem(w, http.StatusBadGateway, "source", "CoinGecko did not answer just now. Nothing was counted. Try again in a minute.")
+		case err != nil:
+			log.Printf("condition page: %s", clients.RedactText(err.Error()))
+			problem(w, http.StatusInternalServerError, "internal", "Mandate could not build this page just now. Try again in a minute.")
+		default:
+			writeJSON(w, http.StatusOK, p)
+		}
 	})
 	mux.HandleFunc("GET /api/coins/{mint}/facts/{id}", func(w http.ResponseWriter, r *http.Request) {
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
