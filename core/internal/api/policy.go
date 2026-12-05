@@ -168,7 +168,7 @@ func (s *Server) getVaultSnapshots(w http.ResponseWriter, r *http.Request, c Ctx
 
 // lineOut is one clause as the Policy page reads it.
 func lineOut(l store.Line, rd *store.ReadingRow, refs map[int64]store.FactRef, br *store.OpenBreachRow) map[string]any {
-	reading := map[string]any{"value": l.LastValue, "display": nil, "sentence": "Not read yet.", "reason": l.LastReason,
+	reading := map[string]any{"value": l.LastValue, "display": nil, "sentence": "Not checked yet.", "reason": l.LastReason,
 		"fact": nil, "fact_ids": []int64{}, "at": l.LastCheckedAt}
 	if rd != nil {
 		reading["value"] = rd.Value
