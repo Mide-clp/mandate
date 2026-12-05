@@ -7,12 +7,12 @@
 import type { Term } from './glossary';
 
 const P = {
-  home: { label: 'Home', href: '/research' }, live: { label: 'Activity', href: '/research/live' }, research: { label: 'Research', href: '/research/research' },
-  watch: { label: 'Watchlists', href: '/research/watchlist' }, book: { label: 'Portfolio', href: '/research/portfolio' }, money: { label: 'Money', href: '/research/money' },
+  home: { label: 'Home', href: '/research' }, live: { label: 'Activity', href: '/research/admin/live' }, research: { label: 'Research', href: '/research/admin/flow' },
+  watch: { label: 'Watchlists', href: '/research/admin/watchlist' }, book: { label: 'Portfolio', href: '/research/admin/portfolio' }, money: { label: 'Money', href: '/research/admin/money' },
   tune: { label: 'Settings', href: '/research/platform/settings' }, finds: { label: 'Ideas', href: '/research/ideas' }, signoff: { label: 'Research approvals', href: '/research/signoff' },
-  controls: { label: 'Controls', href: '/research/controls' }, themes: { label: 'Themes', href: '/research/themes' }, find: { label: 'Find new', href: '/research/stages/find' }, assets: { label: 'Assets', href: '/research/assets' },
-  dives: { label: 'Deep dives', href: '/research/deep-dives' }, sessions: { label: 'AI sessions', href: '/research/runs' }, claims: { label: 'Evidence', href: '/research/evidence' },
-  log: { label: 'Activity log', href: '/research/tape' }, status: { label: 'System status', href: '/research/ops' }, guide: { label: 'Guide', href: '/research/guide' },
+  controls: { label: 'Controls', href: '/research/admin/controls' }, themes: { label: 'Themes', href: '/research/themes' }, find: { label: 'Find new', href: '/research/admin/stages/find' }, assets: { label: 'Assets', href: '/research/admin/assets' },
+  dives: { label: 'Deep dives', href: '/research/admin/deep-dives' }, sessions: { label: 'AI sessions', href: '/research/admin/runs' }, claims: { label: 'Evidence', href: '/research/admin/evidence' },
+  log: { label: 'Activity log', href: '/research/admin/tape' }, status: { label: 'System status', href: '/research/admin/ops' }, guide: { label: 'Guide', href: '/guide' },
 };
 
 export const terms: Term[] = [

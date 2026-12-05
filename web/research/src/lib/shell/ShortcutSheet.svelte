@@ -54,7 +54,7 @@
       <footer class="foot">
         <ShortcutsSwitch />
         <p class="t-caption hint">When off, only shortcuts with {MOD} work.</p>
-        <a class="guide t-secondary" href="/research/guide#words" onclick={() => (open = false)} data-guide-link>What does a word mean? Open the guide</a>
+        <a class="guide t-secondary" href="/guide#words" onclick={() => (open = false)} data-guide-link>What does a word mean? Open the guide</a>
       </footer>
     </Dialog.Content>
   </Dialog.Portal>

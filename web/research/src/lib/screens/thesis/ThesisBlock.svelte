@@ -63,7 +63,7 @@
 </script>
 
 <ThesisCard {view} pending={q.isPending} error={q.isError && !view ? `Its thesis did not load: ${(q.error as Error)?.message ?? 'no response'}.` : undefined}
-  onretry={() => q.refetch()} {compact} href={`/research/assets/${subjectId}#thesis`} {busy} {headingLevel}
+  onretry={() => q.refetch()} {compact} href={`/research/coin/${subjectId}#thesis`} {busy} {headingLevel}
   onaccept={(v) => start({ kind: 'accept', v })} onreject={(v) => start({ kind: 'reject', v })} onbuild={() => start({ kind: 'build' })}
   onrebuild={(v) => start({ kind: 'rebuild', v })} />
 

@@ -88,7 +88,7 @@
   {#if controls.data?.budget}
     {@const cb = controls.data.budget}
     <div class="stages" data-stage-budgets>
-      <p class="t-secondary">Each stage also has its own daily budget, inside the daily cap of <span class="t-data">{usd(cb.daily_usd)}</span>. Change them in Controls, beside each stage's switch. <a class="u" href="/research/controls">Open Controls</a></p>
+      <p class="t-secondary">Each stage also has its own daily budget, inside the daily cap of <span class="t-data">{usd(cb.daily_usd)}</span>. Change them in Controls, beside each stage's switch. <a class="u" href="/research/admin/controls">Open Controls</a></p>
       <ul class="t-secondary sl">
         {#each stageBudgets as s (s.key)}
           <li data-stage={s.key}><span>{s.label}</span><span class="t-data">{s.spent}</span></li>

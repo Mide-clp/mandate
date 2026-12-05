@@ -42,7 +42,7 @@
     {#if moving && pending}
       <p class="state"><StatusLozenge status={lozenge} {word} /><span class="t-secondary" role="status" data-mask>{pending.progress}</span></p>
       {#if pending.state === 'queued' || pending.state === 'waiting'}
-        <a class="m q" href="/research/queue" data-retry="queue">See the queue</a>
+        <a class="m q" href="/research/admin/queue" data-retry="queue">See the queue</a>
       {/if}
       {#if pending.undoable}
         <Button variant="neutral" size="sm" pending={undoing} pendingLabel="Taking back..." onclick={() => onundo(pending.id)} data-retry="undo">Undo</Button>

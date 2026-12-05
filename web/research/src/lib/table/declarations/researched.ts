@@ -31,7 +31,7 @@ export const researched: Decl<SubjectRow> = {
   columns: [
     { id: 'select', label: 'Select', kind: 'select', width: 32, accessor: () => null },
     { id: 'name', label: 'Asset', kind: 'name', width: 'fill', min: 240, hand: true, sortable: true, accessor: (r) => r.name,
-      sub: (r) => firstSentence(r.summary) ?? assetLine(r), href: (r) => `/research/assets/${r.id}`, definition: 'The asset, with the first line of its latest research report.' },
+      sub: (r) => firstSentence(r.summary) ?? assetLine(r), href: (r) => `/research/coin/${r.id}`, definition: 'The asset, with the first line of its latest research report.' },
     { id: 'stage', label: 'Stage', kind: 'lozenge', width: 144, hand: true, card: 'status', desk: false, accessor: (r) => r.stage, definition: 'Where the asset is: idea, screened, researched, watchlist, ready to buy, open position (paper) or closed.' },
     { id: 'score', label: 'Evidence strength', kind: 'score', width: 128, hand: true, sortable: true, accessor: (r) => r.score,
       definition: 'How much solid, sourced evidence the research found, out of 100. It scores the evidence, not the asset.', absent: { notYet: 'Shown after research.' } },

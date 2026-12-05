@@ -45,7 +45,7 @@
   {:else}<span class="pick" aria-hidden="true"></span>{/if}
   <div class="body">
     <p class="head">
-      {#if r.subject_id}<a class="name u" id={`${id}-n`} href={`/research/assets/${r.subject_id}`}>{r.label}</a>{:else}<span class="name" id={`${id}-n`}>{r.label}</span>{/if}
+      {#if r.subject_id}<a class="name u" id={`${id}-n`} href={`/research/coin/${r.subject_id}`}>{r.label}</a>{:else}<span class="name" id={`${id}-n`}>{r.label}</span>{/if}
       {#if r.label !== r.name && r.name}<span class="t-secondary full">{r.name}</span>{/if}
       <span class="t-secondary what">{what}{r.feeds.length ? `, listed by ${r.feeds.join(' and ')}` : ''}</span>
       {#if r.labels?.length}<LabelChips labels={r.labels} />{/if}
@@ -66,7 +66,7 @@
     {/if}
     {#if r.state === 'rejected'}<p class="t-secondary decided" data-decided>Turned down by {r.decided_by ?? 'you'}, {when(r.decided_at)}. It stays listed here.</p>{/if}
     {#if r.state === 'approved'}
-      <p class="t-secondary decided" data-decided>Approved by {r.decided_by ?? 'you'}, {when(r.decided_at)}; {DIVE[r.job_state ?? ''] ?? 'its deep dive is in the queue or done.'} <a class="u" href="/research/queue">Open the queue</a></p>
+      <p class="t-secondary decided" data-decided>Approved by {r.decided_by ?? 'you'}, {when(r.decided_at)}; {DIVE[r.job_state ?? ''] ?? 'its deep dive is in the queue or done.'} <a class="u" href="/research/admin/queue">Open the queue</a></p>
       {#if r.job_wait}<p class="t-secondary jobwait" data-job-wait>{`${r.job_wait}${r.job_next ? ` ${r.job_next}.` : ''}`}</p>{/if}
       {#if r.job_raw}<RawDisclosure label="Show the raw reason" text={r.job_raw} />{/if}
     {/if}

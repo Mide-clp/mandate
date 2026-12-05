@@ -25,7 +25,7 @@ export const assets: Decl<SubjectRow> = {
   search: { noun: 'assets', placeholder: 'Find an asset, chain or identifier', text: (r) => `${r.name} ${r.identifier ?? ''} ${r.chain ?? ''} ${r.kind}` },
   columns: [
     { id: 'select', label: 'Select', kind: 'select', width: 32, accessor: () => null },
-    { id: 'name', label: 'Asset', kind: 'name', width: 'fill', min: 240, hand: true, sortable: true, accessor: (r) => r.name, sub: (r) => [assetLine(r), r.value_word ?? null].filter(Boolean).join(' · '), href: (r) => `/research/assets/${r.id}`, definition: 'The asset, its kind, chain and identifier.' },
+    { id: 'name', label: 'Asset', kind: 'name', width: 'fill', min: 240, hand: true, sortable: true, accessor: (r) => r.name, sub: (r) => [assetLine(r), r.value_word ?? null].filter(Boolean).join(' · '), href: (r) => `/research/coin/${r.id}`, definition: 'The asset, its kind, chain and identifier.' },
     { id: 'stage', label: 'Stage', kind: 'lozenge', width: 144, hand: true, accessor: (r) => r.stage, definition: 'Where the asset is: idea, screened, researched, watchlist, ready to buy, open position (paper) or closed.' },
     { id: 'score', label: 'Evidence strength', kind: 'score', width: 128, hand: true, sortable: true, accessor: (r) => r.score, definition: 'How much solid, sourced evidence the research found, out of 100. It scores the evidence, not the asset.', absent: { notYet: 'Shown after research.' } },
     { id: 'reports', label: 'Reports', kind: 'num', width: 72, sortable: true, accessor: (r) => r.reports, definition: 'Research reports written about this asset.', absent: { notYet: 'No report yet.' } },

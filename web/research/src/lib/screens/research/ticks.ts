@@ -18,7 +18,7 @@ export function ratingTicks(items: Rated[], today: boolean): { items: TickItem[]
     label: head, head,
     count: items.length,
     items: items.map((i) => ({
-      key: i.id, name: i.name, href: `/research/assets/${i.id}`,
+      key: i.id, name: i.name, href: `/research/coin/${i.id}`,
       value: i.score === null ? undefined : fig(i.score), small: i.score === null ? undefined : '/100',
       change: i.chance === null ? undefined : chanceCell(i.chance), tail: day(i.at),
     })),

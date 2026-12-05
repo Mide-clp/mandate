@@ -39,7 +39,7 @@
     <Button variant="neutral" size="sm" glyph="file-text" data-act="thesis" aria-haspopup="dialog"
       unavailable={!row ? loading : row.thesis.action ? undefined : row.thesis.why || 'Nothing to build for it now.'} pending={asking === 'thesis'} pendingLabel="Checking..."
       onclick={() => row && onthesis(row)}>{thesisVerb}</Button>
-    <Button variant="ghost" size="sm" glyph="arrow-up-right" href={`/research/assets/${encodeURIComponent(subjectId)}`} data-act="asset-page"
+    <Button variant="ghost" size="sm" glyph="arrow-up-right" href={`/research/coin/${encodeURIComponent(subjectId)}`} data-act="asset-page"
       aria-label={`Open ${ticker}'s asset page`}>Asset page</Button>
   </div>
   {#if !compact && row?.thesis.stale}<p class="t-caption muted stale">Out of date: {row.thesis.stale}.</p>{/if}

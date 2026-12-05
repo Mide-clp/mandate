@@ -45,7 +45,7 @@ export function assetVerbs() {
   function run(action: string, rows: SubjectRow[]) {
     const r = rows[0];
     if (!r) return;
-    if (action === 'open') goto(`/research/assets/${r.id}`);
+    if (action === 'open') goto(`/research/coin/${r.id}`);
     else if (action === 'source' && r.url) window.open(r.url, '_blank', 'noopener');
     else if (action === 'watch') decide(rows, 'watchlist');
     else if (action === 'reject') decide(rows, 'vetoed');

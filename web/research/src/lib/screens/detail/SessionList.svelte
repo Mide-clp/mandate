@@ -23,7 +23,7 @@
   </div>
   <ol class="list" data-rows>
   {#each rows as r (r.id)}
-    <li><a class="row body" href="/research/runs/{r.id}" data-row>
+    <li><a class="row body" href="/research/admin/runs/{r.id}" data-row>
       <span class="who" data-col="name">
         <span class="name">{r.roleName}{#if r.try > 1}<span class="muted"> · try {r.try}</span>{/if}</span>
         {#if r.code}<span class="t-secondary muted">Computed in code, no AI</span>

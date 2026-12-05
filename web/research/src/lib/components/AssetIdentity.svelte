@@ -164,7 +164,7 @@
         <svelte:element this={h} class="t-label sub">Same symbol, other assets</svelte:element>
         <ul class="links">
           {#each id.same_symbol as t (t.subject_id)}
-            <li><a class="link" href={`/research/assets/${encodeURIComponent(t.subject_id)}`}>{t.name || t.identifier || 'Unnamed asset'}{t.chain ? ` on ${t.chain}` : ''}</a></li>
+            <li><a class="link" href={`/research/coin/${encodeURIComponent(t.subject_id)}`}>{t.name || t.identifier || 'Unnamed asset'}{t.chain ? ` on ${t.chain}` : ''}</a></li>
           {/each}
         </ul>
       </section>
@@ -188,8 +188,8 @@
         {/each}
         <div><dt class="t-caption">Research</dt><dd>
           {#if id.provenance.last_researched}last researched {dateWord(id.provenance.last_researched)}{:else if id.provenance.deep_dive_id}a deep dive started {dateWord(id.provenance.deep_dive_at)}, no report yet{:else}not researched yet{/if}
-          {#if id.provenance.report_id && !here}<span class="sep" aria-hidden="true">·</span><a class="link" href={`/research/assets/${encodeURIComponent(id.subject_id)}`}>Open the report</a>{/if}
-          {#if id.provenance.deep_dive_id}<span class="sep" aria-hidden="true">·</span><a class="link" href={`/research/deep-dives/${encodeURIComponent(id.provenance.deep_dive_id)}`}>Open the deep dive</a>{/if}
+          {#if id.provenance.report_id && !here}<span class="sep" aria-hidden="true">·</span><a class="link" href={`/research/coin/${encodeURIComponent(id.subject_id)}`}>Open the report</a>{/if}
+          {#if id.provenance.deep_dive_id}<span class="sep" aria-hidden="true">·</span><a class="link" href={`/research/deep-dive/${encodeURIComponent(id.provenance.deep_dive_id)}`}>Open the deep dive</a>{/if}
         </dd></div>
       </dl>
     </section>

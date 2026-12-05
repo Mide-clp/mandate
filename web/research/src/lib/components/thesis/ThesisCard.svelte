@@ -144,13 +144,13 @@
         <p class="claim" data-trade-claim>{trade.headline}</p>
         {#if trade.state === 'broken'}
           <p class="exitl" data-trade-exit><Glyph name="octagon-alert" /><span>A fatal locked condition failed on two checks in a row: {trade.broken.map((p) => p.claim.replace(/\.$/, '')).join('; ')}. {trade.broken.map((p) => p.reading?.words.line ?? '').filter(Boolean).join(' ')} Close the position from the book; nothing closes on its own.</span></p>
-          <p><a class="u t-secondary" href={`/research/portfolio?position=${encodeURIComponent(view.subject_id)}`}>Open the position in the book</a></p>
+          <p><a class="u t-secondary" href={`/research/admin/portfolio?position=${encodeURIComponent(view.subject_id)}`}>Open the position in the book</a></p>
         {/if}
         <ul class="conds">
           {#each trade.conditions as p (p.predicate_id)}
             <li data-trade-cond={p.predicate_id} data-state={p.state === 'broken' ? 'breached' : p.state}><span class="claim-s">{p.claim}</span><span class="t-label cw">{p.state_line}</span>
               {#if p.reading}<div class="fig-row"><Figures reading={p.reading} faulty={p.faulty_reason} compact={compact} /></div>{/if}
-              {#if p.state === 'faulty'}<div class="fig-row"><a class="u t-secondary" data-trade-drop={p.predicate_id} href={`/research/portfolio?position=${encodeURIComponent(view.subject_id)}`}>Drop it from the lock, in the book</a></div>{/if}
+              {#if p.state === 'faulty'}<div class="fig-row"><a class="u t-secondary" data-trade-drop={p.predicate_id} href={`/research/admin/portfolio?position=${encodeURIComponent(view.subject_id)}`}>Drop it from the lock, in the book</a></div>{/if}
             </li>
           {/each}
         </ul>

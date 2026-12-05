@@ -62,7 +62,7 @@
           <div class="head">
             <span class="rank t-data" aria-hidden="true">{i + 1}</span>
             <div class="who">
-              <h3 class="t-heading nm">{#if e.subject_id}<a class="lnk" href={`/research/assets/${encodeURIComponent(e.subject_id)}`}>{e.symbol || e.coingecko_id}</a>{:else}{e.symbol || e.coingecko_id}{/if}</h3>
+              <h3 class="t-heading nm">{#if e.subject_id}<a class="lnk" href={`/research/coin/${encodeURIComponent(e.subject_id)}`}>{e.symbol || e.coingecko_id}</a>{:else}{e.symbol || e.coingecko_id}{/if}</h3>
               <p class="t-caption meta">{e.name ?? e.coingecko_id} · {e.role.replace('_', ' ')} · {e.safety}</p>
             </div>
             <p class="score"><span class="t-tile">{e.score.toFixed(1)}</span><span class="t-caption meta">score of 100, in code{i === 0 ? ', first' : ', within 5 points'}</span></p>

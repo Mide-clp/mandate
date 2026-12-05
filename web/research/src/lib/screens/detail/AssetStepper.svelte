@@ -13,7 +13,7 @@
   const i = $derived(items.findIndex((x) => x.key === current));
   const prev = $derived(i > 0 ? items[i - 1] : null);
   const next = $derived(i >= 0 && i < items.length - 1 ? items[i + 1] : null);
-  const href = (k: string) => `/research/assets/${encodeURIComponent(k)}`;
+  const href = (k: string) => `/research/coin/${encodeURIComponent(k)}`;
   function onkey(e: KeyboardEvent) {
     const t = e.target as HTMLElement | null;
     if (t?.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]') || e.metaKey || e.ctrlKey || e.altKey) return;

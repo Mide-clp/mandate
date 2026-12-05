@@ -4,3 +4,4 @@
 /* Schibsted Grotesk's tabular figures also widen the full stop and the comma, which opens gaps inside sentences
    ("53 . 96K"). Running text keeps proportional figures; tables and data keep the mono face, which is tabular. */
 @layer overrides { body { font-variant-numeric: lining-nums; } }
+@font-face { font-family: 'Literata'; src: url('/research/fonts/Literata-var.woff2') format('woff2'); font-weight: 200 900; font-style: normal; font-display: swap; }

@@ -42,7 +42,7 @@
   const closed = $derived(isClosed(note));
   const recent = $derived(recentOf(note));
   const times = $derived(timesWord(note));
-  const href = $derived(note.href || (note.subject_id ? `/research/assets/${encodeURIComponent(note.subject_id)}` : null));
+  const href = $derived(note.href || (note.subject_id ? `/research/coin/${encodeURIComponent(note.subject_id)}` : null));
   type NoteReading = { predicate_id: string; name?: string; claim?: string; faulty_reason?: string; reading: Reading };
   const prompt = $derived(note.kind === 'paper_buy_prompt' && !closed && !!onprompt && typeof note.payload?.authorization_id === 'string');
   const readings = $derived.by((): NoteReading[] => {

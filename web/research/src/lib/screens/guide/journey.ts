@@ -24,7 +24,7 @@ export const stages: Stage[] = [
     line: 'We read sites that list new coins, {feeds}.',
     detail: 'Its data sources include DexScreener, CoinGecko, GeckoTerminal, DefiLlama and new listings on large exchanges. Each new coin they list becomes an idea with its labels, such as Meme, DeFi or AI, and a Found line that says why it was listed. Nothing has been judged yet.',
     cost: { tone: 'free', label: 'Free: public data', short: 'free' }, kill: false, you: false,
-    where: { label: 'Find new', href: '/research/stages/find' },
+    where: { label: 'Find new', href: '/research/admin/stages/find' },
     words: [{ slug: 'idea', label: 'idea' }, { slug: 'data-source', label: 'data source' }, { slug: 'labels', label: 'labels' }, { slug: 'sourcing', label: 'sourcing' }],
   },
   {
@@ -32,7 +32,7 @@ export const stages: Stage[] = [
     line: 'Sixteen automatic tests weed out coins that are too new, too thin or too easy to rig.',
     detail: 'Some must pass, such as enough liquidity and a pool that is old enough; of the advisory ones, most must pass. The thresholds live in Settings. A coin that fails is screened out before any AI sees it.',
     cost: { tone: 'free', label: 'Free: run in code', short: 'free' }, kill: true, you: false,
-    where: { label: 'Safety check', href: '/research/stages/screen' },
+    where: { label: 'Safety check', href: '/research/admin/stages/screen' },
     words: [{ slug: 'safety-checks', label: 'safety checks' }, { slug: 'liquidity', label: 'liquidity' }, { slug: 'lp-locked', label: 'LP locked' }],
   },
   {
@@ -40,7 +40,7 @@ export const stages: Stage[] = [
     line: 'One low cost AI takes a quick look, rates the idea and writes a one line screening note on why it could matter.',
     detail: 'It rates from 0 to 3. An idea rated high (2 or 3) goes on to Research approvals, 1 is kept for later and 0 is screened out. The initial screen may also correct the idea\'s labels.',
     cost: { tone: 'paid', label: 'Costs a little AI credit', short: 'a few cents' }, kill: true, you: false,
-    where: { label: 'Initial screen', href: '/research/stages/scout' },
+    where: { label: 'Initial screen', href: '/research/admin/stages/scout' },
     words: [{ slug: 'initial-screen', label: 'initial screen' }, { slug: 'screening-note', label: 'screening note' }],
   },
   {
@@ -56,7 +56,7 @@ export const stages: Stage[] = [
     line: 'Four AI analysts dig in at once, a devil\'s advocate attacks their claims, and a final review weighs it all.',
     detail: 'For a coin the analysts cover the project, the wallet data on the blockchain, social media and the market story; a stock gets four of its own, reading its SEC filings. Every claim needs a source. A deep dive usually costs {typical} and may spend at most {cap}, the cap you set in Settings.',
     cost: { tone: 'paid', label: 'The main cost: usually {typical}, at most {cap} each', short: 'cents' }, kill: true, you: false,
-    where: { label: 'Deep research', href: '/research/stages/research' },
+    where: { label: 'Deep research', href: '/research/admin/stages/research' },
     words: [{ slug: 'deep-dive', label: 'deep dive' }, { slug: 'analysts', label: 'analysts' }, { slug: 'devils-advocate', label: 'devil\'s advocate' }, { slug: 'final-review', label: 'final review' }],
   },
   {
@@ -64,7 +64,7 @@ export const stages: Stage[] = [
     line: 'The final review writes a report: what it found, the bear case, a rating and a relative rating against a benchmark.',
     detail: 'We then score the evidence in code, out of 100. Evidence strength says how much solid evidence there is, not whether to buy. The report also gives its confidence that the call comes true.',
     cost: { tone: 'free', label: 'Free: scored in code', short: 'free' }, kill: false, you: false,
-    where: { label: 'Verdict', href: '/research/stages/verdict' },
+    where: { label: 'Verdict', href: '/research/admin/stages/verdict' },
     words: [{ slug: 'evidence-strength', label: 'evidence strength' }, { slug: 'confidence', label: 'confidence' }, { slug: 'relative-rating', label: 'relative rating' }],
   },
   {
@@ -80,7 +80,7 @@ export const stages: Stage[] = [
     line: 'A coin on the watchlist keeps its report, and gets a thesis: the case, and its invalidation.',
     detail: 'The thesis is written after a report on anything you watch or hold. Each night we gather fresh facts {facts} and checks every condition {monitor}. A condition only counts as broken after failing on several separate days; each one states its own number.',
     cost: { tone: 'paid', label: 'Small nightly AI checks', short: 'cents a night' }, kill: true, you: false,
-    where: { label: 'Portfolio jobs', href: '/research/stages/portfolio' },
+    where: { label: 'Portfolio jobs', href: '/research/admin/stages/portfolio' },
     words: [{ slug: 'on-the-watchlist', label: 'on the watchlist' }, { slug: 'data-snapshot', label: 'data snapshot' }, { slug: 'thesis-check', label: 'thesis check' }],
   },
   {
@@ -88,7 +88,7 @@ export const stages: Stage[] = [
     line: 'Coins you mark ready to buy can be held on paper: practice trades where no real money moves.',
     detail: 'Each position keeps a log of buys and sells, your reasons for holding it, its invalidation, and a plan for selling in steps. Prices refresh {price}.',
     cost: { tone: 'free', label: 'Free: no AI, no real money', short: 'free' }, kill: false, you: true,
-    where: { label: 'Portfolio', href: '/research/portfolio' },
+    where: { label: 'Portfolio', href: '/research/admin/portfolio' },
     words: [{ slug: 'paper-trading', label: 'paper trading' }, { slug: 'on-paper', label: 'on paper' }, { slug: 'banked', label: 'banked' }, { slug: 'exit-plan', label: 'exit plan' }],
   },
 ];

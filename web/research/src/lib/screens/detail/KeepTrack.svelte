@@ -90,7 +90,7 @@
       <span class="t-label lab">On {onLists.data.length === 1 ? 'one list' : `${onLists.data.length} lists`}</span>
       <ul class="lists">
         {#each onLists.data as l (l.item_id)}
-          <li data-on-list={l.watchlist_id}><a class="t-secondary lnk" href={`/research/watchlist?list=${encodeURIComponent(l.watchlist_id)}`}>{l.name}</a><span class="t-caption muted">{l.entry_price !== null ? ` from ${price(l.entry_price)}` : ''}, {l.added_by === 'mandate' ? 'added by the desk' : 'added by you'}</span></li>
+          <li data-on-list={l.watchlist_id}><a class="t-secondary lnk" href={`/research/admin/watchlist?list=${encodeURIComponent(l.watchlist_id)}`}>{l.name}</a><span class="t-caption muted">{l.entry_price !== null ? ` from ${price(l.entry_price)}` : ''}, {l.added_by === 'mandate' ? 'added by the desk' : 'added by you'}</span></li>
         {/each}
       </ul>
     {:else}
@@ -123,7 +123,7 @@
         {#if lists.isPending}<Skeleton lines={3} />
         {:else if !(lists.data ?? []).length}
           <p class="t-secondary muted">You have no lists yet. Make one on the Watchlists page, then come back.</p>
-          <div><Button variant="link" size="sm" href="/research/watchlist">Open Watchlists</Button></div>
+          <div><Button variant="link" size="sm" href="/research/admin/watchlist">Open Watchlists</Button></div>
         {:else}
           <fieldset class="pick">
             <legend class="t-label lab">Which list</legend>
@@ -146,7 +146,7 @@
         {#if books.isPending}<Skeleton lines={3} />
         {:else if !(books.data ?? []).length}
           <p class="t-secondary muted">There is no paper book yet. Start one on the Portfolio page.</p>
-          <div><Button variant="link" size="sm" href="/research/portfolio">Open Portfolio</Button></div>
+          <div><Button variant="link" size="sm" href="/research/admin/portfolio">Open Portfolio</Button></div>
         {:else}
           {#if (books.data ?? []).length > 1}
             <fieldset class="pick">

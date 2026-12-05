@@ -19,19 +19,19 @@ export type FlowStep = {
 };
 
 export const FLOW: FlowStep[] = [
-  { key: 'find', screen: 'stage-find', path: '/research/stages/find', label: 'Find new',
+  { key: 'find', screen: 'stage-find', path: '/research/admin/stages/find', label: 'Find new',
     explain: 'Data sources list new coins, tokens and protocols as they appear. Nothing is judged yet.' },
-  { key: 'screen', screen: 'stage-screen', path: '/research/stages/screen', label: 'Safety check',
+  { key: 'screen', screen: 'stage-screen', path: '/research/admin/stages/screen', label: 'Safety check',
     explain: 'Code checks each new idea for the basics: enough liquidity, enough holders, a clean contract. No AI, no cost.' },
-  { key: 'scout', screen: 'stage-scout', path: '/research/stages/scout', label: 'Initial screen',
+  { key: 'scout', screen: 'stage-scout', path: '/research/admin/stages/scout', label: 'Initial screen',
     explain: 'Each idea that passed gets a quick AI read, its initial screen: high goes on to a deep dive, low is screened out.' },
   { key: 'signoff', screen: 'signoff', path: '/research/signoff', label: 'Research approvals',
     explain: 'You approve or pass before a highly rated idea gets its deep dive, which is the part that costs.' },
-  { key: 'research', screen: 'stage-research', path: '/research/stages/research', label: 'Deep research',
+  { key: 'research', screen: 'stage-research', path: '/research/admin/stages/research', label: 'Deep research',
     explain: 'Several analysts build the case, a devil\'s advocate attacks it and a final review weighs it up.' },
-  { key: 'verdict', screen: 'stage-verdict', path: '/research/stages/verdict', label: 'Verdict',
+  { key: 'verdict', screen: 'stage-verdict', path: '/research/admin/stages/verdict', label: 'Verdict',
     explain: 'Each finished report gets its evidence strength, then waits for you to add it to the watchlist or pass.' },
-  { key: 'portfolio', screen: 'stage-portfolio', path: '/research/stages/portfolio', label: 'Portfolio jobs',
+  { key: 'portfolio', screen: 'stage-portfolio', path: '/research/admin/stages/portfolio', label: 'Portfolio jobs',
     explain: 'Data snapshots, thesis checks and portfolio reviews for what you hold and watch. Beside the flow, not part of it.' },
   { key: 'themes', screen: 'themes', path: '/research/themes', label: 'Themes',
     explain: 'Notices when several coins move for one reason, writes the case and its invalidation, and sends its coins to your research approvals.' },
@@ -85,15 +85,15 @@ export function needsOperator(stages: RailStage[], serviceWait?: ServiceWaitBody
     if (s.paused && !s.off) out.push({ key: `paused-${s.key}`, text: `${s.label} is paused${s.waiting ? `; ${s.waiting} ${s.words.waiting ?? 'waiting'}` : ''}.`, href: stepOf(s.key).path, tone: 'warn' });
   }
   if (serviceWait && serviceWait.count > 0) {
-    out.push({ key: 'service-caps', text: `${serviceWait.sentence} ${serviceWait.fix}${serviceWait.until ? `, or they start at ${serviceWait.until}` : ''}.`, href: '/research/controls', tone: 'warn' });
+    out.push({ key: 'service-caps', text: `${serviceWait.sentence} ${serviceWait.fix}${serviceWait.until ? `, or they start at ${serviceWait.until}` : ''}.`, href: '/research/admin/controls', tone: 'warn' });
   }
   const so = by('signoff');
   if (so?.waiting) out.push({ key: 'signoff', text: `${so.waiting} ${so.waiting === 1 ? 'idea waits' : 'ideas wait'} for your approval before ${so.waiting === 1 ? 'its' : 'their'} deep dive.`, href: '/research/signoff', tone: 'act' });
   const v = by('verdict');
-  if (v?.waiting) out.push({ key: 'verdict', text: `${v.waiting} researched ${v.waiting === 1 ? 'asset waits' : 'assets wait'} for your Watch or Reject.`, href: '/research/stages/verdict', tone: 'act' });
+  if (v?.waiting) out.push({ key: 'verdict', text: `${v.waiting} researched ${v.waiting === 1 ? 'asset waits' : 'assets wait'} for your Watch or Reject.`, href: '/research/admin/stages/verdict', tone: 'act' });
   const th = by('themes');
   if (th?.waiting) out.push({ key: 'themes', text: `${th.waiting} ${th.waiting === 1 ? 'theme waits' : 'themes wait'} for you to adopt or dismiss.`, href: '/research/themes', tone: 'act' });
   const r = by('research');
-  if (r?.week.dropped) out.push({ key: 'research-failed', text: `${r.week.dropped} ${r.week.dropped === 1 ? 'deep dive' : 'deep dives'} stopped this week; each can try its failed step again.`, href: '/research/stages/research', tone: 'warn' });
+  if (r?.week.dropped) out.push({ key: 'research-failed', text: `${r.week.dropped} ${r.week.dropped === 1 ? 'deep dive' : 'deep dives'} stopped this week; each can try its failed step again.`, href: '/research/admin/stages/research', tone: 'warn' });
   return out;
 }

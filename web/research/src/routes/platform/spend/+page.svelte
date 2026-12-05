@@ -19,7 +19,7 @@
   import { useAppMoney, useAppDays, perDay, APP_IDS, type AppId } from '#lib/platform/query';
 
   const NAMES: Record<AppId, { name: string; own: string; ownLabel: string }> = {
-    research: { name: 'Research', own: '/research/money', ownLabel: "Research's Money screen" },
+    research: { name: 'Research', own: '/research/admin/money', ownLabel: "Research's Money screen" },
     meme: { name: 'Meme Desk', own: '/meme/performance', ownLabel: "Meme Desk's Performance" },
   };
   const focus = $derived(APP_IDS.find((a) => a === page.url.searchParams.get('app')) ?? null);

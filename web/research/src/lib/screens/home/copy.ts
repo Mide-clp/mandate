@@ -33,7 +33,7 @@ export function queueEmpty(q: NeedsYou, cleared: boolean, now: number, stoppedAt
 }
 
 /** The digest footer is fixed text (narration skill); the console keeps it when the API leaves it out. */
-export const FOOTER = [{ text: 'Money', href: '/research/money' }, { text: 'Research', href: '/research/research' }];
+export const FOOTER = [{ text: 'Money', href: '/research/admin/money' }, { text: 'Research', href: '/research/admin/flow' }];
 export const withFooter = (n: DigestNote): DigestNote => (n.quiet || n.footer?.length ? n : { ...n, footer: FOOTER });
 
 /** The Spent today tile sub line (cost ledger skill states table). */

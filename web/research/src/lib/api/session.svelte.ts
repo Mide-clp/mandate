@@ -58,7 +58,9 @@ class Session {
 
   /** Opens the sign-in dialog (once, however many writes are waiting) and resolves with whether it succeeded. */
   requestSignIn(): Promise<boolean> {
-    return new Promise((resolve) => { this.waiters.push(resolve); this.asking = true; });
+    // Mandate signs people in with their wallet on the front pages; a write that needs it sends them there.
+    if (typeof location !== 'undefined') location.href = '/?signin=1';
+    return Promise.resolve(false);
   }
 
   /** The dialog's answer: every waiting write resumes (true) or gives up (false). */

@@ -70,4 +70,4 @@ export const tipPhrases = (): { slug: string; m: string }[] => tipSlugs.flatMap(
   return [...new Set([...names, ...names.map((n) => `${n}s`)])].map((m) => ({ slug, m }));
 }).sort((a, b) => b.m.length - a.m.length);
 /** Where a term's tip links: its section in the Guide. */
-export const guideHref = (t: Term) => `/research/guide#term-${slugOf(t)}`;
+export const guideHref = (t: Term) => `/guide#term-${slugOf(t)}`;

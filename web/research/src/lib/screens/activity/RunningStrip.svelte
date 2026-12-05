@@ -24,7 +24,7 @@
   <ul class="cards" data-rows data-component="RunningStrip">
     {#each sessions as s (s.job_id)}
       <li data-row>
-        <a class="card" href={s.run_id ? `/research/runs/${s.run_id}` : '/research/ops'} aria-label={`${s.label}, running for ${ago(s.started_at)}`}>
+        <a class="card" href={s.run_id ? `/research/admin/runs/${s.run_id}` : '/research/admin/ops'} aria-label={`${s.label}, running for ${ago(s.started_at)}`}>
           <span class="top"><span class="t-label kind">{capFirst(kindWord(s.kind))}</span><Chip tone="live" dot>Live</Chip></span>
           <span class="name">{s.subject || capFirst(kindWord(s.kind))}</span>
           <Signal state={signal} {fresh}>

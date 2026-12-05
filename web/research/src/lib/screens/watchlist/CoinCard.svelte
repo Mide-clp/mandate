@@ -139,7 +139,7 @@
           </DropdownMenu.Item>
           <DropdownMenu.Item textValue="Open the asset page">
             {#snippet child({ props })}
-              <a {...props} class="wl-menu-item t-secondary" href={`/research/assets/${item.subject_id}`}><Glyph name="arrow-up-right" /><span class="text">Open the asset page</span></a>
+              <a {...props} class="wl-menu-item t-secondary" href={`/research/coin/${item.subject_id}`}><Glyph name="arrow-up-right" /><span class="text">Open the asset page</span></a>
             {/snippet}
           </DropdownMenu.Item>
           <DropdownMenu.Separator class="wl-menu-sep" />
@@ -159,11 +159,11 @@
         {#if stage}
           <span class="stage t-label" data-live={running ? 'true' : undefined}><span class="dot" aria-hidden="true"></span>{stage}</span>
           {#if running}<span class="steps" role="img" aria-label={`Step ${step} of 4`}>{#each [1, 2, 3, 4] as n (n)}<span class="tick" data-on={n <= step ? 'true' : undefined}></span>{/each}</span>{/if}
-          {#if item.research?.place}<a class="t-secondary place" href="/research/queue" data-research-place={item.id}>{item.research.place}<span class="sr-only">: see the queue</span></a>{/if}
+          {#if item.research?.place}<a class="t-secondary place" href="/research/admin/queue" data-research-place={item.id}>{item.research.place}<span class="sr-only">: see the queue</span></a>{/if}
         {/if}
         {#if report && !running}
           <span class="report t-secondary">{report}</span>
-          <a class="t-secondary go" href={`/research/assets/${item.subject_id}`}>Asset page<span class="sr-only"> for {name}</span></a>
+          <a class="t-secondary go" href={`/research/coin/${item.subject_id}`}>Asset page<span class="sr-only"> for {name}</span></a>
         {:else if !stage && item.research_note}
           <span class="t-caption note">{item.research_note}</span>
         {/if}

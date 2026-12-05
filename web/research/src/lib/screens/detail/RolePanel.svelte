@@ -40,12 +40,12 @@
     <h3 class="t-label sect">Every try</h3>
     <ol class="tries">
       {#each tries as t (t.id)}
-        <li><a href="/research/runs/{t.id}"><span>Try {t.try}</span><span class="t-caption muted">{t.status === 'done' ? 'Done' : t.status === 'failed' ? 'Failed' : runStatusWord(t.status)} · {t.took} · {t.cost}</span></a></li>
+        <li><a href="/research/admin/runs/{t.id}"><span>Try {t.try}</span><span class="t-caption muted">{t.status === 'done' ? 'Done' : t.status === 'failed' ? 'Failed' : runStatusWord(t.status)} · {t.took} · {t.cost}</span></a></li>
       {/each}
     </ol>
   {/if}
   {#if last}
-    <a class="closeup" href="/research/runs/{last.id}"><b>Close look</b><span class="t-caption muted">Read every step this AI took, as it took them.</span></a>
+    <a class="closeup" href="/research/admin/runs/{last.id}"><b>Close look</b><span class="t-caption muted">Read every step this AI took, as it took them.</span></a>
   {/if}
 </article>
 

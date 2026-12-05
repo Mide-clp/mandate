@@ -19,7 +19,7 @@
   };
 </script>
 
-<a class="tc" href={`/research/assets/${subjectId}#thesis`} data-component="ThesisChip" data-thesis-chip={s} aria-label={`${WORD[s]} for ${name}: open its thesis`}>
+<a class="tc" href={`/research/coin/${subjectId}#thesis`} data-component="ThesisChip" data-thesis-chip={s} aria-label={`${WORD[s]} for ${name}: open its thesis`}>
   <Chip tone={TONE[s]} dot={s === 'building'}>{WORD[s]}</Chip>
 </a>
 

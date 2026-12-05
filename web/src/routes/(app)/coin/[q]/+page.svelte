@@ -320,7 +320,7 @@
   <div class="id">
     <span class="sym">{sym}</span>{#if x.name}<span class="muted">{x.name}</span>{/if}<span class="mono faint">{short(x.mint)}</span>{#if x.price}<span><b>{x.price.display}</b></span>{/if}
     {#if held && held.value != null}<a class="muted held" href={view.home}>{view.mine ? 'You hold' : 'This wallet holds'} {usd(held.value)}{held.share != null ? `, ${pct(held.share)} of it` : ''}</a>{/if}
-    {#if acts && x.asks}<span class="acts"><a class="btn sm" href="#ask">Ask about {sym}</a></span>{/if}
+    {#if acts && (x.asks || x.research?.subject_id)}<span class="acts">{#if x.research?.subject_id}<a class="btn go sm full" data-sveltekit-reload href="/research/coin/{encodeURIComponent(x.research.subject_id)}">Full research</a>{/if}{#if x.asks}<a class="btn sm" href="#ask">Ask about {sym}</a>{/if}</span>{/if}
   </div>
 {/snippet}
 
@@ -512,15 +512,9 @@
             <li><span class="d">{dd(note.written_at)}</span><span class="mk holds"><Icon name="pen" />Note written</span><span class="tx">Note {note.version}, with {d.conditions.length} {d.conditions.length === 1 ? 'condition' : 'conditions'}.</span></li>
           </ul>
         </section>
-        {#if d.research?.subject_id}
+        {#if d.sure_parts?.length || d.dive || d.research?.subject_id}
           <section class="sec">
-            <header><h2 class="h2">The full research on {sym}</h2><a class="more" data-sveltekit-reload href="/research/assets/{encodeURIComponent(d.research.subject_id)}">Open the full research</a></header>
-            <p class="lede divesay">Each researcher's section, the case against, every claim with its source, the thesis with its conditions, the valuation and the review.</p>
-          </section>
-        {/if}
-        {#if d.sure_parts?.length || d.dive}
-          <section class="sec">
-            <header><h2 class="h2">Where this note came from</h2>{#if d.research?.bundle_id}<a class="more" data-sveltekit-reload href="/research/deep-dives/{encodeURIComponent(d.research.bundle_id)}">Open the deep dive</a>{:else if d.dive}<a class="more" href="/coin/{encodeURIComponent(q)}/research">Open the deep dive</a>{/if}</header>
+            <header><h2 class="h2">Where this note came from</h2>{#if d.research?.subject_id}<a class="more" data-sveltekit-reload href="/research/coin/{encodeURIComponent(d.research.subject_id)}">Open the full research</a>{:else if d.dive}<a class="more" href="/coin/{encodeURIComponent(q)}/research">Open the deep dive</a>{/if}</header>
             {#if d.dive}<p class="lede divesay">A deep dive on {dd(d.dive.at)}: four researchers read {d.dive.sources} sources and recorded {d.dive.claims} claims. A second pass attacked them, and {d.dive.kept} were kept.</p>{/if}
             {#if d.sure_parts?.length && call}
               <p class="sub">How "{call.confidence} of 100" adds up</p>
@@ -729,7 +723,8 @@
     .cols { display: block; }
     .gauges { grid-template-columns: 1fr; }
     .gauges > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }
-    .mast .id .acts { margin-left: 0; width: 100%; }
+    .mast .id .acts { margin-left: 0; width: 100%; flex-wrap: wrap; }
+    .mast .id .acts .full { flex-basis: 100%; }
     .mast .id .acts .btn { flex: 1; }
     .rail { position: static; max-height: none; overflow: visible; border: 0; border-radius: 0; background: none; margin-top: 44px; }
     .rail > header { position: static; background: none; padding: 0 0 12px; }

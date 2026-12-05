@@ -35,7 +35,6 @@
   import { freshness } from '#lib/shell/freshness.svelte';
   import { setFavicon } from '#lib/favicon';
   import { setKill } from '#lib/shell/apps';
-  import SignInDialog from '#lib/shell/SignInDialog.svelte';
   import { session } from '#lib/api/session.svelte';
 
   let { children } = $props();
@@ -120,7 +119,6 @@
   <Tooltip.Provider delayDuration={200} skipDelayDuration={300} disabled={touch.current}>
     <a class="skip" href="#content">Skip to content</a>
     {@render children()}
-    <SignInDialog />
   </Tooltip.Provider>
   <TipLayer />
   <Toaster position={desk.current ? 'bottom-right' : 'bottom-center'} visibleToasts={1} duration={4000} expand={false} swipeDirections={[]} richColors={false} closeButton={false} offset={desk.current ? undefined : handOffset} mobileOffset={handOffset} />

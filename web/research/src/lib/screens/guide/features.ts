@@ -41,7 +41,7 @@ export const inCharge: Part = {
         'The Controls page and the sliders button in the top bar hold the same switches. When something is paused, the button says how many.',
       ],
       live: 'controls',
-      where: [{ label: 'Controls', href: '/research/controls' }],
+      where: [{ label: 'Controls', href: '/research/admin/controls' }],
       words: [{ slug: 'controls', label: 'Controls' }, { slug: 'pause-everything', label: 'Pause everything' }, { slug: 'stop-everything', label: 'Stop everything' }],
     },
     {
@@ -52,7 +52,7 @@ export const inCharge: Part = {
         'Change, beside each budget on the Controls page, edits it in place; a job already running finishes. A new deep dive only starts when the Deep research budget still holds what one usually costs. The daily cap stays the ceiling over them all.',
       ],
       live: 'budgets',
-      where: [{ label: 'Controls', href: '/research/controls' }, { label: 'Money', href: '/research/money' }],
+      where: [{ label: 'Controls', href: '/research/admin/controls' }, { label: 'Money', href: '/research/admin/money' }],
       words: [{ slug: 'step-budget', label: 'step budget' }, { slug: 'waiting-for-budget', label: 'Waiting for budget' }, { slug: 'daily-budget', label: 'daily budget' }],
     },
     {
@@ -62,7 +62,7 @@ export const inCharge: Part = {
         'The worker stops taking new work and lets the call in progress finish. A session the restart stopped is marked Interrupted, not failed, and its job goes back to its old place in line.',
         'When the worker is back, it picks the job up again. A deep dive keeps the parts that already finished, and what was spent so far stays counted. Activity says so in plain words: interrupted by a restart, picked up again.',
       ],
-      where: [{ label: 'Queue', href: '/research/queue' }, { label: 'Activity', href: '/research/live' }],
+      where: [{ label: 'Queue', href: '/research/admin/queue' }, { label: 'Activity', href: '/research/admin/live' }],
       words: [{ slug: 'interrupted', label: 'interrupted' }, { slug: 'queue', label: 'queue' }],
     },
   ],
@@ -81,7 +81,7 @@ export const following: Part = {
         'Find new, Safety check, Initial screen and Research approvals each have a label filter: pick a label to see only those ideas, pick it again to see them all.',
       ],
       live: 'feeds',
-      where: [{ label: 'Find new', href: '/research/stages/find' }],
+      where: [{ label: 'Find new', href: '/research/admin/stages/find' }],
       words: [{ slug: 'data-source', label: 'data source' }, { slug: 'labels', label: 'labels' }, { slug: 'sourcing', label: 'sourcing' }, { slug: 'screening-note', label: 'screening note' }],
     },
     {
@@ -92,7 +92,7 @@ export const following: Part = {
         'Group by sorts a list into piles: Kind, Sector, Label, Stage, Chain, Source or Theme. Each list remembers its own choice.',
         'Each card\'s panel has an Identity block, so you can find and check the asset yourself: the full address to copy, its pools, direct links to find it, the project\'s own links and its sourcing.',
       ],
-      where: [{ label: 'Watchlists', href: '/research/watchlist' }],
+      where: [{ label: 'Watchlists', href: '/research/admin/watchlist' }],
       words: [{ slug: 'watchlists', label: 'watchlists' }, { slug: 'group-by', label: 'Group by' }, { slug: 'identity', label: 'Identity' }],
     },
     {
@@ -107,7 +107,7 @@ export const following: Part = {
         { label: 'Research', text: 'rating, bull and bear case, evidence' }, { label: 'Valuation', text: 'fair value against the price' },
         { label: 'Actions', text: 'each verb, its state and its cost' },
       ],
-      where: [{ label: 'All assets', href: '/research/assets' }],
+      where: [{ label: 'All assets', href: '/research/admin/assets' }],
       words: [{ slug: 'asset', label: 'asset' }, { slug: 'filings', label: 'filings' }],
     },
     {
@@ -118,7 +118,7 @@ export const following: Part = {
         'Their data comes from SEC EDGAR (filings, fundamentals, insider trades), FMP (sector and industry) and Yahoo (prices only, marked unofficial wherever a figure uses it).',
         'The report is a research note: undervalued, overvalued, fairly valued or no edge, measured against the market. It never says buy or sell, and never gives a price to act at. A stock deep dive costs about the same as a coin\'s: {typical} lately.',
       ],
-      where: [{ label: 'Watchlists', href: '/research/watchlist' }],
+      where: [{ label: 'Watchlists', href: '/research/admin/watchlist' }],
       words: [{ slug: 'research-note', label: 'research note' }, { slug: 'filings', label: 'filings' }, { slug: 'analysts', label: 'analysts' }],
     },
     {
@@ -129,7 +129,7 @@ export const following: Part = {
         'A condition only counts as broken after failing on several separate days, and each one states how many; one good day resets the count, and missing data never breaks it. Hard conditions are checked in code; only the softer ones need a little AI.',
       ],
       live: 'nightly',
-      where: [{ label: 'Portfolio jobs', href: '/research/stages/portfolio' }, { label: 'Watchlists', href: '/research/watchlist' }],
+      where: [{ label: 'Portfolio jobs', href: '/research/admin/stages/portfolio' }, { label: 'Watchlists', href: '/research/admin/watchlist' }],
       words: [{ slug: 'thesis', label: 'thesis' }, { slug: 'data-snapshot', label: 'data snapshot' }, { slug: 'thesis-check', label: 'thesis check' }],
     },
     {
@@ -141,7 +141,7 @@ export const following: Part = {
         'Its leading coins and the ones catching up go through the safety check and the initial screen to Research approvals, like any idea. Themes starts off: switch it on in Controls.',
       ],
       live: 'themes',
-      where: [{ label: 'Themes', href: '/research/themes' }, { label: 'Controls', href: '/research/controls' }],
+      where: [{ label: 'Themes', href: '/research/themes' }, { label: 'Controls', href: '/research/admin/controls' }],
       words: [{ slug: 'market-theme', label: 'theme' }, { slug: 'adopt', label: 'Adopt' }, { slug: 'invalidation', label: 'invalidation' }],
     },
   ],

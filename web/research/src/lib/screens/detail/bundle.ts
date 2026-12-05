@@ -48,7 +48,7 @@ export function steps(d: BundleDetail): Step[] {
     const line = st === 'running' ? `started ${clock(last.started_at)}`
       : p.by === 'code' ? (last.error ? 'in code · no prices' : `in code · ${plural(last.evidence_rows, 'claim')}`)
       : `${duration(span(last.started_at, last.finished_at))} · ${costText(last.cost_usd)}`;
-    return { ...base, state: st, word, line, href: `/research/runs/${last.id}` };
+    return { ...base, state: st, word, line, href: `/research/admin/runs/${last.id}` };
   });
 }
 

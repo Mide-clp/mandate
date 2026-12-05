@@ -204,7 +204,7 @@
           {:else if site}
             <Button size="sm" glyph="arrow-up-right" href={site} target="_blank" rel="noreferrer">Visit the site<span class="sr-only"> (opens in a new tab)</span></Button>
           {/if}
-          <a class="open link" href={`/research/assets/${row.entity_id}`}>Open the full report</a>
+          <a class="open link" href={`/research/coin/${row.entity_id}`}>Open the full report</a>
         </span>
       </footer>
       {#if caption}<p class="caption" in:staggerIn={{ i: 6 }}>{caption}</p>{/if}

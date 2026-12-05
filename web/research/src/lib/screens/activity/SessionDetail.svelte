@@ -41,7 +41,7 @@
     <p class="t-secondary m">Pick a step to see what the AI sent.</p>
   {/if}
 </div>
-<p class="links t-secondary">{#if s.runId}<a href={`/research/runs/${s.runId}`}>Open the session page</a>{/if}{#if s.bundleId}&nbsp;· <a href={`/research/deep-dives/${s.bundleId}`}>Open the deep dive</a>{/if}</p>
+<p class="links t-secondary">{#if s.runId}<a href={`/research/admin/runs/${s.runId}`}>Open the session page</a>{/if}{#if s.bundleId}&nbsp;· <a href={`/research/deep-dive/${s.bundleId}`}>Open the deep dive</a>{/if}</p>
 
 <style>
   p, h3, dl { margin: 0; }

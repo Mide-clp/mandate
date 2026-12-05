@@ -144,9 +144,9 @@
                     <span class="t-label said">{SAID[p.status]}{p.decided_at ? ` ${dayText(p.decided_at)}` : ''}</span>
                     {#if p.status === 'accepted'}
                       {#if p.action === 'watch'}<Button size="sm" onclick={() => onwatch(p)}>Add to watchlist</Button>
-                      {:else if p.action === 'buy'}<Button size="sm" href="/research/portfolio">Open the book</Button>
-                      {:else if p.action === 'close'}<Button size="sm" href={`/research/portfolio?position=${encodeURIComponent(p.subject_id ?? '')}`}>Open the position</Button>
-                      {:else}<Button size="sm" href={`/research/assets/${encodeURIComponent(p.subject_id ?? '')}#thesis`}>Open the thesis</Button>{/if}
+                      {:else if p.action === 'buy'}<Button size="sm" href="/research/admin/portfolio">Open the book</Button>
+                      {:else if p.action === 'close'}<Button size="sm" href={`/research/admin/portfolio?position=${encodeURIComponent(p.subject_id ?? '')}`}>Open the position</Button>
+                      {:else}<Button size="sm" href={`/research/coin/${encodeURIComponent(p.subject_id ?? '')}#thesis`}>Open the thesis</Button>{/if}
                     {/if}
                   {/if}
                 </div>

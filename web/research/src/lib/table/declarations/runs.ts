@@ -16,7 +16,7 @@ export const runs: Decl<RunRow> = {
   presets: [{ label: 'All', filter: {} }, { label: 'Failed', filter: { status: 'failed' } }, { label: 'With claims', filter: {}, test: (r) => (r.claims ?? 0) > 0 }],
   search: { noun: 'sessions', placeholder: 'Find by asset, AI or error', text: (r) => `${r.subject} ${r.who} ${r.model} ${r.error ?? ''}` },
   columns: [
-    { id: 'name', label: 'Session', kind: 'name', width: 'fill', min: 240, hand: true, sortable: true, accessor: (r) => (r.kind === 'code' ? r.subject : r.who), href: (r) => `/research/runs/${r.id}`,
+    { id: 'name', label: 'Session', kind: 'name', width: 'fill', min: 240, hand: true, sortable: true, accessor: (r) => (r.kind === 'code' ? r.subject : r.who), href: (r) => `/research/admin/runs/${r.id}`,
       sub: (r) => [r.kind === 'code' ? r.who : r.subject || null, errorWords(r.error) ?? `instructions ${r.prompt}`].filter(Boolean).join(' · '), definition: 'Which AI worked (or the asset, for code checks), on what, and how it ended.' },
     { id: 'status', label: 'Status', kind: 'lozenge', width: 112, hand: true, accessor: (r) => r.status, definition: 'Whether the session finished or failed.' },
     { id: 'steps', label: 'Steps', kind: 'num', width: 64, sortable: true, accessor: (r) => r.steps, definition: 'Back and forth turns the AI took.' },

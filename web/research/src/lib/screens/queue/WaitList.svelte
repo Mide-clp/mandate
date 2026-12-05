@@ -44,7 +44,7 @@
         </div>
         <div class="acts">
           {#if r.held}
-          <Button size="sm" variant="neutral" glyph="play" href="/research/controls" data-act="controls">Open Controls</Button>
+          <Button size="sm" variant="neutral" glyph="play" href="/research/admin/controls" data-act="controls">Open Controls</Button>
           {:else}
           <Button size="sm" variant={r.resolved ? 'primary' : 'neutral'} glyph="arrow-up" pending={pending === `front:${r.id}`} pendingLabel="Moving..." error={errors[`front:${r.id}`]} onretry={() => onfront(r)} onclick={() => onfront(r)} data-act="front">Move to front</Button>
           {/if}

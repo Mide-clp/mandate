@@ -39,7 +39,7 @@
         <Dialog.Close>{#snippet child({ props })}<Button {...props} glyph="x" iconOnly aria-label="Close the controls">Close</Button>{/snippet}</Dialog.Close>
       </header>
       <ControlsPanel compact onnavigate={() => (open = false)} />
-      <p class="t-secondary more"><a class="u" href="/research/controls" onclick={() => (open = false)}>Open the full controls page</a></p>
+      <p class="t-secondary more"><a class="u" href="/research/admin/controls" onclick={() => (open = false)}>Open the full controls page</a></p>
     </Dialog.Content>
   </Dialog.Portal>
 </Dialog.Root>

@@ -105,13 +105,13 @@
     <p class="t-secondary foot">
       <span>{plural(claims, 'claim')} from {plural(sources, 'source')} · researched {when(report.created_at, false)}</span>
       <a class="link" href="#report">Read the full report</a>
-      {#if bundleId}<a class="link" href={`/research/deep-dives/${encodeURIComponent(bundleId)}`}>Open the deep dive</a>{/if}
+      {#if bundleId}<a class="link" href={`/research/deep-dive/${encodeURIComponent(bundleId)}`}>Open the deep dive</a>{/if}
     </p>
   {:else}
     <div class="cta">
       {#if state === 'running'}
         <p class="t-body"><strong>A deep dive is on its way.</strong> It is {finding?.research.job_status === 'running' || finding?.research.bundle_status === 'running' ? 'running now' : 'queued'}; the report lands here when it finishes.</p>
-        <p class="t-secondary">{#if finding?.research.bundle_id}<a class="link" href={`/research/deep-dives/${encodeURIComponent(finding.research.bundle_id)}`}>Follow the deep dive</a>{:else}<a class="link" href="/research/queue">See the queue</a>{/if}</p>
+        <p class="t-secondary">{#if finding?.research.bundle_id}<a class="link" href={`/research/deep-dive/${encodeURIComponent(finding.research.bundle_id)}`}>Follow the deep dive</a>{:else}<a class="link" href="/research/admin/queue">See the queue</a>{/if}</p>
       {:else if state === 'waiting'}
         <p class="t-body"><strong>Not researched yet.</strong> Its initial screen rated it {finding?.scout?.rating ?? 'high'}, so it waits for your approval before a deep dive spends anything.</p>
         <div class="verbs">

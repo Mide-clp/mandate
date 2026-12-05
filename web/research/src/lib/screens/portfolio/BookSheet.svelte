@@ -43,7 +43,7 @@
         {#if books.isPending}<Skeleton lines={3} />
         {:else if !(books.data ?? []).length}
           <p class="t-secondary muted">There is no paper book yet. Start one on the Portfolio page.</p>
-          <div><Button variant="link" size="sm" href="/research/portfolio">Open Portfolio</Button></div>
+          <div><Button variant="link" size="sm" href="/research/admin/portfolio">Open Portfolio</Button></div>
         {:else}
           {#if (books.data ?? []).length > 1}
             <fieldset class="pick">

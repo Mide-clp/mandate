@@ -46,7 +46,7 @@
   <AppSwitcher apps={contract} current="research" here={page.url.pathname} signedIn={session.signedIn} onkill={openKill} onsignout={signout} />
   {#if hand}
     <span class="right">
-      <a class="help" href="/research/guide" aria-label="Guide: what does this mean?" data-guide-link><Glyph name="circle-help" size={20} /></a>
+      <a class="help" href="/guide" aria-label="Guide: what does this mean?" data-guide-link><Glyph name="circle-help" size={20} /></a>
       <SessionMark hand />
       <PlatformBell {bell} top={count.data?.top} size="touch" />
       {#if mandate.pausedStages.length || mandate.serviceWait}<ControlsMark hand paused={mandate.pausedStages as StageKey[]} waiting={mandate.serviceWait} />{/if}
@@ -67,7 +67,7 @@
         {#snippet trigger(tp)}<button {...tp} type="button" class="sse t-caption" data-mask data-state={sse.toLowerCase()}><span class="dot" aria-hidden="true"></span><span role="status" aria-live="polite">{sse}</span></button>{/snippet}
       </Tip>
       <Tip text="What does this mean? Open the guide" kbd="g g">
-        {#snippet trigger(tp)}<a {...tp} class="help" href="/research/guide" aria-label="Guide: what does this mean?" data-guide-link><Glyph name="circle-help" size={20} /></a>{/snippet}
+        {#snippet trigger(tp)}<a {...tp} class="help" href="/guide" aria-label="Guide: what does this mean?" data-guide-link><Glyph name="circle-help" size={20} /></a>{/snippet}
       </Tip>
       <SessionMark />
       <PlatformBell {bell} top={count.data?.top} />

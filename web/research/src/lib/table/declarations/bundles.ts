@@ -15,7 +15,7 @@ export const bundles: Decl<BundleRow> = {
   presets: [{ label: 'All', filter: {} }, { label: 'Failed', filter: {}, test: (r) => r.status === 'failed' }, { label: 'With a report', filter: {}, test: (r) => !!r.report_id }],
   search: { noun: 'deep dives', placeholder: 'Find a deep dive by asset or reason', text: (r) => `${r.subject} ${r.error ?? ''} ${r.status}` },
   columns: [
-    { id: 'name', label: 'Deep dive', kind: 'name', width: 'fill', min: 240, hand: true, sortable: true, accessor: (r) => r.subject, href: (r) => `/research/deep-dives/${r.id}`,
+    { id: 'name', label: 'Deep dive', kind: 'name', width: 'fill', min: 240, hand: true, sortable: true, accessor: (r) => r.subject, href: (r) => `/research/deep-dive/${r.id}`,
       sub: (r) => bundleWhy(r.error) ?? (r.report_id ? 'Report written.' : r.status === 'waiting' ? 'Waiting for your decision before it continues.' : 'No report yet.'), definition: 'The asset researched, with what came of the deep dive.' },
     { id: 'status', label: 'Status', kind: 'lozenge', width: 136, hand: true, accessor: (r) => STATUS[r.status] ?? 'info', definition: 'Whether the deep dive is running, waiting on you, finished or failed.' },
     { id: 'runs', label: 'AI sessions', kind: 'num', width: 88, sortable: true, hand: true, accessor: (r) => r.runs, definition: 'How many AIs worked on this deep dive (researchers, devil\'s advocate, final review).' },

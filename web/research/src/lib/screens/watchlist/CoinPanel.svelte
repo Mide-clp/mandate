@@ -97,7 +97,7 @@
     {#if item}
       <header class="head">
         <div class="who">
-          <Breadcrumbs label="Where this coin sits" items={[{ label: 'Watchlists', href: '/research/watchlist' }, ...(list ? [{ label: list }] : []), { label: nameOf(item) }]} />
+          <Breadcrumbs label="Where this coin sits" items={[{ label: 'Watchlists', href: '/research/admin/watchlist' }, ...(list ? [{ label: list }] : []), { label: nameOf(item) }]} />
           <p class="t-label kicker">{kindLine(item)}</p>
           <h2 id="wl-coin-h" class="title">{nameOf(item)}</h2>
           {#if stamp}<p class="t-label stamp" data-stamp>{stamp}</p>{/if}
@@ -178,7 +178,7 @@
           </section>
 
           <div class="go" in:swapIn={{ i: 5 }}>
-            <Button variant="primary" href={`/research/assets/${item.subject_id}`} orb>Open the asset page</Button>
+            <Button variant="primary" href={`/research/coin/${item.subject_id}`} orb>Open the asset page</Button>
             <span class="spacer"></span>
             <Button variant="destructive" glyph="x" onclick={remove}>Stop watching</Button>
           </div>

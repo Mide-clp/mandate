@@ -75,19 +75,19 @@ export const lastChecked = (v: ThesisView) => v.current?.last_checked_at ?? null
 export function thesisNeeds(rows: ThesisStateRow[] | undefined): { key: string; text: string; href: string; tone: 'warn' | 'act' }[] {
   const out: { key: string; text: string; href: string; tone: 'warn' | 'act' }[] = [];
   for (const r of rows ?? []) {
-    if (r.state === 'proposed') out.push({ key: `thesis-proposed-${r.subject_id}`, text: `${r.name}'s new thesis waits for you to accept or reject it.`, href: `/research/assets/${r.subject_id}#thesis`, tone: 'act' });
+    if (r.state === 'proposed') out.push({ key: `thesis-proposed-${r.subject_id}`, text: `${r.name}'s new thesis waits for you to accept or reject it.`, href: `/research/coin/${r.subject_id}#thesis`, tone: 'act' });
   }
   for (const r of rows ?? []) {
     if (r.stale && !r.stale_waiting) {
       const which = r.stale_scope ? ` for ${r.stale_scope}` : '';
       // a held asset keeps its locked trade thesis: newer research is information, never a call to rebuild it
       const then = r.locked ? ' The position keeps its locked conditions.' : ' Build again from its page.';
-      out.push({ key: `thesis-stale-${r.subject_id}`, text: `${r.name}'s ${r.locked ? 'research thesis' : 'thesis'}${which} is out of date: ${r.stale_short ?? 'newer research disagrees'}.${then}`, href: `/research/assets/${r.subject_id}#thesis`, tone: 'warn' });
+      out.push({ key: `thesis-stale-${r.subject_id}`, text: `${r.name}'s ${r.locked ? 'research thesis' : 'thesis'}${which} is out of date: ${r.stale_short ?? 'newer research disagrees'}.${then}`, href: `/research/coin/${r.subject_id}#thesis`, tone: 'warn' });
     }
   }
   for (const r of rows ?? []) {
-    if (r.state === 'failed') out.push({ key: `thesis-failed-${r.subject_id}`, text: `${r.name}'s thesis build failed: ${r.reason ?? 'it stopped'}. Build again from its page.`, href: `/research/assets/${r.subject_id}#thesis`, tone: 'warn' });
-    else if (r.build_failed) out.push({ key: `thesis-failed-${r.subject_id}`, text: `${r.name}'s thesis rebuild failed: ${r.reason ?? 'it stopped'}. Its current version still stands.`, href: `/research/assets/${r.subject_id}#thesis`, tone: 'warn' });
+    if (r.state === 'failed') out.push({ key: `thesis-failed-${r.subject_id}`, text: `${r.name}'s thesis build failed: ${r.reason ?? 'it stopped'}. Build again from its page.`, href: `/research/coin/${r.subject_id}#thesis`, tone: 'warn' });
+    else if (r.build_failed) out.push({ key: `thesis-failed-${r.subject_id}`, text: `${r.name}'s thesis rebuild failed: ${r.reason ?? 'it stopped'}. Its current version still stands.`, href: `/research/coin/${r.subject_id}#thesis`, tone: 'warn' });
   }
   return out;
 }

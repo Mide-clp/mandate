@@ -153,11 +153,11 @@
 
 <article class="file" data-position-file={h.ticker} aria-labelledby="pf-file-h">
   <header class="head">
-    <Breadcrumbs label="Where this position sits" items={[{ label: 'Portfolio', href: '/research/portfolio' }, ...(book ? [{ label: `${book} book` }] : []), { label: h.ticker }]} />
+    <Breadcrumbs label="Where this position sits" items={[{ label: 'Portfolio', href: '/research/admin/portfolio' }, ...(book ? [{ label: `${book} book` }] : []), { label: h.ticker }]} />
     <p class="t-label kick">{KIND[h.asset_type] ?? h.asset_type} · paper position{h.invalidated ? ' · thesis broken' : ''}</p>
     <div class="tk-row">
       <h2 id="pf-file-h" class="tk">{h.ticker}</h2>
-      <Button variant="neutral" size="sm" glyph="arrow-up-right" href={`/research/assets/${encodeURIComponent(h.subject_id)}`} data-asset-page-link>Open the asset page</Button>
+      <Button variant="neutral" size="sm" glyph="arrow-up-right" href={`/research/coin/${encodeURIComponent(h.subject_id)}`} data-asset-page-link>Open the asset page</Button>
     </div>
     <p class="worth"><span class="t-tile">{dollars(h.value)}</span>
       <span class="t-data chg" class:upc={isUp} class:down={!isUp}><Glyph name={isUp ? 'arrow-up-right' : 'arrow-down-right'} label={isUp ? 'up' : 'down'} />{dollars(h.pnl, true)} ({pct(h.pnl_percent)}) on paper</span></p>
@@ -245,7 +245,7 @@
             {#if onresearch && onthesis}
               <PositionActions row={research} ticker={h.ticker} subjectId={h.subject_id} {asking} {onresearch} {onthesis} />
             {/if}
-            <a class="link t-secondary" href={`/research/assets/${encodeURIComponent(h.subject_id)}#thesis`} data-thesis-link>Open {h.ticker}'s Thesis on its asset page</a>
+            <a class="link t-secondary" href={`/research/coin/${encodeURIComponent(h.subject_id)}#thesis`} data-thesis-link>Open {h.ticker}'s Thesis on its asset page</a>
           </section>
           <section class="blk" in:swapIn={{ i: 1 }} out:swapOut aria-labelledby="pf-own-h">
             <h3 id="pf-own-h" class="t-label sub">Your thesis</h3>
