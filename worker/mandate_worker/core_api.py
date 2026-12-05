@@ -119,6 +119,10 @@ class CoreAPI:
         """A coin's note waiting for words: {note, measures, facts, unread, ...}."""
         return await self._call("POST", "/internal/notes/claim")
 
+    async def claim_thesis(self, kinds: list[str]) -> dict[str, Any] | None:
+        """A thesis job due now, of the kinds named: {job, note, model_policy, budget_left_usd}."""
+        return await self._call("POST", "/internal/thesis/claim", {"kinds": kinds})
+
     async def answer_note(self, note_id: int, body: dict[str, Any]) -> dict[str, Any]:
         """{ok, retry, status, problems, sha256, verdict}"""
         return await self._call("POST", f"/internal/notes/{note_id}/answer", body) or {}

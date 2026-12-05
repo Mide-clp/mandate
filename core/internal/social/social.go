@@ -250,16 +250,48 @@ func LinksOf(body []byte) Channels {
 
 // Reading is one stored row.
 type Reading struct {
-	Day                             time.Time
-	CoinID, Source, Handle          string
-	Subscribers, Members, Online    *int64
-	PostsInPreview, Posts7, Posts30 *int
-	MedianViews                     *float64
-	NewestPost                      *time.Time
-	ServerFlags                     string
-	URL                             string
-	FetchedAt                       time.Time
-	Error                           string
+	Day            time.Time  `json:"day"`
+	CoinID         string     `json:"coin_id"`
+	Source         string     `json:"source"`
+	Handle         string     `json:"handle"`
+	Subscribers    *int64     `json:"subscribers"`
+	Members        *int64     `json:"members"`
+	Online         *int64     `json:"online"`
+	PostsInPreview *int       `json:"posts_in_preview"`
+	Posts7         *int       `json:"posts_7d"`
+	Posts30        *int       `json:"posts_30d"`
+	MedianViews    *float64   `json:"median_views"`
+	NewestPost     *time.Time `json:"newest_post"`
+	ServerFlags    string     `json:"server_flags"`
+	URL            string     `json:"url"`
+	FetchedAt      time.Time  `json:"fetched_at"`
+	Error          string     `json:"error"`
+}
+
+// Readings lists a coin's stored readings of the last `days` UTC days,
+// newest first: what the fact pack reads instead of asking Telegram or
+// Discord again.
+func Readings(ctx context.Context, pool *pgxpool.Pool, coinID string, days int) ([]Reading, error) {
+	rows, err := pool.Query(ctx, `select day, coin_id, source, coalesce(handle, ''), subscribers, members, online,
+		posts_in_preview, posts_7d, posts_30d, median_views::float8, newest_post, coalesce(server_flags, ''), url, fetched_at,
+		coalesce(error, '')
+		from mandate.social_reading where coin_id = $1 and day > (now() at time zone 'utc')::date - $2::int
+		order by day desc, source`, coinID, days)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Reading{}
+	for rows.Next() {
+		var rd Reading
+		if err := rows.Scan(&rd.Day, &rd.CoinID, &rd.Source, &rd.Handle, &rd.Subscribers, &rd.Members, &rd.Online,
+			&rd.PostsInPreview, &rd.Posts7, &rd.Posts30, &rd.MedianViews, &rd.NewestPost, &rd.ServerFlags, &rd.URL,
+			&rd.FetchedAt, &rd.Error); err != nil {
+			return nil, err
+		}
+		out = append(out, rd)
+	}
+	return out, rows.Err()
 }
 
 func (r *Reader) get(ctx context.Context, u, accept string) (int, []byte, error) {

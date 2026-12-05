@@ -28,8 +28,8 @@ TASK_JOB = {
     "research": "analyst",
     "compile": "analyst",
     "grounded_search": "analyst",
-    "classify": "thesis_judge",
-    "rank": "book_review",
+    "classify": "note_doubter",
+    "rank": "analyst",
 }
 
 

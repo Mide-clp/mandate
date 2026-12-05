@@ -16,6 +16,7 @@ import (
 
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/notes"
+	"github.com/mide-clp/mandate/internal/social"
 )
 
 // CoinGecko is the reads the worker may ask the core to make (cg.Client).
@@ -118,6 +119,7 @@ func pathID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 //	POST /internal/thesis/theses              a frozen thesis; writes its note
 //	POST /internal/thesis/theses/{id}/checks  one predicate check pass over a thesis
 //	POST /internal/thesis/reviews             a book review
+//	GET  /internal/thesis/social/{coin_id}    the coin's stored daily social readings (days, 30)
 func (s *Service) Internal(mux *http.ServeMux) {
 	mux.HandleFunc("POST /internal/thesis/claim", s.claim)
 	mux.HandleFunc("POST /internal/thesis/jobs/{id}/finish", s.finish)
@@ -129,6 +131,23 @@ func (s *Service) Internal(mux *http.ServeMux) {
 	mux.HandleFunc("POST /internal/thesis/theses", s.saveThesis)
 	mux.HandleFunc("POST /internal/thesis/theses/{id}/checks", s.checks)
 	mux.HandleFunc("POST /internal/thesis/reviews", s.saveReview)
+	mux.HandleFunc("GET /internal/thesis/social/{coin_id}", s.social)
+}
+
+// social hands the fact pack the coin's stored Telegram and Discord
+// readings (internal/social takes one a day); the pack never reads those
+// services itself.
+func (s *Service) social(w http.ResponseWriter, r *http.Request) {
+	days := 30
+	if v, err := strconv.Atoi(r.URL.Query().Get("days")); err == nil && v > 0 {
+		days = min(v, 120)
+	}
+	rs, err := social.Readings(r.Context(), s.DB.Pool, r.PathValue("coin_id"), days)
+	if err != nil {
+		oops(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"readings": rs})
 }
 
 func (s *Service) claim(w http.ResponseWriter, r *http.Request) {

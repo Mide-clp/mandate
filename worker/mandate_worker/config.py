@@ -69,7 +69,14 @@ class Settings:
     tool_seconds: float = field(default_factory=lambda: _float("MANDATE_TOOL_SECONDS", 60.0))
     # "notes": claim coins' notes only (the analyst service); empty: everything.
     only: str = field(default_factory=lambda: (os.environ.get("MANDATE_WORKER_ONLY") or "").strip().lower())
-    # The worker reaches the AI provider and the core, nothing else.
+    # MANDATE_THESIS: "on" writes the notes with the thesis engine (its four
+    # job kinds); "facts" takes its fact packs only, which call no AI model
+    # (CoinGecko through the core, RSS and the free sources); "off", the
+    # default, writes notes as before.
+    thesis: str = field(default_factory=lambda: (os.environ.get("MANDATE_THESIS") or "off").strip().lower())
+    # The worker reaches the AI provider and the core for keyed sources; the
+    # fact pack also reads the free public sources (RSS, DefiLlama,
+    # alternative.me, GitHub) directly.
     allowed_domains: list[str] = field(default_factory=list)
 
     @property

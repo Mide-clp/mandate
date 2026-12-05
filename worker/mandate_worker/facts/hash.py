@@ -89,6 +89,9 @@ def _coarse(value: Any, unit: Optional[str], name: str) -> Any:
         if n.startswith("sentiment.article_count"):
             # coverage counts move daily; only a collapse or a surge matters
             return int(bucket_pct(f, 25.0))
+        if n.startswith("social."):
+            # daily social counts drift; two significant figures keep a real move
+            return sig2(f)
         if u == "score":
             # sentiment scores on -1 to 1, model scored on a fallback: quarter steps
             return bucket_pct(f, 0.25)

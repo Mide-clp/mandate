@@ -2,7 +2,8 @@
 
 Source fetchers for the fact pack: CoinGecko (the coin, its chart, the
 global market, search, and for a Solana token its onchain info and pools),
-DefiLlama, alternative.me, the community counters and GitHub.
+DefiLlama, alternative.me, the community counters, GitHub, and the core's
+stored daily Telegram and Discord readings.
 
 What changed: CoinGecko is read through the core (POST
 /internal/thesis/coingecko), which counts each read on the notes' daily
@@ -10,7 +11,9 @@ ceiling and stores every answer, so a number can point at the answer it
 came from (its sha256 rides along as the field's response_hash). The disk
 cache keeps a read for an hour, so one pack and the monitor's reads that
 day cost one call each. Yahoo, Alpha Vantage and SEC EDGAR are left out:
-Mandate's subjects are coins only.
+Mandate's subjects are coins only. Social activity is never fetched here:
+the core reads each watch-set coin's public Telegram channel and Discord
+server once a day, and the pack reads those stored rows (social_readings).
 """
 from .cache import *  # noqa: F401,F403
 from . import book as _book
@@ -121,6 +124,22 @@ def coingecko_coin(coin_id: str) -> tuple[Optional[dict], Optional[str], Optiona
     if payload is not None:
         _snapshot_counters(coin_id, payload)
     return payload, as_of, err
+
+
+SOCIAL_MEMO_SECONDS = 600
+
+
+def social_readings(coin_id: str, days: int = 30) -> tuple[Optional[list], Optional[str], Optional[str]]:
+    """The coin's stored Telegram and Discord readings from the core, newest
+    first. Returns (rows, as_of, error); an empty list is no reading yet."""
+    if not coin_id:
+        return None, None, "no coingecko_id on this asset"
+    try:
+        rows = _memo(f"social/{coin_id}/{days}", SOCIAL_MEMO_SECONDS,
+                     lambda: _book.current().core.social(coin_id, days))
+    except Exception as exc:
+        return None, None, f"the stored social readings could not be read: {type(exc).__name__}"
+    return list(rows or []), _iso(), None
 
 
 def coingecko_chart(coin_id: str, days: int = 365) -> tuple[Optional[dict], Optional[str], Optional[str]]:

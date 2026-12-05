@@ -10,8 +10,10 @@ CoinGecko replaces CoinMarketCap: the spot price, dominance, the 90 day
 change and the 7 against 30 day volume pace now come from CoinGecko's coin
 record, its daily chart and /global; the CoinMarketCap-only metrics
 (unlocked supply, CoinMarketCap's fear and greed, category change) are gone.
-New: CoinGecko's community data (Telegram) and, for a Solana token, its
-onchain holders, top 10 share, pool money and pool trading. The developer
+New: social activity from Mandate's own daily Telegram and Discord readings
+(usable in a condition once 5 days are stored; CoinGecko's community data
+is empty for these coins, so its Telegram count is retired) and, for a
+Solana token, its onchain holders, top 10 share, pool money and pool trading. The developer
 metrics read GitHub through the repository CoinGecko lists. The news
 sentiment metrics are left out: their only free source was a model call,
 and the fact pack makes none.
@@ -552,6 +554,38 @@ def m_onchain_volume_24h(ticker: str, params: dict, ctx: dict) -> tuple[Optional
 
 
 
+# --- social: Mandate's own daily readings (the core's social_reading) -------
+
+SOCIAL_MIN_DAYS = 5
+
+
+def _social(source: str, field, label: str):
+    def fn(ticker: str, params: dict, ctx: dict) -> tuple[Optional[float], str]:
+        why = _need_crypto(ctx)
+        if why:
+            return _no(why)
+        rows, _, err = social_readings(ctx["coingecko_id"])
+        if rows is None:
+            return _no(err or "the stored social readings could not be read")
+        good = [r for r in rows if r.get("source") == source and not r.get("error")]
+        days = len({r.get("day") for r in good})
+        if days < SOCIAL_MIN_DAYS:
+            mine = [r for r in rows if r.get("source") == source]
+            if mine and mine[0].get("error") and not good:
+                return _no(f"no {source} reading: {mine[0]['error']}")
+            return _no(f"only {days} day(s) of Mandate's own {source} readings; a condition needs {SOCIAL_MIN_DAYS}")
+        val = _num(field(good[0]))
+        if val is None:
+            return _no(f"the newest {source} reading carries no {label}")
+        return val, f"{good[0].get('url') or source} ({label}, Mandate's daily reading of {str(good[0].get('day'))[:10]})"
+    return fn
+
+
+def _online_pct(r: dict) -> Optional[float]:
+    m, o = _num(r.get("members")), _num(r.get("online"))
+    return o / m * 100.0 if (m and o is not None) else None
+
+
 CRYPTO = ("crypto",)
 
 REDDIT_RETIRED = "CoinGecko reports no Reddit numbers for the tracked coins, so it never reads"
@@ -646,7 +680,34 @@ METRIC_REGISTRY: dict[str, dict] = {
     "community.telegram_users": {
         "fn": _cg_field("community_data", "telegram_channel_user_count", "Telegram channel members"),
         "unit": "count", "asset_types": CRYPTO,
-        "description": "Members of the project's Telegram channel.", "source": "CoinGecko community_data",
+        "description": "Members of the project's Telegram channel. Retired.", "source": "CoinGecko community_data",
+        "retired": "CoinGecko reports no Telegram numbers for these coins; social.telegram_subscribers reads the channel",
+    },
+    # social: Mandate's own daily readings of the public channel and server
+    "social.telegram_subscribers": {
+        "fn": _social("telegram", lambda r: r.get("subscribers"), "subscribers"), "unit": "count", "asset_types": CRYPTO,
+        "description": "Subscribers of the project's public Telegram channel, read once a day.",
+        "source": "t.me public preview, Mandate's daily reading",
+    },
+    "social.telegram_posts_7d": {
+        "fn": _social("telegram", lambda r: r.get("posts_7d"), "posts in 7 days"), "unit": "count", "asset_types": CRYPTO,
+        "description": "Posts on the project's public Telegram channel in the last 7 days.",
+        "source": "t.me public preview, Mandate's daily reading",
+    },
+    "social.telegram_median_views": {
+        "fn": _social("telegram", lambda r: r.get("median_views"), "median views a post"), "unit": "count",
+        "asset_types": CRYPTO, "description": "Median views a post on the project's public Telegram channel.",
+        "source": "t.me public preview, Mandate's daily reading",
+    },
+    "social.discord_members": {
+        "fn": _social("discord", lambda r: r.get("members"), "members"), "unit": "count", "asset_types": CRYPTO,
+        "description": "Members of the project's Discord server, from its public invite.",
+        "source": "Discord invite counts, Mandate's daily reading",
+    },
+    "social.discord_online_pct": {
+        "fn": _social("discord", _online_pct, "share of members online"), "unit": "percent", "asset_types": CRYPTO,
+        "description": "Share of the Discord server's members online when read, in percent.",
+        "source": "Discord invite counts, Mandate's daily reading",
     },
     "social.reddit_subscribers": {
         "fn": _cg_field("community_data", "reddit_subscribers", "subreddit size"),

@@ -8,6 +8,10 @@
    its team_id, and the item checks that team's own controls and budget.
 3. Then a coin's note waiting for words (M3/M4), on the notes' own daily
    limit. MANDATE_WORKER_ONLY=notes claims notes only (the analyst service).
+   With MANDATE_THESIS=on the notes are written by the thesis engine
+   instead: a thesis job (fact_pack, thesis_build, predicate_check,
+   book_review; mandate_worker.thesis). MANDATE_THESIS=facts takes the fact
+   packs only, which make no AI call.
 
 One item at a time; after an item the next pass starts at once. SIGTERM
 finishes the turn in flight and exits.
@@ -33,10 +37,11 @@ def log(msg: str) -> None:
 
 
 class Workers:
-    """The four kinds of item and who runs each."""
+    """The kinds of item and who runs each."""
 
     def __init__(self, core: CoreAPI, settings: Settings, **kw: Any):
         self.core = core
+        self.host = kw.get("host")
         self.team = Team(core, settings=settings, **kw)
         self.reviewer = Reviewer(core, settings=settings, **kw)
         self.drafter = Drafter(core, settings=settings, **kw)
@@ -47,6 +52,14 @@ class Workers:
 async def tick(workers: Workers, settings: Settings, state: dict) -> bool:
     """One pass of the loop; True when it ran an item."""
     core = workers.core
+    if settings.thesis == "facts" and (settings.only == "notes" or not settings.any_key()):
+        # fact packs need no AI key
+        try:
+            controls = await core.controls()
+        except CoreError as exc:
+            log(f"the core is not answering: {exc}")
+            return False
+        return False if controls.get("killed") else await claim_thesis(workers, settings)
     if not settings.any_key():
         if not state.get("said_no_key"):
             log(NO_AI_KEY)
@@ -61,7 +74,7 @@ async def tick(workers: Workers, settings: Settings, state: dict) -> bool:
     if controls.get("killed"):
         return False
     if settings.only == "notes":
-        return await claim_note(workers)
+        return await claim_notes(workers, settings)
     claimed = await core.claim_run()
     if claimed:
         run = claimed.get("run") or {}
@@ -81,6 +94,12 @@ async def tick(workers: Workers, settings: Settings, state: dict) -> bool:
             return True
     if SHUTDOWN.requested():
         return False
+    return await claim_notes(workers, settings)
+
+
+async def claim_notes(workers: Workers, settings: Settings) -> bool:
+    if settings.thesis in ("on", "facts"):
+        return await claim_thesis(workers, settings)
     return await claim_note(workers)
 
 
@@ -92,6 +111,39 @@ async def claim_note(workers: Workers) -> bool:
     token = note.get("token") or {}
     status = await workers.notes.run(claimed)
     log(f"note {note.get('id')} on {token.get('symbol') or 'a token'}: {status}")
+    return True
+
+
+async def claim_thesis(workers: Workers, settings: Settings) -> bool:
+    """One thesis job: claimed over HTTP, run in a thread on the engine's
+    synchronous code, closed by the core's finish route."""
+    from . import thesis
+    from .thesis.core_sync import SyncCore
+    from .thesis.llm import Caller
+
+    kinds = list(thesis.KINDS) if settings.thesis == "on" and settings.any_key() else ["fact_pack"]
+    claimed = await workers.core.claim_thesis(kinds)
+    if not claimed:
+        return False
+    job = claimed.get("job") or {}
+
+    def run() -> dict:
+        core = SyncCore(settings)
+        try:
+            caller = None
+            if job.get("kind") in thesis.AI_KINDS:
+                left = claimed.get("budget_left_usd")
+                caller = Caller(core, policy=claimed.get("model_policy"), note_id=job.get("note_id"),
+                                budget_left=float(left) if isinstance(left, (int, float)) else None,
+                                settings=settings, host=workers.host)
+            return thesis.dispatch(core, claimed, caller)
+        finally:
+            core.close()
+
+    report = await asyncio.to_thread(run)
+    res = report.get("result") if isinstance(report.get("result"), dict) else {}
+    log(f"thesis job {job.get('id')} ({job.get('kind')}) on {job.get('mint') or 'the watch set'}: "
+        f"{report.get('error') or report.get('waiting') or ('done' if res.get('ok', True) else 'failed')}")
     return True
 
 

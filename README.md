@@ -96,14 +96,15 @@ The thesis engine is being carried file by file (code only; no stored rows, cach
 
 | Mandate file | Harness file | What changed |
 | --- | --- | --- |
-| `worker/mandate_worker/facts/pack.py` | `worker/worker/facts/pack.py` | Crypto path only; CoinGecko profile, community, developer and onchain pool and holder facts replace CoinMarketCap; past theses read from the core |
-| `worker/mandate_worker/facts/registry.py` | `worker/worker/facts/registry.py` | Crypto metrics only (32); CoinGecko replaces CoinMarketCap; new holder, pool and community metrics |
+| `worker/mandate_worker/facts/pack.py` | `worker/worker/facts/pack.py` | Crypto path only; CoinGecko profile, watchlist and vote counts, developer and onchain pool and holder facts replace CoinMarketCap; social facts read Mandate's stored Telegram and Discord readings from the core; past theses read from the core |
+| `worker/mandate_worker/facts/registry.py` | `worker/worker/facts/registry.py` | Crypto metrics only (33 usable); CoinGecko replaces CoinMarketCap; new holder and pool metrics; social metrics from Mandate's own daily readings, usable after 5 days |
 | `worker/mandate_worker/facts/sources.py` | `worker/worker/facts/sources.py` | CoinGecko read through the core, on the notes' daily CoinGecko ceiling, every answer stored; DefiLlama, fear and greed, GitHub kept |
 | `worker/mandate_worker/facts/corpus.py`, `rss.py` | same names | Google News and crypto RSS feeds only, fetched live |
 | `worker/mandate_worker/facts/hash.py`, `identity.py`, `labels.py`, `series.py`, `cache.py`, `resolver_known.py`, `llm.py` | same names | Crypto fields only; cache under Mandate's work folder |
 | `worker/mandate_worker/facts/book.py` | `worker/worker/facts/book.py` | No portfolio: the coins being researched, by mint |
 | `worker/mandate_worker/thesis/__init__.py` | `worker/worker/thesis/__init__.py` | Jobs claimed from the core and closed over its internal routes |
-| `worker/mandate_worker/thesis/llm.py` | `worker/worker/thesis/llm.py` | Mandate's model list and caller; a cost row per call on the notes' daily AI limit |
+| `worker/mandate_worker/thesis/llm.py` | `worker/worker/thesis/llm.py` | Mandate's model list and caller (the analyst's models, the doubter's for the condition judge); a cost row per call on the notes' daily AI limit |
+| `worker/mandate_worker/thesis/figures.py` | `worker/worker/thesis/figures.py` | Theme bounds replaced by the coin figures that live between 0 and 100 |
 | `core/internal/thesis/`, `core/migrations/0031_thesis.sql` | `worker/worker/thesis/store.py` | Storage moved to the core: the job queue, packs, theses, conditions, checks and reviews |
 | `core/internal/social/`, `core/migrations/0032_social.sql` | `worker/worker/data/social.py` (Telegram and Discord) | In Go, in the core: one reading a day of every watch-set coin's public Telegram channel and Discord server, stored so the counts have a trend; channels found from CoinGecko's coin links, kept a week; Reddit, X and YouTube not carried (no access) |
 

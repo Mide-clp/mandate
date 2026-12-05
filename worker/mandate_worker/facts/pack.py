@@ -6,7 +6,9 @@ with a value, a source and an as_of, missing data recorded with a reason.
 What changed: coins only, and nothing is held, so there is no position, log
 or portfolio. The CoinMarketCap block is gone; CoinGecko's community and
 developer data stay in the market block and, for a Solana token, an onchain
-block adds its holders, top 10 share and pools (CoinGecko onchain). The
+block adds its holders, top 10 share and pools (CoinGecko onchain), and a
+social block reads the core's stored daily Telegram and Discord readings
+(Reddit is not read: it needs credentials Mandate does not have). The
 earlier theses come from the core. A CoinGecko field names the stored
 answer it came from (response_hash), and facts_for_note flattens the pack
 into the facts a note cites as {fact:<id>}.
@@ -119,13 +121,11 @@ def _crypto_market_facts(ticker: str, ctx: dict, failures: list) -> dict:
                       "ath", "ath_date", "atl", "ath_change_pct",
                       "circulating_supply", "total_supply", "circulating_pct", "unlock_overhang_pct",
                       "volume_24h", "price_change_30d_pct", "price_change_60d_pct",
-                      "reddit_subscribers", "reddit_active_48h", "reddit_posts_48h",
-                      "telegram_users", "dev_commits_4w", "dev_prs_merged_total",
+                      "watchlist_users", "sentiment_votes_up_pct", "dev_commits_4w", "dev_prs_merged_total",
                       "dev_issue_close_ratio", "dev_stars", "dev_forks"):
             facts[field] = _fact(None, "CoinGecko", reason=cg_err or f"{ticker} has no coingecko_id in asset_meta")
     else:
         md = coin.get("market_data") or {}
-        com = coin.get("community_data") or {}
         dev = coin.get("developer_data") or {}
         src = f"https://www.coingecko.com/en/coins/{coin_id}"
         circ = _num(md.get("circulating_supply"))
@@ -150,10 +150,11 @@ def _crypto_market_facts(ticker: str, ctx: dict, failures: list) -> dict:
             ("volume_24h", _num((md.get("total_volume") or {}).get("usd")), "total_volume.usd"),
             ("price_change_30d_pct", _num(md.get("price_change_percentage_30d")), "price_change_percentage_30d"),
             ("price_change_60d_pct", _num(md.get("price_change_percentage_60d")), "price_change_percentage_60d"),
-            ("reddit_subscribers", _num(com.get("reddit_subscribers")), "community_data.reddit_subscribers"),
-            ("reddit_active_48h", _num(com.get("reddit_accounts_active_48h")), "community_data.reddit_accounts_active_48h"),
-            ("reddit_posts_48h", _num(com.get("reddit_average_posts_48h")), "community_data.reddit_average_posts_48h"),
-            ("telegram_users", _num(com.get("telegram_channel_user_count")), "community_data.telegram_channel_user_count"),
+            # CoinGecko's community_data is empty for Solana coins, and
+            # Reddit cannot be read; these two fields of the coin record are
+            # what CoinGecko gives on social interest.
+            ("watchlist_users", _num(coin.get("watchlist_portfolio_users")), "watchlist_portfolio_users"),
+            ("sentiment_votes_up_pct", _num(coin.get("sentiment_votes_up_percentage")), "sentiment_votes_up_percentage"),
             ("dev_commits_4w", _num(dev.get("commit_count_4_weeks")), "developer_data.commit_count_4_weeks"),
             ("dev_prs_merged_total", _num(dev.get("pull_requests_merged")), "developer_data.pull_requests_merged"),
             ("dev_stars", _num(dev.get("stars")), "developer_data.stars"),
@@ -163,7 +164,8 @@ def _crypto_market_facts(ticker: str, ctx: dict, failures: list) -> dict:
             facts[name] = _fact(value, f"{src} ({field})", cg_as_of,
                                 reason=f"CoinGecko reports no {field} for {coin_id}",
                                 response_hash=cg_hash("coingecko", coin_id),
-                                json_path=field if field.startswith(("community_data", "developer_data", "name")) else "market_data." + field)
+                                json_path=field if field.startswith(("community_data", "developer_data", "name", "watchlist", "sentiment"))
+                                else "market_data." + field)
         # CoinGecko's profile, in the place the CoinMarketCap block held:
         # categories, a short description, the rank and the main links.
         h = cg_hash("coingecko", coin_id)
@@ -273,6 +275,42 @@ def _onchain_facts(ctx: dict, failures: list) -> dict:
     return facts
 
 
+SOCIAL_NO_READING = "no reading yet: Mandate reads social activity once a day for the coins it follows"
+
+
+def _social_facts(ctx: dict, failures: list) -> dict:
+    """The coin's social activity from the core's stored daily readings:
+    the public Telegram channel (subscribers, posts in 7 and 30 days,
+    median views a post) and the Discord server (members, online now).
+    Nothing here reads Telegram or Discord; a coin with no channel keeps
+    each field null with why."""
+    coin_id = ctx.get("coingecko_id")
+    rows, at, err = social_readings(coin_id or "")
+    if rows is None:
+        failures.append({"source": "social readings", "error": err or "unavailable"})
+    rows = rows or []
+    facts: dict = {}
+    for source, fields in (("telegram", (("telegram_subscribers", "subscribers"), ("telegram_posts_7d", "posts_7d"),
+                                          ("telegram_posts_30d", "posts_30d"), ("telegram_median_views", "median_views"))),
+                           ("discord", (("discord_members", "members"), ("discord_online", "online")))):
+        mine = [r for r in rows if r.get("source") == source]
+        good = [r for r in mine if not r.get("error")]
+        newest = good[0] if good else None
+        why = err or (mine[0].get("error") if mine and mine[0].get("error") else SOCIAL_NO_READING)
+        where = (newest or {}).get("url") or source
+        when = (newest or {}).get("fetched_at")
+        for name, col in fields:
+            facts[name] = _fact(_num((newest or {}).get(col)), f"{where} ({col}, Mandate's daily reading)", when or at,
+                                reason=why)
+        facts[f"{source}_days_read"] = _fact(len({r.get("day") for r in good}), f"Mandate's daily {source} readings", at)
+        if source == "discord":
+            members, online = _num((newest or {}).get("members")), _num((newest or {}).get("online"))
+            facts["discord_online_pct"] = _fact(online / members * 100.0 if (members and online is not None) else None,
+                                                f"{where} (online over members, Mandate's daily reading)", when or at,
+                                                reason=why)
+    return facts
+
+
 def build_fact_pack(portfolio_id, ticker: str) -> dict:
     """Everything the thesis is allowed to cite, computed in code.
     Never raises. A source that dies leaves its fields null with a reason and
@@ -293,6 +331,8 @@ def build_fact_pack(portfolio_id, ticker: str) -> dict:
     onchain = _onchain_facts(ctx, failures)
     if onchain:
         sources_used.append("CoinGecko onchain (Solana)")
+    social = _social_facts(ctx, failures)
+    sources_used.append("Telegram and Discord (Mandate's stored daily readings)")
     # Every metric legal for this asset type, evaluated once so the compile pass
     # sees the same numbers the monitor will later read.
     metrics: dict = {}
@@ -336,6 +376,7 @@ def build_fact_pack(portfolio_id, ticker: str) -> dict:
         "position_log": [],
         "market": market,
         "onchain": onchain,
+        "social": social,
         "metrics": metrics,
         "prior_thesis": _prior_thesis(ticker),
         "sources_used": sources_used,
@@ -344,6 +385,7 @@ def build_fact_pack(portfolio_id, ticker: str) -> dict:
     missing: list = []
     _collect_missing(pack["market"], "market", missing)
     _collect_missing(pack["onchain"], "onchain", missing)
+    _collect_missing(pack["social"], "social", missing)
     for name, result in metrics.items():
         if not result["ok"]:
             missing.append({"field": f"metrics.{name}", "reason": result["error"]})
@@ -375,17 +417,21 @@ _MARKET_UNITS = {"price_usd": "usd", "market_cap": "usd", "fully_diluted_valuati
                  "price_change_30d_pct": "percent", "price_change_60d_pct": "percent", "price_change_90d_pct": "percent",
                  "tvl_change_30d_pct": "percent", "rsi_14": "index", "fear_greed": "index", "dev_issue_close_ratio": "ratio",
                  "holders": "count", "top10_pct": "percent", "pool_count": "count", "onchain_liquidity_usd": "usd",
-                 "onchain_volume_24h": "usd", "largest_pool_liquidity_usd": "usd"}
+                 "onchain_volume_24h": "usd", "largest_pool_liquidity_usd": "usd", "watchlist_users": "count",
+                 "sentiment_votes_up_pct": "percent", "telegram_subscribers": "count", "telegram_posts_7d": "count",
+                 "telegram_posts_30d": "count", "telegram_median_views": "count", "discord_members": "count",
+                 "discord_online": "count", "discord_online_pct": "percent", "telegram_days_read": "count",
+                 "discord_days_read": "count"}
 
 
 def facts_for_note(pack: dict) -> list[dict]:
     """Every valued field of the pack as a fact a note may cite: market.*,
-    onchain.* and each metric that read today. The core stores each and
+    onchain.*, social.* and each metric that read today. The core stores each and
     answers with its id."""
     from ..thesis import figures
     out: list[dict] = []
     sym = pack.get("ticker") or ""
-    for block in ("market", "onchain"):
+    for block in ("market", "onchain", "social"):
         for key, node in (pack.get(block) or {}).items():
             if not isinstance(node, dict) or node.get("value") is None or isinstance(node.get("value"), (list, dict)):
                 continue

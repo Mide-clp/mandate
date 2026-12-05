@@ -27,6 +27,7 @@ import (
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/thesis"
 	"github.com/mide-clp/mandate/internal/watchset"
 )
 
@@ -92,7 +93,26 @@ func notesService(st *store.Store, pool *pgxpool.Pool) (*notes.Service, *cg.Clie
 	if reader != nil {
 		svc.Reader = reader
 	}
+	// MANDATE_THESIS=on: the thesis engine writes the notes (fact pack,
+	// thesis build, the daily predicate check; internal/thesis). Off (the
+	// default), notes are written and checked as before.
+	if thesisOn() {
+		svc.Thesis = &thesis.Service{DB: thesis.DB{Pool: pool}, Notes: svc, CG: cgc, Killed: svc.Killed, Policy: svc.ModelInfo}
+	}
 	return svc, cgc
+}
+
+// thesisOn is MANDATE_THESIS=on, or =facts (the worker then builds fact
+// packs only and calls no AI model).
+func thesisOn() bool {
+	v := strings.ToLower(env("THESIS", "off"))
+	return v == "on" || v == "facts"
+}
+
+// thesisOf is the notes' thesis engine, or nil when it is off.
+func thesisOf(svc *notes.Service) *thesis.Service {
+	t, _ := svc.Thesis.(*thesis.Service)
+	return t
 }
 
 // ownersPerDay is MANDATE_NOTES_WALLETS_PER_DAY: how many signed-in owners'
@@ -152,11 +172,25 @@ func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service, b *
 				_ = loops.Run(ctx, pool, "daily", time.Now, func() error {
 					dctx, cancel := context.WithTimeout(ctx, time.Hour)
 					defer cancel()
-					res, err := svc.DailyCheck(dctx, notesCallsLeft(pool))
-					if err != nil {
-						log.Printf("notes: daily check: %s", clients.RedactText(err.Error()))
-					} else if res.Conditions > 0 {
-						log.Printf("notes: daily check: %s", res)
+					th := thesisOf(svc)
+					if th == nil {
+						res, err := svc.DailyCheck(dctx, notesCallsLeft(pool))
+						if err != nil {
+							log.Printf("notes: daily check: %s", clients.RedactText(err.Error()))
+						} else if res.Conditions > 0 {
+							log.Printf("notes: daily check: %s", res)
+						}
+						return nil
+					}
+					if n, err := th.QueueDaily(dctx); err != nil {
+						log.Printf("thesis: daily check: %s", clients.RedactText(err.Error()))
+					} else if n > 0 {
+						log.Printf("thesis: daily check queued for %d coins", n)
+					}
+					if ok, err := th.QueueReview(dctx); err != nil {
+						log.Printf("thesis: book review: %s", clients.RedactText(err.Error()))
+					} else if ok {
+						log.Printf("thesis: book review queued")
 					}
 					return nil
 				})
@@ -278,6 +312,9 @@ func runAnalyst(ctx context.Context, pool *pgxpool.Pool, st *store.Store) {
 	notesLoops(ctx, pool, svc, batchRunner(pool, svc, cgc))
 	internal := http.NewServeMux()
 	svc.Internal(internal)
+	if th := thesisOf(svc); th != nil {
+		th.Internal(internal)
+	}
 	internal.HandleFunc("GET /internal/controls", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		killed := st.ServicePaused(r.Context(), "kill_switch")
@@ -316,6 +353,9 @@ func runAnalyst(ctx context.Context, pool *pgxpool.Pool, st *store.Store) {
 func useNotes(ctx context.Context, srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 	svc, cgc := notesService(st, pool)
 	srv.AddInternal(svc.Internal)
+	if th := thesisOf(svc); th != nil {
+		srv.AddInternal(th.Internal)
+	}
 	srv.NotesHandler = svc.Handler()
 	srv.WatchsetHandler = watchset.Handler(pool, batchStart(), batchHour())
 	// MANDATE_CORE_NOTES=off: the pages only; the batches and fingerprints

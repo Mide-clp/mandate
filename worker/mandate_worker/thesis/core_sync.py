@@ -77,6 +77,12 @@ class SyncCore:
                 return None
             raise
 
+    # --- social: the core's stored daily readings ---
+
+    def social(self, coin_id: str, days: int = 30) -> list[dict[str, Any]]:
+        """The coin's Telegram and Discord readings, newest first (one a source a day)."""
+        return (self.call("GET", f"/internal/thesis/social/{coin_id}", params={"days": days}) or {}).get("readings") or []
+
     # --- theses ---
 
     def versions(self, mint: str) -> list[dict[str, Any]]:
