@@ -710,6 +710,11 @@ func holdingsWord(n int) string {
 func headline(p Page, ready, none int, line string) (string, string, string) {
 	n := p.Shown
 	coins := fmt.Sprintf("%d %s", n, map[bool]string{true: "coin", false: "coins"}[n == 1])
+	// with coins left out, the wallet has more than the page's rows
+	has := "This wallet has " + coins + "."
+	if p.Counts.Total > n {
+		has = fmt.Sprintf("This wallet has %d coins; %d %s here.", p.Counts.Total, n, map[bool]string{true: "is", false: "are"}[n == 1])
+	}
 	switch {
 	case p.Shown == 0:
 		return StateEmpty, "Mandate found no coins in this wallet.", "It lists the coins CoinGecko has a price for."
@@ -717,7 +722,7 @@ func headline(p Page, ready, none int, line string) (string, string, string) {
 		return StateWriting, fmt.Sprintf("Mandate is writing a note on %d of the %s in this wallet.", p.Writing, coins),
 			"A note says how the coin should do against SOL this week, and what would prove it wrong. You can leave and come back to this page."
 	case ready == 0:
-		return StateNothing, fmt.Sprintf("This wallet has %s. Mandate has no note on any of them yet.", coins), strings.TrimSpace(line)
+		return StateNothing, has + " Mandate has no note on any of them yet.", strings.TrimSpace(line)
 	}
 	var broken, out []Row
 	for _, r := range p.Judged {
@@ -747,16 +752,16 @@ func headline(p Page, ready, none int, line string) (string, string, string) {
 			sub = append(sub, fmt.Sprintf("%s also %s a broken condition.", names(broken[1:]), map[bool]string{true: "has", false: "have"}[len(broken) == 2]))
 		}
 	case len(out) == 1:
-		sentence = fmt.Sprintf("This wallet has %s. %s has a condition outside its limit.", coins, out[0].Symbol)
+		sentence = has + " " + out[0].Symbol + " has a condition outside its limit."
 	case len(out) > 1:
-		sentence = fmt.Sprintf("This wallet has %s. %s have conditions outside their limits.", coins, names(out))
+		sentence = has + " " + names(out) + " have conditions outside their limits."
 	case ready == len(p.Judged) && len(p.Listed) == 0:
-		sentence = fmt.Sprintf("This wallet has %s. Every condition on them is within its limit.", coins)
+		sentence = has + " Every condition on them is within its limit."
 		if n == 1 {
-			sentence = "This wallet has 1 coin. Every condition on it is within its limit."
+			sentence = has + " Every condition on it is within its limit."
 		}
 	default:
-		sentence = fmt.Sprintf("This wallet has %s. Every condition on the %d with a note is within its limit.", coins, ready)
+		sentence = has + fmt.Sprintf(" Every condition on the %d with a note is within its limit.", ready)
 	}
 	if len(broken) > 0 && len(out) > 0 {
 		sub = append(sub, fmt.Sprintf("%s %s outside a limit.", names(out), map[bool]string{true: "is", false: "are"}[len(out) == 1]))
