@@ -1,0 +1,24 @@
+Initial screen rated $PEPE weak (31/100) · $0.012 · 14:02
+Gate rejected 14 ideas from DexScreener (12 on liquidity, 2 on age) · 09:00 to 09:05
+Deep dive #b142 on $PEPE finished: 4 analysts, 1 contrarian attack upheld, score 72 · $1.84 · 11 min
+Deep dive #b143 on $BONK failed while writing the report (DeepSeek timed out twice) · $0.610 · 9 min
+Anthropic cooled down for 60 min (three 529 responses) · 14:02
+You promoted $PEPE to watchlist · 14:20
+Nothing charged for the failed turns; roles cost $0.610.
+Project researcher stopped after 3 turns: Anthropic returned 529 overloaded. Retried once on DeepSeek, succeeded ($0.040).
+Quiet since 08:10. The next feed check is at 14:45.
+SINCE YOU LOOKED · 08:10
+Since 08:10 we looked at 61 ideas, screened 6, researched 2, and spent $4.92. One action item.
+Deep dive #b143 on $BONK failed while writing the report (DeepSeek timed out twice), $0.610.
+Anthropic has been on cooldown since 14:02 (three 529 responses); 4 runs fell back to DeepSeek, $0.180.
+Researched $PEPE and $WIF, $4.24: $PEPE 72 undervalued, $WIF 48 neutral.
+Screened 6 ideas, $0.070: 1 strong, 2 fair, 3 weak.
+Gate rejected 55 of 61 ideas (41 on liquidity, 9 on age, and 5 more).
+Sighted 47 ideas from DexScreener and 14 from CoinGecko.
+You promoted $PEPE to watchlist, 14:20.
+Money · Research
+DexScreener sighted 33 ideas · 10:55 to 10:59
+CoinGecko sighted 14 ideas · 10:55 to 10:59
+Gate rejected 30 ideas from DexScreener (24 on liquidity, 4 on age, and 2 more) · 11:00 to 11:04
+Gate passed $WIF (16 of 16 checks) · 11:00
+Gate passed $PEPE (15 of 16 checks, 1 warning) · 11:04

@@ -1,0 +1,4 @@
+[
+ {"id":"twin-beta","symbol":"twin","name":"Twin Beta","current_price":1.2,"market_cap":88000000,"total_volume":4000000},
+ {"id":"twin-alpha","symbol":"twin","name":"Twin Alpha","current_price":0.01,"market_cap":120000,"total_volume":900}
+]

@@ -1,0 +1,7 @@
+[
+ {"id":"BTC-USD","base_currency":"BTC","quote_currency":"USD","status":"online","trading_disabled":false},
+ {"id":"OLDCOIN-USD","base_currency":"OLDCOIN","quote_currency":"USD","status":"online","trading_disabled":false},
+ {"id":"QUILL-USD","base_currency":"QUILL","quote_currency":"USD","status":"online","trading_disabled":false},
+ {"id":"QUILL-USDC","base_currency":"QUILL","quote_currency":"USDC","status":"online","trading_disabled":false},
+ {"id":"SLEEPY-USD","base_currency":"SLEEPY","quote_currency":"USD","status":"offline","trading_disabled":true}
+]

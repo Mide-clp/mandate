@@ -1,0 +1,8 @@
+{"status":{"timestamp":"2026-10-21T00:30:00.000Z","error_code":0,"error_message":null,"elapsed":11,"credit_count":3},
+ "data":[
+  {"id":"cat-defi-0001","name":"DeFi","title":"DeFi","description":"placeholder","num_tokens":2000,"avg_price_change":-1.2,
+   "market_cap":101000000000,"market_cap_change":-2.5,"volume":9000000000,"volume_change":4.1,"last_updated":"2026-10-21T00:00:00.000Z"},
+  {"id":"cat-l2-0002","name":"Layer 2","title":"Layer 2","num_tokens":120,"avg_price_change":0.5,"market_cap":30000000000,
+   "market_cap_change":1.5,"volume":2000000000,"volume_change":-3.0},
+  {"id":null,"name":"[no id]"}
+ ]}

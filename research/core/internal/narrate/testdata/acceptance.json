@@ -1,0 +1,1932 @@
+{
+ "marker": "2026-10-09T08:10:00Z",
+ "next_feed": "2026-10-09T14:45:00Z",
+ "counts": {
+  "candidates": 61,
+  "scouted": 6,
+  "researched": 2,
+  "spent_usd": 4.92,
+  "needs_you": 1
+ },
+ "events": [
+  {
+   "ts": "2026-10-09T08:58:00Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c001",
+   "payload": {
+    "age_days": 12,
+    "liquidity_usd": 319000,
+    "subject": "$LRJXK"
+   }
+  },
+  {
+   "ts": "2026-10-09T08:58:25Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c002",
+   "payload": {
+    "age_days": 24,
+    "liquidity_usd": 160000,
+    "subject": "$CGYF"
+   }
+  },
+  {
+   "ts": "2026-10-09T08:59:13Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c003",
+   "payload": {
+    "age_days": 23,
+    "liquidity_usd": 222000,
+    "subject": "$QUII"
+   }
+  },
+  {
+   "ts": "2026-10-09T08:59:40Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c004",
+   "payload": {
+    "age_days": 17,
+    "liquidity_usd": 342000,
+    "subject": "$QGRHV"
+   }
+  },
+  {
+   "ts": "2026-10-09T08:59:56Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c005",
+   "payload": {
+    "age_days": 0,
+    "liquidity_usd": 189000,
+    "subject": "$QJQFC"
+   }
+  },
+  {
+   "ts": "2026-10-09T09:00:04Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c015",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$DQGB",
+    "unit": "usd",
+    "value": 87000
+   }
+  },
+  {
+   "ts": "2026-10-09T09:00:08Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c006",
+   "payload": {
+    "age_days": 2,
+    "liquidity_usd": 78000,
+    "subject": "$VJZRL"
+   }
+  },
+  {
+   "ts": "2026-10-09T09:00:12Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c016",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$SNBRG",
+    "unit": "usd",
+    "value": 31000
+   }
+  },
+  {
+   "ts": "2026-10-09T09:00:16Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c007",
+   "payload": {
+    "age_days": 26,
+    "liquidity_usd": 137000,
+    "subject": "$BGM"
+   }
+  },
+  {
+   "ts": "2026-10-09T09:00:31Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c017",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$FJITX",
+    "unit": "usd",
+    "value": 11000
+   }
+  },
+  {
+   "ts": "2026-10-09T09:00:33Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c008",
+   "payload": {
+    "age_days": 26,
+    "liquidity_usd": 198000,
+    "subject": "$FZY"
+   }
+  },
+  {
+   "ts": "2026-10-09T09:00:44Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c018",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$UGY",
+    "unit": "usd",
+    "value": 73000
+   }
+  },
+  {
+   "ts": "2026-10-09T09:00:51Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c019",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$MQV",
+    "unit": "usd",
+    "value": 23000
+   }
+  },
+  {
+   "ts": "2026-10-09T09:01:00Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c020",
+   "payload": {
+    "check": "age",
+    "min": 2,
+    "source": "DexScreener",
+    "subject": "$BGJJF",
+    "unit": "days",
+    "value": 0.6
+   }
+  },
+  {
+   "ts": "2026-10-09T09:01:05Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c021",
+   "payload": {
+    "check": "age",
+    "min": 2,
+    "source": "DexScreener",
+    "subject": "$NES",
+    "unit": "days",
+    "value": 0.14
+   }
+  },
+  {
+   "ts": "2026-10-09T09:01:23Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c009",
+   "payload": {
+    "age_days": 3,
+    "liquidity_usd": 53000,
+    "subject": "$LBAX"
+   }
+  },
+  {
+   "ts": "2026-10-09T09:01:26Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c010",
+   "payload": {
+    "age_days": 26,
+    "liquidity_usd": 241000,
+    "subject": "$ZLCFD"
+   }
+  },
+  {
+   "ts": "2026-10-09T09:01:36Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c011",
+   "payload": {
+    "age_days": 0,
+    "liquidity_usd": 296000,
+    "subject": "$DHN"
+   }
+  },
+  {
+   "ts": "2026-10-09T09:02:05Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c012",
+   "payload": {
+    "age_days": 16,
+    "liquidity_usd": 154000,
+    "subject": "$YOX"
+   }
+  },
+  {
+   "ts": "2026-10-09T09:02:09Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c022",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$IRLG",
+    "unit": "usd",
+    "value": 67000
+   }
+  },
+  {
+   "ts": "2026-10-09T09:02:13Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c013",
+   "payload": {
+    "age_days": 15,
+    "liquidity_usd": 379000,
+    "subject": "$VXIH"
+   }
+  },
+  {
+   "ts": "2026-10-09T09:02:15Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c023",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$KJYRP",
+    "unit": "usd",
+    "value": 77000
+   }
+  },
+  {
+   "ts": "2026-10-09T09:02:30Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c014",
+   "payload": {
+    "age_days": 18,
+    "liquidity_usd": 268000,
+    "subject": "$TMEPL"
+   }
+  },
+  {
+   "ts": "2026-10-09T09:03:18Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c024",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$EQAD",
+    "unit": "usd",
+    "value": 8000
+   }
+  },
+  {
+   "ts": "2026-10-09T09:03:53Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c025",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$EPXKC",
+    "unit": "usd",
+    "value": 72000
+   }
+  },
+  {
+   "ts": "2026-10-09T09:04:09Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c026",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$WHIP",
+    "unit": "usd",
+    "value": 16000
+   }
+  },
+  {
+   "ts": "2026-10-09T09:04:22Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c027",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$CAW",
+    "unit": "usd",
+    "value": 50000
+   }
+  },
+  {
+   "ts": "2026-10-09T09:05:00Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c028",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$POAV",
+    "unit": "usd",
+    "value": 34000
+   }
+  },
+  {
+   "ts": "2026-10-09T10:55:00Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c029",
+   "payload": {
+    "age_days": 11,
+    "liquidity_usd": 331000,
+    "subject": "$NORT"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:55:00Z",
+   "actor": "CoinGecko",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c062",
+   "payload": {
+    "age_days": 25,
+    "liquidity_usd": 375000,
+    "subject": "$EDQT"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:55:06Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c030",
+   "payload": {
+    "age_days": 4,
+    "liquidity_usd": 139000,
+    "subject": "$JHMPI"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:55:07Z",
+   "actor": "CoinGecko",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c063",
+   "payload": {
+    "age_days": 1,
+    "liquidity_usd": 45000,
+    "subject": "$BXJM"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:55:10Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c031",
+   "payload": {
+    "age_days": 0,
+    "liquidity_usd": 185000,
+    "subject": "$GRSQW"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:55:13Z",
+   "actor": "CoinGecko",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c064",
+   "payload": {
+    "age_days": 9,
+    "liquidity_usd": 186000,
+    "subject": "$UFAT"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:55:13Z",
+   "actor": "CoinGecko",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c065",
+   "payload": {
+    "age_days": 15,
+    "liquidity_usd": 375000,
+    "subject": "$DFQ"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:55:32Z",
+   "actor": "CoinGecko",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c066",
+   "payload": {
+    "age_days": 22,
+    "liquidity_usd": 30000,
+    "subject": "$JFUIG"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:55:39Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c032",
+   "payload": {
+    "age_days": 4,
+    "liquidity_usd": 35000,
+    "subject": "$DOZV"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:55:41Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c033",
+   "payload": {
+    "age_days": 21,
+    "liquidity_usd": 274000,
+    "subject": "$WNDCX"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:55:47Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c034",
+   "payload": {
+    "age_days": 15,
+    "liquidity_usd": 264000,
+    "subject": "$LTJI"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:55:56Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c035",
+   "payload": {
+    "age_days": 5,
+    "liquidity_usd": 100000,
+    "subject": "$TJY"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:55:56Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c036",
+   "payload": {
+    "age_days": 23,
+    "liquidity_usd": 301000,
+    "subject": "$KYB"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:55:56Z",
+   "actor": "CoinGecko",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c067",
+   "payload": {
+    "age_days": 23,
+    "liquidity_usd": 222000,
+    "subject": "$VLMHU"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:55:57Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c037",
+   "payload": {
+    "age_days": 5,
+    "liquidity_usd": 93000,
+    "subject": "$XCW"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:56:03Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c038",
+   "payload": {
+    "age_days": 29,
+    "liquidity_usd": 298000,
+    "subject": "$ZXO"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:56:12Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c039",
+   "payload": {
+    "age_days": 0,
+    "liquidity_usd": 167000,
+    "subject": "$OITY"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:56:12Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c040",
+   "payload": {
+    "age_days": 10,
+    "liquidity_usd": 259000,
+    "subject": "$EYAC"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:56:19Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c041",
+   "payload": {
+    "age_days": 10,
+    "liquidity_usd": 211000,
+    "subject": "$YIR"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:56:22Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c042",
+   "payload": {
+    "age_days": 14,
+    "liquidity_usd": 143000,
+    "subject": "$AVHE"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:56:26Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c043",
+   "payload": {
+    "age_days": 22,
+    "liquidity_usd": 53000,
+    "subject": "$FAX"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:56:26Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c044",
+   "payload": {
+    "age_days": 5,
+    "liquidity_usd": 256000,
+    "subject": "$OIIXO"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:56:43Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c045",
+   "payload": {
+    "age_days": 18,
+    "liquidity_usd": 107000,
+    "subject": "$JCLPD"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:56:45Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c046",
+   "payload": {
+    "age_days": 0,
+    "liquidity_usd": 98000,
+    "subject": "$HBHT"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:56:48Z",
+   "actor": "CoinGecko",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c068",
+   "payload": {
+    "age_days": 6,
+    "liquidity_usd": 362000,
+    "subject": "$YRY"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:57:09Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c047",
+   "payload": {
+    "age_days": 0,
+    "liquidity_usd": 392000,
+    "subject": "$AMIQ"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:57:13Z",
+   "actor": "CoinGecko",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c069",
+   "payload": {
+    "age_days": 25,
+    "liquidity_usd": 304000,
+    "subject": "$XNAMF"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:57:18Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c048",
+   "payload": {
+    "age_days": 15,
+    "liquidity_usd": 151000,
+    "subject": "$VHC"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:57:21Z",
+   "actor": "CoinGecko",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c070",
+   "payload": {
+    "age_days": 16,
+    "liquidity_usd": 144000,
+    "subject": "$XVY"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:57:24Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c049",
+   "payload": {
+    "age_days": 13,
+    "liquidity_usd": 26000,
+    "subject": "$OCWVB"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:57:24Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c050",
+   "payload": {
+    "age_days": 16,
+    "liquidity_usd": 98000,
+    "subject": "$TZF"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:57:37Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c051",
+   "payload": {
+    "age_days": 26,
+    "liquidity_usd": 163000,
+    "subject": "$XJR"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:58:02Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c052",
+   "payload": {
+    "age_days": 9,
+    "liquidity_usd": 85000,
+    "subject": "$QIUJV"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:58:02Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c053",
+   "payload": {
+    "age_days": 26,
+    "liquidity_usd": 193000,
+    "subject": "$QECU"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:58:08Z",
+   "actor": "CoinGecko",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c071",
+   "payload": {
+    "age_days": 24,
+    "liquidity_usd": 79000,
+    "subject": "$QZU"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:58:09Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c054",
+   "payload": {
+    "age_days": 19,
+    "liquidity_usd": 300000,
+    "subject": "$UBVW"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:58:16Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c055",
+   "payload": {
+    "age_days": 4,
+    "liquidity_usd": 125000,
+    "subject": "$KZDX"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:58:36Z",
+   "actor": "CoinGecko",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c072",
+   "payload": {
+    "age_days": 7,
+    "liquidity_usd": 245000,
+    "subject": "$TNT"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:58:39Z",
+   "actor": "CoinGecko",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c073",
+   "payload": {
+    "age_days": 12,
+    "liquidity_usd": 108000,
+    "subject": "$VDYB"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:58:50Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c056",
+   "payload": {
+    "age_days": 20,
+    "liquidity_usd": 77000,
+    "subject": "$DQBY"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:58:58Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c057",
+   "payload": {
+    "age_days": 9,
+    "liquidity_usd": 96000,
+    "subject": "$SCD"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:59:00Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c058",
+   "payload": {
+    "age_days": 24,
+    "liquidity_usd": 17000,
+    "subject": "$CFKJF"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:59:14Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c059",
+   "payload": {
+    "age_days": 4,
+    "liquidity_usd": 288000,
+    "subject": "$NEB"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:59:23Z",
+   "actor": "CoinGecko",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c074",
+   "payload": {
+    "age_days": 16,
+    "liquidity_usd": 205000,
+    "subject": "$LIR"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:59:36Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c060",
+   "payload": {
+    "age_days": 10,
+    "liquidity_usd": 251000,
+    "subject": "$DIYGZ"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:59:40Z",
+   "actor": "DexScreener",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c061",
+   "payload": {
+    "age_days": 11,
+    "liquidity_usd": 232000,
+    "subject": "$OPP"
+   }
+  },
+  {
+   "ts": "2026-10-09T10:59:40Z",
+   "actor": "CoinGecko",
+   "verb": "sighted",
+   "entity": "candidate",
+   "entity_id": "c075",
+   "payload": {
+    "age_days": 13,
+    "liquidity_usd": 120000,
+    "subject": "$MUA"
+   }
+  },
+  {
+   "ts": "2026-10-09T11:00:00Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c076",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$YKE",
+    "unit": "usd",
+    "value": 58000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:00:00Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c106",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "CoinGecko",
+    "subject": "$VDSQ",
+    "unit": "usd",
+    "value": 52000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:00:10Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c077",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$GQM",
+    "unit": "usd",
+    "value": 78000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:00:11Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c107",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "CoinGecko",
+    "subject": "$XUCDF",
+    "unit": "usd",
+    "value": 4000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:00:12Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c078",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$UNZI",
+    "unit": "usd",
+    "value": 17000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:00:20Z",
+   "actor": "Gate",
+   "verb": "passed_gate",
+   "entity": "candidate",
+   "entity_id": "wif",
+   "payload": {
+    "passed": 16,
+    "subject": "$WIF",
+    "total": 16,
+    "warnings": 0
+   }
+  },
+  {
+   "ts": "2026-10-09T11:00:21Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c108",
+   "payload": {
+    "check": "age",
+    "min": 2,
+    "source": "CoinGecko",
+    "subject": "$MYTN",
+    "unit": "days",
+    "value": 1.14
+   }
+  },
+  {
+   "ts": "2026-10-09T11:00:23Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c109",
+   "payload": {
+    "check": "age",
+    "min": 2,
+    "source": "CoinGecko",
+    "subject": "$FLO",
+    "unit": "days",
+    "value": 1.2
+   }
+  },
+  {
+   "ts": "2026-10-09T11:00:25Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c079",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$CGDVL",
+    "unit": "usd",
+    "value": 57000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:00:28Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c110",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "CoinGecko",
+    "subject": "$PTHD",
+    "unit": "usd",
+    "value": 54000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:00:48Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c080",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$DQHMK",
+    "unit": "usd",
+    "value": 34000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:00:50Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c081",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$EGVTJ",
+    "unit": "usd",
+    "value": 38000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:00:56Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c082",
+   "payload": {
+    "check": "age",
+    "min": 2,
+    "source": "DexScreener",
+    "subject": "$ZLYJ",
+    "unit": "days",
+    "value": 1.18
+   }
+  },
+  {
+   "ts": "2026-10-09T11:01:05Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c111",
+   "payload": {
+    "check": "holders",
+    "min": 200,
+    "source": "CoinGecko",
+    "subject": "$SLKHN",
+    "unit": "",
+    "value": 100
+   }
+  },
+  {
+   "ts": "2026-10-09T11:01:06Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c083",
+   "payload": {
+    "check": "age",
+    "min": 2,
+    "source": "DexScreener",
+    "subject": "$NDNNN",
+    "unit": "days",
+    "value": 0.84
+   }
+  },
+  {
+   "ts": "2026-10-09T11:01:10Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c084",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$LHFM",
+    "unit": "usd",
+    "value": 80000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:01:10Z",
+   "actor": "Gate",
+   "verb": "passed_gate",
+   "entity": "candidate",
+   "entity_id": "bonk",
+   "payload": {
+    "passed": 16,
+    "subject": "$BONK",
+    "total": 16,
+    "warnings": 0
+   }
+  },
+  {
+   "ts": "2026-10-09T11:01:25Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c112",
+   "payload": {
+    "check": "age",
+    "min": 2,
+    "source": "CoinGecko",
+    "subject": "$CAIO",
+    "unit": "days",
+    "value": 1.16
+   }
+  },
+  {
+   "ts": "2026-10-09T11:01:28Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c085",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$PUE",
+    "unit": "usd",
+    "value": 1000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:01:32Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c086",
+   "payload": {
+    "check": "age",
+    "min": 2,
+    "source": "DexScreener",
+    "subject": "$AIKNV",
+    "unit": "days",
+    "value": 0.68
+   }
+  },
+  {
+   "ts": "2026-10-09T11:01:34Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c113",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "CoinGecko",
+    "subject": "$LOHPN",
+    "unit": "usd",
+    "value": 89000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:01:36Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c114",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "CoinGecko",
+    "subject": "$JHXZO",
+    "unit": "usd",
+    "value": 33000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:01:38Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c087",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$CPXR",
+    "unit": "usd",
+    "value": 65000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:01:46Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c088",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$RTYZC",
+    "unit": "usd",
+    "value": 82000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:01:57Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c089",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$CNK",
+    "unit": "usd",
+    "value": 78000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:02:03Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c090",
+   "payload": {
+    "check": "age",
+    "min": 2,
+    "source": "DexScreener",
+    "subject": "$CJO",
+    "unit": "days",
+    "value": 0.16
+   }
+  },
+  {
+   "ts": "2026-10-09T11:02:05Z",
+   "actor": "Gate",
+   "verb": "passed_gate",
+   "entity": "candidate",
+   "entity_id": "c117",
+   "payload": {
+    "passed": 16,
+    "subject": "$ABHRX",
+    "total": 16,
+    "warnings": 0
+   }
+  },
+  {
+   "ts": "2026-10-09T11:02:23Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c091",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$LRLH",
+    "unit": "usd",
+    "value": 42000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:02:31Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c092",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$YRCZ",
+    "unit": "usd",
+    "value": 10000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:02:34Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c093",
+   "payload": {
+    "check": "holders",
+    "min": 200,
+    "source": "DexScreener",
+    "subject": "$DQU",
+    "unit": "",
+    "value": 122
+   }
+  },
+  {
+   "ts": "2026-10-09T11:02:45Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c115",
+   "payload": {
+    "check": "holders",
+    "min": 200,
+    "source": "CoinGecko",
+    "subject": "$YKE",
+    "unit": "",
+    "value": 62
+   }
+  },
+  {
+   "ts": "2026-10-09T11:02:47Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c094",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$IMY",
+    "unit": "usd",
+    "value": 74000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:02:49Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c095",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$JGUBC",
+    "unit": "usd",
+    "value": 31000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:02:50Z",
+   "actor": "Gate",
+   "verb": "passed_gate",
+   "entity": "candidate",
+   "entity_id": "c118",
+   "payload": {
+    "passed": 15,
+    "subject": "$BDQ",
+    "total": 16,
+    "warnings": 1
+   }
+  },
+  {
+   "ts": "2026-10-09T11:02:53Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c096",
+   "payload": {
+    "check": "holders",
+    "min": 200,
+    "source": "DexScreener",
+    "subject": "$ECKBW",
+    "unit": "",
+    "value": 178
+   }
+  },
+  {
+   "ts": "2026-10-09T11:03:10Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c097",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$OPMY",
+    "unit": "usd",
+    "value": 2000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:03:11Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c098",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$ZXQJ",
+    "unit": "usd",
+    "value": 48000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:03:15Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c099",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$YYGMN",
+    "unit": "usd",
+    "value": 38000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:03:26Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c100",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$GTYWP",
+    "unit": "usd",
+    "value": 71000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:03:29Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c101",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$YDJ",
+    "unit": "usd",
+    "value": 31000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:03:40Z",
+   "actor": "Gate",
+   "verb": "passed_gate",
+   "entity": "candidate",
+   "entity_id": "c119",
+   "payload": {
+    "passed": 16,
+    "subject": "$PKUJ",
+    "total": 16,
+    "warnings": 0
+   }
+  },
+  {
+   "ts": "2026-10-09T11:03:45Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c102",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$OQWKR",
+    "unit": "usd",
+    "value": 33000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:03:48Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c103",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$LUBGO",
+    "unit": "usd",
+    "value": 69000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:04:01Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c104",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$DFBJ",
+    "unit": "usd",
+    "value": 77000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:04:10Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c105",
+   "payload": {
+    "check": "liquidity",
+    "min": 100000,
+    "source": "DexScreener",
+    "subject": "$CGMN",
+    "unit": "usd",
+    "value": 55000
+   }
+  },
+  {
+   "ts": "2026-10-09T11:04:10Z",
+   "actor": "Gate",
+   "verb": "failed_gate",
+   "entity": "candidate",
+   "entity_id": "c116",
+   "payload": {
+    "check": "holders",
+    "min": 200,
+    "source": "CoinGecko",
+    "subject": "$JNFI",
+    "unit": "",
+    "value": 122
+   }
+  },
+  {
+   "ts": "2026-10-09T11:04:20Z",
+   "actor": "Gate",
+   "verb": "passed_gate",
+   "entity": "candidate",
+   "entity_id": "pepe",
+   "payload": {
+    "passed": 15,
+    "subject": "$PEPE",
+    "total": 16,
+    "warnings": 1
+   }
+  },
+  {
+   "ts": "2026-10-09T11:06:00Z",
+   "actor": "Scout",
+   "verb": "scouted",
+   "entity": "subject",
+   "entity_id": "wif",
+   "payload": {
+    "score": 74,
+    "subject": "$WIF",
+    "subject_id": "wif"
+   },
+   "cost_usd": "0.012"
+  },
+  {
+   "ts": "2026-10-09T11:14:00Z",
+   "actor": "Scout",
+   "verb": "scouted",
+   "entity": "subject",
+   "entity_id": "c900",
+   "payload": {
+    "score": 52,
+    "subject": "$MOG",
+    "subject_id": "c900"
+   },
+   "cost_usd": "0.011"
+  },
+  {
+   "ts": "2026-10-09T11:22:00Z",
+   "actor": "Scout",
+   "verb": "scouted",
+   "entity": "subject",
+   "entity_id": "bonk",
+   "payload": {
+    "score": 44,
+    "subject": "$BONK",
+    "subject_id": "bonk"
+   },
+   "cost_usd": "0.012"
+  },
+  {
+   "ts": "2026-10-09T11:30:00Z",
+   "actor": "Scout",
+   "verb": "scouted",
+   "entity": "subject",
+   "entity_id": "c901",
+   "payload": {
+    "score": 22,
+    "subject": "$TURBO",
+    "subject_id": "c901"
+   },
+   "cost_usd": "0.012"
+  },
+  {
+   "ts": "2026-10-09T11:38:00Z",
+   "actor": "Scout",
+   "verb": "scouted",
+   "entity": "subject",
+   "entity_id": "c902",
+   "payload": {
+    "score": 18,
+    "subject": "$NEIRO",
+    "subject_id": "c902"
+   },
+   "cost_usd": "0.011"
+  },
+  {
+   "ts": "2026-10-09T11:40:00Z",
+   "actor": "Scheduler",
+   "verb": "started",
+   "entity": "bundle",
+   "entity_id": "b143",
+   "payload": {
+    "budget_usd": 2,
+    "roles": 4,
+    "subject": "$BONK",
+    "subject_id": "bonk"
+   }
+  },
+  {
+   "ts": "2026-10-09T11:49:00Z",
+   "actor": "Bundle #b143 on $BONK",
+   "verb": "errored",
+   "entity": "bundle",
+   "entity_id": "b143",
+   "payload": {
+    "cause": "DeepSeek timed out twice",
+    "duration_s": 540,
+    "failed_at": "synthesis",
+    "failed_cost_usd": 0,
+    "roles_cost_usd": 0.61,
+    "subject": "$BONK",
+    "subject_id": "bonk"
+   },
+   "cost_usd": "0.610"
+  },
+  {
+   "ts": "2026-10-09T14:02:11Z",
+   "actor": "Scout",
+   "verb": "scouted",
+   "entity": "subject",
+   "entity_id": "pepe",
+   "payload": {
+    "score": 31,
+    "subject": "$PEPE",
+    "subject_id": "pepe"
+   },
+   "cost_usd": "0.012"
+  },
+  {
+   "ts": "2026-10-09T14:02:50Z",
+   "actor": "anthropic",
+   "verb": "cooled_down",
+   "entity": "provider",
+   "entity_id": "anthropic",
+   "payload": {
+    "code": 529,
+    "count": 3,
+    "held": 0,
+    "minutes": 60,
+    "provider": "anthropic"
+   }
+  },
+  {
+   "ts": "2026-10-09T14:03:00Z",
+   "actor": "Scheduler",
+   "verb": "started",
+   "entity": "bundle",
+   "entity_id": "b144",
+   "payload": {
+    "budget_usd": 2,
+    "roles": 4,
+    "subject": "$WIF",
+    "subject_id": "wif"
+   }
+  },
+  {
+   "ts": "2026-10-09T14:05:00Z",
+   "actor": "Project researcher",
+   "verb": "retried",
+   "entity": "run",
+   "entity_id": "r1441",
+   "payload": {
+    "bundle": "b144",
+    "code": 529,
+    "failed_provider": "anthropic",
+    "provider": "deepseek",
+    "result": "succeeded",
+    "role": "project_researcher",
+    "subject": "$WIF"
+   },
+   "cost_usd": "0.040"
+  },
+  {
+   "ts": "2026-10-09T14:06:10Z",
+   "actor": "Social researcher",
+   "verb": "retried",
+   "entity": "run",
+   "entity_id": "r1442",
+   "payload": {
+    "bundle": "b144",
+    "code": 529,
+    "failed_provider": "anthropic",
+    "provider": "deepseek",
+    "result": "succeeded",
+    "role": "social_researcher",
+    "subject": "$WIF"
+   },
+   "cost_usd": "0.050"
+  },
+  {
+   "ts": "2026-10-09T14:07:40Z",
+   "actor": "Narrative researcher",
+   "verb": "retried",
+   "entity": "run",
+   "entity_id": "r1443",
+   "payload": {
+    "bundle": "b144",
+    "code": 529,
+    "failed_provider": "anthropic",
+    "provider": "deepseek",
+    "result": "succeeded",
+    "role": "narrative_researcher",
+    "subject": "$WIF"
+   },
+   "cost_usd": "0.040"
+  },
+  {
+   "ts": "2026-10-09T14:08:40Z",
+   "actor": "Scheduler",
+   "verb": "started",
+   "entity": "bundle",
+   "entity_id": "b142",
+   "payload": {
+    "budget_usd": 2,
+    "roles": 4,
+    "subject": "$PEPE",
+    "subject_id": "pepe"
+   }
+  },
+  {
+   "ts": "2026-10-09T14:09:00Z",
+   "actor": "Onchain researcher",
+   "verb": "retried",
+   "entity": "run",
+   "entity_id": "r1444",
+   "payload": {
+    "bundle": "b144",
+    "code": 529,
+    "failed_provider": "anthropic",
+    "provider": "deepseek",
+    "result": "succeeded",
+    "role": "onchain_researcher",
+    "subject": "$WIF"
+   },
+   "cost_usd": "0.050"
+  },
+  {
+   "ts": "2026-10-09T14:19:40Z",
+   "actor": "Bundle #b142 on $PEPE",
+   "verb": "finished",
+   "entity": "bundle",
+   "entity_id": "b142",
+   "payload": {
+    "direction": "undervalued",
+    "duration_s": 660,
+    "roles": 4,
+    "score": 72,
+    "subject": "$PEPE",
+    "subject_id": "pepe",
+    "upheld": 1
+   },
+   "cost_usd": "1.84"
+  },
+  {
+   "ts": "2026-10-09T14:20:30Z",
+   "actor": "You",
+   "verb": "promoted",
+   "entity": "subject",
+   "entity_id": "pepe",
+   "payload": {
+    "stage": "watchlist",
+    "subject": "$PEPE",
+    "subject_id": "pepe"
+   }
+  },
+  {
+   "ts": "2026-10-09T14:26:00Z",
+   "actor": "Bundle #b144 on $WIF",
+   "verb": "finished",
+   "entity": "bundle",
+   "entity_id": "b144",
+   "payload": {
+    "direction": "neutral",
+    "duration_s": 1380,
+    "roles": 4,
+    "score": 48,
+    "subject": "$WIF",
+    "subject_id": "wif",
+    "upheld": 0
+   },
+   "cost_usd": "2.40"
+  }
+ ],
+ "run_error": {
+  "ts": "2026-10-09T14:05:00Z",
+  "actor": "Project researcher",
+  "verb": "errored",
+  "entity": "run",
+  "entity_id": "r1441",
+  "payload": {
+   "bundle": "b144",
+   "code": 529,
+   "provider": "anthropic",
+   "provider_message": "Overloaded",
+   "retry": {
+    "cost_usd": 0.04,
+    "count": 1,
+    "provider": "deepseek",
+    "result": "succeeded"
+   },
+   "role": "project_researcher",
+   "subject": "$WIF",
+   "turns": 3
+  }
+ }
+}

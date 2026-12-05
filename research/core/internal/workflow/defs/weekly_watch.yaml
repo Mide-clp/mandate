@@ -1,0 +1,49 @@
+# The weekly watch feeds the improve workflow: a builtin fetches the
+# changelogs listed below, stores a diff per URL that changed, and an
+# analyst turns the diffs into proposals with a metric and an expected
+# delta. A human gate decides which proposals are written; the commit of
+# approved proposals is the gate's own output copied by the driver.
+# The URLs are the list as of 9 Oct 2026 and are to be confirmed.
+name: weekly_watch
+version: 1
+budget_usd: 1.5
+stages:
+  - name: fetch
+    type: builtin
+    builtin: watch_fetch
+    config:
+      urls:
+        - label: python-sdk-changelog
+          url: https://raw.githubusercontent.com/anthropics/claude-agent-sdk-python/main/CHANGELOG.md
+        - label: claude-code-changelog
+          url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+        - label: platform-release-notes
+          url: https://platform.claude.com/docs/en/release-notes/overview
+        - label: mcp-servers-releases
+          url: https://github.com/modelcontextprotocol/servers/releases.atom
+        - label: coingecko-changelog
+          url: https://docs.coingecko.com/changelog
+        - label: dexscreener-reference
+          url: https://docs.dexscreener.com/api/reference
+
+  - name: analyst
+    type: model_call
+    agent: watch_analyst
+    depends_on: [fetch]
+    budget_share: 0.6
+    tools: []
+    output:
+      required: [proposals]
+
+  - name: gate
+    type: gate
+    depends_on: [analyst]
+    gate:
+      kind: approve
+      expires_hours: 168
+      payload: analyst
+
+  - name: propose
+    type: builtin
+    builtin: propose
+    depends_on: [gate]

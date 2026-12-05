@@ -1,0 +1,4 @@
+{"status":{"timestamp":"2026-10-21T00:30:00.000Z","error_code":0,"error_message":null,"elapsed":6,"credit_count":1},
+ "data":{"101":{"id":101,"name":"[Coin A]","symbol":"CNA","slug":"coin-a","last_updated":"2026-10-21T00:00:00.000Z","periods":{
+  "all_time":{"open_timestamp":"2021-03-01T00:00:00.000Z","quote":{"USD":{"open":0.01,"high":0.09,"low":0.001,"close":0.0042,"percent_change":-58.0,"price_change":-0.0058}}},
+  "365d":{"quote":{"USD":{"open":0.006,"high":0.012,"low":0.003,"close":0.0042,"percent_change":-30.0}}}}}}}

@@ -1,0 +1,5 @@
+{"status":{"timestamp":"2026-10-21T00:30:00.000Z","error_code":0,"error_message":null,"elapsed":5,"credit_count":1},
+ "data":{"btc_dominance":58.21,"eth_dominance":12.4,"active_cryptocurrencies":9000,"defi_market_cap":101000000000,
+  "stablecoin_market_cap":250000000000,"derivatives_volume_24h":900000000000,"last_updated":"2026-10-21T00:29:00.000Z",
+  "quote":{"USD":{"total_market_cap":3500000000000,"total_volume_24h":120000000000,"defi_market_cap":101500000000,
+   "stablecoin_market_cap":251000000000,"derivatives_volume_24h":910000000000,"last_updated":"2026-10-21T00:29:00.000Z"}}}}

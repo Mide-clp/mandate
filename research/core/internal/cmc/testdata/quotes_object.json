@@ -1,0 +1,7 @@
+{"status":{"timestamp":"2026-10-20T12:00:00.000Z","error_code":0,"error_message":null,"elapsed":8,"credit_count":1},
+ "data":[
+  {"id":101,"name":"[Coin A]","symbol":"CNA","slug":"coin-a","cmc_rank":900,"last_updated":"2026-10-20T12:00:00.000Z",
+   "quote":{"USD":{"price":0.0042,"volume_24h":125000,"market_cap":4200000,"last_updated":"2026-10-20T12:00:00.000Z"}}},
+  {"id":102,"name":"[Coin B]","symbol":"CNB","slug":"coin-b","last_updated":"2026-10-20T12:00:00.000Z",
+   "quote":{"EUR":{"price":1.1,"last_updated":"2026-10-20T12:00:00.000Z"}}}
+ ]}

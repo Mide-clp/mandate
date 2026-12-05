@@ -1,0 +1,5 @@
+[
+ {"url":"https://dexscreener.com/solana/glowpup1111111111111111111111111111111pump","chainId":"solana","tokenAddress":"Glowpup1111111111111111111111111111111pump","description":"The goodest pup on Solana. Community meme token.","links":[{"type":"twitter","url":"https://x.com/glowpup_example"}]},
+ {"url":"https://dexscreener.com/solana/Thinmint2222222222222222222222222222222222","chainId":"solana","tokenAddress":"Thinmint2222222222222222222222222222222222","description":"Tiny pool.","links":[]},
+ {"url":"https://dexscreener.com/unknownchain/x","chainId":"unknownchain","tokenAddress":"0xabc","description":"","links":[]}
+]

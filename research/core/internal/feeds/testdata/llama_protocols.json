@@ -1,0 +1,4 @@
+[
+ {"name":"Tidewell","slug":"tidewell","url":"https://tidewell.example","twitter":"tidewell_fi","chains":["Ethereum"],"tvl":42000000,"listedAt":1600000000,"category":"Dexs","change_1d":1.0,"change_7d":3.5,"github":["tidewell-labs"],"symbol":"TIDE","gecko_id":"tidewell"},
+ {"name":"Lanternbank","slug":"lanternbank","url":"https://lanternbank.example","twitter":"lanternbank","chains":["Ethereum","Base"],"tvl":310000000,"listedAt":1650000000,"category":"Lending","change_1d":0.2,"change_7d":-1.2,"github":[],"symbol":"LNTN","gecko_id":""}
+]

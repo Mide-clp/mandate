@@ -1,0 +1,11 @@
+{"timezone":"UTC","symbols":[
+ {"symbol":"BTCUSDT","status":"TRADING","baseAsset":"BTC","quoteAsset":"USDT"},
+ {"symbol":"ETHBTC","status":"TRADING","baseAsset":"ETH","quoteAsset":"BTC"},
+ {"symbol":"OLDCOINUSDT","status":"TRADING","baseAsset":"OLDCOIN","quoteAsset":"USDT"},
+ {"symbol":"QUILLUSDT","status":"TRADING","baseAsset":"QUILL","quoteAsset":"USDT"},
+ {"symbol":"QUILLBTC","status":"TRADING","baseAsset":"QUILL","quoteAsset":"BTC"},
+ {"symbol":"TWINUSDT","status":"TRADING","baseAsset":"TWIN","quoteAsset":"USDT"},
+ {"symbol":"NOMATCHUSDT","status":"TRADING","baseAsset":"NOMATCH","quoteAsset":"USDT"},
+ {"symbol":"HALTUSDT","status":"BREAK","baseAsset":"HALT","quoteAsset":"USDT"},
+ {"symbol":"EURUSDT","status":"TRADING","baseAsset":"EUR","quoteAsset":"USDT"}
+]}

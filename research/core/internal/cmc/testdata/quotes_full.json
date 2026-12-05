@@ -1,0 +1,17 @@
+{"status":{"timestamp":"2026-10-21T00:30:00.000Z","error_code":"0","error_message":null,"elapsed":9,"credit_count":1},
+ "data":[
+  {"id":101,"name":"[Coin A]","symbol":"CNA","slug":"coin-a","num_market_pairs":212,"cmc_rank":88,"is_active":1,
+   "infinite_supply":false,"circulating_supply":600000000,"total_supply":1000000000,"max_supply":1000000000,
+   "unlocked_circulating_supply":550000000,"unlocked_market_cap":2310000,"tvl_ratio":0.42,
+   "self_reported_circulating_supply":null,"self_reported_market_cap":null,"last_updated":"2026-10-21T00:29:00.000Z",
+   "quote":[{"id":2781,"symbol":"USD","price":0.0042,"volume_24h":125000,"volume_24h_reported":990000,"cex_volume_24h":100000,
+     "dex_volume_24h":25000,"volume_7d":910000,"volume_7d_reported":5000000,"volume_30d":3600000,"volume_30d_reported":21000000,
+     "volume_change_24h":-3.1,"percent_change_1h":0.2,"percent_change_24h":-1.5,"percent_change_7d":4.4,"percent_change_30d":-12.0,
+     "percent_change_60d":-20.5,"percent_change_90d":-31.25,"market_cap":2520000,"market_cap_dominance":0.0001,
+     "fully_diluted_market_cap":4200000,"tvl":null,"last_updated":"2026-10-21T00:29:00.000Z"}]},
+  {"id":102,"name":"[Coin B]","symbol":"CNB","slug":"coin-b","num_market_pairs":3,"cmc_rank":4100,
+   "circulating_supply":0,"total_supply":0,"max_supply":null,"unlocked_circulating_supply":0,"unlocked_market_cap":0,
+   "self_reported_circulating_supply":5000000,"self_reported_market_cap":61000,"last_updated":"2026-10-21T00:29:00.000Z",
+   "quote":[{"id":2781,"symbol":"USD","price":0.0122,"volume_24h":800,"percent_change_90d":null,"market_cap":0,
+     "market_cap_dominance":0,"fully_diluted_market_cap":0,"last_updated":"2026-10-21T00:29:00.000Z"}]}
+ ]}

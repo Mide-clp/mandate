@@ -1,0 +1,4 @@
+[
+ {"id":"BTC-USD","base_currency":"BTC","quote_currency":"USD","status":"online","trading_disabled":false},
+ {"id":"OLDCOIN-USD","base_currency":"OLDCOIN","quote_currency":"USD","status":"online","trading_disabled":false}
+]

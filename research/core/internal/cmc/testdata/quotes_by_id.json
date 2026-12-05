@@ -1,0 +1,5 @@
+{"status":{"error_code":0,"credit_count":1},
+ "data":{
+  "101":{"id":101,"name":"[Coin A]","symbol":"CNA","slug":"coin-a","quote":{"USD":{"price":0.0042,"last_updated":"2026-10-20T12:00:00.000Z"}}},
+  "102":{"id":102,"name":"[Coin B]","symbol":"CNB","slug":"coin-b","quote":{"USD":{"price":null}}}
+ }}

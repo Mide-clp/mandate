@@ -1,0 +1,3 @@
+[
+ {"chainId":"base","dexId":"aerodrome","url":"https://dexscreener.com/base/pairbrkr","pairAddress":"pairbrkr","baseToken":{"address":"0xbrkr000000000000000000000000000000000003","name":"Breakwater","symbol":"BRKR"},"quoteToken":{"address":"0x4200000000000000000000000000000000000006","symbol":"WETH"},"priceUsd":"0.4","liquidity":{"usd":640000},"volume":{"h24":2100000},"fdv":40000000,"marketCap":12000000,"pairCreatedAt":1750000000000}
+]

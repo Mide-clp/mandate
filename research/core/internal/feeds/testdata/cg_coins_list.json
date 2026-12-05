@@ -1,0 +1,7 @@
+[
+ {"id":"bitcoin","symbol":"btc","name":"Bitcoin"},
+ {"id":"oldcoin","symbol":"oldcoin","name":"Oldcoin"},
+ {"id":"quillmint","symbol":"quill","name":"Quillmint"},
+ {"id":"twin-alpha","symbol":"twin","name":"Twin Alpha"},
+ {"id":"twin-beta","symbol":"twin","name":"Twin Beta"}
+]

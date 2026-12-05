@@ -1,0 +1,5 @@
+{"jsonrpc":"2.0","id":1,"result":{"context":{"slot":1},"value":[
+{"address":"SynthHolderA111111111111111111111111111111","amount":"200000000000","decimals":6,"uiAmount":200000,"uiAmountString":"200000"},
+{"address":"SynthHolderB111111111111111111111111111111","amount":"100000000000","decimals":6,"uiAmount":100000,"uiAmountString":"100000"},
+{"address":"SynthHolderC111111111111111111111111111111","amount":"50000000000","decimals":6,"uiAmount":50000,"uiAmountString":"50000"},
+{"address":"SynthHolderD111111111111111111111111111111","amount":"50000000000","decimals":6,"uiAmount":50000,"uiAmountString":"50000"}]}}

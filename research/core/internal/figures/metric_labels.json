@@ -1,0 +1,325 @@
+{
+ "category.mcap_change_30d": {
+  "label": "its category's market cap change over 30 days",
+  "unit": "percent"
+ },
+ "chain.tvl": {
+  "label": "total value locked",
+  "unit": "usd"
+ },
+ "chain.tvl_change_30d": {
+  "label": "the 30 day change in total value locked",
+  "unit": "percent"
+ },
+ "consensus.analyst_count": {
+  "label": "how many analysts cover it",
+  "unit": "count"
+ },
+ "consensus.net_upgrades_90d": {
+  "label": "analyst upgrades less downgrades over 90 days",
+  "unit": "count"
+ },
+ "consensus.recommendation_mean": {
+  "label": "the mean analyst recommendation",
+  "unit": "score"
+ },
+ "consensus.target_mean": {
+  "label": "the mean analyst price target",
+  "unit": "usd"
+ },
+ "consensus.target_median": {
+  "label": "the median analyst price target",
+  "unit": "usd"
+ },
+ "consensus.target_trend_90d": {
+  "label": "the change in the average analyst target",
+  "unit": "percent"
+ },
+ "dev.commits_4w": {
+  "label": "commits in the last 4 weeks",
+  "unit": "count"
+ },
+ "dev.issue_close_ratio": {
+  "label": "the share of issues closed",
+  "unit": "ratio"
+ },
+ "dev.prs_merged_30d": {
+  "label": "pull requests merged in 30 days",
+  "unit": "count"
+ },
+ "est.analysts_ny": {
+  "label": "how many analysts estimate next year's revenue",
+  "unit": "count"
+ },
+ "est.revenue_cy": {
+  "label": "this year's consensus revenue",
+  "unit": "usd"
+ },
+ "est.revenue_growth_ny": {
+  "label": "expected revenue growth next year",
+  "unit": "percent"
+ },
+ "est.revenue_ny": {
+  "label": "next year's consensus revenue",
+  "unit": "usd"
+ },
+ "est.revenue_ny_high": {
+  "label": "the highest revenue estimate for next year",
+  "unit": "usd"
+ },
+ "est.revenue_ny_low": {
+  "label": "the lowest revenue estimate for next year",
+  "unit": "usd"
+ },
+ "event.days_to_earnings": {
+  "label": "days to the next earnings",
+  "unit": "days"
+ },
+ "event.insider_sells_30d": {
+  "label": "insider sales in the last 30 days",
+  "unit": "count"
+ },
+ "event.material_filing_7d": {
+  "label": "material filings in the last 7 days",
+  "unit": "count"
+ },
+ "flow.range_compression_20v60": {
+  "label": "the 20 day trading range against the 60 day",
+  "unit": "ratio"
+ },
+ "flow.volume_7d_vs_30d": {
+  "label": "seven day volume against its 30 day pace",
+  "unit": "ratio"
+ },
+ "flow.volume_vs_20d": {
+  "label": "trading volume against its 20 day average",
+  "unit": "multiple"
+ },
+ "fund.current_ratio": {
+  "label": "the current ratio",
+  "unit": "ratio"
+ },
+ "fund.debt_to_equity": {
+  "label": "debt to equity",
+  "unit": "ratio"
+ },
+ "fund.ebitda_margin": {
+  "label": "the EBITDA margin",
+  "unit": "percent"
+ },
+ "fund.gross_margin": {
+  "label": "the gross margin",
+  "unit": "percent"
+ },
+ "fund.revenue_growth_yoy": {
+  "label": "revenue growth, year on year",
+  "unit": "percent"
+ },
+ "positioning.short_pct_float": {
+  "label": "short interest as a share of the float",
+  "unit": "percent"
+ },
+ "positioning.short_ratio": {
+  "label": "days to cover the short interest",
+  "unit": "days"
+ },
+ "price.change_90d": {
+  "label": "the price change over 90 days",
+  "unit": "percent"
+ },
+ "price.pct_from_52w_low": {
+  "label": "the price above its 52 week low",
+  "unit": "percent"
+ },
+ "price.pct_from_ath": {
+  "label": "the price against its all time high",
+  "unit": "percent"
+ },
+ "price.pct_from_cost": {
+  "label": "the price against your average cost",
+  "unit": "percent"
+ },
+ "price.spot": {
+  "label": "the price",
+  "unit": "usd"
+ },
+ "regime.btc_dominance": {
+  "label": "bitcoin's share of total crypto market cap",
+  "unit": "percent"
+ },
+ "regime.cmc_fear_greed": {
+  "label": "CoinMarketCap's fear and greed index",
+  "unit": "index"
+ },
+ "regime.fear_greed": {
+  "label": "the crypto Fear and Greed index",
+  "unit": "index"
+ },
+ "revenue.fees_1y": {
+  "label": "protocol fees over the last year",
+  "unit": "usd"
+ },
+ "revenue.fees_30d": {
+  "label": "protocol fees over 30 days",
+  "unit": "usd"
+ },
+ "sentiment.article_count_7d": {
+  "label": "articles in the last 7 days",
+  "unit": "count"
+ },
+ "sentiment.news_score_30d": {
+  "label": "news sentiment over 30 days",
+  "unit": "score"
+ },
+ "sentiment.news_score_7d": {
+  "label": "news sentiment over 7 days",
+  "unit": "score"
+ },
+ "social.reddit_active_48h": {
+  "label": "Reddit accounts active in 48 hours",
+  "retired": "CoinGecko reports no Reddit figures for the tracked coins, so it never reads (retired 21 Oct 2026, migration 0055)",
+  "unit": "count"
+ },
+ "social.reddit_active_change_30d": {
+  "label": "the 30 day change in active Reddit accounts",
+  "retired": "CoinGecko reports no Reddit figures for the tracked coins, so it never reads (retired 21 Oct 2026, migration 0055)",
+  "unit": "count"
+ },
+ "social.reddit_subscribers": {
+  "label": "Reddit subscribers",
+  "retired": "CoinGecko reports no Reddit figures for the tracked coins, so it never reads (retired 21 Oct 2026, migration 0055)",
+  "unit": "count"
+ },
+ "supply.circulating_pct": {
+  "label": "the share of supply circulating",
+  "unit": "percent"
+ },
+ "supply.unlock_overhang_pct": {
+  "label": "the share of supply still to unlock",
+  "unit": "percent"
+ },
+ "supply.unlocked_pct": {
+  "label": "the share of supply CoinMarketCap counts as unlocked",
+  "unit": "percent"
+ },
+ "tech.above_200w_ma": {
+  "label": "whether the price is above its 200 week average",
+  "unit": "boolean"
+ },
+ "tech.rsi_14": {
+  "label": "the daily RSI(14)",
+  "unit": "index"
+ },
+ "theme.basket_rel_btc_30d": {
+  "label": "the basket's return against BTC over 30 days",
+  "unit": "percent"
+ },
+ "theme.basket_rel_btc_7d": {
+  "label": "the basket's return against BTC over 7 days",
+  "unit": "percent"
+ },
+ "theme.basket_rel_spy_30d": {
+  "label": "the basket's return against SPY over 30 days",
+  "unit": "percent"
+ },
+ "theme.basket_rel_spy_7d": {
+  "label": "the basket's return against SPY over 7 days",
+  "unit": "percent"
+ },
+ "theme.breadth_30d": {
+  "label": "the share of members up over 30 days",
+  "unit": "percent"
+ },
+ "theme.corr_30d": {
+  "label": "how closely two members move together",
+  "unit": "ratio"
+ },
+ "theme.etf_rel_spy_30d": {
+  "label": "the theme's ETF against SPY over 30 days",
+  "unit": "percent"
+ },
+ "theme.leader_drawdown_pct": {
+  "label": "how far a member sits below its high",
+  "unit": "percent"
+ },
+ "theme.leader_rel_btc_30d": {
+  "label": "the leader's return against BTC over 30 days",
+  "unit": "percent"
+ },
+ "theme.leader_rel_spy_30d": {
+  "label": "the leader's return against SPY over 30 days",
+  "unit": "percent"
+ },
+ "theme.mcap_share_change_30d": {
+  "label": "the change in the theme's share of crypto market cap",
+  "unit": "percent"
+ },
+ "theme.news_velocity_7v28": {
+  "label": "news volume, 7 days against 28",
+  "unit": "ratio"
+ },
+ "theme.tvl_change_30d": {
+  "label": "the 30 day change in the category's total value locked",
+  "unit": "percent"
+ },
+ "theme.volume_ratio_7v30": {
+  "label": "member volume, 7 days against 30",
+  "unit": "ratio"
+ },
+ "val.enterprise_value": {
+  "label": "the enterprise value",
+  "unit": "usd"
+ },
+ "val.ev_to_revenue_cy": {
+  "label": "enterprise value to this year's revenue",
+  "unit": "x"
+ },
+ "val.ev_to_revenue_ny": {
+  "label": "enterprise value to next year's revenue",
+  "unit": "x"
+ },
+ "val.forward_pe": {
+  "label": "the forward price to earnings",
+  "unit": "ratio"
+ },
+ "val.net_cash": {
+  "label": "net cash",
+  "unit": "usd"
+ },
+ "val.ps_percentile_5y": {
+  "label": "where price to sales sits in its own 5 year range",
+  "unit": "percentile"
+ },
+ "val.ps_ratio": {
+  "label": "price to sales",
+  "unit": "ratio"
+ },
+ "val.shares_outstanding": {
+  "label": "shares outstanding",
+  "unit": "count"
+ },
+ "value.ath": {
+  "label": "the all time high price",
+  "unit": "usd"
+ },
+ "value.fdv": {
+  "label": "the fully diluted valuation",
+  "unit": "usd"
+ },
+ "value.fdv_to_mcap": {
+  "label": "fully diluted value to market cap",
+  "unit": "ratio"
+ },
+ "value.market_cap": {
+  "label": "the market cap",
+  "unit": "usd"
+ },
+ "value.mcap_dominance": {
+  "label": "its share of total crypto market cap",
+  "unit": "percent"
+ },
+ "value.mcap_to_fees": {
+  "label": "market cap to a year's fees",
+  "unit": "ratio"
+ }
+}

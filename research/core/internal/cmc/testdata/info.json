@@ -1,0 +1,19 @@
+{"status":{"timestamp":"2026-10-21T01:00:00.000Z","error_code":0,"error_message":null,"elapsed":7,"credit_count":1},
+ "data":{
+  "101":{"id":101,"name":"[Coin A]","symbol":"CNA","slug":"coin-a","category":"token",
+   "description":"[Coin A] is a placeholder project used in tests. It describes itself at length so that the stored description has to be cut down to the kept size, which is six hundred characters, and the cut has to land at a word and close with an ellipsis rather than in the middle of a word. The rest of this text repeats to pass that size. The rest of this text repeats to pass that size. The rest of this text repeats to pass that size. The rest of this text repeats to pass that size. The rest of this text repeats to pass that size. The rest of this text repeats to pass that size. The rest of this text repeats to pass that size.",
+   "logo":"https://example.com/logo.png","date_added":"2021-03-01T00:00:00.000Z","date_launched":"2021-02-15T00:00:00.000Z",
+   "notice":"[Coin A] migrated its token contract; the old one is retired.",
+   "tags":["defi","layer-2","placeholder-portfolio"],"tag-names":["DeFi","Layer 2","Placeholder Portfolio"],"tag-groups":["CATEGORY","CATEGORY","OTHERS"],
+   "self_reported_circulating_supply":null,"self_reported_market_cap":null,"self_reported_tags":["Placeholder"],"infinite_supply":false,
+   "platform":{"id":"1027","name":"Ethereum","symbol":"ETH","slug":"ethereum","token_address":"0x1111111111111111111111111111111111111111"},
+   "urls":{"website":["https://coin-a.example.com/","https://coin-a.example.org/"],"technical_doc":["https://docs.coin-a.example.com/"],
+     "source_code":["https://github.com/coin-a-example/protocol"],"explorer":["https://etherscan.io/token/0x1111111111111111111111111111111111111111","https://arbiscan.io/token/0x2222222222222222222222222222222222222222"],
+     "twitter":["https://x.com/coin_a_example"],"reddit":[],"chat":[],"message_board":[],"announcement":[],"facebook":[]},
+   "contract_address":[
+     {"contract_address":"0x1111111111111111111111111111111111111111","platform":{"name":"Ethereum","coin":{"id":"1027","name":"Ethereum","symbol":"ETH","slug":"ethereum"}}},
+     {"contract_address":"0x2222222222222222222222222222222222222222","platform":{"name":"Arbitrum","coin":{"id":"11841","name":"Arbitrum","symbol":"ARB","slug":"arbitrum"}}}]},
+  "102":{"id":102,"name":"[Coin B]","symbol":"CNB","slug":"coin-b","category":"coin","description":null,"date_added":"2024-06-01T00:00:00.000Z",
+   "date_launched":null,"notice":null,"tags":null,"platform":null,"urls":{"website":["https://coin-b.example.com/"],"source_code":[]},
+   "self_reported_circulating_supply":5000000,"self_reported_market_cap":61000,"infinite_supply":true,"contract_address":[]}
+ }}

@@ -1,0 +1,5 @@
+[
+ {"id":"meme-token","name":"Meme","market_cap":61000000000,"market_cap_change_24h":4.2,"content":"","top_3_coins_id":["dogecoin","shiba-inu","pepe"],"top_3_coins":[],"volume_24h":5000000000,"updated_at":"2026-10-12T15:52:04.000Z"},
+ {"id":"layer-1","name":"Layer 1 (L1)","market_cap":2400000000000,"market_cap_change_24h":-0.9,"content":"","top_3_coins_id":["bitcoin","ethereum","solana"],"top_3_coins":[],"volume_24h":55000000000,"updated_at":"2026-10-12T15:52:04.000Z"},
+ {"id":"quiet-category","name":"Quiet","market_cap":null,"market_cap_change_24h":null,"content":"","top_3_coins_id":[],"top_3_coins":[],"volume_24h":null,"updated_at":"2026-10-12T15:52:04.000Z"}
+]

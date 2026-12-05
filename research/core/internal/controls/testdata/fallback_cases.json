@@ -1,0 +1,342 @@
+{
+  "_note": "Shared by core/internal/controls/fallback_test.go and worker/tests/test_provider_fallback.py: the same policy and services give the same held kinds, the same moves and the same chains in both. Chains list provider/model, a trailing * marks a row the automatic fallback added. Fictional spend.",
+  "policy_13_oct": {
+    "agent_research": [
+      {
+        "provider": "deepseek",
+        "model": "deepseek-flash",
+        "tier": "cheap"
+      },
+      {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "tier": "cheap"
+      }
+    ],
+    "contrarian": [
+      {
+        "provider": "deepseek",
+        "model": "deepseek-flash",
+        "tier": "cheap"
+      },
+      {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "tier": "cheap"
+      }
+    ],
+    "classify": [
+      {
+        "provider": "deepseek",
+        "model": "deepseek-flash",
+        "tier": "cheap"
+      },
+      {
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "tier": "cheap"
+      },
+      {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "tier": "cheap"
+      }
+    ],
+    "extract": [
+      {
+        "provider": "deepseek",
+        "model": "deepseek-flash",
+        "tier": "cheap"
+      },
+      {
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "tier": "cheap"
+      },
+      {
+        "provider": "anthropic",
+        "model": "claude-haiku-5-5",
+        "tier": "cheap"
+      }
+    ],
+    "grounded_search": [
+      {
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "tier": "standard"
+      }
+    ],
+    "compile": [
+      {
+        "provider": "deepseek",
+        "model": "deepseek-v4-pro",
+        "tier": "standard"
+      },
+      {
+        "provider": "deepseek",
+        "model": "deepseek-flash",
+        "tier": "cheap"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "the 13 Oct morning: DeepSeek over its cap, Anthropic off, Gemini with room",
+      "policy": "policy_13_oct",
+      "fallback": true,
+      "services": {
+        "deepseek": {
+          "enabled": true,
+          "daily_cap": 2.0,
+          "spent_today": 2.09
+        },
+        "anthropic": {
+          "enabled": false
+        },
+        "google": {
+          "enabled": true,
+          "daily_cap": 2.0,
+          "spent_today": 0.11
+        }
+      },
+      "blocked": [],
+      "switches": {
+        "scout": "DeepSeek reached its cap; scout checks now run on Gemini 3.8 Flash.",
+        "research": "DeepSeek reached its cap and Anthropic is off; deep dives now run on Gemini 3.8 Flash.",
+        "research_single": "DeepSeek reached its cap and Anthropic is off; single researcher runs now run on Gemini 3.8 Flash.",
+        "synthesis": "DeepSeek reached its cap and Anthropic is off; final reviews now run on Gemini 3.8 Flash.",
+        "thesis_build": "DeepSeek reached its cap and Anthropic is off; thesis builds now run on Gemini 3.8 Flash.",
+        "lead_plan": "DeepSeek reached its cap and Anthropic is off; lead readings now run on Gemini 3.8 Flash.",
+        "asset_ask": "DeepSeek reached its cap and Anthropic is off; asset questions now run on Gemini 3.8 Flash.",
+        "book_review": "DeepSeek reached its cap and Anthropic is off; book reviews now run on Gemini 3.8 Flash.",
+        "theme_draft": "DeepSeek reached its cap; theme drafts now run on Gemini 3.8 Flash.",
+        "theme_note": "DeepSeek reached its cap; theme notes now run on Gemini 3.8 Flash.",
+        "theme_upside": "DeepSeek reached its cap; theme upside picks now run on Gemini 3.8 Flash.",
+        "position_note": "DeepSeek reached its cap; position notes now run on Gemini 3.8 Flash.",
+        "idea_lines": "DeepSeek reached its cap; idea lines now run on Gemini 3.8 Flash."
+      },
+      "chains": {
+        "agent_research": [
+          "deepseek/deepseek-flash",
+          "anthropic/claude-haiku-5-5",
+          "google/gemini-3.8-flash*"
+        ],
+        "compile": [
+          "deepseek/deepseek-v4-pro",
+          "deepseek/deepseek-flash",
+          "anthropic/claude-sonnet-5-5*",
+          "google/gemini-3.8-flash*"
+        ],
+        "grounded_search": [
+          "google/gemini-3.8-flash"
+        ]
+      }
+    },
+    {
+      "name": "the same morning with the automatic fallback turned off: the step's own list alone",
+      "policy": "policy_13_oct",
+      "fallback": false,
+      "services": {
+        "deepseek": {
+          "enabled": true,
+          "daily_cap": 2.0,
+          "spent_today": 2.09
+        },
+        "anthropic": {
+          "enabled": false
+        },
+        "google": {
+          "enabled": true,
+          "daily_cap": 2.0,
+          "spent_today": 0.11
+        }
+      },
+      "blocked": [
+        "asset_ask",
+        "book_review",
+        "lead_plan",
+        "research",
+        "research_single",
+        "synthesis",
+        "thesis_build"
+      ],
+      "switches": {
+        "scout": "DeepSeek reached its cap; scout checks now run on Gemini 3.8 Flash.",
+        "theme_draft": "DeepSeek reached its cap; theme drafts now run on Gemini 3.8 Flash.",
+        "theme_note": "DeepSeek reached its cap; theme notes now run on Gemini 3.8 Flash.",
+        "theme_upside": "DeepSeek reached its cap; theme upside picks now run on Gemini 3.8 Flash.",
+        "position_note": "DeepSeek reached its cap; position notes now run on Gemini 3.8 Flash.",
+        "idea_lines": "DeepSeek reached its cap; idea lines now run on Gemini 3.8 Flash."
+      },
+      "chains": {
+        "agent_research": [
+          "deepseek/deepseek-flash",
+          "anthropic/claude-haiku-5-5"
+        ],
+        "compile": [
+          "deepseek/deepseek-v4-pro",
+          "deepseek/deepseek-flash"
+        ]
+      }
+    },
+    {
+      "name": "Gemini at its cap too: every AI kind waits, naming each service once",
+      "policy": "policy_13_oct",
+      "fallback": true,
+      "services": {
+        "deepseek": {
+          "enabled": true,
+          "daily_cap": 2.0,
+          "spent_today": 2.09
+        },
+        "anthropic": {
+          "enabled": false
+        },
+        "google": {
+          "enabled": true,
+          "daily_cap": 2.0,
+          "spent_today": 2.0
+        }
+      },
+      "blocked": [
+        "asset_ask",
+        "book_review",
+        "idea_lines",
+        "lead_plan",
+        "position_note",
+        "research",
+        "research_single",
+        "scout",
+        "synthesis",
+        "theme_draft",
+        "theme_note",
+        "theme_upside",
+        "thesis_build"
+      ],
+      "blocked_services": {
+        "research": {
+          "capped": [
+            "deepseek",
+            "google"
+          ],
+          "off": [
+            "anthropic"
+          ]
+        }
+      },
+      "switches": {},
+      "chains": {}
+    },
+    {
+      "name": "a row turned off for a step keeps its service out of that step's fallback",
+      "policy": {
+        "agent_research": [
+          {
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "tier": "cheap"
+          },
+          {
+            "provider": "google",
+            "model": "gemini-3.8-flash",
+            "tier": "cheap",
+            "off": true
+          }
+        ],
+        "classify": [
+          {
+            "provider": "deepseek",
+            "model": "deepseek-flash",
+            "tier": "cheap"
+          }
+        ],
+        "compile": [
+          {
+            "provider": "deepseek",
+            "model": "deepseek-v4-pro",
+            "tier": "standard"
+          }
+        ]
+      },
+      "fallback": true,
+      "services": {
+        "deepseek": {
+          "enabled": true,
+          "daily_cap": 2.0,
+          "spent_today": 2.09
+        },
+        "anthropic": {
+          "enabled": false
+        },
+        "google": {
+          "enabled": true
+        }
+      },
+      "blocked": [
+        "research",
+        "research_single"
+      ],
+      "blocked_services": {
+        "research": {
+          "capped": [
+            "deepseek"
+          ],
+          "off": [
+            "anthropic"
+          ]
+        }
+      },
+      "switches": {
+        "scout": "DeepSeek reached its cap and Anthropic is off; scout checks now run on Gemini 3.8 Flash.",
+        "synthesis": "DeepSeek reached its cap; final reviews now run on Gemini 3.8 Flash.",
+        "thesis_build": "DeepSeek reached its cap; thesis builds now run on Gemini 3.8 Flash.",
+        "lead_plan": "DeepSeek reached its cap; lead readings now run on Gemini 3.8 Flash.",
+        "asset_ask": "DeepSeek reached its cap; asset questions now run on Gemini 3.8 Flash.",
+        "book_review": "DeepSeek reached its cap; book reviews now run on Gemini 3.8 Flash.",
+        "theme_draft": "DeepSeek reached its cap and Anthropic is off; theme drafts now run on Gemini 3.8 Flash.",
+        "theme_note": "DeepSeek reached its cap and Anthropic is off; theme notes now run on Gemini 3.8 Flash.",
+        "theme_upside": "DeepSeek reached its cap and Anthropic is off; theme upside picks now run on Gemini 3.8 Flash.",
+        "position_note": "DeepSeek reached its cap and Anthropic is off; position notes now run on Gemini 3.8 Flash.",
+        "idea_lines": "DeepSeek reached its cap and Anthropic is off; idea lines now run on Gemini 3.8 Flash."
+      },
+      "chains": {
+        "agent_research": [
+          "deepseek/deepseek-flash",
+          "google/gemini-3.8-flash",
+          "anthropic/claude-haiku-5-5*"
+        ],
+        "classify": [
+          "deepseek/deepseek-flash",
+          "anthropic/claude-haiku-5-5*",
+          "google/gemini-3.8-flash*"
+        ],
+        "compile": [
+          "deepseek/deepseek-v4-pro",
+          "google/gemini-3.8-flash*",
+          "anthropic/claude-sonnet-5-5*"
+        ]
+      }
+    },
+    {
+      "name": "nothing capped: everything runs on its first row, nothing moves",
+      "policy": "policy_13_oct",
+      "fallback": true,
+      "services": {
+        "deepseek": {
+          "enabled": true,
+          "daily_cap": 2.0,
+          "spent_today": 0.5
+        },
+        "anthropic": {
+          "enabled": false
+        },
+        "google": {
+          "enabled": true
+        }
+      },
+      "blocked": [],
+      "switches": {},
+      "chains": {}
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+{"models":[
+ {"name":"models/gemini-3.5-flash","displayName":"Gemini 3.5 Flash","inputTokenLimit":1048576,"outputTokenLimit":65536,"supportedGenerationMethods":["generateContent"],"thinking":true},
+ {"name":"models/gemini-3.8-flash-tts","displayName":"Gemini 3.8 Flash TTS","inputTokenLimit":8192,"outputTokenLimit":16384,"supportedGenerationMethods":["generateContent"]}
+]}

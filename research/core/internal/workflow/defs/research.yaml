@@ -1,0 +1,68 @@
+# The research workflow, the research bundle as stages. Scout, a gate that
+# is automatic when the Scout's priority clears the settings row
+# workflow_auto_priority and human otherwise, the four researcher roles in
+# parallel with one allowed failure, the Contrarian over their claims,
+# Synthesis as a single shot with no network, then score and commit in Go.
+# Budget shares are of budget_usd; a stage gets the lesser of its share and
+# what the run has left.
+name: research
+version: 1
+budget_usd: 1.0
+stages:
+  - name: scout
+    type: model_call
+    agent: scout
+    budget_share: 0.02
+    output:
+      required: [priority, one_line, confidence]
+
+  - name: gate
+    type: gate
+    depends_on: [scout]
+    gate:
+      kind: approve
+      auto: "state.scout.priority >= settings.workflow_auto_priority"
+      expires_hours: 48
+      payload: scout
+
+  - name: research
+    type: fan_out
+    depends_on: [gate]
+    agents: [project, social, narrative, onchain]
+    allowed_failures: 1
+    budget_share: 0.64
+    retries: 1
+    # no tools key: each researcher keeps its own registry tools (the typed
+    # data tools and asset_profile), as on the bundle path; a list here
+    # narrowed them to fetch and search (audit, 22 Oct 2026)
+    output:
+      required: [role, summary, claims]
+
+  - name: contrarian
+    type: agent
+    agent: contrarian
+    depends_on: [research]
+    budget_share: 0.14
+    retries: 1
+    output:
+      required: [counter_thesis, attacks, confidence_haircut]
+
+  - name: synthesis
+    type: model_call
+    agent: synthesis
+    depends_on: [contrarian]
+    budget_share: 0.08
+    retries: 1
+    tools: []
+    output:
+      required: [subject, summary, thesis, counter_thesis, direction, confidence, claims]
+
+  - name: score
+    type: builtin
+    builtin: score
+    depends_on: [synthesis]
+
+  - name: commit
+    type: builtin
+    builtin: commit
+    depends_on: [score]

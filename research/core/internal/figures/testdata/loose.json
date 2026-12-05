@@ -1,0 +1,260 @@
+{
+ "_note": "Shared by core/internal/figures/loose_test.go and worker/tests/test_thesis_figures.py. history, when given, is n daily readings alternating mean plus sd and mean minus sd (population sd exactly sd for an even n). want is the reason, empty for a condition that can fail.",
+ "cases": [
+  {
+   "name": "breadth eq 0, a figure that cannot go below zero",
+   "spec": {
+    "metric": "theme.breadth_30d",
+    "op": "eq",
+    "threshold": 0,
+    "unit": "percent"
+   },
+   "want": "It breaks only when the share of members up over 30 days is exactly 0%, its lowest possible value, so it can hardly fail"
+  },
+  {
+   "name": "breadth lte 0",
+   "spec": {
+    "metric": "theme.breadth_30d",
+    "op": "lte",
+    "threshold": 0,
+    "unit": "percent"
+   },
+   "want": "It breaks only when the share of members up over 30 days is exactly 0%, its lowest possible value, so it can hardly fail"
+  },
+  {
+   "name": "breadth lt 0 can never fail",
+   "spec": {
+    "metric": "theme.breadth_30d",
+    "op": "lt",
+    "threshold": 0,
+    "unit": "percent"
+   },
+   "want": "It breaks only below 0%, and the share of members up over 30 days cannot go below 0%, so it can never fail"
+  },
+  {
+   "name": "breadth gt 100 can never fail",
+   "spec": {
+    "metric": "theme.breadth_30d",
+    "op": "gt",
+    "threshold": 100,
+    "unit": "percent"
+   },
+   "want": "It breaks only above 100%, and the share of members up over 30 days cannot go above 100%, so it can never fail"
+  },
+  {
+   "name": "breadth gte 100",
+   "spec": {
+    "metric": "theme.breadth_30d",
+    "op": "gte",
+    "threshold": 100,
+    "unit": "percent"
+   },
+   "want": "It breaks only when the share of members up over 30 days is exactly 100%, its highest possible value, so it can hardly fail"
+  },
+  {
+   "name": "a breadth floor at 30% is sound",
+   "spec": {
+    "metric": "theme.breadth_30d",
+    "op": "lt",
+    "threshold": 30,
+    "unit": "percent"
+   },
+   "history": {
+    "mean": 45,
+    "sd": 12,
+    "n": 90
+   },
+   "want": ""
+  },
+  {
+   "name": "a breadth floor at 10% far below a steady history",
+   "spec": {
+    "metric": "theme.breadth_30d",
+    "op": "lt",
+    "threshold": 10,
+    "unit": "percent"
+   },
+   "history": {
+    "mean": 60,
+    "sd": 5,
+    "n": 90
+   },
+   "want": "Its floor of 10% sits 10 standard deviations below the last 90 days of the share of members up over 30 days (mean 60%), so it can hardly fail"
+  },
+  {
+   "name": "a basket floor 3.75 deviations below",
+   "spec": {
+    "metric": "theme.basket_rel_btc_30d",
+    "op": "lt",
+    "threshold": -15,
+    "unit": "percent"
+   },
+   "history": {
+    "mean": 0,
+    "sd": 4,
+    "n": 90
+   },
+   "want": "Its floor of -15% sits 3.8 standard deviations below the last 90 days of the basket's return against BTC over 30 days (mean 0%), so it can hardly fail"
+  },
+  {
+   "name": "a basket floor within reach of a volatile history",
+   "spec": {
+    "metric": "theme.basket_rel_btc_30d",
+    "op": "lt",
+    "threshold": -15,
+    "unit": "percent"
+   },
+   "history": {
+    "mean": 2,
+    "sd": 10,
+    "n": 90
+   },
+   "want": ""
+  },
+  {
+   "name": "exactly 3 deviations is not past 3",
+   "spec": {
+    "metric": "theme.basket_rel_btc_30d",
+    "op": "lt",
+    "threshold": -12,
+    "unit": "percent"
+   },
+   "history": {
+    "mean": 0,
+    "sd": 4,
+    "n": 90
+   },
+   "want": ""
+  },
+  {
+   "name": "a volume floor far under its history",
+   "spec": {
+    "metric": "theme.volume_ratio_7v30",
+    "op": "lt",
+    "threshold": 0.5,
+    "unit": "ratio"
+   },
+   "history": {
+    "mean": 1,
+    "sd": 0.1,
+    "n": 60
+   },
+   "want": "Its floor of 0.5x sits 5 standard deviations below the last 90 days of member volume, 7 days against 30 (mean 1x), so it can hardly fail"
+  },
+  {
+   "name": "a volume ceiling far above its history",
+   "spec": {
+    "metric": "theme.volume_ratio_7v30",
+    "op": "gt",
+    "threshold": 3,
+    "unit": "ratio"
+   },
+   "history": {
+    "mean": 1,
+    "sd": 0.2,
+    "n": 60
+   },
+   "want": "Its ceiling of 3x sits 10 standard deviations above the last 90 days of member volume, 7 days against 30 (mean 1x), so it can hardly fail"
+  },
+  {
+   "name": "a short history is left alone",
+   "spec": {
+    "metric": "theme.volume_ratio_7v30",
+    "op": "lt",
+    "threshold": 0.1,
+    "unit": "ratio"
+   },
+   "history": {
+    "mean": 1,
+    "sd": 0.05,
+    "n": 20
+   },
+   "want": ""
+  },
+  {
+   "name": "a history with no spread is left alone",
+   "spec": {
+    "metric": "theme.volume_ratio_7v30",
+    "op": "lt",
+    "threshold": 0.1,
+    "unit": "ratio"
+   },
+   "history": {
+    "mean": 1,
+    "sd": 0,
+    "n": 60
+   },
+   "want": ""
+  },
+  {
+   "name": "eq on a multiple",
+   "spec": {
+    "metric": "theme.volume_ratio_7v30",
+    "op": "eq",
+    "threshold": 1,
+    "unit": "ratio"
+   },
+   "want": "It breaks only when member volume, 7 days against 30 reads exactly 1x, which a moving figure almost never does"
+  },
+  {
+   "name": "eq on a count is left alone",
+   "spec": {
+    "metric": "dev.commits_4w",
+    "op": "eq",
+    "threshold": 0,
+    "unit": "count"
+   },
+   "want": ""
+  },
+  {
+   "name": "a change from a baseline is left alone",
+   "spec": {
+    "metric": "theme.basket_rel_btc_30d",
+    "op": "pct_change_lt",
+    "threshold": -50,
+    "unit": "percent",
+    "baseline": 10
+   },
+   "history": {
+    "mean": 0,
+    "sd": 1,
+    "n": 90
+   },
+   "want": ""
+  },
+  {
+   "name": "no threshold",
+   "spec": {
+    "metric": "theme.breadth_30d",
+    "op": "lt",
+    "unit": "percent"
+   },
+   "want": ""
+  },
+  {
+   "name": "the energy basket floor",
+   "spec": {
+    "metric": "theme.basket_rel_spy_30d",
+    "op": "lt",
+    "threshold": -8,
+    "unit": "percent"
+   },
+   "history": {
+    "mean": 1,
+    "sd": 4,
+    "n": 90
+   },
+   "want": ""
+  },
+  {
+   "name": "a drawdown ceiling at 100% can hardly fail",
+   "spec": {
+    "metric": "theme.leader_drawdown_pct",
+    "op": "gte",
+    "threshold": 100,
+    "unit": "percent"
+   },
+   "want": "It breaks only when how far a member sits below its high is exactly 100%, its highest possible value, so it can hardly fail"
+  }
+ ]
+}

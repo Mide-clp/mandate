@@ -1,0 +1,12 @@
+{"status":{"error_code":0,"credit_count":1},
+ "data":[
+  {"id":101,"rank":900,"name":"[Coin A]","symbol":"CNA","slug":"coin-a","is_active":1,"platform":null},
+  {"id":102,"rank":1500,"name":"[Coin B]","symbol":"TWIN","slug":"coin-b","is_active":1,"platform":null},
+  {"id":103,"rank":2100,"name":"[Coin C]","symbol":"TWIN","slug":"coin-c","is_active":1,
+   "platform":{"id":5426,"name":"Solana","symbol":"SOL","slug":"solana","token_address":"FakeMint1111111111111111111111111111111111"}},
+  {"id":104,"rank":3000,"name":"[Coin D]","symbol":"CND","slug":"coin-d","is_active":1,
+   "platform":{"id":1027,"name":"Ethereum","symbol":"ETH","slug":"ethereum","token_address":"0xFEEDFACEFEEDFACEFEEDFACEFEEDFACEFEEDFACE"}},
+  {"id":105,"rank":3100,"name":"[Coin D] on BNB","symbol":"CND","slug":"coin-d-bnb","is_active":1,
+   "platform":{"id":1839,"name":"BNB","symbol":"BNB","slug":"bnb","token_address":"0xfeedfacefeedfacefeedfacefeedfacefeedface"}},
+  {"id":106,"rank":null,"name":"Bad Slug","symbol":"BAD","slug":"Bad Slug","is_active":1,"platform":null}
+ ]}

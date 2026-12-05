@@ -1,0 +1,7 @@
+{"status":{"timestamp":"2026-10-21T01:00:00.000Z","error_code":0,"error_message":null,"elapsed":20,"credit_count":4},
+ "data":{"101":{"id":101,"name":"[Coin A]","symbol":"CNA","is_active":1,"is_fiat":0,"quotes":[
+  {"timestamp":"2026-10-18T00:00:00.000Z","quote":{"USD":{"price":0.0045,"volume_24h":130000,"market_cap":2700000,"circulating_supply":600000000,"total_supply":1000000000,"percent_change_24h":1.0,"timestamp":"2026-10-18T00:00:00.000Z"}}},
+  {"timestamp":"2026-10-19T00:00:00.000Z","quote":{"USD":{"price":0.0044,"volume_24h":120000,"market_cap":0,"circulating_supply":0,"total_supply":1000000000,"timestamp":"2026-10-19T00:00:00.000Z"}}},
+  {"timestamp":"2026-10-19T12:00:00.000Z","quote":{"USD":{"price":0.0099,"volume_24h":1,"timestamp":"2026-10-19T12:00:00.000Z"}}},
+  {"timestamp":"2026-10-20T00:00:00.000Z","quote":{"USD":{"price":null,"timestamp":"2026-10-20T00:00:00.000Z"}}}
+ ]}}}

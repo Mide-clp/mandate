@@ -1,0 +1,90 @@
+# The improve workflow. A retro summary in Go, a proposer that names one
+# primary metric and an expected delta, a human gate, then research as a
+# code stage with read-only tools, a plan stage, an implement stage that
+# requires both prior outputs to validate (the brief with at least three
+# opened sources, the plan with a code map, tests and completion criteria),
+# a test stage, the eval gate in Go, and a PR stage the core executes.
+# Research before code is enforced by this file's depends_on and requires
+# and by the validators in enforce.go, never by a prompt.
+name: improve
+version: 1
+budget_usd: 12.0
+stages:
+  - name: retro_summary
+    type: builtin
+    builtin: retro_summary
+
+  - name: proposer
+    type: model_call
+    agent: proposer
+    depends_on: [retro_summary]
+    skip_if: "run.has_proposal"
+    budget_share: 0.05
+    tools: []
+    output:
+      required: [title, metric, expected_delta, change_kind, rationale]
+
+  - name: propose
+    type: builtin
+    builtin: propose
+    depends_on: [proposer]
+
+  - name: gate
+    type: gate
+    depends_on: [propose]
+    gate:
+      kind: approve
+      expires_hours: 168
+      payload: propose
+
+  - name: research
+    type: code
+    code_stage: research
+    depends_on: [gate]
+    budget_share: 0.25
+    tools: [fetch, search, read, glob, grep]
+    command: ["python3", "/opt/mandate/stage_agent.py", "research"]
+    output:
+      validate: brief
+      sources: true
+
+  - name: plan
+    type: code
+    code_stage: plan
+    depends_on: [research]
+    budget_share: 0.15
+    tools: [read, glob, grep]
+    command: ["python3", "/opt/mandate/stage_agent.py", "plan"]
+    output:
+      validate: plan
+
+  - name: implement
+    type: code
+    code_stage: implement
+    depends_on: [plan, research]
+    requires: [research, plan]
+    budget_share: 0.4
+    tools: [read, glob, grep, edit, write, bash]
+    command: ["python3", "/opt/mandate/stage_agent.py", "implement"]
+    output:
+      validate: patch
+
+  - name: test
+    type: code
+    code_stage: test
+    depends_on: [implement]
+    budget_share: 0.15
+    tools: [read, bash]
+    command: ["make", "test"]
+    output:
+      required: [ok]
+
+  - name: eval
+    type: builtin
+    builtin: eval
+    depends_on: [test]
+
+  - name: pr
+    type: github_pr
+    depends_on: [eval, implement, plan, research]
+    requires: [research, plan, implement]

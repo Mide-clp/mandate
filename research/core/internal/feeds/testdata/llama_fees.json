@@ -1,0 +1,8 @@
+{"total24h":1,"protocols":[
+ {"name":"Tidewell","displayName":"Tidewell","slug":"tidewell","category":"Dexs","protocolType":"protocol","chains":["Ethereum"],"total24h":40000,"total7d":185000,"total14dto7d":100000,"total30d":520000,"total60dto30d":300000},
+ {"name":"Lanternbank","displayName":"Lanternbank Lending","slug":"lanternbank","category":"Lending","protocolType":"protocol","chains":["Ethereum","Base"],"total24h":90000,"total7d":600000,"total14dto7d":200000,"total30d":1900000,"total60dto30d":900000},
+ {"name":"Slowpond","displayName":"Slowpond","slug":"slowpond","category":"Yield","protocolType":"protocol","chains":["Arbitrum"],"total24h":20000,"total7d":120000,"total14dto7d":110000,"total30d":480000,"total60dto30d":450000},
+ {"name":"Crumbfee","displayName":"Crumbfee","slug":"crumbfee","category":"Dexs","protocolType":"protocol","chains":["Solana"],"total24h":100,"total7d":900,"total14dto7d":100,"total30d":1000,"total60dto30d":10},
+ {"name":"Brandnew","displayName":"Brandnew","slug":"brandnew","category":"Dexs","protocolType":"protocol","chains":["Solana"],"total24h":10000,"total7d":90000,"total14dto7d":0,"total30d":90000,"total60dto30d":0},
+ {"name":"Ethereum","displayName":"Ethereum","slug":"ethereum","category":"Chain","protocolType":"chain","chains":["Ethereum"],"total24h":900000,"total7d":9000000,"total14dto7d":3000000,"total30d":30000000,"total60dto30d":30000000}
+]}
