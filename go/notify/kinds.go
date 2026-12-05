@@ -1,3 +1,5 @@
+// copy-lint-ignore-file: harness settings and alerts carried in the platform; no Long Tail app shows these words.
+
 // Package notify is the in-app notification store (migration 0042): one
 // row per thing worth telling the operator, read by the console's bell, its
 // Notifications page and the Watchlist's Price alerts. Notify writes or

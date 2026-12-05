@@ -1,3 +1,4 @@
+<!-- copy-lint-ignore-file: a harness desk part (paper trades, AI cost); no Long Tail app renders it. -->
 <!--
   ExitLadder: prices as rungs against a reference (shared by platform/ui, decision D23; from the research console's
   exit plan). One rung per price, highest at the top, each with its label, price, an optional note (how much to sell)

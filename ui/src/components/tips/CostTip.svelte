@@ -1,3 +1,4 @@
+<!-- copy-lint-ignore-file: a harness desk part (paper trades, AI cost); no Long Tail app renders it. -->
 <!--
   CostTip: every rendered cost figure (tooltips skill). The figure keeps the copy rules on screen (formatUsd); the tier 1
   tooltip is the audit view and prints what the ledger stores to eight fractional digits, never computing a sum. On a

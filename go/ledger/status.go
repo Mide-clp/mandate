@@ -1,3 +1,5 @@
+// copy-lint-ignore-file: harness settings and alerts carried in the platform; no Long Tail app shows these words.
+
 package ledger
 
 import (

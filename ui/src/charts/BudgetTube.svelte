@@ -16,8 +16,8 @@ Shared by platform/ui (decision D23): the marks are a prop (Meme Desk: AI slower
   } = $props();
   const u = $derived(Math.max(0, Math.min(1, used)));
   const marks = $derived((given ?? [
-    { at: 1 - deep, label: 'Deep jobs stop' },
-    { at: 1 - standard, label: 'Standard stop' },
+    { at: 1 - deep, label: 'Slows down' },
+    { at: 1 - standard, label: 'Stops' },
   ]).filter((m) => m.at < 1));
 </script>
 

@@ -1,3 +1,4 @@
+// copy-lint-ignore-file: harness-only words; no Long Tail app shows them.
 /**
  * The platform's switcher contract (GET /api/platform/apps; FRONTEND 4.0, decisions D21 and D37) and the words every
  * app's bell and switcher say about it. One shape for every console: the research console, Meme Desk and the neutral

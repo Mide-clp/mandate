@@ -9,8 +9,8 @@
 -->
 <script lang="ts">
   import type { LiveRow } from './types';
-  let { rows, ready, heading = 'Right now', source = 'read live from the app', waiting = 'Waiting for the app. No figure is shown until it answers.',
-    none = 'The app gave no figures for this yet.', wide = false }: {
+  let { rows, ready, heading = 'Right now', source = 'read live from the app', waiting = 'Waiting for the app. No number is shown until it answers.',
+    none = 'The app gave no numbers for this yet.', wide = false }: {
     rows: LiveRow[]; ready: boolean; heading?: string; source?: string; waiting?: string; none?: string; wide?: boolean;
   } = $props();
 </script>

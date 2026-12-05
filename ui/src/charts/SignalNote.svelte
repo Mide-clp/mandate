@@ -19,10 +19,10 @@ Shared by platform/ui (decision D23): reads the state from props (the motion sig
 <p class="note t-secondary" role="status" data-signal-note={signal.state} data-component="SignalNote">
   {#if signal.state === 'lost'}
     <Chip tone="warn" dot>{words.lost ?? 'Signal lost'}</Chip>
-    <span data-mask>{words.lostLine ? words.lostLine(secs) : `Signal lost ${secs} s ago. Showing the last figures that arrived; reconnecting.`}</span>
+    <span data-mask>{words.lostLine ? words.lostLine(secs) : `Signal lost ${secs} s ago. Showing the last numbers that arrived; reconnecting.`}</span>
   {:else if signal.state === 'offline'}
     <Chip>{connecting ? (words.connecting ?? 'Connecting') : (words.offline ?? 'Offline')}</Chip>
-    <span>{connecting ? (words.connectingLine ?? 'Opening the live feed.') : (words.offlineLine ?? 'Live updates are off; figures refresh when you reload.')}</span>
+    <span>{connecting ? (words.connectingLine ?? 'Opening the live feed.') : (words.offlineLine ?? 'Live updates are off; numbers refresh when you reload.')}</span>
   {:else}
     <Chip tone="live" dot>{words.live ?? 'Live'}</Chip>
     <span>{words.liveLine ?? 'New events arrive as they happen.'}</span>

@@ -1,3 +1,5 @@
+// copy-lint-ignore-file: harness settings and alerts carried in the platform; no Long Tail app shows these words.
+
 // Package knobs is the registry of every typed setting the operator can
 // change that is not a table of its own: what it is called in plain words,
 // its type, its limits, its default and who reads it. Each value lives as a

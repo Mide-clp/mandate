@@ -1,3 +1,4 @@
+<!-- copy-lint-ignore-file: a harness desk part (paper trades, AI cost); no Long Tail app renders it. -->
 <!--
   BookBar: what the book is made of (docs/design/wireframes/home.md). One 10 px bar split by each open position's
   share of the current value, in alternating ink tones separated by paper gaps, with the ticker under each segment
