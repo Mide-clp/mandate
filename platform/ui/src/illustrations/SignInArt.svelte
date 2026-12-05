@@ -1,5 +1,5 @@
 <!--
-  SignInArt: the sign-in dialog's picture, drawn in the isometric kit (shared by platform/ui, decision D23; isometric, the --illo-* palette, so night is the
+  SignInArt: the sign-in dialog's picture, drawn in the isometric kit (shared by platform/ui; isometric, the --illo-* palette, so night is the
   same drawing re-lit): a steel padlock on a small sage platform with a brass key in its keyhole. It acts out the
   dialog: at rest the key sways a little (idle); while a token is in the field the key sits pushed in (typing); a wrong
   token jiggles it (error); while the core checks it holds still (pending); on success the key turns, the shackle lifts

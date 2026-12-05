@@ -225,7 +225,7 @@ func MigrateWith(ctx context.Context, pool *pgxpool.Pool, opt Options, folders .
 	if opt.SnapshotDir != "" && anyDone {
 		path, err := Snapshot(ctx, conn.Conn(), opt.SnapshotDir, labels)
 		if err != nil {
-			return nil, fmt.Errorf("pre-migration snapshot (set HARNESS_MIGRATE_SNAPSHOT=off to skip): %w", err)
+			return nil, fmt.Errorf("pre-migration copy of the data: %w", err)
 		}
 		logf("migrate: %d pending %v; data snapshot written to %s", len(pending), labels, path)
 		keep := opt.SnapshotKeep

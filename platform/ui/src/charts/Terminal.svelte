@@ -9,7 +9,7 @@
   the seconds, and resolves cleanly (220 ms) when it returns. Every line reaches assistive tech whole, once
   (role=log); the typed copy is aria-hidden. Reduced motion: no typing, sweep, blink or glitch; the words remain.
   Props: lines (TermLine[]), live, stream ('live' | 'lost' | 'back'), lostFor (seconds), head, tail.
-Shared by platform/ui (decision D23): fill is a prop (absolute inside a stage, default off); replay types every line once a session for the key it
+Shared by platform/ui: fill is a prop (absolute inside a stage, default off); replay types every line once a session for the key it
   names (the newest review on Meme Desk's review page), each line within 240 ms, any input printing the rest whole;
   lostWord is the stale status line.
   Props also: fill, replay (draw-once key), lostWord (receives the seconds).

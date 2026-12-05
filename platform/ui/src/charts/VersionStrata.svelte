@@ -4,7 +4,7 @@
   The rows slide in from the left one after another the first time the card scrolls into view, and on hover the
   blocks in use step forward. The role names sit beside each row.
   Props: rows ({ label, earlier }[]: the role's plain name and how many earlier versions it has).
-Shared by platform/ui (decision D23): each row may carry a note (Meme Desk's rule set versions: decisions and P&L under each); it marks itself for its
+Shared by platform/ui: each row may carry a note (Meme Desk's rule set versions: decisions and P&L under each); it marks itself for its
   first-sight settle.
   Props: rows ({ label, earlier, note? }[]), max (rows shown, default 8).
 -->

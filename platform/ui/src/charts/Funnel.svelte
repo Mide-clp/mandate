@@ -3,7 +3,7 @@
   smaller than the last. Dots stream from the left; how far they get follows the counts, so if nothing passed the
   first gate every dot stops there, and a dot that passes them all lands on the end word. The stream runs only while
   live. Under reduced motion the dots stand still at the gates they reached. Each count is printed under its gate.
-  Shared by platform/ui (decision D23): any number of gates (Meme Desk's PipelineFunnel passes five: signals, screened,
+  Shared by platform/ui: any number of gates (Meme Desk's PipelineFunnel passes five: signals, screened,
   watching, open, closed), the end word is a prop, and the flow is one keyframe driven by each dot's own distance.
   Props: stages ({ label, n }[], the gates in order), live (stream the dots), endWord, dots (how many, default 8).
 -->

@@ -3,7 +3,7 @@
   hatched, outlined, dotted), never colour alone, and its name and share are printed under it. The parts grow in
   from the left one after another the first time the card scrolls into view and part slightly on hover, like
   pages fanned apart.
-  Shared by platform/ui (decision D23): marks itself for its first-sight growth; fmt prints each part's value
+  Shared by platform/ui: marks itself for its first-sight growth; fmt prints each part's value
   beside its share when given; max sets how many parts are drawn before the rest join "Other".
   Props: parts ({ label, value }[], any order), max (default 4), fmt (optional value words), otherWord, label.
 -->

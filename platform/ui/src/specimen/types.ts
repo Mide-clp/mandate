@@ -1,5 +1,5 @@
 /**
- * The subject contract of the shared 3D medallion (platform/ui, decision D23; spec 3.2). A console maps its own data
+ * The subject contract of the shared 3D medallion (platform/ui; spec 3.2). A console maps its own data
  * to it: the research console a researched asset with its claims, Meme Desk a token with its sources and signals.
  * weight is 0 to 1 (bead size); stance colours the bead (for in success, against in danger, neutral muted); label is
  * the bead's tooltip and screen reader line.

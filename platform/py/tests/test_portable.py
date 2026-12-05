@@ -8,8 +8,8 @@ from unittest import mock
 import pytest
 
 import fakes
-from harness_platform import calls, host, oneshot, portable
-from harness_platform.models import Choice
+from longtail_worker import calls, host, oneshot, portable
+from longtail_worker.models import Choice
 
 DIRECTIVE = {
     "type": "object",

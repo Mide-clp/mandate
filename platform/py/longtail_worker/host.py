@@ -29,8 +29,8 @@ What each field must offer (duck typed; only what a code path uses is read):
                   (optional: none given means the app never stops mid call)
   db              kill_switch_on(conn) (native loop); write_ledger_row_now(conn,
                   run_id, row) (the ledger sink, unless ledger_writer is
-                  given); the research job helpers deadline.fail_timed_out and
-                  evals use (refresh_job_costs, finish_bundle, emit, connect)
+                  given); the job helpers deadline.fail_timed_out uses
+                  (refresh_job_costs, finish_bundle, emit, connect)
   ledger_writer   optional callable(conn, run_id, row): where emit_row writes
                   a row inside ledger_sink (the desk: platform.record_cost)
   tools           ToolContext, dispatch(ctx, name, args), to_openai(names),
@@ -41,7 +41,7 @@ What each field must offer (duck typed; only what a code path uses is read):
                   and MAX_CLAIMS, MAX_LIST_ITEMS for its partial reports
   sandbox         ALLOWED_TOOLS, DISALLOWED_TOOLS, make_guard(run_dir),
                   sandbox_settings() (the Claude Agent SDK loop)
-  claims          drop_unknown_claims (the research eval replay)
+  claims          drop_unknown_claims
   extract_json    callable(text) -> dict or None, the SDK loop's last resort
                   parse of a session's text result
 
@@ -98,8 +98,8 @@ class Host:
     def need(self, field: str) -> Any:
         v = getattr(self, field)
         if v is None:
-            raise MissingDependency(f"harness_platform: the {self.name} passed no {field}; give it in its Host "
-                                    f"(harness_platform.host.install, or host= on the call)")
+            raise MissingDependency(f"longtail_worker: the {self.name} passed no {field}; give it in its Host "
+                                    f"(longtail_worker.host.install, or host= on the call)")
         return v
 
     def replace(self, **given: Any) -> "Host":
@@ -107,7 +107,7 @@ class Host:
 
 
 _DEFAULT: Host | None = None
-_CURRENT: contextvars.ContextVar[Host | None] = contextvars.ContextVar("harness_platform_host", default=None)
+_CURRENT: contextvars.ContextVar[Host | None] = contextvars.ContextVar("longtail_worker_host", default=None)
 
 
 def install(h: Host | None) -> Host | None:
@@ -125,8 +125,8 @@ def current() -> Host:
     """The host of this call: the one `using` set, else the installed one."""
     h = _CURRENT.get() or _DEFAULT
     if h is None:
-        raise MissingDependency("harness_platform: no Host; the app installs one at start "
-                                "(harness_platform.host.install) or passes host= on the call")
+        raise MissingDependency("longtail_worker: no Host; the app installs one at start "
+                                "(longtail_worker.host.install) or passes host= on the call")
     return h
 
 

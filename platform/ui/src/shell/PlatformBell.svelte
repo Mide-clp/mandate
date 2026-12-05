@@ -1,5 +1,5 @@
 <!--
-  PlatformBell: every app's bell (decision D37). One Notification Center serves the whole platform, so the bell is a
+  PlatformBell: every app's bell. One Notification Center serves the whole platform, so the bell is a
   link to it (/platform/notifications, or the href passed) carrying the platform-wide unread count: what needs you
   or is worth knowing in every app, never FYI. The pill shows the count (9+ past nine) in the colour of the most
   severe unread item when the console knows it (needs you danger, else warning); its accessible name and tooltip

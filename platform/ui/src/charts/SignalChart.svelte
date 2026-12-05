@@ -6,7 +6,7 @@
   fainter split. Data is never held back: the text inside is always the latest value. Reduced motion: no glitch, no
   drift, no resolve; the static split and lines stay, and the words beside them (SignalNote) say what happened.
   Props: state (live, lost, back, offline, degraded), fresh (play the sig-glitch-in), block (display block), children.
-Shared by platform/ui (decision D23): named SignalChart so it never collides with the motion signal; its keyframes are its own (sig-sig-glitch-in,
+Shared by platform/ui: named SignalChart so it never collides with the motion signal; its keyframes are its own (sig-sig-glitch-in,
   sig-sig-scan-drift, sig-resolve) so they never redefine the effects layer's.
 -->
 <script lang="ts">

@@ -2,7 +2,7 @@
   ActorBars: who wrote the log, as a ranked bar list (the score rule's form: a 2 px ink bar on a 1 px track, the
   count in mono right-aligned; monochrome, never coloured by value). Failed lines are a second, muted count.
   Props: rows ({ name, n, failed }[], already ranked), unit (caption after the count).
-Shared by platform/ui (decision D23): the failed word and the value formatter are props.
+Shared by platform/ui: the failed word and the value formatter are props.
   Props also: fmt, failWord.
 -->
 <script lang="ts">

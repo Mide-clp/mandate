@@ -3,13 +3,9 @@ package clients
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -377,144 +373,5 @@ func TestCoinGeckoTypedDecode(t *testing.T) {
 	var d struct{ A, B, C CGDec }
 	if err := json.Unmarshal([]byte(`{"A":"0.000012345678901234567890","B":12.5,"C":null}`), &d); err != nil || d.A != "0.000012345678901234567890" || d.B != "12.5" || d.C != "" {
 		t.Fatalf("CGDec = %+v %v", d, err)
-	}
-}
-
-func TestCoinGeckoOnchainReplay(t *testing.T) {
-	dir := t.TempDir()
-	pool := fakeAddr("FakePool", 4)
-	// Fixture names come from ReplayName of the request each method sends.
-	name := func(rawURL string) string {
-		req, err := http.NewRequest(http.MethodGet, rawURL, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return ReplayName(req)
-	}
-	write := func(n, body string) {
-		t.Helper()
-		if err := os.WriteFile(filepath.Join(dir, n), []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	root := CoinGeckoProRoot + "/api/v3"
-	write(name(root+"/onchain/networks/solana/pools/"+pool+"?include=dex"),
-		`{"data":{"id":"solana_`+pool+`","type":"pool","attributes":{"address":"`+pool+`","name":"EXT / SOL","reserve_in_usd":"5000","transactions":{"h24":{"buys":3,"sells":4,"buyers":2,"sellers":1}}},
-		"relationships":{"dex":{"data":{"id":"example-dex","type":"dex"}}}}}`)
-	write(name(root+"/onchain/networks/solana/pools/"+pool+"/ohlcv/day?limit=2"),
-		`{"data":{"id":"r","type":"ohlcv_request_response","attributes":{"ohlcv_list":[[1700006400,1,1,1,1,9]]}},"meta":{}}`)
-	write(name(root+"/simple/price?vs_currencies=usd&ids=example-coin"), `{"example-coin":{"usd":3}}`)
-	write(name(root+"/onchain/categories?page=1"), `{"data":[{"id":"example-category","type":"category","attributes":{"name":"Example","h24_tx_count":5}}]}`)
-
-	g := NewCoinGeckoProReplay(New(""), "", dir)
-	ctx := context.Background()
-	p, r, err := g.OnchainPool(ctx, "", pool, url.Values{"include": {"dex"}})
-	if err != nil || !r.Replay || p.Data.Attributes.Name != "EXT / SOL" || p.Data.Rel("dex").ID != "example-dex" || p.Data.Attributes.Transactions["h24"].Sellers != 1 {
-		t.Fatalf("replayed pool = %+v, %v", p, err)
-	}
-	o, _, err := g.OnchainPoolOHLCV(ctx, "", pool, "day", CGOHLCVOpts{Limit: 2})
-	if err != nil || len(o.Candles()) != 1 || o.Candles()[0].Volume != 9 {
-		t.Fatalf("replayed ohlcv = %+v, %v", o, err)
-	}
-	sp, _, err := g.SimplePrice(ctx, []string{"example-coin"}, nil, nil)
-	if err != nil || *sp["example-coin"]["usd"] != 3 {
-		t.Fatalf("replayed simple price = %v, %v", sp, err)
-	}
-	var cats CGOnchainCategories
-	if r, err := g.Get(ctx, "/onchain/categories?page=1", &cats); err != nil || !r.Replay || cats.Data[0].Attributes.H24TxCount != 5 {
-		t.Fatalf("replayed Get = %+v, %v", cats, err)
-	}
-	if _, _, err := g.OnchainDexes(ctx, "", 0); !errors.Is(err, ErrNoFixture) ||
-		!strings.Contains(err.Error(), "pro-api.coingecko.com_api_v3_onchain_networks_solana_dexes.json") {
-		t.Fatalf("missing fixture error = %v", err)
-	}
-}
-
-func TestReplayNameBody(t *testing.T) {
-	post := func(body string) (*http.Request, []byte) {
-		r, _ := http.NewRequest(http.MethodPost, "https://rpc.example.test/?api-key="+fakeCGKey, strings.NewReader(body))
-		return r, []byte(body)
-	}
-	a := `{"jsonrpc":"2.0","id":1,"method":"getBalance","params":["` + fakeAddr("FakeWallet", 1) + `"]}`
-	aReordered := "{ \"method\": \"getBalance\",\n \"params\": [\"" + fakeAddr("FakeWallet", 1) + "\"], \"id\": 1, \"jsonrpc\": \"2.0\" }"
-	b := `{"jsonrpc":"2.0","id":1,"method":"getBalance","params":["` + fakeAddr("FakeWallet", 2) + `"]}`
-	c := `{"jsonrpc":"2.0","id":1,"method":"getSlot","params":[]}`
-	na, nr, nb, nc := ReplayNameBody(post(a)), ReplayNameBody(post(aReordered)), ReplayNameBody(post(b)), ReplayNameBody(post(c))
-	if !strings.HasPrefix(na, "POST_rpc.example.test_body-") || !strings.HasSuffix(na, ".json") || len(na) != len("POST_rpc.example.test_body-")+12+len(".json") {
-		t.Fatalf("name = %q", na)
-	}
-	if strings.Contains(na, fakeCGKey) {
-		t.Fatal("key in name")
-	}
-	if na != nr {
-		t.Errorf("key order and whitespace must not change the name: %q vs %q", na, nr)
-	}
-	if na == nb || na == nc || nb == nc {
-		t.Errorf("different params or methods must differ: %q %q %q", na, nb, nc)
-	}
-	if na != ReplayNameBody(post(a)) {
-		t.Error("not deterministic")
-	}
-	// Big numbers keep their digits, so they still tell bodies apart.
-	if ReplayNameBody(post(`{"n":12345678901234567890}`)) == ReplayNameBody(post(`{"n":12345678901234567891}`)) {
-		t.Error("large numbers collapsed")
-	}
-	// Non-JSON bodies hash their raw bytes.
-	if ReplayNameBody(post("a=1")) == ReplayNameBody(post("a=2")) {
-		t.Error("raw bodies must differ")
-	}
-	r, _ := post("")
-	if ReplayNameBody(r, nil) != "POST_rpc.example.test.json" {
-		t.Errorf("empty body must keep ReplayName: %q", ReplayNameBody(r, nil))
-	}
-	get, _ := http.NewRequest(http.MethodGet, "https://rpc.example.test/x", nil)
-	if ReplayNameBody(get, []byte(a)) != ReplayName(get) {
-		t.Error("GET must keep ReplayName")
-	}
-}
-
-func TestReplayTransportHashBody(t *testing.T) {
-	dir := t.TempDir()
-	rpc := "https://rpc.example.test/"
-	bodyFor := func(method string) []byte {
-		b, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": method, "params": []any{}})
-		return b
-	}
-	for _, m := range []string{"getSlot", "getHealth"} {
-		req, _ := http.NewRequest(http.MethodPost, rpc, nil)
-		n := ReplayNameBody(req, bodyFor(m))
-		if err := os.WriteFile(filepath.Join(dir, n), []byte(fmt.Sprintf(`{"result":%q}`, m)), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	c := NewReplayClientWith(nil, &ReplayTransport{Dir: dir, HashBody: true})
-	ctx := context.Background()
-	for _, m := range []string{"getSlot", "getHealth"} {
-		var out struct{ Result string }
-		r, err := c.PostJSON(ctx, rpc, nil, map[string]any{"params": []any{}, "method": m, "id": 1, "jsonrpc": "2.0"}, &out)
-		if err != nil || out.Result != m || !r.Replay {
-			t.Fatalf("%s: %+v %v", m, out, err)
-		}
-	}
-	if _, err := c.PostJSON(ctx, rpc, nil, map[string]any{"jsonrpc": "2.0", "id": 1, "method": "getVersion"}, nil); !errors.Is(err, ErrNoFixture) || !strings.Contains(err.Error(), "_body-") {
-		t.Fatalf("miss = %v", err)
-	}
-	// With HashBody off every POST to the URL is one name, as before.
-	off := NewReplayClient(nil, dir)
-	if _, err := off.PostJSON(ctx, rpc, nil, map[string]any{"method": "getSlot"}, nil); !errors.Is(err, ErrNoFixture) || !strings.Contains(err.Error(), "POST_rpc.example.test.json") {
-		t.Fatalf("HashBody off = %v", err)
-	}
-}
-
-func TestReplayNameKeepsTokenSide(t *testing.T) {
-	name := func(q string) string {
-		req, _ := http.NewRequest("GET", "https://pro-api.coingecko.com/api/v3/onchain/networks/solana/pools/FakePool/ohlcv/day?"+q, nil)
-		return ReplayName(req)
-	}
-	if name("token=base") == name("token=quote") {
-		t.Fatal("token=base and token=quote share a fixture name")
-	}
-	if n := name("token=s3cretvalue"); strings.Contains(n, "s3cret") {
-		t.Fatalf("a token value leaked into %s", n)
 	}
 }

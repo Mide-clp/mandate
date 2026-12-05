@@ -1,4 +1,4 @@
-// The one-source guard (decision D21): platform/design is the single source of the design tokens and the shared
+// The one-source guard: platform/design is the single source of the design tokens and the shared
 // fonts. Until the research console reads platform/design (after the platform step), it keeps its own copy; this
 // fails when that copy and platform/design differ in any byte, or when a file is in one and not the other.
 //   tokens: console/app/tokens/*.tokens.json   against platform/design/tokens/*.tokens.json

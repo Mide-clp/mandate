@@ -1,5 +1,5 @@
 """P2 and P3: a team passed in, and no default core address."""
-from harness_platform import agents, prices
+from longtail_worker import agents, prices
 
 
 def test_bundle_roles_takes_an_apps_team():
@@ -27,11 +27,11 @@ def test_p1_modules_import_without_an_app():
     from pathlib import Path
     mods = ["host", "loops", "loops.finalize", "agents", "models", "prices", "calls"]
     code = "import sys; sys.path.insert(0, %r)\n" % str(Path(__file__).resolve().parents[1])
-    code += "".join(f"import harness_platform.{m}\n" for m in mods)
+    code += "".join(f"import longtail_worker.{m}\n" for m in mods)
     code += "assert not any(n.split('.')[0] in ('worker', 'research', 'app') for n in sys.modules)\n"
     r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
-    importlib.import_module("harness_platform.agents")
+    importlib.import_module("longtail_worker.agents")
 
 
 def test_partial_report_with_an_apps_own_role_report():
@@ -39,8 +39,8 @@ def test_partial_report_with_an_apps_own_role_report():
     of the research app's other shapes gets None, never an AttributeError."""
     from types import SimpleNamespace
 
-    from harness_platform import host as hostmod
-    from harness_platform.loops import finalize
+    from longtail_worker import host as hostmod
+    from longtail_worker.loops import finalize
     from tests.fakes import host
 
     class RoleReport:  # an app's own shape, other fields

@@ -46,7 +46,7 @@ export const RULES = [
   { words: 'fetch', re: /\bfetch(?:es|ed|ing)?\b/i, write: 'nothing: say what is happening' },
   { words: 'null', re: /\bnull\b/i, write: 'nothing: say what is missing and why' },
   { words: 'bucket', re: /\bbuckets?\b/i, write: 'nothing: name the group' },
-  { words: 'replay', re: /\breplay(?:s|ed|ing)?\b/i, write: 'nothing: "sample data"' },
+  { words: 'replay', re: /\breplay(?:s|ed|ing)?\b/i, write: 'nothing: every app shows live data only' },
   { words: 'instance', re: /\binstances?\b/i, write: 'nothing: name the thing' },
   // Banned in one sense only: reported to read, never failing the run.
   { words: 'followed', re: /\bfollowed\b/i, write: 'checked (when the app is doing it)', level: 'check' },

@@ -2,6 +2,15 @@ package clients
 
 import "net/http"
 
+// NewTestClient is a Client whose calls all go to rt, with no rate limit and
+// nothing saved: for tests (see clienttest).
+func NewTestClient(rt http.RoundTripper) *Client {
+	c := New("")
+	c.http = &http.Client{Transport: rt}
+	c.noLimit = true
+	return c
+}
+
 // NewTestClients points every service at one base URL with no rate limits, for tests.
 func NewTestClients(base string) *Clients {
 	h := New("")

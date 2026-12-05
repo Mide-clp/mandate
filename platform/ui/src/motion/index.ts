@@ -1,4 +1,4 @@
-/** The platform's motion modules (platform/ui, decision D23). Each one has its reduced-motion form built in. */
+/** The platform's motion modules (platform/ui). Each one has its reduced-motion form built in. */
 export { motion, reducedMotion } from './motion.svelte';
 export { runEntrance, RESEARCH_HOME, type EntranceTargets } from './entrance';
 export { armPress, pressScript, SAFETY_MS } from './press';

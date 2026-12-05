@@ -1,5 +1,5 @@
 <!--
-  SignInDialog: the one sign-in, with SignInArt (shared by platform/ui, decision D23, so signing in looks the same in
+  SignInDialog: the one sign-in, with SignInArt (shared by platform/ui, so signing in looks the same in
   every app). Anatomy (forms and dialog skills): the picture beside the words on desk and above them on hand; the kind
   label, the title, one plain sentence of why; one masked token field with a show and hide toggle and a hint of where
   the token lives; an error line in the field's own place; then Not now (neutral) and Sign in (primary).

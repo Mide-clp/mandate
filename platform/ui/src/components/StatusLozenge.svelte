@@ -1,6 +1,6 @@
 <!--
   StatusLozenge: glyph plus word plus colour, two words max, never truncated (colour skill pairing rule). Shared by
-  platform/ui (decision D23). Thirteen tones map to the closed vocabulary; neutral tones carry no tint. The word can be
+  platform/ui. Thirteen tones map to the closed vocabulary; neutral tones carry no tint. The word can be
   overridden for the variants that carry a time or an amount ("Cooldown until 14:20", "Off by $0.01").
   Stages: a stage is not a status, so a console's lifecycle stage (the research app's Idea to Closed, Meme Desk's
   Screening to Closed) renders with status "stage" (glyph plus word, no tint) or "stage-quiet" (muted), its own word

@@ -1,5 +1,5 @@
 <!--
-  Screen: the frame of a list screen (stack skill; shared by platform/ui, decision D23). The page head (the title as
+  Screen: the frame of a list screen (stack skill; shared by platform/ui). The page head (the title as
   the page h1 at text.h1 and, when mastMeta is given, one muted line under it), then the section's tab strip when tabs are passed (or a strip snippet in its place, such as a
   stage rail), then the On this page map when parts are passed, then the screen's regions, then children, and, beside
   main, the inspector aside (the docked Inspector). Desk grid minmax(0, 1fr) plus the docked pane's own width (the

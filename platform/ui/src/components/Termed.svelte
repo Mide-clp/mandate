@@ -2,7 +2,7 @@
   Termed: running text in which the first mention of each glossary term on the page becomes a <Term> (a dotted
   underline with its plain definition). Server-composed sentences pass through untouched otherwise; a later mention
   of a term the page already explained stays plain, so a page never turns into a field of underlines.
-  Shared by platform/ui (decision D23): the terms are the console's own (setGlossary); setTipSlugs narrows them.
+  Shared by platform/ui: the terms are the console's own (setGlossary); setTipSlugs narrows them.
   Props: text.
 -->
 <script lang="ts">

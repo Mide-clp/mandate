@@ -4,7 +4,7 @@
   time the card scrolls into view; on hover of the card, today's column is underlined. The first and last day are
   labelled in words.
   Props: sessions (per day, oldest first), ratings (per day, oldest first).
-Shared by platform/ui (decision D23): it marks itself for its first-sight growth; the end words and the accessible sentence are props.
+Shared by platform/ui: it marks itself for its first-sight growth; the end words and the accessible sentence are props.
   Props also: fromWord, toWord, label.
 -->
 <script lang="ts">

@@ -10,7 +10,7 @@
   an optional flag per part (`flags`: a red mark for a broken thesis, an amber one for at risk) and the read progress
   as a bar at its foot; `button` is the phone jump button alone, not sticky, for a bar that holds it (the asset page's
   summary bar), opening the same menu.
-  Shared by platform/ui (decision D23): the page passes its parts ({ anchor, label }, the ids of its headings).
+  Shared by platform/ui: the page passes its parts ({ anchor, label }, the ids of its headings).
   Props: parts, look ('strip' | 'rail' | 'button'), flags (anchor to 'danger' | 'warn').
 -->
 <script lang="ts" module>

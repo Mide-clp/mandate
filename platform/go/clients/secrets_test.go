@@ -37,37 +37,27 @@ func TestSecretValueFileThenEnvTrimmedAndReread(t *testing.T) {
 	}
 }
 
-func TestCoinGeckoGoesLiveWhenTheKeyFileIsFilled(t *testing.T) {
+func TestCoinGeckoUsesTheKeyFileOnceFilled(t *testing.T) {
 	var gotKey string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotKey = r.Header.Get("x-cg-pro-api-key")
 		w.Write([]byte(`{"live":true}`))
 	}))
 	defer srv.Close()
-	fixtures := t.TempDir()
 	keyFile := filepath.Join(t.TempDir(), "coingecko_api_key")
 	os.WriteFile(keyFile, nil, 0o600) // the operator has not pasted it yet
 	t.Setenv("EXAMPLE_CG_KEY_FILE", keyFile)
 	t.Setenv("EXAMPLE_CG_KEY", "")
 
-	g := NewCoinGeckoProFrom(New(""), SecretFunc("EXAMPLE_CG_KEY"), fixtures)
+	g := NewCoinGeckoProFrom(New(""), SecretFunc("EXAMPLE_CG_KEY"))
 	g.base = srv.URL
-	req, _ := http.NewRequest("GET", srv.URL+"/api/v3/ping", nil)
-	os.WriteFile(filepath.Join(fixtures, ReplayName(req)), []byte(`{"live":false}`), 0o600)
-
 	var out struct{ Live bool }
-	if !g.Replaying() {
-		t.Fatal("empty key file must replay")
-	}
-	if _, err := g.Get(context.Background(), "/ping", &out); err != nil || out.Live {
-		t.Fatalf("replay: live=%v err=%v", out.Live, err)
+	if _, err := g.Get(context.Background(), "/ping", &out); err != nil || !out.Live || gotKey != "" {
+		t.Fatalf("no key: live=%v key=%q err=%v", out.Live, gotKey, err)
 	}
 	os.WriteFile(keyFile, []byte("test-key-not-real\n"), 0o600)
-	if g.Replaying() {
-		t.Fatal("a filled key file must go live")
-	}
 	if _, err := g.Get(Fresh(context.Background()), "/ping", &out); err != nil || !out.Live || gotKey != "test-key-not-real" {
-		t.Fatalf("live: live=%v key=%q err=%v", out.Live, gotKey, err)
+		t.Fatalf("key: live=%v key=%q err=%v", out.Live, gotKey, err)
 	}
 }
 

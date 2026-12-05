@@ -5,7 +5,7 @@
   amount being previewed changes it slides to its new length (transform only). A small tick shows the share even when
   it is a sliver. The key under the tube says it in words, never colour alone.
   Props: used (0 to 1, today's spend over the budget), deep and standard (the shares that must be left).
-Shared by platform/ui (decision D23): the marks are a prop (Meme Desk: AI slower at 90 percent, exits only at 97, AI off at 100), as is the end word;
+Shared by platform/ui: the marks are a prop (Meme Desk: AI slower at 90 percent, exits only at 97, AI off at 100), as is the end word;
   it marks itself for its first-sight pour, prints the share used and highlights the marks already passed.
   Props also: marks ({ at, label }[], fractions of the budget), endWord, figure (the words for the amount, e.g. "2.71 of 4.00 USD").
 -->

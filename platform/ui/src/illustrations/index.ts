@@ -1,5 +1,5 @@
 /**
- * Drawn scenes and the isometric kit (platform/ui, decision D23). Every drawing is aria-hidden; a caption beside it
+ * Drawn scenes and the isometric kit (platform/ui). Every drawing is aria-hidden; a caption beside it
  * carries the meaning. Kit parts are also reachable by deep path, e.g. @platform/ui/illustrations/kit/Frame.svelte.
  * Drawing rules: two or three --illo-* ramps a drawing, one light from the top left, no <text> in the SVG, Night is
  * the same drawing re-lit (kit/palette.css, imported by Frame).

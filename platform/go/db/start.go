@@ -3,6 +3,8 @@ package db
 import (
 	"context"
 	"fmt"
+	"log"
+	"os"
 	"strings"
 	"time"
 
@@ -11,11 +13,44 @@ import (
 	"github.com/mide-clp/longtail-platform/go/datadir"
 )
 
+// DefaultWait is how long an app waits for its database at start when
+// DATABASE_WAIT does not say. Two minutes covers a bundled Postgres's first
+// start and an external one that is restarting.
+const DefaultWait = 2 * time.Minute
+
+// Wait is DATABASE_WAIT (a Go duration such as 90s or 5m) or DefaultWait.
+func Wait() time.Duration {
+	if d, err := time.ParseDuration(strings.TrimSpace(os.Getenv("DATABASE_WAIT"))); err == nil && d > 0 {
+		return d
+	}
+	return DefaultWait
+}
+
+// Start is the one start sequence for both database modes (bundled Postgres
+// in compose, or the operator's own through DATABASE_URL): wait for the
+// database (Wait()), then apply every pending migration, so an empty
+// database is ready before the app serves or collects anything.
+func Start(ctx context.Context, dsn string, opt Options, folders ...Folder) (*pgxpool.Pool, error) {
+	pool, err := ConnectWait(ctx, dsn, Wait())
+	if err != nil {
+		return nil, err
+	}
+	if _, err := MigrateWith(ctx, pool, opt, folders...); err != nil {
+		pool.Close()
+		return nil, fmt.Errorf("migrations: %w", err)
+	}
+	return pool, nil
+}
+
 // ConnectWait is ConnectTo, retried once a second for up to wait: under
-// docker compose the app often starts before Postgres accepts connections.
-// The error names only the database host, never the DSN.
+// docker compose the app often starts before Postgres accepts connections,
+// and an external database may be restarting. Every 10 s it logs that it is
+// still waiting, naming only the host. The error names only the database
+// host, never the DSN.
 func ConnectWait(ctx context.Context, dsn string, wait time.Duration) (*pgxpool.Pool, error) {
-	deadline := time.Now().Add(wait)
+	start := time.Now()
+	deadline := start.Add(wait)
+	next := start.Add(10 * time.Second)
 	for {
 		pool, err := ConnectTo(ctx, dsn)
 		if err == nil {
@@ -23,6 +58,10 @@ func ConnectWait(ctx context.Context, dsn string, wait time.Duration) (*pgxpool.
 		}
 		if time.Now().After(deadline) {
 			return nil, fmt.Errorf("database not reachable after %s: %w", wait, safeDBErr(dsn, err))
+		}
+		if time.Now().After(next) {
+			log.Printf("waiting for %s (%s so far, up to %s)", dbHost(dsn), time.Since(start).Round(time.Second), wait)
+			next = next.Add(10 * time.Second)
 		}
 		t := time.NewTimer(time.Second)
 		select {
@@ -34,12 +73,15 @@ func ConnectWait(ctx context.Context, dsn string, wait time.Duration) (*pgxpool.
 	}
 }
 
-func safeDBErr(dsn string, err error) error {
-	host := "the database"
-	if cfg, perr := pgxpool.ParseConfig(dsn); perr == nil {
-		host = cfg.ConnConfig.Host
+func dbHost(dsn string) string {
+	if cfg, err := pgxpool.ParseConfig(dsn); err == nil && cfg.ConnConfig.Host != "" {
+		return "the database at " + cfg.ConnConfig.Host
 	}
-	return fmt.Errorf("%s: %s", host, redactDSN(dsn, err.Error()))
+	return "the database"
+}
+
+func safeDBErr(dsn string, err error) error {
+	return fmt.Errorf("%s: %s", strings.TrimPrefix(dbHost(dsn), "the database at "), redactDSN(dsn, err.Error()))
 }
 
 // MigrateOnStart applies every pending migration of folders (the

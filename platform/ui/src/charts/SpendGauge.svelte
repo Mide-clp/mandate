@@ -2,7 +2,7 @@
   SpendGauge: today's AI spend against the daily budget as a half dial, and the last 14 days as small columns. The
   dial sweeps to its value and the columns grow left to right the first time the card scrolls into view. A day over
   the budget is drawn in the danger colour and named in the text, never by colour alone (the card line says it).
-  Shared by platform/ui (decision D23): it marks itself for its first-sight sweep, prints its figures beside the
+  Shared by platform/ui: it marks itself for its first-sight sweep, prints its figures beside the
   dial (fmt, "of", the budget), and can mark steps on the dial (Meme Desk's budget steps at 90, 97 and 100 percent),
   each a tick with its percent in words in the accessible sentence.
   Props: spent (today), budget (a day), days (per day, oldest first), fmt (money words), steps (fractions of the

@@ -10,8 +10,16 @@
 # Keys: put the prerequisite keys as one-value files in KEYS_DIR (default
 # ./data/keys) or as plain variables in .env. Keys the app can make (a
 # publisher key, a master key) are created there on first start, and only a
-# public address goes to the log. With no keys the app runs on its recorded
-# data and goes live when keys are added, without a restart.
+# public address goes to the log. The app only ever shows live data: with no
+# keys it starts, says which key it needs, and begins collecting as soon as
+# one is added, without a restart.
+#
+# Two database modes. Bundled (this file alone): the db service below, its
+# data in DATA_DIR/postgres. External: your own Postgres through
+# DATABASE_URL, no db container: lay compose.db-external.example.yml over
+# this file (COMPOSE_FILE in .env; see env.db.example). Either way the app
+# waits for the database, runs every migration on an empty one (go/db.Start)
+# and starts collecting at once.
 
 name: ${COMPOSE_PROJECT_NAME:-example-app}
 
@@ -41,6 +49,7 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD:-local-only}@db:5432/app
+      DATABASE_WAIT: ${DATABASE_WAIT:-2m}
       DATA_DIR: /data
       KEYS_DIR: /keys
       # read at each use: an empty file counts as absent

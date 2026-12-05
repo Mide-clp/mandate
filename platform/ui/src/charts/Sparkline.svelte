@@ -5,7 +5,7 @@
   The latest point is the accent dot. Trace draw (component-signature-motion): on the first mount for this subject in
   the session, a clip rect scales in from the left over 200 ms and the dot lands at 200 to 280 ms; any later mount,
   keyboard arrival or reduced motion renders it formed. One point renders no svg and the caption "first synthesis".
-  Shared by platform/ui (decision D23): any series, not only scores. clamp bounds the y domain (default 0 to 100,
+  Shared by platform/ui: any series, not only scores. clamp bounds the y domain (default 0 to 100,
   the score case; pass null for prices), minSpan is the narrowest domain drawn, label overrides the accessible
   sentence, width the drawn width in px.
   Props: points (oldest first), key (the subject id that owns the draw-once memory), first (caption text for one

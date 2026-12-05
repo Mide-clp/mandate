@@ -1,4 +1,0 @@
-{"provider": "anthropic", "model": "claude-sonnet-5-5", "called_at": "2026-10-09T14:02:00Z",
- "usage": {"input_tokens": 9400, "cache_read_input_tokens": 38000, "cache_creation_input_tokens": 0, "output_tokens": 1100,
-           "server_tool_use": {"web_search_requests": 2}},
- "expect": {"cost_usd": "0.05740000", "rate_tier": "standard"}}

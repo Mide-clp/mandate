@@ -1,4 +1,4 @@
-/* The app layer rules every console shares (platform/ui, decision D23; from the research console's app.css). Import
+/* The app layer rules every console shares (platform/ui; from the research console's app.css). Import
    after base.css and effects.css. The console's own app.css keeps the layer order, the token import and its Tailwind
    bridge; these rules are the parts that are the design system's, not the console's. */
 

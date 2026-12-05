@@ -1,5 +1,5 @@
 <!--
-  CommandBar (headers skill; shared by platform/ui, decision D23): Bits UI Command inside a Dialog, 560 wide at 12vh,
+  CommandBar (headers skill; shared by platform/ui): Bits UI Command inside a Dialog, 560 wide at 12vh,
   opens at 0 ms and fades out over motion.exit. The console passes its groups (Go to, On a page, Actions, in its own
   words) and, optionally, an async search that returns hits (150 ms debounce, at least 2 characters, at most 8). Items
   match when every typed word starts a word of the item's trail or keywords; a group may ask to show only once

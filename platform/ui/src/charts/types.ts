@@ -1,4 +1,4 @@
-/** Plain row shapes the shared charts read (platform/ui, decision D23); each console maps its API into them. */
+/** Plain row shapes the shared charts read (platform/ui); each console maps its API into them. */
 
 /** One wire line: server sentences and live stream rows share it. */
 export type WireRow = {

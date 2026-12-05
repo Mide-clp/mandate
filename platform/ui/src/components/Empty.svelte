@@ -6,7 +6,7 @@
   Home first-run page: micro-label, the one illustration, 464 px, centred in the content column); and lede (a detail
   panel with nothing researched yet: an eyebrow micro-label, the entity's name at h1 size, the sentence in ink; it
   holds the panel's place, so it carries data-block="lede").
-  Scene look (platform/ui, decision D23): a drawn scene (an EmptyScene, a desk scene from the isometric kit) passed
+  Scene look (platform/ui): a drawn scene (an EmptyScene, a desk scene from the isometric kit) passed
   in the scene snippet sits above the heading, full width of the block, with the heading and line as its caption naming
   what happens next and one link. The scene is aria-hidden; the caption carries the meaning. Use it for first use,
   empty but running, halted and stopped. force shows the block without a query (a halted state is not a fetch).

@@ -1,5 +1,5 @@
 // Package wallet is the platform's live execution runtime for Solana (the MW
-// brief 5; TECHNICAL 7.2, D32): the signer that alone holds a hot wallet
+// brief 5): the signer that alone holds a hot wallet
 // key, the transaction inspector that runs before every signature, the
 // transaction codec, the RPC client and the wallet readers. It is written
 // fresh, with the research trader's solana package read as a lesson only

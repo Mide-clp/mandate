@@ -1,5 +1,5 @@
 <!--
-  The stories app (platform/ui, decision D23): every shared component in every state, in Paper and Night, with motion
+  The stories app (platform/ui): every shared component in every state, in Paper and Night, with motion
   full, reduced or none, picked from the address: #story=<id>&theme=paper|night&motion=full|reduced|none. With no
   story it lists them all. Each story file is stories/<id>.story.svelte with a module export `meta` ({ title, group }).
   The story tests (tests/stories.spec.ts) open every story in both themes and in reduced motion, run axe and
@@ -61,7 +61,7 @@
         {#key current.id}<current.C />{/key}
       {:else}
         <h1 class="t-title">Platform UI</h1>
-        <p class="muted">{stories.length} stories. The shared design system both consoles import (decision D23).</p>
+        <p class="muted">{stories.length} stories. The shared design system both consoles import.</p>
         {#each groups as g (g)}
           <section class="grp">
             <h2 class="t-label">{g}</h2>

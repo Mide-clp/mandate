@@ -6,7 +6,7 @@ Shared base for the Long Tail apps (Tare, Half-Life and Mandate), taken into eac
 - `ui/`: `@platform/ui`, Svelte 5 components styled only through tokens.
 - `go/`: Go packages (`github.com/mide-clp/longtail-platform`): HTTP clients, wallet, auth, controls, loops, ledger, migrations runner, Solana memos, share cards, rates with their ranges. The fonts under `go/sharecard/themes/*/fonts` are under their own licences (SIL OFL 1.1), not Apache-2.0.
 - `migrations/`: the base migration folder. Apply `migrations.Folder` before an app's own folder; it creates `settings` (with the kill switch row), `loop_runs`, `api_calls` and `console_sessions` on an empty database.
-- `py/`: the `harness_platform` Python package for workers.
+- `py/`: the `longtail_worker` Python package for an app's AI worker (Mandate's). An app with no worker leaves `platform/py` out of its public copy.
 - `deploy/public/`: the public-hosting kit (Caddy on HTTPS with sslip.io names, fair-use limits, one override per app); `deploy/public/RUNBOOK.txt` is the one-page runbook.
 - `deploy/`: the compose pattern apps copy: all data in one bind-mounted folder (`DATA_DIR`, default `./data`), keys as files in `KEYS_DIR` or plain values in `.env`.
 
@@ -15,7 +15,20 @@ Shared base for the Long Tail apps (Tare, Half-Life and Mandate), taken into eac
 - `datadir.Dir()`, `datadir.KeysDir()`: `DATA_DIR` (default `./data`) and `KEYS_DIR` (default `$DATA_DIR/keys`).
 - `clients.SecretValue("NAME")` reads `NAME_FILE`, then `NAME`, at each use; an empty file counts as absent.
 - `hotkey.Ensure(path, log)` and `datadir.EnsureSecret(path, n, log)` create a key the app needs on first start; only the public address is logged. An existing empty file is never overwritten.
-- `db.ConnectWait` then `db.MigrateOnStart(ctx, pool, db.Options{}, migrations.Folder, appFolder)` brings an empty database up to date at start.
+- `db.Start(ctx, dsn, db.Options{}, migrations.Folder, appFolder)` waits for the database (`DATABASE_WAIT`, default 2 minutes, a line in the log every 10 seconds), then runs every pending migration, so an empty database is ready before the app serves or collects. `db.ConnectWait` and `db.MigrateOnStart` are its two halves.
+
+## Two database modes (Docker)
+
+- **Bundled** (the default): `cp .env.example .env && docker compose up`. Postgres runs in a container with its data in `DATA_DIR/postgres`.
+- **External**: your own Postgres, and no Postgres container is started. Lay `compose.db-external.yaml` over `compose.yaml` and set two lines in `.env`:
+
+  ```
+  COMPOSE_FILE=compose.yaml:compose.db-external.yaml
+  DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require
+  ```
+
+  The role must own the database (or have `CREATE` on it), and that is all an app's migrations may need: no `CREATE ROLE`. Postgres on the same machine is `HOST=host.docker.internal`.
+- The pattern is `deploy/compose.example.yml` (bundled), `deploy/compose.db-external.example.yml` (the override) and `deploy/env.db.example` (the `.env` lines for both).
 
 ## Memos on Solana (Go)
 
@@ -82,7 +95,7 @@ mux.HandleFunc("GET /r/{code}/card.png", func(w http.ResponseWriter, r *http.Req
 		http.Error(w, "The share image could not be drawn.", http.StatusInternalServerError)
 		return
 	}
-	card.AllowAddress = !rep.Sample // this card shows the wallet's short address, on purpose
+	card.AllowAddress = rep.Owner // the owner shares their own short address, on purpose
 	cards.Serve(w, r, card, sharecard.ParseSize(r.URL.Query().Get("size")))
 })
 ```

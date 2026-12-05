@@ -3,7 +3,7 @@
   largest, the count in mono at the end, the cause in words above. The bars run out from the left one after another
   the first time the card rises into view. With nothing failed, one quiet line says so.
   Props: groups ({ cause, count }[]), window (the span the counts cover, for the empty line).
-Shared by platform/ui (decision D23): it marks itself for its first-sight growth; the bars may carry a value word (fmt), a tone and whiskers for a
+Shared by platform/ui: it marks itself for its first-sight growth; the bars may carry a value word (fmt), a tone and whiskers for a
   90 percent interval (lo, hi on the same scale as count), which Meme Desk's SourceBoard uses; noneWord is the empty line.
   Props also: fmt, tone (danger, ink, success), max (how many bars), noneWord, sort (default true).
 -->

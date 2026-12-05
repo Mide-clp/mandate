@@ -9,3 +9,22 @@ services:
       MANDATE_ORIGINS: https://mandate.${PUBLIC_IP}.sslip.io
       MANDATE_SECURE_COOKIES: "1"
       MANDATE_TRUST_PROXY: "true"
+
+  # Nightly pg_dump of the app's own database (bundled or external), the newest 7 kept in DATA_DIR/backups.
+  # Copy that folder off the server (RUNBOOK, Back up).
+  backup:
+    image: postgres:16-alpine
+    entrypoint: ["/bin/sh", "/backup.sh"]
+    command: !reset []
+    environment:
+      BACKUP_DATABASE_URL: ${DATABASE_URL:-postgres://mandate:${MANDATE_PG_PASSWORD}@db:5432/mandate?sslmode=disable}
+      BACKUP_NAME: mandate
+      BACKUP_AT: ${BACKUP_AT:-03:15}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+      BACKUP_NOW: ${BACKUP_NOW:-}
+    volumes:
+      - ${DATA_DIR:-./data}/backups:/backups
+      - ./platform/deploy/public/backup.sh:/backup.sh:ro
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    restart: unless-stopped

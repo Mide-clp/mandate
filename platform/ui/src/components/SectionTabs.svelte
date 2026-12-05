@@ -1,6 +1,6 @@
 <!--
-  SectionTabs: one section's pages as an underline tab strip under the page head (BoardUI tabs; shared by platform/ui,
-  decision D23; each console passes its own pages): 14/20, a 1 px baseline, a count in a small filled badge. The
+  SectionTabs: one section's pages as an underline tab strip under the page head (BoardUI tabs; shared by platform/ui;
+  each console passes its own pages): 14/20, a 1 px baseline, a count in a small filled badge. The
   current page in ink, medium weight, with a 2 px rule under it
   that slides from the page you came from (the rule's offset is kept between pages of the same section, then eased to
   the new tab); the rest muted, each with its count where the data exists. Phone: the strip scrolls sideways inside

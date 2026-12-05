@@ -49,8 +49,14 @@
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 		-Server
 	}
+	# Visitor addresses and paths stay on this server for 7 days, in EDGE_DATA_DIR/caddy/data/logs, and go
+	# nowhere else.
 	log {
-		output stdout
+		output file /data/logs/access.log {
+			roll_interval 24h
+			roll_keep_for 168h
+			roll_local_time false
+		}
 		format json
 	}
 }

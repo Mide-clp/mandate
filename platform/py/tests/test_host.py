@@ -9,11 +9,11 @@ from unittest import mock
 import pytest
 
 import fakes
-from harness_platform import calls, host, oneshot
-from harness_platform.loops import ledger_sink, native
-from harness_platform.models import Choice, ProviderUnavailable, choose
+from longtail_worker import calls, host, oneshot
+from longtail_worker.loops import ledger_sink, native
+from longtail_worker.models import Choice, ProviderUnavailable, choose
 
-PKG = Path(__file__).resolve().parents[1] / "harness_platform"
+PKG = Path(__file__).resolve().parents[1] / "longtail_worker"
 
 
 @pytest.fixture(autouse=True)

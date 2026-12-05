@@ -21,3 +21,18 @@ func TestConnectWaitGivesUpWithoutTheSecret(t *testing.T) {
 		t.Fatalf("did not retry: %v", time.Since(start))
 	}
 }
+
+func TestWait(t *testing.T) {
+	t.Setenv("DATABASE_WAIT", "")
+	if Wait() != DefaultWait {
+		t.Fatal(Wait())
+	}
+	t.Setenv("DATABASE_WAIT", " 90s ")
+	if Wait() != 90*time.Second {
+		t.Fatal(Wait())
+	}
+	t.Setenv("DATABASE_WAIT", "soon")
+	if Wait() != DefaultWait {
+		t.Fatal(Wait())
+	}
+}

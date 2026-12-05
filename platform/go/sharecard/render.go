@@ -2,7 +2,7 @@
 // app's mark and the link, as a PNG at 1200 by 630 (posts and link previews) or 1080 by 1080 (chats and
 // stories). It runs in the app's Go server with the fonts embedded: no browser, no outside service.
 //
-// The layout is Tare's ShareCard (HANDOFF section 4); each app brings its own words, colours, faces and mark
+// The layout is Tare's ShareCard; each app brings its own words, colours, faces and mark
 // through a Card and a Theme. A card never shows a wallet address unless the card says so (AllowAddress).
 package sharecard
 

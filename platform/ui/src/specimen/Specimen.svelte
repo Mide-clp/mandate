@@ -1,5 +1,5 @@
 <!--
-  Specimen: the struck 3D medallion with its nodes in orbit (platform/ui, decision D23; from the research console's
+  Specimen: the struck 3D medallion with its nodes in orbit (platform/ui; from the research console's
   case stage). A metal medal per subject (lathe rim, procedural faces with a guilloche rosette, the symbol struck deep
   and an inscription ring, tinted by the subject's hue), and one bead per node in orbit (size by weight, ink or
   success when for, danger when against, muted when neutral).

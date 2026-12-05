@@ -76,7 +76,7 @@ NEEDS: dict[str, tuple[str, ...]] = {
     "meme_lookup": ("json",),
 }
 
-# What each service can do through this harness's own clients: the native
+# What each service can do through the platform's own clients: the native
 # tool loop (DeepSeek, and Gemini through its OpenAI compatible endpoint),
 # the Claude Agent SDK (Anthropic), the single shot (all three, JSON mode)
 # and grounded search (Gemini's google_search tool only).
@@ -108,7 +108,7 @@ CAP_STOP = "service over its own cap"
 
 
 # Task classes whose automatic fallback is off whatever the ai_fallback
-# setting says (TECHNICAL 7.5: the desk's task classes never move to another
+# setting says (the desk's task classes never move to another
 # service on their own). The operator's own list still applies to them. An
 # app names its own classes with set_auto_fallback; the research app names
 # none, so its chains are as before.

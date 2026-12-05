@@ -1,6 +1,6 @@
 <!--
   KillSwitch: the platform's stop control and its two-step dialog (headers skill, forms skill rung K; shared by
-  platform/ui, decision D23). Step one, the control, sends nothing: it opens the STOP EVERYTHING dialog with the copy
+  platform/ui). Step one, the control, sends nothing: it opens the STOP EVERYTHING dialog with the copy
   the console passes (naming what is running and the spend so far). Step two, the dialog's confirm, is the only thing
   that calls onstop. Resume is the same place and the only thing that calls onresume. Both dialogs open at 0 ms with
   the back-out focused; the control never scales on press and there is no toast. Unknown state: unavailable with the

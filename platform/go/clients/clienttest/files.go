@@ -1,4 +1,7 @@
-package clients
+// Package clienttest answers the platform clients' HTTP calls from files a
+// test writes in its own temporary folder, so a test can drive a client
+// without the network. It is for tests only: nothing an app runs imports it.
+package clienttest
 
 import (
 	"bytes"
@@ -15,51 +18,42 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-	"time"
+
+	"github.com/mide-clp/longtail-platform/go/clients"
 )
 
-// ReplayHeader is set to "1" on every response a ReplayTransport writes,
-// found or not, so a caller can tell a fixture from a live reply.
-const ReplayHeader = "X-Longtail-Replay"
+// Header is set to "1" on every response a Files writes, found or not.
+const Header = "X-Longtail-Test-File"
 
-// ReplayNameHeader carries the fixture file name a replayed request mapped
-// to (on hits and misses alike), so a missing fixture names the file to record.
-const ReplayNameHeader = "X-Longtail-Replay-Name"
+// NameHeader carries the file name a request mapped to (on hits and misses
+// alike), so a test that fails names the file it needs.
+const NameHeader = "X-Longtail-Test-File-Name"
 
-// ErrNoFixture is returned (wrapped, with the file name) when a replayed
-// request has no fixture file.
-var ErrNoFixture = errors.New("replay: no fixture")
-
-// ReplayTransport is an http.RoundTripper that answers every request from a
-// fixtures directory instead of the network. A request is mapped to a file
-// with ReplayName; a file that exists is returned as a 200 with its body, a
-// file that is absent as a 404 whose body is a small JSON error. Both carry
-// ReplayHeader: 1 and ReplayNameHeader. Client.Do turns the 404 into an
-// error wrapping ErrNoFixture.
-//
-// Fixtures are for development and tests: record them from a test or
-// synthetic account, never from production data, and keep vendor bodies out
-// of the repository unless they are synthetic.
-type ReplayTransport struct {
+// Files is an http.RoundTripper for tests: it answers every request from
+// files in Dir that the test wrote itself, and never touches the network. A
+// request is mapped to a file with Name; a file that exists is a 200 with its
+// body, an absent one a 404 whose small JSON body names the file. No app
+// imports this package: the running apps only ever call the services live.
+type Files struct {
 	Dir string
 	// HashBody makes non-GET requests (POST, PUT, ...) with a body answer
-	// from ReplayNameBody instead of ReplayName, so JSON-RPC calls that
-	// share one URL map to one fixture per method and params. Off by
-	// default, which keeps every existing fixture name.
+	// from NameBody instead of Name, so JSON-RPC calls that
+	// share one URL map to one file per method and params. Off by
+	// default, which keeps every existing file name.
 	HashBody bool
 }
 
-// replayMaxName bounds a fixture name; longer names keep a readable prefix
+// maxName bounds a file name; longer names keep a readable prefix
 // and end in a hash of the full name.
-const replayMaxName = 180
+const maxName = 180
 
-// ReplayName is the fixture file name for req, without the directory.
+// Name is the file file name for req, without the directory.
 //
-// The scheme, so apps can record fixtures under the same names:
+// The scheme:
 //
 //  1. Start from the host (lower case, port kept) and the URL path.
 //  2. Append the query with credential parameters removed, except token=base
-//     and token=quote, which are not secrets (IsCredentialParam:
+//     and token=quote, which are not secrets (clients.IsCredentialParam:
 //     api-key, key, token and the like) and the rest sorted by name, then by
 //     value, as url.Values.Encode writes it.
 //  3. Prefix the method and an underscore for anything but GET
@@ -72,9 +66,9 @@ const replayMaxName = 180
 //
 // For example GET https://pro-api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=a,b
 // maps to "pro-api.coingecko.com_api_v3_coins_markets_ids_a_2Cb_vs_currency_usd.json".
-// Request bodies are not part of the name; see ReplayNameBody and
-// ReplayTransport.HashBody for that.
-func ReplayName(req *http.Request) string {
+// Request bodies are not part of the name; see NameBody and
+// Files.HashBody for that.
+func Name(req *http.Request) string {
 	u := req.URL
 	var b strings.Builder
 	if req.Method != "" && req.Method != http.MethodGet {
@@ -87,14 +81,14 @@ func ReplayName(req *http.Request) string {
 	}
 	b.WriteString(strings.ToLower(host))
 	b.WriteString(u.EscapedPath())
-	if q := replayQuery(u.RawQuery); q != "" {
+	if q := query(u.RawQuery); q != "" {
 		b.WriteByte('_')
 		b.WriteString(q)
 	}
-	name := sanitizeReplay(b.String())
-	if len(name) > replayMaxName {
+	name := sanitize(b.String())
+	if len(name) > maxName {
 		sum := sha256.Sum256([]byte(name))
-		name = name[:replayMaxName-17] + "-" + hex.EncodeToString(sum[:])[:16]
+		name = name[:maxName-17] + "-" + hex.EncodeToString(sum[:])[:16]
 	}
 	if name == "" {
 		name = "root"
@@ -102,11 +96,11 @@ func ReplayName(req *http.Request) string {
 	return name + ".json"
 }
 
-// ReplayNameBody is ReplayName with a short hash of body added, for non-GET
-// requests (the opt-in ReplayTransport.HashBody). For GET and HEAD requests,
-// and for an empty body, it is exactly ReplayName(req).
+// NameBody is Name with a short hash of body added, for non-GET
+// requests (the opt-in Files.HashBody). For GET and HEAD requests,
+// and for an empty body, it is exactly Name(req).
 //
-// The hash, so apps can record fixtures under the same names:
+// The hash:
 //
 //  1. If body is valid JSON it is canonicalised first: decoded with numbers
 //     kept as written (json.Decoder.UseNumber) and encoded again with
@@ -118,11 +112,10 @@ func ReplayName(req *http.Request) string {
 //
 // For example a JSON-RPC POST to https://rpc.example.test/ maps to
 // "POST_rpc.example.test_body-<12 hex>.json", one name per method and params.
-// The hash does not depend on time, map order or the process, so a fixture
-// recorded once replays forever. Note a JSON-RPC "id" is part of the body:
-// callers that number requests should send a fixed id when replaying.
-func ReplayNameBody(req *http.Request, body []byte) string {
-	name := ReplayName(req)
+// The hash does not depend on time, map order or the process. A JSON-RPC
+// "id" is part of the body, so a test should send a fixed id.
+func NameBody(req *http.Request, body []byte) string {
+	name := Name(req)
 	if req.Method == "" || req.Method == http.MethodGet || req.Method == http.MethodHead || len(body) == 0 {
 		return name
 	}
@@ -149,14 +142,14 @@ func canonicalBody(body []byte) []byte {
 	return out
 }
 
-// replayQuery is the query without credentials, sorted by name then value.
-func replayQuery(raw string) string {
+// query is the query without credentials, sorted by name then value.
+func query(raw string) string {
 	if raw == "" {
 		return ""
 	}
 	vals, _ := url.ParseQuery(raw)
 	for k := range vals {
-		if IsCredentialParam(k) && !replayKeepsParam(k, vals[k]) {
+		if clients.IsCredentialParam(k) && !keepsParam(k, vals[k]) {
 			delete(vals, k)
 			continue
 		}
@@ -165,11 +158,11 @@ func replayQuery(raw string) string {
 	return vals.Encode()
 }
 
-// replayKeepsParam keeps a parameter whose name is on the credential list
+// keepsParam keeps a parameter whose name is on the credential list
 // but whose value cannot be a secret: CoinGecko's onchain OHLCV and trades
 // take token=base or token=quote, and without it the two calls would share
-// one fixture. Any other value stays out of the name.
-func replayKeepsParam(name string, values []string) bool {
+// one file. Any other value stays out of the name.
+func keepsParam(name string, values []string) bool {
 	if !strings.EqualFold(name, "token") || len(values) != 1 {
 		return false
 	}
@@ -177,7 +170,7 @@ func replayKeepsParam(name string, values []string) bool {
 	return v == "base" || v == "quote"
 }
 
-func sanitizeReplay(s string) string {
+func sanitize(s string) string {
 	var b strings.Builder
 	under := false
 	for _, r := range s {
@@ -196,14 +189,14 @@ func sanitizeReplay(s string) string {
 }
 
 // RoundTrip answers req from Dir. It never touches the network.
-func (t *ReplayTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+func (t *Files) RoundTrip(req *http.Request) (*http.Response, error) {
 	var reqBody []byte
 	if req.Body != nil {
 		if t.HashBody {
 			b, err := io.ReadAll(req.Body)
 			if err != nil {
 				req.Body.Close()
-				return nil, fmt.Errorf("replay: read request body: %w", err)
+				return nil, fmt.Errorf("clienttest: read request body: %w", err)
 			}
 			reqBody = b
 		}
@@ -212,22 +205,22 @@ func (t *ReplayTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	if err := req.Context().Err(); err != nil {
 		return nil, err
 	}
-	name := ReplayName(req)
+	name := Name(req)
 	if t.HashBody {
-		name = ReplayNameBody(req, reqBody)
+		name = NameBody(req, reqBody)
 	}
 	h := http.Header{}
-	h.Set(ReplayHeader, "1")
-	h.Set(ReplayNameHeader, name)
+	h.Set(Header, "1")
+	h.Set(NameHeader, name)
 	h.Set("Content-Type", "application/json")
 	body, err := os.ReadFile(filepath.Join(t.Dir, name))
 	status := http.StatusOK
 	if err != nil {
 		if !errors.Is(err, fs.ErrNotExist) {
-			return nil, fmt.Errorf("replay %s: %w", name, err)
+			return nil, fmt.Errorf("clienttest %s: %w", name, err)
 		}
 		status = http.StatusNotFound
-		body = []byte(fmt.Sprintf(`{"error":"no fixture","fixture":%q}`, name))
+		body = []byte(fmt.Sprintf(`{"error":"no file","file":%q}`, name))
 	}
 	return &http.Response{
 		Status:        fmt.Sprintf("%d %s", status, http.StatusText(status)),
@@ -242,22 +235,11 @@ func (t *ReplayTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	}, nil
 }
 
-// NewReplayClient is a Client that answers every request from dir with a
-// ReplayTransport (names from ReplayName): no host limiter (no vendor is
-// called), no snapshot directory (a fixture is not evidence), its own memo,
-// and the User-Agent override of base when given (base may be nil).
-func NewReplayClient(base *Client, dir string) *Client {
-	return NewReplayClientWith(base, &ReplayTransport{Dir: dir})
-}
+// Client is a platform HTTP client whose every call is answered by t, with no
+// rate limit and nothing saved.
+func Client(t *Files) *clients.Client { return clients.NewTestClient(t) }
 
-// NewReplayClientWith is NewReplayClient with a ReplayTransport the caller
-// configured, for example with HashBody set for JSON-RPC fixtures.
-func NewReplayClientWith(base *Client, rt *ReplayTransport) *Client {
-	c := New("")
-	c.http = &http.Client{Transport: rt, Timeout: 15 * time.Second}
-	c.noLimit = true
-	if base != nil {
-		c.UserAgent = base.UserAgent
-	}
-	return c
+// CoinGecko is the CoinGecko Pro client (no key) answered from dir.
+func CoinGecko(dir string) *clients.CoinGecko {
+	return clients.NewCoinGeckoPro(Client(&Files{Dir: dir}), "")
 }

@@ -1,5 +1,5 @@
 """The platform package's own tests: no app is imported, every dependency
-is a fake Host (harness_platform/host.py)."""
+is a fake Host (longtail_worker/host.py)."""
 import sys
 from pathlib import Path
 
@@ -11,7 +11,7 @@ import pytest  # noqa: E402
 @pytest.fixture(autouse=True)
 def embedded_prices():
     """Price with the table beside the package, never the core's."""
-    from harness_platform import prices
+    from longtail_worker import prices
     old = prices._table
     prices.set_table(prices.embedded())
     yield
