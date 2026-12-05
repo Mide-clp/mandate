@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mide-clp/longtail-platform/go/db"
@@ -60,6 +61,9 @@ func (f *fakeEngine) SetStage(_ context.Context, stage string, paused bool) erro
 	return nil
 }
 func (f *fakeEngine) Money(context.Context) (float64, float64, error) { return 0.25, 5, nil }
+func (f *fakeEngine) Queue(context.Context) ([]Job, error) {
+	return []Job{{Job: "Deep dive", Coin: "JUP", AskedAt: time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC), StateWords: "Waiting"}}, nil
+}
 
 func TestAdmin(t *testing.T) {
 	pool := testPool(t)
@@ -146,6 +150,17 @@ func TestAdmin(t *testing.T) {
 	req.Header.Set("Origin", "https://elsewhere.test")
 	if resp, _ := http.DefaultClient.Do(req); resp.StatusCode != 403 {
 		t.Fatalf("foreign origin %d", resp.StatusCode)
+	}
+	if _, err := pool.Exec(ctx, `insert into mandate.analyst_note (mint, symbol, status, created_at) values ('Tok1111111111111111111111111111111111111111', 'AAA', 'failed', now()),
+		('Tok1111111111111111111111111111111111111111', 'AAA', 'failed', now() - interval '1 minute'), ('Tok2222222222222222222222222222222222222222', '', 'writing', now() - interval '1 hour')`); err != nil {
+		t.Fatal(err)
+	}
+	q := s.Queue(ctx)
+	if len(q) != 3 || q[0].Coin != "AAA" || !q[0].Retry || q[1].Coin != "Tok2…2222" || q[1].StateWords != "Being written" || q[2].Job != "Deep dive" {
+		t.Fatalf("queue %+v", q)
+	}
+	if c, body := do("GET", "/api/admin/queue", "admin", ""); c != 200 || !strings.HasPrefix(body, `[{"job":"Note","coin":"AAA"`) {
+		t.Fatalf("queue route %d %s", c, body)
 	}
 	if c, body := do("GET", "/api/admin/costs", "admin", ""); c != 200 || body != `[{"label":"Notes","usd":1.5,"cap_usd":5},{"label":"Deep dives and questions","usd":0.25,"cap_usd":5}]` {
 		t.Fatalf("costs %d %s", c, body)

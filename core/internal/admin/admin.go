@@ -4,6 +4,7 @@
 //	GET /api/admin/controls         every part: {part, label, help, on, by, at}
 //	PUT /api/admin/controls/{part}  {on: true|false}
 //	GET /api/admin/costs            [{label, usd, cap_usd}]
+//	GET /api/admin/queue            [{job, coin, asked_at, state_words, retry}]
 //	GET /api/admin/holdings-rules   {rules, saved, by, at}
 //	PUT /api/admin/holdings-rules   {min_value, min_trades_24h, min_pool_usd, max_coins}
 //
@@ -18,6 +19,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"sort"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -73,6 +75,61 @@ type Engine interface {
 	SetStage(ctx context.Context, stage string, paused bool) error
 	// Money is what the engine spent on AI today and its day's limit.
 	Money(ctx context.Context) (spent, limit float64, err error)
+	// Queue is the engine's work that is running or waiting.
+	Queue(ctx context.Context) ([]Job, error)
+}
+
+// Job is one piece of work that is running, waiting, or was turned away
+// today.
+type Job struct {
+	Job        string    `json:"job"`  // "Note", "Deep dive", "Question"
+	Coin       string    `json:"coin"` // its ticker, else its short address
+	AskedAt    time.Time `json:"asked_at"`
+	StateWords string    `json:"state_words"`
+	// Retry: Mandate tries it again by itself; nothing needs pressing.
+	Retry bool `json:"retry"`
+}
+
+// Queue is the work in hand: notes being written and those turned away
+// today (they are tried again once the AI provider takes calls), then the
+// research engine's running and waiting work. Newest first.
+func (s *Service) Queue(ctx context.Context) []Job {
+	out := []Job{}
+	rows, err := s.Pool.Query(ctx, `select distinct on (mint) symbol, mint, status, created_at from mandate.analyst_note
+		where status = 'writing' or (status = 'failed' and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc')
+		order by mint, created_at desc`)
+	if err == nil {
+		for rows.Next() {
+			var sym, mint, status string
+			var at time.Time
+			if rows.Scan(&sym, &mint, &status, &at) != nil {
+				continue
+			}
+			j := Job{Job: "Note", Coin: sym, AskedAt: at, StateWords: "Being written"}
+			if j.Coin == "" {
+				j.Coin = short(mint)
+			}
+			if status == "failed" {
+				j.StateWords, j.Retry = "Not written yet. Mandate tries again by itself.", true
+			}
+			out = append(out, j)
+		}
+		rows.Close()
+	}
+	if s.Engine != nil {
+		if jobs, err := s.Engine.Queue(ctx); err == nil {
+			out = append(out, jobs...)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].AskedAt.After(out[j].AskedAt) })
+	return out
+}
+
+func short(a string) string {
+	if len(a) <= 9 {
+		return a
+	}
+	return a[:4] + "…" + a[len(a)-4:]
 }
 
 // Cost is one line of today's AI spending.
@@ -297,6 +354,9 @@ func (s *Service) Handler() http.Handler {
 		default:
 			write(w, http.StatusOK, map[string]any{"parts": s.Controls(r.Context())})
 		}
+	})
+	mux.HandleFunc("GET /api/admin/queue", func(w http.ResponseWriter, r *http.Request) {
+		write(w, http.StatusOK, s.Queue(r.Context()))
 	})
 	mux.HandleFunc("GET /api/admin/holdings-rules", func(w http.ResponseWriter, r *http.Request) {
 		write(w, http.StatusOK, s.rulesView(r.Context()))

@@ -10,8 +10,11 @@ import (
 	"path"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/mide-clp/longtail-platform/go/clients"
+
+	"github.com/mide-clp/mandate/internal/admin"
 )
 
 // The door's sentences.
@@ -400,3 +403,43 @@ func (s *Seam) Money(ctx context.Context) (spent, limit float64, err error) {
 	limit, _ = got.Budget.Float64()
 	return spent, limit, nil
 }
+
+// Queue is the engine's work that is running or waiting, in Mandate's words.
+func (s *Seam) Queue(ctx context.Context) ([]admin.Job, error) {
+	if s == nil {
+		return nil, ErrOff
+	}
+	type job struct {
+		Kind      string    `json:"kind"`
+		Subject   string    `json:"subject"`
+		CreatedAt time.Time `json:"created_at"`
+	}
+	var got struct {
+		Running []job `json:"running"`
+		Next    []job `json:"next"`
+		Waiting []job `json:"waiting"`
+	}
+	if err := s.call(ctx, readTimeout, http.MethodGet, "/api/queue", nil, &got, http.StatusOK); err != nil {
+		return nil, err
+	}
+	var out []admin.Job
+	add := func(js []job, words string) {
+		for _, j := range js {
+			name, ok := map[string]string{"research": "Deep dive", "ask": "Question", "asset_ask": "Question"}[j.Kind]
+			if !ok {
+				continue // the engine's own upkeep is not shown
+			}
+			coin := j.Subject
+			if len(coin) > 12 {
+				coin = Short(coin)
+			}
+			out = append(out, admin.Job{Job: name, Coin: coin, AskedAt: j.CreatedAt.UTC(), StateWords: words, Retry: words == waitingWords})
+		}
+	}
+	add(got.Running, "Running")
+	add(got.Next, "Next in line")
+	add(got.Waiting, waitingWords)
+	return out, nil
+}
+
+const waitingWords = "Waiting. Mandate starts it by itself when it can."
