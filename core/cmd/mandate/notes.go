@@ -328,7 +328,15 @@ func runAnalyst(ctx context.Context, pool *pgxpool.Pool, st *store.Store) {
 		gated.ServeHTTP(w, r)
 	}))
 	top.Handle("/api/notes/", svc.Handler())
-	top.Handle("/api/watchset", watchset.Handler(pool, batchStart(), batchHour()))
+	// the container's healthcheck: the service answers and reaches its database
+	top.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
+		if err := pool.Ping(r.Context()); err != nil {
+			http.Error(w, `{"ok":false}`, http.StatusServiceUnavailable)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	})
 	addr := env("ADDR", ":8803")
 	hs := &http.Server{Addr: addr, Handler: top, ReadHeaderTimeout: 10 * time.Second}
 	go func() {
@@ -344,8 +352,9 @@ func runAnalyst(ctx context.Context, pool *pgxpool.Pool, st *store.Store) {
 }
 
 // useNotes adds the notes to the full core: the read routes (public,
-// outside sign-in), the watch set's list (GET /api/watchset, public), the
-// worker's routes and the loops. With no keys the loops say why once and
+// outside sign-in), the worker's routes and the loops. The fixed list of
+// coins the daily notes are written on is never served: a person sees
+// only the notes and their results. With no keys the loops say why once and
 // wait; the watch set is frozen only from live answers.
 func useNotes(ctx context.Context, srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 	svc, cgc := notesService(st, pool)
@@ -354,7 +363,6 @@ func useNotes(ctx context.Context, srv *api.Server, st *store.Store, pool *pgxpo
 		srv.AddInternal(th.Internal)
 	}
 	srv.NotesHandler = svc.Handler()
-	srv.WatchsetHandler = watchset.Handler(pool, batchStart(), batchHour())
 	// MANDATE_CORE_NOTES=off: the pages only; the batches and fingerprints
 	// run in the analyst service (compose profile analyst) instead.
 	if strings.EqualFold(env("CORE_NOTES", "on"), "off") {

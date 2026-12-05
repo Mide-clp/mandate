@@ -123,9 +123,6 @@ type Server struct {
 	// Sales serves the prepared sale, POST /api/sales (internal/sale),
 	// public with its own fair use; nil serves none.
 	Sales http.Handler
-	// WatchsetHandler serves GET /api/watchset (internal/watchset), the
-	// public list notes are written on; nil serves none.
-	WatchsetHandler http.Handler
 	// PublicRecord serves the Record of Mandate's own notes, GET
 	// /api/record and /api/record/responses/{hash} (internal/callrecord),
 	// public and read-only; nil serves none. A team's track record keeps
@@ -394,9 +391,6 @@ func (s *Server) Handler() http.Handler {
 		top.Handle("/api/coin/", s.Desk)
 		top.Handle("/api/changed", s.Desk)
 		top.Handle("/api/search", s.Desk)
-	}
-	if s.WatchsetHandler != nil {
-		top.Handle("/api/watchset", s.WatchsetHandler)
 	}
 	if s.Wallets != nil {
 		top.Handle("/api/wallets/", s.Wallets)

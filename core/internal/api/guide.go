@@ -16,10 +16,11 @@ type GuideFacts struct {
 	// DailyCheckHour is the UTC hour from which the daily check of every
 	// note's conditions runs.
 	DailyCheckHour int `json:"daily_check_hour"`
-	// BatchHour is the UTC hour each watch-set batch starts; BatchDays its
-	// days (2026-12-05, ...).
-	BatchHour int      `json:"batch_hour"`
-	BatchDays []string `json:"batch_days"`
+	// BatchHour is the UTC hour each daily batch starts; BatchDays its
+	// days (2026-12-05, ...). Never sent: a person is not shown which coins
+	// Mandate writes its own notes on, or when.
+	BatchHour int      `json:"-"`
+	BatchDays []string `json:"-"`
 	// NotesCGPerDay is the notes' own CoinGecko calls a day, never sent:
 	// a person is not shown how the limits work.
 	NotesCGPerDay int `json:"-"`
