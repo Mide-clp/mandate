@@ -164,6 +164,9 @@ func TestHoldings(t *testing.T) {
 		b, _ := json.Marshal(p.Judged)
 		t.Fatalf("judged rows %s", b)
 	}
+	if p.Judged[0].BrokenID == nil || p.Judged[1].BrokenID != nil {
+		t.Fatalf("the broken condition's id: %v %v", p.Judged[0].BrokenID, p.Judged[1].BrokenID)
+	}
 	if p.Sentence != "A warning sign went off on TF, one of this wallet's 3 judged holdings." ||
 		p.Sub != "Share held by the 10 largest holders stays at or below 40%. TE is close to a limit. 1 more has no note yet. SOL and stablecoins are listed, not judged." {
 		t.Fatalf("headline %q / %q", p.Sentence, p.Sub)

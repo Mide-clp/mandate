@@ -157,6 +157,7 @@ func main() {
 	useCoins(srv, st, pool, dir)         // the coin door: GET /api/coins/{q}, public, never starts a note
 	useRecord(srv, st, pool, dir)        // the Record: GET /api/record, public, Mandate's own notes and their 7-day results
 	useWallets(srv, st, pool, dir)       // Holdings: GET /api/wallets/{address}, public, never starts a note
+	useSales(srv, pool)                  // the prepared sale: POST /api/sales, public; never signs or sends
 	useActivity(srv, pool)               // Activity: GET /api/activity, public; How it works' facts: GET /api/guide
 
 	loadDemo := demo == "on" || (demo == "auto" && replaying())

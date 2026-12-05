@@ -90,6 +90,9 @@ type Row struct {
 	// checked today".
 	Tally string `json:"tally"`
 	Note  *Note  `json:"note"`
+	// BrokenID is the first broken condition's id, for its page and the
+	// prepared sale (/coin/{mint}/broken/{id}); nil when none is broken.
+	BrokenID *int64 `json:"broken_condition_id"`
 }
 
 // Change is one thing that changed since the last visit.
@@ -244,6 +247,19 @@ func (s *Service) Build(ctx context.Context, address string, owner bool, since *
 			row.State, row.Name = RowReady, n.Token.Name
 			row.Note = &Note{ID: out.ID, Call: out.Call, WrittenAt: out.WrittenAt, Conditions: out.Conditions}
 			row.Worst, row.Tally = Worst(out.Conditions), Tally(out.Conditions)
+			if row.Worst == notes.Broken {
+				views, err := s.Notes.DB.Conditions(ctx, n.ID)
+				if err != nil {
+					return p, err
+				}
+				for _, v := range views {
+					if v.State == notes.Broken {
+						id := v.ID
+						row.BrokenID = &id
+						break
+					}
+				}
+			}
 			for _, c := range out.Conditions {
 				if c.LastRead.At != nil && (p.CheckedAt == nil || c.LastRead.At.After(*p.CheckedAt)) {
 					t := *c.LastRead.At

@@ -107,6 +107,9 @@ type Server struct {
 	// Wallets serves Holdings, GET /api/wallets/{address}
 	// (internal/holdings), public and read-only; nil serves none.
 	Wallets http.Handler
+	// Sales serves the prepared sale, POST /api/sales (internal/sale),
+	// public with its own fair use; nil serves none.
+	Sales http.Handler
 	// HasSampleWallet says Holdings has a demo wallet (GET /api/wallets/sample).
 	HasSampleWallet func() bool
 	// WatchsetHandler serves GET /api/watchset (internal/watchset), the
@@ -406,6 +409,10 @@ func (s *Server) Handler() http.Handler {
 	}
 	if s.Wallets != nil {
 		top.Handle("/api/wallets/", s.Wallets)
+	}
+	if s.Sales != nil {
+		top.Handle("/api/sales", s.Sales)
+		top.Handle("/api/sales/", s.Sales)
 	}
 	if s.Activity != nil {
 		top.HandleFunc("/api/activity", s.getPublicActivity)
