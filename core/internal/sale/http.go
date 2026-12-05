@@ -112,7 +112,7 @@ func (s *Service) Handler(signed func(*http.Request) string, limits *fairuse.Lim
 			problem(w, http.StatusBadRequest, "bad_coin", "That is not a coin's address.")
 			return
 		}
-		if req.Wallet != "" && req.Wallet != "sample" {
+		if req.Wallet != "" {
 			if _, err := wallet.ParsePublicKey(req.Wallet); err != nil {
 				problem(w, http.StatusBadRequest, "bad_wallet", "That is not a Solana wallet address.")
 				return
@@ -125,7 +125,7 @@ func (s *Service) Handler(signed func(*http.Request) string, limits *fairuse.Lim
 		owner := me != "" && req.Wallet == me
 		if limits != nil && req.Wallet != "" {
 			if err := limits.Take(r.Context(), visitor(r), "sale"); err != nil {
-				writeJSON(w, http.StatusOK, Sale{State: StateLimit, Mint: req.Mint, Sample: !owner,
+				writeJSON(w, http.StatusOK, Sale{State: StateLimit, Mint: req.Mint, ReadOnly: !owner,
 					Sentence: "Mandate has prepared as many sales from here as it allows for now.",
 					Sub:      "Nothing was prepared. Try again in a few minutes."})
 				return

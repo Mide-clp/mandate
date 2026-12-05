@@ -20,23 +20,56 @@ import (
 	pmig "github.com/mide-clp/longtail-platform/migrations"
 
 	"github.com/mide-clp/mandate/internal/cg"
+	"github.com/mide-clp/mandate/internal/check"
 	"github.com/mide-clp/mandate/internal/checkup"
 	"github.com/mide-clp/mandate/internal/store"
-	"github.com/mide-clp/mandate/internal/story"
 	"github.com/mide-clp/mandate/internal/vault"
 )
 
 // deadRPC is a Solana that never answers.
-type deadRPC struct{}
+// walletRPC answers as Solana would for one plain wallet holding SOL and
+// USDC; every other address gets "connection refused". No network.
+type walletRPC struct{ wallet string }
 
-func (deadRPC) Call(context.Context, string, any, any) error { return errors.New("connection refused") }
+func (f walletRPC) Call(_ context.Context, method string, params any, out any) error {
+	ps, _ := params.([]any)
+	first, _ := ps[0].(string)
+	if first != f.wallet {
+		return errors.New("connection refused")
+	}
+	var res any
+	switch method {
+	case "getAccountInfo":
+		res = map[string]any{"context": map[string]any{"slot": 100}, "value": nil}
+	case "getBalance":
+		res = map[string]any{"context": map[string]any{"slot": 100}, "value": 2_500_000_000}
+	case "getSignaturesForAddress":
+		res = []any{}
+	case "getTokenAccountsByOwner":
+		vals := []any{}
+		if prog, _ := ps[1].(map[string]any); prog["programId"] == wallet.TokenProgram.String() {
+			vals = append(vals, map[string]any{"pubkey": synthAddress("usdc account"), "account": map[string]any{"data": map[string]any{
+				"parsed": map[string]any{"info": map[string]any{"mint": check.DefaultStables[0], "owner": first,
+					"tokenAmount": map[string]any{"amount": "12000000000", "decimals": 6}}}}}})
+		}
+		res = map[string]any{"context": map[string]any{"slot": 100}, "value": vals}
+	default:
+		return errors.New("no answer for " + method)
+	}
+	b, err := json.Marshal(res)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal(b, out)
+}
 
 type checkupFixture struct {
 	t   *testing.T
 	s   *store.Store
 	srv *Server
 	h   http.Handler
-	sm  *checkup.Sample
+	// wallet is the one address the fake Solana answers for.
+	wallet string
 }
 
 func checkupSetup(t *testing.T) *checkupFixture {
@@ -55,20 +88,13 @@ func checkupSetup(t *testing.T) *checkupFixture {
 		t.Fatal(err)
 	}
 	s := store.New(pool)
-	st, err := story.Load("../../../fixtures/sample/story.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	sm, err := checkup.LoadSample(st, "../../..", s)
-	if err != nil {
-		t.Fatal(err)
-	}
-	svc := &checkup.Service{Store: s, Sample: sm, Queue: fairuse.NewQueue(2), CG: cg.New(func() string { return "" }, "", s),
-		RPC: func() vault.Caller { return deadRPC{} }}
+	w := synthAddress("wallet")
+	svc := &checkup.Service{Store: s, Queue: fairuse.NewQueue(2), CG: cg.New(func() string { return "" }, s),
+		RPC: func() vault.Caller { return walletRPC{wallet: w} }}
 	srv := &Server{Store: s, Guard: auth.New(operatorToken, auth.PGStore{Pool: pool}, origin).WithCookieName("mandate_session"),
-		Mode: func(context.Context) Mode { return Mode{Mode: "replay"} }, Checkups: svc,
-		CheckupFair: CheckupFair{PerDay: 2, Reuse: 0}, RequesterKey: func() []byte { return []byte("test requester key, not a secret") }}
-	return &checkupFixture{t: t, s: s, srv: srv, h: srv.Handler(), sm: sm}
+		Mode: func(context.Context) Mode { return Mode{Mode: "live"} }, Checkups: svc,
+		CheckupFair: CheckupFair{PerDay: 3, Reuse: 0}, RequesterKey: func() []byte { return []byte("test requester key, not a secret") }}
+	return &checkupFixture{t: t, s: s, srv: srv, h: srv.Handler(), wallet: w}
 }
 
 func (f *checkupFixture) do(method, path, body string, hdr map[string]string) (*httptest.ResponseRecorder, map[string]any) {
@@ -104,8 +130,8 @@ func synthAddress(name string) string {
 func TestCheckupRoutes(t *testing.T) {
 	f := checkupSetup(t)
 
-	// No sign-in, no Origin: a check-up of the sample Squads starts.
-	rec, out := f.do("POST", "/api/checkups", `{"address": "`+f.sm.Multisig+`"}`, nil)
+	// No sign-in, no Origin: a check-up of a wallet starts.
+	rec, out := f.do("POST", "/api/checkups", `{"address": "`+f.wallet+`", "monthly_spend": 1000}`, nil)
 	if rec.Code != http.StatusAccepted || out["maker_secret"] == "" || len(out["id"].(string)) < 22 {
 		t.Fatalf("start: %d %v", rec.Code, out)
 	}
@@ -116,19 +142,20 @@ func TestCheckupRoutes(t *testing.T) {
 	maker := map[string]string{MakerHeader: secret}
 	v := f.wait(id)
 	rep, _ := v["report"].(map[string]any)
-	if v["status"] != "ready" || rep == nil || rep["sample"] != true || rep["kind"] != "squads" || v["mine"] != false {
+	if v["status"] != "ready" || rep == nil || rep["kind"] != "wallet" || v["mine"] != false {
 		t.Fatalf("view %v", v)
 	}
 	reads, _ := v["reads"].([]any)
 	if len(reads) != 5 || reads[4].(map[string]any)["state"] != "done" {
 		t.Fatalf("reads %v", reads)
 	}
-	// A figure opens its fact.
+	// A number opens its fact.
 	money := rep["money"].(map[string]any)
-	total := money["total"].(map[string]any)
-	fid := int(total["fact_ids"].([]any)[0].(float64))
-	if rec, fact := f.do("GET", "/api/checkups/"+id+"/facts/"+itoa(fid), "", nil); rec.Code != 200 || fact["name"] != "total_usd" {
-		t.Fatalf("fact %d %v", rec.Code, fact)
+	amount := money["holdings"].([]any)[0].(map[string]any)["amount"].(map[string]any)
+	fid := int(amount["fact_ids"].([]any)[0].(float64))
+	_, want := f.do("GET", "/api/checkups/"+id+"/facts/"+itoa(fid), "", nil)
+	if want["name"] == nil || want["name"] == "" {
+		t.Fatalf("fact %v", want)
 	}
 
 	// Sharing is the maker's alone, and makes a separate token.
@@ -148,13 +175,13 @@ func TestCheckupRoutes(t *testing.T) {
 		rec, out = f.do("GET", "/api/shares/"+token, "", nil)
 	}
 	body := rec.Body.String()
-	if rec.Code != 200 || out["id"] != "" || out["shared"] != true || strings.Contains(body, id) || strings.Contains(body, f.sm.Multisig) || strings.Contains(body, f.sm.Vault) {
+	if rec.Code != 200 || out["id"] != "" || out["shared"] != true || strings.Contains(body, id) || strings.Contains(body, f.wallet) {
 		t.Fatalf("shared %d %s", rec.Code, body)
 	}
 	if rec.Header().Get("X-Robots-Tag") == "" {
 		t.Fatal("no X-Robots-Tag on a shared report")
 	}
-	if rec, fact := f.do("GET", "/api/shares/"+token+"/facts/"+itoa(fid), "", nil); rec.Code != 200 || fact["name"] != "total_usd" {
+	if rec, fact := f.do("GET", "/api/shares/"+token+"/facts/"+itoa(fid), "", nil); rec.Code != 200 || fact["name"] != want["name"] {
 		t.Fatalf("shared fact %d %v", rec.Code, fact)
 	}
 	// The maker sees the views.
@@ -170,7 +197,7 @@ func TestCheckupRoutes(t *testing.T) {
 		t.Fatalf("stopped share %d %v", rec.Code, out)
 	}
 
-	// Nothing to read again on a finished sample.
+	// Nothing to read again on a finished check-up.
 	if rec, _ := f.do("POST", "/api/checkups/"+id+"/retry?part=money", "", nil); rec.Code != http.StatusConflict {
 		t.Fatalf("retry %d", rec.Code)
 	}
@@ -201,25 +228,22 @@ func TestCheckupRoutes(t *testing.T) {
 	}
 	f.wait(failedID)
 
-	// A copy with no Solana connection: the sample only, said before and
-	// after a paste; nothing started or counted, and never Solana's fault.
+	// A copy with no Solana connection: said before and after a paste;
+	// nothing started or counted, and never Solana's fault.
 	f.srv.Checkups.Connected = func() bool { return false }
-	if rec, out := f.do("POST", "/api/checkups", `{"address": "`+other+`"}`, nil); rec.Code != http.StatusServiceUnavailable || out["error"] != "sample_only" ||
-		out["sentence"] != checkup.HeadlineSampleOnly+" "+checkup.SentenceSampleOnly {
-		t.Fatalf("sample only %d %v", rec.Code, out)
+	if rec, out := f.do("POST", "/api/checkups", `{"address": "`+other+`"}`, nil); rec.Code != http.StatusServiceUnavailable || out["error"] != "unavailable" ||
+		out["sentence"] != "Check-ups are not available right now. Try again later." {
+		t.Fatalf("not reading %d %v", rec.Code, out)
 	}
 	if rec, _ := f.do("POST", "/api/checkups/"+failedID+"/retry", "", nil); rec.Code != http.StatusServiceUnavailable {
-		t.Fatalf("sample only retry %d", rec.Code)
-	}
-	if rec, _ := f.do("POST", "/api/checkups", `{"address": "`+f.sm.Multisig+`"}`, nil); rec.Code != http.StatusAccepted && rec.Code != http.StatusCreated {
-		t.Fatalf("the sample still opens %d", rec.Code)
+		t.Fatalf("not reading retry %d", rec.Code)
 	}
 	if _, m := f.do("GET", "/api/mode", "", nil); m["checkup"].(map[string]any)["reads_addresses"] != false {
 		t.Fatalf("mode %v", m["checkup"])
 	}
 	f.srv.Checkups.Connected = nil
 
-	// Ten a day (two here), counted per visitor; then the limit.
+	// Ten a day (three here), counted per visitor; then the limit.
 	req := httptest.NewRequest("POST", "/api/checkups", nil)
 	who := f.srv.requester(req)
 	for i := range 2 {
@@ -228,17 +252,13 @@ func TestCheckupRoutes(t *testing.T) {
 		}
 	}
 	rec, out = f.do("POST", "/api/checkups", `{"address": "`+other+`"}`, nil)
-	if rec.Code != http.StatusTooManyRequests || out["error"] != "limit" || !strings.Contains(out["sentence"].(string), "after 00:00 UTC") || rec.Header().Get("Retry-After") == "" {
+	if rec.Code != http.StatusTooManyRequests || out["error"] != "limit" || !strings.HasPrefix(out["sentence"].(string), "Daily limit reached, resets at 00:00 UTC.") || rec.Header().Get("Retry-After") == "" {
 		t.Fatalf("limit %d %v", rec.Code, out)
 	}
-	// The sample is never counted.
-	if rec, _ := f.do("POST", "/api/checkups", `{"address": "`+f.sm.Vault+`"}`, nil); rec.Code != http.StatusAccepted {
-		t.Fatalf("sample after the limit %d", rec.Code)
-	}
 
-	// /api/mode names the sample Squads for the front door.
+	// /api/mode carries the day's limit for the front door.
 	_, mode := f.do("GET", "/api/mode", "", nil)
-	if c, _ := mode["checkup"].(map[string]any); c == nil || c["sample_squads"] != f.sm.Multisig || c["per_day"].(float64) != 2 {
+	if c, _ := mode["checkup"].(map[string]any); c == nil || c["per_day"].(float64) != 3 {
 		t.Fatalf("mode %v", mode["checkup"])
 	}
 }

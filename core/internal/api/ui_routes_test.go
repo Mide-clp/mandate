@@ -3,12 +3,17 @@ package api
 import (
 	"encoding/json"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
 // doList is do for routes that answer a JSON array.
 func (f *fixture) doList(path string) (int, []map[string]any) {
 	req := httptest.NewRequest("GET", path, nil)
+	req.Header.Set("Authorization", "Bearer "+operatorToken)
+	if !strings.Contains(path, "team=") && !strings.HasPrefix(path, "/api/t/") {
+		req.Header.Set("X-Mandate-Team", itoa(int(f.team.ID)))
+	}
 	rec := httptest.NewRecorder()
 	f.h.ServeHTTP(rec, req)
 	var out []map[string]any
@@ -33,7 +38,7 @@ func TestVaultSnapshots(t *testing.T) {
 		t.Fatalf("holding: %v", first)
 	}
 	// the team path names the same team
-	code, again := f.doList("/api/t/" + itoa(int(f.demo.ID)) + "/vault/snapshots?hours=168")
+	code, again := f.doList("/api/t/" + itoa(int(f.team.ID)) + "/vault/snapshots?hours=168")
 	if code != 200 || len(again) != len(pts) {
 		t.Fatalf("team path: %d %d", code, len(again))
 	}
@@ -42,31 +47,10 @@ func TestVaultSnapshots(t *testing.T) {
 		t.Fatalf("default window: %d %v", code, recent)
 	}
 	// the vault names the amount's fact, so "Held" opens its source
-	code, v := f.do("GET", "/api/vault", "", nil, false)
+	code, v := f.do("GET", "/api/vault", "", nil, true)
 	h0, _ := v["holdings"].([]any)
 	if code != 200 || len(h0) == 0 || h0[0].(map[string]any)["amount_fact"] == nil {
 		t.Fatalf("vault amount fact: %d %v", code, h0)
-	}
-}
-
-// A tool that failed when the investigation was recorded and answers now
-// (coin_insights: 502 then, "Mandate does not read news" now) does not stop
-// the replay; any other difference still does.
-func TestToolFailedThen(t *testing.T) {
-	cases := []struct {
-		path      string
-		then, now int
-		want      bool
-	}{
-		{"/internal/tools/coin_insights", 502, 200, true},
-		{"/internal/tools/coin_insights", 200, 502, false},
-		{"/internal/runs/1/memo", 502, 200, false},
-		{"/internal/tools/pools", 200, 200, false},
-	}
-	for _, c := range cases {
-		if got := toolFailedThen(Exchange{Path: c.path, Status: c.then}, c.now); got != c.want {
-			t.Errorf("%s %d->%d: %v", c.path, c.then, c.now, got)
-		}
 	}
 }
 
@@ -97,7 +81,7 @@ func TestControlLog(t *testing.T) {
 	}
 }
 
-// TestProblems lists the demo team's broken rule by name, open, at the stage
+// TestProblems lists the scenario team's broken rule by name, open, at the stage
 // the agent's look reached, with the run that looked into it; another team
 // sees none of it.
 func TestProblems(t *testing.T) {
@@ -115,7 +99,7 @@ func TestProblems(t *testing.T) {
 		_ = json.Unmarshal(rec.Body.Bytes(), &out)
 		return out
 	}
-	ps := list(f.demo.ID)
+	ps := list(f.team.ID)
 	if len(ps) != 1 || ps[0]["name"] != "No token too big" || ps[0]["open"] != true || num(ps[0]["run_id"]) != runID || ps[0]["ending"] != nil {
 		t.Fatalf("problems: %v", ps)
 	}
@@ -123,7 +107,7 @@ func TestProblems(t *testing.T) {
 		t.Fatalf("stage %d before a fix", s)
 	}
 	if len(list(f.other.ID)) != 0 {
-		t.Fatal("another team sees the demo team's problems")
+		t.Fatal("another team sees the scenario team's problems")
 	}
 	if stageOf("proposed") != 3 || stageOf("executed") != 4 || stageOf("checked_again") != 5 || stageOf("breached") != 1 {
 		t.Fatal("stages")

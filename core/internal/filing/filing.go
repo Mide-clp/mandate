@@ -81,7 +81,7 @@ type Proposer interface {
 type Filer struct {
 	Store    *store.Store
 	Proposer Proposer
-	// On reports whether filing is on (MANDATE_PROPOSE=on and not replay),
+	// On reports whether filing is on (MANDATE_PROPOSE=on and a CoinGecko key),
 	// read at each use. nil is off.
 	On func() bool
 	// Chain opens the RPC client, read at each use (the URL is never logged).
@@ -138,9 +138,6 @@ func (f *Filer) FileReady(ctx context.Context, teamID int64) ([]Outcome, error) 
 	var out []Outcome
 	var errs []error
 	for _, rp := range plans {
-		if teamID == 0 && f.Store.IsFrozen(rp.TeamID) {
-			continue // the sample team's fix is its story's (internal/sample)
-		}
 		o, err := f.File(ctx, rp)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("breach %d: %w", rp.BreachID, err))
@@ -598,9 +595,6 @@ func (f *Filer) Poll(ctx context.Context, teamID int64) ([]Outcome, error) {
 	var out []Outcome
 	var errs []error
 	for _, p := range ps {
-		if teamID == 0 && f.Store.IsFrozen(p.TeamID) {
-			continue
-		}
 		o, err := f.PollOne(ctx, p)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("proposal %d: %w", p.ID, err))

@@ -1,31 +1,26 @@
 // Package chainread is how the core reads a team's multisig, vault and mints
 // from Solana. Live reads go through internal/vault on the RPC (the URL is
-// re-read from its key file at each use; the public mainnet RPC when none).
-// In replay the same answers come from fixtures (chain.json), because a raw
-// JSON-RPC exchange numbers its requests and cannot be replayed by name.
+// re-read from its key file at each use).
 package chainread
 
 import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
-	"os"
-	"path/filepath"
-	"strconv"
 	"time"
 
 	"github.com/mide-clp/longtail-platform/go/clients"
 	"github.com/mide-clp/longtail-platform/go/wallet"
-	"github.com/mide-clp/mandate/internal/synth"
 	"github.com/mide-clp/mandate/internal/vault"
 )
 
 // PublicRPC is used when no RPC URL file is set.
 const PublicRPC = "https://api.mainnet-beta.solana.com"
+
+// WSOL is wrapped SOL's mint; a vault's native SOL is listed under it.
+const WSOL = "So11111111111111111111111111111111111111112"
 
 // Member is one multisig member.
 type Member struct {
@@ -194,7 +189,7 @@ func (l *Live) Balances(ctx context.Context, owner string) (*Balances, error) {
 	}
 	out := &Balances{Owner: b.Owner, Slot: b.Slot, ReadAt: b.ReadAt, Raw: raws(b.Raw)}
 	if b.Lamports > 0 {
-		out.Items = append(out.Items, Balance{Mint: synth.WSOL, Raw: b.Lamports, Decimals: 9, Native: true})
+		out.Items = append(out.Items, Balance{Mint: WSOL, Raw: b.Lamports, Decimals: 9, Native: true})
 	}
 	for _, t := range b.NonZero() {
 		out.Items = append(out.Items, Balance{Mint: t.Mint, Raw: t.Amount, Decimals: t.Decimals})
@@ -214,166 +209,4 @@ func (l *Live) Mint(ctx context.Context, mint string) (*Mint, error) {
 	}
 	return &Mint{Address: m.Address, Exists: m.Exists, MintAuthority: m.MintAuthority != nil, FreezeAuthority: m.FreezeAuthority != nil,
 		Dangerous: m.Dangerous, Slot: m.Slot, Raw: raws(m.Raw)}, nil
-}
-
-// Replay answers from chain.json in a fixtures directory.
-type Replay struct {
-	Dir string
-	Now func() time.Time
-	// Held, when set, replaces the recorded balances: the sample
-	// team's story holds its own treasury (internal/sample). The answer is
-	// then read at Now, and its body is the story's balances.
-	Held []synth.ChainBalance
-}
-
-func (r *Replay) load() (*synth.Chain, []byte, error) {
-	b, err := os.ReadFile(filepath.Join(r.Dir, "chain.json"))
-	if err != nil {
-		return nil, nil, errors.New("there is no recorded chain state")
-	}
-	var c synth.Chain
-	if err := json.Unmarshal(b, &c); err != nil {
-		return nil, nil, errors.New("the recorded chain state is unreadable")
-	}
-	return &c, b, nil
-}
-
-func (r *Replay) raw(method string, body []byte, slot uint64) []Raw {
-	sum := sha256.Sum256(body)
-	at := time.Now().UTC()
-	if r.Now != nil {
-		at = r.Now()
-	}
-	return []Raw{{Method: method, Body: body, Hash: hex.EncodeToString(sum[:]), At: at, Slot: slot}}
-}
-
-// Recorded is true.
-func (r *Replay) Recorded() bool { return true }
-
-var permNames = []struct {
-	bit  uint8
-	name string
-}{{1, "initiate"}, {2, "vote"}, {4, "execute"}}
-
-func perms(mask uint8) []string {
-	out := []string{}
-	for _, p := range permNames {
-		if mask&p.bit != 0 {
-			out = append(out, p.name)
-		}
-	}
-	return out
-}
-
-// Treasury returns the recorded multisig, judged for the given agent.
-func (r *Replay) Treasury(_ context.Context, multisig string, vaultIndex uint8, agent string) (*Treasury, error) {
-	c, body, err := r.load()
-	if err != nil {
-		return nil, err
-	}
-	if c.Multisig != multisig {
-		return &Treasury{Multisig: multisig, Status: "not_found", Members: []Member{}, AgentPermissions: []string{}, AgentCanAlso: []string{}}, nil
-	}
-	t := &Treasury{Multisig: c.Multisig, Vault: c.Vault, VaultIndex: vaultIndex, Threshold: c.Threshold, Slot: c.Slot, ReadAt: c.ReadAt,
-		Status: "ok", AgentPermissions: []string{}, AgentCanAlso: []string{}, Raw: r.raw("getAccountInfo", body, c.Slot)}
-	for _, m := range c.Members {
-		mm := Member{Address: m.Address, Mask: m.Permissions, Permissions: perms(m.Permissions), IsAgent: m.Address == agent}
-		if m.Permissions&2 != 0 {
-			t.Signers++
-		}
-		if mm.IsAgent {
-			a := m.Address
-			t.AgentMember = &a
-			t.AgentPermissions = mm.Permissions
-			for _, p := range mm.Permissions {
-				if p != "initiate" {
-					t.AgentCanAlso = append(t.AgentCanAlso, p)
-				}
-			}
-		}
-		t.Members = append(t.Members, mm)
-	}
-	if agent != "" && (t.AgentMember == nil || !contains(t.AgentPermissions, "initiate")) {
-		t.Status = "agent_not_member"
-		n := "The agent's key is not a member with the Propose permission yet. Add it in Squads with Propose only."
-		t.Note = &n
-	} else if len(t.AgentCanAlso) > 0 {
-		n := "The agent's key can also " + joinAnd(t.AgentCanAlso) + " in Squads. Mandate will still only propose."
-		t.Note = &n
-	}
-	return t, nil
-}
-
-func contains(xs []string, x string) bool {
-	for _, v := range xs {
-		if v == x {
-			return true
-		}
-	}
-	return false
-}
-
-func joinAnd(xs []string) string {
-	switch len(xs) {
-	case 0:
-		return ""
-	case 1:
-		return xs[0]
-	}
-	out := ""
-	for i, x := range xs {
-		switch {
-		case i == 0:
-			out = x
-		case i == len(xs)-1:
-			out += " and " + x
-		default:
-			out += ", " + x
-		}
-	}
-	return out
-}
-
-// Balances returns the recorded balances.
-func (r *Replay) Balances(_ context.Context, owner string) (*Balances, error) {
-	c, body, err := r.load()
-	if err != nil {
-		return nil, err
-	}
-	if owner != c.Vault {
-		return &Balances{Owner: owner, Items: []Balance{}}, nil
-	}
-	if r.Held != nil {
-		c.Balances = r.Held
-		if r.Now != nil {
-			c.ReadAt = r.Now().UTC()
-		}
-		if body, err = json.Marshal(c); err != nil {
-			return nil, err
-		}
-	}
-	b := &Balances{Owner: owner, Slot: c.Slot, ReadAt: c.ReadAt, Raw: r.raw("getTokenAccountsByOwner", body, c.Slot)}
-	for _, x := range c.Balances {
-		v, err := strconv.ParseUint(x.Raw, 10, 64)
-		if err != nil {
-			continue
-		}
-		b.Items = append(b.Items, Balance{Mint: x.Mint, Raw: v, Decimals: x.Decimals, Native: x.Native})
-	}
-	return b, nil
-}
-
-// Mint returns a recorded mint.
-func (r *Replay) Mint(_ context.Context, mint string) (*Mint, error) {
-	c, body, err := r.load()
-	if err != nil {
-		return nil, err
-	}
-	for _, m := range c.Mints {
-		if m.Mint == mint {
-			return &Mint{Address: mint, Exists: true, MintAuthority: m.MintAuthority, FreezeAuthority: m.FreezeAuthority, Slot: c.Slot,
-				Raw: r.raw("getAccountInfo", body, c.Slot)}, nil
-		}
-	}
-	return &Mint{Address: mint, Exists: false}, nil
 }

@@ -35,7 +35,7 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
 	calls := &counter{}
-	r := &tokenmeasures.Reader{CG: cg.New(func() string { return keys.Value(keys.CoinGecko) }, "", calls)}
+	r := &tokenmeasures.Reader{CG: cg.New(func() string { return keys.Value(keys.CoinGecko) }, calls)}
 	sol, err := r.MarketChart(ctx, tokenmeasures.SOLCoin, 31)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "SOL prices:", err)

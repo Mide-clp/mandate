@@ -17,8 +17,9 @@ import (
 	"github.com/mide-clp/longtail-platform/go/fairuse"
 	"github.com/mide-clp/longtail-platform/go/wallet"
 
-	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/squads"
+	"github.com/mide-clp/mandate/internal/testkit"
+	"github.com/mide-clp/mandate/internal/testkit/synth"
 	"github.com/mide-clp/mandate/internal/vault"
 )
 
@@ -92,7 +93,7 @@ func setup(t *testing.T) (*Resolver, *fakeRPC, map[string]wallet.PublicKey) {
 	// Recorded CoinGecko answers (replay: no key, no network).
 	dir := t.TempDir()
 	put := func(path string, q url.Values, body string) {
-		if err := os.WriteFile(filepath.Join(dir, cg.FixtureName(path, q)), []byte(body), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, synth.FixtureName(path, q)), []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -106,7 +107,7 @@ func setup(t *testing.T) (*Resolver, *fakeRPC, map[string]wallet.PublicKey) {
 	put("/api/v3/search", url.Values{"query": {"nosuch"}}, `{"coins":[{"id":"other","symbol":"OTH"}]}`)
 	put("/api/v3/onchain/networks/solana/tokens/"+k["mint"].String(), nil,
 		`{"data":{"attributes":{"address":"`+k["mint"].String()+`","symbol":"EXA","name":"Example"}}}`)
-	r := &Resolver{CG: cg.New(func() string { return "" }, dir, nil), RPC: func() vault.Caller { return f }}
+	r := &Resolver{CG: testkit.CG(dir, nil), RPC: func() vault.Caller { return f }}
 	return r, f, k
 }
 
@@ -126,7 +127,6 @@ func TestResolve(t *testing.T) {
 		{k["wallet"].String(), Result{Kind: KindWallet, ID: k["wallet"].String()}},
 		{"hello world", Result{Kind: KindUnknown}},
 		{"X", Result{Kind: KindUnknown}},
-		{"ZZZZ", Result{Kind: KindUnknown}}, // no recorded answer on sample data
 	}
 	for _, c := range cases {
 		got, err := r.Resolve(ctx, c.q)

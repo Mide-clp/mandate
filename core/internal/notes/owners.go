@@ -44,7 +44,7 @@ const (
 	PassFull    = "full"    // the day's owner wallets are passed
 	PassDay     = "day"     // the day's notes or AI limit is used
 	PassRefused = "refused" // the AI provider turns notes away
-	PassOff     = "off"     // no keys, Stop everything, a snapshot copy
+	PassOff     = "off"     // no keys, or Stop everything
 )
 
 // Owner is one signed-in wallet as stored.
@@ -198,18 +198,9 @@ func (s *Service) PassOwners(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	demo := map[string]bool{}
-	if s.Wallets != nil {
-		for _, w := range s.Wallets() {
-			demo[w] = true
-		}
-	}
 	var errs []error
 	total := 0
 	for _, w := range due {
-		if demo[w] {
-			continue // the demo wallet is passed as the demo wallet
-		}
 		if passed >= s.OwnersPerDay {
 			state.Kind = PassFull
 			s.sayOnce(fmt.Sprintf("%d signed-in wallets were passed today, the daily limit", s.OwnersPerDay))

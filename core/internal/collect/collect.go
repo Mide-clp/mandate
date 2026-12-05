@@ -1,27 +1,19 @@
 // Package collect is the daily collection (PLAN-v3 1e): once a UTC day,
-// for the demo wallet's tokens and the tokens Mandate's notes cover, it
+// for the tokens Mandate's notes cover and any listed mints, it
 // stores what CoinGecko only ever answers "now" and cannot be fetched
 // later: money in the token's pools and its largest pools, holders, the
 // top-10 share, the creator's share, and the mint and freeze authorities.
 //
 // Every reading names the stored CoinGecko answer (internal/cg) and the
 // JSON path it came from. Calls are metered: a run stops at Budget, and the
-// cg client's Allow (wired by the caller) holds the day's allowance across
+// cg client's Allow (wired by the caller) holds the day's cap across
 // restarts. Only this package writes the collect_* tables (migration 0019).
-//
-// The demo wallet's address is personal. It is read at run time, its
-// balances are asked through a client that stores nothing, and it never
-// appears in a log line, an error or a stored URL.
 package collect
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
-	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -40,14 +32,12 @@ const WrappedSOL = "So11111111111111111111111111111111111111112"
 
 // Sources a token can be listed by.
 const (
-	FromWallet = "demo_wallet"
 	FromNote   = "note"
 	FromListed = "listed"
 )
 
 // Defaults.
 const (
-	DefaultMaxTokens = 40  // the wallet's largest holdings collected
 	DefaultBudget    = 120 // CoinGecko calls a run may make
 	TopPools         = 3   // pools per token whose own money is stored
 	DefaultStartHour = 10  // UTC; the watch set's batch starts at 09:00
@@ -58,11 +48,6 @@ type Collector struct {
 	Pool *pgxpool.Pool
 	// CG makes the stored calls (its sink stores every answer).
 	CG *cg.Client
-	// Private makes the one call that names the wallet. It must have no
-	// sink, so the answer and its URL are never stored.
-	Private *cg.Client
-	// Wallet returns the demo wallet's address, or "" (read at each run).
-	Wallet func() string
 	// Listed are extra mints to collect (MANDATE_COLLECT_MINTS).
 	Listed []string
 	// NoteTokens returns the mints Mandate's notes cover: the watch set and
@@ -72,10 +57,9 @@ type Collector struct {
 	// after the watch set's batch at 09:00, so the list frozen on its day
 	// is collected that day).
 	StartHour int
-	MaxTokens int
 	Budget    int
 	Now       func() time.Time
-	// Logf, when set, gets one line per run. It never gets the wallet.
+	// Logf, when set, gets one line per run.
 	Logf func(format string, args ...any)
 }
 
@@ -213,9 +197,8 @@ func (r *run) tokens(ctx context.Context) ([]token, error) {
 	}
 
 	// The notes' tokens come first (the watch set in rank order, then
-	// every other token with a note), so a run that reaches its call
-	// budget leaves out the wallet's smallest holdings, never a note's.
-	wallet, werr := r.walletTokens(ctx)
+	// every other token with a note), so a run that reaches its cap
+	// leaves out listed mints, never a note's.
 	if c.NoteTokens != nil {
 		mints, err := c.NoteTokens(ctx)
 		if err != nil {
@@ -223,22 +206,6 @@ func (r *run) tokens(ctx context.Context) ([]token, error) {
 		}
 		for _, m := range mints {
 			add(token{address: m}, FromNote)
-		}
-	}
-	switch {
-	case werr != nil:
-		r.note("%s", werr.Error())
-		// Fall back on the wallet's tokens as last listed.
-		prev, perr := r.lastWalletTokens(ctx)
-		if perr != nil {
-			return nil, perr
-		}
-		for _, t := range prev {
-			add(t, FromWallet)
-		}
-	default:
-		for _, t := range wallet {
-			add(t, FromWallet)
 		}
 	}
 	for _, m := range c.Listed {
@@ -259,98 +226,6 @@ func (r *run) tokens(ctx context.Context) ([]token, error) {
 		out = append(out, *t)
 	}
 	return out, nil
-}
-
-// walletTokens reads the demo wallet's largest holdings (1 call, not
-// stored). Errors never carry the address.
-func (r *run) walletTokens(ctx context.Context) ([]token, error) {
-	c := r.c
-	w := ""
-	if c.Wallet != nil {
-		w = strings.TrimSpace(c.Wallet())
-	}
-	if w == "" {
-		return nil, errors.New("no demo wallet is set")
-	}
-	if c.Private == nil {
-		return nil, errors.New("no private client for the demo wallet")
-	}
-	if err := r.spend(); err != nil {
-		return nil, err
-	}
-	a, err := c.Private.Get(ctx, tokenmeasures.EPWalletTokens, "/api/v3/onchain/wallets/"+w+"/balances", url.Values{"networks": {Network}})
-	if err != nil {
-		return nil, errors.New("the demo wallet's holdings could not be read")
-	}
-	toks, err := ParseBalances(a.Body)
-	if err != nil {
-		return nil, errors.New("the demo wallet's holdings could not be read")
-	}
-	max := c.MaxTokens
-	if max <= 0 {
-		max = DefaultMaxTokens
-	}
-	if len(toks) > max {
-		r.note("the wallet's %d largest of %d holdings", max, len(toks))
-		toks = toks[:max]
-	}
-	return toks, nil
-}
-
-// ParseBalances reads a wallet balances answer: holdings largest first,
-// native SOL as wrapped SOL.
-func ParseBalances(body []byte) ([]token, error) {
-	var b struct {
-		Data struct {
-			Attributes struct {
-				Balances []struct {
-					Address   string          `json:"address"`
-					Symbol    string          `json:"symbol"`
-					Name      string          `json:"name"`
-					TokenType string          `json:"token_type"`
-					ValueUSD  json.RawMessage `json:"value_usd"`
-				} `json:"balances"`
-			} `json:"attributes"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(body, &b); err != nil {
-		return nil, err
-	}
-	var out []token
-	for _, x := range b.Data.Attributes.Balances {
-		t := token{address: x.Address, symbol: x.Symbol, name: x.Name}
-		if x.TokenType == "native" {
-			t.address = WrappedSOL
-		}
-		var s string
-		if json.Unmarshal(x.ValueUSD, &s) == nil {
-			t.value, _ = strconv.ParseFloat(s, 64)
-		} else {
-			_ = json.Unmarshal(x.ValueUSD, &t.value)
-		}
-		out = append(out, t)
-	}
-	sort.SliceStable(out, func(i, j int) bool { return out[i].value > out[j].value })
-	return out, nil
-}
-
-func (r *run) lastWalletTokens(ctx context.Context) ([]token, error) {
-	rows, err := r.c.Pool.Query(ctx, `select address, symbol, name from mandate.collect_token
-		where network = $1 and $2 = any(sources) and last_day = (select max(last_day) from mandate.collect_token where $2 = any(sources))
-		order by address`, Network, FromWallet)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []token
-	for rows.Next() {
-		var t token
-		if err := rows.Scan(&t.address, &t.symbol, &t.name); err != nil {
-			return nil, err
-		}
-		out = append(out, t)
-	}
-	return out, rows.Err()
 }
 
 func (r *run) store(ctx context.Context, address, pool string, rd tokenmeasures.Reading) error {

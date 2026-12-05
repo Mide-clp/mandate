@@ -14,7 +14,7 @@ import (
 
 // Signer signs a filing for one team's agent key. It is the platform's
 // wallet.TxSigner: the core passes a per-team signer it opened from the
-// sealed key in the database, or the demo team's file signer below. The
+// sealed key in the database, or the file signer below. The
 // proposal package never loads a key on its own.
 type Signer = wallet.TxSigner
 
@@ -51,8 +51,8 @@ func SignFiling(f *Filing, inner *wallet.Message, spec FilingSpec, maxComputeUni
 	return tx, r, nil
 }
 
-// AgentKeyFileEnv names the demo team's agent key file (a solana-keygen
-// JSON array). Other teams' keys are sealed in the database.
+// AgentKeyFileEnv names the agent's key file (a solana-keygen JSON array),
+// used for note fingerprints. Teams' keys are sealed in the database.
 const AgentKeyFileEnv = "MANDATE_AGENT_KEY_FILE"
 
 // LoadAgentKeyFile reads the key file now (call it at each use, so a

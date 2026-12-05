@@ -3,7 +3,6 @@ package live
 import (
 	"context"
 	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -12,10 +11,9 @@ import (
 	pmig "github.com/mide-clp/longtail-platform/migrations"
 
 	"github.com/mide-clp/mandate/internal/cg"
-	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/check"
-	"github.com/mide-clp/mandate/internal/seed"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/testkit"
 )
 
 // fakePrices answers simple price with the price at the last check times
@@ -26,7 +24,7 @@ type fakePrices struct {
 	calls  int
 }
 
-func (f *fakePrices) Replaying() bool { return false }
+func (f *fakePrices) Live() bool { return true }
 func (f *fakePrices) SimpleTokenPrice(_ context.Context, mints []string, _ map[string]string) (map[string]cg.Draft, error) {
 	f.calls++
 	out := map[string]cg.Draft{}
@@ -55,17 +53,17 @@ func setup(t *testing.T) (*store.Store, store.Team, *check.Runner, *time.Time, s
 		t.Fatal(err)
 	}
 	s := store.New(pool)
-	dir, _ := filepath.Abs("../../../fixtures/synthetic")
-	sc, err := seed.Load(dir)
+	dir := testkit.Dir()
+	sc, err := testkit.Load(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	team, err := seed.Demo(ctx, s, sc)
+	team, err := testkit.Team(ctx, s, sc)
 	if err != nil {
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 12, 2, 10, 5, 0, 0, time.UTC)
-	r := &check.Runner{Store: s, Chain: &chainread.Replay{Dir: dir}, CG: cg.New(func() string { return "" }, dir, s),
+	r := &check.Runner{Store: s, Chain: &testkit.Chain{Dir: dir}, CG: testkit.CG(dir, s),
 		Window: time.Hour, Now: func() time.Time { return now }}
 	if _, err := r.Run(ctx, team, "scheduled"); err != nil {
 		t.Fatal(err)
@@ -145,24 +143,24 @@ func TestLiveMoveFiresOncePerHour(t *testing.T) {
 	}
 }
 
-// In replay mode the poll asks nothing and starts nothing.
-func TestReplayStartsNoLiveCheck(t *testing.T) {
-	s, team, _, now, dir := setup(t)
+// With no CoinGecko key the poll asks nothing and starts nothing.
+func TestNoKeyStartsNoLiveCheck(t *testing.T) {
+	s, team, _, now, _ := setup(t)
 	ctx := context.Background()
 	called := 0
-	p := &Poller{Store: s, Prices: cg.New(func() string { return "" }, dir, s), Now: func() time.Time { return *now },
+	p := &Poller{Store: s, Prices: cg.New(func() string { return "" }, s), Now: func() time.Time { return *now },
 		Check: func(context.Context, store.Team, string) error { called++; return nil }}
 	for i := 0; i < 3; i++ {
 		*now = now.Add(2 * time.Hour)
 		if fired, err := p.Tick(ctx); err != nil || len(fired) != 0 {
-			t.Fatalf("replay fired: %v %v", fired, err)
+			t.Fatalf("no key fired: %v %v", fired, err)
 		}
 		if ok, err := p.Team(ctx, team); err != nil || ok {
-			t.Fatalf("replay fired for the team: %v %v", ok, err)
+			t.Fatalf("no key fired for the team: %v %v", ok, err)
 		}
 	}
 	if called != 0 || liveChecks(t, s, team.ID) != 0 {
-		t.Fatalf("checks started in replay: %d", called)
+		t.Fatalf("checks started with no key: %d", called)
 	}
 }
 

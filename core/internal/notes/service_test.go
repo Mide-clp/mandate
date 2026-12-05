@@ -3,6 +3,7 @@ package notes
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -105,15 +106,15 @@ func (fakeReader) Read(ctx context.Context, t Token) ([]Reading, error) {
 func newService(t *testing.T) *Service {
 	pool := testPool(t)
 	return &Service{DB: DB{Pool: pool}, Chain: fakeChain{}, Market: &fakeMarket{}, Reader: fakeReader{},
-		Measures: func() []Measure { return testMeasures }, Stables: []string{usdc}, Wallets: func() []string { return []string{testWallet} },
+		Measures: func() []Measure { return testMeasures }, Stables: []string{usdc},
 		DailyUSD: 1, PerDay: 10}
 }
 
 func TestNoteEndToEnd(t *testing.T) {
 	s := newService(t)
 	ctx := context.Background()
-	if _, err := s.Pass(ctx, false); err != nil {
-		t.Fatal(err)
+	if _, errs := s.passWallet(ctx, testWallet, false); len(errs) > 0 && errors.Join(errs...) != nil {
+		t.Fatal(errors.Join(errs...))
 	}
 	wo, err := s.Wallet(ctx, testWallet)
 	if err != nil || len(wo.Rows) != 4 || wo.Wallet != "WaLL…AAAA" {
@@ -126,8 +127,8 @@ func TestNoteEndToEnd(t *testing.T) {
 		t.Fatalf("states: %+v", wo.Rows)
 	}
 	// a second pass starts nothing new
-	if _, err := s.Pass(ctx, false); err != nil {
-		t.Fatal(err)
+	if _, errs := s.passWallet(ctx, testWallet, false); len(errs) > 0 && errors.Join(errs...) != nil {
+		t.Fatal(errors.Join(errs...))
 	}
 	var n int
 	_ = s.DB.Pool.QueryRow(ctx, `select count(*) from mandate.analyst_note`).Scan(&n)

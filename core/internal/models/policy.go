@@ -78,7 +78,7 @@ type Job struct {
 // Policy keeps the job order the page shows.
 type Policy []Job
 
-// Default is the policy seeded at first start, the same as the worker's
+// Default is the policy stored at first start, the same as the worker's
 // config/models.yaml (a test keeps them equal): the analysts and the
 // reviewer on the cheaper Gemini model; the challenger, memo writer, drafter
 // and case replier on the standard one, the first two with the cheaper one

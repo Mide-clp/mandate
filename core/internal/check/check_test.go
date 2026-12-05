@@ -3,7 +3,6 @@ package check
 import (
 	"context"
 	"os"
-	"path/filepath"
 	"testing"
 	"time"
 
@@ -11,10 +10,8 @@ import (
 	"github.com/mide-clp/longtail-platform/go/db"
 	pmig "github.com/mide-clp/longtail-platform/migrations"
 
-	"github.com/mide-clp/mandate/internal/cg"
-	"github.com/mide-clp/mandate/internal/chainread"
-	"github.com/mide-clp/mandate/internal/seed"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/testkit"
 )
 
 func testStore(t *testing.T) *store.Store {
@@ -40,20 +37,20 @@ func testStore(t *testing.T) *store.Store {
 func TestReplayedChecksBreachLargestPosition(t *testing.T) {
 	s := testStore(t)
 	ctx := context.Background()
-	dir, _ := filepath.Abs("../../../fixtures/synthetic")
-	sc, err := seed.Load(dir)
+	dir := testkit.Dir()
+	sc, err := testkit.Load(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	team, err := seed.Demo(ctx, s, sc)
+	team, err := testkit.Team(ctx, s, sc)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := seed.Demo(ctx, s, sc); err != nil { // idempotent
+	if _, err := testkit.Team(ctx, s, sc); err != nil { // idempotent
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 12, 2, 10, 5, 0, 0, time.UTC)
-	r := &Runner{Store: s, Chain: &chainread.Replay{Dir: dir}, CG: cg.New(func() string { return "" }, dir, s),
+	r := &Runner{Store: s, Chain: &testkit.Chain{Dir: dir}, CG: testkit.CG(dir, s),
 		AgentFor: func(context.Context, int64) string { return sc.Agent }, Window: time.Hour, BreachBudgetUSD: 1.5,
 		Now: func() time.Time { return now }}
 

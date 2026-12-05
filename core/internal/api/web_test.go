@@ -30,7 +30,7 @@ func webServer(t *testing.T) http.Handler {
 	write("_app/immutable/entry/start.abc123.js", "console.log(1)")
 	write("fonts/SchibstedGrotesk-var.woff2", "font")
 	srv := &Server{Guard: auth.New("", nil, "http://localhost:8803"), WebDir: dir,
-		Mode: func(context.Context) Mode { return Mode{Mode: "replay"} }}
+		Mode: func(context.Context) Mode { return Mode{Mode: "live"} }}
 	return srv.Handler()
 }
 

@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/mide-clp/mandate/internal/cg"
-	"github.com/mide-clp/mandate/internal/synth"
+	"github.com/mide-clp/mandate/internal/testkit"
+	"github.com/mide-clp/mandate/internal/testkit/synth"
 )
 
 type sink struct{ got []cg.Answer }
@@ -20,9 +21,9 @@ func TestParsersOnSyntheticReplay(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := &sink{}
-	c := cg.New(func() string { return "" }, dir, s)
-	if !c.Replaying() {
-		t.Fatal("no key should replay")
+	c := testkit.CG(dir, s)
+	if !c.Live() {
+		t.Fatal("a test client answers")
 	}
 	ctx := context.Background()
 	var mints []string
@@ -71,9 +72,9 @@ func TestParsersOnSyntheticReplay(t *testing.T) {
 	if _, _, err := c.GainersLosers(ctx); err != nil {
 		t.Fatal(err)
 	}
-	u, replay, err := c.Key(ctx)
-	if err != nil || !replay || u.Plan != "Synthetic" {
-		t.Fatalf("key: %v %v %+v", err, replay, u)
+	u, err := c.Key(ctx)
+	if err != nil || u.Plan != "Synthetic" {
+		t.Fatalf("key: %v %+v", err, u)
 	}
 	for _, ans := range s.got {
 		if !ans.Recorded || ans.Hash == "" || ans.Endpoint == "" {
@@ -85,8 +86,8 @@ func TestParsersOnSyntheticReplay(t *testing.T) {
 	}
 }
 
-// Allow is asked before a live call and stops it (here before any
-// network); answers from recordings are never counted.
+// Allow is asked before a call and stops it (here before any network);
+// with no key no call is made and Allow is not asked.
 func TestAllowance(t *testing.T) {
 	dir := t.TempDir()
 	if err := synth.Default().WriteFixtures(dir); err != nil {
@@ -95,7 +96,7 @@ func TestAllowance(t *testing.T) {
 	stop := errors.New("allowance used")
 	asked := 0
 	allow := func(context.Context) error { asked++; return stop }
-	live := cg.New(func() string { return "a-key" }, dir, &sink{})
+	live := cg.New(func() string { return "a-key" }, &sink{})
 	live.Allow = allow
 	var mints []string
 	for _, tk := range synth.Default().Tokens {
@@ -104,10 +105,10 @@ func TestAllowance(t *testing.T) {
 	if _, err := live.SimpleTokenPrice(context.Background(), mints, nil); !errors.Is(err, stop) {
 		t.Fatalf("live call with no allowance: %v", err)
 	}
-	r := cg.New(func() string { return "" }, dir, &sink{})
-	r.Allow = allow
-	if _, err := r.SimpleTokenPrice(context.Background(), mints, nil); err != nil {
-		t.Fatalf("recorded answer stopped: %v", err)
+	none := cg.New(func() string { return "" }, &sink{})
+	none.Allow = allow
+	if _, err := none.SimpleTokenPrice(context.Background(), mints, nil); !errors.Is(err, cg.ErrNoKey) || none.Live() {
+		t.Fatalf("no key: %v", err)
 	}
 	if asked != 1 {
 		t.Fatalf("asked %d times, want 1", asked)

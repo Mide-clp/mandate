@@ -3,9 +3,8 @@
 // database, then collects once each UTC day while a CoinGecko key is
 // present. With -once it collects today (if not done) and exits.
 //
-// Keys are read at each run from the keys folder or *_FILE:
-// MANDATE_COINGECKO_API_KEY_FILE and MANDATE_DEMO_WALLET_FILE. Neither is
-// ever logged.
+// The key is read at each run from the keys folder or
+// MANDATE_COINGECKO_API_KEY_FILE. It is never logged.
 package main
 
 import (
@@ -40,9 +39,7 @@ func main() {
 	if _, err := db.MigrateWith(ctx, pool, db.Options{}, pmig.Folder, store.Folder); err != nil {
 		log.Fatalf("collect: migrations: %v", err)
 	}
-	c := collect.FromEnv(pool, store.New(pool),
-		func() string { return keys.Value(keys.CoinGecko) },
-		func() string { return keys.Value(keys.DemoWallet) })
+	c := collect.FromEnv(pool, store.New(pool), func() string { return keys.Value(keys.CoinGecko) })
 	c.Logf = log.Printf
 	// the watch set in rank order, then every other token with a note
 	c.NoteTokens = func(ctx context.Context) ([]string, error) { return watchset.CollectMints(ctx, pool) }

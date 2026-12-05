@@ -1,5 +1,5 @@
 # Address-shaped strings allowed in tracked files (make check, H22).
-# Reviewed 3 Dec 2026: synthetic fixture addresses (core/internal/synth Addr),
+# Reviewed 5 Dec 2026: synthetic test addresses (core/internal/testkit/synth Addr),
 # keys derived inside tests, placeholders, public mint and program ids, and long
 # identifiers that only look like addresses. A new address fails the check until
 # it is reviewed and added here. Never add a real person's or team's wallet.
@@ -16,7 +16,6 @@ Ao8UJTE6839pDj6ZgJo9QBsFTwkok8qr7ttJ4qqstT8A
 4uhcVJyU9pJkvQyS88uRDiswHXSCkY3zQawwpjk2NsNY
 3rrXGhrKNAY8feGeJWawRNgWXK2CGmAhb1asxvFeFcu5
 3UhC8gGWk6AinwqQC6Yf7rbDstciNnzUG45wXrrCMSei
-iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ
 WaLLetBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB
 WaLLetAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
 Tok2222222222222222222222222222222222222222
@@ -83,17 +82,6 @@ A5TQvB7qQBwVVKuycjjHkodWMHzNMV6mhR6se5Aj7yXt
 JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN
 tTransactionExecuteDiscriminator
 # Added by make record on 3 December 2026: the recorded vault's token mints and their pool accounts.
-23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT
-54Vp27uLaw4wNLo5n7r4fcC6zLamoQc28xBARjss4EUJ
-5ogNiNC1Qv7cDojsGgJnPUBGDfyW1g8n177FGjpi1UQb
-8cMgHPCdGTUxRgxtbBWss47dVK7Qeqi6F6Y4sPmDkatZ
-9XZav5mHCvufoxB9ir9PVXp38Zvu2phwPKWy5Nb63euB
-BZtgQEyS6eXUXicYPHecYQ7PybqodXQMvkjUbP4R8mUU
-C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz
-C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg
-Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE
-Et6HnPjetV8AzmxNAfzKJ6ax5VM82ZB7phY465Ns5iZW
-G2h61aaxmS1QYGaR25BXDh8d9NHjfnE2Yh6WYTvZGXpP
 # Reviewed 3 Dec: test placeholders, the base58 alphabet, a test name
 TradingAccount1111111111111111111111111111111111
 TradingAccount11111111111111111111111111111
@@ -209,13 +197,5 @@ Tok6666666666666666666666666666666666666666
 WaLLetCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
 WaLLetDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
 # Synthetic test addresses for core/internal/snapshot (5 Dec 2026): a made-up Squads, member and memo signature.
-5ynthSig11111111111111111111111111111111111111111111111111111111111111111111111111111111
-MemberSynthEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE
-SquadsSynthDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
 # Snapshot pins begin (mandate snapshot export): coin mints, the fingerprints' signatures on Solana and runs of hex hashes in core/internal/snapshot/data. No wallet.
-65fd2d4e31c52d6639c6576b492189295b
-a2e1a8e3da7eccfbbca73a4a4dc5a8af674c77e74c
-e55368f25d17489bcb2b32113e7a68ab8d8
-ff791cfcb6bff3bf4973f357318d65627277d9deaad1f7a8d6a8e6c35cb21
-tok2222222222222222222222222222222222222222
 # Snapshot pins end

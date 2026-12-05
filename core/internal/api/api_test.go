@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -17,11 +16,9 @@ import (
 	"github.com/mide-clp/longtail-platform/go/db"
 	pmig "github.com/mide-clp/longtail-platform/migrations"
 
-	"github.com/mide-clp/mandate/internal/cg"
-	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/check"
-	"github.com/mide-clp/mandate/internal/seed"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/testkit"
 )
 
 const (
@@ -35,7 +32,7 @@ type fixture struct {
 	t     *testing.T
 	s     *store.Store
 	h     http.Handler
-	demo  store.Team
+	team  store.Team
 	teamA store.Team
 	teamB store.Team
 	pool  *pgxpool.Pool
@@ -59,23 +56,23 @@ func setup(t *testing.T) *fixture {
 		t.Fatal(err)
 	}
 	s := store.New(pool)
-	dir, _ := filepath.Abs("../../../fixtures/synthetic")
-	sc, err := seed.Load(dir)
+	dir := testkit.Dir()
+	sc, err := testkit.Load(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	demo, err := seed.Demo(ctx, s, sc)
+	home, err := testkit.Team(ctx, s, sc)
 	if err != nil {
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 12, 2, 10, 5, 0, 0, time.UTC)
-	runner := &check.Runner{Store: s, Chain: &chainread.Replay{Dir: dir}, CG: cg.New(func() string { return "" }, dir, s),
+	runner := &check.Runner{Store: s, Chain: &testkit.Chain{Dir: dir}, CG: testkit.CG(dir, s),
 		Window: time.Hour, Now: func() time.Time { return now }}
-	if _, err := runner.Run(ctx, demo, "boot"); err != nil {
+	if _, err := runner.Run(ctx, home, "boot"); err != nil {
 		t.Fatal(err)
 	}
 	mk := func(name, ms, wallet string) store.Team {
-		team, err := s.CreateTeam(ctx, name, ms, 0, wallet, false)
+		team, err := s.CreateTeam(ctx, name, ms, 0, wallet)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -90,9 +87,9 @@ func setup(t *testing.T) *fixture {
 	teamA := mk("Team A", "MuLtisigAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", walletA)
 	teamB := mk("Team B", "MuLtisigBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB", walletB)
 	guard := auth.New(operatorToken, auth.PGStore{Pool: pool}, origin).WithCookieName("mandate_session")
-	srv := &Server{Store: s, Guard: guard, Chain: &chainread.Replay{Dir: dir},
-		Mode: func(context.Context) Mode { return Mode{Mode: "replay"} }, CheckMinutes: 60}
-	return &fixture{t: t, s: s, h: srv.Handler(), demo: demo, teamA: teamA, teamB: teamB, pool: pool}
+	srv := &Server{Store: s, Guard: guard, Chain: &testkit.Chain{Dir: dir},
+		Mode: func(context.Context) Mode { return Mode{Mode: "live"} }, CheckMinutes: 60}
+	return &fixture{t: t, s: s, h: srv.Handler(), team: home, teamA: teamA, teamB: teamB, pool: pool}
 }
 
 // session makes a wallet session and returns its cookie.
@@ -113,6 +110,9 @@ func (f *fixture) do(method, path, body string, c *http.Cookie, bearer bool) (in
 	}
 	if bearer {
 		req.Header.Set("Authorization", "Bearer "+operatorToken)
+		if !strings.Contains(path, "team=") && !strings.HasPrefix(path, "/api/t/") {
+			req.Header.Set("X-Mandate-Team", itoa(int(f.team.ID))) // the operator names the scenario's team
+		}
 	}
 	rec := httptest.NewRecorder()
 	f.h.ServeHTTP(rec, req)
@@ -132,14 +132,14 @@ func TestTeamScoping(t *testing.T) {
 	a, b := f.session(walletA), f.session(walletB)
 	id := func(t store.Team) string { return itoa(int(t.ID)) }
 
-	// Anonymous: the demo team, read only.
-	if code, out := f.do("GET", "/api/me", "", nil, false); code != 200 || teamName(out) != "Example Co-op" || out["access"] != "viewer" {
+	// Anonymous: no team at all.
+	if code, out := f.do("GET", "/api/me", "", nil, false); code != 200 || out["team"] != nil || out["access"] != "viewer" {
 		t.Fatalf("anonymous me: %d %v", code, out)
 	}
-	if code, _ := f.do("GET", "/api/treasury", "", nil, false); code != 200 {
-		t.Fatalf("anonymous demo treasury: %d", code)
+	if code, _ := f.do("GET", "/api/treasury", "", nil, false); code != 401 {
+		t.Fatalf("anonymous treasury: %d", code)
 	}
-	if code, _ := f.do("GET", "/api/treasury?team="+id(f.teamA), "", nil, false); code != 404 {
+	if code, _ := f.do("GET", "/api/treasury?team="+id(f.teamA), "", nil, false); code != 401 {
 		t.Fatalf("anonymous reads team A: %d", code)
 	}
 
@@ -157,8 +157,8 @@ func TestTeamScoping(t *testing.T) {
 	if code, out := f.do("GET", "/api/t/"+id(f.teamB)+"/treasury", "", a, false); code != 404 {
 		t.Fatalf("A reads team B via /api/t: %d %v", code, out)
 	}
-	if code, out := f.do("GET", "/api/t/"+id(f.demo)+"/treasury", "", nil, false); code != 200 || out["name"] != "Example Co-op" {
-		t.Fatalf("anonymous reads the demo team via /api/t: %d %v", code, out)
+	if code, out := f.do("GET", "/api/t/"+id(f.team)+"/treasury", "", nil, false); code != 401 {
+		t.Fatalf("anonymous reads a team via /api/t: %d %v", code, out)
 	}
 	if code, _ := f.do("PUT", "/api/t/"+id(f.teamB)+"/kill", `{"on":true}`, a, false); code != 404 {
 		t.Fatalf("A stops team B via /api/t: %d", code)
@@ -178,9 +178,9 @@ func TestTeamScoping(t *testing.T) {
 		t.Fatal("the stop did not land on team A alone")
 	}
 
-	// Nobody but members (or the operator) writes the demo team.
-	if code, _ := f.do("PUT", "/api/kill?team="+id(f.demo), `{"on":true}`, b, false); code != 404 && code != 403 {
-		t.Fatalf("B stops the demo team: %d", code)
+	// Nobody but members (or the operator) writes a team.
+	if code, _ := f.do("PUT", "/api/kill?team="+id(f.team), `{"on":true}`, b, false); code != 404 && code != 403 {
+		t.Fatalf("B stops another team: %d", code)
 	}
 
 	// The operator may name any team.
@@ -188,16 +188,16 @@ func TestTeamScoping(t *testing.T) {
 		t.Fatalf("operator me: %d %v", code, out)
 	}
 
-	// Facts are scoped: a demo fact is not readable as team A.
+	// Facts are scoped: another team's fact is not readable as team A.
 	var factID int64
-	if err := f.pool.QueryRow(context.Background(), `select id from mandate.fact where team_id = $1 limit 1`, f.demo.ID).Scan(&factID); err != nil {
+	if err := f.pool.QueryRow(context.Background(), `select id from mandate.fact where team_id = $1 limit 1`, f.team.ID).Scan(&factID); err != nil {
 		t.Fatal(err)
 	}
-	if code, _ := f.do("GET", "/api/facts/"+itoa(int(factID)), "", nil, false); code != 200 {
-		t.Fatalf("demo fact as anonymous: %d", code)
+	if code, _ := f.do("GET", "/api/facts/"+itoa(int(factID)), "", nil, true); code != 200 {
+		t.Fatalf("the fact as the operator: %d", code)
 	}
 	if code, _ := f.do("GET", "/api/facts/"+itoa(int(factID)), "", a, false); code != 404 {
-		t.Fatalf("demo fact as team A: %d", code)
+		t.Fatalf("another team's fact as team A: %d", code)
 	}
 
 	// Deleting team A removes its data; team B is untouched.
@@ -219,7 +219,7 @@ func TestTeamScoping(t *testing.T) {
 
 func TestPolicyRoutes(t *testing.T) {
 	f := setup(t)
-	code, out := f.do("GET", "/api/policy", "", nil, false)
+	code, out := f.do("GET", "/api/policy", "", nil, true)
 	if code != 200 {
 		t.Fatalf("policy: %d", code)
 	}

@@ -4,13 +4,10 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
 	"math"
-	"os"
-	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -26,13 +23,10 @@ import (
 	"github.com/mide-clp/mandate/internal/filing"
 	"github.com/mide-clp/mandate/internal/measures"
 	"github.com/mide-clp/mandate/internal/reading"
-	"github.com/mide-clp/mandate/internal/seed"
 	"github.com/mide-clp/mandate/internal/setup"
 	"github.com/mide-clp/mandate/internal/sizing"
 	"github.com/mide-clp/mandate/internal/station"
 	"github.com/mide-clp/mandate/internal/store"
-	"github.com/mide-clp/mandate/internal/story"
-	"github.com/mide-clp/mandate/internal/synth"
 	"github.com/mide-clp/mandate/internal/valuation"
 	"github.com/mide-clp/mandate/internal/vault"
 )
@@ -79,10 +73,6 @@ const (
 	// connection to CoinGecko at all (not one that failed).
 	SentenceNoCoinGecko = "This copy of Mandate has no connection to CoinGecko, so it cannot get prices."
 	SentenceNotFound    = "There is nothing to check at this address. It is not a Squads, and it holds no tokens Mandate has a price for. If you copied it from the Squads app, copy the address under Settings, then paste it again."
-	// HeadlineSampleOnly and SentenceSampleOnly answer a real address on a
-	// copy with no Solana connection: it shows the sample only.
-	HeadlineSampleOnly = "Mandate is showing sample data only."
-	SentenceSampleOnly = "It has no connection to Solana here, so it cannot check other addresses. Nothing was saved."
 )
 
 const notCounted = "Nothing was saved, and this try does not use up one of your check-ups for today. Try again in a minute."
@@ -126,17 +116,15 @@ var errNotFound = errors.New("nothing to check")
 // Service runs check-ups in the background, a few at once.
 type Service struct {
 	Store *store.Store
-	// CG is the live CoinGecko client with the check-ups' own daily
-	// allowance (cg.Client.Allow). Without a key it would answer from
-	// recordings, so then no price is read (Sample has its own).
+	// CG is the CoinGecko client with the check-ups' own daily cap
+	// (cg.Client.Allow). Without a key no price is read.
 	CG *cg.Client
 	// RPC returns the Solana client, made at each use (its URL is read
 	// from its key file each time).
 	RPC func() vault.Caller
 	// Connected reports whether this copy has a Solana connection set up
-	// (nil: it has). Without one it checks the sample only.
+	// (nil: it has). Without one no check-up starts.
 	Connected func() bool
-	Sample    *Sample
 	Queue     *fairuse.Queue
 	// Stables are counted as stablecoins (check.DefaultStables).
 	Stables   []string
@@ -152,46 +140,8 @@ type Service struct {
 	waiting atomic.Int64
 }
 
-// Sample is the sample team's check-up: its address (the multisig or its
-// vault) is answered from the story and the recorded answers, labelled as
-// sample data, with or without a key.
-type Sample struct {
-	Story    *story.Story
-	Dir      string // the recorded answers (story.Fixtures)
-	Multisig string
-	Vault    string
-	CG       *cg.Client
-}
-
-// LoadSample reads the sample team's recorded Squads beside its story.
-// sink stores the recorded answers like any other.
-func LoadSample(st *story.Story, base string, sink cg.Sink) (*Sample, error) {
-	dir := st.Fixtures
-	if base != "" {
-		dir = filepath.Join(base, st.Fixtures)
-	}
-	b, err := os.ReadFile(filepath.Join(dir, "chain.json"))
-	if err != nil {
-		return nil, err
-	}
-	var c synth.Chain
-	if err := json.Unmarshal(b, &c); err != nil {
-		return nil, err
-	}
-	at := st.SampleAt()
-	g := cg.New(func() string { return "" }, dir, sink)
-	g.SetClock(func() time.Time { return at })
-	return &Sample{Story: st, Dir: dir, Multisig: c.Multisig, Vault: c.Vault, CG: g}, nil
-}
-
-// ReadsAddresses reports whether this copy can check an address that is
-// not the sample team's.
+// ReadsAddresses reports whether this copy can check an address.
 func (s *Service) ReadsAddresses() bool { return s.Connected == nil || s.Connected() }
-
-// IsSample reports whether address is the sample team's.
-func (s *Service) IsSample(address string) bool {
-	return s.Sample != nil && (address == s.Sample.Multisig || address == s.Sample.Vault)
-}
 
 func (s *Service) now() time.Time {
 	if s.Now != nil {
@@ -268,7 +218,6 @@ func (s *Service) step(ctx context.Context, id, step string, detail map[string]a
 // gathered is everything read, before the report is worked out.
 type gathered struct {
 	found   *Found
-	sample  bool
 	now     time.Time
 	bals    *chainread.Balances
 	balHash string
@@ -283,7 +232,7 @@ type gathered struct {
 	// noCG: this copy has no connection to CoinGecko (not one that failed)
 	noCG    bool
 	priceAt time.Time
-	usedUp  bool // the check-ups' CoinGecko calls for today are used
+	usedUp  bool // the check-ups' daily cap on prices is reached
 	// spending
 	spendFrom  string
 	spend      *Spend
@@ -302,7 +251,7 @@ func (g *gathered) noPricesWhy() (line, why string) {
 	case g.noCG:
 		return SentenceNoCoinGecko, ""
 	case g.usedUp:
-		return SentenceNoPrices, "Mandate has used all of today's CoinGecko prices for check-ups. More are free from 00:00 UTC."
+		return SentenceNoPrices, "Daily limit reached, resets at 00:00 UTC."
 	}
 	return SentenceNoPrices, fmt.Sprintf("CoinGecko did not answer at %s UTC.", g.priceAt.UTC().Format("15:04"))
 }
@@ -313,33 +262,25 @@ func (s *Service) Run(ctx context.Context, cu store.Checkup) error {
 	sc := store.Scope{CheckupID: cu.ID}
 	g := &gathered{now: s.now(), cg: s.CG, setupIDs: map[string]int64{}}
 	s.step(ctx, cu.ID, StepAddress, nil)
-	var reader chainread.Reader
-	if s.IsSample(cu.Address) {
-		if err := s.readSample(ctx, sc, cu, g); err != nil {
-			return err
-		}
-		reader = &chainread.Replay{Dir: s.Sample.Dir, Now: func() time.Time { return g.now }, Held: held(s.Sample.Story.Treasury.Holdings)}
-	} else {
-		c := solanaCaller{s.RPC()}
-		addr, err := ParseAddress(cu.Address)
-		if err != nil {
-			return err
-		}
-		f, err := Classify(ctx, c, addr, s.VaultTx)
-		if err != nil {
-			return err
-		}
-		g.found = f
-		if f.Treasury != nil {
-			if err := s.setupFacts(ctx, sc, g, f.Treasury, false); err != nil {
-				return err
-			}
-			s.spendingLimits(ctx, sc, g, c, f.Multisig)
-		}
-		reader = &chainread.Live{Caller: c}
-		g.noPrices = s.CG == nil || s.CG.Replaying()
-		g.noCG = g.noPrices
+	c := solanaCaller{s.RPC()}
+	addr, err := ParseAddress(cu.Address)
+	if err != nil {
+		return err
 	}
+	f, err := Classify(ctx, c, addr, s.VaultTx)
+	if err != nil {
+		return err
+	}
+	g.found = f
+	if f.Treasury != nil {
+		if err := s.setupFacts(ctx, sc, g, f.Treasury); err != nil {
+			return err
+		}
+		s.spendingLimits(ctx, sc, g, c, f.Multisig)
+	}
+	var reader chainread.Reader = &chainread.Live{Caller: c}
+	g.noPrices = s.CG == nil || !s.CG.Live()
+	g.noCG = g.noPrices
 	if err := s.Store.CheckupKind(ctx, cu.ID, g.found.Kind); err != nil {
 		return err
 	}
@@ -351,7 +292,7 @@ func (s *Service) Run(ctx context.Context, cu store.Checkup) error {
 	}
 	g.bals = bals
 	g.balHash = s.saveRaw(ctx, bals.Raw, reader.Recorded())
-	if !g.sample && !bals.ReadAt.IsZero() {
+	if !bals.ReadAt.IsZero() {
 		g.now = bals.ReadAt.UTC()
 	}
 	notRead := s.trim(g)
@@ -427,43 +368,6 @@ func (s *Service) poolReads() int {
 	return DefaultPoolReads
 }
 
-// readSample reads the sample team's Squads from the story and its
-// recorded multisig.
-func (s *Service) readSample(ctx context.Context, sc store.Scope, cu store.Checkup, g *gathered) error {
-	sm := s.Sample
-	g.sample, g.now, g.cg = true, sm.Story.SampleAt(), sm.CG
-	rp := &chainread.Replay{Dir: sm.Dir, Now: func() time.Time { return g.now }}
-	t, err := rp.Treasury(ctx, sm.Multisig, 0, "")
-	if err != nil {
-		return err
-	}
-	// The setup is the story's: its signatures needed, its people and its
-	// time lock (the agent's key is not counted).
-	t.Threshold = sm.Story.SignaturesNeeded
-	t.Signers = len(sm.Story.Members)
-	t.TimeLock = uint32(math.Round(sm.Story.TimeLockHours * 3600))
-	t.ConfigAuthority = nil
-	kind := KindSquads
-	if cu.Address == sm.Vault {
-		kind = KindSquadsVault
-	}
-	g.found = &Found{Kind: kind, Address: cu.Address, Multisig: sm.Multisig, Vault: sm.Vault, Treasury: t}
-	if err := s.setupFacts(ctx, sc, g, t, true); err != nil {
-		return err
-	}
-	// The sample team has no spending limits.
-	zero := 0
-	none := "None"
-	v := 0.0
-	id, err := s.Store.AddDerived(ctx, sc, store.Derived{Name: "spending_limits", Label: "Amounts a member can spend alone", Subject: t.Multisig,
-		SubjectLabel: "Your Squads", Unit: "count", Value: &v, Text: &none, Source: "declared", Formula: "the sample team has none", At: g.now})
-	if err != nil {
-		return err
-	}
-	g.setupIn.SpendingLimits, g.setupIDs["limits"] = &zero, id
-	return nil
-}
-
 func (s *Service) saveRaw(ctx context.Context, rs []chainread.Raw, recorded bool) string {
 	var last string
 	for _, x := range rs {
@@ -474,12 +378,11 @@ func (s *Service) saveRaw(ctx context.Context, rs []chainread.Raw, recorded bool
 	return last
 }
 
-// setupFacts stores the signing setup as facts read from Solana (the
-// sample team's time lock is the story's, so it is declared).
-func (s *Service) setupFacts(ctx context.Context, sc store.Scope, g *gathered, t *chainread.Treasury, sample bool) error {
-	hash := s.saveRaw(ctx, t.Raw, sample)
+// setupFacts stores the signing setup as facts read from Solana.
+func (s *Service) setupFacts(ctx context.Context, sc store.Scope, g *gathered, t *chainread.Treasury) error {
+	hash := s.saveRaw(ctx, t.Raw, false)
 	at := t.ReadAt
-	if at.IsZero() || sample {
+	if at.IsZero() {
 		at = g.now
 	}
 	chain := func(name, label string, v float64, unit string, text *string) (int64, error) {
@@ -496,13 +399,7 @@ func (s *Service) setupFacts(ctx context.Context, sc store.Scope, g *gathered, t
 	}
 	lock := setup.Hours(t.TimeLock)
 	secs := float64(t.TimeLock)
-	if sample {
-		ids["timelock"], err = s.Store.AddDerived(ctx, sc, store.Derived{Name: "time_lock", Label: "Waiting time before money moves", Subject: t.Multisig, SubjectLabel: "Your Squads",
-			Unit: "seconds", Value: &secs, Text: &lock, Source: "declared", Formula: "the sample team's waiting time before money moves", At: at})
-	} else {
-		ids["timelock"], err = chain("time_lock", "Waiting time before money moves", secs, "seconds", &lock)
-	}
-	if err != nil {
+	if ids["timelock"], err = chain("time_lock", "Waiting time before money moves", secs, "seconds", &lock); err != nil {
 		return err
 	}
 	who := "The signers together"
@@ -583,8 +480,7 @@ func (s *Service) trim(g *gathered) int {
 	return len(items) - limit
 }
 
-// spending finds the monthly spend: given with the check-up, the sample
-// team's own, or what left the treasury in the last 90 days apart from
+// spending finds the monthly spend: given with the check-up, or what left the treasury in the last 90 days apart from
 // swaps, at today's prices.
 func (s *Service) spending(ctx context.Context, sc store.Scope, cu store.Checkup, g *gathered, pr *check.Priced) error {
 	declared := func(v float64, label, subject, subjectLabel, formula string) (int64, error) {
@@ -599,14 +495,6 @@ func (s *Service) spending(ctx context.Context, sc store.Scope, cu store.Checkup
 			return err
 		}
 		g.spendFrom, g.spendUSD, g.spendFact = "given", &v, id
-		return nil
-	case g.sample:
-		v := s.Sample.Story.Treasury.MonthlySpendUSD
-		id, err := declared(v, "Monthly spending (set by the example team)", "policy", "Their rules", "set by the example team")
-		if err != nil {
-			return err
-		}
-		g.spendFrom, g.spendUSD, g.spendFact = "team", &v, id
 		return nil
 	}
 	g.spendFrom = "none"
@@ -717,19 +605,9 @@ func topByValue(p *check.Priced, n int) []string {
 	return out
 }
 
-// held turns the story's whole-token holdings into the chain's balances.
-func held(hs []story.Holding) []synth.ChainBalance {
-	out := make([]synth.ChainBalance, 0, len(hs))
-	for _, h := range hs {
-		raw := int64(math.Round(h.Amount * math.Pow10(h.Decimals)))
-		out = append(out, synth.ChainBalance{Mint: h.Mint, Raw: strconv.FormatInt(raw, 10), Decimals: h.Decimals, Native: h.Native})
-	}
-	return out
-}
-
 // starter is the limit Mandate's starter rules set for a measure.
 func starter(metric string) float64 {
-	for _, l := range seed.StarterPolicy() {
+	for _, l := range store.StarterPolicy() {
 		if l.Metric == metric {
 			return l.Threshold
 		}
@@ -737,12 +615,9 @@ func starter(metric string) float64 {
 	return 0
 }
 
-// maxProposalUSD caps the fix's sale: the sample team's own cap, else the
-// station's default for a team that has set none.
+// maxProposalUSD caps the fix's sale: the station's default for a team
+// that has set none.
 func (s *Service) maxProposalUSD(g *gathered) float64 {
-	if g.sample && s.Sample.Story.Team.MaxProposalUSD > 0 {
-		return s.Sample.Story.Team.MaxProposalUSD
-	}
 	return station.DefaultMaxProposalUSD
 }
 
@@ -795,11 +670,6 @@ func (b *builder) start() (*Report, error) {
 		ms := f.Multisig
 		idx := int(f.VaultIndex)
 		r.Multisig, r.VaultIndex = &ms, &idx
-	}
-	if g.sample {
-		r.Sample = true
-		bn := b.s.Sample.Story.Team.SampleBanner
-		r.Banner = &bn
 	}
 	b.r = r
 	if err := b.money(); err != nil {
@@ -1321,7 +1191,7 @@ func (b *builder) fix() {
 		none(why)
 		return
 	}
-	min := story.MinReceived(plan.ExpectedOut, filing.DefaultSlippageBps)
+	min := math.Floor(plan.ExpectedOut * (1 - float64(filing.DefaultSlippageBps)/10000))
 	fx.Title = filing.SwapTitle(plan.SellAmount, plan.SellSymbol, plan.BuySymbol, &min)
 	sell := plan.SellAmount
 	id, err := b.s.Store.AddDerived(context.Background(), b.sc, store.Derived{Name: "fix_sell", Label: "The fix: " + fx.Title, Subject: plan.SellMint,

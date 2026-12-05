@@ -397,9 +397,9 @@ func (s *Store) LatestInputs(ctx context.Context, teamID int64, out any) (int64,
 	return id, json.Unmarshal(b, out)
 }
 
-// SeedModelPolicy stores body as model policy version 1 when there is no
+// EnsureModelPolicy stores body as model policy version 1 when there is no
 // active version yet, and returns the active version.
-func (s *Store) SeedModelPolicy(ctx context.Context, body any) (int, error) {
+func (s *Store) EnsureModelPolicy(ctx context.Context, body any) (int, error) {
 	b, err := json.Marshal(body)
 	if err != nil {
 		return 0, err

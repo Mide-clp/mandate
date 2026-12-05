@@ -3,7 +3,7 @@
 // answers on one day (5 Dec 2026) and frozen before any note is written,
 // so the record cannot be charged with picking winners. Three daily
 // batches then start a note on 20 coins each (ranks 1 to 20 on the first
-// day, with the demo wallet's holdings; 21 to 40; 41 to 60).
+// day; 21 to 40; 41 to 60).
 //
 // Every coin names the stored CoinGecko answer it was chosen from
 // (internal/cg), and every coin the rule left out is listed with why.

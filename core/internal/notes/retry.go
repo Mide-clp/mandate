@@ -57,7 +57,7 @@ func (d DB) RefusedToday(ctx context.Context, now time.Time) (Refusals, error) {
 			coalesce(n.error, ''), coalesce(n.claimed_at, n.created_at), n.retried_at is not null,
 			exists (select 1 from mandate.analyst_note r where r.retry_note_id = n.id)
 		from mandate.analyst_note n
-		where n.status = 'failed' and not n.snapshot and n.created_at >= $1
+		where n.status = 'failed' and n.created_at >= $1
 		order by n.id`, now.UTC().Truncate(24*time.Hour))
 	if err != nil {
 		return out, err
@@ -88,7 +88,7 @@ func (d DB) RefusedToday(ctx context.Context, now time.Time) (Refusals, error) {
 // AnsweredSince says whether a note was written after t.
 func (d DB) AnsweredSince(ctx context.Context, t time.Time) (bool, error) {
 	var ok bool
-	err := d.Pool.QueryRow(ctx, `select exists (select 1 from mandate.analyst_note where status = 'ready' and not snapshot and written_at > $1)`, t).Scan(&ok)
+	err := d.Pool.QueryRow(ctx, `select exists (select 1 from mandate.analyst_note where status = 'ready' and written_at > $1)`, t).Scan(&ok)
 	return ok, err
 }
 
@@ -231,7 +231,7 @@ type BatchOutcome struct {
 func (d DB) BatchOutcomes(ctx context.Context) ([]BatchOutcome, error) {
 	rows, err := d.Pool.Query(ctx, `select b.day, b.finished_at is not null, n.status, coalesce(n.error, '')
 		from mandate.watchset_batch b
-		join mandate.analyst_note n on not n.snapshot and n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now())
+		join mandate.analyst_note n on n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now())
 		order by b.day`)
 	if err != nil {
 		return nil, err

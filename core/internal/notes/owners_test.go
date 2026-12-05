@@ -17,7 +17,6 @@ const (
 
 func ownerService(t *testing.T, now *time.Time) *Service {
 	s := newService(t)
-	s.Wallets = nil
 	s.PerDay = 100
 	s.DailyUSD = 10
 	s.OwnersPerDay = 2
@@ -156,25 +155,20 @@ func TestNoOwnerPassWhenCanQueueSaysNo(t *testing.T) {
 	}
 }
 
-// Pass covers the demo wallet, then the owners' wallets.
+// Pass covers the owners' wallets and only theirs.
 func TestPassCoversOwners(t *testing.T) {
 	now := time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
 	s := ownerService(t, &now)
-	s.Wallets = func() []string { return []string{testWallet} }
 	ctx := context.Background()
 	if err := s.DB.AddOwner(ctx, ownerOne, now); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.DB.AddOwner(ctx, testWallet, now); err != nil { // the demo wallet's owner signed in too
-		t.Fatal(err)
-	}
-	if _, err := s.Pass(ctx, false); err != nil {
+	if _, err := s.Pass(ctx); err != nil {
 		t.Fatal(err)
 	}
 	o, _ := s.DB.Owner(ctx, WalletHash(ownerOne))
-	d, _ := s.DB.Owner(ctx, WalletHash(testWallet))
-	if o.PassedAt == nil || d.PassedAt != nil {
-		t.Fatalf("owner passed %v, demo passed as an owner %v", o.PassedAt, d.PassedAt)
+	if o.PassedAt == nil {
+		t.Fatalf("owner not passed %v", o.PassedAt)
 	}
 	if !strings.HasPrefix(o.Short, "WaLL") {
 		t.Fatal(o.Short)

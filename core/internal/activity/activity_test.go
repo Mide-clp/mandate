@@ -42,7 +42,7 @@ const (
 	mintA   = "Tok1111111111111111111111111111111111111111"
 	mintB   = "Tok2222222222222222222222222222222222222222"
 	mintC   = "Tok3333333333333333333333333333333333333333"
-	demo    = "WaLLetAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+	owner   = "WaLLetAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 	visitor = "WaLLetBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
 )
 
@@ -89,7 +89,7 @@ func TestSteps(t *testing.T) {
 	a := note(mintA, "JUP", "", day1, &soon)
 	late := day1.Add(30 * time.Hour)
 	note(mintB, "BONK", visitor, day1.Add(time.Minute), &late)
-	note(mintC, "WIF", demo, day1.Add(2*time.Minute), nil)
+	note(mintC, "WIF", owner, day1.Add(2*time.Minute), nil)
 	var c1, c2 int64
 	for n, ptr := range []*int64{&c1, &c2} {
 		if err := pool.QueryRow(ctx, `insert into mandate.analyst_condition (note_id, n, measure, op, limit_value, sentence) values ($1, $2, 'holders', 'gt', 100, 'Holders stay above 100.') returning id`,
@@ -118,18 +118,17 @@ func TestSteps(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	f := &Feed{Pool: pool, Demo: func() []string { return []string{demo} }, Now: func() time.Time { return d3 }}
+	f := &Feed{Pool: pool, Now: func() time.Time { return d3 }}
 	out, err := f.Build(ctx, "all", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	raw, _ := json.Marshal(out)
 	js := string(raw)
-	if strings.Contains(js, visitor) || strings.Contains(js, notes.ShortAddress(visitor)) || strings.Contains(js, demo) {
-		t.Fatalf("an address other than the demo wallet's short form is printed: %s", js)
-	}
-	if !strings.Contains(js, notes.ShortAddress(demo)) {
-		t.Fatalf("the sample wallet's short form is missing: %s", js)
+	for _, w := range []string{visitor, owner} {
+		if strings.Contains(js, w) || strings.Contains(js, notes.ShortAddress(w)) {
+			t.Fatalf("an address is printed: %s", js)
+		}
 	}
 	byID := map[string]Step{}
 	for _, s := range out.Steps {
@@ -175,8 +174,8 @@ func TestSteps(t *testing.T) {
 	if b := byID["batch-1"]; !strings.Contains(b.Rest, "started 20 notes on the coins ranked 1 to 20") {
 		t.Fatalf("batch: %+v", b)
 	}
-	if w := byID["wallet-2026-12-05"]; w.Rest != ": wrote a note on 1 of its holdings." {
-		t.Fatalf("wallet: %+v", w)
+	if _, ok := byID["wallet-2026-12-05"]; ok {
+		t.Fatal("a wallet's notes have no step of their own")
 	}
 	for i := 1; i < len(out.Steps); i++ {
 		if out.Steps[i].At.After(out.Steps[i-1].At) {

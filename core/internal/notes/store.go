@@ -118,7 +118,7 @@ var providerRefusal = regexp.MustCompile(`(?i)(google|gemini|provider)[^0-9]{0,1
 // line of the newer error.
 func (d DB) ProviderRefused(ctx context.Context, since time.Time) (string, bool, error) {
 	rows, err := d.Pool.Query(ctx, `select status, coalesce(error, '') from mandate.analyst_note
-		where status in ('ready', 'failed') and not snapshot and coalesce(written_at, claimed_at, created_at) >= $1
+		where status in ('ready', 'failed') and coalesce(written_at, claimed_at, created_at) >= $1
 		order by id desc limit 2`, since)
 	if err != nil {
 		return "", false, err
@@ -200,7 +200,7 @@ func (d DB) Claim(ctx context.Context, now time.Time) (Note, error) {
 		return Note{}, err
 	}
 	return scanNote(d.Pool.QueryRow(ctx, `update mandate.analyst_note set claimed_at = $1, attempts = attempts + 1
-		where id = (select id from mandate.analyst_note where status = 'writing' and not snapshot and attempts < $2
+		where id = (select id from mandate.analyst_note where status = 'writing' and attempts < $2
 			and (claimed_at is null or claimed_at < $3) order by created_at limit 1 for update skip locked)
 		returning `+noteCols, now, MaxAttempts, now.Add(-StaleAfter)))
 }

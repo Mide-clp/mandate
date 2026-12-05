@@ -13,7 +13,6 @@ import (
 	"github.com/mide-clp/mandate/internal/checkup"
 	"github.com/mide-clp/mandate/internal/keystore"
 	"github.com/mide-clp/mandate/internal/reading"
-	"github.com/mide-clp/mandate/internal/seed"
 	"github.com/mide-clp/mandate/internal/store"
 )
 
@@ -132,12 +131,12 @@ func (w *watchSource) multisigOf() (string, int, bool) {
 	return *w.rep.Multisig, vi, true
 }
 
-// suggestRules are the starter rules (seed.StarterPolicy) with the
+// suggestRules are the starter rules (store.StarterPolicy) with the
 // check-up's own suggested limits, each with where it stands at the
 // check-up. With no check-up every rule is "Not checked yet".
 func suggestRules(rep *checkup.Report) []watchRule {
 	var out []watchRule
-	for _, l := range seed.StarterPolicy() {
+	for _, l := range store.StarterPolicy() {
 		r := watchRule{ID: l.LineID, Metric: l.Metric, Op: l.Op, Unit: l.Unit, Limit: l.Threshold, Severity: l.Severity, On: true, State: ruleNotChecked}
 		switch l.LineID {
 		case "largest":
@@ -300,7 +299,7 @@ func (s *Server) getWatch(w http.ResponseWriter, r *http.Request) {
 	short := checkup.Short(address)
 	if src != nil {
 		short = checkup.Short(src.address)
-		out["checkup"] = map[string]any{"as_of_words": src.asOf, "sample": src.rep.Sample}
+		out["checkup"] = map[string]any{"as_of_words": src.asOf}
 		if ms, v, ok := src.multisigOf(); ok {
 			kind, multisig, vi = "squads", ms, v
 		} else if src.rep.Kind == checkup.KindWallet {
@@ -317,13 +316,6 @@ func (s *Server) getWatch(w http.ResponseWriter, r *http.Request) {
 		}
 		writeJSON(w, http.StatusOK, out)
 		return
-	}
-	if multisig != "" {
-		if t, err := s.Store.TeamByMultisig(ctx, multisig); err == nil && t.IsDemo {
-			out["kind"], out["team"] = "squads", map[string]any{"id": t.ID, "name": t.Name, "demo": true}
-			writeJSON(w, http.StatusOK, out)
-			return
-		}
 	}
 	id, ok := s.Guard.Identify(r)
 	if !ok || id.Subject == "" {
@@ -370,7 +362,7 @@ func (s *Server) getWatch(w http.ResponseWriter, r *http.Request) {
 	if team, err := s.Store.TeamByMultisig(ctx, multisig); err == nil {
 		pub := s.Store.AgentPub(ctx, team.ID)
 		_, perr := s.Store.ActivePolicy(ctx, team.ID)
-		out["team"] = map[string]any{"id": team.ID, "name": team.Name, "demo": false, "has_rules": perr == nil, "agent": nilIfEmpty(pub)}
+		out["team"] = map[string]any{"id": team.ID, "name": team.Name, "has_rules": perr == nil, "agent": nilIfEmpty(pub)}
 		// the member list is kept as Solana says, so a member who just
 		// arrived can open the team
 		_ = s.Store.SetMembers(ctx, team.ID, membersMap(t))
@@ -481,9 +473,6 @@ func (s *Server) postWatch(w http.ResponseWriter, r *http.Request) {
 	}
 	team, err := s.Store.TeamByMultisig(ctx, multisig)
 	switch {
-	case err == nil && team.IsDemo:
-		problem(w, http.StatusConflict, "demo", "This is the sample Squads. Its example team already has its rules.")
-		return
 	case err == nil:
 		if _, perr := s.Store.ActivePolicy(ctx, team.ID); perr == nil {
 			problem(w, http.StatusConflict, "watched", "Mandate already checks this Squads every hour. Change its rules on the team's Home.")
@@ -545,7 +534,7 @@ func (s *Server) postWatch(w http.ResponseWriter, r *http.Request) {
 		outside = []map[string]any{}
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{
-		"team":    teamOut{team.ID, team.Name, false, false},
+		"team":    teamOut{team.ID, team.Name},
 		"agent":   map[string]any{"address": nilIfEmpty(s.Store.AgentPub(ctx, team.ID))},
 		"rules":   len(lines),
 		"outside": outside,
@@ -588,7 +577,7 @@ func (s *Server) makeTeam(ctx context.Context, wallet, name, multisig string, va
 	fail := func() (store.Team, int, string, string) {
 		return store.Team{}, http.StatusInternalServerError, "internal", "Mandate could not do that just now. Try again in a minute."
 	}
-	team, err := s.Store.CreateTeam(ctx, name, multisig, vaultIndex, wallet, false)
+	team, err := s.Store.CreateTeam(ctx, name, multisig, vaultIndex, wallet)
 	if err != nil {
 		return fail()
 	}
@@ -611,7 +600,7 @@ func (s *Server) makeTeam(ctx context.Context, wallet, name, multisig string, va
 // (Proposer only) or toomuch (it can also approve or carry out; Mandate
 // still only proposes).
 func (s *Server) getAgentKey(w http.ResponseWriter, r *http.Request, c Ctx) {
-	if !c.CanWrite() || c.Team.IsDemo {
+	if !c.CanWrite() {
 		problem(w, http.StatusForbidden, "not_member", "Only members of this team's Squads can see this.")
 		return
 	}

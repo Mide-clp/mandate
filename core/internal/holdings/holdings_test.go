@@ -17,7 +17,6 @@ import (
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/notes"
-	"github.com/mide-clp/mandate/internal/snapshot"
 	"github.com/mide-clp/mandate/internal/store"
 )
 
@@ -216,11 +215,11 @@ func TestHoldings(t *testing.T) {
 		t.Fatalf("empty %+v", p)
 	}
 
-	// A copy with no Solana connection: a wallet it never read gets the sample-only state.
+	// A copy with no Solana connection: a wallet it never read cannot be read now.
 	connected = false
 	p, _ = s.Build(ctx, "WaLLetDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD", false, nil)
-	if p.State != StateSampleOnly || p.Sentence != "Mandate is showing sample data only." {
-		t.Fatalf("sample only %+v", p)
+	if p.State != StateUnavailable || p.Sentence != "Mandate cannot read wallets right now." {
+		t.Fatalf("unavailable %+v", p)
 	}
 	connected = true
 
@@ -257,15 +256,6 @@ func TestHoldings(t *testing.T) {
 	}
 	if _, out := get("/api/wallets/"+walletA, walletB); out.Owner || out.Shown != 5 {
 		t.Fatalf("signed in as another wallet %+v", out)
-	}
-
-	// The sample wallet opens by name, as a visitor sees it, with only its short form; none set: 404.
-	if c, _ := get("/api/wallets/sample", ""); c != 404 || s.SampleWallet() != "" {
-		t.Fatalf("no sample wallet %d", c)
-	}
-	s.Demo = func() []string { return []string{walletA, walletB} }
-	if c, out := get("/api/wallets/sample", walletA); c != 200 || !out.Sample || out.Owner || out.Wallet != "WaLL…AAAA" || out.Shown != 8 {
-		t.Fatalf("sample wallet %d %+v", c, out)
 	}
 }
 
@@ -354,71 +344,6 @@ func TestOwnerNotes(t *testing.T) {
 	}
 	if got := sub(); !strings.HasPrefix(got, "Mandate last started notes for this wallet at 09:15 UTC, and does so once a day. The holdings without a note can get one after 09:15 UTC on Wed 9 Dec.") {
 		t.Fatalf("passed: %q", got)
-	}
-}
-
-// A keyless copy showing a snapshot serves its sample wallet: labelled with
-// the snapshot's line, read-only, never read again (no Solana or CoinGecko
-// call), with the snapshot's notes.
-func TestSnapshotSample(t *testing.T) {
-	pool := testPool(t)
-	ctx := context.Background()
-	snap, err := snapshot.Embedded()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ok, err := snapshot.Load(ctx, pool, snap); err != nil || !ok {
-		t.Fatal(ok, err)
-	}
-	chain, market := &fakeChain{}, &fakeMarket{}
-	now := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
-	s := &Service{Notes: &notes.Service{DB: notes.DB{Pool: pool}, Chain: chain, Market: market, Stables: []string{usdc}, Now: func() time.Time { return now }},
-		Now: func() time.Time { return now }, Connected: func() bool { return false },
-		Snapshot: func(ctx context.Context) (*snapshot.SampleWallet, string) {
-			w, i, err := snapshot.Sample(ctx, pool)
-			if err != nil || w == nil {
-				return nil, ""
-			}
-			return w, i.Line()
-		}}
-	if !s.HasSample(ctx) || s.SampleWallet() != "" {
-		t.Fatal("the snapshot's sample wallet is the sample wallet")
-	}
-	srv := httptest.NewServer(s.Handler())
-	defer srv.Close()
-	r, err := http.Get(srv.URL + "/api/wallets/sample")
-	if err != nil || r.StatusCode != 200 {
-		t.Fatal(err, r.StatusCode)
-	}
-	var p Page
-	_ = json.NewDecoder(r.Body).Decode(&p)
-	r.Body.Close()
-	b, _ := json.Marshal(p)
-	if !p.Sample || p.Owner || p.Wallet != "WaLL…AAAA" || !strings.HasPrefix(p.Snapshot, "A made-up snapshot for testing, taken 4 Dec 2026.") ||
-		p.ReadAt == nil || p.ReadAt.Format(time.RFC3339) != "2026-11-26T09:12:00Z" || p.Count != 5 || p.Shown != 3 || len(p.Judged) != 2 || len(p.Listed) != 1 {
-		t.Fatalf("snapshot sample %s", b)
-	}
-	var sync *Row
-	for i := range p.Judged {
-		if p.Judged[i].Symbol == "SYNC" {
-			sync = &p.Judged[i]
-		}
-	}
-	if sync == nil || sync.State != RowReady || sync.Note == nil || sync.Amount == nil || *sync.Amount != 493.8 || p.Listed[0].Symbol != "SOL" {
-		t.Fatalf("rows %s", b)
-	}
-	if chain.calls != 0 || market.calls != 0 || strings.Contains(string(b), "WaLLetAAAA") {
-		t.Fatalf("read again: %d Solana, %d CoinGecko calls", chain.calls, market.calls)
-	}
-	var stored int
-	_ = pool.QueryRow(ctx, `select (select count(*) from mandate.analyst_holding) + (select count(*) from mandate.owner_wallet)`).Scan(&stored)
-	if stored != 0 {
-		t.Fatal("serving the snapshot's sample wallet stored something")
-	}
-	// No snapshot wallet and no demo wallet: none.
-	s.Snapshot = func(context.Context) (*snapshot.SampleWallet, string) { return nil, "" }
-	if r, _ := http.Get(srv.URL + "/api/wallets/sample"); r.StatusCode != 404 || s.HasSample(ctx) {
-		t.Fatalf("no sample wallet %d", r.StatusCode)
 	}
 }
 

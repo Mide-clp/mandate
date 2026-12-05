@@ -13,7 +13,7 @@ import (
 )
 
 // RegisterStanding adds the routes of the vault review (F40), the drafted
-// policy (F41) and the replayed cases (F42).
+// policy (F41) and the practice cases (F42).
 func RegisterStanding(s *Server, svc *standing.Service) {
 	s.AddPublic(func(mux *http.ServeMux) {
 		mux.HandleFunc("GET /api/reviews", s.read(func(w http.ResponseWriter, r *http.Request, c Ctx) { s.standingGetReviews(w, r, c, svc) }))
@@ -40,7 +40,7 @@ func standingError(w http.ResponseWriter, err error) {
 	case errors.Is(err, standing.ErrBusy):
 		problem(w, http.StatusConflict, "busy", "One is already waiting or running for this team.")
 	case errors.Is(err, standing.ErrNoAI):
-		problem(w, http.StatusConflict, "no_ai", "There is no AI key, so the agent cannot answer. Sample data shows what the code works out.")
+		problem(w, http.StatusConflict, "no_ai", "The agent cannot answer right now. Try again later.")
 	case errors.Is(err, standing.ErrHalted):
 		msg := strings.TrimPrefix(err.Error(), standing.ErrHalted.Error()+": ")
 		if msg != "" {
@@ -156,11 +156,10 @@ func (s *Server) standingPostReview(w http.ResponseWriter, r *http.Request, c Ct
 
 // standingNextReview says when the next scheduled closer look is due:
 // {"due_at": RFC 3339 or null, "due_words": "16:00 UTC" or ""}. Null when
-// none is scheduled (see standing.Service.NextDue), and on sample data,
-// where no closer look runs.
+// none is scheduled (see standing.Service.NextDue).
 func (s *Server) standingNextReview(w http.ResponseWriter, r *http.Request, c Ctx, svc *standing.Service) {
 	out := map[string]any{"due_at": nil, "due_words": ""}
-	if svc != nil && !c.Team.IsDemo {
+	if svc != nil {
 		due, err := svc.NextDue(r.Context(), c.Team.ID)
 		if err != nil {
 			internalError(w, err)

@@ -5,7 +5,7 @@
 // what changed since the visitor's last visit.
 //
 // It never starts a note itself. Notes are written by the watch set's
-// batches (internal/watchset), which also write the demo wallet's, and by
+// batches (internal/watchset) and by
 // the analyst's pass over signed-in wallets (notes.PassOwners): when the
 // wallet's owner, signed in with it, opens its Holdings, the wallet is
 // added to mandate.owner_wallet and its judged holdings get notes at the
@@ -15,15 +15,14 @@
 // so and shows its value. SOL and stablecoins are listed and not judged.
 //
 // Privacy: a wallet's address is never logged in full. Its holdings read
-// is kept under the wallet hash (notes.WalletHash) for 24 hours, as the
-// demo wallet's is. Only a signed-in owner's own wallet is kept with its
+// is kept under the wallet hash (notes.WalletHash) for 24 hours. Only a signed-in owner's own wallet is kept with its
 // address (mandate.owner_wallet, as sessions keep it), for 7 days after
 // their latest visit. The last visit is the browser's: it
 // sends ?since= and Mandate keeps nothing about the visit.
 //
 // Cost: a stored read from the last 24 hours costs nothing. A new read is
 // one Solana call and one to four CoinGecko calls (token prices, 30 mints
-// a call, and SOL's price), on the wallets' own daily allowance. No AI.
+// a call, and SOL's price), within the wallets' own daily cap. No AI.
 package holdings
 
 import (
@@ -42,11 +41,10 @@ import (
 
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/notes"
-	"github.com/mide-clp/mandate/internal/snapshot"
 )
 
 // Caps: a visitor sees the largest 5 holdings; the wallet's owner, signed
-// in with it, and the demo wallet see the largest 12.
+// in with it, sees the largest 12.
 const (
 	VisitorCap = 5
 	FullCap    = notes.MaxHoldings
@@ -54,13 +52,13 @@ const (
 
 // States of a page.
 const (
-	StateReady      = "ready"       // at least one judged holding has a note
-	StateWriting    = "writing"     // notes are being written and none is ready
-	StateNoNotes    = "no_notes"    // judged holdings, none with a note yet
-	StateNothing    = "nothing"     // only SOL and stablecoins
-	StateEmpty      = "empty"       // no holding CoinGecko can price
-	StateSampleOnly = "sample_only" // this copy has no connection to Solana
-	StateLimit      = "limit"       // the wallets' CoinGecko calls for today are used
+	StateReady       = "ready"       // at least one judged holding has a note
+	StateWriting     = "writing"     // notes are being written and none is ready
+	StateNoNotes     = "no_notes"    // judged holdings, none with a note yet
+	StateNothing     = "nothing"     // only SOL and stablecoins
+	StateEmpty       = "empty"       // no holding CoinGecko can price
+	StateUnavailable = "unavailable" // this copy cannot read Solana now
+	StateLimit       = "limit"       // the wallets' daily cap is reached
 )
 
 // Row states.
@@ -85,7 +83,6 @@ type Row struct {
 	Mint     string   `json:"mint"`
 	Symbol   string   `json:"symbol"`
 	Name     string   `json:"name"`
-	Amount   *float64 `json:"amount,omitempty"` // a snapshot's sample wallet only
 	ValueUSD *float64 `json:"value_usd"`
 	Share    *float64 `json:"share"`
 	Judged   bool     `json:"judged"`
@@ -138,35 +135,25 @@ type Page struct {
 	Cap     int   `json:"cap"`
 	Capped  bool  `json:"capped"`
 	Owner   bool  `json:"owner"` // signed in with this wallet
-	Sample  bool  `json:"demo"`  // Mandate's demo wallet
 	Judged  []Row `json:"judged"`
 	Listed  []Row `json:"listed"`
 	Writing int   `json:"writing"`
 	// Since is set when the browser sent a last visit.
 	Since *Since `json:"since"`
-	// Snapshot is the snapshot's line when this is a snapshot's sample
-	// wallet: read-only, never read again.
-	Snapshot string `json:"snapshot,omitempty"`
 }
 
 // Service builds Holdings pages.
 type Service struct {
 	// Notes reads wallets and serves notes. Its Chain and Market are the
-	// wallets' own (their own CoinGecko allowance); it has no Reader, so
+	// wallets' own (their own daily cap); it has no Reader, so
 	// it can never start a note.
 	Notes *notes.Service
 	// Connected says whether this copy can read a wallet it has not read
 	// (a Solana RPC and live CoinGecko). Nil: connected.
 	Connected func() bool
-	// Demo lists Mandate's demo wallets, read at each request. Never
-	// logged or sent in full.
-	Demo func() []string
 	// Signed is the wallet signed in on the request, or "".
 	Signed func(r *http.Request) string
-	// Snapshot is the loaded snapshot's sample wallet and its line, on a
-	// copy with no keys; nil, or a nil wallet: none.
-	Snapshot func(ctx context.Context) (*snapshot.SampleWallet, string)
-	Now      func() time.Time
+	Now    func() time.Time
 }
 
 func (s *Service) now() time.Time {
@@ -174,18 +161,6 @@ func (s *Service) now() time.Time {
 		return s.Now().UTC()
 	}
 	return time.Now().UTC()
-}
-
-func (s *Service) isDemo(address string) bool {
-	if s.Demo == nil {
-		return false
-	}
-	for _, d := range s.Demo() {
-		if d == address {
-			return true
-		}
-	}
-	return false
 }
 
 // ErrSource means Solana or CoinGecko did not answer while reading.
@@ -196,12 +171,12 @@ var rank = map[string]int{notes.Broken: 0, notes.Close: 1, notes.Unknown: 2, not
 // Build is the page for a wallet. owner says the visitor is signed in
 // with it; since is the browser's last visit (nil on a first visit).
 func (s *Service) Build(ctx context.Context, address string, owner bool, since *time.Time) (Page, error) {
-	p := Page{Wallet: notes.ShortAddress(address), Judged: []Row{}, Listed: []Row{}, Owner: owner, Sample: s.isDemo(address)}
+	p := Page{Wallet: notes.ShortAddress(address), Judged: []Row{}, Listed: []Row{}, Owner: owner}
 	p.Cap = VisitorCap
-	if owner || p.Sample {
+	if owner {
 		p.Cap = FullCap
 	}
-	if owner && !p.Sample {
+	if owner {
 		// the owner, signed in with this wallet: its holdings get notes
 		if err := s.Notes.DB.AddOwner(ctx, address, s.now()); err != nil {
 			return p, err
@@ -210,24 +185,23 @@ func (s *Service) Build(ctx context.Context, address string, owner bool, since *
 	hs, at, more, err := s.read(ctx, address)
 	switch {
 	case errors.Is(err, errNotConnected):
-		p.State = StateSampleOnly
-		p.Sentence = "Mandate is showing sample data only."
-		p.Sub = "It has no connection to Solana here, so it cannot check other addresses. Nothing was saved."
+		p.State = StateUnavailable
+		p.Sentence = "Mandate cannot read wallets right now."
+		p.Sub = "Try again later. Nothing was saved."
 		return p, nil
 	case errors.Is(err, cg.ErrAllowanceUsed):
 		p.State = StateLimit
-		p.Sentence = "Mandate has used today's CoinGecko calls for reading wallets."
-		p.Sub = "It can read this wallet again after 00:00 UTC. Nothing was saved."
+		p.Sentence = "Daily limit reached, resets at 00:00 UTC."
+		p.Sub = "Nothing was saved."
 		return p, nil
 	case err != nil:
 		return p, err
 	}
-	return s.fill(ctx, p, address, hs, at, more, since, nil)
+	return s.fill(ctx, p, address, hs, at, more, since)
 }
 
-// fill builds the page's rows and headline from a holdings read. amounts,
-// when set, are each holding's amount by mint (a snapshot's sample wallet).
-func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.Holding, at *time.Time, more int, since *time.Time, amounts map[string]*float64) (Page, error) {
+// fill builds the page's rows and headline from a holdings read.
+func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.Holding, at *time.Time, more int, since *time.Time) (Page, error) {
 	p.ReadAt = at
 	p.Count = len(hs) + more
 	shown := hs
@@ -246,7 +220,7 @@ func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.H
 	}
 	var ready, none int
 	for _, h := range shown {
-		row := Row{Rank: h.Rank, Mint: h.Mint, Symbol: h.Symbol, ValueUSD: h.ValueUSD, Judged: h.Judged, WhyNot: h.WhyNot, State: RowListed, Amount: amounts[h.Mint]}
+		row := Row{Rank: h.Rank, Mint: h.Mint, Symbol: h.Symbol, ValueUSD: h.ValueUSD, Judged: h.Judged, WhyNot: h.WhyNot, State: RowListed}
 		if h.ValueUSD != nil && total > 0 {
 			sh := *h.ValueUSD / total
 			row.Share = &sh
@@ -329,12 +303,10 @@ func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.H
 // for a visitor, that Mandate does not start notes for visitors. It is
 // empty when every judged holding shown has a note or one being written.
 func (s *Service) notesLine(ctx context.Context, p Page, address string, none int) (string, error) {
-	if none == 0 || p.Snapshot != "" {
-		return "", nil // a snapshot's line says it writes no notes
+	if none == 0 {
+		return "", nil
 	}
 	switch {
-	case p.Sample:
-		return "Mandate writes this sample wallet's notes in its own batches, not on request.", nil
 	case !p.Owner:
 		return fmt.Sprintf("Mandate does not start notes for visitors. If this is your wallet, sign in with it to get a note on each of its largest %d holdings.", FullCap), nil
 	}
@@ -679,29 +651,8 @@ func ParseSince(v string, now time.Time) *time.Time {
 // Handler serves, public and read-only:
 //
 //	GET /api/wallets/{address}?since=  a wallet's Holdings page; since is the browser's last visit
-//	GET /api/wallets/sample?since=     the demo wallet's, when one is set (its address is never sent)
 func (s *Service) Handler() http.Handler {
 	mux := http.NewServeMux()
-	// The demo wallet's Holdings, opened by name so its address never
-	// reaches a browser or a URL (the page prints only its short form).
-	mux.HandleFunc("GET /api/wallets/sample", func(w http.ResponseWriter, r *http.Request) {
-		if sw, line := s.snapshotWallet(r.Context()); sw != nil {
-			p, err := s.BuildSnapshot(r.Context(), sw, line, ParseSince(r.URL.Query().Get("since"), s.now()))
-			if err != nil {
-				log.Printf("holdings: the snapshot's sample wallet: %s", clients.RedactText(err.Error()))
-				problem(w, http.StatusInternalServerError, "internal", "Mandate could not build this page just now. Try again in a minute.")
-				return
-			}
-			writeJSON(w, http.StatusOK, p)
-			return
-		}
-		a := s.SampleWallet()
-		if a == "" {
-			problem(w, http.StatusNotFound, "no_sample", "This copy of Mandate has no sample wallet. Paste a wallet address instead.")
-			return
-		}
-		s.serve(w, r, a, false)
-	})
 	mux.HandleFunc("GET /api/wallets/{address}", func(w http.ResponseWriter, r *http.Request) {
 		a := r.PathValue("address")
 		if _, err := wallet.ParsePublicKey(a); err != nil {
@@ -711,50 +662,6 @@ func (s *Service) Handler() http.Handler {
 		s.serve(w, r, a, s.Signed != nil && s.Signed(r) == a)
 	})
 	return mux
-}
-
-func (s *Service) snapshotWallet(ctx context.Context) (*snapshot.SampleWallet, string) {
-	if s.Snapshot == nil {
-		return nil, ""
-	}
-	return s.Snapshot(ctx)
-}
-
-// HasSample says GET /api/wallets/sample has a wallet to show: a snapshot's
-// sample wallet, or a demo wallet.
-func (s *Service) HasSample(ctx context.Context) bool {
-	if sw, _ := s.snapshotWallet(ctx); sw != nil {
-		return true
-	}
-	return s.SampleWallet() != ""
-}
-
-// BuildSnapshot is the page of a snapshot's sample wallet: its holdings as
-// the snapshot carries them, with the snapshot's notes, labelled with its
-// line. It reads nothing from Solana or CoinGecko and stores nothing.
-func (s *Service) BuildSnapshot(ctx context.Context, sw *snapshot.SampleWallet, line string, since *time.Time) (Page, error) {
-	p := Page{Wallet: sw.Short, Judged: []Row{}, Listed: []Row{}, Sample: true, Cap: FullCap, Snapshot: line}
-	hs := make([]notes.Holding, 0, len(sw.Holdings))
-	amounts := map[string]*float64{}
-	for _, h := range sw.Holdings {
-		hs = append(hs, notes.Holding{Rank: h.Rank, Mint: h.Mint, Symbol: h.Symbol, ValueUSD: h.ValueUSD, Judged: h.Judged, WhyNot: h.WhyNot})
-		amounts[h.Mint] = h.Amount
-	}
-	at := sw.ReadAt.UTC()
-	return s.fill(ctx, p, "", hs, &at, sw.More, since, amounts)
-}
-
-// SampleWallet is the first demo wallet, or "" when none is set.
-func (s *Service) SampleWallet() string {
-	if s.Demo == nil {
-		return ""
-	}
-	if d := s.Demo(); len(d) > 0 {
-		if _, err := wallet.ParsePublicKey(d[0]); err == nil {
-			return d[0]
-		}
-	}
-	return ""
 }
 
 func (s *Service) serve(w http.ResponseWriter, r *http.Request, a string, owner bool) {

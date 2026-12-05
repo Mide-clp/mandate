@@ -142,8 +142,8 @@ func (s *Resolver) Resolve(ctx context.Context, q string) (Result, error) {
 func (s *Resolver) coin(ctx context.Context, sym string) (Result, error) {
 	a, err := s.CG.Get(ctx, EPSearch, "/api/v3/search", url.Values{"query": {strings.ToLower(sym)}})
 	if err != nil {
-		if s.CG.Replaying() {
-			return Result{Kind: KindUnknown}, nil // sample data: only recorded tickers are known
+		if !s.CG.Live() {
+			return Result{Kind: KindUnknown}, nil // no key: no ticker is known
 		}
 		return Result{}, err
 	}

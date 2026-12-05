@@ -44,8 +44,7 @@ func command(ctx context.Context, pool *pgxpool.Pool, st *store.Store, args []st
 		fmt.Fprintln(out, usage)
 		return 2
 	}
-	dir, _ := fixturesDir()
-	svc, cgc := notesService(st, pool, dir)
+	svc, cgc := notesService(st, pool)
 	b := batchRunner(pool, svc, cgc)
 	switch args[0] + " " + args[1] {
 	case "watchset freeze":

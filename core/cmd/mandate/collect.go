@@ -18,8 +18,8 @@ import (
 
 // useCollect runs the daily collection (internal/collect) inside the core
 // while a CoinGecko key is present, so a self-hoster gets it with no extra
-// service. Without a key (the sample preview) it makes no call. The
-// collector container, when run, shares the same day's run and allowance.
+// service. Without a key it makes no call. The collector container, when
+// run, shares the same day's run and daily cap.
 func useCollect(ctx context.Context, st *store.Store, pool *pgxpool.Pool) {
 	// MANDATE_CORE_COLLECT=off: the collector service (compose profile
 	// collect) does the daily collection instead.
@@ -27,9 +27,7 @@ func useCollect(ctx context.Context, st *store.Store, pool *pgxpool.Pool) {
 		log.Printf("%s: collect: runs elsewhere (MANDATE_CORE_COLLECT=off)", app.Name)
 		return
 	}
-	c := collect.FromEnv(pool, st,
-		func() string { return keys.Value(keys.CoinGecko) },
-		func() string { return keys.Value(keys.DemoWallet) })
+	c := collect.FromEnv(pool, st, func() string { return keys.Value(keys.CoinGecko) })
 	c.Logf = func(format string, args ...any) { log.Printf(app.Name+": "+format, args...) }
 	c.NoteTokens = func(ctx context.Context) ([]string, error) { return watchset.CollectMints(ctx, pool) }
 	loops.Go(ctx, "collect", func(ctx context.Context) {

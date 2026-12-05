@@ -3,7 +3,6 @@ package main
 import (
 	"net/http"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -18,7 +17,7 @@ import (
 )
 
 // useSales turns on the prepared sale, POST /api/sales (internal/sale),
-// public: a visitor and the sample wallet get the numbers only; the wallet
+// public: a visitor gets the numbers only; the wallet
 // signed in gets the unsigned transaction to sign in its own wallet.
 // Mandate never signs or sends a sale. No CoinGecko call: the pool's money
 // is the daily collection's, the price Jupiter's quote. From the
@@ -38,7 +37,6 @@ func useSales(srv *api.Server, pool *pgxpool.Pool) {
 			}
 			return wallet.NewClient(u, hc)
 		},
-		Demo:             func() []string { return strings.Fields(strings.ReplaceAll(keys.Value(keys.DemoWallet), ",", " ")) },
 		MaxDropPct:       float64(envInt("SALE_MAX_DROP_BPS", 100)) / 100,
 		ComputeUnitPrice: uint64(envInt("SALE_CU_PRICE", sale.DefaultComputeUnitPrice)),
 	}

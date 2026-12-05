@@ -10,14 +10,14 @@ cp .env.example .env
 docker compose up
 ```
 
-Open http://localhost:8803 (`docker compose ps` shows `core` as healthy once it answers; to use another port, set `MANDATE_PORT` in `.env`, and wallet sign-in follows it). With no keys, Mandate shows sample data, labelled on every page: a made-up team, Example Co-op, with its check-up, dated 3 December 2026. It cannot check other addresses until it has keys. Everything Mandate keeps lives in `./data`, so it survives `docker compose down` and rebuilds.
+Open http://localhost:8803 (`docker compose ps` shows `core` as healthy once it answers; to use another port, set `MANDATE_PORT` in `.env`, and wallet sign-in follows it). Until its keys are in place, every page shows one setup screen: it names the key files Mandate needs and where they go, and Mandate reads nothing from Solana or CoinGecko. Everything Mandate keeps lives in `./data`, so it survives `docker compose down` and rebuilds.
 
-To write notes and check real addresses, put keys in `./data/keys`, one value per file. Sign in with a Solana wallet to get daily checks on your own holdings, or to watch a Squads you can sign for. A key added while Mandate runs is used at once.
+Put the keys in `./data/keys`, one value per file. The first three are needed; once they are all there Mandate starts within a few seconds, with no restart. Sign in with a Solana wallet to get daily checks on your own holdings, or to watch a Squads you can sign for.
 
 | File | What it is for |
 | --- | --- |
 | `coingecko_api_key` | CoinGecko Pro API key: live prices, pools and holders |
-| `solana_rpc_url` | A Solana mainnet RPC address (without it, the public one) |
+| `solana_rpc_url` | A Solana mainnet RPC address: wallets, Squads and fingerprints |
 | `gemini_api_key` | Gemini API key: writing notes and looking into problems |
 | `mandate_agent.json` | A Solana keypair with a little SOL, used only to put each note's fingerprint on Solana (with `MANDATE_FINGERPRINT=on`) |
 
@@ -115,7 +115,7 @@ Also carried as plumbing: the Solana transaction codec and inspector, the HTTP c
 | Safety checks | Four checks on a fix before the agent proposes it |
 | Proposing in Squads | A swap through Jupiter inside a Squads proposal, or a transfer when Jupiter finds no pools that fit |
 | Suggested rules | Rules drafted from what the treasury holds |
-| Sample data | The app runs with no keys, on an example team and its check-up |
+| Setup screen | With a key missing, every page names the keys Mandate needs and where they go |
 | Checks on sharp moves | A token moving 8% or more triggers a check straight away |
 | Runs from a clean clone | `docker compose up` and nothing else |
 

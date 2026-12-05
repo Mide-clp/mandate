@@ -166,7 +166,7 @@ const (
 	CallInvestigation Call = "investigation"
 	// CallDraft is the drafter's call for a drafted policy.
 	CallDraft Call = "draft"
-	// CallCase is the call that answers one replayed case.
+	// CallCase is the call that answers one practice case.
 	CallCase Call = "case"
 )
 
@@ -185,7 +185,7 @@ const (
 )
 
 // Allows says whether a step lets a call be made. trigger matters only for
-// a review. spent and projected are in USD; a replayed case may not take the
+// a review. spent and projected are in USD; a practice case may not take the
 // day's spend to the slow threshold, so it never slows the live reviews.
 func Allows(s Step, c Call, trigger Trigger, spentUSD, projectedUSD float64, l Limits) (bool, string) {
 	l = l.Normalised()

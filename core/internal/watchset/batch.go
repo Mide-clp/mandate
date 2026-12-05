@@ -20,7 +20,6 @@ import (
 type Notes interface {
 	CanStart(ctx context.Context) (bool, string)
 	Ask(ctx context.Context, t notes.Token, walletHash, walletShort string) (int64, error)
-	Pass(ctx context.Context, fresh bool) (int, error)
 }
 
 // Defaults: the first batch day and the UTC hour each batch starts.
@@ -87,11 +86,7 @@ func (b *Runner) StartsAt(day int) time.Time {
 // What says what a day's batch covers, in words.
 func What(day int) string {
 	from, to := RanksOf(day)
-	s := fmt.Sprintf("ranks %d to %d", from, to)
-	if day == 1 {
-		s += " and the demo wallet's holdings"
-	}
-	return s
+	return fmt.Sprintf("ranks %d to %d", from, to)
 }
 
 // Result is what one batch did.
@@ -101,7 +96,6 @@ type Result struct {
 	Started  int
 	Skipped  int
 	Failed   int
-	Wallet   int
 	Problems []string
 }
 
@@ -109,9 +103,6 @@ type Result struct {
 func (r Result) Sentence() string {
 	s := fmt.Sprintf("batch %d (%s): %d notes started, %d coins already had a note from the last 24 hours, %d could not be started",
 		r.Day, r.Ranks, r.Started, r.Skipped, r.Failed)
-	if r.Day == 1 {
-		s += fmt.Sprintf("; %d notes started on the demo wallet's holdings", r.Wallet)
-	}
 	if len(r.Problems) > 0 {
 		s += " (" + strings.Join(r.Problems, "; ") + ")"
 	}
@@ -200,16 +191,8 @@ func (b *Runner) Run(ctx context.Context, day int, again bool) (Result, error) {
 			res.Started++
 		}
 	}
-	if day == 1 {
-		n, err := b.Notes.Pass(ctx, true)
-		res.Wallet = n
-		if err != nil {
-			res.Problems = append(res.Problems, "the demo wallet: "+clients.RedactText(err.Error()))
-		}
-	}
 	_, err = b.Pool.Exec(ctx, `update mandate.watchset_batch set finished_at = $2, started = started + $3, skipped = $4, failed = $5,
-		wallet_notes = wallet_notes + $6, note = $7 where day = $1`, day, b.now(), res.Started, res.Skipped, res.Failed, res.Wallet,
-		strings.Join(res.Problems, "; "))
+		note = $6 where day = $1`, day, b.now(), res.Started, res.Skipped, res.Failed, strings.Join(res.Problems, "; "))
 	return res, err
 }
 

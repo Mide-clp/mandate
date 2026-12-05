@@ -98,7 +98,7 @@ func (s *Server) registerTeam(w http.ResponseWriter, r *http.Request) {
 	pub := s.Store.AgentPub(ctx, team.ID)
 	s.startCheck(team, "boot")
 	writeJSON(w, http.StatusCreated, map[string]any{
-		"team":  teamOut{team.ID, team.Name, false, false},
+		"team":  teamOut{team.ID, team.Name},
 		"agent": map[string]any{"address": pub, "source": "generated"},
 		"sentence": "Connected. In Squads, add " + pub + " as a member that can propose and nothing else. " +
 			"The agent can never sign or move money.",
@@ -122,10 +122,6 @@ func (s *Server) getAgent(w http.ResponseWriter, r *http.Request, c Ctx) {
 // {secret: [64 numbers]} brings the team's own (sealed at once, never
 // shown again). The old key stops being used.
 func (s *Server) putAgent(w http.ResponseWriter, r *http.Request, c Ctx) {
-	if c.Team.IsDemo {
-		problem(w, http.StatusConflict, "demo", "The demo team's agent key cannot be changed.")
-		return
-	}
 	var in struct {
 		Generate bool  `json:"generate"`
 		Raw      []int `json:"secret"`
@@ -184,10 +180,6 @@ func (s *Server) putAgent(w http.ResponseWriter, r *http.Request, c Ctx) {
 // deleteTeam is DELETE /api/team: the team and everything it owns are
 // deleted (PRODUCT-PRINCIPLES: a user can delete their data).
 func (s *Server) deleteTeam(w http.ResponseWriter, r *http.Request, c Ctx) {
-	if c.Team.IsDemo {
-		problem(w, http.StatusConflict, "demo", "The demo team cannot be deleted.")
-		return
-	}
 	if err := s.Store.DeleteTeam(r.Context(), c.Team.ID); err != nil {
 		internalError(w, err)
 		return

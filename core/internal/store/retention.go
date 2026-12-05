@@ -40,7 +40,7 @@ func (s *Store) Prune(ctx context.Context, cutoff time.Time) (Pruned, error) {
 				join backed b on b.run_id = u.id
 		)
 		update mandate.response set body = null
-		where fetched_at < $1 and body is not null and not snapshot
+		where fetched_at < $1 and body is not null
 		and hash not in (select f.response_hash from mandate.fact f where f.id in (select id from keep) and f.response_hash is not null)`, cutoff)
 	if err != nil {
 		return p, err

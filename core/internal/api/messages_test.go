@@ -28,12 +28,12 @@ func TestMessagesRoutes(t *testing.T) {
 	if first["sentence"] != "Investigation 7 is held." || first["link"] != "/investigations/7" {
 		t.Fatalf("newest first: %v", first)
 	}
-	// Team B and the demo team see none of team A's messages.
+	// Team B and the scenario's team see none of team A's messages.
 	if _, out := f.do("GET", "/api/messages", "", f.session(walletB), false); out["unread"] != float64(0) {
 		t.Fatalf("team B: %v", out)
 	}
-	if _, out := f.do("GET", "/api/messages?team="+strconv.FormatInt(f.demo.ID, 10), "", nil, false); out["unread"] != float64(0) {
-		t.Fatalf("demo: %v", out)
+	if _, out := f.do("GET", "/api/messages?team="+strconv.FormatInt(f.team.ID, 10), "", nil, true); out["unread"] != float64(0) {
+		t.Fatalf("scenario team: %v", out)
 	}
 	// Marking read needs a member.
 	if code, _ := f.do("POST", "/api/messages/read", "", nil, false); code != 401 {

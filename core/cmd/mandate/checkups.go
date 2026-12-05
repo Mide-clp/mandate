@@ -4,10 +4,8 @@ import (
 	"context"
 	"crypto/hkdf"
 	"crypto/sha256"
-	"errors"
 	"log"
 	"net/http"
-	"os"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -21,7 +19,6 @@ import (
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/keystore"
 	"github.com/mide-clp/mandate/internal/store"
-	"github.com/mide-clp/mandate/internal/story"
 	"github.com/mide-clp/mandate/internal/vault"
 )
 
@@ -33,7 +30,7 @@ import (
 //	MANDATE_CHECKUP_CG_PER_DAY     CoinGecko calls all check-ups may make a day (190)
 //	MANDATE_CHECKUP_REUSE_MINUTES  a finished check-up of the same address is handed out again for this long (15)
 //	MANDATE_CHECKUP_SPEND_TX       transactions read to work out the spending (60)
-func useCheckups(ctx context.Context, srv *api.Server, st *store.Store, pool *pgxpool.Pool, dir string) {
+func useCheckups(ctx context.Context, srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 	n, err := st.AbandonCheckups(ctx, "Mandate restarted while this check-up was being read. Nothing was counted. Try again.")
 	if err != nil {
 		log.Printf("%s: check-ups: %v", app.Name, err)
@@ -42,9 +39,9 @@ func useCheckups(ctx context.Context, srv *api.Server, st *store.Store, pool *pg
 	}
 	cgPerDay := envInt("CHECKUP_CG_PER_DAY", 190)
 	counter := fairuse.PGCounter{Pool: pool}
-	// The check-ups' own CoinGecko client, with its own daily allowance so
-	// they never use up the teams' calls.
-	cgc := cg.New(func() string { return keys.Value(keys.CoinGecko) }, dir, st)
+	// The check-ups' own CoinGecko client, with its own daily cap so they
+	// never use up the teams' calls.
+	cgc := cg.New(func() string { return keys.Value(keys.CoinGecko) }, st)
 	cgc.Allow = func(ctx context.Context) error {
 		day := time.Now().UTC().Truncate(24 * time.Hour)
 		if _, ok, err := counter.Incr(ctx, day, "checkups", "coingecko", cgPerDay); err != nil {
@@ -56,8 +53,8 @@ func useCheckups(ctx context.Context, srv *api.Server, st *store.Store, pool *pg
 	}
 	svc := &checkup.Service{Store: st, CG: cgc, Queue: fairuse.NewQueue(envInt("CHECKUP_RUNNING", 3)), Base: ctx,
 		SpendTx: envInt("CHECKUP_SPEND_TX", checkup.DefaultSpendTx),
-		// Without a Solana RPC URL this copy checks the sample only: it says
-		// so, rather than blaming Solana for an answer it never asked for.
+		// Without a Solana RPC URL no check-up starts: it says so, rather
+		// than blaming Solana for an answer it never asked for.
 		Connected: func() bool { return keys.Has(keys.SolanaRPC) },
 		RPC: func() vault.Caller {
 			u := keys.Value(keys.SolanaRPC)
@@ -66,16 +63,6 @@ func useCheckups(ctx context.Context, srv *api.Server, st *store.Store, pool *pg
 			}
 			return vault.NewClient(u, &http.Client{Timeout: 20 * time.Second})
 		}}
-	// The sample team's address answers from its story whatever the mode.
-	if sto, err := story.Load(story.Find()); err == nil {
-		if sm, err := checkup.LoadSample(sto, "", st); err == nil {
-			svc.Sample = sm
-		} else {
-			log.Printf("%s: sample check-up: %v", app.Name, err)
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
-		log.Printf("%s: sample check-up: %v", app.Name, err)
-	}
 	srv.Checkups = svc
 	srv.CheckupFair = api.CheckupFair{PerDay: envInt("CHECKUP_PER_DAY", api.DefaultCheckupsPerDay),
 		Reuse: time.Duration(envInt("CHECKUP_REUSE_MINUTES", int(api.DefaultCheckupReuse/time.Minute))) * time.Minute}

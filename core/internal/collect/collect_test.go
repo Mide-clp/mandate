@@ -16,16 +16,16 @@ import (
 	"github.com/mide-clp/longtail-platform/go/db"
 	pmig "github.com/mide-clp/longtail-platform/migrations"
 
-	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/testkit"
+	"github.com/mide-clp/mandate/internal/testkit/synth"
 )
 
-// Synthetic addresses from scripts/address-pins.txt; recorded-shape answers
-// written into a replay folder. No test touches the network.
+// Synthetic addresses from scripts/address-pins.txt; answers shaped like
+// CoinGecko's written into a test folder. No test touches the network.
 const (
-	wallet = "WaLLetAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-	tok1   = "Tok1111111111111111111111111111111111111111"
-	tok2   = "Tok2222222222222222222222222222222222222222"
+	tok1 = "Tok1111111111111111111111111111111111111111"
+	tok2 = "Tok2222222222222222222222222222222222222222"
 )
 
 func freshPool(t *testing.T) *pgxpool.Pool {
@@ -53,14 +53,10 @@ func recorded(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
 	put := func(path string, q url.Values, body string) {
-		if err := os.WriteFile(filepath.Join(dir, cg.FixtureName(path, q)), []byte(body), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, synth.FixtureName(path, q)), []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	put("/api/v3/onchain/wallets/"+wallet+"/balances", url.Values{"networks": {"solana"}}, `{"data":{"attributes":{"balances":[
-		{"address":"`+tok2+`","symbol":"TWO","name":"Two","token_type":"spl","value_usd":"5.5"},
-		{"address":"native-sol","symbol":"SOL","name":"Solana","token_type":"native","value_usd":"900"},
-		{"address":"`+tok1+`","symbol":"ONE","name":"One","token_type":"spl","value_usd":"100"}]}}}`)
 	multi := []string{tok1, tok2, WrappedSOL}
 	put("/api/v3/onchain/networks/solana/tokens/multi/"+strings.Join(sorted(multi), ","), url.Values{"include": {"top_pools"}}, `{"data":[
 		{"attributes":{"address":"`+tok1+`","total_reserve_in_usd":"1000","fdv_usd":"20","market_cap_usd":"10"},
@@ -92,11 +88,10 @@ func sorted(s []string) []string {
 func newCollector(pool *pgxpool.Pool, dir string, logs *bytes.Buffer) *Collector {
 	st := store.New(pool)
 	return &Collector{Pool: pool,
-		CG:      cg.New(func() string { return "" }, dir, st),
-		Private: cg.New(func() string { return "" }, dir, nil),
-		Wallet:  func() string { return wallet },
-		Now:     func() time.Time { return time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC) },
-		Logf:    log.New(logs, "", 0).Printf,
+		CG:     testkit.CG(dir, st),
+		Listed: []string{WrappedSOL, tok1, tok2},
+		Now:    func() time.Time { return time.Date(2026, 12, 4, 12, 0, 0, 0, time.UTC) },
+		Logf:   log.New(logs, "", 0).Printf,
 	}
 }
 
@@ -109,8 +104,8 @@ func TestRunDayStoresEachReadingWithItsAnswer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 3 tokens; calls: wallet 1, tokens/multi 1, pools/multi 1, info 3.
-	if s.Tokens != 3 || s.Calls != 6 {
+	// 3 tokens; calls: tokens/multi 1, pools/multi 1, info 3.
+	if s.Tokens != 3 || s.Calls != 5 {
 		t.Fatalf("%+v", s)
 	}
 	// tok1: pool money, fdv ratio, 2 pools, 5 info; SOL: pool money + 5;
@@ -130,15 +125,8 @@ func TestRunDayStoresEachReadingWithItsAnswer(t *testing.T) {
 	if err := pool.QueryRow(ctx, `select value from mandate.collect_reading where address = $1 and measure = 'top10_share'`, tok2).Scan(&v); err != nil || v != 0.55 {
 		t.Fatalf("top-10 %v %v", v, err)
 	}
-	// The wallet is in no stored answer, no token row and no log line.
-	if err := pool.QueryRow(ctx, `select count(*) from mandate.response where url like '%' || $1 || '%' or convert_from(body, 'UTF8') like '%' || $1 || '%'`, wallet).Scan(&n); err != nil || n != 0 {
-		t.Fatalf("the wallet is stored in %d answers (%v)", n, err)
-	}
-	if strings.Contains(logs.String(), wallet) {
-		t.Fatal("the wallet is in the log")
-	}
 	var srcs []string
-	if err := pool.QueryRow(ctx, `select sources from mandate.collect_token where address = $1`, WrappedSOL).Scan(&srcs); err != nil || fmt.Sprint(srcs) != "[demo_wallet]" {
+	if err := pool.QueryRow(ctx, `select sources from mandate.collect_token where address = $1`, WrappedSOL).Scan(&srcs); err != nil || fmt.Sprint(srcs) != "[listed]" {
 		t.Fatalf("sources %v %v", srcs, err)
 	}
 
@@ -149,40 +137,17 @@ func TestRunDayStoresEachReadingWithItsAnswer(t *testing.T) {
 	}
 }
 
-func TestRunDayKeepsBudgetAndLargest(t *testing.T) {
+func TestRunDayKeepsBudget(t *testing.T) {
 	pool := freshPool(t)
 	var logs bytes.Buffer
 	c := newCollector(pool, recorded(t), &logs)
-	c.MaxTokens = 2
 	c.Budget = 3
 	s, err := c.RunDay(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Tokens != 2 || s.Calls != 3 || !strings.Contains(s.Note, "used") {
+	if s.Tokens != 3 || s.Calls != 3 || !strings.Contains(s.Note, "used") {
 		t.Fatalf("%+v", s)
-	}
-	var n int
-	if err := pool.QueryRow(context.Background(), `select count(*) from mandate.collect_token where address = $1`, tok2).Scan(&n); err != nil || n != 0 {
-		t.Fatal("the smallest holding was listed")
-	}
-}
-
-func TestRunDayNoWallet(t *testing.T) {
-	pool := freshPool(t)
-	var logs bytes.Buffer
-	c := newCollector(pool, recorded(t), &logs)
-	c.Wallet = func() string { return "" }
-	s, err := c.RunDay(context.Background())
-	if err != nil || s.Tokens != 0 || !strings.Contains(s.Note, "no demo wallet") {
-		t.Fatalf("%+v %v", s, err)
-	}
-}
-
-func TestParseBalancesLargestFirst(t *testing.T) {
-	toks, err := ParseBalances([]byte(`{"data":{"attributes":{"balances":[{"address":"a","value_usd":"1"},{"address":"b","token_type":"native","value_usd":"3"}]}}}`))
-	if err != nil || len(toks) != 2 || toks[0].address != WrappedSOL {
-		t.Fatalf("%+v %v", toks, err)
 	}
 }
 
@@ -191,9 +156,9 @@ func TestNotesTokensComeFirst(t *testing.T) {
 	var logs bytes.Buffer
 	c := newCollector(pool, recorded(t), &logs)
 	c.NoteTokens = func(ctx context.Context) ([]string, error) { return []string{tok2}, nil }
-	c.Budget = 4 // wallet 1, tokens/multi 1, pools/multi 1, then one token's info: the note's
+	c.Budget = 3 // tokens/multi 1, pools/multi 1, then one token's info: the note's
 	s, err := c.RunDay(context.Background())
-	if err != nil || s.Tokens != 3 || s.Calls != 4 {
+	if err != nil || s.Tokens != 3 || s.Calls != 3 {
 		t.Fatalf("%+v %v", s, err)
 	}
 	var n int
@@ -201,10 +166,10 @@ func TestNotesTokensComeFirst(t *testing.T) {
 		t.Fatal("the note's token was not read first", n, err)
 	}
 	if err := pool.QueryRow(context.Background(), `select count(*) from mandate.collect_reading where address = $1 and measure = 'top10_share'`, tok1).Scan(&n); err != nil || n != 0 {
-		t.Fatal("a wallet token was read before the note's", n, err)
+		t.Fatal("a listed token was read before the note's", n, err)
 	}
 	var srcs []string
-	if err := pool.QueryRow(context.Background(), `select sources from mandate.collect_token where address = $1`, tok2).Scan(&srcs); err != nil || fmt.Sprint(srcs) != "[note demo_wallet]" {
+	if err := pool.QueryRow(context.Background(), `select sources from mandate.collect_token where address = $1`, tok2).Scan(&srcs); err != nil || fmt.Sprint(srcs) != "[note listed]" {
 		t.Fatalf("sources %v %v", srcs, err)
 	}
 	c.StartHour = 13

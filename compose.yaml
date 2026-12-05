@@ -1,8 +1,8 @@
 # Mandate. From a fresh clone:
 #   cp .env.example .env && docker compose up
-# serves the app on http://localhost:8803. With no keys it runs on recorded
-# data, labelled as such; put keys in the keys folder (README) and it goes
-# live with no restart.
+# serves the app on http://localhost:8803. Until its keys are in the keys
+# folder (README) every page shows a setup screen naming them; once they are
+# there it starts with no restart.
 #
 # Everything that matters is a bind mount under DATA_DIR (default ./data):
 #   postgres/  the database        app/  files the app writes (worker token,
@@ -82,7 +82,6 @@ services:
       MANDATE_DOMAIN: ${MANDATE_DOMAIN:-localhost:${MANDATE_PORT:-8803}}
       MANDATE_ORIGINS: ${MANDATE_ORIGINS:-http://localhost:${MANDATE_PORT:-8803},http://127.0.0.1:${MANDATE_PORT:-8803}}
       MANDATE_PROPOSER_URL: http://proposer:7070
-      MANDATE_DEMO: ${MANDATE_DEMO:-auto}
       # Note fingerprints on Solana (one memo per note, by the agent's key
       # mandate_agent.json in the keys folder): off unless set to on.
       MANDATE_FINGERPRINT: ${MANDATE_FINGERPRINT:-off}
@@ -135,9 +134,9 @@ services:
 
   # The daily collection on its own (internal/collect), off unless asked:
   #   MANDATE_COLLECT_KEYS_DIR=/path/to/keys docker compose --profile collect up -d collector
-  # Only two files are mounted from that folder, read-only: the CoinGecko
-  # key and the demo wallet. The core also collects by itself while it has
-  # a CoinGecko key; the two share one run a day and one call allowance.
+  # Only the CoinGecko key is mounted from that folder, read-only. The core
+  # also collects by itself while it has a CoinGecko key; the two share one
+  # run a day and one daily cap.
   collector:
     <<: *hardened
     profiles: [collect]
@@ -151,9 +150,7 @@ services:
     environment:
       MANDATE_DATABASE_URL: postgres://mandate:${MANDATE_PG_PASSWORD}@db:5432/mandate?sslmode=disable
       MANDATE_COINGECKO_API_KEY_FILE: /run/keys/coingecko_api_key
-      MANDATE_DEMO_WALLET_FILE: /run/keys/mandate_demo_wallet
       MANDATE_COLLECT_CG_PER_DAY: ${MANDATE_COLLECT_CG_PER_DAY:-120}
-      MANDATE_COLLECT_TOKENS: ${MANDATE_COLLECT_TOKENS:-40}
       MANDATE_COLLECT_MINTS: ${MANDATE_COLLECT_MINTS:-}
     volumes:
       - type: bind
@@ -161,18 +158,13 @@ services:
         target: /run/keys/coingecko_api_key
         read_only: true
         bind: {create_host_path: false}
-      - type: bind
-        source: ${MANDATE_COLLECT_WALLET_DIR:-./data/keys}/mandate_demo_wallet
-        target: /run/keys/mandate_demo_wallet
-        read_only: true
-        bind: {create_host_path: false}
 
   # The analyst's notes and their fingerprints on their own (MANDATE_ONLY=
-  # analyst), off unless asked, so the preview on 8803 stays keyless:
+  # analyst), off unless asked:
   #   MANDATE_ANALYST_KEYS_DIR=/path/to/keys docker compose --profile analyst up -d analyst analyst-worker
   # Each key is mounted by itself, read-only: the CoinGecko key, the Solana
-  # RPC URL, the agent's key (fingerprints) and the demo wallet for the
-  # analyst; the Gemini key for its worker. Same database, its own tables.
+  # RPC URL and the agent's key (fingerprints) for the analyst; the Gemini
+  # key for its worker. Same database, its own tables.
   # Fingerprints stay off until MANDATE_FINGERPRINT=on.
   analyst:
     <<: *hardened
@@ -196,7 +188,6 @@ services:
       MANDATE_COINGECKO_API_KEY_FILE: /run/keys/coingecko_api_key
       MANDATE_SOLANA_RPC_URL_FILE: /run/keys/solana_rpc_url
       MANDATE_AGENT_KEY_FILE: /run/keys/mandate_agent.json
-      MANDATE_DEMO_WALLET_FILE: /run/keys/mandate_demo_wallet
       MANDATE_GEMINI_API_KEY_FILE: /run/keys/gemini_api_key
       MANDATE_INTERNAL_TOKEN_FILE: /data/internal_token
       MANDATE_FINGERPRINT: ${MANDATE_FINGERPRINT:-off}
@@ -211,7 +202,6 @@ services:
       - {type: bind, source: "${MANDATE_ANALYST_KEYS_DIR:-./data/keys}/solana_rpc_url", target: /run/keys/solana_rpc_url, read_only: true, bind: {create_host_path: false}}
       - {type: bind, source: "${MANDATE_ANALYST_KEYS_DIR:-./data/keys}/mandate_agent.json", target: /run/keys/mandate_agent.json, read_only: true, bind: {create_host_path: false}}
       - {type: bind, source: "${MANDATE_ANALYST_KEYS_DIR:-./data/keys}/gemini_api_key", target: /run/keys/gemini_api_key, read_only: true, bind: {create_host_path: false}}
-      - {type: bind, source: "${MANDATE_ANALYST_WALLET_DIR:-./data/keys}/mandate_demo_wallet", target: /run/keys/mandate_demo_wallet, read_only: true, bind: {create_host_path: false}}
     # On the compose network only: its worker reaches it at analyst:8803.
 
   analyst-worker:

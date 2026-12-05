@@ -69,7 +69,7 @@ func (l *Loop) Pass(ctx context.Context) error {
 	defer func() { _, _ = conn.Exec(context.Background(), `select pg_advisory_unlock($1)`, lockKey) }()
 
 	rows, err := l.Pool.Query(ctx, `select id, sha256, fingerprint_state, fingerprint_signature, fingerprint_last_valid
-		from mandate.analyst_note where status = 'ready' and not snapshot and sha256 is not null and fingerprint_state in ('', 'sending')
+		from mandate.analyst_note where status = 'ready' and sha256 is not null and fingerprint_state in ('', 'sending')
 		order by written_at limit 50`)
 	if err != nil {
 		return err
@@ -146,7 +146,7 @@ func (l *Loop) send(ctx context.Context, s *Sender, p pending) error {
 	landed, err := s.Send(sctx, memo, func(sig string, lastValid uint64) error {
 		tag, err := l.Pool.Exec(ctx, `update mandate.analyst_note set fingerprint_state = 'sending', fingerprint_memo = $2,
 			fingerprint_signature = $3, fingerprint_last_valid = $4
-			where id = $1 and fingerprint_state = '' and not snapshot`, p.id, memo, sig, int64(lastValid))
+			where id = $1 and fingerprint_state = ''`, p.id, memo, sig, int64(lastValid))
 		if err != nil {
 			return err
 		}

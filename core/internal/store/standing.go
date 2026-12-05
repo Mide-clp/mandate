@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The standing agent's rows (F40 review, F41 draft, F42 replayed cases).
+// The standing agent's rows (F40 review, F41 draft, F42 practice cases).
 // Every query carries the team's id.
 
 // ToolFact is a fact as the worker and the digest read it (API ToolFact).
@@ -455,7 +455,7 @@ func (s *Store) SetDraftStatus(ctx context.Context, teamID, draftID int64, statu
 	return err
 }
 
-// CaseRow is one replayed case.
+// CaseRow is one practice case.
 type CaseRow struct {
 	ID              int64           `json:"id"`
 	Mint            string          `json:"mint"`
@@ -520,7 +520,7 @@ func (s *Store) Case(ctx context.Context, teamID, id int64) (CaseRow, error) {
 	return scanCase(s.Pool.QueryRow(ctx, `select `+caseCols+` from mandate.eval_case where team_id = $1 and id = $2`, teamID, id))
 }
 
-// CaseRunRow is one run of the replayed cases.
+// CaseRunRow is one run of the practice cases.
 type CaseRunRow struct {
 	ID                 int64      `json:"id"`
 	Status             string     `json:"status"`

@@ -4,8 +4,7 @@
 // It writes nothing.
 //
 // The public list never names a person: notes are listed by their coin,
-// check-ups by their count, and the only address it prints is the demo
-// wallet's short form (Mandate's own sample). What waits for a signed-in
+// check-ups by their count, and it prints no address. What waits for a signed-in
 // member (fixes waiting for signatures in Squads) is added by the caller,
 // which alone knows who is asking.
 package activity
@@ -72,9 +71,6 @@ type Out struct {
 // Feed builds Activity.
 type Feed struct {
 	Pool *pgxpool.Pool
-	// Demo lists Mandate's demo wallets, read at each request; only their
-	// short form is ever printed, and only theirs.
-	Demo func() []string
 	// FirstBatch is when the first notes are written (the empty state).
 	FirstBatch func() time.Time
 	Now        func() time.Time
@@ -169,13 +165,7 @@ func (f *Feed) sentences(o Out) (string, string) {
 // noteSteps: each note written, with its fingerprint when it landed with
 // it, and a step of its own when the fingerprint landed later.
 func (f *Feed) noteSteps(ctx context.Context) ([]Step, error) {
-	demo := map[string]bool{}
-	if f.Demo != nil {
-		for _, a := range f.Demo() {
-			demo[notes.WalletHash(a)] = true
-		}
-	}
-	rows, err := f.Pool.Query(ctx, `select n.id, n.mint, n.symbol, n.written_at, n.call, n.number_check, n.wallet_hash, n.wallet_short,
+	rows, err := f.Pool.Query(ctx, `select n.id, n.mint, n.symbol, n.written_at, n.call, n.number_check,
 			n.fingerprint_state, coalesce(n.fingerprint_signature, ''), n.fingerprinted_at,
 			(select count(*) from mandate.analyst_condition c where c.note_id = n.id),
 			g.graded_at, g.is_right
@@ -186,21 +176,15 @@ func (f *Feed) noteSteps(ctx context.Context) ([]Step, error) {
 	}
 	defer rows.Close()
 	var out []Step
-	type wallet struct {
-		at    time.Time
-		short string
-		n     int
-	}
-	wallets := map[string]*wallet{} // the demo wallet's notes of one day, as one step
 	for rows.Next() {
 		var id int64
-		var mint, sym, wHash, wShort, fpState, sig string
+		var mint, sym, fpState, sig string
 		var written time.Time
 		var rawCall, rawCheck []byte
 		var fpAt, gradedAt *time.Time
 		var conds int
 		var right *bool
-		if err := rows.Scan(&id, &mint, &sym, &written, &rawCall, &rawCheck, &wHash, &wShort, &fpState, &sig, &fpAt, &conds, &gradedAt, &right); err != nil {
+		if err := rows.Scan(&id, &mint, &sym, &written, &rawCall, &rawCheck, &fpState, &sig, &fpAt, &conds, &gradedAt, &right); err != nil {
 			return nil, err
 		}
 		written = written.UTC()
@@ -247,31 +231,9 @@ func (f *Feed) noteSteps(ctx context.Context) ([]Step, error) {
 				Rest:      fmt.Sprintf(". The note was written on %s; the fingerprint shows it has not changed since.", written.Format("2 January, 15:04")),
 				Signature: sig, Link: &Link{Label: "See the note", Href: "/coin/" + mint}})
 		}
-		if wHash != "" && demo[wHash] && wShort != "" {
-			day := written.Format("2006-01-02")
-			w := wallets[day]
-			if w == nil {
-				w = &wallet{at: written, short: wShort}
-				wallets[day] = w
-			}
-			if written.Before(w.at) {
-				w.at = written
-			}
-			w.n++
-		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
-	}
-	for day, w := range wallets {
-		rest := fmt.Sprintf(": wrote notes on %d of its holdings.", w.n)
-		if w.n == 1 {
-			rest = ": wrote a note on 1 of its holdings."
-		}
-		// the look comes just before the notes it led to
-		out = append(out, Step{ID: "wallet-" + day, At: w.at.Add(-time.Second), Kind: KindNotes, Glyph: "look",
-			Lead: "Looked at the sample wallet " + w.short, Rest: rest, Quiet: "Balances from CoinGecko",
-			Link: &Link{Label: "Go to Home", Href: "/"}})
 	}
 	return out, nil
 }
@@ -458,23 +420,23 @@ func (f *Feed) watchsetSteps(ctx context.Context) ([]Step, error) {
 			Lead: "Froze the watch set", Rest: fmt.Sprintf(": %s chosen by a rule, before any note was written.", plural(coins, "coin", "coins")),
 			Quiet: "Market values from CoinGecko", Link: &Link{Label: "See the rule", Href: "/record#rule"}})
 	}
-	rows, err := f.Pool.Query(ctx, `select b.day, b.ranks, b.started_at, b.finished_at, b.started, b.skipped, b.failed, b.wallet_notes,
-		(select count(*) from mandate.analyst_note n where not n.snapshot and n.status = 'ready' and n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now())),
-		(select count(*) from mandate.analyst_note n where not n.snapshot and n.status = 'failed' and n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now())
+	rows, err := f.Pool.Query(ctx, `select b.day, b.ranks, b.started_at, b.finished_at, b.started, b.skipped, b.failed,
+		(select count(*) from mandate.analyst_note n where n.status = 'ready' and n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now())),
+		(select count(*) from mandate.analyst_note n where n.status = 'failed' and n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now())
 			and not exists (select 1 from mandate.analyst_note r where r.id = n.retry_note_id and r.status = 'ready')),
 		(select count(*) from mandate.analyst_note n join mandate.analyst_note r on r.id = n.retry_note_id and r.status = 'ready'
-			where not n.snapshot and n.status = 'failed' and n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now()))
+			where n.status = 'failed' and n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now()))
 		from mandate.watchset_batch b order by b.day`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var day, started, skipped, failed, wallet, written, notWritten, later int
+		var day, started, skipped, failed, written, notWritten, later int
 		var ranks string
 		var at time.Time
 		var done *time.Time
-		if err := rows.Scan(&day, &ranks, &at, &done, &started, &skipped, &failed, &wallet, &written, &notWritten, &later); err != nil {
+		if err := rows.Scan(&day, &ranks, &at, &done, &started, &skipped, &failed, &written, &notWritten, &later); err != nil {
 			return nil, err
 		}
 		rest := fmt.Sprintf(": started %s on the coins ranked %s.", plural(started, "note", "notes"), strings.TrimPrefix(ranks, "ranks "))
@@ -486,9 +448,6 @@ func (f *Feed) watchsetSteps(ctx context.Context) ([]Step, error) {
 		}
 		if failed > 0 {
 			rest += fmt.Sprintf(" %d could not be started.", failed)
-		}
-		if wallet > 0 {
-			rest += fmt.Sprintf(" %s on the sample wallet's holdings.", plural(wallet, "note", "notes"))
 		}
 		// what became of the notes started (they are written after the batch hands them on)
 		// (a note tried again later, on its own, and written then counts as written later)

@@ -11,9 +11,9 @@ SCAN_KEYS ?= $(or $(shell sed -n 's/^MANDATE_KEYS_DIR=//p' .env 2>/dev/null),./d
 
 export COMPOSE_PROJECT_NAME
 
-.PHONY: up down logs build check test test-go test-worker test-proposer test-validator vet scan synth record snapshot platform-pull
+.PHONY: up down logs build check test test-go test-worker test-proposer test-validator vet scan platform-pull
 
-## up: start the app (replay mode without keys) on http://localhost:8803
+## up: start the app on http://localhost:8803 (the setup screen until its keys are in place)
 up:
 	@test -f .env || cp .env.example .env
 	docker compose up --build
@@ -82,28 +82,6 @@ test-proposer:
 ## scan: no keys and no unreviewed wallet addresses in anything git would publish
 scan:
 	MANDATE_KEYS_DIR=$(SCAN_KEYS) scripts/check-scan.sh
-
-## synth: rewrite fixtures/synthetic from the scenario in code
-synth:
-	cd core && go run ./cmd/synth ../fixtures/synthetic
-
-## record: replace replay data with CoinGecko answers recorded today
-## (needs the coingecko_api_key file), then scan them
-record:
-	cd core && MANDATE_COINGECKO_API_KEY_FILE=$(abspath $(SCAN_KEYS))/coingecko_api_key go run ./cmd/record -out ../fixtures/recorded
-	$(MAKE) scan
-
-## snapshot: the no-keys snapshot (core/internal/snapshot/data) from the
-## running copy's own notes: dumped by its core into tmp/ (git-ignored),
-## written only after the repo's scan passes (its pins rewritten), then
-## scanned again
-SNAPSHOT_DUMP = tmp/snapshot-dump.json
-snapshot:
-	@mkdir -p tmp
-	docker compose exec -T core /app/mandate snapshot dump > $(SNAPSHOT_DUMP)
-	cd core && SCAN_KEYS=$(abspath $(SCAN_KEYS)) go run ./cmd/mandate snapshot export --from ../$(SNAPSHOT_DUMP) internal/snapshot/data; \
-	  rc=$$?; rm -f ../tmp/snapshot-dump.json; exit $$rc
-	$(MAKE) scan
 
 ## platform-pull: take a tagged platform release (PLATFORM_TAG=v0.x)
 platform-pull:

@@ -23,10 +23,10 @@ import (
 //
 //	MANDATE_RESOLVE_PER_DAY     texts a visitor may resolve a day; unknown ones are not counted (100)
 //	MANDATE_RESOLVE_CG_PER_DAY  CoinGecko calls all resolves may make a day (40)
-func useResolve(srv *api.Server, st *store.Store, pool *pgxpool.Pool, dir string) {
+func useResolve(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 	counter := fairuse.PGCounter{Pool: pool}
 	cgPerDay := envInt("RESOLVE_CG_PER_DAY", 40)
-	cgc := cg.New(func() string { return keys.Value(keys.CoinGecko) }, dir, st)
+	cgc := cg.New(func() string { return keys.Value(keys.CoinGecko) }, st)
 	cgc.Allow = func(ctx context.Context) error {
 		day := time.Now().UTC().Truncate(24 * time.Hour)
 		if _, ok, err := counter.Incr(ctx, day, "resolve", "coingecko", cgPerDay); err != nil {

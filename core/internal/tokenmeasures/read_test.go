@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/mide-clp/mandate/internal/cg"
+	"github.com/mide-clp/mandate/internal/testkit"
+	"github.com/mide-clp/mandate/internal/testkit/synth"
 )
 
 // Synthetic answers in CoinGecko's shapes; made-up names that are not
@@ -197,7 +199,7 @@ func TestAllOnRecordedAnswers(t *testing.T) {
 	today := time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC)
 	dir := t.TempDir()
 	put := func(path string, q url.Values, body string) {
-		if err := os.WriteFile(filepath.Join(dir, cg.FixtureName(path, q)), []byte(body), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, synth.FixtureName(path, q)), []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -220,7 +222,7 @@ func TestAllOnRecordedAnswers(t *testing.T) {
 		put("/api/v3/coins/"+id+"/market_chart", url.Values{"vs_currency": {"usd"}, "days": {"31"}, "interval": {"daily"}}, string(chart))
 	}
 	s := &sink{}
-	rd := &Reader{CG: cg.New(func() string { return "" }, dir, s), Now: func() time.Time { return today.Add(10 * time.Hour) }}
+	rd := &Reader{CG: testkit.CG(dir, s), Now: func() time.Time { return today.Add(10 * time.Hour) }}
 	rs := rd.All(context.Background(), "solana", "tokA", nil, nil)
 	if len(rs) != len(Registry) {
 		t.Fatalf("%d readings", len(rs))

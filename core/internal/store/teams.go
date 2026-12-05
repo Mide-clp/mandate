@@ -17,16 +17,15 @@ type Team struct {
 	Multisig   string    `json:"multisig"`
 	VaultIndex int       `json:"vault_index"`
 	Status     string    `json:"status"`
-	IsDemo     bool      `json:"is_demo"`
 	CreatedBy  string    `json:"-"`
 	CreatedAt  time.Time `json:"created_at"`
 }
 
-const teamCols = `id, name, multisig, vault_index, status, is_demo, created_by, created_at`
+const teamCols = `id, name, multisig, vault_index, status, created_by, created_at`
 
 func scanTeam(row pgx.Row) (Team, error) {
 	var t Team
-	err := row.Scan(&t.ID, &t.Name, &t.Multisig, &t.VaultIndex, &t.Status, &t.IsDemo, &t.CreatedBy, &t.CreatedAt)
+	err := row.Scan(&t.ID, &t.Name, &t.Multisig, &t.VaultIndex, &t.Status, &t.CreatedBy, &t.CreatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return t, ErrNotFound
 	}
@@ -34,9 +33,9 @@ func scanTeam(row pgx.Row) (Team, error) {
 }
 
 // CreateTeam registers a multisig as a team.
-func (s *Store) CreateTeam(ctx context.Context, name, multisig string, vaultIndex int, by string, demo bool) (Team, error) {
-	return scanTeam(s.Pool.QueryRow(ctx, `insert into mandate.team (name, multisig, vault_index, created_by, is_demo)
-		values ($1, $2, $3, $4, $5) returning `+teamCols, name, multisig, vaultIndex, by, demo))
+func (s *Store) CreateTeam(ctx context.Context, name, multisig string, vaultIndex int, by string) (Team, error) {
+	return scanTeam(s.Pool.QueryRow(ctx, `insert into mandate.team (name, multisig, vault_index, created_by)
+		values ($1, $2, $3, $4) returning `+teamCols, name, multisig, vaultIndex, by))
 }
 
 // Team returns a team by id.
@@ -62,12 +61,6 @@ func (s *Store) ActiveTeams(ctx context.Context) ([]Team, error) {
 		if err != nil {
 			return nil, err
 		}
-		if t.IsDemo && s.HideDemo != nil && s.HideDemo() {
-			continue // the demo team rests while the app runs live
-		}
-		if s.IsFrozen(t.ID) {
-			continue // the sample team keeps its story's clock
-		}
 		out = append(out, t)
 	}
 	return out, rows.Err()
@@ -75,7 +68,7 @@ func (s *Store) ActiveTeams(ctx context.Context) ([]Team, error) {
 
 // TeamsForWallet lists the teams a wallet is a verified member of.
 func (s *Store) TeamsForWallet(ctx context.Context, wallet string) ([]Team, error) {
-	rows, err := s.Pool.Query(ctx, `select t.id, t.name, t.multisig, t.vault_index, t.status, t.is_demo, t.created_by, t.created_at
+	rows, err := s.Pool.Query(ctx, `select t.id, t.name, t.multisig, t.vault_index, t.status, t.created_by, t.created_at
 		from mandate.team t join mandate.team_member m on m.team_id = t.id where m.wallet = $1 and t.status <> 'deleted' order by t.id`, wallet)
 	if err != nil {
 		return nil, err
@@ -259,7 +252,7 @@ func (s *Store) Emit(ctx context.Context, teamID int64, kind, ref, sentence stri
 }
 
 // EmitAt appends an event that happened at a given time (a check's reading
-// time), so a timeline replayed or written late shows when the thing
+// time), so a timeline written late shows when the thing
 // happened, not when the row was written. A zero time is now.
 func (s *Store) EmitAt(ctx context.Context, teamID int64, kind, ref, sentence string, at time.Time) (int64, error) {
 	var id int64

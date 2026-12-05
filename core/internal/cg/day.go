@@ -69,7 +69,7 @@ func (c *Client) DayPrices(ctx context.Context, cache Cache, mint, label string,
 		a, err = c.Get(ctx, endpoint, path, q)
 		if err != nil {
 			// A token CoinGecko does not know by its mint answers 404: no price.
-			if a.Status == 404 && !c.Replaying() {
+			if a.Status == 404 && c.Live() {
 				return Day{Answer: a}, nil
 			}
 			return Day{}, err

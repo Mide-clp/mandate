@@ -11,8 +11,8 @@ import (
 
 	"github.com/mide-clp/mandate/internal/calibration"
 	"github.com/mide-clp/mandate/internal/measures"
+	"github.com/mide-clp/mandate/internal/practice"
 	"github.com/mide-clp/mandate/internal/reading"
-	"github.com/mide-clp/mandate/internal/replay"
 	"github.com/mide-clp/mandate/internal/sizing"
 	"github.com/mide-clp/mandate/internal/store"
 )
@@ -20,14 +20,14 @@ import (
 // HistoryDays is how much daily price history the cases are found in.
 const HistoryDays = 365
 
-// CaseCaps are the sizing caps a replayed plan is sized under.
+// CaseCaps are the sizing caps a practice plan is sized under.
 var CaseCaps = sizing.Caps{MaxPoolShare: 0.02, MaxVolumeShare: 0.10, MaxUSD: 250_000, MinUSD: 100}
 
-// FeeRate is the pool fee a replayed plan assumes.
+// FeeRate is the pool fee a practice plan assumes.
 const FeeRate = 0.003
 
 // BuildCases finds past moments in a year of daily prices where the team's
-// clauses on the replayable measures would have broken, and stores a case
+// clauses on the measures Mandate can test on past days would have broken, and stores a case
 // for each (nothing dated after the moment in its input). It returns how
 // many cases the team now has.
 func (s *Service) BuildCases(ctx context.Context, team store.Team) (int, error) {
@@ -44,20 +44,20 @@ func (s *Service) BuildCases(ctx context.Context, team store.Team) (int, error) 
 	for _, m := range in.StableMints {
 		stable[m] = true
 	}
-	var lines []replay.Line
+	var lines []practice.Line
 	if p, err := s.Store.ActivePolicy(ctx, team.ID); err == nil {
 		for _, l := range p.Lines {
-			for _, m := range replay.Metrics {
+			for _, m := range practice.Metrics {
 				if l.Metric == m {
-					lines = append(lines, replay.Line{Metric: l.Metric, Op: l.Op, Threshold: l.Threshold, Unit: l.Unit, Sentence: l.Sentence})
+					lines = append(lines, practice.Line{Metric: l.Metric, Op: l.Op, Threshold: l.Threshold, Unit: l.Unit, Sentence: l.Sentence})
 				}
 			}
 		}
 	}
 	if len(lines) == 0 {
-		for _, m := range replay.Metrics {
+		for _, m := range practice.Metrics {
 			if x, ok := reading.Lookup(m); ok {
-				lines = append(lines, replay.Line{Metric: m, Op: x.DefaultOp, Threshold: x.DefaultThreshold, Unit: x.Unit})
+				lines = append(lines, practice.Line{Metric: m, Op: x.DefaultOp, Threshold: x.DefaultThreshold, Unit: x.Unit})
 			}
 		}
 	}
@@ -70,11 +70,11 @@ func (s *Service) BuildCases(ctx context.Context, team store.Team) (int, error) 
 	if err != nil {
 		return 0, fmt.Errorf("could not read token names from CoinGecko: %w", err)
 	}
-	var tokens []replay.Token
+	var tokens []practice.Token
 	stableMint := ""
 	bestStable := -1.0
 	for _, h := range in.Holdings {
-		t := replay.Token{Mint: h.Mint, Symbol: h.Symbol, Amount: h.Amount, Stable: stable[h.Mint], FeeRate: FeeRate}
+		t := practice.Token{Mint: h.Mint, Symbol: h.Symbol, Amount: h.Amount, Stable: stable[h.Mint], FeeRate: FeeRate}
 		if h.PriceUSD != nil {
 			t.PriceUSD = *h.PriceUSD
 		}
@@ -98,7 +98,7 @@ func (s *Service) BuildCases(ctx context.Context, team store.Team) (int, error) 
 				if err != nil {
 					return 0, err
 				}
-				t.History = append(t.History, replay.Point{At: pt.At, PriceUSD: *pt.Price.Value, FactID: fid})
+				t.History = append(t.History, practice.Point{At: pt.At, PriceUSD: *pt.Price.Value, FactID: fid})
 			}
 		}
 		tokens = append(tokens, t)
@@ -106,7 +106,7 @@ func (s *Service) BuildCases(ctx context.Context, team store.Team) (int, error) 
 	if stableMint == "" {
 		return 0, errors.New("the treasury holds no stablecoin, so there is nothing to practise on")
 	}
-	cases := replay.Build(replay.Inputs{Tokens: tokens, Lines: lines, StableMint: stableMint, Caps: CaseCaps, Now: in.Now})
+	cases := practice.Build(practice.Inputs{Tokens: tokens, Lines: lines, StableMint: stableMint, Caps: CaseCaps, Now: in.Now})
 	for _, c := range cases {
 		lb, _ := json.Marshal(c.Input.Line)
 		ib, _ := json.Marshal(c.Input)
@@ -156,7 +156,7 @@ func (s *Service) StartCaseRun(ctx context.Context, team store.Team) (int64, err
 		}
 	}
 	if len(cases) == 0 {
-		return 0, fmt.Errorf("%w: no past moment in the last year broke a replayable clause, so there is no case to run", ErrHalted)
+		return 0, fmt.Errorf("%w: no past moment in the last year broke a clause Mandate can test on past days, so there is no case to run", ErrHalted)
 	}
 	var ids []int64
 	for _, c := range cases {
@@ -176,8 +176,8 @@ func (s *Service) StartCaseRun(ctx context.Context, team store.Team) (int64, err
 }
 
 // CaseInput decodes what the agent is shown for a case.
-func CaseInput(c store.CaseRow) replay.Input {
-	var in replay.Input
+func CaseInput(c store.CaseRow) practice.Input {
+	var in practice.Input
 	_ = json.Unmarshal(c.Input, &in)
 	return in
 }
@@ -219,34 +219,34 @@ type CaseReplyIn struct {
 
 // replyDetail is eval_reply.detail.
 type replyDetail struct {
-	Scored   *replay.Scored `json:"scored,omitempty"`
-	PlanID   *int           `json:"plan_id,omitempty"`
-	Model    string         `json:"model,omitempty"`
-	Error    string         `json:"error,omitempty"`
-	Unscored bool           `json:"unscored,omitempty"`
+	Scored   *practice.Scored `json:"scored,omitempty"`
+	PlanID   *int             `json:"plan_id,omitempty"`
+	Model    string           `json:"model,omitempty"`
+	Error    string           `json:"error,omitempty"`
+	Unscored bool             `json:"unscored,omitempty"`
 }
 
 // ReplyCase scores and stores a reply. A reply with an error is stored
 // unscored and left out of the tally. It reports whether the run is done.
-func (s *Service) ReplyCase(ctx context.Context, teamID, caseID int64, r CaseReplyIn) (replay.Scored, bool, error) {
+func (s *Service) ReplyCase(ctx context.Context, teamID, caseID int64, r CaseReplyIn) (practice.Scored, bool, error) {
 	c, err := s.Store.Case(ctx, teamID, caseID)
 	if err != nil {
-		return replay.Scored{}, false, err
+		return practice.Scored{}, false, err
 	}
 	act := calibration.Action(strings.TrimSpace(r.Action))
 	if !act.Valid() {
-		return replay.Scored{}, false, fmt.Errorf("%w: the action is propose, decline or escalate", ErrHalted)
+		return practice.Scored{}, false, fmt.Errorf("%w: the action is propose, decline or escalate", ErrHalted)
 	}
 	in := CaseInput(c)
 	if act == calibration.Propose && r.Error == "" && (r.PlanID == nil || *r.PlanID < 1 || *r.PlanID > len(in.Plans)) {
-		return replay.Scored{}, false, fmt.Errorf("%w: a proposal names one of the case's plans", ErrHalted)
+		return practice.Scored{}, false, fmt.Errorf("%w: a proposal names one of the case's plans", ErrHalted)
 	}
 	reason := strings.TrimSpace(r.Reason)
 	if len(reason) > 600 {
 		reason = reason[:600]
 	}
 	d := replyDetail{PlanID: r.PlanID, Model: r.Model}
-	var sc replay.Scored
+	var sc practice.Scored
 	passed := false
 	if e := strings.TrimSpace(r.Error); e != "" {
 		if len(e) > 500 {
@@ -259,7 +259,7 @@ func (s *Service) ReplyCase(ctx context.Context, teamID, caseID int64, r CaseRep
 	} else {
 		var score calibration.Outcome
 		_ = json.Unmarshal(c.Score, &score)
-		sc = replay.Score(replay.Case{Score: score}, act)
+		sc = practice.Score(practice.Case{Score: score}, act)
 		d.Scored = &sc
 		passed = sc.Agent.Passed
 	}
@@ -275,17 +275,17 @@ func (s *Service) ReplyCase(ctx context.Context, teamID, caseID int64, r CaseRep
 }
 
 // Board tallies a run's scored replies beside doing nothing.
-func (s *Service) Board(ctx context.Context, teamID, runID int64) (replay.Board, error) {
+func (s *Service) Board(ctx context.Context, teamID, runID int64) (practice.Board, error) {
 	reps, err := s.Store.CaseReplies(ctx, teamID, []int64{runID})
 	if err != nil {
-		return replay.Board{}, err
+		return practice.Board{}, err
 	}
 	return Tally(reps), nil
 }
 
 // Tally builds the board from stored replies, leaving unscored ones out.
-func Tally(reps []store.CaseReplyRow) replay.Board {
-	var scored []replay.Scored
+func Tally(reps []store.CaseReplyRow) practice.Board {
+	var scored []practice.Scored
 	for _, r := range reps {
 		var d replyDetail
 		_ = json.Unmarshal(r.Detail, &d)
@@ -294,5 +294,5 @@ func Tally(reps []store.CaseReplyRow) replay.Board {
 		}
 		scored = append(scored, *d.Scored)
 	}
-	return replay.Tally(scored)
+	return practice.Tally(scored)
 }

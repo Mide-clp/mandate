@@ -6,17 +6,15 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/mide-clp/longtail-platform/go/auth"
 
-	"github.com/mide-clp/mandate/internal/cg"
-	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/reading"
 	"github.com/mide-clp/mandate/internal/standing"
+	"github.com/mide-clp/mandate/internal/testkit"
 )
 
 const internalToken = "test-internal-token-not-a-secret"
@@ -29,13 +27,13 @@ type standingFixture struct {
 
 func setupStanding(t *testing.T) *standingFixture {
 	f := setup(t)
-	dir, _ := filepath.Abs("../../../fixtures/synthetic")
+	dir := testkit.Dir()
 	sf := &standingFixture{fixture: f}
-	sf.svc = &standing.Service{Store: f.s, CG: cg.New(func() string { return "" }, dir, f.s), AIOn: func() bool { return sf.ai },
+	sf.svc = &standing.Service{Store: f.s, CG: testkit.CG(dir, f.s), AIOn: func() bool { return sf.ai },
 		Now: func() time.Time { return time.Date(2026, 12, 2, 10, 6, 0, 0, time.UTC) }, AgentVersion: "test"}
 	guard := auth.New(operatorToken, auth.PGStore{Pool: f.pool}, origin).WithCookieName("mandate_session")
-	srv := &Server{Store: f.s, Guard: guard, Chain: &chainread.Replay{Dir: dir}, CheckMinutes: 60,
-		Mode:          func(context.Context) Mode { return Mode{Mode: "replay"} },
+	srv := &Server{Store: f.s, Guard: guard, Chain: &testkit.Chain{Dir: dir}, CheckMinutes: 60,
+		Mode:          func(context.Context) Mode { return Mode{Mode: "live"} },
 		InternalToken: func() string { return internalToken }}
 	RegisterStanding(srv, sf.svc)
 	f.h = srv.Handler()
@@ -95,7 +93,7 @@ func TestReviewRoundTrip(t *testing.T) {
 		}
 		rv := cl["review"].(map[string]any)
 		rid := int64(rv["id"].(float64))
-		if int64(cl["team_id"].(float64)) != f.demo.ID {
+		if int64(cl["team_id"].(float64)) != f.team.ID {
 			t.Fatalf("claim team: %v", cl["team_id"])
 		}
 		dg := cl["digest"].(map[string]any)
@@ -116,7 +114,7 @@ func TestReviewRoundTrip(t *testing.T) {
 		if code, _ := f.worker(fmt.Sprintf("/internal/reviews/%d/answer", rid), map[string]any{"team_id": f.teamA.ID, "items": items}); code != 404 {
 			t.Fatalf("answer as team A: %d", code)
 		}
-		code, res := f.worker(fmt.Sprintf("/internal/reviews/%d/answer", rid), map[string]any{"team_id": f.demo.ID, "items": items,
+		code, res := f.worker(fmt.Sprintf("/internal/reviews/%d/answer", rid), map[string]any{"team_id": f.team.ID, "items": items,
 			"model": "test-model", "cost_usd": 0.01})
 		if code != 200 {
 			t.Fatalf("answer: %d %v", code, res)
@@ -142,25 +140,25 @@ func TestReviewRoundTrip(t *testing.T) {
 	if res["status"] != "held" {
 		t.Fatalf("unsourced answer: %v", res)
 	}
-	// Team A sees none of the demo team's reviews.
+	// Team A sees none of the scenario team's reviews.
 	a := f.session(walletA)
 	if code, _ := f.do("GET", fmt.Sprintf("/api/reviews/%d", rid), "", a, false); code != 404 {
-		t.Fatalf("A reads the demo review: %d", code)
+		t.Fatalf("A reads the scenario review: %d", code)
 	}
 	if code, list := f.list("/api/reviews", a); code != 200 || len(list) != 0 {
 		t.Fatalf("A's reviews: %d %v", code, list)
 	}
 	// The next closer look: due one interval after the last start once one has run, none before; the route
-	// names none for the sample team (no closer look runs on sample data) or a team with none run yet.
-	due, err := f.svc.NextDue(context.Background(), f.demo.ID)
+	// names it for a team with one run and none for a team with none run yet.
+	due, err := f.svc.NextDue(context.Background(), f.team.ID)
 	if err != nil || due.IsZero() {
 		t.Fatalf("next due after a review: %v %v", due, err)
 	}
 	if due, err := f.svc.NextDue(context.Background(), f.teamA.ID); err != nil || !due.IsZero() {
 		t.Fatalf("next due with none run: %v %v", due, err)
 	}
-	if code, out := f.do("GET", "/api/reviews/next", "", nil, true); code != 200 || out["due_at"] != nil {
-		t.Fatalf("next on the sample team: %d %v", code, out)
+	if code, out := f.do("GET", "/api/reviews/next", "", nil, true); code != 200 || out["due_at"] == nil {
+		t.Fatalf("next on the scenario team: %d %v", code, out)
 	}
 	if code, out := f.do("GET", "/api/reviews/next", "", a, false); code != 200 || out["due_at"] != nil || out["due_words"] != "" {
 		t.Fatalf("next for team A: %d %v", code, out)
@@ -170,7 +168,7 @@ func TestReviewRoundTrip(t *testing.T) {
 func TestTemplateDraftAndAdopt(t *testing.T) {
 	f := setupStanding(t)
 	ctx := context.Background()
-	if _, err := f.pool.Exec(ctx, `update mandate.policy set status = 'retired' where team_id = $1`, f.demo.ID); err != nil {
+	if _, err := f.pool.Exec(ctx, `update mandate.policy set status = 'retired' where team_id = $1`, f.team.ID); err != nil {
 		t.Fatal(err)
 	}
 	code, out := f.do("POST", "/api/policy/draft", "", nil, true)
@@ -204,10 +202,10 @@ func TestTemplateDraftAndAdopt(t *testing.T) {
 	// Another team cannot decide on it.
 	a := f.session(walletA)
 	if code, _ := f.do("PUT", fmt.Sprintf("/api/policy/draft/%d", did), `{"decisions":[{"n":1,"decision":"adopted"}]}`, a, false); code != 404 {
-		t.Fatalf("A decides on the demo draft: %d", code)
+		t.Fatalf("A decides on the scenario draft: %d", code)
 	}
 	var before int
-	_ = f.pool.QueryRow(ctx, `select max(version) from mandate.policy where team_id = $1`, f.demo.ID).Scan(&before)
+	_ = f.pool.QueryRow(ctx, `select max(version) from mandate.policy where team_id = $1`, f.team.ID).Scan(&before)
 	var ds []string
 	for i := range clauses {
 		d := "rejected"
@@ -239,7 +237,7 @@ func TestReplayedCases(t *testing.T) {
 	if n == 0 {
 		t.Fatal("no case in a year of synthetic prices")
 	}
-	cases, err := f.s.Cases(context.Background(), f.demo.ID)
+	cases, err := f.s.Cases(context.Background(), f.team.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -284,9 +282,9 @@ func TestReplayedCases(t *testing.T) {
 			t.Fatal("the claim carries the outcomes")
 		}
 		cid := int64(cs["id"].(float64))
-		body := map[string]any{"team_id": f.demo.ID, "run_id": runID, "action": "decline", "reason": "Too thin.", "model": "test-model", "cost_usd": 0.001}
+		body := map[string]any{"team_id": f.team.ID, "run_id": runID, "action": "decline", "reason": "Too thin.", "model": "test-model", "cost_usd": 0.001}
 		if i == 0 && n > 1 { // one errored reply when there are several: it is stored, not scored
-			body = map[string]any{"team_id": f.demo.ID, "run_id": runID, "action": "escalate", "reason": "", "error": "the model timed out"}
+			body = map[string]any{"team_id": f.team.ID, "run_id": runID, "action": "escalate", "reason": "", "error": "the model timed out"}
 		} else if plans := cs["plans"].([]any); i%2 == 0 && len(plans) > 0 {
 			body["action"], body["plan_id"] = "propose", 1
 		}
@@ -317,7 +315,7 @@ func TestReplayedCases(t *testing.T) {
 	if out["cases"].([]any)[0].(map[string]any)["outcomes"] == nil {
 		t.Fatal("outcomes hidden after the run")
 	}
-	// Team A sees no case of the demo team.
+	// Team A sees no case of the scenario team.
 	a := f.session(walletA)
 	if code, out := f.do("GET", "/api/record/cases", "", a, false); code != 200 || len(out["cases"].([]any)) != 0 {
 		t.Fatalf("A's cases: %d %v", code, out)
@@ -328,27 +326,27 @@ func TestReviewCadence(t *testing.T) {
 	f := setupStanding(t)
 	ctx := context.Background()
 	// No AI key: nothing is queued.
-	tk, id, err := f.svc.Tick(ctx, f.demo)
+	tk, id, err := f.svc.Tick(ctx, f.team)
 	if err != nil || id != 0 || tk.Start {
 		t.Fatalf("tick without AI: %v %d %v", tk, id, err)
 	}
 	f.ai = true
-	tk, id, err = f.svc.Tick(ctx, f.demo)
+	tk, id, err = f.svc.Tick(ctx, f.team)
 	if err != nil || id == 0 {
 		t.Fatalf("first tick: %+v %d %v", tk, id, err)
 	}
 	// One waits: the next tick starts nothing.
-	if _, id2, err := f.svc.Tick(ctx, f.demo); err != nil || id2 != 0 {
+	if _, id2, err := f.svc.Tick(ctx, f.team); err != nil || id2 != 0 {
 		t.Fatalf("tick while one waits: %d %v", id2, err)
 	}
 	// Watch paused: no review, wakes dropped.
-	if err := f.s.SetSetting(ctx, f.demo.ID, "pause_watch", true, "test"); err != nil {
+	if err := f.s.SetSetting(ctx, f.team.ID, "pause_watch", true, "test"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.pool.Exec(ctx, `update mandate.review set status = 'done' where team_id = $1`, f.demo.ID); err != nil {
+	if _, err := f.pool.Exec(ctx, `update mandate.review set status = 'done' where team_id = $1`, f.team.ID); err != nil {
 		t.Fatal(err)
 	}
-	if tk, id3, err := f.svc.Tick(ctx, f.demo); err != nil || id3 != 0 || !tk.DropWakes {
+	if tk, id3, err := f.svc.Tick(ctx, f.team); err != nil || id3 != 0 || !tk.DropWakes {
 		t.Fatalf("tick while paused: %+v %d %v", tk, id3, err)
 	}
 	// A team that has never been read has nothing to review.

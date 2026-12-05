@@ -50,9 +50,6 @@ type Service struct {
 	Reader   Reader           // nil until the M2 readers are wired: no note is queued
 	Measures func() []Measure // the closed M2 list
 	Stables  []string
-	// Wallets are the wallets whose holdings get notes (read at each pass;
-	// MANDATE_NOTES_WALLETS_FILE). Never logged in full.
-	Wallets func() []string
 	// OwnersPerDay is how many wallets whose owner signed in (owners.go)
 	// are passed a UTC day at most; 0 passes none.
 	OwnersPerDay int
@@ -133,30 +130,15 @@ const RefusalWindow = 30 * time.Minute
 // CanStart says whether a note may be started now, and why not.
 func (s *Service) CanStart(ctx context.Context) (bool, string) { return s.canQueue(ctx) }
 
-// Pass reads every configured wallet and queues a note for each judged
-// holding without a note from the last 24 hours. fresh reads the wallets
-// again even when a read from the last 24 hours exists (a batch's day
-// starts from today's holdings). Then it passes the wallets whose owner
-// signed in within the last 7 days (PassOwners, within its caps). It
-// returns how many notes it started.
-func (s *Service) Pass(ctx context.Context, fresh bool) (int, error) {
+// Pass passes the wallets whose owner signed in within the last 7 days
+// (PassOwners, within its caps): each judged holding without a note from
+// the last 24 hours gets one. It returns how many notes it started.
+func (s *Service) Pass(ctx context.Context) (int, error) {
 	if ok, why := s.canQueue(ctx); !ok {
 		s.sayOnce(why)
 		return 0, nil
 	}
-	var errs []error
-	total := 0
-	if s.Wallets != nil {
-		for _, w := range s.Wallets() {
-			queued, werrs := s.passWallet(ctx, w, fresh)
-			errs = append(errs, werrs...)
-			total += queued
-		}
-	}
-	n, err := s.PassOwners(ctx)
-	total += n
-	errs = append(errs, err)
-	return total, errors.Join(errs...)
+	return s.PassOwners(ctx)
 }
 
 // ReadWallet reads a wallet's largest holdings and stores them, once a day:

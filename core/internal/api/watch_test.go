@@ -13,6 +13,7 @@ import (
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/checkup"
 	"github.com/mide-clp/mandate/internal/keystore"
+	"github.com/mide-clp/mandate/internal/testkit"
 )
 
 // Synthetic addresses only: none of these is a real Squads or wallet.
@@ -62,7 +63,7 @@ func figure(v float64, unit string) *checkup.Figure {
 func TestWatchFlow(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
-	chain := &fakeSquads{Reader: &chainread.Replay{}, members: []chainread.Member{
+	chain := &fakeSquads{Reader: &testkit.Chain{}, members: []chainread.Member{
 		{Address: walletA, Permissions: []string{"initiate", "vote", "execute"}},
 		{Address: walletC, Permissions: []string{"vote"}},
 	}}

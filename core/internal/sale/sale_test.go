@@ -165,15 +165,10 @@ func TestPrepare(t *testing.T) {
 		t.Fatalf("the transaction is not the wallet's, unsigned: %+v", tx.Signatures)
 	}
 
-	// Not the owner (a visitor, or the sample wallet): the numbers, no transaction.
+	// Not the owner (a visitor): the numbers, no transaction.
 	s, err = svc.Prepare(ctx, req, false)
-	if err != nil || s.State != StateSample || !s.Sample || s.Transaction != "" || s.Sells == nil {
-		t.Fatalf("sample: %v %+v", err, s)
-	}
-	svc.Demo = func() []string { return []string{who.String()} }
-	s, err = svc.Prepare(ctx, Request{Wallet: "sample", Mint: mint, Condition: broken}, true)
-	if err != nil || s.State != StateSample || s.Transaction != "" || strings.Contains(s.Wallet, who.String()) {
-		t.Fatalf("the sample wallet: %v %+v", err, s)
+	if err != nil || s.State != StateNumbers || !s.ReadOnly || s.Transaction != "" || s.Sells == nil || strings.Contains(s.Wallet, who.String()) {
+		t.Fatalf("numbers: %v %+v", err, s)
 	}
 	// No wallet at all.
 	if s, _ = svc.Prepare(ctx, Request{Mint: mint, Condition: broken}, false); s.State != StateSignIn || s.Sells != nil {
@@ -217,8 +212,8 @@ func TestPrepare(t *testing.T) {
 	}
 	// No connection to Solana.
 	svc.Chain = nil
-	if s, _ = svc.Prepare(ctx, req, true); s.State != StateSampleOnly {
-		t.Fatalf("sample only: %+v", s)
+	if s, _ = svc.Prepare(ctx, req, true); s.State != StateNoSolana {
+		t.Fatalf("no Solana: %+v", s)
 	}
 }
 
@@ -238,7 +233,7 @@ func TestHandlerOwnerOnly(t *testing.T) {
 	if _, err := pool.Exec(ctx, `insert into mandate.analyst_reading (condition_id, value, state, read_at) values ($1, 2, 'broken', now())`, cid); err != nil {
 		t.Fatal(err)
 	}
-	svc := &Service{Pool: pool, Notes: notes.DB{Pool: pool}} // no Solana: every wallet gets sample_only
+	svc := &Service{Pool: pool, Notes: notes.DB{Pool: pool}} // no Solana: every wallet gets unavailable
 	who := jupitertest.Vault().String()
 	h := svc.Handler(func(r *http.Request) string { return r.Header.Get("X-Test-Wallet") }, nil, nil)
 	post := func(body string, signed string) (int, Sale) {
@@ -251,10 +246,10 @@ func TestHandlerOwnerOnly(t *testing.T) {
 		return w.Code, s
 	}
 	body := `{"wallet":"` + who + `","mint":"` + mint + `","condition":` + itoa(cid) + `}`
-	if code, s := post(body, ""); code != 200 || !s.Sample || s.State != StateSampleOnly {
+	if code, s := post(body, ""); code != 200 || !s.ReadOnly || s.State != StateNoSolana {
 		t.Fatalf("visitor: %d %+v", code, s)
 	}
-	if code, s := post(body, who); code != 200 || s.Sample {
+	if code, s := post(body, who); code != 200 || s.ReadOnly {
 		t.Fatalf("owner: %d %+v", code, s)
 	}
 	if code, _ := post(`{"wallet":"nope","mint":"`+mint+`","condition":1}`, ""); code != 400 {

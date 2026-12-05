@@ -73,18 +73,15 @@ func (s *Server) getTreasury(w http.ResponseWriter, r *http.Request, c Ctx) {
 		n := "The agent's key can also " + strings.Join(canAlso, " and ") + " in Squads. Mandate will still only propose."
 		note = &n
 	}
-	var squads, explorer *string
-	if !c.Team.IsDemo {
-		sq := "https://app.squads.so/squads/" + t.Multisig + "/home"
-		ex := "https://explorer.solana.com/address/" + t.Multisig
-		squads, explorer = &sq, &ex
-	}
+	sq := "https://app.squads.so/squads/" + t.Multisig + "/home"
+	ex := "https://explorer.solana.com/address/" + t.Multisig
+	squads, explorer := &sq, &ex
 	writeJSON(w, http.StatusOK, map[string]any{
 		"name": t.Name, "multisig": t.Multisig, "vault": t.Vault, "vault_index": t.VaultIndex,
 		"threshold": t.Threshold, "signers": signers, "members": out,
 		"agent_member": t.AgentMember, "agent_address": nilIfEmpty(agent), "agent_permissions": t.AgentPermissions,
 		"agent_can_also": orEmpty(canAlso), "status": t.Status, "warning": note, "read_at": t.ReadAt,
-		"squads_url": squads, "explorer_url": explorer, "roles": roles, "sample": s.sampleInfo(c.Team.ID),
+		"squads_url": squads, "explorer_url": explorer, "roles": roles,
 	})
 }
 

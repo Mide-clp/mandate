@@ -21,7 +21,7 @@ import (
 	"github.com/mide-clp/mandate/internal/squads"
 )
 
-// Multisig is the synthetic fixture multisig (fixtures/synthetic/chain.json).
+// Multisig is the synthetic test multisig (core/internal/testkit/testdata/chain.json).
 var Multisig = wallet.MustKey("A5TQvB7qQBwVVKuycjjHkodWMHzNMV6mhR6se5Aj7yXt")
 
 // Mints in the recordings.

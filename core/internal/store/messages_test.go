@@ -38,11 +38,11 @@ func freshStore(t *testing.T) *Store {
 func TestFireMessageProposal(t *testing.T) {
 	s := freshStore(t)
 	ctx := context.Background()
-	a, err := s.CreateTeam(ctx, "Team A", "MuLtisigAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", 0, "test", false)
+	a, err := s.CreateTeam(ctx, "Team A", "MuLtisigAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", 0, "test")
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := s.CreateTeam(ctx, "Team B", "MuLtisigBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB", 0, "test", false)
+	b, err := s.CreateTeam(ctx, "Team B", "MuLtisigBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB", 0, "test")
 	if err != nil {
 		t.Fatal(err)
 	}

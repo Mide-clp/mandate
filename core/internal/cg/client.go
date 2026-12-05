@@ -3,13 +3,13 @@
 // under the sha256 of its body, so every number can point at the exact answer
 // it came from (F1 Stored CoinGecko answers).
 //
-// Transport, rate limit, retries and replay are the platform's
-// clients.CoinGecko (v0.2: Pro host, generic Get, ReplayTransport). This
+// Transport, rate limit and retries are the platform's clients.CoinGecko
+// (v0.2: Pro host, generic Get). This
 // package adds what Mandate needs on top: the answer store and parsers that
 // turn each number into a Draft fact naming its JSON path.
 //
-// The key is read at every call (keys.CoinGecko): with a key the call is live;
-// without one it is answered from the fixtures directory (F12 Replay mode).
+// The key is read at every call (keys.CoinGecko): without one no call is
+// made and ErrNoKey is returned.
 package cg
 
 import (
@@ -36,7 +36,7 @@ type Answer struct {
 	Body      []byte
 	Hash      string // sha256 of Body
 	FetchedAt time.Time
-	Recorded  bool // served from fixtures
+	Recorded  bool // served by a test transport, never live
 }
 
 // Sink stores each answer. The core's fact store implements it.
@@ -50,83 +50,71 @@ var ErrNoData = errors.New("CoinGecko has no data for this")
 // ErrAllowanceUsed is what an Allow returns when the day's calls are used.
 var ErrAllowanceUsed = errors.New("the CoinGecko calls allowed for today are used")
 
-// ErrNoSource means there is no key and no recordings to answer from.
-var ErrNoSource = errors.New("there is no CoinGecko key and no recorded answers")
+// ErrNoKey means there is no CoinGecko key, so no call is made.
+var ErrNoKey = errors.New("there is no CoinGecko key")
 
 // Client is Mandate's CoinGecko client.
 type Client struct {
-	keyFn       func() string
-	fixturesDir string
-	sink        Sink
-	now         func() time.Time
-	base        *clients.Client // shared limiter and snapshots for live calls
+	keyFn func() string
+	sink  Sink
+	now   func() time.Time
+	base  *clients.Client // shared limiter and snapshots for live calls
 
 	mu      sync.Mutex
 	liveKey string
 	live    *clients.CoinGecko
-	replay  *clients.CoinGecko
 	test    *clients.CoinGecko // tests: a fixed client
 
-	// Allow, when set, is asked before every live call; an error stops the
-	// call (a daily allowance, such as the check-ups' own). Answers from
-	// recordings are never counted.
+	// Allow, when set, is asked before every call; an error stops the
+	// call (a daily cap, such as the check-ups' own).
 	Allow func(ctx context.Context) error
 }
 
-// New returns a client. keyFn is called at every request; "" means replay
-// from fixturesDir.
-func New(keyFn func() string, fixturesDir string, sink Sink) *Client {
-	return &Client{keyFn: keyFn, fixturesDir: fixturesDir, sink: sink,
+// New returns a client. keyFn is called at every request; "" means no
+// call is made.
+func New(keyFn func() string, sink Sink) *Client {
+	return &Client{keyFn: keyFn, sink: sink,
 		now: func() time.Time { return time.Now().UTC() }, base: clients.New("")}
 }
 
 // NewForTest returns a client whose calls all go to g (an httptest-backed
-// platform client).
+// or file-backed platform client).
 func NewForTest(g *clients.CoinGecko, sink Sink) *Client {
 	return &Client{keyFn: func() string { return "test" }, sink: sink, test: g,
 		now: func() time.Time { return time.Now().UTC() }}
 }
 
-// SetClock replaces the clock used for replayed answers' fetch time.
-func (c *Client) SetClock(now func() time.Time) { c.now = now }
+// Live reports whether the next call would be made (a key is present).
+func (c *Client) Live() bool { return c.test != nil || c.keyFn() != "" }
 
-// Replaying reports whether the next call would be answered from fixtures.
-func (c *Client) Replaying() bool { return c.test == nil && c.keyFn() == "" }
-
-func (c *Client) pick() (*clients.CoinGecko, bool, error) {
+func (c *Client) pick() (*clients.CoinGecko, error) {
 	if c.test != nil {
-		return c.test, false, nil
+		return c.test, nil
 	}
 	key := c.keyFn()
+	if key == "" {
+		return nil, ErrNoKey
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if key != "" {
-		if c.live == nil || c.liveKey != key {
-			c.live = clients.NewCoinGeckoPro(c.base, key)
-			c.liveKey = key
-		}
-		return c.live, false, nil
+	if c.live == nil || c.liveKey != key {
+		c.live = clients.NewCoinGeckoPro(c.base, key)
+		c.liveKey = key
 	}
-	if c.fixturesDir == "" {
-		return nil, true, ErrNoSource
-	}
-	if c.replay == nil {
-		c.replay = clients.NewCoinGeckoProReplay(c.base, "", c.fixturesDir)
-	}
-	return c.replay, true, nil
+	return c.live, nil
 }
 
-// Key reads the key's plan and monthly use (or key.json when replaying).
-func (c *Client) Key(ctx context.Context) (clients.KeyUsage, bool, error) {
-	g, replay, err := c.pick()
+// Key reads the key's plan and monthly use.
+func (c *Client) Key(ctx context.Context) (clients.KeyUsage, error) {
+	g, err := c.pick()
 	if err != nil {
-		return clients.KeyUsage{}, replay, err
+		return clients.KeyUsage{}, err
 	}
 	u, err := g.Key(ctx)
 	if err != nil {
-		return u, replay, errors.New(clients.RedactText(err.Error()))
+		return u, errors.New(clients.RedactText(err.Error()))
 	}
-	return u, replay, nil
+	return u, nil
 }
 
 // Get calls path (below the host, starting /api/v3) with query, stores the
@@ -137,11 +125,11 @@ func (c *Client) Get(ctx context.Context, endpoint, path string, query url.Value
 		pq += "?" + query.Encode()
 	}
 	a := Answer{Endpoint: endpoint, URL: clients.SafeURL(clients.CoinGeckoProRoot + pq)}
-	g, replay, err := c.pick()
+	g, err := c.pick()
 	if err != nil {
 		return a, err
 	}
-	if !replay && c.Allow != nil {
+	if c.Allow != nil {
 		if err := c.Allow(ctx); err != nil {
 			return a, err
 		}
@@ -153,11 +141,11 @@ func (c *Client) Get(ctx context.Context, endpoint, path string, query url.Value
 			a.Status = resp.Status
 		}
 		if errors.Is(err, clients.ErrNoFixture) {
-			return a, fmt.Errorf("CoinGecko %s: no recorded answer for this call", endpoint)
+			return a, fmt.Errorf("CoinGecko %s: no answer for this call", endpoint)
 		}
 		return a, fmt.Errorf("CoinGecko %s did not answer: %s", endpoint, clients.RedactText(err.Error()))
 	}
-	a.Status, a.Body, a.Recorded = resp.Status, resp.Body, resp.Replay || replay
+	a.Status, a.Body, a.Recorded = resp.Status, resp.Body, resp.Replay
 	if a.Status == 0 {
 		a.Status = http.StatusOK
 	}
@@ -176,16 +164,6 @@ func (c *Client) Get(ctx context.Context, endpoint, path string, query url.Value
 		}
 	}
 	return a, nil
-}
-
-// FixtureName is the file name a recording of this call must have.
-func FixtureName(path string, query url.Values) string {
-	u := clients.CoinGeckoProRoot + path
-	if len(query) > 0 {
-		u += "?" + query.Encode()
-	}
-	req, _ := http.NewRequest(http.MethodGet, u, nil)
-	return clients.ReplayName(req)
 }
 
 // TrimHost strips the host from a stored URL for display.

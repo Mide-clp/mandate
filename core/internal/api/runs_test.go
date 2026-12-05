@@ -8,7 +8,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -17,12 +18,10 @@ import (
 	"github.com/mide-clp/longtail-platform/go/db"
 	pmig "github.com/mide-clp/longtail-platform/migrations"
 
-	"github.com/mide-clp/mandate/internal/cg"
-	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/check"
-	"github.com/mide-clp/mandate/internal/seed"
 	"github.com/mide-clp/mandate/internal/station"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/testkit"
 )
 
 const runsWorkerToken = "test-internal-token-not-a-secret"
@@ -33,7 +32,7 @@ type runsFix struct {
 	srv   *Server
 	h     http.Handler
 	st    *station.Station
-	demo  store.Team
+	team  store.Team
 	other store.Team
 	pool  *pgxpool.Pool
 }
@@ -56,37 +55,37 @@ func runsSetup(t *testing.T, opts ...func(*Server)) *runsFix {
 		t.Fatal(err)
 	}
 	s := store.New(pool)
-	dir, _ := filepath.Abs("../../../fixtures/synthetic")
-	sc, err := seed.Load(dir)
+	dir := testkit.Dir()
+	sc, err := testkit.Load(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	demo, err := seed.Demo(ctx, s, sc)
+	home, err := testkit.Team(ctx, s, sc)
 	if err != nil {
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 12, 2, 8, 5, 0, 0, time.UTC)
-	runner := &check.Runner{Store: s, Chain: &chainread.Replay{Dir: dir}, CG: cg.New(func() string { return "" }, dir, s),
+	runner := &check.Runner{Store: s, Chain: &testkit.Chain{Dir: dir}, CG: testkit.CG(dir, s),
 		Window: time.Hour, Now: func() time.Time { return now }}
 	for i := 0; i < 3; i++ {
-		if _, err := runner.Run(ctx, demo, "scheduled"); err != nil {
+		if _, err := runner.Run(ctx, home, "scheduled"); err != nil {
 			t.Fatal(err)
 		}
 		now = now.Add(time.Hour)
 	}
-	other, err := s.CreateTeam(ctx, "Other Team", "MuLtisigOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO", 0, "placeholder", false)
+	other, err := s.CreateTeam(ctx, "Other Team", "MuLtisigOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOO", 0, "placeholder")
 	if err != nil {
 		t.Fatal(err)
 	}
 	guard := auth.New("test-operator-token-not-a-secret", auth.PGStore{Pool: pool}, "http://localhost:8803")
-	srv := &Server{Store: s, Guard: guard, Runner: runner, Chain: &chainread.Replay{Dir: dir}, CheckMinutes: 60,
-		Mode:          func(context.Context) Mode { return Mode{Mode: "replay"} },
+	srv := &Server{Store: s, Guard: guard, Runner: runner, Chain: &testkit.Chain{Dir: dir}, CheckMinutes: 60,
+		Mode:          func(context.Context) Mode { return Mode{Mode: "live"} },
 		InternalToken: func() string { return runsWorkerToken }}
 	for _, o := range opts {
 		o(srv)
 	}
 	st := UseRuns(ctx, srv, 0)
-	return &runsFix{t: t, s: s, srv: srv, h: srv.Handler(), st: st, demo: demo, other: other, pool: pool}
+	return &runsFix{t: t, s: s, srv: srv, h: srv.Handler(), st: st, team: home, other: other, pool: pool}
 }
 
 // post calls an internal route as the worker.
@@ -105,6 +104,9 @@ func (f *runsFix) post(path string, body map[string]any) (int, map[string]any) {
 func (f *runsFix) get(path string) (int, map[string]any) {
 	req := httptest.NewRequest("GET", path, nil)
 	req.Header.Set("Authorization", "Bearer test-operator-token-not-a-secret")
+	if !strings.Contains(path, "team=") && !strings.HasPrefix(path, "/api/t/") {
+		req.Header.Set("X-Mandate-Team", strconv.FormatInt(f.team.ID, 10)) // the operator names the scenario's team
+	}
 	rec := httptest.NewRecorder()
 	f.h.ServeHTTP(rec, req)
 	var out map[string]any
@@ -132,7 +134,7 @@ func (f *runsFix) claimed() (team, runID int64, sessions map[string]int64) {
 		m := x.(map[string]any)
 		sessions[m["role"].(string)] = num(m["id"])
 	}
-	if team != f.demo.ID || len(sessions) != 4 || run["line_number"] != float64(2) {
+	if team != f.team.ID || len(sessions) != 4 || run["line_number"] != float64(2) {
 		f.t.Fatalf("claim reply: %v", out)
 	}
 	return
@@ -233,6 +235,7 @@ func TestRunProposesViaWorker(t *testing.T) {
 	}
 	req := httptest.NewRequest("GET", "/api/decisions", nil)
 	req.Header.Set("Authorization", "Bearer test-operator-token-not-a-secret")
+	req.Header.Set("X-Mandate-Team", strconv.FormatInt(f.team.ID, 10))
 	rec := httptest.NewRecorder()
 	f.h.ServeHTTP(rec, req)
 	var ds []map[string]any
@@ -271,7 +274,7 @@ func TestThinPoolEndsDeclined(t *testing.T) {
 	// Thin every pool in the latest check's inputs before the run is sized.
 	if _, err := f.pool.Exec(ctx, `update mandate."check" set inputs = jsonb_set(inputs, '{Pools}',
 		(select coalesce(jsonb_agg(jsonb_set(jsonb_set(p, '{ReserveUSD}', '2000'), '{Volume24hUSD}', '500')), '[]'::jsonb)
-		 from jsonb_array_elements(inputs->'Pools') p)) where team_id = $1`, f.demo.ID); err != nil {
+		 from jsonb_array_elements(inputs->'Pools') p)) where team_id = $1`, f.team.ID); err != nil {
 		t.Fatal(err)
 	}
 	team, runID, _ := f.claimed()
@@ -307,7 +310,7 @@ func TestRunsTeamScopedAndPaused(t *testing.T) {
 	f := runsSetup(t)
 	ctx := context.Background()
 	// Investigate paused: the run opens later, nothing is claimed.
-	if err := f.s.SetSetting(ctx, f.demo.ID, "pause_investigate", true, "test"); err != nil {
+	if err := f.s.SetSetting(ctx, f.team.ID, "pause_investigate", true, "test"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.st.Tick(ctx); err != nil {
@@ -316,7 +319,7 @@ func TestRunsTeamScopedAndPaused(t *testing.T) {
 	if code, _ := f.post("/internal/runs/claim", nil); code != 204 {
 		t.Fatalf("claim while paused: %d", code)
 	}
-	if err := f.s.SetSetting(ctx, f.demo.ID, "pause_investigate", false, "test"); err != nil {
+	if err := f.s.SetSetting(ctx, f.team.ID, "pause_investigate", false, "test"); err != nil {
 		t.Fatal(err)
 	}
 	team, runID, sess := f.claimed()

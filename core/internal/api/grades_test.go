@@ -7,7 +7,7 @@ import (
 
 func TestRecordRoute(t *testing.T) {
 	f := setup(t)
-	code, out := f.do("GET", "/api/record", "", nil, false)
+	code, out := f.do("GET", "/api/record", "", nil, true)
 	counts, _ := out["counts"].(map[string]any)
 	grades, _ := out["grades"].([]any)
 	if code != 200 || counts == nil || counts["graded"] != float64(0) || grades == nil || len(grades) != 0 {

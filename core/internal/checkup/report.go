@@ -29,9 +29,6 @@ type Report struct {
 	Vault      string `json:"vault"`
 	VaultShort string `json:"vault_short"`
 	VaultIndex *int   `json:"vault_index"`
-	Sample     bool   `json:"sample"`
-	// Banner is the sample banner, word for word (sample data only).
-	Banner *string `json:"banner"`
 	// AsOf is when the check-up read Solana; AsOfWords says it: "3 Dec
 	// 2026, 06:53 UTC".
 	AsOf      time.Time `json:"as_of"`
@@ -216,7 +213,7 @@ type Runway struct {
 	Minimum      *Figure `json:"minimum"`
 	ScaleMonths  float64 `json:"scale_months"` // 18
 	// SpendFrom is estimated (what left the treasury, read on Solana),
-	// given (with the check-up), team (the sample team's own) or none.
+	// given (with the check-up), or none.
 	SpendFrom        string   `json:"spend_from"`
 	Payments         int      `json:"payments"`
 	TransactionsRead int      `json:"transactions_read"`
@@ -255,7 +252,7 @@ type MarketDay struct {
 	// NoPrice names the tokens CoinGecko has no price for that day; they
 	// stay at their price at the check-up.
 	NoPrice []string `json:"no_price,omitempty"`
-	Note         string  `json:"note,omitempty"`
+	Note    string   `json:"note,omitempty"`
 }
 
 // MarketDays are the two named days, before they are played.

@@ -3,7 +3,6 @@ package station
 import (
 	"context"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -12,11 +11,9 @@ import (
 	"github.com/mide-clp/longtail-platform/go/db"
 	pmig "github.com/mide-clp/longtail-platform/migrations"
 
-	"github.com/mide-clp/mandate/internal/cg"
-	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/check"
-	"github.com/mide-clp/mandate/internal/seed"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/testkit"
 )
 
 // breached seeds the demo team and runs three replayed checks an hour
@@ -39,17 +36,17 @@ func breached(t *testing.T) (*store.Store, store.Team) {
 		t.Fatal(err)
 	}
 	s := store.New(pool)
-	dir, _ := filepath.Abs("../../../fixtures/synthetic")
-	sc, err := seed.Load(dir)
+	dir := testkit.Dir()
+	sc, err := testkit.Load(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	team, err := seed.Demo(ctx, s, sc)
+	team, err := testkit.Team(ctx, s, sc)
 	if err != nil {
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 12, 2, 8, 5, 0, 0, time.UTC)
-	r := &check.Runner{Store: s, Chain: &chainread.Replay{Dir: dir}, CG: cg.New(func() string { return "" }, dir, s),
+	r := &check.Runner{Store: s, Chain: &testkit.Chain{Dir: dir}, CG: testkit.CG(dir, s),
 		Window: time.Hour, Now: func() time.Time { return now }}
 	for i := 0; i < 3; i++ {
 		if _, err := r.Run(ctx, team, "scheduled"); err != nil {
@@ -145,8 +142,8 @@ func TestApprovalGateAndPause(t *testing.T) {
 func TestInsightsAnswerNoNews(t *testing.T) {
 	s, team := breached(t)
 	ctx := context.Background()
-	dir, _ := filepath.Abs("../../../fixtures/synthetic")
-	tools := &Tools{Store: s, CG: cg.New(func() string { return "" }, dir, s)}
+	dir := testkit.Dir()
+	tools := &Tools{Store: s, CG: testkit.CG(dir, s)}
 	v, err := tools.vault(ctx, team.ID)
 	if err != nil {
 		t.Fatal(err)

@@ -238,7 +238,7 @@ func (r *Record) Build(ctx context.Context, f string) (Out, error) {
 			out.FirstNotesAt = &t
 		}
 		if err := r.Pool.QueryRow(ctx, `select count(*) filter (where status = 'writing'), count(*) filter (where status = 'failed') > 0
-			from mandate.analyst_note where not snapshot`).Scan(&out.FirstWriting, &out.FirstFailed); err != nil {
+			from mandate.analyst_note`).Scan(&out.FirstWriting, &out.FirstFailed); err != nil {
 			return out, err
 		}
 		if out.FirstFailed && out.FirstWriting == 0 && (out.FirstNotesAt == nil || !out.FirstNotesAt.After(now)) {

@@ -1,8 +1,7 @@
 // Package api serves Mandate's JSON API (docs/API.md). Every route that
 // reads or writes a team's data resolves the team first: a signed-in
 // wallet sees the teams whose multisig it is a member of (checked on
-// chain), the service operator (admin) may name any team, and anyone may
-// read the demo team, whose data is synthetic or recorded. Every query
+// chain) and the service operator (admin) may name any team. Every query
 // below that point carries the team's id.
 package api
 
@@ -26,45 +25,43 @@ import (
 	"github.com/mide-clp/mandate/internal/checkup"
 	"github.com/mide-clp/mandate/internal/keystore"
 	"github.com/mide-clp/mandate/internal/store"
-	"github.com/mide-clp/mandate/internal/story"
 )
 
 // Mode is GET /api/mode.
 type Mode struct {
-	Mode         string  `json:"mode"`
-	Reason       string  `json:"reason"`
-	DataLabel    string  `json:"data_label"`
-	RecordedOn   *string `json:"recorded_on"`
-	Banner       *string `json:"banner"`
-	Killed       bool    `json:"killed"`
-	CheckMinutes int     `json:"check_minutes"`
-	SignedIn     bool    `json:"signed_in"`
-	Network      string  `json:"network"`
-	// Sample is set when the team asked about is the sample team: its
-	// day, the story's clock and the banner (see sampleInfo).
-	Sample map[string]any `json:"sample"`
-	// Checkup is the public check-up's front door: the sample Squads to
-	// try it with and the day's allowance (set whether or not signed in).
+	// Mode is setup (keys are missing: every page shows the setup screen),
+	// watch_only, watch_and_memo or live.
+	Mode         string `json:"mode"`
+	Reason       string `json:"reason"`
+	Killed       bool   `json:"killed"`
+	CheckMinutes int    `json:"check_minutes"`
+	SignedIn     bool   `json:"signed_in"`
+	Network      string `json:"network"`
+	// Setup is set in setup mode: the keys missing and where they go.
+	Setup *SetupMode `json:"setup"`
+	// Checkup is the public check-up's front door (set whether or not
+	// signed in).
 	Checkup *CheckupMode `json:"checkup"`
-	// Snapshot is true on a copy with no keys that shows a snapshot of
-	// Mandate's own copy's notes (internal/snapshot): the day it was taken
-	// and the line every page showing it says once.
-	Snapshot        bool    `json:"snapshot"`
-	SnapshotTakenOn *string `json:"snapshot_taken_on"`
-	SnapshotLine    *string `json:"snapshot_line"`
+}
+
+// SetupMode names the keys a copy needs before it can run.
+type SetupMode struct {
+	Missing []SetupKey `json:"missing"`
+	// Where is the keys folder, in words.
+	Where string `json:"where"`
+}
+
+// SetupKey is one missing key: its file name and what it is for.
+type SetupKey struct {
+	File string `json:"file"`
+	What string `json:"what"`
 }
 
 // CheckupMode is GET /api/mode's checkup block.
 type CheckupMode struct {
-	SampleSquads *string `json:"sample_squads"`
-	SampleVault  *string `json:"sample_vault"`
-	PerDay       int     `json:"per_day"`
-	// ReadsAddresses is false on a copy with no Solana connection: it
-	// checks the sample only, and the front door says so before a paste.
+	PerDay int `json:"per_day"`
+	// ReadsAddresses is false while the copy cannot read Solana.
 	ReadsAddresses bool `json:"reads_addresses"`
-	// SampleWallet says this copy has a demo wallet, opened at
-	// GET /api/wallets/sample; its address is never sent.
-	SampleWallet bool `json:"sample_wallet"`
 }
 
 // Server holds what the routes need.
@@ -87,17 +84,8 @@ type Server struct {
 
 	// InternalToken returns the worker's bearer token, read at each use.
 	InternalToken func() string
-	// RecordInternal, when set, is a file every internal exchange is
-	// appended to (recording the replayed investigation).
-	RecordInternal string
 	// WebDir is the built web app (web/build); empty serves no app.
 	WebDir string
-	// Story is the sample team's story (internal/story) and SampleTeam
-	// the team it was played into (0 until it has been). The sample
-	// team's responses say so (sample: true) and GET /api/story serves its
-	// eleven moments.
-	Story      *story.Story
-	SampleTeam func() int64
 
 	// Checkups runs the public check-ups (internal/checkup); nil turns
 	// the routes off. CheckupFair bounds them; RequesterKey keys the
@@ -116,8 +104,6 @@ type Server struct {
 	// Sales serves the prepared sale, POST /api/sales (internal/sale),
 	// public with its own fair use; nil serves none.
 	Sales http.Handler
-	// HasSampleWallet says Holdings has a demo wallet (GET /api/wallets/sample).
-	HasSampleWallet func() bool
 	// WatchsetHandler serves GET /api/watchset (internal/watchset), the
 	// public list notes are written on; nil serves none.
 	WatchsetHandler http.Handler
@@ -138,10 +124,9 @@ type Server struct {
 	// Guide is the live facts How it works prints, GET /api/guide.
 	Guide GuideFacts
 
-	running         sync.Map // team id → struct{}: a check is running
-	internalHandler http.Handler
-	publicRoutes    []func(*http.ServeMux)
-	internalRoutes  []func(*http.ServeMux)
+	running        sync.Map // team id → struct{}: a check is running
+	publicRoutes   []func(*http.ServeMux)
+	internalRoutes []func(*http.ServeMux)
 }
 
 // Limits used by the routes (fair use, PRODUCT-PRINCIPLES).
@@ -199,7 +184,7 @@ func readJSON(r *http.Request, v any) error {
 type Access int
 
 const (
-	// Viewer may read (the demo team, for anyone).
+	// Viewer may read.
 	Viewer Access = iota
 	// Member is a wallet that is a member of the team's multisig.
 	Member
@@ -219,8 +204,7 @@ type Ctx struct {
 func (c Ctx) CanWrite() bool { return c.Access >= Member }
 
 // resolve finds the team a request is about. The team is named by the
-// X-Mandate-Team header or ?team=; without it, a member's first team, else
-// the demo team.
+// X-Mandate-Team header or ?team=; without it, a member's first team.
 func (s *Server) resolve(r *http.Request) (Ctx, int, Problem) {
 	ctx := r.Context()
 	var c Ctx
@@ -266,30 +250,13 @@ func (s *Server) resolve(r *http.Request) (Ctx, int, Problem) {
 			}
 		}
 	}
-	demo, err := s.demoTeam(ctx)
-	if err != nil {
-		if ok {
-			return c, http.StatusNotFound, Problem{"no_team", "You are not a member of a team on Mandate yet. Connect your Squads to start."}
-		}
+	if !ok {
 		return c, http.StatusUnauthorized, Problem{"signed_out", "Sign in with a wallet that can sign for your Squads."}
 	}
-	if wantID != 0 && wantID != demo.ID {
+	if wantID != 0 {
 		return c, http.StatusNotFound, Problem{"no_team", "There is no such team, or you are not a member of it."}
 	}
-	c.Team, c.Access = demo, Viewer
-	if ok && id.IsAdmin() {
-		c.Access = Admin
-	}
-	return c, 0, Problem{}
-}
-
-func (s *Server) demoTeam(ctx context.Context) (store.Team, error) {
-	var id int64
-	err := s.Store.Pool.QueryRow(ctx, `select id from mandate.team where is_demo and status = 'active' order by id limit 1`).Scan(&id)
-	if err != nil {
-		return store.Team{}, store.ErrNotFound
-	}
-	return s.Store.Team(ctx, id)
+	return c, http.StatusNotFound, Problem{"no_team", "You are not a member of a team on Mandate yet. Connect your Squads to start."}
 }
 
 type teamHandler func(w http.ResponseWriter, r *http.Request, c Ctx)
@@ -302,7 +269,6 @@ func (s *Server) read(h teamHandler) http.HandlerFunc {
 			writeJSON(w, code, p)
 			return
 		}
-		s.sampleHeader(w, c.Team.ID)
 		h(w, r, c)
 	}
 }
@@ -376,7 +342,6 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/messages", s.read(s.getMessages))
 	mux.HandleFunc("POST /api/messages/read", s.write(s.postMessagesRead))
 	mux.HandleFunc("GET /api/record", s.read(s.getRecord))
-	mux.HandleFunc("GET /api/story", s.read(s.getStory))
 	for _, reg := range s.publicRoutes {
 		reg(mux)
 	}
@@ -389,10 +354,6 @@ func (s *Server) Handler() http.Handler {
 		reg(internal)
 	}
 	var ih http.Handler = internal
-	if s.RecordInternal != "" {
-		ih = recordInternal(s.RecordInternal, internal)
-	}
-	s.internalHandler = ih
 	top := http.NewServeMux()
 	top.Handle("/internal/", s.internalAuth(ih))
 	// The public check-up has no sign-in, so it sits outside the write
@@ -464,31 +425,18 @@ func (s *Server) getMode(w http.ResponseWriter, r *http.Request) {
 	m.Killed = s.Store.ServicePaused(r.Context(), "kill_switch")
 	if s.Checkups != nil {
 		m.Checkup = &CheckupMode{PerDay: s.CheckupFair.PerDay, ReadsAddresses: s.Checkups.ReadsAddresses()}
-		if sm := s.Checkups.Sample; sm != nil {
-			m.Checkup.SampleSquads, m.Checkup.SampleVault = &sm.Multisig, &sm.Vault
-		}
-		m.Checkup.SampleWallet = s.HasSampleWallet != nil && s.HasSampleWallet()
 	}
 	if c, code, _ := s.resolve(r); code == 0 {
 		if !m.Killed {
 			m.Killed = s.Store.Bool(r.Context(), c.Team.ID, "kill_switch")
-		}
-		if info := s.sampleInfo(c.Team.ID); info != nil {
-			m.Sample = info
-			b := s.Story.Team.SampleBanner
-			m.Banner = &b
 		}
 	}
 	writeJSON(w, http.StatusOK, m)
 }
 
 type teamOut struct {
-	ID     int64  `json:"id"`
-	Name   string `json:"name"`
-	IsDemo bool   `json:"is_demo"`
-	// Sample is true for the sample team: the web writes its dates, never
-	// "today", and uses this name everywhere.
-	Sample bool `json:"sample"`
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
 }
 
 func (s *Server) getMe(w http.ResponseWriter, r *http.Request) {
@@ -507,7 +455,7 @@ func (s *Server) getMe(w http.ResponseWriter, r *http.Request) {
 			}
 			var ts []teamOut
 			for _, t := range teams {
-				ts = append(ts, teamOut{t.ID, t.Name, t.IsDemo, s.isSample(t.ID)})
+				ts = append(ts, teamOut{t.ID, t.Name})
 			}
 			if ts != nil {
 				out["teams"] = ts
@@ -515,7 +463,7 @@ func (s *Server) getMe(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if c, code, _ := s.resolve(r); code == 0 {
-		out["team"] = teamOut{c.Team.ID, c.Team.Name, c.Team.IsDemo, s.isSample(c.Team.ID)}
+		out["team"] = teamOut{c.Team.ID, c.Team.Name}
 		out["access"] = map[Access]string{Viewer: "viewer", Member: "member", Admin: "admin"}[c.Access]
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -535,7 +483,3 @@ func (s *Server) deleteMe(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"sentence": "Your sessions and sign-in records are deleted."})
 }
-
-// Internal is the worker's routes without the token check, for the replay
-// player inside the core. Call Handler first.
-func (s *Server) Internal() http.Handler { return s.internalHandler }

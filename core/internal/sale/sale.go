@@ -43,18 +43,18 @@ const (
 
 // States of a prepared sale.
 const (
-	StateReady      = "ready"       // the transaction is here, for the wallet to sign
-	StateSample     = "sample"      // the numbers, read-only: not the visitor's wallet
-	StateSignIn     = "sign_in"     // no wallet to prepare a sale for
-	StateNotBroken  = "not_broken"  // the condition is within its limit
-	StateNotHeld    = "not_held"    // the wallet does not hold the coin
-	StateNoPool     = "no_pool"     // no pool deep enough, or no recent check of one
-	StateNoRoute    = "no_route"    // Jupiter found no pools to sell through
-	StateJupiter    = "jupiter"     // Jupiter did not answer
-	StateSolana     = "solana"      // Solana did not answer
-	StateRefused    = "refused"     // the inspector refused the transaction
-	StateSampleOnly = "sample_only" // this copy has no connection to Solana
-	StateLimit      = "limit"       // too many sales prepared from here today
+	StateReady     = "ready"       // the transaction is here, for the wallet to sign
+	StateNumbers   = "numbers"     // the numbers, read-only: not the visitor's wallet
+	StateSignIn    = "sign_in"     // no wallet to prepare a sale for
+	StateNotBroken = "not_broken"  // the condition is within its limit
+	StateNotHeld   = "not_held"    // the wallet does not hold the coin
+	StateNoPool    = "no_pool"     // no pool deep enough, or no recent check of one
+	StateNoRoute   = "no_route"    // Jupiter found no pools to sell through
+	StateJupiter   = "jupiter"     // Jupiter did not answer
+	StateSolana    = "solana"      // Solana did not answer
+	StateRefused   = "refused"     // the inspector refused the transaction
+	StateNoSolana  = "unavailable" // this copy cannot reach Solana now
+	StateLimit     = "limit"       // too many sales prepared from here today
 )
 
 // ErrNoCondition means the condition is not one of the coin's.
@@ -100,11 +100,11 @@ type Sale struct {
 	State    string `json:"state"`
 	Sentence string `json:"sentence"`
 	Sub      string `json:"sub,omitempty"`
-	Sample   bool   `json:"sample"` // read-only: sign in with this wallet to prepare a real one
+	ReadOnly bool   `json:"read_only"` // read-only: sign in with the wallet that holds the coin
 	Mint     string `json:"mint"`
 	Symbol   string `json:"symbol"`
 	Wallet   string `json:"wallet"` // the short form only
-	// The numbers (set from StateSample on).
+	// The numbers (set from StateNumbers on).
 	Sells *Amount `json:"sells,omitempty"`
 	All   bool    `json:"all"`
 	// HeldDisplay is the whole holding ("496,700,000 BONK").
@@ -163,10 +163,7 @@ type Service struct {
 	Notes   notes.DB
 	Jupiter Quoter
 	// Chain is the Solana connection, or nil when this copy has none.
-	Chain func() Chain
-	// Demo lists the demo wallets; the first is the sample wallet. Never
-	// logged or sent in full.
-	Demo             func() []string
+	Chain            func() Chain
 	MaxDropPct       float64
 	SlippageBps      int
 	ComputeUnitPrice uint64
@@ -180,19 +177,7 @@ func (s *Service) now() time.Time {
 	return time.Now().UTC()
 }
 
-// SampleWallet is the first demo wallet, or "".
-func (s *Service) SampleWallet() string {
-	if s.Demo == nil {
-		return ""
-	}
-	if ds := s.Demo(); len(ds) > 0 {
-		return ds[0]
-	}
-	return ""
-}
-
-// Request is POST /api/sales's body. Wallet is an address, "sample" for
-// the sample wallet, or empty.
+// Request is POST /api/sales's body. Wallet is an address, or empty.
 type Request struct {
 	Wallet    string `json:"wallet"`
 	Mint      string `json:"mint"`
@@ -310,17 +295,8 @@ func (s *Service) Prepare(ctx context.Context, req Request, owner bool) (Sale, e
 	}
 	out.Symbol = sym
 	address := req.Wallet
-	if address == "sample" {
-		address = s.SampleWallet()
-		if address == "" {
-			out.State, out.Sentence = StateSignIn, "This copy of Mandate has no sample wallet."
-			out.Sub = "Sign in with your own wallet to prepare a sale of " + sym + "."
-			return out, nil
-		}
-		owner = false
-	}
 	if address == "" {
-		out.State, out.Sample = StateSignIn, true
+		out.State, out.ReadOnly = StateSignIn, true
 		out.Sentence = "Sign in with your wallet to prepare a real sale."
 		out.Sub = "Mandate prepares a sale only for a wallet that holds " + sym + ". You sign it in your own wallet; Mandate never can."
 		return out, nil
@@ -330,7 +306,7 @@ func (s *Service) Prepare(ctx context.Context, req Request, owner bool) (Sale, e
 		return out, fmt.Errorf("%w: not a wallet address", ErrNoCondition)
 	}
 	out.Wallet = notes.ShortAddress(address)
-	out.Sample = !owner
+	out.ReadOnly = !owner
 	if cond.state != notes.Broken {
 		out.State = StateNotBroken
 		out.Sentence = "This condition on " + sym + " is not broken, so Mandate has no sale to prepare."
@@ -338,9 +314,9 @@ func (s *Service) Prepare(ctx context.Context, req Request, owner bool) (Sale, e
 		return out, nil
 	}
 	if s.Chain == nil || s.Chain() == nil {
-		out.State = StateSampleOnly
-		out.Sentence = "Mandate is showing sample data only."
-		out.Sub = "It has no connection to Solana here, so it cannot prepare a sale. Nothing was saved."
+		out.State = StateNoSolana
+		out.Sentence = "Mandate cannot prepare a sale right now."
+		out.Sub = "Try again later. Nothing was saved."
 		return out, nil
 	}
 	chain := s.Chain()
@@ -512,9 +488,9 @@ func (s *Service) Prepare(ctx context.Context, req Request, owner bool) (Sale, e
 		}
 	}
 	if !owner {
-		out.State = StateSample
+		out.State = StateNumbers
 		out.Sentence = "Sell " + sym + " for USDC"
-		out.Sub = "Sign in with this wallet to prepare a real sale. This is what Mandate would prepare for it now."
+		out.Sub = "These are the numbers Mandate would use now. To prepare the sale, sign in with the wallet that holds " + sym + "."
 		return out, nil
 	}
 

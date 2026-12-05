@@ -40,13 +40,11 @@ import (
 //	MANDATE_NOTES_PER_DAY        notes started a day at most (40)
 //	MANDATE_NOTES_CG_PER_DAY     CoinGecko calls the notes may make a day (278)
 //	MANDATE_NOTES_WALLETS_PER_DAY  signed-in owners' wallets passed a day at most (10; 0 passes none)
-//	MANDATE_DEMO_WALLET_FILE     the wallet whose holdings get notes in batch 1 (several: separated by spaces)
 //	MANDATE_BATCH_HOUR           the UTC hour each day's batch of the watch set starts (9)
 //	MANDATE_BATCH_START          the first batch day, which is also the day the watch set is frozen (2026-12-05)
 //
 // Notes are started only by the watch set's batches (internal/watchset):
-// day 1 is ranks 1 to 20 and the demo wallet's holdings, day 2 ranks 21 to
-// 40, day 3 ranks 41 to 60, each at MANDATE_BATCH_HOUR, never twice. By
+// day 1 is ranks 1 to 20, day 2 ranks 21 to 40, day 3 ranks 41 to 60, each at MANDATE_BATCH_HOUR, never twice. By
 // hand: mandate notes batch --day N. And by the owner_notes loop, every
 // 15 minutes (notes.OwnerEvery): a note on each judged holding of a wallet
 // whose owner opened its Holdings signed in with it in the last 7 days,
@@ -58,10 +56,10 @@ import (
 // notesDailyLimit is the service's ceiling on the notes' daily AI limit.
 const notesDailyLimit = 10.0
 
-func notesService(st *store.Store, pool *pgxpool.Pool, dir string) (*notes.Service, *cg.Client) {
+func notesService(st *store.Store, pool *pgxpool.Pool) (*notes.Service, *cg.Client) {
 	counter := fairuse.PGCounter{Pool: pool}
 	perDay := notesCGPerDay()
-	cgc := cg.New(func() string { return keys.Value(keys.CoinGecko) }, dir, st)
+	cgc := cg.New(func() string { return keys.Value(keys.CoinGecko) }, st)
 	cgc.Allow = func(ctx context.Context) error {
 		day := time.Now().UTC().Truncate(24 * time.Hour)
 		if _, ok, err := counter.Incr(ctx, day, "notes", "coingecko", perDay); err != nil {
@@ -79,15 +77,12 @@ func notesService(st *store.Store, pool *pgxpool.Pool, dir string) (*notes.Servi
 	measures, reader := notesMeasures(cgc)
 	svc := &notes.Service{DB: notes.DB{Pool: pool}, Chain: chain, Market: cgc, Measures: measures, Stables: check.DefaultStables,
 		DailyUSD: daily, PerDay: envInt("NOTES_PER_DAY", 40), OwnersPerDay: ownersPerDay(),
-		Wallets: func() []string { return strings.Fields(strings.ReplaceAll(keys.Value(keys.DemoWallet), ",", " ")) },
 		Ready: func() (bool, string) {
 			switch {
-			case cgc.Replaying():
+			case !cgc.Live():
 				return false, "no CoinGecko key; notes are written only on live data"
 			case !keys.Has(keys.Gemini):
 				return false, "no Gemini key; no note is written"
-			case snapshotLoaded(pool):
-				return false, "this copy shows a snapshot of Mandate's own copy; restart it with its keys to write its own notes"
 			}
 			return true, ""
 		},
@@ -127,7 +122,7 @@ func batchHour() int {
 // batchRunner is the watch set's freezer and batches over the notes.
 func batchRunner(pool *pgxpool.Pool, svc *notes.Service, cgc *cg.Client) *watchset.Runner {
 	start := batchStart()
-	fz := &watchset.Freezer{CG: cgc, Pool: pool, Day: start, Live: func() bool { return !cgc.Replaying() }}
+	fz := &watchset.Freezer{CG: cgc, Pool: pool, Day: start, Live: cgc.Live}
 	return &watchset.Runner{Pool: pool, Freezer: fz, Notes: svc, Start: start, Hour: batchHour()}
 }
 
@@ -174,22 +169,8 @@ func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service, b *
 		}
 	})
 	loops.Go(ctx, "batches", func(ctx context.Context) {
-		said := false
 		for {
 			var wait time.Duration
-			if snapshotLoaded(pool) {
-				// never a batch over the snapshot's watch set
-				if !said {
-					log.Printf("batches: this copy shows a snapshot of Mandate's own copy; no batch runs until it restarts with its keys")
-					said = true
-				}
-				select {
-				case <-ctx.Done():
-					return
-				case <-time.After(10 * time.Minute):
-				}
-				continue
-			}
 			_ = loops.Run(ctx, pool, "batches", time.Now, func() error {
 				bctx, cancel := context.WithTimeout(ctx, time.Hour)
 				defer cancel()
@@ -207,7 +188,7 @@ func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service, b *
 		}
 	})
 	// signed-in owners' wallets (notes.PassOwners): every OwnerEvery, within
-	// its caps. Over a snapshot, or with no keys, canQueue says no and the
+	// its caps. With no keys, canQueue says no and the
 	// pass records why, so Holdings tells the owner.
 	loops.Go(ctx, "owner_notes", func(ctx context.Context) {
 		for {
@@ -293,9 +274,7 @@ func runAnalyst(ctx context.Context, pool *pgxpool.Pool, st *store.Store) {
 	if _, err := keys.Ensure(keys.Internal); err != nil {
 		log.Printf("%s: the worker token: %v", app.Name, err)
 	}
-	startSnapshot(ctx, pool, false) // with a key, a snapshot loaded before is removed
-	dir, _ := fixturesDir()
-	svc, cgc := notesService(st, pool, dir)
+	svc, cgc := notesService(st, pool)
 	notesLoops(ctx, pool, svc, batchRunner(pool, svc, cgc))
 	internal := http.NewServeMux()
 	svc.Internal(internal)
@@ -334,8 +313,8 @@ func runAnalyst(ctx context.Context, pool *pgxpool.Pool, st *store.Store) {
 // outside sign-in), the watch set's list (GET /api/watchset, public), the
 // worker's routes and the loops. With no keys the loops say why once and
 // wait; the watch set is frozen only from live answers.
-func useNotes(ctx context.Context, srv *api.Server, st *store.Store, pool *pgxpool.Pool, dir string) {
-	svc, cgc := notesService(st, pool, dir)
+func useNotes(ctx context.Context, srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
+	svc, cgc := notesService(st, pool)
 	srv.AddInternal(svc.Internal)
 	srv.NotesHandler = svc.Handler()
 	srv.WatchsetHandler = watchset.Handler(pool, batchStart(), batchHour())

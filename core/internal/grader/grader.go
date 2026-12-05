@@ -41,9 +41,6 @@ func (g *Grader) Tick(ctx context.Context) (int, error) {
 	}
 	n := 0
 	for _, row := range due {
-		if g.Store.IsFrozen(row.TeamID) {
-			continue // the sample team's grades stay due on its story's dates
-		}
 		ok, err := g.One(ctx, row, now)
 		if err != nil {
 			log.Printf("grader: grade %d: %v", row.ID, err)

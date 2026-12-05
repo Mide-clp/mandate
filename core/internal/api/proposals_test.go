@@ -28,7 +28,7 @@ func TestProposalsTeamScoped(t *testing.T) {
 		t.Fatal(err)
 	}
 	srv := &Server{Store: f.s, Guard: auth.New(operatorToken, auth.PGStore{Pool: f.pool}, origin).WithCookieName("mandate_session"),
-		Mode: func(context.Context) Mode { return Mode{Mode: "replay"} }}
+		Mode: func(context.Context) Mode { return Mode{Mode: "live"} }}
 	proposalUse(ctx, srv, &filing.Filer{Store: f.s}, 0)
 	h := srv.Handler()
 	call := func(method, path string, c *http.Cookie) int {

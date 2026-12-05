@@ -262,11 +262,10 @@ func testPool(t *testing.T) *pgxpool.Pool {
 }
 
 type fakeNotes struct {
-	ok     bool
-	why    string
-	asked  []notes.Token
-	passes int
-	have   map[string]bool
+	ok    bool
+	why   string
+	asked []notes.Token
+	have  map[string]bool
 }
 
 func (f *fakeNotes) CanStart(ctx context.Context) (bool, string) { return f.ok, f.why }
@@ -280,13 +279,6 @@ func (f *fakeNotes) Ask(ctx context.Context, t notes.Token, wh, ws string) (int6
 	}
 	f.have[t.Mint] = true
 	return int64(len(f.asked)), nil
-}
-func (f *fakeNotes) Pass(ctx context.Context, fresh bool) (int, error) {
-	if !fresh {
-		return 0, errors.New("a batch reads the wallet afresh")
-	}
-	f.passes++
-	return 3, nil
 }
 
 func TestFreezeAndBatches(t *testing.T) {
@@ -306,7 +298,7 @@ func TestFreezeAndBatches(t *testing.T) {
 		t.Fatal(err, g.calls)
 	}
 	if b.Tick(ctx) != time.Minute || len(logs) != 1 ||
-		logs[0] != "waiting for 09:00 UTC on Sat 5 Dec 2026 to freeze the watch set and start batch 1 of 3 (ranks 1 to 20 and the demo wallet's holdings); no batch has run and the watch set is not frozen yet" {
+		logs[0] != "waiting for 09:00 UTC on Sat 5 Dec 2026 to freeze the watch set and start batch 1 of 3 (ranks 1 to 20); no batch has run and the watch set is not frozen yet" {
 		t.Fatal(logs)
 	}
 	b.Tick(ctx)
@@ -343,10 +335,10 @@ func TestFreezeAndBatches(t *testing.T) {
 	if len(g.calls) != 2+len(DropCategories)+3 {
 		t.Fatalf("freeze calls: %v", g.calls)
 	}
-	if len(n.asked) != 20 || n.asked[0].Mint != WSOL || n.asked[0].CoinID != "solana" || n.asked[1].CoinID != "coin-3" || n.passes != 1 {
-		t.Fatalf("batch 1 asked %d, passes %d", len(n.asked), n.passes)
+	if len(n.asked) != 20 || n.asked[0].Mint != WSOL || n.asked[0].CoinID != "solana" || n.asked[1].CoinID != "coin-3" {
+		t.Fatalf("batch 1 asked %d", len(n.asked))
 	}
-	if !strings.Contains(strings.Join(logs, "\n"), "batch 1 (ranks 1 to 20 and the demo wallet's holdings): 20 notes started, 0 coins already had a note") {
+	if !strings.Contains(strings.Join(logs, "\n"), "batch 1 (ranks 1 to 20): 20 notes started, 0 coins already had a note") {
 		t.Fatal(logs)
 	}
 	// never twice: the loop, by hand, and a second freeze
@@ -360,10 +352,9 @@ func TestFreezeAndBatches(t *testing.T) {
 	if _, err := fz.Freeze(ctx); !errors.Is(err, ErrFrozen) {
 		t.Fatal(err)
 	}
-	// again, by hand: every coin has a note, so nothing new starts (the
-	// wallet is read again; its holdings' notes are skipped the same way)
+	// again, by hand: every coin has a note, so nothing new starts
 	res, err := b.Run(ctx, 1, true)
-	if err != nil || res.Started != 0 || res.Skipped != 20 || n.passes != 2 {
+	if err != nil || res.Started != 0 || res.Skipped != 20 {
 		t.Fatal(res, err)
 	}
 	// interrupted (the service restarted part way): the loop resumes it
@@ -372,8 +363,8 @@ func TestFreezeAndBatches(t *testing.T) {
 	}
 	before := len(n.asked)
 	b.Tick(ctx)
-	if !strings.Contains(strings.Join(logs, "\n"), "batch 1 started but did not finish") || len(n.asked) != before+20 || n.passes != 3 {
-		t.Fatal(len(n.asked)-before, n.passes, logs[len(logs)-1])
+	if !strings.Contains(strings.Join(logs, "\n"), "batch 1 started but did not finish") || len(n.asked) != before+20 {
+		t.Fatal(len(n.asked)-before, logs[len(logs)-1])
 	}
 	if done, err := b.Finished(ctx, 1); err != nil || !done {
 		t.Fatal("not finished after resuming", err)
@@ -384,7 +375,7 @@ func TestFreezeAndBatches(t *testing.T) {
 		t.Fatalf("%+v %v", l, err)
 	}
 	// day 2 by hand ahead of time; day 3 by the loop on 7 Dec
-	if res, err := b.Run(ctx, 2, false); err != nil || res.Started != 20 || n.asked[40].CoinID != l.Coins[20].CoinID || n.passes != 3 {
+	if res, err := b.Run(ctx, 2, false); err != nil || res.Started != 20 || n.asked[40].CoinID != l.Coins[20].CoinID {
 		t.Fatal(res, err)
 	}
 	clock = time.Date(2026, 12, 7, 9, 0, 0, 0, time.UTC)

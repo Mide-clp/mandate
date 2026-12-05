@@ -2,14 +2,11 @@ package check
 
 import (
 	"context"
-	"path/filepath"
 	"testing"
 	"time"
 
-	"github.com/mide-clp/mandate/internal/cg"
-	"github.com/mide-clp/mandate/internal/chainread"
-	"github.com/mide-clp/mandate/internal/seed"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/testkit"
 )
 
 // F31: a clause that stays breached for ten checks sends one message, and
@@ -17,17 +14,17 @@ import (
 func TestStayingBreachedSendsOneMessage(t *testing.T) {
 	s := testStore(t)
 	ctx := context.Background()
-	dir, _ := filepath.Abs("../../../fixtures/synthetic")
-	sc, err := seed.Load(dir)
+	dir := testkit.Dir()
+	sc, err := testkit.Load(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	team, err := seed.Demo(ctx, s, sc)
+	team, err := testkit.Team(ctx, s, sc)
 	if err != nil {
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 12, 2, 1, 5, 0, 0, time.UTC)
-	r := &Runner{Store: s, Chain: &chainread.Replay{Dir: dir}, CG: cg.New(func() string { return "" }, dir, s),
+	r := &Runner{Store: s, Chain: &testkit.Chain{Dir: dir}, CG: testkit.CG(dir, s),
 		AgentFor: func(context.Context, int64) string { return sc.Agent }, Window: time.Hour, BreachBudgetUSD: 1.5,
 		Now: func() time.Time { return now }}
 	for i := 0; i < 12; i++ { // breached from the third check on: ten breached checks

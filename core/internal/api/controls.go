@@ -115,13 +115,7 @@ func (s *Server) controls(ctx context.Context, teamID int64) (map[string]any, er
 	if _, _, err := st.Setting(ctx, teamID, "live_move_pct", &liveMovePct); err != nil {
 		return nil, err
 	}
-	// The day the spend is counted on: now, or on the sample team the
-	// story's own moment (copy deck bug 4: the problem's $0.02 on 3 December
-	// read $0.00 on Controls, counted on the real day).
 	clock := s.now()
-	if s.isSample(teamID) {
-		clock = s.Story.End()
-	}
 	var today, month float64
 	var proposalsToday, runsCounted int
 	var avg *float64

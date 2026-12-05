@@ -1,7 +1,8 @@
-// Command mandate is the core server: the API, the hourly check loop and,
-// with no CoinGecko key, replay mode on the fixture set with a seeded demo
-// team. Keys are read at each use from the keys folder, a MANDATE_<NAME>_FILE
-// or a variable (internal/keys); adding one switches to live with no restart.
+// Command mandate is the core server: the API and the hourly check loop.
+// Keys are read at each use from the keys folder, a MANDATE_<NAME>_FILE or a
+// variable (internal/keys). While a required key is missing it serves only
+// the setup screen (setup.go) and reads nothing; once every key is there it
+// starts with no restart.
 package main
 
 import (
@@ -11,10 +12,8 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"strconv"
 	"strings"
-	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -34,12 +33,8 @@ import (
 	"github.com/mide-clp/mandate/internal/keystore"
 	"github.com/mide-clp/mandate/internal/live"
 	"github.com/mide-clp/mandate/internal/models"
-	"github.com/mide-clp/mandate/internal/sample"
-	"github.com/mide-clp/mandate/internal/seed"
 	"github.com/mide-clp/mandate/internal/standing"
-	"github.com/mide-clp/mandate/internal/station"
 	"github.com/mide-clp/mandate/internal/store"
-	"github.com/mide-clp/mandate/internal/story"
 )
 
 func env(name, def string) string {
@@ -56,20 +51,6 @@ func envInt(name string, def int) int {
 	return def
 }
 
-// fixturesDir picks the recorded set when one exists, else the synthetic.
-func fixturesDir() (dir, label string) {
-	if d := env("FIXTURES", ""); d != "" {
-		if strings.Contains(filepath.Base(d), "recorded") {
-			return d, "recorded"
-		}
-		return d, "synthetic"
-	}
-	if _, err := os.Stat("fixtures/recorded/scenario.json"); err == nil {
-		return "fixtures/recorded", "recorded"
-	}
-	return "fixtures/synthetic", "synthetic"
-}
-
 func main() {
 	log.SetFlags(log.LstdFlags | log.LUTC)
 	time.Local = time.UTC // every time the API writes is UTC (docs/API.md)
@@ -82,7 +63,6 @@ func main() {
 		}
 		os.Exit(health(path)) // the container's healthcheck: no database needed
 	}
-	snapshotCommandIfAsked(ctx) // mandate snapshot dump | export | show (snapshot.go)
 
 	pool, err := db.ConnectWait(ctx, store.PublicPath(db.DSNFrom("MANDATE_DATABASE_URL", "MANDATE_PGPASSWORD_FILE")), time.Minute)
 	if err != nil {
@@ -106,19 +86,16 @@ func main() {
 		return
 	}
 	makeKeys()
-	if _, err := st.SeedModelPolicy(ctx, models.Default()); err != nil {
+	if !waitForKeys(ctx) { // the setup screen until every required key is there (setup.go)
+		return
+	}
+	if _, err := st.EnsureModelPolicy(ctx, models.Default()); err != nil {
 		log.Fatalf("%s: model policy: %v", app.Name, err)
 	}
-	startSnapshot(ctx, pool, true) // no key and no notes: Mandate's own notes, read-only (snapshot.go)
 
-	dir, label := fixturesDir()
 	cgKey := func() string { return keys.Value(keys.CoinGecko) }
-	cgc := cg.New(cgKey, dir, st)
-	replaying := cgc.Replaying // decided at each call: a key added later goes live
-	chain := &chainread.Switch{Replay: &chainread.Replay{Dir: dir}, UseReplay: replaying,
-		Live: &chainread.Live{URLFn: func() string { return keys.Value(keys.SolanaRPC) }}}
-	demo := demoSetting()
-	st.HideDemo = func() bool { return demo == "off" || (demo == "auto" && !replaying()) }
+	cgc := cg.New(cgKey, st)
+	chain := &chainread.Live{URLFn: func() string { return keys.Value(keys.SolanaRPC) }}
 	checkMinutes := envInt("CHECK_MINUTES", 60)
 	runner := &check.Runner{Store: st, Chain: chain, CG: cgc, AgentFor: st.AgentPub,
 		Window: time.Duration(checkMinutes) * time.Minute, BreachBudgetUSD: 1.50}
@@ -146,54 +123,27 @@ func main() {
 			}
 			return keystore.DeriveKey(m, keystore.Info)
 		},
-		Mode: func(ctx context.Context) api.Mode {
-			m := mode(replaying(), dir, label)
-			withSnapshot(ctx, pool, &m)
-			return m
-		},
-		InternalToken:  func() string { return keys.Value(keys.Internal) },
-		RecordInternal: env("RECORD_INTERNAL", ""),
-		WebDir:         env("WEB_DIR", "/app/web"),
+		Mode:          func(ctx context.Context) api.Mode { return mode() },
+		InternalToken: func() string { return keys.Value(keys.Internal) },
+		WebDir:        env("WEB_DIR", "/app/web"),
 	}
 
-	useCheckups(ctx, srv, st, pool, dir) // the public check-up: routes outside sign-in, fair use from the environment
-	useNotes(ctx, srv, st, pool, dir)    // the analyst's notes and their fingerprints, while the keys are present
-	useCollect(ctx, st, pool)            // the daily collection, only while a CoinGecko key is present
-	useResolve(srv, st, pool, dir)       // the paste box: GET /api/resolve, public with fair use
-	useCoins(srv, st, pool, dir)         // the coin door: GET /api/coins/{q}, public, never starts a note
-	useRecord(srv, st, pool, dir)        // the Record: GET /api/record, public, Mandate's own notes and their 7-day results
-	useWallets(srv, st, pool, dir)       // Holdings: GET /api/wallets/{address}, public, never starts a note
-	useSales(srv, pool)                  // the prepared sale: POST /api/sales, public; never signs or sends
-	useActivity(srv, pool)               // Activity: GET /api/activity, public; How it works' facts: GET /api/guide
+	useCheckups(ctx, srv, st, pool) // the public check-up: routes outside sign-in, fair use from the environment
+	useNotes(ctx, srv, st, pool)    // the analyst's notes and their fingerprints, while the keys are present
+	useCollect(ctx, st, pool)       // the daily collection, only while a CoinGecko key is present
+	useResolve(srv, st, pool)       // the paste box: GET /api/resolve, public with fair use
+	useCoins(srv, st, pool)         // the coin door: GET /api/coins/{q}, public, never starts a note
+	useRecord(srv, st, pool)        // the Record: GET /api/record, public, Mandate's own notes and their 7-day results
+	useWallets(srv, st, pool)       // Holdings: GET /api/wallets/{address}, public, never starts a note
+	useSales(srv, pool)             // the prepared sale: POST /api/sales, public; never signs or sends
+	useActivity(srv, pool)          // Activity: GET /api/activity, public; How it works' facts: GET /api/guide
 
-	loadDemo := demo == "on" || (demo == "auto" && replaying())
-	// The sample team's story (fixtures/sample/story.json): while it is
-	// played every team rests from the loops, and after it the sample team
-	// keeps the story's clock.
-	var sto *story.Story
-	if loadDemo {
-		if s, err := story.Load(story.Find()); err == nil {
-			sto = s
-		} else if !errors.Is(err, os.ErrNotExist) {
-			log.Printf("%s: sample team's story: %v", app.Name, err)
-		}
-	}
-	var sampleID atomic.Int64
-	var playing atomic.Bool
-	playing.Store(sto != nil)
-	st.Frozen = func(id int64) bool { return playing.Load() || (id != 0 && id == sampleID.Load()) }
-	srv.Story, srv.SampleTeam = sto, sampleID.Load
-	if loadDemo && sto == nil {
-		if err := bootReplay(ctx, st, runner, dir); err != nil {
-			log.Printf("%s: demo team: %v", app.Name, err)
-		}
-	}
 	loops.Go(ctx, "check", func(ctx context.Context) { checkLoop(ctx, st, runner, time.Duration(checkMinutes)*time.Minute) })
 	loops.Go(ctx, "sessions", guard.PruneLoop)
-	stn := api.UseRuns(ctx, srv, time.Minute) // investigations: routes and the station loop
-	api.UseProposals(ctx, srv, func() bool { return !replaying() }, time.Minute)
+	api.UseRuns(ctx, srv, time.Minute) // investigations: routes and the station loop
+	api.UseProposals(ctx, srv, cgc.Live, time.Minute)
 	standingSvc := &standing.Service{Store: st, CG: cgc, AIOn: func() bool { return keys.Has(keys.Gemini) }, AgentVersion: app.Slug + "/" + app.Version}
-	api.RegisterStanding(srv, standingSvc) // vault review, drafted policy, replayed cases
+	api.RegisterStanding(srv, standingSvc) // vault review, drafted policy, past cases
 	loops.Go(ctx, "review", func(ctx context.Context) { standingSvc.Loop(ctx, 5*time.Minute) })
 	grades := &grader.Grader{Store: st}
 	loops.Go(ctx, "grades", func(ctx context.Context) {
@@ -215,60 +165,28 @@ func main() {
 
 	addr := env("ADDR", ":8803")
 	hs := &http.Server{Addr: addr, Handler: publicHandler(srv.Handler()), ReadHeaderTimeout: 10 * time.Second}
-	switch {
-	case sto != nil:
-		// The story always plays from its recorded answers, never live: with
-		// keys present a live runner made real calls for every step and kept
-		// the port closed for many minutes.
-		storyRunner := &check.Runner{Store: st, Chain: &chainread.Replay{Dir: dir}, CG: cg.New(func() string { return "" }, dir, st),
-			AgentFor: st.AgentPub, Window: runner.Window, BreachBudgetUSD: runner.BreachBudgetUSD}
-		p := &sample.Player{Story: sto, Store: st, Runner: storyRunner, Server: srv, Station: stn}
-		team, err := p.Play(ctx)
-		if err != nil {
-			log.Printf("%s: the sample team's story stopped: %v", app.Name, err)
-		} else {
-			sampleID.Store(team.ID)
-			log.Printf("%s: the sample team %s is ready, on %s", app.Name, team.Name, sto.DayWords())
-		}
-		playing.Store(false)
-	case loadDemo:
-		playInvestigation(ctx, srv, stn, dir)
-	}
 	go func() {
 		<-ctx.Done()
 		sctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		_ = hs.Shutdown(sctx)
 	}()
-	log.Printf("%s %s listening on %s (%s)", app.Name, app.Version, addr, mode(replaying(), dir, label).Reason)
+	log.Printf("%s %s listening on %s (%s)", app.Name, app.Version, addr, mode().Reason)
 	if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("%s: %v", app.Name, err)
 	}
 }
 
-func mode(replay bool, dir, label string) api.Mode {
+func mode() api.Mode {
 	m := api.Mode{Network: "mainnet"}
 	switch {
-	case replay:
-		m.Mode, m.Network = "replay", "none"
-		m.DataLabel = label
-		m.Reason = app.Name + " runs on synthetic data."
-		b := "Synthetic data. Nothing here is live; nothing is signed or sent."
-		if label == "recorded" {
-			on := recordedOn(dir)
-			m.RecordedOn = &on
-			b = "Recorded on " + on + ". Prices are CoinGecko's answers from that day; the treasury is made up. Nothing here is live; nothing is signed or sent."
-			m.Reason = app.Name + " runs on CoinGecko answers recorded on " + on + "."
-		}
-		m.Banner = &b
-	case !keys.Has(keys.Gemini):
-		m.Mode, m.DataLabel = "watch_only", "live"
-		m.Reason = app.Name + " checks the policy; investigations are not running on this service."
+	case len(missingKeys()) > 0:
+		return setupMode()
 	case env("PROPOSE", "") != "on":
-		m.Mode, m.DataLabel = "watch_and_memo", "live"
+		m.Mode = "watch_and_memo"
 		m.Reason = app.Name + " checks the policy and investigates breaches. Filing proposals is off."
 	default:
-		m.Mode, m.DataLabel = "live", "live"
+		m.Mode = "live"
 		m.Reason = app.Name + " checks, investigates and files proposals for the signers to decide."
 	}
 	return m
@@ -290,83 +208,6 @@ func makeKeys() {
 		case made:
 			log.Printf("%s: created the %s in %s", app.Name, k.what, keys.Path(k.name))
 		}
-	}
-}
-
-// demoSetting is MANDATE_DEMO: auto (the demo team only on recorded data,
-// the default), on or off.
-func demoSetting() string {
-	switch v := strings.ToLower(env("DEMO", "auto")); v {
-	case "on", "off":
-		return v
-	}
-	return "auto"
-}
-
-func recordedOn(dir string) string {
-	if b, err := os.ReadFile(filepath.Join(dir, "recorded_on.txt")); err == nil {
-		if s := strings.TrimSpace(string(b)); s != "" {
-			return s
-		}
-	}
-	return "an earlier date"
-}
-
-// bootReplay seeds the demo team and, on a fresh database, runs three
-// checks an hour apart at the scenario's time so the Policy page opens on
-// a breached clause, as recorded.
-func bootReplay(ctx context.Context, st *store.Store, r *check.Runner, dir string) error {
-	sc, err := seed.Load(dir)
-	if err != nil {
-		return err
-	}
-	team, err := seed.Demo(ctx, st, sc)
-	if err != nil {
-		return err
-	}
-	if sc.Agent != "" && st.AgentPub(ctx, team.ID) == "" {
-		if err := st.PutAgentKey(ctx, store.AgentKeyRow{TeamID: team.ID, Pubkey: sc.Agent, KeyID: "synthetic", Source: "demo"}); err != nil {
-			return err
-		}
-	}
-	if last, err := st.LastCheck(ctx, team.ID); err != nil || last != nil {
-		return err
-	}
-	asof, err := time.Parse(time.RFC3339, sc.Asof)
-	if err != nil {
-		asof = time.Now().UTC()
-	}
-	back := *r
-	for i := 2; i >= 0; i-- {
-		at := asof.Add(-time.Duration(i) * time.Hour)
-		back.Now = func() time.Time { return at }
-		if _, err := back.Run(ctx, team, "boot"); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// playInvestigation opens the run for the demo team's breach and plays the
-// investigation recorded live with Gemini (investigation.jsonl), once: on a
-// database where it has been played there is no queued run left to claim.
-func playInvestigation(ctx context.Context, srv *api.Server, st *station.Station, dir string) {
-	f, err := os.Open(filepath.Join(dir, "investigation.jsonl"))
-	if err != nil {
-		return // no recorded investigation in this set
-	}
-	defer f.Close()
-	if _, err := st.Tick(ctx); err != nil {
-		log.Printf("%s: replayed investigation: %v", app.Name, err)
-		return
-	}
-	n, err := srv.PlayInvestigation(ctx, f)
-	if err != nil {
-		log.Printf("%s: replayed investigation stopped after %d calls: %v", app.Name, n, err)
-		return
-	}
-	if n > 0 {
-		log.Printf("%s: replayed the recorded investigation (%d calls)", app.Name, n)
 	}
 }
 

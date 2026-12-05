@@ -3,8 +3,7 @@ package store
 import "context"
 
 // MemberLabelsKey is the team setting naming members: {address: {name,
-// role}}. The sample team's story writes it; a team without it shows
-// "Member n".
+// role}}. A team without it shows "Member n".
 const MemberLabelsKey = "member_labels"
 
 // MemberLabel is a member's name and role.

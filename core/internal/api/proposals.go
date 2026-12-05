@@ -29,7 +29,7 @@ type proposalRoutes struct {
 
 // UseProposals wires the proposal station: its routes and, when tickEvery
 // is positive, a loop that files ready plans and polls filed proposals.
-// Filing is on only when live (not replay) and MANDATE_PROPOSE=on, read at
+// Filing is on only with a CoinGecko key and MANDATE_PROPOSE=on, read at
 // each use; the proposer is MANDATE_PROPOSER_URL (default
 // http://proposer:7070); the RPC URL is read from its key file at each use.
 func UseProposals(ctx context.Context, s *Server, live func() bool, tickEvery time.Duration) *filing.Filer {
@@ -328,7 +328,7 @@ func (pr *proposalRoutes) detail(r *http.Request, c Ctx, id int64) (map[string]a
 	out["checks"] = checks
 
 	var squadsURL, explorerURL *string
-	if !c.Team.IsDemo && tr.Multisig != "" {
+	if tr.Multisig != "" {
 		u := "https://app.squads.so/squads/" + tr.Multisig + "/transactions"
 		squadsURL = &u
 		if p.Signature != nil {

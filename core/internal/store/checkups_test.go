@@ -15,7 +15,7 @@ import (
 func TestCheckupScope(t *testing.T) {
 	s := freshStore(t)
 	ctx := context.Background()
-	team, err := s.CreateTeam(ctx, "Team A", "MuLtisigAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", 0, "test", false)
+	team, err := s.CreateTeam(ctx, "Team A", "MuLtisigAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", 0, "test")
 	if err != nil {
 		t.Fatal(err)
 	}

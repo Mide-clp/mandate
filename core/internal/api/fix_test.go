@@ -52,7 +52,7 @@ func TestProposalFix(t *testing.T) {
 	}
 
 	srv := &Server{Store: f.s, Guard: auth.New(operatorToken, auth.PGStore{Pool: f.pool}, origin).WithCookieName("mandate_session"),
-		Mode: func(context.Context) Mode { return Mode{Mode: "replay"} }}
+		Mode: func(context.Context) Mode { return Mode{Mode: "live"} }}
 	proposalUse(ctx, srv, &filing.Filer{Store: f.s}, 0)
 	h := srv.Handler()
 	cookie := f.session(walletA)

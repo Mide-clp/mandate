@@ -1,9 +1,8 @@
 // Package live is F18 Live triggers: a light poll of CoinGecko's simple
 // price for each holding the vault held at its last check. A holding that
 // moved more than the team's live_move_pct since that check starts a check
-// at once with the trigger "live", at most once an hour per team. In replay
-// mode the poll does nothing: recorded prices do not move, and a replayed
-// answer is not news.
+// at once with the trigger "live", at most once an hour per team. Without a
+// CoinGecko key the poll does nothing.
 package live
 
 import (
@@ -34,7 +33,7 @@ const Cooldown = time.Hour
 
 // Prices is what the poll needs from CoinGecko; *cg.Client satisfies it.
 type Prices interface {
-	Replaying() bool
+	Live() bool
 	SimpleTokenPrice(ctx context.Context, mints []string, labels map[string]string) (map[string]cg.Draft, error)
 }
 
@@ -73,7 +72,7 @@ func (m Move) Sentence(threshold float64) string {
 
 // Tick polls once for every active team. It returns the teams checked.
 func (p *Poller) Tick(ctx context.Context) ([]int64, error) {
-	if p.Prices == nil || p.Prices.Replaying() {
+	if p.Prices == nil || !p.Prices.Live() {
 		return nil, nil
 	}
 	teams, err := p.Store.ActiveTeams(ctx)
@@ -98,7 +97,7 @@ func (p *Poller) Tick(ctx context.Context) ([]int64, error) {
 // threshold and no live check ran in the last hour. It reports whether a
 // check was started.
 func (p *Poller) Team(ctx context.Context, team store.Team) (bool, error) {
-	if p.Prices == nil || p.Prices.Replaying() {
+	if p.Prices == nil || !p.Prices.Live() {
 		return false, nil
 	}
 	s := p.Store
@@ -186,7 +185,7 @@ func (p *Poller) Loop(ctx context.Context, every time.Duration, wrap func(func()
 			return
 		case <-t.C:
 		}
-		if p.Prices == nil || p.Prices.Replaying() {
+		if p.Prices == nil || !p.Prices.Live() {
 			continue
 		}
 		_ = wrap(func() error {

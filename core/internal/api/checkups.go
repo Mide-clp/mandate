@@ -49,8 +49,7 @@ import (
 // CheckupFair are the check-ups' fair-use numbers.
 type CheckupFair struct {
 	// PerDay is how many check-ups one visitor may run a day, resetting
-	// at 00:00 UTC. Ones Solana did not answer are not counted, nor the
-	// sample team's.
+	// at 00:00 UTC. Ones Solana did not answer are not counted.
 	PerDay int
 	// Reuse is how long a finished check-up of the same address is handed
 	// out again instead of reading everything again.
@@ -193,18 +192,13 @@ func (s *Server) postCheckup(w http.ResponseWriter, r *http.Request) {
 	}
 	now := s.now()
 	who := s.requester(r)
-	sample := s.Checkups.IsSample(address)
-	if !sample && !s.Checkups.ReadsAddresses() {
-		sampleOnly(w)
+	if !s.Checkups.ReadsAddresses() {
+		notReading(w)
 		return
 	}
 	fair := s.CheckupFair
-	// The sample team's check-up reads nothing live, so it is never counted.
 	counted := who
-	if sample {
-		counted = ""
-	}
-	if !sample && fair.PerDay > 0 {
+	if fair.PerDay > 0 {
 		n, err := s.Store.CheckupsSince(ctx, who, nextMidnight(now).AddDate(0, 0, -1))
 		if err != nil {
 			internalError(w, err)
@@ -212,8 +206,8 @@ func (s *Server) postCheckup(w http.ResponseWriter, r *http.Request) {
 		}
 		if n >= fair.PerDay {
 			w.Header().Set("Retry-After", strconv.Itoa(max(1, int(nextMidnight(now).Sub(now).Seconds()))))
-			problem(w, http.StatusTooManyRequests, "limit", fmt.Sprintf(
-				"You have run %d check-ups today. You can run more after 00:00 UTC. Check-ups you already ran, and shared links, still open.", n))
+			problem(w, http.StatusTooManyRequests, "limit",
+				"Daily limit reached, resets at 00:00 UTC. Check-ups you already ran, and shared links, still open.")
 			return
 		}
 	}
@@ -247,10 +241,10 @@ func (s *Server) postCheckup(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusAccepted, checkupOut{ID: cu.ID, Status: cu.Status, MakerSecret: secret})
 }
 
-// sampleOnly answers a real address on a copy with no Solana connection:
-// nothing is started, saved or counted.
-func sampleOnly(w http.ResponseWriter) {
-	problem(w, http.StatusServiceUnavailable, "sample_only", checkup.HeadlineSampleOnly+" "+checkup.SentenceSampleOnly)
+// notReading answers while the copy cannot read Solana: nothing is
+// started, saved or counted.
+func notReading(w http.ResponseWriter) {
+	problem(w, http.StatusServiceUnavailable, "unavailable", "Check-ups are not available right now. Try again later.")
 }
 
 // checkupView is GET /api/checkups/{id} and GET /api/shares/{token}.
@@ -529,8 +523,8 @@ func (s *Server) postCheckupRetry(w http.ResponseWriter, r *http.Request) {
 		problem(w, http.StatusBadRequest, "bad_part", "A part is signing, money or runway.")
 		return
 	}
-	if !s.Checkups.IsSample(cu.Address) && !s.Checkups.ReadsAddresses() {
-		sampleOnly(w)
+	if !s.Checkups.ReadsAddresses() {
+		notReading(w)
 		return
 	}
 	if cu.ReusedFrom != nil || !retryable(cu, part) {

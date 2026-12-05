@@ -29,10 +29,10 @@ import (
 // of notes for SOL's or BTC's prices. By hand: mandate notes grade.
 
 // useRecord serves GET /api/record, public and read-only.
-func useRecord(srv *api.Server, st *store.Store, pool *pgxpool.Pool, dir string) {
+func useRecord(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 	counter := fairuse.PGCounter{Pool: pool}
 	perDay := envInt("RECORD_CG_PER_DAY", 72)
-	cgc := cg.New(func() string { return keys.Value(keys.CoinGecko) }, dir, st)
+	cgc := cg.New(func() string { return keys.Value(keys.CoinGecko) }, st)
 	cgc.Allow = func(ctx context.Context) error {
 		day := time.Now().UTC().Truncate(24 * time.Hour)
 		if _, ok, err := counter.Incr(ctx, day, "record", "coingecko", perDay); err != nil {
@@ -56,7 +56,7 @@ func useRecord(srv *api.Server, st *store.Store, pool *pgxpool.Pool, dir string)
 
 // noteGrader grades due notes through the notes' CoinGecko client.
 func noteGrader(pool *pgxpool.Pool, cgc *cg.Client) *callrecord.Grader {
-	return &callrecord.Grader{Pool: pool, CG: cgc, Live: func() bool { return !cgc.Replaying() }}
+	return &callrecord.Grader{Pool: pool, CG: cgc, Live: cgc.Live}
 }
 
 // gradeLoop runs the grading pass every 15 minutes. A pass with nothing
