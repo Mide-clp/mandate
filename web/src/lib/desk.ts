@@ -129,7 +129,18 @@ export type Desk = {
   check_hour: number;
   writing_since?: string;
   facts_base: string;
+  /** Three outcomes in the call's own classes, the call's first; the chances add to 100. Never a price. */
+  ways?: { text: string; chance: number; why: string }[];
+  risks?: Claim[];
+  open_questions?: string[];
+  /** The parts "how sure" is added from, in code. */
+  sure_parts?: { label: string; points: number; max: number }[];
+  dive?: { id: number | string; at: string; sources: number; claims: number; kept: number } | null;
+  asks?: Ask[];
+  /** Since the note was written: points against the benchmark, and the day of 7. */
+  so_far?: { points: number; day: number } | null;
 };
+export type Ask = { question: string; asked_at: string; fresh?: boolean; answer: string; would_change: string[]; sources: { claim: string; source: string; date: string }[]; gaps: string[] };
 export type ChangedOut = { rows: Change[]; more: number; last_check_at: string | null; first_day: boolean };
 export type SearchMatch = { id: string; symbol: string; name: string; mint: string; has_note: boolean };
 
