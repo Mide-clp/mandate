@@ -61,6 +61,9 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 	}}
 	dk.PriceNow, dk.Market = marketCache(cgc)
 	dk.Rules = holdingrules.FromEnv()
+	if rs := useResearch(pool); rs != nil {
+		dk.Research = rs // a looked-up coin that passes the rules is sent for research; its report shows on the page
+	}
 	// POST /api/coin/{q}/note: anyone may start a coin's note, inside the
 	// notes' daily count and AI allowance and the visitor limits.
 	st0 := &desk.Starter{Desk: dk, StartNote: func(ctx context.Context, t notes.Token) error {

@@ -24,6 +24,7 @@ const (
 	AgentKey  = "AGENT_KEY"     // the agent's keypair JSON (note fingerprints)
 	Console   = "CONSOLE_TOKEN" // the service operator's admin access
 	Internal  = "INTERNAL_TOKEN"
+	Research  = "RESEARCH_TOKEN" // the research engine's write token (internal/research)
 )
 
 // ErrAbsent means the secret is not set, or its file is empty.
@@ -41,6 +42,7 @@ var FileNames = map[string]string{
 	Console:   "mandate_console_token",
 	AgentKey:  "mandate_agent.json",
 	Internal:  "internal_token",
+	Research:  "research_core_token",
 }
 
 // Dir is the keys folder, or "".

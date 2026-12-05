@@ -425,8 +425,17 @@ func within(every time.Duration) string {
 var errNotConnected = errors.New("not connected")
 
 // read is the wallet's stored holdings read from the last 24 hours, else a
-// new read (when this copy is connected).
+// new read (when this copy is connected). Its researched holdings are sent
+// to the research engine (once each; notes.Service.Bring).
 func (s *Service) read(ctx context.Context, address string) ([]notes.Holding, *time.Time, int, error) {
+	hs, at, more, err := s.readStored(ctx, address)
+	if err == nil {
+		s.Notes.BringHoldings(hs)
+	}
+	return hs, at, more, err
+}
+
+func (s *Service) readStored(ctx context.Context, address string) ([]notes.Holding, *time.Time, int, error) {
 	_, at, hs, more, err := s.Notes.DB.Holdings(ctx, notes.WalletHash(address))
 	if err != nil {
 		return nil, nil, 0, err

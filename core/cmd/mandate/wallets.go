@@ -16,6 +16,7 @@ import (
 	"github.com/mide-clp/mandate/internal/holdings"
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/notes"
+	"github.com/mide-clp/mandate/internal/research"
 	"github.com/mide-clp/mandate/internal/store"
 )
 
@@ -42,6 +43,7 @@ func useWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 	chain := &chainread.Live{URLFn: func() string { return keys.Value(keys.SolanaRPC) }}
 	// No Reader: this service reads wallets and serves notes, and can never start one.
 	reader := &notes.Service{DB: notes.DB{Pool: pool}, Chain: chain, Market: cgc, Stables: check.DefaultStables, Rules: holdingrules.FromEnv()}
+	reader.Bring = bringHolding(pool) // a wallet's researched holdings go to the research engine
 	svc := &holdings.Service{Notes: reader,
 		Connected: func() bool { return keys.Has(keys.SolanaRPC) && cgc.Live() },
 		Signed: func(r *http.Request) string {
@@ -54,4 +56,14 @@ func useWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 			return ""
 		}}
 	srv.Wallets = svc.Handler()
+}
+
+// bringHolding sends a researched holding to the research engine; nil when
+// research is off.
+func bringHolding(pool *pgxpool.Pool) func(mint, symbol string) {
+	rs := useResearch(pool)
+	if rs == nil {
+		return nil
+	}
+	return func(mint, symbol string) { rs.Bring(mint, symbol, research.ViaWallet) }
 }

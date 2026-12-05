@@ -29,6 +29,7 @@ import (
 	"github.com/mide-clp/mandate/internal/coinpage"
 	"github.com/mide-clp/mandate/internal/holdingrules"
 	"github.com/mide-clp/mandate/internal/notes"
+	"github.com/mide-clp/mandate/internal/research"
 )
 
 // States of a coin page.
@@ -240,19 +241,19 @@ type Version struct {
 
 // Coin is GET /api/coin/{q}.
 type Coin struct {
-	State        string           `json:"state"`
-	Q            string           `json:"q"`
-	ID           string           `json:"id"`
-	Symbol       string           `json:"symbol"`
-	Name         string           `json:"name"`
-	Mint         string           `json:"mint"`
-	Line         string           `json:"line,omitempty"` // the one neutral line at a limit
-	Price        *Num             `json:"price"`
-	VsBench7d    *Gap             `json:"vs_bench_7d"`
+	State     string `json:"state"`
+	Q         string `json:"q"`
+	ID        string `json:"id"`
+	Symbol    string `json:"symbol"`
+	Name      string `json:"name"`
+	Mint      string `json:"mint"`
+	Line      string `json:"line,omitempty"` // the one neutral line at a limit
+	Price     *Num   `json:"price"`
+	VsBench7d *Gap   `json:"vs_bench_7d"`
 	// SoFar is how the coin has done against the note's benchmark since
 	// the note was written: Points (ahead is positive) after Day whole
 	// days (0 on the day it was written, at most the call's 7).
-	SoFar *SoFar `json:"so_far,omitempty"`
+	SoFar        *SoFar           `json:"so_far,omitempty"`
 	Note         *Note            `json:"note"`
 	Facts        []Fact           `json:"facts"`
 	FactsAt      *time.Time       `json:"facts_at"`
@@ -278,6 +279,27 @@ type Coin struct {
 	Trades24h    *int                `json:"trades_24h,omitempty"`
 	PoolUSD      *float64            `json:"pool_usd,omitempty"`
 	Rules        *holdingrules.Rules `json:"rules,omitempty"`
+
+	// The research engine's report on the coin (internal/research), each
+	// part only when the report holds it: the three ways the period could
+	// go, the risks, what it could not find out, the deep dive it came
+	// from, and the questions asked about the coin. Researching is true
+	// while a deep dive on it is queued or running.
+	Ways          []research.Way  `json:"ways,omitempty"`
+	Risks         []research.Risk `json:"risks,omitempty"`
+	OpenQuestions []string        `json:"open_questions,omitempty"`
+	Dive          *research.Dive  `json:"dive,omitempty"`
+	Asks          []research.Ask  `json:"asks,omitempty"`
+	Researching   bool            `json:"researching,omitempty"`
+}
+
+// Research is the research engine as the coin page sees it
+// (internal/research.Seam).
+type Research interface {
+	// Bring sends a coin a person looked up, once, without waiting.
+	Bring(mint, symbol, via string)
+	// Report is the engine's research on a coin it was sent.
+	Report(ctx context.Context, mint, sym string) (research.Report, bool)
 }
 
 // SoFar is the coin against its benchmark since the note.
@@ -305,7 +327,9 @@ type Service struct {
 	Market func(ctx context.Context, mint string) (holdingrules.Coin, bool)
 	// Rules are the holdings rules; zero: holdingrules.Default.
 	Rules holdingrules.Rules
-	Now   func() time.Time
+	// Research is the research engine; nil: no research is sent or shown.
+	Research Research
+	Now      func() time.Time
 }
 
 func (s *Service) now() time.Time {
@@ -375,6 +399,7 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 		}
 		out.Checks = levels(sym, out.Facts, nil, nil)
 		groupGaps(&out)
+		s.research(ctx, &out, sym)
 		return out, nil
 	}
 
@@ -430,7 +455,43 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 	out.Missing = s.missing(out.Facts, th)
 	out.Checks = levels(sym, out.Facts, conds, th)
 	groupGaps(&out)
+	s.research(ctx, &out, sym)
 	return out, nil
+}
+
+// research sends a looked-up coin to the research engine when it passes
+// the market and listing rules (once; the engine is never sent a coin that
+// fails them, nor one whose market could not be read), and adds the
+// engine's report to the page when there is one.
+func (s *Service) research(ctx context.Context, out *Coin, sym string) {
+	if s.Research == nil || out.Mint == "" {
+		return
+	}
+	if s.passes(ctx, out.Mint) {
+		s.Research.Bring(out.Mint, out.Symbol, research.ViaCoin)
+	}
+	r, ok := s.Research.Report(ctx, out.Mint, sym)
+	if !ok {
+		return
+	}
+	out.Researching, out.Ways, out.Risks, out.OpenQuestions, out.Dive, out.Asks = r.Researching, r.Ways, r.Risks, r.OpenQuestions, r.Dive, r.Asks
+}
+
+// passes says whether a coin's market was read and passes the holdings
+// rules' listing and market rules.
+func (s *Service) passes(ctx context.Context, mint string) bool {
+	if s.Market == nil {
+		return false
+	}
+	c, ok := s.Market(ctx, mint)
+	if !ok {
+		return false
+	}
+	r := s.Rules
+	if r == (holdingrules.Rules{}) {
+		r = holdingrules.Default
+	}
+	return r.Market(c).Researched()
 }
 
 // dead applies the holdings rules' listing and market rules to a coin with

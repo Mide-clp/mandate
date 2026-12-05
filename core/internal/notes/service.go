@@ -57,6 +57,9 @@ type Service struct {
 	Stables  []string
 	// Rules decide which holdings get research; zero: holdingrules.Default.
 	Rules holdingrules.Rules
+	// Bring, when set, sends a researched holding to the research engine
+	// (internal/research); it never waits on it.
+	Bring func(mint, symbol string)
 	// OwnersPerDay is how many wallets whose owner signed in (owners.go)
 	// are passed a UTC day at most; 0 passes none.
 	OwnersPerDay int
@@ -157,6 +160,7 @@ func (s *Service) ReadWallet(ctx context.Context, address string) ([]Holding, er
 func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([]Holding, error) {
 	wh := WalletHash(address)
 	if _, at, hs, _, err := s.DB.Holdings(ctx, wh); !fresh && err == nil && at != nil && s.now().Sub(*at) < CacheFor {
+		s.BringHoldings(hs)
 		return hs, nil
 	}
 	bals, err := s.Chain.Balances(ctx, address)
@@ -272,7 +276,22 @@ func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([
 	if err := s.DB.SaveHoldings(ctx, wh, ShortAddress(address), at, out, more); err != nil {
 		return nil, err
 	}
+	s.BringHoldings(out)
 	return out, nil
+}
+
+// BringHoldings sends a wallet's researched holdings (those that pass the
+// holdings rules) to the research engine, largest first; the others are
+// never sent.
+func (s *Service) BringHoldings(hs []Holding) {
+	if s.Bring == nil {
+		return
+	}
+	for _, h := range hs {
+		if h.Judged && h.Mint != "" {
+			s.Bring(h.Mint, h.Symbol)
+		}
+	}
 }
 
 // rules are the holdings rules in force.
