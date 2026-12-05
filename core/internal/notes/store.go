@@ -394,11 +394,19 @@ func (d DB) Holdings(ctx context.Context, walletHash string) (string, *time.Time
 	defer rows.Close()
 	var out []Holding
 	more := 0
+	seen := map[string]bool{}
 	for rows.Next() {
 		var h Holding
 		if err := rows.Scan(&h.Rank, &h.Mint, &h.Symbol, &h.ValueUSD, &h.ValueFactID, &h.Judged, &h.WhyNot, &more, &h.Rule, &h.Trades24h, &h.PoolUSD, &h.Name); err != nil {
 			return "", nil, nil, 0, err
 		}
+		// a read stored before one coin's token accounts were added up
+		// can hold the coin twice, each row with the coin's whole value
+		if seen[h.Mint] {
+			continue
+		}
+		seen[h.Mint] = true
+		h.Rank = len(out) + 1
 		out = append(out, h)
 	}
 	return short, at, out, more, rows.Err()
