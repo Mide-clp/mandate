@@ -17,7 +17,7 @@
 
   type Key = NonNullable<Mode['setup']>['keys'][number];
   const keys = $derived((app.mode?.setup?.keys ?? []) as Key[]);
-  const where = $derived(app.mode?.setup?.where ?? 'data/keys');
+  const where = $derived((app.mode?.setup?.where ?? 'data/keys').replace(/\/+$/, ''));
   const need = $derived(keys.filter((k) => !k.optional));
   const left = $derived(need.filter((k) => k.state !== 'added').length);
   const bad = $derived(keys.find((k) => k.state === 'bad'));
