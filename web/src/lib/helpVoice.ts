@@ -281,7 +281,7 @@ export const GLOSSARY_ADDED: { term: string; def: string }[] = [
   { term: 'Condition', def: 'A warning sign written into a note, with a limit. Mandate checks it once a day. If it goes past its limit, it is broken.' },
   { term: 'Fingerprint', def: 'A short code made from a note and saved on Solana. If one letter of the note changed, the code would not match, so nobody can change it later.' },
   { term: 'Record', def: 'Every note Mandate has written since 5 December 2026, and whether each call was right 7 days later. Nothing on it is older than that.' },
-  { term: 'Watch set', def: 'The 60 largest Solana coins on CoinGecko on 5 December 2026, less stablecoins and wrapped coins. Mandate wrote a note on each, so its record does not depend on coins it picked.' },
+  { term: 'Watch set', def: 'The 60 largest coins that started on Solana, on CoinGecko on 5 December 2026. Stablecoins, wrapped, bridged and staked coins, and tokenized stocks and metals are left out. Each coin kept has at least $50,000 in Solana pools. Mandate writes a note on each, so its record does not depend on coins it picked. The rule is on the Record.' },
   { term: 'Prepared sale', def: 'A sale Mandate works out for you when a condition breaks. Mandate only ever prepares; you sign in your own wallet.' }
 ];
 
