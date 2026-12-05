@@ -1,8 +1,9 @@
 <!-- S20 A broken condition (PLAN-v3 1g item 4, HANDOFF 4 and 5 Dec): one of a note's conditions. What broke, the number
      it was at against its limit, and its last 8 daily checks as dots on a line with the limit dashed, every number
      printed under its day (the one past the limit in red and larger, so it reads without colour); the note and the
-     doubter; the note's number check; one action, See the note. The prepared sale (M7, S21) comes later: its place is
-     the "What you can do" block, with no button until it exists. States: a condition that is not broken says its state
+     doubter; the note's number check; one action: See the prepared sale when it broke (M7, S21: the sheet, for the wallet
+     signed in, the wallet in ?w=, or the sample wallet with ?w=sample; ?sale=1 opens it), else See the note. States: a
+     condition that is not broken says its state
      plainly, no alarm; check=miss (a number in the note did not match CoinGecko): the note and the doubter are held
      back and the break is still stated. kind=team is not built: a coin note's condition is not a team's rule, and the
      team's problem page (S09) has its own route. The sentences at the top are the core's. -->
@@ -18,6 +19,8 @@
   import { keep } from '$lib/checkup';
   import { ApiError } from '$lib/api';
   import { getCondition, STATE, explorerTx, type ConditionPage, type DayCheck } from '$lib/coin';
+  import { app } from '$lib/state/app.svelte';
+  import SaleSheet from '$lib/ui/SaleSheet.svelte';
 
   const q = $derived((page.params.q ?? '').trim());
   const cid = $derived(page.params.condition ?? '');
@@ -89,12 +92,27 @@
     p && c ? `${c.sentence}, checked daily: ${p.checks.map((k) => `${k.day} ${k.display}`).join(', ')}. The limit is ${c.limit.display}.` : ''
   );
   const label = (k: DayCheck) => (k.value == null && !k.text ? 'Not checked' : k.display);
+
+  // the prepared sale: for ?w= (an address, or "sample"), else the wallet signed in, else none (the sheet asks to sign in)
+  const saleWallet = $derived(page.url.searchParams.get('w') || app.wallet || '');
+  const canSell = $derived(broken && !miss && !!p);
+  let saleOpen = $state(false);
+  let asked = false;
+  $effect(() => {
+    if (canSell && !asked && page.url.searchParams.get('sale')) {
+      asked = true;
+      saleOpen = true;
+    }
+  });
+  const keepHref = $derived(saleWallet ? keep(`/wallet/${encodeURIComponent(saleWallet)}`) : coinHref);
 </script>
 
-<svelte:head><meta name="robots" content="noindex" /></svelte:head>
+<svelte:head><meta name="robots" content="noindex" /><meta name="referrer" content="no-referrer" /></svelte:head>
 
 {#snippet actions()}
-  {#if p}
+  {#if canSell}
+    <button class="btn lg" onclick={() => (saleOpen = true)}><Icon name="wallet" />See the prepared sale</button>
+  {:else if p}
     <a class="btn lg" href={coinHref}><Icon name="look" />See the note</a>
   {:else if err}
     <a class="btn lg alt" href={coinHref}><Icon name="look" />Open {q.toUpperCase()}</a>
@@ -194,17 +212,26 @@
         <p class="foot">Code checks these, not the AI. Mandate never shows a note with a number that does not match.</p>
       </section></div>
 
-      <!-- what you can do: one action, See the note. The prepared sale (M7) takes this place when it exists. -->
+      <!-- what you can do: one action, the prepared sale when it broke (M7), else See the note -->
       {#if !miss}
         <div class="below"><section class="sheet" aria-label="What you can do"><div class="now">
-          <p>{#if broken}<b>The reason for the call may no longer hold.</b> <span class="muted">If you hold {sym}, read the note again before you decide. Mandate only ever prepares; you sign in your own wallet.{note.others > 0 ? ` Mandate keeps checking the note's other ${note.others === 1 ? 'condition' : `${note.others} conditions`} every day.` : ''}</span>{:else}<b>Nothing needs you here.</b> <span class="muted">Mandate checks this condition once a day. If it breaks, this page says what changed.</span>{/if}</p>
-          <div class="acts2"><a class="btn" href={coinHref}><Icon name="look" />See the note</a></div>
+          {#if broken}
+            <p><b>Mandate can prepare a sale of {sym}. You decide.</b> <span class="muted">Mandate only ever prepares; you sign in your own wallet.{note.others > 0 ? ` If you keep ${sym}, Mandate keeps checking the note's other ${note.others === 1 ? 'condition' : `${note.others} conditions`} every day.` : ''}</span></p>
+            <div class="acts2"><button class="btn" onclick={() => (saleOpen = true)}><Icon name="wallet" />See the prepared sale</button><a class="link" href={keepHref}>Keep it and keep checking</a></div>
+          {:else}
+            <p><b>Nothing needs you here.</b> <span class="muted">Mandate checks this condition once a day. If it breaks, this page says what changed.</span></p>
+            <div class="acts2"><a class="btn" href={coinHref}><Icon name="look" />See the note</a></div>
+          {/if}
         </div></section></div>
       {/if}
       <p class="faint" style="font-size:13px;margin-top:var(--s4)">The call stays on the Record as it was written.{#if checkDay} Mandate {checked ? 'checked' : 'checks'} on {checkDay} whether it was right, like every call.{/if} · Times are UTC · Data by CoinGecko API</p>
     {/if}
   </Screen>
 </PublicFrame>
+
+{#if saleOpen && p && canSell}
+  <SaleSheet mint={p.mint} condition={p.id} symbol={sym} wallet={saleWallet} others={note?.others ?? 0} onclose={() => (saleOpen = false)} />
+{/if}
 
 <style>
   /* S20, from the prototype's broken.html */

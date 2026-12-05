@@ -19,6 +19,8 @@ export type HoldingRow = {
   worst: '' | 'broken' | 'close' | 'unknown' | 'holds';
   tally: string;
   note: HoldingNote | null;
+  /** The first broken condition's id, for its page and the prepared sale; null when none is broken. */
+  broken_condition_id?: number | null;
 };
 export type HoldingChange = { symbol: string; mint: string; state: string; words: string; at: string };
 export type HoldingsPage = {

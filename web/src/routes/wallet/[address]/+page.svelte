@@ -4,8 +4,8 @@
      holding shows its call and its conditions as marks, a glyph in each so the row reads without colour (Within limit,
      Close to its limit, Broken, Could not check), with the tally in words. SOL and stablecoins are listed, not judged.
      A visitor sees the largest 5; signed in with the wallet, the largest 12. States: first visit (no since), writing,
-     no notes yet, nothing (only SOL and stablecoins), many (capped at 5), empty, sample only, limit. The sentences at
-     the top are the core's. -->
+     no notes yet, nothing (only SOL and stablecoins), many (capped at 5), empty, sample only, limit. A holding whose
+     condition broke links to the prepared sale (M7, S21) over that condition. The sentences at the top are the core's. -->
 <script lang="ts">
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -69,6 +69,8 @@
   // the sample wallet is opened by name (/wallet/sample): its address never reaches the browser, so it has no check-up link
   const checkupHref = $derived(address === SAMPLE_WALLET ? '' : keep(`/checkup?a=${encodeURIComponent(address)}`));
   const open = (r: HoldingRow) => goto(coinHref(r));
+  // the prepared sale over the broken condition, for this wallet (the sample wallet by name)
+  const saleHref = (r: HoldingRow) => keep(`/coin/${encodeURIComponent(r.mint)}/broken/${r.broken_condition_id}?sale=1&w=${encodeURIComponent(address)}`);
 </script>
 
 <svelte:head><meta name="robots" content="noindex" /><meta name="referrer" content="no-referrer" /></svelte:head>
@@ -151,7 +153,7 @@
                   <td class="mk"></td>
                   <td class="st"></td>
                 {/if}
-                <td class="go"><a class="link" href={coinHref(r)}>See {r.symbol} <Icon name="right" /></a></td>
+                <td class="go">{#if r.worst === 'broken' && r.broken_condition_id}<a class="link" href={saleHref(r)}>See the prepared sale <Icon name="right" /></a>{:else}<a class="link" href={coinHref(r)}>See {r.symbol} <Icon name="right" /></a>{/if}</td>
               </tr>
             {/each}
             {#if p.listed.length}
