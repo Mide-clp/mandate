@@ -51,9 +51,12 @@ export type RecordOut = {
   notes: RecordRow[];
   facts_base: string;
   data_by: string;
+  /** One dot a checked call: where the coin ended against its benchmark, in points. */
+  plot?: { id: number; coin: string; e7: number; right: boolean }[];
 };
 
-export const getRecord = () => api<RecordOut>('/api/record');
+/** The Record; with a wallet, only the notes on the coins Mandate researches in it. */
+export const getRecord = (wallet?: string | null) => api<RecordOut>(`/api/record${wallet ? `?wallet=${encodeURIComponent(wallet)}` : ''}`);
 
 export type WatchCoin = { rank: number; coin_id: string; symbol: string; name: string; mint: string; batch_day: number; batch_date: string };
 export type Watchset = {

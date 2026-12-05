@@ -2,14 +2,13 @@
 // each note written, each daily check with what changed in it, each day calls were checked after 7 days.
 // How it works' live facts: GET /api/guide.
 import { api } from '$lib/api';
-import type { GlyphName } from '$lib/ui/glyphs';
 
 export type ActivityFilter = 'all' | 'notes' | 'checks' | 'results';
 export type ActivityStep = {
   id: string;
   at: string;
-  kind: 'notes' | 'checks' | 'results';
-  glyph: GlyphName;
+  kind: 'notes' | 'checks' | 'results' | 'research' | 'question' | 'review';
+  glyph: string;
   tone?: 'broken';
   lead: string;
   rest: string;
@@ -25,10 +24,12 @@ export type ActivityOut = {
   counts: Partial<Record<ActivityFilter, number>>;
   steps: ActivityStep[];
   first_notes_at?: string;
+  wallet?: string;
   data_by: string;
 };
 
-export const getActivity = () => api<ActivityOut>('/api/activity');
+/** What Mandate did on the coins it researches in one wallet. */
+export const getActivity = (wallet: string) => api<ActivityOut>(`/api/activity?wallet=${encodeURIComponent(wallet)}`);
 
 /** The filters in the page's words. */
 export const ACTIVITY_FILTERS: [ActivityFilter, string][] = [

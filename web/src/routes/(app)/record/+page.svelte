@@ -1,0 +1,202 @@
+<!-- Record: Mandate's own calls, checked after 7 days, as evidence of how good they are. Every note, right or wrong. -->
+<script lang="ts">
+  import { ApiError } from '$lib/api';
+  import { view } from '$lib/state/view.svelte';
+  import { short, price, hhmm, longDay } from '$lib/format';
+  import { explorerTx } from '$lib/coin';
+  import { dd, ddy } from '$lib/desk';
+  import { getRecord, type RecordOut, type RecordRow } from '$lib/record';
+  import Mark from '$lib/kit/Mark.svelte';
+  import Cell from '$lib/kit/Cell.svelte';
+  import Foot from '$lib/kit/Foot.svelte';
+  import SourceSaid from '$lib/kit/SourceSaid.svelte';
+  import type { St } from '$lib/kit/icons';
+
+  let r = $state<RecordOut | null>(null);
+  let err = $state('');
+  let own = $state<Set<number> | null>(null); // the notes on the coins of the wallet in view
+  let f = $state('all');
+  let shown = $state(20);
+  let sel = $state<number | null>(null);
+  let stored = $state<string | null>(null);
+  getRecord().then((x) => (r = x), (e) => (err = e instanceof ApiError && e.sentence ? e.sentence : 'Try again in a minute.'));
+  $effect(() => {
+    const a = view.address;
+    own = null;
+    if (a) getRecord(a).then((x) => view.address === a && (own = new Set(x.notes.map((n) => n.id))), () => {});
+  });
+
+  const vs = (v: number, b: string) => (Math.abs(v) < 0.05 ? `level with ${b}` : `${Math.abs(v).toFixed(1)} points ${v > 0 ? 'ahead of' : 'behind'} ${b}`);
+  const pc = (x: number | null | undefined) => (x == null ? '' : Math.round(x * 100) + '%');
+  const C = $derived(r?.counts);
+  const empty = $derived(!!r && !r.notes.length && !r.counts.notes);
+  const rate = $derived(r && r.rate_state === 'rate' && r.rate.value != null ? r.rate : null);
+  const next = $derived(r?.next_check_on ? dd(r.next_check_on) : '');
+  const head = $derived.by(() => {
+    if (!r || !C) return '';
+    if (empty) return 'No calls yet. The Record starts with the first note.';
+    if (rate) return `Mandate was right on ${C.right} of its ${C.graded} calls that are a week old.`;
+    if (C.graded) return `${C.graded} of Mandate's calls ${C.graded === 1 ? 'is' : 'are'} a week old, and ${C.right} of them ${C.right === 1 ? 'was' : 'were'} right.`;
+    return `Mandate has written ${C.notes} ${C.notes === 1 ? 'note' : 'notes'}${r.recording_since ? ` since ${longDay(r.recording_since).replace(/ \d{4}$/, '')}` : ''}. None is a week old yet.`;
+  });
+  const sub = $derived.by(() => {
+    if (!r || !C) return '';
+    if (empty) return 'Each note makes one call for 7 days against SOL. First results 7 days after the first note.';
+    if (rate) return `That is ${pc(rate.value)}, and the true rate is likely between ${pc(rate.lo)} and ${pc(rate.hi)}. One week of one market proves little, so the page keeps counting.`;
+    if (C.graded) return `That is too few to go by. A rate appears once ${r.rate.min} calls are a week old.${next ? ` The next calls are checked on ${next}.` : ''}`;
+    return next ? `The first calls are checked on ${next}, 7 days after they were written.` : 'Each call is checked 7 days after it was written.';
+  });
+  const thirty = $derived(r?.recording_since ? ddy(new Date(Date.parse(r.recording_since) + 30 * 86400000).toISOString()) : '');
+
+  const F = $derived.by(() => {
+    const m: [string, string, (x: RecordRow) => boolean][] = [['all', 'All', () => true]];
+    const o = own;
+    if (o) m.push(['mine', view.mine ? 'Your coins' : 'In this wallet', (x) => o.has(x.id)]);
+    m.push(['right', 'Right', (x) => !!x.after_7_days?.right], ['wrong', 'Wrong', (x) => !!x.after_7_days && !x.after_7_days.right], ['broken', 'A condition broken', (x) => x.conditions.broken > 0]);
+    return m;
+  });
+  const cur = $derived(F.find((x) => x[0] === f) ?? F[0]);
+  const list = $derived(r ? r.notes.filter(cur[2]) : []);
+  const cells = (x: RecordRow): St[] => {
+    const s = x.conditions;
+    return [...Array(s.broken).fill('broken'), ...Array(s.close).fill('out'), ...Array(s.unknown).fill('unknown'), ...Array(Math.max(0, s.within)).fill('holds')];
+  };
+  const bench = (x: RecordRow) => (x.call?.benchmark === 'BTC' ? 'Bitcoin' : x.call?.benchmark || 'SOL');
+
+  // every checked call as a dot: where the coin ended against its benchmark, and whether the call was right
+  const W = 1176, H = 150, L = 8, mid = H - 34;
+  const xs = (v: number) => L + ((Math.max(-15, Math.min(15, v)) + 15) / 30) * (W - 2 * L);
+  const dots = $derived.by(() => {
+    const col: Record<number, number> = {};
+    return (r?.plot ?? []).slice().sort((a, b) => a.e7 - b.e7).map((x) => {
+      const bx = Math.round(xs(x.e7) / 11);
+      col[bx] = (col[bx] || 0) + 1;
+      return { ...x, cx: bx * 11, cy: mid - 8 - (col[bx] - 1) * 11 };
+    });
+  });
+  const TICKS = [-15, -10, -5, 0, 5, 10, 15];
+</script>
+
+<svelte:head><title>Record · Mandate</title></svelte:head>
+{#if err}
+  <header class="ph"><p class="eyebrow">Record</p><h1 class="h1">Mandate could not open the Record just now.</h1><p class="lede">{err}</p></header><Foot />
+{:else if !r || !C}
+  <p class="wait">Opening the Record…</p>
+{:else}
+  <header class="ph"><p class="eyebrow">Record · Mandate's calls, checked after 7 days{r.recording_since ? ` · since ${ddy(r.recording_since)}` : ''}</p><h1 class="h1">{head}</h1><p class="lede">{sub}</p></header>
+  {#if empty}
+    <section class="sec">
+      <header><h2 class="h2">How a call is checked</h2></header>
+      <p class="prose how">Each note says where a coin will end the next 7 days against SOL: more than 5 points ahead, more than 5 points behind, or within 5 points. Seven days later Mandate compares the two prices on CoinGecko. SOL's own call is against Bitcoin.</p>
+    </section>
+    <Foot />
+  {:else}
+    <div class="kpis" style="--n:4">
+      <div><span class="lab">Notes written</span><p class="v">{C.notes}</p><p class="s">{r.written_by_day.filter((x) => x.notes).slice(-4).map((x) => `${x.notes} on ${dd(x.day)}`).join(', ')}</p></div>
+      <div><span class="lab">Right after 7 days</span><p class="v">{#if C.graded}{C.right} <small>of {C.graded}</small>{:else}<small>{next ? `From ${next}` : 'Not yet'}</small>{/if}</p><p class="s">{rate ? `${pc(rate.value)}, likely ${pc(rate.lo)} to ${pc(rate.hi)}` : C.graded ? `A rate appears at ${r.rate.min} calls` : 'No call is a week old yet'}</p></div>
+      <div><span class="lab">Conditions written</span><p class="v">{C.conditions}</p><p class="s">{C.broken_this_week} {C.broken_this_week === 1 ? 'has' : 'have'} broken this week</p></div>
+      <div><span class="lab">30-day results</span><p class="v"><small>{thirty ? `From ${thirty}` : 'Not yet'}</small></p><p class="s">No note can be 30 days old before then</p></div>
+    </div>
+    {#if dots.length}
+      <section class="sec">
+        <header><h2 class="h2">Where each checked call ended</h2><span class="by">One dot a call · points against its benchmark after 7 days</span></header>
+        <div class="plot">
+          <svg viewBox="0 0 {W} {H}" role="img" aria-label="{dots.length} calls: {C.right} right, {dots.length - C.right} wrong, placed by how far the coin ended from its benchmark">
+            <rect x={xs(-5)} y="8" width={xs(5) - xs(-5)} height={mid - 8} fill="var(--sunk)" /><line x1={L} x2={W - L} y1={mid} y2={mid} stroke="var(--ink)" />
+            {#each TICKS as t (t)}<line x1={xs(t)} x2={xs(t)} y1={mid} y2={mid + 5} stroke="var(--ink)" /><text x={xs(t)} y={mid + 20} text-anchor={t === -15 ? 'start' : t === 15 ? 'end' : 'middle'} font-size="12" fill="var(--ink-3)">{t === 0 ? 'level' : Math.abs(t) + (Math.abs(t) === 15 ? ' or more ' : ' ') + (t < 0 ? 'behind' : 'ahead')}</text>{/each}
+            {#each dots as x (x.id)}<circle cx={x.cx} cy={x.cy} r="4.5" fill={x.right ? 'var(--ink)' : 'none'} stroke={x.right ? 'var(--ink)' : 'var(--red-solid)'} stroke-width="1.5"><title>{x.coin}: ended {vs(x.e7, 'its benchmark')}. {x.right ? 'Right' : 'Wrong'}.</title></circle>{/each}
+          </svg>
+        </div>
+        <p class="plotkey"><span><i class="r"></i>Right</span><span><i class="w"></i>Wrong</span><span>The shaded band is "within 5 points". A wrong call is as easy to find here as a right one.</span></p>
+      </section>
+    {/if}
+    <section class="sec">
+      <header><h2 class="h2">Every note</h2><span class="by">Newest first · showing {Math.min(shown, list.length)} of {list.length}</span></header>
+      <p class="seg" role="group" aria-label="Which notes">{#each F as [k, label, fn] (k)}<button class="chip" aria-pressed={k === cur[0]} onclick={() => ((f = k), (shown = 20))}>{label} {r.notes.filter(fn).length}</button>{/each}</p>
+      {#if list.length}
+        <table class="tbl led stack">
+          <thead><tr><th>Coin</th><th>Written</th><th>Call</th><th>Conditions</th><th>After 7 days</th><th>Fingerprint</th></tr></thead>
+          <tbody>
+            {#each list.slice(0, shown) as x (x.id)}
+              {@const cs = cells(x)}
+              <tr class="pick" tabindex="0" aria-expanded={sel === x.id} onclick={() => (sel = sel === x.id ? null : x.id)} onkeydown={(e) => e.key === 'Enter' && (sel = sel === x.id ? null : x.id)}>
+                <td class="c"><b>{x.coin.symbol || short(x.coin.mint)}</b><small>{x.coin.name}</small></td>
+                <td>{dd(x.written_at)}, {hhmm(x.written_at)}</td>
+                <td>{x.call?.said_words ?? ''}{#if x.call}<small>{x.call.confidence} of 100 sure</small>{/if}</td>
+                <td><span class="cells">{#each cs as c, i (i)}<Cell st={c} />{/each}</span>{#if x.conditions.broken}<small>{x.conditions.broken} broken{x.conditions.last_broke_at ? ', ' + dd(x.conditions.last_broke_at) : ''}</small>{/if}</td>
+                <td>{#if x.after_7_days}<Mark st={x.after_7_days.right ? 'holds' : 'broken'} word={x.after_7_days.right ? 'Right' : 'Wrong'} /><small>ended {vs(x.after_7_days.gap_points, bench(x))}</small>{:else}<span class="muted">Checked on {dd(x.checked_on)}</span>{#if x.since}<small>so far {vs(x.since.points, bench(x))}</small>{/if}{/if}</td>
+                <td>{#if x.fingerprint.signature}<span class="mono">{short(x.fingerprint.signature)}</span>{:else}<span class="faint">{x.fingerprint.state === 'waiting' ? 'On its way to Solana' : ''}</span>{/if}</td>
+              </tr>
+              {#if sel === x.id}
+                {@const g = x.after_7_days}
+                <tr class="open"><td colspan="6">
+                  <div class="det">
+                    <div>
+                      <h4>The note</h4>
+                      <p>Written {ddy(x.written_at)}, {hhmm(x.written_at)} UTC. {x.conditions.total} {x.conditions.total === 1 ? 'condition' : 'conditions'}: {x.conditions.within} within limit{x.conditions.broken ? `, ${x.conditions.broken} broken` : ''}{x.conditions.close ? `, ${x.conditions.close} outside its limit` : ''}{x.conditions.unknown ? `, ${x.conditions.unknown} could not be checked` : ''}.</p>
+                      {#if x.fingerprint.signature}<p class="fp">Fingerprint on Solana <a class="mono" href={explorerTx(x.fingerprint.signature)} target="_blank" rel="noopener noreferrer">{short(x.fingerprint.signature)}</a></p>{/if}
+                    </div>
+                    <div>
+                      {#if g}
+                        <h4>The four prices behind the result</h4>
+                        <table><tbody>
+                          <tr><td></td><td class="faint">When written</td><td class="faint">7 days later</td></tr>
+                          <tr><td>{x.coin.symbol}</td><td>{price(g.token.then_usd)}</td><td><button class="linkb" onclick={() => (stored = g.token.response_hash)}>{price(g.token.usd)}</button></td></tr>
+                          <tr><td>{bench(x)}</td><td>{price(g.benchmark.then_usd)}</td><td><button class="linkb" onclick={() => (stored = g.benchmark.response_hash)}>{price(g.benchmark.usd)}</button></td></tr>
+                        </tbody></table>
+                        <p class="faint small">{g.source_words || 'Prices from CoinGecko.'} A price 7 days later opens what the source said.</p>
+                      {:else}
+                        <h4>After 7 days</h4><p>Mandate checks this call on {dd(x.checked_on)}.</p>
+                      {/if}
+                    </div>
+                    <div><h4>Read it</h4><p><a class="btn sm" href="/coin/{encodeURIComponent(x.coin.mint)}">Open the note on {x.coin.symbol || 'this coin'}</a></p></div>
+                  </div>
+                </td></tr>
+              {/if}
+            {/each}
+          </tbody>
+        </table>
+        {#if list.length > shown}<p class="morep"><button class="btn sm" onclick={() => (shown += 20)}>Show 20 more</button> <span class="faint">{list.length - shown} more notes</span></p>{/if}
+      {:else}
+        <p class="lede nomatch">No notes match "{cur[1]}" yet.</p>
+      {/if}
+    </section>
+    <section class="sec">
+      <header><h2 class="h2">What the Record is</h2></header>
+      <p class="lede what">Every call Mandate has made, each checked against SOL 7 days after it was written and marked right or wrong. A wrong call stays as easy to find as a right one. No note is rewritten or removed, and its fingerprint on Solana shows it was written before the result.</p>
+    </section>
+    <Foot extra="Mandate checks each call 7 days after it was written" />
+  {/if}
+{/if}
+{#if stored && r}<SourceSaid base={r.facts_base} hash={stored} onclose={() => (stored = null)} />{/if}
+
+<style>
+  .how { padding: 16px 0; font-size: 17px; }
+  .seg { margin: 14px 0 4px; }
+  .plot svg { display: block; width: 100%; height: auto; margin-top: 14px; }
+  .plotkey { display: flex; gap: 20px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+  .plotkey i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .plotkey i.r { background: var(--ink); }
+  .plotkey i.w { border: 1.5px solid var(--red-solid); }
+  .led td.c b { font-weight: 700; display: block; }
+  .led tr[aria-expanded='true'] td { border-bottom-color: transparent; background: var(--sunk); }
+  .led .open td { background: var(--sunk); padding: 0 12px 20px 0; }
+  .led .det { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; padding: 4px 0 0; }
+  .det h4 { font: 600 13px var(--sans); color: var(--ink-3); margin: 0 0 4px; }
+  .det p { font-size: 14.5px; }
+  .det .fp { margin-top: 8px; }
+  .det .small { font-size: 13px; margin-top: 6px; }
+  .det table { border-collapse: collapse; font-size: 14px; }
+  .det td { padding: 3px 14px 3px 0; border: 0; background: none; }
+  .linkb { border: 0; background: none; padding: 0; color: var(--green); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  .morep { margin-top: 16px; }
+  .morep .faint { font-size: 13px; margin-left: 8px; }
+  .nomatch { padding: 20px 0; font-size: 16px; }
+  .what { font-size: 16px; padding: 16px 0 0; }
+  @media (max-width: 860px) {
+    .led .det { grid-template-columns: 1fr; gap: 14px; }
+    .led .open { display: block; }
+    .led .det table tr { display: table-row; padding: 0; border: 0; }
+    .led .det table td { display: table-cell; padding: 3px 14px 3px 0; }
+  }
+</style>
