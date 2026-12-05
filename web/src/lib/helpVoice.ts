@@ -17,6 +17,13 @@ export const HELP_REPLACED: Record<string, string> = {
   'index:What the agent can and cannot do': 'The agent can look at your treasury and suggest a fix. It can never sign, move money or change your rules.',
   'index:Can': '',
   'index:Never': 'Mandate is built so the agent cannot do this, whatever its AI writes.',
+  // Home redrawn (HANDOFF 5 Dec, "Home (item 1, PLAN-v3.1)"; the prototype's help.js, index)
+  "index:Mandate's notes so far": 'Every note Mandate has written since it started, with how each coin has done since.',
+  'index:Since then, against SOL': 'How the coin has done against SOL since the note was written. It is not the result: that comes at 7 days.',
+  'index:Conditions': "The warning signs in each note, and where they stand at today's check.",
+  'index:First grades:': 'Whether the first calls came out right a week later. A rate only shows from 30 calls, because fewer tells you little.',
+  'index:Squads address, wallet address or coin name': "The public address of your Squads, its treasury or any wallet, or a coin's short name. Mandate never needs a key.",
+  'index:What Mandate can and cannot do': 'What Mandate does on its own, and what only you or your signers can do.',
   // the coin page (HANDOFF 5 Dec, S18): what each thing means for the reader
   'coin:The call': 'Where Mandate says this coin will end the week against SOL. If you hold it, this is the reason to keep it or not.',
   'coin:How sure it is': 'Above 50 means Mandate leans towards its call. Near 50 means it could easily go the other way.',

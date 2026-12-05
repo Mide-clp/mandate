@@ -1,8 +1,12 @@
-<!-- S01 Front door: the check-up. One promise, one box that takes a wallet, a coin or a Squads ("Check", with a live
-     hint under it; an address is resolved by GET /api/resolve first), links to a sample wallet, the sample Squads and
-     JUP (once the coin page is built), a finished sample answer in four lines, then what "Check this every hour" adds and what the agent can
-     and cannot do. No sign-in needed anywhere on it. A wrong paste is answered beside the field. The sample's
-     addresses come from /api/mode's sample block; its answer is the sample's own check-up. -->
+<!-- S01 Home (PLAN-v3.1 1a and 1g item 1; HANDOFF S01 and 5 Dec "Home (item 1, PLAN-v3.1)"). In reading order: the
+     promise, one paste box for a Squads, a wallet or a coin name (an address is resolved by GET /api/resolve first),
+     three samples (the demo wallet's Holdings when this copy has one, the sample Squads' check-up, JUP); then
+     Mandate's notes so far, from GET /api/record: the Recording since line, the ledger line (computed, never typed),
+     the latest notes most recently changed first with Since then against SOL, and the first grades line in its three
+     states (none yet; counts only; a rate with its range from 30, through platform Rate). Before the first note it
+     says when the first notes are written, never an empty table. Then the sample team's check-up in four lines and
+     what Mandate can and cannot do. A copy with no Solana connection says so before anything is pasted. No sign-in
+     needed anywhere on it. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -15,60 +19,42 @@
   import StatusPill from '$lib/ui/StatusPill.svelte';
   import Help from '$lib/ui/Help.svelte';
   import FourLines from '$lib/checkup/FourLines.svelte';
-  import { day, hhmm } from '$lib/format';
-  import { COIN_PAGE, SAMPLE_ONLY, follow, keep, pastedHref, pastedKind, readsAddresses, sampleAddresses, ticker, startCheckup, type CheckupView, type Part } from '$lib/checkup';
+  import Rate from '@platform/ui/components/Rate.svelte';
+  import RecordingSince from '@platform/ui/components/RecordingSince.svelte';
+  import { day, hhmm, longDay, short } from '$lib/format';
+  import { SAMPLE_ONLY, follow, keep, pastedHref, pastedKind, readsAddresses, sampleAddresses, ticker, startCheckup, type CheckupView, type Part } from '$lib/checkup';
+  import { SAMPLE_WALLET, hasSampleWallet } from '$lib/holdings';
+  import { getRecord, type RecordOut, type RecordRow } from '$lib/record';
 
   let kill = $state<Kill | null>(null);
   let addr = $state('');
   let bad = $state(false);
   let field: HTMLInputElement;
+  let rec = $state<RecordOut | null>(null);
+  let recErr = $state(false);
   let sample = $state<CheckupView | null>(null);
   let sampleLoading = $state(true);
   const fixture = import.meta.env.DEV && typeof location !== 'undefined' && !!new URLSearchParams(location.search).get('fixture');
-  const addrs = $derived(sampleAddresses(app.mode));
   // in the drawn states (dev) the sample links work without the core's sample block
-  const sq = $derived(addrs.squads ?? (fixture ? 'fixture-squads' : null));
-  const wa = $derived(addrs.wallet ?? (fixture ? 'fixture-wallet' : null));
+  const sq = $derived(sampleAddresses(app.mode).squads ?? (fixture ? 'fixture-squads' : null));
+  const wa = $derived(hasSampleWallet(app.mode));
 
   onMount(() => {
     api<Kill>('/api/kill').then((k) => (kill = k)).catch(() => {});
+    getRecord().then((x) => (rec = x), () => (recErr = true));
     if (matchMedia('(min-width: 1024px)').matches) field?.focus({ preventScroll: true });
   });
-  let stop: (() => void) | undefined;
-  let asked = false;
-  $effect(() => {
-    if (asked || !app.loaded) return;
-    asked = true;
-    if (!sq) return void (sampleLoading = false);
-    startCheckup(sq)
-      .then((r) => (stop = follow(r.id, (v) => { sample = v; if (v.status !== 'working') sampleLoading = false; }, () => (sampleLoading = false))))
-      .catch(() => (sampleLoading = false));
-    return () => stop?.();
-  });
 
-  const rep = $derived(sample?.status === 'ready' ? sample.report : null);
-  const ps = $derived(rep?.parts ?? []);
-  const head = $derived.by(() => {
-    if (!rep) return '';
-    const n = rep.verdict.need_work, all = ps.length;
-    if (!n) return 'Sample check-up: nothing needs work.';
-    return `Sample check-up: ${n} of ${all} parts ${n === 1 ? 'needs' : 'need'} work.${rep.verdict.fix_ready ? ' Mandate has a fix ready for the money.' : ''}`;
-  });
-  const stamp = $derived(rep ? `Sample data · ${rep.sample && rep.kind !== 'wallet' ? 'Example Co-op, ' : ''}${day(rep.as_of)}, ${hhmm(rep.as_of)} UTC` : '');
-  const hrefOf = (p: Pick<Part, 'id'>) => keep(`/checkup/${sample?.id}#${p.id}`);
-  const checkHref = (a: string) => keep(`/checkup?a=${encodeURIComponent(a)}`);
-
-  // one box, three kinds: the hint under the field says which it looks like before anything is sent
+  // ---- the paste box: one box, three kinds; the hint says which it looks like before anything is sent ----
   const kind = $derived(pastedKind(addr.trim()));
   const hint = $derived.by(() => {
     const v = addr.trim();
-    if (kind === 'coin') return `A coin: ${ticker(v)}. You will see Mandate's view on it and the warning signs to look out for.`;
+    if (kind === 'coin') return `A coin: ${ticker(v)}. You will see Mandate's view on it and the warning signs to watch.`;
     if (kind === 'address') return 'That looks like an address. Mandate works out whether it is a Squads, a wallet or a coin, then opens the right page.';
     if (kind === 'bad') return 'Keep going. A Solana address is 32 to 44 letters and numbers.';
-    // product review 2, N2: promise only what is built (no holdings page; the coin line waits for the coin page)
-    return COIN_PAGE ? "A coin name shows Mandate's view on that coin." : '';
+    return "A Squads gets the full check-up. A wallet shows each token it holds and the warning signs to watch. A coin name shows Mandate's view on that coin.";
   });
-  // N1: a copy with no Solana connection says so before anything is pasted
+  // a copy with no Solana connection says so before anything is pasted (product review 2, N1)
   const live = $derived(readsAddresses(app.mode));
   let going = $state(false);
   async function submit(e: SubmitEvent) {
@@ -86,62 +72,144 @@
     going = false;
     if (to) goto(keep(to));
   }
+  const checkHref = (a: string) => keep(`/checkup?a=${encodeURIComponent(a)}`);
+
+  // ---- Mandate's notes so far: every number from GET /api/record ----
+  const c = $derived(rec?.counts);
+  const notes = $derived(rec?.notes ?? []);
+  const short7 = (iso: string) => day(iso).replace(/ \d{4}$/, '');
+  const changed = (x: RecordRow) => Math.max(Date.parse(x.written_at), x.conditions.last_broke_at ? Date.parse(x.conditions.last_broke_at) : 0);
+  // most recently changed first, never best first: a wrong call is as easy to open as a right one
+  const rows = $derived(notes.slice().sort((a, b) => changed(b) - changed(a)).slice(0, 8));
+  const sinceDay = $derived(rec?.recording_since ? longDay(rec.recording_since).replace(/ \d{4}$/, '') : '');
+  const everBroken = $derived(notes.reduce((n, x) => n + x.conditions.broken, 0));
+  const onSolana = $derived(notes.filter((x) => x.fingerprint.state === 'on_solana').length);
+  const brokeLine = $derived.by(() => {
+    if (!c) return '';
+    if (!everBroken) return 'None has broken yet.';
+    const w = c.broken_this_week;
+    return w ? `${w} ${w === 1 ? 'condition' : 'conditions'} broke this week.` : `None broke this week; ${everBroken} ${everBroken === 1 ? 'has' : 'have'} broken since ${sinceDay}.`;
+  });
+  // before the first note: when the first notes are written (today, or the day named)
+  const firstAt = $derived(rec?.first_notes_at ?? null);
+  const firstAhead = $derived(!!firstAt && Date.parse(firstAt) > Date.now());
+  const firstDay = $derived(firstAt ? (day(firstAt) === day(new Date()) ? `today, ${day(firstAt)}` : `on ${day(firstAt)}`) : '');
+  // the first 7-day grades: the core's next check day, else a week after the first notes
+  const gradesDue = $derived(rec?.next_check_on ? short7(rec.next_check_on + (rec.next_check_on.length === 10 ? 'T00:00:00Z' : '')) : firstAt ? short7(new Date(Date.parse(firstAt) + 7 * 864e5).toISOString()) : '');
+  const condWords = (x: RecordRow) => {
+    const s = x.conditions;
+    if (!s.total) return 'None written';
+    const out = [`${s.within} within limit`];
+    if (s.close) out.push(`${s.close} close`);
+    if (s.unknown) out.push(`${s.unknown} not checked today`);
+    return out.join(', ');
+  };
+  const brokeWords = (x: RecordRow) => {
+    const s = x.conditions;
+    return `${s.broken} broken${s.last_broke_at ? (s.broken > 1 ? ', last on ' : ' on ') + short7(s.last_broke_at) : ''}`;
+  };
+
+  // ---- a team's check-up in four lines: the sample Squads' own check-up ----
+  let stop: (() => void) | undefined;
+  let asked = false;
+  $effect(() => {
+    if (asked || !app.loaded) return;
+    asked = true;
+    if (!sq) return void (sampleLoading = false);
+    startCheckup(sq)
+      .then((r) => (stop = follow(r.id, (v) => { sample = v; if (v.status !== 'working') sampleLoading = false; }, () => (sampleLoading = false))))
+      .catch(() => (sampleLoading = false));
+    return () => stop?.();
+  });
+  const rep = $derived(sample?.status === 'ready' ? sample.report : null);
+  const ps = $derived(rep?.parts ?? []);
+  const head = $derived.by(() => {
+    if (!rep) return '';
+    const n = rep.verdict.need_work, all = ps.length;
+    if (!n) return 'Sample check-up: nothing needs work.';
+    return `Sample check-up: ${n} of ${all} parts ${n === 1 ? 'needs' : 'need'} work.${rep.verdict.fix_ready ? ' Mandate has a fix ready for the money.' : ''}`;
+  });
+  const stamp = $derived(rep ? `Sample data · ${rep.sample && rep.kind !== 'wallet' ? 'Example Co-op, ' : ''}${day(rep.as_of)}, ${hhmm(rep.as_of)} UTC` : '');
+  const hrefOf = (p: Pick<Part, 'id'>) => keep(`/checkup/${sample?.id}#${p.id}`);
+
+  // what Mandate can and cannot do (the deck's words)
   const NEVER: [string, boolean, string][] = [
-    ['Propose a fix in Squads', true, 'Mandate only ever proposes; a person approves in Squads.'],
-    ['Sign a fix', false, "Only your signers' approvals count in Squads. The agent is not a signer."],
-    ['Carry out a fix', false, 'Only a member your Squads allows to, after enough signers approve.'],
-    ['Hold a key that moves money', false, "Your keys stay in your wallets. Mandate keeps only the agent's key, encrypted."]
+    ['Write a note and check it daily', true, 'Each note says what would prove it wrong. Its fingerprint goes to Solana before anyone knows the outcome.'],
+    ['Prepare a sale, or propose a fix in Squads', true, "Mandate works out the size in code from the pool. For a team, the agent's key can propose and nothing else."],
+    ['Sign or carry out a sale or a fix', false, 'Only your wallet can sign a sale. Only your signers can approve a fix.'],
+    ['Hold a key that moves your money', false, 'Your keys stay in your wallets.']
   ];
 </script>
 
-<PublicFrame title="Mandate: check your Squads in a minute">
-  <Screen title="Mandate, for teams on Squads" verdict="Find out what could hurt your team's treasury. It takes about a minute." sub="Paste your Squads or wallet address. You get four answers. Do enough people have to sign? Is too much in one token? How long will your stablecoins last? What would a bad market day cost you?" {kill} sample={false}>
-    <form class="paste" novalidate aria-label="Check an address" onsubmit={submit}>
-      <label for="addr">{COIN_PAGE ? 'Squads address, wallet address or coin name' : 'A Squads or a wallet address'}</label>
+<PublicFrame title="Mandate: an analyst that writes down what would prove it wrong">
+  <Screen title="Mandate, for your wallet or your team's Squads" verdict="An analyst that writes down what would prove it wrong, then keeps checking." {kill} sample={false}>
+    <form class="paste" novalidate aria-label="Check a Squads, a wallet or a coin" onsubmit={submit}>
+      <label for="addr">Squads address, wallet address or coin name <Help label="Squads address, wallet address or coin name" /></label>
       <div class="row">
-        <input id="addr" name="a" bind:this={field} bind:value={addr} autocomplete="off" spellcheck="false" placeholder={COIN_PAGE ? 'Paste an address, or type a coin name like JUP' : 'Paste an address'} aria-invalid={bad ? 'true' : undefined} aria-describedby={bad ? 'addr-hint addr-err' : 'addr-hint'} oninput={() => bad && (kind === 'coin' || kind === 'address') && (bad = false)} />
-        {#if bad}<p class="err" id="addr-err" role="alert"><Icon name="alert" />{COIN_PAGE ? 'Mandate cannot find that. A Solana address is 32 to 44 letters and numbers. A coin name is short, like JUP. Check it was copied whole.' : 'That is not a whole address. A Solana address is 32 to 44 letters and numbers.'}</p>{/if}
+        <input id="addr" name="a" bind:this={field} bind:value={addr} autocomplete="off" spellcheck="false" placeholder="Paste an address, or type a coin name like JUP" aria-invalid={bad ? 'true' : undefined} aria-describedby={bad ? 'addr-hint addr-err' : 'addr-hint'} oninput={() => bad && (kind === 'coin' || kind === 'address') && (bad = false)} />
+        {#if bad}<p class="err" id="addr-err" role="alert"><Icon name="alert" />Mandate cannot find that. A Solana address is 32 to 44 letters and numbers. A coin name is short, like JUP. Check it was copied whole.</p>{/if}
         <button class="btn lg" type="submit" disabled={going}><Icon name="look" />Check this address</button>
       </div>
-      <!-- the error above says it once (review 2, row 19); with no Solana connection the field says so first (row 1 to 3) -->
+      <!-- the error above says it once; with no Solana connection the field says so first -->
       <p class="hint" class:off={!live} id="addr-hint" aria-live="polite">{!live ? SAMPLE_ONLY.field : bad ? '' : hint}</p>
-      {#if sq || wa || COIN_PAGE}<p class="or">No address to hand? {#if wa}<a href={checkHref(wa)}>See a sample wallet</a>{/if}{#if sq}<a href={checkHref(sq)}>See the sample Squads</a>{/if}{#if COIN_PAGE}<a href={keep('/coin/JUP')}>See JUP</a>{/if}</p>{/if}
+      <p class="or">Try: {#if wa}<a href={keep(`/wallet/${SAMPLE_WALLET}`)}><Icon name="wallet" />a sample wallet</a>{/if}{#if sq}<a href={checkHref(sq)}><Icon name="shield" />a sample Squads</a>{/if}<a href={keep('/coin/JUP')}><Icon name="look" />JUP</a></p>
       <p class="safe"><Icon name="shield" />Mandate only looks at what is public on Solana and CoinGecko. You do not sign in, and it never asks for a key.</p>
     </form>
 
+    <section class="sheet ledger" aria-label="Mandate's notes so far" aria-busy={!rec && !recErr}>
+      <div class="bar"><span>Mandate's notes so far <Help label="Mandate's notes so far" /></span>{#if rec?.recording_since}<RecordingSince since={rec.recording_since} />{/if}</div>
+      {#if !rec && !recErr}
+        <div class="sk"><span class="skel" style="width:60%;height:20px"></span><span class="skel" style="width:40%;height:14px"></span></div>
+      {:else if !rec}
+        <p class="lline"><b>Mandate could not open its notes just now.</b><small>Nothing is lost. Try again in a minute, or open the Record.</small></p>
+      {:else if c && !c.notes}
+        <p class="lline"><b>No notes yet.</b><small>{#if firstAhead}Mandate writes its first notes at {hhmm(firstAt)} UTC {firstDay}.{:else}The first notes appear here as each one is finished.{/if} Each note says how a coin should do against SOL over the next 7 days, and what would prove it wrong. Its fingerprint goes to Solana when it is written.</small></p>
+      {:else if c}
+        <p class="lline"><b>Written down since {sinceDay}: {c.notes} {c.notes === 1 ? 'note' : 'notes'}, {c.conditions} {c.conditions === 1 ? 'condition' : 'conditions'} under daily check. {brokeLine}</b><small>Each note's fingerprint goes to Solana when it is written, so nobody can change it later. {onSolana} of {c.notes} are on Solana now · Data by CoinGecko API</small></p>
+        <table class="tbl notes"><thead><tr><th>Coin</th><th>Written</th><th>Since then, against SOL <Help label="Since then, against SOL" /></th><th>Conditions <Help label="Conditions" /></th><th><span class="vh">Open</span></th></tr></thead><tbody>
+          {#each rows as x (x.id)}
+            {@const sym = x.coin.symbol || short(x.coin.mint)}
+            <tr class:broken={x.conditions.broken > 0}>
+              <td class="cn"><b>{sym}</b><span>{x.call?.said_words ?? 'No call'}</span></td>
+              <td class="wr">{short7(x.written_at)}</td>
+              <td class="ss">{x.since?.words ?? 'Not known yet'}</td>
+              <td class="co">{condWords(x)}{#if x.conditions.broken}, <span class="bk"><Icon name="cross" />{brokeWords(x)}</span>{/if}</td>
+              <td class="go"><a class="link" href={keep(x.coin_path)}>See {sym}</a></td>
+            </tr>
+          {/each}
+        </tbody></table>
+      {/if}
+      {#if rec && c}
+        <p class="grades"><b>First grades:</b> <Help label="First grades:" />
+          {#if rec.rate_state === 'rate'}<Rate share={rec.rate} inline noun="calls" one="call" what="right after 7 days" />. 7 days only.
+          {:else if c.graded}{c.graded} {c.graded === 1 ? 'call is' : 'calls are'} a week old, and {c.right} {c.right === 1 ? 'was' : 'were'} right. Too few to judge. This line gains a rate at {rec.rate.min ?? 30} calls. 7 days only.
+          {:else}none yet.{#if gradesDue}{' '}The first calls are a week old on {gradesDue}.{/if}{/if}</p>
+      {/if}
+      <div class="foot3"><span>{#if notes.length}Most recently changed first. Every note is on the Record, right or wrong.{:else}Every note will be on the Record, right or wrong.{/if}</span><a class="btn alt sm" href={keep('/record')}>{notes.length ? `See all ${notes.length} notes on the Record` : 'Open the Record'}<Icon name="right" /></a></div>
+    </section>
+
     {#if sampleLoading && sq}
-      <section class="sheet sample" aria-label="A sample check-up" aria-busy="true"><div class="bar"><span>A sample check-up</span></div>
+      <section class="sheet sample" aria-label="A team's check-up" aria-busy="true"><div class="bar"><span>For a team's Squads: the check-up</span></div>
         <FourLines parts={[{ id: 'signing', name: 'Who must sign', grade: 'good', line: '', say: '' }, { id: 'money', name: 'Money', grade: 'good', line: '', say: '' }, { id: 'runway', name: 'Runway', grade: 'good', line: '', say: '' }, { id: 'days', name: 'On a bad market day', grade: 'good', line: '', say: '' }]} href={() => '#'} pending={['signing', 'money', 'runway', 'days']} />
       </section>
     {:else if rep && sample}
-      <section class="sheet sample" aria-label="A sample check-up">
+      <section class="sheet sample" aria-label="A team's check-up">
         <div class="bar"><span>{head} <Help label={head} /></span><small>{stamp}</small></div>
         <FourLines parts={ps} href={hrefOf} home />
-        <div class="foot3"><span>Select any number to see its source · Data by CoinGecko API · Balances and signers from Solana</span><a class="btn alt sm" href={keep(`/checkup/${sample.id}`)}>Open the sample check-up<Icon name="right" /></a></div>
+        <div class="foot3"><span>For a team's Squads: who must sign, money, runway and a bad market day · Balances and signers from Solana</span><span class="acts3">{#if app.demoId}<a class="link" href={keep(`/t/${app.demoId}`)}>See the example team</a>{/if}<a class="btn alt sm" href={keep(`/checkup/${sample.id}`)}>Open the sample check-up<Icon name="right" /></a></span></div>
       </section>
     {/if}
 
     <div class="below">
-      <div class="two2">
-        <section class="sheet" aria-label="After the check-up">
-          <div class="bar"><span>After the check-up: have Mandate check every hour <Help label="After the check-up: have Mandate check every hour" /></span></div>
-          <div class="steps4">
-            <div><b class="k">1</b><span><b>Sign in</b> with a wallet that can sign for your Squads. You sign a message, not a transaction.</span></div>
-            <div><b class="k">2</b><span><b>Choose your rules.</b> Mandate suggests some from your check-up and shows where each one stands today.</span></div>
-            <div><b class="k">3</b><span><b>Add the agent's key</b> in Squads. Mandate then checks your rules every hour. It can suggest a fix, never sign one.</span></div>
-            <div><b class="k">4</b><span><b>When a rule breaks,</b> the agent looks into it and proposes a fix. Your signers approve or reject it in Squads.</span></div>
-          </div>
-        </section>
-        <section class="sheet" aria-label="What the agent can and cannot do">
-          <div class="bar"><span>What the agent can and cannot do <Help label="What the agent can and cannot do" /></span></div>
-          <table class="tbl never"><tbody>
-            {#each NEVER as [a, on, how] (a)}
-              <tr><td>{#if on}<span class="tick" role="img" aria-label="Yes"><Icon name="check" /></span>{:else}<span class="tick no" role="img" aria-label="No"></span>{/if}{a}</td><td>{#if on}<StatusPill text="Can" kind="ok" />{:else}<StatusPill text="Never" kind="ink" />{/if}</td><td class="muted">{how}</td></tr>
-            {/each}
-          </tbody></table>
-        </section>
-      </div>
-      <p class="faint" style="font-size:13px">Times are UTC · Data by CoinGecko API · Who must sign checked against the Solana Operational Security Standard</p>
+      <section class="sheet never2" aria-label="What Mandate can and cannot do">
+        <div class="bar"><span>What Mandate can and cannot do <Help label="What Mandate can and cannot do" /></span></div>
+        <table class="tbl never"><tbody>
+          {#each NEVER as [a, on, how] (a)}
+            <tr><td>{#if on}<span class="tick" role="img" aria-label="Yes"><Icon name="check" /></span>{:else}<span class="tick no" role="img" aria-label="No"></span>{/if}{a}</td><td>{#if on}<StatusPill text="Can" kind="ok" />{:else}<StatusPill text="Never" kind="ink" />{/if}</td><td class="muted">{how}</td></tr>
+          {/each}
+        </tbody></table>
+      </section>
+      <p class="faint" style="font-size:13px;margin-top:var(--s4)">Times are UTC · Data by CoinGecko API · Mandate writes its notes with Gemini, and code checks every number in them</p>
     </div>
   </Screen>
 </PublicFrame>
@@ -161,38 +229,65 @@
   .paste .hint { font-size: 13px; color: var(--ink-soft); margin: 0; }
   .paste .hint:empty { display: none; }
   .paste .hint.off { color: var(--ink); font-weight: 600; }
-  .paste .err { color: var(--stamp); font-size: 14px; display: flex; gap: 6px; align-items: flex-start; }
+  .paste .err { color: var(--stamp); font-size: 14px; display: flex; gap: 6px; align-items: flex-start; margin: 0; }
   .paste .err :global(svg) { width: 15px; height: 15px; flex: none; margin-top: 3px; }
-  .paste .or { font-size: 14px; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 4px 14px; }
-  .paste .or a { color: var(--accent-ink); font-weight: 600; }
-  .paste .safe { font-size: 13px; color: var(--ink-faint); display: flex; gap: 6px; align-items: center; }
+  .paste .or { font-size: 14px; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; }
+  .paste .or a { color: var(--accent-ink); font-weight: 600; display: inline-flex; gap: 5px; align-items: center; }
+  .paste .or a :global(svg) { width: 14px; height: 14px; }
+  .paste .safe { font-size: 13px; color: var(--ink-faint); display: flex; gap: 6px; align-items: center; margin: 0; }
   .paste .safe :global(svg) { width: 14px; height: 14px; flex: none; }
-  .sample { margin-top: var(--s5); }
-  .sample .bar { display: flex; gap: 12px; align-items: center; }
-  .sample .bar > span:first-child { flex: 1; }
+  .ledger { margin-top: var(--s5); max-width: 880px; }
+  .ledger .bar, .sample .bar { display: flex; gap: 12px; align-items: center; }
+  .ledger .bar > span:first-child, .sample .bar > span:first-child { flex: 1; }
+  .ledger .bar :global([data-component='RecordingSince']) { font: 400 13px var(--f-form); }
+  .sk { display: grid; gap: 10px; padding: 16px 18px; }
+  .lline { margin: 0; padding: 14px 18px 12px; font-size: 17px; line-height: 1.4; border-bottom: 1px solid var(--rule); }
+  .lline b { font-weight: 650; }
+  .lline small { display: block; font-size: 13px; color: var(--ink-faint); margin-top: 4px; }
+  .notes td, .notes th { padding: 10px; vertical-align: top; font-size: 14px; }
+  .notes td:first-child, .notes th:first-child { padding-left: 18px; }
+  .notes .cn b { display: block; font-weight: 650; }
+  .notes .cn span { font-size: 12px; color: var(--ink-faint); }
+  .notes td.ss, .notes td.co, .notes td.wr { color: var(--ink-soft); font-size: 13px; }
+  .notes tr.broken td { background: var(--stamp-tint); }
+  .notes .go { text-align: right; white-space: nowrap; font-size: 13px; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .bk { display: inline-flex; gap: 4px; align-items: center; color: var(--stamp); font-weight: 600; white-space: nowrap; }
+  .bk :global(svg) { width: 13px; height: 13px; }
+  .grades { margin: 0; padding: 12px 18px; border-top: 1px solid var(--rule); font-size: 14px; color: var(--ink-soft); }
+  .grades b { color: var(--ink); }
+  .lline + .grades { border-top: 0; }
+  .ledger .foot3, .sample .foot3 { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 18px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink-faint); }
+  .acts3 { display: inline-flex; gap: 14px; align-items: center; flex: none; white-space: nowrap; }
+  .sample { margin-top: var(--s5); max-width: 880px; }
   .sample .bar small { font: 400 13px var(--f-form); color: var(--ink-faint); }
-  .sample .foot3 { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 18px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink-faint); }
-  .two2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--s5); align-items: start; }
+  .never2 { max-width: 880px; }
   .never td:first-child { width: 40%; font-weight: 600; }
   .never td:first-child :global(.tick) { margin-right: 8px; }
   .never td:nth-child(2) { white-space: nowrap; width: 72px; }
-  .steps4 { display: grid; gap: 0; padding: 4px 0 8px; }
-  .steps4 div { display: grid; grid-template-columns: 28px 1fr; gap: 12px; padding: 10px 16px; align-items: start; }
-  .steps4 b.k { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font: 600 13px var(--f-form); background: var(--accent-tint); color: var(--accent-ink); }
-  .steps4 span { line-height: 1.45; padding-top: 4px; }
-  .steps4 span b { font-weight: 600; }
-  @media (pointer: coarse) { .paste .or a { display: inline-flex; align-items: center; min-height: 44px; } }
+  @media (pointer: coarse) { .paste .or a { min-height: 44px; } }
   @media (max-width: 1023px) {
     .paste { padding: 16px; }
     .paste .row { grid-template-columns: minmax(0, 1fr); }
     .paste .row .btn, .paste .row .err { grid-column: 1; grid-row: auto; }
     .paste input { font-size: 14px; }
+    .ledger .bar { flex-wrap: wrap; }
+    .lline { padding: 12px 14px; font-size: 16px; }
+    .notes thead { display: none; }
+    .notes tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 14px; border-top: 1px solid var(--rule); }
+    .notes tr.broken { background: var(--stamp-tint); }
+    .notes td { padding: 0 !important; border: 0 !important; display: block; height: auto !important; background: none !important; min-width: 0; }
+    .notes td.wr { grid-column: 2; grid-row: 1; text-align: right; }
+    .notes td.ss, .notes td.co { grid-column: 1 / -1; }
+    .notes td.go { grid-column: 1 / -1; text-align: left; }
+    .grades { padding: 12px 14px; }
     .never tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 4px 0; }
-    .never td { border: 0; }
+    .never td { border: 0; height: auto; line-height: 1.45; }
     .never td:first-child { width: auto; }
+    .never td:nth-child(2) { width: auto; }
     .never td:nth-child(3) { grid-column: 1 / -1; padding-top: 0; }
     .sample .bar small { display: none; }
-    .sample .foot3 { flex-direction: column; align-items: flex-start; }
-    .two2 { grid-template-columns: minmax(0, 1fr); }
+    .ledger .foot3, .sample .foot3 { flex-direction: column; align-items: flex-start; }
+    .acts3 { flex-wrap: wrap; white-space: normal; }
   }
 </style>
