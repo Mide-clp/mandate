@@ -165,7 +165,7 @@
     <div>
       <span class="lab">Researched</span>
       <p class="v">{n} of {total} {#if withNote.length || writing}<small>· {withNote.length === n ? `${needs.length} ${needs.length === 1 ? 'needs' : 'need'} you, ${look.length} worth a look` : `${withNote.length} ${withNote.length === 1 ? 'note' : 'notes'} ready${writing ? `, ${writing} being written` : ''}`}</small>{/if}</p>
-      {#if d.book_review?.at}<p class="s">Daily review written {ddt(d.book_review.at)}</p>{:else if d.checked_at}<p class="s">Last daily check {ddt(d.checked_at)}</p>{/if}
+      {#if d.book_review?.at}<p class="s">Daily review written {ddt(d.book_review.at)}</p>{/if}
     </div>
     {#if top2}<div><span class="lab">Largest two</span><p class="v">{pct(top2.share)}</p><p class="s">{top2.names}</p></div>{/if}
   </div>
