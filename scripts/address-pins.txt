@@ -214,6 +214,7 @@ MemberSynthEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE
 SquadsSynthDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
 # Snapshot pins begin (mandate snapshot export): coin mints, the fingerprints' signatures on Solana and runs of hex hashes in core/internal/snapshot/data. No wallet.
 65fd2d4e31c52d6639c6576b492189295b
+a2e1a8e3da7eccfbbca73a4a4dc5a8af674c77e74c
 e55368f25d17489bcb2b32113e7a68ab8d8
 ff791cfcb6bff3bf4973f357318d65627277d9deaad1f7a8d6a8e6c35cb21
 tok2222222222222222222222222222222222222222

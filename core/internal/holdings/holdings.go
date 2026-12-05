@@ -42,6 +42,7 @@ import (
 
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/notes"
+	"github.com/mide-clp/mandate/internal/snapshot"
 )
 
 // Caps: a visitor sees the largest 5 holdings; the wallet's owner, signed
@@ -84,6 +85,7 @@ type Row struct {
 	Mint     string   `json:"mint"`
 	Symbol   string   `json:"symbol"`
 	Name     string   `json:"name"`
+	Amount   *float64 `json:"amount,omitempty"` // a snapshot's sample wallet only
 	ValueUSD *float64 `json:"value_usd"`
 	Share    *float64 `json:"share"`
 	Judged   bool     `json:"judged"`
@@ -142,6 +144,9 @@ type Page struct {
 	Writing int   `json:"writing"`
 	// Since is set when the browser sent a last visit.
 	Since *Since `json:"since"`
+	// Snapshot is the snapshot's line when this is a snapshot's sample
+	// wallet: read-only, never read again.
+	Snapshot string `json:"snapshot,omitempty"`
 }
 
 // Service builds Holdings pages.
@@ -158,7 +163,10 @@ type Service struct {
 	Demo func() []string
 	// Signed is the wallet signed in on the request, or "".
 	Signed func(r *http.Request) string
-	Now    func() time.Time
+	// Snapshot is the loaded snapshot's sample wallet and its line, on a
+	// copy with no keys; nil, or a nil wallet: none.
+	Snapshot func(ctx context.Context) (*snapshot.SampleWallet, string)
+	Now      func() time.Time
 }
 
 func (s *Service) now() time.Time {
@@ -214,6 +222,12 @@ func (s *Service) Build(ctx context.Context, address string, owner bool, since *
 	case err != nil:
 		return p, err
 	}
+	return s.fill(ctx, p, address, hs, at, more, since, nil)
+}
+
+// fill builds the page's rows and headline from a holdings read. amounts,
+// when set, are each holding's amount by mint (a snapshot's sample wallet).
+func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.Holding, at *time.Time, more int, since *time.Time, amounts map[string]*float64) (Page, error) {
 	p.ReadAt = at
 	p.Count = len(hs) + more
 	shown := hs
@@ -232,7 +246,7 @@ func (s *Service) Build(ctx context.Context, address string, owner bool, since *
 	}
 	var ready, none int
 	for _, h := range shown {
-		row := Row{Rank: h.Rank, Mint: h.Mint, Symbol: h.Symbol, ValueUSD: h.ValueUSD, Judged: h.Judged, WhyNot: h.WhyNot, State: RowListed}
+		row := Row{Rank: h.Rank, Mint: h.Mint, Symbol: h.Symbol, ValueUSD: h.ValueUSD, Judged: h.Judged, WhyNot: h.WhyNot, State: RowListed, Amount: amounts[h.Mint]}
 		if h.ValueUSD != nil && total > 0 {
 			sh := *h.ValueUSD / total
 			row.Share = &sh
@@ -315,8 +329,8 @@ func (s *Service) Build(ctx context.Context, address string, owner bool, since *
 // for a visitor, that Mandate does not start notes for visitors. It is
 // empty when every judged holding shown has a note or one being written.
 func (s *Service) notesLine(ctx context.Context, p Page, address string, none int) (string, error) {
-	if none == 0 {
-		return "", nil
+	if none == 0 || p.Snapshot != "" {
+		return "", nil // a snapshot's line says it writes no notes
 	}
 	switch {
 	case p.Sample:
@@ -671,6 +685,16 @@ func (s *Service) Handler() http.Handler {
 	// The demo wallet's Holdings, opened by name so its address never
 	// reaches a browser or a URL (the page prints only its short form).
 	mux.HandleFunc("GET /api/wallets/sample", func(w http.ResponseWriter, r *http.Request) {
+		if sw, line := s.snapshotWallet(r.Context()); sw != nil {
+			p, err := s.BuildSnapshot(r.Context(), sw, line, ParseSince(r.URL.Query().Get("since"), s.now()))
+			if err != nil {
+				log.Printf("holdings: the snapshot's sample wallet: %s", clients.RedactText(err.Error()))
+				problem(w, http.StatusInternalServerError, "internal", "Mandate could not build this page just now. Try again in a minute.")
+				return
+			}
+			writeJSON(w, http.StatusOK, p)
+			return
+		}
 		a := s.SampleWallet()
 		if a == "" {
 			problem(w, http.StatusNotFound, "no_sample", "This copy of Mandate has no sample wallet. Paste a wallet address instead.")
@@ -687,6 +711,37 @@ func (s *Service) Handler() http.Handler {
 		s.serve(w, r, a, s.Signed != nil && s.Signed(r) == a)
 	})
 	return mux
+}
+
+func (s *Service) snapshotWallet(ctx context.Context) (*snapshot.SampleWallet, string) {
+	if s.Snapshot == nil {
+		return nil, ""
+	}
+	return s.Snapshot(ctx)
+}
+
+// HasSample says GET /api/wallets/sample has a wallet to show: a snapshot's
+// sample wallet, or a demo wallet.
+func (s *Service) HasSample(ctx context.Context) bool {
+	if sw, _ := s.snapshotWallet(ctx); sw != nil {
+		return true
+	}
+	return s.SampleWallet() != ""
+}
+
+// BuildSnapshot is the page of a snapshot's sample wallet: its holdings as
+// the snapshot carries them, with the snapshot's notes, labelled with its
+// line. It reads nothing from Solana or CoinGecko and stores nothing.
+func (s *Service) BuildSnapshot(ctx context.Context, sw *snapshot.SampleWallet, line string, since *time.Time) (Page, error) {
+	p := Page{Wallet: sw.Short, Judged: []Row{}, Listed: []Row{}, Sample: true, Cap: FullCap, Snapshot: line}
+	hs := make([]notes.Holding, 0, len(sw.Holdings))
+	amounts := map[string]*float64{}
+	for _, h := range sw.Holdings {
+		hs = append(hs, notes.Holding{Rank: h.Rank, Mint: h.Mint, Symbol: h.Symbol, ValueUSD: h.ValueUSD, Judged: h.Judged, WhyNot: h.WhyNot})
+		amounts[h.Mint] = h.Amount
+	}
+	at := sw.ReadAt.UTC()
+	return s.fill(ctx, p, "", hs, &at, sw.More, since, amounts)
 }
 
 // SampleWallet is the first demo wallet, or "" when none is set.

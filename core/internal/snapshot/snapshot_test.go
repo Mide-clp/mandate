@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
 	"net/http/httptest"
 	"net/url"
 	"os"
@@ -92,6 +93,7 @@ type seeded struct {
 	kept     []int64  // notes that are exported
 	left     []int64  // notes that are not
 	personal []string // values that must never be in an export
+	demoNote int64    // the demo wallet's note, exported with the sample wallet
 }
 
 // seed fills a database with made-up notes and, beside them, everything a
@@ -226,12 +228,30 @@ func seed(t *testing.T, pool *pgxpool.Pool) seeded {
 	// what a snapshot never holds: a team, its members, a wallet's holdings, a check-up, costs
 	team := id(`insert into mandate.team (name, multisig, created_by) values ('Synthetic team', $1, $2) returning id`, multisig, member)
 	exec(`insert into mandate.team_member (team_id, wallet, permissions) values ($1, $2, '{proposer}')`, team, member)
+	// the demo wallet's holdings: an earlier read, and the latest (SYNC valued at
+	// a price fact its value fact names, SOL listed, SYNA with no value fact)
 	exec(`insert into mandate.analyst_holding (wallet_hash, wallet_short, read_at, rank, mint, symbol, value_usd, value_fact_id, judged)
-		values ($1, $2, $3, 1, $4, 'SYNC', 1234.5, $5, true)`, notes.WalletHash(demo), notes.ShortAddress(demo), written, mintC, fWallet)
+		values ($1, $2, $3, 1, $4, 'SYNC', 999, $5, true)`, notes.WalletHash(demo), notes.ShortAddress(demo), written.Add(-24*time.Hour), mintC, fWallet)
+	fPriceC := fact(mintC, "price_usd", "Price", 2.5, &marketB, strings.ToLower(mintB)+".usd")
+	fHeld := id(`insert into mandate.analyst_fact (mint, name, label, value, unit, display, as_of, source, formula)
+		values ($1, 'holding_value_usd', 'SYNC value held', 1234.5, 'usd', '$1,234.50', $2, 'derived', $3) returning id`,
+		mintC, written, fmt.Sprintf("amount held x price (fact %d)", fPriceC))
+	for _, h := range []struct {
+		rank   int
+		mint   string
+		sym    string
+		v      float64
+		fact   any
+		judged bool
+		why    string
+	}{{1, mintC, "SYNC", 1234.5, fHeld, true, ""}, {2, notes.WSOL, "SOL", 300, nil, false, "SOL is listed, not judged"}, {3, mintA, "SYNA", 125, nil, true, ""}} {
+		exec(`insert into mandate.analyst_holding (wallet_hash, wallet_short, read_at, rank, mint, symbol, value_usd, value_fact_id, judged, why_not, more)
+			values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 2)`, notes.WalletHash(demo), notes.ShortAddress(demo), written, h.rank, h.mint, h.sym, h.v, h.fact, h.judged, h.why)
+	}
 	exec(`insert into mandate.checkup (id, address, kind, status, created_at, finished_at) values ('cccccccccccccccccccccccccc', $1, 'wallet', 'ready', $2, $2)`, visitor, written)
 	exec(`insert into mandate.analyst_cost (note_id, role, model, usd, at) values ($1, 'writer', 'synthetic-model', 0.01, $2)`, nA, written)
 
-	return seeded{kept: []int64{nA, nB}, left: []int64{nC, nW}, personal: []string{demo, visitor, holder, multisig, member, rpcURL,
+	return seeded{kept: []int64{nA, nB}, left: []int64{nC, nW}, demoNote: nC, personal: []string{demo, visitor, holder, multisig, member, rpcURL,
 		"rpc.synthetic.example", "synthetic-rpc-secret", cgKey, notes.WalletHash(demo), notes.ShortAddress(demo), "Synthetic team",
 		"Holding value", "last error", "an error from", "123456"}}
 }
@@ -447,12 +467,89 @@ func TestExportImport(t *testing.T) {
 	}
 }
 
+// The demo wallet as the sample wallet: its latest holdings with amounts,
+// values and notes, its short form only; never its address or wallet hash.
+// Loaded, a keyless copy reads it back; removed, it goes too.
+func TestSampleWallet(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	sd := seed(t, pool)
+	s, err := DumpWith(ctx, pool, takenOn, demo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := s.Wallet
+	if w == nil || w.Short != "WaLL…AAAA" || !w.ReadAt.Equal(written) || w.More != 2 || len(w.Holdings) != 3 {
+		t.Fatalf("sample wallet %+v", w)
+	}
+	c, sol, a := w.Holdings[0], w.Holdings[1], w.Holdings[2]
+	if c.Symbol != "SYNC" || c.Amount == nil || *c.Amount != 493.8 || *c.ValueUSD != 1234.5 || c.NoteID == nil || *c.NoteID != sd.demoNote {
+		t.Fatalf("SYNC %+v", c)
+	}
+	if sol.Judged || sol.NoteID != nil || sol.WhyNot == "" || a.NoteID == nil || *a.NoteID != sd.kept[0] || a.Amount != nil {
+		t.Fatalf("SOL %+v, SYNA %+v", sol, a)
+	}
+	found := false
+	for _, n := range ids(s.Tables.Notes, "id") {
+		found = found || n == sd.demoNote
+	}
+	if !found {
+		t.Fatal("the sample wallet's note is exported with it")
+	}
+	dir := filepath.Join(t.TempDir(), "data")
+	if _, err := Write(s, dir, Options{Secrets: []string{rpcURL, demo, cgKey}}); err != nil {
+		t.Fatal(err)
+	}
+	for name, b := range readDir(t, dir) {
+		for _, p := range []string{demo, notes.WalletHash(demo), visitor, holder, multisig, member, rpcURL, cgKey} {
+			if bytes.Contains(b, []byte(p)) {
+				t.Fatalf("%s holds something personal or secret (%.12s…)", name, p)
+			}
+		}
+	}
+	// only the short form: a full address in its place is refused
+	bad := *s
+	bw := *w
+	bw.Short = demo
+	bad.Wallet = &bw
+	if _, err := Write(&bad, filepath.Join(t.TempDir(), "data"), Options{}); err == nil {
+		t.Fatal("a sample wallet with its full address was written")
+	}
+
+	snap, err := Read(os.DirFS(dir))
+	if err != nil {
+		t.Fatal(err)
+	}
+	fresh(t, pool)
+	if got, _, err := Sample(ctx, pool); got != nil || err != nil {
+		t.Fatal("no snapshot, no sample wallet", err)
+	}
+	if ok, err := Load(ctx, pool, snap); err != nil || !ok {
+		t.Fatalf("load: %v %v", ok, err)
+	}
+	got, info, err := Sample(ctx, pool)
+	if err != nil || got == nil || got.Short != "WaLL…AAAA" || len(got.Holdings) != 3 || !info.Loaded || *got.Holdings[0].Amount != 493.8 {
+		t.Fatalf("loaded sample wallet %+v %+v %v", got, info, err)
+	}
+	var holdings int
+	_ = pool.QueryRow(ctx, `select count(*) from mandate.analyst_holding`).Scan(&holdings)
+	if holdings != 0 {
+		t.Fatal("loading stores no holdings read: the sample wallet is never refreshed")
+	}
+	if ok, err := Unload(ctx, pool); err != nil || !ok {
+		t.Fatal(err)
+	}
+	if got, _, _ := Sample(ctx, pool); got != nil {
+		t.Fatal("the sample wallet goes with the snapshot")
+	}
+}
+
 // writeCommitted rewrites ./data from the synthetic database, marked
 // synthetic, through the repo's pins and scan.
 func writeCommitted(t *testing.T, pool *pgxpool.Pool, sd seeded) {
 	fresh(t, pool)
 	seed(t, pool)
-	s, err := Dump(context.Background(), pool, takenOn)
+	s, err := DumpWith(context.Background(), pool, takenOn, demo)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -471,8 +568,11 @@ func TestEmbedded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !s.Synthetic || s.Wallet != nil || len(s.Tables.Notes) == 0 || len(s.Answers) != s.Counts.Answers {
+	if !s.Synthetic || len(s.Tables.Notes) == 0 || len(s.Answers) != s.Counts.Answers {
 		t.Fatalf("the committed snapshot: synthetic %v, %d notes", s.Synthetic, len(s.Tables.Notes))
+	}
+	if w := s.Wallet; w == nil || w.Short != "WaLL…AAAA" || len(w.Holdings) != 3 || w.Holdings[0].NoteID == nil || w.Holdings[0].Amount == nil {
+		t.Fatalf("the committed snapshot's sample wallet: %+v", s.Wallet)
 	}
 	for _, a := range s.Answers {
 		if h := hash(string(a.Body)); a.Redacted == 0 && h != a.Hash {

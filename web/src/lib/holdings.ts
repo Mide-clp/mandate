@@ -9,6 +9,8 @@ export type HoldingRow = {
   mint: string;
   symbol: string;
   name: string;
+  /** How much of the coin is held: a snapshot's sample wallet only. */
+  amount?: number | null;
   value_usd: number | null;
   share: number | null;
   judged: boolean;
@@ -42,6 +44,8 @@ export type HoldingsPage = {
   listed: HoldingRow[];
   writing: number;
   since: { last_visit: string; changes: HoldingChange[] } | null;
+  /** The snapshot's line when this is a snapshot's sample wallet (read-only, never read again). */
+  snapshot?: string;
 };
 
 const visitKey = (address: string) => `mandate.visit.${address}`;

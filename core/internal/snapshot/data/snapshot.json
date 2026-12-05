@@ -4,11 +4,11 @@
   "about": "A made-up snapshot for testing, taken 4 Dec 2026.",
   "synthetic": true,
   "counts": {
-    "notes": 2,
-    "conditions": 3,
-    "readings": 12,
+    "notes": 3,
+    "conditions": 4,
+    "readings": 13,
     "results_7_days": 1,
-    "facts": 5,
+    "facts": 6,
     "answers": 3,
     "watch_set_coins": 3
   },
@@ -106,7 +106,7 @@
         "formula": null,
         "measure": "price",
         "json_path": "data.attributes.price_usd",
-        "created_at": "2026-12-05T02:50:52.796831+00:00",
+        "created_at": "2026-12-05T10:46:12.793872+00:00",
         "text_value": null,
         "response_hash": "96b3cf423f937d4705578375fbe87f29bd36ebef4f090793bf9ac462154fe931"
       },
@@ -124,7 +124,7 @@
         "formula": null,
         "measure": "holders",
         "json_path": "data.attributes.holders.count",
-        "created_at": "2026-12-05T02:50:52.798074+00:00",
+        "created_at": "2026-12-05T10:46:12.794837+00:00",
         "text_value": null,
         "response_hash": "96b3cf423f937d4705578375fbe87f29bd36ebef4f090793bf9ac462154fe931"
       },
@@ -142,7 +142,7 @@
         "formula": null,
         "measure": "mint_authority",
         "json_path": "result.value.owner",
-        "created_at": "2026-12-05T02:50:52.79867+00:00",
+        "created_at": "2026-12-05T10:46:12.795243+00:00",
         "text_value": null,
         "response_hash": null
       },
@@ -160,9 +160,27 @@
         "formula": null,
         "measure": "price",
         "json_path": "tok2222222222222222222222222222222222222222.usd",
-        "created_at": "2026-12-05T02:50:52.799324+00:00",
+        "created_at": "2026-12-05T10:46:12.795616+00:00",
         "text_value": null,
         "response_hash": "10ff791cfcb6bff3bf4973f357318d65627277d9deaad1f7a8d6a8e6c35cb210"
+      },
+      {
+        "id": 5,
+        "mint": "Tok3333333333333333333333333333333333333333",
+        "name": "Holding value",
+        "unit": "usd",
+        "as_of": "2026-11-26T09:11:00+00:00",
+        "label": "Holding value",
+        "value": 1234.5,
+        "source": "coingecko",
+        "worked": null,
+        "display": "$1234.5",
+        "formula": null,
+        "measure": "value",
+        "json_path": "usd",
+        "created_at": "2026-12-05T10:46:12.796006+00:00",
+        "text_value": null,
+        "response_hash": null
       },
       {
         "id": 6,
@@ -178,7 +196,7 @@
         "formula": null,
         "measure": "holders",
         "json_path": "data.attributes.holders.count",
-        "created_at": "2026-12-05T02:50:52.800524+00:00",
+        "created_at": "2026-12-05T10:46:12.796368+00:00",
         "text_value": null,
         "response_hash": "96b3cf423f937d4705578375fbe87f29bd36ebef4f090793bf9ac462154fe931"
       }
@@ -273,6 +291,50 @@
         "fingerprinted_at": null,
         "fingerprint_state": "",
         "fingerprint_signature": null
+      },
+      {
+        "id": 3,
+        "call": {
+          "rule": "",
+          "said": "within",
+          "benchmark": "SOL",
+          "graded_on": "",
+          "confidence": 58,
+          "band_points": 5,
+          "horizon_days": 7,
+          "grade_sentence": "",
+          "token_price_usd": 1.25,
+          "benchmark_price_usd": null,
+          "token_price_fact_id": null,
+          "benchmark_price_fact_id": null
+        },
+        "mint": "Tok3333333333333333333333333333333333333333",
+        "name": "Synthetic SYNC",
+        "text": "A made-up note.",
+        "model": "synthetic-model",
+        "sha256": "ce5d50a2e1a8e3da7eccfbbca73a4a4dc5a8af674c77e74c00beb960542057ad",
+        "status": "ready",
+        "symbol": "SYNC",
+        "coin_id": "synthetic-sync",
+        "verdict": "hold",
+        "case_for": "Made-up case for.",
+        "fact_ids": [
+          5
+        ],
+        "canonical": "{\"mint\":\"Tok3333333333333333333333333333333333333333\",\"said\":\"within\"}",
+        "created_at": "2026-11-26T09:14:00+00:00",
+        "written_at": "2026-11-26T09:14:00+00:00",
+        "case_against": "Made-up case against.",
+        "number_check": {
+          "ok": true,
+          "checked": 2,
+          "unsourced": []
+        },
+        "fingerprint_memo": null,
+        "fingerprint_slot": 334455,
+        "fingerprinted_at": null,
+        "fingerprint_state": "",
+        "fingerprint_signature": null
       }
     ],
     "analyst_condition": [
@@ -320,6 +382,21 @@
         "sentence": "The price stays above $0.25.",
         "limit_text": null,
         "limit_value": 0.25
+      },
+      {
+        "n": 1,
+        "id": 4,
+        "op": "gt",
+        "why": "Made up.",
+        "unit": "",
+        "measure": "value",
+        "note_id": 3,
+        "fact_ids": [
+          5
+        ],
+        "sentence": "Made up.",
+        "limit_text": null,
+        "limit_value": 1
       }
     ],
     "analyst_reading": [
@@ -352,6 +429,16 @@
         "read_at": "2026-11-26T09:13:00+00:00",
         "text_value": null,
         "condition_id": 3
+      },
+      {
+        "id": 4,
+        "why": "",
+        "state": "holds",
+        "value": 1234.5,
+        "fact_id": 5,
+        "read_at": "2026-11-26T09:12:00+00:00",
+        "text_value": null,
+        "condition_id": 4
       },
       {
         "id": 5,
@@ -506,5 +593,40 @@
       "bytes": 184,
       "recorded": false
     }
-  ]
+  ],
+  "sample_wallet": {
+    "short": "WaLL…AAAA",
+    "read_at": "2026-11-26T09:12:00Z",
+    "more": 2,
+    "holdings": [
+      {
+        "rank": 1,
+        "mint": "Tok3333333333333333333333333333333333333333",
+        "symbol": "SYNC",
+        "amount": 493.8,
+        "value_usd": 1234.5,
+        "judged": true,
+        "note_id": 3
+      },
+      {
+        "rank": 2,
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "amount": null,
+        "value_usd": 300,
+        "judged": false,
+        "why_not": "SOL is listed, not judged",
+        "note_id": null
+      },
+      {
+        "rank": 3,
+        "mint": "Tok1111111111111111111111111111111111111111",
+        "symbol": "SYNA",
+        "amount": null,
+        "value_usd": 125,
+        "judged": true,
+        "note_id": 1
+      }
+    ]
+  }
 }

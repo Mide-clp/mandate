@@ -5,7 +5,10 @@
      Close to its limit, Broken, Could not check), with the tally in words. SOL and stablecoins are listed, not judged.
      A visitor sees the largest 5; signed in with the wallet, the largest 12. States: first visit (no since), writing,
      no notes yet, nothing (only SOL and stablecoins), many (capped at 5), empty, sample only, limit. A holding whose
-     condition broke links to the prepared sale (M7, S21) over that condition. The sentences at the top are the core's. -->
+     condition broke links to the prepared sale (M7, S21) over that condition. The sentences at the top are the core's.
+     On a copy with no keys, the sample wallet may be the snapshot's (p.snapshot, its line): the demo wallet's holdings as
+     the snapshot carries them, each with its amount, labelled with the snapshot's line, read-only and never read again,
+     so it offers no prepared sale. -->
 <script lang="ts">
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -14,7 +17,8 @@
   import Screen from '$lib/shell/Screen.svelte';
   import Icon from '$lib/ui/Icon.svelte';
   import Help from '$lib/ui/Help.svelte';
-  import { usd, day, hhmm } from '$lib/format';
+  import Banner from '$lib/ui/Banner.svelte';
+  import { usd, day, hhmm, tokens } from '$lib/format';
   import { keep, looksLikeAddress } from '$lib/checkup';
   import { ApiError } from '$lib/api';
   import { STATE } from '$lib/coin';
@@ -62,6 +66,8 @@
   const at = (iso: string | null) => (iso ? `${day(iso)}, ${hhmm(iso)} UTC` : '');
   const visitAt = (iso: string) => `${day(iso).replace(/ \d{4}$/, '')}, ${hhmm(iso)} UTC`;
   const share = (v: number | null) => (v == null ? '' : `${(v * 100).toFixed(1)}% of the wallet`);
+  // a snapshot's sample wallet carries each holding's amount: "493.8 SYNC, 12.3% of the wallet"
+  const held = (r: HoldingRow) => [r.amount != null ? `${tokens(r.amount)} ${r.symbol}` : '', share(r.share)].filter(Boolean).join(', ');
   const sorted = (r: HoldingRow) => (r.note?.conditions ?? []).slice().sort((a, b) => (RANK[a.state] ?? 2) - (RANK[b.state] ?? 2));
   const firstBroken = $derived(p?.judged.find((r) => r.worst === 'broken') ?? null);
   const bad = $derived(p?.state === 'sample_only' || p?.state === 'limit');
@@ -87,6 +93,8 @@
   {/if}
 {/snippet}
 
+{#snippet snapline()}<Banner kind="demo" icon="eye">{p?.snapshot}</Banner>{/snippet}
+
 {#snippet mark(state: string)}
   {@const w = STATE[state] ?? STATE.unknown}
   <i class={state in STATE ? state : 'unknown'} title={w[0]}><Icon name={w[1]} /></i>
@@ -96,7 +104,7 @@
   <Screen title="Holdings" sample={false} pin={!!firstBroken}
     verdict={err ? err.line : p ? p.sentence : `Opening the wallet ${shortAddr}.`}
     sub={err ? err.sub : p ? p.sub : ''}
-    acts={p || err ? actions : undefined}>
+    acts={p || err ? actions : undefined} notices={p?.snapshot ? snapline : undefined}>
     {#if loading}
       <section class="sheet" aria-busy="true"><div class="sk"><span class="skel" style="width:40%;height:20px"></span><span class="skel" style="width:70%;height:14px"></span><span class="skel" style="height:40px"></span></div></section>
     {:else if p && !bad}
@@ -143,7 +151,7 @@
               {@const conds = sorted(r)}
               <tr class="pick {r.worst}" tabindex="0" onclick={(e) => { if (!(e.target as HTMLElement).closest('a')) open(r); }} onkeydown={(e) => { if (e.key === 'Enter') open(r); }}>
                 <td class="cn"><b>{r.symbol}</b><span>{r.name}</span></td>
-                <td class="v"><b>{usd(r.value_usd)}</b><small>{share(r.share)}</small></td>
+                <td class="v"><b>{usd(r.value_usd)}</b><small>{held(r)}</small></td>
                 {#if r.note}
                   <td class="sd">{r.note.call?.said_words ?? ''}{#if r.note.call}<small>How sure: {r.note.call.confidence} of 100</small>{/if}{#if r.note.written_at}<small>Written {day(r.note.written_at).replace(/ \d{4}$/, '')}</small>{/if}</td>
                   <td class="mk"><span class="marks" role="img" aria-label="Conditions: {r.tally}">{#each conds as c (c.n)}{@render mark(c.state)}{/each}</span><small>{r.tally}</small></td>
@@ -153,13 +161,13 @@
                   <td class="mk"></td>
                   <td class="st"></td>
                 {/if}
-                <td class="go">{#if r.worst === 'broken' && r.broken_condition_id}<a class="link" href={saleHref(r)}>See the prepared sale <Icon name="right" /></a>{:else}<a class="link" href={coinHref(r)}>See {r.symbol} <Icon name="right" /></a>{/if}</td>
+                <td class="go">{#if r.worst === 'broken' && r.broken_condition_id && !p.snapshot}<a class="link" href={saleHref(r)}>See the prepared sale <Icon name="right" /></a>{:else}<a class="link" href={coinHref(r)}>See {r.symbol} <Icon name="right" /></a>{/if}</td>
               </tr>
             {/each}
             {#if p.listed.length}
               <tr class="sep"><td colspan="6">Listed, not judged <Help label="Listed, not judged" /></td></tr>
               {#each p.listed as r (r.mint)}
-                <tr class="nj"><td class="cn"><b>{r.symbol}</b><span>{r.name}</span></td><td class="v"><b>{usd(r.value_usd)}</b><small>{share(r.share)}</small></td><td class="sd"></td><td class="mk"></td><td class="st" colspan="2">{r.why_not}</td></tr>
+                <tr class="nj"><td class="cn"><b>{r.symbol}</b><span>{r.name}</span></td><td class="v"><b>{usd(r.value_usd)}</b><small>{held(r)}</small></td><td class="sd"></td><td class="mk"></td><td class="st" colspan="2">{r.why_not}</td></tr>
               {/each}
             {/if}
           </tbody></table>

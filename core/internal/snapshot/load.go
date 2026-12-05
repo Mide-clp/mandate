@@ -166,11 +166,50 @@ func Load(ctx context.Context, pool *pgxpool.Pool, s *Snapshot) (bool, error) {
 			}
 		}
 	}
-	if _, err := tx.Exec(ctx, `insert into mandate.snapshot (taken_on, about, format, notes) values ($1, $2, $3, $4)`,
-		takenOn, s.About, s.Format, len(s.Tables.Notes)); err != nil {
+	var wallet []byte
+	if s.Wallet != nil {
+		if err := s.Wallet.check(); err != nil {
+			return false, err
+		}
+		if wallet, err = json.Marshal(s.Wallet); err != nil {
+			return false, err
+		}
+	}
+	if _, err := tx.Exec(ctx, `insert into mandate.snapshot (taken_on, about, format, notes, sample_wallet) values ($1, $2, $3, $4, $5::jsonb)`,
+		takenOn, s.About, s.Format, len(s.Tables.Notes), nullJSON(wallet)); err != nil {
 		return false, err
 	}
 	return true, tx.Commit(ctx)
+}
+
+func nullJSON(b []byte) any {
+	if b == nil {
+		return nil
+	}
+	return string(b)
+}
+
+// Sample is the loaded snapshot's sample wallet and the snapshot, or nil
+// when no snapshot is loaded or it has none.
+func Sample(ctx context.Context, pool *pgxpool.Pool) (*SampleWallet, Info, error) {
+	var i Info
+	var raw []byte
+	err := pool.QueryRow(ctx, `select taken_on, about, sample_wallet::text from mandate.snapshot`).Scan(&i.TakenOn, &i.About, &raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, Info{}, nil
+	}
+	if err != nil {
+		return nil, Info{}, err
+	}
+	i.Loaded, i.TakenOn = true, i.TakenOn.UTC()
+	if raw == nil {
+		return nil, i, nil
+	}
+	var w SampleWallet
+	if err := json.Unmarshal(raw, &w); err != nil {
+		return nil, i, err
+	}
+	return &w, i, nil
 }
 
 // Unload removes a loaded snapshot: its notes (with their conditions,

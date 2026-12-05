@@ -34,6 +34,9 @@ import (
 //	                  on: also load a made-up one (the committed test data);
 //	                  off: never load one
 //
+// A snapshot carries the demo wallet (MANDATE_DEMO_WALLET_FILE, the first)
+// as the sample wallet: its latest Holdings read, short form only.
+//
 // The real export, run in the repository against the running copy:
 //
 //	make snapshot
@@ -84,7 +87,12 @@ func snapshotCommand(ctx context.Context, args []string, in io.Reader, out io.Wr
 			return nil, err
 		}
 		defer pool.Close()
-		return snapshot.Dump(ctx, pool, takenOn)
+		// the demo wallet as the sample wallet: its holdings and short form, never its address
+		demo := ""
+		if ws := strings.Fields(strings.ReplaceAll(keys.Value(keys.DemoWallet), ",", " ")); len(ws) > 0 {
+			demo = ws[0]
+		}
+		return snapshot.DumpWith(ctx, pool, takenOn, demo)
 	}
 	switch args[0] {
 	case "show":
@@ -155,9 +163,13 @@ func snapshotCommand(ctx context.Context, args []string, in io.Reader, out io.Wr
 		if err != nil {
 			return fail(err)
 		}
-		fmt.Fprintf(out, "%s %d notes, %d conditions, %d readings, %d 7-day results, %d facts, %d answers (%d addresses in them replaced), %d coins in the watch set. %d files, %d bytes in %s; %d pins in scripts/address-pins.txt.\n",
+		sample := "No sample wallet."
+		if s.Wallet != nil {
+			sample = fmt.Sprintf("The sample wallet %s: %d holdings read %s.", s.Wallet.Short, len(s.Wallet.Holdings), s.Wallet.ReadAt.Format("2 Jan 15:04 UTC"))
+		}
+		fmt.Fprintf(out, "%s %d notes, %d conditions, %d readings, %d 7-day results, %d facts, %d answers (%d addresses in them replaced), %d coins in the watch set. %s %d files, %d bytes in %s; %d pins in scripts/address-pins.txt.\n",
 			s.About, s.Counts.Notes, s.Counts.Conditions, s.Counts.Readings, s.Counts.Results, s.Counts.Facts, s.Counts.Answers, rep.Redacted,
-			s.Counts.Coins, rep.Files, rep.Bytes, dir, rep.Pinned)
+			s.Counts.Coins, sample, rep.Files, rep.Bytes, dir, rep.Pinned)
 		return 0
 	}
 	fmt.Fprintln(out, snapshotUsage)
@@ -241,8 +253,8 @@ func startSnapshot(ctx context.Context, pool *pgxpool.Pool, full bool) {
 	if s.Synthetic && setting != "on" {
 		return // the committed test data is shown only when asked
 	}
-	if i, err := snapshot.State(ctx, pool); err == nil && i.Loaded && (i.TakenOn.Format("2006-01-02") != s.TakenOn || i.About != s.About) {
-		// an older snapshot: the one in this binary replaces it
+	if w, i, err := snapshot.Sample(ctx, pool); err == nil && i.Loaded && (i.TakenOn.Format("2006-01-02") != s.TakenOn || i.About != s.About || (w == nil) != (s.Wallet == nil)) {
+		// an older snapshot (or one loaded before it carried a sample wallet): the one in this binary replaces it
 		if _, err := snapshot.Unload(ctx, pool); err != nil {
 			log.Printf("%s: snapshot: could not replace the one loaded: %v", app.Name, err)
 			return

@@ -83,8 +83,8 @@ func (e *ErrScan) Error() string {
 // replacing every address in an answer that is not allowed by redacted-N.
 // It changes s (answer bodies, sizes and redaction counts).
 func Render(s *Snapshot, pinned map[string]bool) (map[string][]byte, int, error) {
-	if s.Wallet != nil {
-		return nil, 0, errors.New("format 1 has no sample wallet")
+	if err := s.Wallet.check(); err != nil {
+		return nil, 0, err
 	}
 	allowed := s.allowed()
 	keep := func(a string) bool { return pinned[a] || allowed[a] || hexRe.MatchString(a) }
@@ -152,7 +152,35 @@ func (s *Snapshot) allowed() map[string]bool {
 	for k := range strs(s.Tables.Notes, "fingerprint_signature") {
 		out[k] = true
 	}
+	if s.Wallet != nil {
+		for _, h := range s.Wallet.Holdings {
+			out[h.Mint], out[strings.ToLower(h.Mint)] = true, true
+		}
+	}
 	return out
+}
+
+// shortForm is a wallet's short form (notes.ShortAddress): 4 letters, an
+// ellipsis and 4 letters.
+var shortForm = regexp.MustCompile(`^[1-9A-HJ-NP-Za-km-z]{4}…[1-9A-HJ-NP-Za-km-z]{4}$`)
+
+// check refuses a sample wallet that could hold more than its short form.
+func (w *SampleWallet) check() error {
+	if w == nil {
+		return nil
+	}
+	if !shortForm.MatchString(w.Short) {
+		return errors.New("the sample wallet carries only its short form, like 7Dxp…hTZK")
+	}
+	if w.ReadAt.IsZero() {
+		return errors.New("the sample wallet has no read time")
+	}
+	for _, h := range w.Holdings {
+		if !addrRe.MatchString(h.Mint) || h.Symbol == "" {
+			return fmt.Errorf("the sample wallet's holding %d has no coin", h.Rank)
+		}
+	}
+	return nil
 }
 
 // Scan applies the repo's scan to files: the problems, and the
