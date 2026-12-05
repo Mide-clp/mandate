@@ -1,0 +1,239 @@
+<!-- Your coins: the holdings of one wallet, signed in or entered. Read from Solana, never typed. Holdings are
+     filtered in code before any research; one line says how many are not researched and why. -->
+<script lang="ts">
+  import { app } from '$lib/state/app.svelte';
+  import { view } from '$lib/state/view.svelte';
+  import { ApiError } from '$lib/api';
+  import { short, usd, pct } from '$lib/format';
+  import { ddt } from '$lib/desk';
+  import { getHoldings, lastVisit, rememberVisit, type HoldingsPage, type HoldingRow } from '$lib/holdings';
+  import Icon from './Icon.svelte';
+  import Mark from './Mark.svelte';
+  import Foot from './Foot.svelte';
+  import type { St } from './icons';
+
+  let { address, mine = false }: { address: string; mine?: boolean } = $props();
+  let d = $state<HoldingsPage | null>(null);
+  let err = $state('');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  function load(a: string, first: boolean) {
+    getHoldings(a, first ? lastVisit(a) : null).then(
+      (r) => {
+        if (a !== address) return;
+        d = r;
+        err = '';
+        if (r.state !== 'unavailable') {
+          if (first) rememberVisit(a);
+          if (!mine) view.enter(a);
+        }
+        if (r.writing > 0 || r.state === 'writing') timer = setTimeout(() => load(a, false), 8000);
+      },
+      (e) => {
+        if (a !== address) return;
+        err = e instanceof ApiError && e.sentence ? e.sentence : 'Try again in a minute.';
+      }
+    );
+  }
+  $effect(() => {
+    const a = address;
+    d = null;
+    err = '';
+    load(a, true);
+    return () => clearTimeout(timer);
+  });
+
+  type Status = { st: St | 'wait'; word: string; icon?: 'clock' | 'pen'; line: string; needs: boolean; look: boolean };
+  const REVIEW: Record<string, [St, string]> = { steady: ['holds', 'Steady'], look: ['out', 'Worth a look'], needs_you: ['broken', 'Needs you'] };
+  function status(r: HoldingRow, x: HoldingsPage): Status {
+    const ns = r.note_state ?? r.state;
+    if (r.state !== 'ready' || !r.note) {
+      const lim = x.state === 'limit';
+      if (ns === 'writing') return { st: 'wait', word: 'Writing the note', icon: 'pen', line: 'About a minute. The facts are ready now.', needs: false, look: false };
+      if (ns === 'queued') return { st: 'wait', word: 'Next', icon: 'clock', line: 'The facts are ready now. The note follows.', needs: false, look: false };
+      return { st: 'wait', word: 'Facts ready', icon: 'clock', line: lim ? 'No new notes until 00:00 UTC. The facts are ready now.' : 'The facts are ready now.', needs: false, look: false };
+    }
+    if (r.review && REVIEW[r.review.status]) {
+      const [st, word] = REVIEW[r.review.status];
+      return { st, word, line: r.review.line, needs: st === 'broken', look: st === 'out' };
+    }
+    // until the daily review is written, the status follows the note's conditions
+    if (r.worst === 'broken') return { st: 'broken', word: 'Needs you', line: r.tally, needs: true, look: false };
+    if (r.worst === 'out') return { st: 'out', word: 'Worth a look', line: r.tally, needs: false, look: true };
+    if (r.worst === 'unknown') return { st: 'unknown', word: 'Could not check', line: r.tally, needs: false, look: false };
+    return { st: 'holds', word: 'Steady', line: r.tally, needs: false, look: false };
+  }
+
+  const P = $derived(mine ? 'Your wallet' : 'This wallet');
+  const rows = $derived.by(() => {
+    if (!d) return [];
+    const x = d;
+    const all = x.judged.map((r) => ({ r, s: status(r, x) }));
+    const ord = (s: Status) => (s.needs ? 0 : s.look ? 1 : 2);
+    return all.sort((a, b) => ord(a.s) - ord(b.s) || (b.r.value_usd ?? 0) - (a.r.value_usd ?? 0));
+  });
+  const n = $derived(rows.length);
+  const withNote = $derived(rows.filter((x) => x.s.st !== 'wait'));
+  const needs = $derived(rows.filter((x) => x.s.needs));
+  const look = $derived(rows.filter((x) => x.s.look));
+  const writing = $derived(rows.filter((x) => x.s.word === 'Writing the note').length);
+  const total = $derived(d?.counts?.total ?? d?.total_of ?? 0);
+  const whole = (v: number) => '$' + v.toLocaleString('en-US');
+  const coins = (k: number) => (k === 1 ? '1 coin' : `${k} coins`);
+  const name = (r: { symbol: string; mint: string }) => r.symbol || short(r.mint);
+
+  const head = $derived.by(() => {
+    if (!d) return '';
+    if (!withNote.length) {
+      const w = n === 1 ? `${P} holds 1 coin worth researching.` : `${P} holds ${n} coins worth researching.`;
+      return `${w} ${writing ? (n === 1 ? 'Mandate is writing its note.' : 'Mandate is writing their notes.') : n === 1 ? 'Mandate has no note on it yet.' : 'Mandate has no note on them yet.'}`;
+    }
+    if (withNote.length < n) return `${P} holds ${coins(n)} worth researching. ${withNote.length === 1 ? 'One note is ready.' : `${withNote.length} notes are ready.`}`;
+    if (needs.length) {
+      const other = n - needs.length;
+      const lead = needs.length === 1 ? `${name(needs[0].r)} needs you.` : `${needs.length} coins need you.`;
+      return other ? `${lead} The other ${other === 1 ? 'coin is' : `${other} coins are`} steady or worth a look.` : lead;
+    }
+    if (look.length) return look.length === 1 ? `${name(look[0].r)} is worth a look. Nothing needs you.` : `${look.length} coins are worth a look. Nothing needs you.`;
+    return n === 1 ? 'The one researched coin is steady.' : `All ${n} researched coins are steady.`;
+  });
+  const sub = $derived.by(() => {
+    if (!d || withNote.length === n) return '';
+    if (d.state === 'limit') return 'No new notes until 00:00 UTC. The facts on every coin are ready now.';
+    if (writing) return 'A note takes about a minute a coin, largest holding first. The facts on each coin are ready now.';
+    return mine ? 'The facts on each coin are ready now. The notes follow.' : 'The facts on each coin are ready now. Sign in with this wallet to have a note written on each.';
+  });
+  const top2 = $derived.by(() => {
+    if (!d) return null;
+    const all = [...d.judged, ...d.listed].filter((r) => r.share != null).sort((a, b) => (b.share ?? 0) - (a.share ?? 0));
+    if (all.length < 2) return null;
+    return { share: (all[0].share ?? 0) + (all[1].share ?? 0), names: `${name(all[0])} and ${name(all[1])} together` };
+  });
+  const skip = $derived.by(() => {
+    const s = d?.skipped ?? '';
+    const i = s.indexOf('. ');
+    return i < 0 ? [s, ''] : [s.slice(0, i + 1), s.slice(i + 1)];
+  });
+  const eyebrowAt = $derived(d?.read_at ? ` · read from Solana ${ddt(d.read_at)}` : '');
+</script>
+
+<svelte:head><title>{mine ? 'Your coins' : `Wallet ${short(address)}`} · Mandate</title></svelte:head>
+
+{#snippet eyebrow()}<p class="eyebrow">{mine ? 'Your wallet' : 'Wallet'} · <span class="mono">{short(address)}</span>{eyebrowAt}</p>{/snippet}
+{#snippet other()}<p class="act"><a class="btn" href="/" onclick={() => !mine && view.enter(null)}>Enter another address</a></p>{/snippet}
+{#snippet skipped(x: HoldingsPage)}
+  {#if x.skipped}
+    <section class="skip1" aria-label="What Mandate does not research here">
+      <p><b>{skip[0]}</b>{skip[1]}</p>
+      {#if x.left_out?.length}
+        <details>
+          <summary>See the {x.left_out.length} left out</summary>
+          <table class="tbl stack">
+            <thead><tr><th>Coin</th><th class="num">{mine ? 'You hold' : 'It holds'}</th><th>Why it is left out</th><th></th></tr></thead>
+            <tbody>
+              {#each x.left_out as o (o.mint)}
+                <tr>
+                  <td>{#if o.symbol}<b>{o.symbol}</b>{#if o.name}{' '}<span class="faint">{o.name}</span>{/if}{:else}<span class="mono">{short(o.mint)}</span>{/if}</td>
+                  <td class="num">{o.value_usd != null ? usd(o.value_usd) : 'No price'}</td>
+                  <td>{o.detail}</td>
+                  <td class="num">{#if o.anyway}<a href="/coin/{encodeURIComponent(o.mint)}">Research {o.symbol || 'it'} anyway</a>{/if}</td>
+                </tr>
+              {/each}
+            </tbody>
+          </table>
+          {#if x.rules}<p class="rules">A coin is researched when the wallet holds at least {whole(x.rules.min_value)} of it, it had at least {x.rules.min_trades_24h} trades in the last 24 hours and at least {whole(x.rules.min_pool_usd)} in its pools on CoinGecko, and it is still listed. Stablecoins and wrapped SOL are shown and not researched. Code applies these rules, the same way for every wallet.</p>{/if}
+        </details>
+      {/if}
+    </section>
+  {/if}
+{/snippet}
+
+{#if err || d?.state === 'unavailable'}
+  <header class="ph">{@render eyebrow()}<h1 class="h1">Mandate could not read this wallet just now.</h1><p class="lede">{err || 'Solana did not give its coins. Try again in a minute.'}</p>{@render other()}</header><Foot />
+{:else if !d}
+  <p class="wait">Reading the wallet from Solana…</p>
+{:else if d.state === 'empty'}
+  <header class="ph">{@render eyebrow()}<h1 class="h1">Mandate found no coins in this wallet.</h1><p class="lede">The address is a real wallet on Solana, and it holds no tokens right now.</p>{@render other()}</header><Foot />
+{:else if !n}
+  <header class="ph">{@render eyebrow()}<h1 class="h1">Nothing in this wallet meets Mandate's rules for research.</h1><p class="lede">Mandate leaves out dead coins, dust and worthless tokens before it researches anything. You can still enter one coin by its address or name.</p>{@render other()}</header>
+  {@render skipped(d)}
+  <Foot />
+{:else}
+  <header class="ph">{@render eyebrow()}<h1 class="h1">{head}</h1>{#if sub}<p class="lede">{sub}</p>{/if}</header>
+  <div class="kpis" style="--n:{top2 ? 3 : 2}">
+    <div><span class="lab">In this wallet</span><p class="v">{d.total_usd != null ? usd(d.total_usd) : 'No price'}</p><p class="s">{coins(total)}, priced by CoinGecko</p></div>
+    <div>
+      <span class="lab">Researched</span>
+      <p class="v">{n} of {total} {#if withNote.length || writing}<small>· {withNote.length === n ? `${needs.length} ${needs.length === 1 ? 'needs' : 'need'} you, ${look.length} worth a look` : `${withNote.length} ${withNote.length === 1 ? 'note' : 'notes'} ready${writing ? `, ${writing} being written` : ''}`}</small>{/if}</p>
+      {#if d.book_review?.at}<p class="s">Daily review written {ddt(d.book_review.at)}</p>{:else if d.checked_at}<p class="s">Last daily check {ddt(d.checked_at)}</p>{/if}
+    </div>
+    {#if top2}<div><span class="lab">Largest two</span><p class="v">{pct(top2.share)}</p><p class="s">{top2.names}</p></div>{/if}
+  </div>
+  {@render skipped(d)}
+  {#if d.book_review?.text}
+    <section class="sec tight">
+      <header><h2 class="h2">The whole wallet, read once a day</h2><span class="by">{ddt(d.book_review.at)}</span></header>
+      <p class="prose">{d.book_review.text}</p>
+      <p class="note">Written by AI from the notes below and how much of the wallet each coin is. It names what to look at first. It never says buy or sell.</p>
+    </section>
+  {/if}
+  <section class="sec">
+    <header><h2 class="h2">Holdings</h2><span class="by">{withNote.length ? 'What needs you comes first, then the largest' : 'Largest first'}</span></header>
+    <div class="rows hold">
+      {#each rows as { r, s } (r.rank)}
+        <a href="/coin/{encodeURIComponent(r.mint)}" class:needs={s.needs}>
+          <span class="sy"><b>{name(r)}</b>{#if r.name}<span>{r.name}</span>{/if}</span>
+          <span class="val"><b>{r.value_usd != null ? usd(r.value_usd) : 'No price'}</b> {#if r.share != null}<small>{pct(r.share)}</small><span class="sharebar"><i style="width:{Math.min(100, r.share * 100)}%"></i></span>{/if}</span>
+          <span>{#if s.st === 'wait'}<span class="mk unknown"><Icon name={s.icon ?? 'clock'} />{s.word}</span>{:else}<Mark st={s.st} word={s.word} />{/if}{#if r.note?.call}<small class="faint call">{r.note.call.said_words}</small>{/if}</span>
+          <span class="rv" class:plain={s.st === 'wait'}>{s.line}</span>
+          <span class="go faint">Open {name(r)}</span>
+        </a>
+      {/each}
+      {#each d.listed as r (r.rank)}
+        <div>
+          <span class="sy"><b>{name(r)}</b>{#if r.name}<span>{r.name}</span>{/if}</span>
+          <span class="val"><b>{r.value_usd != null ? usd(r.value_usd) : 'No price'}</b> {#if r.share != null}<small>{pct(r.share)}</small><span class="sharebar"><i style="width:{Math.min(100, r.share * 100)}%"></i></span>{/if}</span>
+          <span class="faint">Not researched</span><span class="rv">{r.why_not}</span><span></span>
+        </div>
+      {/each}
+    </div>
+    <p class="note">Mandate reads this wallet from Solana once a day and when this page is opened. It only writes down and checks. It never trades.</p>
+  </section>
+  {#if !mine && !app.signedIn}
+    <div class="keepit"><span>Sign in with this wallet and it opens here each time, with what changed since your last visit.</span><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></div>
+  {/if}
+  <Foot />
+{/if}
+
+<style>
+  .act { margin-top: 20px; }
+  .sec.tight { margin-top: 28px; }
+  .prose { padding: 18px 0 4px; }
+  .hold > a, .hold > div { grid-template-columns: 150px 150px 170px minmax(0, 1fr) auto; align-items: start; }
+  .hold > div { display: grid; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--rule); color: var(--ink-2); }
+  .hold .sy b { font-weight: 700; display: block; overflow-wrap: anywhere; }
+  .hold .sy span { color: var(--ink-3); font-size: 13px; }
+  .hold .val b { font-weight: 600; }
+  .hold .val small { color: var(--ink-3); font-size: 13px; }
+  .hold .call { display: block; font-size: 13px; margin-top: 3px; }
+  .hold .rv { font: 400 16px/1.5 var(--serif); }
+  .hold > div .rv, .hold .rv.plain { font: 400 14.5px/1.5 var(--sans); color: var(--ink-2); }
+  .hold a.needs { background: var(--red-wash); box-shadow: -12px 0 0 var(--red-wash), 12px 0 0 var(--red-wash); }
+  /* the skipped line: one sentence, then the list behind it */
+  .skip1 { padding: 16px 0; border-bottom: 1px solid var(--rule); }
+  .skip1 > p { font-size: 15.5px; max-width: 96ch; }
+  .skip1 > p b { font-weight: 600; }
+  .skip1 details { margin-top: 8px; }
+  .skip1 summary { cursor: pointer; color: var(--green); font-weight: 600; font-size: 14.5px; width: max-content; }
+  .skip1 .tbl { margin-top: 10px; }
+  .skip1 .tbl td.num:nth-child(2), .skip1 .tbl th.num { padding-right: 40px; }
+  .skip1 .rules { margin: 14px 0 0; font-size: 14px; color: var(--ink-2); max-width: 86ch; }
+  .keepit { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 20px; padding: 14px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .keepit span { flex: 1 1 320px; color: var(--ink-2); font-size: 15px; }
+  @media (max-width: 860px) {
+    .hold > a, .hold > div { grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+    .hold .rv, .hold .go { grid-column: 1 / -1; }
+    .hold a.needs { box-shadow: -20px 0 0 var(--red-wash), 20px 0 0 var(--red-wash); }
+    .skip1 .tbl td.num:nth-child(2) { padding-right: 0; }
+  }
+</style>

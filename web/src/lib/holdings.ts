@@ -13,6 +13,11 @@ export type HoldingRow = {
   share: number | null;
   judged: boolean;
   why_not?: string;
+  reason?: 'stablecoin' | 'wrapped_sol' | string;
+  /** The daily review of this holding, once there is one. */
+  review?: { status: 'steady' | 'look' | 'needs_you' | string; line: string } | null;
+  /** Until its note exists: ready, writing, queued or waiting. */
+  note_state?: 'ready' | 'writing' | 'queued' | 'waiting' | string;
   /** ready, writing, none (no note yet) or listed (SOL and stablecoins). */
   state: 'ready' | 'writing' | 'none' | 'listed';
   /** The note's worst condition state: broken, out (outside its limit), unknown or holds; empty with no note. */
@@ -41,7 +46,15 @@ export type HoldingsPage = {
   listed: HoldingRow[];
   writing: number;
   since: { last_visit: string; changes: HoldingChange[] } | null;
+  /** One sentence, built in code, on how many coins are not researched and why. */
+  skipped?: string;
+  left_out?: LeftOut[];
+  rules?: { min_value: number; min_trades_24h: number; min_pool_usd: number; max_coins: number };
+  counts?: { total: number; researched: number; stablecoin: number; wrapped_sol: number; delisted: number; market: number; value: number; cap: number };
+  /** The whole wallet, read once a day. */
+  book_review?: { text: string; at: string } | null;
 };
+export type LeftOut = { mint: string; symbol: string; name?: string; value_usd: number | null; rule: 'value' | 'market' | 'delisted' | 'cap' | string; detail: string; anyway: boolean; trades_24h?: number; pool_usd?: number };
 
 const visitKey = (address: string) => `mandate.visit.${address}`;
 

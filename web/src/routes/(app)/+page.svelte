@@ -1,7 +1,7 @@
-<!-- The front door, shown until a wallet is known. Two ways in and nothing else to choose from: sign in with a
+<!-- The first place. Signed in, it is your wallet's coins. Otherwise the front door, shown until a wallet is known. Two ways in and nothing else to choose from: sign in with a
      wallet, or enter an address or a name. Mandate never lists or suggests coins of its own. -->
 <script lang="ts">
-  import { goto } from '$app/navigation';
+  import WalletPage from '$lib/kit/WalletPage.svelte';
   import { app } from '$lib/state/app.svelte';
   import { getRecord, type RecordOut } from '$lib/record';
   import { dd, ddy } from '$lib/desk';
@@ -15,16 +15,14 @@
   let hour = $state('');
   getGuide().then((g) => (hour = hourUTC(g.daily_check_hour)), () => {});
   getRecord().then((r) => (rec = r), () => (rec = null));
-  // a signed-in visitor lands on their coins
-  $effect(() => {
-    if (app.wallet) goto(`/wallet/${encodeURIComponent(app.wallet)}`, { replaceState: true });
-  });
   const C = $derived(rec?.counts);
   const pc = (x: number | null | undefined) => (x == null ? '' : Math.round(x * 100) + '%');
 </script>
 
-<svelte:head><title>Research on the Solana coins you hold · Mandate</title></svelte:head>
-{#if !app.wallet}
+<svelte:head>{#if !app.wallet}<title>Research on the Solana coins you hold · Mandate</title>{/if}</svelte:head>
+{#if app.wallet}
+  <WalletPage address={app.wallet} mine />
+{:else}
   <section class="hero">
     <p class="eyebrow">Research on the Solana coins you hold</p>
     <h1 class="h1">Bring your coins. Mandate writes down what would prove it wrong, then keeps checking.</h1>
