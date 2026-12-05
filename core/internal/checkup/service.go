@@ -858,11 +858,10 @@ func (b *builder) money() error {
 				}
 				mo.Say = fmt.Sprintf("CoinGecko has no price for %s, so %s left out of the shares. ", unpricedWords, pron) + suggest
 			}
-			if mo.Exit != nil && mo.Exit.PriceMove != nil {
-				mo.Say += fmt.Sprintf(" If you sold a quarter of your %s, its price would drop %s.", l.Symbol, mo.Exit.PriceMove.Display)
-			} else if mo.Exit != nil {
-				mo.CouldNotCheck = append(mo.CouldNotCheck, fmt.Sprintf("How far a sale would push the %s price down. CoinGecko did not say how much its biggest market holds at %s UTC, and Mandate does not guess it.",
-					l.Symbol, g.now.Format("15:04")))
+			// no answer about a sale size the user never chose: the money part
+			// names a sale only when the fix sizes one (moneyAfterFix)
+			if mo.Exit != nil && mo.Exit.PoolDepth != nil && mo.Exit.PoolDepth.Value != nil && *mo.Exit.PoolDepth.Value > 0 {
+				mo.Say += fmt.Sprintf(" %s's biggest market holds %s.", l.Symbol, mo.Exit.PoolDepth.Display)
 			}
 			mo.Grade = GradeGood
 			if l.Above {
@@ -997,8 +996,7 @@ func (b *builder) exit() *Exit {
 	e.PriceMove = fig(move, "percent", append([]int64{id}, parents...)...)
 	e.PriceMove.Display = aboutPercent(move)
 	e.PoolDepth = fig(best.ReserveUSD, "usd", best.FactIDs...)
-	e.Sentence = fmt.Sprintf("If you sold a quarter of your %s (%s %s, %s), its price would drop %s.", h.Symbol, e.SellAmount.Display, h.Symbol,
-		e.SellValue.Display, e.PriceMove.Display)
+	e.Sentence = fmt.Sprintf("%s's biggest market holds %s.", h.Symbol, e.PoolDepth.Display)
 	return e
 }
 

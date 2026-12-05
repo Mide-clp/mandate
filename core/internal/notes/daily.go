@@ -26,7 +26,7 @@ const CallsPerToken = 6
 
 // NotReadToday is the reason a condition gives when the day's allowance
 // ran out before its token was read.
-const NotReadToday = "Not read today: Mandate's CoinGecko calls for the notes were used up."
+const NotReadToday = "Not read today. Mandate reads it again at the next daily check."
 
 const collectedFormula = "Read by Mandate's daily collection."
 

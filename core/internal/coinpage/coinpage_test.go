@@ -119,7 +119,7 @@ func TestCoinPage(t *testing.T) {
 
 	// A ticker nobody knows (no resolver): not found, in the review's words.
 	p, _ = s.Page(ctx, "ZZZZ")
-	if p.State != StateNotFound || p.Sentence != "Mandate cannot find ZZZZ on CoinGecko." || p.Sub != "Check the name or the address was copied whole, or paste a Squads or a wallet address on Home." {
+	if p.State != StateNotFound || p.Sentence != "Mandate cannot find a Solana coin called ZZZZ." || p.Sub != "Check the spelling, or paste the coin's address instead. Your wallet shows the address beside the coin." {
 		t.Fatalf("not found %+v", p)
 	}
 

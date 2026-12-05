@@ -73,7 +73,8 @@
   const sorted = (r: HoldingRow) => (r.note?.conditions ?? []).slice().sort((a, b) => (RANK[a.state] ?? 2) - (RANK[b.state] ?? 2));
   const firstBroken = $derived(p?.judged.find((r) => r.worst === 'broken') ?? null);
   const bad = $derived(p?.state === 'unavailable' || p?.state === 'limit');
-  const coinHref = (r: HoldingRow) => `/coin/${encodeURIComponent(r.mint)}`;
+  const asSym = (r: HoldingRow) => (r.symbol ? `?as=${encodeURIComponent(r.symbol)}` : '');
+  const coinHref = (r: HoldingRow, rest = '') => `/coin/${encodeURIComponent(r.mint)}${rest}${asSym(r)}`;
   const checkupHref = $derived(`/checkup?a=${encodeURIComponent(address)}`);
   const open = (r: HoldingRow) => goto(coinHref(r));
 </script>
@@ -82,7 +83,7 @@
 
 {#snippet actions()}
   {#if firstBroken}
-    <a class="btn lg" href={brokenN(firstBroken) != null ? `${coinHref(firstBroken)}/conditions/${brokenN(firstBroken)}` : coinHref(firstBroken)}><Icon name="look" />See what broke on {firstBroken.symbol}</a>
+    <a class="btn lg" href={brokenN(firstBroken) != null ? coinHref(firstBroken, `/conditions/${brokenN(firstBroken)}`) : coinHref(firstBroken)}><Icon name="look" />See what broke on {firstBroken.symbol}</a>
   {:else if p?.state === 'unavailable' || p?.state === 'limit'}
     <a class="btn alt lg" href={'/'}><Icon name="look" />Look up a coin</a>
   {:else if err || p?.state === 'empty'}
@@ -149,7 +150,7 @@
                   <td class="mk"><span class="marks" role="img" aria-label="Conditions: {r.tally}">{#each conds as c (c.n)}{@render mark(c.state)}{/each}</span><small>{r.tally}</small></td>
                   <td class="st">{#if r.worst}{@const w = STATE[r.worst] ?? STATE.unknown}<span class="stw {r.worst}"><Icon name={w[1]} />{w[0]}</span>{/if}</td>
                 {:else}
-                  <td class="sd soft">{r.state === 'writing' ? 'Mandate is writing a note now.' : 'No note yet.'}</td>
+                  <td class="sd soft">{r.state === 'writing' ? 'Mandate is writing a note now.' : 'No note yet. Its facts are ready now.'}</td>
                   <td class="mk"></td>
                   <td class="st"></td>
                 {/if}
@@ -157,7 +158,7 @@
               </tr>
             {/each}
             {#each p.listed as r (r.mint)}
-              <tr class="nj"><td class="cn"><b>{r.symbol}</b><span>{r.name}</span></td><td class="v"><b>{usd(r.value_usd)}</b><small>{held(r)}</small></td><td class="sd soft" colspan="4">{stable(r) ? 'A stablecoin. Mandate writes no note on stablecoins.' : 'No note yet.'}</td></tr>
+              <tr class="nj"><td class="cn"><b>{r.symbol}</b><span>{r.name}</span></td><td class="v"><b>{usd(r.value_usd)}</b><small>{held(r)}</small></td><td class="sd soft" colspan="4">{stable(r) ? 'A stablecoin. Mandate writes no note on stablecoins.' : 'No note yet. Its facts are ready now.'}</td></tr>
             {/each}
           </tbody></table>
         {/if}

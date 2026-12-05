@@ -61,7 +61,9 @@
   }
 
   const d = $derived(v.d);
-  const sym = $derived(d?.symbol || (d?.mint ? short(d.mint) : q.toUpperCase().replace(/^\$/, '')));
+  // a coin opened from a wallet carries the symbol the wallet showed (?as=BET), so an address never stands in for its name
+  const hint = $derived((page.url.searchParams.get('as') ?? '').trim().slice(0, 16));
+  const sym = $derived(d?.symbol || hint || (d?.mint ? short(d.mint) : q.length > 20 ? short(q) : q.toUpperCase().replace(/^\$/, '')));
   const found = $derived(!!d && d.state !== 'not_found' && d.state !== 'not_solana');
   const busy = $derived(!!d && found && d.state !== 'ready');
   const title = $derived(found && d ? `${sym}${d.name ? ' · ' + d.name : ''}` : sym);

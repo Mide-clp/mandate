@@ -227,11 +227,11 @@ func (s *Service) Page(ctx context.Context, q string) (Page, error) {
 	switch state {
 	case StateNotFound:
 		p.State = StateNotFound
-		p.Sentence = fmt.Sprintf("Mandate cannot find %s on CoinGecko.", strings.ToUpper(strings.TrimPrefix(q, "$")))
+		p.Sentence = fmt.Sprintf("Mandate cannot find a Solana coin called %s.", strings.ToUpper(strings.TrimPrefix(q, "$")))
 		if IsAddress(q) {
-			p.Sentence = "Mandate cannot find this coin on CoinGecko."
+			p.Sentence = "Mandate cannot find a Solana coin at this address."
 		}
-		p.Sub = "Check the name or the address was copied whole, or paste a Squads or a wallet address on Coins."
+		p.Sub = "Check the spelling, or paste the coin's address instead. Your wallet shows the address beside the coin."
 		return p, nil
 	case StateNotSolana:
 		p.State = StateNotSolana
