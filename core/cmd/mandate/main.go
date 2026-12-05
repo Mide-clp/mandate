@@ -214,7 +214,7 @@ func main() {
 	loops.Go(ctx, "retention", func(ctx context.Context) { retentionLoop(ctx, st) })
 
 	addr := env("ADDR", ":8803")
-	hs := &http.Server{Addr: addr, Handler: srv.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	hs := &http.Server{Addr: addr, Handler: publicHandler(srv.Handler()), ReadHeaderTimeout: 10 * time.Second}
 	switch {
 	case sto != nil:
 		// The story always plays from its recorded answers, never live: with

@@ -68,6 +68,9 @@ services:
       MANDATE_CHECKUP_PER_DAY: ${MANDATE_CHECKUP_PER_DAY:-10}
       MANDATE_PROPOSE: ${MANDATE_PROPOSE:-off}
       MANDATE_ADMIN_WALLETS: ${MANDATE_ADMIN_WALLETS:-}
+      # true only behind a proxy on this host (Caddy): each visitor's limits
+      # are counted by the address the proxy forwards.
+      MANDATE_TRUST_PROXY: ${MANDATE_TRUST_PROXY:-false}
       MANDATE_DOMAIN: ${MANDATE_DOMAIN:-localhost:${MANDATE_PORT:-8803}}
       MANDATE_ORIGINS: ${MANDATE_ORIGINS:-http://localhost:${MANDATE_PORT:-8803},http://127.0.0.1:${MANDATE_PORT:-8803}}
       MANDATE_PROPOSER_URL: http://proposer:7070
