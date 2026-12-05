@@ -204,20 +204,24 @@
 
 {#snippet actions()}
   {#if err}
-    {#if err.kind === 'sampleonly' && sq}<a class="btn lg" href={keep(`/checkup?a=${encodeURIComponent(sq)}`)}><Icon name="eye" />{SAMPLE_ONLY.button}</a>
+    {#if err.kind === 'sampleonly'}{#if sq}<a class="btn lg" href={keep(`/checkup?a=${encodeURIComponent(sq)}`)}><Icon name="eye" />{SAMPLE_ONLY.button}</a>{/if}{@render home()}
     {:else if err.kind === 'failed' && addrNow}<button class="btn lg" disabled={!!busy} onclick={again}><Icon name="refresh" />Check it again</button>{@render another()}
-    {:else if err.kind === 'limit' && sq}<a class="btn lg" href={keep(`/checkup?a=${encodeURIComponent(sq)}`)}><Icon name="eye" />See the sample check-up</a>{@render another()}
+    {:else if err.kind === 'limit'}{#if sq}<a class="btn lg" href={keep(`/checkup?a=${encodeURIComponent(sq)}`)}><Icon name="eye" />See the sample check-up</a>{/if}{@render home()}
     {:else}<a class="btn lg" href={keep('/')}><Icon name="look" />Check another address</a>{/if}
   {:else if rep && shared}
     <a class="btn lg" href={keep('/')}><Icon name="look" />Check your own Squads</a>
   {:else if rep}
     {#if fixShown(rep)}<a class="btn alt lg" href="#fix" onclick={(e) => (e.preventDefault(), toFix())}><Icon name="pen" />See the fix</a>{/if}
+    <!-- TODO S19 Holdings (Mon 7): a plain wallet's next step is "Check this wallet every day", leading to Holdings
+         (product review 2, B6); until Holdings is built it keeps the sign-in button -->
     <button class="btn lg" onclick={watchUs}><Icon name="eye" />Check this every hour</button>
     {@render another()}
   {/if}
 {/snippet}
 <!-- product review 2, N4: after a check-up, finished or not, there is always somewhere to go -->
 {#snippet another()}<a class="btn alt lg" href={keep('/')}><Icon name="look" />Check another address</a>{/snippet}
+<!-- N1 and N4 (HANDOFF 5 Dec): with sample data only, or at the day's limit, the way out is Home -->
+{#snippet home()}<a class="btn alt lg" href={keep('/')}><Icon name="look" />Go to Home</a>{/snippet}
 
 {#snippet sec(p: Part | null, body: import('svelte').Snippet)}
   {#if p}<section class="sheet part" id={p.id} aria-label={p.name}><div class="bar"><span>{p.name} <Help label={p.name} /></span><Grade g={p.grade} /></div><div class="in">{@render body()}</div></section>{/if}

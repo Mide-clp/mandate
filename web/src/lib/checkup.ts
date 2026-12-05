@@ -255,11 +255,12 @@ export function readsAddresses(mode: unknown): boolean {
   const c = (mode as { checkup?: Record<string, unknown> } | null)?.checkup;
   return !c || c.reads_addresses !== false;
 }
-/** What a copy with no Solana connection says (product review 2, wording rows 1 to 3). */
+/** What a copy with no Solana connection says (product review 2, wording rows 1 to 3; the page's words are the
+ *  designer's N1, HANDOFF 5 Dec). */
 export const SAMPLE_ONLY = {
   field: 'This copy shows the sample only. It cannot check other addresses.',
-  line: 'This copy of Mandate shows the sample only.',
-  sub: 'It has no connection to Solana, so it cannot check other addresses. Nothing was saved.',
+  line: 'Mandate is showing sample data only.',
+  sub: 'It has no connection to Solana here, so it cannot check other addresses. Nothing was saved.',
   button: 'See the sample Squads'
 };
 /** Reads a check-up until it is ready or could not finish, calling on() with each view. Returns a stop function. */

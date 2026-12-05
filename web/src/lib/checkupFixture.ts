@@ -30,7 +30,7 @@ const squads = (): Report => ({
   verdict: { sentence: '2 of 4 parts of this Squads need work. Mandate has a fix ready.', sub: 'Who must sign and money need work. Runway is good. The bad market day part is not checked yet. Select any number to see its source.', need_work: 2, could_not_check: 0, fix_ready: true },
   parts: [
     P('signing', 'Who must sign', 'work', 'Needs work', '2 of your 3 signers must approve before money moves.', 'That is below the Solana security standard, which asks for at least 3 of 5 for a treasury of $1.3 million. There is no waiting time before money moves.'),
-    P('money', 'Money', 'work', 'Needs work', '52.0% of your treasury is in one token, ORBT.', 'Mandate suggests keeping any one token at 40% or less. If you sold a quarter of your ORBT, its price would drop about 1.5%.'),
+    P('money', 'Money', 'work', 'Needs work', '52.0% of your treasury is in one token, ORBT.', 'Mandate suggests keeping any one token at 40% or less. Selling 3,790,000 ORBT, the fix below, would bring it to 39.9% and drop its price about 0.8%.'),
     P('runway', 'Runway', 'good', 'Good', 'Your stablecoins cover 11.4 months of spending.', 'That is $398,133 in stablecoins at $35,000 a month, the average that left the treasury over the last 90 days, apart from swaps.'),
     P('days', 'On a bad market day', 'not_checked', 'Not checked yet', 'Mandate has not put these holdings through the two days.', '')
   ],
@@ -160,7 +160,7 @@ const FACTS: Record<number, Partial<FactFull>> = {
   11: { label: 'ORBT value', display: '$667,836', formula: 'amount x price = 16,209,600 x $0.0412', source: 'coingecko', endpoint: '/onchain/simple/networks/solana/token_price/{mint}', fetched_at: '2026-12-03T14:00:04Z' },
   12: der("Biggest token's share", '52.0%', 'ORBT value / treasury value = 667,836 / 1,284,300'),
   13: der('Stablecoins', '$398,133', 'USDC held, at $1.00.'),
-  14: der('Price move from selling a quarter of the ORBT', 'about 1.5%', 'Selling 4,052,400 ORBT (about $167,000) against $410,000 of pool depth within 2%.'),
+  14: der('Price drop from selling 3,790,000 ORBT, the fix', 'about 0.8%', 'Selling 3,790,000 ORBT ($156,148) into $410,000 that can be sold before the price drops 2%.'),
   15: der('Runway', '11.4 months', 'stablecoins / monthly spending = 398,133 / 35,000'),
   16: sol('Monthly spending', '$35,000', 'What left the treasury in the last 90 days, apart from swaps, divided by 3 = 105,000 / 3.', 'Treasury Vau3…t7Hc, transfers out since 4 Sep 2026', 6, 381204431),
   17: { label: 'Fall on 10 October 2025', display: '23.5%', formula: 'Each token moved from its price at 00:00 UTC to its lowest hourly price that day.', source: 'coingecko', endpoint: '/coins/{id}/market_chart/range?from=2025-10-10&to=2025-10-11', fetched_at: '2026-12-03T14:00:09Z' },

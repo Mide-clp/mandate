@@ -97,7 +97,7 @@ func TestSampleCheckup(t *testing.T) {
 	if l := r.Money.Largest; l == nil || l.Symbol != "JUP" || l.Share.Display != "47.1%" || !l.Above || l.Limit.Display != "40%" {
 		t.Fatalf("largest %+v", r.Money.Largest)
 	}
-	if r.Money.Line != "47.1% of your treasury is in one token, JUP." || !strings.HasPrefix(r.Money.Say, "Mandate suggests no token above 40% of the treasury. Selling 19,315 JUP (15% of it) would bring it to 40.0% and move its price about ") ||
+	if r.Money.Line != "47.1% of your treasury is in one token, JUP." || r.Money.Say != "Mandate suggests keeping any one token at 40% or less. Selling 19,315 JUP, the fix below, would bring it to 40.0% and drop its price about 0.80%." ||
 		r.Parts[1].Say != r.Money.Say {
 		t.Fatalf("money line %q say %q", r.Money.Line, r.Money.Say)
 	}

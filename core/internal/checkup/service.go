@@ -81,8 +81,8 @@ const (
 	SentenceNotFound    = "There is nothing to check at this address. It is not a Squads, and it holds no tokens Mandate has a price for. If you copied it from the Squads app, copy the address under Settings, then paste it again."
 	// HeadlineSampleOnly and SentenceSampleOnly answer a real address on a
 	// copy with no Solana connection: it shows the sample only.
-	HeadlineSampleOnly = "This copy of Mandate shows the sample only."
-	SentenceSampleOnly = "It has no connection to Solana, so it cannot check other addresses. Nothing was saved."
+	HeadlineSampleOnly = "Mandate is showing sample data only."
+	SentenceSampleOnly = "It has no connection to Solana here, so it cannot check other addresses. Nothing was saved."
 )
 
 const notCounted = "Nothing was saved, and this try does not use up one of your check-ups for today. Try again in a minute."
@@ -1372,18 +1372,18 @@ func (b *builder) fix() {
 
 // moneyAfterFix says the money's one sale as the fix sizes it, so the
 // money part, the fix and the problem name the same sale and the same
-// price move: "Selling 19,315 JUP (15% of it) would bring it to 40.0%
-// and move its price about 0.80%."
+// price drop (product review 2, N6): "Mandate suggests keeping any one
+// token at 40% or less. Selling 19,315 JUP, the fix below, would bring it
+// to 40.0% and drop its price about 0.80%."
 func (b *builder) moneyAfterFix(plan *sizing.Plan, fx Fix) {
 	mo := &b.r.Money
 	if b.largest == nil || b.largest.Amount <= 0 || fx.After == nil || !plan.RestoresLine || mo.Partial {
 		return
 	}
-	of := plan.SellAmount / b.largest.Amount
-	mo.Say = fmt.Sprintf("Mandate suggests no token above %s of %s. Selling %s %s (%s of it) would bring it to %s",
-		mo.Limit.Display, holder(b.g.found.Kind), fx.SellAmount.Display, plan.SellSymbol, aboutPercent(of*100), fx.After.Display)
+	mo.Say = fmt.Sprintf("Mandate suggests keeping any one token at %s or less. Selling %s %s, the fix below, would bring it to %s",
+		mo.Limit.Display, fx.SellAmount.Display, plan.SellSymbol, fx.After.Display)
 	if plan.PriceImpactPct > 0 {
-		mo.Say += " and move its price about " + aboutPercent(plan.PriceImpactPct)
+		mo.Say += " and drop its price about " + aboutPercent(plan.PriceImpactPct)
 	}
 	mo.Say += "."
 }
