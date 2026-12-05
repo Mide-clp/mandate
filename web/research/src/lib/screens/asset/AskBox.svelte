@@ -75,7 +75,7 @@
 
 <div class="ask" data-component="AskBox">
   {#if quote && !quote.ready}
-    <p class="t-body off" data-asks-off>Mandate is not taking questions right now. Ask again after 00:00 UTC.{#if who.admin}{' '}<a href={where}>Open Settings</a>{/if}</p>
+    <p class="t-body off" data-asks-off>Mandate is not taking questions right now.{quote?.enabled === false ? '' : ' Ask again after 00:00 UTC.'}{#if who.admin}{' '}<a href={where}>Open Settings</a>{/if}</p>
   {/if}
   <div class="field">
     <div class="lab">
