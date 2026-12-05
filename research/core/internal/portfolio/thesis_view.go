@@ -613,7 +613,7 @@ func SubjectThesis(ctx context.Context, pool *pgxpool.Pool, sid string, now time
 			v.Why = "Currencies and cash get no thesis."
 		}
 	case ThesisNone:
-		v.Why = "No thesis yet: Mandate writes a coin's thesis after its first deep dive."
+		v.Why = "No thesis yet. A thesis is written after a deep dive on this coin."
 		if len(v.Versions) > 0 {
 			last := v.Versions[0]
 			reason := last.Status
