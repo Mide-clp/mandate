@@ -378,6 +378,8 @@ services:
       MANDATE_RESEARCH_MODEL_POLICY_FILE: /app/config/models.yaml
       MANDATE_RESEARCH_WORKSPACE: /workspace
       MANDATE_RESEARCH_RUN_BUDGET_USD: ${MANDATE_RESEARCH_RUN_BUDGET_USD:-0.25}
+      # the most one deep dive may cost; it must be under the day's budget, or no deep dive ever starts
+      MANDATE_RESEARCH_BUNDLE_BUDGET_USD: ${MANDATE_RESEARCH_BUNDLE_BUDGET_USD:-3.20}
       MANDATE_RESEARCH_RUN_MAX_TURNS: "15"
       MANDATE_RESEARCH_RUN_WALL_SECONDS: "1200"
       WORKER_WALL_SECONDS: "1200"
