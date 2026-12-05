@@ -9,6 +9,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -17,6 +18,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/loops"
 	"github.com/mide-clp/longtail-platform/go/wallet/hotkey"
 
+	"github.com/mide-clp/mandate/internal/admin"
 	"github.com/mide-clp/mandate/internal/api"
 	"github.com/mide-clp/mandate/internal/app"
 	"github.com/mide-clp/mandate/internal/cg"
@@ -58,7 +60,36 @@ import (
 // notesDailyLimit is the service's ceiling on the notes' daily AI limit.
 const notesDailyLimit = 10.0
 
+// followHoldingRules keeps the holdings rules in force in step with what
+// an admin wallet saved (public.settings, key holdings_rules), read at
+// start and every minute after; with nothing saved they are the
+// environment's.
+var followRules sync.Once
+
+func followHoldingRules(pool *pgxpool.Pool) {
+	followRules.Do(func() {
+		load := func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			if r, ok, err := admin.SavedRules(ctx, pool); err == nil {
+				if ok {
+					holdingrules.Use(&r)
+				} else {
+					holdingrules.Use(nil)
+				}
+			}
+		}
+		load()
+		go func() {
+			for range time.Tick(time.Minute) {
+				load()
+			}
+		}()
+	})
+}
+
 func notesService(st *store.Store, pool *pgxpool.Pool) (*notes.Service, *cg.Client) {
+	followHoldingRules(pool)
 	counter := fairuse.PGCounter{Pool: pool}
 	perDay := notesCGPerDay()
 	cgc := cg.New(func() string { return keys.Value(keys.CoinGecko) }, st)
@@ -77,7 +108,7 @@ func notesService(st *store.Store, pool *pgxpool.Pool) (*notes.Service, *cg.Clie
 	}
 	chain := &chainread.Live{URLFn: func() string { return keys.Value(keys.SolanaRPC) }}
 	measures, reader := notesMeasures(cgc)
-	svc := &notes.Service{DB: notes.DB{Pool: pool}, Chain: chain, Market: cgc, Measures: measures, Stables: check.DefaultStables, Rules: holdingrules.FromEnv(),
+	svc := &notes.Service{DB: notes.DB{Pool: pool}, Chain: chain, Market: cgc, Measures: measures, Stables: check.DefaultStables,
 		DailyUSD: daily, PerDay: envInt("NOTES_PER_DAY", 40), OwnersPerDay: ownersPerDay(),
 		Ready: func() (bool, string) {
 			switch {

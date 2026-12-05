@@ -14,6 +14,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/db"
 	pmig "github.com/mide-clp/longtail-platform/migrations"
 
+	"github.com/mide-clp/mandate/internal/holdingrules"
 	"github.com/mide-clp/mandate/internal/store"
 )
 
@@ -148,5 +149,57 @@ func TestAdmin(t *testing.T) {
 	}
 	if c, body := do("GET", "/api/admin/costs", "admin", ""); c != 200 || body != `[{"label":"Notes","usd":1.5,"cap_usd":5},{"label":"Deep dives and questions","usd":0.25,"cap_usd":5}]` {
 		t.Fatalf("costs %d %s", c, body)
+	}
+}
+
+func TestHoldingsRules(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `delete from public.settings where key = $1`, RulesKey); err != nil {
+		t.Fatal(err)
+	}
+	holdingrules.Use(nil)
+	t.Cleanup(func() {
+		holdingrules.Use(nil)
+		_, _ = pool.Exec(ctx, `delete from public.settings where key = $1`, RulesKey)
+	})
+	s := &Service{Pool: pool, Who: func(r *http.Request) (string, bool, bool) { return "WaLL…AAAA", true, true }}
+	srv := httptest.NewServer(s.Handler())
+	defer srv.Close()
+	do := func(method, body string) (int, RulesView, string) {
+		req, _ := http.NewRequest(method, srv.URL+"/api/admin/holdings-rules", strings.NewReader(body))
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		var raw json.RawMessage
+		_ = json.NewDecoder(resp.Body).Decode(&raw)
+		var v RulesView
+		_ = json.Unmarshal(raw, &v)
+		return resp.StatusCode, v, string(raw)
+	}
+	if c, v, _ := do("GET", ""); c != 200 || v.Saved || v.Rules != holdingrules.Default || v.Note == "" {
+		t.Fatalf("at first %d %+v", c, v)
+	}
+	// one field changed: the others keep their values
+	c, v, _ := do("PUT", `{"min_value": 25}`)
+	want := holdingrules.Default
+	want.MinUSD = 25
+	if c != 200 || !v.Saved || v.Rules != want || v.By != "WaLL…AAAA" || v.At == nil || holdingrules.Current() != want {
+		t.Fatalf("saved %d %+v, in force %+v", c, v, holdingrules.Current())
+	}
+	if r, ok, err := SavedRules(ctx, pool); err != nil || !ok || r != want {
+		t.Fatalf("stored %+v %v %v", r, ok, err)
+	}
+	// refused with its sentence; nothing changes
+	if c, _, body := do("PUT", `{"max_coins": 40}`); c != 400 || !strings.Contains(body, "between 1 and 25") || holdingrules.Current() != want {
+		t.Fatalf("too many coins %d %s", c, body)
+	}
+	if c, _, _ := do("PUT", `{"min_value": "ten"}`); c != 400 {
+		t.Fatalf("bad body %d", c)
+	}
+	if c, _, _ := do("PUT", `{"anything": 1}`); c != 400 {
+		t.Fatalf("unknown field %d", c)
 	}
 }

@@ -20,11 +20,13 @@
 package holdingrules
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"sort"
 	"strconv"
 	"strings"
+	"sync/atomic"
 )
 
 // Codes: why a coin is not researched. Empty: it is researched.
@@ -268,4 +270,44 @@ func usd(v float64) string {
 		s = s[:i] + "," + s[i:]
 	}
 	return "$" + s
+}
+
+// MostCoins is the most MaxCoins may be set to.
+const MostCoins = 25
+
+var current atomic.Pointer[Rules]
+
+// Current is the rules in force: those an admin wallet saved (Use), else
+// the environment's.
+func Current() Rules {
+	if p := current.Load(); p != nil {
+		return *p
+	}
+	return FromEnv()
+}
+
+// Use puts saved rules in force for this process; nil goes back to the
+// environment's.
+func Use(r *Rules) {
+	if r == nil {
+		current.Store(nil)
+		return
+	}
+	c := *r
+	current.Store(&c)
+}
+
+// Check says, in one sentence, why rules cannot be saved; nil when they can.
+func (r Rules) Check() error {
+	switch {
+	case r.MinUSD < 0 || r.MinUSD > 10000:
+		return errors.New("The least value held must be between $0 and $10,000.")
+	case r.MinTrades24h < 0 || r.MinTrades24h > 100000:
+		return errors.New("The least trades in 24 hours must be between 0 and 100,000.")
+	case r.MinPoolUSD < 0 || r.MinPoolUSD > 1e9:
+		return errors.New("The least money in pools must be between $0 and $1 billion.")
+	case r.MaxCoins < 1 || r.MaxCoins > MostCoins:
+		return fmt.Errorf("The most coins researched in one wallet must be between 1 and %d.", MostCoins)
+	}
+	return nil
 }

@@ -62,7 +62,6 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 		return err == nil && ns.PerDay > 0 && n >= ns.PerDay
 	}}
 	dk.PriceNow, dk.Market = marketCache(cgc)
-	dk.Rules = holdingrules.FromEnv()
 	if rs := useResearch(pool); rs != nil {
 		dk.Research = rs // a looked-up coin that passes the rules is sent for research; its report shows on the page
 	}

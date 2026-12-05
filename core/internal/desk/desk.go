@@ -329,7 +329,7 @@ type Service struct {
 	// Market reads a coin's listing and market for the holdings rules
 	// (ok false: it could not be read, and the coin is not judged dead).
 	Market func(ctx context.Context, mint string) (holdingrules.Coin, bool)
-	// Rules are the holdings rules; zero: holdingrules.Default.
+	// Rules are the holdings rules; zero: those in force (holdingrules.Current).
 	Rules holdingrules.Rules
 	// Research is the research engine; nil: no research is sent or shown.
 	Research Research
@@ -500,7 +500,7 @@ func (s *Service) passes(ctx context.Context, mint string) bool {
 	}
 	r := s.Rules
 	if r == (holdingrules.Rules{}) {
-		r = holdingrules.Default
+		r = holdingrules.Current()
 	}
 	return r.Market(c).Researched()
 }
@@ -519,7 +519,7 @@ func (s *Service) dead(ctx context.Context, out *Coin, sym string) bool {
 	}
 	r := s.Rules
 	if r == (holdingrules.Rules{}) {
-		r = holdingrules.Default
+		r = holdingrules.Current()
 	}
 	v := r.Market(c)
 	if v.Researched() {

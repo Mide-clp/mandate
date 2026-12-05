@@ -12,7 +12,6 @@ import (
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/check"
-	"github.com/mide-clp/mandate/internal/holdingrules"
 	"github.com/mide-clp/mandate/internal/holdings"
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/notes"
@@ -43,7 +42,7 @@ func useWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 	chain := &chainread.Live{URLFn: func() string { return keys.Value(keys.SolanaRPC) }}
 	// No Reader: this service reads wallets and serves notes; notes start
 	// through StartNote, on the notes' own service and limits.
-	reader := &notes.Service{DB: notes.DB{Pool: pool}, Chain: chain, Market: cgc, Stables: check.DefaultStables, Rules: holdingrules.FromEnv()}
+	reader := &notes.Service{DB: notes.DB{Pool: pool}, Chain: chain, Market: cgc, Stables: check.DefaultStables}
 	reader.Bring = bringHolding(pool) // a wallet's researched holdings go to the research engine
 	svc := &holdings.Service{Notes: reader,
 		Connected: func() bool { return keys.Has(keys.SolanaRPC) && cgc.Live() },

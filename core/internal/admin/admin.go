@@ -4,6 +4,8 @@
 //	GET /api/admin/controls         every part: {part, label, help, on, by, at}
 //	PUT /api/admin/controls/{part}  {on: true|false}
 //	GET /api/admin/costs            [{label, usd, cap_usd}]
+//	GET /api/admin/holdings-rules   {rules, saved, by, at}
+//	PUT /api/admin/holdings-rules   {min_value, min_trades_24h, min_pool_usd, max_coins}
 //
 // A part that is off starts no new work; what is running finishes. Every
 // route answers 401 signed out and 403 for a wallet that is not an admin's.
@@ -13,6 +15,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"time"
@@ -20,6 +23,8 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mide-clp/longtail-platform/go/clients"
+
+	"github.com/mide-clp/mandate/internal/holdingrules"
 )
 
 // Parts, in the page's order.
@@ -191,6 +196,77 @@ func (s *Service) Costs(ctx context.Context) []Cost {
 	return out
 }
 
+// RulesKey is the saved holdings rules' key in public.settings.
+const RulesKey = "holdings_rules"
+
+// SavedRules reads the holdings rules an admin wallet saved; ok false when
+// none are.
+func SavedRules(ctx context.Context, pool *pgxpool.Pool) (holdingrules.Rules, bool, error) {
+	var raw []byte
+	err := pool.QueryRow(ctx, `select value from public.settings where key = $1`, RulesKey).Scan(&raw)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return holdingrules.Rules{}, false, nil
+	}
+	if err != nil {
+		return holdingrules.Rules{}, false, err
+	}
+	var r holdingrules.Rules
+	if json.Unmarshal(raw, &r) != nil || r.Check() != nil {
+		return holdingrules.Rules{}, false, nil
+	}
+	return r, true, nil
+}
+
+// RulesView is GET /api/admin/holdings-rules.
+type RulesView struct {
+	Rules holdingrules.Rules `json:"rules"`
+	// Saved is false while the rules are the ones the service started with.
+	Saved bool       `json:"saved"`
+	By    string     `json:"by,omitempty"`
+	At    *time.Time `json:"at,omitempty"`
+	// Note says when a change reaches a wallet.
+	Note string `json:"note"`
+}
+
+// RulesNote is when changed rules reach a wallet.
+const RulesNote = "New rules apply the next time Mandate reads a wallet; a wallet read in the last 24 hours keeps its rows until then."
+
+func (s *Service) rulesView(ctx context.Context) RulesView {
+	out := RulesView{Rules: holdingrules.Current(), Note: RulesNote}
+	if r, ok, err := SavedRules(ctx, s.Pool); err == nil && ok {
+		out.Rules, out.Saved = r, true
+		var by string
+		var at time.Time
+		if s.Pool.QueryRow(ctx, `select by, at from mandate.admin_event where part = $1 order by at desc, id desc limit 1`, RulesKey).Scan(&by, &at) == nil {
+			out.By, out.At = by, &at
+		}
+	}
+	return out
+}
+
+// SaveRules saves the holdings rules and puts them in force here; other
+// processes follow within a minute.
+func (s *Service) SaveRules(ctx context.Context, r holdingrules.Rules, by string) error {
+	if err := r.Check(); err != nil {
+		return badRules{err.Error()}
+	}
+	raw, _ := json.Marshal(r)
+	if _, err := s.Pool.Exec(ctx, `insert into public.settings (key, value) values ($1, $2::jsonb)
+		on conflict (key) do update set value = excluded.value, updated_at = now()`, RulesKey, string(raw)); err != nil {
+		return fmt.Errorf("%w: %v", errSave, err)
+	}
+	holdingrules.Use(&r)
+	_, err := s.Pool.Exec(ctx, `insert into mandate.admin_event (part, is_on, by) values ($1, true, $2)`, RulesKey, by)
+	return err
+}
+
+var errSave = errors.New("not saved")
+
+// badRules is rules that cannot be saved, with the sentence that says why.
+type badRules struct{ sentence string }
+
+func (b badRules) Error() string { return b.sentence }
+
 // Handler serves /api/admin/.
 func (s *Service) Handler() http.Handler {
 	mux := http.NewServeMux()
@@ -220,6 +296,33 @@ func (s *Service) Handler() http.Handler {
 			say(w, http.StatusInternalServerError, "internal", "The change was not saved. Try again in a minute.")
 		default:
 			write(w, http.StatusOK, map[string]any{"parts": s.Controls(r.Context())})
+		}
+	})
+	mux.HandleFunc("GET /api/admin/holdings-rules", func(w http.ResponseWriter, r *http.Request) {
+		write(w, http.StatusOK, s.rulesView(r.Context()))
+	})
+	mux.HandleFunc("PUT /api/admin/holdings-rules", func(w http.ResponseWriter, r *http.Request) {
+		if s.SameOrigin != nil && !s.SameOrigin(r) {
+			say(w, http.StatusForbidden, "foreign", "This request did not come from Mandate's pages.")
+			return
+		}
+		in := holdingrules.Current() // a field left out keeps its value
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&in); err != nil {
+			say(w, http.StatusBadRequest, "bad_body", "Send min_value, min_trades_24h, min_pool_usd and max_coins as numbers.")
+			return
+		}
+		short, _, _ := s.Who(r)
+		var bad badRules
+		switch err := s.SaveRules(r.Context(), in, short); {
+		case err == nil:
+			write(w, http.StatusOK, s.rulesView(r.Context()))
+		case errors.As(err, &bad):
+			say(w, http.StatusBadRequest, "bad_rules", bad.sentence)
+		default:
+			log.Printf("admin: rules: %s", clients.RedactText(err.Error()))
+			say(w, http.StatusInternalServerError, "internal", "The rules were not saved. Try again in a minute.")
 		}
 	})
 	mux.HandleFunc("GET /api/admin/costs", func(w http.ResponseWriter, r *http.Request) {

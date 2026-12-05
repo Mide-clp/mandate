@@ -59,7 +59,7 @@ type Service struct {
 	Thesis   ThesisQueue
 	Measures func() []Measure // the closed M2 list
 	Stables  []string
-	// Rules decide which holdings get research; zero: holdingrules.Default.
+	// Rules decide which holdings get research; zero: those in force (holdingrules.Current).
 	Rules holdingrules.Rules
 	// Bring, when set, sends a researched holding to the research engine
 	// (internal/research); it never waits on it.
@@ -312,7 +312,7 @@ func (s *Service) BringHoldings(ctx context.Context, hs []Holding) {
 // rules are the holdings rules in force.
 func (s *Service) rules() holdingrules.Rules {
 	if s.Rules == (holdingrules.Rules{}) {
-		return holdingrules.Default
+		return holdingrules.Current()
 	}
 	return s.Rules
 }
