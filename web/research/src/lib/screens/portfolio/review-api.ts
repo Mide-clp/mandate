@@ -1,7 +1,6 @@
 /**
  * Research and theses from the book, and the daily portfolio review (core/internal/portfolio/position_actions.go,
- * review.go, review_api.go). Kept
- * beside the screen so parallel branches never edit #lib/api. Every sentence comes from the core; the console formats
+ * review.go, review_api.go). Every sentence comes from the core; the console formats
  * money and times only. Writes go through api.post, so they carry the sign-in like every other write.
  */
 import { api } from '#lib/api';

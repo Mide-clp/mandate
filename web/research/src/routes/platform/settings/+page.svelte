@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-    Settings (the route moved from /tune to /settings). The lede (how many jobs, which AI services can take them, the budget), then the desk: pop-out
+    Settings. The lede (how many jobs, which AI services can take them, the budget), then the desk: pop-out
     cards that show each setting's current value with one figure, one plain line and a live illustration (the budget
     tube, the AI services orbit, what stopping does to running jobs, the instructions strata); a card opens into a
     panel that explains it in full and offers "Change it", which closes the panel and takes you to the control. The

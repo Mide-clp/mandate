@@ -1,5 +1,5 @@
 <!--
-  Stage: the interactive centre of an Activity screen (after Feather Atlas). A
+  Stage: the interactive centre of an Activity screen. A
   BlockHead, a tab strip of things to look at, then a rail of round tools, the stage itself and a detail panel, with
   a stepper and a caption in the stage's own voice underneath and a hint that fades after the first interaction.
   Tabs: Left and Right (and Home, End) move between them, roving tabindex; changing tab is direction-aware: a ghost

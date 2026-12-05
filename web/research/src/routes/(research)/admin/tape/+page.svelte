@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-    Activity log (was the Tape): every narrated step the mandate took, one line each, newest first, with day ornaments,
+    Activity log: every narrated step the mandate took, one line each, newest first, with day ornaments,
     unread marks and the read marker. Filters: everything or what needs attention (GET /api/tape?tab=priority), the
     last day or the last week, a text filter, Show unread first, and Pause the feed (new lines buffer and land on
     Resume). Side: who wrote the log, the read marker with Mark all read, and the live feed's state.

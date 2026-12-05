@@ -1,5 +1,5 @@
 /**
- * Scroll reveal for the Home desk cards (after Feather Atlas: the page arrives as you read it). An attachment: when
+ * Scroll reveal for the Home desk cards (the page arrives as you read it). An attachment: when
  * the node is first seen (seen.ts: at once if it mounts in view, else as its first pixel scrolls in) it turns to
  * data-reveal="in" once (finished at once when it was jumped into view) and is left alone; the card's own CSS plays the entrance from that state, staggered by --i,
  * with fill backwards so the entrance starts hidden. Nothing ever sets "wait": a card that has not been seen yet is

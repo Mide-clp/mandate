@@ -1,6 +1,6 @@
 <!--
   FoundBlock: why the mandate found the asset (GET /api/subjects/{id}/finding). One plain lead sentence (when, which
-  feed, how often it was seen), the find's own reason and the Scout's thesis line when the feeds branch has stored them
+  feed, how often it was seen), the find's own reason and the Scout's thesis line when the feeds have stored them
   (null-safe: absent fields are simply not rows), the figures the listing carried on the day, a link to the listing it
   saw, and where the find stands now. An asset no feed found says so.
   Props: finding (null while loading), pending.

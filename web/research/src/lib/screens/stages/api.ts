@@ -2,7 +2,7 @@
  * The pipeline by stage (core/internal/api/stages.go): GET /api/stages is the rail (every stage in flow order with its
  * switch state, today's and the week's counts, what waits and what runs, one plain line); GET /api/stages/{stage} is
  * a stage page (the same entry and its items in groups, only the essentials). Read only. Every sentence comes from the
- * core; the console formats figures and times only. Kept beside the screens so parallel branches never edit #lib/api.
+ * core; the console formats figures and times only.
  */
 import { api } from '#lib/api';
 

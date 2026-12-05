@@ -3,7 +3,7 @@
  * every book with its value held day by day (GET /api/subjects/{id}/position), a stock's fundamentals from the
  * nightly data snapshot (GET /api/subjects/{id}/fundamentals) and the asset's deep dives filtered in the core
  * (GET /api/bundles?subject_id=) and CoinMarketCap's stored profile of a crypto asset (GET /api/subjects/{id}/cmc,
- * migration 0055: tags, one link per kind, contracts by chain). Kept beside the screen so parallel branches never edit #lib/api.
+ * migration 0055: tags, one link per kind, contracts by chain).
  */
 import { api, type Bundle } from '#lib/api';
 import type { Reading } from '#lib/screens/portfolio/trade';

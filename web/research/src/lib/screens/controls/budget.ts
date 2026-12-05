@@ -1,6 +1,5 @@
 /**
- * A stage's daily AI budget write (migration 0033): PUT /api/controls/{stage}/budget {usd}. Kept apart from query.ts
- * so the per stage pages branch and this one never edit the same lines. Pessimistic like the switches: the meter moves
+ * A stage's daily AI budget write (migration 0033): PUT /api/controls/{stage}/budget {usd}. Pessimistic like the switches: the meter moves
  * when the core answers. Refreshes the controls (board and each stage), the settings list and the queue, whose held
  * rows read the budgets.
  */

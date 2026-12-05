@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-    Home (next-level Home). The front page (HomeHero) across the width; then the
+    Home. The front page (HomeHero) across the width; then the
     stage across the width (the queue as vertical tabs beside the case for the selected find, with its 3D medallion);
     then the desk, a bento of pop-out cards: your portfolio, mandate now, spending, the last 14 days, since you looked
     and how the mandate decides. Each card carries one figure and one live illustration and opens into a panel with

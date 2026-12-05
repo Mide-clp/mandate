@@ -2,7 +2,7 @@
  * One locked thesis per trade, broken means exit (core/internal/portfolio/locks.go, migration 0043). A paper position locks the asset's thesis when it opens; the
  * nightly check reads the locked conditions; a fatal one failing on two checks in a row breaks the trade and the
  * console prompts the close, which the user chooses and confirms in the book's own close flow. Every sentence
- * comes from the core; the console formats dates only. Kept beside the screen so parallel branches never edit #lib/api.
+ * comes from the core; the console formats dates only.
  */
 import { api } from '#lib/api';
 

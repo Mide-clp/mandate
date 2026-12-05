@@ -1,2 +1,2 @@
-/** table (platform/ui): landing in a later increment; see README.md. */
+/** table (platform/ui): not built yet. */
 export {};

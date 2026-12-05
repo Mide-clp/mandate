@@ -8,7 +8,7 @@
     the research core's rows of a platform kind (the kill switch, the daily cap, AI services, the ledger). Everything
     below is as it was on the research app's page.
     Notifications. Under Activity. Everything the
-    mandate told you, newest first, from core/internal/notify: every alert, the events that used to stay silent (a
+    mandate told you, newest first, from core/internal/notify: every alert, the quieter events (a
     failed job, a finished deep dive, a restart), and the conditions it checks every minute (finds waiting for your
     sign-off, a thesis out of date, a feed failing). The bell counts only what needs you or is worth knowing; FYI items
     live here only. It opens on what is unread, so Mark read or Mark done takes a row off the list at once; Everything keeps the read, done and cleared ones.

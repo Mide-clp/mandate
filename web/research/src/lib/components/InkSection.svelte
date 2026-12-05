@@ -1,5 +1,5 @@
 <!--
-  InkSection: the one inverted block per screen (Newsprint). Ink
+  InkSection: the one inverted block per screen. Ink
   background, paper text, a 4/8 split: the title and an optional call to action on the left, numbered steps on the
   right with mono numerals in the danger accent. The action is a pill whose fill grows from the left on hover and
   focus (260 ms) and inverts its text. Reduced motion: the fill swaps at once.

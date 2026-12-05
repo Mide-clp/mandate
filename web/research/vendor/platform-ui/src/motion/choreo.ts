@@ -7,7 +7,7 @@
 import { cubicIn, cubicOut } from 'svelte/easing';
 import { motion } from './motion.svelte';
 
-/** outBack(t) = 1 + 2.2(t-1)^3 + 1.2(t-1)^2: the Feather Atlas tab overshoot. */
+/** outBack(t) = 1 + 2.2(t-1)^3 + 1.2(t-1)^2: the tab overshoot. */
 const outBack = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 
 export function swapOut(_node: Element) {

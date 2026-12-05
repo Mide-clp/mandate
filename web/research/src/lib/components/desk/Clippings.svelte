@@ -1,6 +1,6 @@
 <!--
   Clippings: the newest notes since the user last looked, as up to three newspaper clippings stacked at slight
-  angles (Newsprint). Pointing at the card fans them out so each one can be read; an unread note carries a small
+  angles. Pointing at the card fans them out so each one can be read; an unread note carries a small
   red mark. The text is the note's own sentence, clamped to two lines; the full list is in the pop-out panel.
   Props: items ({ text, unread }[], newest first; at most three are shown).
 -->

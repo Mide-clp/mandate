@@ -19,7 +19,7 @@
 <script lang="ts">
   import CostTip from './tips/CostTip.svelte';
   import { flashOnChange } from '../motion/flash';
-  /** ruled: the Newsprint collapsed grid (hairlines between cells, no rules above or below; the BlockHead carries the 2 px rule). */
+  /** ruled: the collapsed grid (hairlines between cells, no rules above or below; the BlockHead carries the 2 px rule). */
   let { tiles, ruled = false }: { tiles: Tile[]; ruled?: boolean } = $props();
 </script>
 

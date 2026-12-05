@@ -1,6 +1,5 @@
 <!--
-  PositionCard: one open position as a cutting you can pick up (effects studio, hard offset shadow; the Newsprint
-  card; shared by platform/ui, from the research console's portfolio card). At rest: the symbol and its
+  PositionCard: one open position as a cutting you can pick up (effects studio, hard offset shadow; shared by platform/ui, from the research console's portfolio card). At rest: the symbol and its
   kind chip, the value, the change as a signed figure with its arrow glyph and word colour (colour is never the only
   signal), a held line, an optional drawing (viz snippet: a price spark, a gap bar), and the exit plan as a small
   track: the entry on the left, each exit as a tick (filled when reached), the price now as the dot; or a meter toward

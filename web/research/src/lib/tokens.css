@@ -373,8 +373,8 @@
   --tool-border-hover: oklch(0.520 0.004 95);
   --tool-on-bg: oklch(0.170 0 0); /** On state: filled ink. */
   --tool-on-fg: oklch(0.985 0.004 95);
-  --link-hover: oklch(0.49 0.16 27); /** Newsprint: the underline draws in editorial red on hover and focus. */
-  --card-shadow: oklch(0.170 0 0); /** Newsprint hard offset shadow under a lifted card. */
+  --link-hover: oklch(0.49 0.16 27); /** The underline draws in editorial red on hover and focus. */
+  --card-shadow: oklch(0.170 0 0); /** Hard offset shadow under a lifted card. */
   --hover-bar: oklch(0.170 0 0); /** The 2 px ink bar that draws down a hovered row's left edge. */
   --kind-gate: #0a0a0a;
   --kind-scout: #2a86b8;
@@ -587,8 +587,8 @@
   --tool-border-hover: oklch(0.600 0.006 260);
   --tool-on-bg: oklch(0.920 0.003 95); /** On state: filled ink. */
   --tool-on-fg: oklch(0.180 0.005 260);
-  --link-hover: oklch(0.75 0.13 27); /** Newsprint: the underline draws in editorial red on hover and focus. */
-  --card-shadow: oklch(0.920 0.003 95); /** Newsprint hard offset shadow under a lifted card. */
+  --link-hover: oklch(0.75 0.13 27); /** The underline draws in editorial red on hover and focus. */
+  --card-shadow: oklch(0.920 0.003 95); /** Hard offset shadow under a lifted card. */
   --hover-bar: oklch(0.920 0.003 95); /** The 2 px ink bar that draws down a hovered row's left edge. */
   --kind-gate: #ebebe8;
   --kind-scout: #56b4e9;

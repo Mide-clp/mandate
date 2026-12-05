@@ -14,7 +14,7 @@
   import { flashOnChange } from '#lib/motion/flash';
   /** `flash: false` for a figure the user's own actions change (the Needs you count): it swaps without a mark. */
   export type Tile = { label: string; value?: string | number | null; cost?: CostValue | null; sub?: string; estimated?: boolean; flash?: boolean; series?: number[] };
-  /** ruled: the Newsprint collapsed grid (hairlines between cells, no rules above or below; the BlockHead carries the 2 px rule). */
+  /** ruled: the collapsed grid (hairlines between cells, no rules above or below; the BlockHead carries the 2 px rule). */
   let { tiles, ruled = false }: { tiles: Tile[]; ruled?: boolean } = $props();
 </script>
 

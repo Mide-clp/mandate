@@ -12,7 +12,7 @@
     background: repeating-linear-gradient(0deg, transparent 0 2px, color-mix(in oklch, var(--fg) 9%, transparent) 2px 3px);
   }
 
-  /* Links (Newsprint): the resting ink underline stays; a red stroke draws in over it from the left on hover
+  /* Links: the resting ink underline stays; a red stroke draws in over it from the left on hover
      and focus. The stroke sits on the inline box's bottom edge, which is where the 2 px offset underline falls. */
   :where(a.u, .link, .prose a) { position: relative; }
   :where(a.u, .link, .prose a)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0.11em; height: 1px; background: var(--link-hover); scale: 0 1; transform-origin: left; pointer-events: none; }
@@ -25,7 +25,7 @@
   @media (hover: hover) { .fx-row:hover::before { scale: 1 1; } .fx-row:hover::after { opacity: var(--layer-hover); } }
   .fx-row:focus-within::before { scale: 1 1; }
 
-  /* Cards (Newsprint hard offset shadow): the card lifts up and left 2 px while its ink shadow steps 4 px out; a press
+  /* Cards (hard offset shadow): the card lifts up and left 2 px while its ink shadow steps 4 px out; a press
      lands it flat. Two layers inside the card (shadow below its paper) because box-shadow may not transition. */
   .fx-card { position: relative; isolation: isolate; background: transparent; }
   .fx-card::before, .fx-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }

@@ -245,7 +245,7 @@
   .btn[data-variant="link"] .face { display: inline; padding: 0; height: auto; }
   a.btn { cursor: pointer; }
   .btn[aria-disabled="true"] { cursor: default; } /* unavailable or in flight: the arrow, and the reason tip says why */
-  /* Link (Newsprint): the resting underline stays; a red stroke draws in from the left on hover and focus. */
+  /* Link: the resting underline stays; a red stroke draws in from the left on hover and focus. */
   .btn[data-variant="link"]::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0.11em; height: 1px; background: var(--link-hover); scale: 0 1; transform-origin: left; pointer-events: none; }
   @media (hover: hover) { .btn[data-variant="link"]:hover::before { scale: 1 1; } }
   .btn[data-variant="link"]:focus-visible::before { scale: 1 1; }
@@ -287,7 +287,7 @@
     .btn[data-variant="link"]:is(:hover, :focus-visible)::before { transition: scale var(--motion-enter) var(--ease-enter); }
     .btn:not([data-size="kill"], [data-variant="link"]) { transition: scale var(--motion-fast) var(--ease-enter), translate var(--motion-lift) var(--ease-studio); }
     .btn:not([data-size="kill"], [data-variant="link"], [aria-disabled="true"]):is(:active, [data-pressed="true"]) { scale: 0.97; }
-    /* Tool (Feather Atlas): lifts 2 px on hover, presses to .92 and springs back. */
+    /* Tool: lifts 2 px on hover, presses to .92 and springs back. */
     .btn[data-variant="tool"]:not([aria-disabled="true"]) { transition: scale var(--motion-lift) var(--ease-spring), translate var(--motion-lift) var(--ease-studio); }
     @media (hover: hover) { .btn[data-variant="tool"]:not([aria-disabled="true"]):hover { translate: 0 -2px; } }
     .btn[data-variant="tool"]:not([aria-disabled="true"]):is(:active, [data-pressed="true"]) { scale: 0.92; transition-duration: var(--motion-fast); }

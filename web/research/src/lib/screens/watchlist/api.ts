@@ -1,8 +1,6 @@
 /**
  * Thunks and types for the Watchlists screen over the endpoints the Go core already serves
- * (core/internal/portfolio/watchlists.go, api.go, thesis_api.go and core/internal/alerts/api.go). Kept beside the
- * screen, as detail/api.ts is, so parallel branches never edit the same lines of src/lib/api/index.ts; the names
- * follow orval's. Writes go through apiFetch, so they carry the bearer token like every other write.
+ * (core/internal/portfolio/watchlists.go, api.go, thesis_api.go and core/internal/alerts/api.go). The names follow orval's. Writes go through apiFetch, so they carry the bearer token like every other write.
  */
 import type { AssetPlace } from '#lib/components/place';
 import { api } from '#lib/api';

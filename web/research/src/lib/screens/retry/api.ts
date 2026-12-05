@@ -1,7 +1,7 @@
 /**
  * Try this step again (core/internal/api/retry.go): what a retry of a deep dive or an AI session would redo, keep and
  * cost, queueing it, and taking it back while its job has not started. Every sentence comes from the core; the console
- * formats nothing of its own. Kept beside the screen so parallel branches never edit the same lines of #lib/api.
+ * formats nothing of its own.
  */
 import { api } from '#lib/api';
 

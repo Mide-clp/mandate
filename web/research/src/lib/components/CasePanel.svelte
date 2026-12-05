@@ -1,5 +1,5 @@
 <!--
-  CasePanel: the Home stage's case, laid out as a magazine spread (the Feather Atlas feel, Newsprint type). Top bar: the kicker with the find's place in the queue ("01 of 07") and a
+  CasePanel: the Home stage's case, laid out as a magazine spread. Top bar: the kicker with the find's place in the queue ("01 of 07") and a
   rail of round tools: previous and next find (K and J), and focus (F). The spread: the name as a display headline,
   the evidence score as a big figure inside its arc, the chance meter beside it; behind the words, filling the right
   of the box, the find's medallion turns in 3D with its evidence in orbit (Specimen, kept mounted across finds so it

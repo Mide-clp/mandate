@@ -1,5 +1,5 @@
 <!--
-  DecisionQueue: the Home "Waiting on you" block (next-level Home). A BlockHead (2 px
+  DecisionQueue: the Home "Waiting on you" block. A BlockHead (2 px
   rule, label, meta), then the rows as the only children of ul[data-rows]. No inner scroll anywhere: desk shows six
   rows and hand three, then one line "n more · Show all n" expands the block in place; moving the cursor past the
   last shown row expands it too. Desk cursor: one tint and 2 px bar drawn by the list (ul::before and ::after),
@@ -10,7 +10,7 @@
   Compact (the Home stage): the list works as vertical tabs for the case panel. Each row is an index
   card (rank, name, reason, score; no verbs, a click picks it), the first is selected on arrival, and every cursor move
   calls onselect(row, dir) so the case turns the way the cursor went (+1 down, -1 up). The selected card lifts off one
-  Newsprint ink plate (ul::before) that glides from card to card, with a wedge (ul::after) pointing at the case. The
+  ink plate (ul::before) that glides from card to card, with a wedge (ul::after) pointing at the case. The
   cards are dealt in, one after another, the first time the stack scrolls into view (reveal), and never again.
   Props: rows, status (the query's), empty ({ type, heading, line }), pending ({ key, verb } in flight), errors
   (per row key), onverb(row, verb, index), hand, compact, onselect, label, meta, unread(row) (the read marks) and

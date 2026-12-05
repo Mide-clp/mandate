@@ -4,7 +4,6 @@
  * a question costs now and lists the asset's questions, newest first; POST queues one; POST
  * /api/asks/{id}/proposals/{seq}/decide records Accept or Deny on what an answer proposes, and runs nothing. Every
  * sentence (line, state, held, the ratio line) comes from the core or the worker; the console formats figures only.
- * Kept beside the screen so parallel branches never edit #lib/api.
  */
 import { api } from '#lib/api';
 

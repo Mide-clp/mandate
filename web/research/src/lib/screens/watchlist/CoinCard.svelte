@@ -3,7 +3,7 @@
   the name, the move since it was added as the big figure (arrow, sign and word, the hue only as a second cue), the
   stored prices as a sparkline with the entry price dashed, then the price now against the price when added. It
   rises into place the first time it scrolls into view, leans up to 3 degrees toward the pointer and lifts off the
-  Newsprint hard shadow on hover. A click opens the coin's panel (the page morphs the card into it). The stop
+  hard shadow on hover. A click opens the coin's panel (the page morphs the card into it). The stop
   watching control is a sibling of the card button, never inside it. A pending card (an add the server has not
   answered) shows the typed text and a pulsing line instead of figures, and cannot be opened or removed yet.
   Its line comes from the page's one batched history call (GET /api/watchlists/{id}/history?points=64), already from

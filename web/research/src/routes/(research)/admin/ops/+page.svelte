@@ -1,8 +1,7 @@
 <script lang="ts">
   /*
-    System status (was Ops): the admin's diagnostics. Main: the last day's failures grouped by plain cause, each
-    with its fix and the raw error behind a wrapped disclosure (the old page printed raw JSON and overflowed by
-    1,279 px); then every job: running, the queue by state with bursts collapsed, and what finished today; then the
+    System status: the admin's diagnostics. Main: the last day's failures grouped by plain cause, each
+    with its fix and the raw error behind a wrapped disclosure; then every job: running, the queue by state with bursts collapsed, and what finished today; then the
     override of which AI does each job, behind a disclosure. Side: the AI services with Use it now and Pause for 1
     hour, the stop control's whereabouts, and today's figures.
   */

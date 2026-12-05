@@ -2,12 +2,11 @@
  * Themes (core/internal/themes): market narratives the detector found from cheap numbers, each a
  * proposal until you adopt it, with a thesis and its invalidation once adopted. Every sentence (line, state_line,
  * signal lines, event lines) comes from the core; the console formats figures and times only.
- * Kept beside the screens so parallel branches never edit #lib/api.
  */
 import { api } from '#lib/api';
 import { apiFetch } from '#lib/api/fetch';
 
-/** DELETE is not on the shared client (#lib/api); the themes screens call it here so no other branch edits that file. */
+/** DELETE is not on the shared client (#lib/api); the themes screens call it here. */
 const del = <T>(path: string) => apiFetch<T>(path, { method: 'DELETE' });
 
 export type ThemeStatus = 'candidate' | 'proposed' | 'active' | 'weakening' | 'invalidated' | 'expired' | 'dismissed';

@@ -1,4 +1,4 @@
-/** Path sets for the stage tools (24 px grid, drawn at 1.5 px), from the Feather Atlas prototype. */
+/** Path sets for the stage tools (24 px grid, drawn at 1.5 px). */
 export const icons = {
   zoomIn: ['M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14', 'm20 20-3.5-3.5', 'M11 8v6', 'M8 11h6'],
   zoomOut: ['M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14', 'm20 20-3.5-3.5', 'M8 11h6'],

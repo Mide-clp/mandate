@@ -1,5 +1,5 @@
 <!--
-  PositionList: the open positions on Home's side column (next-level Home). One ruled
+  PositionList: the open positions on Home's side column. One ruled
   row per position: ticker, current value, change since bought as a signed percent in the up or down word colour with
   its arrow glyph (colour is never the only signal). A changed value gets the highlighter pass. Empty: a text line naming how positions get here.
   Props: positions (Holding[]), status (the query's), limit (rows shown before "Show all n").

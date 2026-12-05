@@ -1,6 +1,5 @@
 <!--
-  ActionsPanel: what you can do, each verb once (the header no longer repeats
-  them). One row per verb: what it does, where the asset stands on it, what it costs ("about $0.18 from today's AI
+  ActionsPanel: what you can do, each verb once (the header does not repeat them). One row per verb: what it does, where the asset stands on it, what it costs ("about $0.18 from today's AI
   budget", "No cost"), and its button when it applies now. Every button asks first (the page's ConfirmDialog). Under
   the rows, the page passes the rest of the section as children: the lists and the book, the history, the research
   cost, the data gaps and the identity.

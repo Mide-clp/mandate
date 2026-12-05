@@ -4,7 +4,7 @@
   service reports where it reports one (DeepSeek), and today's spend against its own cap as a dial that sweeps in.
   The switch turns the service off at once (the worker sends it nothing from the next request; Undo puts it back);
   turning it on spends money, so it asks first. Caps save with Undo. "Check for new models" asks the service for its
-  list (read only). Cards are Newsprint cards (fx-card) and rise in as they scroll into view.
+  list (read only). Cards use fx-card and rise in as they scroll into view.
   Props: services (ServiceCard[]), dailyBudget (USD a day, for a service with no cap of its own).
 -->
 <script lang="ts">

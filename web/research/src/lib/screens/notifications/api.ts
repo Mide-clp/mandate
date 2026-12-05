@@ -1,5 +1,5 @@
 /**
- * In-app notifications (core/internal/notify, migration 0042). Kept beside the screen so parallel branches never edit #lib/api.
+ * In-app notifications (core/internal/notify, migration 0042).
  * Every sentence comes from the core; the console formats times only. Writes go through api.post and api.put, so they
  * carry the sign-in like every other write.
  */

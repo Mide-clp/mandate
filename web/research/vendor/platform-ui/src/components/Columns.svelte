@@ -1,5 +1,5 @@
 <!--
-  Columns: the editorial asymmetric split (editorial signatures; Newsprint 8/4). The main column carries the screen's
+  Columns: the editorial asymmetric split (editorial signatures; 8/4). The main column carries the screen's
   work; the side column carries context (the book, spending, filters, the selected record). Desk: 8fr and 4fr with a
   48 px gutter. Under 1024 px one column, main first.
   Props: main and side snippets, ratio ('8-4' default, '7-5' for screens whose side column holds a table).

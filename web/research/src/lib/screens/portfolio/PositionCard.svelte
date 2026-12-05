@@ -1,6 +1,5 @@
 <!--
-  PositionCard: one open position as a cutting you can pick up (effects studio, hard offset shadow; the Newsprint
-  card). At rest: the ticker and its class, the value, the gain on paper as a signed figure with its arrow glyph and
+  PositionCard: one open position as a cutting you can pick up (effects studio, hard offset shadow). At rest: the ticker and its class, the value, the gain on paper as a signed figure with its arrow glyph and
   word colour (colour is never the only signal), how much is held at what average, and the exit plan as a small
   track: the average cost on the left, each exit price as a tick, the price now as the dot. A currency shows its rate
   instead. A broken thesis carries a stamp. Under the plan, the trade thesis the position locked: "Trade thesis, locked [date]", how its conditions stand, one mark per condition

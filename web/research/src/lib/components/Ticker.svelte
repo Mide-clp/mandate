@@ -98,7 +98,7 @@
   .sect { font-size: var(--text-micro); line-height: var(--text-micro-lh); letter-spacing: var(--tracking-label); text-transform: uppercase; font-weight: 500; }
   .ticker[data-look="rule"] .sect { color: var(--fg-muted); }
   /* Moving: two copies slide left one copy's width per lap, so the seam never shows; it stops under the pointer and
-     while focus is inside. The band no longer scrolls by hand while it moves. */
+     while focus is inside. The band does not scroll by hand while it moves. */
   @media (prefers-reduced-motion: no-preference) {
     .ticker:has(.track.moving) { overflow-x: hidden; }
     .track.moving { animation: ticker-run var(--lap) linear infinite; }

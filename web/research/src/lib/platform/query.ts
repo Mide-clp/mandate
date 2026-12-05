@@ -1,5 +1,5 @@
 /**
- * The platform pages' own reads: each app's spend from the money routes' ?app= (P1d) and its last 14
+ * The platform pages' own reads: each app's spend from the money routes' ?app= and its last 14
  * UTC days. Thunks only; the pages format. The switcher contract and the notifications count are the shell's
  * (#lib/shell/apps, #lib/screens/notifications/query), shared with the research layout.
  */

@@ -1,6 +1,5 @@
 <!--
-  DecisionRow: one Needs you row (the next-level Home
-  prototype). Desk: one 48 px row of four columns: the name (or "Anthropic is paused",
+  DecisionRow: one Needs you row. Desk: one 48 px row of four columns: the name (or "Anthropic is paused",
   in the danger word colour) over a one-line plain reason; the evidence score with its 48 x 2 rule; cost over age; the
   verbs. Verbs are quiet at rest (no border) and show their border on row hover and on the cursor row, where the first
   verb takes the accent and each verb prints its key. Hand: name and score on one line, the reason on up to two
@@ -10,14 +9,13 @@
   hand (phone layout).
   Compact (the Home stage's vertical tabs): no cost and age column and no verbs at all (the selected find's verbs live
   in the case panel, keys 1 to 3), so a click anywhere on the row only picks it (onpick) and the case panel turns to it.
-  A hover overlay of verbs used to cover the name, where a click meant to pick a coin could press Watch instead.
   Compact rows lean up to 1.5 degrees toward the pointer and the selected one pulls toward it (lib/motion/pointer.ts).
   Index cards (the Home stage, compact and hand): the row is a slot whose bottom padding is the gap, and the card inside
   it carries the face (rank, name over reason, score figure over its rule), so the exit's collapse closes the gap too.
   A compact card lifts 2 px off a hard shadow under the pointer; the selected one rises 3 px off the queue's gliding
   ink plate. A hand card is the same card with its cost line and 44 px verbs; the strongest find's card sits on a plate.
   Why: a plain row (and a hand card) carries a small Why toggle that unfolds the reason and what each verb does to
-  this coin in place (aria-expanded); the words used to hide in a title attribute. Read: an unread row shows an ink
+  this coin in place (aria-expanded). Read: an unread row shows an ink
   dot beside its name (U toggles it from the keyboard; opening the case marks it read). Each verb's quick tip says
   what it does and shows its key as a keycap.
   Hooks: li[data-row][data-kind][data-cursor][data-deciding][data-unread], [data-verb] on each verb, [data-why],

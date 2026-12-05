@@ -3,7 +3,7 @@
  * knows and proposes a few chains of actions. It only proposes: every step carries its plain reason, the evidence
  * from stored rows with figures, what it would cost and which budget pays, what happens if you deny it, an expiry and
  * the job it would queue. Nothing runs until you accept. Every sentence here comes from the core; the console formats
- * figures and times only. Kept beside the screens so parallel branches never edit #lib/api.
+ * figures and times only.
  */
 import { api } from '#lib/api';
 import { apiFetch } from '#lib/api/fetch';
@@ -66,7 +66,7 @@ export const postChainDecision = (id: string, decision: 'accept' | 'deny', note?
 export const postStepDecision = (id: string, decision: 'accept' | 'deny', note?: string) =>
   api.post<Chain>(`/api/lead/proposals/${encodeURIComponent(id)}/decide`, { decision, ...(note ? { note } : {}) });
 export type ChainPatch = { order?: string[]; params?: Record<string, Record<string, unknown>>; review_gates?: Record<string, boolean> };
-/** PATCH is not on the shared client (#lib/api); the lead screen calls it here so no other branch edits that file. */
+/** PATCH is not on the shared client (#lib/api); the lead screen calls it here. */
 export const patchChain = (id: string, p: ChainPatch) => apiFetch<Chain>(`/api/lead/chains/${encodeURIComponent(id)}`, { method: 'PATCH', body: p });
 export const postReview = (id: string, decision: 'continue' | 'stop') => api.post<{ ok: boolean }>(`/api/lead/proposals/${encodeURIComponent(id)}/review`, { decision });
 export const postUndo = (id: string) => api.post<{ ok: boolean; line: string }>(`/api/lead/proposals/${encodeURIComponent(id)}/undo`);

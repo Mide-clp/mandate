@@ -2,7 +2,6 @@
  * Pause controls (core/internal/api/controls.go, migration 0032): one switch per section of the pipeline and Pause
  * everything. Every sentence, the state line and the confirm copy come from the core; the console formats nothing but
  * the clock. Stage keys are stable: all, find, screen, scout, research, verdict, portfolio, themes.
- * Kept beside the screen so parallel branches never edit the same lines of #lib/api.
  */
 import { api } from '#lib/api';
 

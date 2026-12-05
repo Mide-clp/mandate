@@ -1,7 +1,7 @@
 <!--
   ScoreArc: an evidence score 0 to 100 as an ink arc on a hairline ring (the case stage's figure). The arc draws from
   12 o'clock to its value over 600 ms each time it mounts (a new find turns in), and its end dot breathes slowly when
-  the user has been still for 1.8 s (idle life, after Feather Atlas). The number sits in the middle in mono with
+  the user has been still for 1.8 s (idle life). The number sits in the middle in mono with
   "/100" and the word "evidence". Reduced motion: drawn at once, no breathing.
   Shared by platform/ui: word, slug and max let a console show its own score (a rug risk score, a
   gate's share met); label replaces the printed number.

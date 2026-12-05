@@ -1,7 +1,6 @@
 /**
  * Read thunks and types for the three detail pages (Subject, Deep dive, AI session), over the endpoints the Go core
- * already serves plus GET /api/subjects/{id}/cost (core/internal/api/detail.go). Kept beside the screens so parallel
- * branches never edit the same lines of src/lib/api/index.ts; the names follow orval's.
+ * already serves plus GET /api/subjects/{id}/cost (core/internal/api/detail.go). The names follow orval's.
  */
 import { api, type Subject, type Bundle, type UndoTicket } from '#lib/api';
 import type { AssetIdentity } from '#lib/components/identity';

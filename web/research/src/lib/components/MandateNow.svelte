@@ -2,7 +2,7 @@
   MandateNow: the side column's first answer, "is anything wrong?".
   The live state (sessions running, jobs waiting, the next look for new coins), then each AI service as a row: its
   name, Usable or Paused with the plain cause and fix, and for a paused one with work waiting the Use it now verb
-  (the release decision, moved here from the queue so coins and machinery stop sharing one list). A paused service
+  (the release decision, kept here so coins and machinery do not share one list). A paused service
   whose row exists keeps the queue's hooks (li[data-row="release:id"], [data-verb]) so its dialog and tests work.
   Under the services, the nightly backup: when it last finished and its size, or that it is missed or has never
   reported (GET /api/ops/backup, read only), so a lost night shows on the desk and not only in System status.
