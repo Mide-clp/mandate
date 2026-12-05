@@ -3,7 +3,7 @@
      in words, a quiet line (fingerprint, source) and a link to where it happened. What waits for a signed-in member
      (fixes waiting for signatures in Squads) comes first, tinted and tagged "Waiting for you", with the one action.
      Filters All, Waiting for you, Notes, Daily checks, with counts. The words are the core's (GET /api/activity); no
-     wallet address is printed but the sample wallet's short form. States in the address: f=all|wait|notes|checks,
+     wallet address is printed. States in the address: f=all|wait|notes|checks,
      state=empty. -->
 <script lang="ts">
   import { page } from '$app/state';
@@ -13,7 +13,6 @@
   import Screen from '$lib/shell/Screen.svelte';
   import Icon from '$lib/ui/Icon.svelte';
   import Help from '$lib/ui/Help.svelte';
-  import SnapshotLine from '$lib/ui/SnapshotLine.svelte';
   import { short, hhmm, longDay } from '$lib/format';
   import { ApiError } from '$lib/api';
   import { explorerTx } from '$lib/coin';
@@ -36,8 +35,8 @@
   // the core sends every kind; the filter is applied here so switching needs no new request
   const list = $derived(all.filter((s) => f === 'all' || s.kind === f));
   const firstWait = $derived(a?.waiting[0] ?? null);
-  const own = $derived(!!app.me?.team && !app.me.team.is_demo);
-  const teamId = $derived(app.me?.team?.id ?? app.demoId);
+  const own = $derived(!!app.me?.team);
+  const teamId = $derived(app.me?.team?.id);
 
   // group by UTC day, newest first; what waits for you sits above the days
   const groups = $derived.by(() => {
@@ -66,18 +65,16 @@
 
 <svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
-{#snippet snapline()}<SnapshotLine as="banner" />{/snippet}
 
 {#snippet acts()}
   {#if firstWait?.link && !empty}<a class="btn lg" href={firstWait.link.href}><Icon name="pen" />{firstWait.link.label}</a>{/if}
 {/snippet}
 
 <PublicFrame title="Activity · Mandate">
-  <Screen title="Activity" sample={false}
+  <Screen title="Activity"
     verdict={err ? err.line : empty ? 'Nothing yet.' : a ? a.sentence : 'Opening Activity.'}
     sub={err ? err.sub : a ? a.sub : ''}
-    acts={firstWait && !empty ? acts : undefined}
-    notices={a && !empty ? snapline : undefined}>
+    acts={firstWait && !empty ? acts : undefined}>
     {#if !a && !err}
       <section class="sheet" aria-busy="true"><div class="sk"><span class="skel" style="width:40%;height:20px"></span><span class="skel" style="width:70%;height:14px"></span><span class="skel" style="height:40px"></span></div></section>
     {:else if a && empty}
@@ -122,7 +119,7 @@
 
       <section class="sheet team" aria-label="For a team's Squads">
         <p><b>For a team's Squads <Help label="For a team's Squads" /></b> <span class="muted">A team's activity is each problem the agent looked into and each fix it proposed in Squads, with who signed. {a.fixed}</span></p>
-        {#if teamId}<a class="btn alt" href="/t/{teamId}/cases">{own ? "See your team's activity" : "See the sample team's activity"}</a>{/if}
+        {#if teamId}<a class="btn alt" href="/t/{teamId}/cases">See your team's activity</a>{/if}
       </section>
       <p class="faint" style="font-size:13px;margin-top:var(--s4)">Times are UTC · {a.data_by}</p>
     {/if}

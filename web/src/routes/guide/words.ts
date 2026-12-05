@@ -2,22 +2,18 @@
 // worded true for this build. A watched Squads' rules are checked every hour (S16 Check this every hour); a note's
 // conditions are checked once a day from the daily check's hour, and only a broken rule leads to a fix (HANDOFF 5 Dec
 // "S14 How it works (settles the S14 flag)"): the checking part is "Mandate checks", its dial the hourly cadence, and
-// a condition breaking (stop 5) is apart from a rule breaking (stop 6). Cadences and counts come from GET /api/guide, the sample team's
-// signers from GET /api/mode, the Record's sentence from GET /api/record; none is typed here.
+// a condition breaking (stop 5) is apart from a rule breaking (stop 6). Cadences come from GET /api/guide and
+// the Record's sentence from GET /api/record; none is typed here.
 import type { GuideFacts } from '$lib/activity';
 import { every, hourUTC } from '$lib/activity';
 import type { Part, Step, Stop, Words } from './drawing';
 
 export type Live = {
   g: GuideFacts | null;
-  /** the sample Squads' address, when this copy has one */
-  squads: string | null;
   /** the team "Open the team" goes to, and whether it is the visitor's own */
   teamId: number | null;
   own: boolean;
   teamName: string | null;
-  /** the sample team's signers ("3 of 5 sign"), from /api/mode */
-  sample: { chip: string | null; need: number | null; members: number | null };
   record: string | null;
 };
 
@@ -32,10 +28,9 @@ export function words(d: Live): Words {
   const inRow = g ? `${g.broken_after} checks in a row` : 'several checks in a row';
   const days = g ? `${g.horizon_days} days` : 'a week';
   const enc = encodeURIComponent;
-  const checkup = d.squads ? `/checkup?a=${enc(d.squads)}` : '/#addr';
-  const watch = d.squads ? `/watch/${enc(d.squads)}` : '/holdings';
-  const team = d.teamId ? `/t/${d.teamId}` : '/activity';
-  const signers = !d.own && d.sample.need && d.sample.members ? `In the sample team, ${d.sample.need} of ${d.sample.members} must sign.` : '';
+  const checkup = '/#addr';
+  const watch = '/holdings';
+  const team = d.teamId ? `/t/${d.teamId}` : '/#addr';
 
   const P: Omit<Part, 'no'>[] = [
     { id: 'solana', name: 'Solana', kind: 'source', layer: 'out',
@@ -46,13 +41,13 @@ export function words(d: Live): Words {
       place: 'Home', act: 'Paste your Squads', href: '/#addr', live: '' },
     { id: 'signers', name: 'Your signers', kind: 'approve', layer: 'out',
       means: 'The people on your team who sign in Squads. A fix needs enough of them before anything moves.',
-      place: d.own ? 'Your team' : 'The sample team', act: d.own ? 'Open your team' : 'Open the sample team', href: team, live: signers },
+      place: d.own ? 'Your team' : 'Home', act: d.own ? 'Open your team' : 'Paste your Squads', href: team, live: '' },
     { id: 'cg', name: 'CoinGecko', kind: 'source', layer: 'out',
       means: 'Market prices, pools and holders for every token. Each number on a check-up opens where it came from.',
       place: 'Check-up', act: 'See where a number came from', href: checkup, live: '' },
     { id: 'read', name: 'Mandate reads it', kind: 'work', layer: 'job',
       means: 'Mandate reads who must sign, what you hold, your runway and two bad market days. That is the check-up.',
-      place: 'Check-up', act: 'Read the check-up', href: checkup, live: g ? `Anyone can run ${g.checkups_per_day} check-ups a day, with no sign-in.` : '' },
+      place: 'Check-up', act: 'Read the check-up', href: checkup, live: 'Anyone can run a check-up, with no sign-in.' },
     { id: 'note', name: 'The note', kind: 'get', layer: 'own',
       means: `For each coin it watches, Mandate writes what it expects over the next ${days}, and 3 to 5 conditions that would prove it wrong. Code checks every number in it.`,
       place: 'Record', act: 'Read a note', href: '/record', live: '' },
@@ -95,7 +90,7 @@ export function words(d: Live): Words {
 
   return {
     parts, build, stops,
-    faces: { sign: d.own ? null : d.sample.chip, mark: initials(d.teamName ?? 'Squads'), dial: g ? (g.check_minutes % 60 === 0 ? `${g.check_minutes / 60}h` : `${g.check_minutes}m`) : '1h' },
+    faces: { sign: null, mark: initials(d.teamName ?? 'Squads'), dial: g ? (g.check_minutes % 60 === 0 ? `${g.check_minutes / 60}h` : `${g.check_minutes}m`) : '1h' },
     pipeCaps: { 'sq-read': 'your address', 'cg-read': 'prices', 'read-note': 'note', 'note-rec': 'note', 'note-check': 'conditions', 'read-check': 'new prices', 'check-fix': 'broken rule', 'fix-sq': 'fix to sign', 'sig-sq': 'signature' }
   };
 }

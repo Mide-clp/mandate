@@ -22,8 +22,8 @@
   import Grade from './Grade.svelte';
   import { short } from '$lib/format';
   import {
-    ApiError, READS, about, factsBase, fid, fixShown, follow, fv, getShared, isWallet, keep, limitWords, looksLikeAddress,
-    retryPart, SAMPLE_ONLY, sampleAddresses, share, startCheckup, stopSharing, type CheckupView, type Figure, type Part
+    ApiError, READS, about, factsBase, fid, fixShown, follow, fv, getShared, isWallet, limitWords, looksLikeAddress,
+    retryPart, NOT_READING, share, startCheckup, stopSharing, type CheckupView, type Figure, type Part
   } from '$lib/checkup';
 
   let { id = null, address = null, token = null }: { id?: string | null; address?: string | null; token?: string | null } = $props();
@@ -32,7 +32,7 @@
   const ev = new Evidence(token ? `/api/shares/${encodeURIComponent(token)}/` : factsBase(id ?? 'none'));
   setEvidence(ev);
 
-  type Err = { kind: 'failed' | 'notfound' | 'limit' | 'badinput' | 'nolink' | 'sampleonly'; line: string; sub: string };
+  type Err = { kind: 'failed' | 'notfound' | 'limit' | 'badinput' | 'nolink' | 'unavailable'; line: string; sub: string };
   let cu = $state<CheckupView | null>(null);
   let startErr = $state<Err | null>(null);
   let dialog = $state<'share' | 'unshare' | null>(null);
@@ -41,18 +41,16 @@
   let fixEl = $state<HTMLElement | null>(null);
   let flash = $state(false);
   const shared = $derived(!!token);
-  const sq = $derived(sampleAddresses(app.mode).squads);
 
   function toErr(e: unknown): Err {
     if (e instanceof ApiError && e.status === 429 && e.code === 'limit') {
       const [first, ...rest] = e.sentence.split(/(?<=\.)\s+/);
       return { kind: 'limit', line: first, sub: rest.join(' ') };
     }
-    // product review 2, N1: a copy with no Solana connection says so, never that Solana did not answer
-    if (e instanceof ApiError && e.code === 'sample_only') return { kind: 'sampleonly', line: SAMPLE_ONLY.line, sub: SAMPLE_ONLY.sub };
+    if (e instanceof ApiError && e.code === 'unavailable') return { kind: 'unavailable', line: NOT_READING.line, sub: NOT_READING.sub };
     if (e instanceof ApiError && e.code === 'bad_address') return { kind: 'badinput', line: 'This is not a Solana address.', sub: e.sentence };
     if (e instanceof ApiError && (e.code === 'no_checkup' || e.code === 'no_share')) return { kind: 'nolink', line: 'This link does not open a check-up.', sub: 'The link may be cut short, or the person who made it stopped sharing. Check it was copied whole, or ask them for a new link.' };
-    return { kind: 'failed', line: 'Mandate could not check this address just now.', sub: e instanceof ApiError ? e.sentence : 'Nothing was saved, and this try does not use up one of your check-ups for today. Try again in a minute.' };
+    return { kind: 'failed', line: 'Mandate could not check this address just now.', sub: 'Try again in a minute. Nothing was saved, and this try does not use up one of your check-ups for today.' };
   }
   let stop: (() => void) | undefined;
   function watch(cid: string) {
@@ -66,8 +64,8 @@
     if (token) watch(token);
     else if (id) watch(id);
     else if (address) {
-      if (!looksLikeAddress(address) && !(import.meta.env.DEV && address.startsWith('fixture'))) startErr = { kind: 'badinput', line: 'This is not a Solana address.', sub: 'A Solana address is 32 to 44 letters and numbers. Check it was copied whole.' };
-      else startCheckup(address).then((r) => goto(keep(`/checkup/${r.id}`), { replaceState: true }), (e) => (startErr = toErr(e)));
+      if (!looksLikeAddress(address)) startErr = { kind: 'badinput', line: 'This is not a Solana address.', sub: 'A Solana address is 32 to 44 letters and numbers. Check it was copied whole.' };
+      else startCheckup(address).then((r) => goto(`/checkup/${r.id}`, { replaceState: true }), (e) => (startErr = toErr(e)));
     }
     if (location.hash === '#fix') setTimeout(toFix, 600);
     // from S16's not-a-member step: open the share dialog once the check-up is here
@@ -110,7 +108,7 @@
   $effect(() => {
     const s = rep?.signing;
     if (!s) return;
-    const base = { name: '', subject_label: '', value: null, text_value: null, unit: '', as_of: rep!.as_of, fetched_at: null, response_hash: null, json_path: null, worked: null, parents: [], recorded: false, slot: null };
+    const base = { name: '', subject_label: '', value: null, text_value: null, unit: '', as_of: rep!.as_of, fetched_at: null, response_hash: null, json_path: null, worked: null, parents: [], slot: null };
     const local = (f: Partial<FactFull> & { id: number }) => ev.register({ ...base, label: '', display: '', source: 'derived', endpoint: null, formula: null, ...f } as FactFull);
     const t = s.tier;
     if (!s.facts?.std?.length) local({ id: -1, label: 'What the standard asks', display: `At least ${t.min_threshold} of ${t.min_signers}`, formula: `Solana Operational Security Standard, Squads page: ${t.name} needs at least ${t.min_threshold} of ${t.min_signers}; never 1 of N.`, source: 'standard', endpoint: s.source_url.replace(/^https?:\/\//, '') });
@@ -145,17 +143,17 @@
   // S16: a Squads goes to "Check this every hour" (/watch/{address}) with the check-up its rules come from; a plain
   // wallet to its Holdings. A shared link passes its token, since it shows the address shortened.
   function watchUs() {
-    if (wallet && addrNow && !shared) return goto(keep(`/wallet/${encodeURIComponent(addrNow)}`));
-    if (shared && token) return goto(keep(`/watch/${encodeURIComponent(addrNow)}?share=${encodeURIComponent(token)}`));
-    if (addrNow) return goto(keep(`/watch/${encodeURIComponent(addrNow)}${cu?.id ? `?checkup=${encodeURIComponent(cu.id)}` : ''}`));
-    app.openSignIn('choose', rep?.sample ? rep.as_of : undefined);
+    if (wallet && addrNow && !shared) return goto(`/wallet/${encodeURIComponent(addrNow)}`);
+    if (shared && token) return goto(`/watch/${encodeURIComponent(addrNow)}?share=${encodeURIComponent(token)}`);
+    if (addrNow) return goto(`/watch/${encodeURIComponent(addrNow)}${cu?.id ? `?checkup=${encodeURIComponent(cu.id)}` : ''}`);
+    app.openSignIn('choose');
   }
   async function again() {
-    if (!addrNow || !looksLikeAddress(addrNow)) return goto(keep('/'));
+    if (!addrNow || !looksLikeAddress(addrNow)) return goto('/');
     busy = 'all';
     try {
       const r = await startCheckup(addrNow);
-      goto(keep(`/checkup/${r.id}`));
+      goto(`/checkup/${r.id}`);
     } catch (e) {
       startErr = toErr(e);
     } finally {
@@ -213,17 +211,17 @@
 
 {#snippet actions()}
   {#if err}
-    {#if err.kind === 'sampleonly'}{#if sq}<a class="btn lg" href={keep(`/checkup?a=${encodeURIComponent(sq)}`)}><Icon name="eye" />{SAMPLE_ONLY.button}</a>{/if}{@render home()}
+    {#if err.kind === 'unavailable'}{@render home()}
     {:else if err.kind === 'failed' && addrNow}<button class="btn lg" disabled={!!busy} onclick={again}><Icon name="refresh" />Check it again</button>{@render another()}
-    {:else if err.kind === 'limit'}{#if sq}<a class="btn lg" href={keep(`/checkup?a=${encodeURIComponent(sq)}`)}><Icon name="eye" />See the sample check-up</a>{/if}{@render home()}
-    {:else}<a class="btn lg" href={keep('/')}><Icon name="look" />Check another address</a>{/if}
+    {:else if err.kind === 'limit'}{@render home()}
+    {:else}<a class="btn lg" href={'/'}><Icon name="look" />Check another address</a>{/if}
   {:else if rep && shared}
-    <a class="btn lg" href={keep('/')}><Icon name="look" />Check your own Squads</a>
+    <a class="btn lg" href={'/'}><Icon name="look" />Check your own Squads</a>
   {:else if rep}
     {#if fixShown(rep)}<a class="btn alt lg" href="#fix" onclick={(e) => (e.preventDefault(), toFix())}><Icon name="pen" />See the fix</a>{/if}
     <!-- product review 2, B6: a plain wallet's next step is "Check this wallet every day", leading to Holdings (S19) -->
     {#if wallet && addrNow}
-      <a class="btn lg" href={keep(`/wallet/${encodeURIComponent(addrNow)}`)}><Icon name="eye" />Check this wallet every day</a>
+      <a class="btn lg" href={`/wallet/${encodeURIComponent(addrNow)}`}><Icon name="eye" />Check this wallet every day</a>
     {:else}
       <button class="btn lg" onclick={watchUs}><Icon name="eye" />Check this every hour</button>
     {/if}
@@ -231,9 +229,9 @@
   {/if}
 {/snippet}
 <!-- product review 2, N4: after a check-up, finished or not, there is always somewhere to go -->
-{#snippet another()}<a class="btn alt lg" href={keep('/')}><Icon name="look" />Check another address</a>{/snippet}
-<!-- N1 and N4 (HANDOFF 5 Dec): with sample data only, or at the day's limit, the way out is Home -->
-{#snippet home()}<a class="btn alt lg" href={keep('/')}><Icon name="look" />Go to Home</a>{/snippet}
+{#snippet another()}<a class="btn alt lg" href={'/'}><Icon name="look" />Check another address</a>{/snippet}
+<!-- N1 and N4 (HANDOFF 5 Dec): when check-ups are not available, or at the day's limit, the way out is Home -->
+{#snippet home()}<a class="btn alt lg" href={'/'}><Icon name="look" />Go to Home</a>{/snippet}
 
 {#snippet sec(p: Part | null, body: import('svelte').Snippet)}
   {#if p}<section class="sheet part" id={p.id} aria-label={p.name}><div class="bar"><span>{p.name} <Help label={p.name} /></span><Grade g={p.grade} /></div><div class="in">{@render body()}</div></section>{/if}
@@ -246,15 +244,13 @@
 {/snippet}
 
 <PublicFrame title={title}>
-  <Screen title="Check-up" sample={false} pin={!!rep}
+  <Screen title="Check-up" pin={!!rep}
     verdict={err ? err.line : rep ? rep.verdict.sentence : addrNow ? `Checking ${kindWord}${short(addrNow)}.` : 'Checking this address.'}
     sub={err ? err.sub : rep ? rep.verdict.sub : cu?.step === 'waiting' && cu.step_sentence ? cu.step_sentence : 'Mandate is checking this address. It takes about a minute. You can leave and come back to this link.'}
     acts={err || rep ? actions : undefined}>
     {#snippet notices()}
       {#if shared && rep}
-        <Banner kind="demo" icon="link"><b>Shared check-up.</b> These numbers are from {rep.as_of_words} and do not update. Only people with this link can see it.</Banner>
-      {:else if rep?.sample && !err}
-        <Banner kind="demo" icon="eye"><b>Sample data.</b> This is a made-up {wallet ? 'wallet' : 'team'} so you can try Mandate. Its numbers are from {rep.as_of_words} and do not update.</Banner>
+        <Banner kind="info" icon="link"><b>Shared check-up.</b> These numbers are from {rep.as_of_words} and do not update. Only people with this link can see it.</Banner>
       {/if}
     {/snippet}
 

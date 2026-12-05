@@ -332,10 +332,6 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "say": "The public address of your Squads, its treasury, or any wallet. Mandate reads it; it never needs a key.",
    "term": "Squads"
   },
-  "A sample check-up: *": {
-   "say": "A finished check-up of the example team, so you can see the answer before pasting your own.",
-   "term": "Check-up"
-  },
   "Needs work": {
    "say": "This part falls short of the standard or of what Mandate suggests. Open it to see why.",
    "term": "Check-up"

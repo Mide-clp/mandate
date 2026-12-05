@@ -29,7 +29,7 @@
   const set = (s: typeof app.signin.state) => (app.signin = { ...app.signin, open: true, state: s });
 
   const titles: Record<string, string> = { choose: 'Sign in with a Solana wallet', connecting: 'Sign in with a Solana wallet', waiting: 'Sign the message', signed: 'You are signed in', refused: 'Not signed in', none: 'Sign in with a Solana wallet', expired: 'The message expired', failed: 'Not signed in' };
-  const teams = $derived((app.me?.teams ?? []).filter((t) => !t.is_demo));
+  const teams = $derived(app.me?.teams ?? []);
   const list = $derived.by(() => {
     const found = wallets ?? [];
     const rows: { name: string; w: Wallet | null }[] = KNOWN.map((n) => ({ name: n, w: found.find((w) => w.name === n) ?? null }));
@@ -123,9 +123,6 @@
     close();
     goto(href);
   }
-  // from the sample check-up the example team is the same team two hours on (product review 2, N5, rows 17 and 18)
-  const demoHref = $derived(app.demoId ? `/t/${app.demoId}${app.signin.sample ? `?from=checkup&at=${encodeURIComponent(app.signin.sample)}` : ''}` : '/');
-  const demoWords = $derived(app.signin.sample ? 'See the example team after the fix' : 'Open the example team');
 </script>
 
 <Dialog kicker={flow?.kicker} title={titles[st]} onclose={close}>
@@ -139,7 +136,6 @@
         </button>
       {/each}
     </div>
-    {#if app.demoId && !flow}<p class="faint small">No wallet? <a href={demoHref} onclick={(e) => (e.preventDefault(), go(demoHref))}>{demoWords}</a>. It needs none.</p>{/if}
   {:else if st === 'waiting' && nonce}
     <p class="say">Your wallet is showing this message. Read it there, then sign.</p>
     <pre class="hash sigmsg">{nonce.message}</pre>
@@ -153,10 +149,10 @@
     <Signature label={SIG.signedInLabel} state="signed" text={SIG.signedIn} time={hhmm(new Date().toISOString())} address={short(address || app.wallet)} animate />
   {:else if st === 'refused'}
     <p class="say">Your wallet did not sign the message. You are not signed in, and nothing was saved.</p>
-    <p class="muted">You can try again, or look around the example team without a wallet.</p>
+    <p class="muted">You can try again.</p>
   {:else if st === 'none'}
     <p class="say">No Solana wallet was found in this browser.</p>
-    <p class="muted">Mandate works with Phantom, Solflare and Backpack. The example team needs no wallet. You sign a message, not a transaction. No key, no fee.</p>
+    <p class="muted">Mandate works with Phantom, Solflare and Backpack. You sign a message, not a transaction. No key, no fee.</p>
   {:else if st === 'expired'}
     <p class="say">The message expired before it was signed.</p>
     <p class="muted">For safety a message only lasts {plural(minutes, 'minute', 'minutes')}. Make a new one and sign it.</p>
@@ -178,13 +174,11 @@
         <button class="btn alt" onclick={() => go('/')}>Check another Squads</button>
       {:else}
         <button class="btn" onclick={() => go('/')}>Check your Squads</button>
-        {#if app.demoId}<button class="btn alt" onclick={() => go(demoHref)}>{demoWords}</button>{/if}
       {/if}
     {:else if st === 'refused' || st === 'failed'}
       <button class="btn" onclick={() => set('choose')}>Try again</button>
-      {#if app.demoId}<button class="btn alt" onclick={() => go(demoHref)}>{demoWords}</button>{:else}<button class="btn alt" onclick={close}>Close</button>{/if}
+      <button class="btn alt" onclick={close}>Close</button>
     {:else if st === 'none'}
-      {#if app.demoId}<button class="btn" onclick={() => go(demoHref)}>{demoWords}</button>{/if}
       <button class="btn alt" onclick={close}>Close</button>
     {:else if st === 'expired'}
       <button class="btn" onclick={again}>Make a new message</button>

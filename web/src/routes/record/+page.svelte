@@ -18,7 +18,6 @@
   import Icon from '$lib/ui/Icon.svelte';
   import Fig from '$lib/ui/Fig.svelte';
   import Help from '$lib/ui/Help.svelte';
-  import SnapshotLine from '$lib/ui/SnapshotLine.svelte';
   import Rate from '@platform/ui/components/Rate.svelte';
   import RecordingSince from '@platform/ui/components/RecordingSince.svelte';
   import { short, day, hhmm, longDay } from '$lib/format';
@@ -69,7 +68,7 @@
           if (v == null || !at) continue;
           ev.register({ id: priceId(n.id, which, end), name: 'price_usd', label: `${who} price ${words}`, subject_label: who, value: v, text_value: null,
             unit: 'usd', display: usd(v), as_of: at, source: 'coingecko', endpoint: g.source === 'onchain_ohlcv' ? '/onchain/networks/solana/tokens/{token_address}/ohlcv/hour' : '/coins/{id}/market_chart/range',
-            fetched_at: g.graded_at, response_hash: p.response_hash, json_path: path, formula: g.source_words || null, worked: null, parents: [], recorded: false, slot: null } as FactFull);
+            fetched_at: g.graded_at, response_hash: p.response_hash, json_path: path, formula: g.source_words || null, worked: null, parents: [], slot: null } as FactFull);
         }
       }
     }
@@ -85,7 +84,7 @@
   const c = $derived(r?.counts);
   const onSolana = $derived(notes.filter((x) => x.fingerprint.state === 'on_solana').length);
   const byDay = $derived((r?.written_by_day ?? []).map((d) => `${d.notes} on ${short7(d.day)}`).join(', '));
-  const teamId = $derived(app.me?.team?.id ?? app.demoId);
+  const teamId = $derived(app.me?.team?.id);
   const fixesHref = $derived(teamId ? `/t/${teamId}/record` : '/?signin=1');
   // "20 a day on 5, 6 and 7 December", from the coins' batch days
   const perDay = $derived.by(() => {
@@ -168,7 +167,7 @@
 {/snippet}
 
 <PublicFrame title="Record · Mandate">
-  <Screen title="Record" sample={false}
+  <Screen title="Record"
     verdict={err ? err.line : r ? r.sentence : 'Opening the Record.'}
     sub={err ? err.sub : r ? r.sub : ''}
     panel={selected ? notePanel : undefined}
@@ -178,7 +177,7 @@
     {#if !r && !err}
       <section class="sheet" aria-busy="true"><div class="sk"><span class="skel" style="width:40%;height:20px"></span><span class="skel" style="width:70%;height:14px"></span><span class="skel" style="height:40px"></span></div></section>
     {:else if r && c}
-      <div class="since"><RecordingSince since={r.recording_since} after={c.notes ? `${c.notes} ${c.notes === 1 ? 'note' : 'notes'}, ${c.graded} a week old` : undefined} notYet="No notes yet." /> <Help label="Recording since {r.recording_since ? day(r.recording_since) : ''}" /><SnapshotLine /></div>
+      <div class="since"><RecordingSince since={r.recording_since} after={c.notes ? `${c.notes} ${c.notes === 1 ? 'note' : 'notes'}, ${c.graded} a week old` : undefined} notYet="No notes yet." /> <Help label="Recording since {r.recording_since ? day(r.recording_since) : ''}" /></div>
 
       <section class="sheet" aria-label="The record in numbers"><div class="rates">
         <div>
@@ -266,8 +265,6 @@
 <style>
   /* S17, from the prototype's record.html */
   .since { display: flex; align-items: center; gap: 6px; margin: -8px 0 var(--s4); font-size: 13px; }
-  .since:has(:global([data-component='SnapshotLine'])) { flex-wrap: wrap; }
-  .since :global([data-component='SnapshotLine']) { flex-basis: 100%; }
   .sk { display: grid; gap: 10px; padding: 18px; }
   .rates { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 0; }
   .rates > div { padding: 16px 20px; display: grid; gap: 6px; align-content: start; min-width: 0; }

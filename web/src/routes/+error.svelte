@@ -4,10 +4,10 @@
   import { app } from '$lib/state/app.svelte';
   import PublicFrame from '$lib/shell/PublicFrame.svelte';
   import Screen from '$lib/shell/Screen.svelte';
-  // Home is the team the visitor or member was in, else the first of theirs, else the example team, else the front door.
+  // Home is the team the visitor or member was in, else the first of theirs, else the front door.
   const inTeam = $derived(page.url.pathname.match(/^\/t\/(\d+)/)?.[1] ?? null);
-  const mine = $derived((app.me?.teams ?? []).find((t) => !t.is_demo)?.id ?? null);
-  const home = $derived(inTeam ? `/t/${inTeam}` : mine ? `/t/${mine}` : app.demoId ? `/t/${app.demoId}` : '/');
+  const mine = $derived(app.me?.teams?.[0]?.id ?? null);
+  const home = $derived(inTeam ? `/t/${inTeam}` : mine ? `/t/${mine}` : '/');
   const missing = $derived(page.status === 404);
 </script>
 

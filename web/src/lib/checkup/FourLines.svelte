@@ -1,4 +1,4 @@
-<!-- The check-up in four lines (S01 sample, S15 report): each part's name, grade and one line with its reason. The
+<!-- The check-up in four lines (S15 report): each part's name, grade and one line with its reason. The
      whole row opens the part (a stretched link on the line); the grade keeps its own help mark above it. -->
 <script lang="ts">
   import type { Part } from '$lib/checkup';

@@ -2,7 +2,7 @@
      it was at against its limit, and its last 8 daily checks as dots on a line with the limit dashed, every number
      printed under its day (the one past the limit in red and larger, so it reads without colour); the note and the
      doubter; the note's number check; one action: See the prepared sale when it broke (M7, S21: the sheet, for the wallet
-     signed in, the wallet in ?w=, or the sample wallet with ?w=sample; ?sale=1 opens it), else See the note. States: a
+     signed in, or the wallet in ?w=; ?sale=1 opens it), else See the note. States: a
      condition that is not broken says its state
      plainly, no alarm; check=miss (a number in the note did not match CoinGecko): the note and the doubter are held
      back and the break is still stated. kind=team is not built: a coin note's condition is not a team's rule, and the
@@ -15,9 +15,7 @@
   import Icon from '$lib/ui/Icon.svelte';
   import Fig from '$lib/ui/Fig.svelte';
   import Help from '$lib/ui/Help.svelte';
-  import SnapshotLine from '$lib/ui/SnapshotLine.svelte';
   import { short, day, hhmm } from '$lib/format';
-  import { keep } from '$lib/checkup';
   import { ApiError } from '$lib/api';
   import { getCondition, STATE, explorerTx, type ConditionPage, type DayCheck } from '$lib/coin';
   import { app } from '$lib/state/app.svelte';
@@ -62,7 +60,7 @@
   const miss = $derived(p?.number_check.state === 'miss');
   const note = $derived(p?.note ?? null);
   const call = $derived(note?.call ?? null);
-  const coinHref = $derived(keep(`/coin/${encodeURIComponent(q)}`));
+  const coinHref = $derived(`/coin/${encodeURIComponent(q)}`);
   const title = $derived(p ? `${sym} · ${broken ? 'a condition broke' : 'a condition'}` : sym);
   const written = (iso: string | null | undefined) => (iso ? `${day(iso)}, ${hhmm(iso)} UTC` : '');
   const checkDay = $derived(call?.graded_on ? day(call.graded_on + 'T00:00:00Z').replace(/ \d{4}$/, '') : '');
@@ -94,7 +92,7 @@
   );
   const label = (k: DayCheck) => (k.value == null && !k.text ? 'Not checked' : k.display);
 
-  // the prepared sale: for ?w= (an address, or "sample"), else the wallet signed in, else none (the sheet asks to sign in)
+  // the prepared sale: for ?w= (an address), else the wallet signed in, else none (the sheet asks to sign in)
   const saleWallet = $derived(page.url.searchParams.get('w') || app.wallet || '');
   const canSell = $derived(broken && !miss && !!p);
   let saleOpen = $state(false);
@@ -105,7 +103,7 @@
       saleOpen = true;
     }
   });
-  const keepHref = $derived(saleWallet ? keep(`/wallet/${encodeURIComponent(saleWallet)}`) : coinHref);
+  const keepHref = $derived(saleWallet ? `/wallet/${encodeURIComponent(saleWallet)}` : coinHref);
 </script>
 
 <svelte:head><meta name="robots" content="noindex" /><meta name="referrer" content="no-referrer" /></svelte:head>
@@ -120,14 +118,12 @@
   {/if}
 {/snippet}
 
-{#snippet snapline()}<SnapshotLine as="banner" />{/snippet}
 
 <PublicFrame title="{p ? (broken ? `${sym}: a condition broke` : `${sym}: a condition`) : sym} · Mandate">
-  <Screen {title} sample={false} pin={!!p}
+  <Screen {title} pin={!!p}
     verdict={err ? err.line : p ? p.sentence : 'Opening this condition.'}
     sub={err ? err.sub : p ? p.sub : ''}
-    acts={p || err ? actions : undefined}
-    notices={p && note ? snapline : undefined}>
+    acts={p || err ? actions : undefined}>
     {#if loading}
       <section class="sheet" aria-busy="true"><div class="sk"><span class="skel" style="width:40%;height:20px"></span><span class="skel" style="width:70%;height:14px"></span><span class="skel" style="height:80px"></span></div></section>
     {:else if p && c && note}

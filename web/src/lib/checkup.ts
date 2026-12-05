@@ -130,8 +130,6 @@ export type Report = {
   vault: string;
   vault_short: string;
   vault_index: number | null;
-  sample: boolean;
-  banner: string | null;
   as_of: string;
   as_of_words: string;
   verdict: { sentence: string; sub: string; need_work: number; could_not_check: number; fix_ready: boolean };
@@ -197,73 +195,44 @@ const maker = (id: string): HeadersInit => {
 };
 const enc = encodeURIComponent;
 
-// Dev only: ?fixture=<state> on a check-up page reads the designer's sample (lib/checkupFixture.ts) instead of the
-// core, so every state can be drawn. Not in the built app.
-const fixture = async () => (import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).get('fixture') ? await import('./checkupFixture') : null);
-
 export async function startCheckup(address: string, monthlySpend?: number): Promise<{ id: string; status: string; reused?: boolean }> {
-  const fx = await fixture();
-  if (fx) return fx.start(address);
   const r = await api<{ id: string; status: string; reused?: boolean; maker_secret?: string }>('/api/checkups', send('POST', { address, monthly_spend: monthlySpend }));
   keepMaker(r.id, r.maker_secret);
   return r;
 }
 export async function getCheckup(id: string): Promise<CheckupView> {
-  const fx = await fixture();
-  if (fx) return fx.view(id);
   return api<CheckupView>(`/api/checkups/${enc(id)}`, { headers: maker(id) });
 }
 /** A shared check-up, as anyone with its link sees it (each open counts one view). */
 export async function getShared(token: string): Promise<CheckupView> {
-  const fx = await fixture();
-  if (fx) return fx.view(token, true);
   return api<CheckupView>(`/api/shares/${enc(token)}`);
 }
 /** Reads one part again (signing, money or runway); the check-up goes back to working. */
 export async function retryPart(id: string, part: string) {
-  const fx = await fixture();
-  if (fx) return;
   await api(`/api/checkups/${enc(id)}/retry?part=${enc(part)}`, { method: 'POST', headers: maker(id) });
 }
 export async function share(id: string): Promise<ShareLink> {
-  const fx = await fixture();
-  if (fx) return { token: 'fxshared', path: '/r/fxshared', views: 0, made_at: '' };
   return api<ShareLink>(`/api/checkups/${enc(id)}/share`, { method: 'POST', headers: maker(id) });
 }
 export async function stopSharing(id: string) {
-  const fx = await fixture();
-  if (fx) return;
   await api(`/api/checkups/${enc(id)}/share`, { method: 'DELETE', headers: maker(id) });
 }
 export async function getFact(base: string, id: number): Promise<FactFull> {
-  const fx = await fixture();
-  if (fx) return fx.fact(id);
   return api<FactFull>(`${base}facts/${id}`);
 }
 export const factsBase = (id: string) => `/api/checkups/${enc(id)}/`;
 
-/** The sample Squads, from /api/mode's checkup block; a sample wallet when the core names one. */
-export function sampleAddresses(mode: unknown): { squads: string | null; wallet: string | null } {
-  const c = ((mode as { checkup?: Record<string, unknown> } | null)?.checkup ?? {}) as Record<string, unknown>;
-  const s = (k: string) => (typeof c[k] === 'string' && (c[k] as string).length ? (c[k] as string) : null);
-  return { squads: s('sample_squads'), wallet: s('sample_wallet') };
-}
-
-/** False on a copy with no Solana connection (/api/mode's checkup.reads_addresses): it checks the sample only, and the
- *  front door says so before anything is pasted. */
+/** False while the copy cannot read Solana (/api/mode's checkup.reads_addresses): the front door says so before
+ *  anything is pasted. */
 export function readsAddresses(mode: unknown): boolean {
   const c = (mode as { checkup?: Record<string, unknown> } | null)?.checkup;
   return !c || c.reads_addresses !== false;
 }
-/** What a copy with no Solana connection says (product review 2, wording rows 1 to 3; the page's words are the
- *  designer's N1, HANDOFF 5 Dec). */
-export const SAMPLE_ONLY = {
-  field: 'Mandate is showing sample data only here. It cannot check other addresses.',
-  /** the field's line when a snapshot of Mandate's own copy is loaded (HANDOFF 5 Dec, the no-keys snapshot) */
-  snapshotField: 'Mandate is showing a snapshot here. It cannot check other addresses.',
-  line: 'Mandate is showing sample data only.',
-  sub: 'It has no connection to Solana here, so it cannot check other addresses. Nothing was saved.',
-  button: 'See the sample Squads'
+/** What the front door says while the copy cannot read Solana. */
+export const NOT_READING = {
+  field: 'Mandate cannot check addresses right now. Try again later.',
+  line: 'Mandate cannot check addresses right now.',
+  sub: 'Try again later. Nothing was saved.'
 };
 /** Reads a check-up until it is ready or could not finish, calling on() with each view. Returns a stop function. */
 export function follow(id: string, on: (v: CheckupView) => void, onError: (e: unknown) => void, read: (id: string) => Promise<CheckupView> = getCheckup): () => void {
@@ -340,14 +309,6 @@ export const READS: Read[] = [
   { step: 'market_days', title: 'See what 2 bad market days would do to what it holds', detail: '10 Oct 2025 and 11 Mar 2023', state: 'later' }
 ];
 
-/** Dev only: a link keeps ?fixture= so the drawn states follow it. In the built app it returns href as is. */
-export function keep(href: string): string {
-  if (!import.meta.env.DEV || typeof location === 'undefined') return href;
-  const f = new URLSearchParams(location.search).get('fixture');
-  if (!f) return href;
-  const [p, h] = href.split('#');
-  return p + (p.includes('?') ? '&' : '?') + 'fixture=' + enc(f) + (h ? '#' + h : '');
-}
 /** A Solana address as the front door checks it before sending: 32 to 44 letters and numbers, no 0, O, I or l. */
 export const looksLikeAddress = (v: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v);
 export { ApiError };
@@ -358,12 +319,11 @@ export type Pasted = '' | 'coin' | 'address' | 'bad';
 export const pastedKind = (v: string): Pasted =>
   !v ? '' : looksLikeAddress(v) ? 'address' : /^\$?[A-Za-z][A-Za-z0-9]{1,9}$/.test(v) ? 'coin' : 'bad';
 export const ticker = (v: string) => v.replace(/^\$/, '').toUpperCase();
-/** The coin page (M4, /coin/{ticker or mint}) is built: the front door offers JUP as a sample. */
+/** The coin page (M4, /coin/{ticker or mint}) is built: the front door offers JUP as an example. */
 export const COIN_PAGE = true;
 export type Resolved = { kind: 'squads' | 'wallet' | 'mint' | 'coin' | 'unknown'; id: string };
 /** What an address is. Null when the core cannot say (its route not there yet, or no answer): the check-up then finds out. */
 export async function resolve(q: string): Promise<Resolved | null> {
-  if (import.meta.env.DEV && q.startsWith('fixture')) return null;
   try {
     return await api<Resolved>(`/api/resolve?q=${encodeURIComponent(q)}`);
   } catch {

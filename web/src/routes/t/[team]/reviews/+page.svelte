@@ -24,7 +24,7 @@
   type Review = { id: number; trigger: string; status: string; started_at: string | null; finished_at: string | null; created_at: string; cost_usd: number; summary: string | null; items: Item[]; facts: Record<string, FactLite>; error: string | null };
   const team = getTeam();
   const res = new Resource(() => api<Review[]>(team.path('reviews')));
-  // When the next scheduled closer look is due (GET /api/reviews/next); none on sample data or when none is scheduled.
+  // When the next scheduled closer look is due (GET /api/reviews/next); none when none is scheduled.
   let nextDue = $state('');
   $effect(() => { api<{ due_words: string }>(team.path('reviews/next')).then((n) => (nextDue = n.due_words || ''), () => (nextDue = '')); });
   const emptyLine = $derived(nextDue ? `The agent has not taken a closer look yet. The next one is at ${nextDue}.` : 'The agent has not taken a closer look yet. It does a few each day.');

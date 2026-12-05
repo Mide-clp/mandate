@@ -17,7 +17,7 @@
   import StatusPill from '$lib/ui/StatusPill.svelte';
   import { ApiError } from '$lib/api';
   import { hhmm, plural } from '$lib/format';
-  import { keep, joinAnd } from '$lib/checkup';
+  import { joinAnd } from '$lib/checkup';
   import {
     getAgentKey, getWatch, keepWatched, saveWatch, stateAt, STATE_WORDS, watched as keptWatched,
     type AgentKey, type Watch, type Watched, type WatchRule
@@ -46,10 +46,10 @@
   let copied = $state(false);
 
   const short = $derived(w?.short || (address.length > 11 ? address.slice(0, 4) + '…' + address.slice(-4) : address));
-  const teamId = $derived(teamQ ?? (w?.team && !w.team.demo && w.team.has_rules ? String(w.team.id) : null));
+  const teamId = $derived(teamQ ?? (w?.team && w.team.has_rules ? String(w.team.id) : null));
   // which step shows: what the core says comes first, the address bar second
   const step = $derived.by(() => {
-    if (!w || w.kind !== 'squads' || w.team?.demo) return 1;
+    if (!w || w.kind !== 'squads') return 1;
     if (!w.signed_in || w.member !== true) return 1;
     if (teamId) return urlStep >= 4 ? 4 : 3;
     return 2;
@@ -64,10 +64,10 @@
     const t = extra.team ?? teamId;
     if (t && s >= 3) p.set('team', t);
     if (extra.state) p.set('state', extra.state);
-    return keep(`/watch/${encodeURIComponent(address)}?${p}`);
+    return `/watch/${encodeURIComponent(address)}?${p}`;
   }
   const checkupHref = $derived(
-    from.share ? keep(`/r/${encodeURIComponent(from.share)}`) : from.checkup ? keep(`/checkup/${encodeURIComponent(from.checkup)}`) : keep(`/checkup?a=${encodeURIComponent(address)}`)
+    from.share ? `/r/${encodeURIComponent(from.share)}` : from.checkup ? `/checkup/${encodeURIComponent(from.checkup)}` : `/checkup?a=${encodeURIComponent(address)}`
   );
 
   async function load() {
@@ -76,7 +76,7 @@
     try {
       const r = await getWatch(address, from);
       // a plain wallet has no key step: it goes to its Holdings (M3)
-      if (r.kind === 'wallet' && (r.address || !from.share)) return goto(keep(`/wallet/${encodeURIComponent(r.address ?? address)}`), { replaceState: true });
+      if (r.kind === 'wallet' && (r.address || !from.share)) return goto(`/wallet/${encodeURIComponent(r.address ?? address)}`, { replaceState: true });
       w = r;
       for (const x of r.rules) {
         if (!(x.id in keepOn)) keepOn[x.id] = x.on;
@@ -92,7 +92,7 @@
 
   onMount(() => {
     if (q.get('kind') === 'wallet') {
-      goto(keep(`/wallet/${encodeURIComponent(address)}`), { replaceState: true });
+      goto(`/wallet/${encodeURIComponent(address)}`, { replaceState: true });
       return;
     }
   });
@@ -106,13 +106,13 @@
   });
 
   function signIn() {
-    app.openSignIn('choose', undefined, {
+    app.openSignIn('choose', {
       kicker: 'Check this every hour',
       chooseSay: `Choose a wallet that signs for Squads ${short}.`,
       onSigned: async () => {
         const r = await load();
         if (!r || r.member !== true) return null; // the page says why: not a member
-        if (r.team && !r.team.demo && r.team.has_rules) return { say: 'You are signed in. This wallet is a signer of this Squads, and Mandate already checks it.', next: { label: "Add the agent's key", href: href(3, { team: String(r.team.id) }) } };
+        if (r.team && r.team.has_rules) return { say: 'You are signed in. This wallet is a signer of this Squads, and Mandate already checks it.', next: { label: "Add the agent's key", href: href(3, { team: String(r.team.id) }) } };
         return { say: 'You are signed in. This wallet is a signer of this Squads.', next: { label: 'Choose your rules', href: href(2) } };
       }
     });
@@ -197,7 +197,7 @@
 <svelte:head><meta name="robots" content="noindex" /><meta name="referrer" content="no-referrer" /></svelte:head>
 
 <PublicFrame title="Check this every hour · Mandate">
-  <Screen title="Check this every hour" sample={false}
+  <Screen title="Check this every hour"
     verdict="Have Mandate check this Squads every hour."
     sub="Squads {short}. When a rule breaks, the agent proposes a fix and your signers approve or reject it in Squads. {FIXED}">
     <div class="wz">
@@ -214,13 +214,6 @@
           <div class="waitl bad"><Icon name="alert" /><span><b>{err.line}</b> {err.sub}</span></div>
           <div class="acts2"><button class="btn" onclick={load}><Icon name="refresh" />Try again</button><a class="btn alt" href={checkupHref}><Icon name="left" />Back to the check-up</a></div>
         </div></section>
-      {:else if w?.team?.demo}
-        <!-- the sample Squads is the example team, already checked every hour -->
-        <section class="card"><div class="in">
-          <h2>This is the sample Squads</h2>
-          <p class="say">Mandate already checks it every hour, as the example team. Its rules and the agent's key are in place, so you can see each step done.</p>
-          <div class="acts2"><a class="btn lg" href={keep(`/t/${w.team.id}?from=checkup`)}><Icon name="sheet" />See the example team after the fix</a><a class="btn alt" href={keep('/')}><Icon name="look" />Check your own Squads</a></div>
-        </div></section>
       {:else if w?.kind === 'none' || w?.kind === 'wallet'}
         <section class="card"><div class="in">
           <div class="waitl bad"><Icon name="alert" /><span><b>Solana has no Squads at this address.</b> Only a Squads can be checked every hour with the agent's key. A plain wallet has its holdings page instead.</span></div>
@@ -233,7 +226,7 @@
           <div class="waitl bad"><Icon name="alert" /><span><b>This wallet is not a member of Squads <span class="addr">{short}</span>.</b></span></div>
           <p class="say">You signed in with <span class="addr">{w.wallet_short}</span>. Solana lists {plural(people, 'member', 'members')} for this Squads, and it is not one of them. Only a member can ask Mandate to check it, so nobody can set rules for a treasury they do not sign for.</p>
           <div class="acts2"><button class="btn" onclick={signIn}><Icon name="wallet" />Sign in with another wallet</button>
-            <a class="btn alt" href={from.share ? checkupHref : from.checkup ? keep(`/checkup/${encodeURIComponent(from.checkup)}?share=1`) : checkupHref}><Icon name="link" />Send the check-up to a signer</a></div>
+            <a class="btn alt" href={from.share ? checkupHref : from.checkup ? `/checkup/${encodeURIComponent(from.checkup)}?share=1` : checkupHref}><Icon name="link" />Send the check-up to a signer</a></div>
         </div></section>
       {:else if step === 1}
         <section class="card"><div class="in">
@@ -252,7 +245,7 @@
             <div class="waitl ok"><Icon name="check" /><span>You are signed in. Solana lists <span class="addr">{w.wallet_short}</span> as a signer of this Squads.</span></div>
             <h2>Run the check-up first</h2>
             <p class="say">Mandate suggests rules from a check-up of this Squads, and there is none from the last day. It takes about a minute and changes nothing.</p>
-            <div class="acts2"><a class="btn lg" href={keep(`/checkup?a=${encodeURIComponent(w.address ?? address)}`)}><Icon name="look" />Check this Squads</a></div>
+            <div class="acts2"><a class="btn lg" href={`/checkup?a=${encodeURIComponent(w.address ?? address)}`}><Icon name="look" />Check this Squads</a></div>
           </div></section>
         {:else}
           <section class="card">
@@ -336,7 +329,7 @@
             <div><span class="lab">Fixes <Help label="Fixes" /></span><span class="big">{noKey ? 'Not yet' : 'Proposed in Squads'}</span><span class="muted">{noKey ? "Add the agent's key to have fixes proposed" : 'Your signers approve or reject them there'}</span></div>
           </div>
           <p class="say">If a rule stays outside its limit for 3 checks in a row, it is broken. The agent then looks into it and proposes a fix for your signers. <span class="fixed">{FIXED}</span></p>
-          <div class="acts2"><a class="btn lg" href={keep(`/t/${teamId}`)}><Icon name="sheet" />Open Home</a>{#if noKey}<a class="btn alt" href={href(3)}><Icon name="key" />Add the agent's key</a>{/if}</div>
+          <div class="acts2"><a class="btn lg" href={`/t/${teamId}`}><Icon name="sheet" />Open Home</a>{#if noKey}<a class="btn alt" href={href(3)}><Icon name="key" />Add the agent's key</a>{/if}</div>
         </div></section>
       {/if}
     </div>

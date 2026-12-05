@@ -22,8 +22,7 @@
     pin = false,
     kill = null,
     panelKey = null,
-    onclose,
-    sample = true
+    onclose
   }: {
     title: string;
     verdict?: Snippet | string;
@@ -39,8 +38,6 @@
     /** What the panel shows; when it changes to something, the phone sheet opens. */
     panelKey?: string | null;
     onclose?: () => void;
-    /** false: the page carries its own sample-data words, so the shared banner is left out. */
-    sample?: boolean;
   } = $props();
   let open = $state(false);
   const ev = getEvidence();
@@ -69,7 +66,7 @@
       </p>
     {/if}
   </div>
-  <div id="notices"><Notices {kill} {sample} />{#if notices}{@render notices()}{/if}</div>
+  <div id="notices"><Notices {kill} />{#if notices}{@render notices()}{/if}</div>
   {#if children}{@render children()}{/if}
 </main>
 {#if showPanel}

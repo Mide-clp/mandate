@@ -1,12 +1,12 @@
 <!-- S01 Home (PLAN-v3.1 1a and 1g item 1; HANDOFF S01 and 5 Dec "Home (item 1, PLAN-v3.1)"). In reading order: the
      promise, one paste box for a Squads, a wallet or a coin name (an address is resolved by GET /api/resolve first),
-     three samples (the demo wallet's Holdings when this copy has one, the sample Squads' check-up, JUP); then
-     Mandate's notes so far, from GET /api/record: the Recording since line, the ledger line (computed, never typed),
-     the latest notes most recently changed first with Since then against SOL, and the first grades line in its three
-     states (none yet; counts only; a rate with its range from 30, through platform Rate). Before the first note it
-     says when the first notes are written, never an empty table. Then what Mandate can and cannot do (the example
-     team's four-line check-up is reached through "a sample Squads", per the 5 Dec row). A copy with no Solana connection says so before anything is pasted. No sign-in
-     needed anywhere on it. -->
+     three coins to look up (JUP, BONK, SOL); then Mandate's notes so far, from GET /api/record: the Recording since
+     line, the ledger line (computed, never typed), the latest notes most recently changed first with Since then
+     against SOL, and the results line in its three states (First results on <date>; First results with counts; Results
+     so far with a rate from 30, through platform Rate). Before the first note it says when the first notes are written
+     and lists the three dated steps (F92), never an empty table. Every date is computed from the batch time and the
+     7-day horizon. Then what Mandate can and cannot do. When check-ups are not available it says so before anything
+     is pasted. No sign-in needed anywhere on it. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -18,12 +18,10 @@
   import Icon from '$lib/ui/Icon.svelte';
   import StatusPill from '$lib/ui/StatusPill.svelte';
   import Help from '$lib/ui/Help.svelte';
-  import SnapshotLine from '$lib/ui/SnapshotLine.svelte';
   import Rate from '@platform/ui/components/Rate.svelte';
   import RecordingSince from '@platform/ui/components/RecordingSince.svelte';
   import { day, hhmm, longDay, short } from '$lib/format';
-  import { SAMPLE_ONLY, keep, pastedHref, pastedKind, readsAddresses, sampleAddresses, ticker } from '$lib/checkup';
-  import { SAMPLE_WALLET, hasSampleWallet } from '$lib/holdings';
+  import { NOT_READING, pastedHref, pastedKind, readsAddresses, ticker } from '$lib/checkup';
   import { getRecord, type RecordOut, type RecordRow } from '$lib/record';
 
   let kill = $state<Kill | null>(null);
@@ -32,14 +30,12 @@
   let field: HTMLInputElement;
   let rec = $state<RecordOut | null>(null);
   let recErr = $state(false);
-  const fixture = import.meta.env.DEV && typeof location !== 'undefined' && !!new URLSearchParams(location.search).get('fixture');
-  // in the drawn states (dev) the sample links work without the core's sample block
-  const sq = $derived(sampleAddresses(app.mode).squads ?? (fixture ? 'fixture-squads' : null));
-  const wa = $derived(hasSampleWallet(app.mode));
+  let checkHour = $state<number | null>(null);
 
   onMount(() => {
     api<Kill>('/api/kill').then((k) => (kill = k)).catch(() => {});
     getRecord().then((x) => (rec = x), () => (recErr = true));
+    api<{ daily_check_hour: number }>('/api/guide').then((g) => (checkHour = g.daily_check_hour)).catch(() => {});
     if (matchMedia('(min-width: 1024px)').matches) field?.focus({ preventScroll: true });
   });
 
@@ -58,19 +54,17 @@
   async function submit(e: SubmitEvent) {
     e.preventDefault();
     const v = addr.trim();
-    const fx = import.meta.env.DEV && fixture && v.startsWith('fixture');
-    if (!fx && kind !== 'coin' && kind !== 'address') {
+    if (kind !== 'coin' && kind !== 'address') {
       bad = true;
       field.focus();
       return;
     }
     bad = false;
     going = true;
-    const to = fx ? `/checkup?a=${encodeURIComponent(v)}` : await pastedHref(v);
+    const to = await pastedHref(v);
     going = false;
-    if (to) goto(keep(to));
+    if (to) goto(to);
   }
-  const checkHref = (a: string) => keep(`/checkup?a=${encodeURIComponent(a)}`);
 
   // ---- Mandate's notes so far: every number from GET /api/record ----
   const c = $derived(rec?.counts);
@@ -92,8 +86,25 @@
   const firstAt = $derived(rec?.first_notes_at ?? null);
   const firstAhead = $derived(!!firstAt && Date.parse(firstAt) > Date.now());
   const firstDay = $derived(firstAt ? (day(firstAt) === day(new Date()) ? `today, ${day(firstAt)}` : `on ${day(firstAt)}`) : '');
-  // the first 7-day grades: the core's next check day, else a week after the first notes
-  const gradesDue = $derived(rec?.next_check_on ? short7(rec.next_check_on + (rec.next_check_on.length === 10 ? 'T00:00:00Z' : '')) : firstAt ? short7(new Date(Date.parse(firstAt) + 7 * 864e5).toISOString()) : '');
+  // the first 7-day results: the core's next check day, else a week after the first notes
+  const resultsDue = $derived(rec?.next_check_on ? short7(rec.next_check_on + (rec.next_check_on.length === 10 ? 'T00:00:00Z' : '')) : firstAt ? short7(new Date(Date.parse(firstAt) + 7 * 864e5).toISOString()) : '');
+  // F92: the three dated steps before the first note, from the first batch's time and the daily check's hour
+  const firstSteps = $derived.by(() => {
+    if (!firstAt) return [];
+    const t = new Date(firstAt);
+    const dayWord = (x: Date) => {
+      const d0 = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate());
+      const n = Math.round((Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), x.getUTCDate()) - d0) / 864e5);
+      return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : short7(x.toISOString());
+    };
+    const out: [string, string][] = [[`${dayWord(t)}, ${hhmm(firstAt)} UTC`, 'First notes, on the Record as soon as they are written']];
+    if (checkHour !== null) {
+      const ck = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() + 1, checkHour));
+      out.push([`${dayWord(ck)}, ${hhmm(ck.toISOString())} UTC`, 'First daily check of their conditions']);
+    }
+    out.push([short7(new Date(t.getTime() + 7 * 864e5).toISOString()), 'First results: the first calls are a week old']);
+    return out;
+  });
   const condWords = (x: RecordRow) => {
     const s = x.conditions;
     if (!s.total) return 'None written';
@@ -117,7 +128,7 @@
 </script>
 
 <PublicFrame title="Mandate: an analyst that writes down what would prove it wrong">
-  <Screen title="Mandate, for your wallet or your team's Squads" verdict="An analyst that writes down what would prove it wrong, then keeps checking." {kill} sample={false}>
+  <Screen title="Mandate, for your wallet or your team's Squads" verdict="An analyst that writes down what would prove it wrong, then keeps checking." {kill}>
     <form class="paste" novalidate aria-label="Check a Squads, a wallet or a coin" onsubmit={submit}>
       <label for="addr">Squads address, wallet address or coin name <Help label="Squads address, wallet address or coin name" /></label>
       <div class="row">
@@ -126,19 +137,19 @@
         <button class="btn lg" type="submit" disabled={going}><Icon name="look" />Check this address</button>
       </div>
       <!-- the error above says it once; with no Solana connection the field says so first -->
-      <p class="hint" class:off={!live} id="addr-hint" aria-live="polite">{!live ? (app.mode?.snapshot ? SAMPLE_ONLY.snapshotField : SAMPLE_ONLY.field) : bad ? '' : hint}</p>
-      <p class="or">Try: {#if wa}<a href={keep(`/wallet/${SAMPLE_WALLET}`)}><Icon name="wallet" />a sample wallet</a>{/if}{#if sq}<a href={checkHref(sq)}><Icon name="shield" />a sample Squads</a>{/if}<a href={keep('/coin/JUP')}><Icon name="look" />JUP</a></p>
+      <p class="hint" class:off={!live} id="addr-hint" aria-live="polite">{!live ? NOT_READING.field : bad ? '' : hint}</p>
+      <p class="or">Or look up a coin: {#each ['JUP', 'BONK', 'SOL'] as t, i (t)}{#if i}<span class="faint" aria-hidden="true"> · </span>{/if}<a href={`/coin/${t}`}>{t}</a>{/each}</p>
       <p class="safe"><Icon name="shield" />Mandate only looks at what is public on Solana and CoinGecko. You do not sign in, and it never asks for a key.</p>
     </form>
 
     <section class="sheet ledger" aria-label="Mandate's notes so far" aria-busy={!rec && !recErr}>
-      <div class="bar"><span>Mandate's notes so far <Help label="Mandate's notes so far" /></span>{#if rec?.recording_since}<RecordingSince since={rec.recording_since} />{/if}<SnapshotLine /></div>
+      <div class="bar"><span>Mandate's notes so far <Help label="Mandate's notes so far" /></span>{#if rec?.recording_since}<RecordingSince since={rec.recording_since} />{/if}</div>
       {#if !rec && !recErr}
         <div class="sk"><span class="skel" style="width:60%;height:20px"></span><span class="skel" style="width:40%;height:14px"></span></div>
       {:else if !rec}
         <p class="lline"><b>Mandate could not open its notes just now.</b><small>Nothing is lost. Try again in a minute, or open the Record.</small></p>
       {:else if c && !c.notes}
-        <p class="lline"><b>No notes yet.</b><small>{#if firstAhead}Mandate writes its first notes at {hhmm(firstAt)} UTC {firstDay}.{:else if rec?.first_failed && !rec?.first_writing && rec?.first_line}{rec.first_line}{:else}The first notes appear here as each one is finished.{/if} Each note says how a coin should do against SOL over the next 7 days, and what would prove it wrong. Its fingerprint goes to Solana when it is written.</small></p>
+        <p class="lline"><b>{#if firstAhead && firstDay.startsWith('today')}Mandate writes its first 20 notes today at {hhmm(firstAt)} UTC.{:else}No notes yet.{/if}</b><small>{#if firstAhead && !firstDay.startsWith('today')}Mandate writes its first notes at {hhmm(firstAt)} UTC {firstDay}.{:else if firstAhead}{:else if rec?.first_failed && !rec?.first_writing && rec?.first_line}{rec.first_line}{:else}The first notes appear here as each one is finished.{/if} Each note says how a coin should do against SOL over the next 7 days, and what would prove it wrong. Its fingerprint goes to Solana when it is written.</small></p>
       {:else if c}
         <p class="lline"><b>Written down since {sinceDay}: {c.notes} {c.notes === 1 ? 'note' : 'notes'}, {c.conditions} {c.conditions === 1 ? 'condition' : 'conditions'} under daily check. {brokeLine}</b><small>Each note's fingerprint goes to Solana when it is written, so nobody can change it later. {onSolana} of {c.notes} are on Solana now · Data by CoinGecko API</small></p>
         <table class="tbl notes"><thead><tr><th>Coin</th><th>Written</th><th>Since then, against SOL <Help label="Since then, against SOL" /></th><th>Conditions <Help label="Conditions" /></th><th><span class="vh">Open</span></th></tr></thead><tbody>
@@ -149,18 +160,18 @@
               <td class="wr">{short7(x.written_at)}</td>
               <td class="ss">{x.since?.words ?? 'Not known yet'}</td>
               <td class="co">{condWords(x)}{#if x.conditions.broken}, <span class="bk"><Icon name="cross" />{brokeWords(x)}</span>{/if}</td>
-              <td class="go"><a class="link" href={keep(x.coin_path)}>See {sym}</a></td>
+              <td class="go"><a class="link" href={x.coin_path}>See {sym}</a></td>
             </tr>
           {/each}
         </tbody></table>
       {/if}
       {#if rec && c}
-        <p class="grades"><b>First grades:</b> <Help label="First grades:" />
-          {#if rec.rate_state === 'rate'}<Rate share={rec.rate} inline noun="calls" one="call" what="right after 7 days" />. 7 days only.
-          {:else if c.graded}{c.graded} {c.graded === 1 ? 'call is' : 'calls are'} a week old, and {c.right} {c.right === 1 ? 'was' : 'were'} right. Too few to judge. This line gains a rate at {rec.rate.min ?? 30} calls. 7 days only.
-          {:else}none yet.{#if gradesDue}{' '}The first calls are a week old on {gradesDue}.{/if}{/if}</p>
+        {#if !c.notes && firstAhead && firstSteps.length}<ol class="steps">{#each firstSteps as [w, what] (w)}<li><b>{w}</b><span>{what}</span></li>{/each}</ol>{/if}
+        {#if rec.rate_state === 'rate'}<p class="grades"><b>Results so far:</b> <Help label="Results so far:" /> <Rate share={rec.rate} inline noun="calls" one="call" what="right after 7 days" />. 7 days only.</p>
+        {:else if c.graded}<p class="grades"><b>First results:</b> <Help label="First results:" /> {c.graded} {c.graded === 1 ? 'call is' : 'calls are'} a week old, and {c.right} {c.right === 1 ? 'was' : 'were'} right. A rate appears at {rec.rate.min ?? 30} calls.</p>
+        {:else if resultsDue && !(firstAhead && firstSteps.length)}<p class="grades"><b>First results on {resultsDue}.</b> <Help label="First results:" /> That is when the first calls are a week old.</p>{/if}
       {/if}
-      <div class="foot3"><span>{#if notes.length}Most recently changed first. Every note is on the Record, right or wrong.{:else}Every note will be on the Record, right or wrong.{/if}</span><a class="btn alt sm" href={keep('/record')}>{notes.length ? `See all ${notes.length} notes on the Record` : 'Open the Record'}<Icon name="right" /></a></div>
+      <div class="foot3"><span>{#if notes.length}Most recently changed first. Every note is on the Record, right or wrong.{:else}Every note will be on the Record, right or wrong.{/if}</span><a class="btn alt sm" href={'/record'}>{notes.length ? `See all ${notes.length} notes on the Record` : 'Open the Record'}<Icon name="right" /></a></div>
     </section>
 
     <div class="below">
@@ -172,7 +183,7 @@
           {/each}
         </tbody></table>
       </section>
-      <p class="faint" style="font-size:13px;margin-top:var(--s4)">Times are UTC · Data by CoinGecko API · Mandate writes its notes with Gemini, and code checks every number in them</p>
+      <p class="faint" style="font-size:13px;margin-top:var(--s4)">Times are UTC · Data by CoinGecko API · Mandate writes its notes with AI, and code checks every number in them</p>
     </div>
   </Screen>
 </PublicFrame>
@@ -203,8 +214,11 @@
   .ledger .bar { display: flex; gap: 12px; align-items: center; }
   .ledger .bar > span:first-child { flex: 1; }
   .ledger .bar :global([data-component='RecordingSince']) { font: 400 13px var(--f-form); }
-  .ledger .bar:has(:global([data-component='SnapshotLine'])) { flex-wrap: wrap; }
-  .ledger .bar :global([data-component='SnapshotLine']) { flex-basis: 100%; }
+  .steps { list-style: none; margin: 0; padding: 4px 18px 14px; }
+  .steps li { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--rule); font-size: 14px; }
+  .steps li:first-child { border-top: 0; }
+  .steps span { color: var(--ink-soft); }
+  @media (max-width: 1023px) { .steps { padding: 4px 14px 12px; } .steps li { grid-template-columns: 1fr; gap: 2px; } }
   .sk { display: grid; gap: 10px; padding: 16px 18px; }
   .lline { margin: 0; padding: 14px 18px 12px; font-size: 17px; line-height: 1.4; border-bottom: 1px solid var(--rule); }
   .lline b { font-weight: 650; }

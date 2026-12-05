@@ -9,8 +9,6 @@ export type HoldingRow = {
   mint: string;
   symbol: string;
   name: string;
-  /** How much of the coin is held: a snapshot's sample wallet only. */
-  amount?: number | null;
   value_usd: number | null;
   share: number | null;
   judged: boolean;
@@ -26,7 +24,7 @@ export type HoldingRow = {
 };
 export type HoldingChange = { symbol: string; mint: string; state: string; words: string; at: string };
 export type HoldingsPage = {
-  state: 'ready' | 'writing' | 'no_notes' | 'nothing' | 'empty' | 'sample_only' | 'limit';
+  state: 'ready' | 'writing' | 'no_notes' | 'nothing' | 'empty' | 'unavailable' | 'limit';
   wallet: string;
   sentence: string;
   sub: string;
@@ -39,13 +37,10 @@ export type HoldingsPage = {
   cap: number;
   capped: boolean;
   owner: boolean;
-  demo: boolean;
   judged: HoldingRow[];
   listed: HoldingRow[];
   writing: number;
   since: { last_visit: string; changes: HoldingChange[] } | null;
-  /** The snapshot's line when this is a snapshot's sample wallet (read-only, never read again). */
-  snapshot?: string;
 };
 
 const visitKey = (address: string) => `mandate.visit.${address}`;
@@ -67,11 +62,6 @@ export function rememberVisit(address: string, at = new Date()) {
     /* private mode: no last visit next time */
   }
 }
-
-/** The demo wallet's Holdings are opened by this name (/wallet/sample, GET /api/wallets/sample), never by its address. */
-export const SAMPLE_WALLET = 'sample';
-/** Whether this copy has a sample wallet (/api/mode's checkup.sample_wallet). */
-export const hasSampleWallet = (mode: unknown) => (mode as { checkup?: { sample_wallet?: boolean } } | null)?.checkup?.sample_wallet === true;
 
 export const getHoldings = (address: string, since: string | null) =>
   api<HoldingsPage>(`/api/wallets/${encodeURIComponent(address)}${since ? `?since=${encodeURIComponent(since)}` : ''}`);

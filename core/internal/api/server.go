@@ -44,17 +44,26 @@ type Mode struct {
 	Checkup *CheckupMode `json:"checkup"`
 }
 
-// SetupMode names the keys a copy needs before it can run.
+// SetupMode is the setup screen: every key a copy reads, whether it is there,
+// and where the files go.
 type SetupMode struct {
-	Missing []SetupKey `json:"missing"`
+	Keys []SetupKey `json:"keys"`
 	// Where is the keys folder, in words.
 	Where string `json:"where"`
+	// CheckedAt is when the keys folder was last read.
+	CheckedAt time.Time `json:"checked_at"`
 }
 
-// SetupKey is one missing key: its file name and what it is for.
+// SetupKey is one key: its file name, its name and what it does, in the
+// setup screen's words, whether it may be left out, and whether it is there
+// (added or missing; Mandate does not try a key before it starts).
 type SetupKey struct {
-	File string `json:"file"`
-	What string `json:"what"`
+	File     string `json:"file"`
+	Name     string `json:"name"`
+	Does     string `json:"does"`
+	What     string `json:"what"`
+	Optional bool   `json:"optional"`
+	State    string `json:"state"`
 }
 
 // CheckupMode is GET /api/mode's checkup block.

@@ -66,7 +66,7 @@
   const shown = $derived(!now && strip[atI] ? strip[atI].holdings : holdings.map((h) => ({ symbol: h.symbol, stable: h.stable, share: h.share, value_usd: h.value_usd })));
 
   const limitPct = $derived(limit == null ? '' : Math.round(limit * 100) + '%');
-  const checked = $derived(vault.data?.taken_at ? `Checked at ${atTime(vault.data.taken_at, app.recorded)}` : '');
+  const checked = $derived(vault.data?.taken_at ? `Checked at ${atTime(vault.data.taken_at)}` : '');
   const t = $derived(team.treasury);
 
   function pick(sym: string) {

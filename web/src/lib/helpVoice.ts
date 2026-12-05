@@ -12,7 +12,6 @@ export const HELP_REPLACED: Record<string, string> = {
   // plain words 1, front door
   'index:Good': 'Nothing to change here.',
   'index:Needs work': 'This part is weaker than Mandate suggests. Open it to see why and what to do.',
-  'index:Sample check-up: *': 'A finished check-up of the example team, so you can see the answer before pasting your own.',
   'index:After the check-up: have Mandate check every hour': 'Four steps to have Mandate check your treasury every hour. None of them moves money.',
   'index:What the agent can and cannot do': 'The agent can look at your treasury and suggest a fix. It can never sign, move money or change your rules.',
   'index:Can': '',
@@ -21,7 +20,8 @@ export const HELP_REPLACED: Record<string, string> = {
   "index:Mandate's notes so far": 'Every note Mandate has written since it started, with how each coin has done since.',
   'index:Since then, against SOL': 'How the coin has done against SOL since the note was written. It is not the result: that comes at 7 days.',
   'index:Conditions': "The warning signs in each note, and where they stand at today's check.",
-  'index:First grades:': 'Whether the first calls came out right a week later. A rate only shows from 30 calls, because fewer tells you little.',
+  'index:First results:': 'Whether the first calls came out right a week later. A rate only shows from 30 calls, because fewer tells you little.',
+  'index:Results so far:': 'How many calls came out right a week later, with the range the true rate is likely in.',
   'index:Squads address, wallet address or coin name': "The public address of your Squads, its treasury or any wallet, or a coin's short name. Mandate never needs a key.",
   'index:What Mandate can and cannot do': 'What Mandate does on its own, and what only you or your signers can do.',
   // the coin page (HANDOFF 5 Dec, S18): what each thing means for the reader
@@ -48,7 +48,7 @@ export const HELP_REPLACED: Record<string, string> = {
   'holdings:Every holding': 'The holdings with a broken condition come first, so you see what needs you at the top.',
   'holdings:The call': 'Where Mandate says the coin will end the week against SOL, and how sure it is.',
   'holdings:Conditions': 'Each mark is one warning sign in the note. A tick is within its limit, ! is close, a cross is broken, a clock is not checked today.',
-  'holdings:Listed, not judged': 'Mandate compares the other coins with SOL, and stablecoins stay at a dollar, so it makes no call on them.',
+  'holdings:Listed, no note': 'Mandate compares the other coins with SOL, and stablecoins stay at a dollar, so it makes no call on them.',
   'holdings:Where the notes are up to': 'You can leave this page. The notes will be here when you come back.',
   // the public Record (HANDOFF 5 Dec, S17 and "Record (item 5)"), from the designer's help.js; page key 'calls' so the
   // team's track record ('record') keeps its own
@@ -207,7 +207,7 @@ export const HELP_REPLACED: Record<string, string> = {
   'Limit *': 'The number your team set. If the rule stays past it for 3 checks in a row, it is broken.',
   'mandate:Limit (no less than)': 'The lowest this number may go.',
   'record:How a result is judged': 'A week and a month after a fix, Mandate compares where the rule was with where it would be if nobody had acted. It uses the same prices.',
-  // "today" is off the term list (and wrong on sample data): the spend and the timeline say since 00:00 UTC
+  // "today" is off the term list : the spend and the timeline say since 00:00 UTC
   'mandate:What Mandate did': 'What Mandate and the agent have done since 00:00 UTC. The newest is first.',
   'controls:Spent since 00:00 UTC': 'The agent pays AI fees when it looks into a problem. This is not money from your treasury.',
   // operator rule (34dabb7): never claim the key is allowed to propose only; Mandate only ever proposes
@@ -288,7 +288,7 @@ export const GLOSSARY_REPLACED: Record<string, { term: string; def: string } | n
   // the four checks the core runs (guard: inner_inspection, simulation, price_check, outer_inspection), named as on the fix page
   'Safety checks': { term: 'Safety checks', def: 'Four checks Mandate runs just before it proposes a fix. The sale does only what it says. It was tried out first. The two prices agree. Nothing extra was added.' },
   'Doing nothing': { term: 'Doing nothing', def: 'Where the rule would be if nobody had acted, using the same prices. Mandate compares every fix with this.' },
-  // "replayed" is off the term list
+  // off the term list
   'Practice run': { term: 'Practice run', def: 'A real day from the past, played again with CoinGecko prices to see what the agent would have chosen. No money is involved.' },
   'Stop everything': { term: 'Stop everything', def: 'One button that turns off checks, the agent and new fixes at once. A fix already in Squads stays there, and your signers can still approve or reject it.' }
 };

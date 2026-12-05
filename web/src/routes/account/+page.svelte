@@ -18,7 +18,7 @@
   import '$lib/styles/screens/account.css';
 
   useScreen('account');
-  const teams = $derived((app.me?.teams ?? []).filter((t) => !t.is_demo));
+  const teams = $derived(app.me?.teams ?? []);
   const admin = $derived(app.me?.role === 'admin');
   // Admin is not linked until its usage, loops and teams are in the app (review 1, finding 2).
   const ADMIN_LINKED = false;
@@ -72,7 +72,7 @@
           <div class="sect"><h2>Your teams <span>{teams.length ? `${teams.length} with this wallet` : 'none yet'}</span></h2>
             <div class="list">
               {#each teams as t, i (t.id)}<a class="tm" href="/t/{t.id}"><span class="ic">{t.name[0]}</span><span><b>{t.name}</b><small>Member{i === 0 ? '' : ''}</small></span><span class="st"></span><Icon name="right" /></a>{/each}
-              {#if !teams.length}<div class="none"><p>You have no teams yet. A team appears here when this wallet is a member of a Squads that uses Mandate.</p>{#if app.demoId}<a class="btn" href="/t/{app.demoId}">Look at the example team<Icon name="right" /></a>{/if}</div>{/if}
+              {#if !teams.length}<div class="none"><p>You have no teams yet. A team appears here when this wallet is a member of a Squads that uses Mandate.</p></div>{/if}
               {#if admin && ADMIN_LINKED}<a class="tm op" href="/admin"><span class="ic"><Icon name="controls" /></span><span><b>Service operator</b><small>This wallet can run the shared service. You never see a team's money there.</small></span><span class="st"><StatusPill text="Admin" kind="warn" help={false} /></span><Icon name="right" /></a>{/if}
             </div></div>
         </div>

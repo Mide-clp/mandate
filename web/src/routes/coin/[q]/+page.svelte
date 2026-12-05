@@ -13,9 +13,7 @@
   import Icon from '$lib/ui/Icon.svelte';
   import Fig from '$lib/ui/Fig.svelte';
   import Help from '$lib/ui/Help.svelte';
-  import SnapshotLine from '$lib/ui/SnapshotLine.svelte';
   import { short, day, hhmm } from '$lib/format';
-  import { keep } from '$lib/checkup';
   import { ApiError } from '$lib/api';
   import { getCoin, STATE, explorerTx, conditionHref, type CoinPage, type CoinMeasure, type CoinPast } from '$lib/coin';
 
@@ -57,7 +55,7 @@
       if (m.why || !m.response_hash) return;
       ev.register({ id: mid(i), name: m.id, label: m.label, subject_label: r.symbol || short(r.mint), value: m.value, text_value: m.text ?? null, unit: m.unit, display: m.display,
         as_of: m.as_of ?? '', source: 'coingecko', endpoint: m.endpoint ?? null, fetched_at: m.as_of, response_hash: m.response_hash, json_path: m.json_path ?? null,
-        formula: m.how ?? null, worked: null, parents: [], recorded: false, slot: null } as FactFull);
+        formula: m.how ?? null, worked: null, parents: [], slot: null } as FactFull);
     });
   }
 
@@ -90,22 +88,20 @@
 
 {#snippet actions()}
   {#if brokenId}
-    <a class="btn lg" href={keep(conditionHref(q, brokenId))}><Icon name="look" />See what changed</a>
+    <a class="btn lg" href={conditionHref(q, brokenId)}><Icon name="look" />See what changed</a>
   {:else if p?.state === 'note' || p?.state === 'measures'}
-    <a class="btn lg alt" href={keep('/')}><Icon name="wallet" />Check a wallet that holds {sym}</a>
+    <a class="btn lg alt" href={'/'}><Icon name="wallet" />Check a wallet that holds {sym}</a>
   {:else if p || err}
-    <a class="btn lg alt" href={keep('/')}><Icon name="look" />Check something else</a>
+    <a class="btn lg alt" href={'/'}><Icon name="look" />Check something else</a>
   {/if}
 {/snippet}
 
-{#snippet snapline()}<SnapshotLine as="banner" />{/snippet}
 
 <PublicFrame title="{title} · Mandate">
-  <Screen title={title} sample={false} pin={!!p}
+  <Screen title={title} pin={!!p}
     verdict={err ? err.line : p ? p.sentence : `Opening ${q.toUpperCase()}.`}
     sub={err ? err.sub : p ? p.sub : ''}
-    acts={p || err ? actions : undefined}
-    notices={note ? snapline : undefined}>
+    acts={p || err ? actions : undefined}>
     {#if loading}
       <section class="sheet" aria-busy="true"><div class="sk"><span class="skel" style="width:40%;height:20px"></span><span class="skel" style="width:70%;height:14px"></span><span class="skel" style="height:40px"></span></div></section>
     {:else if p && (p.state === 'not_found' || p.state === 'not_solana')}
@@ -151,7 +147,7 @@
                 <td class="tx">{c.sentence}</td>
                 <td class="lim">{c.limit.display}</td>
                 <td class="rd">{#if c.last_read.fact_id}<Fig id={c.last_read.fact_id} text={c.last_read.display} />{:else}{c.last_read.display === 'not known' ? 'Not known' : c.last_read.display}{/if}{#if c.last_read.at}<small>{written(c.last_read.at)}</small>{/if}</td>
-                <td class="st"><span class="stw {c.state}"><Icon name={w[1]} />{w[0]}</span>{#if c.state_why}<small>{c.state_why}</small>{/if}{#if c.state === 'broken' && p.condition_ids?.[c.n]}<a class="link brk" href={keep(conditionHref(q, p.condition_ids[c.n]))}>See what changed</a>{/if}</td>
+                <td class="st"><span class="stw {c.state}"><Icon name={w[1]} />{w[0]}</span>{#if c.state_why}<small>{c.state_why}</small>{/if}{#if c.state === 'broken' && p.condition_ids?.[c.n]}<a class="link brk" href={conditionHref(q, p.condition_ids[c.n])}>See what changed</a>{/if}</td>
                 <td class="ch">{changed(c.changed_at)}</td>
               </tr>
             {/each}

@@ -30,15 +30,12 @@ export class TeamState {
   get access() {
     return this.me?.access ?? 'viewer';
   }
-  /** Members (and the operator) may change the team; a visitor reads the demo team only. */
+  /** Members (and the operator) may change the team; a visitor sees no team. */
   get canWrite() {
     return this.access === 'member' || this.access === 'admin';
   }
   get name() {
     return this.me?.team?.name ?? this.treasury?.name ?? '';
-  }
-  get isDemo() {
-    return !!this.me?.team?.is_demo;
   }
   get broken() {
     return (this.policy?.lines ?? []).filter((l) => l.state === 'breached').length;

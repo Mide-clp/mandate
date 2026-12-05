@@ -2,22 +2,24 @@
 // their own; fields the design reads that the API does not have yet are listed in docs/design/API-GAPS.md.
 
 export type Mode = {
-  mode: 'replay' | 'watch_only' | 'watch_and_memo' | 'live';
+  /** setup: keys are missing, and every page shows the setup screen. */
+  mode: 'setup' | 'watch_only' | 'watch_and_memo' | 'live';
   reason: string;
-  data_label: 'recorded' | 'synthetic' | 'live';
-  recorded_on: string | null;
-  banner: string | null;
   killed: boolean;
   check_minutes: number;
   signed_in: boolean;
   network: string;
-  /** A copy with no keys showing a snapshot of Mandate's own copy: the day it was taken and the line to show once. */
-  snapshot?: boolean;
-  snapshot_taken_on?: string | null;
-  snapshot_line?: string | null;
+  setup?: SetupMode | null;
 };
 
-export type TeamRef = { id: number; name: string; is_demo: boolean };
+/** The setup screen: every key Mandate reads, whether it is there, and the folder the files go in. */
+export type SetupMode = {
+  keys: { file: string; name: string; does: string; what: string; optional: boolean; state: 'added' | 'missing' }[];
+  where: string;
+  checked_at: string;
+};
+
+export type TeamRef = { id: number; name: string };
 
 export type Me = {
   signed_in: boolean;
@@ -205,12 +207,11 @@ export type FactFull = {
   formula: string | null;
   worked: string | null;
   parents: FactFull[];
-  recorded: boolean;
   slot: number | null;
 };
 
 /** A stored answer, exactly as it arrived (GET /api/t/{team}/responses/{hash}). */
-export type StoredAnswer = { hash: string; source: string; endpoint: string; status: number; fetched_at: string; bytes: number; recorded: boolean; body: unknown; pruned: boolean };
+export type StoredAnswer = { hash: string; source: string; endpoint: string; status: number; fetched_at: string; bytes: number; body: unknown; pruned: boolean };
 
 export type PlanFull = Plan & {
   kind?: 'swap' | 'transfer' | string;

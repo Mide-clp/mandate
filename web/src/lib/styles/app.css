@@ -84,7 +84,7 @@ h1, h2, h3, p { margin: 0; }
 .needs a span:last-child { color: var(--accent-ink); font-weight: 600; }
 .banner { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; min-height: 48px; padding: 8px 14px; background: var(--warn-tint); border-radius: var(--r-xl); margin-bottom: var(--s4); color: var(--ink); }
 .banner.stop { background: var(--stamp-tint); }
-.banner.demo { background: var(--accent-tint); }
+.banner.info { background: var(--accent-tint); }
 .banner svg { width: 18px; height: 18px; }
 
 /* tabs: underline tabs, accent under the selected one */

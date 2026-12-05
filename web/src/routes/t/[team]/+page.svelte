@@ -57,25 +57,6 @@
   const fix = $derived(fixOf(plan, prop ?? propRow));
   const fresh = $derived(!!team.policy && !team.loading && lines.length === 0);
 
-  // product review 2, N5 (row 18): reached from the sample check-up, the example team says it is the same team later on,
-  // with the fix's own times from its proposal
-  const fromCheckup = $derived(team.isDemo && page.url.searchParams.get('from') === 'checkup');
-  let after = $state('');
-  $effect(() => {
-    if (!fromCheckup) return;
-    const done = [...team.proposals].reverse().find((p) => p.status === 'executed');
-    if (!done) return;
-    const at = Date.parse(page.url.searchParams.get('at') ?? '');
-    api<ProposalDetail>(team.path(`proposals/${done.id}`)).then((p) => {
-      const ev = (k: string) => p.events.find((e) => e.kind === k)?.at;
-      const filed = ev('filed'), carried = ev('executed');
-      if (!filed || !carried) return;
-      const clock = (app.mode as { sample?: { clock?: string } } | null)?.sample?.clock ?? carried;
-      const h = Math.round((Date.parse(clock) - at) / 3_600_000);
-      const later = !Number.isFinite(h) || h < 1 ? 'later on' : `${['', 'one hour', 'two hours', 'three hours'][h] ?? h + ' hours'} after its check-up`;
-      after = `This is the same team ${later}. The fix was proposed at ${hhmm(filed)} and carried out at ${hhmm(carried)}.`;
-    }, () => {});
-  });
 
   // the stage: all rules, or one rule's history
   let tab = $state('all');
@@ -219,16 +200,15 @@
   title="Home"
   sub={team.loading ? '' : verdictSub}
   panelKey={editRule ? 'edit' + editRule.id : panelRule ? 'rule' + panelRule.id : today ? 'today' : null}
-  panelTitle={editRule ? `Change "${ruleName(editRule)}"` : panelRule ? ruleName(panelRule) : app.recorded ? day(todayISO) : 'Today'}
+  panelTitle={editRule ? `Change "${ruleName(editRule)}"` : panelRule ? ruleName(panelRule) : 'Today'}
   panel={editRule || panelRule || today ? panelBody : undefined}
   onclose={() => { if (edit != null) edit = null; else if (sel != null && tab === 'all') sel = null; else if (one) tab = 'all'; else today = false; }}
 >
   {#snippet verdict()}
     {#if team.loading || week.loading}&nbsp;{:else if fresh}You have no rules yet. Start with the ones most treasuries use.{:else}{vault.data?.total_usd != null ? `Your treasury holds ${usd(vault.data.total_usd)}. ` : ''}{#if broken.length === 1}<span class="br">One rule is broken:</span> {problemWords(first!)}.{:else if broken.length > 1}<span class="br">{broken.length} of your {lines.length} rules are broken.</span>{:else if lines.length === 1}Your rule is within its limit.{:else}All {lines.length} rules are within their limits.{/if}{/if}
   {/snippet}
-  {#snippet notices()}{#if fromCheckup && after}<Banner kind="demo" icon="clock">{after}</Banner>{/if}{/snippet}
   {#snippet acts()}
-    {#if team.isDemo && !team.canWrite}{:else if fix && isOpen(fix)}<a class="btn lg" href={fixHref}><Icon name="pen" />See the fix to sign<Icon name="right" /></a>{:else if fix}<a class="btn" href={fixHref}>See the fix<Icon name="right" /></a>{/if}
+    {#if fix && isOpen(fix)}<a class="btn lg" href={fixHref}><Icon name="pen" />See the fix to sign<Icon name="right" /></a>{:else if fix}<a class="btn" href={fixHref}>See the fix<Icon name="right" /></a>{/if}
   {/snippet}
 
   {#if first && !team.loading}
@@ -266,7 +246,7 @@
     <Stage
       tabs={[{ id: 'all', label: 'All rules' }, ...lines.map((l) => ({ id: String(l.id), label: ruleName(l), badge: stateOf(l) === 'holds' ? undefined : stateOf(l) === 'breach' ? dotBroken : dotWarn }))]}
       bind:tab
-      foot="{week.data?.last_check ? `Checked at ${atTime(week.data.last_check.at, app.recorded)} · ` : ''}Times are UTC · Prices from CoinGecko API"
+      foot="{week.data?.last_check ? `Checked at ${atTime(week.data.last_check.at)} · ` : ''}Times are UTC · Prices from CoinGecko API"
       label="Your rules"
       {onkey}
       ontab={() => { sel = null; edit = null; at = -1; ev?.close(); }}
@@ -315,9 +295,9 @@
           <div class="person agent"><span class="av"><Icon name="robot" /></span><span><b>The agent</b><span class="faint">Can propose a fix. Can never approve or carry one out.</span></span><StatusPill text="Can propose only" kind="ok" /></div>
         </div>
       </section>
-      <section class="sheet" aria-label="What Mandate did"><div class="bar"><span>{app.recorded ? `What Mandate did on ${day(todayISO)}` : 'What Mandate did since 00:00 UTC'}<Help label="What Mandate did" /></span><button class="link" onclick={() => { ev?.close(); edit = null; sel = null; if (one) tab = 'all'; today = true; }}>{app.recorded ? 'See the whole day' : 'See today so far'}</button></div>
+      <section class="sheet" aria-label="What Mandate did"><div class="bar"><span>What Mandate did since 00:00 UTC<Help label="What Mandate did" /></span><button class="link" onclick={() => { ev?.close(); edit = null; sel = null; if (one) tab = 'all'; today = true; }}>See today so far</button></div>
         <div class="did-l">
-          {#each did as d, i (i)}<div class="did"><span class="faint">{hhmm(d.at)}</span><span>{d.text}</span></div>{:else}<div class="did"><span></span><span class="muted">{app.recorded ? 'Mandate did nothing on this day.' : 'Nothing yet today. The next check is within the hour.'}</span></div>{/each}
+          {#each did as d, i (i)}<div class="did"><span class="faint">{hhmm(d.at)}</span><span>{d.text}</span></div>{:else}<div class="did"><span></span><span class="muted">Nothing yet today. The next check is within the hour.</span></div>{/each}
         </div>
       </section>
     </div></div>

@@ -152,7 +152,7 @@
   onclose={() => { showLog = false; logSel = null; }}
 >
   {#snippet verdict()}{#if stopped}<span class="br">{head}</span>{:else}{head}{/if}{/snippet}
-  {#snippet acts()}{#if team.canWrite && !team.isDemo}{#if stopped}<StatusPill text="Stopped" date={hhmm(c?.killed_at)} />{:else}<button class="btn danger" onclick={() => (stop = true)}><Icon name="stop" />Stop everything</button>{/if}{/if}{/snippet}
+  {#snippet acts()}{#if team.canWrite}{#if stopped}<StatusPill text="Stopped" date={hhmm(c?.killed_at)} />{:else}<button class="btn danger" onclick={() => (stop = true)}><Icon name="stop" />Stop everything</button>{/if}{/if}{/snippet}
 
   <Stage tabs={[{ id: 'switches', label: 'On and off' }, { id: 'budget', label: 'Spending and limits' }, { id: 'key', label: "The agent's key" }, { id: 'members', label: 'Members' }]} bind:tab {tools} {onkey} label="Controls" foot="{team.treasury?.read_at ? `Checked on Solana at ${hhmm(team.treasury.read_at)} · ` : ''}Times are UTC">
     <div bind:clientWidth={width}>

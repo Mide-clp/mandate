@@ -8,7 +8,7 @@ export type SaleAmount = { raw: string; value: number; display: string; source: 
 
 export type SaleState =
   | 'ready'
-  | 'sample'
+  | 'numbers'
   | 'sign_in'
   | 'not_broken'
   | 'not_held'
@@ -17,14 +17,14 @@ export type SaleState =
   | 'jupiter'
   | 'solana'
   | 'refused'
-  | 'sample_only'
+  | 'unavailable'
   | 'limit';
 
 export type Sale = {
   state: SaleState;
   sentence: string;
   sub?: string;
-  sample: boolean;
+  read_only: boolean;
   mint: string;
   symbol: string;
   wallet: string;
@@ -48,7 +48,7 @@ export type Landed = { state: 'waiting' | 'done' | 'failed'; signature: string; 
 
 export const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 
-/** wallet: an address, 'sample' for the sample wallet, or '' for none. */
+/** wallet: an address, or '' for none. */
 export const prepareSale = (wallet: string, mint: string, condition: number) =>
   api<Sale>('/api/sales', send('POST', { wallet, mint, condition }));
 

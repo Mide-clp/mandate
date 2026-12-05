@@ -1,6 +1,5 @@
-<!-- Holdings with no wallet chosen (PLAN-v3 1b place 2): a small page that asks for a wallet address, or offers the
-     demo wallet's Holdings as a sample (/wallet/sample; its address never reaches the browser). Signed in, it offers
-     the visitor's own wallet first. A Squads pasted here opens its check-up, which belongs to Holdings too. -->
+<!-- Holdings with no wallet chosen (PLAN-v3 1b place 2): a small page that asks for a wallet address. Signed in, it
+     offers the visitor's own wallet first. A Squads pasted here opens its check-up, which belongs to Holdings too. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -9,16 +8,13 @@
   import Screen from '$lib/shell/Screen.svelte';
   import Icon from '$lib/ui/Icon.svelte';
   import { short } from '$lib/format';
-  import { SAMPLE_ONLY, keep, looksLikeAddress, pastedHref, readsAddresses, sampleAddresses } from '$lib/checkup';
-  import { SAMPLE_WALLET, hasSampleWallet } from '$lib/holdings';
+  import { NOT_READING, looksLikeAddress, pastedHref, readsAddresses } from '$lib/checkup';
 
   let addr = $state('');
   let bad = $state(false);
   let going = $state(false);
   let field: HTMLInputElement;
   const live = $derived(readsAddresses(app.mode));
-  const sample = $derived(hasSampleWallet(app.mode));
-  const sq = $derived(sampleAddresses(app.mode).squads);
   const mine = $derived(app.signedIn ? app.wallet : null);
 
   onMount(() => {
@@ -36,14 +32,14 @@
     going = true;
     const to = await pastedHref(v);
     going = false;
-    if (to) goto(keep(to));
+    if (to) goto(to);
   }
 </script>
 
 <svelte:head><meta name="robots" content="noindex" /></svelte:head>
 
 <PublicFrame title="Holdings · Mandate">
-  <Screen title="Holdings" sample={false} verdict="Whose holdings should Mandate look at?" sub="Paste a wallet address. Mandate lists its largest holdings, each with its call and the warning signs to watch, the worst first.">
+  <Screen title="Holdings" verdict="Whose holdings should Mandate look at?" sub="Paste a wallet address. Mandate lists its largest holdings, each with its call and the warning signs to watch, the worst first.">
     <form class="paste" novalidate aria-label="Look at a wallet's holdings" onsubmit={submit}>
       <label for="waddr">Wallet address</label>
       <div class="row">
@@ -51,14 +47,8 @@
         {#if bad}<p class="err" id="waddr-err" role="alert"><Icon name="alert" />That is not a whole address. A Solana address is 32 to 44 letters and numbers. Check it was copied whole.</p>{/if}
         <button class="btn lg" type="submit" disabled={going}><Icon name="wallet" />Show its holdings</button>
       </div>
-      <p class="hint" class:off={!live} id="waddr-hint" aria-live="polite">{!live ? (app.mode?.snapshot ? SAMPLE_ONLY.snapshotField : SAMPLE_ONLY.field) : bad ? '' : 'A Squads address opens its check-up instead.'}</p>
-      {#if mine || sample || sq}
-        <p class="or">
-          {#if mine}<a href={keep(`/wallet/${encodeURIComponent(mine)}`)}><Icon name="wallet" />Your wallet, {short(mine)}</a>{/if}
-          {#if sample}<a href={keep(`/wallet/${SAMPLE_WALLET}`)}><Icon name="wallet" />See a sample wallet</a>{/if}
-          {#if sq}<a href={keep(`/checkup?a=${encodeURIComponent(sq)}`)}><Icon name="shield" />See the sample Squads</a>{/if}
-        </p>
-      {/if}
+      <p class="hint" class:off={!live} id="waddr-hint" aria-live="polite">{!live ? NOT_READING.field : bad ? '' : 'A Squads address opens its check-up instead.'}</p>
+      {#if mine}<p class="or"><a href={`/wallet/${encodeURIComponent(mine)}`}><Icon name="wallet" />Your wallet, {short(mine)}</a></p>{/if}
       <p class="safe"><Icon name="shield" />Mandate only looks at what is public on Solana and CoinGecko. You do not sign in, and it never asks for a key.</p>
     </form>
   </Screen>

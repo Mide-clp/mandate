@@ -23,7 +23,7 @@
   const home = $derived(scope === 'team' && team ? `/t/${team.id}` : '/');
   const cur = $derived(placeOf(page.url.pathname));
   // a signed-in member's own team, linked from the public shell (the team area keeps its own sidebar)
-  const myTeam = $derived(app.signedIn ? ((app.me?.teams ?? []).find((t) => !t.is_demo) ?? null) : null);
+  const myTeam = $derived(app.signedIn ? (app.me?.teams?.[0] ?? null) : null);
   const needsHref = $derived(team ? `/t/${team.id}/cases` : '/');
 </script>
 

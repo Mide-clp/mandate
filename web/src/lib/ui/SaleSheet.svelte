@@ -1,10 +1,10 @@
 <!-- S21 The prepared sale (PLAN-v3 M7 and 1g item 6, HANDOFF 4 and 5 Dec): a sheet over the broken condition, a bottom
      sheet on the phone, focus on Not now. Mandate works the sale out in code (POST /api/sales); for the wallet signed in
      it hands over the transaction unsigned, the person's own wallet shows it, signs it and sends it, and this sheet then
-     shows the signature with its link on Solana. Every number opens where it came from. A visitor, or the sample wallet,
-     sees the same numbers read-only. States: preparing, ready, read-only, waiting for the wallet, sent, sold, did not
+     shows the signature with its link on Solana. Every number opens where it came from. A visitor sees the same numbers
+     read-only. States: preparing, ready, read-only, waiting for the wallet, sent, sold, did not
      go through, you did not sign, out of date, and each state the core reports (not held, no pool deep enough, Jupiter
-     found no pools, Jupiter or Solana not answering, Mandate refusing the transaction, sample data only, limit). -->
+     found no pools, Jupiter or Solana not answering, Mandate refusing the transaction, unavailable, limit). -->
 <script lang="ts">
   import { tick } from 'svelte';
   import Dialog from './Dialog.svelte';
@@ -12,7 +12,6 @@
   import { app } from '$lib/state/app.svelte';
   import { ApiError } from '$lib/api';
   import { hhmm, short } from '$lib/format';
-  import { keep } from '$lib/checkup';
   import { explorerTx } from '$lib/coin';
   import { findWallets, refused as saidNo } from '$lib/wallet';
   import { prepareSale, saleLanded, txBytes, tooOld, type Sale, type SaleSource, type Landed } from '$lib/sale';
@@ -21,7 +20,7 @@
     mint: string;
     condition: number;
     symbol: string;
-    /** an address, 'sample' for the sample wallet, or '' with none */
+    /** an address, or '' with none */
     wallet: string;
     /** the note's other conditions, still checked every day */
     others?: number;
@@ -39,12 +38,11 @@
   let gen = 0;
 
   const sym = $derived(s?.symbol || symbol);
-  const isSample = $derived(wallet === 'sample');
   const yours = $derived(s?.state === 'ready');
   const left = $derived(s?.expires_at ? Math.max(0, Math.round((Date.parse(s.expires_at) - now) / 1000)) : 0);
   const at = (iso: string | null | undefined) => (iso ? `${hhmm(iso)} UTC` : '');
   const keepLine = $derived(others > 0 ? ` Mandate keeps checking its other ${others === 1 ? 'condition' : `${others} conditions`} every day.` : '');
-  const holdingsHref = $derived(wallet ? keep(`/wallet/${encodeURIComponent(wallet)}`) : keep('/'));
+  const holdingsHref = $derived(wallet ? `/wallet/${encodeURIComponent(wallet)}` : '/');
 
   async function load() {
     const g = ++gen;
@@ -182,7 +180,7 @@
     }
     if (!s) return 'Prepared sale';
     if (s.state === 'ready') return `Sell your ${sym} for USDC`;
-    if (s.state === 'sample') return `Sell this wallet's ${sym} for USDC`;
+    if (s.state === 'numbers') return `Sell this wallet's ${sym} for USDC`;
     return s.sentence;
   });
   const retry = $derived(phase === 'sheet' && !!s && ['jupiter', 'solana', 'no_route', 'limit', 'refused'].includes(s.state));
@@ -219,7 +217,7 @@
   {:else if s?.state === 'ready'}
     <button class="btn alt" onclick={close}>Not now</button>
     <button class="btn" onclick={sign}><Icon name="wallet" />Sign in your wallet</button>
-  {:else if s?.state === 'sample' && !isSample}
+  {:else if s?.state === 'numbers'}
     <button class="btn alt" onclick={close}>Not now</button>
     <button class="btn" onclick={() => app.openSignIn('choose')}><Icon name="wallet" />Sign in with this wallet</button>
   {:else if s?.state === 'sign_in'}
@@ -229,7 +227,7 @@
     <button class="btn alt" onclick={close}>Close</button>
     <button class="btn" onclick={load}><Icon name="refresh" />{s?.state === 'refused' ? 'Prepare it again' : 'Try again'}</button>
   {:else}
-    <button class="btn alt" onclick={close}>{s?.state === 'sample' ? 'Not now' : 'Close'}</button>
+    <button class="btn alt" onclick={close}>Close</button>
   {/if}
 {/snippet}
 
@@ -254,7 +252,7 @@
     <p class="say">This wallet still holds all its {sym}.{keepLine}</p>
   {:else if phase === 'expired' && s}
     <p class="say">Mandate prepared it at {at(s.prepared_at)}, and the price may have moved since. Mandate prepares it again with the new price before your wallet shows it.</p>
-  {:else if s && (s.state === 'ready' || s.state === 'sample') && s.sells && s.least && s.drop && s.pools && s.fee}
+  {:else if s && (s.state === 'ready' || s.state === 'numbers') && s.sells && s.least && s.drop && s.pools && s.fee}
     <div class="sale">
       <div class="hi"><span>It sells</span><b>{@render num('sells', s.all ? `All ${s.sells.display} in this wallet` : `${s.sells.display} of ${s.held_display}`)}<small>{s.usd?.display}</small></b>{@render src('sells', s.sells.source)}</div>
       <div><span>For</span><b>{@render num('for', 'USDC')}<small>Jupiter expects {s.expected?.display}</small></b>{@render src('for', s.expected?.source)}</div>
@@ -267,7 +265,7 @@
     {#if yours}
       <p class="fine">Prepared at {at(s.prepared_at)}. It lasts 1 minute, because prices move{left > 0 ? `: ${left} ${left === 1 ? 'second' : 'seconds'} left` : ''}. Your wallet shows it again before you sign. Mandate only ever prepares; you sign in your own wallet.</p>
     {:else}
-      <p class="fine">Sign in with this wallet to prepare a real sale.{isSample ? ' This is the sample wallet, so only its owner could sign one.' : ''} Mandate only ever prepares; you sign in your own wallet.</p>
+      <p class="fine">Sign in with this wallet to prepare a real sale. Mandate only ever prepares; you sign in your own wallet.</p>
     {/if}
   {:else if s}
     {#if s.sub}<p class="say">{s.sub}</p>{/if}

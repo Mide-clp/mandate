@@ -54,17 +54,14 @@ export const longDay = (iso: string | Date | null | undefined) => {
   return t.getUTCDate() + ' ' + LONG[t.getUTCMonth()] + ' ' + t.getUTCFullYear();
 };
 
-/** On sample data a time never says "today": the day it was recorded is printed instead (review 1, row 39). */
-let sample = false;
-export const setSample = (on: boolean) => (sample = on);
-const isToday = (t: Date, now = new Date()) => !sample && t.toISOString().slice(0, 10) === now.toISOString().slice(0, 10);
-/** "04:53 today" on live data, else "04:53 on 3 Dec 2026". */
-export const atTime = (iso: string | Date | null | undefined, onSample = sample) => {
+const isToday = (t: Date, now = new Date()) => t.toISOString().slice(0, 10) === now.toISOString().slice(0, 10);
+/** "04:53 today", else "04:53 on 3 Dec 2026". */
+export const atTime = (iso: string | Date | null | undefined) => {
   if (!iso) return '';
   const t = d(iso);
-  return !onSample && isToday(t) ? `${hhmm(t)} today` : `${hhmm(t)} on ${day(t)}`;
+  return isToday(t) ? `${hhmm(t)} today` : `${hhmm(t)} on ${day(t)}`;
 };
-/** "14:06" today on live data, else "3 Dec 2026, 14:06". */
+/** "14:06" today, else "3 Dec 2026, 14:06". */
 export const when = (iso: string | Date | null | undefined, now = new Date()) => {
   if (!iso) return '';
   const t = d(iso);

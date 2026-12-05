@@ -27,12 +27,10 @@
     </dl>
     {#if res.pruned}<p class="say">Mandate deletes full answers after 180 days. The number and where it came from are still kept.</p>
     {:else}<pre class="hash answer">{body.length > MAX ? body.slice(0, MAX) + '\n...' : body}</pre>{/if}
-    {#if res.recorded}<p class="faint small">Sample data: this answer is from the day shown and does not update.</p>{/if}
   {/if}
   {#snippet actions()}<button class="btn alt" onclick={onclose}>Close</button>{/snippet}
 </Dialog>
 
 <style>
   .answer { background: var(--stock); padding: 12px; margin: 0; overflow: auto; max-height: 40vh; font-size: 12px; line-height: 1.6; border-radius: 10px; white-space: pre; }
-  .small { font-size: 12px; }
 </style>

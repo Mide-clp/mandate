@@ -21,7 +21,6 @@
   import { slugOf } from '@platform/ui/context/glossary.svelte';
   import { getGuide, type GuideFacts } from '$lib/activity';
   import { getRecord } from '$lib/record';
-  import { sampleAddresses } from '$lib/checkup';
   import { engine, KIND, VIEWS, along, type St, type Tab, type ViewId, type Layers } from './drawing';
   import { words } from './words';
   import './guide.css';
@@ -32,20 +31,13 @@
   getGuide().then((x) => (g = x), () => (g = null));
   getRecord().then((x) => (recordLine = x.sentence), () => (recordLine = null));
 
-  const own = $derived(!!app.me?.team && !app.me.team.is_demo);
-  const sampleBlock = $derived(((app.mode as unknown as { sample?: Record<string, unknown> } | null)?.sample ?? {}) as Record<string, unknown>);
+  const own = $derived(!!app.me?.team);
   const W = $derived(
     words({
       g,
-      squads: sampleAddresses(app.mode).squads,
-      teamId: app.me?.team?.id ?? app.demoId,
+      teamId: app.me?.team?.id ?? null,
       own,
       teamName: app.me?.team?.name ?? null,
-      sample: {
-        chip: typeof sampleBlock.sign_chip === 'string' ? sampleBlock.sign_chip : null,
-        need: typeof sampleBlock.signatures_needed === 'number' ? sampleBlock.signatures_needed : null,
-        members: typeof sampleBlock.members === 'number' ? sampleBlock.members : null
-      },
       record: recordLine
     })
   );
@@ -340,7 +332,7 @@
 </script>
 
 <PublicFrame title="How it works · Mandate">
-  <Screen title="How it works" sample={false} verdict={CAP[st.tab]} {panelTitle} {panelKey} onclose={terms ? closeTerms : st.sel ? () => (st.sel = null) : undefined}>
+  <Screen title="How it works" verdict={CAP[st.tab]} {panelTitle} {panelKey} onclose={terms ? closeTerms : st.sel ? () => (st.sel = null) : undefined}>
     <Stage tabs={[{ id: 'build', label: '1. The build' }, { id: 'life', label: '2. One Squads' }, { id: 'use', label: '3. How to use it' }, { id: 'whole', label: '4. The whole thing' }]} tab={st.tab} ontab={setTab} {tools} {onkey} foot="" label="How it works">
       <div class="gws">
         {#if lmenu}

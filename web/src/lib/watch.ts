@@ -19,7 +19,7 @@ export type WatchRule = {
   why?: string;
   on: boolean;
 };
-export type WatchTeam = { id: number; name: string; demo: boolean; has_rules?: boolean; agent?: string | null };
+export type WatchTeam = { id: number; name: string; has_rules?: boolean; agent?: string | null };
 export type Watch = {
   kind: 'squads' | 'wallet' | 'none' | 'unknown';
   short: string;
@@ -32,7 +32,7 @@ export type Watch = {
   signers?: number;
   threshold?: number;
   team: WatchTeam | null;
-  checkup: { as_of_words: string; sample: boolean } | null;
+  checkup: { as_of_words: string } | null;
   rules: WatchRule[];
   monthly_spend?: string;
   fixed: string;

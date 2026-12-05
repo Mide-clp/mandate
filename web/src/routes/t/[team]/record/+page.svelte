@@ -30,8 +30,8 @@
   let tab = $state('advice');
   // audit S9: Practice runs is a tab only once there is one
   const hasPractice = $derived(!!cases.data?.cases.length);
-  const tabs = $derived([{ id: 'advice', label: 'Each fix' }, ...(hasPractice ? [{ id: 'replay', label: 'Practice runs' }] : []), { id: 'decisions', label: 'Every decision' }]);
-  $effect(() => { if (tab === 'replay' && !hasPractice) tab = 'advice'; });
+  const tabs = $derived([{ id: 'advice', label: 'Each fix' }, ...(hasPractice ? [{ id: 'practice', label: 'Practice runs' }] : []), { id: 'decisions', label: 'Every decision' }]);
+  $effect(() => { if (tab === 'practice' && !hasPractice) tab = 'advice'; });
   let range = $state(7);
   const lineOf = (n: number) => team.policy?.lines.find((l) => l.number === n) ?? null;
   // bug 5: both rows count fixes the same way ("0 of 1"); the looks to come count looks, so say which
@@ -63,8 +63,7 @@
   };
   function grade(g: Grade | undefined) {
     if (!g) return { text: NOT_KNOWN, kind: 'ink' as const };
-    // product review 2, B3 and row 20: the made-up team carries no dates in the real calendar
-    if (g.status === 'due') return { text: team.isDemo ? `Due ${g.horizon_days} days after the fix` : `Checked on ${day(g.due_on)}`, kind: 'ink' as const };
+    if (g.status === 'due') return { text: `Checked on ${day(g.due_on)}`, kind: 'ink' as const };
     // the core grades a fix by whether the rule is within its limit at 7 and 30 days (core/internal/record)
     if (g.inside_limit) return { text: 'Within its limit', kind: 'ok' as const };
     if (g.inside_limit === false) return { text: 'Still outside its limit', kind: 'warn' as const };
@@ -78,7 +77,7 @@
   const at7 = $derived(rec.data?.grades.filter((g) => g.horizon_days === 7 && g.status === 'graded') ?? []);
   const verdict = $derived(rec.loading ? ' ' : rec.error || (at7.length ? keptWords(at7.filter((g) => g.inside_limit).length, at7.length) : fixes.length ? tooSoon : 'Your team has had no fixes yet.'));
   const dueOn = (h: number) => rec.data?.grades.find((g) => g.status === 'due' && g.horizon_days === h)?.due_on;
-  const sub = $derived(rec.data && !rec.data.counts.graded ? (rec.data.counts.due && team.isDemo ? 'Mandate looks again 7 days after the fix, and 30 days after. Each time it compares the fix with doing nothing.' : rec.data.counts.due ? `Mandate looks again on ${day(dueOn(7) ?? dueOn(30))}, 7 days after the fix${dueOn(30) ? `, and on ${day(dueOn(30))}, 30 days after` : ''}. Each time it compares the fix with doing nothing.` : 'When the agent proposes its first fix, this page shows how it turned out 7 and 30 days later.') : '');
+  const sub = $derived(rec.data && !rec.data.counts.graded ? (rec.data.counts.due ? `Mandate looks again on ${day(dueOn(7) ?? dueOn(30))}, 7 days after the fix${dueOn(30) ? `, and on ${day(dueOn(30))}, 30 days after` : ''}. Each time it compares the fix with doing nothing.` : 'When the agent proposes its first fix, this page shows how it turned out 7 and 30 days later.') : '');
   const tools = $derived<Tool[]>([
     { id: 'd7', show: tab === 'advice', seg: 'Judged after', label: 'After 7 days', key: '7', pressed: range === 7, onclick: () => (range = 7) },
     { id: 'd30', show: tab === 'advice', seg: 'Judged after', label: 'After 30 days', key: '3', pressed: range === 30, onclick: () => (range = 30) }
@@ -103,7 +102,7 @@
         </tbody></table>
         {#each fixes as f (f.runId)}{#each f.gs.filter((g) => g.horizon_days === range && g.status !== 'due') as g (g.id)}<p class="say" style="margin-top:12px"><b>{f.name}, {day(f.when)}.</b> {plain(g.sentence)}</p>{/each}{/each}
       {/if}
-    {:else if tab === 'replay'}
+    {:else if tab === 'practice'}
       {#if cases.loading}<Loading rows={3} />
       {:else if !cases.data?.cases.length}
         <div class="empty" style="padding:8px 0;max-width:62ch"><div class="lab">Practice runs</div><h2>There are no practice runs yet.</h2><p class="say muted">{plain(cases.data?.note)}</p></div>
