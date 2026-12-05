@@ -512,6 +512,15 @@ func yours(kind string) string {
 	return "your treasury"
 }
 
+// whose is the possessive for the holder's reader: "your", or "this
+// wallet's" for a wallet anyone may have entered.
+func whose(kind string) string {
+	if kind == KindWallet {
+		return "this wallet's"
+	}
+	return "your"
+}
+
 func capFirst(s string) string {
 	if s == "" {
 		return s

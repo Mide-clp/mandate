@@ -1103,7 +1103,7 @@ func (b *builder) runway() error {
 		}
 	}
 	unknown := func(say string, retry bool) error {
-		rw.Grade, rw.Line, rw.Say, rw.Retry = GradeUnknown, "Mandate could not work out your runway.", say, retry
+		rw.Grade, rw.Line, rw.Say, rw.Retry = GradeUnknown, "Mandate could not work out "+whose(g.found.Kind)+" runway.", say, retry
 		return nil
 	}
 	switch {
@@ -1134,7 +1134,7 @@ func (b *builder) runway() error {
 	rw.Months = fig(*res.Value, "months", append([]int64{id}, res.FactIDs...)...)
 	rw.Stablecoins = fig(sum, "usd", ids...)
 	rw.Grade = GradeGood
-	rw.Line = "Your stablecoins cover " + rw.Months.Display + " of spending."
+	rw.Line = capFirst(whose(g.found.Kind)) + " stablecoins cover " + rw.Months.Display + " of spending."
 	rw.Say = fmt.Sprintf("That is %s in stablecoins at %s a month, %s.", rw.Stablecoins.Display, rw.MonthlySpend.Display, how)
 	if *res.Value < b.limits.runway {
 		rw.Grade = GradeWork
