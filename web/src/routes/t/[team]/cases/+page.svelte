@@ -177,7 +177,7 @@
     {#if prop && (prop.status === 'filed' || prop.status === 'approved')}
       <div class="sigbox"><div class="lab">Signatures in Squads<Help label="Signatures in Squads" /></div><p><Seats signed={prop.approvals} need={prop.threshold} /><span>{approvals(prop.approvals, team.treasury?.signers ?? 0, prop.threshold, prop.approvals >= prop.threshold)}{prop.expires_at ? ` It expires on ${day(prop.expires_at)} at ${hhmm(prop.expires_at)} UTC.` : ''}</span></p></div>
     {/if}
-    <dl class="kv"><dt>Found<Help label="Found" /></dt><dd>{found(selP)}</dd><dt>Stage reached<Help label="Stage reached" /></dt><dd>{selP.open ? stageLine(selP.stage) : stepText(selP)}</dd>{#if selP.closed_at}<dt>Closed</dt><dd>{day(selP.closed_at)}, {hhmm(selP.closed_at)}</dd>{/if}<dt>AI fees<Help label="AI fees" /></dt><dd>{usd2(selP.cost_usd)}</dd></dl>
+    <dl class="kv"><dt>Found</dt><dd>{found(selP)}</dd><dt>Stage reached<Help label="Stage reached" /></dt><dd>{selP.open ? stageLine(selP.stage) : stepText(selP)}</dd>{#if selP.closed_at}<dt>Closed</dt><dd>{day(selP.closed_at)}, {hhmm(selP.closed_at)}</dd>{/if}<dt>AI fees<Help label="AI fees" /></dt><dd>{usd2(selP.cost_usd)}</dd></dl>
     {#if href(selP)}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href={href(selP)}>See the problem<Icon name="right" /></a>{#if selP.proposal_id}<a class="btn alt" href="{href(selP)}/proposal">{pl.text === 'Fix waiting for signatures' ? 'See the fix to sign' : pl.text === 'A safety check failed' ? 'See the failed check' : 'See the fix'}</a>{/if}</div>
     {:else}
