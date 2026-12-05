@@ -14,7 +14,7 @@ export type Mode = {
 
 /** The setup screen: every key Mandate reads, whether it is there, and the folder the files go in. */
 export type SetupMode = {
-  keys: { file: string; name: string; does: string; what: string; optional: boolean; state: 'added' | 'missing' }[];
+  keys: { file: string; name: string; does: string; what: string; optional: boolean; state: 'added' | 'missing' | 'bad' }[];
   where: string;
   checked_at: string;
 };

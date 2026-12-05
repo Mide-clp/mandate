@@ -9,7 +9,7 @@
   import { app } from '$lib/state/app.svelte';
   import SignIn from '$lib/shell/SignIn.svelte';
   import Setup from '$lib/shell/Setup.svelte';
-  import { goto } from '$app/navigation';
+  import { goto, beforeNavigate } from '$app/navigation';
   import { setHelp } from '@platform/ui/context/help.svelte';
   import { setGlossary } from '@platform/ui/context/glossary.svelte';
   import { helpSetup, helpFor, helpPage } from '$lib/helpFor';
@@ -33,9 +33,14 @@
   // for the help checks (web/tests/help-check.mjs): which labels have a sentence on this page
   if (typeof window !== 'undefined') (window as unknown as { __help: unknown }).__help = { helpFor, page: () => helpPage(page.route.id) };
 
+  beforeNavigate((n) => {
+    if (n.to && !n.to.route.id?.startsWith('/(old)') && n.type !== 'leave') {
+      n.cancel();
+      location.href = n.to.url.href;
+    }
+  });
   onMount(() => {
-    app.initTheme();
-    app.refresh().then(() => {
+    Promise.resolve().then(() => {
       // /?signin=1 opens the sign-in dialog (a link from anywhere, and the screenshots).
       const s = page.url.searchParams.get('signin');
       if (s === '1' && !app.signedIn) app.openSignIn();
