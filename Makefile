@@ -97,3 +97,6 @@ record:
 platform-pull:
 	git subtree pull --prefix platform $(PLATFORM_REPO) $(PLATFORM_TAG) --squash
 	git -C $(PLATFORM_REPO) rev-parse '$(PLATFORM_TAG)^{commit}' > platform.lock
+
+# Plain-words check (platform v0.16): make copy-lint COPY_LINT_PATHS='web/src core/internal'
+include platform/copy-lint.mk
