@@ -1,5 +1,5 @@
 <!--
-  BundleStage: the Deep dive page's stage (interaction-feel; wireframe docs/design/wireframes/bundle.md). The research
+  BundleStage: the Deep dive page's stage. The research
   job drawn as its flow: the researchers this bundle's kind runs (a coin's four, a stock's five with the technicals
   step, or any other number), then the devil's advocate, then the final review, joined by ink lines that darken once
   the role upstream finished. Up to five researchers stack in one column; six to ten wrap into two and more into
@@ -7,7 +7,7 @@
   stage through one bracket instead of lines crossing their neighbours. Past what the frame holds, the flow scrolls
   rather than clips. Each role is a tab (Left and Right, Home and End): the
   selected one carries the ink border and, after 1.8 s still, a halo that breathes. A role finishing while the page is
-  open inks in (component-signature-motion Ink-in: values swap at once, the segment draws from the left over 200 ms,
+  open inks in (Ink-in: values swap at once, the segment draws from the left over 200 ms,
   the node settles from 0.55 to full; a second finish waits at 0.55, three or more ink together). Reduced motion: the
   segment fills at once and the halo stays still.
   Props: steps (Step[]), selected (bindable role), onselect (role, dir).

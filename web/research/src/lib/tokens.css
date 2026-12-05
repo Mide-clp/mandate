@@ -300,7 +300,7 @@
   --z-popover: 50;
   --z-tooltip: 60;
   --z-toast: 60;
-  --effect-rgb-a: oklch(0.62 0.25 0 / 0.55); /** Signal lost: the red half of the chromatic split on stale figures (component-effects-studio). */
+  --effect-rgb-a: oklch(0.62 0.25 0 / 0.55); /** Signal lost: the red half of the chromatic split on stale figures. */
   --effect-rgb-b: oklch(0.72 0.14 220 / 0.55); /** Signal lost: the blue half of the chromatic split. */
   --effect-neon: oklch(0.68 0.16 258 / 0.55); /** Night only: the glow on the live dot and the cursor row first verb. */
   --effect-on-ink-up: oklch(0.82 0.12 150); /** Up figure on the ink band (ticker, inverted sections). */
@@ -514,7 +514,7 @@
   --status-warn: oklch(0.76 0.096 80); /** Legacy alias of fg.warning. */
   --status-live: oklch(0.55 0.13 258); /** Legacy alias of solid (the accent). */
   --shadow-ambient: none;
-  --effect-rgb-a: oklch(0.62 0.25 0 / 0.55); /** Signal lost: the red half of the chromatic split on stale figures (component-effects-studio). */
+  --effect-rgb-a: oklch(0.62 0.25 0 / 0.55); /** Signal lost: the red half of the chromatic split on stale figures. */
   --effect-rgb-b: oklch(0.72 0.14 220 / 0.55); /** Signal lost: the blue half of the chromatic split. */
   --effect-neon: oklch(0.68 0.16 258 / 0.55); /** Night only: the glow on the live dot and the cursor row first verb. */
   --effect-on-ink-up: oklch(0.45 0.12 150);

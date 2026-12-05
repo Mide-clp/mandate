@@ -1,8 +1,7 @@
 <!--
   QueueBoard: the job queue grouped by state (paused in Controls, waiting for a stage's daily budget, waiting for an AI
   service's own cap or switch with the core's whole sentence and the raw reason behind a disclosure, waiting for an AI service, trying again, in line), with every burst of
-  identical jobs collapsed to one counted row ("65 quick screens") that opens in place to list them (component-
-  composition burst rule; component-disclosure row expansion with the chevron). A single job prints as its own row.
+  identical jobs collapsed to one counted row ("65 quick screens") that opens in place to list them (row expansion with the chevron). A single job prints as its own row.
   Rows follow Home's grid: the name in ink 500 over a muted reason, the count in mono right-aligned, the age on the
   right. The queue is system-fed, so rows never animate (list motion law); a changed count gets the highlighter.
   No actions here: this is the summary. The Queue page (/queue) lists every job in claim order with Move to front and

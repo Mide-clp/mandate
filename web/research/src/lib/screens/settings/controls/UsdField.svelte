@@ -1,5 +1,5 @@
 <!--
-  UsdField: the underline money input (component-text-input, kind usd). Micro-label, the control row with the USD
+  UsdField: the underline money input (kind usd). Micro-label, the control row with the USD
   unit suffix, a description and an error slot that exists from first render. Validates on blur first, then on
   every input once an error has shown; strips a leading $, commas and spaces; normalises to two decimals on blur when
   it parses and leaves an invalid value as typed. Never type="number".

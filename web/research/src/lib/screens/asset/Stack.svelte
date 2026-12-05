@@ -1,5 +1,5 @@
 <!--
-  Stack: the note's vertical rhythm inside a part (the asset page redesign), so the route carries no layout classes. Children stack with one gap; `row` lays them in a wrapping row, centred on the cross axis instead.
+  Stack: the note's vertical rhythm inside a part, so the route carries no layout classes. Children stack with one gap; `row` lays them in a wrapping row, centred on the cross axis instead.
   Props: gap ('sm' | 'md' | 'lg'), row, children. Extra attributes (data-*) pass to the element.
   Hooks: [data-component="Stack"].
 -->

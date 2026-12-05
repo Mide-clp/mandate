@@ -1,5 +1,5 @@
 <!--
-  GrowPill: the one primary action of a block (component-effects-studio fill-growing pill). A 44 px pill whose fill
+  GrowPill: the one primary action of a block (a fill-growing pill). A 44 px pill whose fill
   grows from the left on hover or focus (a clip-path reveal of an inverted copy, 260 ms, so the target never moves
   and no colour transitions), with the accent orb nudging toward the action. On an inverted ink section pass
   surface="ink" so it reads paper on ink. A link when href is given (external links open in a new tab and say so),

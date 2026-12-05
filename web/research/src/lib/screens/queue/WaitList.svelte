@@ -2,7 +2,7 @@
   WaitList: queued jobs that are not due yet: deferred while an AI service was off or paused, parked after many tries,
   or set to start later, or held because its section is paused in Controls (0032; Open Controls replaces Move to front), or because its stage reached its daily budget (0033; the lozenge reads Waiting for budget). Each row: the job's name, a lozenge (Waiting, Parked, or Ready now when the reason no longer
   holds), the core's sentence (the reason in plain words and when it is tried again), the links, and the actions.
-  A job held by an AI service's own cap or switch (13 Oct 2026) reads Waiting for an AI service, with the core's plain
+  A job held by an AI service's own cap or switch reads Waiting for an AI service, with the core's plain
   sentence and the worker's raw reason behind Show the raw reason. The actions:
   Move to front makes a waiting job due at once (its stale reason goes with it), Cancel takes it out. A burst of the
   same kind and reason is not collapsed here: this is the page that lists them; Activity's board is the summary.

@@ -1,5 +1,5 @@
 <!--
-  BookSheet: "Add to paper book" for an asset that is not in the book yet (Portfolio ideas, 14 Oct 2026). The asset
+  BookSheet: "Add to paper book" for an asset that is not in the book yet (Portfolio ideas). The asset
   page's book sheet (KeepTrack) as a sheet of its own: a modal dialog on desk, a bottom sheet on phones, that picks a
   paper book and shows the Portfolio change form (ChangeForm) with the asset filled in, so you choose how many and at
   what price and the change still goes through its review dialog. The mandate never adds to the book itself; this is

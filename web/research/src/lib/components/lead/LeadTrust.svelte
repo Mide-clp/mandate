@@ -1,6 +1,5 @@
 <!--
-  LeadTrust: the lead's track record per type of proposal and the trust switch (the AI audit, 4.2: "till i can trust
-  it"). Each row: what the type does, how many were proposed, accepted, denied and expired, the acceptance rate, how the
+  LeadTrust: the lead's track record per type of proposal and the trust switch. Each row: what the type does, how many were proposed, accepted, denied and expired, the acceptance rate, how the
   accepted ones turned out at 7 and 30 days, and the switch. Every type starts asking you. A low risk type may be let
   accept itself only once its record passes the bar (4 weeks of proposals, at least 20 decided, at least 85% accepted,
   set in Settings); until then the switch says what it still needs. Closing prompts, thesis accepts, theme adoptions

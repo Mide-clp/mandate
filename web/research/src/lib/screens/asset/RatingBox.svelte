@@ -1,5 +1,5 @@
 <!--
-  RatingBox: the note's rating box, top right of the header (the asset page redesign, after a sell-side initiation
+  RatingBox: the note's rating box, top right of the header (after a sell-side initiation
   note). On top the thesis state as a stamp with what it is ("Position thesis" or "Research thesis"); then one row
   each for the rating and conviction, the fair value against the price, the relative rating against its benchmark,
   the evidence strength and the confidence. A missing figure says so in words ("not rated yet"), never a dash.

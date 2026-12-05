@@ -1,5 +1,5 @@
 /**
- * SSE feeds the query cache (memo): per event, patch [entity, entity_id] and queue [entity] for
+ * SSE feeds the query cache: per event, patch [entity, entity_id] and queue [entity] for
  * invalidation; topic rules add keys; queued keys flush in one invalidateQueries per key after
  * 250 ms of quiet; a reconnect after more than 5 s invalidates everything once. Events from before the page loaded
  * are history and only feed the tape. No second socket.

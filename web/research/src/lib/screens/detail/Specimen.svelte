@@ -1,5 +1,5 @@
 <!--
-  Specimen: the Subject page's stage (component-effects-studio, 3D specimen; interaction-feel, the stage). The
+  Specimen: the Subject page's stage (3D specimen). The
   medallion is struck from the asset's name, symbol, evidence score and stage; every claim of its latest report
   orbits it, bead size is the source's weight and colour is the stance. three@0.170.0 loads on mount by dynamic
   import, so the page's figures never wait for it; a ring shows "Striking the medallion" until the first frame, and

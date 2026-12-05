@@ -24,7 +24,7 @@ type AnyPredicate = {
   predicate_id: string; claim: string; severity: string; kind: string; state: string; state_line?: string; op?: string | null;
   cadence?: string; last_checked_at?: string | null; reading?: ConditionReading | null; faulty_reason?: string;
 };
-/** A thesis or lock condition from the API as a table row; `reading` is read as sent (fix/thesis-figures). */
+/** A thesis or lock condition from the API as a table row; `reading` is read as sent. */
 export function conditionRow(p: AnyPredicate): ConditionRow {
   const s = p.state;
   const state: CondState = s === 'faulty' ? 'faulty' : s === 'broken' || s === 'breached' ? 'broken' : s === 'tripping' ? 'at_risk'
@@ -93,7 +93,7 @@ export function whenText(iso: string | null | undefined): string {
   return `${wd} ${dayText(iso)}, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
 }
 
-/** The four states the first section adapts to (Direction A takes Direction C's state-aware top). */
+/** The four states the first section adapts to. */
 export type Lead = 'held' | 'watchlist' | 'idea' | 'passed';
 export function leadFor(status: string | undefined, position: Pick<AssetPosition, 'held'> | null | undefined): Lead {
   if (position?.held || status === 'position') return 'held';

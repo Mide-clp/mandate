@@ -1,5 +1,5 @@
 <!--
-  MandateNow: the side column's first answer, "is anything wrong?" (docs/design/wireframes/home.md flow step 1).
+  MandateNow: the side column's first answer, "is anything wrong?".
   The live state (sessions running, jobs waiting, the next look for new coins), then each AI service as a row: its
   name, Usable or Paused with the plain cause and fix, and for a paused one with work waiting the Use it now verb
   (the release decision, moved here from the queue so coins and machinery stop sharing one list). A paused service
@@ -70,7 +70,7 @@
   .live::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: var(--radius-pill); background: var(--fg-success); vertical-align: 1px; }
   .svc { margin: 0; padding: 0; list-style: none; }
   li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: var(--size-3); row-gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--border-subtle); }
-  /* The verb hangs from the reason's first line rather than centring on a two-line reason (system v2 alignment). */
+  /* The verb hangs from the reason's first line rather than centring on a two-line reason. */
   li > :global(.btn-wrap) { align-self: start; justify-self: end; margin-top: -4px; }
   .name { font-weight: 500; }
   .word { justify-self: end; display: inline-flex; align-items: center; gap: 6px; }

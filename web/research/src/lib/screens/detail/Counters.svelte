@@ -1,7 +1,6 @@
 <!--
   Counters: an AI session's running figures as a ruled strip (editorial signatures, ruled grid): steps, actions,
-  claims and cost. A figure that changes while the page is open gets the highlighter pass (component-signature-motion:
-  a stroke drawn under it from the left, gone by 300 ms; never on first render, never under reduced motion).
+  claims and cost. A figure that changes while the page is open gets the highlighter pass (a stroke drawn under it from the left, gone by 300 ms; never on first render, never under reduced motion).
   Props: items ({ label, value, sub, cost }); cost renders through CostTip with the eight-digit tooltip.
 -->
 <script lang="ts">

@@ -1,5 +1,5 @@
 /**
- * The console's own signal for stale figures (component-effects-studio; shared by
+ * The console's own signal for stale figures (shared by
  * platform/ui). Watches the console's event stream and writes :root[data-stream] = live | lost | back.
  * "lost" waits a 2 s grace so a reconnect blip never strobes; "back" lasts 220 ms (the resolve keyframe) and returns
  * to "live". Figures marked .signal show the chromatic split and drifting scanlines while lost (effects.css); words

@@ -5,7 +5,7 @@
   under it, and a hairline along the bottom fills with how far down the page you are. Phone: one sticky button
   naming the current part opens a small jump menu. Choosing a part lands on its heading (jumpTo: scroll, focus, one
   ring). Parts whose heading is not on the page (yet) are left out. Reduced motion: no glide, no smooth scroll.
-  Looks (the asset page redesign, 18 Oct 2026): `strip` is the above; `rail` is a numbered outline down the left of a
+  Looks: `strip` is the above; `rail` is a numbered outline down the left of a
   long read (desk), each part with its number, the current part in ink with a 2 px rule that glides down beside it,
   an optional flag per part (`flags`: a red mark for a broken thesis, an amber one for at risk) and the read progress
   as a bar at its foot; `button` is the phone jump button alone, not sticky, for a bar that holds it (the asset page's

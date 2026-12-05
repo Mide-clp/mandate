@@ -49,7 +49,7 @@ export type PolicyJob = { task: string; entries: Entry[] };
 export type Problem = { task: string; index: number; message: string };
 export type Resolved = { task: string; label: string; chosen: Entry | null; index: number; skipped: { entry: Entry; reason: string; code: string }[];
   sentence: string; estimate: { usd: string; per: string; sessions_sized_on: number } | null; waiting: boolean;
-  /** The effective chain (13 Oct 2026) and, per service that cannot do this step, why. Absent from an older core. */
+  /** The effective chain and, per service that cannot do this step, why. Absent from an older core. */
   chain?: ChainLink[]; cannot?: Record<string, string> };
 export type Preview = { policy: PolicyJob[]; problems: Problem[]; valid: boolean; jobs: Resolved[] };
 /** Median tokens of each job's sessions over 30 days (GET /api/settings/policy/sizes), to price any model for it. */

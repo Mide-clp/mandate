@@ -8,7 +8,7 @@
   judged weekly say so. The last value read and when sit under the meter. A thesis condition that carries its reading
   (core/internal/figures) shows what it compared under its claim: what it measures, the rule, the latest reading, the
   reading when written, the gap and the streak (Figures), and why it is faulty when it is. A condition that is no fair
-  test (20 Oct 2026) says so under its claim: faulty (it could never have been one) or one that can hardly fail (a
+  test says so under its claim: faulty (it could never have been one) or one that can hardly fail (a
   breadth rule that breaks only at exactly 0%, a floor far below anything the last 90 days read); the daily review
   asks for a fresh thesis when it sees one.
   Props: predicates (the core's rows).

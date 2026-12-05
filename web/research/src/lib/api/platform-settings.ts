@@ -1,4 +1,4 @@
-/** The platform settings service for app segments (TECHNICAL 9.4): an app's segment schema, its values,
+/** The platform settings service for app segments: an app's segment schema, its values,
  *  plain key writes, versioned rule sets and the confirm token a raise needs. The research segment keeps its own routes
  *  (#lib/api/settings); these serve the segments of the other apps (today the app "meme"). */
 import { apiFetch } from './fetch';

@@ -1,5 +1,5 @@
 /**
- * The detail panel swap (interaction-feel: facts arrive in reading order). When `key` changes, the node's children
+ * The detail panel swap (facts arrive in reading order). When `key` changes, the node's children
  * come in one at a time, 45 ms apart, over 600 ms from 12 px below and a few pixels toward the side the user moved
  * to, with a slight overshoot; WAAPI on opacity and translate only, so input stays live and a second swap cancels the
  * first. The new values are already in the DOM on the first frame: data never waits for the motion (the prototype's

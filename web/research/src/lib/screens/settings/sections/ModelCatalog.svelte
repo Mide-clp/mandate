@@ -1,5 +1,5 @@
 <!--
-  ModelCatalog: every model each AI service lists (Settings plan section 2), grouped by service. Each row: the name,
+  ModelCatalog: every model each AI service lists, grouped by service. Each row: the name,
   its line, how much it can read at once, its price per million words of input and output, what it can do, and
   badges for new, deprecated or retiring on a date. A model with no price says "Add a price to use it" and opens a
   small form for the tiers the ledger needs (DeepSeek bills peak and off-peak); a price saves with Undo and is a new

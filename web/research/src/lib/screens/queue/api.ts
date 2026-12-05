@@ -27,7 +27,7 @@ export type QueueWaiting = QueueRow & {
   held?: boolean; stage?: string;
   /** Held because its stage reached its daily budget (migration 0033), not paused; held is set too. */
   budget?: boolean;
-  /** Held because every AI service it may use is at its own cap or off (13 Oct 2026); held is set too. until is the
+  /** Held because every AI service it may use is at its own cap or off; held is set too. until is the
    * reset that frees it, "00:00 UTC (1:00 pm NZ)", when one does. raw keeps the worker's own reason for the detail. */
   service?: boolean; until?: string;
 };

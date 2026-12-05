@@ -1,5 +1,5 @@
 <!--
-  TileStrip: the four-tile counter strip (memo inventory "Counter tile and four-tile strip"). Equal
+  TileStrip: the four-tile counter strip. Equal
   columns, 80 px tall, 24 px apart, a hairline above and below, no boxes: micro-label over a 24 px mono value over a
   13 px sub line (the stat cell). Two by two with 8 px gaps on hand. A tile never shows 0 for an unknown:
   a missing figure is n/a; a money figure goes through CostTip; `estimated` follows the value in fg.muted. A figure

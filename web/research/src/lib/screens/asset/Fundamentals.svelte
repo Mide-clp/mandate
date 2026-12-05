@@ -1,5 +1,5 @@
 <!--
-  Fundamentals: a stock's figures from the nightly data snapshot (the asset page redesign, section 6 for a stock).
+  Fundamentals: a stock's figures from the nightly data snapshot.
   A grid of stat tiles (market cap, price to sales, forward and trailing P/E, gross margin, revenue growth, short
   interest, days to cover, days to earnings, the 52 week range, beta), then the analysts' consensus target as a
   range bar with the price on it when the snapshot has one. A figure the snapshot did not carry says "not in the

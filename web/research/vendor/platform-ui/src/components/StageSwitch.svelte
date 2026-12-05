@@ -1,6 +1,5 @@
 <!--
-  StageSwitch: one pipeline section's on and off switch (pause controls, migration 0032; wireframe
-  docs/design/wireframes/signoff-controls.md). The switch reads On while the section runs. It never flips on a click:
+  StageSwitch: one pipeline section's on and off switch (pause controls, migration 0032). The switch reads On while the section runs. It never flips on a click:
   the click opens the confirm dialog with the core's own words (what stops, what keeps running, what waits behind it),
   and the switch flips when the core answers. The state line (Running, Paused by you at 14:02 UTC, or Held when
   everything is paused or the mandate is stopped) and what waits behind it sit beside the name, so the state is never

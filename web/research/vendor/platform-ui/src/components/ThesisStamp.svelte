@@ -1,5 +1,5 @@
 <!--
-  ThesisStamp: the thesis state as a rubber stamp (the asset page redesign, motion idea 3). INTACT, AT RISK or BROKEN in
+  ThesisStamp: the thesis state as a rubber stamp. INTACT, AT RISK or BROKEN in
   mono caps inside a double rule, set at a slight angle. When it first scrolls into view it inks in: it lands from
   1.06 to 1 with the angle settling, and the ink spreads (a soft glow that tightens); a broken stamp leaves a faint red
   bleed behind it. Under reduced motion it is simply there. The word is always text, so it reads without the colour.

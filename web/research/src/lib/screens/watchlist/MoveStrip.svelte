@@ -1,5 +1,5 @@
 <!--
-  MoveStrip: the Watchlists stage (interaction-feel: one object you touch). Every coin with a live price is a dot on
+  MoveStrip: the Watchlists stage (one object you touch). Every coin with a live price is a dot on
   one line, placed by its move since it was added, on a compressed scale (sign times log of one plus the move over
   ten) so a coin at -98% and one at +600% both fit without squashing the ones near zero. Dots stack into three lanes
   when they would touch. The leader and the laggard carry their names; any dot names itself on hover or focus.

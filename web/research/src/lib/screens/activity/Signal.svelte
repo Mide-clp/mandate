@@ -1,5 +1,5 @@
 <!--
-  Signal: wraps figures fed by the event stream (component-effects-studio "Glitch, scanlines, chromatic split").
+  Signal: wraps figures fed by the event stream.
   While the stream is lost the text carries a faint magenta and cyan split and fine scanlines drift over it; the
   first 260 ms glitch in once (five stepped frames of slice and offset); on reconnect the split resolves in 220 ms and
   the wrapper is plain again. Degraded (a paused AI service when it first renders) glitches in once and keeps a

@@ -1,5 +1,5 @@
 <!--
-  BookBar: what the book is made of (docs/design/wireframes/home.md). One 10 px bar split by each open position's
+  BookBar: what the book is made of. One 10 px bar split by each open position's
   share of the current value, in alternating ink tones separated by paper gaps, with the ticker under each segment
   wide enough to hold it; a segment hovered or focused shows its share and value in the line above. The bar grows
   from the left over 500 ms the first time it mounts in a session. Reduced motion: drawn at once.

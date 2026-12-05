@@ -1,5 +1,5 @@
 <!--
-  StageFrame: the Feather Atlas frame every detail page shares (docs/design/interaction-feel.md). Tabs across the
+  StageFrame: the Feather Atlas frame every detail page shares. Tabs across the
   top, the stage with its tool rail on the left edge, its main-axis pill at the bottom and a caption under it in its
   own voice, and the detail panel on the right (desk) or as a 40 dvh bottom sheet over the stage (phone). A hint names
   the gestures once and fades on the first touch, remembered per screen. Focus mode (F, or the rail's focus tool):

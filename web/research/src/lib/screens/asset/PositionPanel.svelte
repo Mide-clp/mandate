@@ -1,5 +1,5 @@
 <!--
-  PositionPanel: what you hold and how it is doing (the asset page redesign, section 2, "Position and price"). For a
+  PositionPanel: what you hold and how it is doing. For a
   held asset: quantity, average cost, value, P&L in dollars and percent, weight in its book and days held, then each
   book's line when more than one holds it, and the exit plan; under them the chart with a segmented switch, Value held
   (the default: ValueHeldChart) or Price (the page's price chart with your entry and the thesis floor drawn on it). The

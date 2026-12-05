@@ -44,7 +44,7 @@
   .tk { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .val { color: var(--fg); }
   .chg { display: inline-flex; justify-content: flex-end; align-items: baseline; gap: 2px; }
-  /* The arrow centres on the figure; the figure, not the glyph, gives the cell its baseline (system v2 alignment). */
+  /* The arrow centres on the figure; the figure, not the glyph, gives the cell its baseline. */
   .chg :global(.glyph) { align-self: center; }
   .up { color: var(--fg-success); } .down { color: var(--fg-danger); }
   .empty { margin: 10px 0 0; color: var(--fg-muted); }

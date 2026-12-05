@@ -1,5 +1,5 @@
 <!--
-  HowItSpends: the one inverted ink section on Money (component-effects-studio: one explanatory block per page in
+  HowItSpends: the one inverted ink section on Money (one explanatory block per page in
   reverse). Four numbered steps that say how a dollar is counted, and the block's single call to action as the
   fill-growing pill: top up the first AI service that is out of credit, or open the budget in Settings when none is.
   The step numerals are mono; on night the ink token inverts, so the band reads light.

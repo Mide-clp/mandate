@@ -1,6 +1,5 @@
 <!--
-  SessionList: every AI session of a deep dive, in role order, retries after their first try (component-table-cell
-  alignment: names left, figures mono and right-aligned on one edge). Each row links to its AI session page. The
+  SessionList: every AI session of a deep dive, in role order, retries after their first try (alignment: names left, figures mono and right-aligned on one edge). Each row links to its AI session page. The
   header row names the columns once; on hand the figures fold under the name. A step done in code (a stock's
   technicals) says so instead of naming an AI, and what it lacked reads as a plain note line, not an AI failure.
   Props: rows (from bundle.ts sessions()).

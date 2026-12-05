@@ -1,7 +1,6 @@
 <script lang="ts">
   /*
-    The asset page as a research note (the asset page redesign, 18 Oct 2026, Direction A; proposal in the design
-    folder). One long read in investor order, each part numbered and in the outline:
+    The asset page as a research note. One long read in investor order, each part numbered and in the outline:
       1 Overview: what it is, then a lead that changes with the asset's state (held, watchlist, idea, passed), the key
         stats and the sourcing in one line;
       2 Position and price: what you hold across every book and the value held day by day (GET /api/subjects/{id}/
@@ -9,7 +8,7 @@
       3 Thesis: the position thesis (locked at entry) or the research thesis, each condition with its figures
         (ConditionTable reads the core's `reading`), then the research thesis beside the locked one (ThesisCompare);
       4 Research: the summary, the bull, base and bear fan, the evidence balance, the risks and the open questions;
-      5 Valuation; 6 Ask Mandate (6 Nov 2026: a question, its cost before anything runs, and the Asked list with
+      5 Valuation; 6 Ask Mandate (a question, its cost before anything runs, and the Asked list with
       each answer's figures and what it proposes, which only you accept or deny); 7 On-chain for crypto, or
       Fundamentals and News and filings for a stock; 8 Recent; 9 Actions.
     The header holds the name, the core's one-line verdict (thesis view verdict_line), the price and the rating box.

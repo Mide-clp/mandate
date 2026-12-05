@@ -7,7 +7,7 @@
   with Accept and Reject; with nothing standing it leads. Version history opens on request. With no thesis, the one
   plain reason (no thesis yet, building now, the last build failed, not on any list) and, where the core allows,
   Build with what it costs and which budget pays.
-  Out of date (ONDS, 13 Oct 2026: a 10 Aug thesis read as active and holding beside research that called the stock
+  Out of date (ONDS: a 10 Aug thesis read as active and holding beside research that called the stock
   overvalued): a standing version newer research disagrees with says so in one line under its chip ("Out of date:
   the 13 Oct research disagrees (overvalued vs hold); rebuild to refresh"), why on request, and Build again, which
   writes a proposed successor for that version's scope; the accepted version stands until the user accepts the

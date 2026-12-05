@@ -1,7 +1,6 @@
 <script lang="ts">
   /*
-    Settings (Home design language, 11 Oct 2026; the route moved from /tune to /settings on 18 Oct 2026; wireframe docs/design/wireframes/settings.md,
-    "desk" revision). The lede (how many jobs, which AI services can take them, the budget), then the desk: pop-out
+    Settings (the route moved from /tune to /settings). The lede (how many jobs, which AI services can take them, the budget), then the desk: pop-out
     cards that show each setting's current value with one figure, one plain line and a live illustration (the budget
     tube, the AI services orbit, what stopping does to running jobs, the instructions strata); a card opens into a
     panel that explains it in full and offers "Change it", which closes the panel and takes you to the control. The
@@ -57,7 +56,7 @@
   import { short } from '#lib/screens/money/days';
 
   const desk = new MediaQuery('(width >= 1024px)', true);
-  // The segments (FRONTEND 4.4): Platform, Research and each app's own, kept in the URL hash (#meme opens the meme app's,
+  // The segments: Platform, Research and each app's own, kept in the URL hash (#meme opens the meme app's,
   // and #meme-<section> opens it at that section: #meme-limits, #meme-sources, #meme-mode, #meme-chats and the rest).
   type Seg = 'platform' | 'research' | 'meme';
   const segOf = (h: string): Seg | null => (h === '#meme' || h.startsWith('#meme-') ? 'meme' : h === '#platform' ? 'platform' : h === '#research' ? 'research' : null);
@@ -524,7 +523,7 @@
       {@render knobSection('portfolio', 'Portfolio and watchlist', 'prices and dead coins')}
       {@render knobSection('asks', 'Asking about an asset', 'questions on an asset\'s page; off until you switch it on')}
       {@render knobSection('rhythm', 'Time and schedules', 'your time zone and the nightly jobs', [], 'schedules')}
-      <!-- Alerts (15 Oct 2026): where alerts go and the quiet hours stay settings; which kinds reach you is the Notify me
+      <!-- Alerts: where alerts go and the quiet hours stay settings; which kinds reach you is the Notify me
            grid, one row per notification kind with In app and Later channels (it keeps alert_events in step). -->
       <section aria-labelledby="alerts-h" id="alerts" class="full rise" {@attach reveal(0)}>
         <BlockHead id="alerts-h" label="Alerts" meta="where they go, when, and what notifies you" />

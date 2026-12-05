@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-    Activity (revamp, 11 Oct 2026): what the mandate is doing right now, a newsroom wire and a mission control at once.
+    Activity: what the mandate is doing right now, a newsroom wire and a mission control at once.
     Masthead, then the ticker of today's book and ratings, the lede (server-composed from GET /api/activity) beside the
     stream note, then the desk: three pop-out cards in Home's language (AI services as pipes the work flows through,
     today's jobs as a grid of squares, failures by cause), each one figure, one plain line and a live illustration

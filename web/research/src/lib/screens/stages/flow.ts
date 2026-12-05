@@ -59,7 +59,7 @@ export function stateWord(s: RailStage): { word: string; tone: 'paused' | 'held'
   if (s.paused && s.off) return { word: 'Off', tone: 'off' };
   if (s.paused) return { word: 'Paused', tone: 'paused' };
   if (s.held) return { word: 'Held', tone: 'held' };
-  // every AI service its jobs may use is at its own cap or off (13 Oct 2026): it runs, but its jobs wait
+  // every AI service its jobs may use is at its own cap or off: it runs, but its jobs wait
   if (s.service && s.running === 0) return { word: 'Waits for AI', tone: 'held' };
   if (s.key === 'signoff') return s.on ? { word: 'Asks you', tone: 'idle' } : { word: 'Off', tone: 'off' };
   if (s.running > 0) return { word: `${s.running} running`, tone: 'live' };

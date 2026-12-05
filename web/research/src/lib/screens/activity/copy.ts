@@ -39,7 +39,7 @@ export function elapsed(ms: number): string {
 export { kindWord } from '#lib/copy/jobs';
 export const capFirst = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-/** The next expected event in plain words (component-plain-language rewrites of the empty states phrase table). */
+/** The next expected event in plain words (plain rewrites of the empty states phrase table). */
 export function nextPhrase(n: NextExpected | null | undefined, now: number): string {
   if (!n) return 'Nothing is scheduled.';
   switch (n.kind) {

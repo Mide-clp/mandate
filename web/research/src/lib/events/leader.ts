@@ -1,5 +1,5 @@
 /**
- * Which tab owns the one live stream (13 Oct 2026: Chrome allows six HTTP/1.1 connections per host, the core serves
+ * Which tab owns the one live stream (Chrome allows six HTTP/1.1 connections per host, the core serves
  * HTTP/1.1, and every tab held its own EventSource, so with several tabs open every new page and fetch queued
  * forever). One tab per browser is the leader and owns the EventSource; the others hear its events over a
  * BroadcastChannel (store.svelte.ts).

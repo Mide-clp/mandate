@@ -1,7 +1,7 @@
 <!--
-  ConditionTable: a thesis's conditions with their figures (the asset page redesign). Each row says the condition in
+  ConditionTable: a thesis's conditions with their figures. Each row says the condition in
   its own sentence, then Now, Rule, At lock, Gap and State, with a gauge (ConditionGauge) that shows where the reading
-  sits against its rule. The figures are the core's `reading` (fix/thesis-figures), read as sent; a row without one
+  sits against its rule. The figures are the core's `reading`, read as sent; a row without one
   shows its sentence and state only, and a reading not kept at lock says "not recorded", never a guess.
   Rows go worst first. Broken and at risk rows always show; intact ones past `open` fold under "n more, all intact".
   Every figure is the core's own words (reading.words, core/internal/figures, the same words the book's Figures

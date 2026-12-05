@@ -1,5 +1,5 @@
 <!--
-  DecisionRow: one Needs you row (memo inventory "Decision row"; component-plain-language; the next-level Home
+  DecisionRow: one Needs you row (the next-level Home
   prototype). Desk: one 48 px row of four columns: the name (or "Anthropic is paused",
   in the danger word colour) over a one-line plain reason; the evidence score with its 48 x 2 rule; cost over age; the
   verbs. Verbs are quiet at rest (no border) and show their border on row hover and on the cursor row, where the first

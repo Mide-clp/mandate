@@ -1,5 +1,5 @@
 <!--
-  StageTabs: the stage's specimens as tabs (interaction-feel: tabs that switch specimens). APG tabs with roving
+  StageTabs: the stage's specimens as tabs (tabs that switch specimens). APG tabs with roving
   tabindex: Left and Right move and select, Home and End jump. Each tab shows an optional round thumbnail, a name in
   ink and one mono line. A stepper at the end shows where you are ("2 of 10") with previous and next. Selecting calls
   onselect(key, dir) with dir -1 or 1, so the stage can leave the way you came.

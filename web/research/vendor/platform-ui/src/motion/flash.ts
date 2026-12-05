@@ -1,5 +1,5 @@
 /**
- * The highlighter pass (component-signature-motion): a figure that changed gets a highlighter stroke drawn under it
+ * The highlighter pass: a figure that changed gets a highlighter stroke drawn under it
  * from the left, held, and gone by 300 ms (keyframe `flash` on [data-flash="true"]::before in base.css).
  * Fires only when the rendered value differs from the last one, the element has been on screen for 1 s, it did not
  * flash in the last 1 s (coalesce: swap only), the tab is visible, and reduced motion is off. The user's own

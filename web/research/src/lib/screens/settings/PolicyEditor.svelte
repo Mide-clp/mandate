@@ -6,7 +6,7 @@
   the pointer shortcut). The row the worker would pick now carries "Picked now". Moving rows marks them with their
   old rank and opens the save bar, which names every change before the rung 2 dialog. Nothing is sent until Save.
   Each job also says in a live sentence what would run right now and roughly what it costs (resolved).
-  One model from each AI service per job (13 Oct 2026): each row picks its model from the ones that service lists, has a
+  One model from each AI service per job: each row picks its model from the ones that service lists, has a
   price for and can do the job, and has its own switch: a row turned off is never used for this job, and its service
   stays out of the job's automatic fallback too. A service the job's list does not name shows under it, with Add (its
   model of the job's tier); a service that cannot do the job says why and is skipped. Under the list, the effective

@@ -47,7 +47,7 @@ class Mandate {
     return null;
   }
   /**
-   * The browser tab title, the page first and the count last (18 Oct 2026): "PUMP · Research desk (9)",
+   * The browser tab title, the page first and the count last: "PUMP · Research desk (9)",
    * "Research · Research desk · Running". The one writer is the layout's <title>.
    */
   documentTitle(title: string): string {

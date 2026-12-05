@@ -1,5 +1,5 @@
 <!--
-  ThesisCompare: what you bought on beside what the research says now (the asset page redesign). Two columns, the
+  ThesisCompare: what you bought on beside what the research says now. Two columns, the
   position thesis (locked at entry) and the research thesis (current), each with its rating, its conviction, its
   state and its headline; under them the differences one per line: the rating, the state, and the conditions added,
   dropped or kept. The same thesis on both sides says so in one line. The verdict sentence above the page is the

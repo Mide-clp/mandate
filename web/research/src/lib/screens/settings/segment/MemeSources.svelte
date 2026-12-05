@@ -1,7 +1,7 @@
 <!--
   MemeSources: the meme app's sources in its Settings segment. Every source the meme app reads, from its own
   GET /meme/api/sources, with who last set it. A source the retro switched off on its own numbers shows the retro's
-  sentence and a "Turn back on" control: it asks for your reason (TECHNICAL 9.4: re-enabling needs one), then writes
+  sentence and a "Turn back on" control: it asks for your reason (re-enabling needs one), then writes
   meme.sources.<id>.enabled true as you, with the reason as the audit note. The desk clears its switch off record on its
   next retro pass and counts only fresh evidence from then. Each source also has the exempt switch,
   meme.sources.<id>.auto_off_exempt: the retro scores it and says when it would have switched it off, but never switches

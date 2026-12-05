@@ -2,18 +2,18 @@
   import { onDestroy, tick } from 'svelte';
   import { page } from '$app/state';
   /*
-    Portfolio (migrate/portfolio, 11 Oct 2026; wireframe docs/design/wireframes/portfolio.md). The paper book, moved
+    Portfolio. The paper book, moved
     from the old telegram_listener page into the console. Masthead from Screen, then: the book pills and the paper
     stamp; the lede (worth, the gain on paper against what went in, what selling banked); the value stage (the curve
     you scrub, its window tabs, class lens, rail and day detail); where the gain came from (on paper against banked,
     the split bar and three cards); the positions as cards, each opening its file in the Inspector (log, thesis, exit
     plan) with the add-a-position form above them; and every change in the shared table. Every figure is the
     server's. Paper trading: no real money moves, and the page says so where a change is made.
-    One locked thesis per trade (15 Oct 2026): each card shows the thesis its position locked; a broken one puts Close
+    One locked thesis per trade: each card shows the thesis its position locked; a broken one puts Close
     position under the card, which opens the file's change form prefilled with the whole quantity at the price now and
     its confirm open, for the admin to confirm. ?position=<subject id> (the exit prompt's link) opens that file on
     its Thesis tab. Nothing closes on its own.
-    Research from the book (14 Oct 2026): under each card its thesis chip, where its research stands, Research this and
+    Research from the book: under each card its thesis chip, where its research stands, Research this and
     Build or Rebuild thesis (PositionActions), each asking first through BookResearch's confirms; the positions head
     offers Research all positions and Refresh all theses with the total and a row per position, and links the Daily
     portfolio review.

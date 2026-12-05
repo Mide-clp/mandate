@@ -1,5 +1,5 @@
 /**
- * The Portfolio screen's words and figure formats (component-plain-language). Kept terms: "on paper" for unrealised
+ * The Portfolio screen's words and figure formats. Kept terms: "on paper" for unrealised
  * gain (still open, moves with prices), "banked" for realised gain (locked in by selling), "put in" for invested.
  * Float dollars and percents reuse Money's formatters; prices, quantities and dates live here.
  */

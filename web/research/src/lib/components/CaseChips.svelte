@@ -1,5 +1,5 @@
 <!--
-  CaseChips: the Home stage on a phone (docs/design/wireframes/home.md section 4; TODO item 9). The queue as one strip
+  CaseChips: the Home stage on a phone. The queue as one strip
   of coin chips above the case, the strongest first: each chip the name and its evidence score, an ink dot when it
   is unread. The chosen chip turns solid ink and settles with a small pop; the strip scrolls sideways inside
   itself and keeps the chosen chip in view. Left and Right move between chips (one tab stop, roving); a chip press or

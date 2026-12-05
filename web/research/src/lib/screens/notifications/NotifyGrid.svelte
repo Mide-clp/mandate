@@ -1,5 +1,5 @@
 <!--
-  NotifyGrid: Settings, Alerts, "Notify me" (15 Oct 2026). One row per notification kind (core/internal/notify/kinds.go),
+  NotifyGrid: Settings, Alerts, "Notify me". One row per notification kind (core/internal/notify/kinds.go),
   grouped as the core groups them, with two switches: In app (the bell and the Notifications page show it) and Later
   channels (what a channel outside the console may send once one is connected; for the kinds the Which events alert
   setting governs, the core keeps that setting in step). Above the grid the core's sentence says whether any channel is

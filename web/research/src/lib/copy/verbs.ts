@@ -1,5 +1,5 @@
 /**
- * The Needs you verbs (component-plain-language). The server sends the label; the
+ * The Needs you verbs. The server sends the label; the
  * console acts on the intent, so a wording change never touches behaviour. Keys follow the intent: 1 accepts,
  * 2 rejects, 3 (or H) puts off, whatever the row's kind.
  */

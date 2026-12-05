@@ -1,5 +1,5 @@
 /**
- * The asset page's market words and figures (component-plain-language): which figures an asset of each kind shows,
+ * The asset page's market words and figures: which figures an asset of each kind shows,
  * in what order, and the words for a move, a range and a source. Built from GET /api/subjects/{id}/market and the
  * finding (holders come from the safety check); the components only place them. A figure no source gave is left
  * out of the list and named once in `missing`, so no row ever reads n/a.

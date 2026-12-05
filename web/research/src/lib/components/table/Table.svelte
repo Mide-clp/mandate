@@ -78,7 +78,7 @@
   const filteredOut = $derived(rows.length > 0 && filtered.length === 0);
 
   // Columns: the hand frame renders cards from every column; the desk drops select and actions when the declaration
-  // has no selection or verbs, and any data column with no value on any row (component-table-cell).
+  // has no selection or verbs, and any data column with no value on any row.
   const populated = $derived(decl.columns.filter((c) => isData(c.kind) && rows.some((r) => !absentValue(c.accessor(r)))).map((c) => c.id));
   const cols = $derived(decl.columns.filter((c) => {
     if (c.desk === false) return false;

@@ -1,5 +1,5 @@
 <!--
-  LeadChain: one chain of the lead's proposals as a flow (core/internal/lead; the AI audit, section 4.4). An asset chain is several actions on one asset in order; a batch is one action across several
+  LeadChain: one chain of the lead's proposals as a flow (core/internal/lead). An asset chain is several actions on one asset in order; a batch is one action across several
   assets, side by side; a single is one step. The flow draws each step as a box joined by a line, with a diamond where
   you asked to review a step's result before the next one; a denied or skipped step is dashed and struck through.
   Under the flow, each step: its plain reason, the evidence (figures from stored rows, each linked), what it would cost

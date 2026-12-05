@@ -1,5 +1,5 @@
 <!--
-  HistoryList: every settings change, newest first (Settings plan section 9): what changed, from what to what, who
+  HistoryList: every settings change, newest first: what changed, from what to what, who
   and when, with Revert. Revert writes the old value back as a new change (so it can itself be undone) and names
   what it did. A change already reverted says so; a model's first price has nothing to go back to. New rows slide in.
   Props: changes (Change[]).

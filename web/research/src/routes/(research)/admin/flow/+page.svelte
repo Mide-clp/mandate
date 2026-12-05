@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-    Research (stage pages, 12 Oct 2026; wireframe docs/design/wireframes/stages.md). The flow
+    Research. The flow
     overview: the lede says what needs you, the stage rail (hero) shows every stage in order with what waits there and
     whether it is paused, and each station opens its stage's page. Then what needs you in plain lines, the week stage by
     stage, and where the full records live. The old desk (the strongest case, the scatter, the researched table) is

@@ -1,6 +1,6 @@
 /**
  * The research screens' ledes, built only from data (narration rule: no filler). Each returns the Lede's figure,
- * head and detail. Plain words (component-plain-language): assets, new finds, deep dives, AI sessions, claims,
+ * head and detail. Plain words: assets, new finds, deep dives, AI sessions, claims,
  * evidence score, safety checks, quick screen. Totals come from /api/research/counts when the mandate serves it;
  * otherwise from the list itself, and a capped list says "latest".
  */

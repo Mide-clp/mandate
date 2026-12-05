@@ -1,5 +1,5 @@
 <!--
-  SummaryBar: the header condensed (the asset page redesign, motion idea 1). Once the page header scrolls under the
+  SummaryBar: the header condensed. Once the page header scrolls under the
   top bar, a 48 px bar holds what the note is about: the name, the price with its move (digits roll when it updates),
   the P&L when held and the thesis state as a small stamp; on desk the one action sits at its right, on a phone the
   jump button naming the part you are reading. Its bottom rule fills with how far down the page you are.

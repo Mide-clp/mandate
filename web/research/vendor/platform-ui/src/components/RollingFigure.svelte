@@ -1,5 +1,5 @@
 <!--
-  RollingFigure: a figure whose changed digits roll (the asset page redesign, motion idea 2). When the text changes
+  RollingFigure: a figure whose changed digits roll. When the text changes
   (a new price from the stream), only the characters that differ roll in, up when the number rose and down when it
   fell, 280 ms, and the cell takes the highlighter flash once (flashOnChange: not in the first second, not twice in a
   second, never under reduced motion). Same length or not, each character keeps its own slot, so the width never

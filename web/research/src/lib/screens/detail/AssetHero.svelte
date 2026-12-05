@@ -1,6 +1,5 @@
 <!--
-  AssetHero: the top of the asset page, answering what it is and what it is worth (docs/design/wireframes/subject.md,
-  the asset page rebuild). Order, after CoinGecko, Messari and Koyfin: the labels and the one or two sentence
+  AssetHero: the top of the asset page, answering what it is and what it is worth (the asset page rebuild). Order, after CoinGecko, Messari and Koyfin: the labels and the one or two sentence
   description (the asset's own words from its source, else the Scout's line, said as such); then, 8 to 4, the price
   (or money locked for a protocol) large with its move over the chosen range, the range tabs (24H, 7D, 30D, 90D,
   where the data reaches), the line, and the source and time under it; beside it the figures (MarketFacts).
@@ -10,7 +9,7 @@
   Props: market (null while loading), pending, error (a sentence), onretry, finding, kind (the subject's kind),
   fallbackLine (the Scout's one line when no description), labels (the mandate labels as LabelChips, plus a stock's
   sector; none, no chips), nav (a snippet at the top right: the stepper).
-  The asset page's Position and price section (18 Oct 2026) reuses the chart alone: `figure={false}` drops the big
+  The asset page's Position and price section reuses the chart alone: `figure={false}` drops the big
   figure (the note's header has it), `facts={false}` the figures column (the Overview has them), `notes={false}` the
   sources' raw notes (they move to the Data gaps disclosure), and `rules`, `marks` and `hot` pass to PriceChart.
   Hooks: [data-component="AssetHero"], [data-hero-price], [data-hero-move], [data-range={key}], [data-hero-source], [data-hero-labels],

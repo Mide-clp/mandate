@@ -1,5 +1,5 @@
 /**
- * Stage motion (docs/design/interaction-feel.md, after Feather Atlas; docs/design/wireframes/home.md section 5).
+ * Stage motion (after Feather Atlas).
  * turnOut and turnIn: switching the subject on a stage turns it like a page, and the direction says which way you
  * went. dir is +1 when moving down or forward through the list, -1 back. The outgoing panel slides 24 px the way
  * you came from and fades over the first half of 420 ms; the incoming one arrives from the other side over 420 ms with

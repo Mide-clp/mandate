@@ -1,5 +1,5 @@
 /**
- * Watchlists words and numbers (component-plain-language): every sentence and figure the screen shows is built here
+ * Watchlists words and numbers: every sentence and figure the screen shows is built here
  * from the API's fields, so the components only place them. Negatives use the hyphen-minus (typography rule), dates
  * outside today carry the weekday, no dashes anywhere.
  */

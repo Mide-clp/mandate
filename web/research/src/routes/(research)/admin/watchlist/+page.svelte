@@ -6,9 +6,9 @@
     add bar and the sort. A card opens into its panel. Adding is optimistic with an Undo; stopping watching is too, since
     the core keeps the removed row for a few seconds and Undo puts it back; deleting a whole list keeps the
     confirm dialog, because nothing is kept to undo it. The price alerts are the in-app notifications about this list's
-    coins that are not done yet (GET /api/notifications?list=&state=open, 15 Oct 2026); Mark done closes one (and
+    coins that are not done yet (GET /api/notifications?list=&state=open); Mark done closes one (and
     acknowledges its alert) where it is listed, and the alert rule is edited in place (AlertRules).
-    Research (fix/watch-and-research): a coin the admin added gets Research this coin in its card menu and its panel;
+    Research: a coin the admin added gets Research this coin in its card menu and its panel;
     the page reads the core's preview first (an open deep dive, when it was last researched, the expected cost and
     whether an AI service is on) and asks in the confirm dialog before one deep dive is queued. The list's switch
     "Research coins I add to this list" asks the same way before it turns on. Rejected coins stay on their lists, marked,

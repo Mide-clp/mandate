@@ -73,7 +73,7 @@ export type NeedsYou = {
   rows: Decision[]; running_bundles: number; first_run: boolean;
   last_decision: { verb: string; subject: string; at: string; sentence: string } | null; next_expected: NextExpected | null;
   lede?: Lede;
-  /** The user's own jobs that wait because every AI service they may use is at its own cap or off (13 Oct 2026). */
+  /** The user's own jobs that wait because every AI service they may use is at its own cap or off. */
   service_wait?: { count: number; sentence: string; pill: string; fix: string; until?: string; kinds: Record<string, number> } | null;
 };
 /** A ledger aggregate as the cost tooltip reads it, or a bare decimal or formatted figure. */
@@ -115,7 +115,7 @@ export type ReportDetail = { report: { summary?: string; counter_thesis?: string
 export const listReportsFor = (subjectId: string) => api.get<ReportListItem[]>(`/api/reports?subject_id=${encodeURIComponent(subjectId)}`);
 export const getReport = (id: string) => api.get<ReportDetail>(`/api/reports/${encodeURIComponent(id)}`);
 
-// Money and Settings (console revamp, 11 Oct 2026). Amounts from the ledger are 8-digit decimal strings.
+// Money and Settings. Amounts from the ledger are 8-digit decimal strings.
 /** GET /api/money/summary?from=&to=: runs, spend and the averages; a division by zero is null. */
 export type MoneySummary = { from: string; to: string; runs: number; spent: string; avg_cost_per_run: string | null; subjects: number; avg_per_subject: string | null; spent_this_bundle: { bundle_id: string; cost_usd: string; runs: number } | null };
 export type LedgerTokens = { uncached_input: number | null; cache_write: number | null; cache_read: number | null; output: number | null; thoughts: number | null; web_searches: number | null };
@@ -231,7 +231,7 @@ export type ResearchCounts = {
 export const getResearchCounts = () => api.get<ResearchCounts>('/api/research/counts');
 
 /**
- * The Portfolio screen (migrate/portfolio): the paper book's full read and write surface over
+ * The Portfolio screen: the paper book's full read and write surface over
  * core/internal/portfolio/api.go. Quantity first: every change is a new log line priced by the server (live unless a
  * price is given); notes, the user's thesis, the exit ladder and the broken-thesis stamp are the only edits in
  * place. Paper only: none of these move real money.

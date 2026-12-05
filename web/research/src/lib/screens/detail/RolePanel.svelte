@@ -1,5 +1,5 @@
 <!--
-  RolePanel: the Deep dive page's detail panel for the selected role (interaction-feel: the panel swap). The role,
+  RolePanel: the Deep dive page's detail panel for the selected role (the panel swap). The role,
   its outcome word, the model and AI company, its figures (steps, actions, claims, time, cost), the cause of a failure
   in plain words, every try with a link to its transcript, and the close look that opens the latest try's steps.
   Children swap in 45 ms apart when the role changes.

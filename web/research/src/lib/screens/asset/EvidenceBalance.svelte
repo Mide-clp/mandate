@@ -1,5 +1,5 @@
 <!--
-  EvidenceBalance: the evidence as a tug of war (the asset page redesign, motion idea 7). One bar from the centre:
+  EvidenceBalance: the evidence as a tug of war. One bar from the centre:
   supporting claims fill left in ink, contradicting claims fill right in red, each side's width its share. Under it the
   top three on each side (by the order the report gives), and a disclosure with every claim. When the bar first
   scrolls into view both sides fill out from the centre (560 ms) and the top claims rise in 45 ms apart; under reduced

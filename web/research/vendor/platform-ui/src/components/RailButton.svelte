@@ -1,5 +1,5 @@
 <!--
-  RailButton: one 38 px round tool on a stage's rail (interaction-feel tool rail: tools where the object is, state
+  RailButton: one 38 px round tool on a stage's rail (tool rail: tools where the object is, state
   visible). Icon only, or a short text face for a cycling tool (24h, 7d), so it carries a label and a designed tooltip
   (the tip, or the label when the tool has no other words); aria-pressed when it toggles, the on state filled in ink.
   The face presses to .92 under the pointer. A 44 px touch target below 1024.

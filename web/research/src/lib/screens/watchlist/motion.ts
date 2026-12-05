@@ -1,5 +1,5 @@
 /**
- * Card motion for the Watchlists grid (component-list-motion, cards rather than rows): a card that stops being
+ * Card motion for the Watchlists grid (cards rather than rows): a card that stops being
  * watched fades and settles back 4 percent over 220 ms while the cards after it glide into the gap (animate:flip on
  * the grid, 260 ms). Data never waits: the card is already out of the cache when this starts. Reduced motion keeps
  * the fade and drops the movement. Both stay under the 300 ms cap.

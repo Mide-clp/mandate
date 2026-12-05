@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-    Deep research (stage pages, 12 Oct 2026; wireframe docs/design/wireframes/stages.md). The stage rail, the lede, the
+    Deep research. The stage rail, the lede, the
     Deep research switch and its counts, and what one deep dive costs; then what runs now (each with its step track
     from the queue), what is queued, what stopped or was interrupted (in the honest words the detail page uses) and
     what finished this week with its cost. GET /api/stages/research and, for the step tracks, GET /api/queue.

@@ -1,5 +1,5 @@
 <!--
-  Stage: the frame every research screen's centre of gravity sits in (interaction-feel.md, the Feather Atlas
+  Stage: the frame every research screen's centre of gravity sits in (the Feather Atlas
   pattern adapted). Tabs above (direction-aware: the stage snippet learns which way you went), the stage itself, a
   rail of 38 px round tools beside it (aria-pressed, the on state filled), a stepper and a caption under it, the
   detail panel to the right that swaps in reading order (out together, then in one child at a time 45 ms apart,

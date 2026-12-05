@@ -1,5 +1,5 @@
 <!--
-  BudgetsPanel: every budget beside the daily one (Settings plan section 4). The month's total, the most one AI
+  BudgetsPanel: every budget beside the daily one. The month's total, the most one AI
   session and one research case may spend, the tier gates in plain words, what happens at the cap, and the warning
   points. Amounts move money, so they save through one rung 2 dialog that names each change; the cap behaviour and
   the warning points save at once with Undo. The month's spend shows as a bar that fills in as it scrolls into view.

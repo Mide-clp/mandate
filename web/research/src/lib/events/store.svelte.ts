@@ -159,7 +159,7 @@ class EventStore {
   private open() {
     if (this.es) return;
     // First connect without since: the server starts from its last 200 events. since=0 replayed the whole history
-    // (12,043 events measured 11 Oct) and kept every Home query refetching for about 25 s after each load.
+    // (12,043 events measured) and kept every Home query refetching for about 25 s after each load.
     const url = this.lastSeq > 0 ? `/api/research/events?since=${this.lastSeq}` : '/api/research/events';
     const es = new EventSource(url);
     this.es = es;

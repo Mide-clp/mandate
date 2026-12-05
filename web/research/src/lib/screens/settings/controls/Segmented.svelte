@@ -1,5 +1,5 @@
 <!--
-  Segmented: a single-choice control of two to four segments (component-segmented-control). role="group" with
+  Segmented: a single-choice control of two to four segments. role="group" with
   aria-pressed buttons, one tab stop on the selected segment, arrows move with wrap, Home and End jump, Space or Enter
   selects (manual activation). The selected segment shows a leading check and the 12 percent layer; the selected
   surface moves at once (no sliding indicator). Rung 0: choosing applies at once through onchange.

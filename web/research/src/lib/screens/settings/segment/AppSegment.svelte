@@ -1,5 +1,5 @@
 <!--
-  AppSegment: one app's segment of the platform Settings (FRONTEND 4.4), drawn from the schema the app
+  AppSegment: one app's segment of the platform Settings, drawn from the schema the app
   serves (GET /api/platform/settings/schema?app=) with its values (GET /api/platform/settings?app=). One generic
   renderer: it knows no app's keys. The versioned block (an app's risk limits) edits as one draft and saves as the next
   rule set with one button; every plain field saves on its own. A mode_switch field is the app's paper or live

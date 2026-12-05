@@ -1,6 +1,6 @@
 /**
  * The one first-sight trigger behind every scroll entrance (reveal.ts, rise.ts, screens/detail/rise.ts). Content is
- * visible by default and the entrance is only an enhancement (13 Oct 2026: a lower page stayed blank when the observer
+ * visible by default and the entrance is only an enhancement (a lower page stayed blank when the observer
  * never fired, on a busy machine, in a background tab, for a block taller than its threshold allowed, in print and in
  * find-in-page). So nothing below the fold is ever hidden while it waits:
  *

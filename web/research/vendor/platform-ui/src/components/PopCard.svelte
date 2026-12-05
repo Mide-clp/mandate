@@ -1,5 +1,5 @@
 <!--
-  PopCard: one card on the Home desk (docs/design/wireframes/home.md, the desk; the case panel's focus mode taken to
+  PopCard: one card on the Home desk (the desk; the case panel's focus mode taken to
   every section). At rest a card is a kicker, one big figure, one plain line and a small live illustration; it rises
   into place the first time it scrolls into view (reveal), leans up to 3 degrees toward the pointer (tilt) and lifts
   off a Newsprint hard shadow on hover (.fx-card). A click opens the full detail: the card morphs into a centred

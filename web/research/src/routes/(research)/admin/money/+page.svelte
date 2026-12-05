@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-    Money (Home design language, 11 Oct 2026; wireframe docs/design/wireframes/money.md, "desk" revision). The hero:
+    Money. The hero:
     what was spent today against the budget, the plain verdict (on budget or not), what stops the spending, and the one
     call to action. Then the desk, a bento of pop-out cards (PopCard, shared with Home): today's budget, the AI
     services, the last 30 days, where it went, our count against the bills, your portfolio and the ink card on how a

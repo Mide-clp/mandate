@@ -1,5 +1,5 @@
 /**
- * What changed since your last visit (the asset page redesign, motion idea 8). The page keeps, per asset and in this
+ * What changed since your last visit. The page keeps, per asset and in this
  * browser only, a fingerprint of what the note said (the verdict, the thesis state, the rating box figures, the newest
  * research) and when you last looked. On the next visit each part whose fingerprint moved is "new": it gets the
  * highlighter sweep (the --color-mark yellow drawn left to right, held, then faded to a margin dot), and the timeline

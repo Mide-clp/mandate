@@ -7,7 +7,7 @@
   row glides up into it and focus follows instead of falling to body. Keys while mounted: J and K move the cursor;
   1 accepts (Watch, Use it now, Raise), 2 rejects, 3 or H is Not now; auto-repeat is ignored. While pending (after
   the 300 ms gate) the skeleton shows, never the empty state.
-  Compact (the Home stage, 11 Oct 2026): the list works as vertical tabs for the case panel. Each row is an index
+  Compact (the Home stage): the list works as vertical tabs for the case panel. Each row is an index
   card (rank, name, reason, score; no verbs, a click picks it), the first is selected on arrival, and every cursor move
   calls onselect(row, dir) so the case turns the way the cursor went (+1 down, -1 up). The selected card lifts off one
   Newsprint ink plate (ul::before) that glides from card to card, with a wedge (ul::after) pointing at the case. The

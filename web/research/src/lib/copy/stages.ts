@@ -1,7 +1,6 @@
 /**
- * Stage words: the one map from an asset's stage (the core's subjects.status) to the user's words
- * (component-plain-language). The lozenge, the tables, the detail pages and the Research desk all read it, so a
- * stage is called the same thing on every screen. The words are the desk's (18 Oct 2026): an idea, screened,
+ * Stage words: the one map from an asset's stage (the core's subjects.status) to the user's words. The lozenge, the tables, the detail pages and the Research desk all read it, so a
+ * stage is called the same thing on every screen. The words are the desk's: an idea, screened,
  * researched, on the watchlist, ready to buy, an open position (paper), closed; screened out by the rules, or passed by you.
  */
 export const STAGES = ['candidate', 'scouted', 'researched', 'watchlist', 'promoted', 'position', 'exited'] as const;

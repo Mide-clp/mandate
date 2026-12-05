@@ -1,5 +1,5 @@
 <!--
-  StagePage: the body every stage page shares (wireframe docs/design/wireframes/stages.md). Under the masthead the
+  StagePage: the body every stage page shares. Under the masthead the
   stage rail (StageRail, this stage current) takes the tab strip's place. Then the lede (which stage this is, what it
   does in one plain line, what it is doing now in the core's words) beside the stage's own on and off switch
   (StageControl banner) and its counts (StageTallies). Then the items in the core's groups, each a calm StageRow;

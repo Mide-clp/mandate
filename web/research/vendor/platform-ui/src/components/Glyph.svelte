@@ -1,7 +1,7 @@
 <!--
   Glyph: Lucide only, 16 or 20 px. 16 px keeps Lucide's stroke 2 (1.33 px drawn, between Inter 14 regular and medium
   stems); 20 px draws an absolute 1.5 px stroke, because the scaled 1.67 px read 36 percent heavier than the 14 px
-  label beside it (component-icon). Colour comes from the surrounding text (currentColor),
+  label beside it. Colour comes from the surrounding text (currentColor),
   so a semantic glyph sits in the same fg.{s} as its word and colour is never the only signal.
   The name set is closed; a new glyph is one import and one map line here (the documented extension point).
   Props: name, size (16 | 20), label (sets aria-label; without it the glyph is decorative).
@@ -69,12 +69,12 @@
   import Lock from '@lucide/svelte/icons/lock';
   import LockOpen from '@lucide/svelte/icons/lock-open';
   import EyeOff from '@lucide/svelte/icons/eye-off';
-  // Records (stage pages, 12 Oct 2026): the section that keeps the full lists.
+  // Records: the section that keeps the full lists.
   import Archive from '@lucide/svelte/icons/archive';
-  // Stocks (12 Oct 2026): ticking several to research together, and a company's filings.
+  // Stocks: ticking several to research together, and a company's filings.
   import ListChecks from '@lucide/svelte/icons/list-checks';
   import FileText from '@lucide/svelte/icons/file-text';
-  // Notifications (15 Oct 2026): the top bar's bell.
+  // Notifications: the top bar's bell.
   import Bell from '@lucide/svelte/icons/bell';
 
   export const glyphs = {

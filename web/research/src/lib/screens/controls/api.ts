@@ -29,7 +29,7 @@ export type StageView = {
   moved?: ServiceMove;
 } & StageBudget;
 /**
- * A stage that moved to another AI service (13 Oct 2026): the services before the one that runs are at their own cap
+ * A stage that moved to another AI service: the services before the one that runs are at their own cap
  * (capped) or turned off (off). sentence: "DeepSeek reached its cap and Anthropic is off; deep dives now run on Gemini
  * 3.8 Flash." auto: the automatic fallback added it after the step's own list.
  */
@@ -42,7 +42,7 @@ export type ChainLink = { provider: string; model: string; name: string; service
 /** A step's chain as Controls shows it: "Research runs on Gemini 3.8 Flash: DeepSeek reached its cap and Anthropic is off." */
 export type StepChain = { task: string; label: string; links: ChainLink[]; runs: number; sentence: string };
 /**
- * A stage held by the AI services' own caps or switches (13 Oct 2026). waiting is the row's line: "Waiting: $0.69
+ * A stage held by the AI services' own caps or switches. waiting is the row's line: "Waiting: $0.69
  * left, but DeepSeek's own $2.00 daily cap is reached and Anthropic is off. Raise DeepSeek's cap or turn Anthropic
  * on, or it starts again at 00:00 UTC (1:00 pm NZ)."
  */
@@ -85,7 +85,7 @@ export type ControlsBoard = {
   kill_switch: boolean; any_paused: boolean; paused: StageKey[]; sentence: string; running: number;
   all: StageView; stages: StageView[]; signoff: { on: boolean; waiting: number };
   budget?: BudgetBoard;
-  /** The AI services and their own caps (13 Oct 2026); resets is when the day turns, "00:00 UTC (1:00 pm NZ)". */
+  /** The AI services and their own caps; resets is when the day turns, "00:00 UTC (1:00 pm NZ)". */
   services?: ServiceCap[]; resets?: string;
   /** "Move to another AI service when one reaches its cap" (the setting ai_fallback), and each step's chain now. */
   fallback?: boolean; chains?: StepChain[];

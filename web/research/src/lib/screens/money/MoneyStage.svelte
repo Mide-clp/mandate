@@ -1,6 +1,5 @@
 <!--
-  MoneyStage: the centre of the Money screen (docs/design/interaction-feel.md; wireframe docs/design/wireframes/
-  money.md). Tabs over the stage switch the view: 7 days, 30 days, or by AI service; Left and Right on the tabs move
+  MoneyStage: the centre of the Money screen. Tabs over the stage switch the view: 7 days, 30 days, or by AI service; Left and Right on the tabs move
   between them and the stage turns the way you went (outgoing slides out that side, incoming arrives with a slight
   overshoot). Beside the plot, a rail of round tools: previous day, next day, today, close look (narrows the AI
   sessions table to the day) and focus (F; Escape leaves). The detail panel reads the day cursor (or the service

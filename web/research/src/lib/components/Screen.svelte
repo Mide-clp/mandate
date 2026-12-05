@@ -1,6 +1,6 @@
 <!--
   Screen: the shell of every screen. The only file containing data-region. Publishes its title to the shell
-  (the layout writes document.title), then <div data-screen> holding <main aria-label="Content"> with one section per region in the memo's answer order
+  (the layout writes document.title), then <div data-screen> holding <main aria-label="Content"> with one section per region in answer order
   (header when passed, decision, note, list) and, beside main, the inspector aside (the layout's frame pane).
   Desk grid minmax(0, 1fr) plus the inspector width while a docked inspector is open; one column on hand.
   Every list screen opens with the Masthead (title, dateline, 2 px rule); a detail screen passes masthead={false} and

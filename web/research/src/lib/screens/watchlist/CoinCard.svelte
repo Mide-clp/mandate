@@ -1,5 +1,5 @@
 <!--
-  CoinCard: one watched coin (PopCard's pattern, docs/design/wireframes/watchlist.md). At rest: the kind as a kicker,
+  CoinCard: one watched coin (PopCard's pattern). At rest: the kind as a kicker,
   the name, the move since it was added as the big figure (arrow, sign and word, the hue only as a second cue), the
   stored prices as a sparkline with the entry price dashed, then the price now against the price when added. It
   rises into place the first time it scrolls into view, leans up to 3 degrees toward the pointer and lifts off the
@@ -17,7 +17,7 @@
   tokens, protocols, projects and stocks, a Mandate pick once its research is 14 days old; unavailable with the reason
   otherwise. While the page is selecting (Select to research), the menu button becomes a checkbox and a click on the card
   ticks it instead of opening it; an item research cannot take shows its checkbox unavailable with the reason.
-  On Portfolio ideas (the daily portfolio review's list, 14 Oct 2026) a card also carries its idea under the research
+  On Portfolio ideas (the daily portfolio review's list) a card also carries its idea under the research
   strip: the position it fits next to, the AI's one line on why (the code's reason until the line is written), and
   three actions: Add to paper book (the book's own add, you choose how many and at what price), Research this (asks
   first, as from the menu) and Reject (the asset is rejected with Undo; the row stays, marked, and is never suggested
@@ -26,7 +26,7 @@
   history did not answer), alert (an open alert for it, if any), i (stagger index), onopen, onremove, onresearch,
   selecting, selected, onselect(item, on), onaddbook(item), onreject(item) (the idea's actions).
   Its labels (Meme, Protocol, ...) sit as small chips on the kicker line and are read as part of the card's name.
-  Where it lives (15 Oct 2026): the kicker names the chain from the core's place (Token · Solana, Coin · Native coin,
+  Where it lives: the kicker names the chain from the core's place (Token · Solana, Coin · Native coin,
   Coin · Chain not known), and a token's address sits under the card, outside its button, with Copy and the chain's
   explorer (AddressRow). With no move to show the big line says why in a word (Checking price, Price unavailable, No
   entry price) and, when the core gave a reason, PriceNote takes the place of "since you added it".

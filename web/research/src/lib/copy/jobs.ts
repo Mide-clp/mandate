@@ -1,6 +1,6 @@
 /**
  * Job words: the one map from a job kind or an AI role (the core's jobs.kind and the ledger's kinds) to the
- * user's words (component-plain-language). Money's ledger, Activity's queue and lines, and the detail pages all
+ * user's words. Money's ledger, Activity's queue and lines, and the detail pages all
  * read it, so a quick screen is a quick screen everywhere. [singular, plural], lower case; jobWord capitalises.
  * The core keeps a copy (core/internal/queue/words.go) for the sentences it composes; a test keeps the two equal.
  */

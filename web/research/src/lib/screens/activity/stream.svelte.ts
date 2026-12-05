@@ -1,5 +1,5 @@
 /**
- * The stream's signal for Activity's live figures (component-effects-studio, "Glitch, scanlines, chromatic split").
+ * The stream's signal for Activity's live figures ("Glitch, scanlines, chromatic split").
  * live: the event stream is open. lost: it was open and dropped (fresh for the first 300 ms, which plays the 260 ms
  * glitch-in once). back: it reopened; the 220 ms resolve plays, then live. offline: it never opened (a fixture that
  * answers 204, a core that is down at load), which is said in words only, never glitched: nothing was lost.

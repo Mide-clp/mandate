@@ -1,5 +1,5 @@
 /**
- * Plain words for the detail pages (component-plain-language). Internal enums stay in code; these are what the
+ * Plain words for the detail pages. Internal enums stay in code; these are what the
  * user reads. Formatting helpers live here too so the three pages print times, chances and calls the same way.
  */
 import { serviceName } from '#lib/copy/providers';
@@ -54,7 +54,7 @@ export const verdictWord = (v: string) => verdict[v] ?? cap(v);
 /** The IPCC band a chance falls in, as drawn under the call (the confidence band). */
 const bands: [number, number, string][] = [[0, 0.1, 'very unlikely'], [0.1, 0.33, 'unlikely'], [0.33, 0.66, 'as likely as not'], [0.66, 0.9, 'likely'], [0.9, 1, 'very likely']];
 export function chanceBand(p: number) { const b = bands.find(([lo, hi]) => p >= lo && p < hi) ?? bands[4]; return { lo: b[0], hi: b[1], word: b[2] }; }
-/** The confidence word for a 0 to 1 chance (the desk's words, 18 Oct 2026): low under 45%, medium 45 to 69%, high 70% and up. */
+/** The confidence word for a 0 to 1 chance (the desk's words): low under 45%, medium 45 to 69%, high 70% and up. */
 export const confidenceWord = (v: number) => (v < 0.45 ? 'low' : v < 0.7 ? 'medium' : 'high');
 /** The percent a chance reads as, rounded to the nearest whole percent: "30%". */
 export const confidencePct = (v: number) => `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`;

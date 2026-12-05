@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-    Verdict (stage pages, 12 Oct 2026; wireframe docs/design/wireframes/stages.md). The stage rail, the lede, the Verdict
+    Verdict. The stage rail, the lede, the Verdict
     switch (scoring each finished report) and its counts; then finished research waiting for your call, each with Watch
     and Reject (the same verbs and undo as the Researched list), and this week's calls. GET /api/stages/verdict.
     Each row carries its asset's thesis state (ThesisChip, from GET /api/thesis/states), linking to its thesis.

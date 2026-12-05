@@ -1,5 +1,5 @@
 <!--
-  ControlsPanel: the pause controls overview (migration 0032; wireframe docs/design/wireframes/signoff-controls.md).
+  ControlsPanel: the pause controls overview (migration 0032).
   One sentence for the state, Pause everything as a banner switch, then one switch per section in pipeline order with
   what waits behind each and who paused it, then the sign-off switch's state and how many finds wait, and the line
   that tells Pause from Stop everything. Each section's row carries its daily AI budget (migration 0033): a meter of

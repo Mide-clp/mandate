@@ -1,12 +1,11 @@
 <!--
-  ValueStage: the Portfolio screen's centre (docs/design/wireframes/portfolio.md; interaction-feel, the stage you
-  scrub). The book's value per UTC day as the engraved BookCurve, large, with the dashed line for what was put in.
+  ValueStage: the Portfolio screen's centre (the stage you scrub). The book's value per UTC day as the engraved BookCurve, large, with the dashed line for what was put in.
   Tabs over it pick the window (7 days to all) and turn the stage the way you went; a segmented lens narrows it to
   one asset class. Beside the plot a rail of round tools: previous and next day, latest, refresh prices, and focus
   (F; Escape leaves). Hovering the curve, or focusing it and pressing Left and Right (Home, End), moves a cursor; the
   detail panel reads the cursor day and swaps in reading order. One caption in the stage's own voice, and a hint that
   fades after the first touch (remembered per browser). Idle life: after 1.8 s still the end dot breathes.
-  Breakdown (15 Oct 2026): a second segmented control on the bar turns the stage from Total (the engraved curve,
+  Breakdown: a second segmented control on the bar turns the stage from Total (the engraved curve,
   the default) to By asset (BookStack: the top six holdings by the newest value plus Other, stacked); the switch
   crossfades. In both views the day detail lists each holding on the cursor day, largest first with cash and
   currency last: its value, its share of the book as a figure and a bar, its gain against what went in, and "last

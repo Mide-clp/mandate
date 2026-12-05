@@ -1,5 +1,5 @@
 <!--
-  NoteFrame: the research note's columns (the asset page redesign, Direction A). Desk: the outline rail on the left
+  NoteFrame: the research note's columns. Desk: the outline rail on the left
   (168 px, sticky), the body in one reading column, the margin notes on the right (224 px: identity, the book, the
   next check). Under 1280 px the margin notes fold under the body; under 1024 px the rail goes (the summary bar holds
   the jump button) and everything is one column.

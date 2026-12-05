@@ -1,5 +1,5 @@
 <!--
-  Button: the one interactive control (system v2, docs/design/wireframes/system-v2.md).
+  Button: the one interactive control.
   Variants: primary (ink blue pill), neutral (paper pill, hairline), destructive (red label), destructive-solid (dialog
   confirm), ghost (quiet row verb), link (inline), tool (38 px round stage tool, on state filled ink).
   Sizes: sm 28, md 32, lg 44, kill 56. Every pill is fully round; icon-only buttons are circles.

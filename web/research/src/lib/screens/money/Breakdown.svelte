@@ -1,5 +1,5 @@
 <!--
-  Breakdown: where the spend went, as sorted horizontal bars (console-charts breakdown form), one view at a time
+  Breakdown: where the spend went, as sorted horizontal bars (breakdown form), one view at a time
   behind a segmented control: by AI service, by job type, by model. Each row prints the category, a 12 px ink bar
   scaled to the biggest row, the figure (formatUsd, eight digits in the tooltip) and the call count. At most eight
   rows; the rest are named in one line. Bars draw once per mount from the left; a view switch swaps instantly.

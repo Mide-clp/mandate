@@ -1,5 +1,5 @@
 <!--
-  Chip: a chamfered status stamp (component-effects-studio "Chamfered chip"): Live, Signal lost, Reconnecting,
+  Chip: a chamfered status stamp: Live, Signal lost, Reconnecting,
   No credit, Rated today. Never interactive, so the clip-path never clips a focus ring. Mono 11 px caps.
   Props: tone (live, warn, danger, ok, neutral), dot (a 6 px dot before the word; it breathes on tone live),
   children (the word).

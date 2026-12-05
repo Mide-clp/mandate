@@ -1,5 +1,5 @@
 <!--
-  ServiceCards: one card per AI service (Settings plan section 1). Each card says whether the service can take jobs
+  ServiceCards: one card per AI service. Each card says whether the service can take jobs
   and why not, shows its key's presence (never the key), when it last worked and its last error, the credit the
   service reports where it reports one (DeepSeek), and today's spend against its own cap as a dial that sweeps in.
   The switch turns the service off at once (the worker sends it nothing from the next request; Undo puts it back);

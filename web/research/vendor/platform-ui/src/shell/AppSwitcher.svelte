@@ -1,5 +1,5 @@
 <!--
-  AppSwitcher: the app and platform switcher (FRONTEND 3, 4.0), one component for every console.
+  AppSwitcher: the app and platform switcher, one component for every console.
   A 32 px square with the platform mark at the far left of each top bar. Its menu, on the popover ground, lists every
   app with its mark, line and state (the current one marked "you are here", the others as the way across), then the
   platform: its overview, the Notification Center with the platform-wide unread split by app, Settings, spend by app

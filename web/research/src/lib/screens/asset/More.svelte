@@ -1,5 +1,5 @@
 <!--
-  More: a quiet disclosure for the note's secondary detail (the asset page redesign: raw provider errors, every claim,
+  More: a quiet disclosure for the note's secondary detail (raw provider errors, every claim,
   each screening rule, the score's components, the version history). A text button with a chevron says what opens and
   how much; the region renders only while open. One tab stop; Enter or Space toggles.
   Props: label (closed wording, e.g. "Show the 31 open questions"), less (open wording, default "Show less"), open

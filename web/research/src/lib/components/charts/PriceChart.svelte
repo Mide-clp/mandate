@@ -1,5 +1,5 @@
 <!--
-  PriceChart: the asset page's price (or money locked) line for one range (console-charts, the line form; plain SVG
+  PriceChart: the asset page's price (or money locked) line for one range (the line form; plain SVG
   like Sparkline, so every mark is a DOM node and nothing waits for a chart library). Ink line on paper, no area fill,
   three hairline gridlines with their values in mono at the right edge, a dashed hairline at the range's opening value
   (so above and below read at a glance), the newest point as the one accent dot. x labels: the first, middle and last
@@ -10,7 +10,7 @@
   on drawKey; refetches with the same key swap in place. Reduced motion draws it formed.
   An optional second series (a protocol's daily fees) renders as a 40 px strip of thin ink bars under the line, sharing
   the x axis and the cursor.
-  Rules and markers (the asset page redesign, 18 Oct 2026): `rules` draws labelled horizontal lines (your entry price,
+  Rules and markers: `rules` draws labelled horizontal lines (your entry price,
   the thesis's price floor) and widens the scale to hold them; `marks` pins lettered story markers on the line at
   their time (B bought, S sold, L locked, x a condition failed, R research finished). The pins pop in one after another
   once the line has drawn; hovering a pin sets `hot` (bindable) to its key, and a pin whose key is `hot` (from the

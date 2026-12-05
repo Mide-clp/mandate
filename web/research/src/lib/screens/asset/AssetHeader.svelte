@@ -1,5 +1,5 @@
 <!--
-  AssetHeader: the top of the research note (the asset page redesign). Left: the page header (crumbs "Assets / PUMP",
+  AssetHeader: the top of the research note. Left: the page header (crumbs "Assets / PUMP",
   the medallion mark, the name and the identity line), the core's one-line verdict that settles the position thesis,
   the research thesis and the latest report, and the price large with its move. Right on desk, under on a phone: the
   rating box. The verdict and the price take the highlighter when they changed since your last visit.

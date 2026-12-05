@@ -64,7 +64,7 @@
   let dir = $state(1);
   const selected = $derived(queueRows.find((r) => sel && r.kind === sel.kind && r.entity_id === sel.entity_id) ?? queueRows[0] ?? null);
   const kase = useCase(() => (selected?.kind === 'promote' ? selected.entity_id : null));
-  /** Focus mode (F, Escape): everything but the case steps aside (docs/design/interaction-feel.md). */
+  /** Focus mode (F, Escape): everything but the case steps aside. */
   let focused = $state(false);
   const toggleFocus = () => { focused = !focused; };
   $effect(() => { const r = document.documentElement; if (focused) r.dataset.focus = 'case'; else delete r.dataset.focus; return () => { delete r.dataset.focus; }; });
@@ -261,7 +261,7 @@
       {#if signoffRow}<div data-hide-in-focus><SignoffStrip row={signoffRow} /></div>{/if}
       <div class="stage" class:solo={!selected || !desk.current} class:focused>
         {#if !desk.current && queueRows.length}
-          <!-- Phone (TODO item 9): the coin chips above the case; a sideways swipe across the case turns it. -->
+          <!-- Phone: the coin chips above the case; a sideways swipe across the case turns it. -->
           <section class="phone-stage" data-block="queue" aria-label="Waiting on you">
           <CaseChips rows={queueRows} selected={selected ? `${selected.kind}:${selected.entity_id}` : null} unread={readMarks.isUnread} deciding={pending && intentOf(pending.verb) !== 'later' ? pending.key : null} {errors} onpick={(r, d) => { sel = r; dir = d; }} />
           {#if selected}

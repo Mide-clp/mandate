@@ -33,7 +33,7 @@ export type Screen = {
   keywords?: string[];
   /** A neutral platform page: drawn by the platform layout, reached from the switcher and the command bar. */
   platform?: boolean;
-  /** Freshness tier in ms: past it the stale banner replaces the as-of line (memo: Activity 1 min, others 5 min). */
+  /** Freshness tier in ms: past it the stale banner replaces the as-of line (Activity 1 min, others 5 min). */
   tier: number;
 };
 
@@ -71,7 +71,7 @@ export const screens: Screen[] = [
 
   { id: 'watchlist', label: 'Watchlists', value: 'go:watchlist', path: '/research/admin/watchlist', nav: true, order: 4, chord: 'W', phone: false, title: () => 'Watchlists', glyph: 'eye', tier: 5 * MIN, keywords: ['watching', 'lists', 'tracked coins', 'entry price', 'move since added'] },
   { id: 'portfolio', label: 'Portfolio', value: 'go:portfolio', path: '/research/admin/portfolio', nav: true, order: 5, chord: 'P', phone: false, title: () => 'Portfolio', glyph: 'arrow-up-right', tier: 5 * MIN, keywords: ['book', 'paper book', 'positions', 'holdings', 'thesis', 'exit plan', 'exit ladder', 'banked', 'on paper', 'research this', 'build thesis'] },
-  // The daily portfolio review (14 Oct 2026): each position's note, the deep dives it asked for and the ideas it added.
+  // The daily portfolio review: each position's note, the deep dives it asked for and the ideas it added.
   { id: 'portfolio-review', label: 'Daily portfolio review', navLabel: 'Daily review', value: 'go:portfolio-review', path: '/research/admin/portfolio/review', nav: false, parent: 'portfolio', order: 1, chord: null, phone: false, title: () => 'Daily portfolio review', tier: 5 * MIN, keywords: ['daily review', 'position notes', 'portfolio ideas', 'similar assets', 'recommendations', 'escalation', 'deep dive'] },
   { id: 'money', label: 'Money', value: 'go:money', path: '/research/admin/money', nav: true, order: 6, chord: 'M', phone: true, title: () => 'Money', glyph: 'coins', tier: 5 * MIN, keywords: ['costs', 'spend', 'budget', 'bill', 'AI credit', 'top up', 'ledger'] },
   { id: 'controls', label: 'Controls', value: 'go:controls', path: '/research/admin/controls', nav: false, parent: 'live', order: 5, chord: null, phone: false, title: () => 'Controls', tier: 5 * MIN, keywords: ['pause', 'resume', 'pause everything', 'stop', 'find new', 'safety check', 'scouting', 'deep research', 'verdict', 'portfolio jobs'] },

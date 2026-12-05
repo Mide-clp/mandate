@@ -1,5 +1,5 @@
 /**
- * Safety words (component-plain-language): one sentence per check, the overall word and the footer, built from the
+ * Safety words: one sentence per check, the overall word and the footer, built from the
  * core's facts so the block only places them. No dashes; negatives never occur (every figure here is a count or a
  * dollar amount).
  */

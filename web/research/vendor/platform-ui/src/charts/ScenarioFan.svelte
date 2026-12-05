@@ -1,6 +1,5 @@
 <!--
-  ScenarioFan: the bear, base and bull cases fanning out from today over the time frame (the asset page redesign,
-  motion idea 6). Each path runs from 0% today to the case's implied move against its benchmark at the horizon; its
+  ScenarioFan: the bear, base and bull cases fanning out from today over the time frame. Each path runs from 0% today to the case's implied move against its benchmark at the horizon; its
   weight follows its probability, so the likely case is the heaviest line. Beside the fan, one row per case with its
   probability, its move and what it assumes (the table is the reading; the fan is the picture). Hovering or focusing a
   case lights its path and dims the others. When the fan first scrolls into view the paths open from a single line

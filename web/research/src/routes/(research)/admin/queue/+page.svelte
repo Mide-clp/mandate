@@ -11,7 +11,6 @@
     front and Cancel. Try this step again on a failed row is the retry's own rung 2 confirm with its cost.
     Live: the event stream's job events refresh the board and it polls every 4 s while anything runs or waits; the
     elapsed time ticks with the shared one-second clock.
-    docs/design/wireframes/queue.md has the audit, the flow and the wireframes.
   */
   import { toast } from 'svelte-sonner';
   import { Screen, Lede, BlockHead, Columns, Skeleton, Inspector, TileStrip, Empty } from '#lib/components';

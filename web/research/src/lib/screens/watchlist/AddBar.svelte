@@ -1,5 +1,5 @@
 <!--
-  AddBar: add a coin to the open list (component-text-input, the underline field). One field for an address or a
+  AddBar: add a coin to the open list (the underline field). One field for an address or a
   ticker, a three-way kind choice (Token by contract address, Coin by ticker such as SOL, Stock by ticker such as
   NVDA) and Watch. Pasting a Solana or EVM address picks Token on its own. Enter in the field adds; the field clears
   at once because the card appears straight away (optimistic) and the server notes the price. A refusal comes back

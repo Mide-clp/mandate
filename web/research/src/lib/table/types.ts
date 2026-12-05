@@ -5,14 +5,14 @@ export type Kind =
   | 'name'
   /** An evidence score out of 100: mono figure with a 48 x 2 score rule beside it. */
   | 'score'
-  /** A 0 to 1 probability printed "about N in 10" (component-plain-language rule 4); `7 in 10` in the cell. */
+  /** A 0 to 1 probability printed "about N in 10"; `7 in 10` in the cell. */
   | 'chance'
   /** A signed percentage, one decimal, right-aligned mono (`+41.1%`). */
   | 'pct'
   /** A large dollar figure in compact form (`$51.6M`), for market sizes; costs keep `usd` and formatUsd. */
   | 'big-usd';
 
-/** Why a value can be absent (component-table-cell ladder). `na` and `notYet` explain once, in the header tip or the group line. */
+/** Why a value can be absent (the absent-value ladder). `na` and `notYet` explain once, in the header tip or the group line. */
 export type Absent = { na?: string; notYet?: string; missing?: string };
 
 export type Col<T> = {
@@ -86,7 +86,7 @@ export function median(values: unknown[], kind: Kind): string {
   return kind === 'delta' && m > 0 ? `+${s}` : s;
 }
 
-/** Confidence (the desk's words, 18 Oct 2026): low under 45%, medium 45 to 69%, high 70% and up, with the percent. */
+/** Confidence (the desk's words): low under 45%, medium 45 to 69%, high 70% and up, with the percent. */
 const confWord = (p: number) => (p < 0.45 ? 'low' : p < 0.7 ? 'medium' : 'high');
 const confPct = (p: number) => `${Math.round(Math.max(0, Math.min(1, p)) * 100)}%`;
 /** Cell form: "Low 30%". */

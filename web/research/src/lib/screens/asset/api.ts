@@ -1,5 +1,5 @@
 /**
- * The asset page's own reads (the asset page redesign, 18 Oct 2026), beside the detail page's: the position across
+ * The asset page's own reads, beside the detail page's: the position across
  * every book with its value held day by day (GET /api/subjects/{id}/position), a stock's fundamentals from the
  * nightly data snapshot (GET /api/subjects/{id}/fundamentals) and the asset's deep dives filtered in the core
  * (GET /api/bundles?subject_id=) and CoinMarketCap's stored profile of a crypto asset (GET /api/subjects/{id}/cmc,

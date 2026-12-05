@@ -6,7 +6,7 @@
   danger glyph and the word Failed.
   Live: lines that arrive while the screen is open enter with rowIn (the one exception to the list motion law's "tape never animates"), gated to one animated arrival per second and at most three lines at a
   time, so a burst lands still; they carry the unread rule. Reduced motion: opacity only.
-  unreadFirst (gap 7, decided here): the unread lines come first in the order they happened, oldest first, so the
+  unreadFirst: the unread lines come first in the order they happened, oldest first, so the
   user catches up in sequence; the lines already seen follow, newest first, under the divider.
   Props: rows (newest first), marker (ms or null), unreadFirst, limit (lines before the "more" link), moreHref, now,
   details (print a failed line's second sentence under it; the log screen only).

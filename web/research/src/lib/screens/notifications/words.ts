@@ -1,4 +1,4 @@
-/** Notification words (component-plain-language): the three severities and the bell's names. The rows' sentences are
+/** Notification words: the three severities and the bell's names. The rows' sentences are
  *  the core's; nothing here composes them. */
 import type { Note, NoteCount, Severity } from './api';
 

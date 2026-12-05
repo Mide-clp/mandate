@@ -1,5 +1,5 @@
 <!--
-  BulkActions: change many jobs at once, previewed before anything loads (Settings plan section 3). Switch every job
+  BulkActions: change many jobs at once, previewed before anything loads. Switch every job
   from one model to another (for example when a model retires), put the cheapest usable model first everywhere, or
   start from a preset (Thrifty, Balanced, Best quality). Each shows, per job, what would run and roughly what it costs,
   and any problem in plain words; "Load into the list" puts the proposal into the editor above as unsaved changes,

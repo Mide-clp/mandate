@@ -1,5 +1,5 @@
 /**
- * The lead (core/internal/lead, migration 0060; the AI audit, section 4): once a day it reads what the desk already
+ * The lead (core/internal/lead, migration 0060): once a day it reads what the desk already
  * knows and proposes a few chains of actions. It only proposes: every step carries its plain reason, the evidence
  * from stored rows with figures, what it would cost and which budget pays, what happens if you deny it, an expiry and
  * the job it would queue. Nothing runs until you accept. Every sentence here comes from the core; the console formats

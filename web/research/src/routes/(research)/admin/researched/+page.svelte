@@ -1,7 +1,6 @@
 <script lang="ts">
   /*
-    Records > Researched (was /research until the stage pages, 12 Oct 2026; interaction-feel.md,
-    wireframe docs/design/wireframes/research.md). Masthead; the
+    Records > Researched (was /research). Masthead; the
     section strip; the ratings ticker; the lede; the desk: five pop-out cards in Home's language (the strongest case,
     where every asset stands, the latest ratings, the typical score, the practice positions), each one figure, one
     plain line and a live illustration that opens into the full detail; the stage: every scored asset as a dot on

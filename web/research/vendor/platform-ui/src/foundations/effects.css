@@ -1,4 +1,4 @@
-/* Effects layer (component-effects-studio). Calm is the base layer; these are the
+/* Effects layer. Calm is the base layer; these are the
    craft layer, each tied to data or a moment. Movement lives inside no-preference; every effect has words beside it.
    Keyframe names are allowed by platform/ui/scripts/motion-allow/shared-effects.json. Shared by every console
    through platform/ui. */
@@ -12,12 +12,12 @@
     background: repeating-linear-gradient(0deg, transparent 0 2px, color-mix(in oklch, var(--fg) 9%, transparent) 2px 3px);
   }
 
-  /* Links (Newsprint, system v2): the resting ink underline stays; a red stroke draws in over it from the left on hover
+  /* Links (Newsprint): the resting ink underline stays; a red stroke draws in over it from the left on hover
      and focus. The stroke sits on the inline box's bottom edge, which is where the 2 px offset underline falls. */
   :where(a.u, .link, .prose a) { position: relative; }
   :where(a.u, .link, .prose a)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0.11em; height: 1px; background: var(--link-hover); scale: 0 1; transform-origin: left; pointer-events: none; }
 
-  /* Rows (system v2): a hovered row gets the 8 percent film and a 2 px ink bar drawn down its left margin, in the
+  /* Rows: a hovered row gets the 8 percent film and a 2 px ink bar drawn down its left margin, in the
      gutter, so the text never moves. Put .fx-row on any list row that is not already a cursor list. */
   .fx-row { position: relative; isolation: isolate; }
   .fx-row::before { content: ""; position: absolute; left: calc(-1 * var(--size-3)); top: var(--size-2); bottom: var(--size-2); width: 2px; background: var(--hover-bar); scale: 1 0; pointer-events: none; }

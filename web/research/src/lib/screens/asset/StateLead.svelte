@@ -1,6 +1,5 @@
 <!--
-  StateLead: the first thing the Overview says, which changes with the asset's state (the asset page redesign, taken
-  from Direction C). Held: what you hold and the position thesis in one line. Watchlist: since when, at what price,
+  StateLead: the first thing the Overview says, which changes with the asset's state. Held: what you hold and the position thesis in one line. Watchlist: since when, at what price,
   and the move since. Idea: the screen rating and the one call to action, Research this, with its cost. Passed: why,
   and Send back when it can go back. The sentence parts are figures the page already read; the call to action is the
   page's own Action, so it asks first like every other verb.

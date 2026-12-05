@@ -1,5 +1,5 @@
 <!--
-  RecentTimeline: what changed lately, in one feed (the asset page redesign, section 7): trades, thesis checks and
+  RecentTimeline: what changed lately, in one feed: trades, thesis checks and
   locks, research, stage moves and, for a stock, filings, newest first, with filter chips by kind. An entry that also
   sits on the chart as a marker (a trade, a lock, a failed condition, finished research) shares its key with the
   marker: hovering either lights the other (`hot`, bindable). An entry newer than your last visit carries a margin dot.

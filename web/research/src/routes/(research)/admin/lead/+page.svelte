@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-    Lead (core/internal/lead, migration 0060; the AI audit, section 4). The lead proposes each action with its reason,
+    Lead (core/internal/lead, migration 0060). The lead proposes each action with its reason,
     for the admin to accept or deny, and queues the job it wants to run. Several actions on one asset, or one action
     across several assets, are chained so the flow is approved or reviewed whole. It prompts a close and never closes a
     position itself.

@@ -1,5 +1,5 @@
 <!--
-  PriceSpark: one coin's stored prices as an engraved line (component-sparkline geometry, BookCurve's language): the
+  PriceSpark: one coin's stored prices as an engraved line (the sparkline geometry, BookCurve's language): the
   price in ink over a hatched area, a dashed line at the price when it was added, and the latest price as a dot
   filled by direction (with the arrow and sign printed beside it on the card, never colour alone). The y domain
   holds the entry price too when it is near, so the dashed line is on the chart unless

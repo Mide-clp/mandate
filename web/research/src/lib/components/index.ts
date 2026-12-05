@@ -1,4 +1,4 @@
-// The component inventory (memo). Add a line here only with a documented component and its stories.
+// The component inventory. Add a line here only with a documented component and its stories.
 export { default as Button } from './Button.svelte';
 export { default as StatusLozenge } from './StatusLozenge.svelte';
 export { default as PageHeader } from './PageHeader.svelte';
@@ -20,7 +20,7 @@ export { default as Inspector } from './Inspector.svelte';
 export { default as Screen } from './Screen.svelte';
 export type { Action, Note, NoteRow } from './types';
 export { default as Table } from './table/Table.svelte';
-// Pre-redesign components, kept until the legacy routes are rebuilt screen by screen.
+// Older components, kept until the legacy routes are rebuilt screen by screen.
 export { default as Sheet } from './Sheet.svelte';
 export { default as TapeRow } from './TapeRow.svelte';
 export { default as Masthead } from './Masthead.svelte';

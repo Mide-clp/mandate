@@ -1,5 +1,5 @@
 <!--
-  EvidenceList: the claims behind the latest report, strongest source first (component-composition list row: stance,
+  EvidenceList: the claims behind the latest report, strongest source first (list row: stance,
   claim over its why line, weight figure, score rule). Stance is a word and a glyph, never colour alone. The weight is
   the scorer's trust in the source out of 100, drawn as the score rule. Pointing at a row lights its bead on the
   specimen (hot, bindable); the bead's own hover lights the row back. Twelve rows, then a counted disclosure.

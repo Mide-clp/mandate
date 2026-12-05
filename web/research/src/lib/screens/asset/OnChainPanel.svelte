@@ -1,5 +1,5 @@
 <!--
-  OnChainPanel: a token's or coin's market structure (the asset page redesign, section 6 for crypto): the figures a
+  OnChainPanel: a token's or coin's market structure: the figures a
   crypto reader checks first (market cap, FDV and its ratio to market cap, volume, liquidity, holders and the top 10
   holders' share), the deepest pools with their liquidity, and the screening rules' result in one line, with each
   rule behind a disclosure. Every figure comes from the market read, the finding and the identity as served.

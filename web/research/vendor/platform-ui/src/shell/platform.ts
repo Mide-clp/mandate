@@ -1,5 +1,5 @@
 /**
- * The platform's switcher contract (GET /api/platform/apps; FRONTEND 4.0) and the words every
+ * The platform's switcher contract (GET /api/platform/apps) and the words every
  * app's bell and switcher say about it. One shape for every console: the research console, the meme app and the neutral
  * platform pages read the same answer and draw it with AppSwitcher and PlatformBell.
  */

@@ -1,5 +1,5 @@
 <!--
-  SessionTerminal: the stage on Activity, one AI session as a terminal (component-effects-studio "Terminal"). Each
+  SessionTerminal: the stage on Activity, one AI session as a terminal. Each
   line is a real step: the time in mono, the action in plain words, its argument (a page, a query, a file) in mono.
   The current step carries the cursor band; click a line or use [ and ] to move it. A live session ends in a caret
   that blinks once the screen has been still for 1.8 s (idle life) and a scanline sweeps once when a line arrives;

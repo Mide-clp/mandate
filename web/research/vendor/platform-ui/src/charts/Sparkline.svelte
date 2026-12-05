@@ -1,8 +1,7 @@
 <!--
-  Sparkline: the word-sized score history beside the printed evidence score on the Subject page (component-sparkline,
-  geometry from component-micro-chart). Plain SVG 100 by 20, 3 px inner padding, x evenly spaced by synthesis order,
+  Sparkline: the word-sized score history beside the printed evidence score on the Subject page. Plain SVG 100 by 20, 3 px inner padding, x evenly spaced by synthesis order,
   y domain at least 20 points wide centred on the data, clamped 0 to 100; a failed synthesis (null) breaks the line.
-  The latest point is the accent dot. Trace draw (component-signature-motion): on the first mount for this subject in
+  The latest point is the accent dot. Trace draw: on the first mount for this subject in
   the session, a clip rect scales in from the left over 200 ms and the dot lands at 200 to 280 ms; any later mount,
   keyboard arrival or reduced motion renders it formed. One point renders no svg and the caption "first synthesis".
   Shared by platform/ui: any series, not only scores. clamp bounds the y domain (default 0 to 100,

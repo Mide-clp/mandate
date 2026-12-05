@@ -28,7 +28,7 @@ export const views: View[] = [
   { screen: 'portfolio', anchor: 'pf-pos-h', label: 'Positions', keywords: ['holdings', 'exit plan', 'thesis'] },
   { screen: 'portfolio', anchor: 'pf-log-all-h', label: 'Every change', keywords: ['log', 'history'] },
 
-  // The asset page, a research note in investor order (18 Oct 2026); a stock has Fundamentals and News and filings
+  // The asset page, a research note in investor order; a stock has Fundamentals and News and filings
   // where a coin has On-chain, and only the parts on the page are listed.
   { screen: 'subject', anchor: 'overview-h', label: 'Overview', keywords: ['what it is', 'key stats', 'sourcing'] },
   { screen: 'subject', anchor: 'position-h', label: 'Holding and price', keywords: ['holding', 'p&l', 'value held', 'chart'] },

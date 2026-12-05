@@ -1,5 +1,5 @@
 <!--
-  ScoreBreakdown: the evidence score by component (memo heading "Score by component"), largest share first. Each row
+  ScoreBreakdown: the evidence score by component, largest share first. Each row
   is the component's plain name, its points of its maximum in mono, the share drawn as the score rule, and why in
   plain words (how many claims, how much of what full marks need, how much argues against). The risk penalty closes
   the list as a subtraction, so the rows add up to the printed score. Components with no claim collapse into one line.

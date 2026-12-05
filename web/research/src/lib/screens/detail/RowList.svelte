@@ -1,7 +1,6 @@
 <!--
   RowList: the side column's short lists (reports, deep dives, facts, sentences). One row is a name in ink over a
-  muted line, with an optional mono figure right-aligned and an optional link on the whole row (component-composition
-  list row). Rows with an href are links with the row cursor band on hover and focus.
+  muted line, with an optional mono figure right-aligned and an optional link on the whole row. Rows with an href are links with the row cursor band on hover and focus.
   Props: rows ({ key, name, line?, figure?, href?, status? }), status renders a StatusLozenge before the name.
 -->
 <script lang="ts" module>

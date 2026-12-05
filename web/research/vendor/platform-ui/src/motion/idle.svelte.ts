@@ -1,5 +1,5 @@
 /**
- * Idle life (docs/design/interaction-feel.md, after Feather Atlas): after 1.8 s without pointer, key, wheel or touch
+ * Idle life (after Feather Atlas): after 1.8 s without pointer, key, wheel or touch
  * input, :root[data-idle] is set so a stage can breathe (the case arc's tip, the live dot); any input clears it at
  * once. Under reduced motion it is never set.
  */

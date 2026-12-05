@@ -45,7 +45,7 @@ export const fromRecent = (s: RecentSession): StageSession => ({
 const ROLES: Record<string, string> = { project: 'Project researcher', social: 'Social media researcher', narrative: 'Market story researcher', onchain: 'Wallet data researcher', contrarian: "Devil's advocate", synthesis: 'Final review' };
 export const roleWho = (role: string, kind: string) => ROLES[role] ?? capFirst(kindWord(kind));
 
-/** Tool names as plain verbs (component-plain-language: "tool calls" are actions). */
+/** Tool names as plain verbs ("tool calls" are actions). */
 const VERBS: Record<string, [string, string]> = {
   WebFetch: ['Read a web page', 'read {n} web pages'], WebSearch: ['Searched the web', 'searched the web {n} times'], Write: ['Wrote notes', 'wrote notes {n} times'],
   Read: ['Read a file', 'read {n} files'], Edit: ['Edited notes', 'edited notes {n} times'], Bash: ['Ran a command', 'ran {n} commands'], Grep: ['Searched its files', 'searched its files {n} times'],

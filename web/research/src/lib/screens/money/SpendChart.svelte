@@ -1,10 +1,10 @@
 <!--
-  SpendChart: the Money stage's plot, spend by UTC day with the budget line (console-charts day bar form, drawn in
+  SpendChart: the Money stage's plot, spend by UTC day with the budget line (day bar form, drawn in
   HTML so every mark is a DOM node and the entrance runs on the compositor). One bar per UTC day from the server's day
   totals; a day with no charges is a gap, a day whose charges all lack a price is an outlined stub. Four hairlines, y
   labels in mono, x labels spaced for the window, today named. The budget is a dashed rule at its height; when it sits
   far above the busiest day the rule pins to the top and says so, so the bars stay readable.
-  The day cursor (interaction-feel: the stage you scrub): hovering a day or pressing Left and Right moves it, and it
+  The day cursor (the stage you scrub): hovering a day or pressing Left and Right moves it, and it
   stays where it was left; the detail panel beside the plot reads it. Home and End jump; Enter or a click selects the
   day, which narrows the AI sessions table. One tab stop for the whole plot (each day is too narrow to be a target).
   Idle life: after 1.8 s untouched the cursor band breathes slowly; any input stops it; none under reduced motion.

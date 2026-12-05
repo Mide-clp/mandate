@@ -1,5 +1,5 @@
 /**
- * Every word a user meets in the console, defined in one or two plain sentences (component-plain-language),
+ * Every word a user meets in the console, defined in one or two plain sentences,
  * with the places it appears. Facts are the mandate's own: thresholds from core/internal/gate, the score from
  * core/internal/scoring, costs from worker/worker/pipeline.py, the kill switch from core/internal/api/kill.go.
  * Grouped by termGroups in glossary.ts (both in lib/copy, shared by the Guide and the inline term tips). Detail pages need an id, so their words link to the list that opens them.
@@ -184,7 +184,7 @@ export const terms: Term[] = [
   { group: 'console', term: 'Danger zone', def: 'Actions that cannot be undone, such as deleting a tracked portfolio. Shown on a desktop screen only.', where: [P.tune] },
   { group: 'console', term: 'Override', also: ['policy file'], def: 'An advanced replacement for the list of which AI does each job, edited by hand.', where: [P.status] },
 
-  // Added 13 Oct 2026: research approvals, controls, step budgets, restarts, labels, lists, stocks and themes.
+  // Research approvals, controls, step budgets, restarts, labels, lists, stocks and themes.
   { group: 'journey', term: 'Research approvals', also: ['sign-off', 'sign off', 'waiting for your sign-off', 'ask me before each deep dive', 'approve research'], def: 'The step between the initial screen and deep research where an idea rated high waits for your approval before its deep dive, the part that costs. Research you start yourself never waits here.', where: [P.signoff, P.research] },
   { group: 'journey', term: 'Labels', also: ['label', 'label filter'], def: 'Short tags on every find and asset, such as Meme, Protocol, DeFi, AI or Stock. Rules set them without AI and the initial screen can correct them. Pick one in a label filter to see only those ideas.', where: [P.find, P.signoff, P.watch] },
   { group: 'journey', term: 'Sourcing', also: ['why it was found', 'found', 'found line', 'the feed\'s reason', 'why the mandate found it', 'where it came from'], def: 'Where an idea came from: one line from the data source on why it listed it, such as trending on GeckoTerminal with its volume, or newly listed on an exchange.', where: [P.find, P.signoff, P.assets] },

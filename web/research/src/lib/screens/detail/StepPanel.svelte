@@ -1,5 +1,5 @@
 <!--
-  StepPanel: the AI session page's detail panel for the selected step (interaction-feel: the panel swap). Which step
+  StepPanel: the AI session page's detail panel for the selected step (the panel swap). Which step
   of how many and when, the action's name, the one-line summary of what it touched, and exactly what it sent, pretty
   printed; the close look shows the whole input instead of its first lines. With no step selected (a session that took
   no action), it says so and shows how the session ended. Children swap in 45 ms apart when the step changes.
