@@ -60,15 +60,19 @@
   function grade(g: Grade | undefined) {
     if (!g) return { text: NOT_KNOWN, kind: 'ink' as const };
     // product review 2, B3 and row 20: the made-up team carries no dates in the real calendar
-    if (g.status === 'due') return { text: team.isDemo ? `Judged ${g.horizon_days} days after the fix` : `Checked on ${day(g.due_on)}`, kind: 'ink' as const };
+    if (g.status === 'due') return { text: team.isDemo ? `Due ${g.horizon_days} days after the fix` : `Checked on ${day(g.due_on)}`, kind: 'ink' as const };
     // the core grades a fix by whether the rule is within its limit at 7 and 30 days (core/internal/record)
     if (g.inside_limit) return { text: 'Within its limit', kind: 'ok' as const };
     if (g.inside_limit === false) return { text: 'Still outside its limit', kind: 'warn' as const };
     return { text: 'Could not tell', kind: 'warn' as const };
   }
   const carriedN = $derived(fixes.filter((f) => team.proposals.find((x) => x.id === f.r?.proposal_id)?.status === 'executed').length);
-  const tooSoon = $derived(carriedN ? `Your team has carried out ${carriedN === 1 ? '1 fix' : carriedN + ' fixes'}. It is too soon to say how ${carriedN === 1 ? 'it' : 'they'} turned out.` : 'It is too soon to say how your fixes turned out.');
-  const verdict = $derived(rec.loading ? ' ' : rec.error || (rec.data?.counts.graded ? `In ${rec.data.counts.held_up} of ${rec.data.counts.graded} later checks on your fixes, the rule was within its limit.` : fixes.length ? tooSoon : 'Your team has had no fixes yet.'));
+  const fixWords = (n: number) => (n === 1 ? '1 fix' : `${n} fixes`);
+  const tooSoon = $derived(`Your team has ${carriedN ? 'carried out ' + fixWords(carriedN) : fixWords(fixes.length)}. It is too soon to say how ${(carriedN || fixes.length) === 1 ? 'it' : 'they'} turned out.`);
+  // the deck's judged headline counts fixes at 7 days only; the core's counts mix the 7 and 30 day looks
+  const keptWords = (k: number, n: number) => (n === 1 ? `Your 1 fix ${k ? 'kept' : 'did not keep'} the rule within its limit 7 days later.` : `${k} of your ${n} fixes kept the rule within its limit 7 days later.`);
+  const at7 = $derived(rec.data?.grades.filter((g) => g.horizon_days === 7 && g.status === 'graded') ?? []);
+  const verdict = $derived(rec.loading ? ' ' : rec.error || (at7.length ? keptWords(at7.filter((g) => g.inside_limit).length, at7.length) : fixes.length ? tooSoon : 'Your team has had no fixes yet.'));
   const dueOn = (h: number) => rec.data?.grades.find((g) => g.status === 'due' && g.horizon_days === h)?.due_on;
   const sub = $derived(rec.data && !rec.data.counts.graded ? (rec.data.counts.due && team.isDemo ? 'Mandate looks again 7 days after the fix, and 30 days after. Each time it compares the fix with doing nothing.' : rec.data.counts.due ? `Mandate looks again on ${day(dueOn(7) ?? dueOn(30))}, 7 days after the fix${dueOn(30) ? `, and on ${day(dueOn(30))}, 30 days after` : ''}. Each time it compares the fix with doing nothing.` : 'When the agent proposes its first fix, this page shows how it turned out 7 and 30 days later.') : '');
   const tools = $derived<Tool[]>([
@@ -86,7 +90,7 @@
         <div class="empty" style="padding:8px 0;max-width:62ch"><div class="lab">Each fix</div><h2>{fixes.length ? tooSoon : 'Your team has had no fixes yet.'}</h2><p class="say muted">For every fix, Mandate also works out where the rule would be if nobody had acted. After 7 and 30 days it compares the two.</p><p class="muted">The Practice runs tab shows what the agent would have chosen in past markets.</p></div>
       {/if}
       {#if fixes.length}
-        <table class="tbl adv" class:r30={range === 30}><thead><tr><th>Rule<Help label="Rule" /></th><th class="c-when">Date<Help label="Date" /></th><th>What happened<Help label="What was done" /></th><th>7 days later<Help label="After 7 days" /></th><th class="c-30">30 days later<Help label="After 30 days" /></th></tr></thead><tbody>
+        <table class="tbl adv" class:r30={range === 30}><thead><tr><th>Rule<Help label="Rule" /></th><th class="c-when">Date<Help label="Date" /></th><th>What happened</th><th>7 days later<Help label="After 7 days" /></th><th class="c-30">30 days later<Help label="After 30 days" /></th></tr></thead><tbody>
           {#each fixes as f (f.runId)}
             {@const g7 = grade(f.gs.find((g) => g.horizon_days === 7))}
             {@const g30 = grade(f.gs.find((g) => g.horizon_days === 30))}
@@ -109,7 +113,7 @@
       {#if decisions.loading}<Loading rows={3} />
       {:else if !decisions.data?.length}<p class="say muted">The agent has made no decisions yet. It makes one each time a rule breaks.</p>
       {:else}
-        <table class="tbl"><thead><tr><th>When<Help label="When" /></th><th>Decisions<Help label="Decisions" /></th><th>What was decided<Help label="What was decided" /></th></tr></thead><tbody>
+        <table class="tbl"><thead><tr><th>When</th><th>Decisions</th><th>What was decided<Help label="What was decided" /></th></tr></thead><tbody>
           {#each decisions.data as d (d.id)}<tr><td style="white-space:nowrap">{day(d.at)}, {hhmm(d.at)}</td><td>{KIND[d.kind] ?? d.kind.replace(/_/g, ' ')}</td><td>{plain(d.sentence, team.policy?.lines ?? [])}</td></tr>{/each}
         </tbody></table>
       {/if}
@@ -118,7 +122,7 @@
 
   {#if !rec.loading}
     <div class="below"><div class="two">
-      <section class="sheet" aria-label="The record in numbers"><div class="bar"><span>In numbers<Help label="In numbers" /></span></div>
+      <section class="sheet" aria-label="The record in numbers"><div class="bar"><span>In numbers</span></div>
         <table class="tbl"><tbody>
           <!-- row 21: none looked at yet reads None yet, not 0 of 1 -->
           <tr><td>Fixes looked at again after 7 days</td><td class="num">{lookedAt(7) ? `${lookedAt(7)} of ${fixes.length}` : 'None yet'}</td></tr>
