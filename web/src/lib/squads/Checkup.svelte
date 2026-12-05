@@ -73,11 +73,8 @@
   const reads = $derived(cu?.reads?.length ? cu.reads : READS);
   const now = $derived(reads.find((r) => r.state === 'now') ?? null);
   // the page has no figure that opens its source, so the core's closing line about selecting one is not shown
-  // A plain wallet: said about "this wallet" (the reader may not own it), and "who must sign" is said once, in its row.
-  const tidy = (t: string) => {
-    const x = t.replace(/(\d)\.0%/g, '$1%');
-    return wallet ? x.replace(/\byour wallet\b/g, 'this wallet').replace(/\bYour wallet\b/g, 'This wallet') : x;
-  };
+  // A plain wallet: "who must sign" is said once, in its row.
+  const tidy = (t: string) => t;
   const sub = $derived(
     tidy((rep?.verdict.sub ?? '').replace(/\s*Select any number to see its source\.?/, '').replace(wallet ? /\s*Mandate only checks who must sign for a Squads\.?/ : /$^/, '')).trim()
   );

@@ -17,9 +17,8 @@ export type TeamAt = { id: number; name: string; treasury: Treasury };
 const given = (name: string | null | undefined) => (!name || /^Squads \S+(…|\.\.\.)\S+$/.test(name.trim()) ? '' : name.trim());
 /** A team in a title or a link: its name, or its address once, in the one short form. */
 export const teamTitle = (t: TeamAt) => t.name || short(t.treasury.multisig);
-/** A sentence of the core's as the pages say it: "the agent" is Mandate. */
-export const say = (s: string | null | undefined, lines: Pick<Line, 'number' | 'metric'>[] = []) =>
-  plain(s, lines).replace(/(^|[.!?]\s+)The agent\b/g, '$1Mandate').replace(/\bthe agent\b/g, 'Mandate');
+/** A sentence of the core's as the pages say it. */
+export const say = (s: string | null | undefined, lines: Pick<Line, 'number' | 'metric'>[] = []) => plain(s, lines);
 
 let key = '';
 let mine: Promise<TeamAt[]> = Promise.resolve([]);
