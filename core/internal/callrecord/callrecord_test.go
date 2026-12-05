@@ -80,16 +80,31 @@ type fakeCG struct {
 
 func (c *fakeCG) Get(ctx context.Context, endpoint, path string, q url.Values) (cg.Answer, error) {
 	c.calls = append(c.calls, path)
-	from, _ := strconv.ParseInt(q.Get("from"), 10, 64)
-	to, _ := strconv.ParseInt(q.Get("to"), 10, 64)
-	var ps [][2]float64
-	for s := from; s <= to; s += 3600 {
-		at := time.Unix(s, 0).UTC().Add(90 * time.Second) // CoinGecko's hourly points are a little after the hour
-		if p := c.price(path, at); p > 0 {
-			ps = append(ps, [2]float64{float64(at.UnixMilli()), p})
+	var body []byte
+	if strings.Contains(path, "/onchain/") {
+		// hourly candles [open time, o, h, l, c, v], newest first, closing an hour after they open
+		before, _ := strconv.ParseInt(q.Get("before_timestamp"), 10, 64)
+		n, _ := strconv.Atoi(q.Get("limit"))
+		var rows [][]float64
+		for i := 1; i <= n; i++ {
+			open := time.Unix(before, 0).UTC().Add(-time.Duration(i) * time.Hour)
+			if p := c.price(path, open.Add(time.Hour)); p > 0 {
+				rows = append(rows, []float64{float64(open.Unix()), p, p, p, p, 1000})
+			}
 		}
+		body, _ = json.Marshal(map[string]any{"data": map[string]any{"attributes": map[string]any{"ohlcv_list": rows}}})
+	} else {
+		from, _ := strconv.ParseInt(q.Get("from"), 10, 64)
+		to, _ := strconv.ParseInt(q.Get("to"), 10, 64)
+		var ps [][2]float64
+		for s := from; s <= to; s += 3600 {
+			at := time.Unix(s, 0).UTC().Add(90 * time.Second) // CoinGecko's hourly points are a little after the hour
+			if p := c.price(path, at); p > 0 {
+				ps = append(ps, [2]float64{float64(at.UnixMilli()), p})
+			}
+		}
+		body, _ = json.Marshal(map[string]any{"prices": ps})
 	}
-	body, _ := json.Marshal(map[string]any{"prices": ps})
 	sum := sha256.Sum256(body)
 	a := cg.Answer{Endpoint: endpoint, URL: clients.SafeURL(clients.CoinGeckoProRoot + path + "?" + q.Encode()), Status: 200, Body: body,
 		Hash: hex.EncodeToString(sum[:]), FetchedAt: time.Now().UTC()}
@@ -108,12 +123,12 @@ func prices(path string, at time.Time) float64 {
 			return 1.10
 		}
 		return 1
-	case strings.Contains(path, "/contract/"+mintB+"/"): // +1%
+	case strings.Contains(path, "/tokens/"+mintB+"/"): // on-chain, +1%
 		if after {
 			return 2.02
 		}
 		return 2
-	case strings.Contains(path, "/coins/solana/"): // +2%
+	case strings.Contains(path, "/coins/solana/"), strings.Contains(path, "/tokens/"+notes.WSOL+"/"): // +2%
 		if after {
 			return 102
 		}
@@ -127,28 +142,35 @@ func prices(path string, at time.Time) float64 {
 	return 0 // CoinGecko has no price for anything else
 }
 
-func TestWindowAndNearest(t *testing.T) {
-	from, to := Window(time.Date(2026, 12, 12, 9, 12, 0, 0, time.UTC))
-	if from.Hour() != 8 || to.Hour() != 11 {
-		t.Fatalf("window %s to %s", from, to)
+func TestSpanAndNearest(t *testing.T) {
+	from, to := Span(time.Date(2026, 12, 5, 9, 12, 0, 0, time.UTC))
+	if !from.Equal(time.Date(2026, 12, 5, 8, 0, 0, 0, time.UTC)) || !to.Equal(time.Date(2026, 12, 12, 11, 0, 0, 0, time.UTC)) {
+		t.Fatalf("span %s to %s", from, to)
 	}
 	body, _ := json.Marshal(map[string]any{"prices": [][2]float64{
 		{float64(time.Date(2026, 12, 12, 8, 1, 0, 0, time.UTC).UnixMilli()), 1},
 		{float64(time.Date(2026, 12, 12, 9, 1, 0, 0, time.UTC).UnixMilli()), 2},
 		{float64(time.Date(2026, 12, 12, 10, 1, 0, 0, time.UTC).UnixMilli()), 3}}})
-	p, ok := Nearest(cg.Answer{Body: body, Hash: "h"}, time.Date(2026, 12, 12, 9, 12, 0, 0, time.UTC))
+	p, ok := Nearest(cg.Answer{Body: body, Hash: "h"}, SourceMarket, time.Date(2026, 12, 12, 9, 12, 0, 0, time.UTC))
 	if !ok || p.USD != 2 || p.JSONPath != "prices[1][1]" {
 		t.Fatalf("nearest: %+v %v", p, ok)
 	}
-	if _, ok := Nearest(cg.Answer{Body: body}, time.Date(2026, 12, 12, 11, 50, 0, 0, time.UTC)); ok {
+	if _, ok := Nearest(cg.Answer{Body: body}, SourceMarket, time.Date(2026, 12, 12, 11, 50, 0, 0, time.UTC)); ok {
 		t.Fatal("a price more than 45 minutes away was used")
+	}
+	// an on-chain candle opening at 09:00 closes at 10:00
+	oc, _ := json.Marshal(map[string]any{"data": map[string]any{"attributes": map[string]any{"ohlcv_list": [][]float64{
+		{float64(time.Date(2026, 12, 12, 9, 0, 0, 0, time.UTC).Unix()), 1, 1, 1, 4, 9}}}}})
+	p, ok = Nearest(cg.Answer{Body: oc}, SourceOnchain, time.Date(2026, 12, 12, 9, 50, 0, 0, time.UTC))
+	if !ok || p.USD != 4 || p.JSONPath != "data.attributes.ohlcv_list[0][4]" || p.At.Hour() != 10 {
+		t.Fatalf("on-chain: %+v %v", p, ok)
 	}
 }
 
 func TestGradePass(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
-	a := addNote(t, pool, mintA, "AAA", "aaa", notes.Ahead, "SOL", 1, 100, day5)                                   // +10% against +2%: ahead, right
+	a := addNote(t, pool, mintA, "AAA", "aaa", notes.Ahead, "SOL", 0.99, 100, day5)                                // +10% against +2%: ahead, right
 	b := addNote(t, pool, mintB, "BBB", "", notes.Behind, "SOL", 2, 100, day5.Add(18*time.Minute))                 // +1% against +2%: within, wrong
 	s := addNote(t, pool, notes.WSOL, "SOL", "solana", notes.Within, "BTC", 100, 100000, day5.Add(30*time.Minute)) // +2% against -3%: 5 points, within, right
 	c := addNote(t, pool, mintC, "CCC", "ccc", notes.Ahead, "SOL", 1, 100, day5.Add(40*time.Minute))               // no price: waits
@@ -164,29 +186,35 @@ func TestGradePass(t *testing.T) {
 	if res.Graded != 3 || res.Right != 2 || res.Waiting != 1 {
 		t.Fatalf("pass: %s", res)
 	}
-	// AAA, BBB, CCC, SOL's window (shared by the SOL benchmark and SOL's own note) and BTC's
-	if res.Calls != 5 {
+	// AAA, CCC, SOL's history (shared by the SOL benchmark and SOL's own note) and BTC's by coin id;
+	// BBB has no coin id, so BBB and SOL on-chain
+	if res.Calls != 6 {
 		t.Fatalf("calls %d: %v", res.Calls, fake.calls)
 	}
 	type row struct {
-		came  string
-		right bool
-		gap   float64
-		hash  string
-		path  string
+		came   string
+		right  bool
+		gap    float64
+		hash   string
+		path   string
+		source string
+		stated float64
+		then   float64
 	}
 	get := func(id int64) row {
 		var r row
-		if err := pool.QueryRow(ctx, `select came, is_right, gap_points::float8, token_response_hash, token_json_path from mandate.analyst_grade where note_id = $1`, id).
-			Scan(&r.came, &r.right, &r.gap, &r.hash, &r.path); err != nil {
+		if err := pool.QueryRow(ctx, `select came, is_right, gap_points::float8, token_response_hash, token_json_path, source, token_start_usd::float8,
+			token_then_usd::float8 from mandate.analyst_grade where note_id = $1`, id).
+			Scan(&r.came, &r.right, &r.gap, &r.hash, &r.path, &r.source, &r.stated, &r.then); err != nil {
 			t.Fatalf("note %d: %v", id, err)
 		}
 		return r
 	}
-	if r := get(a); r.came != notes.Ahead || !r.right || r.gap != 8 || r.hash == "" || r.path == "" {
+	// graded on the history at both ends (1.00 then), never on the 0.99 the note stated
+	if r := get(a); r.came != notes.Ahead || !r.right || r.gap != 8 || r.hash == "" || r.path == "" || r.source != SourceMarket || r.stated != 0.99 || r.then != 1 {
 		t.Fatalf("AAA: %+v", r)
 	}
-	if r := get(b); r.came != notes.Within || r.right || r.gap != -1 {
+	if r := get(b); r.came != notes.Within || r.right || r.gap != -1 || r.source != SourceOnchain || !strings.HasPrefix(r.path, "data.attributes") {
 		t.Fatalf("BBB: %+v", r)
 	}
 	if r := get(s); r.came != notes.Within || !r.right || r.gap != 5 {
@@ -252,7 +280,7 @@ func TestGradePass(t *testing.T) {
 		t.Fatalf("newest first: %+v", out.Notes[0])
 	}
 	for _, x := range out.Notes {
-		if x.Coin.Symbol == "AAA" && (x.Result == nil || x.Result.Words != "8.0 points ahead of SOL" || x.Fp.State != FPWaiting) {
+		if x.Coin.Symbol == "AAA" && (x.Result == nil || x.Result.Words != "8.0 points ahead of SOL" || x.Result.Token.StartUSD != 0.99 || !strings.Contains(x.Result.SourceWords, "hourly market prices") || x.Fp.State != FPWaiting) {
 			t.Fatalf("AAA row %+v %+v", x, x.Result)
 		}
 		if x.Coin.Symbol == "CCC" && x.Waiting == "" {

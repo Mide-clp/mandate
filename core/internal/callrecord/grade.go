@@ -3,18 +3,24 @@
 // each call once the note is a week old. Nothing from any other system is
 // read or shown.
 //
-// The grading pass: once a note is 7 days old, it reads the token's and its
-// benchmark's CoinGecko prices at 7 days after written_at (hourly prices
-// around that time, /coins/{id}/market_chart/range; the price nearest the
-// time, within 45 minutes), applies the note's own rule (internal/notes
-// Grade) and stores the result with both prices, their times and the
-// stored answers they came from (migration 0023, mandate.analyst_grade).
-// A stored result never changes; a second pass skips the note.
+// The grading pass: once a note is 7 days old, it reads one history of
+// hourly prices for the token and one for its benchmark, each covering the
+// note's writing to 7 days later, and takes from each the price nearest the
+// writing and the price nearest 7 days later (within 45 minutes). Both ends
+// come from the same history, never mixed: CoinGecko's hourly market
+// prices (/coins/{id}/market_chart/range) for a token with a CoinGecko id,
+// else the on-chain hourly candles of the token and of SOL
+// (/onchain/networks/solana/tokens/{mint}/ohlcv/hour). The note's own rule
+// is applied to those two pairs (internal/notes Grade) and the result is
+// stored with all four prices, their times and the stored answers and JSON
+// paths they came from (migrations 0023 and 0024). A stored result never
+// changes; a second pass skips the note. The price the note stated when it
+// was written stays in the note and is shown as it was.
 //
-// Cost: one CoinGecko call per note for its token; the benchmark's answer
-// for a time window is shared by every note due in the same hour (a batch
-// of 20 notes written within the hour costs about 22 calls). Calls go
-// through the notes' own CoinGecko allowance.
+// Cost: one CoinGecko call per note for its token; the benchmark's history
+// for a span is shared by every note written in the same hour (a batch of
+// 20 notes written within the hour costs about 22 calls). Calls go through
+// the notes' own CoinGecko allowance.
 //
 // New for Mandate (no harness source, no harness data).
 package callrecord
@@ -41,15 +47,30 @@ import (
 // Timing of the pass.
 const (
 	Horizon = notes.HorizonDays * 24 * time.Hour
-	// Tolerance is how far from the 7-day time a price may be.
+	// Tolerance is how far from the writing, or from 7 days later, a price
+	// may be.
 	Tolerance = 45 * time.Minute
-	// Settle is how long after a price window closes it is asked for, so
+	// Settle is how long after a history's last hour it is asked for, so
 	// CoinGecko has the hour's price.
 	Settle = 10 * time.Minute
 	// RetryEvery is the wait before a note that could not be graded is
 	// tried again.
 	RetryEvery = 3 * time.Hour
 )
+
+// Sources of the four prices of one grade.
+const (
+	SourceMarket  = "coingecko_market" // CoinGecko's hourly market prices, by coin id
+	SourceOnchain = "onchain_ohlcv"    // on-chain hourly candles, by Solana mint
+)
+
+// SourceWords says, for the page, which history both ends came from.
+func SourceWords(source string) string {
+	if source == SourceOnchain {
+		return "Both prices are the closing prices of on-chain hourly trading on CoinGecko, the hour nearest the note's writing and the hour nearest 7 days later."
+	}
+	return "Both prices are CoinGecko's hourly market prices, the hour nearest the note's writing and the hour nearest 7 days later."
+}
 
 // Getter is the CoinGecko call the pass makes (*cg.Client).
 type Getter interface {
@@ -106,37 +127,54 @@ type due struct {
 	Call      notes.CanonicalCall
 }
 
-// Window is the hour-aligned span of hourly prices read for a time: from
-// the hour before the time's hour to two hours after it.
-func Window(t time.Time) (from, to time.Time) {
-	h := t.UTC().Truncate(time.Hour)
-	return h.Add(-time.Hour), h.Add(2 * time.Hour)
+// Span is the hour-aligned history read for a note: from the hour before
+// its writing hour to two hours after the hour 7 days later. Notes written
+// in the same hour share it.
+func Span(written time.Time) (from, to time.Time) {
+	from = written.UTC().Truncate(time.Hour).Add(-time.Hour)
+	return from, from.Add(Horizon + 3*time.Hour)
 }
 
-// coinPath is the market_chart/range call for a coin: SOL and BTC by their
-// coin ids, a token by its CoinGecko id when the note has one, else by its
-// Solana mint.
-func coinPath(coinID, mint string) (endpoint, path string) {
-	switch {
-	case mint == notes.WSOL || coinID == "solana":
-		return cg.EPCoinRange, "/api/v3/coins/solana/market_chart/range"
-	case coinID != "":
-		return cg.EPCoinRange, "/api/v3/coins/" + url.PathEscape(coinID) + "/market_chart/range"
+// call is one history to ask for.
+type call struct {
+	Endpoint, Path string
+	Query          url.Values
+	Source         string
+}
+
+func (c call) url() string {
+	return clients.SafeURL(clients.CoinGeckoProRoot + c.Path + "?" + c.Query.Encode())
+}
+
+// marketCall is CoinGecko's hourly market prices of a coin id over a span.
+func marketCall(coinID string, from, to time.Time) call {
+	return call{Endpoint: cg.EPCoinRange, Path: "/api/v3/coins/" + url.PathEscape(coinID) + "/market_chart/range", Source: SourceMarket,
+		Query: url.Values{"vs_currency": {"usd"}, "from": {strconv.FormatInt(from.Unix(), 10)}, "to": {strconv.FormatInt(to.Unix(), 10)}, "interval": {"hourly"}}}
+}
+
+// onchainCall is a token's on-chain hourly candles over a span, by mint.
+func onchainCall(mint string, from, to time.Time) call {
+	n := int(to.Sub(from)/time.Hour) + 1
+	return call{Endpoint: cg.EPTokenOHLCV, Path: "/api/v3/onchain/networks/solana/tokens/" + url.PathEscape(mint) + "/ohlcv/hour", Source: SourceOnchain,
+		Query: url.Values{"aggregate": {"1"}, "before_timestamp": {strconv.FormatInt(to.Unix(), 10)}, "limit": {strconv.Itoa(n)}, "currency": {"usd"}}}
+}
+
+// calls are the token's and the benchmark's histories for a note, from one
+// source: market prices by coin id when the token has one (SOL's own note
+// against BTC included), else on-chain candles for the token and SOL.
+func calls(d due, bench string, from, to time.Time) (tok, ben call) {
+	coinID := d.CoinID
+	if d.Mint == notes.WSOL {
+		coinID = "solana"
 	}
-	return cg.EPContractRange, "/api/v3/coins/solana/contract/" + url.PathEscape(mint) + "/market_chart/range"
-}
-
-// benchID is the CoinGecko id of a call's benchmark.
-func benchID(bench string) string {
-	if bench == notes.SOLBenchmark {
-		return "bitcoin"
+	if coinID != "" {
+		benchID := "solana"
+		if bench == notes.SOLBenchmark {
+			benchID = "bitcoin"
+		}
+		return marketCall(coinID, from, to), marketCall(benchID, from, to)
 	}
-	return "solana"
-}
-
-func rangeQuery(from, to time.Time) url.Values {
-	return url.Values{"vs_currency": {"usd"}, "from": {strconv.FormatInt(from.Unix(), 10)},
-		"to": {strconv.FormatInt(to.Unix(), 10)}, "interval": {"hourly"}}
+	return onchainCall(d.Mint, from, to), onchainCall(notes.WSOL, from, to)
 }
 
 // Price is one price picked from a stored answer.
@@ -147,34 +185,67 @@ type Price struct {
 	JSONPath string
 }
 
-// Nearest picks the price nearest t in a market_chart answer, within
-// Tolerance (the earlier one on a tie).
-func Nearest(a cg.Answer, t time.Time) (Price, bool) {
+type point struct {
+	at   time.Time
+	usd  float64
+	path string
+}
+
+// points are an answer's hourly prices. A market_chart answer gives
+// [ms, price] pairs; an on-chain candle [s, open, high, low, close,
+// volume] is taken at its close, an hour after it opens.
+func points(a cg.Answer, source string) []point {
+	var out []point
+	if source == SourceOnchain {
+		var body struct {
+			Data struct {
+				Attributes struct {
+					List [][]float64 `json:"ohlcv_list"`
+				} `json:"attributes"`
+			} `json:"data"`
+		}
+		if json.Unmarshal(a.Body, &body) != nil {
+			return nil
+		}
+		for i, r := range body.Data.Attributes.List {
+			if len(r) >= 5 && r[4] > 0 {
+				out = append(out, point{time.Unix(int64(r[0]), 0).UTC().Add(time.Hour), r[4], fmt.Sprintf("data.attributes.ohlcv_list[%d][4]", i)})
+			}
+		}
+		return out
+	}
 	var body struct {
 		Prices [][2]float64 `json:"prices"`
 	}
 	if json.Unmarshal(a.Body, &body) != nil {
-		return Price{}, false
+		return nil
 	}
-	best, bestD := -1, time.Duration(math.MaxInt64)
 	for i, p := range body.Prices {
-		if p[1] <= 0 {
-			continue
+		if p[1] > 0 {
+			out = append(out, point{time.UnixMilli(int64(p[0])).UTC(), p[1], fmt.Sprintf("prices[%d][1]", i)})
 		}
-		at := time.UnixMilli(int64(p[0])).UTC()
-		d := at.Sub(t)
+	}
+	return out
+}
+
+// Nearest picks the price nearest t in an answer from source, within
+// Tolerance (the earlier one on a tie).
+func Nearest(a cg.Answer, source string, t time.Time) (Price, bool) {
+	best, bestD := -1, time.Duration(math.MaxInt64)
+	ps := points(a, source)
+	for i, p := range ps {
+		d := p.at.Sub(t)
 		if d < 0 {
 			d = -d
 		}
-		if d < bestD {
+		if d < bestD || (d == bestD && p.at.Before(ps[best].at)) {
 			best, bestD = i, d
 		}
 	}
 	if best < 0 || bestD > Tolerance {
 		return Price{}, false
 	}
-	p := body.Prices[best]
-	return Price{USD: p[1], At: time.UnixMilli(int64(p[0])).UTC(), Hash: a.Hash, JSONPath: fmt.Sprintf("prices[%d][1]", best)}, true
+	return Price{USD: ps[best].usd, At: ps[best].at, Hash: a.Hash, JSONPath: ps[best].path}, true
 }
 
 // Pass grades every note that is due, at most Max.
@@ -195,12 +266,11 @@ func (g *Grader) Pass(ctx context.Context) (Result, error) {
 	}
 	cache := map[string]cg.Answer{}
 	for _, d := range ds {
-		target := d.WrittenAt.Add(Horizon)
-		from, to := Window(target)
+		from, to := Span(d.WrittenAt)
 		if now.Before(to.Add(Settle)) {
-			continue // the window's last hour is not in yet
+			continue // the history's last hour is not in yet
 		}
-		ok, why, err := g.one(ctx, d, target, from, to, cache, &res)
+		ok, why, err := g.one(ctx, d, from, to, cache, &res)
 		if err != nil {
 			return res, err
 		}
@@ -229,43 +299,41 @@ func orSym(d due) string {
 }
 
 // one grades one note; false with why when it cannot be graded yet.
-func (g *Grader) one(ctx context.Context, d due, target, from, to time.Time, cache map[string]cg.Answer, res *Result) (bool, string, error) {
+func (g *Grader) one(ctx context.Context, d due, from, to time.Time, cache map[string]cg.Answer, res *Result) (bool, string, error) {
 	c := d.Call
-	if c.TokenPriceUSD == nil || c.BenchPriceUSD == nil || *c.TokenPriceUSD <= 0 || *c.BenchPriceUSD <= 0 {
-		return false, "the note has no starting price", nil
+	if c.Said == "" {
+		return false, "the note has no call", nil
 	}
 	bench := c.Benchmark
 	if bench == "" {
 		bench = notes.Benchmark
 	}
-	q := rangeQuery(from, to)
-	tep, tpath := coinPath(d.CoinID, d.Mint)
-	bep, bpath := coinPath(benchID(bench), "")
-	tp, why, err := g.price(ctx, tep, tpath, q, target, "the token", cache, res)
-	if err != nil {
-		return false, "", err
+	start, end := d.WrittenAt, d.WrittenAt.Add(Horizon)
+	tc, bc := calls(d, bench, from, to)
+	tp, why, err := g.prices(ctx, tc, start, end, "the token", cache, res)
+	if err != nil || why != "" {
+		return false, why, err
 	}
-	if why != "" {
-		return false, why, nil
+	bp, why, err := g.prices(ctx, bc, start, end, bench, cache, res)
+	if err != nil || why != "" {
+		return false, why, err
 	}
-	bp, why, err := g.price(ctx, bep, bpath, q, target, bench, cache, res)
-	if err != nil {
-		return false, "", err
-	}
-	if why != "" {
-		return false, why, nil
-	}
-	came, gap, right, ok := notes.Grade(c, tp.USD, bp.USD)
+	// the rule, on the two pairs from the one history
+	hc := c
+	hc.TokenPriceUSD, hc.BenchPriceUSD = &tp[0].USD, &bp[0].USD
+	came, gap, right, ok := notes.Grade(hc, tp[1].USD, bp[1].USD)
 	if !ok {
 		return false, "the prices could not be compared", nil
 	}
 	tag, err := g.Pool.Exec(ctx, `insert into mandate.analyst_grade (note_id, horizon_days, target_at, benchmark, said, came, is_right, gap_points,
 			token_start_usd, bench_start_usd, token_usd, token_at, token_response_hash, token_json_path,
-			bench_usd, bench_at, bench_response_hash, bench_json_path, graded_at)
-		values ($1, 7, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+			bench_usd, bench_at, bench_response_hash, bench_json_path, graded_at, source,
+			token_then_usd, token_then_at, token_then_json_path, bench_then_usd, bench_then_at, bench_then_json_path)
+		values ($1, 7, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
 		on conflict (note_id) do nothing`,
-		d.ID, target, bench, c.Said, came, right, gap, *c.TokenPriceUSD, *c.BenchPriceUSD,
-		tp.USD, tp.At, tp.Hash, tp.JSONPath, bp.USD, bp.At, bp.Hash, bp.JSONPath, g.now())
+		d.ID, end, bench, c.Said, came, right, gap, val(c.TokenPriceUSD), val(c.BenchPriceUSD),
+		tp[1].USD, tp[1].At, tp[1].Hash, tp[1].JSONPath, bp[1].USD, bp[1].At, bp[1].Hash, bp[1].JSONPath, g.now(), tc.Source,
+		tp[0].USD, tp[0].At, tp[0].JSONPath, bp[0].USD, bp[0].At, bp[0].JSONPath)
 	if err != nil {
 		return false, "", err
 	}
@@ -281,13 +349,29 @@ func (g *Grader) one(ctx context.Context, d due, target, from, to time.Time, cac
 	return true, "", nil
 }
 
-// price is the price nearest target in the answer for the call: a stored
-// answer when there is one (a window that has closed never changes), asked
-// again when the stored one has no price near the time. why says why
-// there is none; err is a database error.
-func (g *Grader) price(ctx context.Context, endpoint, path string, q url.Values, target time.Time, what string,
-	cache map[string]cg.Answer, res *Result) (Price, string, error) {
-	u := clients.SafeURL(clients.CoinGeckoProRoot + path + "?" + q.Encode())
+// val is the note's stated price, or 0 when it gave none (shown as not
+// stated; the grade does not use it).
+func val(p *float64) float64 {
+	if p == nil {
+		return 0
+	}
+	return *p
+}
+
+// prices are the prices nearest start and end in the history for c: a
+// stored answer when there is one (a span that has closed never changes),
+// asked again when the stored one lacks either price and is older than
+// RetryEvery. why says why there are none; err is a database error.
+func (g *Grader) prices(ctx context.Context, c call, start, end time.Time, what string, cache map[string]cg.Answer, res *Result) ([2]Price, string, error) {
+	var out [2]Price
+	pick := func(a cg.Answer) bool {
+		var ok1, ok2 bool
+		out[0], ok1 = Nearest(a, c.Source, start)
+		out[1], ok2 = Nearest(a, c.Source, end)
+		return ok1 && ok2
+	}
+	none := "CoinGecko has no price for " + what + " within 45 minutes of the writing or of 7 days later"
+	u := c.url()
 	a, ok := cache[u]
 	if !ok {
 		a = cg.Answer{URL: u}
@@ -298,32 +382,31 @@ func (g *Grader) price(ctx context.Context, endpoint, path string, q url.Values,
 		case err == nil:
 			ok = true
 		case !errors.Is(err, pgx.ErrNoRows):
-			return Price{}, "", err
+			return out, "", err
 		}
 	}
 	if ok {
-		if p, found := Nearest(a, target); found {
+		if pick(a) {
 			cache[u] = a
-			return p, "", nil
+			return out, "", nil
 		}
 		if a.FetchedAt.After(g.now().Add(-RetryEvery)) {
-			return Price{}, "CoinGecko has no price for " + what + " within 45 minutes of the time", nil
+			return out, none, nil
 		}
 	}
 	res.Calls++
-	a, err := g.CG.Get(ctx, endpoint, path, q)
+	a, err := g.CG.Get(ctx, c.Endpoint, c.Path, c.Query)
 	if err != nil {
-		return Price{}, clients.RedactText(err.Error()), nil
+		return out, clients.RedactText(err.Error()), nil
 	}
 	if a.Status != 200 {
-		return Price{}, fmt.Sprintf("CoinGecko answered %d", a.Status), nil
+		return out, fmt.Sprintf("CoinGecko answered %d", a.Status), nil
 	}
 	cache[u] = a
-	p, found := Nearest(a, target)
-	if !found {
-		return Price{}, "CoinGecko has no price for " + what + " within 45 minutes of the time", nil
+	if !pick(a) {
+		return out, none, nil
 	}
-	return p, "", nil
+	return out, "", nil
 }
 
 // due lists ready notes 7 days old with no result, not tried in the last

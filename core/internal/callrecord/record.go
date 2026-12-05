@@ -64,26 +64,36 @@ type CondSummary struct {
 	LastBroke *time.Time `json:"last_broke_at"`
 }
 
-// PriceOut is one price behind a result, with the stored answer it came
-// from.
+// PriceOut is one coin's two prices behind a result, from one stored
+// answer (ResponseHash): ThenUSD nearest the note's writing and USD
+// nearest 7 days later, each with its JSON path. StartUSD is the price the
+// note itself stated when it was written (0: none); the result does not
+// use it.
 type PriceOut struct {
-	USD          float64   `json:"usd"`
-	At           time.Time `json:"at"`
-	StartUSD     float64   `json:"start_usd"`
-	ResponseHash string    `json:"response_hash"`
-	JSONPath     string    `json:"json_path"`
+	USD          float64    `json:"usd"`
+	At           time.Time  `json:"at"`
+	JSONPath     string     `json:"json_path"`
+	ThenUSD      *float64   `json:"then_usd"`
+	ThenAt       *time.Time `json:"then_at"`
+	ThenJSONPath *string    `json:"then_json_path"`
+	StartUSD     float64    `json:"start_usd"`
+	ResponseHash string     `json:"response_hash"`
 }
 
 // Result7 is a call's 7-day result.
 type Result7 struct {
-	Right     bool      `json:"right"`
-	Came      string    `json:"came"` // ahead, behind or within
-	GapPoints float64   `json:"gap_points"`
-	Words     string    `json:"words"` // "6.2 points ahead of SOL"
-	TargetAt  time.Time `json:"target_at"`
-	GradedAt  time.Time `json:"graded_at"`
-	Token     PriceOut  `json:"token"`
-	Bench     PriceOut  `json:"benchmark"`
+	Right     bool    `json:"right"`
+	Came      string  `json:"came"` // ahead, behind or within
+	GapPoints float64 `json:"gap_points"`
+	Words     string  `json:"words"` // "6.2 points ahead of SOL"
+	// Source is the one history both ends came from (coingecko_market or
+	// onchain_ohlcv); SourceWords says it for the page.
+	Source      string    `json:"source"`
+	SourceWords string    `json:"source_words"`
+	TargetAt    time.Time `json:"target_at"`
+	GradedAt    time.Time `json:"graded_at"`
+	Token       PriceOut  `json:"token"`
+	Bench       PriceOut  `json:"benchmark"`
 }
 
 // FP is where a note's fingerprint is. It is never dated before it landed.
@@ -408,7 +418,8 @@ func (r *Record) results(ctx context.Context, rows []*Row, now time.Time) error 
 		by[x.ID] = x
 	}
 	q, err := r.Pool.Query(ctx, `select note_id, target_at, benchmark, came, is_right, gap_points::float8, token_start_usd::float8, bench_start_usd::float8,
-		token_usd::float8, token_at, token_response_hash, token_json_path, bench_usd::float8, bench_at, bench_response_hash, bench_json_path, graded_at
+		token_usd::float8, token_at, token_response_hash, token_json_path, bench_usd::float8, bench_at, bench_response_hash, bench_json_path, graded_at,
+		coalesce(source, ''), token_then_usd::float8, token_then_at, token_then_json_path, bench_then_usd::float8, bench_then_at, bench_then_json_path
 		from mandate.analyst_grade`)
 	if err != nil {
 		return err
@@ -420,7 +431,8 @@ func (r *Record) results(ctx context.Context, rows []*Row, now time.Time) error 
 		g := &Result7{}
 		if err := q.Scan(&id, &g.TargetAt, &bench, &g.Came, &g.Right, &g.GapPoints, &g.Token.StartUSD, &g.Bench.StartUSD,
 			&g.Token.USD, &g.Token.At, &g.Token.ResponseHash, &g.Token.JSONPath, &g.Bench.USD, &g.Bench.At, &g.Bench.ResponseHash,
-			&g.Bench.JSONPath, &g.GradedAt); err != nil {
+			&g.Bench.JSONPath, &g.GradedAt, &g.Source, &g.Token.ThenUSD, &g.Token.ThenAt, &g.Token.ThenJSONPath,
+			&g.Bench.ThenUSD, &g.Bench.ThenAt, &g.Bench.ThenJSONPath); err != nil {
 			return err
 		}
 		x := by[id]
@@ -430,6 +442,9 @@ func (r *Record) results(ctx context.Context, rows []*Row, now time.Time) error 
 		g.TargetAt, g.Token.At, g.Bench.At, g.GradedAt = g.TargetAt.UTC(), g.Token.At.UTC(), g.Bench.At.UTC(), g.GradedAt.UTC()
 		g.GapPoints = math.Round(g.GapPoints*100) / 100
 		g.Words = GapWords(g.GapPoints, bench)
+		if g.Source != "" {
+			g.SourceWords = SourceWords(g.Source)
+		}
 		x.Result = g
 	}
 	if err := q.Err(); err != nil {
