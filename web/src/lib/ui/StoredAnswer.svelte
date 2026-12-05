@@ -21,7 +21,7 @@
     <dl class="kv">
       <dt>From</dt><dd>{sourceName[res.source] ?? res.source}</dd>
       <dt>{res.source === 'solana_rpc' ? 'Looked up at' : 'Asked'}</dt><dd class="addr">{res.endpoint}</dd>
-      <dt>Fetched</dt><dd>{day(res.fetched_at)} {hms(res.fetched_at)}</dd>
+      <dt>Answered</dt><dd>{day(res.fetched_at)} {hms(res.fetched_at)}</dd>
       {#if path}<dt>Where in the answer</dt><dd class="addr">{path}</dd>{/if}
       <dt>Fingerprint</dt><dd class="addr">sha256 {res.hash.slice(0, 4)}…{res.hash.slice(-4)}</dd>
     </dl>

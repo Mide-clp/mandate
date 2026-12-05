@@ -76,7 +76,7 @@ export const glossary: { term: string; def: string }[] = [
  },
  {
   "term": "Safety checks",
-  "def": "Four checks Mandate runs just before proposing a fix: the problem is still there, prices agree, it is within your limits, and it does exactly what it says."
+  "def": "Four checks Mandate runs just before proposing a fix. The problem is still there, prices agree, it is within your limits, and it does exactly what it says."
  },
  {
   "term": "Track record",
@@ -705,7 +705,7 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "term": "The agent"
   },
   "Doubter": {
-   "say": "The part of the agent whose job is to argue against acting.",
+   "say": "The part of the agent that argues against acting.",
    "term": "The agent"
   },
   "Note writer": {
@@ -1170,7 +1170,7 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "say": "Hours not yet used today."
   },
   "Loop": {
-   "say": "One of the jobs that runs on a schedule."
+   "say": "One of the tasks Mandate runs on a schedule."
   },
   "Runs": {
    "say": "How often it ran in this range."
@@ -1182,7 +1182,7 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "say": "Whether it is on time, idle, late or paused."
   },
   "Hourly checks": {
-   "say": "The job that checks every team's rules each hour."
+   "say": "The task that checks every team's rules each hour."
   },
   "Next run": {
    "say": "When it runs next."

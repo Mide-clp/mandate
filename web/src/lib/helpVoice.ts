@@ -170,7 +170,7 @@ export const HELP_REPLACED: Record<string, string> = {
   'Your limit*': 'The number your team set. If the rule stays past it for 3 checks in a row, it is broken.',
   'Limit *': 'The number your team set. If the rule stays past it for 3 checks in a row, it is broken.',
   'mandate:Limit (no less than)': 'The lowest this number may go.',
-  'record:How a result is judged': 'A week and a month after a fix, Mandate compares where the rule was with where it would be if nobody had acted, using the same prices.',
+  'record:How a result is judged': 'A week and a month after a fix, Mandate compares where the rule was with where it would be if nobody had acted. It uses the same prices.',
   // "today" is off the term list (and wrong on sample data): the spend and the timeline say since 00:00 UTC
   'mandate:What Mandate did': 'What Mandate and the agent have done since 00:00 UTC. The newest is first.',
   'controls:Spent since 00:00 UTC': 'The agent pays AI fees when it looks into a problem. This is not money from your treasury.',
@@ -260,7 +260,7 @@ export const GLOSSARY_REPLACED: Record<string, { term: string; def: string } | n
 /** Glossary entries the copy file does not have yet (HANDOFF 5 Dec: the personal analyst's words). */
 export const GLOSSARY_ADDED: { term: string; def: string }[] = [
   { term: 'Note', def: 'What Mandate writes about one coin: its call, the case for and against, and the conditions that would prove it wrong.' },
-  { term: 'Call', def: 'Where Mandate says a coin will end the next 7 days against SOL: more than 5 points ahead, more than 5 points behind, or within 5 points.' },
+  { term: 'Call', def: 'Where Mandate says a coin will end the next 7 days against SOL. It is more than 5 points ahead, more than 5 points behind, or within 5 points.' },
   { term: 'Condition', def: 'A warning sign written into a note, with a limit. Mandate checks it once a day. If it goes past its limit, it is broken.' },
   { term: 'Fingerprint', def: 'A short code made from a note and saved on Solana. If one letter of the note changed, the code would not match, so nobody can change it later.' },
   { term: 'Record', def: 'Every note Mandate has written since 5 December 2026, and whether each call was right 7 days later. Nothing on it is older than that.' },

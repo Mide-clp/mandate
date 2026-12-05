@@ -7,6 +7,7 @@ export const glyphs = {
   pause: 'M5 3.5v9M11 3.5v9',
   play: 'M5 3.5l7 4.5-7 4.5z',
   stop: 'M4 4h8v8H4z',
+  // copy-lint-ignore: an SVG path, not words
   eye: 'M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8zM8 6.2a1.8 1.8 0 100 3.6 1.8 1.8 0 000-3.6z',
   pen: 'M2.5 13.5l1-3.5 7-7 2.5 2.5-7 7zM9 4.5L11.5 7',
   key: 'M10.5 2.5a3 3 0 100 6 3 3 0 000-6zM8.4 7.6L2.5 13.5M4.5 11.5l1.5 1.5M6.5 9.5L8 11',
