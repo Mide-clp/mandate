@@ -140,14 +140,12 @@
     {:else if !jobs}<p class="wait">Reading the queue…</p>
     {:else if !jobs.length}<p class="lede">Nothing is running or waiting.</p>
     {:else}
-      <table class="tbl stack">
-        <thead><tr><th>Job</th><th>Coin</th><th>Asked</th><th>Where it is</th></tr></thead>
-        <tbody>
-          {#each jobs as j, i (i)}
-            <tr><td><b>{j.job}</b></td><td>{j.coin}</td><td>{noYear(j.asked_at)}</td><td>{j.state_words}{#if j.retry}<small>Mandate tries again by itself.</small>{/if}</td></tr>
-          {/each}
-        </tbody>
-      </table>
+      <div class="jobs" role="table" aria-label="Jobs">
+        <div class="jh" role="row"><span role="columnheader">Job</span><span role="columnheader">Coin</span><span role="columnheader">Asked</span><span role="columnheader">Where it is</span></div>
+        {#each jobs as j, i (i)}
+          <div role="row"><span class="jn"><b role="cell">{j.job}</b><span class="jc" role="cell"><span class="dot" aria-hidden="true">{' · '}</span>{j.coin}</span></span><span class="ja" role="cell">{noYear(j.asked_at)}</span><span class="jw" role="cell">{j.state_words}{#if j.retry}<small>Mandate tries again by itself.</small>{/if}</span></div>
+        {/each}
+      </div>
     {/if}
   </section>
 {:else if admin && tab === 'costs'}
@@ -212,12 +210,25 @@
   .rl .in { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 10px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--sheet); }
   .rl .in input { width: 88px; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; text-align: right; }
   .rl .err { padding: 0; }
-  .tbl small { display: block; color: var(--ink-3); font-size: 13px; }
+  .jobs > div { display: grid; grid-template-columns: 160px 200px 200px minmax(0, 1fr); gap: 4px 16px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+  .jobs .jh { font: 500 12.5px var(--sans); color: var(--ink-3); padding: 10px 0 8px; border-bottom-color: var(--rule-2); }
+  .jobs b { font-weight: 600; }
+  .jobs .jn { display: contents; }
+  .jobs .dot { display: none; }
+  .jobs small { display: block; color: var(--ink-3); font-size: 13px; }
   .sw3 .btn { width: 104px; justify-content: center; }
   .cost > li { grid-template-columns: 220px 1fr 150px; align-items: center; }
   .cost b { font-weight: 600; }
   .cost .bar { height: 8px; background: var(--sunk); border-radius: 4px; }
   .cost .bar i { display: block; height: 100%; background: var(--ink); border-radius: 4px; }
   .cost .n { text-align: right; }
+  @media (max-width: 860px) {
+    .jobs .jh { display: none; }
+    .jobs > div { grid-template-columns: 1fr; }
+    .jobs .jn { display: block; }
+    .jobs .dot { display: inline; }
+    .jobs .jw { order: 2; }
+    .jobs .ja { order: 3; color: var(--ink-3); font-size: 14px; }
+  }
   @media (max-width: 860px) { .sw3 > li, .cost > li { grid-template-columns: 1fr; gap: 6px; } .cost .n { text-align: left; } .sw3 .btn { width: max-content; } .rl .v { text-align: left; } .rl .ed { grid-column: 1; justify-content: flex-start; flex-wrap: wrap; } }
 </style>
