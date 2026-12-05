@@ -160,7 +160,7 @@ func (s *Service) History(ctx context.Context) ([]Day, error) {
 				continue
 			}
 			d.Changes = append(d.Changes, Change{Coin: sym, CoinID: mint, State: e.State, Head: e.Head + ".", Text: e.Text, Condition: e.Condition,
-				Href: fmt.Sprintf("/coin/%s/conditions/%d", mint, e.Condition), At: e.At})
+				Href: fmt.Sprintf("/coin/%s?k=%d", mint, e.Condition), At: e.At})
 		}
 	}
 	out := make([]Day, 0, len(days))

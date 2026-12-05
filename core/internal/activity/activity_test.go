@@ -148,7 +148,7 @@ func TestSteps(t *testing.T) {
 	if !strings.Contains(jup.Quiet, "Checked on 12 December") || !strings.Contains(byID["note-3"].Quiet, "Fingerprint not on Solana yet") {
 		t.Fatalf("note quiet: %q / %q", jup.Quiet, byID["note-3"].Quiet)
 	}
-	if d := byID["daily-2026-12-06"]; d.Rest != " 1 broke (JUP)." || d.Tone != "broken" || d.Link == nil || d.Link.Href != "/coin/"+mintA+"/conditions/1" {
+	if d := byID["daily-2026-12-06"]; d.Rest != " 1 broke (JUP)." || d.Tone != "broken" || d.Link == nil || d.Link.Href != "/coin/"+mintA+"?k=1" {
 		t.Fatalf("daily 6 Dec: %+v", d)
 	}
 	if d := byID["daily-2026-12-07"]; d.Rest != " 1 could not be checked (JUP)." {

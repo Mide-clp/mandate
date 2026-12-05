@@ -503,7 +503,7 @@ func changedOf(sym, mint string, evs []Event, last *time.Time, now time.Time) []
 			continue
 		}
 		out = append(out, Change{Coin: sym, CoinID: mint, State: e.State, Head: e.Head + ".", Text: e.Text, Condition: e.Condition,
-			Href: fmt.Sprintf("/coin/%s/conditions/%d", mint, e.Condition), At: e.At})
+			Href: fmt.Sprintf("/coin/%s?k=%d", mint, e.Condition), At: e.At})
 	}
 	sortChanges(out)
 	return out
