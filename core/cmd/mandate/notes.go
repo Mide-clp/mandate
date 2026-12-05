@@ -39,6 +39,7 @@ import (
 //	MANDATE_NOTES_DAILY_USD      the notes' daily AI limit in dollars (5.00, at most 10)
 //	MANDATE_NOTES_PER_DAY        notes started a day at most (40)
 //	MANDATE_NOTES_CG_PER_DAY     CoinGecko calls the notes may make a day (278)
+//	MANDATE_NOTES_WALLETS_PER_DAY  signed-in owners' wallets passed a day at most (10; 0 passes none)
 //	MANDATE_DEMO_WALLET_FILE     the wallet whose holdings get notes in batch 1 (several: separated by spaces)
 //	MANDATE_BATCH_HOUR           the UTC hour each day's batch of the watch set starts (9)
 //	MANDATE_BATCH_START          the first batch day, which is also the day the watch set is frozen (2026-12-05)
@@ -46,7 +47,11 @@ import (
 // Notes are started only by the watch set's batches (internal/watchset):
 // day 1 is ranks 1 to 20 and the demo wallet's holdings, day 2 ranks 21 to
 // 40, day 3 ranks 41 to 60, each at MANDATE_BATCH_HOUR, never twice. By
-// hand: mandate notes batch --day N.
+// hand: mandate notes batch --day N. And by the owner_notes loop, every
+// 15 minutes (notes.OwnerEvery): a note on each judged holding of a wallet
+// whose owner opened its Holdings signed in with it in the last 7 days,
+// each wallet once a day, at most MANDATE_NOTES_WALLETS_PER_DAY wallets a
+// day (internal/notes owners.go).
 //	MANDATE_FINGERPRINT          off (default) or on: send each note's memo to Solana
 //	MANDATE_FINGERPRINT_CLUSTER  the cluster memos may go to (mainnet-beta)
 
@@ -73,7 +78,7 @@ func notesService(st *store.Store, pool *pgxpool.Pool, dir string) (*notes.Servi
 	chain := &chainread.Live{URLFn: func() string { return keys.Value(keys.SolanaRPC) }}
 	measures, reader := notesMeasures(cgc)
 	svc := &notes.Service{DB: notes.DB{Pool: pool}, Chain: chain, Market: cgc, Measures: measures, Stables: check.DefaultStables,
-		DailyUSD: daily, PerDay: envInt("NOTES_PER_DAY", 40),
+		DailyUSD: daily, PerDay: envInt("NOTES_PER_DAY", 40), OwnersPerDay: ownersPerDay(),
 		Wallets: func() []string { return strings.Fields(strings.ReplaceAll(keys.Value(keys.DemoWallet), ",", " ")) },
 		Ready: func() (bool, string) {
 			switch {
@@ -93,6 +98,15 @@ func notesService(st *store.Store, pool *pgxpool.Pool, dir string) (*notes.Servi
 		svc.Reader = reader
 	}
 	return svc, cgc
+}
+
+// ownersPerDay is MANDATE_NOTES_WALLETS_PER_DAY: how many signed-in owners'
+// wallets are passed a day (notes.DefaultOwnersPerDay; 0 passes none).
+func ownersPerDay() int {
+	if n, err := strconv.Atoi(env("NOTES_WALLETS_PER_DAY", "")); err == nil && n >= 0 {
+		return n
+	}
+	return notes.DefaultOwnersPerDay
 }
 
 // batchStart and batchHour are the batches' first day and UTC hour.
@@ -189,6 +203,28 @@ func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service, b *
 			case <-ctx.Done():
 				return
 			case <-time.After(wait):
+			}
+		}
+	})
+	// signed-in owners' wallets (notes.PassOwners): every OwnerEvery, within
+	// its caps. Over a snapshot, or with no keys, canQueue says no and the
+	// pass records why, so Holdings tells the owner.
+	loops.Go(ctx, "owner_notes", func(ctx context.Context) {
+		for {
+			_ = loops.Run(ctx, pool, "owner_notes", time.Now, func() error {
+				octx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+				defer cancel()
+				if n, err := svc.PassOwners(octx); err != nil {
+					log.Printf("notes: signed-in wallets: %s", clients.RedactText(err.Error()))
+				} else if n > 0 {
+					log.Printf("notes: signed-in wallets: %d notes started", n)
+				}
+				return nil
+			})
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(notes.OwnerEvery):
 			}
 		}
 	})

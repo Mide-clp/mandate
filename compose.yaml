@@ -88,6 +88,7 @@ services:
       # off: the analyst and collector services run the notes and the daily
       # collection, so core does not run them a second time.
       MANDATE_CORE_NOTES: ${MANDATE_CORE_NOTES:-on}
+      MANDATE_NOTES_WALLETS_PER_DAY: ${MANDATE_NOTES_WALLETS_PER_DAY:-10}
       MANDATE_CORE_COLLECT: ${MANDATE_CORE_COLLECT:-on}
       MANDATE_COINGECKO_API_KEY: ${MANDATE_COINGECKO_API_KEY:-}
       MANDATE_SOLANA_RPC_URL: ${MANDATE_SOLANA_RPC_URL:-}
@@ -191,6 +192,7 @@ services:
       MANDATE_NOTES_DAILY_USD: ${MANDATE_NOTES_DAILY_USD:-5}
       MANDATE_NOTES_PER_DAY: ${MANDATE_NOTES_PER_DAY:-40}
       MANDATE_NOTES_CG_PER_DAY: ${MANDATE_NOTES_CG_PER_DAY:-278}
+      MANDATE_NOTES_WALLETS_PER_DAY: ${MANDATE_NOTES_WALLETS_PER_DAY:-10}
       DATA_DIR: /data
     volumes:
       - ${DATA_DIR:-./data}/app:/data

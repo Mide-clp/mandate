@@ -11,8 +11,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/mide-clp/longtail-platform/go/clients"
-
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/reading"
@@ -55,6 +53,9 @@ type Service struct {
 	// Wallets are the wallets whose holdings get notes (read at each pass;
 	// MANDATE_NOTES_WALLETS_FILE). Never logged in full.
 	Wallets func() []string
+	// OwnersPerDay is how many wallets whose owner signed in (owners.go)
+	// are passed a UTC day at most; 0 passes none.
+	OwnersPerDay int
 	// Ready says whether notes can be written now (live CoinGecko and a
 	// Gemini key); why says what is missing.
 	Ready     func() (ok bool, why string)
@@ -132,45 +133,26 @@ func (s *Service) CanStart(ctx context.Context) (bool, string) { return s.canQue
 // Pass reads every configured wallet and queues a note for each judged
 // holding without a note from the last 24 hours. fresh reads the wallets
 // again even when a read from the last 24 hours exists (a batch's day
-// starts from today's holdings). It returns how many notes it started.
+// starts from today's holdings). Then it passes the wallets whose owner
+// signed in within the last 7 days (PassOwners, within its caps). It
+// returns how many notes it started.
 func (s *Service) Pass(ctx context.Context, fresh bool) (int, error) {
 	if ok, why := s.canQueue(ctx); !ok {
 		s.sayOnce(why)
 		return 0, nil
 	}
-	if s.Wallets == nil {
-		return 0, nil
-	}
 	var errs []error
 	total := 0
-	for _, w := range s.Wallets() {
-		short := ShortAddress(w)
-		hs, err := s.readWallet(ctx, w, fresh)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("wallet %s: %s", short, clients.RedactText(err.Error())))
-			continue
+	if s.Wallets != nil {
+		for _, w := range s.Wallets() {
+			queued, werrs := s.passWallet(ctx, w, fresh)
+			errs = append(errs, werrs...)
+			total += queued
 		}
-		queued := 0
-		for _, h := range hs {
-			if !h.Judged {
-				continue
-			}
-			if ok, why := s.canQueue(ctx); !ok {
-				s.sayOnce(why)
-				break
-			}
-			id, err := s.Ask(ctx, Token{Mint: h.Mint, Symbol: h.Symbol}, WalletHash(w), short)
-			if err != nil {
-				errs = append(errs, fmt.Errorf("%s: %s", h.Symbol, clients.RedactText(err.Error())))
-				continue
-			}
-			if id > 0 {
-				queued++
-			}
-		}
-		total += queued
-		s.sayOnce(fmt.Sprintf("wallet %s: %d holdings read, %d notes started", short, len(hs), queued))
 	}
+	n, err := s.PassOwners(ctx)
+	total += n
+	errs = append(errs, err)
 	return total, errors.Join(errs...)
 }
 

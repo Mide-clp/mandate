@@ -4,14 +4,21 @@
 // their state at the last daily check and when each last changed, plus
 // what changed since the visitor's last visit.
 //
-// It never starts a note: notes are written by the watch set's batches
-// (internal/watchset), which also write the demo wallet's. A holding with
-// no note says so and shows its value. SOL and stablecoins are listed and
-// not judged.
+// It never starts a note itself. Notes are written by the watch set's
+// batches (internal/watchset), which also write the demo wallet's, and by
+// the analyst's pass over signed-in wallets (notes.PassOwners): when the
+// wallet's owner, signed in with it, opens its Holdings, the wallet is
+// added to mandate.owner_wallet and its judged holdings get notes at the
+// next pass, within the caps. The page says which: notes are coming, the
+// day's caps are full, or notes cannot start now. A visitor is told that
+// Mandate does not start notes for visitors. A holding with no note says
+// so and shows its value. SOL and stablecoins are listed and not judged.
 //
-// Privacy: a wallet's address is never logged in full and never stored.
-// Its holdings read is kept under the wallet hash (notes.WalletHash) for
-// 24 hours, as the demo wallet's is. The last visit is the browser's: it
+// Privacy: a wallet's address is never logged in full. Its holdings read
+// is kept under the wallet hash (notes.WalletHash) for 24 hours, as the
+// demo wallet's is. Only a signed-in owner's own wallet is kept with its
+// address (mandate.owner_wallet, as sessions keep it), for 7 days after
+// their latest visit. The last visit is the browser's: it
 // sends ?since= and Mandate keeps nothing about the visit.
 //
 // Cost: a stored read from the last 24 hours costs nothing. A new read is
@@ -186,6 +193,12 @@ func (s *Service) Build(ctx context.Context, address string, owner bool, since *
 	if owner || p.Sample {
 		p.Cap = FullCap
 	}
+	if owner && !p.Sample {
+		// the owner, signed in with this wallet: its holdings get notes
+		if err := s.Notes.DB.AddOwner(ctx, address, s.now()); err != nil {
+			return p, err
+		}
+	}
 	hs, at, more, err := s.read(ctx, address)
 	switch {
 	case errors.Is(err, errNotConnected):
@@ -289,8 +302,70 @@ func (s *Service) Build(ctx context.Context, address string, owner bool, since *
 	if since != nil {
 		p.Since = &Since{LastVisit: *since, Changes: Changes(p.Judged, *since)}
 	}
-	p.State, p.Sentence, p.Sub = headline(p, ready, none)
+	line, err := s.notesLine(ctx, p, address, none)
+	if err != nil {
+		return p, err
+	}
+	p.State, p.Sentence, p.Sub = headline(p, ready, none, line)
 	return p, nil
+}
+
+// notesLine says when this wallet's holdings without a note get one: for
+// the owner, within the hour, or after the day's caps reset, or not now;
+// for a visitor, that Mandate does not start notes for visitors. It is
+// empty when every judged holding shown has a note or one being written.
+func (s *Service) notesLine(ctx context.Context, p Page, address string, none int) (string, error) {
+	if none == 0 {
+		return "", nil
+	}
+	switch {
+	case p.Sample:
+		return "Mandate writes this sample wallet's notes in its own batches, not on request.", nil
+	case !p.Owner:
+		return fmt.Sprintf("Mandate does not start notes for visitors. If this is your wallet, sign in with it to get a note on each of its largest %d holdings.", FullCap), nil
+	}
+	now := s.now()
+	o, err := s.Notes.DB.Owner(ctx, notes.WalletHash(address))
+	if err != nil && !errors.Is(err, notes.ErrNotFound) {
+		return "", err
+	}
+	if err == nil && o.PassedAt != nil && now.Sub(*o.PassedAt) < notes.CacheFor {
+		at, next := o.PassedAt.UTC(), o.PassedAt.UTC().Add(notes.CacheFor)
+		return fmt.Sprintf("Mandate last started notes for this wallet at %s UTC, and does so once a day. The holdings without a note can get one after %s UTC on %s.",
+			at.Format("15:04"), next.Format("15:04"), next.Format("Mon 2 Jan")), nil
+	}
+	lp, err := s.Notes.DB.LastOwnerPass(ctx)
+	if errors.Is(err, notes.ErrNotFound) || (err == nil && now.Sub(lp.At) > time.Hour) {
+		return "Mandate is not starting new notes just now, so these holdings have no note yet.", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	today := now.Truncate(24 * time.Hour)
+	switch lp.Kind {
+	case notes.PassRefused:
+		return "Mandate's AI provider is turning notes away just now, so no new note starts. These holdings can get notes once it answers again.", nil
+	case notes.PassDay:
+		if !lp.At.Before(today) {
+			return "Mandate has started as many notes as it allows itself today. These holdings can get theirs after 00:00 UTC.", nil
+		}
+	case notes.PassFull:
+		if !lp.At.Before(today) {
+			return fmt.Sprintf("Mandate has started notes for as many signed-in wallets as it allows itself today (%d). This wallet can get its notes after 00:00 UTC.", lp.PerDay), nil
+		}
+	case notes.PassOff:
+		return "Mandate is not starting new notes just now, so these holdings have no note yet.", nil
+	}
+	return "Mandate writes a note on each of these holdings at its next pass, " + within(lp.Every) + ".", nil
+}
+
+// within is when the next pass comes, in words, from the pass's cadence.
+func within(every time.Duration) string {
+	if every <= 0 || every <= 45*time.Minute {
+		return "within the hour"
+	}
+	h := int((every + 15*time.Minute + time.Hour - 1) / time.Hour)
+	return fmt.Sprintf("within %d hours", h)
 }
 
 var errNotConnected = errors.New("not connected")
@@ -473,7 +548,7 @@ func holdingsWord(n int) string {
 
 // headline is the page's state and its two lines, leading with what
 // happened to this wallet (HANDOFF 5 Dec, Holdings item 2).
-func headline(p Page, ready, none int) (string, string, string) {
+func headline(p Page, ready, none int, line string) (string, string, string) {
 	listed := ""
 	if len(p.Listed) > 0 {
 		listed = " SOL and stablecoins are listed, not judged."
@@ -495,7 +570,7 @@ func headline(p Page, ready, none int) (string, string, string) {
 			"A note says how the coin should do against SOL this week, and what would prove it wrong. You can leave and come back to this page."
 	case ready == 0:
 		return StateNoNotes, fmt.Sprintf("Mandate has no note yet on this wallet's %d judged %s.", n, holdingsWord(n)),
-			"Mandate writes its notes on a fixed list of coins, and does not start one for a visitor. Each holding's value is below." + listed
+			strings.TrimSpace(line + " Each holding's value is below." + listed)
 	}
 	var broken, close []Row
 	for _, r := range p.Judged {
@@ -544,6 +619,9 @@ func headline(p Page, ready, none int) (string, string, string) {
 	}
 	if none > 0 {
 		sub = append(sub, fmt.Sprintf("%d more %s no note yet.", none, map[bool]string{true: "has", false: "have"}[none == 1]))
+		if line != "" {
+			sub = append(sub, line)
+		}
 	}
 	return StateReady, sentence, strings.TrimSpace(strings.Join(sub, " ") + listed)
 }

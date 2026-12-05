@@ -168,7 +168,8 @@ func TestHoldings(t *testing.T) {
 		t.Fatalf("the broken condition's id: %v %v", p.Judged[0].BrokenID, p.Judged[1].BrokenID)
 	}
 	if p.Sentence != "A warning sign went off on TF, one of this wallet's 3 judged holdings." ||
-		p.Sub != "Share held by the 10 largest holders stays at or below 40%. TE is close to a limit. 1 more has no note yet. SOL and stablecoins are listed, not judged." {
+		p.Sub != "Share held by the 10 largest holders stays at or below 40%. TE is close to a limit. 1 more has no note yet. "+
+			"Mandate does not start notes for visitors. If this is your wallet, sign in with it to get a note on each of its largest 12 holdings. SOL and stablecoins are listed, not judged." {
 		t.Fatalf("headline %q / %q", p.Sentence, p.Sub)
 	}
 	if c := p.Judged[0].Note.Conditions[0]; c.Changed == nil || !c.Changed.Equal(d7) {
@@ -264,6 +265,94 @@ func TestHoldings(t *testing.T) {
 	s.Demo = func() []string { return []string{walletA, walletB} }
 	if c, out := get("/api/wallets/sample", walletA); c != 200 || !out.Sample || out.Owner || out.Wallet != "WaLL…AAAA" || out.Shown != 8 {
 		t.Fatalf("sample wallet %d %+v", c, out)
+	}
+}
+
+// The owner, signed in with the wallet, is added to the signed-in wallets
+// and told when its notes come; a visitor is not added and is told that
+// Mandate does not start notes for visitors.
+func TestOwnerNotes(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	now := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
+	db := notes.DB{Pool: pool}
+	s := &Service{Notes: &notes.Service{DB: db, Chain: &fakeChain{}, Market: &fakeMarket{}, Stables: []string{usdc}, Now: func() time.Time { return now }},
+		Now: func() time.Time { return now }, Signed: func(r *http.Request) string { return r.Header.Get("X-Test-Wallet") }}
+	srv := httptest.NewServer(s.Handler())
+	defer srv.Close()
+	get := func(signed string) Page {
+		t.Helper()
+		req, _ := http.NewRequest("GET", srv.URL+"/api/wallets/"+walletA, nil)
+		req.Header.Set("X-Test-Wallet", signed)
+		r, err := http.DefaultClient.Do(req)
+		if err != nil || r.StatusCode != 200 {
+			t.Fatal(err, r.StatusCode)
+		}
+		defer r.Body.Close()
+		var out Page
+		_ = json.NewDecoder(r.Body).Decode(&out)
+		return out
+	}
+	registered := func() bool {
+		_, err := db.Owner(ctx, notes.WalletHash(walletA))
+		return err == nil
+	}
+
+	// A visitor, and someone signed in with another wallet: not added.
+	p := get("")
+	if registered() || p.State != StateNoNotes || !strings.HasPrefix(p.Sub, "Mandate does not start notes for visitors. If this is your wallet, sign in with it") {
+		t.Fatalf("visitor: added %v, %q", registered(), p.Sub)
+	}
+	get(walletB)
+	if registered() {
+		t.Fatal("another wallet's owner cannot add this wallet")
+	}
+
+	// The owner, before the analyst ever passed: no promise.
+	p = get(walletA)
+	if !registered() || !p.Owner || p.Sub != "Mandate is not starting new notes just now, so these holdings have no note yet. Each holding's value is below. SOL and stablecoins are listed, not judged." {
+		t.Fatalf("owner, no pass: %q", p.Sub)
+	}
+	var addr string
+	_ = pool.QueryRow(ctx, `select address from mandate.owner_wallet`).Scan(&addr)
+	if addr != walletA {
+		t.Fatal("the owner's wallet is kept, as a session keeps it")
+	}
+
+	pass := func(kind string, at time.Time) {
+		t.Helper()
+		if err := db.SaveOwnerPass(ctx, notes.OwnerPass{At: at, Kind: kind, PerDay: 10, Every: notes.OwnerEvery}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sub := func() string { return get(walletA).Sub }
+	pass(notes.PassOK, now.Add(-5*time.Minute))
+	if got := sub(); !strings.HasPrefix(got, "Mandate writes a note on each of these holdings at its next pass, within the hour.") {
+		t.Fatalf("ok: %q", got)
+	}
+	pass(notes.PassFull, now.Add(-5*time.Minute))
+	if got := sub(); !strings.HasPrefix(got, "Mandate has started notes for as many signed-in wallets as it allows itself today (10). This wallet can get its notes after 00:00 UTC.") {
+		t.Fatalf("full: %q", got)
+	}
+	pass(notes.PassDay, now.Add(-5*time.Minute))
+	if got := sub(); !strings.HasPrefix(got, "Mandate has started as many notes as it allows itself today.") {
+		t.Fatalf("day: %q", got)
+	}
+	pass(notes.PassRefused, now.Add(-5*time.Minute))
+	if got := sub(); !strings.HasPrefix(got, "Mandate's AI provider is turning notes away just now") {
+		t.Fatalf("refused: %q", got)
+	}
+	pass(notes.PassOK, now.Add(-2*time.Hour)) // the analyst stopped: no promise
+	if got := sub(); !strings.HasPrefix(got, "Mandate is not starting new notes just now") {
+		t.Fatalf("stale: %q", got)
+	}
+	// Passed today: once a day, the next time said.
+	pass(notes.PassOK, now.Add(-5*time.Minute))
+	if err := db.MarkOwnerPassed(ctx, notes.WalletHash(walletA), time.Date(2026, 12, 8, 9, 15, 0, 0, time.UTC), 0); err != nil {
+		t.Fatal(err)
+	}
+	if got := sub(); !strings.HasPrefix(got, "Mandate last started notes for this wallet at 09:15 UTC, and does so once a day. The holdings without a note can get one after 09:15 UTC on Wed 9 Dec.") {
+		t.Fatalf("passed: %q", got)
 	}
 }
 
