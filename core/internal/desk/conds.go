@@ -238,7 +238,7 @@ func (s *Service) conditions(ctx context.Context, n *notes.NoteOut, ids map[int]
 	}
 	for _, nc := range n.Conditions {
 		cid := ids[nc.N]
-		c := Condition{N: nc.N, ID: cid, Text: strings.TrimSpace(nc.Sentence), Kind: "counted", unit: nc.Unit, factIDs: nc.FactIDs,
+		c := Condition{N: nc.N, ID: cid, Text: strings.TrimSpace(nc.Sentence), Kind: "counted", unit: nc.Unit, factIDs: nc.FactIDs, Limit: nc.Limit.Value,
 			Checks: []Check{}, Sources: []string{}, Persistence: 1}
 		for _, id := range append(append([]int64{}, nc.FactIDs...), ptrOr(nc.LastRead.FactID)...) {
 			if num, ok := byID[id]; ok {

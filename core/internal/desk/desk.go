@@ -173,6 +173,7 @@ type Condition struct {
 	N             int        `json:"n"`
 	ID            int64      `json:"id,omitempty"` // the note's condition
 	Text          string     `json:"text"`
+	Limit         *float64   `json:"limit"`
 	LimitText     string     `json:"limit_text"`
 	Kind          string     `json:"kind"`     // counted or event
 	Severity      string     `json:"severity"` // fatal, structural, watch, or "" (an earlier note gave none)
@@ -260,6 +261,7 @@ type Coin struct {
 	LastCheckAt  *time.Time       `json:"last_check_at"`
 	DailyChecks  int              `json:"daily_checks"`
 	RecordSince  *time.Time       `json:"record_since"`
+	CheckHour    int              `json:"check_hour"`
 	WritingSince *time.Time       `json:"writing_since,omitempty"`
 	FactsBase    string           `json:"facts_base"`
 }
@@ -271,7 +273,9 @@ type Service struct {
 	// Limited says whether no new note may start before 00:00 UTC (the
 	// notes' daily count or AI allowance is used). Nil: never.
 	Limited func(context.Context) bool
-	Now     func() time.Time
+	// CheckHour is the hour (UTC) the daily check starts.
+	CheckHour int
+	Now       func() time.Time
 }
 
 func (s *Service) now() time.Time {
@@ -295,7 +299,7 @@ func empty(c *Coin) {
 // Coin builds the desk for q (a ticker or a mint).
 func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 	base, err := s.Coins.Page(ctx, q)
-	out := Coin{Q: strings.TrimSpace(q)}
+	out := Coin{Q: strings.TrimSpace(q), CheckHour: s.CheckHour}
 	empty(&out)
 	if err != nil {
 		return out, err

@@ -1,70 +1,78 @@
-<!-- The call, /coin/{id}: Mandate's latest call on the coin for 7 days against SOL, how sure it is, its fingerprint;
-     the case for and the case against; the conditions in short, each opening its own page. With no call yet: where
-     the first call is up to, and the coin's numbers now. -->
+<!-- The call, /coin/{id}: the call card, the case for and the case against (every claim cites its facts by number),
+     the facts those claims rest on, what would prove it wrong, and what changed since yesterday's check. -->
 <script lang="ts">
-  import Icon from '$lib/ui/Icon.svelte';
-  import Help from '$lib/ui/Help.svelte';
-  import { short, day, hhmm } from '$lib/format';
-  import { STATE, explorerTx, conditionHref } from '$lib/coin';
+  import { goto } from '$app/navigation';
   import { getCoinView } from '$lib/coinpage/view.svelte';
-  import Measures from '$lib/coinpage/Measures.svelte';
+  import CondTable from '$lib/coinpage/CondTable.svelte';
+  import Changes from '$lib/coinpage/Changes.svelte';
+  import { dd, ddt, rightIf, saidLower, NEVER_TRADES, type Claim } from '$lib/desk';
 
   const v = getCoinView();
-  const p = $derived(v.p!);
-  const q = $derived(v.q);
-  const sym = $derived(p.symbol || short(p.mint));
-  const note = $derived(p.note);
-  const call = $derived(note?.call ?? null);
-  const bench = $derived(call?.benchmark === 'BTC' ? 'Bitcoin' : (call?.benchmark ?? 'SOL'));
-  const checkDay = $derived(call?.graded_on ? day(call.graded_on + 'T00:00:00Z').replace(/ \d{4}$/, '') : '');
-  const rightIf = $derived.by(() => {
-    if (!call) return '';
-    if (call.said === 'within') return `Right if the two end the week within ${call.band_points || 5} points of each other.`;
-    return `Right if it ends the week more than ${call.band_points || 5} points ${call.said === 'ahead' ? 'ahead of' : 'behind'} ${bench}.`;
+  const d = $derived(v.d!);
+  const sym = $derived(d.symbol || d.mint.slice(0, 4));
+  const note = $derived(d.note!);
+  const call = $derived(note.call);
+  const facts = $derived(new Map(d.facts.map((f) => [f.n, f])));
+  const cited = $derived([...new Set([...note.case_for, ...note.case_against].flatMap((c) => c.facts))].sort((a, b) => a - b));
+  const hour = $derived(String(d.check_hour ?? 11).padStart(2, '0') + ':00 UTC');
+  const pers = $derived([...new Set(d.conditions.filter((c) => c.kind === 'counted').map((c) => c.persistence))].sort());
+  const rule = $derived.by(() => {
+    if (!pers.length) return '';
+    if (pers.length === 1 && pers[0] === 1) return 'A condition is broken at the first check outside its limit.';
+    const ps = pers.filter((p) => p > 1);
+    return `A condition is broken only after ${ps.length > 1 ? `${ps.slice(0, -1).join(', ')} or ${ps[ps.length - 1]}` : ps[0]} checks in a row outside its limit.`;
   });
-  const conds = $derived(note?.conditions ?? []);
-  const written = (iso: string | null) => (iso ? `${day(iso)}, ${hhmm(iso)} UTC` : '');
-  // the first call is usually ready within a couple of minutes of starting
-  const fresh = $derived(!!p.writing_since && Date.now() - Date.parse(p.writing_since) < 2 * 60e3);
+  const open = (n: number) => (v.panel = { kind: 'fact', n });
+  const on = (n: number) => v.panel?.kind === 'fact' && v.panel.n === n;
 </script>
 
-{#if note}
-  <section class="sheet call" aria-label="The call">
-    <div>
-      <span class="lab">The call <Help label="The call" /></span>
-      {#if call}<p class="said">{call.said_words} over {call.horizon_days || 7} days</p>
-        <p class="by">{rightIf} Mandate checks on {checkDay}.</p>{/if}
-      {#if p.since}<p class="by">Since it was written: <b>{p.since.words}</b>, from CoinGecko prices.</p>{/if}
-      <p class="by">{note.written_words || `Written by Mandate on ${written(note.written_at)}`}.</p>
-      {#if p.fingerprint_state === 'on_solana' && p.fingerprint_signature}
-        <p class="by">{p.fingerprint_words} <a href={explorerTx(p.fingerprint_signature)} target="_blank" rel="noopener noreferrer">{short(p.fingerprint_signature)}</a></p>
-      {:else if p.fingerprint_state === 'waiting'}
-        <p class="by"><Icon name="clock" /> Fingerprint: {p.fingerprint_words}</p>
-      {/if}
-      {#if p.fingerprint_state !== 'none'}<p class="by faint">A fingerprint is a short code made from the note. Once it is on Solana, nobody can change the note without it showing.</p>{/if}
+{#snippet claims(cs: Claim[])}
+  <ul class="claims">
+    {#each cs as c, i (i)}
+      <li>{c.text} {#each c.facts as n (n)}<button class="cite" aria-pressed={on(n)} aria-label="Fact {n}: {facts.get(n)?.label ?? ''}" onclick={() => open(n)}>{n}</button>{/each}</li>
+    {/each}
+  </ul>
+{/snippet}
+
+{#if call}
+  <section class="sheet call" class:off={!call.stands} aria-label="The call">
+    <div><span class="lab">The call</span><p class="said">Over the next 7 days: {saidLower(call)}</p>
+      <p class="by">{rightIf(sym, call)} Mandate checks it on {dd(call.due_at)}, whatever happens to the conditions.{#if !call.stands && call.off_since} <b>The call no longer stands since {dd(call.off_since)}.</b>{/if}</p>
+      {#if call.result}<p class="by"><b>{call.result.right ? 'Right' : 'Wrong'}.</b> {call.result.words}.</p>{/if}
     </div>
-    {#if call}<div class="sure"><span class="big">{call.confidence} of 100</span><small>How sure it is <Help label="How sure it is" /></small></div>{/if}
+    <div class="sure"><span class="big">{call.confidence} of 100</span><small>How sure Mandate is{#if call.confidence_before != null}. It was {call.confidence_before} before the second pass argued against it.{/if}</small></div>
   </section>
-
-  <div class="below"><div class="two4">
-    <section class="sheet" aria-label="The case for"><div class="bar"><span>The case for</span></div><div class="pad">{note.case}</div></section>
-    <section class="sheet" aria-label="The case against"><div class="bar"><span>The case against <Help label="The case against" /></span></div><div class="pad">{note.case_against}<p class="faint" style="font-size:13px;margin-top:8px">Argued by the doubter, the part of Mandate that argues for the other side.</p></div></section>
-  </div></div>
-
-  <div class="below"><section class="sheet" aria-label="What would prove it wrong">
-    <div class="bar"><span>What would prove it wrong <Help label="What would prove it wrong" /></span><span class="faint" style="font-weight:500">{conds.length} {conds.length === 1 ? 'condition' : 'conditions'}, checked once a day</span></div>
-    <ul class="short">
-      {#each conds as c (c.n)}
-        {@const w = STATE[c.state] ?? STATE.unknown}
-        <li><a class="link" href={conditionHref(q, c.n)}>{c.sentence}</a><span class="stw {c.state}"><Icon name={w[1]} />{w[0]}</span></li>
-      {/each}
-    </ul>
-    <p class="foot"><a class="link" href={`/coin/${encodeURIComponent(q)}/conditions`}>See every condition, its last check and when it last changed</a></p>
-  </section></div>
-{:else}
-  {#if p.writing}
-    <section class="sheet" aria-label="Where the call is up to"><div class="bar"><span>No call yet</span></div>
-      <div class="pad"><p class="say">Mandate is writing its first call on {sym}. {fresh ? 'It is ready in about 2 minutes.' : `It started at ${hhmm(p.writing_since ?? null)} UTC.`}</p></div></section>
-  {/if}
-  <div class="below"><Measures {p} {sym} /></div>
 {/if}
+
+<div class="below"><div class="two4">
+  <section class="sheet" aria-label="The case for"><div class="bar"><span>The case for</span></div>{@render claims(note.case_for)}</section>
+  <section class="sheet" aria-label="The case against"><div class="bar"><span>The case against</span><span class="who">Written by a second pass told to disagree</span></div>{@render claims(note.case_against)}</section>
+</div>
+{#if cited.length}
+  <section class="sheet" aria-label="The facts these claims rest on" style="margin-top:var(--s4)">
+    <div class="bar"><span>The facts these claims rest on</span><a href={`${v.base}/facts`} style="padding-right:10px">See all {d.facts.length} facts</a></div>
+    <div class="srcs">
+      {#each cited as n (n)}
+        {@const f = facts.get(n)}
+        {#if f}<button aria-pressed={on(n)} onclick={() => open(n)}><span class="cite plain">{n}</span><span><b>{f.label}{f.label.endsWith('?') ? '' : ':'} {f.display}</b><small>{f.source} · {ddt(f.as_of).replace(' UTC', '')}</small></span></button>{/if}
+      {/each}
+    </div>
+    <p class="note3">Every claim cites a numbered fact. A claim with no fact behind it is taken out before the note is kept.</p>
+  </section>
+{/if}
+</div>
+
+<div class="below"><section class="sheet" aria-label="What would prove it wrong">
+  <div class="bar"><span>What would prove it wrong</span><a href={`${v.base}/conditions`} style="padding-right:10px">See each condition over time</a></div>
+  <CondTable />
+  <p class="note3">{#if d.last_check_at}Checked once a day from {hour}; last on {ddt(d.last_check_at)}.{:else}The first daily check is tomorrow from {hour}.{/if} {rule} {NEVER_TRADES}</p>
+</section></div>
+
+<div class="below"><section class="sheet" aria-label="Changed since yesterday">
+  <div class="bar"><span>Changed since yesterday</span>{#if d.last_check_at}<span class="who">{dd(d.last_check_at)}</span>{/if}</div>
+  {#if d.changed.length}
+    <Changes rows={d.changed} coin={false} onopen={(c) => goto(`${v.base}/conditions/${c.condition}`, { noScroll: true })} />
+  {:else}
+    <p class="muted" style="padding:14px 18px;margin:0">Nothing has changed since yesterday's check.</p>
+  {/if}
+</section></div>

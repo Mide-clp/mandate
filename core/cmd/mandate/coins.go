@@ -50,7 +50,7 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 	// The coin desk reads the same coins; at the notes' daily count or AI
 	// allowance it says so in one line.
 	ns, _ := notesService(st, pool)
-	dk := &desk.Service{Pool: pool, Coins: svc, Limited: func(ctx context.Context) bool {
+	dk := &desk.Service{Pool: pool, Coins: svc, CheckHour: dailyHour(), Limited: func(ctx context.Context) bool {
 		if ns.BudgetLeft(ctx) <= 0 {
 			return true
 		}
