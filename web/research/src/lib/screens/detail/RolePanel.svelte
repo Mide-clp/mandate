@@ -10,6 +10,7 @@
   import StatusLozenge, { type Status } from '#lib/components/StatusLozenge.svelte';
   import { swapIn } from './swap';
   import { errorPlain, providerWord, plural } from './copy';
+  import { who } from '#lib/mandate/me.svelte';
   import { runStatusWord } from '#lib/copy/runs';
   type T = { id: string; status: string; model: string | null; provider: string | null; turns: number | null; tool_calls: number; evidence_rows: number; took: string; cost: string; error: string | null; try: number; started_at: string; code?: boolean; note?: string | null };
   let { role, roleKey, dir, word, tries, line }: { role: string; roleKey: string; dir: number; word: string; tries: T[]; line: string } = $props();
@@ -23,7 +24,7 @@
 <article class="card" use:swapIn={{ key: roleKey, dir }} data-block="lede" data-component="RolePanel">
   <p class="t-label eyebrow">{tries.length > 1 ? `${plural(tries.length, 'try', 'tries')}` : 'Role'}</p>
   <h2 class="name">{role}</h2>
-  <div class="tags">{#if last}<StatusLozenge status={lz(last.status)} word={lw(last.status)} />{:else}<span class="t-caption chip">{word}</span>{/if}{#if last?.code}<span class="t-caption chip">Computed in code, no AI</span>{:else}{#if last?.model}<span class="t-caption chip">{last.model}</span>{/if}{#if last?.provider}<span class="t-caption chip">{providerWord(last.provider)}</span>{/if}{/if}</div>
+  <div class="tags">{#if last}<StatusLozenge status={lz(last.status)} word={lw(last.status)} />{:else}<span class="t-caption chip">{word}</span>{/if}{#if last?.code}<span class="t-caption chip">Computed in code, no AI</span>{:else}{#if who.admin}{#if last?.model}<span class="t-caption chip">{last.model}</span>{/if}{#if last?.provider}<span class="t-caption chip">{providerWord(last.provider)}</span>{/if}{/if}{/if}</div>
   <p class="lead">{err ? err.line : last?.note ? `Note: ${last.note}` : last ? line : 'This role did not start; the deep dive stopped before it.'}</p>
   {#if last}
     <h3 class="t-label sect">Latest try</h3>

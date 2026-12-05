@@ -8,6 +8,7 @@
 <script lang="ts">
   import StatusLozenge, { type Status } from '#lib/components/StatusLozenge.svelte';
   import { errorPlain } from './copy';
+  import { who } from '#lib/mandate/me.svelte';
   import { runStatusWord } from '#lib/copy/runs';
   type R = { id: string; roleName: string; providerName: string; model: string | null; status: string; turns: number | null; tool_calls: number; evidence_rows: number; took: string; cost: string; try: number; error: string | null; code?: boolean; note?: string | null };
   let { rows }: { rows: R[] } = $props();
@@ -27,7 +28,7 @@
       <span class="who" data-col="name">
         <span class="name">{r.roleName}{#if r.try > 1}<span class="muted"> · try {r.try}</span>{/if}</span>
         {#if r.code}<span class="t-secondary muted">Computed in code, no AI</span>
-        {:else}<span class="t-secondary muted">{r.providerName} · {r.model ?? 'no model recorded'}{#if r.error} · {errorPlain(r.error)?.line}{/if}</span>{/if}
+        {:else}<span class="t-secondary muted">{r.providerName}{#if who.admin} · {r.model ?? 'no model recorded'}{#if r.error} · {errorPlain(r.error)?.line}{/if}{:else if r.error} · it did not finish and was tried again{/if}</span>{/if}
         {#if r.note}<span class="t-secondary note" data-note>Note: {r.note}</span>{/if}
       </span>
       <span><StatusLozenge status={lz(r.status)} word={lw(r.status)} /></span>

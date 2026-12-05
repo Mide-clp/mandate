@@ -7,6 +7,7 @@
   import { CostTip } from '#lib/components';
   import { formatUsd } from '#lib/money';
   import { plural } from './copy';
+  import { who } from '#lib/mandate/me.svelte';
   let { spent, budget, unpriced = 0 }: { spent: string | number | null; budget: string | number | null; unpriced?: number } = $props();
   const share = $derived(spent !== null && budget ? Math.min(1, Number(spent) / Number(budget)) : 0);
 </script>
@@ -15,7 +16,7 @@
   <CostTip cost={spent === null ? null : String(spent)} unpriced="Not priced yet" scope="this deep dive, every AI session" type="t-tile" />
   <span class="track" aria-hidden="true"><i style:scale="{share} 1"></i></span>
   <p class="t-secondary line">
-    {#if budget}Budget {formatUsd(budget)}{#if spent !== null}, {formatUsd(Math.max(0, Number(budget) - Number(spent)))} left{/if}{:else}No budget set{/if}{#if unpriced} · {plural(unpriced, 'AI session')} not priced yet{/if}
+    {#if budget}Budget {formatUsd(budget)}{#if spent !== null}, {formatUsd(Math.max(0, Number(budget) - Number(spent)))} left{/if}{:else if who.admin}No budget set{:else}What this deep dive spent{/if}{#if unpriced} · {plural(unpriced, 'AI session')} not priced yet{/if}
   </p>
 </div>
 

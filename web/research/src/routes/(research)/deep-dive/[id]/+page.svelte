@@ -1,5 +1,6 @@
 <script lang="ts">
   import { crumbsFor } from '#lib/nav/screens';
+  import { who } from '#lib/mandate/me.svelte';
   import { rise } from '#lib/screens/detail/rise';
   /*
     The Deep dive page: one multi-role research job, laid out like a CI run. Header: the asset's deep dive with its
@@ -92,7 +93,7 @@
 <Screen id="bundle" {title} masthead={false}>
   {#snippet header()}
     {#if d}
-      <PageHeader {title} crumbs={crumbsFor('bundle', title)} meta={desk.current ? meta : [stateWord[d.bundle.status] ?? d.bundle.status, when(d.bundle.started_at)].join(' · ')} {actions} />
+      <PageHeader {title} crumbs={who.admin ? crumbsFor('bundle', title) : []} meta={desk.current ? meta : [stateWord[d.bundle.status] ?? d.bundle.status, when(d.bundle.started_at)].join(' · ')} {actions} />
     {:else if q.isError}
       <Banner kind="unavailable" heading="This deep dive did not load." text={apiLine(q.error)} action={{ label: 'Retry', onclick: () => q.refetch() }} />
     {:else}
@@ -159,7 +160,7 @@
           </section>
           <section aria-labelledby="sp-h" {@attach rise(1)}>
             <BlockHead id="sp-h" label="Spent" meta="our count" />
-            <SpendLine spent={d.bundle.cost_usd} budget={d.bundle.budget_usd} {unpriced} />
+            <SpendLine spent={d.bundle.cost_usd} budget={who.admin ? d.bundle.budget_usd : null} {unpriced} />
           </section>
           {#if versions.length}
             <section aria-labelledby="ver-h" {@attach rise(2)}>

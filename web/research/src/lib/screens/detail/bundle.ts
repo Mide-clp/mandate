@@ -1,4 +1,6 @@
 /** The Deep dive page's derived view: the role strip, the session rows, the timeline and the headline, from GET /api/bundles/{id}. */
+// Limits and AI names are shown to admin wallets only; everyone sees what a deep dive spent.
+import { who } from '#lib/mandate/me.svelte';
 import type { BundleDetail, BundleRole, BundleRun, RoleStage } from './api';
 import type { Step, StepState } from './types';
 import { roleShortWord, roleWord, providerWord, duration, span, clock, when, errorPlain, plural, callShort, chanceText, scoreText, verdictWord, uncap, defaultBenchmark } from './copy';
@@ -57,7 +59,7 @@ export function sessions(d: BundleDetail) {
   return [...d.runs].sort((a, b) => order.indexOf(keyOf(a)) - order.indexOf(keyOf(b)) || byStart(a, b)).map((r) => {
     const code = byCode(d, r);
     return {
-      ...r, roleName: longName(d, r.role), providerName: code ? 'Computed in code' : providerWord(r.provider), took: duration(span(r.started_at, r.finished_at ?? null)), cost: costText(r.cost_usd),
+      ...r, roleName: longName(d, r.role), providerName: code ? 'Computed in code' : who.admin ? providerWord(r.provider) : 'An AI session', took: duration(span(r.started_at, r.finished_at ?? null)), cost: costText(r.cost_usd),
       try: d.runs.filter((x) => x.role === r.role).sort(byStart).findIndex((x) => x.id === r.id) + 1,
       // a step in code names no model; its error is a note on what it lacked, not an AI failure
       code, model: code ? 'no AI' : r.model, note: code && r.error ? errorPlain(r.error)?.line ?? r.error : null, error: code ? null : r.error,
@@ -74,7 +76,7 @@ export function headline(d: BundleDetail, subject: string) {
   const done = st.filter((s) => s.state === 'done').length;
   const b = d.bundle;
   const ran = b.finished_at ? `ran ${duration(span(b.started_at, b.finished_at))}` : `running for ${duration(Date.now() - Date.parse(b.started_at))}`;
-  const spent = b.cost_usd === null || b.cost_usd === undefined ? 'Cost not priced yet' : `${formatUsd(b.cost_usd)} of a ${b.budget_usd ? formatUsd(b.budget_usd) : 'n/a'} budget`;
+  const spent = b.cost_usd === null || b.cost_usd === undefined ? 'Cost not priced yet' : who.admin ? `${formatUsd(b.cost_usd)} of a ${b.budget_usd ? formatUsd(b.budget_usd) : 'n/a'} budget` : `${formatUsd(b.cost_usd)} spent`;
   const objections = d.attacks.length ? `${plural(d.attacks.length, 'objection')} from the devil's advocate` : 'no objections recorded';
   let head: string;
   if (b.status === 'done' && d.report) head = `Finished: evidence strength ${scoreText(d.report.score_total)}, ${uncap(callShort(d.report.direction, benchmarkOf(d)))}, confidence ${chanceText(d.report.confidence)}.`;
@@ -103,7 +105,7 @@ export function caption(d: BundleDetail) {
 }
 
 export function timeline(d: BundleDetail) {
-  const out: { key: string; at: string; name: string; line: string }[] = [{ key: 'start', at: d.bundle.started_at, name: 'Started', line: `budget ${d.bundle.budget_usd ? formatUsd(d.bundle.budget_usd) : 'n/a'}` }];
+  const out: { key: string; at: string; name: string; line: string }[] = [{ key: 'start', at: d.bundle.started_at, name: 'Started', line: who.admin ? `budget ${d.bundle.budget_usd ? formatUsd(d.bundle.budget_usd) : 'n/a'}` : 'the deep dive began' }];
   for (const r of [...d.runs].sort(byStart)) {
     if (!r.finished_at) continue;
     const name = `${shortName(d, r.role)} ${r.status === 'done' ? 'finished' : r.status === 'failed' ? 'failed' : runStatusWord(r.status).toLowerCase()}`;
