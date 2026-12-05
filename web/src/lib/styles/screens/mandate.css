@@ -1,4 +1,4 @@
-/* Ported from the approved prototype (mandate.html), scoped to this screen (body[data-screen]). */
+/* The mandate screen's styles, scoped to it (body[data-screen]). */
 body[data-screen='mandate'] .fixcard { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); margin-bottom: var(--s5); }
 body[data-screen='mandate'] .fixcard > div { padding: 20px 24px; display: grid; gap: 10px; align-content: start; }
 body[data-screen='mandate'] .fx-r { background: var(--stock); border-left: 1px solid var(--rule); }

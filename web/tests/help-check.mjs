@@ -1,9 +1,8 @@
-// Help marks in the app (@platform/ui InfoTip fed from src/lib/help.ts), ported from the designer's 15 checks in
-// help-check.mjs (4 Dec, cross-check finding 5) and help-inventory.mjs. Behaviour: hover, keyboard
+// Help marks in the app (@platform/ui InfoTip fed from src/lib/help.ts). Behaviour: hover, keyboard
 // focus, Escape, phone tap and tap outside, screen-reader wiring, that a bubble never covers its own column, that a
 // status is never a control (the badge is plain words and not focusable, its help a separate "?" beside it, the
-// bubble clear of both), and a chart's label. One deliberate difference: the designer's "links to the glossary"
-// is "no link to the unbuilt Guide" here (product review 1, finding 2; GUIDE_LINKED in helpFor.ts).
+// bubble clear of both), and a chart's label. A help bubble does not link to the Guide (GUIDE_LINKED in
+// helpFor.ts).
 // Inventory: every label the designer's selectors find, whether the copy file has a sentence for it, and whether
 // the app shows a mark for it.
 // Run: MANDATE_URL=http://127.0.0.1:18803 PLAYWRIGHT_FROM=/path/with/node_modules/playwright node web/tests/help-check.mjs [--inventory]

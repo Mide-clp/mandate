@@ -1,6 +1,5 @@
-// Changes to the designer's help copy (help.ts, ported from prototype/help.js) that the house voice, product
-// review 1 and the plain-words copy deck (4 Dec 2026) require. help.ts stays as ported; these apply on top when the help is set up, and this file is the list
-// of designer-copy changes to send back to the designer.
+// Wording that replaces entries in the help copy (help.ts). help.ts stays as it is; these apply on top when the
+// help is set up.
 
 /** Whole entries replaced, keyed as in help.ts ("label" or "page:label", * matching live figures). An empty text
  *  removes the mark. A key help.ts does not have adds a mark for a label the screens now show. */

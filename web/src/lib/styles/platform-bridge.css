@@ -1,5 +1,5 @@
 /* @platform/ui components read the platform's semantic token names (platform/design/tokens). Mandate does not run
-   the platform token build: its tokens are tokens.css, copied from the approved prototype. This file points every
+   the platform token build: its tokens are tokens.css. This file points every
    platform name a component reads at Mandate's tokens, so a platform component dropped into a Mandate screen comes
    out in Mandate's colours, type, radii and motion, in day and in night (the values are var() references, so the
    night block in tokens.css carries through with nothing repeated here). */

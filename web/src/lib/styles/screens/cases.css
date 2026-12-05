@@ -1,4 +1,4 @@
-/* Ported from the approved prototype (cases.html), scoped to this screen (body[data-screen]). */
+/* The cases screen's styles, scoped to it (body[data-screen]). */
 body[data-screen='cases'] .plist { border: 1px solid var(--rule); border-radius: var(--r-lg); overflow: hidden; background: var(--field); }
 body[data-screen='cases'] .pr { display: grid; grid-template-columns: minmax(0, 1fr) 150px 172px 12px; gap: 6px 16px; align-items: center; min-height: 52px; padding: 12px 16px; border-bottom: 1px solid var(--rule); }
 body[data-screen='cases'] .pr:last-child { border-bottom: 0; }

@@ -1,4 +1,4 @@
-/* Ported from the approved prototype (record.html), scoped to this screen (body[data-screen]). */
+/* The record screen's styles, scoped to it (body[data-screen]). */
 body[data-screen='record'] .rh { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 12px; }
 body[data-screen='record'] .rh .t { font: 600 16px/1.35 var(--f-form); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 body[data-screen='record'] .rh .t .no { font: 600 13px/24px var(--f-form); background: var(--accent-tint); color: var(--accent-ink); padding: 0 10px; border-radius: 999px; }

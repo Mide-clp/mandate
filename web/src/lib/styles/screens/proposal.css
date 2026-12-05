@@ -1,4 +1,4 @@
-/* Ported from the approved prototype (proposal.html), scoped to this screen (body[data-screen]). */
+/* The proposal screen's styles, scoped to it (body[data-screen]). */
 body[data-screen='proposal'] .fx { display: grid; gap: 20px; max-width: 780px; }
 body[data-screen='proposal'] .fx-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: var(--ink-faint); }
 body[data-screen='proposal'] .tray { background: var(--stock-deep); border-radius: var(--r-xl); padding: 4px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; }

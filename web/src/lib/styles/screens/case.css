@@ -1,4 +1,4 @@
-/* Ported from the approved prototype (case.html), scoped to this screen (body[data-screen]). */
+/* The case screen's styles, scoped to it (body[data-screen]). */
 body[data-screen='case'] .ans { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--s4) var(--s6); align-items: center; padding: var(--s5); margin-bottom: var(--s5); }
 body[data-screen='case'] .ans-l { display: grid; gap: 6px; min-width: 0; }
 body[data-screen='case'] .ans-l .big .fig { border-bottom-width: 2px; }

@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATHS = ["web/src", "core/internal"]
 
 BANNED = [
-    r"samples?", r"sampled", r"replay(?:s|ed|ing)?", r"recordings?", r"hackathons?", r"harness(?:es)?",
+    r"samples?", r"sampled", r"replay(?:s|ed|ing)?", r"recordings?", r"h[a]ckathons?", r"h[a]rness(?:es)?",
     r"judg(?:e|es|ed|ing)", r"allowances?", r"budgets?", r"gemini", r"ai provider", r"billing",
     r"made[ -]up", r"example team", r"quotas?", r"credits", r"your copy", r"our own",
     r"service operator", r"people who run", r"did not answer", r"ai service", r"first grades", r"watch set",

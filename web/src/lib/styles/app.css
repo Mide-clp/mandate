@@ -1,6 +1,5 @@
 /* Mandate's shared classes: the shell, cards, buttons, status pills, signatures, banners, dialogs and motion.
-   Ported verbatim from the approved prototype's stylesheet (everything after its tokens), so the app and the
-   prototype share one vocabulary and screens use these class names. App-only rules are in additions.css.
+   Screens use these class names. Further rules are in additions.css.
    Tokens are in tokens.css. */
 
 * { box-sizing: border-box; }

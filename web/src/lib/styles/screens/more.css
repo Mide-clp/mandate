@@ -1,4 +1,4 @@
-/* Ported from the approved prototype (more.html), scoped to this screen (body[data-screen]). */
+/* The more screen's styles, scoped to it (body[data-screen]). */
 body[data-screen='more'] .mlist { display: grid; }
 body[data-screen='more'] .mlist a { display: grid; grid-template-columns: 40px 1fr 16px; gap: 12px; align-items: center; min-height: 64px; padding: 8px 16px; text-decoration: none; }
 body[data-screen='more'] .mlist a + a { border-top: 1px solid var(--rule); }

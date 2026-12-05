@@ -1,4 +1,4 @@
-/* Ported from the approved prototype (controls.html), scoped to this screen (body[data-screen]). */
+/* The controls screen's styles, scoped to it (body[data-screen]). */
 body[data-screen='controls'] .lead { font-size: 15px; color: var(--ink-soft); max-width: 62ch; margin-bottom: 16px; }
 body[data-screen='controls'] .spend { display: grid; gap: 10px; margin-bottom: 24px; }
 body[data-screen='controls'] .spend-h { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }

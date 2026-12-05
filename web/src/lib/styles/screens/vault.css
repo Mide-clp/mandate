@@ -1,4 +1,4 @@
-/* Ported from the approved prototype (vault.html), scoped to this screen (body[data-screen]). */
+/* The vault screen's styles, scoped to it (body[data-screen]). */
 body[data-screen='vault'] .tray { background: var(--stock-deep); border-radius: var(--r-xl); padding: 4px; display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 4px; margin-bottom: 20px; }
 body[data-screen='vault'] .kpi { background: var(--field); border-radius: var(--r-lg); box-shadow: var(--sh-card); padding: 14px 16px; display: grid; gap: 6px; align-content: start; min-width: 0; }
 body[data-screen='vault'] .kpi .lab { display: flex; align-items: center; gap: 6px; }

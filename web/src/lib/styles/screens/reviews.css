@@ -1,4 +1,4 @@
-/* Ported from the approved prototype (reviews.html), scoped to this screen (body[data-screen]). */
+/* The reviews screen's styles, scoped to it (body[data-screen]). */
 body[data-screen='reviews'] .rs-h { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 0 0 16px; }
 body[data-screen='reviews'] .rs-h .t { font: 600 30px/1 var(--f-form); letter-spacing: -0.02em; grid-row: span 2; }
 body[data-screen='reviews'] .rs-h .tr { font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

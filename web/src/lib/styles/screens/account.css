@@ -1,4 +1,4 @@
-/* Ported from the approved prototype (account.html), scoped to this screen (body[data-screen]). */
+/* The account screen's styles, scoped to it (body[data-screen]). */
 body[data-screen='account'] { font-variant-numeric: normal; }
 body[data-screen='account'] .mono, body[data-screen='account'] .fig, body[data-screen='account'] .big { font-variant-numeric: normal; }
 body[data-screen='account'] .card { display: grid; gap: 20px; }
