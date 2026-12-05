@@ -91,7 +91,7 @@ func TestCoinPage(t *testing.T) {
 		b, _ := json.Marshal(p)
 		t.Fatalf("note page %s", b)
 	}
-	if c := p.Note.Conditions[0]; c.State != "holds" || c.LastRead.Display != "31.0%" {
+	if c := p.Note.Conditions[0]; c.State != "holds" || c.LastRead.Display != "31.0%" || p.ConditionIDs[1] != cid {
 		t.Fatalf("condition %+v", c)
 	}
 

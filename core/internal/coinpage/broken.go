@@ -191,6 +191,25 @@ func (s *Service) Condition(ctx context.Context, q string, id int64) (ConditionP
 	return p, nil
 }
 
+// conditionIDs are a note's conditions' ids by their number.
+func (s *Service) conditionIDs(ctx context.Context, noteID int64) (map[int]int64, error) {
+	rows, err := s.Pool.Query(ctx, `select n, id from mandate.analyst_condition where note_id = $1`, noteID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int]int64{}
+	for rows.Next() {
+		var n int
+		var id int64
+		if err := rows.Scan(&n, &id); err != nil {
+			return nil, err
+		}
+		out[n] = id
+	}
+	return out, rows.Err()
+}
+
 // fillReads gives each condition's last check its number. The note's view
 // knows only the note's own facts, so a daily check's number (a fact of its
 // own) would print "not known".

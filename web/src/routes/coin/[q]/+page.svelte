@@ -16,7 +16,7 @@
   import { short, day, hhmm } from '$lib/format';
   import { keep } from '$lib/checkup';
   import { ApiError } from '$lib/api';
-  import { getCoin, STATE, explorerTx, type CoinPage, type CoinMeasure, type CoinPast } from '$lib/coin';
+  import { getCoin, STATE, explorerTx, conditionHref, type CoinPage, type CoinMeasure, type CoinPast } from '$lib/coin';
 
   const q = $derived((page.params.q ?? '').trim());
   // svelte-ignore state_referenced_locally
@@ -143,7 +143,7 @@
                 <td class="tx">{c.sentence}</td>
                 <td class="lim">{c.limit.display}</td>
                 <td class="rd">{#if c.last_read.fact_id}<Fig id={c.last_read.fact_id} text={c.last_read.display} />{:else}{c.last_read.display === 'not known' ? 'Not known' : c.last_read.display}{/if}{#if c.last_read.at}<small>{written(c.last_read.at)}</small>{/if}</td>
-                <td class="st"><span class="stw {c.state}"><Icon name={w[1]} />{w[0]}</span>{#if c.state_why}<small>{c.state_why}</small>{/if}</td>
+                <td class="st"><span class="stw {c.state}"><Icon name={w[1]} />{w[0]}</span>{#if c.state_why}<small>{c.state_why}</small>{/if}{#if c.state === 'broken' && p.condition_ids?.[c.n]}<a class="link brk" href={keep(conditionHref(q, p.condition_ids[c.n]))}>See what changed</a>{/if}</td>
                 <td class="ch">{changed(c.changed_at)}</td>
               </tr>
             {/each}
@@ -219,6 +219,7 @@
   .stw.close, .stw.unknown { color: var(--warn); }
   .stw.broken { color: var(--stamp); }
   .stw + small { display: block; font-size: 12px; color: var(--ink-faint); margin-top: 2px; font-weight: 400; white-space: normal; }
+  .cond .brk { display: block; font-size: 13px; margin-top: 4px; }
   .past td, .past th { padding: 10px; vertical-align: top; }
   .past td:first-child, .past th:first-child { padding-left: 18px; }
   .past a { color: var(--accent-ink); }

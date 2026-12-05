@@ -28,6 +28,13 @@ export const HELP_REPLACED: Record<string, string> = {
   "coin:Mandate's notes on *": 'Every note Mandate has written on this coin, and whether each call came out right.',
   'coin:Right after 7 days?': 'Each call is checked 7 days after it was written. Until then it shows the day it will be checked.',
   'coin:Fingerprint': 'A short code made from the note and saved on Solana, so nobody can change the note later.',
+  // a broken condition (HANDOFF 5 Dec, S20): help marks rewritten in plain words
+  'broken:What broke': 'A warning sign written into the note. If it goes past its limit, the reason for the call may no longer hold.',
+  'broken:It was at': 'The number at the last daily check. Select it to see where it came from.',
+  'broken:The last 8 daily checks': 'The dashed line is the limit. A filled red dot is past it. Select a number to see where it came from.',
+  'broken:The note': 'Why Mandate made the call, as it was written. Nobody can change it afterwards.',
+  'broken:The doubter': 'The best case for doing nothing. Read it before you decide.',
+  'broken:The number check': 'Each number in the note next to the CoinGecko number it came from. If one did not match, you would not see the note.',
   'coin:Where the note is up to': 'You can leave this page. The note will be here when you come back.',
   // Holdings (HANDOFF 5 Dec, S19 and "Holdings (item 2, in plain words)"), from the designer's help.js
   'holdings:Since your last visit': 'What changed on this wallet since you last opened it here. Mandate checks every condition once a day.',

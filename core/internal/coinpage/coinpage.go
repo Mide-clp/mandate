@@ -85,6 +85,9 @@ type Page struct {
 	Sentence string         `json:"sentence"`
 	Sub      string         `json:"sub"`
 	Note     *notes.NoteOut `json:"note"`
+	// ConditionIDs are the note's conditions' ids by their number, for the
+	// link to a condition's own page (S20).
+	ConditionIDs map[int]int64 `json:"condition_ids"`
 	// Fingerprint is on_solana (with its time and transaction), waiting
 	// (the note has its hash but the memo has not landed) or none.
 	Fingerprint      string     `json:"fingerprint_state"`
@@ -263,6 +266,9 @@ func (s *Service) Page(ctx context.Context, q string) (Page, error) {
 			}
 		}
 		p.State, p.Note = StateNote, out
+		if p.ConditionIDs, err = s.conditionIDs(ctx, n.ID); err != nil {
+			return p, err
+		}
 		if p.Symbol == "" {
 			p.Symbol = strings.ToUpper(n.Token.Symbol)
 		}

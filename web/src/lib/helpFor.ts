@@ -15,7 +15,7 @@ function find(map: Record<string, HelpItem> | undefined, text: string): HelpItem
   for (const k in map) if (k.includes('*') && wild(k).test(text)) return map[k];
   return null;
 }
-const PAGE_KEY = /^(index|checkup|coin|holdings|watch|mandate|vault|cases|case|proposal|record|controls|reviews|account|admin|guide|more):/;
+const PAGE_KEY = /^(index|checkup|broken|coin|holdings|watch|mandate|vault|cases|case|proposal|record|controls|reviews|account|admin|guide|more):/;
 /** A replacement from helpVoice.ts for a label: the page's own key first, then the common one; exact before *. */
 function replaced(pg: string, t: string): string | undefined {
   const exact = HELP_REPLACED[`${pg}:${t}`] ?? HELP_REPLACED[t];
@@ -41,6 +41,7 @@ export function helpPage(routeId: string | null): string {
   if (r.endsWith('/proposal')) return 'proposal';
   if (r.endsWith('/cases/[id]')) return 'case';
   if (r.startsWith('/checkup') || r.startsWith('/r/')) return 'checkup';
+  if (r.startsWith('/coin/') && r.includes('/broken/')) return 'broken';
   if (r.startsWith('/coin/')) return 'coin';
   if (r === '/record') return 'calls'; // the public Record of notes; /t/[team]/record keeps 'record' (the fixes)
   if (r.startsWith('/wallet/')) return 'holdings';
