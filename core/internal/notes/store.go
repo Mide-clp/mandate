@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"regexp"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -105,6 +106,42 @@ func scanNote(r pgx.Row) (Note, error) {
 // Note loads one note.
 func (d DB) Note(ctx context.Context, id int64) (Note, error) {
 	return scanNote(d.Pool.QueryRow(ctx, `select `+noteCols+` from mandate.analyst_note where id = $1`, id))
+}
+
+// providerRefusal matches a writer error where the AI provider turned the
+// request away for a reason another try will not fix (a key or billing
+// problem), as opposed to a slow or busy provider.
+var providerRefusal = regexp.MustCompile(`(?i)(google|gemini|provider)[^0-9]{0,12}(401|403)|billing account|API key not valid|PERMISSION_DENIED`)
+
+// ProviderRefused says whether the last two notes to finish since `since`
+// both failed because the AI provider refused them, and gives the first
+// line of the newer error.
+func (d DB) ProviderRefused(ctx context.Context, since time.Time) (string, bool, error) {
+	rows, err := d.Pool.Query(ctx, `select status, coalesce(error, '') from mandate.analyst_note
+		where status in ('ready', 'failed') and not snapshot and coalesce(written_at, claimed_at, created_at) >= $1
+		order by id desc limit 2`, since)
+	if err != nil {
+		return "", false, err
+	}
+	defer rows.Close()
+	n, first := 0, ""
+	for rows.Next() {
+		var st, e string
+		if err := rows.Scan(&st, &e); err != nil {
+			return "", false, err
+		}
+		if st != "failed" || !providerRefusal.MatchString(e) {
+			return "", false, nil
+		}
+		if n == 0 {
+			first = e
+		}
+		n++
+	}
+	if err := rows.Err(); err != nil || n < 2 {
+		return "", false, err
+	}
+	return first, true, nil
 }
 
 // Current is a token's newest ready note written since `since`, else its

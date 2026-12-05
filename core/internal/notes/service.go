@@ -109,6 +109,12 @@ func (s *Service) canQueue(ctx context.Context) (bool, string) {
 	if s.BudgetLeft(ctx) <= 0 {
 		return false, "the notes' daily AI limit is spent"
 	}
+	// The AI provider turned the last two notes away (a key or billing
+	// problem): start no more, so no CoinGecko calls are spent on notes that
+	// cannot be written. Batch 1 on 5 Dec used 223 calls this way.
+	if _, refused, err := s.DB.ProviderRefused(ctx, s.now().Add(-RefusalWindow)); err == nil && refused {
+		return false, "the AI provider refused the last two notes (a key or billing problem), so no note starts until it is fixed"
+	}
 	if s.PerDay > 0 {
 		if n, err := s.DB.WrittenToday(ctx, s.now()); err != nil || n >= s.PerDay {
 			return false, fmt.Sprintf("%d notes were started today, the daily limit", s.PerDay)
@@ -116,6 +122,9 @@ func (s *Service) canQueue(ctx context.Context) (bool, string) {
 	}
 	return true, ""
 }
+
+// RefusalWindow is how far back two refused notes stop new ones.
+const RefusalWindow = 30 * time.Minute
 
 // CanStart says whether a note may be started now, and why not.
 func (s *Service) CanStart(ctx context.Context) (bool, string) { return s.canQueue(ctx) }
