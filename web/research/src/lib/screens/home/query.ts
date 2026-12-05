@@ -1,4 +1,4 @@
-/** Home queries and mutations (stack skill thunks): GET /api/needs_you, GET /api/digest, GET /api/money/home and the Needs you verbs. */
+/** Home queries and mutations: GET /api/needs_you, GET /api/digest, GET /api/money/home and the Needs you verbs. */
 import { putBudgets } from '#lib/api/settings';
 import { createQuery, createMutation, useQueryClient } from '@tanstack/svelte-query';
 import { keys } from '#lib/query/keys';
@@ -20,7 +20,7 @@ export const useNeedsYou = () => createQuery(() => {
 });
 export const useDigest = () => createQuery(() => ({ queryKey: keys.digest.since(null), queryFn: () => getDigest(null) }));
 
-/** After the operator's own action: refetch the queue and set the cleared flag when it came back empty. */
+/** After the user's own action: refetch the queue and set the cleared flag when it came back empty. */
 async function settle(qc: ReturnType<typeof useQueryClient>, extra: (readonly unknown[])[] = []) {
   await Promise.all([keys.needs_you.all(), ...extra].map((k) => qc.invalidateQueries({ queryKey: [...k] })));
   const d = qc.getQueryData<NeedsYou>(keys.needs_you.all());
@@ -79,7 +79,7 @@ export const useRelease = () => {
   return createMutation(() => ({ mutationFn: (row: Decision) => releaseProvider(row.entity_id), onSuccess: () => settle(qc, [keys.provider.all()]) }));
 };
 
-/** Raise to $x: rung 2 up to twice the cap (forms skill), from the BUDGET dialog; writes the budgets row the worker
+/** Raise to $x: rung 2 up to twice the cap, from the BUDGET dialog; writes the budgets row the worker
  *  stops at (PUT /api/settings/budgets, validated and in the settings history). */
 export const useRaiseBudget = () => {
   const qc = useQueryClient();

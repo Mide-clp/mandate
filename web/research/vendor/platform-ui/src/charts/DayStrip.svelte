@@ -3,7 +3,7 @@
   written, the inked base is the failures. Click a bar, or Left and Right on the strip, to pick it; the picked bar is
   outlined with a tick under it that breathes while the screen is still (idle life). Hour labels every few bars.
   Props: bins ({ start, end, n, failed }[]), selected (bindable index), label (the accessible name).
-Shared by platform/ui (decision D23): the words are props (unitWord for what the bar counts, failWord for its inked base, bars per hour or any span), and the bars grow once on first sight.
+Shared by platform/ui: the words are props (unitWord for what the bar counts, failWord for its inked base, bars per hour or any span), and the bars grow once on first sight.
   Props also: unitWord, failWord, height (px).
 -->
 <script lang="ts">

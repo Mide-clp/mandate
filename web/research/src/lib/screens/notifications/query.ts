@@ -1,5 +1,5 @@
 /**
- * Notifications queries (stack skill thunks): the bell's count and drawer, the page's filtered list, and the Notify me
+ * Notifications queries: the bell's count and drawer, the page's filtered list, and the Notify me
  * prefs. Every key sits under `notifications`, which the bridge invalidates on any notification.* event from the one
  * stream, so the bell moves without a second connection. Read, Mark done, the bulk marks and Mark all read are optimistic (rung 0:
  * snapshot, write the cache, restore on error, invalidate on settle). No formatting here.
@@ -18,7 +18,7 @@ const k = {
 
 /** The bell's number. A slow poll backs up the stream (an event can be missed while the tab sleeps). */
 export const useNoteCount = () => createQuery(() => ({ queryKey: k.count(), queryFn: getNoteCount, staleTime: 30_000, refetchInterval: 120_000, retry: false }));
-/** Every app's unread, split by group: every bell on the platform and the Notification Center's tallies (D37). */
+/** Every app's unread, split by group: every bell on the platform and the Notification Center's tallies. */
 export const usePlatformNoteCount = () => createQuery(() => ({ queryKey: k.platform(), queryFn: getPlatformNoteCount, staleTime: 30_000, refetchInterval: 120_000, retry: false }));
 /** The drawer: the 20 newest unread needs you and worth knowing, needs you first. Only fetched while it is open. */
 export const useBell = (open: () => boolean) => createQuery(() => ({ queryKey: k.bell(), queryFn: () => listNotes({ bell: true }), enabled: open(), staleTime: 15_000, retry: false }));

@@ -1,6 +1,5 @@
 <!--
-  Table: the one data table (tables skill, component-table, component-table-cell; revamp/research, operator decision
-  11 Oct 2026: "table is wack it looks dead"). TanStack Table 9 sorts; groups, notes, medians, row verbs, the filter
+  Table: the one data table. TanStack Table 9 sorts; groups, notes, medians, row verbs, the filter
   bar and the batch bar come from the declaration.
 
   Desk (1024 and up): a filter bar (search, presets with counts, a count meta), then a grid-laid table: a sticky
@@ -14,7 +13,7 @@
   Selection: X or Space on the cursor row, or the checkbox that appears on hover; while anything is selected every
   checkbox shows and a floating batch bar holds the count, the batch verbs and Clear. Keys (list scope): J and K or
   the arrows move, Home and End, Page Up and Down, Enter opens, X selects, Escape clears selection then the cursor.
-  One tab stop: only the cursor row's controls are tabbable. Rows the operator acted on leave with rowOut and arrive
+  One tab stop: only the cursor row's controls are tabbable. Rows the user acted on leave with rowOut and arrive
   in their new group with rowIn; nothing else animates (sort, filter, cursor jumps). A changed figure gets the
   highlighter pass.
 
@@ -178,7 +177,7 @@
     else if ((decl.expand === 'both' || decl.expand === 'inline') && expanded) openRow = openRow === k ? null : k;
   }
 
-  // Rows the operator acted on animate their next move (out of one group, into another); nothing else does.
+  // Rows the user acted on animate their next move (out of one group, into another); nothing else does.
   let acted = $state<string[]>([]);
   const animates = (k: string) => acted.includes(k) || moving.includes(k);
   function act(a: RowAction<T>, targets: T[]) {
@@ -253,7 +252,7 @@
   const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function fmt(c: Col<T>, v: unknown): string {
-    if (absentValue(v)) return 'n/a';
+    if (absentValue(v)) return 'not known';
     switch (c.kind) {
       case 'usd': return formatUsd(v as string | number);
       case 'big-usd': return compactUsd(v as number);
@@ -262,7 +261,7 @@
       case 'chance': return chanceCell(Number(v));
       case 'score': { const n = Number(v); return Number.isInteger(n) ? String(n) : n.toFixed(1); }
       case 'time': {
-        const d = new Date(String(v)); if (Number.isNaN(d.getTime())) return 'n/a';
+        const d = new Date(String(v)); if (Number.isNaN(d.getTime())) return 'not known';
         const now = new Date();
         const today = d.getUTCFullYear() === now.getUTCFullYear() && d.getUTCMonth() === now.getUTCMonth() && d.getUTCDate() === now.getUTCDate();
         return today ? `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}` : `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
@@ -455,7 +454,7 @@
           {#each sections as s (s.key)}
             {#if decl.group}
               {@const shut = isCollapsed(s.key)}
-              {@const firstSum = gridCols.findIndex((c) => decl.group?.summarise?.includes(c.id) && median(s.rows.map(c.accessor), c.kind) !== 'n/a')}
+              {@const firstSum = gridCols.findIndex((c) => decl.group?.summarise?.includes(c.id) && median(s.rows.map(c.accessor), c.kind) !== 'not known')}
               {@const span = firstSum > 0 ? firstSum : gridCols.length}
               <!-- svelte-ignore a11y_no_redundant_roles -->
               <tr role="row" data-group={s.key} data-collapsed={shut ? '' : undefined}>
@@ -470,7 +469,7 @@
                 {#if span < gridCols.length}
                   {#each gridCols.slice(span) as c (c.id)}
                     <td role="gridcell" data-kind={c.kind}>
-                      {#if decl.group?.summarise?.includes(c.id)}{@const m = median(s.rows.map(c.accessor), c.kind)}{#if m !== 'n/a'}<span class="gmed"><span class="t-caption">median</span> <span class="t-data">{m}</span></span>{/if}{/if}
+                      {#if decl.group?.summarise?.includes(c.id)}{@const m = median(s.rows.map(c.accessor), c.kind)}{#if m !== 'not known'}<span class="gmed"><span class="t-caption">median</span> <span class="t-data">{m}</span></span>{/if}{/if}
                     </td>
                   {/each}
                 {/if}

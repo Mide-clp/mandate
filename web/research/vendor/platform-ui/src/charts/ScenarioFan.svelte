@@ -7,7 +7,7 @@
   (each from the origin, 60 ms apart, with a slight overshoot) and settle; reduced motion draws them open.
   Props: cases ({ name, probability, implied_change_pct, assumption }[]), benchmark (BTC, SOL, SPY), horizon (days).
   Hooks: [data-component="ScenarioFan"], [data-case={name}], [data-hot].
-Shared by platform/ui (decision D23): the case words, the order and the caption are props, so a console names its own cases.
+Shared by platform/ui: the case words, the order and the caption are props, so a console names its own cases.
   Props also: order (case names top to bottom), caseWord (name to label), caption, noMoveWord.
 -->
 <script lang="ts">
@@ -76,7 +76,7 @@ Shared by platform/ui (decision D23): the case words, the order and the caption 
           <button type="button" class="case-row" aria-pressed={hot === c.name} onpointerenter={() => (hot = c.name)} onpointerleave={() => (hot = null)}
             onfocus={() => (hot = c.name)} onblur={() => (hot = null)} onclick={() => (hot = hot === c.name ? null : c.name)}>
             <span class="t-label nm"><i class="sw" data-name={c.name} aria-hidden="true"></i>{cap(c.name)}</span>
-            <span class="t-data">{c.probability !== null ? `${Math.round(c.probability * 100)}%` : 'n/a'}</span>
+            <span class="t-data">{c.probability !== null ? `${Math.round(c.probability * 100)}%` : 'not known'}</span>
             <span class="t-data mv" data-dir={(c.implied_change_pct ?? 0) < 0 ? 'down' : 'up'}>{c.implied_change_pct !== null ? `${signedPct(c.implied_change_pct, 0)} vs ${benchmark}` : noMoveWord}</span>
           </button>
           <p class="t-caption as">{c.assumption}</p>

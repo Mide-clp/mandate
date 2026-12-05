@@ -24,7 +24,7 @@
 
   const today = todayOf();
   const num = (s: string | null) => (s === null ? 0 : Number(s));
-  /** niceStep (charts skill): round up to 1, 2, 2.5 or 5 times a power of ten. */
+  /** niceStep: round up to 1, 2, 2.5 or 5 times a power of ten. */
   function niceStep(x: number): number {
     if (!(x > 0)) return 1;
     const p = 10 ** Math.floor(Math.log10(x));

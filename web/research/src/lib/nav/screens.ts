@@ -1,5 +1,5 @@
 /**
- * The screen registry (stack skill step 1). The sidebar tree, the phone tab bar and its More sheet, the section tab
+ * The screen registry. The sidebar tree, the phone tab bar and its More sheet, the section tab
  * strips, the breadcrumbs, the command bar, the G chords and the document title all read this one list; a screen is
  * not done until it has a row here.
  * `value` is the command bar value (go:<id>); `chord` is one uppercase letter or null (rendered "G then H");
@@ -31,7 +31,7 @@ export type Screen = {
   title: (p: ScreenParams) => string;
   glyph?: GlyphName;
   keywords?: string[];
-  /** A neutral platform page (D37): drawn by the platform layout, reached from the switcher and the command bar. */
+  /** A neutral platform page: drawn by the platform layout, reached from the switcher and the command bar. */
   platform?: boolean;
   /** Freshness tier in ms: past it the stale banner replaces the as-of line (memo: Activity 1 min, others 5 min). */
   tier: number;
@@ -42,21 +42,21 @@ export const screens: Screen[] = [
   { id: 'home', label: 'Home', value: 'go:home', path: '/research/admin', nav: true, order: 1, chord: 'H', phone: true, title: () => 'Home', glyph: 'house', tier: 5 * MIN, keywords: ['needs you', 'inbox', 'digest', 'since you looked', 'desk'] },
 
   { id: 'live', label: 'Activity', navLabel: 'Live', value: 'go:live', path: '/research/admin/live', nav: true, order: 2, chord: 'L', phone: true, title: () => 'Activity', glyph: 'activity', tier: MIN, keywords: ['live', 'jobs', 'providers', 'running', 'errors', 'presence'] },
-  // The lead (22 Oct 2026; operator: "it should have its own page ... so I can approve the flow or review it"): the
+  // The lead: the
   // chains of actions it proposes, each waiting for you, its track record and its switch.
   { id: 'lead', label: 'Lead', value: 'go:lead', path: '/research/admin/lead', nav: false, parent: 'live', order: 1.7, chord: null, phone: false, title: () => 'Lead', tier: MIN, keywords: ['lead agent', 'proposals', 'chains', 'accept or deny', 'track record'] },
   { id: 'queue', label: 'Queue', value: 'go:queue', path: '/research/admin/queue', nav: false, parent: 'live', order: 2, chord: null, phone: false, title: () => 'Queue', tier: MIN, keywords: ['job queue', 'in line', 'pending', 'waiting', 'next up', 'running now', 'move to front', 'cancel a job'] },
   { id: 'tape', label: 'Activity log', value: 'go:tape', path: '/research/admin/tape', nav: false, parent: 'live', order: 3, chord: null, phone: false, title: () => 'Activity log', tier: MIN, keywords: ['events', 'log', 'history', 'what happened'] },
   { id: 'ops', label: 'System status', value: 'go:ops', path: '/research/admin/ops', nav: false, parent: 'live', order: 4, chord: null, phone: false, title: () => 'System status', tier: MIN, keywords: ['errors', 'jobs', 'AI services', 'diagnostics', 'health'] },
 
-  // Research is the flow, one page per stage (12 Oct 2026; the operator: "each 'safety check, screened, picked for a
-  // deep dive' each have their own page, with ability to turn them on and off"). The landing is the flow overview.
+  // Research is the flow, one page per stage. Each stage has its own page
+  // and its own switch. The landing is the flow overview.
   { id: 'research', label: 'Research', navLabel: 'Overview', value: 'go:research', path: '/research/admin/flow', nav: true, order: 3, chord: 'R', phone: false, title: () => 'Research', glyph: 'book-open', tier: 5 * MIN, keywords: ['pipeline', 'flow', 'stages', 'what needs me', 'overview'] },
   { id: 'stage-research', label: 'Deep research', value: 'go:stage-research', path: '/research/admin/stages/research', nav: false, parent: 'research', order: 1.5, chord: null, phone: false, title: () => 'Deep research', tier: 5 * MIN, keywords: ['deep dive', 'running', 'queued', 'failed', 'interrupted', 'cost per dive'] },
   { id: 'stage-verdict', label: 'Verdict', value: 'go:stage-verdict', path: '/research/admin/stages/verdict', nav: false, parent: 'research', order: 1.6, chord: null, phone: false, title: () => 'Verdict', tier: 5 * MIN, keywords: ['watch', 'reject', 'finished research', 'evidence score', 'decide'] },
   { id: 'stage-portfolio', label: 'Portfolio jobs', value: 'go:stage-portfolio', path: '/research/admin/stages/portfolio', nav: false, parent: 'research', order: 1.7, chord: null, phone: false, title: () => 'Portfolio jobs', tier: 5 * MIN, keywords: ['fact pack', 'data snapshot', 'thesis check', 'book review', 'thesis building'] },
-  // Themes (docs/plan/themes.md, 12 Oct 2026): beside the flow, like Portfolio jobs. The operator: "zec flew due to
-  // privacy and I believe near is as well, the mandate should be able to discover things like this".
+  // Themes: beside the flow, like Portfolio jobs. The mandate discovers the market
+  // narratives that move coins.
 
   // Library: the full lists and the records behind every stage (claims, AI sessions), out of the flow's way.
   { id: 'researched', label: 'Library', navLabel: 'Researched', value: 'go:researched', path: '/research/admin/researched', nav: true, order: 3.5, chord: null, phone: false, title: () => 'Researched', glyph: 'archive', tier: 5 * MIN, keywords: ['researched', 'reports', 'evidence score', 'chance', 'records', 'library', 'the desk'] },
@@ -76,12 +76,12 @@ export const screens: Screen[] = [
   { id: 'money', label: 'Money', value: 'go:money', path: '/research/admin/money', nav: true, order: 6, chord: 'M', phone: true, title: () => 'Money', glyph: 'coins', tier: 5 * MIN, keywords: ['costs', 'spend', 'budget', 'bill', 'AI credit', 'top up', 'ledger'] },
   { id: 'controls', label: 'Controls', value: 'go:controls', path: '/research/admin/controls', nav: false, parent: 'live', order: 5, chord: null, phone: false, title: () => 'Controls', tier: 5 * MIN, keywords: ['pause', 'resume', 'pause everything', 'stop', 'find new', 'safety check', 'scouting', 'deep research', 'verdict', 'portfolio jobs'] },
 
-  // The platform's own pages (decision D37, docs/plan/platform-shell.md): one Notification Center and one Settings for
+  // The platform's own pages: one Notification Center and one Settings for
   // every app, under /platform with the platform layout. They are not research sections (no sidebar row, no tab); the
   // switcher, the bell and the command bar reach them, and G then T still opens Settings.
   { id: 'tune', label: 'Settings', value: 'go:tune', path: '/research/platform/settings', nav: false, platform: true, chord: 'T', phone: false, title: () => 'Settings', glyph: 'sliders-horizontal', tier: 5 * MIN, keywords: ['tune', 'policy', 'which AI', 'prompts', 'budgets', 'kill switch', 'theme', 'shortcuts', 'platform', 'meme desk settings'] },
-  // In-app notifications (15 Oct 2026; operator: "could we add in App notification section"), one Notification Center
-  // for every app since D37: grouped by app, with a filter per app.
+  // In-app notifications, one Notification Center
+  // for every app: grouped by app, with a filter per app.
   { id: 'notifications', label: 'Notifications', value: 'go:notifications', path: '/research/platform/notifications', nav: false, platform: true, chord: null, phone: false, title: () => 'Notifications', tier: MIN, keywords: ['alerts', 'bell', 'inbox', 'needs you', 'worth knowing', 'fyi', 'failed jobs', 'mark read', 'unread', 'meme desk', 'platform'] },
   { id: 'platform-spend', label: 'Spend by app', value: 'go:platform-spend', path: '/research/platform/spend', nav: false, platform: true, chord: null, phone: false, title: () => 'Spend by app', tier: 5 * MIN, keywords: ['spend', 'daily cap', 'meme desk spend', 'every app', 'platform'] },
   { id: 'platform', label: 'Platform overview', value: 'go:platform', path: '/research/platform', nav: false, platform: true, chord: null, phone: false, title: () => 'Platform', tier: 5 * MIN, keywords: ['platform', 'apps', 'switch app', 'meme desk', 'every app'] },

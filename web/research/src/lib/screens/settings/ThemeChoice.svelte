@@ -2,7 +2,7 @@
   ThemeChoice: Paper, Night or Follow system (rung 0, applies at once) with the 600 ms day to night token cross-fade
   (component-editorial-signatures): the swap runs inside a view transition whose old and new snapshots cross-fade
   over 600 ms on the compositor, so every token changes together and nothing transitions colour in CSS. Only the
-  operator's own toggle fades; first paint, the OS changing scheme and reduced motion swap at once. A second toggle
+  user's own toggle fades; first paint, the OS changing scheme and reduced motion swap at once. A second toggle
   during a fade skips the running one.
 -->
 <script lang="ts">

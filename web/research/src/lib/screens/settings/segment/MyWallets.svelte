@@ -1,10 +1,10 @@
 <!--
-  MyWallets: the operator's own addresses in Meme Desk's Settings segment (D50), closing the "My wallets" section after
-  its reader settings. From Meme Desk's own GET /meme/api/my-wallets, which needs the sign-in for every read: signed
+  MyWallets: the user's own addresses in the meme app's Settings segment, closing the "My wallets" section after
+  its reader settings. From the meme app's own GET /meme/api/my-wallets, which needs the sign-in for every read: signed
   out it shows nothing but a sign-in button. Signed in: each address with its label and how much of its history is
   read, the pinned sweep address offered first, an add form (address and label), rename and remove (remove asks
-  first). The addresses live in Meme Desk's own table, never as a setting, and are never given to the AI. The My
-  wallets screen in Meme Desk shows the analytics.
+  first). The addresses live in the meme app's own table, never as a setting, and are never given to the AI. The My
+  wallets screen in the meme app shows the analytics.
 -->
 <script lang="ts">
   import { createQuery, useQueryClient } from '@tanstack/svelte-query';

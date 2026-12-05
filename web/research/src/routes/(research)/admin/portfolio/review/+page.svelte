@@ -1,7 +1,6 @@
 <script lang="ts">
   /*
-    Daily portfolio review (14 Oct 2026; operator: "there should be an mandate workflow that research my position in
-    general build a case and thesis, then recommend similar assets ... probably make it a daily job"). Under Portfolio.
+    Daily portfolio review. Under Portfolio.
     The lede is the day's summary line (the tape's own sentence) with the day picker; beside it the review's switch and
     what it costs (ReviewSettingsCard, with Run now). Then each position: its status word, what changed (computed in
     code), its thesis chip, the AI's note once written and what would be worth a look, as a research note; the deep
@@ -28,7 +27,7 @@
   const errorOf = (q: { isError: boolean; error: unknown }) => (q.isError ? `GET /api/portfolio/review returned ${(q.error as { status?: number })?.status ?? 'an error'}: ${(q.error as Error)?.message ?? 'no response'}.` : '');
   const ledeDetail = $derived(!r ? '' : `${r.trigger === 'you' ? 'Run by you' : 'Run on schedule'} at ${clock(r.started_at)}${r.status === 'failed' ? `; it failed: ${r.error ?? 'no reason given'}` : ''}. Notes arrive within minutes of the run; this page reads them as they land.`);
   const cost = $derived(v?.cost_today);
-  const usd = (n: number | undefined) => (n === undefined ? 'n/a' : n === 0 ? '$0.00' : (money(n) ?? 'n/a'));
+  const usd = (n: number | undefined) => (n === undefined ? 'not known' : n === 0 ? '$0.00' : (money(n) ?? 'not known'));
 </script>
 
 <Screen id="portfolio-review" title="Daily portfolio review">

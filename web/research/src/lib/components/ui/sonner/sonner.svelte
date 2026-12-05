@@ -1,4 +1,4 @@
-<!-- Toaster, restyled (forms and motion skills): the one toast, bg.popover with a border.subtle hairline, 12 px radius,
+<!-- Toaster, restyled: the one toast, bg.popover with a border.subtle hairline, 12 px radius,
      360 px wide, 14 px sentence text, no rich colours, no close button, no type icons (the sentence carries the
      meaning); motion comes from the unlayered override in app.css. Theme follows data-theme through theme.resolved. -->
 <script lang="ts">

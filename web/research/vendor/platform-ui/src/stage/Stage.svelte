@@ -8,7 +8,7 @@
   the whole window, the panel steps aside 24 px and fades; Escape returns. Phone: the rail becomes a row under the
   stage and the panel becomes a 40 dvh bottom sheet when something is picked.
   Keys while mounted: Left and Right on the tabs move between them; [ and ] step the selection; F expands.
-  Shared by platform/ui (decision D23): the keys are its own window listener (inert in a field and while a shared
+  Shared by platform/ui: the keys are its own window listener (inert in a field and while a shared
   dialog is open, ui.blocking), and the phone sheet sits above sheetBottom (default the tab bar plus the safe area).
   Props: id (hint memory key), label, tabs ({ key, label, n }), tab (bindable), tools ({ key, label, glyph, pressed,
   onclick }), caption, hint, step ({ label, prev, next }), panelKey (what the panel shows; a change swaps it),

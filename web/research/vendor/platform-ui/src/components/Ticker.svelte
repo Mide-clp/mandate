@@ -4,7 +4,7 @@
   tail per item, a chip item starting a section. Two looks: `ink` (Research's ratings: an ink band that inverts at
   night) and `rule` (Activity's day: paper between two ink rules). With `move`, a run wider than the band slides left
   forever at about 40 px a second in two copies (only the first in the tab order and read aloud) and stops while the
-  pointer or focus is on it (operator, 11 Oct 2026: a static band hid most ratings); without it, or under reduced
+  pointer or focus is on it (a static band hides most ratings); without it, or under reduced
   motion, the band stands still and scrolls sideways by hand. Nothing is rendered when there are no items.
   Props: items ({ key, name?, href?, value?, change?, tone?, tail?, chip? }[]), label (the band's accessible name),
   head (the visible head text) or stamp ({ word, tone }: a chamfered Chip with a dot, e.g. Activity's live "Today"),

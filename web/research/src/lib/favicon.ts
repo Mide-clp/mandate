@@ -1,5 +1,5 @@
 /**
- * Runtime favicon (headers skill): a data: SVG regenerated from the current theme's resolved
+ * Runtime favicon: a data: SVG regenerated from the current theme's resolved
  * tokens on every state change and on every data-theme change. No prefers-color-scheme inside.
  */
 import tokens from './tokens.json';

@@ -18,7 +18,7 @@ export const useBudgetWrite = () => {
   }));
 };
 
-/** Reads an amount the operator typed: "0.2", "$0.20", "1"; null when it is not dollars with up to three decimals. */
+/** Reads an amount the user typed: "0.2", "$0.20", "1"; null when it is not dollars with up to three decimals. */
 export function parseUsd(text: string): number | null {
   const t = text.trim().replace(/^\$/, '');
   if (!/^\d+(\.\d{1,3})?$/.test(t) && !/^\.\d{1,3}$/.test(t)) return null;

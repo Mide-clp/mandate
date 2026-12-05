@@ -1,7 +1,6 @@
 <!--
-  AppMark: an app's mark (FRONTEND 3.6, decisions D21 and D37), the one part of an app's look that is its own. 20 px by
-  default, currentColor, the platform's 1.5 px stroke, decorative (the name always sits beside it). Meme Desk's mark
-  is a pair of candlesticks, the research app's its ledger grid, the platform's four tiles around a hub (every app on
+  AppMark: an app's mark (FRONTEND 3.6), the one part of an app's look that is its own. 20 px by
+  default, currentColor, the platform's 1.5 px stroke, decorative (the name always sits beside it). The meme app's mark is a pair of candlesticks, the research app's its ledger grid, the platform's four tiles around a hub (every app on
   one platform); any other app gets a plain square until it brings its own.
   Props: app (meme | research | platform | any id), size.
 -->

@@ -55,7 +55,7 @@
    Re-declaring it (--radius-md: var(--radius-md)) made a cycle in the theme layer, so every 6 px corner rendered square. */
 @theme inline reference { --radius-md: var(--radius-md); --radius-lg: var(--radius-lg); }
 
-/* Toast motion override (motion skill). svelte-sonner ships unlayered CSS, and unlayered beats every @layer, so this
+/* Toast motion override. svelte-sonner ships unlayered CSS, and unlayered beats every @layer, so this
    is the one unlayered block in the console: it replaces sonner's 400 ms transitions with the motion tokens. */
 [data-sonner-toaster] { transition: none; }
 [data-sonner-toaster] [data-sonner-toast][data-mounted] { transition: transform var(--motion-toast) var(--ease-enter), opacity var(--motion-toast) var(--ease-enter); }
@@ -63,7 +63,7 @@
 [data-sonner-toaster] [data-sonner-toast] > * { transition: none; }
 @media (prefers-reduced-motion: reduce) { [data-sonner-toaster] [data-sonner-toast][data-mounted] { transform: none !important; transition: opacity var(--motion-toast) var(--ease-enter) !important; } }
 
-/* Pointer on everything that acts when clicked (operator, 11 Oct 2026: the cursor must say what is clickable). Native
+/* Pointer on everything that acts when clicked (the cursor says what is clickable). Native
    buttons default to the arrow; components that need another cursor set their own. */
 :where(button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="switch"], summary, select, label:has(input:not(:disabled))) { cursor: pointer; }
 :where(button:disabled, [aria-disabled="true"]) { cursor: default; } /* the reason tip explains why; the system bans not-allowed */

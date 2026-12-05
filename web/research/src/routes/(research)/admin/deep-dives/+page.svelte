@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-    Deep dives (revamp/research). Masthead and the research strip; the lede (how many, how they ended, what they
+    Deep dives. Masthead and the research strip; the lede (how many, how they ended, what they
     cost) beside the reasons they failed; then every deep dive grouped in progress, finished, failed. A row opens
     the deep dive.
   */
@@ -84,7 +84,7 @@
                 <dl class="pk-facts">
                   <div><dt class="t-caption">AI sessions</dt><dd class="t-data">{pickedRow.runs}</dd></div>
                   <div><dt class="t-caption">Cost</dt><dd class="t-data">{pickedRow.cost === null ? 'not recorded' : formatUsd(pickedRow.cost)}</dd></div>
-                  <div><dt class="t-caption">Budget</dt><dd class="t-data">{pickedRow.budget === null ? 'n/a' : formatUsd(pickedRow.budget)}</dd></div>
+                  <div><dt class="t-caption">Budget</dt><dd class="t-data">{pickedRow.budget === null ? 'not known' : formatUsd(pickedRow.budget)}</dd></div>
                   <div><dt class="t-caption">Took</dt><dd class="t-data">{pickedRow.took ?? 'still running'}</dd></div>
                 </dl>
                 <div class="pk-verbs"><Button size="sm" variant="primary" onclick={() => goto(`/research/deep-dive/${pickedRow.id}`)}>Open deep dive</Button>{#if pickedRow.subject_id}<Button size="sm" variant="link" href={`/research/coin/${pickedRow.subject_id}`}>Open asset</Button>{/if}</div>

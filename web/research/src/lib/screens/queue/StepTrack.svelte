@@ -1,6 +1,6 @@
 <!--
   StepTrack: where a running deep dive stands, one node per part in the order the worker runs them (the researchers
-  the operator chose, the devil's advocate, the final review), joined by a rule that fills as parts finish. A finished
+  the user chose, the devil's advocate, the final review), joined by a rule that fills as parts finish. A finished
   part is a filled ink node, the part running now a ring with a soft band sweeping across it (1.6 s loop, the stage's
   idle life), a failed part a danger cross, a skipped part a dashed ring, a part not started a hollow ring. The words
   are the core's (QueueStep.label); the short names under the nodes are the same words without "researcher".

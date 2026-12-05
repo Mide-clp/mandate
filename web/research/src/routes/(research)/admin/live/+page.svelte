@@ -170,7 +170,7 @@
               {/snippet}
             </PopCard>
             <PopCard id="a-today" i={1} kicker="Today" title="Today, since 00:00 UTC" line={todayLine}>
-              {#snippet figure()}{done ?? 'n/a'}<small class="unit"> jobs done</small>{/snippet}
+              {#snippet figure()}{done ?? 'not known'}<small class="unit"> jobs done</small>{/snippet}
               {#snippet viz()}<JobWaffle done={done ?? 0} failed={a.today.failed} />{/snippet}
               {#snippet detail()}
                 <TodayFigures {cells} />

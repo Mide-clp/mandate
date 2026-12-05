@@ -1,5 +1,5 @@
 /**
- * The platform's own pages (decision D37): the platform layout's nav and the overview's way to each. Neutral words:
+ * The platform's own pages: the platform layout's nav and the overview's way to each. Neutral words:
  * these pages speak for every app. Nothing under src/lib/platform imports the research shell or its screen registry
  * (npm run check:platform), and no research route imports from here.
  */

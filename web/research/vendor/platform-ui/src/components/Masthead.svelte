@@ -1,6 +1,5 @@
 <!--
-  Masthead: the top of every list screen (editorial signatures, operator decision 11 Oct 2026; shared by platform/ui,
-  decision D23). The screen's name as the page h1 on the left, the dateline on the right in mono caps (weekday and
+  Masthead: the top of every list screen (editorial signatures; shared by platform/ui). The screen's name as the page h1 on the left, the dateline on the right in mono caps (weekday and
   date, the edition time in UTC, the app state from ui.state and ui.stateWords), and a 2 px ink rule under both: the
   newspaper masthead, built only from live state. Hand: the dateline drops the edition time and sits under the title.
   While the stream is lost (signal) it says so with the age.

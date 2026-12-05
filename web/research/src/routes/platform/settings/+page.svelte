@@ -57,7 +57,7 @@
   import { short } from '#lib/screens/money/days';
 
   const desk = new MediaQuery('(width >= 1024px)', true);
-  // The segments (FRONTEND 4.4): Platform, Research and each app's own, kept in the URL hash (#meme opens Meme Desk's,
+  // The segments (FRONTEND 4.4): Platform, Research and each app's own, kept in the URL hash (#meme opens the meme app's,
   // and #meme-<section> opens it at that section: #meme-limits, #meme-sources, #meme-mode, #meme-chats and the rest).
   type Seg = 'platform' | 'research' | 'meme';
   const segOf = (h: string): Seg | null => (h === '#meme' || h.startsWith('#meme-') ? 'meme' : h === '#platform' ? 'platform' : h === '#research' ? 'research' : null);
@@ -148,7 +148,7 @@
 
   function savePolicy(next: PolicyTask[], changes: string[]) {
     const value: PolicyJob[] = next.map((t) => ({ task: t.task, entries: t.entries.map((e) => ({ provider: e.provider, model: e.model, tier: e.tier, ...(e.off ? { off: true } : {}) })) }));
-    const spent = money.data ? formatUsd(money.data.spent_today) : 'n/a';
+    const spent = money.data ? formatUsd(money.data.spent_today) : 'not known';
     pending = {
       key: 'policy', kind: 'WHICH AI DOES EACH JOB', title: changes.length === 1 ? 'Save the new order for one job?' : `Save the new order for ${changes.length} jobs?`,
       body: `${changes.join(' ')} Applies from the next AI session; ${spent} spent today stays as it is.`,
@@ -281,7 +281,7 @@
   const dropTarget = $derived(portfolios.data?.find((p) => p.id === dropId) ?? null);
   $effect(() => { if (!dropId && portfolios.data?.length) dropId = portfolios.data.find((p) => p.open_positions === 0)?.id ?? portfolios.data[0].id; });
 
-  // MW: the Meme Desk chip reads the desk's own mode (GET /meme/api/policy/mode, the same read and key as the Mode
+  // The meme app's chip reads the desk's own mode (GET /meme/api/policy/mode, the same read and key as the Mode
   // control), so it says live once the switch has gone live; until the desk answers it reads the safe word, paper.
   const memeModeQ = createQuery(() => ({ queryKey: ['app-mode', 'meme'], queryFn: () => apiFetch<{ mode: string }>('/meme/api/policy/mode'),
     refetchInterval: 15_000, enabled: segment === 'meme' }));
@@ -307,7 +307,7 @@
         <BlockHead id="desk-h" label="Your settings at a glance" meta="Open a card to see what it does" />
         <div class="desk">
           <PopCard id="budget" i={0} kicker="Daily budget" title="The daily budget and what it holds back" line={budgetLine} bind:open={cardOpen.budget}>
-            {#snippet figure()}{budgetNow ? formatUsd(budgetNow) : 'n/a'}<small class="unit">&nbsp;a day</small>{/snippet}
+            {#snippet figure()}{budgetNow ? formatUsd(budgetNow) : 'not known'}<small class="unit">&nbsp;a day</small>{/snippet}
             {#snippet viz()}<BudgetTube used={usedNow} deep={tierShare.deep ?? 0.5} standard={tierShare.standard ?? 0.2} />{/snippet}
             {#snippet detail()}
               <p class="t-body p">We stop starting AI work once the day's spend reaches the budget. Big jobs stop earlier, so a single deep dive can never use the whole day.</p>
@@ -315,7 +315,7 @@
                 <div><dt>Deep jobs</dt><dd class="t-data">until {formatUsd(String(deepAt))} is spent</dd></div>
                 <div><dt>Standard jobs</dt><dd class="t-data">until {formatUsd(String(stdAt))}</dd></div>
                 <div><dt>Cheap jobs</dt><dd class="t-data">until {budgetNow ? formatUsd(budgetNow) : 'the budget'}</dd></div>
-                <div><dt>Spent today</dt><dd class="t-data">{money.data ? formatUsd(money.data.spent_today) : 'n/a'}</dd></div>
+                <div><dt>Spent today</dt><dd class="t-data">{money.data ? formatUsd(money.data.spent_today) : 'not known'}</dd></div>
               </dl>
               <p class="t-secondary note">Resets at 00:00 UTC, the day the AI companies bill on.</p>
               <div class="panel-act"><Button variant="neutral" onclick={() => changeIt('budget', 'daily-budget', 'input')}>Change it</Button></div>
@@ -346,7 +346,7 @@
             {/snippet}
           </PopCard>
           <PopCard id="models" i={3} kicker="Models" title="Every model the AI services offer" line={catalog.data ? `${usableModels} models are priced and ready${newModels ? `; ${newModels} new since you looked` : ''}${catalog.data.retiring_soon ? `; ${catalog.data.retiring_soon} retiring soon` : ''}.` : 'Reading the model lists.'} bind:open={cardOpen.models}>
-            {#snippet figure()}{catalog.data ? usableModels : 'n/a'}<small class="unit">&nbsp;ready</small>{/snippet}
+            {#snippet figure()}{catalog.data ? usableModels : 'not known'}<small class="unit">&nbsp;ready</small>{/snippet}
             {#snippet detail()}
               <p class="t-body p">Each AI service lists its models once a day. A model needs a price before a job can use it, so the ledger never records a paid call as free.</p>
               <div class="panel-act"><Button variant="neutral" onclick={() => changeIt('models', 'models')}>See the models</Button></div>
@@ -360,7 +360,7 @@
             {/snippet}
           </PopCard>
           <PopCard id="changes" i={5} kicker="History" title="Every change to these settings" line={history.data ? `${recent} ${recent === 1 ? 'change' : 'changes'} in the last 7 days; each can be reverted.` : 'Reading the history.'} bind:open={cardOpen.changes}>
-            {#snippet figure()}{history.data ? recent : 'n/a'}<small class="unit">&nbsp;this week</small>{/snippet}
+            {#snippet figure()}{history.data ? recent : 'not known'}<small class="unit">&nbsp;this week</small>{/snippet}
             {#snippet detail()}
               <p class="t-body p">Who changed what, when, from what to what. Revert writes the old value back as a new change, so it can be undone too.</p>
               <div class="panel-act"><Button variant="neutral" onclick={() => changeIt('changes', 'history')}>See the history</Button></div>
@@ -376,7 +376,7 @@
                   {#each promptGroups as g (g.role)}
                     <li data-role={g.role}>
                       <div class="p-row">
-                        <span class="who"><span class="name">{job(g.role)}</span><span class="t-caption muted">{(g.current.models ?? []).map(modelName).filter((m) => m !== 'n/a').join(', ') || 'No AI model recorded'}</span></span>
+                        <span class="who"><span class="name">{job(g.role)}</span><span class="t-caption muted">{(g.current.models ?? []).map(modelName).filter((m) => m !== 'not known').join(', ') || 'No AI model recorded'}</span></span>
                         <span class="cost">{#if prompts.data}<CostTip cost={{ cost_usd: g.current.cost_usd, scope: `${job(g.role)}, ${g.current.version}` }} />{:else}<span class="t-data muted">n/a</span>{/if}</span>
                         <span class="t-data meta"><span class="in-use">In use</span> <span class="ver" title={g.current.version}>{g.current.version}</span><span class="muted"> · {g.current.runs} {g.current.runs === 1 ? 'session' : 'sessions'} · last {short(g.current.last_used.slice(0, 10))}</span></span>
                       </div>
@@ -585,10 +585,10 @@
   <ConfirmDialog bind:open={dialogOpen} key={pending.key} kind={pending.kind} title={pending.title} body={pending.body} rows={pending.rows ?? []} confirm={pending.confirm}
     variant="neutral" pendingLabel={pending.pendingLabel} onconfirm={() => apply(pending!)} />
 {/if}
-<DangerDialog bind:open={priceOpen} key="price-unpriced" title="Price every call with no price yet?" token={prices.data?.version ?? 'n/a'}
-  body={`Every call without a price gets list ${prices.data?.version ?? 'n/a'} stamped on it; calls the list covers gain a cost and join today's and past totals, including ${money.data ? formatUsd(money.data.spent_today) : 'n/a'} spent today. This cannot be undone.`}
+<DangerDialog bind:open={priceOpen} key="price-unpriced" title="Price every call with no price yet?" token={prices.data?.version ?? 'not known'}
+  body={`Every call without a price gets list ${prices.data?.version ?? 'not known'} stamped on it; calls the list covers gain a cost and join today's and past totals, including ${money.data ? formatUsd(money.data.spent_today) : 'not known'} spent today. This cannot be undone.`}
   confirm="Price them now" pendingLabel="Pricing..." onconfirm={async () => { const r = await postPriceUnpriced(); toast(`Priced ${r.priced} of ${r.visited} calls with list ${r.version}.`); }} />
-<DangerDialog bind:open={dropOpen} key="delete-portfolio" title={`Delete the ${dropTarget?.name ?? 'n/a'} portfolio?`} token={dropTarget?.name ?? 'n/a'} loose
+<DangerDialog bind:open={dropOpen} key="delete-portfolio" title={`Delete the ${dropTarget?.name ?? 'not known'} portfolio?`} token={dropTarget?.name ?? 'not known'} loose
   body="Removes the portfolio, its position log and its value history from the console. No AI spend is touched ($0.000 at stake). This cannot be undone."
   confirm="Delete portfolio" pendingLabel="Deleting..." onconfirm={async () => { await deletePortfolio(dropId); toast(`Deleted the ${dropTarget?.name ?? ''} portfolio.`); portfolios.refetch(); }} />
 

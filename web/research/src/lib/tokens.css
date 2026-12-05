@@ -232,11 +232,11 @@
   --text-label-lh: 16px;
   --text-micro: 11px;
   --text-micro-lh: 16px;
-  --text-display: 64px; /** Display figure: the lede count (editorial tier, operator decision 11 Oct 2026). */
+  --text-display: 64px; /** Display figure: the lede count (editorial tier). */
   --text-display-lh: 56px;
   --text-display-hand: 44px; /** Display figure under 1024 px. */
   --text-display-hand-lh: 40px;
-  --text-hero: 96px; /** Home hero headline (Mainframe-style front page, operator 11 Oct 2026). */
+  --text-hero: 96px; /** Home hero headline (the front page). */
   --text-hero-lh: 88px;
   --text-hero-hand: 48px; /** Hero headline under 1024 px. */
   --text-hero-hand-lh: 48px;
@@ -267,7 +267,7 @@
   --layout-empty: 304px;
   --row-data: 32px;
   --row-action: 40px;
-  --row-decision: 48px; /** Home decision row: name over a one-line reason (operator decision 11 Oct 2026). */
+  --row-decision: 48px; /** Home decision row: name over a one-line reason. */
   --row-digest: 28px;
   --row-tape: 32px;
   --row-tree: 32px;
@@ -357,7 +357,7 @@
   --favicon-danger: oklch(0.53 0.17 27);
   --btn-border: oklch(0.600 0.004 95); /** The hairline of a pill at rest: 3:1 on paper and night. */
   --btn-border-quiet: oklch(0.880 0.005 95); /** Unavailable and ghost-on-hover hairline. */
-  --btn-neutral-fill: oklch(0.170 0 0); /** Mainframe: the white pill fills with ink. */
+  --btn-neutral-fill: oklch(0.170 0 0); /** The white pill fills with ink. */
   --btn-neutral-fill-fg: oklch(0.985 0.004 95);
   --btn-primary-bg: oklch(0.5 0.13 258); /** Ink blue at rest: the one action per view. */
   --btn-primary-fg: oklch(0.985 0.004 95);
@@ -571,7 +571,7 @@
   --favicon-danger: oklch(0.56 0.16 27);
   --btn-border: oklch(0.540 0.006 260); /** The hairline of a pill at rest: 3:1 on paper and night. */
   --btn-border-quiet: oklch(0.320 0.006 260); /** Unavailable and ghost-on-hover hairline. */
-  --btn-neutral-fill: oklch(0.920 0.003 95); /** Mainframe: the white pill fills with ink. */
+  --btn-neutral-fill: oklch(0.920 0.003 95); /** The white pill fills with ink. */
   --btn-neutral-fill-fg: oklch(0.180 0.005 260);
   --btn-primary-bg: oklch(0.55 0.13 258); /** Ink blue at rest: the one action per view. */
   --btn-primary-fg: oklch(0.985 0.004 95);

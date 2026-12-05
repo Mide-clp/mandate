@@ -110,7 +110,7 @@ export function caption(s: StageSession, d: RunDetail | undefined, now: number):
   if (isInterrupted(s.status)) return `${who}: ${INTERRUPTED.toLowerCase()} after ${calls.length ? `${calls.length} ${calls.length === 1 ? 'action' : 'actions'}` : dur}. Its job is back in line; nothing to do.`;
   const why = s.cause ? (/^(Anthropic|DeepSeek|Gemini)/.test(s.cause) ? s.cause : s.cause.charAt(0).toLowerCase() + s.cause.slice(1)) : 'it stopped with an error';
   const what = calls.length ? `after ${calls.length} ${calls.length === 1 ? 'action' : 'actions'}` : 'before taking an action';
-  const again = (s.repeats ?? 1) > 1 ? ` It has stopped the same way ${s.repeats} times since ${s.firstAt ? new Date(s.firstAt).toISOString().slice(11, 16) : 'n/a'}.` : '';
+  const again = (s.repeats ?? 1) > 1 ? ` It has stopped the same way ${s.repeats} times since ${s.firstAt ? new Date(s.firstAt).toISOString().slice(11, 16) : 'not known'}.` : '';
   return `${who} stopped ${what}: ${why}.${again}`;
 }
 

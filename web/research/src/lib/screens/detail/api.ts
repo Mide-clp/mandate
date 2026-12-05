@@ -8,7 +8,7 @@ import type { AssetIdentity } from '#lib/components/identity';
 
 /** The asset row; `labels` are its mandate labels (subjects.labels: Meme, Protocol, ... Stock), never a source's categories. */
 export type SubjectRow = Omit<Subject, 'reports' | 'best_score'> & { labels?: string[] };
-/** The value axis (M8) as the core serves it on report rows; absent before a report has one. */
+/** The value axis as the core serves it on report rows; absent before a report has one. */
 export type ValueCols = {
   value_score?: number | null; value_word?: string | null; value_band?: string | null; value_gap_pct?: number | null;
   value_low_pct?: number | null; value_high_pct?: number | null; value_confidence?: number | null; value_anchor_usd?: number | null; value_version?: string | null;

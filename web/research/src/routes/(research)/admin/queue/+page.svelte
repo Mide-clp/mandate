@@ -1,7 +1,6 @@
 <script lang="ts">
   /*
-    Queue (11 Oct 2026; the operator: "can there be a section on the website to see job queue, what's in queue, what's
-    running, what's pending etc. I queued a run for NEAR, but no update yet."). Under Activity, beside Live, Activity
+    Queue. Under Activity, beside Live, Activity
     log and System status. Everything here is the core's GET /api/queue, read in the worker's own claim order; the
     sentences are the core's and this page formats the clock and the money only.
     Masthead, then the lede (how long the line is and what goes next) beside why the line is in this order, the four
@@ -77,7 +76,7 @@
   function mark(id: string) {
     acted = id;
     if (actedTimer) clearTimeout(actedTimer);
-    // only the operator's own act animates; a later move of the line is the system's and does not
+    // only the admin's own act animates; a later move of the line is the system's and does not
     actedTimer = setTimeout(() => { acted = null; }, 1600);
   }
   function offerUndo(a: QueueAnswer, rtt: number) {

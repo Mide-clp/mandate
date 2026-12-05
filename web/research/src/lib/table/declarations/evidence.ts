@@ -1,4 +1,4 @@
-/** Claims on /evidence (revamp/research): every sourced claim the research found, grouped by asset (the four with the
+/** Claims on /evidence: every sourced claim the research found, grouped by asset (the four with the
  *  newest claims open), for or against, and how far the source can be trusted. Phone: stacked cards. */
 import type { Decl } from '../types';
 import type { ClaimRow } from '#lib/screens/research/query';

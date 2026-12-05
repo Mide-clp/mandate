@@ -1,5 +1,5 @@
 <!--
-  PositionList: the open positions on Home's side column (next-level Home, operator decision 11 Oct 2026). One ruled
+  PositionList: the open positions on Home's side column (next-level Home). One ruled
   row per position: ticker, current value, change since bought as a signed percent in the up or down word colour with
   its arrow glyph (colour is never the only signal). A changed value gets the highlighter pass. Empty: a text line naming how positions get here.
   Props: positions (Holding[]), status (the query's), limit (rows shown before "Show all n").
@@ -12,8 +12,8 @@
   let { positions, status, limit = 6 }: { positions: Holding[]; status: 'pending' | 'error' | 'success'; limit?: number } = $props();
   let all = $state(false);
   const shown = $derived(all ? positions : positions.slice(0, limit));
-  const usd = (v: number | null) => (v === null ? 'n/a' : v >= 1000 ? `$${Math.round(v).toLocaleString('en-US')}` : `$${v.toFixed(2)}`);
-  const pct = (v: number | null) => (v === null ? 'n/a' : `${v >= 0 ? '+' : '-'}${Math.abs(v).toFixed(1)}%`);
+  const usd = (v: number | null) => (v === null ? 'not known' : v >= 1000 ? `$${Math.round(v).toLocaleString('en-US')}` : `$${v.toFixed(2)}`);
+  const pct = (v: number | null) => (v === null ? 'not known' : `${v >= 0 ? '+' : '-'}${Math.abs(v).toFixed(1)}%`);
 </script>
 
 {#if status === 'pending'}

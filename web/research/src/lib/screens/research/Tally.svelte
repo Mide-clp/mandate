@@ -1,5 +1,5 @@
 <!--
-  Tally: a side column breakdown (revamp/research): one ruled line per part, the plain label left, the count right in
+  Tally: a side column breakdown: one ruled line per part, the plain label left, the count right in
   mono, and under it a 2 px proportion rule against the largest part. A line with `onpick` is a button that takes the
   list there (opens and scrolls to that group, or applies that filter); the picked line is in ink.
   Props: items ({ key, label, n, note? }), onpick(key), picked (key), unit (caption under the list).

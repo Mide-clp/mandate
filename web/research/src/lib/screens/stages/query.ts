@@ -1,5 +1,5 @@
 /**
- * Stage queries (stack skill thunks). Keyed under 'stages': the event bridge queues it for any find, deep dive, job,
+ * Stage queries. Keyed under 'stages': the event bridge queues it for any find, deep dive, job,
  * asset, report or controls event, and the rail polls every 15 s while anything runs (30 s otherwise), so the counts
  * move between events too.
  */

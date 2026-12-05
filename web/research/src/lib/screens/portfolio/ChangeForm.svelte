@@ -9,7 +9,7 @@
   A position about to open asks the core first (GET /api/portfolio/entry-check) and the confirm carries its warning:
   the thesis the trade would lock says avoid ("The research thesis says avoid: ..."), or there is no thesis to lock.
   A warning only; the confirm still logs the change. Close position (a broken trade thesis) calls prefill: Sold some,
-  the whole quantity, the price now, and the confirm opens; the operator chooses and confirms there, and can go back
+  the whole quantity, the price now, and the confirm opens; the user chooses and confirms there, and can go back
   to the form to change it. Nothing closes on its own.
   Props: pid (the book), holding (the position, or null for a new one), holdings (the book, so a ticker already held
   adds to it instead of starting over), subject (a known asset, from the asset page's Add to the book: no ticker or
@@ -93,7 +93,7 @@
     }
     open = true;
   }
-  /** Close position: fill the form and open the confirm; the operator still confirms or goes back to the form. */
+  /** Close position: fill the form and open the confirm; the user still confirms or goes back to the form. */
   export function prefill(p: ChangePreset) {
     act = p.act; amount = p.amount; at = p.at;
     void review();

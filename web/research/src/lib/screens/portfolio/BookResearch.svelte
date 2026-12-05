@@ -1,5 +1,5 @@
 <!--
-  BookResearch: the confirms behind the book's research actions (operator, 14 Oct 2026). One component owns the four
+  BookResearch: the confirms behind the book's research actions. One component owns the four
   designed confirms, the same anatomy as the Watchlists' Research this (ConfirmDialog, rung 2: it spends money):
     Research this: the core's preview read fresh (never a stale cost), then the cost with the model, the per deep dive
     cap and where the Deep research budget stands (watchlist researchCopy); one already on its way, or a block, answers
@@ -8,7 +8,7 @@
     Research all positions and Refresh all theses: the total, the budget's room and one row per position with its cost
     or the plain reason it is left out.
   The page calls the exported askResearch(row), askThesis(row), askBatch('research' | 'theses'); every confirm posts to
-  the core in the operator's lane and the toast says where the work went. Nothing is sent before a confirm.
+  the core in the user's lane and the toast says where the work went. Nothing is sent before a confirm.
   Props: pid (the book), view (PositionsView; the batches read it), onasking(subject, what) so the row's button can
   show it is checking.
   Hooks: [data-dialog="position-research" | "position-thesis" | "book-research-all" | "book-theses-all"].

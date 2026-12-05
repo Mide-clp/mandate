@@ -1,6 +1,5 @@
 <!--
-  TipLayer: one designed quick tip for every element that carries a `title` or `data-tip` (operator, 11 Oct 2026: the
-  site had 77 native browser titles and no designed tips, so hints looked dead). Mounted once in the layout.
+  TipLayer: one designed quick tip for every element that carries a `title` or `data-tip`. Mounted once in the layout.
   - On first hover or focus, a `title` moves into `data-tip` (so the browser's own grey tooltip never shows) and is
     kept for assistive tech as aria-label when the element has no name of its own, else as aria-description.
   - Hover shows the tip after 300 ms, or at once when another tip was open in the last 300 ms (warm, so scanning a

@@ -1,5 +1,5 @@
 /**
- * Query key factories (stack skill). The first segment equals the SSE `entity` string so the bridge can patch
+ * Query key factories. The first segment equals the SSE `entity` string so the bridge can patch
  * [entity, entity_id]; a key named anything else is a screen that never updates. Shapes: [entity] for lists,
  * [entity, id] for one record, [entity, 'list', filters] for filtered lists.
  */

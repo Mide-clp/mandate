@@ -1,7 +1,7 @@
 /**
- * Plain-language words for Money and Settings (component-plain-language, approved by the operator 11 Oct 2026).
+ * Plain-language words for Money and Settings.
  * The ledger keeps its exact status strings and kind names; these maps are the only place the screen turns them
- * into the operator's words. Company and model names stay exact (the plain-language "Not for" list).
+ * into the user's words. Company and model names stay exact (the plain-language "Not for" list).
  */
 import type { PolicyProvider, Provider, ReconRow } from '#lib/api';
 import { serviceName } from '#lib/copy/providers';
@@ -9,10 +9,10 @@ import { jobWord } from '#lib/copy/jobs';
 
 export const service = (p: string | null | undefined) => serviceName(p);
 
-/** Job kinds in the operator's words: the one map lives in lib/copy/jobs (Activity reads the same). */
+/** Job kinds in the user's words: the one map lives in lib/copy/jobs (Activity reads the same). */
 export const job = jobWord;
 
-/** Policy tasks (worker/config/models.yaml keys) in the operator's words, with the one line each does. */
+/** Policy tasks (worker/config/models.yaml keys) in the user's words, with the one line each does. */
 export const TASK: Record<string, [string, string]> = {
   agent_research: ['Deep dive researchers', 'The four researchers that gather sourced evidence on a coin.'],
   contrarian: ["Devil's advocate", 'Argues against the research and looks for its weak points.'],
@@ -32,7 +32,7 @@ export const tier = (t: string): [string, string] => TIER[t] ?? [t, ''];
 
 /** Model ids as people say them: claude-sonnet-5-5 is Claude Sonnet 5.5, deepseek-v4-pro is DeepSeek V4 Pro. */
 export function modelName(m: string | null | undefined): string {
-  if (!m || /^(none|null)$/i.test(m)) return 'n/a';
+  if (!m || /^(none|null)$/i.test(m)) return 'not known';
   if (m.startsWith('code:')) return 'No AI (rules)';
   const parts = m.replace(/^[\w.]+\//, '').toLowerCase().split('-');
   const out: string[] = [];
@@ -47,7 +47,7 @@ export function modelName(m: string | null | undefined): string {
   return out.join(' ');
 }
 
-/** The five bill check words (cost ledger statuses, plain language) with the glyph and hue the colour skill fixes. */
+/** The five bill check words (cost ledger statuses, plain language) with the glyph and hue the colour rules fix. */
 export type BillWord = { word: string; tone: 'success' | 'muted' | 'warning' | 'danger'; glyph: 'check' | 'clock' | 'triangle-alert' | 'file-x' | 'circle-help' };
 export function billWord(r: Pick<ReconRow, 'status' | 'inbox' | 'unpriced_calls'>, money: (s: string) => string): BillWord {
   const s = r.status;
@@ -98,7 +98,7 @@ export function share(x: number): string {
   return `${Math.round(p)}%`;
 }
 
-/** Is today's spending on budget, in the operator's words, with the tone the colour skill pairs it with. The tiers
+/** Is today's spending on budget, in the user's words, with the tone the colour rules pair it with. The tiers
  * follow the worker rule: deep jobs need half the day left, standard ones a fifth. */
 export function budgetVerdict(spent: number, budget: number, tiers = { deep: 0.5, standard: 0.2 }): { word: string; line: string; tone: 'success' | 'warning' | 'danger' } {
   if (!(budget > 0)) return { word: 'No budget set', line: 'No daily budget is set, so nothing holds the spending back.', tone: 'warning' };

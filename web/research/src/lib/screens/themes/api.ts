@@ -1,5 +1,5 @@
 /**
- * Themes (docs/plan/themes.md, core/internal/themes): market narratives the detector found from cheap numbers, each a
+ * Themes (core/internal/themes): market narratives the detector found from cheap numbers, each a
  * proposal until you adopt it, with a thesis and its invalidation once adopted. Every sentence (line, state_line,
  * signal lines, event lines) comes from the core; the console formats figures and times only.
  * Kept beside the screens so parallel branches never edit #lib/api.
@@ -98,7 +98,7 @@ export type Signal = { day: string; kind: string; key: string; score: number | n
 export type ThemeEvent = { at: string; kind: string; line: string };
 export type BasketPoint = { day: string; basket: number | null; leader: number | null };
 /** A CoinGecko category a crypto theme reads, and how it was matched: seed (a seed coin's own category), name (the
- * theme's name), draft (the draft's merge advice), detector (where the scan found it) or operator (added by you). A
+ * theme's name), draft (the draft's merge advice), detector (where the scan found it) or user (added by you). A
  * category you removed stays listed with removed: true, so the mapping never adds it back. */
 export type ThemeCategory = {
   category_id: string; name: string; how: 'seed' | 'name' | 'draft' | 'detector' | 'operator'; how_word: string; set_by: 'mandate' | 'operator';
@@ -174,15 +174,15 @@ export const basketOf = (t: ThemeRow): number | null => t.basket_rel_30d ?? t.ba
 /** A member's 30 day move against the theme's benchmark. */
 export const relOf = (m: { rel_30d?: number | null; rel_btc_30d?: number | null }): number | null => m.rel_30d ?? m.rel_btc_30d ?? null;
 
-/** A move against the benchmark in percent, signed, one decimal under 10: "+21%", "-3.4%", "n/a". */
+/** A move against the benchmark in percent, signed, one decimal under 10: "+21%", "-3.4%", "not known". */
 export function pct(v: number | null | undefined): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return 'n/a';
+  if (v === null || v === undefined || !Number.isFinite(v)) return 'not known';
   const a = Math.abs(v);
   const s = a < 10 ? a.toFixed(1).replace(/\.0$/, '') : Math.round(a).toString();
   return `${v > 0 ? '+' : v < 0 ? '-' : ''}${s}%`;
 }
 
-/** Split the operator's coin list: commas, spaces or new lines; empty bits dropped. */
+/** Split the user's coin list: commas, spaces or new lines; empty bits dropped. */
 export const splitCoins = (s: string) => s.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
 
 /** The lozenge tone of a status: the word always carries it, the colour only repeats it. */
@@ -208,10 +208,9 @@ export const STAGE_MEANS: Record<Stage, string> = {
 };
 
 /**
- * The theme upside pick (migration 0059; operator, 22 Oct 2026: "an agent in themes that select or show best asset with
- * the best future upscale as recommendation for buy"). Ranked in code once a day per adopted theme, with one cheap AI
+ * The theme upside pick (migration 0059). Ranked in code once a day per adopted theme, with one cheap AI
  * call for the reasoning. GET /api/themes/{id}/upside; Research this is POST /api/themes/{id}/upside/research. Nothing
- * is bought: the page's actions are the operator's.
+ * is bought: the page's actions are the user's.
  */
 export type UpsideFigures = {
   rel_30d: number | null; rel_7d: number | null; vol_ratio: number | null; market_cap: number | null; volume: number | null;

@@ -1,7 +1,7 @@
-/* Effects layer (component-effects-studio, operator decision 11 Oct 2026). Calm is the base layer; these are the
+/* Effects layer (component-effects-studio). Calm is the base layer; these are the
    craft layer, each tied to data or a moment. Movement lives inside no-preference; every effect has words beside it.
    Keyframe names are allowed by platform/ui/scripts/motion-allow/shared-effects.json. Shared by every console
-   through platform/ui (decision D23). */
+   through platform/ui. */
 
 @layer components {
   /* Signal: figures fed by the event stream go visibly stale while it is lost. */

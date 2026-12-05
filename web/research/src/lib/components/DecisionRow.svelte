@@ -1,6 +1,6 @@
 <!--
   DecisionRow: one Needs you row (memo inventory "Decision row"; component-plain-language; the next-level Home
-  prototype, operator decision 11 Oct 2026). Desk: one 48 px row of four columns: the name (or "Anthropic is paused",
+  prototype). Desk: one 48 px row of four columns: the name (or "Anthropic is paused",
   in the danger word colour) over a one-line plain reason; the evidence score with its 48 x 2 rule; cost over age; the
   verbs. Verbs are quiet at rest (no border) and show their border on row hover and on the cursor row, where the first
   verb takes the accent and each verb prints its key. Hand: name and score on one line, the reason on up to two
@@ -122,7 +122,7 @@
   .cost { color: var(--fg); }
   .age, .muted { color: var(--fg-muted); }
   .verbs { position: relative; z-index: 1; display: inline-flex; justify-content: flex-end; gap: var(--size-1); }
-  /* Quiet verbs: no border at rest; the border shows on row hover and on the cursor row (the operator sees what can
+  /* Quiet verbs: no border at rest; the border shows on row hover and on the cursor row (the user sees what can
      be pressed where the pointer or keyboard is, and the queue reads as text, not a wall of boxes). */
   .row.plain .verbs :global(.btn:is([data-variant="ghost"], [data-variant="destructive"])) { --b-border: transparent; }
   @media (hover: hover) { .row.plain:hover .verbs :global(.btn:is([data-variant="ghost"], [data-variant="destructive"])) { --b-border: var(--btn-border-quiet); } }

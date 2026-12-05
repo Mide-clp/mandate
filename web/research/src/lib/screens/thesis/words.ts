@@ -70,7 +70,7 @@ export const when = (iso: string | null | undefined) => {
 /** The newest check of the standing version's conditions. */
 export const lastChecked = (v: ThesisView) => v.current?.last_checked_at ?? null;
 
-/** What needs the operator from the thesis states: each proposed version, then each out of date one (unless its
+/** What needs the user from the thesis states: each proposed version, then each out of date one (unless its
  *  successor already waits), then each failed build (a failed rebuild beside a standing version too). */
 export function thesisNeeds(rows: ThesisStateRow[] | undefined): { key: string; text: string; href: string; tone: 'warn' | 'act' }[] {
   const out: { key: string; text: string; href: string; tone: 'warn' | 'act' }[] = [];

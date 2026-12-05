@@ -1,4 +1,4 @@
-/** Detail page queries (stack skill thunks). Keys start with the SSE entity so the bridge patches and invalidates them. */
+/** Detail page queries. Keys start with the SSE entity so the bridge patches and invalidates them. */
 import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
 import { listSubjects } from '#lib/api';
 import { keys } from '#lib/query/keys';

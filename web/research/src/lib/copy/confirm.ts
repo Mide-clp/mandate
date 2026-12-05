@@ -1,8 +1,8 @@
-/** Fills a confirm.json template; a missing slot prints n/a, never $0.00 (forms skill money-naming rule). */
+/** Fills a confirm.json template; a missing slot prints n/a, never $0.00. */
 import copy from './confirm.json';
 export type ConfirmKey = keyof typeof copy;
 type Entry = { kind: string; title: string; body: string; backOut: string; confirm: string; template?: { title?: string; body?: string; confirm?: string } };
-const fill = (s: string, slots: Record<string, string | null | undefined>) => s.replace(/\{(\w+)\}/g, (_, k: string) => slots[k] ?? 'n/a');
+const fill = (s: string, slots: Record<string, string | null | undefined>) => s.replace(/\{(\w+)\}/g, (_, k: string) => slots[k] ?? 'not known');
 export function confirmCopy(key: ConfirmKey, slots: Record<string, string | null | undefined> = {}) {
   const e = copy[key] as Entry;
   const t = e.template ?? {};

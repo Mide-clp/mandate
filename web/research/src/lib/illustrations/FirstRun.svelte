@@ -1,4 +1,4 @@
-<!-- Pass-through (decision D23): FirstRun lives in platform/ui; this path stays so no screen changes. -->
+<!-- Pass-through: FirstRun lives in platform/ui; this path stays so no screen changes. -->
 <script lang="ts">
   import type { ComponentProps } from 'svelte';
   import Shared from '@platform/ui/illustrations/FirstRun.svelte';

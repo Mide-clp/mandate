@@ -1,11 +1,11 @@
 <!--
-  MemeSources: Meme Desk's sources in its Settings segment (decision D30). Every source Meme Desk reads, from its own
+  MemeSources: the meme app's sources in its Settings segment. Every source the meme app reads, from its own
   GET /meme/api/sources, with who last set it. A source the retro switched off on its own numbers shows the retro's
   sentence and a "Turn back on" control: it asks for your reason (TECHNICAL 9.4: re-enabling needs one), then writes
   meme.sources.<id>.enabled true as you, with the reason as the audit note. The desk clears its switch off record on its
   next retro pass and counts only fresh evidence from then. Each source also has the exempt switch,
   meme.sources.<id>.auto_off_exempt: the retro scores it and says when it would have switched it off, but never switches
-  it off. Meme Desk's "Disabled by expectancy" block and the switch off notice link here (#meme-sources, the Signal
+  it off. The meme app's "Disabled by expectancy" block and the switch off notice link here (#meme-sources, the Signal
   sources section this block closes; AppSegment lands on the section).
 -->
 <script lang="ts">
@@ -17,7 +17,7 @@
   import { apiFetch, ApiError } from '#lib/api/fetch';
   import { putSegmentKey } from '#lib/api/platform-settings';
 
-  /** One row of Meme Desk's GET /api/sources, as far as this block reads it. */
+  /** One row of the meme app's GET /api/sources, as far as this block reads it. */
   type MemeSource = {
     id: string; kind: string; label: string | null; enabled: boolean; set_by: 'you' | 'retro' | null; set_at: string | null;
     note?: string | null; auto_off_exempt?: boolean | null; reenabled_at?: string | null;
@@ -30,9 +30,9 @@
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ['meme-sources'] }), qc.invalidateQueries({ queryKey: ['platform-settings', 'meme', 'values'] })]);
 
   const day = (iso: string | null | undefined) => {
-    if (!iso) return 'n/a';
+    if (!iso) return 'not known';
     const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? 'n/a' : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
+    return Number.isNaN(d.getTime()) ? 'not known' : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
   };
   const name = (s: MemeSource) => s.label ?? s.id;
   const message = (e: unknown) => (e instanceof ApiError ? e.message : 'Could not save. Check the connection and retry.');

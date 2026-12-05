@@ -7,8 +7,7 @@
   stream drops the Signal wrapper outside adds the split. A finished session closes with a quiet "end of session"
   rule, and the glass is only as tall as its steps (200 to 320 px), so a two-step session is not a black void.
   Props: lines, current (bindable index), live, loading, empty (sentence when the session has no steps stored).
-Shared by platform/ui (decision D23): plain SessionLine rows; the end and loading words are props (endWord, loadingWord). Meme Desk's ReasoningTrail
-  can use it for a review's steps.
+Shared by platform/ui: plain SessionLine rows; the end and loading words are props (endWord, loadingWord). A console can use it for a review's steps.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -18,8 +17,8 @@ Shared by platform/ui (decision D23): plain SessionLine rows; the end and loadin
     lines: TermLine[]; current?: number; live?: boolean; loading?: boolean; endWord?: string; loadingWord?: string; label?: string;
   } = $props();
   const pad = (n: number) => String(n).padStart(2, '0');
-  const hhmm = (iso: string | number) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'n/a' : `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
-  const hhmmss = (iso: string | number) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'n/a' : `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`; };
+  const hhmm = (iso: string | number) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'not known' : `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+  const hhmmss = (iso: string | number) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'not known' : `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`; };
 
   let log = $state<HTMLOListElement>();
   let sweep = $state(false);

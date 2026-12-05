@@ -1,13 +1,12 @@
 <!--
-  ChatsLists: the approved and available chats of Meme Desk's Chats group (FRONTEND, the Chats group; decision D20; the
-  M6 brief 5), drawn in place of the meme.tg.chats field. Nothing is approved until the operator approves it here.
+  ChatsLists: the approved and available chats of the meme app's Chats group, drawn in place of the meme.tg.chats field. Nothing is approved until the user approves it here.
   Approved chats: one row per entry of meme.tg.chats (model.ChatEntry) with its generic source id (from the available
-  list), title, kind, role (changeable), the per chat AI may read text switch (D17), and who approved it and when.
+  list), title, kind, role (changeable), the per chat AI may read text switch, and who approved it and when.
   Remove opens a dialog with the "also delete its stored messages" checkbox; it sets removed_at, removed_by and purge
   and never deletes the entry, so a removed chat stays listed as removed and can be approved again. A seeded entry that
   names a chat by username only (ref, no chat_id) waits for the chat list to resolve it.
   Available chats: meme.tg.available (model.AvailableChat) as of its last write, read once by the sidecar when the
-  operator presses Refresh available chats (a write of meme.tg.refresh_requested_at), each with Approve as source and
+  user presses Refresh available chats (a write of meme.tg.refresh_requested_at), each with Approve as source and
   Approve as context. Approving as a source also switches meme.sources.{id}.enabled on in the same dialog.
   Every change writes the whole meme.tg.chats list through PUT /api/platform/settings/meme.tg.chats. The internal keys
   meme.tg.available and meme.tg.notify_chat are never edited here; of the alert chat only whether it is set is shown.
@@ -36,7 +35,7 @@
     field: SegmentField; values: Record<string, unknown>; updated: Record<string, { at: string; by: string | null }>; onchanged: () => Promise<unknown>;
   } = $props();
 
-  const ACTOR = 'operator'; // the platform writes every Settings change as the operator
+  const ACTOR = 'operator'; // the platform writes every Settings change under this actor
   const CHATS = 'meme.tg.chats';
   const REFRESH = 'meme.tg.refresh_requested_at';
   const switchKey = (sid: string) => `meme.sources.${sid}.enabled`;
@@ -87,9 +86,9 @@
   const kindWord = (k: Kind | undefined) => (k === 'saved' ? 'saved messages' : k ?? 'kind unknown');
   const roleWord = (r: Role) => (r === 'signal_source' ? 'signal source' : 'context only');
   const fmt = (iso: string | null | undefined, withTime: boolean) => {
-    if (!iso) return 'n/a';
+    if (!iso) return 'not known';
     const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return 'n/a';
+    if (Number.isNaN(d.getTime())) return 'not known';
     const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
     if (!withTime) return day;
     return `${day} ${new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }).format(d)} UTC`;

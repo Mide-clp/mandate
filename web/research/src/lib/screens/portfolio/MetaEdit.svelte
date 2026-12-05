@@ -1,5 +1,5 @@
 <!--
-  MetaEdit: the moon target or the invalidation text, as a plain edit (M7; the operator signed off on 11 Oct). At rest
+  MetaEdit: the moon target or the invalidation text, as a plain edit. At rest
   the value in a sentence and an Edit control; editing, one field (a price for the target, a few lines for what would
   prove the thesis wrong) with Save and Cancel, saved through PUT /api/portfolio/assets/{subject}/meta. Every change
   is kept by the core; "Earlier versions" lists them, newest first. Clearing the field and saving removes the value

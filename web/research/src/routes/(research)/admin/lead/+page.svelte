@@ -1,11 +1,9 @@
 <script lang="ts">
   /*
-    Lead (22 Oct 2026; core/internal/lead, migration 0060; the AI audit, section 4). The operator: "when it want to carry
-    an action it should propose it for acception or denial, meaning it needs to give reasonable reason why it's proposing
-    to do this for asset or perform an action, just to always know what it's doing till i can trust it, it should have
-    its own page and also queue the job it wants to run, if it one to do multiple action for same asset or multiple
-    same action it should chain it, so I can approve the flow or review it". And: "prompt me to close, don't close
-    yourself".
+    Lead (core/internal/lead, migration 0060; the AI audit, section 4). The lead proposes each action with its reason,
+    for the admin to accept or deny, and queues the job it wants to run. Several actions on one asset, or one action
+    across several assets, are chained so the flow is approved or reviewed whole. It prompts a close and never closes a
+    position itself.
     The lede says what waits for you; beside it the lead's switch with its daily cost (on asks first and states the
     cost). Then the chains waiting for you, each as a flow you approve whole or step by step, reorder, edit or gate for
     review; the chains running (Continue or Stop at a review, Undo where it can); what it watches and why; its track

@@ -70,8 +70,8 @@
           <li class="rung" class:hit data-rung={r.label}>
             <span class="lbl">{#if hit}<Glyph name="check" label="reached" />{/if}{r.label}</span>
             <span class="t-data">{price(r.price)}</span>
-            <span class="t-data sell">sell {r.sell || 'n/a'}</span>
-            <span class="t-caption away">{hit ? 'Reached' : a === null ? 'n/a' : `${pct(a)} away`}</span>
+            <span class="t-data sell">sell {r.sell || 'not known'}</span>
+            <span class="t-caption away">{hit ? 'Reached' : a === null ? 'not known' : `${pct(a)} away`}</span>
           </li>
         {/each}
         {#if nowAt === -1 && now !== null}<li class="now"><span class="t-label">Now</span><span class="t-data">{price(now)}</span></li>{/if}

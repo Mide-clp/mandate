@@ -1,5 +1,5 @@
 <!--
-  BookTabs: which paper book the screen reads (the old folder tabs, as Mainframe pills). One pill per tracked book with
+  BookTabs: which paper book the screen reads (the old folder tabs, as pills). One pill per tracked book with
   its open position count; the chosen one is filled ink. Arrows move between pills (roving tab stop, the APG toolbar
   pattern). "New book" swaps in an underline field: Enter creates it (rung 0, a name only, nothing moves), Escape
   puts the pill back. Deleting a book stays in Settings, in the Danger Zone.

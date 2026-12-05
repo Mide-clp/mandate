@@ -35,7 +35,7 @@
       <thead><tr><th scope="col"><span class="sr-only">Count</span></th><th scope="col" class="t-label">Today</th><th scope="col" class="t-label">7 days</th></tr></thead>
       <tbody>
         {#each rows as r (r.key)}
-          <tr data-tally={r.key}><th scope="row" class="t-secondary">{r.label}</th><td class="t-data">{r.today ?? 'n/a'}</td><td class="t-data">{r.week ?? 'n/a'}</td></tr>
+          <tr data-tally={r.key}><th scope="row" class="t-secondary">{r.label}</th><td class="t-data">{r.today ?? 'not known'}</td><td class="t-data">{r.week ?? 'not known'}</td></tr>
         {/each}
         {#if stage.waiting !== null}
           <tr data-tally="waiting" class="now"><th scope="row" class="t-secondary">{stage.words.waiting ?? 'waiting'} now</th><td class="t-data">{stage.waiting}</td><td class="t-data"></td></tr>

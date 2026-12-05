@@ -1,8 +1,8 @@
 /**
- * Watchlists queries (stack skill thunks): the lists, one list's rows, their live quotes, each coin's stored price
+ * Watchlists queries: the lists, one list's rows, their live quotes, each coin's stored price
  * history (the sparkline), theses, open alerts and alert rules. Every key sits under the `watchlist` entity.
- * Mutations are optimistic (forms skill rung 0 shape: snapshot, write the cache, restore on error, invalidate on
- * settle). Stopping watching is soft state on the core (M7): the delete answers with an undo token good for a few
+ * Mutations are optimistic (the rung 0 shape: snapshot, write the cache, restore on error, invalidate on
+ * settle). Stopping watching is soft state on the core: the delete answers with an undo token good for a few
  * seconds, so the screen offers Undo in a toast instead of a dialog; an add and a new list undo by a compensating
  * call. Acknowledging an alert and the alert rules write through here too. No formatting here.
  */
@@ -187,7 +187,7 @@ export const useDeleteList = () => {
   }));
 };
 
-/** The research confirm's facts for one card, read fresh each time the operator asks (never a stale cost). */
+/** The research confirm's facts for one card, read fresh each time the user asks (never a stale cost). */
 export const fetchResearchPreview = (qc: QueryClient, itemId: string) => qc.fetchQuery({ queryKey: k.preview(itemId), queryFn: () => getResearchPreview(itemId), staleTime: 0 });
 /** What one deep dive costs now, for the list switch's confirm. */
 export const fetchResearchCost = (qc: QueryClient, listId: string) => qc.fetchQuery({ queryKey: k.cost(listId), queryFn: () => getResearchCost(listId), staleTime: 0 });

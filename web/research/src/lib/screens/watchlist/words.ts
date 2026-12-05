@@ -10,7 +10,7 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** A coin price: two decimals at or above $1, four significant figures below (a memecoin at $0.00002574 keeps its digits). */
 export function price(v: number | null | undefined): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return 'n/a';
+  if (v === null || v === undefined || !Number.isFinite(v)) return 'not known';
   if (v === 0) return '$0.00';
   if (Math.abs(v) >= 1) return `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const s = v.toPrecision(4);
@@ -22,7 +22,7 @@ export function price(v: number | null | undefined): string {
 
 /** A move in percent with its sign: +67.1%, -46.5%, 0.0%. */
 export function pct(v: number | null | undefined): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return 'n/a';
+  if (v === null || v === undefined || !Number.isFinite(v)) return 'not known';
   const a = Math.abs(v);
   const body = a >= 1000 ? Math.round(a).toLocaleString('en-US') : a.toFixed(1);
   return `${v > 0.05 ? '+' : v < -0.05 ? '-' : ''}${body}%`;
@@ -32,7 +32,7 @@ export const pctWord = (v: number) => `${Math.abs(v) >= 1000 ? Math.round(Math.a
 
 /** Money in a pool: $4.5M, $612K, $940. */
 export function usdShort(v: number | null | undefined): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return 'n/a';
+  if (v === null || v === undefined || !Number.isFinite(v)) return 'not known';
   const a = Math.abs(v);
   const sign = v < 0 ? '-' : '';
   if (a >= 1e9) return `${sign}$${(a / 1e9).toFixed(1)}B`;
@@ -43,9 +43,9 @@ export function usdShort(v: number | null | undefined): string {
 
 /** Sun 14 Sep (UTC), with the year when it is not this year. */
 export function day(iso: string | null | undefined, now = Date.now()): string {
-  if (!iso) return 'n/a';
+  if (!iso) return 'not known';
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return 'n/a';
+  if (Number.isNaN(d.getTime())) return 'not known';
   const y = d.getUTCFullYear() === new Date(now).getUTCFullYear() ? '' : ` ${d.getUTCFullYear()}`;
   return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}${y}`;
 }
@@ -72,7 +72,7 @@ export function noMoveWord(it: Pick<WatchItem, 'entry_price'>, q: ItemPrice | un
   return 'No move yet';
 }
 export const shortId = (s: string) => (s.length > 14 ? `${s.slice(0, 4)}...${s.slice(-4)}` : s);
-/** What the operator calls it: the symbol, else the name, else a shortened address. */
+/** What the user calls it: the symbol, else the name, else a shortened address. */
 export const nameOf = (it: Pick<WatchItem, 'symbol' | 'name' | 'identifier'>) => it.symbol || it.name || shortId(it.identifier);
 
 /** The move since added, from the core's change_pct (it divides by the entry price); null when either is missing. */
@@ -89,7 +89,7 @@ export function moveSentence(it: WatchItem, q: ItemPrice | undefined, now = Date
 }
 
 const SOURCE: Record<string, string> = { dexscreener: 'DexScreener', coingecko: 'CoinGecko', coingecko_onchain: 'CoinGecko on chain', coinmarketcap: 'CoinMarketCap', coinmarketcap_dex: 'CoinMarketCap DEX', yahoo: 'Yahoo Finance', frankfurter: 'Frankfurter', fmp: 'FMP', stored: 'the last stored price' };
-export const sourceWord = (s: string | undefined) => (s ? (SOURCE[s] ?? s[0].toUpperCase() + s.slice(1)) : 'n/a');
+export const sourceWord = (s: string | undefined) => (s ? (SOURCE[s] ?? s[0].toUpperCase() + s.slice(1)) : 'not known');
 
 export type Ranked = { it: WatchItem; move: number };
 export const ranked = (items: WatchItem[], prices: Record<string, ItemPrice> | undefined): Ranked[] =>
@@ -150,7 +150,7 @@ export function alertWords(a: { body: string; payload: { pct?: number; reference
   return `${name} ${p < 0 ? 'fell' : 'rose'} ${pctWord(p)} ${from}.`;
 }
 
-/** A passed or screened out coin's stamp: "Passed Sat 11 Oct", or who screened it out when it was not the operator. */
+/** A passed or screened out coin's stamp: "Passed Sat 11 Oct", or who screened it out when it was not the user. */
 export function rejectedLine(it: Pick<WatchItem, 'rejected_at' | 'rejected_by'>, now = Date.now()): string | null {
   if (!it.rejected_at) return null;
   const by = it.rejected_by && it.rejected_by !== 'you' ? `Screened out by the ${it.rejected_by === 'settings' ? 'settings rules' : 'desk'}` : 'Passed';
@@ -212,7 +212,7 @@ export function reportLine(r: ItemResearch | null | undefined): string | null {
 export function ago(iso: string | null | undefined, now = Date.now()): string {
   if (!iso) return 'never';
   const days = Math.floor((now - Date.parse(iso)) / 86_400_000);
-  if (!Number.isFinite(days)) return 'n/a';
+  if (!Number.isFinite(days)) return 'not known';
   if (days <= 0) return 'today';
   if (days === 1) return 'yesterday';
   if (days < 14) return `${days} days ago`;

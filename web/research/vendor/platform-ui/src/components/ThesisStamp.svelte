@@ -3,7 +3,7 @@
   mono caps inside a double rule, set at a slight angle. When it first scrolls into view it inks in: it lands from
   1.06 to 1 with the angle settling, and the ink spreads (a soft glow that tightens); a broken stamp leaves a faint red
   bleed behind it. Under reduced motion it is simply there. The word is always text, so it reads without the colour.
-  Shared by platform/ui (decision D23).
+  Shared by platform/ui.
   Props: word (overrides the stamped word), id (optional, the summary bar's morph source), status ('intact' | 'at_risk' | 'broken' | 'unchecked' | 'none'), size ('lg' header, 'sm' summary bar).
   Hooks: [data-component="ThesisStamp"], [data-stamp={status}], [data-inked].
 -->

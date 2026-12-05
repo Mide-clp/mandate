@@ -1,5 +1,5 @@
 /**
- * The Needs you verbs (component-plain-language, operator decision 11 Oct 2026). The server sends the label; the
+ * The Needs you verbs (component-plain-language). The server sends the label; the
  * console acts on the intent, so a wording change never touches behaviour. Keys follow the intent: 1 accepts,
  * 2 rejects, 3 (or H) puts off, whatever the row's kind.
  */
@@ -23,7 +23,7 @@ export const pendingOf: Record<Intent, string> = { accept: 'Watching...', reject
 /** Rejecting drops the subject: destructive text on paper. */
 export const destructive = (i: Intent | null) => i === 'reject';
 
-/** The verb's quick tip: what pressing it does to this row, never just the verb again (tooltips skill). */
+/** The verb's quick tip: what pressing it does to this row, never just the verb again. */
 export const tipOf = (verb: string, name: string): string => {
   switch (intentOf(verb)) {
     case 'accept': return `Watch ${name}: it moves to Watching and keeps its report`;

@@ -1,5 +1,5 @@
 /**
- * Try this step again queries (stack skill thunks). The preview lives under its target's entity (bundle or run), so an
+ * Try this step again queries. The preview lives under its target's entity (bundle or run), so an
  * SSE event for the deep dive or the session refreshes it; while a retry is queued or running it is read again every
  * 4 s, which is the live progress. Queueing is pessimistic (it spends money): nothing changes until the core answers,
  * then the target's queries are invalidated. No formatting here.
@@ -15,7 +15,7 @@ export const useRetryPreview = (target: () => RetryTarget, id: () => string, ena
   queryKey: key(target(), id()), queryFn: () => getRetry(target(), id()), enabled: enabled() && !!id(), staleTime: 15_000, retry: false,
   refetchInterval: (q: { state: { data?: RetryPreview } }) => (moving(q.state.data) ? 4000 : false),
 }));
-/** The confirm's facts, read fresh each time the operator asks (never a stale cost). */
+/** The confirm's facts, read fresh each time the user asks (never a stale cost). */
 export const fetchRetryPreview = (qc: QueryClient, target: RetryTarget, id: string) =>
   qc.fetchQuery({ queryKey: key(target, id), queryFn: () => getRetry(target, id), staleTime: 0 });
 

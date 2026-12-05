@@ -33,7 +33,7 @@ export type Portfolio = { id: string; name: string; description: string; open_po
 export type Holding = { subject_id: string; ticker: string; kind: string; qty: number; invested: number; current_price: number | null; price_as_of: string | null; value: number | null; pnl: number | null; pnl_percent: number | null; color?: string };
 export const listPortfolios = () => api.get<Portfolio[]>('/api/portfolio/portfolios');
 export const listHoldings = (portfolioId: string) => api.get<Holding[]>(`/api/portfolio/holdings?portfolioId=${encodeURIComponent(portfolioId)}`);
-/** Kill switch (forms skill rung K): sent only from Stop everything inside the dialog. Resume likewise. */
+/** Kill switch: sent only from Stop everything inside the dialog. Resume likewise. */
 export const postKill = () => api.post<KillState>('/api/kill');
 /** Resume is behind the platform's confirm: the resume dialog's read issues a one use token, sent back with the commit. */
 export const postResume = async () => {
@@ -58,7 +58,7 @@ export type Report = { id: string; subject_id: string; run_id: string; bundle_id
 export type Bundle = { id: string; subject_id: string | null; subject: string | null; status: string; budget_usd: number | null; cost_usd: number; started_at: string; finished_at: string | null; error: string | null; runs: number; report_id: string | null };
 export type Candidate = { id: string; kind: string | null; chain: string | null; identifier: string; name: string | null; status: string; feeds: string[]; seen_count: number; last_seen: string; gate_passed: boolean | null; priority: number | null };
 export type Feed = { feed: string; last_run: string | null; last_ok: string | null; last_error: string | null; events_total: number; calls_total: number };
-/** One Needs you row (core decisions(), narration skill kinds promote, release, budget; verbs as rendered, Later third). */
+/** One Needs you row (core decisions(), kinds promote, release, budget; verbs as rendered, Later third). */
 export type Decision = {
   kind: 'promote' | 'release' | 'budget' | 'signoff'; reason: string; number: string; action: string; consequence: string; verbs: string[];
   entity: string; entity_id: string; label?: string; cost?: CostValue | null; at?: string | null; href?: string;
@@ -68,19 +68,19 @@ export type Decision = {
 /** The Home lede, composed by the server: a count, a head ("decisions wait.") and a detail sentence. */
 export type Lede = { count: number; head: string; detail: string };
 export type NextExpected = { kind: 'feed_check' | 'scout_sweep' | 'bundle_finish' | 'cooldown_end' | 'budget_reset' | 'daily_summary'; at: string; subject?: string; provider?: string };
-/** GET /api/needs_you is an object (empty states skill). */
+/** GET /api/needs_you is an object. */
 export type NeedsYou = {
   rows: Decision[]; running_bundles: number; first_run: boolean;
   last_decision: { verb: string; subject: string; at: string; sentence: string } | null; next_expected: NextExpected | null;
   lede?: Lede;
-  /** The operator's own jobs that wait because every AI service they may use is at its own cap or off (13 Oct 2026). */
+  /** The user's own jobs that wait because every AI service they may use is at its own cap or off (13 Oct 2026). */
   service_wait?: { count: number; sentence: string; pill: string; fix: string; until?: string; kinds: Record<string, number> } | null;
 };
-/** A ledger aggregate as the tooltips skill reads it, or a bare decimal or formatted figure. */
+/** A ledger aggregate as the cost tooltip reads it, or a bare decimal or formatted figure. */
 export type CostAggregate = { cost_usd: string | null; calls?: number; unpriced_calls?: number; price_table_versions?: string[]; scope?: string; provider?: string };
 export type CostValue = string | CostAggregate;
 export type NoteRow = { seq?: number; sentence: string; cost?: CostValue | null; unread?: boolean };
-/** GET /api/digest: the reconciled Note (narration skill), plus the tiles the index's open decision proposes. */
+/** GET /api/digest: the reconciled Note, plus the tiles the index's open decision proposes. */
 export type DigestNote = {
   label: string; headline: string; quiet: boolean; sentences: (NoteRow | string)[]; footer?: { text: string; href: string }[];
   mark?: { line: number; text: string } | null; link?: { line: number; text: string; href: string } | null;
@@ -88,7 +88,7 @@ export type DigestNote = {
   /** Since the read marker: new finds looked at, screened, researched, spend, open decisions. */
   counts?: { candidates: number; scouted: number; researched: number; spent_usd: number; needs_you: number };
 };
-/** GET /api/money/home (cost ledger skill): amounts as 8-digit decimal strings. */
+/** GET /api/money/home: amounts as 8-digit decimal strings. */
 export type MoneyHome = {
   spent_today: string; budget_today: string | null; unpriced_calls_today: number; estimated: boolean;
   reported_today: string | null; reported_covers: string[]; checked_at: string | null; delta: string | null;
@@ -116,7 +116,7 @@ export const listReportsFor = (subjectId: string) => api.get<ReportListItem[]>(`
 export const getReport = (id: string) => api.get<ReportDetail>(`/api/reports/${encodeURIComponent(id)}`);
 
 // Money and Settings (console revamp, 11 Oct 2026). Amounts from the ledger are 8-digit decimal strings.
-/** GET /api/money/summary?from=&to= (cost ledger skill): runs, spend and the averages; a division by zero is null. */
+/** GET /api/money/summary?from=&to=: runs, spend and the averages; a division by zero is null. */
 export type MoneySummary = { from: string; to: string; runs: number; spent: string; avg_cost_per_run: string | null; subjects: number; avg_per_subject: string | null; spent_this_bundle: { bundle_id: string; cost_usd: string; runs: number } | null };
 export type LedgerTokens = { uncached_input: number | null; cache_write: number | null; cache_read: number | null; output: number | null; thoughts: number | null; web_searches: number | null };
 /** One GET /api/money/ledger row: the group keys that were asked for, then the sums. */
@@ -150,13 +150,13 @@ export const getPolicy = () => api.get<PolicyBody>('/api/settings/policy');
 /** GET /api/settings/prompts: one row per role and instructions version. */
 export type PromptRow = { role: string; version: string; runs: number; first_used: string; last_used: string; failed: number; cost_usd: string; models: string[] | null };
 export const getPrompts = () => api.get<PromptRow[]>('/api/settings/prompts');
-/** The price list in force (cost ledger skill); the Danger Zone names its version as the typed token. */
+/** The price list in force; the Danger Zone names its version as the typed token. */
 export const getPricesCurrent = () => api.get<{ version: string; verified_on: string }>('/api/prices/current');
-/** Danger Zone (forms skill rung 4): stamp the current price list on every call with no price yet; cannot be undone. */
+/** Danger Zone: stamp the current price list on every call with no price yet; cannot be undone. */
 export const postPriceUnpriced = () => api.post<{ version: string; visited: number; priced: number }>('/api/money/price_unpriced');
 /** Danger Zone: delete a tracked portfolio and its log; cannot be undone. */
 export const deletePortfolio = (id: string) => apiFetch<unknown>(`/api/portfolio/portfolios/${encodeURIComponent(id)}`, { method: 'DELETE' });
-// Activity (revamp/activity): GET /api/activity, one read of what the mandate is doing now (core/internal/api/activity.go).
+// Activity: GET /api/activity, one read of what the mandate is doing now (core/internal/api/activity.go).
 export type ActivityJob = { id: string; kind: string; subject: string; created_at: string; attempts: number; not_before?: string; raw?: string };
 /** state service: every AI service the kind may use is at its own cap or off; detail is the whole sentence. */
 export type QueueGroup = { state: 'held' | 'budget' | 'service' | 'waiting' | 'retrying' | 'interrupted' | 'queued'; kind: string; label: string; sentence: string; detail?: string; count: number; oldest: string; next_try?: string | null; jobs: ActivityJob[] };
@@ -180,7 +180,7 @@ export type Activity = {
   recent?: RecentSession[];
 };
 export const getActivity = () => api.get<Activity>('/api/activity');
-/** GET /api/tape: narrated rows, oldest first, bursts collapsed server side (narration skill). */
+/** GET /api/tape: narrated rows, oldest first, bursts collapsed server side. */
 export type TapeRow = {
   seq?: number; actor: string; verb: string; sentence: string; detail?: string; cost: string; duration: string; at: string; end?: string;
   unread: boolean; burst: number; rows?: TapeRow[]; entity?: string; entity_id?: string; error: boolean;
@@ -206,7 +206,7 @@ export type RecentSession = {
   run_id: string; job_id?: string; bundle_id?: string; kind: string; role?: string; who: string; subject: string; model: string; provider?: string; status: string;
   started_at: string; finished_at?: string | null; steps: number; actions: number; cost_usd: string; unpriced: number; cause?: string; fix?: string; raw?: string;
 };
-// Research area (revamp/research): the lists behind /research, /assets, /ideas, /deep-dives, /runs, /evidence.
+// Research area: the lists behind /research, /assets, /ideas, /deep-dives, /runs, /evidence.
 export type CandidateSignals = { tvl_usd?: number; tvl_change_7d_pct?: number; boost_amount?: number; listed_at?: number };
 export type CandidateFull = Candidate & { first_seen?: string; gate_at?: string | null; gate_version?: string | null; picked_at?: string | null; scouted_at?: string | null; subject_id?: string | null; symbol?: string | null; url?: string | null; signals?: CandidateSignals | null };
 export type Evidence = { id: number; run_id: string; component?: string | null; claim: string; excerpt: string | null; supports: boolean; reliability: string | null; source_url: string | null; source_type?: string | null; created_at: string; retrieved_at?: string | null; subject: { name?: string; identifier?: string; kind?: string; chain?: string; candidate_id?: string } | null };
@@ -233,7 +233,7 @@ export const getResearchCounts = () => api.get<ResearchCounts>('/api/research/co
 /**
  * The Portfolio screen (migrate/portfolio): the paper book's full read and write surface over
  * core/internal/portfolio/api.go. Quantity first: every change is a new log line priced by the server (live unless a
- * price is given); notes, the operator's thesis, the exit ladder and the broken-thesis stamp are the only edits in
+ * price is given); notes, the user's thesis, the exit ladder and the broken-thesis stamp are the only edits in
  * place. Paper only: none of these move real money.
  */
 export type Rung = { label: string; price: number; sell: string };
@@ -290,7 +290,7 @@ export const postExitLadder = (subject: string, ladder: Rung[]) => api.post<unkn
 export const postPriceRefresh = () => api.post<{ cached?: boolean; message?: string; success?: boolean }>('/api/portfolio/prices/refresh');
 export const createPortfolio = (name: string) => api.post<Portfolio>('/api/portfolio/portfolios', { name, description: '' });
 
-// Reliability (M3): GET /api/ops/backup, the nightly backup's status as the core reads it (core/internal/api/ops.go).
+// Reliability: GET /api/ops/backup, the nightly backup's status as the core reads it (core/internal/api/ops.go).
 export type BackupStatus = {
   present: boolean; ok: boolean; stale: boolean; finished_at?: string; total_bytes?: number; age_seconds?: number; kept?: number; error?: string; note?: string;
 };

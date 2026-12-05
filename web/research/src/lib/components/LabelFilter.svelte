@@ -2,7 +2,7 @@
   LabelFilter: filter a list by label (Find new, Safety check, Scouting, Sign-off). One toggle per label present in the
   list with its count, in the taxonomy's order, then No label when some items have none; All clears it. One label at a
   time: pressing the chosen one again clears it too. Each toggle is a neutral sm Button with selected (aria-pressed and
-  the check glyph, buttons skill). Renders nothing when no item has a label, so a list without labels stays quiet.
+  the check glyph). Renders nothing when no item has a label, so a list without labels stays quiet.
   Props: counts (LabelCount[] from countLabels), total (items in the list), value (bindable: a label, 'none' or null),
   label (what the group of toggles filters, for its accessible name).
   Hooks: [data-component="LabelFilter"], [data-filter=<label|all|none>].

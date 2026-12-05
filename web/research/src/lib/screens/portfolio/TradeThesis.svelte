@@ -1,16 +1,14 @@
 <!--
-  TradeThesis: the position's locked trade thesis, in the file's Thesis tab (operator, 15 Oct 2026: one locked thesis
-  per trade, "prompt me to close, don't close yourself"). Reads GET /api/portfolio/positions/{subject}/trade-thesis.
+  TradeThesis: the position's locked trade thesis, in the file's Thesis tab (one locked thesis per trade; a broken one prompts the close and never closes on its own). Reads GET /api/portfolio/positions/{subject}/trade-thesis.
   Leads with "Trade thesis, locked [date]": its state as a chip, the version, scope and stance it froze, the claim,
   then each locked condition with its live state (holding, tripping, broken after two failed checks in a row, cannot
   check, not checked yet). A broken trade shows the exit prompt: which condition failed, Close position (the book's
-  own close flow, prefilled with the whole quantity at the price now; the operator confirms there) and, to keep the
+  own close flow, prefilled with the whole quantity at the price now; the user confirms there) and, to keep the
   trade, a dismissal that needs a reason. A newer version is compared with the lock: one that only adds or tightens
   conditions is offered as Proposed stricter conditions (accepting re-locks with the union); anything else is shown
   for information, with Re-lock with this thesis behind a required reason. The research view follows when it is
   another version. With nothing locked: "No thesis locked", and Lock this thesis when one exists.
-  Each locked condition shows what it compared (operator, 18 Oct 2026: "for when thesis breaks, we don't see the data
-  compared"): what it measures, the rule, the latest reading and when, the reading at lock, the gap and the streak
+  Each locked condition shows what it compared: what it measures, the rule, the latest reading and when, the reading at lock, the gap and the streak
   (Figures); the exit prompt says the figures that broke the trade. A faulty condition (migration 0046) shows
   "Faulty condition, not counted" with why and its figures, and Drop it from the lock, which asks first and re-locks
   on the same thesis without it, the reason kept.
@@ -41,7 +39,7 @@
 
   const SEV: Record<string, string> = { fatal: 'Fatal', structural: 'Structural', watch: 'Watch' };
   const seen = (p: LockPredicate) => (p.reading ? '' : p.last_value ? ` (seen: ${valueWord(p.last_value, p.unit)})` : '');
-  // the faulty condition the operator is dropping from the lock
+  // the faulty condition the user is dropping from the lock
   let dropping = $state<LockPredicate | null>(null);
 
   // Dismiss the exit prompt: a reason is required.

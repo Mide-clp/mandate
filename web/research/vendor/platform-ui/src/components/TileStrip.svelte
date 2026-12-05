@@ -1,17 +1,17 @@
 <!--
-  TileStrip: the four-tile counter strip (memo inventory "Counter tile and four-tile strip"; layout skill). Equal
+  TileStrip: the four-tile counter strip (memo inventory "Counter tile and four-tile strip"). Equal
   columns, 80 px tall, 24 px apart, a hairline above and below, no boxes: micro-label over a 24 px mono value over a
-  13 px sub line (the Mainframe stat cell). Two by two with 8 px gaps on hand. A tile never shows 0 for an unknown:
+  13 px sub line (the stat cell). Two by two with 8 px gaps on hand. A tile never shows 0 for an unknown:
   a missing figure is n/a; a money figure goes through CostTip; `estimated` follows the value in fg.muted. A figure
   that changes from the server gets the highlighter pass (lib/motion/flash.ts). A tile with a series draws a 24 px
   sparkline (the last 14 days) under its figure, traced once from the left.
-  Shared by platform/ui (decision D23); adds meter and tone for a figure against its limit.
+  Shared by platform/ui; adds meter and tone for a figure against its limit.
   Props: tiles ({ label, value?, cost?, sub?, estimated?, series?, meter?, tone? }[], four of them), ruled.
   Hooks: section[data-block="tiles"] (no heading: each label names itself), [data-tile].
 -->
 <script lang="ts" module>
   import type { CostValue } from './types';
-  /** `flash: false` for a figure the operator's own actions change: it swaps without a mark. meter (0 to 1) draws a
+  /** `flash: false` for a figure the user's own actions change: it swaps without a mark. meter (0 to 1) draws a
    *  thin fill under the figure for a figure against its limit (exposure used of the cap), with the limit in sub. */
   export type Tile = { label: string; value?: string | number | null; cost?: CostValue | null; sub?: string; estimated?: boolean; flash?: boolean; series?: number[]; meter?: number | null; tone?: 'warn' | 'danger' | null };
 </script>
@@ -30,7 +30,7 @@
       <span class="value">
         <span class="fig signal" use:flashOnChange={t.flash === false ? null : (t.cost ?? t.value)}>
           {#if t.cost !== undefined}<CostTip cost={t.cost} scope="UTC day today" type="t-tile" />
-          {:else}<span class="t-tile" class:na={t.value === null || t.value === undefined}>{t.value ?? 'n/a'}</span>{/if}
+          {:else}<span class="t-tile" class:na={t.value === null || t.value === undefined}>{t.value ?? 'not known'}</span>{/if}
         </span>
         {#if t.estimated}<span class="t-caption est">estimated</span>{/if}
       </span>

@@ -1,6 +1,5 @@
 /**
- * Group by on the Watchlists page (the operator, 12 Oct 2026: "for mandate pick watchlist, is there a way to have it
- * grouped by something, so it doesn't get crowded"). The coins are sorted first (the page's Sort) and then split into
+ * Group by on the Watchlists page. The coins are sorted first (the page's Sort) and then split into
  * groups that keep that order inside each. Pure: no markup, no storage.
  */
 import { LABELS, sortLabels } from '#lib/labels';
@@ -8,8 +7,7 @@ import { isRejected, stageLive } from './words';
 import type { WatchItem } from './api';
 
 export type GroupBy = 'kind' | 'sector' | 'label' | 'stage' | 'chain' | 'source' | 'theme' | 'none';
-/** Kind and Sector (12 Oct 2026; the operator: "the mandate multi watchlist ability not to cluster everything together
- *  ability to group by a common shared something") come first: Kind splits crypto from stocks (and crypto into coins,
+/** Kind and Sector come first: Kind splits crypto from stocks (and crypto into coins,
  *  tokens and protocols), Sector puts a stock under its sector (FMP, else SEC's SIC words) and a coin under its label. */
 export const GROUP_BYS: { k: GroupBy; label: string }[] = [
   { k: 'kind', label: 'Kind' }, { k: 'sector', label: 'Sector' },

@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-    All assets (revamp/research). Masthead and the research strip; the lede (how many, of what kind, how many have
+    All assets. Masthead and the research strip; the lede (how many, of what kind, how many have
     been researched) beside the stage filter; then the index, grouped by kind and filtered by stage, searchable.
     Click or Enter opens the asset.
   */

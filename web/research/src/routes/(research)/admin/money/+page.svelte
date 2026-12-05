@@ -104,14 +104,14 @@
   let view = $state<View>('service');
   const asRow = (r: LedgerRow, key: string, label: string, detail?: string): Row => ({ key, label, detail, cost: r.cost_usd, calls: r.calls, unpriced: r.unpriced_calls });
   const views = $derived<Record<View, Row[]>>({
-    service: (byService.data?.rows ?? []).map((r) => asRow(r, r.provider ?? 'n/a', service(r.provider))),
-    job: (byJob.data?.rows ?? []).map((r) => asRow(r, r.kind ?? 'n/a', job(r.kind))),
+    service: (byService.data?.rows ?? []).map((r) => asRow(r, r.provider ?? 'not known', service(r.provider))),
+    job: (byJob.data?.rows ?? []).map((r) => asRow(r, r.kind ?? 'not known', job(r.kind))),
     model: (byModel.data?.rows ?? []).map((r) => asRow(r, `${r.provider}:${r.model}`, modelName(r.model), service(r.provider))),
   });
 
-  const tok = (r: LedgerRow) => [tokens(r.tokens.uncached_input) && `${tokens(r.tokens.uncached_input)} in`, tokens(r.tokens.output) && `${tokens(r.tokens.output)} out`].filter(Boolean).join(', ') || 'n/a';
+  const tok = (r: LedgerRow) => [tokens(r.tokens.uncached_input) && `${tokens(r.tokens.uncached_input)} in`, tokens(r.tokens.output) && `${tokens(r.tokens.output)} out`].filter(Boolean).join(', ') || 'not known';
   const sessionRows = $derived.by<SessionRow[]>(() => (bySession.data?.rows ?? [])
-    .map((r) => ({ key: `${r.run ?? 'none'}:${r.day}:${r.kind}:${r.model}`, day: r.day ?? 'n/a', job: job(r.kind), asset: r.subject_name ?? 'No asset', model: `${modelName(r.model)}`, service: service(r.provider), calls: r.calls, tokens: tok(r), cost: r.cost_usd, unpriced: r.unpriced_calls }))
+    .map((r) => ({ key: `${r.run ?? 'none'}:${r.day}:${r.kind}:${r.model}`, day: r.day ?? 'not known', job: job(r.kind), asset: r.subject_name ?? 'No asset', model: `${modelName(r.model)}`, service: service(r.provider), calls: r.calls, tokens: tok(r), cost: r.cost_usd, unpriced: r.unpriced_calls }))
     .sort((a, b) => (a.day === b.day ? Number(b.cost) - Number(a.cost) : a.day < b.day ? 1 : -1)));
   const daySessions = $derived(selectedDay ? sessionRows.filter((r) => r.day === selectedDay) : sessionRows);
   let allSessions = $state(false);
@@ -135,7 +135,7 @@
     return `${andList(off)} ${off.length > 1 ? 'are' : 'is'} out of credit or paused; the rest take the jobs.`;
   });
   let svcOpen = $state(false);
-  const monthLine = $derived(summary.data ? `${summary.data.runs} AI sessions, about ${summary.data.avg_cost_per_run ? formatUsd(summary.data.avg_cost_per_run) : 'n/a'} each. One dot per session, one column per day.` : '');
+  const monthLine = $derived(summary.data ? `${summary.data.runs} AI sessions, about ${summary.data.avg_cost_per_run ? formatUsd(summary.data.avg_cost_per_run) : 'not known'} each. One dot per session, one column per day.` : '');
   const whereParts = $derived(views.service.map((r) => ({ label: r.label, value: Number(r.cost) })));
   const whereTop = $derived.by(() => {
     const s = [...whereParts].sort((a, b) => b.value - a.value);
@@ -199,7 +199,7 @@
           <BlockHead id="desk-h" label="The money desk" meta="Open any card for the full picture" />
           <div class="desk">
             <PopCard id="today" i={0} span={2} kicker="Today's budget" title="Today's spending against the budget" line={`${verdict.line} The columns are the last 14 days.`}>
-              {#snippet figure()}{money.data ? formatUsd(money.data.spent_today) : 'n/a'}<small class="unit">&nbsp;of {money.data?.budget_today ? formatUsd(money.data.budget_today) : 'no budget'}</small>{/snippet}
+              {#snippet figure()}{money.data ? formatUsd(money.data.spent_today) : 'not known'}<small class="unit">&nbsp;of {money.data?.budget_today ? formatUsd(money.data.budget_today) : 'no budget'}</small>{/snippet}
               {#snippet viz()}<SpendGauge spent={spentN} budget={budgetN} days={last14} />{/snippet}
               {#snippet detail()}
                 {#if money.data}
@@ -221,12 +221,12 @@
               {/snippet}
             </PopCard>
             <PopCard id="month" i={2} kicker="Last 30 days" title="The last 30 days in figures" line={monthLine}>
-              {#snippet figure()}{summary.data ? formatUsd(summary.data.spent) : 'n/a'}{/snippet}
+              {#snippet figure()}{summary.data ? formatUsd(summary.data.spent) : 'not known'}{/snippet}
               {#snippet viz()}<SessionDots runs={days.map((d) => d.runs)} />{/snippet}
               {#snippet detail()}<TileStrip {tiles} ruled /><p class="t-secondary note">Our count, by UTC day, the day the AI companies bill on.</p>{/snippet}
             </PopCard>
             <PopCard id="where" i={3} kicker="Where it went" title="Where the money went" line={whereLine}>
-              {#snippet figure()}{whereTop ? whereTop.share : 'n/a'}{/snippet}
+              {#snippet figure()}{whereTop ? whereTop.share : 'not known'}{/snippet}
               {#snippet viz()}<ShareBar parts={whereParts} />{/snippet}
               {#snippet detail()}
                 {#if byService.data && byJob.data && byModel.data}

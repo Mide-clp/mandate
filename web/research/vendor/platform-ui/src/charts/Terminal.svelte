@@ -1,6 +1,5 @@
 <!--
-  Terminal: an AI session's transcript (component-effects-studio terminal, ported from
-  console/prototypes/studio/terminal.html). Monospace lines on ink with a > prompt: each action the AI took is a step
+  Terminal: an AI session's transcript. Monospace lines on ink with a > prompt: each action the AI took is a step
   that opens to show exactly what it sent; the claims it recorded and how it ended follow. In a live session, lines
   that arrive while the page is open type out within 240 ms each (more than two queued print whole), a brighter line
   sweeps down the log once per arrival over the static scanlines, and the caret sits after the last line: solid while
@@ -9,8 +8,8 @@
   the seconds, and resolves cleanly (220 ms) when it returns. Every line reaches assistive tech whole, once
   (role=log); the typed copy is aria-hidden. Reduced motion: no typing, sweep, blink or glitch; the words remain.
   Props: lines (TermLine[]), live, stream ('live' | 'lost' | 'back'), lostFor (seconds), head, tail.
-Shared by platform/ui (decision D23): fill is a prop (absolute inside a stage, default off); replay types every line once a session for the key it
-  names (the newest review on Meme Desk's review page), each line within 240 ms, any input printing the rest whole;
+Shared by platform/ui: fill is a prop (absolute inside a stage, default off); replay types every line once a session for the key it
+  names (for example the newest review on a review page), each line within 240 ms, any input printing the rest whole;
   lostWord is the stale status line.
   Props also: fill, replay (draw-once key), lostWord (receives the seconds).
 -->
@@ -99,7 +98,7 @@ Shared by platform/ui (decision D23): fill is a prop (absolute inside a stage, d
     tick().then(() => log?.querySelector(`[data-key="${selected}"]`)?.scrollIntoView({ block: 'nearest' }));
   }
   function onkey(e: KeyboardEvent) { if (e.key === 'ArrowDown') move(1); else if (e.key === 'ArrowUp') move(-1); else return; e.preventDefault(); }
-  // Another session: the transcript arrives from the side the operator moved to, with a slight overshoot (780 ms).
+  // Another session: the transcript arrives from the side the user moved to, with a slight overshoot (780 ms).
   let term: HTMLElement;
   let arrived = '';
   $effect(() => {

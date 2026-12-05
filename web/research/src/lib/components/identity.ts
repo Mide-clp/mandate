@@ -30,15 +30,15 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 /** 2 Oct 2026 (UTC): provenance dates carry the year, they are records. */
 export function dateWord(iso: string | null | undefined): string {
-  if (!iso) return 'n/a';
+  if (!iso) return 'not known';
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return 'n/a';
+  if (Number.isNaN(d.getTime())) return 'not known';
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
 /** A price: two decimals at or above $1, four significant figures below. */
 export function priceWord(v: number | null | undefined): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return 'n/a';
+  if (v === null || v === undefined || !Number.isFinite(v)) return 'not known';
   if (Math.abs(v) >= 1) return `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   if (v === 0) return '$0.00';
   const n = Number(v.toPrecision(4));
@@ -48,7 +48,7 @@ export function priceWord(v: number | null | undefined): string {
 
 /** Pool money: $4.5M, $612K, $940. */
 export function moneyShort(v: number | null | undefined): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return 'n/a';
+  if (v === null || v === undefined || !Number.isFinite(v)) return 'not known';
   const a = Math.abs(v);
   if (a >= 1e9) return `$${(v / 1e9).toFixed(1)}B`;
   if (a >= 1e6) return `$${(v / 1e6).toFixed(1)}M`;

@@ -1,5 +1,5 @@
 /**
- * Portfolio thunks added in M7, kept beside the screen (as watchlist/api.ts is) so parallel branches never edit the
+ * Portfolio thunks kept beside the screen (as watchlist/api.ts is) so parallel branches never edit the
  * same lines of src/lib/api/index.ts: removals that answer with an undo ticket, the undo itself, the stored price
  * series thinned by the core, and the moon target and invalidation edits with their history.
  */

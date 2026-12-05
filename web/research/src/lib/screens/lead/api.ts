@@ -76,8 +76,8 @@ export const postRunNow = () => api.post<{ run_id: string; status: string; line:
 export const putTrust = (type: string, autoAccept: boolean) => api.put<ActionType>(`/api/lead/action-types/${encodeURIComponent(type)}`, { auto_accept: autoAccept, confirm: true });
 
 /** Money with two decimals; a cent or less reads as under a cent. */
-export const usd = (v: number | null | undefined) => (v === null || v === undefined ? 'n/a' : v > 0 && v < 0.005 ? 'under $0.01' : `$${v.toFixed(2)}`);
-export const pct = (v: number | null | undefined) => (v === null || v === undefined ? 'n/a' : `${Math.round(v * 100)}%`);
+export const usd = (v: number | null | undefined) => (v === null || v === undefined ? 'not known' : v > 0 && v < 0.005 ? 'under $0.01' : `$${v.toFixed(2)}`);
+export const pct = (v: number | null | undefined) => (v === null || v === undefined ? 'not known' : `${Math.round(v * 100)}%`);
 export const KIND_WORD: Record<ChainKind, string> = { asset: 'Asset chain', batch: 'Batch', single: 'Single step' };
 export const STEP_WORD: Record<StepStatus, string> = {
   pending: 'Waiting for you', accepted: 'Accepted', denied: 'Denied', skipped: 'Skipped', expired: 'Expired', queued: 'In the queue',

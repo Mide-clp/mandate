@@ -1,5 +1,5 @@
 <!--
-  Button: the one interactive control (buttons skill; system v2, docs/design/wireframes/system-v2.md).
+  Button: the one interactive control (system v2, docs/design/wireframes/system-v2.md).
   Variants: primary (ink blue pill), neutral (paper pill, hairline), destructive (red label), destructive-solid (dialog
   confirm), ghost (quiet row verb), link (inline), tool (38 px round stage tool, on state filled ink).
   Sizes: sm 28, md 32, lg 44, kill 56. Every pill is fully round; icon-only buttons are circles.
@@ -12,7 +12,7 @@
   Ten states: default, hover, focus-visible, pressed, selected, unavailable (aria-disabled with a reason tooltip and an
   sr-only description), pending (width locked), error (line under the control with Retry), empty (a sentence instead of
   a button), loading (skeleton pill). While the app is paused (the paused prop, else ui.paused) every primary except the one that
-  resumes it renders as neutral (headers skill), unless allowWhilePaused is set. data-variant, data-size and data-state mirror the props for
+  resumes it renders as neutral, unless allowWhilePaused is set. data-variant, data-size and data-state mirror the props for
   tests (a caller's own data-component wins, e.g. HaltControl); stories force pointer states through .storybook/preview.css.
 -->
 <script lang="ts">

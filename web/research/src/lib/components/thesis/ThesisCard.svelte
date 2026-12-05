@@ -1,6 +1,5 @@
 <!--
-  ThesisCard: an asset's monitored thesis, or the lack of one and why (operator, 13 Oct 2026: "I don't see thesis or
-  no thesis in research section or page"). The same card on the asset page and in the watchlist's coin panel.
+  ThesisCard: an asset's monitored thesis, or the lack of one and why. The same card on the asset page and in the watchlist's coin panel.
   A standing thesis: its state as a chip (Thesis intact, tripping, broken), which version and for which scope, the
   claim, the research's stance in the engine's own words, the whole argument one click away, each condition that
   would prove it wrong with its live state (the theme Checklist: holding, tripping, breached, cannot check, not
@@ -11,17 +10,16 @@
   Out of date (ONDS, 13 Oct 2026: a 10 Aug thesis read as active and holding beside research that called the stock
   overvalued): a standing version newer research disagrees with says so in one line under its chip ("Out of date:
   the 13 Oct research disagrees (overvalued vs hold); rebuild to refresh"), why on request, and Build again, which
-  writes a proposed successor for that version's scope; the accepted version stands until the operator accepts the
+  writes a proposed successor for that version's scope; the accepted version stands until the user accepts the
   new one. Another scope's version beside it says the same. A version a build wrote over an earlier one lists what
   changed since it ("What changed since v2"), open on a proposed version, on request on a standing one.
   Compact (the coin panel): the claim, the stance, the out of date line, one line per condition, the decision
   buttons, and a link to the asset page for the rest; a build is started there.
-  A held asset's trade thesis comes first (operator, 15 Oct 2026: one locked thesis per trade): "Trade thesis, locked
+  A held asset's trade thesis comes first (one locked thesis per trade): "Trade thesis, locked
   [date]", its state, the claim it froze and each locked condition with its state; a broken one says close the
   position from the book (nothing closes on its own). The standing version follows as the Research view when it is
   another version; when it is the locked one, its claim and conditions are not repeated.
-  Each condition shows what it compared (operator, 18 Oct 2026: "for when thesis breaks, we don't see the data
-  compared"): what it measures, the rule, the latest reading and when, the reading at lock, the gap and the streak
+  Each condition shows what it compared: what it measures, the rule, the latest reading and when, the reading at lock, the gap and the streak
   (Figures). A faulty locked condition (migration 0046) says "Faulty condition, not counted" with why, and links to
   the book, where it can be dropped from the lock.
   Props: view (GET /api/subjects/{id}/thesis), pending, error, onretry, compact, href (the asset page's thesis),

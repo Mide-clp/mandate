@@ -1,26 +1,22 @@
 <script lang="ts">
   /*
-    The Notification Center (decision D37, 8 Nov 2026; operator: "notifications are platform wide: one Notification
-    Center for the whole platform, grouped by app inside the page, with per app filters"). A platform page under
+    The Notification Center. A platform page under
     /platform with the platform layout; every app's bell opens it. The app tiles above the filters are the per app
-    filter (All apps, Research, Meme Desk, Platform), each with its unread count from GET /api/notifications/count
-    ?app=all (by_app); the choice rides the address as ?app= (the old /notifications?app=meme lands on Meme Desk's).
+    filter (All apps, then one per app), each with its unread count from GET /api/notifications/count
+    ?app=all (by_app); the choice rides the address as ?app= (the old /notifications?app=meme lands on that app's).
     Under All apps the list is grouped by app, in that order, each group under its own head and mark. Platform holds
     the research core's rows of a platform kind (the kill switch, the daily cap, AI services, the ledger). Everything
     below is as it was on the research app's page.
-    Notifications (15 Oct 2026; operator: "could we add in App notification section, and also the alert section isn't
-    robust, this keeps us updated till we implement other notification channel"). Under Activity. Everything the
+    Notifications. Under Activity. Everything the
     mandate told you, newest first, from core/internal/notify: every alert, the events that used to stay silent (a
     failed job, a finished deep dive, a restart), and the conditions it checks every minute (finds waiting for your
     sign-off, a thesis out of date, a feed failing). The bell counts only what needs you or is worth knowing; FYI items
-    live here only. It opens on what is unread, so Mark read or Mark done takes a row off the list at once (operator:
-    "when I mark the notification read/done, it doesn't clear"); Everything keeps the read, done and cleared ones.
+    live here only. It opens on what is unread, so Mark read or Mark done takes a row off the list at once; Everything keeps the read, done and cleared ones.
     Filters: severity, kind, unread or everything, asset and date; the filters ride the address so a
     filtered view can be bookmarked. A grouped row (a burst folded into one) opens into its newest entries. Each row
     links to where it happened and offers Mark read and Mark done; Mark all read applies to what the filters show.
     Nothing here goes outside the console: no outside channel is connected yet (Settings, Alerts, Notify me).
-    Selection (22 Oct 2026; operator: "notification should be able to have multiple marks as read or mark as all as
-    read"): every row has a checkbox; the list head has Select this page (checked, mixed or clear) and, once the whole
+    Selection: every row has a checkbox; the list head has Select this page (checked, mixed or clear) and, once the whole
     page is ticked and more match, Select all N matching, which takes every page under the filters, pinned to the rows
     that existed when it was chosen. While anything is selected the selection bar (NoteSelectBar) says how many and
     offers Mark read, Mark done and Clear selection, through POST /api/notifications/bulk; the rows leave the Unread
@@ -126,7 +122,7 @@
   const allBody = $derived(`Every unread notification under ${filtered ? 'these filters' : 'Unread and Everything'}, on every page, not only the ${rows.length} shown here. Done and cleared ones stay as they are.`);
 
   // Selection: ids, or every row matching the filters (pinned to the newest seq when chosen).
-  // picked is what the operator ticked; selected is the part still on the list, so a row that leaves (marked on its own,
+  // picked is what the user ticked; selected is the part still on the list, so a row that leaves (marked on its own,
   // or optimistically by a bulk write) leaves the selection, and comes back ticked if an error puts it back.
   let picked = $state<string[]>([]);
   let anchor = $state<string | null>(null);

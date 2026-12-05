@@ -1,6 +1,6 @@
 <!--
   AssetStepper: step to the previous or next researched asset (best evidence score first), replacing the old carousel
-  of medallion tabs: the operator compares researched assets one after another, and two named links and a count do
+  of medallion tabs: the user compares researched assets one after another, and two named links and a count do
   that without a strip of thumbnails taking a row of the page. Plain links (they work without script and open in a
   new tab); [ and ] step from anywhere outside a field. An asset with no report sits first in the order, as before.
   Props: items ({ key, name }[] in order), current (the subject id).

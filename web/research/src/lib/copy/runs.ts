@@ -1,6 +1,6 @@
 /**
  * AI session words: the one map from a session's status (runs.status, a closed set since migration 0031) to the
- * operator's words. The run page, the deep dive's sessions, Activity and the queue all read it.
+ * user's words. The run page, the deep dive's sessions, Activity and the queue all read it.
  *
  * 'interrupted' is not a failure: a restart (a deploy, a crash) stopped the session, the worker put its job back in
  * line in its old place with no attempt counted, and the spend so far stays in the ledger. A deep dive resumes with

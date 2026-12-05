@@ -1,12 +1,11 @@
 <!--
-  RunningStrip: "Now running", one card per live AI session (narration skill presence line; effects skill "Hard
-  offset shadow" for a card you can pick up). Each card: the kind as a micro-label beside a breathing Live chip, the
+  RunningStrip: "Now running", one card per live AI session (a presence line, and a hard offset shadow for a card you can pick up). Each card: the kind as a micro-label beside a breathing Live chip, the
   session's name, the presence line (elapsed ticking each second, steps, spend so far in mono), and which AI and
   its last action. Never a spinner: a session lasts minutes, so the line carries time and money instead. The card
   opens the AI session page. Nothing running: the empty state names the next expected event.
   Props: sessions, now (ms, the shared clock), status (the query's), next (the next-expected sentence), signal.
-Shared by platform/ui (decision D23): plain session cards (RunningCard below) with the cost already in words; the empty heading, the live word and
-  the screen key are props. Meme Desk shows a running review or specialist call with it.
+Shared by platform/ui: plain session cards (RunningCard below) with the cost already in words; the empty heading, the live word and
+  the screen key are props. A console can show a running review or specialist call with it.
 -->
 <script lang="ts">
   import Empty from '../components/Empty.svelte';

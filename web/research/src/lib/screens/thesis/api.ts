@@ -1,8 +1,7 @@
 /**
- * The monitored thesis as the research views show it (core/internal/portfolio/thesis_view.go and thesis_api.go;
- * operator, 13 Oct 2026: "I don't see thesis or no thesis in research section or page"). GET
+ * The monitored thesis as the research views show it (core/internal/portfolio/thesis_view.go and thesis_api.go). GET
  * /api/subjects/{id}/thesis is one asset's whole thesis state; GET /api/thesis/states one line per asset that has a
- * thesis or a build job (the stage chips and What needs you); accept, reject and build are the operator's writes.
+ * thesis or a build job (the stage chips and What needs you); accept, reject and build are the user's writes.
  * Every sentence comes from the core; the console formats times only. Kept beside the screens so parallel branches
  * never edit #lib/api.
  */

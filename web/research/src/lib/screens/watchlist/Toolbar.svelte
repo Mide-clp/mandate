@@ -1,11 +1,10 @@
 <!--
   Toolbar: the row between the add bar and the cards. Group by as a segmented choice (Label, Stage, Chain, Source, Theme
-  once themes exist, None; the operator, 12 Oct 2026: "is there a way to have it grouped by something, so it doesn't get
-  crowded"), then Sort as a segmented choice (Newest, Best move, Worst move, A to Z); arrow keys move, one tab stop each;
+  once themes exist, None), then Sort as a segmented choice (Newest, Best move, Worst move, A to Z); arrow keys move, one tab stop each;
   both remembered choices are the viewer's own (localStorage, best effort),
   and Delete list on the right, unavailable with its reason on the mandate's own list. Under it, the list's switch
   "Research coins I add to this list" (role switch with an On or Off word; turning it on spends money, so the page asks
-  first and the thumb moves only once the operator agrees) and, when the list has rejected coins, the toggle button
+  first and the thumb moves only once the user agrees) and, when the list has rejected coins, the toggle button
   Show rejected (aria-pressed) that keeps them in or out of the cards.
   Group by also offers Kind (crypto against stocks, crypto split into coins, tokens and protocols) and Sector (a stock's
   sector, a coin's label); the page remembers the choice per list for this viewer and calls ongroup(k) when it changes.

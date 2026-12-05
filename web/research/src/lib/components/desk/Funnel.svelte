@@ -40,7 +40,7 @@
   </svg>
   <ol class="counts">
     {#each stages as s, g (g)}
-      <li style:left={`${(GX[g] / 640) * 100}%`}><b class="t-data">{s.n ?? 'n/a'}</b><span>{s.label}</span></li>
+      <li style:left={`${(GX[g] / 640) * 100}%`}><b class="t-data">{s.n ?? 'not known'}</b><span>{s.label}</span></li>
     {/each}
   </ol>
 </div>

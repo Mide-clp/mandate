@@ -2,7 +2,7 @@
   Lede: a screen's opening (editorial signatures; adapted drop cap). A micro-label kicker, then a large mono figure
   beside a two-line headline: the head in ink, the detail in muted ink. The figure does the drop cap's job with data.
   Server-composed copy only (the narration rule): the screen passes the strings it was given.
-  Typed (the Mainframe prompt's typewriter, 11 Oct 2026): on the first visit of a session the detail line types
+  Typed (a typewriter effect): on the first visit of a session the detail line types
   itself, one character every 28 ms after 500 ms, with a blinking caret while it types; screen readers get the
   whole sentence at once. Later visits and reduced motion show it whole.
   The first mention of a glossary term in head or detail gets its quick definition (Termed).

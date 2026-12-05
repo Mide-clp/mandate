@@ -39,12 +39,12 @@
   const index = $derived(order ?? Math.max(0, tabs.findIndex((t) => t.id === selected)));
 
   // Direction-aware swap. Before the DOM updates, keep a ghost of the outgoing stage and slide it out the way the
-  // operator came from; after it updates, bring the new stage in from the other side.
+  // user came from; after it updates, bring the new stage in from the other side.
   let lastIndex = -1;
   let lastId: string | null = null;
   let dir = 1;
   let running: Animation[] = [];
-  /** Only an operator's own change turns the page; a selection that moves because data arrived swaps at 0 ms. */
+  /** Only a user's own change turns the page; a selection that moves because data arrived swaps at 0 ms. */
   let touchedAt = 0;
   const touched = () => performance.now() - touchedAt < 1000;
   const finishAll = () => { for (const a of running) { try { a.finish(); } catch { /* gone */ } } running = []; };

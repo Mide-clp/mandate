@@ -1,4 +1,4 @@
-/** AI sessions on /runs (revamp/research): one AI (or one code check) working on one part of the research. Grouped
+/** AI sessions on /runs: one AI (or one code check) working on one part of the research. Grouped
  *  AI sessions first, then the safety checks run as code, collapsed: those call no AI, so steps, actions and cost are
  *  blank there and the group header says why once. Click opens the session. */
 import type { Decl } from '../types';

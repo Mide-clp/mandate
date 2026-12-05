@@ -1,5 +1,5 @@
 <!--
-  ListTabs: the lists as Mainframe pills under the masthead (the old page's folder tabs). One pill per list with its
+  ListTabs: the lists as pills under the masthead (the old page's folder tabs). One pill per list with its
   coin count; the open list is filled in ink. APG tabs with automatic activation: Left and Right move and open, Home
   and End jump to the ends, one tab stop. The mandate's own list carries a small mark. After the tabs, New list
   turns into an underline field in place: Enter makes the list, Escape or an empty blur puts the pill back. On a

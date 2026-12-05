@@ -1,5 +1,5 @@
 /**
- * The one keyboard registry (headers skill, WCAG 2.1.4). The layout's keydown handler calls
+ * The one keyboard registry (WCAG 2.1.4). The layout's keydown handler calls
  * handle(); components register bindings and never add their own single-key listeners.
  * Character keys are inert inside editable targets and while a dialog other than the shortcut
  * sheet is open, and switch off with the Tune setting (mirrored to localStorage mandate_shortcuts).
@@ -92,7 +92,7 @@ class Shortcuts {
 export const shortcuts = new Shortcuts();
 
 /**
- * The shortcut catalogue: every key the console answers, in the sheet's order (headers skill). The sheet is built from
+ * The shortcut catalogue: every key the console answers, in the sheet's order. The sheet is built from
  * it plus the screens registry's chords, and register() warns in development about a key missing here, so the sheet
  * and the keys cannot drift apart. `where` names the screen a key works on; the sheet marks a row whose key is not
  * listening on the current page. A row whose keys all carry a modifier (or are Enter or Esc) stays on when single

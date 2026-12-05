@@ -1,6 +1,5 @@
 <!--
-  Figures: what one thesis condition compared (operator, 18 Oct 2026: "for when thesis breaks, we don't see the data
-  compared, for instance pump thesis just broke, but I don't know by what figures it does"). Under a condition's claim:
+  Figures: what one thesis condition compared. Under a condition's claim:
   what it measures in the registry's plain words ("Measures: total value locked", so a revenue claim measured by total
   value locked shows the mismatch), then the rule, the latest reading and when it was read, the reading at lock, the
   gap to the bar and the streak, each as the core words it (core/internal/figures). A soft condition shows the judge's

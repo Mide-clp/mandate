@@ -1,9 +1,9 @@
 <!--
-  PlatformBell: every app's bell (decision D37). One Notification Center serves the whole platform, so the bell is a
+  PlatformBell: every app's bell. One Notification Center serves the whole platform, so the bell is a
   link to it (/platform/notifications, or the href passed) carrying the platform-wide unread count: what needs you
   or is worth knowing in every app, never FYI. The pill shows the count (9+ past nine) in the colour of the most
   severe unread item when the console knows it (needs you danger, else warning); its accessible name and tooltip
-  say the split by app ("3 unread: 2 Research, 1 Meme Desk").
+  say the split by app ("3 unread: 2 in one app, 1 in another").
   Motion: when the count changes after the first paint the numeral ticks into place (bell-tick, 240 ms) and, when it
   rose, the bell swings once (bell-ring, 600 ms). Reduced motion: neither moves.
   Props: bell (the switcher contract's), href, top (needs_you | worth_knowing | null), size (32 on a desk bar, 44 on

@@ -1,7 +1,5 @@
 <!--
-  LeadChain: one chain of the lead's proposals as a flow (core/internal/lead; the AI audit, section 4.4). The operator:
-  "if it one to do multiple action for same asset or multiple same action it should chain it, so I can approve the
-  flow or review it". An asset chain is several actions on one asset in order; a batch is one action across several
+  LeadChain: one chain of the lead's proposals as a flow (core/internal/lead; the AI audit, section 4.4). An asset chain is several actions on one asset in order; a batch is one action across several
   assets, side by side; a single is one step. The flow draws each step as a box joined by a line, with a diamond where
   you asked to review a step's result before the next one; a denied or skipped step is dashed and struck through.
   Under the flow, each step: its plain reason, the evidence (figures from stored rows, each linked), what it would cost
@@ -76,7 +74,7 @@
     onpatch?.({ params: { [s.id]: out } });
     editing = null;
   }
-  const show = (v: unknown) => (Array.isArray(v) ? v.join('; ') : v === null || v === undefined || v === '' ? 'n/a' : String(v));
+  const show = (v: unknown) => (Array.isArray(v) ? v.join('; ') : v === null || v === undefined || v === '' ? 'not known' : String(v));
   const PARAM_WORD: Record<string, string> = { questions: 'Questions', reason: 'Reason', list_name: 'List', entry: 'Entry', invalidation: 'Wrong if', size_pct: 'Size, % of book' };
   const shownParams = (s: Step) => Object.entries(s.params).filter(([k]) => k in PARAM_WORD);
   const draftRows = (s: Step) => {

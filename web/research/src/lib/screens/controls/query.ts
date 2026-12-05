@@ -1,5 +1,5 @@
 /**
- * Controls queries (stack skill thunks). Keyed under 'controls' so the event stream's controls events (entity
+ * Controls queries. Keyed under 'controls' so the event stream's controls events (entity
  * controls) refresh them; a pause also refreshes the settings list (the top bar mark reads it), the queue and Needs
  * you. Writes are pessimistic: the switch flips when the core answers.
  */

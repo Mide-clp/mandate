@@ -1,6 +1,5 @@
 <!--
-  StageRow: one item at a pipeline stage with only the essentials (operator, 12 Oct 2026: the research pages were too
-  noisy). Its name (a link to its detail page, where the claims, AI sessions, sources and transcripts live), chain and
+  StageRow: one item at a pipeline stage with only the essentials. Its name (a link to its detail page, where the claims, AI sessions, sources and transcripts live), chain and
   kind; one plain line of why; at most three short reasons; one key number with its label (money, a score out of 100);
   how long ago it got here; and what happens next. Its labels as small chips beside the name, the reason a feed listed it
   (Found) and the Scout's one-line thesis (Thesis) when the core sends them. The row's own verbs (Recheck, Watch, Reject) sit at its end, and an

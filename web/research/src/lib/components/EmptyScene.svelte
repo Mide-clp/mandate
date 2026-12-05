@@ -1,9 +1,9 @@
 <!--
-  EmptyScene: the cleared Needs you state (component-effects-studio "Engraved full-bleed scene"; the operator's
+  EmptyScene: the cleared Needs you state (component-effects-studio "Engraved full-bleed scene"; the user's
   Meridian prompt). A pen-and-ink engraving of a train crossing a stone viaduct, drawn in currentColor and printed
   onto the paper (multiply in paper, screen in night), with a caption naming what happens next. The train crosses
   every 16 s, wheels turn, smoke puffs; everything pauses while the scene is off screen and under reduced motion the
-  train stands mid-bridge. Only shown when nothing waits on the operator.
+  train stands mid-bridge. Only shown when nothing waits on the user.
   Props: heading, line (the empty state's copy, composed elsewhere).
 -->
 <script lang="ts">

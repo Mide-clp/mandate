@@ -1,6 +1,5 @@
 /**
- * The research flow as the operator walks it (12 Oct 2026; "each 'safety check, screened, picked for a deep dive' each
- * have their own page, with ability to turn them on and off"): Find new, Safety check, Scouting, Sign-off, Deep
+ * The research flow as the user walks it: Find new, Safety check, Scouting, Sign-off, Deep
  * research, Verdict, and Portfolio jobs and Themes beside the flow. One page per stage; the rail on every one of them. The keys
  * are the core's stable stage keys (GET /api/stages, GET /api/controls).
  */
@@ -76,7 +75,7 @@ export function figureText(value: number | null | undefined, unit: string | unde
   return String(value);
 }
 
-/** What needs the operator, from the rail: one line per thing, most urgent first, each with where to go. serviceWait
+/** What needs the user, from the rail: one line per thing, most urgent first, each with where to go. serviceWait
  * (GET /api/stages service_wait) adds your own jobs that wait for an AI service's cap or switch, with the core's fix. */
 export function needsOperator(stages: RailStage[], serviceWait?: ServiceWaitBody | null): { key: string; text: string; href: string; tone: 'warn' | 'act' }[] {
   const by = (k: FlowKey) => stages.find((s) => s.key === k);

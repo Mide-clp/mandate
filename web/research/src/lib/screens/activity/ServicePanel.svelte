@@ -2,7 +2,7 @@
   ServicePanel: the AI services as a status panel. One row each: the company's name in ink 500 with a status
   lozenge (Usable, Paused, No key), the cause and its reach (out of credit, 63 jobs waiting, paused 8 times today),
   the fix, when it is next tried in mono, and the company's own message behind a disclosure. A service that first
-  renders paused glitches in once (effects skill: a provider row when it turns degraded) and keeps a faint split;
+  renders paused glitches in once (a provider row when it turns degraded) and keeps a faint split;
   the words carry the meaning. With `actions` (System status) a paused row offers Use it now and a usable row offers
   Pause for 1 hour, and each row carries id="provider-{name}" so the digest's provider links land on it.
   Props: services, now (ms), actions, onrelease(provider), onpause(provider), pending (provider in flight).

@@ -1,5 +1,5 @@
 /**
- * The few pieces of console state the shared components read (platform/ui, decision D23). Each console writes them
+ * The few pieces of console state the shared components read (platform/ui). Each console writes them
  * from its own stores in its layout; nothing here fetches. Defaults keep a component sensible when a console never
  * sets them (stories, a console without a pause).
  *
@@ -20,7 +20,7 @@ class Ui {
   alertStates = $state<string[]>(['paused', 'stopped', 'halted', 'budget']);
   blocking = $state(0);
   inspectorDocked = $state(false);
-  /** Until when (ms since epoch) no figure flashes: the operator's own action, a reconnect refetch. Written by the console. */
+  /** Until when (ms since epoch) no figure flashes: the user's own action, a reconnect refetch. Written by the console. */
   quietUntil = $state(0);
   /** Increments blocking; call the returned function to release. Untracked, so an effect that blocks never reruns
    *  because of its own block. */

@@ -1,5 +1,5 @@
 <!--
-  CostTip: every rendered cost figure (tooltips skill). The figure keeps the copy rules on screen (formatUsd); the tier 1
+  CostTip: every rendered cost figure. The figure keeps the copy rules on screen (formatUsd); the tier 1
   tooltip is the audit view and prints what the ledger stores to eight fractional digits, never computing a sum. On a
   touch device the same lines open as an InfoPopover on tap.
   Props: cost (an aggregate object, an 8-digit decimal string, or an already formatted figure), kind (aggregate |

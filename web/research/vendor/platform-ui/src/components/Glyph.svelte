@@ -51,7 +51,7 @@
   import Text from '@lucide/svelte/icons/text';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
   import X from '@lucide/svelte/icons/x';
-  // Research area (revamp/research): stage glyphs for the lists.
+  // Research area: stage glyphs for the lists.
   import Eye from '@lucide/svelte/icons/eye';
   import Sparkles from '@lucide/svelte/icons/sparkles';
   import ScanSearch from '@lucide/svelte/icons/scan-search';
@@ -99,7 +99,7 @@
 </script>
 
 <!-- Decorative glyphs are role="presentation" rather than aria-hidden, so the one illustration stays the only
-     svg[aria-hidden="true"] on a page (the empty states skill's first-run test counts its six paths). -->
+     svg[aria-hidden="true"] on a page (the first-run test counts its six paths). -->
 <Icon {size} strokeWidth={size === 20 ? 1.5 : 2} absoluteStrokeWidth={size === 20} aria-label={label} role={label ? 'img' : 'presentation'} focusable="false" class="glyph {className}" data-glyph={name} />
 
 <style>

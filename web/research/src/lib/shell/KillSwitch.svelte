@@ -1,6 +1,5 @@
 <!--
-  KillSwitch: the mandate state sentence and its control (headers skill), with the two-step dialog (forms skill rung
-  K). Step one, the control, sends nothing: it opens the STOP EVERYTHING dialog, which names the running and queued
+  KillSwitch: the mandate state sentence and its control, with the two-step dialog. Step one, the control, sends nothing: it opens the STOP EVERYTHING dialog, which names the running and queued
   jobs and the spend so far (GET /api/confirm/stop, fetched fresh while the dialog is open; until it answers, the copy is
   composed from the shell's counts and GET /api/money/home). Step two, Stop everything inside
   the dialog, is the only thing that sends POST /api/kill. Resume is rung 2 in the same place and the only thing that

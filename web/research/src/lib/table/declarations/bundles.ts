@@ -1,4 +1,4 @@
-/** Deep dives on /deep-dives (revamp/research): one full research pass per row, grouped in progress, finished, failed.
+/** Deep dives on /deep-dives: one full research pass per row, grouped in progress, finished, failed.
  *  The name over the plain failure reason or what came of it; cost, budget and how long it took right-aligned in
  *  mono. A failed deep dive with no recorded cost says so with the missing glyph. Click opens the deep dive. */
 import type { Decl } from '../types';

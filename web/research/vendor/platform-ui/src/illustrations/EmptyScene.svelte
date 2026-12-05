@@ -1,10 +1,10 @@
 <!--
-  EmptyScene: the cleared Needs you state (component-effects-studio "Engraved full-bleed scene"; the operator's
+  EmptyScene: the cleared Needs you state (component-effects-studio "Engraved full-bleed scene"; the user's
   Meridian prompt). A pen-and-ink engraving of a train crossing a stone viaduct, drawn in currentColor and printed
   onto the paper (multiply in paper, screen in night), with a caption naming what happens next. The train crosses
   every 16 s, wheels turn, smoke puffs; everything pauses while the scene is off screen and under reduced motion the
-  train stands mid-bridge. Only shown when nothing waits on the operator.
-  Shared by platform/ui (decision D23): the caption is optional so the scene can sit in Empty's scene slot (which
+  train stands mid-bridge. Only shown when nothing waits on the user.
+  Shared by platform/ui: the caption is optional so the scene can sit in Empty's scene slot (which
   prints the copy itself), the pattern ids are unique per instance, and the console's own Motion setting
   (data-motion reduced or none) stands the train mid-bridge too.
   Props: heading, line (the empty state's copy, composed elsewhere; leave both out inside Empty).

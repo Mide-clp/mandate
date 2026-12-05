@@ -1,4 +1,4 @@
-/** Money queries (stack skill thunks): the ledger, the bill check, the AI services and the paper portfolio. */
+/** Money queries: the ledger, the bill check, the AI services and the paper portfolio. */
 import { createQuery } from '@tanstack/svelte-query';
 import { keys } from '#lib/query/keys';
 import {

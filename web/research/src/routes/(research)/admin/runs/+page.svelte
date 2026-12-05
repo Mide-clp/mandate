@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-    AI sessions (revamp/research). Masthead and the research strip; the lede (how many used an AI, how many were code
+    AI sessions. Masthead and the research strip; the lede (how many used an AI, how many were code
     checks, what they found and cost) beside the breakdown by AI; then every session, AI sessions first and the code
     checks collapsed with the reason their steps and cost are blank said once. A row opens the session.
   */
@@ -81,8 +81,8 @@
                 <p class="pk-sum">{errorWords(pickedRow.error) ?? (pickedRow.subject ? `Worked on ${pickedRow.subject}.` : 'Finished without an error.')}</p>
                 <dl class="pk-facts">
                   <div><dt class="t-caption">Claims added</dt><dd class="t-data">{pickedRow.claims ?? 0}</dd></div>
-                  <div><dt class="t-caption">Steps</dt><dd class="t-data">{pickedRow.steps ?? 'n/a'}</dd></div>
-                  <div><dt class="t-caption">Actions</dt><dd class="t-data">{pickedRow.actions ?? 'n/a'}</dd></div>
+                  <div><dt class="t-caption">Steps</dt><dd class="t-data">{pickedRow.steps ?? 'not known'}</dd></div>
+                  <div><dt class="t-caption">Actions</dt><dd class="t-data">{pickedRow.actions ?? 'not known'}</dd></div>
                   <div><dt class="t-caption">Cost</dt><dd class="t-data">{pickedRow.cost === null ? 'not recorded' : formatUsd(pickedRow.cost)}</dd></div>
                 </dl>
                 <div class="pk-verbs"><Button size="sm" variant="primary" onclick={() => goto(`/research/admin/runs/${pickedRow.id}`)}>Open session</Button></div>

@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-    The platform overview (decision D37): the platform's own page, at /platform with the platform layout. The lede
+    The platform overview: the platform's own page, at /platform with the platform layout. The lede
     says how many apps run and what is unread across them; the kill switch block says what stopping does to every
     app and holds the control; then one card per app (its mark, line and state from GET /api/platform/apps, its
     unread from the count's by_app, its spend today from /api/money/home?app=, its last 14 days of spend) with the way
@@ -78,8 +78,8 @@
               </header>
               <dl class="figures">
                 <div><dt class="t-label">Unread</dt><dd class="t-data">{byApp[a.id as 'research' | 'meme'] ?? 0}</dd></div>
-                <div><dt class="t-label">Spent today</dt><dd class="t-data">{m ? formatUsd(m.spent_today) : 'n/a'}</dd></div>
-                <div><dt class="t-label">AI calls today</dt><dd class="t-data">{m?.calls_today ?? 'n/a'}</dd></div>
+                <div><dt class="t-label">Spent today</dt><dd class="t-data">{m ? formatUsd(m.spent_today) : 'not known'}</dd></div>
+                <div><dt class="t-label">AI calls today</dt><dd class="t-data">{m?.calls_today ?? 'not known'}</dd></div>
               </dl>
               <div class="days"><Days14 sessions={appDays(a.id)} fromWord="14 days ago" toWord="today" label={`${a.name}: AI spend on each of the last 14 days, in US dollars.`} /></div>
               <footer class="app-foot">

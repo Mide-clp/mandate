@@ -1,4 +1,4 @@
-/** AI sessions on /money (tables skill): one row per AI session from the ledger (group_by day, run, kind, provider,
+/** AI sessions on /money: one row per AI session from the ledger (group_by day, run, kind, provider,
  *  model, subject), newest day first then the costliest. Hand columns (job, cost; fill + 96 = 358 at 390). */
 import type { Decl } from '../types';
 

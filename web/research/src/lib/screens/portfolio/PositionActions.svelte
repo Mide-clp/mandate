@@ -1,6 +1,5 @@
 <!--
-  PositionActions: one position's research and thesis, from the book (operator, 14 Oct 2026: "there's no way to run
-  research/thesis from my portfolio"). The thesis chip (ThesisChip, linking to the asset page's Thesis block), where
+  PositionActions: one position's research and thesis, from the book. The thesis chip (ThesisChip, linking to the asset page's Thesis block), where
   its research stands, then Research this and Build thesis (Rebuild thesis on a standing version, Build again after a
   failed build). A button only asks: the page opens the designed confirm with the cost and the budget. An action that
   cannot run now is shown unavailable with the core's plain reason (a currency, one already on its way, the kill
@@ -8,8 +7,7 @@
   Props: row (the position's PositionRow; null while it loads or when the core did not answer), ticker, subjectId,
   compact (the card's strip: chip and buttons, the research line as a caption), onresearch(row), onthesis(row),
   asking ('research' | 'thesis' | null: the confirm being read for this row).
-  The last button opens the asset page (operator, 19 Oct 2026: "no place to click from a position to take you to its
-  detailed page").
+  The last button opens the asset page.
   Hooks: [data-position-actions={ticker}], [data-act="research" | "thesis" | "asset-page"], [data-research-line].
 -->
 <script lang="ts">

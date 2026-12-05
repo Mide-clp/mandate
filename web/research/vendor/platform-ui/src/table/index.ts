@@ -1,2 +1,2 @@
-/** table (platform/ui, decision D23): landing in a later increment; see README.md. */
+/** table (platform/ui): landing in a later increment; see README.md. */
 export {};

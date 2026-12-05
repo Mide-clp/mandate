@@ -60,12 +60,12 @@ export type ServiceCap = {
   spent_today_usd: number; spent_month_usd: number; credit_text?: string; credit_at?: string | null;
   state: 'on' | 'off' | 'daily_cap' | 'monthly_cap'; spent: string; month?: string; line: string; used: number | null;
 };
-/** The operator's own jobs held by the services (GET /api/needs_you and /api/stages service_wait). */
+/** The user's own jobs held by the services (GET /api/needs_you and /api/stages service_wait). */
 export type YourServiceWait = { count: number; sentence: string; pill: string; fix: string; until?: string; kinds: Record<string, number> };
 /**
  * A stage's daily AI budget against today's spend (migration 0033). A stage with no AI (ai false) has none: the
  * figures are null and the row says "No AI, no cost". at_budget: today's spend reached it, so the stage waits for the
- * reset while its switch still reads Running (the operator did not pause it).
+ * reset while its switch still reads Running (the user did not pause it).
  */
 export type StageBudget = {
   budget_usd?: number | null; spent_usd?: number | null; left_usd?: number | null; at_budget?: boolean; resets_at?: string | null;
@@ -99,7 +99,7 @@ export const putStageBudget = (key: StageKey, usd: number) => api.put<BudgetAnsw
 
 /** Money in the controls words: two decimals, three only under a cent ("$0.10", "$1.70", "$0.004"). */
 export function money(x: number | null | undefined): string {
-  if (x === null || x === undefined || !Number.isFinite(x)) return 'n/a';
+  if (x === null || x === undefined || !Number.isFinite(x)) return 'not known';
   return x > 0 && x < 0.01 ? `$${x.toFixed(3)}` : `$${x.toFixed(2)}`;
 }
 

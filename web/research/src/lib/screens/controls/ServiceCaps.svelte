@@ -1,6 +1,5 @@
 <!--
-  ServiceCaps: the AI services beside the stage budgets in Controls (13 Oct 2026; the operator saw Deep research with
-  budget left while DeepSeek's own $2.00 cap held six deep dives, and asked Controls to show service caps). One compact
+  ServiceCaps: the AI services beside the stage budgets in Controls (a stage can have budget left while a service's own cap holds its jobs, so Controls shows the service caps). One compact
   row per service: its name and switch word (On, Off, At its cap), the core's line ("Over its own $2.00 daily cap until
   00:00 UTC (1:00 pm NZ)"), a small meter of today's spend against its own daily cap with the core's words beside it,
   the month against a monthly cap when one is set, and the credit the service reports. Change edits the daily cap in

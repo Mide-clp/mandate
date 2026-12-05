@@ -2,14 +2,14 @@
   FailureLine: the System status stage, one failure cause big: the count as the display figure, the sentence, the
   time span, and a 24 hour line with one tick per failure (newest at the right), the last tick breathing while the
   screen is still. Props: g (the failure group), now (ms).
-Shared by platform/ui (decision D23): a plain group (count, sentence, first, last, times, subjects) instead of the research API type.
+Shared by platform/ui: a plain group (count, sentence, first, last, times, subjects) instead of the research API type.
 -->
 <script lang="ts">
   import { clockTime as hhmm, day } from './words';
   type FailureGroup = { count: number; sentence: string; first: string; last: string; times?: string[]; subjects: string[] };
   const clockOrDate = (iso: string, now: number) => {
     const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return 'n/a';
+    if (Number.isNaN(d.getTime())) return 'not known';
     return d.toISOString().slice(0, 10) === new Date(now).toISOString().slice(0, 10) ? hhmm(d.getTime()) : `${day(d.getTime(), now)} ${hhmm(d.getTime())}`;
   };
   let { g, now }: { g: FailureGroup; now: number } = $props();

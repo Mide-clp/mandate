@@ -1,5 +1,5 @@
 <!--
-  SafetyBlock: the token safety check in a few plain lines (M7; it replaces the old app's token intelligence). The
+  SafetyBlock: the token safety check in a few plain lines (it replaces the old app's token intelligence). The
   heading "Safety" with the overall word stamped beside it (Looks clean, Worth a closer look, Red flags, Not checked:
   glyph, word and tone, never colour alone); one sentence per check (who can make more or freeze, the largest wallets,
   holders, money in the pools, a day's trading); the market cap; then when it was checked, RugCheck and Solscan for a

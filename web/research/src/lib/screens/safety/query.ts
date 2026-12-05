@@ -1,4 +1,4 @@
-/** The safety check query (stack skill thunk), under the subject entity so an asset's updates refresh it. */
+/** The safety check query, under the subject entity so an asset's updates refresh it. */
 import { createQuery, useQueryClient } from '@tanstack/svelte-query';
 import { keys } from '#lib/query/keys';
 import { getSafety } from './api';

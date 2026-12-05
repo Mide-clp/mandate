@@ -119,7 +119,7 @@
             <tbody>
               {#each corr.names as y (y)}
                 <tr><th scope="row" class="t-caption">{y}</th>
-                  {#each corr.names as x (x)}{@const v = corr.at(x, y)}<td class="t-data c" data-v={v === null ? 'none' : v >= 0.5 ? 'hi' : v <= -0.2 ? 'neg' : 'lo'}>{v === null ? 'n/a' : v.toFixed(2)}</td>{/each}
+                  {#each corr.names as x (x)}{@const v = corr.at(x, y)}<td class="t-data c" data-v={v === null ? 'none' : v >= 0.5 ? 'hi' : v <= -0.2 ? 'neg' : 'lo'}>{v === null ? 'not known' : v.toFixed(2)}</td>{/each}
                 </tr>
               {/each}
             </tbody>

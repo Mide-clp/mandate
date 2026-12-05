@@ -1,6 +1,6 @@
 <!--
-  SignInDialog: the one sign-in, with SignInArt (shared by platform/ui, decision D23, so signing in looks the same in
-  every app). Anatomy (forms and dialog skills): the picture beside the words on desk and above them on hand; the kind
+  SignInDialog: the one sign-in, with SignInArt (shared by platform/ui, so signing in looks the same in
+  every app). Anatomy: the picture beside the words on desk and above them on hand; the kind
   label, the title, one plain sentence of why; one masked token field with a show and hide toggle and a hint of where
   the token lives; an error line in the field's own place; then Not now (quiet) and Sign in (primary pill with the
   arrow orb). Enter in the field signs in. Pending: Checking..., Escape and Not now held. Success: the lock opens, the
@@ -33,7 +33,7 @@
     open: boolean; signIn: (token: string) => Promise<unknown>; onclose: (ok: boolean) => void; mark?: Snippet;
     kind?: string; title?: string; why?: string; fieldLabel?: string; hint?: string; emptyError?: string;
     successTitle?: string; successWhy?: string; successDetail?: string; pendingWait?: string; errorFor?: (e: unknown) => string;
-    /** A reason shown as an alert when the dialog opens (a refused token), until the operator types. */
+    /** A reason shown as an alert when the dialog opens (a refused token), until the user types. */
     notice?: string | null; fieldName?: string;
   } = $props();
 

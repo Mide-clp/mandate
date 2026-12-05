@@ -1,5 +1,5 @@
 /**
- * Stage words: the one map from an asset's stage (the core's subjects.status) to the operator's words
+ * Stage words: the one map from an asset's stage (the core's subjects.status) to the user's words
  * (component-plain-language). The lozenge, the tables, the detail pages and the Research desk all read it, so a
  * stage is called the same thing on every screen. The words are the desk's (18 Oct 2026): an idea, screened,
  * researched, on the watchlist, ready to buy, an open position (paper), closed; screened out by the rules, or passed by you.
@@ -29,5 +29,5 @@ export const STAGE_HELP: Record<string, string> = {
 };
 
 const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1).replace(/_/g, ' ') : s);
-export const stageWord = (s: string | null | undefined) => (s ? (STAGE_WORD[s] ?? cap(s)) : 'n/a');
-export const stagePlural = (s: string | null | undefined) => (s ? (STAGE_PLURAL[s] ?? cap(s)) : 'n/a');
+export const stageWord = (s: string | null | undefined) => (s ? (STAGE_WORD[s] ?? cap(s)) : 'not known');
+export const stagePlural = (s: string | null | undefined) => (s ? (STAGE_PLURAL[s] ?? cap(s)) : 'not known');

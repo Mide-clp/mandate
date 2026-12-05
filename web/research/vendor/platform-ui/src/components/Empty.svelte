@@ -1,12 +1,12 @@
 <!--
-  Empty: the only way an empty area is rendered (empty states skill). Renders nothing unless the query is success with
+  Empty: the only way an empty area is rendered. Renders nothing unless the query is success with
   zero rows, so "No events yet" can never show over a pending fetch. Text only, left-aligned on the block edge, 304 px,
   24 px block padding, the height it needs, one underlined link at most, never a button.
   Three looks: the block default (a 14 px weight 500 heading, the gray sentence under it 4 px apart); firstRun (the
   Home first-run page: micro-label, the one illustration, 464 px, centred in the content column); and lede (a detail
   panel with nothing researched yet: an eyebrow micro-label, the entity's name at h1 size, the sentence in ink; it
   holds the panel's place, so it carries data-block="lede").
-  Scene look (platform/ui, decision D23): a drawn scene (an EmptyScene, a desk scene from the isometric kit) passed
+  Scene look (platform/ui): a drawn scene (an EmptyScene, a desk scene from the isometric kit) passed
   in the scene snippet sits above the heading, full width of the block, with the heading and line as its caption naming
   what happens next and one link. The scene is aria-hidden; the caption carries the meaning. Use it for first use,
   empty but running, halted and stopped. force shows the block without a query (a halted state is not a fetch).

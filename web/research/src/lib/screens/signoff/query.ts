@@ -1,5 +1,5 @@
 /**
- * Sign-off queries (stack skill thunks). The list sits under 'signoff'; the event stream's candidate.signoff and
+ * Sign-off queries. The list sits under 'signoff'; the event stream's candidate.signoff and
  * scout.verdict events refresh it (lib/events/bridge.ts). Decisions are pessimistic: rows move when the core answers.
  */
 import { createQuery, createMutation, useQueryClient } from '@tanstack/svelte-query';

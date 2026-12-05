@@ -1,7 +1,7 @@
 <!--
-  Screen: the shell of every screen (stack skill). The only file containing data-region. Publishes its title to the shell
+  Screen: the shell of every screen. The only file containing data-region. Publishes its title to the shell
   (the layout writes document.title), then <div data-screen> holding <main aria-label="Content"> with one section per region in the memo's answer order
-  (header when passed, decision, note, list) and, beside main, the inspector aside (the layout skill's frame pane).
+  (header when passed, decision, note, list) and, beside main, the inspector aside (the layout's frame pane).
   Desk grid minmax(0, 1fr) plus the inspector width while a docked inspector is open; one column on hand.
   Every list screen opens with the Masthead (title, dateline, 2 px rule); a detail screen passes masthead={false} and
   brings its own PageHeader in the header snippet. Under the masthead, the section's tab strip (SectionTabs) lists the
@@ -9,7 +9,7 @@
   A long page passes `views` to add the On this page map (its parts are the screen's rows in lib/nav/views.ts).
   A section whose pages are steps of one flow passes `strip` (the Research stage rail): it takes the tab strip's place
   under the masthead, so the pages are reached from the flow itself.
-  A platform page (decision D37) passes `platform`: the masthead speaks for every app and no research section strip
+  A platform page passes `platform`: the masthead speaks for every app and no research section strip
   shows (the platform layout's bar carries the platform pages).
   Props: id (a screens.ts id), title, masthead (default true), mastMeta (extra dateline item), views, platform; snippets header?,
   strip?, decision, note, list, inspector.

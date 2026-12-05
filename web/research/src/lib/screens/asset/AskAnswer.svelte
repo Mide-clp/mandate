@@ -10,7 +10,7 @@
   Motion: an answer that lands while you watch swings its beams out and lifts its parts in, one after another; an
   answer already there plays the same once it first scrolls into view. Nothing moves under reduced motion, the Motion
   setting or a jump into view.
-  Props: ask, name (this asset), ondecide (resolves when recorded), onwatch (the operator's own Add to watchlist).
+  Props: ask, name (this asset), ondecide (resolves when recorded), onwatch (the user's own Add to watchlist).
   Hooks: [data-component="AskAnswer"], [data-ask], [data-status], [data-ratio], [data-proposal], [data-decision].
 -->
 <script lang="ts">

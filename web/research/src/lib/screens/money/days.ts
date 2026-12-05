@@ -1,4 +1,4 @@
-/** UTC day helpers (cost ledger skill: the billing day is UTC; the local span is the hover). */
+/** UTC day helpers (the billing day is UTC; the local span is the hover). */
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAY_MS = 86_400_000;
@@ -19,8 +19,8 @@ export const short = (d: string) => { const x = new Date(`${d}T00:00:00Z`); retu
 export const long = (d: string) => { const x = new Date(`${d}T00:00:00Z`); return `${DAYS[x.getUTCDay()]} ${x.getUTCDate()} ${MONTHS[x.getUTCMonth()]} ${x.getUTCFullYear()}`; };
 const pad = (n: number) => String(n).padStart(2, '0');
 /** "14:02 UTC". */
-export const hhmm = (iso: string | null | undefined) => { if (!iso) return 'n/a'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'n/a' : `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`; };
-/** The UTC day's span in the operator's zone, "9 Oct 13:00 to 10 Oct 13:00 NZDT"; empty when the zone is UTC. */
+export const hhmm = (iso: string | null | undefined) => { if (!iso) return 'not known'; const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'not known' : `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`; };
+/** The UTC day's span in the user's zone, "9 Oct 13:00 to 10 Oct 13:00 NZDT"; empty when the zone is UTC. */
 export function localSpan(d: string): string {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (zone === 'UTC' || zone === 'Etc/UTC') return '';

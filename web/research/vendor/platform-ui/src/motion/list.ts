@@ -1,6 +1,6 @@
 /**
- * List motion for rows the operator decides on (operator decision 11 Oct 2026: the console should answer an action,
- * so a decided row leaves and the rows below close the gap instead of jumping). The one place Svelte transitions are
+ * List motion for rows the user decides on (a decided row leaves and the rows below close the gap instead of
+ * jumping). The one place Svelte transitions are
  * allowed; every other surface stays CSS keyed by data-state. Data never waits: the row is already out of the list
  * data when rowOut starts, and the transition only decorates the node on its way out.
  *

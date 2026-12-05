@@ -23,7 +23,7 @@ export type RailStage = {
   /** While every AI service its jobs may use is at its own cap or off: the core's Controls line ("Waiting: ..."). */
   service?: string;
 };
-/** The operator's own jobs held by an AI service's own cap or switch (13 Oct 2026). */
+/** The user's own jobs held by an AI service's own cap or switch (13 Oct 2026). */
 export type ServiceWaitBody = { count: number; sentence: string; pill: string; fix: string; until?: string; kinds: Record<string, number> };
 export type StagesBody = { now: string; kill_switch: boolean; all_paused: boolean; stages: RailStage[]; service_wait?: ServiceWaitBody | null };
 export type StageItem = {

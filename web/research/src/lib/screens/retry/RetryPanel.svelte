@@ -1,6 +1,5 @@
 <!--
-  RetryPanel: Try this step again beside why the step stopped (operator: "queue back a step myself from the website in
-  case I see a good in it"). Left, why it stopped in plain words with the fix when one is known; right, the action:
+  RetryPanel: Try this step again beside why the step stopped. Left, why it stopped in plain words with the fix when one is known; right, the action:
   the primary "Try this step again" with what it redoes underneath (the cost is in the confirm, read fresh), or the
   plain reason it cannot run, or, once queued, how it is going as a lozenge and one live sentence (its place in the
   line while it waits its turn, with a link to the Queue page) with Undo while the job has not started. Every sentence comes from the core's preview. compact drops the why (Activity's detail panel

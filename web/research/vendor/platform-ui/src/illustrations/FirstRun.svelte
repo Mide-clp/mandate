@@ -1,5 +1,5 @@
 <!--
-  FirstRun: the console's one illustration, "the empty in-tray" (empty states skill). Six ink strokes, no fills, 2 px
+  FirstRun: the console's one illustration, "the empty in-tray". Six ink strokes, no fills, 2 px
   on screen at 240 by 160 and 180 by 120 (non-scaling stroke), fg.muted on paper, decorative (the heading labels it).
   Props: small (180 by 120, under 640 px).
 -->

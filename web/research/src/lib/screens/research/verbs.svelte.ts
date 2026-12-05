@@ -1,7 +1,7 @@
 /**
  * Row verbs on the asset lists (/research, /assets): Watch and Reject on one row or a selection, through the same
  * soft-state endpoint and undo ticket as Home's queue. Pessimistic: the row moves to its new group when the refetch
- * lands, leaving with rowOut and arriving with rowIn (the Table animates rows the operator acted on). One toast per
+ * lands, leaving with rowOut and arriving with rowIn (the Table animates rows the user acted on). One toast per
  * action, with Undo while the server's window is open. Open and Open source page navigate. Call during component init.
  */
 import { goto } from '$app/navigation';

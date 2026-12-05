@@ -1,5 +1,5 @@
 /**
- * Portfolio queries and mutations (stack skill thunks) over /api/portfolio/*. Home's usePositions and useBookHistory
+ * Portfolio queries and mutations over /api/portfolio/*. Home's usePositions and useBookHistory
  * live here now (home/query.ts re-exports them, so Home is unchanged); the per-book reads and every write the
  * Portfolio screen makes sit beside them. Every write invalidates the whole `portfolio` entity, so the curve, the
  * cards, the story figures and Home's desk all settle on the server's numbers after one change. Paper book: nothing
@@ -156,7 +156,7 @@ const research = <A, R>(fn: (a: A) => Promise<R>) => {
     onSettled: () => { qc.invalidateQueries({ queryKey: keys.portfolio.all() }); qc.invalidateQueries({ queryKey: keys.subject.all() }); },
   }));
 };
-/** Research this, Build or Rebuild thesis, and the two batches: the operator's lane, each answered by the core. */
+/** Research this, Build or Rebuild thesis, and the two batches: the user's lane, each answered by the core. */
 export const useResearchPosition = () => research(({ pid, subject }: { pid: string; subject: string }) => postPositionResearch(pid, subject));
 export const usePositionThesis = () => research(({ pid, subject }: { pid: string; subject: string }) => postPositionThesis(pid, subject));
 export const useResearchAll = () => research((pid: string) => postResearchAll(pid));
@@ -167,7 +167,7 @@ export const useReview = (day: () => string | null) => createQuery(() => ({
   queryKey: keys.portfolio.list({ review: day() ?? 'latest' }), staleTime: 30_000, refetchInterval: 60_000, queryFn: () => getReview(day()),
 }));
 export const useReviewSettings = () => createQuery(() => ({ queryKey: keys.portfolio.one('review-settings'), staleTime: 60_000, queryFn: getReviewSettings }));
-/** Run the review now (the operator's own ask): the page reads the new day at once. */
+/** Run the review now (the user's own ask): the page reads the new day at once. */
 export const useRunReview = () => research(() => postReviewRun());
 
 // ---- the locked trade thesis (trade.ts) ----
@@ -180,7 +180,7 @@ export const useTradeThesis = (pid: Id, subject: Id) => createQuery(() => ({
 /** The add confirm's warning for a position about to open (subject: an id or a ticker). Read fresh each time. */
 export const fetchEntryCheck = (qc: ReturnType<typeof useQueryClient>, pid: string, subject: string, assetType?: string) =>
   qc.fetchQuery({ queryKey: keys.portfolio.list({ entryCheck: subject, book: pid, assetType }), queryFn: () => getEntryCheck(pid, subject, assetType), staleTime: 0 });
-/** Lock, tighten, re-lock and dismiss: the operator's writes on a lock. Each settles the book and the asset's thesis. */
+/** Lock, tighten, re-lock and dismiss: the user's writes on a lock. Each settles the book and the asset's thesis. */
 export function useLockWrites() {
   const qc = useQueryClient();
   const done = () => { qc.invalidateQueries({ queryKey: keys.portfolio.all() }); qc.invalidateQueries({ queryKey: keys.job.all() }); };

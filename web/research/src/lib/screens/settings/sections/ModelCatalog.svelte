@@ -27,7 +27,7 @@
   const nameOf = (m: CatalogModel) => (m.display_name && m.display_name !== m.model ? m.display_name : modelName(m.model));
   const match = (m: CatalogModel) => (!usableOnly || m.usable || m.why === 'add a price to use it' || m.new) && (!q.trim() || `${m.model} ${m.display_name ?? ''} ${m.line ?? ''}`.toLowerCase().includes(q.trim().toLowerCase()));
   const groups = $derived(PROVIDERS.map(([id, name]) => ({ id, name, all: catalog.models.filter((m) => m.provider === id), shown: catalog.models.filter((m) => m.provider === id && match(m)) })));
-  const tokens = (n: number | null) => (n == null ? 'n/a' : n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n % 1_000_000 ? 1 : 0)}M` : `${Math.round(n / 1000)}k`);
+  const tokens = (n: number | null) => (n == null ? 'not known' : n >= 1_000_000 ? `${(n / 1_000_000).toFixed(n % 1_000_000 ? 1 : 0)}M` : `${Math.round(n / 1000)}k`);
   const CAPS: [string, string][] = [['tools', 'Tools'], ['web_search', 'Web search'], ['thinking', 'Thinking'], ['images', 'Images'], ['pdfs', 'PDFs']];
   const caps = (m: CatalogModel) => CAPS.filter(([k]) => m.capabilities[k] === true).map(([, l]) => l);
   const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');

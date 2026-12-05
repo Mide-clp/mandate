@@ -1,5 +1,5 @@
 <!--
-  ModeSwitch: an app's paper or live switch in its Settings segment (D32; the MW brief 6 and 13; FRONTEND 7.8). It reads
+  ModeSwitch: an app's paper or live switch in its Settings segment. It reads
   the app's own GET /{app}/api/policy/mode (the mode, since when, the switch's progress and every guard), its wallet
   (GET /{app}/api/live/wallet) and its gate report (GET /{app}/api/policy/gate), and saving never writes the setting:
   it calls the app's PUT /{app}/api/policy/mode, and the app writes the key once its switch has finished.
@@ -43,11 +43,11 @@
     live_halted: 'live, halted', draining: 'closing the live positions', sealing: 'archiving the live record', paper: 'back on paper', rolled_back: 'rolled back to paper',
   };
   const day = (iso: string | null | undefined) => {
-    if (!iso) return 'n/a';
+    if (!iso) return 'not known';
     const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? 'n/a' : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
+    return Number.isNaN(d.getTime()) ? 'not known' : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
   };
-  const sol = (n: number | null | undefined) => (n === null || n === undefined ? 'n/a' : `${n.toFixed(3)} SOL`);
+  const sol = (n: number | null | undefined) => (n === null || n === undefined ? 'not known' : `${n.toFixed(3)} SOL`);
   const short = (a: string | null | undefined) => (!a ? 'not created yet' : a.length <= 10 ? a : `${a.slice(0, 4)}..${a.slice(-4)}`);
 
   const st = $derived(modeQ.data ?? null);

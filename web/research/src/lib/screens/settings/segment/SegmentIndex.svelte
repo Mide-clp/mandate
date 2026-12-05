@@ -1,5 +1,5 @@
 <!--
-  SegmentIndex: the map of an app's Settings segment, by section (the Meme Desk segment's answer to the research
+  SegmentIndex: the map of an app's Settings segment, by section (an app segment's answer to the research
   segment's On this page). It follows your scroll: the section you are reading is in ink with a 2 px rule that glides
   down beside it, and a bar at its foot fills with how far through the segment you are.
   Desk: a sticky numbered rail beside the sections. Each entry names the section, its count of settings (or of

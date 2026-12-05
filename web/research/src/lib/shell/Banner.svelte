@@ -1,6 +1,6 @@
 <!--
-  Banner slot (headers skill): one banner at a time under the top bar, precedence paused, then unavailable, then
-  stale; 40 px, a hairline below, pushes content and never overlays. Copy is the headers and empty states skills'.
+  Banner slot: one banner at a time under the top bar, precedence paused, then unavailable, then
+  stale; 40 px, a hairline below, pushes content and never overlays.
   Props: kind (paused | unavailable | stale | null), text, action ({ label, onclick }).
 -->
 <script lang="ts">

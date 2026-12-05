@@ -1,6 +1,5 @@
 <!--
-  NoteSelectBar: the Notifications page's selection bar (operator, 22 Oct 2026: "notification should be able to have
-  multiple marks as read or mark as all as read"). While anything is selected it sits at the bottom of the list, stuck
+  NoteSelectBar: the Notifications page's selection bar. While anything is selected it sits at the bottom of the list, stuck
   to the viewport (the Table's batch bar anatomy: a 1 px ink border, the popover ground, the ambient shadow): the count
   as "N selected" (or "All N matching selected" for Select all matching), then Mark read, Mark done, and Clear
   selection with its Esc key cap. A verb that has nothing to act on says why instead of hiding. The count is also

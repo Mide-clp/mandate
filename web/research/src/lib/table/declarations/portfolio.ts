@@ -1,4 +1,4 @@
-/** Every change on /portfolio (tables skill): one row per line of the book's position log, newest first. The log is
+/** Every change on /portfolio: one row per line of the book's position log, newest first. The log is
  *  append only; a row opens its position's file, where its note is written and it can be undone. Hand columns
  *  (asset, value; fill + 104 = 358 at 390). */
 import type { Decl } from '../types';

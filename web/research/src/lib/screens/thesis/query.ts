@@ -1,5 +1,5 @@
 /**
- * Thesis queries (stack skill thunks). Keyed under the `job` entity so a thesis_build or a check finishing (job events
+ * Thesis queries. Keyed under the `job` entity so a thesis_build or a check finishing (job events
  * on the stream) reads them again; a build that is queued or running is also polled every 15 s.
  */
 import { createQuery, createMutation, useQueryClient } from '@tanstack/svelte-query';

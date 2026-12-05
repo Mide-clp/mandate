@@ -1,5 +1,5 @@
 <!--
-  PageHeader: the detail-screen header that replaces the masthead (stack, typography and layout skills). A 2 px ink
+  PageHeader: the detail-screen header that replaces the masthead. A 2 px ink
   rule (the one per page), the entity name alone at text.h1, an identity line with middle dots, at most three
   actions right-aligned, 64 tall. List screens have no page header; the top bar carries their title.
   Above the title, the breadcrumb trail from the screens registry (crumbsFor) when the route passes one.

@@ -1,4 +1,4 @@
-/** Researched assets on /research (tables skill; revamp/research): every asset grouped by stage, research done first, new finds
+/** Researched assets on /research: every asset grouped by stage, research done first, new finds
  *  and the closed stages collapsed, so 80 unscored new finds never bury the handful that were researched. 48 px rows
  *  (name over the research summary). A group whose rows have no evidence score yet says so once in its header.
  *  Phone: stacked cards (name, summary, stage, score). */

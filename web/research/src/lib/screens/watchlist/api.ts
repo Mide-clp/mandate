@@ -71,7 +71,7 @@ export type AlertRow = {
 /** GET /api/alert-rules: price_vs_entry carries { down_pct, up_pct }. */
 export type AlertRule = { id: string; scope: string; scope_id: string | null; type: string; params: Record<string, number | string | boolean>; enabled: boolean;
   channel?: string; cooldown_seconds?: number; created_by?: string };
-/** What the add bar sends: the legacy asset_type plus what the operator typed; the asset page sends a subject id. */
+/** What the add bar sends: the legacy asset_type plus what the user typed; the asset page sends a subject id. */
 export type AddSpec = { identifier: string; asset_type: 'crypto' | 'coin' | 'stock'; subject_id?: string; note?: string };
 /** GET /api/watchlists/{id}/history?points=: every item's stored prices from its add date, by item id. */
 export type ListHistory = Record<string, { timestamp: string; price_value: number }[]>;

@@ -16,7 +16,7 @@
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const monthsLong = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const text = $derived.by(() => {
-    if (!valid) return 'n/a';
+    if (!valid) return 'not known';
     if (age < 0) return `in ${ageText(-age).replace(' ago', '')}`;
     if (age < 86_400_000) return ageText(age);
     const d = new Date(t);

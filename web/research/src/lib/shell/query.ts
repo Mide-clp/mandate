@@ -1,4 +1,4 @@
-/** Shell queries (stack skill thunks): the money figures the kill switch dialog names. */
+/** Shell queries: the money figures the kill switch dialog names. */
 import { createQuery } from '@tanstack/svelte-query';
 import { keys } from '#lib/query/keys';
 import { getMoneyHome, getConfirm } from '#lib/api';

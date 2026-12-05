@@ -1,5 +1,5 @@
 /**
- * What both layouts share about the platform (decision D37): the switcher contract (GET /api/platform/apps) and the
+ * What both layouts share about the platform: the switcher contract (GET /api/platform/apps) and the
  * kill switch's two actions, which the root layout owns and hands to the research shell and the platform layout.
  */
 import { createQuery } from '@tanstack/svelte-query';
@@ -18,6 +18,6 @@ export const setKill = (k: KillActions) => setContext(KILL, k);
 export const getKill = () => getContext<KillActions>(KILL);
 /** Open the kill switch's own two-step dialog (the switcher's Kill switch row asks the console to). */
 export const openKill = () => document.querySelector<HTMLElement>('[data-testid="kill-switch"]')?.click();
-/** The research app remembers its last screen, as Meme Desk does under meme.last_route, so the switcher's way back
- *  lands where the operator was. */
+/** The research app remembers its last screen, as the meme app does under meme.last_route, so the switcher's way back
+ *  lands where the user was. */
 export const LAST_ROUTE_KEY = 'research.last_route';

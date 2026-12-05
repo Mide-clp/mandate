@@ -2,7 +2,7 @@
   Tip: tier 1 plain tooltip on Bits UI Tooltip. One sentence, max 280 px, optional Kbd, a stem.
   Timing lives on the one Tooltip.Provider in +layout.svelte (200 open, 300 warm, 0 close); keyboard focus opens at 0 ms.
   Props: text, kbd, side, trigger (snippet receiving the trigger props to spread on your element).
-  Never holds required information and never equals the trigger's label (tooltips skill).
+  Never holds required information and never equals the trigger's label.
 -->
 <script lang="ts">
   import { Tooltip } from 'bits-ui';

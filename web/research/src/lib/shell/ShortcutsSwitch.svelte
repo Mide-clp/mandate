@@ -1,5 +1,5 @@
 <!--
-  ShortcutsSwitch: the "Single-key shortcuts" setting (headers skill, WCAG 2.1.4). Bits UI Switch (button
+  ShortcutsSwitch: the "Single-key shortcuts" setting (WCAG 2.1.4). Bits UI Switch (button
   role="switch" with aria-checked) labelled by a <label for>. Mirrored to localStorage mandate_shortcuts for first
   paint; mod+K and mod+B stay on because they carry a modifier. Used in the shortcut sheet and on Tune.
 -->

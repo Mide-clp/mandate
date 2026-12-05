@@ -1,10 +1,10 @@
 /**
  * The edition (theme) store: one dark source, the data-theme attribute on <html>.
- * The operator's choice is paper, night or system; system resolves to paper or night from
+ * The user's choice is paper, night or system; system resolves to paper or night from
  * prefers-color-scheme at boot and on change, and data-theme is always written.
  * localStorage key mandate.theme holds the choice; an absent key means paper (the memo's default edition);
  * app.html reads it before first paint.
- * A change the operator makes cross-fades the whole page once over 600 ms through the View Transitions API (one
+ * A change the user makes cross-fades the whole page once over 600 ms through the View Transitions API (one
  * compositor snapshot, not a colour transition on every element); it never runs at boot or under reduced motion.
  */
 import { flushSync } from 'svelte';

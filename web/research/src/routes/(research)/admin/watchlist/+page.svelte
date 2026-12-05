@@ -1,26 +1,22 @@
 <script lang="ts">
   /*
-    Watchlists (migrate/watchlist, docs/design/wireframes/watchlist.md). The operator's own lists, migrated from the
-    AlphaTrade watchlist page. Under the masthead: the lists as pills; the lede for the open list (how many coins
+    Watchlists. The admin's own lists. Under the masthead: the lists as pills; the lede for the open list (how many coins
     are up since they were added, who leads, who lags) beside the price alert rule and any open alerts; the stage,
     every coin as a dot on one line by its move since added; then the coins as cards with their sparklines, the
     add bar and the sort. A card opens into its panel. Adding is optimistic with an Undo; stopping watching is too, since
-    the core keeps the removed row for a few seconds (M7) and Undo puts it back; deleting a whole list keeps the
+    the core keeps the removed row for a few seconds and Undo puts it back; deleting a whole list keeps the
     confirm dialog, because nothing is kept to undo it. The price alerts are the in-app notifications about this list's
     coins that are not done yet (GET /api/notifications?list=&state=open, 15 Oct 2026); Mark done closes one (and
     acknowledges its alert) where it is listed, and the alert rule is edited in place (AlertRules).
-    Research (fix/watch-and-research): a coin the operator added gets Research this coin in its card menu and its panel;
+    Research (fix/watch-and-research): a coin the admin added gets Research this coin in its card menu and its panel;
     the page reads the core's preview first (an open deep dive, when it was last researched, the expected cost and
     whether an AI service is on) and asks in the confirm dialog before one deep dive is queued. The list's switch
     "Research coins I add to this list" asks the same way before it turns on. Rejected coins stay on their lists, marked,
     sorted after the active ones, and Show rejected keeps them in or out.
-    Group by (12 Oct 2026; the operator: "for mandate pick watchlist, is there a way to have it grouped by something, so
-    it doesn't get crowded"): the sorted cards split into collapsible groups with their counts, by Label (the default),
+    Group by: the sorted cards split into collapsible groups with their counts, by Label (the default),
     Stage, Chain, Source or Theme (once themes exist), or None; the order inside each group is the Sort's. The grouping
     and which groups are closed are the viewer's own (localStorage, best effort). Each card carries its labels as chips.
-    Stocks (12 Oct 2026; the operator: "I can't do a deep dive for asset in watchlist not in mandate watchlist ... for both
-    crypto and stock ... the mandate multi watchlist ability not to cluster everything together ability to group by a
-    common shared something"): Research this is on every list's coins, tokens, protocols, projects and stocks (Research
+    Stocks: Research this is on every list's coins, tokens, protocols, projects and stocks (Research
     this stock for a stock; a Mandate pick once its research is 14 days old), and asks first with the cost and where the
     Deep research budget stands (spent: queued now, starts after the reset). Select to research ticks several cards, and
     one confirm queues a deep dive for each. Group by adds Kind and Sector; the grouping is remembered per list for this
@@ -80,7 +76,7 @@
     payload: (n.payload ?? null) as AlertRow['payload'], created_at: n.last_at, acknowledged_at: n.acted_at, rule_type: n.kind });
   const alerts = $derived({ data: (notes.data?.rows ?? []).map(asAlert) });
 
-  /** The grid's transition key: it changes when the operator turns to another list, not when a new list's pill
+  /** The grid's transition key: it changes when the admin turns to another list, not when a new list's pill
    *  swaps its temporary id for the server's (that would slide the same empty list out and in again). */
   let viewKey = $state<string | null>(null);
   const shownKey = $derived(viewKey ?? listId);
@@ -108,7 +104,7 @@
     const q = prices.data;
     const m = (it: WatchItem) => moveOf(q?.[it.id]);
     const out = [...shown];
-    // Pending adds stay first whatever the sort, so the operator sees the card they just asked for; rejected coins
+    // Pending adds stay first whatever the sort, so the admin sees the card they just asked for; rejected coins
     // sort after the active ones.
     const rank = (a: WatchItem, b: WatchItem, f: () => number) =>
       (a.pending ? -1 : b.pending ? 1 : isRejected(a) !== isRejected(b) ? (isRejected(a) ? 1 : -1) : f());

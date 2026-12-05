@@ -1,5 +1,5 @@
 <!--
-  DecisionQueue: the Home "Waiting on you" block (next-level Home, operator decision 11 Oct 2026). A BlockHead (2 px
+  DecisionQueue: the Home "Waiting on you" block (next-level Home). A BlockHead (2 px
   rule, label, meta), then the rows as the only children of ul[data-rows]. No inner scroll anywhere: desk shows six
   rows and hand three, then one line "n more · Show all n" expands the block in place; moving the cursor past the
   last shown row expands it too. Desk cursor: one tint and 2 px bar drawn by the list (ul::before and ::after),

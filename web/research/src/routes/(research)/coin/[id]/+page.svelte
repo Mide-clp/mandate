@@ -144,7 +144,7 @@
 
   // ---- the header: identity line, verdict, price, rating box ----
   const meta = $derived(s ? [symbol || null, kindWord(s.kind), isStock ? (idn?.exchange || null) : idn?.chain_label || s.chain, who.admin ? stageWord(s.status) : null].filter(Boolean).join(' · ') : '');
-  const markInput = $derived(s ? { id: s.id, name, sym: symbol || symOf(s), score: report ? scoreText(report.score_total) : 'n/a',
+  const markInput = $derived(s ? { id: s.id, name, sym: symbol || symOf(s), score: report ? scoreText(report.score_total) : 'not known',
     stage: report ? `researched ${when(report.created_at, false)}` : stageWord(s.status), hue: hueOf(s.id), claims: specimenClaims(evidence) } : null);
   const priceNow = $derived(mk ? (mk.primary === 'tvl' ? mk.tvl_usd : mk.price_usd) ?? pos?.price ?? null : pos?.price ?? null);
   const moveKey = $derived(mk?.change_pct['7d'] != null ? '7d' : '24h');
@@ -404,7 +404,7 @@
     key: b.id, href: `/research/deep-dive/${b.id}`, name: when(b.started_at),
     status: b.status === 'done' ? 'done' : b.status === 'failed' ? 'failed' : b.status === 'running' ? 'running' : b.status === 'waiting' ? 'waiting' : 'queued',
     line: [plural(b.runs, 'researcher'), b.finished_at ? `ran ${duration(span(b.started_at, b.finished_at))}` : null, b.error ? errorPlain(b.error)?.line : null].filter(Boolean).join(' · '),
-    figure: b.cost_usd === null ? 'n/a' : formatUsd(b.cost_usd),
+    figure: b.cost_usd === null ? 'not known' : formatUsd(b.cost_usd),
   })));
   const fallbackCost = $derived.by(() => {
     const ps = diveList.map((b) => b.cost_usd).filter((v) => v !== null && v !== undefined).map(Number);
@@ -506,7 +506,7 @@
 
   {#snippet list()}
     {#if s}
-      <SummaryBar watch="asset-head" from={{ price: 'asset-price', stamp: 'asset-stamp-src' }} name={short} price={priceNow !== null ? money(priceNow) : 'n/a'} value={priceNow}
+      <SummaryBar watch="asset-head" from={{ price: 'asset-price', stamp: 'asset-stamp-src' }} name={short} price={priceNow !== null ? money(priceNow) : 'not known'} value={priceNow}
         move={movePct !== null ? signedPct(movePct) : ''} moveDir={dir(movePct)} pnl={held && pos ? signedPct(pos.pnl_pct) : null} pnlDir={dir(pos?.pnl_pct)} {stamp}>
         {#snippet action()}{#if primary}<Button size="sm" variant={primary.variant === 'primary' ? 'primary' : 'neutral'} onclick={primary.onclick}>{primary.label}</Button>{/if}{/snippet}
         {#snippet jump()}<OnThisPage screen="subject" look="button" />{/snippet}

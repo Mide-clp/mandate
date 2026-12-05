@@ -1,6 +1,6 @@
 /**
  * Job words: the one map from a job kind or an AI role (the core's jobs.kind and the ledger's kinds) to the
- * operator's words (component-plain-language). Money's ledger, Activity's queue and lines, and the detail pages all
+ * user's words (component-plain-language). Money's ledger, Activity's queue and lines, and the detail pages all
  * read it, so a quick screen is a quick screen everywhere. [singular, plural], lower case; jobWord capitalises.
  * The core keeps a copy (core/internal/queue/words.go) for the sentences it composes; a test keeps the two equal.
  */
@@ -32,7 +32,7 @@ export const kindWord = (kind: string, n = 1) => {
 };
 /** A job kind as a label, capitalised: jobWord('scout') is "Quick screen". */
 export const jobWord = (k: string | null | undefined) => {
-  if (!k) return 'n/a';
+  if (!k) return 'not known';
   const w = kindWord(k);
   return w.charAt(0).toUpperCase() + w.slice(1);
 };

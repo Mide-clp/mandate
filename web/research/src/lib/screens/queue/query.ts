@@ -1,5 +1,5 @@
 /**
- * Queue queries (stack skill thunks). The board sits under the job key, so the event stream's job events (the bridge
+ * Queue queries. The board sits under the job key, so the event stream's job events (the bridge
  * queues ['job'] for each) refresh it without a second socket; it also polls every 4 s while anything runs or waits
  * in line, so the line moves even between events, and every 30 s when the queue is empty. The three writes are
  * pessimistic (rung 1): nothing in the cache changes until the core answers, then the job queries refetch.

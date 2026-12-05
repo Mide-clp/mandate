@@ -1,7 +1,7 @@
 <!--
   ChanceMeter: the research's confidence, "Confidence low (30%)", as ten cells, the nearest tenth filled in ink. The filled cells ink in one after another, 30 ms apart, when the meter mounts. A missing
   confidence shows ten empty cells and "No confidence given yet". Reduced motion: filled at once.
-  Shared by platform/ui (decision D23): with words, cells and filled it is any count toward a need, e.g. "needs 30
+  Shared by platform/ui: with words, cells and filled it is any count toward a need, e.g. "needs 30
   graded decisions (has 6)" or a gate check "waiting 3 of 7 days" (cells 7, filled 3).
   Props: p (0 to 1 or null), words (overrides the confidence words), cells (default 10), filled (overrides the cells
   p fills), tone ('warn' | 'danger' for the filled cells).

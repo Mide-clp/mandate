@@ -1,5 +1,5 @@
 /**
- * The glossary, the one source of the console's words (lib/copy, shared by the Guide and the inline term tips): every word the console shows an operator, in plain language, grouped by topic, with where it
+ * The glossary, the one source of the console's words (lib/copy, shared by the Guide and the inline term tips): every word the console shows a user, in plain language, grouped by topic, with where it
  * appears. Definitions follow component-plain-language (plain word first, numbers say what they count, no dashes).
  * `also` lists other names the same thing goes by in the console or the logs, so a search for either finds it.
  * The deep link of a term is /guide#term-<slug>; slugOf is the one place a slug is made.

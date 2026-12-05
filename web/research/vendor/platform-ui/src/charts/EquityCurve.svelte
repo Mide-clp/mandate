@@ -1,11 +1,9 @@
 <!--
-  EquityCurve: the portfolio's value over time from its position log (console-charts line form, operator decision:
-  money includes what the trading earned or lost). One ink line for value, a dashed muted line for what was put in,
+  EquityCurve: the portfolio's value over time from its position log (the line chart form; money includes what the trading earned or lost). One ink line for value, a dashed muted line for what was put in,
   the latest point in the accent, the first and last day under the plot and the low and high at the left. Daily
   closes (the last log point of each UTC day). The value line traces in once per mount; refetches swap instantly;
   reduced motion draws it fully formed.
-  Shared by platform/ui (decision D23): plain points and words as props; draws once on first sight. Meme Desk
-  passes cumulative realized P&L as value and zero as invested (investedWord "break even").
+  Shared by platform/ui: plain points and words as props; draws once on first sight. A console can pass cumulative realized P&L as value and zero as invested (investedWord "break even").
   Props: points ({ date, value, invested }[] oldest first, several a day allowed: the last of each UTC day is kept),
   height (px), fmt, day, valueWord, investedWord, allowNonPositive (keep values at or under zero; default false).
 -->

@@ -19,7 +19,7 @@
   {:else if pending}
     <Skeleton lines={2} />
   {:else}
-    <CostTip cost={fallback} unpriced="n/a" scope={`${name}, deep dives and the report's AI session`} type="t-tile" />
+    <CostTip cost={fallback} unpriced="not known" scope={`${name}, deep dives and the report's AI session`} type="t-tile" />
     <p class="t-secondary line">{ran ? `Added up from ${plural(dives, 'deep dive')} and the report's AI session.` : 'Nothing has run on this asset yet.'}</p>
   {/if}
 </div>

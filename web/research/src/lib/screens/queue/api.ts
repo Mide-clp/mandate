@@ -1,6 +1,6 @@
 /**
  * The job queue (core/internal/api/queue.go and core/internal/queue): the whole line in the worker's claim order, in
- * plain words, and the operator's three writes on it. Every sentence comes from the core; the console formats figures
+ * plain words, and the user's three writes on it. Every sentence comes from the core; the console formats figures
  * only. Kept beside the screen so parallel branches never edit the same lines of #lib/api.
  */
 import { api } from '#lib/api';

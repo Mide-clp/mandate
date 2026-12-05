@@ -1,5 +1,5 @@
 /**
- * The Undo toast for book removals (M7): the change has landed, the core keeps what it removed for a few seconds, and
+ * The Undo toast for book removals: the change has landed, the core keeps what it removed for a few seconds, and
  * the toast's Undo puts it back. A 409 means the window closed; the words say so instead of a raw error.
  */
 import { toast } from 'svelte-sonner';

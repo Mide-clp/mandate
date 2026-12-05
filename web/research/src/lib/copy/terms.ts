@@ -1,5 +1,5 @@
 /**
- * Every word an operator meets in the console, defined in one or two plain sentences (component-plain-language),
+ * Every word a user meets in the console, defined in one or two plain sentences (component-plain-language),
  * with the places it appears. Facts are the mandate's own: thresholds from core/internal/gate, the score from
  * core/internal/scoring, costs from worker/worker/pipeline.py, the kill switch from core/internal/api/kill.go.
  * Grouped by termGroups in glossary.ts (both in lib/copy, shared by the Guide and the inline term tips). Detail pages need an id, so their words link to the list that opens them.

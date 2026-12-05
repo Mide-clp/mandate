@@ -1,5 +1,5 @@
 <!--
-  The root layout: only what the research app and the platform pages share (decision D37, docs/plan/platform-shell.md).
+  The root layout: only what the research app and the platform pages share.
   One QueryClientProvider, one Toaster, one Tooltip.Provider (200 open, 300 warm, 0 close), the theme, motion, the one
   event stream and its bridge, sign-in, the console's own settings, the favicon, the kill switch's state and its two
   actions (handed down through setKill). Each layout under it draws its own frame: (research)/+layout.svelte the
@@ -59,7 +59,7 @@
   const settings = createQuery(() => ({ queryKey: keys.settings.all(), queryFn: listSettings, staleTime: 60_000, enabled: who.admin }), () => queryClient);
   const jobs = createQuery(() => ({ queryKey: keys.job.all(), queryFn: listJobs, staleTime: 60_000, enabled: who.admin }), () => queryClient);
   const needs = createQuery(() => ({ queryKey: keys.needs_you.all(), queryFn: getNeedsYou, staleTime: 60_000, enabled: who.admin }), () => queryClient);
-  // Kill switch (forms skill rung K): POST /api/kill only from Stop everything inside the dialog, POST /api/resume
+  // Kill switch: POST /api/kill only from Stop everything inside the dialog, POST /api/resume
   // only from Resume inside its dialog. Pessimistic: the state flips when the settings refetch lands. It stops every
   // app, so it lives here and both layouts call it.
   const kill = createMutation(() => ({

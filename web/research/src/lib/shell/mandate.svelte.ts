@@ -13,7 +13,7 @@ class Mandate {
   pausedStages = $state<string[]>([]);
   /** Finds waiting for sign-off before their deep dive, from the Needs you row (0032). */
   signoff = $state(0);
-  /** The operator's own jobs held by an AI service's own cap or switch (GET /api/needs_you service_wait), or null. */
+  /** The user's own jobs held by an AI service's own cap or switch (GET /api/needs_you service_wait), or null. */
   serviceWait = $state<{ count: number; sentence: string; pill: string } | null>(null);
   pausedAt = $state<string | null>(null);
   budgetCap = $state<string | null>(null);
@@ -23,10 +23,10 @@ class Mandate {
 
   private plural(n: number, noun: string) { return `${n} ${noun}${n === 1 ? '' : 's'}`; }
 
-  /** The exact state sentence (headers skill). */
+  /** The exact state sentence. */
   sentence(): string {
     const pad = (n: number) => String(n).padStart(2, '0');
-    const at = this.pausedAt ? (() => { const d = new Date(this.pausedAt); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`; })() : 'n/a';
+    const at = this.pausedAt ? (() => { const d = new Date(this.pausedAt); return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`; })() : 'not known';
     switch (this.state) {
       case 'running':
         return this.queued + this.running === 0
@@ -35,7 +35,7 @@ class Mandate {
       case 'stopping':
         return `Stopping. ${this.plural(this.running, 'running job')} ${this.stopMode === 'abort' ? 'being cancelled' : 'finishing'}.`;
       case 'paused': return `Mandate paused at ${at} by you.`;
-      case 'budget': return `Mandate stopped at ${at}: daily budget ${this.budgetCap ?? 'n/a'} reached.`;
+      case 'budget': return `Mandate stopped at ${at}: daily budget ${this.budgetCap ?? 'not known'} reached.`;
       default: return 'Mandate state unknown.';
     }
   }

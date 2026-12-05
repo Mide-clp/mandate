@@ -1,6 +1,5 @@
 /**
- * The once-per-session press entrance (component-effects-studio "Press" and "Entrance"; operator decision 11 Oct
- * 2026; shared by platform/ui, decision D23). press.ts (or the console's app.html) adds html.press.intro at first
+ * The once-per-session press entrance (shared by platform/ui). press.ts (or the console's app.html) adds html.press.intro at first
  * paint on the first load of a browser session (never under reduced motion) and the page shows PressSheet: ten ink
  * columns over a title card. When the page has its data, runEntrance() adds html.pressing: the columns part over
  * 700 ms (50 ms stagger) and the title fades; from 520 ms the content is set like type: [data-enter] blocks rise

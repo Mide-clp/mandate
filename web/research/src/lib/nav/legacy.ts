@@ -1,5 +1,5 @@
 /**
- * Retired routes and where they went (stack skill step 7: this skill owns the map). A legacy directory is deleted in
+ * Retired routes and where they went (this file owns the map). A legacy directory is deleted in
  * the same change that adds its path here. /styleguide is retired in favour of Storybook.
  */
 export const legacy: Record<string, string> = {
@@ -9,7 +9,7 @@ export const legacy: Record<string, string> = {
   '/research/admin/stages/deep-research': '/research/admin/stages/research', '/research/admin/flow/desk': '/research/admin/researched',
   // Domain words (18 Oct 2026, the asset page redesign): an asset, a deep dive, an idea, settings.
   '/subjects': '/research/admin/assets', '/bundles': '/research/admin/deep-dives', '/candidates': '/research/ideas', // words-ok: the retired URLs this map redirects
-  // The platform shell (8 Nov 2026, docs/plan/platform-shell.md): Settings and the Notification Center are the
+  // The platform shell (8 Nov 2026): Settings and the Notification Center are the
   // platform's pages, not the research app's; stored links and checks keep the old paths.
   '/tune': '/research/platform/settings', '/settings': '/research/platform/settings', '/notifications': '/research/platform/notifications', // words-ok
   '/keys': '/research/platform/settings#platform',

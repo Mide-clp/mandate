@@ -3,15 +3,14 @@
   card). At rest: the ticker and its class, the value, the gain on paper as a signed figure with its arrow glyph and
   word colour (colour is never the only signal), how much is held at what average, and the exit plan as a small
   track: the average cost on the left, each exit price as a tick, the price now as the dot. A currency shows its rate
-  instead. A broken thesis carries a stamp. Under the plan, the trade thesis the position locked (operator, 15 Oct
-  2026: one locked thesis per trade): "Trade thesis, locked [date]", how its conditions stand, one mark per condition
+  instead. A broken thesis carries a stamp. Under the plan, the trade thesis the position locked: "Trade thesis, locked [date]", how its conditions stand, one mark per condition
   (its state in shape and word, never colour alone), or "No thesis locked". A broken one stamps the card "Thesis
   broken: close" and the page puts Close position under it. It rises into place the first time it scrolls into view,
   leans toward the pointer and lifts off its shadow on hover; a click opens the position's file (log, thesis, exit plan).
   Under the card, outside its button (a button never holds another), the footer the page passes: the position's
   research and thesis actions (PositionActions).
   Props: h (the holding), i (stagger index), selected, onopen, footer (a snippet under the card).
-  Each mark's tip says what the condition compared (operator, 18 Oct 2026: "I don't know by what figures it does"):
+  Each mark's tip says what the condition compared:
   the claim, its state and the core's reading line ("Revenue floor: total value locked read $347.5M on 16 Oct, below
   the $400.0M floor (2 checks in a row). At lock it read $349.7M."). A broken or faulty condition also shows its
   figures in a line under the marks; a faulty one is drawn hollow with a slash and is never counted.

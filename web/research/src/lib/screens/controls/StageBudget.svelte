@@ -1,6 +1,5 @@
 <!--
-  StageBudget: one stage's daily AI budget in its Controls row (migration 0033; the operator: "in the same control let's
-  have budget for each level"). A small meter of today's spend against the budget, the core's own words beside it
+  StageBudget: one stage's daily AI budget in its Controls row (migration 0033). A small meter of today's spend against the budget, the core's own words beside it
   ("$0.01 of $0.10 today"), and Change, which edits the amount in place: a dollar field with Save and Cancel, then the
   designed confirm naming the old and new amount (and a warning when the stage budgets would add up to more than the
   daily cap, which wins). Signed out, Change asks for the sign-in first. A stage with no AI says "No AI, no cost".

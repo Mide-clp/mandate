@@ -2,7 +2,7 @@
 const group = (n: number) => String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 /** "$26,941" at or above $1,000, "$812.40" below; signed when asked. */
 export function dollars(v: number | null | undefined, signed = false): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return 'n/a';
+  if (v === null || v === undefined || !Number.isFinite(v)) return 'not known';
   const sign = v < 0 ? '-' : signed ? '+' : '';
   const a = Math.abs(v);
   if (a >= 1000) return `${sign}$${group(Math.round(a))}`;
@@ -11,7 +11,7 @@ export function dollars(v: number | null | undefined, signed = false): string {
 }
 /** "+20.1%" with one decimal. */
 export function pct(v: number | null | undefined): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return 'n/a';
+  if (v === null || v === undefined || !Number.isFinite(v)) return 'not known';
   const t = Math.round(Math.abs(v) * 10);
   return `${v < 0 ? '-' : '+'}${Math.trunc(t / 10)}.${t % 10}%`;
 }

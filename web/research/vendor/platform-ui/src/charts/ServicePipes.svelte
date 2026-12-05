@@ -5,7 +5,7 @@
   counted). A company with no key is drawn as an empty dashed pipe. The word after each pipe says the same thing,
   so the drawing is never the only signal. The flow runs only under motion; standing still it is a solid line.
   Props: services ({ name, state, waiting, cause }[]).
-Shared by platform/ui (decision D23): it marks itself for its first-sight pile; Meme Desk passes its feeds (on schedule, late with signals piled at the cut, off). words maps each state to its word; a row may carry its own word.
+Shared by platform/ui: it marks itself for its first-sight pile; a console can pass its feeds (on schedule, late with signals piled at the cut, off). words maps each state to its word; a row may carry its own word.
   Props also: words ({ usable, paused, no_key }), waitingWord.
 -->
 <script lang="ts">

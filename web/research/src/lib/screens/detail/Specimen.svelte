@@ -6,7 +6,7 @@
   without WebGL the flat struck face is shown. Drag turns it with inertia, pinch or ctrl-wheel zooms, double-click or 0
   resets, arrows turn it when the stage has focus. A new input with another id switches medallions with the
   direction-aware 780 ms choreography (dir from the parent). The frame's rail and pill call the exported methods.
-  Props: input (id, name, sym, score, stage, hue, claims), dir (-1 or 1, the way the operator moved), hot (bindable
+  Props: input (id, name, sym, score, stage, hue, claims), dir (-1 or 1, the way the user moved), hot (bindable
   claim index), inset (px of the stage covered at the bottom, the phone's sheet). The engine is the shared one
   (#lib/specimen/engine, through #lib/specimen/stage), the same that strikes Home's case medallion.
 -->
@@ -62,7 +62,7 @@
     return () => { dead = true; handle?.destroy(); handle = null; };
   });
 
-  // Another asset: switch medallions the way the operator moved. The same asset with new claims: rebuild the orbit.
+  // Another asset: switch medallions the way the user moved. The same asset with new claims: rebuild the orbit.
   let claimSig = '';
   $effect(() => {
     const id = input.id;

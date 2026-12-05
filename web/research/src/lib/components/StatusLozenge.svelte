@@ -1,10 +1,10 @@
 <!--
-  StatusLozenge: glyph plus word plus colour, two words max, never truncated (colour skill pairing rule).
+  StatusLozenge: glyph plus word plus colour, two words max, never truncated.
   Eleven statuses map to the closed vocabulary; neutral statuses carry no tint. The word can be overridden
   for the variants that carry a time or an amount ("Cooldown until 14:20", "Off by $0.01").
-  Stages (revamp/research): the eight lifecycle stages in plain words (New find, Screened, Research done, Watching,
+  Stages: the eight lifecycle stages in plain words (New find, Screened, Research done, Watching,
   Ready to trade, Holding (paper), Sold, Dropped) are neutral: glyph plus word, no tint, because a stage is not a
-  status (skills index). Safety checks add two states: Passed checks (done tint) and Picked (info tint).
+  status. Safety checks add two states: Passed checks (done tint) and Picked (info tint).
   Props: status, word, flash (set when the value changed; the cell flashes once).
 -->
 <script lang="ts" module>

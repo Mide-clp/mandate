@@ -1,4 +1,4 @@
-/** The declaration shape, one file per table in #lib/table/declarations (tables skill). */
+/** The declaration shape, one file per table in #lib/table/declarations. */
 export type Kind =
   | 'select' | 'text' | 'lozenge' | 'num' | 'delta' | 'usd' | 'time' | 'ago' | 'date' | 'hash' | 'expand' | 'actions'
   /** The row's name: ink 500 over an optional muted second line (`sub`); the first data column of a research list. */
@@ -73,10 +73,10 @@ export const isNumeric = (k: Kind) => NUMERIC.includes(k);
 export const isData = (k: Kind) => k !== 'select' && k !== 'actions' && k !== 'expand';
 export const absentValue = (v: unknown) => v === null || v === undefined || v === '' || (typeof v === 'number' && !Number.isFinite(v));
 
-/** Median of numeric values; n/a where fewer than two rows have a value (tables skill). */
+/** Median of numeric values; n/a where fewer than two rows have a value. */
 export function median(values: unknown[], kind: Kind): string {
   const nums = values.map((v) => (typeof v === 'string' ? Number(v) : v)).filter((v): v is number => typeof v === 'number' && Number.isFinite(v)).sort((a, b) => a - b);
-  if (nums.length < 2) return 'n/a';
+  if (nums.length < 2) return 'not known';
   const m = nums.length % 2 ? nums[(nums.length - 1) / 2] : (nums[nums.length / 2 - 1] + nums[nums.length / 2]) / 2;
   if (kind === 'usd') return formatUsd(m);
   if (kind === 'big-usd') return compactUsd(m);
@@ -102,7 +102,7 @@ export const pct = (n: number) => `${n > 0 ? '+' : ''}${n.toFixed(1)}%`;
 /** Compact dollars for market sizes: $940, $51.6M, $1.2B. */
 export function compactUsd(v: number | string): string {
   const n = Number(v);
-  if (!Number.isFinite(n)) return 'n/a';
+  if (!Number.isFinite(n)) return 'not known';
   const a = Math.abs(n), s = n < 0 ? '-' : '';
   if (a >= 1e9) return `${s}$${(a / 1e9).toFixed(1)}B`;
   if (a >= 1e6) return `${s}$${(a / 1e6).toFixed(1)}M`;
@@ -110,6 +110,6 @@ export function compactUsd(v: number | string): string {
   return `${s}$${a.toFixed(0)}`;
 }
 
-/** Money rule: the one formatUsd in #lib/money (cost ledger skill), re-exported for the table cells. */
+/** Money rule: the one formatUsd in #lib/money, re-exported for the table cells. */
 import { formatUsd } from '#lib/money';
 export { formatUsd };

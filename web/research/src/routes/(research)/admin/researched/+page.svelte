@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-    Records > Researched (was /research until the stage pages, 12 Oct 2026; revamp/research; interaction-feel.md,
+    Records > Researched (was /research until the stage pages, 12 Oct 2026; interaction-feel.md,
     wireframe docs/design/wireframes/research.md). Masthead; the
     section strip; the ratings ticker; the lede; the desk: five pop-out cards in Home's language (the strongest case,
     where every asset stands, the latest ratings, the typical score, the practice positions), each one figure, one
@@ -125,7 +125,7 @@
       <div class="pk-score">
         {#if c}<span class="t-caption pk-who">{x.name}</span>{/if}
         <span class="rule" aria-hidden="true"><i style:width={`${Math.min(100, x.score ?? 0)}%`}></i></span>
-        <span class="t-data pk-fig">{x.score === null ? 'n/a' : fig(x.score)}<small>/100</small></span>
+        <span class="t-data pk-fig">{x.score === null ? 'not known' : fig(x.score)}<small>/100</small></span>
         <span class="t-secondary pk-ch">{x.chance === null ? 'no call yet' : `confidence ${chanceWords(x.chance)}`}</span>
       </div>
     {/each}
@@ -190,7 +190,7 @@
                         <span class="t-data rank">{dayOf(r.rated_at ?? r.updated_at)}</span>
                         <a class="bname" href={`/research/coin/${r.id}`}>{r.name}<span class="t-caption bsub">{firstSentence(r.summary) ?? 'No summary.'}</span></a>
                         <span class="rule" aria-hidden="true"><i style:width={`${Math.min(100, r.score ?? 0)}%`}></i></span>
-                        <span class="t-data bfig">{r.score === null ? 'n/a' : fig(r.score)}</span>
+                        <span class="t-data bfig">{r.score === null ? 'not known' : fig(r.score)}</span>
                         <span class="t-secondary bch">{r.chance === null ? 'no call' : chanceCell(r.chance)}</span>
                       </li>
                     {/each}
@@ -199,7 +199,7 @@
               {/snippet}
             </PopCard>
             <PopCard id="r-spread" i={3} kicker="Typical score" title="How evidence strength is spread" line={spreadLine}>
-              {#snippet figure()}{med === null ? 'n/a' : fig(med)}<small class="unit"> median</small>{/snippet}
+              {#snippet figure()}{med === null ? 'not known' : fig(med)}<small class="unit"> median</small>{/snippet}
               {#snippet viz()}<ScoreSpread {scores} median={med} />{/snippet}
               {#snippet detail()}
                 <ScoreSpread {scores} median={med} />
@@ -263,7 +263,7 @@
                 <p class="pk-sum">{r.summary ?? `No research report yet. ${assetLine(r)}.`}</p>
               </div>
               <dl class="pk-facts">
-                <div><dt class="t-caption">Evidence strength</dt><dd class="t-data">{r.score === null ? 'n/a' : `${fig(r.score)}/100`}</dd></div>
+                <div><dt class="t-caption">Evidence strength</dt><dd class="t-data">{r.score === null ? 'not known' : `${fig(r.score)}/100`}</dd></div>
                 <div><dt class="t-caption">Confidence</dt><dd class="t-secondary">{r.chance === null ? 'no call yet' : chanceWords(r.chance)}</dd></div>
                 <div><dt class="t-caption">Reports</dt><dd class="t-data">{r.reports ?? 0}</dd></div>
               </dl>

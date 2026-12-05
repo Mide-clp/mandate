@@ -126,7 +126,7 @@
     return { ok: true, word: 'Ready' };
   }
   const picked = (t: PolicyTask) => t.entries.findIndex((e) => why(e).ok);
-  const keyWord = (p: PolicyProvider | undefined) => (!p ? 'n/a' : p.key === 'mounted' ? 'Key mounted' : p.key === 'seen' ? 'Key works' : 'Key not seen');
+  const keyWord = (p: PolicyProvider | undefined) => (!p ? 'not known' : p.key === 'mounted' ? 'Key mounted' : p.key === 'seen' ? 'Key works' : 'Key not seen');
 
   function move(ti: number, from: number, to: number) {
     const list = draft[ti].entries;

@@ -1,5 +1,5 @@
 /**
- * The shared components (platform/ui, decision D23). Props are typed at the boundary; nothing here reads a console's
+ * The shared components (platform/ui). Props are typed at the boundary; nothing here reads a console's
  * API. Console state comes through context/ (ui, clock, glossary), which each console writes from its own stores.
  */
 export { default as Glyph, type GlyphName } from './Glyph.svelte';

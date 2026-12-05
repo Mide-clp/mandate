@@ -1,15 +1,15 @@
 <!--
   LineList: Next up, the jobs that are due, in the order the worker will take them. Each row: the place as a large
-  mono numeral, the job's name (a link to its deep dive, AI session or asset) with "Yours" on the operator's own, the
+  mono numeral, the job's name (a link to its deep dive, AI session or asset) with "Yours" on the user's own, the
   core's place sentence ("4th in line, about 30 minutes"), who queued it and why it sits where it does, a stale
   waiting reason read as history ("Was waiting: ... Ready now."), the links to the asset, the deep dive and the AI
-  session, and the two actions: Move to front (a mandate job joins the operator's lane) and Cancel. Both are rung 1:
+  session, and the two actions: Move to front (a mandate job joins the user's lane) and Cancel. Both are rung 1:
   the page sends at once and the toast carries Undo.
-  Motion (list motion law): the line is system-fed, so rows never move on their own. Only the operator's own act
+  Motion (list motion law): the line is system-fed, so rows never move on their own. Only the user's own act
   animates: the row they moved glides to its new place (FLIP, 280 ms), the row they cancelled collapses (rowOut) and
   an undone cancel opens again (rowIn). Reduced motion: no glide; the collapse is an opacity fade.
   Laid out by its own width: actions sit right of the row on the desk and under it on a phone.
-  Props: rows (QueueNext[]), acted (the id the operator just acted on), pending (the action in flight, front:id or
+  Props: rows (QueueNext[]), acted (the id the user just acted on), pending (the action in flight, front:id or
   cancel:id), errors (the inline line under a control whose request failed, by the same key),
   limit (rows shown before "Show all"), total, onfront, oncancel.
 -->

@@ -1,5 +1,5 @@
 <!--
-  ShortcutSheet (headers skill): a right overlay sheet 400 wide, title "Keyboard shortcuts", a filter field, the
+  ShortcutSheet: a right overlay sheet 400 wide, title "Keyboard shortcuts", a filter field, the
   groups as micro-labels, each row label left and Kbd right (two keys joined by "or"). Built from the keyboard
   registry: the Navigate rows are the screens registry's G chords, the rest the shortcut catalogue, so every key the
   console answers is listed and nothing listed is dead. A key that works on another screen names it ("on Home") and

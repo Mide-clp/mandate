@@ -11,7 +11,7 @@
     server's. Paper trading: no real money moves, and the page says so where a change is made.
     One locked thesis per trade (15 Oct 2026): each card shows the thesis its position locked; a broken one puts Close
     position under the card, which opens the file's change form prefilled with the whole quantity at the price now and
-    its confirm open, for the operator to confirm. ?position=<subject id> (the exit prompt's link) opens that file on
+    its confirm open, for the admin to confirm. ?position=<subject id> (the exit prompt's link) opens that file on
     its Thesis tab. Nothing closes on its own.
     Research from the book (14 Oct 2026): under each card its thesis chip, where its research stands, Research this and
     Build or Rebuild thesis (PositionActions), each asking first through BookResearch's confirms; the positions head
@@ -127,7 +127,7 @@
   const opened = $derived(held.find((h) => h.subject_id === openId) ?? null);
   const inspOpen = $derived(!!opened);
   function openFile(h: PortfolioHolding, tab: FileTab = 'log') { openId = h.subject_id; fileTab = tab; }
-  // Close position on a broken trade: the file's close flow (prefilled; the operator confirms).
+  // Close position on a broken trade: the file's close flow (prefilled; the admin confirms).
   let file$ = $state<PositionFile>();
   async function closeFlow(h: PortfolioHolding) { openFile(h, 'log'); await tick(); await file$?.close(h.qty, h.current_price); }
   // The exit prompt links here with ?position=<subject id>: open that file on its Thesis tab once the cards are in.
@@ -208,7 +208,7 @@
             </div>
             {#if held.length && pid}
               <div class="book-acts" data-book-actions>
-                <!-- operator, 29 Oct 2026: "why are there no button to refresh price in portfolio"; the stage rail's icon was easy to miss -->
+                <!-- A labelled button to refresh prices; the stage rail's icon was easy to miss -->
                 <Button variant="neutral" size="sm" glyph="rotate-cw" data-book-act="refresh-prices" pending={refreshing} pendingLabel="Refreshing prices..."
                   onclick={refreshPrices}>Refresh prices</Button>
                 <Button variant="neutral" size="sm" glyph="scan-search" data-book-act="research" aria-haspopup="dialog" unavailable={researchAllWhy} onclick={() => book$?.askBatch('research')}>Research all positions</Button>

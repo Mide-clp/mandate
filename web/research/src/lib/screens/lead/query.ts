@@ -1,5 +1,5 @@
 /**
- * Lead queries (stack skill thunks). Everything is keyed under 'lead' so one decision refreshes the page; every write
+ * Lead queries. Everything is keyed under 'lead' so one decision refreshes the page; every write
  * also refreshes the bell (one notification per chain), the queue and the controls. Verbs are pessimistic: a chain
  * moves when the core answers.
  */

@@ -1,5 +1,5 @@
 <!--
-  KeepTrack: "Add to a list" and "Add to the book" on the asset page (M7). Each opens a small sheet (a modal dialog on
+  KeepTrack: "Add to a list" and "Add to the book" on the asset page. Each opens a small sheet (a modal dialog on
   desk, a bottom sheet on phones) that reuses the screen's own flow: the list sheet picks a watchlist and sends the
   Watchlists add (useAddItem, the price noted the moment it lands, Undo in the toast); the book sheet picks a paper
   book and shows the Portfolio change form (ChangeForm) with this asset filled in, so the change still goes through
@@ -59,7 +59,7 @@
     asked = { ...asked, [m]: true };
     open = true;
   }
-  // The operator's pick, else the first user list and the book with the most open positions.
+  // The user's pick, else the first user list and the book with the most open positions.
   const listSel = $derived(listId ?? lists.data?.find((l) => l.owner === 'user')?.id ?? lists.data?.[0]?.id ?? null);
   const bookSel = $derived(bookId ?? [...(books.data ?? [])].sort((a, b) => b.open_positions - a.open_positions)[0]?.id ?? null);
   function close() { open = false; }

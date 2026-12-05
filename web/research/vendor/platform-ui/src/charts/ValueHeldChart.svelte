@@ -1,6 +1,5 @@
 <!--
-  ValueHeldChart: what your holding was worth day by day (the operator, 18 Oct 2026: "for assets I hold, when I open
-  the detailed page, can you build the chart for the value I hold over time, not just asset price"). The ink line is
+  ValueHeldChart: what your holding was worth day by day. The ink line is
   the value held (quantity times the day's price, summed over every book); the dashed line is what you put in (the
   cost of what you still hold); B and S pins mark the days the quantity changed. A cursor (hover, drag, or Left and
   Right with the plot focused) reads one day: quantity, price (said as carried forward when the day had no price of
@@ -10,8 +9,8 @@
   Props: days (PositionDay[], oldest first), trades (PositionTrade[]), books (portfolio id to name), height, hot
   (bindable marker key, shared with the timeline).
   Hooks: [data-component="ValueHeldChart"], [data-window={key}], [data-vh-readout], [data-mark={key}], [data-invested].
-Shared by platform/ui (decision D23): plain days and trades, with fmt (money), qty and day words as props, and the line words (valueWord, investedWord);
-  Meme Desk passes SOL and its fills. books is optional.
+Shared by platform/ui: plain days and trades, with fmt (money), qty and day words as props, and the line words (valueWord, investedWord);
+  A console can pass its own unit and fills. books is optional.
 -->
 <script lang="ts">
   import { dollars, day as dayWord } from './words';
@@ -23,11 +22,11 @@ Shared by platform/ui (decision D23): plain days and trades, with fmt (money), q
     days: PositionDay[]; trades?: PositionTrade[]; books?: Record<string, string>; height?: number; hot?: string | null;
     fmt?: (n: number) => string; qty?: (n: number) => string; dayText?: (d: string) => string; valueWord?: string; investedWord?: string; qtyWord?: string; priceWord?: string; boughtWord?: string; soldWord?: string; axisWidth?: number;
   } = $props();
-  const money = (v: number | null | undefined) => (v === null || v === undefined ? 'n/a' : fmt(v));
+  const money = (v: number | null | undefined) => (v === null || v === undefined ? 'not known' : fmt(v));
   const signedMoney = (v: number) => `${v > 0 ? '+' : v < 0 ? '-' : ''}${fmt(Math.abs(v))}`;
   const signedPct = (v: number) => `${v > 0 ? '+' : v < 0 ? '-' : ''}${Math.abs(v).toFixed(1)}%`;
   const qtyText = (n: number) => qty(n);
-  const dayText = (d: string | null | undefined) => (d ? dayFmt(d) : 'n/a');
+  const dayText = (d: string | null | undefined) => (d ? dayFmt(d) : 'not known');
   const dir = (v: number) => (Math.abs(v) < 1e-12 ? 'flat' : v > 0 ? 'up' : 'down');
 
   const W = 1000;

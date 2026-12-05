@@ -18,7 +18,7 @@
   Props: points ({ t, v } oldest first), label (accessible name), fmt (value words), tick (axis time), readout (cursor
   time), height (px), drawKey, cursor (bindable index or null), second ({ points, label, fmt } or null), note (a
   caption under the axis), rules ({ v, label, tone? }[]), marks ({ key, t, letter, label, tone? }[]), hot (bindable).
-  Shared by platform/ui (decision D23) unchanged but for the empty sentence, which is a prop (emptyWord), and the value axis width is a prop (axisWidth, px, default 72) for long unit words such as a memecoin's
+  Shared by platform/ui unchanged but for the empty sentence, which is a prop (emptyWord), and the value axis width is a prop (axisWidth, px, default 72) for long unit words such as a memecoin's
   price in SOL; a label wider than it is cut with an ellipsis rather than pushing the page sideways.
   Hooks: [data-component="PriceChart"], [data-plot], [data-points], [data-drawn], [data-readout], [data-second],
   [data-rule={label}], [data-mark={key}].

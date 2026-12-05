@@ -1,6 +1,6 @@
 <!--
   SectionTabs: one section's pages as a strip under the masthead, like a newspaper's section index (shared by
-  platform/ui, decision D23; each console passes its own pages). The current page in ink with a 2 px rule under it
+  platform/ui; each console passes its own pages). The current page in ink with a 2 px rule under it
   that slides from the page you came from (the rule's offset is kept between pages of the same section, then eased to
   the new tab); the rest muted, each with its count where the data exists. Phone: the strip scrolls sideways inside
   itself and keeps the current tab in view. With onselect the tabs are buttons (sub views on one page) instead of links.

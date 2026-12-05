@@ -1,5 +1,5 @@
 /**
- * The shared table feature set, declared once (tables skill). Not in the set: column visibility (no column picker),
+ * The shared table feature set, declared once. Not in the set: column visibility (no column picker),
  * pagination, column ordering and resizing, TanStack grouping (groups have a fixed order and a median row, so the
  * Table component groups from the declaration).
  */

@@ -1,22 +1,22 @@
 <!--
-  AppSegment: one app's segment of the platform Settings (FRONTEND 4.4, decision D14), drawn from the schema the app
+  AppSegment: one app's segment of the platform Settings (FRONTEND 4.4), drawn from the schema the app
   serves (GET /api/platform/settings/schema?app=) with its values (GET /api/platform/settings?app=). One generic
   renderer: it knows no app's keys. The versioned block (an app's risk limits) edits as one draft and saves as the next
-  rule set with one button; every plain field saves on its own. A mode_switch field (D32) is the app's paper or live
+  rule set with one button; every plain field saves on its own. A mode_switch field is the app's paper or live
   switch: ModeSwitch runs the app's own switch and never writes the key. A raise of a field the schema marks with confirm asks
   for the app's confirm token first and names the change in the dialog the server composes; a cut writes at once. A
   boolean the schema gives an off_confirm (a stop rule) asks before it is switched off, in the schema's own words of
   what turning it off then means; backing out leaves it on and writes nothing.
   Visibly separate from the other segments: a thick rule, the segment title, the app chip and a neutral tint.
-  Finding a setting (the operator's note of 9 Nov 2026: as easy as in the research segment): the schema's sections
+  Finding a setting (as easy as in the research segment): the schema's sections
   group every field by what you are trying to do (sectionsOf: whole groups, single keys through a section's parts, the
   rails in one; every key once). A lede counts them and the ones changed from their defaults; a search box filters by
   name, description and key and marks the words it matched; SegmentIndex maps the sections (a sticky numbered rail on
   desk, a jump menu on a phone). Each section is an anchor, #<app>-<section id> (#meme-limits, #meme-sources), with a
   number, its one line, its count and its changed count; each field that differs from its default says so and names
   the default. A hash on arrival or a later hash change lands on its section once the schema is drawn.
-  Props: app (the segment's app id), chip (the app chip's words, e.g. "Meme Desk · paper"), extra (an app's own block
-  drawn at the end of the section it belongs to, given the section id, such as Meme Desk's sources in "sources", D30),
+  Props: app (the segment's app id), chip (the app chip's words: the app's name and its mode), extra (an app's own block
+  drawn at the end of the section it belongs to, given the section id, such as an app's sources in "sources"),
   extraWords (per section id, the words the search matches the extra block by; a section without words gets no block).
 -->
 <script lang="ts">
@@ -112,9 +112,9 @@
   });
 
   const day = (iso: string | null | undefined) => {
-    if (!iso) return 'n/a';
+    if (!iso) return 'not known';
     const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? 'n/a' : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
+    return Number.isNaN(d.getTime()) ? 'not known' : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
   };
   const shownValue = (f: SegmentField, v: unknown): string => {
     if (v === null || v === undefined) return '';

@@ -4,7 +4,7 @@
   three answers as big buttons: Watch (an eye), Reject (a cross, the one red) and Not now (a clock). A window, a wall
   clock, a shelf of binders, a rug and a plant keep it a real room.
   Moving parts (data-k): lampOn (the lamp's light), b-watch, b-reject, b-later (each button's press), and the
-  operator's you-* hooks.
+  user's you-* hooks.
   Props: layer ('back' draws everything; this station has no front layer).
 -->
 <script lang="ts">

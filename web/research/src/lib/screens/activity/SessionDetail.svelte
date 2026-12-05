@@ -22,7 +22,7 @@
 <h3 class="subj">{s.subject || 'No asset named'}</h3>
 <p class="row"><StatusLozenge status={status} word={s.live ? 'Running' : s.status === 'done' ? 'Done' : s.status === 'failed' ? 'Stopped' : isInterrupted(s.status) ? runStatusWord(s.status) : undefined} /><span class="t-data" data-mask={s.live ? '' : undefined}>{dur}</span><span class="t-secondary m">{s.steps} {s.steps === 1 ? 'step' : 'steps'} · {s.actions} {s.actions === 1 ? 'action' : 'actions'}</span></p>
 <dl class="facts">
-  <div><dt class="t-label">AI</dt><dd>{s.model || 'n/a'}{#if s.provider}<span class="m">&nbsp;· {companyName(s.provider)}</span>{/if}</dd></div>
+  <div><dt class="t-label">AI</dt><dd>{s.model || 'not known'}{#if s.provider}<span class="m">&nbsp;· {companyName(s.provider)}</span>{/if}</dd></div>
   <div><dt class="t-label">Spend</dt><dd class="t-data">{s.unpriced && (s.costUsd === '0' || !Number(s.costUsd)) ? 'no price yet' : formatUsd(s.costUsd)}</dd></div>
   <div><dt class="t-label">Started</dt><dd class="t-data">{clockOrDate(s.startedAt, now)} UTC</dd></div>
 </dl>

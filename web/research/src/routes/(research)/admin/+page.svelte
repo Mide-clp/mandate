@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-    Home (next-level Home, operator decisions 11 Oct 2026). The front page (HomeHero) across the width; then the
+    Home (next-level Home). The front page (HomeHero) across the width; then the
     stage across the width (the queue as vertical tabs beside the case for the selected find, with its 3D medallion);
     then the desk, a bento of pop-out cards: your portfolio, mandate now, spending, the last 14 days, since you looked
     and how the mandate decides. Each card carries one figure and one live illustration and opens into a panel with
@@ -107,7 +107,7 @@
     if (book) parts.push(`Portfolio ${book.pct >= 0 ? 'up' : 'down'} ${Math.abs(book.pct).toFixed(1)}% across ${book.n} positions.`);
     return `Mandate, ${new Date(freshness.now).toUTCString().slice(0, 16)}: ${parts.filter(Boolean).join(' ')}`;
   });
-  /** The blurred lead-in (the Mainframe prompt): a greeting by the operator's local time and what happened since the
+  /** The blurred lead-in: a greeting by the admin's local time and what happened since the
    * read marker; it sharpens under the pointer. */
   const greeting = $derived.by(() => {
     const h = new Date(freshness.now).getHours();
@@ -144,7 +144,7 @@
   /** The pipeline in three steps with today's counts; the one call to action appears only when an AI is out of credit. */
   const steps = $derived.by(() => {
     const c = digest.data?.counts;
-    const n = (v: number | undefined, one: string, many: string) => (v === undefined ? 'n/a' : `${v} ${v === 1 ? one : many}`);
+    const n = (v: number | undefined, one: string, many: string) => (v === undefined ? 'not known' : `${v} ${v === 1 ? one : many}`);
     return [
       { n: '01', head: 'Look for new coins', line: `Listings and feeds checked through the day; ${n(c?.candidates, 'idea', 'ideas')} since you looked.` },
       { n: '02', head: 'Safety checks and initial screen', line: `Liquidity, contract and holder checks first; ${n(c?.scouted, 'screened', 'screened')}.` },
@@ -159,7 +159,7 @@
 
   /** The desk cards' plain lines and figures (each card says one thing; the panel has the rest). */
   const services = $derived((providers.data ?? []).map((p) => ({ name: serviceName(p.provider), ok: p.enabled !== false && !!(p.available || p.usable) })));
-  /** Every AI service turned off in Settings: nothing is paused, the operator chose it (the card says so). */
+  /** Every AI service turned off in Settings: nothing is paused, the admin chose it (the card says so). */
   const aiOff = $derived((providers.data ?? []).length > 0 && (providers.data ?? []).every((p) => p.enabled === false));
   const pausedCount = $derived((providers.data ?? []).filter((p) => p.enabled !== false && !(p.available || p.usable)).length);
   let nowOpen = $state(false);
@@ -209,7 +209,7 @@
       action: { label: 'Undo', onClick: async () => {
         try { await postUndo(token); forgetDecision(row); toast(undone); needs.refetch(); }
         catch (e) {
-          const at = ticket.undo_until ? new Date(ticket.undo_until).toISOString().slice(11, 19) : 'n/a';
+          const at = ticket.undo_until ? new Date(ticket.undo_until).toISOString().slice(11, 19) : 'not known';
           toast(e instanceof ApiError && e.status === 409 ? `Too late to undo. ${name(row)} was ${verb} at ${at} UTC.` : `Undo failed: ${(e as Error).message}.`);
         }
       } },
@@ -313,7 +313,7 @@
             {/snippet}
           </PopCard>
           <PopCard id="spend" i={2} kicker="Spending" title="AI spending today" line={spendLine}>
-            {#snippet figure()}{money.data ? formatUsd(money.data.spent_today) : 'n/a'}{/snippet}
+            {#snippet figure()}{money.data ? formatUsd(money.data.spent_today) : 'not known'}{/snippet}
             {#snippet viz()}<SpendGauge spent={Number(money.data?.spent_today ?? 0)} budget={Number(money.data?.budget_today ?? 0)} days={series.map((d) => Number(d.spent_usd))} />{/snippet}
             {#snippet detail()}
               {#if money.isError}
@@ -325,12 +325,12 @@
             {/snippet}
           </PopCard>
           <PopCard id="days" i={3} kicker="Last 14 days" title="Work over the last 14 days" line={daysLine}>
-            {#snippet figure()}{digest.data?.tiles?.runs ?? 'n/a'}<small class="unit"> sessions</small>{/snippet}
+            {#snippet figure()}{digest.data?.tiles?.runs ?? 'not known'}<small class="unit"> sessions</small>{/snippet}
             {#snippet viz()}<Days14 sessions={series.map((d) => d.sessions)} ratings={series.map((d) => d.ratings)} />{/snippet}
             {#snippet detail()}<TileStrip {tiles} ruled />{/snippet}
           </PopCard>
           <PopCard id="since" i={4} kicker="Since you looked" title={digest.data?.headline ?? 'Since you looked'} line={digest.data?.headline ?? ''}>
-            {#snippet figure()}{digest.data?.counts?.candidates ?? 'n/a'}<small class="unit"> ideas</small>{/snippet}
+            {#snippet figure()}{digest.data?.counts?.candidates ?? 'not known'}<small class="unit"> ideas</small>{/snippet}
             {#snippet viz()}<Clippings items={clips} />{/snippet}
             {#snippet detail()}
               {#if digest.isError}

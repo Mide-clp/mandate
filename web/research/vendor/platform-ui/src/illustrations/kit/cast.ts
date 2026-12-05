@@ -13,7 +13,7 @@ export type Look = {
 };
 
 export const cast = {
-  /** You, the operator: a sage shirt under a sand cardigan, the one who decides. */
+  /** You, the user: a sage shirt under a sand cardigan, the one who decides. */
   you: { shirt: 'sg', pants: 'sl', skin: 'sk2', hair: 'ink', hairStyle: 'swoop', mood: 'calm', layer: 'cardigan', layerTone: 'sa' },
   /** The lookout on the listing dock: a sage jacket and a bob; works the spotlight that picks out the coin worth following. */
   scout: { shirt: 'sa', pants: 'sl', skin: 'sk3', hair: 'ink', hairStyle: 'bob', mood: 'focus', layer: 'jacket', layerTone: 'sg' },

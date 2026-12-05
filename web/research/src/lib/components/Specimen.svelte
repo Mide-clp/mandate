@@ -1,6 +1,5 @@
 <!--
-  Specimen: the case stage's 3D object (docs/design/wireframes/home-stage-3d.md; component-effects-studio; ported
-  from console/prototypes/studio/specimen.html). A medallion struck from the find's name and score, its evidence
+  Specimen: the case stage's 3D object (docs/design/wireframes/home-stage-3d.md). A medallion struck from the find's name and score, its evidence
   orbiting as nodes (size by reliability, ink when it supports, danger when it argues against, muted when neutral).
   Drag to turn with inertia; wheel (once focused) or pinch to zoom within 0.55 to 3.4; double-click or 0 resets;
   arrow keys turn and + and - zoom on the focused stage. Idle sway after 1.8 s still. A new subject arrives with the
@@ -49,7 +48,7 @@
   onMount(() => {
     try { hinted = localStorage.getItem(HINT_KEY) === '1'; } catch { hinted = false; }
     const gl = webglProbe();
-    // A software rasteriser (no GPU) keeps the plain header unless the operator opts in with
+    // A software rasteriser (no GPU) keeps the plain header unless the user opts in with
     // localStorage['mandate.specimen'] = 'on'; it would spend a CPU core drawing the medallion.
     let optIn = false;
     try { optIn = localStorage.getItem('mandate.specimen') === 'on'; } catch { /* ignore */ }

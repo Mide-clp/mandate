@@ -1,5 +1,5 @@
 <!--
-  AlertRules: the price alert rule editor under the Watchlists alerts block (M7, forms skill rung 0 fields saved with
+  AlertRules: the price alert rule editor under the Watchlists alerts block (rung 0 fields saved with
   one Save; the ConfirmDialog only for removing a list's own rule, which has no undo). Closed, it is one line saying
   the rule in plain words and a "Change the alert" control. Open, it reads as a sentence with the numbers in it:
   "Tell me when a coin falls [20]% or rises [50]% from where I added it, at most once every [6 hours], [to my phone]."

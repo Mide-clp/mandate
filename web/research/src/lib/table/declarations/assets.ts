@@ -1,4 +1,4 @@
-/** All assets on /assets (revamp/research): the index, grouped by kind (coins, protocols, stocks, tokens, others),
+/** All assets on /assets: the index, grouped by kind (coins, protocols, stocks, tokens, others),
  *  filtered by stage. 40 px rows; the name over its kind, chain and identifier. Phone: stacked cards. */
 import type { Decl } from '../types';
 import { assetLine, type SubjectRow } from '#lib/screens/research/query';

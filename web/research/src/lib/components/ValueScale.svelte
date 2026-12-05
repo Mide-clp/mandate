@@ -1,5 +1,5 @@
 <!--
-  ValueScale: the value axis of a report (M8), the second axis beside the evidence score (ScoreArc). How attractive
+  ValueScale: the value axis of a report, the second axis beside the evidence score (ScoreArc). How attractive
   the price is, not how well the case is researched: the value figure 0 to 100 (50 is fairly priced), the five step
   direction scale from strongly overvalued to strongly undervalued with the report's step filled and named, and one
   line with the gap to fair value, its range and the confidence word. An unrated valuation draws no range and says so.

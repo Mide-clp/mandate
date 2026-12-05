@@ -3,7 +3,7 @@
   watch wing the coin is pinned to the watch board among the others you follow; at night the sky sign turns to the
   moon, the deck dims, the binoculars sweep the board and each card gets its nightly check. On the portfolio wing a
   small printer prints a practice trade as a paper certificate beside a tray of paper coins: no real money moves.
-  Moving parts (data-k): sun, moon, stars, bino, nchk1-5, cert, pcoin, and the operator's you6-* hooks.
+  Moving parts (data-k): sun, moon, stars, bino, nchk1-5, cert, pcoin, and the user's you6-* hooks.
   Props: layer ('back' draws everything; the night itself is the film's, over the whole stage).
 -->
 <script lang="ts">

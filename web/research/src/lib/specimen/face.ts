@@ -1,6 +1,5 @@
 /**
- * Procedural medallion faces for the case specimen (component-effects-studio, ported from
- * console/prototypes/studio/specimen.html). One canvas per side carries a guilloche rosette, waved rings, a raised
+ * Procedural medallion faces for the case specimen. One canvas per side carries a guilloche rosette, waved rings, a raised
  * field with the coin's symbol struck deep, and an inscription ring with the name and the evidence score. The same
  * canvas feeds the colour map and the relief map. Fonts are the console's vendored Inter and JetBrains Mono.
  */

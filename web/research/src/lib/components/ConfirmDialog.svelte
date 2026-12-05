@@ -1,13 +1,13 @@
 <!--
-  ConfirmDialog: the one confirmation (forms skill dialog anatomy) on Bits AlertDialog at every width. Kind label as a
+  ConfirmDialog: the one confirmation on Bits AlertDialog at every width. Kind label as a
   micro-label (fg.danger for STOP EVERYTHING and DANGER ZONE), the title as the question naming the money, a body of at
   most three sentences, optional consequence rows (rung 3), a form-level error line above the buttons, then back-out
   (neutral, focused at open) and confirm. No form and no submit button, so Enter at open activates the back-out and
   sends nothing. Outside click never closes. On confirm the button goes Pending and the dialog stays open until the
-  response. The stop and resume dialogs enter at 0 ms with the scrim opaque on frame 1 (motion skill); on hand the
+  response. The stop and resume dialogs enter at 0 ms with the scrim opaque on frame 1; on hand the
   dialog is a bottom sheet with stacked lg buttons, and a destructive confirm is aria-disabled for its first 400 ms.
   Props: open (bindable), key (data-dialog), kind, title, body, rows ({ label, value }[]), warning (one line set apart
-  under the body with a warning glyph, for what the operator should weigh before confirming; never a block), backOut,
+  under the body with a warning glyph, for what the user should weigh before confirming; never a block), backOut,
   confirm, variant (destructive-solid | primary | neutral), pendingLabel, onconfirm (returns a promise; a rejection shows
   its message). Hooks: [data-confirm-warning].
 -->

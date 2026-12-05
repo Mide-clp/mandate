@@ -1,5 +1,5 @@
 <!--
-  CompanyBlock: a stock's company on its asset page (GET /api/subjects/{id}/filings; docs/plan/stocks.md, S1). Who it is
+  CompanyBlock: a stock's company on its asset page (GET /api/subjects/{id}/filings). Who it is
   as SEC EDGAR and FMP know it: the legal name, the exchange with its MIC, the sector and industry (FMP) beside SEC's
   industry code, the fiscal year end, and the CIK with a link to its EDGAR page. Then its newest filings, newest first:
   the form in words, the date filed, the period, an 8-K's items in words, each opening the filing on sec.gov. A company

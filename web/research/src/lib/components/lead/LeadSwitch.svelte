@@ -1,6 +1,6 @@
 <!--
   LeadSwitch: the lead's own on and off switch, its daily cost against its budget, and when it reads the day
-  (core/internal/lead; migration 0060 ships it off). The operator decides spending, so turning it on opens a confirm
+  (core/internal/lead; migration 0060 ships it off). The user decides spending, so turning it on opens a confirm
   that states the daily cost first ("up to $0.15 a day"); the core refuses a switch sent without that figure. Turning
   it off needs no confirm and stops its next reading; chains you already accepted keep their place and wait. Read the
   day now asks for one reading at once (the same budget, the same cap of chains a day).

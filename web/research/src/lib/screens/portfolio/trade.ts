@@ -1,16 +1,14 @@
 /**
- * One locked thesis per trade, broken means exit (core/internal/portfolio/locks.go, migration 0043; operator, 15 Oct
- * 2026: "prompt me to close, don't close yourself"). A paper position locks the asset's thesis when it opens; the
+ * One locked thesis per trade, broken means exit (core/internal/portfolio/locks.go, migration 0043). A paper position locks the asset's thesis when it opens; the
  * nightly check reads the locked conditions; a fatal one failing on two checks in a row breaks the trade and the
- * console prompts the close, which the operator chooses and confirms in the book's own close flow. Every sentence
+ * console prompts the close, which the user chooses and confirms in the book's own close flow. Every sentence
  * comes from the core; the console formats dates only. Kept beside the screen so parallel branches never edit #lib/api.
  */
 import { api } from '#lib/api';
 
 export type LockState = 'broken' | 'failing' | 'tripping' | 'holding' | 'unchecked';
 /**
- * What a condition compared (core/internal/figures; operator, 18 Oct 2026: "for when thesis breaks, we don't see the
- * data compared"): the numbers, and the same as words the screen shows as they come. A soft condition carries the
+ * What a condition compared (core/internal/figures): the numbers, and the same as words the screen shows as they come. A soft condition carries the
  * judge's verdict and reason instead of figures.
  */
 export type ReadingWords = {

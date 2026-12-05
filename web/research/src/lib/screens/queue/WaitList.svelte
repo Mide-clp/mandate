@@ -6,7 +6,7 @@
   sentence and the worker's raw reason behind Show the raw reason. The actions:
   Move to front makes a waiting job due at once (its stale reason goes with it), Cancel takes it out. A burst of the
   same kind and reason is not collapsed here: this is the page that lists them; Activity's board is the summary.
-  Same motion law as Next up: only the operator's own act animates the row.
+  Same motion law as Next up: only the user's own act animates the row.
   Props: rows (QueueWaiting[]), acted, pending, errors, limit, total, onfront, oncancel.
 -->
 <script lang="ts">

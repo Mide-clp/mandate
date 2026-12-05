@@ -1,6 +1,5 @@
 <!--
-  Terminal: an AI session's transcript (component-effects-studio terminal, ported from
-  console/prototypes/studio/terminal.html). Monospace lines on ink with a > prompt: each action the AI took is a step
+  Terminal: an AI session's transcript. Monospace lines on ink with a > prompt: each action the AI took is a step
   that opens to show exactly what it sent; the claims it recorded and how it ended follow. In a live session, lines
   that arrive while the page is open type out within 240 ms each (more than two queued print whole), a brighter line
   sweeps down the log once per arrival over the static scanlines, and the caret sits after the last line: solid while
@@ -79,7 +78,7 @@
     tick().then(() => log?.querySelector(`[data-key="${selected}"]`)?.scrollIntoView({ block: 'nearest' }));
   }
   function onkey(e: KeyboardEvent) { if (e.key === 'ArrowDown') move(1); else if (e.key === 'ArrowUp') move(-1); else return; e.preventDefault(); }
-  // Another session: the transcript arrives from the side the operator moved to, with a slight overshoot (780 ms).
+  // Another session: the transcript arrives from the side the user moved to, with a slight overshoot (780 ms).
   let term: HTMLElement;
   let arrived = '';
   $effect(() => {

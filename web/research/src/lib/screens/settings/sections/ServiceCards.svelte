@@ -46,7 +46,7 @@
     if (!r.ok) { errors[s.provider] = r.error; throw new Error(r.error); }
   }
 
-  // Caps: the card's values until the operator types; only edits are held here, saved together.
+  // Caps: the card's values until the user types; only edits are held here, saved together.
   type Caps = { daily: string; monthly: string; most: string };
   let edits = $state<Record<string, Partial<Caps>>>({});
   const fromCard = (s: ServiceCard): Caps => ({ daily: s.daily_cap_usd ? Number(s.daily_cap_usd).toFixed(2) : '', monthly: s.monthly_cap_usd ? Number(s.monthly_cap_usd).toFixed(2) : '', most: s.max_concurrent ? String(s.max_concurrent) : '' });
@@ -111,7 +111,7 @@
           <div><dt>Spent today</dt><dd class="t-data">{formatUsd(s.spent_today)}{s.daily_cap_usd ? ` of ${formatUsd(s.daily_cap_usd)}` : ''}</dd></div>
           <div><dt>This month</dt><dd class="t-data">{formatUsd(s.spent_month)}{s.monthly_cap_usd ? ` of ${formatUsd(s.monthly_cap_usd)}` : ''}</dd></div>
           {#if s.credit}
-            <div data-credit><dt>Credit left</dt><dd class="t-data">{s.credit.balances.map((b) => `${b.total} ${b.currency}`).join(', ') || 'n/a'}{s.credit.available ? '' : ' · the service says calls cannot go through'}</dd></div>
+            <div data-credit><dt>Credit left</dt><dd class="t-data">{s.credit.balances.map((b) => `${b.total} ${b.currency}`).join(', ') || 'not known'}{s.credit.available ? '' : ' · the service says calls cannot go through'}</dd></div>
           {/if}
         </dl>
       </div>

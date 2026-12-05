@@ -1,4 +1,4 @@
-/** Asset page queries (stack skill thunks). Keys start with the subject entity so the bridge invalidates them. */
+/** Asset page queries. Keys start with the subject entity so the bridge invalidates them. */
 import { createQuery } from '@tanstack/svelte-query';
 import { keys } from '#lib/query/keys';
 import { getPosition, getFundamentals, listAssetDives, getCmc } from './api';

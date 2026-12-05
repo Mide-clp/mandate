@@ -1,6 +1,5 @@
 <!--
-  ReviewSettingsCard: the daily portfolio review's switch and what it costs (operator, 14 Oct 2026: "probably make it
-  a daily job so as to ensure up to date"). The switch "Review my positions every day" (knob portfolio_review_enabled,
+  ReviewSettingsCard: the daily portfolio review's switch and what it costs. The switch "Review my positions every day" (knob portfolio_review_enabled,
   off until you turn it on) never flips on a click: turning it on asks in a designed confirm that names the daily
   cost, turning it off asks too, the way the sign-off switch does. Then when it runs (after the fact packs and the
   thesis checks) and when next, the estimated daily cost with the open positions today against the Portfolio jobs

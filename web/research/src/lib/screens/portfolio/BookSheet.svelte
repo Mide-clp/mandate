@@ -3,7 +3,7 @@
   page's book sheet (KeepTrack) as a sheet of its own: a modal dialog on desk, a bottom sheet on phones, that picks a
   paper book and shows the Portfolio change form (ChangeForm) with the asset filled in, so you choose how many and at
   what price and the change still goes through its review dialog. The mandate never adds to the book itself; this is
-  the operator's own add. Paper only: no real money moves.
+  the user's own add. Paper only: no real money moves.
   Props: open (bindable), subject ({ id, ticker, asset_type }), note (a line under the title: why it was suggested),
   ondone(ticker).
   Hooks: [data-book-sheet].

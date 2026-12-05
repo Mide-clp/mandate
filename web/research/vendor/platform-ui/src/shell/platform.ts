@@ -1,6 +1,6 @@
 /**
- * The platform's switcher contract (GET /api/platform/apps; FRONTEND 4.0, decisions D21 and D37) and the words every
- * app's bell and switcher say about it. One shape for every console: the research console, Meme Desk and the neutral
+ * The platform's switcher contract (GET /api/platform/apps; FRONTEND 4.0) and the words every
+ * app's bell and switcher say about it. One shape for every console: the research console, the meme app and the neutral
  * platform pages read the same answer and draw it with AppSwitcher and PlatformBell.
  */
 export type PlatformApp = { id: string; name: string; line: string; href: string; state: string; reachable?: boolean };
@@ -17,7 +17,7 @@ export type PlatformApps = {
   source?: string;
 };
 
-/** The Notification Center's groups, in the order the page shows them (D37). */
+/** The Notification Center's groups, in the order the page shows them. */
 export type NoteScope = 'research' | 'meme' | 'platform';
 export const NOTE_SCOPES: { id: NoteScope; name: string; line: string }[] = [
   { id: 'research', name: 'Research', line: 'research jobs, deep dives, the portfolio and themes' },
@@ -34,7 +34,7 @@ export const PLATFORM_PAGES = {
   spend: '/platform/spend',
 } as const;
 
-/** "3 unread across the platform: 2 Research, 1 Meme Desk" (the bell's accessible name and tooltip). */
+/** The platform-wide unread count and its split by app (the bell's accessible name and tooltip). */
 export function bellWords(bell: PlatformBell | undefined): string {
   if (!bell) return 'Notifications for every app';
   if (!bell.count) return 'Notifications for every app, nothing unread';

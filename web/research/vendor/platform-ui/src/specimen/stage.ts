@@ -1,5 +1,5 @@
 /**
- * The research Subject page's specimen on the shared engine (engine.ts; platform/ui, decision D23, kept for that page): one medallion per researched asset, every claim of
+ * The research Subject page's specimen on the shared engine (engine.ts; platform/ui, kept for that page): one medallion per researched asset, every claim of
  * its latest report in orbit, bead size the source's weight and colour the stance (success for, danger against).
  * The medal sits centred in the uncovered part of the stage (the phone's sheet covers `inset` px at the bottom) and
  * turns from a steeper resting angle than Home's case. three@0.170.0 is imported here only, and this module is

@@ -4,7 +4,7 @@
   glance. Past 160 jobs each square stands for more than one and the legend says how many. The squares print in, row
   by row, the first time the card rises into view; on hover of the card the failed ones lift.
   Props: done, failed.
-Shared by platform/ui (decision D23): it marks itself for its first-sight print; the words are props (okWord, badWord, unitWord).
+Shared by platform/ui: it marks itself for its first-sight print; the words are props (okWord, badWord, unitWord).
 -->
 <script lang="ts">
   import { reveal } from '../motion/reveal';

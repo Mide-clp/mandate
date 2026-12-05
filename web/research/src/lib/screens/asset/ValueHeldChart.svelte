@@ -1,6 +1,5 @@
 <!--
-  ValueHeldChart: what your holding was worth day by day (the operator, 18 Oct 2026: "for assets I hold, when I open
-  the detailed page, can you build the chart for the value I hold over time, not just asset price"). The ink line is
+  ValueHeldChart: what your holding was worth day by day. The ink line is
   the value held (quantity times the day's price, summed over every book); the dashed line is what you put in (the
   cost of what you still hold); B and S pins mark the days the quantity changed. A cursor (hover, drag, or Left and
   Right with the plot focused) reads one day: quantity, price (said as carried forward when the day had no price of

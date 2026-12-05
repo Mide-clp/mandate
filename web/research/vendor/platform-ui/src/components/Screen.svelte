@@ -1,5 +1,5 @@
 <!--
-  Screen: the frame of a list screen (stack skill; shared by platform/ui, decision D23). The masthead (title,
+  Screen: the frame of a list screen (shared by platform/ui). The masthead (title,
   dateline, 2 px rule), then the section's tab strip when tabs are passed (or a strip snippet in its place, such as a
   stage rail), then the On this page map when parts are passed, then the screen's regions in the memo's answer order
   (header, decision, note, list, or simply children) and, beside main, the inspector aside (the docked Inspector).

@@ -43,7 +43,7 @@
   });
   const stateOf = (s: Step) => (inking.includes(s.role) ? 'inking' : waiting.includes(s.role) ? 'ink-wait' : s.state);
 
-  // Idle: the selected node's halo breathes once the operator has been still for 1.8 s.
+  // Idle: the selected node's halo breathes once the user has been still for 1.8 s.
   let idle = $state(false);
   let idleTimer: ReturnType<typeof setTimeout> | undefined;
   const poke = () => { idle = false; clearTimeout(idleTimer); idleTimer = setTimeout(() => (idle = true), 1800); };

@@ -5,7 +5,7 @@ import type { Note, NoteCount, Severity } from './api';
 export const SEVERITY_WORD: Record<Severity, string> = { needs_you: 'Action items', worth_knowing: 'Worth knowing', fyi: 'FYI' };
 export const SEVERITIES: Severity[] = ['needs_you', 'worth_knowing', 'fyi'];
 
-/** The bell's accessible name: the whole phrase with its noun, never a bare number (count badge skill). */
+/** The bell's accessible name: the whole phrase with its noun, never a bare number. */
 export function bellLabel(c: NoteCount | undefined): string {
   if (!c) return 'Notifications';
   if (!c.unread) return 'Notifications, nothing unread';

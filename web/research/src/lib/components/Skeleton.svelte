@@ -1,4 +1,4 @@
-<!-- Pass-through (decision D23): Skeleton lives in platform/ui; this path stays so no screen changes. -->
+<!-- Pass-through: Skeleton lives in platform/ui; this path stays so no screen changes. -->
 <script lang="ts">
   import type { ComponentProps } from 'svelte';
   import Shared from '@platform/ui/components/Skeleton.svelte';

@@ -1,5 +1,5 @@
 <!--
-  DangerDialog: the rung 4 confirmation (forms skill Danger Zone) on Bits AlertDialog: kind label DANGER ZONE in the
+  DangerDialog: the rung 4 confirmation on Bits AlertDialog: kind label DANGER ZONE in the
   danger hue, the question naming what is lost, a body of at most three sentences, then the typed field "TYPE {token}
   TO CONFIRM", focused at open. The confirm stays aria-disabled with "Type {token} to enable." until the trimmed text
   matches (case-insensitive when loose); Enter inside the field never closes or sends. Outside click never closes.

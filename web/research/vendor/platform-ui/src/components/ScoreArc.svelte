@@ -1,9 +1,9 @@
 <!--
   ScoreArc: an evidence score 0 to 100 as an ink arc on a hairline ring (the case stage's figure). The arc draws from
   12 o'clock to its value over 600 ms each time it mounts (a new find turns in), and its end dot breathes slowly when
-  the operator has been still for 1.8 s (idle life, after Feather Atlas). The number sits in the middle in mono with
+  the user has been still for 1.8 s (idle life, after Feather Atlas). The number sits in the middle in mono with
   "/100" and the word "evidence". Reduced motion: drawn at once, no breathing.
-  Shared by platform/ui (decision D23): word, slug and max let a console show its own score (a rug risk score, a
+  Shared by platform/ui: word, slug and max let a console show its own score (a rug risk score, a
   gate's share met); label replaces the printed number.
   Props: score (0 to max or null), word, slug (glossary term, null for none), max (default 100), label, size (px, default 104), big (the number as a display figure, for rings of 112 px
   and up: the case stage's score).
@@ -28,7 +28,7 @@
     {/if}
   </svg>
   <figcaption>
-    <span class="n">{score === null ? 'n/a' : (label ?? Math.round(score))}</span>{#if score !== null && !label}<span class="of">/{max}</span>{/if}
+    <span class="n">{score === null ? 'not known' : (label ?? Math.round(score))}</span>{#if score !== null && !label}<span class="of">/{max}</span>{/if}
     <span class="w">{#if slug}<Term {slug}>{word}</Term>{:else}{word}{/if}</span>
   </figcaption>
 </figure>

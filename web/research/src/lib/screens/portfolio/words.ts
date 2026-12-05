@@ -10,7 +10,7 @@ const group = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
 /** A unit price: two decimals from $1, four from a cent, and significant digits below that ($0.000755). */
 export function price(v: number | null | undefined): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return 'n/a';
+  if (v === null || v === undefined || !Number.isFinite(v)) return 'not known';
   const a = Math.abs(v);
   if (a >= 1000) return `$${group(String(Math.round(a)))}`;
   if (a >= 1) return `$${a.toFixed(2)}`;
@@ -21,7 +21,7 @@ export function price(v: number | null | undefined): string {
 
 /** A quantity: whole thousands grouped, up to four decimals under 1,000, trailing zeros dropped. */
 export function qty(v: number | null | undefined): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return 'n/a';
+  if (v === null || v === undefined || !Number.isFinite(v)) return 'not known';
   const a = Math.abs(v);
   const s = a >= 1000 ? String(Math.round(a)) : a >= 1 ? a.toFixed(4).replace(/\.?0+$/, '') : a.toPrecision(4).replace(/\.?0+$/, '');
   const [i, f] = s.split('.');

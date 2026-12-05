@@ -1,14 +1,13 @@
 <!--
-  Wire: the event wire, newest first (narration skill tape rows). Each line: the time in mono, the server's sentence
+  Wire: the event wire, newest first. Each line: the time in mono, the server's sentence
   in Inter, cost and duration in mono on the right. A 2 px rule marks unread lines; the divider "Since you looked,
   08:12" sits where the read marker falls. Days are separated by an ornament ("Today, Sunday 11 October") with the
   day's line count. A burst ("Gate rejected 13 candidates") opens in place to its rows. Failed lines lead with the
   danger glyph and the word Failed.
-  Live: lines that arrive while the screen is open enter with rowIn (operator decision 11 Oct 2026, overriding the
-  list motion law's "tape never animates"), gated to one animated arrival per second and at most three lines at a
+  Live: lines that arrive while the screen is open enter with rowIn (the one exception to the list motion law's "tape never animates"), gated to one animated arrival per second and at most three lines at a
   time, so a burst lands still; they carry the unread rule. Reduced motion: opacity only.
   unreadFirst (gap 7, decided here): the unread lines come first in the order they happened, oldest first, so the
-  operator catches up in sequence; the lines already seen follow, newest first, under the divider.
+  user catches up in sequence; the lines already seen follow, newest first, under the divider.
   Props: rows (newest first), marker (ms or null), unreadFirst, limit (lines before the "more" link), moreHref, now,
   details (print a failed line's second sentence under it; the log screen only).
 -->

@@ -1,4 +1,4 @@
-/** Settings queries and mutations (stack skill thunks): the settings rows, which AI does each job, the instructions
+/** Settings queries and mutations: the settings rows, which AI does each job, the instructions
  *  versions, and the settings API reads; writes go through write.ts. */
 import { createQuery } from '@tanstack/svelte-query';
 import { keys } from '#lib/query/keys';

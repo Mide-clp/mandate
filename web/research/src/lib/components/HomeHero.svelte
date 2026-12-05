@@ -1,10 +1,9 @@
 <!--
-  HomeHero: Home's front page (operator, 11 Oct 2026: "revamp everything ... with the inspirational prompt"; after the
-  Mainframe agency hero). Top left, a blurred greeting that sharpens under the pointer, the lede's detail typed once
+  HomeHero: Home's front page. Top left, a blurred greeting that sharpens under the pointer, the lede's detail typed once
   per session with a caret, then the count as a display headline. A row of pill actions: the first ink-filled with an
   arrow orb, the rest paper pills that fill with ink from the left on hover, and an outline pill that copies this
   morning's summary to the clipboard. Across the bottom, the last 24 hours as an engraved wave: moving the pointer
-  anywhere over the hero scrubs through the hours (Mainframe's mouse-scrub, carrying data instead of video) and the
+  anywhere over the hero scrubs through the hours (a mouse-scrub that carries data instead of video) and the
   readout names what the mandate did in that hour; at rest the cursor sits on now and breathes. Keyboard: the wave is
   a slider (Left, Right, Home, End). The wave traces itself in on the first visit of a session; reduced motion draws
   everything at once and keeps every state.

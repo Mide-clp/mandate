@@ -1,5 +1,5 @@
 /**
- * Research area queries (revamp/research) and the row shaping each list declares. Thunks only, no markup, no
+ * Research area queries and the row shaping each list declares. Thunks only, no markup, no
  * formatting beyond the plain words a row carries. Keys use the SSE entity names, so the bridge refreshes them.
  */
 import { createQuery, createInfiniteQuery, createMutation, useQueryClient } from '@tanstack/svelte-query';
@@ -78,7 +78,7 @@ export type SubjectRow = {
   id: string; name: string; identifier: string | null; kind: string; chain: string | null; stage: string;
   score: number | null; chance: number | null; reports: number | null; created_at: string; updated_at: string;
   summary: string | null; rated_at: string | null; url: string | null;
-  /** The latest report's direction word (the value axis, M8), when it has one. */
+  /** The latest report's direction word (the value axis), when it has one. */
   value_word?: string | null;
 };
 export const latestReports = (reports: Report[] | undefined) => {

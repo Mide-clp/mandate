@@ -1,5 +1,5 @@
 <!--
-  NoteEdit: a note you click to write (rung 0 in the forms skill: saved as typed, no dialog, no toast). At rest the
+  NoteEdit: a note you click to write (rung 0: saved as typed, no dialog, no toast). At rest the
   note, or "Add a note" in muted ink, as a quiet text button; a click swaps in an underline input with the old text
   selected. Enter or leaving the field saves; Escape puts the old note back. While saving the input is read only; a
   failure keeps the typed text and prints "Could not save. Retry" under it.

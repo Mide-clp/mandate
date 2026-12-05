@@ -1,5 +1,5 @@
 /**
- * Activity queries and the few writes the screens offer (stack skill thunks).
+ * Activity queries and the few writes the screens offer.
  * GET /api/activity sits under the job key, so the SSE bridge's job, run and provider events (it queues ['job'] for
  * every job event) refresh it without a second socket; it also polls every 15 s while anything runs, so cost so far
  * keeps moving between events. The wire merges GET /api/tape with the narrated rows the stream delivers after it.
@@ -26,7 +26,7 @@ export const useTape = (opts: () => { since?: string | null; until?: string | nu
 
 export const useReadMarker = () => createQuery(() => ({ queryKey: keys.read_marker.all(), queryFn: getReadMarker, staleTime: 60_000 }));
 
-/** Mark all read (narration skill): sets the marker to now at once; the wire's divider moves on the refetch. */
+/** Mark all read: sets the marker to now at once; the wire's divider moves on the refetch. */
 export const useMarkRead = () => {
   const qc = useQueryClient();
   return createMutation(() => ({

@@ -1,6 +1,5 @@
 <!--
-  EquityCurve: the portfolio's value over time from its position log (console-charts line form, operator decision:
-  money includes what the trading earned or lost). One ink line for value, a dashed muted line for what was put in,
+  EquityCurve: the portfolio's value over time from its position log (the line chart form; money includes what the trading earned or lost). One ink line for value, a dashed muted line for what was put in,
   the latest point in the accent, the first and last day under the plot and the low and high at the left. Daily
   closes (the last log point of each UTC day). The value line traces in once per mount; refetches swap instantly;
   reduced motion draws it fully formed.

@@ -1,5 +1,5 @@
 /**
- * Theme queries (stack skill thunks). Keyed under 'themes', not the narration entity 'theme': the event bridge patches
+ * Theme queries. Keyed under 'themes', not the narration entity 'theme': the event bridge patches
  * ['theme', id] with an event's payload, which is not a theme page; it queues 'themes' instead (lib/events/bridge.ts), so a
  * theme found, drafted, adopted or flipped refreshes the list and its page. Verbs are pessimistic: rows move when the core
  * answers; every write also refreshes the stage rail and the controls.
@@ -35,7 +35,7 @@ export const useNameTheme = () => {
   }));
 };
 
-/** The category list for the add box: only asked once the operator types. */
+/** The category list for the add box: only asked once the user types. */
 export const useCategorySearch = (q: () => string) => createQuery(() => ({ queryKey: ['themes', 'categories', q()], queryFn: () => getThemeCategories(q()), enabled: q().trim().length >= 2, staleTime: 300_000 }));
 
 /** One mutation for the theme page's controls over its coins and categories; every one refreshes the page when the core answers. */
@@ -84,7 +84,7 @@ export const useThesisVerdict = () => {
 /** The theme's best upside now (once a day; refetched with the page). */
 export const upsideKey = (id: string) => ['themes', id, 'upside'] as const;
 export const useThemeUpside = (id: () => string) => createQuery(() => ({ queryKey: upsideKey(id()), queryFn: () => getThemeUpside(id()), staleTime: 60_000, enabled: !!id() }));
-/** Research this on a pick: the operator's own deep dive (deduplicated in the core). */
+/** Research this on a pick: the user's own deep dive (deduplicated in the core). */
 export const useUpsideResearch = () => {
   const qc = useQueryClient();
   return createMutation(() => ({

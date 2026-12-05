@@ -1,7 +1,6 @@
 <script lang="ts">
   /*
-    Controls (12 Oct 2026; the operator: "the ability to pause mandate in general and also ability to pause section like
-    'find new' 'research' etc"). Wireframe docs/design/wireframes/signoff-controls.md. The overview at full width: the
+    Controls. Wireframe docs/design/wireframes/signoff-controls.md. The overview at full width: the
     state in one sentence, Pause everything, one switch per section with what waits behind it and who paused it, and
     the sign-off switch. The same panel opens from the top bar. A pause lets running work finish; Stop everything in
     the top bar stays the emergency stop.

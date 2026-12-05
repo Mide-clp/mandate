@@ -1,8 +1,8 @@
 <!--
-  ExitLadder: prices as rungs against a reference (shared by platform/ui, decision D23; from the research console's
+  ExitLadder: prices as rungs against a reference (shared by platform/ui; from the research console's
   exit plan). One rung per price, highest at the top, each with its label, price, an optional note (how much to sell)
   and how far the price now is from it; the price now sits on the ladder as an ink marker between the rungs it falls
-  between, and a reached rung is ticked in the up colour with its word. Meme Desk uses it read-only for the price path
+  between, and a reached rung is ticked in the up colour with its word. It can be used read-only for the price path
   after entry (5 m, 15 m, 1 h, 4 h, 24 h) with the entry as the reference; with onsave the plan can be edited (label,
   price and share per rung, add and remove, Save or Cancel). It is a plan only: nothing sells on its own. The rungs
   step in from the top on first sight; reduced motion shows them at once.
@@ -26,7 +26,7 @@
     reachedWord?: string; foot?: string; onsave?: (r: Rung[]) => Promise<unknown>;
   } = $props();
   const id = $props.id();
-  const price = (v: number | null) => (v === null || !Number.isFinite(v) ? 'n/a' : format(v));
+  const price = (v: number | null) => (v === null || !Number.isFinite(v) ? 'not known' : format(v));
   const pct = (x: number) => `${x > 0 ? '+' : ''}${x.toFixed(Math.abs(x) < 10 ? 1 : 0)} %`;
   const rungs = $derived([...(given ?? [])].sort((a, b) => b.price - a.price));
   // Where the price now sits: the index of the first rung below it (rungs run highest first).
@@ -82,8 +82,8 @@
           <li class="rung" class:hit data-rung={r.label} style:--i={i}>
             <span class="lbl">{#if hit}<Glyph name="check" label="reached" />{/if}{r.label}</span>
             <span class="t-data">{price(r.price)}</span>
-            {#if r.sell !== undefined}<span class="t-data sell">sell {r.sell || 'n/a'}</span>{/if}
-            <span class="t-caption away">{hit ? reachedWord : a === null ? 'n/a' : `${pct(a)} away`}</span>
+            {#if r.sell !== undefined}<span class="t-data sell">sell {r.sell || 'not known'}</span>{/if}
+            <span class="t-caption away">{hit ? reachedWord : a === null ? 'not known' : `${pct(a)} away`}</span>
           </li>
         {/each}
         {#if nowAt === -1 && now !== null}<li class="now" style:--i={rungs.length}><span class="t-label">Now</span><span class="t-data">{price(now)}</span></li>{/if}

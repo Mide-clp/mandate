@@ -1,9 +1,9 @@
 <!--
-  Masthead: the top of every list screen (editorial signatures, operator decision 11 Oct 2026). The screen's name as
+  Masthead: the top of every list screen (editorial signatures). The screen's name as
   the page h1 on the left, the dateline on the right in mono caps (weekday and date, the edition time in UTC, the
   mandate state), and a 2 px ink rule under both: the newspaper masthead, built only from live state. Hand: the
   dateline drops the edition time and sits under the title.
-  On a platform page (decision D37) the state reads in the platform's words: every app, not the research desk.
+  On a platform page the state reads in the platform's words: every app, not the research desk.
   Props: title, meta (optional extra dateline item, e.g. "150 subjects"), platform (the platform's state words).
 -->
 <script lang="ts">

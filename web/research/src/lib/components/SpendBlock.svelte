@@ -1,5 +1,5 @@
 <!--
-  SpendBlock: the two Home spend numbers in their own block (cost ledger skill "The two Home numbers"), read from
+  SpendBlock: the two Home spend numbers in their own block, read from
   GET /api/money/home and never summed here. Line 1 `Spent today $x of $y budget`, then `, plus n unpriced calls`
   and `, estimated` as the last clause; line 2 `Reported by providers $z, checked n min ago` or `Reported by
   providers: none yet`; a third line `Off by $d, see Money` only when the API's delta is beyond a cent. 24 px lines.

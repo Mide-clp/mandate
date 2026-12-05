@@ -1,6 +1,6 @@
 <script lang="ts">
   /*
-    Claims (revamp/research). Masthead and the research strip; the lede (how many claims, for and against, how many
+    Claims. Masthead and the research strip; the lede (how many claims, for and against, how many
     from direct data, which asset has most) beside how far the sources can be trusted; then every claim grouped by
     asset, the newest four open. A click shows the excerpt in place; Source opens it.
   */

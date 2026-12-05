@@ -8,16 +8,14 @@
   Entrance: with `enter`, the row rises 4 px and fades in over motion.enter (200 ms, ease.studio), 30 ms after the one above (--i), once, when the
   drawer opens; reduced motion shows it at once. Hooks: [data-note={id}][data-severity][data-unread][data-state].
   A thesis condition's notification (the exit prompt, a locked condition failed) carries what each condition compared
-  in its payload (readings, core/internal/figures; operator, 18 Oct 2026: "I don't know by what figures it does"): on
+  in its payload (readings, core/internal/figures): on
   the page each shows under the body as its figures (Figures), the body already saying them in one sentence.
   Hooks: [data-note-figures], [data-note-fig={predicate id}].
-  Selection (the page only; operator, 22 Oct 2026: "notification should be able to have multiple marks as read or mark
-  as all as read"): with `selectable`, a checkbox leads the row, labelled "Select: {title}", in a 24 px target; a
+  Selection (the page only): with `selectable`, a checkbox leads the row, labelled "Select: {title}", in a 24 px target; a
   selected row carries the list's selected layer (12 percent ink, 20 on hover) and data-selected. A click with Shift
   held asks for a range (onselect's second argument); the page owns the selection, the anchor and the keys.
   Hooks: [data-note-pick], [data-selected].
-  The paper policy's prompt (kind paper_buy_prompt, migration 0057; operator, 22 Oct 2026: no paper buy on an AI score
-  alone) offers Accept and Dismiss while it is open: Accept runs the same policy and caps as the operator's own buy,
+  The paper policy's prompt (kind paper_buy_prompt, migration 0057; no paper buy on an AI score alone) offers Accept and Dismiss while it is open: Accept runs the same policy and caps as the user's own buy,
   Dismiss closes it unbought. Hooks: [data-note-accept], [data-note-dismiss].
   Props: note, compact (the drawer: no expansion), enter (play the entrance), i (stagger index), onread, ondone,
   onprompt (Accept or Dismiss on a prompt), onfollow (the title link was followed, so a drawer can close), pending (a

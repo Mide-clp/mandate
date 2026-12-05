@@ -1,6 +1,5 @@
 <!--
-  RunningStrip: "Now running", one card per live AI session (narration skill presence line; effects skill "Hard
-  offset shadow" for a card you can pick up). Each card: the kind as a micro-label beside a breathing Live chip, the
+  RunningStrip: "Now running", one card per live AI session (a presence line, and a hard offset shadow for a card you can pick up). Each card: the kind as a micro-label beside a breathing Live chip, the
   session's name, the presence line (elapsed ticking each second, steps, spend so far in mono), and which AI and
   its last action. Never a spinner: a session lasts minutes, so the line carries time and money instead. The card
   opens the AI session page. Nothing running: the empty state names the next expected event.

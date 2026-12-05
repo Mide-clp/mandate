@@ -1,6 +1,6 @@
 /** Money words shared by the charts and cards (platform/ui; copied from the research console's lib/money.ts). A console with its own units (SOL) passes formatted strings or its own formatter as a prop. */
 /**
- * The one money formatter (cost ledger skill). Works on the decimal digit string, never on a float: three decimals
+ * The one money formatter. Works on the decimal digit string, never on a float: three decimals
  * below $1, two at or above, ROUND_HALF_UP on the string; a known zero prints $0.000 and a value above 0 that rounds
  * to zero prints <$0.001. formatUsd("0.02750000") is "$0.028", formatUsd("4.92000000") is "$4.92".
  */
@@ -28,9 +28,9 @@ function roundHalfUp(int: string, frac: string, places: number): [string, string
 }
 
 export function formatUsd(v: number | string | null | undefined): string {
-  if (v === null || v === undefined) return 'n/a';
+  if (v === null || v === undefined) return 'not known';
   const p = parts(v);
-  if (!p) return 'n/a';
+  if (!p) return 'not known';
   const [sign, int, frac] = p;
   if (/^0*$/.test(int) && /^0*$/.test(frac)) return '$0.000';
   const atLeastOne = int !== '0';
@@ -41,11 +41,11 @@ export function formatUsd(v: number | string | null | undefined): string {
   return `${sign ? '-' : ''}$${i}.${f}`;
 }
 
-/** The eight-digit audit form for tooltips: pad or truncate the fraction, never round (tooltips skill). */
+/** The eight-digit audit form for tooltips: pad or truncate the fraction, never round. */
 export function usd8(v: number | string | null | undefined): string {
-  if (v === null || v === undefined) return 'n/a';
+  if (v === null || v === undefined) return 'not known';
   const p = parts(v);
-  if (!p) return 'n/a';
+  if (!p) return 'not known';
   return `${p[0] ? '-' : ''}$${p[1]}.${(p[2] + '00000000').slice(0, 8)}`;
 }
 

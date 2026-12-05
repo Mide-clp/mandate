@@ -1,9 +1,9 @@
-/** The platform settings service for app segments (TECHNICAL 9.4, decision D14): an app's segment schema, its values,
+/** The platform settings service for app segments (TECHNICAL 9.4): an app's segment schema, its values,
  *  plain key writes, versioned rule sets and the confirm token a raise needs. The research segment keeps its own routes
- *  (#lib/api/settings); these serve the segments of the other apps (today Meme Desk, app "meme"). */
+ *  (#lib/api/settings); these serve the segments of the other apps (today the app "meme"). */
 import { apiFetch } from './fetch';
 
-/** mode_switch (D32, MW): an app's paper or live switch; saving runs the app's own switch, never a settings write. */
+/** mode_switch: an app's paper or live switch; saving runs the app's own switch, never a settings write. */
 export type SegmentFieldType = 'boolean' | 'number' | 'integer' | 'choice' | 'text' | 'json' | 'chat_list' | 'mode_switch';
 export type SegmentField = {
   key: string; label: string; help?: string; type: SegmentFieldType; unit?: string; min?: number; max?: number; step?: number;
@@ -14,7 +14,7 @@ export type SegmentField = {
   off_confirm?: { title: string; body: string; confirm?: string; back_out?: string };
 };
 export type SegmentGroup = { id: string; title: string; note?: string; fields: SegmentField[] };
-/** A section of the segment, by what the operator is doing: whole groups, single keys through parts, and the rails. */
+/** A section of the segment, by what the user is doing: whole groups, single keys through parts, and the rails. */
 export type SegmentSectionSpec = { id: string; title: string; note: string; versioned?: boolean; groups?: string[]; parts?: { title: string; note?: string; keys: string[] }[] };
 export type SegmentSchema = {
   app: string; title: string; groups: SegmentGroup[]; versioned?: { key: string; label: string; note?: string; fields: SegmentField[] };

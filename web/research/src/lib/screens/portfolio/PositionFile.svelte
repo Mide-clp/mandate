@@ -5,14 +5,14 @@
     Log: the change form (bought more, sold some, set a new total), then every line of this position's log, newest
     first, each with its note to click and write and an Undo; a line just logged prints in. Migrated lines are locked.
     At the foot, Remove from the book: the whole history goes. Both act at once and offer Undo in a toast, because the
-    core keeps what they removed for a few seconds (M7).
+    core keeps what they removed for a few seconds.
     Thesis: first the trade thesis this position locked (TradeThesis: "Trade thesis, locked [date]", its conditions and
     their states, the exit prompt with Close position when it broke, stricter proposals and re-locking); then the
     research view with its chip, where its research stands, Research this and Build or Rebuild thesis (PositionActions;
     the page asks first) and a link to the asset page's Thesis block; your own thesis line with its history, what would
     prove it wrong (a plain edit, each change kept), and the broken-thesis stamp (rung 0 toggle).
     Close position (from the card or the trade thesis) opens the Log tab with the change form prefilled: sold, the
-    whole quantity, the price now, and its confirm open. The operator confirms or goes back; nothing closes on its own.
+    whole quantity, the price now, and its confirm open. The user confirms or goes back; nothing closes on its own.
     Exit plan: the exit ladder (ExitLadder) and the moon target (a plain edit with its history), with how far the
     price has come toward it.
   A token's file also carries the Safety block under the facts.
@@ -101,7 +101,7 @@
 
   // Undo a line and Remove: done at once, with Undo in the toast while the core keeps what went.
   let actErr = $state('');
-  // A struck line's Undo sits in the file itself, where the operator is (on a phone the file is a full-screen sheet
+  // A struck line's Undo sits in the file itself, where the user is (on a phone the file is a full-screen sheet
   // and a toast would sit under it); it goes when the core's window closes.
   let struck = $state<{ token: string; text: string; back: string } | null>(null);
   let struckTimer: ReturnType<typeof setTimeout> | undefined;
@@ -173,7 +173,7 @@
       <div><dt class="t-label">Price now</dt><dd class="t-data">{h.asset_type === 'fx' ? rate(h) : price(h.current_price)}</dd></div>
       <div><dt class="t-label">Put in</dt><dd class="t-data">{dollars(h.invested)}</dd></div>
       <div><dt class="t-label">Banked</dt><dd class="t-data" class:upc={h.realized_pnl > 0} class:down={h.realized_pnl < 0}>{dollars(h.realized_pnl, true)}</dd></div>
-      <div><dt class="t-label">Buying near lows</dt><dd class="t-data">{Number.isFinite(h.efficiency) && h.efficiency > 0 ? `${Math.round(h.efficiency)}%` : 'n/a'}</dd></div>
+      <div><dt class="t-label">Buying near lows</dt><dd class="t-data">{Number.isFinite(h.efficiency) && h.efficiency > 0 ? `${Math.round(h.efficiency)}%` : 'not known'}</dd></div>
     </dl>
     <p class="t-caption muted">{h.price_as_of ? `Priced ${longDay(h.price_as_of)} ${clock(h.price_as_of)}. ` : ''}Paper only; no real money moves.</p>
     {#if h.kind === 'token'}<SafetyBlock subject={h.subject_id} name={h.ticker} />{/if}

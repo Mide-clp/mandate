@@ -12,7 +12,7 @@
   {#each cells as c (c.label)}
     <div class="cell" data-tile={c.label}>
       <dt class="t-label">{c.label}</dt>
-      <dd><span class="t-tile fig" use:flashOnChange={c.value}>{c.value ?? 'n/a'}</span>{#if c.sub}<span class="t-caption sub">{c.sub}</span>{/if}</dd>
+      <dd><span class="t-tile fig" use:flashOnChange={c.value}>{c.value ?? 'not known'}</span>{#if c.sub}<span class="t-caption sub">{c.sub}</span>{/if}</dd>
     </div>
   {/each}
 </dl>

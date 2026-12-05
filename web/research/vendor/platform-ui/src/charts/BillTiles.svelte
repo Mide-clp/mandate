@@ -4,7 +4,7 @@
   crossed out, no price yet half filled, and no bill (or not in yet) an empty dashed tile. The tiles flip over into
   place one after another the first time the card scrolls into view (a quarter turn in 3D), and lean back on hover.
   Props: tones (one 'success' | 'muted' | 'warning' | 'danger' per check, oldest first).
-Shared by platform/ui (decision D23): it marks itself for its first-sight flip; the key words are props (Meme Desk: reconciled, no fill yet, expired).
+Shared by platform/ui: it marks itself for its first-sight flip; the key words are props (for example reconciled, no fill yet, expired).
   Props also: words ({ success, warning, muted, danger }), max (tiles shown, default 21), label.
 -->
 <script lang="ts">

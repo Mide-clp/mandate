@@ -1,5 +1,5 @@
 <!--
-  Lifecycle: where the asset is on the mandate's path (skills index: the lifecycle stepper). An ordered list of the
+  Lifecycle: where the asset is on the mandate's path (the lifecycle stepper). An ordered list of the
   seven stages, New find to Sold; stages passed are drawn in ink with the day they were reached when the event log has
   it, the current stage carries the 2 px bar and its reason, later stages are muted. A dropped asset shows Dropped after
   the last stage it reached, with who dropped it and why.

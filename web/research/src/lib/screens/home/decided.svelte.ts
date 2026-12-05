@@ -1,5 +1,5 @@
 /**
- * Rows the operator decided in the last 5 s. A refetch that left the server before the decision committed would
+ * Rows the user decided in the last 5 s. A refetch that left the server before the decision committed would
  * bring the row back for one render and make it blink; the queue filters these out until the server agrees.
  * `version` is rune state: the queue's query options read it, so every change gives TanStack a new `select`
  * and the filter re-runs even when the server's data is structurally unchanged (select is memoised on data).

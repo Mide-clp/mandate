@@ -66,7 +66,7 @@
     }
     return out;
   });
-  // Until the operator picks, the stage follows the newest bar that has lines.
+  // Until the admin picks, the stage follows the newest bar that has lines.
   $effect(() => { if (!tapeQ.data) return; if (bin < 0 || bin >= bins.length) { let i = bins.length - 1; while (i > 0 && !bins[i].n) i--; bin = i; } });
   const sel = $derived(bins[Math.max(0, bin)]);
   const rows = $derived(pinned && sel ? matched.filter((r) => { const t = Date.parse(r.at); return t >= sel.start && t < sel.end; }) : matched);

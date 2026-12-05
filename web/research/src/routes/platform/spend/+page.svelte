@@ -1,10 +1,10 @@
 <script lang="ts">
   /*
-    Spend by app (decision D37): the platform's daily cap and what each app spent under it, at /platform/spend with
+    Spend by app: the platform's daily cap and what each app spent under it, at /platform/spend with
     the platform layout. The old /money?app=meme and /money?app=all land here with the same app. The lede says the
     total today against the cap; the gauge draws it with the last 14 days; the share bar splits today by app (each
     part its own texture, never colour alone); then one row per app with its spend today, its calls, its 14 days and
-    the way to its own money screen (the research app's Money, Meme Desk's Performance). ?app= marks one app's row.
+    the way to its own money screen (the research app's Money, the meme app's Performance). ?app= marks one app's row.
     Every figure comes from the money routes' ?app= (research, meme or all); nothing is computed from prices here.
     Hooks: [data-spend-app={id}], [data-spend-total].
   */
@@ -68,9 +68,9 @@
           <li class="row ui-reveal" class:focus={focus === a} data-spend-app={a} aria-current={focus === a ? 'true' : undefined} {@attach reveal(i)}>
             <span class="who"><span class="mark"><AppMark app={a} size={20} /></span><span class="t-heading">{NAMES[a].name}</span></span>
             <dl class="figs">
-              <div><dt class="t-label">Today</dt><dd class="t-data">{m ? formatUsd(m.spent_today) : 'n/a'}</dd></div>
-              <div><dt class="t-label">AI calls</dt><dd class="t-data">{m?.calls_today ?? 'n/a'}</dd></div>
-              <div><dt class="t-label">Share</dt><dd class="t-data">{m && spent ? `${Math.round((num(m.spent_today) / spent) * 100)}%` : 'n/a'}</dd></div>
+              <div><dt class="t-label">Today</dt><dd class="t-data">{m ? formatUsd(m.spent_today) : 'not known'}</dd></div>
+              <div><dt class="t-label">AI calls</dt><dd class="t-data">{m?.calls_today ?? 'not known'}</dd></div>
+              <div><dt class="t-label">Share</dt><dd class="t-data">{m && spent ? `${Math.round((num(m.spent_today) / spent) * 100)}%` : 'not known'}</dd></div>
             </dl>
             <span class="spark">{#if days[a].data}<Days14 sessions={perDay(days[a].data?.rows)} fromWord="14 days ago" toWord="today" label={`${NAMES[a].name}: AI spend on each of the last 14 days.`} />{:else}<Skeleton lines={1} />{/if}</span>
             <a class="u t-secondary" href={NAMES[a].own}>{NAMES[a].ownLabel}</a>

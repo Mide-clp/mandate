@@ -1,5 +1,5 @@
 <!--
-  DeskNote: the desk note (narration skill), rendering a Note exactly as GET /api/digest sends it and composing
+  DeskNote: the desk note, rendering a Note exactly as GET /api/digest sends it and composing
   nothing. DOM: section.digest[data-block="digest"] whose first child is h2.digest-label (the micro-label), then
   div.digest-body (the 18 px headline and the ranked sentences, one per 28 px line), then nav.digest-footer (the
   footer links). The one mark and the one link are wrapped where Note.mark and Note.link say (line counts ranked
@@ -7,7 +7,7 @@
   does not). Five sentences inline on desk, two on hand; the rest behind "Show n more", which expands in place.
   Quiet note: the headline alone, no label, no footer.
   Props: note (Note), visible (sentences inline; default 5 on desk and 2 on hand).
-  Hooks: data-label, data-headline, [data-rows] > [data-sentence] [data-cost], data-more (layout skill fold test).
+  Hooks: data-label, data-headline, [data-rows] > [data-sentence] [data-cost], data-more.
 -->
 <script lang="ts">
   import { MediaQuery } from 'svelte/reactivity';

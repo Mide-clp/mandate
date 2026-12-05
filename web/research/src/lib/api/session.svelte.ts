@@ -2,7 +2,7 @@
  * This browser's sign-in (core package authz). The core keeps a 7 day session behind an HttpOnly cookie that page
  * scripts never see; this store only knows what GET /api/session says: signed in or not, and until when. Writes ask
  * for a sign-in through `requestSignIn`, which opens the one SignInDialog (mounted in the layout) and resolves true
- * once signed in, false when the operator chose Not now. Concurrent writes share one dialog.
+ * once signed in, false when the user chose Not now. Concurrent writes share one dialog.
  */
 import { ApiError } from './error';
 
@@ -78,11 +78,11 @@ class Session {
 
 export const session = new Session();
 
-/** "Sat 18 Oct, 09:00" in the operator's own time zone. */
+/** "Sat 18 Oct, 09:00" in the user's own time zone. */
 export function untilText(iso: string | null): string {
-  if (!iso) return 'n/a';
+  if (!iso) return 'not known';
   const t = Date.parse(iso);
-  if (Number.isNaN(t)) return 'n/a';
+  if (Number.isNaN(t)) return 'not known';
   const day = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(t);
   const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }).format(t);
   return `${day}, ${time}`;

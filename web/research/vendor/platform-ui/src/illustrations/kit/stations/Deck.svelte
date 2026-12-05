@@ -5,7 +5,7 @@
   stop button stands on a striped pedestal under a flip-up guard, and you keep a hand near it. Pressed, a red ring
   rings out and everything stops.
   Moving parts (data-k): fill (the coins in the jar), drop1-3, billok, ai1, ai1x, lev1, ai2, lev2, cover, btn, ring,
-  and the operator's you7-* hooks.
+  and the user's you7-* hooks.
   Props: layer ('back', or 'front': the front rails).
 -->
 <script lang="ts">

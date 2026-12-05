@@ -1,13 +1,13 @@
 /**
- * Activity's fixed phrase tables and formatters (narration and plain-language skills). Sentences about the mandate
+ * Activity's fixed phrase tables and formatters. Sentences about the mandate
  * come from the server (GET /api/activity, GET /api/tape); these are the column formats, the next-expected phrase
  * from the closed enum, and the small templates the log screen's lede is written from.
  */
 import type { NextExpected, TapeRow } from '#lib/api';
 
 const pad = (n: number) => String(n).padStart(2, '0');
-export const hhmm = (iso: string | number | Date) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'n/a' : `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
-export const hhmmss = (iso: string | number | Date) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'n/a' : `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`; };
+export const hhmm = (iso: string | number | Date) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'not known' : `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`; };
+export const hhmmss = (iso: string | number | Date) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? 'not known' : `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`; };
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const dayKey = (iso: string) => iso.slice(0, 10);
@@ -22,7 +22,7 @@ export function dayLabel(key: string, now: number): string {
 /** "Thu 8 Oct 10:02" when not today, "10:02" today (narration clock rule). */
 export function clockOrDate(iso: string, now: number): string {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return 'n/a';
+  if (Number.isNaN(d.getTime())) return 'not known';
   if (d.toISOString().slice(0, 10) === new Date(now).toISOString().slice(0, 10)) return hhmm(d);
   return `${DAYS[d.getUTCDay()].slice(0, 3)} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()].slice(0, 3)} ${hhmm(d)}`;
 }

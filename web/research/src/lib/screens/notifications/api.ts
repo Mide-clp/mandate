@@ -1,6 +1,5 @@
 /**
- * In-app notifications (core/internal/notify, migration 0042; operator, 15 Oct 2026: "could we add in App notification
- * section, and also the alert section isn't robust"). Kept beside the screen so parallel branches never edit #lib/api.
+ * In-app notifications (core/internal/notify, migration 0042). Kept beside the screen so parallel branches never edit #lib/api.
  * Every sentence comes from the core; the console formats times only. Writes go through api.post and api.put, so they
  * carry the sign-in like every other write.
  */
@@ -15,7 +14,7 @@ export type Note = {
   group_key: string | null; count: number; first_at: string; last_at: string;
   read_at: string | null; acted_at: string | null; resolved_at: string | null; source_alert_id: string | null;
   payload: Record<string, unknown> | null;
-  /** The app that wrote the row and the Notification Center group it files under (D37); absent from an older core. */
+  /** The app that wrote the row and the Notification Center group it files under; absent from an older core. */
   app?: string; scope?: NoteScope;
 };
 /** What the filters match on every page (the page only; the bell carries none): Select all matching and the Mark all
@@ -24,14 +23,14 @@ export type NoteMatching = { total: number; unread: number; open: number; max_se
 export type NotePage = { rows: Note[]; next_before: number | null; matching?: NoteMatching };
 /** GET /api/notifications/count: the bell counts unread needs you plus worth knowing; fyi is the page's only. */
 export type NoteCount = { unread: number; needs_you: number; worth_knowing: number; fyi: number; top: Severity | null; by_app?: Partial<Record<NoteScope, number>> };
-/** The Notification Center's groups (D37): every app's rows, and the platform's own. */
+/** The Notification Center's groups: every app's rows, and the platform's own. */
 export type NoteScope = 'research' | 'meme' | 'platform';
 
 /** The filters the list and Mark all read share (state: all, unread, or open = not done and not resolved). */
 export type NoteFilter = {
   severity?: Severity[]; kind?: string[]; state?: 'all' | 'unread' | 'open'; subject?: string; list?: string;
   before?: number; from?: string; to?: string; bell?: boolean; limit?: number;
-  /** The Notification Center's groups; set, the core reads every app's rows (D37). app: research (the default), meme or all. */
+  /** The Notification Center's groups; set, the core reads every app's rows. app: research (the default), meme or all. */
   scope?: NoteScope[]; app?: 'research' | 'meme' | 'all';
 };
 
@@ -82,7 +81,7 @@ export const postBulk = (b: Bulk) => api.post<{ action: BulkAction; count: numbe
 export const getNotePrefs = () => api.get<NotePrefs>('/api/notification-prefs');
 export const putNotePrefs = (prefs: PrefChange[]) => api.put<NotePrefs>('/api/notification-prefs', { prefs });
 /**
- * The paper policy's prompt (migration 0057): Accept is the operator's own buy through the same policy and caps
+ * The paper policy's prompt (migration 0057): Accept is the user's own buy through the same policy and caps
  * (core/internal/trading AcceptPrompt), Dismiss closes it unbought. Both resolve the notification in the core.
  */
 export const postPromptDecision = (authorizationId: string, decision: 'accept' | 'dismiss') =>
