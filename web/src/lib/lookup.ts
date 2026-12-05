@@ -1,6 +1,7 @@
 // The coin lookup (Home's field and the top bar's): matching coins from the coins Mandate follows (GET /api/watchset)
 // and the notes it has written (GET /api/record), each marked with whether Mandate has a call on it. A ticker that
-// matches none is asked of GET /api/resolve once typing stops, so any coin CoinGecko knows can still be opened.
+// matches none still opens its coin page, where the core looks it up on CoinGecko; a pasted address is asked of
+// GET /api/resolve.
 import { getRecord, getWatchset, type RecordOut } from '$lib/record';
 import { looksLikeAddress, resolve, ticker, type Resolved } from '$lib/checkup';
 
