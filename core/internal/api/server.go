@@ -104,6 +104,9 @@ type Server struct {
 	// Coins serves the coin door, GET /api/coins/{q} (internal/coinpage),
 	// public and read-only; nil serves none.
 	Coins http.Handler
+	// Desk serves the coin desk, GET /api/coin/{q}, /api/changed and
+	// /api/search (internal/desk), public and read-only; nil serves none.
+	Desk http.Handler
 	// NotesHandler serves the analyst's notes (internal/notes), public
 	// and outside sign-in like the check-up; nil serves none.
 	NotesHandler http.Handler
@@ -379,6 +382,11 @@ func (s *Server) Handler() http.Handler {
 	}
 	if s.Coins != nil {
 		top.Handle("/api/coins/", s.Coins)
+	}
+	if s.Desk != nil {
+		top.Handle("/api/coin/", s.Desk)
+		top.Handle("/api/changed", s.Desk)
+		top.Handle("/api/search", s.Desk)
 	}
 	if s.WatchsetHandler != nil {
 		top.Handle("/api/watchset", s.WatchsetHandler)

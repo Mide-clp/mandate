@@ -11,6 +11,7 @@ import (
 	"github.com/mide-clp/mandate/internal/api"
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/coinpage"
+	"github.com/mide-clp/mandate/internal/desk"
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/resolve"
@@ -46,4 +47,15 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 	svc := &coinpage.Service{Pool: pool, Notes: &notes.Service{DB: notes.DB{Pool: pool}}, Resolver: rs}
 	svc.Reader = &tokenmeasures.Reader{CG: cgc} // keyless: answers only from recordings, else the page says it could not check
 	srv.Coins = svc.Handler()
+	// The coin desk reads the same coins; at the notes' daily count or AI
+	// allowance it says so in one line.
+	ns, _ := notesService(st, pool)
+	dk := &desk.Service{Pool: pool, Coins: svc, Limited: func(ctx context.Context) bool {
+		if ns.BudgetLeft(ctx) <= 0 {
+			return true
+		}
+		n, err := ns.DB.WrittenToday(ctx, time.Now().UTC())
+		return err == nil && ns.PerDay > 0 && n >= ns.PerDay
+	}}
+	srv.Desk = dk.Handler()
 }

@@ -1,0 +1,692 @@
+// Package desk is the coin desk's read side: GET /api/coin/{q} (one coin's
+// page, all four tabs), GET /api/changed (what changed at the last daily
+// check across the coins with notes) and GET /api/search (the lookup's list).
+//
+// One coin page, two stores. A note written by the thesis engine
+// (internal/thesis) carries its conditions' weights, persistence and every
+// check in thesis_event; a note written before it carries its conditions
+// and their daily readings in analyst_reading. Both are read here into one
+// shape, and nothing either store does not hold is filled in: a field with
+// no data stays empty and the page says so.
+//
+// Every sentence that tells a change of state is composed here, in code,
+// from the stored checks. Nothing on this side calls an AI model, and no
+// read costs a CoinGecko call beyond what the coin page itself spends
+// (internal/coinpage, on its own daily allowance).
+package desk
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mide-clp/mandate/internal/coinpage"
+	"github.com/mide-clp/mandate/internal/notes"
+)
+
+// States of a coin page.
+const (
+	StateReady     = "ready"      // a note
+	StateWriting   = "writing"    // no note yet, one is being written
+	StateLimit     = "limit"      // no note, and no new note until 00:00 UTC
+	StateThin      = "thin"       // too few facts to write a note
+	StateNone      = "none"       // no note yet
+	StateNotFound  = "not_found"  // no Solana coin by that name or address
+	StateNotSolana = "not_solana" // a coin, not on Solana
+)
+
+// Condition states as the page prints them.
+const (
+	Holds   = "holds"   // Within limit
+	Out     = "out"     // Outside its limit
+	Broken  = "broken"  // Broken
+	Unknown = "unknown" // Could not check
+)
+
+// LimitLine is the one neutral line a page prints at a limit.
+const LimitLine = "No new notes until 00:00 UTC."
+
+// Num is a number with its words.
+type Num struct {
+	Value   float64 `json:"value"`
+	Display string  `json:"display"`
+}
+
+// Gap is a coin's change against its benchmark, in points.
+type Gap struct {
+	Points    float64 `json:"points"`
+	Words     string  `json:"words"`
+	Benchmark string  `json:"benchmark"`
+}
+
+// Claim is one sentence of a case with the fact numbers it cites.
+type Claim struct {
+	Text  string `json:"text"`
+	Facts []int  `json:"facts"`
+}
+
+// Result is a call's 7-day result.
+type Result struct {
+	Right  bool      `json:"right"`
+	Came   string    `json:"came"`
+	Points float64   `json:"points"`
+	Words  string    `json:"words"` // "JUP ended the week 6.4 points ahead of SOL"
+	At     time.Time `json:"at"`
+}
+
+// Call is the note's call.
+type Call struct {
+	Benchmark        string     `json:"benchmark"`
+	Said             string     `json:"said"`
+	SaidWords        string     `json:"said_words"`
+	Confidence       int        `json:"confidence"`
+	ConfidenceBefore *int       `json:"confidence_before"`
+	BandPoints       float64    `json:"band_points"`
+	DueAt            *time.Time `json:"due_at"`
+	Result           *Result    `json:"result"`
+	Stands           bool       `json:"stands"`
+	OffSince         *time.Time `json:"off_since"`
+}
+
+// Note is the note on the page.
+type Note struct {
+	ID            int64      `json:"id"`
+	Version       int        `json:"version"`
+	Engine        bool       `json:"engine"` // written by the thesis engine
+	WrittenAt     *time.Time `json:"written_at"`
+	Fingerprint   string     `json:"fingerprint"` // the note's SHA-256
+	Tx            string     `json:"tx"`          // the memo's transaction, once landed
+	FingerprintAt *time.Time `json:"fingerprint_at"`
+	Headline      string     `json:"headline"`
+	Call          *Call      `json:"call"`
+	CaseFor       []Claim    `json:"case_for"`
+	CaseAgainst   []Claim    `json:"case_against"`
+	WhatChanged   []string   `json:"what_changed"`
+}
+
+// TrendPoint is one daily number of a fact.
+type TrendPoint struct {
+	At    time.Time `json:"at"`
+	Value float64   `json:"value"`
+}
+
+// Fact is one numbered fact.
+type Fact struct {
+	N            int          `json:"n"`
+	ID           int64        `json:"id"` // the stored fact, for its source panel (0: a reading with no stored fact)
+	Key          string       `json:"key"`
+	Group        string       `json:"group"` // news, market, social, holders, liquidity, safety
+	Label        string       `json:"label"`
+	Display      string       `json:"display"`
+	Sub          string       `json:"sub,omitempty"`
+	Source       string       `json:"source"`
+	Where        string       `json:"where,omitempty"`
+	AsOf         *time.Time   `json:"as_of"`
+	ResponseHash string       `json:"response_hash,omitempty"`
+	Used         []string     `json:"used"` // for, against, cond:N
+	Trend        []TrendPoint `json:"trend"`
+	measure      string
+	value        *float64
+	text         string
+}
+
+// Level is one check tile.
+type Level struct {
+	Level  string `json:"level"` // ok, watch, risk, unknown
+	Reason string `json:"reason"`
+}
+
+// Missing is one fact Mandate could not check.
+type Missing struct {
+	Group  string `json:"group"`
+	Label  string `json:"label"`
+	Reason string `json:"reason"`
+}
+
+// News is one article the note's research read. It has no number: no claim
+// may cite it.
+type News struct {
+	Title     string `json:"title"`
+	URL       string `json:"url"`
+	Publisher string `json:"publisher,omitempty"`
+	Published string `json:"published,omitempty"`
+}
+
+// Check is one daily check of a condition.
+type Check struct {
+	At      time.Time `json:"at"`
+	Value   *float64  `json:"value"`
+	Display string    `json:"display"`
+	State   string    `json:"state"`
+	Streak  int       `json:"streak"`
+	Reason  string    `json:"reason,omitempty"`
+}
+
+// Condition is one thing that would prove the note wrong.
+type Condition struct {
+	N             int        `json:"n"`
+	ID            int64      `json:"id,omitempty"` // the note's condition
+	Text          string     `json:"text"`
+	LimitText     string     `json:"limit_text"`
+	Kind          string     `json:"kind"`     // counted or event
+	Severity      string     `json:"severity"` // fatal, structural, watch, or "" (an earlier note gave none)
+	Weight        string     `json:"weight"`
+	BreachMeans   string     `json:"breach_means"`
+	ValueAtFreeze *float64   `json:"value_at_freeze"`
+	AtFreeze      string     `json:"at_freeze"`
+	Persistence   int        `json:"persistence"`
+	Fact          *int       `json:"fact"`
+	State         string     `json:"state"`
+	Streak        int        `json:"streak"`
+	TripCount     int        `json:"trip_count"`
+	Now           string     `json:"now"`
+	ChangedAt     *time.Time `json:"changed_at"`
+	FirstTripAt   *time.Time `json:"first_trip_at"`
+	BrokenAt      *time.Time `json:"broken_at"`
+	Sources       []string   `json:"sources"`
+	Checks        []Check    `json:"checks"`
+	unit          string
+	factIDs       []int64
+}
+
+// Event is one change of state, in words.
+type Event struct {
+	At        time.Time `json:"at"`
+	Condition int       `json:"condition"`
+	From      string    `json:"from"`
+	To        string    `json:"to"`
+	State     string    `json:"state"`
+	Head      string    `json:"head"`
+	Text      string    `json:"text"`
+}
+
+// Change is one row of "Changed since yesterday".
+type Change struct {
+	Coin      string    `json:"coin"`
+	CoinID    string    `json:"coin_id"`
+	State     string    `json:"state"`
+	Head      string    `json:"head"`
+	Text      string    `json:"text"`
+	Condition int       `json:"condition"`
+	Href      string    `json:"href"`
+	At        time.Time `json:"at"`
+}
+
+// Version is one note on the coin, for Past calls.
+type Version struct {
+	Version          int        `json:"version"`
+	NoteID           int64      `json:"note_id"`
+	WrittenAt        *time.Time `json:"written_at"`
+	Said             string     `json:"said"`
+	SaidWords        string     `json:"said_words"`
+	Confidence       int        `json:"confidence"`
+	ConfidenceBefore *int       `json:"confidence_before"`
+	Result           *Result    `json:"result"`
+	DueAt            *time.Time `json:"due_at"`
+	Fingerprint      string     `json:"fingerprint"`
+	Tx               string     `json:"tx"`
+	WhatChanged      []string   `json:"what_changed"`
+	Current          bool       `json:"current"`
+}
+
+// Coin is GET /api/coin/{q}.
+type Coin struct {
+	State        string           `json:"state"`
+	Q            string           `json:"q"`
+	ID           string           `json:"id"`
+	Symbol       string           `json:"symbol"`
+	Name         string           `json:"name"`
+	Mint         string           `json:"mint"`
+	Line         string           `json:"line,omitempty"` // the one neutral line at a limit
+	Price        *Num             `json:"price"`
+	VsBench7d    *Gap             `json:"vs_bench_7d"`
+	Note         *Note            `json:"note"`
+	Facts        []Fact           `json:"facts"`
+	FactsAt      *time.Time       `json:"facts_at"`
+	Checks       map[string]Level `json:"checks"`
+	XSearch      *string          `json:"x_search"`
+	News         []News           `json:"news"`
+	Missing      []Missing        `json:"missing"`
+	Conditions   []Condition      `json:"conditions"`
+	Events       []Event          `json:"events"`
+	Changed      []Change         `json:"changed"`
+	Versions     []Version        `json:"versions"`
+	LastCheckAt  *time.Time       `json:"last_check_at"`
+	DailyChecks  int              `json:"daily_checks"`
+	RecordSince  *time.Time       `json:"record_since"`
+	WritingSince *time.Time       `json:"writing_since,omitempty"`
+	FactsBase    string           `json:"facts_base"`
+}
+
+// Service builds coin desks.
+type Service struct {
+	Pool  *pgxpool.Pool
+	Coins *coinpage.Service
+	// Limited says whether no new note may start before 00:00 UTC (the
+	// notes' daily count or AI allowance is used). Nil: never.
+	Limited func(context.Context) bool
+	Now     func() time.Time
+}
+
+func (s *Service) now() time.Time {
+	if s.Now != nil {
+		return s.Now().UTC()
+	}
+	return time.Now().UTC()
+}
+
+// ErrSource means a source could not be read while finding the coin.
+var ErrSource = coinpage.ErrSource
+
+// MinFacts is the fewest facts a note is written from; fewer is "thin".
+const MinFacts = 3
+
+func empty(c *Coin) {
+	c.Facts, c.Missing, c.Conditions, c.Events, c.Changed, c.Versions, c.News = []Fact{}, []Missing{}, []Condition{}, []Event{}, []Change{}, []Version{}, []News{}
+	c.Checks = map[string]Level{}
+}
+
+// Coin builds the desk for q (a ticker or a mint).
+func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
+	base, err := s.Coins.Page(ctx, q)
+	out := Coin{Q: strings.TrimSpace(q)}
+	empty(&out)
+	if err != nil {
+		return out, err
+	}
+	out.ID, out.Mint, out.Symbol, out.Name, out.FactsBase = base.Mint, base.Mint, base.Symbol, base.Name, base.FactsBase
+	sym := out.Symbol
+	if sym == "" {
+		sym = notes.ShortAddress(out.Mint)
+	}
+	switch base.State {
+	case coinpage.StateNotFound:
+		out.State = StateNotFound
+		return out, nil
+	case coinpage.StateNotSolana:
+		out.State = StateNotSolana
+		return out, nil
+	}
+	if base.Since != nil && base.Since.TokenNow > 0 {
+		out.Price = &Num{Value: base.Since.TokenNow, Display: price(base.Since.TokenNow)}
+	}
+	out.VsBench7d = s.vsBench(ctx, out.Mint, base)
+	out.RecordSince = s.recordSince(ctx, out.Mint)
+
+	if base.State != coinpage.StateNote || base.Note == nil {
+		out.State = StateNone
+		switch {
+		case base.Writing:
+			out.State, out.WritingSince = StateWriting, base.WritingSince
+		case s.Limited != nil && s.Limited(ctx):
+			out.State, out.Line = StateLimit, LimitLine
+		}
+		s.measureFacts(ctx, &out, base)
+		if out.State == StateNone && len(out.Facts) < MinFacts && base.MeasuresFrom != "" {
+			out.State = StateThin
+		}
+		out.Checks = levels(sym, out.Facts, nil, nil)
+		return out, nil
+	}
+
+	out.State = StateReady
+	n := base.Note
+	th, err := s.thesisOf(ctx, n.ID)
+	if err != nil {
+		return out, err
+	}
+	facts, byID, err := s.noteFacts(ctx, n, out.Mint)
+	if err != nil {
+		return out, err
+	}
+	out.Facts = facts
+	conds, err := s.conditions(ctx, n, base.ConditionIDs, th, byID)
+	if err != nil {
+		return out, err
+	}
+	out.Conditions = conds
+	note := &Note{ID: n.ID, Engine: th != nil, WrittenAt: n.WrittenAt, Fingerprint: n.SHA256, CaseFor: claims(n.CaseTokens, byID), CaseAgainst: claims(n.AgainstTokens, byID)}
+	if base.Signature != "" {
+		note.Tx, note.FingerprintAt = base.Signature, base.FingerprintAt
+	}
+	if th != nil {
+		note.Headline = th.headline
+	}
+	markUsed(out.Facts, note, conds)
+	s.trends(ctx, &out)
+	out.Events = events(conds)
+	out.LastCheckAt, out.DailyChecks = lastCheck(conds)
+	out.Changed = changedOf(sym, out.Mint, out.Events, out.LastCheckAt, s.now())
+	if note.Call, err = s.call(ctx, n, conds); err != nil {
+		return out, err
+	}
+	if out.Versions, err = s.versions(ctx, out.Mint, sym, n.ID); err != nil {
+		return out, err
+	}
+	for _, v := range out.Versions {
+		if v.Current {
+			note.Version, note.WhatChanged = v.Version, v.WhatChanged
+		}
+	}
+	out.Note = note
+	out.FactsAt = factsAt(out.Facts, th)
+	if th != nil {
+		out.News = th.news
+	}
+	out.Missing = s.missing(out.Facts, th)
+	out.Checks = levels(sym, out.Facts, conds, th)
+	return out, nil
+}
+
+// recordSince is when Mandate wrote its first note on the coin.
+func (s *Service) recordSince(ctx context.Context, mint string) *time.Time {
+	var at *time.Time
+	if err := s.Pool.QueryRow(ctx, `select min(written_at) from mandate.analyst_note where mint = $1 and status = 'ready'`, mint).Scan(&at); err != nil || at == nil {
+		return nil
+	}
+	t := at.UTC()
+	return &t
+}
+
+// vsBench is the coin's last 7 days against SOL, from the daily collection.
+func (s *Service) vsBench(ctx context.Context, mint string, base coinpage.Page) *Gap {
+	var v float64
+	err := s.Pool.QueryRow(ctx, `select value from mandate.collect_reading where network = 'solana' and address = $1 and pool = ''
+		and measure = 'price_vs_sol_7d' and value is not null order by day desc limit 1`, mint).Scan(&v)
+	if err != nil {
+		return nil
+	}
+	return &Gap{Points: v, Words: coinpage.SinceWords(v, notes.Benchmark), Benchmark: notes.Benchmark}
+}
+
+func price(v float64) string {
+	switch {
+	case v >= 1000:
+		return "$" + commas(v)
+	case v >= 1:
+		return fmt.Sprintf("$%.2f", v)
+	case v >= 0.01:
+		return fmt.Sprintf("$%.4f", v)
+	}
+	return "$" + strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.10f", v), "0"), ".")
+}
+
+func commas(v float64) string {
+	s := fmt.Sprintf("%.2f", v)
+	whole, frac, _ := strings.Cut(s, ".")
+	var b strings.Builder
+	for i, r := range whole {
+		if i > 0 && (len(whole)-i)%3 == 0 {
+			b.WriteByte(',')
+		}
+		b.WriteRune(r)
+	}
+	return b.String() + "." + frac
+}
+
+// lastCheck is the newest daily check across the conditions and how many
+// days were checked.
+func lastCheck(conds []Condition) (*time.Time, int) {
+	var last *time.Time
+	days := map[string]bool{}
+	for _, c := range conds {
+		for _, k := range c.Checks {
+			days[k.At.Format("2006-01-02")] = true
+			if last == nil || k.At.After(*last) {
+				t := k.At
+				last = &t
+			}
+		}
+	}
+	return last, len(days)
+}
+
+// call is the note's call with its result and whether it still stands.
+func (s *Service) call(ctx context.Context, n *notes.NoteOut, conds []Condition) (*Call, error) {
+	if n.Call == nil {
+		return nil, nil
+	}
+	c := &Call{Benchmark: n.Call.Benchmark, Said: n.Call.Said, SaidWords: n.Call.SaidWords, Confidence: n.Call.Confidence, BandPoints: n.Call.BandPoints, Stands: true}
+	if n.WrittenAt != nil {
+		due := n.WrittenAt.UTC().Add(time.Duration(notes.HorizonDays) * 24 * time.Hour)
+		c.DueAt = &due
+	}
+	for _, k := range conds {
+		if k.Severity == "fatal" && k.State == Broken && k.BrokenAt != nil {
+			if c.Stands || k.BrokenAt.Before(*c.OffSince) {
+				t := *k.BrokenAt
+				c.OffSince = &t
+			}
+			c.Stands = false
+		}
+	}
+	r, err := s.result(ctx, n.ID, symOf(n.Token), c.Benchmark)
+	if err != nil {
+		return nil, err
+	}
+	c.Result = r
+	return c, nil
+}
+
+func symOf(t notes.Token) string {
+	if t.Symbol != "" {
+		return strings.ToUpper(t.Symbol)
+	}
+	return notes.ShortAddress(t.Mint)
+}
+
+// result is a note's stored 7-day result, or nil.
+func (s *Service) result(ctx context.Context, noteID int64, sym, bench string) (*Result, error) {
+	var r Result
+	err := s.Pool.QueryRow(ctx, `select is_right, came, gap_points::float8, graded_at from mandate.analyst_grade where note_id = $1`, noteID).
+		Scan(&r.Right, &r.Came, &r.Points, &r.At)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	if bench == "" {
+		bench = notes.Benchmark
+	}
+	r.At = r.At.UTC()
+	r.Words = fmt.Sprintf("%s ended the week %s", sym, coinpage.SinceWords(r.Points, bench))
+	return &r, nil
+}
+
+// versions lists every note on the coin, oldest first, each with what
+// changed from the one before it.
+func (s *Service) versions(ctx context.Context, mint, sym string, current int64) ([]Version, error) {
+	rows, err := s.Pool.Query(ctx, `select id, written_at, coalesce(call, 'null'), coalesce(sha256, ''), case when fingerprint_state = 'landed' then coalesce(fingerprint_signature, '') else '' end
+		from mandate.analyst_note where mint = $1 and status = 'ready' order by written_at, id limit 50`, mint)
+	if err != nil {
+		return nil, err
+	}
+	type raw struct {
+		v    Version
+		call []byte
+	}
+	var rs []raw
+	for rows.Next() {
+		var r raw
+		if err := rows.Scan(&r.v.NoteID, &r.v.WrittenAt, &r.call, &r.v.Fingerprint, &r.v.Tx); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		rs = append(rs, r)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	out := []Version{}
+	var prevKeys map[string]bool
+	var prev *Version
+	for i, r := range rs {
+		v := r.v
+		v.Version = i + 1
+		v.Current = v.NoteID == current
+		v.WhatChanged = []string{}
+		var call notes.CanonicalCall
+		if err := jsonUnmarshal(r.call, &call); err == nil {
+			v.Said, v.Confidence = call.Said, call.Confidence
+			v.SaidWords = notes.SaidWords(call.Said, call.Benchmark)
+		}
+		if v.WrittenAt != nil {
+			due := v.WrittenAt.UTC().Add(time.Duration(notes.HorizonDays) * 24 * time.Hour)
+			v.DueAt = &due
+		}
+		res, err := s.result(ctx, v.NoteID, sym, benchOf(r.call))
+		if err != nil {
+			return nil, err
+		}
+		v.Result = res
+		keys, err := s.conditionKeys(ctx, v.NoteID)
+		if err != nil {
+			return nil, err
+		}
+		if prev != nil {
+			v.WhatChanged = whatChanged(*prev, v, prevKeys, keys)
+		}
+		prevKeys = keys
+		out = append(out, v)
+		prev = &out[len(out)-1]
+	}
+	return out, nil
+}
+
+func benchOf(raw []byte) string {
+	var call notes.CanonicalCall
+	if jsonUnmarshal(raw, &call) == nil {
+		return call.Benchmark
+	}
+	return ""
+}
+
+func (s *Service) conditionKeys(ctx context.Context, noteID int64) (map[string]bool, error) {
+	rows, err := s.Pool.Query(ctx, `select measure, op from mandate.analyst_condition where note_id = $1`, noteID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]bool{}
+	for rows.Next() {
+		var m, op string
+		if err := rows.Scan(&m, &op); err != nil {
+			return nil, err
+		}
+		out[m+" "+op] = true
+	}
+	return out, rows.Err()
+}
+
+// whatChanged says in three short lines what changed between two versions:
+// the call, how sure, and the conditions kept, dropped and added.
+func whatChanged(a, b Version, ak, bk map[string]bool) []string {
+	var out []string
+	switch {
+	case a.Said == b.Said && b.SaidWords != "":
+		out = append(out, fmt.Sprintf("The call is the same: %s.", lowerFirst(b.SaidWords)))
+	case b.SaidWords != "" && a.SaidWords != "":
+		out = append(out, fmt.Sprintf("The call changed: %s before, %s now.", lowerFirst(a.SaidWords), lowerFirst(b.SaidWords)))
+	}
+	if a.Confidence == b.Confidence {
+		out = append(out, fmt.Sprintf("How sure: %d, the same as before.", b.Confidence))
+	} else {
+		out = append(out, fmt.Sprintf("How sure: %d before, %d now.", a.Confidence, b.Confidence))
+	}
+	var kept, dropped, added int
+	for k := range ak {
+		if bk[k] {
+			kept++
+		} else {
+			dropped++
+		}
+	}
+	for k := range bk {
+		if !ak[k] {
+			added++
+		}
+	}
+	switch {
+	case dropped == 0 && added == 0 && kept > 0:
+		out = append(out, fmt.Sprintf("Conditions: all %d kept.", kept))
+	default:
+		var parts []string
+		if kept > 0 {
+			parts = append(parts, fmt.Sprintf("%d kept", kept))
+		}
+		if dropped > 0 {
+			parts = append(parts, fmt.Sprintf("%d dropped", dropped))
+		}
+		if added > 0 {
+			parts = append(parts, fmt.Sprintf("%d added", added))
+		}
+		if len(parts) > 0 {
+			out = append(out, "Conditions: "+joinAnd(parts)+".")
+		}
+	}
+	return out
+}
+
+func joinAnd(parts []string) string {
+	switch len(parts) {
+	case 0:
+		return ""
+	case 1:
+		return parts[0]
+	}
+	return strings.Join(parts[:len(parts)-1], ", ") + " and " + parts[len(parts)-1]
+}
+
+func lowerFirst(s string) string {
+	if s == "" {
+		return s
+	}
+	// keep a ticker or a name that starts the sentence
+	if len(s) > 1 && strings.ToUpper(s[:2]) == s[:2] {
+		return s
+	}
+	return strings.ToLower(s[:1]) + s[1:]
+}
+
+func capFirst(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
+}
+
+// factsAt is when the facts were gathered: the pack's build, else the
+// newest fact's time.
+func factsAt(fs []Fact, th *thesisRow) *time.Time {
+	if th != nil && th.packAt != nil {
+		return th.packAt
+	}
+	var at *time.Time
+	for _, f := range fs {
+		if f.AsOf != nil && (at == nil || f.AsOf.After(*at)) {
+			t := *f.AsOf
+			at = &t
+		}
+	}
+	return at
+}
+
+// sortChanges orders change rows worst first: broken, outside its limit,
+// could not check, a fact that moved, back within its limit; then newest.
+func sortChanges(cs []Change) {
+	rank := map[string]int{Broken: 0, Out: 1, Unknown: 2, "fact": 3, Holds: 4}
+	sort.SliceStable(cs, func(i, j int) bool {
+		if rank[cs[i].State] != rank[cs[j].State] {
+			return rank[cs[i].State] < rank[cs[j].State]
+		}
+		return cs[i].At.After(cs[j].At)
+	})
+}
