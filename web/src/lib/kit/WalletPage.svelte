@@ -78,6 +78,18 @@
   const look = $derived(rows.filter((x) => x.s.look));
   const writing = $derived(rows.filter((x) => x.s.word === 'Writing the note').length);
   const total = $derived(d?.counts?.total ?? d?.total_of ?? 0);
+  /** Every coin with a price: the researched, the shown and the left out. */
+  const priced = $derived(d ? [...d.judged, ...d.listed, ...(d.left_out ?? [])].filter((r) => r.value_usd != null && r.value_usd > 0) : []);
+  /** What the wallet is worth: every priced coin counted (never less than the total Mandate gives). */
+  const worth = $derived(d ? Math.max(d.total_usd ?? 0, priced.reduce((t, r) => t + (r.value_usd ?? 0), 0)) : 0);
+  const shareOf = (v: number | null | undefined) => (v != null && worth > 0 ? v / worth : null);
+  /** The left out, coins worth researching by value first, then by value. */
+  const leftOut = $derived.by(() => {
+    const min = d?.rules?.min_value ?? 10;
+    const big = (v: number | null) => ((v ?? 0) >= min ? 0 : 1);
+    return (d?.left_out ?? []).slice().sort((a, b) => big(a.value_usd) - big(b.value_usd) || (b.value_usd ?? 0) - (a.value_usd ?? 0));
+  });
+  const canAnyway = (o: { value_usd: number | null }) => (o.value_usd ?? 0) >= (d?.rules?.min_value ?? 10);
   const whole = (v: number) => '$' + v.toLocaleString('en-US');
   const coins = (k: number) => (k === 1 ? '1 coin' : `${k} coins`);
   const name = (r: { symbol: string; mint: string }) => r.symbol || short(r.mint);
@@ -105,9 +117,9 @@
   });
   const top2 = $derived.by(() => {
     if (!d) return null;
-    const all = [...d.judged, ...d.listed].filter((r) => r.share != null).sort((a, b) => (b.share ?? 0) - (a.share ?? 0));
-    if (all.length < 2) return null;
-    return { share: (all[0].share ?? 0) + (all[1].share ?? 0), names: `${name(all[0])} and ${name(all[1])} together` };
+    const all = priced.slice().sort((a, b) => (b.value_usd ?? 0) - (a.value_usd ?? 0));
+    if (all.length < 2 || worth <= 0) return null;
+    return { share: ((all[0].value_usd ?? 0) + (all[1].value_usd ?? 0)) / worth, names: `${name(all[0])} and ${name(all[1])} together` };
   });
   const skip = $derived.by(() => {
     const s = d?.skipped ?? '';
@@ -127,16 +139,16 @@
       <p><b>{skip[0]}</b>{skip[1]}</p>
       {#if x.left_out?.length}
         <details>
-          <summary>See the {x.left_out.length} left out</summary>
+          <summary>See the {x.left_out.length} left out, with each coin's value and reason</summary>
           <table class="tbl stack">
             <thead><tr><th>Coin</th><th class="num">{mine ? 'You hold' : 'It holds'}</th><th>Why it is left out</th><th></th></tr></thead>
             <tbody>
-              {#each x.left_out as o (o.mint)}
+              {#each leftOut as o (o.mint)}
                 <tr>
                   <td>{#if o.symbol}<b>{o.symbol}</b>{#if o.name}{' '}<span class="faint">{o.name}</span>{/if}{:else}<span class="mono">{short(o.mint)}</span>{/if}</td>
-                  <td class="num">{o.value_usd != null ? usd(o.value_usd) : 'No price'}</td>
+                  <td class="num">{o.value_usd == null ? 'No price' : o.value_usd > 0 && o.value_usd < 0.01 ? 'Under $0.01' : usd(o.value_usd)}</td>
                   <td>{o.detail}</td>
-                  <td class="num">{#if o.anyway}<a href="/coin/{encodeURIComponent(o.mint)}?w=1">Research {o.symbol || 'it'} anyway</a>{/if}</td>
+                  <td class="num">{#if canAnyway(o)}{#if app.signedIn}<a href="/coin/{encodeURIComponent(o.mint)}?w=1">Research it anyway</a>{:else}<button class="lk" onclick={() => app.openSignIn()}>Sign in to research it</button>{/if}{/if}</td>
                 </tr>
               {/each}
             </tbody>
@@ -161,7 +173,7 @@
 {:else}
   <header class="ph">{@render eyebrow()}<h1 class="h1">{head}</h1>{#if sub}<p class="lede">{sub}</p>{/if}</header>
   <div class="kpis" style="--n:{top2 ? 3 : 2}">
-    <div><span class="lab">In this wallet</span><p class="v">{d.total_usd != null ? usd(d.total_usd) : 'No price'}</p><p class="s">{coins(total)}, priced by CoinGecko</p></div>
+    <div><span class="lab">In this wallet</span><p class="v">{worth > 0 ? usd(worth) : 'No price'}</p><p class="s">{priced.length < total ? `${coins(total)}, ${priced.length} with a price from CoinGecko` : `${coins(total)}, priced by CoinGecko`}</p></div>
     <div>
       <span class="lab">Researched</span>
       <p class="v">{n} of {total} {#if withNote.length || writing}<small>· {withNote.length === n ? `${needs.length} ${needs.length === 1 ? 'needs' : 'need'} you, ${look.length} worth a look` : `${withNote.length} ${withNote.length === 1 ? 'note' : 'notes'} ready${writing ? `, ${writing} being written` : ''}`}</small>{/if}</p>
@@ -183,7 +195,7 @@
       {#each rows as { r, s } (r.rank)}
         <a href="/coin/{encodeURIComponent(r.mint)}{r.note ? '' : '?w=1'}" class:needs={s.needs}>
           <span class="sy"><b>{name(r)}</b>{#if r.name}<span>{r.name}</span>{/if}</span>
-          <span class="val"><b>{r.value_usd != null ? usd(r.value_usd) : 'No price'}</b> {#if r.share != null}<small>{pct(r.share)}</small><span class="sharebar"><i style="width:{Math.min(100, r.share * 100)}%"></i></span>{/if}</span>
+          <span class="val"><b>{r.value_usd != null ? usd(r.value_usd) : 'No price'}</b> {#if shareOf(r.value_usd) != null}<small>{pct(shareOf(r.value_usd))}</small><span class="sharebar"><i style="width:{Math.min(100, (shareOf(r.value_usd) ?? 0) * 100)}%"></i></span>{/if}</span>
           <span>{#if s.st === 'wait'}<span class="mk unknown"><Icon name={s.icon ?? 'clock'} />{s.word}</span>{:else}<Mark st={s.st} word={s.word} />{/if}{#if r.note?.call}<small class="faint call">{r.note.call.said_words}</small>{/if}</span>
           <span class="rv" class:plain={s.st === 'wait'}>{s.line}</span>
           <span class="go faint">Open {name(r)}</span>
@@ -192,7 +204,7 @@
       {#each d.listed as r (r.rank)}
         <div>
           <span class="sy"><b>{name(r)}</b>{#if r.name}<span>{r.name}</span>{/if}</span>
-          <span class="val"><b>{r.value_usd != null ? usd(r.value_usd) : 'No price'}</b> {#if r.share != null}<small>{pct(r.share)}</small><span class="sharebar"><i style="width:{Math.min(100, r.share * 100)}%"></i></span>{/if}</span>
+          <span class="val"><b>{r.value_usd != null ? usd(r.value_usd) : 'No price'}</b> {#if shareOf(r.value_usd) != null}<small>{pct(shareOf(r.value_usd))}</small><span class="sharebar"><i style="width:{Math.min(100, (shareOf(r.value_usd) ?? 0) * 100)}%"></i></span>{/if}</span>
           <span class="faint">Not researched</span><span class="rv">{r.why_not}</span><span></span>
         </div>
       {/each}
@@ -225,8 +237,9 @@
   .skip1 > p { font-size: 15.5px; max-width: 96ch; }
   .skip1 > p b { font-weight: 600; }
   .skip1 details { margin-top: 8px; }
-  .skip1 summary { cursor: pointer; color: var(--green); font-weight: 600; font-size: 14.5px; width: max-content; }
+  .skip1 summary { cursor: pointer; color: var(--green); font-weight: 600; font-size: 14.5px; width: fit-content; max-width: 100%; }
   .skip1 .tbl { margin-top: 10px; }
+  .skip1 .lk { background: none; border: 0; padding: 0; font: inherit; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .skip1 .tbl td.num:nth-child(2), .skip1 .tbl th.num { padding-right: 40px; }
   .skip1 .rules { margin: 14px 0 0; font-size: 14px; color: var(--ink-2); max-width: 86ch; }
   .keepit { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-top: 20px; padding: 14px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
