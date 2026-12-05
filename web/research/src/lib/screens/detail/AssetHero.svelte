@@ -17,6 +17,7 @@
   [data-hero-categories] (a coin's CoinGecko categories, under the figures).
 -->
 <script lang="ts">
+  import { who } from '#lib/mandate/me.svelte';
   import type { Snippet } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import PriceChart from '#lib/components/charts/PriceChart.svelte';
@@ -88,7 +89,7 @@
         <div class="head" hidden={!figure}>
           <p class="t-label k">{primaryWord(market)}</p>
           <p class="figure">
-            <span class="t-tile big" data-hero-price>{shown === null ? 'n/a' : fmt(shown)}</span>
+            <span class="t-tile big" data-hero-price>{shown === null ? 'not known' : fmt(shown)}</span>
             {#if moved !== null && range}
               <span class="t-data move" data-hero-move data-dir={dirOf(moved)}>
                 <span aria-hidden="true">{dirOf(moved) === 'up' ? '▲' : dirOf(moved) === 'down' ? '▼' : ''}</span>
@@ -115,7 +116,7 @@
           <p class="t-secondary muted noline">No price history yet; the line starts with the next marks.</p>
         {/if}
         <p class="t-caption src" data-hero-source>
-          {sourceLine(market)}{market.cached ? ' · cached' : ''}
+          {sourceLine(market)}{market.cached && who.admin ? ' · cached' : ''}
           {#if market.source_url}<span aria-hidden="true">&nbsp;·&nbsp;</span><a class="link" href={market.source_url} target="_blank" rel="noopener noreferrer">Open on {market.source.split(' and ')[0]}<span class="sr-only"> (opens in new tab)</span></a>{/if}
         </p>
         {#if notes && market.notes.length}<p class="t-caption muted notes" data-hero-notes>{market.notes.join(' ')}</p>{/if}

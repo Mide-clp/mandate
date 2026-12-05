@@ -44,7 +44,7 @@ export const failsAbove = (op: string) => op === 'gt' || op === 'gte';
 
 /** A reading in its unit, short: $347.5M, 24.0%, 1.11x, 0.004171. */
 export function unitText(v: number | null | undefined, unit: string): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return 'n/a';
+  if (v === null || v === undefined || !Number.isFinite(v)) return 'not known';
   const u = (unit || '').toLowerCase();
   if (u === 'usd' || u === '$') return money(v);
   if (u === 'pct' || u === 'percent' || u === '%' || u === 'pct_change') return `${trim(v, 1)}%`;
@@ -58,7 +58,7 @@ const trim = (v: number, d: number) => {
 };
 /** Money, short for big amounts and exact enough for small prices: $347.5M, $830.89, $0.004171. */
 export function money(v: number | null | undefined): string {
-  if (v === null || v === undefined || !Number.isFinite(v)) return 'n/a';
+  if (v === null || v === undefined || !Number.isFinite(v)) return 'not known';
   const a = Math.abs(v), sign = v < 0 ? '-' : '';
   if (a >= 1e12) return `${sign}$${trim(a / 1e12, 2)}T`;
   if (a >= 1e9) return `${sign}$${trim(a / 1e9, 2)}B`;
@@ -72,7 +72,7 @@ export function money(v: number | null | undefined): string {
 export const signedMoney = (v: number) => `${v > 0 ? '+' : v < 0 ? '-' : ''}${money(Math.abs(v))}`;
 /** A signed percent: +19.2%, -7.6%. */
 export const signedPct = (v: number | null | undefined, d = 1) =>
-  v === null || v === undefined || !Number.isFinite(v) ? 'n/a' : `${v > 0 ? '+' : v < 0 ? '-' : ''}${Math.abs(v).toFixed(d)}%`;
+  v === null || v === undefined || !Number.isFinite(v) ? 'not known' : `${v > 0 ? '+' : v < 0 ? '-' : ''}${Math.abs(v).toFixed(d)}%`;
 /** A quantity: 199,204 or 12.5. */
 export const qtyText = (v: number) => (Math.abs(v) >= 100 ? Math.round(v).toLocaleString('en-US') : trim(v, 4));
 export const dir = (v: number | null | undefined) => (v === null || v === undefined || Math.abs(v) < 0.05 ? 'flat' : v > 0 ? 'up' : 'down');

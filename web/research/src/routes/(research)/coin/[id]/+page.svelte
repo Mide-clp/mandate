@@ -588,7 +588,7 @@
                 {#if report.score_components}<More label="How the evidence strength was scored"><ScoreBreakdown parts={report.score_components!} /></More>{/if}
               </Stack>
             {:else}
-              <p class="t-secondary">Not researched yet. A deep dive reads the sources, argues the case against it and writes a report{who.admin ? '; it is under Actions' : ''}.</p>
+              <p class="t-secondary">Not researched yet. A deep dive reads the sources, argues the case against it and writes a report{who.admin ? '; it is under Actions' : ''}.{#if !who.admin && idn?.address}{' '}<a class="lnk" href={`/coin/${encodeURIComponent(idn.address)}`}>Open the note on {short}</a>{/if}</p>
             {/if}
           </section>
 

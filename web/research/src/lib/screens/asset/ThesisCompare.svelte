@@ -25,7 +25,7 @@
     const out: { key: string; label: string; from: string; to: string }[] = [];
     if (locked.stance.toLowerCase() !== research.stance.toLowerCase()) out.push({ key: 'rating', label: 'Rating', from: cap(locked.stance), to: cap(research.stance) });
     // a lock that kept no conviction has nothing to compare it with
-    if (locked.conviction !== null && research.conviction !== null && locked.conviction !== research.conviction) out.push({ key: 'conviction', label: 'Conviction', from: locked.conviction === null ? 'n/a' : `${locked.conviction}/5`, to: research.conviction === null ? 'n/a' : `${research.conviction}/5` });
+    if (locked.conviction !== null && research.conviction !== null && locked.conviction !== research.conviction) out.push({ key: 'conviction', label: 'Conviction', from: locked.conviction === null ? 'not known' : `${locked.conviction}/5`, to: research.conviction === null ? 'not known' : `${research.conviction}/5` });
     if (locked.state !== research.state) out.push({ key: 'state', label: 'State', from: stateWord(locked.state), to: stateWord(research.state) });
     const a = new Set(locked.conditions.map((c) => c.id)), b = new Set(research.conditions.map((c) => c.id));
     const added = research.conditions.filter((c) => !a.has(c.id)), dropped = locked.conditions.filter((c) => !b.has(c.id));

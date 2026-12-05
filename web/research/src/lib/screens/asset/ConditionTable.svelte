@@ -32,9 +32,9 @@
 
   // the core's words, as sent; the column head already says "at lock", so the cell drops the repeat
   const now = (r: ConditionRow) => r.reading?.words.latest || (r.reading?.verdict ?? '') || 'No reading yet';
-  const rule = (r: ConditionRow) => r.reading?.words.rule || 'n/a';
-  const lock = (r: ConditionRow) => (r.reading ? r.reading.words.at_lock.replace(/\s+(at lock|when written)$/, '') || 'not recorded' : 'n/a');
-  const gap = (r: ConditionRow) => r.reading?.words.gap || 'n/a';
+  const rule = (r: ConditionRow) => r.reading?.words.rule || 'not known';
+  const lock = (r: ConditionRow) => (r.reading ? r.reading.words.at_lock.replace(/\s+(at lock|when written)$/, '') || 'not recorded' : 'not known');
+  const gap = (r: ConditionRow) => r.reading?.words.gap || 'not known';
   const meta = (r: ConditionRow) => [SEVERITY_WORD[r.severity] ?? r.severity, r.cadence, r.reading?.words.streak || null, r.reading?.words.measures || null].filter(Boolean).join(' · ');
   const glyph = { broken: 'octagon-alert', at_risk: 'triangle-alert', intact: 'check', cannot: 'circle-help', unchecked: 'clock', faulty: 'circle-x' } as const;
 </script>

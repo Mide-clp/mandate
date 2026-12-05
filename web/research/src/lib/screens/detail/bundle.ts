@@ -76,7 +76,7 @@ export function headline(d: BundleDetail, subject: string) {
   const done = st.filter((s) => s.state === 'done').length;
   const b = d.bundle;
   const ran = b.finished_at ? `ran ${duration(span(b.started_at, b.finished_at))}` : `running for ${duration(Date.now() - Date.parse(b.started_at))}`;
-  const spent = b.cost_usd === null || b.cost_usd === undefined ? 'Cost not priced yet' : who.admin ? `${formatUsd(b.cost_usd)} of a ${b.budget_usd ? formatUsd(b.budget_usd) : 'n/a'} budget` : `${formatUsd(b.cost_usd)} spent`;
+  const spent = b.cost_usd === null || b.cost_usd === undefined ? 'Cost not priced yet' : who.admin ? `${formatUsd(b.cost_usd)} of a ${b.budget_usd ? formatUsd(b.budget_usd) : 'not known'} budget` : `${formatUsd(b.cost_usd)} spent`;
   const objections = d.attacks.length ? `${plural(d.attacks.length, 'objection')} in the case against` : 'no objections recorded';
   let head: string;
   if (b.status === 'done' && d.report) head = `Finished: evidence strength ${scoreText(d.report.score_total)}, ${uncap(callShort(d.report.direction, benchmarkOf(d)))}, confidence ${chanceText(d.report.confidence)}.`;
@@ -105,7 +105,7 @@ export function caption(d: BundleDetail) {
 }
 
 export function timeline(d: BundleDetail) {
-  const out: { key: string; at: string; name: string; line: string }[] = [{ key: 'start', at: d.bundle.started_at, name: 'Started', line: who.admin ? `budget ${d.bundle.budget_usd ? formatUsd(d.bundle.budget_usd) : 'n/a'}` : 'the deep dive began' }];
+  const out: { key: string; at: string; name: string; line: string }[] = [{ key: 'start', at: d.bundle.started_at, name: 'Started', line: who.admin ? `budget ${d.bundle.budget_usd ? formatUsd(d.bundle.budget_usd) : 'not known'}` : 'the deep dive began' }];
   for (const r of [...d.runs].sort(byStart)) {
     if (!r.finished_at) continue;
     const name = `${shortName(d, r.role)} ${r.status === 'done' ? 'finished' : r.status === 'failed' ? 'failed' : runStatusWord(r.status).toLowerCase()}`;

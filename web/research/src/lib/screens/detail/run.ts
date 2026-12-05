@@ -32,7 +32,7 @@ export function estimateOf(l: RunLedger | null | undefined): string | null {
 }
 
 export function lines(d: RunDetail, cost: string | null): TermLine[] {
-  const out: TermLine[] = [{ key: 'start', kind: 'dim', text: `session started ${clockS(d.run.started_at)} UTC · ${d.run.model ?? 'model not recorded'} · instructions ${d.run.prompt_version ?? 'n/a'}` }];
+  const out: TermLine[] = [{ key: 'start', kind: 'dim', text: `session started ${clockS(d.run.started_at)} UTC · ${d.run.model ?? 'model not recorded'} · instructions ${d.run.prompt_version ?? 'not known'}` }];
   for (const c of d.tool_calls) {
     out.push({ key: `t${c.id}`, kind: 'cmd', text: `> ${c.tool}${summary(c) ? ` ${summary(c)}` : ''}`, detail: JSON.stringify(c.input, null, 2), at: clockS(c.ts) });
   }

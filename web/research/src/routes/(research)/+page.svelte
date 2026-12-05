@@ -21,13 +21,14 @@
       .then(async (r) => { if (!r.ok) throw new Error(String(r.status)); data = (await r.json()) as Wallet; })
       .catch(() => { failed = true; });
   });
-  const rows = $derived(data?.judged ?? []);
+  // one line a coin, even if the wallet's reading lists a coin twice
+  const rows = $derived((data?.judged ?? []).filter((r, i, all) => all.findIndex((x) => x.mint === r.mint) === i));
   const usd = (n: number | null | undefined) => (n == null ? '' : n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: n >= 100 ? 0 : 2 }));
   const href = (r: Row) => (r.research?.subject_id ? `/research/coin/${encodeURIComponent(r.research.subject_id)}` : `/coin/${encodeURIComponent(r.mint)}?w=1`);
 </script>
 
 <main class="page" id="content" tabindex="-1">
-  <p class="t-label muted">Research{#if who.view}{' · '}wallet {shortAddress(who.view)}{/if}</p>
+  <p class="t-label muted">Research{#if who.view}{' · '}wallet <span class="addr">{shortAddress(who.view)}</span>{/if}</p>
   {#if !who.known}
     <div aria-busy="true" class="wait"></div>
   {:else if !who.view}
@@ -57,6 +58,7 @@
 <style>
   .page { padding: var(--space-page) var(--space-gutter); display: grid; gap: var(--size-3); outline: none; }
   @media (--bp-sm) { .page { padding: var(--space-page) var(--space-gutter-desk); } }
+  .addr { text-transform: none; font-family: var(--font-mono); letter-spacing: 0; }
   .lede { max-width: 68ch; }
   .wait { min-height: 40vh; }
   .go { display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border-radius: var(--radius-md, 6px); background: var(--color-accent-9); color: var(--fg-on-solid); font-weight: 600; text-decoration: none; }

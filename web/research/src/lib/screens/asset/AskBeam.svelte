@@ -54,11 +54,11 @@
   </div>
   <figcaption class="figs">
     <span class="fig bear" data-fig="bear"><span class="t-micro k">Bear</span><span class="t-data v">{money(bear.price)}</span>
-      <span class="t-caption m">{down !== null ? signedPct(down, 0) : 'n/a'} · {pct(bear.probability)}</span></span>
-    <span class="fig now" data-fig="now"><span class="t-micro k">Today</span><span class="t-data v">{now ? money(now) : 'n/a'}</span>
+      <span class="t-caption m">{down !== null ? signedPct(down, 0) : 'not known'} · {pct(bear.probability)}</span></span>
+    <span class="fig now" data-fig="now"><span class="t-micro k">Today</span><span class="t-data v">{now ? money(now) : 'not known'}</span>
       <span class="t-caption m">{bull.timeframe}</span></span>
     <span class="fig bull" data-fig="bull"><span class="t-micro k">Bull</span><span class="t-data v">{money(bull.price)}</span>
-      <span class="t-caption m">{up !== null ? signedPct(up, 0) : 'n/a'} · {pct(bull.probability)}</span></span>
+      <span class="t-caption m">{up !== null ? signedPct(up, 0) : 'not known'} · {pct(bull.probability)}</span></span>
   </figcaption>
 </figure>
 

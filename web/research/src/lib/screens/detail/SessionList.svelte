@@ -32,7 +32,7 @@
         {#if r.note}<span class="t-secondary note" data-note>Note: {r.note}</span>{/if}
       </span>
       <span><StatusLozenge status={lz(r.status)} word={lw(r.status)} /></span>
-      <span class="num t-data">{r.turns ?? 'n/a'}<span class="sr-only"> steps</span></span>
+      <span class="num t-data">{r.turns ?? 'not known'}<span class="sr-only"> steps</span></span>
       <span class="num t-data">{r.tool_calls}<span class="sr-only"> actions</span></span>
       <span class="num t-data">{r.evidence_rows}<span class="sr-only"> claims</span></span>
       <span class="num t-data"><span class="sr-only">took </span>{r.took}</span>

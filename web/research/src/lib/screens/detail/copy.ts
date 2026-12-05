@@ -135,19 +135,19 @@ export const clock = (iso: string) => { const d = new Date(iso); return `${pad(d
 export const clockS = (iso: string) => { const d = new Date(iso); return `${clock(iso)}:${pad(d.getUTCSeconds())}`; };
 /** "Fri 9 Oct" (a date), with the clock when asked: "Fri 9 Oct 00:41 UTC". Today prints the clock alone. */
 export function when(iso: string | null | undefined, withClock = true, now = Date.now()): string {
-  if (!iso) return 'n/a';
+  if (!iso) return 'not known';
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return 'n/a';
+  if (Number.isNaN(d.getTime())) return 'not known';
   const today = new Date(now).toISOString().slice(0, 10) === d.toISOString().slice(0, 10);
   const day = `${days[d.getUTCDay()]} ${d.getUTCDate()} ${months[d.getUTCMonth()]}`;
   if (!withClock) return day;
   return today ? `${clock(iso)} UTC` : `${day} ${clock(iso)} UTC`;
 }
-export const dayOnly = (iso: string | null | undefined) => (iso ? `${new Date(iso).getUTCDate()} ${months[new Date(iso).getUTCMonth()]}` : 'n/a');
+export const dayOnly = (iso: string | null | undefined) => (iso ? `${new Date(iso).getUTCDate()} ${months[new Date(iso).getUTCMonth()]}` : 'not known');
 
 /** "45 s", "3 min 10 s", "3 h 57 min". */
 export function duration(ms: number | null | undefined): string {
-  if (ms === null || ms === undefined || ms < 0 || Number.isNaN(ms)) return 'n/a';
+  if (ms === null || ms === undefined || ms < 0 || Number.isNaN(ms)) return 'not known';
   const s = Math.round(ms / 1000);
   if (s < 60) return `${s} s`;
   const m = Math.floor(s / 60);
@@ -164,7 +164,7 @@ export const shortUrl = (url: string | null | undefined, n = 64) => {
 };
 /** A score of 100 as printed: whole numbers bare, halves with one decimal. */
 export const scoreText = (n: number | string | null | undefined) => {
-  if (n === null || n === undefined || Number.isNaN(Number(n))) return 'n/a';
+  if (n === null || n === undefined || Number.isNaN(Number(n))) return 'not known';
   const v = Number(n);
   return Number.isInteger(v) ? String(v) : v.toFixed(1);
 };

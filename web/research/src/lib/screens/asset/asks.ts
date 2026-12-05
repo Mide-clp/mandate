@@ -62,4 +62,4 @@ export const STARTERS = [
 ] as const;
 
 /** "about $0.09" under a cent shows three decimals. */
-export const usd = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? 'n/a' : v > 0 && v < 0.01 ? `$${v.toFixed(3)}` : `$${v.toFixed(2)}`);
+export const usd = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? 'not known' : v > 0 && v < 0.01 ? `$${v.toFixed(3)}` : `$${v.toFixed(2)}`);

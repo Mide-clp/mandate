@@ -29,7 +29,7 @@
   {#if last}
     <h3 class="t-label sect">Latest try</h3>
     <dl class="figs">
-      <div><dt>Steps</dt><dd class="t-data">{last.turns ?? 'n/a'}</dd></div>
+      <div><dt>Steps</dt><dd class="t-data">{last.turns ?? 'not known'}</dd></div>
       <div><dt>Actions</dt><dd class="t-data">{last.tool_calls}</dd></div>
       <div><dt>Claims</dt><dd class="t-data">{last.evidence_rows}</dd></div>
       <div class="pair"><div><dt>Took</dt><dd class="t-data">{last.took}</dd></div><div><dt>Cost</dt><dd class="t-data">{last.cost}</dd></div></div>

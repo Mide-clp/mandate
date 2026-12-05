@@ -61,7 +61,7 @@
           <li data-pool>
             <span class="t-secondary nm">{p.dex ?? 'Pool'} · <span class="t-data">{p.address.slice(0, 6)}...{p.address.slice(-4)}</span></span>
             <span class="meter" aria-hidden="true"><span style:width={`${((p.liquidity_usd ?? 0) / maxLiq) * 100}%`}></span></span>
-            <span class="t-data">{p.liquidity_usd != null ? money(p.liquidity_usd) : 'n/a'}</span>
+            <span class="t-data">{p.liquidity_usd != null ? money(p.liquidity_usd) : 'not known'}</span>
           </li>
         {/each}
       </ul>

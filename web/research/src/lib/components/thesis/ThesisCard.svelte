@@ -229,7 +229,7 @@
     {#if !cur && !prop}
       <p class="why" data-thesis-why data-tone={TONE[view.state]}>
         {#if view.state === 'building'}<span class="live-dot" aria-hidden="true"></span>{:else if view.state === 'failed'}<Glyph name="circle-alert" />{/if}
-        <span>{who.admin || view.state !== 'none' ? view.why : 'No thesis yet. Mandate writes one after a deep dive on this coin.'}</span>
+        <span>{who.admin || view.state !== 'none' ? view.why : 'No thesis yet. A thesis is written after a deep dive on this coin.'}</span>
       </p>
       {#if view.state === 'building' && build?.held}<p class="t-secondary muted" data-thesis-held>{build.held}</p>{/if}
       {#if view.state === 'failed' && build?.offences?.length && !compact}
