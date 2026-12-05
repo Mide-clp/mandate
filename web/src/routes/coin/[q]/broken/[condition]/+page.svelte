@@ -1,4 +1,4 @@
-<!-- S20 A broken condition (PLAN-v3 1g item 4, HANDOFF 4 and 5 Dec): one of a note's conditions. What broke, the number
+<!-- S20 A broken condition: one of a note's conditions. What broke, the number
      it was at against its limit, and its last 8 daily checks as dots on a line with the limit dashed, every number
      printed under its day (the one past the limit in red and larger, so it reads without colour); the note and the
      doubter; the note's number check; one action: See the prepared sale when it broke (M7, S21: the sheet, for the wallet

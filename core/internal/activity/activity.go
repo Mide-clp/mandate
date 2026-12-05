@@ -1,4 +1,4 @@
-// Package activity is Activity (S22, PLAN-v3 1b place 4): what Mandate did,
+// Package activity is Activity: what Mandate did,
 // step by step, newest first, read from the tables the notes, the watch
 // set, the daily check, the 7-day results and the check-up already keep.
 // It writes nothing.

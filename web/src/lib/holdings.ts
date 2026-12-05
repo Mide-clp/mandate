@@ -1,4 +1,4 @@
-// Holdings (PLAN-v3 M3 and M5, S19): GET /api/wallets/{address}?since= (core/internal/holdings). The last visit is kept
+// Holdings: GET /api/wallets/{address}?since= (core/internal/holdings). The last visit is kept
 // in this browser only and sent as since=; the core stores nothing about the visit.
 import { api } from '$lib/api';
 import type { CoinCall, CoinCondition } from '$lib/coin';

@@ -1,7 +1,7 @@
 package reading
 
 // Rule names, as the design names rules: never a number or a section sign
-// (docs/design/HANDOFF.md, "Rules are named, not numbered"). The web app
+//. The web app
 // keeps the same map (web/src/lib/words.ts) for sentences written before
 // names existed.
 var ruleNames = map[string]string{

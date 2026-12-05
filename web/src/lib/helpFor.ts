@@ -27,7 +27,7 @@ function replaced(pg: string, t: string): string | undefined {
 }
 export function helpFor(pg: string, text: string): HelpItem | null {
   const t = text.replace(/\s+/g, ' ').trim();
-  // review 1, PRODUCT-VOICE and the plain-words deck come first (helpVoice.ts); an empty replacement means no mark
+  // the house voice and the plain-words deck come first (helpVoice.ts); an empty replacement means no mark
   const over = replaced(pg, t);
   if (over !== undefined) return over ? { say: over } : null;
   const e = (helpPages[pg]?.[t] ?? help[t] ?? find(helpPages[pg], t) ?? find(help, t)) || null;
@@ -64,7 +64,7 @@ export function helpSetup() {
     entries,
     options: {
       markLabel: (label: string) => `${HELP_UI.about} ${label}`,
-      moreLabel: (term: string) => `${HELP_UI.glossary} ${term}`, // PRODUCT-VOICE names the list "All terms"
+      moreLabel: (term: string) => `${HELP_UI.glossary} ${term}`, // the house voice names the list "All terms"
       termHref: (slug: string) => `/guide#w-${slug}`
     },
     glossary: [

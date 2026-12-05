@@ -1,4 +1,4 @@
-<!-- S01 Home (PLAN-v3.1 1a and 1g item 1; HANDOFF S01 and 5 Dec "Home (item 1, PLAN-v3.1)"). In reading order: the
+<!-- S01 Home. In reading order: the
      promise, one paste box for a Squads, a wallet or a coin name (an address is resolved by GET /api/resolve first),
      three coins to look up (JUP, BONK, SOL); then Mandate's notes so far, from GET /api/record: the Recording since
      line, the ledger line (computed, never typed), the latest notes most recently changed first with Since then

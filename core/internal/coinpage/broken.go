@@ -1,6 +1,6 @@
 package coinpage
 
-// A broken condition (HANDOFF S20, /coin/{id}/broken/{condition}): one of a
+// A broken condition: one of a
 // note's conditions with its state now and when it changed, its last 8
 // checks (each number opening its stored CoinGecko answer), the note it
 // belongs to, the doubter's view (the note's case against, as written) and

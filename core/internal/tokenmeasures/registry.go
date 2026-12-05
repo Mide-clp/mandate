@@ -1,5 +1,5 @@
 // Package tokenmeasures is the closed list of per-token measures a holding's
-// condition may use (PLAN-v3 M2), and the readers that take each one from
+// condition may use, and the readers that take each one from
 // CoinGecko through internal/cg, so every reading names the stored answer
 // and the JSON path it came from.
 //
@@ -75,7 +75,7 @@ const (
 	ChangeVsBTC30   = "change_vs_btc_30d"
 )
 
-// Registry is every measure, in the order PLAN-v3 M2 lists them.
+// Registry is every measure, in the order the design lists them.
 var Registry = []Measure{
 	{ID: Holders, Label: "holders", Unit: UnitCount, Endpoints: []string{EPTokenInfo}, History: true, Calls: 1,
 		How: "The number of wallets holding the token now. Its past values come from the holders chart (daily for 30 days)."},

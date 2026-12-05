@@ -11,7 +11,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/clients"
 )
 
-// Notes for signed-in wallets (PLAN-v3 M3 and M5; coordinator, 5 Dec): a
+// Notes for signed-in wallets: a
 // wallet's owner, signed in with it, who opens its Holdings is added to
 // mandate.owner_wallet (internal/holdings), and the analyst's pass starts a
 // note on each of its judged holdings (up to 12) without a note from the

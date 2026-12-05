@@ -1,4 +1,4 @@
-<!-- S18 Coin (PLAN-v3 M4, HANDOFF 5 Dec): type a coin name or paste its address on the front door. Mandate's latest note on
+<!-- S18 Coin: type a coin name or paste its address on the front door. Mandate's latest note on
      one coin: the call for 7 days against SOL, the case and the case against, "What would prove it wrong" (3 to 5
      conditions, each with the number at its last check, its state and when it last changed), and Mandate's notes on this
      coin. No wallet needed. States: note, measures (Mandate has written no note on the coin yet: its numbers now),

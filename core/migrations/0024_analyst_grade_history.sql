@@ -1,5 +1,5 @@
--- Both ends of a 7-day result from one history (PLAN-v3 M1, coordinator's
--- decision of 5 Dec): the token's and the benchmark's prices nearest the
+-- Both ends of a 7-day result from one history (a decision of 5 Dec):
+-- the token's and the benchmark's prices nearest the
 -- note's writing come from the same stored answer as their prices 7 days
 -- later (token_response_hash and bench_response_hash), never mixed.
 -- source names that history: coingecko_market (CoinGecko's hourly market

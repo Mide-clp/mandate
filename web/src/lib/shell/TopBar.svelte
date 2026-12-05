@@ -39,7 +39,7 @@
     <span class="tbtn team">Admin</span>
   {/if}
   {#if scope === 'public' || scope === 'account'}
-    <!-- the five places (PLAN-v3 1b), the current one underlined in green; on the phone they are the tab bar -->
+    <!-- the five places, the current one underlined in green; on the phone they are the tab bar -->
     <nav class="pnav" aria-label="Mandate">
       {#each PLACES as n (n.id)}<a href={n.href} aria-current={cur === n.id ? 'page' : undefined}>{n.label}</a>{/each}
     </nav>

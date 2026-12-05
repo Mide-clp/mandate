@@ -1,7 +1,7 @@
 // S14 How it works: the parts, the build's steps and the one Squads' stops, in the prototype's words (guide.js)
 // worded true for this build. A watched Squads' rules are checked every hour (S16 Check this every hour); a note's
-// conditions are checked once a day from the daily check's hour, and only a broken rule leads to a fix (HANDOFF 5 Dec
-// "S14 How it works (settles the S14 flag)"): the checking part is "Mandate checks", its dial the hourly cadence, and
+// conditions are checked once a day from the daily check's hour, and only a broken rule leads to a fix:
+// the checking part is "Mandate checks", its dial the hourly cadence, and
 // a condition breaking (stop 5) is apart from a rule breaking (stop 6). Cadences come from GET /api/guide and
 // the Record's sentence from GET /api/record; none is typed here.
 import type { GuideFacts } from '$lib/activity';

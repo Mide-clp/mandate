@@ -1,6 +1,6 @@
 // How Mandate prints numbers, money, times and addresses. Times are UTC, as the core writes them.
 
-// Precision by size (PRODUCT-VOICE): $1.2 million from a million, whole dollars from $100, cents below.
+// Precision by size: $1.2 million from a million, whole dollars from $100, cents below.
 const MINUS = String.fromCharCode(0x2212);
 const money = (n: number) => {
   const a = Math.abs(n), sign = n < 0 ? MINUS : '';
@@ -39,7 +39,7 @@ export const hhmm = (iso: string | Date | null | undefined) => {
   const t = d(iso);
   return String(t.getUTCHours()).padStart(2, '0') + ':' + String(t.getUTCMinutes()).padStart(2, '0');
 };
-/** "3 Dec 2026", the date as tables print it (PRODUCT-VOICE). */
+/** "3 Dec 2026", the date as tables print it. */
 export const day = (iso: string | Date | null | undefined) => {
   if (!iso) return '';
   const t = d(iso);
@@ -112,7 +112,7 @@ export const price = (v: number | null | undefined) => (v == null ? '' : '$' + (
 /** Where a fact came from, in words. */
 export const sourceName: Record<string, string> = { coingecko: 'CoinGecko API', solana_rpc: 'Solana', jupiter: 'Jupiter', derived: 'Worked out by Mandate', declared: 'Team setting', standard: 'Published standard', report: 'Published report' };
 
-/** An unknown value (cross-check finding 9, PRODUCT-VOICE): "Not known", never "n/a". */
+/** An unknown value: "Not known", never "n/a". */
 export const NOT_KNOWN = 'Not known';
 
 /** A figure in days under one day reads in hours, as core/internal/reading.Hours says it (cross-check finding 9):

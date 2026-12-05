@@ -1,4 +1,4 @@
--- The daily collection (PLAN-v3 1e, "cannot be backfilled"): once a day,
+-- The daily collection: once a day,
 -- pool money, holders, top-10 share and creator share for the demo wallet's
 -- tokens and the tokens Mandate's notes cover. CoinGecko only ever answers
 -- these "now", so a past value exists only if it was stored on the day.

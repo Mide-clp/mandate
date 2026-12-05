@@ -257,10 +257,10 @@ export function follow(id: string, on: (v: CheckupView) => void, onError: (e: un
 // ---- reading a report ----
 /** The figure's own fact, the one its dotted underline opens (the core lists it first). */
 export const fid = (f: Figure | null | undefined) => f?.fact_ids?.[0] ?? null;
-/** A figure printed by format.ts in PRODUCT-VOICE's precision. */
+/** A figure printed by format.ts in the house precision. */
 export function fv(f: Figure | null | undefined): string {
   if (!f) return '';
-  // the core prints every figure in PRODUCT-VOICE's precision; format.ts covers a figure without its words
+  // the core prints every figure in the house precision; format.ts covers a figure without its words
   if (f.display) return f.display;
   if (f.value == null) return '';
   const v = f.value;
@@ -313,7 +313,7 @@ export const READS: Read[] = [
 export const looksLikeAddress = (v: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v);
 export { ApiError };
 
-/* The front door's one box takes three kinds (HANDOFF 4 Dec, paste box): a coin by its ticker (2 to 10 letters, a
+/* The front door's one box takes three kinds: a coin by its ticker (2 to 10 letters, a
    leading $ allowed), an address (asked of GET /api/resolve before it opens anything), or neither. */
 export type Pasted = '' | 'coin' | 'address' | 'bad';
 export const pastedKind = (v: string): Pasted =>
@@ -337,7 +337,7 @@ export async function pastedHref(v: string): Promise<string | null> {
   if (k !== 'address') return null;
   const r = await resolve(v);
   if (r && (r.kind === 'mint' || r.kind === 'coin') && r.id) return `/coin/${encodeURIComponent(r.id)}`;
-  // A plain wallet opens Holdings (M3, HANDOFF 4 Dec paste box); Holdings links to the wallet's check-up.
+  // A plain wallet opens Holdings; Holdings links to the wallet's check-up.
   if (r && r.kind === 'wallet') return `/wallet/${encodeURIComponent(v)}`;
   return `/checkup?a=${encodeURIComponent(v)}`;
 }

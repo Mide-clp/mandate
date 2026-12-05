@@ -1,4 +1,4 @@
--- The watch set (PLAN-v3 M8): the fixed, public list of coins Mandate
+-- The watch set: the fixed, public list of coins Mandate
 -- writes notes on, frozen once by rule on 5 Dec 2026, before any note is
 -- written, and the three daily batches that write them. The feature's own
 -- tables; internal/watchset is the only writer.

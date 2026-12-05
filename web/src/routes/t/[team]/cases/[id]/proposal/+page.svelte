@@ -102,7 +102,7 @@
   let width = $state(800);
   const W = $derived(Math.max(240, Math.min(780, width)));
   const baw = $derived(Math.max(140, W - (width >= 700 ? 140 : 108)));
-  // the panel: one safety check, or "Before you approve or reject" (HANDOFF, Product review 1); closed until chosen
+  // the panel: one safety check, or "Before you approve or reject"; closed until chosen
   let about = $state(false);
   const panelKey = $derived(check ? 'c' + check : about ? 'about' : null);
   const tools = $derived<Tool[]>([

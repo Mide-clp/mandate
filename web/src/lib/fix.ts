@@ -1,6 +1,6 @@
 // The fix, as every screen describes it: the approved design shows a swap ("Sell 3,790,000 ORBT for at least
 // 153,960 USDC"); a transfer to the trading account is the fallback when no swap route fits. Built from the chosen
-// plan and, once there is one, the proposal. Fields the API does not give yet are in docs/design/API-GAPS.md
+// plan and, once there is one, the proposal. Fields the API does not give yet are in the design notes
 // (the minimum received and the price check of a filed swap): until then the amount received reads "about".
 import type { PlanFull, Proposal, ProposalDetail } from '$lib/types';
 import { tokens } from '$lib/format';

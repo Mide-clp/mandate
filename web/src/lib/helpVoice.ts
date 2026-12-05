@@ -1,4 +1,4 @@
-// Changes to the designer's help copy (help.ts, ported from prototype/help.js) that PRODUCT-VOICE.md, product
+// Changes to the designer's help copy (help.ts, ported from prototype/help.js) that the house voice, product
 // review 1 and the plain-words copy deck (4 Dec 2026) require. help.ts stays as ported; these apply on top when the help is set up, and this file is the list
 // of designer-copy changes to send back to the designer.
 
@@ -16,7 +16,7 @@ export const HELP_REPLACED: Record<string, string> = {
   'index:What the agent can and cannot do': 'The agent can look at your treasury and suggest a fix. It can never sign, move money or change your rules.',
   'index:Can': '',
   'index:Never': 'Mandate is built so the agent cannot do this, whatever its AI writes.',
-  // Home redrawn (HANDOFF 5 Dec, "Home (item 1, PLAN-v3.1)"; the prototype's help.js, index)
+  // Home redrawn
   "index:Mandate's notes so far": 'Every note Mandate has written since it started, with how each coin has done since.',
   'index:Since then, against SOL': 'How the coin has done against SOL since the note was written. It is not the result: that comes at 7 days.',
   'index:Conditions': "The warning signs in each note, and where they stand at today's check.",
@@ -24,7 +24,7 @@ export const HELP_REPLACED: Record<string, string> = {
   'index:Results so far:': 'How many calls came out right a week later, with the range the true rate is likely in.',
   'index:Squads address, wallet address or coin name': "The public address of your Squads, its treasury or any wallet, or a coin's short name. Mandate never needs a key.",
   'index:What Mandate can and cannot do': 'What Mandate does on its own, and what only you or your signers can do.',
-  // the coin page (HANDOFF 5 Dec, S18): what each thing means for the reader
+  // the coin page: what each thing means for the reader
   'coin:The call': 'Where Mandate says this coin will end the week against SOL. If you hold it, this is the reason to keep it or not.',
   'coin:How sure it is': 'Above 50 means Mandate leans towards its call. Near 50 means it could easily go the other way.',
   'coin:The case': 'Why Mandate made this call, in plain words.',
@@ -35,7 +35,7 @@ export const HELP_REPLACED: Record<string, string> = {
   "coin:Mandate's notes on *": 'Every note Mandate has written on this coin, and whether each call came out right.',
   'coin:Right after 7 days?': 'Each call is checked 7 days after it was written. Until then it shows the day it will be checked.',
   'coin:Fingerprint': 'A short code made from the note and saved on Solana, so nobody can change the note later.',
-  // a broken condition (HANDOFF 5 Dec, S20): help marks rewritten in plain words
+  // a broken condition: help marks rewritten in plain words
   'broken:What broke': 'A warning sign written into the note. If it goes past its limit, the reason for the call may no longer hold.',
   'broken:It was at': 'The number at the last daily check. Select it to see where it came from.',
   'broken:The last 8 daily checks': 'The dashed line is the limit. A filled red dot is past it. Select a number to see where it came from.',
@@ -43,14 +43,14 @@ export const HELP_REPLACED: Record<string, string> = {
   'broken:The doubter': 'The best case for doing nothing. Read it before you decide.',
   'broken:The number check': 'Each number in the note next to the CoinGecko number it came from. If one did not match, you would not see the note.',
   'coin:Where the note is up to': 'You can leave this page. The note will be here when you come back.',
-  // Holdings (HANDOFF 5 Dec, S19 and "Holdings (item 2, in plain words)"), from the designer's help.js
+  // Holdings, from the designer's help.js
   'holdings:Since your last visit': 'What changed on this wallet since you last opened it here. Mandate checks every condition once a day.',
   'holdings:Every holding': 'The holdings with a broken condition come first, so you see what needs you at the top.',
   'holdings:The call': 'Where Mandate says the coin will end the week against SOL, and how sure it is.',
   'holdings:Conditions': 'Each mark is one warning sign in the note. A tick is within its limit, ! is close, a cross is broken, a clock is not checked today.',
   'holdings:Listed, no note': 'Mandate compares the other coins with SOL, and stablecoins stay at a dollar, so it makes no call on them.',
   'holdings:Where the notes are up to': 'You can leave this page. The notes will be here when you come back.',
-  // the public Record (HANDOFF 5 Dec, S17 and "Record (item 5)"), from the designer's help.js; page key 'calls' so the
+  // the public Record, from the designer's help.js; page key 'calls' so the
   // team's track record ('record') keeps its own
   'calls:Notes written': 'Every note Mandate has written since its first. None is left out, right or wrong.',
   'calls:Right after 7 days': 'How many calls came out the way the note said, a week later. A rate only shows from 30 calls, because fewer tells you little.',
@@ -60,10 +60,10 @@ export const HELP_REPLACED: Record<string, string> = {
   'calls:After 7 days': 'Whether the call was right a week after it was written. Until then, the day it will be checked.',
   'calls:Fingerprint': 'A short code made from the note and saved on Solana, so nobody can change the note later.',
   'calls:Recording since *': 'The day Mandate wrote its first note. Nothing on the Record is older.',
-  // Activity (HANDOFF S22 and 5 Dec "How it works and Activity (plain words)"), from the designer's help.js
+  // Activity, from the designer's help.js
   'activity:What Mandate did': 'Each step Mandate took, newest first, with a link to where it happened.',
   "activity:For a team's Squads": "A team's activity is its problems and the fixes the agent proposed in Squads.",
-  // How it works (HANDOFF S14, 4 and 5 Dec), from the designer's help.js
+  // How it works, from the designer's help.js
   'guide:All terms': 'Every word Mandate uses, in plain words.',
   // plain words 2, check-up
   'checkup:Good': 'Nothing to change here.',
@@ -202,7 +202,7 @@ export const HELP_REPLACED: Record<string, string> = {
   'record:with the fix': "The rule's number after the fix was carried out.",
   'record:doing nothing': 'Where the rule would be if nobody had acted.',
   'record:Reading': 'Where the rule would have been a week later with this sale.',
-  // HANDOFF 5 Dec, Tools and checks (v3.1): no "reading" for a number
+  // no "reading" for a number
   'Your limit*': 'The number your team set. If the rule stays past it for 3 checks in a row, it is broken.',
   'Limit *': 'The number your team set. If the rule stays past it for 3 checks in a row, it is broken.',
   'mandate:Limit (no less than)': 'The lowest this number may go.',
@@ -265,12 +265,12 @@ export const HELP_WORDS: [RegExp, string][] = [
   [/\bclaim\b/g, 'finding'],
   // bug 7: one phrase for a reading on the right side of its limit, "within"
   [/\binside (its|the|your)\b/g, 'within $1'],
-  // PRODUCT-VOICE 1: "number", never "figure", to the reader
+  // "number", never "figure", to the reader
   [/\bfigures\b/g, 'numbers'],
   [/\bfigure\b/g, 'number']
 ];
 
-/** The help bubble's own words (HANDOFF 5 Dec, item 8): its link to the term list reads "In All terms:". */
+/** The help bubble's own words: its link to the term list reads "In All terms:". */
 export const HELP_UI = { about: 'What this means:', glossary: 'In All terms:' } as const;
 
 /** Glossary entries replaced, keyed by the term in help.ts. null removes the entry. */
@@ -292,7 +292,7 @@ export const GLOSSARY_REPLACED: Record<string, { term: string; def: string } | n
   'Stop everything': { term: 'Stop everything', def: 'One button that turns off checks, the agent and new fixes at once. A fix already in Squads stays there, and your signers can still approve or reject it.' }
 };
 
-/** Glossary entries the copy file does not have yet (HANDOFF 5 Dec: the personal analyst's words). */
+/** Glossary entries the copy file does not have yet. */
 export const GLOSSARY_ADDED: { term: string; def: string }[] = [
   { term: 'Note', def: 'What Mandate writes about one coin: its call, the case for and against, and the conditions that would prove it wrong.' },
   { term: 'Call', def: 'Where Mandate says a coin will end the next 7 days against SOL. It is more than 5 points ahead, more than 5 points behind, or within 5 points. Exactly 5 points counts as within.' },

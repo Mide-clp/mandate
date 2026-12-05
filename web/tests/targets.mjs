@@ -1,4 +1,4 @@
-// Phone tap targets (review 1, phone notes). Usage: PLAYWRIGHT_FROM=<dir with playwright> node tests/targets.mjs [base]: the coordinator's sweep, measuring the tap area a finger actually gets: from each target's
+// Phone tap targets (review 1, phone notes). Usage: PLAYWRIGHT_FROM=<dir with playwright> node tests/targets.mjs [base]: a sweep measuring the tap area a finger actually gets: from each target's
 // centre, how far elementFromPoint still lands on it (its ::after hit area counts; a neighbour on top does not).
 import { createRequire } from 'node:module';
 const require = createRequire((process.env.PLAYWRIGHT_FROM ?? '.') + '/');

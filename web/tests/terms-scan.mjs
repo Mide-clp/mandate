@@ -1,5 +1,5 @@
-// The designer's terms scan (docs/design/tools/terms-scan.mjs) run against the built app: every screen's text, closed
-// disclosures opened and each tab visited, plus the app's help copy, for words PRODUCT-VOICE.md's Mandate term list
+// The designer's terms scan run against the built app: every screen's text, closed
+// disclosures opened and each tab visited, plus the app's help copy, for words the house term list
 // says not to use. Usage: PLAYWRIGHT_FROM=<dir with playwright> MANDATE_URL=http://127.0.0.1:18803 node tests/terms-scan.mjs [--count]
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -21,7 +21,7 @@ const BAN = [
   'the chain', 'on-?chain', 'RPC', 'execut\\w*', 'declin\\w*', 'say no', 'memo', 'challenger', 'turns?', 'One token too big', 'without moving the price',
   'Fix proposed', 'Not filed', 'Not sent', 'Sign the fix', '\\d mo\\b', 'Coming soon', 'not built', 'n/a', 'today', 'tool answers?', 'priced treasury',
   'Largest position', 'Execute', 'Printed', '[—–]', 'to spare', 'pts', 'liquidity', 'Watch', 'Investigate',
-  // HANDOFF 5 Dec, Tools and checks (v3.1): the deck's and the rewritten voice file's words
+  // the deck's and the rewritten voice file's words
   'readings?', 'read from', 'priced', 'time lock', 'Signing setup', 'made before', 'measured', 'route', 'nothing here is live',
   'Something went wrong', 'in the glossary',
 ];

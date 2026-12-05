@@ -1,4 +1,4 @@
-// Package collect is the daily collection (PLAN-v3 1e): once a UTC day,
+// Package collect is the daily collection: once a UTC day,
 // for the tokens Mandate's notes cover and any listed mints, it
 // stores what CoinGecko only ever answers "now" and cannot be fetched
 // later: money in the token's pools and its largest pools, holders, the

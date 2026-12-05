@@ -1,11 +1,11 @@
-<!-- S17 Record (PLAN-v3 M1, HANDOFF 5 Dec: "Record data", "Recording since line", "Record (item 5)"). Public. Every note
+<!-- S17 Record. Public. Every note
      Mandate itself has written since its first, and nothing else. Counts first, as one sentence in each of three states
      (none a week old; counts only; a rate with its likely range from 30), with the Recording since line under it. Then
      three boxes (Notes written, Right after 7 days, How a call is checked, which says once that there are no 30-day
      results), the tabs Notes and Squads fixes (the team's track record), the filters All, Right, Wrong and With a broken
      condition with their counts, and every note, newest first. Selecting a note opens it in the panel, with a link to
      its coin page. Then which coins get a note, with the frozen rule's steps word for word from GET /api/watchset in a
-     closed disclosure (HANDOFF 5 Dec, S17; hidden before the first note). States in the
+     closed disclosure (hidden before the first note). States in the
      address: f=all|right|wrong|broken, sel=<note id>. The sentences at the top are the core's. -->
 <script lang="ts">
   import { page } from '$app/state';

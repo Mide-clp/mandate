@@ -1,4 +1,4 @@
-<!-- S22 Activity (PLAN-v3 1b place 4; HANDOFF 4 Dec "Activity" and 5 Dec "How it works and Activity (plain words)").
+<!-- S22 Activity.
      Public. What Mandate did, step by step, newest first, grouped by day: each step its time, a glyph, what was done
      in words, a quiet line (fingerprint, source) and a link to where it happened. What waits for a signed-in member
      (fixes waiting for signatures in Squads) comes first, tinted and tagged "Waiting for you", with the one action.

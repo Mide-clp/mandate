@@ -16,7 +16,7 @@ import (
 	"github.com/mide-clp/mandate/internal/store"
 )
 
-// "Check this every hour" (HANDOFF S16, /watch/{address}): from a Squads
+// "Check this every hour": from a Squads
 // check-up to a team Mandate checks every hour, in four steps. Mandate
 // reads Solana and never changes anything on it: the team adds the agent's
 // key in Squads themselves, and nobody is ever asked for a private key.
@@ -30,7 +30,7 @@ import (
 //	GET  /api/t/{team}/agent-key  whether the agent's key is a member of the
 //	     Squads and what it may do, read from Solana (polled each minute)
 
-// WatchFixed is the fixed sentence about who does what (PRODUCT-VOICE).
+// WatchFixed is the fixed sentence about who does what.
 const WatchFixed = "Mandate only ever proposes; a person approves in Squads."
 
 // Rule states as the page shows them.

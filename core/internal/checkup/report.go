@@ -10,7 +10,7 @@ import (
 	"github.com/mide-clp/mandate/internal/setup"
 )
 
-// Report is one check-up's answer (the designer's check-up, HANDOFF 4 Dec,
+// Report is one check-up's answer (the designer's check-up,
 // S15), stored as the check-up's report and served by GET
 // /api/checkups/{id} and, read-only, GET /api/shared/{token}. Every figure
 // names the facts it came from (FactIDs); GET /api/checkups/{id}/facts/{n}
@@ -293,7 +293,7 @@ type Fix struct {
 
 // ---- words ----
 
-// about rounds an estimate to three significant figures (PRODUCT-VOICE).
+// about rounds an estimate to three significant figures.
 func about(v float64) float64 {
 	if v == 0 {
 		return 0

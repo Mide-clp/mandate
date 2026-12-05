@@ -1,5 +1,5 @@
 // Help marks in the app (@platform/ui InfoTip fed from src/lib/help.ts), ported from the designer's 15 checks in
-// docs/design/tools/help-check.mjs (4 Dec, cross-check finding 5) and help-inventory.mjs. Behaviour: hover, keyboard
+// help-check.mjs (4 Dec, cross-check finding 5) and help-inventory.mjs. Behaviour: hover, keyboard
 // focus, Escape, phone tap and tap outside, screen-reader wiring, that a bubble never covers its own column, that a
 // status is never a control (the badge is plain words and not focusable, its help a separate "?" beside it, the
 // bubble clear of both), and a chart's label. One deliberate difference: the designer's "links to the glossary"

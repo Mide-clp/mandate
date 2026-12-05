@@ -19,7 +19,7 @@ import (
 	"github.com/mide-clp/mandate/internal/watchset"
 )
 
-// The Record (PLAN-v3 M1): every note Mandate itself has written and, once
+// The Record: every note Mandate itself has written and, once
 // a note is 7 days old, its call's result.
 //
 //	MANDATE_RECORD_CG_PER_DAY  CoinGecko calls "since then, against SOL" may make a day (72; 3 calls an hour at most)

@@ -1,4 +1,4 @@
-// Activity (S22, PLAN-v3 1b place 4): GET /api/activity (core/internal/activity), what Mandate did, newest first;
+// Activity: GET /api/activity (core/internal/activity), what Mandate did, newest first;
 // for a signed-in member, the fixes waiting for signatures in Squads first. How it works' live facts: GET /api/guide.
 import { api } from '$lib/api';
 import type { GlyphName } from '$lib/ui/glyphs';
@@ -31,7 +31,7 @@ export type ActivityOut = {
 
 export const getActivity = () => api<ActivityOut>('/api/activity');
 
-/** The filters in the page's words (HANDOFF S22). */
+/** The filters in the page's words. */
 export const ACTIVITY_FILTERS: [ActivityFilter, string][] = [
   ['all', 'All'],
   ['wait', 'Waiting for you'],

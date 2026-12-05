@@ -30,7 +30,7 @@ import (
 	"github.com/mide-clp/mandate/internal/watchset"
 )
 
-// The analyst's notes and their fingerprints (PLAN-v3 M3, M4, M6). They run
+// The analyst's notes and their fingerprints. They run
 // in the core of any install that has the keys (a CoinGecko key, a Gemini
 // key for the worker, a Solana RPC and, for fingerprints, the agent's key),
 // and on their own in the analyst service (MANDATE_ONLY=analyst), which
@@ -212,7 +212,7 @@ func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service, b *
 	// today's notes the AI provider turned away, tried again once it answers
 	// again (retry.go), and one log line per batch whose notes failed
 	retryLoop(ctx, pool, svc)
-	// the 7-day results (PLAN-v3 M1), through the notes' CoinGecko client
+	// the 7-day results, through the notes' CoinGecko client
 	if c, ok := b.Freezer.CG.(*cg.Client); ok && c != nil {
 		gradeLoop(ctx, pool, noteGrader(pool, c))
 	}

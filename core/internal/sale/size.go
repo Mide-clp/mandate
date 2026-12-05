@@ -1,4 +1,4 @@
-// Package sale is the prepared sale (PLAN-v3 M7, HANDOFF S21): when a
+// Package sale is the prepared sale: when a
 // condition breaks on a coin a wallet holds, Mandate sizes a sale of it for
 // USDC in code from the coin's largest pool, asks Jupiter for the swap for
 // that wallet, inspects the transaction, and hands it, unsigned, to the

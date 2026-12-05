@@ -1,5 +1,5 @@
 // Shapes of the core's replies that the shell and the front door read (docs/API.md). Screens of later slices add
-// their own; fields the design reads that the API does not have yet are listed in docs/design/API-GAPS.md.
+// their own; fields the design reads that the API does not have yet are listed in the design notes.
 
 export type Mode = {
   /** setup: keys are missing, and every page shows the setup screen. */

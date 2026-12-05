@@ -1,4 +1,4 @@
-// The prepared sale (PLAN-v3 M7, HANDOFF S21): POST /api/sales works out the sale in code and, for the wallet signed
+// The prepared sale: POST /api/sales works out the sale in code and, for the wallet signed
 // in, returns the transaction unsigned. The person's own wallet shows it, signs it and sends it; Mandate never can.
 // GET /api/sales/landed reads what the sent sale did on Solana.
 import { api, send } from '$lib/api';

@@ -1,4 +1,4 @@
-// The coin door (PLAN-v3 M4): GET /api/coins/{q} for a ticker or a mint (core/internal/coinpage).
+// The coin door: GET /api/coins/{q} for a ticker or a mint (core/internal/coinpage).
 import { api } from '$lib/api';
 
 export type CoinFact = { id: number; measure?: string; name: string; label: string; value: number | null; text?: string | null; unit: string; display: string; as_of: string; source: string; response_hash?: string; json_path?: string; formula?: string };
@@ -70,7 +70,7 @@ export type CoinPage = {
 
 export const getCoin = (q: string) => api<CoinPage>(`/api/coins/${encodeURIComponent(q)}`);
 
-/** The four condition states as the page prints them (HANDOFF 5 Dec, S18), each with its glyph. */
+/** The four condition states as the page prints them, each with its glyph. */
 export const STATE: Record<string, [string, 'check' | 'alert' | 'cross' | 'clock']> = {
   holds: ['Within limit', 'check'],
   close: ['Close to its limit', 'alert'],
@@ -81,7 +81,7 @@ export const STATE: Record<string, [string, 'check' | 'alert' | 'cross' | 'clock
 /** A Solana transaction in an explorer. */
 export const explorerTx = (sig: string) => `https://solscan.io/tx/${encodeURIComponent(sig)}`;
 
-// A broken condition (HANDOFF S20): GET /api/coins/{q}/conditions/{id}.
+// A broken condition: GET /api/coins/{q}/conditions/{id}.
 export type DayCheck = { at: string; day: string; value: number | null; text?: string | null; display: string; state: string; state_words: string; why?: string; fact_id: number | null };
 export type NumberRow = { text: string; part: string; number: string; where: string; from: string; fact_id: number | null; matches: boolean };
 export type ConditionPage = {

@@ -2,7 +2,7 @@
 // signers, the time lock, who can change the signers, spending limits) against
 // the Solana Operational Security Standard's Squads page
 // (https://publish.obsidian.md/sos/standard/wiki/squads, read 4 Dec 2026).
-// The shape follows the designer's check-up (HANDOFF, 4 Dec, S15 Signing
+// The shape follows the designer's check-up (S15 Signing
 // setup grade; prototype data.js checkup.signing).
 //
 // Only what Solana shows is graded. The standard's rules about people (one

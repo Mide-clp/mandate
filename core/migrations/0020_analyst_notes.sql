@@ -1,4 +1,4 @@
--- The personal analyst's notes (PLAN-v3 M3, M4 and M6), in the feature's own
+-- The personal analyst's notes, in the feature's own
 -- tables: nothing here is read by another feature, and these tables read
 -- no other feature's rows.
 --

@@ -1,4 +1,4 @@
-// Package holdings is the personal door's page (PLAN-v3 M3 and M5, design
+// Package holdings is the personal door's page (design
 // S19): paste a Solana wallet and see its largest holdings, worst first,
 // each judged one with Mandate's latest note on the coin, its conditions,
 // their state at the last daily check and when each last changed, plus
@@ -426,7 +426,7 @@ func Worst(cs []notes.ConditionOut) string {
 	return w
 }
 
-// Tally is a row's marks in words (HANDOFF 5 Dec): "2 of 4 within limit,
+// Tally is a row's marks in words: "2 of 4 within limit,
 // 1 broken, 1 not checked today". Close counts as within its limit.
 func Tally(cs []notes.ConditionOut) string {
 	n := map[string]int{}
@@ -533,7 +533,7 @@ func holdingsWord(n int) string {
 }
 
 // headline is the page's state and its two lines, leading with what
-// happened to this wallet (HANDOFF 5 Dec, Holdings item 2).
+// happened to this wallet.
 func headline(p Page, ready, none int, line string) (string, string, string) {
 	listed := ""
 	if len(p.Listed) > 0 {

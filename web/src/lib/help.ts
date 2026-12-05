@@ -1,4 +1,4 @@
-/* The copy file for help marks, ported as data from the designer's docs/design/prototype/help.js (keep the same keys so
+/* The copy file for help marks, ported as data from the designer's prototype help.js (keep the same keys so
    the designer's checks map). One plain sentence per label, what it means for you, and the glossary word where one
    exists. Keys are the label exactly as shown; a key with * matches live figures ("Now *" matches "Now 52.0%").
    A label with no key gets no mark. Page keys override common keys. Do not edit by hand: re-port from help.js.

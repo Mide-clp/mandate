@@ -1,6 +1,6 @@
 <!-- S12 Account: the wallet you signed in with and the teams it belongs to; Sessions in the panel (closed until
      opened); what Mandate keeps about you below, with Delete my data in two steps (DELETE /api/me). Preferences are
-     parked (HANDOFF 4 Dec): theme stays in the top bar and motion follows the system. Other sessions are not listed:
+     parked: theme stays in the top bar and motion follows the system. Other sessions are not listed:
      the API keeps them but does not list them yet (API-GAPS), so the panel shows this one. -->
 <script lang="ts">
   import { goto } from '$app/navigation';

@@ -1,4 +1,4 @@
-// The Record (PLAN-v3 M1): GET /api/record (core/internal/callrecord), every note Mandate itself has written and the
+// The Record: GET /api/record (core/internal/callrecord), every note Mandate itself has written and the
 // 7-day result of each call once the note is a week old; GET /api/watchset, how the 60 coins were chosen.
 import { api } from '$lib/api';
 import type { Share } from '@platform/ui/components/rate';
@@ -71,7 +71,7 @@ export type Watchset = {
 
 export const getWatchset = () => api<Watchset>('/api/watchset');
 
-/** The filters in the page's words (HANDOFF 5 Dec, Record item 5). */
+/** The filters in the page's words. */
 export const FILTERS: [RecordFilter, string][] = [
   ['all', 'All'],
   ['right', 'Right'],

@@ -110,7 +110,7 @@
   const claimP = $derived(claims.find((c) => c.id === selClaim) ?? null);
   const planP = $derived((r?.plans.find((p) => p.id === selPlan) ?? null) as PlanFull | null);
 
-  // The sales weighed by what they are, never by letter (HANDOFF, Product review 1): the sale down to the limit,
+  // The sales weighed by what they are, never by letter: the sale down to the limit,
   // the largest one the agent's limits allow, half of that, and doing nothing.
   function planName(p: Plan & { name?: string }): string {
     // The core's name where it agrees with the design; "Full sale" gives way to the designer's words for that sale.

@@ -1,4 +1,4 @@
--- Notes for signed-in wallets (PLAN-v3 M3 and M5; coordinator, 5 Dec):
+-- Notes for signed-in wallets:
 -- a wallet's owner, signed in with that wallet, who opens its Holdings
 -- gets a note on each of its largest 12 judged holdings, and their
 -- conditions are checked every day.

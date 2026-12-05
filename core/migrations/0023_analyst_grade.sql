@@ -1,4 +1,4 @@
--- The 7-day result of each of Mandate's own calls (PLAN-v3 M1), in the
+-- The 7-day result of each of Mandate's own calls, in the
 -- notes feature's own tables. internal/callrecord is the only writer.
 --
 -- Once a note is 7 days old, the token's and its benchmark's CoinGecko

@@ -1,4 +1,4 @@
-<!-- S00 Set up (HANDOFF "Changes since approval", frames F90 and F91; prototype setup.html): what a copy shows in place of
+<!-- S00 Set up: what a copy shows in place of
      every page while a key it needs is missing. No navigation. Each key with what it does, Added or Missing, and the one
      file to add; one action, Check again (core reads the keys folder every 2 seconds, so a key added while it runs is
      used at once). Once every needed key is in, the ready state says when the first notes are written and when the

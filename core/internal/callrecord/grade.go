@@ -1,4 +1,4 @@
-// Package callrecord is Mandate's Record (PLAN-v3 M1): every note Mandate
+// Package callrecord is Mandate's Record: every note Mandate
 // itself has written, from its first on 5 Dec 2026, and the 7-day result of
 // each call once the note is a week old. Nothing from any other system is
 // read or shown.

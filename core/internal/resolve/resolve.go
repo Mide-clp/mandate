@@ -1,5 +1,5 @@
 // Package resolve says what a pasted text is, for the front door's one
-// paste box (HANDOFF "Front door paste box"): GET /api/resolve?q= answers
+// paste box: GET /api/resolve?q= answers
 // {kind: squads | wallet | mint | coin | unknown, id, symbol?, name?}.
 //
 //   - A ticker (2 to 10 letters, an optional leading $) is looked up with

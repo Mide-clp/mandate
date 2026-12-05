@@ -1,4 +1,4 @@
-// Package notes is the personal analyst's note (PLAN-v3 M3 and M4): for one
+// Package notes is the personal analyst's note: for one
 // token, the case for, the case against (the doubter) and 3 to 5 conditions
 // that would prove it wrong, each a measure from the closed M2 list
 // (internal/tokenmeasures), a comparison and a limit, with today's reading
@@ -102,7 +102,7 @@ type Condition struct {
 	FactIDs   []int64  `json:"fact_ids"`
 }
 
-// The call (PLAN-v3 M8): one call per note, for 7 days, against SOL (SOL
+// The call: one call per note, for 7 days, against SOL (SOL
 // itself against BTC). The note says the token ends the 7 days more than
 // 5 percentage points ahead of its benchmark, more than 5 behind, or
 // within 5 points of it.

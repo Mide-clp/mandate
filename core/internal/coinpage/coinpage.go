@@ -1,4 +1,4 @@
-// Package coinpage is the coin door (PLAN-v3 M4): paste a ticker or a mint
+// Package coinpage is the coin door: paste a ticker or a mint
 // and get one coin's page, no wallet needed. GET /api/coins/{q} answers with
 // the coin's latest Mandate note (the call for 7 days against SOL, the case,
 // the case against, its conditions with their latest readings, when it was

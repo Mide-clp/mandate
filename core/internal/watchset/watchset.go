@@ -1,4 +1,4 @@
-// Package watchset is Mandate's watch set (PLAN-v3 M8): a fixed, public
+// Package watchset is Mandate's watch set: a fixed, public
 // list of 60 Solana coins, chosen by a written rule from CoinGecko's
 // answers on one day (5 Dec 2026) and frozen before any note is written,
 // so the record cannot be charged with picking winners. Three daily

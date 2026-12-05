@@ -1,8 +1,8 @@
 -- Rows imported read-only from the research system Mandate is built on
--- (crypto-research-harness), by the method in PLAN-v3 "Importing from the
--- harness": one CSV a table, loaded by internal/harness. Every row here was
+-- (crypto-research-harness), by Mandate's import method:
+-- one CSV a table, loaded by internal/harness. Every row here was
 -- made before 1 December 2026 by that system, never by Mandate, and is
--- always shown with that label (PLAN-v3 rule 7). Only the Record feature
+-- always shown with that label. Only the Record feature
 -- reads these tables (rule 1).
 --
 -- imports records each file loaded: its name, SHA-256, row count and when.

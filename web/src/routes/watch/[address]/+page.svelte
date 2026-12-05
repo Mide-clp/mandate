@@ -1,4 +1,4 @@
-<!-- S16 Check this every hour (/watch/{address}, HANDOFF S16 and the 5 Dec rows): from a Squads check-up to a team
+<!-- S16 Check this every hour: from a Squads check-up to a team
      Mandate checks every hour, in four steps. 1 Sign in: Mandate asks Solana for the Squads' members (notmember
      otherwise). 2 Choose rules: suggested from the check-up, each with where it stands today, limits editable inside
      what the core allows. 3 Add the agent's key: its address, Proposer only, the steps in Squads, then waiting, added

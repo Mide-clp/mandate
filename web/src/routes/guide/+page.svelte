@@ -1,5 +1,5 @@
-<!-- S14 How it works, the slim Guide (HANDOFF 5 Dec "S14 How it works (slim Guide)", "S14, flag" and "How it works,
-     Glossary"; docs/GUIDE.md; prototype guide.html and guide.js; frames F37, F38, F87 to F89). One drawing with four
+<!-- S14 How it works, the slim Guide (
+     prototype guide.html and guide.js; frames F37, F38, F87 to F89). One drawing with four
      tabs: The build (an empty sheet, then 10 parts one at a time), One Squads (8 stops, capsules on the paths, the
      note's second condition red from stop 5), How to use it (each label is its action and links to the real place)
      and The whole thing (assembled or taken apart, with the parts list). Then one line and one attribution line

@@ -1,4 +1,4 @@
-// S14 How it works, the slim Guide: the isometric drawing, ported from the prototype's guide.js (docs/design/
+// S14 How it works, the slim Guide: the isometric drawing, ported from the prototype's guide.js (the
 // prototype; the engine re-modelled from design/retired/guide-drawing). Plain code that returns one inline SVG as a
 // string: the model (boxes, cylinders, spheres and flat faces), three views, the paths with their travelling
 // capsules, labels placed clear of each other (numbers on a phone), and the state each tab draws. The words and

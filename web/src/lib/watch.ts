@@ -76,7 +76,7 @@ export function stateAt(r: WatchRule, limit: number): RuleState {
   return ok ? 'holds' : 'out';
 }
 
-/** The words and pill kind of each state (HANDOFF 5 Dec: Within limit, was Holds). */
+/** The words and pill kind of each state. */
 export const STATE_WORDS: Record<RuleState, [string, '' | 'warn' | 'ok' | 'ink']> = {
   holds: ['Within limit', 'ok'],
   out: ['Outside its limit', ''],

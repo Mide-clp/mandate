@@ -1,5 +1,5 @@
 // Package fingerprint sends a note's SHA-256 to Solana as one SPL Memo
-// signed by the agent's key (PLAN-v3 M6), and nothing else in the
+// signed by the agent's key, and nothing else in the
 // transaction. Before it is signed, the transaction passes two checks: the
 // platform's inspector (wallet.Inspect with MaxMemoBytes) and an outer
 // check here that refuses anything but one memo instruction carrying the

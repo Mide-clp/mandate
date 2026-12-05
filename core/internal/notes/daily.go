@@ -12,7 +12,7 @@ import (
 	"github.com/mide-clp/mandate/internal/reading"
 )
 
-// The daily check (PLAN-v3 M5): once each UTC day every ready note's
+// The daily check: once each UTC day every ready note's
 // conditions are read again and judged with State, the same rule as at
 // writing. A measure the daily collection already read today (the
 // now-only ones: holders, top-10 share, creator share, the two

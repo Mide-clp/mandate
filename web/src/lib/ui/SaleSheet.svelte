@@ -1,4 +1,4 @@
-<!-- S21 The prepared sale (PLAN-v3 M7 and 1g item 6, HANDOFF 4 and 5 Dec): a sheet over the broken condition, a bottom
+<!-- S21 The prepared sale: a sheet over the broken condition, a bottom
      sheet on the phone, focus on Not now. Mandate works the sale out in code (POST /api/sales); for the wallet signed in
      it hands over the transaction unsigned, the person's own wallet shows it, signs it and sends it, and this sheet then
      shows the signature with its link on Solana. Every number opens where it came from. A visitor sees the same numbers

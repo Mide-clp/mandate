@@ -55,7 +55,7 @@ func small(v float64) string {
 	return trim(strconv.FormatFloat(v, 'f', d, 64))
 }
 
-// Money is a dollar figure in the precision its size allows (PRODUCT-VOICE):
+// Money is a dollar figure in the precision its size allows:
 // $1.2 million, $148,900, $165, $21.92, $0.4803 (a price far below a dollar
 // keeps four significant figures), $0.
 func Money(v float64) string {
@@ -89,7 +89,7 @@ func Exact(v float64) string {
 	return Money(v)
 }
 
-// Percent is a percent in the precision its size allows (PRODUCT-VOICE): one
+// Percent is a percent in the precision its size allows: one
 // decimal from 1% ("52.0%", "7.1%"), two below ("0.49%"), words under 0.01%.
 func Percent(p float64) string {
 	a := math.Abs(p)

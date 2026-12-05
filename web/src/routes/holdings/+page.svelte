@@ -1,4 +1,4 @@
-<!-- Holdings with no wallet chosen (PLAN-v3 1b place 2): a small page that asks for a wallet address. Signed in, it
+<!-- Holdings with no wallet chosen: a small page that asks for a wallet address. Signed in, it
      offers the visitor's own wallet first. A Squads pasted here opens its check-up, which belongs to Holdings too. -->
 <script lang="ts">
   import { onMount } from 'svelte';

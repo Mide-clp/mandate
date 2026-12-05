@@ -1,5 +1,5 @@
 /* Mandate's design tokens: the one source for colour, type, measure and motion in the app.
-   Values are the approved prototype's (docs/design/prototype/m.css, :root and [data-theme='night']), copied exactly.
+   Values are the approved prototype's (prototype m.css, :root and [data-theme='night']), copied exactly.
    Day is the default; night is [data-theme='night'] on <html>. Change a value here and nowhere else;
    platform-bridge.css maps @platform/ui's token names onto these. */
 

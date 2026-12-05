@@ -1,4 +1,4 @@
-<!-- S19 Holdings (PLAN-v3 M3 and M5, HANDOFF 5 Dec "Holdings (item 2, in plain words)"): a pasted wallet's largest
+<!-- S19 Holdings: a pasted wallet's largest
      holdings, worst first. The headline leads with what happened to this wallet. "Since your last visit" lists what
      changed since this browser last opened the page (the last visit is kept here, never on the server). Each noted
      holding shows its call and its conditions as marks, a glyph in each so the row reads without colour (Within limit,

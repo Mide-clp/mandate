@@ -1,6 +1,6 @@
 import type { GlyphName } from '$lib/ui/glyphs';
 
-// The five places of the public shell (PLAN-v3 1b; HANDOFF 4 Dec "Navigation" and 5 Dec "Navigation and shell"):
+// The five places of the public shell:
 // the same words everywhere. Links in the top bar on desk, the current one underlined in green; a five-item tab bar
 // on the phone (prototype m.js PNAV and PCUR).
 export type Place = { id: 'home' | 'holdings' | 'record' | 'activity' | 'guide'; label: string; href: string; icon: GlyphName };
