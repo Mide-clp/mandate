@@ -63,79 +63,13 @@ Each part of Mandate has its own ceiling of CoinGecko calls a day, set in `.env`
 - **The sale.** Mandate prepares the swap through Jupiter and checks it; your wallet signs it and sends it. Mandate never sends it.
 - **Proposals in Squads.** With `MANDATE_PROPOSE=on`, the team's agent key proposes a fix in your Squads. Add that key as a member with Propose only: it can never approve or carry out a transaction. Your signers decide.
 
-## What is carried and what is new
+## Other sources
 
-Mandate is built on `crypto-research-harness`, a private research system by the same builder, through the shared `longtail-platform` tree. The hackathon allows an existing project to enter with a new, clearly separate feature built from 1 December 2026.
+- **Telegram and Discord.** Once a day from 18:00 UTC the core reads each watched coin's public Telegram channel and Discord server (subscribers or members, recent posts), found from CoinGecko's coin links, so the counts have a trend. `MANDATE_CORE_SOCIAL=off` turns this off.
+- **News.** With `MANDATE_THESIS=on` the notes are written by the thesis engine, which also reads Google News and crypto RSS feeds, fetched live, alongside DefiLlama, GitHub and the alternative.me fear and greed index. It is off by default.
 
-**No data from the harness is in this repository or in the running app.** Every note, condition, grade and fingerprint you see was produced by Mandate itself from 5 December 2026, from CoinGecko and Solana data. The Record page states its start date and its counts. It holds 7-day grades only; no call is 30 days old yet.
-
-The tables below say which parts existed before 1 December 2026 and were moved and adapted, and which are new work for The Long Tail hackathon (AI Agents track).
-
-### Carried from crypto-research-harness, adapted
-
-| In Mandate | Came from the harness's |
-| --- | --- |
-| The agent looking into a problem: two checkers, a challenger, a written note | Deep dive: researchers, a contrarian, a synthesis |
-| Every number opens where it came from | Evidence |
-| Watching the agent work, step by step | AI session |
-| Rules checked in code | Theses with conditions checked in code |
-| Fixes wait for people | The lead agent's record of decisions |
-| Stop everything and the controls | Controls and the kill switch |
-| The agent's daily spending limit | Money and spending steps |
-| Track record after 7 and 30 days | Retro |
-| How sure the agent is | Scoring |
-| Messages to members | Alerts |
-| Surviving a restart mid-problem | The workflow engine's table shapes |
-| Closer looks at the whole treasury | Meme Desk's head trader |
-| Practice runs on past problems | Meme Desk's eval sets |
-| Token safety (who can mint or freeze) | Token safety |
-| How it works, with its drawing | The Guide (its opening drawing is new) |
-| The app frame, sign-in and help marks | The platform shell, in Mandate's own design |
-
-The thesis engine is being carried file by file (code only; no stored rows, caches or articles). Each file names its source in its first line. Carried so far:
-
-| Mandate file | Harness file | What changed |
-| --- | --- | --- |
-| `worker/mandate_worker/facts/pack.py` | `worker/worker/facts/pack.py` | Crypto path only; CoinGecko profile, watchlist and vote counts, developer and onchain pool and holder facts replace CoinMarketCap; social facts read Mandate's stored Telegram and Discord readings from the core; past theses read from the core |
-| `worker/mandate_worker/facts/registry.py` | `worker/worker/facts/registry.py` | Crypto metrics only (33 usable); CoinGecko replaces CoinMarketCap; new holder and pool metrics; social metrics from Mandate's own daily readings, usable after 5 days |
-| `worker/mandate_worker/facts/sources.py` | `worker/worker/facts/sources.py` | CoinGecko read through the core, on the notes' daily CoinGecko ceiling, every answer stored; DefiLlama, fear and greed, GitHub kept |
-| `worker/mandate_worker/facts/corpus.py`, `rss.py` | same names | Google News and crypto RSS feeds only, fetched live |
-| `worker/mandate_worker/facts/hash.py`, `identity.py`, `labels.py`, `series.py`, `cache.py`, `resolver_known.py`, `llm.py` | same names | Crypto fields only; cache under Mandate's work folder |
-| `worker/mandate_worker/facts/book.py` | `worker/worker/facts/book.py` | No portfolio: the coins being researched, by mint |
-| `worker/mandate_worker/thesis/__init__.py` | `worker/worker/thesis/__init__.py` | Jobs claimed from the core and closed over its internal routes |
-| `worker/mandate_worker/thesis/llm.py` | `worker/worker/thesis/llm.py` | Mandate's model list and caller (the analyst's models, the doubter's for the condition judge); a cost row per call on the notes' daily AI limit |
-| `worker/mandate_worker/thesis/figures.py` | `worker/worker/thesis/figures.py` | Theme bounds replaced by the coin figures that live between 0 and 100 |
-| `worker/mandate_worker/thesis/engine.py` | `worker/worker/thesis/engine.py` | Research, compile, the freeze and the cooldown for coins only; no position, stance, conviction or price target: the compile returns Mandate's 7-day call and the case for and against, every figure a fact token the freeze checks; stored through the core, which writes the coin's note; the 30-day cooldown shortens to 24 hours once the coin's facts move; themes, the history card and the deep dive not carried |
-| `worker/mandate_worker/thesis/monitor.py` | `worker/worker/thesis/monitor.py` | One pass a coin a day over the core's active theses, results posted to the core in one call; the trip streak kept on the condition's row (migration 0033); locked trade conditions not carried |
-| `worker/mandate_worker/thesis/grounding.py` | `worker/worker/thesis/grounding.py` | Behind MANDATE_THESIS_GROUNDING, off; the grounded call itself not carried yet, so evidence comes from the fetched news |
-| `core/internal/thesis/`, `core/migrations/0031_thesis.sql`, `0033_thesis_trips.sql` | `worker/worker/thesis/store.py` | Storage moved to the core: the job queue, packs, theses, conditions, checks and reviews |
-| `core/internal/social/`, `core/migrations/0032_social.sql` | `worker/worker/data/social.py` (Telegram and Discord) | In Go, in the core: one reading a day of every watch-set coin's public Telegram channel and Discord server, stored so the counts have a trend; channels found from CoinGecko's coin links, kept a week; Reddit, X and YouTube not carried (no access) |
-
-Also carried as plumbing: the Solana transaction codec and inspector, the HTTP client that keeps every answer, the agent loop, supervised loops and the design token build.
-
-### New for the hackathon
-
-| What | |
-| --- | --- |
-| Notes with conditions | A call against SOL and 3 to 5 conditions per coin, drawn only from what CoinGecko can measure |
-| Fingerprints on Solana | Each note's SHA-256 as a memo, linked from the Record |
-| The daily check | Each note's conditions checked again every day |
-| The Record and its grades | Every note, graded against SOL after 7 days from CoinGecko's hourly prices |
-| Paste a wallet or a coin | Holdings with each coin's note, or one coin's page, with no sign-in |
-| The prepared sale | Sized in code from the pool, built through Jupiter, inspected, signed in your wallet |
-| The check-up | Who must sign, money, runway and two bad market days, for any Squads |
-| Every CoinGecko answer kept | Each number points at the answer it came from |
-| A Squads treasury on Solana | Balances, members and what the agent's key may do, from Solana |
-| Two prices per token | From CoinGecko's pools and its market price, with disagreement shown |
-| Treasury measures | Runway, the biggest token's share, days to sell |
-| The hourly check | Every rule tested against the treasury, broken after 3 checks in a row |
-| Sizing in code | How much to sell, worked out from pool depth, never by the AI |
-| Number check | Every number in a note matched to a kept answer |
-| Safety checks | Four checks on a fix before the agent proposes it |
-| Proposing in Squads | A swap through Jupiter inside a Squads proposal, or a transfer when Jupiter finds no pools that fit |
-| Suggested rules | Rules drafted from what the treasury holds |
-| Setup screen | With a key missing, every page names the keys Mandate needs and where they go |
-| Checks on sharp moves | A token moving 8% or more triggers a check straight away |
-| Runs from a clean clone | `docker compose up` and nothing else |
+## Data and licence
 
 Data by [CoinGecko API](https://www.coingecko.com/en/api). Balances, members and signatures from Solana.
+
+Mandate is licensed under the Apache License 2.0; see `LICENSE`.
