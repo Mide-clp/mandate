@@ -20,6 +20,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/auth"
 	"github.com/mide-clp/longtail-platform/go/fairuse"
 
+	"github.com/mide-clp/mandate/internal/activity"
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/check"
 	"github.com/mide-clp/mandate/internal/checkup"
@@ -116,6 +117,12 @@ type Server struct {
 	// Resolve serves GET /api/resolve?q= (internal/resolve), public with
 	// its own fair use; nil serves none.
 	Resolve http.Handler
+	// Activity builds the public GET /api/activity (internal/activity);
+	// nil serves none, and a team's event log stays at
+	// /api/t/{team}/activity.
+	Activity *activity.Feed
+	// Guide is the live facts How it works prints, GET /api/guide.
+	Guide GuideFacts
 
 	running         sync.Map // team id → struct{}: a check is running
 	internalHandler http.Handler
@@ -395,6 +402,10 @@ func (s *Server) Handler() http.Handler {
 	if s.Wallets != nil {
 		top.Handle("/api/wallets/", s.Wallets)
 	}
+	if s.Activity != nil {
+		top.HandleFunc("/api/activity", s.getPublicActivity)
+	}
+	top.HandleFunc("/api/guide", s.getGuide)
 	if s.PublicRecord != nil {
 		top.Handle("/api/record", s.PublicRecord)
 		top.Handle("/api/record/responses/", s.PublicRecord)
