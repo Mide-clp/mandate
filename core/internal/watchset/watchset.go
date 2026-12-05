@@ -95,6 +95,7 @@ var wrappedName = regexp.MustCompile(`(?i)\b(wrapped|bridged|staked)\b|\((wormho
 var DropRule = []string{
 	"Start from CoinGecko's Solana Ecosystem category, largest market value first, on 5 Dec 2026.",
 	"Leave out stablecoins: CoinGecko's Stablecoins and Yield-Bearing Stablecoin categories, a symbol with USD in it, or a price from $0.98 to $1.02 with a 24-hour high and low within 1% of each other.",
+	// copy-lint-ignore: the watch-set rule, frozen word for word on 5 Dec and published
 	"Leave out wrapped, bridged and staked coins: CoinGecko's Wrapped-Tokens, Bridged-Tokens, Tokenized BTC and Liquid Staking Tokens categories, a symbol ending in BTC, or a name that says wrapped, bridged or staked (or Wormhole, Portal, Allbridge or Sollet in brackets).",
 	"Leave out tokenized stocks, funds, bonds and metals: CoinGecko's Tokenized Assets and Tokenized Stocks categories.",
 	"Keep only coins that started on Solana: CoinGecko's coin list gives a Solana token address and lists Solana first among the coin's chains. SOL itself is native to Solana and is kept, with wrapped SOL's address standing for it in Solana's pools; its call is made against BTC.",

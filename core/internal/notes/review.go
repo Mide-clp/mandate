@@ -105,6 +105,7 @@ func Review(d Draft, measures []Measure, facts map[int64]Fact) (problems []strin
 		problems = append(problems, fmt.Sprintf("The call on this coin is against %s only, not %q.", bench, d.Call.Benchmark))
 	}
 	if !slices.Contains(Saids, d.Call.Said) {
+		// copy-lint-ignore: sent back to the note writer, never shown to a reader
 		problems = append(problems, fmt.Sprintf("The call says %q; it is one of %s (more than %g points ahead of %s, more than %g behind, or within %g points of it over %d days).",
 			d.Call.Said, strings.Join(Saids, ", "), BandPoints, bench, BandPoints, BandPoints, HorizonDays))
 	}
