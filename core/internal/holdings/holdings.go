@@ -358,7 +358,7 @@ func (s *Service) notesLine(ctx context.Context, p Page, address string, none in
 	today := now.Truncate(24 * time.Hour)
 	switch lp.Kind {
 	case notes.PassRefused:
-		return "Mandate's AI provider is turning notes away just now, so no new note starts. These holdings can get notes once it answers again.", nil
+		return "Mandate is not starting new notes just now, so these holdings have no note yet.", nil
 	case notes.PassDay:
 		if !lp.At.Before(today) {
 			return "Mandate has started as many notes as it allows itself today. These holdings can get theirs after 00:00 UTC.", nil

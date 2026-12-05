@@ -43,6 +43,7 @@ export type RecordOut = {
   /** before the first note, once its time has passed: notes being written, and whether the first ones failed */
   first_writing?: number;
   first_failed?: boolean;
+  first_line?: string;
   written_by_day: { day: string; notes: number }[];
   thirty_days: string;
   filter: RecordFilter;

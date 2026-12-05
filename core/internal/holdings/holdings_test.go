@@ -340,7 +340,7 @@ func TestOwnerNotes(t *testing.T) {
 		t.Fatalf("day: %q", got)
 	}
 	pass(notes.PassRefused, now.Add(-5*time.Minute))
-	if got := sub(); !strings.HasPrefix(got, "Mandate's AI provider is turning notes away just now") {
+	if got := sub(); !strings.HasPrefix(got, "Mandate is not starting new notes just now") {
 		t.Fatalf("refused: %q", got)
 	}
 	pass(notes.PassOK, now.Add(-2*time.Hour)) // the analyst stopped: no promise

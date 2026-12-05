@@ -228,6 +228,9 @@ func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service, b *
 			}
 		}
 	})
+	// today's notes the AI provider turned away, tried again once it answers
+	// again (retry.go), and one log line per batch whose notes failed
+	retryLoop(ctx, pool, svc)
 	// the 7-day results (PLAN-v3 M1), through the notes' CoinGecko client
 	if c, ok := b.Freezer.CG.(*cg.Client); ok && c != nil {
 		gradeLoop(ctx, pool, noteGrader(pool, c))

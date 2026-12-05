@@ -460,18 +460,21 @@ func (f *Feed) watchsetSteps(ctx context.Context) ([]Step, error) {
 	}
 	rows, err := f.Pool.Query(ctx, `select b.day, b.ranks, b.started_at, b.finished_at, b.started, b.skipped, b.failed, b.wallet_notes,
 		(select count(*) from mandate.analyst_note n where not n.snapshot and n.status = 'ready' and n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now())),
-		(select count(*) from mandate.analyst_note n where not n.snapshot and n.status = 'failed' and n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now()))
+		(select count(*) from mandate.analyst_note n where not n.snapshot and n.status = 'failed' and n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now())
+			and not exists (select 1 from mandate.analyst_note r where r.id = n.retry_note_id and r.status = 'ready')),
+		(select count(*) from mandate.analyst_note n join mandate.analyst_note r on r.id = n.retry_note_id and r.status = 'ready'
+			where not n.snapshot and n.status = 'failed' and n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now()))
 		from mandate.watchset_batch b order by b.day`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var day, started, skipped, failed, wallet, written, notWritten int
+		var day, started, skipped, failed, wallet, written, notWritten, later int
 		var ranks string
 		var at time.Time
 		var done *time.Time
-		if err := rows.Scan(&day, &ranks, &at, &done, &started, &skipped, &failed, &wallet, &written, &notWritten); err != nil {
+		if err := rows.Scan(&day, &ranks, &at, &done, &started, &skipped, &failed, &wallet, &written, &notWritten, &later); err != nil {
 			return nil, err
 		}
 		rest := fmt.Sprintf(": started %s on the coins ranked %s.", plural(started, "note", "notes"), strings.TrimPrefix(ranks, "ranks "))
@@ -488,8 +491,17 @@ func (f *Feed) watchsetSteps(ctx context.Context) ([]Step, error) {
 			rest += fmt.Sprintf(" %s on the sample wallet's holdings.", plural(wallet, "note", "notes"))
 		}
 		// what became of the notes started (they are written after the batch hands them on)
-		if notWritten > 0 {
-			rest += fmt.Sprintf(" %d %s written; %d could not be written.", written, plural2(written, "was", "were"), notWritten)
+		// (a note tried again later, on its own, and written then counts as written later)
+		if notWritten > 0 || later > 0 {
+			all := written + later
+			rest += fmt.Sprintf(" %d %s written", all, plural2(all, "was", "were"))
+			if later > 0 {
+				rest += fmt.Sprintf(", %d of them later", later)
+			}
+			if notWritten > 0 {
+				rest += fmt.Sprintf("; %d could not be written", notWritten)
+			}
+			rest += "."
 		}
 		out = append(out, Step{ID: fmt.Sprintf("batch-%d", day), At: at.UTC(), Kind: KindNotes, Glyph: "layers",
 			Lead: fmt.Sprintf("Watch set, day %d of %d", day, watchset.Batches), Rest: rest, Link: &Link{Label: "See the Record", Href: "/record"}})

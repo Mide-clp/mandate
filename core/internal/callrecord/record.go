@@ -120,25 +120,30 @@ type Row struct {
 
 // Out is GET /api/record.
 type Out struct {
-	Sentence       string         `json:"sentence"`
-	Sub            string         `json:"sub"`
-	RecordingSince *time.Time     `json:"recording_since"` // the first note's written_at; null before the first note
-	Counts         Counts         `json:"counts"`
-	Rate           rate.Share     `json:"rate"` // a rate only from 30 calls with a 7-day result
-	RateState      string         `json:"rate_state"`
-	NextCheckOn    string         `json:"next_check_on,omitempty"`
-	FirstNotesAt   *time.Time     `json:"first_notes_at,omitempty"` // before the first note: when the first batch is written
+	Sentence       string     `json:"sentence"`
+	Sub            string     `json:"sub"`
+	RecordingSince *time.Time `json:"recording_since"` // the first note's written_at; null before the first note
+	Counts         Counts     `json:"counts"`
+	Rate           rate.Share `json:"rate"` // a rate only from 30 calls with a 7-day result
+	RateState      string     `json:"rate_state"`
+	NextCheckOn    string     `json:"next_check_on,omitempty"`
+	FirstNotesAt   *time.Time `json:"first_notes_at,omitempty"` // before the first note: when the first batch is written
 	// Before the first note, once its time has passed: how many notes are
 	// being written, and whether the first ones failed (none being written).
 	FirstWriting int  `json:"first_writing,omitempty"`
 	FirstFailed  bool `json:"first_failed,omitempty"`
-	ByDay          []DayCount     `json:"written_by_day"`
-	ThirtyDays     string         `json:"thirty_days"`
-	Filter         string         `json:"filter"`
-	Filters        map[string]int `json:"filters"`
-	Notes          []Row          `json:"notes"`
-	FactsBase      string         `json:"facts_base"`
-	DataBy         string         `json:"data_by"`
+	// FirstLine, when the first notes failed and none is being written: when
+	// they are expected ("on their way" while today's turned-away notes wait
+	// for their one retry; else the next batch's time), or empty when no
+	// time can honestly be given.
+	FirstLine  string         `json:"first_line,omitempty"`
+	ByDay      []DayCount     `json:"written_by_day"`
+	ThirtyDays string         `json:"thirty_days"`
+	Filter     string         `json:"filter"`
+	Filters    map[string]int `json:"filters"`
+	Notes      []Row          `json:"notes"`
+	FactsBase  string         `json:"facts_base"`
+	DataBy     string         `json:"data_by"`
 }
 
 // Record builds the Record.
@@ -148,7 +153,10 @@ type Record struct {
 	Tracker *Tracker
 	// FirstBatch is when the first notes are written (the empty state).
 	FirstBatch func() time.Time
-	Now        func() time.Time
+	// Batches are the start times of every batch day (the next one is when
+	// notes are expected after the first ones failed); nil: none.
+	Batches func() []time.Time
+	Now     func() time.Time
 }
 
 func (r *Record) now() time.Time {
@@ -233,6 +241,13 @@ func (r *Record) Build(ctx context.Context, f string) (Out, error) {
 			from mandate.analyst_note where not snapshot`).Scan(&out.FirstWriting, &out.FirstFailed); err != nil {
 			return out, err
 		}
+		if out.FirstFailed && out.FirstWriting == 0 && (out.FirstNotesAt == nil || !out.FirstNotesAt.After(now)) {
+			pending, err := notes.DB{Pool: r.Pool}.RetryPending(ctx, now)
+			if err != nil {
+				return out, err
+			}
+			out.FirstLine = r.firstLine(pending, now)
+		}
 	}
 	if !next.IsZero() {
 		out.NextCheckOn = next.Format("2006-01-02")
@@ -270,6 +285,23 @@ func match(x *Row, f string) bool {
 	return true
 }
 
+// firstLine says when the first notes are expected after the first ones
+// failed: on their way while today's turned-away notes wait for their one
+// retry (internal/notes retry.go), else at the next batch, else nothing.
+func (r *Record) firstLine(retryPending bool, now time.Time) string {
+	if retryPending {
+		return "The first notes are on their way."
+	}
+	if r.Batches != nil {
+		for _, b := range r.Batches() {
+			if b.After(now) {
+				return fmt.Sprintf("The first notes are expected at %s UTC on %s.", b.UTC().Format("15:04"), b.UTC().Format("2 Jan 2006"))
+			}
+		}
+	}
+	return ""
+}
+
 // sentences are the head of the page, in its three states.
 func sentences(o Out, now time.Time) (string, string) {
 	c := o.Counts
@@ -287,8 +319,8 @@ func sentences(o Out, now time.Time) (string, string) {
 				sub = fmt.Sprintf("The first notes are written at %s UTC on %s. %s", o.FirstNotesAt.Format("15:04"), o.FirstNotesAt.Format("2 Jan 2006"), sub)
 			} else if o.FirstWriting > 0 || !o.FirstFailed {
 				sub = "The first notes are being written now. " + sub
-			} else {
-				sub = "The first notes could not be written: Mandate's AI provider turned them away. They are written once it answers again. " + sub
+			} else if o.FirstLine != "" {
+				sub = o.FirstLine + " " + sub
 			}
 		}
 		return "Mandate has not written a note yet.", sub

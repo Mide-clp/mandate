@@ -347,3 +347,40 @@ func TestRecordEmptyAndRate(t *testing.T) {
 		t.Fatalf("rate: %q %q %+v", out.Sentence, out.Sub, out.Rate)
 	}
 }
+
+// Before the first note, once the first notes failed: "on their way" while
+// today's turned-away notes wait for their one retry, then the next batch's
+// time, then no promise at all.
+func TestRecordFirstNotesFailed(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	first := time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
+	now := first.Add(3 * time.Hour)
+	rec := &Record{Pool: pool, Now: func() time.Time { return now }, FirstBatch: func() time.Time { return first },
+		Batches: func() []time.Time { return []time.Time{first, first.AddDate(0, 0, 1)} }}
+	var id int64
+	if err := pool.QueryRow(ctx, `insert into mandate.analyst_note (mint, symbol, status, error, created_at, claimed_at)
+		values ('Tok1111111111111111111111111111111111111111', 'X', 'failed', 'google 403: billing account has an outstanding balance', $1, $1) returning id`,
+		first.Add(time.Minute)).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	out, err := rec.Build(ctx, "")
+	if err != nil || out.FirstLine != "The first notes are on their way." || !strings.HasPrefix(out.Sub, "The first notes are on their way. ") {
+		t.Fatalf("waiting for its retry: %q %q %v", out.FirstLine, out.Sub, err)
+	}
+	if strings.Contains(out.Sub, "provider") || strings.Contains(out.Sub, "again") {
+		t.Fatalf("no internals: %q", out.Sub)
+	}
+	if _, err := pool.Exec(ctx, `update mandate.analyst_note set retried_at = $2 where id = $1`, id, now); err != nil {
+		t.Fatal(err)
+	}
+	out, _ = rec.Build(ctx, "")
+	if out.FirstLine != "The first notes are expected at 09:00 UTC on 6 Dec 2026." {
+		t.Fatalf("next batch: %q", out.FirstLine)
+	}
+	now = first.AddDate(0, 0, 2) // the day ended and no batch is ahead
+	out, _ = rec.Build(ctx, "")
+	if out.FirstLine != "" || out.Sub != "Each call is checked when it is 7 days old." {
+		t.Fatalf("no promise: %q %q", out.FirstLine, out.Sub)
+	}
+}

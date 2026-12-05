@@ -43,7 +43,14 @@ func useRecord(srv *api.Server, st *store.Store, pool *pgxpool.Pool, dir string)
 		return nil
 	}
 	b := &watchset.Runner{Start: batchStart(), Hour: batchHour()}
-	rec := &callrecord.Record{Pool: pool, Tracker: &callrecord.Tracker{CG: cgc}, FirstBatch: func() time.Time { return b.StartsAt(1) }}
+	rec := &callrecord.Record{Pool: pool, Tracker: &callrecord.Tracker{CG: cgc}, FirstBatch: func() time.Time { return b.StartsAt(1) },
+		Batches: func() []time.Time {
+			var out []time.Time
+			for d := 1; d <= watchset.Batches; d++ {
+				out = append(out, b.StartsAt(d))
+			}
+			return out
+		}}
 	srv.PublicRecord = rec.Handler()
 }
 
