@@ -38,7 +38,7 @@ import (
 //
 //	MANDATE_NOTES_DAILY_USD      the notes' daily AI limit in dollars (5.00, at most 10)
 //	MANDATE_NOTES_PER_DAY        notes started a day at most (40)
-//	MANDATE_NOTES_CG_PER_DAY     CoinGecko calls the notes may make a day (330)
+//	MANDATE_NOTES_CG_PER_DAY     CoinGecko calls the notes may make a day (278)
 //	MANDATE_DEMO_WALLET_FILE     the wallet whose holdings get notes in batch 1 (several: separated by spaces)
 //	MANDATE_BATCH_HOUR           the UTC hour each day's batch of the watch set starts (9)
 //	MANDATE_BATCH_START          the first batch day, which is also the day the watch set is frozen (2026-12-05)
@@ -116,7 +116,7 @@ func batchRunner(pool *pgxpool.Pool, svc *notes.Service, cgc *cg.Client) *watchs
 }
 
 // notesLoops starts the watch set's batches and the fingerprint loop.
-func notesCGPerDay() int { return envInt("NOTES_CG_PER_DAY", 330) }
+func notesCGPerDay() int { return envInt("NOTES_CG_PER_DAY", 278) }
 
 // notesCallsLeft is how many of the notes' CoinGecko calls remain today.
 func notesCallsLeft(pool *pgxpool.Pool) func(context.Context) int {

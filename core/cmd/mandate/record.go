@@ -22,7 +22,7 @@ import (
 // The Record (PLAN-v3 M1): every note Mandate itself has written and, once
 // a note is 7 days old, its call's result.
 //
-//	MANDATE_RECORD_CG_PER_DAY  CoinGecko calls "since then, against SOL" may make a day (80; 3 calls an hour at most)
+//	MANDATE_RECORD_CG_PER_DAY  CoinGecko calls "since then, against SOL" may make a day (72; 3 calls an hour at most)
 //
 // The grading pass runs beside the notes' daily check (notesLoops) through
 // the notes' own CoinGecko allowance: one call per note, plus one per hour
@@ -31,7 +31,7 @@ import (
 // useRecord serves GET /api/record, public and read-only.
 func useRecord(srv *api.Server, st *store.Store, pool *pgxpool.Pool, dir string) {
 	counter := fairuse.PGCounter{Pool: pool}
-	perDay := envInt("RECORD_CG_PER_DAY", 80)
+	perDay := envInt("RECORD_CG_PER_DAY", 72)
 	cgc := cg.New(func() string { return keys.Value(keys.CoinGecko) }, dir, st)
 	cgc.Allow = func(ctx context.Context) error {
 		day := time.Now().UTC().Truncate(24 * time.Hour)

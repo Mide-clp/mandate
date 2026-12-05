@@ -24,10 +24,10 @@ import (
 // wallet not read in the last 24 hours is read through its own CoinGecko
 // allowance, from the environment:
 //
-//	MANDATE_WALLET_CG_PER_DAY  CoinGecko calls all wallet reads may make a day (60, 15 to 60 wallets)
+//	MANDATE_WALLET_CG_PER_DAY  CoinGecko calls all wallet reads may make a day (50, 12 to 50 wallets)
 func useWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool, dir string) {
 	counter := fairuse.PGCounter{Pool: pool}
-	perDay := envInt("WALLET_CG_PER_DAY", 60)
+	perDay := envInt("WALLET_CG_PER_DAY", 50)
 	cgc := cg.New(func() string { return keys.Value(keys.CoinGecko) }, dir, st)
 	cgc.Allow = func(ctx context.Context) error {
 		day := time.Now().UTC().Truncate(24 * time.Hour)

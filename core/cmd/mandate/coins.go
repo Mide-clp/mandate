@@ -22,13 +22,13 @@ import (
 // public and read-only. It never starts a note. A coin with no note reads
 // its measures through its own CoinGecko allowance, from the environment:
 //
-//	MANDATE_COIN_CG_PER_DAY  CoinGecko calls all coin pages may make a day (60, about 8 coins)
+//	MANDATE_COIN_CG_PER_DAY  CoinGecko calls all coin pages may make a day (50, about 7 coins)
 //
 // Call after useResolve: a ticker Mandate has no note on is found through
 // the paste box's resolver and its allowance.
 func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool, dir string) {
 	counter := fairuse.PGCounter{Pool: pool}
-	perDay := envInt("COIN_CG_PER_DAY", 60)
+	perDay := envInt("COIN_CG_PER_DAY", 50)
 	cgc := cg.New(func() string { return keys.Value(keys.CoinGecko) }, dir, st)
 	cgc.Allow = func(ctx context.Context) error {
 		day := time.Now().UTC().Truncate(24 * time.Hour)
