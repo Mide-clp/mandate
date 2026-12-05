@@ -65,8 +65,8 @@ Back up
   Restore: pg_restore --clean --if-exists -d "<the app's database URL>" <file>.dump with the app stopped.
 
 Logs
-  Caddy's access log (each visitor's address and path) is in EDGE_DATA_DIR/caddy/data/logs, one file a day,
-  deleted after 7 days, and sent nowhere. Errors still go to docker compose -f compose.edge.yml logs caddy.
+  Caddy's access log (each visitor's address and path) is in EDGE_DATA_DIR/caddy/data/logs, a new file
+  every 20 MiB, files older than 7 days deleted, and sent nowhere. Errors still go to docker compose -f compose.edge.yml logs caddy.
 
 Not here on purpose
   No server is created and nothing is deployed by this kit; whoever runs it owns the server, its firewall and

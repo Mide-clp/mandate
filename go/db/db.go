@@ -110,6 +110,10 @@ type Folder struct {
 	Schema string
 	// Table records applied files; "schema_migrations" when empty.
 	Table string
+	// Renamed maps an old file name to its new one, for a migration whose
+	// file was renamed after it was applied: before anything runs, a recorded
+	// old name is recorded as the new one, so the file is not applied again.
+	Renamed map[string]string
 }
 
 func (f Folder) table() string {
@@ -184,6 +188,12 @@ func MigrateWith(ctx context.Context, pool *pgxpool.Pool, opt Options, folders .
 		if _, err := conn.Exec(ctx, `create table if not exists `+f.table()+` (
 		version text primary key, applied_at timestamptz not null default now())`); err != nil {
 			return nil, err
+		}
+		for old, now := range f.Renamed {
+			if _, err := conn.Exec(ctx, `update `+f.table()+` set version = $2 where version = $1
+			and not exists (select 1 from `+f.table()+` where version = $2)`, old, now); err != nil {
+				return nil, fmt.Errorf("rename migration %s: %w", old, err)
+			}
 		}
 		names, err := Names(f)
 		if err != nil {
