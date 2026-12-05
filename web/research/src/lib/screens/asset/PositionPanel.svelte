@@ -59,7 +59,7 @@
     {/if}
     <p class="t-caption muted">{ladder ? `Exit plan: ${ladder}.` : 'Exit plan: none set.'}</p>
   {:else}
-    <p class="t-secondary muted" data-pos="none">You hold none of it.{position?.realized ? ` Banked from earlier trades: ${signedMoney(position.realized)}.` : ''}</p>
+    <p class="t-secondary muted" data-pos="none">No wallet in view.{position?.realized ? ` Banked from earlier trades: ${signedMoney(position.realized)}.` : ''}</p>
   {/if}
 
   <div class="stage">

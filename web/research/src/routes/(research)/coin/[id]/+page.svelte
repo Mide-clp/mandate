@@ -348,9 +348,9 @@
         lines: [`You hold ${qtyText(pos.qty)} ${short} in ${book}, worth ${money(pos.value)}, ${signedMoney(pos.pnl)} (${signedPct(pos.pnl_pct)}) on what you put in.`, thesis] };
     }
     if (lead === 'watchlist') {
-      const since = watchEntry ? `On your watchlist since ${dayText(watchEntry.added_at)} at ${money(watchEntry.entry_price)}` : `On your watchlist (${stageWord(s?.status)})`;
+      const since = watchEntry ? `On your list since ${dayText(watchEntry.added_at)} at ${money(watchEntry.entry_price)}` : 'On your list';
       const moved = watchEntry?.entry_price && priceNow ? `, ${signedPct((priceNow / watchEntry.entry_price - 1) * 100)} since added` : '';
-      return { title: 'Watchlist', tone: stamp === 'broken' ? 'danger' : stamp === 'at_risk' ? 'warn' : 'neutral',
+      return { title: 'Your list', tone: stamp === 'broken' ? 'danger' : stamp === 'at_risk' ? 'warn' : 'neutral',
         lines: [`${since}${moved}.`, researchV ? `Research thesis ${stamp === 'at_risk' ? 'at risk' : stamp === 'none' ? 'not written' : stamp}.` : 'No research thesis yet.'] };
     }
     if (lead === 'passed') {
@@ -460,7 +460,7 @@
       <AssetHeader verdict={verdict} verdictNew={changed.includes('verdict')} price={priceNow !== null ? money(priceNow) : null} priceValue={priceNow}
         move={movePct !== null ? signedPct(movePct) : ''} moveDir={dir(movePct)} moveWord={moveKey === '7d' ? 'over 7 days' : 'over 24 hours'}>
         {#snippet head()}
-          <PageHeader title={name} crumbs={idn?.address ? [{ label: `The note on ${short}`, href: `/coin/${encodeURIComponent(idn.address)}` }] : []} {meta}>
+          <PageHeader title={name} back={idn?.address ? { label: `The note on ${short}`, href: `/coin/${encodeURIComponent(idn.address)}` } : undefined} {meta}>
             {#snippet mark()}{#if markInput}<AssetMark input={markInput} researched={!!report} />{/if}{/snippet}
           </PageHeader>
         {/snippet}
@@ -497,14 +497,14 @@
             <Stack>
               {#if labels.length}<LabelChips {labels} max={6} />{/if}
               {#if mk?.description}<p class="t-body">{mk.description}</p>{/if}
-              <StateLead {lead} title={leadCopy.title} lines={leadCopy.lines} tone={leadCopy.tone} action={lead === 'idea' || lead === 'passed' ? primary : null} />
+              {#if who.admin}<StateLead {lead} title={leadCopy.title} lines={leadCopy.lines} tone={leadCopy.tone} action={lead === 'idea' || lead === 'passed' ? primary : null} />{/if}
               <MarketFacts rows={facts.rows} missing={facts.missing} pending={market.isPending && !mk} />
               {#if mk}<p class="t-caption">{sourceLine(mk)}</p>{/if}
             </Stack>
           </section>
 
           <section id="position" aria-labelledby="position-h" data-block="position" {@attach rise(0)}>
-            <BlockHead id="position-h" label={`${num('position')} · Position and price`} meta={held ? 'value held and price' : 'not held'} />
+            <BlockHead id="position-h" label={`${num('position')} · Position and price`} meta={held ? 'value held and price' : ''} />
             <PositionPanel position={pos} pending={posQ.isPending} bind:hot>
               {#snippet price()}
                 <AssetHero market={mk} pending={market.isPending || (market.isFetching && !mk)} error={market.isError && !mk ? apiLine(`/api/subjects/${id}/market`, market.error) : undefined}

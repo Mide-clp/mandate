@@ -12,7 +12,7 @@
   import Breadcrumbs from './Breadcrumbs.svelte';
   import type { Action } from './types';
   import type { Crumb } from '#lib/nav/screens';
-  let { title, meta, actions = [], crumbs, mark }: { title: string; meta: string; actions?: Action[]; crumbs?: Crumb[]; mark?: Snippet } = $props();
+  let { title, meta, actions = [], crumbs, back, mark }: { title: string; meta: string; actions?: Action[]; crumbs?: Crumb[]; /** The way back, as a plain link above the title. */ back?: { label: string; href: string }; mark?: Snippet } = $props();
   $effect.pre(() => { if (import.meta.env.DEV && actions.length > 3) throw new Error(`PageHeader takes at most 3 actions, got ${actions.length}`); });
 </script>
 
@@ -20,7 +20,7 @@
   <div class="lead">
     {#if mark}<div class="mark">{@render mark()}</div>{/if}
     <div class="text">
-      {#if crumbs?.length}<Breadcrumbs items={crumbs} />{/if}
+      {#if back}<a class="back t-secondary" href={back.href}><span aria-hidden="true">←</span> {back.label}</a>{:else if crumbs?.length}<Breadcrumbs items={crumbs} />{/if}
       <h1 class="t-title">{title}</h1>
       <p class="t-secondary meta">{meta}</p>
     </div>
@@ -36,6 +36,8 @@
 
 <style>
   .ph { display: flex; align-items: center; justify-content: space-between; gap: var(--size-4); min-height: var(--size-16); padding: var(--size-4) 0; border-top: 2px solid var(--border-strong); }
+  .back { color: var(--fg-muted); text-decoration: underline; text-underline-offset: 3px; }
+  .back:hover { color: var(--fg); }
   .lead { display: flex; align-items: flex-end; gap: var(--size-3); min-width: 0; }
   .mark { flex: none; padding-bottom: 2px; }
   .text { display: grid; gap: var(--size-1); min-width: 0; }

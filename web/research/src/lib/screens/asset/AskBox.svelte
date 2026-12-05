@@ -11,6 +11,7 @@
   Hooks: [data-component="AskBox"], [data-cost], [data-asks-off], [data-starter], [data-compare-picked].
 -->
 <script lang="ts">
+  import { who } from '#lib/mandate/me.svelte';
   import Button from '#lib/components/Button.svelte';
   import Toggle from '#lib/screens/settings/controls/Toggle.svelte';
   import { STARTERS, shapeOf, usd, type AskInput, type AskQuote } from './asks';
@@ -34,7 +35,9 @@
   const estimate = $derived(quote ? quote.estimates[shapeOf(fresh, !!picked)] ?? null : null);
   const cap = $derived(quote ? (fresh ? quote.cap_fresh_usd : quote.cap_usd) : null);
   const left = $derived(quote && quote.left_usd !== null && quote.budget_usd !== null ? `; ${usd(quote.left_usd)} of ${usd(quote.budget_usd)} left today` : '');
-  const cost = $derived(quote ? `About ${usd(estimate)} from today's Asks budget (never more than ${usd(cap)}${left}).` : 'Reading what a question costs.');
+  // People never see what a question costs before it runs or what is left of a day's allowance: one neutral line.
+  const cost = 'A wallet can ask 5 questions a day.';
+  $effect(() => { void left; void cap; });
   const where = $derived(quote && (quote.budget_usd !== null && (quote.budget_usd <= 0 || (quote.left_usd ?? 0) < quote.cap_usd)) ? '/research/platform/settings#controls' : '/research/platform/settings#asks');
   const matches = $derived.by(() => {
     const q = find.trim().toLowerCase();
@@ -42,8 +45,8 @@
     return assets.filter((a) => a.name.toLowerCase().includes(q)).slice(0, 6);
   });
   const why = $derived(
-    !quote ? 'Reading what a question costs.'
-      : !quote.ready ? (quote.line ?? 'Asks cannot be answered now.')
+    !quote ? 'Reading whether a question can be asked.'
+      : !quote.ready ? 'Mandate is not taking questions right now. Ask again after 00:00 UTC.'
       : open ? `A question about ${name} is still being answered; ask the next one once it lands.`
       : !length ? 'Type a question first.'
       : length > MAX ? `Shorten the question to ${MAX.toLocaleString('en-US')} characters or fewer.`
@@ -68,7 +71,7 @@
 
 <div class="ask" data-component="AskBox">
   {#if quote && !quote.ready}
-    <p class="t-body off" data-asks-off>{quote.line} <a href={where}>Open Settings</a></p>
+    <p class="t-body off" data-asks-off>Mandate is not taking questions right now. Ask again after 00:00 UTC.{#if who.admin}{' '}<a href={where}>Open Settings</a>{/if}</p>
   {/if}
   <div class="field">
     <div class="lab">
@@ -89,7 +92,7 @@
       {#if picked}
         <p class="picked t-body" data-compare-picked>{picked.name} <Button variant="link" onclick={() => (picked = null)}>Remove</Button></p>
       {:else}
-        <input id={`${uid}-c`} bind:this={finder} class="find t-body" type="search" autocomplete="off" placeholder="Search your coins and stocks"
+        <input id={`${uid}-c`} bind:this={finder} class="find t-body" type="search" autocomplete="off" placeholder="Search your coins"
           bind:value={find} aria-describedby={`${uid}-ch`} />
         <span class="t-caption hint" id={`${uid}-ch`}>Optional: a second asset to set against this one.</span>
         {#if find.trim()}
@@ -110,7 +113,8 @@
   </div>
   <div class="foot">
     <p class="t-secondary cost" id={`${uid}-cost`} data-cost={estimate ?? undefined}>{cost}</p>
-    <Button variant="primary" pending={pending} pendingLabel="Asking..." unavailable={why} onclick={ask}>Ask</Button>
+    {#if who.known && !who.wallet}<Button variant="primary" onclick={() => { location.href = '/?signin=1'; }}>Sign in to ask</Button>
+    {:else}<Button variant="primary" pending={pending} pendingLabel="Asking..." unavailable={why} onclick={ask}>Ask</Button>{/if}
   </div>
 </div>
 
