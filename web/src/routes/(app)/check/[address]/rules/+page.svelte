@@ -12,7 +12,7 @@
   import { getAgentKey, type AgentKey } from '$lib/watch';
   import type { Line, Me, Policy, Proposal } from '$lib/types';
   import {
-    FIXED, LINE_WORD, canWrite, forgetTeams, getControls, getPolicy, getProposals, getTeamMe, hours, lineBody, lineNow, lineSt, lineSub, lineText, openFix,
+    FIXED, LINE_WORD, metricSentence, teamTitle, canWrite, forgetTeams, getControls, getPolicy, getProposals, getTeamMe, hours, lineBody, lineNow, lineSt, lineSub, lineText, openFix,
     previewLine, savePolicy, teamAt, type Controls, type LineBody, type Metric, type Part, type TeamAt
   } from '$lib/squads/team';
   import Icon from '$lib/kit/Icon.svelte';
@@ -75,6 +75,7 @@
   const broken = $derived(lines.filter((l) => l.state === 'breached').length);
   const outside = $derived(lines.filter((l) => l.state === 'tripping').length);
   const fixOpen = $derived(openFix(proposals));
+  const proposed = $derived(proposals.some((p) => ['filed', 'approved', 'executed'].includes(p.status)));
   const watchPart = $derived(ctl?.parts.find((p) => p.part === 'watch') ?? null);
   const paused = $derived(!!ctl?.killed || !!policy?.watch_paused || !!watchPart?.paused);
   const who = (by: string | null | undefined) => (!by ? '' : by === 'operator' ? 'Mandate' : by === app.wallet ? 'you' : short(by));
@@ -170,10 +171,6 @@
   // ---- adding a rule Mandate can check ----
   const addable = $derived(metrics.filter((m) => !lines.some((l) => l.metric === m.metric)));
   const newBody = (m: Metric): LineBody => ({ line_id: m.metric, metric: m.metric, op: m.default_op, threshold: m.default_threshold, unit: m.unit, severity: 'warn', consecutive_checks: 3, min_hours: 0, params: {} });
-  const newWords = (m: Metric) => {
-    const l = { unit: m.unit, op: m.default_op, threshold: m.default_threshold } as Line;
-    return `${m.label}: ${limitCell(l).replace(/^./, (c) => c.toLowerCase())}`;
-  };
   let nowOf = $state<Record<string, string>>({});
   $effect(() => {
     const t = team;
@@ -188,6 +185,7 @@
   // ---- what Mandate may do for this team ----
   const PART: Record<string, [string, string]> = {
     watch: [`Check the rules ${every(60)}`, 'Reads the treasury from Solana and prices from CoinGecko'],
+    investigate: ['Look into a broken rule', 'Mandate works out the smallest fix before it proposes one'],
     propose: ['Propose a fix when a rule breaks', 'In Squads, with its own key, which can propose and nothing else']
   };
   const partName = (p: Part) => (p.part === 'watch' ? [`Check the rules ${hourly}`, PART.watch[1]] : (PART[p.part] ?? [p.label, p.help]));
@@ -243,7 +241,9 @@
   }
 </script>
 
-<svelte:head><title>{team ? `Rules of ${team.name}` : 'Rules'} · Mandate</title><meta name="robots" content="noindex, nofollow" /></svelte:head>
+<svelte:head><title>{team ? `Rules of ${teamTitle(team)}` : 'Rules'} · Mandate</title><meta name="robots" content="noindex, nofollow" /></svelte:head>
+
+{#snippet crumb()}{#if team}{#if team.name}<a href={back}>{team.name}</a>{:else}<a href="/check">Squads</a>{' · '}<a class="mono" href={back}>{short(team.treasury.multisig)}</a>{/if}{/if}{/snippet}
 
 {#if team === undefined}
   <p class="wait">Opening the rules…</p>
@@ -256,11 +256,11 @@
   </header>
   <Foot />
 {:else if !policy}
-  <header class="ph"><p class="eyebrow"><a href={back}>{team.name}</a> · Rules</p><h1 class="h1">Mandate could not open the rules just now.</h1><p class="lede">{err}</p></header>
+  <header class="ph"><p class="eyebrow">{@render crumb()} · Rules</p><h1 class="h1">Mandate could not open the rules just now.</h1><p class="lede">{err}</p></header>
   <Foot />
 {:else}
   <header class="ph">
-    <p class="eyebrow"><a href={back}>{team.name}</a> · Rules · <span class="mono">{short(team.treasury.multisig)}</span></p>
+    <p class="eyebrow">{@render crumb()} · Rules{#if team.name}{' · '}<span class="mono">{short(team.treasury.multisig)}</span>{/if}</p>
     <h1 class="h1">{head}</h1>
     <p class="lede">{#if paused}{#if pausedBy?.by}Paused by {who(pausedBy.by)}{pausedBy.at ? ` on ${ddt(pausedBy.at)}` : ''}. {/if}The rules and their history stay as they are.{:else}Mandate checks each rule {hourly} against what Solana and CoinGecko say. A rule breaks only after several checks in a row outside its limit, and each rule says how many.{/if}</p>
     {#if !member}<p class="note vis">You are reading this as a visitor. A member of this Squads signs in to change a limit or pause Mandate.</p>{/if}
@@ -344,7 +344,7 @@
         <header><h2 class="h2">Add a rule</h2><span class="by">From what Mandate can check</span></header>
         <ul class="rows addr">
           {#each addable as m (m.metric)}
-            <li><span class="r">{newWords(m)}<small>{nowOf[m.metric] ? `Now: ${nowOf[m.metric]}. ` : ''}{m.help}</small></span><button class="btn sm" disabled={!!busy} onclick={() => add(m)}>Add</button></li>
+            <li><span class="r">{metricSentence(m)}<small>{nowOf[m.metric] ? `Now: ${nowOf[m.metric]}. ` : ''}{m.help}</small></span><button class="btn sm" disabled={!!busy} onclick={() => add(m)}>Add</button></li>
           {/each}
         </ul>
         {#if eErr && edit == null && !removing}<p class="err" role="alert">{eErr}</p>{/if}
@@ -375,7 +375,7 @@
             <button class="btn sm" onclick={() => ((cErr = ''), (dlg = 'stop'))}>Stop</button>
           </li>
         </ul>
-        {#if key?.address && key.state === 'waiting'}
+        {#if key?.address && key.state === 'waiting' && !proposed}
           <p class="err" role="status"><b>Mandate's key is not in your Squads yet.</b> A signer adds <span class="mono">{short(key.address)}</span> in Squads as a proposer. Until then Mandate proposes nothing. <button class="btn sm" onclick={copy}>{copied ? 'Address copied' : "Copy the key's address"}</button></p>
         {:else if key?.address && key.state === 'toomuch'}
           <p class="err" role="status"><b>Mandate's key can do more than propose.</b> In Squads, leave <span class="mono">{short(key.address)}</span> the proposer permission only.</p>
@@ -406,7 +406,7 @@
 {/if}
 {#if dlg === 'stop' && team}
   <Dialog title="Stop watching this Squads?" onclose={() => (dlg = null)}>
-    <p>Mandate removes {team.name}, its rules and their history. Nothing changes in your Squads. Afterwards, remove Mandate's key from your members in Squads.</p>
+    <p>Its rules and history are removed from Mandate now. Nothing changes in Squads.</p>
     {#if cErr}<p class="err" role="alert">{cErr}</p>{/if}
     <div class="acts"><button class="btn go" onclick={() => (dlg = null)}>Keep watching</button><button class="btn" disabled={busy === 'stop'} onclick={stopWatching}>Stop watching</button></div>
   </Dialog>

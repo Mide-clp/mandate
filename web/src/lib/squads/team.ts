@@ -3,7 +3,7 @@
 // members only; an address with no team the visitor may read shows its check-up.
 import { api, send, teamPath } from '$lib/api';
 import { app } from '$lib/state/app.svelte';
-import { hhmm } from '$lib/format';
+import { hhmm, short } from '$lib/format';
 import { ddt } from '$lib/desk';
 import { plain } from '$lib/words';
 import { bad, fmtv } from '$lib/rules/rule';
@@ -12,7 +12,14 @@ import type { Activity, Line, Me, Policy, Proposal, Treasury } from '$lib/types'
 
 export const FIXED = 'Mandate only ever proposes; a person approves in Squads.';
 
+/** name is the name a team was given; empty when it has none (the core then calls it "Squads" and its short address). */
 export type TeamAt = { id: number; name: string; treasury: Treasury };
+const given = (name: string | null | undefined) => (!name || /^Squads \S+(…|\.\.\.)\S+$/.test(name.trim()) ? '' : name.trim());
+/** A team in a title or a link: its name, or its address once, in the one short form. */
+export const teamTitle = (t: TeamAt) => t.name || short(t.treasury.multisig);
+/** A sentence of the core's as the pages say it: "the agent" is Mandate. */
+export const say = (s: string | null | undefined, lines: Pick<Line, 'number' | 'metric'>[] = []) =>
+  plain(s, lines).replace(/(^|[.!?]\s+)The agent\b/g, '$1Mandate').replace(/\bthe agent\b/g, 'Mandate');
 
 let key = '';
 let mine: Promise<TeamAt[]> = Promise.resolve([]);
@@ -22,7 +29,7 @@ export function myTeams(): Promise<TeamAt[]> {
   const k = `${app.wallet ?? ''}:${teams.map((t) => t.id).join(',')}`;
   if (k !== key) {
     key = k;
-    mine = Promise.all(teams.map((t) => api<Treasury>(teamPath(t.id, 'treasury')).then((tr) => ({ id: t.id, name: t.name, treasury: tr }), () => null))).then((xs) => xs.filter((x): x is TeamAt => !!x));
+    mine = Promise.all(teams.map((t) => api<Treasury>(teamPath(t.id, 'treasury')).then((tr) => ({ id: t.id, name: given(t.name), treasury: tr }), () => null))).then((xs) => xs.filter((x): x is TeamAt => !!x));
   }
   return mine;
 }
@@ -87,6 +94,23 @@ export function hours(l: Line): ('' | 'o' | 'b' | 'u')[] {
   return out;
 }
 
+/** A rule Mandate can check, as a sentence with its limit, like the kept rules. */
+export function metricSentence(m: Metric): string {
+  const l = { unit: m.unit }, v = m.default_threshold, lim = fmtv(l, Math.abs(v), false, 'limit');
+  switch (m.metric) {
+    case 'top10_holder_share': return `The ten largest holders own at most ${lim} of any token`;
+    case 'stable_peg_gap': return `Every stablecoin is within ${lim} of $1`;
+    case 'price_change_30d': return `No token has fallen more than ${lim} in 30 days`;
+    case 'largest_position_share': return `No single token is more than ${lim} of the treasury`;
+    case 'stable_share': return `At least ${lim} of the treasury is in stablecoins`;
+    case 'runway_months': return `Stablecoins cover at least ${lim} of spending`;
+    case 'days_to_exit': return `Every token can be sold within ${lim} without pushing its price down`;
+    case 'authority_live': return 'No token you hold can be created or frozen by someone else';
+  }
+  const how = m.default_op === 'eq' ? 'exactly' : m.default_op === 'lte' || m.default_op === 'lt' ? 'at most' : 'at least';
+  return `${m.label} is ${how} ${fmtv(l, v, false, 'limit')}`;
+}
+
 // ---- how a check-up's grade prints ----
 export const gradeSt = (g: string): St => (g === 'good' ? 'holds' : g === 'work' ? 'broken' : 'unknown');
 
@@ -97,7 +121,7 @@ export function actMark(a: Activity): [St, string] {
   if (a.kind === 'line_tripped') return ['out', 'Outside its limit'];
   if (a.kind === 'line_recovered') return ['holds', 'Within limit again'];
   if (a.kind === 'check_done') return ['holds', 'Checked'];
-  if (a.kind === 'proposal') return /not filed|not proposed|expired|rejected|cancelled/i.test(s) ? ['unknown', 'Fix'] : /approved|signed|executed|carried out/i.test(s) ? ['holds', 'Fix'] : ['unknown', 'Fix proposed'];
+  if (a.kind === 'proposal') return /not filed|not proposed|expired|rejected|cancelled/i.test(s) ? ['unknown', 'Fix'] : /approved|signed|executed|carried out/i.test(s) ? ['holds', /signed|approved/i.test(s) && !/carried out|executed/i.test(s) ? 'Signed' : 'Fix carried out'] : ['unknown', 'Fix proposed'];
   if (a.kind === 'policy_saved') return ['holds', 'Rules changed'];
   if (a.kind === 'switch_set') return ['unknown', 'Switch changed'];
   if (a.kind === 'team_registered') return ['holds', 'Started'];

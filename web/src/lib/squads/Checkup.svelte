@@ -3,7 +3,7 @@
      being read each part says so. Then "Keep it checked". The verdict, the grades and every sentence are the core's. -->
 <script lang="ts">
   import { app } from '$lib/state/app.svelte';
-  import { ApiError, NOT_READING, READS, fixShown, follow, fv, looksLikeAddress, retryPart, startCheckup, type CheckupView, type Part } from '$lib/checkup';
+  import { ApiError, NOT_READING, READS, fixShown, follow, fv, joinAnd, looksLikeAddress, retryPart, startCheckup, type CheckupView, type Part } from '$lib/checkup';
   import { every, short } from '$lib/format';
   import { FIXED, gradeSt, keepCheckup, keptCheckup } from './team';
   import Icon from '$lib/kit/Icon.svelte';
@@ -73,7 +73,30 @@
   const reads = $derived(cu?.reads?.length ? cu.reads : READS);
   const now = $derived(reads.find((r) => r.state === 'now') ?? null);
   // the page has no figure that opens its source, so the core's closing line about selecting one is not shown
-  const sub = $derived((rep?.verdict.sub ?? '').replace(/\s*Select any number to see its source\.?/, ''));
+  // A plain wallet: said about "this wallet" (the reader may not own it), and "who must sign" is said once, in its row.
+  const tidy = (t: string) => {
+    const x = t.replace(/(\d)\.0%/g, '$1%');
+    return wallet ? x.replace(/\byour wallet\b/g, 'this wallet').replace(/\bYour wallet\b/g, 'This wallet') : x;
+  };
+  const sub = $derived(
+    tidy((rep?.verdict.sub ?? '').replace(/\s*Select any number to see its source\.?/, '').replace(wallet ? /\s*Mandate only checks who must sign for a Squads\.?/ : /$^/, '')).trim()
+  );
+  // the headline of a wallet counts only the parts that were checked
+  const NOT = ['none', 'unknown', 'not_checked'];
+  const head = $derived.by(() => {
+    if (!rep) return '';
+    if (!wallet) return rep.verdict.sentence;
+    const checked = rep.parts.filter((p) => !NOT.includes(p.grade)), work = checked.filter((p) => p.grade === 'work').length, n = checked.length;
+    if (!n) return 'Mandate could not check any part of this wallet.';
+    if (n === 1) return work ? 'The 1 part checked needs work.' : 'The 1 part checked needs no work.';
+    return work ? `${work} of the ${n} parts checked ${work === 1 ? 'needs' : 'need'} work.` : `None of the ${n} parts checked needs work.`;
+  });
+  /** A bad market day by its fall, when the numbers at right are falls: the sentence then says the same figures. */
+  const daysByFall = $derived(!!rep && rep.market_days.length > 0 && rep.market_days.every((d) => d.fall?.value != null) && rep.market_days.some((d) => !(d.lost?.value != null && /^\$/.test(fv(d.lost)))));
+  const daysSay = $derived(
+    rep && daysByFall ? `This ${wallet ? 'wallet' : 'treasury'} would have fallen ${joinAnd(rep.market_days.map((d) => `${tidy(fv(d.fall))} on ${d.date}`))}.` : ''
+  );
+  const text = (p: Part) => (p.id === 'days' && daysSay ? daysSay : tidy(`${p.line}${p.say ? ' ' + p.say : ''}`));
   const PARTS: { id: Part['id']; name: string }[] = [
     { id: 'signing', name: 'Who must sign' },
     { id: 'money', name: 'Money' },
@@ -87,7 +110,7 @@
   function numbers(id: string): [string, string][] {
     if (!rep) return [];
     const out: [string, string][] = [];
-    const add = (k: string, v: string | null | undefined) => v && out.push([k, v]);
+    const add = (k: string, v: string | null | undefined) => v && out.push([k, tidy(v)]);
     if (id === 'signing') for (const r of rep.signing?.rows ?? []) add(r.what, r.here);
     if (id === 'money') {
       const m = rep.money;
@@ -101,7 +124,7 @@
       add('Spent a month', fv(r.monthly_spend));
       add('Covers', fv(r.months));
     }
-    if (id === 'days') for (const d of rep.market_days) add(d.date, d.lost?.value != null && /^\$/.test(fv(d.lost)) ? MINUS + fv(d.lost) : d.fall?.value != null ? MINUS + fv(d.fall) : fv(d.lost));
+    if (id === 'days') for (const d of rep.market_days) add(d.date, daysByFall ? MINUS + fv(d.fall) : d.lost?.value != null && /^\$/.test(fv(d.lost)) ? MINUS + fv(d.lost) : fv(d.lost));
     return out;
   }
   /** What to change, where the core says there is something. */
@@ -159,7 +182,7 @@
   <header class="ph">
     <p class="eyebrow"><a href="/check">Squads</a> · {rep?.kind_words ? `${rep.kind_words} check-up` : 'check-up'} · <span class="mono">{short(squads)}</span>{#if ready && rep}{' · '}read from Solana {rep.as_of_words}{/if}</p>
     {#if ready && rep}
-      <h1 class="h1">{rep.verdict.sentence}</h1>
+      <h1 class="h1">{head}</h1>
       {#if sub}<p class="lede">{sub}</p>{/if}
     {:else}
       <h1 class="h1">Reading this {cu?.kind === 'wallet' ? 'wallet' : cu?.kind?.startsWith('squads') ? 'Squads' : 'address'} from Solana.</h1>
@@ -176,9 +199,9 @@
         {@const kv = numbers(P.id)}
         {@const ch = change(P.id)}
         <div class="part">
-          <div><h3>{p.name}</h3><span class="g"><Mark st={gradeSt(p.grade)} word={p.grade_words} /></span></div>
+          <div><h3>{p.name}</h3><span class="g">{#if p.grade === 'days'}<Mark st="holds" word="Checked" />{:else}<Mark st={gradeSt(p.grade)} word={p.grade_words} />{/if}</span></div>
           <div>
-            <p class="say">{p.line}{p.say ? ' ' + p.say : ''}</p>
+            <p class="say">{text(p)}</p>
             {#if ch}<p class="fix"><b>What to change.</b> {ch}</p>{/if}
             {#if p.retry && cu?.mine}<p class="again"><button class="btn sm" disabled={!!busy} onclick={() => retry(p.id)}>Check this part again</button></p>{/if}
           </div>

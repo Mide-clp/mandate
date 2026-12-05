@@ -89,7 +89,7 @@
         {@const o = outside(t)}
         {@const lines = t.policy?.lines ?? []}
         <a href={`/check/${encodeURIComponent(t.treasury.multisig)}`} class:brk={b > 0}>
-          <span class="r"><b>{t.name}</b><small class="mono">{short(t.treasury.multisig)}</small></span>
+          <span class="r">{#if t.name}<b>{t.name}</b><small class="mono">{short(t.treasury.multisig)}</small>{:else}<b class="mono">{short(t.treasury.multisig)}</b>{/if}</span>
           <span>
             {#if !lines.length}<span class="mk unknown"><Icon name="dash" />Not kept as rules</span>
             {:else if b}<Mark st="broken" word={`${plural(b, 'rule', 'rules')} broken`} />
@@ -140,10 +140,13 @@
   .teams > a { grid-template-columns: 220px 220px minmax(0, 1fr) auto; align-items: center; }
   .teams small { display: block; font-size: 13px; color: var(--ink-3); margin-top: 2px; }
   .teams .r b { font: 500 20px var(--serif); }
+  .teams .r b.mono { font: 600 16px var(--mono); }
   .teams a.brk { background: var(--red-wash); box-shadow: -12px 0 0 var(--red-wash), 12px 0 0 var(--red-wash); }
   .teams :global(.mk) { white-space: normal; }
   @media (max-width: 860px) {
     .teams > a, .after > li { grid-template-columns: 1fr; gap: 4px; }
+    /* stacked, the field keeps its height */
+    .field input { flex: none; }
     .teams a.brk { box-shadow: -20px 0 0 var(--red-wash), 20px 0 0 var(--red-wash); }
   }
 </style>

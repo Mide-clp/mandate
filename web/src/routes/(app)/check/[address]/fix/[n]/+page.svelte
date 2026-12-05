@@ -6,10 +6,9 @@
   import { app } from '$lib/state/app.svelte';
   import { hhmm, pct, plural, short, tokens, usd } from '$lib/format';
   import { ddt } from '$lib/desk';
-  import { plain } from '$lib/words';
   import { fixOf, gets, sends } from '$lib/fix';
   import type { GuardCheck, Policy, ProposalDetail } from '$lib/types';
-  import { FIXED, getPolicy, lineText, teamAt, type TeamAt } from '$lib/squads/team';
+  import { FIXED, say, teamTitle, getPolicy, lineText, teamAt, type TeamAt } from '$lib/squads/team';
   import Icon from '$lib/kit/Icon.svelte';
   import Foot from '$lib/kit/Foot.svelte';
 
@@ -53,9 +52,9 @@
   const filedAt = $derived(ev('filed')?.at ?? null);
   const need = $derived(prop?.threshold ?? 0);
   const signed = $derived(Math.min(prop?.approvals ?? 0, need || Infinity));
-  const fixLine = $derived(fix ? (fix.sentence ? plain(fix.sentence, lines).replace(/\.$/, '') : `${sends(fix)} ${gets(fix)}`) + '.' : prop ? plain(prop.title, lines).replace(/\.?$/, '.') : '');
+  const fixLine = $derived(fix ? (fix.sentence ? say(fix.sentence, lines).replace(/\.$/, '') : `${sends(fix)} ${gets(fix)}`) + '.' : prop ? say(prop.title, lines).replace(/\.?$/, '.') : '');
   const failed = $derived((prop?.checks ?? []).find((c) => c.ok === false) ?? null);
-  const said = $derived(plain(prop?.sentence, lines));
+  const said = $derived(say(prop?.sentence, lines));
   const head = $derived.by(() => {
     if (!prop) return '';
     if (st === 'waiting') return fixLine;
@@ -69,9 +68,9 @@
     if (!prop) return '';
     if (st === 'waiting') {
       const more = need - signed;
-      return `${plain(prop.reason, lines)}${more > 0 ? ` It waits for ${plural(more, 'more signature', 'more signatures')} in Squads.` : ' It has the signatures it needs and waits to be carried out in Squads.'}`.trim();
+      return `${say(prop.reason, lines)}${more > 0 ? ` It waits for ${plural(more, 'more signature', 'more signatures')} in Squads.` : ' It has the signatures it needs and waits to be carried out in Squads.'}`.trim();
     }
-    if (st === 'stopped') return failed ? plain(failed.sentence, lines) : plain(prop.not_filed_reason, lines) || said;
+    if (st === 'stopped') return failed ? say(failed.sentence, lines) : say(prop.not_filed_reason, lines) || said;
     return said;
   });
   // the share of the treasury, now and after, against the team's limit: only for a rule about a share
@@ -93,7 +92,9 @@
   const END: Record<string, string> = { done: 'Carried out', left: 'Closed', rejected: 'Rejected', gone: 'Withdrawn' };
 </script>
 
-<svelte:head><title>{team ? `A fix for ${team.name}` : 'A fix'} · Mandate</title><meta name="robots" content="noindex, nofollow" /></svelte:head>
+<svelte:head><title>{team ? `A fix for ${teamTitle(team)}` : 'A fix'} · Mandate</title><meta name="robots" content="noindex, nofollow" /></svelte:head>
+
+{#snippet crumb()}{#if team}{#if team.name}<a href={back}>{team.name}</a>{:else}<a href="/check">Squads</a>{' · '}<a class="mono" href={back}>{short(team.treasury.multisig)}</a>{/if}{/if}{/snippet}
 
 {#if team === undefined}
   <p class="wait">Opening the fix…</p>
@@ -107,11 +108,11 @@
   </header>
   <Foot />
 {:else if !prop}
-  <header class="ph"><p class="eyebrow"><a href={back}>{team.name}</a> · A fix</p><h1 class="h1">Mandate could not open this fix.</h1><p class="lede">{err}</p><p class="acts"><a class="btn go" href={back}>Back to {team.name}</a></p></header>
+  <header class="ph"><p class="eyebrow">{@render crumb()} · A fix</p><h1 class="h1">Mandate could not open this fix.</h1><p class="lede">{err}</p><p class="acts"><a class="btn go" href={back}>Back to {team.name || 'this Squads'}</a></p></header>
   <Foot />
 {:else}
   <header class="ph">
-    <p class="eyebrow"><a href={back}>{team.name}</a> · Fix {prop.id} · {#if st === 'stopped'}checked {ddt(prop.created_at)}{:else}proposed by Mandate {ddt(filedAt ?? prop.created_at)}{/if}</p>
+    <p class="eyebrow">{@render crumb()} · Fix {prop.id} · {#if st === 'stopped'}checked {ddt(prop.created_at)}{:else}proposed by Mandate {ddt(filedAt ?? prop.created_at)}{/if}</p>
     <h1 class="h1">{head}</h1>
     {#if lede}<p class="lede">{lede}</p>{/if}
   </header>
@@ -122,7 +123,7 @@
       {#if checks.length}
         <ul class="rows chk4">
           {#each checks as c (c.step)}
-            <li class:amb={c.ok === false}><Icon name={c.ok === true ? 'check' : c.ok === false ? 'warn' : 'dash'} /><span><b>{cname(c)}</b><small>{c.ok == null ? 'Not checked.' : plain(c.sentence, lines)}</small></span><span class="n">{c.at ? `${hhmm(c.at)} UTC` : ''}</span></li>
+            <li class:amb={c.ok === false}><Icon name={c.ok === true ? 'check' : c.ok === false ? 'warn' : 'dash'} /><span><b>{cname(c)}</b><small>{c.ok == null ? 'Not checked.' : say(c.sentence, lines)}</small></span><span class="n">{c.at ? `${hhmm(c.at)} UTC` : ''}</span></li>
           {/each}
         </ul>
       {/if}
@@ -157,10 +158,10 @@
             {/if}
           </section>
         {/if}
-        {#if prop.reason || line}
+        {#if line}
           <section class="sec" class:lead={!fix}>
             <header><h2 class="h2">Why</h2>{#if line}<a class="more" href={`${back}/rules?r=${line.number}`}>Open the rule</a>{/if}</header>
-            <p class="prose para">{#if line}Your team's rule: {lineText(line, lines)}.{' '}{/if}{plain(prop.reason, lines)}</p>
+            <p class="prose para">Your team's rule: {lineText(line, lines)}.</p>
           </section>
         {/if}
         {#if checks.length}
@@ -168,7 +169,7 @@
             <header><h2 class="h2">What Mandate checked before it proposed</h2><span class="by">Done in code. All {checks.length} must pass.{passed === checks.length ? '' : ` ${passed} did.`}</span></header>
             <ul class="rows chk4">
               {#each checks as c (c.step)}
-                <li class:amb={c.ok === false}><Icon name={c.ok === true ? 'check' : c.ok === false ? 'warn' : 'dash'} /><span><b>{cname(c)}</b><small>{c.ok == null ? 'Not checked.' : plain(c.sentence, lines)}</small></span><span class="n">{c.at ? `${hhmm(c.at)} UTC` : ''}</span></li>
+                <li class:amb={c.ok === false}><Icon name={c.ok === true ? 'check' : c.ok === false ? 'warn' : 'dash'} /><span><b>{cname(c)}</b><small>{c.ok == null ? 'Not checked.' : say(c.sentence, lines)}</small></span><span class="n">{c.at ? `${hhmm(c.at)} UTC` : ''}</span></li>
               {/each}
             </ul>
           </section>
@@ -182,7 +183,7 @@
         {#if events.length}
           <section class="sec">
             <header><h2 class="h2">What happened</h2><span class="by">Newest first</span></header>
-            <ul class="rows hist">{#each events as e, i (i)}<li><span class="t">{ddt(e.at)}</span><span>{plain(e.sentence, lines)}</span></li>{/each}</ul>
+            <ul class="rows hist">{#each events as e, i (i)}<li><span class="t">{ddt(e.at)}</span><span>{say(e.sentence, lines)}</span></li>{/each}</ul>
           </section>
         {/if}
       </div>

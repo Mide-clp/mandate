@@ -5,11 +5,10 @@
   import { app } from '$lib/state/app.svelte';
   import { every, plural, short } from '$lib/format';
   import { ddt } from '$lib/desk';
-  import { plain } from '$lib/words';
   import { fixOf, gets, sends } from '$lib/fix';
   import { getAgentKey, type AgentKey } from '$lib/watch';
   import type { Activity, Policy, Proposal, ProposalDetail } from '$lib/types';
-  import { FIXED, LINE_WORD, actMark, getControls, getProposals, getTeamActivity, lineNow, lineSt, lineSub, lineText, openFix, when, type Controls, type TeamAt } from './team';
+  import { FIXED, LINE_WORD, actMark, getControls, getProposals, getTeamActivity, say, teamTitle, lineNow, lineSt, lineSub, lineText, openFix, when, type Controls, type TeamAt } from './team';
   import Icon from '$lib/kit/Icon.svelte';
   import Mark from '$lib/kit/Mark.svelte';
   import Foot from '$lib/kit/Foot.svelte';
@@ -40,9 +39,11 @@
   const broken = $derived(lines.filter((l) => l.state === 'breached').length);
   const outside = $derived(lines.filter((l) => l.state === 'tripping').length);
   const open = $derived(openFix(proposals));
+  // a fix Mandate put in Squads proves its key is there, whatever the last read of the key said
+  const proposed = $derived(proposals.some((p) => ['filed', 'approved', 'executed'].includes(p.status)));
   const paused = $derived(!!ctl?.killed || !!policy.watch_paused);
   const fix = $derived(fixOf(prop?.plan, prop));
-  const fixLine = $derived(fix ? (fix.sentence ? plain(fix.sentence, lines).replace(/\.$/, '') : `${sends(fix)} ${gets(fix)}`) + '.' : open ? plain(open.title, lines).replace(/\.?$/, '.') : '');
+  const fixLine = $derived(fix ? (fix.sentence ? say(fix.sentence, lines).replace(/\.$/, '') : `${sends(fix)} ${gets(fix)}`) + '.' : open ? say(open.title, lines).replace(/\.?$/, '.') : '');
   const filedAt = $derived(prop?.events.find((e) => e.kind === 'filed')?.at ?? open?.created_at ?? null);
   const need = $derived(open?.threshold ?? 0);
   const signed = $derived(Math.min(open?.approvals ?? 0, need));
@@ -67,11 +68,11 @@
   }
 </script>
 
-<svelte:head><title>{team.name} · Mandate</title></svelte:head>
+<svelte:head><title>{teamTitle(team)} · Mandate</title></svelte:head>
 <header class="ph">
-  <p class="eyebrow"><a href="/check">Squads</a> · {team.name} · <span class="mono">{short(team.treasury.multisig)}</span>{#if policy.last_check}{' · '}checked {ddt(policy.last_check.at)}{/if}</p>
+  <p class="eyebrow"><a href="/check">Squads</a>{#if team.name}{' · '}{team.name}{/if} · <span class="mono">{short(team.treasury.multisig)}</span>{#if policy.last_check}{' · '}checked {ddt(policy.last_check.at)}{/if}</p>
   <h1 class="h1">{head}</h1>
-  <p class="lede">{team.name} keeps {plural(lines.length, 'rule', 'rules')}. {paused ? 'The rules and their history stay as they are.' : `Mandate checks them ${every(app.mode?.check_minutes)}.`}</p>
+  <p class="lede">{team.name || 'This Squads'} keeps {plural(lines.length, 'rule', 'rules')}. {paused ? 'The rules and their history stay as they are.' : `Mandate checks them ${every(app.mode?.check_minutes)}.`}</p>
 </header>
 
 {#if open}
@@ -79,7 +80,7 @@
     <div>
       <p class="eyebrow">A fix, proposed by Mandate{filedAt ? ` on ${ddt(filedAt)}` : ''}</p>
       <h3>{fixLine}</h3>
-      {#if prop?.reason}<p class="muted">{plain(prop.reason, lines)}</p>{:else if open.sentence}<p class="muted">{plain(open.sentence, lines)}</p>{/if}
+      {#if prop?.reason}<p class="muted">{say(prop.reason, lines)}</p>{:else if open.sentence}<p class="muted">{say(open.sentence, lines)}</p>{/if}
       <p class="fixed-line">{FIXED}</p>
     </div>
     <div>
@@ -94,7 +95,7 @@
     </div>
   </div>
 {/if}
-{#if key && key.address && (key.state === 'waiting' || key.state === 'toomuch')}
+{#if key && key.address && !proposed && (key.state === 'waiting' || key.state === 'toomuch')}
   <p class="err keyline" role="status">
     {#if key.state === 'waiting'}<b>Mandate's key is not in your Squads yet.</b> Until a signer adds <span class="mono">{short(key.address)}</span> in Squads as a proposer, Mandate checks the rules and says what broke here, and proposes nothing.
     {:else}<b>Mandate's key can do more than propose.</b> In Squads, leave <span class="mono">{short(key.address)}</span> the proposer permission only.{/if}
@@ -127,7 +128,7 @@
     <ul class="rows tact">
       {#each acts as a (a.id)}
         {@const [st, word] = actMark(a)}
-        <li><span class="t">{when(a.at)}</span><Mark {st} {word} /><span>{plain(a.sentence, lines)}</span></li>
+        <li><span class="t">{when(a.at)}</span><Mark {st} {word} /><span>{say(a.sentence, lines)}</span></li>
       {/each}
     </ul>
   {/if}
