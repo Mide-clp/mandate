@@ -50,6 +50,7 @@ export type GuideFacts = {
   checkups_per_day: number;
   max_daily_ai_usd: number;
   max_proposals_per_day: number;
+  market_days: string[];
 };
 
 export const getGuide = () => api<GuideFacts>('/api/guide');

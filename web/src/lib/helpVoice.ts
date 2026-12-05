@@ -56,6 +56,14 @@ export const HELP_REPLACED: Record<string, string> = {
   // Activity (HANDOFF S22 and 5 Dec "How it works and Activity (plain words)"), from the designer's help.js
   'activity:What Mandate did': 'Each step Mandate took, newest first, with a link to where it happened.',
   "activity:For a team's Squads": "A team's activity is its problems and the fixes the agent proposed in Squads.",
+  // How it works (HANDOFF S14, 4 and 5 Dec), from the designer's help.js
+  'guide:How a note is written and checked': "The five steps every note goes through, from CoinGecko's numbers to the daily check.",
+  'guide:The watch set': 'The coins Mandate writes notes on, chosen by a rule on one date, not by hand.',
+  'guide:The check-up: what it looks at': 'The four parts of a check-up and where each number comes from.',
+  'guide:After Check this every hour: when a rule breaks': 'The five stages a problem goes through, from Found to Back within limit.',
+  'guide:For your team: controls and costs': 'Where a team stops the agent, sees what it costs and manages its key and members.',
+  'guide:Where the data comes from': 'Solana for your treasury and signers; CoinGecko for prices, pools and history.',
+  'guide:All terms': 'Every word Mandate uses, in plain words.',
   // plain words 2, check-up
   'checkup:Good': 'Nothing to change here.',
   // review 2: the check-up has parts, not rules

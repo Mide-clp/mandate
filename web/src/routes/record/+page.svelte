@@ -247,7 +247,7 @@
       </section>
 
       {#if ws && notes.length}
-        <section class="sheet wset" aria-label="Which coins get a note">
+        <section class="sheet wset" id="rule" aria-label="Which coins get a note">
           <div class="bar"><span>Which coins get a note</span><span class="faint" style="font-weight:500">{ws.frozen && ws.frozen_at ? `Frozen on ${longDay(ws.frozen_at)}` : ws.sentence}</span></div>
           <div class="pad">
             <p>{['Mandate did not pick these coins.', ws.frozen && ws.frozen_at ? `A rule picked ${ws.coins.length} Solana coins on ${longDay(ws.frozen_at)}.` : '', ws.frozen && perDay ? `Mandate wrote a note on each, ${perDay}.` : ''].filter(Boolean).join(' ')}</p>
