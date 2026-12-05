@@ -77,7 +77,7 @@ export function headline(d: BundleDetail, subject: string) {
   const b = d.bundle;
   const ran = b.finished_at ? `ran ${duration(span(b.started_at, b.finished_at))}` : `running for ${duration(Date.now() - Date.parse(b.started_at))}`;
   const spent = b.cost_usd === null || b.cost_usd === undefined ? 'Cost not priced yet' : who.admin ? `${formatUsd(b.cost_usd)} of a ${b.budget_usd ? formatUsd(b.budget_usd) : 'n/a'} budget` : `${formatUsd(b.cost_usd)} spent`;
-  const objections = d.attacks.length ? `${plural(d.attacks.length, 'objection')} from the devil's advocate` : 'no objections recorded';
+  const objections = d.attacks.length ? `${plural(d.attacks.length, 'objection')} in the case against` : 'no objections recorded';
   let head: string;
   if (b.status === 'done' && d.report) head = `Finished: evidence strength ${scoreText(d.report.score_total)}, ${uncap(callShort(d.report.direction, benchmarkOf(d)))}, confidence ${chanceText(d.report.confidence)}.`;
   else if (b.status === 'done') head = `Finished without a report on ${subject}.`;

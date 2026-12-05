@@ -81,10 +81,10 @@
 
 <style>
   .hold { height: 0; }
-  .sb { position: fixed; top: var(--layout-topbar); z-index: var(--z-bar); display: flex; align-items: center; gap: var(--size-3);
+  .sb { position: fixed; top: 60px; left: max(0px, calc((100vw - 1320px) / 2)); right: max(0px, calc((100vw - 1320px) / 2)); z-index: var(--z-bar); display: flex; align-items: center; gap: var(--size-3);
     height: var(--layout-topbar); padding: 0 var(--space-gutter-desk); background: var(--bg-app); border-bottom: 1px solid var(--border-subtle);
     opacity: 0; translate: 0 -8px; pointer-events: none; transition: opacity var(--motion-base) var(--ease-in-place), translate var(--motion-fill) var(--ease-studio); }
-  .hand .sb { top: 0; padding: 0 var(--space-gutter); gap: var(--size-2); }
+  @media (width < 1024px) { .sb { padding: 0 var(--space-gutter); gap: var(--size-2); } }
   .sb[data-on="true"] { opacity: 1; translate: 0 0; pointer-events: auto; }
   .sb::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--fg); transform-origin: left; scale: var(--p) 1; }
   .nm { font-weight: 500; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 16rem; }

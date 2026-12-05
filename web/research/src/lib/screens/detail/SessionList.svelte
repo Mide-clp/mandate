@@ -24,7 +24,7 @@
   </div>
   <ol class="list" data-rows>
   {#each rows as r (r.id)}
-    <li><a class="row body" href="/research/admin/runs/{r.id}" data-row>
+    <li><svelte:element this={who.admin ? 'a' : 'div'} class="row body" href={who.admin ? `/research/admin/runs/${r.id}` : undefined} data-row>
       <span class="who" data-col="name">
         <span class="name">{r.roleName}{#if r.try > 1}<span class="muted"> · try {r.try}</span>{/if}</span>
         {#if r.code}<span class="t-secondary muted">Computed in code, no AI</span>
@@ -37,7 +37,7 @@
       <span class="num t-data">{r.evidence_rows}<span class="sr-only"> claims</span></span>
       <span class="num t-data"><span class="sr-only">took </span>{r.took}</span>
       <span class="num t-data"><span class="sr-only">cost </span>{r.cost}</span>
-    </a></li>
+    </svelte:element></li>
   {/each}
   </ol>
 </div>

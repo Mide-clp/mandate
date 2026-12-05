@@ -44,7 +44,7 @@
   const title = $derived(d ? `${subj.data?.subject ? subject : 'Deep dive'}${subj.data?.subject ? ' deep dive' : ''}` : 'Deep dive');
   const stateWord: Record<string, string> = { done: 'Finished', failed: 'Stopped', running: 'Running', waiting: 'Waiting', queued: 'Queued' };
   const meta = $derived(d ? [stateWord[d.bundle.status] ?? d.bundle.status, `started ${when(d.bundle.started_at)}`, d.bundle.finished_at ? `ran ${duration(span(d.bundle.started_at, d.bundle.finished_at))}` : null, `#${d.bundle.id.slice(0, 8)}`].filter(Boolean).join(' · ') : '');
-  const actions = $derived<Action[]>(subjectId ? [{ label: 'Open the asset', onclick: () => goto(`/research/coin/${subjectId}`) }] : []);
+  const actions = $derived<Action[]>(subjectId ? [{ label: "Open the coin's research", onclick: () => goto(`/research/coin/${subjectId}`) }] : []);
   const lede = $derived(d ? headline(d, subject) : null);
   const strip = $derived(d ? steps(d) : []);
   const rows = $derived(d ? sessions(d) : []);
@@ -104,10 +104,10 @@
   {#snippet decision()}
     {#if d && lede}
       <section data-block="lede" aria-label="Deep dive">
-        <Lede kicker="Deep dive · analysts done" figure={lede.figure} head={lede.head} detail={lede.detail} />
+        <Lede kicker="Deep dive · researchers done" figure={lede.figure} head={lede.head} detail={lede.detail} />
       </section>
       {#if retryShown}<RetryStep target="bundle" id={d.bundle.id} />{/if}
-      <StageFrame screen="bundle" hint="Pick an analyst · Left and Right to move · F to focus" {caption} bind:focus panelLabel={sel ? `${sel.label} details` : 'Analyst details'}>
+      <StageFrame screen="bundle" hint="Pick a researcher · Left and Right to move · F to focus" {caption} bind:focus panelLabel={sel ? `${sel.label} details` : 'Analyst details'}>
         {#snippet tabs()}
           {#if tabItems.length > 1}<StageTabs items={tabItems} selected={d.bundle.id} label={`Deep dives on ${subject}`} onselect={selectDive} />{/if}
         {/snippet}

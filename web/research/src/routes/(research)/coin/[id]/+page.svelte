@@ -217,8 +217,8 @@
   const askCopy = $derived.by(() => {
     if (ask === 'reject') return { kind: 'PASS', title: `Pass on ${label}?`, body: `${label} stays listed as passed with today's date and your name. Nothing is spent, and Send back undoes it.`, confirm: 'Pass', back: 'Keep waiting', pending: 'Passing...', variant: 'neutral' as const };
     if (ask === 'signoff') return { kind: 'DEEP RESEARCH', title: `Research ${label}?`, body: `Queues a deep dive on ${label}, first in line. ${paid}`, confirm: 'Approve research', back: 'Not yet', pending: 'Queuing...', variant: 'primary' as const };
-    if (isStock) return { kind: 'DEEP RESEARCH', title: `Research ${label}?`, body: `Queues a deep dive on ${label} in your queue: the analysts read the company's SEC filings, fundamentals and insider trades, argue the case against it and write a research note with its thesis and its invalidation. ${paid}`, confirm: 'Research this stock', back: 'Not yet', pending: 'Queuing...', variant: 'primary' as const };
-    return { kind: 'DEEP RESEARCH', title: `Research ${label}?`, body: `Queues a deep dive on ${label} in your queue: the analysts read the sources, argue the case against it and write a report with its evidence strength. ${paid}`, confirm: 'Research this', back: 'Not yet', pending: 'Queuing...', variant: 'primary' as const };
+    if (isStock) return { kind: 'DEEP RESEARCH', title: `Research ${label}?`, body: `Queues a deep dive on ${label} in your queue: the researchers read the company's SEC filings, fundamentals and insider trades, argue the case against it and write a research note with its thesis and its invalidation. ${paid}`, confirm: 'Research this stock', back: 'Not yet', pending: 'Queuing...', variant: 'primary' as const };
+    return { kind: 'DEEP RESEARCH', title: `Research ${label}?`, body: `Queues a deep dive on ${label} in your queue: the researchers read the sources, argue the case against it and write a report with its evidence strength. ${paid}`, confirm: 'Research this', back: 'Not yet', pending: 'Queuing...', variant: 'primary' as const };
   });
   const refresh = () => Promise.all([settle(), qc.invalidateQueries({ queryKey: keys.bundle.all() })]);
   function onverb(v: Ask | 'reopen') {
@@ -383,7 +383,7 @@
   const diveRows = $derived<Row[]>(diveList.map((b) => ({
     key: b.id, href: `/research/deep-dive/${b.id}`, name: when(b.started_at),
     status: b.status === 'done' ? 'done' : b.status === 'failed' ? 'failed' : b.status === 'running' ? 'running' : b.status === 'waiting' ? 'waiting' : 'queued',
-    line: [plural(b.runs, 'analyst'), b.finished_at ? `ran ${duration(span(b.started_at, b.finished_at))}` : null, b.error ? errorPlain(b.error)?.line : null].filter(Boolean).join(' · '),
+    line: [plural(b.runs, 'researcher'), b.finished_at ? `ran ${duration(span(b.started_at, b.finished_at))}` : null, b.error ? errorPlain(b.error)?.line : null].filter(Boolean).join(' · '),
     figure: b.cost_usd === null ? 'n/a' : formatUsd(b.cost_usd),
   })));
   const fallbackCost = $derived.by(() => {
@@ -538,7 +538,7 @@
           </section>
 
           <section id="report" aria-labelledby="research-h" data-block="research" {@attach rise(0)}>
-            <BlockHead id="research-h" label={`${num('research')} · Research`} meta={report ? [dayText(report.created_at), analysts ? plural(analysts, 'analyst') : null, plural(rows.length, 'claim')].filter(Boolean).join(' · ') : 'not researched yet'} />
+            <BlockHead id="research-h" label={`${num('research')} · Research`} meta={report ? [dayText(report.created_at), analysts ? plural(analysts, 'researcher') : null, plural(rows.length, 'claim')].filter(Boolean).join(' · ') : 'not researched yet'} />
             {#if latest && !report && rep.isPending}<Skeleton lines={6} />
             {:else if rep.isError && latest}
               <Banner kind="unavailable" heading="The report did not load." text={apiLine(`/api/reports/${latest.id}`, rep.error)} action={{ label: 'Retry', onclick: () => rep.refetch() }} />

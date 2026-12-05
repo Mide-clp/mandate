@@ -12,15 +12,15 @@ export { STAGES, stageWord } from '#lib/copy/stages';
 // maps are the same words for the pages that only have a role key (a session, the activity rows), a stock's included.
 const role: Record<string, string> = {
   project: 'Project researcher', social: 'Social media researcher', narrative: 'Market story researcher', onchain: 'Wallet data researcher',
-  contrarian: "Devil's advocate", synthesis: 'Final review', scout: 'Quick screen', gate: 'Safety checks', researcher: 'Researcher',
+  contrarian: 'The case against', synthesis: 'Final review', scout: 'Quick screen', gate: 'Safety checks', researcher: 'Researcher',
   business: 'Business researcher', fundamentals: 'Fundamentals analyst', ownership: 'Ownership researcher', news: 'News researcher',
-  technicals: 'Technicals', contrarian_equity: "Devil's advocate", synthesis_equity: 'Final review',
+  technicals: 'Technicals', contrarian_equity: 'The case against', synthesis_equity: 'Final review',
 };
 const roleShort: Record<string, string> = {
-  project: 'Project', social: 'Social media', narrative: 'Market story', onchain: 'Wallet data', contrarian: "Devil's advocate", synthesis: 'Final review',
+  project: 'Project', social: 'Social media', narrative: 'Market story', onchain: 'Wallet data', contrarian: 'The case against', synthesis: 'Final review',
   scout: 'Quick screen', gate: 'Safety checks', researcher: 'Researcher',
   business: 'Business', fundamentals: 'Fundamentals', ownership: 'Ownership', news: 'News', technicals: 'Technicals',
-  contrarian_equity: "Devil's advocate", synthesis_equity: 'Final review',
+  contrarian_equity: 'The case against', synthesis_equity: 'Final review',
 };
 export const roleWord = (r: string | null | undefined) => (r ? role[r] ?? cap(r.replace(/_/g, ' ')) : 'AI session');
 export const roleShortWord = (r: string | null | undefined) => (r ? roleShort[r] ?? cap(r.replace(/_/g, ' ')) : 'AI session');

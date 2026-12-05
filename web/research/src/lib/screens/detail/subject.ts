@@ -57,7 +57,7 @@ export function topics(r: FullReport, out: RunOutput | null, evidence: Evidence[
       ? { text: top.claim, source: `${host(top.url)} · ${componentWord(top.component)} · weight ${top.weight}${forRows.length > 1 ? ` · ${plural(forRows.length - 1, 'more claim')} for` : ''}` }
       : { text: 'No claim supports the thesis yet.', source: `${plural(evidence.length, 'claim')} in this report` },
     against: attack
-      ? { text: attack.attack, source: `Devil's advocate · ${verdictWord(attack.verdict)}${attacks.length > 1 ? ` · ${plural(attacks.length - 1, 'more objection')}` : ''}` }
+      ? { text: attack.attack, source: `The case against · ${verdictWord(attack.verdict)}${attacks.length > 1 ? ` · ${plural(attacks.length - 1, 'more objection')}` : ''}` }
       : worst
         ? { text: worst.claim, source: `${host(worst.url)} · ${componentWord(worst.component)} · weight ${worst.weight}${againstRows.length > 1 ? ` · ${plural(againstRows.length - 1, 'more claim')} against` : ''}` }
         : { text: (r.risks ?? [])[0] ?? 'No claim argues against it yet.', source: (r.risks ?? []).length ? 'The report\'s first risk' : `${plural(evidence.length, 'claim')} in this report` },
