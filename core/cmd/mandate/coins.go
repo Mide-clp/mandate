@@ -94,6 +94,15 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 		ask.Ask = rs.Ask
 	}
 	srv.Desk = ask.WithAsks(st0.WithStart(dk.Handler()))
+	// GET /api/status: the last daily check across the coins with notes
+	srv.DailyHour = dailyHour()
+	srv.LastCheck = func(ctx context.Context) *time.Time {
+		c, err := dk.Changed(ctx)
+		if err != nil {
+			return nil
+		}
+		return c.LastCheckAt
+	}
 	return dk
 }
 

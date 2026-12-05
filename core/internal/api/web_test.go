@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mide-clp/longtail-platform/go/auth"
 )
@@ -142,5 +143,15 @@ func TestTeamScopedRewrite(t *testing.T) {
 		if rec.Code != 404 || gotPath != "" {
 			t.Fatalf("%s: %d, reached %q", bad, rec.Code, gotPath)
 		}
+	}
+}
+
+func TestNextCheck(t *testing.T) {
+	at := func(h, m int) time.Time { return time.Date(2026, 12, 6, h, m, 0, 0, time.UTC) }
+	if got := nextCheck(at(9, 30), 11); !got.Equal(at(11, 0)) {
+		t.Fatalf("before the hour: %s", got)
+	}
+	if got := nextCheck(at(11, 0), 11); !got.Equal(at(11, 0).Add(24 * time.Hour)) {
+		t.Fatalf("at the hour: %s", got)
 	}
 }

@@ -120,6 +120,11 @@ type Server struct {
 	// Wallets serves Holdings, GET /api/wallets/{address}
 	// (internal/holdings), public and read-only; nil serves none.
 	Wallets http.Handler
+	// LastCheck is when the coins' conditions were last checked (nil: not
+	// yet); DailyHour is the hour (UTC) the daily check starts. For
+	// GET /api/status.
+	LastCheck func(ctx context.Context) *time.Time
+	DailyHour int
 	// Research serves /api/research/, the door to the research engine
 	// (internal/research.Door); nil: research is off.
 	Research http.Handler
@@ -409,6 +414,7 @@ func (s *Server) Handler() http.Handler {
 		top.HandleFunc("/api/activity", s.getPublicActivity)
 	}
 	top.HandleFunc("/api/guide", s.getGuide)
+	top.HandleFunc("/api/status", s.getStatus)
 	if s.PublicRecord != nil {
 		top.Handle("/api/record", s.PublicRecord)
 		top.Handle("/api/record/responses/", s.PublicRecord)
@@ -506,4 +512,36 @@ func (s *Server) deleteMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"sentence": "Your sessions and sign-in records are deleted."})
+}
+
+// Status is GET /api/status: whether Mandate is running, when it last
+// checked the coins' conditions and when it checks next. Open to anyone.
+type Status struct {
+	Running     bool       `json:"running"`
+	LastCheckAt *time.Time `json:"last_check_at"`
+	NextCheckAt time.Time  `json:"next_check_at"`
+}
+
+func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		problem(w, http.StatusMethodNotAllowed, "method", "There is nothing here.")
+		return
+	}
+	now := time.Now().UTC()
+	out := Status{Running: !s.Store.ServicePaused(r.Context(), "kill_switch"), NextCheckAt: nextCheck(now, s.DailyHour)}
+	if s.LastCheck != nil {
+		out.LastCheckAt = s.LastCheck(r.Context())
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, out)
+}
+
+// nextCheck is the next daily check after now: today's at hour:00 UTC, or
+// tomorrow's once that has passed.
+func nextCheck(now time.Time, hour int) time.Time {
+	t := time.Date(now.Year(), now.Month(), now.Day(), hour, 0, 0, 0, time.UTC)
+	if !t.After(now) {
+		t = t.Add(24 * time.Hour)
+	}
+	return t
 }
