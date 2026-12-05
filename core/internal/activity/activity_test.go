@@ -180,4 +180,31 @@ func TestSteps(t *testing.T) {
 			t.Fatalf("filter checks let through %+v", s)
 		}
 	}
+
+	// Scoped to a wallet: only its researched coins (BONK), not JUP, which
+	// it holds and is left out of research.
+	db := notes.DB{Pool: pool}
+	v := 50.0
+	if err := db.SaveHoldings(ctx, notes.WalletHash(owner), notes.ShortAddress(owner), g, []notes.Holding{
+		{Rank: 1, Mint: mintB, Symbol: "BONK", ValueUSD: &v, Judged: true},
+		{Rank: 2, Mint: mintA, Symbol: "JUP", ValueUSD: &v, Rule: "value", WhyNot: "Worth under $10"},
+	}, 0); err != nil {
+		t.Fatal(err)
+	}
+	out, err = f.ForWallet(ctx, "all", owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.Wallet != notes.ShortAddress(owner) || out.Counts["notes"] != 1 || out.Counts["checks"] != 3 || out.Counts["results"] != 0 {
+		t.Fatalf("scoped counts %v %+v", out.Counts, out.Steps)
+	}
+	for _, s := range out.Steps {
+		if strings.Contains(s.Lead+s.Rest+s.Quiet, "JUP") {
+			t.Fatalf("a coin outside the wallet: %+v", s)
+		}
+	}
+	out, err = f.ForWallet(ctx, "all", visitor)
+	if err != nil || !out.Empty || out.Sentence != "Mandate has not read this wallet." {
+		t.Fatalf("unread wallet: %+v %v", out, err)
+	}
 }

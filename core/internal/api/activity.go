@@ -3,11 +3,15 @@ package api
 import (
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/mide-clp/longtail-platform/go/clients"
+	"github.com/mide-clp/longtail-platform/go/wallet"
+
+	"github.com/mide-clp/mandate/internal/activity"
 )
 
-// getPublicActivity is GET /api/activity?f=all|notes|checks|results:
+// getPublicActivity is GET /api/activity?f=all|notes|checks|results[&wallet=]:
 // what Mandate did on the coins it has notes on, newest first, public and
 // read-only. A team's own event log keeps its address, /api/t/{team}/activity.
 func (s *Server) getPublicActivity(w http.ResponseWriter, r *http.Request) {
@@ -15,7 +19,18 @@ func (s *Server) getPublicActivity(w http.ResponseWriter, r *http.Request) {
 		problem(w, http.StatusMethodNotAllowed, "method", "Activity can only be read.")
 		return
 	}
-	out, err := s.Activity.Build(r.Context(), r.URL.Query().Get("f"))
+	q := r.URL.Query()
+	var out activity.Out
+	var err error
+	if a := strings.TrimSpace(q.Get("wallet")); a != "" {
+		if _, perr := wallet.ParsePublicKey(a); perr != nil {
+			problem(w, http.StatusBadRequest, "bad_wallet", "That is not a Solana wallet address.")
+			return
+		}
+		out, err = s.Activity.ForWallet(r.Context(), q.Get("f"), a)
+	} else {
+		out, err = s.Activity.Build(r.Context(), q.Get("f"))
+	}
 	if err != nil {
 		log.Printf("activity: %s", clients.RedactText(err.Error()))
 		problem(w, http.StatusInternalServerError, "internal", "Mandate could not list what it did just now. Try again in a minute.")

@@ -60,7 +60,10 @@ type Out struct {
 	Counts       map[string]int `json:"counts"`
 	Steps        []Step         `json:"steps"`
 	FirstNotesAt *time.Time     `json:"first_notes_at,omitempty"`
-	DataBy       string         `json:"data_by"`
+	// Wallet is the short form of the wallet the feed is scoped to: only
+	// the steps on its researched coins. Empty: every coin.
+	Wallet string `json:"wallet,omitempty"`
+	DataBy string `json:"data_by"`
 }
 
 // Feed builds Activity.
@@ -83,8 +86,41 @@ func (f *Feed) now() time.Time {
 	return time.Now().UTC()
 }
 
-// Build is Activity with the steps of kind filter.
+// Build is Activity with the steps of kind filter, on every coin.
 func (f *Feed) Build(ctx context.Context, filter string) (Out, error) {
+	return f.BuildFor(ctx, filter, nil)
+}
+
+// ForWallet is Activity on the researched coins of a wallet's latest
+// holdings read only. A wallet Mandate has not read has no steps.
+func (f *Feed) ForWallet(ctx context.Context, filter, address string) (Out, error) {
+	_, at, hs, _, err := notes.DB{Pool: f.Pool}.Holdings(ctx, notes.WalletHash(address))
+	if err != nil {
+		return Out{}, err
+	}
+	mints := []string{}
+	for _, h := range hs {
+		if h.Judged {
+			mints = append(mints, h.Mint)
+		}
+	}
+	out, err := f.BuildFor(ctx, filter, mints)
+	out.Wallet = notes.ShortAddress(address)
+	if err == nil && out.Empty {
+		out.FirstNotesAt = nil
+		out.Sentence = "Nothing yet on this wallet's coins."
+		out.Sub = "Activity lists each note Mandate writes on them, each daily check and what changed in it, and each call checked after 7 days."
+		if at == nil {
+			out.Sentence = "Mandate has not read this wallet."
+			out.Sub = "Open the wallet to see its coins. Activity then lists what Mandate does on them."
+		}
+	}
+	return out, err
+}
+
+// BuildFor is Activity with the steps of kind filter on the coins mints
+// (nil: every coin).
+func (f *Feed) BuildFor(ctx context.Context, filter string, mints []string) (Out, error) {
 	switch filter {
 	case KindNotes, KindChecks, KindResults:
 	default:
@@ -92,8 +128,8 @@ func (f *Feed) Build(ctx context.Context, filter string) (Out, error) {
 	}
 	out := Out{Filter: filter, Counts: map[string]int{FilterAll: 0, KindNotes: 0, KindChecks: 0, KindResults: 0}, Steps: []Step{}, DataBy: "Data by CoinGecko API"}
 	var all []Step
-	for _, part := range []func(context.Context) ([]Step, error){f.noteSteps, f.checkSteps, f.gradeSteps} {
-		s, err := part(ctx)
+	for _, part := range []func(context.Context, []string) ([]Step, error){f.noteSteps, f.checkSteps, f.gradeSteps} {
+		s, err := part(ctx, mints)
 		if err != nil {
 			return out, err
 		}
@@ -148,7 +184,7 @@ func (f *Feed) Build(ctx context.Context, filter string) (Out, error) {
 
 // noteSteps: each note written, with its version on its coin, its call and
 // its fingerprint.
-func (f *Feed) noteSteps(ctx context.Context) ([]Step, error) {
+func (f *Feed) noteSteps(ctx context.Context, mints []string) ([]Step, error) {
 	rows, err := f.Pool.Query(ctx, `select n.id, n.mint, n.symbol, n.written_at, n.call,
 			n.fingerprint_state, coalesce(n.fingerprint_signature, ''),
 			(select count(*) from mandate.analyst_condition c where c.note_id = n.id),
@@ -156,7 +192,7 @@ func (f *Feed) noteSteps(ctx context.Context) ([]Step, error) {
 			row_number() over (partition by n.mint order by n.written_at, n.id),
 			g.graded_at
 		from mandate.analyst_note n left join mandate.analyst_grade g on g.note_id = n.id
-		where n.status = 'ready' and n.written_at is not null`)
+		where n.status = 'ready' and n.written_at is not null and ($1::text[] is null or n.mint = any($1))`, mints)
 	if err != nil {
 		return nil, err
 	}
@@ -211,7 +247,7 @@ func (f *Feed) noteSteps(ctx context.Context) ([]Step, error) {
 }
 
 // checkSteps: each daily check, with what changed in it.
-func (f *Feed) checkSteps(ctx context.Context) ([]Step, error) {
+func (f *Feed) checkSteps(ctx context.Context, mints []string) ([]Step, error) {
 	if f.Desk == nil {
 		return nil, nil
 	}
@@ -219,8 +255,34 @@ func (f *Feed) checkSteps(ctx context.Context) ([]Step, error) {
 	if err != nil {
 		return nil, err
 	}
+	var first *time.Time // scoped: the first note on one of the coins
+	if mints != nil {
+		if err := f.Pool.QueryRow(ctx, `select min(written_at) from mandate.analyst_note
+			where status = 'ready' and mint = any($1)`, mints).Scan(&first); err != nil {
+			return nil, err
+		}
+		if first == nil {
+			return nil, nil
+		}
+		in := map[string]bool{}
+		for _, m := range mints {
+			in[m] = true
+		}
+		for i := range days {
+			var keep []desk.Change
+			for _, c := range days[i].Changes {
+				if in[c.CoinID] {
+					keep = append(keep, c)
+				}
+			}
+			days[i].Changes = keep
+		}
+	}
 	out := make([]Step, 0, len(days))
 	for _, d := range days {
+		if first != nil && d.At.Before(*first) {
+			continue
+		}
 		by := map[string][]string{}
 		count := map[string]int{}
 		for _, c := range d.Changes {
@@ -260,10 +322,12 @@ func (f *Feed) checkSteps(ctx context.Context) ([]Step, error) {
 }
 
 // gradeSteps: the calls checked at 7 days, one step a day.
-func (f *Feed) gradeSteps(ctx context.Context) ([]Step, error) {
-	rows, err := f.Pool.Query(ctx, `select to_char(graded_at at time zone 'utc', 'YYYY-MM-DD'), max(graded_at), count(*), count(*) filter (where is_right),
-			(select count(*) from mandate.analyst_grade g2 where g2.graded_at < min(g.graded_at))
-		from mandate.analyst_grade g group by 1`)
+func (f *Feed) gradeSteps(ctx context.Context, mints []string) ([]Step, error) {
+	rows, err := f.Pool.Query(ctx, `with g as (select g.* from mandate.analyst_grade g join mandate.analyst_note n on n.id = g.note_id
+			where $1::text[] is null or n.mint = any($1))
+		select to_char(graded_at at time zone 'utc', 'YYYY-MM-DD'), max(graded_at), count(*), count(*) filter (where is_right),
+			(select count(*) from g g2 where g2.graded_at < min(g.graded_at))
+		from g group by 1`, mints)
 	if err != nil {
 		return nil, err
 	}
