@@ -49,6 +49,7 @@ const (
 	useNote   = "visitor_note"   // starting a coin's note (AI work)
 	// UseResearch is a coin new to the research engine, brought by a visitor.
 	UseResearch = "visitor_research"
+	useAsk      = "visitor_ask" // a question about a coin (AI work)
 	// UseNote is starting a coin's note, by the route or for an entered wallet.
 	UseNote = useNote
 )
@@ -62,6 +63,7 @@ var VisitorLimits = map[string]fairuse.Limit{
 	useNote:   {PerMinute: 3, Burst: 3, PerDay: 10},
 	// a deep dive costs more than a note: few new coins a visitor a day
 	UseResearch: {PerMinute: 3, Burst: 3, PerDay: 5},
+	useAsk:      {PerMinute: 2, Burst: 2, PerDay: 5},
 }
 
 // visitorUse is the resource a request uses, "" for none (the web app's
@@ -78,6 +80,8 @@ func visitorUse(r *http.Request) string {
 		return ""
 	case r.Method == http.MethodPost && strings.HasPrefix(p, "/api/coin/") && strings.HasSuffix(p, "/note"):
 		return useNote
+	case r.Method == http.MethodPost && strings.HasPrefix(p, "/api/coin/") && strings.HasSuffix(p, "/asks"):
+		return useAsk
 	case r.Method != http.MethodGet && r.Method != http.MethodHead:
 		return useWrite
 	}

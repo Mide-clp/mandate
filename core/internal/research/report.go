@@ -338,7 +338,7 @@ func moveWords(sym string, pct float64, bench string, days *int) string {
 }
 
 func mapAsks(l askList) []Ask {
-	var out []Ask
+	out := []Ask{} // read: an empty list says asking is open and none was asked
 	for _, a := range l.Asks {
 		x := Ask{Question: a.Question, AskedAt: a.CreatedAt.UTC(), Fresh: a.Fresh, WouldChange: []string{}, Sources: []AskSource{}, Gaps: []string{}}
 		var ans askAnswer

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"sync"
 	"time"
 
@@ -69,7 +70,21 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 	// notes' daily count and AI allowance and the visitor limits.
 	// (the route itself takes the visitor's share, api.VisitorLimits)
 	st0 := &desk.Starter{Desk: dk, StartNote: startNote(ns, false)}
-	srv.Desk = st0.WithStart(dk.Handler())
+	// POST /api/coin/{q}/asks: a signed-in person's question to the research
+	// engine, inside the visitor's share of questions (api.VisitorLimits).
+	ask := &desk.Asker{Desk: dk, Signed: func(r *http.Request) string {
+		if srv.Guard == nil {
+			return ""
+		}
+		if id, ok := srv.Guard.Identify(r); ok {
+			return id.Subject
+		}
+		return ""
+	}}
+	if rs := useResearch(pool); rs != nil {
+		ask.Ask = rs.Ask
+	}
+	srv.Desk = ask.WithAsks(st0.WithStart(dk.Handler()))
 	return dk
 }
 

@@ -71,9 +71,9 @@ type Config struct {
 	// with the asking request's context (the visitor's own daily share);
 	// an error leaves the coin unsent until it is next seen.
 	Allow func(ctx context.Context) error
-	Pool    *pgxpool.Pool
-	HTTP    *http.Client // nil: a plain client; each call has its own timeout
-	Now     func() time.Time
+	Pool  *pgxpool.Pool
+	HTTP  *http.Client // nil: a plain client; each call has its own timeout
+	Now   func() time.Time
 }
 
 // Seam is the one way coins go into the engine, and its reports come back.
@@ -340,6 +340,15 @@ func (s *Seam) list(ctx context.Context) (string, error) {
 	return made.ID, nil
 }
 
+// statusError is an answer from the engine with a status the call did not
+// want (not 404).
+type statusError struct {
+	code        int
+	where, text string
+}
+
+func (e *statusError) Error() string { return fmt.Sprintf("%s: %d %s", e.where, e.code, e.text) }
+
 // errNotFound is a 404 from the engine.
 var errNotFound = errors.New("not found")
 
@@ -381,7 +390,7 @@ func (s *Seam) call(ctx context.Context, timeout time.Duration, method, path str
 			return errNotFound
 		}
 		msg, _ := io.ReadAll(io.LimitReader(resp.Body, 300))
-		return fmt.Errorf("%s %s: %d %s", method, path, resp.StatusCode, strings.TrimSpace(string(msg)))
+		return &statusError{code: resp.StatusCode, where: method + " " + path, text: strings.TrimSpace(string(msg))}
 	}
 	if out == nil {
 		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1<<20))
@@ -394,4 +403,43 @@ func (s *Seam) forget(mint string) {
 	s.cacheMu.Lock()
 	delete(s.cache, mint)
 	s.cacheMu.Unlock()
+}
+
+// ErrNotSent means the coin is not in the research engine yet, so nothing
+// can be asked about it.
+var ErrNotSent = errors.New("the coin is not in the research engine yet")
+
+// Refused is the engine turning a question away (its limits or its
+// switches); Code is its HTTP status. Its text is for the log only.
+type Refused struct {
+	Code int
+	Text string
+}
+
+func (r Refused) Error() string {
+	return fmt.Sprintf("the research engine refused the question (%d): %s", r.Code, r.Text)
+}
+
+// Ask puts a question about a coin to the engine, which answers it in the
+// background; the answer appears among the coin's asks.
+func (s *Seam) Ask(ctx context.Context, mint, question string) error {
+	if s == nil || s.token() == "" {
+		return ErrOff
+	}
+	subject, _, ok, err := s.Added(ctx, mint)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrNotSent
+	}
+	err = s.call(ctx, writeTimeout, http.MethodPost, "/api/subjects/"+subject+"/asks", map[string]any{"question": question}, nil, http.StatusCreated)
+	var se *statusError
+	if errors.As(err, &se) {
+		return Refused{Code: se.code, Text: se.text}
+	}
+	if err == nil {
+		s.forget(mint) // the next read shows the question
+	}
+	return err
 }

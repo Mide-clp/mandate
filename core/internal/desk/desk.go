@@ -289,7 +289,7 @@ type Coin struct {
 	Risks         []research.Risk `json:"risks,omitempty"`
 	OpenQuestions []string        `json:"open_questions,omitempty"`
 	Dive          *research.Dive  `json:"dive,omitempty"`
-	Asks          []research.Ask  `json:"asks,omitempty"`
+	Asks          *[]research.Ask `json:"asks,omitempty"` // [] once the engine's list is read
 	Researching   bool            `json:"researching,omitempty"`
 }
 
@@ -474,7 +474,11 @@ func (s *Service) research(ctx context.Context, out *Coin, sym string) {
 	if !ok {
 		return
 	}
-	out.Researching, out.Ways, out.Risks, out.OpenQuestions, out.Dive, out.Asks = r.Researching, r.Ways, r.Risks, r.OpenQuestions, r.Dive, r.Asks
+	out.Researching, out.Ways, out.Risks, out.OpenQuestions, out.Dive = r.Researching, r.Ways, r.Risks, r.OpenQuestions, r.Dive
+	if r.Asks != nil {
+		a := r.Asks
+		out.Asks = &a
+	}
 }
 
 // passes says whether a coin's market was read and passes the holdings

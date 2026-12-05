@@ -65,6 +65,8 @@ type engine struct {
 	asks      string // GET /api/subjects/{id}/asks
 	gone      bool   // every item read is 404
 	oldItem   bool   // the item was on the list before
+	asked     []string
+	askCode   int // POST /api/subjects/{id}/asks answers this (0: 201)
 }
 
 func newEngine() *engine {
@@ -159,6 +161,22 @@ func (e *engine) handler() http.Handler {
 		defer e.mu.Unlock()
 		_, _ = w.Write([]byte(e.asks))
 	})
+	mux.HandleFunc("POST /api/subjects/{id}/asks", auth(func(w http.ResponseWriter, r *http.Request) {
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		var in struct {
+			Question string `json:"question"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		if e.askCode != 0 {
+			w.WriteHeader(e.askCode)
+			_, _ = w.Write([]byte(`{"error":"no more questions today"}`))
+			return
+		}
+		e.asked = append(e.asked, r.PathValue("id")+" "+in.Question)
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(`{"ask":{"id":"a1"},"job_id":"j1","line":"queued"}`))
+	}))
 	return mux
 }
 
@@ -377,9 +395,9 @@ func TestReportAbsentParts(t *testing.T) {
 	if err := s.Add(ctx, mintA, "AAA", ViaCoin); err != nil {
 		t.Fatal(err)
 	}
-	// sent, nothing written yet
+	// sent, nothing written yet; asking is open, with no question yet
 	r, ok := s.Report(ctx, mintA, "AAA")
-	if !ok || r.Researching || r.Ways != nil || r.Risks != nil || r.OpenQuestions != nil || r.Dive != nil || r.Asks != nil {
+	if !ok || r.Researching || r.Ways != nil || r.Risks != nil || r.OpenQuestions != nil || r.Dive != nil || r.Asks == nil || len(r.Asks) != 0 {
 		t.Fatalf("empty %+v %v", r, ok)
 	}
 	// a report with no risks or open questions, and two cases only
@@ -462,5 +480,27 @@ func TestAllow(t *testing.T) {
 	s.Bring(ctx, mintA, "aaa", ViaCoin)
 	if asked != 2 {
 		t.Fatalf("asked %d", asked)
+	}
+}
+
+func TestAsk(t *testing.T) {
+	s, e, _ := rig(t, 10)
+	ctx := context.Background()
+	if err := s.Ask(ctx, mintA, "Who holds it?"); !errors.Is(err, ErrNotSent) {
+		t.Fatalf("not sent: %v", err)
+	}
+	if err := s.Add(ctx, mintA, "aaa", ViaCoin); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Ask(ctx, mintA, "Who holds it?"); err != nil || len(e.asked) != 1 || e.asked[0] != "subj-1111 Who holds it?" {
+		t.Fatalf("asked: %v %v", err, e.asked)
+	}
+	e.askCode = http.StatusTooManyRequests
+	var ref Refused
+	if err := s.Ask(ctx, mintA, "Again?"); !errors.As(err, &ref) || ref.Code != http.StatusTooManyRequests {
+		t.Fatalf("refused: %v", err)
+	}
+	if r, ok := s.Report(ctx, mintA, "AAA"); !ok || r.Asks == nil || len(r.Asks) != 0 {
+		t.Fatalf("asks read as an empty list: %+v %v", r.Asks, ok)
 	}
 }
