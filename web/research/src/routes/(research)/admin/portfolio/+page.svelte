@@ -164,7 +164,7 @@
   }
 </script>
 
-<Screen id="portfolio" views title="Portfolio">
+<Screen id="portfolio" views title="Book">
   {#snippet decision()}
     {#if books.isError && !books.data}
       <Banner kind="unavailable" heading="The portfolio is not answering." text={errorOf(books, '/api/portfolio/portfolios') ?? ''} action={{ label: 'Retry', onclick: () => books.refetch() }} />

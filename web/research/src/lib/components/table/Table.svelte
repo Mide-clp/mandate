@@ -302,8 +302,8 @@
     </span>
   {:else if absentValue(v) && blank}<span class="sr-only">{c.absent?.notYet ?? c.absent?.na ?? 'not yet'}</span>
   {:else if absentValue(v) && c.absent?.missing}
-    <span class="na t-secondary" data-absent="missing">n/a <Tip text={c.absent.missing}>{#snippet trigger(tp)}<span {...tp} class="miss" tabindex="-1"><Glyph name="circle-help" /></span>{/snippet}</Tip></span>
-  {:else if absentValue(v)}<span class="na t-secondary" data-absent="na" aria-label="not applicable">n/a</span>
+    <span class="na t-secondary" data-absent="missing">not known <Tip text={c.absent.missing}>{#snippet trigger(tp)}<span {...tp} class="miss" tabindex="-1"><Glyph name="circle-help" /></span>{/snippet}</Tip></span>
+  {:else if absentValue(v)}<span class="na t-secondary" data-absent="na" aria-label="not applicable">none</span>
   {:else if c.kind === 'lozenge' && typeof v === 'string' && isStatus(v)}<span use:flashOnChange={v}><StatusLozenge status={v as Status} word={c.word?.(row)} /></span>
   {:else if c.kind === 'lozenge'}<span class="stage">{stageWord[String(v)] ?? String(v)}</span>
   {:else if c.kind === 'ago' && typeof v === 'string'}<RelativeTime at={v} compact />

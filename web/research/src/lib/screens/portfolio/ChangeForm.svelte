@@ -106,7 +106,7 @@
     { label: 'Asset', value: held ? `${tk} · ${KIND[held.asset_type] ?? held.asset_type}` : `${tk} · ${KIND[subject?.asset_type ?? kind]}` },
     { label: 'Change', value: `${plan.delta >= 0 ? '+' : '-'}${qty(Math.abs(plan.delta))}, new total ${qty(plan.total)}` },
     { label: 'Price', value: plan.unit === null ? 'Live price when you confirm' : isFx ? `${at.trim()} per $1 (your rate)` : `${price(plan.unit)} each (your price)` },
-    { label: 'About', value: plan.worth === null ? 'n/a until priced' : `${dollars(plan.worth)} at ${plan.unit === null ? 'the last price' : 'your price'}` },
+    { label: 'About', value: plan.worth === null ? 'not known until priced' : `${dollars(plan.worth)} at ${plan.unit === null ? 'the last price' : 'your price'}` },
   ]);
 
   async function confirm() {

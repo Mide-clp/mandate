@@ -136,7 +136,7 @@
         {/snippet}
         {#snippet stage()}
           <Terminal bind:this={termEl} lines={term} live={running} stream={running ? stream.state : 'live'} lostFor={stream.lostFor} bind:selected {follow}
-            arrive={{ key: d.run.id, dir: stageNav.dir }} head={`${roleWord(role).toLowerCase()} · ${d.run.model ?? 'model n/a'}`} tail={plural(term.length, 'line')} />
+            arrive={{ key: d.run.id, dir: stageNav.dir }} head={`${roleWord(role).toLowerCase()} · ${d.run.model ?? 'model not known'}`} tail={plural(term.length, 'line')} />
         {/snippet}
         {#snippet rail()}
           <RailButton label="Focus on the transcript" icon={icons.focus} pressed={focus} onclick={() => (focus = !focus)} />

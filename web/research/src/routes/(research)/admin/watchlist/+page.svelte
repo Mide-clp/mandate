@@ -370,7 +370,7 @@
   const pendingList = $derived(!!listId?.startsWith('pending:'));
 </script>
 
-<Screen id="watchlist" title="Watchlists" mastMeta={lists.data ? `${all.length} list${all.length === 1 ? '' : 's'}` : undefined}>
+<Screen id="watchlist" title="Lists" mastMeta={lists.data ? `${all.length} list${all.length === 1 ? '' : 's'}` : undefined}>
   {#snippet decision()}
     {#if lists.isError && !lists.data}
       <Banner kind="unavailable" heading="Mandate is not answering." text={errText(lists, '/api/watchlists')} action={{ label: 'Retry', onclick: () => lists.refetch() }} />

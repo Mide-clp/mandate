@@ -51,7 +51,7 @@
           </span>
           <span class="num" data-col="reported" use:flashOnChange={r.reported}>
             <span class="sr-only">Bill </span>
-            {#if r.reported === null}<span class="t-data muted">n/a</span>
+            {#if r.reported === null}<span class="t-data muted">not known</span>
             {:else if r.currency && r.currency !== 'USD'}<span class="t-data muted">{r.reported} {r.currency}</span>
             {:else}<CostTip cost={r.reported} kind="reported" provider={r.provider} method={r.method_note} scope={`UTC day ${r.day_utc}`} />{/if}
           </span>
