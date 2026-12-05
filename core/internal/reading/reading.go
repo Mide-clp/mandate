@@ -55,29 +55,58 @@ func small(v float64) string {
 	return trim(strconv.FormatFloat(v, 'f', d, 64))
 }
 
-// Money is a dollar figure in the precision its size allows:
-// $1.2 million, $148,900, $165, $21.92, $0.4803 (a price far below a dollar
-// keeps four significant figures), $0.
+// sig2 is a number under one to two significant figures, with no
+// exponent: 0.048, 0.0071.
+func sig2(v float64) string {
+	if v == 0 {
+		return "0"
+	}
+	d := 1 - int(math.Floor(math.Log10(math.Abs(v))))
+	if d < 0 {
+		d = 0
+	}
+	return trim(strconv.FormatFloat(v, 'f', d, 64))
+}
+
+// Money is a dollar amount as people write it: $16.0 billion,
+// $24.6 million, $148,900 (commas and no cents from $100), $21.92, $0.048
+// (two significant figures under a dollar), $0.
 func Money(v float64) string {
 	sign := ""
 	if v < 0 {
 		sign, v = "-", -v
 	}
 	switch {
+	case v >= 1e9:
+		return fmt.Sprintf("%s$%.1f billion", sign, v/1e9)
 	case v >= 1e6:
 		return fmt.Sprintf("%s$%.1f million", sign, v/1e6)
 	case v >= 100:
 		return sign + "$" + commas(math.Round(v))
 	case v >= 1:
 		return fmt.Sprintf("%s$%.2f", sign, v)
+	case v >= 0.1:
+		return fmt.Sprintf("%s$%.2f", sign, v)
 	case v == 0:
 		return "$0"
 	}
-	return sign + "$" + small(v)
+	return sign + "$" + sig2(v)
+}
+
+// Price is a token's price: Money from a dollar, and four significant
+// figures below, so a stablecoin off its peg reads $0.9994, not $1.
+func Price(v float64) string {
+	if math.Abs(v) >= 1 || v == 0 {
+		return Money(v)
+	}
+	if v < 0 {
+		return "-$" + small(-v)
+	}
+	return "$" + small(v)
 }
 
 // Exact is a dollar amount to the dollar however large, for a line-by-line
-// working the user opened ("$2,183,726"): cents under $100, and Money's
+// working the user opened ("$2,183,726"): cents under $100, and four
 // significant figures below a dollar.
 func Exact(v float64) string {
 	if math.Abs(v) >= 100 {
@@ -86,7 +115,30 @@ func Exact(v float64) string {
 		}
 		return "$" + commas(v)
 	}
-	return Money(v)
+	return Price(v)
+}
+
+// Times is how many times, as a sentence says it: "1 time", "2 times",
+// "1.5 times".
+func Times(v float64) string {
+	s := trim(strconv.FormatFloat(v, 'f', 2, 64))
+	if s == "1" {
+		return "1 time"
+	}
+	return s + " times"
+}
+
+// Months is a runway in months: "11.2 months", and "under a week" below
+// 0.1 months, never "0.0 months".
+func Months(v float64, fixed bool) string {
+	if v >= 0 && v < 0.1 {
+		return "under a week"
+	}
+	n := fmt.Sprintf("%.1f", v)
+	if !fixed {
+		n = trim(n)
+	}
+	return plural(n, "month", "months")
 }
 
 // Percent is a percent in the precision its size allows: one
@@ -130,7 +182,7 @@ func plural(n string, one, many string) string {
 }
 
 // Display is a figure in its unit as a fact shows it, with fixed decimals:
-// usd "$148,900" or "$0.4803", share "52.0%", months "11.2 months", days
+// usd "$148,900" or "$0.48", share "52.0%", months "11.2 months", days
 // "3.1 days", count "2", tokens "2,686,445".
 func Display(v float64, unit string) string {
 	switch strings.ToLower(strings.TrimSpace(unit)) {
@@ -141,7 +193,7 @@ func Display(v float64, unit string) string {
 	case "percent", "pct", "%":
 		return Percent(v)
 	case "months", "month":
-		return plural(fmt.Sprintf("%.1f", v), "month", "months")
+		return Months(v, true)
 	case "days", "day":
 		if h, ok := Hours(v); ok {
 			return h
@@ -179,7 +231,7 @@ func Value(v float64, unit string) string {
 	case "percent", "pct", "%":
 		return trim(fmt.Sprintf("%.1f", v)) + "%"
 	case "months", "month":
-		return plural(trim(fmt.Sprintf("%.1f", v)), "month", "months")
+		return Months(v, false)
 	case "days", "day":
 		if h, ok := Hours(v); ok {
 			return h

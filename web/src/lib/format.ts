@@ -1,15 +1,30 @@
 // How Mandate prints numbers, money, times and addresses. Times are UTC, as the core writes them.
 
-// Precision by size: $1.2 million from a million, whole dollars from $100, cents below.
+// Money as people write it, the core's reading.Money: $16.0 billion, $24.6 million, commas and no cents from $100,
+// cents from $1, two significant figures under a dollar ($0.048).
 const MINUS = String.fromCharCode(0x2212);
 const money = (n: number) => {
   const a = Math.abs(n), sign = n < 0 ? MINUS : '';
+  if (a >= 1e9) return `${sign}$${(a / 1e9).toFixed(1)} billion`;
   if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(1)} million`;
   if (a >= 100) return `${sign}$${Math.round(a).toLocaleString('en-US')}`;
-  return `${sign}$${a.toFixed(2)}`;
+  if (a >= 0.1 || a === 0) return `${sign}$${a.toFixed(2)}`;
+  return `${sign}$${Number(a.toPrecision(2))}`;
 };
-/** Money in the size's precision: $1.2 million, $1,227, $21.92. */
+/** Money in the size's precision: $16.0 billion, $1.2 million, $1,227, $21.92, $0.048. */
 export const usd = (n: number | null | undefined) => (n == null ? '' : money(n));
+/** How many times, as the core's reading.Times: "1 time", "2 times", "1.5 times". */
+export const times = (n: number) => {
+  const s = String(Number(n.toFixed(2)));
+  return s === '1' ? '1 time' : `${s} times`;
+};
+/** A runway in months, as the core's reading.Months: "11.2 months", "under a week" below 0.1 months. */
+export const months = (n: number | null | undefined, fixed = true) => {
+  if (n == null) return '';
+  if (n >= 0 && n < 0.1) return 'under a week';
+  const s = fixed ? n.toFixed(1) : String(Number(n.toFixed(1)));
+  return s === '1' || s === '1.0' ? `${s} month` : `${s} months`;
+};
 /** The same rule; kept as a name for small costs such as AI fees. */
 export const usd2 = usd;
 export const num = (n: number | null | undefined) => (n == null ? '' : Math.round(n).toLocaleString('en-US'));

@@ -23,7 +23,7 @@ func TestPrototypeSample(t *testing.T) {
 	if g.Line != "2 of your 3 signers must approve before money moves." {
 		t.Fatal(g.Line)
 	}
-	if g.Say != "That is below the Solana security standard, which asks for at least 3 of 5 for a treasury of $1.3 million. There is no waiting time before money moves." {
+	if g.Say != "That is below the Solana security standard, which asks for at least 3 of 5 for a treasury of $1.3 million. You could lose only 1 signer before the treasury cannot move money. The standard asks for more than 1. There is no waiting time before money moves." {
 		t.Fatal(g.Say)
 	}
 	want := map[string]string{"threshold": Work, "spare": Work, "timelock": Good, "config": Good, "limits": Good, "people": Unknown}
@@ -35,7 +35,7 @@ func TestPrototypeSample(t *testing.T) {
 	if g.Grade != Work || g.NeedsWork != 2 {
 		t.Fatalf("grade %s, %d need work", g.Grade, g.NeedsWork)
 	}
-	if !strings.HasPrefix(g.Drift, "Two signatures and no waiting time") {
+	if g.Drift != "Two signatures and no time lock is how Drift was set up when it lost about $285 million on 1 April 2026." {
 		t.Fatal(g.Drift)
 	}
 	wantChange := []string{
@@ -50,11 +50,11 @@ func TestPrototypeSample(t *testing.T) {
 
 func TestOneOfN(t *testing.T) {
 	g := Check(Input{Threshold: 1, Signers: 2, TreasuryUSD: usd(5)})
-	if row(g, "threshold").Grade != Work || !strings.Contains(g.Say, "should never depend on one signer") {
+	if row(g, "threshold").Grade != Work || !strings.HasPrefix(g.Say, "One signature moves everything here.") || strings.Contains(g.Say, "Drift") {
 		t.Fatal(g.Say)
 	}
-	if !strings.HasPrefix(g.Drift, "One signature") {
-		t.Fatal(g.Drift)
+	if g.Drift != "" {
+		t.Fatal("a Squads that needs 1 signature is not like Drift:", g.Drift)
 	}
 	if row(g, "limits").Grade != Unknown {
 		t.Fatal("unread spending limits are not known")
@@ -104,5 +104,22 @@ func TestHours(t *testing.T) {
 		if got := Hours(sec); got != want {
 			t.Errorf("%d: %q want %q", sec, got, want)
 		}
+	}
+}
+
+// A part's grade and its sentence agree: "meets the standard" only when
+// nothing fails; otherwise the sentence opens with what fails.
+func TestSayAgreesWithGrade(t *testing.T) {
+	g := Check(Input{Threshold: 2, Signers: 3, SpendingLimits: cnt(0), TreasuryUSD: usd(20_000)})
+	if g.Grade != Work || strings.Contains(g.Say, "meets") || !strings.HasPrefix(g.Say, "You could lose only 1 signer") {
+		t.Fatalf("%s %q", g.Grade, g.Say)
+	}
+	g = Check(Input{Threshold: 2, Signers: 4, SpendingLimits: cnt(0), TreasuryUSD: usd(20_000), TimeLockSeconds: 3600})
+	if g.Grade != Good || !strings.HasPrefix(g.Say, "That meets the Solana security standard") || g.Drift != "" {
+		t.Fatalf("%s %q %q", g.Grade, g.Say, g.Drift)
+	}
+	g = Check(Input{Threshold: 3, Signers: 3, SpendingLimits: cnt(1), TreasuryUSD: usd(20_000), TimeLockSeconds: 3600})
+	if g.Grade != Work || !strings.HasPrefix(g.Say, "If any one signer loses a key") || !strings.Contains(g.Say, "A spending limit on the main treasury lets a member move money alone.") {
+		t.Fatalf("%q", g.Say)
 	}
 }

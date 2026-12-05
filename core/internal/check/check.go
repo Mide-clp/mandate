@@ -346,7 +346,7 @@ func money(p *float64) string {
 	if p == nil {
 		return "no price"
 	}
-	return reading.Display(*p, "usd")
+	return reading.Price(*p)
 }
 
 func short(a string) string {

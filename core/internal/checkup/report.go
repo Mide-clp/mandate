@@ -96,6 +96,13 @@ func fig(v float64, unit string, ids ...int64) *Figure {
 	return &Figure{Value: &v, Unit: unit, Display: reading.Display(v, unit), FactIDs: nonZero(ids)}
 }
 
+// priceFig is a token's price: four significant figures under a dollar.
+func priceFig(v float64, ids ...int64) *Figure {
+	f := fig(v, "usd", ids...)
+	f.Display = reading.Price(v)
+	return f
+}
+
 func nonZero(ids []int64) []int64 {
 	out := []int64{}
 	seen := map[int64]bool{}
@@ -353,7 +360,7 @@ func countWord(n int) string {
 // problems and says the fix is for the money: "Too few signers must
 // approve, and too much is in one token. Mandate has a fix ready for the
 // money. Runway is good. Select any number to see its source."
-func verdict(kind string, parts []Part, fixReady bool) Verdict {
+func verdict(kind string, parts []Part, fixReady bool, signWhy string) Verdict {
 	who := "this Squads"
 	if kind == KindWallet {
 		who = "this wallet"
@@ -364,7 +371,11 @@ func verdict(kind string, parts []Part, fixReady bool) Verdict {
 		switch p.Grade {
 		case GradeWork:
 			work = append(work, p.Name)
-			if why := workWhy[p.ID]; why != "" {
+			why := workWhy[p.ID]
+			if p.ID == "signing" && signWhy != "" {
+				why = signWhy
+			}
+			if why != "" {
 				whys = append(whys, why)
 			}
 		case GradeGood:
@@ -411,6 +422,32 @@ func verdict(kind string, parts []Part, fixReady bool) Verdict {
 	sub = append(sub, "Select any number to see its source.")
 	v.Sub = strings.Join(sub, " ")
 	return v
+}
+
+// signingWhy names the first signing row that fails, in the reader's
+// words, so the verdict says what the signing part says.
+func signingWhy(s *Signing) string {
+	if s == nil {
+		return ""
+	}
+	for _, r := range s.Rows {
+		if r.Grade != setup.Work {
+			continue
+		}
+		switch r.Key {
+		case "threshold":
+			return "too few signers must approve"
+		case "spare":
+			return "too few signers could be lost"
+		case "timelock":
+			return "the waiting time before money moves is too short"
+		case "config":
+			return "one settings key can change the signers"
+		case "limits":
+			return "a member can move money alone"
+		}
+	}
+	return ""
 }
 
 // workWhy names the one part that needs work, in the reader's words.

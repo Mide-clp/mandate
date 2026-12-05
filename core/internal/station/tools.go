@@ -256,7 +256,7 @@ func (t *Tools) Call(ctx context.Context, sc Scope, name string, args map[string
 				if p.Price.Value != nil && last.Price.Value != nil && *p.Price.Value > 0 {
 					ch := *last.Price.Value / *p.Price.Value - 1
 					a.derived(fmt.Sprintf("price_change_%dd", back), fmt.Sprintf("%s %d-day change", label, back), mint, label, "share", ch,
-						"latest close ÷ close then − 1", fmt.Sprintf("%s ÷ %s − 1", reading.Display(*last.Price.Value, "usd"), reading.Display(*p.Price.Value, "usd")),
+						"latest close ÷ close then − 1", fmt.Sprintf("%s ÷ %s − 1", reading.Price(*last.Price.Value), reading.Price(*p.Price.Value)),
 						last.At)
 				}
 			}

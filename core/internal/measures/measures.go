@@ -515,7 +515,7 @@ func pegGap(p Params, in Inputs) Result {
 		}
 	}
 	return Result{Value: ptr(gap), Subject: name(*worst), FactIDs: facts,
-		Worked: fmt.Sprintf("%s at %s is %s from $1", name(*worst), reading.Money(*worst.PriceUSD), reading.Display(gap, "share"))}
+		Worked: fmt.Sprintf("%s at %s is %s from $1", name(*worst), reading.Price(*worst.PriceUSD), reading.Display(gap, "share"))}
 }
 
 // priceNear is the price nearest a day within two days either side,
@@ -569,8 +569,8 @@ func change30d(p Params, in Inputs) Result {
 		}
 	}
 	return Result{Value: ptr(worst), Subject: name(worstH), FactIDs: facts,
-		Worked: fmt.Sprintf("%s from %s on %s to %s on %s = %s", name(worstH), reading.Money(from.PriceUSD), reading.Day(from.At),
-			reading.Money(to.PriceUSD), reading.Day(to.At), reading.Display(worst, "share"))}
+		Worked: fmt.Sprintf("%s from %s on %s to %s on %s = %s", name(worstH), reading.Price(from.PriceUSD), reading.Day(from.At),
+			reading.Price(to.PriceUSD), reading.Day(to.At), reading.Display(worst, "share"))}
 }
 
 // authorityWorked: "None of 2 tokens can be created from nothing or frozen",

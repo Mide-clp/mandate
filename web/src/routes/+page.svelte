@@ -76,7 +76,7 @@
     if (!live) return NOT_READING.field;
     if (known) return `That is the address of ${known.symbol || short(known.mint)}.`;
     if (pasted === 'wallet') return 'That is a wallet address. You get the coins it holds, each with its coin page.';
-    if (pasted === 'squads') return 'That is a Squads address. You get its check-up: who must sign and what it holds.';
+    if (pasted === 'squads') return 'That is a Squads address. You get its check-up: who must sign and what it has.';
     if (!isAddr && typed.length > 24) return 'Keep going. A Solana address is 32 to 44 letters and numbers.';
     return HINT;
   });

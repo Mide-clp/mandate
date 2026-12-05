@@ -49,6 +49,10 @@ func nz(v int64) any {
 
 func display(v *float64, text *string, unit string) string {
 	if v != nil {
+		if unit == "usd" {
+			// a fact is the number as read: a price under a dollar keeps four significant figures
+			return reading.Price(*v)
+		}
 		return reading.Display(*v, unit)
 	}
 	if text != nil {

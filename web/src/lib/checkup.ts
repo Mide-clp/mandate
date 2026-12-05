@@ -4,7 +4,7 @@
 // format.ts and opens it where it came from ({facts_base}facts/{id}).
 import { api, send, ApiError } from '$lib/api';
 import type { FactFull } from '$lib/types';
-import { usd, pct, tokens, num } from '$lib/format';
+import { usd, pct, tokens, num, months } from '$lib/format';
 
 export type Figure = { value: number | null; unit: string; display: string; fact_ids?: number[] };
 export type Grade = 'good' | 'work' | 'unknown' | 'none' | 'not_checked';
@@ -14,6 +14,8 @@ export type Signing = {
   grade: 'good' | 'work';
   line: string;
   say: string;
+  /** What fails, one sentence per failing row; the part's sentence opens with these. */
+  fails?: string[];
   drift?: string;
   rows: SetupRow[];
   change: string[];
@@ -272,7 +274,7 @@ export function fv(f: Figure | null | undefined): string {
     case 'percent':
       return pct(v / 100, 1);
     case 'months':
-      return `${v.toFixed(1)} ${v === 1 ? 'month' : 'months'}`;
+      return months(v);
     case 'days':
       return `${v.toFixed(1)} ${v === 1 ? 'day' : 'days'}`;
     case 'tokens':
@@ -285,7 +287,8 @@ export function fv(f: Figure | null | undefined): string {
 /** An estimate: "about 1.8%", "about $4,480" (three significant figures). */
 export function about(f: Figure | null | undefined): string {
   const t = fv(f);
-  if (!t || /^(about|under) /.test(t)) return t;
+  // never "about under" nor "about almost nothing": a bound or a word passes through
+  if (!t || /^(about|under) |^(almost nothing|nothing)$/.test(t)) return t;
   if (f?.unit === 'usd' && f.value != null && !f.display) {
     const v = f.value, p = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.abs(v) || 1)) - 2));
     return 'about ' + usd(Math.round(v / p) * p);
@@ -303,10 +306,10 @@ export function joinAnd(xs: string[]) {
 /** The five reads, before the core has listed them. */
 export const READS: Read[] = [
   { step: 'reading_address', title: 'Find the address on Solana', detail: 'Is it a Squads, a Squads treasury or a wallet?', state: 'now' },
-  { step: 'reading_balances', title: 'List what it holds', detail: 'SOL and every token', state: 'later' },
+  { step: 'reading_balances', title: 'List what it has', detail: 'SOL and every token', state: 'later' },
   { step: 'reading_prices', title: "Get each token's price from CoinGecko", detail: 'Two prices for each token, and where it trades', state: 'later' },
   { step: 'reading_payments', title: 'Work out the spending', detail: 'What left it in the last 90 days, apart from swaps', state: 'later' },
-  { step: 'market_days', title: 'See what 2 bad market days would do to what it holds', detail: '10 Oct 2025 and 11 Mar 2023', state: 'later' }
+  { step: 'market_days', title: 'See what 2 bad market days would do to what it has', detail: '10 Oct 2025 and 11 Mar 2023', state: 'later' }
 ];
 
 /** A Solana address as the front door checks it before sending: 32 to 44 letters and numbers, no 0, O, I or l. */

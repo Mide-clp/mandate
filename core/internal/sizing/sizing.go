@@ -375,8 +375,12 @@ func PlanName(label string, fullFits bool) string {
 // above the 40% limit: sale 1 of 10."
 func sentence(in Input, p Plan) string {
 	unit := reading.MetricUnit(in.Metric, "")
-	s := fmt.Sprintf("Sells %s of %s. The sale itself would push %s's price down about %s.",
-		money(p.SellUSD), p.SellSymbol, p.SellSymbol, reading.Percent(p.PriceImpactPct))
+	drop := "about " + reading.Percent(p.PriceImpactPct)
+	if strings.HasPrefix(drop, "about under ") {
+		drop = strings.TrimPrefix(drop, "about ") // never "about under"
+	}
+	s := fmt.Sprintf("Sells %s of %s. The sale itself would push %s's price down %s.",
+		money(p.SellUSD), p.SellSymbol, p.SellSymbol, drop)
 	after := afterWords(in, p, *p.ReadingAfter)
 	limit := reading.Value(in.Threshold, unit)
 	switch {

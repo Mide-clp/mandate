@@ -126,7 +126,7 @@ func Wakes(last, now Marks, movePct float64) []Wake {
 				}
 				out = append(out, Wake{Kind: PriceMove, Mint: &mint, Sentence: fmt.Sprintf(
 					"%s %s %s since the last closer look, from %s to %s, more than the %s move that starts one.",
-					name, dir, reading.Value(math.Abs(move), "percent"), reading.Money(*p.PriceUSD), reading.Money(*h.PriceUSD), reading.Value(movePct, "percent"))})
+					name, dir, reading.Value(math.Abs(move), "percent"), reading.Price(*p.PriceUSD), reading.Price(*h.PriceUSD), reading.Value(movePct, "percent"))})
 			}
 		}
 		if p.PoolDepthUSD != nil && h.PoolDepthUSD != nil && *p.PoolDepthUSD > 0 &&

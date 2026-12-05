@@ -15,8 +15,8 @@ func TestDisplay(t *testing.T) {
 	}{
 		{148900, "usd", "$148,900"},
 		{2481300, "usd", "$2.5 million"},
-		{0.4803, "usd", "$0.4803"},
-		{0.48031234, "usd", "$0.4803"},
+		{0.4803, "usd", "$0.48"},
+		{0.04772, "usd", "$0.048"},
 		{165.4, "usd", "$165"},
 		{0, "usd", "$0"},
 		{0.52, "share", "52.0%"},
@@ -30,6 +30,34 @@ func TestDisplay(t *testing.T) {
 	for _, c := range cases {
 		if got := Display(c.v, c.unit); got != c.want {
 			t.Errorf("Display(%v, %q) = %q, want %q", c.v, c.unit, got, c.want)
+		}
+	}
+}
+
+// Numbers as people write them: no "about under", commas from $1,000,
+// billions and millions with one decimal, two significant figures under a
+// dollar, "under a week", "1 time".
+func TestNumberWords(t *testing.T) {
+	cases := []struct{ got, want string }{
+		{Money(16_037_700_000), "$16.0 billion"},
+		{Money(24_600_000), "$24.6 million"},
+		{Money(1_000), "$1,000"},
+		{Money(148_912.4), "$148,912"},
+		{Money(0.04772), "$0.048"},
+		{Money(0.00771), "$0.0077"},
+		{Price(0.9994), "$0.9994"},
+		{Exact(0.04772), "$0.04772"},
+		{Percent(0.004), "under 0.01%"},
+		{Display(0.04, "months"), "under a week"},
+		{Value(0, "months"), "under a week"},
+		{Display(0.1, "months"), "0.1 months"},
+		{Times(1), "1 time"},
+		{Times(2), "2 times"},
+		{Times(1.5), "1.5 times"},
+	}
+	for _, c := range cases {
+		if c.got != c.want {
+			t.Errorf("got %q, want %q", c.got, c.want)
 		}
 	}
 }

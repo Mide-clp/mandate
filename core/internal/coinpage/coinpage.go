@@ -529,7 +529,7 @@ func fromReading(r tokenmeasures.Reading) MeasureNow {
 func display(v float64, unit string) string {
 	switch unit {
 	case tokenmeasures.UnitRatio:
-		return strconv.FormatFloat(round2(v), 'f', -1, 64) + " times"
+		return reading.Times(round2(v))
 	case tokenmeasures.UnitPercent:
 		s := reading.Percent(v)
 		if v > 0 {

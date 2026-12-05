@@ -60,10 +60,10 @@ type Read struct {
 // Reads are the five reads, in order.
 var Reads = []Read{
 	{StepAddress, "Find the address on Solana", "Is it a Squads, a Squads treasury or a wallet?"},
-	{StepBalances, "List what it holds", "SOL and every token"},
+	{StepBalances, "List what it has", "SOL and every token"},
 	{StepPrices, "Get each token's price from CoinGecko", "Two prices for each token, and where it trades"},
 	{StepPayments, "Work out the spending", "What left it in the last 90 days, apart from swaps"},
-	{StepMarketDays, "See what 2 bad market days would do to what it holds", "10 Oct 2025 and 11 Mar 2023"},
+	{StepMarketDays, "See what 2 bad market days would do to what it has", "10 Oct 2025 and 11 Mar 2023"},
 }
 
 // Sentences a person reads.
@@ -72,7 +72,7 @@ const (
 	// SentenceNoCoinGecko is the money's line when this copy has no
 	// connection to CoinGecko at all (not one that failed).
 	SentenceNoCoinGecko = "Mandate has no prices right now."
-	SentenceNotFound    = "There is nothing to check at this address. It is not a Squads, and it holds no tokens Mandate has a price for. If you copied it from the Squads app, copy the address under Settings, then paste it again."
+	SentenceNotFound    = "There is nothing to check at this address. It is not a Squads, and it has no tokens Mandate has a price for. If you copied it from the Squads app, copy the address under Settings, then paste it again."
 )
 
 const notCounted = "Nothing was saved. Try again in a minute."
@@ -738,13 +738,13 @@ func (b *builder) money() error {
 		t := pr.By[h.Mint]
 		hd := Holding{Mint: h.Mint, Symbol: h.Symbol, Name: h.Name, Stable: h.Stable, Amount: fig(h.Amount, "tokens", h.AmountFact), Flag: h.Flag}
 		if t != nil && t.A != nil {
-			hd.PricePools = fig(*t.A, "usd", h.PriceAFact)
+			hd.PricePools = priceFig(*t.A, h.PriceAFact)
 		}
 		if t != nil && t.B != nil {
-			hd.PriceMarket = fig(*t.B, "usd", h.PriceBFact)
+			hd.PriceMarket = priceFig(*t.B, h.PriceBFact)
 		}
 		if h.PriceUSD != nil {
-			hd.Price = fig(*h.PriceUSD, "usd", h.PriceAFact, h.PriceBFact)
+			hd.Price = priceFig(*h.PriceUSD, h.PriceAFact, h.PriceBFact)
 		}
 		if h.ValueUSD != nil {
 			hd.Value = fig(*h.ValueUSD, "usd", h.ValueFact)
@@ -794,7 +794,7 @@ func (b *builder) money() error {
 		if b.notRead == 1 {
 			left = "1 is left out"
 		}
-		mo.NotRead = &NotRead{Tokens: b.notRead, Sentence: fmt.Sprintf("Mandate read the %d largest of the %d tokens %s holds; %s.",
+		mo.NotRead = &NotRead{Tokens: b.notRead, Sentence: fmt.Sprintf("Mandate read the %d largest of the %d tokens %s has; %s.",
 			len(mo.Holdings), len(mo.Holdings)+b.notRead, where, left)}
 	}
 
@@ -802,7 +802,7 @@ func (b *builder) money() error {
 	unpricedWords := joinAnd(mo.Unpriced)
 	switch {
 	case len(mo.Holdings) == 0:
-		mo.Grade, mo.Line = GradeGood, capFirst(where)+" holds no tokens and no SOL"
+		mo.Grade, mo.Line = GradeGood, capFirst(where)+" has no tokens and no SOL"
 	case !mo.PricesKnown:
 		line, why := g.noPricesWhy()
 		mo.Grade, mo.Line, mo.Say = GradeUnknown, line, strings.TrimSpace(why+" You can see how many of each token there are, but not what they are worth.")
@@ -1283,5 +1283,5 @@ func (b *builder) parts() {
 		part("runway", "Runway", r.Runway.Grade, r.Runway.Line, r.Runway.Say, r.Runway.Retry),
 		daysLine(part, r.MarketDays),
 	}
-	r.Verdict = verdict(r.Kind, r.Parts, r.Fix.Status == "ready" || r.Fix.Status == "yourself")
+	r.Verdict = verdict(r.Kind, r.Parts, r.Fix.Status == "ready" || r.Fix.Status == "yourself", signingWhy(r.Signing))
 }

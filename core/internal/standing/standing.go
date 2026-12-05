@@ -173,7 +173,7 @@ func (s *Service) change(ctx context.Context, sc store.Scope, in measures.Inputs
 	v := last.PriceUSD/first.PriceUSD - 1
 	return s.Store.AddDerived(ctx, sc, store.Derived{Name: fmt.Sprintf("price_change_%dd", days), Label: fmt.Sprintf("%s %d-day change", symbol, days),
 		Subject: mint, SubjectLabel: symbol, Unit: "share", Value: &v, Formula: "price now ÷ price then − 1",
-		Worked:  fmt.Sprintf("%s ÷ %s − 1", reading.Money(last.PriceUSD), reading.Money(first.PriceUSD)),
+		Worked:  fmt.Sprintf("%s ÷ %s − 1", reading.Price(last.PriceUSD), reading.Price(first.PriceUSD)),
 		Parents: []int64{last.FactID, first.FactID}, At: last.At})
 }
 

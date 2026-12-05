@@ -89,7 +89,7 @@
     startErr ??
       (cu?.status === 'could_not_finish'
         ? cu.error === 'notfound'
-          ? { kind: 'notfound', line: 'There is nothing to check at this address.', sub: cu.sentence || 'It is not a Squads, and it holds no tokens Mandate has a price for.' }
+          ? { kind: 'notfound', line: 'There is nothing to check at this address.', sub: cu.sentence || 'It is not a Squads, and it has no tokens Mandate has a price for.' }
           : { kind: 'failed', line: 'Mandate could not check this address just now.', sub: cu.sentence || 'Nothing was saved. Try again in a minute.' }
         : null)
   );
@@ -257,7 +257,7 @@
     {#if err}
       {#if err.kind === 'limit' || err.kind === 'notfound'}
         <div class="below"><section class="sheet"><div class="bar"><span>{err.kind === 'limit' ? 'Why there is a limit' : 'What Mandate tried'}</span></div>
-          <div class="pad"><p class="say">{err.kind === 'limit' ? 'The limit keeps the free check-up running for everyone.' : 'Mandate found this address on Solana. It holds no tokens and belongs to no Squads. You can paste a Squads address or its treasury address. Either one works.'}</p></div></section></div>
+          <div class="pad"><p class="say">{err.kind === 'limit' ? 'The limit keeps the free check-up running for everyone.' : 'Mandate found this address on Solana. It has no tokens and belongs to no Squads. You can paste a Squads address or its treasury address. Either one works.'}</p></div></section></div>
       {/if}
     {:else}
       <div class="meta">
@@ -312,9 +312,12 @@
               {@const thr = s.rows.find((r) => r.key === 'threshold')}
               {@const tl = s.rows.find((r) => r.key === 'timelock')}
               {@const [need, of] = (thr?.here ?? '').split(' of ')}
+              {@const fails = s.fails ?? []}
+              {@const below = thr?.grade === 'work'}
               <p class="lead2"><Fig id={sf('threshold')} text="{need} of your {of} signers" /> must approve before money moves.</p>
-              {#if thr?.here.startsWith('1 of')}<p>{s.say}</p>
-              {:else}<p>That {thr?.grade === 'good' ? 'meets' : 'is below'} the Solana security standard, which asks for <Fig id={sf('std')} text="at least {s.tier.min_threshold} of {s.tier.min_signers}" /> for a treasury {#if m.total}of <Fig id={fid(m.total)} text={fv(m.total)} />{:else}{s.tier.name}{/if}. There is <Fig id={sf('timelock')} text={!tl || tl.here === 'None' ? 'no waiting time' : 'a waiting time of ' + tl.here.toLowerCase()} /> before money moves.</p>{/if}
+              <!-- the grade and the sentence agree: "meets" only on a part graded good; a part that needs work opens with what fails -->
+              {#if thr?.here.startsWith('1 of') || (s.grade === 'work' && !fails.length)}<p>{s.say}</p>
+              {:else}<p>{#if s.grade === 'good' || below}That {below ? 'is below' : 'meets'} the Solana security standard, which asks for <Fig id={sf('std')} text="at least {s.tier.min_threshold} of {s.tier.min_signers}" /> for a treasury {#if m.total}of <Fig id={fid(m.total)} text={fv(m.total)} />{:else}{s.tier.name}{/if}.{' '}{/if}{#if s.grade === 'work'}{(below ? fails.slice(1) : fails).join(' ')}{' '}{/if}There is <Fig id={sf('timelock')} text={!tl || tl.here === 'None' ? 'no waiting time' : 'a waiting time of ' + tl.here.toLowerCase()} /> before money moves.</p>{/if}
               {#if s.drift}
                 {@const [what, rest] = s.drift.split(/ (?=is how)/)}
                 <div class="drift"><Icon name="shield" /><span><b>Like Drift.</b> <Fig id={sf('drift')} text={what} /> {rest}</span></div>
@@ -446,7 +449,7 @@
 
           <!-- watch this for us -->
           <section class="watch" aria-label="Check this every hour"><div><h2>{shared ? (wallet ? 'Is this your wallet?' : 'Is this your Squads?') : 'Keep this checked every hour'}</h2>
-            <p>{wallet ? 'Mandate can turn this check-up into rules, check them every hour and message you if one breaks.' : 'Mandate can turn this check-up into rules and check them every hour. If a rule breaks, the agent looks into it and proposes a fix in your Squads. Your signers approve or reject it there.'} <span class="fixed">The agent can never sign or move money.</span></p></div>
+            <p>{wallet ? 'Mandate can keep this check-up as rules and check them every hour. If a rule breaks, you see it on Mandate the next time you look.' : 'Mandate can keep this check-up as rules and check them every hour. If a rule breaks, the agent looks into it and proposes a fix in your Squads. Your signers approve or reject it there.'} <span class="fixed">The agent can never sign or move money.</span></p></div>
             <button class="btn lg" class:alt={!shared} onclick={watchUs}><Icon name="eye" />Check this every hour</button></section>
         </div>
         <p class="faint" style="margin-top:var(--s5);font-size:13px">Times are UTC · {(rep.sources.length ? rep.sources : ['Balances and signers from Solana', 'Data by CoinGecko API']).join(' · ')}</p>

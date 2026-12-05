@@ -196,6 +196,14 @@ func (b *builder) oneDay(ctx context.Context, nd namedDay, d *MarketDay) {
 	d.Fall, d.After = fallFig, afterFig
 	d.Lost = fig(lost, "usd", lostID, afterID)
 	d.Lost.Display = aboutWords(reading.Money(about(lost)))
+	// one answer to one question: "nothing" only for exactly nothing; a loss
+	// under $1 or under 0.01% is "almost nothing" in the sentence and the number
+	switch {
+	case lost <= 0:
+		d.Lost.Display = "nothing"
+	case lost < 1 || fall < 0.01:
+		d.Lost.Display = "almost nothing"
+	}
 	d.Grade, d.GradeWords = GradeDays, GradeWords[GradeDays]
 	if lost <= 0 || worst == nil {
 		d.Says = fmt.Sprintf("%s would not have fallen. None of its tokens dropped that day.", capFirst(your))
@@ -322,7 +330,7 @@ func daysPart(days []MarketDay) (grade, line, say string) {
 	lostOn := func(d MarketDay, first bool) string {
 		s := ""
 		switch {
-		case d.Lost == nil || d.Lost.Value == nil || *d.Lost.Value < 0.5:
+		case d.Lost == nil || d.Lost.Value == nil || *d.Lost.Value <= 0:
 			s = fmt.Sprintf("You would have lost nothing on %s", d.Date)
 			if !first {
 				s = fmt.Sprintf("And nothing on %s", d.Date)

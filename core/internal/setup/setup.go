@@ -67,6 +67,7 @@ type Grade struct {
 	Grade      string   `json:"grade"` // good or work
 	Line       string   `json:"line"`  // "2 of your 3 signers must approve before money moves."
 	Say        string   `json:"say"`   // whether that meets the standard for this size, and the waiting time
+	Fails      []string `json:"fails"` // what fails, one sentence per failing row, in row order; Say opens with them
 	Drift      string   `json:"drift,omitempty"`
 	Rows       []Row    `json:"rows"`
 	Change     []string `json:"change"` // what to change in Squads; Mandate never proposes these
@@ -130,9 +131,9 @@ func tierWords(t Tier) string {
 	return "a treasury " + t.Name
 }
 
-// LikeDrift: 2 signatures or fewer and no time lock, as Drift's Squads was
+// LikeDrift: exactly 2 signatures and no time lock, as Drift's Squads was
 // (2 of 5, no time lock) when it lost about $285 million on 1 April 2026.
-func LikeDrift(in Input) bool { return in.Threshold <= 2 && in.TimeLockSeconds == 0 }
+func LikeDrift(in Input) bool { return in.Threshold == 2 && in.TimeLockSeconds == 0 }
 
 // Check grades in.
 func Check(in Input) Grade {
@@ -163,13 +164,16 @@ func Check(in Input) Grade {
 	thr := Row{Key: "threshold", What: "Signers who must approve", Here: setup,
 		Standard: fmt.Sprintf("At least %s for %s. Never one signer alone.", want, tierWords(t)), Grade: Good,
 		Formula: fmt.Sprintf("From the Squads account: %d signatures needed, %d members who can approve.", in.Threshold, in.Signers)}
-	g.Say = "That meets " + std + ". " + wait
+	// fails holds what fails, one sentence per row, in row order: when the
+	// part needs work its sentence opens with these, and "That meets the
+	// standard" is said only when nothing fails.
+	var fails []string
 	if in.Threshold <= 1 {
 		thr.Grade = Work
-		g.Say = "Any one signer can move the whole treasury alone. The Solana security standard says money that matters should never depend on one signer. " + wait
+		fails = append(fails, "One signature moves everything here. The Solana security standard says money that matters should never depend on one signer.")
 	} else if in.Threshold < t.MinThreshold || in.Signers < t.MinSigners {
 		thr.Grade = Work
-		g.Say = "That is below " + std + ". " + wait
+		fails = append(fails, "That is below "+std+".")
 	}
 	add(thr)
 
@@ -180,6 +184,11 @@ func Check(in Input) Grade {
 		Formula: fmt.Sprintf("Members who can approve, less signatures needed = %d - %d.", in.Signers, in.Threshold)}
 	if spare < 2 {
 		sp.Grade = Work
+		if spare <= 0 {
+			fails = append(fails, "If any one signer loses a key, the treasury cannot move money. The standard asks for more than 1 signer you could lose.")
+		} else {
+			fails = append(fails, fmt.Sprintf("You could lose only %s before the treasury cannot move money. The standard asks for more than 1.", plural(spare, "signer")))
+		}
 	}
 	add(sp)
 
@@ -189,6 +198,7 @@ func Check(in Input) Grade {
 		Formula: fmt.Sprintf("From the Squads account: a waiting time of %d seconds.", in.TimeLockSeconds)}
 	if t.MinTimeLockH > 0 && in.TimeLockSeconds < uint32(t.MinTimeLockH)*3600 {
 		tl.Grade = Work
+		fails = append(fails, fmt.Sprintf("The standard asks for a waiting time of %d to %d hours before money moves for %s.", t.MinTimeLockH, t.MaxTimeLockH, size))
 	}
 	add(tl)
 
@@ -199,6 +209,7 @@ func Check(in Input) Grade {
 	if in.ConfigAuthority {
 		cf.Here, cf.Grade = "One settings key", Work
 		cf.Formula = "The Squads account names a settings key of its own, which can add or remove members and change the signatures needed without the signers."
+		fails = append(fails, "One settings key can change the signers without their signatures.")
 	}
 	add(cf)
 
@@ -212,8 +223,18 @@ func Check(in Input) Grade {
 	default:
 		lm.Here, lm.Grade = fmt.Sprintf("%d", *in.SpendingLimits), Work
 		lm.Formula = fmt.Sprintf("%d spending-limit accounts point at this treasury. Each lets a member move money up to its amount without other signatures.", *in.SpendingLimits)
+		lim := fmt.Sprintf("%d spending limits on the main treasury let", *in.SpendingLimits)
+		if *in.SpendingLimits == 1 {
+			lim = "A spending limit on the main treasury lets"
+		}
+		fails = append(fails, lim+" a member move money alone.")
 	}
 	add(lm)
+	g.Say = "That meets " + std + ". " + wait
+	g.Fails = append([]string{}, fails...)
+	if len(fails) > 0 {
+		g.Say = strings.Join(fails, " ") + " " + wait
+	}
 
 	add(Row{Key: "people", What: "Each signer a different person, with a hardware wallet", Here: "Not shown on Solana",
 		Standard: "Ask your signers", Grade: Unknown})
@@ -249,12 +270,10 @@ func Check(in Input) Grade {
 		g.Change = append(g.Change, "Not needed for a treasury this size, but worth having. Add a wait of up to 24 hours before money moves, with a way to cancel during it.")
 	}
 
+	// Drift's Squads needed exactly 2 signatures with no time lock; a
+	// Squads that needs 1 is not "like Drift" (its sentence says so above).
 	if LikeDrift(in) {
-		n := "Two signatures"
-		if in.Threshold <= 1 {
-			n = "One signature"
-		}
-		g.Drift = n + " and no waiting time is how Drift was set up when it lost about $285 million on 1 April 2026."
+		g.Drift = "Two signatures and no time lock is how Drift was set up when it lost about $285 million on 1 April 2026."
 	}
 	g.Grade = Good
 	if g.NeedsWork > 0 {
