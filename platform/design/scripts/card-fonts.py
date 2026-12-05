@@ -8,8 +8,8 @@ licence goes beside it.
 
 Needs fontTools and brotli (a throwaway venv is fine):
     python3 -m venv /tmp/fv && /tmp/fv/bin/pip install fonttools brotli
-    /tmp/fv/bin/python design/scripts/card-fonts.py <folder holding the app repos>
-Run it again only when an app changes a face; the output is committed.
+    /tmp/fv/bin/python design/scripts/card-fonts.py <folder holding the app repos> [app ...]
+Run it again only when an app changes a face; the output is committed. Name apps to remake only theirs.
 """
 import io
 import os
@@ -54,6 +54,12 @@ APPS = {
     ], [('OFL-SchibstedGrotesk.txt', 'mandate/web/static/fonts/OFL-SchibstedGrotesk.txt'),
         ('OFL-Literata.txt', 'mandate/web/static/fonts/OFL-Literata.txt'),
         ('OFL-AzeretMono.txt', 'mandate/web/static/fonts/OFL-AzeretMono.txt')]),
+    # Reckoner's Statement card sets its sentence at 54 px, where the browser picks Source Serif's display
+    # optical size; the rest of its faces are Half-Life's.
+    'reckoner': ('Reckoner Card', [
+        ('display-500', 'half-life/web/static/fonts/SourceSerif4-var.ttf', {'wght': 500, 'opsz': 54}, []),
+        ('display-600', 'half-life/web/static/fonts/SourceSerif4-var.ttf', {'wght': 600, 'opsz': 54}, []),
+    ], [('OFL-SourceSerif4.txt', 'half-life/web/static/fonts/OFL-SourceSerif4.txt')]),
 }
 
 
@@ -121,9 +127,11 @@ def ofl(copyright_line, body_src):
     return copyright_line.strip() + '\n\n' + body[body.index('This Font Software is licensed'):]
 
 
-def main(root):
+def main(root, only):
     body_src = os.path.join(root, 'half-life/web/static/fonts/OFL-SourceSerif4.txt')
     for app, (family, roles, licences) in APPS.items():
+        if only and app not in only:
+            continue
         out = os.path.join(OUT, app, 'fonts')
         os.makedirs(out, exist_ok=True)
         for f in os.listdir(out):
@@ -146,6 +154,6 @@ def main(root):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2:
-        sys.exit('usage: card-fonts.py <folder holding fillproof, half-life and mandate>')
-    main(os.path.abspath(sys.argv[1]))
+    if len(sys.argv) < 2 or any(a not in APPS for a in sys.argv[2:]):
+        sys.exit('usage: card-fonts.py <folder holding fillproof, half-life and mandate> [' + ' | '.join(APPS) + ' ...]')
+    main(os.path.abspath(sys.argv[1]), sys.argv[2:])

@@ -36,10 +36,12 @@ type Palette struct {
 	Parts    []string
 }
 
-// Fonts are TrueType files, one weight each. Brand and Headline fall back to Bold when nil.
+// Fonts are TrueType files, one weight each. Brand and Headline fall back to Bold when nil; Emphasis (the
+// heavier words in a Statement's sentence) falls back to Brand.
 type Fonts struct {
 	Regular, Medium, Bold, Mono []byte
 	Brand, Headline             []byte
+	Emphasis                    []byte
 }
 
 // Tracking is letter spacing in em per role (Figure -0.035 is Tare's).
@@ -146,7 +148,7 @@ func (p palette) role(v string, current color.NRGBA) (color.NRGBA, bool, error) 
 func (t Theme) fingerprint() string {
 	h := sha256.New()
 	fmt.Fprintf(h, "%q|%+v|%+v|%+v|%+v|", t.Name, t.Palette, t.Mark, t.ChipIcon, t.Tracking)
-	for _, f := range [][]byte{t.Fonts.Regular, t.Fonts.Medium, t.Fonts.Bold, t.Fonts.Mono, t.Fonts.Brand, t.Fonts.Headline} {
+	for _, f := range [][]byte{t.Fonts.Regular, t.Fonts.Medium, t.Fonts.Bold, t.Fonts.Mono, t.Fonts.Brand, t.Fonts.Headline, t.Fonts.Emphasis} {
 		s := sha256.Sum256(f)
 		h.Write(s[:])
 	}

@@ -44,12 +44,12 @@ func (s Size) Dims() (w, h int) {
 
 // Renderer draws one theme's cards and keeps the results. It is safe for concurrent use.
 type Renderer struct {
-	theme                             Theme
-	pal                               palette
-	fp                                string
-	reg, med, bold, mono, brand, head *face
-	mu                                sync.Mutex // font faces are not safe for concurrent drawing
-	cache                             *cache
+	theme                                   Theme
+	pal                                     palette
+	fp                                      string
+	reg, med, bold, mono, brand, head, emph *face
+	mu                                      sync.Mutex // font faces are not safe for concurrent drawing
+	cache                                   *cache
 }
 
 // Options set the renderer's cache.
@@ -77,9 +77,10 @@ func New(t Theme, o Options) (*Renderer, error) {
 	}{
 		{&r.reg, "regular", t.Fonts.Regular}, {&r.med, "medium", t.Fonts.Medium}, {&r.bold, "bold", t.Fonts.Bold},
 		{&r.mono, "mono", t.Fonts.Mono}, {&r.brand, "brand", t.Fonts.Brand}, {&r.head, "headline", t.Fonts.Headline},
+		{&r.emph, "emphasis", t.Fonts.Emphasis},
 	}
 	for _, f := range fonts {
-		if f.b == nil && (f.name == "brand" || f.name == "headline") {
+		if f.b == nil && (f.name == "brand" || f.name == "headline" || f.name == "emphasis") {
 			continue
 		}
 		if *f.dst, err = loadFace(f.name, f.b); err != nil {
@@ -91,6 +92,9 @@ func New(t Theme, o Options) (*Renderer, error) {
 	}
 	if r.head == nil {
 		r.head = r.bold
+	}
+	if r.emph == nil {
+		r.emph = r.brand
 	}
 	for i, s := range append(append([]Shape{}, t.Mark.Shapes...), t.ChipIcon...) {
 		if _, err := parsePath(s.D, xform{scale: 1}); err != nil {
@@ -176,74 +180,21 @@ func (r *Renderer) draw(c Card, s Size) (*image.RGBA, error) {
 	if s != Wide && s != Square {
 		return nil, fmt.Errorf("sharecard: unknown size %q", s)
 	}
+	switch c.Layout {
+	case Cost:
+	case Result:
+		return r.drawResult(c, s)
+	case Statement:
+		return r.drawStatement(c, s)
+	default:
+		return nil, fmt.Errorf("sharecard: unknown layout %q", c.Layout)
+	}
 	g, p, t := geo[s], r.pal, r.theme
 	W, H := s.Dims()
 	img := image.NewRGBA(image.Rect(0, 0, W, H))
-	draw.Draw(img, img.Bounds(), image.NewUniform(p.page), image.Point{}, draw.Src)
-	fill(img, [][]pt{{{0, 0}, {float64(W), 0}, {float64(W), 8}, {0, 8}}}, p.rule, false)
-
 	x0, x1 := g.padX, float64(W)-g.padX
 	cw := x1 - x0
-
-	// The top: mark and name, the promise after a rule (square: on its own line), the chip at the right.
-	brand := r.st(r.brand, 30, p.ink)
-	brand.track = t.Tracking.Brand * 30
-	promise := r.st(r.reg, 22, p.muted)
-	chip := r.st(r.reg, 18, p.muted)
-	const markS, brandGap, topGap = 44.0, 12.0, 20.0
-	nameW := brand.width(t.Name)
-	brandW := markS + brandGap + nameW
-	var chipW, chipH, chipTextW float64
-	hasIcon := len(t.ChipIcon) > 0
-	if c.Chip != "" {
-		chipTextW = chip.width(c.Chip)
-		chipW = 1 + 14 + chipTextW + 14 + 1
-		if hasIcon {
-			chipW += 16 + 8
-		}
-		chipH = 1 + 6 + chip.line() + 6 + 1
-	}
-	row1 := math.Max(markS, math.Max(brand.line(), chipH))
-	promiseLines := []string(nil)
-	if !g.promiseBelow {
-		row1 = math.Max(row1, promise.line())
-	}
-	top := g.padT
-	centre := func(h float64) float64 { return top + (row1-h)/2 }
-	r.mark(img, x0, centre(markS), markS)
-	brand.draw(img, x0+markS+brandGap, centre(brand.line())+brand.baseline(), t.Name)
-	if c.Chip != "" {
-		cx, cy := x1-chipW, centre(chipH)
-		strokeRect(img, cx, cy, chipW, chipH, chipH/2, p.border)
-		tx := cx + 1 + 14
-		if hasIcon {
-			r.shapes(img, t.ChipIcon, 24, tx, cy+(chipH-16)/2, 16, p.muted, 1.75)
-			tx += 16 + 8
-		}
-		chip.draw(img, tx, cy+1+6+chip.baseline(), c.Chip)
-	}
-	bottom := top + row1
-	if c.Promise != "" {
-		if g.promiseBelow {
-			promiseLines = promise.wrap(c.Promise, cw, 2)
-			y := bottom + 12
-			for _, l := range promiseLines {
-				promise.draw(img, x0, y+promise.baseline(), l)
-				y += promise.line()
-			}
-			bottom = y
-		} else {
-			px := x0 + brandW + topGap
-			room := x1 - px - 20
-			if c.Chip != "" {
-				room -= chipW + topGap
-			}
-			line := promise.fit(c.Promise, room)
-			py := centre(promise.line())
-			fill(img, [][]pt{{{px, py}, {px + 1, py}, {px + 1, py + promise.line()}, {px, py + promise.line()}}}, p.border, false)
-			promise.draw(img, px+20, py+promise.baseline(), line)
-		}
-	}
+	bottom := r.header(img, c, g, W)
 
 	// The kicker: who, when, how many.
 	y := bottom
@@ -335,30 +286,8 @@ func (r *Renderer) draw(c Card, s Size) (*image.RGBA, error) {
 	}
 
 	// The foot sits at the bottom: the link in mono, the source at the right.
-	link := r.st(r.mono, g.footPx, p.ink)
-	src := r.st(r.reg, g.footPx, p.muted)
-	footLine := math.Max(link.line(), src.line())
-	footTop := float64(H) - g.padB - footLine - 20
-	if g.footRule {
-		footTop--
-	}
-	if c.Link != "" || c.Source != "" {
-		if g.footRule {
-			fill(img, [][]pt{{{x0, footTop}, {x1, footTop}, {x1, footTop + 1}, {x0, footTop + 1}}}, p.hairline, false)
-		}
-		base := float64(H) - g.padB - footLine + math.Max(link.baseline(), src.baseline())
-		sw := src.width(c.Source)
-		if c.Source != "" {
-			src.draw(img, x1-sw, base, c.Source)
-		}
-		if c.Link != "" {
-			room := cw
-			if c.Source != "" {
-				room -= sw + 24
-			}
-			link.draw(img, x0, base, link.fit(c.Link, room))
-		}
-	}
+	footTop, _ := r.footTop(g, H)
+	r.foot(img, c, g, x0, x1, H, 0)
 
 	// The bar and its legend, between the hero and the foot; legend rows that do not fit are left out.
 	total := 0.0
@@ -372,6 +301,117 @@ func (r *Renderer) draw(c Card, s Size) (*image.RGBA, error) {
 		r.legend(img, c.Parts, g, x0, y, cw, footTop)
 	}
 	return img, nil
+}
+
+// header paints the page and the band, the mark and name, the promise (beside the name after a rule, or
+// below it) and the chip at the right, and returns the y under them.
+func (r *Renderer) header(img *image.RGBA, c Card, g geometry, W int) float64 {
+	p, t := r.pal, r.theme
+	draw.Draw(img, img.Bounds(), image.NewUniform(p.page), image.Point{}, draw.Src)
+	fill(img, [][]pt{{{0, 0}, {float64(W), 0}, {float64(W), 8}, {0, 8}}}, p.rule, false)
+
+	x0, x1 := g.padX, float64(W)-g.padX
+	cw := x1 - x0
+
+	// The top: mark and name, the promise after a rule (square: on its own line), the chip at the right.
+	brand := r.st(r.brand, 30, p.ink)
+	brand.track = t.Tracking.Brand * 30
+	promise := r.st(r.reg, 22, p.muted)
+	chip := r.st(r.reg, 18, p.muted)
+	const markS, brandGap, topGap = 44.0, 12.0, 20.0
+	nameW := brand.width(t.Name)
+	brandW := markS + brandGap + nameW
+	var chipW, chipH, chipTextW float64
+	hasIcon := len(t.ChipIcon) > 0
+	if c.Chip != "" {
+		chipTextW = chip.width(c.Chip)
+		chipW = 1 + 14 + chipTextW + 14 + 1
+		if hasIcon {
+			chipW += 16 + 8
+		}
+		chipH = 1 + 6 + chip.line() + 6 + 1
+	}
+	row1 := math.Max(markS, math.Max(brand.line(), chipH))
+	promiseLines := []string(nil)
+	if !g.promiseBelow {
+		row1 = math.Max(row1, promise.line())
+	}
+	top := g.padT
+	centre := func(h float64) float64 { return top + (row1-h)/2 }
+	r.mark(img, x0, centre(markS), markS)
+	brand.draw(img, x0+markS+brandGap, centre(brand.line())+brand.baseline(), t.Name)
+	if c.Chip != "" {
+		cx, cy := x1-chipW, centre(chipH)
+		strokeRect(img, cx, cy, chipW, chipH, chipH/2, p.border)
+		tx := cx + 1 + 14
+		if hasIcon {
+			r.shapes(img, t.ChipIcon, 24, tx, cy+(chipH-16)/2, 16, p.muted, 1.75)
+			tx += 16 + 8
+		}
+		chip.draw(img, tx, cy+1+6+chip.baseline(), c.Chip)
+	}
+	bottom := top + row1
+	if c.Promise != "" {
+		if g.promiseBelow {
+			promiseLines = promise.wrap(c.Promise, cw, 2)
+			y := bottom + 12
+			for _, l := range promiseLines {
+				promise.draw(img, x0, y+promise.baseline(), l)
+				y += promise.line()
+			}
+			bottom = y
+		} else {
+			px := x0 + brandW + topGap
+			room := x1 - px - 20
+			if c.Chip != "" {
+				room -= chipW + topGap
+			}
+			line := promise.fit(c.Promise, room)
+			py := centre(promise.line())
+			fill(img, [][]pt{{{px, py}, {px + 1, py}, {px + 1, py + promise.line()}, {px, py + promise.line()}}}, p.border, false)
+			promise.draw(img, px+20, py+promise.baseline(), line)
+		}
+	}
+	return bottom
+}
+
+// footTop is where the foot's rule sits, and the foot's line height.
+func (r *Renderer) footTop(g geometry, H int) (top, line float64) {
+	link := r.st(r.mono, g.footPx, r.pal.ink)
+	src := r.st(r.reg, g.footPx, r.pal.muted)
+	line = math.Max(link.line(), src.line())
+	top = float64(H) - g.padB - line - 20
+	if g.footRule {
+		top--
+	}
+	return top, line
+}
+
+// foot draws the rule, the link in mono at the left and the source at the right, moved down by shift.
+func (r *Renderer) foot(img *image.RGBA, c Card, g geometry, x0, x1 float64, H int, shift float64) {
+	p := r.pal
+	link := r.st(r.mono, g.footPx, p.ink)
+	src := r.st(r.reg, g.footPx, p.muted)
+	top, line := r.footTop(g, H)
+	top += shift
+	if c.Link == "" && c.Source == "" {
+		return
+	}
+	if g.footRule {
+		fill(img, [][]pt{{{x0, top}, {x1, top}, {x1, top + 1}, {x0, top + 1}}}, p.hairline, false)
+	}
+	base := float64(H) - g.padB - line + math.Max(link.baseline(), src.baseline()) + shift
+	sw := src.width(c.Source)
+	if c.Source != "" {
+		src.draw(img, x1-sw, base, c.Source)
+	}
+	if c.Link != "" {
+		room := x1 - x0
+		if c.Source != "" {
+			room -= sw + 24
+		}
+		link.draw(img, x0, base, link.fit(c.Link, room))
+	}
 }
 
 func (r *Renderer) tone(pa Part, i int) color.NRGBA {
