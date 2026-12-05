@@ -53,6 +53,9 @@ export const HELP_REPLACED: Record<string, string> = {
   'calls:After 7 days': 'Whether the call was right a week after it was written. Until then, the day it will be checked.',
   'calls:Fingerprint': 'A short code made from the note and saved on Solana, so nobody can change the note later.',
   'calls:Recording since *': 'The day Mandate wrote its first note. Nothing on the Record is older.',
+  // Activity (HANDOFF S22 and 5 Dec "How it works and Activity (plain words)"), from the designer's help.js
+  'activity:What Mandate did': 'Each step Mandate took, newest first, with a link to where it happened.',
+  "activity:For a team's Squads": "A team's activity is its problems and the fixes the agent proposed in Squads.",
   // plain words 2, check-up
   'checkup:Good': 'Nothing to change here.',
   // review 2: the check-up has parts, not rules
