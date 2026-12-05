@@ -62,5 +62,10 @@ export function rememberVisit(address: string, at = new Date()) {
   }
 }
 
+/** The demo wallet's Holdings are opened by this name (/wallet/sample, GET /api/wallets/sample), never by its address. */
+export const SAMPLE_WALLET = 'sample';
+/** Whether this copy has a sample wallet (/api/mode's checkup.sample_wallet). */
+export const hasSampleWallet = (mode: unknown) => (mode as { checkup?: { sample_wallet?: boolean } } | null)?.checkup?.sample_wallet === true;
+
 export const getHoldings = (address: string, since: string | null) =>
   api<HoldingsPage>(`/api/wallets/${encodeURIComponent(address)}${since ? `?since=${encodeURIComponent(since)}` : ''}`);

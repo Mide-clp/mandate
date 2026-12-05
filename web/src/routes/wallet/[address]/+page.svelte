@@ -18,7 +18,7 @@
   import { keep, looksLikeAddress } from '$lib/checkup';
   import { ApiError } from '$lib/api';
   import { STATE } from '$lib/coin';
-  import { getHoldings, lastVisit, rememberVisit, type HoldingsPage, type HoldingRow } from '$lib/holdings';
+  import { getHoldings, lastVisit, rememberVisit, SAMPLE_WALLET, type HoldingsPage, type HoldingRow } from '$lib/holdings';
 
   const address = $derived((page.params.address ?? '').trim());
   let p = $state<HoldingsPage | null>(null);
@@ -30,7 +30,7 @@
     loading = true;
     p = null;
     err = null;
-    if (!looksLikeAddress(a)) {
+    if (!looksLikeAddress(a) && a !== SAMPLE_WALLET) {
       err = { line: 'This is not a Solana address.', sub: 'A Solana address is 32 to 44 letters and numbers. Check it was copied whole.' };
       loading = false;
       return;
@@ -66,7 +66,8 @@
   const firstBroken = $derived(p?.judged.find((r) => r.worst === 'broken') ?? null);
   const bad = $derived(p?.state === 'sample_only' || p?.state === 'limit');
   const coinHref = (r: HoldingRow) => keep(`/coin/${encodeURIComponent(r.mint)}`);
-  const checkupHref = $derived(keep(`/checkup?a=${encodeURIComponent(address)}`));
+  // the sample wallet is opened by name (/wallet/sample): its address never reaches the browser, so it has no check-up link
+  const checkupHref = $derived(address === SAMPLE_WALLET ? '' : keep(`/checkup?a=${encodeURIComponent(address)}`));
   const open = (r: HoldingRow) => goto(coinHref(r));
 </script>
 
@@ -173,8 +174,8 @@
         </div></section></div>
       {/if}
 
-      <p class="foot2"><a class="link" href={checkupHref}>See this wallet's check-up</a> · Times are UTC · Data by CoinGecko API{#if p.read_at} · Prices at {at(p.read_at)}{/if}</p>
-    {:else if p}
+      <p class="foot2">{#if checkupHref}<a class="link" href={checkupHref}>See this wallet's check-up</a> · {/if}Times are UTC · Data by CoinGecko API{#if p.read_at} · Prices at {at(p.read_at)}{/if}</p>
+    {:else if p && checkupHref}
       <p class="foot2"><a class="link" href={checkupHref}>See this wallet's check-up</a></p>
     {/if}
   </Screen>
