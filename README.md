@@ -1,8 +1,6 @@
 # Mandate
 
-A treasury guard for Squads teams. It checks your rules every hour and proposes fixes you sign. It can never move money itself.
-
-![Mandate's front door: the example team's one problem, found and fixed. JUP was 47.1% of the treasury against a 40% limit; the agent proposed selling 19,315 JUP for at least 4,425 USDC; three signers signed in Squads; the check after read 40.0%.](assets/front-door.png)
+An analyst that writes down what would prove it wrong, then keeps checking. For your wallet or your team's Squads.
 
 ## Run it
 
@@ -12,35 +10,42 @@ cp .env.example .env
 docker compose up
 ```
 
-Open http://localhost:8803 (`docker compose ps` shows `core` as healthy once it answers; to use another port, set `MANDATE_PORT` in `.env`, and wallet sign-in follows it). With no keys, Mandate shows sample data: a made-up team, Example Co-op, so you can try Mandate, with numbers dated 3 December 2026 and labelled as sample data on every page. Everything Mandate keeps lives in `./data`, so it survives `docker compose down` and rebuilds.
+Open http://localhost:8803 (`docker compose ps` shows `core` as healthy once it answers; to use another port, set `MANDATE_PORT` in `.env`, and wallet sign-in follows it). With no keys, Mandate shows sample data, labelled on every page: a made-up team, Example Co-op, with its check-up, dated 3 December 2026. It cannot check other addresses until it has keys. Everything Mandate keeps lives in `./data`, so it survives `docker compose down` and rebuilds.
 
-To watch your own treasury, put keys in `./data/keys`, one value per file, and sign in with a Solana wallet that can sign for your Squads. A key added while Mandate runs is used at once.
+To write notes and check real addresses, put keys in `./data/keys`, one value per file. Sign in with a Solana wallet to get daily checks on your own holdings, or to watch a Squads you can sign for. A key added while Mandate runs is used at once.
 
 | File | What it is for |
 | --- | --- |
 | `coingecko_api_key` | CoinGecko Pro API key: live prices, pools and holders |
 | `solana_rpc_url` | A Solana mainnet RPC address (without it, the public one) |
-| `gemini_api_key` | Gemini API key: the agent looking into problems |
+| `gemini_api_key` | Gemini API key: writing notes and looking into problems |
+| `mandate_agent.json` | A Solana keypair with a little SOL, used only to put each note's fingerprint on Solana (with `MANDATE_FINGERPRINT=on`) |
 
 Keys kept in another folder can be named with `KEYS_DIR` in `.env`; that folder is mounted read-only, and the master key stays in `./data/keys`.
 
-Mandate makes its own master key in the same folder on first start and notes it in the log. Keep that folder with your backups. Proposing fixes in Squads is off until you set `MANDATE_PROPOSE=on` in `.env`; until then the agent looks into problems and shows the fix it would propose.
+Mandate makes its own master key in the same folder on first start and notes it in the log. Keep that folder with your backups. Proposing fixes in Squads is off until you set `MANDATE_PROPOSE=on` in `.env`; until then the agent looks into problems and shows the fix it would propose. Fingerprints stay off until you set `MANDATE_FINGERPRINT=on`; until then each note keeps its fingerprint and the time it was written, and sends it later.
 
 The proposer's log starts with `bigint: Failed to load bindings, pure JS will be used`. That is expected: its packages are installed without running their install scripts, so a pure JavaScript fallback is used.
 
 ## What it does
 
-1. **Your rules.** Your team writes its rules in plain sentences, each with a limit: "No single token is more than 40% of the treasury", "Stablecoins cover at least 9 months of spending". Mandate can suggest rules from what your treasury holds.
-2. **Checked every hour.** Mandate reads your treasury from Solana, prices every token twice with CoinGecko (from its trading pools and from the wider market) and tests every rule. A rule outside its limit on 3 checks in a row is broken.
-3. **Looked into.** For a broken rule, the agent checks prices, how easily the token can be sold and who holds it, and argues the case for doing nothing. Every number it writes opens where it came from. Mandate does not read news.
-4. **A fix you sign.** Mandate works out how much to sell from what the market can take; the agent picks a size or proposes nothing. Four safety checks run again, then the agent proposes the fix in your Squads: "Sell 3,790,000 ORBT for at least 153,960 USDC". You approve or reject it in Squads. If nobody signs, nothing moves.
-5. **You stay in charge.** Mandate only ever proposes; a person approves in Squads. The agent can never sign or move money. One switch, Stop everything, turns off checks, looking into problems and proposing at once. The agent's AI work has a daily spending limit.
+1. **Paste a wallet, a coin or a Squads.** One box on Home takes all three. Mandate only looks at what is public on Solana and CoinGecko.
+2. **A note for each coin.** For each coin it watches, Mandate writes a call (where the coin ends the next 7 days against SOL) and 3 to 5 conditions that would prove it wrong, each one something CoinGecko can measure: holders, pool money, who holds the most, volume. A doubter argues the other side, and code checks every number in the note against the answer it came from.
+3. **A fingerprint on Solana.** Each note's SHA-256 goes to Solana as a memo when it is written, so nobody can change the note later. The Record links every note to its transaction.
+4. **Checked every day.** From 11:00 UTC Mandate checks each note's conditions again. A condition past its limit is broken, and the coin's page shows what changed.
+5. **A sale you sign.** When a condition breaks on a coin you hold, Mandate sizes a sale in code from the pool's depth, builds the swap through Jupiter and inspects it, then hands it to your wallet to sign. Mandate never sends it.
+6. **The Record.** Every note is kept, right or wrong, with its call graded against SOL after 7 days. It shows counts first, and a rate only from 30 graded calls.
+7. **For a team's Squads.** The check-up grades who must sign against the Solana security standard, the money, the runway and two bad market days. Check this every hour turns it into rules; when one breaks on 3 checks in a row, the agent looks into it and proposes a fix in your Squads. Mandate only ever proposes; a person approves in Squads. One switch, Stop everything, turns it all off.
 
-Also: closer looks at the whole treasury a few times a day, a track record of how each fix turned out after 7 and 30 days, practice runs on past problems, and help on every column and heading.
+The coins Mandate writes notes on are picked by a fixed rule, frozen on 5 December 2026 and printed on the Record: the 60 largest coins that started on Solana, leaving out stablecoins, wrapped, bridged and staked coins, and tokenized stocks and metals.
 
 ## What is carried and what is new
 
-Mandate is built on `crypto-research-harness`, a private research system by the same builder, through the shared `longtail-platform` tree. The lists below say which parts existed before 1 December 2026 and were moved and adapted, and which are new work for The Long Tail hackathon (AI Agents track).
+Mandate is built on `crypto-research-harness`, a private research system by the same builder, through the shared `longtail-platform` tree. The hackathon allows an existing project to enter with a new, clearly separate feature built from 1 December 2026.
+
+**No data from the harness is in this repository or in the running app.** Every note, condition, grade and fingerprint you see was produced by Mandate itself from 5 December 2026, from CoinGecko and Solana data. The Record page states its start date and its counts. It holds 7-day grades only; no call is 30 days old yet.
+
+The tables below say which parts existed before 1 December 2026 and were moved and adapted, and which are new work for The Long Tail hackathon (AI Agents track).
 
 ### Carried from crypto-research-harness, adapted
 
@@ -69,17 +74,24 @@ Also carried as plumbing: the Solana transaction codec and inspector, the HTTP c
 
 | What | |
 | --- | --- |
-| Every CoinGecko answer kept | Each figure points at the answer it came from |
-| Reading a Squads treasury | Balances, members and what the agent's key may do, from Solana |
+| Notes with conditions | A call against SOL and 3 to 5 conditions per coin, drawn only from what CoinGecko can measure |
+| Fingerprints on Solana | Each note's SHA-256 as a memo, linked from the Record |
+| The daily check | Each note's conditions checked again every day |
+| The Record and its grades | Every note, graded against SOL after 7 days from CoinGecko's hourly prices |
+| Paste a wallet or a coin | Holdings with each coin's note, or one coin's page, with no sign-in |
+| The prepared sale | Sized in code from the pool, built through Jupiter, inspected, signed in your wallet |
+| The check-up | Who must sign, money, runway and two bad market days, for any Squads |
+| Every CoinGecko answer kept | Each number points at the answer it came from |
+| A Squads treasury on Solana | Balances, members and what the agent's key may do, from Solana |
 | Two prices per token | From CoinGecko's pools and its market price, with disagreement shown |
 | Treasury measures | Runway, the biggest token's share, days to sell |
 | The hourly check | Every rule tested against the treasury, broken after 3 checks in a row |
 | Sizing in code | How much to sell, worked out from pool depth, never by the AI |
-| Number check | Every number in the agent's note matched to a kept figure |
+| Number check | Every number in a note matched to a kept answer |
 | Safety checks | Four checks on a fix before the agent proposes it |
-| Proposing in Squads | A swap through Jupiter inside a Squads proposal, or a transfer when no route fits |
+| Proposing in Squads | A swap through Jupiter inside a Squads proposal, or a transfer when Jupiter finds no pools that fit |
 | Suggested rules | Rules drafted from what the treasury holds |
-| Sample data | The whole app runs with no keys, on an example team |
+| Sample data | The app runs with no keys, on an example team and its check-up |
 | Checks on sharp moves | A token moving 8% or more triggers a check straight away |
 | Runs from a clean clone | `docker compose up` and nothing else |
 
