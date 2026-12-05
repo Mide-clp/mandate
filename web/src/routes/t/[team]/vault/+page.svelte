@@ -274,8 +274,8 @@
       </div>
     {/if}
     <dl class="kv">
-      <dt>Held<Help label="Held" /></dt><dd><Fig id={h.amount_fact?.id} text="{num(h.amount)} {h.symbol}" /></dd>
-      <dt>Value<Help label="Value" /></dt><dd>{#if h.value_usd == null}No price{:else}<Fig id={h.value_fact?.id} text={usd(h.value_usd)} />{/if}</dd>
+      <dt>Held</dt><dd><Fig id={h.amount_fact?.id} text="{num(h.amount)} {h.symbol}" /></dd>
+      <dt>Value</dt><dd>{#if h.value_usd == null}No price{:else}<Fig id={h.value_fact?.id} text={usd(h.value_usd)} />{/if}</dd>
       <dt>Share of the treasury<Help label="Share of the treasury" /></dt><dd>{h.share == null ? 'Left out' : pct(h.share)}</dd>
       {#if h.safety}
         <dt>Who can make more<Help label="Who can make more" /></dt><dd>{authority(h.safety.mint_authority)}</dd>
@@ -292,13 +292,13 @@
   {:else if who === 'agent' && agent && t}
     <p class="say">{agentTooMuch ? 'In Squads, this key is allowed to approve. Mandate only uses it to propose. Remove the extra permission in Squads.' : 'The agent can propose a fix for signing. It can never approve or carry one out. This is the key\'s public address. The key itself is never shown.'}</p>
     <Signature label="Mandate agent" state="agent" text={agentTooMuch ? 'Can propose and approve' : 'Can propose only'} address={short(agent.address)} />
-    <dl class="kv"><dt>Address<Help label="Address" /></dt><dd class="addr">{short(agent.address)}</dd><dt>Allowed in Squads<Help label="Allowed in Squads" /></dt><dd style={agentTooMuch ? 'color:var(--stamp)' : ''}>{agentTooMuch ? 'Can propose and approve' : 'Can propose only'}</dd><dt>Checked<Help label="Checked" /></dt><dd>{hhmm(t.read_at)}</dd></dl>
+    <dl class="kv"><dt>Address</dt><dd class="addr">{short(agent.address)}</dd><dt>Allowed in Squads<Help label="Allowed in Squads" /></dt><dd style={agentTooMuch ? 'color:var(--stamp)' : ''}>{agentTooMuch ? 'Can propose and approve' : 'Can propose only'}</dd><dt>Checked<Help label="Checked" /></dt><dd>{hhmm(t.read_at)}</dd></dl>
     {#if team.canWrite}<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn alt" href="/t/{team.id}/controls"><Icon name="key" />The agent's key, in Controls</a></div>{/if}
   {:else if selM && t}
     {@const p = perms(selM.permissions)}
     {@const you = selM.address === team.me?.subject}
     <p class="ptitle">{selM.label}{you ? ' (you)' : ''}</p>
-    <dl class="kv"><dt>Address<Help label="Address" /></dt><dd class="addr">{short(selM.address)}</dd><dt>Can propose<Help label="Can propose" /></dt><dd>{p.propose ? 'Yes' : 'No'}</dd><dt>Can approve<Help label="Can approve" /></dt><dd>{p.vote ? 'Yes' : 'No'}</dd><dt>Can carry out<Help label="Can carry out" /></dt><dd>{p.execute ? 'Yes' : 'No'}</dd><dt>Checked on Solana<Help label="Checked on Solana" /></dt><dd>{hhmm(t.read_at)}</dd></dl>
+    <dl class="kv"><dt>Address</dt><dd class="addr">{short(selM.address)}</dd><dt>Can propose<Help label="Can propose" /></dt><dd>{p.propose ? 'Yes' : 'No'}</dd><dt>Can approve<Help label="Can approve" /></dt><dd>{p.vote ? 'Yes' : 'No'}</dd><dt>Can carry out<Help label="Can carry out" /></dt><dd>{p.execute ? 'Yes' : 'No'}</dd><dt>Checked on Solana<Help label="Checked on Solana" /></dt><dd>{hhmm(t.read_at)}</dd></dl>
     <p class="muted">{p.vote ? 'This person can approve a fix in Squads. ' : ''}{p.execute ? `They can carry one out once ${t.threshold} signers have approved. ` : ''}Approving happens in Squads, never in Mandate.</p>
   {/if}
 {/snippet}
