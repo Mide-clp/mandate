@@ -128,6 +128,10 @@ type Out struct {
 	RateState      string         `json:"rate_state"`
 	NextCheckOn    string         `json:"next_check_on,omitempty"`
 	FirstNotesAt   *time.Time     `json:"first_notes_at,omitempty"` // before the first note: when the first batch is written
+	// Before the first note, once its time has passed: how many notes are
+	// being written, and whether the first ones failed (none being written).
+	FirstWriting int  `json:"first_writing,omitempty"`
+	FirstFailed  bool `json:"first_failed,omitempty"`
 	ByDay          []DayCount     `json:"written_by_day"`
 	ThirtyDays     string         `json:"thirty_days"`
 	Filter         string         `json:"filter"`
@@ -225,6 +229,10 @@ func (r *Record) Build(ctx context.Context, f string) (Out, error) {
 			t := r.FirstBatch().UTC()
 			out.FirstNotesAt = &t
 		}
+		if err := r.Pool.QueryRow(ctx, `select count(*) filter (where status = 'writing'), count(*) filter (where status = 'failed') > 0
+			from mandate.analyst_note where not snapshot`).Scan(&out.FirstWriting, &out.FirstFailed); err != nil {
+			return out, err
+		}
 	}
 	if !next.IsZero() {
 		out.NextCheckOn = next.Format("2006-01-02")
@@ -277,8 +285,10 @@ func sentences(o Out, now time.Time) (string, string) {
 		if o.FirstNotesAt != nil {
 			if o.FirstNotesAt.After(now) {
 				sub = fmt.Sprintf("The first notes are written at %s UTC on %s. %s", o.FirstNotesAt.Format("15:04"), o.FirstNotesAt.Format("2 Jan 2006"), sub)
-			} else {
+			} else if o.FirstWriting > 0 || !o.FirstFailed {
 				sub = "The first notes are being written now. " + sub
+			} else {
+				sub = "The first notes could not be written: Mandate's AI provider turned them away. They are written once it answers again. " + sub
 			}
 		}
 		return "Mandate has not written a note yet.", sub

@@ -458,17 +458,20 @@ func (f *Feed) watchsetSteps(ctx context.Context) ([]Step, error) {
 			Lead: "Froze the watch set", Rest: fmt.Sprintf(": %s chosen by a rule, before any note was written.", plural(coins, "coin", "coins")),
 			Quiet: "Market values from CoinGecko", Link: &Link{Label: "See the rule", Href: "/record#rule"}})
 	}
-	rows, err := f.Pool.Query(ctx, `select day, ranks, started_at, finished_at, started, skipped, failed, wallet_notes from mandate.watchset_batch order by day`)
+	rows, err := f.Pool.Query(ctx, `select b.day, b.ranks, b.started_at, b.finished_at, b.started, b.skipped, b.failed, b.wallet_notes,
+		(select count(*) from mandate.analyst_note n where not n.snapshot and n.status = 'ready' and n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now())),
+		(select count(*) from mandate.analyst_note n where not n.snapshot and n.status = 'failed' and n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now()))
+		from mandate.watchset_batch b order by b.day`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var day, started, skipped, failed, wallet int
+		var day, started, skipped, failed, wallet, written, notWritten int
 		var ranks string
 		var at time.Time
 		var done *time.Time
-		if err := rows.Scan(&day, &ranks, &at, &done, &started, &skipped, &failed, &wallet); err != nil {
+		if err := rows.Scan(&day, &ranks, &at, &done, &started, &skipped, &failed, &wallet, &written, &notWritten); err != nil {
 			return nil, err
 		}
 		rest := fmt.Sprintf(": started %s on the coins ranked %s.", plural(started, "note", "notes"), strings.TrimPrefix(ranks, "ranks "))
@@ -483,6 +486,10 @@ func (f *Feed) watchsetSteps(ctx context.Context) ([]Step, error) {
 		}
 		if wallet > 0 {
 			rest += fmt.Sprintf(" %s on the sample wallet's holdings.", plural(wallet, "note", "notes"))
+		}
+		// what became of the notes started (they are written after the batch hands them on)
+		if notWritten > 0 {
+			rest += fmt.Sprintf(" %d %s written; %d could not be written.", written, plural2(written, "was", "were"), notWritten)
 		}
 		out = append(out, Step{ID: fmt.Sprintf("batch-%d", day), At: at.UTC(), Kind: KindNotes, Glyph: "layers",
 			Lead: fmt.Sprintf("Watch set, day %d of %d", day, watchset.Batches), Rest: rest, Link: &Link{Label: "See the Record", Href: "/record"}})
@@ -533,4 +540,12 @@ func lowerFirst(s string) string {
 		return s
 	}
 	return strings.ToLower(s[:1]) + s[1:]
+}
+
+// plural2 picks the singular or plural word for n.
+func plural2(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
 }

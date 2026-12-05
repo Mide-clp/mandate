@@ -40,6 +40,9 @@ export type RecordOut = {
   rate_state: 'none' | 'counts' | 'rate';
   next_check_on?: string;
   first_notes_at?: string;
+  /** before the first note, once its time has passed: notes being written, and whether the first ones failed */
+  first_writing?: number;
+  first_failed?: boolean;
   written_by_day: { day: string; notes: number }[];
   thirty_days: string;
   filter: RecordFilter;

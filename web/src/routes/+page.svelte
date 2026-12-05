@@ -138,7 +138,7 @@
       {:else if !rec}
         <p class="lline"><b>Mandate could not open its notes just now.</b><small>Nothing is lost. Try again in a minute, or open the Record.</small></p>
       {:else if c && !c.notes}
-        <p class="lline"><b>No notes yet.</b><small>{#if firstAhead}Mandate writes its first notes at {hhmm(firstAt)} UTC {firstDay}.{:else}The first notes appear here as each one is finished.{/if} Each note says how a coin should do against SOL over the next 7 days, and what would prove it wrong. Its fingerprint goes to Solana when it is written.</small></p>
+        <p class="lline"><b>No notes yet.</b><small>{#if firstAhead}Mandate writes its first notes at {hhmm(firstAt)} UTC {firstDay}.{:else if rec?.first_failed && !rec?.first_writing}The first notes could not be written: Mandate's AI provider turned them away. They are written once it answers again.{:else}The first notes appear here as each one is finished.{/if} Each note says how a coin should do against SOL over the next 7 days, and what would prove it wrong. Its fingerprint goes to Solana when it is written.</small></p>
       {:else if c}
         <p class="lline"><b>Written down since {sinceDay}: {c.notes} {c.notes === 1 ? 'note' : 'notes'}, {c.conditions} {c.conditions === 1 ? 'condition' : 'conditions'} under daily check. {brokeLine}</b><small>Each note's fingerprint goes to Solana when it is written, so nobody can change it later. {onSolana} of {c.notes} are on Solana now · Data by CoinGecko API</small></p>
         <table class="tbl notes"><thead><tr><th>Coin</th><th>Written</th><th>Since then, against SOL <Help label="Since then, against SOL" /></th><th>Conditions <Help label="Conditions" /></th><th><span class="vh">Open</span></th></tr></thead><tbody>
