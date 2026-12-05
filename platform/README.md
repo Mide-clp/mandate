@@ -46,6 +46,13 @@ One rule for every rate on a public page: the figure, the count behind it and it
 - Go: `rate.New(k, n)` (minimum 30) or `rate.NewAt(k, n, min)` gives a `Share` (`{"k","n","min","value","lo","hi","reason"}`, Wilson 90% range; `value`, `lo` and `hi` are null under the minimum). `Share.State()` is `none`, `counts` or `rate`, the three forms of a line such as "first grades". `rate.Pct` prints "2.3%" or "48%"; `Share.Range()` prints "26% to 53%". `rate.SinceOf(first, now)` gives the record's start day for the "recording since" line. Half-Life's `lifetable.Share` is the same shape.
 - Svelte: `<Rate share={fromServer} noun="calls" one="call" what="right a week later" none="No grades yet." />`, or `k`, `n` and `min` to work it out in the page; `inline` for a table cell or a sentence. It prints "Too few to judge" with the count and the size it needs under the minimum. `<RecordingSince since="2026-12-04" />` prints "Recording since 4 Dec 2026"; `verb` and `after` change the words ("Written down since 5 Dec 2026; 61 notes").
 
+## Plain words check
+
+`design/scripts/copy-lint.mjs` reads what readers see and reports, as `file:line`, words on the apps' banned list (with what to write instead) and sentences over 25 words. It reads Svelte (text, words in attributes such as `title`, `label` and `aria-label`, strings in script and expressions), TS and JS copy and help files, and Go when named; tests, `generated/` and `node_modules` are skipped. Words banned in one sense only ("figure", "followed", "reading") are listed as `check` and never fail the run.
+
+- In the app's Makefile: `include platform/copy-lint.mk`, then `make copy-lint` (exit 1 on a banned word or a long sentence). `COPY_LINT_PATHS` (default `web/src`) and `COPY_LINT_FLAGS` (`--allow position`, `--max-words 25`, `--warn`, `--json`) change it. Without make: `node platform/design/scripts/copy-lint.mjs web/src`.
+- To keep a line on purpose, put `copy-lint-ignore` with the reason in a comment on it or the line above; `copy-lint-ignore-file` skips a file.
+
 ## Share cards (Go)
 
 `go/sharecard` draws a share image in the app's own server: no browser, no outside service. One layout (Tare's `ShareCard`: the app's mark and name, a promise line, an optional chip, a kicker, one big figure with its unit, what it is and one line under it, an optional bar with a legend, the link and the source), at 1200 × 630 (`sharecard.Wide`, posts and link previews) or 1080 × 1080 (`sharecard.Square`). Always paper, whatever the reader's theme.
@@ -93,7 +100,7 @@ Apps use the components from source (`platform/ui/src`); there is no build step.
 ```sh
 go vet ./... && go build ./... && go test ./...
 LONGTAIL_TEST_DSN=postgres://postgres:<password>@localhost:5432/app_test?sslmode=disable go test ./...   # database tests
-(cd design && npm run check)
+(cd design && npm run check)   # tokens, contrast, brand files, copy-lint tests
 (cd ui && npm ci && npm run check && npm run build)
 (cd py && python3 -m pytest tests)
 ```
