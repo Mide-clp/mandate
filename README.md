@@ -39,6 +39,30 @@ The proposer's log starts with `bigint: Failed to load bindings, pure JS will be
 
 The coins Mandate writes notes on are picked by a fixed rule, frozen on 5 December 2026 and printed on the Record: the 60 largest coins that started on Solana, leaving out stablecoins, wrapped, bridged and staked coins, and tokenized stocks and metals.
 
+## How CoinGecko API is used
+
+Mandate reads CoinGecko's Pro API through one client (`core/internal/cg`). Every answer is kept with its hash, and each number on a page opens the answer and the field it came from.
+
+| Endpoints | Why |
+| --- | --- |
+| `/onchain/networks/solana/tokens/{address}`, `/tokens/{address}/info`, `/tokens/multi/{addresses}` | A token's name, price, money in its pools (which also sizes a sale), holders, the share the 10 largest hold, and whether new tokens can be made or holdings frozen |
+| `/onchain/networks/solana/tokens/{address}/holders_chart`, `/tokens/{address}/top_holders` | How holders changed over 7 and 30 days, and who holds the most |
+| `/onchain/networks/solana/tokens/{address}/pools`, `/pools/{address}/trades`, `/tokens/{address}/ohlcv/{timeframe}` | A token's pools and how deep they are, recent trades (for the check-up and the agent looking into a problem), and trading against its 30-day average |
+| `/simple/price`, `/simple/token_price/solana`, `/onchain/simple/networks/solana/token_price/{addresses}` | Prices now: a note's starting prices, the value of a wallet or a treasury, "since then, against SOL" |
+| `/coins/{id}/market_chart`, `/coins/{id}/market_chart/range`, `/coins/{id}/contract/{address}/market_chart/range` | Price history: a coin's price against SOL, the check-up's two bad market days, and each call's grade after 7 days |
+| `/coins/markets` (Solana Ecosystem category), `/coins/list?include_platform=true`, `/coins/categories` | Choosing and freezing the watch set: the 60 largest coins that started on Solana |
+
+Each part of Mandate has its own ceiling of CoinGecko calls a day, set in `.env`: notes 278 (with their daily check and grades), check-ups 190, the daily collection 120, the Record 72, coin pages 50, wallets 50 and pasted-text lookups 40.
+
+## How Solana is used
+
+- **Reading a Squads.** Mandate reads the multisig account (its members and their permissions, how many must sign, the time lock) and the vault's balances from a Solana RPC.
+- **Reading wallets.** A pasted or signed-in wallet's token balances, read from the RPC; CoinGecko prices them.
+- **Each note's fingerprint.** When a note is written, its SHA-256 goes to Solana as an SPL Memo, sent from Mandate's own key (`mandate_agent.json`), with `MANDATE_FINGERPRINT=on`. The Record links each note to its transaction.
+- **Wallet sign-in.** You sign in by signing a Sign In With Solana message in your wallet. Mandate never holds your key.
+- **The sale.** Mandate prepares the swap through Jupiter and checks it; your wallet signs it and sends it. Mandate never sends it.
+- **Proposals in Squads.** With `MANDATE_PROPOSE=on`, the team's agent key proposes a fix in your Squads. Add that key as a member with Propose only: it can never approve or carry out a transaction. Your signers decide.
+
 ## What is carried and what is new
 
 Mandate is built on `crypto-research-harness`, a private research system by the same builder, through the shared `longtail-platform` tree. The hackathon allows an existing project to enter with a new, clearly separate feature built from 1 December 2026.
