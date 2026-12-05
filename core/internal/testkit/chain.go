@@ -93,10 +93,10 @@ func (r *Chain) Treasury(_ context.Context, multisig string, vaultIndex uint8, a
 	}
 	if agent != "" && (t.AgentMember == nil || !contains(t.AgentPermissions, "initiate")) {
 		t.Status = "agent_not_member"
-		n := "The agent's key is not a member with the Propose permission yet. Add it in Squads with Propose only."
+		n := "Mandate's key is not a member with the Propose permission yet. Add it in Squads with Propose only."
 		t.Note = &n
 	} else if len(t.AgentCanAlso) > 0 {
-		n := "The agent's key can also " + joinAnd(t.AgentCanAlso) + " in Squads. Mandate will still only propose."
+		n := "Mandate's key can also " + joinAnd(t.AgentCanAlso) + " in Squads. Mandate will still only propose."
 		t.Note = &n
 	}
 	return t, nil

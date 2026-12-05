@@ -67,10 +67,10 @@ func (s *Server) getTreasury(w http.ResponseWriter, r *http.Request, c Ctx) {
 	var note *string
 	switch {
 	case t.Status == "agent_not_member":
-		n := "The agent's key is not a member with the Propose permission yet. Add it in Squads with Propose only."
+		n := "Mandate's key is not a member with the Propose permission yet. Add it in Squads with Propose only."
 		note = &n
 	case len(canAlso) > 0:
-		n := "The agent's key can also " + strings.Join(canAlso, " and ") + " in Squads. Mandate will still only propose."
+		n := "Mandate's key can also " + strings.Join(canAlso, " and ") + " in Squads. Mandate will still only propose."
 		note = &n
 	}
 	sq := "https://app.squads.so/squads/" + t.Multisig + "/home"
@@ -268,7 +268,7 @@ func (s *Server) getPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
 	if errors.Is(err, store.ErrNotFound) {
 		writeJSON(w, http.StatusOK, map[string]any{"policy_id": nil, "version": nil, "in_force_since": nil, "monthly_burn_usd": nil,
 			"stable_mints": []string{}, "last_check": lastOut, "next_check_at": next, "vault_total_usd": total,
-			"watch_paused": watchPaused, "summary": "No rules yet. Write one, or ask the agent to suggest rules from your treasury.",
+			"watch_paused": watchPaused, "summary": "No rules yet. Write one, or ask Mandate to suggest rules from your treasury.",
 			"lifecycle": nil, "lines": []any{}})
 		return
 	}

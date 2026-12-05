@@ -158,7 +158,7 @@ func check(ch *Checked, in measures.Inputs, facts map[int64]memo.Fact, seen map[
 		}
 		for _, id := range c.FactIDs {
 			if _, ok := facts[id]; !ok {
-				return fmt.Sprintf("The rule points to number %d, which the agent was not shown.", id)
+				return fmt.Sprintf("The rule points to number %d, which Mandate was not shown.", id)
 			}
 		}
 		chk := memo.CheckNumbers([]memo.Paragraph{{N: ch.N, Text: c.Rationale, FactIDs: c.FactIDs}}, facts, []memo.Known{{Value: c.Threshold, Unit: c.Unit}})
@@ -183,7 +183,7 @@ func check(ch *Checked, in measures.Inputs, facts map[int64]memo.Fact, seen map[
 }
 
 func sentence(d Draft) string {
-	label := "The agent's suggestions"
+	label := "Mandate's suggestions"
 	if d.Source == SourceTemplate {
 		label = "The starter rules, worked out from the treasury's numbers"
 	}

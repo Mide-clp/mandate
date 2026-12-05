@@ -22,7 +22,7 @@ type agentSigner struct {
 func AgentSigner(k keystore.AgentKey) (proposal.Signer, error) {
 	pub, err := wallet.ParsePublicKey(k.Public())
 	if err != nil {
-		return nil, errors.New("filing: the agent key is not usable")
+		return nil, errors.New("filing: Mandate's key is not usable")
 	}
 	return agentSigner{key: k, pub: pub}, nil
 }
@@ -35,7 +35,7 @@ func (a agentSigner) String() string { return a.key.String() }
 func (a agentSigner) SignTransaction(tx *wallet.Transaction) (wallet.Signature, error) {
 	i := tx.Message.SignerIndex(a.pub)
 	if i < 0 {
-		return wallet.Signature{}, errors.New("filing: the agent key is not a required signer of this transaction")
+		return wallet.Signature{}, errors.New("filing: Mandate's key is not a required signer of this transaction")
 	}
 	need := int(tx.Message.Header.NumRequiredSignatures)
 	for len(tx.Signatures) < need {
@@ -43,7 +43,7 @@ func (a agentSigner) SignTransaction(tx *wallet.Transaction) (wallet.Signature, 
 	}
 	b := a.key.Sign(tx.Message.Serialize())
 	if len(b) != len(wallet.Signature{}) {
-		return wallet.Signature{}, errors.New("filing: the agent key could not sign")
+		return wallet.Signature{}, errors.New("filing: Mandate's key could not sign")
 	}
 	var sig wallet.Signature
 	copy(sig[:], b)

@@ -109,7 +109,7 @@ func TestValidateClauses(t *testing.T) {
 		t.Errorf("eleven clauses: %v", d.Offences)
 	}
 	d := Validate(SourceAgent, with(cl("largest_position_share", "lte", 0.4, "share")), vault(), shown)
-	if d.Sentence != "The agent's suggestions: 4 rules; 3 can be used and 1 was left out." {
+	if d.Sentence != "Mandate's suggestions: 4 rules; 3 can be used and 1 was left out." {
 		t.Errorf("sentence %q", d.Sentence)
 	}
 }

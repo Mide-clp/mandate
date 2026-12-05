@@ -40,7 +40,7 @@ func standingError(w http.ResponseWriter, err error) {
 	case errors.Is(err, standing.ErrBusy):
 		problem(w, http.StatusConflict, "busy", "One is already waiting or running for this team.")
 	case errors.Is(err, standing.ErrNoAI):
-		problem(w, http.StatusConflict, "no_ai", "The agent cannot answer right now. Try again later.")
+		problem(w, http.StatusConflict, "no_ai", "Mandate cannot answer right now. Try again later.")
 	case errors.Is(err, standing.ErrHalted):
 		msg := strings.TrimPrefix(err.Error(), standing.ErrHalted.Error()+": ")
 		if msg != "" {

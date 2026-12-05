@@ -103,10 +103,10 @@ func refuse(f string, a ...any) error { return &Refusal{Detail: fmt.Sprintf(f, a
 func Check(tx *wallet.Transaction, agent wallet.PublicKey, memo string) error {
 	m := &tx.Message
 	if len(m.AccountKeys) == 0 || m.FeePayer() != agent {
-		return refuse("the fee payer is not the agent's key")
+		return refuse("the fee payer is not Mandate's key")
 	}
 	if m.Header.NumRequiredSignatures != 1 {
-		return refuse("%d signers; the agent's key must be the only one", m.Header.NumRequiredSignatures)
+		return refuse("%d signers; Mandate's key must be the only one", m.Header.NumRequiredSignatures)
 	}
 	if len(m.Lookups) > 0 {
 		return refuse("the transaction uses a lookup table")
@@ -124,7 +124,7 @@ func Check(tx *wallet.Transaction, agent wallet.PublicKey, memo string) error {
 				return refuse("instruction %d: the memo is not the note's", i)
 			}
 			if len(ix.Accounts) != 1 || ix.Accounts[0].PubKey != agent || !ix.Accounts[0].IsSigner {
-				return refuse("instruction %d: the memo's only account must be the agent's key, signing", i)
+				return refuse("instruction %d: the memo's only account must be Mandate's key, signing", i)
 			}
 		case wallet.ComputeBudgetProgram:
 			if len(ix.Data) == 0 || len(ix.Accounts) != 0 {

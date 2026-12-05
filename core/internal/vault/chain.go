@@ -154,7 +154,7 @@ func ReadTreasury(ctx context.Context, c Caller, multisig wallet.PublicKey, vaul
 	m, ok := ms.Member(agent)
 	if !ok {
 		t.Status = StatusAgentNotMember
-		w := "The agent's key is not a member of this multisig, so it cannot file proposals. Add it in Squads with the Initiate permission only."
+		w := "Mandate's key is not a member of this multisig, so it cannot file proposals. Add it in Squads with the Initiate permission only."
 		t.Warning = &w
 		return t, nil
 	}
@@ -170,14 +170,14 @@ func judgeAgent(mask uint8) (string, *string) {
 	if mask&squads.PermInitiate == 0 {
 		// A member with no Initiate cannot create a vault transaction; the
 		// API has no separate status, so it reads as not a member for filing.
-		w := "The agent's key is a member but cannot propose. Give it the Initiate permission in Squads."
+		w := "Mandate's key is a member but cannot propose. Give it the Initiate permission in Squads."
 		return StatusAgentNotMember, &w
 	}
 	if extra := extraPermissions(mask); len(extra) > 0 {
 		// Information only: the team decides what its key may do on the
 		// chain; Mandate's own code only ever builds proposals, and the
 		// outer check refuses anything else the key might sign.
-		w := fmt.Sprintf("In Squads the agent's key can also %s. Mandate will still only propose.", strings.Join(extra, " and "))
+		w := fmt.Sprintf("In Squads Mandate's key can also %s. Mandate will still only propose.", strings.Join(extra, " and "))
 		return StatusOK, &w
 	}
 	return StatusOK, nil

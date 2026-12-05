@@ -392,7 +392,7 @@ func TestFileHappyPathThenExecutedIsCheckedAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := wallet.Verify(sent); err != nil {
-		t.Fatalf("the sent filing is not signed by the agent: %v", err)
+		t.Fatalf("the sent filing is not signed by Mandate: %v", err)
 	}
 	gs, _ := rg.s.GuardResults(ctx, rg.team.ID, p.ID)
 	if len(gs) != 4 {

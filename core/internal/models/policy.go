@@ -47,7 +47,7 @@ var Jobs = []JobInfo{
 	{"market", "Market checker", "Checks whether the price move is in this token or the whole market.", true, false},
 	{"token", "Token checker", "Reads where the token trades, how easily it can be sold and who holds it.", true, false},
 	{"challenger", "Doubter", "Argues against acting and tests every finding.", true, false},
-	{"memo", "Note writer", "Weighs both sides and writes the agent's note and its decision.", true, false},
+	{"memo", "Note writer", "Weighs both sides and writes Mandate's note and its decision.", true, false},
 	{"reviewer", "Closer look", "Reads the treasury a few times a day and says what each token needs.", false, false},
 	{"drafter", "Suggested rules", "Suggests rules for the treasury from its own figures.", false, false},
 	{"case", "Practice runs", "Answers past moments with what came next hidden.", false, false},

@@ -56,12 +56,12 @@ func Quote(recent []float64, roleCaps []float64) Estimate {
 		if caps > e.MaxUSD {
 			e.MaxUSD = caps
 		}
-		e.Basis = fmt.Sprintf("Estimated from the middle cost of the last %d times the agent looked into a problem, %s. The most it cost was %s, and the agent's limits allow at most %s.",
+		e.Basis = fmt.Sprintf("Estimated from the middle cost of the last %d times Mandate looked into a problem, %s. The most it cost was %s, and Mandate's limits allow at most %s.",
 			n, reading.Cost(med), reading.Cost(costs[n-1]), reading.Cost(caps))
 		return e
 	}
 	e.USD, e.MaxUSD = caps, caps
-	e.Basis = fmt.Sprintf("%s, fewer than %d, so the estimate is the most the agent's limits allow, %s.",
+	e.Basis = fmt.Sprintf("%s, fewer than %d, so the estimate is the most Mandate's limits allow, %s.",
 		times(len(costs)), MinSamples, reading.Cost(caps))
 	return e
 }
@@ -135,10 +135,10 @@ func Decide(d Decision, gateStatus string, e Estimate, by string, now time.Time)
 	}
 	if d == Approve {
 		o.Status = Approved
-		o.Sentence = fmt.Sprintf("%s approved the agent's look at an estimated %s.", who, reading.Cost(e.USD))
+		o.Sentence = fmt.Sprintf("%s approved Mandate's look at an estimated %s.", who, reading.Cost(e.USD))
 	} else {
 		o.Status = Rejected
-		o.Sentence = fmt.Sprintf("%s skipped the agent's look. The rule stays broken.", who)
+		o.Sentence = fmt.Sprintf("%s skipped Mandate's look. The rule stays broken.", who)
 	}
 	return o, nil
 }
@@ -147,9 +147,9 @@ func Decide(d Decision, gateStatus string, e Estimate, by string, now time.Time)
 func times(n int) string {
 	switch n {
 	case 0:
-		return "The agent has not looked into a problem yet"
+		return "Mandate has not looked into a problem yet"
 	case 1:
-		return "The agent has looked into a problem only once"
+		return "Mandate has looked into a problem only once"
 	}
-	return fmt.Sprintf("The agent has looked into a problem only %d times", n)
+	return fmt.Sprintf("Mandate has looked into a problem only %d times", n)
 }

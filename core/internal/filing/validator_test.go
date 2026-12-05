@@ -440,7 +440,7 @@ func TestValidatorStation(t *testing.T) {
 				t.Fatalf("the multisig moved from transaction %d to %d", idx, got)
 			}
 			if got := agentSigs(t); got != sigs {
-				t.Fatalf("the agent's address has %d signatures, had %d", got, sigs)
+				t.Fatalf("Mandate's address has %d signatures, had %d", got, sigs)
 			}
 			p := onlyProposal(t, team.ID)
 			if p.Status != "guard_failed" || p.Signature != nil || len(p.OuterTx) != 0 || p.FiledAt != nil {
@@ -527,7 +527,7 @@ func TestValidatorStation(t *testing.T) {
 		if d := squads.Diff(want, &vt.Message); d != nil || vt.Creator != agent {
 			t.Fatalf("stored vault transaction: creator %v, diff %v", vt.Creator == agent, d)
 		}
-		t.Logf("filed: Squads transaction %d by the agent (%s), instructions %v", idx+1, *p.Signature, names)
+		t.Logf("filed: Squads transaction %d by Mandate (%s), instructions %v", idx+1, *p.Signature, names)
 
 		// Still voting: nothing moves.
 		if _, err := filer.Poll(ctx, 0); err != nil {
@@ -605,12 +605,12 @@ func TestValidatorStation(t *testing.T) {
 					continue
 				}
 				if n := squads.InstructionName(ix.Data); n != "vault_transaction_create" && n != "proposal_create" {
-					t.Fatalf("the agent signed %s in %s", n, si.Signature)
+					t.Fatalf("Mandate signed %s in %s", n, si.Signature)
 				}
 			}
 		}
 		if signed != 1 {
-			t.Fatalf("the agent signed %d transactions, want 1 (the filing)", signed)
+			t.Fatalf("Mandate signed %d transactions, want 1 (the filing)", signed)
 		}
 		ps, err := vault.ReadProposal(ctx, chain, ms, filedIndex)
 		if err != nil {
@@ -625,7 +625,7 @@ func TestValidatorStation(t *testing.T) {
 		for _, list := range [][]wallet.PublicKey{prop.Approved, prop.Rejected, prop.Cancelled} {
 			for _, k := range list {
 				if k == agent {
-					t.Fatal("the agent is among the proposal's voters")
+					t.Fatal("Mandate is among the proposal's voters")
 				}
 			}
 		}
@@ -733,7 +733,7 @@ func TestValidatorStation(t *testing.T) {
 		if before-after != altRaw || got != altRaw {
 			t.Fatalf("vault %d -> %d, destination %d; want %d moved", before, after, got, altRaw)
 		}
-		t.Logf("lookup table %d addresses (%d writable, %d read-only taken by the inner v0 message); filed %d by the agent; executed by the human; vault %d -> %d raw units, destination holds %d",
+		t.Logf("lookup table %d addresses (%d writable, %d read-only taken by the inner v0 message); filed %d by Mandate; executed by the human; vault %d -> %d raw units, destination holds %d",
 			len(addrs), len(lk.WritableIndexes), len(lk.ReadonlyIndexes), idx, before, after, got)
 	})
 }

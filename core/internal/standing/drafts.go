@@ -84,11 +84,11 @@ func (s *Service) StartDraft(ctx context.Context, team store.Team) (int64, strin
 	if err != nil {
 		return 0, "", err
 	}
-	id, err := s.Store.NewDraft(ctx, team.ID, "drafting", draft.SourceAgent, dg, "The agent is suggesting rules from the treasury.", now)
+	id, err := s.Store.NewDraft(ctx, team.ID, "drafting", draft.SourceAgent, dg, "Mandate is suggesting rules from the treasury.", now)
 	if err != nil {
 		return 0, "", err
 	}
-	_, _ = s.Store.Emit(ctx, team.ID, "draft_started", fmt.Sprintf("draft:%d", id), "The agent is suggesting rules from the treasury.")
+	_, _ = s.Store.Emit(ctx, team.ID, "draft_started", fmt.Sprintf("draft:%d", id), "Mandate is suggesting rules from the treasury.")
 	return id, "drafting", nil
 }
 

@@ -182,7 +182,7 @@ func TestValidatorFingerprint(t *testing.T) {
 		t.Fatal(err)
 	}
 	if len(sigs) != 2 { // the airdrop that funded it, and one memo
-		t.Fatalf("%d transactions on the agent's key, want 2 (the airdrop and one memo)", len(sigs))
+		t.Fatalf("%d transactions on Mandate's key, want 2 (the airdrop and one memo)", len(sigs))
 	}
 
 	// A crash after recording but before landing: the stored signature is
@@ -211,7 +211,7 @@ func TestValidatorFingerprint(t *testing.T) {
 	}
 	sigs, _ = rpc.GetSignaturesForAddress(ctx, agent.PublicKey(), "", "", 10)
 	if len(sigs) != 2 {
-		t.Fatalf("%d transactions from the agent's key, want 2 (one per note)", len(sigs))
+		t.Fatalf("%d transactions from Mandate's key, want 2 (one per note)", len(sigs))
 	}
 	t.Logf("validator: a memo in flight at a crash was settled from Solana; 2 notes, 2 memos")
 }

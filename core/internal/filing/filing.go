@@ -390,7 +390,7 @@ func (f *Filer) File(ctx context.Context, rp station.ReadyPlan) (Outcome, error)
 	case "not_found":
 		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The multisig was not found on chain.", nil)
 	case "agent_not_member":
-		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The agent's key is not a member of the multisig with the Propose permission, so it cannot file.", nil)
+		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "Mandate's key is not a member of the multisig with the Propose permission, so it cannot file.", nil)
 	default:
 		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "The multisig could not be read as Squads v4.", nil)
 	}
@@ -550,7 +550,7 @@ func (f *Filer) fileChecked(ctx context.Context, rp station.ReadyPlan, d *draft,
 		detail[k] = v
 	}
 	_ = f.Store.AddProposalEvent(ctx, rp.TeamID, id, "filed", "agent", detail)
-	sentence := fmt.Sprintf("The agent proposed the fix in Squads as transaction %d. It waits for the signers.", index)
+	sentence := fmt.Sprintf("Mandate proposed the fix in Squads as transaction %d. It waits for the signers.", index)
 	if err := f.Store.AddDecision(ctx, rp.TeamID, store.DecisionIn{BreachID: i64p(rp.BreachID), RunID: i64p(rp.RunID), ProposalID: &id,
 		Kind: "proposed", Sentence: sentence, Detail: map[string]any{"transaction_index": index}}); err != nil {
 		return Outcome{}, err

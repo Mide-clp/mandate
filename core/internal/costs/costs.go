@@ -205,7 +205,7 @@ func RoleLabel(role string) string {
 	case "memo":
 		return "Note writer"
 	case "ask":
-		return "Questions to the agent"
+		return "Questions to Mandate"
 	}
 	return role
 }

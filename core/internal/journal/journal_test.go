@@ -14,11 +14,11 @@ func TestSentences(t *testing.T) {
 		kind Kind
 		want string
 	}{
-		{InvestigatedOf(ref, 0.84, "propose"), Investigated, `The agent looked into "No token too big" at an AI cost of $0.84. It chose a fix.`},
-		{ProposedOf(ref, 12, "B", "124,000", "ORBT", "USDC"), Proposed, `The agent proposed a fix for "No token too big": sell 124,000 ORBT for USDC. It waits for the signers to approve or reject it in Squads. The agent can never sign or move money.`},
-		{DeclinedOf(r26, "The pool is too thin to sell into."), Declined, `The agent looked into "No token too big" and decided to propose nothing: the pool is too thin to sell into. Nothing was proposed.`},
-		{EscalatedOf(ref, "The move is market-wide"), Escalated, `The agent looked into "No token too big" and asked the signers to decide, without a fix: the move is market-wide.`},
-		{HeldOf(r25, []string{"$1,290,301"}), Held, `The agent stopped looking into "No token too big": its note had 1 number it could not source. Nothing was proposed.`},
+		{InvestigatedOf(ref, 0.84, "propose"), Investigated, `Mandate looked into "No token too big" at an AI cost of $0.84. It chose a fix.`},
+		{ProposedOf(ref, 12, "B", "124,000", "ORBT", "USDC"), Proposed, `Mandate proposed a fix for "No token too big": sell 124,000 ORBT for USDC. It waits for the signers to approve or reject it in Squads. Mandate can never sign or move money.`},
+		{DeclinedOf(r26, "The pool is too thin to sell into."), Declined, `Mandate looked into "No token too big" and decided to propose nothing: the pool is too thin to sell into. Nothing was proposed.`},
+		{EscalatedOf(ref, "The move is market-wide"), Escalated, `Mandate looked into "No token too big" and asked the signers to decide, without a fix: the move is market-wide.`},
+		{HeldOf(r25, []string{"$1,290,301"}), Held, `Mandate stopped looking into "No token too big": its note had 1 number it could not source. Nothing was proposed.`},
 		{WaitedForYouOf(ref, 1.2, 1), WaitedForYou, `Looking into "No token too big" waits for you: it is estimated at $1.20, above your approval amount of $1.00.`},
 		{WaitedForYouOf(ref, 1.2, 0), WaitedForYou, `Looking into "No token too big" waits for you: it is estimated at $1.20, and you approve every look first.`},
 		{SkippedOf(ref, ""), Skipped, `You skipped looking into "No token too big". The rule stays broken.`},

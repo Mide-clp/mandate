@@ -30,7 +30,7 @@ import (
 var (
 	ErrNoVault = errors.New("the treasury has not been read yet, so there is nothing to review")
 	ErrBusy    = errors.New("one is already waiting or running for this team")
-	ErrNoAI    = errors.New("there is no AI key, so the agent cannot answer")
+	ErrNoAI    = errors.New("there is no AI key, so Mandate cannot answer")
 	ErrHalted  = errors.New("halted")
 )
 
@@ -445,9 +445,9 @@ func (s *Service) queue(ctx context.Context, teamID int64, trigger string, wake 
 	if err := s.Store.SetWakeMarks(ctx, teamID, markRows(cur), now); err != nil {
 		return id, err
 	}
-	sentence := "The agent started a closer look at the treasury."
+	sentence := "Mandate started a closer look at the treasury."
 	if wake != nil {
-		sentence = "The agent started a closer look at the treasury: " + wake.Sentence
+		sentence = "Mandate started a closer look at the treasury: " + wake.Sentence
 	}
 	_, _ = s.Store.Emit(ctx, teamID, "review_queued", fmt.Sprintf("review:%d", id), sentence)
 	return id, nil

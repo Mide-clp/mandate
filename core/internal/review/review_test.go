@@ -150,7 +150,7 @@ func TestWakes(t *testing.T) {
 		{"mint authority appeared", Marks{Holdings: []HoldingMark{{Mint: mintA, Symbol: "ORBT", MintAuthority: s("Auth1111PlaceholderKey1111111111111111111"), FreezeAuthority: s("")}}}, 0, []WakeKind{AuthorityChanged}, "from nobody to someone"},
 		{"authority not read is quiet", Marks{Holdings: []HoldingMark{{Mint: mintA}}}, 0, nil, ""},
 		{"clause turned tripping", Marks{Lines: []LineMark{{Number: 1, State: "tripping", Sentence: "Read 52%."}, {Number: 2, State: "breached"}}}, 0, []WakeKind{ClauseTripping}, "A rule went outside its limit since the last closer look: Read 52%."},
-		{"proposal executed", Marks{Executed: []int64{11, 12}}, 0, []WakeKind{ProposalExecuted}, "A fix the agent proposed was carried out since the last closer look."},
+		{"proposal executed", Marks{Executed: []int64{11, 12}}, 0, []WakeKind{ProposalExecuted}, "A fix Mandate proposed was carried out since the last closer look."},
 		{"order by kind", Marks{Holdings: []HoldingMark{{Mint: mintA, PriceUSD: f(0.6)}}, Executed: []int64{12}}, 0, []WakeKind{ProposalExecuted, PriceMove}, ""},
 	}
 	for _, c := range cases {

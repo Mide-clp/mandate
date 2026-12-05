@@ -124,7 +124,7 @@ func TestOutcomesAndScore(t *testing.T) {
 	if b.Passed != 1 || b.Total != 2 || b.DoNothingPassed != 0 {
 		t.Errorf("board %+v", b)
 	}
-	if b.Sentence != "The agent passed 1 of 2 practice runs; doing nothing passed 0 of 2." {
+	if b.Sentence != "Mandate passed 1 of 2 practice runs; doing nothing passed 0 of 2." {
 		t.Errorf("%q", b.Sentence)
 	}
 }

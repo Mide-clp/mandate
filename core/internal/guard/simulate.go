@@ -78,7 +78,7 @@ func CheckSimulation(ctx context.Context, sim Simulator, m *wallet.Message, t Tr
 	}
 	who := "the treasury paying the fee"
 	if mode == SimAgentPays {
-		who = "the agent's key paying the fee in the test run, because the treasury holds no SOL"
+		who = "Mandate's key paying the fee in the test run, because the treasury holds no SOL"
 	}
 	return pass(StepSimulation, fmt.Sprintf("The transaction succeeds in a test run, with %s.", who), d)
 }

@@ -160,7 +160,7 @@ func (l *Live) Treasury(ctx context.Context, multisig string, vaultIndex uint8, 
 	var ag wallet.PublicKey
 	if agent != "" {
 		if ag, err = wallet.ParsePublicKey(agent); err != nil {
-			return nil, fmt.Errorf("the agent address is not a Solana address")
+			return nil, fmt.Errorf("Mandate's address is not a Solana address")
 		}
 	}
 	t, err := vault.ReadTreasury(ctx, l.client(), ms, vaultIndex, ag)

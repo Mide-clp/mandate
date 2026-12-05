@@ -22,7 +22,7 @@ var setupKeys = []struct {
 	{keys.SolanaRPC, "Solana connection", "Reads wallets, Squads and their balances.", "The address of your Solana connection", false},
 	{keys.CoinGecko, "CoinGecko key", "Prices, pools and holders for every coin.", "Your CoinGecko key", false},
 	{keys.Gemini, "Gemini key", "Writes the notes. Code checks every number in them.", "Your Gemini key", false},
-	{keys.AgentKey, "The agent's key", "Only for teams that want fixes proposed in their Squads. It can propose and nothing else.", "A new Solana key for the agent, as a key file", true},
+	{keys.AgentKey, "Mandate's key", "Only for teams that want fixes proposed in their Squads. It can propose and nothing else.", "A new Solana key for Mandate, as a key file", true},
 }
 
 // missingKeys lists the file names of the required keys that have no value,

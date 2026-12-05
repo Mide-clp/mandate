@@ -93,7 +93,7 @@ func entry(k Kind, ref Ref, s string, d map[string]any) Entry {
 // InvestigatedOf: "The agent looked into "No token too big" at an AI cost
 // of $0.84. It chose a fix."
 func InvestigatedOf(ref Ref, costUSD float64, decision string) Entry {
-	s := fmt.Sprintf("The agent looked into %s at an AI cost of %s.", ref.rule(), reading.Cost(costUSD))
+	s := fmt.Sprintf("Mandate looked into %s at an AI cost of %s.", ref.rule(), reading.Cost(costUSD))
 	switch decision {
 	case "":
 	case "propose":
@@ -112,7 +112,7 @@ func InvestigatedOf(ref Ref, costUSD float64, decision string) Entry {
 // 124,000 ORBT for USDC. It waits for the signers." The plan label and the
 // proposal id stay in the row, not in the sentence.
 func ProposedOf(ref Ref, proposalID int64, planLabel, sellAmount, sellSymbol, buySymbol string) Entry {
-	s := fmt.Sprintf("The agent proposed a fix for %s: sell %s %s for %s. It waits for the signers to approve or reject it in Squads. The agent can never sign or move money.",
+	s := fmt.Sprintf("Mandate proposed a fix for %s: sell %s %s for %s. It waits for the signers to approve or reject it in Squads. Mandate can never sign or move money.",
 		ref.rule(), sellAmount, sellSymbol, buySymbol)
 	e := entry(Proposed, ref, s, map[string]any{"plan": planLabel, "sell": sellAmount + " " + sellSymbol, "buy": buySymbol})
 	e.ProposalID = proposalID
@@ -122,7 +122,7 @@ func ProposedOf(ref Ref, proposalID int64, planLabel, sellAmount, sellSymbol, bu
 // DeclinedOf: "The agent looked into "No token too big" and decided to
 // propose nothing: the pool is too thin to sell into. Nothing was proposed."
 func DeclinedOf(ref Ref, why string) Entry {
-	s := fmt.Sprintf("The agent looked into %s and decided to propose nothing", ref.rule())
+	s := fmt.Sprintf("Mandate looked into %s and decided to propose nothing", ref.rule())
 	if r := reason(why); r != "" {
 		s += ": " + r
 	}
@@ -133,7 +133,7 @@ func DeclinedOf(ref Ref, why string) Entry {
 // EscalatedOf: "The agent looked into "No token too big" and asked the
 // signers to decide, without a fix: <why>."
 func EscalatedOf(ref Ref, why string) Entry {
-	s := fmt.Sprintf("The agent looked into %s and asked the signers to decide, without a fix", ref.rule())
+	s := fmt.Sprintf("Mandate looked into %s and asked the signers to decide, without a fix", ref.rule())
 	if r := reason(why); r != "" {
 		s += ": " + r
 	}
@@ -148,7 +148,7 @@ func HeldOf(ref Ref, unsourced []string) Entry {
 	if n == 1 {
 		word = "number"
 	}
-	s := fmt.Sprintf("The agent stopped looking into %s: its note had %d %s it could not source. Nothing was proposed.", ref.rule(), n, word)
+	s := fmt.Sprintf("Mandate stopped looking into %s: its note had %d %s it could not source. Nothing was proposed.", ref.rule(), n, word)
 	return entry(Held, ref, s, map[string]any{"unsourced": unsourced})
 }
 

@@ -43,7 +43,7 @@ func TestCompute(t *testing.T) {
 	if err != nil || g.Status != Graded || !*g.InsideLimit || *g.TokenChangePct > -12.4 || *g.TokenChangePct < -12.6 {
 		t.Fatalf("graded: %+v %v", g, err)
 	}
-	if g.Sentence != `After 7 days "No token too big" read 38%, back within its limit, and ORBT fell 12.5% since the agent's note.` {
+	if g.Sentence != `After 7 days "No token too big" read 38%, back within its limit, and ORBT fell 12.5% since Mandate's note.` {
 		t.Errorf("sentence %q", g.Sentence)
 	}
 	g, err = Compute(memo(), 30, Inputs{prices, readings}, written.AddDate(0, 0, 30))
@@ -59,7 +59,7 @@ func TestCompute(t *testing.T) {
 func TestCount(t *testing.T) {
 	yes, no := true, false
 	c := Count([]Grade{{Status: Graded, InsideLimit: &yes}, {Status: Graded, InsideLimit: &no}, {Status: Due}, {Status: NoPrice}})
-	if c != (Counts{Graded: 2, HeldUp: 1, Due: 2}) || c.Sentence() != "The advice held up in 1 of 2 grades (each of the agent's notes is graded at 7 and at 30 days); 2 grades are due." {
+	if c != (Counts{Graded: 2, HeldUp: 1, Due: 2}) || c.Sentence() != "The advice held up in 1 of 2 grades (each of Mandate's notes is graded at 7 and at 30 days); 2 grades are due." {
 		t.Errorf("counts %+v %q", c, c.Sentence())
 	}
 }

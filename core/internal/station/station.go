@@ -476,7 +476,7 @@ func (st *Station) Memo(ctx context.Context, teamID, runID int64, m MemoIn) (Mem
 		}
 		texts = append(texts, probs...)
 		_ = st.decide(ctx, teamID, run.BreachID, journal.HeldOf(ref, texts))
-		sentence := fmt.Sprintf("The agent stopped looking into %s: twice its note used numbers it could not trace to a source. Nothing was proposed.", reading.Quoted(line.Metric))
+		sentence := fmt.Sprintf("Mandate stopped looking into %s: twice its note used numbers it could not trace to a source. Nothing was proposed.", reading.Quoted(line.Metric))
 		_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
 		st.message(ctx, teamID, runID, "held", sentence)
 		return MemoOut{OK: false, Status: "held", NumberCheck: nc, Unsourced: nc.Unsourced, Problems: probs}, nil
@@ -502,18 +502,18 @@ func (st *Station) Memo(ctx context.Context, teamID, runID int64, m MemoIn) (Mem
 		switch m.Decision {
 		case memo.Propose:
 			_ = s.SetBreachStation(ctx, teamID, *run.BreachID, "sized", "", "")
-			_, _ = s.Emit(ctx, teamID, "station_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("The agent chose a fix for %s. Mandate runs the safety checks before proposing it.", reading.Quoted(line.Metric)))
-			st.message(ctx, teamID, runID, "proposed", fmt.Sprintf("The agent looked into %s and chose a fix: %s Mandate runs the safety checks before proposing it.", reading.Quoted(line.Metric), endSentence(m.Headline)))
+			_, _ = s.Emit(ctx, teamID, "station_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Mandate chose a fix for %s. Mandate runs the safety checks before proposing it.", reading.Quoted(line.Metric)))
+			st.message(ctx, teamID, runID, "proposed", fmt.Sprintf("Mandate looked into %s and chose a fix: %s Mandate runs the safety checks before proposing it.", reading.Quoted(line.Metric), endSentence(m.Headline)))
 		case memo.Decline:
 			_ = s.SetBreachStation(ctx, teamID, *run.BreachID, "investigated", "done", "declined")
 			_ = st.decide(ctx, teamID, run.BreachID, journal.DeclinedOf(ref, m.Headline))
-			sentence := fmt.Sprintf("The agent looked into %s and decided to propose nothing: %s", reading.Quoted(line.Metric), endSentence(m.Headline))
+			sentence := fmt.Sprintf("Mandate looked into %s and decided to propose nothing: %s", reading.Quoted(line.Metric), endSentence(m.Headline))
 			_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
 			st.message(ctx, teamID, runID, "declined", sentence)
 		case memo.Escalate:
 			_ = s.SetBreachStation(ctx, teamID, *run.BreachID, "investigated", "done", "escalated")
 			_ = st.decide(ctx, teamID, run.BreachID, journal.EscalatedOf(ref, m.Headline))
-			sentence := fmt.Sprintf("The agent looked into %s and asks the signers to decide, without a fix: %s", reading.Quoted(line.Metric), endSentence(m.Headline))
+			sentence := fmt.Sprintf("Mandate looked into %s and asks the signers to decide, without a fix: %s", reading.Quoted(line.Metric), endSentence(m.Headline))
 			_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
 			st.message(ctx, teamID, runID, "escalated", sentence)
 		}
@@ -628,19 +628,19 @@ func Signature(r store.RunRow, line store.Line) string {
 	case "running":
 		return fmt.Sprintf("Mandate is looking into %s. It checks the price, how easily the token can be sold and who holds it. No fix yet.", name)
 	case "held":
-		return fmt.Sprintf("The agent stopped looking into %s: twice its note used numbers it could not trace to a source. Nothing was proposed.", name)
+		return fmt.Sprintf("Mandate stopped looking into %s: twice its note used numbers it could not trace to a source. Nothing was proposed.", name)
 	case "failed":
 		return fmt.Sprintf("Looking into %s failed: %s", name, derefS(r.Error))
 	}
 	switch derefS(r.Decision) {
 	case memo.Propose:
-		return fmt.Sprintf("The agent looked into %s and chose a fix, at an AI cost of %s.", name, reading.Cost(r.CostUSD))
+		return fmt.Sprintf("Mandate looked into %s and chose a fix, at an AI cost of %s.", name, reading.Cost(r.CostUSD))
 	case memo.Decline:
-		return fmt.Sprintf("The agent looked into %s and decided to propose nothing, at an AI cost of %s. Nothing was proposed or signed.", name, reading.Cost(r.CostUSD))
+		return fmt.Sprintf("Mandate looked into %s and decided to propose nothing, at an AI cost of %s. Nothing was proposed or signed.", name, reading.Cost(r.CostUSD))
 	case memo.Escalate:
-		return fmt.Sprintf("The agent looked into %s and asks the signers to decide, without a fix.", name)
+		return fmt.Sprintf("Mandate looked into %s and asks the signers to decide, without a fix.", name)
 	}
-	return fmt.Sprintf("The agent finished looking into %s.", name)
+	return fmt.Sprintf("Mandate finished looking into %s.", name)
 }
 
 func derefS(p *string) string {

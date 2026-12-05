@@ -63,7 +63,7 @@ func (s *Server) standingGetCases(w http.ResponseWriter, r *http.Request, c Ctx,
 		}
 	}
 	note := "Each practice run is a past day when \"No token too big\" or the 30-day price change rule would have broken. " +
-		"The agent sees only what was known that day; what happened in the 30 days after is hidden until it answers. Doing nothing is scored on the same days."
+		"Mandate sees only what was known that day; what happened in the 30 days after is hidden until it answers. Doing nothing is scored on the same days."
 	writeJSON(w, http.StatusOK, map[string]any{"cases": caseOut, "latest_run": latest, "runs": runOut, "note": note})
 }
 

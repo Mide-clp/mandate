@@ -60,7 +60,7 @@ func (s *Server) getEvents(w http.ResponseWriter, r *http.Request, c Ctx) {
 
 var partHelp = []struct{ part, label, help string }{
 	{"watch", "Checks", "The hourly check of your rules and the closer looks at the treasury."},
-	{"investigate", "Looking into problems", "The agent looks into a rule that is broken and set to act."},
+	{"investigate", "Looking into problems", "Mandate looks into a rule that is broken and set to act."},
 	{"propose", "Proposing fixes", "Proposing fixes in Squads. Signers still approve or reject every one."},
 }
 

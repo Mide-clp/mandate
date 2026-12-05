@@ -1230,10 +1230,10 @@ func (b *builder) fix() {
 		fx.Sentence += " Mandate runs its 4 safety checks again before it proposes this."
 		fx.Path = []string{
 			"Sign in with a wallet that can sign for this Squads, then choose your rules.",
-			"Add the agent's key in Squads. Mandate only ever proposes; a person approves in Squads.",
-			"The agent proposes the fix. Your signers approve or reject it in Squads.",
+			"Add Mandate's key in Squads. Mandate only ever proposes; a person approves in Squads.",
+			"Mandate proposes the fix. Your signers approve or reject it in Squads.",
 		}
-		fx.Never = "The agent never moves money on its own."
+		fx.Never = "Mandate never moves money on its own."
 	}
 	r.Fix = fx
 }

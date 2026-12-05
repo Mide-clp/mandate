@@ -532,9 +532,9 @@ func Tally(s []Scored) Board {
 	case 0:
 		b.Sentence = "No practice run has been done yet."
 	case 1:
-		b.Sentence = fmt.Sprintf("The agent passed %d of 1 practice run; doing nothing passed %d of 1.", b.Passed, b.DoNothingPassed)
+		b.Sentence = fmt.Sprintf("Mandate passed %d of 1 practice run; doing nothing passed %d of 1.", b.Passed, b.DoNothingPassed)
 	default:
-		b.Sentence = fmt.Sprintf("The agent passed %d of %d practice runs; doing nothing passed %d of %d.", b.Passed, b.Total, b.DoNothingPassed, b.Total)
+		b.Sentence = fmt.Sprintf("Mandate passed %d of %d practice runs; doing nothing passed %d of %d.", b.Passed, b.Total, b.DoNothingPassed, b.Total)
 	}
 	return b
 }

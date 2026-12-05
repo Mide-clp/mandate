@@ -37,7 +37,7 @@ type Stage struct {
 var Stages = []Stage{
 	{Key: Watch, Label: "Checks", Help: "The hourly check of every rule against the treasury. No AI.",
 		Stops: "new checks of your rules"},
-	{Key: Investigate, Label: "Looking into problems", Help: "The agent looking into a broken rule and writing its note.",
+	{Key: Investigate, Label: "Looking into problems", Help: "Mandate looking into a broken rule and writing its note.",
 		Stops: "looking into new problems", AI: true},
 	{Key: Propose, Label: "Proposing fixes", Help: "Proposing a fix in Squads for the signers after the safety checks pass.",
 		Stops: "new fixes being proposed; a finished note waits"},

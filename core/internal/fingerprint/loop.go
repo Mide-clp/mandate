@@ -84,7 +84,7 @@ func (l *Loop) Pass(ctx context.Context) error {
 	}
 	s, cluster, err := l.Sender(ctx)
 	if err != nil {
-		l.say("the agent's key or the RPC could not be loaded: " + clients.RedactText(err.Error()))
+		l.say("Mandate's key or the RPC could not be loaded: " + clients.RedactText(err.Error()))
 		return nil
 	}
 	if s == nil {
@@ -109,11 +109,11 @@ func (l *Loop) Pass(ctx context.Context) error {
 		}
 		bal, err := s.RPC.GetBalance(ctx, s.Signer.PublicKey())
 		if err != nil {
-			l.say("the agent's balance could not be read: " + clients.RedactText(err.Error()))
+			l.say("Mandate's balance could not be read: " + clients.RedactText(err.Error()))
 			return nil
 		}
 		if bal < MinLamports {
-			l.say(fmt.Sprintf("refused to send: the agent's key %s holds %.6f SOL, under 0.005 SOL; %d notes wait",
+			l.say(fmt.Sprintf("refused to send: Mandate's key %s holds %.6f SOL, under 0.005 SOL; %d notes wait",
 				short(s.Signer.PublicKey().String()), float64(bal)/wallet.LamportsPerSOL, len(ps)))
 			return nil
 		}

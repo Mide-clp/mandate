@@ -147,7 +147,7 @@ func Compute(m Memo, horizon int, in Inputs, now time.Time) (Grade, error) {
 	if change < 0 {
 		dir = "fell"
 	}
-	g.Sentence = fmt.Sprintf("After %d days %s read %s, %s, and %s %s %s since the agent's note.",
+	g.Sentence = fmt.Sprintf("After %d days %s read %s, %s, and %s %s %s since Mandate's note.",
 		horizon, reading.Quoted(m.Metric), reading.Value(r, unit), where, m.Symbol, dir, reading.Value(abs(change), "percent"))
 	return g, nil
 }
@@ -190,7 +190,7 @@ func (c Counts) Sentence() string {
 	if c.Graded == 0 {
 		return fmt.Sprintf("No advice has been graded yet; %s due.", due)
 	}
-	return fmt.Sprintf("The advice held up in %d of %s (each of the agent's notes is graded at 7 and at 30 days); %s due.",
+	return fmt.Sprintf("The advice held up in %d of %s (each of Mandate's notes is graded at 7 and at 30 days); %s due.",
 		c.HeldUp, plural(c.Graded, "grade", "grades"), due)
 }
 

@@ -171,7 +171,7 @@ func (s *Service) StartCaseRun(ctx context.Context, team store.Team) (int64, err
 	if err != nil {
 		return 0, err
 	}
-	_, _ = s.Store.Emit(ctx, team.ID, "cases_started", fmt.Sprintf("case_run:%d", id), fmt.Sprintf("The agent is doing %d practice runs on past moments.", len(ids)))
+	_, _ = s.Store.Emit(ctx, team.ID, "cases_started", fmt.Sprintf("case_run:%d", id), fmt.Sprintf("Mandate is doing %d practice runs on past moments.", len(ids)))
 	return id, nil
 }
 
@@ -254,7 +254,7 @@ func (s *Service) ReplyCase(ctx context.Context, teamID, caseID int64, r CaseRep
 		}
 		d.Error, d.Unscored = e, true
 		if reason == "" {
-			reason = "The agent could not finish: " + e
+			reason = "Mandate could not finish: " + e
 		}
 	} else {
 		var score calibration.Outcome

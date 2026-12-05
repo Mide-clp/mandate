@@ -100,7 +100,7 @@ func (s *Server) registerTeam(w http.ResponseWriter, r *http.Request) {
 		"team":  teamOut{team.ID, team.Name},
 		"agent": map[string]any{"address": pub, "source": "generated"},
 		"sentence": "Connected. In Squads, add " + pub + " as a member that can propose and nothing else. " +
-			"The agent can never sign or move money.",
+			"Mandate can never sign or move money.",
 	})
 }
 
@@ -134,7 +134,7 @@ func (s *Server) putAgent(w http.ResponseWriter, r *http.Request, c Ctx) {
 	}
 	key, err := s.SealKey()
 	if err != nil {
-		problem(w, http.StatusServiceUnavailable, "no_master_key", "Mandate cannot store the agent's key right now. Try again later.")
+		problem(w, http.StatusServiceUnavailable, "no_master_key", "Mandate cannot store Mandate's key right now. Try again later.")
 		return
 	}
 	var pub, source string
@@ -172,7 +172,7 @@ func (s *Server) putAgent(w http.ResponseWriter, r *http.Request, c Ctx) {
 		internalError(w, err)
 		return
 	}
-	_, _ = s.Store.Emit(r.Context(), c.Team.ID, "agent_key_changed", "team", "The agent's key changed. In Squads, add the new key as a member that can propose and nothing else.")
+	_, _ = s.Store.Emit(r.Context(), c.Team.ID, "agent_key_changed", "team", "Mandate's key changed. In Squads, add the new key as a member that can propose and nothing else.")
 	writeJSON(w, http.StatusOK, map[string]any{"address": pub, "source": source})
 }
 
@@ -183,7 +183,7 @@ func (s *Server) deleteTeam(w http.ResponseWriter, r *http.Request, c Ctx) {
 		internalError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"sentence": "The team and all its data are deleted. In Squads, remove the agent's key from your members."})
+	writeJSON(w, http.StatusOK, map[string]string{"sentence": "The team and all its data are deleted. In Squads, remove Mandate's key from your members."})
 }
 
 // startCheck runs a check in the background unless one is running for the

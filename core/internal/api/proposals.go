@@ -244,7 +244,7 @@ var proposalSteps = []struct{ step, label string }{
 
 var proposalEventWords = map[string]string{
 	"not_filed": "Not proposed.", "guard_failed": "Not proposed: a safety check failed.", "checked": "All four safety checks passed.",
-	"failed": "It could not be proposed.", "filed": "The agent proposed it in Squads.", "signed": "A signer signed it in Squads.", "approved": "The signers approved it.",
+	"failed": "It could not be proposed.", "filed": "Mandate proposed it in Squads.", "signed": "A signer signed it in Squads.", "approved": "The signers approved it.",
 	"executed": "The signers carried it out.", "rejected": "The signers rejected it.", "cancelled": "Cancelled; Mandate stopped tracking it.",
 	"expired": "It expired.", "checked_again": "Mandate checked your rules again.", "check_failed": "The check after it was carried out did not run.",
 }
@@ -362,13 +362,13 @@ func (pr *proposalRoutes) detail(r *http.Request, c Ctx, id int64) (map[string]a
 func proposalSignature(p store.ProposalRow, threshold int) string {
 	switch p.Status {
 	case "filed", "approved":
-		return fmt.Sprintf("The agent proposed this fix and can never sign. It needs %d signers to approve it in Squads.", threshold)
+		return fmt.Sprintf("Mandate proposed this fix and can never sign. It needs %d signers to approve it in Squads.", threshold)
 	case "executed":
-		return "The agent proposed this fix and your signers carried it out."
+		return "Mandate proposed this fix and your signers carried it out."
 	case "not_filed", "guard_failed", "failed", "held":
-		return "The agent wrote this fix and did not propose it; nothing went to Squads."
+		return "Mandate wrote this fix and did not propose it; nothing went to Squads."
 	}
-	return "The agent wrote this fix."
+	return "Mandate wrote this fix."
 }
 
 // notProposedWhy says why a fix was not proposed in the app's words: the
