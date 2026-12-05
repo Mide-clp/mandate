@@ -106,7 +106,7 @@
   const decide = useSignoffDecide();
   const desk = new MediaQuery('(width >= 1024px)', true);
 
-  const name = $derived(s?.name ?? s?.identifier ?? 'Asset');
+  const name = $derived(s?.name ?? s?.identifier ?? 'Coin');
   const report = $derived(rep.data?.report && latest && rep.data.report.id === latest.id ? rep.data.report : null);
   const evidence = $derived(report ? rep.data?.evidence ?? [] : []);
   const out = $derived(report && run.data?.run?.id === latest?.run_id ? run.data?.run?.report ?? null : null);
@@ -400,7 +400,8 @@
   const asked = $derived(asksQ.data && asksQ.data.subject_id === id ? asksQ.data : null);
   const askKey = $derived([...keys.subject.one(id), 'asks']);
   const comparable = $derived((list.data ?? []).filter((x) => x.id !== id && x.kind !== 'theme')
-    .map((x) => ({ id: x.id, name: x.name || x.identifier || 'Asset', kind: x.kind })));
+    .map((x) => ({ id: x.id, name: x.name || x.identifier || 'Coin', kind: x.kind })));
+  const failed = (what: string, e: unknown) => (who.admin ? `Mandate did not take it: ${(e as Error).message}` : `${what} Try again in a minute.`);
   async function sendAsk(input: AskInput): Promise<boolean> {
     try {
       const r = await postAsk(id, input);
@@ -408,19 +409,19 @@
       await qc.invalidateQueries({ queryKey: askKey });
       return true;
     } catch (e) {
-      toast(`Mandate did not take it: ${(e as Error).message}`);
+      toast(failed('Your question was not sent.', e));
       return false;
     }
   }
   async function decideAsk(a: AskRow, p: AskProposal, d: 'accept' | 'deny') {
     try { const r = await decideProposal(a.id, p.seq, d); toast(r.line); }
-    catch (e) { toast(`Mandate did not take it: ${(e as Error).message}`); }
+    catch (e) { toast(failed('Your choice was not saved.', e)); }
     finally { await qc.invalidateQueries({ queryKey: askKey }); }
   }
   /** Accepting a watch proposal adds nothing: this is your own Add to watchlist, with its Undo. */
   function watchFrom(p: AskProposal) {
     if (!p.subject_id || p.subject_id === id) { void setStatus('watchlist', 'Watch', `${name} is on the watchlist.`); return; }
-    void putStatus(p.subject_id, 'watchlist').then((t) => toast(watchedWords(p.subject_name || 'It', t)), (e) => toast(`Mandate did not take it: ${(e as Error).message}.`));
+    void putStatus(p.subject_id, 'watchlist').then((t) => toast(watchedWords(p.subject_name || 'It', t)), (e) => toast(failed('The coin was not added to your list.', e)));
   }
 
   // ---- numbering: the parts on the page, in order ----
