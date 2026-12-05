@@ -352,6 +352,6 @@
     {#if !team.canWrite}<p class="faint" style="font-size:13px">Sign in with a wallet that can sign for this team to change a rule.</p>{/if}
   {:else if today}
     <div class="tl">{#each timeline as t, i (i)}<div><span class="tl-d {t.k}"></span><b>{hhmm(t.at)}</b> {t.text}</div>{:else}<div><span class="tl-d off"></span>Nothing has happened on this day yet.</div>{/each}</div>
-    <a class="link" href="/t/{team.id}/reviews">The agent's closer looks</a>
+    {#if team.hasReviews}<a class="link" href="/t/{team.id}/reviews">The agent's closer looks</a>{/if}
   {/if}
 {/snippet}

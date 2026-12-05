@@ -5,7 +5,7 @@
   import { page } from '$app/state';
   import type { TeamState } from '$lib/state/team.svelte';
   import Icon from '$lib/ui/Icon.svelte';
-  import { NAV, MORE, current } from './nav';
+  import { NAV, moreFor, current } from './nav';
   let { team }: { team: TeamState } = $props();
   const cur = $derived(current(page.url.pathname));
   const fresh = $derived(!!team.policy && team.policy.lines.length === 0);
@@ -21,7 +21,7 @@
     </a>
   {/each}
   <div class="lab">More</div>
-  {#each MORE as n (n.id)}
+  {#each moreFor(team.hasReviews) as n (n.id)}
     <a href={href(n.path, n.id)} aria-current={cur === n.id ? 'page' : undefined}><i><Icon name={n.icon} /></i><span>{n.label}</span></a>
   {/each}
   <div class="agent"><b>The agent</b>It can suggest a fix. It can never sign or move money.</div>

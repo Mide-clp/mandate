@@ -1,15 +1,15 @@
-<!-- More (phone): Controls, Closer looks, Account. -->
+<!-- More (phone): Controls, Closer looks (once the team has one), Account. -->
 <script lang="ts">
   import { getTeam } from '$lib/state/team.svelte';
   import Screen from '$lib/shell/Screen.svelte';
   import Icon from '$lib/ui/Icon.svelte';
   import type { GlyphName } from '$lib/ui/glyphs';
   const team = getTeam();
-  const items: [string, GlyphName, string, string][] = [
+  const items = $derived<[string, GlyphName, string, string][]>([
     [`/t/${team.id}/controls`, 'controls', 'Controls', 'Turn the agent on or off, and set its daily limit for AI fees.'],
-    [`/t/${team.id}/reviews`, 'roll', 'Closer looks', "The agent's full look over your treasury, a few times a day."],
+    ...(team.hasReviews ? [[`/t/${team.id}/reviews`, 'roll', 'Closer looks', "The agent's full look over your treasury, a few times a day."] as [string, GlyphName, string, string]] : []),
     ['/account', 'person', 'Account', 'Your wallet and your teams.']
-  ];
+  ]);
 </script>
 
 <Screen title="More" verdict="Everything else about your team.">

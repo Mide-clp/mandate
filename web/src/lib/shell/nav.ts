@@ -15,6 +15,11 @@ export const MORE: NavItem[] = [
   { id: 'account', label: 'Account', path: '/account', icon: 'person' }
 ];
 
+/** More, less Closer looks while the team has none (audit S9). */
+export function moreFor(hasReviews: boolean): NavItem[] {
+  return MORE.filter((n) => n.id !== 'reviews' || hasReviews);
+}
+
 /** Which item a pathname belongs to: /t/1/cases/3/proposal is under Problems. */
 export function current(pathname: string): string {
   const m = pathname.match(/^\/t\/\d+(\/[^/]+)?/);

@@ -28,6 +28,10 @@
   const runs = new Resource(() => api<(RunRow & { line_sentence?: string })[]>(team.path('runs')));
 
   let tab = $state('advice');
+  // audit S9: Practice runs is a tab only once there is one
+  const hasPractice = $derived(!!cases.data?.cases.length);
+  const tabs = $derived([{ id: 'advice', label: 'Each fix' }, ...(hasPractice ? [{ id: 'replay', label: 'Practice runs' }] : []), { id: 'decisions', label: 'Every decision' }]);
+  $effect(() => { if (tab === 'replay' && !hasPractice) tab = 'advice'; });
   let range = $state(7);
   const lineOf = (n: number) => team.policy?.lines.find((l) => l.number === n) ?? null;
   // bug 5: both rows count fixes the same way ("0 of 1"); the looks to come count looks, so say which
@@ -83,11 +87,11 @@
 </script>
 
 <Screen title="Track record" {verdict} {sub}>
-  <Stage tabs={[{ id: 'advice', label: 'Each fix' }, { id: 'replay', label: 'Practice runs' }, { id: 'decisions', label: 'Every decision' }]} bind:tab {tools} label="Track record" foot="Results update every day at 00:05 UTC · Times are UTC · Data by CoinGecko API">
+  <Stage {tabs} bind:tab {tools} label="Track record" foot="Results update every day at 00:05 UTC · Times are UTC · Data by CoinGecko API">
     {#if rec.loading || runs.loading}<Loading rows={4} label="Loading the track record" />
     {:else if tab === 'advice'}
       {#if !rec.data?.counts.graded}
-        <div class="empty" style="padding:8px 0;max-width:62ch"><div class="lab">Each fix</div><h2>{fixes.length ? tooSoon : 'Your team has had no fixes yet.'}</h2><p class="say muted">For every fix, Mandate also works out where the rule would be if nobody had acted. After 7 and 30 days it compares the two.</p><p class="muted">The Practice runs tab shows what the agent would have chosen in past markets.</p></div>
+        <div class="empty" style="padding:8px 0;max-width:62ch"><div class="lab">Each fix</div><h2>{fixes.length ? tooSoon : 'Your team has had no fixes yet.'}</h2><p class="say muted">For every fix, Mandate also works out where the rule would be if nobody had acted. After 7 and 30 days it compares the two.</p>{#if hasPractice}<p class="muted">The Practice runs tab shows what the agent would have chosen in past markets.</p>{/if}</div>
       {/if}
       {#if fixes.length}
         <table class="tbl adv" class:r30={range === 30}><thead><tr><th>Rule<Help label="Rule" /></th><th class="c-when">Date<Help label="Date" /></th><th>What happened</th><th>7 days later<Help label="After 7 days" /></th><th class="c-30">30 days later<Help label="After 30 days" /></th></tr></thead><tbody>
@@ -128,7 +132,7 @@
           <tr><td>Fixes looked at again after 7 days</td><td class="num">{lookedAt(7) ? `${lookedAt(7)} of ${fixes.length}` : 'None yet'}</td></tr>
           <tr><td>Fixes looked at again after 30 days</td><td class="num">{lookedAt(30) ? `${lookedAt(30)} of ${fixes.length}` : 'None yet'}</td></tr>
           <tr><td>Looks still to come</td><td class="num">{stillToCome}</td></tr>
-          <tr><td>Practice runs</td><td class="num">{cases.data?.cases.length ? cases.data.cases.length : 'None yet'}</td></tr>
+          {#if hasPractice}<tr><td>Practice runs</td><td class="num">{cases.data?.cases.length}</td></tr>{/if}
           <tr><td>AI fees for looking into problems</td><td class="num">{usd2((runs.data ?? []).reduce((a, r) => a + ((r as RunRow & { cost_usd?: number }).cost_usd ?? 0), 0))}</td></tr>
         </tbody></table></section>
       <section class="sheet" aria-label="How Mandate decides if a fix was good"><details class="how-d"><summary class="bar" style="cursor:pointer"><span>How Mandate decides if a fix was good<Help label="How Mandate decides if a fix was good" /></span></summary><div class="how">

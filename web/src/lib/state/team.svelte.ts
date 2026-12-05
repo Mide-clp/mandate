@@ -14,6 +14,8 @@ export class TeamState {
   kill = $state<Kill | null>(null);
   runs = $state<RunRow[]>([]);
   proposals = $state<Proposal[]>([]);
+  /** How many closer looks the team has (GET reviews, as the Closer looks page reads it); null until read. */
+  reviewCount = $state<number | null>(null);
   loading = $state(true);
   /** 404: no such team, or not a member (the API does not say which). */
   missing = $state(false);
@@ -48,6 +50,10 @@ export class TeamState {
   get needs() {
     return this.runs.filter((r) => r.status === 'waiting').length + this.proposals.filter((p) => p.status === 'filed' || p.status === 'approved').length;
   }
+  /** Closer looks is listed only once the team has one (audit S9); its page still opens from a link. */
+  get hasReviews() {
+    return (this.reviewCount ?? 0) > 0;
+  }
   get unread() {
     return this.messages?.unread ?? 0;
   }
@@ -69,13 +75,14 @@ export class TeamState {
       this.loading = false;
       return;
     }
-    const [t, p, m, k, r, pr] = await Promise.allSettled([
+    const [t, p, m, k, r, pr, rv] = await Promise.allSettled([
       api<Treasury>(this.path('treasury')),
       api<Policy>(this.path('policy')),
       api<Messages>(this.path('messages')),
       api<Kill>(this.path('kill')),
       api<RunRow[]>(this.path('runs')),
-      api<Proposal[]>(this.path('proposals'))
+      api<Proposal[]>(this.path('proposals')),
+      api<unknown[]>(this.path('reviews'))
     ]);
     if (t.status === 'fulfilled') this.treasury = t.value;
     if (p.status === 'fulfilled') this.policy = p.value;
@@ -83,6 +90,7 @@ export class TeamState {
     if (k.status === 'fulfilled') this.kill = k.value;
     if (r.status === 'fulfilled') this.runs = r.value ?? [];
     if (pr.status === 'fulfilled') this.proposals = pr.value ?? [];
+    this.reviewCount = rv.status === 'fulfilled' ? (rv.value ?? []).length : 0;
     this.loading = false;
   }
 
