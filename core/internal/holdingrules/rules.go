@@ -28,17 +28,17 @@ import (
 
 // Codes: why a coin is not researched. Empty: it is researched.
 const (
-	Stable   = "stable"   // shown, not researched
-	WSOL     = "wsol"     // shown, not researched
-	Unlisted = "unlisted" // left out
-	NoMarket = "nomarket" // left out
-	Small    = "small"    // left out; can be researched anyway
-	OverCap  = "overcap"  // left out; can be researched anyway
+	Stable   = "stablecoin"  // shown, not researched
+	WSOL     = "wrapped_sol" // shown, not researched
+	Unlisted = "delisted"    // left out
+	NoMarket = "market"      // left out
+	Small    = "value"       // left out; can be researched anyway
+	OverCap  = "cap"         // left out; can be researched anyway
 )
 
 // Rules are the thresholds.
 type Rules struct {
-	MinUSD       float64 `json:"min_usd"`
+	MinUSD       float64 `json:"min_value"`
 	MinTrades24h int     `json:"min_trades_24h"`
 	MinPoolUSD   float64 `json:"min_pool_usd"`
 	MaxCoins     int     `json:"max_coins"`
@@ -151,9 +151,14 @@ func (r Rules) Classify(coins []Coin, stable map[string]bool, wsol string) []Ver
 
 // Counts are a wallet's verdicts counted by code.
 type Counts struct {
-	Total, Researched                  int
-	Stable, WSOL                       int
-	Unlisted, NoMarket, Small, OverCap int
+	Total      int `json:"total"`
+	Researched int `json:"researched"`
+	Stable     int `json:"stablecoin"`
+	WSOL       int `json:"wrapped_sol"`
+	Unlisted   int `json:"delisted"`
+	NoMarket   int `json:"market"`
+	Small      int `json:"value"`
+	OverCap    int `json:"cap"`
 }
 
 // Count counts verdicts.

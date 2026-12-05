@@ -88,6 +88,8 @@ type Row struct {
 	Share    *float64 `json:"share"`
 	Judged   bool     `json:"judged"`
 	WhyNot   string   `json:"why_not,omitempty"`
+	// Reason is why a shown coin is not researched: stablecoin or wrapped_sol.
+	Reason string `json:"reason,omitempty"`
 	// State is ready, writing, none (no note yet) or listed (not judged).
 	State string `json:"state"`
 	// Worst is the worst condition state of the note (broken, close,
@@ -144,9 +146,10 @@ type Page struct {
 	// Skipped is the one line of how many coins are researched, how many
 	// are shown and not researched, and how many are left out and why;
 	// LeftOut the coins left out, largest first; Rules the thresholds.
-	Skipped string             `json:"skipped"`
-	LeftOut []Left             `json:"left_out"`
-	Rules   holdingrules.Rules `json:"rules"`
+	Skipped string              `json:"skipped"`
+	LeftOut []Left              `json:"left_out"`
+	Rules   holdingrules.Rules  `json:"rules"`
+	Counts  holdingrules.Counts `json:"counts"`
 }
 
 // Left is a coin the holdings rules leave out of research.
@@ -154,8 +157,8 @@ type Left struct {
 	Mint      string   `json:"mint"`
 	Symbol    string   `json:"symbol"`
 	ValueUSD  *float64 `json:"value_usd"`
-	Rule      string   `json:"rule"` // unlisted, nomarket, small or overcap
-	Why       string   `json:"why"`
+	Rule      string   `json:"rule"` // value, market, delisted or cap
+	Detail    string   `json:"detail"`
 	Anyway    bool     `json:"anyway"` // can be researched anyway
 	Trades24h *int     `json:"trades_24h,omitempty"`
 	PoolUSD   *float64 `json:"pool_usd,omitempty"`
@@ -258,11 +261,12 @@ func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.H
 			kept = append(kept, h)
 			continue
 		}
-		p.LeftOut = append(p.LeftOut, Left{Mint: h.Mint, Symbol: h.Symbol, ValueUSD: h.ValueUSD, Rule: h.Rule, Why: h.WhyNot,
+		p.LeftOut = append(p.LeftOut, Left{Mint: h.Mint, Symbol: h.Symbol, ValueUSD: h.ValueUSD, Rule: h.Rule, Detail: h.WhyNot,
 			Anyway: v.Anyway(), Trades24h: h.Trades24h, PoolUSD: h.PoolUSD})
 	}
 	if len(hs) > 0 {
-		p.Skipped = p.Rules.Line(holdingrules.Count(vs))
+		p.Counts = holdingrules.Count(vs)
+		p.Skipped = p.Rules.Line(p.Counts)
 	}
 	hs = kept
 	p.Count = len(hs) + more
@@ -282,7 +286,7 @@ func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.H
 	}
 	var ready, none int
 	for _, h := range shown {
-		row := Row{Rank: h.Rank, Mint: h.Mint, Symbol: h.Symbol, ValueUSD: h.ValueUSD, Judged: h.Judged, WhyNot: h.WhyNot, State: RowListed}
+		row := Row{Rank: h.Rank, Mint: h.Mint, Symbol: h.Symbol, ValueUSD: h.ValueUSD, Judged: h.Judged, WhyNot: h.WhyNot, Reason: h.Rule, State: RowListed}
 		if h.ValueUSD != nil && total > 0 {
 			sh := *h.ValueUSD / total
 			row.Share = &sh
