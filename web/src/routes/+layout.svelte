@@ -45,7 +45,7 @@
 
 {#if app.setup || ready}
   <Setup {ready} onhome={home} />
-{:else}
+{:else if app.loaded}
   {@render children()}
   {#if app.signin.open}<SignIn />{/if}
 {/if}

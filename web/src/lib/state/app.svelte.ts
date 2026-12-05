@@ -42,9 +42,19 @@ class AppState {
   }
 
   async refresh() {
-    const [me, mode] = await Promise.allSettled([api<Me>('/api/me'), api<Mode>('/api/mode')]);
-    if (me.status === 'fulfilled') this.me = me.value;
-    if (mode.status === 'fulfilled') this.mode = mode.value;
+    // the mode first: while a copy is being set up, nothing else is asked for
+    try {
+      this.mode = await api<Mode>('/api/mode');
+    } catch {
+      /* the page says it could not load */
+    }
+    if (this.mode?.mode !== 'setup') {
+      try {
+        this.me = await api<Me>('/api/me');
+      } catch {
+        /* signed out */
+      }
+    }
     this.loaded = true;
   }
 
