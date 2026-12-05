@@ -122,7 +122,7 @@ func routeWhy(err error) string {
 	var re *jupiter.RouteError
 	switch {
 	case errors.As(err, &re):
-		return "Jupiter found no route: " + strings.TrimSuffix(re.Message, ".") + "."
+		return "Jupiter found no pools to sell through: " + strings.TrimSuffix(re.Message, ".") + "."
 	case errors.Is(err, jupiter.ErrUnavailable):
 		return "Jupiter did not answer."
 	}
@@ -179,30 +179,30 @@ func (f *Filer) findRoute(ctx context.Context, chain tableReader, sp swapPlan) (
 			list = append(list, wallet.LookupTable{Key: t, Addresses: addrs})
 		}
 		if len(list) != len(sw.Tables) {
-			st.Why = "A lookup table the route needs could not be read from the chain."
+			st.Why = "A lookup table the swap needs could not be read from Solana."
 			steps = append(steps, st)
 			continue
 		}
 		inner, err := proposal.BuildSwapMessage(sp.vault, sw.Instructions(), list, wallet.Hash{})
 		if err != nil {
-			st.Why = "The route could not be compiled for the vault: " + err.Error() + "."
+			st.Why = "The swap could not be built for the treasury: " + err.Error() + "."
 			steps = append(steps, st)
 			continue
 		}
 		size, err := proposal.FilingSize(spec(inner))
 		if err != nil {
-			st.Why = "The route could not be put in a Squads filing: " + err.Error() + "."
+			st.Why = "The swap could not be put in a Squads transaction: " + err.Error() + "."
 			steps = append(steps, st)
 			continue
 		}
 		st.Bytes = size
 		if size <= limit {
 			st.Used = true
-			st.Why = fmt.Sprintf("A %d-hop route fits: the filing is %s bytes of %s.", q.Hops, group(size), group(limit))
+			st.Why = fmt.Sprintf("A swap through %d pools fits: the fix is %s bytes of %s.", q.Hops, group(size), group(limit))
 			steps = append(steps, st)
 			return &swapRoute{rung: r.rung, why: st.Why, quote: q, inner: inner, tables: tabs, bytes: size}, steps
 		}
-		st.Why = fmt.Sprintf("A %d-hop route was found, but the filing would be %s bytes, over the %s byte limit.", q.Hops, group(size), group(limit))
+		st.Why = fmt.Sprintf("A swap through %d pools was found, but the fix would be %s bytes, over the %s byte limit.", q.Hops, group(size), group(limit))
 		steps = append(steps, st)
 		cands = append(cands, candidate{rung: r.rung, quote: q, inner: inner, tabs: tabs, bytes: size})
 	}
@@ -210,7 +210,7 @@ func (f *Filer) findRoute(ctx context.Context, chain tableReader, sp swapPlan) (
 	// Rung four: the smallest route found, create and propose apart.
 	st := LadderStep{Rung: RungSplit}
 	if len(cands) == 0 {
-		st.Why = "No route was found to split."
+		st.Why = "No swap was found to split."
 		return nil, append(steps, st)
 	}
 	best := cands[0]
@@ -225,11 +225,11 @@ func (f *Filer) findRoute(ctx context.Context, chain tableReader, sp swapPlan) (
 		err = fmt.Errorf("the vault transaction alone is %s bytes", group(sf.CreateSize))
 	}
 	if err != nil {
-		st.Why = fmt.Sprintf("The smallest route (%s) does not fit even on its own: %s.", best.rung, strings.TrimPrefix(err.Error(), "proposal: "))
+		st.Why = fmt.Sprintf("The smallest swap (%s) does not fit even on its own: %s.", best.rung, strings.TrimPrefix(err.Error(), "proposal: "))
 		return nil, append(steps, st)
 	}
 	st.Used, st.Bytes = true, sf.CreateSize
-	st.Why = fmt.Sprintf("The %s route is filed in two transactions: creating it takes %s bytes and proposing it %s.", best.rung,
+	st.Why = fmt.Sprintf("The %s swap is proposed in two transactions: creating it takes %s bytes and proposing it %s.", best.rung,
 		group(sf.CreateSize), group(sf.ProposeSize))
 	return &swapRoute{rung: RungSplit, why: st.Why, quote: best.quote, inner: best.inner, tables: best.tabs, split: true, bytes: sf.CreateSize},
 		append(steps, st)
@@ -357,7 +357,7 @@ func (f *Filer) fileSwap(ctx context.Context, rp station.ReadyPlan, d *draft, ch
 
 	route, steps := f.findRoute(ctx, chain, sp)
 	if route == nil {
-		why := "No route fits one Squads filing, so the tokens move to the trading account for the signers to sell."
+		why := "No swap fits in one Squads transaction, so the tokens move to the trading account for the signers to sell."
 		steps = append(steps, LadderStep{Rung: RungTransfer, Used: true, Why: why})
 		d.fix.Kind, d.fix.Rung, d.fix.RungReason, d.fix.Ladder, d.fix.MinReceived = "transfer", RungTransfer, why, ladderJSON(steps), nil
 		return Outcome{}, false, nil
@@ -415,7 +415,7 @@ func (f *Filer) fileSwap(ctx context.Context, rp station.ReadyPlan, d *draft, ch
 		Filing: spec.GuardFiling(0), Sim: chain})
 	if derr != nil && len(results) == 4 {
 		results[3] = guard.Result{Step: guard.StepOuter, Reason: guard.RefuseMessageMismatch,
-			Sentence: "The proposer's filing could not be read as Solana transactions.", Detail: map[string]any{}}
+			Sentence: "The fix to propose could not be read as Solana transactions.", Detail: map[string]any{}}
 	}
 	for _, r := range results {
 		if r.Step == guard.StepPrice {
@@ -432,17 +432,17 @@ func (f *Filer) fileSwap(ctx context.Context, rp station.ReadyPlan, d *draft, ch
 		if !route.split {
 			signed, _, err := proposal.SignFiling(&proposal.Filing{Tx: outer}, inner, spec, 0, signer)
 			if err != nil {
-				return filedTx{}, errors.New("The filing could not be signed.")
+				return filedTx{}, errors.New("Mandate could not sign the fix to propose it.")
 			}
 			sig, err := chain.SendTransaction(ctx, signed.Serialize())
 			if err != nil {
-				return filedTx{}, errors.New("The chain did not take the filing.")
+				return filedTx{}, errors.New("Solana did not accept the proposed fix.")
 			}
 			return filedTx{outer: signed.Serialize(), sig: sig}, nil
 		}
 		t1, t2, _, err := proposal.SignSplitFiling(outer, propose, inner, spec, 0, signer)
 		if err != nil {
-			return filedTx{}, errors.New("The filing could not be signed.")
+			return filedTx{}, errors.New("Mandate could not sign the fix to propose it.")
 		}
 		sig1, err := chain.SendTransaction(ctx, t1.Serialize())
 		if err != nil {

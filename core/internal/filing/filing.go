@@ -53,7 +53,7 @@ const (
 	DefaultMaxProposals = 2
 
 	// FilingOff is the not-filed reason when MANDATE_PROPOSE is not on.
-	FilingOff = "Filing is off."
+	FilingOff = "Proposing is switched off in Controls."
 )
 
 // ErrNotOpen is returned by Cancel and Recheck for a proposal Mandate no
@@ -250,7 +250,7 @@ func (f *Filer) notFiled(ctx context.Context, rp station.ReadyPlan, d *draft, in
 		return Outcome{}, err
 	}
 	if d.fix.Kind != "" && d.fix.RungReason == "" && d.fix.Rung == "" {
-		d.fix.RungReason = "No route was asked for: " + reason
+		d.fix.RungReason = "Mandate did not look for a swap. " + reason
 	}
 	if err := f.saveFix(ctx, rp.TeamID, id, d); err != nil {
 		return Outcome{}, err
@@ -265,7 +265,7 @@ func (f *Filer) notFiled(ctx context.Context, rp station.ReadyPlan, d *draft, in
 	if err := f.Store.AddProposalEvent(ctx, rp.TeamID, id, kind, "system", map[string]any{"reason": reason}); err != nil {
 		return Outcome{}, err
 	}
-	sentence := fmt.Sprintf("Proposal %d was not filed: %s", id, reason)
+	sentence := "The fix was not proposed. " + reason
 	if err := f.Store.AddDecision(ctx, rp.TeamID, store.DecisionIn{BreachID: i64p(rp.BreachID), RunID: i64p(rp.RunID), ProposalID: &id,
 		Kind: "not_filed", Sentence: sentence, Detail: map[string]any{"status": in.Status}}); err != nil {
 		return Outcome{}, err
@@ -322,7 +322,7 @@ func (f *Filer) File(ctx context.Context, rp station.ReadyPlan) (Outcome, error)
 		return Outcome{TeamID: rp.TeamID, BreachID: rp.BreachID, Status: status, Sentence: s}, nil
 	}
 	if halted, why := f.Store.Halted(ctx, rp.TeamID, "propose"); halted {
-		return skip("skipped", why+" Nothing was filed.")
+		return skip("skipped", why+" Nothing was proposed.")
 	}
 	max := DefaultMaxProposals
 	if _, _, err := f.Store.Setting(ctx, rp.TeamID, "max_proposals_per_day", &max); err != nil {
@@ -352,7 +352,7 @@ func (f *Filer) File(ctx context.Context, rp station.ReadyPlan) (Outcome, error)
 	// the fix ends as a transfer).
 	keyRow, err := f.Store.AgentKey(ctx, rp.TeamID)
 	if errors.Is(err, store.ErrNotFound) || (err == nil && keyRow.Pubkey == "") {
-		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "This team has no agent key, so there is nothing to sign the filing with.", nil)
+		return f.notFiled(ctx, rp, d, d.in(rp, "", ""), "This team has no agent key, so Mandate has nothing to sign the fix with.", nil)
 	}
 	if err != nil {
 		return Outcome{}, err
@@ -468,7 +468,7 @@ func (f *Filer) File(ctx context.Context, rp station.ReadyPlan) (Outcome, error)
 	results := guard.Run(ctx, guard.Input{Transfer: t, Inner: inner, Outer: outer, Filing: spec.GuardFiling(0), Price: price, Sim: chain})
 	if derr != nil && len(results) == 4 {
 		results[3] = guard.Result{Step: guard.StepOuter, Reason: guard.RefuseMessageMismatch,
-			Sentence: "The proposer's filing could not be read as a Solana transaction.", Detail: map[string]any{}}
+			Sentence: "The fix to propose could not be read as a Solana transaction.", Detail: map[string]any{}}
 	}
 	in := d.draftedIn(rp, inner, multisig, index)
 	if !guard.AllOK(results) {
@@ -478,11 +478,11 @@ func (f *Filer) File(ctx context.Context, rp station.ReadyPlan) (Outcome, error)
 	return f.fileChecked(ctx, rp, d, in, results, []int64{priceFact}, keyRow, agent, index, func(signer proposal.Signer) (filedTx, error) {
 		signed, _, err := proposal.SignFiling(&proposal.Filing{Tx: outer}, inner, spec, 0, signer)
 		if err != nil {
-			return filedTx{}, errors.New("The filing could not be signed.")
+			return filedTx{}, errors.New("Mandate could not sign the fix to propose it.")
 		}
 		sig, err := chain.SendTransaction(ctx, signed.Serialize())
 		if err != nil {
-			return filedTx{}, errors.New("The chain did not take the filing.")
+			return filedTx{}, errors.New("Solana did not accept the proposed fix.")
 		}
 		return filedTx{outer: signed.Serialize(), sig: sig}, nil
 	})
@@ -530,7 +530,7 @@ func (f *Filer) fileChecked(ctx context.Context, rp station.ReadyPlan, d *draft,
 			return Outcome{}, err
 		}
 		_ = f.Store.AddProposalEvent(ctx, rp.TeamID, id, "failed", "system", map[string]any{"reason": reason})
-		sentence := fmt.Sprintf("Proposal %d passed its checks but was not filed: %s", id, reason)
+		sentence := "The fix passed its safety checks but was not proposed. " + reason
 		_, _ = f.Store.Emit(ctx, rp.TeamID, "proposal", fmt.Sprintf("proposal:%d", id), sentence)
 		if err := f.Store.SetBreachStation(ctx, rp.TeamID, rp.BreachID, "guarded", "failed", "failed"); err != nil {
 			return Outcome{}, err

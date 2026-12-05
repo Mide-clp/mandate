@@ -37,7 +37,7 @@ func TestProposalFix(t *testing.T) {
 	sell, min, exp := 3_790_000.0, 153_960.0, 155_100.0
 	if err := f.s.SetProposalFix(ctx, f.teamA.ID, swapID, store.ProposalFix{Kind: "swap", SellMint: "Tok1111111111111111111111111111111111111111",
 		SellSymbol: "ORBT", SellAmount: &sell, BuyMint: filing.USDC.String(), BuySymbol: "USDC", MinReceived: &min, ExpectedOut: &exp,
-		Rung: filing.RungMaxAccounts30, RungReason: "A 2-hop route fits: the filing is 1,067 bytes of 1,232.",
+		Rung: filing.RungMaxAccounts30, RungReason: "A swap through 2 pools fits: the fix is 1,067 bytes of 1,232.",
 		Ladder: json.RawMessage(`[{"rung":"max_accounts_40","used":false,"why":"too big","bytes":1290},{"rung":"max_accounts_30","used":true,"why":"fits","bytes":1067}]`),
 		Price:  json.RawMessage(`{"ok":true,"sentence":"The swap promises at least 153,960 USDC.","figures":{"shortfall_pct":0.92,"max_gap_pct":1.5}}`),
 		Route:  json.RawMessage(`{"hops":2,"amms":["Orca","Raydium"]}`)}); err != nil {

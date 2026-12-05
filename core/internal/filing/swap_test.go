@@ -212,7 +212,7 @@ func TestLadderDirectRoutes(t *testing.T) {
 		t.Fatalf("file: %+v %v", out, err)
 	}
 	f, steps := sr.fix(t, sr.only(t).ID)
-	if f.Rung != RungDirect || len(steps) != 3 || steps[0].Why != "Jupiter found no route: Could not find any route." {
+	if f.Rung != RungDirect || len(steps) != 3 || steps[0].Why != "Jupiter found no pools to sell through: Could not find any route." {
 		t.Fatalf("fix %+v ladder %+v", f, steps)
 	}
 }
@@ -344,7 +344,7 @@ func TestSwapNotFiledWhenFilingIsOff(t *testing.T) {
 		t.Fatalf("title %q", p.Title)
 	}
 	f, steps := sr.fix(t, p.ID)
-	if f.Kind != "swap" || f.Rung != "" || f.RungReason != "No route was asked for: "+FilingOff || len(steps) != 0 || f.MinReceived != nil {
+	if f.Kind != "swap" || f.Rung != "" || f.RungReason != "Mandate did not look for a swap. "+FilingOff || len(steps) != 0 || f.MinReceived != nil {
 		t.Fatalf("fix %+v", f)
 	}
 	if len(sr.jup.Asked) != 0 {
