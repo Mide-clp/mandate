@@ -64,7 +64,7 @@
   let st = $state<St>({
     tab: TABS.includes(q.get('tab') as Tab) ? (q.get('tab') as Tab) : 'build',
     step: q.get('step') != null ? Math.max(0, Math.min(10, +(q.get('step') ?? 0) || 0)) : 0,
-    station: Math.max(1, Math.min(7, +(q.get('station') || 1) || 1)),
+    station: Math.max(1, Math.min(untrack(() => STOPS.length), +(q.get('station') || 1) || 1)),
     view: (q.get('view') as ViewId) in VIEWS ? (q.get('view') as ViewId) : 'iso',
     zoom: 1,
     cx: null,
