@@ -680,7 +680,7 @@
         {#snippet notes()}
           {#if idn}
             <Stack gap="sm" data-note="identity">
-              <p class="t-label">{isStock ? 'Listing' : 'Contract'}</p>
+              <p class="t-label">{isStock ? 'Listing' : s?.chain === 'solana' ? 'Mint address' : 'Contract'}</p>
               {#if isStock}<p class="t-data">{[idn.ticker || symbol, idn.exchange].filter(Boolean).join(' · ')}</p>
               {:else if idn.address}<p class="t-data" title={idn.address}>{idn.address.slice(0, 6)}...{idn.address.slice(-4)}</p>
               {:else if idn.coingecko_id}<p class="t-data">CoinGecko id {idn.coingecko_id}</p>{/if}

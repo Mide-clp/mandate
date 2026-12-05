@@ -50,7 +50,7 @@
   const why = $derived(
     used ? `You have asked ${limit} questions today. Ask again after 00:00 UTC.`
       : !quote ? 'Reading whether a question can be asked.'
-      : !quote.ready ? 'Mandate is not taking questions right now. Ask again after 00:00 UTC.'
+      : !quote.ready ? (quote.enabled === false ? 'Mandate is not taking questions right now.' : 'Mandate is not taking questions right now. Ask again after 00:00 UTC.')
       : open ? `A question about ${name} is still being answered; ask the next one once it lands.`
       : !length ? 'Type a question first.'
       : length > MAX ? `Shorten the question to ${MAX.toLocaleString('en-US')} characters or fewer.`
@@ -98,7 +98,7 @@
       {:else}
         <input id={`${uid}-c`} bind:this={finder} class="find t-body" type="search" autocomplete="off" placeholder="Search your coins"
           bind:value={find} aria-describedby={`${uid}-ch`} />
-        <span class="t-caption hint" id={`${uid}-ch`}>Optional: a second asset to set against this one.</span>
+        <span class="t-caption hint" id={`${uid}-ch`}>Optional: a second coin to set against this one.</span>
         {#if find.trim()}
           <ul class="hits" aria-label="Matching assets">
             {#each matches as a (a.id)}

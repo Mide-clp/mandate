@@ -229,7 +229,7 @@
     {#if !cur && !prop}
       <p class="why" data-thesis-why data-tone={TONE[view.state]}>
         {#if view.state === 'building'}<span class="live-dot" aria-hidden="true"></span>{:else if view.state === 'failed'}<Glyph name="circle-alert" />{/if}
-        <span>{view.why}</span>
+        <span>{who.admin || view.state !== 'none' ? view.why : 'No thesis yet. Mandate writes one after a deep dive on this coin.'}</span>
       </p>
       {#if view.state === 'building' && build?.held}<p class="t-secondary muted" data-thesis-held>{build.held}</p>{/if}
       {#if view.state === 'failed' && build?.offences?.length && !compact}
@@ -238,7 +238,7 @@
         </details>
       {/if}
       {#if view.state === 'none' || view.state === 'unlisted'}
-        <p class="t-secondary muted">A thesis is the research's claim with the conditions that would prove it wrong; we check them every night.</p>
+        <p class="t-secondary muted">A thesis is the research's claim with the conditions that would prove it wrong; Mandate checks them every night.</p>
       {/if}
       {#if view.can_build && !compact && who.admin}
         <p class="t-secondary cost" data-thesis-cost>A build costs <b>{view.estimate.text}</b>{view.estimate.typical ? `, from the last ${view.estimate.samples} builds` : ''}. {view.budget.sentence}</p>
