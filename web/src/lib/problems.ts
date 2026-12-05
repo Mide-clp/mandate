@@ -60,7 +60,7 @@ export function pillOf(p: Problem, need = 0): Pill {
   if (p.proposal_status === 'not_filed' || p.ending === 'not_filed') return { ...ENDS.not_filed, how: 'Open. ' + ENDS.not_filed.how };
   if (p.run_status === 'running') return { kind: 'ok', icon: 'dot', text: 'Being looked into', short: 'Looking into it', how: "Open. Mandate is looking at the token's price, how easily it can be sold and who holds it." };
   if (p.run_status === 'queued') return { kind: 'ink', icon: 'clock', text: 'Being looked into', short: 'Looked into next', how: 'Open. Mandate looks into this next. There is nothing for you to do yet.' };
-  if (p.run_status === 'waiting') return { kind: 'warn', icon: 'clock', text: 'Waiting for you', how: 'Open. Mandate needs you to approve the AI fees before it looks into this.' };
+  if (p.run_status === 'waiting') return { kind: 'warn', icon: 'clock', text: 'Waiting for you', how: 'Open. Mandate needs a person to say yes before it looks into this.' };
   if (p.ending && ENDS[p.ending]) return { ...ENDS[p.ending], how: 'Open. ' + ENDS[p.ending].how };
   return { kind: 'warn', icon: 'alert', text: 'Open', how: 'Open. The rule is still outside its limit.' };
 }

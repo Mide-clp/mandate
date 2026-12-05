@@ -163,7 +163,7 @@ export const HELP_REPLACED: Record<string, string> = {
   'Stage reached': 'Every problem goes through five stages: Found, Looked into, Fix waiting, Signed, Back within limit.',
   'cases:Status': '',
   'cases:What that means': '',
-  'AI fees': 'What the agent paid in AI fees to look into this. It comes out of the daily limit you set in Controls.',
+  'AI fees': 'What the agent paid in AI fees to look into this. They are not money from your treasury.',
   'cases:In short': '',
   // plain words 7, treasury
   'vault:* tokens': '',
@@ -209,7 +209,7 @@ export const HELP_REPLACED: Record<string, string> = {
   'record:How a result is checked': 'A week and a month after a fix, Mandate compares where the rule was with where it would be if nobody had acted. It uses the same prices.',
   // "today" is off the term list : the spend and the timeline say since 00:00 UTC
   'mandate:What Mandate did': 'What Mandate and the agent have done since 00:00 UTC. The newest is first.',
-  'controls:Spent since 00:00 UTC': 'The agent pays AI fees when it looks into a problem. This is not money from your treasury.',
+  'controls:Spent since 00:00 UTC': '',
   // operator rule (34dabb7): never claim the key is allowed to propose only; Mandate only ever proposes
   'Who can sign': 'These people can approve a fix in Squads. The agent is listed too. Mandate only ever proposes; a person approves in Squads.',
   'controls:May do': "What Squads lets the agent's key do. Mandate only uses the key to propose a fix, whatever Squads allows.",
@@ -231,8 +231,8 @@ export const HELP_REPLACED: Record<string, string> = {
   // Plain words 10, closer looks
   'reviews:Why, as the agent wrote it': "The agent's reason in its own words. It may only talk about prices, how easily the token can be sold and who holds it.",
   'reviews:Next closer look': 'The agent also looks sooner if a price moves fast.',
-  'reviews:Cost today': 'AI fees for the closer looks since 00:00 UTC. They come out of your daily limit in Controls.',
-  'reviews:Cost of this closer look': 'AI fees for this closer look. They come out of your daily limit in Controls.',
+  'reviews:Cost today': 'AI fees for the closer looks since 00:00 UTC. They are not money from your treasury.',
+  'reviews:Cost of this closer look': 'AI fees for this closer look. They are not money from your treasury.',
   'reviews:Why it ran': 'Most closer looks run on a schedule. One can start early if a price moves fast, or when a member asks for it.',
   'reviews:Closer looks today': '',
   'reviews:Closer looks': '',
