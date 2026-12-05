@@ -1,5 +1,5 @@
 <!--
-  Chip: a small status badge (BoardUI chip): Live, Signal lost, Reconnecting, No credit, Rated today. Never interactive.
+  Chip: a small status badge: Live, Signal lost, Reconnecting, No credit, Rated today. Never interactive.
   A filled rounded rectangle (radius.chip), 12/16 medium in the label role (sentence case unless a brand sets
   label.case), control.xs tall. Props: tone (live, warn, danger, ok, neutral), dot (a 6 px dot before the word; it
   breathes on tone live), children (the word).

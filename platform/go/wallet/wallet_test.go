@@ -279,7 +279,7 @@ func TestInspectorAcceptsJupiterBuilds(t *testing.T) {
 	}
 }
 
-// TestInspectorRefuses (MW.C3): every refusal of the brief 5.3, each with
+// TestInspectorRefuses (MW.C3): every refusal the inspector makes, each with
 // a transaction built in the test.
 func TestInspectorRefuses(t *testing.T) {
 	sg, _ := newTestSigner()
@@ -429,7 +429,7 @@ func (s *testSigner) SignTransaction(tx *Transaction) (Signature, error) {
 	return sig, nil
 }
 
-// TestInspectorTips (D39): one tip of at most the cap to a pinned tip
+// TestInspectorTips: one tip of at most the cap to a pinned tip
 // account passes; a second tip, a tip over the cap, a tip with no pinned
 // accounts and a transfer to any other account are refused.
 func TestInspectorTips(t *testing.T) {

@@ -9,7 +9,7 @@
   Props: points (BookDay, oldest first), bands (from breakdown.ts, bottom first), height (px), cursor (index or null
   for the newest), hot (a band key or null), onhot.
 Shared by platform/ui: plain points and bands (the band type is here, with shadeOf), and the stack marks itself for its first-sight
-  growth. Meme Desk can stack exposure by position.
+  growth. A desk can stack exposure by position.
   Props: points ({ date, value, invested }[]), bands ({ key, label, shade, values }[], bottom first), height, cursor, hot, onhot.
 -->
 <script lang="ts">

@@ -1,7 +1,7 @@
 /**
- * @platform/ui/guide (PLATFORM-CHANGES S6): the Guide's page parts, moved from the research console with every word
+ * @platform/ui/guide : the Guide's page parts
  * passed in, plus the PlateStepper for the construction drawing that opens every app's Guide. The film, the Journey
- * and the isometric kit stay in the research console.
+ * and the isometric kit stay in the app.
  */
 export { default as GuideBody, type GuidePart } from './GuideBody.svelte';
 export { default as Feature } from './Feature.svelte';

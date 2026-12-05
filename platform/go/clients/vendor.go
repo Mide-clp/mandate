@@ -1,8 +1,8 @@
 package clients
 
-// Vendor gating for the apps that share the platform's vendor plans (D13).
+// Vendor gating for the apps that share the platform's vendor plans.
 //
-// The research app and Meme Desk use the same keys and the same IP, so each
+// Apps on one machine use the same keys and the same IP, so each
 // vendor plan's limit is split between them. platform.vendor_shares holds the
 // split as weights per (vendor, app); an app's rate is the plan's rate times
 // its weight over the sum of the weights. Each app enforces its own part in
@@ -10,7 +10,7 @@ package clients
 //
 // Every call made through a Gate is metered (one Usage per attempt that
 // reached the vendor) and counted against the app's daily and monthly credit
-// totals, which may carry a cap. The research app's long standing clients
+// totals, which may carry a cap. The long standing clients
 // (Client.Do and its per host limiters) are unchanged; the gated transport
 // here serves the desk and any caller built with NewVendors.
 
@@ -104,7 +104,7 @@ var Buckets = map[string]Bucket{
 }
 
 // PlanRates are the keyed vendors' rates per plan, requests a second across
-// every app, by bucket (brief 14, checked 8 Nov 2026). Jupiter counts per
+// every app, by bucket (checked 8 Nov 2026). Jupiter counts per
 // organisation in a sliding window; Solana Tracker documents no rate above
 // Free, so its 3 a second is kept as a ceiling on every plan.
 var PlanRates = map[string]map[string]map[string]float64{
@@ -134,7 +134,7 @@ var PlanMonthlyCaps = map[string]map[string]float64{
 // DefaultPlans are the plans assumed when VendorOptions.Plans does not name
 // one: the plan each key was on when checked live (8 Nov 2026: Jupiter
 // answered with a 10 per 10 second window, Helius refused
-// transactionSubscribe as a free plan feature). The brief's sizing needs
+// transactionSubscribe as a free plan feature). A full desk needs
 // Jupiter and Helius Developer and Solana Tracker Advanced; name them in
 // Plans (the desk's meme.vendor_plans) once bought.
 var DefaultPlans = map[string]string{
@@ -144,7 +144,7 @@ var DefaultPlans = map[string]string{
 }
 
 // DefaultShares are the weights used for a vendor with no platform.vendor_shares
-// row. Jupiter is D13's 7 to 3 (the only row the desk's bootstrap writes). The
+// row. Jupiter is 7 to 3 (the only row the desk's bootstrap writes). The
 // rest are this client's proposal, sized so the desk's planned load fits its
 // part: GeckoTerminal 6 of 10 a minute for 5.7 planned; DexScreener half of
 // each bucket for about 6 a minute planned; Helius 8 of 10 (the desk is the
@@ -761,7 +761,7 @@ func sha256Hex(b []byte) string {
 }
 
 // getJSONVia reads u through the gated caller when vx is set (a client from
-// NewVendors), else through the research app's Client, as before.
+// NewVendors), else through the default Client, as before.
 func getJSONVia(ctx context.Context, c *Client, vx *vendorCaller, endpoint string, credits float64, u string, headers map[string]string, out any) (*Resp, error) {
 	if vx == nil {
 		if c == nil {

@@ -1,7 +1,7 @@
-/* The press entrance (platform/ui; from the research console's app.html). Ten ink columns over a title
+/* The press entrance (platform/ui). Ten ink columns over a title
    card part when the page has its data, once a browser session, never under reduced motion. motion/press.ts arms it
    at first paint and motion/entrance.ts runs it. Colours and faces read the tokens, with the paper and night inks written
-   out as fallbacks because the sheet must cover the first paint, before the token stylesheet may have arrived; a console that
+   out as fallbacks because the sheet must cover the first paint, before the token stylesheet may have arrived; an app that
    loads its CSS synchronously can keep this file as is. */
 .press-sheet { display: none; position: fixed; inset: 0; z-index: 90; pointer-events: none; }
 html.press .press-sheet { display: block; }

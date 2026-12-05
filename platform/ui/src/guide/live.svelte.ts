@@ -1,5 +1,5 @@
 /**
- * The Guide's live figures (platform/ui guide, PLATFORM-CHANGES S6; from the research console's live.svelte.ts with
+ * The Guide's live figures (platform/ui guide;
  * its reads taken out). Every budget, cap, count or schedule a Guide quotes is read from the running app, never typed
  * into the page, so the words cannot go stale. The app passes its own readers (each resolves to a map of figure name
  * to the figure's words) and a fallback phrase per figure; text marks a figure with {name}, and fill() puts in the live

@@ -140,7 +140,7 @@ def partial_report(schema_name: str, role: str | None, run_dir: Path | None, rea
     from ..host import current
     s = current().need("schemas")
     # An app's schema module may share a name (RoleReport) without the
-    # research app's other shapes: look each up and build nothing when the
+    # Other shapes: look each up and build nothing when the
     # one needed, or its limits, are absent, so the real stop reason shows.
     report_cls = getattr(s, schema_name, None)
     MAX_CLAIMS, MAX_LIST_ITEMS = getattr(s, "MAX_CLAIMS", None), getattr(s, "MAX_LIST_ITEMS", None)

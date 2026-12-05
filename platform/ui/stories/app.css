@@ -1,4 +1,4 @@
-/* The stories app's stylesheet: the layer order every console uses, the platform tokens (built from platform/design
+/* The stories app's stylesheet: the layer order every app uses, the platform tokens (built from platform/design
    by npm run tokens), then platform/ui's foundations. No Tailwind: the shared components style themselves. */
 @layer reset, tokens, theme, base, components, utilities, overrides;
 @import './generated/fonts.css' layer(base);

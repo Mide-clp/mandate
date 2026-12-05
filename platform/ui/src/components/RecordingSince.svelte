@@ -1,5 +1,5 @@
 <!--
-  RecordingSince: the one small line every page that shows a record prints (redraw lists 1g.9 and
+  RecordingSince: the one small line every page that shows a record prints
   2h.4): "Recording since 4 Dec 2026", with the date as a <time>. verb changes the first words ("Watching since",
   "Written down since"); after adds the counts the page wants beside it ("61 notes; 20 a week old"). With no
   start yet it says notYet. Never animated; the mark is a small filled square, drawn, not coloured, so it reads

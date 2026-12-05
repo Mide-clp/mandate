@@ -1,5 +1,5 @@
 /**
- * Pointer life for the Home stage (docs/design/wireframes/home-stage-3d.md, after Feather Atlas). tilt: the hovered
+ * Pointer life for the Home stage (after Feather Atlas). tilt: the hovered
  * element leans up to `max` degrees toward the pointer (perspective 640 px); with magnet, an element marked
  * data-cursor="true" (the selected row) also pulls up to 3 px across and 1 px down toward it. Eased by a 160 ms
  * transform transition, written once per frame at most, and released on leave. Fine pointers that hover only; under

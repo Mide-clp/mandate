@@ -1,10 +1,10 @@
 <!--
-  ShortcutSheet (headers skill; shared by platform/ui): a right overlay sheet 400 wide, title
+  ShortcutSheet (shared by platform/ui): a right overlay sheet 400 wide, title
   "Keyboard shortcuts", a filter field, the groups as micro-labels, each row label left and Kbd right (two keys joined
-  by "or"). The console passes its own rows, so every key it answers is listed and nothing listed is dead; a row with
+  by "or"). The app passes its own rows, so every key it answers is listed and nothing listed is dead; a row with
   `where` names the screen it works on and reads muted while `live` says it is not listening here. Rows with
   `off` read muted with "off" for screen readers (single-key shortcuts switched off). The footer snippet holds a
-  console's switch or a glossary link. Holds a shared dialog block while open.
+  app's switch or a glossary link. Holds a shared dialog block while open.
   Props: open (bindable), rows ({ group, label, keys, where?, live?, off? }[]), footer (snippet).
 -->
 <script lang="ts">

@@ -5,7 +5,7 @@
   every 16 s, wheels turn, smoke puffs; everything pauses while the scene is off screen and under reduced motion the
   train stands mid-bridge. Only shown when nothing waits on the operator.
   Shared by platform/ui: the caption is optional so the scene can sit in Empty's scene slot (which
-  prints the copy itself), the pattern ids are unique per instance, and the console's own Motion setting
+  prints the copy itself), the pattern ids are unique per instance, and the app's own Motion setting
   (data-motion reduced or none) stands the train mid-bridge too.
   Props: heading, line (the empty state's copy, composed elsewhere; leave both out inside Empty).
 -->

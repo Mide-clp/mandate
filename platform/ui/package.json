@@ -51,10 +51,6 @@
       "svelte": "./src/shell/index.ts",
       "default": "./src/shell/index.ts"
     },
-    "./shell/platform": {
-      "types": "./src/shell/platform.ts",
-      "default": "./src/shell/platform.ts"
-    },
     "./guide": {
       "types": "./src/guide/index.ts",
       "svelte": "./src/guide/index.ts",

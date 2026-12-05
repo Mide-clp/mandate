@@ -1,10 +1,10 @@
-<!-- copy-lint-ignore-file: a harness desk part (paper trades, AI cost); no Long Tail app renders it. -->
+<!-- copy-lint-ignore-file: a trading desk part (paper trades, AI cost) that no Long Tail app renders yet. -->
 <!--
-  BookBar: what the book is made of (docs/design/wireframes/home.md). One 10 px bar split by each open position's
+  BookBar: what the book is made of. One 10 px bar split by each open position's
   share of the current value, in alternating ink tones separated by paper gaps, with the ticker under each segment
   wide enough to hold it; a segment hovered or focused shows its share and value in the line above. The bar grows
   from the left over 500 ms the first time it mounts in a session. Reduced motion: drawn at once.
-  Shared by platform/ui: positions are { key, ticker, value } with the value in the console's unit;
+  Shared by platform/ui: positions are { key, ticker, value } with the value in the app's unit;
   format prints it (default whole dollars), totalLabel names the line at rest, sessionKey remembers the first draw.
   Props: positions, format, totalLabel, ofWhat ("the book"), sessionKey, label (the slider's name).
 -->

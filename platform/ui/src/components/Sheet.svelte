@@ -1,5 +1,5 @@
 <!--
-  Sheet: the dense table (BoardUI table structure): a filled head row (bg.muted, hairlines above and below, 12/16
+  Sheet: the dense table: a filled head row (bg.muted, hairlines above and below, 12/16
   medium muted labels in the label role), body rows 14/20 with hairlines between them and a quiet hover fill.
   Props: columns: {key, label, align?, figure? (the figure role: tabular, right for amounts), mono? (the code face, for
   addresses and hashes), width?}[], rows: Record<string, unknown>[], rowKey, onselect?(row), selected?, cell snippet

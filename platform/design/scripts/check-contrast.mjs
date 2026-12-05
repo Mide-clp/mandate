@@ -1,8 +1,8 @@
 // The platform contrast gate: reads a tokens.json written by build-tokens.mjs (resolved per theme),
 // converts OKLCH or hex to 8-bit sRGB, computes the WCAG 2.2 ratio without rounding, and fails on a miss or on a
 // value that escapes the sRGB gamut, in both themes. Also fails when a tier 3 token reaches into tier 1 (a {color.*}
-// reference in component.tokens.json). The pair list is the research console's check-contrast.mjs as it stood when
-// the tokens moved here; a console that consumes the platform tokens runs this over its own build:
+// reference in component.tokens.json). The pair list is the app's check-contrast.mjs as it stood when
+// the tokens moved here; an app that consumes the platform tokens runs this over its own build:
 //   node <repo>/platform/design/scripts/check-contrast.mjs [path/to/tokens.json] [--brand <file>]   (default: platform/design/build)
 // A brand build (build-tokens.mjs --brand) is checked the same way, in both themes, whatever its default; pass the same
 // --brand file here to also hold the brand's component-tier groups (and their paper/night variants) to the tier 1 rule.

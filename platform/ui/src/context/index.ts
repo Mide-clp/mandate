@@ -1,4 +1,4 @@
-/** Console state the shared components read; each console writes it from its own stores (platform/ui, D23). */
+/** App state the shared components read; each app writes it from its own stores (platform/ui). */
 export { ui } from './ui.svelte';
 export { clock, ageText, hhmm, hhmmss, dateWords } from './clock.svelte';
 export { glossary, setGlossary, termFor, slugOf, type GlossaryTerm } from './glossary.svelte';

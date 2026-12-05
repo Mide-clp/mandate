@@ -71,8 +71,7 @@ def complete(choice: Choice, system: str, user: str, *, max_tokens: int = 1200, 
     `host` is the caller's dependencies (host.py) for this call; the
     installed one when None.
 
-    Opt in per caller (M5 brief 3.7 and 8.1; off, the request is byte for
-    byte what it was, so the research app's calls do not change):
+    Opt in per caller (off, the request is byte for byte what it was):
     `provider_schema` sends `schema` (in the portable form, portable.py) in
     each provider's own way: Anthropic's structured output gets the copy
     with the bounds it refuses moved into descriptions, Gemini gets it as

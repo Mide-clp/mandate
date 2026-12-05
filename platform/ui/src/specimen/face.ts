@@ -1,12 +1,11 @@
 /**
- * Procedural medallion faces for the case specimen (component-effects-studio, ported from
- * console/prototypes/studio/specimen.html). One canvas per side carries a guilloche rosette, waved rings, a raised
+ * Procedural medallion faces for the case specimen (component-effects-studio). One canvas per side carries a guilloche rosette, waved rings, a raised
  * field with the coin's symbol struck deep, and an inscription ring with the name and the evidence score. The same
  * canvas feeds the colour map and the relief map. Fonts are the app's font.sans and font.mono tokens.
  * Shared by platform/ui: the words come from the subject's inscription.
  */
 /**
- * The words struck on the medal, passed in by the console (platform/ui): the front ring, and the back's
+ * The words struck on the medal, passed in by the app (platform/ui): the front ring, and the back's
  * title, line and ring. Anything left out gets a plain platform default.
  */
 export type Inscription = { front?: string; backTitle?: string; backLine?: string; backRing?: string; scoreWord?: string };

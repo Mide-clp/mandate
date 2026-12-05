@@ -7,15 +7,15 @@ import (
 	"time"
 )
 
-// The research app's Jupiter budget (M2 brief 7.8; D13). Jupiter counts its
+// The shared Jupiter budget. Jupiter counts its
 // limit per organisation over a 60 second sliding window
-// (developers.jup.ag/docs/portal/rate-limit, 8 Nov 2026), and the research
-// app and Meme Desk share one organisation. Meme Desk keeps to its share
-// through NewVendors; NewJupiter, the research app's constructor, gives each
-// client its own 1 a second limiter, and the research core builds two. With
-// JUPITER_SHARED_BUDGET=1 in the research process's environment, every
+// (developers.jup.ag/docs/portal/rate-limit, 8 Nov 2026), and the apps
+// on one key share one organisation. A desk keeps to its share
+// through NewVendors; NewJupiter, the default constructor, gives each
+// client its own 1 a second limiter. With
+// JUPITER_SHARED_BUDGET=1 in a process's environment, every
 // NewJupiter client in that process takes its turn from one limiter at the
-// plan's rate (JUPITER_PLAN, default free) times the research share
+// plan's rate (JUPITER_PLAN, default free) times the default share
 // (DefaultShares), so both apps together stay at the plan's rate. Unset, the
 // old behaviour holds.
 
@@ -34,7 +34,7 @@ func researchJupiterLimiter() *limiter {
 	return researchJupLim
 }
 
-// ResearchJupiterInterval is the gap between the research app's Jupiter
+// ResearchJupiterInterval is the gap between the default client's Jupiter
 // calls under the shared budget: switch is the JUPITER_SHARED_BUDGET value
 // ("1" or "true" turns it on), plan a PlanRates plan ("" is free). ok is
 // false when the switch is off or the plan or share gives no rate.

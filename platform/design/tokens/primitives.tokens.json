@@ -1,5 +1,5 @@
 {
-  "$description": "Tier 1 base scales (paper values). Components never reference these; semantic tokens do. Hue scales are written by scripts/gen-scales.mjs from the colour skill's ladders. theme-night.tokens.json re-points the same names at the night values.",
+  "$description": "Tier 1 base scales (paper values). Components never reference these; semantic tokens do. Hue scales are written by scripts/gen-scales.mjs from fixed lightness ladders. theme-night.tokens.json re-points the same names at the night values.",
   "color": {
     "$type": "color",
     "neutral": {

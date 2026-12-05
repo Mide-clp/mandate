@@ -1,7 +1,7 @@
 <!--
   ChoiceGroup: a one-of-n choice, two looks over the same native radio group (fieldset, legend, input[type=radio]
   sharing a name), so Tab enters at the chosen option, the arrow keys move and choose, and a form submits the value.
-    segmented  two to five short choices that apply at once (a view or a filter), BoardUI segmented control: a filled
+    segmented  two to five short choices that apply at once (a view or a filter): a filled
                track (bg.element, 4 px padding, radius.control), the chosen segment raised on bg.surface with
                shadow.xs, 14/20 medium; the rest muted. control.md tall (control.lg on touch).
     radio      two to five saved options, one per line, each with a round mark (the accent fill and a light dot when

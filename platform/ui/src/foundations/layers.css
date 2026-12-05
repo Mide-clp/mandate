@@ -1,12 +1,12 @@
-/* The app layer rules every console shares (platform/ui; from the research console's app.css). Import
-   after base.css and effects.css. The console's own app.css keeps the layer order, the token import and its Tailwind
-   bridge; these rules are the parts that are the design system's, not the console's. */
+/* The app layer rules every app shares (platform/ui). Import
+   after base.css and effects.css. The app's own app.css keeps the layer order, the token import and its Tailwind
+   bridge; these rules are the parts that are the design system's, not the app's. */
 
 /* Pointer on everything that acts when clicked (operator, 11 Oct 2026: the cursor must say what is clickable). */
 :where(button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="switch"], summary, select, label:has(input:not(:disabled))) { cursor: pointer; }
 :where(button:disabled, [aria-disabled="true"]) { cursor: default; }
 
-/* The console's own Motion and Density settings, set on the root by the layout. Reduced drops every animation and
+/* The app's own Motion and Density settings, set on the root by the layout. Reduced drops every animation and
    keeps the short state transitions; None drops both. Compact tightens the row tokens. */
 :root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before, :root[data-motion="reduced"] *::after { animation-name: none !important; }
 :root[data-motion="none"] *, :root[data-motion="none"] *::before, :root[data-motion="none"] *::after { animation-name: none !important; transition-property: none !important; }

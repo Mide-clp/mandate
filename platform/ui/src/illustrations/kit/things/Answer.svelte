@@ -1,6 +1,6 @@
 <!--
   Answer: the three answers to a finished deep dive as big domed buttons: Watch (an eye, slate), Reject (a cross, the
-  one red) and Not now (a clock, sand). All three sit in a row on a small sand console; one alone sits on its own
+  one red) and Not now (a clock, sand). All three sit in a row on a small sand app; one alone sits on its own
   round pedestal. Drawn at its own origin. Props: kind ('watch', 'reject', 'later' or 'all').
 -->
 <script lang="ts">

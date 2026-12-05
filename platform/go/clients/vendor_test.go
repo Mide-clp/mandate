@@ -18,7 +18,7 @@ import (
 
 func TestShareOfSplitsByWeight(t *testing.T) {
 	if s := ShareOf(VendorJupiter, AppMeme, nil); s != 0.7 {
-		t.Fatalf("jupiter meme default share %v, want 0.7 (D13)", s)
+		t.Fatalf("jupiter meme default share %v, want 0.7", s)
 	}
 	if s := ShareOf(VendorJupiter, AppResearch, nil); s < 0.2999 || s > 0.3001 {
 		t.Fatalf("jupiter research share %v", s)

@@ -1,6 +1,6 @@
-/** Money words shared by the charts and cards (platform/ui; copied from the research console's lib/money.ts). A console with its own units (SOL) passes formatted strings or its own formatter as a prop. */
+/** Money words shared by the charts and cards (platform/ui). An app with its own units (SOL) passes formatted strings or its own formatter as a prop. */
 /**
- * The one money formatter (cost ledger skill). Works on the decimal digit string, never on a float: three decimals
+ * The one money formatter. Works on the decimal digit string, never on a float: three decimals
  * below $1, two at or above, ROUND_HALF_UP on the string; a known zero prints $0.000 and a value above 0 that rounds
  * to zero prints <$0.001. formatUsd("0.02750000") is "$0.028", formatUsd("4.92000000") is "$4.92".
  */
@@ -41,7 +41,7 @@ export function formatUsd(v: number | string | null | undefined): string {
   return `${sign ? '-' : ''}$${i}.${f}`;
 }
 
-/** The eight-digit audit form for tooltips: pad or truncate the fraction, never round (tooltips skill). */
+/** The eight-digit audit form for tooltips: pad or truncate the fraction, never round. */
 export function usd8(v: number | string | null | undefined): string {
   if (v === null || v === undefined) return 'n/a';
   const p = parts(v);

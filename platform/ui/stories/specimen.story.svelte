@@ -6,7 +6,7 @@
   import { Specimen, SpecimenMark, type SpecimenSubject } from '../src/specimen';
 
   const subjects: SpecimenSubject[] = [
-    { id: 'woof', name: 'WOOF', symbol: 'WOOF', score: 72, stage: 'Open position', inscription: { front: 'WOOF · OPEN POSITION · 0.042 SOL AT EXIT · ', backTitle: 'Meme Desk', backLine: 'PAPER · SOLANA', backRing: 'STRUCK ON THE PLATFORM · FOR PAPER TRADING ONLY · ' },
+    { id: 'woof', name: 'WOOF', symbol: 'WOOF', score: 72, stage: 'Open position', inscription: { front: 'WOOF · OPEN POSITION · 0.042 SOL AT EXIT · ', backTitle: 'Example app', backLine: 'PAPER · SOLANA', backRing: 'STRUCK ON THE PLATFORM · FOR PAPER TRADING ONLY · ' },
       nodes: [
         { id: 'a', weight: 0.9, stance: 'for', label: 'Called by Channel A at 14:02', source: 'Channel A' },
         { id: 'b', weight: 0.6, stance: 'for', label: 'Holder surge, 120 new holders in an hour', source: 'GeckoTerminal' },

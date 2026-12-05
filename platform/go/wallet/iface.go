@@ -1,11 +1,10 @@
 // Package wallet is the platform's live execution runtime for Solana (the MW
-// brief 5): the signer that alone holds a hot wallet
+// the signer that alone holds a hot wallet
 // key, the transaction inspector that runs before every signature, the
 // transaction codec, the RPC client and the wallet readers. It is written
-// fresh, with the research trader's solana package read as a lesson only
-// (D5): nothing is copied from it and the trader is not changed.
+// fresh.
 //
-// Only an executor binary links the signer (meme-executor for Meme Desk);
+// Only an executor binary links the signer (the executor);
 // meme/scripts/key-check proves every other binary's dependency list leaves
 // this package's signer out. The signer's type has no exported field and
 // prints as its address, so a log line, an error or a panic dump cannot
@@ -141,7 +140,7 @@ type TokenBalance struct {
 }
 
 // TxMeta is what getTransaction tells the executor about a landed
-// transaction: the truth a live fill is booked from (the brief 4.3).
+// transaction: the truth a live fill is booked from.
 type TxMeta struct {
 	Slot              uint64
 	BlockTime         *time.Time
@@ -205,7 +204,7 @@ type RPC interface {
 	SimulateTransaction(ctx context.Context, tx []byte, o SimOptions) (*SimResult, error)
 	// SendTransaction sends with skipPreflight true and maxRetries 0: the
 	// simulation was the preflight, and the executor rebroadcasts the same
-	// bytes itself (the brief 4.2 step 6).
+	// bytes itself.
 	SendTransaction(ctx context.Context, tx []byte) (Signature, error)
 	GetSignatureStatuses(ctx context.Context, sigs []Signature) ([]*SignatureStatus, error)
 	// GetTransaction returns nil, nil when the transaction is not found.
@@ -217,7 +216,7 @@ type RPC interface {
 	GetAddressLookupTable(ctx context.Context, key PublicKey) ([]PublicKey, error)
 }
 
-// Policy is what the inspector allows (the brief 5.3).
+// Policy is what the inspector allows.
 type Policy struct {
 	// Wallet is the desk wallet: the fee payer and the only signer.
 	Wallet PublicKey
@@ -233,7 +232,7 @@ type Policy struct {
 	// 0 is no cap.
 	MaxComputeUnitPrice uint64
 	// TipAccounts are the pinned tip accounts of the protected sender
-	// (D39): one System transfer of at most MaxTipLamports to one of them
+	// one System transfer of at most MaxTipLamports to one of them
 	// is allowed. Empty refuses every tip.
 	TipAccounts    []PublicKey
 	MaxTipLamports uint64

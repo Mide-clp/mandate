@@ -3,7 +3,7 @@
  * from the left, held, and gone by 300 ms (keyframe `flash` on [data-flash="true"]::before in base.css).
  * Fires only when the rendered value differs from the last one, the element has been on screen for 1 s, it did not
  * flash in the last 1 s (coalesce: swap only), the tab is visible, and reduced motion is off. The operator's own
- * actions and a console's catch-up refetch never flash (ui.quietUntil): a caller passes `false` as the value's owner flag, or simply does not use the action there.
+ * actions and an app's catch-up refetch never flash (ui.quietUntil): a caller passes `false` as the value's owner flag, or simply does not use the action there.
  * Usage: <span use:flashOnChange={value}>.
  */
 import { motion } from './motion.svelte';

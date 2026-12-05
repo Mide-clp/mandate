@@ -14,7 +14,7 @@ import (
 	"testing"
 )
 
-// The rug screen's client additions (the M3 brief 12, W1), on synthetic
+// The rug screen's client additions, on synthetic
 // replies shaped like the ones recorded on 8 Nov 2026.
 
 const t22Mint = `{"program":"spl-token-2022","parsed":{"type":"mint","info":{"decimals":6,"freezeAuthority":null,` +

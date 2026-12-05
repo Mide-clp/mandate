@@ -1,7 +1,7 @@
 <!--
-  Button: the one interactive control (buttons skill; BoardUI button structure, looks from tokens).
+  Button: the one interactive control (looks from tokens).
   Variants: primary (the accent fill, shadow.xs), accent (btn.accent: at most one per screen, for a brand whose primary is
-  ink; the same as primary until the brand splits them), neutral (a filled surface with a quiet hairline and shadow.xs; BoardUI
+  ink; the same as primary until the brand splits them), neutral (a filled surface with a quiet hairline and shadow.xs;
   secondary), destructive (red label; a red-tinted fill on hover), destructive-solid (dialog confirm), ghost (quiet row
   verb), link (inline), tool (the stage tool, on state filled grey).
   Sizes: sm, md, lg, kill (control.sm 32, md 36, lg 44, xl 56; a brand changes them). Corners are radius.control (8 px
@@ -15,7 +15,7 @@
   Ten states: default, hover, focus-visible, pressed, selected, unavailable (aria-disabled with a reason tooltip and an
   sr-only description), pending (width locked), error (line under the control with Retry), empty (a sentence instead of
   a button), loading (skeleton pill). While the app is paused (the paused prop, else ui.paused) every primary and accent except the one that
-  resumes it renders as neutral (headers skill), unless allowWhilePaused is set. data-variant, data-size and data-state mirror the props for
+  resumes it renders as neutral, unless allowWhilePaused is set. data-variant, data-size and data-state mirror the props for
   tests (a caller's own data-component wins, e.g. HaltControl); stories force pointer states through .storybook/preview.css.
 -->
 <script lang="ts">

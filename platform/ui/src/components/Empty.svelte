@@ -1,5 +1,5 @@
 <!--
-  Empty: the only way an empty area is rendered (empty states skill). Renders nothing unless the query is success with
+  Empty: the only way an empty area is rendered. Renders nothing unless the query is success with
   zero rows, so "No events yet" can never show over a pending fetch. Text only, left-aligned on the block edge, 304 px,
   24 px block padding, the height it needs, one underlined link at most, never a button.
   Three looks: the block default (a 14 px weight 500 heading, the gray sentence under it 4 px apart); firstRun (the

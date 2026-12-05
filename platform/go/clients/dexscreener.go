@@ -155,7 +155,7 @@ func (d *DexScreener) BoostsLatest(ctx context.Context) ([]DSProfile, *Resp, err
 }
 
 // DSMarketPair is a tokens/v1 pair with every field the desk's market and
-// attention groups read (brief 6.2). Numbers are nil when the reply has none
+// attention groups read. Numbers are nil when the reply has none
 // (a curve pair's liquidity, for one). Volumes and counts are pair level.
 type DSMarketPair struct {
 	ChainID     string   `json:"chainId"`
@@ -254,7 +254,7 @@ func (d *DexScreener) TokensMarket(ctx context.Context, chain string, addresses 
 }
 
 // BestSOLPair is the pair with the highest liquidity.usd among those quoted
-// in wrapped SOL (brief 6.2), or nil when none is.
+// in wrapped SOL, or nil when none is.
 func BestSOLPair(pairs []DSMarketPair) *DSMarketPair {
 	var best *DSMarketPair
 	bestUSD := -1.0

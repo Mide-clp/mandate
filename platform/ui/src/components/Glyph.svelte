@@ -112,7 +112,7 @@
 </script>
 
 <!-- Decorative glyphs are role="presentation" rather than aria-hidden, so the one illustration stays the only
-     svg[aria-hidden="true"] on a page (the empty states skill's first-run test counts its six paths). -->
+     svg[aria-hidden="true"] on a page. -->
 <Icon {size} strokeWidth={size === 20 ? 1.5 : 2} absoluteStrokeWidth={size === 20} aria-label={label} role={label ? 'img' : 'presentation'} focusable="false" class="glyph {className}" data-glyph={name} />
 
 <style>

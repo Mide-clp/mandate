@@ -12,7 +12,7 @@
   Props: days (oldest first), budget (8-digit string or null), cursor (bindable day), selected (bindable day or
   null), height (plot px), oninteract (first touch, for the stage hint).
 Shared by platform/ui: plain numbers (cost per day, budget) with a money formatter and day words as props; the detail id and the
-  budget words are props. Meme Desk's cost per review and AI spend per day use it.
+  budget words are props. Cost per review and AI spend per day use it.
   Props also: fmt, dayShort, dayLong, budgetWord, detailId, label, today (YYYY-MM-DD, default today in UTC).
 -->
 <script lang="ts">
@@ -30,7 +30,7 @@ Shared by platform/ui: plain numbers (cost per day, budget) with a money formatt
   const long = (d: string) => dayLong(d);
   const formatUsd = (v: number | string | null) => (v === null ? 'n/a' : fmt(Number(v)));
   const num = (s: number | string | null) => (s === null ? 0 : Number(s));
-  /** niceStep (charts skill): round up to 1, 2, 2.5 or 5 times a power of ten. */
+  /** niceStep: round up to 1, 2, 2.5 or 5 times a power of ten. */
   function niceStep(x: number): number {
     if (!(x > 0)) return 1;
     const p = 10 ** Math.floor(Math.log10(x));

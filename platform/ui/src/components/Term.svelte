@@ -1,7 +1,7 @@
 <!--
-  Term: a word the console uses in its own sense, with a one-line plain definition one hover, tap or Enter away.
+  Term: a word the app uses in its own sense, with a one-line plain definition one hover, tap or Enter away.
   The word keeps its place in the sentence with a dotted underline; the popover (InfoPopover, so it works on touch
-  and from the keyboard) names the term, gives the glossary's definition (context/glossary: each console sets its own words
+  and from the keyboard) names the term, gives the glossary's definition (context/glossary: each app sets its own words
   with setGlossary) and links to the term's page when it has one (href, or the term's first place). The underline draws solid under the pointer.
   Props: slug (a glossary slug or one of a term's other names), href (the More link), moreLabel (its words, given the
   term; default "Amount in All terms", the glossary's shared name), children (the words as they appear; defaults to the term).

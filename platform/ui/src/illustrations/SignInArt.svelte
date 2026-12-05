@@ -25,7 +25,7 @@
       <!-- the warm glow that blooms behind the lock when it opens -->
       <ellipse class="lit glow-halo" cx="0" cy="-44" rx="58" ry="46" filter="url(#{uid}-blur)" />
       <Prism shape={octo(-42, -42, 84, 84, 16)} h={10} ramp="sg" band={5} bandClass="sg2" shadow={18} />
-      <!-- a printed rule round the plinth's top, the console's hairline -->
+      <!-- a printed rule round the plinth's top, the app's hairline -->
       <polygon class="kl" stroke-width="1" opacity="0.5" points={pts(P(-27, -27, 10), P(27, -27, 10), P(27, 27, 10), P(-27, 27, 10))} />
 
       <!-- the shackle, in the lock's middle plane; it lifts and swings on success -->

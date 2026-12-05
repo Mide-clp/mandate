@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 /**
  * Story tests for platform/ui: the built stories app (npm run build) served by vite preview on its own port
- * (PW_PORT, default 4583; never 4173, 4273 or 4473, which other consoles' runs use). Two workers at most.
+ * (PW_PORT, default 4583; never 4173, 4273 or 4473, which other apps' runs use). Two workers at most.
  */
 const port = Number(process.env.PW_PORT ?? 4583);
 // UI_DIST lets parallel runs build and serve their own copy (npx vite build --outDir ../dist-<name>).

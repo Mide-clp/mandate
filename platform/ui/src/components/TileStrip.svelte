@@ -1,5 +1,5 @@
 <!--
-  TileStrip: the four-tile counter strip (BoardUI stat cards; layout skill). Equal columns 16 px apart, each tile a
+  TileStrip: the four-tile counter strip. Equal columns 16 px apart, each tile a
   filled card (card.bg, card.border, radius.card, shadow.card, 16 px padding): a 12/16 label over a 24 px figure in the
   figure role (sans, tabular by default) over a 13 px sub line. ruled (opt-in) is the editorial collapsed grid instead. Two by two with 8 px gaps on hand. A tile never shows 0 for an unknown:
   a missing figure is n/a; a money figure goes through CostTip; `estimated` follows the value in fg.muted. A figure

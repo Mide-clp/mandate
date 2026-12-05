@@ -7,9 +7,8 @@
   "scripts": {
     "build": "node scripts/build-tokens.mjs --out build",
     "check:contrast": "node scripts/build-tokens.mjs --out build && node scripts/check-contrast.mjs build/tokens.json",
-    "check:same": "node scripts/check-same.mjs",
     "check:brand": "node --test scripts/brand.test.mjs",
-    "check": "npm run check:same && npm run check:contrast && npm run check:brand && npm run check:copy-lint",
+    "check": "npm run check:contrast && npm run check:brand && npm run check:copy-lint",
     "check:copy-lint": "node --test scripts/copy-lint.test.mjs"
   },
   "devDependencies": {

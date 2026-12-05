@@ -363,7 +363,7 @@
     "$type": "color",
     "bg": {
       "$value": "{bg.element.DEFAULT}",
-      "$description": "A quiet sans keycap (BoardUI kbd): filled, no border."
+      "$description": "A quiet sans keycap: filled, no border."
     },
     "fg": {
       "$value": "{fg.muted}"

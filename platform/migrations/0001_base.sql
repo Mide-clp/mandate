@@ -4,7 +4,7 @@
 --   settings          key/value settings; the kill_switch row go/controls reads
 --   loop_runs         heartbeat of each scheduled loop (go/loops)
 --   api_calls         calls per host per UTC day, a shared quota count
---   console_sessions  signed-in console sessions (go/auth)
+--   console_sessions  signed-in app sessions (go/auth)
 --
 -- Re-runnable: every statement is "if not exists" or "on conflict do nothing".
 

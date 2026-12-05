@@ -1,5 +1,5 @@
 /** Reduced-motion preference as a rune-backed boolean; listens for change so a mid-session toggle applies. The
- *  console's own Motion setting (Settings, console_motion: full, reduced or none) can only ask for less motion than
+ *  app's own Motion setting (Settings, console_motion: full, reduced or none) can only ask for less motion than
  *  the system: reduced or none turns every script-driven entrance off, and CSS motion is cut by the layout's
  *  data-motion attribute (app.css). */
 class Motion {

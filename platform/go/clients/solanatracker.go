@@ -12,7 +12,7 @@ import (
 // client counts requests and refuses past the cap (DefaultCaps) rather than
 // let the vendor refuse. The desk reads /lighthouse for the mood row and
 // /stats for unique buyers and sellers of tokens the stream does not cover
-// (brief 6.8). Raw replies stay on the operator's machine (D19 A3).
+// Raw replies stay on the operator's machine.
 type SolanaTracker struct {
 	base string
 	key  string
@@ -25,7 +25,7 @@ const SolanaTrackerBase = "https://data.solanatracker.io"
 func SolanaTrackerKeyFromEnv() string { return secret("SOLANATRACKER_API_KEY") }
 
 // stTokensMultiPerToken is what /tokens/multi is counted as. Whether the
-// vendor counts it as one request or one per token is unverified (brief 14);
+// vendor counts it as one request or one per token is unverified;
 // it is counted as one per token, the safe reading, until a quota read shows
 // otherwise. The desk does not use it in M2.
 const stTokensMultiPerToken = 1
@@ -85,7 +85,7 @@ func (s *SolanaTracker) Lighthouse(ctx context.Context) ([]STMarket, *Resp, erro
 	return out, r, err
 }
 
-// MemeMarkets are the markets whose 1 hour volume the mood row sums (brief 6.8).
+// MemeMarkets are the markets whose 1 hour volume the mood row sums.
 var MemeMarkets = []string{"pumpfun", "pumpfun-amm", "meteora-curve", "raydium-launchpad"}
 
 // MarketVolume1h sums stats.1h.volume.total over markets; the second value

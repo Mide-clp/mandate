@@ -1,5 +1,5 @@
 // Package hotkey is the one place a hot wallet key is loaded and used to
-// sign (the MW brief 5.2). It is split from package wallet so that the
+// sign. It is split from package wallet so that the
 // codec, the RPC client and the inspector carry no key code: meme-core
 // builds and simulates paper orders unsigned with package wallet, and only
 // the executor (and the drills, with in-memory keys) links this package.
@@ -19,7 +19,7 @@ import (
 	"strings"
 )
 
-// Signer holds one wallet key (the brief 5.2). It is loaded once at the
+// Signer holds one wallet key. It is loaded once at the
 // executor's start from the file MEME_WALLET_KEY_FILE names, never from an
 // environment value. The type has no exported field; String, GoString,
 // Format and MarshalJSON print only "wallet.Signer(<address>)", so a log

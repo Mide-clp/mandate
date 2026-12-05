@@ -1,6 +1,6 @@
 /**
- * The shared components (platform/ui). Props are typed at the boundary; nothing here reads a console's
- * API. Console state comes through context/ (ui, clock, glossary), which each console writes from its own stores.
+ * The shared components (platform/ui). Props are typed at the boundary; nothing here reads an app's
+ * API. App state comes through context/ (ui, clock, glossary), which each app writes from its own stores.
  */
 export { default as Glyph, type GlyphName } from './Glyph.svelte';
 export { default as Kbd } from './Kbd.svelte';
@@ -64,7 +64,7 @@ export { default as AddressRow } from './AddressRow.svelte';
 export { default as ChainTag } from './ChainTag.svelte';
 export { default as LabelChips } from './LabelChips.svelte';
 export { type AssetPlace, placeWord, placeSentence, addressWord, explorerHref, shortAddress, safeHref } from './place';
-// Forms and attribution (PLATFORM-CHANGES S2, S12)
+// Forms and attribution 
 export { default as CoinGeckoAttribution } from './CoinGeckoAttribution.svelte';
 export { default as Checkbox } from './Checkbox.svelte';
 export { default as ChoiceGroup, type Choice } from './ChoiceGroup.svelte';

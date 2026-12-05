@@ -12,7 +12,7 @@ import (
 )
 
 // HeliusLogs is one standard Solana websocket to Helius for logsSubscribe
-// (Meme Desk M6 wallet detection, the M6 brief 7). Each subscription takes
+// (wallet detection). Each subscription takes
 // exactly one address in its mentions filter, as the method allows, so a
 // watched wallet is one subscription; every subscription shares this one
 // connection. It keeps the connection with a ping every 30 seconds,

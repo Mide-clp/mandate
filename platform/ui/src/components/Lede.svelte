@@ -16,7 +16,7 @@
   import Termed from './Termed.svelte';
   let { kicker, figure, head, detail, typed = false, typedKey = 'longtail.typed', size = 'default' }: {
     kicker: string; figure?: string | number | null; head: string; detail?: string; typed?: boolean;
-    /** Session key that remembers the typed detail was seen; each console or screen may keep its own. */
+    /** Session key that remembers the typed detail was seen; each app or screen may keep its own. */
     typedKey?: string;
     /** hero: the figure at the hero size (96/88, 48 on hand) for a screen's one big count. */
     size?: 'default' | 'hero';

@@ -7,7 +7,7 @@ import (
 )
 
 // HeliusDAS is Helius's Digital Asset Standard API: getTokenAccounts by mint
-// for the holder sets (brief 6.6) and getAsset for a candidate's metadata.
+// for the holder sets and getAsset for a candidate's metadata.
 // 10 credits a call; 10 calls a second on Developer, shared by app.
 type HeliusDAS struct {
 	url string // keyed
@@ -69,7 +69,7 @@ type HolderSet struct {
 // HolderSet reads a mint's token accounts page by page by cursor, at most
 // maxPages pages (0 means no limit), and folds them into owners. A token
 // over the limit returns Complete false; the desk reads such a set less
-// often (brief 5.1).
+// often.
 func (d *HeliusDAS) HolderSet(ctx context.Context, mint string, maxPages int) (*HolderSet, error) {
 	set := &HolderSet{Mint: mint, Owners: map[string]uint64{}}
 	cursor := ""

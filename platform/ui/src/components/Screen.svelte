@@ -1,10 +1,10 @@
 <!--
-  Screen: the frame of a list screen (stack skill; shared by platform/ui). The page head (the title as
+  Screen: the frame of a list screen (shared by platform/ui). The page head (the title as
   the page h1 at text.h1 and, when mastMeta is given, one muted line under it), then the section's tab strip when tabs are passed (or a strip snippet in its place, such as a
   stage rail), then the On this page map when parts are passed, then the screen's regions, then children, and, beside
   main, the inspector aside (the docked Inspector). Desk grid minmax(0, 1fr) plus the docked pane's own width (the
   Inspector's width token) while a docked inspector is open; one column on hand. A detail screen passes
-  masthead={false} and brings its own PageHeader in the header snippet. The console writes document.title itself.
+  masthead={false} and brings its own PageHeader in the header snippet. The app writes document.title itself.
   Regions. The default regions are header, decision, note and list, in the memo's answer order, each passed as a
   snippet prop of that name (unchanged). An app names its own regions with regions (a map of name to snippet, e.g.
   { clause, evidence, timeline }) and sets their order with order (names from either set; regions not named in
@@ -13,7 +13,7 @@
   The editorial Masthead (dateline in the corner, a 2 px ink rule) is opt-in: masthead="dateline". masthead={false}
   drops the head.
   Props: id (data-screen), title, masthead (true | false | 'dateline'; default true, the plain page head), mastMeta, tabs ({ pages, current, section }), parts (On this
-  page), main (false when the console's shell already holds the main landmark), regions, order, regionLabels,
+  page), main (false when the app's shell already holds the main landmark), regions, order, regionLabels,
   asideLabel; snippets header, strip, decision, note, list, children, inspector.
 -->
 <script lang="ts">

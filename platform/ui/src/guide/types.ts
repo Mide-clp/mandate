@@ -1,5 +1,5 @@
 /**
- * The Guide's content shapes (platform/ui guide, PLATFORM-CHANGES S6). Every word on a Guide is the app's: these types
+ * The Guide's content shapes (platform/ui guide). Every word on a Guide is the app's: these types
  * carry it in, and the parts render it. Nothing here names an app, a service or a path.
  */
 import type { GlossaryTerm } from '../context/glossary.svelte';

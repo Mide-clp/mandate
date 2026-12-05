@@ -37,7 +37,7 @@ const (
 	RefuseSquads        = "squads"
 )
 
-// Inspect runs before every signature (the brief 5.3). It decodes the
+// Inspect runs before every signature. It decodes the
 // message with its lookup tables resolved (program ids can only be static
 // keys, so the invoked programs are always known) and refuses unless:
 //

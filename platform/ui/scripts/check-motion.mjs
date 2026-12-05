@@ -1,10 +1,10 @@
-// Motion gate (platform/ui), run on a console's
+// Motion gate (platform/ui), run on an app's
 // built CSS: no transition over 300 ms (var() resolved), no layout or colour transition, keyframes only from the
 // allow-lists, each within its maximum duration, and no global reduced-motion override. Prints "motion ok".
 //
-//   node check-motion.mjs --app tare --css <dir>    a console's build (every .css file under <dir>, recursively)
+//   node check-motion.mjs --app tare --css <dir>    an app's build (every .css file under <dir>, recursively)
 //   node check-motion.mjs --self                    platform/ui's own stories build (dist/)
-//   --extra-allow <dir>                             also read every *.json in <dir> (a console's own allow-lists)
+//   --extra-allow <dir>                             also read every *.json in <dir> (an app's own allow-lists)
 //
 // Allow-lists: the base keyframes below, every motion-allow/shared-*.json (the package's own effects and components),
 // and every motion-allow/<app>-*.json for the app named, one file per screen area ({ "name": maxMs }), so parallel

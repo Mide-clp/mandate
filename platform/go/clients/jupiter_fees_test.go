@@ -56,7 +56,7 @@ func TestJupiterOrderFees(t *testing.T) {
 }
 
 // TestJupiterOrderLegacyShape: a reply without the fee fields still decodes
-// (the research app's quotes).
+// (the default client's quotes).
 func TestJupiterOrderLegacyShape(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`{"requestId":"r","inAmount":"5","outAmount":"7","routePlan":[{"swapInfo":{"label":"Raydium"}}]}`))

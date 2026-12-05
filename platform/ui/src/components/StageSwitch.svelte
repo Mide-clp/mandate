@@ -1,9 +1,9 @@
 <!--
-  StageSwitch: one pipeline section's on and off switch (pause controls, migration 0032; wireframe
-  docs/design/wireframes/signoff-controls.md). The switch reads On while the section runs. It never flips on a click:
+  StageSwitch: one pipeline section's on and off switch (pause controls, migration 0032).
+  The switch reads On while the section runs. It never flips on a click:
   the click opens the confirm dialog with the core's own words (what stops, what keeps running, what waits behind it),
   and the switch flips when the core answers. The state line (Running, Paused by you at 14:02 UTC, or Held when
-  everything is paused or the harness is stopped) and what waits behind it sit beside the name, so the state is never
+  everything is paused or the app is stopped) and what waits behind it sit beside the name, so the state is never
   colour alone. The switch's word is Running or Paused on every row, the same words as the state line, so the row
   and its switch never disagree.
   Variants: row (a line in the Controls overview: name, state, what waits, the switch) and banner (the strip at the
@@ -20,9 +20,9 @@
   Hooks: [data-component="StageSwitch"][data-stage][data-paused][data-held][data-budget], [data-switch] on the control.
 -->
 <script lang="ts" module>
-  /** The dialog for the next change, in the console's words. */
+  /** The dialog for the next change, in the app's words. */
   export type ConfirmCopy = { kind: string; title: string; body: string; confirm: string; back_out: string };
-  /** One switchable section, as a console's controls API describes it (shared by platform/ui). */
+  /** One switchable section, as an app's controls API describes it (shared by platform/ui). */
   export type SwitchView = {
     key: string; label: string; help: string; paused: boolean; by?: string; at?: string; note?: string; off?: boolean; held?: string;
     queued: number | null; behind: string; state: string; confirm: ConfirmCopy; at_budget?: boolean; waiting?: string;

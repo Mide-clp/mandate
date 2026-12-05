@@ -62,8 +62,8 @@ class JobTimeout(BaseException):
 
 
 def wall_seconds() -> int:
-    """WORKER_WALL_SECONDS, else HARNESS_RUN_WALL_SECONDS, else 1200."""
-    for name in ("WORKER_WALL_SECONDS", "HARNESS_RUN_WALL_SECONDS"):
+    """WORKER_WALL_SECONDS, else 1200."""
+    for name in ("WORKER_WALL_SECONDS",):
         raw = os.environ.get(name, "").strip()
         if raw:
             try:

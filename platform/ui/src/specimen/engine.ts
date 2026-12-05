@@ -1,5 +1,5 @@
 /**
- * The specimen engine (component-effects-studio; ported from console/prototypes/studio/specimen.html). A medallion
+ * The specimen engine (component-effects-studio). A medallion
  * per find with its evidence orbiting as a constellation. Rig per find: pivot (slide, scale, idle sway) > spin (the
  * operator's quaternion) > holder (scale 1 / 1.72) > medal (lathe rim and two face discs) + orbit (dashed ring and
  * one icosahedron per claim). Framing by camera.setViewOffset so the medal sits at (fx, fy) of the box undistorted.

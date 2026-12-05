@@ -11,7 +11,7 @@
   (bindable marker key, shared with the timeline).
   Hooks: [data-component="ValueHeldChart"], [data-window={key}], [data-vh-readout], [data-mark={key}], [data-invested].
 Shared by platform/ui: plain days and trades, with fmt (money), qty and day words as props, and the line words (valueWord, investedWord);
-  Meme Desk passes SOL and its fills. books is optional.
+  A desk passes SOL and its fills. books is optional.
 -->
 <script lang="ts">
   import { dollars, day as dayWord } from './words';

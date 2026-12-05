@@ -132,7 +132,7 @@ func (g *Guard) Identified(next http.Handler) http.Handler {
 }
 
 // require is RequireUser and RequireAdmin: an identity that passes want, and
-// for a write signed by cookie, the console's own Origin (the CSRF rule of
+// for a write signed by cookie, the app's own Origin (the CSRF rule of
 // Check, so these hold even on a mux the write Middleware does not wrap).
 func (g *Guard) require(want func(Identity) (bool, int, string)) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {

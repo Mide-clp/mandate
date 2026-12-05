@@ -12,8 +12,8 @@ Every provider call now goes through `post` (synchronous) or `apost`
   longest wait for the next bytes), and an overall limit per call, so a
   server that trickles bytes cannot hold a call past it either;
 - limits sized per role (the table below), each one overridable with the
-  environment variable HARNESS_CALL_SECONDS_<ROLE>, e.g.
-  HARNESS_CALL_SECONDS_SCOUT=60;
+  environment variable WORKER_CALL_SECONDS_<ROLE>, e.g.
+  WORKER_CALL_SECONDS_SCOUT=60;
 - a plain error when the limit is reached: CallTimeout, whose text says
   "the AI service did not answer in 75 s" and counts as an outage
   (models.outage_class), so the existing policy cools the service and the
@@ -77,12 +77,12 @@ def _env_float(name: str) -> float | None:
 
 
 def env_override(role: str | None) -> float | None:
-    """HARNESS_CALL_SECONDS_<ROLE>, when the operator set it."""
-    return _env_float(f"HARNESS_CALL_SECONDS_{(role or 'other').upper()}")
+    """WORKER_CALL_SECONDS_<ROLE>, when the operator set it."""
+    return _env_float(f"WORKER_CALL_SECONDS_{(role or 'other').upper()}")
 
 
 def seconds_for(role: str | None, fallback: float | None = None) -> float:
-    """The call limit for a role: HARNESS_CALL_SECONDS_<ROLE> when set, else
+    """The call limit for a role: WORKER_CALL_SECONDS_<ROLE> when set, else
     the caller's figure, else the table's, else the table's "other"."""
     key = (role or "other").lower()
     env = env_override(key)
@@ -94,7 +94,7 @@ def seconds_for(role: str | None, fallback: float | None = None) -> float:
 
 
 def backoff_seconds() -> float:
-    v = os.environ.get("HARNESS_CALL_RETRY_BACKOFF_SECONDS", "").strip()
+    v = os.environ.get("WORKER_CALL_RETRY_BACKOFF_SECONDS", "").strip()
     try:
         return max(float(v), 0.0) if v else RETRY_BACKOFF_SECONDS
     except ValueError:
@@ -102,13 +102,13 @@ def backoff_seconds() -> float:
 
 
 def scout_deadline_seconds() -> float:
-    return _env_float("HARNESS_SCOUT_DEADLINE_SECONDS") or SCOUT_DEADLINE_SECONDS
+    return _env_float("WORKER_SCOUT_DEADLINE_SECONDS") or SCOUT_DEADLINE_SECONDS
 
 
 def limits(seconds: float) -> httpx.Timeout:
     """httpx limits for a call of `seconds`: connect, write and pool short,
     read (the idle limit) the call's own."""
-    connect = min(_env_float("HARNESS_CALL_CONNECT_SECONDS") or CONNECT_SECONDS, seconds)
+    connect = min(_env_float("WORKER_CALL_CONNECT_SECONDS") or CONNECT_SECONDS, seconds)
     return httpx.Timeout(connect=connect, read=seconds, write=min(WRITE_SECONDS, seconds), pool=connect)
 
 
