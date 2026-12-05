@@ -162,3 +162,60 @@ func TestDoorAskOnOwnCoin(t *testing.T) {
 		}
 	}
 }
+
+func TestDoorListsByWallet(t *testing.T) {
+	var asked []string
+	eng := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.RequestURI())
+		switch {
+		case r.URL.Path == "/api/subjects":
+			fmt.Fprint(w, `[{"id":"s1","name":"A"},{"id":"s2","name":"B"},{"id":"s3","name":"C"}]`)
+		case r.URL.Query().Get("subject_id") == "s1":
+			fmt.Fprint(w, `[{"id":"b1","started_at":"2026-01-02T00:00:00Z"}]`)
+		case r.URL.Query().Get("subject_id") == "s3":
+			fmt.Fprint(w, `[{"id":"b3","started_at":"2026-01-03T00:00:00Z"},{"id":"b2","started_at":"2026-01-01T00:00:00Z"}]`)
+		default:
+			fmt.Fprint(w, `[{"id":"every"}]`)
+		}
+	}))
+	t.Cleanup(eng.Close)
+	d := &Door{Seam: New(Config{BaseURL: eng.URL}),
+		Subjects: func(_ context.Context, wallet string) []string {
+			if wallet == "WaLLetA" {
+				return []string{"s1", "s3"}
+			}
+			return nil
+		},
+		Who:   func(*http.Request) Who { return Who{Signed: "WaLLetA"} },
+		Asked: func(context.Context, string) (int, int, bool) { return 2, 5, true }}
+	front := httptest.NewServer(d.Handler())
+	t.Cleanup(front.Close)
+	get := func(p string) string {
+		resp, err := http.Get(front.URL + p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(resp.Body)
+		return strings.TrimSpace(string(b))
+	}
+	for p, want := range map[string]string{
+		"/api/research/subjects?wallet=WaLLetA": `[{"id":"s1","name":"A"},{"id":"s3","name":"C"}]`,
+		"/api/research/bundles?wallet=WaLLetA":  `[{"id":"b3","started_at":"2026-01-03T00:00:00Z"},{"id":"b1","started_at":"2026-01-02T00:00:00Z"},{"id":"b2","started_at":"2026-01-01T00:00:00Z"}]`,
+		"/api/research/bundles?wallet=WaLLetB":  `[]`,
+		"/api/research/subjects?wallet=WaLLetB": `[]`,
+		"/api/research/runs?wallet=WaLLetA":     `[{"id":"every"}]`,
+	} {
+		if got := get(p); got != want {
+			t.Errorf("%s:\n got %s\nwant %s", p, got, want)
+		}
+	}
+	for _, a := range asked {
+		if strings.Contains(a, "WaLLet") {
+			t.Errorf("a wallet reached the engine: %s", a)
+		}
+	}
+	if got := get("/api/research/session"); !strings.Contains(got, `"asks_today":2`) || !strings.Contains(got, `"asks_limit":5`) {
+		t.Errorf("session: %s", got)
+	}
+}

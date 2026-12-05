@@ -8,6 +8,7 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"path"
+	"sort"
 	"strings"
 
 	"github.com/mide-clp/longtail-platform/go/clients"
@@ -39,6 +40,8 @@ type Who struct {
 //     this browser; nothing else under session is served.
 //   - GET /api/research/healthz is the engine's /healthz.
 //   - A read of a coin's research (PublicRead) is open to anyone.
+//   - GET subjects?wallet= and bundles?wallet= are the engine's rows on
+//     that wallet's researched coins only.
 //   - A signed-in wallet may ask a question on a coin Mandate sent
 //     (POST subjects/{id}/asks).
 //   - Every other read and every other write is for an admin wallet. The
@@ -53,6 +56,70 @@ type Door struct {
 	// SameOrigin says whether a write came from Mandate's own pages; nil:
 	// not checked.
 	SameOrigin func(r *http.Request) bool
+	// Subjects are the engine's ids of a wallet's researched coins, from
+	// what Mandate last read of the wallet (it reads nothing new). Nil:
+	// the lists cannot be read by wallet.
+	Subjects func(ctx context.Context, wallet string) []string
+	// Asked is how many questions the wallet has asked today, and how many
+	// it may. Nil: not said.
+	Asked func(ctx context.Context, wallet string) (today, limit int, ok bool)
+}
+
+// byWallet serves GET subjects?wallet= and bundles?wallet=: the engine's
+// own rows, only those on the wallet's researched coins, newest first.
+func (d *Door) byWallet(w http.ResponseWriter, r *http.Request, rest string) {
+	ctx := r.Context()
+	ids := d.Subjects(ctx, r.URL.Query().Get("wallet"))
+	out := []json.RawMessage{}
+	switch rest {
+	case "subjects":
+		mine := map[string]bool{}
+		for _, id := range ids {
+			mine[id] = true
+		}
+		var rows []json.RawMessage
+		if len(ids) > 0 {
+			if err := d.Seam.call(ctx, readTimeout, http.MethodGet, "/api/subjects?limit=500", nil, &rows, http.StatusOK); err != nil {
+				doorSay(w, http.StatusBadGateway, DoorDown)
+				return
+			}
+		}
+		for _, row := range rows {
+			var k struct {
+				ID string `json:"id"`
+			}
+			if json.Unmarshal(row, &k) == nil && mine[k.ID] {
+				out = append(out, row)
+			}
+		}
+	case "bundles":
+		type dated struct {
+			row json.RawMessage
+			at  string
+		}
+		var all []dated
+		for _, id := range ids {
+			var rows []json.RawMessage
+			if err := d.Seam.call(ctx, readTimeout, http.MethodGet, "/api/bundles?subject_id="+url.QueryEscape(id), nil, &rows, http.StatusOK); err != nil {
+				doorSay(w, http.StatusBadGateway, DoorDown)
+				return
+			}
+			for _, row := range rows {
+				var k struct {
+					At string `json:"started_at"`
+				}
+				_ = json.Unmarshal(row, &k)
+				all = append(all, dated{row, k.At})
+			}
+		}
+		sort.SliceStable(all, func(i, j int) bool { return all[i].at > all[j].at })
+		for _, a := range all {
+			out = append(out, a.row)
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	_ = json.NewEncoder(w).Encode(out)
 }
 
 // Prefix is where the door is served.
@@ -129,7 +196,9 @@ func (d *Door) Handler() http.Handler {
 			t := pr.In.Context().Value(ctxKey{}).(target)
 			pr.Out.URL.Scheme, pr.Out.URL.Host, pr.Out.Host = base.Scheme, base.Host, base.Host
 			pr.Out.URL.Path, pr.Out.URL.RawPath = t.path, ""
-			pr.Out.URL.RawQuery = pr.In.URL.RawQuery
+			q := pr.In.URL.Query()
+			q.Del("wallet") // a wallet's address never reaches the engine
+			pr.Out.URL.RawQuery = q.Encode()
 			// nothing of the browser's sign-in reaches the engine
 			h := http.Header{}
 			for _, k := range []string{"Accept", "Content-Type", "Content-Length", "Last-Event-ID", "Cache-Control", "If-None-Match"} {
@@ -174,7 +243,17 @@ func (d *Door) Handler() http.Handler {
 		if rest == "session" && read {
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Cache-Control", "no-store")
-			_ = json.NewEncoder(w).Encode(map[string]bool{"signed_in": who.Admin, "writes_enabled": d.Seam.token() != ""})
+			out := map[string]any{"signed_in": who.Admin, "writes_enabled": d.Seam.token() != ""}
+			if d.Asked != nil && who.Signed != "" {
+				if n, lim, ok := d.Asked(r.Context(), who.Signed); ok {
+					out["asks_today"], out["asks_limit"] = n, lim
+				}
+			}
+			_ = json.NewEncoder(w).Encode(out)
+			return
+		}
+		if read && d.Subjects != nil && (rest == "subjects" || rest == "bundles") && r.URL.Query().Get("wallet") != "" {
+			d.byWallet(w, r, rest)
 			return
 		}
 		switch {

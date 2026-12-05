@@ -50,6 +50,8 @@ const (
 	// UseResearch is a coin new to the research engine, brought by a visitor.
 	UseResearch = "visitor_research"
 	useAsk      = "visitor_ask" // a question about a coin (AI work)
+	// UseAsk is a question about a coin.
+	UseAsk = useAsk
 	// UseNote is starting a coin's note, by the route or for an entered wallet.
 	UseNote = useNote
 )

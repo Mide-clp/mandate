@@ -12,6 +12,7 @@ import (
 
 	"github.com/mide-clp/mandate/internal/api"
 	"github.com/mide-clp/mandate/internal/keys"
+	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/research"
 )
 
@@ -93,5 +94,31 @@ func useResearchDoor(srv *api.Server, pool *pgxpool.Pool) {
 			}
 			return srv.Guard != nil && srv.Guard.OriginAllowed(r)
 		}}
+	// the lists by wallet: the wallet's researched coins as Mandate last
+	// read them, that the engine has
+	ndb := notes.DB{Pool: pool}
+	d.Subjects = func(ctx context.Context, wallet string) []string {
+		_, _, hs, _, err := ndb.Holdings(ctx, notes.WalletHash(wallet))
+		if err != nil {
+			return nil
+		}
+		var ids []string
+		for _, h := range hs {
+			if !h.Judged {
+				continue
+			}
+			if id, _, ok, _ := rs.Added(ctx, h.Mint); ok {
+				ids = append(ids, id)
+			}
+		}
+		return ids
+	}
+	d.Asked = func(ctx context.Context, wallet string) (int, int, bool) {
+		if srv.Visitors == nil { // set after this, by useLimits
+			return 0, 0, false
+		}
+		n, lim, err := srv.Visitors.Used(ctx, "user:"+wallet, api.UseAsk)
+		return n, lim, err == nil
+	}
 	srv.Research = d.Handler()
 }
