@@ -196,7 +196,7 @@
         </div>
         <div>
           <span class="lab">How a call is checked <Help label="How a call is checked" /></span>
-          <p class="how">Each note says where a coin will end the next 7 days against SOL. It is one of three: more than 5 points ahead, more than 5 points behind, or within 5 points. Seven days later Mandate compares the two prices on CoinGecko. SOL's own call is against Bitcoin.</p>
+          <p class="how">Each note says where a coin will end the next 7 days against SOL. It is one of three: more than 5 points ahead, more than 5 points behind, or within 5 points. A gap of exactly 5 points counts as within. Seven days later Mandate compares the two prices on CoinGecko. SOL's own call is against Bitcoin.</p>
           <p class="how"><b>{r.thirty_days.split('. ')[0]}.</b> {r.thirty_days.split('. ').slice(1).join('. ')}</p>
         </div>
       </div></section>

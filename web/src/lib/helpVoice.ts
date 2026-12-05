@@ -296,7 +296,7 @@ export const GLOSSARY_REPLACED: Record<string, { term: string; def: string } | n
 /** Glossary entries the copy file does not have yet (HANDOFF 5 Dec: the personal analyst's words). */
 export const GLOSSARY_ADDED: { term: string; def: string }[] = [
   { term: 'Note', def: 'What Mandate writes about one coin: its call, the case for and against, and the conditions that would prove it wrong.' },
-  { term: 'Call', def: 'Where Mandate says a coin will end the next 7 days against SOL. It is more than 5 points ahead, more than 5 points behind, or within 5 points.' },
+  { term: 'Call', def: 'Where Mandate says a coin will end the next 7 days against SOL. It is more than 5 points ahead, more than 5 points behind, or within 5 points. Exactly 5 points counts as within.' },
   { term: 'Condition', def: 'A warning sign written into a note, with a limit. Mandate checks it once a day. If it goes past its limit, it is broken.' },
   { term: 'Fingerprint', def: 'A short code made from a note and saved on Solana. If one letter of the note changed, the code would not match, so nobody can change it later.' },
   { term: 'Record', def: 'Every note Mandate has written since 5 December 2026, and whether each call was right 7 days later. Nothing on it is older than that.' },
