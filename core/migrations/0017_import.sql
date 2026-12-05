@@ -1,9 +1,6 @@
--- Rows imported read-only from the research system Mandate is built on
--- (crypto-research-harness), by Mandate's import method:
--- one CSV a table, loaded by internal/harness. Every row here was
--- made before 1 December 2026 by that system, never by Mandate, and is
--- always shown with that label. Only the Record feature
--- reads these tables (rule 1).
+-- Read-only imported rows, loaded one CSV a table. Every imported row
+-- carries a label saying it was not made by Mandate, and only the Record
+-- reads these tables. 0018 drops them.
 --
 -- imports records each file loaded: its name, SHA-256, row count and when.
 -- The same file with the same SHA-256 is never loaded twice; a file with a
@@ -20,7 +17,7 @@ create table if not exists mandate.imports (
 
 -- made_by and made_before say who made the row and by when, on every row;
 -- the checks keep anything else out.
-create table if not exists mandate.harness_subject (
+create table if not exists mandate.import_subject (
     id          uuid primary key,
     kind        text not null check (kind in ('coin', 'token', 'protocol')),
     chain       text,
@@ -28,11 +25,11 @@ create table if not exists mandate.harness_subject (
     name        text,
     symbol      text,
     import_id   bigint not null references mandate.imports (id),
-    made_by     text not null default 'harness' check (made_by = 'harness'),
+    made_by     text not null default 'import' check (made_by = 'import'),
     made_before date not null default '2026-12-01' check (made_before = '2026-12-01')
 );
 
-create table if not exists mandate.harness_report (
+create table if not exists mandate.import_report (
     id             uuid primary key,
     subject_id     uuid not null,
     created_at     timestamptz not null check (created_at < '2026-12-01T00:00:00Z'),
@@ -47,15 +44,14 @@ create table if not exists mandate.harness_report (
     score_total    numeric,
     score_version  text,
     import_id      bigint not null references mandate.imports (id),
-    made_by        text not null default 'harness' check (made_by = 'harness'),
+    made_by        text not null default 'import' check (made_by = 'import'),
     made_before    date not null default '2026-12-01' check (made_before = '2026-12-01')
 );
-create index if not exists harness_report_subject on mandate.harness_report (subject_id, created_at desc);
+create index if not exists import_report_subject on mandate.import_report (subject_id, created_at desc);
 
--- The harness's grade of a report after 7 or 30 days (retro_outcomes).
--- direction_correct is the harness's verdict: the excess return over the
--- benchmark against the report's band (internal/harness, Figures).
-create table if not exists mandate.harness_outcome (
+-- An imported report's grade after 7 or 30 days. direction_correct is the
+-- verdict: the excess return over the benchmark against the report's band.
+create table if not exists mandate.import_outcome (
     id                   bigint primary key,
     report_id            uuid not null,
     horizon_days         int not null,
@@ -84,13 +80,13 @@ create table if not exists mandate.harness_outcome (
     neutral_band_pct     double precision,
     volatility_pct       double precision,
     import_id            bigint not null references mandate.imports (id),
-    made_by              text not null default 'harness' check (made_by = 'harness'),
+    made_by              text not null default 'import' check (made_by = 'import'),
     made_before          date not null default '2026-12-01' check (made_before = '2026-12-01'),
     unique (report_id, horizon_days)
 );
 
 -- Evidence: the claim, its source and when it was read, nothing more.
-create table if not exists mandate.harness_evidence (
+create table if not exists mandate.import_evidence (
     id           bigint primary key,
     subject_id   uuid not null,
     claim        text not null,
@@ -98,13 +94,13 @@ create table if not exists mandate.harness_evidence (
     retrieved_at text,
     reliability  text,
     import_id    bigint not null references mandate.imports (id),
-    made_by      text not null default 'harness' check (made_by = 'harness'),
+    made_by      text not null default 'import' check (made_by = 'import'),
     made_before  date not null default '2026-12-01' check (made_before = '2026-12-01')
 );
-create index if not exists harness_evidence_subject on mandate.harness_evidence (subject_id);
+create index if not exists import_evidence_subject on mandate.import_evidence (subject_id);
 
 -- Theses with no portfolio only (the import query filters the rest out).
-create table if not exists mandate.harness_thesis (
+create table if not exists mandate.import_thesis (
     id          uuid primary key,
     subject_id  uuid not null,
     report_id   uuid,
@@ -115,13 +111,13 @@ create table if not exists mandate.harness_thesis (
     body        text not null,
     created_at  timestamptz not null check (created_at < '2026-12-01T00:00:00Z'),
     import_id   bigint not null references mandate.imports (id),
-    made_by     text not null default 'harness' check (made_by = 'harness'),
+    made_by     text not null default 'import' check (made_by = 'import'),
     made_before date not null default '2026-12-01' check (made_before = '2026-12-01')
 );
 
 -- A thesis's conditions (thesis_predicate) and what happened to them
 -- (thesis_event).
-create table if not exists mandate.harness_condition (
+create table if not exists mandate.import_condition (
     id              bigint primary key,
     thesis_id       uuid not null,
     predicate_id    text not null,
@@ -136,12 +132,12 @@ create table if not exists mandate.harness_condition (
     last_value      text,
     legacy_id       int,
     import_id       bigint not null references mandate.imports (id),
-    made_by         text not null default 'harness' check (made_by = 'harness'),
+    made_by         text not null default 'import' check (made_by = 'import'),
     made_before     date not null default '2026-12-01' check (made_before = '2026-12-01')
 );
-create index if not exists harness_condition_thesis on mandate.harness_condition (thesis_id);
+create index if not exists import_condition_thesis on mandate.import_condition (thesis_id);
 
-create table if not exists mandate.harness_condition_event (
+create table if not exists mandate.import_condition_event (
     id           bigint primary key,
     thesis_id    uuid not null,
     predicate_id text,
@@ -150,7 +146,7 @@ create table if not exists mandate.harness_condition_event (
     created_at   timestamptz not null,
     legacy_id    int,
     import_id    bigint not null references mandate.imports (id),
-    made_by      text not null default 'harness' check (made_by = 'harness'),
+    made_by      text not null default 'import' check (made_by = 'import'),
     made_before  date not null default '2026-12-01' check (made_before = '2026-12-01')
 );
-create index if not exists harness_condition_event_thesis on mandate.harness_condition_event (thesis_id, created_at);
+create index if not exists import_condition_event_thesis on mandate.import_condition_event (thesis_id, created_at);

@@ -1,6 +1,6 @@
 -- The platform's base folder (platform/migrations, applied first) creates
 -- public.settings, loop_runs, api_calls and console_sessions. Mandate adds its
--- own switch rows: the three pauses (pick H32) and the approval amount (F25).
+-- own switch rows: the three pauses and the approval amount.
 insert into public.settings (key, value) values
     ('pause_watch', 'false'),
     ('pause_investigate', 'false'),
