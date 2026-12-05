@@ -48,7 +48,7 @@ type Part struct {
 var parts = []Part{
 	{Part: Everything, Label: "Everything", Help: "Off: nothing new starts anywhere. Checks, notes, research, questions and fixes all wait."},
 	{Part: Notes, Label: "Notes", Help: "Writing a coin's note. Off: no new note starts; the daily checks of conditions go on."},
-	{Part: Dives, Label: "Deep dives", Help: "The full research on a coin. Off: no new deep dive starts."},
+	{Part: Dives, Label: "Deep dives", Help: "Four researchers and the case against, on one coin. Off: no new deep dive starts."},
 	{Part: Questions, Label: "Questions", Help: "Answering a signed-in wallet's question about a coin. Off: questions wait."},
 	{Part: WalletReview, Label: "Wallet review", Help: "The daily review of a wallet's researched coins. Off: no new review starts."},
 	{Part: Fixes, Label: "Fixes", Help: "Proposing a fix in Squads for a broken rule. Off: no new fix is proposed."},
