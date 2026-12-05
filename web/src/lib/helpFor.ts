@@ -42,6 +42,7 @@ export function helpPage(routeId: string | null): string {
   if (r.endsWith('/cases/[id]')) return 'case';
   if (r.startsWith('/checkup') || r.startsWith('/r/')) return 'checkup';
   if (r.startsWith('/coin/')) return 'coin';
+  if (r === '/record') return 'calls'; // the public Record of notes; /t/[team]/record keeps 'record' (the fixes)
   if (r.startsWith('/wallet/')) return 'holdings';
   return r.split('/').pop() ?? 'index';
 }

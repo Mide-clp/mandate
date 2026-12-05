@@ -36,6 +36,16 @@ export const HELP_REPLACED: Record<string, string> = {
   'holdings:Conditions': 'Each mark is one warning sign in the note. A tick is within its limit, ! is close, a cross is broken, a clock is not checked today.',
   'holdings:Listed, not judged': 'Mandate compares the other coins with SOL, and stablecoins stay at a dollar, so it makes no call on them.',
   'holdings:Where the notes are up to': 'You can leave this page. The notes will be here when you come back.',
+  // the public Record (HANDOFF 5 Dec, S17 and "Record (item 5)"), from the designer's help.js; page key 'calls' so the
+  // team's track record ('record') keeps its own
+  'calls:Notes written': 'Every note Mandate has written since its first. None is left out, right or wrong.',
+  'calls:Right after 7 days': 'How many calls came out the way the note said, a week later. A rate only shows from 30 calls, because fewer tells you little.',
+  'calls:How a call is checked': 'Mandate compares each coin with SOL, so a market that lifts everything does not make a call right.',
+  'calls:Since then, against SOL': 'How the coin has done against SOL since the note was written. It is not the result: that comes at 7 days.',
+  'calls:Conditions': 'The warning signs written into the note, and where they stand at the last daily check.',
+  'calls:After 7 days': 'Whether the call was right a week after it was written. Until then, the day it will be checked.',
+  'calls:Fingerprint': 'A short code made from the note and saved on Solana, so nobody can change the note later.',
+  'calls:Recording since *': 'The day Mandate wrote its first note. Nothing on the Record is older.',
   // plain words 2, check-up
   'checkup:Good': 'Nothing to change here.',
   // review 2: the check-up has parts, not rules
