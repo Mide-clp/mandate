@@ -45,7 +45,7 @@ func (d DB) DueToday(ctx context.Context, day time.Time) ([]DueCondition, error)
 	rows, err := d.Pool.Query(ctx, `select c.id, c.note_id, n.mint, n.symbol, n.name, n.coin_id, c.measure, c.op,
 			c.limit_value::float8, coalesce(c.limit_text, ''), c.unit
 		from mandate.analyst_condition c join mandate.analyst_note n on n.id = c.note_id
-		where n.status = 'ready'
+		where n.status = 'ready' and not n.snapshot
 			and coalesce((select max(r.read_at) from mandate.analyst_reading r where r.condition_id = c.id), '-infinity') < $1
 		order by n.mint, c.note_id, c.n`, day)
 	if err != nil {

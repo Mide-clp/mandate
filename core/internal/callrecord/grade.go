@@ -416,7 +416,7 @@ func (g *Grader) due(ctx context.Context, now time.Time, max int) ([]due, error)
 		from mandate.analyst_note n
 		left join mandate.analyst_grade gr on gr.note_id = n.id
 		left join mandate.analyst_grade_try t on t.note_id = n.id
-		where n.status = 'ready' and n.written_at is not null and n.call is not null and gr.note_id is null
+		where n.status = 'ready' and not n.snapshot and n.written_at is not null and n.call is not null and gr.note_id is null
 			and n.written_at + interval '7 days' <= $1 and (t.note_id is null or t.last_at <= $2)
 		order by n.written_at, n.id limit $3`, now, now.Add(-RetryEvery), max)
 	if err != nil {
