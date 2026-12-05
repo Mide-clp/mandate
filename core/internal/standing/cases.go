@@ -254,7 +254,7 @@ func (s *Service) ReplyCase(ctx context.Context, teamID, caseID int64, r CaseRep
 		}
 		d.Error, d.Unscored = e, true
 		if reason == "" {
-			reason = "The agent did not answer: " + e
+			reason = "The agent could not finish: " + e
 		}
 	} else {
 		var score calibration.Outcome

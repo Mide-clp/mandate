@@ -466,7 +466,7 @@ func (s *Service) QueueManual(ctx context.Context, team store.Team) (int64, erro
 		return 0, err
 	}
 	if step == budgetsteps.Off {
-		return 0, fmt.Errorf("%w: the day's AI budget is spent", ErrHalted)
+		return 0, fmt.Errorf("%w: closer looks are paused until 00:00 UTC", ErrHalted)
 	}
 	busy, err := s.Store.ReviewInFlight(ctx, team.ID)
 	if err != nil {

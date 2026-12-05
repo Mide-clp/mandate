@@ -154,17 +154,17 @@ func until(t time.Time) string { return reading.When(t) }
 func (l Ledger) Holds() map[string]Hold {
 	out := map[string]Hold{}
 	if l.AtCap {
-		reason := fmt.Sprintf("The daily AI budget of %s is spent", reading.Cost(l.DailyUSD))
+		reason := "Closer looks are paused for today"
 		for _, r := range Roles {
-			out[r] = Hold{Role: r, Reason: reason, Sentence: reason + ", so new work waits until " + until(l.ResetsAt) + " UTC."}
+			out[r] = Hold{Role: r, Reason: reason, Sentence: "Closer looks are paused until " + until(l.ResetsAt) + " UTC. Hourly checks still run."}
 		}
 		return out
 	}
 	for _, r := range Roles {
 		a := l.Roles[r]
 		if a.Has && a.AtBudget {
-			reason := fmt.Sprintf("%s reached its %s share of the daily AI budget", RoleLabel(r), reading.Cost(a.BudgetUSD))
-			out[r] = Hold{Role: r, Reason: reason, Sentence: reason + ", so it waits until " + until(l.ResetsAt) + " UTC."}
+			reason := RoleLabel(r) + " is paused for today"
+			out[r] = Hold{Role: r, Reason: reason, Sentence: RoleLabel(r) + " is paused until " + until(l.ResetsAt) + " UTC. Hourly checks still run."}
 		}
 	}
 	return out
@@ -177,8 +177,7 @@ func (l Ledger) CanStart(estimateUSD float64) (bool, string) {
 		return true, ""
 	}
 	if l.AtCap || estimateUSD > l.LeftUSD+1e-9 {
-		return false, fmt.Sprintf("Looking into it is estimated at %s and the daily AI budget has %s left, so it waits until %s UTC.",
-			reading.Cost(estimateUSD), reading.Cost(l.LeftUSD), until(l.ResetsAt))
+		return false, fmt.Sprintf("Looking into it waits until %s UTC. Hourly checks still run.", until(l.ResetsAt))
 	}
 	return true, ""
 }

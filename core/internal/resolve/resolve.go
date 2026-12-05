@@ -250,7 +250,7 @@ func readIsMint(ctx context.Context, c vault.Caller, a wallet.PublicKey) (bool, 
 		} `json:"value"`
 	}
 	if err := c.Call(ctx, "getAccountInfo", []any{a.String(), map[string]any{"encoding": "base64", "commitment": wallet.Confirmed}}, &res); err != nil {
-		return false, errors.New("Solana did not answer")
+		return false, errors.New("could not read the address on Solana")
 	}
 	if res.Value == nil || len(res.Value.Data) == 0 {
 		return false, nil
@@ -339,7 +339,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := h.Resolver.Resolve(r.Context(), q)
 	if err != nil {
-		writeJSON(w, http.StatusBadGateway, problem{"source", "Solana or CoinGecko did not answer. Nothing was counted. Try again."})
+		writeJSON(w, http.StatusBadGateway, problem{"source", "Mandate could not look this up just now. Try again in a minute."})
 		return
 	}
 	if res.Kind != KindUnknown && h.Counter != nil {

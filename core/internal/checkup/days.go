@@ -112,9 +112,9 @@ func (b *builder) oneDay(ctx context.Context, nd namedDay, d *MarketDay) {
 		if err != nil {
 			log.Printf("check-up of %s: %s on %s could not be read: %s", Short(g.found.Address), t.h.Symbol, nd.date, clients.RedactText(err.Error()))
 			if errors.Is(err, cg.ErrAllowanceUsed) {
-				b.cannot(d, "Mandate has used its CoinGecko calls for today. Try again after 00:00 UTC.")
+				b.cannot(d, "Mandate has no prices for this day yet. Try again after 00:00 UTC.")
 			} else {
-				b.cannot(d, "CoinGecko did not answer for this day.")
+				b.cannot(d, "Mandate has no prices for this day yet.")
 			}
 			return
 		}

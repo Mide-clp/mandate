@@ -71,16 +71,16 @@ const (
 	SentenceNoPrices = "Mandate could not get prices just now."
 	// SentenceNoCoinGecko is the money's line when this copy has no
 	// connection to CoinGecko at all (not one that failed).
-	SentenceNoCoinGecko = "This copy of Mandate has no connection to CoinGecko, so it cannot get prices."
+	SentenceNoCoinGecko = "Mandate has no prices right now."
 	SentenceNotFound    = "There is nothing to check at this address. It is not a Squads, and it holds no tokens Mandate has a price for. If you copied it from the Squads app, copy the address under Settings, then paste it again."
 )
 
-const notCounted = "Nothing was saved, and this try does not use up one of your check-ups for today. Try again in a minute."
+const notCounted = "Nothing was saved. Try again in a minute."
 
 // SentenceFailed is why a check-up could not finish when Solana was asked
-// and did not answer.
+// and gave no answer: the person tries again in a minute.
 func SentenceFailed(at time.Time) string {
-	return fmt.Sprintf("Solana did not answer at %s UTC. %s", at.UTC().Format("15:04"), notCounted)
+	return fmt.Sprintf("The check-up could not finish at %s UTC. %s", at.UTC().Format("15:04"), notCounted)
 }
 
 // SentenceTooLong is why a check-up stopped when it ran out of time.
@@ -251,9 +251,9 @@ func (g *gathered) noPricesWhy() (line, why string) {
 	case g.noCG:
 		return SentenceNoCoinGecko, ""
 	case g.usedUp:
-		return SentenceNoPrices, "Daily limit reached, resets at 00:00 UTC."
+		return SentenceNoPrices, "Not updated today. Prices come back after 00:00 UTC."
 	}
-	return SentenceNoPrices, fmt.Sprintf("CoinGecko did not answer at %s UTC.", g.priceAt.UTC().Format("15:04"))
+	return SentenceNoPrices, fmt.Sprintf("Not updated at %s UTC.", g.priceAt.UTC().Format("15:04"))
 }
 
 // Run does one check-up and stores its report (or returns why it could
@@ -1087,7 +1087,7 @@ func (b *builder) runway() error {
 	case "given":
 		how = "the spending you gave"
 	case "team":
-		how = "the spending the example team set"
+		how = "the spending the team set"
 	case "estimated":
 		how = "the average that left " + where + " over the last 90 days, apart from swaps"
 		period := "over the last 90 days"

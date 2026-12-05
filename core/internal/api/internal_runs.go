@@ -577,7 +577,7 @@ func (rr *runs) tool(w http.ResponseWriter, r *http.Request) {
 			problem(w, http.StatusUnprocessableEntity, "refused", err.Error())
 			return
 		}
-		problem(w, http.StatusBadGateway, "source", "The data source did not answer: "+runsRedact(err))
+		problem(w, http.StatusBadGateway, "source", "The data could not be read: "+runsRedact(err))
 		return
 	}
 	writeJSON(w, http.StatusOK, out)

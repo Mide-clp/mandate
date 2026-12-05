@@ -79,8 +79,8 @@
   const dueOn = (h: number) => rec.data?.grades.find((g) => g.status === 'due' && g.horizon_days === h)?.due_on;
   const sub = $derived(rec.data && !rec.data.counts.graded ? (rec.data.counts.due ? `Mandate looks again on ${day(dueOn(7) ?? dueOn(30))}, 7 days after the fix${dueOn(30) ? `, and on ${day(dueOn(30))}, 30 days after` : ''}. Each time it compares the fix with doing nothing.` : 'When the agent proposes its first fix, this page shows how it turned out 7 and 30 days later.') : '');
   const tools = $derived<Tool[]>([
-    { id: 'd7', show: tab === 'advice', seg: 'Judged after', label: 'After 7 days', key: '7', pressed: range === 7, onclick: () => (range = 7) },
-    { id: 'd30', show: tab === 'advice', seg: 'Judged after', label: 'After 30 days', key: '3', pressed: range === 30, onclick: () => (range = 30) }
+    { id: 'd7', show: tab === 'advice', seg: 'Checked after', label: 'After 7 days', key: '7', pressed: range === 7, onclick: () => (range = 7) },
+    { id: 'd30', show: tab === 'advice', seg: 'Checked after', label: 'After 30 days', key: '3', pressed: range === 30, onclick: () => (range = 30) }
   ]);
   const KIND: Record<string, string> = { investigated: 'Looked into it', proposed: 'Proposed', declined: 'No fix proposed', escalated: 'Left to your signers', held: 'Stopped', not_filed: 'Not proposed', skipped: 'Skipped', approved_spend: 'Cost approved', waited_for_you: 'Waited for you' };
 </script>
@@ -132,7 +132,6 @@
           <tr><td>Fixes looked at again after 30 days</td><td class="num">{lookedAt(30) ? `${lookedAt(30)} of ${fixes.length}` : 'None yet'}</td></tr>
           <tr><td>Looks still to come</td><td class="num">{stillToCome}</td></tr>
           {#if hasPractice}<tr><td>Practice runs</td><td class="num">{cases.data?.cases.length}</td></tr>{/if}
-          <tr><td>AI fees for looking into problems</td><td class="num">{usd2((runs.data ?? []).reduce((a, r) => a + ((r as RunRow & { cost_usd?: number }).cost_usd ?? 0), 0))}</td></tr>
         </tbody></table></section>
       <section class="sheet" aria-label="How Mandate decides if a fix was good"><details class="how-d"><summary class="bar" style="cursor:pointer"><span>How Mandate decides if a fix was good<Help label="How Mandate decides if a fix was good" /></span></summary><div class="how">
         <p>When the agent proposes a fix, or decides to do nothing, Mandate saves the rule's number and that day's prices. Every day after, it works out where the rule would be if nobody had acted.</p>

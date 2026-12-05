@@ -81,6 +81,17 @@ func missing(id, reason string) Reading {
 	return Reading{Measure: id, Unit: unitOf(id), Reason: reason}
 }
 
+// notFound is a measure missing today, said as what is missing ("The share
+// held by the token's creator could not be found today"), never as who
+// failed to give it.
+func notFound(id string) Reading {
+	what := "this number"
+	if m, ok := Find(id); ok && m.Label != "" {
+		what = "the " + m.Label
+	}
+	return missing(id, strings.ToUpper(what[:1])+what[1:]+" could not be found today")
+}
+
 // authorityWord turns CoinGecko's authority field into none, live or unknown.
 func authorityWord(raw json.RawMessage) string {
 	var s string
@@ -134,25 +145,24 @@ func ParseInfo(a cg.Answer) ([]Reading, string, error) {
 		coin = *at.CoinID
 	}
 	var out []Reading
-	notGiven := "CoinGecko gave no figure for this token"
 	if h := at.Holders; h != nil {
 		if v, ok := num(h.Count); ok {
 			out = append(out, val(Holders, v, a, "data.attributes.holders.count"))
 		} else {
-			out = append(out, missing(Holders, notGiven))
+			out = append(out, notFound(Holders))
 		}
 		if v, ok := num(h.Distribution["top_10"]); ok {
 			out = append(out, val(Top10Share, v/100, a, "data.attributes.holders.distribution_percentage.top_10"))
 		} else {
-			out = append(out, missing(Top10Share, notGiven))
+			out = append(out, notFound(Top10Share))
 		}
 	} else {
-		out = append(out, missing(Holders, notGiven), missing(Top10Share, notGiven))
+		out = append(out, notFound(Holders), notFound(Top10Share))
 	}
 	if v, ok := num(at.DevShare); ok {
 		out = append(out, val(CreatorShare, v/100, a, "data.attributes.developer_holding_percentage"))
 	} else {
-		out = append(out, missing(CreatorShare, notGiven))
+		out = append(out, notFound(CreatorShare))
 	}
 	for _, w := range []struct {
 		id   string
@@ -225,7 +235,7 @@ func tokenFrom(a cg.Answer, it tokenItem, base string, included []poolItem) Toke
 	if v, ok := num(at.Reserve); ok {
 		t.PoolMoney = val(PoolMoney, v, a, base+".attributes.total_reserve_in_usd")
 	} else {
-		t.PoolMoney = missing(PoolMoney, "CoinGecko gave no pool money for this token")
+		t.PoolMoney = notFound(PoolMoney)
 	}
 	fdv, ok1 := num(at.FDV)
 	mc, ok2 := num(at.MarketCap)
@@ -479,7 +489,7 @@ func VolumeAgainstAverage(vol24 Reading, candles []Candle, ca cg.Answer, today t
 		}
 	}
 	if vol24.Value == nil {
-		return missing(VolumeVs30d, "CoinGecko gave no 24-hour trading for the largest pool")
+		return notFound(VolumeVs30d)
 	}
 	if n < 20 || sum <= 0 {
 		return missing(VolumeVs30d, fmt.Sprintf("The largest pool has only %d days of trading in the last 30", n))
@@ -581,7 +591,7 @@ func (r *Reader) CoinFDVRatio(ctx context.Context, coinID string) (Reading, erro
 	fdv, ok1 := num(body.MarketData.FDV["usd"])
 	mc, ok2 := num(body.MarketData.MarketCap["usd"])
 	if !ok1 || !ok2 || mc <= 0 {
-		return missing(FDVToMarketCap, "CoinGecko gave no market value for this coin"), nil
+		return notFound(FDVToMarketCap), nil
 	}
 	rd := val(FDVToMarketCap, fdv/mc, a, "market_data.fully_diluted_valuation.usd")
 	rd.Sources = append(rd.Sources, Source{Hash: a.Hash, Endpoint: a.Endpoint, Path: "market_data.market_cap.usd"})
@@ -602,13 +612,13 @@ func (r *Reader) All(ctx context.Context, network, address string, sol, btc *Ser
 	got := map[string]Reading{}
 	put := func(rd Reading) { got[rd.Measure] = rd }
 	fail := func(ids []string, err error) {
-		why := "CoinGecko did not answer"
-		if errors.Is(err, cg.ErrNoData) {
-			why = "CoinGecko has no data for this token"
-		}
 		for _, id := range ids {
 			if _, ok := got[id]; !ok {
-				put(missing(id, why))
+				if errors.Is(err, cg.ErrNoData) {
+					put(missing(id, "There is no data on this token yet"))
+				} else {
+					put(notFound(id))
+				}
 			}
 		}
 	}
@@ -651,7 +661,7 @@ func (r *Reader) All(ctx context.Context, network, address string, sol, btc *Ser
 			if tok.TopPoolVolume24h != nil {
 				put(VolumeAgainstAverage(*tok.TopPoolVolume24h, candles, ca, today))
 			} else {
-				put(missing(VolumeVs30d, "CoinGecko gave no 24-hour trading for the largest pool"))
+				put(notFound(VolumeVs30d))
 			}
 			if sol == nil {
 				if s, err := r.MarketChart(ctx, SOLCoin, 31); err == nil {
@@ -681,7 +691,7 @@ func (r *Reader) All(ctx context.Context, network, address string, sol, btc *Ser
 			}
 		}
 		if btc == nil {
-			put(missing(ChangeVsBTC30, "CoinGecko did not answer for BTC"))
+			put(missing(ChangeVsBTC30, "The price of BTC could not be found today"))
 		} else {
 			put(Against(ChangeVsBTC30, cs, *btc, 30, today, "BTC"))
 		}

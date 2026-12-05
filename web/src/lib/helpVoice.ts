@@ -206,7 +206,7 @@ export const HELP_REPLACED: Record<string, string> = {
   'Your limit*': 'The number your team set. If the rule stays past it for 3 checks in a row, it is broken.',
   'Limit *': 'The number your team set. If the rule stays past it for 3 checks in a row, it is broken.',
   'mandate:Limit (no less than)': 'The lowest this number may go.',
-  'record:How a result is judged': 'A week and a month after a fix, Mandate compares where the rule was with where it would be if nobody had acted. It uses the same prices.',
+  'record:How a result is checked': 'A week and a month after a fix, Mandate compares where the rule was with where it would be if nobody had acted. It uses the same prices.',
   // "today" is off the term list : the spend and the timeline say since 00:00 UTC
   'mandate:What Mandate did': 'What Mandate and the agent have done since 00:00 UTC. The newest is first.',
   'controls:Spent since 00:00 UTC': 'The agent pays AI fees when it looks into a problem. This is not money from your treasury.',
@@ -219,7 +219,6 @@ export const HELP_REPLACED: Record<string, string> = {
   'controls:Slows down at *': 'From this amount the agent looks into things less often, so it does not run out before 00:00 UTC.',
   'controls:Stops': 'At your daily limit the agent turns off until 00:00 UTC. Mandate still checks your rules every hour.',
   'controls:Stops at *': 'At your daily limit the agent turns off until 00:00 UTC. Mandate still checks your rules every hour.',
-  'controls:* used, resets *': 'How much price data Mandate has looked up for you since 00:00 UTC. Every team on Mandate shares one daily allowance.',
   // operator rule: not "may propose a fix and nothing else"
   'controls:Key address': "The public address of the agent's key. Mandate only ever proposes; a person approves in Squads.",
   "controls:The agent's key": "The public address of the agent's key. Mandate only ever proposes; a person approves in Squads.",
@@ -300,7 +299,6 @@ export const GLOSSARY_ADDED: { term: string; def: string }[] = [
   { term: 'Condition', def: 'A warning sign written into a note, with a limit. Mandate checks it once a day. If it goes past its limit, it is broken.' },
   { term: 'Fingerprint', def: 'A short code made from a note and saved on Solana. If one letter of the note changed, the code would not match, so nobody can change it later.' },
   { term: 'Record', def: 'Every note Mandate has written since 5 December 2026, and whether each call was right 7 days later. Nothing on it is older than that.' },
-  { term: 'Watch set', def: 'The 60 largest coins that started on Solana, on CoinGecko on 5 December 2026. Stablecoins, wrapped, bridged and staked coins, and tokenized stocks and metals are left out. Each coin kept has at least $50,000 in Solana pools. Mandate writes a note on each, so its record does not depend on coins it picked. The rule is on the Record.' },
   { term: 'Holding', def: 'A coin a wallet owns. SOL and stablecoins are listed on Holdings but get no note.' },
   { term: 'Broken', def: 'Past its limit. A condition is broken when one daily check finds it past its limit. A rule on a Squads is broken when its hourly checks find it past its limit enough times in a row: 3 for most rules.' },
   { term: 'Since then, against SOL', def: 'How far a coin has moved since its note was written, less how far SOL moved, in points. Plus 3 means it did 3 points better than SOL.' },

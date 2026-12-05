@@ -67,7 +67,7 @@ func TestControlLog(t *testing.T) {
 		t.Fatalf("member pause: %d", code)
 	}
 	code, log := f.doList("/api/controls/log")
-	if code != 200 || len(log) == 0 || log[0]["who"] != "The operator" || log[0]["part"] != "propose" {
+	if code != 200 || len(log) == 0 || log[0]["who"] != "Mandate" || log[0]["part"] != "propose" {
 		t.Fatalf("operator log: %d %v", code, log)
 	}
 	req := httptest.NewRequest("GET", "/api/t/"+itoa(int(f.teamA.ID))+"/controls/log", nil)

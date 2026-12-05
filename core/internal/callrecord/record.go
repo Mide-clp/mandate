@@ -333,7 +333,7 @@ func sentences(o Out, now time.Time) (string, string) {
 		return s, sub
 	case o.Rate.Value == nil:
 		s := fmt.Sprintf("%d of Mandate's calls %s a week old, and %d of them %s right.", c.Graded, plural(c.Graded, "is", "are"), c.Right, plural(c.Right, "was", "were"))
-		sub := fmt.Sprintf("That is too few to judge Mandate by. This line gains a rate once %d calls are a week old.", o.Rate.Min)
+		sub := fmt.Sprintf("That is too few for a rate. A rate appears at %d calls.", o.Rate.Min)
 		if nextWords != "" {
 			sub += fmt.Sprintf(" The next calls are checked on %s.", nextWords)
 		}

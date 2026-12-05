@@ -1,4 +1,4 @@
-<!-- S11 Controls. Spend today in the budget tube, then the three switches as a plain list (SwitchList), each with
+<!-- S11 Controls. The three switches as a plain list (SwitchList), each with
      what it does and its state. Spending and limits, the agent's key and the members are a tab away. "Who changed
      what" opens in the panel from the tools row: plain rows, no signature glyphs. Writes go through
      PUT /api/controls/{part} and PUT /api/controls/limits; Stop everything through /api/kill. -->
@@ -49,7 +49,7 @@
     investigate: 'Paused. Mandate still tells you when a rule breaks, but the agent does not look into it.',
     propose: 'Paused. The agent still writes its note, but puts no fix in Squads.'
   };
-  const PART_OF: Record<string, string> = { watch: 'watch', investigate: 'investigate', propose: 'propose', everything: 'all', approval: 'budget', limits: 'budget' };
+  const PART_OF: Record<string, string> = { watch: 'watch', investigate: 'investigate', propose: 'propose', everything: 'all', approval: 'limits', limits: 'limits' };
 
   let tab = $state('switches');
   let showLog = $state(false);
@@ -64,17 +64,17 @@
   const stopped = $derived(!!c?.killed && !c.killed_by_service);
   const opPaused = $derived(!!c?.killed && c.killed_by_service);
   const locked = $derived(!team.canWrite || !!c?.killed);
-  const lockWhy = $derived(stopped ? 'Everything is stopped. Resume first, then you can switch each part.' : opPaused ? 'The people who run Mandate paused this. Your team cannot switch it back on.' : 'To change this, sign in with a wallet that can sign for this team.');
+  const lockWhy = $derived(stopped ? 'Everything is stopped. Resume first, then you can switch each part.' : opPaused ? 'Mandate is paused for every team. Your team cannot switch it back on.' : 'To change this, sign in with a wallet that can sign for this team.');
   const spent = $derived(c?.costs.today_usd ?? 0);
   const cap = $derived(c?.costs.daily_budget_usd ?? c?.limits.daily_ai_usd ?? 0);
   const pct = $derived(cap ? (spent / cap) * 100 : 0);
   const step = $derived(pct >= 100 ? 'Off' : pct >= 97 ? 'Reporting only' : pct >= 90 ? 'Slower' : 'Normal');
-  const who = (by: string | null) => (!by ? '' : by === 'operator' ? 'the operator' : by === team.me?.subject ? 'you' : (team.treasury?.members.find((m) => m.address === by)?.label ?? short(by)));
+  const who = (by: string | null) => (!by ? '' : by === 'operator' ? 'Mandate' : by === team.me?.subject ? 'you' : (team.treasury?.members.find((m) => m.address === by)?.label ?? short(by)));
   function eff(p: Part) {
     if (stopped) return { open: false, pill: { text: 'Stopped', kind: '' as const }, who: c?.killed_at ? `Stopped by ${who(c.killed_by) || 'a member'}, ${hhmm(c.killed_at)}` : 'Stopped' };
-    if (opPaused || p.by_service) return { open: false, pill: { text: 'Paused', kind: 'warn' as const }, who: 'Paused by the people who run Mandate' };
+    if (opPaused || p.by_service) return { open: false, pill: { text: 'Paused', kind: 'warn' as const }, who: 'Mandate is paused for every team' };
     if (p.paused) return { open: false, pill: { text: 'Paused', kind: 'warn' as const }, who: p.by ? `Paused by ${who(p.by)}${p.at ? ', ' + when(p.at) : ''}` : 'Paused' };
-    if ((step === 'Reporting only' || step === 'Off') && p.part !== 'watch') return { open: false, pill: { text: 'Off until 00:00 UTC', kind: 'warn' as const }, who: "Today's AI fee limit is used up. This switch is still on and works again at 00:00 UTC." };
+    if ((step === 'Reporting only' || step === 'Off') && p.part !== 'watch') return { open: false, pill: { text: 'Off until 00:00 UTC', kind: 'warn' as const }, who: 'Closer looks are paused until 00:00 UTC. Hourly checks still run.' };
     return { open: true, pill: { text: 'Running', kind: 'ok' as const }, who: p.by && p.at ? `Turned on by ${who(p.by)}, ${when(p.at)}` : '' };
   }
   async function toggle(p: Part) {
@@ -120,9 +120,8 @@
     if (ctl.loading) return ' ';
     if (ctl.error || !c) return ctl.error || 'Mandate could not load the controls just now. Try again in a minute.';
     if (stopped) return 'Everything is stopped. Mandate checks nothing and the agent proposes nothing until a member resumes it.';
-    if (opPaused) return 'The agent is paused by the people who run Mandate.';
-    if (step === 'Off') return "The agent is off until 00:00 UTC. It has used all of today's AI fee limit.";
-    if (step === 'Reporting only') return "The agent is close to today's AI fee limit. It tells you about problems but proposes no fix until 00:00 UTC.";
+    if (opPaused) return 'Mandate is paused for every team.';
+    if (step === 'Off' || step === 'Reporting only') return 'Closer looks are paused until 00:00 UTC. Hourly checks still run.';
     const shut = c.parts.filter((p) => p.paused);
     if (!shut.length) return 'The agent is on. It can propose a fix. It can never sign or move money.';
     if (shut.length === 3) return 'The agent is paused. All three parts are off.';
@@ -137,8 +136,6 @@
       return true;
     }
   }
-  const W = $derived(Math.max(240, width));
-  const x = (p: number) => (Math.min(p, 100) / 100) * W;
   const agent = $derived(team.treasury?.members.find((m) => m.is_agent) ?? null);
   const agentOnly = $derived(!!team.treasury && !team.treasury.agent_permissions.some((p) => p === 'vote' || p === 'execute'));
 </script>
@@ -154,20 +151,11 @@
   {#snippet verdict()}{#if stopped}<span class="br">{head}</span>{:else}{head}{/if}{/snippet}
   {#snippet acts()}{#if team.canWrite}{#if stopped}<StatusPill text="Stopped" date={hhmm(c?.killed_at)} />{:else}<button class="btn danger" onclick={() => (stop = true)}><Icon name="stop" />Stop everything</button>{/if}{/if}{/snippet}
 
-  <Stage tabs={[{ id: 'switches', label: 'On and off' }, { id: 'budget', label: 'Spending and limits' }, { id: 'key', label: "The agent's key" }, { id: 'members', label: 'Members' }]} bind:tab {tools} {onkey} label="Controls" foot="{team.treasury?.read_at ? `Checked on Solana at ${hhmm(team.treasury.read_at)} · ` : ''}Times are UTC">
+  <Stage tabs={[{ id: 'switches', label: 'On and off' }, { id: 'limits', label: 'Limits' }, { id: 'key', label: "The agent's key" }, { id: 'members', label: 'Members' }]} bind:tab {tools} {onkey} label="Controls" foot="{team.treasury?.read_at ? `Checked on Solana at ${hhmm(team.treasury.read_at)} · ` : ''}Times are UTC">
     <div bind:clientWidth={width}>
       {#if ctl.loading}<Loading rows={3} label="Loading the controls" />
       {:else if !c}<p class="say">{ctl.error}</p>
       {:else if tab === 'switches'}
-        <div class="spend">
-          <div class="spend-h"><span><span class="of">The agent has spent <b>{usd2(spent)}</b> of its {usd2(cap)} daily limit on AI fees since 00:00 UTC<Help label="Spent since 00:00 UTC" /></span>{#if step !== 'Normal'}<StatusPill text={step} kind={step === 'Off' ? '' : 'warn'} />{/if}</span>{#if W >= 600}<span class="faint">Goes back to $0 at 00:00 UTC</span>{/if}</div>
-          <svg viewBox="0 0 {W} 36" width={W} height="36" role="img" aria-label="Spent since 00:00 UTC: {usd2(spent)} of {usd2(cap)}. Slows down at {usd2(cap * 0.9)}, stops at {usd2(cap)}.">
-            <rect x="0" y="4" width={W} height="10" class="z-st" rx="5" /><rect x={x(90)} y="4" width={W - x(90)} height="10" class="z-wn" rx="5" />
-            <rect x="0" y="4" width={Math.max(10, x(pct))} height="10" class={pct >= 100 ? 'i-b' : pct >= 90 ? 'i-w' : 'i-a'} rx="5" />
-            <rect x={Math.round(x(90))} y="1" width="2" height="16" class="i-e" rx="1" />
-            <text x={Math.round(x(90)) - 8} y="32" text-anchor="end">{W < 600 ? usd2(cap * 0.9) : `Slows down at ${usd2(cap * 0.9)}`}</text><text x={W} y="32" text-anchor="end">{W < 600 ? usd2(cap) : `Stops at ${usd2(cap)}`}</text>
-          </svg>
-        </div>
         <div class="tray swl" role="list" aria-label="The three switches">
           {#each c.parts as p, i (p.part)}
             {@const e = eff(p)}
@@ -181,9 +169,8 @@
         </div>
         {#if err}<p class="say" role="alert" style="color:var(--stamp);margin-top:10px">{err}</p>{/if}
         <p class="pz"><Icon name="pause" />If you pause a part, work it has already started still finishes. Nothing new starts until you switch it back on.</p>
-      {:else if tab === 'budget' && lim}
+      {:else if tab === 'limits' && lim}
         <div class="lims">
-          <label class="lrow"><span><b>Daily limit on AI fees</b><small>The limit is {usd2(lim.daily_ai_usd)}. At {usd2(lim.daily_ai_usd * 0.9)} the agent looks less often. At {usd2(lim.daily_ai_usd * 0.97)} it reports problems but proposes no fix. At {usd2(lim.daily_ai_usd)} it stops until 00:00 UTC. It has spent {usd2(spent)} since 00:00 UTC.</small></span><input class="inp" type="number" min="0.5" max="100" step="0.5" bind:value={lim.daily_ai_usd} disabled={locked} /></label>
           <label class="lrow"><span><b>Most fixes the agent may propose in a day</b><small>It has proposed {c.limits.proposals_today} since 00:00 UTC.</small></span><input class="inp" type="number" min="0" max="20" step="1" bind:value={lim.max_proposals_per_day} disabled={locked} /></label>
           <label class="lrow"><span><b>Largest sale in one fix, in dollars</b><small>If more is needed, the agent proposes it in steps, one fix at a time.</small></span><input class="inp" type="number" min="0" step="1000" bind:value={lim.max_proposal_usd} disabled={locked} /></label>
           <label class="lrow"><span><b>Check early when a price moves</b><small>If a token you hold moves {c.limits.live_move_pct}% or more since the last check, Mandate checks your rules again straight away.</small></span><input class="inp" type="number" min="0" max="100" step="0.5" bind:value={lim.live_move_pct} disabled={locked} /></label>

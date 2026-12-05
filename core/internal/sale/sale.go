@@ -330,7 +330,7 @@ func (s *Service) Prepare(ctx context.Context, req Request, owner bool) (Sale, e
 	readAt := s.now()
 	if err != nil {
 		out.State = StateSolana
-		out.Sentence = "Solana did not answer, so Mandate could not see what this wallet holds."
+		out.Sentence = "Mandate could not see what this wallet holds just now."
 		out.Sub = "Nothing was prepared. Try again in a minute."
 		return out, nil
 	}
@@ -395,7 +395,7 @@ func (s *Service) Prepare(ctx context.Context, req Request, owner bool) (Sale, e
 			return out
 		}
 		out.State = StateJupiter
-		out.Sentence = "Jupiter did not answer, so Mandate could not prepare the sale."
+		out.Sentence = "Mandate could not get the pools for this sale just now."
 		out.Sub = "Jupiter finds the pools a sale goes through. Nothing was prepared. Try again in a minute."
 		return out
 	}
@@ -445,7 +445,7 @@ func (s *Service) Prepare(ctx context.Context, req Request, owner bool) (Sale, e
 			Share(size.Share), About(math.Max(size.DropPct, q.PriceImpactPct*100)), Pct(s.maxDrop()))
 	}
 	quotedAt := s.now()
-	jupDetail := fmt.Sprintf("Jupiter's quote: %s for %s, at least %s after a %s allowance for prices moving.",
+	jupDetail := fmt.Sprintf("Jupiter's quote: %s for %s, at least %s, leaving %s for prices moving.",
 		tokenWords(q.InAmount, decimals, sym), tokenWords(q.OutAmount, usdcDecimals, "USDC"), tokenWords(q.OtherAmountThreshold, usdcDecimals, "USDC"),
 		Pct(float64(q.SlippageBps)/100))
 	jupSource := Source{From: "Jupiter", At: quotedAt, Detail: jupDetail}
@@ -507,7 +507,7 @@ func (s *Service) Prepare(ctx context.Context, req Request, owner bool) (Sale, e
 		addrs, err := chain.GetAddressLookupTable(ctx, t)
 		if err != nil {
 			out.State = StateSolana
-			out.Sentence = "Solana did not answer, so Mandate could not finish the sale."
+			out.Sentence = "Mandate could not finish preparing the sale just now."
 			out.Sub = "Nothing was prepared. Try again in a minute."
 			return out, nil
 		}
@@ -517,7 +517,7 @@ func (s *Service) Prepare(ctx context.Context, req Request, owner bool) (Sale, e
 	hash, _, err := chain.GetLatestBlockhash(ctx)
 	if err != nil {
 		out.State = StateSolana
-		out.Sentence = "Solana did not answer, so Mandate could not finish the sale."
+		out.Sentence = "Mandate could not finish preparing the sale just now."
 		out.Sub = "Nothing was prepared. Try again in a minute."
 		return out, nil
 	}
@@ -537,7 +537,7 @@ func (s *Service) Prepare(ctx context.Context, req Request, owner bool) (Sale, e
 	sim, err := chain.SimulateTransaction(ctx, tx.Serialize(), wallet.SimOptions{SigVerify: false, ReplaceRecentBlockhash: true, Commitment: wallet.Confirmed})
 	if err != nil {
 		out.State = StateSolana
-		out.Sentence = "Solana did not answer, so Mandate could not test the sale."
+		out.Sentence = "Mandate could not test the sale just now."
 		out.Sub = "Nothing was prepared. Try again in a minute."
 		return out, nil
 	}

@@ -159,7 +159,7 @@ func (s *Service) DailyCheck(ctx context.Context, callsLeft func(context.Context
 				rr := r
 				rp = &rr
 				if r.Value == nil && r.Text == nil && r.Why == "" {
-					rp.Why = "CoinGecko gave no number for it."
+					rp.Why = "The number could not be found today."
 				}
 				f, err := s.DB.AddFact(ctx, t.Mint, dailyFact(t, rr, labels[c.Cond.Measure], now))
 				if err != nil {

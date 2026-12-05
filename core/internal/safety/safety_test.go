@@ -19,7 +19,7 @@ func TestAssess(t *testing.T) {
 		{"live mint authority", Chain{OK: true, MintAuthority: auth}, CoinGecko{Found: true, MintAuthority: auth, Top10Share: f(0.38)}, Live, None, Risk, ""},
 		{"concentrated holders", Chain{OK: true}, CoinGecko{Found: true, Top10Share: f(0.72)}, None, None, Watch, ""},
 		{"no CoinGecko record", Chain{OK: true}, CoinGecko{Found: false}, NotKnown, NotKnown, Unknown, "CoinGecko has no record of this token"},
-		{"RPC error", Chain{OK: false, Err: "rpc timeout"}, CoinGecko{Found: true, Top10Share: f(0.38)}, NotKnown, NotKnown, Unknown, "the chain did not answer for the mint account"},
+		{"RPC error", Chain{OK: false, Err: "rpc timeout"}, CoinGecko{Found: true, Top10Share: f(0.38)}, NotKnown, NotKnown, Unknown, "Mandate could not read the mint account on Solana"},
 		{"sources disagree", Chain{OK: true, FreezeAuthority: auth}, CoinGecko{Found: true, Top10Share: f(0.38)}, NotKnown, NotKnown, Unknown, "sources disagree"},
 		{"holders unknown is never safe", Chain{OK: true}, CoinGecko{Found: true}, None, None, Unknown, ""},
 	}

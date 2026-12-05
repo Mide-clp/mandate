@@ -14,7 +14,7 @@ export class Resource<T> {
       this.data = await this.fetcher();
       this.error = '';
     } catch (e) {
-      this.error = e instanceof ApiError ? e.sentence : 'Mandate did not answer. Try again in a minute.';
+      this.error = e instanceof ApiError ? e.sentence : 'Mandate could not be reached. Try again in a minute.';
     } finally {
       this.loading = false;
     }

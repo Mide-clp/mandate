@@ -150,7 +150,7 @@ func TestFailSentence(t *testing.T) {
 		err  error
 		want string
 	}{
-		{fmt.Errorf("balances: %w", sol), "Solana did not answer at 14:23 UTC. Nothing was saved, and this try does not use up one of your check-ups for today. Try again in a minute."},
+		{fmt.Errorf("balances: %w", sol), "The check-up could not finish at 14:23 UTC. Nothing was saved. Try again in a minute."},
 		{fmt.Errorf("x: %w", context.DeadlineExceeded), "The check-up took longer than 3 minutes, so Mandate stopped it at 14:23 UTC."},
 		{errors.New("store: connection reset"), "Mandate could not finish this check-up at 14:23 UTC because of a problem on its own side."},
 	}

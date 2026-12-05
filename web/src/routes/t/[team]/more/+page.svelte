@@ -6,7 +6,7 @@
   import type { GlyphName } from '$lib/ui/glyphs';
   const team = getTeam();
   const items = $derived<[string, GlyphName, string, string][]>([
-    [`/t/${team.id}/controls`, 'controls', 'Controls', 'Turn the agent on or off, and set its daily limit for AI fees.'],
+    [`/t/${team.id}/controls`, 'controls', 'Controls', 'Turn the agent on or off, and set its limits.'],
     ...(team.hasReviews ? [[`/t/${team.id}/reviews`, 'roll', 'Closer looks', "The agent's full look over your treasury, a few times a day."] as [string, GlyphName, string, string]] : []),
     ['/account', 'person', 'Account', 'Your wallet and your teams.']
   ]);

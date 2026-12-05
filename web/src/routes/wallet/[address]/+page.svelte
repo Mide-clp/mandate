@@ -136,7 +136,7 @@
       <div class="below"><section class="sheet" aria-label="Every holding">
         <div class="bar"><span>Every holding <Help label="Every holding" /></span><span class="faint" style="font-weight:500">Worst first</span></div>
         {#if !p.judged.length}
-          <div class="empty2"><h3>No coins to judge.</h3><p class="muted">Mandate writes a call on any coin it can check on CoinGecko, except SOL and stablecoins.</p><a class="btn alt" href={'/coin/JUP'}>See a call on JUP</a></div>
+          <div class="empty2"><h3>No coins with a call.</h3><p class="muted">Mandate writes a call on any coin it can check on CoinGecko, except SOL and stablecoins.</p><a class="btn alt" href={'/coin/JUP'}>See a call on JUP</a></div>
         {/if}
         {#if p.judged.length || p.listed.length}
           <table class="tbl hold"><thead><tr><th>Holding</th><th>Value</th><th>The call <Help label="The call" /></th><th>Conditions <Help label="Conditions" /></th><th>State</th><th></th></tr></thead><tbody>

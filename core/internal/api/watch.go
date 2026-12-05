@@ -564,11 +564,11 @@ func (s *Server) makeTeam(ctx context.Context, wallet, name, multisig string, va
 		}
 	}
 	if s.SealKey == nil {
-		return store.Team{}, http.StatusServiceUnavailable, "no_master_key", "Mandate cannot make the agent's key: the service is not set up for it. Ask the service operator."
+		return store.Team{}, http.StatusServiceUnavailable, "no_master_key", "Mandate cannot make the agent's key right now. Try again later."
 	}
 	key, err := s.SealKey()
 	if err != nil {
-		return store.Team{}, http.StatusServiceUnavailable, "no_master_key", "Mandate cannot make the agent's key: the service is not set up for it. Ask the service operator."
+		return store.Team{}, http.StatusServiceUnavailable, "no_master_key", "Mandate cannot make the agent's key right now. Try again later."
 	}
 	pub, sealed, err := keystore.Generate(key)
 	if err != nil {

@@ -41,7 +41,7 @@
       },
       (e) => {
         if (want !== q) return;
-        err = { line: 'Mandate could not open this coin just now.', sub: e instanceof ApiError && e.sentence ? e.sentence : 'Nothing was counted. Try again in a minute.' };
+        err = { line: 'Mandate could not open this coin just now.', sub: e instanceof ApiError && e.sentence ? e.sentence : 'Try again in a minute.' };
         loading = false;
       }
     );
@@ -105,7 +105,7 @@
     {#if loading}
       <section class="sheet" aria-busy="true"><div class="sk"><span class="skel" style="width:40%;height:20px"></span><span class="skel" style="width:70%;height:14px"></span><span class="skel" style="height:40px"></span></div></section>
     {:else if p && (p.state === 'not_found' || p.state === 'not_solana')}
-      <p class="muted" style="max-width:62ch">Mandate only writes about coins on Solana it can check on CoinGecko. It looks at holders, the share of the 10 largest wallets, money in pools, trading and price. Nothing was counted against your check-ups for today.</p>
+      <p class="muted" style="max-width:62ch">Mandate only writes about coins on Solana it can check on CoinGecko. It looks at holders, the share of the 10 largest wallets, money in pools, trading and price.</p>
     {:else if p}
       <div class="meta">
         <span>Address <span class="addr">{short(p.mint)}</span></span>
@@ -190,7 +190,7 @@
           {/if}
         </section></div>
       {/if}
-      <p class="faint" style="font-size:13px;margin-top:var(--s4)">Times are UTC · Data by CoinGecko API{#if note} · Mandate writes its notes with Gemini, and code checks every number in them against CoinGecko{/if}</p>
+      <p class="faint" style="font-size:13px;margin-top:var(--s4)">Times are UTC · Data by CoinGecko API{#if note} · Mandate writes its notes with AI, and code checks every number in them against CoinGecko{/if}</p>
     {/if}
   </Screen>
 </PublicFrame>

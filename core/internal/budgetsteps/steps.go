@@ -142,16 +142,15 @@ func Sentence(s Step, l Limits) string {
 	case Normal:
 		return "Closer looks run on their usual schedule."
 	case Slow:
-		return fmt.Sprintf("%s of the daily AI budget is spent, so closer looks run at half their usual pace and go no deeper.", pct(l.SlowPct))
+		return "Closer looks run at half their usual pace today. Hourly checks still run."
 	case WakeOnly:
-		return fmt.Sprintf("%s of the daily AI budget is spent, so a closer look runs only when something in the treasury changes.", pct(l.WakeOnlyPct))
+		return "Today a closer look runs only when something in the treasury changes. Hourly checks still run."
 	case Off:
-		return "The daily AI budget is spent, so no closer look runs until 00:00 UTC."
+		return "Closer looks are paused until 00:00 UTC. Hourly checks still run."
 	}
 	return "The AI spending so far could not be read, so no closer look runs."
 }
 
-func pct(v float64) string { return reading.Value(v/100, "share") }
 
 // Call is the kind of model call a reservation is for.
 type Call string
@@ -192,16 +191,15 @@ func Allows(s Step, c Call, trigger Trigger, spentUSD, projectedUSD float64, l L
 	sev := Severity(s)
 	switch {
 	case sev >= Severity(Off):
-		return false, "The daily AI budget is spent, so the agent spends nothing more on AI fees until 00:00 UTC."
+		return false, "Closer looks are paused until 00:00 UTC. Hourly checks still run."
 	case c == CallCase && spentUSD+projectedUSD >= l.DailyUSD*l.SlowPct/100:
-		return false, fmt.Sprintf("A practice run would take the day's AI spending to %s. That is at or past %s, where closer looks slow down, so it waits until 00:00 UTC.",
-			reading.Cost(spentUSD+projectedUSD), reading.Cost(l.DailyUSD*l.SlowPct/100))
+		return false, "This practice run waits until 00:00 UTC. Hourly checks still run."
 	case c == CallLookCloser && sev >= Severity(Slow):
-		return false, fmt.Sprintf("Closer looks go no deeper once %s of the daily AI budget is spent.", pct(l.SlowPct))
+		return false, "Closer looks go no deeper today. Hourly checks still run."
 	case sev >= Severity(WakeOnly) && c == CallReview && trigger != Wake:
-		return false, fmt.Sprintf("Once %s of the daily AI budget is spent, a closer look runs only when something in the treasury changes.", pct(l.WakeOnlyPct))
+		return false, "Today a closer look runs only when something in the treasury changes. Hourly checks still run."
 	case sev >= Severity(WakeOnly) && c == CallDraft:
-		return false, fmt.Sprintf("Suggested rules wait until 00:00 UTC once %s of the daily AI budget is spent.", pct(l.WakeOnlyPct))
+		return false, "Suggested rules wait until 00:00 UTC. Hourly checks still run."
 	}
 	return true, ""
 }
@@ -250,7 +248,7 @@ func Reserve(spentUSD float64, l Limits, r Request) Reservation {
 		return refuse(step, why)
 	}
 	if spentUSD+r.ProjectedUSD > l.DailyUSD {
-		return refuse(Off, fmt.Sprintf("This AI work would take the day's AI spending to %s, over the %s daily budget.", reading.Cost(spentUSD+r.ProjectedUSD), reading.Cost(l.DailyUSD)))
+		return refuse(Off, "Closer looks are paused until 00:00 UTC. Hourly checks still run.")
 	}
 	return Reservation{Allowed: true, ReservedUSD: math.Round(r.ProjectedUSD*1e6) / 1e6, Step: StepOf(spentUSD+r.ProjectedUSD, l)}
 }

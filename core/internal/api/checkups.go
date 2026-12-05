@@ -207,7 +207,7 @@ func (s *Server) postCheckup(w http.ResponseWriter, r *http.Request) {
 		if n >= fair.PerDay {
 			w.Header().Set("Retry-After", strconv.Itoa(max(1, int(nextMidnight(now).Sub(now).Seconds()))))
 			problem(w, http.StatusTooManyRequests, "limit",
-				"Daily limit reached, resets at 00:00 UTC. Check-ups you already ran, and shared links, still open.")
+				"No more check-ups today. You can run more after 00:00 UTC. Check-ups you already ran, and shared links, still open.")
 			return
 		}
 	}

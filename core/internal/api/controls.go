@@ -175,7 +175,7 @@ func (s *Server) controls(ctx context.Context, teamID int64) (map[string]any, er
 		"costs": map[string]any{"today_usd": today, "month_usd": month, "daily_budget_usd": dailyAI, "step": string(step),
 			"step_sentence": budgetsteps.Sentence(step, limits), "by_role": byRole, "by_day": byDay,
 			"avg_per_run_usd": avg, "runs_counted": runsCounted,
-			"note": "Each AI cost is worked out when the work is done, from the AI provider's prices on that date."},
+			"note": "Each cost is worked out when the work is done, from the prices on that date."},
 		"model_policy_version": mpv,
 	}, nil
 }
@@ -276,7 +276,7 @@ func (s *Server) putControl(w http.ResponseWriter, r *http.Request, c Ctx) {
 			s.emitControl(ctx, c, "control:limits", sentence)
 			return true
 		}
-		if in.DailyAIUSD != nil && !set("daily_ai_usd", *in.DailyAIUSD, "The daily AI budget was changed.") {
+		if in.DailyAIUSD != nil && !set("daily_ai_usd", *in.DailyAIUSD, "The daily spending limit was changed.") {
 			return
 		}
 		if in.MaxProposals != nil && !set("max_proposals_per_day", *in.MaxProposals, "The most fixes a day was changed.") {
@@ -378,7 +378,7 @@ func (s *Server) emitControl(ctx context.Context, c Ctx, ref, sentence string) {
 
 // getControlLog is GET /api/controls/log: who changed what, newest first.
 // Each row names the person by their label in the multisig ("Member 2"),
-// "the operator", or "Mandate" for changes the service made itself.
+// or "Mandate" for changes made for every team or by Mandate itself.
 func (s *Server) getControlLog(w http.ResponseWriter, r *http.Request, c Ctx) {
 	ctx := r.Context()
 	evs, err := s.Store.Events(ctx, c.Team.ID, -1, 300)
@@ -406,7 +406,7 @@ func (s *Server) getControlLog(w http.ResponseWriter, r *http.Request, c Ctx) {
 		name := "Mandate"
 		switch {
 		case who == "operator":
-			name = "The operator"
+			name = "Mandate"
 		case who != "":
 			name = labels[who]
 			if name == "" {

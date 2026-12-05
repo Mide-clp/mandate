@@ -1,0 +1,22 @@
+# check-words allow list: "path: text" skips a banned word in a string whose
+# text contains the given words. Only identifiers, Solana's own terms, and
+# log or error lines that never reach a screen belong here.
+
+# Solana's Compute Budget program, named in safety refusals and decoding
+core/internal/sale/inspect.go: compute budget
+core/internal/fingerprint/fingerprint.go: compute budget
+core/internal/guard/inner.go: compute budget
+core/internal/guard/swap.go: compute budget
+core/internal/guard/squads.go: compute budget
+
+# log lines and wrapped errors for the logs (the screens say "Mandate has no
+# prices for this day yet" and the notes' own states instead)
+core/internal/cg/client.go: did not answer
+core/internal/watchset/batch.go: watch set
+core/internal/watchset/freeze.go: watch set
+core/internal/notes/retry.go: AI provider
+
+# the platform's RecordingSince component prints "Recording since"; its help
+# key and the Record's label follow it (platform/ is not edited here)
+web/src/lib/helpVoice.ts: Recording since
+web/src/routes/record/+page.svelte: Recording since

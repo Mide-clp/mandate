@@ -29,9 +29,9 @@ const (
 	Batches  = Size / PerBatch
 )
 
-// Rule is the watch set's rule in one sentence, as the How it works page
-// prints it.
-const Rule = "Mandate's watch set is the 60 largest coins by market value in CoinGecko's Solana Ecosystem category on 5 Dec 2026, " +
+// Rule is the rule that chose the coins Mandate writes notes on, in one
+// sentence, as the How it works page prints it.
+const Rule = "Mandate writes notes on the 60 largest coins by market value in CoinGecko's Solana Ecosystem category on 5 Dec 2026, " +
 	"SOL included, that started on Solana and trade there, less stablecoins, wrapped, bridged and staked coins and tokenized stocks, funds and gold, " +
 	"frozen that day before any note was written."
 

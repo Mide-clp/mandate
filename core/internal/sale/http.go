@@ -157,7 +157,7 @@ func (s *Service) Handler(signed func(*http.Request) string, limits *fairuse.Lim
 		}
 		res, err := s.Landed(r.Context(), sig, in, out, sym)
 		if err != nil {
-			problem(w, http.StatusBadGateway, "solana", "Solana did not answer just now. Your wallet has the sale's signature; Mandate checks again in a moment.")
+			problem(w, http.StatusBadGateway, "solana", "Mandate could not see the sale on Solana just now. Your wallet has the sale's signature; Mandate checks again in a moment.")
 			return
 		}
 		writeJSON(w, http.StatusOK, res)

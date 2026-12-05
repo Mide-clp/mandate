@@ -167,9 +167,9 @@ func TestHoldings(t *testing.T) {
 	if p.Judged[0].BrokenID == nil || p.Judged[1].BrokenID != nil {
 		t.Fatalf("the broken condition's id: %v %v", p.Judged[0].BrokenID, p.Judged[1].BrokenID)
 	}
-	if p.Sentence != "A warning sign went off on TF, one of this wallet's 3 judged holdings." ||
+	if p.Sentence != "A warning sign went off on TF, one of this wallet's 3 holdings with a call." ||
 		p.Sub != "Share held by the 10 largest holders stays at or below 40%. TE is close to a limit. 1 more has no note yet. "+
-			"Mandate does not start notes for visitors. If this is your wallet, sign in with it to get a note on each of its largest 12 holdings. SOL and stablecoins are listed, not judged." {
+			"Mandate does not start notes for visitors. If this is your wallet, sign in with it to get a note on each of its largest 12 holdings. SOL and stablecoins are listed, with no call." {
 		t.Fatalf("headline %q / %q", p.Sentence, p.Sub)
 	}
 	if c := p.Judged[0].Note.Conditions[0]; c.Changed == nil || !c.Changed.Equal(d7) {
@@ -301,7 +301,7 @@ func TestOwnerNotes(t *testing.T) {
 
 	// The owner, before the analyst ever passed: no promise.
 	p = get(walletA)
-	if !registered() || !p.Owner || p.Sub != "Mandate is not starting new notes just now, so these holdings have no note yet. Each holding's value is below. SOL and stablecoins are listed, not judged." {
+	if !registered() || !p.Owner || p.Sub != "Mandate is not starting new notes just now, so these holdings have no note yet. Each holding's value is below. SOL and stablecoins are listed, with no call." {
 		t.Fatalf("owner, no pass: %q", p.Sub)
 	}
 	var addr string

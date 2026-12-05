@@ -126,7 +126,7 @@ func One(in Input, tolerance float64) Holding {
 		h.FactIDs = append(h.FactIDs, in.A.FactID)
 		price = a
 		h.Flag = FlagOneSource
-		h.FlagSentence = fmt.Sprintf("%s is valued from its pools' price alone; CoinGecko gave no market price.", sym)
+		h.FlagSentence = fmt.Sprintf("%s is valued from its pools' price alone; its market price could not be found today.", sym)
 	default:
 		h.Flag = FlagUnpriced
 		h.FlagSentence = fmt.Sprintf("%s has no price from either source, so it is left out of the total.", sym)

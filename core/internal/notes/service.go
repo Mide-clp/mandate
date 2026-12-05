@@ -114,7 +114,7 @@ func (s *Service) canQueue(ctx context.Context) (bool, string) {
 	// problem): start no more, so no CoinGecko calls are spent on notes that
 	// cannot be written. Batch 1 on 5 Dec used 223 calls this way.
 	if _, refused, err := s.DB.ProviderRefused(ctx, s.now().Add(-RefusalWindow)); err == nil && refused {
-		return false, "the AI provider refused the last two notes (a key or billing problem), so no note starts until it is fixed"
+		return false, "the last two notes were refused, so no note starts until one can be written"
 	}
 	if s.PerDay > 0 {
 		if n, err := s.DB.WrittenToday(ctx, s.now()); err != nil || n >= s.PerDay {
@@ -194,7 +194,7 @@ func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([
 		if err != nil {
 			return nil, err
 		}
-		r := row{h: Holding{Mint: WSOL, Symbol: "SOL", WhyNot: "SOL is listed, not judged"}}
+		r := row{h: Holding{Mint: WSOL, Symbol: "SOL", WhyNot: "SOL is listed, with no call"}}
 		if d, ok := p["solana"]; ok {
 			r.price = &d
 		}
@@ -207,7 +207,7 @@ func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([
 		}
 		r := row{h: Holding{Mint: m, Symbol: t.Symbol, Judged: !stable[m]}, price: t.PriceUSD}
 		if stable[m] {
-			r.h.WhyNot = "Stablecoins are listed, not judged"
+			r.h.WhyNot = "Stablecoins are listed, with no call"
 		}
 		rows = append(rows, r)
 	}

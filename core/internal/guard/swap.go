@@ -328,7 +328,7 @@ func CheckSimulationSwap(ctx context.Context, sim Simulator, m *wallet.Message, 
 	d := map[string]any{"mode": mode}
 	if err != nil {
 		d["error"] = err.Error()
-		return refuse("The test run could not be done: Solana did not answer.", d)
+		return refuse("The test run could not be done on Solana just now.", d)
 	}
 	d["units_consumed"], d["context_slot"], d["logs_tail"] = res.UnitsConsumed, res.ContextSlot, tail(res.Logs, 8)
 	if !res.OK() {

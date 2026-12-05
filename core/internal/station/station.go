@@ -104,7 +104,7 @@ func (st *Station) Tick(ctx context.Context) ([]int64, error) {
 			if err := st.Store.SetRunStatus(ctx, r.TeamID, r.ID, "queued", ""); err != nil {
 				return opened, err
 			}
-			_, _ = st.Store.Emit(ctx, r.TeamID, "run_changed", fmt.Sprintf("run:%d", r.ID), fmt.Sprintf("Mandate starts looking into %s: the daily AI budget allows it.", name))
+			_, _ = st.Store.Emit(ctx, r.TeamID, "run_changed", fmt.Sprintf("run:%d", r.ID), fmt.Sprintf("Mandate starts looking into %s.", name))
 		}
 	}
 	return opened, nil
@@ -121,7 +121,7 @@ func (st *Station) estimate(ctx context.Context, teamID int64) (approval.Estimat
 func (st *Station) budgetAllows(ctx context.Context, teamID int64) (bool, string) {
 	var daily float64
 	if _, _, err := st.Store.Setting(ctx, teamID, "daily_ai_usd", &daily); err != nil {
-		return false, "The daily AI budget could not be read."
+		return false, "Looking into it waits. Hourly checks still run."
 	}
 	spent, err := st.Store.SpentTodayUSD(ctx, teamID)
 	if err != nil {
@@ -170,7 +170,7 @@ func (st *Station) Open(ctx context.Context, b store.BreachToStart) (int64, erro
 	}
 	status, waitingFor := "queued", ""
 	needs, why := approval.Needs(e, set)
-	budgetOK, budgetWhy := st.budgetAllows(ctx, b.TeamID)
+	budgetOK, _ := st.budgetAllows(ctx, b.TeamID)
 	switch {
 	case needs:
 		status, waitingFor = "waiting", "you"
@@ -207,7 +207,7 @@ func (st *Station) Open(ctx context.Context, b store.BreachToStart) (int64, erro
 		_, _ = s.Emit(ctx, b.TeamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
 		st.message(ctx, b.TeamID, runID, "waiting", sentence)
 	case "budget":
-		_, _ = s.Emit(ctx, b.TeamID, "run_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Looking into %s waits until the daily AI budget allows it. %s", reading.Quoted(line.Metric), budgetWhy))
+		_, _ = s.Emit(ctx, b.TeamID, "run_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Looking into %s waits until 00:00 UTC. Hourly checks still run.", reading.Quoted(line.Metric)))
 	default:
 		_, _ = s.Emit(ctx, b.TeamID, "run_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Mandate looks into %s next. %s", reading.Quoted(line.Metric), res.Sentence))
 	}
@@ -622,7 +622,7 @@ func Signature(r store.RunRow, line store.Line) string {
 		case "you":
 			return fmt.Sprintf("Looking into %s waits for you to approve its cost.", name)
 		case "budget":
-			return fmt.Sprintf("Looking into %s waits until the daily AI budget allows it.", name)
+			return fmt.Sprintf("Looking into %s waits until 00:00 UTC. Hourly checks still run.", name)
 		}
 		return fmt.Sprintf("Looking into %s is waiting.", name)
 	case "running":

@@ -144,7 +144,7 @@ func (s *Service) now() time.Time {
 var tickerRE = regexp.MustCompile(`^\$?([A-Za-z0-9]{2,10})$`)
 
 // ErrSource means CoinGecko or Solana did not answer while finding the coin.
-var ErrSource = errors.New("a source did not answer")
+var ErrSource = errors.New("a source could not be read")
 
 // IsAddress reports whether q is a whole Solana address.
 func IsAddress(q string) bool {
@@ -231,7 +231,7 @@ func (s *Service) Page(ctx context.Context, q string) (Page, error) {
 		if IsAddress(q) {
 			p.Sentence = "Mandate cannot find this coin on CoinGecko."
 		}
-		p.Sub = "Coins are not checked yet. Paste a Squads or a wallet address."
+		p.Sub = "Check the name or the address was copied whole, or paste a Squads or a wallet address on Home."
 		return p, nil
 	case StateNotSolana:
 		p.State = StateNotSolana
@@ -600,7 +600,7 @@ func (s *Service) Handler() http.Handler {
 		}
 		p, err := s.Page(r.Context(), q)
 		if errors.Is(err, ErrSource) {
-			problem(w, http.StatusBadGateway, "source", "CoinGecko did not answer just now. Nothing was counted. Try again in a minute.")
+			problem(w, http.StatusBadGateway, "source", "Mandate has no prices for this coin just now. Try again in a minute.")
 			return
 		}
 		if err != nil {
@@ -622,7 +622,7 @@ func (s *Service) Handler() http.Handler {
 		case errors.Is(err, ErrNoCondition):
 			problem(w, http.StatusNotFound, "not_found", "This condition is not in any of Mandate's notes on this coin.")
 		case errors.Is(err, ErrSource):
-			problem(w, http.StatusBadGateway, "source", "CoinGecko did not answer just now. Nothing was counted. Try again in a minute.")
+			problem(w, http.StatusBadGateway, "source", "Mandate has no prices for this coin just now. Try again in a minute.")
 		case err != nil:
 			log.Printf("condition page: %s", clients.RedactText(err.Error()))
 			problem(w, http.StatusInternalServerError, "internal", "Mandate could not build this page just now. Try again in a minute.")

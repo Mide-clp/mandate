@@ -127,7 +127,7 @@ func Assess(mint, symbol string, chain Chain, cg CoinGecko, maxTop10 float64) Re
 		Checks: []Check{}, FactIDs: append([]int64{}, cg.FactIDs...)}
 	switch {
 	case !chain.OK:
-		r.Reason = "the chain did not answer for the mint account"
+		r.Reason = "Mandate could not read the mint account on Solana"
 	case !cg.Found:
 		r.Reason = "CoinGecko has no record of this token"
 	default:

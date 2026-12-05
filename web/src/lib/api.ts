@@ -19,7 +19,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     res = await fetch(path, { credentials: 'same-origin', ...init, headers });
   } catch {
-    throw new ApiError(0, 'offline', 'Mandate did not answer. Check your connection and try again.');
+    throw new ApiError(0, 'offline', 'Mandate could not be reached. Check your connection and try again.');
   }
   const text = await res.text();
   let body: unknown = null;

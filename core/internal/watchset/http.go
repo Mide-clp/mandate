@@ -59,7 +59,7 @@ func Handler(pool *pgxpool.Pool, start time.Time, hour int) http.Handler {
 			log.Printf("watchset: %v", err)
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusInternalServerError)
-			_, _ = w.Write([]byte(`{"error":"internal","sentence":"Mandate could not read its watch set. Try again in a minute."}`))
+			_, _ = w.Write([]byte(`{"error":"internal","sentence":"Mandate could not read the coins it writes notes on. Try again in a minute."}`))
 			return
 		}
 		if out.Batches == nil {

@@ -274,7 +274,7 @@ func (g Gather) safety(ctx context.Context, sc store.Scope, mint, symbol string,
 	if native {
 		chain.OK = true
 	} else if m, err := g.Chain.Mint(ctx, mint); err != nil {
-		chain.Err = "Solana did not answer"
+		chain.Err = "Not read on Solana"
 	} else if m.Exists {
 		chain.OK = true
 		if m.MintAuthority {

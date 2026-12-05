@@ -164,7 +164,7 @@ func (s *Service) now() time.Time {
 }
 
 // ErrSource means Solana or CoinGecko did not answer while reading.
-var ErrSource = errors.New("a source did not answer")
+var ErrSource = errors.New("a source could not be read")
 
 var rank = map[string]int{notes.Broken: 0, notes.Close: 1, notes.Unknown: 2, notes.Holds: 3}
 
@@ -191,7 +191,7 @@ func (s *Service) Build(ctx context.Context, address string, owner bool, since *
 		return p, nil
 	case errors.Is(err, cg.ErrAllowanceUsed):
 		p.State = StateLimit
-		p.Sentence = "Daily limit reached, resets at 00:00 UTC."
+		p.Sentence = "Mandate cannot read wallets again until 00:00 UTC."
 		p.Sub = "Nothing was saved."
 		return p, nil
 	case err != nil:
@@ -537,7 +537,7 @@ func holdingsWord(n int) string {
 func headline(p Page, ready, none int, line string) (string, string, string) {
 	listed := ""
 	if len(p.Listed) > 0 {
-		listed = " SOL and stablecoins are listed, not judged."
+		listed = " SOL and stablecoins are listed, with no call."
 	}
 	n := len(p.Judged)
 	switch {
@@ -547,15 +547,15 @@ func headline(p Page, ready, none int, line string) (string, string, string) {
 	case n == 0:
 		if p.Capped {
 			return StateNothing, fmt.Sprintf("This wallet's largest %d holdings are SOL and stablecoins, so Mandate has no call to make on them.", p.Shown),
-				"Mandate judges other coins against SOL. Type a coin name on Home to see a call."
+				"Mandate compares other coins with SOL. Type a coin name on Home to see a call."
 		}
 		return StateNothing, "This wallet holds only SOL and stablecoins, so Mandate has no call to make.",
-			"Mandate judges other coins against SOL. Type a coin name on Home to see a call."
+			"Mandate compares other coins with SOL. Type a coin name on Home to see a call."
 	case ready == 0 && p.Writing > 0:
 		return StateWriting, fmt.Sprintf("Mandate is writing a note on %d of this wallet's %s.", p.Writing, holdingsWord(p.Writing)),
 			"A note says how the coin should do against SOL this week, and what would prove it wrong. You can leave and come back to this page."
 	case ready == 0:
-		return StateNoNotes, fmt.Sprintf("Mandate has no note yet on this wallet's %d judged %s.", n, holdingsWord(n)),
+		return StateNoNotes, fmt.Sprintf("Mandate has no note yet on this wallet's %d %s with a call.", n, holdingsWord(n)),
 			strings.TrimSpace(line + " Each holding's value is below." + listed)
 	}
 	var broken, close []Row
@@ -572,9 +572,9 @@ func headline(p Page, ready, none int, line string) (string, string, string) {
 	if len(broken) > 0 {
 		b := broken[0]
 		if n == 1 {
-			sentence = fmt.Sprintf("A warning sign went off on %s, this wallet's one judged holding.", b.Symbol)
+			sentence = fmt.Sprintf("A warning sign went off on %s, this wallet's one holding with a call.", b.Symbol)
 		} else {
-			sentence = fmt.Sprintf("A warning sign went off on %s, one of this wallet's %d judged holdings.", b.Symbol, n)
+			sentence = fmt.Sprintf("A warning sign went off on %s, one of this wallet's %d holdings with a call.", b.Symbol, n)
 		}
 		for _, c := range b.Note.Conditions {
 			if c.State == notes.Broken {
@@ -586,9 +586,9 @@ func headline(p Page, ready, none int, line string) (string, string, string) {
 			sub = append(sub, fmt.Sprintf("%s also %s a broken condition.", names(broken[1:]), map[bool]string{true: "has", false: "have"}[len(broken) == 2]))
 		}
 	} else if ready == n {
-		sentence = fmt.Sprintf("Every condition on this wallet's %d judged %s is within its limit.", n, holdingsWord(n))
+		sentence = fmt.Sprintf("Every condition on this wallet's %d %s with a call is within its limit.", n, holdingsWord(n))
 		if n == 1 {
-			sentence = "Every condition on this wallet's one judged holding is within its limit."
+			sentence = "Every condition on this wallet's one holding with a call is within its limit."
 		}
 	} else {
 		sentence = fmt.Sprintf("No warning sign has gone off on the %d of this wallet's holdings with a note.", ready)
@@ -668,7 +668,7 @@ func (s *Service) serve(w http.ResponseWriter, r *http.Request, a string, owner 
 	p, err := s.Build(r.Context(), a, owner, ParseSince(r.URL.Query().Get("since"), s.now()))
 	if errors.Is(err, ErrSource) {
 		log.Printf("holdings: wallet %s: %s", notes.ShortAddress(a), clients.RedactText(strings.ReplaceAll(err.Error(), a, notes.ShortAddress(a))))
-		problem(w, http.StatusBadGateway, "source", "Solana or CoinGecko did not answer just now. Nothing was saved. Try again in a minute.")
+		problem(w, http.StatusBadGateway, "source", "Mandate could not read this wallet just now. Nothing was saved. Try again in a minute.")
 		return
 	}
 	if err != nil {

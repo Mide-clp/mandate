@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -222,11 +221,11 @@ func (s *Store) ServicePaused(ctx context.Context, key string) bool {
 func (s *Store) Halted(ctx context.Context, teamID int64, part string) (bool, string) {
 	switch {
 	case s.ServicePaused(ctx, "kill_switch"):
-		return true, "The service operator has stopped everything."
+		return true, "Mandate is paused for every team."
 	case s.Bool(ctx, teamID, "kill_switch"):
 		return true, "Everything is stopped."
 	case s.ServicePaused(ctx, "pause_"+part):
-		return true, "The service operator has paused " + strings.ToLower(partWord(part)) + " for every team."
+		return true, partWord(part) + " is paused for every team."
 	case s.Bool(ctx, teamID, "pause_"+part):
 		return true, partWord(part) + " is paused."
 	}

@@ -48,7 +48,7 @@
         const gone = e instanceof ApiError && e.status === 404;
         err = gone
           ? { line: 'Mandate has no such condition on this coin.', sub: 'It may be from a link to another coin. The coin page lists every condition in its note.' }
-          : { line: 'Mandate could not open this condition just now.', sub: e instanceof ApiError && e.sentence ? e.sentence : 'Nothing was counted. Try again in a minute.' };
+          : { line: 'Mandate could not open this condition just now.', sub: e instanceof ApiError && e.sentence ? e.sentence : 'Try again in a minute.' };
         loading = false;
       }
     );

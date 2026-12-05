@@ -417,7 +417,7 @@ func (f *Feed) watchsetSteps(ctx context.Context) ([]Step, error) {
 	}
 	if frozen != nil {
 		out = append(out, Step{ID: "watchset", At: frozen.UTC(), Kind: KindNotes, Glyph: "sheet",
-			Lead: "Froze the watch set", Rest: fmt.Sprintf(": %s chosen by a rule, before any note was written.", plural(coins, "coin", "coins")),
+			Lead: "Chose the coins it writes notes on", Rest: fmt.Sprintf(": %s chosen by a rule, before any note was written.", plural(coins, "coin", "coins")),
 			Quiet: "Market values from CoinGecko", Link: &Link{Label: "See the rule", Href: "/record#rule"}})
 	}
 	rows, err := f.Pool.Query(ctx, `select b.day, b.ranks, b.started_at, b.finished_at, b.started, b.skipped, b.failed,
@@ -463,7 +463,7 @@ func (f *Feed) watchsetSteps(ctx context.Context) ([]Step, error) {
 			rest += "."
 		}
 		out = append(out, Step{ID: fmt.Sprintf("batch-%d", day), At: at.UTC(), Kind: KindNotes, Glyph: "layers",
-			Lead: fmt.Sprintf("Watch set, day %d of %d", day, watchset.Batches), Rest: rest, Link: &Link{Label: "See the Record", Href: "/record"}})
+			Lead: fmt.Sprintf("Notes, day %d of %d", day, watchset.Batches), Rest: rest, Link: &Link{Label: "See the Record", Href: "/record"}})
 	}
 	return out, rows.Err()
 }

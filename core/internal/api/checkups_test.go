@@ -218,7 +218,7 @@ func TestCheckupRoutes(t *testing.T) {
 			t.Fatalf("failed ones are not counted: %d %v", rec.Code, out)
 		}
 		v = f.wait(out["id"].(string))
-		if v["status"] != "could_not_finish" || v["error"] != "failed" || !strings.Contains(v["sentence"].(string), "Solana did not answer") {
+		if v["status"] != "could_not_finish" || v["error"] != "failed" || !strings.Contains(v["sentence"].(string), "could not finish") {
 			t.Fatalf("failed %v", v)
 		}
 	}
@@ -252,7 +252,7 @@ func TestCheckupRoutes(t *testing.T) {
 		}
 	}
 	rec, out = f.do("POST", "/api/checkups", `{"address": "`+other+`"}`, nil)
-	if rec.Code != http.StatusTooManyRequests || out["error"] != "limit" || !strings.HasPrefix(out["sentence"].(string), "Daily limit reached, resets at 00:00 UTC.") || rec.Header().Get("Retry-After") == "" {
+	if rec.Code != http.StatusTooManyRequests || out["error"] != "limit" || !strings.HasPrefix(out["sentence"].(string), "No more check-ups today. You can run more after 00:00 UTC.") || rec.Header().Get("Retry-After") == "" {
 		t.Fatalf("limit %d %v", rec.Code, out)
 	}
 

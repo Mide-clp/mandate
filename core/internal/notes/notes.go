@@ -280,14 +280,14 @@ func closeScale(unit string) float64 {
 // within a tenth of its limit), broken, or unknown with why.
 func State(c Condition, unit string, r *Reading) (state, why string) {
 	if r == nil {
-		return Unknown, "CoinGecko gave no number for it."
+		return Unknown, "The number could not be found today."
 	}
 	if r.Why != "" && r.Value == nil && r.Text == nil {
 		return Unknown, r.Why
 	}
 	if unit == UnitWord || c.Limit == nil {
 		if r.Text == nil {
-			return Unknown, "CoinGecko gave no answer for it."
+			return Unknown, "The number could not be found today."
 		}
 		got := strings.ToLower(strings.TrimSpace(*r.Text))
 		if got == "unknown" || got == "" {
@@ -299,7 +299,7 @@ func State(c Condition, unit string, r *Reading) (state, why string) {
 		return Broken, ""
 	}
 	if r.Value == nil || math.IsNaN(*r.Value) || math.IsInf(*r.Value, 0) {
-		return Unknown, "CoinGecko gave no figure for it."
+		return Unknown, "The number could not be found today."
 	}
 	v, lim := *r.Value, *c.Limit
 	holds, ok := reading.Holds(c.Op, v, lim)

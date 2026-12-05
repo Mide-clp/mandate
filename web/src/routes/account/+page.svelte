@@ -73,7 +73,7 @@
             <div class="list">
               {#each teams as t, i (t.id)}<a class="tm" href="/t/{t.id}"><span class="ic">{t.name[0]}</span><span><b>{t.name}</b><small>Member{i === 0 ? '' : ''}</small></span><span class="st"></span><Icon name="right" /></a>{/each}
               {#if !teams.length}<div class="none"><p>You have no teams yet. A team appears here when this wallet is a member of a Squads that uses Mandate.</p></div>{/if}
-              {#if admin && ADMIN_LINKED}<a class="tm op" href="/admin"><span class="ic"><Icon name="controls" /></span><span><b>Service operator</b><small>This wallet can run the shared service. You never see a team's money there.</small></span><span class="st"><StatusPill text="Admin" kind="warn" help={false} /></span><Icon name="right" /></a>{/if}
+              {#if admin && ADMIN_LINKED}<a class="tm op" href="/admin"><span class="ic"><Icon name="controls" /></span><span><b>Admin</b><small>This wallet can open the admin page. You never see a team's money there.</small></span><span class="st"><StatusPill text="Admin" kind="warn" help={false} /></span><Icon name="right" /></a>{/if}
             </div></div>
         </div>
       </Stage>

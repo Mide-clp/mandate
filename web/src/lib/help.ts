@@ -843,7 +843,7 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "say": "How many fixes held up, in a few numbers.",
    "term": "Track record"
   },
-  "How a result is judged": {
+  "How a result is checked": {
    "say": "A week and a month after a fix, Mandate compares the rule's reading with doing nothing, from the same prices.",
    "term": "Doing nothing"
   },
@@ -953,9 +953,6 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
   },
   "the fix waiting: *": {
    "say": "The size of the fix now in Squads, for comparison."
-  },
-  "* used, resets *": {
-   "say": "Market data calls used today. The allowance is shared by every team on this service."
   },
   "Key address": {
    "say": "The agent's own key on Solana. It is a proposer in your Squads, nothing more.",

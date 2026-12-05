@@ -60,9 +60,9 @@ func TestEffectsOf(t *testing.T) {
 func TestSentence(t *testing.T) {
 	cases := map[Step]string{
 		Normal:   "Closer looks run on their usual schedule.",
-		Slow:     "90% of the daily AI budget is spent, so closer looks run at half their usual pace and go no deeper.",
-		WakeOnly: "97% of the daily AI budget is spent, so a closer look runs only when something in the treasury changes.",
-		Off:      "The daily AI budget is spent, so no closer look runs until 00:00 UTC.",
+		Slow:     "Closer looks run at half their usual pace today. Hourly checks still run.",
+		WakeOnly: "Today a closer look runs only when something in the treasury changes. Hourly checks still run.",
+		Off:      "Closer looks are paused until 00:00 UTC. Hourly checks still run.",
 	}
 	for s, want := range cases {
 		if got := Sentence(s, lim); got != want {
@@ -88,8 +88,8 @@ func TestReserve(t *testing.T) {
 		{"wake only allows a wake review", 9.8, Request{CallReview, Wake, 0.05}, true, WakeOnly, ""},
 		{"wake only refuses a draft", 9.8, Request{CallDraft, "", 0.05}, false, WakeOnly, "Suggested rules wait"},
 		{"wake only allows an investigation", 9.8, Request{CallInvestigation, "", 0.05}, true, WakeOnly, ""},
-		{"off refuses everything", 10, Request{CallReview, Wake, 0.01}, false, Off, "budget is spent"},
-		{"over the line refuses and reads off", 9.8, Request{CallReview, Wake, 0.5}, false, Off, "over the $10.00 daily budget"},
+		{"off refuses everything", 10, Request{CallReview, Wake, 0.01}, false, Off, "paused until 00:00 UTC"},
+		{"over the line refuses and reads off", 9.8, Request{CallReview, Wake, 0.5}, false, Off, "paused until 00:00 UTC"},
 		{"over call max", 1, Request{CallReview, Scheduled, 1.5}, false, Normal, "allowed for one piece of work"},
 		{"case may not reach slow", 8.5, Request{CallCase, "", 0.6}, false, Normal, "practice run"},
 		{"case under slow", 5, Request{CallCase, "", 0.6}, true, Normal, ""},

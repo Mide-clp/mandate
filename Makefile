@@ -11,7 +11,7 @@ SCAN_KEYS ?= $(or $(shell sed -n 's/^MANDATE_KEYS_DIR=//p' .env 2>/dev/null),./d
 
 export COMPOSE_PROJECT_NAME
 
-.PHONY: up down logs build check test test-go test-worker test-proposer test-validator vet scan platform-pull
+.PHONY: up down logs build check test test-go test-worker test-proposer test-validator vet words scan platform-pull
 
 ## up: start the app on http://localhost:8803 (the setup screen until its keys are in place)
 up:
@@ -28,7 +28,7 @@ build:
 	docker compose build
 
 ## check: vet, every test suite and both scans
-check: vet test scan
+check: vet words test scan
 
 vet:
 	cd core && go vet ./...
@@ -80,6 +80,11 @@ test-proposer:
 	cd proposer && npx tsc -p tsconfig.json && node --test 'dist/test/*.test.js'
 
 ## scan: no keys and no unreviewed wallet addresses in anything git would publish
+# Words a person should never read on a screen (samples, budgets, the AI
+# provider...): scripts/check-words.py, allow list scripts/check-words-allow.txt
+words:
+	python3 -I scripts/check-words.py
+
 scan:
 	MANDATE_KEYS_DIR=$(SCAN_KEYS) scripts/check-scan.sh
 

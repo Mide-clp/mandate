@@ -8,10 +8,25 @@
   import { page } from '$app/state';
   import { app } from '$lib/state/app.svelte';
   import SignIn from '$lib/shell/SignIn.svelte';
+  import Setup from '$lib/shell/Setup.svelte';
+  import { goto } from '$app/navigation';
   import { setHelp } from '@platform/ui/context/help.svelte';
   import { setGlossary } from '@platform/ui/context/glossary.svelte';
   import { helpSetup, helpFor, helpPage } from '$lib/helpFor';
   let { children } = $props();
+  // S00: while a key is missing every page is the setup screen; once the keys are in, the ready state, until Go to Home
+  let wasSetup = $state(false);
+  let ready = $state(false);
+  $effect(() => {
+    if (app.setup) wasSetup = true;
+    else if (wasSetup && app.mode) ready = true;
+  });
+  function home() {
+    ready = false;
+    wasSetup = false;
+    app.refresh();
+    goto('/');
+  }
   const hs = helpSetup();
   setHelp(hs.entries, hs.options);
   setGlossary(hs.glossary);
@@ -28,5 +43,9 @@
   });
 </script>
 
-{@render children()}
-{#if app.signin.open}<SignIn />{/if}
+{#if app.setup || ready}
+  <Setup {ready} onhome={home} />
+{:else}
+  {@render children()}
+  {#if app.signin.open}<SignIn />{/if}
+{/if}

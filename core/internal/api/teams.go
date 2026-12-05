@@ -135,7 +135,7 @@ func (s *Server) putAgent(w http.ResponseWriter, r *http.Request, c Ctx) {
 	}
 	key, err := s.SealKey()
 	if err != nil {
-		problem(w, http.StatusServiceUnavailable, "no_master_key", "Mandate cannot store the agent's key: the service is not set up for it. Ask the service operator.")
+		problem(w, http.StatusServiceUnavailable, "no_master_key", "Mandate cannot store the agent's key right now. Try again later.")
 		return
 	}
 	var pub, source string

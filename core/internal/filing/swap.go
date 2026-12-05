@@ -124,7 +124,7 @@ func routeWhy(err error) string {
 	case errors.As(err, &re):
 		return "Jupiter found no pools to sell through: " + strings.TrimSuffix(re.Message, ".") + "."
 	case errors.Is(err, jupiter.ErrUnavailable):
-		return "Jupiter did not answer."
+		return "Mandate could not get the pools from Jupiter."
 	}
 	return "Jupiter's answer could not be read."
 }

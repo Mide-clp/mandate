@@ -37,12 +37,12 @@ func TestHolds(t *testing.T) {
 	sp := SpendToday(rows(), now)
 	l := Compute(Budget{DailyUSD: 5, RoleShare: map[string]float64{"challenger": 0.08}}, sp, now)
 	h := l.Holds()
-	if len(h) != 1 || h["challenger"].Sentence != "Doubter reached its $0.40 share of the daily AI budget, so it waits until 14 Dec 00:00 UTC." {
+	if len(h) != 1 || h["challenger"].Sentence != "Doubter is paused until 14 Dec 00:00 UTC. Hourly checks still run." {
 		t.Errorf("holds %+v", h)
 	}
 	l = Compute(Budget{DailyUSD: 1.30}, sp, now)
 	h = l.Holds()
-	if !l.AtCap || len(h) != len(Roles) || h["memo"].Sentence != "The daily AI budget of $1.30 is spent, so new work waits until 14 Dec 00:00 UTC." {
+	if !l.AtCap || len(h) != len(Roles) || h["memo"].Sentence != "Closer looks are paused until 14 Dec 00:00 UTC. Hourly checks still run." {
 		t.Errorf("at cap %+v", h)
 	}
 	l = Compute(Budget{DailyUSD: 2}, sp, now)

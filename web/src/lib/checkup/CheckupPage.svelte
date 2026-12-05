@@ -50,7 +50,7 @@
     if (e instanceof ApiError && e.code === 'unavailable') return { kind: 'unavailable', line: NOT_READING.line, sub: NOT_READING.sub };
     if (e instanceof ApiError && e.code === 'bad_address') return { kind: 'badinput', line: 'This is not a Solana address.', sub: e.sentence };
     if (e instanceof ApiError && (e.code === 'no_checkup' || e.code === 'no_share')) return { kind: 'nolink', line: 'This link does not open a check-up.', sub: 'The link may be cut short, or the person who made it stopped sharing. Check it was copied whole, or ask them for a new link.' };
-    return { kind: 'failed', line: 'Mandate could not check this address just now.', sub: 'Try again in a minute. Nothing was saved, and this try does not use up one of your check-ups for today.' };
+    return { kind: 'failed', line: 'Mandate could not check this address just now.', sub: 'Nothing was saved. Try again in a minute.' };
   }
   let stop: (() => void) | undefined;
   function watch(cid: string) {
@@ -90,7 +90,7 @@
       (cu?.status === 'could_not_finish'
         ? cu.error === 'notfound'
           ? { kind: 'notfound', line: 'There is nothing to check at this address.', sub: cu.sentence || 'It is not a Squads, and it holds no tokens Mandate has a price for.' }
-          : { kind: 'failed', line: 'Mandate could not check this address just now.', sub: cu.sentence || 'Nothing was saved, and this try does not use up one of your check-ups for today. Try again in a minute.' }
+          : { kind: 'failed', line: 'Mandate could not check this address just now.', sub: cu.sentence || 'Nothing was saved. Try again in a minute.' }
         : null)
   );
   const loading = $derived(!err && !rep);

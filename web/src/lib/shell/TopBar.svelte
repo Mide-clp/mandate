@@ -36,7 +36,7 @@
       <Icon name="down" />
     </button>
   {:else if scope === 'admin'}
-    <span class="tbtn team">Service operator</span>
+    <span class="tbtn team">Admin</span>
   {/if}
   {#if scope === 'public' || scope === 'account'}
     <!-- the five places (PLAN-v3 1b), the current one underlined in green; on the phone they are the tab bar -->

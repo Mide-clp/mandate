@@ -245,7 +245,7 @@ func (t *Tools) Call(ctx context.Context, sc Scope, name string, args map[string
 			return ToolAnswer{}, err
 		}
 		if len(pts) == 0 {
-			return ToolAnswer{}, &ToolRefused{"CoinGecko returned no prices for this token."}
+			return ToolAnswer{}, &ToolRefused{"The prices for this token could not be found today."}
 		}
 		last := pts[len(pts)-1]
 		a.draft(last.Price)

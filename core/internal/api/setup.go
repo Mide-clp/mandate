@@ -21,7 +21,7 @@ func SetupHandler(webDir string, mode func() Mode) http.Handler {
 	mux.HandleFunc("/api/", notReady)
 	mux.HandleFunc("/internal/", notReady)
 	if webDir != "" {
-		mux.Handle("GET /", s.web(webDir))
+		mux.Handle("/", s.web(webDir))
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/api/") || strings.HasPrefix(r.URL.Path, "/internal/") {
