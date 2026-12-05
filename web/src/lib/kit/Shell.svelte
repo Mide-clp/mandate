@@ -80,7 +80,7 @@
       {/if}
       <button aria-label={app.theme === 'night' ? 'Use the light theme' : 'Use the night theme'} onclick={() => app.toggleTheme()}><Icon name={app.theme === 'night' ? 'sun' : 'moon'} /></button>
       {#if !bare}
-        {#if app.signedIn}<a class="signin" href="/" title="Signed in"><span class="mono">{short(app.wallet)}</span></a>
+        {#if app.signedIn}<a class="signin" href="/more" title="Signed in: sign out is here"><span class="mono">{short(app.wallet)}</span></a>
         {:else}<button class="signin" onclick={() => app.openSignIn()}>Sign in</button>{/if}
       {/if}
     </nav>

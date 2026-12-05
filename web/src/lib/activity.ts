@@ -51,6 +51,8 @@ export type GuideFacts = {
   max_daily_ai_usd: number;
   max_proposals_per_day: number;
   market_days: string[];
+  /** Which holdings get research: the thresholds as they run. */
+  holdings_rules?: { min_value: number; min_trades_24h: number; min_pool_usd: number; max_coins: number };
 };
 
 export const getGuide = () => api<GuideFacts>('/api/guide');
