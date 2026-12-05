@@ -86,7 +86,7 @@
             <span><b>{pt.label}</b>{#if pt.help}<small>{pt.help}</small>{/if}</span>
             {#if pt.known === false}<Mark st="unknown" word="Not known" />{:else if pt.on}<Mark st="holds" word="On" />{:else}<Mark st="out" word="Paused" />{/if}
             {#if pt.known === false}<span></span>{:else}<button class="btn sm" disabled={!!busy} onclick={() => press(pt)}>{busy === pt.part ? 'Changing…' : pt.on ? 'Pause' : 'Switch on'}</button>{/if}
-            {#if pt.known === false}<small class="faint why">The research service did not answer, so this switch could not be read.</small>
+            {#if pt.known === false}<small class="faint why">Mandate could not read this switch just now.</small>
             {:else if !pt.on && pt.by}<small class="faint why">Paused by <span class="mono">{pt.by}</span>{pt.at ? ` on ${day(pt.at).replace(/ \d{4}$/, '')}` : ''}</small>{/if}
           </li>
         {/each}
