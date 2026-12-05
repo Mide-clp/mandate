@@ -128,7 +128,7 @@ export const help: Record<string, HelpItem> = {
   "term": "Holds, Broken, Could not check"
  },
  "Could not check": {
-  "say": "Mandate could not read the figures this rule needs, so it neither holds nor breaks. The reason is shown beside it.",
+  "say": "Mandate could not read the numbers this rule needs, so it neither holds nor breaks. The reason is shown beside it.",
   "term": "Holds, Broken, Could not check"
  },
  "* is broken": {
@@ -284,10 +284,10 @@ export const help: Record<string, HelpItem> = {
   "say": "This part is on and working."
  },
  "Where the numbers come from": {
-  "say": "Balances are read from Solana and prices from CoinGecko. Select any dotted figure to see what its source said."
+  "say": "Balances are read from Solana and prices from CoinGecko. Select any dotted number to see what its source said."
  },
  "Where this came from": {
-  "say": "The sources behind this fix. Select any dotted figure to see what its source said."
+  "say": "The sources behind this fix. Select any dotted number to see what its source said."
  },
  "Stablecoin": {
   "say": "A token meant to stay worth one dollar.",
@@ -308,7 +308,7 @@ export const help: Record<string, HelpItem> = {
   "say": "The one thing that moves this forward, and who does it."
  },
  "Why": {
-  "say": "The reasons for the fix, each with the figure behind it."
+  "say": "The reasons for the fix, each with the number behind it."
  },
  "Token": {
   "say": "Which token the transaction moves."
@@ -458,7 +458,7 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "term": "Holds, Broken, Could not check"
   },
   "Could not check": {
-   "say": "Mandate cannot get the figures for this rule yet, and says so on every check.",
+   "say": "Mandate cannot get the numbers for this rule yet, and says so on every check.",
    "term": "Holds, Broken, Could not check"
   },
   "Rules": {
@@ -844,7 +844,7 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "term": "Doing nothing"
   },
   "In numbers": {
-   "say": "How many fixes held up, in a few figures.",
+   "say": "How many fixes held up, in a few numbers.",
    "term": "Track record"
   },
   "How a result is judged": {
@@ -1014,7 +1014,7 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "term": "Closer look"
   },
   "Why, as the agent wrote it": {
-   "say": "The agent's own reason, with its figures. It claims only what it checked: prices, how easily the token can be sold, and who holds it.",
+   "say": "The agent's own reason, with its numbers. It claims only what it checked: prices, how easily the token can be sold, and who holds it.",
    "term": "The agent"
   },
   "Now *": {
@@ -1048,7 +1048,7 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "term": "Closer look"
   },
   "Numbers in the note": {
-   "say": "The figures behind the note, each with its source."
+   "say": "The numbers behind the note, each with its source."
   },
   "Why this closer look started early": {
    "say": "What moved enough to start a closer look before its time.",
@@ -1238,11 +1238,11 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
  },
  "guide": {
   "The check-up: what it reads": {
-   "say": "The four parts of a check-up and where each figure comes from.",
+   "say": "The four parts of a check-up and where each number comes from.",
    "term": "Check-up"
   },
   "What it reads": {
-   "say": "The figures behind this part."
+   "say": "The numbers behind this part."
   },
   "From": {
    "say": "Solana for anything on your account; CoinGecko for prices and pools."
