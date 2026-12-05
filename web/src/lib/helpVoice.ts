@@ -29,6 +29,13 @@ export const HELP_REPLACED: Record<string, string> = {
   'coin:Right after 7 days?': 'Each call is checked 7 days after it was written. Until then it shows the day it will be checked.',
   'coin:Fingerprint': 'A short code made from the note and saved on Solana, so nobody can change the note later.',
   'coin:Where the note is up to': 'You can leave this page. The note will be here when you come back.',
+  // Holdings (HANDOFF 5 Dec, S19 and "Holdings (item 2, in plain words)"), from the designer's help.js
+  'holdings:Since your last visit': 'What changed on this wallet since you last opened it here. Mandate checks every condition once a day.',
+  'holdings:Every holding': 'The holdings with a broken condition come first, so you see what needs you at the top.',
+  'holdings:The call': 'Where Mandate says the coin will end the week against SOL, and how sure it is.',
+  'holdings:Conditions': 'Each mark is one warning sign in the note. A tick is within its limit, ! is close, a cross is broken, a clock is not checked today.',
+  'holdings:Listed, not judged': 'Mandate compares the other coins with SOL, and stablecoins stay at a dollar, so it makes no call on them.',
+  'holdings:Where the notes are up to': 'You can leave this page. The notes will be here when you come back.',
   // plain words 2, check-up
   'checkup:Good': 'Nothing to change here.',
   // review 2: the check-up has parts, not rules

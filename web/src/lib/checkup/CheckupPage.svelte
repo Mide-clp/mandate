@@ -212,9 +212,12 @@
     <a class="btn lg" href={keep('/')}><Icon name="look" />Check your own Squads</a>
   {:else if rep}
     {#if fixShown(rep)}<a class="btn alt lg" href="#fix" onclick={(e) => (e.preventDefault(), toFix())}><Icon name="pen" />See the fix</a>{/if}
-    <!-- TODO S19 Holdings (Mon 7): a plain wallet's next step is "Check this wallet every day", leading to Holdings
-         (product review 2, B6); until Holdings is built it keeps the sign-in button -->
-    <button class="btn lg" onclick={watchUs}><Icon name="eye" />Check this every hour</button>
+    <!-- product review 2, B6: a plain wallet's next step is "Check this wallet every day", leading to Holdings (S19) -->
+    {#if wallet && addrNow}
+      <a class="btn lg" href={keep(`/wallet/${encodeURIComponent(addrNow)}`)}><Icon name="eye" />Check this wallet every day</a>
+    {:else}
+      <button class="btn lg" onclick={watchUs}><Icon name="eye" />Check this every hour</button>
+    {/if}
     {@render another()}
   {/if}
 {/snippet}

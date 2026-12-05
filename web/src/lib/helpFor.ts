@@ -15,7 +15,7 @@ function find(map: Record<string, HelpItem> | undefined, text: string): HelpItem
   for (const k in map) if (k.includes('*') && wild(k).test(text)) return map[k];
   return null;
 }
-const PAGE_KEY = /^(index|checkup|coin|watch|mandate|vault|cases|case|proposal|record|controls|reviews|account|admin|guide|more):/;
+const PAGE_KEY = /^(index|checkup|coin|holdings|watch|mandate|vault|cases|case|proposal|record|controls|reviews|account|admin|guide|more):/;
 /** A replacement from helpVoice.ts for a label: the page's own key first, then the common one; exact before *. */
 function replaced(pg: string, t: string): string | undefined {
   const exact = HELP_REPLACED[`${pg}:${t}`] ?? HELP_REPLACED[t];
@@ -42,6 +42,7 @@ export function helpPage(routeId: string | null): string {
   if (r.endsWith('/cases/[id]')) return 'case';
   if (r.startsWith('/checkup') || r.startsWith('/r/')) return 'checkup';
   if (r.startsWith('/coin/')) return 'coin';
+  if (r.startsWith('/wallet/')) return 'holdings';
   return r.split('/').pop() ?? 'index';
 }
 /** Whether How it works is linked from the app. Off until slice 3 builds it. */
