@@ -100,6 +100,9 @@ type Server struct {
 	// NotesHandler serves the analyst's notes (internal/notes), public
 	// and outside sign-in like the check-up; nil serves none.
 	NotesHandler http.Handler
+	// Wallets serves Holdings, GET /api/wallets/{address}
+	// (internal/holdings), public and read-only; nil serves none.
+	Wallets http.Handler
 	// WatchsetHandler serves GET /api/watchset (internal/watchset), the
 	// public list notes are written on; nil serves none.
 	WatchsetHandler http.Handler
@@ -378,6 +381,9 @@ func (s *Server) Handler() http.Handler {
 	}
 	if s.WatchsetHandler != nil {
 		top.Handle("/api/watchset", s.WatchsetHandler)
+	}
+	if s.Wallets != nil {
+		top.Handle("/api/wallets/", s.Wallets)
 	}
 	top.Handle("/", teamScoped(s.Guard.Middleware(mux)))
 	return top
