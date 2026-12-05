@@ -195,7 +195,7 @@
             {/each}
           </div>
         {:else}
-          <table class="tbl ledger"><thead><tr><th>When<Help label="When" /></th><th>Who<Help label="Who" /></th><th>What</th></tr></thead><tbody>
+          <table class="tbl ledger"><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>
             {#each prop?.events ?? [] as e, i (i)}<tr><td>{day(e.at)}, {hhmm(e.at)}</td><td>{who(e.actor)}</td><td>{plain(e.sentence)}{e.detail?.reason ? ` ${plain(String(e.detail.reason))}` : ''}</td></tr>{/each}
             {#if open}<tr class="future"><td></td><td><span class="faint">Nobody yet</span></td><td>Next: {need - signed} more signature{need - signed === 1 ? '' : 's'}</td></tr>{/if}
           </tbody></table>
@@ -206,7 +206,7 @@
 
     <div class="below"><div class="two">
       <section class="sheet" aria-label="The transaction"><div class="bar"><span>What moves if your signers approve{filed && filedAt ? ` (tried out at ${hhmm(filedAt)} UTC)` : ''}<Help label="What moves if your signers approve" /></span>{#if team.treasury?.multisig}<span class="addr">{short(team.treasury.multisig)}</span>{/if}</div>
-        <table class="tbl"><thead><tr><th>Account</th><th>Token</th><th class="num">Change<Help label="Change" /></th></tr></thead><tbody>
+        <table class="tbl"><thead><tr><th>Account</th><th>Token</th><th class="num">Change</th></tr></thead><tbody>
           <tr><td>Treasury</td><td>{fix.sell}</td><td class="num">-{tokens(fix.sellAmount)}</td></tr>
           {#if fix.kind === 'swap'}<tr><td>Treasury</td><td>{fix.buy}</td><td class="num">{fix.minOut != null ? `at least +${tokens(fix.minOut)}` : `about +${num(sig3(fix.out ?? 0))}`}</td></tr>
           {:else}<tr><td>Trading account</td><td>{fix.sell}</td><td class="num">+{tokens(fix.sellAmount)}</td></tr>{/if}
