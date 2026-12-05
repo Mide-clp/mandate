@@ -258,3 +258,140 @@ services:
       - ${KEYS_DIR:-./data/keys}:/run/live-keys:ro
     # On the compose network only.
 
+
+  # The research engine: research-core (API, scheduler, migrations) and
+  # research-worker (the research jobs), off unless the profile is named:
+  #   COMPOSE_PROFILES=research docker compose up -d
+  # Its own database, research: in the bundled Postgres research-db-init makes
+  # it (a login role research that owns only that database); with an external
+  # database set MANDATE_RESEARCH_DATABASE_URL to one you made. Its files live
+  # in DATA_DIR/research. research-core is never published to the host.
+  research-db-init:
+    image: postgres:16-alpine
+    profiles: [research]
+    depends_on:
+      db: {condition: service_healthy, required: false}
+    environment:
+      PGHOST: db
+      PGUSER: mandate
+      PGDATABASE: mandate
+      PGPASSWORD: ${MANDATE_PG_PASSWORD:-}
+      RESEARCH_PASSWORD: ${MANDATE_RESEARCH_PG_PASSWORD:-${MANDATE_PG_PASSWORD:-}}
+      EXTERNAL: ${MANDATE_RESEARCH_DATABASE_URL:-}
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        if [ -n "$$EXTERNAL" ]; then echo "research: external database, nothing to create"; exit 0; fi
+        # healthy can come before Postgres listens on the network (its first start)
+        for i in $$(seq 1 60); do pg_isready -q && break; sleep 2; done
+        psql -v ON_ERROR_STOP=1 -q -v pw="$$RESEARCH_PASSWORD" <<'SQL'
+        select format('create role research login password %L nosuperuser nocreatedb nocreaterole', :'pw')
+          where not exists (select 1 from pg_roles where rolname = 'research') \gexec
+        select format('alter role research password %L', :'pw') \gexec
+        select 'create database research owner research'
+          where not exists (select 1 from pg_database where datname = 'research') \gexec
+        revoke all on database research from public;
+        SQL
+        echo "research: database ready"
+    restart: "no"
+
+  research-prepare:
+    image: busybox:1.36
+    profiles: [research]
+    command: ["sh", "-c", "mkdir -p /data/research/workspace && chown -R 65532:65532 /data/research && chmod 0700 /data/research /data/research/workspace"]
+    volumes:
+      - ${DATA_DIR:-./data}:/data
+    restart: "no"
+
+  research-core:
+    <<: *hardened
+    profiles: [research]
+    build:
+      context: .
+      dockerfile: research/core/Dockerfile
+    image: ${COMPOSE_PROJECT_NAME:-mandate}-research-core:local
+    depends_on:
+      research-db-init: {condition: service_completed_successfully}
+      research-prepare: {condition: service_completed_successfully}
+    user: "65532:65532"
+    pids_limit: 256
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "/core", "-healthcheck"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    environment:
+      DATABASE_URL: ${MANDATE_RESEARCH_DATABASE_URL:-postgres://research:${MANDATE_RESEARCH_PG_PASSWORD:-${MANDATE_PG_PASSWORD:-}}@db:5432/research?sslmode=disable}
+      CORE_ADDR: ":8787"
+      WORKER_WALL_SECONDS: "1200"
+      MANDATE_RESEARCH_WORKSPACE: /workspace
+      # First start only (after that Settings and Controls win): finding coins
+      # on its own stays off (the feeds, the safety check and Scout on new
+      # finds, the themes scan and review), every step on Gemini with no
+      # automatic move to another AI service, and the daily AI cap.
+      FEEDS_ENABLED: "false"
+      MANDATE_RESEARCH_OFF: feeds_enabled,feed_theme_enabled,feed_mispricing_enabled,themes_enabled,themes_review_enabled,ai_fallback
+      MANDATE_RESEARCH_PAUSED: screen,scout
+      MANDATE_RESEARCH_DAILY_BUDGET_USD: ${MANDATE_RESEARCH_DAILY_BUDGET_USD:-5.00}
+      # CoinGecko calls a day at most from research-core (0: none).
+      MANDATE_RESEARCH_CG_PER_DAY: ${MANDATE_RESEARCH_CG_PER_DAY:-150}
+      COINGECKO_API_KEY_FILE: /run/live-keys/coingecko_api_key
+      GEMINI_API_KEY_FILE: /run/live-keys/gemini_api_key
+    volumes:
+      - ${DATA_DIR:-./data}/research/workspace:/workspace
+      - ${KEYS_DIR:-./data/keys}:/run/live-keys:ro
+    tmpfs:
+      - /tmp:size=64m
+    extra_hosts: [host.docker.internal:host-gateway]
+    # On the compose network only: Mandate's core reaches it at research-core:8787.
+
+  research-worker:
+    <<: *hardened
+    profiles: [research]
+    build:
+      context: .
+      dockerfile: research/worker/Dockerfile
+    image: ${COMPOSE_PROJECT_NAME:-mandate}-research-worker:local
+    depends_on:
+      research-core: {condition: service_healthy}
+    user: "65532:65532"
+    pids_limit: 512
+    mem_limit: 2g
+    environment:
+      HOME: /home/worker
+      DATABASE_URL: ${MANDATE_RESEARCH_DATABASE_URL:-postgres://research:${MANDATE_RESEARCH_PG_PASSWORD:-${MANDATE_PG_PASSWORD:-}}@db:5432/research?sslmode=disable}
+      MANDATE_RESEARCH_MODEL_POLICY_FILE: /app/config/models.yaml
+      MANDATE_RESEARCH_WORKSPACE: /workspace
+      MANDATE_RESEARCH_RUN_BUDGET_USD: ${MANDATE_RESEARCH_RUN_BUDGET_USD:-0.25}
+      MANDATE_RESEARCH_RUN_MAX_TURNS: "15"
+      MANDATE_RESEARCH_RUN_WALL_SECONDS: "1200"
+      WORKER_WALL_SECONDS: "1200"
+      MANDATE_RESEARCH_DAILY_BUDGET_USD: ${MANDATE_RESEARCH_DAILY_BUDGET_USD:-5.00}
+      MANDATE_RESEARCH_ALLOWED_DOMAINS: "*"
+      MANDATE_RESEARCH_POLL_SECONDS: "10"
+      MANDATE_RESEARCH_USER_AGENT: "python:mandate-research:0.2"
+      COINGECKO_API_KEY_FILE: /run/live-keys/coingecko_api_key
+      GEMINI_API_KEY_FILE: /run/live-keys/gemini_api_key
+    volumes:
+      - ${DATA_DIR:-./data}/research/workspace:/workspace
+      - ${KEYS_DIR:-./data/keys}:/run/live-keys:ro
+    tmpfs:
+      - /tmp:size=512m,uid=65532,gid=65532
+      - /home/worker:size=256m,uid=65532,gid=65532
+    extra_hosts: [host.docker.internal:host-gateway]
+    # The poll loop writes /tmp/worker-heartbeat on every pass; unhealthy when
+    # it is older than WORKER_WALL_SECONDS plus five minutes.
+    healthcheck:
+      test: ["CMD", "python", "-m", "worker.heartbeat", "--check"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    # SIGTERM asks the worker to stop: no new jobs, the call in flight
+    # finishes (at most WORKER_STOP_GRACE_SECONDS, 45 s, then its alarm 5 s
+    # later) and the job goes back in line. Docker kills it only after this.
+    stop_grace_period: 60s

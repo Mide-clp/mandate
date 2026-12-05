@@ -12,6 +12,7 @@ SCAN_KEYS ?= $(or $(shell sed -n 's/^MANDATE_KEYS_DIR=//p' .env 2>/dev/null),./d
 export COMPOSE_PROJECT_NAME
 
 .PHONY: up down logs build check test test-go test-worker test-proposer test-validator vet words scan platform-pull
+.PHONY: test-research test-research-go test-research-worker vet-research
 
 ## up: start the app on http://localhost:8803 (the setup screen until its keys are in place)
 up:
@@ -78,6 +79,42 @@ test-worker:
 
 test-proposer:
 	cd proposer && npx tsc -p tsconfig.json && node --test 'dist/test/*.test.js'
+
+## test-research: the research engine's suites (research/): its Go packages
+## on their own test Postgres (a superuser, port RESEARCH_TEST_PG_PORT),
+## then its worker and platform Python tests in research/worker/.venv (made
+## with: uv venv -p 3.12 research/worker/.venv, then the hashed
+## requirements.txt and pytest). Each skipped test prints its reason (-rs).
+RESEARCH_TEST_PG ?= mandate-research-testpg
+RESEARCH_TEST_PG_PORT ?= 5547
+RESEARCH_TEST_DSN ?= postgres://postgres:test@127.0.0.1:$(RESEARCH_TEST_PG_PORT)/research_test?sslmode=disable
+# Placeholders some worker tests need present; never real keys.
+RESEARCH_TEST_KEYS = ANTHROPIC_API_KEY=test-not-a-real-key GEMINI_API_KEY=test-not-a-real-key DEEPSEEK_API_KEY=test-not-a-real-key
+RESEARCH_PG_UP = started=0; \
+	if ! docker ps --format '{{.Names}}' | grep -qx $(RESEARCH_TEST_PG); then \
+	  docker run -d --rm --name $(RESEARCH_TEST_PG) -p 127.0.0.1:$(RESEARCH_TEST_PG_PORT):5432 \
+	    -e POSTGRES_PASSWORD=test -e POSTGRES_DB=research_test postgres:16-alpine >/dev/null; started=1; \
+	  for i in $$(seq 1 30); do docker exec $(RESEARCH_TEST_PG) pg_isready -U postgres -q && break; sleep 1; done; sleep 2; \
+	fi
+RESEARCH_PG_DOWN = if [ $$started = 1 ]; then docker stop $(RESEARCH_TEST_PG) >/dev/null; fi; exit $$rc
+
+test-research: test-research-go test-research-worker
+
+vet-research:
+	cd research/platform && go vet ./...
+	cd research/core && go vet ./...
+
+test-research-go:
+	@$(RESEARCH_PG_UP); \
+	(cd research/platform && MANDATE_RESEARCH_TEST_DSN='$(RESEARCH_TEST_DSN)' go test -p 1 -count=1 ./...) && \
+	(cd research/core && MANDATE_RESEARCH_TEST_DSN='$(RESEARCH_TEST_DSN)' go test -p 1 -count=1 ./...); rc=$$?; \
+	$(RESEARCH_PG_DOWN)
+
+test-research-worker:
+	@$(RESEARCH_PG_UP); \
+	(cd research/worker && MANDATE_RESEARCH_TEST_DSN='$(RESEARCH_TEST_DSN)' $(RESEARCH_TEST_KEYS) PYTHONPATH=.:../platform/py .venv/bin/pytest -q -rs -p no:cacheprovider) && \
+	(cd research/platform/py && PYTHONPATH=.:../../worker ../../worker/.venv/bin/pytest -q -p no:cacheprovider tests); rc=$$?; \
+	$(RESEARCH_PG_DOWN)
 
 ## scan: no keys and no unreviewed wallet addresses in anything git would publish
 # Words a person should never read on a screen (samples, budgets, the AI

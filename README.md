@@ -25,6 +25,8 @@ Keys kept in another folder can be named with `KEYS_DIR` in `.env`; that folder 
 
 Mandate makes its own master key in the same folder on first start and notes it in the log. Keep that folder with your backups. Proposing fixes in Squads is off until you set `MANDATE_PROPOSE=on` in `.env`; until then the agent looks into problems and shows the fix it would propose. Fingerprints stay off until you set `MANDATE_FINGERPRINT=on`; until then each note keeps its fingerprint and the time it was written, and sends it later.
 
+The research engine (`research/`) runs as two more services, `research-core` and `research-worker`, only when the compose profile `research` is named (for example `COMPOSE_PROFILES=research` in `.env`). It keeps its own database, `research`, in the same Postgres: with the bundled database `research-db-init` creates it empty with a login role `research` that owns only that database; with your own Postgres, create an empty database owned by a role (no `CREATEDB` or `CREATEROLE` needed) and set `MANDATE_RESEARCH_DATABASE_URL`. Its files live in `./data/research`, it reads `coingecko_api_key` and `gemini_api_key` from the keys folder, and `research-core` is never published to the host. Its limits (`MANDATE_RESEARCH_CG_PER_DAY`, the daily and per-session AI caps) are in `.env.example`.
+
 The proposer's log starts with `bigint: Failed to load bindings, pure JS will be used`. That is expected: its packages are installed without running their install scripts, so a pure JavaScript fallback is used.
 
 ## What it does
