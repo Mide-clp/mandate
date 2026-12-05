@@ -58,7 +58,7 @@ type CallRow struct {
 type CondSummary struct {
 	Total     int        `json:"total"`
 	Within    int        `json:"within"`
-	Close     int        `json:"close"`
+	Close     int        `json:"close"` // outside its limit on some checks (a note the thesis engine wrote)
 	Broken    int        `json:"broken"`
 	Unknown   int        `json:"unknown"`
 	LastBroke *time.Time `json:"last_broke_at"`
@@ -399,6 +399,23 @@ func (r *Record) conditions(ctx context.Context, rows []*Row, now time.Time) err
 	for _, x := range rows {
 		by[x.ID] = x
 	}
+	// A note the thesis engine wrote keeps "close" for a condition outside
+	// its limit on some checks; an earlier note kept it for one within its
+	// limit and near it, which counts as within.
+	engine := map[int64]bool{}
+	eq, err := r.Pool.Query(ctx, `select note_id from mandate.thesis where note_id is not null`)
+	if err != nil {
+		return err
+	}
+	for eq.Next() {
+		var id int64
+		if err := eq.Scan(&id); err != nil {
+			eq.Close()
+			return err
+		}
+		engine[id] = true
+	}
+	eq.Close()
 	q, err := r.Pool.Query(ctx, conditionsSQL)
 	if err != nil {
 		return err
@@ -421,7 +438,11 @@ func (r *Record) conditions(ctx context.Context, rows []*Row, now time.Time) err
 		case notes.Holds:
 			s.Within++
 		case notes.Close:
-			s.Close++
+			if engine[id] {
+				s.Close++
+			} else {
+				s.Within++
+			}
 		case notes.Broken:
 			s.Broken++
 			if changed != nil && (s.LastBroke == nil || changed.After(*s.LastBroke)) {

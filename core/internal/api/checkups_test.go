@@ -252,7 +252,7 @@ func TestCheckupRoutes(t *testing.T) {
 		}
 	}
 	rec, out = f.do("POST", "/api/checkups", `{"address": "`+other+`"}`, nil)
-	if rec.Code != http.StatusTooManyRequests || out["error"] != "limit" || !strings.HasPrefix(out["sentence"].(string), "No more check-ups today. You can run more after 00:00 UTC.") || rec.Header().Get("Retry-After") == "" {
+	if rec.Code != http.StatusTooManyRequests || out["error"] != "limit" || !strings.HasPrefix(out["sentence"].(string), "No more check-ups until 00:00 UTC.") || rec.Header().Get("Retry-After") == "" {
 		t.Fatalf("limit %d %v", rec.Code, out)
 	}
 

@@ -79,6 +79,17 @@
   const written = (iso: string) => `${short7(iso)}, ${hhmm(iso)}`;
 
   const notes = $derived(r?.notes ?? []);
+  // each note's version on its coin, oldest first; shown beside the date once a coin has a second
+  const versions = $derived.by(() => {
+    const by = new Map<string, { id: number; at: number }[]>();
+    for (const n of notes) {
+      const k = n.coin.mint || n.coin.symbol;
+      by.set(k, [...(by.get(k) ?? []), { id: n.id, at: Date.parse(n.written_at) }]);
+    }
+    const out = new Map<number, number>();
+    for (const xs of by.values()) if (xs.length > 1) xs.sort((a, b) => a.at - b.at).forEach((x, i) => out.set(x.id, i + 1));
+    return out;
+  });
   const list = $derived(notes.filter((x) => matches(x, f)));
   const selected = $derived(sel == null ? null : (notes.find((x) => x.id === sel) ?? null));
   const c = $derived(r?.counts);
@@ -122,8 +133,8 @@
     const s = x.conditions;
     if (!s.total) return 'None written';
     const out = [`${s.within} within limit`];
-    if (s.close) out.push(`${s.close} close`);
-    if (s.unknown) out.push(`${s.unknown} not checked today`);
+    if (s.close) out.push(`${s.close} outside its limit`);
+    if (s.unknown) out.push(`${s.unknown} could not be checked`);
     return out.join(', ');
   };
   const brokeWords = (x: RecordRow) => {
@@ -160,7 +171,7 @@
           {#if x.waiting}<p class="faint" style="font-size:13px">{x.waiting}</p>{/if}
         {/if}
       </div>
-      <a class="btn alt" href={x.coin_path}>See the note on {sym}</a>
+      <a class="btn alt" href={x.coin_path}>Open {sym}'s coin page</a>
       <p class="faint" style="font-size:12px">Prices: Data by CoinGecko API · Times are UTC</p>
     </div>
   {/if}
@@ -232,7 +243,7 @@
               {@const g = x.after_7_days}
               <tr class="pick" class:brk={x.conditions.broken > 0} tabindex="0" aria-selected={sel === x.id} onclick={() => pick(x.id)} onkeydown={(e) => e.key === 'Enter' && pick(x.id)}>
                 <td class="cn"><b>{x.coin.symbol || short(x.coin.mint)}</b><span>{x.coin.name}</span></td>
-                <td class="d">{written(x.written_at)}</td>
+                <td class="d">{written(x.written_at)}{#if versions.get(x.id)}<small>Version {versions.get(x.id)}</small>{/if}</td>
                 <td class="sd">{x.call?.said_words ?? 'No call'}{#if x.call}<small>How sure: {x.call.confidence} of 100</small>{/if}</td>
                 <td class="ss">{x.since?.words ?? 'Not known yet'}</td>
                 <td class="co">{condWords(x)}{#if x.conditions.broken}, <span class="bk"><Icon name="cross" />{brokeWords(x)}</span>{/if}</td>
@@ -286,7 +297,7 @@
   .calls tr[aria-selected='true'] td { background: var(--accent-tint); }
   .calls .cn b { display: block; font-weight: 650; }
   .calls .cn span { font-size: 12px; color: var(--ink-faint); }
-  .calls .sd small { display: block; font-size: 12px; color: var(--ink-faint); margin-top: 2px; }
+  .calls .sd small, .calls .d small { display: block; font-size: 12px; color: var(--ink-faint); margin-top: 2px; }
   .calls td.ss, .calls td.co { font-size: 13px; color: var(--ink-soft); }
   .calls .bk { display: inline-flex; gap: 4px; align-items: center; color: var(--stamp); font-weight: 600; white-space: nowrap; }
   .calls .bk :global(svg) { width: 13px; height: 13px; }
