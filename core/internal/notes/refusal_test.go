@@ -9,7 +9,7 @@ import (
 
 // Two notes in a row turned away by the AI provider stop new notes before
 // any CoinGecko call; a busy provider, or one success between, does not.
-func TestProviderRefusedStopsNewNotes(t *testing.T) {
+func TestTwoRefusalsStopNotes(t *testing.T) {
 	s := newService(t)
 	ctx := context.Background()
 	now := time.Date(2026, 12, 5, 9, 5, 0, 0, time.UTC)
