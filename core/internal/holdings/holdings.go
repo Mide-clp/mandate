@@ -547,10 +547,10 @@ func headline(p Page, ready, none int, line string) (string, string, string) {
 	case n == 0:
 		if p.Capped {
 			return StateNothing, fmt.Sprintf("This wallet's largest %d holdings are SOL and stablecoins, so Mandate has no call to make on them.", p.Shown),
-				"Mandate compares other coins with SOL. Type a coin name on Home to see a call."
+				"Mandate compares other coins with SOL. Look up a coin on Coins to see its call."
 		}
 		return StateNothing, "This wallet holds only SOL and stablecoins, so Mandate has no call to make.",
-			"Mandate compares other coins with SOL. Type a coin name on Home to see a call."
+			"Mandate compares other coins with SOL. Look up a coin on Coins to see its call."
 	case ready == 0 && p.Writing > 0:
 		return StateWriting, fmt.Sprintf("Mandate is writing a note on %d of this wallet's %s.", p.Writing, holdingsWord(p.Writing)),
 			"A note says how the coin should do against SOL this week, and what would prove it wrong. You can leave and come back to this page."

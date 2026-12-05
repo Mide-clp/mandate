@@ -231,7 +231,7 @@ func (s *Service) Page(ctx context.Context, q string) (Page, error) {
 		if IsAddress(q) {
 			p.Sentence = "Mandate cannot find this coin on CoinGecko."
 		}
-		p.Sub = "Check the name or the address was copied whole, or paste a Squads or a wallet address on Home."
+		p.Sub = "Check the name or the address was copied whole, or paste a Squads or a wallet address on Coins."
 		return p, nil
 	case StateNotSolana:
 		p.State = StateNotSolana
