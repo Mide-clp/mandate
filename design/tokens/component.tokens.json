@@ -207,7 +207,7 @@
   },
   "btn": {
     "$type": "color",
-    "$description": "System v2 buttons (docs/design/wireframes/system-v2.md): each variant's rest surface and the fill that grows from the left on hover and focus, with the label colour it inverts to.",
+    "$description": "System v2 buttons: each variant's rest surface and the fill that grows from the left on hover and focus, with the label colour it inverts to.",
     "border": {
       "DEFAULT": {
         "$value": "{border.subtle}",

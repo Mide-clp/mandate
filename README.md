@@ -2,6 +2,8 @@
 
 Shared base for the Long Tail apps (Tare, Half-Life and Mandate), taken into each app by `git subtree` under `platform/`.
 
+**Carried and new.** Carried from `crypto-research-harness`, a private research system by the same builder, as code only (no data): `go/auth`, `go/clients`, `go/controls`, `go/db`, `go/dbtest`, `go/events`, `go/knobs`, `go/loops`, `go/wallet`, the Python worker package (`py/`), the Svelte component library (`ui/`) and the design token set. Written from 2 December 2026: `go/datadir`, `go/fairuse`, `go/memo`, `go/rate`, `go/sharecard`, `go/stream`, `go/clients/clienttest`, the database start and the two database modes, the brand file and per-app themes, the Guide parts, the plain-words check, and `deploy/` (the compose pattern and the public-hosting kit).
+
 - `design/`: design tokens (DTCG) and the token builder; `design/examples/` has a sample brand file per app. Each app passes its own brand file: `node design/scripts/build-tokens.mjs --brand brand/brand.tokens.json --brand-fonts brand/fonts --out <dir>`.
 - `ui/`: `@platform/ui`, Svelte 5 components styled only through tokens.
 - `go/`: Go packages (`github.com/mide-clp/longtail-platform`): HTTP clients, wallet, auth, controls, loops, ledger, migrations runner, Solana memos, share cards, rates with their ranges. The fonts under `go/sharecard/themes/*/fonts` are under their own licences (SIL OFL 1.1), not Apache-2.0.

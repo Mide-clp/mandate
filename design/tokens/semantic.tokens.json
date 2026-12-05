@@ -449,7 +449,7 @@
     },
     "display": {
       "$value": "64px",
-      "$description": "Display figure: the lede count (editorial tier, operator decision 11 Oct 2026)."
+      "$description": "Display figure: the lede count (editorial tier)."
     },
     "display-lh": {
       "$value": "56px"
@@ -594,7 +594,7 @@
     },
     "decision": {
       "$value": "48px",
-      "$description": "Home decision row: name over a one-line reason (operator decision 11 Oct 2026)."
+      "$description": "Home decision row: name over a one-line reason."
     },
     "digest": {
       "$value": "28px"
