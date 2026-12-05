@@ -1,9 +1,12 @@
-<!-- Running Mandate. Everyone sees one line: whether Mandate is running. The wallets that run it also see the
-     rules that decide which holdings get research, as they run. -->
+<!-- Running Mandate. Everyone sees one line: whether Mandate is running and when it last checked. The wallets that
+     run it also get three tabs: the switches (GET and PUT /api/admin/controls), what today cost
+     (GET /api/admin/costs) and the rules that decide which holdings get research. -->
 <script lang="ts">
   import { app } from '$lib/state/app.svelte';
   import { short, day, hhmm } from '$lib/format';
-  import { api } from '$lib/api';
+  import { api, send, ApiError } from '$lib/api';
+  import { page } from '$app/state';
+  import Mark from '$lib/kit/Mark.svelte';
   import { getGuide, hourUTC, type GuideFacts } from '$lib/activity';
   import Foot from '$lib/kit/Foot.svelte';
 
@@ -17,17 +20,92 @@
   const paused = $derived(!!app.mode?.killed || st?.running === false);
   const whole = (v: number) => '$' + v.toLocaleString('en-US');
   const hr = $derived(g?.holdings_rules);
+
+  type Part = { part: string; label: string; help?: string; on: boolean; known?: boolean; by?: string | null; at?: string | null };
+  type Cost = { label: string; usd: number; cap_usd: number | null };
+  const TABS: [string, string][] = [['controls', 'Controls'], ['costs', 'Costs'], ['rules', 'Holdings rules']];
+  const tab = $derived(TABS.some(([k]) => k === page.url.searchParams.get('tab')) ? (page.url.searchParams.get('tab') as string) : 'controls');
+  let parts = $state<Part[] | null>(null);
+  let partsErr = $state('');
+  let costs = $state<Cost[] | null>(null);
+  let costsErr = $state('');
+  let busy = $state('');
+  let putErr = $state('');
+  const said = (e: unknown, plain: string) => (e instanceof ApiError && e.sentence ? e.sentence : plain);
+  let asked = false;
+  $effect(() => {
+    if (!admin || asked) return;
+    asked = true;
+    api<{ parts: Part[] }>('/api/admin/controls').then((x) => (parts = x.parts ?? []), (e) => (partsErr = said(e, 'Mandate could not read the switches just now. Try again in a minute.')));
+    api<Cost[]>('/api/admin/costs').then((x) => (costs = x ?? []), (e) => (costsErr = said(e, 'Mandate could not read the costs just now. Try again in a minute.')));
+  });
+  async function flip(pt: Part) {
+    if (busy) return;
+    busy = pt.part;
+    putErr = '';
+    try {
+      const x = await api<{ parts: Part[] }>(`/api/admin/controls/${encodeURIComponent(pt.part)}`, send('PUT', { on: !pt.on }));
+      parts = x.parts ?? parts;
+    } catch (e) {
+      putErr = said(e, `${pt.label} was not changed. Try again in a minute.`);
+    }
+    busy = '';
+  }
+  const off = $derived((parts ?? []).filter((x) => x.known !== false && !x.on).length);
+  const dollars = (v: number) => '$' + v.toFixed(2);
+  const today = $derived(day(new Date()).replace(/ \d{4}$/, ''));
+  const sum = $derived((costs ?? []).reduce((t, c) => t + c.usd, 0));
+  const cap = $derived((costs ?? []).every((c) => c.cap_usd != null) ? (costs ?? []).reduce((t, c) => t + (c.cap_usd ?? 0), 0) : null);
 </script>
 
 <svelte:head><title>Running Mandate · Mandate</title></svelte:head>
 <header class="ph">
-  <p class="eyebrow">Running Mandate{#if admin} · admin wallet <span class="mono">{short(app.wallet)}</span>{/if}</p>
-  <h1 class="h1">{paused ? 'Mandate is paused.' : 'Mandate is running.'}</h1>
+  <p class="eyebrow">Running Mandate{#if admin}{' · '}admin wallet <span class="mono">{short(app.wallet)}</span>{/if}</p>
+  <h1 class="h1">{paused ? 'Mandate is paused.' : `Mandate is running.${admin && off ? (off === 1 ? ' One part is paused.' : ` ${off} parts are paused.`) : ''}`}</h1>
   <p class="lede">{paused ? 'Nothing new is written or proposed while it is paused. Calls already written are still checked after 7 days.' : checks || (g ? `Every condition is checked each day from ${hourUTC(g.daily_check_hour)} UTC, and every call ${g.horizon_days} days after its note.` : '')}</p>
   {#if !admin}<p class="note">The controls on this page are for the wallets that run Mandate. If you run it, sign in with that wallet.</p>{/if}
 </header>
-{#if admin && hr}
-  <section class="sec">
+{#if admin}
+  <nav class="tabs2" aria-label="Running Mandate">{#each TABS as [k, l] (k)}<a href="/admin?tab={k}" aria-current={k === tab ? 'page' : undefined}>{l}</a>{/each}</nav>
+{/if}
+{#if admin && tab === 'controls'}
+  <section class="sec tabbed">
+    <header><h2 class="h2">What is switched on</h2><span class="by">A switch takes effect before the next job starts</span></header>
+    {#if partsErr}<p class="lede">{partsErr}</p>
+    {:else if !parts}<p class="wait">Reading the switches…</p>
+    {:else}
+      {#if putErr}<p class="err" role="alert">{putErr}</p>{/if}
+      <ul class="rows sw3">
+        {#each parts as pt (pt.part)}
+          <li>
+            <span><b>{pt.label}</b>{#if pt.help}<small>{pt.help}</small>{/if}</span>
+            {#if pt.known === false}<Mark st="unknown" word="Not known" />{:else if pt.on}<Mark st="holds" word="On" />{:else}<Mark st="out" word="Paused" />{/if}
+            {#if pt.known === false}<span></span>{:else}<button class="btn sm" disabled={!!busy} onclick={() => flip(pt)}>{busy === pt.part ? 'Changing…' : pt.on ? 'Pause' : 'Switch on'}</button>{/if}
+            {#if pt.known === false}<small class="faint why">The research service did not answer, so this switch could not be read.</small>
+            {:else if !pt.on && pt.by}<small class="faint why">Paused by <span class="mono">{pt.by}</span>{pt.at ? ` on ${day(pt.at).replace(/ \d{4}$/, '')}` : ''}</small>{/if}
+          </li>
+        {/each}
+      </ul>
+      <p class="note">Paused means no new work starts; work already running finishes. Pausing never stops a call that is already written from being checked after 7 days.</p>
+    {/if}
+  </section>
+{:else if admin && tab === 'costs'}
+  <section class="sec tabbed">
+    <header><h2 class="h2">What Mandate cost on {today}</h2><span class="by">Each line stops at its daily limit · resets 00:00 UTC</span></header>
+    {#if costsErr}<p class="lede">{costsErr}</p>
+    {:else if !costs}<p class="wait">Reading the costs…</p>
+    {:else if !costs.length}<p class="lede">Nothing has been spent today.</p>
+    {:else}
+      <ul class="rows cost">
+        {#each costs as c (c.label)}
+          <li><b>{c.label}</b><span class="bar"><i style="width:{c.cap_usd ? Math.min(100, (c.usd / c.cap_usd) * 100) : 0}%"></i></span><span class="n">{c.cap_usd != null ? `${dollars(c.usd)} of ${dollars(c.cap_usd)}` : dollars(c.usd)}</span></li>
+        {/each}
+      </ul>
+      <p class="note">AI today: {cap != null ? `${dollars(sum)} of ${dollars(cap)}` : dollars(sum)}. When a line reaches its limit, visitors see "No new notes until 00:00 UTC." and nothing about the limit.</p>
+    {/if}
+  </section>
+{:else if admin && hr}
+  <section class="sec tabbed">
     <header><h2 class="h2">Which holdings get research</h2><span class="by">Applied in code to every wallet, before any research</span></header>
     <ul class="rows sw">
       <li><span><b>Least value held</b><small>A coin in a wallet is researched when the wallet holds at least this much of it</small></span><b>{whole(hr.min_value)}</b></li>
@@ -42,6 +120,20 @@
 
 <style>
   .ph .note { margin-top: 20px; }
+  .sec.tabbed { margin-top: 28px; }
+  .wait { padding: 18px 0; color: var(--ink-2); }
+  .err { padding: 12px 0 0; color: var(--red); }
+  .sw3 > li { grid-template-columns: 1fr 150px 104px; align-items: center; }
+  .sw3 b { font-weight: 600; }
+  .sw3 small { display: block; color: var(--ink-3); font-size: 13px; }
+  .sw3 .why { grid-column: 1 / -1; }
+  .sw3 .btn { width: 104px; justify-content: center; }
+  .cost > li { grid-template-columns: 220px 1fr 150px; align-items: center; }
+  .cost b { font-weight: 600; }
+  .cost .bar { height: 8px; background: var(--sunk); border-radius: 4px; }
+  .cost .bar i { display: block; height: 100%; background: var(--ink); border-radius: 4px; }
+  .cost .n { text-align: right; }
+  @media (max-width: 860px) { .sw3 > li, .cost > li { grid-template-columns: 1fr; gap: 6px; } .cost .n { text-align: left; } .sw3 .btn { width: max-content; } }
   .sw > li { grid-template-columns: 1fr auto; align-items: center; }
   .sw b { font-weight: 600; }
   .sw small { display: block; color: var(--ink-3); font-size: 13px; }
