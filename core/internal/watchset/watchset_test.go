@@ -366,12 +366,25 @@ func TestFreezeAndBatches(t *testing.T) {
 	if err != nil || res.Started != 0 || res.Skipped != 20 || n.passes != 2 {
 		t.Fatal(res, err)
 	}
+	// interrupted (the service restarted part way): the loop resumes it
+	if _, err := pool.Exec(ctx, `update mandate.watchset_batch set finished_at = null where day = 1`); err != nil {
+		t.Fatal(err)
+	}
+	before := len(n.asked)
+	b.Tick(ctx)
+	if !strings.Contains(strings.Join(logs, "\n"), "batch 1 started but did not finish") || len(n.asked) != before+20 || n.passes != 3 {
+		t.Fatal(len(n.asked)-before, n.passes, logs[len(logs)-1])
+	}
+	if done, err := b.Finished(ctx, 1); err != nil || !done {
+		t.Fatal("not finished after resuming", err)
+	}
+	n.asked = n.asked[:before]
 	l, err := Load(ctx, pool)
 	if err != nil || l == nil || len(l.Coins) != 60 || len(l.Dropped) != 14 || l.Coins[59].Rank != 60 || len(l.CategoryHashes) != len(DropCategories)+3 || l.Coins[0].PoolUSD != 1250000.5 {
 		t.Fatalf("%+v %v", l, err)
 	}
 	// day 2 by hand ahead of time; day 3 by the loop on 7 Dec
-	if res, err := b.Run(ctx, 2, false); err != nil || res.Started != 20 || n.asked[40].CoinID != l.Coins[20].CoinID || n.passes != 2 {
+	if res, err := b.Run(ctx, 2, false); err != nil || res.Started != 20 || n.asked[40].CoinID != l.Coins[20].CoinID || n.passes != 3 {
 		t.Fatal(res, err)
 	}
 	clock = time.Date(2026, 12, 7, 9, 0, 0, 0, time.UTC)

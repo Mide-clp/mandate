@@ -125,6 +125,13 @@ func (b *Runner) Ran(ctx context.Context, day int) (bool, error) {
 	return n > 0, err
 }
 
+// Finished says whether a day's batch ran to its end.
+func (b *Runner) Finished(ctx context.Context, day int) (bool, error) {
+	var done bool
+	err := b.Pool.QueryRow(ctx, `select finished_at is not null from mandate.watchset_batch where day = $1`, day).Scan(&done)
+	return done, err
+}
+
 // Run runs a day's batch now: the notes must be able to start, the list is
 // frozen first if it is not yet, and the batch is claimed so it never runs
 // twice. again re-asks a day that ran, for the coins without a note from
@@ -231,6 +238,21 @@ func (b *Runner) Tick(ctx context.Context) time.Duration {
 	if err != nil {
 		b.say("could not read the batches: %s", err)
 		return time.Minute
+	}
+	// A batch that started but never finished (the service restarted part
+	// way): ask its coins again. A coin with a note from the last 24 hours
+	// is skipped, so nothing is written twice.
+	if ran {
+		if done, err := b.Finished(ctx, day); err == nil && !done {
+			b.say("batch %d started but did not finish; asking its remaining coins", day)
+			res, err := b.Run(ctx, day, true)
+			if err != nil {
+				b.say("batch %d could not resume: %s; trying again in 10 minutes", day, clients.RedactText(err.Error()))
+				return 10 * time.Minute
+			}
+			b.say("%s", res.Sentence())
+			return time.Minute
+		}
 	}
 	switch {
 	case ran && day < Batches:
