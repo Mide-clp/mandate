@@ -275,7 +275,9 @@ type Service struct {
 	Limited func(context.Context) bool
 	// CheckHour is the hour (UTC) the daily check starts.
 	CheckHour int
-	Now       func() time.Time
+	// PriceNow reads a coin's price when it has no note (nil: no price).
+	PriceNow func(ctx context.Context, mint string) (float64, bool)
+	Now      func() time.Time
 }
 
 func (s *Service) now() time.Time {
@@ -319,6 +321,10 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 	}
 	if base.Since != nil && base.Since.TokenNow > 0 {
 		out.Price = &Num{Value: base.Since.TokenNow, Display: price(base.Since.TokenNow)}
+	} else if s.PriceNow != nil && out.Mint != "" {
+		if v, ok := s.PriceNow(ctx, out.Mint); ok && v > 0 {
+			out.Price = &Num{Value: v, Display: price(v)}
+		}
 	}
 	out.VsBench7d = s.vsBench(ctx, out.Mint, base)
 	out.RecordSince = s.recordSince(ctx, out.Mint)
@@ -336,6 +342,7 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 			out.State = StateThin
 		}
 		out.Checks = levels(sym, out.Facts, nil, nil)
+		groupGaps(&out)
 		return out, nil
 	}
 
@@ -385,6 +392,7 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 	}
 	out.Missing = s.missing(out.Facts, th)
 	out.Checks = levels(sym, out.Facts, conds, th)
+	groupGaps(&out)
 	return out, nil
 }
 

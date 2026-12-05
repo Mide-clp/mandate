@@ -188,8 +188,14 @@
     {#if !r && !err}
       <section class="sheet" aria-busy="true"><div class="sk"><span class="skel" style="width:40%;height:20px"></span><span class="skel" style="width:70%;height:14px"></span><span class="skel" style="height:40px"></span></div></section>
     {:else if r && c}
-      <div class="since"><RecordingSince since={r.recording_since} after={c.notes ? `${c.notes} ${c.notes === 1 ? 'note' : 'notes'}, ${c.graded} a week old` : undefined} notYet="No notes yet." /> <Help label="Recording since {r.recording_since ? day(r.recording_since) : ''}" /></div>
+      {#if c.notes}      <div class="since"><RecordingSince since={r.recording_since} after={c.notes ? `${c.notes} ${c.notes === 1 ? 'note' : 'notes'}, ${c.graded} a week old` : undefined} notYet="No notes yet." /> <Help label="Recording since {r.recording_since ? day(r.recording_since) : ''}" /></div>{/if}
 
+      {#if !c.notes}
+        <section class="sheet" aria-label="How a call is checked"><div class="howone">
+          <span class="lab">How a call is checked <Help label="How a call is checked" /></span>
+          <p class="how">Each note says where a coin will end the next 7 days against SOL. It is one of three: more than 5 points ahead, more than 5 points behind, or within 5 points. A gap of exactly 5 points counts as within. Seven days later Mandate compares the two prices on CoinGecko. SOL's own call is against Bitcoin.</p>
+        </div></section>
+      {:else}
       <section class="sheet" aria-label="The record in numbers"><div class="rates">
         <div>
           <span class="lab">Notes written <Help label="Notes written" /></span>
@@ -210,6 +216,7 @@
           <p class="how"><b>{r.thirty_days.split('. ')[0]}.</b> {r.thirty_days.split('. ').slice(1).join('. ')}</p>
         </div>
       </div></section>
+      {/if}
 
       <div class="tabs" role="tablist" aria-label="Record" style="margin-top:var(--s5)">
         <a class="tab" role="tab" aria-selected="true" href="/record">Notes</a>
@@ -317,6 +324,7 @@
   .px { width: 100%; }
   .px td { padding: 7px 0; font-size: 14px; }
   .px td + td { text-align: right; }
+  .howone { padding: 18px; display: grid; gap: 8px; max-width: 78ch; }
   .empty2 { padding: 28px 18px; display: grid; gap: 8px; justify-items: start; }
   .empty2 h3 { font: 550 20px/1.3 var(--f-hand); margin: 0; }
   .wset { margin-top: var(--s5); }

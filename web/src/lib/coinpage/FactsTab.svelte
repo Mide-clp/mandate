@@ -13,6 +13,7 @@
   const sym = $derived(d.symbol || d.mint.slice(0, 4));
   const busy = $derived(d.state !== 'ready');
   const TILES = ['social', 'news', 'holders', 'liquidity', 'safety'] as const;
+  const gapGroups = $derived(TILES.filter((g) => (d.checks[g]?.level ?? 'unknown') === 'unknown').length);
   const rows = (g: string) => d.facts.filter((f) => f.group === g);
   const tags = (f: Fact) => [...new Set(f.used.map((u) => (u === 'for' ? 'Case for' : u === 'against' ? 'Case against' : 'Condition')))];
   const open = (n: number) => (v.panel = { kind: 'fact', n });
@@ -35,7 +36,7 @@
   </section>
 {/if}
 
-<p class="muted" style="margin:{d.state === 'writing' ? 'var(--s4)' : '0'} 0 var(--s4);max-width:78ch">Mandate gathered {d.facts.length} {d.facts.length === 1 ? 'fact' : 'facts'} on {sym}{#if d.facts_at} at {atOn(d.facts_at)}{/if}, and could not check {d.missing.length}. {busy ? 'A note is written from these facts and nothing else.' : 'The note was written from these facts and nothing else. Select a fact to see its source.'}</p>
+<p class="muted" style="margin:{d.state === 'writing' ? 'var(--s4)' : '0'} 0 var(--s4);max-width:78ch">Mandate gathered {d.facts.length} {d.facts.length === 1 ? 'fact' : 'facts'} on {sym}{#if d.facts_at}{' at '}{atOn(d.facts_at)}{/if}{#if gapGroups}, and could not check {gapGroups} {gapGroups === 1 ? 'group' : 'groups'}{/if}. {busy ? 'A note is written from these facts and nothing else.' : 'The note was written from these facts and nothing else. Select a fact to see its source.'}</p>
 
 <div class="checks" aria-label="The five checks">
   {#each TILES as g (g)}
@@ -78,9 +79,9 @@
 {/each}
 
 <div class="below"><section class="sheet" id="g-gaps" aria-label="What Mandate could not check">
-  <div class="bar"><span>What Mandate could not check</span><span class="who">{d.missing.length} of {d.facts.length + d.missing.length}</span></div>
+  <div class="bar"><span>What Mandate could not check</span></div>
   {#if d.missing.length}
-    <ul class="gaps">{#each d.missing as m, i (i)}<li><Icon name="gap" /><span><b style="font-weight:600">{m.label}</b><small>{m.reason} {GROUP_NAME[m.group]}.</small></span></li>{/each}</ul>
+    <ul class="gaps">{#each d.missing as m, i (i)}<li><Icon name="gap" /><span><b style="font-weight:600">{m.label}</b><small>{m.reason}{#if m.label !== GROUP_NAME[m.group]} {GROUP_NAME[m.group]}.{/if}</small></span></li>{/each}</ul>
   {/if}
   <p class="note3">A missing fact is never guessed, and the note may not use it. A condition can only rest on a number Mandate can get again every day.</p>
 </section></div>

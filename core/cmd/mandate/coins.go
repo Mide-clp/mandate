@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -45,7 +46,7 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 		rs = h.Resolver
 	}
 	svc := &coinpage.Service{Pool: pool, Notes: &notes.Service{DB: notes.DB{Pool: pool}}, Resolver: rs}
-	svc.Reader = &tokenmeasures.Reader{CG: cgc} // keyless: answers only from recordings, else the page says it could not check
+	svc.Reader = &tokenmeasures.Reader{CG: cgc} // without a key the page says it could not check
 	srv.Coins = svc.Handler()
 	// The coin desk reads the same coins; at the notes' daily count or AI
 	// allowance it says so in one line.
@@ -57,6 +58,40 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 		n, err := ns.DB.WrittenToday(ctx, time.Now().UTC())
 		return err == nil && ns.PerDay > 0 && n >= ns.PerDay
 	}}
+	dk.PriceNow = priceCache(cgc)
 	srv.Desk = dk.Handler()
 	return dk
+}
+
+// priceCache reads a coin's price on CoinGecko for a coin with no note,
+// kept 30 minutes so a busy page spends one call, on the coin pages' calls.
+func priceCache(c *cg.Client) func(ctx context.Context, mint string) (float64, bool) {
+	type hit struct {
+		v  float64
+		at time.Time
+	}
+	var mu sync.Mutex
+	seen := map[string]hit{}
+	return func(ctx context.Context, mint string) (float64, bool) {
+		mu.Lock()
+		h, ok := seen[mint]
+		mu.Unlock()
+		if ok && time.Since(h.at) < 30*time.Minute {
+			return h.v, h.v > 0
+		}
+		if !c.Live() {
+			return 0, false
+		}
+		d, err := c.OnchainTokenPrice(ctx, []string{mint}, nil)
+		var v float64
+		if err == nil {
+			if dr, ok := d[mint]; ok && dr.Value != nil {
+				v = *dr.Value
+			}
+		}
+		mu.Lock()
+		seen[mint] = hit{v, time.Now()}
+		mu.Unlock()
+		return v, v > 0
+	}
 }

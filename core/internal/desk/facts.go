@@ -70,7 +70,7 @@ func groupOf(key string) string {
 
 // labels for the pack's own keys, so no internal name reaches the page.
 var packLabels = map[string]string{
-	"price_usd": "Price", "market_cap": "Market value", "fully_diluted_valuation": "Fully diluted value", "ath": "Highest price ever",
+	"price_usd": "Price", "market_cap": "Market value", "fully_diluted_valuation": "Value if every coin that can exist were out", "ath": "Highest price ever",
 	"atl": "Lowest price ever", "ath_change_pct": "Below its highest price by", "high_24h": "Highest price in 24 hours",
 	"volume_24h": "Trading in 24 hours", "price_365d_low": "Lowest price in a year", "price_365d_high": "Highest price in a year",
 	"tvl_usd": "Money kept in the app", "tvl_change_30d_pct": "Change in money kept in the app over 30 days",
@@ -93,6 +93,13 @@ func labelOf(key, label, sym string) string {
 	_, name, ok := strings.Cut(key, ".")
 	if !ok {
 		name = key
+	}
+	if key == tokenmeasures.FDVToMarketCap || name == tokenmeasures.FDVToMarketCap {
+		coin := sym
+		if coin == "" {
+			coin = "coin"
+		}
+		return "Value if every " + coin + " that can exist were out, against the value of those out now"
 	}
 	if l, ok := packLabels[name]; ok {
 		return l
@@ -507,13 +514,15 @@ func levels(sym string, fs []Fact, conds []Condition, th *thesisRow) map[string]
 		case g == GroupNews && th != nil && len(th.news) > 0:
 			out[g] = Level{"ok", fmt.Sprintf("Mandate read %d %s. No condition rests on the news.", len(th.news), plural(len(th.news), "article", "articles"))}
 		case g == GroupNews:
-			out[g] = Level{"unknown", "Mandate did not read the news for this note."}
+			out[g] = Level{"unknown", fmt.Sprintf("Mandate has not read the news on %s yet.", sym)}
 		case n == 0 && g == GroupSocial:
-			out[g] = Level{"unknown", fmt.Sprintf("Mandate has no Telegram or Discord readings for %s yet.", sym)}
+			out[g] = Level{"unknown", fmt.Sprintf("Mandate has no Telegram or Discord numbers for %s yet.", sym)}
 		case n == 0:
 			out[g] = Level{"unknown", "Mandate has no facts on this."}
+		case g == GroupHolders && top10Level(fs) != nil:
+			out[g] = *top10Level(fs)
 		default:
-			out[g] = Level{"ok", fmt.Sprintf("%d %s, and no condition rests on them.", n, plural(n, "fact", "facts"))}
+			out[g] = Level{"ok", fmt.Sprintf("%d %s, nothing out of line.", n, plural(n, "fact", "facts"))}
 		}
 	}
 	out[GroupSafety] = safetyLevel(sym, fs)
@@ -548,4 +557,48 @@ func plural(n int, one, many string) string {
 		return one
 	}
 	return many
+}
+
+// top10Level reads the share held by the 10 largest wallets: over 40% is
+// worth watching, over 60% at risk. Nil when the share is not known.
+func top10Level(fs []Fact) *Level {
+	for _, f := range fs {
+		if f.measure != tokenmeasures.Top10Share || f.value == nil {
+			continue
+		}
+		v := *f.value
+		if v <= 1 {
+			v *= 100
+		}
+		switch {
+		case v > 60:
+			return &Level{"risk", "The 10 largest wallets hold more than 60%."}
+		case v > 40:
+			return &Level{"watch", "The 10 largest wallets hold more than 40%."}
+		}
+		return nil
+	}
+	return nil
+}
+
+// groupTitle is each check tile's name, as the page prints it.
+var groupTitle = map[string]string{GroupSocial: "Social activity", GroupNews: "News", GroupHolders: "Holders", GroupLiquidity: "Pools and trading", GroupSafety: "Safety"}
+
+// groupGaps lists each check with no facts at all as something Mandate
+// could not check, with the tile's reason.
+func groupGaps(c *Coin) {
+	have := map[string]bool{}
+	for _, f := range c.Facts {
+		have[f.Group] = true
+	}
+	for _, m := range c.Missing {
+		if m.Label == groupTitle[m.Group] {
+			have[m.Group] = true
+		}
+	}
+	for _, g := range []string{GroupSocial, GroupNews, GroupHolders, GroupLiquidity, GroupSafety} {
+		if l, ok := c.Checks[g]; ok && l.Level == "unknown" && !have[g] {
+			c.Missing = append(c.Missing, Missing{Group: g, Label: groupTitle[g], Reason: l.Reason})
+		}
+	}
 }
