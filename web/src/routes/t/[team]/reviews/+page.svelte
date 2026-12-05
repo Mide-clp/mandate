@@ -44,7 +44,7 @@
     watch: 'Something about this token changed. The agent checks it again at the next closer look.',
     look_closer: 'The agent looks harder at this token straight away. It checks how it is trading, how easily it can be sold and who controls it.',
     propose: 'A rule is outside its limit. The agent looks into it and may propose a fix for you to sign.',
-    escalate: 'Something needs a person now.'
+    escalate: 'Something needs a person now. Every member sees it under Messages.'
   };
   const TRIG: Record<string, string> = { scheduled: 'On schedule', schedule: 'On schedule', wake: 'Early, because a price moved', manual: 'A member asked for it', boot: 'On schedule' };
   const verdict = $derived.by(() => {

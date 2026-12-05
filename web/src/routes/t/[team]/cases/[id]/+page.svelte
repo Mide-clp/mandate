@@ -168,7 +168,7 @@
       <div class="ans-l">
         {#if st === 'done' && fix}
           <div class="lab">The fix<Help label="The fix" /></div><div class="big">{tokens(fix.sellAmount)} {fix.sell}</div><p class="ans-t">{fix.kind === 'swap' ? `${sends(fix)} ${gets(fix)}.` : `${sends(fix)} to the trading account, to be sold there.`}{#if !fix.restores && fix.steps > 1}{` The first of ${fix.steps} steps.`}{/if}</p>
-        {:else if st === 'running' || st === 'queued'}<div class="lab">{st === 'running' ? 'Looking into it' : 'Looked into next'}</div><p class="ans-t">Mandate is looking at {sym ? `${sym}'s` : "the token's"} price, how easily it can be sold and who holds it. It also tests whether doing nothing would be better. You get a message when there is a fix to sign.</p>
+        {:else if st === 'running' || st === 'queued'}<div class="lab">{st === 'running' ? 'Looking into it' : 'Looked into next'}</div><p class="ans-t">Mandate is looking at {sym ? `${sym}'s` : "the token's"} price, how easily it can be sold and who holds it. It also tests whether doing nothing would be better. A message appears under Messages when there is a fix to sign.</p>
         {:else if st === 'waiting'}<div class="lab">Waiting for your go-ahead</div><p class="ans-t">{plain(r.sentence)}</p>
         {:else if st === 'failed'}<div class="lab">Spent</div><div class="big">{usd2(r.cost_usd)}</div><p class="ans-t">{plain(r.error ?? r.sentence)}</p>
         {:else}<div class="lab">{st === 'escalated' ? 'For a person' : 'No fix'}</div><p class="ans-t">{plain(r.memo?.headline ?? r.sentence)}</p>{/if}

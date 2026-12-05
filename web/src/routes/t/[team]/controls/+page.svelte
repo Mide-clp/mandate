@@ -111,7 +111,7 @@
     try {
       await api(team.path('controls/limits'), send('PUT', lim));
       await Promise.all([ctl.reload(), log.reload()]);
-      limMsg = 'Saved. Every member has been told.';
+      limMsg = 'Saved. Every member sees the change under Messages, with your name.';
     } catch (e) {
       limMsg = e instanceof ApiError ? plain(e.sentence) : 'The limits were not saved. Try again.';
     } finally {
@@ -208,7 +208,7 @@
       </tbody></table></section>
     <section class="sheet" aria-label="What Stop everything does"><div class="bar"><span>What Stop everything does<Help label="What Stop everything does" /></span></div><div class="pad">
       <p class="say">Checks, looking into problems and proposing all stop at once. Work already started is cut off. A fix already in Squads stays there, and your signers can still approve or reject it.</p>
-      <p class="muted" style="font-size:12px">Mandate asks you to confirm first. Any member can resume. Every member is told who stopped it. The Stop button is also at the top of every page.</p></div></section>
+      <p class="muted" style="font-size:12px">Mandate asks you to confirm first. Any member can resume. Every member sees it under Messages, with your name. The Stop button is also at the top of every page.</p></div></section>
   </div></div>
 </Screen>
 {#if stop}<StopDialog {team} onclose={() => { stop = false; ctl.reload(); log.reload(); }} />{/if}
@@ -218,7 +218,7 @@
 {#snippet logPanel()}
   {#if logSel != null && log.data?.[logSel]}
     {@const l = log.data[logSel]}
-    <div class="ksum"><p>{plain(l.what)}</p>{#if IFP[l.part]}<p class="muted">{IFP[l.part]}</p>{/if}<p class="faint">{l.who === 'Mandate' ? 'Mandate did this by itself. No person was involved.' : `${l.who}${l.you ? ' (you)' : ''}, ${when(l.at)}. Every member was told.`}</p></div>
+    <div class="ksum"><p>{plain(l.what)}</p>{#if IFP[l.part]}<p class="muted">{IFP[l.part]}</p>{/if}<p class="faint">{l.who === 'Mandate' ? 'Mandate did this by itself. No person was involved.' : `${l.who}${l.you ? ' (you)' : ''}, ${when(l.at)}. Every member saw it under Messages.`}</p></div>
   {/if}
   {#if log.loading}<div class="skel" style="height:120px"></div>
   {:else if !rows.length}<p class="muted">Nobody has changed these controls yet. When someone does, the change and their name appear here.</p>

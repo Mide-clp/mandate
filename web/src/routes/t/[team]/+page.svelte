@@ -317,7 +317,7 @@
       <div class="lab" style="margin-top:8px">With today's numbers</div>
       <div>{#if ePreview?.display}<b>{ePreview.display}</b> &nbsp;<StatusPill text={ePreview.would_breach ? 'Would be outside its limit' : 'Would be within its limit'} kind={ePreview.would_breach ? '' : 'ok'} />{:else}<Word kind="unchecked" />{/if}</div>
     </div>
-    <p class="faint" style="font-size:13px">Everyone on the team gets a message naming you and the change.</p>
+    <p class="faint" style="font-size:13px">Every member sees it under Messages, with your name.</p>
     {#if eErr}<p class="say" style="color:var(--stamp)">{eErr}</p>{/if}
     <div style="display:flex;gap:8px"><button class="btn" disabled={eBusy} onclick={saveEdit}>{eBusy ? 'Saving' : 'Save the change'}</button><button class="btn alt" onclick={() => (edit = null)}>Cancel</button></div>
   {:else if panelRule}

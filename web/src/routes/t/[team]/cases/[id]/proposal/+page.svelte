@@ -116,7 +116,7 @@
       return true;
     }
   }
-  const who = (actor: string) => (actor === 'agent' ? 'The agent' : actor === 'system' || actor === 'code' ? 'Mandate' : actor === 'operator' ? 'The operator' : 'A member');
+  const who = (actor: string) => (actor === 'agent' ? 'The agent' : actor === 'system' || actor === 'code' ? 'Mandate' : actor === 'operator' ? 'Mandate' : 'A member');
   // Now and After against the limit, on one scale
   const scale = $derived(Math.max(line?.gauge.max ?? 1, beforeV ?? 0));
   const bx = (val: number) => (Math.min(val, scale) / scale) * baw;

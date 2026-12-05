@@ -992,7 +992,7 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
    "term": "Signature"
   },
   "Gets messages": {
-   "say": "Whether this person is told when a rule breaks or a fix is waiting."
+   "say": "Whether this person sees a message under Messages when a rule breaks or a fix is waiting. Mandate sends nothing outside its pages."
   },
   "Last here": {
    "say": "When this person last opened Mandate."

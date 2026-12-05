@@ -313,7 +313,7 @@
           </div>
           <div class="acts2">
             {#if st === 'added' || (st === 'toomuch' && key?.perms.includes('initiate'))}<a class="btn lg" href={href(4)}><Icon name="check" />See what Mandate checks</a>
-            {:else}<a class="btn lg alt" href={href(4, { state: 'nokey' })}>Start without the key</a><span class="hint">Mandate checks your rules and messages you, but proposes nothing until the key is added.</span>{/if}
+            {:else}<a class="btn lg alt" href={href(4, { state: 'nokey' })}>Start without the key</a><span class="hint">Mandate checks your rules and shows what breaks under Messages, but proposes nothing until the key is added.</span>{/if}
           </div>
         </div></section>
 
