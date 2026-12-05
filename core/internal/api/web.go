@@ -13,7 +13,8 @@ import (
 // from WebDir on the same origin as /api, so the session cookie and the
 // write guard's Origin check need nothing extra. A path that names a file
 // in the build gets that file; any other path outside /api, /auth and
-// /internal gets index.html and the app routes it in the browser.
+// /internal gets index.html and the app routes it in the browser. Under
+// /research/ the fallback is research/200.html, the research pages' own.
 
 // isAPIPath reports whether p belongs to the JSON API (never to the app).
 func isAPIPath(p string) bool {
@@ -34,7 +35,7 @@ func (s *Server) web(dir string) http.Handler {
 			problem(w, http.StatusNotFound, "not_found", "There is no page at this address.")
 			return
 		}
-		if strings.HasPrefix(p, "/r/") || p == "/checkup" || strings.HasPrefix(p, "/checkup/") || strings.HasPrefix(p, "/wallet/") || strings.HasPrefix(p, "/watch/") {
+		if strings.HasPrefix(p, "/r/") || p == "/checkup" || strings.HasPrefix(p, "/checkup/") || strings.HasPrefix(p, "/check/") || strings.HasPrefix(p, "/wallet/") || strings.HasPrefix(p, "/watch/") {
 			// Check-up reports, share links and a wallet's Holdings are for
 			// whoever holds the link.
 			w.Header().Set("X-Robots-Tag", "noindex, nofollow")
@@ -44,6 +45,14 @@ func (s *Server) web(dir string) http.Handler {
 		if name != "" && fs.ValidPath(name) {
 			if st, err := fs.Stat(fsys, name); err == nil && st.Mode().IsRegular() {
 				serveFile(w, r, fsys, name, st)
+				return
+			}
+		}
+		// The research pages are a second build under research/, with their
+		// own fallback page.
+		if p == "/research" || strings.HasPrefix(p, "/research/") {
+			if st, err := fs.Stat(fsys, "research/200.html"); err == nil && st.Mode().IsRegular() {
+				serveFile(w, r, fsys, "research/200.html", st)
 				return
 			}
 		}
@@ -68,7 +77,7 @@ func serveFile(w http.ResponseWriter, r *http.Request, fsys fs.FS, name string, 
 	}
 	defer f.Close()
 	h := w.Header()
-	if strings.HasPrefix(name, "_app/immutable/") {
+	if strings.HasPrefix(name, "_app/immutable/") || strings.HasPrefix(name, "research/_app/immutable/") {
 		h.Set("Cache-Control", "public, max-age=31536000, immutable")
 	} else {
 		h.Set("Cache-Control", "no-cache")

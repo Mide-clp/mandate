@@ -29,6 +29,8 @@ func webServer(t *testing.T) http.Handler {
 	write("index.html", "<!doctype html><title>Mandate</title>")
 	write("_app/immutable/entry/start.abc123.js", "console.log(1)")
 	write("fonts/SchibstedGrotesk-var.woff2", "font")
+	write("research/200.html", "<!doctype html><title>Research</title>")
+	write("research/_app/immutable/entry/app.def456.js", "console.log(2)")
 	srv := &Server{Guard: auth.New("", nil, "http://localhost:8803"), WebDir: dir,
 		Mode: func(context.Context) Mode { return Mode{Mode: "live"} }}
 	return srv.Handler()
@@ -65,6 +67,21 @@ func TestWebFallback(t *testing.T) {
 	rec = get(h, "/fonts/SchibstedGrotesk-var.woff2")
 	if rec.Code != 200 || rec.Header().Get("Cache-Control") != "no-cache" {
 		t.Fatalf("font: %d %q", rec.Code, rec.Header().Get("Cache-Control"))
+	}
+
+	// The research pages have their own fallback page and hashed assets.
+	for _, p := range []string{"/research", "/research/coin/abc", "/research/deep-dive/b1", "/research/nothing/here"} {
+		rec := get(h, p)
+		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "<title>Research</title>") || rec.Header().Get("Cache-Control") != "no-cache" || rec.Header().Get("X-Frame-Options") != "DENY" {
+			t.Fatalf("%s: %d %q %v", p, rec.Code, rec.Body.String(), rec.Header())
+		}
+	}
+	rec = get(h, "/research/_app/immutable/entry/app.def456.js")
+	if rec.Code != 200 || rec.Body.String() != "console.log(2)" || !strings.Contains(rec.Header().Get("Cache-Control"), "immutable") {
+		t.Fatalf("research asset: %d %q", rec.Code, rec.Header().Get("Cache-Control"))
+	}
+	if rec := get(h, "/researching"); !strings.Contains(rec.Body.String(), "<title>Mandate</title>") {
+		t.Fatalf("/researching: %q", rec.Body.String())
 	}
 
 	// A path outside the build cannot be reached.
