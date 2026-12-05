@@ -31,7 +31,7 @@ export const views: View[] = [
   // The asset page, a research note in investor order (18 Oct 2026); a stock has Fundamentals and News and filings
   // where a coin has On-chain, and only the parts on the page are listed.
   { screen: 'subject', anchor: 'overview-h', label: 'Overview', keywords: ['what it is', 'key stats', 'sourcing'] },
-  { screen: 'subject', anchor: 'position-h', label: 'Position and price', keywords: ['holding', 'p&l', 'value held', 'chart'] },
+  { screen: 'subject', anchor: 'position-h', label: 'Holding and price', keywords: ['holding', 'p&l', 'value held', 'chart'] },
   { screen: 'subject', anchor: 'thesis-h', label: 'Thesis', keywords: ['conditions', 'intact', 'broken', 'locked'] },
   { screen: 'subject', anchor: 'research-h', label: 'Research', keywords: ['report', 'bull', 'bear', 'evidence', 'risks'] },
   { screen: 'subject', anchor: 'valuation-h', label: 'Valuation', keywords: ['fair value', 'value'] },

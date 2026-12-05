@@ -125,6 +125,22 @@
   const unknown = $derived(subj.error instanceof ApiError && (subj.error.status === 404 || subj.error.status === 400));
   const lead = $derived<Lead>(leadFor(s?.status, pos));
   const held = $derived(lead === 'held');
+  type Holding = { mint: string; value_usd?: number | null; share?: number | null };
+  let holdings = $state<{ wallet: string; rows: Holding[] } | null>(null);
+  $effect(() => {
+    const a = who.view;
+    if (!who.known || !a || holdings?.wallet === a) return;
+    fetch(`/api/wallets/${encodeURIComponent(a)}`, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then(async (r) => { if (!r.ok) return; const d = (await r.json()) as { judged?: Holding[]; listed?: Holding[] }; holdings = { wallet: a, rows: [...(d.judged ?? []), ...(d.listed ?? [])] }; })
+      .catch(() => undefined);
+  });
+  const holding = $derived.by(() => {
+    const h = s && holdings?.wallet === who.view ? holdings.rows.find((r) => r.mint === s.identifier) : null;
+    if (!h || h.value_usd == null) return null;
+    const worth = h.value_usd.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: h.value_usd >= 100 ? 0 : 2 });
+    const part = h.share != null ? `, ${(h.share * 100).toFixed(1)}% of the wallet` : '';
+    return `${who.wallet && who.wallet === who.view ? 'You hold' : 'This wallet holds'} ${worth} of ${symbol || 'this coin'}${part}.`;
+  });
 
   // ---- the header: identity line, verdict, price, rating box ----
   const meta = $derived(s ? [symbol || null, kindWord(s.kind), isStock ? (idn?.exchange || null) : idn?.chain_label || s.chain, who.admin ? stageWord(s.status) : null].filter(Boolean).join(' · ') : '');
@@ -510,8 +526,8 @@
           </section>
 
           <section id="position" aria-labelledby="position-h" data-block="position" {@attach rise(0)}>
-            <BlockHead id="position-h" label={`${num('position')} · Position and price`} meta={held ? 'value held and price' : ''} />
-            <PositionPanel position={pos} pending={posQ.isPending} bind:hot>
+            <BlockHead id="position-h" label={`${num('position')} · ${who.admin ? 'Position and price' : 'Holding and price'}`} meta={held ? 'value held and price' : ''} />
+            <PositionPanel position={pos} pending={posQ.isPending} holding={holding ?? (who.view ? (holdings?.wallet === who.view ? 'This wallet does not hold this coin.' : '') : null)} bind:hot>
               {#snippet price()}
                 <AssetHero market={mk} pending={market.isPending || (market.isFetching && !mk)} error={market.isError && !mk ? apiLine(`/api/subjects/${id}/market`, market.error) : undefined}
                   onretry={() => market.refetch()} finding={fd} figure={false} facts={false} notes={false} {rules} {marks} bind:hot />

@@ -27,7 +27,7 @@
 </script>
 
 <main class="page" id="content" tabindex="-1">
-  <p class="t-label muted">Research{#if who.view} · wallet {shortAddress(who.view)}{/if}</p>
+  <p class="t-label muted">Research{#if who.view}{' · '}wallet {shortAddress(who.view)}{/if}</p>
   {#if !who.known}
     <div aria-busy="true" class="wait"></div>
   {:else if !who.view}

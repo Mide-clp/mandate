@@ -19,7 +19,7 @@
   import type { AssetPosition } from './api';
   import { money, signedMoney, signedPct, qtyText, dayText, dir } from './words';
 
-  let { position, pending = false, price, hot = $bindable(null) }: { position: AssetPosition | null; pending?: boolean; price: Snippet; hot?: string | null } = $props();
+  let { position, pending = false, price, holding = null, hot = $bindable(null) }: { position: AssetPosition | null; pending?: boolean; price: Snippet; /** What the wallet in view holds of this coin, as one sentence. */ holding?: string | null; hot?: string | null } = $props();
 
   type View = 'value' | 'price';
   let view = $state<View>('value');
@@ -59,7 +59,7 @@
     {/if}
     <p class="t-caption muted">{ladder ? `Exit plan: ${ladder}.` : 'Exit plan: none set.'}</p>
   {:else}
-    <p class="t-secondary muted" data-pos="none">No wallet in view.{position?.realized ? ` Banked from earlier trades: ${signedMoney(position.realized)}.` : ''}</p>
+    <p class="t-secondary" class:muted={!holding} data-pos="none">{holding ?? 'No wallet in view.'}{position?.realized ? ` Banked from earlier trades: ${signedMoney(position.realized)}.` : ''}</p>
   {/if}
 
   <div class="stage">
