@@ -4,6 +4,13 @@ import type { Me, Mode } from '$lib/types';
 import { setSample } from '$lib/format';
 
 export type Theme = 'day' | 'night';
+/** A flow's own words for the sign-in dialog (S16 "Check this every hour"): what to choose, and what happens once
+    signed in. onSigned runs after sign-in; it returns the signed-in line and the next step, or null to close. */
+export type SignInFlow = {
+  kicker?: string;
+  chooseSay: string;
+  onSigned: () => Promise<{ say: string; next?: { label: string; href: string } } | null>;
+};
 export type SignInState = 'choose' | 'connecting' | 'waiting' | 'signed' | 'refused' | 'none' | 'expired' | 'failed';
 
 class AppState {
@@ -14,7 +21,7 @@ class AppState {
   demoId = $state<number | null>(null);
   theme = $state<Theme>('day');
   /** sample: opened from the sample check-up (its time); the example team is the same team, after the fix. */
-  signin = $state<{ open: boolean; state: SignInState; sample?: string }>({ open: false, state: 'choose' });
+  signin = $state<{ open: boolean; state: SignInState; sample?: string; flow?: SignInFlow }>({ open: false, state: 'choose' });
 
   get signedIn() {
     return !!this.me?.signed_in && !!this.me?.subject;
@@ -70,8 +77,8 @@ class AppState {
     }
   }
 
-  openSignIn(state: SignInState = 'choose', sample?: string) {
-    this.signin = { open: true, state, sample };
+  openSignIn(state: SignInState = 'choose', sample?: string, flow?: SignInFlow) {
+    this.signin = { open: true, state, sample, flow };
   }
   closeSignIn() {
     this.signin = { open: false, state: 'choose' };

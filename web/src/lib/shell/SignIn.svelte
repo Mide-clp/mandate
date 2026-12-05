@@ -21,6 +21,9 @@
   let minutes = $state(5);
   let timer: ReturnType<typeof setInterval> | undefined;
   let attempt = 0;
+  // a flow's own signed-in line and next step (S16), worked out once signed in
+  let flowSigned = $state<{ say: string; next?: { label: string; href: string } } | null>(null);
+  const flow = $derived(app.signin.flow);
 
   const st = $derived(app.signin.state);
   const set = (s: typeof app.signin.state) => (app.signin = { ...app.signin, open: true, state: s });
@@ -79,6 +82,12 @@
       clearInterval(timer);
       app.setWalletApp(chosen.name);
       await app.refresh();
+      if (app.signin.flow) {
+        const f = await app.signin.flow.onSigned().catch(() => null);
+        if (mine !== attempt) return;
+        if (!f) return close();
+        flowSigned = f;
+      }
       set('signed');
     } catch (e) {
       clearInterval(timer);
@@ -119,9 +128,9 @@
   const demoWords = $derived(app.signin.sample ? 'See the example team after the fix' : 'Open the example team');
 </script>
 
-<Dialog title={titles[st]} onclose={close}>
+<Dialog kicker={flow?.kicker} title={titles[st]} onclose={close}>
   {#if st === 'choose' || st === 'connecting'}
-    <p class="say">Choose the wallet you use in your team's Squads. You sign a message, not a transaction. No key, no fee.</p>
+    <p class="say">{flow ? flow.chooseSay : "Choose the wallet you use in your team's Squads."} You sign a message, not a transaction. No key, no fee.</p>
     <div class="wl">
       {#each list as row (row.name)}
         <button class="btn alt" disabled={!row.w || st === 'connecting'} onclick={() => row.w && start(row.w)}>
@@ -130,12 +139,15 @@
         </button>
       {/each}
     </div>
-    {#if app.demoId}<p class="faint small">No wallet? <a href={demoHref} onclick={(e) => (e.preventDefault(), go(demoHref))}>{demoWords}</a>. It needs none.</p>{/if}
+    {#if app.demoId && !flow}<p class="faint small">No wallet? <a href={demoHref} onclick={(e) => (e.preventDefault(), go(demoHref))}>{demoWords}</a>. It needs none.</p>{/if}
   {:else if st === 'waiting' && nonce}
     <p class="say">Your wallet is showing this message. Read it there, then sign.</p>
     <pre class="hash sigmsg">{nonce.message}</pre>
     <Signature label="Your wallet" state="wait" />
     <p class="faint small">Waiting for you to sign. The message expires in {plural(minutes, 'minute', 'minutes')}.</p>
+  {:else if st === 'signed' && flow && flowSigned}
+    <p class="say">{flowSigned.say}</p>
+    <Signature label={SIG.signedInLabel} state="signed" text={SIG.signedIn} time={hhmm(new Date().toISOString())} address={short(address || app.wallet)} animate />
   {:else if st === 'signed'}
     <p class="say">{teams.length ? `You are signed in. This wallet belongs to ${plural(teams.length, 'team', 'teams')}.` : 'You are signed in. This wallet is not in a team on Mandate yet. Check your Squads to start one.'}</p>
     <Signature label={SIG.signedInLabel} state="signed" text={SIG.signedIn} time={hhmm(new Date().toISOString())} address={short(address || app.wallet)} animate />
@@ -158,6 +170,8 @@
       <button class="btn alt" onclick={close}>Not now</button>
     {:else if st === 'waiting'}
       <button class="btn alt" onclick={close}>Cancel</button>
+    {:else if st === 'signed' && flow && flowSigned}
+      {#if flowSigned.next}{@const n = flowSigned.next}<button class="btn" onclick={() => go(n.href)}>{n.label}</button>{:else}<button class="btn" onclick={close}>Close</button>{/if}
     {:else if st === 'signed'}
       {#if teams.length}
         <button class="btn" onclick={() => go(`/t/${teams[0].id}`)}>Open {teams[0].name}</button>

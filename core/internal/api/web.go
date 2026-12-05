@@ -34,7 +34,7 @@ func (s *Server) web(dir string) http.Handler {
 			problem(w, http.StatusNotFound, "not_found", "There is no page at this address.")
 			return
 		}
-		if strings.HasPrefix(p, "/r/") || p == "/checkup" || strings.HasPrefix(p, "/checkup/") || strings.HasPrefix(p, "/wallet/") {
+		if strings.HasPrefix(p, "/r/") || p == "/checkup" || strings.HasPrefix(p, "/checkup/") || strings.HasPrefix(p, "/wallet/") || strings.HasPrefix(p, "/watch/") {
 			// Check-up reports, share links and a wallet's Holdings are for
 			// whoever holds the link.
 			w.Header().Set("X-Robots-Tag", "noindex, nofollow")

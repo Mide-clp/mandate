@@ -70,6 +70,8 @@
       else startCheckup(address).then((r) => goto(keep(`/checkup/${r.id}`), { replaceState: true }), (e) => (startErr = toErr(e)));
     }
     if (location.hash === '#fix') setTimeout(toFix, 600);
+    // from S16's not-a-member step: open the share dialog once the check-up is here
+    if (id && new URLSearchParams(location.search).get('share') === '1') dialog = 'share';
     return () => stop?.();
   });
   // a new id (Check it again) follows the new check-up
@@ -140,7 +142,14 @@
     await tick();
     flash = true;
   }
-  const watchUs = () => app.openSignIn('choose', rep?.sample ? rep.as_of : undefined); // TODO S16: Check this every hour (watch.html) replaces the sign-in dialog
+  // S16: a Squads goes to "Check this every hour" (/watch/{address}) with the check-up its rules come from; a plain
+  // wallet to its Holdings. A shared link passes its token, since it shows the address shortened.
+  function watchUs() {
+    if (wallet && addrNow && !shared) return goto(keep(`/wallet/${encodeURIComponent(addrNow)}`));
+    if (shared && token) return goto(keep(`/watch/${encodeURIComponent(addrNow)}?share=${encodeURIComponent(token)}`));
+    if (addrNow) return goto(keep(`/watch/${encodeURIComponent(addrNow)}${cu?.id ? `?checkup=${encodeURIComponent(cu.id)}` : ''}`));
+    app.openSignIn('choose', rep?.sample ? rep.as_of : undefined);
+  }
   async function again() {
     if (!addrNow || !looksLikeAddress(addrNow)) return goto(keep('/'));
     busy = 'all';

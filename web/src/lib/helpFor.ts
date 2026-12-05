@@ -45,6 +45,7 @@ export function helpPage(routeId: string | null): string {
   if (r.startsWith('/coin/')) return 'coin';
   if (r === '/record') return 'calls'; // the public Record of notes; /t/[team]/record keeps 'record' (the fixes)
   if (r.startsWith('/wallet/')) return 'holdings';
+  if (r.startsWith('/watch/')) return 'watch';
   return r.split('/').pop() ?? 'index';
 }
 /** Whether How it works is linked from the app. Off until slice 3 builds it. */

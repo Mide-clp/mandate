@@ -450,23 +450,23 @@ export const helpPages: Record<string, Record<string, HelpItem>> = {
  },
  "watch": {
   "Outside its limit": {
-   "say": "The reading now is on the wrong side of the limit. It is broken after 3 checks in a row.",
+   "say": "This rule would already be outside its limit. If it stays there for 3 checks in a row, it is broken.",
    "term": "Limit"
   },
-  "Holds": {
-   "say": "The reading now is inside the limit.",
-   "term": "Holds, Broken, Could not check"
+  "Within limit": {
+   "say": "Nothing needs you. The rule is inside its limit today.",
+   "term": "Within limit, Broken, Could not check"
   },
   "Could not check": {
    "say": "Mandate cannot get the numbers for this rule yet, and says so on every check.",
-   "term": "Holds, Broken, Could not check"
+   "term": "Within limit, Broken, Could not check"
   },
   "Rules": {
    "say": "The rules Mandate now checks every hour.",
    "term": "Rule"
   },
   "Outside its limit now": {
-   "say": "Rules whose reading is outside the limit already. Three checks in a row make them broken.",
+   "say": "These rules are already outside their limits. If they stay there for 3 checks in a row, they are broken.",
    "term": "Limit"
   },
   "Fixes": {
