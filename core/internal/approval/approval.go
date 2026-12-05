@@ -3,13 +3,10 @@
 // investigations; above the amount, the investigation waits until someone
 // approves or skips it. Skipping is recorded and the clause stays breached.
 //
-// Ported from the harness's core/internal/signoff/signoff.go (commit
-// 6053522e, pick H31): Quote (line 245, the median of recent finished runs
-// when enough exist, else the policy's estimate) and Decide (line 393) with
-// its decisions. Changes: no database (the caller passes recent costs and the
-// role caps); MinSamples is 3 instead of 5; with fewer rows the estimate is
-// the sum of the role cost caps and the basis sentence says so; "reject" is
-// worded Skip; Reopen, the board, labels and narration are cut.
+// Quote is the median of recent finished runs when at least MinSamples (3)
+// exist; with fewer, the estimate is the sum of the role cost caps and the
+// basis sentence says so. Decide records approve or skip. There is no
+// database here: the caller passes recent costs and the role caps.
 package approval
 
 import (

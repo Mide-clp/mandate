@@ -3,18 +3,11 @@
 // accepts a clause only when it names a known measure in that measure's
 // unit, can be read today, and is not already broken.
 //
-// Ported from the harness's thesis freeze, worker/worker/thesis/engine.py
-// (commit 6053522e): MIN_PREDICATES and MAX_PREDICATES (lines 81 and 82),
-// the count offences in validate_thesis (lines 1550 to 1555), the registry
-// and unit checks on a hard predicate, the "could not be evaluated today"
-// offence and the "already breaks its own rule today" offence with its
-// reading (lines 1662 to 1680), and the "at least 2 conditions checkable in
-// code" offence (line 1706), read here as at least 2 different measures.
-// Changes: every clause is a hard condition over internal/measures (soft
-// predicates, search queries, judge rubrics, the thesis prose, stance,
-// valuation and the theme rules are cut); a refused clause stays in the
-// draft with its reason instead of triggering one retry; the count and
-// measure offences refuse the whole draft. The template is new.
+// A draft needs between MinClauses and MaxClauses clauses and at least 2
+// different measures. Each clause is a hard condition over internal/measures;
+// a clause that names an unknown measure or unit, cannot be evaluated today,
+// or already breaks its own rule today is refused and stays in the draft
+// with its reason. The count and measure offences refuse the whole draft.
 package draft
 
 import (

@@ -7,8 +7,6 @@
 //
 // Every coin names the stored CoinGecko answer it was chosen from
 // (internal/cg), and every coin the rule left out is listed with why.
-//
-// New for Mandate (no harness source, no harness data).
 package watchset
 
 import (

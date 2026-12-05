@@ -3,15 +3,12 @@
 // use if it fails) and caps on steps, time and cost. A change is a new
 // version; a running investigation keeps the version it started with.
 //
-// Ported from the harness's core/internal/settings/policy.go (commit
-// 6053522e, pick H34): ParsePolicy (line 84, both the array and the object
-// form, keeping key order), Validate (152, every problem as a sentence) and
-// Resolve (448, walk each job's list and take the first usable model), and
-// the versioning shape. Changes: Anthropic models only, so a list entry is a
-// model id (no provider or tier); each job carries its caps (max_turns,
-// wall_seconds, budget_usd) from worker/config/models.yaml's role settings;
-// the jobs are market, token, challenger, memo, reviewer, drafter, case, analyst and note_doubter; no database, knobs,
-// ledger prices, EstimateFor or Cheapest.
+// ParsePolicy reads both the array and the object form, keeping key order;
+// Validate reports every problem as a sentence; Resolve walks each job's
+// list and takes the first usable model. A list entry is a model id; each
+// job carries its caps (max_turns, wall_seconds, budget_usd) from
+// worker/config/models.yaml's role settings; the jobs are market, token,
+// challenger, memo, reviewer, drafter, case, analyst and note_doubter.
 package models
 
 import (

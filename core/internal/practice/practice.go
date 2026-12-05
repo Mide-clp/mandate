@@ -4,13 +4,10 @@
 // code, and the outcome of each action over the next 7 and 30 days, scored
 // with internal/calibration against doing nothing.
 //
-// Carried from the meme desk (commit 6053522e): the eval case idea from
-// meme/core/internal/evalcases (rebuilt from recorded data as it stood at
-// the moment, outcome hidden, pass at or above the median of the
-// alternatives; Score is already internal/calibration's) and the shadow
-// rule idea from meme/core/internal/shadow/rule.go (a fixed baseline with
-// no AI, kept in its own book: here "do nothing", scored on the same cases
-// so the scoreboard shows the agent beside it). The case builder is new.
+// Each case is rebuilt from the data as it stood at the moment, outcome
+// hidden, and passes at or above the median of the alternatives (Score is
+// internal/calibration's). A fixed baseline with no AI, "do nothing", is
+// scored on the same cases so the scoreboard shows the agent beside it.
 //
 // Simplifications, each stated in a case's limits:
 //   - largest_position_share is worked out with today's amounts held at that

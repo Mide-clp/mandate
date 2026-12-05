@@ -23,9 +23,7 @@ func kinds(evs []Event) []string {
 	return out
 }
 
-// TestThreeRules restates the three rules of evaluate_predicate in
-// worker/worker/thesis/monitor.py (harness 6053522e), one case each, written
-// from the harness lines before the Go code.
+// TestThreeRules checks the package's three rules, one case each.
 func TestThreeRules(t *testing.T) {
 	building := State{State: Tripping, TripCount: 2, FirstTripAt: tp(t0), LastCountedAt: tp(t0.Add(hour))}
 

@@ -4,8 +4,6 @@
 // holding is flagged prices_disagree; with one price it is valued and marked
 // one_source; with none it is unpriced, left out of the total, and the
 // total says so. Shares are of the priced total and add up to 1.
-//
-// New for Mandate (no harness source).
 package valuation
 
 import (

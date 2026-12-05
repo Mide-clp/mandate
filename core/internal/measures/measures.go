@@ -4,8 +4,7 @@
 // results and price history. Each returns a value with the facts it rests
 // on and how it was worked out, or the reason it could not be checked.
 //
-// New for Mandate (no harness source). Labels and units come from the
-// reading package, which replaced the harness's metric_labels.json (H7).
+// Labels and units come from the reading package.
 //
 // Rules every measure follows:
 //   - A holding flagged prices_disagree makes every measure that reads its
@@ -519,8 +518,8 @@ func pegGap(p Params, in Inputs) Result {
 }
 
 // priceNear is the price nearest a day within two days either side,
-// preferring the exact day, then later days, then earlier ones (the
-// harness's retro Series.At rule).
+// preferring the exact day, then later days, then earlier ones (the same
+// rule as record's At).
 func priceNear(pts []PricePoint, day time.Time) (PricePoint, bool) {
 	d0 := day.UTC().Truncate(24 * time.Hour)
 	by := map[time.Time]PricePoint{}

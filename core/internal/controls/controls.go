@@ -4,14 +4,10 @@
 // running finishes. Every loop and every route that starts work checks here
 // first.
 //
-// Ported from the harness's core/internal/controls/controls.go (commit
-// 6053522e, pick H32): the Stage struct, the pause_<stage> setting key
-// (Setting), IsPaused (line 213) and Halted (227). Changes: three stages in
-// place of nine; reads go through the small Getter interface instead of
-// pgx, knobs and the research settings, so the logic is testable without a
-// database; Halted is the kill switch alone, because Mandate has no Pause
-// everything row (Stop everything is the kill switch). Who set a switch and
-// when is the store's control_event table.
+// Each part has a pause_<stage> setting (Setting); IsPaused and Halted read
+// through the small Getter interface, so the logic is testable without a
+// database. Halted is the kill switch alone (Stop everything). Who set a
+// switch and when is the store's control_event table.
 package controls
 
 import "slices"

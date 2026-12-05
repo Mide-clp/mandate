@@ -1,9 +1,8 @@
 // Package social reads a coin's public Telegram channel and Discord server
 // once a day and stores the numbers (mandate.social_reading).
 //
-// Carried from crypto-research-harness worker/worker/data/social.py (the
-// Telegram and Discord parts: tg_handle, parse_count, parse_tg_page,
-// parse_tg_preview, discord_code, parse_discord_invite), in Go.
+// The parsers here read a Telegram handle, a count, a t.me page and its
+// preview, and a Discord invite code and invite.
 package social
 
 import (

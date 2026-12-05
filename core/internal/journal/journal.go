@@ -4,13 +4,9 @@
 // history cannot drift. The caller stores the Entry as a decision row; rows
 // are never edited or removed.
 //
-// The pattern is ported from the meme desk's
-// meme/core/internal/supervisor/journal.go (decisionLine.sentence, the
-// Journal interface in iface.go:132; harness commit 6053522e, pick H38): one
-// row per decision, each a sentence built by code from the row, never
-// summarised by a model. Changes: no database (Postgres writes, Claim and
-// the advisory lock stay with the store), and the meme desk's roles and
-// trade actions are replaced by Mandate's nine decision kinds.
+// One row per decision, each a sentence built by code from the row, never
+// summarised by a model. There is no database here: Postgres writes, Claim
+// and the advisory lock stay with the store.
 package journal
 
 import (

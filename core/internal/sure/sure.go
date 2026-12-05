@@ -2,17 +2,12 @@
 // and how much the challenger took off (F30). Code scores the evidence; the
 // AI never scores itself. The number is not the chance the trade does well.
 //
-// Ported from the harness's core/internal/scoring/scoring.go (Score, commit
-// 6053522e, pick H36): the per-component arithmetic (points = max ×
-// coverage × support ÷ (support + contra), coverage = min(1, support ÷
-// target)) and the version string pattern. Changes: the components are
+// Each component scores points = max × coverage × support ÷ (support +
+// contra), with coverage = min(1, support ÷ target). The components are
 // Mandate's five claim kinds with weights in one table; every kept claim
 // weighs 1 (claims rest on stored facts, so there is no source reliability
-// to weigh); the risk penalty is replaced by the challenger's deduction, an
-// idea taken from confidence_haircut in worker/worker/pipeline.py (lines 466
-// to 468) and its 0 to 0.5 bound (worker/worker/schemas/__init__.py:102),
-// but computed by code from the attacks that landed instead of stated by
-// the model. The value axis (value.go) is not carried.
+// to weigh). The challenger's deduction, bounded 0 to 0.5, is computed by
+// code from the attacks that landed, never stated by the model.
 package sure
 
 import (

@@ -7,10 +7,6 @@
 // anything else (fund flows, team behaviour, who sells, news) cannot be
 // written: the drafter is given this list and the reviewer refuses a
 // condition outside it.
-//
-// New for Mandate. The shape (an id, a plain label, a unit, where it is
-// read) follows the research system's metric registry; nothing is copied
-// from its code or data.
 package tokenmeasures
 
 // Units a measure is in.

@@ -10,11 +10,6 @@
 // valid height are stored on the note before the first send, so a crash
 // after sending is settled from Solana (Recheck); a note is sent again only
 // once Solana shows its first memo never landed and never can.
-//
-// Ported from Reckoner's core/internal/proof (Build, Send, Recheck, the
-// genesis table and ClusterOf), the same memo code through the platform.
-// Changes: the outer check, the memo text, the balance floor, the note
-// store and the loop.
 package fingerprint
 
 import (

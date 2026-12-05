@@ -49,8 +49,7 @@ var extensionNames = map[uint16]string{
 	25: "scaledUiAmount", 26: "pausable",
 }
 
-// The harness's safety check (core/internal/safety/safety.go) flags the
-// first five; pausable is added here.
+// Token-2022 extensions that let the issuer take, block or tax holdings.
 var dangerousExtensions = map[string]bool{
 	"transferFeeConfig": true, "transferHook": true, "permanentDelegate": true, "nonTransferable": true,
 	"defaultAccountState": true, "pausable": true,

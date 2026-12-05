@@ -21,8 +21,6 @@
 // for a span is shared by every note written in the same hour (a batch of
 // 20 notes written within the hour costs about 22 calls). Calls go through
 // the notes' own CoinGecko allowance.
-//
-// New for Mandate (no harness source, no harness data).
 package callrecord
 
 import (

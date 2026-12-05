@@ -5,17 +5,12 @@
 // before every model call, against the day's settled spend plus the calls
 // still open.
 //
-// Ported from the meme desk's meme/core/internal/budget (commit 6053522e):
-// steps.go (Limits and LimitsFrom with its fallback when the thresholds are
-// out of order, Step, Severity, Worse, Effects and EffectsOf, Allows) and
-// the pure part of budget.go's Reserve (refuse over call_max, refuse what
-// the step disallows, refuse over the line, report the step after the
-// reservation). Changes: the steps are renamed (exits_only becomes
-// wake_only, stopped becomes off); the call kinds are Mandate's (review,
-// look_closer, investigation, draft, case); the slow step doubles the
-// interval instead of reading a slow interval setting; the per-hour wake cap
-// and DeepSeek's rate tiers are cut; the reservation row, its advisory lock
-// and Settle stay in the store.
+// Limits and LimitsFrom fall back when the thresholds are out of order;
+// Reserve refuses over call_max, refuses what the step disallows, refuses
+// over the line and reports the step after the reservation. The call kinds
+// are review, look_closer, investigation, draft and case; the slow step
+// doubles the interval. The reservation row, its advisory lock and Settle
+// stay in the store.
 package budgetsteps
 
 import (
@@ -227,7 +222,7 @@ type Reservation struct {
 
 // Reserve decides a reservation. spentUSD is the day's settled spend plus
 // every reservation still open; the caller holds a lock across reading it
-// and writing the row, as the meme desk's store does.
+// and writing the row.
 func Reserve(spentUSD float64, l Limits, r Request) Reservation {
 	l = l.Normalised()
 	step := StepOf(spentUSD, l)

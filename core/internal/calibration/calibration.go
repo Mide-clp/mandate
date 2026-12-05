@@ -4,13 +4,9 @@
 // result of the action it chose is at least the median of the other
 // actions' results.
 //
-// Ported from the meme desk's meme/core/internal/evalcases/score.go (commit
-// 6053522e, pick H39): Outcome, Verdict, the Scoring constant, Score (line
-// 70) and median. Changes: the actions are propose, decline and escalate;
-// the head trader's directives, the implied silence rule (C12) and the
-// synthetic Allowed cases are cut; the reply is read from its decision.
-// build.go is not taken; Freeze is the new case builder's core: it keeps
-// only facts fetched before the moment.
+// The actions are propose, decline and escalate; the reply is read from its
+// decision. Freeze builds a case: it keeps only facts fetched before the
+// moment.
 package calibration
 
 import (

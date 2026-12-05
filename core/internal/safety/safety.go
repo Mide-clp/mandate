@@ -4,14 +4,11 @@
 // chain and calling CoinGecko is another slice; this package takes their
 // parsed answers and never touches the network.
 //
-// Ported from the harness's core/internal/safety/safety.go (commit 6053522e,
-// pick H40): the four levels, Worst and the mint authority checks. Changes:
-// DexScreener and Helius are replaced by CoinGecko's info; a disagreement
-// between the chain and CoinGecko about an authority is Unknown ("Could not
-// check: sources disagree"), a check the harness did not have; a token
-// CoinGecko has no record of is Unknown, never safe; and Worst ranks
-// Unknown above Watch and OK, where the harness ignored unknown checks once
-// one check had run, so an unknown can never be shown as safe.
+// The four levels, Worst and the mint authority checks read CoinGecko's
+// info. A disagreement between the chain and CoinGecko about an authority
+// is Unknown ("Could not check: sources disagree"); a token CoinGecko has
+// no record of is Unknown, never safe; and Worst ranks Unknown above Watch
+// and OK, so an unknown can never be shown as safe.
 package safety
 
 import (

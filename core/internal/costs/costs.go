@@ -5,13 +5,8 @@
 // written to ai_cost; this package only sums rows the caller passes. The
 // budget day runs from 00:00 to 24:00 UTC.
 //
-// Ported from the harness's core/internal/controls/budgets.go (commit
-// 6053522e, pick H33): SpendToday (line 117), Compute (193) and Holds. Changes:
-// no database reads; one daily budget with a per-role share replaces the
-// per-stage budgets of the nine research stages; the deep-dive headroom and
-// asks rules are cut; the reset is UTC midnight instead of the budget_day
-// knob. Figures are priced at call time and are not checked against the
-// provider's bill.
+// SpendToday, Compute and Holds do no database reads. Figures are priced at
+// call time and are not checked against the provider's bill.
 package costs
 
 import (

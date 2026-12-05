@@ -3,14 +3,10 @@
 // grades the advice. No AI is used. A missing price or reading is retried
 // the next day, never guessed.
 //
-// Ported from the harness's core/internal/retro/grade.go (commit 6053522e,
-// pick H35): Series, Set, At (the value nearest a day within a tolerance of
-// 2 days, preferring the exact day, then later days, then earlier ones),
-// nearestTolerance and ErrNoPrices. Changes: Compute's return against a
-// benchmark, volatility, direction and Brier scores are replaced by two
-// plain results: the clause's reading on the grading day (inside its limit
-// or not) and the token's change since the memo. The loop and store stay
-// with the caller.
+// At finds the value nearest a day within a tolerance of 2 days, preferring
+// the exact day, then later days, then earlier ones. The results are the
+// clause's reading on the grading day (inside its limit or not) and the
+// token's change since the memo. The loop and store stay with the caller.
 package record
 
 import (

@@ -2,8 +2,6 @@ package reading
 
 // Metric is one measure a clause may name: its plain label, its unit, the
 // subject of its clause sentence and the defaults the policy editor offers.
-// It replaces the harness's metric_labels.json, which listed research
-// metrics.
 type Metric struct {
 	Key   string `json:"metric"`
 	Label string `json:"label"`

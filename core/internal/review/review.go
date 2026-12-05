@@ -4,16 +4,12 @@
 // decides when a review is due (the cadence and the wake events) and writes
 // the review's summary sentence.
 //
-// Ported from the meme desk's meme/core/internal/supervisor (commit
-// 6053522e): the closed-set pushback rule from allowed.go (Allowed: anything
-// outside the set is refused with a reason and the run sees it) and the
-// cadence from loop.go (Tick: nothing while halted, one review in flight at
-// a time, a run due at the last start plus the interval, earlier when a wake
-// waits; a wake waiting while a review is in flight is batched into the
-// next). Changes: the head trader's directives become five instructions
-// (nothing, watch, look_closer, propose, escalate) with no sizes and no
-// specialist routing; the per-hour wake cap is cut; the digest, its hash and
-// the wake rules are new. The number check is internal/memo's.
+// Allowed is a closed set: anything outside it is refused with a reason and
+// the run sees it. The instructions are nothing, watch, look_closer, propose
+// and escalate, with no sizes. Tick runs nothing while halted, one review in
+// flight at a time, a run due at the last start plus the interval, earlier
+// when a wake waits; a wake waiting while a review is in flight is batched
+// into the next. The number check is internal/memo's.
 package review
 
 import (

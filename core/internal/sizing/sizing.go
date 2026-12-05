@@ -7,8 +7,7 @@
 // clause would read afterwards; when nothing fits, the result is "no plan"
 // with the reason.
 //
-// New for Mandate (no harness source). Price impact is estimated from
-// constant-product reserves (x · y = k).
+// Price impact is estimated from constant-product reserves (x · y = k).
 package sizing
 
 import (

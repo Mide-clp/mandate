@@ -2,23 +2,20 @@
 // state the clause should now be stored with. No AI runs here, and the
 // package performs no writes: the caller persists what Evaluate returns.
 //
-// A Go rewrite of evaluate_predicate in the harness's
-// worker/worker/thesis/monitor.py (lines 521 to 716, commit 6053522e, pick
-// H9). The three rules are kept:
+// Three rules:
 //
 //  1. Absence of data is not evidence. No reading makes the clause
 //     unevaluable ("Could not check"); the count, the first trip and the
-//     last counted time do not change (monitor.py 626-630).
+//     last counted time do not change.
 //  2. A reading back inside the limit resets the clause to holding with a
-//     count of zero (659-665).
+//     count of zero.
 //  3. A reading outside the limit counts at most once per window and
 //     breaches only when trip_count >= required and the hours since the
-//     first trip >= min_hours (669, 680).
+//     first trip >= min_hours.
 //
-// Changes: the window is the check interval (aligned UTC buckets of that
-// length) instead of one UTC day, because a treasury check runs hourly;
-// reading.Breaches replaces compare; the sentence comes from reading.Build
-// instead of build_how_met; soft predicates are gone.
+// The window is the check interval (aligned UTC buckets of that length),
+// because a treasury check runs hourly; reading.Breaches decides a breach
+// and the sentence comes from reading.Build.
 package monitor
 
 import (
@@ -96,7 +93,7 @@ type Result struct {
 }
 
 // DefaultWindow is used when the caller passes a window of zero or less: one
-// UTC day, the harness's window.
+// UTC day.
 const DefaultWindow = 24 * time.Hour
 
 // SameWindow says whether two times fall in the same window: aligned UTC

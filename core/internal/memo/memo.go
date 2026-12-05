@@ -3,8 +3,6 @@
 // must be one the code allows. A mismatch sends the memo back once; a second
 // failure ends the investigation as Held (the caller's rule).
 //
-// New for Mandate (no harness source).
-//
 // # The number check
 //
 // A figure the AI means to quote is written as a {fact:123} token; the web

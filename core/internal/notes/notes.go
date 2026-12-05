@@ -12,8 +12,6 @@
 // limit (internal/memo's number check). A note that passes is stored with
 // its canonical JSON and that JSON's SHA-256, which internal/fingerprint
 // sends to Solana as one memo.
-//
-// New for Mandate (no harness source, no harness data).
 package notes
 
 import (

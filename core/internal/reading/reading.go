@@ -2,12 +2,9 @@
 // clause appears (the Policy page, the line page, Activity, Telegram) reads
 // one Reading built here by code, never by a model.
 //
-// Ported from the harness's core/internal/figures/figures.go (commit
-// 6053522e, pick H7). Changes: the metric table is Mandate's eight measures
-// (metrics.go) instead of the embedded metric_labels.json; soft conditions,
-// faults.go and loose.go are dropped; and op now states the rule that must
-// hold ("gte 9" is "stays at or above 9"), where the harness's op named the
-// breaking condition. Breaches is therefore the negation of Holds.
+// The metric table is Mandate's eight measures (metrics.go). op states the
+// rule that must hold ("gte 9" is "stays at or above 9"), so Breaches is
+// the negation of Holds.
 package reading
 
 import (

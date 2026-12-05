@@ -9,8 +9,7 @@
 // replace it while the service runs. The secret never appears in an error,
 // a String, a %v or a JSON output: AgentKey prints only its public key.
 //
-// New for Mandate (no harness source). Standard library only, plus the
-// platform's base58 encoding.
+// Standard library only, plus the platform's base58 encoding.
 package keystore
 
 import (
