@@ -15,6 +15,7 @@
   import Help from '$lib/ui/Help.svelte';
   import { longDay, usd } from '$lib/format';
   import { helpSetup } from '$lib/helpFor';
+  import { GLOSSARY_REPLACED } from '$lib/helpVoice';
   import { slugOf } from '@platform/ui/context/glossary.svelte';
   import { getWatchset, type Watchset } from '$lib/record';
   import { getGuide, every, hourUTC, type GuideFacts } from '$lib/activity';
@@ -25,6 +26,11 @@
   getWatchset().then((x) => (ws = x), () => (ws = null));
 
   const terms = helpSetup().glossary;
+  // a help mark still names some terms by their designer's names ("Signing setup"): those land on the renamed entry
+  const oldSlugs = new Map<string, string[]>();
+  for (const [old, r] of Object.entries(GLOSSARY_REPLACED)) {
+    if (r && slugOf(r.term) !== slugOf(old)) oldSlugs.set(r.term, [...(oldSlugs.get(r.term) ?? []), slugOf(old)]);
+  }
   const teamId = $derived(app.me?.team?.id ?? app.demoId);
   const own = $derived(!!app.me?.team && !app.me.team.is_demo);
 
@@ -84,7 +90,8 @@
     const h = page.url.hash;
     if (!/^#w-/.test(h)) return;
     await tick();
-    const el = document.getElementById(decodeURIComponent(h.slice(1)));
+    const hit = document.getElementById(decodeURIComponent(h.slice(1)));
+    const el = hit?.closest('dt') ?? hit;
     if (el) {
       el.scrollIntoView({ block: 'center' });
       el.classList.add('w-hit');
@@ -162,7 +169,7 @@
       <section class="sheet" aria-label="All terms">
         <div class="bar"><span>All terms <Help label="All terms" /></span></div>
         <dl class="words">
-          {#each terms as t (t.term)}<dt id="w-{slugOf(t.term)}">{t.term}</dt><dd>{t.def}</dd>{/each}
+          {#each terms as t (t.term)}<dt id="w-{slugOf(t.term)}">{#each oldSlugs.get(t.term) ?? [] as o (o)}<span id="w-{o}"></span>{/each}{t.term}</dt><dd>{t.def}</dd>{/each}
         </dl>
       </section>
       <p class="faint small">Times are UTC</p>

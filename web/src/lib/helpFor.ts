@@ -48,8 +48,8 @@ export function helpPage(routeId: string | null): string {
   if (r.startsWith('/watch/')) return 'watch';
   return r.split('/').pop() ?? 'index';
 }
-/** Whether How it works is linked from the app. Off until slice 3 builds it. */
-export const GUIDE_LINKED = false;
+/** Whether help marks link to their term in All terms on How it works (/guide#w-{slug}). On since /guide is built. */
+export const GUIDE_LINKED = true;
 /** Everything setHelp and setGlossary need, from the copy file. Page entries are keyed "page:label". */
 export function helpSetup() {
   const entries: Record<string, { text: string; term?: string }> = {};

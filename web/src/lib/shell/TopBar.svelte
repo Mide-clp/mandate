@@ -9,6 +9,7 @@
   import TeamMenu from './TeamMenu.svelte';
   import MessagesPane from './MessagesPane.svelte';
   import StopDialog from './StopDialog.svelte';
+  import { page } from '$app/state';
 
   let { scope = 'public', team = null }: { scope?: 'team' | 'public' | 'account' | 'admin'; team?: TeamState | null } = $props();
   let menu = $state(false);
@@ -33,6 +34,13 @@
     <span class="tbtn team">Service operator</span>
   {/if}
   <span class="sp"></span>
+  {#if scope === 'public' || scope === 'account'}
+    <!-- two of the five places, added before the shell's redraw (PLAN-v3 1b); the current one underlined in green -->
+    <nav class="places" aria-label="Places">
+      <a class="tbtn" href="/activity" aria-current={page.url.pathname === '/activity' ? 'page' : undefined}>Activity</a>
+      <a class="tbtn" href="/guide" aria-current={page.url.pathname === '/guide' ? 'page' : undefined}>How it works</a>
+    </nav>
+  {/if}
   {#if member && team}
     {#if fresh}
       <a class="tbtn need" href="/t/{team.id}"><Icon name="pen" /><span class="lbl">Choose your rules</span></a>
@@ -57,3 +65,9 @@
 {#if menu && team}<TeamMenu {team} onclose={() => (menu = false)} />{/if}
 {#if pane && team}<MessagesPane {team} onclose={() => (pane = false)} />{/if}
 {#if stop && team}<StopDialog {team} onclose={() => (stop = false)} />{/if}
+
+<style>
+  .places { display: flex; gap: 2px; }
+  .places a[aria-current='page'] { box-shadow: inset 0 -2px 0 var(--accent); border-radius: 0; }
+  @media (max-width: 639px) { .places { display: none; } }
+</style>
