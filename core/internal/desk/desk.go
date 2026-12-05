@@ -297,7 +297,7 @@ type Coin struct {
 // (internal/research.Seam).
 type Research interface {
 	// Bring sends a coin a person looked up, once, without waiting.
-	Bring(mint, symbol, via string)
+	Bring(ctx context.Context, mint, symbol, via string)
 	// Report is the engine's research on a coin it was sent.
 	Report(ctx context.Context, mint, sym string) (research.Report, bool)
 }
@@ -468,7 +468,7 @@ func (s *Service) research(ctx context.Context, out *Coin, sym string) {
 		return
 	}
 	if s.passes(ctx, out.Mint) {
-		s.Research.Bring(out.Mint, out.Symbol, research.ViaCoin)
+		s.Research.Bring(ctx, out.Mint, out.Symbol, research.ViaCoin)
 	}
 	r, ok := s.Research.Report(ctx, out.Mint, sym)
 	if !ok {

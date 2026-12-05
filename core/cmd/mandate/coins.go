@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"time"
 
@@ -66,15 +67,31 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 	}
 	// POST /api/coin/{q}/note: anyone may start a coin's note, inside the
 	// notes' daily count and AI allowance and the visitor limits.
-	st0 := &desk.Starter{Desk: dk, StartNote: func(ctx context.Context, t notes.Token) error {
-		if dk.Limited(ctx) {
-			return desk.ErrDayLimit
+	// (the route itself takes the visitor's share, api.VisitorLimits)
+	st0 := &desk.Starter{Desk: dk, StartNote: startNote(ns, false)}
+	srv.Desk = st0.WithStart(dk.Handler())
+	return dk
+}
+
+// startNote starts a coin's note on ns inside the notes' daily count and
+// AI allowance; with share, it first takes one from the asking visitor's
+// daily share of note starts. A limit reached is notes.ErrDayLimit.
+func startNote(ns *notes.Service, share bool) func(ctx context.Context, t notes.Token) error {
+	return func(ctx context.Context, t notes.Token) error {
+		if share {
+			if err := takeVisitor(ctx, api.UseNote); err != nil {
+				return fmt.Errorf("%w: %v", notes.ErrDayLimit, err)
+			}
+		}
+		if ns.BudgetLeft(ctx) <= 0 {
+			return notes.ErrDayLimit
+		}
+		if n, err := ns.DB.WrittenToday(ctx, time.Now().UTC()); err == nil && ns.PerDay > 0 && n >= ns.PerDay {
+			return notes.ErrDayLimit
 		}
 		_, err := ns.Ask(ctx, t, "", "")
 		return err
-	}}
-	srv.Desk = st0.WithStart(dk.Handler())
-	return dk
+	}
 }
 
 // marketCache reads a coin with no note on CoinGecko onchain: its price,

@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/mide-clp/longtail-platform/go/fairuse"
+
+	"github.com/mide-clp/mandate/internal/visitor"
 )
 
 // The lines a person sees at a limit: one short sentence, never a count,
@@ -45,6 +47,10 @@ const (
 	useSignIn = "visitor_signin" // sign-in attempts
 	useWrite  = "visitor_write"  // every change (team, rules, check-ups)
 	useNote   = "visitor_note"   // starting a coin's note (AI work)
+	// UseResearch is a coin new to the research engine, brought by a visitor.
+	UseResearch = "visitor_research"
+	// UseNote is starting a coin's note, by the route or for an entered wallet.
+	UseNote = useNote
 )
 
 // VisitorLimits are what one visitor, and one signed-in wallet, may use.
@@ -54,6 +60,8 @@ var VisitorLimits = map[string]fairuse.Limit{
 	useSignIn: {PerMinute: 10, Burst: 5, PerDay: 100},
 	useWrite:  {PerMinute: 30, Burst: 15, PerDay: 1000},
 	useNote:   {PerMinute: 3, Burst: 3, PerDay: 10},
+	// a deep dive costs more than a note: few new coins a visitor a day
+	UseResearch: {PerMinute: 3, Burst: 3, PerDay: 5},
 }
 
 // visitorUse is the resource a request uses, "" for none (the web app's
@@ -113,6 +121,7 @@ func (s *Server) visitors(next http.Handler) http.Handler {
 				return
 			}
 		}
+		r = r.WithContext(visitor.With(r.Context(), subjects))
 		if use == useSignIn {
 			next.ServeHTTP(&neutral429{ResponseWriter: w}, r)
 			return

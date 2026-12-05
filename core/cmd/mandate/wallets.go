@@ -41,7 +41,8 @@ func useWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 		return nil
 	}
 	chain := &chainread.Live{URLFn: func() string { return keys.Value(keys.SolanaRPC) }}
-	// No Reader: this service reads wallets and serves notes, and can never start one.
+	// No Reader: this service reads wallets and serves notes; notes start
+	// through StartNote, on the notes' own service and limits.
 	reader := &notes.Service{DB: notes.DB{Pool: pool}, Chain: chain, Market: cgc, Stables: check.DefaultStables, Rules: holdingrules.FromEnv()}
 	reader.Bring = bringHolding(pool) // a wallet's researched holdings go to the research engine
 	svc := &holdings.Service{Notes: reader,
@@ -55,15 +56,19 @@ func useWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 			}
 			return ""
 		}}
+	// Opening a wallet, signed in or not, starts its researched holdings'
+	// notes, a few at a time, inside the notes' limits and the visitor's share.
+	ns, _ := notesService(st, pool)
+	svc.StartNote = startNote(ns, true)
 	srv.Wallets = svc.Handler()
 }
 
 // bringHolding sends a researched holding to the research engine; nil when
 // research is off.
-func bringHolding(pool *pgxpool.Pool) func(mint, symbol string) {
+func bringHolding(pool *pgxpool.Pool) func(ctx context.Context, mint, symbol string) {
 	rs := useResearch(pool)
 	if rs == nil {
 		return nil
 	}
-	return func(mint, symbol string) { rs.Bring(mint, symbol, research.ViaWallet) }
+	return func(ctx context.Context, mint, symbol string) { rs.Bring(ctx, mint, symbol, research.ViaWallet) }
 }

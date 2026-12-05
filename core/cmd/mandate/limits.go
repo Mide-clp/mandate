@@ -12,6 +12,7 @@ import (
 
 	"github.com/mide-clp/mandate/internal/api"
 	"github.com/mide-clp/mandate/internal/vault"
+	"github.com/mide-clp/mandate/internal/visitor"
 )
 
 // Ceilings on the providers every part shares, from the environment:
@@ -78,6 +79,7 @@ func aiGate(pool *pgxpool.Pool) (allow func(context.Context) bool, done func(con
 // (api.VisitorLimits) and the worker's AI work (aiGate).
 func useLimits(srv *api.Server, pool *pgxpool.Pool) {
 	srv.Visitors = fairuse.New(fairuse.PGCounter{Pool: pool}, api.VisitorLimits)
+	visitorLimits = srv.Visitors
 	srv.AIAllow, srv.AIDone = aiGate(pool)
 }
 
@@ -85,4 +87,23 @@ func useLimits(srv *api.Server, pool *pgxpool.Pool) {
 func gateAI(pool *pgxpool.Pool, next http.Handler) http.Handler {
 	allow, done := aiGate(pool)
 	return api.AIGate(allow, done, next)
+}
+
+// visitorLimits is the server's visitor limiter, for work started on a
+// visitor's behalf away from its own route (takeVisitor).
+var visitorLimits *fairuse.Limiter
+
+// takeVisitor takes one of use from the asking visitor's share, and from
+// the signed-in wallet's when there is one. A request from no visitor (a
+// loop, the worker) takes nothing.
+func takeVisitor(ctx context.Context, use string) error {
+	if visitorLimits == nil {
+		return nil
+	}
+	for _, sub := range visitor.From(ctx) {
+		if err := visitorLimits.Take(ctx, sub, use); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -67,6 +67,10 @@ type Config struct {
 	BaseURL string        // e.g. http://research-core:8787
 	Token   func() string // the engine's write token, read at each write
 	PerDay  int           // new coins sent a UTC day at most (0: none)
+	// Allow, when set, is asked before a coin new to the engine is queued,
+	// with the asking request's context (the visitor's own daily share);
+	// an error leaves the coin unsent until it is next seen.
+	Allow func(ctx context.Context) error
 	Pool    *pgxpool.Pool
 	HTTP    *http.Client // nil: a plain client; each call has its own timeout
 	Now     func() time.Time
@@ -155,10 +159,26 @@ func Short(a string) string {
 }
 
 // Bring sends a coin to the engine in the background, once; it never
-// blocks the page that asked. A nil seam does nothing.
-func (s *Seam) Bring(mint, symbol, via string) {
+// blocks the page that asked. A coin the engine has already costs nothing;
+// a new one first takes the asker's share (Config.Allow). A nil seam does
+// nothing.
+func (s *Seam) Bring(ctx context.Context, mint, symbol, via string) {
 	if s == nil || mint == "" || s.token() == "" {
 		return
+	}
+	s.pendMu.Lock()
+	waiting := s.pending[mint]
+	s.pendMu.Unlock()
+	if waiting {
+		return
+	}
+	if _, _, ok, err := s.Added(ctx, mint); err != nil || ok {
+		return
+	}
+	if s.cfg.Allow != nil {
+		if err := s.cfg.Allow(ctx); err != nil {
+			return
+		}
 	}
 	s.queueOnce.Do(func() {
 		s.queue = make(chan job, 256)

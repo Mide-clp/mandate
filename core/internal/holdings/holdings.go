@@ -44,6 +44,10 @@ import (
 	"github.com/mide-clp/mandate/internal/notes"
 )
 
+// StartsPerOpen is the most notes one opening of a wallet starts, largest
+// holdings first; the rest start when it is opened again.
+const StartsPerOpen = 3
+
 // Caps: a visitor sees the largest 5 holdings; the wallet's owner, signed
 // in with it, sees every researched one (at most notes.MaxHoldings).
 const (
@@ -167,15 +171,20 @@ type Left struct {
 // Service builds Holdings pages.
 type Service struct {
 	// Notes reads wallets and serves notes. Its Chain and Market are the
-	// wallets' own (their own daily cap); it has no Reader, so
-	// it can never start a note.
+	// wallets' own (their own daily cap); notes start only through
+	// StartNote.
 	Notes *notes.Service
 	// Connected says whether this copy can read a wallet it has not read
 	// (a Solana RPC and live CoinGecko). Nil: connected.
 	Connected func() bool
 	// Signed is the wallet signed in on the request, or "".
 	Signed func(r *http.Request) string
-	Now    func() time.Time
+	// StartNote starts a researched holding's note for whoever opened the
+	// wallet, signed in or not, inside the notes' and the visitor's limits
+	// (an error wrapping notes.ErrDayLimit is a day's limit). Nil: the page
+	// never starts a note.
+	StartNote func(ctx context.Context, t notes.Token) error
+	Now       func() time.Time
 }
 
 func (s *Service) now() time.Time {
@@ -284,7 +293,8 @@ func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.H
 	if total > 0 {
 		p.TotalUSD, p.TotalOf = &total, len(hs)
 	}
-	var ready, none int
+	var ready, none, started int
+	var startErr error
 	for _, h := range shown {
 		row := Row{Rank: h.Rank, Mint: h.Mint, Symbol: h.Symbol, ValueUSD: h.ValueUSD, Judged: h.Judged, WhyNot: h.WhyNot, Reason: h.Rule, State: RowListed}
 		if h.ValueUSD != nil && total > 0 {
@@ -343,6 +353,14 @@ func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.H
 		case !errors.Is(err, notes.ErrNotFound):
 			return p, err
 		}
+		if row.State == RowNone && s.StartNote != nil && startErr == nil && started < StartsPerOpen {
+			if err := s.StartNote(ctx, notes.Token{Mint: h.Mint, Symbol: h.Symbol, Name: row.Name}); err != nil {
+				startErr = err
+			} else {
+				row.State = RowWriting
+				started++
+			}
+		}
 		switch row.State {
 		case RowWriting:
 			p.Writing++
@@ -363,6 +381,9 @@ func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.H
 		p.Since = &Since{LastVisit: *since, Changes: Changes(p.Judged, *since)}
 	}
 	line, err := s.notesLine(ctx, p, address, none)
+	if s.StartNote != nil && none > 0 {
+		line = startWords(startErr)
+	}
 	if err != nil {
 		return p, err
 	}
@@ -417,6 +438,18 @@ func (s *Service) notesLine(ctx context.Context, p Page, address string, none in
 	return "Mandate writes a note on each of these holdings at its next pass, " + within(lp.Every) + ".", nil
 }
 
+// startWords says why holdings are left with no note after the page
+// started what it could.
+func startWords(err error) string {
+	switch {
+	case err == nil:
+		return fmt.Sprintf("Mandate starts %d notes each time this wallet is opened, largest first. Open it again to start the rest.", StartsPerOpen)
+	case errors.Is(err, notes.ErrDayLimit):
+		return "No new notes until 00:00 UTC."
+	}
+	return "Mandate could not start the notes just now. Try again in a minute."
+}
+
 // within is when the next pass comes, in words, from the pass's cadence.
 func within(every time.Duration) string {
 	if every <= 0 || every <= 45*time.Minute {
@@ -434,7 +467,7 @@ var errNotConnected = errors.New("not connected")
 func (s *Service) read(ctx context.Context, address string) ([]notes.Holding, *time.Time, int, error) {
 	hs, at, more, err := s.readStored(ctx, address)
 	if err == nil {
-		s.Notes.BringHoldings(hs)
+		s.Notes.BringHoldings(ctx, hs)
 	}
 	return hs, at, more, err
 }

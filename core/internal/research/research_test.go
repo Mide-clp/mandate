@@ -191,7 +191,7 @@ func TestSentOnce(t *testing.T) {
 	}
 	// the background way: sent once however often it is brought
 	for range 5 {
-		s.Bring(mintB, "bbb", ViaWallet)
+		s.Bring(ctx, mintB, "bbb", ViaWallet)
 	}
 	deadline := time.Now().Add(5 * time.Second)
 	for {
@@ -248,7 +248,7 @@ func TestOffAndUnreachable(t *testing.T) {
 		t.Fatal("no URL should be off")
 	}
 	var none *Seam
-	none.Bring(mintA, "", ViaCoin) // a nil seam does nothing
+	none.Bring(context.Background(), mintA, "", ViaCoin) // a nil seam does nothing
 	if _, ok := none.Report(ctx, mintA, ""); ok {
 		t.Fatal("nil seam report")
 	}
@@ -424,5 +424,43 @@ func TestHundred(t *testing.T) {
 		if got[0]+got[1]+got[2] != 100 {
 			t.Fatalf("%v -> %v", c, got)
 		}
+	}
+}
+
+// A visitor's share is asked only for a coin new to the engine; refused,
+// the coin is not sent.
+func TestAllow(t *testing.T) {
+	s, e, _ := rig(t, 10)
+	ctx := context.Background()
+	asked := 0
+	refuse := true
+	s.cfg.Allow = func(context.Context) error {
+		asked++
+		if refuse {
+			return errors.New("visitor's share used")
+		}
+		return nil
+	}
+	s.Bring(ctx, mintA, "aaa", ViaCoin)
+	time.Sleep(200 * time.Millisecond)
+	if _, _, ok, _ := s.Added(ctx, mintA); ok || asked != 1 || e.adds[mintA] != 0 {
+		t.Fatalf("refused coin sent: asked %d adds %v", asked, e.adds)
+	}
+	refuse = false
+	s.Bring(ctx, mintA, "aaa", ViaCoin)
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		if _, _, ok, _ := s.Added(ctx, mintA); ok {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("allowed coin not sent")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	// already in the engine: the share is not asked again
+	s.Bring(ctx, mintA, "aaa", ViaCoin)
+	if asked != 2 {
+		t.Fatalf("asked %d", asked)
 	}
 }

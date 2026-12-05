@@ -18,7 +18,9 @@ type fakeResearch struct {
 	ok      bool
 }
 
-func (f *fakeResearch) Bring(mint, symbol, via string) { f.brought = append(f.brought, mint+" "+via) }
+func (f *fakeResearch) Bring(ctx context.Context, mint, symbol, via string) {
+	f.brought = append(f.brought, mint+" "+via)
+}
 func (f *fakeResearch) Report(ctx context.Context, mint, sym string) (research.Report, bool) {
 	return f.rep, f.ok
 }

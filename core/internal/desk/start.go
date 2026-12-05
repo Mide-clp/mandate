@@ -20,7 +20,7 @@ const StartLine = "Mandate could not start the note just now. Try again in a min
 
 // ErrDayLimit marks a start refused by the day's limits (the notes' daily
 // count or AI allowance): the line is LimitLine.
-var ErrDayLimit = errors.New("the day's note limits are reached")
+var ErrDayLimit = notes.ErrDayLimit
 
 // Starter starts notes from the coin desk.
 type Starter struct {

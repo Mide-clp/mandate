@@ -238,6 +238,28 @@ func TestHoldings(t *testing.T) {
 		t.Fatalf("the address is stored: %d %v", n, err)
 	}
 
+	// Opening a wallet starts the notes its researched holdings lack, up to
+	// StartsPerOpen; TD has none. A day's limit says so.
+	var startedMints []string
+	s.StartNote = func(ctx context.Context, tk notes.Token) error {
+		startedMints = append(startedMints, tk.Mint)
+		_, err := pool.Exec(ctx, `insert into mandate.analyst_note (mint, symbol, status, created_at) values ($1, $2, 'writing', now())`, tk.Mint, tk.Symbol)
+		return err
+	}
+	p, _ = s.Build(ctx, walletA, false, nil)
+	if len(startedMints) != 1 || startedMints[0] != mints[3] || p.Writing != 1 || strings.Contains(p.Sub, "does not start notes") {
+		t.Fatalf("start on open: %v writing %d sub %q", startedMints, p.Writing, p.Sub)
+	}
+	if _, err := pool.Exec(ctx, `delete from mandate.analyst_note where status = 'writing'`); err != nil {
+		t.Fatal(err)
+	}
+	s.StartNote = func(ctx context.Context, tk notes.Token) error { return notes.ErrDayLimit }
+	p, _ = s.Build(ctx, walletA, false, nil)
+	if !strings.Contains(p.Sub, "No new notes until 00:00 UTC.") {
+		t.Fatalf("day limit sub %q", p.Sub)
+	}
+	s.StartNote = nil
+
 	// The route: since from the browser, a bad address, the owner by sign-in.
 	s.Signed = func(r *http.Request) string { return r.Header.Get("X-Test-Wallet") }
 	srv := httptest.NewServer(s.Handler())

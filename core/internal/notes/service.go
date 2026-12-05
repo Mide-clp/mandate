@@ -37,6 +37,10 @@ type Market interface {
 // Mints that are listed and never judged.
 const WSOL = "So11111111111111111111111111111111111111112"
 
+// ErrDayLimit marks a note not started because a day's limit is reached
+// (the notes' daily count or AI allowance, or the visitor's own share).
+var ErrDayLimit = errors.New("the day's note limits are reached")
+
 // MaxHoldings is the most of a wallet's holdings researched by default
 // (holdingrules.Default.MaxCoins).
 const MaxHoldings = 25
@@ -59,7 +63,7 @@ type Service struct {
 	Rules holdingrules.Rules
 	// Bring, when set, sends a researched holding to the research engine
 	// (internal/research); it never waits on it.
-	Bring func(mint, symbol string)
+	Bring func(ctx context.Context, mint, symbol string)
 	// OwnersPerDay is how many wallets whose owner signed in (owners.go)
 	// are passed a UTC day at most; 0 passes none.
 	OwnersPerDay int
@@ -160,7 +164,7 @@ func (s *Service) ReadWallet(ctx context.Context, address string) ([]Holding, er
 func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([]Holding, error) {
 	wh := WalletHash(address)
 	if _, at, hs, _, err := s.DB.Holdings(ctx, wh); !fresh && err == nil && at != nil && s.now().Sub(*at) < CacheFor {
-		s.BringHoldings(hs)
+		s.BringHoldings(ctx, hs)
 		return hs, nil
 	}
 	bals, err := s.Chain.Balances(ctx, address)
@@ -276,20 +280,20 @@ func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([
 	if err := s.DB.SaveHoldings(ctx, wh, ShortAddress(address), at, out, more); err != nil {
 		return nil, err
 	}
-	s.BringHoldings(out)
+	s.BringHoldings(ctx, out)
 	return out, nil
 }
 
 // BringHoldings sends a wallet's researched holdings (those that pass the
 // holdings rules) to the research engine, largest first; the others are
 // never sent.
-func (s *Service) BringHoldings(hs []Holding) {
+func (s *Service) BringHoldings(ctx context.Context, hs []Holding) {
 	if s.Bring == nil {
 		return
 	}
 	for _, h := range hs {
 		if h.Judged && h.Mint != "" {
-			s.Bring(h.Mint, h.Symbol)
+			s.Bring(ctx, h.Mint, h.Symbol)
 		}
 	}
 }
