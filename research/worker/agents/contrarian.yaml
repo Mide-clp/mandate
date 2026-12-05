@@ -1,0 +1,12 @@
+name: contrarian
+version: 6
+role: Contrarian
+runner: agentic
+task_class: contrarian
+prompt_file: prompts/roles/contrarian.txt
+components: [risk]
+tools: [asset_profile, token_authorities, token_holders, dex_pairs, token_market, protocol_overview, asset_history, fetch, search, workspace_read, evidence_append]
+output_schema: ContrarianReport
+max_turns: 10
+budget_share: 0.14
+wall_seconds: 420

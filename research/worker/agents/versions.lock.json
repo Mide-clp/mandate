@@ -1,0 +1,85 @@
+{
+  "_note": "Written by python -m worker.agents --write-lock. A prompt or schema change needs a version bump in the agent file first; the self check fails otherwise.",
+  "agents": {
+    "business": {
+      "version": 3,
+      "prompt_hash": "882b85ad",
+      "schema_hash": "72658740"
+    },
+    "contrarian": {
+      "version": 6,
+      "prompt_hash": "02a231ca",
+      "schema_hash": "2bdcd7c3"
+    },
+    "contrarian_equity": {
+      "version": 3,
+      "prompt_hash": "ade9460c",
+      "schema_hash": "ce5110be"
+    },
+    "fundamentals": {
+      "version": 3,
+      "prompt_hash": "68154194",
+      "schema_hash": "72658740"
+    },
+    "narrative": {
+      "version": 7,
+      "prompt_hash": "f331c890",
+      "schema_hash": "1c99a39d"
+    },
+    "news": {
+      "version": 3,
+      "prompt_hash": "8eb583ab",
+      "schema_hash": "72658740"
+    },
+    "onchain": {
+      "version": 6,
+      "prompt_hash": "605dd111",
+      "schema_hash": "1c99a39d"
+    },
+    "ownership": {
+      "version": 3,
+      "prompt_hash": "6bae8358",
+      "schema_hash": "72658740"
+    },
+    "project": {
+      "version": 6,
+      "prompt_hash": "cd0c9501",
+      "schema_hash": "1c99a39d"
+    },
+    "proposer": {
+      "version": 2,
+      "prompt_hash": "5e3dfd45",
+      "schema_hash": "b58bf6e9"
+    },
+    "scout": {
+      "version": 4,
+      "prompt_hash": "5247e75e",
+      "schema_hash": "b4ece824"
+    },
+    "scout_equity": {
+      "version": 2,
+      "prompt_hash": "fe8c4563",
+      "schema_hash": "b4ece824"
+    },
+    "social": {
+      "version": 9,
+      "prompt_hash": "efdb0e43",
+      "schema_hash": "1c99a39d"
+    },
+    "synthesis": {
+      "version": 8,
+      "prompt_hash": "2419ab6b",
+      "schema_hash": "866cd913"
+    },
+    "synthesis_equity": {
+      "version": 6,
+      "prompt_hash": "b6a072aa",
+      "schema_hash": "6de0822d"
+    },
+    "watch_analyst": {
+      "version": 2,
+      "prompt_hash": "fc10456d",
+      "schema_hash": "f93b80e3"
+    }
+  }
+}

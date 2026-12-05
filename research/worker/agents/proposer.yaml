@@ -1,0 +1,12 @@
+name: proposer
+version: 2
+role: Proposer
+runner: single_shot
+task_class: compile
+prompt_file: prompts/roles/proposer.txt
+components: []
+tools: []
+output_schema: Proposal
+max_turns: 1
+budget_share: 0.05
+wall_seconds: 180

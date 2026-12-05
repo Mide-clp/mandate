@@ -1,0 +1,3 @@
+# Research worker (single-session runner)
+
+This runner is kept for one-off research jobs of kind research_single. Its prompt is the shared protocol in protocol.md; edit that file, not this one.

@@ -1,0 +1,8 @@
+{
+ "method": "GET",
+ "url": "https://discord.com/api/v10/invites/fixturesocial?with_counts=true&with_expiration=true",
+ "body": null,
+ "status": 200,
+ "text": "{\"type\": 0, \"code\": \"fixturesocial\", \"expires_at\": null, \"guild\": {\"id\": \"1\", \"name\": \"Fixture Social\", \"features\": [\"COMMUNITY\"], \"description\": \"The Fixture Social community\"}, \"approximate_member_count\": 9400, \"approximate_presence_count\": 610}",
+ "synthetic": true
+}

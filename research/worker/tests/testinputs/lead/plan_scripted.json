@@ -1,0 +1,37 @@
+{
+  "_note": "A recorded reply of the lead_plan call (synthetic placeholders, no live AI). The worker's tests replay the same file from worker/tests/testinputs/lead/plan_scripted.json.",
+  "chains": [
+    {
+      "title": "Rebuild COIN-A's thesis, then ask about closing",
+      "reason": "COIN-A's condition tripped 2 of 3 days and its research is 13 days old.",
+      "steps": [
+        {"seq": 1, "action": "thesis_rebuild", "target": "A1", "params": {"reason": "the fees condition tripped twice"},
+         "reason": "The fees condition tripped 2 of 3 days on a thesis built from research 13 days old.",
+         "if_denied": "The standing thesis stays; tomorrow's check runs on it.", "evidence": ["E1", "E2"], "depends_on": [], "review_gate": true},
+        {"seq": 2, "action": "paper_close_prompt", "target": "A1", "params": {"reason": "if the rebuilt thesis says exit"},
+         "reason": "If the rebuilt thesis turns to exit, you may want the close prompt in front of you.",
+         "if_denied": "No prompt; the position stays open.", "evidence": ["E1"], "depends_on": [1], "review_gate": false}
+      ]
+    },
+    {
+      "title": "Research two stale assets",
+      "reason": "COIN-A was last researched 13 days ago and COIN-B never.",
+      "steps": [
+        {"seq": 1, "action": "research", "target": "A1", "params": {"questions": ["Did the fees recover?"]},
+         "reason": "COIN-A was last researched 13 days ago while a condition trips.", "evidence": ["E2"]},
+        {"seq": 2, "action": "research", "target": "A2", "params": {},
+         "reason": "COIN-B is on your watchlist and was never researched.", "evidence": ["E3"]}
+      ]
+    },
+    {
+      "title": "Adopt Theme A",
+      "reason": "Theme A was proposed with a score of 71 and waits for you.",
+      "steps": [
+        {"seq": 1, "action": "theme_adopt", "target": "T1", "params": {},
+         "reason": "Theme A was proposed with a score of 71 and has waited for you.", "evidence": ["E4"]}
+      ]
+    }
+  ],
+  "watch": [{"target": "A2", "why": "Never researched while on a watchlist."}],
+  "nothing_to_propose": ""
+}

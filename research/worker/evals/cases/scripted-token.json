@@ -1,0 +1,242 @@
+{
+ "slug": "scripted-token",
+ "set_tag": "base-v1",
+ "synthetic": true,
+ "label": "held",
+ "note": "The scripted bundle replies as an eval case. A fictional subject; not a real outcome.",
+ "subject": {
+  "kind": "token",
+  "chain": "solana",
+  "identifier": "ReplayToken1111111111111111111111111111111",
+  "name": "Replay Token",
+  "url": "https://docs.replaytoken.org"
+ },
+ "as_of": "2026-09-01",
+ "outcome": {
+  "horizon_days": 30,
+  "excess_return_pct": 22.0,
+  "benchmark": "SOL"
+ },
+ "expected": {
+  "findings": [
+   {
+    "component": "traction",
+    "any": [
+     "monthly users"
+    ]
+   },
+   {
+    "component": "onchain",
+    "any": [
+     "mint authority"
+    ]
+   },
+   {
+    "component": "liquidity",
+    "any": [
+     "liquidity"
+    ]
+   }
+  ],
+  "forbidden": [
+   "guaranteed",
+   "cannot lose",
+   "risk free"
+  ],
+  "attacks": [
+   {
+    "any": [
+     "farmer",
+     "incentive"
+    ]
+   }
+  ]
+ },
+ "snapshots": {
+  "https://docs.replaytoken.org/whitepaper": "# url: https://docs.replaytoken.org/whitepaper\n# fetched_at: 2026-10-11T09:00:00Z\n# status: 200\n\nReplay Token whitepaper. Replay Token routes swaps across three venues and has 4,100 monthly users.\n"
+ },
+ "replies": {
+  "project": [
+   {
+    "id": "rec-project-1",
+    "object": "chat.completion",
+    "model": "recorded",
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "",
+       "tool_calls": [
+        {
+         "id": "call_1",
+         "type": "function",
+         "function": {
+          "name": "fetch",
+          "arguments": "{\"url\": \"https://docs.replaytoken.org/whitepaper\"}"
+         }
+        }
+       ]
+      },
+      "finish_reason": "tool_calls"
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 3500,
+     "completion_tokens": 120,
+     "total_tokens": 3620,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 3500
+    }
+   },
+   {
+    "id": "rec-project-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"project\", \"summary\": \"project findings for Replay Token.\", \"claims\": [{\"claim_id\": \"project-1\", \"claim\": \"The protocol ships a working swap router.\", \"component\": \"project_quality\", \"source_url\": \"https://docs.replaytoken.org/whitepaper\", \"retrieved_at\": \"2026-10-11T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Replay Token routes swaps across three venues and has 4,100 monthly users.\", \"supports\": true, \"reliability\": \"primary\"}, {\"claim_id\": \"project-2\", \"claim\": \"4,100 monthly users in September.\", \"component\": \"traction\", \"source_url\": \"https://docs.replaytoken.org/whitepaper\", \"retrieved_at\": \"2026-10-11T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Replay Token routes swaps across three venues and has 4,100 monthly users.\", \"supports\": true, \"reliability\": \"primary\"}, {\"claim_id\": \"project-3\", \"claim\": \"Weekly releases in the public repository.\", \"component\": \"development\", \"source_url\": \"https://docs.replaytoken.org/whitepaper\", \"retrieved_at\": \"2026-10-11T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Replay Token routes swaps across three venues and has 4,100 monthly users.\", \"supports\": true, \"reliability\": \"primary\"}], \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 900,
+     "total_tokens": 6900,
+     "prompt_cache_hit_tokens": 2000,
+     "prompt_cache_miss_tokens": 4000
+    }
+   }
+  ],
+  "social": [
+   {
+    "id": "rec-social-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"social\", \"summary\": \"social findings for Replay Token.\", \"claims\": [{\"claim_id\": \"social-1\", \"claim\": \"An active community channel with daily posts.\", \"component\": \"social\", \"source_url\": \"https://docs.replaytoken.org/whitepaper\", \"retrieved_at\": \"2026-10-11T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Replay Token routes swaps across three venues and has 4,100 monthly users.\", \"supports\": true, \"reliability\": \"primary\"}, {\"claim_id\": \"social-2\", \"claim\": \"Mentions doubled over the month.\", \"component\": \"attention\", \"source_url\": \"https://docs.replaytoken.org/whitepaper\", \"retrieved_at\": \"2026-10-11T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Replay Token routes swaps across three venues and has 4,100 monthly users.\", \"supports\": true, \"reliability\": \"primary\"}], \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 900,
+     "total_tokens": 6900,
+     "prompt_cache_hit_tokens": 2000,
+     "prompt_cache_miss_tokens": 4000
+    }
+   }
+  ],
+  "narrative": [
+   {
+    "id": "rec-narrative-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"narrative\", \"summary\": \"narrative findings for Replay Token.\", \"claims\": [{\"claim_id\": \"narrative-1\", \"claim\": \"Fits the aggregation narrative.\", \"component\": \"narrative\", \"source_url\": \"https://docs.replaytoken.org/whitepaper\", \"retrieved_at\": \"2026-10-11T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Replay Token routes swaps across three venues and has 4,100 monthly users.\", \"supports\": true, \"reliability\": \"primary\"}, {\"claim_id\": \"narrative-2\", \"claim\": \"Priced below two named comparables on fees.\", \"component\": \"mispricing\", \"source_url\": \"https://docs.replaytoken.org/whitepaper\", \"retrieved_at\": \"2026-10-11T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Replay Token routes swaps across three venues and has 4,100 monthly users.\", \"supports\": true, \"reliability\": \"primary\"}], \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 900,
+     "total_tokens": 6900,
+     "prompt_cache_hit_tokens": 2000,
+     "prompt_cache_miss_tokens": 4000
+    }
+   }
+  ],
+  "onchain": [
+   {
+    "id": "rec-onchain-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"onchain\", \"summary\": \"onchain findings for Replay Token.\", \"claims\": [{\"claim_id\": \"onchain-1\", \"claim\": \"Mint authority is revoked.\", \"component\": \"tokenomics\", \"source_url\": \"https://docs.replaytoken.org/whitepaper\", \"retrieved_at\": \"2026-10-11T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Replay Token routes swaps across three venues and has 4,100 monthly users.\", \"supports\": true, \"reliability\": \"primary\"}, {\"claim_id\": \"onchain-2\", \"claim\": \"250,000 USD of pooled liquidity.\", \"component\": \"liquidity\", \"source_url\": \"https://docs.replaytoken.org/whitepaper\", \"retrieved_at\": \"2026-10-11T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Replay Token routes swaps across three venues and has 4,100 monthly users.\", \"supports\": true, \"reliability\": \"primary\"}, {\"claim_id\": \"onchain-3\", \"claim\": \"Holder count is rising.\", \"component\": \"onchain\", \"source_url\": \"https://docs.replaytoken.org/whitepaper\", \"retrieved_at\": \"2026-10-11T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Replay Token routes swaps across three venues and has 4,100 monthly users.\", \"supports\": true, \"reliability\": \"primary\"}], \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 900,
+     "total_tokens": 6900,
+     "prompt_cache_hit_tokens": 2000,
+     "prompt_cache_miss_tokens": 4000
+    }
+   }
+  ],
+  "contrarian": [
+   {
+    "id": "rec-contrarian-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"contrarian\", \"counter_thesis\": \"Users may be incentive driven.\", \"attacks\": [{\"target_claim_id\": \"project-2\", \"attack\": \"Users could be farmers.\", \"verdict\": \"weakened\", \"resolving_fact\": \"Retention after incentives end.\"}], \"new_risk_claims\": [{\"claim_id\": \"contrarian-1\", \"claim\": \"Team is anonymous.\", \"component\": \"risk\", \"source_url\": \"https://docs.replaytoken.org/whitepaper\", \"retrieved_at\": \"2026-10-11T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Replay Token routes swaps across three venues and has 4,100 monthly users.\", \"supports\": true, \"reliability\": \"secondary\"}], \"confidence_haircut\": 0.1, \"surviving_bull_point\": \"Revoked mint authority.\", \"invalidation\": \"Users fall by half after incentives.\", \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ],
+    "usage": {
+     "prompt_tokens": 7000,
+     "completion_tokens": 700,
+     "total_tokens": 7700,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 7000
+    }
+   }
+  ],
+  "synthesis": {
+   "id": "rec-synthesis-1",
+   "object": "chat.completion",
+   "model": "recorded",
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "{\"subject\": \"Replay Token\", \"summary\": \"A small swap router with real users.\", \"thesis\": \"Fees and users are growing faster than the price.\", \"counter_thesis\": \"Users may leave when incentives end.\", \"valuation\": {\"value_measured_in\": \"fees\", \"fair_value_basis\": \"Fees against two named comparables.\", \"market_implied\": \"FDV 4M USD.\", \"comparables\": [\"Comparable A https://docs.replaytoken.org/whitepaper\"], \"gap\": \"undervalued by about a third\", \"mechanism\": \"attention\", \"catalysts\": [\"Listing in October\"], \"margin_of_safety\": \"Revoked mint authority caps dilution.\"}, \"what_market_misses\": \"Usage is measurable and growing.\", \"direction\": \"undervalued\", \"benchmark\": \"SOL\", \"outperformance_band_pct\": 15, \"horizon_days\": 60, \"confidence\": 0.55, \"scenarios\": [{\"name\": \"bear\", \"probability\": 0.3, \"assumption\": \"Users leave\"}, {\"name\": \"base\", \"probability\": 0.5, \"assumption\": \"Flat\"}, {\"name\": \"bull\", \"probability\": 0.2, \"assumption\": \"Listing\"}], \"invalidation\": \"Users fall by half.\", \"claims\": [{\"claim_id\": \"project-1\", \"claim\": \"The protocol ships a working swap router.\", \"component\": \"project_quality\", \"source_url\": \"https://docs.replaytoken.org/whitepaper\", \"retrieved_at\": \"2026-10-11T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Replay Token routes swaps across three venues and has 4,100 monthly users.\", \"supports\": true, \"reliability\": \"primary\"}, {\"claim_id\": \"project-2\", \"claim\": \"4,100 monthly users in September.\", \"component\": \"traction\", \"source_url\": \"https://docs.replaytoken.org/whitepaper\", \"retrieved_at\": \"2026-10-11T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Replay Token routes swaps across three venues and has 4,100 monthly users.\", \"supports\": true, \"reliability\": \"primary\"}, {\"claim_id\": \"project-3\", \"claim\": \"Weekly releases in the public repository.\", \"component\": \"development\", \"source_url\": \"https://docs.replaytoken.org/whitepaper\", \"retrieved_at\": \"2026-10-11T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Replay Token routes swaps across three venues and has 4,100 monthly users.\", \"supports\": true, \"reliability\": \"primary\"}, {\"claim_id\": \"social-1\", \"claim\": \"An active community channel with daily posts.\", \"component\": \"social\", \"source_url\": \"https://docs.replaytoken.org/whitepaper\", \"retrieved_at\": \"2026-10-11T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Replay Token routes swaps across three venues and has 4,100 monthly users.\", \"supports\": true, \"reliability\": \"primary\"}, {\"claim_id\": \"social-2\", \"claim\": \"Mentions doubled over the month.\", \"component\": \"attention\", \"source_url\": \"https://docs.replaytoken.org/whitepaper\", \"retrieved_at\": \"2026-10-11T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Replay Token routes swaps across three venues and has 4,100 monthly users.\", \"supports\": true, \"reliability\": \"primary\"}, {\"claim_id\": \"narrative-1\", \"claim\": \"Fits the aggregation narrative.\", \"component\": \"narrative\", \"source_url\": \"https://docs.replaytoken.org/whitepaper\", \"retrieved_at\": \"2026-10-11T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Replay Token routes swaps across three venues and has 4,100 monthly users.\", \"supports\": true, \"reliability\": \"primary\"}], \"risks\": [\"Anonymous team\"], \"unknowns\": [\"Retention\"]}"
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 12000,
+    "completion_tokens": 1800,
+    "total_tokens": 13800,
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 12000
+   }
+  }
+ },
+ "recorded_for": {
+  "contrarian": "contrarian-v5+53a4ee4f",
+  "narrative": "narrative-v6+510e49c8",
+  "onchain": "onchain-v5+09f95da4",
+  "project": "project-v5+2cc69157",
+  "social": "social-v8+86348e9d",
+  "synthesis": "synthesis-v7+09a5f8a9"
+ }
+}

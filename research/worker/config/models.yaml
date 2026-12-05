@@ -1,0 +1,51 @@
+# Model policy. Edit this file, or override it live with
+#   PUT /api/settings/model_policy  {"value": { ...same shape as this file... }}
+#
+# For each task the worker walks the list in YOUR order and takes the first
+# entry that is usable right now. Usable means all of:
+#   - the provider is not in cooldown (rate limit, quota, billing, overload)
+#   - a key for the provider is mounted (<provider>_api_key in the keys folder)
+#   - a runner exists for the task on that provider
+#   - the tier fits the budget left today: "deep" needs more than half the daily
+#     budget left, "standard" more than a fifth; "cheap" always fits
+# If nothing is usable the job waits and retries later rather than failing.
+#
+# Model names checked against the providers' pages on 9 Oct 2026: DeepSeek
+# serves deepseek-flash and deepseek-v4-pro; Google's gemini-3.8-flash is
+# priced at half of gemini-3.5-flash through 2026.
+#
+# Runners today: agent_research runs on the Claude Agent SDK (anthropic) and
+# on the native tool loop (deepseek, google). Single-shot tasks run on all
+# three. grounded_search is Google only.
+#
+# Every step runs on Google's Gemini models only, in your order. gemini-3.8-flash
+# and gemini-3.5-flash are the two the price table carries.
+#
+# One model from each AI service per step (13 Oct 2026), in your order. A row
+# may carry off: true to keep that service out of the step entirely (the
+# automatic fallback skips it too). After this list, when the setting "Move to
+# another AI service when one reaches its cap" is on, any service the list does
+# not name is tried with its model of the step's tier (worker/fallback.py).
+
+agent_research:
+  - {provider: google,    model: gemini-3.8-flash,    tier: cheap}
+  - {provider: google,    model: gemini-3.5-flash,    tier: standard}
+
+contrarian:
+  - {provider: google,    model: gemini-3.5-flash,    tier: standard}
+  - {provider: google,    model: gemini-3.8-flash,    tier: cheap}
+
+classify:
+  - {provider: google,    model: gemini-3.8-flash,    tier: cheap}
+  - {provider: google,    model: gemini-3.5-flash,    tier: standard}
+
+extract:
+  - {provider: google,    model: gemini-3.8-flash,    tier: cheap}
+  - {provider: google,    model: gemini-3.5-flash,    tier: standard}
+
+grounded_search:
+  - {provider: google,    model: gemini-3.8-flash,    tier: standard}
+
+compile:
+  - {provider: google,    model: gemini-3.5-flash,    tier: standard}
+  - {provider: google,    model: gemini-3.8-flash,    tier: cheap}

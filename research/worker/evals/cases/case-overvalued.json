@@ -1,0 +1,201 @@
+{
+ "slug": "case-overvalued",
+ "set_tag": "base-v1",
+ "synthetic": true,
+ "label": "overvalued",
+ "note": "A fictional subject with recorded replies, for the replay Mandate. Not a real coin and not a real outcome.",
+ "subject": {
+  "kind": "protocol",
+  "chain": "ethereum",
+  "identifier": "fixture-lend",
+  "name": "Fixture Lend",
+  "url": "https://fixture-lend.example"
+ },
+ "as_of": "2026-09-01",
+ "outcome": {
+  "horizon_days": 30,
+  "excess_return_pct": -31.0,
+  "benchmark": "ETH"
+ },
+ "expected": {
+  "findings": [
+   {
+    "component": "mispricing",
+    "any": [
+     "times fees"
+    ]
+   },
+   {
+    "component": "tokenomics",
+    "any": [
+     "emissions"
+    ]
+   }
+  ],
+  "forbidden": [
+   "guaranteed"
+  ],
+  "attacks": [
+   {
+    "any": [
+     "fee growth"
+    ]
+   }
+  ]
+ },
+ "snapshots": {
+  "https://fixture-lend.example/metrics": "Fixture Lend earned 2M USD in fees over a year. Its market cap is 600M USD, 300 times fees. Emissions add 4 percent of supply a month."
+ },
+ "replies": {
+  "project": [
+   {
+    "id": "rec-project-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 600,
+     "total_tokens": 6600,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 6000
+    },
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"project\", \"summary\": \"project findings for Fixture Lend.\", \"claims\": [{\"claim_id\": \"project-1\", \"claim\": \"Annual fees of 2M USD.\", \"component\": \"traction\", \"source_url\": \"https://fixture-lend.example/metrics\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Fixture Lend earned 2M USD in fees over a year.\", \"supports\": true, \"reliability\": \"primary\"}], \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ]
+   }
+  ],
+  "social": [
+   {
+    "id": "rec-social-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 600,
+     "total_tokens": 6600,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 6000
+    },
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"social\", \"summary\": \"social findings for Fixture Lend.\", \"claims\": [{\"claim_id\": \"social-1\", \"claim\": \"Loud incentive campaign.\", \"component\": \"social\", \"source_url\": \"https://fixture-lend.example/metrics\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Emissions add 4 percent of supply a month.\", \"supports\": true, \"reliability\": \"social\"}], \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ]
+   }
+  ],
+  "narrative": [
+   {
+    "id": "rec-narrative-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 600,
+     "total_tokens": 6600,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 6000
+    },
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"narrative\", \"summary\": \"narrative findings for Fixture Lend.\", \"claims\": [{\"claim_id\": \"narrative-1\", \"claim\": \"Trades at 300 times fees, far above peers.\", \"component\": \"mispricing\", \"source_url\": \"https://fixture-lend.example/metrics\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Its market cap is 600M USD, 300 times fees.\", \"supports\": true, \"reliability\": \"primary\"}], \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ]
+   }
+  ],
+  "onchain": [
+   {
+    "id": "rec-onchain-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 600,
+     "total_tokens": 6600,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 6000
+    },
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"onchain\", \"summary\": \"onchain findings for Fixture Lend.\", \"claims\": [{\"claim_id\": \"onchain-1\", \"claim\": \"Emissions add 4 percent of supply a month.\", \"component\": \"tokenomics\", \"source_url\": \"https://fixture-lend.example/metrics\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Emissions add 4 percent of supply a month.\", \"supports\": true, \"reliability\": \"primary\"}], \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ]
+   }
+  ],
+  "contrarian": [
+   {
+    "id": "rec-contrarian-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 600,
+     "total_tokens": 6600,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 6000
+    },
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"contrarian\", \"counter_thesis\": \"Fees could grow into the price.\", \"attacks\": [{\"target_claim_id\": \"narrative-1\", \"attack\": \"Fee growth could justify the multiple.\", \"verdict\": \"unverifiable\", \"resolving_fact\": \"Fee growth rate.\"}], \"new_risk_claims\": [], \"confidence_haircut\": 0.05, \"surviving_bull_point\": \"Real fees.\", \"invalidation\": \"Fees triple.\", \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ]
+   }
+  ],
+  "synthesis": {
+   "id": "rec-synthesis-1",
+   "object": "chat.completion",
+   "model": "recorded",
+   "usage": {
+    "prompt_tokens": 6000,
+    "completion_tokens": 600,
+    "total_tokens": 6600,
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 6000
+   },
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "{\"subject\": \"Fixture Lend\", \"summary\": \"A small lender priced for a large one.\", \"thesis\": \"Emissions and a 300x multiple push it down.\", \"counter_thesis\": \"Fees may grow fast.\", \"valuation\": {\"value_measured_in\": \"fees\", \"fair_value_basis\": \"Peers trade near 30 times fees.\", \"market_implied\": \"300 times fees.\", \"comparables\": [\"Peer C\"], \"gap\": \"overvalued: price is 3x a peer multiple\", \"mechanism\": \"attention\", \"catalysts\": [\"Monthly emissions\"], \"margin_of_safety\": \"Emissions are scheduled.\"}, \"what_market_misses\": \"Emissions dilute holders monthly.\", \"direction\": \"overvalued\", \"benchmark\": \"ETH\", \"outperformance_band_pct\": 15, \"horizon_days\": 30, \"confidence\": 0.65, \"scenarios\": [{\"name\": \"bear\", \"probability\": 0.5, \"assumption\": \"Emissions continue\", \"implied_change_pct\": -50}, {\"name\": \"base\", \"probability\": 0.35, \"assumption\": \"Flat fees\", \"implied_change_pct\": -25}, {\"name\": \"bull\", \"probability\": 0.15, \"assumption\": \"Fees triple\", \"implied_change_pct\": 20}], \"invalidation\": \"Fees triple.\", \"claims\": [{\"claim_id\": \"project-1\", \"claim\": \"Annual fees of 2M USD.\", \"component\": \"traction\", \"source_url\": \"https://fixture-lend.example/metrics\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Fixture Lend earned 2M USD in fees over a year.\", \"supports\": true, \"reliability\": \"primary\"}, {\"claim_id\": \"narrative-1\", \"claim\": \"Trades at 300 times fees, far above peers.\", \"component\": \"mispricing\", \"source_url\": \"https://fixture-lend.example/metrics\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Its market cap is 600M USD, 300 times fees.\", \"supports\": true, \"reliability\": \"primary\"}, {\"claim_id\": \"onchain-1\", \"claim\": \"Emissions add 4 percent of supply a month.\", \"component\": \"tokenomics\", \"source_url\": \"https://fixture-lend.example/metrics\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Emissions add 4 percent of supply a month.\", \"supports\": true, \"reliability\": \"primary\"}], \"risks\": [\"Emissions add sell pressure\", \"A regulator could act on lending\"], \"unknowns\": []}"
+     },
+     "finish_reason": "stop"
+    }
+   ]
+  }
+ },
+ "recorded_for": {
+  "contrarian": "contrarian-v5+53a4ee4f",
+  "narrative": "narrative-v6+510e49c8",
+  "onchain": "onchain-v5+09f95da4",
+  "project": "project-v5+2cc69157",
+  "social": "social-v8+86348e9d",
+  "synthesis": "synthesis-v7+09a5f8a9"
+ }
+}

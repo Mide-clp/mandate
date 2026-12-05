@@ -1,0 +1,12 @@
+name: synthesis
+version: 8
+role: Synthesis
+runner: single_shot
+task_class: compile
+prompt_file: prompts/roles/synthesis.txt
+components: []
+tools: []
+output_schema: Report
+max_turns: 1
+budget_share: 0.08
+wall_seconds: 180

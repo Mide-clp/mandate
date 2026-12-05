@@ -1,0 +1,8 @@
+{
+ "method": "POST",
+ "url": "https://www.reddit.com/api/v1/access_token",
+ "body": "grant_type=client_credentials",
+ "status": 200,
+ "text": "{\"access_token\": \"SYNTHETIC-TOKEN-NOT-REAL\", \"token_type\": \"bearer\", \"expires_in\": 86400, \"scope\": \"*\"}",
+ "synthetic": true
+}

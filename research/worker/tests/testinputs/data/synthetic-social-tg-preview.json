@@ -1,0 +1,11 @@
+{
+ "method": "GET",
+ "url": "https://t.me/s/fixturesocialhq",
+ "body": null,
+ "status": 200,
+ "text": "<html><body><div class=\"tgme_channel_info_header_title\"><span dir=\"auto\">Fixture Social HQ</span></div><div class=\"tgme_channel_info_description\">Official channel of the Fixture Social bridge.</div><div class=\"tgme_channel_info_counters\"><div class=\"tgme_channel_info_counter\"><span class=\"counter_value\">18.2K</span> <span class=\"counter_type\">subscribers</span></div></div><div class=\"tgme_widget_message_wrap js-widget_message_wrap\"><div class=\"tgme_widget_message\" data-post=\"fixturesocialhq/101\"><div class=\"tgme_widget_message_text js-message_text\" dir=\"auto\">Mainnet bridge audit published, report linked on our site.</div><span class=\"tgme_widget_message_views\">3.1K</span><time datetime=\"2026-09-20T10:00:00+00:00\" class=\"time\">x</time></div></div><div class=\"tgme_widget_message_wrap js-widget_message_wrap\"><div class=\"tgme_widget_message\" data-post=\"fixturesocialhq/102\"><div class=\"tgme_widget_message_text js-message_text\" dir=\"auto\">Community call on Thursday: roadmap and the Q4 grants round.</div><span class=\"tgme_widget_message_views\">2.8K</span><time datetime=\"2026-09-29T15:30:00+00:00\" class=\"time\">x</time></div></div><div class=\"tgme_widget_message_wrap js-widget_message_wrap\"><div class=\"tgme_widget_message\" data-post=\"fixturesocialhq/103\"><div class=\"tgme_widget_message_text js-message_text\" dir=\"auto\">Bridge volume passed 10M this week. Thank you all!</div><span class=\"tgme_widget_message_views\">4.4K</span><time datetime=\"2026-10-08T09:12:00+00:00\" class=\"time\">x</time></div></div></body></html>",
+ "synthetic": true,
+ "headers": {
+  "content-type": "text/html; charset=utf-8"
+ }
+}

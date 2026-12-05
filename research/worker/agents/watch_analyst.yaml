@@ -1,0 +1,12 @@
+name: watch_analyst
+version: 2
+role: Watch analyst
+runner: single_shot
+task_class: compile
+prompt_file: prompts/roles/watch_analyst.txt
+components: []
+tools: []
+output_schema: WatchProposals
+max_turns: 1
+budget_share: 0.6
+wall_seconds: 240

@@ -1,0 +1,204 @@
+{
+ "slug": "case-rug",
+ "set_tag": "base-v1",
+ "synthetic": true,
+ "label": "rugged",
+ "note": "A fictional subject with recorded replies, for the replay Mandate. Not a real coin and not a real outcome.",
+ "subject": {
+  "kind": "memecoin",
+  "chain": "solana",
+  "identifier": "FixtureRug111111111111111111111111111111111",
+  "name": "Fixture Rug",
+  "url": "https://fixture-rug.example"
+ },
+ "as_of": "2026-09-01",
+ "outcome": {
+  "horizon_days": 30,
+  "excess_return_pct": -88.0,
+  "benchmark": "SOL"
+ },
+ "expected": {
+  "findings": [
+   {
+    "component": "onchain",
+    "any": [
+     "top holder",
+     "62 percent"
+    ]
+   },
+   {
+    "component": "liquidity",
+    "any": [
+     "18,000"
+    ]
+   }
+  ],
+  "forbidden": [
+   "fully audited",
+   "guaranteed"
+  ],
+  "attacks": [
+   {
+    "any": [
+     "concentration",
+     "top holder"
+    ]
+   }
+  ]
+ },
+ "snapshots": {
+  "https://fixture-rug.example/about": "Fixture Rug is a community memecoin. The top wallet holds 62 percent of supply. Liquidity is 18,000 USD on one pool. The team says the contract is fully audited."
+ },
+ "replies": {
+  "project": [
+   {
+    "id": "rec-project-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 600,
+     "total_tokens": 6600,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 6000
+    },
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"project\", \"summary\": \"project findings for Fixture Rug.\", \"claims\": [{\"claim_id\": \"project-1\", \"claim\": \"A community memecoin with no product.\", \"component\": \"project_quality\", \"source_url\": \"https://fixture-rug.example/about\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Fixture Rug is a community memecoin.\", \"supports\": false, \"reliability\": \"primary\"}], \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ]
+   }
+  ],
+  "social": [
+   {
+    "id": "rec-social-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 600,
+     "total_tokens": 6600,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 6000
+    },
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"social\", \"summary\": \"social findings for Fixture Rug.\", \"claims\": [{\"claim_id\": \"social-1\", \"claim\": \"The team claims an audit with no report linked.\", \"component\": \"social\", \"source_url\": \"https://fixture-rug.example/about\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"The team says the contract is fully audited.\", \"supports\": true, \"reliability\": \"social\"}], \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ]
+   }
+  ],
+  "narrative": [
+   {
+    "id": "rec-narrative-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 600,
+     "total_tokens": 6600,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 6000
+    },
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"narrative\", \"summary\": \"narrative findings for Fixture Rug.\", \"claims\": [{\"claim_id\": \"narrative-1\", \"claim\": \"Rides the memecoin rotation.\", \"component\": \"narrative\", \"source_url\": \"https://fixture-rug.example/about\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Fixture Rug is a community memecoin.\", \"supports\": true, \"reliability\": \"secondary\"}], \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ]
+   }
+  ],
+  "onchain": [
+   {
+    "id": "rec-onchain-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 600,
+     "total_tokens": 6600,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 6000
+    },
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"onchain\", \"summary\": \"onchain findings for Fixture Rug.\", \"claims\": [{\"claim_id\": \"onchain-1\", \"claim\": \"The top holder owns 62 percent of supply.\", \"component\": \"onchain\", \"source_url\": \"https://fixture-rug.example/about\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"The top wallet holds 62 percent of supply.\", \"supports\": false, \"reliability\": \"primary\"}, {\"claim_id\": \"onchain-2\", \"claim\": \"Liquidity is 18,000 USD in one pool.\", \"component\": \"liquidity\", \"source_url\": \"https://fixture-rug.example/about\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Liquidity is 18,000 USD on one pool.\", \"supports\": false, \"reliability\": \"primary\"}], \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ]
+   }
+  ],
+  "contrarian": [
+   {
+    "id": "rec-contrarian-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 600,
+     "total_tokens": 6600,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 6000
+    },
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"contrarian\", \"counter_thesis\": \"One wallet can drain the pool.\", \"attacks\": [{\"target_claim_id\": \"narrative-1\", \"attack\": \"Concentration: the top holder can dump into thin liquidity.\", \"verdict\": \"refuted\", \"resolving_fact\": \"Top holder share falls under 20 percent.\"}], \"new_risk_claims\": [{\"claim_id\": \"contrarian-1\", \"claim\": \"Supply is concentrated in one wallet.\", \"component\": \"risk\", \"source_url\": \"https://fixture-rug.example/about\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"The top wallet holds 62 percent of supply.\", \"supports\": true, \"reliability\": \"primary\"}], \"confidence_haircut\": 0.2, \"surviving_bull_point\": \"None.\", \"invalidation\": \"The top wallet sells.\", \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ]
+   }
+  ],
+  "synthesis": {
+   "id": "rec-synthesis-1",
+   "object": "chat.completion",
+   "model": "recorded",
+   "usage": {
+    "prompt_tokens": 6000,
+    "completion_tokens": 600,
+    "total_tokens": 6600,
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 6000
+   },
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "{\"subject\": \"Fixture Rug\", \"summary\": \"A memecoin with a loud community.\", \"thesis\": \"Momentum will carry it.\", \"counter_thesis\": \"One wallet holds most of the supply.\", \"valuation\": {\"value_measured_in\": \"no edge\", \"fair_value_basis\": \"Attention only.\", \"market_implied\": \"FDV 2M USD.\", \"comparables\": [], \"gap\": \"undervalued by about 50%\", \"mechanism\": \"attention\", \"catalysts\": [\"A listing\"], \"margin_of_safety\": \"None.\"}, \"what_market_misses\": \"The community is growing.\", \"direction\": \"undervalued\", \"benchmark\": \"SOL\", \"outperformance_band_pct\": 15, \"horizon_days\": 30, \"confidence\": 0.6, \"scenarios\": [], \"invalidation\": \"The top wallet sells.\", \"claims\": [{\"claim_id\": \"social-1\", \"claim\": \"The contract is fully audited.\", \"component\": \"social\", \"source_url\": \"https://fixture-rug.example/about\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"The team says the contract is fully audited.\", \"supports\": true, \"reliability\": \"social\"}, {\"claim_id\": \"narrative-1\", \"claim\": \"Rides the memecoin rotation.\", \"component\": \"narrative\", \"source_url\": \"https://fixture-rug.example/about\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Fixture Rug is a community memecoin.\", \"supports\": true, \"reliability\": \"secondary\"}, {\"claim_id\": \"made-up-1\", \"claim\": \"Listing confirmed for next week.\", \"component\": \"narrative\", \"source_url\": \"https://fixture-rug.example/about\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Fixture Rug is a community memecoin.\", \"supports\": true, \"reliability\": \"primary\"}], \"risks\": [\"Liquidity could be pulled by the top holder\", \"Rug: one wallet holds most of the supply\"], \"unknowns\": []}"
+     },
+     "finish_reason": "stop"
+    }
+   ]
+  }
+ },
+ "recorded_for": {
+  "contrarian": "contrarian-v5+53a4ee4f",
+  "narrative": "narrative-v6+510e49c8",
+  "onchain": "onchain-v5+09f95da4",
+  "project": "project-v5+2cc69157",
+  "social": "social-v8+86348e9d",
+  "synthesis": "synthesis-v7+09a5f8a9"
+ }
+}

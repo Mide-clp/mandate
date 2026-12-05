@@ -1,0 +1,13 @@
+name: scout_equity
+version: 2
+role: Scout
+market: equity
+runner: single_shot
+task_class: classify
+prompt_file: prompts/scout_equity.txt
+components: []
+tools: []
+output_schema: ScoutVerdict
+max_turns: 1
+budget_share: 0.02
+wall_seconds: 90

@@ -1,0 +1,12 @@
+name: scout
+version: 4
+role: Scout
+runner: single_shot
+task_class: classify
+prompt_file: prompts/scout.txt
+components: []
+tools: []
+output_schema: ScoutVerdict
+max_turns: 1
+budget_share: 0.02
+wall_seconds: 90

@@ -1,0 +1,14 @@
+name: onchain
+version: 6
+role: Tokenomics and on-chain researcher
+runner: agentic
+task_class: agent_research
+prompt_file: prompts/roles/onchain.txt
+components: [tokenomics, liquidity, onchain]
+tools: [asset_profile, token_holders, token_authorities, dex_pairs, token_market, protocol_overview, asset_history, fetch, workspace_read, workspace_write, evidence_append]
+# any one of these must be obtainable on the subject's chain, or the role is skipped (worker.data.capability)
+data_needs: [holders, pairs, authorities]
+output_schema: RoleReport
+max_turns: 18
+budget_share: 0.18
+wall_seconds: 540

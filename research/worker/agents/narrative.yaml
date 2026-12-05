@@ -1,0 +1,13 @@
+name: narrative
+version: 7
+role: Narrative and meta analyst
+runner: agentic
+task_class: agent_research
+prompt_file: prompts/roles/narrative.txt
+components: [narrative, mispricing]
+tools: [asset_profile, category_protocols, compare_protocols, protocol_overview, protocol_fees, protocol_yields, stablecoin_supply, market_peers, token_market, asset_history, fetch, search, workspace_read, workspace_write, evidence_append]
+data_needs: [protocols, market, yields, stablecoins]
+output_schema: RoleReport
+max_turns: 18
+budget_share: 0.12
+wall_seconds: 540

@@ -1,0 +1,8 @@
+{
+ "method": "GET",
+ "url": "https://api.coingecko.com/api/v3/coins/fixture-social-coin?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false",
+ "body": null,
+ "status": 200,
+ "text": "{\"id\": \"fixture-social-coin\", \"symbol\": \"fsc\", \"name\": \"Fixture Social\", \"watchlist_portfolio_users\": 4210, \"sentiment_votes_up_percentage\": 71.4, \"sentiment_votes_down_percentage\": 28.6, \"links\": {\"homepage\": [\"https://fixture-social.example\"], \"twitter_screen_name\": \"fixturesocial\", \"telegram_channel_identifier\": \"fixturesocialhq\", \"subreddit_url\": \"https://www.reddit.com/r/fixturesocial\", \"chat_url\": [\"https://discord.gg/fixturesocial\"], \"announcement_url\": []}, \"market_data\": {\"current_price\": {\"usd\": 0.42}}, \"last_updated\": \"2026-10-11T08:00:00.000Z\"}",
+ "synthetic": true
+}

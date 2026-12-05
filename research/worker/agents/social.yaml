@@ -1,0 +1,14 @@
+name: social
+version: 9
+role: Social researcher
+runner: agentic
+task_class: agent_research
+prompt_file: prompts/roles/social.txt
+components: [social, attention]
+tools: [asset_profile, community_stats, telegram_channel, discord_invite, reddit_search, reddit_community, youtube_search, x_search, token_market, search, asset_history, fetch, workspace_read, workspace_write, evidence_append]
+# Telegram previews, Discord invites and CoinGecko links need no key, so the role always runs (worker.data.capability)
+data_needs: [community]
+output_schema: RoleReport
+max_turns: 18
+budget_share: 0.12
+wall_seconds: 540

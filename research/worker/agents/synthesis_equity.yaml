@@ -1,0 +1,13 @@
+name: synthesis_equity
+version: 6
+role: Synthesis
+market: equity
+runner: single_shot
+task_class: compile
+prompt_file: prompts/roles/synthesis_equity.txt
+components: []
+tools: []
+output_schema: EquityReport
+max_turns: 1
+budget_share: 0.08
+wall_seconds: 180

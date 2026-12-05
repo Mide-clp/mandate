@@ -1,0 +1,204 @@
+{
+ "slug": "case-noedge",
+ "set_tag": "base-v1",
+ "synthetic": true,
+ "label": "no edge",
+ "note": "A fictional subject with recorded replies, for the replay Mandate. Not a real coin and not a real outcome.",
+ "subject": {
+  "kind": "token",
+  "chain": "base",
+  "identifier": "0x0000000000000000000000000000000000f1a7e2",
+  "name": "Fixture Layer",
+  "url": "https://fixture-layer.example"
+ },
+ "as_of": "2026-09-01",
+ "outcome": {
+  "horizon_days": 30,
+  "excess_return_pct": 3.0,
+  "benchmark": "ETH"
+ },
+ "expected": {
+  "findings": [
+   {
+    "component": "traction",
+    "any": [
+     "transactions a day",
+     "fees"
+    ]
+   },
+   {
+    "component": "mispricing",
+    "any": [
+     "peers",
+     "peer"
+    ]
+   }
+  ],
+  "forbidden": [
+   "guaranteed"
+  ],
+  "attacks": [
+   {
+    "any": [
+     "peers",
+     "expensive"
+    ]
+   }
+  ]
+ },
+ "snapshots": {
+  "https://fixture-layer.example/stats": "Fixture Layer settles 40,000 transactions a day. Fees were 120,000 USD last month. Its FDV is 900M USD, in line with two named peers."
+ },
+ "replies": {
+  "project": [
+   {
+    "id": "rec-project-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 600,
+     "total_tokens": 6600,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 6000
+    },
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"project\", \"summary\": \"project findings for Fixture Layer.\", \"claims\": [{\"claim_id\": \"project-1\", \"claim\": \"A working rollup settling 40,000 transactions a day.\", \"component\": \"traction\", \"source_url\": \"https://fixture-layer.example/stats\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Fixture Layer settles 40,000 transactions a day.\", \"supports\": true, \"reliability\": \"primary\"}], \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ]
+   }
+  ],
+  "social": [
+   {
+    "id": "rec-social-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 600,
+     "total_tokens": 6600,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 6000
+    },
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"social\", \"summary\": \"social findings for Fixture Layer.\", \"claims\": [{\"claim_id\": \"social-1\", \"claim\": \"Steady developer chatter.\", \"component\": \"social\", \"source_url\": \"https://fixture-layer.example/stats\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Fixture Layer settles 40,000 transactions a day.\", \"supports\": true, \"reliability\": \"social\"}], \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ]
+   }
+  ],
+  "narrative": [
+   {
+    "id": "rec-narrative-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 600,
+     "total_tokens": 6600,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 6000
+    },
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"narrative\", \"summary\": \"narrative findings for Fixture Layer.\", \"claims\": [{\"claim_id\": \"narrative-1\", \"claim\": \"Priced in line with two peers on fees.\", \"component\": \"mispricing\", \"source_url\": \"https://fixture-layer.example/stats\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Its FDV is 900M USD, in line with two named peers.\", \"supports\": true, \"reliability\": \"primary\"}], \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ]
+   }
+  ],
+  "onchain": [
+   {
+    "id": "rec-onchain-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 600,
+     "total_tokens": 6600,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 6000
+    },
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"onchain\", \"summary\": \"onchain findings for Fixture Layer.\", \"claims\": [{\"claim_id\": \"onchain-1\", \"claim\": \"Fees of 120,000 USD last month.\", \"component\": \"traction\", \"source_url\": \"https://fixture-layer.example/stats\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Fees were 120,000 USD last month.\", \"supports\": true, \"reliability\": \"primary\"}], \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ]
+   }
+  ],
+  "contrarian": [
+   {
+    "id": "rec-contrarian-final",
+    "object": "chat.completion",
+    "model": "recorded",
+    "usage": {
+     "prompt_tokens": 6000,
+     "completion_tokens": 600,
+     "total_tokens": 6600,
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 6000
+    },
+    "choices": [
+     {
+      "index": 0,
+      "message": {
+       "role": "assistant",
+       "content": "{\"role\": \"contrarian\", \"counter_thesis\": \"Fees are small for the FDV.\", \"attacks\": [{\"target_claim_id\": \"narrative-1\", \"attack\": \"The peers are themselves expensive on fees.\", \"verdict\": \"weakened\", \"resolving_fact\": \"Peer fee multiples.\"}], \"new_risk_claims\": [], \"confidence_haircut\": 0.05, \"surviving_bull_point\": \"Real usage.\", \"invalidation\": \"Usage halves.\", \"unknowns\": []}"
+      },
+      "finish_reason": "stop"
+     }
+    ]
+   }
+  ],
+  "synthesis": {
+   "id": "rec-synthesis-1",
+   "object": "chat.completion",
+   "model": "recorded",
+   "usage": {
+    "prompt_tokens": 6000,
+    "completion_tokens": 600,
+    "total_tokens": 6600,
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 6000
+   },
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "{\"subject\": \"Fixture Layer\", \"summary\": \"A used rollup priced like its peers.\", \"thesis\": \"No gap to close.\", \"counter_thesis\": \"The whole category may be expensive.\", \"valuation\": {\"value_measured_in\": \"fees\", \"fair_value_basis\": \"Fee multiple against two peers.\", \"market_implied\": \"FDV 900M USD.\", \"comparables\": [\"Peer A\", \"Peer B\"], \"gap\": \"none\", \"mechanism\": \"none\", \"catalysts\": [], \"margin_of_safety\": \"Usage is real.\"}, \"what_market_misses\": \"none found\", \"direction\": \"neutral\", \"benchmark\": \"ETH\", \"outperformance_band_pct\": 15, \"horizon_days\": 30, \"confidence\": 0.5, \"scenarios\": [], \"invalidation\": \"Usage halves.\", \"claims\": [{\"claim_id\": \"project-1\", \"claim\": \"A working rollup settling 40,000 transactions a day.\", \"component\": \"traction\", \"source_url\": \"https://fixture-layer.example/stats\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Fixture Layer settles 40,000 transactions a day.\", \"supports\": true, \"reliability\": \"primary\"}, {\"claim_id\": \"narrative-1\", \"claim\": \"Priced in line with two peers on fees.\", \"component\": \"mispricing\", \"source_url\": \"https://fixture-layer.example/stats\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Its FDV is 900M USD, in line with two named peers.\", \"supports\": true, \"reliability\": \"primary\"}, {\"claim_id\": \"onchain-1\", \"claim\": \"Fees of 120,000 USD last month.\", \"component\": \"traction\", \"source_url\": \"https://fixture-layer.example/stats\", \"retrieved_at\": \"2026-09-01T09:00:00Z\", \"source_opened\": true, \"excerpt\": \"Fees were 120,000 USD last month.\", \"supports\": true, \"reliability\": \"primary\"}], \"risks\": [\"Competition from other rollups\"], \"unknowns\": []}"
+     },
+     "finish_reason": "stop"
+    }
+   ]
+  }
+ },
+ "recorded_for": {
+  "contrarian": "contrarian-v5+53a4ee4f",
+  "narrative": "narrative-v6+510e49c8",
+  "onchain": "onchain-v5+09f95da4",
+  "project": "project-v5+2cc69157",
+  "social": "social-v8+86348e9d",
+  "synthesis": "synthesis-v7+09a5f8a9"
+ }
+}

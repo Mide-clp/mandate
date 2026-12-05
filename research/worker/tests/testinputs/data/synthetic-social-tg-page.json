@@ -1,0 +1,11 @@
+{
+ "method": "GET",
+ "url": "https://t.me/fixturesocialhq",
+ "body": null,
+ "status": 200,
+ "text": "<html><body><div class=\"tgme_page_title\"><span dir=\"auto\">Fixture Social HQ</span></div><div class=\"tgme_page_extra\">18 240 subscribers</div></body></html>",
+ "synthetic": true,
+ "headers": {
+  "content-type": "text/html; charset=utf-8"
+ }
+}
