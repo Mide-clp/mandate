@@ -1,9 +1,10 @@
 <!-- Running Mandate. Everyone sees one line: whether Mandate is running and when it last checked. The wallets that
-     run it also get three tabs: the switches (GET and PUT /api/admin/controls), what today cost
-     (GET /api/admin/costs) and the rules that decide which holdings get research. -->
+     run it also get four tabs: the switches (GET and PUT /api/admin/controls), what Mandate is doing now
+     (GET /api/admin/queue), what today cost (GET /api/admin/costs) and the rules that decide which holdings get
+     research (GET and PUT /api/admin/holdings-rules). -->
 <script lang="ts">
   import { app } from '$lib/state/app.svelte';
-  import { short, day, hhmm } from '$lib/format';
+  import { short, day, hhmm, plural } from '$lib/format';
   import { api, send, ApiError } from '$lib/api';
   import { page } from '$app/state';
   import Mark from '$lib/kit/Mark.svelte';
@@ -24,7 +25,7 @@
 
   type Part = { part: string; label: string; help?: string; on: boolean; known?: boolean; by?: string | null; at?: string | null };
   type Cost = { label: string; usd: number; cap_usd: number | null };
-  const TABS: [string, string][] = [['controls', 'Controls'], ['costs', 'Costs'], ['rules', 'Holdings rules']];
+  const TABS: [string, string][] = [['controls', 'Controls'], ['queue', 'Queue'], ['costs', 'Costs'], ['rules', 'Holdings rules']];
   const tab = $derived(TABS.some(([k]) => k === page.url.searchParams.get('tab')) ? (page.url.searchParams.get('tab') as string) : 'controls');
   let parts = $state<Part[] | null>(null);
   let partsErr = $state('');
@@ -38,6 +39,8 @@
     if (!admin || asked) return;
     asked = true;
     api<{ parts: Part[] }>('/api/admin/controls').then((x) => (parts = x.parts ?? []), (e) => (partsErr = said(e, 'Mandate could not read the switches just now. Try again in a minute.')));
+    api<Job[]>('/api/admin/queue').then((x) => (jobs = x ?? []), (e) => (jobsErr = said(e, 'Mandate could not read the queue just now. Try again in a minute.')));
+    api<Saved>('/api/admin/holdings-rules').then((x) => (saved = x), () => {});
     api<Cost[]>('/api/admin/costs').then((x) => (costs = x ?? []), (e) => (costsErr = said(e, 'Mandate could not read the costs just now. Try again in a minute.')));
   });
   // pausing all of Mandate asks first; every other switch changes at once
@@ -56,6 +59,42 @@
     }
     busy = '';
   }
+  type Job = { job: string; coin: string; asked_at: string | null; state_words: string; retry?: boolean };
+  let jobs = $state<Job[] | null>(null);
+  let jobsErr = $state('');
+  const noYear = (iso: string | null | undefined) => (iso ? `${day(iso).replace(/ \d{4}$/, '')}, ${hhmm(iso)} UTC` : '');
+
+  type Rules = { min_value: number; min_trades_24h: number; min_pool_usd: number; max_coins: number };
+  type Saved = { rules: Rules; saved?: boolean; by?: string | null; at?: string | null; note?: string | null };
+  let saved = $state<Saved | null>(null);
+  const rules = $derived<Rules | null>(saved?.rules ?? hr ?? null);
+  const RULES: { key: keyof Rules; name: string; help: string; money: boolean }[] = [
+    { key: 'min_value', name: 'Least value held', help: 'A coin in a wallet is researched when the wallet holds at least this much of it', money: true },
+    { key: 'min_trades_24h', name: 'Trades in the last 24 hours', help: 'From CoinGecko onchain; fewer than this is no live market', money: false },
+    { key: 'min_pool_usd', name: 'Money in its pools', help: 'From CoinGecko onchain; less than this is no live market', money: true },
+    { key: 'max_coins', name: 'Most coins researched in one wallet', help: 'Largest holdings first; the rest are listed with "Research it anyway"', money: false },
+  ];
+  let editing = $state<keyof Rules | null>(null);
+  let val = $state('');
+  let ruleErr = $state('');
+  let saving = $state(false);
+  function change(k: keyof Rules) { if (!rules) return; editing = k; val = String(rules[k]); ruleErr = ''; }
+  async function save(e: Event) {
+    e.preventDefault();
+    if (!editing || saving) return;
+    const n = Number(val.replace(/[$,\s]/g, ''));
+    if (!Number.isFinite(n) || n < 0) return void (ruleErr = 'Enter a number.');
+    saving = true;
+    ruleErr = '';
+    try {
+      saved = await api<Saved>('/api/admin/holdings-rules', send('PUT', { [editing]: n }));
+      editing = null;
+    } catch (err) {
+      ruleErr = said(err, 'The rule was not changed. Try again in a minute.');
+    }
+    saving = false;
+  }
+
   const off = $derived((parts ?? []).filter((x) => x.known !== false && !x.on).length);
   const dollars = (v: number) => '$' + v.toFixed(2);
   const today = $derived(day(new Date()).replace(/ \d{4}$/, ''));
@@ -94,6 +133,23 @@
       <p class="note">Paused means no new work starts; work already running finishes. Pausing never stops a call that is already written from being checked after 7 days.</p>
     {/if}
   </section>
+{:else if admin && tab === 'queue'}
+  <section class="sec tabbed">
+    <header><h2 class="h2">What Mandate is doing now</h2><span class="by">{jobs?.length ? `${plural(jobs.length, 'job', 'jobs')}, newest first` : 'Newest first'}</span></header>
+    {#if jobsErr}<p class="lede">{jobsErr}</p>
+    {:else if !jobs}<p class="wait">Reading the queue…</p>
+    {:else if !jobs.length}<p class="lede">Nothing is running or waiting.</p>
+    {:else}
+      <table class="tbl stack">
+        <thead><tr><th>Job</th><th>Coin</th><th>Asked</th><th>Where it is</th></tr></thead>
+        <tbody>
+          {#each jobs as j, i (i)}
+            <tr><td><b>{j.job}</b></td><td>{j.coin}</td><td>{noYear(j.asked_at)}</td><td>{j.state_words}{#if j.retry}<small>Mandate tries again by itself.</small>{/if}</td></tr>
+          {/each}
+        </tbody>
+      </table>
+    {/if}
+  </section>
 {:else if admin && tab === 'costs'}
   <section class="sec tabbed">
     <header><h2 class="h2">What Mandate cost on {today}</h2><span class="by">Each line stops at its daily limit · resets 00:00 UTC</span></header>
@@ -109,16 +165,28 @@
       <p class="note">AI today: {cap != null ? `${dollars(sum)} of ${dollars(cap)}` : dollars(sum)}. When a line reaches its limit, visitors see "No new notes until 00:00 UTC." and nothing about the limit.</p>
     {/if}
   </section>
-{:else if admin && hr}
+{:else if admin && rules}
   <section class="sec tabbed">
     <header><h2 class="h2">Which holdings get research</h2><span class="by">Applied in code to every wallet, before any research</span></header>
-    <ul class="rows sw">
-      <li><span><b>Least value held</b><small>A coin in a wallet is researched when the wallet holds at least this much of it</small></span><b>{whole(hr.min_value)}</b></li>
-      <li><span><b>Trades in the last 24 hours</b><small>From CoinGecko onchain; fewer than this is no live market</small></span><b>{hr.min_trades_24h}</b></li>
-      <li><span><b>Money in its pools</b><small>From CoinGecko onchain; less than this is no live market</small></span><b>{whole(hr.min_pool_usd)}</b></li>
-      <li><span><b>Most coins researched in one wallet</b><small>Largest holdings first; the rest are listed with "Research it anyway"</small></span><b>{hr.max_coins}</b></li>
+    <ul class="rows sw3 rl">
+      {#each RULES as r (r.key)}
+        <li>
+          <span><b>{r.name}</b><small>{r.help}</small></span>
+          {#if editing === r.key}
+            <form class="ed" onsubmit={save}>
+              <label class="in">{#if r.money}<span>$</span>{/if}<input inputmode="decimal" aria-label={r.name} bind:value={val} /></label>
+              <button class="btn go sm" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button><button type="button" class="btn sm" onclick={() => (editing = null)}>Cancel</button>
+            </form>
+            {#if ruleErr}<small class="err why" role="alert">{ruleErr}</small>{/if}
+          {:else}
+            <b class="v">{r.money ? whole(rules[r.key]) : rules[r.key]}</b>
+            <button class="btn sm" disabled={!saved} onclick={() => change(r.key)}>Change</button>
+          {/if}
+        </li>
+      {/each}
     </ul>
-    <p class="note">Never researched, whatever the numbers: stablecoins and coins no longer listed. These are set where Mandate is installed; a change applies from the next wallet read, and notes already written stay and keep being checked.</p>
+    {#if saved?.by && saved.at}<p class="note">Last changed by <span class="mono">{saved.by}</span> on {noYear(saved.at)}.</p>{/if}
+    <p class="note">Never researched, whatever the numbers: stablecoins and coins no longer listed. {saved?.note ?? 'A change applies from the next wallet read; notes already written stay and keep being checked.'}</p>
   </section>
 {/if}
 {#if asking}
@@ -138,14 +206,18 @@
   .sw3 b { font-weight: 600; }
   .sw3 small { display: block; color: var(--ink-3); font-size: 13px; }
   .sw3 .why { grid-column: 1 / -1; }
+  .rl .v { text-align: right; }
+  .rl .ed { grid-column: 2 / -1; display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+  .rl .ed .btn { width: auto; }
+  .rl .in { display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 10px; border: 1.5px solid var(--ink); border-radius: var(--r); background: var(--sheet); }
+  .rl .in input { width: 88px; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; text-align: right; }
+  .rl .err { padding: 0; }
+  .tbl small { display: block; color: var(--ink-3); font-size: 13px; }
   .sw3 .btn { width: 104px; justify-content: center; }
   .cost > li { grid-template-columns: 220px 1fr 150px; align-items: center; }
   .cost b { font-weight: 600; }
   .cost .bar { height: 8px; background: var(--sunk); border-radius: 4px; }
   .cost .bar i { display: block; height: 100%; background: var(--ink); border-radius: 4px; }
   .cost .n { text-align: right; }
-  @media (max-width: 860px) { .sw3 > li, .cost > li { grid-template-columns: 1fr; gap: 6px; } .cost .n { text-align: left; } .sw3 .btn { width: max-content; } }
-  .sw > li { grid-template-columns: 1fr auto; align-items: center; }
-  .sw b { font-weight: 600; }
-  .sw small { display: block; color: var(--ink-3); font-size: 13px; }
+  @media (max-width: 860px) { .sw3 > li, .cost > li { grid-template-columns: 1fr; gap: 6px; } .cost .n { text-align: left; } .sw3 .btn { width: max-content; } .rl .v { text-align: left; } .rl .ed { grid-column: 1; justify-content: flex-start; flex-wrap: wrap; } }
 </style>
