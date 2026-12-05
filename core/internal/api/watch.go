@@ -141,24 +141,25 @@ func suggestRules(rep *checkup.Report) []watchRule {
 		r := watchRule{ID: l.LineID, Metric: l.Metric, Op: l.Op, Unit: l.Unit, Limit: l.Threshold, Severity: l.Severity, On: true, State: ruleNotChecked}
 		switch l.LineID {
 		case "largest":
-			r.Name, r.Before, r.After = "No token too big", "No single token is more than ", " of the treasury."
+			r.Before, r.After = "No single token is more than ", " of the treasury."
 			if rep != nil && rep.Money.Limit != nil && rep.Money.Limit.Value != nil {
 				r.Limit = *rep.Money.Limit.Value
 			}
 		case "runway":
-			r.Name, r.Before, r.After = "Runway", "Stablecoins cover at least ", " of spending."
+			r.Before, r.After = "Stablecoins cover at least ", " of spending."
 			if rep != nil && rep.Runway.Minimum != nil && rep.Runway.Minimum.Value != nil {
 				r.Limit = *rep.Runway.Minimum.Value
 			}
 		case "stables":
-			r.Name, r.Before, r.After = "Enough in stablecoins", "At least ", " of the treasury is in stablecoins."
+			r.Before, r.After = "At least ", " of the treasury is in stablecoins."
 		case "exit":
-			r.Name, r.Before, r.After = "Quick to sell", "Every token can be sold within ", " without pushing its price down."
+			r.Before, r.After = "Every token can be sold within ", " without pushing its price down."
 		case "authority":
-			r.Name, r.Before = "Nobody else controls a token", l.Sentence
+			r.Before = l.Sentence
 		default:
 			continue
 		}
+		r.Name = reading.RuleName(l.Metric) // one name for a rule on every page (core/internal/reading/names.go)
 		r.Input = inputFor(r.Unit, r.Limit, l.LineID != "authority")
 		if rep != nil {
 			standAt(&r, rep)

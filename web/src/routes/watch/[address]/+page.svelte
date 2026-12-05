@@ -276,7 +276,7 @@
                   <div role="cell" class="lim2">
                     {#if r.input.editable}
                       <input type="number" inputmode="decimal" aria-label="Limit for {r.name}" min={r.input.min} max={r.input.max} step={r.input.step} value={box[r.id]} oninput={(e) => (box[r.id] = e.currentTarget.value)} aria-invalid={limitOf(r) == null} disabled={!keepOn[r.id]} /><span>{r.input.suffix}</span>
-                    {:else}<span>None allowed</span>{/if}
+                    {:else}<span>None</span>{/if}
                   </div>
                   <div role="cell" class="nowc">{#if r.now != null}<span class="v">{r.now_words}</span>{/if}<StatusPill text={sw[0]} kind={sw[1]} /></div>
                 </div>
