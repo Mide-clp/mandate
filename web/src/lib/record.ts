@@ -4,7 +4,9 @@ import { api } from '$lib/api';
 import type { Share } from '@platform/ui/components/rate';
 
 export type RecordFilter = 'all' | 'right' | 'wrong' | 'broken';
-export type RecordPrice = { usd: number; at: string; start_usd: number; response_hash: string; json_path: string };
+/** One coin's two prices from one stored answer: then_* nearest the writing, usd and at 7 days later. start_usd is the
+ *  price the note itself stated when it was written (0: none); the result does not use it. */
+export type RecordPrice = { usd: number; at: string; json_path: string; then_usd: number | null; then_at: string | null; then_json_path: string | null; start_usd: number; response_hash: string };
 export type RecordRow = {
   id: number;
   coin: { mint: string; symbol: string; name: string; coin_id?: string };
@@ -18,6 +20,8 @@ export type RecordRow = {
     came: string;
     gap_points: number;
     words: string;
+    source: 'coingecko_market' | 'onchain_ohlcv' | '';
+    source_words: string;
     target_at: string;
     graded_at: string;
     token: RecordPrice;

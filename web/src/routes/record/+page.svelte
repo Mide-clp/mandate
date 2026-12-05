@@ -4,7 +4,8 @@
      three boxes (Notes written, Right after 7 days, How a call is checked, which says once that there are no 30-day
      results), the tabs Notes and Squads fixes (the team's track record), the filters All, Right, Wrong and With a broken
      condition with their counts, and every note, newest first. Selecting a note opens it in the panel, with a link to
-     its coin page. Then how the 60 coins were chosen, the frozen rule word for word (GET /api/watchset). States in the
+     its coin page. Then which coins get a note, with the frozen rule's steps word for word from GET /api/watchset in a
+     closed disclosure (HANDOFF 5 Dec, S17; hidden before the first note). States in the
      address: f=all|right|wrong|broken, sel=<note id>. The sentences at the top are the core's. -->
 <script lang="ts">
   import { page } from '$app/state';
@@ -19,7 +20,7 @@
   import Help from '$lib/ui/Help.svelte';
   import Rate from '@platform/ui/components/Rate.svelte';
   import RecordingSince from '@platform/ui/components/RecordingSince.svelte';
-  import { short, day, hhmm } from '$lib/format';
+  import { short, day, hhmm, longDay } from '$lib/format';
   import { ApiError } from '$lib/api';
   import { explorerTx } from '$lib/coin';
   import { getRecord, getWatchset, FILTERS, matches, type RecordOut, type RecordRow, type RecordFilter, type Watchset } from '$lib/record';
@@ -45,14 +46,13 @@
   getWatchset().then(
     (x) => {
       ws = x;
-      if (x.source?.markets_response_hash) ev.register(answerFact(-1, 'The list as CoinGecko gave it on the day', x.source.markets_response_hash, x.frozen_at, '/coins/markets'));
-      if (x.source?.coin_list_response_hash) ev.register(answerFact(-2, "Each coin's Solana address", x.source.coin_list_response_hash, x.frozen_at, '/coins/list'));
     },
     () => (ws = null)
   );
 
-  // the two prices behind each 7-day result open their stored CoinGecko answers (ids below -1000, by note)
-  const priceId = (id: number, which: 0 | 1) => -1000 - id * 2 - which;
+  // the four prices behind each 7-day result (the token's and SOL's, at the writing and 7 days later, all from one
+  // history) open their stored CoinGecko answers (ids below -1000, by note)
+  const priceId = (id: number, which: 0 | 1, end: 0 | 1) => -1000 - id * 4 - which * 2 - end;
   function register(x: RecordOut) {
     for (const n of x.notes) {
       const g = n.after_7_days;
@@ -60,17 +60,18 @@
       const sym = n.coin.symbol || short(n.coin.mint);
       const bench = n.call?.benchmark || 'SOL';
       for (const [which, p, who] of [[0, g.token, sym], [1, g.benchmark, bench]] as const) {
-        ev.register({ id: priceId(n.id, which), name: 'price_usd', label: `${who} price 7 days after the note`, subject_label: who, value: p.usd, text_value: null,
-          unit: 'usd', display: usd(p.usd), as_of: p.at, source: 'coingecko', endpoint: '/coins/{id}/market_chart/range', fetched_at: g.graded_at,
-          response_hash: p.response_hash, json_path: p.json_path, formula: `At the start: ${usd(p.start_usd)}. The price nearest ${hhmm(g.target_at)} UTC on ${day(g.target_at)}.`,
-          worked: null, parents: [], recorded: false, slot: null } as FactFull);
+        const ends: [0 | 1, number | null, string | null, string | null, string][] = [
+          [0, p.then_usd, p.then_at, p.then_json_path, 'when the note was written'],
+          [1, p.usd, p.at, p.json_path, '7 days later']
+        ];
+        for (const [end, v, at, path, words] of ends) {
+          if (v == null || !at) continue;
+          ev.register({ id: priceId(n.id, which, end), name: 'price_usd', label: `${who} price ${words}`, subject_label: who, value: v, text_value: null,
+            unit: 'usd', display: usd(v), as_of: at, source: 'coingecko', endpoint: g.source === 'onchain_ohlcv' ? '/onchain/networks/solana/tokens/{token_address}/ohlcv/hour' : '/coins/{id}/market_chart/range',
+            fetched_at: g.graded_at, response_hash: p.response_hash, json_path: path, formula: g.source_words || null, worked: null, parents: [], recorded: false, slot: null } as FactFull);
+        }
       }
     }
-  }
-  function answerFact(id: number, label: string, hash: string, at: string | null, endpoint: string): FactFull {
-    return { id, name: 'answer', label, subject_label: 'Watch set', value: null, text_value: 'The stored answer', unit: '', display: 'The stored answer',
-      as_of: at ?? '', source: 'coingecko', endpoint, fetched_at: at, response_hash: hash, json_path: null, formula: null, worked: null,
-      parents: [], recorded: false, slot: null } as FactFull;
   }
 
   const usd = (v: number) => '$' + (v >= 1000 ? v.toLocaleString('en-US', { maximumFractionDigits: 0 }) : v >= 1 ? v.toFixed(2) : v.toPrecision(3));
@@ -85,10 +86,17 @@
   const byDay = $derived((r?.written_by_day ?? []).map((d) => `${d.notes} on ${short7(d.day)}`).join(', '));
   const teamId = $derived(app.me?.team?.id ?? app.demoId);
   const fixesHref = $derived(teamId ? `/t/${teamId}/record` : '/?signin=1');
-  const batches = $derived.by(() => {
-    const m = new Map<string, string[]>();
-    for (const x of ws?.coins ?? []) m.set(x.batch_date, [...(m.get(x.batch_date) ?? []), x.symbol.toUpperCase()]);
-    return [...m.entries()];
+  // "20 a day on 5, 6 and 7 December", from the coins' batch days
+  const perDay = $derived.by(() => {
+    const m = new Map<string, number>();
+    for (const x of ws?.coins ?? []) m.set(x.batch_date, (m.get(x.batch_date) ?? 0) + 1);
+    const keys = [...m.keys()], n = [...m.values()];
+    if (!keys.length || n.some((k) => k !== n[0])) return '';
+    const days = keys.map((d) => d.split(' ')[0]);
+    // the batches are in the month the list was frozen (5 to 7 December)
+    const month = keys.every((k) => k.split(' ')[1] === keys[0].split(' ')[1]) ? (longDay(ws?.frozen_at).split(' ')[1] ?? '') : '';
+    const list = days.length > 1 ? days.slice(0, -1).join(', ') + ' and ' + days[days.length - 1] : days[0];
+    return `${n[0]} a day on ${list} ${month}`.trim();
   });
 
   function setUrl() {
@@ -140,10 +148,13 @@
       <div><span class="lab">After 7 days</span>
         {#if g}
           <p class="say"><b>{g.right ? 'Right' : 'Wrong'}.</b> On {short7(g.target_at)}, {sym} was {g.words} since the note was written.</p>
-          <table class="px"><tbody>
-            <tr><td>{sym} at 7 days</td><td><Fig id={priceId(x.id, 0)} text={usd(g.token.usd)} /></td></tr>
-            <tr><td>{x.call?.benchmark || 'SOL'} at 7 days</td><td><Fig id={priceId(x.id, 1)} text={usd(g.benchmark.usd)} /></td></tr>
+          <table class="px"><thead><tr><th></th><th>When written</th><th>7 days later</th></tr></thead><tbody>
+            {#each [[0, sym, g.token], [1, x.call?.benchmark || 'SOL', g.benchmark]] as const as [w, who, p] (w)}
+              <tr><td>{who}</td><td>{#if p.then_usd != null}<Fig id={priceId(x.id, w, 0)} text={usd(p.then_usd)} />{:else}Not kept{/if}</td><td><Fig id={priceId(x.id, w, 1)} text={usd(p.usd)} /></td></tr>
+            {/each}
           </tbody></table>
+          {#if g.source_words}<p class="faint" style="font-size:13px">{g.source_words}</p>{/if}
+          {#if g.token.start_usd > 0}<p class="faint" style="font-size:13px">The note itself stated {sym} at {usd(g.token.start_usd)} when it was written.</p>{/if}
         {:else}
           <p class="say">Mandate checks this call on {short7(x.checked_on)}.{#if x.since} So far {sym} is {x.since.words}.{/if}</p>
           {#if x.waiting}<p class="faint" style="font-size:13px">{x.waiting}</p>{/if}
@@ -235,20 +246,14 @@
         {/if}
       </section>
 
-      {#if ws}
-        <section class="sheet chosen" aria-label="How the 60 coins were chosen">
-          <div class="bar"><span>How the 60 coins were chosen</span></div>
+      {#if ws && notes.length}
+        <section class="sheet wset" aria-label="Which coins get a note">
+          <div class="bar"><span>Which coins get a note</span><span class="faint" style="font-weight:500">{ws.frozen && ws.frozen_at ? `Frozen on ${longDay(ws.frozen_at)}` : ws.sentence}</span></div>
           <div class="pad">
-            <p class="say">{ws.sentence}</p>
-            <!-- the frozen rule, word for word -->
-            <p class="say rule">{ws.rule}</p>
-            <ol class="steps">{#each ws.drop_rule as line, i (i)}<li>{line}</li>{/each}</ol>
-            {#if ws.frozen && ws.source}
-              <p class="faint src">Chosen from <Fig id={-1} text="CoinGecko's answer" /> at {hhmm(ws.frozen_at)} UTC on {day(ws.frozen_at)}. Each coin's Solana address is from <Fig id={-2} text="CoinGecko's coin list" />.</p>
-              <div class="days">{#each batches as [d, syms] (d)}<p><b>Notes written on {d}:</b> {syms.join(', ')}</p>{/each}</div>
-            {:else}
-              <p class="faint src">The 60 coins are listed here once the list is frozen.</p>
-            {/if}
+            <p>{['Mandate did not pick these coins.', ws.frozen && ws.frozen_at ? `A rule picked ${ws.coins.length} Solana coins on ${longDay(ws.frozen_at)}.` : '', ws.frozen && perDay ? `Mandate wrote a note on each, ${perDay}.` : ''].filter(Boolean).join(' ')}</p>
+            <!-- the frozen steps, word for word from the server; never retyped here -->
+            <details class="rule"><summary><Icon name="down" />The rule, step by step <span class="faint">{ws.drop_rule.length} steps, as frozen</span></summary>
+              <ol>{#each ws.drop_rule as line, i (i)}<li>{line}</li>{/each}</ol></details>
           </div>
         </section>
       {/if}
@@ -300,16 +305,20 @@
   .pp a.mono { color: var(--accent-ink); }
   .px { width: 100%; }
   .px td { padding: 7px 0; font-size: 14px; }
-  .px td:last-child { text-align: right; }
+  .px td + td { text-align: right; }
   .empty2 { padding: 28px 18px; display: grid; gap: 8px; justify-items: start; }
   .empty2 h3 { font: 550 20px/1.3 var(--f-hand); margin: 0; }
-  .chosen { margin-top: var(--s5); }
-  .chosen .bar { padding: 12px 18px; font-weight: 600; border-bottom: 1px solid var(--rule); }
-  .chosen .rule { font-weight: 600; margin-top: 10px; }
-  .chosen .steps { margin: 10px 0; padding-left: 22px; display: grid; gap: 4px; font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
-  .chosen .src { font-size: 13px; }
-  .chosen .days { display: grid; gap: 6px; font-size: 13px; color: var(--ink-soft); margin-top: 8px; }
-  .chosen .days p { margin: 0; }
+  .wset { margin-top: var(--s5); }
+  .wset .bar { display: flex; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; padding: 12px 18px; font-weight: 600; border-bottom: 1px solid var(--rule); }
+  .wset .pad > p { margin: 0 0 8px; }
+  details.rule > summary { list-style: none; cursor: pointer; display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; font-weight: 600; min-height: 44px; }
+  details.rule > summary::-webkit-details-marker { display: none; }
+  details.rule > summary :global(svg) { width: 16px; height: 16px; transition: transform 160ms; }
+  details.rule[open] > summary :global(svg) { transform: rotate(180deg); }
+  details.rule > summary .faint { font-weight: 400; font-size: 14px; }
+  details.rule ol { margin: 4px 0 0; padding-left: 22px; display: grid; gap: 8px; font-size: 14px; line-height: 1.5; color: var(--ink-soft); max-width: 72ch; }
+  @media (prefers-reduced-motion: reduce) { details.rule > summary :global(svg) { transition: none; } }
+  .px th { font-size: 12px; font-weight: 500; color: var(--ink-faint); text-align: right; padding: 4px 0; }
   @media (max-width: 1023px) {
     .rates { grid-template-columns: 1fr 1fr; }
     .rates > div:nth-child(3) { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--rule); }
