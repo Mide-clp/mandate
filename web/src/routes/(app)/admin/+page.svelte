@@ -7,6 +7,7 @@
   import { api, send, ApiError } from '$lib/api';
   import { page } from '$app/state';
   import Mark from '$lib/kit/Mark.svelte';
+  import Dialog from '$lib/kit/Dialog.svelte';
   import { getGuide, hourUTC, type GuideFacts } from '$lib/activity';
   import Foot from '$lib/kit/Foot.svelte';
 
@@ -39,7 +40,11 @@
     api<{ parts: Part[] }>('/api/admin/controls').then((x) => (parts = x.parts ?? []), (e) => (partsErr = said(e, 'Mandate could not read the switches just now. Try again in a minute.')));
     api<Cost[]>('/api/admin/costs').then((x) => (costs = x ?? []), (e) => (costsErr = said(e, 'Mandate could not read the costs just now. Try again in a minute.')));
   });
+  // pausing all of Mandate asks first; every other switch changes at once
+  let asking = $state<Part | null>(null);
+  const press = (pt: Part) => (pt.part === 'everything' && pt.on ? void (asking = pt) : void flip(pt));
   async function flip(pt: Part) {
+    asking = null;
     if (busy) return;
     busy = pt.part;
     putErr = '';
@@ -80,7 +85,7 @@
           <li>
             <span><b>{pt.label}</b>{#if pt.help}<small>{pt.help}</small>{/if}</span>
             {#if pt.known === false}<Mark st="unknown" word="Not known" />{:else if pt.on}<Mark st="holds" word="On" />{:else}<Mark st="out" word="Paused" />{/if}
-            {#if pt.known === false}<span></span>{:else}<button class="btn sm" disabled={!!busy} onclick={() => flip(pt)}>{busy === pt.part ? 'Changing…' : pt.on ? 'Pause' : 'Switch on'}</button>{/if}
+            {#if pt.known === false}<span></span>{:else}<button class="btn sm" disabled={!!busy} onclick={() => press(pt)}>{busy === pt.part ? 'Changing…' : pt.on ? 'Pause' : 'Switch on'}</button>{/if}
             {#if pt.known === false}<small class="faint why">The research service did not answer, so this switch could not be read.</small>
             {:else if !pt.on && pt.by}<small class="faint why">Paused by <span class="mono">{pt.by}</span>{pt.at ? ` on ${day(pt.at).replace(/ \d{4}$/, '')}` : ''}</small>{/if}
           </li>
@@ -115,6 +120,12 @@
     </ul>
     <p class="note">Never researched, whatever the numbers: stablecoins and coins no longer listed. These are set where Mandate is installed; a change applies from the next wallet read, and notes already written stay and keep being checked.</p>
   </section>
+{/if}
+{#if asking}
+  <Dialog title="Pause all of Mandate?" onclose={() => (asking = null)}>
+    <p>No new notes, checks or deep dives start until an admin wallet switches it on. Work already running finishes.</p>
+    <div class="acts"><button class="btn go" onclick={() => (asking = null)}>Keep it running</button><button class="btn" onclick={() => asking && flip(asking)}>Pause everything</button></div>
+  </Dialog>
 {/if}
 <Foot />
 
