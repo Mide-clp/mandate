@@ -32,13 +32,16 @@ const LoopName = "tokens.resolve"
 // anything on a watchlist. A resolution the operator chose (source
 // 'operator') is never due: the resolver does not overwrite it.
 func Due(ctx context.Context, pool *pgxpool.Pool, limit int) ([]Subject, error) {
-	rows, err := pool.Query(ctx, `select s.id::text, s.kind, coalesce(s.chain, ''), coalesce(s.identifier, ''), coalesce(s.name, ''), coalesce(s.symbol, '')
+	rows, err := pool.Query(ctx, `select s.id::text, s.kind, coalesce(s.chain, ''), coalesce(s.identifier, ''), coalesce(s.name, ''), coalesce(s.symbol, ''),
+			coalesce(s.meta->>'coingecko_id', '')
 		from subjects s left join subject_tokens t on t.subject_id = s.id
 		where s.kind in ('protocol', 'project', 'coin', 'token', 'memecoin')
 		  and (s.status in ('scouted', 'researched', 'watchlist', 'promoted', 'position')
 		       or exists (select 1 from watchlist_items w where w.subject_id = s.id))
 		  and coalesce(t.source, '') <> 'operator'
 		  and (t.subject_id is null or t.checked_at < now() - make_interval(secs => $1)
+		       -- the asset record has since learned its CoinGecko id
+		       or (t.coingecko_id is null and coalesce(s.meta->>'coingecko_id', '') <> '')
 		       -- where it is issued was never read (migration 0044)
 		       or (t.home_checked_at is null and t.native is null
 		           and (t.coingecko_id is not null or (s.kind in ('token', 'memecoin') and s.chain = 'evm'))))
@@ -50,7 +53,7 @@ func Due(ctx context.Context, pool *pgxpool.Pool, limit int) ([]Subject, error) 
 	var out []Subject
 	for rows.Next() {
 		var s Subject
-		if err := rows.Scan(&s.ID, &s.Kind, &s.Chain, &s.Identifier, &s.Name, &s.Symbol); err != nil {
+		if err := rows.Scan(&s.ID, &s.Kind, &s.Chain, &s.Identifier, &s.Name, &s.Symbol, &s.Listed); err != nil {
 			return nil, err
 		}
 		out = append(out, s)

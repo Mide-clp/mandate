@@ -233,6 +233,9 @@ func (a *api) addItem(w http.ResponseWriter, r *http.Request) {
 		AssetType    string `json:"asset_type"`
 		Chain        string `json:"chain"`
 		CoinGeckoID  string `json:"coingecko_id"`
+		Symbol       string `json:"symbol"`
+		Name         string `json:"name"`
+		ListedID     string `json:"listed_id"`
 		SubjectID    string `json:"subject_id"`
 		Note         string `json:"note"`
 		AddedBy      string `json:"added_by"`
@@ -251,7 +254,8 @@ func (a *api) addItem(w http.ResponseWriter, r *http.Request) {
 	}
 	it, err := AddItem(r.Context(), a.pool, a.ref, AddItemInput{
 		WatchlistID: r.PathValue("id"), SubjectID: in.SubjectID, Actor: actor, Note: in.Note,
-		Spec: SubjectSpec{AssetType: in.AssetType, Identifier: ident, Chain: in.Chain, CoinGeckoID: in.CoinGeckoID},
+		Spec: SubjectSpec{AssetType: in.AssetType, Identifier: ident, Chain: in.Chain, CoinGeckoID: in.CoinGeckoID,
+			Symbol: in.Symbol, Name: in.Name, ListedID: in.ListedID},
 	})
 	if err != nil {
 		if strings.Contains(err.Error(), "required") || strings.Contains(err.Error(), "asset_type must") {

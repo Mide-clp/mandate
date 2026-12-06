@@ -343,6 +343,10 @@ type SubjectSpec struct {
 	Chain       string
 	Symbol      string
 	CoinGeckoID string
+	// Name and ListedID are what the sender already knows about a coin
+	// added by its address: its name and its CoinGecko id.
+	Name     string
+	ListedID string
 }
 
 var (
@@ -407,6 +411,10 @@ func EnsureSubject(ctx context.Context, pool *pgxpool.Pool, src *prices.Sources,
 		return nil, err
 	}
 	symbol := strings.ToUpper(strings.TrimSpace(sp.Symbol))
+	name, listed := strings.TrimSpace(sp.Name), ""
+	if kind == "token" {
+		listed = strings.TrimSpace(sp.ListedID)
+	}
 	if kind == "coin" && ident == "" {
 		id, sym, ok := src.ResolveCoin(ctx, sp.Identifier)
 		if !ok {
@@ -435,12 +443,17 @@ func EnsureSubject(ctx context.Context, pool *pgxpool.Pool, src *prices.Sources,
 		if symbol != "" {
 			symArg = symbol
 		}
-		err = pool.QueryRow(ctx, `insert into subjects (kind, chain, identifier, name, symbol, status) values ($1, $2, $3, $4, $4, $5)
-			returning id::text`, kind, chainArg, ident, symArg, status).Scan(&id)
+		err = pool.QueryRow(ctx, `insert into subjects (kind, chain, identifier, name, symbol, status, meta)
+			values ($1, $2, $3, coalesce(nullif($6, ''), $4), $4, $5,
+				case when $7 <> '' then jsonb_build_object('coingecko_id', $7::text) else '{}'::jsonb end)
+			returning id::text`, kind, chainArg, ident, symArg, status, name, listed).Scan(&id)
 	} else if err == nil {
 		_, err = pool.Exec(ctx, `update subjects set symbol = coalesce(symbol, nullif($2, '')),
+			name = coalesce(name, nullif($4, ''), nullif($2, '')),
+			meta = case when $5 <> '' and coalesce(meta->>'coingecko_id', '') = ''
+				then coalesce(meta, '{}'::jsonb) || jsonb_build_object('coingecko_id', $5::text) else meta end,
 			status = case when status in ('candidate', 'scouted', 'researched') and $3 = 'watchlist' then 'watchlist' else status end,
-			updated_at = now() where id = $1`, id, symbol, status)
+			updated_at = now() where id = $1`, id, symbol, status, name, listed)
 	}
 	if err != nil {
 		return nil, err

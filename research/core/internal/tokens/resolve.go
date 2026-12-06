@@ -46,6 +46,9 @@ type Subject struct {
 	Identifier string
 	Name       string
 	Symbol     string
+	// Listed is the CoinGecko id the asset record already carries
+	// (meta.coingecko_id), for a token known by its address.
+	Listed string
 }
 
 // Alternative is another mint a search found.
@@ -213,6 +216,7 @@ func Resolve(ctx context.Context, c *clients.Clients, llama Llama, s Subject) (R
 			res.Note = "the subject is a Solana token; its identifier is the mint"
 			res.HomeChain, res.HomeAddress, res.Native, res.HomeRead = "solana", ident, flag(false), true
 			res.HomeSource = "the asset record"
+			res.CoinGeckoID = strings.TrimSpace(s.Listed)
 			return res, nil
 		}
 		res.Source = "identity"

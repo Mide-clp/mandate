@@ -160,8 +160,10 @@ func Scoped(rest string, q url.Values) bool {
 	case "bundles":
 		return has("wallet") || has("subject_id")
 	case "evidence":
-		return has("run_id")
-	case "runs", "reports", "thesis":
+		return has("run_id") || has("subject_id")
+	case "reports":
+		return has("subject_id")
+	case "runs", "thesis":
 		return false // the engine lists these whole
 	}
 	return true

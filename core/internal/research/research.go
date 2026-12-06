@@ -71,6 +71,9 @@ type Config struct {
 	// with the asking request's context (the visitor's own daily share);
 	// an error leaves the coin unsent until it is next seen.
 	Allow func(ctx context.Context) error
+	// Names, when set, gives what Mandate knows of a coin as it is sent:
+	// its ticker, its name and its CoinGecko id (any may be empty).
+	Names func(ctx context.Context, mint string) (symbol, name, coinID string)
 	Pool  *pgxpool.Pool
 	HTTP  *http.Client // nil: a plain client; each call has its own timeout
 	Now   func() time.Time
@@ -123,6 +126,14 @@ func New(cfg Config) *Seam {
 		cfg.HTTP = &http.Client{}
 	}
 	return &Seam{cfg: cfg, counter: fairuse.PGCounter{Pool: cfg.Pool}, pending: map[string]bool{}, cache: map[string]cached{}}
+}
+
+// UseNames sets Config.Names after the seam is made (call it before coins
+// are sent).
+func (s *Seam) UseNames(f func(ctx context.Context, mint string) (symbol, name, coinID string)) {
+	if s != nil {
+		s.cfg.Names = f
+	}
 }
 
 func (s *Seam) now() time.Time {
@@ -275,9 +286,16 @@ func (s *Seam) Add(ctx context.Context, mint, symbol, via string) error {
 	if symbol != "" {
 		note += " (" + strings.ToUpper(symbol) + ")"
 	}
+	body := map[string]string{"token_address": mint, "chain": "solana", "asset_type": "crypto", "note": note, "symbol": symbol}
+	if s.cfg.Names != nil {
+		sym, name, coinID := s.cfg.Names(ctx, mint)
+		if body["symbol"] == "" {
+			body["symbol"] = sym
+		}
+		body["name"], body["listed_id"] = name, coinID
+	}
 	var it item
-	if err := s.call(ctx, writeTimeout, http.MethodPost, "/api/watchlists/"+list+"/items",
-		map[string]string{"token_address": mint, "chain": "solana", "asset_type": "crypto", "note": note}, &it, http.StatusCreated); err != nil {
+	if err := s.call(ctx, writeTimeout, http.MethodPost, "/api/watchlists/"+list+"/items", body, &it, http.StatusCreated); err != nil {
 		return err
 	}
 	if it.ID == "" || it.SubjectID == "" {

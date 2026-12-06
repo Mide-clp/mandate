@@ -254,8 +254,8 @@ func (s *Server) getRun(w http.ResponseWriter, r *http.Request) {
 func (s *Server) listEvidence(w http.ResponseWriter, r *http.Request) {
 	runID := r.URL.Query().Get("run_id")
 	s.rows(w, r, `select id, run_id::text, subject, source_type, source_url, retrieved_at, claim, excerpt, supports,
-		reliability, created_at from evidence where ($1 = '' or run_id::text = $1)
-		order by created_at desc limit 200`, runID)
+		reliability, created_at from evidence where ($1 = '' or run_id::text = $1) and ($2 = '' or subject_id::text = $2)
+		order by created_at desc limit 200`, runID, r.URL.Query().Get("subject_id"))
 }
 
 // subjectsSQL lists subjects newest first with their latest report's own
@@ -356,7 +356,8 @@ func (s *Server) getSubject(w http.ResponseWriter, r *http.Request) {
 func (s *Server) listReports(w http.ResponseWriter, r *http.Request) {
 	s.rows(w, r, `select p.id::text, p.subject_id::text, p.run_id::text, s.name as subject, s.kind, p.created_at,
 		p.confidence, p.score_total, p.score_version, left(p.summary, 160) as summary, p.value_score::float8 as value_score, p.value_word, p.value_band
-		from reports p join subjects s on s.id = p.subject_id order by p.created_at desc limit 100`)
+		from reports p join subjects s on s.id = p.subject_id where ($1 = '' or p.subject_id::text = $1)
+		order by p.created_at desc limit 100`, r.URL.Query().Get("subject_id"))
 }
 
 func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {

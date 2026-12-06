@@ -66,6 +66,18 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 	dk.PriceNow, dk.Market = marketCache(cgc)
 	dk.Stopped = ns.DB.Stopped
 	if rs := useResearch(pool); rs != nil {
+		// a coin goes to the research engine with its ticker, name and
+		// CoinGecko id, so its research page can name it
+		rs.UseNames(func(ctx context.Context, mint string) (string, string, string) {
+			if !cgc.Live() {
+				return "", "", ""
+			}
+			got, err := cgc.TokensMulti(ctx, []string{mint})
+			if err != nil {
+				return "", "", ""
+			}
+			return got[mint].Symbol, got[mint].Name, got[mint].CoinID
+		})
 		dk.Research = rs // a looked-up coin that passes the rules is sent for research; its report shows on the page
 	}
 	// POST /api/coin/{q}/note: anyone may start a coin's note, inside the
