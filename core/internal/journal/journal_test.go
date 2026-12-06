@@ -14,7 +14,7 @@ func TestSentences(t *testing.T) {
 		kind Kind
 		want string
 	}{
-		{InvestigatedOf(ref, 0.84, "propose"), Investigated, `Mandate looked into "No token too big" at an AI cost of $0.84. It chose a fix.`},
+		{InvestigatedOf(ref, 0.84, "propose"), Investigated, `Mandate looked into "No token too big". It chose a fix.`},
 		{ProposedOf(ref, 12, "B", "124,000", "ORBT", "USDC"), Proposed, `Mandate proposed a fix for "No token too big": sell 124,000 ORBT for USDC. It waits for the signers to approve or reject it in Squads. Mandate can never sign or move money.`},
 		{DeclinedOf(r26, "The pool is too thin to sell into."), Declined, `Mandate looked into "No token too big" and decided to propose nothing: the pool is too thin to sell into. Nothing was proposed.`},
 		{EscalatedOf(ref, "The move is market-wide"), Escalated, `Mandate looked into "No token too big" and asked the signers to decide, without a fix: the move is market-wide.`},

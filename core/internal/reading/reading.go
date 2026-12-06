@@ -528,7 +528,7 @@ func line(in Input, r Reading, unit string) string {
 			}
 			return s
 		}
-		return "Not checked yet."
+		return "Waiting for its first check."
 	}
 	v := *in.Value
 	s := was(in.Metric, in.Subject, v, unit)

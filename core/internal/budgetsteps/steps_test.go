@@ -90,7 +90,7 @@ func TestReserve(t *testing.T) {
 		{"wake only allows an investigation", 9.8, Request{CallInvestigation, "", 0.05}, true, WakeOnly, ""},
 		{"off refuses everything", 10, Request{CallReview, Wake, 0.01}, false, Off, "paused until 00:00 UTC"},
 		{"over the line refuses and reads off", 9.8, Request{CallReview, Wake, 0.5}, false, Off, "paused until 00:00 UTC"},
-		{"over call max", 1, Request{CallReview, Scheduled, 1.5}, false, Normal, "allowed for one piece of work"},
+		{"over call max", 1, Request{CallReview, Scheduled, 1.5}, false, Normal, "larger than Mandate runs in one go"},
 		{"case may not reach slow", 8.5, Request{CallCase, "", 0.6}, false, Normal, "practice run"},
 		{"case under slow", 5, Request{CallCase, "", 0.6}, true, Normal, ""},
 		{"unknown call", 1, Request{"chat", "", 0.1}, false, Normal, "not one Mandate makes"},

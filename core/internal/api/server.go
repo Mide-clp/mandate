@@ -455,7 +455,7 @@ func (s *Server) internalAuth(next http.Handler) http.Handler {
 		}
 		got, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 		if want == "" || !ok || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
-			problem(w, http.StatusUnauthorized, "internal_only", "This address is for Mandate's own worker.")
+			problem(w, http.StatusUnauthorized, "internal_only", "There is nothing here.")
 			return
 		}
 		next.ServeHTTP(w, r)

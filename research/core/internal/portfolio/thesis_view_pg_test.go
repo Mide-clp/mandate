@@ -75,7 +75,7 @@ func TestSubjectThesisStates(t *testing.T) {
 	}
 	v = ThesisView{}
 	f.call(t, "GET", "/api/subjects/"+f.sid+"/thesis", nil, &v)
-	if v.State != ThesisBuilding || v.CanBuild || v.Why != "Building now (queued)." {
+	if v.State != ThesisBuilding || v.CanBuild || v.Why != "The thesis is being written." {
 		t.Fatalf("building %+v", v)
 	}
 

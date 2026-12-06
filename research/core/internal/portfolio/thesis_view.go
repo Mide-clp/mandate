@@ -601,9 +601,9 @@ func SubjectThesis(ctx context.Context, pool *pgxpool.Pool, sid string, now time
 	building := f.Build == "queued" || f.Build == "running"
 	switch v.State {
 	case ThesisBuilding:
-		v.Why = "Building now (" + b.Status + ")."
+		v.Why = "The thesis is being written."
 	case ThesisFailed:
-		v.Why = "The last build failed: " + b.Reason + "."
+		v.Why = "Mandate could not write a thesis this time. It will try again after the next research."
 	case ThesisUnlisted:
 		v.Why = "Not on any list: add it to a list to get a thesis."
 	case ThesisNotApplicable:

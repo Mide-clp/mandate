@@ -79,7 +79,7 @@ type Quoter interface {
 
 // Source is where one number of the sheet comes from; the sheet opens it.
 type Source struct {
-	From   string    `json:"from"`   // "Solana", "Jupiter", "CoinGecko API", "Worked out in code"
+	From   string    `json:"from"`   // "Solana", "Jupiter", "CoinGecko API", "Solana's fee rules"
 	At     time.Time `json:"at"`     // when it was read
 	Detail string    `json:"detail"` // what was read, in words
 	// Answer is the stored CoinGecko answer behind it, when there is one.
@@ -441,7 +441,7 @@ func (s *Service) Prepare(ctx context.Context, req Request, owner bool) (Sale, e
 	if raw != size.Raw {
 		size = SizeSale(SizeInput{HeldRaw: raw, Decimals: decimals, PriceUSD: price, PoolUSD: pl.usd, MaxDropPct: s.maxDrop()})
 		size.All, size.Share = false, float64(raw)/float64(held)
-		size.Why = fmt.Sprintf("Mandate worked out the size in code from the pool, not with AI. Jupiter's pools can take %s of it for a drop of %s, so the sale is that part of the holding. Mandate never prepares a sale that drops the price more than %s.",
+		size.Why = fmt.Sprintf("Mandate sized the sale from the money in the pool. Jupiter's pools can take %s of it for a drop of %s, so the sale is that part of the holding. Mandate never prepares a sale that drops the price more than %s.",
 			Share(size.Share), About(math.Max(size.DropPct, q.PriceImpactPct*100)), Pct(s.maxDrop()))
 	}
 	quotedAt := s.now()
@@ -467,7 +467,7 @@ func (s *Service) Prepare(ctx context.Context, req Request, owner bool) (Sale, e
 	out.Drop = &Drop{Pct: drop, Display: "Drops the price " + About(drop), MaxPct: s.maxDrop(), Pool: pl.address, PoolName: name, PoolUSD: pl.usd,
 		PoolLine: fmt.Sprintf("%s, %s in the pool", name, money(pl.usd)), Jupiter: q.PriceImpactPct * 100,
 		Source: Source{From: "CoinGecko API", At: pl.at, Answer: "/api/coins/" + req.Mint + "/responses/" + pl.hash,
-			Detail: fmt.Sprintf("The money in %s at the daily check: %s. Worked out in code: selling %s into half of it drops the price %s. Jupiter's quote says %s.",
+			Detail: fmt.Sprintf("The money in %s at the daily check: %s. Selling %s into half of it drops the price %s. Jupiter's quote says %s.",
 				name, money(pl.usd), tokenWords(raw, decimals, sym), About(size.DropPct), About(q.PriceImpactPct*100))}}
 	poolsWord := "pools"
 	if q.Hops == 1 {
@@ -479,7 +479,7 @@ func (s *Service) Prepare(ctx context.Context, req Request, owner bool) (Sale, e
 	exp := quotedAt.Add(LastsFor)
 	out.PreparedAt, out.ExpiresAt = &quotedAt, &exp
 	fee := uint64(wallet.BaseFeeLamports) + uint64(simLimit)*s.cuPrice()/1_000_000
-	out.Fee = &Fee{Lamports: fee, Display: "At most " + solWords(fee), Source: Source{From: "Worked out in code", At: quotedAt,
+	out.Fee = &Fee{Lamports: fee, Display: "At most " + solWords(fee), Source: Source{From: "Solana's fee rules", At: quotedAt,
 		Detail: "The base fee of 0.000005 SOL, plus a small priority fee so the sale lands quickly."}}
 	if !hasUSDC {
 		if rent, err := chain.GetMinimumBalanceForRentExemption(ctx, wallet.TokenAccountSize); err == nil {

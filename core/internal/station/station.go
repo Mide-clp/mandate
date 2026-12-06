@@ -125,7 +125,7 @@ func (st *Station) budgetAllows(ctx context.Context, teamID int64) (bool, string
 	}
 	spent, err := st.Store.SpentTodayUSD(ctx, teamID)
 	if err != nil {
-		return false, "The AI spending so far this day could not be read."
+		return false, "Looking into it waits. Hourly checks still run."
 	}
 	e, err := st.estimate(ctx, teamID)
 	if err != nil {
@@ -634,9 +634,9 @@ func Signature(r store.RunRow, line store.Line) string {
 	}
 	switch derefS(r.Decision) {
 	case memo.Propose:
-		return fmt.Sprintf("Mandate looked into %s and chose a fix, at an AI cost of %s.", name, reading.Cost(r.CostUSD))
+		return fmt.Sprintf("Mandate looked into %s and chose a fix.", name)
 	case memo.Decline:
-		return fmt.Sprintf("Mandate looked into %s and decided to propose nothing, at an AI cost of %s. Nothing was proposed or signed.", name, reading.Cost(r.CostUSD))
+		return fmt.Sprintf("Mandate looked into %s and decided to propose nothing. Nothing was proposed or signed.", name)
 	case memo.Escalate:
 		return fmt.Sprintf("Mandate looked into %s and asks the signers to decide, without a fix.", name)
 	}

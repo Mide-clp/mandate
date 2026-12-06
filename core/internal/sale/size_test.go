@@ -15,7 +15,7 @@ func TestSizeWholeHoldingWhenThePoolIsDeep(t *testing.T) {
 	if s.DropPct <= 0 || s.DropPct > 1 {
 		t.Fatalf("drop %v", s.DropPct)
 	}
-	if !strings.Contains(s.Why, "not with AI") || !strings.Contains(s.Why, "the whole holding") || !strings.Contains(s.Why, "more than 1%") {
+	if !strings.Contains(s.Why, "from the money in the pool") || !strings.Contains(s.Why, "the whole holding") || !strings.Contains(s.Why, "more than 1%") {
 		t.Fatalf("why: %s", s.Why)
 	}
 }

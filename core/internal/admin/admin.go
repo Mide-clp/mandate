@@ -354,7 +354,7 @@ func (s *Service) Handler() http.Handler {
 	})
 	mux.HandleFunc("PUT /api/admin/controls/{part}", func(w http.ResponseWriter, r *http.Request) {
 		if s.SameOrigin != nil && !s.SameOrigin(r) {
-			say(w, http.StatusForbidden, "foreign", "This request did not come from Mandate's pages.")
+			say(w, http.StatusForbidden, "foreign", "That did not work. Reload the page and try again.")
 			return
 		}
 		var in struct {
@@ -385,7 +385,7 @@ func (s *Service) Handler() http.Handler {
 	})
 	mux.HandleFunc("PUT /api/admin/holdings-rules", func(w http.ResponseWriter, r *http.Request) {
 		if s.SameOrigin != nil && !s.SameOrigin(r) {
-			say(w, http.StatusForbidden, "foreign", "This request did not come from Mandate's pages.")
+			say(w, http.StatusForbidden, "foreign", "That did not work. Reload the page and try again.")
 			return
 		}
 		in := holdingrules.Current() // a field left out keeps its value
@@ -416,7 +416,7 @@ func (s *Service) Handler() http.Handler {
 		case !signed:
 			say(w, http.StatusUnauthorized, "signed_out", "Sign in with a wallet to do this.")
 		case !admin:
-			say(w, http.StatusForbidden, "not_admin", "This is open to admin wallets only.")
+			say(w, http.StatusForbidden, "not_admin", "There is nothing here.")
 		default:
 			mux.ServeHTTP(w, r)
 		}

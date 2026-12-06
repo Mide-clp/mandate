@@ -90,10 +90,10 @@ func entry(k Kind, ref Ref, s string, d map[string]any) Entry {
 	return Entry{Kind: k, Sentence: s, Detail: d, RunID: ref.RunID}
 }
 
-// InvestigatedOf: "The agent looked into "No token too big" at an AI cost
-// of $0.84. It chose a fix."
+// InvestigatedOf: "The agent looked into "No token too big" .
+// It chose a fix."
 func InvestigatedOf(ref Ref, costUSD float64, decision string) Entry {
-	s := fmt.Sprintf("Mandate looked into %s at an AI cost of %s.", ref.rule(), reading.Cost(costUSD))
+	s := fmt.Sprintf("Mandate looked into %s.", ref.rule())
 	switch decision {
 	case "":
 	case "propose":

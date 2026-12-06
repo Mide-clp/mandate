@@ -18,7 +18,6 @@ import (
 	"math"
 	"time"
 
-	"github.com/mide-clp/mandate/internal/reading"
 )
 
 // Step is one spending step.
@@ -143,7 +142,7 @@ func Sentence(s Step, l Limits) string {
 	case Off:
 		return "Closer looks are paused until 00:00 UTC. Hourly checks still run."
 	}
-	return "The AI spending so far could not be read, so no closer look runs."
+	return "Closer looks are paused for now. Hourly checks still run."
 }
 
 
@@ -237,7 +236,7 @@ func Reserve(spentUSD float64, l Limits, r Request) Reservation {
 	case math.IsNaN(r.ProjectedUSD) || math.IsInf(r.ProjectedUSD, 0) || r.ProjectedUSD < 0:
 		return refuse(step, "The AI work's estimate is not a number at or above $0.")
 	case l.CallMaxUSD > 0 && r.ProjectedUSD > l.CallMaxUSD:
-		return refuse(step, fmt.Sprintf("This AI work is estimated at %s, over the %s allowed for one piece of work.", reading.Cost(r.ProjectedUSD), reading.Cost(l.CallMaxUSD)))
+		return refuse(step, "This closer look is larger than Mandate runs in one go. Hourly checks still run.")
 	}
 	if ok, why := Allows(step, r.Call, r.Trigger, spentUSD, r.ProjectedUSD, l); !ok {
 		return refuse(step, why)

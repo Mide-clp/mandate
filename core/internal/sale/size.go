@@ -105,7 +105,7 @@ func SizeSale(in SizeInput) Size {
 		return no(fmt.Sprintf("Its largest pool is too small: selling even %s would drop the price more than %s.", money(MinSaleUSD), limit))
 	}
 	s.OK = true
-	first := "Mandate worked out the size in code from the pool, not with AI."
+	first := "Mandate sized the sale from the money in the pool."
 	last := fmt.Sprintf("Mandate never prepares a sale that drops the price more than %s.", limit)
 	if s.All {
 		s.Why = fmt.Sprintf("%s The pool can take all of it for a drop of %s, so the sale is the whole holding. %s", first, About(s.DropPct), last)

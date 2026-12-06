@@ -229,7 +229,7 @@ func (f *Feed) noteSteps(ctx context.Context, mints []string) ([]Step, error) {
 		s := Step{ID: fmt.Sprintf("note-%d", id), At: written, Kind: KindNotes, Glyph: "pen", Lead: "Wrote the first note on " + coin,
 			Link: &Link{Label: "See " + coin, Href: "/coin/" + mint}}
 		if version > 1 {
-			s.Lead = fmt.Sprintf("Wrote version %d of the note on %s", version, coin)
+			s.Lead = "Wrote a new note on " + coin
 		}
 		var call notes.CanonicalCall
 		if len(rawCall) > 0 && json.Unmarshal(rawCall, &call) == nil && call.Said != "" {

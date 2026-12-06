@@ -454,7 +454,7 @@ func (m *Market) coin(ctx context.Context, t MarketTarget) MarketView {
 	u := m.cgBase() + "/api/v3/coins/" + url.PathEscape(t.CoinGeckoID) +
 		"?localization=false&tickers=false&community_data=false&developer_data=false&sparkline=false"
 	if err := m.get(ctx, u, m.cgHeaders(), 4<<20, &c); err != nil {
-		v.Notes = append(v.Notes, "CoinGecko's coin page did not answer: "+err.Error()+".")
+		v.Notes = append(v.Notes, "CoinGecko's coin page did not answer.")
 	} else {
 		md := c.MarketData
 		v.PriceUSD = f64(md.CurrentPrice["usd"])
@@ -481,7 +481,7 @@ func (m *Market) coin(ctx context.Context, t MarketTarget) MarketView {
 	}
 	u = m.cgBase() + "/api/v3/coins/" + url.PathEscape(t.CoinGeckoID) + "/market_chart?vs_currency=usd&days=90"
 	if err := m.get(ctx, u, m.cgHeaders(), 8<<20, &ch); err != nil {
-		v.Notes = append(v.Notes, "CoinGecko's price history did not answer: "+err.Error()+".")
+		v.Notes = append(v.Notes, "CoinGecko's price history did not answer.")
 	} else {
 		pts := make([]Point, 0, len(ch.Prices))
 		for _, p := range ch.Prices {
@@ -523,7 +523,7 @@ func (m *Market) token(ctx context.Context, t MarketTarget) MarketView {
 	}
 	pool := t.Pool
 	if err := m.get(ctx, dexBase+"/latest/dex/tokens/"+url.PathEscape(t.Address), nil, 4<<20, &d); err != nil {
-		v.Notes = append(v.Notes, "DexScreener did not answer: "+err.Error()+".")
+		v.Notes = append(v.Notes, "DexScreener did not answer.")
 	} else {
 		pairs := d.Pairs[:0]
 		for _, p := range d.Pairs {
@@ -592,11 +592,11 @@ func (m *Market) token(ctx context.Context, t MarketTarget) MarketView {
 	}
 	hourly, err := read("hour", 720)
 	if err != nil {
-		v.Notes = append(v.Notes, "GeckoTerminal's hourly candles did not answer: "+err.Error()+".")
+		v.Notes = append(v.Notes, "GeckoTerminal's hourly candles did not answer.")
 	}
 	daily, err := read("day", 90)
 	if err != nil {
-		v.Notes = append(v.Notes, "GeckoTerminal's daily candles did not answer: "+err.Error()+".")
+		v.Notes = append(v.Notes, "GeckoTerminal's daily candles did not answer.")
 	}
 	Fill(&v, joinFrames(daily, hourly), false)
 	// A token the pools give no size for (wrapped SOL is one): its market
@@ -655,7 +655,7 @@ func (m *Market) protocol(ctx context.Context, t MarketTarget) MarketView {
 		} `json:"tvl"`
 	}
 	if err := m.get(ctx, m.LlamaBase+"/protocol/"+url.PathEscape(slug), nil, 48<<20, &p); err != nil {
-		v.Notes = append(v.Notes, "DefiLlama's protocol page did not answer: "+err.Error()+".")
+		v.Notes = append(v.Notes, "DefiLlama's protocol page did not answer.")
 	} else {
 		v.Description, v.Category, v.Chains = Describe(p.Description), p.Category, p.Chains
 		v.Categories = cleanCategories([]string{p.Category})
@@ -771,10 +771,10 @@ func (m *Market) stock(ctx context.Context, t MarketTarget) MarketView {
 	}
 	var day, long chart
 	if err := m.get(ctx, base+"/v8/finance/chart/"+url.PathEscape(sym)+"?range=3mo&interval=1d", nil, 4<<20, &long); err != nil {
-		v.Notes = append(v.Notes, "Yahoo's daily chart did not answer: "+err.Error()+".")
+		v.Notes = append(v.Notes, "Yahoo's daily chart did not answer.")
 	}
 	if err := m.get(ctx, base+"/v8/finance/chart/"+url.PathEscape(sym)+"?range=1d&interval=5m", nil, 4<<20, &day); err != nil {
-		v.Notes = append(v.Notes, "Yahoo's intraday chart did not answer: "+err.Error()+".")
+		v.Notes = append(v.Notes, "Yahoo's intraday chart did not answer.")
 	}
 	for _, c := range []chart{day, long} {
 		if len(c.Chart.Result) == 0 {

@@ -155,7 +155,7 @@ func TestBuild(t *testing.T) {
 			"Stablecoins were 31.0% of the treasury, above the 25% minimum."},
 		{"none allowed", Input{Metric: "authority_live", Op: "eq", Threshold: 0, State: "holding", Value: f(0), CheckedAt: &at},
 			"Nobody else can make more of any token you hold, or freeze it."},
-		{"never read", Input{Metric: "runway_months", Op: "gte", Threshold: 9, State: "holding"}, "Not checked yet."},
+		{"never read", Input{Metric: "runway_months", Op: "gte", Threshold: 9, State: "holding"}, "Waiting for its first check."},
 	}
 	for _, c := range cases {
 		r := Build(c.in)

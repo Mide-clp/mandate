@@ -257,7 +257,7 @@ func (s *Service) Handler() http.Handler {
 			return
 		}
 		if r.Method != http.MethodGet && r.Method != http.MethodHead && s.SameOrigin != nil && !s.SameOrigin(r) {
-			say(w, http.StatusForbidden, "foreign", "This request did not come from Mandate's pages.")
+			say(w, http.StatusForbidden, "foreign", "That did not work. Reload the page and try again.")
 			return
 		}
 		mux.ServeHTTP(w, r)

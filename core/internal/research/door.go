@@ -20,11 +20,11 @@ import (
 // The door's sentences.
 const (
 	DoorSignedOut = "Sign in with a wallet to do this."
-	DoorNotYours  = "This is open to admin wallets only."
+	DoorNotYours  = "There is nothing here."
 	DoorClosed    = "This is not open on Mandate."
 	DoorNothing   = "There is nothing here."
 	DoorDown      = "Mandate could not reach its research just now. Try again in a minute."
-	DoorForeign   = "This request did not come from Mandate's pages."
+	DoorForeign   = "That did not work. Reload the page and try again."
 )
 
 // Who says who sent a request.

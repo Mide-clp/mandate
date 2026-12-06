@@ -59,7 +59,7 @@ const (
 
 // GradeWords are the grades as the page prints them.
 var GradeWords = map[string]string{GradeGood: "Good", GradeWork: "Needs work", GradeUnknown: "Could not check",
-	GradeNone: "Not checked", GradeNotChecked: "Not checked yet", GradeDays: "2 market days"}
+	GradeNone: "Not checked", GradeNotChecked: "Waiting for its check", GradeDays: "2 market days"}
 
 // Verdict is the page's opening sentence and the line under it.
 type Verdict struct {
@@ -422,7 +422,7 @@ func verdict(kind string, parts []Part, fixReady bool, signWhy string) Verdict {
 		sub = append(sub, capFirst(lowerNames(unknown))+" could not be fully checked.")
 	}
 	if len(notYet) > 0 {
-		sub = append(sub, capFirst(lowerNames(notYet))+" "+verb(len(notYet), "is", "are")+" not checked yet.")
+		sub = append(sub, capFirst(lowerNames(notYet))+" "+verb(len(notYet), "waits", "wait")+" for a first check.")
 	}
 	if kind == KindWallet {
 		sub = append(sub, "Mandate only checks who must sign for a Squads.")

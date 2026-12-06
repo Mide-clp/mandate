@@ -54,7 +54,7 @@ type NumberRow struct {
 	Part    string `json:"part"`    // The case, The doubter, Condition 2
 	Number  string `json:"number"`  // CoinGecko's number (or the limit's)
 	Where   string `json:"where"`   // what it is
-	From    string `json:"from"`    // CoinGecko API, 5 Dec 09:12 UTC; Worked out in code; Written in the note
+	From    string `json:"from"`    // CoinGecko API, 5 Dec 09:12 UTC; Worked out from the facts; Written in the note
 	FactID  *int64 `json:"fact_id"` // opens its stored answer
 	Matches bool   `json:"matches"`
 }
@@ -309,7 +309,7 @@ func numberCheck(raw []byte, facts map[int64]notes.Fact, conds int) NumberCheck 
 			r.Number, r.Where = f.Display, capFirst(f.Label)
 			r.From = "CoinGecko API, " + f.AsOf.UTC().Format("2 Jan 15:04") + " UTC"
 			if f.Source != "coingecko" || f.ResponseHash == "" {
-				r.From = "Worked out in code"
+				r.From = "Worked out from the facts"
 			}
 		default:
 			r.Number, r.Where, r.From = "", "A number the note cites", ""

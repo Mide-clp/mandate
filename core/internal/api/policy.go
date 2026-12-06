@@ -165,7 +165,7 @@ func (s *Server) getVaultSnapshots(w http.ResponseWriter, r *http.Request, c Ctx
 
 // lineOut is one clause as the Policy page reads it.
 func lineOut(l store.Line, rd *store.ReadingRow, refs map[int64]store.FactRef, br *store.OpenBreachRow) map[string]any {
-	reading := map[string]any{"value": l.LastValue, "display": nil, "sentence": "Not checked yet.", "reason": l.LastReason,
+	reading := map[string]any{"value": l.LastValue, "display": nil, "sentence": "Waiting for its first check.", "reason": l.LastReason,
 		"fact": nil, "fact_ids": []int64{}, "at": l.LastCheckedAt}
 	if rd != nil {
 		reading["value"] = rd.Value
@@ -328,6 +328,11 @@ func (s *Server) getPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
 		}
 		count[l.State]++
 		lo := lineOut(l, rd, refs, br)
+		if rd == nil && next != nil { // no reading yet: when its first check is due
+			if m, ok := lo["reading"].(map[string]any); ok {
+				m["next_check_at"] = next
+			}
+		}
 		if series != nil {
 			sr := series[l.ID]
 			if sr == nil {
