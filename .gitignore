@@ -1,15 +1,8 @@
-# Private: plans, reasoning and agent notes never leave this machine.
-# Published: the app itself (code, config, tests, assets), README.md and LICENSE.
+# Documents other than the README and the licence are kept out of the repository.
 /docs/
-/plans/
-/.plan/
 *.md
 !/README.md
 !/LICENSE.md
-CLAUDE.md
-AGENTS.md
-.claude/
-/fixtures/private/
 
 # Secrets and keys
 .env
