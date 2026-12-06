@@ -215,6 +215,7 @@ func (s *Service) build(ctx context.Context, c *desk.Coin, now time.Time) Out {
 		o.Price.Low52, o.Price.High52 = p.Market.Low52, p.Market.High52
 	}
 	priceFloor(&o, sym)
+	o.AllConditions = sumConditions(sym, o.Thesis.Conditions, o.Research.View.Conditions)
 	leads(&o, sym)
 
 	// the whole
@@ -815,4 +816,47 @@ func firstSentence(s string) string {
 		return s[:i+1]
 	}
 	return s
+}
+
+func sumConditions(sym string, sets ...[]Condition) ConditionsSum {
+	var c ConditionsSum
+	for _, set := range sets {
+		for _, k := range set {
+			c.Total++
+			switch k.Status {
+			case "broken":
+				c.Broken++
+			case "close":
+				c.Close++
+			case "holds", "holding":
+				c.Holding++
+			default:
+				c.NotChecked++
+			}
+		}
+	}
+	switch {
+	case c.Total == 0:
+		c.State = "none"
+		return c
+	case c.Broken > 0:
+		c.State = "broken"
+		c.Line = fmt.Sprintf("%d of the %d conditions on %s broke.", c.Broken, c.Total, sym)
+	case c.Close > 0:
+		c.State = "close"
+		c.Line = fmt.Sprintf("%d of the %d conditions on %s is close to its limit; none has broken.", c.Close, c.Total, sym)
+		if c.Close > 1 {
+			c.Line = fmt.Sprintf("%d of the %d conditions on %s are close to their limits; none has broken.", c.Close, c.Total, sym)
+		}
+	case c.Holding == 0:
+		c.State = "unchecked"
+		c.Line = fmt.Sprintf("None of the %d conditions on %s has been checked yet.", c.Total, sym)
+	default:
+		c.State = "holds"
+		c.Line = fmt.Sprintf("%d of the %d conditions on %s hold; none has broken.", c.Holding, c.Total, sym)
+		if c.NotChecked > 0 {
+			c.Line = fmt.Sprintf("%d of the %d conditions on %s hold and %d wait for their first check; none has broken.", c.Holding, c.Total, sym, c.NotChecked)
+		}
+	}
+	return c
 }

@@ -7,6 +7,9 @@ import "time"
 
 // Out is the whole read.
 type Out struct {
+	// AllConditions is one state for every condition on the coin, the
+	// note\'s and the longer view\'s together.
+	AllConditions ConditionsSum   `json:"conditions"`
 	Coin          CoinRef         `json:"coin"`
 	State         string          `json:"state"` // ready, partial, gathering, none, dead
 	Line          string          `json:"line"`
@@ -514,4 +517,18 @@ func empty() Out {
 		Recent: []Recent{},
 		Record: Record{History: []HistoryRow{}, PastCalls: []PastCall{}, Gaps: []Gap{}, Sources: []SourceSum{}, FindIt: []Link{}, Project: []Link{}, Social: []Figure{}},
 	}
+}
+
+// ConditionsSum counts every condition on a coin and gives them one state:
+// broken when any is broken, close when any is near its limit, holds when
+// all that were checked hold, unchecked when none was checked, none when
+// there are no conditions.
+type ConditionsSum struct {
+	State      string `json:"state"`
+	Total      int    `json:"total"`
+	Holding    int    `json:"holding"`
+	Close      int    `json:"close"`
+	Broken     int    `json:"broken"`
+	NotChecked int    `json:"not_checked"`
+	Line       string `json:"line"`
 }
