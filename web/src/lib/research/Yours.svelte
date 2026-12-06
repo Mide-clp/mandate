@@ -16,7 +16,8 @@
   type MyAsk = { id: string; state: 'working' | 'done' | 'unfinished' | string; question: string; asked_at: string; fresh: boolean; answer: string | null; would_change?: string[] | null; sources?: AskSource[] | null; gaps?: string[] | null };
   /** What is one wallet's own on a coin: one read, never kept, never shared. */
   type Mine = {
-    mint: string; held: { value_usd: number | null; share: number | null; read_at: string | null } | null; on_list: boolean;
+    mint: string; held: { amount?: number | null; value_usd: number | null; share: number | null; read_at: string | null } | null; on_list: boolean;
+    treasuries?: { team_id: number | string; team_name: string; squads_address: string; amount: number | null; value_usd: number | null; share: number | null; read_at: string | null }[] | null;
     asks: MyAsk[] | null; asks_today: number | null; asks_limit: number | null; anyway: { state: 'writing' | 'ready' | 'stopped' | string; asked_at: string } | null;
   };
   let mine = $state<Mine | null | undefined>(undefined); // undefined while it is read, null when the read stopped
@@ -57,6 +58,9 @@
         if (m !== mint) return;
         mine = x;
         onList = !!x.on_list;
+        // the one read carries the treasuries once the engine serves them; until then they are read team by team
+        if (x.treasuries) teams = x.treasuries.map((t) => ({ id: Number(t.team_id), name: t.team_name, squads: t.squads_address, value: t.value_usd, share: t.share, readAt: t.read_at, ok: true }));
+        else if (teams === undefined) loadTeams(m);
         // an answer or a note being written arrives on its own
         if ((x.asks ?? []).some((a) => a.state === 'working') || x.anyway?.state === 'writing') timer = setTimeout(() => load(m), 8000);
       },
@@ -69,7 +73,6 @@
     teams = undefined;
     if (!w || !m || !on) return;
     load(m);
-    loadTeams(m);
     return () => clearTimeout(timer);
   });
 
