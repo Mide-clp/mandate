@@ -34,6 +34,7 @@
   import Credit from '$lib/research/Credit.svelte';
   import { readerLines, noStance, tidy } from '$lib/research/words';
   import Yours from '$lib/research/Yours.svelte';
+  import Infographic from '$lib/research/Infographic.svelte';
 
   const q = $derived((page.params.q ?? '').trim());
   let d = $state<Desk | null>(null);
@@ -464,6 +465,9 @@
   {/if}
   <div class="again"><Lookup big /></div>
   <Foot />
+{:else if !noNote && read}
+  <Infographic {read} {d} {r}>{#snippet yours()}<Yours {sym} mint={d?.mint ?? ''} {subjectId} suggested={read?.questions.suggested ?? []} perDay={read?.questions.per_day ?? null} band />{/snippet}</Infographic>
+  <Foot extra={d.record_since ? `Mandate's record on ${sym} starts on ${ddy(d.record_since)}` : ''} />
 {:else}
   {#if noNote}
     <header class="mast">

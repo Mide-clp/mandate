@@ -10,8 +10,11 @@
   import { ddt } from '$lib/desk';
   import type { AskSource } from './api';
   import { safeUrl } from './words';
+  import Icon from '$lib/kit/Icon.svelte';
+  import { ART } from './iso';
 
-  let { sym, mint, subjectId, anyway = false, onanyway }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void } = $props();
+  let { sym, mint, subjectId, anyway = false, onanyway, band = false, suggested = [], perDay = null }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void; band?: boolean; suggested?: string[]; perDay?: number | null } = $props();
+  const chips = $derived(suggested.length ? suggested.slice(0, 3) : ['What would break the case?', 'What changed this week?']);
 
   type MyAsk = { id: string; state: 'working' | 'done' | 'unfinished' | string; question: string; asked_at: string; fresh: boolean; answer: string | null; would_change?: string[] | null; sources?: AskSource[] | null; gaps?: string[] | null };
   /** What is one wallet's own on a coin: one read, never kept, never shared. */
@@ -37,6 +40,7 @@
   /** The coin's place in each Squads treasury the signed-in wallet is a member of. */
   type InTeam = { id: number; name: string; squads: string; value: number | null; share: number | null; readAt: string | null; ok: boolean; tie?: string };
   let teams = $state<InTeam[] | undefined>(undefined);
+  const inTeams = $derived((teams ?? []).filter((t) => t.ok && t.value != null));
   function loadTeams(m: string) {
     myTeams().then(async (ts) => {
       const rows = await Promise.all(ts.map((t) => getHoldings(t.treasury.vault, null).then(
@@ -106,6 +110,73 @@
   }
 </script>
 
+{#snippet questions()}
+      <h3 class="sub">Your questions about {sym}</h3>
+      {#if used}
+        <p class="muted">You can ask again after 00:00 UTC.</p>
+      {:else}
+        <div class="ask">
+          <div class="f"><input bind:this={input} bind:value={text} type="text" maxlength="1000" aria-label="Your question about {sym}" placeholder="What do you want to know about {sym}?" onkeydown={(e) => e.key === 'Enter' && ask()} /><button class="btn go" disabled={asking} onclick={ask}>{asking ? 'Sending…' : 'Ask'}</button></div>
+          <div class="st">
+            {#each chips as s (s)}<button class="chip" onclick={() => ((text = s), input?.focus())}>{s}</button>{/each}
+            <label class="fresh"><input type="checkbox" bind:checked={fresh} /> Also check the latest news on {sym}</label>
+          </div>
+          {#if askSaid}<p class="said" role="status">{askSaid}</p>{/if}
+          <p class="note">Only you see your questions and their answers. An answer takes about a minute and never changes the research.{perDay ? ` A wallet can ask ${perDay} questions a day.` : ''}</p>
+        </div>
+      {/if}
+      {#if mine && !asks.length}<p class="muted none">You have not asked about {sym} yet.</p>{/if}
+      {#each asks as a (a.id)}
+        <div class="answer" id="ask-{a.id}">
+          <p class="q">{a.question}</p>
+          <p class="faint asked">You asked {ddt(a.asked_at)}{a.fresh ? ' · with the latest news' : ''}</p>
+          {#if a.state === 'done' && a.answer}
+            <p class="a">{a.answer}</p>
+            {#if a.would_change?.length}<h4>What would change this answer</h4><ul>{#each a.would_change as w, j (j)}<li>{w}</li>{/each}</ul>{/if}
+            {#if a.sources?.length}<h4>Sources</h4><ul>{#each a.sources as s, j (j)}<li>{s.claim} <span class="faint">{#if safeUrl(s.url)}<a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer">{s.source}</a>{:else}{s.source}{/if}{s.date ? ', ' + s.date : ''}</span></li>{/each}</ul>{/if}
+            {#if a.gaps?.length}<h4>What Mandate could not find</h4><ul>{#each a.gaps as g, j (j)}<li>{g}</li>{/each}</ul>{/if}
+          {:else if a.state === 'working'}<p class="muted">Mandate is working on your answer. It will appear here.</p>
+          {:else}<p class="muted">Mandate could not answer this question. Ask it again.</p>
+          {/if}
+        </div>
+      {/each}
+{/snippet}
+
+{#if band}
+<section class="yours2" id="yours" aria-labelledby="h-yours">
+  <header><h2 id="h-yours">Yours</h2><span class="only"><Icon name="wallet" />{app.signedIn ? 'Only you see this part' : 'For a signed-in wallet'}</span></header>
+  {#if !app.signedIn}
+    <div class="out"><span aria-hidden="true">{@html ART.wallet()}</span><p style="max-width:56ch;color:var(--ink-2)">Sign in with your wallet to see what you and your team's Squads treasury hold of {sym}. You can keep it on your list and ask your own questions. The research above is the same either way.</p><button class="btn go" onclick={() => app.openSignIn()}>Sign in with your wallet</button></div>
+  {:else if mine === null}
+    <div class="out" role="alert" style="grid-template-columns:minmax(0,1fr) auto"><p>Mandate could not read what is yours on {sym} just now.</p><button class="btn" onclick={() => ((mine = undefined), load(mint))}>Try again</button></div>
+  {:else}
+    <div class="cards" aria-busy={mine === undefined}>
+      <div class="card"><p class="lab">Your holding</p>
+        {#if mine === undefined}<p class="v faint">Reading your wallet…</p>
+        {:else if mine.held && mine.held.value_usd != null}<p class="v">{usd(mine.held.value_usd)} of {sym}</p><p>{mine.held.amount != null ? `${mine.held.amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${sym}. ` : ''}{mine.held.share != null ? `${pct(mine.held.share)} of your wallet.` : ''}</p>{#if mine.held.read_at}<p>Read from your wallet on {ddt(mine.held.read_at)}.</p>{/if}
+        {:else}<p class="v">You hold no {sym} in this wallet.</p><p>Mandate reads your wallet from Solana when you open this page.</p>{/if}
+      </div>
+      <div class="card"><p class="lab">Your list</p>
+        {#if mine === undefined}<p class="v faint">Reading your list…</p>
+        {:else}<p class="v">{onList ? 'On your list.' : 'Not on your list.'}</p><p><button class="lk" disabled={busy} onclick={() => list(!onList)}>{onList ? 'Remove from my list' : 'Add to my list'}</button></p>{/if}
+        {#if said}<p role="alert">{said}</p>{/if}
+      </div>
+      {#each inTeams as t (t.id)}
+        <div class="card team"><p class="lab">In your team's treasury</p><p class="v">{usd(t.value)} of {sym} in {t.name}</p>
+          <p>{t.share != null ? `${pct(t.share)} of its treasury. ` : ''}{t.tie ?? ''}</p>
+          <p><a href="/check/{t.squads}/coins">Open {t.name}'s treasury research</a></p>{#if t.readAt}<p>Read on {ddt(t.readAt)}.</p>{/if}</div>
+      {:else}
+        {#if teams !== undefined && (app.me?.teams?.length ?? 0) > 0}<div class="card"><p class="lab">Your teams</p><p class="v">None of your teams holds {sym}.</p><p><a href="/check">Open Squads</a></p></div>{/if}
+      {/each}
+      {#if mine?.anyway}
+        <div class="card"><p class="lab">Research it anyway</p><p class="v">{mine.anyway.state === 'writing' ? `Mandate is researching ${sym} for you.` : mine.anyway.state === 'ready' ? 'The research you asked for is on this page.' : 'The research you asked for did not finish.'}</p>
+          <p>You asked on {ddt(mine.anyway.asked_at)}. {#if mine.anyway.state !== 'writing' && mine.anyway.state !== 'ready'}<button class="lk" onclick={() => onanyway?.()}>Ask again</button>{/if}</p></div>
+      {/if}
+    </div>
+    {#if subjectId}<div class="askbox">{@render questions()}</div>{/if}
+  {/if}
+</section>
+{:else}
 <section class="sec yours" id="yours" aria-label="Yours">
   <header><h2 class="h2">Yours</h2><span class="by">{app.signedIn ? 'Only you see this part' : 'For a signed-in wallet'}</span></header>
   {#if !app.signedIn}
@@ -130,7 +201,7 @@
         <div><dt>In your team's treasury</dt><dd>
           <b>{usd(t.value)}</b> of {sym} in {t.name}{t.share != null ? `, ${pct(t.share)} of its treasury` : ''}
           {#if t.tie}<small>{t.tie}</small>{/if}
-          <small><a class="lk" href="/check/{t.squads}">Open {t.name}'s treasury</a>{t.readAt ? ` · read on ${ddt(t.readAt)}` : ''}</small>
+          <small><a class="lk" href="/check/{t.squads}/coins">Open {t.name}'s treasury research</a>{t.readAt ? ` · read on ${ddt(t.readAt)}` : ''}</small>
         </dd></div>
       {/each}
       {#if mine?.anyway}
@@ -143,39 +214,10 @@
       {:else if anyway}<div><dt>Research it anyway</dt><dd>Mandate leaves {sym} out for its thin market. <button class="lk" onclick={() => onanyway?.()}>Ask for it to be researched</button><small>It counts as one of your requests for the day.</small></dd></div>{/if}
     </dl>
     {/if}
-    {#if subjectId}
-      <h3 class="sub">Your questions about {sym}</h3>
-      {#if used}
-        <p class="muted">You can ask again after 00:00 UTC.</p>
-      {:else}
-        <div class="ask">
-          <div class="f"><input bind:this={input} bind:value={text} type="text" maxlength="1000" aria-label="Your question about {sym}" placeholder="What do you want to know about {sym}?" onkeydown={(e) => e.key === 'Enter' && ask()} /><button class="btn go" disabled={asking} onclick={ask}>{asking ? 'Sending…' : 'Ask'}</button></div>
-          <div class="st">
-            {#each ['What would break the case?', `Is now a good time to buy ${sym}?`, 'What changed this week?'] as s (s)}<button class="chip" onclick={() => ((text = s), input?.focus())}>{s}</button>{/each}
-            <label class="fresh"><input type="checkbox" bind:checked={fresh} /> Also check the latest news on {sym}</label>
-          </div>
-          {#if askSaid}<p class="said" role="status">{askSaid}</p>{/if}
-          <p class="note">Only you see your questions and their answers. An answer takes about a minute and never changes the research.</p>
-        </div>
-      {/if}
-      {#if mine && !asks.length}<p class="muted none">You have not asked about {sym} yet.</p>{/if}
-      {#each asks as a (a.id)}
-        <div class="answer" id="ask-{a.id}">
-          <p class="q">{a.question}</p>
-          <p class="faint asked">You asked {ddt(a.asked_at)}{a.fresh ? ' · with the latest news' : ''}</p>
-          {#if a.state === 'done' && a.answer}
-            <p class="a">{a.answer}</p>
-            {#if a.would_change?.length}<h4>What would change this answer</h4><ul>{#each a.would_change as w, j (j)}<li>{w}</li>{/each}</ul>{/if}
-            {#if a.sources?.length}<h4>Sources</h4><ul>{#each a.sources as s, j (j)}<li>{s.claim} <span class="faint">{#if safeUrl(s.url)}<a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer">{s.source}</a>{:else}{s.source}{/if}{s.date ? ', ' + s.date : ''}</span></li>{/each}</ul>{/if}
-            {#if a.gaps?.length}<h4>What Mandate could not find</h4><ul>{#each a.gaps as g, j (j)}<li>{g}</li>{/each}</ul>{/if}
-          {:else if a.state === 'working'}<p class="muted">Mandate is working on your answer. It will appear here.</p>
-          {:else}<p class="muted">Mandate could not answer this question. Ask it again.</p>
-          {/if}
-        </div>
-      {/each}
-    {/if}
+    {#if subjectId}{@render questions()}{/if}
   {/if}
 </section>
+{/if}
 
 <style>
   .yours { background: var(--sunk); border-top: 2px solid var(--ink); border-radius: 0 0 var(--r) var(--r); padding: 4px 20px 22px; margin-top: 36px; scroll-margin-top: 80px; }
@@ -191,7 +233,7 @@
   .sub { font: 600 13px var(--sans); color: var(--ink-2); margin: 22px 0 0; }
   .ask { margin-top: 12px; }
   .ask .f { display: flex; gap: 8px; }
-  .ask .f input { flex: 1; height: 44px; padding: 0 14px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--sheet); color: var(--ink); font: inherit; min-width: 0; }
+  .ask .f input { flex: 1; height: 44px; min-height: 44px; padding: 0 14px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--sheet); color: var(--ink); font: inherit; min-width: 0; }
   .ask .f input:focus { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 3px var(--green-wash); }
   .ask .st { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
   .fresh { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--ink-2); margin-left: 4px; }

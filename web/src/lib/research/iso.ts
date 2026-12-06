@@ -1,0 +1,217 @@
+// The coin page's drawings, ported from the design (docs/design/prototype-v2/coinpage.html, HANDOFF section 14.3).
+// Flat-shaded isometric solids: three flat tones a solid (top, left, right), an ink hairline and a hard flat shadow.
+// No gradients, blur or glow. Every function returns an SVG as text built from numbers; any word that goes into one
+// passes through esc(). A drawing never shows a number the page does not also print.
+
+export const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+type Fam = 'g' | 's' | 'o' | 'c' | 'k';
+type Pt = [number, number];
+
+/** The kit: a box, a cylinder, a shadow under a box and one under a cylinder, in a unit grid. */
+export function iso(u: number, ox: number, oy: number) {
+  const P = (x: number, y: number, z: number): Pt => [+(ox + (x - y) * u * 0.866).toFixed(1), +(oy + (x + y) * u * 0.5 - z * u).toFixed(1)];
+  const pts = (a: Pt[]) => a.map((p) => p.join(',')).join(' ');
+  return {
+    P,
+    box: (x: number, y: number, z: number, w: number, d: number, hh: number, f: Fam) =>
+      `<g class="f-${f}"><polygon class="l" points="${pts([P(x, y + d, z + hh), P(x + w, y + d, z + hh), P(x + w, y + d, z), P(x, y + d, z)])}"/><polygon class="r" points="${pts([P(x + w, y, z + hh), P(x + w, y + d, z + hh), P(x + w, y + d, z), P(x + w, y, z)])}"/><polygon class="t" points="${pts([P(x, y, z + hh), P(x + w, y, z + hh), P(x + w, y + d, z + hh), P(x, y + d, z + hh)])}"/></g>`,
+    cyl: (x: number, y: number, z: number, r: number, hh: number, f: Fam) => {
+      const [cx, cy] = P(x, y, z), rx = +(r * u * 1.2247).toFixed(1), ry = +(r * u * 0.7071).toFixed(1), H = hh * u;
+      return `<g class="f-${f}"><path class="l" d="M${cx - rx},${cy - H}L${cx - rx},${cy}A${rx},${ry} 0 0 0 ${cx + rx},${cy}L${cx + rx},${cy - H}Z"/><path class="r" d="M${cx},${cy + ry}A${rx},${ry} 0 0 0 ${cx + rx},${cy}L${cx + rx},${cy - H}A${rx},${ry} 0 0 1 ${cx},${cy - H + ry}Z"/><ellipse class="t" cx="${cx}" cy="${cy - H}" rx="${rx}" ry="${ry}"/></g>`;
+    },
+    shadow: (x: number, y: number, w: number, d: number, off = 0.35) => `<polygon class="sh" points="${pts([P(x + off, y + off, 0), P(x + w + off, y + off, 0), P(x + w + off, y + d + off, 0), P(x + off, y + d + off, 0)])}"/>`,
+    disc: (x: number, y: number, r: number, off = 0.3) => {
+      const [cx, cy] = P(x + off, y + off, 0);
+      return `<ellipse class="sh" cx="${cx}" cy="${cy}" rx="${(r * u * 1.2247).toFixed(1)}" ry="${(r * u * 0.7071).toFixed(1)}"/>`;
+    }
+  };
+}
+type Kit = ReturnType<typeof iso>;
+const svg = (w: number, hh: number, body: string, label: string) => `<svg class="iso" data-w="${w}" width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}" role="img" aria-label="${esc(label)}">${body}</svg>`;
+const stack = (I: Kit, x: number, y: number, n: number, f: Fam, r = 1, t = 0.22) => {
+  let s = I.disc(x, y, r);
+  for (let i = 0; i < n; i++) s += I.cyl(x, y, i * t, r, t, f);
+  return s;
+};
+
+/** Crops each drawing under a node to what was drawn and gives it the width asked for, never wider than its place. */
+export function fit(node: HTMLElement) {
+  const run = () =>
+    node.querySelectorAll<SVGSVGElement>('svg.iso[data-w]').forEach((el) => {
+      const b = el.getBBox(), w = Number(el.dataset.w);
+      if (!b.width || !w) return;
+      const k = w / (b.width + 8);
+      el.setAttribute('viewBox', `${(b.x - 4).toFixed(1)} ${(b.y - 4).toFixed(1)} ${(b.width + 8).toFixed(1)} ${(b.height + 8).toFixed(1)}`);
+      el.setAttribute('width', String(w));
+      el.setAttribute('height', String(Math.round((b.height + 8) * k)));
+      el.style.maxWidth = '100%';
+      el.style.height = 'auto';
+      el.removeAttribute('data-w');
+    });
+  run();
+  const mo = new MutationObserver(run);
+  mo.observe(node, { childList: true, subtree: true });
+  return { destroy: () => mo.disconnect() };
+}
+
+const usd = (n: number) => '$' + (n < 1 ? n.toFixed(n < 0.1 ? 3 : 2) : n.toFixed(2));
+export type PostState = 'ok' | 'wait' | 'close' | 'broken';
+
+export const ART = {
+  /** One coin on a plinth: ticked when everything holds. */
+  verdict: (holds: boolean) => {
+    const I = iso(15, 96, 62);
+    let s = I.shadow(0, 0, 4, 4, 0.5) + I.box(0, 0, 0, 4, 4, 0.5, 's') + I.box(0.5, 0.5, 0.5, 3, 3, 0.4, 's');
+    s += I.cyl(2, 2, 0.9, 1.15, 0.35, 'o') + I.cyl(2, 2, 1.25, 1.15, 0.35, holds ? 'g' : 'c');
+    const [cx, cy] = I.P(2, 2, 1.6);
+    if (holds) s += `<path d="M${cx - 9},${cy}l6,5l12,-10" fill="none" style="stroke:var(--on-green);stroke-width:3;stroke-linecap:round"/>`;
+    return svg(150, 130, s, holds ? 'A coin on a plinth, ticked' : 'A coin on a plinth');
+  },
+  /** What it is: the coin at the centre and one block a category around it. */
+  hub: (n: number, sym: string) => {
+    const I = iso(17, 150, 46);
+    let s = I.shadow(0, 0, 7, 7, 0.4) + I.box(0, 0, 0, 7, 7, 0.25, 's');
+    const spots = ([[0.6, 0.6], [3, 0.3], [5.4, 0.6], [0.3, 3], [5.7, 3], [0.6, 5.4], [3, 5.7], [5.4, 5.4]] as Pt[]).slice(0, Math.max(0, Math.min(8, n)));
+    const fam: Fam[] = ['o', 'c', 'k', 'o', 'k', 'c', 'o', 'k'];
+    const order = spots.map((p, i) => [p, i] as [Pt, number]).concat([[[2.5, 2.5], -1]]).sort((a, b) => a[0][0] + a[0][1] - (b[0][0] + b[0][1]));
+    for (const [p, i] of order)
+      s += i < 0 ? I.cyl(3.5, 3.5, 0.25, 1.25, 0.5, 'g') + I.cyl(3.5, 3.5, 0.75, 1.25, 0.5, 'g') + I.cyl(3.5, 3.5, 1.25, 0.8, 0.9, 'g') : I.box(p[0], p[1], 0.25, 1, 1, 0.6 + (i % 3) * 0.35, fam[i]);
+    return svg(300, 210, s, `${sym} at the centre of ${spots.length} kinds of product`);
+  },
+  /** Supply: two stacks of coins, what is out and what is locked. */
+  supply: (outPct: number, sym: string) => {
+    const I = iso(22, 118, 150), a = Math.max(0, Math.min(10, Math.round(outPct / 10))), b = 10 - a, T = 0.3;
+    const s = stack(I, 0, 3.6, b, 's', 1.5, T) + stack(I, 3.6, 0, a, 'g', 1.5, T);
+    const p1 = I.P(3.6, 0, a * T), p2 = I.P(0, 3.6, b * T);
+    return svg(300, 230, s + `<text class="b" x="${p1[0]}" y="${p1[1] - 34}" text-anchor="middle" style="font-size:14px">Out: ${outPct.toFixed(0)}%</text><text class="b" x="${p2[0]}" y="${p2[1] - 34}" text-anchor="middle" style="font-size:14px">Locked: ${(100 - outPct).toFixed(0)}%</text>`, `${outPct.toFixed(0)}% of all ${sym} is out, the rest is locked`);
+  },
+  /** Price: one block a period, up in green, down in clay. */
+  moves: (ch: Record<string, number | null | undefined>) => {
+    const I = iso(16, 124, 28), ks = ['24h', '7d', '30d', '90d'].filter((k) => ch[k] != null);
+    let s = I.shadow(0, 0, 8.4, 2.2, 0.4) + I.box(0, 0, 0, 8.4, 2.2, 0.2, 's'), lab = '';
+    ks.forEach((k, i) => {
+      const v = ch[k] as number, hh = Math.max(0.35, Math.min(4, Math.abs(v) / 5)), x = 0.5 + i * 2;
+      s += I.box(x, 0.5, 0.2, 1.3, 1.2, hh, v >= 0 ? 'g' : 'c');
+      const p = I.P(x + 1.6, 2.0, 0);
+      lab += `<text x="${p[0] - 16}" y="${p[1] + 22}" text-anchor="middle">${k}</text>`;
+    });
+    return svg(260, 200, s + lab, 'The price moves over a day, a week, a month and three months');
+  },
+  /** Conditions: a post for each; green and capped when it holds and was checked, sand before its first check, ochre when close, a clay stump when broken. */
+  posts: (states: PostState[]) => {
+    const I = iso(15, 60, 70), n = Math.max(1, states.length);
+    let s = I.shadow(0, 0, n * 1.2 + 0.4, 2, 0.4) + I.box(0, 0, 0, n * 1.2 + 0.4, 2, 0.25, 's');
+    states.forEach((st, i) => {
+      const x = 0.5 + i * 1.2, f: Fam = st === 'ok' ? 'g' : st === 'wait' ? 's' : st === 'close' ? 'o' : 'c';
+      s += I.box(x, 0.6, 0.25, 0.7, 0.7, st === 'broken' ? 0.4 : 2.2, f);
+      if (st === 'ok') s += I.box(x - 0.1, 0.5, 2.45, 0.9, 0.9, 0.18, 'k');
+    });
+    return svg(300, 190, s, `${states.length} conditions, each a post`);
+  },
+  /** The evidence: the sources read as a pile of sheets, and the claims taken from them as blocks. */
+  pile: (src: number, f: number, a: number) => {
+    const I = iso(16, 104, 80);
+    let s = I.shadow(0, 0, 3.2, 4.2, 0.4);
+    for (let i = 0; i < Math.min(src, 24); i++) s += I.box((i % 3) * 0.08, (i % 2) * 0.1, i * 0.13, 3, 4, 0.13, i % 5 === 4 ? 'o' : 's');
+    const I2 = iso(16, 232, 96);
+    let t = I2.shadow(0, 0, 3.4, 3.4, 0.3);
+    const cells: Pt[] = [];
+    for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) cells.push([x, y]);
+    const tot = Math.min(f + a, 45);
+    cells.forEach(([x, y], ci) => {
+      const n = Math.ceil((tot - ci) / 9);
+      for (let z = 0; z < n; z++) t += I2.box(x * 1.15, y * 1.15, z * 0.85, 0.95, 0.95, 0.75, ci + z * 9 >= f ? 'c' : 'g');
+    });
+    return svg(290, 220, s + t, `${src} sources read and ${f + a} claims taken from them`);
+  },
+  /** Valuation: the low case, fair value, the price and the high case as columns. */
+  cols: (vals: [string, number, Fam][]) => {
+    const I = iso(16, 96, 150), mx = Math.max(...vals.map((v) => v[1]), 0.000001);
+    let s = I.shadow(0, 0, 14.4, 2.2, 0.4) + I.box(0, 0, 0, 14.4, 2.2, 0.2, 's'), lab = '';
+    vals.forEach(([n, v, f], i) => {
+      const x = 0.6 + i * 3.7, hh = Math.max(0.3, (v / mx) * 6.2);
+      s += I.box(x, 0.5, 0.2, 1.7, 1.2, hh, f);
+      const p = I.P(x + 0.85, 1.1, 0.2 + hh);
+      lab += `<text class="b" x="${p[0]}" y="${p[1] - 26}" text-anchor="middle" style="font-size:13px">${usd(v)}</text><text x="${p[0]}" y="${p[1] - 12}" text-anchor="middle">${esc(n)}</text>`;
+    });
+    return svg(330, 250, s + lab, 'The low case, fair value, the price today and the high case');
+  },
+  /** Holders: one tower, cut by who holds it. */
+  tower: (parts: [string, number, Fam][], sym: string) => {
+    const I = iso(18, 96, 190);
+    let z = 0, s = I.shadow(0, 0, 3, 3, 0.4), lab = '';
+    for (const [n, pct, f] of parts) {
+      const hh = (Math.max(0, pct) / 100) * 8.2;
+      s += I.box(0, 0, z, 3, 3, hh, f);
+      const p = I.P(3, 1.5, z + hh / 2);
+      lab += `<path class="lead" d="M${p[0] + 4},${p[1]}H${p[0] + 26}"/><text class="b" x="${p[0] + 32}" y="${p[1] - 1}">${pct.toFixed(1)}%</text><text x="${p[0] + 32}" y="${p[1] + 13}">${esc(n)}</text>`;
+      z += hh;
+    }
+    return svg(300, 250, s + lab, 'Who holds ' + sym);
+  },
+  /** Community: as many members as "1 in n is online", one of them in green. */
+  crowd: (n: number) => {
+    const I = iso(15, 150, 30);
+    let s = I.shadow(0, 0, 7.5, 5, 0.4) + I.box(0, 0, 0, 7.5, 5, 0.2, 's');
+    const spots: Pt[] = [];
+    for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++) spots.push([0.9 + x * 1.4 + (y % 2) * 0.5, 0.9 + y * 1.5]);
+    const shown = spots.slice(0, Math.max(2, Math.min(15, n))), on = Math.min(7, shown.length - 1);
+    shown.forEach(([x, y], i) => {
+      const f: Fam = i === on ? 'g' : 's';
+      s += I.cyl(x, y, 0.2, 0.42, 1.0, f) + I.cyl(x, y, 1.25, 0.3, 0.42, f === 'g' ? 'g' : 'k');
+    });
+    return svg(300, 190, s, 'Members, with the one online in green');
+  },
+  /** Yours: a wallet with one coin. */
+  wallet: () => {
+    const I = iso(13, 62, 34);
+    return svg(120, 110, I.shadow(0, 0, 5, 3.4, 0.4) + I.box(0, 0, 0, 5, 3.4, 2.2, 'k') + I.box(3.3, 1.0, 2.2, 1.4, 1.4, 0.12, 'o') + I.cyl(1.7, 1.7, 2.2, 0.95, 0.3, 'g'), 'A wallet');
+  },
+  shield: (ok: boolean) =>
+    `<svg width="40" height="44" viewBox="0 0 40 44" aria-hidden="true"><path d="M23,7l14,5v11c0,9 -6,15 -14,18c-8,-3 -14,-9 -14,-18v-11z" fill="var(--i-shadow)"/><path d="M19,3l14,5v11c0,9 -6,15 -14,18c-8,-3 -14,-9 -14,-18v-11z" fill="var(--${ok ? 'g' : 'c'}-l)" stroke="var(--i-line)"/><path d="M19,3l14,5v11c0,9 -6,15 -14,18z" fill="var(--${ok ? 'g' : 'c'}-r)" stroke="var(--i-line)"/>${ok ? '<path d="M12,19l5,5l9,-10" fill="none" stroke="var(--on-green)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg>`
+};
+
+/* ---------- flat charts: the page's own tokens, not the illustration families ---------- */
+
+/** A half-circle dial from 0 to 100. */
+export function dial(pct: number, big: string, cap: string, tone: 'ink' | 'green' | 'amber-line' = 'ink') {
+  const r = 46, cx = 56, cy = 56, a = Math.PI * (1 - Math.max(0, Math.min(100, pct)) / 100), x = cx + r * Math.cos(a), y = cy - r * Math.sin(a);
+  return `<svg class="dial" viewBox="0 0 112 78" role="img" aria-label="${esc(cap + ': ' + big)}"><path d="M10,56A46,46 0 0 1 102,56" fill="none" stroke="var(--sunk)" stroke-width="12"/><path d="M10,56A46,46 0 0 1 102,56" fill="none" stroke="var(--rule-2)" stroke-width="12" stroke-dasharray="1 13.45"/><path d="M10,56A46,46 0 0 1 ${x.toFixed(1)},${y.toFixed(1)}" fill="none" stroke="var(--${tone})" stroke-width="12"/><text x="56" y="54" text-anchor="middle" font-size="22" font-weight="700">${esc(big)}</text><text class="cap" x="56" y="72" text-anchor="middle">${esc(cap.toUpperCase())}</text></svg>`;
+}
+/** One quiet line. */
+export function spark(vs: number[], w: number, hh: number) {
+  if (vs.length < 2) return '';
+  const mn = Math.min(...vs), mx = Math.max(...vs);
+  const X = (i: number) => ((i / (vs.length - 1)) * (w - 6) + 3).toFixed(1), Y = (v: number) => (hh - 4 - ((v - mn) / (mx - mn || 1)) * (hh - 8)).toFixed(1);
+  return `<svg viewBox="0 0 ${w} ${hh}" width="100%" height="${hh}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${vs.map((v, i) => X(i) + ',' + Y(v)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+}
+/** The call: where the coin may end against its benchmark, and the band that counts as "within". */
+export function bandViz(band: number, sym: string, bench: string) {
+  const W = 360, b = Math.max(1, Math.min(18, band)), X = (p: number) => 180 + p * 8, B = esc(bench);
+  return `<svg viewBox="0 0 ${W} 64" role="img" aria-label="${esc(`The call is right if ${sym} ends within ${band} points of ${bench}`)}"><rect x="20" y="20" width="320" height="14" rx="2" fill="var(--sunk)" stroke="var(--rule-2)"/><rect x="${X(-b)}" y="16" width="${b * 16}" height="22" rx="3" fill="var(--green)" stroke="var(--i-line)"/><line x1="180" y1="10" x2="180" y2="44" stroke="var(--on-green)" stroke-width="2"/><text x="180" y="58" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ink)">Level with ${B}</text><text x="${X(-b) - 6}" y="58" text-anchor="end" font-size="11.5" fill="var(--ink-3)">${band} points behind</text><text x="${X(b) + 6}" y="58" font-size="11.5" fill="var(--ink-3)">${band} points ahead</text><text x="20" y="12" font-size="11.5" fill="var(--ink-3)">Behind ${B}</text><text x="340" y="12" text-anchor="end" font-size="11.5" fill="var(--ink-3)">Ahead of ${B}</text></svg>`;
+}
+export type Way = { name: string; chance: number; move: number };
+/** Three curves from today to the end of the period, thicker for a likelier case, with the level band shaded. */
+export function fanViz(ways: Way[], o: { band: number; days: number; bench: string; from: string; to: string; narrow: boolean }) {
+  const nar = o.narrow, W = nar ? 350 : 520, H = 250, x0 = nar ? 8 : 46, x1 = nar ? 196 : 356, hx = (x1 - x0) / 2;
+  const top = Math.max(40, ...ways.map((w) => Math.abs(w.move))), k = 100 / top, Y = (m: number) => 122 - m * k;
+  const col: Record<string, string> = { bull: 'var(--green)', base: 'var(--ink)', bear: 'var(--red-solid)' }, B = esc(o.bench);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Three ways the next ${o.days} days could go against ${o.bench}`)}"><rect x="${x0}" y="${Y(o.band)}" width="${x1 - x0}" height="${(o.band * 2 * k).toFixed(1)}" fill="var(--sunk)"/><text x="${x0 + 6}" y="${Y(o.band) - 5}" font-size="12.5" fill="var(--ink-3)">${nar ? 'Level' : 'Within ' + o.band + ' points counts as level'}</text><line x1="${x0}" y1="${Y(0)}" x2="${x1}" y2="${Y(0)}" stroke="var(--ink-3)" stroke-dasharray="2 4"/>${[...ways]
+    .sort((a, b) => a.chance - b.chance)
+    .map((w) => `<path d="M${x0},${Y(0)}C${x0 + hx},${Y(0)} ${x1 - hx},${Y(w.move)} ${x1},${Y(w.move)}" fill="none" stroke="${col[w.name] ?? 'var(--ink)'}" stroke-width="${(2 + w.chance / 7).toFixed(1)}" stroke-linecap="round"/>`)
+    .join('')}${ways
+    .map((w) => `<circle cx="${x1}" cy="${Y(w.move)}" r="6" fill="${col[w.name] ?? 'var(--ink)'}" stroke="var(--sheet)" stroke-width="2"/><text x="${x1 + 14}" y="${Y(w.move) - 2}" font-size="20" font-weight="700" fill="var(--ink)">${w.chance}%</text><text x="${x1 + 14}" y="${Y(w.move) + 14}" font-size="13" fill="var(--ink-2)">${w.move === 0 ? 'level with ' + B : Math.abs(w.move) + ' points ' + (w.move > 0 ? 'ahead' : 'behind')}</text>`)
+    .join('')}<circle cx="${x0}" cy="${Y(0)}" r="5" fill="var(--ink)"/><text x="${x0}" y="${H - 8}" font-size="13" fill="var(--ink-3)">Today, ${esc(o.from)}</text><text x="${x1}" y="${H - 8}" text-anchor="end" font-size="13" fill="var(--ink-3)">${o.days} days on, ${esc(o.to)}</text></svg>`;
+}
+/** The price over one period, with the band where a condition breaks when the page knows one. */
+export function priceChart(pts: { t: number; v: number }[], o: { sym: string; period: string; floor: number | null; label: (t: number) => string }) {
+  if (pts.length < 2) return '';
+  const W = 760, H = 250, l = 8, r = 62, t = 14, b = 26, vs = pts.map((p) => p.v);
+  const mn = Math.min(...vs, o.floor ?? Infinity) * 0.97, mx = Math.max(...vs) * 1.02;
+  const X = (i: number) => l + (i / (pts.length - 1)) * (W - l - r), Y = (v: number) => t + ((mx - v) / (mx - mn || 1)) * (H - t - b);
+  const last = pts[pts.length - 1], up = last.v >= pts[0].v, tk = [mx - (mx - mn) * 0.06, (mx + mn) / 2, mn + (mx - mn) * 0.06];
+  const fl = o.floor;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${o.sym} price over ${o.period}`)}">${tk.map((v) => `<line x1="${l}" x2="${W - r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--rule)"/><text class="ax" x="${W - r + 8}" y="${(Y(v) + 4).toFixed(1)}">${usd(v)}</text>`).join('')}${
+    fl != null && fl > mn ? `<rect x="${l}" y="${Y(fl).toFixed(1)}" width="${W - l - r}" height="${(H - b - Y(fl)).toFixed(1)}" fill="var(--amber-wash)"/><line x1="${l}" x2="${W - r}" y1="${Y(fl).toFixed(1)}" y2="${Y(fl).toFixed(1)}" stroke="var(--amber-line)" stroke-dasharray="5 4"/><text class="fl" x="${l + 6}" y="${(Y(fl) - 6).toFixed(1)}">A condition breaks below ${usd(fl)}</text>` : ''
+  }<polyline points="${pts.map((p, i) => X(i).toFixed(1) + ',' + Y(p.v).toFixed(1)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round"/><circle cx="${X(pts.length - 1).toFixed(1)}" cy="${Y(last.v).toFixed(1)}" r="5" fill="var(--${up ? 'green' : 'red-solid'})" stroke="var(--sheet)" stroke-width="2"/><text class="ax" x="${l}" y="${H - 6}">${esc(o.label(pts[0].t))}</text><text class="ax" x="${(W - r + l) / 2}" y="${H - 6}" text-anchor="middle">${esc(o.label(pts[pts.length >> 1].t))}</text><text class="ax" x="${W - r}" y="${H - 6}" text-anchor="end">${esc(o.label(last.t))}</text></svg>`;
+}

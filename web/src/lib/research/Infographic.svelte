@@ -1,0 +1,579 @@
+<!-- The coin page as an infographic (docs/design/HANDOFF.md section 14, prototype-v2/coinpage.html): a summary dashboard,
+     a numbered index, then one visual block a section: one sentence, one drawing or chart, the figures, and the detail
+     behind "Read the detail". Everything here is the shared research, the same for every visitor; "Yours" follows it
+     as a separate band (the page passes it in). Words for states only: Holds, Close, Broken; A risk, Worth a look,
+     Fine; thin, fair, strong. Nothing here names a stance, a cost or how the work was done. -->
+<script lang="ts">
+  import '$lib/styles/coinpage.css';
+  import { onMount, type Snippet } from 'svelte';
+  import type { Desk } from '$lib/desk';
+  import { dd, ddt } from '$lib/desk';
+  import Icon from '$lib/kit/Icon.svelte';
+  import type { IconName } from '$lib/kit/icons';
+  import type { CoinResearch } from './api';
+  import type { CoinRead, Claim, Condition, Figure } from './read';
+  import { creditOf, shortAddr } from './read';
+  import { ART, bandViz, dial, fanViz, fit, priceChart, spark, type PostState, type Way } from './iso';
+  import { benchWord, noStance, readerLines, safeUrl, tidy } from './words';
+  import Credit from './Credit.svelte';
+
+  let { read, d, r, yours }: { read: CoinRead; d: Desk; r: CoinResearch | null; yours?: Snippet } = $props();
+
+  const money = (n: number) => (n >= 1e9 ? `$${(n / 1e9).toFixed(2)} billion` : n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e8 ? 0 : 1)} million` : `$${Math.round(n).toLocaleString('en-US')}`);
+  const usd = (n: number) => '$' + (n < 1 ? n.toFixed(n < 0.1 ? 3 : 2) : n.toFixed(2));
+  const sign = (n: number, k = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(k) + '%';
+  const minus = (s: string) => s.replace(/^-/, '−');
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const PERIOD: Record<string, string> = { '24h': '24 hours', '7d': '7 days', '30d': '30 days', '90d': '90 days' };
+
+  const sym = $derived(read.coin.symbol || d.symbol);
+  const name = $derived(read.coin.name || d.name || sym);
+  const OV = $derived(read.overview), OC = $derived(read.onchain), RS = $derived(read.research), TH = $derived(read.thesis), VAL = $derived(read.valuation), PR = $derived(read.price);
+  const fg = (k: string): Figure | undefined => OV.figures.find((f) => f.key === k && f.display);
+  const call = $derived(d.note?.call ?? null);
+  const bench = $derived(benchWord(call?.benchmark ?? RS.view.benchmark ?? TH.benchmark));
+  const price = $derived(PR.usd ?? fg('price')?.value ?? null);
+  const ch = $derived(PR.change_pct);
+
+  /* the conditions: the daily ones from the one read, the longer view's from the read behind it */
+  type Reading = { kind?: string; threshold?: number | null; value_at_lock?: number | null; unit?: string; op_words?: string; needed?: number };
+  const daily = $derived(TH.conditions);
+  const longer = $derived(r?.thesis?.current?.predicates ?? []);
+  const longState = (s: string): PostState => (s === 'breached' || s === 'broken' ? 'broken' : s === 'tripping' ? 'close' : 'wait');
+  const posts = $derived<PostState[]>([
+    ...daily.map((c): PostState => (c.status === 'broken' ? 'broken' : c.status === 'close' ? 'close' : c.checked_at || c.readings.length ? 'ok' : 'wait')),
+    ...longer.map((p) => (longState(p.state) === 'wait' && p.last_checked_at ? 'ok' : longState(p.state)))
+  ]);
+  const nAll = $derived(daily.length + longer.length);
+  const stamp = $derived<'holds' | 'close' | 'broken'>(
+    TH.state === 'broken' || posts.includes('broken') ? 'broken' : TH.state === 'close' || posts.includes('close') ? 'close' : 'holds'
+  );
+  const STAMP = { holds: 'Holds', close: 'Close', broken: 'Broken' };
+  const nBroken = $derived(posts.filter((p) => p === 'broken').length), nClose = $derived(posts.filter((p) => p === 'close').length);
+  const verdictLine = $derived(
+    stamp === 'holds' ? (nAll === 1 ? 'The one condition holds.' : `All ${nAll} conditions hold.`) : stamp === 'close' ? `${nClose} of ${nAll} conditions ${nClose === 1 ? 'is' : 'are'} close to breaking.` : `${nBroken} of ${nAll} conditions ${nBroken === 1 ? 'is' : 'are'} broken.`
+  );
+
+  /* the longer view */
+  const WAY: Record<string, string> = { bull: 'Ahead', base: 'Level', bear: 'Behind' };
+  const ways = $derived(['bull', 'base', 'bear'].map((n) => RS.ways.find((w) => w.name === n)).filter((w): w is NonNullable<typeof w> => !!w && w.chance != null));
+  const fanWays = $derived<Way[]>(ways.map((w) => ({ name: w.name, chance: w.chance ?? 0, move: w.move_pct ?? 0 })));
+  const viewWord = $derived(({ level: 'Level with', ahead: 'Ahead of', behind: 'Behind' } as Record<string, string>)[RS.view.direction ?? ''] ?? '');
+  const days = $derived(RS.view.horizon_days ?? ways[0]?.horizon_days ?? null);
+  const band = $derived(call?.band_points ?? 5);
+  const chance = (n: string) => ways.find((w) => w.name === n)?.chance ?? 0;
+  let narrow = $state(false);
+
+  /* the evidence */
+  const CL = $derived(RS.claims);
+  const isLess = (c: Claim) => c.challenge?.outcome === 'less_weight';
+  const nFor = $derived(RS.balance.supporting), nAg = $derived(RS.balance.contradicting);
+  const nOut = $derived(CL.filter((c) => !c.counted).length), nLess = $derived(CL.filter((c) => c.counted && isLess(c)).length);
+  const squares = $derived([...CL].sort((a, b) => Number(b.counted) - Number(a.counted) || Number(b.supports) - Number(a.supports) || Number(isLess(a)) - Number(isLess(b))));
+  const topClaims = (sup: boolean) => {
+    const first = sup ? RS.balance.strongest_for : RS.balance.strongest_against;
+    const rest = CL.filter((c) => c.supports === sup && c.counted && c.id !== first?.id).sort((a, b) => Number(isLess(a)) - Number(isLess(b)));
+    return [CL.find((c) => c.id === first?.id), ...rest].filter((c): c is Claim => !!c).slice(0, 3);
+  };
+  const score = $derived(RS.strength.score);
+  const strengthWord = $derived(RS.strength.word ? cap(RS.strength.word) : score == null ? '' : score < 40 ? 'Thin' : score < 70 ? 'Fair' : 'Strong');
+  const parts = $derived([...RS.strength.parts].sort((a, b) => b.points - a.points || b.max - a.max));
+  const partMax = $derived(Math.max(1, ...parts.map((p) => p.max)));
+  const empty = $derived(RS.strength.parts.filter((x) => !x.points).slice(0, 4).map((x) => x.label.toLowerCase()));
+  const srcs = $derived(read.record.sources.filter((x) => x.kind !== 'news' || x.opened));
+  const risks = $derived([...RS.risks].filter((x) => readerLines([x.text]).length).sort((a, b) => Number(b.severity === 'high') - Number(a.severity === 'high')));
+  const risk1 = $derived(
+    risks.slice(0, 3).map((x) => {
+      const t = readerLines([x.text])[0], i = t.search(/ with | regarding /);
+      return { head: (i > 0 ? t.slice(0, i) : t).replace(/\.$/, ''), sub: i > 0 ? t.slice(i + 1).replace(/\.$/, '') : '', high: x.severity === 'high' };
+    })
+  );
+  const questions = $derived(readerLines(RS.open_questions));
+
+  /* valuation */
+  const fair = $derived(VAL.fair_value_usd), lowU = $derived(VAL.low_usd), highU = $derived(VAL.high_usd);
+  const hasVal = $derived(fair != null && lowU != null && highU != null && price != null && highU > lowU);
+  const at = (v: number) => (hasVal ? Math.max(0, Math.min(100, ((v - (lowU as number)) / ((highU as number) - (lowU as number))) * 100)).toFixed(1) : '0');
+  const gap = $derived(VAL.gap_pct);
+  /* the word is about the price: a fair value under the price puts the price above it */
+  const vWord = $derived(gap == null ? 'Fair value' : Math.abs(gap) < 10 ? 'Close to fair value' : gap < 0 ? 'Above fair value' : 'Below fair value');
+  const stepOn = $derived(VAL.score == null ? -1 : VAL.score < 20 ? 0 : VAL.score < 40 ? 1 : VAL.score < 60 ? 2 : VAL.score < 80 ? 3 : 4);
+
+  /* holders */
+  const chk = $derived([...OC.checks].sort((a, b) => ['risk', 'look', 'unknown', 'ok'].indexOf(a.level) - ['risk', 'look', 'unknown', 'ok'].indexOf(b.level)));
+  const nRisk = $derived(OC.checks.filter((c) => c.level === 'risk').length), nLook = $derived(OC.checks.filter((c) => c.level === 'look').length);
+  const LV: Record<string, [string, string, IconName]> = { risk: ['A risk', 'bad', 'cross'], look: ['Worth a look', 'look', 'warn'], ok: ['Fine', 'ok', 'check'], unknown: ['Not known', '', 'dash'] };
+  const HT = $derived(OC.holders.top.slice(0, 10));
+  const top10 = $derived(OC.holders.top10_share);
+  const two = $derived(HT.length > 1 ? HT[0].share + HT[1].share : null);
+  const tower = $derived(top10 != null && two != null && top10 >= two ? ([['Everyone else', 100 - top10, 'g'], ['The next 8 wallets', top10 - two, 'o'], ['The 2 largest wallets', two, 'c']] as [string, number, 'g' | 'o' | 'c'][]) : null);
+  const c10 = $derived(daily.find((c) => c.measure === 'top10_share' && c.limit != null && c.now != null) ?? null);
+  const htr = $derived(OC.holders.trend.length > 2 ? OC.holders.trend : (OC.figures.find((f) => f.key === 'holders')?.trend ?? []));
+  const pm = $derived(OC.figures.find((f) => f.key === 'pool_money' && f.display));
+
+  /* community */
+  const social = $derived(read.record.social.filter((f) => f.display));
+  const members = $derived(social.find((f) => /discord/i.test(f.label) && !/online/i.test(f.label))), online = $derived(social.find((f) => /discord/i.test(f.label) && /online/i.test(f.label)));
+  const per = $derived(members?.value && online?.value ? Math.round(members.value / online.value) : null);
+
+  /* timeline */
+  const longNext = $derived(r?.thesis?.next_check_at ?? null);
+  const coming = $derived(
+    ([[longNext && longer.length ? longNext : null, 'The longer view’s conditions are checked', ''], [read.next_refresh_at, 'The facts are read again and the daily conditions checked', ''], [call?.due_at ?? null, 'The call is marked right or wrong', 'It goes on the Record either way.']] as [string | null, string, string][])
+      .filter((x): x is [string, string, string] => !!x[0] && Date.parse(x[0]) > Date.now())
+      .sort((a, b) => Date.parse(b[0]) - Date.parse(a[0]))
+  );
+  const past = $derived([...read.record.history].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)));
+
+  /* the price chart: one period at a time, with the band where a condition breaks when the page knows one */
+  let range = $state('30d');
+  const ranges = $derived(PR.ranges.filter((k) => (PR.series[k]?.length ?? 0) > 1));
+  const rg = $derived(ranges.includes(range) ? range : (ranges[0] ?? ''));
+  const floor = $derived.by(() => {
+    if (price == null) return null;
+    const direct = daily.find((c) => /^price(_usd)?$/.test(c.measure) && c.direction === 'above' && c.limit != null);
+    if (direct?.limit != null) return direct.limit;
+    const low = longer.find((p) => (p as { metric?: string }).metric === 'price.pct_from_52w_low');
+    const rd = low?.reading as Reading | undefined;
+    return rd?.threshold != null && rd.value_at_lock != null ? (price / (1 + rd.value_at_lock / 100)) * (1 + rd.threshold / 100) : null;
+  });
+  const chart = $derived(rg ? priceChart(PR.series[rg], { sym, period: PERIOD[rg] ?? rg, floor, label: (t) => (rg === '24h' ? String(new Date(t).getUTCHours()).padStart(2, '0') + ':00' : dd(new Date(t).toISOString())) }) : '');
+
+  /* a gauge for one condition: the limit, the side that breaks it, and where the figure is */
+  function gaugeOf(lim: number, now: number, below: boolean) {
+    const span = Math.abs(now - lim) || Math.abs(lim) * 0.2 || 1, lo = Math.min(lim, now) - span * 0.6, hi = Math.max(lim, now) + span * 0.6;
+    const pos = (v: number) => Math.max(2, Math.min(98, ((v - lo) / (hi - lo)) * 100));
+    const pl = pos(lim), pn = pos(now), side = (p: number) => (p < 30 ? 'le' : p > 70 ? 'ri' : '');
+    return { pl, pn, bad: below ? `left:0;width:${pl}%` : `left:${pl}%;right:0`, ls: side(pl), ns: side(pn) };
+  }
+  /** A daily condition's limit and figure on one scale, with the words for each. */
+  function dailyGauge(c: Condition) {
+    if (c.kind === 'news' || c.limit == null || c.now == null) return null;
+    // a share can arrive as a fraction (0.65) beside its printed form (64.7%): both ends go on the printed scale
+    const pctNow = /%$/.test(c.now_display), shown = parseFloat(c.now_display.replace(/[^0-9.\-]/g, ''));
+    const k = pctNow && Math.abs(c.now) <= 1 && Math.abs(shown) > 1 ? 100 : pctNow && Math.abs(c.limit) <= 1 && Math.abs(c.now) > 1 ? 100 : 1;
+    const now = Math.abs(c.now) <= 1 && k === 100 ? c.now * 100 : c.now;
+    const lim = Math.abs(c.limit) <= 1 ? c.limit * k : c.limit, below = c.direction !== 'below';
+    const limTxt = pctNow ? `${Number(lim.toFixed(1))}%` : /^\$/.test(c.now_display) ? money(lim) : String(Number(lim.toFixed(2)));
+    return { ...gaugeOf(lim, now, below), limTxt: `breaks ${below ? 'below' : 'above'} ${limTxt}`, nowTxt: `now ${minus(c.now_display)}`, was: false };
+  }
+  const unit = (u: string | undefined, v: number) => (u === 'usd' ? money(v) : u === 'percent' ? (v < 0 ? '−' : '') + Math.abs(v).toFixed(v % 1 ? 1 : 0) + '%' : String(Number(v.toFixed(2))));
+  function longGauge(rd: Reading | undefined) {
+    if (!rd || rd.kind !== 'hard' || rd.threshold == null || rd.value_at_lock == null) return null;
+    const below = /below/.test(rd.op_words ?? '');
+    return { ...gaugeOf(rd.threshold, rd.value_at_lock, below), limTxt: `breaks ${below ? 'below' : 'above'} ${unit(rd.unit, rd.threshold)}`, nowTxt: `${unit(rd.unit, rd.value_at_lock)} when written`, was: true };
+  }
+  const WT: Record<string, [string, string]> = { fatal: ['Must hold', 'must'], must_hold: ['Must hold', 'must'], structural: ['Structural', ''], watch: ['Watch', ''] };
+
+  /* section sentences: templates over the fields; where one has nothing to say it is left out and the picture leads */
+  const rank = $derived(fg('rank')?.value ?? null);
+  const storyWhat = $derived(OV.kind ? `${sym} is ${/^[aeiou]/i.test(OV.kind) ? 'an' : 'a'} ${OV.kind.toLowerCase()}${rank ? `, number ${rank} of all coins by size` : ''}.` : '');
+  const storyPrice = $derived.by(() => {
+    const a = ch['24h'], b = ch['30d'], s = PR.vs_sol_pct?.['30d'];
+    if (a == null || b == null) return '';
+    const both = a >= 0 === b >= 0;
+    return `${a >= 0 ? 'Up' : 'Down'} ${Math.abs(a).toFixed(0)}% in 24 hours${both ? ' and' : ','} ${both ? '' : 'still '}${b >= 0 ? 'up' : 'down'} ${Math.abs(b).toFixed(0)}% over 30 days${s != null && sym !== 'SOL' ? `, and ${s >= 0 ? 'ahead of' : 'behind'} SOL over the month` : ''}.`;
+  });
+  const storyCall = $derived(call ? `${call.said_words}. ${nAll === 1 ? 'One condition says' : `${nAll} conditions say`} when to stop believing that.` : verdictLine);
+  const storyView = $derived(
+    (RS.view.line || '') + (chance('bear') > chance('bull') ? ' Falling behind is more likely than pulling ahead.' : chance('bull') > chance('bear') ? ' Pulling ahead is more likely than falling behind.' : '')
+  );
+  const storyEvidence = $derived(`${CL.length} ${CL.length === 1 ? 'claim' : 'claims'} from ${srcs.length} ${srcs.length === 1 ? 'source' : 'sources'}. ${nFor} count for ${sym}, ${nAg} against${nOut ? `, ${nOut} could not be counted` : ''}.`);
+  const storyValue = $derived(hasVal ? `${vWord}: about ${usd(fair as number)} against ${usd(price as number)} today.${((highU as number) - (lowU as number)) / (fair as number) > 0.5 ? ' The range around it is wide.' : ''}` : '');
+  const storyHolders = $derived(
+    OC.holders.count != null
+      ? `${OC.holders.count.toLocaleString('en-US')} wallets hold ${sym}${two != null && two >= 40 ? `, but two of them hold ${two > 45 && two < 55 ? 'nearly half' : two.toFixed(0) + '%'} of it` : top10 != null ? `; the 10 largest hold ${top10.toFixed(0)}% of it` : ''}.`
+      : ''
+  );
+  const storyCrowd = $derived(per ? `About 1 in ${per} Discord members is online.` : social[0] ? `${social[0].label}: ${social[0].display}.` : '');
+  const storyTime = $derived(call?.due_at && Date.parse(call.due_at) > Date.now() ? `The call is marked right or wrong on ${dd(call.due_at)}.` : '');
+
+  /* the index: which section is on screen, how far down the page, and the strip once the dashboard has gone */
+  const has = $derived({
+    what: !!(OV.profile.text || OV.figures.length), price: !!rg, conditions: nAll > 0 || !!call, view: ways.length > 0, evidence: CL.length > 0, valuation: hasVal,
+    holders: OC.checks.length > 0 || HT.length > 0, community: social.length > 0 || !!d.checks.news?.reason, timeline: past.length + coming.length > 0, sources: srcs.length > 0 || read.record.find_it.length > 0
+  });
+  const SECS = $derived(
+    ([['what', 'What it is', ''], ['price', 'Price', ''], ['conditions', 'The call and its conditions', stamp === 'broken' ? 'bad' : stamp === 'close' ? 'look' : ''], ['view', 'The longer view', ''], ['evidence', 'The evidence', score != null && score < 40 ? 'look' : ''], ['valuation', 'Valuation', ''], ['holders', 'Holders and safety', nRisk ? 'bad' : nLook ? 'look' : ''], ['community', 'Community and news', ''], ['timeline', 'Timeline', ''], ['sources', 'Sources and links', '']] as [keyof typeof has, string, string][]).filter((s) => has[s[0]])
+  );
+  const no = (id: string) => SECS.findIndex((s) => s[0] === id) + 1;
+  let root = $state<HTMLElement>(), dashEl = $state<HTMLElement>(), idxEl = $state<HTMLElement>();
+  let stripOn = $state(false), readPct = $state(0), cur = $state('');
+  onMount(() => {
+    const onScroll = () => {
+      narrow = innerWidth < 860;
+      stripOn = !!dashEl && dashEl.getBoundingClientRect().bottom < 60;
+      readPct = Math.max(0, Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)));
+      let now = '';
+      for (const [id] of SECS) if ((document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < 160) now = id;
+      if (now !== cur) {
+        cur = now;
+        if (innerWidth <= 1080 && idxEl) {
+          const a = idxEl.querySelector<HTMLElement>(`a[href="#${now}"]`);
+          if (a) idxEl.scrollTo({ left: a.offsetLeft - 16 });
+        }
+      }
+    };
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll, { passive: true });
+    onScroll();
+    return () => (removeEventListener('scroll', onScroll), removeEventListener('resize', onScroll));
+  });
+  const tx = $derived(d.note?.tx ? `https://solscan.io/tx/${encodeURIComponent(d.note.tx)}` : null);
+</script>
+
+{#snippet gauge(g: { pl: number; pn: number; bad: string; ls: string; ns: string; limTxt: string; nowTxt: string; was: boolean })}
+  <div class="gauge" role="img" aria-label="{g.nowTxt}; {g.limTxt}"><span class="trk"></span><span class="bad" style={g.bad}></span><span class="lim" style="left:{g.pl}%"></span><span class="now" class:was={g.was} style="left:{g.pn}%"></span><em class={g.ls} style="left:{g.pl}%">{g.limTxt}</em><em class="n {g.ns}" style="left:{g.pn}%">{g.nowTxt}</em></div>
+{/snippet}
+{#snippet fig(f: Figure | undefined, sub?: string)}
+  {#if f}<div class="fig"><p class="l">{f.label}</p><p class="v">{f.display}</p><p class="s">{cap(sub ?? f.sub)}</p></div>{/if}
+{/snippet}
+{#snippet head(id: string, title: string, by: string)}
+  <header><span class="n">{no(id)}</span><h2 id="h-{id}">{title}</h2>{#if by}<span class="by">{by}</span>{/if}</header>
+{/snippet}
+{#snippet claimLi(c: Claim)}
+  <li><Icon name={c.supports ? 'check' : 'dash'} /><span>{c.text} {#if safeUrl(c.source?.url)}<a href={safeUrl(c.source.url)} target="_blank" rel="noopener noreferrer">{c.source.name}</a>{:else if c.source?.name}<span class="faint">{c.source.name}</span>{/if}</span></li>
+{/snippet}
+
+<div class="cp" bind:this={root} use:fit>
+  <header class="chead">
+    <div><div class="who"><span class="coin" aria-hidden="true">{sym.slice(0, 5)}</span><div>
+      <h1>{name}<small>{sym}</small></h1>
+      <p class="byline"><span>{read.built_at ? `Research from ${dd(read.built_at)}` : 'Research'}{read.next_refresh_at ? `, next update ${dd(read.next_refresh_at)}` : ''}</span><span>The same for everyone who opens {sym}</span></p>
+    </div></div></div>
+    <div class="acts"><a class="btn sm" href="#yours"><Icon name="wallet" />Yours</a></div>
+  </header>
+
+  <section class="dash" aria-label="{sym} at a glance" bind:this={dashEl}>
+    {#if nAll}
+      <div class="tile t-verdict" style={stamp === 'close' ? 'background:var(--amber-wash)' : stamp === 'broken' ? 'background:var(--red-wash)' : ''}>
+        <span class="lab">What would prove it wrong</span><p style="margin-top:14px"><span class="stamp {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}</span></p>
+        <p class="big">{verdictLine}</p><p class="sub" style="max-width:24ch">{daily.length} checked every day{longer.length ? `, ${longer.length} on the longer view` : ''}.</p>
+        <a class="go" href="#conditions">See each condition</a><span class="art" aria-hidden="true">{@html ART.verdict(stamp === 'holds')}</span>
+      </div>
+    {/if}
+    {#if call}
+      <div class="tile t-call"><span class="lab">The call, for 7 days</span>
+        <div class="withdial"><div><p class="big">{call.said_words}</p>{#if call.due_at}<p class="sub">Marked right or wrong on {dd(call.due_at)}.</p>{/if}</div>{@html dial(call.confidence, call.confidence + '%', 'How sure', 'green')}</div>
+        {#if call.said === 'within'}<div class="band5">{@html bandViz(call.band_points, sym, bench)}</div>{/if}
+      </div>
+    {/if}
+    {#if price != null}
+      <div class="tile t-price"><span class="lab">Price</span><p class="num">{usd(price)}<span class="vh"> US dollars</span></p>
+        {#if PR.series['30d']?.length > 1}<div style="margin-top:6px">{@html spark(PR.series['30d'].map((p) => p.v), 300, 44)}</div>{/if}
+        <div class="moves">{#each ['24h', '7d', '30d', '90d'].filter((k) => ch[k] != null) as k (k)}<div class={(ch[k] as number) >= 0 ? 'up' : 'dn'}>{PERIOD[k]}<b>{sign(ch[k] as number)}</b></div>{/each}</div>
+        {#if PR.vs_sol_pct?.['7d'] != null && PR.vs_sol_pct?.['30d'] != null && sym !== 'SOL'}<p class="sub">Against SOL: {sign(PR.vs_sol_pct['7d'])} over 7 days, {sign(PR.vs_sol_pct['30d'])} over 30 days.</p>{/if}
+      </div>
+    {/if}
+    {#if ways.length}
+      <div class="tile t-view"><span class="lab">The longer view{days ? `, ${days} days` : ''}</span>
+        {#if viewWord}<p class="big" style="font-size:23px">{viewWord} {RS.view.benchmark}</p>{/if}
+        <div class="mini3">{#each ways as w (w.name)}<div class={w.name}><span>{WAY[w.name]}</span><i style="width:{w.chance}%"></i><b>{w.chance}%</b></div>{/each}</div>
+        {#if RS.view.confidence != null}<p class="sub">How sure{days ? `, over ${days} days` : ''}: {RS.view.confidence}%.</p>{/if}
+        <a class="go" href="#view">See the three cases</a>
+      </div>
+    {/if}
+    {#if hasVal}
+      <div class="tile t-value"><span class="lab">Fair value</span>
+        <p class="big" style="font-size:23px">{usd(fair as number)} <small style="font:400 14px var(--sans);color:var(--ink-2)">against {usd(price as number)} today</small></p>
+        <div class="rng"><span class="bar"></span><span class="fv" style="left:{at(fair as number)}%"></span><span class="px" style="left:{at(price as number)}%"></span></div>
+        <div class="rngl"><span>{usd(lowU as number)}</span><span>{usd(highU as number)}</span></div>
+        {#if gap != null}<p class="sub">{vWord}: {Math.abs(gap).toFixed(0)}% {gap < 0 ? 'under' : 'over'} the price.</p>{/if}
+        <a class="go" href="#valuation">See the valuation</a>
+      </div>
+    {/if}
+    {#if score != null}
+      <div class="tile t-ev"><span class="lab">Evidence</span>
+        <div class="withdial" style="grid-template-columns:112px minmax(0,1fr);align-items:center;margin-top:8px">{@html dial(score, String(Math.round(score)), 'of 100', score < 40 ? 'amber-line' : 'ink')}<div><p class="big" style="font-size:23px;margin:0">{strengthWord}</p><p class="sub">{CL.length} claims, {nFor + nAg} counted.</p></div></div>
+        {#if empty.length}<p class="sub">Nothing found yet on: {empty.join(', ')}.</p>{/if}
+        <a class="go" href="#evidence">See where it is thin</a>
+      </div>
+    {/if}
+    {#if risk1.length || nRisk || nLook}
+      <div class="tile t-risk"><span class="lab">Key risks</span>
+        <ul class="risks1">{#each risk1 as k, i (i)}<li><Icon name="warn" /><span>{#if k.high}<span class="sev high">High</span>{/if}{k.head}{#if k.sub}<small>{k.sub}</small>{/if}</span></li>{/each}</ul>
+        {#if nRisk || nLook}<a class="go" href="#holders">{nRisk} on-chain {nRisk === 1 ? 'check is' : 'checks are'} a risk, {nLook} worth a look</a>{/if}
+      </div>
+    {/if}
+  </section>
+
+  <div class="strip" class:on={stripOn} aria-hidden={!stripOn}>
+    <div class="in"><b>{sym}</b>{#if price != null}<span class="num">{usd(price)}</span>{/if}{#if ch['24h'] != null}<span class="num {ch['24h'] >= 0 ? 'up' : 'dn'}">{sign(ch['24h'])} in 24 hours</span>{/if}{#if nAll}<span class="stamp sm {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}</span>{/if}{#if call}<span class="muted">{call.said_words}, {call.confidence}% sure</span>{/if}<a class="sp" href="#yours" tabindex={stripOn ? 0 : -1}>Yours</a></div>
+    <span class="meter" style="width:{(readPct * 100).toFixed(1)}%"></span>
+  </div>
+
+  <div class="lay">
+    <aside class="idx" aria-label="On this page" bind:this={idxEl}><nav>
+      <p class="h2">On this page</p>
+      <ol>{#each SECS as [id, l, st], i (id)}<li><a href="#{id}" class:cur={cur === id} aria-current={cur === id ? 'true' : undefined}><span class="n">{i + 1}</span><span>{l}</span>{#if st}<span class="st {st}" title={st === 'bad' ? 'Holds a risk' : 'Worth a look'}></span>{:else}<span></span>{/if}</a></li>{/each}</ol>
+      <div class="mine"><a href="#yours"><Icon name="wallet" /><span>Yours</span></a></div>
+      <p class="read"><i><b style="width:{(readPct * 100).toFixed(1)}%"></b></i><span>{readPct < 0.02 ? 'Start of the page' : `${Math.round(readPct * 100)}% read`}</span></p>
+    </nav></aside>
+
+    <div>
+      {#if has.what}
+        <section class="blk" id="what" aria-labelledby="h-what">
+          {@render head('what', 'What it is', read.sections.overview?.at ? `Read ${ddt(read.sections.overview.at)}` : '')}
+          <div class="hero2"><div>
+            {#if storyWhat}<p class="story">{storyWhat}</p>{/if}
+            {#if OV.profile.text}<p class="say">{OV.profile.text} {#if OV.profile.source}<span class="faint">From {#if safeUrl(OV.profile.source.url)}<a href={safeUrl(OV.profile.source.url)} target="_blank" rel="noopener noreferrer">{OV.profile.source.name}</a>{:else}{OV.profile.source.name}{/if}</span>{/if}</p>{/if}
+            {#if OV.kind || OV.categories.length}<p class="tags">{#if OV.kind}<span>{OV.kind}</span>{/if}{#each OV.categories.slice(0, 7) as c (c)}<span>{c}</span>{/each}</p>{/if}
+          </div><div class="art">{@html ART.hub(OV.categories.length, sym)}</div></div>
+          <div class="figs4">
+            {@render fig(fg('market_cap'))}
+            {@render fig(fg('fdv'), fg('fdv')?.value && fg('market_cap')?.value ? ((fg('fdv')?.value as number) / (fg('market_cap')?.value as number)).toFixed(1) + ' times the market cap' : undefined)}
+            {@render fig(fg('volume_24h'), fg('volume_24h')?.value && fg('market_cap')?.value ? (((fg('volume_24h')?.value as number) / (fg('market_cap')?.value as number)) * 100).toFixed(1) + '% of the market cap' : undefined)}
+            {@render fig(fg('tvl'), fg('tvl') ? 'From ' + fg('tvl')?.source : undefined)}
+          </div>
+          {#if OV.figures.some((f) => creditOf(f.source) === 'market')}<Credit kind="market" />{/if}
+          <div class="grid2">
+            {#if fg('supply_out')?.value != null}
+              {@const out = fg('supply_out')?.value as number}
+              <div class="panel"><h3>Supply: what is out and what is locked</h3><div style="display:grid;place-items:center;margin-top:10px">{@html ART.supply(out, sym)}</div><p style="color:var(--ink-2);font-size:14px;margin-top:8px">{out.toFixed(0)}% of all {sym} is out. The rest is locked or not yet released, and will come out later.</p></div>
+            {/if}
+            <div>
+              {#if fg('ath')?.value && price != null}
+                {@const ath = fg('ath') as Figure}
+                <div class="panel" style="margin-top:0"><h3>Against its highest price ever</h3>
+                  <div class="ath"><span class="bar"><i style="width:{Math.min(100, (price / (ath.value as number)) * 100).toFixed(1)}%"></i></span><em style="left:0;top:0"><b>{usd(price)}</b> today</em><em style="right:0;top:0"><b>{ath.display}</b> {ath.sub.replace(/^reached on /, 'on ').replace(/;.*/, '')}</em><em style="left:0;top:40px">{cap(ath.sub.replace(/^.*; /, '').replace(/^today's price is /, ''))}</em></div>
+                </div>
+              {/if}
+              {#if fg('fees_30d')?.value && fg('revenue_30d')?.value != null}
+                {@const fees = fg('fees_30d') as Figure}{@const kept = fg('revenue_30d') as Figure}{@const kp = Math.max(0, Math.min(100, ((kept.value as number) / (fees.value as number)) * 100))}
+                <div class="panel"><h3>What {name} earns</h3><p style="margin-top:8px"><b style="font:600 24px var(--sans);letter-spacing:-0.02em">{fees.display}</b> <span class="muted">in fees paid by users in 30 days</span></p>
+                  <div class="splitbar" role="img" aria-label="{kp.toFixed(0)}% kept by the protocol"><i style="width:{kp.toFixed(1)}%"></i><u></u></div>
+                  <div class="key"><span><i style="background:var(--g-l)"></i>Kept by the protocol: {kept.display}, {kp.toFixed(0)}%</span><span><i style="background:var(--o-t);border:1px solid var(--i-line)"></i>Paid on to others</span></div><p class="note">From {fees.source}.</p>
+                </div>
+              {/if}
+            </div>
+          </div>
+          <details class="more"><summary>Read the detail: every figure and its source</summary><div class="in">
+            <table class="tb"><thead><tr><th>Figure</th><th>Value</th><th>Source and time</th></tr></thead><tbody>{#each OV.figures.filter((f) => f.display) as f (f.key)}<tr><td>{f.label}{#if f.sub}<br /><span class="faint">{cap(f.sub)}</span>{/if}</td><td class="num">{f.display}</td><td><span class="src">{f.source}{f.at ? `, ${ddt(f.at)}` : ''}</span></td></tr>{/each}</tbody></table>
+          </div></details>
+        </section>
+      {/if}
+
+      {#if has.price}
+        <section class="blk" id="price" aria-labelledby="h-price">
+          {@render head('price', 'Price', PR.at ? `Read ${ddt(PR.at)}` : '')}
+          <div class="hero2"><div>{#if storyPrice}<p class="story">{storyPrice}</p>{/if}</div><div class="art">{@html ART.moves(ch)}</div></div>
+          <div class="panel chart">
+            <div class="pricehd">{#if price != null}<span class="num">{usd(price)}</span>{/if}{#if ch[rg] != null}<span><span style="font-weight:600;color:var(--{(ch[rg] as number) >= 0 ? 'green' : 'red'})">{sign(ch[rg] as number)}</span> <span class="muted">over {PERIOD[rg] ?? rg}</span></span>{/if}
+              <span class="tabs" role="group" aria-label="Period">{#each ranges as k (k)}<button class="chip" aria-pressed={k === rg} onclick={() => (range = k)}>{PERIOD[k] ?? k}</button>{/each}</span></div>
+            {@html chart}
+            {#if floor != null}<p class="note">The shaded band is where a condition breaks.</p>{/if}
+            {#each PR.sources ?? [PR.source] as s (s)}{#if creditOf(s) === 'market'}<Credit kind="price" />{:else if creditOf(s) === 'onchain'}<Credit kind="onchain" />{:else if s}<p class="note">From {s}.</p>{/if}{/each}
+          </div>
+          {#if sym !== 'SOL' && (PR.vs_sol_pct?.['7d'] != null || PR.vs_sol_pct?.['30d'] != null)}
+            <div class="panel"><h3>{sym} against SOL</h3>
+              <div class="vs">{#each [['7d', '7 days'], ['30d', '30 days']].filter(([k]) => PR.vs_sol_pct[k] != null) as [k, l] (k)}{@const v = PR.vs_sol_pct[k] as number}<div><span>{l}</span><span class="trk"><i class:dn={v < 0} style="{v >= 0 ? 'left' : 'right'}:50%;width:{Math.min(50, Math.abs(v))}%"></i></span><b>{sign(v)}</b></div>{/each}</div>
+              <p class="note">Right of the line is ahead of SOL.{call?.benchmark === 'SOL' ? ' The call is marked against SOL, not in dollars.' : ''}</p>
+            </div>
+          {/if}
+        </section>
+      {/if}
+
+      {#if has.conditions}
+        <section class="blk" id="conditions" aria-labelledby="h-conditions">
+          {@render head('conditions', 'The call and what would prove it wrong', d.note?.written_at ? `Written ${ddt(d.note.written_at)}` : '')}
+          <div class="hero2"><div>
+            <p class="story">{storyCall}</p>
+            {#if call?.due_at}<p class="say">The call is marked right or wrong on {dd(call.due_at)} and stays on the Record either way. Until then Mandate checks each condition and tells you when one is close or broken.</p>{/if}
+            {#if nAll}<p style="margin-top:14px"><span class="stamp {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}</span></p>{/if}
+          </div>{#if nAll}<div class="art">{@html ART.posts(posts)}<div class="key" style="justify-content:center">{#if posts.includes('ok')}<span class="g"><i></i>Holds, checked</span>{/if}{#if posts.includes('wait')}<span class="n"><i></i>Holds, first check to come</span>{/if}{#if posts.includes('close')}<span><i style="background:var(--o-l)"></i>Close</span>{/if}{#if posts.includes('broken')}<span class="c"><i></i>Broken</span>{/if}</div></div>{/if}</div>
+          {#if call}
+            <div class="grid2">
+              <div class="panel callviz"><h3>The call</h3><p style="font:500 22px/1.2 var(--serif);margin:8px 0 12px">{call.said_words}</p>{#if call.said === 'within'}{@html bandViz(call.band_points, sym, bench)}{#if call.due_at}<p class="note">Right if {sym} ends inside the green band on {dd(call.due_at)}.</p>{/if}{/if}</div>
+              <div class="panel"><h3>How sure</h3><div style="display:grid;grid-template-columns:112px 112px;gap:28px;margin-top:10px">{@html dial(call.confidence, call.confidence + '%', '7 days', 'green')}{#if RS.view.confidence != null && days}{@html dial(RS.view.confidence, RS.view.confidence + '%', days + ' days', 'ink')}{/if}</div><p class="note">How sure Mandate is of the call for the week{RS.view.confidence != null && days ? ', and of the longer view. The further out, the less sure' : ''}.</p></div>
+            </div>
+          {/if}
+          {#if daily.length}
+            <h3 class="sub3" style="margin-top:28px">Checked every day at {String(d.check_hour ?? 11).padStart(2, '0')}:00 UTC</h3>
+            {#each daily as c (c.id)}
+              {@const g = dailyGauge(c)}
+              <div class="cond"><div><p class="w" class:must={c.weight === 'must_hold'}>{WT[c.weight]?.[0] ?? 'Checked every day'}</p><p class="t">{tidy(c.text)}</p>{#if c.why}<p class="y">{tidy(c.why)}</p>{/if}</div>
+                {#if g}{@render gauge(g)}{:else}<p class="judged"><Icon name={c.kind === 'news' ? 'book' : 'check'} />{c.kind === 'news' ? 'Judged from the news, not from a number.' : c.now_display ? `A yes or no: ${c.now_display.toLowerCase()}.` : c.line}</p>{/if}
+                <div class="state"><b class:wait={c.status !== 'holds'} style={c.status === 'broken' ? 'color:var(--red)' : c.status === 'close' ? 'color:var(--amber)' : ''}><Icon name={c.status === 'broken' ? 'cross' : c.status === 'close' ? 'warn' : c.status === 'unknown' ? 'dash' : 'check'} />{c.status === 'broken' ? 'Broken' : c.status === 'close' ? 'Close' : c.status === 'unknown' ? 'Could not check' : 'Holds'}</b>
+                  <div class="days" aria-label="{Math.min(7, c.readings.length)} daily checks so far">{#each [0, 1, 2, 3, 4, 5, 6] as i (i)}<i class:ok={i < Math.min(7, c.readings.length)}></i>{/each}</div>
+                  <span>{c.checked_at ? `Checked ${ddt(c.checked_at)}` : TH.next_check_at ? `First daily check ${dd(TH.next_check_at)}` : ''}{c.gap_display ? ` · ${cap(c.gap_display)}` : ''}</span></div>
+              </div>
+            {/each}
+          {/if}
+          {#if longer.length}
+            <h3 class="sub3" style="margin-top:28px">On the longer view, checked every night</h3>
+            {#each longer as p (p.predicate_id)}
+              {@const rd = p.reading as Reading | undefined}{@const g = longGauge(rd)}{@const st = longState(p.state)}
+              <div class="cond"><div><p class="w {WT[p.severity]?.[1] ?? ''}">{WT[p.severity]?.[0] ?? ''}</p><p class="t">{tidy(p.claim)}</p>{#if p.breach_means}<p class="y">{noStance(p.breach_means)}</p>{/if}</div>
+                {#if g}{@render gauge(g)}{:else}<p class="judged"><Icon name="book" />Judged from the news, not from a number.</p>{/if}
+                <div class="state"><b class="wait" style={st === 'broken' ? 'color:var(--red)' : st === 'close' ? 'color:var(--amber)' : ''}><Icon name={st === 'broken' ? 'cross' : st === 'close' ? 'warn' : 'clock'} />{st === 'broken' ? 'Broken' : st === 'close' ? 'Close' : 'Holds'}</b>
+                  <span>{p.last_checked_at ? `Checked ${ddt(p.last_checked_at)}.` : longNext ? `First check ${ddt(longNext)}.` : ''} It breaks after {rd?.needed ?? p.required} checks in a row.</span></div>
+              </div>
+            {/each}
+          {/if}
+          {#if d.note && (d.note.case_for.length || d.note.case_against.length)}
+            <details class="more"><summary>Read the detail: the case for and the case against</summary><div class="in">
+              {#if d.note.case_for.length}<h4>The case for</h4><ul class="plain">{#each d.note.case_for as c, i (i)}<li><Icon name="check" /><span>{c.text} {#if c.facts.length}<span class="faint">Facts {c.facts.join(', ')}</span>{/if}</span></li>{/each}</ul>{/if}
+              {#if d.note.case_against.length}<h4>The case against</h4><ul class="plain">{#each d.note.case_against as c, i (i)}<li><Icon name="dash" /><span>{c.text} {#if c.facts.length}<span class="faint">Facts {c.facts.join(', ')}</span>{/if}</span></li>{/each}</ul>{/if}
+              {#if d.facts.length}<h4>The facts those numbers point to</h4><table class="tb"><tbody>{#each d.facts.filter((f) => f.used.length) as f (f.n)}<tr><td class="num">{f.n}</td><td>{f.label}</td><td class="num">{f.display}</td><td><span class="src">{f.source}{f.as_of ? `, ${ddt(f.as_of)}` : ''}</span></td></tr>{/each}</tbody></table>{/if}
+              {#if d.note.fingerprint_at && tx}<p>The call's fingerprint was written to Solana on {ddt(d.note.fingerprint_at)}, so nobody, Mandate included, can change it afterwards. <a href={tx} target="_blank" rel="noopener noreferrer">See it on Solscan</a></p>{/if}
+            </div></details>
+          {/if}
+        </section>
+      {/if}
+
+      {#if has.view}
+        <section class="blk" id="view" aria-labelledby="h-view">
+          {@render head('view', 'The longer view', days ? `${days} days, against ${RS.view.benchmark}` : '')}
+          {#if storyView.trim()}<p class="story wide">{storyView}</p>{/if}
+          <div class="panel fan">
+            <div>{@html fanViz(fanWays, { band, days: days ?? 90, bench: RS.view.benchmark, from: dd(RS.written_at ?? read.built_at), to: dd(new Date(Date.parse(RS.written_at ?? read.built_at ?? new Date().toISOString()) + (days ?? 90) * 86400000).toISOString()), narrow })}</div>
+            <div class="ways">{#each ways as w (w.name)}<div class={w.name}><div class="hd"><span class="sw"></span><b>{WAY[w.name]}</b><span class="ch">{w.chance}%</span></div><p>{noStance(w.why)}</p></div>{/each}</div>
+          </div>
+          <p class="note">A thicker line is a likelier case. The three chances add to 100%.</p>
+          {#if readerLines(RS.invalidation).length}<div class="panel" style="border-color:var(--ink)"><h3>What would change this view most</h3>{#each readerLines(RS.invalidation) as t, i (i)}<p style="font:500 19px/1.35 var(--serif);margin-top:8px;max-width:60ch">{tidy(t)}</p>{/each}</div>{/if}
+          {#if noStance(RS.summary) || RS.conclusions.length}
+            <details class="more"><summary>Read the detail: the summary of the research</summary><div class="in">
+              {#if noStance(RS.summary)}<p>{noStance(RS.summary)}</p>{/if}
+              {#if readerLines(RS.conclusions).length}<h4>What it comes to</h4><ul class="plain">{#each readerLines(RS.conclusions) as t, i (i)}<li><Icon name="right" /><span>{noStance(t)}</span></li>{/each}</ul>{/if}
+            </div></details>
+          {/if}
+        </section>
+      {/if}
+
+      {#if has.evidence}
+        <section class="blk" id="evidence" aria-labelledby="h-evidence">
+          {@render head('evidence', 'The evidence', RS.written_at ? `Deep dive, ${ddt(RS.written_at)}` : '')}
+          <div class="hero2"><div><p class="story">{storyEvidence}</p>
+            <p class="say">A claim counts only when Mandate opened its source or it rests on a stored figure.{strengthWord ? ` The evidence is ${strengthWord.toLowerCase()}${empty.length ? `, and empty on ${empty.join(', ')}` : ''}.` : ''}</p></div>
+            <div class="art">{@html ART.pile(srcs.length, nFor + nOut, nAg)}</div></div>
+          <div class="panel"><h3>Each square is one claim</h3>
+            <div class="cl" role="img" aria-label="{nFor} claims for, {nAg} against, {nOut} not counted, {nLess} given less weight">{#each squares as c (c.id)}<i class="{!c.counted ? 'out' : c.supports ? '' : 'no'}{c.counted && isLess(c) ? ' less' : ''}" title={c.text}></i>{/each}</div>
+            <div class="key"><span class="g"><i></i>For {sym}: {nFor}</span><span class="c"><i></i>Against: {nAg}</span>{#if nOut}<span><i style="background:none;border:1px dashed var(--ink-3)"></i>Not counted, source not opened: {nOut}</span>{/if}{#if nLess}<span><i style="background:repeating-linear-gradient(135deg,var(--green) 0 2px,var(--sheet) 2px 5px);border:1px solid var(--i-line)"></i>Given less weight after being argued against: {nLess}</span>{/if}</div>
+            <div class="bal"><div><h4>Strongest for</h4><ul class="plain">{#each topClaims(true) as c (c.id)}{@render claimLi(c)}{/each}</ul></div><div class="no"><h4>Strongest against</h4><ul class="plain">{#each topClaims(false) as c (c.id)}{@render claimLi(c)}{/each}</ul></div></div>
+          </div>
+          {#if score != null && parts.length}
+            <div class="panel"><div class="strhd">{@html dial(score, String(Math.round(score)), 'of 100', score < 40 ? 'amber-line' : 'ink')}<div><h3 class="sub3">How strong the evidence is{strengthWord ? `: ${strengthWord.toLowerCase()}` : ''}</h3><p style="margin-top:6px;color:var(--ink-2);max-width:60ch">The score counts what Mandate could tie to a source, topic by topic. The length of a bar is how much the topic matters; the dark part is how much of it is backed. An empty bar is a topic where nothing was found.</p></div></div>
+              <div class="str">{#each parts as x (x.key)}<div class:zero={!x.points}><span class="l">{x.label}</span><span class="trk" style="width:{((x.max / partMax) * 100).toFixed(1)}%"><i style="width:calc({((x.points / (x.max || 1)) * 100).toFixed(1)}% + {x.points ? 2 : 0}px)"></i></span><span class="v">{x.points ? `${Number(x.points.toFixed(1))} of ${x.max}` : 'Nothing found'}</span></div>{/each}</div>
+            </div>
+          {/if}
+          {#if risks.length || questions.length}
+            <div class="grid2">
+              {#if risks.length}<div class="panel"><h3>Key risks</h3><ul class="plain">{#each risks as k, i (i)}<li><Icon name="warn" cls="warn" /><span><span class="sev" class:high={k.severity === 'high'}>{k.severity === 'high' ? 'High' : k.severity === 'low' ? 'Low' : 'Medium'}</span>{readerLines([k.text])[0]}</span></li>{/each}</ul></div>{/if}
+              {#if questions.length}<div class="panel"><h3>What the research could not answer</h3><ul class="plain">{#each questions as t, i (i)}<li><Icon name="ask" /><span>{t}</span></li>{/each}</ul></div>{/if}
+            </div>
+          {/if}
+          <details class="more"><summary>Read the detail: all {CL.length} claims and their sources</summary><div class="in">
+            <table class="tb"><thead><tr><th>Claim</th><th>About</th><th>Source</th></tr></thead><tbody>{#each CL as c (c.id)}<tr><td>{c.text}{#if c.challenge?.text}<br /><span class="faint">Argued against: {c.challenge.text}{c.challenge.settle ? ` What would settle it: ${c.challenge.settle}` : ''}</span>{/if}</td><td>{c.topic}<br /><span class="faint">{c.counted ? (c.supports ? 'For' : 'Against') : 'Not counted'}</span></td><td class="src">{#if safeUrl(c.source?.url)}<a href={safeUrl(c.source.url)} target="_blank" rel="noopener noreferrer">{c.source.name}</a>{:else}{c.source?.name ?? ''}{/if}</td></tr>{/each}</tbody></table>
+            {#if RS.dives.length}<h4>Deep dives</h4><ul class="plain">{#each RS.dives as v (v.id)}<li><Icon name="book" /><span><a href="/research/deep-dive/{encodeURIComponent(v.id)}">Deep dive of {dd(v.started_at)}</a>{v.strength != null ? ` · evidence ${Math.round(v.strength)} of 100` : ''}</span></li>{/each}</ul>{/if}
+          </div></details>
+        </section>
+      {/if}
+
+      {#if has.valuation}
+        <section class="blk" id="valuation" aria-labelledby="h-valuation">
+          {@render head('valuation', 'Valuation', VAL.written_at ? `From the ${dd(VAL.written_at)} deep dive` : '')}
+          {#if storyValue}<p class="story wide">{storyValue}</p>{/if}
+          <div class="panel"><div class="valrow">
+            <div style="display:grid;place-items:center">{@html ART.cols([['Low case', lowU as number, 's'], ['Fair value', fair as number, 'g'], ['Price', price as number, 'k'], ['High case', highU as number, 's']])}</div>
+            <div><h3 class="sub3">Where the price sits</h3>
+              {#if stepOn >= 0}<div class="steps5">{#each ['Well above fair value', 'Above', 'Close to fair value', 'Below', 'Well below fair value'] as l, i (l)}<div class:on={i === stepOn}><i></i>{l}</div>{/each}</div>{/if}
+              <div class="rng" style="margin-top:28px"><span class="bar"></span><span class="fv" style="left:{at(fair as number)}%"></span><span class="px" style="left:{at(price as number)}%"></span></div><div class="rngl"><span>Low case {usd(lowU as number)}</span><span>High case {usd(highU as number)}</span></div>
+              <div class="key"><span class="d"><i></i>Fair value {usd(fair as number)}</span><span class="o"><i></i>Price {usd(price as number)}</span></div>
+              {#if gap != null}<p class="note" style="font-size:14px;color:var(--ink-2)">Fair value is {Math.abs(gap).toFixed(0)}% {gap < 0 ? 'under' : 'over'} the price.{VAL.confidence ? ` Mandate's confidence in it is ${VAL.confidence}.` : ''}</p>{/if}
+            </div>
+          </div></div>
+          {#if VAL.method.length || VAL.compared_with.length || VAL.line}
+            <details class="more"><summary>Read the detail: how it was valued</summary><div class="in">
+              {#if VAL.line}<p>{noStance(VAL.line)}</p>{/if}
+              {#each readerLines(VAL.method) as m, i (i)}<p>{noStance(m)}</p>{/each}
+              {#if VAL.compared_with.length}<h4>Compared with</h4><table class="tb"><tbody>{#each VAL.compared_with as c, i (i)}<tr><td>{c.name} <span class="faint">{c.symbol}</span></td><td>{c.figure}</td><td class="num">{c.display}</td><td><span class="src">{c.source?.name ?? ''}</span></td></tr>{/each}</tbody></table>{/if}
+            </div></details>
+          {/if}
+        </section>
+      {/if}
+
+      {#if has.holders}
+        <section class="blk" id="holders" aria-labelledby="h-holders">
+          {@render head('holders', 'Holders and safety', read.sections.onchain?.at ? `Read ${ddt(read.sections.onchain.at)}` : '')}
+          {#if storyHolders}<p class="story wide">{storyHolders}</p>{/if}
+          {#if chk.length}<div class="grade" role="list" aria-label="Mandate's checks">{#each chk as c (c.key)}<div class={LV[c.level]?.[1] ?? ''} role="listitem"><p class="l">{c.label}</p><p class="v">{minus(c.value)}</p><p class="g"><Icon name={LV[c.level]?.[2] ?? 'dash'} />{LV[c.level]?.[0] ?? 'Not known'}</p></div>{/each}</div>{/if}
+          <div class="grid2">
+            {#if tower}
+              <div class="panel"><h3>Who holds it</h3><div style="display:grid;place-items:center;margin-top:8px">{@html ART.tower(tower, sym)}</div>
+                {#if c10}{@const g = dailyGauge(c10)}<p class="note" style="margin-bottom:14px">A daily condition watches the 10 largest{c10.gap_display ? `: ${c10.gap_display}` : ''}.</p>{#if g}{@render gauge(g)}{/if}{/if}
+              </div>
+            {/if}
+            {#if HT.length}
+              <div class="panel"><h3>The {HT.length} largest wallets</h3>
+                <div class="hbars">{#each HT as w (w.rank)}<div class:big={w.share > 10}><span>{w.rank}</span><a class="mono" href="https://solscan.io/account/{encodeURIComponent(w.address)}" target="_blank" rel="noopener noreferrer" title={w.label || 'Not named'}>{shortAddr(w.address)}</a><span class="trk"><i style="width:{((w.share / (HT[0].share || 1)) * 100).toFixed(1)}%"></i></span><b>{w.share.toFixed(1)}%</b></div>{/each}</div>
+                {#if htr.length > 2}<h3 style="margin-top:22px">Wallets that hold it, over time</h3><div style="margin-top:8px">{@html spark(htr.map((t) => t.value), 400, 46)}</div><div class="rngl"><span>{dd(htr[0].at)}: {htr[0].value.toLocaleString('en-US')}</span><span>{dd(htr[htr.length - 1].at)}: {htr[htr.length - 1].value.toLocaleString('en-US')}</span></div>{/if}
+              </div>
+            {/if}
+          </div>
+          <div class="grid2">
+            <div class="panel"><h3>Safety</h3>
+              <div class="safe" style="grid-template-columns:1fr">{#each [OC.contract.mint_authority, OC.contract.freeze_authority] as a, i (i)}{#if a.line}<div>{@html ART.shield(a.open === false)}<span><b>{a.line}</b><small>{i ? 'Whether holdings can be frozen' : `Whether new ${sym} can still be made`}</small></span></div>{/if}{/each}</div>
+              {#if OC.origin.line}<p class="note">{OC.origin.launchpad ? `Launched on ${OC.origin.launchpad}. ` : ''}{OC.origin.line}</p>{/if}<p class="note">From Solana.</p>
+            </div>
+            {#if OC.pools.length}
+              <div class="panel"><h3>Where it trades</h3>{#if pm}<p style="margin-top:6px"><b style="font:600 22px var(--sans)">{pm.display}</b> <span class="muted">{pm.sub}</span></p>{/if}
+                <div class="hbars" style="margin-top:10px">{#each OC.pools.slice(0, 5) as pl, i (pl.address)}<div style="grid-template-columns:18px 118px minmax(0,1fr) 50px"><span>{i + 1}</span><span>{pl.pair} <span class="faint">{pl.dex}</span></span><span class="trk"><i style="width:{Math.min(100, pl.share ?? 0)}%"></i></span><b>{pl.share != null ? pl.share.toFixed(1) + '%' : ''}</b></div>{/each}</div>
+                {#if OC.pools_line}<p class="note">{OC.pools_line}</p>{/if}
+              </div>
+            {/if}
+          </div>
+          {#if OC.figures.some((f) => creditOf(f.source) === 'onchain')}<Credit kind="onchain" />{/if}
+          <details class="more"><summary>Read the detail: each check with its limits, and what Mandate could not check</summary><div class="in">
+            <table class="tb"><thead><tr><th>Check</th><th>Value</th><th>Limits</th></tr></thead><tbody>{#each OC.checks as c (c.key)}<tr><td>{c.label}<br /><span class="faint">{c.line}</span></td><td class="num">{minus(c.value)}</td><td><span class="src" style="white-space:normal">{c.limit}</span></td></tr>{/each}</tbody></table>
+            {#if OC.pools.length > 5}<h4>Every pool</h4><table class="tb"><thead><tr><th>Pool</th><th>Money in it</th><th>Share</th></tr></thead><tbody>{#each OC.pools as pl (pl.address)}<tr><td>{#if safeUrl(pl.url)}<a href={safeUrl(pl.url)} target="_blank" rel="noopener noreferrer">{pl.pair}</a>{:else}{pl.pair}{/if} <span class="faint">{pl.dex}</span></td><td class="num">{pl.money_usd != null ? money(pl.money_usd) : ''}</td><td class="num">{pl.share != null ? pl.share.toFixed(1) + '%' : ''}</td></tr>{/each}</tbody></table>{/if}
+            {#if d.missing.length || read.record.gaps.length}<h4>What Mandate could not check</h4><ul class="plain">{#each d.missing as m (m.label)}<li><Icon name="dash" /><span>{m.label}. <span class="faint">{m.reason}</span></span></li>{/each}{#each read.record.gaps as g, i (i)}<li><Icon name="dash" /><span>{g.line}</span></li>{/each}</ul>{/if}
+          </div></details>
+        </section>
+      {/if}
+
+      {#if has.community}
+        <section class="blk" id="community" aria-labelledby="h-community">
+          {@render head('community', 'Community and news', social[0]?.at ? `Read ${ddt(social[0].at)}` : '')}
+          <div class="hero2"><div>{#if storyCrowd}<p class="story">{storyCrowd}</p>{/if}{#if d.checks.social?.reason}<p class="say">{d.checks.social.reason}</p>{/if}</div>{#if per}<div class="art">{@html ART.crowd(per)}</div>{/if}</div>
+          {#if social.length}<div class="figs4" style="grid-template-columns:repeat({Math.min(4, social.length)},1fr)">{#each social.slice(0, 4) as f (f.key)}<div class="fig"><p class="l">{f.label}</p><p class="v">{f.display}</p><p class="s">{f.sub ? f.sub + ' · ' : ''}From {f.source}</p></div>{/each}</div>{/if}
+          {#if d.checks.news?.reason}<div class="panel"><h3>News</h3><p style="margin-top:6px;max-width:64ch">{d.checks.news.reason} {#if read.record.news_read_at}<span class="muted">Read {ddt(read.record.news_read_at)}.</span>{/if}</p></div>{/if}
+        </section>
+      {/if}
+
+      {#if has.timeline}
+        <section class="blk" id="timeline" aria-labelledby="h-timeline">
+          {@render head('timeline', 'Timeline', 'Newest first')}
+          {#if storyTime}<p class="story wide">{storyTime}</p>{/if}
+          <ol class="tl">
+            {#if coming.length}<span class="gap">Coming next</span>{#each coming as [t, a, b] (t + a)}<li class="next"><span class="d"></span><span class="when">{ddt(t)}</span><span class="what"><b>{a}</b>{#if b}<small>{b}</small>{/if}</span></li>{/each}{/if}
+            {#if past.length}<span class="gap" style="margin-top:8px">So far</span>{#each past as e, i (i)}<li><span class="d"></span><span class="when">{ddt(e.at)}</span><span class="what"><b>{e.text}</b></span></li>{/each}{/if}
+          </ol>
+          {#if read.record.past_calls?.length}<h3 class="sub3" style="margin-top:24px">Past calls</h3><ul class="plain">{#each read.record.past_calls as c, i (i)}<li><Icon name={c.outcome === 'right' ? 'check' : c.outcome === 'wrong' ? 'cross' : 'clock'} /><span>{c.line} <span class="faint">{dd(c.written_at)}{c.result_line ? ` · ${c.result_line}` : ''}</span></span></li>{/each}</ul>{/if}
+        </section>
+      {/if}
+
+      {#if has.sources}
+        <section class="blk" id="sources" aria-labelledby="h-sources">
+          {@render head('sources', 'Sources and links', '')}
+          <p class="story wide">Where every number and claim on this page came from.</p>
+          <div class="grid2">
+            {#if srcs.length}
+              <div class="panel"><h3>Every source, and how much of it Mandate opened</h3>
+                <div class="srcbar">{#each srcs as x (x.name + x.kind)}<div><span>{x.name}</span><span class="trk" role="img" aria-label="{x.opened} of {x.count} opened">{#each Array.from({ length: Math.min(24, x.count) }, (_, i) => i) as i (i)}<i class:no={i >= x.opened}></i>{/each}</span><span>{x.opened} of {x.count} opened</span></div>{/each}</div>
+                <p class="note">A square is one page or figure. A dashed square was reported by someone else and not opened, so nothing rests on it.</p>
+              </div>
+            {/if}
+            <div class="panel"><h3>Find {sym}</h3>
+              <div class="srcs">{#each read.record.find_it.filter((l) => safeUrl(l.url)) as l (l.url)}<a class="chip" href={l.url} target="_blank" rel="noopener noreferrer">{l.label}<Icon name="out" /></a>{/each}</div>
+              {#if read.record.project.some((l) => safeUrl(l.url))}<h3 style="margin-top:20px">The project's own links</h3><div class="srcs">{#each read.record.project.filter((l) => safeUrl(l.url)) as l (l.url)}<a class="chip" href={l.url} target="_blank" rel="noopener noreferrer" title="From {l.from}">{l.label}<Icon name="out" /></a>{/each}</div>{/if}
+              <h3 style="margin-top:20px">Coin's address</h3><p class="mono" style="margin-top:8px;word-break:break-all">{read.coin.mint || d.mint}</p>
+            </div>
+          </div>
+        </section>
+      {/if}
+
+      <p class="split">End of the shared research</p>
+      {@render yours?.()}
+    </div>
+  </div>
+</div>

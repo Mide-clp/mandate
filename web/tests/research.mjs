@@ -56,7 +56,7 @@ const BAN = /\b(data by coingecko|partner|in collaboration with|recommended by|s
 const PAGES = [
   ['research', '/research', ['Mandate is researching 1 of', 'Undervalued against Bitcoin', '71 of 100', 'Deep dives']],
   ['dive', `/research/deep-dive/${BID}`, ['Four researchers found 6 claims', '5 of them held up', 'The claim was taken out', 'What would settle it', 'defillama.com', 'Taken out']],
-  ['coin', `/coin/${MINT}`, ['Bull, base and bear', 'Against Bitcoin over 60 days', 'The research behind it', 'Below fair value: about 18% below', 'Who holds JUP', 'For the longer view', 'Yours', 'On-chain data provided by GeckoTerminal']]
+  ['coin', `/coin/${MINT}`, ['What would prove it wrong', 'On this page', 'The longer view', 'Each square is one claim', 'Where the price sits', 'Holders and safety', 'Who holds it', 'End of the shared research', 'Yours', 'Price data by CoinGecko', 'On-chain data provided by GeckoTerminal']]
 ];
 // what one signed-in wallet has of its own on the coin, made up the same way
 const mine = { mint: MINT, held: { value_usd: 1240.5, share: 0.18, read_at: end }, on_list: true, last_visit_at: null, changed: [],
@@ -77,7 +77,7 @@ let bad = 0;
   await p.waitForSelector('#yours', { timeout: 20000 }).catch(() => {});
   await p.waitForTimeout(700);
   const text = await p.evaluate(() => document.querySelector('#yours')?.innerText ?? '');
-  const must = ['Only you see this part', '$1,241 of JUP', '18.0% of your wallet', 'On your list', 'A fall in fees below $9.0M.', 'Mandate is working on your answer', 'defillama.com', "In your team's treasury", '$31,000 of JUP in Orchard', '31.0% of its treasury', "Open Orchard's treasury"];
+  const must = ['Only you see this part', '$1,241 of JUP', '18.0% of your wallet', 'On your list', 'A fall in fees below $9.0M.', 'Mandate is working on your answer', 'defillama.com', "In your team's treasury", '$31,000 of JUP in Orchard', '31.0% of its treasury', "Open Orchard's treasury research"];
   const problems = [...must.filter((m) => !text.toLowerCase().includes(m.toLowerCase())).map((m) => `missing "${m}"`), ...(BAN.test(text) ? [`shows "${text.match(BAN)[0]}"`] : [])];
   if (shots) await p.screenshot({ path: path.join(shots, 't-yours-390-day.png'), fullPage: true });
   console.log(problems.length ? 'BAD ' : 'ok  ', 'yours signed in 390 day', problems.join('; '));
