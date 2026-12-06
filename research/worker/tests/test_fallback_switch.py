@@ -17,7 +17,7 @@ def test_switch_off_leaves_only_the_operators_rows():
     policy = {"meme_supervisor": [Choice("deepseek", "deepseek-flash", "cheap")],
               "classify": [Choice("deepseek", "deepseek-flash", "cheap")]}
     assert fallback.chain("meme_supervisor", policy)[1:], "the automatic layer adds rows by default"
-    assert not fallback.NO_AUTO_FALLBACK, "the research app turns no class off"
+    assert not fallback.NO_AUTO_FALLBACK, "this app turns no class off"
     fallback.set_auto_fallback("meme_supervisor", False)
     try:
         assert fallback.chain("meme_supervisor", policy) == policy["meme_supervisor"]

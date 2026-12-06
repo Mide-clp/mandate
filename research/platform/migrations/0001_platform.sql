@@ -39,7 +39,7 @@ create table if not exists platform.settings (
   updated_at timestamptz not null default now(),
   updated_by text,
   unique (app, key),
-  -- the research app's settings stay in public.settings
+  -- this app's settings stay in public.settings
   constraint settings_not_research check (app <> 'research'),
   constraint settings_key_in_segment check (key like app || '.%')
 );
@@ -117,7 +117,7 @@ do $$ begin if exists (select 1 from pg_roles where rolname = 'platform_owner') 
 do $$ begin if exists (select 1 from pg_roles where rolname = 'platform_owner') and pg_has_role('platform_owner', 'MEMBER') then execute $s$alter sequence platform.settings_audit_id_seq owner to platform_owner$s$; end if; end $$;
 do $$ begin if exists (select 1 from pg_roles where rolname = 'platform_owner') and pg_has_role('platform_owner', 'MEMBER') then execute $s$alter sequence platform.vendor_usage_id_seq owner to platform_owner$s$; end if; end $$;
 
--- The kill switch is the research app's settings row kill_switch (the one
+-- The kill switch is this app's settings row kill_switch (the one
 -- switch); the platform reads it for every app.
 do $$ begin if exists (select 1 from pg_roles where rolname = 'platform_owner') then execute $s$grant usage on schema public to platform_owner$s$; end if; end $$;
 do $$ begin if exists (select 1 from pg_roles where rolname = 'platform_owner') then execute $s$grant select on public.settings to platform_owner$s$; end if; end $$;
@@ -159,7 +159,7 @@ as $$ select coalesce((select s.value = 'true'::jsonb from public.settings s whe
 -- Write a setting. An app may write only <app>.halt and
 -- <app>.sources.<id>.enabled (the desk's halt and the retro's source
 -- switch-off); the platform API (the research core)
--- writes any key of another app's segment. The research app's own keys are
+-- writes any key of another app's segment. This app's own keys are
 -- never written here. Every write is audited with its actor.
 create or replace function platform.set_setting(p_key text, p_value jsonb, p_actor text, p_note text default null)
   returns jsonb

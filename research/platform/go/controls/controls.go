@@ -1,6 +1,6 @@
 // Package controls is the platform's kill switch: one switch,
 // the settings row kill_switch, that stops every app's trading and model
-// calls. The research app's own pause switches and stage budgets live in the
+// calls. This app's own pause switches and stage budgets live in the
 // research core and read the switch through this package.
 package controls
 

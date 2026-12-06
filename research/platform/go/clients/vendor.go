@@ -2,7 +2,7 @@ package clients
 
 // Vendor gating for the apps that share the platform's vendor plans.
 //
-// The research app and Meme Desk use the same keys and the same IP, so each
+// This app and Memecoin app use the same keys and the same IP, so each
 // vendor plan's limit is split between them. platform.vendor_shares holds the
 // split as weights per (vendor, app); an app's rate is the plan's rate times
 // its weight over the sum of the weights. Each app enforces its own part in
@@ -10,7 +10,7 @@ package clients
 //
 // Every call made through a Gate is metered (one Usage per attempt that
 // reached the vendor) and counted against the app's daily and monthly credit
-// totals, which may carry a cap. The research app's long standing clients
+// totals, which may carry a cap. This app's long standing clients
 // (Client.Do and its per host limiters) are unchanged; the gated transport
 // here serves the desk and any caller built with NewVendors.
 
@@ -758,7 +758,7 @@ func sha256Hex(b []byte) string {
 }
 
 // getJSONVia reads u through the gated caller when vx is set (a client from
-// NewVendors), else through the research app's Client, as before.
+// NewVendors), else through this app's Client, as before.
 func getJSONVia(ctx context.Context, c *Client, vx *vendorCaller, endpoint string, credits float64, u string, headers map[string]string, out any) (*Resp, error) {
 	if vx == nil {
 		if c == nil {

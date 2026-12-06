@@ -2,7 +2,7 @@
 -- chat settings.
 --
 -- What an app's role may write is unchanged (its halt and its source
--- switches), plus, for Meme Desk only:
+-- switches), plus, for Memecoin app only:
 --
 --   * meme.tg.available: the sidecar's list of chats the operator may
 --     approve, stored by meme-core. 0001 refused it.

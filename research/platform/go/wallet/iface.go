@@ -4,7 +4,7 @@
 // wallet readers. It shares no code with the research trader's solana
 // package.
 //
-// Only an executor binary links the signer (meme-executor for Meme Desk);
+// Only an executor binary links the signer (meme-executor for Memecoin app);
 // meme/scripts/key-check proves every other binary's dependency list leaves
 // this package's signer out. The signer's type has no exported field and
 // prints as its address, so a log line, an error or a panic dump cannot

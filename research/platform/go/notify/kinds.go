@@ -219,7 +219,7 @@ func SeverityOfAlert(s string) Severity {
 // platform's own. A row's scope comes from its app and, for the research
 // core's rows, its kind: the kinds in the Mandate, Money and AI services
 // groups are the platform's (the kill switch, the daily cap, the AI services
-// every app shares), the rest are the research app's.
+// every app shares), the rest are this app's.
 const (
 	ScopeResearch = "research"
 	ScopeMeme     = "meme"
@@ -243,7 +243,7 @@ func PlatformKinds() []string {
 // ValidScope reports whether s names a group.
 func ValidScope(s string) bool { return s == ScopeResearch || s == ScopeMeme || s == ScopePlatform }
 
-// ScopeOf files one row: meme for Meme Desk's rows, platform for a research
+// ScopeOf files one row: meme for Memecoin app's rows, platform for a research
 // row of a platform kind, research otherwise.
 func ScopeOf(app string, k Kind) string {
 	if app == ScopeMeme {

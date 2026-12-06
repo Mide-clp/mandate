@@ -1,4 +1,4 @@
--- Kinds of other apps' rows (Meme Desk). Platform 0002 gave
+-- Kinds of other apps' rows (Memecoin app). Platform 0002 gave
 -- cost_ledger and notifications an app column (platform/migrations
 -- 0002_app_column.sql) and widened events_verb_check for rows whose app is
 -- not research. The two kind checks were left as they were, so a desk row

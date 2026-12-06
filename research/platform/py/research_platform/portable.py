@@ -22,7 +22,7 @@ checks the full rules locally:
   the full schema and the caller's cross field rules, with one corrective
   retry that quotes what was wrong.
 
-Nothing here changes a call that does not use it: the research app's calls
+Nothing here changes a call that does not use it: this app's calls
 are as they were.
 """
 from __future__ import annotations

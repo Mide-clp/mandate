@@ -100,7 +100,7 @@ type Options struct {
 type Folder struct {
 	// Name labels the folder's files in the returned list and the logs
 	// ("platform/0001_platform.sql"); empty leaves the file names bare, as
-	// the research app's folder has always been reported.
+	// this app's folder has always been reported.
 	Name string
 	FS   fs.FS
 	Dir  string

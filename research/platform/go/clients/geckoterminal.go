@@ -276,7 +276,7 @@ func (g *GeckoTerminal) NewPools(ctx context.Context, network string, page int) 
 }
 
 // TrendingPoolsPage reads one page (from 1) of a network's trending pools
-// with every field; TrendingPools keeps the research app's shape.
+// with every field; TrendingPools keeps this app's shape.
 func (g *GeckoTerminal) TrendingPoolsPage(ctx context.Context, network string, page int) ([]GTPoolDetail, *Resp, error) {
 	if page < 1 {
 		page = 1

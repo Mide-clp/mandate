@@ -107,7 +107,7 @@ CAP_STOP = "service over its own cap"
 # Task classes whose automatic fallback is off whatever the ai_fallback
 # setting says (the desk's task classes never move to another
 # service on their own). The operator's own list still applies to them. An
-# app names its own classes with set_auto_fallback; the research app names
+# app names its own classes with set_auto_fallback; this app names
 # none, so its chains are as before.
 NO_AUTO_FALLBACK: set[str] = set()
 
@@ -123,7 +123,7 @@ def set_auto_fallback(task: str, on: bool) -> None:
 def turn_off_auto_fallback(tasks: Iterable[str] | None = None) -> None:
     """Turn the automatic fallback off for an app's task classes, the
     desk's (models.DESK_TASKS) when none are named. The desk's worker calls
-    this at start; the research app never does, so its chains are as
+    this at start; this app never does, so its chains are as
     before."""
     from .models import DESK_TASKS
     for t in (DESK_TASKS if tasks is None else tasks):

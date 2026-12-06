@@ -22,7 +22,7 @@ import (
 
 // A small schema in the shape of an app's settings.schema.json: two plain
 // keys (one needing the meme.budget confirm on a raise) and a versioned key.
-const testSchema = `{"app": "meme", "title": "Meme Desk",
+const testSchema = `{"app": "meme", "title": "Memecoin app",
  "groups": [{"id": "ai", "title": "AI budget", "fields": [
    {"key": "meme.ai_line_usd", "label": "Daily AI budget", "type": "number", "unit": "USD", "min": 0, "max": 50, "confirm": "meme.budget"},
    {"key": "meme.watch_rows", "label": "Watchlist rows", "type": "integer", "min": 5, "max": 50},
@@ -106,7 +106,7 @@ func (g *platformRig) budgetToken(key, value string) string {
 func TestPlatformSettingsRoutes(t *testing.T) {
 	g := newPlatformRig(t)
 
-	if code, out := g.do(http.MethodGet, "/api/platform/settings/schema?app=meme", "", nil); code != http.StatusOK || out["title"] != "Meme Desk" {
+	if code, out := g.do(http.MethodGet, "/api/platform/settings/schema?app=meme", "", nil); code != http.StatusOK || out["title"] != "Memecoin app" {
 		t.Fatalf("schema: %d %v", code, out)
 	}
 	if code, _ := g.do(http.MethodGet, "/api/platform/settings/schema?app=research", "", nil); code != http.StatusNotFound {

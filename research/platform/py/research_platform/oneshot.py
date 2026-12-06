@@ -71,7 +71,7 @@ def complete(choice: Choice, system: str, user: str, *, max_tokens: int = 1200, 
     installed one when None.
 
     Opt in per caller (off, the request is byte for
-    byte what it was, so the research app's calls do not change):
+    byte what it was, so this app's calls do not change):
     `provider_schema` sends `schema` (in the portable form, portable.py) in
     each provider's own way: Anthropic's structured output gets the copy
     with the bounds it refuses moved into descriptions, Gemini gets it as

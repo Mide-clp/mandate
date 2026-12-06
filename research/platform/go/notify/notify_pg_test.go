@@ -614,7 +614,7 @@ func TestScopesAndCountByApp(t *testing.T) {
 	exec(t, pool, `update notifications set read_at = now() where read_at is null`) // a shared test database
 	_, _ = Notify(ctx, pool, N{Kind: KillSwitch, Title: "Everything is stopped", DedupeKey: "t:scope:kill"})
 	_, _ = Notify(ctx, pool, N{Kind: ThemeNew, Title: "A theme was proposed", DedupeKey: "t:scope:theme"})
-	exec(t, pool, `insert into notifications (app, kind, severity, title, body, dedupe_key) values ('meme', 'ledger_drift', 'worth_knowing', 'Meme Desk spend drifted', '', 't:scope:meme')`)
+	exec(t, pool, `insert into notifications (app, kind, severity, title, body, dedupe_key) values ('meme', 'ledger_drift', 'worth_knowing', 'Memecoin app spend drifted', '', 't:scope:meme')`)
 
 	all, err := List(ctx, pool, Filter{App: "all", Limit: 50, State: "unread"})
 	if err != nil {

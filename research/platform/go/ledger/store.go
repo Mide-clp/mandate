@@ -257,7 +257,7 @@ func preferredReports(ctx context.Context, pool *pgxpool.Pool, from, to string) 
 }
 
 // HomeNumbers computes the two Home lines from the ledger and the reports,
-// for the research app's spend.
+// for this app's spend.
 func HomeNumbers(ctx context.Context, pool *pgxpool.Pool, now time.Time) (Home, error) {
 	return HomeNumbersApp(ctx, pool, now, AppResearch)
 }
@@ -359,7 +359,7 @@ func sortStrings(s []string) {
 	}
 }
 
-// Summary is the body of GET /api/money/summary, for the research app.
+// Summary is the body of GET /api/money/summary, for this app.
 func Summary(ctx context.Context, pool *pgxpool.Pool, from, to string) (map[string]any, error) {
 	return SummaryApp(ctx, pool, from, to, AppResearch)
 }
@@ -867,7 +867,7 @@ func nilIfEmpty(s string) *string {
 	return &s
 }
 
-// RoleKind maps a run's role to its ledger kind. The research app registers
+// RoleKind maps a run's role to its ledger kind. This app registers
 // its roles registry here at start (core/internal/roles); an unregistered
 // role, or no registry, falls through to the prompt version rule.
 var RoleKind = func(role string) string { return "" }

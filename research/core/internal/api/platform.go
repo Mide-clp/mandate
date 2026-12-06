@@ -8,7 +8,7 @@ package api
 //	GET  /api/platform/settings?app=            an app's segment: plain keys and its versioned key
 //	PUT  /api/platform/settings/{key}           one plain key {value, note?}
 //	POST /api/platform/settings/{key}           the next version of a versioned key (meme.rails) {value, note}
-//	/meme, /meme/*                              Meme Desk and its API, proxied to meme-core
+//	/meme, /meme/*                              Memecoin app and its API, proxied to meme-core
 //
 // GET /api/confirm/meme.budget is the platform's confirm for a raise saved
 // here; every other /api/confirm/meme.* is meme-core's (its tokens live in
@@ -40,7 +40,7 @@ import (
 	"github.com/mide-clp/mandate/research/platform/go/notify"
 )
 
-// ConfirmMemeBudget is the confirm action a raise of a Meme Desk setting
+// ConfirmMemeBudget is the confirm action a raise of a Memecoin app setting
 // needs; ConfirmResume is the platform's resume.
 const (
 	ConfirmMemeBudget = "meme.budget"
@@ -72,7 +72,7 @@ func schemaDir() string {
 
 // segmentApps are the apps whose settings live in schema platform (the
 // research app's stay in public.settings).
-var segmentApps = map[string]string{"meme": "Meme Desk"}
+var segmentApps = map[string]string{"meme": "Memecoin app"}
 
 func (s *Server) platformRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/platform/apps", s.platformApps)
@@ -163,7 +163,7 @@ func (s *Server) platformApps(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"apps": []platformApp{
 			{ID: "research", Name: "Research", Line: "equities and crypto research", Href: "/", State: research, Reachable: true},
-			{ID: "meme", Name: "Meme Desk", Line: "memecoins, paper trading", Href: "/meme/", State: meme, Reachable: ok},
+			{ID: "meme", Name: "Memecoin app", Line: "memecoins, paper trading", Href: "/meme/", State: meme, Reachable: ok},
 		},
 		"services": platformServiceLinks,
 		"platform": platformHome,
@@ -175,7 +175,7 @@ func (s *Server) platformApps(w http.ResponseWriter, r *http.Request) {
 
 // ---- the proxy to meme-core ---------------------------------------------------
 
-// memeProxy forwards /meme/* (Meme Desk, its API, its stream) to meme-core,
+// memeProxy forwards /meme/* (Memecoin app, its API, its stream) to meme-core,
 // path unchanged (meme-core serves /meme/... as /...). Writes have passed the
 // platform guard already; a write signed in by the console's session (no
 // bearer) is sent on with the operator's bearer, so one sign-in covers both
@@ -225,7 +225,7 @@ func (s *Server) proxyTo(rewrite func(*http.Request)) http.Handler {
 		},
 		FlushInterval: -1, // the desk's event stream
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
-			writeErr(w, http.StatusBadGateway, "Meme Desk (meme-core) did not answer; start it with the meme profile")
+			writeErr(w, http.StatusBadGateway, "Memecoin app (meme-core) did not answer; start it with the meme profile")
 		},
 	}
 	return rp
@@ -407,7 +407,7 @@ func canonical(raw json.RawMessage) (string, any, error) {
 	return string(b), v, nil
 }
 
-// chatRefreshKey is the one internal Meme Desk key the operator writes:
+// chatRefreshKey is the one internal Memecoin app key the operator writes:
 // the Chats group's "refresh available chats" request.
 const chatRefreshKey = "meme.tg.refresh_requested_at"
 

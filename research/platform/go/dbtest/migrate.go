@@ -14,9 +14,9 @@ import (
 
 // Migrate applies the repository's migration folders to a test database, the
 // same folders in the same order as the research core (core/internal/db.Folders):
-// the research app's folder, read from disk, where the shared tables live
+// this app's folder, read from disk, where the shared tables live
 // then the platform's. Platform tests use it so
-// the platform module never imports the research app.
+// the platform module never imports this app.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
 	root, err := RepoRoot()
 	if err != nil {

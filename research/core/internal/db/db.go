@@ -1,7 +1,7 @@
-// Package db is the research app's migrations folder and its door to the
+// Package db is this app's migrations folder and its door to the
 // platform's database package (platform/go/db): the
 // connection helpers and the runner are the platform's, the .sql files under
-// migrations/ are the research app's.
+// migrations/ are this app's.
 package db
 
 import (
@@ -18,11 +18,11 @@ import (
 //go:embed migrations/*.sql
 var migrations embed.FS
 
-// Research is the research app's migrations folder, recorded in
+// Research is this app's migrations folder, recorded in
 // public.schema_migrations as it always was.
 var Research = pdb.Folder{FS: migrations, Dir: "migrations"}
 
-// Folders are the folders the core applies, in order: the research app's,
+// Folders are the folders the core applies, in order: this app's,
 // then the platform's (platform/migrations), whose files change the shared
 // tables the research folder creates.
 func Folders() []pdb.Folder {
@@ -61,7 +61,7 @@ func MigrateWith(ctx context.Context, pool *pgxpool.Pool, opt Options) ([]string
 	return pdb.MigrateWith(ctx, pool, opt, Folders()...)
 }
 
-// Names lists the research app's migrations in the order they apply.
+// Names lists this app's migrations in the order they apply.
 func Names() ([]string, error) { return pdb.Names(Research) }
 
 // AllNames lists every folder's migrations in the order they apply, labelled

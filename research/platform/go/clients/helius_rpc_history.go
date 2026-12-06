@@ -8,7 +8,7 @@ import (
 )
 
 // The trade poller's reads: while the Helius key is on the
-// Free plan, which refuses transactionSubscribe, Meme Desk follows each
+// Free plan, which refuses transactionSubscribe, Memecoin app follows each
 // watched curve or pool by polling getSignaturesForAddress since its cursor
 // and fetching the new successful transactions. Credits
 // (helius.dev/docs/billing/credits, 8 Nov 2026): getSignaturesForAddress 1,

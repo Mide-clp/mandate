@@ -125,7 +125,7 @@ func TestAppColumns(t *testing.T) {
 		t.Fatalf("research event app %q %v", app, err)
 	}
 	if err := exec(`select platform.emit('started', 'appcol', 'appcol_test', 'r3')`); err == nil {
-		t.Fatal("the research app wrote through platform.emit")
+		t.Fatal("this app wrote through platform.emit")
 	}
 
 	must(`grant usage on schema platform to ` + role)

@@ -145,7 +145,7 @@ class DatabaseTests(unittest.TestCase):
         self.assertEqual(research[0]["subject"]["research_questions"][0], "Who are the developers?")
         run = self.conn.execute("select prompt_version, status, cost_usd from runs where job_id = %s", (job_id,)).fetchone()
         self.assertEqual(run["prompt_version"], load_registry(overrides=False)["scout"].agent_version)
-        self.assertTrue(run["prompt_version"].startswith("scout-v4+"))
+        self.assertTrue(run["prompt_version"].startswith("scout-v5+"))
         ledger = self.conn.execute("select kind, cost_usd from cost_ledger where job_id = %s", (job_id,)).fetchall()
         self.assertEqual([r["kind"] for r in ledger], ["scout"])
         self.assertEqual(run["cost_usd"], ledger[0]["cost_usd"])

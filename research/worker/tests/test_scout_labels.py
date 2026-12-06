@@ -84,7 +84,7 @@ class SchemaTests(unittest.TestCase):
         spec = load_registry(overrides=False)["scout"]
         self.assertIn('"labels"', spec.system_prompt)
         self.assertIn('"thesis"', spec.system_prompt)
-        self.assertTrue(spec.agent_version.startswith("scout-v4+"))
+        self.assertTrue(spec.agent_version.startswith("scout-v5+"))
 
 
 @unittest.skipUnless(DSN, "MANDATE_RESEARCH_TEST_DSN not set")

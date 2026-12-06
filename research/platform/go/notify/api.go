@@ -341,7 +341,7 @@ type Counts struct {
 	ByApp map[string]int `json:"by_app,omitempty"`
 }
 
-// Count reads the bell's numbers for the research app's rows.
+// Count reads the bell's numbers for this app's rows.
 func Count(ctx context.Context, pool *pgxpool.Pool) (Counts, error) {
 	return CountApp(ctx, pool, events.AppResearch)
 }

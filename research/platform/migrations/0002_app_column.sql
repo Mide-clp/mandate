@@ -73,7 +73,7 @@ declare
   new_id bigint;
 begin
   if caller = 'research' then
-    raise exception 'platform.record_cost is for the other apps; the research app writes its ledger directly';
+    raise exception 'platform.record_cost is for the other apps; this app writes its ledger directly';
   end if;
   insert into public.cost_ledger (app, job_id, kind, provider, model, called_at, turn, request_id, usage_raw,
       uncached_input, cache_write_5m, cache_write_1h, cache_read, output, thoughts, web_searches, rate_tier,
@@ -103,7 +103,7 @@ declare
   new_seq bigint;
 begin
   if caller = 'research' then
-    raise exception 'platform.emit is for the other apps; the research app writes its events directly';
+    raise exception 'platform.emit is for the other apps; this app writes its events directly';
   end if;
   insert into public.events (app, topic, entity, entity_id, payload, actor, verb)
     values (caller, p_topic, p_entity, p_entity_id, coalesce(p_payload, '{}'::jsonb), coalesce(p_actor, 'mandate'), p_verb)
@@ -125,7 +125,7 @@ declare
   new_id uuid;
 begin
   if caller = 'research' then
-    raise exception 'platform.notify is for the other apps; the research app writes its notifications directly';
+    raise exception 'platform.notify is for the other apps; this app writes its notifications directly';
   end if;
   insert into public.notifications (app, kind, severity, title, body, href, entity, entity_id, dedupe_key, payload)
     values (caller, p_kind, p_severity, p_title, coalesce(p_body, ''), p_href, p_entity, p_entity_id,

@@ -9,13 +9,13 @@ import (
 )
 
 // RugCheck reads api.rugcheck.xyz keyless (vendor terms R2: 429 honoured).
-// The research gate reads the full report; Meme Desk's rug screen reads the
+// The research gate reads the full report; Memecoin app's rug screen reads the
 // summary (the documented free route) and the full report
 // only at the 24 hour grade, as a cross check.
 type RugCheck struct {
 	c     *Client
 	base  string
-	fresh bool // never read or fill the client's per run memo (Meme Desk)
+	fresh bool // never read or fill the client's per run memo (Memecoin app)
 }
 
 func (r *RugCheck) root() string {
@@ -25,7 +25,7 @@ func (r *RugCheck) root() string {
 	return "https://api.rugcheck.xyz"
 }
 
-// NewDeskRugCheck is RugCheck for Meme Desk: calls go through httpc (the
+// NewDeskRugCheck is RugCheck for Memecoin app: calls go through httpc (the
 // vendor queue's transport), with no per host wait, no snapshot files and
 // no per run memo. base "" is the public API.
 func NewDeskRugCheck(httpc *http.Client, base string) *RugCheck {

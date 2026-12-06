@@ -107,7 +107,7 @@ func fetchApp(ctx context.Context, pool *pgxpool.Pool, app string, since int64, 
 	return scanEvents(rows)
 }
 
-// Since returns the research app's verbed events after a time, oldest first.
+// Since returns this app's verbed events after a time, oldest first.
 func Since(ctx context.Context, pool *pgxpool.Pool, since time.Time, limit int) ([]Event, error) {
 	rows, err := pool.Query(ctx, selectEvent+` where ts > $1 and verb is not null and app = 'research' order by ts, seq limit $2`, since, limit)
 	if err != nil {
@@ -116,7 +116,7 @@ func Since(ctx context.Context, pool *pgxpool.Pool, since time.Time, limit int) 
 	return scanEvents(rows)
 }
 
-// Latest returns the research app's newest verbed events, oldest first.
+// Latest returns this app's newest verbed events, oldest first.
 func Latest(ctx context.Context, pool *pgxpool.Pool, limit int) ([]Event, error) {
 	rows, err := pool.Query(ctx, `select * from (`+selectEvent+` where verb is not null and app = 'research' order by seq desc limit $1) x order by seq`, limit)
 	if err != nil {

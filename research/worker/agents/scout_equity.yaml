@@ -1,5 +1,5 @@
 name: scout_equity
-version: 2
+version: 3
 role: Scout
 market: equity
 runner: single_shot

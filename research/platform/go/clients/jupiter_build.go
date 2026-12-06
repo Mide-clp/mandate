@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// BuildRequest is a Swap v2 build for a taker (Meme Desk builds every
+// BuildRequest is a Swap v2 build for a taker (Memecoin app builds every
 // paper order the way live builds it, without signing).
 type BuildRequest struct {
 	InputMint   string

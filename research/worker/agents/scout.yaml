@@ -1,5 +1,5 @@
 name: scout
-version: 4
+version: 5
 role: Scout
 runner: single_shot
 task_class: classify

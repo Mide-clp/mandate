@@ -62,7 +62,7 @@ def is_provider_outage(text: str | None) -> bool:
     return outage_class(text) is not None
 
 
-# Meme Desk's task classes: the head trader's single shot, the
+# Memecoin app's task classes: the head trader's single shot, the
 # entry and position specialists' tool loop, and the lookup. Their automatic
 # fallback is off (fallback.turn_off_auto_fallback, at the desk worker's
 # start); the operator's own list in models.yaml orders them.

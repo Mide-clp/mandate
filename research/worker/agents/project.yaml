@@ -1,5 +1,5 @@
 name: project
-version: 6
+version: 7
 role: Project researcher
 runner: agentic            # Claude Agent SDK or the native tool loop, by policy
 task_class: agent_research

@@ -1,8 +1,8 @@
 -- Per app budget lines under the
--- platform's daily cap. The cap is the research app's budgets.daily_usd
+-- platform's daily cap. The cap is this app's budgets.daily_usd
 -- (0016), which this does not touch; a line is the most one app's model calls
 -- may spend in a UTC day, and the lines together never exceed the cap
--- (platform.set_app_budget refuses a line that would). The research app's
+-- (platform.set_app_budget refuses a line that would). This app's
 -- own per stage budgets stay in public.budgets and its stage rows; it has no
 -- line here. The desk's line (4.00 USD) is written by the desk's
 -- bootstrap, not here. The kill switch routes need no schema: POST

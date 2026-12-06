@@ -1,5 +1,5 @@
 // Package migrations holds the platform's migrations folder,
-// applied after the research app's folder and recorded in
+// applied after this app's folder and recorded in
 // platform.schema_migrations. The research folder goes first because the
 // platform's files change the shared tables, which live in public.
 package migrations

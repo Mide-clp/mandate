@@ -1,5 +1,5 @@
 name: contrarian
-version: 7
+version: 8
 role: Contrarian
 runner: agentic
 task_class: contrarian

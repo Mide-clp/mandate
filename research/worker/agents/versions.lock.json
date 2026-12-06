@@ -7,8 +7,8 @@
       "schema_hash": "72658740"
     },
     "contrarian": {
-      "version": 7,
-      "prompt_hash": "c5361fcc",
+      "version": 8,
+      "prompt_hash": "03bd1df9",
       "schema_hash": "2bdcd7c3"
     },
     "contrarian_equity": {
@@ -22,8 +22,8 @@
       "schema_hash": "72658740"
     },
     "narrative": {
-      "version": 7,
-      "prompt_hash": "f331c890",
+      "version": 8,
+      "prompt_hash": "d5471e88",
       "schema_hash": "1c99a39d"
     },
     "news": {
@@ -32,8 +32,8 @@
       "schema_hash": "72658740"
     },
     "onchain": {
-      "version": 6,
-      "prompt_hash": "605dd111",
+      "version": 7,
+      "prompt_hash": "e0bbb84e",
       "schema_hash": "1c99a39d"
     },
     "ownership": {
@@ -42,8 +42,8 @@
       "schema_hash": "72658740"
     },
     "project": {
-      "version": 6,
-      "prompt_hash": "cd0c9501",
+      "version": 7,
+      "prompt_hash": "2d1f07ab",
       "schema_hash": "1c99a39d"
     },
     "proposer": {
@@ -52,18 +52,18 @@
       "schema_hash": "b58bf6e9"
     },
     "scout": {
-      "version": 4,
-      "prompt_hash": "5247e75e",
+      "version": 5,
+      "prompt_hash": "1862ae35",
       "schema_hash": "b4ece824"
     },
     "scout_equity": {
-      "version": 2,
-      "prompt_hash": "fe8c4563",
+      "version": 3,
+      "prompt_hash": "67d17359",
       "schema_hash": "b4ece824"
     },
     "social": {
-      "version": 9,
-      "prompt_hash": "efdb0e43",
+      "version": 10,
+      "prompt_hash": "952fbe05",
       "schema_hash": "1c99a39d"
     },
     "synthesis": {
