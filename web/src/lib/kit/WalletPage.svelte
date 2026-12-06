@@ -26,6 +26,9 @@
     getHoldings(a, first ? lastVisit(a) : null).then(
       (r) => {
         if (a !== address) return;
+        // the lists can come as null; a row is keyed by its coin, so no answer can leave one off or stop the page
+        r.judged ??= [];
+        r.listed ??= [];
         d = r;
         err = '';
         if (r.state !== 'unavailable') {
@@ -78,7 +81,7 @@
   const rows = $derived.by(() => {
     if (!d) return [];
     const x = d;
-    const all = x.judged.map((r) => ({ r, s: status(r, x) }));
+    const all = (x.judged ?? []).map((r) => ({ r, s: status(r, x) }));
     const ord = (s: Status) => (s.needs ? 0 : s.look ? 1 : 2);
     return all.sort((a, b) => ord(a.s) - ord(b.s) || (b.r.value_usd ?? 0) - (a.r.value_usd ?? 0));
   });
@@ -163,11 +166,40 @@
     </section>
   {/if}
 {/snippet}
+{#snippet holdings(d: HoldingsPage)}
+  <!-- Every coin Mandate shows for this wallet: the researched in any state, then the shown and not researched.
+       Drawn whenever there is a row of either kind, so a coin the answer carries is never left off the page. -->
+  {#if rows.length || d.listed.length}
+  <section class="sec">
+    <header><h2 class="h2">Holdings</h2><span class="by">{withNote.length ? 'What needs you comes first, then the largest' : 'Largest first'}</span></header>
+    <div class="rows hold">
+      {#each rows as { r, s } (r.mint)}
+        <a href="/coin/{encodeURIComponent(r.mint)}{r.note ? '' : '?w=1'}" class:needs={s.needs}>
+          <span class="sy"><b>{name(r)}</b>{#if r.name && r.name !== name(r)}<span>{r.name}</span>{/if}</span>
+          <span class="val"><b>{r.value_usd != null ? usd(r.value_usd) : 'No price'}</b> {#if shareOf(r.value_usd) != null}<small>{pct(shareOf(r.value_usd))}</small><span class="sharebar"><i style="width:{Math.min(100, (shareOf(r.value_usd) ?? 0) * 100)}%"></i></span>{/if}</span>
+          <span>{#if s.st === 'wait'}<span class="mk unknown"><Icon name={s.icon ?? 'clock'} />{s.word}</span>{:else}<Mark st={s.st} word={s.word} />{/if}{#if r.note?.call}<small class="faint call">{r.note.call.said_words}</small>{/if}</span>
+          <span class="rv" class:plain={s.st === 'wait'}>{s.line}</span>
+          <span class="go">Open {name(r)}<Icon name="right" /></span>
+        </a>
+      {/each}
+      {#each d.listed as r (r.mint)}
+        <div>
+          <span class="sy"><b>{name(r)}</b>{#if r.name && r.name !== name(r)}<span>{r.name}</span>{/if}</span>
+          <span class="val"><b>{r.value_usd != null ? usd(r.value_usd) : 'No price'}</b> {#if shareOf(r.value_usd) != null}<small>{pct(shareOf(r.value_usd))}</small><span class="sharebar"><i style="width:{Math.min(100, (shareOf(r.value_usd) ?? 0) * 100)}%"></i></span>{/if}</span>
+          <span class="faint">Not researched</span><span class="rv">{r.why_not}</span><span></span>
+        </div>
+      {/each}
+    </div>
+    <p class="note">Mandate reads this wallet from Solana once a day. It only writes down and checks. It never trades.</p>
+  </section>
+  {/if}
+{/snippet}
 {#snippet leftout(x: HoldingsPage)}
   {#if x.left_out?.length}
     <section class="sec lo" aria-labelledby="lo-h">
       <header><h2 class="h2" id="lo-h">Left out</h2><span class="by">{loBig.length ? `Worth ${whole(minValue)} or more first` : 'Largest first'}</span></header>
-      {#if !loOpen}
+      <!-- with no coin drawn above, the left out are the wallet's coins: the list is open, so a coin is never one click away from being seen -->
+      {#if !loOpen && (rows.length || x.listed.length)}
         <p class="more1"><button class="lk green" aria-expanded="false" onclick={() => (loOpen = true)}>See the {x.left_out.length} left out, with each coin's value and reason</button></p>
       {:else}
         {#if x.rules}<p class="rules">A live market means at least {x.rules.min_trades_24h} trades in 24 hours and at least {whole(x.rules.min_pool_usd)} in its pools.</p>{/if}
@@ -195,13 +227,14 @@
   <header class="ph">{@render eyebrow()}<h1 class="h1">{spent ? 'Mandate cannot read more wallets for you today.' : 'Mandate could not read this wallet just now.'}</h1><p class="lede">{spent ? 'You can read this wallet after 00:00 UTC.' : err || 'Solana did not give its coins. Try again in a minute.'}</p>{#if !spent}{@render other()}{/if}</header><Foot />
 {:else if !d}
   <p class="wait">Reading the wallet from Solana…</p>
-{:else if d.state === 'empty'}
+{:else if d.state === 'empty' && !d.left_out?.length && !d.listed.length && !n}
   <header class="ph">{@render eyebrow()}<h1 class="h1">Mandate found no coins in this wallet.</h1><p class="lede">The address is a real wallet on Solana, and it holds no tokens right now.</p>{@render other()}</header><Foot />
 {:else if !n}
   <header class="ph">{@render eyebrow()}<h1 class="h1">Nothing in this wallet meets Mandate's rules for research.</h1><p class="lede">Mandate leaves out dead coins, dust and worthless tokens before it researches anything. You can still enter one coin by its address or name.</p>{@render other()}</header>
   {@render tabs(d)}
   {#if tab === 'list'}<YourList onchange={(k) => (listed = k)} />{:else}
   {@render skipped(d)}
+  {@render holdings(d)}
   {@render leftout(d)}
   {/if}
   <Foot />
@@ -226,28 +259,7 @@
       <p class="note">Written by AI from the notes below and how much of the wallet each coin is. It names what to look at first. It never says buy or sell.</p>
     </section>
   {/if}
-  <section class="sec">
-    <header><h2 class="h2">Holdings</h2><span class="by">{withNote.length ? 'What needs you comes first, then the largest' : 'Largest first'}</span></header>
-    <div class="rows hold">
-      {#each rows as { r, s } (r.rank)}
-        <a href="/coin/{encodeURIComponent(r.mint)}{r.note ? '' : '?w=1'}" class:needs={s.needs}>
-          <span class="sy"><b>{name(r)}</b>{#if r.name && r.name !== name(r)}<span>{r.name}</span>{/if}</span>
-          <span class="val"><b>{r.value_usd != null ? usd(r.value_usd) : 'No price'}</b> {#if shareOf(r.value_usd) != null}<small>{pct(shareOf(r.value_usd))}</small><span class="sharebar"><i style="width:{Math.min(100, (shareOf(r.value_usd) ?? 0) * 100)}%"></i></span>{/if}</span>
-          <span>{#if s.st === 'wait'}<span class="mk unknown"><Icon name={s.icon ?? 'clock'} />{s.word}</span>{:else}<Mark st={s.st} word={s.word} />{/if}{#if r.note?.call}<small class="faint call">{r.note.call.said_words}</small>{/if}</span>
-          <span class="rv" class:plain={s.st === 'wait'}>{s.line}</span>
-          <span class="go">Open {name(r)}<Icon name="right" /></span>
-        </a>
-      {/each}
-      {#each d.listed as r (r.rank)}
-        <div>
-          <span class="sy"><b>{name(r)}</b>{#if r.name && r.name !== name(r)}<span>{r.name}</span>{/if}</span>
-          <span class="val"><b>{r.value_usd != null ? usd(r.value_usd) : 'No price'}</b> {#if shareOf(r.value_usd) != null}<small>{pct(shareOf(r.value_usd))}</small><span class="sharebar"><i style="width:{Math.min(100, (shareOf(r.value_usd) ?? 0) * 100)}%"></i></span>{/if}</span>
-          <span class="faint">Not researched</span><span class="rv">{r.why_not}</span><span></span>
-        </div>
-      {/each}
-    </div>
-    <p class="note">Mandate reads this wallet from Solana once a day. It only writes down and checks. It never trades.</p>
-  </section>
+  {@render holdings(d)}
   {@render leftout(d)}
   {/if}
   {#if !mine && !app.signedIn}
