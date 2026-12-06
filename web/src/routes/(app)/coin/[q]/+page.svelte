@@ -11,6 +11,7 @@
   import { short, usd, pct } from '$lib/format';
   import { explorerTx } from '$lib/coin';
   import { getHoldings } from '$lib/holdings';
+  import { getList, addToList } from '$lib/list';
   import { getDesk, GROUPS, GROUP_NAME, dd, ddt, ddy, how, type Desk, type Condition, type Fact, type Group } from '$lib/desk';
   import Icon from '$lib/kit/Icon.svelte';
   import Mark from '$lib/kit/Mark.svelte';
@@ -37,7 +38,30 @@
   let askBusy = $state(false);
   let askErr = $state('');
   let askIn = $state<HTMLInputElement>();
-  let dlg = $state<'ask' | null>(null);
+  let dlg = $state<'ask' | 'list' | null>(null);
+  // Your list: whether this coin is on the signed-in wallet's list, and the button that puts it there
+  let onList = $state<boolean | null>(null);
+  let listBusy = $state(false);
+  let listSaid = $state('');
+  $effect(() => {
+    const mint = d?.mint;
+    if (!app.signedIn || !mint) return void (onList = null);
+    getList().then((l) => (onList = l.rows.some((r) => r.mint === mint)), () => {});
+  });
+  async function addList() {
+    if (!d?.mint) return;
+    if (!app.signedIn) return void (dlg = 'list');
+    if (listBusy) return;
+    listBusy = true;
+    listSaid = '';
+    try {
+      const l = await addToList(d.mint);
+      onList = l.rows.some((r) => r.mint === d?.mint);
+    } catch (e) {
+      listSaid = e instanceof ApiError && e.sentence ? e.sentence : 'The coin was not added to your list. Try again in a minute.';
+    }
+    listBusy = false;
+  }
   const desk = () => matchMedia('(min-width: 861px)').matches;
 
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -322,7 +346,7 @@
   <div class="id">
     <span class="sym">{sym}</span>{#if x.name}<span class="muted">{x.name}</span>{/if}<span class="mono faint">{short(x.mint)}</span>{#if x.price}<span><b>{x.price.display}</b></span>{/if}
     {#if held && held.value != null}<a class="muted held" href={view.home}>{view.mine ? 'You hold' : 'This wallet holds'} {usd(held.value)}{held.share != null ? `, ${pct(held.share)} of it` : ''}</a>{/if}
-    {#if acts && (x.asks || x.research?.subject_id)}<span class="acts">{#if x.research?.subject_id}<a class="btn go sm full" data-sveltekit-reload href="/research/coin/{encodeURIComponent(x.research.subject_id)}">Full research</a>{/if}{#if x.asks}<a class="btn sm" href="#ask">Ask about {sym}</a>{/if}</span>{/if}
+    {#if acts && (x.asks || x.research?.subject_id || x.mint)}<span class="acts">{#if x.research?.subject_id}<a class="btn go sm full" data-sveltekit-reload href="/research/coin/{encodeURIComponent(x.research.subject_id)}">Full research</a>{/if}{#if x.asks}<a class="btn sm" href="#ask">Ask about {sym}</a>{/if}{#if x.mint}{#if onList}<a class="btn sm" href="/?tab=list"><Icon name="check" />On your list</a>{:else}<button class="btn sm" disabled={listBusy} onclick={addList}>{listBusy ? 'Adding…' : 'Add to my list'}</button>{/if}{/if}</span>{#if listSaid}<p class="listsaid" role="alert">{listSaid}</p>{/if}{/if}
   </div>
 {/snippet}
 
@@ -435,8 +459,10 @@
           <p class="back">
             {#if d.state === 'none'}<button class="btn go lg" disabled={startBusy} onclick={() => start()}>Write the note on {sym}</button>{/if}
             <a class="btn" class:lg={d.state === 'none'} href={view.home}>{view.address ? 'Back to your coins' : 'Enter another coin'}</a>
+            {#if d.mint}{#if onList}<a class="btn" class:lg={d.state === 'none'} href="/?tab=list"><Icon name="check" />On your list</a>{:else}<button class="btn" class:lg={d.state === 'none'} disabled={listBusy} onclick={addList}>{listBusy ? 'Adding…' : 'Add to my list'}</button>{/if}{/if}
           </p>
           {#if startErr}<p class="err" role="alert">{startErr}</p>{/if}
+          {#if listSaid}<p class="err" role="alert">{listSaid}</p>{/if}
           {#if d.state === 'none'}<p class="note">Anyone can ask for a note. It is written once and is the same for everyone who opens this coin.</p>{/if}
         {/if}
       {:else if note}
@@ -569,6 +595,12 @@
   {/if}
 {/if}
 {#if stored && d}<SourceSaid base={d.facts_base} hash={stored} onclose={() => (stored = null)} />{/if}
+{#if dlg === 'list'}
+  <Dialog title="Sign in to keep a list" onclose={() => (dlg = null)}>
+    <p class="muted">Your list keeps the coins you follow in one place and shows what changed since your last visit. You sign a message, not a transaction.</p>
+    <div class="acts"><button class="btn go" onclick={() => ((dlg = null), app.openSignIn())}>Sign in</button></div>
+  </Dialog>
+{/if}
 {#if dlg === 'ask'}
   <Dialog title="Sign in to ask" onclose={() => (dlg = null)}>
     <p class="muted">A question is answered once and kept on the coin's page for everyone. Signing in keeps asking fair for everyone.</p>
@@ -577,6 +609,7 @@
 {/if}
 
 <style>
+  .listsaid { margin-top: 8px; color: var(--red); font-size: 14.5px; }
   .h1.solo { margin: 14px 0; max-width: 22ch; }
   .h1.wide { max-width: 24ch; }
   .deadrows { max-width: 640px; margin-top: 24px; }

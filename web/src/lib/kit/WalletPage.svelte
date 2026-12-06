@@ -10,6 +10,9 @@
   import Icon from './Icon.svelte';
   import Mark from './Mark.svelte';
   import Foot from './Foot.svelte';
+  import YourList from './YourList.svelte';
+  import { page } from '$app/state';
+  import { getList } from '$lib/list';
   import type { St } from './icons';
 
   let { address, mine = false }: { address: string; mine?: boolean } = $props();
@@ -65,6 +68,10 @@
   }
 
   const P = $derived(mine ? 'Your wallet' : 'This wallet');
+  // Your list is the signed-in wallet's own, so the tabs show only on its own page
+  const tab = $derived(mine && page.url.searchParams.get('tab') === 'list' ? 'list' : 'hold');
+  let listed = $state<number | null>(null);
+  $effect(() => { if (mine && listed === null) getList().then((l) => (listed = l.rows.length), () => {}); });
   const rows = $derived.by(() => {
     if (!d) return [];
     const x = d;
@@ -141,6 +148,9 @@
 
 {#snippet eyebrow()}<p class="eyebrow">{mine ? 'Your wallet' : 'Wallet'} · <span class="mono">{short(address)}</span>{eyebrowAt}</p>{/snippet}
 {#snippet other()}<p class="act"><a class="btn" href="/" onclick={() => !mine && view.enter(null)}>Enter another address</a></p>{/snippet}
+{#snippet tabs(x: HoldingsPage)}
+  {#if mine}<nav class="tabs2" aria-label="Your coins"><a href="/" aria-current={tab === 'hold' ? 'page' : undefined}>Holdings {x.judged.length + x.listed.length}</a><a href="/?tab=list" aria-current={tab === 'list' ? 'page' : undefined}>Your list{listed === null ? '' : ` ${listed}`}</a></nav>{/if}
+{/snippet}
 {#snippet skipped(x: HoldingsPage)}
   {#if x.skipped}
     <section class="skip1" aria-label="What Mandate does not research here">
@@ -184,8 +194,11 @@
   <header class="ph">{@render eyebrow()}<h1 class="h1">Mandate found no coins in this wallet.</h1><p class="lede">The address is a real wallet on Solana, and it holds no tokens right now.</p>{@render other()}</header><Foot />
 {:else if !n}
   <header class="ph">{@render eyebrow()}<h1 class="h1">Nothing in this wallet meets Mandate's rules for research.</h1><p class="lede">Mandate leaves out dead coins, dust and worthless tokens before it researches anything. You can still enter one coin by its address or name.</p>{@render other()}</header>
+  {@render tabs(d)}
+  {#if tab === 'list'}<YourList onchange={(k) => (listed = k)} />{:else}
   {@render skipped(d)}
   {@render leftout(d)}
+  {/if}
   <Foot />
 {:else}
   <header class="ph">{@render eyebrow()}<h1 class="h1">{head}</h1>{#if sub}<p class="lede">{sub}</p>{/if}</header>
@@ -198,6 +211,8 @@
     </div>
     {#if top2}<div><span class="lab">Largest two</span><p class="v">{pct(top2.share)}</p><p class="s">{top2.names}</p></div>{/if}
   </div>
+  {@render tabs(d)}
+  {#if tab === 'list'}<YourList onchange={(k) => (listed = k)} />{:else}
   {@render skipped(d)}
   {#if d.book_review?.text}
     <section class="sec tight">
@@ -229,8 +244,9 @@
     <p class="note">Mandate reads this wallet from Solana once a day and when this page is opened. It only writes down and checks. It never trades.</p>
   </section>
   {@render leftout(d)}
+  {/if}
   {#if !mine && !app.signedIn}
-    <div class="keepit"><span>Sign in with this wallet and it opens here each time, with what changed since your last visit.</span><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></div>
+    <div class="keepit"><span>Sign in with this wallet and it opens here each time, with what changed since your last visit and a list of coins you follow.</span><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></div>
   {/if}
   <Foot />
 {/if}
