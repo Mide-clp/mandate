@@ -98,9 +98,8 @@
   const Icon = $derived(glyphs[name]);
 </script>
 
-<!-- Decorative glyphs are role="presentation" rather than aria-hidden, so the one illustration stays the only
-     svg[aria-hidden="true"] on a page (the first-run test counts its six paths). -->
-<Icon {size} strokeWidth={size === 20 ? 1.5 : 2} absoluteStrokeWidth={size === 20} aria-label={label} role={label ? 'img' : 'presentation'} focusable="false" class="glyph {className}" data-glyph={name} />
+<!-- A glyph with no label is decorative: hidden from screen readers, so a list line reads as its words alone. -->
+<Icon {size} strokeWidth={size === 20 ? 1.5 : 2} absoluteStrokeWidth={size === 20} aria-label={label} aria-hidden={label ? undefined : 'true'} role={label ? 'img' : 'presentation'} focusable="false" class="glyph {className}" data-glyph={name} />
 
 <style>
   :global(.glyph) { display: inline-block; flex: none; vertical-align: -0.1875em; }

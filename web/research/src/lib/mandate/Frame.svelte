@@ -136,7 +136,7 @@
   .ic { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .top { position: sticky; top: 0; z-index: 30; height: var(--m-bar); background: var(--m-paper); border-bottom: 1px solid var(--m-ink); font-size: 15px; line-height: 1.5; }
   .top .in, .local .in { max-width: var(--m-max); margin: 0 auto; height: 100%; padding: 0 var(--m-gut); display: flex; align-items: center; gap: 24px; }
-  .brand { text-decoration: none; color: var(--m-ink); font: 600 21px/1 var(--m-serif); letter-spacing: -0.01em; }
+  .brand { align-self: stretch; display: inline-flex; align-items: center; text-decoration: none; color: var(--m-ink); font: 600 21px/1 var(--m-serif); letter-spacing: -0.01em; }
   .look { position: relative; flex: 1; max-width: 360px; margin: 0 0 0 8px; }
   .look .f { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; background: var(--m-sheet); border: 1px solid var(--m-rule-2); border-radius: 6px; }
   .look .f:focus-within { border-color: var(--m-ink); box-shadow: 0 0 0 3px var(--m-wash); }
@@ -165,7 +165,7 @@
   .crumb span:last-child { color: var(--m-ink); }
   .crumb .sl { margin: 0 8px; }
   .local nav { margin-left: auto; display: flex; align-items: center; gap: 18px; min-width: 0; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
-  .local nav a { color: var(--m-ink-2); text-decoration: none; padding: 4px 0; }
+  .local nav a { color: var(--m-ink-2); text-decoration: none; padding: 13px 0; }
   .local nav a:hover { color: var(--m-ink); }
   .local nav a[aria-current='page'] { color: var(--m-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
   .local nav .sep { width: 1px; height: 18px; background: var(--m-rule-2); flex: none; }

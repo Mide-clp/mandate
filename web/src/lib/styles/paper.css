@@ -42,7 +42,7 @@ h1, h2, h3, p { margin: 0; }
 /* ---------- top bar: the name, the lookup, the three places ---------- */
 .top { position: sticky; top: 0; z-index: 20; height: var(--bar); background: var(--paper); border-bottom: 1px solid var(--ink); }
 .top .in { max-width: var(--max); margin: 0 auto; height: 100%; padding: 0 var(--gut); display: flex; align-items: center; gap: 24px; }
-.brand { display: inline-flex; align-items: baseline; gap: 8px; text-decoration: none; color: var(--ink); font: 600 21px/1 var(--serif); letter-spacing: -0.01em; }
+.brand { align-self: stretch; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); font: 600 21px/1 var(--serif); letter-spacing: -0.01em; }
 .brand:hover { color: var(--ink); }
 .top .look { flex: 1; max-width: 360px; margin-left: 8px; }
 @media (max-width: 1180px) { .top .look { max-width: 220px; } .top nav a, .top nav button { padding: 0 9px; } }

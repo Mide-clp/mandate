@@ -43,7 +43,7 @@
 <header class="ph"><p class="eyebrow">How it works</p><h1 class="h1">Your coins, from the wallet to the result a week later.</h1><p class="lede">Eight steps, always in this order.{notes ? ` ${notes.toLocaleString('en-US')} ${notes === 1 ? 'note has' : 'notes have'} been through them so far.` : ''}</p></header>
 <section class="sec">
   {#each S as [t, p, who, href, label], i (t)}
-    <div class="step"><span class="no">{i + 1}</span><div><h3>{t}</h3><p>{p}</p></div><div class="who"><b>Done by</b>{who}{#if href}<br /><a {href}>{label}</a>{/if}</div></div>
+    <div class="step"><span class="no">{i + 1}</span><div><h2>{t}</h2><p>{p}</p></div><div class="who"><b>Done by</b>{who}{#if href}<br /><a {href}>{label}</a>{/if}</div></div>
   {/each}
 </section>
 <section class="sec">
@@ -63,7 +63,7 @@
 <style>
   .step { display: grid; grid-template-columns: 72px minmax(0, 1fr) 320px; gap: 32px; padding: 26px 0; border-bottom: 1px solid var(--rule); align-items: start; }
   .step .no { font: 400 52px/0.9 var(--serif); color: var(--ink-3); }
-  .step h3 { font: 500 26px/1.2 var(--serif); }
+  .step h2 { font: 500 26px/1.2 var(--serif); }
   .step p { margin-top: 8px; color: var(--ink-2); max-width: 60ch; font-size: 16px; }
   .step .who { font-size: 13.5px; }
   .step .who b { display: block; font: 600 12px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 4px; }
@@ -78,6 +78,7 @@
     .step { grid-template-columns: 44px 1fr; gap: 12px; }
     .step .no { font-size: 34px; }
     .step .who { grid-column: 2; }
+    .step .who a { margin-top: 0; padding: 12px 0; }
     .who3 > li { grid-template-columns: 1fr; gap: 4px; }
     .gl { columns: 1; }
   }
