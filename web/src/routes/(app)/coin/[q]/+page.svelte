@@ -11,7 +11,6 @@
   import { short, usd, pct } from '$lib/format';
   import { explorerTx } from '$lib/coin';
   import { getHoldings } from '$lib/holdings';
-  import { getList, addToList } from '$lib/list';
   import { getDesk, GROUPS, GROUP_NAME, dd, ddt, ddy, how, type Desk, type Condition, type Fact, type Group } from '$lib/desk';
   import Icon from '$lib/kit/Icon.svelte';
   import Mark from '$lib/kit/Mark.svelte';
@@ -19,9 +18,16 @@
   import Foot from '$lib/kit/Foot.svelte';
   import Lookup from '$lib/kit/Lookup.svelte';
   import Sheet from '$lib/kit/Sheet.svelte';
-  import Dialog from '$lib/kit/Dialog.svelte';
   import SourceSaid from '$lib/kit/SourceSaid.svelte';
   import type { St } from '$lib/kit/icons';
+  import { getCoinResearch, type CoinResearch } from '$lib/research/api';
+  import { predState, predWeight, rowState, DIVE_MARK } from '$lib/research/words';
+  import Price from '$lib/research/Price.svelte';
+  import Cases from '$lib/research/Cases.svelte';
+  import Behind from '$lib/research/Behind.svelte';
+  import Valuation from '$lib/research/Valuation.svelte';
+  import OnChain from '$lib/research/OnChain.svelte';
+  import Yours from '$lib/research/Yours.svelte';
 
   const q = $derived((page.params.q ?? '').trim());
   let d = $state<Desk | null>(null);
@@ -36,36 +42,23 @@
   let stored = $state<string | null>(null);
   let held = $state<{ value: number | null; share: number | null } | null>(null);
   let rail = $state<HTMLElement>();
-  let askText = $state('');
-  let askBusy = $state(false);
-  let askErr = $state('');
-  let askIn = $state<HTMLInputElement>();
   // a head price read more than five minutes ago says when it was read
   const old = (iso: string | null | undefined) => !!iso && Date.now() - new Date(iso).getTime() > 5 * 60_000;
-  let dlg = $state<'ask' | 'list' | null>(null);
-  // Your list: whether this coin is on the signed-in wallet's list, and the button that puts it there
-  let onList = $state<boolean | null>(null);
-  let listBusy = $state(false);
-  let listSaid = $state('');
+  // the shared research on this coin: the same for everyone, read once the coin is known; reading it starts no work
+  let r = $state<CoinResearch | null>(null);
+  const subjectId = $derived(d?.research?.subject_id ?? null);
   $effect(() => {
-    const mint = d?.mint;
-    if (!app.signedIn || !mint) return void (onList = null);
-    getList().then((l) => (onList = l.rows.some((r) => r.mint === mint)), () => {});
+    const id = subjectId;
+    r = null;
+    if (!id) return;
+    getCoinResearch(id).then((x) => id === subjectId && (r = x), () => {});
   });
-  async function addList() {
-    if (!d?.mint) return;
-    if (!app.signedIn) return void (dlg = 'list');
-    if (listBusy) return;
-    listBusy = true;
-    listSaid = '';
-    try {
-      const l = await addToList(d.mint);
-      onList = l.rows.some((r) => r.mint === d?.mint);
-    } catch (e) {
-      listSaid = e instanceof ApiError && e.sentence ? e.sentence : 'The coin was not added to your list. Try again in a minute.';
-    }
-    listBusy = false;
-  }
+  const preds = $derived(r?.thesis?.current?.predicates ?? []);
+  const researchAt = $derived((d as { research_at?: string } | null)?.research_at ?? r?.report?.report.created_at ?? d?.note?.written_at ?? null);
+  const nextAt = $derived((d as { next_update_at?: string } | null)?.next_update_at ?? null);
+  const JUMP = $derived(
+    ([['#price', 'Price', !!r?.market], ['#case', 'The case', !!d?.note], ['#cases', 'Bull, base and bear', !!r?.report?.call?.scenarios?.length], ['#conditions', 'What would prove it wrong', !!d?.conditions.length], ['#yours', 'Yours', true], ['#research', 'The research', !!subjectId], ['#valuation', 'Valuation', r?.report?.report.value_gap_pct != null], ['#onchain', 'On-chain', !!d?.mint], ['#earlier', 'History', !!d?.versions.length]] as [string, string, boolean][]).filter((j) => j[2])
+  );
   const desk = () => matchMedia('(min-width: 861px)').matches;
 
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -188,22 +181,6 @@
       if (!quiet) startErr = e instanceof ApiError && e.status !== 404 && e.status !== 405 && e.sentence ? e.sentence : 'Mandate could not start the note just now. The facts are ready now. Try again in a minute.';
     }
     startBusy = false;
-  }
-
-  async function ask() {
-    const text = askText.trim();
-    if (!text || !d) return askIn?.focus();
-    if (!app.signedIn) return void (dlg = 'ask');
-    askBusy = true;
-    askErr = '';
-    try {
-      await api(`/api/coin/${encodeURIComponent(d.id || q)}/asks`, send('POST', { question: text }));
-      askText = '';
-      load(q, false);
-    } catch (e) {
-      askErr = e instanceof ApiError ? e.sentence : 'Mandate could not take the question just now.';
-    }
-    askBusy = false;
   }
 
   // a condition's number at the note and at each check, against its limit
@@ -352,9 +329,36 @@
 {#snippet idline(x: Desk, acts: boolean)}
   <div class="id">
     <span class="sym">{sym}</span>{#if x.name}<span class="muted">{x.name}</span>{/if}<span class="mono faint">{short(x.mint)}</span>{#if x.price}<span><b>{x.price.display}</b>{#if old(x.price.as_of)}<span class="faint asof">{' · '}{ddt(x.price.as_of)}</span>{/if}</span>{/if}
-    {#if held && held.value != null}<a class="muted held" href={view.home}>{view.mine ? 'You hold' : 'This wallet holds'} {usd(held.value)}{held.share != null ? `, ${pct(held.share)} of it` : ''}</a>{/if}
-    {#if acts && (x.asks || x.research?.subject_id || x.mint)}<span class="acts">{#if x.research?.subject_id}<a class="btn go sm full" data-sveltekit-reload href="/research/coin/{encodeURIComponent(x.research.subject_id)}">Full research</a>{/if}{#if x.asks}<a class="btn sm" href="#ask">Ask about {sym}</a>{/if}{#if x.mint}{#if onList}<a class="btn sm" href="/?tab=list"><Icon name="check" />On your list</a>{:else}<button class="btn sm" disabled={listBusy} onclick={addList}>{listBusy ? 'Adding…' : 'Add to my list'}</button>{/if}{/if}</span>{#if listSaid}<p class="listsaid" role="alert">{listSaid}</p>{/if}{/if}
+    {#if held && held.value != null}<a class="muted held" href="#yours">{view.mine ? 'You hold' : 'This wallet holds'} {usd(held.value)}{held.share != null ? `, ${pct(held.share)} of it` : ''}</a>{/if}
+    {#if acts}<span class="acts"><a class="btn sm" href="#yours">Yours</a></span>{/if}
   </div>
+{/snippet}
+
+{#snippet longer()}
+  {#if preds.length}
+    <section class="sec" id="longer">
+      <header><h2 class="h2">For the longer view</h2><span class="by">{r?.thesis?.current?.last_checked_at ? `Last checked ${ddt(r.thesis.current.last_checked_at)}` : r?.thesis?.next_check_at ? `First check ${ddt(r.thesis.next_check_at)}` : 'Checked every night'}</span></header>
+      {#if r?.thesis?.current?.headline}<p class="lede divesay">{r.thesis.current.headline}</p>{/if}
+      <ul class="rows lv">
+        {#each preds as p (p.predicate_id)}
+          {@const st = predState(p)}
+          <li class:broken={st[0] === 'broken'}><span><span class="c">{p.claim}</span><span class="m">{#if predWeight(p)}<b>{predWeight(p)}</b>{/if}{p.reading?.words?.rule ? ` · ${p.reading.words.rule}` : ''}{p.breach_means ? ` · If it breaks: ${p.breach_means}` : ''}</span></span><span class="st"><Mark st={st[0]} word={st[1]} /><small>{p.reading?.words?.latest || p.last_value || ''}</small></span></li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+{/snippet}
+
+{#snippet shared(x: CoinResearch, k: Desk)}
+  <Behind r={x} {sym} />
+  <Valuation rep={x.report} />
+  {#if k.mint}<OnChain mint={k.mint} identity={x.identity} market={x.market} finding={x.finding} />{/if}
+  {#if x.dives.length}
+    <section class="sec" id="dives">
+      <header><h2 class="h2">Deep dives on {sym}</h2></header>
+      <div class="rows dvs">{#each x.dives as v (v.id)}{@const m = DIVE_MARK[rowState(v)]}<a href="/research/deep-dive/{encodeURIComponent(v.id)}"><b>{ddy(v.started_at)}</b><span><Mark st={m[0]} word={m[1]} /></span><Icon name="right" /></a>{/each}</div>
+    </section>
+  {/if}
 {/snippet}
 
 {#if err && spent}
@@ -405,6 +409,8 @@
       {#if note?.headline}<p class="lede">{note.headline}</p>{/if}
       {#if note}
         <p class="byline">
+          {#if researchAt}<span>Research from {dd(researchAt)}{nextAt ? `, next update ${dd(nextAt)}` : ''}</span>{/if}
+          <span>The same for everyone who opens {sym}</span>
           <span>{note.written_at ? `Note of ${ddy(note.written_at)}, ${ddt(note.written_at).split(', ')[1]}` : 'The note'}</span>
           {#if note.tx}<span>Fingerprint on Solana <a class="mono" href={explorerTx(note.tx)} target="_blank" rel="noopener noreferrer">{short(note.fingerprint || note.tx)}</a></span>{:else if note.fingerprint}<span>Fingerprint <span class="mono">{short(note.fingerprint)}</span></span>{/if}
           {#if d.versions.length > 1}<a href="#earlier">Earlier notes ({d.versions.length - 1})</a>{/if}
@@ -454,6 +460,7 @@
       {/if}
     </header>
   {/if}
+  {#if JUMP.length > 2}<nav class="jump" aria-label="On this page">{#each JUMP as [href, label] (href)}<a class="chip" {href}>{label}</a>{/each}</nav>{/if}
 
   <div class="cols">
     <article class="note-col">
@@ -468,14 +475,17 @@
           <p class="back">
             {#if d.state === 'none'}<button class="btn go lg" disabled={startBusy} onclick={() => start()}>Write the note on {sym}</button>{:else if d.state === 'stopped'}<button class="btn go lg" disabled={startBusy} onclick={() => start()}>Try again</button>{/if}
             <a class="btn" class:lg={d.state === 'none' || d.state === 'stopped'} href={view.home}>{view.address ? 'Back to your coins' : 'Enter another coin'}</a>
-            {#if d.mint && d.state !== 'stopped'}{#if onList}<a class="btn" class:lg={d.state === 'none'} href="/?tab=list"><Icon name="check" />On your list</a>{:else}<button class="btn" class:lg={d.state === 'none'} disabled={listBusy} onclick={addList}>{listBusy ? 'Adding…' : 'Add to my list'}</button>{/if}{/if}
           </p>
           {#if startErr}<p class="err" role="alert">{startErr}</p>{/if}
-          {#if listSaid}<p class="err" role="alert">{listSaid}</p>{/if}
           {#if d.state === 'none'}<p class="note">Anyone can ask for a note. It is written once and is the same for everyone who opens this coin.</p>{/if}
         {/if}
+        {#if r}<Price market={r.market} {sym} /><Cases call={r.report?.call} />{/if}
+        {@render longer()}
+        <Yours {sym} mint={d.mint} {subjectId} />
+        {#if r}{@render shared(r, d)}{/if}
       {:else if note}
-        <section class="sec">
+        {#if r}<Price market={r.market} {sym} />{/if}
+        <section class="sec" id="case">
           <header><h2 class="h2">The case for</h2><span class="by">Each number opens the fact it rests on</span></header>
           {#if note.case_for.length}<ol class="claims">{#each note.case_for as c, i (i)}<li><span>{c.text} <span class="nw">{#each c.facts as n (n)}{@render cite(n)}{/each}</span></span></li>{/each}</ol>
           {:else}<p class="none">No claim on this side survived the checks.</p>{/if}
@@ -492,6 +502,7 @@
             <ul class="rows ways">{#each d.ways as w, i (i)}<li class:said={i === 0}><span class="w">{w.text}{#if i === 0}<span class="tag">The call</span>{/if}<small>{w.why}</small></span><span class="bar"><i style="width:{w.chance}%"></i></span><span class="pc">{w.chance}%</span></li>{/each}</ul>
           </section>
         {/if}
+        {#if r}<Cases call={r.report?.call} />{/if}
         {#if d.conditions.length}
           <section class="sec" id="conditions">
             <header><h2 class="h2">What would prove it wrong</h2><span class="by">{d.daily_checks ? `${d.daily_checks} daily ${d.daily_checks === 1 ? 'check' : 'checks'} · last ${ddt(d.last_check_at)}` : `First check on ${dd(firstCheck)}, from ${hour} UTC`}</span></header>
@@ -520,27 +531,8 @@
             </div>
           </section>
         {/if}
-        {#if d.asks}
-          <section class="sec" id="ask">
-            <header><h2 class="h2">Ask about {sym}</h2><span class="by">Answered from the facts and the deep dive, with sources</span></header>
-            <div class="ask">
-              <div class="f"><input bind:this={askIn} bind:value={askText} type="text" aria-label="Your question about {sym}" placeholder="What do you want to know about {sym}?" onkeydown={(e) => e.key === 'Enter' && ask()} /><button class="btn go" disabled={askBusy} onclick={ask}>Ask</button></div>
-              <div class="st">{#each ['What would break the case?', `Compare ${sym} with another coin`, 'What changed this week?'] as s (s)}<button class="chip" onclick={() => ((askText = s), askIn?.focus())}>{s}</button>{/each}</div>
-              {#if askErr}<p class="err" role="alert">{askErr}</p>{/if}
-              <p class="note">You sign in to ask. An answer takes about a minute and stays on this page for everyone. It never changes the note.</p>
-            </div>
-            {#each d.asks as a, i (i)}
-              <div class="answer">
-                <p class="q">{a.question}</p>
-                <p class="faint asked">Asked {ddt(a.asked_at)}{a.fresh ? ' · with a fresh read of the news' : ''}</p>
-                <p class="a">{a.answer}</p>
-                {#if a.would_change?.length}<h4>What would change this answer</h4><ul>{#each a.would_change as w, j (j)}<li>{w}</li>{/each}</ul>{/if}
-                {#if a.sources?.length}<h4>Sources</h4><ul>{#each a.sources as s, j (j)}<li>{s.claim} <span class="faint">{s.source}{s.date ? ', ' + s.date : ''}</span></li>{/each}</ul>{/if}
-                {#if a.gaps?.length}<h4>What Mandate could not find</h4><ul>{#each a.gaps as g, j (j)}<li>{g}</li>{/each}</ul>{/if}
-              </div>
-            {/each}
-          </section>
-        {/if}
+        {@render longer()}
+        <Yours {sym} mint={d.mint} {subjectId} />
         <section class="sec">
           <header><h2 class="h2">What happened since the note</h2></header>
           <ul class="rows ev">
@@ -549,15 +541,11 @@
             <li><span class="d">{dd(note.written_at)}</span><span class="mk holds"><Icon name="pen" />Note written</span><span class="tx">A new note, with {d.conditions.length} {d.conditions.length === 1 ? 'condition' : 'conditions'}.</span></li>
           </ul>
         </section>
-        {#if d.sure_parts?.length || d.dive || d.research?.subject_id}
+        {#if r}{@render shared(r, d)}{/if}
+        {#if d.sure_parts?.length && call}
           <section class="sec">
-            <header><h2 class="h2">Where this note came from</h2>{#if d.research?.subject_id}<a class="more" data-sveltekit-reload href="/research/coin/{encodeURIComponent(d.research.subject_id)}">Open the full research</a>{:else if d.dive}<a class="more" href="/coin/{encodeURIComponent(q)}/research">Open the deep dive</a>{/if}</header>
-            {#if d.dive}<p class="lede divesay">A deep dive on {dd(d.dive.at)} read {d.dive.sources} sources. {d.dive.kept} of {d.dive.claims} claims held up.</p>{/if}
-            {#if d.sure_parts?.length && call}
-              <p class="sub">How "{call.confidence} of 100" adds up</p>
-              <ul class="rows parts">{#each d.sure_parts as p (p.label)}<li><span>{p.label}</span><span class="bar"><i style="width:{(p.points / p.max) * 100}%"></i></span><span class="n"><b>{p.points}</b> of {p.max}</span></li>{/each}</ul>
-              <p class="note">How sure is these four parts added together.</p>
-            {/if}
+            <header><h2 class="h2">How "{call.confidence} of 100" adds up</h2><span class="by">For the 7-day call</span></header>
+            <ul class="rows parts">{#each d.sure_parts as p (p.label)}<li><span>{p.label}</span><span class="bar"><i style="width:{(p.points / p.max) * 100}%"></i></span><span class="n"><b>{p.points}</b> of {p.max}</span></li>{/each}</ul>
           </section>
         {/if}
         <section class="sec" id="earlier">
@@ -604,22 +592,20 @@
   {/if}
 {/if}
 {#if stored && d}<SourceSaid base={d.facts_base} hash={stored} onclose={() => (stored = null)} />{/if}
-{#if dlg === 'list'}
-  <Dialog title="Sign in to keep a list" onclose={() => (dlg = null)}>
-    <p class="muted">Your list keeps the coins you follow in one place and shows what changed since your last visit. You sign a message, not a transaction.</p>
-    <div class="acts"><button class="btn go" onclick={() => ((dlg = null), app.openSignIn())}>Sign in</button></div>
-  </Dialog>
-{/if}
-{#if dlg === 'ask'}
-  <Dialog title="Sign in to ask" onclose={() => (dlg = null)}>
-    <p class="muted">A question is answered once and kept on the coin's page for everyone. Signing in keeps asking fair for everyone.</p>
-    <div class="acts"><button class="btn go" onclick={() => ((dlg = null), app.openSignIn())}>Sign in</button></div>
-  </Dialog>
-{/if}
 
 <style>
   .asof { font-size: 13.5px; font-weight: 400; }
-  .listsaid { margin-top: 8px; color: var(--red); font-size: 14.5px; }
+  .jump { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+  .jump .chip { height: 28px; font-size: 13px; font-weight: 500; }
+  .note-col :global(.sec) { scroll-margin-top: 80px; }
+  .lv > li { grid-template-columns: minmax(0, 1fr) 220px; align-items: center; }
+  .lv .c { font: 400 17px/1.4 var(--serif); }
+  .lv .m { display: block; font: 400 13px var(--sans); color: var(--ink-3); margin-top: 3px; }
+  .lv .m b { color: var(--ink-2); font-weight: 600; }
+  .lv .st small { display: block; color: var(--ink-3); font-size: 13px; margin-top: 2px; }
+  .lv li.broken { background: var(--red-wash); box-shadow: -12px 0 0 var(--red-wash), 12px 0 0 var(--red-wash); }
+  .dvs > a { grid-template-columns: 140px 1fr 16px; align-items: center; }
+  .dvs :global(.ic) { width: 14px; height: 14px; color: var(--ink-3); }
   .h1.solo { margin: 14px 0; max-width: 22ch; }
   .h1.wide { max-width: 24ch; }
   .deadrows { max-width: 640px; margin-top: 24px; }
@@ -681,18 +667,6 @@
   .plain li { padding: 12px 0; border-bottom: 1px solid var(--rule); font: 400 16px/1.5 var(--serif); }
   .sub { font: 600 13px var(--sans); color: var(--ink-2); padding: 14px 0 6px; }
   .divesay { font-size: 16px; padding: 14px 0 4px; }
-  /* ask */
-  .ask { margin-top: 16px; }
-  .ask .f { display: flex; gap: 8px; }
-  .ask input { flex: 1; height: 44px; padding: 0 14px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--sheet); color: var(--ink); font: inherit; }
-  .ask input:focus { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 3px var(--green-wash); }
-  .ask .st { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-  .answer { margin-top: 20px; padding: 18px 0 0; border-top: 1px solid var(--rule); }
-  .answer .q { font: 600 15px var(--sans); }
-  .answer .asked { font-size: 13px; }
-  .answer .a { font: 400 17px/1.55 var(--serif); margin-top: 8px; max-width: 68ch; }
-  .answer h4 { font: 600 13px var(--sans); color: var(--ink-2); margin: 16px 0 4px; }
-  .answer ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14.5px; line-height: 1.6; }
   .ev > li { grid-template-columns: 76px 170px 1fr; }
   .ev > li.quiet { grid-template-columns: 76px 1fr; }
   .ev .d { color: var(--ink-3); font-size: 14px; }
@@ -764,12 +738,14 @@
   @media (max-width: 1100px) { .cols { grid-template-columns: minmax(0, 1fr) 380px; gap: 36px; } }
   @media (max-width: 860px) {
     .footd { display: none; }
+    .jump { flex-wrap: nowrap; overflow-x: auto; margin-right: -20px; padding-right: 20px; scrollbar-width: none; }
+    .jump .chip { flex: none; }
+    .lv > li { grid-template-columns: 1fr; gap: 8px; }
     .footp { display: block; }
     .cols { display: block; }
     .gauges { grid-template-columns: 1fr; }
     .gauges > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--rule); }
     .mast .id .acts { margin-left: 0; width: 100%; flex-wrap: wrap; }
-    .mast .id .acts .full { flex-basis: 100%; }
     .mast .id .acts .btn { flex: 1; }
     .rail { position: static; max-height: none; overflow: visible; border: 0; border-radius: 0; background: none; margin-top: 44px; }
     .rail > header { position: static; background: none; padding: 0 0 12px; }
@@ -785,7 +761,6 @@
     .ver > li { grid-template-columns: 1fr 1fr; }
     .parts > li { grid-template-columns: 1fr 50px; }
     .parts .bar { display: none; }
-    .ask .f { flex-direction: column; }
     .claims li { font-size: 16.5px; }
   }
 </style>

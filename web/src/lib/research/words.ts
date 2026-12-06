@@ -1,0 +1,119 @@
+// The words the research is read in, and the views the pages draw from the engine's answers. A reader sees what was
+// found and where it came from, never how the work was done.
+import type { Attack, Dive, DiveRow, DiveRun, Evidence, Predicate, ReportAnswer, ReportCall } from './api';
+import type { St } from '$lib/kit/icons';
+
+/** The four researchers, in reading order, and what each looks at. */
+export const RESEARCHERS: [string, string, string][] = [
+  ['project', 'The project', 'What it is, who builds it, what it earns'],
+  ['social', 'Social activity', 'Who is talking about it, and whether that is growing'],
+  ['narrative', 'The story', 'Why people say it will go up, and whether that holds'],
+  ['onchain', 'On-chain data', 'Holders, pools, trading and supply, read from Solana']
+];
+export const FOUR = 'Four researchers look at the project, social activity, the story and on-chain data. A fifth argues against them. Every claim keeps its source.';
+
+const TRUST: Record<string, string> = { primary: 'Direct data', secondary: 'Reported by others', official: 'From the project', social: 'Social media', unknown: 'Unverified' };
+export const trustWord = (r: string | null | undefined) => TRUST[r ?? 'unknown'] ?? 'Unverified';
+const WEIGHT: Record<string, number> = { primary: 100, secondary: 60, official: 50, social: 25, unknown: 10 };
+
+export const host = (url: string | null | undefined) => {
+  try {
+    return url ? new URL(url).hostname.replace(/^www\./, '') : '';
+  } catch {
+    return '';
+  }
+};
+/** Only a web address is ever linked. */
+export const safeUrl = (url: string | null | undefined) => (url && /^https?:\/\//i.test(url) ? url : null);
+
+const BENCH: Record<string, string> = { BTC: 'Bitcoin', SOL: 'SOL', ETH: 'Ether' };
+export const benchWord = (b: string | null | undefined) => BENCH[(b ?? 'BTC').toUpperCase()] ?? (b ?? 'Bitcoin');
+/** The longer view in a holder's words. */
+export function ratingWord(direction: string | null | undefined): string {
+  const d = (direction ?? '').toLowerCase();
+  if (d.includes('under')) return 'Undervalued';
+  if (d.includes('over')) return 'Overvalued';
+  if (d === 'neutral') return 'Fairly valued';
+  return '';
+}
+export const of100 = (v: number | null | undefined) => (v == null ? null : Math.round(v <= 1 ? v * 100 : v));
+
+export type ClaimRow = { key: string; text: string; url: string | null; host: string; trust: string; weight: number; side: 'for' | 'against'; kept: boolean; role: string };
+/** Each claim once, with whether it held up: a claim the case against disproved is taken out. */
+export function claims(evidence: Evidence[], attacks: Attack[]): ClaimRow[] {
+  const out = new Set(attacks.filter((a) => a.verdict === 'refuted').map((a) => a.target_claim_id));
+  return evidence.map((e) => ({
+    key: e.claim_id ?? String(e.id), text: e.claim, url: safeUrl(e.source_url), host: host(e.source_url) || 'Source not named', trust: trustWord(e.reliability),
+    weight: WEIGHT[e.reliability ?? 'unknown'] ?? 10, side: e.component === 'risk' || !e.supports ? 'against' : 'for', kept: !out.has(e.claim_id ?? ''),
+    role: e.role ?? (e.claim_id ?? '').replace(/-\d+$/, '')
+  }));
+}
+
+const OUTCOME: Record<string, string> = { refuted: 'The claim was taken out', weakened: 'The claim was kept, with less weight', unverifiable: 'Could not be checked either way', upheld: 'The claim held up' };
+export const outcomeWord = (v: string) => OUTCOME[v] ?? 'Weighed';
+
+export type DiveState = 'done' | 'running' | 'waiting' | 'unfinished' | 'empty';
+export const diveState = (status: string, hasReport: boolean): DiveState =>
+  status === 'done' ? (hasReport ? 'done' : 'empty') : status === 'failed' || status === 'cancelled' ? 'unfinished' : status === 'running' ? 'running' : 'waiting';
+export const DIVE_MARK: Record<DiveState, [St, string]> = { done: ['holds', 'Finished'], running: ['w', 'In progress'], waiting: ['unknown', 'Not started yet'], unfinished: ['unknown', 'Did not finish'], empty: ['unknown', 'Ended without a report'] };
+export const rowState = (d: DiveRow): DiveState => diveState(d.status, d.status !== 'done' || !!d.report_id);
+
+/** One researcher's latest go, of the several the dive may hold. */
+export function latestRun(runs: DiveRun[], role: string): DiveRun | null {
+  const mine = runs.filter((r) => r.role === role).sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at));
+  return mine.at(-1) ?? null;
+}
+export const runWord = (r: DiveRun | null, over: boolean): [string, 'check' | 'clock' | 'dash'] =>
+  !r ? [over ? 'Did not take part' : 'Not started yet', 'dash'] : r.status === 'done' ? ['Finished', 'check'] : r.status === 'running' ? ['Researching now', 'clock'] : r.status === 'failed' || r.status === 'cancelled' ? ['Did not finish', 'dash'] : ['Not started yet', 'dash'];
+
+/** A deep dive as it is read: each researcher's claims, the case against with what became of each claim, the sources. */
+export function diveView(d: Dive, rep: ReportAnswer | null) {
+  const all = claims(rep?.evidence ?? [], d.attacks);
+  const byKey = new Map(all.map((c) => [c.key, c]));
+  const over = d.bundle.status === 'done' || d.bundle.status === 'failed' || d.bundle.status === 'cancelled';
+  const roles = RESEARCHERS.map(([key, name, what]) => {
+    const run = latestRun(d.runs, key);
+    const mine = all.filter((c) => c.role === key);
+    return { key, name, what, run, word: runWord(run, over), summary: run?.summary ?? '', claims: mine, kept: mine.filter((c) => c.kept).length, count: mine.length || (run?.status === 'done' ? run.evidence_rows : 0) };
+  });
+  const against = d.attacks.map((a) => ({ text: a.attack, about: byKey.get(a.target_claim_id)?.text ?? '', outcome: outcomeWord(a.verdict), settle: a.resolving_fact ?? '' }));
+  const hosts = new Map<string, number>();
+  for (const c of all) hosts.set(c.host, (hosts.get(c.host) ?? 0) + 1);
+  const sources = [...hosts.entries()].sort((a, b) => b[1] - a[1]);
+  return { roles, against, sources, total: all.length, kept: all.filter((c) => c.kept).length, state: diveState(d.bundle.status, !!d.report) };
+}
+
+/** Bull, base and bear, in that order, with chances as whole percents. */
+export function cases(call: ReportCall | null | undefined) {
+  const order = ['bull', 'base', 'bear'];
+  return (call?.scenarios ?? [])
+    .filter((s) => order.includes(s.name))
+    .sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name))
+    .map((s) => ({ name: s.name.charAt(0).toUpperCase() + s.name.slice(1), chance: s.probability == null ? null : Math.round(s.probability * 100), move: s.implied_change_pct, why: s.assumption }));
+}
+export const signed = (v: number | null | undefined, digits = 0) => (v == null ? '' : `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(digits)}%`);
+
+const PART: Record<string, string> = {
+  project_quality: 'The project', traction: 'Real use', team: 'The team', development: 'Building', tokenomics: 'Supply', liquidity: 'Pools and trading',
+  onchain: 'On-chain data', social: 'Social activity', attention: 'Attention', narrative: 'The story', mispricing: 'Price against value', risk: 'Risks'
+};
+export const partWord = (k: string) => PART[k] ?? k.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+
+/** A longer-view condition's state in the page's four marks. */
+export function predState(p: Predicate): [St, string] {
+  if (p.state === 'breached' || p.state === 'broken') return ['broken', 'Broken'];
+  if (p.state === 'tripping') return ['out', `Outside its limit, ${p.trip_count} of ${p.required} checks in a row`];
+  if (p.state === 'unevaluable') return ['unknown', 'Could not check'];
+  return ['holds', 'Within limit'];
+}
+const WEIGHTS: Record<string, string> = { fatal: 'The view depends on this', structural: 'Weakens the view', watch: 'Worth watching' };
+export const predWeight = (p: Predicate) => WEIGHTS[p.severity] ?? '';
+
+/** "below fair value", from the gap between price and worth. */
+export function valueWord(gap: number | null | undefined, word?: string | null): string {
+  if (gap == null) return word ? word.charAt(0).toUpperCase() + word.slice(1) : '';
+  if (Math.abs(gap) < 5) return 'Close to fair value';
+  return gap < 0 ? 'Below fair value' : 'Above fair value';
+}
+export const big = (v: number | null | undefined) =>
+  v == null ? '' : v >= 1e9 ? `$${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}K` : `$${v.toFixed(0)}`;
