@@ -12,7 +12,7 @@ export const RESEARCHERS: [string, string, string][] = [
 ];
 export const FOUR = 'Four researchers look at the project, social activity, the story and on-chain data. A fifth argues against them. Every claim keeps its source.';
 
-const TRUST: Record<string, string> = { primary: 'Direct data', secondary: 'Reported by others', official: 'From the project', social: 'Social media', unknown: 'Unverified' };
+const TRUST: Record<string, string> = { primary: '', secondary: 'Reported by others', official: 'From the project', social: 'Social media', unknown: 'Unverified' };
 export const trustWord = (r: string | null | undefined) => TRUST[r ?? 'unknown'] ?? 'Unverified';
 const WEIGHT: Record<string, number> = { primary: 100, secondary: 60, official: 50, social: 25, unknown: 10 };
 
@@ -74,6 +74,19 @@ export const readerText = (t: string | null | undefined) => (t && !INSIDE.test(t
 /** Lines the research wrote, as a reader gets them: its own reference marks taken off, and any line about how the work ran left out. */
 export const readerLines = (lines: (string | null | undefined)[] | null | undefined) =>
   (lines ?? []).map((t) => readerText((t ?? '').replace(/\s*\((?:[a-z_]+-\d+)(?:,\s*[a-z_]+-\d+)*\)/gi, '').trim())).filter(Boolean);
+
+const trim0 = (n: number, d = 1) => String(Number(n.toFixed(d)));
+const dollars = (v: number) => (v >= 1e9 ? `$${trim0(v / 1e9, 2)} billion` : v >= 1e6 ? `$${trim0(v / 1e6)} million` : `$${v.toLocaleString('en-US')}`);
+/** Research text as a reader gets it: numbers with their signs and units, "the view" for the research's own word for it. */
+export const tidy = (t: string | null | undefined) =>
+  (t ?? '')
+    .replace(/(-?)\$?(\d[\d,]*(?:\.\d+)?)\s*USD\b/g, (_, neg: string, n: string) => (neg ? '−' : '') + dollars(Number(n.replace(/,/g, ''))))
+    .replace(/(-?)(\d+(?:\.\d+)?)\s*percent\b/gi, (_, neg: string, n: string) => `${neg ? '−' : ''}${trim0(Number(n), 2)}%`)
+    .replace(/\bThe thesis\b/g, 'The view').replace(/\bthesis\b/gi, 'view');
+/** Mandate never says buy, sell or avoid: a sentence that names a stance is left out. */
+const STANCE = /\b(stance|(?:should|must|time to) (?:buy|sell|avoid|exit|accumulate)|we recommend|recommendation)\b/i;
+export const noStance = (t: string | null | undefined) =>
+  tidy(t).split(/(?<=[.!?])\s+/).filter((x) => x && !STANCE.test(x)).join(' ');
 
 /** A deep dive as it is read: each researcher's claims, the case against with what became of each claim, the sources. */
 export function diveView(d: Dive, rep: ReportAnswer | null) {

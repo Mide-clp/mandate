@@ -1,7 +1,7 @@
 <!-- The research behind the page: what the deep dive found, in the reader's words, with a way into the deep dive. -->
 <script lang="ts">
   import type { CoinResearch } from './api';
-  import { benchWord, claims, diveView, of100, partWord, ratingWord, rowState, readerLines, RESEARCHERS } from './words';
+  import { benchWord, claims, diveView, of100, partWord, ratingWord, rowState, readerLines, noStance, RESEARCHERS } from './words';
   import { dd } from '$lib/desk';
   import Icon from '$lib/kit/Icon.svelte';
 
@@ -29,18 +29,18 @@
 <section class="sec" id="research">
   <header><h2 class="h2">The research behind it</h2>{#if diveHref}<a class="more" href={diveHref}>Open the deep dive</a>{/if}</header>
   {#if rep}
-    <p class="lede say0">Four researchers looked at the project, social activity, the story and on-chain data on {dd(rep.created_at)}. A fifth argued against them.{view && view.total ? ` ${view.kept} of their ${view.total} claims held up.` : ''}</p>
+    <p class="lede say0">A deep dive on {dd(rep.created_at)}{view?.sources.length ? ` read ${view.sources.length} ${view.sources.length === 1 ? 'source' : 'sources'}` : ' looked at the project, social activity, the story and on-chain data'}.{view && view.total ? ` ${view.kept} of ${view.total} claims held up.` : ''}</p>
     <div class="kpis" style="--n:{[direction, sure, strength].filter((x) => x != null && x !== '').length || 1}">
       {#if ratingWord(direction)}<div><span class="lab">The longer view</span><p class="v">{ratingWord(direction)} against {bench}</p>{#if days}<p class="s">Over {days} days</p>{/if}</div>{/if}
-      {#if sure != null}<div><span class="lab">How sure</span><p class="v">{sure} <small>of 100</small></p></div>{/if}
+      {#if sure != null}<div><span class="lab">How sure{days ? `, over ${days} days` : ''}</span><p class="v">{sure} <small>of 100</small></p></div>{/if}
       {#if strength != null}<div><span class="lab">Evidence strength</span><p class="v">{strength} <small>of 100</small></p><p class="s">From the claims that held up.</p></div>{/if}
     </div>
-    {#if rep.summary}<p class="say">{rep.summary}</p>{/if}
+    {#if rep.summary}<p class="say">{noStance(rep.summary)}</p>{/if}
     {#if all.length}
       <div class="two">
         {#each [['for', 'Strongest for'], ['against', 'Strongest against']] as [side, title] (side)}
           {@const top = all.filter((c) => c.side === side).slice(0, 3)}
-          {#if top.length}<div><p class="sub">{title}</p><ul class="plain">{#each top as c (c.key)}<li>{c.text}<small>{#if c.url}<a href={c.url} target="_blank" rel="noopener noreferrer">{c.host}</a>{:else}{c.host}{/if} · {c.trust}</small></li>{/each}</ul></div>{/if}
+          {#if top.length}<div><p class="sub">{title}</p><ul class="plain">{#each top as c (c.key)}<li>{c.text}<small>{#if c.url}<a href={c.url} target="_blank" rel="noopener noreferrer">{c.host}</a>{:else}{c.host}{/if}{c.trust ? ` · ${c.trust}` : ''}</small></li>{/each}</ul></div>{/if}
         {/each}
       </div>
     {/if}

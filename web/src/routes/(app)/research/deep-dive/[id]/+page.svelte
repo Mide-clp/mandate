@@ -111,7 +111,7 @@
         {#if r.claims.length}
           <ul class="cl">
             {#each r.claims as c (c.key)}
-              <li><span class="c"><span class:strike={!c.kept}>{c.text}</span><small>Counts {c.side === 'for' ? 'for' : 'against'} {sym}</small></span><span class="src">{#if c.url}<a href={c.url} target="_blank" rel="noopener noreferrer">{c.host}</a>{:else}{c.host}{/if}<br /><span class="faint">{c.trust}</span></span><span class="out">{#if c.kept}<Mark st="holds" word="Held up" />{:else}<Mark st="unknown" word="Taken out" />{/if}</span></li>
+              <li><span class="c"><span class:strike={!c.kept}>{c.text}</span><small>Counts {c.side === 'for' ? 'for' : 'against'} {sym}</small></span><span class="src">{#if c.url}<a href={c.url} target="_blank" rel="noopener noreferrer">{c.host}</a>{:else}{c.host}{/if}{#if c.trust}<br /><span class="faint">{c.trust}</span>{/if}</span><span class="out">{#if c.kept}<Mark st="holds" word="Held up" />{:else}<Mark st="unknown" word="Taken out" />{/if}</span></li>
             {/each}
           </ul>
         {:else}<p class="nocl">{r.run?.status === 'done' ? 'It found nothing it could put a source to.' : 'This part of the research did not finish.'}</p>{/if}
@@ -129,7 +129,7 @@
       <header><h2 class="h2">What it added up to</h2><a class="more" href="{coin}#research">Read it on {sym}'s page</a></header>
       <div class="kpis" style="--n:{[rating, sure, strength].filter((x) => x != null && x !== '').length || 1}">
         {#if rating}<div><span class="lab">The longer view</span><p class="v">{rating} against {benchWord(rep?.call?.benchmark ?? d.report.benchmark)}</p>{#if days}<p class="s">Over {days} days</p>{/if}</div>{/if}
-        {#if sure != null}<div><span class="lab">How sure</span><p class="v">{sure} <small>of 100</small></p></div>{/if}
+        {#if sure != null}<div><span class="lab">How sure{d.report.horizon_days ? `, over ${d.report.horizon_days} days` : ''}</span><p class="v">{sure} <small>of 100</small></p></div>{/if}
         {#if strength != null}<div><span class="lab">Evidence strength</span><p class="v">{strength} <small>of 100</small></p><p class="s">From the claims that held up.</p></div>{/if}
       </div>
       {#if d.report.summary}<p class="say">{d.report.summary}</p>{/if}

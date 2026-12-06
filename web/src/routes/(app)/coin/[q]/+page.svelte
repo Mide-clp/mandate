@@ -28,7 +28,7 @@
   import Valuation from '$lib/research/Valuation.svelte';
   import OnChain from '$lib/research/OnChain.svelte';
   import Credit from '$lib/research/Credit.svelte';
-  import { readerLines } from '$lib/research/words';
+  import { readerLines, noStance, tidy } from '$lib/research/words';
   import Yours from '$lib/research/Yours.svelte';
 
   const q = $derived((page.params.q ?? '').trim());
@@ -65,6 +65,8 @@
   const preds = $derived(r?.thesis?.current?.predicates ?? []);
   const researchAt = $derived((d as { research_at?: string } | null)?.research_at ?? r?.report?.report.created_at ?? d?.note?.written_at ?? null);
   const nextAt = $derived((d as { next_update_at?: string } | null)?.next_update_at ?? null);
+  // the week's chances are shown only when they are about the week: cases over a longer period belong to Bull, base and bear
+  const weekWays = $derived((d?.ways ?? []).some((w) => /\b(?!7 days)\d+ days\b|\bmonths?\b/.test(w.text)) ? [] : (d?.ways ?? []));
   const JUMP = $derived(
     ([['#price', 'Price', !!r?.market], ['#case', 'The case', !!d?.note], ['#cases', 'Bull, base and bear', !!r?.report?.call?.scenarios?.length], ['#conditions', 'What would prove it wrong', !!d?.conditions.length], ['#yours', 'Yours', true], ['#research', 'The research', !!subjectId], ['#valuation', 'Valuation', r?.report?.report.value_gap_pct != null], ['#onchain', 'On-chain', !!d?.mint], ['#earlier', 'History', !!d?.versions.length]] as [string, string, boolean][]).filter((j) => j[2])
   );
@@ -360,11 +362,11 @@
   {#if preds.length}
     <section class="sec" id="longer">
       <header><h2 class="h2">For the longer view</h2><span class="by">{r?.thesis?.current?.last_checked_at ? `Last checked ${ddt(r.thesis.current.last_checked_at)}` : r?.thesis?.next_check_at ? `First check ${ddt(r.thesis.next_check_at)}` : 'Checked every night'}</span></header>
-      {#if r?.thesis?.current?.headline}<p class="lede divesay">{r.thesis.current.headline}</p>{/if}
+      {#if noStance(r?.thesis?.current?.headline)}<p class="lede divesay">{noStance(r?.thesis?.current?.headline)}</p>{/if}
       <ul class="rows lv">
         {#each preds as p (p.predicate_id)}
           {@const st = predState(p)}
-          <li class:broken={st[0] === 'broken'}><span><span class="c">{p.claim}</span><span class="m">{#if predWeight(p)}<b>{predWeight(p)}</b>{/if}{p.reading?.words?.rule ? ` · ${p.reading.words.rule}` : ''}{p.breach_means ? ` · If it breaks: ${p.breach_means}` : ''}</span></span><span class="st"><Mark st={st[0]} word={st[1]} /><small>{p.reading?.words?.latest || p.last_value || ''}</small></span></li>
+          <li class:broken={st[0] === 'broken'}><span><span class="c">{tidy(p.claim)}</span><span class="m">{#if predWeight(p)}<b>{predWeight(p)}</b>{/if}{p.reading?.words?.rule ? ` · ${p.reading.words.rule}` : ''}{p.breach_means ? ` · If it breaks: ${tidy(p.breach_means)}` : ''}</span></span><span class="st"><Mark st={st[0]} word={st[1]} /><small>{p.reading?.words?.latest || p.last_value || ''}</small></span></li>
         {/each}
       </ul>
     </section>
@@ -541,10 +543,10 @@
           {:else}<p class="none">No claim on this side survived the checks.</p>{/if}
           <p class="note">Every claim cites a numbered fact. A claim with no fact behind it is taken out before the note is kept.</p>
         </section>
-        {#if d.ways?.length}
+        {#if weekWays.length}
           <section class="sec">
             <header><h2 class="h2">How the week could go</h2><span class="by">Mandate's own chances, adding to 100</span></header>
-            <ul class="rows ways">{#each d.ways as w, i (i)}<li class:said={i === 0}><span class="w">{w.text}{#if i === 0}<span class="tag">The call</span>{/if}<small>{w.why}</small></span><span class="bar"><i style="width:{w.chance}%"></i></span><span class="pc">{w.chance}%</span></li>{/each}</ul>
+            <ul class="rows ways">{#each weekWays as w, i (i)}<li class:said={i === 0}><span class="w">{w.text}{#if i === 0}<span class="tag">The call</span>{/if}<small>{w.why}</small></span><span class="bar"><i style="width:{w.chance}%"></i></span><span class="pc">{w.chance}%</span></li>{/each}</ul>
           </section>
         {/if}
         {#if r}<Cases call={r.report?.call} />{/if}
