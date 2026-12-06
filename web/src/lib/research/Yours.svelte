@@ -1,24 +1,27 @@
 <!-- Yours: the one part of a coin's page that differs by person. What this wallet holds, whether the coin is on its
      list, and its own questions with their answers. Everything outside this section is the same for everyone. -->
 <script lang="ts">
-  import { ApiError } from '$lib/api';
+  import { api, ApiError } from '$lib/api';
   import { app } from '$lib/state/app.svelte';
-  import { getList, addToList, removeFromList } from '$lib/list';
-  import { getHoldings, lastVisit } from '$lib/holdings';
+  import { addToList, removeFromList } from '$lib/list';
+  import { lastVisit } from '$lib/holdings';
   import { usd, pct } from '$lib/format';
-  import { dd, ddt } from '$lib/desk';
-  import { getAsks, getSession, postAsk, type Ask, type Session } from './api';
+  import { ddt } from '$lib/desk';
+  import { postAsk, type AskSource } from './api';
   import { safeUrl } from './words';
 
   let { sym, mint, subjectId, anyway = false, onanyway }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void } = $props();
 
-  let held = $state<{ value: number | null; share: number | null } | null | undefined>(undefined);
-  let onList = $state<{ since: string } | null | undefined>(undefined);
+  type MyAsk = { id: string; state: 'working' | 'done' | 'unfinished' | string; question: string; asked_at: string; fresh: boolean; answer: string | null; would_change?: string[] | null; sources?: AskSource[] | null; gaps?: string[] | null };
+  /** What is one wallet's own on a coin: one read, never kept, never shared. */
+  type Mine = {
+    mint: string; held: { value_usd: number | null; share: number | null; read_at: string | null } | null; on_list: boolean;
+    asks: MyAsk[] | null; asks_today: number | null; asks_limit: number | null; anyway: { state: 'writing' | 'ready' | 'stopped' | string; asked_at: string } | null;
+  };
+  let mine = $state<Mine | null | undefined>(undefined); // undefined while it is read, null when the read stopped
+  let onList = $state(false);
   let busy = $state(false);
   let said = $state('');
-  let asks = $state<Ask[]>([]);
-  let open = $state(true);
-  let sess = $state<Session | null>(null);
   let text = $state('');
   let fresh = $state(false);
   let asking = $state(false);
@@ -26,37 +29,27 @@
   let input = $state<HTMLInputElement>();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const since = $derived(app.wallet ? lastVisit(app.wallet) : null);
-  const used = $derived(sess?.asks_limit != null && sess.asks_today != null && sess.asks_today >= sess.asks_limit);
+  const asks = $derived(mine?.asks ?? []);
+  const used = $derived(mine?.asks_limit != null && mine.asks_today != null && mine.asks_today >= mine.asks_limit);
 
-  function loadAsks(id: string) {
+  function load(m: string) {
     clearTimeout(timer);
-    getAsks(id).then(
-      (l) => {
-        if (id !== subjectId) return;
-        asks = l.asks ?? [];
-        open = l.quote ? l.quote.enabled && l.quote.ready : true;
-        // an answer being written arrives on its own
-        if (asks.some((a) => a.status === 'queued' || a.status === 'running')) timer = setTimeout(() => loadAsks(id), 8000);
+    api<Mine>(`/api/coin/${encodeURIComponent(m)}/mine`).then(
+      (x) => {
+        if (m !== mint) return;
+        mine = x;
+        onList = !!x.on_list;
+        // an answer or a note being written arrives on its own
+        if ((x.asks ?? []).some((a) => a.state === 'working') || x.anyway?.state === 'writing') timer = setTimeout(() => load(m), 8000);
       },
-      () => {}
+      () => { if (m === mint && mine === undefined) mine = null; }
     );
   }
   $effect(() => {
-    const w = app.wallet, m = mint, id = subjectId;
-    held = undefined;
-    onList = undefined;
-    asks = [];
-    if (!w || !m) return;
-    getHoldings(w, null).then(
-      (h) => {
-        const row = [...h.judged, ...h.listed].find((x) => x.mint === m);
-        held = row ? { value: row.value_usd, share: row.share } : null;
-      },
-      () => (held = null)
-    );
-    getList().then((l) => { const row = l.rows.find((x) => x.mint === m); onList = row ? { since: row.added_at } : null; }, () => (onList = null));
-    getSession().then((s) => (sess = s), () => {});
-    if (id) loadAsks(id);
+    const w = app.wallet, m = mint, on = app.signedIn;
+    mine = undefined;
+    if (!w || !m || !on) return;
+    load(m);
     return () => clearTimeout(timer);
   });
 
@@ -66,8 +59,7 @@
     said = '';
     try {
       const l = add ? await addToList(mint) : await removeFromList(mint);
-      const row = l.rows.find((x) => x.mint === mint);
-      onList = row ? { since: row.added_at } : null;
+      onList = l.rows.some((x) => x.mint === mint);
     } catch (e) {
       said = e instanceof ApiError && e.sentence ? e.sentence : 'Your list was not changed. Try again in a minute.';
     }
@@ -82,14 +74,12 @@
       await postAsk(subjectId, q, fresh);
       text = '';
       askSaid = 'Question sent. The answer will appear here.';
-      loadAsks(subjectId);
-      getSession().then((s) => (sess = s), () => {});
+      load(mint);
     } catch (e) {
       askSaid = e instanceof ApiError && e.status === 429 ? 'You can ask again after 00:00 UTC.' : 'Mandate could not take the question just now. Try again in a minute.';
     }
     asking = false;
   }
-  const stateOf = (a: Ask) => (a.status === 'done' && a.answer ? 'done' : a.status === 'failed' || a.status === 'cancelled' ? 'unfinished' : 'working');
 </script>
 
 <section class="sec yours" id="yours" aria-label="Yours">
@@ -97,26 +87,35 @@
   {#if !app.signedIn}
     <div class="keepit"><span>Sign in with your wallet to see what you hold of {sym}, keep it on your list and ask your own questions. The research on this page is the same either way.</span><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></div>
   {:else}
-    <dl class="mine">
+    {#if mine === null}
+      <div class="keepit" role="alert"><span>Mandate could not read what is yours on {sym} just now.</span><button class="btn" onclick={() => ((mine = undefined), load(mint))}>Try again</button></div>
+    {:else}
+    <dl class="mine" aria-busy={mine === undefined}>
       <div><dt>Your holding</dt><dd>
-        {#if held === undefined}<span class="faint">Reading your wallet…</span>
-        {:else if held && held.value != null}<b>{usd(held.value)}</b> of {sym}{held.share != null ? `, ${pct(held.share)} of your wallet` : ''}{#if since}<small>You were last here on {ddt(since)}.</small>{/if}
+        {#if mine === undefined}<span class="faint">Reading your wallet…</span>
+        {:else if mine.held && mine.held.value_usd != null}<b>{usd(mine.held.value_usd)}</b> of {sym}{mine.held.share != null ? `, ${pct(mine.held.share)} of your wallet` : ''}{#if mine.held.read_at}<small>Read from your wallet on {ddt(mine.held.read_at)}.{since ? ` You were last here on ${ddt(since)}.` : ''}</small>{/if}
         {:else}You hold no {sym} in this wallet.{/if}
       </dd></div>
       <div><dt>Your list</dt><dd>
-        {#if onList === undefined}<span class="faint">Reading your list…</span>
-        {:else if onList}On your list since {dd(onList.since)}. <button class="lk" disabled={busy} onclick={() => list(false)}>Remove</button>
+        {#if mine === undefined}<span class="faint">Reading your list…</span>
+        {:else if onList}On your list. <button class="lk" disabled={busy} onclick={() => list(false)}>Remove</button>
         {:else}Not on your list. <button class="lk" disabled={busy} onclick={() => list(true)}>Add to my list</button>{/if}
         {#if said}<small role="alert">{said}</small>{/if}
       </dd></div>
-      {#if anyway}<div><dt>Research it anyway</dt><dd>Mandate leaves {sym} out for its thin market. <button class="lk" onclick={() => onanyway?.()}>Ask for it to be researched</button><small>It counts as one of your requests for the day.</small></dd></div>{/if}
+      {#if mine?.anyway}
+        <div><dt>Research it anyway</dt><dd>
+          {#if mine.anyway.state === 'writing'}Mandate is researching {sym} for you. It will appear on this page.
+          {:else if mine.anyway.state === 'ready'}The research you asked for is on this page.
+          {:else}The research you asked for did not finish. <button class="lk" onclick={() => onanyway?.()}>Ask again</button>{/if}
+          <small>You asked on {ddt(mine.anyway.asked_at)}.</small>
+        </dd></div>
+      {:else if anyway}<div><dt>Research it anyway</dt><dd>Mandate leaves {sym} out for its thin market. <button class="lk" onclick={() => onanyway?.()}>Ask for it to be researched</button><small>It counts as one of your requests for the day.</small></dd></div>{/if}
     </dl>
+    {/if}
     {#if subjectId}
       <h3 class="sub">Your questions about {sym}</h3>
       {#if used}
         <p class="muted">You can ask again after 00:00 UTC.</p>
-      {:else if !open}
-        <p class="muted">Mandate cannot take questions just now. Try again later.</p>
       {:else}
         <div class="ask">
           <div class="f"><input bind:this={input} bind:value={text} type="text" maxlength="1000" aria-label="Your question about {sym}" placeholder="What do you want to know about {sym}?" onkeydown={(e) => e.key === 'Enter' && ask()} /><button class="btn go" disabled={asking} onclick={ask}>{asking ? 'Sending…' : 'Ask'}</button></div>
@@ -128,19 +127,18 @@
           <p class="note">Only you see your questions and their answers. An answer takes about a minute and never changes the research.</p>
         </div>
       {/if}
-      {#if !asks.length}<p class="muted none">You have not asked about {sym} yet.</p>{/if}
+      {#if mine && !asks.length}<p class="muted none">You have not asked about {sym} yet.</p>{/if}
       {#each asks as a (a.id)}
-        {@const st = stateOf(a)}
         <div class="answer" id="ask-{a.id}">
           <p class="q">{a.question}</p>
-          <p class="faint asked">You asked {ddt(a.created_at)}{a.fresh ? ' · with the latest news' : ''}</p>
-          {#if st === 'working'}<p class="muted">Mandate is working on your answer. It will appear here.</p>
-          {:else if st === 'unfinished'}<p class="muted">Mandate could not answer this question. Ask it again.</p>
-          {:else if a.answer}
-            <p class="a">{a.answer.answer}</p>
-            {#if a.answer.would_change?.length}<h4>What would change this answer</h4><ul>{#each a.answer.would_change as w, j (j)}<li>{w}</li>{/each}</ul>{/if}
-            {#if a.answer.sources?.length}<h4>Sources</h4><ul>{#each a.answer.sources as s, j (j)}<li>{s.claim} <span class="faint">{#if safeUrl(s.url)}<a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer">{s.source}</a>{:else}{s.source}{/if}{s.date ? ', ' + s.date : ''}</span></li>{/each}</ul>{/if}
-            {#if a.answer.gaps?.length}<h4>What Mandate could not find</h4><ul>{#each a.answer.gaps as g, j (j)}<li>{g}</li>{/each}</ul>{/if}
+          <p class="faint asked">You asked {ddt(a.asked_at)}{a.fresh ? ' · with the latest news' : ''}</p>
+          {#if a.state === 'done' && a.answer}
+            <p class="a">{a.answer}</p>
+            {#if a.would_change?.length}<h4>What would change this answer</h4><ul>{#each a.would_change as w, j (j)}<li>{w}</li>{/each}</ul>{/if}
+            {#if a.sources?.length}<h4>Sources</h4><ul>{#each a.sources as s, j (j)}<li>{s.claim} <span class="faint">{#if safeUrl(s.url)}<a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer">{s.source}</a>{:else}{s.source}{/if}{s.date ? ', ' + s.date : ''}</span></li>{/each}</ul>{/if}
+            {#if a.gaps?.length}<h4>What Mandate could not find</h4><ul>{#each a.gaps as g, j (j)}<li>{g}</li>{/each}</ul>{/if}
+          {:else if a.state === 'working'}<p class="muted">Mandate is working on your answer. It will appear here.</p>
+          {:else}<p class="muted">Mandate could not answer this question. Ask it again.</p>
           {/if}
         </div>
       {/each}

@@ -58,8 +58,29 @@ const PAGES = [
   ['dive', `/research/deep-dive/${BID}`, ['Four researchers found 6 claims', '5 of them held up', 'The claim was taken out', 'What would settle it', 'defillama.com', 'Taken out']],
   ['coin', `/coin/${MINT}`, ['Bull, base and bear', 'Against Bitcoin over 60 days', 'The research behind it', 'Below fair value: about 18% below', 'Safety checks: 1 of 2 passed', 'For the longer view', 'Yours']]
 ];
+// what one signed-in wallet has of its own on the coin, made up the same way
+const mine = { mint: MINT, held: { value_usd: 1240.5, share: 0.18, read_at: end }, on_list: true, last_visit_at: null, changed: [],
+  asks: [{ id: 'a1', state: 'done', question: 'What would break the case?', asked_at: end, fresh: false, answer: 'A fall in fees below $9.0M.', would_change: ['Fees for December'], sources: [{ claim: 'Fees over 30 days', source: 'defillama.com', date: '5 Dec', url: 'https://defillama.com/protocol/x' }], gaps: [] }, { id: 'a2', state: 'working', question: 'What changed this week?', asked_at: end, fresh: true, answer: null, would_change: [], sources: [], gaps: [] }],
+  asks_today: 2, asks_limit: 5, anyway: null };
 const b = await chromium.launch();
 let bad = 0;
+{
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
+  await ctx.route('**/api/research/**', (route) => { const u = new URL(route.request().url()), hit = ANSWERS.find(([re]) => re.test(u.pathname + u.search)); return hit ? route.fulfill({ json: hit[1] }) : route.continue(); });
+  await ctx.route('**/api/me', (route) => route.fulfill({ json: { signed_in: true, subject: WALLET, role: 'user' } }));
+  await ctx.route('**/api/coin/*/mine', (route) => route.fulfill({ json: mine }));
+  const p = await ctx.newPage();
+  await p.goto(`${base}/coin/${MINT}`, { waitUntil: 'networkidle' });
+  await p.waitForTimeout(700);
+  const text = await p.evaluate(() => document.querySelector('#yours')?.innerText ?? '');
+  const must = ['Only you see this part', '$1,241 of JUP', '18.0% of your wallet', 'On your list', 'A fall in fees below $9.0M.', 'Mandate is working on your answer', 'defillama.com'];
+  const problems = [...must.filter((m) => !text.toLowerCase().includes(m.toLowerCase())).map((m) => `missing "${m}"`), ...(BAN.test(text) ? [`shows "${text.match(BAN)[0]}"`] : [])];
+  if (shots) await p.screenshot({ path: path.join(shots, 't-yours-390-day.png'), fullPage: true });
+  console.log(problems.length ? 'BAD ' : 'ok  ', 'yours signed in 390 day', problems.join('; '));
+  if (problems.length) console.log(text.slice(0, 600));
+  bad += problems.length;
+  await ctx.close();
+}
 for (const theme of ['day', 'night']) {
   for (const [w, h] of [[1440, 900], [390, 844]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
