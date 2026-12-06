@@ -65,7 +65,7 @@ const (
 // VisitorLimits are what one visitor, and one signed-in wallet, may use.
 var VisitorLimits = map[string]fairuse.Limit{
 	useRead:   {PerMinute: 120, Burst: 60},
-	useLookup: {PerMinute: 20, Burst: 10, PerDay: 400},
+	useLookup: {PerMinute: 120, Burst: 60, PerDay: 2000}, // a coin page makes several reads, and an office shares one address
 	useSignIn: {PerMinute: 10, Burst: 5, PerDay: 100},
 	useWrite:  {PerMinute: 30, Burst: 15, PerDay: 1000},
 	useNote:   {PerMinute: 3, Burst: 3, PerDay: 10},
