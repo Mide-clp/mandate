@@ -158,7 +158,7 @@ func startNote(ns *notes.Service, share bool) func(ctx context.Context, t notes.
 // and its listing, trades and pool money for the holdings rules. One call
 // serves both, kept 30 minutes so a busy page spends one call, on the coin
 // pages' calls.
-func marketCache(c *cg.Client) (func(ctx context.Context, mint string) (float64, bool), func(ctx context.Context, mint string) (holdingrules.Coin, bool)) {
+func marketCache(c *cg.Client) (func(ctx context.Context, mint string) (float64, time.Time, bool), func(ctx context.Context, mint string) (holdingrules.Coin, bool)) {
 	type hit struct {
 		read bool // CoinGecko answered
 		c    holdingrules.Coin
@@ -189,14 +189,23 @@ func marketCache(c *cg.Client) (func(ctx context.Context, mint string) (float64,
 				h.v = *t.PriceUSD.Value
 			}
 		}
+		if mint == cg.SOLMint {
+			// SOL's price is the market's, not one pool's: the pools' figure
+			// for the wrapped coin can sit still for hours
+			if got, err := c.SimplePrice(ctx, []string{"solana"}, map[string]string{"solana": mint}, map[string]string{"solana": "SOL"}); err == nil {
+				if p := got["solana"].Value; p != nil && *p > 0 {
+					h.v = *p
+				}
+			}
+		}
 		mu.Lock()
 		seen[mint] = h
 		mu.Unlock()
 		return h
 	}
-	price := func(ctx context.Context, mint string) (float64, bool) {
+	price := func(ctx context.Context, mint string) (float64, time.Time, bool) {
 		h := get(ctx, mint)
-		return h.v, h.v > 0
+		return h.v, h.at, h.v > 0
 	}
 	market := func(ctx context.Context, mint string) (holdingrules.Coin, bool) {
 		h := get(ctx, mint)

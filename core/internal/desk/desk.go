@@ -59,6 +59,8 @@ const LimitLine = "No new notes until 00:00 UTC."
 type Num struct {
 	Value   float64 `json:"value"`
 	Display string  `json:"display"`
+	// AsOf is when the figure was read (a coin's price only).
+	AsOf *time.Time `json:"as_of,omitempty"`
 }
 
 // Gap is a coin's change against its benchmark, in points.
@@ -324,8 +326,9 @@ type Service struct {
 	Limited func(context.Context) bool
 	// CheckHour is the hour (UTC) the daily check starts.
 	CheckHour int
-	// PriceNow reads a coin's price when it has no note (nil: no price).
-	PriceNow func(ctx context.Context, mint string) (float64, bool)
+	// PriceNow reads a coin's price when it has no note, with the time it
+	// was read (nil: no price).
+	PriceNow func(ctx context.Context, mint string) (float64, time.Time, bool)
 	// Market reads a coin's listing and market for the holdings rules
 	// (ok false: it could not be read, and the coin is not judged dead).
 	Market func(ctx context.Context, mint string) (holdingrules.Coin, bool)
@@ -376,10 +379,10 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 		return out, nil
 	}
 	if base.Since != nil && base.Since.TokenNow > 0 {
-		out.Price = &Num{Value: base.Since.TokenNow, Display: price(base.Since.TokenNow)}
+		out.Price = &Num{Value: base.Since.TokenNow, Display: price(base.Since.TokenNow), AsOf: readAt(base.Since.At)}
 	} else if s.PriceNow != nil && out.Mint != "" {
-		if v, ok := s.PriceNow(ctx, out.Mint); ok && v > 0 {
-			out.Price = &Num{Value: v, Display: price(v)}
+		if v, at, ok := s.PriceNow(ctx, out.Mint); ok && v > 0 {
+			out.Price = &Num{Value: v, Display: price(v), AsOf: readAt(at)}
 		}
 	}
 	out.VsBench7d = s.vsBench(ctx, out.Mint, base)
@@ -839,4 +842,13 @@ func sortChanges(cs []Change) {
 		}
 		return cs[i].At.After(cs[j].At)
 	})
+}
+
+// readAt is a read time for the page, nil when it is not known.
+func readAt(t time.Time) *time.Time {
+	if t.IsZero() {
+		return nil
+	}
+	u := t.UTC().Truncate(time.Second)
+	return &u
 }
