@@ -28,6 +28,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/mide-clp/longtail-platform/go/clients"
+	"github.com/mide-clp/mandate/internal/notes"
 	"io"
 	"log"
 	"net/http"
@@ -440,7 +442,9 @@ func (r Refused) Error() string {
 
 // Ask puts a question about a coin to the engine, which answers it in the
 // background; the answer appears among the coin's asks.
-func (s *Seam) Ask(ctx context.Context, mint, question string) error {
+// The question is the asking wallet's own: its id is kept with the wallet
+// (as a hash), and only that wallet reads it back (Mine, the door).
+func (s *Seam) Ask(ctx context.Context, mint, question, wallet string) error {
 	if s == nil || s.token() == "" {
 		return ErrOff
 	}
@@ -451,7 +455,15 @@ func (s *Seam) Ask(ctx context.Context, mint, question string) error {
 	if !ok {
 		return ErrNotSent
 	}
-	err = s.call(ctx, writeTimeout, http.MethodPost, "/api/subjects/"+subject+"/asks", map[string]any{"question": question}, nil, http.StatusCreated)
+	var made struct {
+		Ask struct {
+			ID string `json:"id"`
+		} `json:"ask"`
+	}
+	err = s.call(ctx, writeTimeout, http.MethodPost, "/api/subjects/"+subject+"/asks", map[string]any{"question": question}, &made, http.StatusCreated)
+	if err == nil {
+		s.noteAsk(ctx, made.Ask.ID, subject, wallet)
+	}
 	var se *statusError
 	if errors.As(err, &se) {
 		return Refused{Code: se.code, Text: se.text}
@@ -460,4 +472,67 @@ func (s *Seam) Ask(ctx context.Context, mint, question string) error {
 		s.forget(mint) // the next read shows the question
 	}
 	return err
+}
+
+// noteAsk keeps whose question a question is.
+func (s *Seam) noteAsk(ctx context.Context, askID, subject, wallet string) {
+	if s == nil || s.cfg.Pool == nil || askID == "" || wallet == "" {
+		return
+	}
+	if _, err := s.cfg.Pool.Exec(ctx, `insert into mandate.research_ask (ask_id, subject_id, wallet_hash) values ($1, $2, $3)
+		on conflict (ask_id) do nothing`, askID, subject, notes.WalletHash(wallet)); err != nil {
+		log.Printf("research: could not keep whose question it is: %s", clients.RedactText(err.Error()))
+	}
+}
+
+// AsksOf are the ids of the questions a wallet asked ("" subject: on any
+// coin). Signed out, or on a failure, none.
+func (s *Seam) AsksOf(ctx context.Context, wallet, subject string) map[string]bool {
+	out := map[string]bool{}
+	if s == nil || s.cfg.Pool == nil || wallet == "" {
+		return out
+	}
+	rows, err := s.cfg.Pool.Query(ctx, `select ask_id from mandate.research_ask where wallet_hash = $1 and ($2 = '' or subject_id = $2)`,
+		notes.WalletHash(wallet), subject)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		if rows.Scan(&id) == nil {
+			out[id] = true
+		}
+	}
+	return out
+}
+
+// Mine are a wallet's own questions on a coin, newest first, read from the
+// engine now. ok is false when the engine could not be read or the coin was
+// never sent.
+func (s *Seam) Mine(ctx context.Context, mint, wallet string) ([]Ask, bool) {
+	out := []Ask{}
+	if s == nil || wallet == "" {
+		return out, false
+	}
+	subject, _, ok, err := s.Added(ctx, mint)
+	if err != nil || !ok {
+		return out, false
+	}
+	own := s.AsksOf(ctx, wallet, subject)
+	if len(own) == 0 {
+		return out, true
+	}
+	var asks askList
+	if err := s.call(ctx, readTimeout, http.MethodGet, "/api/subjects/"+subject+"/asks", nil, &asks, http.StatusOK); err != nil {
+		return out, false
+	}
+	kept := asks.Asks[:0]
+	for _, a := range asks.Asks {
+		if own[a.ID] {
+			kept = append(kept, a)
+		}
+	}
+	asks.Asks = kept
+	return mapAsks(asks), true
 }

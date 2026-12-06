@@ -18,7 +18,7 @@ func TestAsks(t *testing.T) {
 	var asked []string
 	result := error(nil)
 	a := &Asker{Desk: s, Signed: func(*http.Request) string { return signed },
-		Ask: func(ctx context.Context, mint, q string) error { asked = append(asked, mint+" "+q); return result }}
+		Ask: func(ctx context.Context, mint, q, _ string) error { asked = append(asked, mint+" "+q); return result }}
 	srv := httptest.NewServer(a.WithAsks(s.Handler()))
 	defer srv.Close()
 	post := func(body string) int {

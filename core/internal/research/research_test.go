@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/mide-clp/mandate/internal/notes"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -328,13 +329,13 @@ const fullRun = `{"run":{"id":"run-1","report":{"benchmark":"SOL","claims":[{"cl
 	 {"name":"bull","probability":0.458,"assumption":"Trading stays busy.","implied_change_pct":18,"horizon_days":30}]}}}`
 
 func TestReportMapped(t *testing.T) {
-	s, e, _ := rig(t, 10)
+	s, e, pool := rig(t, 10)
 	ctx := context.Background()
 	if err := s.Add(ctx, mintA, "AAA", ViaCoin); err != nil {
 		t.Fatal(err)
 	}
 	e.open, e.reportID, e.report, e.run = true, "rep-1", fullReport, fullRun
-	e.asks = `{"asks":[{"question":"What would break the case?","fresh":true,"status":"done","created_at":"2026-12-12T16:40:00Z",
+	e.asks = `{"asks":[{"id":"ask-1","question":"What would break the case?","fresh":true,"status":"done","created_at":"2026-12-12T16:40:00Z",
 		"answer":{"answer":"Pools under $20 million.","would_change":["A release date brought forward"],"sources":[{"claim":"Pools: $25 million","ref":"S1","source":"CoinGecko","date":"2026-12-14","url":null}],"gaps":["No release calendar."],"fresh":{"asked":true}}},
 		{"question":"Still waiting?","fresh":false,"status":"queued","created_at":"2026-12-13T10:00:00Z","answer":null}]}`
 	r, ok := s.Report(ctx, mintA, "AAA")
@@ -369,16 +370,28 @@ func TestReportMapped(t *testing.T) {
 	if d == nil || d.ID != "rep-1" || !d.At.Equal(time.Date(2026, 12, 8, 13, 21, 0, 0, time.UTC)) || d.Sources != 2 || d.Claims != 4 || d.Kept == nil || *d.Kept != 2 {
 		t.Fatalf("dive %+v", d)
 	}
-	if len(r.Asks) != 2 {
+	// the shared report lists nobody's questions; a wallet reads its own
+	if r.Asks == nil || len(r.Asks) != 0 {
 		t.Fatalf("asks %+v", r.Asks)
 	}
-	a := r.Asks[0]
-	if a.Question != "What would break the case?" || !a.Fresh || a.Answer != "Pools under $20 million." || len(a.WouldChange) != 1 ||
+	if got, ok := s.Mine(ctx, mintA, walletAsk); !ok || len(got) != 0 {
+		t.Fatalf("no question asked: %+v %v", got, ok)
+	}
+	if _, err := pool.Exec(ctx, `insert into mandate.research_ask (ask_id, subject_id, wallet_hash) select 'ask-1', subject_id, $2 from mandate.research_subject where mint = $1`,
+		mintA, notes.WalletHash(walletAsk)); err != nil {
+		t.Fatal(err)
+	}
+	mine, ok := s.Mine(ctx, mintA, walletAsk)
+	if !ok || len(mine) != 1 {
+		t.Fatalf("mine %+v %v", mine, ok)
+	}
+	a := mine[0]
+	if a.ID != "ask-1" || a.State != "done" || a.Question != "What would break the case?" || !a.Fresh || a.Answer != "Pools under $20 million." || len(a.WouldChange) != 1 ||
 		len(a.Sources) != 1 || a.Sources[0] != (AskSource{"Pools: $25 million", "CoinGecko", "2026-12-14"}) || len(a.Gaps) != 1 {
 		t.Fatalf("ask %+v", a)
 	}
-	if b := r.Asks[1]; b.Answer != "" || b.WouldChange == nil || b.Sources == nil || b.Gaps == nil {
-		t.Fatalf("waiting ask %+v", b)
+	if other, _ := s.Mine(ctx, mintA, "WaLLetOther"+strings.Repeat("A", 32)); len(other) != 0 {
+		t.Fatalf("another wallet reads it: %+v", other)
 	}
 	// kept a minute
 	e.mu.Lock()
@@ -486,21 +499,24 @@ func TestAllow(t *testing.T) {
 func TestAsk(t *testing.T) {
 	s, e, _ := rig(t, 10)
 	ctx := context.Background()
-	if err := s.Ask(ctx, mintA, "Who holds it?"); !errors.Is(err, ErrNotSent) {
+	if err := s.Ask(ctx, mintA, "Who holds it?", walletAsk); !errors.Is(err, ErrNotSent) {
 		t.Fatalf("not sent: %v", err)
 	}
 	if err := s.Add(ctx, mintA, "aaa", ViaCoin); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Ask(ctx, mintA, "Who holds it?"); err != nil || len(e.asked) != 1 || e.asked[0] != "subj-1111 Who holds it?" {
+	if err := s.Ask(ctx, mintA, "Who holds it?", walletAsk); err != nil || len(e.asked) != 1 || e.asked[0] != "subj-1111 Who holds it?" {
 		t.Fatalf("asked: %v %v", err, e.asked)
 	}
 	e.askCode = http.StatusTooManyRequests
 	var ref Refused
-	if err := s.Ask(ctx, mintA, "Again?"); !errors.As(err, &ref) || ref.Code != http.StatusTooManyRequests {
+	if err := s.Ask(ctx, mintA, "Again?", walletAsk); !errors.As(err, &ref) || ref.Code != http.StatusTooManyRequests {
 		t.Fatalf("refused: %v", err)
 	}
 	if r, ok := s.Report(ctx, mintA, "AAA"); !ok || r.Asks == nil || len(r.Asks) != 0 {
 		t.Fatalf("asks read as an empty list: %+v %v", r.Asks, ok)
 	}
 }
+
+// A made-up wallet for the questions.
+var walletAsk = "WaLLetAsk" + strings.Repeat("A", 34)

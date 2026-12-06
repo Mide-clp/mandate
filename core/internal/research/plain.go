@@ -84,7 +84,7 @@ func plain(v any) any {
 // admin: a failure becomes one plain sentence, and a JSON answer loses its
 // hidden keys. An answer that is not JSON, or too large to read, is not
 // passed on.
-func plainResponse(resp *http.Response) error {
+func plainResponse(resp *http.Response, own map[string]bool) error {
 	set := func(code int, v any) {
 		var buf bytes.Buffer
 		enc := json.NewEncoder(&buf)
@@ -135,6 +135,23 @@ func plainResponse(resp *http.Response) error {
 		set(resp.StatusCode, map[string]string{"error": msg})
 		return nil
 	}
+	// a coin's list of questions: only the asker's own
+	if m, ok := v.(map[string]any); ok && own != nil {
+		if list, ok := m["asks"].([]any); ok {
+			kept := []any{}
+			for _, a := range list {
+				if am, ok := a.(map[string]any); ok {
+					if id, _ := am["id"].(string); own[id] {
+						kept = append(kept, a)
+					}
+				}
+			}
+			m["asks"] = kept
+			if open, ok := m["open"].(bool); ok && open && len(kept) == 0 {
+				m["open"] = false
+			}
+		}
+	}
 	set(resp.StatusCode, plain(v))
 	return nil
 }
@@ -153,4 +170,22 @@ func plainSentence(s string) bool {
 		}
 	}
 	return true
+}
+
+// askIDOf reads the id of the question an answer to a new question names,
+// and puts the answer back to be read again.
+func askIDOf(resp *http.Response) string {
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	resp.Body.Close()
+	resp.Body = io.NopCloser(bytes.NewReader(body))
+	if err != nil {
+		return ""
+	}
+	var made struct {
+		Ask struct {
+			ID string `json:"id"`
+		} `json:"ask"`
+	}
+	_ = json.Unmarshal(body, &made)
+	return made.Ask.ID
 }

@@ -67,6 +67,9 @@ type Dive struct {
 
 // Ask is one question asked about the coin and its answer once written.
 type Ask struct {
+	ID string `json:"id"`
+	// State: working (waiting or being answered), done, or unfinished.
+	State       string      `json:"state"`
 	Question    string      `json:"question"`
 	AskedAt     time.Time   `json:"asked_at"`
 	Fresh       bool        `json:"fresh"`
@@ -150,6 +153,7 @@ type (
 	}
 	askList struct {
 		Asks []struct {
+			ID        string          `json:"id"`
 			Question  string          `json:"question"`
 			Fresh     bool            `json:"fresh"`
 			Status    string          `json:"status"`
@@ -207,7 +211,10 @@ func (s *Seam) read(ctx context.Context, mint, sym string) (Report, bool, error)
 	}
 	var asks askList
 	if err := s.call(ctx, readTimeout, http.MethodGet, "/api/subjects/"+subject+"/asks", nil, &asks, http.StatusOK); err == nil {
-		out.Asks = mapAsks(asks)
+		// questions are their asker's own (Mine); the shared report says
+		// only that asking is open
+		_ = asks
+		out.Asks = []Ask{}
 	}
 	return out, true, nil
 }
@@ -364,7 +371,14 @@ func moveWords(sym string, pct float64, bench string, days *int) string {
 func mapAsks(l askList) []Ask {
 	out := []Ask{} // read: an empty list says asking is open and none was asked
 	for _, a := range l.Asks {
-		x := Ask{Question: a.Question, AskedAt: a.CreatedAt.UTC(), Fresh: a.Fresh, WouldChange: []string{}, Sources: []AskSource{}, Gaps: []string{}}
+		state := "working"
+		switch a.Status {
+		case "done":
+			state = "done"
+		case "failed", "cancelled":
+			state = "unfinished"
+		}
+		x := Ask{ID: a.ID, State: state, Question: a.Question, AskedAt: a.CreatedAt.UTC(), Fresh: a.Fresh, WouldChange: []string{}, Sources: []AskSource{}, Gaps: []string{}}
 		var ans askAnswer
 		if a.Status == "done" && len(a.Answer) > 0 && json.Unmarshal(a.Answer, &ans) == nil {
 			x.Answer = ans.Answer

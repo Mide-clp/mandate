@@ -216,6 +216,11 @@ func (d *Door) Handler() http.Handler {
 		path  string
 		write bool
 		admin bool
+		// asker and askOn: a question being asked, to keep whose it is
+		asker, askOn string
+		// own, when set, are the asker's own questions: the only ones a
+		// wallet that is not an admin reads in a coin's list
+		own map[string]bool
 	}
 	proxy := &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
@@ -246,8 +251,12 @@ func (d *Door) Handler() http.Handler {
 			resp.Header.Del("Access-Control-Allow-Credentials")
 			// costs, AI models and the engine's own errors are for admin
 			// wallets only
-			if t, ok := resp.Request.Context().Value(ctxKey{}).(target); ok && !t.admin {
-				return plainResponse(resp)
+			t, _ := resp.Request.Context().Value(ctxKey{}).(target)
+			if t.askOn != "" && resp.StatusCode >= 200 && resp.StatusCode < 300 {
+				d.Seam.noteAsk(resp.Request.Context(), askIDOf(resp), t.askOn, t.asker)
+			}
+			if !t.admin {
+				return plainResponse(resp, t.own)
 			}
 			return nil
 		},
@@ -316,6 +325,19 @@ func (d *Door) Handler() http.Handler {
 			return
 		}
 		t := target{path: "/api/" + rest, write: !read, admin: who.Admin}
+		if sub := askOn(r.Method, rest); sub != "" {
+			t.asker, t.askOn = who.Signed, sub
+		}
+		// a question is its asker's own
+		if read && !who.Admin {
+			if id, ok := strings.CutPrefix(rest, "asks/"); ok && !d.Seam.AsksOf(r.Context(), who.Signed, "")[id] {
+				doorSay(w, http.StatusNotFound, DoorNothing)
+				return
+			}
+			if sub, ok := strings.CutPrefix(rest, "subjects/"); ok && strings.HasSuffix(sub, "/asks") {
+				t.own = d.Seam.AsksOf(r.Context(), who.Signed, strings.TrimSuffix(sub, "/asks"))
+			}
+		}
 		if rest == "healthz" {
 			t.path = "/healthz"
 		}

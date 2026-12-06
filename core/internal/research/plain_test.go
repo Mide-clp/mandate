@@ -1,6 +1,7 @@
 package research
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -15,7 +16,7 @@ func TestPlainAnswers(t *testing.T) {
 	eng := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
-		case "/api/subjects/s1/asks":
+		case "/api/bundles/b9":
 			_, _ = io.WriteString(w, `{"quote":{"enabled":true,"budget_usd":1,"cap_usd":0.1,"estimates":{"plain":0.03},"resets_at":"00:00 UTC"},
 				"asks":[{"id":"a1","question":"Why?","status":"failed","est_cost_usd":0.03,"cost_usd":"0.01","model":"gemini-x",
 				"error":"the answer would cost more than this question's cap of $0.10 on gemini-x","answer":{"text":"ok","price_usd":2.5}}]}`)
@@ -52,7 +53,7 @@ func TestPlainAnswers(t *testing.T) {
 		b, _ := io.ReadAll(resp.Body)
 		return resp.StatusCode, string(b)
 	}
-	code, body := get("/api/research/subjects/s1/asks")
+	code, body := get("/api/research/bundles/b9")
 	for _, bad := range []string{"cost", "budget", "cap_usd", "estimates", "gemini", "model", "$0.10"} {
 		if strings.Contains(body, bad) {
 			t.Errorf("a visitor reads %q: %s", bad, body)
@@ -79,7 +80,7 @@ func TestPlainAnswers(t *testing.T) {
 		}
 	}
 	admin = true
-	if _, body := get("/api/research/subjects/s1/asks"); !strings.Contains(body, `"model":"gemini-x"`) || !strings.Contains(body, "cap of $0.10") {
+	if _, body := get("/api/research/bundles/b9"); !strings.Contains(body, `"model":"gemini-x"`) || !strings.Contains(body, "cap of $0.10") {
 		t.Fatalf("an admin wallet reads the answer changed: %s", body)
 	}
 	if code, body := get("/api/research/bundles/boom"); code != 500 || !strings.Contains(body, "database error") {
@@ -90,4 +91,71 @@ func TestPlainAnswers(t *testing.T) {
 func itoa(n int) string {
 	b, _ := json.Marshal(n)
 	return string(b)
+}
+
+// A question and its answer are read by the wallet that asked, and by
+// nobody else (an admin wallet reads the whole list).
+func TestQuestionsAreTheAskers(t *testing.T) {
+	pool := testPool(t)
+	n := 0
+	eng := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodPost:
+			n++
+			w.WriteHeader(http.StatusCreated)
+			_, _ = io.WriteString(w, `{"ask":{"id":"a`+itoa(n)+`","question":"q"},"line":"Question sent. The answer will appear on this page."}`)
+		case r.URL.Path == "/api/subjects/sub-1/asks":
+			_, _ = io.WriteString(w, `{"open":true,"asks":[{"id":"a1","question":"first"},{"id":"a2","question":"second"}]}`)
+		default:
+			_, _ = io.WriteString(w, `{"id":"one"}`)
+		}
+	}))
+	t.Cleanup(eng.Close)
+	if _, err := pool.Exec(context.Background(), `insert into mandate.research_subject (mint, subject_id, item_id, via) values ('Tok1111111111111111111111111111111111111111', 'sub-1', 'i1', 'coin')`); err != nil {
+		t.Fatal(err)
+	}
+	seam := New(Config{BaseURL: eng.URL, Token: func() string { return "tok" }, Pool: pool})
+	who := map[string]Who{"b": {Signed: "WaLLetB"}, "c": {Signed: "WaLLetC"}, "admin": {Signed: "WaLLetA", Admin: true}}
+	d := &Door{Seam: seam, Who: func(r *http.Request) Who { return who[r.Header.Get("X-Test-Who")] }}
+	front := httptest.NewServer(d.Handler())
+	t.Cleanup(front.Close)
+	do := func(method, path, as string) (int, string) {
+		req, _ := http.NewRequest(method, front.URL+path, strings.NewReader(`{"question":"q"}`))
+		req.Header.Set("X-Test-Who", as)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		b, _ := io.ReadAll(resp.Body)
+		return resp.StatusCode, strings.TrimSpace(string(b))
+	}
+	if c, body := do("POST", "/api/research/subjects/sub-1/asks", "b"); c != 201 || !strings.Contains(body, `"id":"a1"`) {
+		t.Fatalf("b asks: %d %s", c, body)
+	}
+	if c, body := do("POST", "/api/research/subjects/sub-1/asks", "c"); c != 201 || !strings.Contains(body, `"id":"a2"`) {
+		t.Fatalf("c asks: %d %s", c, body)
+	}
+	for as, want := range map[string]string{
+		"b":     `{"asks":[{"id":"a1","question":"first"}],"open":true}`,
+		"c":     `{"asks":[{"id":"a2","question":"second"}],"open":true}`,
+		"":      `{"asks":[],"open":false}`,
+		"admin": `{"open":true,"asks":[{"id":"a1","question":"first"},{"id":"a2","question":"second"}]}`,
+	} {
+		if c, body := do("GET", "/api/research/subjects/sub-1/asks", as); c != 200 || body != want {
+			t.Errorf("list as %q: %d %s", as, c, body)
+		}
+	}
+	for as, want := range map[string]int{"b": 200, "c": 404, "": 404, "admin": 200} {
+		if c, body := do("GET", "/api/research/asks/a1", as); c != want {
+			t.Errorf("a1 as %q: %d %s", as, c, body)
+		}
+	}
+	// the wallet is kept as a hash only
+	var raw int
+	_ = pool.QueryRow(context.Background(), `select count(*) from mandate.research_ask where wallet_hash like 'WaLLet%'`).Scan(&raw)
+	if raw != 0 {
+		t.Fatal("the wallet's address is stored")
+	}
 }

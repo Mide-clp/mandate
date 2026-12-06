@@ -26,7 +26,7 @@ const (
 type Asker struct {
 	Desk *Service
 	// Ask is the research engine's ask (research.Seam.Ask); nil: closed.
-	Ask func(ctx context.Context, mint, question string) error
+	Ask func(ctx context.Context, mint, question, wallet string) error
 	// Signed is the wallet signed in on the request, or "".
 	Signed func(r *http.Request) string
 }
@@ -80,7 +80,7 @@ func (a *Asker) WithAsks(h http.Handler) http.Handler {
 			writeStart(w, http.StatusServiceUnavailable, line("closed", "Mandate is not taking questions right now."))
 			return
 		}
-		err = a.Ask(ctx, c.Mint, qs)
+		err = a.Ask(ctx, c.Mint, qs, a.Signed(r))
 		var ref research.Refused
 		switch {
 		case err == nil:
