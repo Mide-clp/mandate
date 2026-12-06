@@ -17,7 +17,7 @@
   import { benchWord, noStance, readerLines, safeUrl, tidy } from './words';
   import Credit from './Credit.svelte';
 
-  let { read, d, r, yours }: { read: CoinRead; d: Desk; r: CoinResearch | null; yours?: Snippet } = $props();
+  let { read, d, r, rfail = false, yours }: { read: CoinRead; d: Desk; r: CoinResearch | null; rfail?: boolean; yours?: Snippet } = $props();
 
   const money = (n: number) => (n >= 1e9 ? `$${(n / 1e9).toFixed(2)} billion` : n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e8 ? 0 : 1)} million` : `$${Math.round(n).toLocaleString('en-US')}`);
   const usd = (n: number) => '$' + (n < 1 ? n.toFixed(n < 0.1 ? 3 : 2) : n.toFixed(2));
@@ -60,7 +60,7 @@
   const fanWays = $derived<Way[]>(ways.map((w) => ({ name: w.name, chance: w.chance ?? 0, move: w.move_pct ?? 0 })));
   const viewWord = $derived(({ level: 'Level with', ahead: 'Ahead of', behind: 'Behind' } as Record<string, string>)[RS.view.direction ?? ''] ?? '');
   const days = $derived(RS.view.horizon_days ?? ways[0]?.horizon_days ?? null);
-  const band = $derived(call?.band_points ?? 5);
+  const band = $derived((RS.view as { band_points?: number | null }).band_points ?? null);
   const chance = (n: string) => ways.find((w) => w.name === n)?.chance ?? 0;
   let narrow = $state(false);
 
@@ -248,7 +248,7 @@
     {#if nAll}
       <div class="tile t-verdict" style={stamp === 'close' ? 'background:var(--amber-wash)' : stamp === 'broken' ? 'background:var(--red-wash)' : ''}>
         <span class="lab">What would prove it wrong</span><p style="margin-top:14px"><span class="stamp {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}</span></p>
-        <p class="big">{verdictLine}</p><p class="sub" style="max-width:24ch">{daily.length} checked every day{longer.length ? `, ${longer.length} on the longer view` : ''}.</p>
+        <p class="big">{verdictLine}</p><p class="sub" style="max-width:24ch">{daily.length} checked every day{longer.length ? `, ${longer.length} on the longer view` : ''}.{rfail && !longer.length ? ' The longer view’s could not be read just now.' : ''}</p>
         <a class="go" href="#conditions">See each condition</a><span class="art" aria-hidden="true">{@html ART.verdict(stamp === 'holds')}</span>
       </div>
     {/if}
@@ -395,10 +395,11 @@
                 {#if g}{@render gauge(g)}{:else}<p class="judged"><Icon name={c.kind === 'news' ? 'book' : 'check'} />{c.kind === 'news' ? 'Judged from the news, not from a number.' : c.now_display ? `A yes or no: ${c.now_display.toLowerCase()}.` : c.line}</p>{/if}
                 <div class="state"><b class:wait={c.status !== 'holds'} style={c.status === 'broken' ? 'color:var(--red)' : c.status === 'close' ? 'color:var(--amber)' : ''}><Icon name={c.status === 'broken' ? 'cross' : c.status === 'close' ? 'warn' : c.status === 'unknown' ? 'dash' : 'check'} />{c.status === 'broken' ? 'Broken' : c.status === 'close' ? 'Close' : c.status === 'unknown' ? 'Could not check' : 'Holds'}</b>
                   <div class="days" aria-label="{Math.min(7, c.readings.length)} daily checks so far">{#each [0, 1, 2, 3, 4, 5, 6] as i (i)}<i class:ok={i < Math.min(7, c.readings.length)}></i>{/each}</div>
-                  <span>{c.checked_at ? `Checked ${ddt(c.checked_at)}` : TH.next_check_at ? `First daily check ${dd(TH.next_check_at)}` : ''}{c.gap_display ? ` · ${cap(c.gap_display)}` : ''}</span></div>
+                  <span>{c.checked_at ? `Checked ${ddt(c.checked_at)}` : TH.next_check_at ? `First daily check ${dd(TH.next_check_at)}` : ''}</span>{#if c.gap_display}<span>{cap(c.gap_display)}</span>{/if}</div>
               </div>
             {/each}
           {/if}
+          {#if rfail && !longer.length}<p class="note" role="status" style="margin-top:20px">The longer view's conditions could not be read just now.</p>{/if}
           {#if longer.length}
             <h3 class="sub3" style="margin-top:28px">On the longer view, checked every night</h3>
             {#each longer as p (p.predicate_id)}

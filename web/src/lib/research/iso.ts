@@ -106,7 +106,7 @@ export const ART = {
       s += I.box(x, 0.6, 0.25, 0.7, 0.7, st === 'broken' ? 0.4 : 2.2, f);
       if (st === 'ok') s += I.box(x - 0.1, 0.5, 2.45, 0.9, 0.9, 0.18, 'k');
     });
-    return svg(300, 190, s, `${states.length} conditions, each a post`);
+    return svg(Math.min(300, 60 + 24 * n), 190, s, `${states.length} conditions, each a post`);
   },
   /** The evidence: the sources read as a pile of sheets, and the claims taken from them as blocks. */
   pile: (src: number, f: number, a: number) => {
@@ -127,14 +127,14 @@ export const ART = {
   /** Valuation: the low case, fair value, the price and the high case as columns. */
   cols: (vals: [string, number, Fam][]) => {
     const I = iso(16, 96, 150), mx = Math.max(...vals.map((v) => v[1]), 0.000001);
-    let s = I.shadow(0, 0, 14.4, 2.2, 0.4) + I.box(0, 0, 0, 14.4, 2.2, 0.2, 's'), lab = '';
+    let s = I.shadow(0, 0, 18, 2.2, 0.4) + I.box(0, 0, 0, 18, 2.2, 0.2, 's'), lab = '';
     vals.forEach(([n, v, f], i) => {
-      const x = 0.6 + i * 3.7, hh = Math.max(0.3, (v / mx) * 6.2);
+      const x = 0.6 + i * 4.9, hh = Math.max(0.3, (v / mx) * 6.2);
       s += I.box(x, 0.5, 0.2, 1.7, 1.2, hh, f);
       const p = I.P(x + 0.85, 1.1, 0.2 + hh);
-      lab += `<text class="b" x="${p[0]}" y="${p[1] - 26}" text-anchor="middle" style="font-size:13px">${usd(v)}</text><text x="${p[0]}" y="${p[1] - 12}" text-anchor="middle">${esc(n)}</text>`;
+      lab += `<text class="b" x="${p[0]}" y="${p[1] - 33}" text-anchor="middle" style="font-size:13px">${usd(v)}</text><text x="${p[0]}" y="${p[1] - 19}" text-anchor="middle" style="font-size:11px">${esc(n)}</text>`;
     });
-    return svg(330, 250, s + lab, 'The low case, fair value, the price today and the high case');
+    return svg(400, 250, s + lab, 'The low case, fair value, the price today and the high case');
   },
   /** Holders: one tower, cut by who holds it. */
   tower: (parts: [string, number, Fam][], sym: string) => {
@@ -192,11 +192,11 @@ export function bandViz(band: number, sym: string, bench: string) {
 }
 export type Way = { name: string; chance: number; move: number };
 /** Three curves from today to the end of the period, thicker for a likelier case, with the level band shaded. */
-export function fanViz(ways: Way[], o: { band: number; days: number; bench: string; from: string; to: string; narrow: boolean }) {
+export function fanViz(ways: Way[], o: { band: number | null; days: number; bench: string; from: string; to: string; narrow: boolean }) {
   const nar = o.narrow, W = nar ? 350 : 520, H = 250, x0 = nar ? 8 : 46, x1 = nar ? 196 : 356, hx = (x1 - x0) / 2;
   const top = Math.max(40, ...ways.map((w) => Math.abs(w.move))), k = 100 / top, Y = (m: number) => 122 - m * k;
   const col: Record<string, string> = { bull: 'var(--green)', base: 'var(--ink)', bear: 'var(--red-solid)' }, B = esc(o.bench);
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Three ways the next ${o.days} days could go against ${o.bench}`)}"><rect x="${x0}" y="${Y(o.band)}" width="${x1 - x0}" height="${(o.band * 2 * k).toFixed(1)}" fill="var(--sunk)"/><text x="${x0 + 6}" y="${Y(o.band) - 5}" font-size="12.5" fill="var(--ink-3)">${nar ? 'Level' : 'Within ' + o.band + ' points counts as level'}</text><line x1="${x0}" y1="${Y(0)}" x2="${x1}" y2="${Y(0)}" stroke="var(--ink-3)" stroke-dasharray="2 4"/>${[...ways]
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Three ways the next ${o.days} days could go against ${o.bench}`)}">${o.band != null ? `<rect x="${x0}" y="${Y(o.band)}" width="${x1 - x0}" height="${(o.band * 2 * k).toFixed(1)}" fill="var(--sunk)"/><text x="${x0 + 6}" y="${Y(o.band) - 5}" font-size="12.5" fill="var(--ink-3)">${nar ? 'Level' : 'Within ' + o.band + ' points counts as level'}</text>` : ''}<line x1="${x0}" y1="${Y(0)}" x2="${x1}" y2="${Y(0)}" stroke="var(--ink-3)" stroke-dasharray="2 4"/>${[...ways]
     .sort((a, b) => a.chance - b.chance)
     .map((w) => `<path d="M${x0},${Y(0)}C${x0 + hx},${Y(0)} ${x1 - hx},${Y(w.move)} ${x1},${Y(w.move)}" fill="none" stroke="${col[w.name] ?? 'var(--ink)'}" stroke-width="${(2 + w.chance / 7).toFixed(1)}" stroke-linecap="round"/>`)
     .join('')}${ways

@@ -356,3 +356,5 @@
   .cp .tb .src { white-space: normal; }
   .cp .panel { padding: 16px 14px; }
 }
+/* additions after the port */
+.cp .cond .state > span { display: block; }
