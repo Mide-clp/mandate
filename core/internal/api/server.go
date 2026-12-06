@@ -120,6 +120,8 @@ type Server struct {
 	// Wallets serves Holdings, GET /api/wallets/{address}
 	// (internal/holdings), public and read-only; nil serves none.
 	Wallets http.Handler
+	// List serves /api/list (internal/list), a signed-in wallet's own list.
+	List http.Handler
 	// Admin serves /api/admin/ (internal/admin), for admin wallets.
 	Admin http.Handler
 	// LastCheck is when the coins' conditions were last checked (nil: not
@@ -410,6 +412,10 @@ func (s *Server) Handler() http.Handler {
 	}
 	if s.Admin != nil {
 		top.Handle("/api/admin/", s.Admin)
+	}
+	if s.List != nil {
+		top.Handle("/api/list", s.List)
+		top.Handle("/api/list/", s.List)
 	}
 	if s.Sales != nil {
 		top.Handle("/api/sales", s.Sales)

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"sync"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/mide-clp/mandate/internal/desk"
 	"github.com/mide-clp/mandate/internal/holdingrules"
 	"github.com/mide-clp/mandate/internal/keys"
+	"github.com/mide-clp/mandate/internal/list"
 	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/resolve"
 	"github.com/mide-clp/mandate/internal/store"
@@ -93,6 +95,32 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 		ask.Ask = rs.Ask
 	}
 	srv.Desk = ask.WithAsks(st0.WithStart(dk.Handler()))
+	// /api/list: a signed-in wallet's own list of coins; prices in one read
+	srv.List = (&list.Service{Pool: pool, Signed: st0.Signed, Coin: dk.Coin,
+		Prices: func(ctx context.Context, mints []string) (map[string]float64, error) {
+			if !cgc.Live() {
+				return nil, errors.New("no prices")
+			}
+			got, err := cgc.TokensMulti(ctx, mints)
+			if err != nil {
+				return nil, err
+			}
+			out := map[string]float64{}
+			for m, t := range got {
+				if t.PriceUSD != nil && t.PriceUSD.Value != nil {
+					out[m] = *t.PriceUSD.Value
+				}
+			}
+			return out, nil
+		},
+		SameOrigin: func(r *http.Request) bool {
+			o := r.Header.Get("Origin")
+			if o == "" {
+				return true
+			}
+			u, err := url.Parse(o)
+			return (err == nil && u.Host == r.Host) || (srv.Guard != nil && srv.Guard.OriginAllowed(r))
+		}}).Handler()
 	// GET /api/status: the last daily check across the coins with notes
 	srv.DailyHour = dailyHour()
 	srv.LastCheck = func(ctx context.Context) *time.Time {
