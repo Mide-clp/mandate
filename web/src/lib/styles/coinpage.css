@@ -358,3 +358,4 @@
 }
 /* additions after the port */
 .cp .cond .state > span { display: block; }
+.cp .cond .state .wait { padding: 0; }
