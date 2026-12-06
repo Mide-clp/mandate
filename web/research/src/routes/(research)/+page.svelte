@@ -38,10 +38,12 @@
     return { text: `${w}${at}`, quiet: false };
   };
   const href = (r: Row) => (r.research?.subject_id ? `/research/coin/${encodeURIComponent(r.research.subject_id)}` : `/coin/${encodeURIComponent(r.mint)}?w=1`);
+  /** The wallet in view is the signed-in person's own. */
+  const mine = $derived(!!who.wallet && who.wallet === who.view);
 </script>
 
 <main class="page" id="content" tabindex="-1">
-  <p class="t-label muted">Research{#if who.view}{' · '}wallet <span class="addr">{shortAddress(who.view)}</span>{/if}</p>
+  <p class="t-label muted">Research{#if mine}{' · '}your wallet{:else if who.view}{' · '}wallet <span class="addr">{shortAddress(who.view)}</span>{/if}</p>
   {#if !who.known}
     <div aria-busy="true" class="wait"></div>
   {:else if !who.view}
@@ -54,11 +56,11 @@
   {:else if !data}
     <div aria-busy="true" class="wait"></div>
   {:else if rows.length === 0}
-    <h1 class="t-h1">This wallet holds no coin Mandate researches.</h1>
+    <h1 class="t-h1">{mine ? 'Your wallet' : 'This wallet'} holds no coin Mandate researches.</h1>
     {#if data.skipped}<p class="t-body muted lede">{data.skipped}</p>{/if}
     <p><a class="lnk" href={who.home}>Back to your coins</a></p>
   {:else}
-    <h1 class="t-h1">{rows.length === 1 ? 'The one coin Mandate researches in this wallet.' : `The ${rows.length} coins Mandate researches in this wallet.`}</h1>
+    <h1 class="t-h1">{rows.length === 1 ? `The one coin Mandate researches in ${mine ? 'your' : 'this'} wallet.` : `The ${rows.length} coins Mandate researches in ${mine ? 'your' : 'this'} wallet.`}</h1>
     {#if data.skipped}<p class="t-body muted lede">{data.skipped}</p>{/if}
     <ul class="coins">
       {#each rows as r (r.mint)}
