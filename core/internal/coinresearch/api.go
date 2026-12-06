@@ -228,7 +228,10 @@ type Research struct {
 
 // View is the longer view behind the call.
 type View struct {
-	Confidence *int `json:"confidence"` // how sure, 0 to 100
+	// BandPoints is how far from the benchmark still counts as level, in
+	// percentage points either way.
+	BandPoints *float64 `json:"band_points"`
+	Confidence *int     `json:"confidence"` // how sure, 0 to 100
 	// Conditions are what would prove the longer view wrong, and
 	// ConditionsState is the whole set in one word: holds, close, broken,
 	// or unchecked while none has been checked yet.

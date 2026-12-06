@@ -10,8 +10,8 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
-	"strconv"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -127,11 +127,12 @@ type (
 	eRun struct {
 		Run struct {
 			Report *struct {
-				Direction    string `json:"direction"`
-				Benchmark    string `json:"benchmark"`
-				HorizonDays  *int   `json:"horizon_days"`
-				Invalidation string `json:"invalidation"`
-				Misses       string `json:"what_market_misses"`
+				Direction    string   `json:"direction"`
+				Benchmark    string   `json:"benchmark"`
+				HorizonDays  *int     `json:"horizon_days"`
+				Band         *float64 `json:"outperformance_band_pct"`
+				Invalidation string   `json:"invalidation"`
+				Misses       string   `json:"what_market_misses"`
 				Scenarios    []struct {
 					Name        string   `json:"name"`
 					Probability *float64 `json:"probability"`
@@ -809,6 +810,11 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 			rs.View.Direction = &dir
 		}
 		rs.View.Benchmark = bench
+		band := 15.0 // the engine's own default when a report names none
+		if r.Band != nil && *r.Band > 0 {
+			band = *r.Band
+		}
+		rs.View.BandPoints = &band
 		if days > 0 {
 			rs.View.HorizonDays = &days
 			switch dir {
