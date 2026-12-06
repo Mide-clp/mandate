@@ -128,6 +128,8 @@
     if (!d || withNote.length === n) return '';
     if (d.state === 'limit') return 'No new notes until 00:00 UTC. The facts on every coin are ready now.';
     if (writing) return 'A note takes about a minute a coin, largest holding first. The facts on each coin are ready now.';
+    // the wallet's own line (the day's limit, say) takes the place of the invitation to open a coin
+    if (d.sub?.trim()) return `The facts on each coin are ready now. ${d.sub.trim()}`;
     return 'The facts on each coin are ready now. Open a coin to have its note written.';
   });
   const top2 = $derived.by(() => {
