@@ -69,6 +69,9 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 		// a coin goes to the research engine with its ticker, name and
 		// CoinGecko id, so its research page can name it
 		rs.UseNames(func(ctx context.Context, mint string) (string, string, string) {
+			if mint == cg.SOLMint {
+				return "SOL", "Solana", "solana" // the coin, not its wrapped form
+			}
 			if !cgc.Live() {
 				return "", "", ""
 			}
