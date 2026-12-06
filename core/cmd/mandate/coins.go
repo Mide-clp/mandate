@@ -57,8 +57,8 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 	// allowance it says so in one line.
 	ns, _ := notesService(st, pool)
 	dk := &desk.Service{Pool: pool, Coins: svc, CheckHour: dailyHour(), Limited: func(ctx context.Context) bool {
-		if ns.BudgetLeft(ctx) <= 0 {
-			return true
+		if ns.BudgetLeft(ctx) <= 0 || visitorSpent(ctx, api.UseNote) {
+			return true // the day's limit, or this visitor's share of it
 		}
 		n, err := ns.DB.WrittenToday(ctx, time.Now().UTC())
 		return err == nil && ns.PerDay > 0 && n >= ns.PerDay

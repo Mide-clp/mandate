@@ -107,3 +107,17 @@ func takeVisitor(ctx context.Context, use string) error {
 	}
 	return nil
 }
+
+// visitorSpent says whether the asking visitor has used the day's share of
+// use, without taking from it.
+func visitorSpent(ctx context.Context, use string) bool {
+	if visitorLimits == nil {
+		return false
+	}
+	for _, sub := range visitor.From(ctx) {
+		if used, allowance, err := visitorLimits.Used(ctx, sub, use); err == nil && allowance > 0 && used >= allowance {
+			return true
+		}
+	}
+	return false
+}
