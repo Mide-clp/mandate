@@ -185,6 +185,11 @@ func (s *Service) build(ctx context.Context, c *desk.Coin, now time.Time) Out {
 		rec.Gaps = append(rec.Gaps, p.Gaps...)
 	}
 	for _, m := range c.Missing {
+		// A gap in the note's own facts is no gap for the reader when
+		// this page read the same thing itself.
+		if p != nil && p.Chain != nil && strings.Contains(m.Reason, "on Solana") {
+			continue
+		}
 		rec.Gaps = append(rec.Gaps, Gap{What: m.Group, Line: m.Reason})
 	}
 	rec.Sources = sources(&o, p, c)

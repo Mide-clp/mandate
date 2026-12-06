@@ -7,8 +7,11 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/mide-clp/mandate/internal/desk"
+	"github.com/mide-clp/mandate/internal/news"
 	"github.com/mide-clp/mandate/internal/reading"
 )
 
@@ -56,7 +59,7 @@ func moved(from, to float64, days int) string {
 }
 
 func figure(key, label string, v *float64, display, sub string, st *Stamp) Figure {
-	f := Figure{Key: key, Label: label, Value: v, Sub: sub, Trend: []TrendPoint{}}
+	f := Figure{Key: key, Label: label, Value: v, Sub: upperFirst(sub), Trend: []TrendPoint{}}
 	if v != nil {
 		f.Display = display
 	}
@@ -816,6 +819,9 @@ func sources(o *Out, p *Pack, c *desk.Coin) []SourceSum {
 		}
 	}
 	for _, n := range c.News {
+		if news.Noise(n.Title) {
+			continue
+		}
 		add(n.Publisher, "news", false, c.NewsReadAt)
 	}
 	for _, cl := range o.Research.Claims {
@@ -833,4 +839,13 @@ func sources(o *Out, p *Pack, c *desk.Coin) []SourceSum {
 		return out[i].Name < out[j].Name
 	})
 	return out
+}
+
+// upperFirst is s with its first letter in upper case.
+func upperFirst(s string) string {
+	if s == "" {
+		return s
+	}
+	r, n := utf8.DecodeRuneInString(s)
+	return string(unicode.ToUpper(r)) + s[n:]
 }
