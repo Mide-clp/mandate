@@ -18,6 +18,8 @@
   let { address, mine = false }: { address: string; mine?: boolean } = $props();
   let d = $state<HoldingsPage | null>(null);
   let err = $state('');
+  // the visitor's reads for the day are used: said plainly, with the time they come back
+  let spent = $state(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function load(a: string, first: boolean) {
@@ -34,6 +36,7 @@
       },
       (e) => {
         if (a !== address) return;
+        spent = e instanceof ApiError && e.status === 429;
         err = e instanceof ApiError && e.sentence ? e.sentence : 'Try again in a minute.';
       }
     );
@@ -189,7 +192,7 @@
 {/snippet}
 
 {#if err || d?.state === 'unavailable'}
-  <header class="ph">{@render eyebrow()}<h1 class="h1">Mandate could not read this wallet just now.</h1><p class="lede">{err || 'Solana did not give its coins. Try again in a minute.'}</p>{@render other()}</header><Foot />
+  <header class="ph">{@render eyebrow()}<h1 class="h1">{spent ? 'Mandate cannot read more wallets for you today.' : 'Mandate could not read this wallet just now.'}</h1><p class="lede">{spent ? 'You can read wallets again after 00:00 UTC.' : err || 'Solana did not give its coins. Try again in a minute.'}</p>{@render other()}</header><Foot />
 {:else if !d}
   <p class="wait">Reading the wallet from Solana…</p>
 {:else if d.state === 'empty'}

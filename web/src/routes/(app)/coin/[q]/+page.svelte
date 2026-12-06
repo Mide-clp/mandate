@@ -26,6 +26,8 @@
   const q = $derived((page.params.q ?? '').trim());
   let d = $state<Desk | null>(null);
   let err = $state('');
+  // the visitor's coin reads for the day are used: said plainly, with the time they come back
+  let spent = $state(false);
   let only = $state(false); // show only the facts the note uses
   let openN = $state<number | null>(null); // the fact opened in place (desk)
   let cond = $state<number | null>(null); // the condition shown in the column (desk)
@@ -86,6 +88,7 @@
       },
       (e) => {
         if (want !== q) return;
+        spent = e instanceof ApiError && e.status === 429;
         err = e instanceof ApiError && e.sentence ? e.sentence : 'Try again in a minute.';
       }
     );
@@ -354,7 +357,9 @@
   </div>
 {/snippet}
 
-{#if err}
+{#if err && spent}
+  <p class="eyebrow">{sym}</p><h1 class="h1 solo">Mandate cannot open more coins for you today.</h1><p class="lede">You can open coins again after 00:00 UTC.</p><Foot />
+{:else if err}
   <p class="eyebrow">{sym}</p><h1 class="h1 solo">Mandate could not open this coin just now.</h1><p class="lede">{err}</p><Foot />
 {:else if !d}
   <p class="wait">Opening {sym}…</p>
