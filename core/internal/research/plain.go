@@ -25,6 +25,7 @@ var hidden = map[string]bool{
 	"budget_usd": true, "spent_usd": true, "left_usd": true, "cap_usd": true, "cap_fresh_usd": true, "estimates": true, "typical": true,
 	"model": true, "models": true, "model_policy": true, "prompt_version": true, "agent_version": true, "provider": true,
 	"usage": true, "usage_raw": true, "tokens_in": true, "tokens_out": true, "input_tokens": true, "output_tokens": true,
+	"versions": true, "turns": true, "loop": true, "tool_calls": true, "job_id": true,
 	"transcript": true, "prompt": true, "system_prompt": true, "session_id": true, "worker": true, "attempts": true,
 }
 
@@ -104,23 +105,23 @@ func plainResponse(resp *http.Response, own map[string]bool) error {
 	case resp.StatusCode == http.StatusNotModified || resp.StatusCode == http.StatusNoContent:
 		return nil
 	case resp.StatusCode == http.StatusNotFound:
-		set(resp.StatusCode, map[string]string{"error": DoorNothing})
+		set(resp.StatusCode, said(DoorNothing))
 		return nil
 	case resp.StatusCode >= 500:
-		set(http.StatusBadGateway, map[string]string{"error": DoorTrouble})
+		set(http.StatusBadGateway, said(DoorTrouble))
 		return nil
 	}
 	const most = 8 << 20
 	body, err := io.ReadAll(io.LimitReader(resp.Body, most+1))
 	if err != nil || len(body) > most || !strings.HasPrefix(resp.Header.Get("Content-Type"), "application/json") {
-		set(http.StatusBadGateway, map[string]string{"error": DoorTrouble})
+		set(http.StatusBadGateway, said(DoorTrouble))
 		return nil
 	}
 	var v any
 	dec := json.NewDecoder(bytes.NewReader(body))
 	dec.UseNumber()
 	if err := dec.Decode(&v); err != nil {
-		set(http.StatusBadGateway, map[string]string{"error": DoorTrouble})
+		set(http.StatusBadGateway, said(DoorTrouble))
 		return nil
 	}
 	if resp.StatusCode >= 400 {
@@ -132,7 +133,7 @@ func plainResponse(resp *http.Response, own map[string]bool) error {
 				msg = s
 			}
 		}
-		set(resp.StatusCode, map[string]string{"error": msg})
+		set(resp.StatusCode, said(msg))
 		return nil
 	}
 	// a coin's list of questions: only the asker's own

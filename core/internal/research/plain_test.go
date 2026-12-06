@@ -69,10 +69,10 @@ func TestPlainAnswers(t *testing.T) {
 		t.Fatalf("visitor answer %d %s (%v)", code, body, err)
 	}
 	for path, want := range map[string]string{
-		"/api/research/bundles/boom":        `502 {"error":"` + DoorTrouble + `"}`,
-		"/api/research/subjects/s1/market":  `400 {"error":"This coin has no price yet."}`,
-		"/api/research/subjects/s1/finding": `409 {"error":"` + DoorTrouble + `"}`,
-		"/api/research/reports/text":        `502 {"error":"` + DoorTrouble + `"}`,
+		"/api/research/bundles/boom":        `502 {"error":"` + DoorTrouble + `","sentence":"` + DoorTrouble + `"}`,
+		"/api/research/subjects/s1/market":  `400 {"error":"This coin has no price yet.","sentence":"This coin has no price yet."}`,
+		"/api/research/subjects/s1/finding": `409 {"error":"` + DoorTrouble + `","sentence":"` + DoorTrouble + `"}`,
+		"/api/research/reports/text":        `502 {"error":"` + DoorTrouble + `","sentence":"` + DoorTrouble + `"}`,
 	} {
 		code, body := get(path)
 		if got := strings.TrimSpace(strings.Join([]string{http.StatusText(0), ""}, "") + itoa(code) + " " + body); got != want {

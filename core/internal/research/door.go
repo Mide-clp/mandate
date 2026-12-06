@@ -350,7 +350,7 @@ func doorSay(w http.ResponseWriter, code int, sentence string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(code)
-	_ = json.NewEncoder(w).Encode(map[string]string{"error": sentence})
+	_ = json.NewEncoder(w).Encode(said(sentence))
 }
 
 // OpenAsks switches on the engine's answering of questions when it is off
@@ -477,3 +477,8 @@ func (s *Seam) Queue(ctx context.Context) ([]admin.Job, error) {
 
 // not yet tried, so not a retry
 const waitingWords = "Waiting to start"
+
+// said is a refusal's body: the sentence, under both names the pages read.
+func said(sentence string) map[string]string {
+	return map[string]string{"error": sentence, "sentence": sentence}
+}

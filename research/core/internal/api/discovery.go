@@ -134,7 +134,8 @@ func (s *Server) getBundle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	runs, err := many(ctx, s.pool, `select id::text, role, provider, loop, model, agent_version, status, cost_usd, turns, started_at, finished_at,
-		left(error, 200) as error, (select count(*) from evidence e where e.run_id = runs.id) as evidence_rows,
+		left(error, 200) as error, nullif(report->>'summary', '') as summary,
+		(select count(*) from evidence e where e.run_id = runs.id) as evidence_rows,
 		(select count(*) from tool_calls t where t.run_id = runs.id) as tool_calls
 		from runs where bundle_id = $1 order by started_at`, id)
 	if err != nil {

@@ -363,7 +363,7 @@ func (s *Server) listReports(w http.ResponseWriter, r *http.Request) {
 func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id := r.PathValue("id")
-	rep, err := one(ctx, s.pool, `select p.id::text, p.subject_id::text, p.run_id::text, p.created_at, p.summary, p.thesis,
+	rep, err := one(ctx, s.pool, `select p.id::text, p.subject_id::text, p.run_id::text, p.bundle_id::text, p.created_at, p.summary, p.thesis,
 		p.counter_thesis, p.confidence, p.unknowns, p.risks, p.blocked_fetches, p.score_total, p.score_components,
 		p.score_version, p.scored_at, `+valueColsP+`, p.value_components from reports p where p.id = $1`, id)
 	if err != nil {
@@ -393,7 +393,11 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 		writeDBErr(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"report": rep, "evidence": ev, "snapshots": snaps})
+	// call: the report's own call, read from what its final review wrote
+	// (the same fields a run's output carries, and only these)
+	var raw []byte
+	_ = s.pool.QueryRow(ctx, `select report from runs where id::text = $1`, runID).Scan(&raw)
+	writeJSON(w, http.StatusOK, map[string]any{"report": rep, "evidence": ev, "snapshots": snaps, "call": ReportCall(raw)})
 }
 
 func (s *Server) listSnapshots(w http.ResponseWriter, r *http.Request) {
