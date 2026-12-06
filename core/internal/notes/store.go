@@ -182,6 +182,9 @@ func (d DB) Past(ctx context.Context, mint string, limit int) ([]Note, error) {
 // written for the token.
 func (d DB) Queue(ctx context.Context, t Token, walletHash, walletShort string, factIDs []int64) (int64, bool, error) {
 	var id int64
+	if factIDs == nil { // a note that starts with no stored fact yet
+		factIDs = []int64{}
+	}
 	err := d.Pool.QueryRow(ctx, `insert into mandate.analyst_note (mint, symbol, name, coin_id, wallet_hash, wallet_short, fact_ids)
 		values ($1,$2,$3,$4,$5,$6,$7) on conflict (mint) where status = 'writing' do nothing returning id`,
 		t.Mint, t.Symbol, t.Name, t.CoinID, walletHash, walletShort, factIDs).Scan(&id)
