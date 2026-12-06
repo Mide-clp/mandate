@@ -58,8 +58,8 @@
         if (m !== mint) return;
         mine = x;
         onList = !!x.on_list;
-        // the one read carries the treasuries once the engine serves them; until then they are read team by team
-        if (x.treasuries) teams = x.treasuries.map((t) => ({ id: Number(t.team_id), name: t.team_name, squads: t.squads_address, value: t.value_usd, share: t.share, readAt: t.read_at, ok: true, tie: t.line ?? '' }));
+        // the one read carries the treasuries Mandate has already read; one it has not read yet is read team by team
+        if (x.treasuries?.length) teams = x.treasuries.map((t) => ({ id: Number(t.team_id), name: t.team_name, squads: t.squads_address, value: t.value_usd, share: t.share, readAt: t.read_at, ok: true, tie: t.line ?? '' }));
         else if (teams === undefined) loadTeams(m);
         // an answer or a note being written arrives on its own
         if ((x.asks ?? []).some((a) => a.state === 'working') || x.anyway?.state === 'writing') timer = setTimeout(() => load(m), 8000);
