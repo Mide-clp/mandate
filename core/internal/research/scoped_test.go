@@ -14,7 +14,7 @@ func TestScoped(t *testing.T) {
 		{"bundles", "", false}, {"bundles", "subject_id=s", true},
 		{"evidence", "", false}, {"evidence", "run_id=r", true}, {"evidence", "subject_id=s", true}, {"evidence", "wallet=w", false},
 		{"reports", "", false}, {"reports", "subject_id=s", true}, {"reports", "wallet=w", false},
-		{"runs", "subject_id=s", false}, {"thesis", "subject_id=s", false},
+		{"thesis", "subject_id=s", false},
 		{"subjects/abc/identity", "", true},
 	} {
 		q, _ := url.ParseQuery(c.query)

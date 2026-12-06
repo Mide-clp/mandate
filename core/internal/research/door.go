@@ -130,17 +130,18 @@ func (d *Door) byWallet(w http.ResponseWriter, r *http.Request, rest string) {
 const Prefix = "/api/research/"
 
 // PublicRead says whether GET {rest} is open to anyone: one coin's
-// research, a deep dive, a run, a report, a question, the lists of those,
-// and the engine's live events.
+// research, a deep dive, a report, a question, and the lists of those by
+// coin. The live events, AI sessions (runs) and the engine's counts tell of
+// every job and coin at once, so they are for admin wallets only.
 func PublicRead(rest string) bool {
 	if strings.HasSuffix(rest, "/retry") {
 		return false
 	}
 	switch rest {
-	case "healthz", "events", "research/counts", "bundles", "evidence", "runs", "reports", "thesis", "thesis/states", "subjects":
+	case "healthz", "bundles", "evidence", "reports", "thesis/states", "subjects":
 		return true
 	}
-	for _, pre := range []string{"subjects/", "reports/", "bundles/", "runs/", "asks/", "thesis/",
+	for _, pre := range []string{"subjects/", "reports/", "bundles/", "asks/", "thesis/",
 		"portfolio/price-history/", "portfolio/assets/", "portfolio/positions/"} {
 		if strings.HasPrefix(rest, pre) && len(rest) > len(pre) {
 			return true
@@ -163,8 +164,8 @@ func Scoped(rest string, q url.Values) bool {
 		return has("run_id") || has("subject_id")
 	case "reports":
 		return has("subject_id")
-	case "runs", "thesis":
-		return false // the engine lists these whole
+	case "thesis":
+		return false // the engine lists this whole
 	}
 	return true
 }
@@ -267,7 +268,9 @@ func (d *Door) Handler() http.Handler {
 		if rest == "session" && read {
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Cache-Control", "no-store")
-			out := map[string]any{"signed_in": who.Admin, "writes_enabled": d.Seam.token() != ""}
+			// signed_in: any signed-in wallet (it may ask a question); admin: an
+			// admin wallet (every other change)
+			out := map[string]any{"signed_in": who.Signed != "", "admin": who.Admin, "writes_enabled": d.Seam.token() != ""}
 			if d.Asked != nil && who.Signed != "" {
 				if n, lim, ok := d.Asked(r.Context(), who.Signed); ok {
 					out["asks_today"], out["asks_limit"] = n, lim

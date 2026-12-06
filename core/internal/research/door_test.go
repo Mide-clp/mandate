@@ -73,7 +73,16 @@ func TestDoor(t *testing.T) {
 		// reads of a coin's research: anyone, no token sent
 		{"GET", "/api/research/subjects/abc/market?x=1&y=2", "", "", 200, `"path":"/api/subjects/abc/market","query":"x=1&y=2","auth":""`},
 		{"GET", "/api/research/bundles/b1", "", "", 200, `"/api/bundles/b1"`},
-		{"GET", "/api/research/research/counts", "", "", 200, `"/api/research/counts"`},
+		// the live events, AI sessions and the engine's counts tell of every
+		// job and coin: admin wallets only
+		{"GET", "/api/research/events", "", "", 401, DoorSignedOut},
+		{"GET", "/api/research/events", "member", "", 403, DoorNotYours},
+		{"GET", "/api/research/research/counts", "", "", 401, DoorSignedOut},
+		{"GET", "/api/research/research/counts", "admin", "", 200, `"/api/research/counts"`},
+		{"GET", "/api/research/runs/r1", "", "", 401, DoorSignedOut},
+		{"GET", "/api/research/runs/r1", "member", "", 403, DoorNotYours},
+		{"GET", "/api/research/runs?subject_id=abc", "", "", 401, DoorSignedOut},
+		{"GET", "/api/research/thesis", "", "", 401, DoorSignedOut},
 		{"GET", "/api/research/healthz", "", "", 200, `"path":"/healthz"`},
 		{"GET", "/api/research/subjects/none", "", "", 404, `/api/subjects/none`}, // the engine's status comes back
 		// every other read: admin wallets only
@@ -91,10 +100,11 @@ func TestDoor(t *testing.T) {
 		{"GET", "/api/research/evidence?run_id=r1", "", "", 200, `"/api/evidence"`},
 		{"GET", "/api/research/evidence", "", "", 401, DoorSignedOut},
 		{"GET", "/api/research/runs?wallet=WaLLetA", "", "", 401, DoorSignedOut},
-		// the session: an admin wallet is signed in; nothing else is served there
-		{"GET", "/api/research/session", "", "", 200, `"signed_in":false`},
-		{"GET", "/api/research/session", "member", "", 200, `"signed_in":false`},
-		{"GET", "/api/research/session", "admin", "", 200, `"signed_in":true`},
+		// the session: any signed-in wallet is signed in (it may ask), and an
+		// admin wallet is marked; nothing else is served there
+		{"GET", "/api/research/session", "", "", 200, `"admin":false,"signed_in":false`},
+		{"GET", "/api/research/session", "member", "", 200, `"admin":false,"signed_in":true`},
+		{"GET", "/api/research/session", "admin", "", 200, `"admin":true,"signed_in":true`},
 		{"POST", "/api/research/session", "admin", "", 403, DoorClosed},
 		{"DELETE", "/api/research/session", "admin", "", 403, DoorClosed},
 		// writes: admin wallets, with the engine's token added here
@@ -128,7 +138,8 @@ func TestDoor(t *testing.T) {
 
 func TestDoorStreamsEvents(t *testing.T) {
 	eng := doorEngine(t)
-	d := &Door{Seam: New(Config{BaseURL: eng.URL})}
+	// the live events are for admin wallets
+	d := &Door{Seam: New(Config{BaseURL: eng.URL}), Who: func(*http.Request) Who { return Who{Signed: "admin", Admin: true} }}
 	front := httptest.NewServer(d.Handler())
 	t.Cleanup(front.Close)
 	ctx, cancel := context.WithCancel(context.Background())
