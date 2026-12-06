@@ -66,6 +66,7 @@ func useWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 		}
 	}
 	srv.Wallets = svc.Handler()
+	useSquads(srv, st, pool, svc) // a Squads treasury's coins, and whether a team keeps rules on it
 }
 
 // bringHolding sends a researched holding to the research engine; nil when

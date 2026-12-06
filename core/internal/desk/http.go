@@ -179,6 +179,10 @@ type Match struct {
 	Name    string `json:"name"`
 	Mint    string `json:"mint"`
 	HasNote bool   `json:"has_note"`
+	// Image is the coin's logo and PriceUSD its last stored price, from
+	// what Mandate has already read (no call is made); null when not known.
+	Image    *string  `json:"image"`
+	PriceUSD *float64 `json:"price_usd"`
 }
 
 // MaxMatches is the most rows the lookup lists.
@@ -201,12 +205,12 @@ func (s *Service) Search(ctx context.Context, q string) ([]Match, error) {
 			select distinct on (mint) mint, symbol, name, bool_or(has_note) over (partition by mint) as has_note from coins
 			where mint <> '' order by mint, src
 		)
-		select mint, symbol, name, has_note,
-			case when lower(symbol) = $1 or mint = $2 then 0 when lower(symbol) like $3 then 1 when lower(name) like $3 then 2
-				when lower(name) like '%' || $1 || '%' then 3 else 4 end as score
-		from best
-		where lower(symbol) like $3 or lower(name) like $3 or lower(name) like '%' || $1 || '%' or (length($1) >= 4 and lower(mint) like $3) or mint = $2
-		order by score, has_note desc, symbol limit $4`, low, v, likePrefix(low), MaxMatches)
+		select best.mint, best.symbol, best.name, has_note, nullif(r.pack->>'image', ''), (r.pack->'market'->>'price_usd')::float8,
+			case when lower(best.symbol) = $1 or best.mint = $2 then 0 when lower(best.symbol) like $3 then 1 when lower(best.name) like $3 then 2
+				when lower(best.name) like '%' || $1 || '%' then 3 else 4 end as score
+		from best left join mandate.coin_research r on r.mint = best.mint
+		where lower(best.symbol) like $3 or lower(best.name) like $3 or lower(best.name) like '%' || $1 || '%' or (length($1) >= 4 and lower(best.mint) like $3) or best.mint = $2
+		order by score, has_note desc, best.symbol limit $4`, low, v, likePrefix(low), MaxMatches)
 	if err != nil {
 		return out, err
 	}
@@ -214,7 +218,7 @@ func (s *Service) Search(ctx context.Context, q string) ([]Match, error) {
 	for rows.Next() {
 		var m Match
 		var score int
-		if err := rows.Scan(&m.Mint, &m.Symbol, &m.Name, &m.HasNote, &score); err != nil {
+		if err := rows.Scan(&m.Mint, &m.Symbol, &m.Name, &m.HasNote, &m.Image, &m.PriceUSD, &score); err != nil {
 			return out, err
 		}
 		m.ID = m.Mint

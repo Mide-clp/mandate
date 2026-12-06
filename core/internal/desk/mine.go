@@ -32,10 +32,29 @@ type Mine struct {
 	// Asked is how many questions the wallet asked today and how many it
 	// may; ok false when not known.
 	Asked func(ctx context.Context, wallet string) (n, limit int, ok bool)
+	// Treasuries is the coin's place in each Squads treasury the wallet is
+	// a member of; nil: none.
+	Treasuries func(ctx context.Context, wallet, mint string) []Treasury
+}
+
+// Treasury is the coin's place in one team's Squads treasury.
+type Treasury struct {
+	TeamID        int64      `json:"team_id"`
+	TeamName      string     `json:"team_name"`
+	SquadsAddress string     `json:"squads_address"`
+	Amount        *float64   `json:"amount"`
+	ValueUSD      *float64   `json:"value_usd"`
+	Share         *float64   `json:"share"` // of the treasury's priced coins, 0 to 1
+	ReadAt        *time.Time `json:"read_at"`
+	// Line ties the coin to a team rule or an open proposal; "" when there
+	// is nothing to say.
+	Line string `json:"line"`
 }
 
 // Held is the wallet's holding of the coin at its last read.
 type Held struct {
+	// Amount is how much of the coin; null while only the value is kept.
+	Amount   *float64   `json:"amount"`
 	ValueUSD *float64   `json:"value_usd"`
 	Share    *float64   `json:"share"` // of the wallet's priced coins, 0 to 1
 	ReadAt   *time.Time `json:"read_at"`
@@ -58,11 +77,12 @@ type MineOut struct {
 	AsksToday   *int           `json:"asks_today"`
 	AsksLimit   *int           `json:"asks_limit"`
 	Anyway      *Anyway        `json:"anyway"`
+	Treasuries  []Treasury     `json:"treasuries"`
 }
 
 // For builds the answer for a wallet and a coin's address.
 func (m *Mine) For(ctx context.Context, wallet, mint string) (MineOut, error) {
-	out := MineOut{Mint: mint, Changed: []Change{}, Asks: []research.Ask{}}
+	out := MineOut{Mint: mint, Changed: []Change{}, Asks: []research.Ask{}, Treasuries: []Treasury{}}
 	wh := notes.WalletHash(wallet)
 	_, at, hs, _, err := notes.DB{Pool: m.Pool}.Holdings(ctx, wh)
 	if err != nil {
@@ -105,6 +125,11 @@ func (m *Mine) For(ctx context.Context, wallet, mint string) (MineOut, error) {
 	if m.Asks != nil {
 		if asks, ok := m.Asks(ctx, mint, wallet); ok && asks != nil {
 			out.Asks = asks
+		}
+	}
+	if m.Treasuries != nil {
+		if ts := m.Treasuries(ctx, wallet, mint); ts != nil {
+			out.Treasuries = ts
 		}
 	}
 	if m.Asked != nil {

@@ -111,7 +111,7 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 		ask.Ask = rs.Ask
 	}
 	// GET /api/coin/{q}/mine: what is the signed-in wallet's own on a coin
-	mine := &desk.Mine{Desk: dk, Pool: pool, Signed: st0.Signed,
+	mine := &desk.Mine{Desk: dk, Pool: pool, Signed: st0.Signed, Treasuries: treasuriesOf(st, pool),
 		Asked: func(ctx context.Context, wallet string) (int, int, bool) {
 			if srv.Visitors == nil { // set after this, by useLimits
 				return 0, 0, false
