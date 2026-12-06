@@ -109,7 +109,7 @@ func notesService(st *store.Store, pool *pgxpool.Pool) (*notes.Service, *cg.Clie
 	chain := &chainread.Live{URLFn: func() string { return keys.Value(keys.SolanaRPC) }}
 	measures, reader := notesMeasures(cgc)
 	svc := &notes.Service{DB: notes.DB{Pool: pool}, Chain: chain, Market: cgc, Measures: measures, Stables: check.DefaultStables,
-		DailyUSD: daily, PerNoteUSD: perNoteUSD(), PerDay: envInt("NOTES_PER_DAY", 40), OwnersPerDay: ownersPerDay(),
+		DailyUSD: daily, PerNoteUSD: perNoteUSD(), AllLeft: func(ctx context.Context) (float64, bool) { return aiLeft(ctx, pool) }, PerDay: envInt("NOTES_PER_DAY", 40), OwnersPerDay: ownersPerDay(),
 		Ready: func() (bool, string) {
 			switch {
 			case !cgc.Live():

@@ -19,7 +19,7 @@ import (
 //
 //	MANDATE_RPC_PER_DAY        Solana RPC calls a day, every part together (20000; 0: none)
 //	MANDATE_RPC_PER_MINUTE     Solana RPC calls a minute, per process (120)
-//	MANDATE_AI_DAILY_USD       AI work a day in dollars, notes and teams together (15)
+//	MANDATE_AI_DAILY_USD       AI work a day in dollars: notes, teams and the research engine together (5)
 //	MANDATE_AI_JOBS_PER_DAY    AI work items the worker may take a day (400)
 //
 // CoinGecko has its ceilings by part (MANDATE_*_CG_PER_DAY, beside each
@@ -48,10 +48,6 @@ const (
 // AI work (every note's and every team's cost rows) reaches
 // MANDATE_AI_DAILY_USD or the day's items MANDATE_AI_JOBS_PER_DAY.
 func aiGate(pool *pgxpool.Pool) (allow func(context.Context) bool, done func(context.Context)) {
-	usd := 15.0
-	if v, err := strconv.ParseFloat(env("AI_DAILY_USD", ""), 64); err == nil && v >= 0 {
-		usd = v
-	}
 	jobs := envZero("AI_JOBS_PER_DAY", 400)
 	counter := fairuse.PGCounter{Pool: pool}
 	day := func() time.Time { return time.Now().UTC().Truncate(24 * time.Hour) }
@@ -60,12 +56,8 @@ func aiGate(pool *pgxpool.Pool) (allow func(context.Context) bool, done func(con
 		if err != nil || n >= jobs {
 			return false
 		}
-		var spent float64
-		if err := pool.QueryRow(ctx, `select coalesce((select sum(usd) from mandate.ai_cost where at >= $1), 0)::float8
-			+ coalesce((select sum(usd) from mandate.analyst_cost where at >= $1), 0)::float8`, day()).Scan(&spent); err != nil {
-			return false
-		}
-		return spent < usd
+		left, ok := aiLeft(ctx, pool)
+		return ok && left > 0
 	}
 	done = func(ctx context.Context) {
 		if _, _, err := counter.Incr(ctx, day(), aiSubject, aiResource, 1<<30); err != nil {
@@ -129,4 +121,57 @@ func visitorSpent(ctx context.Context, use string) bool {
 		}
 	}
 	return false
+}
+
+// EngineSpendStale is how old the copy of the research engine's spend may
+// be before no AI call is made on it.
+const EngineSpendStale = 15 * time.Minute
+
+// aiDailyUSD is MANDATE_AI_DAILY_USD: the one ceiling over all of
+// Mandate's AI work in a UTC day (5).
+func aiDailyUSD() float64 {
+	if v, err := strconv.ParseFloat(env("AI_DAILY_USD", ""), 64); err == nil && v >= 0 {
+		return v
+	}
+	return 5
+}
+
+// aiLeft is what is left today under the one ceiling: the day's limit less
+// every note's and team's cost rows and the research engine's spend (the
+// core copies it here every minute, keepEngineSpend). ok is false when a
+// count cannot be read or the engine's copy for today is stale: no AI call
+// is made then.
+func aiLeft(ctx context.Context, pool *pgxpool.Pool) (float64, bool) {
+	day := time.Now().UTC().Truncate(24 * time.Hour)
+	var spent, other float64
+	var readAt *time.Time
+	if err := pool.QueryRow(ctx, `select coalesce((select sum(usd) from mandate.ai_cost where at >= $1), 0)::float8
+			+ coalesce((select sum(usd) from mandate.analyst_cost where at >= $1), 0)::float8,
+		coalesce((select sum(usd) from mandate.ai_spend_other where day = $1::date), 0)::float8,
+		(select min(read_at) from mandate.ai_spend_other where day = $1::date)`, day).Scan(&spent, &other, &readAt); err != nil {
+		return 0, false
+	}
+	if readAt != nil && time.Since(*readAt) > EngineSpendStale {
+		return 0, false
+	}
+	return aiDailyUSD() - spent - other, true
+}
+
+// keepEngineSpend copies the research engine's AI spend of today into the
+// database every minute, for aiLeft in every service.
+func keepEngineSpend(ctx context.Context, pool *pgxpool.Pool, spent func(context.Context, time.Time) (float64, error)) {
+	for {
+		now := time.Now().UTC()
+		if usd, err := spent(ctx, now); err == nil {
+			if _, err := pool.Exec(ctx, `insert into mandate.ai_spend_other (day, source, usd, read_at) values ($1::date, 'research', $2, now())
+				on conflict (day, source) do update set usd = excluded.usd, read_at = now()`, now.Truncate(24*time.Hour), usd); err != nil {
+				log.Printf("ai ceiling: research spend: %v", err)
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Minute):
+		}
+	}
 }

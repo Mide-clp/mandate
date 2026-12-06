@@ -72,6 +72,11 @@ type Service struct {
 	Ready    func() (ok bool, why string)
 	Killed   func(ctx context.Context) bool
 	DailyUSD float64 // the notes' daily AI limit
+	// AllLeft is what is left today of the one ceiling over all of
+	// Mandate's AI work (notes, teams, the research engine); ok false when
+	// it cannot be read, and then no AI call is made. Nil: the notes' own
+	// limit only.
+	AllLeft func(ctx context.Context) (usd float64, ok bool)
 	// PerNoteUSD is the most one note may cost (DefaultPerNoteUSD when 0).
 	PerNoteUSD float64
 	PerDay     int // notes queued a day at most
@@ -135,7 +140,16 @@ func (s *Service) BudgetLeft(ctx context.Context) float64 {
 	if err != nil {
 		return 0
 	}
-	return math.Max(0, s.DailyUSD-spent)
+	left := s.DailyUSD - spent
+	// the one ceiling for all of Mandate's AI work in a day
+	if s.AllLeft != nil {
+		all, ok := s.AllLeft(ctx)
+		if !ok {
+			return 0
+		}
+		left = math.Min(left, all)
+	}
+	return math.Max(0, left)
 }
 
 // canQueue says whether another note may be queued now, and why not.

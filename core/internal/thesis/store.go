@@ -85,10 +85,33 @@ func (d DB) Queue(ctx context.Context, kind, mint string, noteID *int64, subject
 	return id, err == nil, err
 }
 
+// MaxBuildsADay is how many times a coin's thesis may be tried in a UTC day.
+const MaxBuildsADay = 2
+
+// BuildStopped is the reason kept on a build stopped by the day's rule.
+const BuildStopped = "Stopped: this coin was already tried today."
+
 // Claim takes the oldest due job of the given kinds.
 func (d DB) Claim(ctx context.Context, kinds []string, now time.Time) (Job, error) {
 	if _, err := d.Pool.Exec(ctx, `update mandate.thesis_job set status = 'failed', finished_at = $2, error = 'No answer after three tries.'
 		where status = 'running' and attempts >= $1 and claimed_at < $3`, MaxAttempts, now, now.Add(-StaleAfter)); err != nil {
+		return Job{}, err
+	}
+	// A coin's thesis is built at most once a UTC day and tried at most
+	// MaxBuildsADay times, whatever the result: a waiting build past that
+	// is stopped here, with its note, before any AI call.
+	day := now.UTC().Truncate(24 * time.Hour)
+	if _, err := d.Pool.Exec(ctx, `with stopped as (
+			update mandate.thesis_job j set status = 'failed', finished_at = $1, error = $5
+			where j.kind = 'thesis_build' and (j.status = 'queued' or (j.status = 'running' and j.claimed_at < $2))
+			and (exists (select 1 from mandate.thesis_job d where d.mint = j.mint and d.kind = 'thesis_build' and d.status = 'done'
+					and d.finished_at >= $3 and d.id <> j.id)
+				or (select coalesce(sum(a.attempts), 0) from mandate.thesis_job a where a.mint = j.mint and a.kind = 'thesis_build'
+					and a.claimed_at >= $3) >= $4)
+			returning j.note_id)
+		update mandate.analyst_note n set status = 'failed', error = $5
+		where n.status = 'writing' and n.id in (select note_id from stopped where note_id is not null)`,
+		now, now.Add(-StaleAfter), day, MaxBuildsADay, BuildStopped); err != nil {
 		return Job{}, err
 	}
 	return scanJob(d.Pool.QueryRow(ctx, `update mandate.thesis_job set status = 'running', claimed_at = $1, attempts = attempts + 1

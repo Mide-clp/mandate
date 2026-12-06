@@ -437,6 +437,30 @@ func (s *Seam) Money(ctx context.Context) (spent, limit float64, err error) {
 	return spent, limit, nil
 }
 
+// SpentToday is what the engine spent on AI in the UTC day of now, in USD.
+func (s *Seam) SpentToday(ctx context.Context, now time.Time) (float64, error) {
+	if s == nil {
+		return 0, ErrOff
+	}
+	var got struct {
+		ByDay []struct {
+			Day string      `json:"day"`
+			USD json.Number `json:"usd"`
+		} `json:"by_day"`
+	}
+	if err := s.call(ctx, readTimeout, http.MethodGet, "/api/spend", nil, &got, http.StatusOK); err != nil {
+		return 0, err
+	}
+	today := now.UTC().Format("2006-01-02")
+	for _, d := range got.ByDay {
+		if strings.HasPrefix(d.Day, today) {
+			v, _ := d.USD.Float64()
+			return v, nil
+		}
+	}
+	return 0, nil
+}
+
 // Queue is the engine's work that is running or waiting, in Mandate's words.
 func (s *Seam) Queue(ctx context.Context) ([]admin.Job, error) {
 	if s == nil {
