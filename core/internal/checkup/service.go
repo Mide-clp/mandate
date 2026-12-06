@@ -871,7 +871,7 @@ func (b *builder) money() error {
 		if mo.Partial && mo.Grade == GradeGood {
 			mo.Grade = GradeUnknown
 		}
-		r.Sources = append([]string{"Data by CoinGecko API"}, r.Sources...)
+		r.Sources = append([]string{"Powered by CoinGecko API"}, r.Sources...)
 	}
 	r.Money = mo
 	return nil

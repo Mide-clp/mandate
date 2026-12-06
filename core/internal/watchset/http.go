@@ -50,7 +50,7 @@ func Handler(pool *pgxpool.Pool, start time.Time, hour int) http.Handler {
 	mux.HandleFunc("GET /api/watchset", func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 		out := Out{Rule: Rule, DropRule: DropRule, FreezesAt: b.StartsAt(1), MintSource: MintSource, Coins: []CoinOut{},
-			Dropped: []Dropped{}, Batches: []BatchRow{}, Categories: DropCategories, DataBy: "Data by CoinGecko API"}
+			Dropped: []Dropped{}, Batches: []BatchRow{}, Categories: DropCategories, DataBy: "Powered by CoinGecko API"}
 		l, err := Load(ctx, pool)
 		if err == nil {
 			out.Batches, err = LoadBatches(ctx, pool)

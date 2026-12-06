@@ -101,7 +101,7 @@ func NoWallet(filter string) Out {
 	}
 	return Out{Filter: filter, Counts: map[string]int{FilterAll: 0, KindNotes: 0, KindChecks: 0, KindResults: 0}, Steps: []Step{},
 		Empty: true, Sentence: "Activity is about your coins.", Sub: "Sign in with your wallet, or enter a wallet's address, to see what Mandate does on its coins.",
-		DataBy: "Data by CoinGecko API"}
+		DataBy: "Powered by CoinGecko API"}
 }
 
 // ForWallet is Activity on the researched coins of a wallet's latest
@@ -139,7 +139,7 @@ func (f *Feed) BuildFor(ctx context.Context, filter string, mints []string) (Out
 	default:
 		filter = FilterAll
 	}
-	out := Out{Filter: filter, Counts: map[string]int{FilterAll: 0, KindNotes: 0, KindChecks: 0, KindResults: 0}, Steps: []Step{}, DataBy: "Data by CoinGecko API"}
+	out := Out{Filter: filter, Counts: map[string]int{FilterAll: 0, KindNotes: 0, KindChecks: 0, KindResults: 0}, Steps: []Step{}, DataBy: "Powered by CoinGecko API"}
 	var all []Step
 	for _, part := range []func(context.Context, []string) ([]Step, error){f.noteSteps, f.checkSteps, f.gradeSteps} {
 		s, err := part(ctx, mints)

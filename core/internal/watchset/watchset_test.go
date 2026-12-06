@@ -413,7 +413,7 @@ func TestFreezeAndBatches(t *testing.T) {
 	resp.Body.Close()
 	if !out.Frozen || len(out.Coins) != 60 || out.Coins[20].BatchDay != 2 || out.Coins[20].BatchDate != "6 Dec 2026" || out.Rule != Rule ||
 		out.Source == nil || out.Source.MarketsURL != "/api/v3/coins/markets?category=solana-ecosystem&order=market_cap_desc&per_page=250&vs_currency=usd" ||
-		len(out.Batches) != 3 || out.DataBy != "Data by CoinGecko API" {
+		len(out.Batches) != 3 || out.DataBy != "Powered by CoinGecko API" {
 		t.Fatalf("%+v", out)
 	}
 }

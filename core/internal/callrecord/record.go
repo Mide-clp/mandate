@@ -137,7 +137,7 @@ type Out struct {
 	NextCheckOn    string     `json:"next_check_on,omitempty"`
 	// FirstResultsOn is the day the first note is 7 days old (2026-12-12),
 	// while no call has a 7-day result; empty after, and with no note.
-	FirstResultsOn string `json:"first_results_on,omitempty"`
+	FirstResultsOn string     `json:"first_results_on,omitempty"`
 	FirstNotesAt   *time.Time `json:"first_notes_at,omitempty"` // before the first note: when the first batch is written
 	// Before the first note, once its time has passed: how many notes are
 	// being written, and whether the first ones failed (none being written).
@@ -237,7 +237,7 @@ func (r *Record) build(ctx context.Context, f string, mints []string) (Out, erro
 		f = FilterAll
 	}
 	out := Out{Filter: f, Filters: map[string]int{}, ByDay: []DayCount{}, Notes: []Row{}, Plot: []Dot{}, FactsBase: "/api/record/",
-		DataBy: "Data by CoinGecko API"}
+		DataBy: "Powered by CoinGecko API"}
 	rows, raw, err := r.notes(ctx, mints)
 	if err != nil {
 		return out, err
