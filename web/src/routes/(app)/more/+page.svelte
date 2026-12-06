@@ -48,10 +48,10 @@
 {#if app.signedIn}<p class="note">Mandate keeps your address, where you are signed in, the coins on your list, and the changes you made to a team's rules. It never has a key, an email or a name.</p>{/if}
 <Foot />
 {#if dlg}
-  <Dialog title="Delete what Mandate keeps about this wallet?" onclose={() => (dlg = false)}>
-    <p class="muted">Mandate deletes where you are signed in, your sign-in records and the coins on your list, and signs you out. Notes on coins stay: they are not about you. Changes you made to a team's rules stay in that team's record.</p>
+  <Dialog title="Delete your sign-ins and your list?" onclose={() => (dlg = false)}>
+    <p class="muted">Mandate deletes your sign-ins and the coins on your list, and signs you out. Changes you made to a team's rules stay in that team's record. Notes on coins stay; they are not about you.</p>
     {#if err}<p class="err" role="alert">{err}</p>{/if}
-    <div class="acts"><button class="btn" onclick={() => (dlg = false)}>Keep it</button><button class="btn" disabled={busy} onclick={deleteData}>Delete my data</button></div>
+    <div class="acts"><button class="btn" onclick={() => (dlg = false)}>Keep them</button><button class="btn" disabled={busy} onclick={deleteData}>Delete</button></div>
   </Dialog>
 {/if}
 
