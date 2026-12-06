@@ -1,5 +1,5 @@
 <!-- Activity: one sentence an event, by day, on the coins of the wallet in view. With no wallet it asks for one:
-     there is no feed of coins the person did not bring. Each sentence is written by code from what happened. -->
+     there is no feed of coins the person did not bring. -->
 <script lang="ts">
   import { ApiError } from '$lib/api';
   import { app } from '$lib/state/app.svelte';
@@ -69,7 +69,7 @@
   <header class="ph">
     <p class="eyebrow">Activity on {whose} coins</p>
     <h1 class="h1">{d.sentence}</h1>
-    <p class="lede">{#if d.empty}{d.sub}{:else}What Mandate did on the coins it researches in {view.mine ? 'your' : 'this'} wallet, one sentence each, newest first. Each sentence is written by code from what happened, never by AI.{/if}</p>
+    <p class="lede">{#if d.empty}{d.sub}{:else}What Mandate did on the coins it researches in {view.mine ? 'your' : 'this'} wallet, one sentence each, newest first.{/if}</p>
     {#if !d.empty}
       <p class="seg" role="group" aria-label="Which activity">{#each FILTERS as [k, label, fn] (k)}{#if k !== 'research' || d.steps.some(fn)}<button class="chip" aria-pressed={k === cur[0]} onclick={() => (f = k)}>{label}</button>{/if}{/each}</p>
     {/if}

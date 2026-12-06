@@ -51,7 +51,7 @@
   <section class="sec">
     <header><h2 class="h2">What you get for each coin</h2><span class="by">Dead coins, dust and worthless tokens are left out, and the page says how many</span></header>
     <ul class="get">
-      <li><b>The facts</b><span>Price and trading, holders, the money in its pools, safety, social activity and news. Each has its source and the time it answered.</span></li>
+      <li><b>The facts</b><span>Price and trading, holders, the money in its pools, safety, social activity and news. Each has its source and the time it was read.</span></li>
       <li><b>A note</b><span>A call for the next 7 days against SOL, the case for, the case against, and what would prove it wrong.</span></li>
       <li><b>A check every day</b><span>Each condition is checked {hour ? `from ${hour} UTC` : 'every day'}. After 7 days the call is marked right or wrong, and it stays on the Record.</span></li>
     </ul>

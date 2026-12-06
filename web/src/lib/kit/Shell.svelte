@@ -36,7 +36,7 @@
   const MORE = $derived<[string, string, string, string][]>([
     ['squads', 'Squads', '/check', app.signedIn ? 'Your teams, their rules and fixes' : "A check-up for a team's treasury"],
     ['how', 'How it works', '/guide', 'From your coins to the result, step by step'],
-    ['admin', 'Running Mandate', '/admin', 'Queue, controls and costs, for admin wallets']
+    ...(app.me?.role === 'admin' ? [['admin', 'Running Mandate', '/admin', 'Queue, controls and costs'] as [string, string, string, string]] : [])
   ]);
   const cur = (x: string) => (id === x ? 'page' : undefined);
 

@@ -6,7 +6,7 @@
   import { goto } from '$app/navigation';
   import { ApiError, api, send, teamPath } from '$lib/api';
   import { app } from '$lib/state/app.svelte';
-  import { every, short } from '$lib/format';
+  import { every, firstCheck, short } from '$lib/format';
   import { getWatch, saveWatch, stateAt, type Watch, type WatchRule } from '$lib/watch';
   import { FIXED, forgetTeams, keptCheckup } from '$lib/squads/team';
   import Mark from '$lib/kit/Mark.svelte';
@@ -153,7 +153,7 @@
           {#if s === 'holds'}<Mark st="holds" word="Within limit now" />
           {:else if s === 'out'}<Mark st="out" word="Outside its limit now" />
           {:else if s === 'unknown'}<Mark st="unknown" word="Could not check" />
-          {:else}<span class="mk unknown"><Icon name="clock" />Not checked yet</span>{/if}
+          {:else}<span class="mk unknown"><Icon name="clock" />{firstCheck(app.mode?.check_minutes)}</span>{/if}
         </li>
       {/each}
     </ul>

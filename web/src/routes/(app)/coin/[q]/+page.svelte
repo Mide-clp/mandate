@@ -253,7 +253,7 @@
     <svg class="spark" width={sp.w} height={sp.hh} role="img" aria-label="{sp.n} daily numbers"><polyline points={sp.line} fill="none" stroke="var(--ink)" stroke-width="1.5" /><circle cx={sp.end[0]} cy={sp.end[1]} r="2.5" fill="var(--ink)" /></svg>
     <div class="faint sparknote">One number a day since Mandate began reading it</div>
   {/if}
-  <dl class="kv"><dt>From</dt><dd>{f.source}</dd><dt>Answered</dt><dd>{ddt(f.as_of)}</dd>{#if f.where}<dt>Where</dt><dd class="mono">{f.where}</dd>{/if}</dl>
+  <dl class="kv"><dt>From</dt><dd>{f.source}</dd><dt>Read</dt><dd>{ddt(f.as_of)}</dd></dl>
   {#if f.response_hash && d?.facts_base}<p class="said"><button class="linkb" onclick={() => (stored = f.response_hash ?? null)}>See what the source said</button></p>{/if}
   {#if f.used.length}<ul class="usedin">{#each usedWords(f) as u (u)}<li>{u}</li>{/each}</ul>
   {:else if !noNote}<p class="faint unused">No claim or condition in the note rests on this fact.</p>{/if}
@@ -335,7 +335,7 @@
       {#if k.changed_at}<tr><td>Last changed</td><td><b>{dd(k.changed_at)}</b></td></tr>{/if}
     </tbody></table>
     <h4>How it is checked</h4>
-    <p>{#if k.kind === 'event'}Each day AI reads the news for this and must name 2 sources{k.sources.length ? ` (${k.sources.join(', ')})` : ''}. If it finds none, the state is "Could not check". It never guesses.{:else}Code gets the number once a day, from {hour} UTC. It is broken after {k.persistence} {k.persistence === 1 ? 'check' : 'checks in a row'} outside its limit.{k.persistence > 1 ? ' One check outside the limit is not a break.' : ''}{/if}</p>
+    <p>{#if k.kind === 'event'}Mandate reads the news on this each day and needs 2 sources that agree{k.sources.length ? ` (${k.sources.join(', ')})` : ''}. If it finds none, it says Could not check.{:else}Mandate reads this number once a day, from {hour} UTC. It is broken after {k.persistence} {k.persistence === 1 ? 'check' : 'checks in a row'} outside its limit.{k.persistence > 1 ? ' One check outside the limit is not a break.' : ''}{/if}</p>
     {#if k.weight || k.breach_means}<h4>If it breaks</h4><p>{#if k.weight}<b>{k.weight}.</b>{' '}{/if}{k.breach_means}</p>{/if}
     <h4>Every check</h4>
     <table><tbody>
@@ -405,7 +405,7 @@
       {#if note?.headline}<p class="lede">{note.headline}</p>{/if}
       {#if note}
         <p class="byline">
-          <span>Note {note.version}{note.written_at ? `, written ${ddy(note.written_at)}, ${ddt(note.written_at).split(', ')[1]}` : ''}</span>
+          <span>{note.written_at ? `Note of ${ddy(note.written_at)}, ${ddt(note.written_at).split(', ')[1]}` : 'The note'}</span>
           {#if note.tx}<span>Fingerprint on Solana <a class="mono" href={explorerTx(note.tx)} target="_blank" rel="noopener noreferrer">{short(note.fingerprint || note.tx)}</a></span>{:else if note.fingerprint}<span>Fingerprint <span class="mono">{short(note.fingerprint)}</span></span>{/if}
           {#if d.versions.length > 1}<a href="#earlier">Earlier notes ({d.versions.length - 1})</a>{/if}
           <a href="#rail">{d.facts.length} facts</a>
@@ -418,8 +418,8 @@
             <span class="lab">How sure Mandate is</span>
             <p class="v">{call.confidence} <small>of 100</small></p>
             {#if call.confidence_before != null && call.confidence_before !== call.confidence}
-              <div class="track" role="img" aria-label="{call.confidence} of 100, {call.confidence_before} before the second pass"><span class="fill" style="width:{call.confidence}%"></span><span class="tick" style="left:{call.confidence_before}%"></span></div>
-              <p class="s">It was {call.confidence_before} before the second pass argued against it.</p>
+              <div class="track" role="img" aria-label="{call.confidence} of 100, {call.confidence_before} before the case against was weighed"><span class="fill" style="width:{call.confidence}%"></span><span class="tick" style="left:{call.confidence_before}%"></span></div>
+              <p class="s">It was {call.confidence_before} before the case against was weighed.</p>
             {:else}
               <div class="track" role="img" aria-label="{call.confidence} of 100"><span class="fill" style="width:{call.confidence}%"></span></div>
             {/if}
@@ -481,7 +481,7 @@
           {:else}<p class="none">No claim on this side survived the checks.</p>{/if}
         </section>
         <section class="sec">
-          <header><h2 class="h2">The case against</h2><span class="by">Written by a second pass told to disagree</span></header>
+          <header><h2 class="h2">The case against</h2></header>
           {#if note.case_against.length}<ol class="claims">{#each note.case_against as c, i (i)}<li><span>{c.text} <span class="nw">{#each c.facts as n (n)}{@render cite(n)}{/each}</span></span></li>{/each}</ol>
           {:else}<p class="none">No claim on this side survived the checks.</p>{/if}
           <p class="note">Every claim cites a numbered fact. A claim with no fact behind it is taken out before the note is kept.</p>
@@ -546,17 +546,17 @@
           <ul class="rows ev">
             {#each d.events as e, i (i)}<li><span class="d">{dd(e.at)}</span><Mark st={e.state} word={e.head} /><span class="tx">{e.text}</span></li>{/each}
             {#if !d.events.length}<li class="quiet"><span class="d"></span><span class="tx">Nothing has changed state since the note was written.</span></li>{/if}
-            <li><span class="d">{dd(note.written_at)}</span><span class="mk holds"><Icon name="pen" />Note written</span><span class="tx">Note {note.version}, with {d.conditions.length} {d.conditions.length === 1 ? 'condition' : 'conditions'}.</span></li>
+            <li><span class="d">{dd(note.written_at)}</span><span class="mk holds"><Icon name="pen" />Note written</span><span class="tx">A new note, with {d.conditions.length} {d.conditions.length === 1 ? 'condition' : 'conditions'}.</span></li>
           </ul>
         </section>
         {#if d.sure_parts?.length || d.dive || d.research?.subject_id}
           <section class="sec">
             <header><h2 class="h2">Where this note came from</h2>{#if d.research?.subject_id}<a class="more" data-sveltekit-reload href="/research/coin/{encodeURIComponent(d.research.subject_id)}">Open the full research</a>{:else if d.dive}<a class="more" href="/coin/{encodeURIComponent(q)}/research">Open the deep dive</a>{/if}</header>
-            {#if d.dive}<p class="lede divesay">A deep dive on {dd(d.dive.at)}: four researchers read {d.dive.sources} sources and recorded {d.dive.claims} claims. A second pass attacked them, and {d.dive.kept} were kept.</p>{/if}
+            {#if d.dive}<p class="lede divesay">A deep dive on {dd(d.dive.at)} read {d.dive.sources} sources. {d.dive.kept} of {d.dive.claims} claims held up.</p>{/if}
             {#if d.sure_parts?.length && call}
               <p class="sub">How "{call.confidence} of 100" adds up</p>
               <ul class="rows parts">{#each d.sure_parts as p (p.label)}<li><span>{p.label}</span><span class="bar"><i style="width:{(p.points / p.max) * 100}%"></i></span><span class="n"><b>{p.points}</b> of {p.max}</span></li>{/each}</ul>
-              <p class="note">The four parts are added in code, not chosen by AI.</p>
+              <p class="note">How sure is these four parts added together.</p>
             {/if}
           </section>
         {/if}
@@ -565,7 +565,7 @@
           <ul class="rows ver">
             {#each d.versions as v (v.version)}
               <li>
-                <span><b>Note {v.version}</b>{#if v.current}<span class="cur">This page</span>{/if}</span>
+                <span><b>{v.written_at ? `Note of ${dd(v.written_at)}` : 'Note'}</b>{#if v.current}<span class="cur">This page</span>{/if}</span>
                 <span>{v.said_words} · {v.confidence} of 100<small class="faint blk">{ddt(v.written_at)}</small>{#if v.what_changed?.length}<ul>{#each v.what_changed as c, i (i)}<li>{c}</li>{/each}</ul>{/if}</span>
                 <span>{#if v.result}<Mark st={v.result.right ? 'holds' : 'broken'} word={v.result.right ? 'Right' : 'Wrong'} /><small class="faint blk">ended {vs(v.result.points, bench)}</small>{:else if v.due_at}<span class="muted">Checked on {dd(v.due_at)}</span>{/if}</span>
                 {#if v.tx}<a class="mono" href={explorerTx(v.tx)} target="_blank" rel="noopener noreferrer">{short(v.fingerprint || v.tx)}</a>{:else}<span class="mono faint">{short(v.fingerprint)}</span>{/if}

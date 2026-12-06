@@ -81,7 +81,7 @@ export const STATE_WORDS: Record<RuleState, [string, '' | 'warn' | 'ok' | 'ink']
   holds: ['Within limit', 'ok'],
   out: ['Outside its limit', ''],
   unknown: ['Could not check', 'warn'],
-  not_checked: ['Not checked yet', 'ink']
+  not_checked: ['Waiting for its first check', 'ink']
 };
 
 /** The summary of step 4, kept for this tab only so a reload still shows it. */

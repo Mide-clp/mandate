@@ -119,7 +119,7 @@
 </section>
 
 <section class="sec">
-  <header><h2 class="h2">What happened in this team</h2><span class="by">Written by code from each check · newest first</span></header>
+  <header><h2 class="h2">What happened in this team</h2><span class="by">Newest first</span></header>
   {#if acts === null}
     <p class="wait">Opening…</p>
   {:else if !acts.length}

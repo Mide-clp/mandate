@@ -1,4 +1,4 @@
-<!-- More, the phone tab bar's last item: Squads, How it works, Running Mandate, and signing in. -->
+<!-- More, the phone tab bar's last item: Squads, How it works, signing in, and Running Mandate for admin wallets. -->
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { api, send, ApiError } from '$lib/api';
@@ -10,7 +10,7 @@
   const L = $derived([
     ['/check', 'Squads', app.signedIn ? 'Your teams, their rules and fixes' : "A check-up for a team's treasury"],
     ['/guide', 'How it works', 'From your coins to the result a week later'],
-    ['/admin', 'Running Mandate', 'Queue, controls and costs, for admin wallets']
+    ...(app.me?.role === 'admin' ? [['/admin', 'Running Mandate', 'Queue, controls and costs']] : [])
   ]);
   let dlg = $state(false);
   let busy = $state(false);

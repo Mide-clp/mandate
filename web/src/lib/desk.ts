@@ -178,7 +178,7 @@ export const GROUPS: [Group, string][] = [
 export const GROUP_NAME = Object.fromEntries(GROUPS) as Record<Group, string>;
 
 /** How a condition is checked. */
-export const how = (c: Condition) => (c.kind === 'event' ? 'Checked by AI from 2 sources' : 'Counted in code');
+export const how = (c: Condition) => (c.kind === 'event' ? 'Needs 2 sources that agree' : 'Read once a day');
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "14 Dec", a day as the desk prints it. */

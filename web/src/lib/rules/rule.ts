@@ -1,7 +1,7 @@
 // How a rule reads on screen: its kind (at most, at least), whether a value is outside its limit, its figures in
 // the table's short form, its status, and the order the RulesTable sorts by. Built from GET /api/policy's lines.
 import type { Line } from '$lib/types';
-import { hhmm, hoursOf, atLimit } from '$lib/format';
+import { firstCheck, hhmm, hoursOf, atLimit } from '$lib/format';
 import { plain, ruleName } from '$lib/words';
 
 export type RuleState = 'breach' | 'tripping' | 'unchecked' | 'holds';
@@ -53,7 +53,7 @@ export function status(l: Line): { cls: 'br' | 'wn' | 'ok'; icon: 'alert' | 'gap
   const s = stateOf(l), v = reading(l);
   if (s === 'breach') return { cls: 'br', icon: 'alert', word: 'Broken', small: `since ${hhmm(l.since)}, ${l.trip_count} checks in a row` };
   if (s === 'tripping') return { cls: 'wn', icon: 'alert', word: 'Outside its limit', small: `On ${l.trip_count} check${l.trip_count === 1 ? '' : 's'} so far. It counts as broken after ${l.consecutive_checks} in a row.` };
-  if (s === 'unchecked' || v == null) return { cls: 'wn', icon: 'gap', word: 'Could not check', small: plain(l.reading?.reason) || 'Not checked yet' };
+  if (s === 'unchecked' || v == null) return { cls: 'wn', icon: 'gap', word: 'Could not check', small: plain(l.reading?.reason) || firstCheck() };
   const spare = ceiling(l) ? l.threshold - v : v - l.threshold;
   return { cls: 'ok', icon: 'check', word: 'Within limit', small: l.op === 'eq' || l.unit === 'count' ? '' : spareText(l, spare, v, l.threshold) };
 }

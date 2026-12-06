@@ -348,7 +348,7 @@
           {/each}
         </ul>
         {#if eErr && edit == null && !removing}<p class="err" role="alert">{eErr}</p>{/if}
-        <p class="note">Mandate keeps only rules it can check in code from Solana and CoinGecko. It never adds a rule itself.</p>
+        <p class="note">Mandate keeps only rules it can check from Solana and CoinGecko. It never adds a rule itself.</p>
       </section>
     {/if}
     {#if ctl}

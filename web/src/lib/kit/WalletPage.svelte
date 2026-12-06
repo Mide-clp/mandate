@@ -219,7 +219,7 @@
         {#if loBig.length && loRest.length && !loAll}
           <p class="more1"><button class="lk green" onclick={() => (loAll = true)}>Show the other {loRest.length}, worth under {whole(minValue)} or with no price</button></p>
         {/if}
-        {#if x.rules}<p class="rules">A coin is researched when the wallet holds at least {whole(x.rules.min_value)} of it, it has a live market on CoinGecko, and it is still listed. Code applies these rules, the same way for every wallet.</p>{/if}
+        {#if x.rules}<p class="rules">A coin is researched when the wallet holds at least {whole(x.rules.min_value)} of it, it has a live market on CoinGecko, and it is still listed. The same rules apply to every wallet.</p>{/if}
       {/if}
     </section>
   {/if}
@@ -258,7 +258,7 @@
     <section class="sec tight">
       <header><h2 class="h2">The whole wallet, read once a day</h2><span class="by">{ddt(d.book_review.at)}</span></header>
       <p class="prose">{d.book_review.text}</p>
-      <p class="note">Written by AI from the notes below and how much of the wallet each coin is. It names what to look at first. It never says buy or sell.</p>
+      <p class="note">Drawn from the notes below and how much of the wallet each coin is. It names what to look at first. It never says buy or sell.</p>
     </section>
   {/if}
   {@render holdings(d)}

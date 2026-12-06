@@ -102,12 +102,22 @@
   const cap = $derived((costs ?? []).every((c) => c.cap_usd != null) ? (costs ?? []).reduce((t, c) => t + (c.cap_usd ?? 0), 0) : null);
 </script>
 
-<svelte:head><title>Running Mandate · Mandate</title></svelte:head>
+<svelte:head><title>{admin ? 'Running Mandate' : 'No page here'} · Mandate</title></svelte:head>
+{#if !app.loaded}
+  <p class="wait" aria-busy="true"></p>
+{:else if !admin}
+  <!-- anyone who is not an admin wallet gets the ordinary not-found page -->
+  <header class="ph">
+    <p class="eyebrow">No page here</p>
+    <h1 class="h1">There is no page at this address.</h1>
+    <p class="lede">Enter a wallet or a coin in the field above, or go back to the start.</p>
+    <p class="act"><a class="btn" href="/">Go to the start</a></p>
+  </header>
+{:else}
 <header class="ph">
   <p class="eyebrow">Running Mandate{#if admin}{' · '}admin wallet <span class="mono">{short(app.wallet)}</span>{/if}</p>
   <h1 class="h1">{paused ? 'Mandate is paused.' : `Mandate is running.${admin && off ? (off === 1 ? ' One part is paused.' : ` ${off} parts are paused.`) : ''}`}</h1>
   <p class="lede">{paused ? 'Nothing new is written or proposed while it is paused. Calls already written are still checked after 7 days.' : checks || (g ? `Every condition is checked each day from ${hourUTC(g.daily_check_hour)} UTC, and every call ${g.horizon_days} days after its note.` : '')}</p>
-  {#if !admin}<p class="note">The controls on this page are for the wallets that run Mandate. If you run it, sign in with that wallet.</p>{/if}
 </header>
 {#if admin}
   <nav class="tabs2" aria-label="Running Mandate">{#each TABS as [k, l] (k)}<a href="/admin?tab={k}" aria-current={k === tab ? 'page' : undefined}>{l}</a>{/each}</nav>
@@ -193,10 +203,11 @@
     <div class="acts"><button class="btn go" onclick={() => (asking = null)}>Keep it running</button><button class="btn" onclick={() => asking && flip(asking)}>Pause everything</button></div>
   </Dialog>
 {/if}
+{/if}
 <Foot />
 
 <style>
-  .ph .note { margin-top: 20px; }
+  .act { margin-top: 20px; }
   .sec.tabbed { margin-top: 28px; }
   .wait { padding: 18px 0; color: var(--ink-2); }
   .err { padding: 12px 0 0; color: var(--red); }

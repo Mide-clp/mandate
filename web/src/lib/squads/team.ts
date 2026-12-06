@@ -3,7 +3,7 @@
 // members only; an address with no team the visitor may read shows its check-up.
 import { api, send, teamPath } from '$lib/api';
 import { app } from '$lib/state/app.svelte';
-import { hhmm, short } from '$lib/format';
+import { firstCheck, hhmm, short } from '$lib/format';
 import { ddt } from '$lib/desk';
 import { plain } from '$lib/words';
 import { bad, fmtv } from '$lib/rules/rule';
@@ -77,7 +77,7 @@ export function lineSub(l: Line): string {
   const s = lineSt(l), n = l.trip_count;
   if (s === 'broken') return `${n} ${n === 1 ? 'check' : 'checks'} in a row${l.since ? `, since ${hhmm(l.since)} UTC` : ''}`;
   if (s === 'out') return `${n} of ${l.consecutive_checks} checks in a row`;
-  if (s === 'unknown') return plain(l.reading?.reason) || 'Not checked yet';
+  if (s === 'unknown') return plain(l.reading?.reason) || firstCheck(app.mode?.check_minutes);
   return '';
 }
 export const lineText = (l: Line, lines: Line[]) => plain(l.sentence, lines).replace(/\.$/, '');

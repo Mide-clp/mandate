@@ -32,14 +32,12 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (!res.ok) {
     const b = (body ?? {}) as { error?: string; sentence?: string; daily?: boolean };
-    // Problem bodies are {error: key, sentence}; the platform's auth routes send {error: sentence}.
-    const sentence = b.sentence || (b.error && b.error.includes(' ') ? capital(b.error) + '.' : '') || 'Mandate could not do that just now. Nothing was changed. Try again.';
+    // Only the core's own sentence is ever printed; any other error body gets the plain line.
+    const sentence = b.sentence || 'Mandate could not do that just now. Nothing was changed. Try again.';
     throw new ApiError(res.status, b.sentence ? b.error || '' : '', sentence, b.daily === true);
   }
   return body as T;
 }
-
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/\.$/, '');
 
 /** The path of a team route: teamPath(1, 'policy') is /api/t/1/policy. */
 export const teamPath = (team: number | string, rest: string) => `/api/t/${team}/${rest.replace(/^\//, '')}`;

@@ -166,7 +166,7 @@
         {/if}
         {#if checks.length}
           <section class="sec">
-            <header><h2 class="h2">What Mandate checked before it proposed</h2><span class="by">Done in code. All {checks.length} must pass.{passed === checks.length ? '' : ` ${passed} did.`}</span></header>
+            <header><h2 class="h2">What Mandate checked before it proposed</h2><span class="by">All {checks.length} must pass.{passed === checks.length ? '' : ` ${passed} did.`}</span></header>
             <ul class="rows chk4">
               {#each checks as c (c.step)}
                 <li class:amb={c.ok === false}><Icon name={c.ok === true ? 'check' : c.ok === false ? 'warn' : 'dash'} /><span><b>{cname(c)}</b><small>{c.ok == null ? 'Not checked.' : say(c.sentence, lines)}</small></span><span class="n">{c.at ? `${hhmm(c.at)} UTC` : ''}</span></li>

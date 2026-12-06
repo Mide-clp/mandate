@@ -1,4 +1,4 @@
-<!-- A deep dive, opened from its coin: what each researcher found, what the second pass attacked, what was kept.
+<!-- A deep dive, opened from its coin: what the research found, which claims did not hold up, what was kept.
      Claims and sources only. -->
 <script lang="ts">
   import { page } from '$app/state';
@@ -32,7 +32,7 @@
     none = '';
     api<Dive>(`/api/coin/${encodeURIComponent(want)}/research`).then(
       (x) => want === q && (d = x),
-      (e) => (none = e instanceof ApiError && e.status !== 404 && e.sentence ? e.sentence : 'A deep dive is the research behind a note: four researchers and a second pass. When Mandate has run one on this coin, it opens here.')
+      (e) => (none = e instanceof ApiError && e.status !== 404 && e.sentence ? e.sentence : 'A deep dive is the research behind a note. When Mandate has run one on this coin, it opens here.')
     );
   });
   const sym = $derived(d?.symbol || (q.length > 20 ? short(q) : q.toUpperCase()));
@@ -48,19 +48,19 @@
 {:else}
   <header class="ph">
     <p class="eyebrow"><a href={coin}>{sym}</a> · Deep dive · {ddt(d.at)}</p>
-    <h1 class="h1">Four researchers read {d.sources} sources. {d.kept} of their {d.claims} claims were kept.</h1>
-    <p class="lede">A deep dive is the research behind a note. Each researcher may only record a claim with its source. A second pass attacks the claims, and the note is then written from what is left.</p>
+    <h1 class="h1">This deep dive read {d.sources} sources. {d.kept} of {d.claims} claims held up.</h1>
+    <p class="lede">A deep dive is the research behind a note. Every claim has its source. Mandate then argues the other side, and the note is written from the claims that held up.</p>
     <p class="act"><a class="btn" href={coin}>Read the note on {sym}<Icon name="right" /></a></p>
   </header>
   <div class="pipe">
-    <div><b>Facts</b><span>{d.facts != null ? `${d.facts} gathered in code, each with its source` : 'Gathered in code, each with its source'}</span></div>
-    <div><b>Four researchers</b><span>The project, social activity, the story, on Solana</span></div>
-    <div><b>A second pass</b><span>Told to disagree; {d.claims - d.kept} claims taken out</span></div>
+    <div><b>Facts</b><span>{d.facts != null ? `${d.facts}, each with its source` : 'Each with its source'}</span></div>
+    <div><b>Research</b><span>The project, social activity, the story, on Solana</span></div>
+    <div><b>The other side</b><span>Claims taken out: {d.claims - d.kept}</span></div>
     <div><b>The note</b><span>Written from the {d.kept} kept claims only</span></div>
-    <div><b>How sure</b><span>{d.confidence_after != null ? `Added up in code: ${d.confidence_after} of 100` : 'Added up in code'}</span></div>
+    <div><b>How sure</b><span>{d.confidence_after != null ? `${d.confidence_after} of 100` : 'Four parts added together'}</span></div>
   </div>
   <section class="sec">
-    <header><h2 class="h2">What each researcher found</h2><span class="by">A claim with one weak source is taken out</span></header>
+    <header><h2 class="h2">What the research found</h2><span class="by">A claim with one weak source is taken out</span></header>
     {#each d.roles as r (r.name)}
       <div class="role">
         <div><h3>{r.name}</h3>{#if r.what}<p class="what">{r.what}</p>{/if}<p class="sum">{r.summary}</p></div>
@@ -70,15 +70,14 @@
   </section>
   {#if d.attacks.length}
     <section class="sec">
-      <header><h2 class="h2">What the second pass attacked</h2>{#if d.confidence_before != null && d.confidence_after != null}<span class="by">How sure: {d.confidence_before} before, {d.confidence_after} after</span>{/if}</header>
+      <header><h2 class="h2">Claims that did not hold up</h2>{#if d.confidence_before != null && d.confidence_after != null}<span class="by">How sure: {d.confidence_before} before, {d.confidence_after} after</span>{/if}</header>
       <ul class="rows att">{#each d.attacks as a, i (i)}<li><span class="a">{a.text}</span><span class="o">{a.outcome}</span></li>{/each}</ul>
-      <p class="note">The second pass cannot add facts. It can only weaken or remove claims, and lower how sure the note is.</p>
     </section>
   {/if}
   {#if d.sources_by_name?.length}
     <section class="sec">
-      <header><h2 class="h2">Every source</h2><span class="by">{d.sources} read, each kept as it answered</span></header>
-      <p class="lede srcs">{d.sources_by_name.map((s) => `${s.name} (${s.count})`).join(', ')}. Each one is stored with the time it answered, so a number on the note can be traced to what the source said that day.</p>
+      <header><h2 class="h2">Every source</h2><span class="by">{d.sources} read, each kept as it was read</span></header>
+      <p class="lede srcs">{d.sources_by_name.map((s) => `${s.name} (${s.count})`).join(', ')}. Each one is stored with the time it was read, so a number on the note can be traced to what the source said that day.</p>
     </section>
   {/if}
   <Foot />

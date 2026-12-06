@@ -48,19 +48,20 @@ export const plain = (s: string | null | undefined, lines: Pick<Line, 'number' |
     .replace(/^Not filed\. Filing is off\.?/, 'Not proposed. Proposing is switched off in Controls.')
     .replace(/\b[Ff]iling is off\.?/g, 'proposing is switched off in Controls.')
     .replace(/^Proposal \d+ was not filed:\s*/, 'The fix was not proposed: ')
-    .replace(/^The agent filed proposal \d+ in Squads\.?/, 'The agent proposed the fix in Squads.')
+    .replace(/^The agent filed proposal \d+ in Squads\.?/, 'Mandate proposed the fix in Squads.')
     .replace(/^Proposal \d+ passed its checks but was not filed:\s*/, 'The fix passed its safety checks but was not proposed: ')
-    .replace(/^Proposal \d+ is filed in Squads as transaction \d+ and waits for the signers\./, 'The agent proposed the fix in Squads. It waits for the signers.')
+    .replace(/^Proposal \d+ is filed in Squads as transaction \d+ and waits for the signers\./, 'Mandate proposed the fix in Squads. It waits for the signers.')
     .replace(/^Proposal \d+ is approved by (\d+) signers and waits to be executed\./, 'The fix is approved by $1 signers and waits to be carried out.')
     .replace(/^Proposal \d+ was executed by the signers\./, 'The signers carried out the fix.')
     .replace(/^Proposal \d+ was (\w+) by the signers in Squads\./, 'The signers $1 the fix in Squads.')
     .replace(/^Proposal \d+ expired without enough votes; Mandate stopped tracking it\./, 'The fix expired without enough signatures.')
     .replace(/^After proposal \d+ was executed the policy was checked again\./, 'After the fix was carried out, Mandate checked your rules again.')
     .replace(/^Proposal \d+ was cancelled in Mandate by ([^.]+)\. Nothing was sent to Squads; it stays there until the signers act on it\./, 'The fix was cancelled in Mandate by $1. It stays in Squads until the signers act on it.')
+    .replace(/^Not checked yet\.?$/, 'First check within the hour')
     .replace(/\bThe market analyst\b/g, 'The Market checker')
     .replace(/\bThe token analyst\b/g, 'The Token checker')
     .replace(/\bThe memo writer\b/g, 'The Note writer')
-    .replace(/\bThe challenger did not finish, so no claim was tested\./g, 'The Doubter did not finish, so no finding was tested.');
+    .replace(/\bThe challenger did not finish, so no claim was tested\./g, 'The case against was not finished, so no finding was tested.');
 
 /** The eleven steps a problem passes through (the core's stations), in plain words. */
 export const STEPS: { id: string; name: string; mark?: string; says: string; could: string[]; couldnt: string[]; see: 'home' | 'case' | 'proposal' }[] = [
@@ -69,9 +70,9 @@ export const STEPS: { id: string; name: string; mark?: string; says: string; cou
   { id: 'tripping', name: 'Outside its limit', mark: 'Found', says: 'A check found the rule outside its limit. One check is not enough. It takes 3 in a row to count as broken.', could: ['Count the checks'], couldnt: ['Act on one check'], see: 'home' },
   { id: 'breached', name: 'Broken 3 checks in a row', says: 'The rule was outside its limit on 3 checks in a row. It is now marked broken, and every member sees it under Messages.', could: ['Mark the rule broken', 'Show it under Messages'], couldnt: ['Change the limit'], see: 'home' },
   { id: 'investigated', name: 'Looked into', mark: 'Looked into', says: "Mandate looked at the token's price, how easily it can be sold and who holds it. It also tested whether doing nothing would be better.", could: ['Read CoinGecko and Solana'], couldnt: ['Use a figure it did not keep'], see: 'case' },
-  { id: 'sized', name: 'Fix worked out', says: 'Mandate worked out the possible sales. The agent picked one, or doing nothing, within the limits you set in Controls.', could: ['Pick a size, or propose nothing'], couldnt: ['Sell more than its limits allow'], see: 'case' },
+  { id: 'sized', name: 'Fix worked out', says: 'Mandate worked out the possible sales. It picked one, or doing nothing, within the limits you set in Controls.', could: ['Pick a size, or propose nothing'], couldnt: ['Sell more than its limits allow'], see: 'case' },
   { id: 'guarded', name: 'Safety checks', says: 'Just before proposing, Mandate checked four things. The sale does only what it says. It was tried out first. The two prices agree. Nothing extra was added.', could: ['Run the 4 safety checks'], couldnt: ['Propose with a check failing'], see: 'proposal' },
-  { id: 'proposed', name: 'The agent proposes the fix', mark: 'Fix waiting', says: 'The agent put the fix in Squads. Mandate only ever proposes; a person approves in Squads.', could: ['Propose one fix in Squads'], couldnt: ['Sign it', 'Move any money'], see: 'proposal' },
+  { id: 'proposed', name: 'Mandate proposes the fix', mark: 'Fix waiting', says: 'Mandate put the fix in Squads. Mandate only ever proposes; a person approves in Squads.', could: ['Propose one fix in Squads'], couldnt: ['Sign it', 'Move any money'], see: 'proposal' },
   { id: 'signed', name: 'Signed', mark: 'Signed', says: 'Enough signers approved in Squads, each with their own wallet.', could: ['Take the signatures from Solana'], couldnt: ['Sign', 'Hurry a signer'], see: 'proposal' },
   { id: 'executed', name: 'Carried out', says: 'A signer carried out the fix in Squads. The sale went through.', could: ['Read the result from Solana'], couldnt: ['Carry it out itself'], see: 'proposal' },
   { id: 'checked_again', name: 'Back within limit', mark: 'Back within limit', says: 'The next check tested the rule again. It is back within its limit, so the problem is closed.', could: ['Check the rule again'], couldnt: ['Mark its own fix as good'], see: 'home' }

@@ -112,6 +112,8 @@ export const initials = (label: string) =>
     .toUpperCase();
 
 /** "every hour", "every 30 minutes": how often the rules are checked. */
+/** A rule with no reading yet: when its first check comes, from how often Mandate checks. */
+export const firstCheck = (minutes?: number | null) => (!minutes || minutes === 60 ? 'First check within the hour' : minutes % 60 === 0 ? `First check within ${minutes / 60} hours` : `First check within ${minutes} minutes`);
 export const every = (minutes: number | null | undefined) => (!minutes || minutes === 60 ? 'every hour' : minutes % 60 === 0 ? `every ${minutes / 60} hours` : `every ${minutes} minutes`);
 
 /** "14:00:03": a fetch time to the second. */
@@ -125,7 +127,7 @@ export const hms = (iso: string | Date | null | undefined) => {
 export const price = (v: number | null | undefined) => (v == null ? '' : '$' + (v >= 10 ? v.toFixed(2) : v >= 0.5 ? v.toFixed(4) : v.toFixed(5)));
 
 /** Where a fact came from, in words. */
-export const sourceName: Record<string, string> = { coingecko: 'CoinGecko API', solana_rpc: 'Solana', jupiter: 'Jupiter', derived: 'Worked out by Mandate', declared: 'Team setting', standard: 'Published standard', report: 'Published report' };
+export const sourceName: Record<string, string> = { coingecko: 'CoinGecko', solana_rpc: 'Solana', jupiter: 'Jupiter', derived: 'Worked out by Mandate', declared: 'Team setting', standard: 'Published standard', report: 'Published report' };
 
 /** An unknown value: "Not known", never "n/a". */
 export const NOT_KNOWN = 'Not known';

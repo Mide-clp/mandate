@@ -79,7 +79,7 @@ export type Runway = {
   note: string;
   retry: boolean;
 };
-/** A named market day. The core says Not checked yet until the market days are read; the loss and moves are optional
+/** A named market day. The core says so until the market days are read; the loss and moves are optional
  *  here until it gives them. */
 export type MarketDay = {
   id: string;
