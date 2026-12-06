@@ -423,6 +423,16 @@ func (d DB) Latest(ctx context.Context, mint string) (Note, error) {
 		order by written_at desc limit 1`, mint))
 }
 
+// Stopped says whether the token's last try at a note ended with no note:
+// its newest row is neither written nor being written.
+func (d DB) Stopped(ctx context.Context, mint string) bool {
+	var status string
+	if d.Pool.QueryRow(ctx, `select status from mandate.analyst_note where mint = $1 order by id desc limit 1`, mint).Scan(&status) != nil {
+		return false
+	}
+	return status != "ready" && status != "writing"
+}
+
 // Writing is the token's note being written now, else ErrNotFound.
 func (d DB) Writing(ctx context.Context, mint string) (Note, error) {
 	return scanNote(d.Pool.QueryRow(ctx, `select `+noteCols+` from mandate.analyst_note where mint = $1 and status = 'writing' limit 1`, mint))

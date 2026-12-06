@@ -76,6 +76,17 @@ func TestStartNote(t *testing.T) {
 		t.Fatalf("get: %v %v", resp, err)
 	}
 	resp.Body.Close()
+	// The try ended with no note: stopped, and a new try starts from there.
+	s.Stopped = notes.DB{Pool: pool}.Stopped
+	if _, err := pool.Exec(ctx, `update mandate.analyst_note set status = 'failed', error = 'gemini 403' where mint = $1`, mintA); err != nil {
+		t.Fatal(err)
+	}
+	if c, _ := s.Coin(ctx, mintA); c.State != StateStopped || c.Line != "" {
+		t.Fatalf("stopped: %+v %q", c.State, c.Line)
+	}
+	if c, _ := st.Start(ctx, mintA); c.State != StateWriting || len(started) != 2 {
+		t.Fatalf("try again: %+v %v", c.State, started)
+	}
 }
 
 // "Research it anyway": a signed-in person starts the note on a coin the

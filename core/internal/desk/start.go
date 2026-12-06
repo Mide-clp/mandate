@@ -58,7 +58,7 @@ func (s *Starter) StartAnyway(ctx context.Context, q string) (Coin, error) {
 func (s *Starter) start(ctx context.Context, q string, anyway bool) (Coin, error) {
 	c, err := s.Desk.Coin(ctx, q)
 	anyway = anyway && c.State == StateDead && c.Rule == holdingrules.NoMarket && c.Mint != ""
-	if err != nil || (c.State != StateNone && !anyway) {
+	if err != nil || (c.State != StateNone && c.State != StateStopped && !anyway) {
 		return c, err
 	}
 	if s.StartNote == nil {

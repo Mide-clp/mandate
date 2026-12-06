@@ -39,6 +39,7 @@ const (
 	StateLimit     = "limit"      // no note, and no new note until 00:00 UTC
 	StateThin      = "thin"       // too few facts to write a note
 	StateNone      = "none"       // no note yet
+	StateStopped   = "stopped"    // no note, and the last try at one did not finish
 	StateDead      = "dead"       // fails the market or listing rule: not researched
 	StateNotFound  = "not_found"  // no Solana coin by that name or address
 	StateNotSolana = "not_solana" // a coin, not on Solana
@@ -326,6 +327,9 @@ type Service struct {
 	Limited func(context.Context) bool
 	// CheckHour is the hour (UTC) the daily check starts.
 	CheckHour int
+	// Stopped says whether the coin's last try at a note ended with no note
+	// (nil: never).
+	Stopped func(ctx context.Context, mint string) bool
 	// PriceNow reads a coin's price when it has no note, with the time it
 	// was read (nil: no price).
 	PriceNow func(ctx context.Context, mint string) (float64, time.Time, bool)
@@ -403,6 +407,9 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 		s.measureFacts(ctx, &out, base)
 		if out.State == StateNone && len(out.Facts) < MinFacts && base.MeasuresFrom != "" {
 			out.State = StateThin
+		}
+		if out.State == StateNone && s.Stopped != nil && s.Stopped(ctx, out.Mint) {
+			out.State = StateStopped
 		}
 		out.Checks = levels(sym, out.Facts, nil, nil)
 		groupGaps(&out)
