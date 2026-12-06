@@ -36,7 +36,7 @@
 
 <style>
   .ph { display: flex; align-items: center; justify-content: space-between; gap: var(--size-4); min-height: var(--size-16); padding: var(--size-4) 0; border-top: 2px solid var(--border-strong); }
-  .back { color: var(--fg-muted); text-decoration: underline; text-underline-offset: 3px; }
+  .back { display: inline-block; padding: 13px 0; margin: -13px 0; color: var(--fg-muted); text-decoration: underline; text-underline-offset: 3px; }
   .back:hover { color: var(--fg); }
   .lead { display: flex; align-items: flex-end; gap: var(--size-3); min-width: 0; }
   .mark { flex: none; padding-bottom: 2px; }
