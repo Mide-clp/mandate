@@ -86,9 +86,23 @@ var errRefused = errors.New("refused")
 // RunDay takes today's readings for every watch-set coin not yet read today.
 // It can run again the same day: a coin and source already stored is skipped.
 func (r *Reader) RunDay(ctx context.Context) (Summary, error) {
+	return r.run(ctx, false)
+}
+
+// RunNew reads only coins outside the watch set that have never been read:
+// a coin someone has just started to hold or follow is not kept waiting
+// for the day's hour.
+func (r *Reader) RunNew(ctx context.Context) (Summary, error) { return r.run(ctx, true) }
+
+func (r *Reader) run(ctx context.Context, onlyNew bool) (Summary, error) {
 	day := r.now().Truncate(24 * time.Hour)
 	s := Summary{Day: day.Format("2006-01-02")}
-	coins, err := r.coins(ctx)
+	n, err := r.findHeld(ctx)
+	s.Lookups += n
+	if err != nil {
+		s.Stopped = err.Error()
+	}
+	coins, err := r.coins(ctx, onlyNew)
 	if err != nil {
 		return s, err
 	}
@@ -166,12 +180,80 @@ func (r *Reader) RunDay(ctx context.Context) (Summary, error) {
 	return s, nil
 }
 
-func (r *Reader) coins(ctx context.Context) ([]string, error) {
-	rows, err := r.Pool.Query(ctx, `select coin_id from mandate.watchset_coin where coin_id <> '' order by rank`)
+// heldSQL is the coins someone holds (and Mandate researches) or has on
+// their list, outside the watch set.
+const heldSQL = `select distinct m.mint from (
+		select mint from mandate.analyst_holding where judged and read_at > now() - interval '7 days'
+		union select mint from mandate.user_list) m
+	where m.mint <> '' and not exists (select 1 from mandate.watchset_coin w where w.mint = m.mint)`
+
+// NoCoin marks a held coin CoinGecko does not list: it has no channels.
+const NoCoin = "mint:"
+
+// findHeld looks up, on CoinGecko, the channels of held and followed coins
+// it has none for (or none newer than LinksAge). It returns the calls made.
+func (r *Reader) findHeld(ctx context.Context) (int, error) {
+	rows, err := r.Pool.Query(ctx, heldSQL+` and not exists (select 1 from mandate.social_channel c where c.mint = m.mint and c.found_at > $1) order by 1 limit 50`, r.now().Add(-LinksAge))
+	if err != nil {
+		return 0, err
+	}
+	mints, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, mint := range mints {
+		a, err := r.CG.Get(ctx, "/coins/{id}/contract/{contract_address}", "/coins/solana/contract/"+url.PathEscape(mint), nil)
+		if errors.Is(err, cg.ErrAllowanceUsed) || errors.Is(err, cg.ErrNoKey) {
+			return n, err
+		}
+		n++
+		var d struct {
+			ID string `json:"id"`
+		}
+		coin, ch := NoCoin+mint, Channels{}
+		switch {
+		case err == nil && json.Unmarshal(a.Body, &d) == nil && d.ID != "":
+			coin, ch = d.ID, LinksOf(a.Body)
+		case a.Status == 404:
+			// not listed: kept as such, asked again after LinksAge
+		default:
+			continue // CoinGecko did not answer: the next run asks again
+		}
+		if _, err := r.Pool.Exec(ctx, `insert into mandate.social_channel (coin_id, telegram, discord, found_at, response_hash, mint)
+			values ($1, nullif($2, ''), nullif($3, ''), $4, nullif($5, ''), $6)
+			on conflict (coin_id) do update set telegram = excluded.telegram, discord = excluded.discord,
+			found_at = excluded.found_at, response_hash = excluded.response_hash, mint = excluded.mint`, coin, ch.Telegram, ch.Discord, r.now(), a.Hash, mint); err != nil {
+			return n, err
+		}
+	}
+	return n, nil
+}
+
+// coins is the watch set, then the held and followed coins CoinGecko
+// lists; onlyNew keeps just the latter that have no reading at all.
+func (r *Reader) coins(ctx context.Context, onlyNew bool) ([]string, error) {
+	var out []string
+	if !onlyNew {
+		rows, err := r.Pool.Query(ctx, `select coin_id from mandate.watchset_coin where coin_id <> '' order by rank`)
+		if err != nil {
+			return nil, err
+		}
+		if out, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+			return nil, err
+		}
+	}
+	q := `select c.coin_id from mandate.social_channel c where c.coin_id not like 'mint:%' and c.mint in (` + heldSQL + `)
+		and not exists (select 1 from mandate.watchset_coin w where w.coin_id = c.coin_id)`
+	if onlyNew {
+		q += ` and not exists (select 1 from mandate.social_reading s where s.coin_id = c.coin_id)`
+	}
+	rows, err := r.Pool.Query(ctx, q+` order by 1`)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowTo[string])
+	more, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	return append(out, more...), err
 }
 
 func (r *Reader) have(ctx context.Context, day time.Time, coin, src string) (bool, error) {
@@ -428,8 +510,12 @@ func (r *Reader) Due() bool { return r.now().Hour() >= r.Hour }
 func (r *Reader) Loop(ctx context.Context, every time.Duration, ready func() bool) {
 	last := ""
 	for {
-		if (ready == nil || ready()) && r.Due() {
-			s, err := r.RunDay(ctx)
+		if ready == nil || ready() {
+			run := r.RunNew
+			if r.Due() {
+				run = r.RunDay
+			}
+			s, err := run(ctx)
 			if err != nil {
 				r.logf("social: %v", err)
 			} else if s.Read+s.Failed > 0 || s.Day != last {

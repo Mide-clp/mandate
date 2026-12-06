@@ -13,6 +13,7 @@ import (
 	"github.com/mide-clp/mandate/internal/app"
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/keys"
+	"github.com/mide-clp/mandate/internal/news"
 	"github.com/mide-clp/mandate/internal/social"
 	"github.com/mide-clp/mandate/internal/store"
 )
@@ -45,6 +46,9 @@ func useSocial(ctx context.Context, st *store.Store, pool *pgxpool.Pool) {
 		r.Hour = h
 	}
 	r.Logf = func(format string, args ...any) { log.Printf(app.Name+": "+format, args...) }
+	nr := news.New(pool)
+	nr.Logf = r.Logf
+	loops.Go(ctx, "news", func(ctx context.Context) { nr.Loop(ctx, 30*time.Minute) })
 	loops.Go(ctx, "social", func(ctx context.Context) {
 		r.Loop(ctx, time.Hour, func() bool { return keys.Has(keys.CoinGecko) })
 	})

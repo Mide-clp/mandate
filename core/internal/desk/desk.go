@@ -256,30 +256,33 @@ type Coin struct {
 	// SoFar is how the coin has done against the note's benchmark since
 	// the note was written: Points (ahead is positive) after Day whole
 	// days (0 on the day it was written, at most the call's 7).
-	SoFar        *SoFar           `json:"so_far,omitempty"`
-	Note         *Note            `json:"note"`
-	Facts        []Fact           `json:"facts"`
-	FactsAt      *time.Time       `json:"facts_at"`
-	Checks       map[string]Level `json:"checks"`
-	XSearch      *string          `json:"x_search"`
-	News         []News           `json:"news"`
-	Missing      []Missing        `json:"missing"`
-	Conditions   []Condition      `json:"conditions"`
-	Events       []Event          `json:"events"`
-	Changed      []Change         `json:"changed"`
-	Versions     []Version        `json:"versions"`
-	LastCheckAt  *time.Time       `json:"last_check_at"`
-	DailyChecks  int              `json:"daily_checks"`
-	RecordSince  *time.Time       `json:"record_since"`
-	CheckHour    int              `json:"check_hour"`
+	SoFar   *SoFar           `json:"so_far,omitempty"`
+	Note    *Note            `json:"note"`
+	Facts   []Fact           `json:"facts"`
+	FactsAt *time.Time       `json:"facts_at"`
+	Checks  map[string]Level `json:"checks"`
+	XSearch *string          `json:"x_search"`
+	News    []News           `json:"news"`
+	// NewsReadAt is when Mandate last read the news on the coin on its own
+	// schedule (null: not read yet).
+	NewsReadAt  *time.Time  `json:"news_read_at"`
+	Missing     []Missing   `json:"missing"`
+	Conditions  []Condition `json:"conditions"`
+	Events      []Event     `json:"events"`
+	Changed     []Change    `json:"changed"`
+	Versions    []Version   `json:"versions"`
+	LastCheckAt *time.Time  `json:"last_check_at"`
+	DailyChecks int         `json:"daily_checks"`
+	RecordSince *time.Time  `json:"record_since"`
+	CheckHour   int         `json:"check_hour"`
 	// ResearchAt is when the coin's research, shared by everyone who opens
 	// it, was last written; NextUpdateAt is when Mandate next reads its
 	// conditions again on its own schedule. Opening the page changes
 	// neither.
 	ResearchAt   *time.Time `json:"research_at"`
 	NextUpdateAt *time.Time `json:"next_update_at"`
-	WritingSince *time.Time       `json:"writing_since,omitempty"`
-	FactsBase    string           `json:"facts_base"`
+	WritingSince *time.Time `json:"writing_since,omitempty"`
+	FactsBase    string     `json:"facts_base"`
 	// Researchable is false for a coin that fails the holdings rules'
 	// listing or market rule (state dead); Rule says which (market or
 	// delisted), with its two numbers and the thresholds.
@@ -417,7 +420,11 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 		if out.State == StateNone && s.Stopped != nil && s.Stopped(ctx, out.Mint) {
 			out.State = StateStopped
 		}
+		next := nextDaily(s.now(), s.CheckHour)
+		out.NextUpdateAt = &next
+		s.shared(ctx, &out)
 		out.Checks = levels(sym, out.Facts, nil, nil)
+		s.newsLevel(&out, sym)
 		groupGaps(&out)
 		s.research(ctx, &out, sym)
 		return out, nil
@@ -475,8 +482,10 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 	if th != nil {
 		out.News = th.news
 	}
+	s.shared(ctx, &out)
 	out.Missing = s.missing(out.Facts, th)
 	out.Checks = levels(sym, out.Facts, conds, th)
+	s.newsLevel(&out, sym)
 	groupGaps(&out)
 	s.research(ctx, &out, sym)
 	return out, nil
