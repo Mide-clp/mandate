@@ -13,6 +13,7 @@ of the job's list is tried.
 from __future__ import annotations
 
 import json
+import time
 from typing import Any
 
 from longtail_worker import models as platform_models
@@ -29,6 +30,28 @@ TASK_JOB = {
     "classify": "note_doubter",
     "rank": "analyst",
 }
+
+# A model that refused a call (an outage, "high demand", a closed model) is
+# left alone for this long: the next call goes to the next model of the list
+# at once instead of asking it again.
+REFUSED_SECONDS = 900.0
+_refused: dict[str, float] = {}
+
+# USD per million tokens (in, out), for the reserve taken before a call. The
+# dearest row stands in for a model not listed, so a reserve is never short.
+RESERVE_RATES = {"gemini-3.8-flash": (0.75, 3.75), "gemini-3.5-flash": (1.50, 9.00), "gemini-3.1-flash-lite": (0.25, 1.50)}
+
+
+def reserve_usd(model: str, prompt_chars: int, max_tokens: int) -> float:
+    """The most one call can cost: its whole prompt read and every output
+    token it may write, at the model's rate."""
+    rin, rout = RESERVE_RATES.get(model, max(RESERVE_RATES.values()))
+    return (prompt_chars / 3.0 * rin + max_tokens * rout) / 1_000_000
+
+
+def refusing(model: str, now: float | None = None) -> bool:
+    until = _refused.get(model)
+    return until is not None and until > (time.time() if now is None else now)
 
 
 class NoModel(RuntimeError):
@@ -74,11 +97,17 @@ class Caller:
         if self.budget_left is not None and self.budget_left <= 0:
             raise LimitSpent("the notes' daily AI limit is spent")
         job = self.job_for(task)
-        choices = job.usable(self.settings)
+        choices = [c for c in job.usable(self.settings) if not refusing(c.model)]
         if not choices:
             raise NoModel(f"no model in the {job.job} list can run now")
         last: Exception | None = None
         for i, choice in enumerate(choices):
+            # The reserve: the call is made only if its dearest outcome fits
+            # what is left, so the limit is never passed, and what it really
+            # cost is taken off when it returns.
+            need = reserve_usd(choice.model, len(system) + len(user), max_tokens)
+            if self.budget_left is not None and need > self.budget_left:
+                raise LimitSpent("the notes' daily AI limit has no room for this call")
             try:
                 obj, rows = self._complete(choice, system, user, max_tokens=max_tokens, thinking=thinking,
                                            kind="other", role=task, host=self.host)
@@ -87,8 +116,10 @@ class Caller:
                 self.rows.extend(rows)
                 self._post(rows, task, choice.model)
                 last = exc
-                if i + 1 < len(choices) and platform_models.is_provider_outage(f"{type(exc).__name__}: {exc}"):
-                    continue
+                if platform_models.is_provider_outage(f"{type(exc).__name__}: {exc}"):
+                    _refused[choice.model] = time.time() + REFUSED_SECONDS
+                    if i + 1 < len(choices):
+                        continue
                 raise
             self.rows.extend(rows)
             self._post(rows, task, choice.model)

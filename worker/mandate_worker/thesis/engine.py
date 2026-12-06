@@ -64,7 +64,11 @@ COOLDOWN_MOVED_HOURS = 24
 # and keeps the call cheap.
 MAX_CORPUS_ARTICLES = 45
 MAX_SUMMARY_CHARS = 260
-RESEARCH_WORD_CAP = 800
+RESEARCH_WORD_CAP = 500
+# The most a call may write. A thesis object written to the lengths asked
+# for below is about 1,800 tokens, a brief about 900.
+RESEARCH_MAX_TOKENS = 2000
+COMPILE_MAX_TOKENS = 4000
 
 # Mandate's call on the coin against its benchmark.
 VALID_CALL = ("ahead", "behind", "within")
@@ -498,10 +502,16 @@ def run_research(pack: dict, corpus: dict, user_reason: Optional[str] = None,
     brief, usage, error = "", None, None
     try:
         text, usage = _chat(RESEARCH_SYSTEM, prompt, temperature=0.2, json_mode=False,
-                            max_tokens=16000, task="research")
+                            max_tokens=RESEARCH_MAX_TOKENS, task="research")
         brief = dedash(text)
     except Exception as exc:
         error = f"{type(exc).__name__}: {exc}"
+        from longtail_worker.models import is_provider_outage
+        from .llm import LimitSpent, NoModel
+        if isinstance(exc, (LimitSpent, NoModel)) or is_provider_outage(error):
+            # No model answered or the day has no room: the job waits. It
+            # never goes on to pay for a thesis written without its research.
+            raise
         log.warning("research pass failed for %s, continuing research starved: %s", ticker, error)
 
     sources = list(grounding.get("sources") or [])
@@ -642,9 +652,9 @@ Reply with a single JSON object and nothing else.
 === WHAT TO RETURN ===
 {{
   "headline":      "one sentence under 180 characters, the thesis itself, falsifiable and specific to this coin",
-  "body":          "markdown, 300 to 550 words. The argument: what has to be true, the mechanism, the numbers that support it, the bear case put fairly and answered or conceded, and what would change your mind.",
-  "case_for":      "two to four plain sentences, at most 900 characters: what the facts say for this coin now. Every figure is a fact token such as {{fact:123}} copied from the fact pack, never a typed number. Write no digit outside a fact token, apart from 7-day or 30-day. A fact token is printed with its own unit and sign ($885.5M, 51.6%, -15.7%), so never write USD, percent, a dollar sign or a minus beside one, and never down, fell or lost in front of a token that prints a minus: write 'changed {{fact:123}}'.",
-  "case_against":  "two to four plain sentences, at most 900 characters, the bear case at full strength, under the same fact token rule.",
+  "body":          "markdown, 120 to 180 words, no headings and no lists. The argument: what has to be true, the mechanism, the numbers that support it, the bear case put fairly, and what would change your mind. Never repeat a sentence of case_for or case_against.",
+  "case_for":      "two or three plain sentences, at most 450 characters: what the facts say for this coin now. Every figure is a fact token such as {{fact:123}} copied from the fact pack, never a typed number. Write no digit outside a fact token, apart from 7-day or 30-day. A fact token is printed with its own unit and sign ($885.5M, 51.6%, -15.7%), so never write USD, percent, a dollar sign or a minus beside one, and never down, fell or lost in front of a token that prints a minus: write 'changed {{fact:123}}'.",
+  "case_against":  "two or three plain sentences, at most 450 characters, the bear case at full strength, under the same fact token rule.",
   "call":          {{
       "benchmark":  "{benchmark}",
       "said":       "one of ahead, behind, within: over the next {CALL_DAYS} days, the coin's price change beats {benchmark}'s by more than {CALL_BAND_POINTS} percentage points (ahead), trails it by more than {CALL_BAND_POINTS} (behind), or the two end within {CALL_BAND_POINTS} points (within)",
@@ -652,7 +662,7 @@ Reply with a single JSON object and nothing else.
   }},
   "horizon_months": {horizon_months},
   "confidence":    "one of high, medium, low. low is correct when research or facts were thin.",
-  "predicates":    [ 4 to 7 objects, at least 3 of them kind hard ]
+  "predicates":    [ 4 or 5 objects, at least 3 of them kind hard, never more than 5 ]
 }}
 
 === PREDICATE RULES, these are enforced in code and a breach of them is rejected ===
@@ -691,11 +701,12 @@ F. Set the threshold with real room. Look at the live reading and ask what dista
    stay above 700,000 wallets", "The 10 largest wallets hold under 45% of supply". Never
    the break itself ("drops below", "falls under"): the reader sees each claim marked as
    holding or broken.
-G. "breach_means" is two sentences: why this specific number carries the thesis, and what
+G. "breach_means" is two short sentences, under 45 words together: why this specific number carries the thesis, and what
    its breach proves about the premise rather than about the price.
    A percent metric is in percent (45% is 45), as the readings above show it.
-H. Include at most 2 soft predicates, for the risks no number can see. Each needs
-   search_queries, judge_rubric and confirm_sources.
+H. Include at most 1 soft predicate, for the risks no number can see. Each needs
+   search_queries (at most 2), judge_rubric (one sentence) and confirm_sources.
+I. BE BRIEF. No field is longer than asked. The whole object is under 1,400 words.
 
 {_predicate_schema_block(unavailable)}
 
@@ -713,8 +724,12 @@ def compile_thesis(pack: dict, research: dict, corpus: dict, horizon_months: int
     prompt = build_compile_prompt(pack, research, corpus, horizon_months, user_reason, offences, benchmark)
     try:
         text, usage = _chat(COMPILE_SYSTEM, prompt, temperature=temperature, json_mode=True,
-                            max_tokens=32000)
+                            max_tokens=COMPILE_MAX_TOKENS)
     except Exception as exc:
+        from longtail_worker.models import is_provider_outage
+        from .llm import LimitSpent, NoModel
+        if isinstance(exc, (LimitSpent, NoModel)) or is_provider_outage(f"{type(exc).__name__}: {exc}"):
+            raise  # the job waits; a second attempt now would only be refused again
         return None, f"the compile call failed: {type(exc).__name__}: {exc}", None
     obj, error = _parse_json_object(text)
     if obj is None:
@@ -880,7 +895,7 @@ def validate_thesis(obj: dict, pack: dict, ctx: Optional[dict] = None,
                         "it must be one sentence under 180")
     body_words = _word_count(thesis["body"])
     if body_words < 120:
-        offences.append(f"body is {body_words} words, it must argue the thesis in 300 to 550")
+        offences.append(f"body is {body_words} words, it must argue the thesis in 120 to 180")
 
     # Every figure in the two cases cites a pack fact (the note's rule).
     fact_ids = {int(v) for v in _ids(pack).values() if isinstance(v, (int, float)) or str(v).isdigit()}

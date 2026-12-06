@@ -79,10 +79,10 @@ def row_usd(row: LedgerRow) -> float:
     """What a call cost: its priced cost, else its estimate. A call that has
     no price and used no tokens never reached the model (the connection
     failed), so it cost nothing and is not counted against the day."""
+    if tokens_of(row) == (0, 0):
+        return 0.0  # Google bills tokens: none read and none written is $0
     if row.cost_usd is not None:
         return float(row.cost_usd)
-    if tokens_of(row) == (0, 0):
-        return 0.0
     return float(row.estimated_usd or Decimal(0))
 
 
