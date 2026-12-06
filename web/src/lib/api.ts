@@ -18,10 +18,19 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
   headers.set('Accept', 'application/json');
   let res: Response;
-  try {
-    res = await fetch(path, { credentials: 'same-origin', ...init, headers });
-  } catch {
-    throw new ApiError(0, 'offline', 'Mandate could not be reached. Check your connection and try again.');
+  const reading = !init.method || init.method === 'GET';
+  for (let tries = 0; ; tries++) {
+    try {
+      res = await fetch(path, { credentials: 'same-origin', ...init, headers });
+    } catch {
+      throw new ApiError(0, 'offline', 'Mandate could not be reached. Check your connection and try again.');
+    }
+    // Too many reads in one minute passes in seconds: a read waits as long as the core says and asks again, twice at
+    // most, so the page opens instead of stopping. A refusal for the day, or a longer wait, is given to the page.
+    const wait = Number(res.headers.get('Retry-After'));
+    if (res.status !== 429 || !reading || tries >= 2 || !(wait > 0 && wait <= 8)) break;
+    if ((await res.clone().json().catch(() => null))?.daily === true) break;
+    await new Promise((r) => setTimeout(r, wait * 1000));
   }
   const text = await res.text();
   let body: unknown = null;

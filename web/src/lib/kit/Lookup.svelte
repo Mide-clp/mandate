@@ -7,14 +7,19 @@
   import { findCoins, enteredHref as coinHref, lookupHref, searchSpent, type Match } from '$lib/lookup';
   import { short } from '$lib/format';
 
-  let { big = false, onbad, ondone }: { big?: boolean; onbad?: (bad: boolean) => void; ondone?: () => void } = $props();
+  let { big = false, onbad, ondone }: { big?: boolean; onbad?: (said: string) => void; ondone?: () => void } = $props();
+  // said at once, before any read: nothing entered, or an address that cannot be one
+  const EMPTY = "Enter a wallet address, a coin's address or a coin's name.";
+  const NOT_ADDRESS = 'This is not a Solana address. An address is 32 to 44 letters and numbers, with no 0, O, I or l.';
+  const UNREAD = 'Mandate cannot read that. A Solana address is 32 to 44 letters and numbers. A coin name is short, like JUP.';
+  const addressLike = (t: string) => !/\s/.test(t) && t.length >= 25 && !looksLikeAddress(t);
   let v = $state('');
   let list = $state<Match[]>([]);
   let at = $state(0);
   let open = $state(false);
   let searched = $state('');
   let busy = $state(false);
-  let bad = $state(false);
+  let bad = $state('');
   // the visitor's reads for the day are used: one line under the field, and nothing opens
   let spent = $state(false);
   let input: HTMLInputElement;
@@ -24,9 +29,9 @@
 
   function typed() {
     const t = v.trim();
-    bad = false;
+    bad = '';
     spent = false;
-    onbad?.(false);
+    onbad?.('');
     clearTimeout(timer);
     if (!t) {
       open = false;
@@ -54,22 +59,30 @@
     list = [];
     input?.blur();
     ondone?.();
-    goto(href);
+    return goto(href);
   }
 
+  function say(m: string) {
+    bad = m;
+    open = !big;
+    onbad?.(m);
+    input.focus();
+  }
   async function submit() {
+    if (busy) return;
     const t = v.trim();
-    if (!t) return input.focus();
+    if (!t) return say(EMPTY);
+    if (addressLike(t)) return say(NOT_ADDRESS);
     if (open && list[at] && searched === t) return leave(coinHref(list[at].id));
+    // an address opens its page at once; that page finds out what the address is and says so while it reads
+    if (looksLikeAddress(t)) return leave(`/open/${encodeURIComponent(t)}`);
     busy = true;
     const href = await lookupHref(t);
-    busy = false;
     spent = searchSpent();
-    if (spent) return void (open = true);
-    if (href) return leave(href);
-    bad = true;
-    open = !big;
-    onbad?.(true);
+    if (spent) return void ((busy = false), (open = true));
+    if (href) return void (await leave(href), (busy = false));
+    busy = false;
+    say(UNREAD);
   }
 
   function key(e: KeyboardEvent) {
@@ -91,13 +104,15 @@
   <div class="f">
     <Icon name="search" />
     <input bind:this={input} bind:value={v} type="text" role="combobox" aria-expanded={open} aria-controls={id} aria-autocomplete="list" aria-activedescendant={open && list[at] ? `${id}-o${at}` : undefined} aria-label="A wallet address, a coin's address or a coin's name" placeholder={big ? 'Address or coin name' : 'Wallet or coin'} autocomplete="off" spellcheck="false" oninput={typed} onkeydown={key} onblur={() => setTimeout(() => (open = false), 120)} />
-    {#if big}<button class="btn go lg" type="button" disabled={busy} onclick={submit}>Show the research</button>{:else}<kbd>/</kbd>{/if}
+    {#if big}<button class="btn go lg" type="button" disabled={busy} aria-busy={busy} onclick={submit}>{#if busy}<span class="spin" aria-hidden="true"></span>Opening…{:else}Show the research{/if}</button>{:else}<kbd>/</kbd>{/if}
   </div>
   <div class="sug" {id} role="listbox" hidden={!open}>
     {#if spent}
       <div class="none">You can search again after 00:00 UTC.</div>
+    {:else if busy}
+      <div class="none" role="status"><span class="spin" aria-hidden="true"></span>Opening {v.trim()}…</div>
     {:else if bad}
-      <div class="none"><b>Mandate cannot read that.</b> A Solana address is 32 to 44 letters and numbers. A coin name is short, like JUP.</div>
+      <div class="none" role="alert">{bad}</div>
     {:else if isAddr}
       <div class="none">That is an address. Press Enter. A wallet opens the coins it holds; a coin opens its research.</div>
     {:else if list.length}

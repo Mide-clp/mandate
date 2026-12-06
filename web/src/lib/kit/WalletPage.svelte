@@ -20,6 +20,10 @@
   let err = $state('');
   // the visitor's reads for the day are used: said plainly, with the time they come back
   let spent = $state(false);
+  // the address is not one (the core says so), and a read that is taking over 3 seconds
+  let notAddress = $state(false);
+  let slow = $state(false);
+  let slowT: ReturnType<typeof setTimeout> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function load(a: string, first: boolean) {
@@ -31,6 +35,7 @@
         r.listed ??= [];
         d = r;
         err = '';
+        clearTimeout(slowT);
         if (r.state !== 'unavailable') {
           if (first) rememberVisit(a);
           if (!mine) view.enter(a);
@@ -40,6 +45,7 @@
       (e) => {
         if (a !== address) return;
         spent = dayUsed(e);
+        notAddress = e instanceof ApiError && e.status === 400;
         err = e instanceof ApiError && e.sentence ? e.sentence : 'Try again in a minute.';
       }
     );
@@ -48,8 +54,12 @@
     const a = address;
     d = null;
     err = '';
+    notAddress = false;
+    slow = false;
+    clearTimeout(slowT);
+    slowT = setTimeout(() => (slow = true), 3000);
     load(a, true);
-    return () => clearTimeout(timer);
+    return () => (clearTimeout(timer), clearTimeout(slowT));
   });
 
   type Status = { st: St | 'wait'; word: string; icon?: 'clock' | 'pen'; line: string; needs: boolean; look: boolean };
@@ -225,10 +235,13 @@
   {/if}
 {/snippet}
 
-{#if err || d?.state === 'unavailable'}
-  <header class="ph">{@render eyebrow()}<h1 class="h1">{spent ? 'Mandate cannot read more wallets for you today.' : 'Mandate could not read this wallet just now.'}</h1><p class="lede">{spent ? 'You can read this wallet after 00:00 UTC.' : err || 'Solana did not give its coins. Try again in a minute.'}</p>{#if !spent}{@render other()}{/if}</header><Foot />
+{#if notAddress}
+  <header class="ph"><p class="eyebrow">Wallet</p><h1 class="h1">This is not a Solana address.</h1><p class="lede">A Solana address is 32 to 44 letters and numbers. Check that all of it was copied.</p>{@render other()}</header><Foot />
+{:else if err || d?.state === 'unavailable'}
+  <header class="ph">{@render eyebrow()}<h1 class="h1">{spent ? 'Mandate cannot read more wallets for you today.' : 'Mandate could not read this wallet just now.'}</h1><p class="lede">{spent ? 'You can read this wallet after 00:00 UTC.' : err || 'Solana did not give its coins. Try again in a minute.'}</p>{#if !spent}<p class="act two"><button class="btn go" onclick={() => { err = ''; d = null; load(address, true); }}>Try again</button><a class="btn" href="/" onclick={() => !mine && view.enter(null)}>Enter another address</a></p>{/if}</header><Foot />
 {:else if !d}
-  <p class="wait">Reading the wallet from Solana…</p>
+  <header class="ph" aria-busy="true">{@render eyebrow()}<h1 class="h1"><span class="skel h" aria-hidden="true"></span><span class="vh">Opening this wallet</span></h1><p class="lede say" role="status">{slow ? 'Reading this wallet from Solana…' : ''}</p></header>
+  <div class="skrows" aria-hidden="true">{#each [0, 1, 2, 3] as i (i)}<div><span class="skel" style="width:{[18, 24, 15, 21][i]}%"></span><span class="skel" style="width:{[42, 35, 48, 30][i]}%"></span></div>{/each}</div>
 {:else if d.state === 'empty' && !d.left_out?.length && !d.listed.length && !n}
   <header class="ph">{@render eyebrow()}<h1 class="h1">Mandate found no coins in this wallet.</h1><p class="lede">The address is a real wallet on Solana, and it holds no tokens right now.</p>{@render other()}</header><Foot />
 {:else if !n}
@@ -313,4 +326,6 @@
     .lorows .why, .lorows .do { grid-column: 1 / -1; text-align: left; }
     .lorows .do:empty { display: none; }
   }
+  .say { min-height: 1.5em; }
+  .act.two { display: flex; gap: 10px; flex-wrap: wrap; }
 </style>

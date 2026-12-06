@@ -1,5 +1,5 @@
 <!-- Squads, with no address: one field and "Check this Squads". Signed in with a wallet that is a member of teams
-     Mandate checks, those teams come first, what needs a signer on top. A pasted wallet opens its coins instead. -->
+     Mandate checks, those teams come first, what needs a signer on top. A pasted wallet has nothing to check, and its page says so. -->
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { app } from '$lib/state/app.svelte';
@@ -56,8 +56,8 @@
     going = true;
     const r = await resolve(v);
     going = false;
-    if (r?.kind === 'wallet') goto(`/wallet/${encodeURIComponent(v)}`);
-    else if (r && (r.kind === 'mint' || r.kind === 'coin')) goto(`/coin/${encodeURIComponent(r.id || v)}`);
+    // a plain wallet is not a Squads: the check-up page says there is nothing to check there, and offers its coins
+    if (r && (r.kind === 'mint' || r.kind === 'coin')) goto(`/coin/${encodeURIComponent(r.id || v)}`);
     else goto(`/check/${encodeURIComponent(v)}`);
   }
 </script>

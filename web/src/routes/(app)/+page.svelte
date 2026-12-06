@@ -10,7 +10,7 @@
   import Lookup from '$lib/kit/Lookup.svelte';
   import Foot from '$lib/kit/Foot.svelte';
 
-  let bad = $state(false);
+  let bad = $state('');
   let rec = $state<RecordOut | null>(null);
   let hour = $state('');
   getGuide().then((g) => (hour = hourUTC(g.daily_check_hour)), () => {});
@@ -41,7 +41,7 @@
       <h2>Enter an address or a name</h2>
       <p>No sign-in. Paste any wallet, or one coin.</p>
       <div class="act"><Lookup big onbad={(b) => (bad = b)} /></div>
-      {#if bad}<p class="err" role="alert"><b>Mandate cannot read that.</b> A Solana address is 32 to 44 letters and numbers. A coin name is short, like JUP.</p>{/if}
+      {#if bad}<p class="err" role="alert">{bad}</p>{/if}
       <ul class="kinds">
         <li><b>A wallet address</b><span>The coins it holds, each with its research</span></li>
         <li><b>A coin's address or name</b><span>The research on that coin</span></li>
