@@ -1,0 +1,448 @@
+package coinresearch
+
+import "time"
+
+// The answer of GET /api/coin/{q}/research (docs/RESEARCH-API.md). Every
+// field is always present: empty is null, [] or "".
+
+// Out is the whole read.
+type Out struct {
+	Coin          CoinRef         `json:"coin"`
+	State         string          `json:"state"` // ready, partial, gathering, none, dead
+	Line          string          `json:"line"`
+	BuiltAt       *time.Time      `json:"built_at"`
+	NextRefreshAt *time.Time      `json:"next_refresh_at"`
+	Sections      map[string]Part `json:"sections"`
+	Overview      Overview        `json:"overview"`
+	Price         Price           `json:"price"`
+	Thesis        Thesis          `json:"thesis"`
+	Research      Research        `json:"research"`
+	Valuation     Valuation       `json:"valuation"`
+	Questions     Questions       `json:"questions"`
+	Onchain       Onchain         `json:"onchain"`
+	Recent        []Recent        `json:"recent"`
+	Record        Record          `json:"record"`
+}
+
+// CoinRef names the coin.
+type CoinRef struct {
+	Mint   string  `json:"mint"`
+	Symbol string  `json:"symbol"`
+	Name   string  `json:"name"`
+	Image  *string `json:"image"`
+}
+
+// Part states.
+const (
+	Ready     = "ready"
+	Gathering = "gathering"
+	Coming    = "coming"
+	Stopped   = "stopped"
+	None      = "none"
+)
+
+// Part is one section's state.
+type Part struct {
+	State string     `json:"state"`
+	At    *time.Time `json:"at"`
+	DueAt *time.Time `json:"due_at"`
+	Line  string     `json:"line"`
+}
+
+// Figure is one number with its source and time.
+type Figure struct {
+	Key       string       `json:"key"`
+	Label     string       `json:"label"`
+	Value     *float64     `json:"value"`
+	Display   string       `json:"display"`
+	Sub       string       `json:"sub"`
+	Level     *string      `json:"level"`
+	Source    string       `json:"source"`
+	SourceURL *string      `json:"source_url"`
+	At        *time.Time   `json:"at"`
+	Trend     []TrendPoint `json:"trend"`
+}
+
+// TrendPoint is one dated reading.
+type TrendPoint struct {
+	At    time.Time `json:"at"`
+	Value float64   `json:"value"`
+}
+
+// Source is where a statement comes from.
+type Source struct {
+	Name     string     `json:"name"`
+	URL      *string    `json:"url"`
+	Kind     string     `json:"kind"` // data, project, news, social, chain
+	Opened   bool       `json:"opened"`
+	OpenedAt *time.Time `json:"opened_at"`
+}
+
+// Link is a page a person can open.
+type Link struct {
+	Label string `json:"label"`
+	URL   string `json:"url"`
+	Kind  string `json:"kind"`
+	From  string `json:"from"`
+}
+
+// Overview is section 1.
+type Overview struct {
+	Profile         Profile    `json:"profile"`
+	Categories      []string   `json:"categories"`
+	Kind            string     `json:"kind"`
+	Figures         []Figure   `json:"figures"`
+	ResearchedSince *time.Time `json:"researched_since"`
+	Line            string     `json:"line"`
+}
+
+// Profile is what the coin is.
+type Profile struct {
+	Text   string  `json:"text"`
+	Source *Source `json:"source"`
+}
+
+// Price is section 2.
+type Price struct {
+	USD       *float64                 `json:"usd"`
+	At        *time.Time               `json:"at"`
+	Source    string                   `json:"source"`
+	Sources   []string                 `json:"sources"`
+	ChangePct map[string]*float64      `json:"change_pct"`
+	VsSOLPct  map[string]*float64      `json:"vs_sol_pct"`
+	Ranges    []string                 `json:"ranges"`
+	Series    map[string][]SeriesPoint `json:"series"`
+	Volume    map[string][]SeriesPoint `json:"volume"`
+}
+
+// SeriesPoint is one point of a chart: t in milliseconds.
+type SeriesPoint struct {
+	T int64   `json:"t"`
+	V float64 `json:"v"`
+}
+
+// Thesis is section 3: the page's one call.
+type Thesis struct {
+	Claim       string      `json:"claim"`
+	Stance      *string     `json:"stance"`
+	Benchmark   string      `json:"benchmark"`
+	HorizonDays *int        `json:"horizon_days"`
+	WrittenAt   *time.Time  `json:"written_at"`
+	Version     *int        `json:"version"`
+	Conditions  []Condition `json:"conditions"`
+	NextCheckAt *time.Time  `json:"next_check_at"`
+	ForHolders  ForHolders  `json:"for_holders"`
+}
+
+// Condition is one thing that would prove the claim wrong.
+type Condition struct {
+	ID         string     `json:"id"`
+	Text       string     `json:"text"`
+	Measure    string     `json:"measure"`
+	Limit      *float64   `json:"limit"`
+	Now        *float64   `json:"now"`
+	NowDisplay string     `json:"now_display"`
+	Status     string     `json:"status"` // holds, close, broken, unknown
+	CheckedAt  *time.Time `json:"checked_at"`
+	BrokenAt   *time.Time `json:"broken_at"`
+	Line       string     `json:"line"`
+}
+
+// ForHolders is the plain conclusion a holder can act on.
+type ForHolders struct {
+	Status string   `json:"status"` // steady, look, act
+	Line   string   `json:"line"`
+	Steps  []string `json:"steps"`
+}
+
+// Research is section 4.
+type Research struct {
+	WrittenAt     *time.Time `json:"written_at"`
+	Summary       string     `json:"summary"`
+	Analysts      int        `json:"analysts"`
+	View          View       `json:"view"`
+	Parts         []RPart    `json:"parts"`
+	Against       string     `json:"against"`
+	Dives         []Dive     `json:"dives"`
+	Ways          []Way      `json:"ways"`
+	Invalidation  []string   `json:"invalidation"`
+	Balance       Balance    `json:"balance"`
+	Claims        []Claim    `json:"claims"`
+	Risks         []Risk     `json:"risks"`
+	OpenQuestions []string   `json:"open_questions"`
+	Strength      Strength   `json:"strength"`
+	Conclusions   []string   `json:"conclusions"`
+}
+
+// View is the longer view behind the call.
+type View struct {
+	Direction   *string `json:"direction"`
+	Benchmark   string  `json:"benchmark"`
+	HorizonDays *int    `json:"horizon_days"`
+	Line        string  `json:"line"`
+}
+
+// RPart is one researcher's part of the newest deep dive.
+type RPart struct {
+	Researcher string `json:"researcher"`
+	Label      string `json:"label"`
+	State      string `json:"state"`
+	Summary    string `json:"summary"`
+	Claims     int    `json:"claims"`
+	Kept       int    `json:"kept"`
+}
+
+// Dive is one deep dive.
+type Dive struct {
+	ID         string     `json:"id"`
+	StartedAt  time.Time  `json:"started_at"`
+	FinishedAt *time.Time `json:"finished_at"`
+	State      string     `json:"state"` // writing, ready, stopped
+}
+
+// Way is bull, base or bear.
+type Way struct {
+	Name    string   `json:"name"`
+	Chance  int      `json:"chance"`
+	MovePct *float64 `json:"move_pct"`
+	Line    string   `json:"line"`
+	Why     string   `json:"why"`
+}
+
+// Balance counts the claims for and against.
+type Balance struct {
+	Supporting       int       `json:"supporting"`
+	Contradicting    int       `json:"contradicting"`
+	StrongestFor     *ClaimRef `json:"strongest_for"`
+	StrongestAgainst *ClaimRef `json:"strongest_against"`
+}
+
+// ClaimRef points at a claim.
+type ClaimRef struct {
+	ID   string `json:"id"`
+	Text string `json:"text"`
+}
+
+// Claim is one claim with its source.
+type Claim struct {
+	ID         string     `json:"id"`
+	Researcher string     `json:"researcher"`
+	Text       string     `json:"text"`
+	Topic      string     `json:"topic"`
+	Supports   bool       `json:"supports"`
+	Source     Source     `json:"source"`
+	Fact       *string    `json:"fact"`
+	Counted    bool       `json:"counted"`
+	Basis      string     `json:"basis"` // fact, opened, reported, unopened
+	Quote      string     `json:"quote"`
+	Challenge  *Challenge `json:"challenge"`
+}
+
+// Challenge is the case argued against a claim.
+type Challenge struct {
+	Text    string `json:"text"`
+	Outcome string `json:"outcome"` // held, less_weight, taken_out, unchecked
+	Settle  string `json:"settle"`
+}
+
+// Risk is one key risk.
+type Risk struct {
+	Text     string   `json:"text"`
+	ClaimIDs []string `json:"claim_ids"`
+}
+
+// Strength is how strong the evidence is.
+type Strength struct {
+	Score *float64       `json:"score"`
+	Of    int            `json:"of"`
+	Word  *string        `json:"word"`
+	Line  string         `json:"line"`
+	Parts []StrengthPart `json:"parts"`
+}
+
+// StrengthPart is one topic's share of the score.
+type StrengthPart struct {
+	Key    string  `json:"key"`
+	Label  string  `json:"label"`
+	Points float64 `json:"points"`
+	Max    float64 `json:"max"`
+	Claims int     `json:"claims"`
+	Line   string  `json:"line"`
+}
+
+// Valuation is section 5.
+type Valuation struct {
+	Score        *float64   `json:"score"`
+	Word         *string    `json:"word"`
+	FairValueUSD *float64   `json:"fair_value_usd"`
+	LowUSD       *float64   `json:"low_usd"`
+	HighUSD      *float64   `json:"high_usd"`
+	GapPct       *float64   `json:"gap_pct"`
+	Confidence   *string    `json:"confidence"`
+	Line         string     `json:"line"`
+	Method       []string   `json:"method"`
+	ComparedWith []Compared `json:"compared_with"`
+	WrittenAt    *time.Time `json:"written_at"`
+}
+
+// Compared is one coin the valuation was set against.
+type Compared struct {
+	Name    string   `json:"name"`
+	Symbol  string   `json:"symbol"`
+	Figure  string   `json:"figure"`
+	Value   *float64 `json:"value"`
+	Display string   `json:"display"`
+	Source  Source   `json:"source"`
+}
+
+// Questions is section 6.
+type Questions struct {
+	Open         bool     `json:"open"`
+	FreshReading bool     `json:"fresh_reading"`
+	PerDay       int      `json:"per_day"`
+	Suggested    []string `json:"suggested"`
+}
+
+// Onchain is section 7.
+type Onchain struct {
+	Figures   []Figure  `json:"figures"`
+	Contract  Contract  `json:"contract"`
+	Holders   HoldersOf `json:"holders"`
+	Pools     []PoolOut `json:"pools"`
+	PoolsLine string    `json:"pools_line"`
+	Origin    Origin    `json:"origin"`
+	Tags      []string  `json:"tags"`
+	Checks    []Check   `json:"checks"`
+}
+
+// Contract is the coin's own account on Solana.
+type Contract struct {
+	Mint            string     `json:"mint"`
+	Program         *string    `json:"program"`
+	Decimals        *int       `json:"decimals"`
+	Supply          *float64   `json:"supply"`
+	MintAuthority   Authority  `json:"mint_authority"`
+	FreezeAuthority Authority  `json:"freeze_authority"`
+	Extensions      []string   `json:"extensions"`
+	At              *time.Time `json:"at"`
+}
+
+// Authority is whether someone can still make more of the coin or freeze it.
+type Authority struct {
+	Open    *bool   `json:"open"`
+	Address *string `json:"address"`
+	Line    string  `json:"line"`
+}
+
+// HoldersOf is who holds the coin.
+type HoldersOf struct {
+	Count      *int64       `json:"count"`
+	Top10Share *float64     `json:"top10_share"`
+	Top        []TopHolder  `json:"top"`
+	Trend      []TrendPoint `json:"trend"`
+	Line       string       `json:"line"`
+}
+
+// TopHolder is one of the largest wallets.
+type TopHolder struct {
+	Rank    int     `json:"rank"`
+	Address string  `json:"address"`
+	Share   float64 `json:"share"`
+	Label   string  `json:"label"`
+}
+
+// PoolOut is one trading pool.
+type PoolOut struct {
+	Dex          string   `json:"dex"`
+	Pair         string   `json:"pair"`
+	Address      string   `json:"address"`
+	URL          string   `json:"url"`
+	MoneyUSD     *float64 `json:"money_usd"`
+	Volume24hUSD *float64 `json:"volume_24h_usd"`
+	Share        *float64 `json:"share"`
+	OpenedAt     *string  `json:"opened_at"`
+}
+
+// Origin is where the coin came from.
+type Origin struct {
+	Launchpad    *string  `json:"launchpad"`
+	CreatedAt    *string  `json:"created_at"`
+	Creator      *string  `json:"creator"`
+	CreatorShare *float64 `json:"creator_share"`
+	Line         string   `json:"line"`
+}
+
+// Check is one of Mandate's rules with its numbers.
+type Check struct {
+	Key   string `json:"key"`
+	Label string `json:"label"`
+	Level string `json:"level"` // ok, look, risk, unknown
+	Value string `json:"value"`
+	Limit string `json:"limit"`
+	Line  string `json:"line"`
+}
+
+// Recent is one thing that happened.
+type Recent struct {
+	At     time.Time `json:"at"`
+	Kind   string    `json:"kind"` // news, research, condition, fact, social
+	Text   string    `json:"text"`
+	Source *Source   `json:"source"`
+}
+
+// Record is section 9.
+type Record struct {
+	History    []HistoryRow `json:"history"`
+	PastCalls  []PastCall   `json:"past_calls"`
+	Gaps       []Gap        `json:"gaps"`
+	Sources    []SourceSum  `json:"sources"`
+	FindIt     []Link       `json:"find_it"`
+	Project    []Link       `json:"project"`
+	Social     []Figure     `json:"social"`
+	NewsReadAt *time.Time   `json:"news_read_at"`
+}
+
+// HistoryRow is one time the research or the call was written or changed.
+type HistoryRow struct {
+	At   time.Time `json:"at"`
+	Text string    `json:"text"`
+}
+
+// PastCall is one earlier call on the coin.
+type PastCall struct {
+	WrittenAt   time.Time  `json:"written_at"`
+	Line        string     `json:"line"`
+	Benchmark   string     `json:"benchmark"`
+	HorizonDays int        `json:"horizon_days"`
+	CheckedAt   *time.Time `json:"checked_at"`
+	Outcome     string     `json:"outcome"` // right, wrong, open
+	ResultLine  string     `json:"result_line"`
+}
+
+// SourceSum counts what Mandate read from one source.
+type SourceSum struct {
+	Name   string     `json:"name"`
+	Kind   string     `json:"kind"`
+	Count  int        `json:"count"`
+	Opened int        `json:"opened"`
+	LastAt *time.Time `json:"last_at"`
+}
+
+// empty returns an answer with every list present.
+func empty() Out {
+	return Out{
+		Sections: map[string]Part{},
+		Overview: Overview{Categories: []string{}, Figures: []Figure{}},
+		Price: Price{Sources: []string{}, ChangePct: map[string]*float64{"24h": nil, "7d": nil, "30d": nil, "90d": nil}, VsSOLPct: map[string]*float64{"7d": nil, "30d": nil},
+			Ranges: []string{}, Series: map[string][]SeriesPoint{}, Volume: map[string][]SeriesPoint{}},
+		Thesis: Thesis{Conditions: []Condition{}, ForHolders: ForHolders{Status: "steady", Steps: []string{}}},
+		Research: Research{Parts: []RPart{}, Dives: []Dive{}, Ways: []Way{}, Invalidation: []string{}, Claims: []Claim{}, Risks: []Risk{},
+			OpenQuestions: []string{}, Strength: Strength{Of: 100, Parts: []StrengthPart{}}, Conclusions: []string{}},
+		Valuation: Valuation{Method: []string{}, ComparedWith: []Compared{}},
+		Questions: Questions{Suggested: []string{}},
+		Onchain: Onchain{Figures: []Figure{}, Contract: Contract{Extensions: []string{}}, Holders: HoldersOf{Top: []TopHolder{}, Trend: []TrendPoint{}},
+			Pools: []PoolOut{}, Tags: []string{}, Checks: []Check{}},
+		Recent: []Recent{},
+		Record: Record{History: []HistoryRow{}, PastCalls: []PastCall{}, Gaps: []Gap{}, Sources: []SourceSum{}, FindIt: []Link{}, Project: []Link{}, Social: []Figure{}},
+	}
+}

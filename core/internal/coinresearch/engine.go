@@ -1,0 +1,777 @@
+package coinresearch
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"net/http"
+	"net/url"
+	"regexp"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/mide-clp/mandate/internal/reading"
+)
+
+// Engine reads the research engine's stored work on a coin. Reads carry no
+// token and start nothing.
+type Engine struct {
+	BaseURL string
+	HTTP    *http.Client
+}
+
+var errEngine = errors.New("the research engine could not be read")
+
+func (e *Engine) get(ctx context.Context, path string, out any) error {
+	ctx, cancel := context.WithTimeout(ctx, 6*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(e.BaseURL, "/")+path, nil)
+	if err != nil {
+		return err
+	}
+	c := e.HTTP
+	if c == nil {
+		c = http.DefaultClient
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		return errEngine
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("%w: %d", errEngine, resp.StatusCode)
+	}
+	return json.NewDecoder(io.LimitReader(resp.Body, 16<<20)).Decode(out)
+}
+
+// engine shapes, as its API returns them
+type (
+	eSubject struct {
+		Reports []struct {
+			ID string `json:"id"`
+		} `json:"reports"`
+	}
+	eBundleRow struct {
+		ID         string     `json:"id"`
+		Status     string     `json:"status"`
+		StartedAt  time.Time  `json:"started_at"`
+		FinishedAt *time.Time `json:"finished_at"`
+		ReportID   *string    `json:"report_id"`
+	}
+	eBundle struct {
+		Attacks []struct {
+			Attack    string `json:"attack"`
+			Target    string `json:"target_claim_id"`
+			Verdict   string `json:"verdict"`
+			Resolving string `json:"resolving_fact"`
+		} `json:"attacks"`
+		Runs []struct {
+			Role     string  `json:"role"`
+			Status   string  `json:"status"`
+			Summary  string  `json:"summary"`
+			Evidence int     `json:"evidence_rows"`
+			Error    *string `json:"error"`
+		} `json:"runs"`
+	}
+	eEvidence struct {
+		Claim       string  `json:"claim"`
+		ClaimID     string  `json:"claim_id"`
+		Component   string  `json:"component"`
+		Excerpt     string  `json:"excerpt"`
+		Reliability string  `json:"reliability"`
+		RetrievedAt *string `json:"retrieved_at"`
+		Role        string  `json:"role"`
+		Snapshot    *string `json:"snapshot_hash"`
+		SourceURL   *string `json:"source_url"`
+		Supports    bool    `json:"supports"`
+	}
+	eReport struct {
+		Report struct {
+			ID         string          `json:"id"`
+			RunID      string          `json:"run_id"`
+			BundleID   *string         `json:"bundle_id"`
+			CreatedAt  time.Time       `json:"created_at"`
+			Summary    string          `json:"summary"`
+			Thesis     string          `json:"thesis"`
+			Counter    string          `json:"counter_thesis"`
+			Risks      json.RawMessage `json:"risks"`
+			Unknowns   json.RawMessage `json:"unknowns"`
+			ScoreTotal *float64        `json:"score_total"`
+			Score      struct {
+				Components map[string]struct {
+					Points float64 `json:"points"`
+					Max    float64 `json:"max"`
+					Rows   int     `json:"rows"`
+				} `json:"components"`
+			} `json:"score_components"`
+			ValueScore  *float64 `json:"value_score"`
+			ValueWord   string   `json:"value_word"`
+			ValueAnchor *float64 `json:"value_anchor_usd"`
+			ValueLow    *float64 `json:"value_low_pct"`
+			ValueHigh   *float64 `json:"value_high_pct"`
+			ValueGap    *float64 `json:"value_gap_pct"`
+			ValueConf   *float64 `json:"value_confidence"`
+		} `json:"report"`
+		Evidence []eEvidence `json:"evidence"`
+	}
+	eRun struct {
+		Run struct {
+			Report *struct {
+				Direction    string `json:"direction"`
+				Benchmark    string `json:"benchmark"`
+				HorizonDays  *int   `json:"horizon_days"`
+				Invalidation string `json:"invalidation"`
+				Misses       string `json:"what_market_misses"`
+				Scenarios    []struct {
+					Name        string   `json:"name"`
+					Probability *float64 `json:"probability"`
+					Assumption  string   `json:"assumption"`
+					ImpliedPct  *float64 `json:"implied_change_pct"`
+					HorizonDays *int     `json:"horizon_days"`
+				} `json:"scenarios"`
+				Valuation *struct {
+					MeasuredIn  string   `json:"value_measured_in"`
+					Basis       string   `json:"fair_value_basis"`
+					Implied     string   `json:"market_implied"`
+					Comparables []string `json:"comparables"`
+					Gap         string   `json:"gap"`
+					Margin      string   `json:"margin_of_safety"`
+				} `json:"valuation"`
+			} `json:"report"`
+		} `json:"run"`
+	}
+)
+
+// Found is what the engine holds on a coin.
+type Found struct {
+	Dives  []eBundleRow
+	Report *eReport
+	Run    *eRun
+	Bundle *eBundle
+}
+
+// Read reads the engine's work on a subject. A part that cannot be read is
+// left nil; err is set only when the engine did not answer at all.
+func (e *Engine) Read(ctx context.Context, subject string) (*Found, error) {
+	f := &Found{}
+	var sub eSubject
+	if err := e.get(ctx, "/api/subjects/"+url.PathEscape(subject), &sub); err != nil {
+		return nil, err
+	}
+	_ = e.get(ctx, "/api/bundles?subject_id="+url.QueryEscape(subject), &f.Dives)
+	if len(sub.Reports) == 0 {
+		return f, nil
+	}
+	var rep eReport
+	if err := e.get(ctx, "/api/reports/"+sub.Reports[0].ID, &rep); err != nil {
+		return f, nil
+	}
+	f.Report = &rep
+	if rep.Report.RunID != "" {
+		var run eRun
+		if e.get(ctx, "/api/runs/"+rep.Report.RunID, &run) == nil && run.Run.Report != nil {
+			f.Run = &run
+		}
+	}
+	bid := ""
+	if rep.Report.BundleID != nil {
+		bid = *rep.Report.BundleID
+	}
+	if bid == "" {
+		for _, d := range f.Dives {
+			if d.ReportID != nil && *d.ReportID == rep.Report.ID {
+				bid = d.ID
+			}
+		}
+	}
+	if bid != "" {
+		var b eBundle
+		if e.get(ctx, "/api/bundles/"+bid, &b) == nil {
+			f.Bundle = &b
+		}
+	}
+	return f, nil
+}
+
+var (
+	// "(project-1, social-2)" and a bare "contrarian-1" inside a sentence
+	idGroup  = regexp.MustCompile(`\s*[\(\[]\s*(?:(?:and\s+)?[a-z_]+-\d+\s*[,;]?\s*)+[\)\]]`)
+	idBare   = regexp.MustCompile(`\b(?:claims?\s+)?(?:project|social|narrative|onchain|contrarian|attention|traction|synthesis|news|code)-\d+\b`)
+	idAny    = regexp.MustCompile(`\b[a-z_]+-\d+\b`)
+	spaces   = regexp.MustCompile(`\s{2,}`)
+	spaceDot = regexp.MustCompile(`\s+([.,;:])`)
+	// a sentence about how the research was made is not for a reader
+	internal = regexp.MustCompile(`(?i)\b(sessions?|tool (?:execution|call|budget)|turn limit|budget limit|token budget|partial sessions?|bundle|scout|synthesis|contrarian|devil'?s advocate|researcher role|token_market|protocol_overview|asset_profile|dex_pairs|token_holders|token_authorities|compare_protocols|market_peers|source_urls?|snapshot|placeholder|json|api key|rate limit|http \d{3}|the prompt|llm|model)\b`)
+)
+
+// claimIDs lists the claim ids a text names.
+func claimIDs(s string, known map[string]bool) []string {
+	out := []string{}
+	seen := map[string]bool{}
+	for _, id := range idAny.FindAllString(s, -1) {
+		if known[id] && !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// clean takes ids and words about how the research was made out of a text
+// a reader will see. A sentence that is only about the making is dropped.
+func clean(s string) string {
+	s = idGroup.ReplaceAllString(s, "")
+	s = idBare.ReplaceAllString(s, "")
+	var keep []string
+	for _, sent := range sentences(s) {
+		if internal.MatchString(sent) {
+			continue
+		}
+		keep = append(keep, sent)
+	}
+	s = strings.Join(keep, " ")
+	s = strings.NewReplacer("—", ", ", " – ", ", ", "()", "", "( )", "").Replace(s)
+	s = spaceDot.ReplaceAllString(s, "$1")
+	s = spaces.ReplaceAllString(s, " ")
+	return strings.TrimSpace(s)
+}
+
+// sentences splits on a full stop followed by a space and a capital, so
+// "$24.03M" and "v2.1" stay whole.
+func sentences(s string) []string {
+	var out []string
+	start := 0
+	r := []rune(s)
+	for i := 0; i < len(r)-2; i++ {
+		if (r[i] == '.' || r[i] == '!' || r[i] == '?') && r[i+1] == ' ' && (r[i+2] >= 'A' && r[i+2] <= 'Z' || r[i+2] == '$' || r[i+2] >= '0' && r[i+2] <= '9') {
+			if i > 0 && r[i-1] >= '0' && r[i-1] <= '9' && r[i+2] >= '0' && r[i+2] <= '9' {
+				continue
+			}
+			out = append(out, strings.TrimSpace(string(r[start:i+1])))
+			start = i + 2
+		}
+	}
+	if t := strings.TrimSpace(string(r[start:])); t != "" {
+		out = append(out, t)
+	}
+	return out
+}
+
+func texts(raw json.RawMessage) []string {
+	var ss []string
+	if json.Unmarshal(raw, &ss) == nil {
+		return ss
+	}
+	var objs []map[string]any
+	out := []string{}
+	if json.Unmarshal(raw, &objs) == nil {
+		for _, o := range objs {
+			for _, k := range []string{"text", "risk", "question", "unknown"} {
+				if s, ok := o[k].(string); ok && s != "" {
+					out = append(out, s)
+					break
+				}
+			}
+		}
+	}
+	return out
+}
+
+var researcherOf = map[string]string{"project": "project", "social": "social", "narrative": "story", "onchain": "onchain", "contrarian": "against", "news": "story"}
+var researcherLabel = map[string]string{"project": "The project", "social": "Attention and community", "story": "The story", "onchain": "On-chain", "against": "The case against"}
+
+var topicOf = map[string]string{"traction": "Use and fees", "development": "Building", "project_quality": "The project", "team": "Team",
+	"tokenomics": "Supply", "onchain": "On-chain", "liquidity": "Trading", "attention": "Attention", "social": "Community",
+	"narrative": "The story", "mispricing": "Price against value", "risk": "Risk"}
+
+func topic(c string) string {
+	if t, ok := topicOf[c]; ok {
+		return t
+	}
+	if c == "" {
+		return "Other"
+	}
+	return strings.ToUpper(c[:1]) + strings.ReplaceAll(c[1:], "_", " ")
+}
+
+// humanSource turns the address a claim was read at into a source a person
+// can open: a data service's own address becomes its page for the coin.
+func humanSource(raw string, p *Pack) (name string, link *string, kind string) {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return "", nil, "data"
+	}
+	host := strings.TrimPrefix(strings.ToLower(u.Host), "www.")
+	page := func(s string) *string { return &s }
+	switch {
+	case strings.HasSuffix(host, "coingecko.com"):
+		if p != nil && strings.Contains(p.ProfileURL, "coingecko.com") {
+			return "CoinGecko", page(p.ProfileURL), "data"
+		}
+		if strings.HasPrefix(host, "pro-api.") || strings.HasPrefix(host, "api.") {
+			return "CoinGecko", page("https://www.coingecko.com"), "data"
+		}
+		return "CoinGecko", page(raw), "data"
+	case strings.HasSuffix(host, "geckoterminal.com"):
+		if strings.HasPrefix(host, "api.") && p != nil {
+			return "GeckoTerminal", page("https://www.geckoterminal.com/solana/tokens/" + p.Mint), "data"
+		}
+		return "GeckoTerminal", page(raw), "data"
+	case host == "api.llama.fi" || strings.HasSuffix(host, "llama.fi"):
+		if p != nil && p.Llama != nil {
+			return "DefiLlama", page(p.Llama.URL), "data"
+		}
+		return "DefiLlama", page("https://defillama.com"), "data"
+	case strings.HasSuffix(host, "defillama.com"):
+		return "DefiLlama", page(raw), "data"
+	case host == "discord.com" || host == "discord.gg":
+		if strings.HasPrefix(u.Path, "/api/") {
+			parts := strings.Split(strings.Trim(u.Path, "/"), "/")
+			return "Discord", page("https://discord.gg/" + parts[len(parts)-1]), "social"
+		}
+		return "Discord", page(raw), "social"
+	case host == "t.me" || host == "telegram.me":
+		return "Telegram", page(raw), "social"
+	case host == "x.com" || host == "twitter.com":
+		return "X", page(raw), "social"
+	case host == "reddit.com" || strings.HasSuffix(host, ".reddit.com"):
+		return "Reddit", page(raw), "social"
+	case host == "api.github.com":
+		return "GitHub", page("https://github.com/" + strings.TrimPrefix(strings.TrimPrefix(u.Path, "/repos/"), "/")), "project"
+	case host == "github.com":
+		return "GitHub", page(raw), "project"
+	case strings.Contains(host, "helius") || strings.Contains(host, "mainnet-beta.solana.com") || strings.Contains(host, "rpc."):
+		if p != nil {
+			return "Solana", page("https://solscan.io/token/" + p.Mint), "chain"
+		}
+		return "Solana", nil, "chain"
+	case strings.HasSuffix(host, "dexscreener.com"):
+		if p != nil && strings.HasPrefix(host, "api.") {
+			return "DexScreener", page("https://dexscreener.com/solana/" + p.Mint), "data"
+		}
+		return "DexScreener", page(raw), "data"
+	case host == "solscan.io" || host == "explorer.solana.com" || host == "solana.fm":
+		return sourceName(raw), page(raw), "chain"
+	}
+	kind = "news"
+	if p != nil {
+		for _, l := range p.Links {
+			if lu, err := url.Parse(l.URL); err == nil && lu.Host != "" {
+				lh := strings.TrimPrefix(strings.ToLower(lu.Host), "www.")
+				if host == lh || strings.HasSuffix(host, "."+lh) || strings.HasSuffix(lh, "."+host) {
+					kind = "project"
+				}
+			}
+		}
+	}
+	return host, page(raw), kind
+}
+
+// bare is true for an address with no page in it ("https://solana.com"):
+// it names a site, not something that was read.
+func bare(raw string) bool {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Host == "" {
+		return true
+	}
+	return strings.Trim(u.Path, "/") == "" && u.RawQuery == ""
+}
+
+var relRank = map[string]int{"primary": 3, "official": 2, "secondary": 1}
+
+func hundred(ps []float64) []int {
+	var sum float64
+	for _, p := range ps {
+		sum += p
+	}
+	out := make([]int, len(ps))
+	if sum <= 0 {
+		return out
+	}
+	type rem struct {
+		i int
+		f float64
+	}
+	var rems []rem
+	total := 0
+	for i, p := range ps {
+		v := p / sum * 100
+		out[i] = int(v)
+		total += out[i]
+		rems = append(rems, rem{i, v - float64(out[i])})
+	}
+	sort.SliceStable(rems, func(a, b int) bool { return rems[a].f > rems[b].f })
+	for k := 0; total < 100 && k < len(rems); k++ {
+		out[rems[k].i]++
+		total++
+	}
+	return out
+}
+
+// whole prints a rough move as a whole percent: "30%".
+func whole(v float64) string { return fmt.Sprintf("%d%%", int(math.Round(v))) }
+
+// moveLine says a way's outcome against the benchmark.
+func moveLine(sym, bench string, days int, pctMove *float64) string {
+	over := fmt.Sprintf("over %d days", days)
+	if pctMove == nil {
+		return ""
+	}
+	v := *pctMove
+	switch {
+	case math.Abs(v) < 2:
+		return fmt.Sprintf("%s ends level with %s %s.", sym, bench, over)
+	case v > 0:
+		return fmt.Sprintf("%s ends about %s ahead of %s %s.", sym, whole(v), bench, over)
+	}
+	return fmt.Sprintf("%s ends about %s behind %s %s.", sym, whole(-v), bench, over)
+}
+
+// written fills the research and valuation sections from the engine's
+// report. sym names the coin in sentences.
+func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
+	rs := &o.Research
+	for _, d := range f.Dives {
+		st := "writing"
+		switch d.Status {
+		case "done":
+			st = "ready"
+		case "failed", "cancelled", "stopped":
+			st = "stopped"
+		}
+		rs.Dives = append(rs.Dives, Dive{ID: d.ID, StartedAt: d.StartedAt, FinishedAt: d.FinishedAt, State: st})
+	}
+	if f.Report == nil {
+		return
+	}
+	rep := f.Report.Report
+	at := rep.CreatedAt.UTC()
+	rs.WrittenAt = &at
+	rs.Summary = clean(rep.Summary)
+	rs.Against = clean(rep.Counter)
+
+	// claims
+	known := map[string]bool{}
+	for _, e := range f.Report.Evidence {
+		known[e.ClaimID] = true
+	}
+	challenge := map[string]*Challenge{}
+	if f.Bundle != nil {
+		for _, a := range f.Bundle.Attacks {
+			out := "unchecked"
+			switch strings.ToLower(a.Verdict) {
+			case "survived", "stands", "held", "upheld":
+				out = "held"
+			case "weakened", "partially_refuted", "partial":
+				out = "less_weight"
+			case "refuted", "dropped", "removed", "killed":
+				out = "taken_out"
+			}
+			if a.Target != "" {
+				challenge[a.Target] = &Challenge{Text: clean(a.Attack), Outcome: out, Settle: clean(a.Resolving)}
+			}
+		}
+	}
+	perRole := map[string][2]int{} // claims, counted
+	var bestFor, bestAgainst *Claim
+	rank := func(c *Claim, rel string) int {
+		r := relRank[rel] * 10
+		if c.Challenge != nil && c.Challenge.Outcome != "held" {
+			r -= 5
+		}
+		return r
+	}
+	bestForRank, bestAgainstRank := -100, -100
+	for _, e := range f.Report.Evidence {
+		raw := ""
+		if e.SourceURL != nil {
+			raw = *e.SourceURL
+		}
+		name, link, kind := humanSource(raw, p)
+		c := Claim{ID: e.ClaimID, Researcher: researcherOf[e.Role], Text: clean(e.Claim), Topic: topic(e.Component),
+			Supports: e.Supports && e.Component != "risk" && e.Role != "contrarian",
+			Source:   Source{Name: name, URL: link, Kind: kind}, Challenge: challenge[e.ClaimID]}
+		if c.Researcher == "" {
+			c.Researcher = "project"
+		}
+		opened := e.Snapshot != nil && *e.Snapshot != ""
+		switch {
+		case opened:
+			c.Basis, c.Counted, c.Quote = "opened", true, strings.TrimSpace(e.Excerpt)
+			c.Source.Opened = true
+			if e.RetrievedAt != nil {
+				if t, err := time.Parse(time.RFC3339, *e.RetrievedAt); err == nil {
+					c.Source.OpenedAt = &t
+				}
+			}
+		case name == "" || bare(raw):
+			c.Basis = "unopened"
+			if name == "" {
+				c.Source.Name = "No source given"
+			}
+		default:
+			c.Basis = "reported"
+		}
+		if c.Challenge != nil && c.Challenge.Outcome == "taken_out" {
+			c.Counted = false
+		}
+		if len(c.Quote) > 400 {
+			c.Quote = c.Quote[:400] + "…"
+		}
+		rs.Claims = append(rs.Claims, c)
+		n := perRole[c.Researcher]
+		n[0]++
+		if c.Counted {
+			n[1]++
+			cc := c
+			if c.Supports {
+				rs.Balance.Supporting++
+				if r := rank(&cc, e.Reliability); r > bestForRank {
+					bestForRank, bestFor = r, &cc
+				}
+			} else {
+				rs.Balance.Contradicting++
+				if r := rank(&cc, e.Reliability); r > bestAgainstRank {
+					bestAgainstRank, bestAgainst = r, &cc
+				}
+			}
+		}
+		perRole[c.Researcher] = n
+	}
+	if bestFor != nil {
+		rs.Balance.StrongestFor = &ClaimRef{bestFor.ID, bestFor.Text}
+	}
+	if bestAgainst != nil {
+		rs.Balance.StrongestAgainst = &ClaimRef{bestAgainst.ID, bestAgainst.Text}
+	}
+
+	// each researcher's part
+	if f.Bundle != nil {
+		for _, r := range f.Bundle.Runs {
+			who, ok := researcherOf[r.Role]
+			if !ok || who == "against" {
+				continue
+			}
+			st := Ready
+			switch {
+			case r.Status == "running" || r.Status == "queued":
+				st = Gathering
+			case r.Status != "done" || (r.Evidence == 0 && perRole[who][0] == 0):
+				st = Stopped
+			}
+			rs.Parts = append(rs.Parts, RPart{Researcher: who, Label: researcherLabel[who], State: st, Summary: clean(r.Summary), Claims: perRole[who][0], Kept: perRole[who][1]})
+			if st == Ready {
+				rs.Analysts++
+			}
+		}
+	}
+
+	// risks and open questions, without the ones about the making
+	for _, t := range texts(rep.Risks) {
+		ids := claimIDs(t, known)
+		if c := clean(t); c != "" {
+			rs.Risks = append(rs.Risks, Risk{Text: c, ClaimIDs: ids})
+		}
+	}
+	for _, t := range texts(rep.Unknowns) {
+		if c := clean(t); c != "" {
+			rs.OpenQuestions = append(rs.OpenQuestions, c)
+		}
+	}
+
+	// the longer view and the three ways
+	bench, days := "SOL", 0
+	if f.Run != nil {
+		r := f.Run.Run.Report
+		if r.Benchmark != "" {
+			bench = r.Benchmark
+		}
+		if r.HorizonDays != nil {
+			days = *r.HorizonDays
+		}
+		dir := map[string]string{"undervalued": "ahead", "overvalued": "behind", "neutral": "level"}[r.Direction]
+		if dir != "" {
+			rs.View.Direction = &dir
+		}
+		rs.View.Benchmark = bench
+		if days > 0 {
+			rs.View.HorizonDays = &days
+			switch dir {
+			case "ahead":
+				rs.View.Line = fmt.Sprintf("Over the next %d days Mandate expects %s to do better than %s.", days, sym, bench)
+			case "behind":
+				rs.View.Line = fmt.Sprintf("Over the next %d days Mandate expects %s to do worse than %s.", days, sym, bench)
+			case "level":
+				rs.View.Line = fmt.Sprintf("Over the next %d days Mandate expects %s to do about as well as %s.", days, sym, bench)
+			}
+		}
+		if inv := clean(r.Invalidation); inv != "" {
+			rs.Invalidation = append(rs.Invalidation, inv)
+		}
+		var ps []float64
+		for _, s := range r.Scenarios {
+			if s.Probability != nil {
+				ps = append(ps, *s.Probability)
+			} else {
+				ps = append(ps, 0)
+			}
+		}
+		chances := hundred(ps)
+		order := map[string]int{"bull": 0, "base": 1, "bear": 2}
+		for i, s := range r.Scenarios {
+			if _, ok := order[s.Name]; !ok {
+				continue
+			}
+			d := days
+			if s.HorizonDays != nil {
+				d = *s.HorizonDays
+			}
+			w := Way{Name: s.Name, Chance: chances[i], MovePct: s.ImpliedPct, Why: clean(s.Assumption)}
+			if d > 0 {
+				w.Line = moveLine(sym, bench, d, s.ImpliedPct)
+			}
+			rs.Ways = append(rs.Ways, w)
+		}
+		sort.SliceStable(rs.Ways, func(i, j int) bool { return order[rs.Ways[i].Name] < order[rs.Ways[j].Name] })
+	}
+	if rs.View.Benchmark == "" {
+		rs.View.Benchmark = bench
+	}
+
+	// how strong the evidence is
+	st := &rs.Strength
+	st.Score = rep.ScoreTotal
+	var missing []string
+	keys := make([]string, 0, len(rep.Score.Components))
+	for k := range rep.Score.Components {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		a, b := rep.Score.Components[keys[i]], rep.Score.Components[keys[j]]
+		if a.Max != b.Max {
+			return a.Max > b.Max
+		}
+		return keys[i] < keys[j]
+	})
+	for _, k := range keys {
+		c := rep.Score.Components[k]
+		label := topic(k)
+		line := fmt.Sprintf("%s of %s points from %d claims.", trim(c.Points), trim(c.Max), c.Rows)
+		if c.Rows == 1 {
+			line = fmt.Sprintf("%s of %s points from 1 claim.", trim(c.Points), trim(c.Max))
+		}
+		if c.Rows == 0 {
+			line = "Nothing found."
+			missing = append(missing, strings.ToLower(label))
+		}
+		st.Parts = append(st.Parts, StrengthPart{Key: k, Label: label, Points: c.Points, Max: c.Max, Claims: c.Rows, Line: line})
+	}
+	counted := rs.Balance.Supporting + rs.Balance.Contradicting
+	if st.Score != nil {
+		w := "strong"
+		switch {
+		case *st.Score < 35:
+			w = "thin"
+		case *st.Score < 65:
+			w = "fair"
+		}
+		st.Word = &w
+		st.Line = fmt.Sprintf("Evidence strength %s of 100. It measures how much of what matters about %s is backed by a source: %d of %d claims rest on a page Mandate opened itself.",
+			trim(math.Round(*st.Score)), sym, counted, len(rs.Claims))
+		if len(missing) > 0 {
+			if len(missing) > 4 {
+				missing = missing[:4]
+			}
+			st.Line += " It found nothing on: " + strings.Join(missing, ", ") + "."
+		}
+	}
+
+	valuation(o, f, p, sym)
+}
+
+func trim(v float64) string {
+	return strings.TrimSuffix(strings.TrimSuffix(fmt.Sprintf("%.1f", v), "0"), ".")
+}
+
+// valuation fills section 5.
+func valuation(o *Out, f *Found, p *Pack, sym string) {
+	rep := f.Report.Report
+	v := &o.Valuation
+	at := rep.CreatedAt.UTC()
+	v.WrittenAt = &at
+	v.Score = rep.ValueScore
+	word := map[string]string{"undervalued": "cheap", "cheap": "cheap", "overvalued": "dear", "expensive": "dear", "neutral": "fair", "fair": "fair"}[strings.ToLower(rep.ValueWord)]
+	if word != "" {
+		v.Word = &word
+	}
+	if rep.ValueConf != nil {
+		c := "high"
+		switch {
+		case *rep.ValueConf < 0.34:
+			c = "low"
+		case *rep.ValueConf < 0.67:
+			c = "medium"
+		}
+		v.Confidence = &c
+	}
+	v.GapPct = rep.ValueGap
+	if a := rep.ValueAnchor; a != nil && *a > 0 {
+		v.FairValueUSD = a
+		then := *a
+		if rep.ValueGap != nil && *rep.ValueGap > -99 {
+			then = *a / (1 + *rep.ValueGap/100) // the price when the valuation was written
+		}
+		if rep.ValueLow != nil && rep.ValueHigh != nil {
+			lo, hi := then*(1+*rep.ValueLow/100), then*(1+*rep.ValueHigh/100)
+			v.LowUSD, v.HighUSD = &lo, &hi
+		}
+		head := map[string]string{"cheap": "Priced below what Mandate thinks it is worth", "dear": "Priced above what Mandate thinks it is worth", "fair": "Priced close to what Mandate thinks it is worth"}[word]
+		if head == "" {
+			head = "Mandate's value for " + sym
+		}
+		v.Line = fmt.Sprintf("%s: about %s against %s when this was written.", head, reading.Price(*a), reading.Price(then))
+		if v.LowUSD != nil {
+			v.Line += fmt.Sprintf(" The range is %s to %s.", reading.Price(*v.LowUSD), reading.Price(*v.HighUSD))
+			if *v.HighUSD > 0 && *v.LowUSD > 0 && *v.HighUSD / *v.LowUSD > 3 {
+				v.Line += " That range is wide, so read the value as a rough guide."
+			}
+		}
+	} else if word != "" {
+		v.Line = map[string]string{"cheap": "Mandate thinks " + sym + " is priced below what it is worth, but could not put a number on it.",
+			"dear": "Mandate thinks " + sym + " is priced above what it is worth, but could not put a number on it.",
+			"fair": "Mandate found no clear gap between " + sym + "'s price and what it is worth."}[word]
+	}
+	if f.Run != nil && f.Run.Run.Report.Valuation != nil {
+		val := f.Run.Run.Report.Valuation
+		step := func(lead, text string) {
+			if t := clean(text); t != "" && !strings.EqualFold(t, "none") && !strings.EqualFold(t, "n/a") && !strings.EqualFold(trimDot(t), "no edge") {
+				v.Method = append(v.Method, lead+t)
+			}
+		}
+		step("Value was measured in: ", val.MeasuredIn)
+		step("", val.Basis)
+		step("What today's price assumes: ", val.Implied)
+		step("The gap: ", val.Gap)
+		step("What could still go wrong: ", val.Margin)
+		for _, c := range val.Comparables {
+			t := clean(c)
+			if t == "" {
+				continue
+			}
+			cmp := Compared{Name: t, Source: Source{Kind: "data"}}
+			if m := urlIn.FindString(c); m != "" {
+				m = strings.TrimRight(m, ".,;)")
+				name, link, kind := humanSource(m, p)
+				cmp.Source = Source{Name: name, URL: link, Kind: kind}
+				cmp.Name = strings.TrimSpace(strings.Trim(strings.TrimSpace(strings.Replace(t, m, "", 1)), "(),;:-"))
+			}
+			v.ComparedWith = append(v.ComparedWith, cmp)
+		}
+	}
+}
+
+var urlIn = regexp.MustCompile(`https?://[^\s)\]]+`)

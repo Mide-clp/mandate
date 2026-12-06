@@ -149,7 +149,17 @@ func titleKey(title string) string {
 
 // names says whether text names the coin: its name, or its ticker as a
 // word in capitals (a ticker of one or two letters is not looked for).
+// noise matches pages that name a coin and tell nothing about it: price
+// converters, price forecasts, how-to-buy guides and live price pages.
+var noPage = regexp.MustCompile(`(?i)^\s*convert\s+\d|\bprice prediction\b|\bprice forecast\b|\bhow to buy\b|\bwhere to buy\b|\blive price\b|\bprice today\b|\bprice chart\b|\bto (usd|eur|gbp|inr|pln|huf|try|brl|php|idr|ngn|jpy|krw|aud|cad)\b.*\b(convert|calculator|exchange rate)\b|\b(converter|calculator)\b|\bcoin price\s*\|`)
+
+// Noise reports whether a headline is such a page.
+func Noise(title string) bool { return noPage.MatchString(title) }
+
 func names(c Coin, text string) bool {
+	if Noise(text) {
+		return false
+	}
 	if n := strings.TrimSpace(c.Name); len(n) >= 3 {
 		if regexp.MustCompile(`(?i)\b` + regexp.QuoteMeta(n) + `\b`).MatchString(text) {
 			return true

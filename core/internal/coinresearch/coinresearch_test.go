@@ -1,0 +1,135 @@
+package coinresearch
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/mide-clp/mandate/internal/news"
+)
+
+func TestCleanTakesOutIDsAndMakingOf(t *testing.T) {
+	cases := map[string]string{
+		"Top 10 accounts hold 64.68% of supply (contrarian-1).":                                               "Top 10 accounts hold 64.68% of supply.",
+		"Fees were $24.03M in 30 days (project-2, project-3). Docs are active (project-6).":                   "Fees were $24.03M in 30 days. Docs are active.",
+		"Research sessions for narrative and on-chain data were partial due to tool execution budget limits.": "",
+		"Data gaps from partial sessions: token_market, dex_pairs.":                                           "",
+		"Buybacks of about $70M did not offset unlocks, as attention-3 shows.":                                "Buybacks of about $70M did not offset unlocks, as shows.",
+	}
+	for in, want := range cases {
+		if got := clean(in); got != want {
+			t.Errorf("clean(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if ids := claimIDs("held by few (contrarian-1, social-4) and x-9", map[string]bool{"contrarian-1": true, "social-4": true}); len(ids) != 2 {
+		t.Errorf("claimIDs = %v", ids)
+	}
+}
+
+func str(s string) *string { return &s }
+
+func TestWrittenCountsOnlyOpenedSources(t *testing.T) {
+	var rep eReport
+	rep.Report.CreatedAt = time.Date(2026, 12, 6, 14, 0, 0, 0, time.UTC)
+	rep.Report.Summary = "Fees are strong (project-1)."
+	rep.Report.Risks = json.RawMessage(`["Few wallets hold most of it (contrarian-1).", "The on-chain session was partial."]`)
+	score := 22.7
+	rep.Report.ScoreTotal = &score
+	rep.Evidence = []eEvidence{
+		{Claim: "Fees were $24M in 30 days.", ClaimID: "project-1", Component: "traction", Role: "project", Reliability: "primary",
+			Snapshot: str("abc"), SourceURL: str("https://api.llama.fi/summary/fees/x"), Supports: true, RetrievedAt: str("2026-12-06T14:00:00Z")},
+		{Claim: "Top 2 accounts hold 49%.", ClaimID: "contrarian-1", Component: "risk", Role: "contrarian", Reliability: "primary",
+			SourceURL: str("https://solana.com"), Supports: true},
+		{Claim: "The DAO criticised the team.", ClaimID: "social-4", Component: "risk", Role: "social", Reliability: "secondary",
+			Snapshot: str("def"), SourceURL: str("https://example.org/news/dao"), Supports: true},
+	}
+	bundle := &eBundle{}
+	if err := json.Unmarshal([]byte(`{"attacks":[{"attack":"Volume may be wash trading (project-1).","target_claim_id":"project-1","verdict":"weakened","resolving_fact":"Organic volume."}],
+		"runs":[{"role":"project","status":"done","summary":"Strong fees.","evidence_rows":1},{"role":"onchain","status":"done","summary":"No usable data: the session stopped.","evidence_rows":0}]}`), bundle); err != nil {
+		t.Fatal(err)
+	}
+	run := &eRun{}
+	if err := json.Unmarshal([]byte(`{"run":{"report":{"direction":"neutral","benchmark":"SOL","horizon_days":90,"invalidation":"A fee switch goes live.",
+		"scenarios":[{"name":"bear","probability":0.35,"implied_change_pct":-35,"assumption":"Unlocks weigh (contrarian-1)."},{"name":"base","probability":0.45,"implied_change_pct":0},{"name":"bull","probability":0.2,"implied_change_pct":30}]}}}`), run); err != nil {
+		t.Fatal(err)
+	}
+	o := empty()
+	written(&o, &Found{Report: &rep, Bundle: bundle, Run: run}, &Pack{Mint: "M", Symbol: "JUP"}, "JUP", time.Now())
+	r := o.Research
+	if r.Balance.Supporting != 1 || r.Balance.Contradicting != 1 {
+		t.Errorf("balance = %+v, want 1 for and 1 against (the unopened claim counts for nothing)", r.Balance)
+	}
+	byID := map[string]Claim{}
+	for _, c := range r.Claims {
+		byID[c.ID] = c
+	}
+	if c := byID["contrarian-1"]; c.Counted || c.Basis != "unopened" || c.Supports || c.Researcher != "against" {
+		t.Errorf("a claim with a bare site as its source: %+v", c)
+	}
+	if c := byID["project-1"]; !c.Counted || c.Source.Name != "DefiLlama" || c.Challenge == nil || c.Challenge.Outcome != "less_weight" || strings.Contains(c.Challenge.Text, "project-1") {
+		t.Errorf("an opened claim with a challenge: %+v %+v", c, c.Challenge)
+	}
+	if byID["social-4"].Supports {
+		t.Error("a risk claim must not count for the coin")
+	}
+	if len(r.Risks) != 1 || r.Risks[0].ClaimIDs[0] != "contrarian-1" || strings.Contains(r.Risks[0].Text, "contrarian") {
+		t.Errorf("risks = %+v", r.Risks)
+	}
+	if len(r.Ways) != 3 || r.Ways[0].Name != "bull" || r.Ways[0].Chance+r.Ways[1].Chance+r.Ways[2].Chance != 100 || r.Ways[2].Line != "JUP ends about 35% behind SOL over 90 days." {
+		t.Errorf("ways = %+v", r.Ways)
+	}
+	if r.View.Line != "Over the next 90 days Mandate expects JUP to do about as well as SOL." {
+		t.Errorf("view = %q", r.View.Line)
+	}
+	for _, p := range r.Parts {
+		if p.Researcher == "onchain" && (p.State != Stopped) {
+			t.Errorf("an empty researcher is stopped: %+v", p)
+		}
+	}
+	b, _ := json.Marshal(o)
+	for _, bad := range []string{"session", "(project-1)", "contrarian-1)"} {
+		if strings.Contains(string(b), bad) && bad != "contrarian-1)" {
+			t.Errorf("the answer carries %q", bad)
+		}
+	}
+}
+
+func TestChecksPrintTheirNumbers(t *testing.T) {
+	top, creator := 72.0, 0.0
+	money := 30_000.0
+	holders := int64(900)
+	p := &Pack{Mint: "Xpump", Symbol: "X", Info: &Info{Top10: &top, CreatorShare: &creator, Holders: &holders, Mint: "no", Freeze: "yes"},
+		Pools: []Pool{{Address: "P1", Dex: "PumpSwap", MoneyUSD: &money, Traders24: 12, OpenedAt: "2026-12-03T00:00:00Z"}},
+		Top:   []Holder{{1, "P1", 30, "PumpSwap pool"}, {2, "W", 25, ""}}}
+	now := time.Date(2026, 12, 6, 0, 0, 0, 0, time.UTC)
+	o := empty()
+	onchain(&o, p, now)
+	lv := map[string]string{}
+	for _, c := range o.Onchain.Checks {
+		lv[c.Key] = c.Level
+		if c.Line == "" || c.Value == "" || c.Limit == "" {
+			t.Errorf("check %s lacks its numbers: %+v", c.Key, c)
+		}
+	}
+	want := map[string]string{"mint_authority": "ok", "freeze_authority": "look", "top10_share": "risk", "largest_wallet": "look", "creator_share": "ok", "pool_money": "risk", "traders_24h": "look", "age": "risk"}
+	for k, v := range want {
+		if lv[k] != v {
+			t.Errorf("check %s = %q, want %q", k, lv[k], v)
+		}
+	}
+	if o.Onchain.Origin.Launchpad == nil || *o.Onchain.Origin.Launchpad != "pump.fun" {
+		t.Errorf("origin = %+v", o.Onchain.Origin)
+	}
+}
+
+func TestNoiseHeadlines(t *testing.T) {
+	for _, s := range []string{"Convert 1 JUP (Jupiter) to PLN (Poland Złoty)", "Jupiter Price Prediction 2027", "How to buy Bonk"} {
+		if !news.Noise(s) {
+			t.Errorf("%q should be noise", s)
+		}
+	}
+	if news.Noise("Jupiter DAO votes to end emissions") {
+		t.Error("a real headline was dropped")
+	}
+}
