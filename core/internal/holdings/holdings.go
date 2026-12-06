@@ -719,6 +719,9 @@ func holdingsWord(n int) string {
 	return "holdings"
 }
 
+// leftOutSub is the line under the headline when every coin is left out.
+const leftOutSub = "Each coin here is left out for the reason shown below. You can still open any coin by its name or address."
+
 // headline is the page's state and its two lines, by the worst state on
 // the wallet's coins.
 func headline(p Page, ready, none int, line string) (string, string, string) {
@@ -731,10 +734,9 @@ func headline(p Page, ready, none int, line string) (string, string, string) {
 	}
 	switch {
 	case p.Shown == 0 && p.Counts.Total == 1:
-		return StateLeftOut, "This wallet has 1 coin, and Mandate does not research it.", "It is listed with its value and the reason."
+		return StateLeftOut, "This wallet has 1 coin, and Mandate does not research it.", leftOutSub
 	case p.Shown == 0 && p.Counts.Total > 1:
-		return StateLeftOut, fmt.Sprintf("This wallet has %d coins, and Mandate researches none of them.", p.Counts.Total),
-			"Each is listed with its value and the reason."
+		return StateLeftOut, fmt.Sprintf("This wallet has %d coins, and Mandate researches none of them.", p.Counts.Total), leftOutSub
 	case p.Shown == 0:
 		return StateEmpty, "Mandate found no coins in this wallet.", "It lists the coins CoinGecko has a price for."
 	case ready == 0 && p.Writing > 0:
