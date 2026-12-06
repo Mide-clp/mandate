@@ -3,25 +3,17 @@
   crypto reader checks first (market cap, FDV and its ratio to market cap, volume, liquidity, holders and the top 10
   holders' share), the deepest pools with their liquidity, and the screening rules' result in one line, with each
   rule behind a disclosure. Every figure comes from the market read, the finding and the identity as served.
-  Then what CoinMarketCap says of it, from the profile the core reads weekly: its tags (at most 8, the project's own
-  words), one link per kind (website, docs, source code, explorer) and its contracts by chain.
-  Props: market (SubjectMarket | null), checks (FindChecks | null), identity (AssetIdentity | null), cmc (CmcView | null,
-  optional), checksBlock (optional snippet: the full screening rules, shown in the disclosure).
-  Hooks: [data-component="OnChainPanel"], [data-chain-fig={key}], [data-pool], [data-rules], [data-cmc] with
-  [data-cmc-tag], [data-cmc-link={kind}], [data-cmc-contract={chain}].
+  Props: market (SubjectMarket | null), checks (FindChecks | null), identity (AssetIdentity | null), checksBlock (optional snippet: the full screening rules, shown in the disclosure).
+  Hooks: [data-component="OnChainPanel"], [data-chain-fig={key}], [data-pool], [data-rules].
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import type { SubjectMarket, FindChecks } from '#lib/screens/detail/api';
   import type { AssetIdentity } from '#lib/components/identity';
-  import type { CmcView } from './api';
   import { money } from './words';
 
-  let { market, checks = null, identity = null, cmc = null, checksBlock }: { market: SubjectMarket | null; checks?: FindChecks | null; identity?: AssetIdentity | null; cmc?: CmcView | null; checksBlock?: Snippet } = $props();
+  let { market, checks = null, identity = null, checksBlock }: { market: SubjectMarket | null; checks?: FindChecks | null; identity?: AssetIdentity | null; checksBlock?: Snippet } = $props();
 
-  const prof = $derived(cmc?.profile ?? null);
-  const tags = $derived((prof?.tags ?? []).filter((t) => (t.group ?? '').toUpperCase() !== 'OTHERS').slice(0, 8));
-  const links = $derived((prof?.links ?? []).filter((l) => ['website', 'technical_doc', 'source_code', 'explorer'].includes(l.kind)));
   const short = (a: string) => (a.length > 16 ? `${a.slice(0, 6)}...${a.slice(-4)}` : a);
 
   const figs = $derived.by(() => {
@@ -67,24 +59,6 @@
       </ul>
     </div>
   {/if}
-  {#if prof && (tags.length || links.length || prof.contracts.length)}
-    <div class="cmc" data-cmc>
-      <p class="t-label k">From CoinMarketCap{#if cmc?.url} · <a class="u" href={cmc.url} target="_blank" rel="noopener noreferrer">its page</a>{/if}</p>
-      {#if tags.length}
-        <p class="t-secondary"><span class="t-caption muted-inline">Tags, the project's own words:</span> {#each tags as t, i (t.slug)}<span data-cmc-tag>{t.name ?? t.slug}</span>{i < tags.length - 1 ? ', ' : ''}{/each}</p>
-      {/if}
-      {#if links.length}
-        <p class="t-secondary">{#each links as l, i (l.kind)}<a class="u" data-cmc-link={l.kind} href={l.url} target="_blank" rel="noopener noreferrer">{l.label}</a>{i < links.length - 1 ? ' · ' : ''}{/each}</p>
-      {/if}
-      {#if prof.contracts.length}
-        <ul class="contracts">
-          {#each prof.contracts as c (c.chain + c.address)}
-            <li data-cmc-contract={c.chain}><span class="t-secondary">{c.chain}</span> <span class="t-data" title={c.address}>{short(c.address)}</span></li>
-          {/each}
-        </ul>
-      {/if}
-    </div>
-  {/if}
   {#if checks}
     <div class="rules" data-rules>
       <p class="t-secondary"><span class="t-label k">Screening rules</span> Must pass {checks.hard_passed} of {checks.hard} · advisory {checks.soft_passed} of {checks.soft}{checks.at ? '' : ''}.</p>
@@ -113,9 +87,5 @@
   .meter { height: 6px; background: var(--bg-element); border-radius: 3px; overflow: hidden; }
   .meter span { display: block; height: 100%; background: var(--fg); }
   .rules p { margin: 0; }
-  .cmc { display: grid; gap: var(--size-2); min-width: 0; }
-  .cmc p { margin: 0; overflow-wrap: anywhere; }
-  .muted-inline { color: var(--fg-muted); }
-  .contracts li { grid-template-columns: auto minmax(0, 1fr); }
   .rules button { justify-self: start; min-height: var(--size-8); color: var(--fg); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 </style>

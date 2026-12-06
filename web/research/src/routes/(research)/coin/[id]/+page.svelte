@@ -54,7 +54,7 @@
   import KeepTrack from '#lib/screens/detail/KeepTrack.svelte';
   import ThemeChips from '#lib/screens/detail/ThemeChips.svelte';
   import ThesisBlock from '#lib/screens/thesis/ThesisBlock.svelte';
-  import { usePosition, useFundamentals, useAssetDives, useCmc, useAsks } from '#lib/screens/asset/query';
+  import { usePosition, useFundamentals, useAssetDives, useAsks } from '#lib/screens/asset/query';
   import { postAsk, decideProposal, type Ask as AskRow, type AskInput, type AskProposal } from '#lib/screens/asset/asks';
   import AskBox from '#lib/screens/asset/AskBox.svelte';
   import AskAnswer from '#lib/screens/asset/AskAnswer.svelte';
@@ -101,7 +101,6 @@
   const isStock = $derived(s?.kind === 'stock');
   const filings = useFilings(() => (isStock ? id : null));
   const funds = useFundamentals(() => (isStock ? id : null));
-  const cmc = useCmc(() => (s && s.kind !== 'stock' && s.kind !== 'theme' ? id : null));
   const decide = useSignoffDecide();
   const desk = new MediaQuery('(width >= 1024px)', true);
 
@@ -638,7 +637,7 @@
           {:else}
             <section id="onchain" aria-labelledby="onchain-h" data-block="onchain" {@attach rise(0)}>
               <BlockHead id="onchain-h" label={`${num('onchain')} · On-chain`} meta={mk?.dex ? `deepest pool on ${mk.dex}` : ''} />
-              <OnChainPanel market={mk} checks={fd?.checks ?? null} identity={idn} cmc={cmc.data?.subject_id === id ? cmc.data : null}>
+              <OnChainPanel market={mk} checks={fd?.checks ?? null} identity={idn}>
                 {#snippet checksBlock()}<ChecksBlock finding={fd} pending={finding.isPending} />{/snippet}
               </OnChainPanel>
             </section>

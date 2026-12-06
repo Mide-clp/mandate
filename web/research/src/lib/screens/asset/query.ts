@@ -1,7 +1,7 @@
 /** Asset page queries. Keys start with the subject entity so the bridge invalidates them. */
 import { createQuery } from '@tanstack/svelte-query';
 import { keys } from '#lib/query/keys';
-import { getPosition, getFundamentals, listAssetDives, getCmc } from './api';
+import { getPosition, getFundamentals, listAssetDives } from './api';
 import { getAsks } from './asks';
 
 /** What you hold across every book, and its value day by day; asked again with the price rhythm. */
@@ -22,6 +22,3 @@ export const useAsks = (id: () => string) => createQuery(() => ({
   refetchInterval: (q: { state: { data?: { open: boolean } } }) => (q.state.data?.open ? 5_000 : false),
 }));
 /** CoinMarketCap's stored profile of a crypto asset; only asked for crypto, it changes weekly. */
-export const useCmc = (id: () => string | null) => createQuery(() => ({
-  queryKey: [...keys.subject.one(id() ?? ''), 'cmc'], queryFn: () => getCmc(id()!), enabled: !!id(), staleTime: 30 * 60_000, retry: 1,
-}));

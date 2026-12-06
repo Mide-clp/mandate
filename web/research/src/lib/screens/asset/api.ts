@@ -36,17 +36,3 @@ export const getPosition = (id: string) => api.get<AssetPosition>(`/api/subjects
 export const getFundamentals = (id: string) => api.get<Fundamentals>(`/api/subjects/${enc(id)}/fundamentals`);
 export const listAssetDives = (id: string) => api.get<Bundle[]>(`/api/bundles?subject_id=${enc(id)}`);
 
-/** One of a coin's CoinMarketCap tags with its group (CATEGORY, PLATFORM, ...). */
-export type CmcTag = { slug: string; name?: string; group?: string };
-export type CmcLink = { kind: string; label: string; url: string };
-export type CmcProfile = {
-  cmc_id: number; slug: string; name: string; symbol: string; description?: string; tags: CmcTag[]; category?: string;
-  links: CmcLink[]; contracts: { chain: string; address: string }[]; date_added: string | null; date_launched: string | null;
-  notice?: string; claims: string; fetched_at: string;
-};
-/** GET /api/subjects/{id}/cmc: the match, the stored profile (null until the weekly read) and the newest quote's day. */
-export type CmcView = {
-  subject_id: string; cmc_id: number | null; slug: string | null; url?: string; source?: string; profile: CmcProfile | null;
-  quote: { day: string } | null; history_days: number;
-};
-export const getCmc = (id: string) => api.get<CmcView>(`/api/subjects/${enc(id)}/cmc`);
