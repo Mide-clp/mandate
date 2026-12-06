@@ -156,7 +156,7 @@
             {/each}
           </tbody>
         </table>
-        {#if list.length > shown}<p class="morep"><button class="btn sm" onclick={() => (shown += 20)}>Show 20 more</button> <span class="faint">{list.length - shown} more notes</span></p>{/if}
+        {#if list.length > shown}<p class="morep"><button class="btn sm" onclick={() => (shown += 20)}>{list.length - shown <= 20 ? (list.length - shown === 1 ? 'Show the other note' : `Show the other ${list.length - shown}`) : 'Show 20 more'}</button>{#if list.length - shown > 20} <span class="faint">{list.length - shown} more notes</span>{/if}</p>{/if}
       {:else}
         <p class="lede nomatch">No notes match "{cur[1]}" yet.</p>
       {/if}

@@ -75,6 +75,12 @@ h1, h2, h3, p { margin: 0; }
 .look .sug .nm { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .look .sug .has { font-size: 13px; color: var(--ink-3); white-space: nowrap; }
 .look .sug .has.y { color: var(--ink); font-weight: 500; }
+.look .sug .tk { display: inline-flex; align-items: center; gap: 8px; }
+.look .sug .tk img, .look .sug .tk .lg { width: 20px; height: 20px; border-radius: 50%; flex: none; }
+.look .sug .tk .lg { display: inline-grid; place-items: center; background: var(--sunk); border: 1px solid var(--rule); font: 600 11px var(--sans); font-style: normal; color: var(--ink-2); }
+.look .sug .px { color: var(--ink); font-weight: 500; margin-right: 12px; font-variant-numeric: tabular-nums; }
+.look .sug [role='option'].kind { grid-template-columns: 1fr auto; align-items: center; }
+.look .sug [role='option'].kind .nm { color: var(--ink); font-weight: 500; }
 .look .sug .none { padding: 10px 12px; color: var(--ink-2); font-size: 14px; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--r); border: 1px solid var(--ink); background: none; color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap; }

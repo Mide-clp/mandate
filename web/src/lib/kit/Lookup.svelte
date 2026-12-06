@@ -1,11 +1,13 @@
-<!-- The lookup: one field for a wallet address, a coin's address or a coin's name. A name is matched against Solana
-     coins as it is typed; nothing is listed before the person types. Code tells a wallet from a coin's address. -->
+<!-- The lookup: one field for a wallet address, a coin's address, a Squads address or a coin's name. A name is matched
+     against Solana coins as it is typed. A whole address is looked up as soon as it is pasted, and the field says what
+     it is (a wallet, a coin, a Squads) in the list and on the button before anything opens. -->
 <script lang="ts">
   import { goto } from '$app/navigation';
   import Icon from './Icon.svelte';
   import { looksLikeAddress, ticker } from '$lib/checkup';
-  import { findCoins, enteredHref as coinHref, lookupHref, searchSpent, type Match } from '$lib/lookup';
-  import { short } from '$lib/format';
+  import { findCoins, enteredHref as coinHref, lookupHref, searchSpent, whatIs, type Match } from '$lib/lookup';
+  import type { Resolved } from '$lib/checkup';
+  import { short, usd } from '$lib/format';
 
   let { big = false, onbad, ondone }: { big?: boolean; onbad?: (said: string) => void; ondone?: () => void } = $props();
   // said at once, before any read: nothing entered, or an address that cannot be one
@@ -26,6 +28,29 @@
   let timer: ReturnType<typeof setTimeout> | undefined;
   const id = $derived(big ? 'sugb' : 'sug');
   const isAddr = $derived(looksLikeAddress(v.trim()));
+  // what a pasted address is: undefined while Mandate looks it up, null when the lookup got no answer
+  let what = $state<Resolved | null | undefined>(undefined);
+  type Kind = { line: string; label: string; href: string };
+  const kind = $derived.by((): Kind | null => {
+    const t = v.trim();
+    if (!isAddr || !what) return null;
+    if (what.kind === 'wallet') return { line: `Wallet ${short(t)}: see its coins`, label: 'Show this wallet', href: `/wallet/${encodeURIComponent(t)}` };
+    if (what.kind === 'squads') return { line: `Squads team ${short(t)}: open its check-up`, label: 'Open the Squads', href: `/check/${encodeURIComponent(t)}` };
+    if (what.kind === 'mint' || what.kind === 'coin') {
+      const nm = what.name && what.symbol ? `${what.name} (${what.symbol})` : what.symbol || what.name || short(t);
+      return { line: `Coin: ${nm}: see the research`, label: 'Show the research', href: coinHref(what.id || t) };
+    }
+    return null;
+  });
+  const NOT_ON_SOLANA = 'Mandate found no wallet, coin or Squads on Solana at this address.';
+  function ask(t: string) {
+    what = undefined;
+    whatIs(t).then((r) => {
+      if (v.trim() !== t) return;
+      spent = searchSpent();
+      what = r;
+    });
+  }
 
   function typed() {
     const t = v.trim();
@@ -41,6 +66,7 @@
     open = true;
     if (looksLikeAddress(t)) {
       list = [];
+      ask(t);
       return;
     }
     timer = setTimeout(async () => {
@@ -74,8 +100,14 @@
     if (!t) return say(EMPTY);
     if (addressLike(t)) return say(NOT_ADDRESS);
     if (open && list[at] && searched === t) return leave(coinHref(list[at].id));
-    // an address opens its page at once; that page finds out what the address is and says so while it reads
-    if (looksLikeAddress(t)) return leave(`/open/${encodeURIComponent(t)}`);
+    if (looksLikeAddress(t)) {
+      if (kind) return leave(kind.href);
+      if (what?.kind === 'unknown') return say(NOT_ON_SOLANA);
+      // the lookup got no answer: ask again, and say so in the list
+      if (what === null) return ask(t);
+      // still being looked up: its page opens at once and says what it is reading
+      return leave(`/open/${encodeURIComponent(t)}`);
+    }
     // the names were already searched as it was typed and none matched: a short name opens its coin page, with no second search
     if (searched === t && !list.length && /^\$?[A-Za-z][A-Za-z0-9]{1,9}$/.test(t)) return leave(coinHref(ticker(t)));
     busy = true;
@@ -105,8 +137,8 @@
 <div class="look" class:big>
   <div class="f">
     <Icon name="search" />
-    <input bind:this={input} bind:value={v} type="text" role="combobox" aria-expanded={open} aria-controls={id} aria-autocomplete="list" aria-activedescendant={open && list[at] ? `${id}-o${at}` : undefined} aria-label="A wallet address, a coin's address or a coin's name" placeholder={big ? 'Address or coin name' : 'Wallet or coin'} autocomplete="off" spellcheck="false" oninput={typed} onkeydown={key} onblur={() => setTimeout(() => (open = false), 120)} />
-    {#if big}<button class="btn go lg" type="button" disabled={busy} aria-busy={busy} onclick={submit}>{#if busy}<span class="spin" aria-hidden="true"></span>Opening…{:else}Show the research{/if}</button>{:else}<kbd>/</kbd>{/if}
+    <input bind:this={input} bind:value={v} type="text" role="combobox" aria-expanded={open} aria-controls={id} aria-autocomplete="list" aria-activedescendant={open && (kind || list[at]) ? `${id}-o${kind ? 0 : at}` : undefined} aria-label="A wallet address, a coin's address or a coin's name" placeholder={big ? 'Address or coin name' : 'Wallet or coin'} autocomplete="off" spellcheck="false" oninput={typed} onkeydown={key} onblur={() => setTimeout(() => (open = false), 120)} />
+    {#if big}<button class="btn go lg" type="button" disabled={busy} aria-busy={busy} onclick={submit}>{#if busy}<span class="spin" aria-hidden="true"></span>Opening…{:else}{kind?.label ?? 'Show the research'}{/if}</button>{:else}<kbd>/</kbd>{/if}
   </div>
   <div class="sug" {id} role="listbox" hidden={!open}>
     {#if spent}
@@ -116,14 +148,25 @@
     {:else if bad}
       <div class="none" role="alert">{bad}</div>
     {:else if isAddr}
-      <div class="none">That is an address. Press Enter. A wallet opens the coins it holds; a coin opens its research.</div>
+      {#if kind}
+        <!-- svelte-ignore a11y_click_events_have_key_events -->
+        <div role="option" tabindex="-1" id="{id}-o0" class="kind" aria-selected="true" onmousedown={(e) => (e.preventDefault(), leave(kind.href))}><span class="nm">{kind.line}</span><Icon name="right" /></div>
+      {:else if what === undefined}
+        <div class="none" role="status"><span class="spin" aria-hidden="true"></span>Looking up this address on Solana…</div>
+      {:else if what === null}
+        <div class="none" role="alert">Mandate could not look up this address just now. Press Enter to try again.</div>
+      {:else}
+        <div class="none" role="alert">{NOT_ON_SOLANA}</div>
+      {/if}
     {:else if list.length}
       {#each list as c, i (c.id)}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <div role="option" tabindex="-1" id="{id}-o{i}" aria-selected={i === at} onmousedown={(e) => (e.preventDefault(), leave(coinHref(c.id)))}>
-          <b>{c.symbol}</b><span class="nm">{c.name} <span class="mono faint">{short(c.mint)}</span></span><span class="has" class:y={c.has_note}>{c.has_note ? 'Has a note' : 'No note yet'}</span>
+          <b class="tk">{#if c.image}<img src={c.image} alt="" width="20" height="20" loading="lazy" />{:else}<i class="lg" aria-hidden="true">{c.symbol.slice(0, 1)}</i>{/if}{c.symbol}</b><span class="nm">{c.name} <span class="mono faint">{short(c.mint)}</span></span><span class="has" class:y={c.has_note}>{#if c.price_usd != null}<span class="px">{usd(c.price_usd)}</span>{/if}{c.has_note ? 'Has a note' : 'No note yet'}</span>
         </div>
       {/each}
+    {:else if !v.trim()}
+      <div class="none">Enter a wallet address, a coin's address or a coin's name.</div>
     {:else if searched === v.trim()}
       <div class="none">No Solana coin matches "{v.trim()}". Press Enter to look it up by name, or paste its address.</div>
     {:else}
