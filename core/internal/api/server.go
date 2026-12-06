@@ -482,6 +482,8 @@ func (s *Server) getMode(w http.ResponseWriter, r *http.Request) {
 type teamOut struct {
 	ID   int64  `json:"id"`
 	Name string `json:"name"`
+	// Multisig is the team's Squads address: its pages are /check/{multisig}.
+	Multisig string `json:"multisig"`
 }
 
 func (s *Server) getMe(w http.ResponseWriter, r *http.Request) {
@@ -500,7 +502,7 @@ func (s *Server) getMe(w http.ResponseWriter, r *http.Request) {
 			}
 			var ts []teamOut
 			for _, t := range teams {
-				ts = append(ts, teamOut{t.ID, t.Name})
+				ts = append(ts, teamOut{t.ID, t.Name, t.Multisig})
 			}
 			if ts != nil {
 				out["teams"] = ts
@@ -508,7 +510,7 @@ func (s *Server) getMe(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if c, code, _ := s.resolve(r); code == 0 {
-		out["team"] = teamOut{c.Team.ID, c.Team.Name}
+		out["team"] = teamOut{c.Team.ID, c.Team.Name, c.Team.Multisig}
 		out["access"] = map[Access]string{Viewer: "viewer", Member: "member", Admin: "admin"}[c.Access]
 	}
 	writeJSON(w, http.StatusOK, out)

@@ -534,7 +534,7 @@ func (s *Server) postWatch(w http.ResponseWriter, r *http.Request) {
 		outside = []map[string]any{}
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{
-		"team":    teamOut{team.ID, team.Name},
+		"team":    teamOut{team.ID, team.Name, team.Multisig},
 		"agent":   map[string]any{"address": nilIfEmpty(s.Store.AgentPub(ctx, team.ID))},
 		"rules":   len(lines),
 		"outside": outside,

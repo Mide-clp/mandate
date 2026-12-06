@@ -97,7 +97,7 @@ func (s *Server) registerTeam(w http.ResponseWriter, r *http.Request) {
 	pub := s.Store.AgentPub(ctx, team.ID)
 	s.startCheck(team, "boot")
 	writeJSON(w, http.StatusCreated, map[string]any{
-		"team":  teamOut{team.ID, team.Name},
+		"team":  teamOut{team.ID, team.Name, team.Multisig},
 		"agent": map[string]any{"address": pub, "source": "generated"},
 		"sentence": "Connected. In Squads, add " + pub + " as a member that can propose and nothing else. " +
 			"Mandate can never sign or move money.",
