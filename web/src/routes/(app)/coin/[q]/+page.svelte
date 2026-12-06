@@ -21,6 +21,10 @@
   import SourceSaid from '$lib/kit/SourceSaid.svelte';
   import type { St } from '$lib/kit/icons';
   import { getCoinResearch, type CoinResearch } from '$lib/research/api';
+  import { getCoinRead, type CoinRead } from '$lib/research/read';
+  import Overview from '$lib/research/Overview.svelte';
+  import Chain from '$lib/research/Chain.svelte';
+  import Sources from '$lib/research/Sources.svelte';
   import { predState, predWeight, rowState, DIVE_MARK } from '$lib/research/words';
   import Price from '$lib/research/Price.svelte';
   import Cases from '$lib/research/Cases.svelte';
@@ -61,6 +65,17 @@
     return () => clearTimeout(t);
   });
   let rfail = $state(false);
+  // the same research in one read, with the overview, the fuller on-chain part and the sources; a coin Mandate
+  // cannot serve it for keeps the page it has
+  let read = $state<CoinRead | null>(null);
+  const readKey = $derived(d?.mint || d?.id || null);
+  $effect(() => {
+    const k = readKey;
+    void rtry;
+    read = null;
+    if (!k) return;
+    getCoinRead(k).then((x) => k === readKey && (read = x), () => {});
+  });
   let rtry = $state(0);
   const preds = $derived(r?.thesis?.current?.predicates ?? []);
   const researchAt = $derived((d as { research_at?: string } | null)?.research_at ?? r?.report?.report.created_at ?? d?.note?.written_at ?? null);
@@ -68,7 +83,7 @@
   // the week's chances are shown only when they are about the week: cases over a longer period belong to Bull, base and bear
   const weekWays = $derived((d?.ways ?? []).some((w) => /\b(?!7 days)\d+ days\b|\bmonths?\b/.test(w.text)) ? [] : (d?.ways ?? []));
   const JUMP = $derived(
-    ([['#price', 'Price', !!r?.market], ['#case', 'The case', !!d?.note], ['#cases', 'Bull, base and bear', !!r?.report?.call?.scenarios?.length], ['#conditions', 'What would prove it wrong', !!d?.conditions.length], ['#yours', 'Yours', true], ['#research', 'The research', !!subjectId], ['#valuation', 'Valuation', r?.report?.report.value_gap_pct != null], ['#onchain', 'On-chain', !!d?.mint], ['#earlier', 'History', !!d?.versions.length]] as [string, string, boolean][]).filter((j) => j[2])
+    ([['#overview', 'Overview', !!read?.overview.figures.length], ['#price', 'Price', !!r?.market], ['#case', 'The case', !!d?.note], ['#cases', 'Bull, base and bear', !!r?.report?.call?.scenarios?.length], ['#conditions', 'What would prove it wrong', !!d?.conditions.length], ['#yours', 'Yours', true], ['#research', 'The research', !!subjectId], ['#valuation', 'Valuation', r?.report?.report.value_gap_pct != null], ['#onchain', 'On-chain', !!d?.mint], ['#sources', 'Sources', !!read], ['#earlier', 'History', !!d?.versions.length]] as [string, string, boolean][]).filter((j) => j[2])
   );
   const desk = () => matchMedia('(min-width: 861px)').matches;
 
@@ -386,10 +401,21 @@
   </section>
 {/snippet}
 
+{#snippet over()}
+  {#if read && (read.overview.profile.text || read.overview.figures.length)}<Overview overview={read.overview} part={read.sections?.overview ?? null} {sym} />{/if}
+{/snippet}
+
+{#snippet chain()}
+  {#if read}
+    <Chain onchain={read.onchain} part={read.sections?.onchain ?? null} {sym} />
+    <Sources record={read.record} part={read.sections?.record ?? null} {sym} />
+  {/if}
+{/snippet}
+
 {#snippet shared(x: CoinResearch, k: Desk)}
   <Behind r={x} {sym} />
   <Valuation rep={x.report} />
-  {#if k.mint}<OnChain mint={k.mint} identity={x.identity} market={x.market} finding={x.finding} />{/if}
+  {#if k.mint && !read}<OnChain mint={k.mint} identity={x.identity} market={x.market} finding={x.finding} />{/if}
   {#if x.dives.length}
     <section class="sec" id="dives">
       <header><h2 class="h2">Deep dives on {sym}</h2></header>
@@ -526,12 +552,15 @@
           {#if d.state === 'none'}<p class="note">Anyone can ask for a note. It is written once and is the same for everyone who opens this coin.</p>{/if}
         {/if}
         {#if subjectId && !r}{@render rwait()}{/if}
+        {@render over()}
         {#if r}<Price market={r.market} {sym} /><Cases call={r.report?.call} />{/if}
         {@render longer()}
         <Yours {sym} mint={d.mint} {subjectId} />
         {#if r}{@render shared(r, d)}{/if}
+        {@render chain()}
       {:else if note}
         {#if subjectId && !r}{@render rwait()}{/if}
+        {@render over()}
         {#if r}<Price market={r.market} {sym} />{/if}
         <section class="sec" id="case">
           <header><h2 class="h2">The case for</h2><span class="by">Each number opens the fact it rests on</span></header>
@@ -590,6 +619,7 @@
           </ul>
         </section>
         {#if r}{@render shared(r, d)}{/if}
+        {@render chain()}
         {#if d.sure_parts?.length && call}
           <section class="sec">
             <header><h2 class="h2">How "{call.confidence} of 100" adds up</h2><span class="by">For the 7-day call</span></header>
