@@ -3,7 +3,7 @@
      takes one off. Mandate never adds a coin itself. Prop: onchange(count), told when the list changes size. -->
 <script lang="ts">
   import { ApiError } from '$lib/api';
-  import { day, pct, price, short } from '$lib/format';
+  import { day, pct, short } from '$lib/format';
   import { getList, addToList, removeFromList, type ListRow, type YourList } from '$lib/list';
   import Icon from './Icon.svelte';
   import Mark from './Mark.svelte';
@@ -45,11 +45,13 @@
   }
   const noYear = (iso: string) => day(iso).replace(/ \d{4}$/, '');
   const move = (v: number | null | undefined) => (v == null ? '' : (v > 0 ? '+' : '') + pct(v / 100));
+  /** A price as the coin page's head prints it: "$0.1921", "$187.20". */
+  const at = (v: number) => (v >= 1 ? '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v >= 0.000001 ? '$' + Number(v.toPrecision(4)).toFixed(12).replace(/0+$/, '') : 'under $0.000001');
   const full = $derived(!!list && list.rows.length >= list.limit);
 </script>
 
 <section class="sec tabbed">
-  <header><h2 class="h2">Your list</h2><span class="by">Coins you added and do not hold</span></header>
+  <header><h2 class="h2">Your list</h2><span class="by">Coins you follow</span></header>
   {#if err}<p class="lede pad">{err}</p>
   {:else if !list}<p class="wait">Reading your list…</p>
   {:else}
@@ -58,9 +60,9 @@
         {#each list.rows as r (r.mint)}
           <div>
             <a class="nm" href="/coin/{encodeURIComponent(r.mint)}{r.state === 'none' ? '?w=1' : ''}"><b>{r.symbol || short(r.mint)}</b>{#if r.name && r.name !== r.symbol}{' '}<span class="faint">{r.name}</span>{/if}</a>
-            <span class="muted">Added {noYear(r.added_at)}{r.added_price != null ? ` at ${price(r.added_price)}` : ''}</span>
-            <span class="tn">{#if r.move_pct != null}<b>{move(r.move_pct)}</b> <small class="faint">since</small>{/if}</span>
-            {#if r.state === 'ready'}<Mark st="holds" word="Note ready" />{:else if r.state === 'writing'}<span class="mk unknown"><Icon name="pen" />Writing the note</span>{:else}<span class="mk unknown"><Icon name="clock" />No note yet</span>{/if}
+            <span class="muted ad">Added {noYear(r.added_at)}{r.added_price != null ? ` at ${at(r.added_price)}` : ''}</span>
+            <span class="tn mv">{#if r.move_pct != null}<b>{move(r.move_pct)}</b> <small class="faint">since then</small>{/if}</span>
+            {#if r.state === 'ready'}<Mark st="holds" word="Note ready" />{:else if r.state === 'writing'}<span class="mk unknown"><Icon name="pen" />Writing the note</span>{:else}<span class="mk unknown st"><Icon name="clock" />No note yet</span>{/if}
             <span class="end"><a class="go" href="/coin/{encodeURIComponent(r.mint)}{r.state === 'none' ? '?w=1' : ''}">Open<Icon name="right" /></a><button class="lk" disabled={!!busy} onclick={() => remove(r)}>{busy === r.mint ? 'Removing…' : 'Remove'}</button></span>
           </div>
         {/each}
@@ -74,7 +76,7 @@
       <form class="field add" onsubmit={add}><input aria-label="A coin's address, ticker or name" placeholder="A coin's address, ticker or name" bind:value={coin} /><button class="btn go" disabled={busy === 'add' || !coin.trim()}>{busy === 'add' ? 'Adding…' : 'Add to my list'}</button></form>
     {/if}
     {#if said}<p class="err" role="alert">{said}</p>{/if}
-    <p class="note">Enter a coin's address or name to add it. A coin with no note yet gets one in about a minute. Mandate never adds a coin to your list itself.</p>
+    <p class="note">Enter a coin's address or name to add it. Open a coin to have its note written. Mandate never adds a coin to your list itself.</p>
   {/if}
 </section>
 
@@ -92,8 +94,12 @@
   .add { max-width: 520px; margin-top: 20px; }
   .add .btn { height: 52px; }
   @media (max-width: 860px) {
-    .lst > div { grid-template-columns: 1fr 1fr; gap: 4px 12px; }
-    .lst .end { grid-column: 1 / -1; justify-content: flex-start; margin-top: 4px; }
+    .lst > div { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+    .lst .nm { grid-row: 1; grid-column: 1; }
+    .lst .mv { grid-row: 1; grid-column: 2; text-align: right; }
+    .lst .ad { grid-row: 2; grid-column: 1 / -1; font-size: 14.5px; }
+    .lst > div > :global(.mk) { grid-row: 3; grid-column: 1 / -1; }
+    .lst .end { grid-row: 4; grid-column: 1 / -1; justify-content: flex-start; margin-top: 4px; }
     .add input { flex: none; }
   }
 </style>
