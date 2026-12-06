@@ -15,6 +15,7 @@
 -->
 <script lang="ts">
   import Button from '#lib/components/Button.svelte';
+  import { who } from '#lib/mandate/me.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
   import { motion } from '#lib/motion.svelte';
   import { onFirstSight } from '#lib/motion/seen';
@@ -144,8 +145,8 @@
                     <span class="t-label said">{SAID[p.status]}{p.decided_at ? ` ${dayText(p.decided_at)}` : ''}</span>
                     {#if p.status === 'accepted'}
                       {#if p.action === 'watch'}<Button size="sm" onclick={() => onwatch(p)}>Add to watchlist</Button>
-                      {:else if p.action === 'buy'}<Button size="sm" href="/research/admin/portfolio">Open the book</Button>
-                      {:else if p.action === 'close'}<Button size="sm" href={`/research/admin/portfolio?position=${encodeURIComponent(p.subject_id ?? '')}`}>Open the position</Button>
+                      {:else if p.action === 'buy'}{#if who.admin}<Button size="sm" href="/research/admin/portfolio">Open the book</Button>{/if}
+                      {:else if p.action === 'close'}{#if who.admin}<Button size="sm" href={`/research/admin/portfolio?position=${encodeURIComponent(p.subject_id ?? '')}`}>Open the position</Button>{/if}
                       {:else}<Button size="sm" href={`/research/coin/${encodeURIComponent(p.subject_id ?? '')}#thesis`}>Open the thesis</Button>{/if}
                     {/if}
                   {/if}

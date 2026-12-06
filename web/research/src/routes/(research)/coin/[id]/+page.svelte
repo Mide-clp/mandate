@@ -542,7 +542,7 @@
                 {#if lockOn && lock}
                   <Stack row><span class="t-label">{lock.label}</span><span class="t-secondary">version {lock.thesis_version}</span><ThesisStamp status={stamp} /></Stack>
                   <p class="t-body">{lock.headline}</p>
-                  {#if lock.exit_prompt}<StateLead lead="held" title="Exit prompt" lines={[`${lock.word}. Nothing closes on its own: closing is yours to choose, in the book.`]} action={closeA} tone="danger" />{/if}
+                  {#if lock.exit_prompt}<StateLead lead="held" title="Exit prompt" lines={[`${lock.word}. Nothing closes on its own: closing is yours to choose, in the book.`]} action={who.admin ? closeA : null} tone="danger" />{/if}
                 {:else if researchV}
                   <Stack row><span class="t-label">Research thesis</span><span class="t-secondary">version {researchV.version} · {dayText(researchV.created_at)}</span><ThesisStamp status={stamp} /></Stack>
                   <p class="t-body">{researchV.headline}</p>

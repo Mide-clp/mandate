@@ -45,9 +45,10 @@
   .table, .list { display: grid; margin: 0; }
   .row { display: grid; grid-template-columns: minmax(0, 1fr) 96px 52px 60px 56px 92px 88px; gap: var(--size-3); align-items: baseline; padding: var(--size-2) var(--size-2); margin: 0 calc(-1 * var(--size-2)); border-bottom: 1px solid var(--border-subtle); }
   .head { color: var(--fg-muted); padding-top: var(--size-3); }
-  .body { border-radius: var(--radius-md); cursor: pointer; }
-  .body:hover, .body:focus-visible { background: var(--layer-hover); }
-  .body:hover .name { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+  .body { border-radius: var(--radius-md); }
+  a.body { cursor: pointer; }
+  a.body:hover, a.body:focus-visible { background: var(--layer-hover); }
+  a.body:hover .name { text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
   .who { display: grid; gap: 2px; min-width: 0; }
   .name { font-weight: 500; }
   .muted { color: var(--fg-muted); font-weight: 400; }

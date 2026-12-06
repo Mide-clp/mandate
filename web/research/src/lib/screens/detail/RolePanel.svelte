@@ -40,7 +40,7 @@
     <h3 class="t-label sect">Every try</h3>
     <ol class="tries">
       {#each tries as t (t.id)}
-        <li><a href="/research/admin/runs/{t.id}"><span>Try {t.try}</span><span class="t-caption muted">{t.status === 'done' ? 'Done' : t.status === 'failed' ? 'Failed' : runStatusWord(t.status)} · {t.took} · {t.cost}</span></a></li>
+        <li><svelte:element this={who.admin ? 'a' : 'div'} class="try" href={who.admin ? `/research/admin/runs/${t.id}` : undefined}><span>Try {t.try}</span><span class="t-caption muted">{t.status === 'done' ? 'Done' : t.status === 'failed' ? 'Failed' : runStatusWord(t.status)} · {t.took} · {t.cost}</span></svelte:element></li>
       {/each}
     </ol>
   {/if}
@@ -64,8 +64,8 @@
   .figs .pair { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--size-4); }
   .figs .pair dd { white-space: normal; }
   .tries { display: grid; margin: var(--size-2) 0 0; }
-  .tries a { display: flex; justify-content: space-between; gap: var(--size-2); padding: var(--size-1) var(--size-2); margin: 0 calc(-1 * var(--size-2)); border-radius: var(--radius-md); }
-  .tries a:hover { background: var(--layer-hover); }
+  .tries .try { display: flex; justify-content: space-between; gap: var(--size-2); padding: var(--size-1) var(--size-2); margin: 0 calc(-1 * var(--size-2)); border-radius: var(--radius-md); }
+  .tries a.try:hover { background: var(--layer-hover); }
   .closeup { margin-top: var(--size-4); display: grid; gap: 2px; padding: var(--size-3); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
   .closeup:hover { border-color: var(--fg); background: var(--layer-selected); }
 </style>
