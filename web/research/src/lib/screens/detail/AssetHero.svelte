@@ -116,7 +116,7 @@
         {/if}
         <p class="t-caption src" data-hero-source>
           {sourceLine(market)}{market.cached && who.admin ? ' · cached' : ''}
-          {#if market.source_url}<span aria-hidden="true">&nbsp;·&nbsp;</span><a class="link" href={market.source_url} target="_blank" rel="noopener noreferrer">Open on {market.source.split(' and ')[0]}<span class="sr-only"> (opens in new tab)</span></a>{/if}
+          {#if market.source_url}<span aria-hidden="true">&nbsp;·&nbsp;</span><a class="link" href={market.source_url} target="_blank" rel="noopener noreferrer">Open on {market.source.split(/, | and /)[0]}<span class="sr-only"> (opens in new tab)</span></a>{/if}
         </p>
         {#if notes && market.notes.length}<p class="t-caption muted notes" data-hero-notes>{market.notes.join(' ')}</p>{/if}
       {:else if pending}
