@@ -47,12 +47,12 @@ class Mandate {
     return null;
   }
   /**
-   * The browser tab title, the page first and the count last: "PUMP · Research desk (9)",
-   * "Research · Research desk · Running". The one writer is the layout's <title>.
+   * The browser tab title, the page first and the count last: "PUMP · Mandate (9)",
+   * "Research · Mandate · Running". The one writer is the layout's <title>.
    */
   documentTitle(title: string): string {
     const state = this.titleState();
-    return `${title} · Research desk${this.needsYou > 0 ? ` (${this.needsYou})` : ''}${state ? ` · ${state}` : ''}`;
+    return `${title} · Mandate${this.needsYou > 0 ? ` (${this.needsYou})` : ''}${state ? ` · ${state}` : ''}`;
   }
 }
 export const mandate = new Mandate();

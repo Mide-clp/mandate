@@ -113,7 +113,7 @@
   // Phone toasts clear the research tab bar and kill bar (56 + 56 + 16); the platform pages have neither. Per side,
   // because a string offset applies to all four sides; mobileOffset because svelte-sonner ignores offset below 600 px.
   const onPlatform = $derived(page.url.pathname === '/research/platform' || page.url.pathname.startsWith('/research/platform/'));
-  const handOffset = $derived({ bottom: onPlatform ? 'calc(16px + env(safe-area-inset-bottom))' : 'calc(128px + env(safe-area-inset-bottom))', left: '16px', right: '16px' });
+  const phoneOffset = $derived({ bottom: onPlatform ? 'calc(16px + env(safe-area-inset-bottom))' : 'calc(128px + env(safe-area-inset-bottom))', left: '16px', right: '16px' });
 </script>
 
 <svelte:window onkeydown={keydown} onpointerdown={() => (document.documentElement.dataset.input = 'pointer')} />
@@ -124,5 +124,5 @@
     {@render children()}
   </Tooltip.Provider>
   <TipLayer />
-  <Toaster position={desk.current ? 'bottom-right' : 'bottom-center'} visibleToasts={1} duration={4000} expand={false} swipeDirections={[]} richColors={false} closeButton={false} offset={desk.current ? undefined : handOffset} mobileOffset={handOffset} />
+  <Toaster position={desk.current ? 'bottom-right' : 'bottom-center'} visibleToasts={1} duration={4000} expand={false} swipeDirections={[]} richColors={false} closeButton={false} offset={desk.current ? undefined : phoneOffset} mobileOffset={phoneOffset} />
 </QueryClientProvider>
