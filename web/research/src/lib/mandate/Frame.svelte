@@ -111,6 +111,7 @@
       <p class="crumb"><a href="/research">Research</a>{#if crumb}<span class="sl" aria-hidden="true">/</span><span>{crumb}</span>{/if}</p>
       <nav aria-label="Research">
         {#each PLACES as [href, label] (href)}<a {href} aria-current={here(href)}>{label}</a>{/each}
+        {#if who.wallet}<a href="/?tab=list" data-sveltekit-reload>Your list</a>{/if}
         {#if who.admin}<span class="sep"></span>{#each ADMIN as [href, label] (href)}<a {href} aria-current={here(href)}>{label}</a>{/each}{/if}
       </nav>
     </div>
