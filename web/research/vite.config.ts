@@ -37,7 +37,7 @@ export default defineConfig({
     breakpoints(),
     tailwindcss(),
     sveltekit({
-      adapter: adapter({ pages: '../build/research', assets: '../build/research', fallback: '200.html', strict: false }),
+      adapter: adapter({ pages: '../build/research', assets: '../build/research', fallback: 'console.html', strict: false }),
       // Absolute asset paths so the compiled CSS keeps url(/fonts/...) (typography skill check) for the SPA served at /.
       paths: { base: '/research', relative: false },
     }),

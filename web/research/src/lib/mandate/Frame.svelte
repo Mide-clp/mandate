@@ -32,9 +32,9 @@
   const PLACES: [string, string][] = [['/research', 'Coins'], ['/research/deep-dives', 'Deep dives']];
   const ADMIN: [string, string][] = [
     ['/research/admin', 'Desk'], ['/research/admin/researched', 'Researched'], ['/research/admin/deep-dives', 'Deep dives'], ['/research/admin/evidence', 'Evidence'],
-    ['/research/admin/portfolio', 'Book'], ['/research/admin/watchlist', 'Lists'], ['/research/admin/live', 'Log'],
+    ['/research/admin/live', 'Log'],
     ['/research/admin/queue', 'Queue'], ['/research/admin/money', 'Money'], ['/research/admin/controls', 'Controls'],
-    ['/research/admin/lead', 'Lead'], ['/research/admin/runs', 'AI sessions'], ['/research/admin/ops', 'Status'],
+    ['/research/admin/runs', 'AI sessions'], ['/research/admin/ops', 'Status'],
     ['/research/platform/settings', 'Settings'],
   ];
   const path = $derived(page.url.pathname.replace(/\/$/, ''));

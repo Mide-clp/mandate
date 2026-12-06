@@ -23,7 +23,8 @@
   const title = $derived(hit && screenTitle.value ? screenTitle.value : titleFor(path));
   const home = $derived(path.replace(/\/$/, '') === '/research');
   const dives = $derived(path.replace(/\/$/, '') === '/research/deep-dives');
-  const forAdmin = $derived(path.startsWith('/research/admin'));
+  // every page in this build is for admin wallets
+  const forAdmin = true;
   $effect(() => { const to = path + page.url.search; try { localStorage.setItem(LAST_ROUTE_KEY, to); } catch { /* private mode */ } });
   $effect(() => shortcuts.register({ key: '?', scope: 'global', run: () => { if (who.admin) sheetOpen = true; } }));
 </script>

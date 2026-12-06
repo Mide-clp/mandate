@@ -1,6 +1,5 @@
-<!-- The way in when the service did not hand an address under /research to this build itself: the front pages send
-     the address here as ?to=, and this page opens it. Only addresses under /research are followed; one that names
-     no page says so, in the same words as every other wrong address. -->
+<!-- The way in to the pages for running Mandate: the main app sends an admin wallet's address here as ?to=, and this
+     page opens it. Only /research/admin and /research/platform are followed; one that names no page says so. -->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
@@ -8,8 +7,10 @@
   let missing = $state(false);
   onMount(() => {
     const to = new URLSearchParams(location.search).get('to') ?? '';
-    const ok = to === '/research' || to.startsWith('/research/') || to.startsWith('/research?') || to.startsWith('/research#');
-    goto(ok && !to.startsWith('/research/200.html') ? to : '/research', { replaceState: true }).catch(() => { missing = true; });
+    // only the pages for running Mandate live in this build; every other address under /research is the main app's
+    const ok = /^\/research\/(admin|platform)(\/|\?|#|$)/.test(to);
+    if (!ok) return void location.replace('/research');
+    goto(to, { replaceState: true }).catch(() => { missing = true; });
   });
 </script>
 
