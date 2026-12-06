@@ -117,7 +117,7 @@
     <dl class="mine" aria-busy={mine === undefined}>
       <div><dt>Your holding</dt><dd>
         {#if mine === undefined}<span class="faint">Reading your wallet…</span>
-        {:else if mine.held && mine.held.value_usd != null}<b>{usd(mine.held.value_usd)}</b> of {sym}{mine.held.share != null ? `, ${pct(mine.held.share)} of your wallet` : ''}{#if mine.held.read_at}<small>Read from your wallet on {ddt(mine.held.read_at)}.{since ? ` You were last here on ${ddt(since)}.` : ''}</small>{/if}
+        {:else if mine.held && mine.held.value_usd != null}<b>{usd(mine.held.value_usd)}</b> of {sym}{mine.held.amount != null ? ` (${mine.held.amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${sym})` : ''}{mine.held.share != null ? `, ${pct(mine.held.share)} of your wallet` : ''}{#if mine.held.read_at}<small>Read from your wallet on {ddt(mine.held.read_at)}.{since ? ` You were last here on ${ddt(since)}.` : ''}</small>{/if}
         {:else}You hold no {sym} in this wallet.{/if}
       </dd></div>
       <div><dt>Your list</dt><dd>
