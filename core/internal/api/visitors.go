@@ -52,6 +52,8 @@ const (
 	useAsk      = "visitor_ask" // a question about a coin (AI work)
 	// UseAsk is a question about a coin.
 	UseAsk = useAsk
+	// UseLookup is a page that may ask CoinGecko or Solana.
+	UseLookup = useLookup
 	// UseNote is starting a coin's note, by the route or for an entered wallet.
 	UseNote = useNote
 )

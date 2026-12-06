@@ -78,7 +78,16 @@ func aiGate(pool *pgxpool.Pool) (allow func(context.Context) bool, done func(con
 // useLimits bounds the public routes per visitor and per signed-in wallet
 // (api.VisitorLimits) and the worker's AI work (aiGate).
 func useLimits(srv *api.Server, pool *pgxpool.Pool) {
-	srv.Visitors = fairuse.New(fairuse.PGCounter{Pool: pool}, api.VisitorLimits)
+	// MANDATE_VISITOR_LOOKUPS_PER_DAY: coin, wallet and search pages one
+	// visitor may open a day (400)
+	limits := map[string]fairuse.Limit{}
+	for k, v := range api.VisitorLimits {
+		limits[k] = v
+	}
+	look := limits[api.UseLookup]
+	look.PerDay = envZero("VISITOR_LOOKUPS_PER_DAY", look.PerDay)
+	limits[api.UseLookup] = look
+	srv.Visitors = fairuse.New(fairuse.PGCounter{Pool: pool}, limits)
 	visitorLimits = srv.Visitors
 	srv.AIAllow, srv.AIDone = aiGate(pool)
 }

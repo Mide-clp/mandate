@@ -68,6 +68,7 @@ services:
       MANDATE_CHECKUP_PER_DAY: ${MANDATE_CHECKUP_PER_DAY:-10}
       MANDATE_PROPOSE: ${MANDATE_PROPOSE:-off}
       MANDATE_ADMIN_WALLETS: ${MANDATE_ADMIN_WALLETS:-}
+      MANDATE_VISITOR_LOOKUPS_PER_DAY: ${MANDATE_VISITOR_LOOKUPS_PER_DAY:-400}
       # true only behind a proxy on this host (Caddy): each visitor's limits
       # are counted by the address the proxy forwards.
       MANDATE_TRUST_PROXY: ${MANDATE_TRUST_PROXY:-false}
