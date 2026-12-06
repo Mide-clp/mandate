@@ -37,6 +37,15 @@ One rule for every rate on a public page: the figure, the count behind it and it
 - Go: `rate.New(k, n)` (minimum 30) or `rate.NewAt(k, n, min)` gives a `Share` (`{"k","n","min","value","lo","hi","reason"}`, Wilson 90% range; `value`, `lo` and `hi` are null under the minimum). `Share.State()` is `none`, `counts` or `rate`, the three forms of a line such as "first grades". `rate.Pct` prints "2.3%" or "48%"; `Share.Range()` prints "26% to 53%". `rate.SinceOf(first, now)` gives the record's start day for the "recording since" line. Half-Life's `lifetable.Share` is the same shape.
 - Svelte: `<Rate share={fromServer} noun="calls" one="call" what="right a week later" none="No grades yet." />`, or `k`, `n` and `min` to work it out in the page; `inline` for a table cell or a sentence. It prints "Too few to judge" with the count and the size it needs under the minimum. `<RecordingSince since="2026-12-04" />` prints "Recording since 4 Dec 2026"; `verb` and `after` change the words ("Written down since 5 Dec 2026; 61 notes").
 
+## Crediting CoinGecko
+
+Every data set that comes from CoinGecko carries a credit close to it, in one of the forms CoinGecko's [attribution guide](https://brand.coingecko.com/resources/attribution-guide) allows. Credit only what came from that source: data read from Solana or anywhere else takes its own credit.
+
+- Svelte: `<Attribution source="coingecko" app="tare" />` prints "Data provided by CoinGecko", linked to coingecko.com with the app's referral tag. `source="geckoterminal"` is for on-chain data (pools, trades, OHLCV, token info, holders): "On-chain data provided by GeckoTerminal". `words` picks another allowed form (`price`, `source`, `api`, `powered`); `logo` shows the official logo after "Data powered by" (or "On-chain data provided by"), the light or the night one with the theme; `variant="full"` is a bordered pill for a data sources part. `attributionText(source, words)` gives the same words as plain text.
+- Go, for a share card's `Source`: `sharecard.CreditCoinGecko`, `CreditCoinGeckoPrice`, `CreditCoinGeckoSource`, `CreditCoinGeckoAPI`, `CreditGeckoTerminal`, `CreditGeckoTerminalBy`, `CreditGeckoTerminalFrom`.
+- The logos in `ui/src/assets/coingecko` are CoinGecko's own files from its brand kit, unmodified. They are its trademarks, used only for this credit, and are not under this repository's licence.
+- The plain words check fails on "Data by CoinGecko" and on any claim of partnership or endorsement.
+
 ## Plain words check
 
 `design/scripts/copy-lint.mjs` reads what readers see and reports, as `file:line`, words on the apps' banned list (with what to write instead) and sentences over 25 words. It reads Svelte (text, words in attributes such as `title`, `label` and `aria-label`, strings in script and expressions), TS and JS copy and help files, and Go when named; tests, `generated/` and `node_modules` are skipped. Words banned in one sense only ("figure", "followed", "reading") are listed as `check` and never fail the run.

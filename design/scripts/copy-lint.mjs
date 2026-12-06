@@ -42,7 +42,10 @@ export const RULES = [
   { words: 'record id', re: /\brecord ids?\b/i, write: 'nothing: say what the person can do instead' },
   { words: 'endpoint', re: /\bendpoints?\b/i, write: 'nothing: say what the person can do instead' },
   { words: 'job', re: /\bjobs?\b/i, write: 'nothing: say what the person can do instead' },
-  { words: 'API', re: /(?<!CoinGecko )\bAPI\b/, write: 'nothing ("Data by CoinGecko API" stays)' },
+  { words: 'API', re: /(?<!CoinGecko )\bAPI\b/, write: 'nothing ("Powered by CoinGecko API" stays)' },
+  // CoinGecko's attribution guide: only its own forms, and no claim of endorsement.
+  { words: 'Data by CoinGecko', re: /(?<!\bprice )\bdata by (?:coingecko|geckoterminal)\b/i, write: '"Data provided by CoinGecko", "Price data by CoinGecko", "Source: CoinGecko" or "Powered by CoinGecko API" (on-chain data: "On-chain data provided by GeckoTerminal"); use the Attribution component' },
+  { words: 'CoinGecko endorsement', re: /\b(?:official(?: data)? partner|partner(?:s|ed|ship)?(?: with| of)?|in collaboration with|in partnership with|recommended by|endorsed by|together with)\b[^.!?\n]{0,24}\b(?:coingecko|geckoterminal)\b|\b(?:coingecko|geckoterminal)\b[^.!?\n]{0,24}\b(?:partner(?:s|ship)?|endorse[sd]?|recommends?)\b/i, write: 'nothing: credit the data ("Data provided by CoinGecko") and claim no partnership or endorsement' },
   { words: 'fetch', re: /\bfetch(?:es|ed|ing)?\b/i, write: 'nothing: say what is happening' },
   { words: 'null', re: /\bnull\b/i, write: 'nothing: say what is missing and why' },
   { words: 'bucket', re: /\bbuckets?\b/i, write: 'nothing: name the group' },

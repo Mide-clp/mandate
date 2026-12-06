@@ -65,6 +65,7 @@ export { default as ChainTag } from './ChainTag.svelte';
 export { default as LabelChips } from './LabelChips.svelte';
 export { type AssetPlace, placeWord, placeSentence, addressWord, explorerHref, shortAddress, safeHref } from './place';
 // Forms and attribution 
+export { default as Attribution, attributionHref, attributionText, type AttributionSource, type AttributionWords } from './Attribution.svelte';
 export { default as CoinGeckoAttribution } from './CoinGeckoAttribution.svelte';
 export { default as Checkbox } from './Checkbox.svelte';
 export { default as ChoiceGroup, type Choice } from './ChoiceGroup.svelte';
