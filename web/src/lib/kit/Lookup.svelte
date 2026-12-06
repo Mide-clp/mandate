@@ -3,7 +3,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import Icon from './Icon.svelte';
-  import { looksLikeAddress } from '$lib/checkup';
+  import { looksLikeAddress, ticker } from '$lib/checkup';
   import { findCoins, enteredHref as coinHref, lookupHref, searchSpent, type Match } from '$lib/lookup';
   import { short } from '$lib/format';
 
@@ -76,6 +76,8 @@
     if (open && list[at] && searched === t) return leave(coinHref(list[at].id));
     // an address opens its page at once; that page finds out what the address is and says so while it reads
     if (looksLikeAddress(t)) return leave(`/open/${encodeURIComponent(t)}`);
+    // the names were already searched as it was typed and none matched: a short name opens its coin page, with no second search
+    if (searched === t && !list.length && /^\$?[A-Za-z][A-Za-z0-9]{1,9}$/.test(t)) return leave(coinHref(ticker(t)));
     busy = true;
     const href = await lookupHref(t);
     spent = searchSpent();

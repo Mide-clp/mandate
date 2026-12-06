@@ -10,7 +10,9 @@ const [coin = 'JUP', wallet = ''] = process.argv.slice(2);
 const PAGES = ['/', `/coin/${coin}`, `/coin/${coin}/research`, '/coin/NOSUCHCOINX', '/activity', '/record', '/check', '/guide', '/more', '/admin', '/nope'];
 if (wallet) PAGES.push(`/wallet/${wallet}`);
 // Research keeps a live line open, so its pages are read after a fixed wait; with a wallet they are read for that wallet
-const RESEARCH = ['/research', '/research/deep-dives', '/research/nope'];
+// Research is a page in the main shell; its old addresses forward to the coin's one page, and the admin pages are
+// the not-found page for anyone who is not an admin
+const RESEARCH = ['/research', '/research/deep-dives', '/research/nope', '/research/admin', `/open/${coin}`];
 if (process.env.RESEARCH_COIN) RESEARCH.push(`/research/coin/${process.env.RESEARCH_COIN}`);
 PAGES.push(...RESEARCH);
 // what a person never sees: how Mandate is run, built or paid for
@@ -33,7 +35,9 @@ for (const theme of ['day', 'night']) {
     let refused = 0;
     const which = new Set();
     p.on('request', (r) => { if (/\/api\/(coins?|search|resolve|wallets|watch)(\/|\?|$)/.test(new URL(r.url()).pathname + '/')) lookups++; });
-    p.on('response', (r) => { if (r.status() === 429) { refused++; which.add(new URL(r.url()).pathname.replace(/[0-9a-f-]{36}/g, '{id}')); } });
+    // A read refused for a moment is asked again by the page (lib/api.ts), and other checks on this machine share the
+    // same allowance, so only a refusal for the rest of the day counts here; a page that ends on a failure line counts too.
+    p.on('response', async (r) => { if (r.status() !== 429) return; const d = await r.json().catch(() => null); if (d?.daily === true) { refused++; which.add(new URL(r.url()).pathname.replace(/[0-9a-f-]{36}/g, '{id}')); } });
     for (const u of PAGES) {
       errs.length = 0;
       lookups = 0;
@@ -43,11 +47,14 @@ for (const theme of ['day', 'night']) {
       const live = u.startsWith('/research');
       await p.goto(base + u, { waitUntil: live ? 'load' : 'networkidle' });
       await p.waitForTimeout(live ? 3000 : 250);
+      // a read that was refused for a moment is being asked again: give the page time to finish
+      await p.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
       const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       const text = await p.evaluate(() => document.body.innerText);
       const hit = text.match(BAN);
       const blank = text.trim().length < 40;
-      const problems = [errs.length && `page error: ${errs[0]}`, wide > 0 && `scrolls sideways by ${wide}px`, hit && `shows "${hit[0]}"`, blank && 'is blank', refused && `had ${refused} reads refused for being too many (${[...which].slice(0, 4).join(', ')})`].filter(Boolean);
+      const failed = u !== '/nope' && text.match(/Mandate could not (open|read|load) [^.]*just now/);
+      const problems = [errs.length && `page error: ${errs[0]}`, wide > 0 && `scrolls sideways by ${wide}px`, hit && `shows "${hit[0]}"`, blank && 'is blank', failed && `ends on "${failed[0]}"`, refused && `had ${refused} reads refused for the rest of the day (${[...which].slice(0, 4).join(', ')})`].filter(Boolean);
       if (problems.length) { bad++; console.log(`${theme} ${w}px ${u}: ${problems.join('; ')}`); }
       await p.waitForTimeout(Math.max(0, lookups * 3000 - (Date.now() - t0)));
     }
