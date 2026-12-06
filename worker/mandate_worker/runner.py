@@ -76,8 +76,14 @@ def tokens_of(row: LedgerRow) -> tuple[int, int]:
 
 
 def row_usd(row: LedgerRow) -> float:
-    v = row.cost_usd if row.cost_usd is not None else (row.estimated_usd or Decimal(0))
-    return float(v)
+    """What a call cost: its priced cost, else its estimate. A call that has
+    no price and used no tokens never reached the model (the connection
+    failed), so it cost nothing and is not counted against the day."""
+    if row.cost_usd is not None:
+        return float(row.cost_usd)
+    if tokens_of(row) == (0, 0):
+        return 0.0
+    return float(row.estimated_usd or Decimal(0))
 
 
 def budget_of(controls: dict[str, Any]) -> float | None:
