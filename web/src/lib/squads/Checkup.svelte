@@ -2,6 +2,7 @@
      with its grade, one paragraph, what to change where there is something, and its numbers at right. While it is
      being read each part says so. Then "Keep it checked". The verdict, the grades and every sentence are the core's. -->
 <script lang="ts">
+  import Credit from '$lib/research/Credit.svelte';
   import TeamBar from './TeamBar.svelte';
   import { kept } from './kept.svelte';
   import { app } from '$lib/state/app.svelte';
@@ -212,6 +213,8 @@
         <div class="part" aria-busy="true"><div><h3>{P.name}</h3><span class="g mk unknown"><Icon name="clock" />Reading</span></div><p class="muted">Not ready yet.</p><span></span></div>
       {/if}
     {/each}
+    <!-- who must sign is read from Solana; what the treasury is worth is priced by CoinGecko -->
+    {#if ready}<Credit kind="price" />{/if}
   </section>
 
   {#if ready && rep}

@@ -15,7 +15,9 @@
   const address = $derived((page.params.address ?? '').trim());
   const base = $derived(`/check/${encodeURIComponent(address)}`);
   let team = $state<TeamAt | null | undefined>(undefined);
-  let ps = $state<Proposal[] | null>(null);
+  // a time Mandate proposed nothing is a row too: it has no number, so it is known by its check (run_id)
+  type Row = Proposal & { why?: { kind: string; line: string; rule_number?: number | null } | null; ended_at?: string | null };
+  let ps = $state<Row[] | null>(null);
   let lines = $state<Line[]>([]);
   let err = $state('');
   let turn = $state(0);
@@ -44,7 +46,7 @@
   type Kind = 'waiting' | 'done' | 'left' | 'stopped' | 'nothing';
   // the core's stamp says where a proposal stands; an older answer carries only its status
   const BY: Record<string, Kind> = { drafted: 'waiting', proposed: 'waiting', filed: 'waiting', approved: 'waiting', executed: 'done', rejected: 'left', cancelled: 'left', expired: 'left', not_filed: 'stopped', held: 'stopped', failed: 'stopped', guard_failed: 'stopped', nothing: 'nothing' };
-  const kind = (p: Proposal): Kind => BY[p.stamp] ?? BY[p.status] ?? 'left';
+  const kind = (p: Row): Kind => BY[p.stamp] ?? BY[p.status] ?? 'left';
   const WORD: Record<Kind, [St, string]> = { waiting: ['out', 'Waiting for signers'], done: ['holds', 'Approved and carried out'], left: ['unknown', 'Left by your signers'], stopped: ['unknown', 'Stopped before proposing'], nothing: ['unknown', 'Proposed nothing'] };
   const END: Record<string, string> = { expired: 'It ran out of time with too few signatures.', rejected: 'Your signers rejected it in Squads.', cancelled: 'It was cancelled.', approved: 'Approved; a signer can now carry it out in Squads.' };
   const sorted = $derived([...(ps ?? [])].sort((a, b) => Number(kind(b) === 'waiting') - Number(kind(a) === 'waiting') || b.created_at.localeCompare(a.created_at)));
@@ -87,12 +89,12 @@
     <section class="sec">
       <header><h2 class="h2">Every proposal</h2><span class="by">What waits first, then newest</span></header>
       <ul class="rows props">
-        {#each sorted as p (p.id)}
+        {#each sorted as p (p.id ?? `check-${p.run_id}`)}
           {@const k = kind(p)}
           <li class:wt={k === 'waiting'}>
             <span class="no"><b>{k === 'nothing' ? 'A check' : `Proposal ${p.id}`}</b><small>{ddt(p.created_at)}</small></span>
-            <span class="what"><b>{say(p.title, lines).replace(/\.?$/, '.')}</b>{#if p.sentence}<small>{say(p.sentence, lines)}</small>{/if}</span>
-            <span class="stt"><Mark st={WORD[k][0]} word={WORD[k][1]} />{#if k === 'waiting' || k === 'done'}<small>{Math.min(p.approvals, p.threshold || p.approvals)} of {p.threshold} signatures</small>{/if}{#if END[p.stamp] ?? END[p.status]}<small>{END[p.stamp] ?? END[p.status]}</small>{/if}</span>
+            <span class="what"><b>{say(p.title, lines).replace(/\.?$/, '.')}</b>{#if p.why?.line}<small>{say(p.why.line, lines)}</small>{/if}{#if p.sentence && p.sentence !== p.why?.line}<small>{say(p.sentence, lines)}</small>{/if}</span>
+            <span class="stt"><Mark st={WORD[k][0]} word={WORD[k][1]} />{#if k === 'waiting' || k === 'done'}<small>{Math.min(p.approvals, p.threshold || p.approvals)} of {p.threshold} signatures</small>{/if}{#if END[p.stamp] ?? END[p.status]}<small>{END[p.stamp] ?? END[p.status]}</small>{/if}{#if p.ended_at}<small>Ended {ddt(p.ended_at)}</small>{/if}</span>
             {#if k !== 'nothing'}<a class="more" href={`${base}/fix/${p.id}`}>Open<Icon name="right" /></a>{:else}<span></span>{/if}
           </li>
         {/each}

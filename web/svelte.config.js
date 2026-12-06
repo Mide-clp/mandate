@@ -15,7 +15,8 @@ export default {
         'default-src': ['self'],
         'script-src': ['self'],
         'style-src': ['self', 'unsafe-inline'],
-        'img-src': ['self', 'data:'],
+        // coin logos in the search list come from CoinGecko's image host, and from nowhere else
+        'img-src': ['self', 'data:', 'https://coin-images.coingecko.com'],
         'font-src': ['self'],
         'connect-src': ['self'],
         'object-src': ['none'],

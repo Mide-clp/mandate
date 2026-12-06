@@ -1,5 +1,6 @@
 <!-- Record: Mandate's own calls, checked after 7 days, as evidence of how good they are. Every note, right or wrong. -->
 <script lang="ts">
+  import Credit from '$lib/research/Credit.svelte';
   import { ApiError } from '$lib/api';
   import { view } from '$lib/state/view.svelte';
   import { short, price, hhmm, longDay } from '$lib/format';
@@ -87,7 +88,7 @@
   {#if empty}
     <section class="sec">
       <header><h2 class="h2">How a call is checked</h2></header>
-      <p class="prose how">Each note says where a coin will end the next 7 days against SOL: more than 5 points ahead, more than 5 points behind, or within 5 points. Seven days later Mandate compares the two prices on CoinGecko. SOL's own call is against Bitcoin.</p>
+      <p class="prose how">Each note says where a coin will end the next 7 days against SOL. That is more than 5 points ahead, more than 5 points behind, or within 5 points. Seven days later Mandate compares the two prices on CoinGecko. SOL's own call is against Bitcoin.</p>
     </section>
     <Foot />
   {:else}
@@ -99,12 +100,12 @@
     </div>
     {#if dots.length}
       <section class="sec">
-        <header><h2 class="h2">Where each checked call ended</h2><span class="by">One dot a call · points against its benchmark after 7 days</span></header>
+        <header><h2 class="h2">Where each checked call ended</h2><span class="by">One dot a call · points against the coin it is compared with, after 7 days</span></header>
         <div class="plot">
-          <svg viewBox="0 0 {W} {H}" role="img" aria-label="{dots.length} calls: {C.right} right, {dots.length - C.right} wrong, placed by how far the coin ended from its benchmark">
+          <svg viewBox="0 0 {W} {H}" role="img" aria-label="{dots.length} calls: {C.right} right, {dots.length - C.right} wrong, placed by how far the coin ended from the coin it is compared with">
             <rect x={xs(-5)} y="8" width={xs(5) - xs(-5)} height={mid - 8} fill="var(--sunk)" /><line x1={L} x2={W - L} y1={mid} y2={mid} stroke="var(--ink)" />
             {#each TICKS as t (t)}<line x1={xs(t)} x2={xs(t)} y1={mid} y2={mid + 5} stroke="var(--ink)" /><text x={xs(t)} y={mid + 20} text-anchor={t === -15 ? 'start' : t === 15 ? 'end' : 'middle'} font-size="12" fill="var(--ink-3)">{t === 0 ? 'level' : Math.abs(t) + (Math.abs(t) === 15 ? ' or more ' : ' ') + (t < 0 ? 'behind' : 'ahead')}</text>{/each}
-            {#each dots as x (x.id)}<circle cx={x.cx} cy={x.cy} r="4.5" fill={x.right ? 'var(--ink)' : 'none'} stroke={x.right ? 'var(--ink)' : 'var(--red-solid)'} stroke-width="1.5"><title>{x.coin}: ended {vs(x.e7, 'its benchmark')}. {x.right ? 'Right' : 'Wrong'}.</title></circle>{/each}
+            {#each dots as x (x.id)}<circle cx={x.cx} cy={x.cy} r="4.5" fill={x.right ? 'var(--ink)' : 'none'} stroke={x.right ? 'var(--ink)' : 'var(--red-solid)'} stroke-width="1.5"><title>{x.coin}: ended {vs(x.e7, 'the coin it is compared with')}. {x.right ? 'Right' : 'Wrong'}.</title></circle>{/each}
           </svg>
         </div>
         <p class="plotkey"><span><i class="r"></i>Right</span><span><i class="w"></i>Wrong</span><span>The shaded band is "within 5 points". A wrong call is as easy to find here as a right one.</span></p>
@@ -156,6 +157,8 @@
             {/each}
           </tbody>
         </table>
+        <!-- each call is marked against SOL with CoinGecko's prices -->
+        <Credit kind="price" />
         {#if list.length > shown}<p class="morep"><button class="btn sm" onclick={() => (shown += 20)}>{list.length - shown <= 20 ? (list.length - shown === 1 ? 'Show the other note' : `Show the other ${list.length - shown}`) : 'Show 20 more'}</button>{#if list.length - shown > 20} <span class="faint">{list.length - shown} more notes</span>{/if}</p>{/if}
       {:else}
         <p class="lede nomatch">No notes match "{cur[1]}" yet.</p>

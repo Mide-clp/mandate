@@ -124,7 +124,7 @@
 {/if}
 {#if admin && tab === 'controls'}
   <section class="sec tabbed">
-    <header><h2 class="h2">What is switched on</h2><span class="by">A switch takes effect before the next job starts</span></header>
+    <header><h2 class="h2">What is switched on</h2><span class="by">A switch takes effect before the next piece of work starts</span></header>
     {#if partsErr}<p class="lede">{partsErr}</p>
     {:else if !parts}<p class="wait">Reading the switches…</p>
     {:else}
@@ -150,8 +150,8 @@
     {:else if !jobs}<p class="wait">Reading the queue…</p>
     {:else if !jobs.length}<p class="lede">Nothing is running or waiting.</p>
     {:else}
-      <div class="jobs" role="table" aria-label="Jobs">
-        <div class="jh" role="row"><span role="columnheader">Job</span><span role="columnheader">Coin</span><span role="columnheader">Asked</span><span role="columnheader">Where it is</span></div>
+      <div class="jobs" role="table" aria-label="Work in the queue">
+        <div class="jh" role="row"><span role="columnheader">Work</span><span role="columnheader">Coin</span><span role="columnheader">Asked</span><span role="columnheader">Where it is</span></div>
         {#each jobs as j, i (i)}
           <div role="row"><span class="jn"><b role="cell">{j.job}</b><span class="jc" role="cell"><span class="dot" aria-hidden="true">{' · '}</span>{j.coin}</span></span><span class="ja" role="cell">{noYear(j.asked_at)}</span><span class="jw" role="cell">{j.state_words}{#if j.retry}<small>Mandate tries again by itself.</small>{/if}</span></div>
         {/each}

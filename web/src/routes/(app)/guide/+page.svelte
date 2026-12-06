@@ -15,7 +15,7 @@
   const hr = $derived(g?.holdings_rules);
   const S = $derived<[string, string, string?, string?][]>([
     ['You bring the coins', "Sign in with your wallet, or enter a wallet address, a coin's address or a coin's name. Mandate never suggests a coin to you.", '/', 'See the two ways in'],
-    ['It leaves out what is not worth researching', `In a wallet, a coin is researched when you hold at least ${hr ? whole(hr.min_value) : '$10'} of it, it has a live market and it is still listed. Stablecoins are shown and not researched. The page lists every coin left out, with its value and the reason, and you can ask for one worth ${hr ? whole(hr.min_value) : '$10'} or more to be researched anyway.`, view.address ? view.home : undefined, view.mine ? 'See your wallet' : 'See the wallet'],
+    ['It leaves out what is not worth researching', `In a wallet, a coin is researched when you hold at least ${hr ? whole(hr.min_value) : '$10'} of it, it has a live market and it is still listed. Stablecoins are shown and not researched. The page lists every coin left out, with its value and the reason. You can ask for one worth ${hr ? whole(hr.min_value) : '$10'} or more to be researched anyway.`, view.address ? view.home : undefined, view.mine ? 'See your wallet' : 'See the wallet'],
     ['It gathers the facts', 'Price and trading, holders, the money in its pools, safety, social activity and the news. Each fact gets a number and keeps its source and the time it was read. What Mandate cannot check, it lists.'],
     ['It reads up on the coin', 'The project, social activity, the story, and what is on Solana. A claim is recorded only together with its source.'],
     ['It argues the other side', 'Every note carries the case against, and weak claims are taken out.'],

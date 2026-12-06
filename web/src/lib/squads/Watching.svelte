@@ -1,9 +1,11 @@
 <!-- A team Mandate already checks: the one boxed thing is the fix waiting for signatures (what it does, why, the
      seats, "Open it in Squads"); then the team's rules, each with its number and state; then what happened. -->
 <script lang="ts">
+  import { getTreasuryCoins } from '$lib/holdings';
+  import Credit from '$lib/research/Credit.svelte';
   import { api, teamPath } from '$lib/api';
   import { app } from '$lib/state/app.svelte';
-  import { every, plural, short } from '$lib/format';
+  import { every, plural, short, usd } from '$lib/format';
   import { ddt } from '$lib/desk';
   import { fixOf, gets, sends } from '$lib/fix';
   import { getAgentKey, type AgentKey } from '$lib/watch';
@@ -14,6 +16,16 @@
   import Foot from '$lib/kit/Foot.svelte';
 
   let { team, policy }: { team: TeamAt; policy: Policy } = $props();
+  // the treasury's coins that need a look: tied to a broken rule or a waiting proposal first, then a broken or
+  // outside condition. undefined while reading, null when the read stopped.
+  let coins = $state<Awaited<ReturnType<typeof getTreasuryCoins>> | null | undefined>(undefined);
+  $effect(() => {
+    const m = team.treasury.multisig;
+    coins = undefined;
+    getTreasuryCoins(m).then((c) => m === team.treasury.multisig && (coins = { ...c, judged: c.judged ?? [] }), () => m === team.treasury.multisig && (coins = null));
+  });
+  const nCoins = $derived(coins?.judged.length ?? 0);
+  const look = $derived((coins?.judged ?? []).filter((r) => r.tie || r.worst === 'broken' || r.worst === 'out').sort((a, b) => Number(!!b.tie) - Number(!!a.tie)).slice(0, 4));
 
   let proposals = $state<Proposal[]>([]);
   let prop = $state<ProposalDetail | null>(null);
@@ -116,6 +128,25 @@
       </li>
     {/each}
   </ul>
+  <!-- a rule's reading is worked out from the treasury on Solana and CoinGecko's prices -->
+  <Credit kind="price" />
+</section>
+
+<section class="sec">
+  <header><h2 class="h2">Research on the treasury</h2><a class="more" href={`${base}/coins`}>Treasury research</a></header>
+  {#if coins === undefined}
+    <div class="skrows flat" aria-hidden="true"><div><span class="skel" style="width:20%"></span><span class="skel" style="width:40%"></span></div></div>
+  {:else if coins === null}
+    <p class="muted pad">Mandate could not read the treasury's coins just now. <a href={`${base}/coins`}>Open Treasury research</a> to try again.</p>
+  {:else if !look.length}
+    <p class="muted pad">{nCoins ? `No coin in the treasury needs a look. Mandate researches ${plural(nCoins, 'coin', 'coins')} here.` : 'The treasury holds no coin Mandate researches.'}</p>
+  {:else}
+    <ul class="rows tcoins">
+      {#each look as r (r.mint)}
+        <li class:brk={!!r.tie}><a href="/coin/{encodeURIComponent(r.mint)}"><b>{r.symbol || r.name}</b></a><span>{r.value_usd != null ? usd(r.value_usd) : 'No price'}</span><span>{#if r.tie}<b>{r.tie.line}</b>{:else}{r.tally}{/if}</span></li>
+      {/each}
+    </ul>
+  {/if}
 </section>
 
 <section class="sec">
@@ -164,4 +195,9 @@
     .rules li.brk { box-shadow: -20px 0 0 var(--red-wash), 20px 0 0 var(--red-wash); }
     .keyline .btn { margin: 8px 0 0; display: flex; }
   }
+  .pad { padding: 16px 0; }
+  .skrows.flat { margin-top: 0; border-top: 0; }
+  .tcoins > li { display: grid; grid-template-columns: 150px 130px 1fr; gap: 16px; padding: 14px 0; }
+  .tcoins > li.brk { background: var(--red-wash); margin: 0 -12px; padding: 14px 12px; }
+  @media (max-width: 860px) { .tcoins > li { grid-template-columns: 1fr; gap: 2px; } }
 </style>

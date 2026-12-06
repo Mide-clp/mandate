@@ -1,6 +1,7 @@
 <!-- A team's rules, in full: each rule with its number now, its limit and its hourly checks. A row opens in place.
      A member changes a limit, removes a rule, adds one Mandate can check, or pauses Mandate for the team. -->
 <script lang="ts">
+  import Credit from '$lib/research/Credit.svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { ApiError, api, send, teamPath } from '$lib/api';
@@ -336,6 +337,7 @@
         </li>
       {/each}
     </ul>
+    <Credit kind="price" />
   </section>
 
   {#if member}

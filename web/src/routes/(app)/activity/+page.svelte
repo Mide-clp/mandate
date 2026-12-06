@@ -56,7 +56,7 @@
   <header class="ph">
     <p class="eyebrow">Activity</p>
     <h1 class="h1">Activity is what Mandate did on your coins.</h1>
-    <p class="lede">Sign in with your wallet, or enter a wallet address, to see each daily check, each change of state and each result on the coins in it.</p>
+    <p class="lede">Sign in with your wallet, or enter a wallet address. You then see each daily check, each change of state and each result on its coins.</p>
     <div class="alook"><Lookup big /></div>
     <p class="asi"><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></p>
   </header>

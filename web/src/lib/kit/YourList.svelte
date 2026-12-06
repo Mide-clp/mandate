@@ -2,6 +2,7 @@
      what price, the move since, and its note's state. The field adds a coin by address, ticker or name; "Remove"
      takes one off. Mandate never adds a coin itself. Prop: onchange(count), told when the list changes size. -->
 <script lang="ts">
+  import Credit from '$lib/research/Credit.svelte';
   import { ApiError } from '$lib/api';
   import { day, pct, short } from '$lib/format';
   import { getList, addToList, removeFromList, type ListRow, type YourList } from '$lib/list';
@@ -67,6 +68,7 @@
           </div>
         {/each}
       </div>
+      <Credit kind="price" />
     {:else}
       <p class="lede pad">Nothing on your list yet. Add a coin below, or open a coin and choose "Add to my list".</p>
     {/if}

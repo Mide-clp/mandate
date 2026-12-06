@@ -2,6 +2,7 @@
      against Solana coins as it is typed. A whole address is looked up as soon as it is pasted, and the field says what
      it is (a wallet, a coin, a Squads) in the list and on the button before anything opens. -->
 <script lang="ts">
+  import Credit from '$lib/research/Credit.svelte';
   import { goto } from '$app/navigation';
   import Icon from './Icon.svelte';
   import { looksLikeAddress, ticker } from '$lib/checkup';
@@ -29,6 +30,8 @@
   const id = $derived(big ? 'sugb' : 'sug');
   const isAddr = $derived(looksLikeAddress(v.trim()));
   // what a pasted address is: undefined while Mandate looks it up, null when the lookup got no answer
+  // a logo that does not load gives way to the coin's first letter
+  const noLogo = $state<Record<string, boolean>>({});
   let what = $state<Resolved | null | undefined>(undefined);
   type Kind = { line: string; label: string; href: string };
   const kind = $derived.by((): Kind | null => {
@@ -162,9 +165,10 @@
       {#each list as c, i (c.id)}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <div role="option" tabindex="-1" id="{id}-o{i}" aria-selected={i === at} onmousedown={(e) => (e.preventDefault(), leave(coinHref(c.id)))}>
-          <b class="tk">{#if c.image}<img src={c.image} alt="" width="20" height="20" loading="lazy" />{:else}<i class="lg" aria-hidden="true">{c.symbol.slice(0, 1)}</i>{/if}{c.symbol}</b><span class="nm">{c.name} <span class="mono faint">{short(c.mint)}</span></span><span class="has" class:y={c.has_note}>{#if c.price_usd != null}<span class="px">{usd(c.price_usd)}</span>{/if}{c.has_note ? 'Has a note' : 'No note yet'}</span>
+          <b class="tk">{#if c.image && !noLogo[c.image]}<img src={c.image} alt="" width="20" height="20" onerror={() => (noLogo[c.image ?? ''] = true)} />{:else}<i class="lg" aria-hidden="true">{c.symbol.slice(0, 1)}</i>{/if}{c.symbol}</b><span class="nm">{c.name} <span class="mono faint">{short(c.mint)}</span></span><span class="has" class:y={c.has_note}>{#if c.price_usd != null}<span class="px">{usd(c.price_usd)}</span>{/if}{c.has_note ? 'Has a note' : 'No note yet'}</span>
         </div>
       {/each}
+      {#if list.some((c) => c.price_usd != null)}<div class="cr"><Credit kind="price" /></div>{/if}
     {:else if !v.trim()}
       <div class="none">Enter a wallet address, a coin's address or a coin's name.</div>
     {:else if searched === v.trim()}

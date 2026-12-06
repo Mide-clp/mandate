@@ -122,7 +122,7 @@
   <header class="ph">
     <p class="eyebrow">Squads · for a team's treasury</p>
     <h1 class="h1">Check who must sign and what your team holds.</h1>
-    <p class="lede">Paste your Squads address. Mandate reads it from Solana and checks four things: who must sign, what is in the treasury, how long the stablecoins last, and what two bad market days would have cost.</p>
+    <p class="lede">Paste your Squads address. Mandate reads it from Solana and checks four things. They are who must sign, what is in the treasury, how long the stablecoins last, and what two bad market days would have cost.</p>
     {@render ask()}
     <p class="note">In the Squads app the address is under Settings. You do not sign in, and Mandate never asks for a key.</p>
     <p class="fixed-line fl">{FIXED}</p>

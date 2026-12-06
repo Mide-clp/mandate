@@ -81,6 +81,7 @@ h1, h2, h3, p { margin: 0; }
 .look .sug .px { color: var(--ink); font-weight: 500; margin-right: 12px; font-variant-numeric: tabular-nums; }
 .look .sug [role='option'].kind { grid-template-columns: 1fr auto; align-items: center; }
 .look .sug [role='option'].kind .nm { color: var(--ink); font-weight: 500; }
+.look .sug .cr { padding: 0 12px 6px; }
 .look .sug .none { padding: 10px 12px; color: var(--ink-2); font-size: 14px; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: var(--r); border: 1px solid var(--ink); background: none; color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap; }

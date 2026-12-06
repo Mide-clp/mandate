@@ -77,7 +77,7 @@
   <section class="sec">
     <header><h2 class="h2">Where the two meet</h2><span class="by">The same research, for a wallet and for a treasury</span></header>
     <ol class="join">
-      <li><span class="n">1</span><b>Research on every coin held</b><span>A coin in your wallet and the same coin in your team's treasury share one note: the facts, the call, and what would prove it wrong.</span></li>
+      <li><span class="n">1</span><b>Research on every coin held</b><span>A coin in your wallet and in your team's treasury share one note. It has the facts, the call, and what would prove it wrong.</span></li>
       <li><span class="n">2</span><b>A condition or a rule breaks</b><span>A coin's condition is checked every day, a team's rule {hourly}. One bad check is not a break; it takes 2 or 3 in a row.</span></li>
       <li><span class="n">3</span><b>A proposal a person approves</b><span>For a wallet, Mandate tells you. For a Squads, it proposes a fix there, and your signers approve it or leave it.</span></li>
     </ol>

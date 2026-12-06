@@ -1,12 +1,13 @@
 <!-- Your coins: the holdings of one wallet, signed in or entered. Read from Solana, never typed. Holdings are
      filtered in code before any research; one line says how many are not researched and why. -->
 <script lang="ts">
+  import Credit from '$lib/research/Credit.svelte';
   import { app } from '$lib/state/app.svelte';
   import { view } from '$lib/state/view.svelte';
   import { ApiError, dayUsed } from '$lib/api';
   import { short, usd, pct } from '$lib/format';
   import { ddt } from '$lib/desk';
-  import { getHoldings, lastVisit, rememberVisit, type HoldingsPage, type HoldingRow } from '$lib/holdings';
+  import { getHoldings, getTreasuryCoins, lastVisit, rememberVisit, type HoldingsPage, type HoldingRow } from '$lib/holdings';
   import Icon from './Icon.svelte';
   import Mark from './Mark.svelte';
   import Foot from './Foot.svelte';
@@ -17,7 +18,8 @@
 
   // treasury: the name of the Squads whose treasury this is (the page is then that team's Treasury research, under its
   // team bar): the words say treasury, and the address does not become the wallet in view
-  let { address, mine = false, treasury = '' }: { address: string; mine?: boolean; treasury?: string } = $props();
+  // squads: the Squads address the treasury is read by (its coins then carry the tie to a rule or a proposal)
+  let { address, mine = false, treasury = '', squads = '' }: { address: string; mine?: boolean; treasury?: string; squads?: string } = $props();
   const W = $derived(treasury ? 'treasury' : 'wallet');
   /** The core's sentences are about a wallet; for a treasury they say so. */
   const tw = (t: string | null | undefined) => (!t || !treasury ? (t ?? '') : t.replace(/\b([Tt]his|[Tt]he|[Yy]our) wallet\b/g, (_m, a: string) => `${a.toLowerCase() === 'your' ? (a[0] === 'Y' ? 'This' : 'this') : a} treasury`).replace(/\bwallets\b/g, 'treasuries'));
@@ -32,7 +34,7 @@
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function load(a: string, first: boolean) {
-    getHoldings(a, first ? lastVisit(a) : null).then(
+    (squads ? getTreasuryCoins(squads) : getHoldings(a, first ? lastVisit(a) : null)).then(
       (r) => {
         if (a !== address) return;
         // the lists can come as null; a row is keyed by its coin, so no answer can leave one off or stop the page
@@ -98,7 +100,8 @@
     const x = d;
     const all = (x.judged ?? []).map((r) => ({ r, s: status(r, x) }));
     const ord = (s: Status) => (s.needs ? 0 : s.look ? 1 : 2);
-    return all.sort((a, b) => ord(a.s) - ord(b.s) || (b.r.value_usd ?? 0) - (a.r.value_usd ?? 0));
+    // a coin tied to a broken rule or a waiting proposal comes first
+    return all.sort((a, b) => Number(!!b.r.tie) - Number(!!a.r.tie) || ord(a.s) - ord(b.s) || (b.r.value_usd ?? 0) - (a.r.value_usd ?? 0));
   });
   const n = $derived(rows.length);
   const withNote = $derived(rows.filter((x) => x.s.st !== 'wait'));
@@ -191,11 +194,11 @@
     <header><h2 class="h2">Holdings</h2><span class="by">{withNote.length ? 'What needs you comes first, then the largest' : 'Largest first'}</span></header>
     <div class="rows hold">
       {#each rows as { r, s } (r.mint)}
-        <a href="/coin/{encodeURIComponent(r.mint)}{r.note ? '' : '?w=1'}" class:needs={s.needs}>
+        <a href="/coin/{encodeURIComponent(r.mint)}{r.note ? '' : '?w=1'}" class:needs={s.needs} class:tied={!!r.tie}>
           <span class="sy"><b>{name(r)}</b>{#if r.name && r.name !== name(r)}<span>{r.name}</span>{/if}</span>
           <span class="val"><b>{r.value_usd != null ? usd(r.value_usd) : 'No price'}</b> {#if shareOf(r.value_usd) != null}<small>{pct(shareOf(r.value_usd))}</small><span class="sharebar"><i style="width:{Math.min(100, (shareOf(r.value_usd) ?? 0) * 100)}%"></i></span>{/if}</span>
           <span>{#if s.st === 'wait'}<span class="mk unknown"><Icon name={s.icon ?? 'clock'} />{s.word}</span>{:else}<Mark st={s.st} word={s.word} />{/if}{#if r.note?.call}<small class="faint call">{r.note.call.said_words}</small>{/if}</span>
-          <span class="rv" class:plain={s.st === 'wait'}>{s.line}</span>
+          <span class="rv" class:plain={s.st === 'wait' && !r.tie}>{#if r.tie}<b class="tie">{r.tie.line}</b>{:else}{s.line}{/if}</span>
           <span class="go">Open {name(r)}<Icon name="right" /></span>
         </a>
       {/each}
@@ -208,6 +211,8 @@
       {/each}
     </div>
     <p class="note">Mandate reads this {W} from Solana once a day. It only writes down and checks. It never trades.</p>
+    <!-- the holdings are read from Solana; their prices and values are CoinGecko's -->
+    <Credit kind="price" />
   </section>
   {/if}
 {/snippet}
@@ -235,6 +240,8 @@
           <p class="more1"><button class="lk green" onclick={() => (loAll = true)}>Show the other {loRest.length}, worth under {whole(minValue)} or with no price</button></p>
         {/if}
         {#if x.rules}<p class="rules">A coin is researched when the {W} holds at least {whole(x.rules.min_value)} of it, it has a live market on CoinGecko, and it is still listed. The same rules apply to every wallet and treasury.</p>{/if}
+        <!-- with no coin drawn above, this list carries the values, so it carries their credit -->
+        {#if allLeft}<Credit kind="price" />{/if}
       {/if}
     </section>
   {/if}
@@ -261,7 +268,7 @@
 {:else}
   <header class="ph">{@render eyebrow()}<h1 class="h1">{tw(head)}</h1>{#if sub}<p class="lede">{tw(sub)}</p>{/if}</header>
   <div class="kpis" style="--n:{top2 ? 3 : 2}">
-    <div><span class="lab">In {treasury ? 'the treasury' : 'this wallet'}</span><p class="v">{worth > 0 ? usd(worth) : 'No price'}</p><p class="s">{priced.length < total ? `${coins(total)}, ${priced.length} with a price from CoinGecko` : `${coins(total)}, priced by CoinGecko`}</p></div>
+    <div><span class="lab">In {treasury ? 'the treasury' : 'this wallet'}</span><p class="v">{worth > 0 ? usd(worth) : 'No price'}</p><p class="s">{priced.length < total ? `${coins(total)}, ${priced.length} with a price from CoinGecko` : `${coins(total)}, with prices from CoinGecko`}</p></div>
     <div>
       <span class="lab">Researched</span>
       <p class="v">{n} of {total} {#if withNote.length || writing}<small>· {withNote.length === n ? `${needs.length} ${needs.length === 1 ? 'needs' : 'need'} you, ${look.length} worth a look` : `${withNote.length} ${withNote.length === 1 ? 'note' : 'notes'} ready${writing ? `, ${writing} being written` : ''}`}</small>{/if}</p>
@@ -294,6 +301,8 @@
   .prose { padding: 18px 0 4px; }
   .hold > a, .hold > div { grid-template-columns: 150px 150px 170px minmax(0, 1fr) auto; align-items: start; }
   .hold > div { display: grid; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--rule); color: var(--ink-2); }
+  .hold > a.tied { background: var(--red-wash); margin: 0 -12px; padding-left: 12px; padding-right: 12px; }
+  .hold .tie { font-weight: 600; color: var(--ink); }
   .hold .sy { min-height: 46px; }
   .hold .sy b { font-weight: 700; display: block; overflow-wrap: anywhere; }
   .hold .sy span { color: var(--ink-3); font-size: 13px; }
