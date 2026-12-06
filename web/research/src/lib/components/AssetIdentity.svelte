@@ -46,7 +46,7 @@
   const notes = $derived(id ? id.warnings.filter((w) => w.level === 'note') : []);
   const keyLine = $derived.by(() => {
     if (!id) return '';
-    if (id.address) return [addressLabel(id), id.chain_label, id.standard].filter(Boolean).join(' · ');
+    if (id.address) return [sourcing ? addressLabel(id) : "Coin's address", id.chain_label, id.standard].filter(Boolean).join(' · ');
     if (id.ticker) return ['Ticker', id.exchange || 'exchange not recorded', id.cik ? `CIK ${id.cik}` : null].filter(Boolean).join(' · ');
     return [kindWord(id.kind), id.chain_label || null].filter(Boolean).join(' · ');
   });
@@ -88,8 +88,8 @@
     <div class="key">
       <p class="t-label kicker">{keyLine}</p>
       {#if id.address}
-        {@render address(id.address, addressLabel(id).toLowerCase())}
-        {#if id.address_source}<p class="t-caption muted">From {id.address_source}.</p>{/if}
+        {@render address(id.address, sourcing ? addressLabel(id).toLowerCase() : "coin's address")}
+        {#if id.address_source && sourcing}<p class="t-caption muted">From {id.address_source}.</p>{/if}
       {:else if id.ticker}
         <p class="big">{id.ticker}</p>
       {:else if id.identifier}

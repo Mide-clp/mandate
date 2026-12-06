@@ -589,7 +589,7 @@
                 {#if report.score_components}<More label="How the evidence strength was scored"><ScoreBreakdown parts={report.score_components!} /></More>{/if}
               </Stack>
             {:else}
-              <p class="t-secondary">Not researched yet. A deep dive reads the sources, argues the case against it and writes a report{who.admin ? '; it is under Actions' : ''}.{#if !who.admin && fd?.research.running}{' '}A deep dive on {short} is waiting to start; its report appears on this page.{/if}{#if !who.admin && idn?.address}{' '}<a style="color: var(--fg); text-decoration: underline; text-underline-offset: 3px;" href={`/coin/${encodeURIComponent(idn.address)}`}>Open the note on {short}</a>{/if}</p>
+              <p class="t-secondary">Not researched yet. A deep dive reads the sources, argues the case against it and writes a report{who.admin ? '; it is under Actions' : ''}.{#if !who.admin && fd?.research.running}{' '}A deep dive on {short} is waiting to start. Its report will appear on this page.{/if}{#if !who.admin && idn?.address}{' '}<a style="color: var(--fg); text-decoration: underline; text-underline-offset: 3px;" href={`/coin/${encodeURIComponent(idn.address)}`}>Open the note on {short}</a>{/if}</p>
             {/if}
           </section>
 
@@ -693,7 +693,7 @@
         {#snippet notes()}
           {#if idn}
             <Stack gap="sm" data-note="identity">
-              <p class="t-label">{isStock ? 'Listing' : s?.chain === 'solana' ? 'Mint address' : 'Contract'}</p>
+              <p class="t-label">{isStock ? 'Listing' : !who.admin ? "Coin's address" : s?.chain === 'solana' ? 'Mint address' : 'Contract'}</p>
               {#if isStock}<p class="t-data">{[idn.ticker || symbol, idn.exchange].filter(Boolean).join(' · ')}</p>
               {:else if idn.address}<p class="t-data" title={idn.address}>{idn.address.slice(0, 6)}...{idn.address.slice(-4)}</p>
               {:else if idn.coingecko_id}<p class="t-data">CoinGecko id {idn.coingecko_id}</p>{/if}
