@@ -18,13 +18,14 @@ const WEIGHT: Record<string, number> = { primary: 100, secondary: 60, official: 
 
 export const host = (url: string | null | undefined) => {
   try {
-    return url ? new URL(url).hostname.replace(/^www\./, '') : '';
+    // a source read through its data service is named by its own site, never by the service's address
+    return url ? new URL(url).hostname.replace(/^(www|api|pro-api)\./, '') : '';
   } catch {
     return '';
   }
 };
 /** Only a web address is ever linked. */
-export const safeUrl = (url: string | null | undefined) => (url && /^https?:\/\//i.test(url) ? url : null);
+export const safeUrl = (url: string | null | undefined) => (url && /^https?:\/\//i.test(url) && !/^https?:\/\/(pro-)?api\./i.test(url) ? url : null);
 
 const BENCH: Record<string, string> = { BTC: 'Bitcoin', SOL: 'SOL', ETH: 'Ether' };
 export const benchWord = (b: string | null | undefined) => BENCH[(b ?? 'BTC').toUpperCase()] ?? (b ?? 'Bitcoin');
