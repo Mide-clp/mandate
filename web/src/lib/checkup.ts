@@ -2,7 +2,7 @@
 // core/internal/setup/setup.go) and the client for its routes (core/internal/api/checkups.go). Public, no sign-in.
 // The verdict, the four lines and the part grades are the core's words; the page prints each figure through
 // format.ts and opens it where it came from ({facts_base}facts/{id}).
-import { api, send, ApiError } from '$lib/api';
+import { dayUsed, api, send, ApiError } from '$lib/api';
 import type { FactFull } from '$lib/types';
 import { usd, pct, tokens, num, months } from '$lib/format';
 
@@ -324,12 +324,17 @@ export const pastedKind = (v: string): Pasted =>
 export const ticker = (v: string) => v.replace(/^\$/, '').toUpperCase();
 /** The coin page (M4, /coin/{ticker or mint}) is built: the front door offers JUP as an example. */
 export const COIN_PAGE = true;
+/** Whether the last lookup was refused because the visitor's reads for the day are used. */
+export const lookups = { spent: false };
 export type Resolved = { kind: 'squads' | 'wallet' | 'mint' | 'coin' | 'unknown'; id: string };
 /** What an address is. Null when the core cannot say (its route not there yet, or no answer): the check-up then finds out. */
 export async function resolve(q: string): Promise<Resolved | null> {
   try {
-    return await api<Resolved>(`/api/resolve?q=${encodeURIComponent(q)}`);
-  } catch {
+    const r = await api<Resolved>(`/api/resolve?q=${encodeURIComponent(q)}`);
+    lookups.spent = false;
+    return r;
+  } catch (e) {
+    lookups.spent = dayUsed(e);
     return null;
   }
 }

@@ -1,13 +1,16 @@
 // The coin lookup (Home's field and the top bar's): matching coins from GET /api/search (the coins Mandate follows and
 // the notes it has written, each marked with whether Mandate has a note on it). A ticker that matches none still opens
 // its coin page, where the core looks it up; a pasted address is asked of GET /api/resolve.
-import { looksLikeAddress, resolve, ticker, type Resolved } from '$lib/checkup';
+import { looksLikeAddress, resolve, ticker, lookups, type Resolved } from '$lib/checkup';
+import { dayUsed } from '$lib/api';
 import { searchCoins, type SearchMatch } from '$lib/desk';
 
 export type Match = SearchMatch;
 
 /** Coins matching what was typed, best first; none when the search cannot be read. */
-export const findCoins = (q: string): Promise<Match[]> => (q.trim() ? searchCoins(q.trim()).catch(() => []) : Promise.resolve([]));
+export const findCoins = (q: string): Promise<Match[]> => (q.trim() ? searchCoins(q.trim()).then((r) => ((lookups.spent = false), r), (e) => ((lookups.spent = dayUsed(e)), [])) : Promise.resolve([]));
+/** True when the last search or address lookup was refused because the day's reads are used. */
+export const searchSpent = () => lookups.spent;
 
 export const coinHref = (id: string) => `/coin/${encodeURIComponent(id)}`;
 /** A coin the person entered or opened from a wallet: its note starts at once when there is none. */
@@ -16,7 +19,7 @@ export const enteredHref = (id: string) => `${coinHref(id)}?w=1`;
 /** What a pasted address is, asked once and kept for the page. */
 const asked = new Map<string, Promise<Resolved | null>>();
 export function whatIs(v: string): Promise<Resolved | null> {
-  if (!asked.has(v)) asked.set(v, resolve(v));
+  if (!asked.has(v)) asked.set(v, resolve(v).then((r) => (r === null && asked.delete(v), r)));
   return asked.get(v)!;
 }
 

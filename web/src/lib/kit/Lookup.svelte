@@ -4,7 +4,7 @@
   import { goto } from '$app/navigation';
   import Icon from './Icon.svelte';
   import { looksLikeAddress } from '$lib/checkup';
-  import { findCoins, enteredHref as coinHref, lookupHref, type Match } from '$lib/lookup';
+  import { findCoins, enteredHref as coinHref, lookupHref, searchSpent, type Match } from '$lib/lookup';
   import { short } from '$lib/format';
 
   let { big = false, onbad, ondone }: { big?: boolean; onbad?: (bad: boolean) => void; ondone?: () => void } = $props();
@@ -15,6 +15,8 @@
   let searched = $state('');
   let busy = $state(false);
   let bad = $state(false);
+  // the visitor's reads for the day are used: one line under the field, and nothing opens
+  let spent = $state(false);
   let input: HTMLInputElement;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const id = $derived(big ? 'sugb' : 'sug');
@@ -23,6 +25,7 @@
   function typed() {
     const t = v.trim();
     bad = false;
+    spent = false;
     onbad?.(false);
     clearTimeout(timer);
     if (!t) {
@@ -38,6 +41,7 @@
     timer = setTimeout(async () => {
       const found = (await findCoins(t)).slice(0, 6);
       if (v.trim() !== t) return;
+      spent = searchSpent();
       list = found;
       at = 0;
       searched = t;
@@ -60,6 +64,8 @@
     busy = true;
     const href = await lookupHref(t);
     busy = false;
+    spent = searchSpent();
+    if (spent) return void (open = true);
     if (href) return leave(href);
     bad = true;
     open = !big;
@@ -88,7 +94,9 @@
     {#if big}<button class="btn go lg" type="button" disabled={busy} onclick={submit}>Show the research</button>{:else}<kbd>/</kbd>{/if}
   </div>
   <div class="sug" {id} role="listbox" hidden={!open}>
-    {#if bad}
+    {#if spent}
+      <div class="none">You can search again after 00:00 UTC.</div>
+    {:else if bad}
       <div class="none"><b>Mandate cannot read that.</b> A Solana address is 32 to 44 letters and numbers. A coin name is short, like JUP.</div>
     {:else if isAddr}
       <div class="none">That is an address. Press Enter. A wallet opens the coins it holds; a coin opens its research.</div>

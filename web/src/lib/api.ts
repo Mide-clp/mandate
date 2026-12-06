@@ -43,3 +43,7 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(/\
 export const teamPath = (team: number | string, rest: string) => `/api/t/${team}/${rest.replace(/^\//, '')}`;
 
 export const send = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
+
+/** True when the core refused a read because this visitor has used the day's reads. The core's own sentence for
+ *  that is never printed: each page says what the person can do after 00:00 UTC in its own words. */
+export const dayUsed = (e: unknown): boolean => e instanceof ApiError && e.status === 429 && /00:00 UTC/.test(e.sentence ?? '');

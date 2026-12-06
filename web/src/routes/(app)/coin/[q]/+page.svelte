@@ -5,7 +5,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { page } from '$app/state';
-  import { ApiError, api, send } from '$lib/api';
+  import { ApiError, api, send, dayUsed } from '$lib/api';
   import { app } from '$lib/state/app.svelte';
   import { view } from '$lib/state/view.svelte';
   import { short, usd, pct } from '$lib/format';
@@ -88,7 +88,7 @@
       },
       (e) => {
         if (want !== q) return;
-        spent = e instanceof ApiError && e.status === 429;
+        spent = dayUsed(e);
         err = e instanceof ApiError && e.sentence ? e.sentence : 'Try again in a minute.';
       }
     );
@@ -358,7 +358,7 @@
 {/snippet}
 
 {#if err && spent}
-  <p class="eyebrow">{sym}</p><h1 class="h1 solo">Mandate cannot open more coins for you today.</h1><p class="lede">You can open coins again after 00:00 UTC.</p><Foot />
+  <p class="eyebrow">{sym}</p><h1 class="h1 solo">Mandate cannot open more coins for you today.</h1><p class="lede">You can open {sym} after 00:00 UTC.</p><Foot />
 {:else if err}
   <p class="eyebrow">{sym}</p><h1 class="h1 solo">Mandate could not open this coin just now.</h1><p class="lede">{err}</p><Foot />
 {:else if !d}

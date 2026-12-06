@@ -3,7 +3,7 @@
 <script lang="ts">
   import { app } from '$lib/state/app.svelte';
   import { view } from '$lib/state/view.svelte';
-  import { ApiError } from '$lib/api';
+  import { ApiError, dayUsed } from '$lib/api';
   import { short, usd, pct } from '$lib/format';
   import { ddt } from '$lib/desk';
   import { getHoldings, lastVisit, rememberVisit, type HoldingsPage, type HoldingRow } from '$lib/holdings';
@@ -36,7 +36,7 @@
       },
       (e) => {
         if (a !== address) return;
-        spent = e instanceof ApiError && e.status === 429;
+        spent = dayUsed(e);
         err = e instanceof ApiError && e.sentence ? e.sentence : 'Try again in a minute.';
       }
     );
@@ -192,7 +192,7 @@
 {/snippet}
 
 {#if err || d?.state === 'unavailable'}
-  <header class="ph">{@render eyebrow()}<h1 class="h1">{spent ? 'Mandate cannot read more wallets for you today.' : 'Mandate could not read this wallet just now.'}</h1><p class="lede">{spent ? 'You can read wallets again after 00:00 UTC.' : err || 'Solana did not give its coins. Try again in a minute.'}</p>{@render other()}</header><Foot />
+  <header class="ph">{@render eyebrow()}<h1 class="h1">{spent ? 'Mandate cannot read more wallets for you today.' : 'Mandate could not read this wallet just now.'}</h1><p class="lede">{spent ? 'You can read this wallet after 00:00 UTC.' : err || 'Solana did not give its coins. Try again in a minute.'}</p>{#if !spent}{@render other()}{/if}</header><Foot />
 {:else if !d}
   <p class="wait">Reading the wallet from Solana…</p>
 {:else if d.state === 'empty'}

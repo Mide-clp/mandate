@@ -27,8 +27,17 @@ for (const theme of ['day', 'night']) {
     const p = await ctx.newPage();
     const errs = [];
     p.on('pageerror', (e) => errs.push(String(e)));
+    // Mandate lets one visitor make 20 lookups a minute (coins, wallets, search). The check counts its own and
+    // waits 3 seconds for each, so it is never refused; a refused read is a problem, not a pass.
+    let lookups = 0;
+    let refused = 0;
+    p.on('request', (r) => { if (/\/api\/(coins?|search|resolve|wallets|watch)(\/|\?|$)/.test(new URL(r.url()).pathname + '/')) lookups++; });
+    p.on('response', (r) => { if (r.status() === 429) refused++; });
     for (const u of PAGES) {
       errs.length = 0;
+      lookups = 0;
+      refused = 0;
+      const t0 = Date.now();
       const live = u.startsWith('/research');
       await p.goto(base + u, { waitUntil: live ? 'load' : 'networkidle' });
       await p.waitForTimeout(live ? 3000 : 250);
@@ -36,8 +45,9 @@ for (const theme of ['day', 'night']) {
       const text = await p.evaluate(() => document.body.innerText);
       const hit = text.match(BAN);
       const blank = text.trim().length < 40;
-      const problems = [errs.length && `page error: ${errs[0]}`, wide > 0 && `scrolls sideways by ${wide}px`, hit && `shows "${hit[0]}"`, blank && 'is blank'].filter(Boolean);
+      const problems = [errs.length && `page error: ${errs[0]}`, wide > 0 && `scrolls sideways by ${wide}px`, hit && `shows "${hit[0]}"`, blank && 'is blank', refused && `had ${refused} reads refused for being too many`].filter(Boolean);
       if (problems.length) { bad++; console.log(`${theme} ${w}px ${u}: ${problems.join('; ')}`); }
+      await p.waitForTimeout(Math.max(0, lookups * 3000 - (Date.now() - t0)));
     }
     await ctx.close();
   }
