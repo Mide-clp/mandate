@@ -151,7 +151,7 @@
               {/if}
             </div>
             <!-- the dollar value is from CoinGecko's price; the amount received is Jupiter's quote -->
-            <div class="credits">{#if fix.sellUsd != null}<Credit kind="price" />{/if}{#if fix.kind === 'swap' && (fix.out != null || fix.minOut != null)}<p class="jup">Route and quote from Jupiter</p>{/if}</div>
+            <div class="credits">{#if fix.sellUsd != null}<Credit kind="price" />{/if}{#if fix.kind === 'swap' && (fix.out != null || fix.minOut != null)}<p class="jup">Quote from Jupiter</p>{/if}</div>
             {#if share}
               <div class="share" role="img" aria-label="{fix.sell} is {share.now != null ? pct(share.now) + ' of the treasury now and ' : ''}{pct(share.after)} after, against a limit of {pct(share.limit, 0)}">
                 {#if share.now != null}<div class="row"><span>{fix.sell} now</span><span class="bar"><i class:over={share.now > share.limit} style:width={w(share.now)}></i><u style:left={w(share.limit)}></u></span><b>{pct(share.now)}</b></div>{/if}
