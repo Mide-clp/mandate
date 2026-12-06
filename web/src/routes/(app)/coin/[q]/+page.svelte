@@ -570,7 +570,7 @@
           <section class="sec">
             <header><h2 class="h2">Risks and open questions</h2></header>
             <div class="two">
-              {#if d.risks?.length}<div><p class="sub">Risks the note names</p><ul class="plain">{#each d.risks as r, i (i)}<li>{r.text} {#each r.facts as n (n)}{@render cite(n)}{/each}</li>{/each}</ul></div>{/if}
+              {#if d.risks?.length}<div><p class="sub">Risks the note names</p><ul class="plain">{#each d.risks as r, i (i)}<li>{r.text.replace(/\s*\((?:project|social|narrative|onchain|contrarian|synthesis)-\d+(?:,\s*[a-z]+-\d+)*\)/gi, '')} {#each r.facts as n (n)}{@render cite(n)}{/each}</li>{/each}</ul></div>{/if}
               {#if d.open_questions?.length}<div><p class="sub">What Mandate does not know</p><ul class="plain">{#each d.open_questions as t, i (i)}<li>{t}</li>{/each}</ul></div>{/if}
             </div>
           </section>
