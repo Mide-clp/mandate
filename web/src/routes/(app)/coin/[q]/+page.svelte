@@ -239,7 +239,7 @@
     const r = x.rules;
     if (x.rule === 'delisted' || !r) return `CoinGecko no longer lists ${sym}. Mandate researches a coin only while every number in a note can be checked again the next day.`;
     const t = x.trades_24h ?? 0;
-    return `${sym} had ${t === 0 ? 'no trade' : t === 1 ? '1 trade' : t.toLocaleString('en-US') + ' trades'} in the last 24 hours and has ${usd(x.pool_usd ?? 0)} in its pools. Mandate researches a coin with at least ${r.min_trades_24h} trades in 24 hours and at least ${usd(r.min_pool_usd)} in its pools on CoinGecko, so that every number in a note can be checked again the next day.`;
+    return `${sym} had ${t === 0 ? 'no trade' : t === 1 ? '1 trade' : t.toLocaleString('en-US') + ' trades'} in the last 24 hours and has ${usd(x.pool_usd ?? 0)} in its pools. Mandate researches a coin with at least ${r.min_trades_24h} trades in 24 hours and at least ${usd(r.min_pool_usd)} in its pools. That way every number in a note can be checked again the next day.`;
   }
 </script>
 
@@ -300,6 +300,7 @@
       {/if}
     {/each}
     {#if x.facts.some((f) => /coingecko/i.test(f.source))}<Credit kind="market" />{/if}
+    {#if x.facts.some((f) => /geckoterminal/i.test(f.source))}<Credit kind="onchain" />{/if}
     {#if !only && x.missing.length}
       <div class="grp"><span>What Mandate could not check</span><span>{x.missing.length}</span></div>
       <ul class="gaps">{#each x.missing as m (m.label)}<li>{m.label}<small>{m.reason}</small></li>{/each}</ul>

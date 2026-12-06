@@ -105,7 +105,7 @@ for (const theme of ['day', 'night']) {
       const text = await p.evaluate(() => document.querySelector('main')?.innerText ?? '');
       const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       const jsLinks = await p.evaluate(() => [...document.querySelectorAll('a[href]')].filter((a) => /^javascript:/i.test(a.getAttribute('href'))).length);
-      const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160)), ...(over > 1 ? [`scrolls sideways by ${over}`] : []), ...must.filter((m) => !text.toLowerCase().includes(m.toLowerCase())).map((m) => `missing "${m}"`), ...(BAN.test(text) ? [`shows "${text.match(BAN)[0]}"`] : []), ...(jsLinks ? ['links a source that is not a web address'] : [])];
+      const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160)), ...(over > 1 ? [`scrolls sideways by ${over}`] : []), ...must.filter((m) => !text.replace(/\s+/g, ' ').toLowerCase().includes(m.toLowerCase())).map((m) => `missing "${m}"`), ...(BAN.test(text) ? [`shows "${text.match(BAN)[0]}"`] : []), ...(jsLinks ? ['links a source that is not a web address'] : [])];
       if (shots) await p.screenshot({ path: path.join(shots, `t-${name}-${w}-${theme}.png`), fullPage: true });
       console.log(problems.length ? 'BAD ' : 'ok  ', `${name} ${w} ${theme}`, problems.join('; '));
       if (problems.length) console.log('     the page said:', text.slice(0, 200).replace(/\n+/g, ' | '));

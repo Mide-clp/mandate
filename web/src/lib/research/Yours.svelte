@@ -109,7 +109,7 @@
 <section class="sec yours" id="yours" aria-label="Yours">
   <header><h2 class="h2">Yours</h2><span class="by">{app.signedIn ? 'Only you see this part' : 'For a signed-in wallet'}</span></header>
   {#if !app.signedIn}
-    <div class="keepit"><span>Sign in with your wallet to see what you and your team's Squads treasury hold of {sym}, keep it on your list and ask your own questions. The research on this page is the same either way.</span><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></div>
+    <div class="keepit"><span>Sign in with your wallet to see what you and your team's Squads treasury hold of {sym}. You can keep it on your list and ask your own questions. The research on this page is the same either way.</span><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></div>
   {:else}
     {#if mine === null}
       <div class="keepit" role="alert"><span>Mandate could not read what is yours on {sym} just now.</span><button class="btn" onclick={() => ((mine = undefined), load(mint))}>Try again</button></div>
