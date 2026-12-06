@@ -3,7 +3,7 @@
 // comes from the core, composed in code; the page only lays it out.
 import { api } from '$lib/api';
 
-export type DeskState = 'ready' | 'writing' | 'limit' | 'thin' | 'none' | 'dead' | 'not_found' | 'not_solana';
+export type DeskState = 'ready' | 'writing' | 'limit' | 'thin' | 'none' | 'stopped' | 'dead' | 'not_found' | 'not_solana';
 export type CondState = 'holds' | 'out' | 'broken' | 'unknown';
 export type Group = 'social' | 'news' | 'holders' | 'liquidity' | 'safety' | 'market';
 

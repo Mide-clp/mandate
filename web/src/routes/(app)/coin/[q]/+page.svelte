@@ -1,7 +1,7 @@
 <!-- A coin: one research note with its evidence beside it. The call, the case for, the case against and the
      conditions run down a reading column; every numbered fact with its source stands beside them (desk) or follows
      them (phone, where a fact or a condition opens as a bottom sheet). ?k= opens a condition, ?fact= a fact.
-     With no note: writing, limit, thin and none show the facts alone; dead, not_found and not_solana say why. -->
+     With no note: writing, limit, thin, none and stopped (the last try ended with no note) show the facts alone; dead, not_found and not_solana say why. -->
 <script lang="ts">
   import { tick } from 'svelte';
   import { page } from '$app/state';
@@ -119,7 +119,9 @@
   const call = $derived(note?.call ?? null);
   const bench = $derived(call?.benchmark === 'BTC' ? 'Bitcoin' : call?.benchmark || 'SOL');
   const band = $derived(call?.band_points || 5);
-  const noNote = $derived(!!d && ['writing', 'limit', 'thin', 'none'].includes(d.state));
+  const noNote = $derived(!!d && ['writing', 'limit', 'thin', 'none', 'stopped'].includes(d.state));
+  // a note still being written five minutes on: the page says so; it is read again every few seconds while writing
+  const slow = (x: Desk) => x.state === 'writing' && !!x.writing_since && Date.now() - Date.parse(x.writing_since) > 5 * 60_000;
   const says = $derived(!call ? `Mandate's note on ${sym}.` : call.said === 'within' ? `${sym} will end the week within ${band} points of ${bench}.` : `${sym} will end the week ${call.said === 'behind' ? 'behind' : 'ahead of'} ${bench}.`);
   const rule = $derived(!call ? '' : call.said === 'within' ? `Within ${band} points of ${bench}` : `More than ${band} points ${call.said === 'behind' ? 'behind' : 'ahead of'} ${bench}`);
   const hour = $derived(String(d?.check_hour ?? 11).padStart(2, '0') + ':00');
@@ -385,8 +387,8 @@
   {#if noNote}
     <header class="mast">
       {@render idline(d, false)}
-      <h1 class="h1 wide">{d.state === 'writing' ? `Mandate is writing its note on ${sym}.` : d.state === 'thin' ? `Mandate found too few facts on ${sym} to write a note.` : `Mandate has the facts on ${sym}, and no note yet.`}</h1>
-      <p class="lede">{d.state === 'writing' ? 'It takes about a minute. The facts are ready now.' : d.state === 'thin' ? 'A note needs enough facts with a source to rest on. What Mandate did find is on this page, with what it could not check.' : d.state === 'limit' ? `${d.line ?? 'No new notes until 00:00 UTC.'} The facts are ready now.` : 'A note is a call for the next 7 days, the case for, the case against and what would prove it wrong. It takes about a minute.'}</p>
+      <h1 class="h1 wide">{d.state === 'writing' ? `Mandate is writing its note on ${sym}.` : d.state === 'stopped' ? `Mandate could not finish its note on ${sym}.` : d.state === 'thin' ? `Mandate found too few facts on ${sym} to write a note.` : `Mandate has the facts on ${sym}, and no note yet.`}</h1>
+      <p class="lede">{d.state === 'writing' ? (slow(d) ? 'This is taking longer than usual. The note appears here when it is ready; you can leave and come back.' : 'It takes about a minute. The facts are ready now.') : d.state === 'stopped' ? 'Nothing was written down. The facts are ready now, and you can ask again.' : d.state === 'thin' ? 'A note needs enough facts with a source to rest on. What Mandate did find is on this page, with what it could not check.' : d.state === 'limit' ? `${d.line ?? 'No new notes until 00:00 UTC.'} The facts are ready now.` : 'A note is a call for the next 7 days, the case for, the case against and what would prove it wrong. It takes about a minute.'}</p>
     </header>
   {:else}
     <header class="mast">
@@ -459,9 +461,9 @@
           </ol>
         {:else}
           <p class="back">
-            {#if d.state === 'none'}<button class="btn go lg" disabled={startBusy} onclick={() => start()}>Write the note on {sym}</button>{/if}
-            <a class="btn" class:lg={d.state === 'none'} href={view.home}>{view.address ? 'Back to your coins' : 'Enter another coin'}</a>
-            {#if d.mint}{#if onList}<a class="btn" class:lg={d.state === 'none'} href="/?tab=list"><Icon name="check" />On your list</a>{:else}<button class="btn" class:lg={d.state === 'none'} disabled={listBusy} onclick={addList}>{listBusy ? 'Adding…' : 'Add to my list'}</button>{/if}{/if}
+            {#if d.state === 'none'}<button class="btn go lg" disabled={startBusy} onclick={() => start()}>Write the note on {sym}</button>{:else if d.state === 'stopped'}<button class="btn go lg" disabled={startBusy} onclick={() => start()}>Try again</button>{/if}
+            <a class="btn" class:lg={d.state === 'none' || d.state === 'stopped'} href={view.home}>{view.address ? 'Back to your coins' : 'Enter another coin'}</a>
+            {#if d.mint && d.state !== 'stopped'}{#if onList}<a class="btn" class:lg={d.state === 'none'} href="/?tab=list"><Icon name="check" />On your list</a>{:else}<button class="btn" class:lg={d.state === 'none'} disabled={listBusy} onclick={addList}>{listBusy ? 'Adding…' : 'Add to my list'}</button>{/if}{/if}
           </p>
           {#if startErr}<p class="err" role="alert">{startErr}</p>{/if}
           {#if listSaid}<p class="err" role="alert">{listSaid}</p>{/if}
