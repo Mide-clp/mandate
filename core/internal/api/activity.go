@@ -30,9 +30,13 @@ func (s *Server) getPublicActivity(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		out, err = s.Activity.ForWallet(r.Context(), q.Get("f"), a)
+		if id, ok := s.identify(r); ok && id.Subject == a {
+			out = yourActivity(out)
+		}
 	} else if id, ok := s.identify(r); ok && id.Subject != "" {
 		// no wallet named: the signed-in wallet's coins
 		out, err = s.Activity.ForWallet(r.Context(), q.Get("f"), id.Subject)
+		out = yourActivity(out)
 	} else {
 		// Activity is only ever about a wallet's coins
 		out = activity.NoWallet(q.Get("f"))
@@ -51,4 +55,13 @@ func (s *Server) identify(r *http.Request) (auth.Identity, bool) {
 		return auth.Identity{}, false
 	}
 	return s.Guard.Identify(r)
+}
+
+// yourActivity says an empty Activity to the wallet's own signed-in owner.
+func yourActivity(out activity.Out) activity.Out {
+	if out.Empty {
+		out.Sentence = strings.NewReplacer("this wallet's coins", "your coins", "this wallet", "your wallet").Replace(out.Sentence)
+		out.Sub = strings.Replace(out.Sub, "Open the wallet", "Open your wallet", 1)
+	}
+	return out
 }

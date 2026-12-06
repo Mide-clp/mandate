@@ -262,3 +262,10 @@ func write(w http.ResponseWriter, code int, v any) {
 func say(w http.ResponseWriter, code int, key, sentence string) {
 	write(w, code, map[string]string{"error": key, "sentence": sentence})
 }
+
+// Forget removes a wallet's whole list (the wallet asked for its data to
+// be deleted).
+func (s *Service) Forget(ctx context.Context, wallet string) error {
+	_, err := s.Pool.Exec(ctx, `delete from mandate.user_list where wallet_hash = $1`, notes.WalletHash(wallet))
+	return err
+}

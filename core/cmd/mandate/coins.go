@@ -112,7 +112,7 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 	}
 	srv.Desk = ask.WithAsks(st0.WithStart(dk.Handler()))
 	// /api/list: a signed-in wallet's own list of coins; prices in one read
-	srv.List = (&list.Service{Pool: pool, Signed: st0.Signed, Coin: dk.Coin,
+	ls := &list.Service{Pool: pool, Signed: st0.Signed, Coin: dk.Coin,
 		Prices: func(ctx context.Context, mints []string) (map[string]float64, error) {
 			if !cgc.Live() {
 				return nil, errors.New("no prices")
@@ -136,7 +136,8 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 			}
 			u, err := url.Parse(o)
 			return (err == nil && u.Host == r.Host) || (srv.Guard != nil && srv.Guard.OriginAllowed(r))
-		}}).Handler()
+		}}
+	srv.List, srv.Forget = ls.Handler(), ls.Forget
 	// GET /api/status: the last daily check across the coins with notes
 	srv.DailyHour = dailyHour()
 	srv.LastCheck = func(ctx context.Context) *time.Time {

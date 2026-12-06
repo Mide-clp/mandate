@@ -133,6 +133,10 @@ func TestList(t *testing.T) {
 	if n != 0 {
 		t.Fatal("the address is stored")
 	}
+	// deleting the wallet's data takes its list
+	if err := s.Forget(ctx, walletB); err != nil {
+		t.Fatal(err)
+	}
 	// a full list says so
 	for i := 0; i < Limit; i++ {
 		if _, err := pool.Exec(ctx, `insert into mandate.user_list (wallet_hash, wallet_short, mint) select wallet_hash, wallet_short, $1 from mandate.user_list limit 1 on conflict do nothing`,
@@ -142,5 +146,11 @@ func TestList(t *testing.T) {
 	}
 	if c, _, body := do("POST", "/api/list", walletA, `{"coin":"AAA"}`); c != 409 || !strings.Contains(body, "full") {
 		t.Fatalf("full %d %s", c, body)
+	}
+	if err := s.Forget(ctx, walletA); err != nil {
+		t.Fatal(err)
+	}
+	if _, p, _ := do("GET", "/api/list", walletA, ""); len(p.Rows) != 0 {
+		t.Fatalf("forgotten %+v", p.Rows)
 	}
 }

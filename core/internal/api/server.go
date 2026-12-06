@@ -122,6 +122,9 @@ type Server struct {
 	Wallets http.Handler
 	// List serves /api/list (internal/list), a signed-in wallet's own list.
 	List http.Handler
+	// Forget removes what Mandate keeps for a wallet beyond its sessions
+	// and sign-in records (its list), for DELETE /api/me. Nil: nothing more.
+	Forget func(ctx context.Context, wallet string) error
 	// Admin serves /api/admin/ (internal/admin), for admin wallets.
 	Admin http.Handler
 	// LastCheck is when the coins' conditions were last checked (nil: not
@@ -518,11 +521,18 @@ func (s *Server) deleteMe(w http.ResponseWriter, r *http.Request) {
 		problem(w, http.StatusUnauthorized, "signed_out", "Sign in with your wallet first.")
 		return
 	}
+	// the wallet's own list goes with it
+	if s.Forget != nil {
+		if err := s.Forget(r.Context(), id.Subject); err != nil {
+			internalError(w, err)
+			return
+		}
+	}
 	if _, err := s.Guard.DeleteSubject(r.Context(), id.Subject); err != nil {
 		internalError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"sentence": "Your sessions and sign-in records are deleted."})
+	writeJSON(w, http.StatusOK, map[string]string{"sentence": "Your sessions, your sign-in records and the coins on your list are deleted."})
 }
 
 // Status is GET /api/status: whether Mandate is running, when it last
