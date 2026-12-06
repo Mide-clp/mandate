@@ -2,7 +2,7 @@
   export const meta = { title: 'Guide parts and PlateStepper', group: 'Guide', note: '@platform/ui/guide, every word passed in' };
 </script>
 <script lang="ts">
-  import { CoinGeckoAttribution, motion } from '../src';
+  import { Attribution, motion } from '../src';
   import { GuideBody, PlateStepper, Feature, Tour, Glossary, Keys, LiveFigures, fill, type GuidePart, type Plate, type GuideFeature, type TourPage, type GuideTerm } from '../src/guide';
 
   // A fictional app, "Example Desk": one request traced from arrival to answer.
@@ -82,7 +82,7 @@
 {#snippet tour()}<Tour {pages} named={{ check: 'Check' }} />{/snippet}
 {#snippet words()}<Glossary {terms} {groups} bind:q bind:view placeholder="Find a word, such as check" />{/snippet}
 {#snippet data()}
-  <div class="data"><p class="t-body">Prices and market figures come from a public market data service.</p><CoinGeckoAttribution /></div>
+  <div class="data"><p class="t-body">Prices and market figures come from a public market data service.</p><Attribution source="coingecko" variant="full" /></div>
 {/snippet}
 {#snippet keys()}<Keys rows={keyRows} groups={[{ id: 'Move', line: 'On the drawing.' }, { id: 'Anywhere', line: 'Work on every page.' }]} note="Letter keys do nothing while you type in a field." />{/snippet}
 

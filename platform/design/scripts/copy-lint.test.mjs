@@ -48,7 +48,7 @@ test('TS copy files: literals, template literals with ${} as one word, ignores a
     "  title: 'What it cost, after costs',",
     '  sub: (n: number) => `Based on ${n} fills from the arrival price`,',
     "  key: 'help.position',", // a key is code
-    "  ok: 'Data by CoinGecko API',", // the attribution stays
+    "  ok: 'Powered by CoinGecko API',", // the attribution stays
     "  bad: 'The API answered',",
     "  // copy-lint-ignore: the voice file's own example",
     "  quoted: 'Not a round trip',",
@@ -121,4 +121,19 @@ test('Go: lowercase SQL and lowercase error strings are code', () => {
     'var s = "Replay mode shows what code computes."',
   ].join('\n');
   assert.deepEqual(kinds(lintSource('q.go', src)), ['4:banned:replay']);
+});
+
+test("CoinGecko's attribution: only the guide's forms, and no claim of endorsement", () => {
+  const src = [
+    'export const copy = {',
+    "  a: 'Data provided by CoinGecko',",
+    "  b: 'On-chain data provided by GeckoTerminal',",
+    "  c: 'Data by CoinGecko',",
+    "  d: 'Built in collaboration with CoinGecko',",
+    "  e: 'CoinGecko is our official data partner',",
+    "  f: 'Source: CoinGecko',",
+    "  g: 'Price data by CoinGecko',",
+    '};',
+  ].join('\n');
+  assert.deepEqual(kinds(lintSource('copy.ts', src)), ['4:banned:Data by CoinGecko', '5:banned:CoinGecko endorsement', '6:banned:CoinGecko endorsement']);
 });

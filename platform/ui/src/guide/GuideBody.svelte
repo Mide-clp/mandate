@@ -2,7 +2,7 @@
   GuideBody: the parts of a Guide page, in the app's order, each opening with a numbered editorial head (the part's
   number in mono, its title at display size, one plain line), then the part's body snippet. The usual order
   : How it is built (a PlateStepper), You stay in charge and What you can do (Feature),
-  A tour of the pages (Tour), Words you will see (Glossary), Where the data comes from (CoinGeckoAttribution and the
+  A tour of the pages (Tour), Words you will see (Glossary), Where the data comes from (Attribution and the
   app's words), Keys (Keys); live figures sit inside features (LiveFigures). Every word is the app's.
   Deep links: /guide#term-<slug> (or one of the term's other names) runs onterm(slug) first, so the app can clear a
   glossary filter that would hide the word, then scrolls the entry into view and marks it for a moment; the same runs

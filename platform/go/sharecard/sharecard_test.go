@@ -36,7 +36,7 @@ var tareTemplate = sharecard.Template{
 	Sub:      "{{.share}} of what this wallet traded, {{.usd}}",
 	Parts:    &sharecard.PartsTemplate{Each: "parts", Name: "{{.name}}", Value: "{{.value}}", Unit: `{{index data "unit"}}`, Note: `{{with index . "note"}}{{.}}{{end}}`, Weight: "{{.v}}", Tone: "{{.tone}}"},
 	Link:     "tare.example/r/{{.code}}",
-	Source:   "Prices: Data by CoinGecko API",
+	Source:   "Price data by CoinGecko",
 	Alt:      "{{.who}} lost {{.cost}} SOL to costs in {{.period}}.",
 }
 
@@ -68,7 +68,7 @@ var halfLifeCard = sharecard.Card{
 	Headline: "still trading a week after launch",
 	Sub:      "31.4%, based on 18,420 tokens a week old",
 	Link:     "halflife.example/launchpad/pump-fun",
-	Source:   "Data by CoinGecko API",
+	Source:   "Data provided by CoinGecko",
 }
 
 var mandateCard = sharecard.Card{
@@ -82,7 +82,7 @@ var mandateCard = sharecard.Card{
 		{Name: "JUP", Value: "11.9%", Weight: 11.9}, {Name: "Everything else", Value: "6.0%", Weight: 6},
 	},
 	Link:   "mandate.example/c/Q2xq",
-	Source: "Prices: Data by CoinGecko API",
+	Source: "Price data by CoinGecko",
 }
 
 // tareResult is the review card, filled from a template as the app would.
@@ -100,7 +100,7 @@ var tareResultTemplate = sharecard.Template{
 	Findings: &sharecard.FindingsTemplate{Title: "Where it went", Empty: "Too few buys to find a pattern yet.", Each: "went",
 		Trend: "{{.trend}}", Lead: "{{.lead}}", Text: "{{.text}}"},
 	Link:   "tare.example/r/{{.code}}",
-	Source: "Data by CoinGecko API",
+	Source: "Data provided by CoinGecko",
 	Alt:    "This wallet made {{.net}} SOL on the buys it has since sold, from {{.from}} to {{.to}}.",
 }
 
@@ -137,7 +137,7 @@ var reckonerList = sharecard.Card{
 		{Label: "Trending on Solana", Value: -0.12, Lo: -0.15, Hi: -0.081},
 		{Label: "Random tokens", Value: -0.019, Lo: -0.03, Hi: -0.008, Hollow: true},
 	}},
-	Source: "Each day's list written to Solana · Data by CoinGecko API",
+	Source: "Each day's list written to Solana · Data provided by CoinGecko",
 	Chip:   "Sample data",
 }
 
@@ -151,7 +151,7 @@ var reckonerNarrative = sharecard.Card{
 	Sub:      "0 of 3 warning signs hit. It is emerging. Counted on the 12 coins it had that day.",
 	Chart: &sharecard.Chart{Kind: sharecard.LineChart, Start: "Named 6 Dec", Ref: "Bitcoin",
 		Points: []float64{0, -0.001, 0.02, 0.028, 0.03, 0.012, 0.005, -0.01}},
-	Source: "Prices: Data by CoinGecko API",
+	Source: "Price data by CoinGecko",
 	Chip:   "Sample data",
 }
 
@@ -285,7 +285,7 @@ func TestAddressNeedsAllow(t *testing.T) {
 		t.Fatalf("short from a template: err = %v", err)
 	}
 	// Ordinary words, links and codes are not addresses.
-	for _, s := range []string{"tare.example/r/7Hq2xk", "Prices: Data by CoinGecko API", "1.54 SOL of it trading bot fees", "mandate.example/c/Q2xq"} {
+	for _, s := range []string{"tare.example/r/7Hq2xk", "Price data by CoinGecko", "1.54 SOL of it trading bot fees", "mandate.example/c/Q2xq"} {
 		if sharecard.HasAddress(s) {
 			t.Errorf("HasAddress(%q) = true", s)
 		}

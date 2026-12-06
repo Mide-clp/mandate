@@ -10,6 +10,19 @@ import (
 	"text/template"
 )
 
+// The credits CoinGecko's attribution guide allows on a card (brand.coingecko.com/resources/attribution-guide).
+// Use the market forms for prices and market data and the on-chain forms for pools, trades and holders; credit
+// data from anywhere else to its own source.
+const (
+	CreditCoinGecko         = "Data provided by CoinGecko"
+	CreditCoinGeckoPrice    = "Price data by CoinGecko"
+	CreditCoinGeckoSource   = "Source: CoinGecko"
+	CreditCoinGeckoAPI      = "Powered by CoinGecko API"
+	CreditGeckoTerminal     = "On-chain data provided by GeckoTerminal"
+	CreditGeckoTerminalBy   = "Powered by GeckoTerminal"
+	CreditGeckoTerminalFrom = "Source: GeckoTerminal"
+)
+
 // Card is what one share image says, every slot already in the app's words. Empty slots are left out.
 //
 // Layout picks the drawing: "" is the cost card (a figure, what it is, a bar with a legend in rows); Result is
@@ -27,7 +40,7 @@ type Card struct {
 	Sub      string `json:"sub,omitempty"`      // one line under the headline
 	Parts    []Part `json:"parts,omitempty"`    // the bar and its legend, in order
 	Link     string `json:"link,omitempty"`     // the share link as printed ("tare.example/r/7Hq2xk")
-	Source   string `json:"source,omitempty"`   // attribution ("Prices: Data by CoinGecko API")
+	Source   string `json:"source,omitempty"`   // attribution (CreditCoinGecko, or "Price data by CoinGecko")
 	// Trend is "up" or "down": Result draws the matching glyph before the figure; Statement draws Emphasis in
 	// the figure colour only when it is "down" (a fall), in ink otherwise.
 	Trend string `json:"trend,omitempty"`
