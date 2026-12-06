@@ -21,7 +21,7 @@ func TestMine(t *testing.T) {
 	a, b := 300.0, 100.0
 	db := notes.DB{Pool: pool}
 	if err := db.SaveHoldings(ctx, notes.WalletHash("WaLLetA"), "WaLL…etA", time.Now(), []notes.Holding{
-		{Rank: 1, Mint: mintA, Symbol: "AAA", ValueUSD: &a, Judged: true},
+		{Rank: 1, Mint: mintA, Symbol: "AAA", ValueUSD: &a, Amount: &b, Judged: true},
 		{Rank: 2, Mint: mintB, Symbol: "BBB", ValueUSD: &b, Judged: true},
 	}, 0); err != nil {
 		t.Fatal(err)
@@ -60,7 +60,7 @@ func TestMine(t *testing.T) {
 	if code != 200 || cache != "no-store" {
 		t.Fatalf("mine: %d %q", code, cache)
 	}
-	if out.Held == nil || out.Held.ValueUSD == nil || *out.Held.ValueUSD != 300 || out.Held.Share == nil || *out.Held.Share != 0.75 {
+	if out.Held == nil || out.Held.ValueUSD == nil || *out.Held.ValueUSD != 300 || out.Held.Share == nil || *out.Held.Share != 0.75 || out.Held.Amount == nil || *out.Held.Amount != 100 {
 		t.Fatalf("held: %+v", out.Held)
 	}
 	if !out.OnList || len(out.Asks) != 1 || out.Asks[0].ID != "q1" || out.AsksToday == nil || *out.AsksToday != 1 || *out.AsksLimit != 5 {

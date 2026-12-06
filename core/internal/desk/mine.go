@@ -53,7 +53,8 @@ type Treasury struct {
 
 // Held is the wallet's holding of the coin at its last read.
 type Held struct {
-	// Amount is how much of the coin; null while only the value is kept.
+	// Amount is how much of the coin, in whole coins; null for a read
+	// stored before amounts were kept (the next daily read fills it).
 	Amount   *float64   `json:"amount"`
 	ValueUSD *float64   `json:"value_usd"`
 	Share    *float64   `json:"share"` // of the wallet's priced coins, 0 to 1
@@ -99,7 +100,7 @@ func (m *Mine) For(ctx context.Context, wallet, mint string) (MineOut, error) {
 		}
 	}
 	if mine != nil {
-		out.Held = &Held{ValueUSD: mine.ValueUSD, ReadAt: at}
+		out.Held = &Held{Amount: mine.Amount, ValueUSD: mine.ValueUSD, ReadAt: at}
 		if mine.ValueUSD != nil && total > 0 {
 			sh := *mine.ValueUSD / total
 			out.Held.Share = &sh

@@ -280,6 +280,9 @@ func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([
 		rows = append(rows, r)
 	}
 	for i := range rows {
+		if a, ok := amount[rows[i].h.Mint]; ok {
+			rows[i].h.Amount = &a
+		}
 		if rows[i].price != nil && rows[i].price.Value != nil {
 			v := amount[rows[i].h.Mint] * *rows[i].price.Value
 			rows[i].h.ValueUSD = &v

@@ -198,7 +198,7 @@ func treasuriesOf(st *store.Store, pool *pgxpool.Pool) func(ctx context.Context,
 			if mine == nil {
 				continue
 			}
-			x := desk.Treasury{TeamID: t.ID, TeamName: t.Name, SquadsAddress: t.Multisig, ValueUSD: mine.ValueUSD, ReadAt: at}
+			x := desk.Treasury{TeamID: t.ID, TeamName: t.Name, SquadsAddress: t.Multisig, Amount: mine.Amount, ValueUSD: mine.ValueUSD, ReadAt: at}
 			if mine.ValueUSD != nil && total > 0 {
 				sh := *mine.ValueUSD / total
 				x.Share = &sh
