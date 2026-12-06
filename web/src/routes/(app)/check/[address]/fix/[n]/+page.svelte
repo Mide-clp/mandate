@@ -94,7 +94,7 @@
 
 <svelte:head><title>{team ? `A fix for ${teamTitle(team)}` : 'A fix'} · Mandate</title><meta name="robots" content="noindex, nofollow" /></svelte:head>
 
-{#snippet crumb()}{#if team}{#if team.name}<a href={back}>{team.name}</a>{:else}<a href="/check">Squads</a>{' · '}<a class="mono" href={back}>{short(team.treasury.multisig)}</a>{/if}{/if}{/snippet}
+{#snippet crumb()}{#if team}{#if team.name}<a href={back}>{team.name}</a>{:else}<a href="/check?all=1">Squads</a>{' · '}<a class="mono" href={back}>{short(team.treasury.multisig)}</a>{/if}{/if}{/snippet}
 
 {#if team === undefined}
   <p class="wait">Opening the fix…</p>

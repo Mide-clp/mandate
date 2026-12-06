@@ -70,7 +70,7 @@
 
 <svelte:head><title>{teamTitle(team)} · Mandate</title></svelte:head>
 <header class="ph">
-  <p class="eyebrow"><a href="/check">Squads</a>{#if team.name}{' · '}{team.name}{/if} · <span class="mono">{short(team.treasury.multisig)}</span>{#if policy.last_check}{' · '}checked {ddt(policy.last_check.at)}{/if}</p>
+  <p class="eyebrow"><a href="/check?all=1">Squads</a>{#if team.name}{' · '}{team.name}{/if} · <span class="mono">{short(team.treasury.multisig)}</span>{#if policy.last_check}{' · '}checked {ddt(policy.last_check.at)}{/if}</p>
   <h1 class="h1">{head}</h1>
   <p class="lede">{team.name || 'This Squads'} keeps {plural(lines.length, 'rule', 'rules')}. {paused ? 'The rules and their history stay as they are.' : `Mandate checks them ${every(app.mode?.check_minutes)}.`}</p>
 </header>

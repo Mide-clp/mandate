@@ -238,4 +238,4 @@ export function rightIf(sym: string, c: Call): string {
 /** The fixed sentence the coin and wallet pages carry. */
 export const NEVER_TRADES = 'Mandate only writes down and checks. It never trades.';
 /** The footer on every coin tab. */
-export const FOOT = 'Not financial advice. Each note shows its date and its sources · Times are UTC · Data by CoinGecko API';
+export const FOOT = 'Not financial advice. Each note shows its date and its sources · Times are UTC · Powered by CoinGecko API';

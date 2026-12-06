@@ -1,5 +1,6 @@
-<!-- The frame every page shares: the name, one field for a wallet or a coin (key /), four places and More; on the
-     phone a tab bar. No place lists coins the person did not bring. -->
+<!-- The frame every page shares: the name, one field for a wallet or a coin (key /), five places and More; on the
+     phone a tab bar of four places and More, where Record is the first row. Squads is a place of its own, next to
+     Your coins. No place lists coins the person did not bring. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
@@ -30,12 +31,12 @@
   });
   const NAV = $derived<[string, string, string, IconName][]>([
     ['coins', 'Your coins', view.home, 'wallet'],
+    ['squads', 'Squads', '/check', 'people'],
     ['research', 'Research', '/research', 'book'],
     ['activity', 'Activity', '/activity', 'pulse'],
     ['record', 'Record', '/record', 'list']
   ]);
   const MORE = $derived<[string, string, string, string][]>([
-    ['squads', 'Squads', '/check', app.signedIn ? 'Your teams, their rules and fixes' : "A check-up for a team's treasury"],
     ['how', 'How it works', '/guide', 'From your coins to the result, step by step'],
     ...(app.me?.role === 'admin' ? [['admin', 'Running Mandate', '/admin', 'Queue, controls and costs'] as [string, string, string, string]] : [])
   ]);
@@ -96,8 +97,8 @@
 <main id="main" tabindex="-1" class:narrow={bare}>{@render children()}</main>
 {#if !bare}
   <nav class="tabbar" aria-label="Places">
-    {#each NAV as [nid, label, href, ic] (nid)}<a {href} aria-current={cur(nid)}><Icon name={ic} />{label === 'Your coins' ? 'Coins' : label}</a>{/each}
-    <a href="/more" aria-current={['squads', 'how', 'more', 'admin'].includes(id) ? 'page' : undefined}><Icon name="more" />More</a>
+    {#each NAV.filter(([n]) => n !== 'record') as [nid, label, href, ic] (nid)}<a {href} aria-current={cur(nid)}><Icon name={ic} />{label === 'Your coins' ? 'Coins' : label}</a>{/each}
+    <a href="/more" aria-current={['record', 'how', 'more', 'admin'].includes(id) ? 'page' : undefined}><Icon name="more" />More</a>
   </nav>
 {/if}
 

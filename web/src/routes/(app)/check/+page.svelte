@@ -2,6 +2,7 @@
      Mandate checks, those teams come first, what needs a signer on top. A pasted wallet has nothing to check, and its page says so. -->
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import { app } from '$lib/state/app.svelte';
   import { NOT_READING, looksLikeAddress, readsAddresses, resolve } from '$lib/checkup';
   import { every, hhmm, plural, short, usd } from '$lib/format';
@@ -32,7 +33,11 @@
         const [p, pr] = await Promise.allSettled([getPolicy(t.id), getProposals(t.id)]);
         return { ...t, policy: p.status === 'fulfilled' ? p.value : null, fix: pr.status === 'fulfilled' ? openFix(pr.value) : null };
       })))
-      .then((rows) => (teams = rows.sort((a, b) => rank(a) - rank(b))), () => (teams = []));
+      .then((rows) => {
+        // one team only: Squads opens that team's Now page
+        if (rows.length === 1 && !page.url.searchParams.has('all')) return void goto(`/check/${encodeURIComponent(rows[0].treasury.multisig)}`, { replaceState: true });
+        teams = rows.sort((a, b) => rank(a) - rank(b));
+      }, () => (teams = []));
   });
   const broken = (r: Row) => (r.policy?.lines ?? []).filter((l) => l.state === 'breached').length;
   const outside = (r: Row) => (r.policy?.lines ?? []).filter((l) => l.state === 'tripping').length;

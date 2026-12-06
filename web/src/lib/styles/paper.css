@@ -99,6 +99,7 @@ main { max-width: var(--max); margin: 0 auto; padding: 40px var(--gut) 96px; }
 .sec > header .by { font-size: 13px; color: var(--ink-3); }
 .note { font-size: 13px; color: var(--ink-3); margin-top: 10px; max-width: 80ch; }
 .foot { margin-top: 64px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink-3); }
+.foot a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
 .fixed-line { font: italic 400 15px var(--serif); color: var(--ink-2); }
 
 /* ---------- state marks: a shape and a word; colour only when something is wrong ---------- */

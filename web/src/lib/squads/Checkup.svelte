@@ -166,18 +166,18 @@
 
 {#if err}
   <header class="ph">
-    <p class="eyebrow"><a href="/check">Squads</a> · check-up{#if looksLikeAddress(address)}{' · '}<span class="mono">{short(address)}</span>{/if}</p>
+    <p class="eyebrow"><a href="/check?all=1">Squads</a> · check-up{#if looksLikeAddress(address)}{' · '}<span class="mono">{short(address)}</span>{/if}</p>
     <h1 class="h1">{err.line}</h1>
     <p class="lede">{err.sub}</p>
     <p class="acts">
       {#if err.kind === 'failed' && looksLikeAddress(address)}<button class="btn go" disabled={!!busy} onclick={again}>Check it again</button>{/if}
-      <a class="btn" href="/check">Check another address</a>
+      <a class="btn" href="/check?all=1">Check another address</a>
     </p>
   </header>
   <Foot />
 {:else}
   <header class="ph">
-    <p class="eyebrow"><a href="/check">Squads</a> · {rep?.kind_words && rep.kind_words.toLowerCase() !== 'squads' ? `${rep.kind_words} check-up` : 'check-up'} · <span class="mono">{short(squads)}</span>{#if ready && rep}{' · '}read from Solana {rep.as_of_words}{/if}</p>
+    <p class="eyebrow"><a href="/check?all=1">Squads</a> · {rep?.kind_words && rep.kind_words.toLowerCase() !== 'squads' ? `${rep.kind_words} check-up` : 'check-up'} · <span class="mono">{short(squads)}</span>{#if ready && rep}{' · '}read from Solana {rep.as_of_words}{/if}</p>
     {#if ready && rep}
       <h1 class="h1">{head}</h1>
       {#if sub}<p class="lede">{sub}</p>{/if}
