@@ -77,7 +77,7 @@ let bad = 0;
   await p.waitForSelector('#yours', { timeout: 20000 }).catch(() => {});
   await p.waitForTimeout(700);
   const text = await p.evaluate(() => document.querySelector('#yours')?.innerText ?? '');
-  const must = ['Only you see this part', '$1,241 of JUP', '18.0% of your wallet', 'On your list', 'A fall in fees below $9.0M.', 'Mandate is working on your answer', 'defillama.com', "Orchard's treasury", '$31,000 of JUP', '31.0% of the treasury', 'Open the Squads check-up'];
+  const must = ['Only you see this part', '$1,241 of JUP', '18.0% of your wallet', 'On your list', 'A fall in fees below $9.0M.', 'Mandate is working on your answer', 'defillama.com', "In your team's treasury", '$31,000 of JUP in Orchard', '31.0% of its treasury', "Open Orchard's treasury"];
   const problems = [...must.filter((m) => !text.toLowerCase().includes(m.toLowerCase())).map((m) => `missing "${m}"`), ...(BAN.test(text) ? [`shows "${text.match(BAN)[0]}"`] : [])];
   if (shots) await p.screenshot({ path: path.join(shots, 't-yours-390-day.png'), fullPage: true });
   console.log(problems.length ? 'BAD ' : 'ok  ', 'yours signed in 390 day', problems.join('; '));

@@ -17,7 +17,7 @@
   /** What is one wallet's own on a coin: one read, never kept, never shared. */
   type Mine = {
     mint: string; held: { amount?: number | null; value_usd: number | null; share: number | null; read_at: string | null } | null; on_list: boolean;
-    treasuries?: { team_id: number | string; team_name: string; squads_address: string; amount: number | null; value_usd: number | null; share: number | null; read_at: string | null }[] | null;
+    treasuries?: { team_id: number | string; team_name: string; squads_address: string; amount: number | null; value_usd: number | null; share: number | null; read_at: string | null; line?: string | null }[] | null;
     asks: MyAsk[] | null; asks_today: number | null; asks_limit: number | null; anyway: { state: 'writing' | 'ready' | 'stopped' | string; asked_at: string } | null;
   };
   let mine = $state<Mine | null | undefined>(undefined); // undefined while it is read, null when the read stopped
@@ -35,7 +35,7 @@
   const used = $derived(mine?.asks_limit != null && mine.asks_today != null && mine.asks_today >= mine.asks_limit);
 
   /** The coin's place in each Squads treasury the signed-in wallet is a member of. */
-  type InTeam = { id: number; name: string; squads: string; value: number | null; share: number | null; readAt: string | null; ok: boolean };
+  type InTeam = { id: number; name: string; squads: string; value: number | null; share: number | null; readAt: string | null; ok: boolean; tie?: string };
   let teams = $state<InTeam[] | undefined>(undefined);
   function loadTeams(m: string) {
     myTeams().then(async (ts) => {
@@ -59,7 +59,7 @@
         mine = x;
         onList = !!x.on_list;
         // the one read carries the treasuries once the engine serves them; until then they are read team by team
-        if (x.treasuries) teams = x.treasuries.map((t) => ({ id: Number(t.team_id), name: t.team_name, squads: t.squads_address, value: t.value_usd, share: t.share, readAt: t.read_at, ok: true }));
+        if (x.treasuries) teams = x.treasuries.map((t) => ({ id: Number(t.team_id), name: t.team_name, squads: t.squads_address, value: t.value_usd, share: t.share, readAt: t.read_at, ok: true, tie: t.line ?? '' }));
         else if (teams === undefined) loadTeams(m);
         // an answer or a note being written arrives on its own
         if ((x.asks ?? []).some((a) => a.state === 'working') || x.anyway?.state === 'writing') timer = setTimeout(() => load(m), 8000);
@@ -120,21 +120,19 @@
         {:else if mine.held && mine.held.value_usd != null}<b>{usd(mine.held.value_usd)}</b> of {sym}{mine.held.share != null ? `, ${pct(mine.held.share)} of your wallet` : ''}{#if mine.held.read_at}<small>Read from your wallet on {ddt(mine.held.read_at)}.{since ? ` You were last here on ${ddt(since)}.` : ''}</small>{/if}
         {:else}You hold no {sym} in this wallet.{/if}
       </dd></div>
-      {#each teams ?? [] as t (t.id)}
-        <div><dt>{t.name}'s treasury</dt><dd>
-          {#if !t.ok}Mandate could not read this treasury just now.
-          {:else if t.value != null}<b>{usd(t.value)}</b> of {sym}{t.share != null ? `, ${pct(t.share)} of the treasury` : ''}
-          {:else}Holds no {sym}.{/if}
-          <a class="lk" href="/check/{t.squads}">Open the Squads check-up</a>
-          {#if t.ok && t.readAt}<small>Read from the team's Squads on {ddt(t.readAt)}.</small>{/if}
-        </dd></div>
-      {/each}
       <div><dt>Your list</dt><dd>
         {#if mine === undefined}<span class="faint">Reading your list…</span>
         {:else if onList}On your list. <button class="lk" disabled={busy} onclick={() => list(false)}>Remove</button>
         {:else}Not on your list. <button class="lk" disabled={busy} onclick={() => list(true)}>Add to my list</button>{/if}
         {#if said}<small role="alert">{said}</small>{/if}
       </dd></div>
+      {#each (teams ?? []).filter((t) => t.ok && t.value != null) as t (t.id)}
+        <div><dt>In your team's treasury</dt><dd>
+          <b>{usd(t.value)}</b> of {sym} in {t.name}{t.share != null ? `, ${pct(t.share)} of its treasury` : ''}
+          {#if t.tie}<small>{t.tie}</small>{/if}
+          <small><a class="lk" href="/check/{t.squads}">Open {t.name}'s treasury</a>{t.readAt ? ` · read on ${ddt(t.readAt)}` : ''}</small>
+        </dd></div>
+      {/each}
       {#if mine?.anyway}
         <div><dt>Research it anyway</dt><dd>
           {#if mine.anyway.state === 'writing'}Mandate is researching {sym} for you. It will appear on this page.
