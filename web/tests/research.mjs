@@ -67,13 +67,17 @@ let bad = 0;
 {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
   await ctx.route('**/api/research/**', (route) => { const u = new URL(route.request().url()), hit = ANSWERS.find(([re]) => re.test(u.pathname + u.search)); return hit ? route.fulfill({ json: hit[1] }) : route.continue(); });
-  await ctx.route('**/api/me', (route) => route.fulfill({ json: { signed_in: true, subject: WALLET, role: 'user' } }));
+  await ctx.route('**/api/me', (route) => route.fulfill({ json: { signed_in: true, subject: WALLET, role: 'user', teams: [{ id: 1, name: 'Orchard' }], team: { id: 1, name: 'Orchard' }, access: 'member' } }));
+  const VAULT = 'Vault' + '1'.repeat(39), SQUADS = 'Squad' + '1'.repeat(39);
+  await ctx.route('**/api/t/1/treasury', (route) => route.fulfill({ json: { name: 'Orchard', multisig: SQUADS, vault: VAULT, threshold: 2, signers: 3, members: [], read_at: end, status: 'ok', warning: null } }));
+  await ctx.route(new RegExp(VAULT), (route) => route.fulfill({ json: { state: 'ready', wallet: VAULT, read_at: end, total_usd: 100000, judged: [{ mint: MINT, symbol: 'JUP', value_usd: 31000, share: 0.31 }], listed: [], left_out: [] } }));
   await ctx.route('**/api/coin/*/mine', (route) => route.fulfill({ json: mine }));
   const p = await ctx.newPage();
   await p.goto(`${base}/coin/${MINT}`, { waitUntil: 'networkidle' });
+  await p.waitForSelector('#yours', { timeout: 20000 }).catch(() => {});
   await p.waitForTimeout(700);
   const text = await p.evaluate(() => document.querySelector('#yours')?.innerText ?? '');
-  const must = ['Only you see this part', '$1,241 of JUP', '18.0% of your wallet', 'On your list', 'A fall in fees below $9.0M.', 'Mandate is working on your answer', 'defillama.com'];
+  const must = ['Only you see this part', '$1,241 of JUP', '18.0% of your wallet', 'On your list', 'A fall in fees below $9.0M.', 'Mandate is working on your answer', 'defillama.com', "Orchard's treasury", '$31,000 of JUP', '31.0% of the treasury', 'Open the Squads check-up'];
   const problems = [...must.filter((m) => !text.toLowerCase().includes(m.toLowerCase())).map((m) => `missing "${m}"`), ...(BAN.test(text) ? [`shows "${text.match(BAN)[0]}"`] : [])];
   if (shots) await p.screenshot({ path: path.join(shots, 't-yours-390-day.png'), fullPage: true });
   console.log(problems.length ? 'BAD ' : 'ok  ', 'yours signed in 390 day', problems.join('; '));
@@ -96,6 +100,7 @@ for (const theme of ['day', 'night']) {
     for (const [name, u, must] of PAGES) {
       errs.length = 0;
       await p.goto(base + u, { waitUntil: 'networkidle' });
+      await p.waitForSelector('.mast[aria-busy="true"]', { state: 'detached', timeout: 20000 }).catch(() => {}); // a busy Mandate asks the page to wait
       await p.waitForTimeout(700);
       const text = await p.evaluate(() => document.querySelector('main')?.innerText ?? '');
       const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -103,6 +108,7 @@ for (const theme of ['day', 'night']) {
       const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160)), ...(over > 1 ? [`scrolls sideways by ${over}`] : []), ...must.filter((m) => !text.toLowerCase().includes(m.toLowerCase())).map((m) => `missing "${m}"`), ...(BAN.test(text) ? [`shows "${text.match(BAN)[0]}"`] : []), ...(jsLinks ? ['links a source that is not a web address'] : [])];
       if (shots) await p.screenshot({ path: path.join(shots, `t-${name}-${w}-${theme}.png`), fullPage: true });
       console.log(problems.length ? 'BAD ' : 'ok  ', `${name} ${w} ${theme}`, problems.join('; '));
+      if (problems.length) console.log('     the page said:', text.slice(0, 200).replace(/\n+/g, ' | '));
       bad += problems.length;
     }
     await ctx.close();

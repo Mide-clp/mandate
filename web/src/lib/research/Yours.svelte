@@ -1,10 +1,11 @@
-<!-- Yours: the one part of a coin's page that differs by person. What this wallet holds, whether the coin is on its
+<!-- Yours: the one part of a coin's page that differs by person. What this wallet holds, the coin's place in its team's Squads treasury, whether the coin is on its
      list, and its own questions with their answers. Everything outside this section is the same for everyone. -->
 <script lang="ts">
   import { api, ApiError } from '$lib/api';
   import { app } from '$lib/state/app.svelte';
   import { addToList, removeFromList } from '$lib/list';
-  import { lastVisit } from '$lib/holdings';
+  import { lastVisit, getHoldings } from '$lib/holdings';
+  import { myTeams } from '$lib/squads/team';
   import { usd, pct } from '$lib/format';
   import { ddt } from '$lib/desk';
   import { postAsk, type AskSource } from './api';
@@ -32,6 +33,23 @@
   const asks = $derived(mine?.asks ?? []);
   const used = $derived(mine?.asks_limit != null && mine.asks_today != null && mine.asks_today >= mine.asks_limit);
 
+  /** The coin's place in each Squads treasury the signed-in wallet is a member of. */
+  type InTeam = { id: number; name: string; squads: string; value: number | null; share: number | null; readAt: string | null; ok: boolean };
+  let teams = $state<InTeam[] | undefined>(undefined);
+  function loadTeams(m: string) {
+    myTeams().then(async (ts) => {
+      const rows = await Promise.all(ts.map((t) => getHoldings(t.treasury.vault, null).then(
+        (h): InTeam => {
+          const row = [...h.judged, ...h.listed].find((x) => x.mint === m);
+          const out = h.left_out?.find((x) => x.mint === m);
+          const value = row?.value_usd ?? out?.value_usd ?? null;
+          return { id: t.id, name: t.name, squads: t.treasury.multisig, value, share: row?.share ?? (value != null && h.total_usd ? value / h.total_usd : null), readAt: h.read_at, ok: true };
+        },
+        (): InTeam => ({ id: t.id, name: t.name, squads: t.treasury.multisig, value: null, share: null, readAt: null, ok: false })
+      )));
+      if (m === mint) teams = rows;
+    }, () => { if (m === mint) teams = []; });
+  }
   function load(m: string) {
     clearTimeout(timer);
     api<Mine>(`/api/coin/${encodeURIComponent(m)}/mine`).then(
@@ -48,8 +66,10 @@
   $effect(() => {
     const w = app.wallet, m = mint, on = app.signedIn;
     mine = undefined;
+    teams = undefined;
     if (!w || !m || !on) return;
     load(m);
+    loadTeams(m);
     return () => clearTimeout(timer);
   });
 
@@ -85,7 +105,7 @@
 <section class="sec yours" id="yours" aria-label="Yours">
   <header><h2 class="h2">Yours</h2><span class="by">{app.signedIn ? 'Only you see this part' : 'For a signed-in wallet'}</span></header>
   {#if !app.signedIn}
-    <div class="keepit"><span>Sign in with your wallet to see what you hold of {sym}, keep it on your list and ask your own questions. The research on this page is the same either way.</span><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></div>
+    <div class="keepit"><span>Sign in with your wallet to see what you and your team's Squads treasury hold of {sym}, keep it on your list and ask your own questions. The research on this page is the same either way.</span><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></div>
   {:else}
     {#if mine === null}
       <div class="keepit" role="alert"><span>Mandate could not read what is yours on {sym} just now.</span><button class="btn" onclick={() => ((mine = undefined), load(mint))}>Try again</button></div>
@@ -96,6 +116,15 @@
         {:else if mine.held && mine.held.value_usd != null}<b>{usd(mine.held.value_usd)}</b> of {sym}{mine.held.share != null ? `, ${pct(mine.held.share)} of your wallet` : ''}{#if mine.held.read_at}<small>Read from your wallet on {ddt(mine.held.read_at)}.{since ? ` You were last here on ${ddt(since)}.` : ''}</small>{/if}
         {:else}You hold no {sym} in this wallet.{/if}
       </dd></div>
+      {#each teams ?? [] as t (t.id)}
+        <div><dt>{t.name}'s treasury</dt><dd>
+          {#if !t.ok}Mandate could not read this treasury just now.
+          {:else if t.value != null}<b>{usd(t.value)}</b> of {sym}{t.share != null ? `, ${pct(t.share)} of the treasury` : ''}
+          {:else}Holds no {sym}.{/if}
+          <a class="lk" href="/check/{t.squads}">Open the Squads check-up</a>
+          {#if t.ok && t.readAt}<small>Read from the team's Squads on {ddt(t.readAt)}.</small>{/if}
+        </dd></div>
+      {/each}
       <div><dt>Your list</dt><dd>
         {#if mine === undefined}<span class="faint">Reading your list…</span>
         {:else if onList}On your list. <button class="lk" disabled={busy} onclick={() => list(false)}>Remove</button>
