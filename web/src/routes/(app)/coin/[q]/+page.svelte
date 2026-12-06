@@ -49,10 +49,17 @@
   const subjectId = $derived(d?.research?.subject_id ?? null);
   $effect(() => {
     const id = subjectId;
+    void rtry; // Try again reads it once more
     r = null;
+    rfail = false;
+    rslow = false;
     if (!id) return;
-    getCoinResearch(id).then((x) => id === subjectId && (r = x), () => {});
+    const t = setTimeout(() => (rslow = true), 3000);
+    getCoinResearch(id).then((x) => id === subjectId && (r = x), () => id === subjectId && (rfail = true)).finally(() => clearTimeout(t));
+    return () => clearTimeout(t);
   });
+  let rfail = $state(false);
+  let rtry = $state(0);
   const preds = $derived(r?.thesis?.current?.predicates ?? []);
   const researchAt = $derived((d as { research_at?: string } | null)?.research_at ?? r?.report?.report.created_at ?? d?.note?.written_at ?? null);
   const nextAt = $derived((d as { next_update_at?: string } | null)?.next_update_at ?? null);
@@ -86,6 +93,13 @@
       }
     );
   }
+  let slow3 = $state(false);
+  let rslow = $state(false);
+  function again() {
+    err = '';
+    spent = false;
+    load(q, true);
+  }
   $effect(() => {
     const want = q;
     d = null;
@@ -94,8 +108,11 @@
     openN = null;
     sheet = null;
     held = null;
+    slow3 = false;
+    // a read that takes more than three seconds says what it is doing
+    const t3 = setTimeout(() => (slow3 = true), 3000);
     load(want, true);
-    return () => clearTimeout(timer);
+    return () => (clearTimeout(timer), clearTimeout(t3));
   });
   // with a wallet in view that holds the coin, the head says how much of the wallet it is
   $effect(() => {
@@ -351,6 +368,18 @@
   {/if}
 {/snippet}
 
+{#snippet rwait()}
+  <section class="sec" aria-busy={!rfail}>
+    <header><h2 class="h2">Price and research</h2></header>
+    {#if rfail}
+      <p class="none">Mandate could not load the price and the research on {sym} just now. <button class="btn sm" onclick={() => rtry++}>Try again</button></p>
+    {:else}
+      <p class="none" role="status">{rslow ? `Reading the research on ${sym}…` : 'Loading…'}</p>
+      <div aria-hidden="true">{#each [0, 1, 2] as j (j)}<div class="sk row"></div>{/each}</div>
+    {/if}
+  </section>
+{/snippet}
+
 {#snippet shared(x: CoinResearch, k: Desk)}
   <Behind r={x} {sym} />
   <Valuation rep={x.report} />
@@ -366,9 +395,18 @@
 {#if err && spent}
   <p class="eyebrow">{sym}</p><h1 class="h1 solo">Mandate cannot open more coins for you today.</h1><p class="lede">You can open {sym} after 00:00 UTC.</p><Foot />
 {:else if err}
-  <p class="eyebrow">{sym}</p><h1 class="h1 solo">Mandate could not open this coin just now.</h1><p class="lede">{err}</p><Foot />
+  <p class="eyebrow">{sym}</p><h1 class="h1 solo">Mandate could not open this coin just now.</h1><p class="lede">{err}</p><p class="back"><button class="btn go" onclick={again}>Try again</button></p><Foot />
 {:else if !d}
-  <p class="wait">Opening {sym}…</p>
+  <!-- the page's frame at once; each part fills in as it is read -->
+  <header class="mast" aria-busy="true">
+    <div class="id"><span class="sym">{sym}</span></div>
+    <div class="sk h" aria-hidden="true"></div><div class="sk h short" aria-hidden="true"></div>
+    <p class="lede" role="status">{slow3 ? `Gathering facts on ${sym}…` : `Opening ${sym}…`}</p>
+  </header>
+  <div class="cols" aria-hidden="true">
+    <div class="note-col">{#each [0, 1, 2] as i (i)}<div class="sec"><div class="sk line t"></div>{#each [0, 1, 2] as j (j)}<div class="sk row"></div>{/each}</div>{/each}</div>
+    <div class="rail skr"><div class="sk line t"></div>{#each [0, 1, 2, 3, 4, 5, 6] as j (j)}<div class="sk row"></div>{/each}</div>
+  </div>
 {:else if d.state === 'dead'}
   <p class="eyebrow">{sym}</p>
   <h1 class="h1 solo">{d.line ?? `Mandate does not research ${sym}.`}</h1>
@@ -481,11 +519,13 @@
           {#if startErr}<p class="err" role="alert">{startErr}</p>{/if}
           {#if d.state === 'none'}<p class="note">Anyone can ask for a note. It is written once and is the same for everyone who opens this coin.</p>{/if}
         {/if}
+        {#if subjectId && !r}{@render rwait()}{/if}
         {#if r}<Price market={r.market} {sym} /><Cases call={r.report?.call} />{/if}
         {@render longer()}
         <Yours {sym} mint={d.mint} {subjectId} />
         {#if r}{@render shared(r, d)}{/if}
       {:else if note}
+        {#if subjectId && !r}{@render rwait()}{/if}
         {#if r}<Price market={r.market} {sym} />{/if}
         <section class="sec" id="case">
           <header><h2 class="h2">The case for</h2><span class="by">Each number opens the fact it rests on</span></header>
@@ -597,6 +637,18 @@
 
 <style>
   .asof { font-size: 13.5px; font-weight: 400; }
+  .sk { background: var(--sunk); border-radius: 4px; }
+  .sk.h { height: 40px; max-width: 520px; margin-top: 18px; }
+  .sk.h.short { max-width: 340px; margin: 10px 0 14px; }
+  .sk.line { height: 12px; }
+  .sk.line.t { width: 160px; margin-bottom: 16px; }
+  .sk.row { height: 44px; margin-top: 10px; }
+  .skr { padding: 20px; }
+  .none .btn { margin-left: 8px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .sk { animation: skp 1.4s ease-in-out infinite; }
+    @keyframes skp { 50% { opacity: 0.55; } }
+  }
   .jump { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
   .jump .chip { height: 28px; font-size: 13px; font-weight: 500; }
   .note-col :global(.sec) { scroll-margin-top: 80px; }
