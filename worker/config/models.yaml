@@ -52,11 +52,9 @@ case:
   - {provider: google, model: gemini-3.8-flash, tier: cheap}
   - {provider: google, model: gemini-3.1-flash-lite, tier: cheap}
 analyst:
-  - {provider: google, model: gemini-3.5-flash, tier: standard}
   - {provider: google, model: gemini-3.8-flash, tier: cheap}
   - {provider: google, model: gemini-3.1-flash-lite, tier: cheap}
 note_doubter:
-  - {provider: google, model: gemini-3.5-flash, tier: standard}
   - {provider: google, model: gemini-3.8-flash, tier: cheap}
   - {provider: google, model: gemini-3.1-flash-lite, tier: cheap}
 
@@ -71,5 +69,5 @@ caps:
   reviewer:   {max_turns: 6,  wall_seconds: 240, budget_usd: 0.10}
   drafter:    {max_turns: 1,  wall_seconds: 180, budget_usd: 0.20}
   case:       {max_turns: 1,  wall_seconds: 180, budget_usd: 0.10}
-  analyst:    {max_turns: 1,  wall_seconds: 180, budget_usd: 0.10}
-  note_doubter: {max_turns: 1, wall_seconds: 180, budget_usd: 0.05}
+  analyst:    {max_turns: 1,  wall_seconds: 180, budget_usd: 0.04}
+  note_doubter: {max_turns: 1, wall_seconds: 180, budget_usd: 0.02}

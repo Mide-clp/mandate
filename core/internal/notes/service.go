@@ -69,17 +69,19 @@ type Service struct {
 	OwnersPerDay int
 	// Ready says whether notes can be written now (live CoinGecko and a
 	// Gemini key); why says what is missing.
-	Ready     func() (ok bool, why string)
-	Killed    func(ctx context.Context) bool
-	DailyUSD  float64 // the notes' daily AI limit
-	PerDay    int     // notes queued a day at most
-	Now       func() time.Time
-	saidMu    sync.Mutex
-	said      string
-	retryMu   sync.Mutex
-	lastCheck time.Time   // the latest ProviderCheck (retry.go)
-	batchSaid map[int]int // batch day: failed notes logged (retry.go)
-	ModelInfo func(ctx context.Context) any
+	Ready    func() (ok bool, why string)
+	Killed   func(ctx context.Context) bool
+	DailyUSD float64 // the notes' daily AI limit
+	// PerNoteUSD is the most one note may cost (DefaultPerNoteUSD when 0).
+	PerNoteUSD float64
+	PerDay     int // notes queued a day at most
+	Now        func() time.Time
+	saidMu     sync.Mutex
+	said       string
+	retryMu    sync.Mutex
+	lastCheck  time.Time   // the latest ProviderCheck (retry.go)
+	batchSaid  map[int]int // batch day: failed notes logged (retry.go)
+	ModelInfo  func(ctx context.Context) any
 }
 
 func (s *Service) now() time.Time {
@@ -100,6 +102,34 @@ func (s *Service) sayOnce(msg string) {
 }
 
 // BudgetLeft is what is left of the notes' daily AI limit.
+// DefaultPerNoteUSD is the most one note may cost in AI calls, and
+// CallReserveUSD what one more call may cost: a call is made only while
+// the note's spend plus the reserve is inside the cap, so no note ends
+// above it.
+const (
+	DefaultPerNoteUSD = 0.06
+	CallReserveUSD    = 0.03
+)
+
+func (s *Service) perNote() float64 {
+	if s.PerNoteUSD > 0 {
+		return s.PerNoteUSD
+	}
+	return DefaultPerNoteUSD
+}
+
+// NoteLeft is what a note's next AI call may spend: the smaller of the
+// day's remaining limit and the note's own cap less what it has spent,
+// each less the reserve for one call. Zero or less: no call is made.
+func (s *Service) NoteLeft(ctx context.Context, noteID int64) float64 {
+	var spent float64
+	if err := s.DB.Pool.QueryRow(ctx, `select coalesce(sum(usd), 0)::float8 from mandate.analyst_cost where note_id = $1`, noteID).Scan(&spent); err != nil {
+		return 0
+	}
+	reserve := math.Min(CallReserveUSD, s.perNote()/2)
+	return math.Min(s.BudgetLeft(ctx), s.perNote()-spent) - reserve
+}
+
 func (s *Service) BudgetLeft(ctx context.Context) float64 {
 	spent, err := s.DB.SpentToday(ctx, s.now())
 	if err != nil {
@@ -121,7 +151,11 @@ func (s *Service) canQueue(ctx context.Context) (bool, string) {
 	if s.Killed != nil && s.Killed(ctx) {
 		return false, "Stop everything is on"
 	}
-	if s.BudgetLeft(ctx) <= 0 {
+	// Room for this note and every note still being written, each at its
+	// cap: the day's limit is never passed by notes already started.
+	var writing int
+	_ = s.DB.Pool.QueryRow(ctx, `select count(*) from mandate.analyst_note where status = 'writing'`).Scan(&writing)
+	if s.BudgetLeft(ctx) < s.perNote()*float64(writing+1) {
 		return false, "the notes' daily AI limit is spent"
 	}
 	// The AI provider turned the last two notes away (a key or billing

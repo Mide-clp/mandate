@@ -189,6 +189,10 @@ func (s *Service) claim(w http.ResponseWriter, r *http.Request) {
 		oops(w, err)
 		return
 	}
+	if AIKinds[j.Kind] && j.NoteID != nil && s.Notes != nil {
+		// this note's own room: the day's limit and the note's cap
+		left = s.Notes.NoteLeft(ctx, *j.NoteID)
+	}
 	out := map[string]any{"job": j, "budget_left_usd": left}
 	if AIKinds[j.Kind] && s.Policy != nil {
 		out["model_policy"] = s.Policy(ctx)

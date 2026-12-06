@@ -109,7 +109,7 @@ func notesService(st *store.Store, pool *pgxpool.Pool) (*notes.Service, *cg.Clie
 	chain := &chainread.Live{URLFn: func() string { return keys.Value(keys.SolanaRPC) }}
 	measures, reader := notesMeasures(cgc)
 	svc := &notes.Service{DB: notes.DB{Pool: pool}, Chain: chain, Market: cgc, Measures: measures, Stables: check.DefaultStables,
-		DailyUSD: daily, PerDay: envInt("NOTES_PER_DAY", 40), OwnersPerDay: ownersPerDay(),
+		DailyUSD: daily, PerNoteUSD: perNoteUSD(), PerDay: envInt("NOTES_PER_DAY", 40), OwnersPerDay: ownersPerDay(),
 		Ready: func() (bool, string) {
 			switch {
 			case !cgc.Live():
@@ -405,4 +405,13 @@ func useNotes(ctx context.Context, srv *api.Server, st *store.Store, pool *pgxpo
 		return
 	}
 	notesLoops(ctx, pool, svc, batchRunner(pool, svc, cgc))
+}
+
+// perNoteUSD is MANDATE_NOTE_MAX_USD: the most one note may cost in AI
+// calls (notes.DefaultPerNoteUSD, 0.06).
+func perNoteUSD() float64 {
+	if v, err := strconv.ParseFloat(env("NOTE_MAX_USD", ""), 64); err == nil && v > 0 {
+		return v
+	}
+	return notes.DefaultPerNoteUSD
 }

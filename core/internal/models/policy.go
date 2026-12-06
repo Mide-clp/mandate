@@ -1,5 +1,5 @@
 // Package models is which AI model does each job and how far it may go
-//: each job has an ordered list of models (a first choice and what to
+// : each job has an ordered list of models (a first choice and what to
 // use if it fails) and caps on steps, time and cost. A change is a new
 // version; a running investigation keeps the version it started with.
 //
@@ -89,8 +89,8 @@ func Default() Policy {
 		{Job: "reviewer", Models: []string{"gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite"}, MaxTurns: 6, WallSeconds: 240, BudgetUSD: 0.10},
 		{Job: "drafter", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.20},
 		{Job: "case", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.10},
-		{Job: "analyst", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.10},
-		{Job: "note_doubter", Models: []string{"gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.1-flash-lite"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.05},
+		{Job: "analyst", Models: []string{"gemini-3.8-flash", "gemini-3.1-flash-lite"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.04},
+		{Job: "note_doubter", Models: []string{"gemini-3.8-flash", "gemini-3.1-flash-lite"}, MaxTurns: 1, WallSeconds: 180, BudgetUSD: 0.02},
 	}
 }
 

@@ -111,6 +111,12 @@ func (s *Service) Internal(mux *http.ServeMux) {
 			oops(w, err)
 			return
 		}
+		// this note's own room: the day's limit and the note's cap
+		if left = s.NoteLeft(ctx, n.ID); left <= 0 {
+			_ = s.DB.Fail(ctx, n.ID, "failed", "Stopped at the note's AI limit.", nil, "")
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
 		facts, err := s.DB.Facts(ctx, n.FactIDs)
 		if err != nil {
 			oops(w, err)
