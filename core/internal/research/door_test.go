@@ -71,7 +71,7 @@ func TestDoor(t *testing.T) {
 		has                      string
 	}{
 		// reads of a coin's research: anyone, no token sent
-		{"GET", "/api/research/subjects/abc/market?x=1&y=2", "", "", 200, `"path":"/api/subjects/abc/market","query":"x=1&y=2","auth":""`},
+		{"GET", "/api/research/subjects/abc/market?x=1&y=2", "", "", 200, `"auth":"","method":"GET","path":"/api/subjects/abc/market","query":"x=1&y=2"`},
 		{"GET", "/api/research/bundles/b1", "", "", 200, `"/api/bundles/b1"`},
 		// the live events, AI sessions and the engine's counts tell of every
 		// job and coin: admin wallets only
@@ -84,7 +84,8 @@ func TestDoor(t *testing.T) {
 		{"GET", "/api/research/runs?subject_id=abc", "", "", 401, DoorSignedOut},
 		{"GET", "/api/research/thesis", "", "", 401, DoorSignedOut},
 		{"GET", "/api/research/healthz", "", "", 200, `"path":"/healthz"`},
-		{"GET", "/api/research/subjects/none", "", "", 404, `/api/subjects/none`}, // the engine's status comes back
+		{"GET", "/api/research/subjects/none", "", "", 404, DoorNothing}, // the engine's status comes back, in the door's words
+		{"GET", "/api/research/subjects/abc/cost", "", "", 401, DoorSignedOut},
 		// every other read: admin wallets only
 		{"GET", "/api/research/settings", "", "", 401, DoorSignedOut},
 		{"GET", "/api/research/money/home", "member", "", 403, DoorNotYours},

@@ -134,8 +134,8 @@ const Prefix = "/api/research/"
 // coin. The live events, AI sessions (runs) and the engine's counts tell of
 // every job and coin at once, so they are for admin wallets only.
 func PublicRead(rest string) bool {
-	if strings.HasSuffix(rest, "/retry") {
-		return false
+	if strings.HasSuffix(rest, "/retry") || strings.HasSuffix(rest, "/cost") {
+		return false // what a coin's research cost is for admin wallets
 	}
 	switch rest {
 	case "healthz", "bundles", "evidence", "reports", "thesis/states", "subjects":
@@ -215,6 +215,7 @@ func (d *Door) Handler() http.Handler {
 	type target struct {
 		path  string
 		write bool
+		admin bool
 	}
 	proxy := &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
@@ -243,6 +244,11 @@ func (d *Door) Handler() http.Handler {
 			resp.Header.Del("Set-Cookie")
 			resp.Header.Del("Access-Control-Allow-Origin")
 			resp.Header.Del("Access-Control-Allow-Credentials")
+			// costs, AI models and the engine's own errors are for admin
+			// wallets only
+			if t, ok := resp.Request.Context().Value(ctxKey{}).(target); ok && !t.admin {
+				return plainResponse(resp)
+			}
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
@@ -309,7 +315,7 @@ func (d *Door) Handler() http.Handler {
 			doorSay(w, http.StatusForbidden, DoorNotYours)
 			return
 		}
-		t := target{path: "/api/" + rest, write: !read}
+		t := target{path: "/api/" + rest, write: !read, admin: who.Admin}
 		if rest == "healthz" {
 			t.path = "/healthz"
 		}

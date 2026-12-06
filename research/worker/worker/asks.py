@@ -336,7 +336,7 @@ def gather(conn, subject_id: str, refs: Refs, role: str, today: Optional[date] =
     try:
         p, p_day, p_src = price_now(conn, subject_id, today)
     except Exception as exc:
-        gaps.append(f"{label}: the stored price could not be read ({type(exc).__name__})")
+        gaps.append(f"Today's price for {label} was not available.")
     if p:
         r = refs.add("S", f"{label} price, {p_src}", p_day)
         blocks.append(f"[{r}] PRICE {label}: {_fmt(p)} on {p_day} ({p_src}).")
@@ -368,13 +368,13 @@ def gather(conn, subject_id: str, refs: Refs, role: str, today: Optional[date] =
                         blocks.append(f"[{r2}] MARKET MOOD: fear and greed {reg.get('fear_greed')} ({reg.get('fear_greed_label') or 'n/a'}), "
                                       f"BTC dominance {reg.get('btc_dominance')}%.")
         except Exception as exc:
-            gaps.append(f"{label}: the CoinMarketCap profile could not be read ({type(exc).__name__})")
+            gaps.append(f"{label}'s profile was not available.")
 
     try:
         from . import history
         card = history.safe_build(conn, subject_id, today=today)
         if card.reason:
-            r = refs.add("S", f"{label} history card, computed in code from stored data", (today or date.today()).isoformat())
+            r = refs.add("S", f"{label} price history", (today or date.today()).isoformat())
             blocks.append(f"[{r}] " + card.text)
             ana, _ = history.analogue_block(conn, subject_id, today)
             if ana:
@@ -386,9 +386,9 @@ def gather(conn, subject_id: str, refs: Refs, role: str, today: Optional[date] =
             if len(lines) > 1:
                 r = refs.add("S", f"{label} sentiment over time, stored readings", (today or date.today()).isoformat())
                 blocks.append(f"[{r}] " + "\n".join(lines))
-            gaps.append(f"{label}: not validated, so no history card or analogues")
+            gaps.append(f"{label} has no price history yet.")
     except Exception as exc:
-        gaps.append(f"{label}: the history could not be read ({type(exc).__name__})")
+        gaps.append(f"{label}'s price history was not available.")
 
     try:
         fp = conn.execute("select fact_pack, built_at from subject_facts where subject_id = %s", (subject_id,)).fetchone()
@@ -397,10 +397,10 @@ def gather(conn, subject_id: str, refs: Refs, role: str, today: Optional[date] =
             pack = fp["fact_pack"] if isinstance(fp["fact_pack"], dict) else json.loads(fp["fact_pack"] or "{}")
             body = "\n".join(x for x in (engine.render_market(pack), engine.render_metrics(pack)) if x)
             if body.strip():
-                r = refs.add("S", f"{label} data snapshot, computed in code", fp["built_at"])
+                r = refs.add("S", f"{label} market figures", fp["built_at"])
                 blocks.append(f"[{r}] " + body[:3000])
     except Exception as exc:
-        gaps.append(f"{label}: the data snapshot could not be read ({type(exc).__name__})")
+        gaps.append(f"{label}'s market figures were not available.")
 
     try:
         rep = conn.execute("""select summary, created_at, score_total from reports where subject_id = %s
@@ -410,7 +410,7 @@ def gather(conn, subject_id: str, refs: Refs, role: str, today: Optional[date] =
             blocks.append(f"[{r}] REPORT {label} ({str(rep['created_at'])[:10]}, evidence strength "
                           f"{rep['score_total'] if rep['score_total'] is not None else 'not scored'}): {_text(rep['summary'], 900)}")
     except Exception as exc:
-        gaps.append(f"{label}: the newest report could not be read ({type(exc).__name__})")
+        gaps.append(f"{label}'s newest report was not available.")
 
     is_held = False
     try:
@@ -432,7 +432,7 @@ def gather(conn, subject_id: str, refs: Refs, role: str, today: Optional[date] =
                 blocks.append(f"[{r}] POSITION THESIS {label}, held, locked v{lock['thesis_version']}: {_text(lock['headline'], 300)}"
                               + "".join(f"\n  locked condition ({c['state']}): {_text(c['claim'], 200)}" for c in preds))
     except Exception as exc:
-        gaps.append(f"{label}: the thesis could not be read ({type(exc).__name__})")
+        gaps.append(f"{label}'s thesis was not available.")
 
     return {"subject_id": subject_id, "role": role, "name": a["name"], "symbol": a["symbol"], "kind": a["kind"], "status": a["status"],
             "label": label, "price": p, "price_day": p_day, "held": is_held, "blocks": blocks, "gaps": gaps}
@@ -468,12 +468,12 @@ async def web(conn, run_id: str, plan: list[tuple[str, dict]], refs: Refs, budge
     blocks, gaps, removed = [], [], 0
     for q, who in plan:
         if budget_left() < SEARCH_ESTIMATE_USD:
-            gaps.append("fresh research: the question's cap left no room for another web search")
+            gaps.append("The latest news could not be checked.")
             break
         try:
             raw = await fn(ctx, {"query": q})
         except (ToolDenied, ToolFailed) as exc:
-            gaps.append(f"fresh research: {str(exc)[:200]}")
+            gaps.append("The latest news could not be checked.")
             continue
         text, n = screen_web(str(raw))
         removed += n

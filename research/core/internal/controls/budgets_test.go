@@ -36,7 +36,7 @@ func TestComputeProtectsCheapStages(t *testing.T) {
 	if _, ok := h["scout"]; ok {
 		t.Fatal("scouting is under its budget and must flow")
 	}
-	if got := h["research"].Sentence; got != "Deep research reached its $1.70 for today, so it waits until 00:00 UTC (1:00 pm NZ)." {
+	if got := h["research"].Sentence; got != "Deep research reached its $1.70 for today, so it waits until 00:00 UTC." {
 		t.Fatalf("sentence %q", got)
 	}
 }
@@ -92,7 +92,7 @@ func TestHoldsAskHeadroom(t *testing.T) {
 	l.AskUSD = 0.10
 	l.ResetsAt = time.Date(2026, 11, 6, 0, 0, 0, 0, time.UTC)
 	h := l.Holds()
-	if !h["asset_ask"].Headroom || h["asset_ask"].Sentence != "Asks has $0.05 of its $1.00 left today, less than one question may cost ($0.10), so it waits until 00:00 UTC (1:00 pm NZ)." {
+	if !h["asset_ask"].Headroom || h["asset_ask"].Sentence != "Asks has $0.05 of its $1.00 left today, less than one question may cost ($0.10), so it waits until 00:00 UTC." {
 		t.Fatalf("asks %+v", h["asset_ask"])
 	}
 	l = Compute(5.00, b, Spend{ByStage: map[string]float64{"asks": 0.85}})
@@ -110,10 +110,10 @@ func TestHoldsAskHeadroom(t *testing.T) {
 // New Zealand daylight saving: 00:00 UTC is 1:00 pm in October (NZDT) and
 // noon in June (NZST); local budget days reset at local midnight.
 func TestResetWords(t *testing.T) {
-	if got := ResetWords(time.Date(2026, 10, 13, 0, 0, 0, 0, time.UTC)); got != "00:00 UTC (1:00 pm NZ)" {
+	if got := ResetWords(time.Date(2026, 10, 13, 0, 0, 0, 0, time.UTC)); got != "00:00 UTC" {
 		t.Fatalf("october %q", got)
 	}
-	if got := ResetWords(time.Date(2026, 6, 13, 0, 0, 0, 0, time.UTC)); got != "00:00 UTC (12:00 pm NZ)" {
+	if got := ResetWords(time.Date(2026, 6, 13, 0, 0, 0, 0, time.UTC)); got != "00:00 UTC" {
 		t.Fatalf("june %q", got)
 	}
 	if got := Money(0.004); got != "$0.004" {

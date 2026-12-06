@@ -38,7 +38,7 @@ func TestBuildHoldsPausedKinds(t *testing.T) {
 func TestBuildHoldsBudgetedKinds(t *testing.T) {
 	now := time.Date(2026, 10, 12, 14, 0, 0, 0, time.UTC)
 	hold := controls.Hold{Stage: "scout", Label: "Scouting", Reason: "Scouting reached its $0.10 for today",
-		Sentence: "Scouting reached its $0.10 for today, so it waits until 00:00 UTC (1:00 pm NZ)."}
+		Sentence: "Scouting reached its $0.10 for today, so it waits until 00:00 UTC."}
 	in := Input{Now: now, Env: Env{Lanes: 1, Budgeted: map[string]controls.Hold{"scout": hold}}, Queued: []Job{
 		{ID: "a", Kind: "scout", Subject: "PEPE", Priority: 1, Status: "queued", CreatedAt: now.Add(-time.Hour)},
 		{ID: "b", Kind: "research", Subject: "NEAR", Priority: 1, Status: "queued", CreatedAt: now.Add(-time.Minute)},

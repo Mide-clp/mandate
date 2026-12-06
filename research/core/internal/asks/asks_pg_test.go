@@ -179,10 +179,10 @@ func TestPGAskQueuesOneJobAndRefusesASecondWhileOpen(t *testing.T) {
 	}
 	ask := out["ask"].(map[string]any)
 	if ask["question"] != "Research this coin and compare the upside with the downside risk" || ask["fresh"] != true || ask["cap_usd"] != 0.4 ||
-		ask["compare_name"] != "[Example Beta]" || ask["state"] != "Waiting in the queue" {
+		ask["compare_name"] != "[Example Beta]" || ask["state"] != "Waiting to be answered" {
 		t.Fatalf("stored %v", ask)
 	}
-	if ask["est_cost_usd"] != 0.12 || !strings.Contains(fmt.Sprint(out["line"]), "about $0.12") {
+	if ask["est_cost_usd"] != 0.12 || out["line"] != "Question sent. The answer will appear on this page." {
 		t.Fatalf("estimate %v %v", ask["est_cost_usd"], out["line"])
 	}
 	// one job in the operator's lane, carrying the question's id and fresh switch only

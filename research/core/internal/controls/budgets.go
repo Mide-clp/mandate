@@ -31,7 +31,6 @@ import (
 	"math"
 	"strings"
 	"time"
-	_ "time/tzdata" // Pacific/Auckland for the reset time, whatever the image ships
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -313,20 +312,12 @@ func Money(x float64) string {
 	return fmt.Sprintf("$%.2f", x)
 }
 
-var nz = func() *time.Location {
-	if l, err := time.LoadLocation("Pacific/Auckland"); err == nil {
-		return l
-	}
-	return time.FixedZone("NZ", 12*3600)
-}()
-
-// ResetWords names a reset time for the operator: "00:00 UTC (1:00 pm NZ)",
-// New Zealand daylight saving included.
+// ResetWords names a reset time: "00:00 UTC".
 func ResetWords(t time.Time) string {
 	if t.IsZero() {
 		return "the budget day turns"
 	}
-	return t.UTC().Format("15:04") + " UTC (" + strings.ToLower(t.In(nz).Format("3:04 pm")) + " NZ)"
+	return t.UTC().Format("15:04") + " UTC"
 }
 
 // NextReset is when the budget day turns after now: the next midnight UTC,

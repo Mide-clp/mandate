@@ -197,7 +197,7 @@ func TestHoldsAtTheFallbacksRates(t *testing.T) {
 	if !held {
 		t.Fatal("on Gemini a deep dive costs about $0.32, more than the $0.20 left")
 	}
-	want := "Deep research has $0.20 of its $2.65 left today, and a deep dive on Gemini 3.8 Flash costs about $0.32 at its rates, so new deep dives wait until 00:00 UTC (1:00 pm NZ)."
+	want := "Deep research has $0.20 of its $2.65 left today, and a deep dive on Gemini 3.8 Flash costs about $0.32 at its rates, so new deep dives wait until 00:00 UTC."
 	if h.Sentence != want {
 		t.Fatalf("%q", h.Sentence)
 	}

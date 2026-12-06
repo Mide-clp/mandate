@@ -21,8 +21,8 @@ func TestServiceHeldRows(t *testing.T) {
 	}
 	in.Queued = append(in.Queued, Job{ID: "sc", Kind: "scout", Subject: "Free Coin", Priority: 1, Status: "queued", CreatedAt: at(-5)})
 	in.Env.Services = map[string]controls.Block{"research": {Kind: "research", Stage: "research", Capped: []string{"deepseek"}, Off: []string{"anthropic"},
-		Pill: "DeepSeek's cap is reached and Anthropic is off", Until: "00:00 UTC (1:00 pm NZ)",
-		Sentence: "Waiting for an AI service: DeepSeek reached its own $2.00 cap for today and Anthropic is turned off. It starts at 00:00 UTC (1:00 pm NZ), or when you raise the cap or turn Anthropic on."}}
+		Pill: "DeepSeek's cap is reached and Anthropic is off", Until: "00:00 UTC",
+		Sentence: "Waiting for an AI service: DeepSeek reached its own $2.00 cap for today and Anthropic is turned off. It starts at 00:00 UTC, or when you raise the cap or turn Anthropic on."}}
 	b := Build(in)
 	if len(b.Next) != 1 || b.Next[0].ID != "sc" {
 		t.Fatalf("only the scout is due: %+v", b.Next)
@@ -31,7 +31,7 @@ func TestServiceHeldRows(t *testing.T) {
 		t.Fatalf("waiting %d", len(b.Waiting))
 	}
 	w := b.Waiting[0]
-	if !w.Held || !w.Service || w.Stage != "Deep research" || w.Raw != raw || w.Until != "00:00 UTC (1:00 pm NZ)" {
+	if !w.Held || !w.Service || w.Stage != "Deep research" || w.Raw != raw || w.Until != "00:00 UTC" {
 		t.Fatalf("row %+v", w)
 	}
 	if w.Reason != "Waiting for an AI service: DeepSeek's cap is reached and Anthropic is off" || !strings.HasPrefix(w.Sentence, "Waiting for an AI service: DeepSeek reached its own $2.00 cap for today") {

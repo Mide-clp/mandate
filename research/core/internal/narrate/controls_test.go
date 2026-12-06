@@ -35,7 +35,7 @@ func TestSignoffAndPauseRows(t *testing.T) {
 			"You paused everything (running sessions finish) · 14:02"},
 		{"budget held", ev(events.Paused, "Budget", "controls", "scout", ts, map[string]any{"stage": "scout", "label": "Scouting", "reason": "budget",
 			"budget_usd": 0.1, "spent_usd": 0.1004, "resets_at": "2026-10-13T00:00:00Z"}),
-			"Budget held Scouting (reached its $0.10 for today; waits until 00:00 UTC (1:00 pm NZ)) · 14:02"},
+			"Budget held Scouting (reached its $0.10 for today; waits until 00:00 UTC) · 14:02"},
 		{"moved after a cap", ev(events.Switched, "Budget", "controls", "research", ts, map[string]any{"stage": "research", "label": "Deep research",
 			"reason": "cap", "from": []any{"deepseek"}, "from_names": []any{"DeepSeek"}, "off": []any{"anthropic"}, "to": "google",
 			"to_model_name": "Gemini 3.8 Flash", "auto": true}),

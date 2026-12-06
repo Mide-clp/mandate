@@ -48,13 +48,13 @@ func TestBlocksPerStageFromThePolicy(t *testing.T) {
 	if r.Stage != "research" || strings.Join(r.Capped, ",") != "deepseek" || strings.Join(r.Off, ",") != "anthropic" {
 		t.Fatalf("block %+v", r)
 	}
-	if r.Waiting != "Waiting: DeepSeek's own $2.00 daily cap is reached and Anthropic is off. Raise DeepSeek's cap or turn Anthropic on, or it starts again at 00:00 UTC (1:00 pm NZ)." {
+	if r.Waiting != "Waiting: DeepSeek's own $2.00 daily cap is reached and Anthropic is off. Raise DeepSeek's cap or turn Anthropic on, or it starts again at 00:00 UTC." {
 		t.Fatalf("waiting %q", r.Waiting)
 	}
-	if r.Sentence != "Waiting for an AI service: DeepSeek reached its own $2.00 cap for today and Anthropic is turned off. It starts at 00:00 UTC (1:00 pm NZ), or when you raise the cap or turn Anthropic on." {
+	if r.Sentence != "Waiting for an AI service: DeepSeek reached its own $2.00 cap for today and Anthropic is turned off. It starts at 00:00 UTC, or when you raise the cap or turn Anthropic on." {
 		t.Fatalf("sentence %q", r.Sentence)
 	}
-	if r.Pill != "DeepSeek's cap is reached and Anthropic is off" || r.Until != "00:00 UTC (1:00 pm NZ)" {
+	if r.Pill != "DeepSeek's cap is reached and Anthropic is off" || r.Until != "00:00 UTC" {
 		t.Fatalf("pill %q until %q", r.Pill, r.Until)
 	}
 
@@ -115,7 +115,7 @@ func TestBlocksTwoCapsAndMonthly(t *testing.T) {
 	if s.Short != "DeepSeek's own $2.00 daily cap and Gemini's own $1.00 daily cap are reached" || s.Pill != "DeepSeek's and Gemini's caps are reached" {
 		t.Fatalf("%+v", s)
 	}
-	if !strings.HasSuffix(s.Sentence, "It starts at 00:00 UTC (1:00 pm NZ) or when you raise a cap.") {
+	if !strings.HasSuffix(s.Sentence, "It starts at 00:00 UTC or when you raise a cap.") {
 		t.Fatalf("sentence %q", s.Sentence)
 	}
 	month := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
@@ -132,18 +132,18 @@ func TestBlocksTwoCapsAndMonthly(t *testing.T) {
 // The reset time follows New Zealand daylight saving: 1:00 pm in October
 // (NZDT), 12:00 pm in July (NZST).
 func TestResetWordsDaylightSaving(t *testing.T) {
-	if got := ResetWords(time.Date(2026, 10, 14, 0, 0, 0, 0, time.UTC)); got != "00:00 UTC (1:00 pm NZ)" {
+	if got := ResetWords(time.Date(2026, 10, 14, 0, 0, 0, 0, time.UTC)); got != "00:00 UTC" {
 		t.Fatal(got)
 	}
-	if got := ResetWords(time.Date(2026, 7, 15, 0, 0, 0, 0, time.UTC)); got != "00:00 UTC (12:00 pm NZ)" {
+	if got := ResetWords(time.Date(2026, 7, 15, 0, 0, 0, 0, time.UTC)); got != "00:00 UTC" {
 		t.Fatal(got)
 	}
 	// Daylight saving starts at 02:00 NZST on 27 Sep 2026 (14:00 UTC on 26
 	// Sep): midnight UTC on 27 Sep is already NZDT, on 26 Sep not yet.
-	if got := ResetWords(time.Date(2026, 9, 27, 0, 0, 0, 0, time.UTC)); got != "00:00 UTC (1:00 pm NZ)" {
+	if got := ResetWords(time.Date(2026, 9, 27, 0, 0, 0, 0, time.UTC)); got != "00:00 UTC" {
 		t.Fatal(got)
 	}
-	if got := ResetWords(time.Date(2026, 9, 26, 0, 0, 0, 0, time.UTC)); got != "00:00 UTC (12:00 pm NZ)" {
+	if got := ResetWords(time.Date(2026, 9, 26, 0, 0, 0, 0, time.UTC)); got != "00:00 UTC" {
 		t.Fatal(got)
 	}
 }
@@ -154,7 +154,7 @@ func TestDescribeService(t *testing.T) {
 	credit, _ := json.Marshal(settings.Credit{Available: true, Balances: []settings.CreditBalance{{Currency: "USD", Total: "4.12"}}})
 	s := Service{ID: "deepseek", Enabled: true, DailyCapUSD: f(2), SpentToday: 2.09, Credit: credit}
 	describe(&s, resets, time.Time{})
-	if s.State != "daily_cap" || s.Spent != "$2.09 of its own $2.00 today" || s.Line != "Over its own $2.00 daily cap until 00:00 UTC (1:00 pm NZ)" {
+	if s.State != "daily_cap" || s.Spent != "$2.09 of its own $2.00 today" || s.Line != "Over its own $2.00 daily cap until 00:00 UTC" {
 		t.Fatalf("%+v", s)
 	}
 	if s.Used == nil || *s.Used != 1 || s.CreditText != "$4.12 credit left" || s.Name != "DeepSeek" {

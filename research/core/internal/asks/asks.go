@@ -282,10 +282,9 @@ func Create(ctx context.Context, pool *pgxpool.Pool, subjectID string, in Input,
 		return nil, err
 	}
 	out.Ask = a
-	out.Line = fmt.Sprintf("Asked. It costs about %s from today's Asks budget, never more than %s; the answer lands on this page.",
-		controls.Money(est), controls.Money(capUSD))
+	out.Line = "Question sent. The answer will appear on this page."
 	if a.Held != "" {
-		out.Line = "Asked. " + a.Held
+		out.Line = "Question sent. " + a.Held
 	}
 	return out, nil
 }
@@ -418,7 +417,7 @@ func finish(ctx context.Context, pool *pgxpool.Pool, list []*Ask, now time.Time)
 	for _, a := range list {
 		switch a.Status {
 		case "queued":
-			a.State = "Waiting in the queue"
+			a.State = "Waiting to be answered"
 			if held == "" {
 				held = heldWords(ctx, pool, now)
 			}
