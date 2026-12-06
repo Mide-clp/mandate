@@ -519,6 +519,14 @@ func TestResearchedCoinsAreRows(t *testing.T) {
 		b, _ := json.Marshal(p)
 		t.Fatalf("older read %s", b)
 	}
+	// every coin left out: the wallet is not empty
+	p = build([]notes.Holding{{Rank: 1, Mint: notes.WSOL, Symbol: "SOL", ValueUSD: v(2.72), Rule: "value", WhyNot: "Worth under $10"}})
+	if p.State != StateLeftOut || p.Sentence != "This wallet has 1 coin, and Mandate does not research it." || len(p.LeftOut) != 1 {
+		t.Fatalf("all left out: %s %q", p.State, p.Sentence)
+	}
+	if p = build(nil); p.State != StateEmpty {
+		t.Fatalf("no coins: %s", p.State)
+	}
 	// a read of today's kind is not read again for this
 	if notes.Outdated([]notes.Holding{{Mint: notes.WSOL, Judged: true}, {Mint: usdc, Rule: "stablecoin"}, {Mint: mints[0], Rule: "value"}}) {
 		t.Fatal("a current read is read again")
