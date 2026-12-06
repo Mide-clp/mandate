@@ -272,6 +272,12 @@ type Coin struct {
 	DailyChecks  int              `json:"daily_checks"`
 	RecordSince  *time.Time       `json:"record_since"`
 	CheckHour    int              `json:"check_hour"`
+	// ResearchAt is when the coin's research, shared by everyone who opens
+	// it, was last written; NextUpdateAt is when Mandate next reads its
+	// conditions again on its own schedule. Opening the page changes
+	// neither.
+	ResearchAt   *time.Time `json:"research_at"`
+	NextUpdateAt *time.Time `json:"next_update_at"`
 	WritingSince *time.Time       `json:"writing_since,omitempty"`
 	FactsBase    string           `json:"facts_base"`
 	// Researchable is false for a coin that fails the holdings rules'
@@ -462,6 +468,9 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 		}
 	}
 	out.Note = note
+	out.ResearchAt = n.WrittenAt
+	next := nextDaily(s.now(), s.CheckHour)
+	out.NextUpdateAt = &next
 	out.FactsAt = factsAt(out.Facts, th)
 	if th != nil {
 		out.News = th.news
@@ -858,4 +867,14 @@ func readAt(t time.Time) *time.Time {
 	}
 	u := t.UTC().Truncate(time.Second)
 	return &u
+}
+
+// nextDaily is the next daily check after now, at hour:00 UTC.
+func nextDaily(now time.Time, hour int) time.Time {
+	now = now.UTC()
+	t := time.Date(now.Year(), now.Month(), now.Day(), hour, 0, 0, 0, time.UTC)
+	if !t.After(now) {
+		t = t.Add(24 * time.Hour)
+	}
+	return t
 }

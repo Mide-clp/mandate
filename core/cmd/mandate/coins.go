@@ -110,7 +110,19 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 	if rs := useResearch(pool); rs != nil {
 		ask.Ask = rs.Ask
 	}
-	srv.Desk = ask.WithAsks(st0.WithStart(dk.Handler()))
+	// GET /api/coin/{q}/mine: what is the signed-in wallet's own on a coin
+	mine := &desk.Mine{Desk: dk, Pool: pool, Signed: st0.Signed,
+		Asked: func(ctx context.Context, wallet string) (int, int, bool) {
+			if srv.Visitors == nil { // set after this, by useLimits
+				return 0, 0, false
+			}
+			n, lim, err := srv.Visitors.Used(ctx, "user:"+wallet, api.UseAsk)
+			return n, lim, err == nil
+		}}
+	if rs := useResearch(pool); rs != nil {
+		mine.Asks = rs.Mine
+	}
+	srv.Desk = mine.WithMine(ask.WithAsks(st0.WithStart(dk.Handler())))
 	// /api/list: a signed-in wallet's own list of coins; prices in one read
 	ls := &list.Service{Pool: pool, Signed: st0.Signed, Coin: dk.Coin,
 		Prices: func(ctx context.Context, mints []string) (map[string]list.Quote, error) {
@@ -182,7 +194,14 @@ func startNote(ns *notes.Service, share bool) func(ctx context.Context, t notes.
 // and its listing, trades and pool money for the holdings rules. One call
 // serves both, kept 30 minutes so a busy page spends one call, on the coin
 // pages' calls.
-func marketCache(c *cg.Client) (func(ctx context.Context, mint string) (float64, time.Time, bool), func(ctx context.Context, mint string) (holdingrules.Coin, bool)) {
+// marketReader is what marketCache asks CoinGecko (cg.Client).
+type marketReader interface {
+	Live() bool
+	TokensMulti(ctx context.Context, mints []string) (map[string]cg.TokenMeta, error)
+	SimplePrice(ctx context.Context, ids []string, subject map[string]string, labels map[string]string) (map[string]cg.Draft, error)
+}
+
+func marketCache(c marketReader) (func(ctx context.Context, mint string) (float64, time.Time, bool), func(ctx context.Context, mint string) (holdingrules.Coin, bool)) {
 	type hit struct {
 		read bool // CoinGecko answered
 		c    holdingrules.Coin

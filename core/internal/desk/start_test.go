@@ -56,7 +56,31 @@ func TestStartNote(t *testing.T) {
 	}
 	srv := httptest.NewServer(st.WithStart(s.Handler()))
 	defer srv.Close()
+	// Signed out: nothing starts, and the page is told to sign in.
+	st.Signed = func(r *http.Request) string { return r.Header.Get("X-Test-Wallet") }
 	resp, err := http.Post(srv.URL+"/api/coin/"+mintA+"/note", "application/json", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 401 || len(started) != 0 {
+		t.Fatalf("signed out: %d %v", resp.StatusCode, started)
+	}
+	// Opening the coin, twice, by anyone, starts nothing either.
+	for i := 0; i < 2; i++ {
+		if r, err := http.Get(srv.URL + "/api/coin/" + mintA); err != nil || r.StatusCode != 200 {
+			t.Fatalf("open: %v %v", r, err)
+		} else {
+			r.Body.Close()
+		}
+	}
+	var rows int
+	if err := pool.QueryRow(ctx, `select count(*) from mandate.analyst_note`).Scan(&rows); err != nil || rows != 0 || len(started) != 0 {
+		t.Fatalf("opening the coin started a note: %d rows %v %v", rows, started, err)
+	}
+	req, _ := http.NewRequest("POST", srv.URL+"/api/coin/"+mintA+"/note", nil)
+	req.Header.Set("X-Test-Wallet", "WaLLetA")
+	resp, err = http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}

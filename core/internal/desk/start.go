@@ -38,6 +38,9 @@ type Starter struct {
 // AnywayLine is the line when "research it anyway" is asked signed out.
 const AnywayLine = "Sign in with a wallet to have this coin researched anyway."
 
+// SignInLine is said to a visitor who asks for a coin's note.
+const SignInLine = "Sign in with a wallet to have Mandate research this coin."
+
 // Start starts a coin's note for anyone, inside the backend's limits, and
 // returns the coin as it now stands. A coin that has a note, or is being
 // written, is returned as it is. One that cannot be researched (dead, not
@@ -107,12 +110,18 @@ func (s *Starter) WithStart(h http.Handler) http.Handler {
 			writeStart(w, http.StatusNotFound, map[string]string{"error": "not_found", "sentence": "There is nothing here."})
 			return
 		}
+		// A coin's research is shared by everyone who opens it, so only a
+		// signed-in wallet asks for it, inside that wallet's daily count.
+		if s.Signed == nil || s.Signed(r) == "" {
+			sentence := SignInLine
+			if r.URL.Query().Get("anyway") != "" {
+				sentence = AnywayLine
+			}
+			writeStart(w, http.StatusUnauthorized, map[string]string{"error": "sign_in", "sentence": sentence})
+			return
+		}
 		start := s.Start
 		if r.URL.Query().Get("anyway") != "" {
-			if s.Signed == nil || s.Signed(r) == "" {
-				writeStart(w, http.StatusUnauthorized, map[string]string{"error": "sign_in", "sentence": AnywayLine})
-				return
-			}
 			start = s.StartAnyway
 		}
 		c, err := start(r.Context(), q)

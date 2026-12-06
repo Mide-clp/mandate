@@ -1,7 +1,11 @@
 package main
 
 import (
+	"errors"
+	"strings"
+
 	"context"
+	"github.com/mide-clp/mandate/internal/visitor"
 	"log"
 	"net/http"
 	"net/url"
@@ -46,8 +50,11 @@ func useResearch(pool *pgxpool.Pool) *research.Seam {
 			Token:   func() string { return keys.Value(keys.Research) },
 			PerDay:  perDay,
 			Pool:    pool,
-			// a coin new to the engine also takes the visitor's daily share
-			Allow: func(ctx context.Context) error { return takeVisitor(ctx, api.UseResearch) },
+			// A coin's research is shared by everyone who opens it, so a
+			// visitor who is not signed in never has a coin sent; a
+			// signed-in wallet does, inside its daily share. Mandate's own
+			// passes (no visitor) are not bound by this.
+			Allow: researchAllow,
 		})
 		switch {
 		case researchSeam == nil:
@@ -140,4 +147,21 @@ func useResearchDoor(srv *api.Server, pool *pgxpool.Pool) {
 		}()
 	}
 	srv.Research = d.Handler()
+}
+
+// researchAllow says whether the asker may have a coin sent to research.
+// A coin's research is shared by everyone who opens it, so a visitor who
+// is not signed in never has one sent; a signed-in wallet does, inside its
+// daily share. Mandate's own passes (no visitor) are not bound by this.
+func researchAllow(ctx context.Context) error {
+	if subs := visitor.From(ctx); len(subs) > 0 {
+		signed := false
+		for _, s := range subs {
+			signed = signed || strings.HasPrefix(s, "user:")
+		}
+		if !signed {
+			return errors.New("not signed in: no coin is sent to research")
+		}
+	}
+	return takeVisitor(ctx, api.UseResearch)
 }
