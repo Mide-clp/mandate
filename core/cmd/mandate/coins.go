@@ -113,7 +113,7 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 	srv.Desk = ask.WithAsks(st0.WithStart(dk.Handler()))
 	// /api/list: a signed-in wallet's own list of coins; prices in one read
 	ls := &list.Service{Pool: pool, Signed: st0.Signed, Coin: dk.Coin,
-		Prices: func(ctx context.Context, mints []string) (map[string]float64, error) {
+		Prices: func(ctx context.Context, mints []string) (map[string]list.Quote, error) {
 			if !cgc.Live() {
 				return nil, errors.New("no prices")
 			}
@@ -121,11 +121,18 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 			if err != nil {
 				return nil, err
 			}
-			out := map[string]float64{}
-			for m, t := range got {
-				if t.PriceUSD != nil && t.PriceUSD.Value != nil {
-					out[m] = *t.PriceUSD.Value
+			rules := holdingrules.Current()
+			out := map[string]list.Quote{}
+			for _, m := range mints {
+				t, ok := got[m]
+				q := list.Quote{}
+				if ok && t.PriceUSD != nil && t.PriceUSD.Value != nil {
+					q.Price = *t.PriceUSD.Value
 				}
+				// SOL has a market whatever its pools' read says
+				q.Dead = m != cg.SOLMint && !rules.Market(holdingrules.Coin{Mint: m, Listed: ok, Symbol: t.Symbol,
+					Trades24h: t.Trades24h, PoolUSD: t.ReserveUSD}).Researched()
+				out[m] = q
 			}
 			return out, nil
 		},

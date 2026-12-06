@@ -42,7 +42,8 @@ type Row struct {
 	// MovePct is the price's change since it was added, in percent; nil
 	// when either price is not known.
 	MovePct *float64 `json:"move_pct"`
-	// State is the coin's note: ready, writing or none.
+	// State is the coin's note: ready, writing or none; dead when it has
+	// none and Mandate does not research the coin.
 	State string `json:"state"`
 }
 
@@ -60,7 +61,7 @@ type Service struct {
 	// Coin finds a coin by ticker or address (the coin desk).
 	Coin func(ctx context.Context, q string) (desk.Coin, error)
 	// Prices reads coins' prices now, by address, in one read; nil: none.
-	Prices func(ctx context.Context, mints []string) (map[string]float64, error)
+	Prices func(ctx context.Context, mints []string) (map[string]Quote, error)
 	// SameOrigin says whether a change came from Mandate's own pages.
 	SameOrigin func(r *http.Request) bool
 	Now        func() time.Time
@@ -69,9 +70,16 @@ type Service struct {
 	cache map[string]priced
 }
 
+// Quote is a coin now: its price (0: none) and whether Mandate does not
+// research it (no live market, or no longer listed).
+type Quote struct {
+	Price float64
+	Dead  bool
+}
+
 type priced struct {
 	at time.Time
-	by map[string]float64
+	by map[string]Quote
 }
 
 func (s *Service) now() time.Time {
@@ -88,7 +96,7 @@ var (
 )
 
 // prices reads the list's prices, at most once in PricesFor for the same coins.
-func (s *Service) prices(ctx context.Context, mints []string) map[string]float64 {
+func (s *Service) prices(ctx context.Context, mints []string) map[string]Quote {
 	if s.Prices == nil || len(mints) == 0 {
 		return nil
 	}
@@ -148,7 +156,11 @@ func (s *Service) List(ctx context.Context, wallet string) (Page, error) {
 		if _, err := db.Latest(ctx, r.Mint); err == nil {
 			r.State = "ready"
 		}
-		if p, ok := now[r.Mint]; ok && p > 0 {
+		q := now[r.Mint]
+		if r.State == "none" && q.Dead {
+			r.State = "dead" // no note will come
+		}
+		if p := q.Price; p > 0 {
 			r.Price = &p
 			if r.AddedPrice != nil && *r.AddedPrice > 0 {
 				m := (p/(*r.AddedPrice) - 1) * 100

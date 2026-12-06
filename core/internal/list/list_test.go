@@ -62,9 +62,9 @@ func TestList(t *testing.T) {
 			}
 			return desk.Coin{State: desk.StateNotFound}, nil
 		},
-		Prices: func(_ context.Context, mints []string) (map[string]float64, error) {
+		Prices: func(_ context.Context, mints []string) (map[string]Quote, error) {
 			reads++
-			return map[string]float64{mintA: 2.5}, nil
+			return map[string]Quote{mintA: {Price: 2.5}, mintB: {Dead: true}}, nil
 		},
 		SameOrigin: func(r *http.Request) bool { return r.Header.Get("Origin") == "" }}
 	srv := httptest.NewServer(s.Handler())
@@ -102,7 +102,7 @@ func TestList(t *testing.T) {
 	if _, p, _ = do("POST", "/api/list", walletA, `{"coin":"`+mintA+`"}`); len(p.Rows) != 1 {
 		t.Fatalf("twice %+v", p.Rows)
 	}
-	if _, p, _ = do("POST", "/api/list", walletA, `{"coin":"BBB"}`); len(p.Rows) != 2 || p.Rows[0].Symbol != "BBB" || p.Rows[0].Price != nil || p.Rows[0].MovePct != nil {
+	if _, p, _ = do("POST", "/api/list", walletA, `{"coin":"BBB"}`); len(p.Rows) != 2 || p.Rows[0].Symbol != "BBB" || p.Rows[0].Price != nil || p.Rows[0].MovePct != nil || p.Rows[0].State != "dead" {
 		t.Fatalf("second %+v", p.Rows)
 	}
 	// a note being written shows on the row
