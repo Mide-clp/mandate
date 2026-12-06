@@ -1,6 +1,7 @@
 <!-- One fix, proposed by Mandate in a team's Squads: what is sold for what, why, what Mandate checked before
      proposing, who has signed, and what happens if nobody does. Mandate never signs and never sends. -->
 <script lang="ts">
+  import Credit from '$lib/research/Credit.svelte';
   import { page } from '$app/state';
   import { ApiError, api, teamPath } from '$lib/api';
   import { app } from '$lib/state/app.svelte';
@@ -112,7 +113,7 @@
   <Foot />
 {:else}
   <header class="ph">
-    <p class="eyebrow">{@render crumb()} · Fix {prop.id} · {#if st === 'stopped'}checked {ddt(prop.created_at)}{:else}proposed by Mandate {ddt(filedAt ?? prop.created_at)}{/if}</p>
+    <p class="eyebrow"><a href={`${back}/proposals`}>Proposals</a> · Proposal {prop.id} · {#if st === 'stopped'}checked {ddt(prop.created_at)}{:else}proposed by Mandate {ddt(filedAt ?? prop.created_at)}{/if}</p>
     <h1 class="h1">{head}</h1>
     {#if lede}<p class="lede">{lede}</p>{/if}
   </header>
@@ -149,6 +150,8 @@
                 <div><span class="lab">to</span><b>The trading account</b><small>To be sold there</small></div>
               {/if}
             </div>
+            <!-- the dollar value is from CoinGecko's price; the amount received is Jupiter's quote -->
+            <div class="credits">{#if fix.sellUsd != null}<Credit kind="price" />{/if}{#if fix.kind === 'swap' && (fix.out != null || fix.minOut != null)}<p class="jup">Route and quote from Jupiter</p>{/if}</div>
             {#if share}
               <div class="share" role="img" aria-label="{fix.sell} is {share.now != null ? pct(share.now) + ' of the treasury now and ' : ''}{pct(share.after)} after, against a limit of {pct(share.limit, 0)}">
                 {#if share.now != null}<div class="row"><span>{fix.sell} now</span><span class="bar"><i class:over={share.now > share.limit} style:width={w(share.now)}></i><u style:left={w(share.limit)}></u></span><b>{pct(share.now)}</b></div>{/if}
@@ -264,4 +267,6 @@
     .chk4 .n { grid-column: 2; text-align: left; }
     .hist > li { grid-template-columns: 1fr; gap: 2px; }
   }
+  .credits { display: flex; gap: 6px 20px; flex-wrap: wrap; align-items: baseline; }
+  .credits .jup { margin: 10px 0 0; font-size: 13px; color: var(--ink-3); }
 </style>
