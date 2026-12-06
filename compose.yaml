@@ -204,6 +204,7 @@ services:
       prepare: {condition: service_completed_successfully}
     environment:
       MANDATE_ONLY: analyst
+      MANDATE_THESIS: ${MANDATE_THESIS:-off}
       MANDATE_DATABASE_URL: postgres://mandate:${MANDATE_PG_PASSWORD}@db:5432/mandate?sslmode=disable
       MANDATE_COINGECKO_API_KEY_FILE: /run/keys/coingecko_api_key
       MANDATE_SOLANA_RPC_URL_FILE: /run/keys/solana_rpc_url
@@ -241,6 +242,7 @@ services:
     environment:
       MANDATE_CORE_URL: http://analyst:8803
       MANDATE_WORKER_ONLY: notes
+      MANDATE_THESIS: ${MANDATE_THESIS:-off}
       MANDATE_GEMINI_API_KEY_FILE: /run/keys/gemini_api_key
       MANDATE_INTERNAL_TOKEN_FILE: /data/internal_token
     volumes:

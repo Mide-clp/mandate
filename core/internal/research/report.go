@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -265,6 +266,10 @@ func mapReport(rv reportView, syn *synthesis, sym string, out *Report) {
 }
 
 // texts reads a JSON list of strings, skipping anything else.
+// claimIDs is a closing bracket of the engine's own claim names, as in
+// "… (contrarian-1)." or "… (scout-2, onchain-4)": never shown to a reader.
+var claimIDs = regexp.MustCompile(`\s*\((?:[a-z_]+-\d+(?:\s*,\s*)?)+\)(\.?)$`)
+
 func texts(raw json.RawMessage) []string {
 	var items []any
 	if len(raw) == 0 || json.Unmarshal(raw, &items) != nil {
@@ -272,8 +277,14 @@ func texts(raw json.RawMessage) []string {
 	}
 	var out []string
 	for _, it := range items {
-		if t, ok := it.(string); ok && strings.TrimSpace(t) != "" {
-			out = append(out, strings.TrimSpace(t))
+		if t, ok := it.(string); ok {
+			t = strings.TrimSpace(claimIDs.ReplaceAllString(strings.TrimSpace(t), "$1"))
+			if strings.HasSuffix(t, "..") && !strings.HasSuffix(t, "...") {
+				t = strings.TrimSuffix(t, ".")
+			}
+			if t != "" {
+				out = append(out, t)
+			}
 		}
 	}
 	return out

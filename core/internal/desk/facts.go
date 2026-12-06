@@ -123,6 +123,15 @@ var liquidityRE = regexp.MustCompile(`(?i)liquidity`)
 // noInternal keeps words the page does not use off it.
 func noInternal(s string) string { return liquidityRE.ReplaceAllString(s, "money in pools") }
 
+// credit names who a CoinGecko answer is credited to: its on-chain reads
+// (pools, trades, holders, a coin's own details) are GeckoTerminal's.
+func credit(source, endpoint string) string {
+	if source == "CoinGecko" && strings.Contains(endpoint, "/onchain") {
+		return "GeckoTerminal"
+	}
+	return source
+}
+
 // sourceWords is where a fact came from, as the page says it.
 func sourceWords(source, formula string) string {
 	f := strings.ToLower(formula)
@@ -146,7 +155,7 @@ func sourceWords(source, formula string) string {
 	case "news":
 		return "News"
 	}
-	return "Worked out in code"
+	return "Worked out from the facts above"
 }
 
 // noteFacts numbers a note's facts in the note's own order, then the
@@ -185,7 +194,7 @@ func (s *Service) noteFacts(ctx context.Context, n *notes.NoteOut, mint string) 
 		}
 		at := f.AsOf.UTC()
 		x := Fact{N: len(out) + 1, ID: f.ID, Key: key, Group: groupOf(key), Label: labelOf(key, f.Label, sym), Display: displayOf(key, f),
-			Source: sourceWords(f.Source, f.Formula), Where: where(ep[f.ID], f.JSONPath), AsOf: &at, ResponseHash: f.ResponseHash,
+			Source: credit(sourceWords(f.Source, f.Formula), ep[f.ID]), Where: where(ep[f.ID], f.JSONPath), AsOf: &at, ResponseHash: f.ResponseHash,
 			Used: []string{}, Trend: []TrendPoint{}, measure: key, value: f.Value}
 		if f.Text != nil {
 			x.text = *f.Text
@@ -216,7 +225,7 @@ func (s *Service) noteFacts(ctx context.Context, n *notes.NoteOut, mint string) 
 		}
 		at = at.UTC()
 		out = append(out, Fact{N: len(out) + 1, Key: m, Group: GroupSafety, Label: labelOf(m, "", sym), Display: authorityWords(m, text),
-			Source: "CoinGecko", Where: where(endpoint, path), AsOf: &at, ResponseHash: hash, Used: []string{}, Trend: []TrendPoint{}, measure: m, text: text})
+			Source: credit("CoinGecko", endpoint), Where: where(endpoint, path), AsOf: &at, ResponseHash: hash, Used: []string{}, Trend: []TrendPoint{}, measure: m, text: text})
 	}
 	return out, byID, nil
 }
@@ -267,7 +276,7 @@ func (s *Service) measureFacts(ctx context.Context, c *Coin, base coinpage.Page)
 			continue
 		}
 		f := Fact{N: len(c.Facts) + 1, Key: m.ID, Group: groupOf(m.ID), Label: labelOf(m.ID, m.Label, sym), Display: m.Display,
-			Source: "CoinGecko", Where: where(m.Endpoint, m.JSONPath), AsOf: m.AsOf, ResponseHash: m.ResponseHash, Used: []string{}, Trend: []TrendPoint{},
+			Source: credit("CoinGecko", m.Endpoint), Where: where(m.Endpoint, m.JSONPath), AsOf: m.AsOf, ResponseHash: m.ResponseHash, Used: []string{}, Trend: []TrendPoint{},
 			measure: m.ID, value: m.Value, text: m.Text}
 		if m.ID == tokenmeasures.MintAuthority || m.ID == tokenmeasures.FreezeAuthority {
 			f.Display = authorityWords(m.ID, m.Text)
