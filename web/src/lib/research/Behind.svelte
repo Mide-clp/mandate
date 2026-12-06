@@ -1,12 +1,14 @@
 <!-- The research behind the page: what the deep dive found, in the reader's words, with a way into the deep dive. -->
 <script lang="ts">
   import type { CoinResearch } from './api';
-  import { benchWord, claims, diveView, of100, partWord, ratingWord, rowState, RESEARCHERS } from './words';
+  import { benchWord, claims, diveView, of100, partWord, ratingWord, rowState, readerLines, RESEARCHERS } from './words';
   import { dd } from '$lib/desk';
   import Icon from '$lib/kit/Icon.svelte';
 
   let { r, sym }: { r: CoinResearch; sym: string } = $props();
   const rep = $derived(r.report?.report ?? null);
+  const risks = $derived(readerLines(rep?.risks));
+  const unknowns = $derived(readerLines(rep?.unknowns));
   const call = $derived(r.report?.call ?? null);
   const dive = $derived(r.dive);
   const view = $derived(dive ? diveView(dive, r.report) : null);
@@ -43,10 +45,10 @@
       </div>
     {/if}
     {#if misses}<p class="sub">What the price may be missing</p><p class="say sm">{misses}</p>{/if}
-    {#if rep.risks?.length || rep.unknowns?.length}
+    {#if risks.length || unknowns.length}
       <div class="two">
-        {#if rep.risks?.length}<div><p class="sub">Risks the research names</p><ul class="plain">{#each rep.risks as t, i (i)}<li>{t}</li>{/each}</ul></div>{/if}
-        {#if rep.unknowns?.length}<div><p class="sub">What it could not find out</p><ul class="plain">{#each rep.unknowns as t, i (i)}<li>{t}</li>{/each}</ul></div>{/if}
+        {#if risks.length}<div><p class="sub">Risks the research names</p><ul class="plain">{#each risks as t, i (i)}<li>{t}</li>{/each}</ul></div>{/if}
+        {#if unknowns.length}<div><p class="sub">What it could not find out</p><ul class="plain">{#each unknowns as t, i (i)}<li>{t}</li>{/each}</ul></div>{/if}
       </div>
     {/if}
     {#if parts.length && strength != null}

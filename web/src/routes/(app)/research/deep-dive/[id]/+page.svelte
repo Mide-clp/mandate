@@ -114,7 +114,7 @@
               <li><span class="c"><span class:strike={!c.kept}>{c.text}</span><small>Counts {c.side === 'for' ? 'for' : 'against'} {sym}</small></span><span class="src">{#if c.url}<a href={c.url} target="_blank" rel="noopener noreferrer">{c.host}</a>{:else}{c.host}{/if}<br /><span class="faint">{c.trust}</span></span><span class="out">{#if c.kept}<Mark st="holds" word="Held up" />{:else}<Mark st="unknown" word="Taken out" />{/if}</span></li>
             {/each}
           </ul>
-        {:else}<p class="nocl">{r.run?.status === 'done' ? 'It wrote down no claim.' : 'This part of the research did not finish.'}</p>{/if}
+        {:else}<p class="nocl">{r.run?.status === 'done' ? 'It found nothing it could put a source to.' : 'This part of the research did not finish.'}</p>{/if}
       </div>
     {/each}
   </section>

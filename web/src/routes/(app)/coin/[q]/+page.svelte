@@ -28,6 +28,7 @@
   import Valuation from '$lib/research/Valuation.svelte';
   import OnChain from '$lib/research/OnChain.svelte';
   import Credit from '$lib/research/Credit.svelte';
+  import { readerLines } from '$lib/research/words';
   import Yours from '$lib/research/Yours.svelte';
 
   const q = $derived((page.params.q ?? '').trim());
@@ -570,8 +571,8 @@
           <section class="sec">
             <header><h2 class="h2">Risks and open questions</h2></header>
             <div class="two">
-              {#if d.risks?.length}<div><p class="sub">Risks the note names</p><ul class="plain">{#each d.risks as r, i (i)}<li>{r.text.replace(/\s*\((?:project|social|narrative|onchain|contrarian|synthesis)-\d+(?:,\s*[a-z]+-\d+)*\)/gi, '')} {#each r.facts as n (n)}{@render cite(n)}{/each}</li>{/each}</ul></div>{/if}
-              {#if d.open_questions?.length}<div><p class="sub">What Mandate does not know</p><ul class="plain">{#each d.open_questions as t, i (i)}<li>{t}</li>{/each}</ul></div>{/if}
+              {#if d.risks?.length}<div><p class="sub">Risks the note names</p><ul class="plain">{#each d.risks.filter((r) => readerLines([r.text]).length) as r, i (i)}<li>{readerLines([r.text])[0]} {#each r.facts as n (n)}{@render cite(n)}{/each}</li>{/each}</ul></div>{/if}
+              {#if d.open_questions?.length}<div><p class="sub">What Mandate does not know</p><ul class="plain">{#each readerLines(d.open_questions) as t, i (i)}<li>{t}</li>{/each}</ul></div>{/if}
             </div>
           </section>
         {/if}

@@ -67,15 +67,25 @@ export function latestRun(runs: DiveRun[], role: string): DiveRun | null {
 export const runWord = (r: DiveRun | null, over: boolean): [string, 'check' | 'clock' | 'dash'] =>
   !r ? [over ? 'Did not take part' : 'Not started yet', 'dash'] : r.status === 'done' ? ['Finished', 'check'] : r.status === 'running' ? ['Researching now', 'clock'] : r.status === 'failed' || r.status === 'cancelled' ? ['Did not finish', 'dash'] : ['Not started yet', 'dash'];
 
+/** A researcher's own summary, shown only when it reads as research: one that talks about how the work ran is left out. */
+const INSIDE = /\b(sessions?|budgets?|tool (?:calls?|execution)|prompts?|no usable data|timeouts?|data gaps|after \d+ turns|contrarian|synthesis)\b/i;
+export const readerText = (t: string | null | undefined) => (t && !INSIDE.test(t) ? t : '');
+
+/** Lines the research wrote, as a reader gets them: its own reference marks taken off, and any line about how the work ran left out. */
+export const readerLines = (lines: (string | null | undefined)[] | null | undefined) =>
+  (lines ?? []).map((t) => readerText((t ?? '').replace(/\s*\((?:[a-z_]+-\d+)(?:,\s*[a-z_]+-\d+)*\)/gi, '').trim())).filter(Boolean);
+
 /** A deep dive as it is read: each researcher's claims, the case against with what became of each claim, the sources. */
 export function diveView(d: Dive, rep: ReportAnswer | null) {
-  const all = claims(rep?.evidence ?? [], d.attacks);
-  const byKey = new Map(all.map((c) => [c.key, c]));
+  const every = claims(rep?.evidence ?? [], d.attacks);
+  // the four researchers' claims are the ones counted; what the fifth brought is read in the case against
+  const all = every.filter((c) => RESEARCHERS.some(([k]) => k === c.role));
+  const byKey = new Map(every.map((c) => [c.key, c]));
   const over = d.bundle.status === 'done' || d.bundle.status === 'failed' || d.bundle.status === 'cancelled';
   const roles = RESEARCHERS.map(([key, name, what]) => {
     const run = latestRun(d.runs, key);
     const mine = all.filter((c) => c.role === key);
-    return { key, name, what, run, word: runWord(run, over), summary: run?.summary ?? '', claims: mine, kept: mine.filter((c) => c.kept).length, count: mine.length || (run?.status === 'done' ? run.evidence_rows : 0) };
+    return { key, name, what, run, word: runWord(run, over), summary: readerText(run?.summary), claims: mine, kept: mine.filter((c) => c.kept).length, count: mine.length || (run?.status === 'done' ? run.evidence_rows : 0) };
   });
   const against = d.attacks.map((a) => ({ text: a.attack, about: byKey.get(a.target_claim_id)?.text ?? '', outcome: outcomeWord(a.verdict), settle: a.resolving_fact ?? '' }));
   const hosts = new Map<string, number>();
