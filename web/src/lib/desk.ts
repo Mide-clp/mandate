@@ -109,7 +109,8 @@ export type Desk = {
   trades_24h?: number;
   pool_usd?: number;
   rules?: { min_value: number; min_trades_24h: number; min_pool_usd: number; max_coins: number };
-  price: { value: number; display: string } | null;
+  /** The head price; as_of is when it was read, when the core says. */
+  price: { value: number; display: string; as_of?: string | null } | null;
   vs_bench_7d: { points: number; words: string; benchmark: string } | null;
   note: Note | null;
   facts: Fact[];

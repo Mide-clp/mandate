@@ -38,6 +38,8 @@
   let askBusy = $state(false);
   let askErr = $state('');
   let askIn = $state<HTMLInputElement>();
+  // a head price read more than five minutes ago says when it was read
+  const old = (iso: string | null | undefined) => !!iso && Date.now() - new Date(iso).getTime() > 5 * 60_000;
   let dlg = $state<'ask' | 'list' | null>(null);
   // Your list: whether this coin is on the signed-in wallet's list, and the button that puts it there
   let onList = $state<boolean | null>(null);
@@ -344,7 +346,7 @@
 
 {#snippet idline(x: Desk, acts: boolean)}
   <div class="id">
-    <span class="sym">{sym}</span>{#if x.name}<span class="muted">{x.name}</span>{/if}<span class="mono faint">{short(x.mint)}</span>{#if x.price}<span><b>{x.price.display}</b></span>{/if}
+    <span class="sym">{sym}</span>{#if x.name}<span class="muted">{x.name}</span>{/if}<span class="mono faint">{short(x.mint)}</span>{#if x.price}<span><b>{x.price.display}</b>{#if old(x.price.as_of)}<span class="faint asof">{' · '}{ddt(x.price.as_of)}</span>{/if}</span>{/if}
     {#if held && held.value != null}<a class="muted held" href={view.home}>{view.mine ? 'You hold' : 'This wallet holds'} {usd(held.value)}{held.share != null ? `, ${pct(held.share)} of it` : ''}</a>{/if}
     {#if acts && (x.asks || x.research?.subject_id || x.mint)}<span class="acts">{#if x.research?.subject_id}<a class="btn go sm full" data-sveltekit-reload href="/research/coin/{encodeURIComponent(x.research.subject_id)}">Full research</a>{/if}{#if x.asks}<a class="btn sm" href="#ask">Ask about {sym}</a>{/if}{#if x.mint}{#if onList}<a class="btn sm" href="/?tab=list"><Icon name="check" />On your list</a>{:else}<button class="btn sm" disabled={listBusy} onclick={addList}>{listBusy ? 'Adding…' : 'Add to my list'}</button>{/if}{/if}</span>{#if listSaid}<p class="listsaid" role="alert">{listSaid}</p>{/if}{/if}
   </div>
@@ -609,6 +611,7 @@
 {/if}
 
 <style>
+  .asof { font-size: 13.5px; font-weight: 400; }
   .listsaid { margin-top: 8px; color: var(--red); font-size: 14.5px; }
   .h1.solo { margin: 14px 0; max-width: 22ch; }
   .h1.wide { max-width: 24ch; }
