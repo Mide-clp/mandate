@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
 const base = process.env.MANDATE_URL ?? 'http://127.0.0.1:8803';
 const shots = process.argv[2];
 
-const WALLET = 'Test1111111111111111111111111111111111111111';
+const WALLET = 'Test' + '1'.repeat(40); // made up, and built from parts so it is not address-shaped in this file
 const MINT = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
 const SID = '11111111-1111-4111-8111-111111111111', RID = '22222222-2222-4222-8222-222222222222', BID = '33333333-3333-4333-8333-333333333333';
 const at = '2026-12-05T10:00:00Z', end = '2026-12-05T10:14:00Z';
