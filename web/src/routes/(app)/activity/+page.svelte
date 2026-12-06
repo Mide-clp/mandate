@@ -68,7 +68,7 @@
 {:else}
   <header class="ph">
     <p class="eyebrow">Activity on {whose} coins</p>
-    <h1 class="h1">{view.mine ? d.sentence.replace("this wallet's coins", 'your coins') : d.sentence}</h1>
+    <h1 class="h1">{d.sentence}</h1>
     <p class="lede">{#if d.empty}{d.sub}{:else}What Mandate did on the coins it researches in {view.mine ? 'your' : 'this'} wallet, one sentence each, newest first. Each sentence is written by code from what happened, never by AI.{/if}</p>
     {#if !d.empty}
       <p class="seg" role="group" aria-label="Which activity">{#each FILTERS as [k, label, fn] (k)}{#if k !== 'research' || d.steps.some(fn)}<button class="chip" aria-pressed={k === cur[0]} onclick={() => (f = k)}>{label}</button>{/if}{/each}</p>
