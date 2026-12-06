@@ -106,7 +106,7 @@ export function factsFor(m: SubjectMarket | null, f: SubjectFinding | null): { r
   const rows: Fact[] = [];
   const missing: string[] = [];
   const add = (key: string, label: string, v: number | null | undefined, value: (x: number) => string, sub?: (x: number) => string | undefined) => {
-    if (v === null || v === undefined || !Number.isFinite(v) || v === 0) { missing.push(label.toLowerCase()); return; }
+    if (v === null || v === undefined || !Number.isFinite(v) || v === 0) { missing.push(/^[A-Z0-9]+$/.test(label) ? label : label.toLowerCase()); return; }
     rows.push({ key, label, value: value(v), sub: sub?.(v) });
   };
   const ch = changeFact(m);

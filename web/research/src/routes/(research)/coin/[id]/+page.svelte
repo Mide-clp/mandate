@@ -469,6 +469,13 @@
   const steps = $derived.by(() => {
     const researched = (list.data ?? []).filter((x) => !who.admin || x.reports > 0).sort((a, b) => (b.best_score ?? 0) - (a.best_score ?? 0)).map((x) => ({ key: x.id, name: x.name ?? (x.identifier && !ADDRESS.test(x.identifier) ? x.identifier : null) ?? 'Coin' }));
     if (s && !researched.some((i) => i.key === s.id)) researched.unshift({ key: s.id, name });
+    // A wallet in view: the stepper follows the wallet's own order (largest holding first), as the Coins list does.
+    if (!who.admin && holdings?.wallet === who.view) {
+      const mintOf = new Map((list.data ?? []).map((x) => [x.id, x.identifier ?? '']));
+      if (s) mintOf.set(s.id, s.identifier ?? '');
+      const at = (k: string) => { const i = holdings!.rows.findIndex((r) => r.mint === mintOf.get(k)); return i < 0 ? holdings!.rows.length : i; };
+      researched.sort((a, b) => at(a.key) - at(b.key));
+    }
     return researched;
   });
 </script>
@@ -536,7 +543,7 @@
           </section>
 
           <section id="thesis" aria-labelledby="thesis-h" data-block="thesis" {@attach rise(0)}>
-            <BlockHead id="thesis-h" label={`${num('thesis')} · Thesis`} meta={tv?.next_check_at ? `next check ${whenText(tv.next_check_at)}` : ''} />
+            <BlockHead id="thesis-h" label={`${num('thesis')} · Thesis`} meta={tv?.next_check_at && (who.admin || (tv.state && tv.state !== 'none')) ? `next check ${whenText(tv.next_check_at)}` : ''} />
             {#if thesisQ.isPending && !tv}<Skeleton lines={4} />
             {:else}
               <Stack>
