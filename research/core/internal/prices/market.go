@@ -599,6 +599,26 @@ func (m *Market) token(ctx context.Context, t MarketTarget) MarketView {
 		v.Notes = append(v.Notes, "GeckoTerminal's daily candles did not answer: "+err.Error()+".")
 	}
 	Fill(&v, joinFrames(daily, hourly), false)
+	// A token the pools give no size for (wrapped SOL is one): its market
+	// cap and FDV from CoinGecko, when its coin there is known.
+	if t.CoinGeckoID != "" && (v.MarketCapUSD == nil || v.FDVUSD == nil) {
+		var rows []struct {
+			MarketCap float64 `json:"market_cap"`
+			FDV       float64 `json:"fully_diluted_valuation"`
+		}
+		u := m.cgBase() + "/api/v3/coins/markets?vs_currency=usd&ids=" + url.QueryEscape(t.CoinGeckoID)
+		if err := m.get(ctx, u, m.cgHeaders(), 1<<20, &rows); err == nil && len(rows) == 1 {
+			if v.MarketCapUSD == nil {
+				v.MarketCapUSD = f64(rows[0].MarketCap)
+			}
+			if v.FDVUSD == nil {
+				v.FDVUSD = f64(rows[0].FDV)
+			}
+			if v.Source != "" && !strings.Contains(v.Source, "CoinGecko") {
+				v.Source = strings.Replace(v.Source, " and ", ", ", 1) + " and CoinGecko"
+			}
+		}
+	}
 	return v
 }
 
