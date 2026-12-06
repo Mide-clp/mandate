@@ -262,6 +262,14 @@ def resolve_llama_protocol(name: str) -> tuple[Optional[str], Optional[float], O
     row = exact or loose
     if row is None:
         return None, None, as_of, f"'{name}' is not a protocol DefiLlama tracks"
+    # One project is often several rows (its lending, its exchange, ...)
+    # under one parent: the project's figure is all of them, not the first.
+    parent = row.get("parentProtocol")
+    if parent:
+        parts = [_num(r.get("tvl")) for r in protos if r.get("parentProtocol") == parent]
+        parts = [v for v in parts if v is not None]
+        if parts:
+            return str(parent).split("#", 1)[-1], sum(parts), as_of, None
     slug = str(row.get("slug") or row.get("name", "")).lower().replace(" ", "-")
     return slug, _num(row.get("tvl")), as_of, None
 

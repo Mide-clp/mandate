@@ -112,6 +112,34 @@ def test_freeze_refuses_a_condition_broken_today_and_an_unread_metric(bound):
     assert any("UNAVAILABLE TODAY" in o for o in res["offences"])
 
 
+def test_the_prompt_states_the_rules_the_freeze_enforces_on_claims_and_params(bound):
+    # The freeze refuses "liquidity" in a claim on the pools metric, and a
+    # condition whose params name a protocol the lookup does not find; the
+    # prompt has to say both, or each costs one of the two attempts.
+    preds = _answer()["predicates"]
+    preds[2] = dict(preds[2], claim="Pool liquidity stays above $25M")
+    res = _validate(_answer(predicates=preds))
+    assert any("The claim says liquidity" in o for o in res["offences"]), res["offences"]
+    prompt = engine.build_compile_prompt(dict(_pack(), _fact_ids=IDS), {"brief": "1. CONSENSUS. Quiet.", "research_mode": "corpus_only"},
+                                         {"articles": [], "article_count": 0}, 12)
+    assert 'Never write the word "liquidity" in a claim' in prompt
+    assert 'Set "params": {} on every hard predicate' in prompt
+    # a fact token prints with its unit, and a claim's figure is said as a person reads it
+    assert "never write USD, percent, a dollar sign or a minus beside one" in prompt
+    assert "Never 450000000 USD or 75 percent" in prompt
+
+
+def test_a_unit_typed_beside_a_fact_token_is_dropped_at_the_freeze(bound):
+    # fact 203 prints as money ("$41.0M"), fact 104 as a percent ("38.2%"), fact 103 as a count
+    res = _validate(_answer(
+        case_for="Its largest pools hold ${fact:203} USD and the largest wallets hold {fact:104}% of supply, {fact:104} percent in all.",
+        case_against="It has {fact:103} holders, {fact:103} percent is not a unit of that, and $ {fact:104} keeps its sign. Over 30 days it fell."))
+    assert res["ok"], res["offences"]
+    assert res["thesis"]["case_for"] == ("Its largest pools hold {fact:203} and the largest wallets hold {fact:104} of supply, "
+                                         "{fact:104} in all.")
+    assert "{fact:103} percent" in res["thesis"]["case_against"] and "$ {fact:104}" in res["thesis"]["case_against"]
+
+
 class Core:
     def __init__(self):
         self.saved = None

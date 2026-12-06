@@ -506,8 +506,16 @@ def _mint(ctx: dict) -> Optional[str]:
     return ctx.get("mint") or (ctx.get("asset_meta") or {}).get("mint")
 
 
+# SOL is held as the chain's own coin; the mint below is only its wrapped
+# form, whose holders are not SOL's holders.
+WRAPPED_SOL = "So11111111111111111111111111111111111111112"
+_SOL_HOLDERS = "SOL is the chain's own coin: the holders of its wrapped form are not its holders"
+
+
 def m_onchain_holders(ticker: str, params: dict, ctx: dict) -> tuple[Optional[float], str]:
     mint = _mint(ctx)
+    if mint == WRAPPED_SOL:
+        return _no(_SOL_HOLDERS)
     info, _, err = onchain_token_info(mint or "")
     if info is None:
         return _no(err or "no onchain record")
@@ -519,6 +527,8 @@ def m_onchain_holders(ticker: str, params: dict, ctx: dict) -> tuple[Optional[fl
 
 def m_onchain_top10_pct(ticker: str, params: dict, ctx: dict) -> tuple[Optional[float], str]:
     mint = _mint(ctx)
+    if mint == WRAPPED_SOL:
+        return _no(_SOL_HOLDERS)
     info, _, err = onchain_token_info(mint or "")
     if info is None:
         return _no(err or "no onchain record")

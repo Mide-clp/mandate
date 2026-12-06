@@ -643,7 +643,7 @@ Reply with a single JSON object and nothing else.
 {{
   "headline":      "one sentence under 180 characters, the thesis itself, falsifiable and specific to this coin",
   "body":          "markdown, 300 to 550 words. The argument: what has to be true, the mechanism, the numbers that support it, the bear case put fairly and answered or conceded, and what would change your mind.",
-  "case_for":      "two to four plain sentences, at most 900 characters: what the facts say for this coin now. Every figure is a fact token such as {{fact:123}} copied from the fact pack, never a typed number. Write no digit outside a fact token, apart from 7-day or 30-day.",
+  "case_for":      "two to four plain sentences, at most 900 characters: what the facts say for this coin now. Every figure is a fact token such as {{fact:123}} copied from the fact pack, never a typed number. Write no digit outside a fact token, apart from 7-day or 30-day. A fact token is printed with its own unit and sign ($885.5M, 51.6%, -15.7%), so never write USD, percent, a dollar sign or a minus beside one, and never down, fell or lost in front of a token that prints a minus: write 'changed {{fact:123}}'.",
   "case_against":  "two to four plain sentences, at most 900 characters, the bear case at full strength, under the same fact token rule.",
   "call":          {{
       "benchmark":  "{benchmark}",
@@ -664,6 +664,9 @@ Reply with a single JSON object and nothing else.
    already broke must say in breach_means why it should hold this time.
 A. Every hard predicate MUST use a metric name copied exactly from the registry above.
    Inventing a metric name, or using one marked UNAVAILABLE TODAY, is a hard failure.
+   Set "params": {{}} on every hard predicate. The readings above are this coin's own and
+   are the ones checked each day; a chain or protocol named in params is looked up
+   afresh, and the predicate is refused when that lookup finds nothing.
 B. `op` is one of {", ".join(COMPARISON_OPS)}. The predicate fires when the comparison is
    TRUE, so write the condition that means the thesis is BREAKING, not the condition that
    means it is fine. "The 10 largest wallets hold under 45%" is metric onchain.top10_pct,
@@ -680,6 +683,14 @@ F. Set the threshold with real room. Look at the live reading and ask what dista
    already true today is a broken predicate, and the build refuses it.
    The claim says what the metric measures, in its unit, at the threshold: a revenue
    claim on chain.tvl, or "$1B" on a ratio metric, is refused.
+   Never write the word "liquidity" in a claim: onchain.pool_liquidity_usd is "money in
+   its largest pools", and a claim that says liquidity is refused.
+   Write the figure in a claim as a person reads it: $450 million, 75%, 700,000 wallets.
+   Never 450000000 USD or 75 percent.
+   A claim states what stays true while the thesis stands, as the examples do: "Holders
+   stay above 700,000 wallets", "The 10 largest wallets hold under 45% of supply". Never
+   the break itself ("drops below", "falls under"): the reader sees each claim marked as
+   holding or broken.
 G. "breach_means" is two sentences: why this specific number carries the thesis, and what
    its breach proves about the premise rather than about the price.
    A percent metric is in percent (45% is 45), as the readings above show it.
@@ -767,7 +778,37 @@ def _clean_predicate(raw: dict, index: int, pack: dict) -> dict:
 
 _FACT_TOKEN = re.compile(r"\{fact:(\d+)\}")
 # Words a case may carry digits in without typing a figure.
-_ALLOWED_DIGITS = re.compile(r"\b(?:7|30|90|24)[- ]day\b|\b(?:10|20) largest\b|\btop[- ]?10\b|\bRSI ?14\b", re.I)
+_ALLOWED_DIGITS = re.compile(r"\b(?:7|30|90|24)[- ]days?\b|\b24[- ]?(?:hours?|h)\b|\b(?:10|20) largest\b|\btop[- ]?10\b|\bRSI ?14\b", re.I)
+# A unit typed beside a fact token that already prints it: "${fact:1}",
+# "{fact:1} USD", "{fact:2}%", "{fact:2} percent".
+_TOKEN_UNITS = re.compile(r"(\$ ?)?\{fact:(\d+)\}( ?%| (?:percent|per cent)\b| (?:USD|US dollars|dollars)\b)?", re.I)
+
+
+def _fact_displays(pack: dict) -> dict[int, str]:
+    """How each of the pack's facts is printed in a note, by fact id."""
+    ids = _ids(pack)
+    out: dict[int, str] = {}
+    for f in facts.facts_for_note(pack):
+        fid = ids.get(f.get("key"))
+        if fid is not None and str(fid).isdigit():
+            out[int(fid)] = str(f.get("display") or "")
+    return out
+
+
+def tidy_fact_units(text: str, displays: dict[int, str]) -> str:
+    """Drop a unit typed beside a fact token that prints the same unit, so a
+    note never reads "$$205.8M", "$885.5M USD" or "51.6% percent"."""
+    def fix(m: re.Match) -> str:
+        before, after = m.group(1) or "", m.group(3) or ""
+        shown = displays.get(int(m.group(2)), "")
+        money, percent = shown.lstrip("-+").startswith("$"), shown.endswith("%")
+        if before and money:
+            before = ""
+        typed_percent = "%" in after or "per" in after.lower()
+        if after and (percent if typed_percent else money):
+            after = ""
+        return f"{before}{{fact:{m.group(2)}}}{after}"
+    return _TOKEN_UNITS.sub(fix, text or "")
 
 
 def _case_offences(name: str, text: str, fact_ids: set[int]) -> list[str]:
@@ -843,6 +884,9 @@ def validate_thesis(obj: dict, pack: dict, ctx: Optional[dict] = None,
 
     # Every figure in the two cases cites a pack fact (the note's rule).
     fact_ids = {int(v) for v in _ids(pack).values() if isinstance(v, (int, float)) or str(v).isdigit()}
+    displays = _fact_displays(pack)
+    for field in ("body", "case_for", "case_against"):
+        thesis[field] = tidy_fact_units(thesis[field], displays)
     for field in ("case_for", "case_against"):
         offences.extend(_case_offences(field, thesis[field], fact_ids))
     thesis["call"] = _clean_call(obj.get("call"), benchmark, offences)

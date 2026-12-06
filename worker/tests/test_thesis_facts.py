@@ -67,3 +67,22 @@ def test_social_metric_needs_five_days():
         assert r["ok"] and r["value"] == 1000.0
     finally:
         book.unbind(tok)
+
+
+def test_a_project_of_several_protocols_is_all_of_them(monkeypatch):
+    from mandate_worker.facts import sources
+    rows = [
+        {"slug": "orbit-lend", "name": "Orbit Lend", "gecko_id": "orbit", "tvl": 10.0, "parentProtocol": "parent#orbit"},
+        {"slug": "orbit-swap", "name": "Orbit Swap", "gecko_id": None, "tvl": 30.0, "parentProtocol": "parent#orbit"},
+        {"slug": "alone", "name": "Alone", "gecko_id": "alone", "tvl": 7.0},
+    ]
+    monkeypatch.setattr(sources, "defillama_protocols", lambda: (rows, "2026-12-06", None))
+    assert sources.resolve_llama_protocol("orbit")[:2] == ("orbit", 40.0)
+    assert sources.resolve_llama_protocol("alone")[:2] == ("alone", 7.0)
+
+
+def test_sol_has_no_holder_count_from_its_wrapped_form():
+    from mandate_worker.facts import registry
+    ctx = {"mint": registry.WRAPPED_SOL}
+    assert registry.m_onchain_holders("SOL", {}, ctx)[0] is None
+    assert registry.m_onchain_top10_pct("SOL", {}, ctx)[0] is None
