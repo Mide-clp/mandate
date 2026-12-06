@@ -52,11 +52,11 @@ const ANSWERS = [
   [/\/api\/research\/subjects\/[^/]+$/, subject]
 ];
 // what a reader never sees: how the work was done, what it cost, or the engine's own names for its parts
-const BAN = /\b(session|sessions|queue|queued|tool call|budget|cost|model|prompt|stage|sign-?off|run id|contrarian|synthesis|devil|second pass|in code|by ai|undefined|NaN|null)\b/i;
+const BAN = /\b(data by coingecko|partner|in collaboration with|recommended by|session|sessions|queue|queued|tool call|budget|cost|model|prompt|stage|sign-?off|run id|contrarian|synthesis|devil|second pass|in code|by ai|undefined|NaN|null)\b/i;
 const PAGES = [
   ['research', '/research', ['Mandate is researching 1 of', 'Undervalued against Bitcoin', '71 of 100', 'Deep dives']],
   ['dive', `/research/deep-dive/${BID}`, ['Four researchers found 6 claims', '5 of them held up', 'The claim was taken out', 'What would settle it', 'defillama.com', 'Taken out']],
-  ['coin', `/coin/${MINT}`, ['Bull, base and bear', 'Against Bitcoin over 60 days', 'The research behind it', 'Below fair value: about 18% below', 'Safety checks: 1 of 2 passed', 'For the longer view', 'Yours']]
+  ['coin', `/coin/${MINT}`, ['Bull, base and bear', 'Against Bitcoin over 60 days', 'The research behind it', 'Below fair value: about 18% below', 'Safety checks: 1 of 2 passed', 'For the longer view', 'Yours', 'On-chain data provided by GeckoTerminal']]
 ];
 // what one signed-in wallet has of its own on the coin, made up the same way
 const mine = { mint: MINT, held: { value_usd: 1240.5, share: 0.18, read_at: end }, on_list: true, last_visit_at: null, changed: [],

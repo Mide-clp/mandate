@@ -4,6 +4,7 @@
   import { big, signed } from './words';
   import { price as money } from '$lib/format';
   import { ddt } from '$lib/desk';
+  import Credit from './Credit.svelte';
 
   let { market, sym }: { market: Market | null; sym: string } = $props();
   const NAME: Record<Range, [string, string]> = { '24h': ['24H', '24 hours'], '7d': ['7D', '7 days'], '30d': ['30D', '30 days'], '90d': ['90D', '90 days'] };
@@ -22,10 +23,13 @@
   const figs = $derived(
     ([['Market cap', market?.market_cap_usd], ['Value if every coin were out', market?.fdv_usd], ['Traded in 24 hours', market?.volume_24h_usd], ['Money in its pools', market?.liquidity_usd]] as [string, number | null | undefined][]).filter((f) => f[1] != null && f[1] > 0)
   );
+  // CoinGecko and GeckoTerminal are credited in their own words under the numbers; any other source is named in the heading
+  const src = $derived((market?.source || 'CoinGecko').toLowerCase());
+  const other = $derived((market?.source || '').split(/,| and /).map((x) => x.trim()).filter((x) => x && !/^(coingecko|geckoterminal)$/i.test(x)).join(' and '));
 </script>
 
 <section class="sec" id="price">
-  <header><h2 class="h2">Price</h2>{#if market?.as_of}<span class="by">From {market.source || 'CoinGecko'} · {ddt(market.as_of)}</span>{/if}</header>
+  <header><h2 class="h2">Price</h2>{#if market?.as_of}<span class="by">{other ? `From ${other} · ` : ''}{ddt(market.as_of)}</span>{/if}</header>
   {#if market?.price_usd != null}
     <div class="pr">
       <p class="now">{money(market.price_usd)}{#if move != null && rg}<small>{signed(move, 1)} in {NAME[rg][1]}</small>{/if}</p>
@@ -38,6 +42,8 @@
       </div>
     {:else}<p class="none">No price history yet.</p>{/if}
     {#if figs.length}<dl class="figs" style="--n:{figs.length}">{#each figs as [l, v] (l)}<div><dt>{l}</dt><dd>{big(v)}</dd></div>{/each}</dl>{/if}
+    {#if src.includes('coingecko')}<Credit kind="price" />{/if}
+    {#if src.includes('geckoterminal')}<Credit kind="onchain" />{/if}
   {:else}
     <p class="none">No price is available for {sym} right now.</p>
   {/if}

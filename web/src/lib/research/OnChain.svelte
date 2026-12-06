@@ -5,6 +5,7 @@
   import { num } from '$lib/format';
   import Icon from '$lib/kit/Icon.svelte';
   import Mark from '$lib/kit/Mark.svelte';
+  import Credit from './Credit.svelte';
 
   let { mint, identity, market, finding }: { mint: string; identity: Identity | null; market: Market | null; finding: Finding | null } = $props();
   const ck = $derived(finding?.checks ?? null);
@@ -21,11 +22,12 @@
 </script>
 
 <section class="sec" id="onchain">
-  <header><h2 class="h2">On-chain</h2><span class="by">Read from Solana and CoinGecko</span></header>
+  <header><h2 class="h2">On-chain</h2></header>
   <dl class="vrows">
     <div><dt>Address</dt><dd><span class="mono addr">{mint}</span> <button class="lk" onclick={copy}>{copied ? 'Copied' : 'Copy'}</button></dd></div>
     {#each rows as [l, v] (l)}<div><dt>{l}</dt><dd><b>{v}</b></dd></div>{/each}
   </dl>
+  {#if rows.length}<Credit kind="onchain" />{/if}
   {#if checks.length}
     <p class="sub">Safety checks: {checks.filter((c) => c.state === 'pass').length} of {checks.length} passed</p>
     <ul class="chk">{#each checks as c (c.name)}<li><Mark st={c.state === 'pass' ? 'holds' : 'out'} word={c.state === 'pass' ? 'Passed' : 'Look at this'} /><span>{c.state === 'pass' ? c.says || c.label : c.fails || c.label}</span></li>{/each}</ul>

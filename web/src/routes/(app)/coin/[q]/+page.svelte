@@ -27,6 +27,7 @@
   import Behind from '$lib/research/Behind.svelte';
   import Valuation from '$lib/research/Valuation.svelte';
   import OnChain from '$lib/research/OnChain.svelte';
+  import Credit from '$lib/research/Credit.svelte';
   import Yours from '$lib/research/Yours.svelte';
 
   const q = $derived((page.params.q ?? '').trim());
@@ -295,6 +296,7 @@
         {#if g === 'social' && x.x_search && !only}<p class="xline"><b>What a search of X says.</b> {x.x_search} This is a search, not a count, and no claim in the note may rest on it.</p>{/if}
       {/if}
     {/each}
+    {#if x.facts.some((f) => /coingecko/i.test(f.source))}<Credit kind="market" />{/if}
     {#if !only && x.missing.length}
       <div class="grp"><span>What Mandate could not check</span><span>{x.missing.length}</span></div>
       <ul class="gaps">{#each x.missing as m (m.label)}<li>{m.label}<small>{m.reason}</small></li>{/each}</ul>
