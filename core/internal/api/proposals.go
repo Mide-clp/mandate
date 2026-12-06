@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -171,7 +172,82 @@ func (pr *proposalRoutes) list(w http.ResponseWriter, r *http.Request, c Ctx) {
 		internalError(w, err)
 		return
 	}
+	whys := pr.whys(r.Context(), c.Team.ID)
+	for i, p := range ps {
+		out[i]["why"] = nil
+		if p.BreachID != nil {
+			if y, ok := whys[*p.BreachID]; ok {
+				out[i]["why"] = y
+			}
+		}
+		out[i]["ended_at"] = nil
+		switch p.Status {
+		case "executed", "rejected", "cancelled", "expired", "failed", "not_filed", "guard_failed":
+			out[i]["ended_at"] = p.UpdatedAt
+		}
+	}
+	if status == "" {
+		out = append(out, pr.nothings(r.Context(), c.Team.ID, whys)...)
+		sort.SliceStable(out, func(i, j int) bool {
+			a, _ := out[i]["created_at"].(time.Time)
+			b, _ := out[j]["created_at"].(time.Time)
+			return a.After(b)
+		})
+	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// whys is, for each of a team's broken rules, the rule a proposal answers:
+// {kind: "rule", line, rule_number}. Only a rule leads to a proposal today.
+func (pr *proposalRoutes) whys(ctx context.Context, teamID int64) map[int64]map[string]any {
+	out := map[int64]map[string]any{}
+	rows, err := pr.s.Store.Pool.Query(ctx, `select b.id, l.number, l.sentence from mandate.breach b
+		join mandate.policy_line l on l.id = b.policy_line_id where b.team_id = $1`, teamID)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var number int
+		var sentence string
+		if rows.Scan(&id, &number, &sentence) == nil {
+			out[id] = map[string]any{"kind": "rule", "line": sentence, "rule_number": number}
+		}
+	}
+	return out
+}
+
+// nothings are the times Mandate looked at a broken rule and proposed
+// nothing: a finished look with no proposal, newest first.
+func (pr *proposalRoutes) nothings(ctx context.Context, teamID int64, whys map[int64]map[string]any) []map[string]any {
+	out := []map[string]any{}
+	rows, err := pr.s.Store.Pool.Query(ctx, `select r.id, r.breach_id, r.finished_at from mandate.run r
+		where r.team_id = $1 and r.finished_at is not null
+		and not exists (select 1 from mandate.proposal p where p.run_id = r.id)
+		order by r.finished_at desc limit 100`, teamID)
+	if err != nil {
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var breach *int64
+		var at time.Time
+		if rows.Scan(&id, &breach, &at) != nil {
+			continue
+		}
+		row := map[string]any{"id": nil, "run_id": id, "title": "Mandate proposed nothing", "status": "nothing", "stamp": "nothing",
+			"approvals": 0, "threshold": 0, "signers": 0, "created_at": at, "expires_at": nil, "ended_at": at, "fix": nil, "why": nil,
+			"sentence": "Mandate looked at this and proposed nothing. Nothing was signed or moved."}
+		if breach != nil {
+			if y, ok := whys[*breach]; ok {
+				row["why"] = y
+			}
+		}
+		out = append(out, row)
+	}
+	return out
 }
 
 func proposalID(w http.ResponseWriter, r *http.Request) (int64, bool) {
