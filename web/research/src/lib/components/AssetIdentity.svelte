@@ -22,8 +22,8 @@
   import Skeleton from './Skeleton.svelte';
   import { type AssetIdentity, safeHref, dateWord, priceWord, moneyShort, addressLabel, foundLine, seenWord, shownUrl, kindWord } from './identity';
 
-  let { identity, pending = false, error, onretry, here = false, headingLevel = 3 }:
-    { identity: AssetIdentity | null | undefined; pending?: boolean; error?: string; onretry?: () => void; here?: boolean; headingLevel?: 3 | 4 } = $props();
+  let { identity, pending = false, error, onretry, here = false, headingLevel = 3, sourcing = true }:
+    { identity: AssetIdentity | null | undefined; pending?: boolean; error?: string; onretry?: () => void; here?: boolean; headingLevel?: 3 | 4; /** Where it came from and which lists hold it: for the wallets that run Mandate. */ sourcing?: boolean } = $props();
 
   const h = $derived(`h${headingLevel}`);
   let copied = $state<string | null>(null);
@@ -170,6 +170,7 @@
       </section>
     {/if}
 
+    {#if sourcing}
     <section class="part" aria-label="Sourcing" data-identity-provenance>
       <svelte:element this={h} class="t-label sub">Sourcing</svelte:element>
       <p class="t-secondary">{foundLine(id.provenance)}</p>
@@ -193,6 +194,7 @@
         </dd></div>
       </dl>
     </section>
+    {/if}
   {/if}
 </div>
 

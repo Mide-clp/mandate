@@ -40,6 +40,7 @@ export const views: View[] = [
   { screen: 'subject', anchor: 'fund-h', label: 'Fundamentals', keywords: ['p/e', 'margin', 'consensus'] },
   { screen: 'subject', anchor: 'news-h', label: 'News and filings', keywords: ['sec', 'filings', '10-q', '8-k'] },
   { screen: 'subject', anchor: 'recent-h', label: 'Recent', keywords: ['timeline', 'changes', 'trades'] },
+  { screen: 'subject', anchor: 'links-h', label: 'Address and links', keywords: ['mint', 'contract', 'explorer', 'website'] },
   { screen: 'subject', anchor: 'actions-h', label: 'Actions', keywords: ['research', 'pass', 'watchlist', 'identity', 'cost'] },
 
   { screen: 'money', anchor: 'desk-h', label: 'The money desk', keywords: ['today', 'bills', 'AI credit'] },

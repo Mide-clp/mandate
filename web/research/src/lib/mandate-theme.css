@@ -33,6 +33,7 @@
   --solid: #0e5a41; --solid-hover: #0b4734; --solid-contrast: #ffffff;
   --solid-accent: #0e5a41; --solid-accent-hover: #0b4734; --solid-accent-contrast: #ffffff;
   --fg-accent: #0e5a41; --fg-accent-strong: #0b3a2b; --color-live: #0e5a41; --chart-5: #0e5a41;
+  --btn-primary-bg: #0e5a41; --btn-primary-fg: #ffffff; --status-live: #0e5a41; --tape-rule-unread: #0e5a41;
 
   /* states: Mandate's red and amber. Success stays a green close to the copied one, a step away from the accent. */
   --bg-danger: #f9e3df; --bg-danger-subtle: #fcefec; --bg-danger-hover: #f3d3ce; --bg-danger-active: #ecc2bc;
@@ -76,6 +77,7 @@
   --solid: #74d3aa; --solid-hover: #8fe0bc; --solid-contrast: #0b1f17;
   --solid-accent: #74d3aa; --solid-accent-hover: #8fe0bc; --solid-accent-contrast: #0b1f17;
   --fg-accent: #74d3aa; --fg-accent-strong: #c4f1dc; --color-live: #74d3aa; --chart-5: #74d3aa;
+  --btn-primary-bg: #74d3aa; --btn-primary-fg: #0b1f17; --status-live: #74d3aa; --tape-rule-unread: #74d3aa;
 
   --bg-danger: #3b1815; --bg-danger-subtle: #2a1210; --bg-danger-hover: #4a1e1a; --bg-danger-active: #59241f;
   --border-danger: #8f3a33; --border-danger-subtle: #5a2420; --border-danger-hover: #b34b42;

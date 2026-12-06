@@ -177,7 +177,7 @@
   <Foot />
 {:else}
   <header class="ph">
-    <p class="eyebrow"><a href="/check">Squads</a> · {rep?.kind_words ? `${rep.kind_words} check-up` : 'check-up'} · <span class="mono">{short(squads)}</span>{#if ready && rep}{' · '}read from Solana {rep.as_of_words}{/if}</p>
+    <p class="eyebrow"><a href="/check">Squads</a> · {rep?.kind_words && rep.kind_words.toLowerCase() !== 'squads' ? `${rep.kind_words} check-up` : 'check-up'} · <span class="mono">{short(squads)}</span>{#if ready && rep}{' · '}read from Solana {rep.as_of_words}{/if}</p>
     {#if ready && rep}
       <h1 class="h1">{head}</h1>
       {#if sub}<p class="lede">{sub}</p>{/if}

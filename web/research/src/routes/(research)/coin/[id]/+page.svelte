@@ -442,10 +442,12 @@
   }
 
   // ---- numbering: the parts on the page, in order ----
-  const sectionOrder = $derived(['overview', 'position', 'thesis', 'research', 'valuation', 'asks', ...(isStock ? ['fund', 'news'] : ['onchain']), 'recent', 'actions']
+  const sectionOrder = $derived(['overview', 'position', 'thesis', 'research', 'valuation', 'asks', ...(isStock ? ['fund', 'news'] : ['onchain']), 'recent', 'links', 'actions']
     .filter((k) => k !== 'valuation' || !!value || !!valuation)
     // The page's verbs change what Mandate does for everyone, so only an admin wallet has them.
-    .filter((k) => k !== 'actions' || who.admin));
+    .filter((k) => k !== 'actions' || who.admin)
+    // An admin wallet has the address and links inside Actions; everyone else gets them as their own part.
+    .filter((k) => k !== 'links' || !who.admin));
   const num = (k: string) => sectionOrder.indexOf(k) + 1;
   const flags = $derived<Record<string, 'danger' | 'warn'>>(stamp === 'broken' ? { 'thesis-h': 'danger' } : stamp === 'at_risk' ? { 'thesis-h': 'warn' } : {});
 
@@ -587,7 +589,7 @@
                 {#if report.score_components}<More label="How the evidence strength was scored"><ScoreBreakdown parts={report.score_components!} /></More>{/if}
               </Stack>
             {:else}
-              <p class="t-secondary">Not researched yet. A deep dive reads the sources, argues the case against it and writes a report{who.admin ? '; it is under Actions' : ''}.{#if !who.admin && idn?.address}{' '}<a style="color: var(--fg); text-decoration: underline; text-underline-offset: 3px;" href={`/coin/${encodeURIComponent(idn.address)}`}>Open the note on {short}</a>{/if}</p>
+              <p class="t-secondary">Not researched yet. A deep dive reads the sources, argues the case against it and writes a report{who.admin ? '; it is under Actions' : ''}.{#if !who.admin && fd?.research.running}{' '}A deep dive on {short} is waiting to start; its report appears on this page.{/if}{#if !who.admin && idn?.address}{' '}<a style="color: var(--fg); text-decoration: underline; text-underline-offset: 3px;" href={`/coin/${encodeURIComponent(idn.address)}`}>Open the note on {short}</a>{/if}</p>
             {/if}
           </section>
 
@@ -647,6 +649,18 @@
             <RecentTimeline items={timeline} bind:hot {since} />
           </section>
 
+          {#if !who.admin}
+          <section id="links" aria-labelledby="links-h" data-block="links" {@attach rise(0)}>
+            <BlockHead id="links-h" label={`${num('links')} · Address and links`} meta="" />
+            <Stack>
+              {#if gaps.length && latest}<p class="t-secondary">{plural(gaps.length, 'source')} could not be read; the figures above leave {gaps.length === 1 ? 'it' : 'them'} out.</p>{/if}
+              <Stack data-block="identity">
+                <AssetIdentity identity={idn} pending={ident.isPending} here headingLevel={3} sourcing={false}
+                  error={ident.isError ? apiLine(`/api/subjects/${id}/identity`, ident.error) : undefined} onretry={() => ident.refetch()} />
+              </Stack>
+            </Stack>
+          </section>
+          {/if}
           {#if who.admin}
           <section id="actions" aria-labelledby="actions-h" data-block="actions" {@attach rise(0)}>
             <BlockHead id="actions-h" label={`${num('actions')} · Actions`} meta="each asks first" />
