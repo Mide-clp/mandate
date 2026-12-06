@@ -284,11 +284,13 @@ func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([
 	return out, nil
 }
 
-// Outdated says whether a stored read was judged by rules since changed
-// (SOL shown and not researched), so the wallet is read again.
+// Outdated says whether a stored read was judged by rules since changed,
+// so the wallet is read again: SOL shown and not researched, or (a read
+// from before each coin carried its rule) a coin that is not researched
+// with no rule to say why.
 func Outdated(hs []Holding) bool {
 	for _, h := range hs {
-		if h.Rule == holdingrules.WSOL {
+		if h.Rule == holdingrules.WSOL || (!h.Judged && h.Rule == "") {
 			return true
 		}
 	}

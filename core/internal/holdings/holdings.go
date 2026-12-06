@@ -298,6 +298,19 @@ func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.H
 			h.Judged, h.Rule, h.WhyNot = true, "", ""
 			hs[i] = h
 		}
+		// A read stored before each coin carried its rule set only SOL and
+		// stablecoins aside. SOL is researched now, and so is a row of the
+		// page; the others are stablecoins. So the count of researched coins
+		// is always the number of researched rows.
+		if v.Code == "" && !h.Judged {
+			if h.Mint == notes.WSOL {
+				h.Judged, h.WhyNot = true, ""
+			} else {
+				h.Rule = holdingrules.Stable
+				v.Code = holdingrules.Stable
+			}
+			hs[i] = h
+		}
 		vs = append(vs, v)
 		if v.Shown() {
 			kept = append(kept, h)

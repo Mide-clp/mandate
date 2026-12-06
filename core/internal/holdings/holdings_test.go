@@ -455,3 +455,72 @@ func TestTotalsCoverLeftOut(t *testing.T) {
 		t.Fatalf("skipped %q", p.Skipped)
 	}
 }
+
+// The count of researched coins is always the number of researched rows,
+// in every state a row can be in, and for a read stored before each coin
+// carried its rule (SOL "listed, with no call").
+func TestResearchedCoinsAreRows(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	now := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
+	s := &Service{Notes: &notes.Service{DB: notes.DB{Pool: pool}}, Now: func() time.Time { return now }}
+	v := func(x float64) *float64 { return &x }
+	build := func(hs []notes.Holding) Page {
+		t.Helper()
+		p, err := s.fill(ctx, Page{Judged: []Row{}, Listed: []Row{}, LeftOut: []Left{}, Rules: s.Notes.HoldingRules(), Cap: FullCap}, walletA, append([]notes.Holding(nil), hs...), &now, 0, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if p.Counts.Researched != len(p.Judged) || p.Counts.Stable != len(p.Listed) || p.Counts.LeftOut() != len(p.LeftOut) {
+			b, _ := json.Marshal(p)
+			t.Fatalf("counts and rows differ: %s", b)
+		}
+		return p
+	}
+	// each state of a researched row: none, writing, ready
+	if _, err := pool.Exec(ctx, `insert into mandate.analyst_note (mint, symbol, status, created_at) values ($1, 'TB', 'writing', now())`, mints[1]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into mandate.analyst_note (mint, symbol, name, status, fact_ids, case_for, case_against, call, verdict, sha256, written_at)
+		values ($1, 'TC', 'Token', 'ready', '{}', 'For.', 'Against.', '{"benchmark":"SOL","said":"ahead","confidence":58,"horizon_days":7,"band_points":5}', 'v', 'sha-tc', $2)`,
+		mints[2], now.Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	// a try that ended with no note leaves the row with no note yet
+	if _, err := pool.Exec(ctx, `insert into mandate.analyst_note (mint, symbol, status, error, created_at) values ($1, 'TD', 'failed', 'gemini 403', now())`, mints[3]); err != nil {
+		t.Fatal(err)
+	}
+	p := build([]notes.Holding{
+		{Rank: 1, Mint: mints[0], Symbol: "TA", ValueUSD: v(40), Judged: true},
+		{Rank: 2, Mint: mints[1], Symbol: "TB", ValueUSD: v(30), Judged: true},
+		{Rank: 3, Mint: mints[2], Symbol: "TC", ValueUSD: v(20), Judged: true},
+		{Rank: 4, Mint: mints[3], Symbol: "TD", ValueUSD: v(15), Judged: true},
+		{Rank: 5, Mint: usdc, Symbol: "USDC", ValueUSD: v(10), Rule: "stablecoin", WhyNot: "A stablecoin"},
+	})
+	states := map[string]string{}
+	for _, r := range p.Judged {
+		states[r.Symbol] = r.State
+	}
+	if len(p.Judged) != 4 || states["TA"] != RowNone || states["TB"] != RowWriting || states["TC"] != RowReady || states["TD"] != RowNone {
+		t.Fatalf("states %v", states)
+	}
+
+	// The older stored read: SOL and a stablecoin not researched, no rule.
+	old := []notes.Holding{
+		{Rank: 1, Mint: notes.WSOL, Symbol: "SOL", ValueUSD: v(2.55), WhyNot: "SOL is listed, with no call"},
+		{Rank: 2, Mint: usdc, Symbol: "USDC", ValueUSD: v(1), WhyNot: "USDC is listed, with no call"},
+	}
+	if !notes.Outdated(old) || !notes.Outdated(old[:1]) {
+		t.Fatal("an older read is not read again")
+	}
+	p = build(old)
+	if len(p.Judged) != 1 || p.Judged[0].Symbol != "SOL" || p.Judged[0].State != RowNone || len(p.Listed) != 1 || p.Listed[0].Symbol != "USDC" ||
+		!strings.HasPrefix(p.Skipped, "Mandate researches 1 of the 2 coins in this wallet.") {
+		b, _ := json.Marshal(p)
+		t.Fatalf("older read %s", b)
+	}
+	// a read of today's kind is not read again for this
+	if notes.Outdated([]notes.Holding{{Mint: notes.WSOL, Judged: true}, {Mint: usdc, Rule: "stablecoin"}, {Mint: mints[0], Rule: "value"}}) {
+		t.Fatal("a current read is read again")
+	}
+}
