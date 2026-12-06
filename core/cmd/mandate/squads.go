@@ -134,6 +134,12 @@ func useSquads(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hold *holdi
 			var out map[string]any
 			_ = json.Unmarshal(raw, &out)
 			out["kept"] = team != nil
+			// the same sentences, about a treasury
+			for _, k := range []string{"sentence", "sub", "skipped"} {
+				if t, ok := out[k].(string); ok {
+					out[k] = strings.NewReplacer("this wallet", "this treasury", "This wallet", "This treasury", "the wallet", "the treasury").Replace(t)
+				}
+			}
 			for _, k := range []string{"judged", "listed"} {
 				rows, _ := out[k].([]any)
 				for _, x := range rows {
