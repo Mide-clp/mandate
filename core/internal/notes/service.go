@@ -360,6 +360,15 @@ func (s *Service) Ask(ctx context.Context, t Token, walletHash, walletShort stri
 			price = m.PriceUSD
 		}
 	}
+	if t.Mint == WSOL {
+		// SOL's price is the market's: the pools' figure for the wrapped
+		// coin can sit still for hours
+		if p, err := s.Market.SimplePrice(ctx, []string{"solana"}, map[string]string{"solana": WSOL}, map[string]string{"solana": "SOL"}); err == nil {
+			if d, ok := p["solana"]; ok && d.Value != nil && *d.Value > 0 {
+				price = &d
+			}
+		}
+	}
 	var ids []int64
 	var err error
 	if s.Thesis != nil {
