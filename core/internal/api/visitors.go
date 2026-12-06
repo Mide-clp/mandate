@@ -95,7 +95,7 @@ func visitorUse(r *http.Request) string {
 	case r.Method != http.MethodGet && r.Method != http.MethodHead:
 		return useWrite
 	}
-	for _, pre := range []string{"/api/coin/", "/api/coins/", "/api/search", "/api/resolve", "/api/wallets/", "/api/watch/"} {
+	for _, pre := range []string{"/api/coin/", "/api/coins/", "/api/search", "/api/resolve", "/api/wallets/", "/api/watch/", "/api/squads/"} {
 		if strings.HasPrefix(p, pre) {
 			return useLookup
 		}

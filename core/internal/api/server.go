@@ -346,6 +346,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/team/agent", s.read(s.getAgent))
 	mux.HandleFunc("PUT /api/team/agent", s.write(s.putAgent))
 	s.watchRoutes(mux)
+	s.squadsRoutes(mux)
 
 	mux.HandleFunc("GET /api/treasury", s.read(s.getTreasury))
 	mux.HandleFunc("POST /api/treasury/refresh", s.write(s.postCheck))
