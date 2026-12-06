@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mide-clp/longtail-platform/go/clients"
 
+	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/reading"
 	"github.com/mide-clp/mandate/internal/store"
 	"github.com/mide-clp/mandate/internal/watchset"
@@ -27,10 +28,12 @@ import (
 //	mandate watchset show          print the frozen list
 //	mandate notes batch --day N    run day N's batch now (1 to 3); never a batch that has run
 //	         [--again]             re-ask a day that ran, for coins without a note from the last 24 hours
+//	mandate notes one --coin SYM   write a new note now on one coin of the frozen list
 //	mandate notes daily            read today every condition not yet read today (M5)
 //	mandate notes grade            store the 7-day result of every note that is due (M1); never changes a stored one
 const usage = `mandate watchset freeze | preview | show
 mandate notes batch --day N [--again]
+mandate notes one --coin SYM
 mandate notes daily
 mandate notes grade`
 
@@ -89,6 +92,29 @@ func command(ctx context.Context, pool *pgxpool.Pool, st *store.Store, args []st
 			return fail(err)
 		}
 		fmt.Fprintln(out, res.Sentence())
+		return 0
+	case "notes one":
+		fs := flag.NewFlagSet("notes one", flag.ContinueOnError)
+		fs.SetOutput(out)
+		sym := fs.String("coin", "", "the coin's ticker on the frozen list")
+		if err := fs.Parse(args[2:]); err != nil || *sym == "" {
+			return 2
+		}
+		var t notes.Token
+		if err := pool.QueryRow(ctx, `select mint, symbol, name, coin_id from mandate.watchset_coin where upper(symbol) = upper($1) and mint <> '' order by rank limit 1`, *sym).
+			Scan(&t.Mint, &t.Symbol, &t.Name, &t.CoinID); err != nil {
+			fmt.Fprintf(out, "%s is not on the frozen list.\n", *sym)
+			return 1
+		}
+		if ok, why := svc.CanStart(ctx); !ok {
+			fmt.Fprintf(out, "No note can start now: %s.\n", why)
+			return 1
+		}
+		id, err := svc.Ask(ctx, t, "", "")
+		if err != nil {
+			return fail(err)
+		}
+		fmt.Fprintf(out, "Note %d on %s is being written.\n", id, t.Symbol)
 		return 0
 	case "notes grade":
 		res, err := noteGrader(pool, cgc).Pass(ctx)

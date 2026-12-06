@@ -190,10 +190,6 @@ func startNote(ns *notes.Service, share bool) func(ctx context.Context, t notes.
 	}
 }
 
-// marketCache reads a coin with no note on CoinGecko onchain: its price,
-// and its listing, trades and pool money for the holdings rules. One call
-// serves both, kept 30 minutes so a busy page spends one call, on the coin
-// pages' calls.
 // marketReader is what marketCache asks CoinGecko (cg.Client).
 type marketReader interface {
 	Live() bool
@@ -201,6 +197,10 @@ type marketReader interface {
 	SimplePrice(ctx context.Context, ids []string, subject map[string]string, labels map[string]string) (map[string]cg.Draft, error)
 }
 
+// marketCache reads a coin with no note on CoinGecko onchain: its price,
+// and its listing, trades and pool money for the holdings rules. One call
+// serves both, kept 30 minutes so a busy page spends one call, on the coin
+// pages' calls.
 func marketCache(c marketReader) (func(ctx context.Context, mint string) (float64, time.Time, bool), func(ctx context.Context, mint string) (holdingrules.Coin, bool)) {
 	type hit struct {
 		read bool // CoinGecko answered
