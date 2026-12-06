@@ -15,6 +15,7 @@
   import { motion } from '#lib/motion.svelte';
   import Segmented from '#lib/screens/settings/controls/Segmented.svelte';
   import Skeleton from '#lib/components/Skeleton.svelte';
+  import { who } from '#lib/mandate/me.svelte';
   import ValueHeldChart from './ValueHeldChart.svelte';
   import type { AssetPosition } from './api';
   import { money, signedMoney, signedPct, qtyText, dayText, dir } from './words';
@@ -59,7 +60,7 @@
     {/if}
     <p class="t-caption muted">{ladder ? `Exit plan: ${ladder}.` : 'Exit plan: none set.'}</p>
   {:else}
-    <p class="t-secondary" class:muted={!holding} data-pos="none">{holding ?? 'No wallet in view.'}{position?.realized ? ` Banked from earlier trades: ${signedMoney(position.realized)}.` : ''}</p>
+    <p class="t-secondary" class:muted={!holding} data-pos="none">{holding ?? (who.admin ? 'No wallet in view.' : 'Enter a wallet above to see what it holds.')}{position?.realized ? ` Banked from earlier trades: ${signedMoney(position.realized)}.` : ''}</p>
   {/if}
 
   <div class="stage">

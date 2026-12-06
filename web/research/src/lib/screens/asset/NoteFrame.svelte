@@ -8,13 +8,14 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { who } from '#lib/mandate/me.svelte';
   let { rail, body, notes }: { rail?: Snippet; body: Snippet; notes?: Snippet } = $props();
 </script>
 
 <div class="nf" data-component="NoteFrame">
   {#if rail}<div class="rail">{@render rail()}</div>{/if}
   <div class="body">{@render body()}</div>
-  {#if notes}<aside class="notes" aria-label="Margin notes">{@render notes()}</aside>{/if}
+  {#if notes}<aside class="notes" aria-label={who.admin ? 'Margin notes' : 'About this coin'}>{@render notes()}</aside>{/if}
 </div>
 
 <style>

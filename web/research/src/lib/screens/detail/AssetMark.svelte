@@ -40,7 +40,7 @@
 {/snippet}
 
 {#if researched}
-  <button type="button" class="mark open" data-component="AssetMark" data-mark-open aria-label={`Turn the medallion: ${input.name}, ${n} ${n === 1 ? 'claim' : 'claims'} in orbit`} onclick={() => (open = true)}>
+  <button type="button" class="mark open" data-component="AssetMark" data-mark-open aria-label={`${input.name}: open the ${n} ${n === 1 ? 'claim' : 'claims'} from the latest research`} onclick={() => (open = true)}>
     {@render disc()}
   </button>
   <Dialog.Root bind:open>
@@ -55,7 +55,7 @@
           <Button variant="tool" glyph="x" aria-label="Close" title="Close (Esc)" onclick={() => (open = false)}>Close</Button>
         </header>
         <div class="stage">{#if open}<Specimen {input} bind:hot />{/if}</div>
-        <p class="t-caption cap">Struck from its name, score and stage; each bead is a claim from the latest report, larger for a stronger source, coloured for or against. Drag to turn, point at a bead to read it.</p>
+        <p class="t-caption cap">Each bead is one claim from the latest research on {input.name}: larger for a stronger source, coloured for or against. Drag to turn, point at a bead to read it.</p>
       </Dialog.Content>
     </Dialog.Portal>
   </Dialog.Root>

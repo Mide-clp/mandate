@@ -13,6 +13,7 @@
 -->
 <script lang="ts">
   import { motion } from '#lib/motion.svelte';
+  import { who } from '#lib/mandate/me.svelte';
   import { money, signedPct } from './words';
 
   type Side = { price: number; probability: number; timeframe: string };
@@ -25,7 +26,7 @@
   const downW = $derived(down !== null && down < 0 ? Math.max(4, (-down / span) * 100) : 0);
   const thick = (p: number) => `${Math.round(4 + Math.min(1, Math.max(0, p)) * 14)}px`;
   const pct = (p: number) => `${Math.round(p * 100)}%`;
-  const said = $derived(`${label}: bear ${money(bear.price)}${down !== null ? ` (${signedPct(down, 0)})` : ''} at ${pct(bear.probability)}, today ${now ? money(now) : 'no stored price'}, bull ${money(bull.price)}${up !== null ? ` (${signedPct(up, 0)})` : ''} at ${pct(bull.probability)}, over ${bull.timeframe}.`);
+  const said = $derived(`${label}: bear ${money(bear.price)}${down !== null ? ` (${signedPct(down, 0)})` : ''} at ${pct(bear.probability)}, today ${now ? money(now) : who.admin ? 'no stored price' : 'no price yet'}, bull ${money(bull.price)}${up !== null ? ` (${signedPct(up, 0)})` : ''} at ${pct(bull.probability)}, over ${bull.timeframe}.`);
 
   let root = $state<HTMLElement>();
   const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';

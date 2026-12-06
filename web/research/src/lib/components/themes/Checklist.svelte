@@ -17,6 +17,7 @@
 -->
 <script lang="ts">
   import Glyph, { type GlyphName } from '../Glyph.svelte';
+  import { who } from '#lib/mandate/me.svelte';
   import RelativeTime from '../RelativeTime.svelte';
   import Figures from '../thesis/Figures.svelte';
   import type { Predicate, PredicateState } from '#lib/screens/themes/api';
@@ -31,7 +32,7 @@
   const filled = (p: Predicate) => (p.state === 'breached' ? p.required : p.state === 'tripping' ? Math.min(p.trip_count, p.required) : 0);
   const UNIT: Record<string, string> = { percent: '%', ratio: 'x', usd: ' USD', count: '' };
   const valueText = (p: Predicate) => `${p.last_value}${p.unit && p.unit !== 'event' ? (UNIT[p.unit] ?? ` ${p.unit}`) : ''}`;
-  const word = (p: Predicate) => (!p.last_checked_at && p.state === 'holding' ? 'Not checked yet' : STATE[p.state][0]);
+  const word = (p: Predicate) => (!p.last_checked_at && p.state === 'holding' ? (who.admin ? 'Not checked yet' : 'First check tonight') : STATE[p.state][0]);
 </script>
 
 <ol class="cl" data-component="Checklist">

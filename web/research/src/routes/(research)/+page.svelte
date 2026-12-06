@@ -48,7 +48,7 @@
     <div aria-busy="true" class="wait"></div>
   {:else if !who.view}
     <h1 class="t-h1">Research is about your coins.</h1>
-    <p class="t-body muted lede">Sign in with your wallet, or enter a wallet or a coin in the field above. Each coin Mandate researches opens here in full: every researcher's section, the case against, each claim with its source, the thesis with its conditions, the valuation and the review.</p>
+    <p class="t-body muted lede">Sign in with your wallet, or enter a wallet or a coin in the field above. {who.admin ? "Each coin Mandate researches opens here in full: every researcher's section, the case against, each claim with its source, the thesis with its conditions, the valuation and the review." : 'Each coin opens with its rating, the case for and against it, the source behind every claim and what would change the view.'}</p>
     <p><a class="go" href="/?signin=1">Sign in with your wallet</a></p>
   {:else if failed}
     <h1 class="t-h1">Mandate could not read this wallet just now.</h1>

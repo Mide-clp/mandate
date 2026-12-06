@@ -45,7 +45,8 @@
   motion.start();
   shortcuts.start();
   freshness.start();
-  tape.start();
+  // The live event stream is for admin wallets only (the core refuses everyone else), so no other visitor opens it.
+  void who.ready.then(() => { if (who.admin) tape.start(); });
   signal.start();
   startIdle();
   startBridge(queryClient);

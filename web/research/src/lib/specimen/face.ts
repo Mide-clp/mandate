@@ -65,11 +65,11 @@ export function paintFace(s: FaceSubject, side: 'front' | 'back', size = 512): H
     g.font = `400 ${m * 0.06}px "JetBrains Mono", monospace`; g.fillStyle = '#555'; g.fillText(score, 0, m * 0.3);
   } else {
     g.font = `500 ${m * 0.15}px Inter, system-ui, sans-serif`; g.fillText('Mandate', 0, -m * 0.04);
-    g.font = `400 ${m * 0.05}px "JetBrains Mono", monospace`; g.fillText('PAPER BOOK · EST 2026', 0, m * 0.12);
+    g.font = `400 ${m * 0.05}px "JetBrains Mono", monospace`; g.fillText('MANDATE · 2026', 0, m * 0.12);
   }
   // Inscription ring, letter by letter.
-  const front = s.stage ? `${s.name.toUpperCase()} · EVIDENCE ${figure ?? 'NO SCORE'} OF 100 · ${s.stage.toUpperCase()} · ` : `${s.name.toUpperCase()} · EVIDENCE ${score.toUpperCase()} · RESEARCHED BY THE MANDATE · `;
-  const text = side === 'front' ? front : 'RESEARCHED BY THE MANDATE · FOR PAPER TRADING ONLY · ';
+  const front = s.stage ? `${s.name.toUpperCase()} · EVIDENCE ${figure ?? 'NO SCORE'} OF 100 · ${s.stage.toUpperCase()} · ` : `${s.name.toUpperCase()} · EVIDENCE ${score.toUpperCase()} · RESEARCHED BY MANDATE · `;
+  const text = side === 'front' ? front : 'RESEARCHED BY MANDATE · NOT FINANCIAL ADVICE · ';
   g.font = `500 ${m * 0.058}px "JetBrains Mono", monospace`; g.fillStyle = '#3e3e3e';
   const R = m * 0.9, step = (Math.PI * 2) / text.length;
   for (let i = 0; i < text.length; i++) { g.save(); g.rotate(i * step - Math.PI / 2); g.translate(0, -R); g.fillText(text[i], 0, 0); g.restore(); }

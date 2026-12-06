@@ -8,7 +8,7 @@
   import StatusLozenge, { type Status } from '#lib/components/StatusLozenge.svelte';
   import { errorPlain } from './copy';
   import { who } from '#lib/mandate/me.svelte';
-  import { runStatusWord } from '#lib/copy/runs';
+  import { runStatusWord, researcherWord } from '#lib/copy/runs';
   type R = { id: string; roleName: string; providerName: string; model: string | null; status: string; turns: number | null; tool_calls: number; evidence_rows: number; took: string; cost: string; try: number; error: string | null; code?: boolean; note?: string | null };
   let { rows }: { rows: R[] } = $props();
   // an interrupted session (a restart) is back in line: the queued lozenge, with its own word
@@ -16,26 +16,34 @@
   const lw = (s: string): string | undefined => (s === 'interrupted' ? runStatusWord(s) : undefined);
 </script>
 
-<div class="table" data-component="SessionList">
+<div class="table" data-component="SessionList" data-plain={who.admin ? undefined : 'true'}>
   <div class="row head t-label" aria-hidden="true">
-    <span>Role</span><span>Status</span><span class="num">Steps</span>
-    <span class="num">Actions</span><span class="num">Claims</span><span class="num">Took</span><span class="num">Cost</span>
+    {#if who.admin}
+      <span>Role</span><span>Status</span><span class="num">Steps</span>
+      <span class="num">Actions</span><span class="num">Claims</span><span class="num">Took</span><span class="num">Cost</span>
+    {:else}
+      <span>Researcher</span><span>Status</span><span class="num">Claims found</span>
+    {/if}
   </div>
   <ol class="list" data-rows>
   {#each rows as r (r.id)}
     <li><svelte:element this={who.admin ? 'a' : 'div'} class="row body" href={who.admin ? `/research/admin/runs/${r.id}` : undefined} data-row>
       <span class="who" data-col="name">
-        <span class="name">{r.roleName}{#if r.try > 1}<span class="muted"> · try {r.try}</span>{/if}</span>
-        {#if r.code}<span class="t-secondary muted">Computed in code, no AI</span>
-        {:else}<span class="t-secondary muted">{r.providerName}{#if who.admin} · {r.model ?? 'no model recorded'}{#if r.error} · {errorPlain(r.error)?.line}{/if}{:else if r.error} · it did not finish and was tried again{/if}</span>{/if}
-        {#if r.note}<span class="t-secondary note" data-note>Note: {r.note}</span>{/if}
+        <span class="name">{r.roleName}{#if r.try > 1 && who.admin}<span class="muted"> · try {r.try}</span>{/if}</span>
+        {#if r.code}<span class="t-secondary muted">{who.admin ? 'Computed in code, no AI' : 'From price data'}</span>
+        {:else if who.admin}<span class="t-secondary muted">{r.providerName} · {r.model ?? 'no model recorded'}{#if r.error} · {errorPlain(r.error)?.line}{/if}</span>{/if}
+        {#if r.note && who.admin}<span class="t-secondary note" data-note>Note: {r.note}</span>{/if}
       </span>
-      <span><StatusLozenge status={lz(r.status)} word={lw(r.status)} /></span>
-      <span class="num t-data">{r.turns ?? 'not known'}<span class="sr-only"> steps</span></span>
-      <span class="num t-data">{r.tool_calls}<span class="sr-only"> actions</span></span>
+      <span><StatusLozenge status={lz(r.status)} word={who.admin ? lw(r.status) : researcherWord(r.status)} /></span>
+      {#if who.admin}
+        <span class="num t-data">{r.turns ?? 'not known'}<span class="sr-only"> steps</span></span>
+        <span class="num t-data">{r.tool_calls}<span class="sr-only"> actions</span></span>
+      {/if}
       <span class="num t-data">{r.evidence_rows}<span class="sr-only"> claims</span></span>
-      <span class="num t-data"><span class="sr-only">took </span>{r.took}</span>
-      <span class="num t-data"><span class="sr-only">cost </span>{r.cost}</span>
+      {#if who.admin}
+        <span class="num t-data"><span class="sr-only">took </span>{r.took}</span>
+        <span class="num t-data"><span class="sr-only">cost </span>{r.cost}</span>
+      {/if}
     </svelte:element></li>
   {/each}
   </ol>
@@ -55,6 +63,7 @@
   .who .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .note { color: var(--fg-muted); text-wrap: pretty; }
   .num { text-align: right; }
+  @media (width >= 1024px) { [data-plain] .row { grid-template-columns: minmax(0, 1fr) 144px 112px; } }
   @media (width < 1024px) {
     .row { grid-template-columns: minmax(0, 1fr) auto; }
     .head { display: none; }

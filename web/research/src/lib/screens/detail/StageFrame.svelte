@@ -10,6 +10,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { onMount } from 'svelte';
+  import { who } from '#lib/mandate/me.svelte';
   let { screen, hint, caption, focus = $bindable(false), tabs, stage, rail, pill, panel, panelLabel = 'Details' }: {
     screen: string; hint: string; caption: string; focus?: boolean; tabs?: Snippet; stage: Snippet; rail?: Snippet; pill?: Snippet; panel: Snippet; panelLabel?: string;
   } = $props();
@@ -29,12 +30,12 @@
 
 <svelte:window onkeydown={onkey} />
 
-<section class="frame" data-focus={focus ? 'true' : undefined} data-component="StageFrame" onpointerdown={used} aria-label="Stage">
+<section class="frame" data-focus={focus ? 'true' : undefined} data-component="StageFrame" onpointerdown={used} aria-label={who.admin ? 'Stage' : 'Researchers'}>
   {#if tabs}<div class="tabs">{@render tabs()}</div>{/if}
   <div class="body">
     <div class="stage">
       {@render stage()}
-      {#if rail}<div class="rail" role="group" aria-label="Tools">{@render rail()}</div>{/if}
+      {#if rail}<div class="rail" role="group" aria-label={who.admin ? 'Tools' : 'View'}>{@render rail()}</div>{/if}
       {#if pill}<div class="pill">{@render pill()}</div>{/if}
       <p class="hint t-caption" class:gone={hinted} aria-hidden="true">{hint}</p>
     </div>

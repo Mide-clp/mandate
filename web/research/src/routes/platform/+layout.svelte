@@ -24,8 +24,7 @@
     <main class="only" id="content" tabindex="-1" aria-busy="true"></main>
   {:else if !who.admin}
     <main class="only" id="content" tabindex="-1">
-      <h1 class="t-h1">This page is for admin wallets.</h1>
-      <p class="t-body muted">It holds the settings and the costs of running Mandate. {who.wallet ? 'The wallet you signed in with is not an admin wallet.' : 'Sign in with an admin wallet to open it.'}</p>
+      <h1 class="t-h1">This page is not available for your wallet.</h1>
       <p><a class="lnk" href="/research">Back to Research</a>{#if !who.wallet} · <a class="lnk" href="/?signin=1">Sign in with your wallet</a>{/if}</p>
     </main>
   {:else}

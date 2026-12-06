@@ -4,6 +4,7 @@
  */
 import { serviceName } from '#lib/copy/providers';
 import { INTERRUPTED } from '#lib/copy/runs';
+import { who as me } from '#lib/mandate/me.svelte';
 
 /** Stage words: the one map lives in lib/copy/stages (the lozenge and the tables read the same). */
 export { STAGES, stageWord } from '#lib/copy/stages';
@@ -93,9 +94,11 @@ export function callSentence(direction: string | null | undefined, days: number 
   return `The research gave no rating against ${b}.`;
 }
 
-/** Cause and fix from a raw provider error, code last (plain-language rule 6). */
+/** Cause and fix from a raw provider error, code last (plain-language rule 6). Only an admin wallet reads the cause:
+ *  everyone else gets one plain sentence, never an AI company, a key, a status code or the error's own words. */
 export function errorPlain(raw: string | null | undefined): { line: string; code: string | null } | null {
   if (!raw) return null;
+  if (!me.admin) return { line: 'This part of the research did not finish.', code: null };
   const who = /deepseek/i.test(raw) ? 'DeepSeek' : /anthropic|claude/i.test(raw) ? 'Anthropic' : /google|gemini/i.test(raw) ? 'Gemini' : null;
   const m = raw.match(/\b(4\d\d|5\d\d)\b/);
   const code = m ? m[1] : null;

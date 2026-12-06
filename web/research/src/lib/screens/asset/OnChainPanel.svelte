@@ -11,6 +11,7 @@
   import type { SubjectMarket, FindChecks } from '#lib/screens/detail/api';
   import type { AssetIdentity } from '#lib/components/identity';
   import { money } from './words';
+  import { who } from '#lib/mandate/me.svelte';
 
   let { market, checks = null, identity = null, checksBlock }: { market: SubjectMarket | null; checks?: FindChecks | null; identity?: AssetIdentity | null; checksBlock?: Snippet } = $props();
 
@@ -61,9 +62,10 @@
   {/if}
   {#if checks}
     <div class="rules" data-rules>
-      <p class="t-secondary"><span class="t-label k">Screening rules</span> Must pass {checks.hard_passed} of {checks.hard} · advisory {checks.soft_passed} of {checks.soft}{checks.at ? '' : ''}.</p>
+      {#if who.admin}<p class="t-secondary"><span class="t-label k">Screening rules</span> Must pass {checks.hard_passed} of {checks.hard} · advisory {checks.soft_passed} of {checks.soft}{checks.at ? '' : ''}.</p>
+      {:else}<p class="t-secondary"><span class="t-label k">Safety checks</span> {checks.hard_passed + checks.soft_passed} of {checks.hard + checks.soft} passed.</p>{/if}
       {#if checksBlock}
-        <button type="button" class="link t-secondary" aria-expanded={open} onclick={() => (open = !open)}>{open ? 'Hide each rule' : 'Show each rule, with its numbers'}</button>
+        <button type="button" class="link t-secondary" aria-expanded={open} onclick={() => (open = !open)}>{who.admin ? (open ? 'Hide each rule' : 'Show each rule, with its numbers') : open ? 'Hide each check' : 'Show each check, with its numbers'}</button>
         {#if open}{@render checksBlock()}{/if}
       {/if}
     </div>

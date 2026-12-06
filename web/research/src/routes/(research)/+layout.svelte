@@ -25,7 +25,7 @@
   const dives = $derived(path.replace(/\/$/, '') === '/research/deep-dives');
   const forAdmin = $derived(path.startsWith('/research/admin'));
   $effect(() => { const to = path + page.url.search; try { localStorage.setItem(LAST_ROUTE_KEY, to); } catch { /* private mode */ } });
-  $effect(() => shortcuts.register({ key: '?', scope: 'global', run: () => (sheetOpen = true) }));
+  $effect(() => shortcuts.register({ key: '?', scope: 'global', run: () => { if (who.admin) sheetOpen = true; } }));
 </script>
 
 <svelte:head>
@@ -37,14 +37,13 @@
     <main class="legacy" id="content" tabindex="-1" aria-busy="true"></main>
   {:else if forAdmin && !who.admin}
     <main class="legacy only" id="content" tabindex="-1">
-      <h1 class="t-h1">This page is for admin wallets.</h1>
-      <p class="t-body muted">It shows the queue, the controls and the costs of running Mandate. {who.wallet ? 'The wallet you signed in with is not an admin wallet.' : 'Sign in with an admin wallet to open it.'}</p>
+      <h1 class="t-h1">This page is not available for your wallet.</h1>
       <p><a class="lnk" href="/research">Back to Research</a>{#if !who.wallet} · <a class="lnk" href="/?signin=1">Sign in with your wallet</a>{/if}</p>
     </main>
   {:else if own || home || dives}{@render children()}
-  {:else}<main class="legacy" aria-label="Content" id="content" tabindex="-1">{@render children()}</main>{/if}
+  {:else}<main class="legacy" aria-label={who.admin ? 'Content' : 'Research'} id="content" tabindex="-1">{@render children()}</main>{/if}
 </Frame>
-<ShortcutSheet bind:open={sheetOpen} />
+{#if who.admin}<ShortcutSheet bind:open={sheetOpen} />{/if}
 
 <style>
   .legacy { display: block; padding: 0 var(--space-gutter) var(--space-page); outline: none; }

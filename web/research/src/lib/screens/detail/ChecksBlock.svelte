@@ -15,12 +15,17 @@
   import Skeleton from '#lib/components/Skeleton.svelte';
   import type { SubjectFinding, FindCheck } from './api';
   import { when, plural } from './copy';
+  import { who } from '#lib/mandate/me.svelte';
   let { finding, pending = false }: { finding: SubjectFinding | null; pending?: boolean } = $props();
   const c = $derived(finding?.checks ?? null);
   const s = $derived(finding?.scout ?? null);
   const STATE: Record<FindCheck['state'], [string, GlyphName]> = {
     pass: ['Passed', 'check'], fail: ['Failed', 'x'], skipped: ['Not run', 'circle-minus'], retry: ['Retrying', 'clock'], not_configured: ['Not set up', 'circle-minus'],
   };
+  // People see each check and what it found; the rules version, the AI's name and set-up states are for admin wallets.
+  const PLAIN: Partial<Record<FindCheck['state'], string>> = { skipped: 'Not checked', retry: 'Checking again' };
+  const stateWord = (st: FindCheck['state']) => (who.admin ? STATE[st][0] : PLAIN[st] ?? STATE[st][0]);
+  const checkRows = $derived((c?.rows ?? []).filter((r) => who.admin || r.state !== 'not_configured'));
   const verdict = $derived(c?.passed === true ? 'pass' : c?.passed === false ? 'fail' : 'none');
   const ratingTone = $derived(!s ? 'none' : s.priority >= 2 ? 'high' : s.priority === 1 ? 'mid' : 'low');
 </script>
@@ -29,23 +34,23 @@
   {#if pending && !finding}
     <Skeleton lines={6} />
   {:else if !c && !s}
-    <p class="t-secondary muted">{finding?.candidate ? 'Not checked yet: the safety check runs on new ideas within the hour.' : 'Nothing checked it: checks run on what the feeds find, and no feed found this asset.'}</p>
+    <p class="t-secondary muted">{!who.admin ? 'No safety checks for this coin yet.' : finding?.candidate ? 'Not checked yet: the safety check runs on new ideas within the hour.' : 'Nothing checked it: checks run on what the feeds find, and no feed found this asset.'}</p>
   {:else}
     {#if c}
       <section class="part" aria-labelledby="chk-safety">
         <div class="part-head">
           <h3 class="t-label" id="chk-safety">Safety check</h3>
-          <span class="t-caption muted">{c.at ? when(c.at) : ''}{c.version ? ` · rules ${c.version}` : ''}</span>
+          <span class="t-caption muted">{c.at ? when(c.at) : ''}{c.version && who.admin ? ` · rules ${c.version}` : ''}</span>
         </div>
         <p class="t-body verdict" data-verdict={verdict}>
           <span class="vglyph" aria-hidden="true"><Glyph name={verdict === 'pass' ? 'shield-check' : verdict === 'fail' ? 'shield-x' : 'clock'} /></span>{c.summary}
         </p>
         <ul class="rows">
-          {#each c.rows as r, i (r.name)}
+          {#each checkRows as r, i (r.name)}
             <li class="row" data-check={r.name} data-state={r.state} style:--i={i}>
-              <span class="state t-caption" data-state={r.state}><Glyph name={STATE[r.state][1]} />{STATE[r.state][0]}</span>
+              <span class="state t-caption" data-state={r.state}><Glyph name={STATE[r.state][1]} />{stateWord(r.state)}</span>
               <div class="body">
-                <p class="t-secondary name">{r.label}<span class="tier t-micro">{r.tier === 'hard' ? 'hard' : 'softer'}</span></p>
+                <p class="t-secondary name">{r.label}{#if who.admin}<span class="tier t-micro">{r.tier === 'hard' ? 'hard' : 'softer'}</span>{/if}</p>
                 <p class="t-secondary says">{r.says}</p>
                 {#if r.state === 'fail' && r.fails}<p class="t-caption means">Failing it means: {r.fails.toLowerCase()}.</p>{/if}
               </div>
@@ -59,7 +64,7 @@
       <section class="part" aria-labelledby="chk-scout" data-scout>
         <div class="part-head">
           <h3 class="t-label" id="chk-scout">Initial screen</h3>
-          <span class="t-caption muted">{s.at ? when(s.at) : ''}{s.model ? ` · ${s.model}` : ''}</span>
+          <span class="t-caption muted">{s.at ? when(s.at) : ''}{s.model && who.admin ? ` · ${s.model}` : ''}</span>
         </div>
         <div class="rating">
           <span class="t-data score" data-tone={ratingTone}><b>{s.score}</b><span class="of">/100</span></span>

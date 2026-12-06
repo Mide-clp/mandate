@@ -15,6 +15,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { motion } from '#lib/motion.svelte';
+  import { who } from '#lib/mandate/me.svelte';
   import type { Step, StepState } from './types';
   let { steps, selected = $bindable(), onselect }: { steps: Step[]; selected: string; onselect?: (role: string, dir: number) => void } = $props();
 
@@ -119,7 +120,7 @@
   </button>
 {/snippet}
 
-<div class="flow" bind:this={box} role="tablist" aria-label="Roles" tabindex="-1" data-idle={idle && !motion.reduced ? 'true' : undefined} onkeydown={onkey} onpointermove={poke} data-component="BundleStage" style:--rcols={rcols} data-wide={rcols > 1 ? 'true' : undefined} data-dense={rrows > 4 ? 'true' : undefined}>
+<div class="flow" bind:this={box} role="tablist" aria-label={who.admin ? 'Roles' : 'Researchers'} tabindex="-1" data-idle={idle && !motion.reduced ? 'true' : undefined} onkeydown={onkey} onpointermove={poke} data-component="BundleStage" style:--rcols={rcols} data-wide={rcols > 1 ? 'true' : undefined} data-dense={rrows > 4 ? 'true' : undefined}>
   <svg class="links" width={w} height={h} viewBox="0 0 {w || 1} {h || 1}" aria-hidden="true">
     {#each lines as l, i (i)}<path d={l.d} class:inked={l.inked} />{/each}
   </svg>

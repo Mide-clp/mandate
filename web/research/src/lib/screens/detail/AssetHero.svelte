@@ -112,13 +112,13 @@
               readout={(t) => readoutTime(t, range ?? '30d')} {height} drawKey={range ?? ''} bind:cursor {second} {rules} {marks} bind:hot />
           </div>
         {:else}
-          <p class="t-secondary muted noline">No price history yet; the line starts with the next marks.</p>
+          <p class="t-secondary muted noline">{who.admin ? 'No price history yet; the line starts with the next marks.' : 'No price history yet.'}</p>
         {/if}
         <p class="t-caption src" data-hero-source>
           {sourceLine(market)}{market.cached && who.admin ? ' · cached' : ''}
           {#if market.source_url}<span aria-hidden="true">&nbsp;·&nbsp;</span><a class="link" href={market.source_url} target="_blank" rel="noopener noreferrer">Open on {market.source.split(/, | and /)[0]}<span class="sr-only"> (opens in new tab)</span></a>{/if}
         </p>
-        {#if notes && market.notes.length}<p class="t-caption muted notes" data-hero-notes>{market.notes.join(' ')}</p>{/if}
+        {#if notes && market.notes.length && who.admin}<p class="t-caption muted notes" data-hero-notes>{market.notes.join(' ')}</p>{/if}
       {:else if pending}
         <div class="reserve" style:min-height={`${height + 120}px`} aria-busy="true"><Skeleton lines={1} height={`${height + 96}px`} /></div>
       {:else if error}
@@ -128,8 +128,8 @@
         </div>
       {:else if market}
         <div class="reserve fail">
-          <p class="t-secondary">{market.notes[0] ?? 'No market source fits this asset yet.'}</p>
-          {#if market.notes.length > 1}<p class="t-caption muted">{market.notes.slice(1).join(' ')}</p>{/if}
+          <p class="t-secondary">{who.admin ? market.notes[0] ?? 'No market source fits this asset yet.' : 'No price is available for this coin right now.'}</p>
+          {#if market.notes.length > 1 && who.admin}<p class="t-caption muted">{market.notes.slice(1).join(' ')}</p>{/if}
         </div>
       {/if}
     </div>

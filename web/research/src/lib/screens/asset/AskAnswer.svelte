@@ -33,9 +33,11 @@
   const a = $derived(ask.status === 'done' ? ask.answer : null);
   const c = $derived(a?.compare ?? null);
   const cost = $derived(ask.cost_usd !== null ? usd(ask.cost_usd) : ask.status === 'queued' || ask.status === 'running' ? `about ${usd(ask.est_cost_usd)}` : 'no cost');
-  const head = $derived([whenText(ask.created_at), cost, ask.fresh ? 'fresh web research' : 'stored data only', ask.compare_name ? `against ${ask.compare_name}` : null].filter(Boolean).join(' · '));
+  const head = $derived([whenText(ask.created_at), who.admin ? cost : null, who.admin ? (ask.fresh ? 'fresh web research' : 'stored data only') : ask.fresh ? 'with the latest news' : "from Mandate's research", ask.compare_name ? `against ${ask.compare_name}` : null].filter(Boolean).join(' · '));
   const WORD: Record<ProposalAction, string> = { watch: 'Watch', buy: 'Paper buy', close: 'Close the position', add_condition: 'Add a condition' };
   const SAID: Record<string, string> = { accepted: 'Accepted', denied: 'Denied', expired: 'Expired' };
+  /** A source's label without how the figure was made (admin wallets read it as sent). */
+  const sourceWords = (t: string) => (who.admin ? t : t.replace(/, computed in code from stored data/gi, '').replace(/, computed in code/gi, '').replace(/history card/gi, 'price history').replace(/data snapshot/gi, 'market figures'));
   let busy = $state<string | null>(null);
   async function decide(p: AskProposal, d: 'accept' | 'deny') {
     if (busy) return;
@@ -74,18 +76,18 @@
 
   {#if ask.status === 'queued' || ask.status === 'running'}
     <div class="wait">
-      <p class="t-secondary">{ask.state}.{ask.held ? ` ${ask.held}` : ' The answer lands here.'}</p>
+      <p class="t-secondary">{#if who.admin}{ask.state}.{ask.held ? ` ${ask.held}` : ' The answer lands here.'}{:else}Mandate is busy. Your answer will appear here.{/if}</p>
       <Skeleton lines={2} />
     </div>
   {:else if ask.status === 'failed' || ask.status === 'cancelled'}
-    <p class="t-body bad">{ask.state}{ask.error ? `: ${ask.error.replace(/\.$/, '')}.` : '.'}</p>
+    <p class="t-body bad">{#if who.admin}{ask.state}{ask.error ? `: ${ask.error.replace(/\.$/, '')}.` : '.'}{:else}Mandate could not answer this question. Ask it again.{/if}</p>
   {:else if a}
     <div class="body">
       <p class="t-body answer" data-part>{a.answer}</p>
       <div class="balance" data-part>
         <p class="ratio" data-ratio={a.ratio ?? undefined}>{a.ratio_line}</p>
         <AskBeam bind:this={beams[0]} now={a.price_now} bull={a.bull} bear={a.bear} label={name} />
-        {#if a.price_day}<p class="t-caption muted">Today's price is the stored one of {dayText(a.price_day)}; the ratio weighs each move by its chance.</p>{/if}
+        {#if a.price_day}<p class="t-caption muted">{who.admin ? `Today's price is the stored one of ${dayText(a.price_day)}; the ratio weighs each move by its chance.` : `Uses the price from ${dayText(a.price_day)}. Each move is weighted by how likely it is.`}</p>{/if}
       </div>
       <div class="cases" data-part>
         <div class="case">
@@ -127,7 +129,7 @@
       {#if ask.proposals.length}
         <div class="props" data-part>
           <p class="t-label">Proposed</p>
-          <p class="t-caption muted">Nothing runs: Accept records your decision and opens where you act; Deny changes nothing.</p>
+          <p class="t-caption muted">{who.admin ? 'Nothing runs: Accept records your decision and opens where you act; Deny changes nothing.' : 'Nothing is bought or sold. Accept saves your choice; Deny dismisses it.'}</p>
           <ul class="plist">
             {#each ask.proposals as p (p.id)}
               <li class="prop" data-proposal={p.action} data-decision={p.status}>
@@ -162,13 +164,15 @@
           <ul class="srcs">
             {#each a.sources as s, i (i)}
               <li class="t-secondary">
-                <span class="t-data ref">{s.ref}</span> {s.claim} · {s.source}{s.date ? ` · ${dayText(s.date)}` : ''}{#if s.url} · <a href={s.url} target="_blank" rel="noopener noreferrer">open</a>{/if}
+                <span class="t-data ref">{s.ref}</span> {sourceWords(s.claim)} · {sourceWords(s.source)}{s.date ? ` · ${dayText(s.date)}` : ''}{#if s.url} · <a href={s.url} target="_blank" rel="noopener noreferrer">open</a>{/if}
               </li>
             {/each}
           </ul>
         </More>
       {/if}
-      {#if a.gaps?.length}
+      {#if a.gaps?.length && !who.admin}
+        <p class="t-secondary muted">Some of the latest figures or news could not be checked.</p>
+      {:else if a.gaps?.length}
         <More label={`What it could not read (${a.gaps.length})`} less="Hide">
           <ul class="srcs">{#each a.gaps as g, i (i)}<li class="t-secondary">{g}</li>{/each}</ul>
         </More>

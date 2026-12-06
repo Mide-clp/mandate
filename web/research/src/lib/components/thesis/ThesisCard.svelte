@@ -44,14 +44,26 @@
   import { TONE, statusLine, stanceLine, statusWord, versionWhy, day, when, tally } from '#lib/screens/thesis/words';
   import { lockSummary, LOCK_TONE } from '#lib/screens/portfolio/trade';
 
-  let { view, pending = false, error, onretry, compact = false, href, busy = null, onaccept, onreject, onbuild, onrebuild, headingLevel = 3 }: {
+  let { view, pending = false, error, onretry, compact = false, href, busy = null, onaccept, onreject, onbuild, onrebuild, headingLevel = 3, name }: {
     view: ThesisView | null | undefined; pending?: boolean; error?: string; onretry?: () => void; compact?: boolean; href?: string;
     busy?: 'accept' | 'reject' | 'build' | 'rebuild' | null; onaccept?: (v: ThesisVersion) => void; onreject?: (v: ThesisVersion) => void; onbuild?: () => void;
-    onrebuild?: (v: ThesisVersion) => void; headingLevel?: 3 | 4;
+    onrebuild?: (v: ThesisVersion) => void; headingLevel?: 3 | 4; name?: string;
   } = $props();
 
   const cur = $derived(view?.current ?? null);
-  const trade = $derived(view?.trade ?? null);
+  const trade = $derived(who.admin ? view?.trade ?? null : null);
+  const coin = $derived(name || 'this coin');
+  // People read a thesis that has had no check yet as its first check's time, never as a doubt note.
+  const firstCheck = $derived(view?.next_check_at && when(view.next_check_at) ? `First check ${when(view.next_check_at)}` : 'First check tonight');
+  const invalidation = $derived(who.admin ? 'Invalidation' : 'What would prove this wrong');
+  const whyPlain = $derived.by(() => {
+    if (!view) return '';
+    if (view.state === 'building') return `The thesis for ${coin} is being written.`;
+    if (view.state === 'failed') return `Mandate could not write a thesis for ${coin} this time. It will try again after the next research.`;
+    if (view.state === 'unlisted') return 'No thesis yet. Add this coin to your list to get one.';
+    if (view.state === 'not_applicable') return 'This kind of coin gets no thesis.';
+    return 'No thesis yet. A thesis is written after a deep dive on this coin.';
+  });
   // the standing version is the locked one: its claim and conditions are the trade's, shown once
   const sameAsTrade = $derived(!!trade && !!cur && cur.id === trade.thesis_id);
   const research = $derived(trade ? (view?.research ?? null) : null);
@@ -72,7 +84,7 @@
   });
   let historyOpen = $state(false);
   const STATE_WORD: Record<string, string> = { holding: 'Intact', tripping: 'At risk', breached: 'Broken', unevaluable: 'Cannot be checked' };
-  const condWord = (p: { state: string; last_checked_at: string | null }) => (p.state === 'holding' && !p.last_checked_at ? 'Not checked yet' : STATE_WORD[p.state] ?? p.state);
+  const condWord = (p: { state: string; last_checked_at: string | null }) => (p.state === 'holding' && !p.last_checked_at ? (who.admin ? 'Not checked yet' : firstCheck) : STATE_WORD[p.state] ?? p.state);
 </script>
 
 {#snippet conditions(v: ThesisVersion)}
@@ -111,11 +123,11 @@
   {#if v.what_changed?.lines.length && !compact}
     {#if open}
       <div class="changed" data-thesis-changed={v.id}>
-        <p class="t-label sub">What changed since v{v.what_changed.since_version}</p>
+        <p class="t-label sub">{who.admin ? `What changed since v${v.what_changed.since_version}` : 'What changed since the last version'}</p>
         <ul class="t-secondary list">{#each v.what_changed.lines as l, i (i)}<li>{l}</li>{/each}</ul>
       </div>
     {:else}
-      <details class="body" data-thesis-changed={v.id}><summary class="t-secondary">What changed since v{v.what_changed.since_version}</summary>
+      <details class="body" data-thesis-changed={v.id}><summary class="t-secondary">{who.admin ? `What changed since v${v.what_changed.since_version}` : 'What changed since the last version'}</summary>
         <ul class="t-secondary prose list">{#each v.what_changed.lines as l, i (i)}<li>{l}</li>{/each}</ul>
       </details>
     {/if}
@@ -168,7 +180,7 @@
     {#if (cur || prop) && !hideCur}
       <p class="head">
         {#if trade}<span class="t-label rv">{cur?.portfolio_id ? 'Book view' : 'Research view'}</span>{:else}<Chip tone={TONE[view.state]}>{view.word}</Chip>{/if}
-        {#if cur}<span class="t-secondary muted">version {cur.version} for {cur.scope}, written {day(cur.created_at)}</span>{/if}
+        {#if cur}<span class="t-secondary muted">{who.admin ? `version ${cur.version} for ${cur.scope}, written ${day(cur.created_at)}` : `Updated ${day(cur.created_at)}`}</span>{/if}
       </p>
     {/if}
 
@@ -184,52 +196,52 @@
       {/if}
       {@render changed(cur, false)}
       {#if !hideCur}
-        <svelte:element this={hTag} class="t-label sub">Invalidation</svelte:element>
+        <svelte:element this={hTag} class="t-label sub">{invalidation}</svelte:element>
         {@render conditions(cur)}
       {/if}
       <p class="t-secondary checks" data-thesis-checks>
-        {#if view.current?.last_checked_at}Last checked <span data-mask>{when(view.current.last_checked_at)}</span>.{:else}Not checked yet.{/if}
-        {#if view.checks_paused}Checks wait while Portfolio jobs are paused.{:else}Next check <span data-mask>{when(view.next_check_at)}</span>, the nightly pass.{/if}
+        {#if view.current?.last_checked_at}Last checked <span data-mask>{when(view.current.last_checked_at)}</span>.{:else if who.admin}Not checked yet.{/if}
+        {#if view.checks_paused}{who.admin ? 'Checks wait while Portfolio jobs are paused.' : 'Checks are on hold for now.'}{:else if who.admin}Next check <span data-mask>{when(view.next_check_at)}</span>, the nightly pass.{:else}{view.current?.last_checked_at ? 'Next check' : 'First check'} <span data-mask>{when(view.next_check_at)}</span>.{/if}
       </p>
-      {#each others as o (o.id)}
+      {#each who.admin ? others : [] as o (o.id)}
         <div class="other" data-thesis-other={o.id}>
           <p class="t-secondary muted">Also standing for {o.scope}: version {o.version}, {statusWord(o.status).toLowerCase()}, written {day(o.created_at)}. {o.headline}</p>
           {@render stale(o)}
         </div>
       {/each}
-      {#if rebuilding}<p class="t-secondary muted" data-thesis-rebuild>A new version is building ({build?.status}).{build?.held ? ` ${build.held}` : ''}</p>{/if}
-      {#if rebuildFailed}<p class="t-secondary warn" data-thesis-rebuild>The last rebuild failed: {build?.reason}. This version still stands.</p>{/if}
+      {#if rebuilding}<p class="t-secondary muted" data-thesis-rebuild>{#if who.admin}A new version is building ({build?.status}).{build?.held ? ` ${build.held}` : ''}{:else}The thesis for {coin} is being written.{/if}</p>{/if}
+      {#if rebuildFailed}<p class="t-secondary warn" data-thesis-rebuild>{#if who.admin}The last rebuild failed: {build?.reason}. This version still stands.{:else}Mandate could not write a thesis for {coin} this time. It will try again after the next research.{/if}</p>{/if}
     {/if}
 
     {#if prop}
-      <section class="proposed" data-thesis-proposed={prop.id} aria-label={`Proposed version ${prop.version}`}>
-        <p class="t-label kick">Proposed: waiting for you to accept</p>
+      <section class="proposed" data-thesis-proposed={prop.id} aria-label={who.admin ? `Proposed version ${prop.version}` : 'New thesis'}>
+        <p class="t-label kick">{who.admin ? 'Proposed: waiting for you to accept' : `A new thesis for ${coin} is being reviewed.`}</p>
         <p class="claim small" data-thesis-claim={cur ? 'proposed' : undefined}>{prop.headline}</p>
         <p class="t-secondary stance">{stanceLine(prop)}</p>
         {@render changed(prop, true)}
         {#if !cur && prop.body && !compact}
           <details class="body"><summary class="t-secondary">Read the whole argument</summary><p class="t-secondary prose">{prop.body}</p></details>
         {/if}
-        {#if !cur}<svelte:element this={hTag} class="t-label sub">Invalidation</svelte:element>{/if}
+        {#if !cur}<svelte:element this={hTag} class="t-label sub">{invalidation}</svelte:element>{/if}
         {#if cur && !compact}
           {@const t = tally(prop.predicates)}
           <p class="t-secondary muted">{t.total} condition{t.total === 1 ? '' : 's'} would prove it wrong.</p>
         {:else}
           {@render conditions(prop)}
         {/if}
-        <p class="t-secondary muted">{cur ? `Accepting it replaces version ${cur.version}, which is kept in the history; rejecting it keeps version ${cur.version}.` : 'Accepting it starts the nightly checks; rejecting it closes it and keeps it in the history.'}</p>
+        {#if who.admin}<p class="t-secondary muted">{cur ? `Accepting it replaces version ${cur.version}, which is kept in the history; rejecting it keeps version ${cur.version}.` : 'Accepting it starts the nightly checks; rejecting it closes it and keeps it in the history.'}</p>{/if}
         {#if trade}<p class="t-secondary muted" data-thesis-trade-note>The trade keeps its locked conditions either way: stricter conditions are accepted into the lock from the position in the book.</p>{/if}
-        {@render decide(prop)}
+        {#if who.admin}{@render decide(prop)}{/if}
       </section>
     {/if}
 
     {#if !cur && !prop}
       <p class="why" data-thesis-why data-tone={TONE[view.state]}>
         {#if view.state === 'building'}<span class="live-dot" aria-hidden="true"></span>{:else if view.state === 'failed'}<Glyph name="circle-alert" />{/if}
-        <span>{who.admin || view.state !== 'none' ? view.why : 'No thesis yet. A thesis is written after a deep dive on this coin.'}</span>
+        <span>{who.admin ? view.why : whyPlain}</span>
       </p>
-      {#if view.state === 'building' && build?.held}<p class="t-secondary muted" data-thesis-held>{build.held}</p>{/if}
-      {#if view.state === 'failed' && build?.offences?.length && !compact}
+      {#if view.state === 'building' && build?.held && who.admin}<p class="t-secondary muted" data-thesis-held>{build.held}</p>{/if}
+      {#if view.state === 'failed' && build?.offences?.length && !compact && who.admin}
         <details class="body" data-thesis-offences><summary class="t-secondary">What our checks rejected</summary>
           <ul class="t-secondary prose list">{#each build.offences as o, i (i)}<li>{o}</li>{/each}</ul>
         </details>
@@ -246,14 +258,14 @@
     {#if view.versions.length && !compact}
       <div class="hist">
         <button type="button" class="u t-secondary" aria-expanded={historyOpen} data-thesis-history onclick={() => (historyOpen = !historyOpen)}>
-          {historyOpen ? 'Hide' : 'Show'} the version history ({view.versions.length})
+          {who.admin ? `${historyOpen ? 'Hide' : 'Show'} the version history (${view.versions.length})` : `Earlier versions (${view.versions.length})`}
         </button>
         {#if historyOpen}
           <ol class="versions">
             {#each view.versions as v (v.id)}
               <li data-thesis-version={v.version} data-status={v.status}>
-                <span class="t-data vn">v{v.version}</span>
-                <span><b>{statusWord(v.status)}</b>, {v.scope}, written {day(v.created_at)}{v.superseded_at ? `, ended ${day(v.superseded_at)}` : ''}{versionWhy(v) ? `: ${versionWhy(v)}` : ''}.
+                <span class="t-data vn">{who.admin ? `v${v.version}` : day(v.created_at)}</span>
+                <span>{#if who.admin}<b>{statusWord(v.status)}</b>, {v.scope}, written {day(v.created_at)}{v.superseded_at ? `, ended ${day(v.superseded_at)}` : ''}{versionWhy(v) ? `: ${versionWhy(v)}` : ''}.{:else}<b>{v.status === 'superseded' ? 'Replaced' : v.status === 'proposed' ? 'Being reviewed' : statusWord(v.status)}</b>{v.superseded_at ? `, replaced ${day(v.superseded_at)}` : ''}.{/if}
                   <span class="t-secondary muted">{v.headline}</span></span>
               </li>
             {/each}

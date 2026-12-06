@@ -92,7 +92,7 @@
           <span class="mpop">
             <a href="/check">Squads<small>{who.wallet ? 'Your teams, their rules and fixes' : "A check-up for a team's treasury"}</small></a>
             <a href="/guide">How it works<small>From your coins to the result, step by step</small></a>
-            <a href="/admin">Running Mandate<small>Queue, controls and costs, for admin wallets</small></a>
+            {#if who.admin}<a href="/admin">Running Mandate<small>Queue, controls and costs, for admin wallets</small></a>{/if}
           </span>
         </span>
         <span class="sep"></span>

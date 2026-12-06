@@ -40,10 +40,12 @@
   const d = $derived(q.data ?? null);
   const subjectId = $derived(d?.bundle.subject_id ?? '');
   const subj = useSubject(() => subjectId);
-  const subject = $derived(subj.data?.subject?.name ?? subj.data?.subject?.identifier ?? (subjectId ? 'this asset' : 'no asset'));
+  const subject = $derived(subj.data?.subject?.name ?? subj.data?.subject?.identifier ?? (subjectId ? (who.admin ? 'this asset' : 'this coin') : who.admin ? 'no asset' : 'this coin'));
   const title = $derived(d ? `${subj.data?.subject ? subject : 'Deep dive'}${subj.data?.subject ? ' deep dive' : ''}` : 'Deep dive');
-  const stateWord: Record<string, string> = { done: 'Finished', failed: 'Stopped', running: 'Running', waiting: 'Waiting', queued: 'Queued' };
-  const meta = $derived(d ? [stateWord[d.bundle.status] ?? d.bundle.status, `started ${when(d.bundle.started_at)}`, d.bundle.finished_at ? `ran ${duration(span(d.bundle.started_at, d.bundle.finished_at))}` : null, who.admin ? `#${d.bundle.id.slice(0, 8)}` : null].filter(Boolean).join(' · ') : '');
+  const ADMIN_STATE: Record<string, string> = { done: 'Finished', failed: 'Stopped', running: 'Running', waiting: 'Waiting', queued: 'Queued' };
+  const PLAIN_STATE: Record<string, string> = { done: 'Finished', failed: 'Did not finish', running: 'In progress', waiting: 'On hold', queued: 'Not started yet' };
+  const stateWord = (s: string) => (who.admin ? ADMIN_STATE[s] ?? s : PLAIN_STATE[s] ?? 'In progress');
+  const meta = $derived(d ? [stateWord(d.bundle.status), `started ${when(d.bundle.started_at)}`, d.bundle.finished_at && who.admin ? `ran ${duration(span(d.bundle.started_at, d.bundle.finished_at))}` : null, who.admin ? `#${d.bundle.id.slice(0, 8)}` : null].filter(Boolean).join(' · ') : '');
   const actions = $derived<Action[]>(subjectId ? [{ label: "Open the coin's research", onclick: () => goto(`/research/coin/${subjectId}`) }] : []);
   const lede = $derived(d ? headline(d, subject) : null);
   const strip = $derived(d ? steps(d) : []);
@@ -63,13 +65,15 @@
     if (d.report) return { kind: 'report' as const, r: d.report };
     const synth = d.runs.filter((r) => stageOf(d, r) === 'review').at(-1);
     const e = errorPlain(synth?.error ?? d.bundle.error);
+    const going = d.bundle.status === 'running' || d.bundle.status === 'waiting' || d.bundle.status === 'queued';
+    if (!who.admin) return { kind: 'none' as const, line: going ? 'The summary comes after the case against is argued.' : e?.line ?? 'No summary was written.', code: null };
     return { kind: 'none' as const, line: e?.line ?? (d.bundle.status === 'running' || d.bundle.status === 'waiting' ? 'The final review runs after the devil\'s advocate.' : 'No final review was written.'), code: e?.code ?? null };
   });
   // The stage: deep dives on the same asset as tabs, the selected role's panel beside the flow.
   const all = useBundles();
   const desk = new MediaQuery('(width >= 1024px)', true);
   const siblings = $derived((all.data ?? []).filter((b) => subjectId && b.subject_id === subjectId).sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at)));
-  const tabItems = $derived(siblings.map((b) => ({ key: b.id, name: `${when(b.started_at, false)}, ${clock(b.started_at)}`, sub: `${stateWord[b.status] ?? b.status} · ${plural(b.runs, 'session')}` })));
+  const tabItems = $derived(siblings.map((b) => ({ key: b.id, name: `${when(b.started_at, false)}, ${clock(b.started_at)}`, sub: who.admin ? `${stateWord(b.status)} · ${plural(b.runs, 'session')}` : stateWord(b.status) })));
   function selectDive(key: string, dir: number) { stageNav.dir = dir; goto(`/research/deep-dive/${key}`, { reset: false }); }
   let focus = $state(false);
   let flow = $state<ReturnType<typeof BundleStage> | null>(null);
@@ -86,14 +90,14 @@
   // Try this step again: on a deep dive that stopped, or one that finished with a researcher that never did.
   const researchers = $derived(d ? plan(d).filter((p) => p.stage === 'research' && p.by === 'ai').map((p) => p.role) : []);
   const partial = $derived(d ? researchers.some((r) => d.runs.some((x) => x.role === r && x.status === 'failed') && !d.runs.some((x) => x.role === r && x.status === 'done')) : false);
-  const retryShown = $derived(d ? d.bundle.status === 'failed' || d.bundle.status === 'queued' || (d.bundle.status === 'done' && partial) : false);
-  const apiLine = (e: unknown) => `GET /api/bundles/${id} returned ${e instanceof ApiError ? e.status : 'an error'}: ${(e as Error)?.message ?? 'no response'}.`;
+  const retryShown = $derived(d && who.admin ? d.bundle.status === 'failed' || d.bundle.status === 'queued' || (d.bundle.status === 'done' && partial) : false);
+  const apiLine = (e: unknown) => (who.admin ? `GET /api/bundles/${id} returned ${e instanceof ApiError ? e.status : 'an error'}: ${(e as Error)?.message ?? 'no response'}.` : 'Try again in a minute.');
 </script>
 
 <Screen id="bundle" {title} masthead={false}>
   {#snippet header()}
     {#if d}
-      <PageHeader {title} crumbs={who.admin ? crumbsFor('bundle', title) : []} meta={desk.current ? meta : [stateWord[d.bundle.status] ?? d.bundle.status, when(d.bundle.started_at)].join(' · ')} {actions} />
+      <PageHeader {title} crumbs={who.admin ? crumbsFor('bundle', title) : []} meta={desk.current ? meta : [stateWord(d.bundle.status), when(d.bundle.started_at)].join(' · ')} {actions} />
     {:else if q.isError}
       <Banner kind="unavailable" heading="Mandate could not load this deep dive." text={apiLine(q.error)} action={{ label: 'Retry', onclick: () => q.refetch() }} />
     {:else}
@@ -104,10 +108,10 @@
   {#snippet decision()}
     {#if d && lede}
       <section data-block="lede" aria-label="Deep dive">
-        <Lede kicker="Deep dive · researchers done" figure={lede.figure} head={lede.head} detail={lede.detail} />
+        <Lede kicker={lede.kicker} figure={lede.figure} head={lede.head} detail={lede.detail} />
       </section>
       {#if retryShown}<RetryStep target="bundle" id={d.bundle.id} />{/if}
-      <StageFrame screen="bundle" hint="Pick a researcher · Left and Right to move · F to focus" {caption} bind:focus panelLabel={sel ? `${sel.label} details` : 'Analyst details'}>
+      <StageFrame screen="bundle" hint={who.admin ? 'Pick a researcher · Left and Right to move · F to focus' : 'Pick a researcher · Left and Right to move'} {caption} bind:focus panelLabel={sel ? `${sel.label} details` : who.admin ? 'Analyst details' : 'Researcher details'}>
         {#snippet tabs()}
           {#if tabItems.length > 1}<StageTabs items={tabItems} selected={d.bundle.id} label={`Deep dives on ${subject}`} onselect={selectDive} />{/if}
         {/snippet}
@@ -115,14 +119,14 @@
           <BundleStage bind:this={flow} steps={strip} bind:selected={role} onselect={(_r, dir) => (roleDir = dir)} />
         {/snippet}
         {#snippet rail()}
-          <RailButton label="Focus on the flow" icon={icons.focus} pressed={focus} onclick={() => (focus = !focus)} />
+          <RailButton label={who.admin ? 'Focus on the flow' : 'Show the researchers only'} icon={icons.focus} pressed={focus} onclick={() => (focus = !focus)} />
           <RailButton label={theme.resolved === 'night' ? 'Day light' : 'Dusk light'} icon={icons.light} pressed={theme.resolved === 'night'} onclick={() => theme.toggle()} />
           {#if tries.length && who.admin}<RailButton label="Close look: read the steps" icon={icons.look} onclick={() => goto(`/research/admin/runs/${tries.at(-1)?.id}`)} />{/if}
         {/snippet}
         {#snippet pill()}
-          <TurnPill label="Roles" back={{ label: 'Previous role', icon: icons.prev, onclick: () => flow?.step(-1) }}
-            middle={{ label: 'Selected role', text: `${roleAt + 1} of ${strip.length}` }}
-            forward={{ label: 'Next role', icon: icons.next, onclick: () => flow?.step(1) }} />
+          <TurnPill label={who.admin ? 'Roles' : 'Researchers'} back={{ label: who.admin ? 'Previous role' : 'Previous researcher', icon: icons.prev, onclick: () => flow?.step(-1) }}
+            middle={{ label: who.admin ? 'Selected role' : 'Selected researcher', text: `${roleAt + 1} of ${strip.length}` }}
+            forward={{ label: who.admin ? 'Next role' : 'Next researcher', icon: icons.next, onclick: () => flow?.step(1) }} />
         {/snippet}
         {#snippet panel()}
           {#if sel}<RolePanel role={longName(d, sel.role)} roleKey={`${d.bundle.id}:${sel.role}`} dir={roleDir} word={sel.word} {tries} line={sel.line} />{/if}
@@ -136,17 +140,17 @@
       <Columns>
         {#snippet main()}
           <section aria-labelledby="ses-h" data-block="sessions" data-primary {@attach rise(1)}>
-            <BlockHead id="ses-h" label="AI sessions" meta={who.admin ? `${plural(d.runs.length, 'session')} · open one to read its steps` : plural(d.runs.length, 'session')} />
-            {#if rows.length}<SessionList {rows} />{:else}<p class="t-secondary muted">No AI session started; the deep dive stopped before any role ran.</p>{/if}
+            <BlockHead id="ses-h" label={who.admin ? 'AI sessions' : 'Who researched it'} meta={who.admin ? `${plural(d.runs.length, 'session')} · open one to read its steps` : rows.length ? plural(rows.length, 'researcher') : ''} />
+            {#if rows.length}<SessionList {rows} />{:else}<p class="t-secondary muted">{who.admin ? 'No AI session started; the deep dive stopped before any role ran.' : 'This research stopped before any researcher began.'}</p>{/if}
           </section>
           <section aria-labelledby="obj-h" data-block="objections" {@attach rise(2)}>
             <BlockHead id="obj-h" label="The case against" meta={d.attacks.length ? plural(d.attacks.length, 'objection') : ''} />
-            {#if d.attacks.length}<Objections attacks={d.attacks} />{:else}<p class="t-secondary muted">No objections recorded{d.runs.some((r) => stageOf(d, r) === 'challenge') ? '.' : '; the devil\'s advocate did not run.'}</p>{/if}
+            {#if d.attacks.length}<Objections attacks={d.attacks} />{:else}<p class="t-secondary muted">{#if who.admin}No objections recorded{d.runs.some((r) => stageOf(d, r) === 'challenge') ? '.' : '; the devil\'s advocate did not run.'}{:else}No objections were raised.{/if}</p>{/if}
           </section>
           <section aria-labelledby="rev-h" data-block="review" {@attach rise(3)}>
-            <BlockHead id="rev-h" label="Final review" meta={review?.kind === 'report' ? `evidence strength ${scoreText(review.r.score_total)} of 100` : (review?.code ?? '')} />
+            <BlockHead id="rev-h" label={who.admin ? 'Final review' : 'Summary'} meta={review?.kind === 'report' ? `evidence strength ${scoreText(review.r.score_total)} of 100` : (review?.code ?? '')} />
             {#if review?.kind === 'report'}
-              <p class="t-body">{review.r.summary ?? 'The final review wrote no summary.'}</p>
+              <p class="t-body">{review.r.summary ?? (who.admin ? 'The final review wrote no summary.' : 'No summary was written.')}</p>
               <p class="t-secondary muted">{callSentence(review.r.direction, review.r.horizon_days, benchmarkOf(d))} Confidence {chanceText(review.r.confidence)}.</p>
             {:else if review}
               <p class="t-body">{review.line}</p>
@@ -158,10 +162,12 @@
             <BlockHead id="tl-h" label="Timeline" meta="UTC" />
             <RowList rows={events} ordered />
           </section>
+          {#if who.admin}
           <section aria-labelledby="sp-h" {@attach rise(1)}>
             <BlockHead id="sp-h" label="Spent" meta="our count" />
-            <SpendLine spent={d.bundle.cost_usd} budget={who.admin ? d.bundle.budget_usd : null} {unpriced} />
+            <SpendLine spent={d.bundle.cost_usd} budget={d.bundle.budget_usd} {unpriced} />
           </section>
+          {/if}
           {#if versions.length && who.admin}
             <section aria-labelledby="ver-h" {@attach rise(2)}>
               <BlockHead id="ver-h" label="Instructions used" meta="version per role" />

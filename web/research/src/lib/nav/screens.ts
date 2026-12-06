@@ -66,7 +66,7 @@ export const screens: Screen[] = [
   { id: 'evidence', label: 'Evidence', value: 'go:evidence', path: '/research/admin/evidence', nav: false, parent: 'researched', order: 6, chord: null, phone: false, title: () => 'Evidence', tier: 5 * MIN, keywords: ['claims', 'sources', 'for and against'] },
   // Detail screens: no chord and no Go to value because they need an id; the command bar reaches them by search hits.
   { id: 'subject', label: 'Coin', value: null, path: '/research/coin/[id]', nav: false, parent: 'subjects', chord: null, phone: false, title: (p) => p.subject ?? 'Coin', tier: 5 * MIN },
-  { id: 'bundle', label: 'Deep dive', value: null, path: '/research/deep-dive/[id]', nav: false, parent: 'bundles', chord: null, phone: false, title: (p) => `Deep dive ${(p.id ?? '').slice(0, 8)}`, tier: 5 * MIN },
+  { id: 'bundle', label: 'Deep dive', value: null, path: '/research/deep-dive/[id]', nav: false, parent: 'bundles', chord: null, phone: false, title: () => 'Deep dive', tier: 5 * MIN },
   { id: 'run', label: 'AI session', value: null, path: '/research/admin/runs/[id]', nav: false, parent: 'runs', chord: null, phone: false, title: (p) => `AI session ${(p.id ?? '').slice(0, 8)}`, tier: 5 * MIN },
 
   { id: 'watchlist', label: 'Lists', value: 'go:watchlist', path: '/research/admin/watchlist', nav: true, order: 4, chord: 'W', phone: false, title: () => 'Lists', glyph: 'eye', tier: 5 * MIN, keywords: ['watching', 'lists', 'tracked coins', 'entry price', 'move since added'] },

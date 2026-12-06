@@ -12,14 +12,15 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import ThesisStamp from './ThesisStamp.svelte';
+  import { who } from '#lib/mandate/me.svelte';
   import { sweep } from './changed';
   import { money, signedPct, cap } from './words';
 
   type StampState = 'intact' | 'at_risk' | 'broken' | 'unchecked' | 'none';
-  let { thesis, rating, conviction = null, horizon = null, fair = null, relative = null, evidence = null, confidence = null, changed = [], stampId, action }: {
+  let { thesis, rating, conviction = null, horizon = null, fair = null, relative = null, evidence = null, confidence = null, changed = [], stampId, action, name }: {
     thesis: { label: string; state: StampState }; rating: string | null; conviction?: number | null; horizon?: number | null;
     fair?: { value: number | null; gap_pct: number | null } | null; relative?: string | null; evidence?: number | null;
-    confidence?: { word: string; pct: number } | null; changed?: string[]; stampId?: string; action?: Snippet;
+    confidence?: { word: string; pct: number } | null; changed?: string[]; stampId?: string; action?: Snippet; name?: string;
   } = $props();
 
   const rows = $derived([
@@ -31,7 +32,7 @@
   ]);
 </script>
 
-<aside class="rb" data-component="RatingBox" aria-label="Rating box">
+<aside class="rb" data-component="RatingBox" aria-label={who.admin ? 'Rating box' : name ? `Rating for ${name}` : 'Rating'}>
   <div class="top">
     <span class="t-label k">{thesis.label}</span>
     <ThesisStamp id={stampId} status={thesis.state} />

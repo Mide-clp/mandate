@@ -11,6 +11,8 @@
 <Sonner
 	theme={theme.resolved === "night" ? "dark" : "light"}
 	class="toaster"
+	containerAriaLabel="Messages"
+	hotkey={[]}
 	style="--normal-bg: var(--bg-popover); --normal-text: var(--fg); --normal-border: var(--border-subtle); --border-radius: var(--radius-lg); --width: 360px; --toast-icon-margin-start: 0; --toast-icon-margin-end: 0;"
 	toastOptions={{ unstyled: false, classes: { toast: "mandate-toast t-body", actionButton: "mandate-toast-action" } }}
 	{...restProps}

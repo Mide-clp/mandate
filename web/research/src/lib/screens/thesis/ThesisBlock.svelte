@@ -13,6 +13,7 @@
   import { useSubjectThesis, useThesisWrites } from './query';
   import type { ThesisVersion } from './api';
   import { day } from './words';
+  import { who } from '#lib/mandate/me.svelte';
 
   let { subjectId, name, compact = false, headingLevel = 3 }: { subjectId: string; name: string; compact?: boolean; headingLevel?: 3 | 4 } = $props();
 
@@ -62,7 +63,8 @@
   }
 </script>
 
-<ThesisCard {view} pending={q.isPending} error={q.isError && !view ? `Its thesis did not load: ${(q.error as Error)?.message ?? 'no response'}.` : undefined}
+<ThesisCard {view} pending={q.isPending} error={q.isError && !view ? (who.admin ? `Its thesis did not load: ${(q.error as Error)?.message ?? 'no response'}.` : 'Mandate could not load the thesis just now. Try again in a minute.') : undefined}
+  {name}
   onretry={() => q.refetch()} {compact} href={`/research/coin/${subjectId}#thesis`} {busy} {headingLevel}
   onaccept={(v) => start({ kind: 'accept', v })} onreject={(v) => start({ kind: 'reject', v })} onbuild={() => start({ kind: 'build' })}
   onrebuild={(v) => start({ kind: 'rebuild', v })} />

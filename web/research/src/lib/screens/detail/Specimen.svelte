@@ -82,7 +82,7 @@
 <div class="specimen" bind:this={stage} tabindex="0" role="img" aria-roledescription="3D specimen" aria-label={label} data-phase={phase} data-component="Specimen">
   <canvas bind:this={canvas} class="gl" aria-hidden="true"></canvas>
   {#if phase === 'loading'}
-    <div class="loader" aria-hidden="true" style:padding-bottom="{inset}px"><i></i><span class="t-caption">Striking the medallion</span></div>
+    <div class="loader" aria-hidden="true" style:padding-bottom="{inset}px"><i></i><span class="t-caption">Loading</span></div>
   {:else if phase === 'flat'}
     <div class="flat" aria-hidden="true" style:padding-bottom="{inset}px">{#if flat}<img src={flat} alt="" />{/if}</div>
   {/if}

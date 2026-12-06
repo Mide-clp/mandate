@@ -10,6 +10,7 @@
 -->
 <script lang="ts">
   import { motion } from '#lib/motion.svelte';
+  import { who } from '#lib/mandate/me.svelte';
   import { onFirstSight } from '#lib/motion/seen';
   import type { ConditionReading } from './api';
   import { failsBelow, failsAbove, type CondState } from './words';
@@ -55,7 +56,7 @@
     </div>
     <div class="ticks t-micro" aria-hidden="true">
       <span class="tk rule" style:left={`${geo.t}%`}>rule</span>
-      {#if geo.lock !== null && Math.abs(geo.lock - geo.now) > 14 && Math.abs(geo.lock - geo.t) > 14}<span class="tk" style:left={`${geo.lock}%`}>lock</span>{/if}
+      {#if geo.lock !== null && Math.abs(geo.lock - geo.now) > 14 && Math.abs(geo.lock - geo.t) > 14}<span class="tk" style:left={`${geo.lock}%`}>{who.admin ? 'lock' : 'start'}</span>{/if}
       {#if Math.abs(geo.now - geo.t) > 14}<span class="tk nowlab" style:left={`${geo.now}%`}>now</span>{/if}
     </div>
   </div>

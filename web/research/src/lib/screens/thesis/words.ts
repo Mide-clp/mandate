@@ -3,6 +3,7 @@
  * a buy or sell word of its own.
  */
 import type { ThesisPredicate, ThesisState, ThesisStateRow, ThesisVersion, ThesisView } from './api';
+import { who } from '#lib/mandate/me.svelte';
 
 export type ChipTone = 'ok' | 'warn' | 'danger' | 'neutral' | 'live';
 export const TONE: Record<ThesisState, ChipTone> = {
@@ -30,6 +31,7 @@ export function statusLine(v: ThesisVersion): string {
     const parts = [t.breached ? `${plural(t.breached, 'condition')} broken` : '', t.tripping ? `${plural(t.tripping, 'condition')} at risk` : ''].filter(Boolean);
     return `At risk: ${parts.join(' and ')}; the rest are intact.`;
   }
+  if (t.total && t.unchecked === t.total && !who.admin) return 'Intact. First check tonight.';
   if (t.total && t.unchecked === t.total) return `Intact, not checked yet: the first check reads all ${plural(t.total, 'condition')}.`;
   return `Intact: ${t.unevaluable ? `every condition it can read is intact; ${plural(t.unevaluable, 'condition')} cannot be checked` : 'every condition is intact'}.`;
 }

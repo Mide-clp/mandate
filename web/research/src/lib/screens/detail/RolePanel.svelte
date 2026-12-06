@@ -11,7 +11,7 @@
   import { swapIn } from './swap';
   import { errorPlain, providerWord, plural } from './copy';
   import { who } from '#lib/mandate/me.svelte';
-  import { runStatusWord } from '#lib/copy/runs';
+  import { runStatusWord, researcherWord } from '#lib/copy/runs';
   type T = { id: string; status: string; model: string | null; provider: string | null; turns: number | null; tool_calls: number; evidence_rows: number; took: string; cost: string; error: string | null; try: number; started_at: string; code?: boolean; note?: string | null };
   let { role, roleKey, dir, word, tries, line }: { role: string; roleKey: string; dir: number; word: string; tries: T[]; line: string } = $props();
   const last = $derived(tries.at(-1) ?? null);
@@ -22,11 +22,16 @@
 </script>
 
 <article class="card" use:swapIn={{ key: roleKey, dir }} data-block="lede" data-component="RolePanel">
-  <p class="t-label eyebrow">{tries.length > 1 ? `${plural(tries.length, 'try', 'tries')}` : 'Role'}</p>
+  <p class="t-label eyebrow">{!who.admin ? 'Researcher' : tries.length > 1 ? `${plural(tries.length, 'try', 'tries')}` : 'Role'}</p>
   <h2 class="name">{role}</h2>
-  <div class="tags">{#if last}<StatusLozenge status={lz(last.status)} word={lw(last.status)} />{:else}<span class="t-caption chip">{word}</span>{/if}{#if last?.code}<span class="t-caption chip">Computed in code, no AI</span>{:else}{#if who.admin}{#if last?.model}<span class="t-caption chip">{last.model}</span>{/if}{#if last?.provider}<span class="t-caption chip">{providerWord(last.provider)}</span>{/if}{/if}{/if}</div>
-  <p class="lead">{err ? err.line : last?.note ? `Note: ${last.note}` : last ? line : 'This role did not start; the deep dive stopped before it.'}</p>
-  {#if last}
+  <div class="tags">{#if last}<StatusLozenge status={lz(last.status)} word={who.admin ? lw(last.status) : researcherWord(last.status)} />{:else}<span class="t-caption chip">{word}</span>{/if}{#if last?.code}<span class="t-caption chip">{who.admin ? 'Computed in code, no AI' : 'From price data'}</span>{:else}{#if who.admin}{#if last?.model}<span class="t-caption chip">{last.model}</span>{/if}{#if last?.provider}<span class="t-caption chip">{providerWord(last.provider)}</span>{/if}{/if}{/if}</div>
+  {#if who.admin}<p class="lead">{err ? err.line : last?.note ? `Note: ${last.note}` : last ? line : 'This role did not start; the deep dive stopped before it.'}</p>
+  {:else if err || !last}<p class="lead">{err ? err.line : 'This researcher did not start.'}</p>{/if}
+  {#if last && !who.admin}
+    <dl class="figs">
+      <div><dt>Claims found</dt><dd class="t-data">{last.evidence_rows}</dd></div>
+    </dl>
+  {:else if last}
     <h3 class="t-label sect">Latest try</h3>
     <dl class="figs">
       <div><dt>Steps</dt><dd class="t-data">{last.turns ?? 'not known'}</dd></div>
@@ -36,7 +41,7 @@
     </dl>
     {#if err?.code}<p class="t-caption muted">{err.code}</p>{/if}
   {/if}
-  {#if tries.length > 1}
+  {#if tries.length > 1 && who.admin}
     <h3 class="t-label sect">Every try</h3>
     <ol class="tries">
       {#each tries as t (t.id)}

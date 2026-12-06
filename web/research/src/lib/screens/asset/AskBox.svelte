@@ -39,7 +39,7 @@
   // People never see what a question costs before it runs or what is left of a day's allowance: one neutral line.
   const limit = $derived(session.asksLimit ?? 5);
   const used = $derived(session.asksToday !== null && session.asksToday >= limit);
-  const cost = $derived(used ? `You have asked ${limit} questions today. Ask again after 00:00 UTC.` : `A wallet can ask ${limit} questions a day.`);
+  const cost = $derived(used ? `You have asked ${limit} questions today. Ask again after 00:00 UTC.` : who.admin ? `A wallet can ask ${limit} questions a day.` : '');
   $effect(() => { void left; void cap; });
   const where = $derived(quote && (quote.budget_usd !== null && (quote.budget_usd <= 0 || (quote.left_usd ?? 0) < quote.cap_usd)) ? '/research/platform/settings#controls' : '/research/platform/settings#asks');
   const matches = $derived.by(() => {
@@ -49,7 +49,7 @@
   });
   const why = $derived(
     used ? `You have asked ${limit} questions today. Ask again after 00:00 UTC.`
-      : !quote ? 'Reading whether a question can be asked.'
+      : !quote ? (who.admin ? 'Reading whether a question can be asked.' : 'One moment.')
       : !quote.ready ? (quote.enabled === false ? 'Mandate is not taking questions right now.' : 'Mandate is not taking questions right now. Ask again after 00:00 UTC.')
       : open ? `A question about ${name} is still being answered; ask the next one once it lands.`
       : !length ? 'Type a question first.'
@@ -87,7 +87,7 @@
   </div>
   <div class="starters" role="group" aria-label="Starter questions">
     {#each STARTERS as s (s.key)}
-      <button type="button" class="chip t-secondary" data-starter={s.key} onclick={() => starter(s.key, s.text)}>{s.label}</button>
+      <button type="button" class="chip t-secondary" data-starter={s.key} onclick={() => starter(s.key, who.admin ? s.text : s.plain ?? s.text)}>{s.label}</button>
     {/each}
   </div>
   <div class="opts">
@@ -100,11 +100,11 @@
           bind:value={find} aria-describedby={`${uid}-ch`} />
         <span class="t-caption hint" id={`${uid}-ch`}>Optional: a second coin to set against this one.</span>
         {#if find.trim()}
-          <ul class="hits" aria-label="Matching assets">
+          <ul class="hits" aria-label={who.admin ? 'Matching assets' : 'Matching coins'}>
             {#each matches as a (a.id)}
               <li><button type="button" class="hit t-body" onclick={() => choose(a)}>{a.name}<span class="t-caption kind">{a.kind}</span></button></li>
             {:else}
-              <li class="t-secondary none">No asset on record matches.</li>
+              <li class="t-secondary none">{who.admin ? 'No asset on record matches.' : 'None of your coins match.'}</li>
             {/each}
           </ul>
         {/if}
@@ -112,7 +112,7 @@
     </div>
     <div class="fresh">
       <Toggle label="Fresh web research" checked={fresh} onchange={(v) => (fresh = v)} />
-      <span class="t-caption">{fresh ? 'At most two web searches, then the stored data.' : 'Only what is already stored.'}</span>
+      <span class="t-caption">{who.admin ? (fresh ? 'At most two web searches, then the stored data.' : 'Only what is already stored.') : fresh ? `Also checks the latest news on ${name}.` : `Uses Mandate's research on ${name} only.`}</span>
     </div>
   </div>
   <div class="foot">

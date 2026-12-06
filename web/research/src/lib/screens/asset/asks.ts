@@ -55,10 +55,10 @@ export const decideProposal = (askId: string, seq: number, decision: 'accept' | 
 /** The starter questions that fill the box. */
 export const STARTERS = [
   { key: 'updown', label: 'Upside vs downside', text: 'Research this and compare the upside with the downside risk: a bull and a bear price, how likely each is, and over what time.' },
-  { key: 'compare', label: 'Compare with...', text: 'Compare it with the asset I picked: which has the better upside against its downside, and why?' },
+  { key: 'compare', label: 'Compare with...', text: 'Compare it with the asset I picked: which has the better upside against its downside, and why?', plain: 'Compare it with the coin I picked: which has the better upside against its downside, and why?' },
   { key: 'break', label: 'What would break the thesis?', text: 'What would break the thesis? Name the conditions, with figures and dates, that would change the view.' },
-  { key: 'entry', label: 'Is now a good entry?', text: 'Is now a good entry? Weigh today\'s price against the bull and bear cases and what the stored history says.' },
-] as const;
+  { key: 'entry', label: 'Is now a good entry?', text: 'Is now a good entry? Weigh today\'s price against the bull and bear cases and what the stored history says.', plain: 'Is now a good entry? Weigh today\'s price against the bull and bear cases and its price history.' },
+] as readonly { key: string; label: string; text: string; plain?: string }[];
 
 /** "about $0.09" under a cent shows three decimals. */
 export const usd = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? 'not known' : v > 0 && v < 0.01 ? `$${v.toFixed(3)}` : `$${v.toFixed(2)}`);

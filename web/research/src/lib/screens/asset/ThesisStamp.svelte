@@ -8,11 +8,12 @@
 -->
 <script lang="ts">
   import { motion } from '#lib/motion.svelte';
+  import { who } from '#lib/mandate/me.svelte';
   import { onFirstSight } from '#lib/motion/seen';
 
   type S = 'intact' | 'at_risk' | 'broken' | 'unchecked' | 'none';
   let { status, size = 'lg', id }: { status: S; size?: 'lg' | 'sm'; id?: string } = $props();
-  const WORD: Record<S, string> = { intact: 'Intact', at_risk: 'At risk', broken: 'Broken', unchecked: 'Not checked yet', none: 'No thesis' };
+  const WORD = $derived<Record<S, string>>({ intact: 'Intact', at_risk: 'At risk', broken: 'Broken', unchecked: who.admin ? 'Not checked yet' : 'First check tonight', none: 'No thesis' });
   let inked = $state(false);
 
   function ink(node: HTMLElement) {

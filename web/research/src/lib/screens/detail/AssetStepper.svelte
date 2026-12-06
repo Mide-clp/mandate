@@ -9,6 +9,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import Glyph from '#lib/components/Glyph.svelte';
+  import { who } from '#lib/mandate/me.svelte';
   let { items, current }: { items: { key: string; name: string }[]; current: string } = $props();
   const i = $derived(items.findIndex((x) => x.key === current));
   const prev = $derived(i > 0 ? items[i - 1] : null);
@@ -25,7 +26,7 @@
 <svelte:window onkeydown={onkey} />
 
 {#if items.length > 1 && i >= 0}
-  <nav class="step" aria-label="Researched assets" data-component="AssetStepper">
+  <nav class="step" aria-label={who.admin ? 'Researched assets' : 'Your researched coins'} data-component="AssetStepper">
     {#if prev}<a class="lnk" href={href(prev.key)} data-step="prev" aria-label={`Previous: ${prev.name}`}><Glyph name="chevron-left" /><span class="nm">{prev.name}</span></a>{:else}<span class="lnk off" aria-hidden="true"><Glyph name="chevron-left" /></span>{/if}
     <span class="t-data count">{i + 1} of {items.length}</span>
     {#if next}<a class="lnk" href={href(next.key)} data-step="next" aria-label={`Next: ${next.name}`}><span class="nm">{next.name}</span><Glyph name="chevron-right" /></a>{:else}<span class="lnk off" aria-hidden="true"><Glyph name="chevron-right" /></span>{/if}

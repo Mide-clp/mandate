@@ -82,7 +82,6 @@
       {#if vrule}<li class="vrule" aria-hidden="true" style:--y={`${vrule.top}px`} style:--h={vrule.height}></li>{/if}
     </ol>
     <span class="prog" aria-hidden="true"><span></span></span>
-    <span class="t-caption pct" aria-hidden="true">{Math.round(progress * 100)}% read</span>
   </nav>
 {:else if parts.length > 1 && look === 'button'}
   <div class="btnwrap" data-component="OnThisPage" data-look="button">
@@ -150,7 +149,6 @@
   @media (prefers-reduced-motion: no-preference) { .vrule { transition: translate var(--motion-fill) var(--ease-studio), scale var(--motion-fill) var(--ease-studio); } }
   .prog { position: relative; display: block; height: 2px; background: var(--border-subtle); }
   .prog span { position: absolute; inset: 0; background: var(--fg); transform-origin: left; scale: var(--p) 1; }
-  .pct { color: var(--fg-muted); }
   .btnwrap { position: relative; }
   .jump.small { width: auto; max-width: 9rem; min-height: var(--row-touch); padding: 0 var(--size-1) 0 var(--size-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); }
   .drop { position: absolute; right: 0; left: auto; top: calc(100% + 4px); width: 15rem; z-index: var(--z-popover); }

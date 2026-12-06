@@ -32,7 +32,7 @@
     <div aria-busy="true" class="wait"></div>
   {:else if !who.view}
     <h1 class="t-h1">Deep dives are about your coins.</h1>
-    <p class="t-body muted lede">Sign in with your wallet, or enter a wallet in the field above. Each deep dive on one of its coins opens here in full: every researcher's section, the case against and each claim with its source.</p>
+    <p class="t-body muted lede">Sign in with your wallet, or enter a wallet in the field above. {who.admin ? "Each deep dive on one of its coins opens here in full: every researcher's section, the case against and each claim with its source." : 'Each deep dive opens with the case for and against the coin and the source behind every claim.'}</p>
     <p><a class="go" href="/?signin=1">Sign in with your wallet</a></p>
   {:else if failed}
     <h1 class="t-h1">Mandate could not load the deep dives just now.</h1>

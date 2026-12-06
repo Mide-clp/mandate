@@ -88,7 +88,7 @@
   const reports = $derived(subj.data?.subject?.id === id ? subj.data?.reports ?? [] : []);
   const latest = $derived(reports[0] ?? null);
   const rep = useReport(() => latest?.id ?? null);
-  const run = useRun(() => latest?.run_id ?? null);
+  const run = useRun(() => (who.admin ? latest?.run_id ?? null : null));
   const events = useSubjectEvents(() => id);
   const cost = useSubjectCost(() => id);
   const dives = useAssetDives(() => id);
@@ -111,7 +111,8 @@
   const rows = $derived(claimRows(evidence));
   const mk = $derived(market.data && market.data.subject_id === id ? market.data : null);
   const fd = $derived(finding.data && finding.data.subject_id === id ? finding.data : null);
-  const pos = $derived(posQ.data && posQ.data.subject_id === id ? posQ.data : null);
+  // The paper book (positions, locks, trades) is the admin wallet's desk; everyone else sees their own holding.
+  const pos = $derived(who.admin && posQ.data && posQ.data.subject_id === id ? posQ.data : null);
   const tv = $derived(thesisQ.data && thesisQ.data.subject_id === id ? thesisQ.data : null);
   const idn = $derived(ident.data?.subject_id === id ? ident.data : null);
   const diveList = $derived([...(dives.data ?? [])].filter((b) => b.subject_id === id).sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at)));
@@ -143,11 +144,11 @@
   // ---- the header: identity line, verdict, price, rating box ----
   const meta = $derived(s ? [symbol || null, kindWord(s.kind), isStock ? (idn?.exchange || null) : idn?.chain_label || s.chain, who.admin ? stageWord(s.status) : null].filter(Boolean).join(' · ') : '');
   const markInput = $derived(s ? { id: s.id, name, sym: symbol || symOf(s), score: report ? scoreText(report.score_total) : 'not known',
-    stage: report ? `researched ${when(report.created_at, false)}` : stageWord(s.status), hue: hueOf(s.id), claims: specimenClaims(evidence) } : null);
+    stage: report ? `researched ${when(report.created_at, false)}` : who.admin ? stageWord(s.status) : '', hue: hueOf(s.id), claims: specimenClaims(evidence) } : null);
   const priceNow = $derived(mk ? (mk.primary === 'tvl' ? mk.tvl_usd : mk.price_usd) ?? pos?.price ?? null : pos?.price ?? null);
   const moveKey = $derived(mk?.change_pct['7d'] != null ? '7d' : '24h');
   const movePct = $derived(mk?.change_pct[moveKey] ?? null);
-  const lock = $derived(tv?.trade ?? null);
+  const lock = $derived(who.admin ? tv?.trade ?? null : null);
   const researchV = $derived(tv?.research ?? tv?.current ?? null);
   type Stamp = 'intact' | 'at_risk' | 'broken' | 'unchecked' | 'none';
   const lockStamp = (st: string): Stamp => (st === 'broken' ? 'broken' : st === 'failing' || st === 'tripping' ? 'at_risk' : st === 'unchecked' ? 'unchecked' : 'intact');
@@ -391,8 +392,8 @@
       }
     }
     for (const r of reports) outItems.push({ key: `report-${r.id}`, at: r.created_at, kind: 'research', title: `Research finished: evidence strength ${scoreText(r.score_total)}/100`, line: r.value_word ? cap(r.value_word) : undefined, tone: 'ok' });
-    for (const b of diveList) if (b.status === 'failed') outItems.push({ key: `dive-${b.id}`, at: b.started_at, kind: 'research', title: 'Deep dive failed', line: b.error ? errorPlain(b.error)?.line : undefined, href: `/research/deep-dive/${b.id}`, tone: 'danger' });
-    for (const e of events.data ?? []) outItems.push({ key: `stage-${e.id}`, at: e.ts, kind: 'stage', title: `${e.from_status ? `${stageWord(e.from_status)} to ` : ''}${stageWord(e.to_status)}`, line: e.reason ?? undefined });
+    for (const b of diveList) if (b.status === 'failed') outItems.push({ key: `dive-${b.id}`, at: b.started_at, kind: 'research', title: who.admin ? 'Deep dive failed' : `Research on ${short} did not finish.`, line: who.admin ? (b.error ? errorPlain(b.error)?.line : undefined) : 'Mandate will try again.', href: `/research/deep-dive/${b.id}`, tone: 'danger' });
+    if (who.admin) for (const e of events.data ?? []) outItems.push({ key: `stage-${e.id}`, at: e.ts, kind: 'stage', title: `${e.from_status ? `${stageWord(e.from_status)} to ` : ''}${stageWord(e.to_status)}`, line: e.reason ?? undefined });
     if (isStock && filings.data?.subject_id === id) for (const f of filings.data.filings.slice(0, 8)) outItems.push({ key: `filing-${f.accession}`, at: f.filed, kind: 'filing', title: `${f.form}${f.description ? `: ${f.description}` : ''}`, href: f.url });
     return outItems;
   });
@@ -409,7 +410,8 @@
     return ps.length ? ps.reduce((a, b) => a + b, 0).toFixed(8) : !latest && !diveList.length ? '0' : null;
   });
   const gaps = $derived([...(mk?.notes ?? []), ...blocked.map((b) => `Could not open ${b}`)]);
-  const apiLine = (path: string, e: unknown) => `GET ${path} returned ${e instanceof ApiError ? e.status : 'an error'}: ${(e as Error)?.message ?? 'no response'}.`;
+  const apiLine = (path: string, e: unknown, plain = 'Mandate could not load this just now. Try again in a minute.') =>
+    (who.admin ? `GET ${path} returned ${e instanceof ApiError ? e.status : 'an error'}: ${(e as Error)?.message ?? 'no response'}.` : plain);
 
   // ---- Ask Mandate: a question, its cost before anything runs, and the answers with what they propose ----
   const asksQ = useAsks(() => id);
@@ -421,7 +423,7 @@
   async function sendAsk(input: AskInput): Promise<boolean> {
     try {
       const r = await postAsk(id, input);
-      toast(r.line);
+      toast(who.admin ? r.line : 'Question sent. The answer will appear on this page.');
       await qc.invalidateQueries({ queryKey: askKey });
       return true;
     } catch (e) {
@@ -430,7 +432,7 @@
     }
   }
   async function decideAsk(a: AskRow, p: AskProposal, d: 'accept' | 'deny') {
-    try { const r = await decideProposal(a.id, p.seq, d); toast(r.line); }
+    try { const r = await decideProposal(a.id, p.seq, d); toast(who.admin ? r.line : d === 'accept' ? 'Your choice was saved.' : 'Dismissed.'); }
     catch (e) { toast(failed('Your choice was not saved.', e)); }
     finally { await qc.invalidateQueries({ queryKey: askKey }); }
   }
@@ -493,7 +495,7 @@
           </PageHeader>
         {/snippet}
         {#snippet box()}
-          <RatingBox stampId="asset-stamp-src" thesis={{ label: thesisLabel, state: stamp }} rating={researchV?.stance ?? null} conviction={researchV?.conviction ?? null} horizon={researchV?.horizon_months ?? null}
+          <RatingBox name={short} stampId="asset-stamp-src" thesis={{ label: thesisLabel, state: stamp }} rating={researchV?.stance ?? null} conviction={researchV?.conviction ?? null} horizon={researchV?.horizon_months ?? null}
               {fair} {relative} evidence={latest?.score_total ?? null} confidence={conf} {changed} action={who.admin && primary && (lead === 'held' || lead === 'watchlist') ? boxAction : undefined} />
         {/snippet}
       </AssetHeader>
@@ -536,7 +538,7 @@
             <BlockHead id="position-h" label={`${num('position')} · ${who.admin ? 'Position and price' : 'Holding and price'}`} meta={held ? 'value held and price' : ''} />
             <PositionPanel position={pos} pending={posQ.isPending} holding={holding ?? (who.view ? (holdings?.wallet === who.view ? 'This wallet does not hold this coin.' : '') : null)} bind:hot>
               {#snippet price()}
-                <AssetHero market={mk} pending={market.isPending || (market.isFetching && !mk)} error={market.isError && !mk ? apiLine(`/api/subjects/${id}/market`, market.error) : undefined}
+                <AssetHero market={mk} pending={market.isPending || (market.isFetching && !mk)} error={market.isError && !mk ? apiLine(`/api/subjects/${id}/market`, market.error, 'Mandate could not load the price just now. Try again in a minute.') : undefined}
                   onretry={() => market.refetch()} finding={fd} figure={false} facts={false} notes={false} {rules} {marks} bind:hot />
               {/snippet}
             </PositionPanel>
@@ -548,11 +550,11 @@
             {:else}
               <Stack>
                 {#if lockOn && lock}
-                  <Stack row><span class="t-label">{lock.label}</span><span class="t-secondary">version {lock.thesis_version}</span><ThesisStamp status={stamp} /></Stack>
+                  <Stack row><span class="t-label">{lock.label}</span><span class="t-secondary">{who.admin ? `version ${lock.thesis_version}` : `Updated ${dayText(lock.locked_at)}`}</span><ThesisStamp status={stamp} /></Stack>
                   <p class="t-body">{lock.headline}</p>
                   {#if lock.exit_prompt}<StateLead lead="held" title="Exit prompt" lines={[`${lock.word}. Nothing closes on its own: closing is yours to choose, in the book.`]} action={who.admin ? closeA : null} tone="danger" />{/if}
                 {:else if researchV}
-                  <Stack row><span class="t-label">Research thesis</span><span class="t-secondary">version {researchV.version} · {dayText(researchV.created_at)}</span><ThesisStamp status={stamp} /></Stack>
+                  <Stack row><span class="t-label">Research thesis</span><span class="t-secondary">{who.admin ? `version ${researchV.version} · ${dayText(researchV.created_at)}` : `Updated ${dayText(researchV.created_at)}`}</span><ThesisStamp status={stamp} /></Stack>
                   <p class="t-body">{researchV.headline}</p>
                 {/if}
                 {#if condRows.length}<ConditionTable rows={condRows} atWord={lockOn ? 'At lock' : 'When written'} caption={`${thesisLabel} conditions`} ondrop={lockOn ? askDrop : undefined} />{/if}
@@ -560,7 +562,7 @@
                 {#if thesisOpen}
                   <ThesisBlock subjectId={id} name={label} />
                 {:else}
-                  <More label="Versions, proposals and rebuild"><ThesisBlock subjectId={id} name={label} /></More>
+                  <More label={who.admin ? 'Versions, proposals and rebuild' : 'Earlier versions of this thesis'}><ThesisBlock subjectId={id} name={label} /></More>
                 {/if}
               </Stack>
             {/if}
@@ -576,7 +578,7 @@
                 {#if report.summary}<p class="t-body">{report.summary}</p>{/if}
                 {#if scenarios.length}<ScenarioFan cases={scenarios} {benchmark} horizon={out?.horizon_days ?? null} />{/if}
                 {#if invalidation}
-                  <p class="t-label">Invalidation</p>
+                  <p class="t-label">{who.admin ? 'Invalidation' : 'What would prove this wrong'}</p>
                   <p class="t-body" data-invalidation>{invalidation}</p>
                 {/if}
                 {#if rows.length}
@@ -595,7 +597,7 @@
                 {#if report.score_components}<More label="How the evidence strength was scored"><ScoreBreakdown parts={report.score_components!} /></More>{/if}
               </Stack>
             {:else}
-              <p class="t-secondary">Not researched yet. A deep dive reads the sources, argues the case against it and writes a report{who.admin ? '; it is under Actions' : ''}.{#if !who.admin && fd?.research.running}{' '}A deep dive on {short} is waiting to start. Its report will appear on this page.{/if}{#if !who.admin && idn?.address}{' '}<a style="color: var(--fg); text-decoration: underline; text-underline-offset: 3px;" href={`/coin/${encodeURIComponent(idn.address)}`}>Open the note on {short}</a>{/if}</p>
+              <p class="t-secondary">Not researched yet. A deep dive reads the sources, argues the case against it and writes a report{who.admin ? '; it is under Actions' : ''}.{#if !who.admin && fd?.research.running}{' '}Research on {short} has not started yet. The report will appear here.{/if}{#if !who.admin && idn?.address}{' '}<a style="color: var(--fg); text-decoration: underline; text-underline-offset: 3px;" href={`/coin/${encodeURIComponent(idn.address)}`}>Open the note on {short}</a>{/if}</p>
             {/if}
           </section>
 
@@ -616,7 +618,7 @@
           {/if}
 
           <section id="asks" aria-labelledby="asks-h" data-block="asks" {@attach rise(0)}>
-            <BlockHead id="asks-h" label={`${num('asks')} · Ask Mandate`} meta={asked?.asks.length ? `${plural(asked.asks.length, 'question')} asked, newest first` : 'nothing runs until you press Ask'} />
+            <BlockHead id="asks-h" label={`${num('asks')} · Ask Mandate`} meta={asked?.asks.length ? `${plural(asked.asks.length, 'question')} asked, newest first` : who.admin ? 'nothing runs until you press Ask' : 'Type a question, then press Ask'} />
             <Stack>
               <AskBox quote={asked?.quote ?? null} assets={comparable} open={asked?.open ?? false} name={short} onask={sendAsk} />
               {#if asksQ.isError && !asked}
@@ -662,7 +664,7 @@
               {#if gaps.length && latest}<p class="t-secondary">{plural(gaps.length, 'source')} could not be read; the figures above leave {gaps.length === 1 ? 'it' : 'them'} out.</p>{/if}
               <Stack data-block="identity">
                 <AssetIdentity identity={idn} pending={ident.isPending} here headingLevel={3} sourcing={false}
-                  error={ident.isError ? apiLine(`/api/subjects/${id}/identity`, ident.error) : undefined} onretry={() => ident.refetch()} />
+                  error={ident.isError ? apiLine(`/api/subjects/${id}/identity`, ident.error, "Mandate could not load the coin's address just now. Try again in a minute.") : undefined} onretry={() => ident.refetch()} />
               </Stack>
             </Stack>
           </section>
@@ -690,7 +692,7 @@
               {/if}
               <Stack data-block="identity">
                 <AssetIdentity identity={idn} pending={ident.isPending} here headingLevel={3}
-                  error={ident.isError ? apiLine(`/api/subjects/${id}/identity`, ident.error) : undefined} onretry={() => ident.refetch()} />
+                  error={ident.isError ? apiLine(`/api/subjects/${id}/identity`, ident.error, "Mandate could not load the coin's address just now. Try again in a minute.") : undefined} onretry={() => ident.refetch()} />
               </Stack>
             </ActionsPanel>
           </section>
@@ -715,7 +717,7 @@
           {#if tv?.next_check_at && (lockOn || researchV)}
             <Stack gap="sm" data-note="check">
               <p class="t-label">Next check</p>
-              <p class="t-secondary" data-mask>{tv.checks_paused ? 'Paused' : whenText(tv.next_check_at)}</p>
+              <p class="t-secondary" data-mask>{tv.checks_paused ? (who.admin ? 'Paused' : 'On hold for now') : whenText(tv.next_check_at)}</p>
             </Stack>
           {/if}
           <ThemeChips subjectId={id} />

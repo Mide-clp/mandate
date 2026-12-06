@@ -16,11 +16,12 @@
 
 <script lang="ts">
   import { lineage, sectionPages } from '#lib/nav/screens';
+  import { who } from '#lib/mandate/me.svelte';
   import { useNavCounts } from '#lib/nav/counts.svelte';
   let { current }: { current: string } = $props();
   const section = $derived(lineage(current)[0]?.id ?? current);
   const pages = $derived(sectionPages(section));
-  const counts = useNavCounts(() => section === 'research' || section === 'researched', () => true);
+  const counts = useNavCounts(() => who.admin && (section === 'research' || section === 'researched'), () => true);
   let list = $state<HTMLUListElement>();
   let rule = $state<{ left: number; width: number } | null>(null);
   let travel = $state(false);

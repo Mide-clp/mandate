@@ -16,6 +16,7 @@
   import Glyph from '#lib/components/Glyph.svelte';
   import ConditionGauge from './ConditionGauge.svelte';
   import Button from '#lib/components/Button.svelte';
+  import { who } from '#lib/mandate/me.svelte';
   import { byUrgency, STATE_WORD, SEVERITY_WORD, type ConditionRow } from './words';
 
   let { rows, atWord = 'At lock', open = 4, caption = 'Conditions', ondrop }: { rows: ConditionRow[]; atWord?: string; open?: number; caption?: string; ondrop?: (r: ConditionRow) => void } = $props();
@@ -27,8 +28,10 @@
   const folded = $derived(ordered.length - shown.length);
   const foldedWord = $derived.by(() => {
     const rest = ordered.slice(shown.length);
-    return rest.every((r) => r.state === 'intact') ? 'all intact' : rest.every((r) => r.state === 'intact' || r.state === 'unchecked') ? 'intact or not checked yet' : 'see each';
+    return rest.every((r) => r.state === 'intact') ? 'all intact' : rest.every((r) => r.state === 'intact' || r.state === 'unchecked') ? (who.admin ? 'intact or not checked yet' : 'intact or first check tonight') : 'see each';
   });
+  const first = (r: ConditionRow) => r.state === 'unchecked' && !who.admin;
+  const stateWord = (r: ConditionRow) => (first(r) ? 'First check tonight' : STATE_WORD[r.state]);
 
   // the core's words, as sent; the column head already says "at lock", so the cell drops the repeat
   const now = (r: ConditionRow) => r.reading?.words.latest || (r.reading?.verdict ?? '') || 'No reading yet';
@@ -52,7 +55,7 @@
         <p class="t-caption meta">{meta(r)}</p>
         {#if r.state === 'faulty'}
           <p class="t-caption faulty" data-faulty>Faulty condition, not counted{r.faultyReason ? `: ${r.faultyReason.replace(/\.$/, '')}` : ''}.</p>
-          {#if ondrop}<div><Button size="sm" variant="neutral" onclick={() => ondrop?.(r)}>Drop it from the lock</Button></div>{/if}
+          {#if ondrop && who.admin}<div><Button size="sm" variant="neutral" onclick={() => ondrop?.(r)}>Drop it from the lock</Button></div>{/if}
         {/if}
       </div>
       <span class="fig t-data" role="cell" data-cell="now"><span class="k t-micro" aria-hidden="true">Now</span>{now(r)}</span>
@@ -60,8 +63,8 @@
       <span class="fig t-data" role="cell" data-cell="lock"><span class="k t-micro" aria-hidden="true">{atWord}</span><span class:muted={lock(r) === 'not recorded'}>{lock(r)}</span></span>
       <span class="fig t-data gap" role="cell" data-cell="gap" data-dir={r.reading?.gap_pct == null ? 'flat' : r.reading.gap_pct < 0 ? 'down' : 'up'} data-state={r.state}><span class="k t-micro" aria-hidden="true">Gap</span>{gap(r)}</span>
       <span class="state" role="cell">
-        <span class="lz t-label" data-tone={r.state}><Glyph name={glyph[r.state]} size={16} />{STATE_WORD[r.state]}</span>
-        {#if r.stateLine && r.stateLine !== STATE_WORD[r.state]}<span class="t-caption sl">{r.stateLine.replace(/^(Intact|At risk|Broken)[,:]?\s*/i, '')}</span>{/if}
+        <span class="lz t-label" data-tone={r.state}><Glyph name={glyph[r.state]} size={16} />{stateWord(r)}</span>
+        {#if r.stateLine && r.stateLine !== STATE_WORD[r.state] && !first(r)}<span class="t-caption sl">{r.stateLine.replace(/^(Intact|At risk|Broken)[,:]?\s*/i, '')}</span>{/if}
       </span>
       {#if r.reading && r.reading.threshold !== null && r.reading.last_value !== null}
         <div class="gauge" role="cell"><ConditionGauge reading={r.reading} op={r.op} cond={r.state} label={r.reading.words.line || `${r.claim}: ${now(r)}, ${rule(r)}, ${gap(r)}.`} /></div>
