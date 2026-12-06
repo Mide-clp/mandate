@@ -15,7 +15,12 @@
   import { getList } from '$lib/list';
   import type { St } from './icons';
 
-  let { address, mine = false }: { address: string; mine?: boolean } = $props();
+  // treasury: the name of the Squads whose treasury this is (the page is then that team's Treasury research, under its
+  // team bar): the words say treasury, and the address does not become the wallet in view
+  let { address, mine = false, treasury = '' }: { address: string; mine?: boolean; treasury?: string } = $props();
+  const W = $derived(treasury ? 'treasury' : 'wallet');
+  /** The core's sentences are about a wallet; for a treasury they say so. */
+  const tw = (t: string | null | undefined) => (!t || !treasury ? (t ?? '') : t.replace(/\b([Tt]his|[Tt]he|[Yy]our) wallet\b/g, (_m, a: string) => `${a.toLowerCase() === 'your' ? (a[0] === 'Y' ? 'This' : 'this') : a} treasury`).replace(/\bwallets\b/g, 'treasuries'));
   let d = $state<HoldingsPage | null>(null);
   let err = $state('');
   // the visitor's reads for the day are used: said plainly, with the time they come back
@@ -37,8 +42,8 @@
         err = '';
         clearTimeout(slowT);
         if (r.state !== 'unavailable') {
-          if (first) rememberVisit(a);
-          if (!mine) view.enter(a);
+          if (first && !treasury) rememberVisit(a);
+          if (!mine && !treasury) view.enter(a);
         }
         if (r.writing > 0 || r.state === 'writing') timer = setTimeout(() => load(a, false), 8000);
       },
@@ -83,7 +88,7 @@
     return { st: 'holds', word: 'Steady', line: r.tally, needs: false, look: false };
   }
 
-  const P = $derived(mine ? 'Your wallet' : 'This wallet');
+  const P = $derived(treasury ? 'This treasury' : mine ? 'Your wallet' : 'This wallet');
   // Your list is the signed-in wallet's own, so the tabs show only on its own page
   const tab = $derived(mine && page.url.searchParams.get('tab') === 'list' ? 'list' : 'hold');
   let listed = $state<number | null>(null);
@@ -164,17 +169,17 @@
   const eyebrowAt = $derived(d?.read_at ? ` · read from Solana ${ddt(d.read_at)}` : '');
 </script>
 
-<svelte:head><title>{mine ? 'Your coins' : `Wallet ${short(address)}`} · Mandate</title></svelte:head>
+<svelte:head>{#if !treasury}<title>{mine ? 'Your coins' : `Wallet ${short(address)}`} · Mandate</title>{/if}</svelte:head>
 
-{#snippet eyebrow()}<p class="eyebrow">{mine ? 'Your wallet' : 'Wallet'} · <span class="mono">{short(address)}</span>{eyebrowAt}</p>{/snippet}
-{#snippet other()}<p class="act"><a class="btn" href="/" onclick={() => !mine && view.enter(null)}>Enter another address</a></p>{/snippet}
+{#snippet eyebrow()}<p class="eyebrow">{treasury ? 'Treasury research' : mine ? 'Your wallet' : 'Wallet'} · <span class="mono">{short(address)}</span>{eyebrowAt}</p>{/snippet}
+{#snippet other()}{#if !treasury}<p class="act"><a class="btn" href="/" onclick={() => !mine && view.enter(null)}>Enter another address</a></p>{/if}{/snippet}
 {#snippet tabs(x: HoldingsPage)}
   {#if mine}<nav class="tabs2" aria-label="Your coins"><a href="/" aria-current={tab === 'hold' ? 'page' : undefined}>Holdings {x.judged.length + x.listed.length}</a><a href="/?tab=list" aria-current={tab === 'list' ? 'page' : undefined}>Your list{listed === null ? '' : ` ${listed}`}</a></nav>{/if}
 {/snippet}
 {#snippet skipped(x: HoldingsPage)}
   {#if x.skipped && !allLeft}
     <section class="skip1" aria-label="What Mandate does not research here">
-      <p><b>{skip[0]}</b>{skip[1]}</p>
+      <p><b>{tw(skip[0])}</b>{tw(skip[1])}</p>
     </section>
   {/if}
 {/snippet}
@@ -202,7 +207,7 @@
         </div>
       {/each}
     </div>
-    <p class="note">Mandate reads this wallet from Solana once a day. It only writes down and checks. It never trades.</p>
+    <p class="note">Mandate reads this {W} from Solana once a day. It only writes down and checks. It never trades.</p>
   </section>
   {/if}
 {/snippet}
@@ -229,7 +234,7 @@
         {#if loBig.length && loRest.length && !loAll}
           <p class="more1"><button class="lk green" onclick={() => (loAll = true)}>Show the other {loRest.length}, worth under {whole(minValue)} or with no price</button></p>
         {/if}
-        {#if x.rules}<p class="rules">A coin is researched when the wallet holds at least {whole(x.rules.min_value)} of it, it has a live market on CoinGecko, and it is still listed. The same rules apply to every wallet.</p>{/if}
+        {#if x.rules}<p class="rules">A coin is researched when the {W} holds at least {whole(x.rules.min_value)} of it, it has a live market on CoinGecko, and it is still listed. The same rules apply to every wallet and treasury.</p>{/if}
       {/if}
     </section>
   {/if}
@@ -238,14 +243,14 @@
 {#if notAddress}
   <header class="ph"><p class="eyebrow">Wallet</p><h1 class="h1">This is not a Solana address.</h1><p class="lede">A Solana address is 32 to 44 letters and numbers. Check that all of it was copied.</p>{@render other()}</header><Foot />
 {:else if err || d?.state === 'unavailable'}
-  <header class="ph">{@render eyebrow()}<h1 class="h1">{spent ? 'Mandate cannot read more wallets for you today.' : 'Mandate could not read this wallet just now.'}</h1><p class="lede">{spent ? 'You can read this wallet after 00:00 UTC.' : err || 'Solana did not give its coins. Try again in a minute.'}</p>{#if !spent}<p class="act two"><button class="btn go" onclick={() => { err = ''; d = null; load(address, true); }}>Try again</button><a class="btn" href="/" onclick={() => !mine && view.enter(null)}>Enter another address</a></p>{/if}</header><Foot />
+  <header class="ph">{@render eyebrow()}<h1 class="h1">{spent ? 'Mandate cannot read more wallets for you today.' : `Mandate could not read this ${W} just now.`}</h1><p class="lede">{spent ? `You can read this ${W} after 00:00 UTC.` : err || 'Solana did not give its coins. Try again in a minute.'}</p>{#if !spent}<p class="act two"><button class="btn go" onclick={() => { err = ''; d = null; load(address, true); }}>Try again</button>{#if !treasury}<a class="btn" href="/" onclick={() => !mine && view.enter(null)}>Enter another address</a>{/if}</p>{/if}</header><Foot />
 {:else if !d}
-  <header class="ph" aria-busy="true">{@render eyebrow()}<h1 class="h1"><span class="skel h" aria-hidden="true"></span><span class="vh">Opening this wallet</span></h1><p class="lede say" role="status">{slow ? 'Reading this wallet from Solana…' : ''}</p></header>
+  <header class="ph" aria-busy="true">{@render eyebrow()}<h1 class="h1"><span class="skel h" aria-hidden="true"></span><span class="vh">Opening this {W}</span></h1><p class="lede say" role="status">{slow ? `Reading this ${W} from Solana…` : ''}</p></header>
   <div class="skrows" aria-hidden="true">{#each [0, 1, 2, 3] as i (i)}<div><span class="skel" style="width:{[18, 24, 15, 21][i]}%"></span><span class="skel" style="width:{[42, 35, 48, 30][i]}%"></span></div>{/each}</div>
 {:else if d.state === 'empty' && !d.left_out?.length && !d.listed.length && !n}
-  <header class="ph">{@render eyebrow()}<h1 class="h1">Mandate found no coins in this wallet.</h1><p class="lede">The address is a real wallet on Solana, and it holds no tokens right now.</p>{@render other()}</header><Foot />
+  <header class="ph">{@render eyebrow()}<h1 class="h1">Mandate found no coins in this {W}.</h1><p class="lede">{treasury ? 'The treasury holds no tokens right now.' : 'The address is a real wallet on Solana, and it holds no tokens right now.'}</p>{@render other()}</header><Foot />
 {:else if !n}
-  <header class="ph">{@render eyebrow()}<h1 class="h1">Nothing in this wallet meets Mandate's rules for research.</h1><p class="lede">{allLeft ? 'Each coin here is left out for the reason shown below. ' : ''}You can still open any coin by its name or address.</p>{@render other()}</header>
+  <header class="ph">{@render eyebrow()}<h1 class="h1">Nothing in this {W} meets Mandate's rules for research.</h1><p class="lede">{allLeft ? 'Each coin here is left out for the reason shown below. ' : ''}You can still open any coin by its name or address.</p>{@render other()}</header>
   {@render tabs(d)}
   {#if tab === 'list'}<YourList onchange={(k) => (listed = k)} />{:else}
   {@render skipped(d)}
@@ -254,9 +259,9 @@
   {/if}
   <Foot />
 {:else}
-  <header class="ph">{@render eyebrow()}<h1 class="h1">{head}</h1>{#if sub}<p class="lede">{sub}</p>{/if}</header>
+  <header class="ph">{@render eyebrow()}<h1 class="h1">{tw(head)}</h1>{#if sub}<p class="lede">{tw(sub)}</p>{/if}</header>
   <div class="kpis" style="--n:{top2 ? 3 : 2}">
-    <div><span class="lab">In this wallet</span><p class="v">{worth > 0 ? usd(worth) : 'No price'}</p><p class="s">{priced.length < total ? `${coins(total)}, ${priced.length} with a price from CoinGecko` : `${coins(total)}, priced by CoinGecko`}</p></div>
+    <div><span class="lab">In {treasury ? 'the treasury' : 'this wallet'}</span><p class="v">{worth > 0 ? usd(worth) : 'No price'}</p><p class="s">{priced.length < total ? `${coins(total)}, ${priced.length} with a price from CoinGecko` : `${coins(total)}, priced by CoinGecko`}</p></div>
     <div>
       <span class="lab">Researched</span>
       <p class="v">{n} of {total} {#if withNote.length || writing}<small>· {withNote.length === n ? `${needs.length} ${needs.length === 1 ? 'needs' : 'need'} you, ${look.length} worth a look` : `${withNote.length} ${withNote.length === 1 ? 'note' : 'notes'} ready${writing ? `, ${writing} being written` : ''}`}</small>{/if}</p>
@@ -269,15 +274,15 @@
   {@render skipped(d)}
   {#if d.book_review?.text}
     <section class="sec tight">
-      <header><h2 class="h2">The whole wallet, read once a day</h2><span class="by">{ddt(d.book_review.at)}</span></header>
+      <header><h2 class="h2">The whole {W}, read once a day</h2><span class="by">{ddt(d.book_review.at)}</span></header>
       <p class="prose">{d.book_review.text}</p>
-      <p class="note">Drawn from the notes below and how much of the wallet each coin is. It names what to look at first. It never says buy or sell.</p>
+      <p class="note">Drawn from the notes below and how much of the {W} each coin is. It names what to look at first. It never says buy or sell.</p>
     </section>
   {/if}
   {@render holdings(d)}
   {@render leftout(d)}
   {/if}
-  {#if !mine && !app.signedIn}
+  {#if !mine && !app.signedIn && !treasury}
     <div class="keepit"><span>Sign in with this wallet and it opens here each time, with what changed since your last visit and a list of coins you follow.</span><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></div>
   {/if}
   <Foot />

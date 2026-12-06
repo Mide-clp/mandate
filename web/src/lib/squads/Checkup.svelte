@@ -2,6 +2,8 @@
      with its grade, one paragraph, what to change where there is something, and its numbers at right. While it is
      being read each part says so. Then "Keep it checked". The verdict, the grades and every sentence are the core's. -->
 <script lang="ts">
+  import TeamBar from './TeamBar.svelte';
+  import { kept } from './kept.svelte';
   import { app } from '$lib/state/app.svelte';
   import { ApiError, NOT_READING, READS, fixShown, follow, fv, joinAnd, looksLikeAddress, retryPart, startCheckup, type CheckupView, type Part } from '$lib/checkup';
   import { every, short } from '$lib/format';
@@ -176,6 +178,8 @@
   </header>
   <Foot />
 {:else}
+  <!-- a Squads nobody keeps as rules: its two places. A kept team's bar is drawn by the layout above this page. -->
+  {#if rep && rep.kind !== 'wallet' && kept.of(address) === false}<TeamBar address={squads} kept={false} cur="checkup" />{/if}
   <header class="ph">
     <p class="eyebrow"><a href="/check?all=1">Squads</a> · {rep?.kind_words && rep.kind_words.toLowerCase() !== 'squads' ? `${rep.kind_words} check-up` : 'check-up'} · <span class="mono">{short(squads)}</span>{#if ready && rep}{' · '}read from Solana {rep.as_of_words}{/if}</p>
     {#if ready && rep}
