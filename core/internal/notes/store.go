@@ -111,6 +111,10 @@ func (d DB) Note(ctx context.Context, id int64) (Note, error) {
 // providerRefusal matches a writer error where the AI provider turned the
 // request away for a reason another try will not fix (a key or billing
 // problem), as opposed to a slow or busy provider.
+// Refused says whether a writer error is the AI provider turning the
+// request away (those notes get one retry the same day).
+func Refused(errText string) bool { return providerRefusal.MatchString(errText) }
+
 var providerRefusal = regexp.MustCompile(`(?i)(google|gemini|provider)[^0-9]{0,12}(401|403)|billing account|API key not valid|PERMISSION_DENIED`)
 
 // ProviderRefused says whether the last two notes to finish since `since`

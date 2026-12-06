@@ -27,6 +27,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/clients"
 
 	"github.com/mide-clp/mandate/internal/holdingrules"
+	"github.com/mide-clp/mandate/internal/notes"
 )
 
 // Parts, in the page's order.
@@ -97,6 +98,7 @@ type Job struct {
 func (s *Service) Queue(ctx context.Context) []Job {
 	out := []Job{}
 	rows, err := s.Pool.Query(ctx, `select distinct on (mint) symbol, mint, status, created_at,
+			coalesce(error, ''), retried_at is not null, retry_note_id is not null,
 			count(*) filter (where status = 'failed') over (partition by mint) as tries
 		from mandate.analyst_note
 		where status = 'writing' or (status = 'failed' and created_at >= date_trunc('day', now() at time zone 'utc') at time zone 'utc')
@@ -105,8 +107,10 @@ func (s *Service) Queue(ctx context.Context) []Job {
 		for rows.Next() {
 			var sym, mint, status string
 			var at time.Time
+			var errText string
+			var retried, isRetry bool
 			var tries int
-			if rows.Scan(&sym, &mint, &status, &at, &tries) != nil {
+			if rows.Scan(&sym, &mint, &status, &at, &errText, &retried, &isRetry, &tries) != nil {
 				continue
 			}
 			j := Job{Job: "Note", Coin: sym, AskedAt: at, StateWords: "Being written"}
@@ -114,8 +118,14 @@ func (s *Service) Queue(ctx context.Context) []Job {
 				j.Coin = short(mint)
 			}
 			if status == "failed" {
-				// today's are tried again once notes can be written
-				j.StateWords, j.Retry = fmt.Sprintf("Did not finish after %s", triesWords(tries)), true
+				// one the AI provider turned away is tried once more today,
+				// once notes can be written; any other, or one already
+				// tried again, is not
+				if notes.Refused(errText) && !retried && !isRetry {
+					j.StateWords, j.Retry = fmt.Sprintf("Did not finish after %s", triesWords(tries)), true
+				} else {
+					j.StateWords = fmt.Sprintf("Stopped after %s", triesWords(tries))
+				}
 			}
 			out = append(out, j)
 		}

@@ -151,8 +151,8 @@ func TestAdmin(t *testing.T) {
 	if resp, _ := http.DefaultClient.Do(req); resp.StatusCode != 403 {
 		t.Fatalf("foreign origin %d", resp.StatusCode)
 	}
-	if _, err := pool.Exec(ctx, `insert into mandate.analyst_note (mint, symbol, status, created_at) values ('Tok1111111111111111111111111111111111111111', 'AAA', 'failed', now()),
-		('Tok1111111111111111111111111111111111111111', 'AAA', 'failed', now() - interval '1 minute'), ('Tok2222222222222222222222222222222222222222', '', 'writing', now() - interval '1 hour')`); err != nil {
+	if _, err := pool.Exec(ctx, `insert into mandate.analyst_note (mint, symbol, status, error, created_at) values ('Tok1111111111111111111111111111111111111111', 'AAA', 'failed', 'gemini 403', now()),
+		('Tok1111111111111111111111111111111111111111', 'AAA', 'failed', 'gemini 403', now() - interval '1 minute'), ('Tok2222222222222222222222222222222222222222', '', 'writing', '', now() - interval '1 hour')`); err != nil {
 		t.Fatal(err)
 	}
 	q := s.Queue(ctx)
@@ -161,6 +161,13 @@ func TestAdmin(t *testing.T) {
 	}
 	if c, body := do("GET", "/api/admin/queue", "admin", ""); c != 200 || !strings.HasPrefix(body, `[{"job":"Note","coin":"AAA"`) {
 		t.Fatalf("queue route %d %s", c, body)
+	}
+	// tried again already, or failed for another reason: it has stopped
+	if _, err := pool.Exec(ctx, `update mandate.analyst_note set retried_at = now() where symbol = 'AAA'`); err != nil {
+		t.Fatal(err)
+	}
+	if q = s.Queue(ctx); q[0].Retry || q[0].StateWords != "Stopped after 2 tries" {
+		t.Fatalf("stopped %+v", q[0])
 	}
 	if c, body := do("GET", "/api/admin/costs", "admin", ""); c != 200 || body != `[{"label":"Notes","usd":1.5,"cap_usd":5},{"label":"Deep dives and questions","usd":0.25,"cap_usd":5}]` {
 		t.Fatalf("costs %d %s", c, body)
