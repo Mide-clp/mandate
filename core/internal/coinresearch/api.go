@@ -105,7 +105,12 @@ type Profile struct {
 // Price is section 2.
 type Price struct {
 	// First is the oldest price in the history Mandate holds.
-	First     *FirstPrice              `json:"first"`
+	First *FirstPrice `json:"first"`
+	// The lowest and highest price of the last 365 days, and the price at
+	// which a price condition breaks (null: no condition is on the price).
+	Low52     *float64                 `json:"low_52w_usd"`
+	High52    *float64                 `json:"high_52w_usd"`
+	Floor     *PriceFloor              `json:"floor"`
 	USD       *float64                 `json:"usd"`
 	At        *time.Time               `json:"at"`
 	Source    string                   `json:"source"`
@@ -115,6 +120,15 @@ type Price struct {
 	Ranges    []string                 `json:"ranges"`
 	Series    map[string][]SeriesPoint `json:"series"`
 	Volume    map[string][]SeriesPoint `json:"volume"`
+}
+
+// PriceFloor is the price at which a condition on the price breaks.
+type PriceFloor struct {
+	USD     float64 `json:"usd"`
+	Display string  `json:"display"`
+	Of      string  `json:"of"`           // "thesis" or "view": whose condition it is
+	ID      string  `json:"condition_id"` // the condition's id there
+	Line    string  `json:"line"`
 }
 
 // FirstPrice is the oldest price on record.
@@ -171,16 +185,19 @@ type Condition struct {
 	Needed             int          `json:"needed"`      // checks in a row that break it
 	Readings           []TrendPoint `json:"readings"`    // each daily check, oldest first
 
-	ID         string     `json:"id"`
-	Text       string     `json:"text"`
-	Measure    string     `json:"measure"`
-	Limit      *float64   `json:"limit"`
-	Now        *float64   `json:"now"`
-	NowDisplay string     `json:"now_display"`
-	Status     string     `json:"status"` // holds, close, broken, unknown
-	CheckedAt  *time.Time `json:"checked_at"`
-	BrokenAt   *time.Time `json:"broken_at"`
-	Line       string     `json:"line"`
+	ID      string   `json:"id"`
+	Text    string   `json:"text"`
+	Measure string   `json:"measure"`
+	Limit   *float64 `json:"limit"`
+	// LimitDisplay is the limit as a person reads it, in the same unit as
+	// NowDisplay ("70%", "$2.0 million").
+	LimitDisplay string     `json:"limit_display"`
+	Now          *float64   `json:"now"`
+	NowDisplay   string     `json:"now_display"`
+	Status       string     `json:"status"` // holds, close, broken, unknown
+	CheckedAt    *time.Time `json:"checked_at"`
+	BrokenAt     *time.Time `json:"broken_at"`
+	Line         string     `json:"line"`
 }
 
 // ForHolders is the plain conclusion a holder can act on.
@@ -211,11 +228,17 @@ type Research struct {
 
 // View is the longer view behind the call.
 type View struct {
-	Confidence  *int    `json:"confidence"` // how sure, 0 to 100
-	Direction   *string `json:"direction"`
-	Benchmark   string  `json:"benchmark"`
-	HorizonDays *int    `json:"horizon_days"`
-	Line        string  `json:"line"`
+	Confidence *int `json:"confidence"` // how sure, 0 to 100
+	// Conditions are what would prove the longer view wrong, and
+	// ConditionsState is the whole set in one word: holds, close, broken,
+	// or unchecked while none has been checked yet.
+	Conditions      []Condition `json:"conditions"`
+	ConditionsState *string     `json:"conditions_state"`
+	NextCheckAt     *time.Time  `json:"next_check_at"`
+	Direction       *string     `json:"direction"`
+	Benchmark       string      `json:"benchmark"`
+	HorizonDays     *int        `json:"horizon_days"`
+	Line            string      `json:"line"`
 }
 
 // RPart is one researcher's part of the newest deep dive.
@@ -479,7 +502,7 @@ func empty() Out {
 		Price: Price{Sources: []string{}, ChangePct: map[string]*float64{"24h": nil, "7d": nil, "30d": nil, "90d": nil}, VsSOLPct: map[string]*float64{"7d": nil, "30d": nil},
 			Ranges: []string{}, Series: map[string][]SeriesPoint{}, Volume: map[string][]SeriesPoint{}},
 		Thesis: Thesis{Conditions: []Condition{}, Changes: []string{}, Versions: []ThesisVersion{}, Measures: []string{}, ForHolders: ForHolders{Status: "steady", Steps: []string{}}},
-		Research: Research{Parts: []RPart{}, Dives: []Dive{}, Ways: []Way{}, Invalidation: []string{}, Claims: []Claim{}, Risks: []Risk{},
+		Research: Research{View: View{Conditions: []Condition{}}, Parts: []RPart{}, Dives: []Dive{}, Ways: []Way{}, Invalidation: []string{}, Claims: []Claim{}, Risks: []Risk{},
 			OpenQuestions: []string{}, Strength: Strength{Of: 100, Parts: []StrengthPart{}}, Conclusions: []string{}},
 		Valuation: Valuation{Method: []string{}, ComparedWith: []Compared{}},
 		Questions: Questions{Suggested: []string{}},

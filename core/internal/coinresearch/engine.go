@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"sort"
 	"strings"
 	"time"
@@ -152,7 +153,121 @@ type (
 )
 
 // Found is what the engine holds on a coin.
+// eThesis is the engine's conditions on its longer view.
+type eThesis struct {
+	NextCheckAt *time.Time `json:"next_check_at"`
+	Current     *struct {
+		LastCheckedAt *time.Time `json:"last_checked_at"`
+		Predicates    []ePred    `json:"predicates"`
+	} `json:"current"`
+}
+
+type ePred struct {
+	ID          string     `json:"predicate_id"`
+	Kind        string     `json:"kind"` // hard, soft
+	Claim       string     `json:"claim"`
+	Why         string     `json:"breach_means"`
+	Metric      string     `json:"metric"`
+	Op          string     `json:"op"`
+	Severity    string     `json:"severity"`
+	State       string     `json:"state"`
+	Threshold   *float64   `json:"threshold"`
+	Unit        string     `json:"unit"`
+	LastValue   *float64   `json:"last_value"`
+	LastChecked *time.Time `json:"last_checked_at"`
+	FirstTrip   *time.Time `json:"first_trip_at"`
+	Reading     struct {
+		Needed int      `json:"needed"`
+		Streak int      `json:"streak"`
+		AtLock *float64 `json:"value_at_lock"`
+		GapPct *float64 `json:"gap_pct"`
+		Words  struct {
+			AtLock string `json:"at_lock"`
+			Latest string `json:"latest"`
+			Gap    string `json:"gap"`
+		} `json:"words"`
+	} `json:"reading"`
+}
+
+// unitDisplay is v in a predicate's unit, as a person reads it.
+func unitDisplay(v float64, unit string) string {
+	switch unit {
+	case "percent":
+		return pct(v)
+	case "usd":
+		return reading.Money(v)
+	}
+	return trim(v)
+}
+
+// viewConditions fills the longer view's conditions from the engine's.
+func viewConditions(o *Out, t *eThesis) {
+	v := &o.Research.View
+	if t == nil || t.Current == nil {
+		return
+	}
+	v.NextCheckAt = t.NextCheckAt
+	state, checked := "holds", false
+	for _, p := range t.Current.Predicates {
+		c := Condition{ID: p.ID, Text: plainFigures(clean(p.Claim)), Why: plainFigures(clean(p.Why)), Measure: p.Metric, Kind: "number",
+			Weight: map[string]string{"fatal": "must_hold", "structural": "structural", "watch": "watch"}[p.Severity],
+			Limit:  p.Threshold, Now: p.LastValue, NowDisplay: p.Reading.Words.Latest, WhenWritten: p.Reading.AtLock,
+			WhenWrittenDisplay: strings.TrimSuffix(p.Reading.Words.AtLock, " when written"),
+			GapDisplay:         p.Reading.Words.Gap, Streak: p.Reading.Streak, Needed: max(p.Reading.Needed, 1),
+			CheckedAt: p.LastChecked, Readings: []TrendPoint{}, Status: "unknown"}
+		if p.Kind == "soft" {
+			c.Kind = "news"
+		} else {
+			// the engine's comparison names the break: "lt" breaks below, so it must stay above
+			switch {
+			case strings.Contains(p.Op, "lt"):
+				c.Direction = "above"
+			case strings.Contains(p.Op, "gt"):
+				c.Direction = "below"
+			}
+			if p.Threshold != nil {
+				c.LimitDisplay = unitDisplay(*p.Threshold, p.Unit)
+			}
+			if c.NowDisplay == "" && p.Reading.AtLock != nil {
+				c.Now, c.NowDisplay = p.Reading.AtLock, unitDisplay(*p.Reading.AtLock, p.Unit)
+			}
+		}
+		switch {
+		case p.State == "broken" || p.State == "tripped":
+			c.Status, c.BrokenAt = "broken", p.FirstTrip
+			state = "broken"
+		case p.LastChecked == nil:
+			c.Line = "Not checked yet."
+		case p.Reading.Streak > 0:
+			c.Status = "close"
+			if state == "holds" {
+				state = "close"
+			}
+		default:
+			c.Status = "holds"
+		}
+		checked = checked || p.LastChecked != nil
+		v.Conditions = append(v.Conditions, c)
+	}
+	if len(v.Conditions) == 0 {
+		return
+	}
+	if !checked && state == "holds" {
+		state = "unchecked"
+	}
+	v.ConditionsState = &state
+}
+
+// negative marks a claim that reads against the coin whatever it was filed as.
+var negative = regexp.MustCompile(`(?i)\b(headwinds?|overhang|dissatisf\w+|failed to|vulnerab\w+|sell(ing)? pressure|unlock pressure|dilut\w+)\b`)
+
+// weighty are the topics a holder's case rests on; a claim on one of them
+// with a figure in it is a better "strongest" than one on upkeep.
+var weighty = map[string]bool{"traction": true, "liquidity": true, "onchain": true, "tokenomics": true, "mispricing": true}
+var hasFigure = regexp.MustCompile(`[$%]|\d[\d,.]*\s?(million|billion|M|B|K)\b`)
+
 type Found struct {
+	Thesis *eThesis
 	// Of is each finished dive's own page, by id (the newest five).
 	Of     map[string]*eBundle
 	Dives  []eBundleRow
@@ -179,6 +294,10 @@ func (e *Engine) Read(ctx context.Context, subject string) (*Found, error) {
 		if d.Status == "done" && e.get(ctx, "/api/bundles/"+d.ID, &b) == nil {
 			f.Of[d.ID] = &b
 		}
+	}
+	var th eThesis
+	if e.get(ctx, "/api/subjects/"+url.PathEscape(subject)+"/thesis", &th) == nil && th.Current != nil {
+		f.Thesis = &th
 	}
 	if len(sub.Reports) == 0 {
 		return f, nil
@@ -537,8 +656,15 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 	perRole := map[string][2]int{} // claims, counted
 	countedID := map[string]bool{}
 	var bestFor, bestAgainst *Claim
+	weightyTopic := map[string]bool{}
 	rank := func(c *Claim, rel string) int {
 		r := relRank[rel] * 10
+		if weightyTopic[c.ID] {
+			r += 8
+		}
+		if hasFigure.MatchString(c.Text) {
+			r += 4
+		}
 		if c.Challenge != nil && c.Challenge.Outcome != "held" {
 			r -= 5
 		}
@@ -554,6 +680,10 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 		c := Claim{ID: e.ClaimID, Researcher: researcherOf[e.Role], Text: clean(e.Claim), Topic: topic(e.Component),
 			Supports: e.Supports && e.Component != "risk" && e.Role != "contrarian",
 			Source:   Source{Name: name, URL: link, Kind: kind}, Challenge: challenge[e.ClaimID]}
+		if c.Supports && negative.MatchString(c.Text) {
+			c.Supports = false
+		}
+		weightyTopic[c.ID] = weighty[e.Component]
 		if c.Researcher == "" {
 			c.Researcher = "project"
 		}
@@ -725,6 +855,7 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 		c := int(math.Round(*f.Bundle.Report.Confidence * 100))
 		rs.View.Confidence = &c
 	}
+	viewConditions(o, f.Thesis)
 	if rs.View.Benchmark == "" {
 		rs.View.Benchmark = bench
 	}
@@ -862,3 +993,30 @@ func valuation(o *Out, f *Found, p *Pack, sym string) {
 }
 
 var urlIn = regexp.MustCompile(`https?://[^\s)\]]+`)
+
+var (
+	percentWord = regexp.MustCompile(`(-?\d[\d,]*(?:\.\d+)?) percent\b`)
+	usdWord     = regexp.MustCompile(`(\d[\d,]*(?:\.\d+)?) (?:USD|US dollars)\b`)
+)
+
+// plainFigures writes "15.0 percent" as 15% and "450000000 USD" as
+// $450.0 million, the way the rest of the page writes figures.
+func plainFigures(s string) string {
+	s = percentWord.ReplaceAllStringFunc(s, func(m string) string {
+		v, err := strconv.ParseFloat(strings.ReplaceAll(percentWord.FindStringSubmatch(m)[1], ",", ""), 64)
+		if err != nil {
+			return m
+		}
+		return trim(v) + "%"
+	})
+	return usdWord.ReplaceAllStringFunc(s, func(m string) string {
+		v, err := strconv.ParseFloat(strings.ReplaceAll(usdWord.FindStringSubmatch(m)[1], ",", ""), 64)
+		if err != nil {
+			return m
+		}
+		if v < 1000 {
+			return "$" + trim(v)
+		}
+		return reading.Money(v)
+	})
+}

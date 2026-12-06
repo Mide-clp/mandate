@@ -211,6 +211,11 @@ func (s *Service) build(ctx context.Context, c *desk.Coin, now time.Time) Out {
 	o.Sections["recent"] = rp
 
 	o.Research.Conclusions = conclusions(&o, sym)
+	if p != nil {
+		o.Price.Low52, o.Price.High52 = p.Market.Low52, p.Market.High52
+	}
+	priceFloor(&o, sym)
+	leads(&o, sym)
 
 	// the whole
 	switch {
@@ -313,6 +318,9 @@ func (s *Service) thesis(o *Out, c *desk.Coin, sym string, now time.Time) Part {
 			Streak: k.Streak, Needed: max(k.Persistence, 1), Readings: []TrendPoint{}}
 		if k.Kind == "event" {
 			cd.Kind = "news"
+		}
+		if i := strings.IndexAny(k.LimitText, "$0123456789-"); i >= 0 && cd.Kind == "number" {
+			cd.LimitDisplay = k.LimitText[i:]
 		}
 		switch lt := strings.ToLower(k.LimitText); {
 		case cd.Kind == "news":
@@ -682,4 +690,129 @@ func problem(w http.ResponseWriter, code int, kind, sentence string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(map[string]string{"error": kind, "sentence": sentence})
+}
+
+// priceFloor is the price at which a condition on the price breaks: one on
+// the price itself, or on how far it stands above its 52-week low.
+func priceFloor(o *Out, sym string) {
+	find := func(of string, cs []Condition) bool {
+		for _, c := range cs {
+			if c.Limit == nil || c.Status == "broken" {
+				continue
+			}
+			var usd float64
+			switch {
+			case c.Measure == "price_usd" || c.Measure == "price.usd":
+				usd = *c.Limit
+			case strings.Contains(c.Measure, "pct_from_52w_low") && o.Price.Low52 != nil:
+				usd = *o.Price.Low52 * (1 + *c.Limit/100)
+			default:
+				continue
+			}
+			if usd <= 0 {
+				continue
+			}
+			d := price(&usd)
+			o.Price.Floor = &PriceFloor{USD: usd, Display: d, Of: of, ID: c.ID,
+				Line: "Below " + d + " a condition on " + sym + "'s price breaks."}
+			return true
+		}
+		return false
+	}
+	if !find("thesis", o.Thesis.Conditions) {
+		find("view", o.Research.View.Conditions)
+	}
+}
+
+// leads gives every ready section the one sentence that leads it.
+func leads(o *Out, sym string) {
+	set := func(k, line string) {
+		p, ok := o.Sections[k]
+		if !ok || p.State != Ready || p.Line != "" || line == "" {
+			return
+		}
+		p.Line = line
+		o.Sections[k] = p
+	}
+	fig := func(fs []Figure, key string) string {
+		for _, f := range fs {
+			if f.Key == key {
+				return f.Display
+			}
+		}
+		return ""
+	}
+	// overview
+	if mc := fig(o.Overview.Figures, "market_cap"); mc != "" {
+		l := sym + " is worth " + mc + " in all"
+		if r := fig(o.Overview.Figures, "rank"); r != "" {
+			l += ", " + lowerFirst(r) + " among all coins"
+		}
+		set("overview", l+".")
+	}
+	// price
+	if o.Price.USD != nil {
+		l := sym + " trades at " + price(o.Price.USD)
+		if ch := o.Price.ChangePct["7d"]; ch != nil {
+			switch {
+			case *ch > 0.05:
+				l += ", up " + pct(*ch) + " in 7 days"
+			case *ch < -0.05:
+				l += ", down " + pct(-*ch) + " in 7 days"
+			default:
+				l += ", level over 7 days"
+			}
+		}
+		set("price", l+".")
+	}
+	set("thesis", o.Thesis.ForHolders.Line)
+	if len(o.Research.Conclusions) > 0 {
+		set("research", o.Research.Conclusions[0])
+	} else {
+		set("research", o.Research.View.Line)
+	}
+	set("valuation", firstSentence(o.Valuation.Line))
+	set("questions", "Ask Mandate anything about "+sym+"; it answers from this research.")
+	// on-chain: the worst check leads
+	risk, look := 0, 0
+	for _, c := range o.Onchain.Checks {
+		switch c.Level {
+		case "risk":
+			risk++
+		case "look":
+			look++
+		}
+	}
+	if n := len(o.Onchain.Checks); n > 0 {
+		switch {
+		case risk > 0:
+			verb := "show"
+			if risk == 1 {
+				verb = "shows"
+			}
+			set("onchain", fmt.Sprintf("%d of Mandate's %d on-chain checks on %s %s a risk.", risk, n, sym, verb))
+		case look > 0:
+			set("onchain", fmt.Sprintf("%d of Mandate's %d on-chain checks on %s are worth a look; none shows a risk.", look, n, sym))
+		default:
+			set("onchain", fmt.Sprintf("All %d of Mandate's on-chain checks on %s pass.", n, sym))
+		}
+	}
+	if n := len(o.Recent); n > 0 {
+		set("recent", fmt.Sprintf("%d things happened on %s lately, newest first.", n, sym))
+	}
+	opened, all := 0, 0
+	for _, s := range o.Record.Sources {
+		opened, all = opened+s.Opened, all+s.Count
+	}
+	if all > 0 {
+		set("record", fmt.Sprintf("Mandate opened %d of the %d pages and reads behind this itself.", opened, all))
+	}
+}
+
+// firstSentence is s up to its first full stop.
+func firstSentence(s string) string {
+	if i := strings.Index(s, ". "); i > 0 {
+		return s[:i+1]
+	}
+	return s
 }

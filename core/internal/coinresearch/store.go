@@ -143,13 +143,13 @@ type Due struct {
 func (s *Store) Due(ctx context.Context, now time.Time, limit int) ([]Due, error) {
 	_, _ = s.Pool.Exec(ctx, enrolSQL) // a missing table on an old database must not stop the pass
 	rows, err := s.Pool.Query(ctx, `select mint, coin_id,
-			pack_at is null or pack_at < $1 as pack_due,
-			chart_at is null or chart_at < $2 or (opened_at > $4 and chart_at < $3) as chart_due
+			coalesce(pack_at is null or pack_at < $1, true) as pack_due,
+			coalesce(chart_at is null or chart_at < $2 or (opened_at > $4 and chart_at < $3), false) as chart_due
 		from mandate.coin_research
 		where (tried_at is null or tried_at < $5 or (pack_at is not null and error = ''))
 		  and (tries < $6 or tried_at < $1)
 		  and (pack_at is null or opened_at > now() - interval '7 days' or mint in (`+coveredSQL+`))
-		  and (pack_at is null or pack_at < $1 or chart_at is null or chart_at < $2 or (opened_at > $4 and chart_at < $3))
+		  and (pack_at is null or pack_at < $1 or chart_at is null or chart_at < $2 or coalesce(opened_at > $4 and chart_at < $3, false))
 		order by (pack_at is null) desc, (opened_at is not null and opened_at > $4) desc, coalesce(pack_at, first_at)
 		limit $7`,
 		now.Add(-PackAge), now.Add(-ChartAge), now.Add(-ChartAgeOpen), now.Add(-OpenFor), now.Add(-retryAfter), maxTries, limit)

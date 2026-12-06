@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"sort"
@@ -62,12 +63,15 @@ type Stamp struct {
 
 // Market is the coin's market figures (null: not given).
 type Market struct {
-	PriceUSD    *float64 `json:"price_usd"`
-	MarketCap   *float64 `json:"market_cap"`
-	FDV         *float64 `json:"fdv"`
-	Volume24h   *float64 `json:"volume_24h"`
-	TVL         *float64 `json:"tvl"`
-	Rank        *int     `json:"rank"`
+	PriceUSD  *float64 `json:"price_usd"`
+	MarketCap *float64 `json:"market_cap"`
+	FDV       *float64 `json:"fdv"`
+	Volume24h *float64 `json:"volume_24h"`
+	TVL       *float64 `json:"tvl"`
+	Rank      *int     `json:"rank"`
+	// The lowest and highest daily price of the last 365 days.
+	Low52       *float64 `json:"low_52w"`
+	High52      *float64 `json:"high_52w"`
 	Circulating *float64 `json:"circulating"`
 	Total       *float64 `json:"total"`
 	Max         *float64 `json:"max"`
@@ -316,6 +320,15 @@ func (g *Gatherer) Pack(ctx context.Context, mint string) (*Pack, error) {
 	}
 	if p.CoinID != "" {
 		g.llama(ctx, p)
+		if year, _, err := g.marketChart(ctx, p.CoinID, 365); err == nil && len(year) > 30 {
+			lo, hi := year[0][1], year[0][1]
+			for _, pt := range year {
+				lo, hi = math.Min(lo, pt[1]), math.Max(hi, pt[1])
+			}
+			if lo > 0 {
+				p.Market.Low52, p.Market.High52 = &lo, &hi
+			}
+		}
 	}
 	// a coin CoinGecko does not list takes its market figures from its
 	// largest pool
