@@ -35,7 +35,11 @@ func writeLimit(w http.ResponseWriter, le *fairuse.LimitError) {
 		secs = max(1, int(le.RetryAfter.Seconds())+1)
 	}
 	w.Header().Set("Retry-After", strconv.Itoa(secs))
-	problem(w, http.StatusTooManyRequests, "limit", LimitLine(le))
+	// daily: the refusal lasts until 00:00 UTC, not a moment
+	writeJSON(w, http.StatusTooManyRequests, struct {
+		Problem
+		Daily bool `json:"daily"`
+	}{Problem{Error: "limit", Sentence: LimitLine(le)}, le != nil && le.Daily})
 }
 
 // Visitor resources: every public request is one use of one of them, by
