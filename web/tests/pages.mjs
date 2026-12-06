@@ -31,12 +31,14 @@ for (const theme of ['day', 'night']) {
     // waits 3 seconds for each, so it is never refused; a refused read is a problem, not a pass.
     let lookups = 0;
     let refused = 0;
+    const which = new Set();
     p.on('request', (r) => { if (/\/api\/(coins?|search|resolve|wallets|watch)(\/|\?|$)/.test(new URL(r.url()).pathname + '/')) lookups++; });
-    p.on('response', (r) => { if (r.status() === 429) refused++; });
+    p.on('response', (r) => { if (r.status() === 429) { refused++; which.add(new URL(r.url()).pathname.replace(/[0-9a-f-]{36}/g, '{id}')); } });
     for (const u of PAGES) {
       errs.length = 0;
       lookups = 0;
       refused = 0;
+      which.clear();
       const t0 = Date.now();
       const live = u.startsWith('/research');
       await p.goto(base + u, { waitUntil: live ? 'load' : 'networkidle' });
@@ -45,7 +47,7 @@ for (const theme of ['day', 'night']) {
       const text = await p.evaluate(() => document.body.innerText);
       const hit = text.match(BAN);
       const blank = text.trim().length < 40;
-      const problems = [errs.length && `page error: ${errs[0]}`, wide > 0 && `scrolls sideways by ${wide}px`, hit && `shows "${hit[0]}"`, blank && 'is blank', refused && `had ${refused} reads refused for being too many`].filter(Boolean);
+      const problems = [errs.length && `page error: ${errs[0]}`, wide > 0 && `scrolls sideways by ${wide}px`, hit && `shows "${hit[0]}"`, blank && 'is blank', refused && `had ${refused} reads refused for being too many (${[...which].slice(0, 4).join(', ')})`].filter(Boolean);
       if (problems.length) { bad++; console.log(`${theme} ${w}px ${u}: ${problems.join('; ')}`); }
       await p.waitForTimeout(Math.max(0, lookups * 3000 - (Date.now() - t0)));
     }
