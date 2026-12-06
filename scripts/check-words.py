@@ -21,6 +21,7 @@ BANNED = [
     r"judg(?:e|es|ed|ing)", r"allowances?", r"budgets?", r"gemini", r"ai provider", r"billing",
     r"made[ -]up", r"example team", r"quotas?", r"credits", r"your copy", r"our own",
     r"service operator", r"people who run", r"did not answer", r"ai service", r"first grades", r"watch set",
+    r"done by", r"who does what", r"by ai", r"in code", r"second pass",
 ]
 WORD = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(BANNED) + r")(?![A-Za-z0-9_])", re.I)
 
@@ -28,7 +29,7 @@ WORD = re.compile(r"(?<![A-Za-z0-9_])(" + "|".join(BANNED) + r")(?![A-Za-z0-9_])
 SKIP = [
     re.compile(p) for p in [
         r"_test\.go$", r"\.test\.ts$", r"/testdata/", r"/testkit/", r"/jupitertest/",
-        r"^web/src/routes/admin/", r"^web/src/lib/admin", r"^core/internal/api/admin[^/]*\.go$",
+        r"^web/src/routes/(?:\(app\)/)?admin/", r"^web/src/lib/admin", r"^core/internal/api/admin[^/]*\.go$",
     ]
 ]
 
