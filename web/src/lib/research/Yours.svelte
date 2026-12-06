@@ -38,7 +38,7 @@
   const used = $derived(mine?.asks_limit != null && mine.asks_today != null && mine.asks_today >= mine.asks_limit);
 
   /** The coin's place in each Squads treasury the signed-in wallet is a member of. */
-  type InTeam = { id: number; name: string; squads: string; value: number | null; share: number | null; readAt: string | null; ok: boolean; tie?: string };
+  type InTeam = { id: number; name: string; squads: string; value: number | null; share: number | null; readAt: string | null; ok: boolean; tie?: string; amount?: number | null };
   let teams = $state<InTeam[] | undefined>(undefined);
   const inTeams = $derived((teams ?? []).filter((t) => t.ok && t.value != null));
   function loadTeams(m: string) {
@@ -63,7 +63,7 @@
         mine = x;
         onList = !!x.on_list;
         // the one read carries the treasuries Mandate has already read; one it has not read yet is read team by team
-        if (x.treasuries?.length) teams = x.treasuries.map((t) => ({ id: Number(t.team_id), name: t.team_name, squads: t.squads_address, value: t.value_usd, share: t.share, readAt: t.read_at, ok: true, tie: t.line ?? '' }));
+        if (x.treasuries?.length) teams = x.treasuries.map((t) => ({ id: Number(t.team_id), name: t.team_name, squads: t.squads_address, value: t.value_usd, share: t.share, readAt: t.read_at, ok: true, tie: t.line ?? '', amount: t.amount }));
         else if (teams === undefined) loadTeams(m);
         // an answer or a note being written arrives on its own
         if ((x.asks ?? []).some((a) => a.state === 'working') || x.anyway?.state === 'writing') timer = setTimeout(() => load(m), 8000);
@@ -163,7 +163,7 @@
       </div>
       {#each inTeams as t (t.id)}
         <div class="card team"><p class="lab">In your team's treasury</p><p class="v">{usd(t.value)} of {sym} in {t.name}</p>
-          <p>{t.share != null ? `${pct(t.share)} of its treasury. ` : ''}{t.tie ?? ''}</p>
+          <p>{t.amount != null ? `${t.amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${sym}. ` : ''}{t.share != null ? `${pct(t.share)} of its treasury. ` : ''}{t.tie ?? ''}</p>
           <p><a href="/check/{t.squads}/coins">Open {t.name}'s treasury research</a></p>{#if t.readAt}<p>Read on {ddt(t.readAt)}.</p>{/if}</div>
       {:else}
         {#if teams !== undefined && (app.me?.teams?.length ?? 0) > 0}<div class="card"><p class="lab">Your teams</p><p class="v">None of your teams holds {sym}.</p><p><a href="/check">Open Squads</a></p></div>{/if}
