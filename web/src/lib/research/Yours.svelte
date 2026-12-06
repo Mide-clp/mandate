@@ -8,7 +8,7 @@
   import { myTeams } from '$lib/squads/team';
   import { usd, pct } from '$lib/format';
   import { ddt } from '$lib/desk';
-  import { postAsk, type AskSource } from './api';
+  import type { AskSource } from './api';
   import { safeUrl } from './words';
 
   let { sym, mint, subjectId, anyway = false, onanyway }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void } = $props();
@@ -90,16 +90,17 @@
   }
   async function ask() {
     const q = text.trim();
-    if (!q || !subjectId) return input?.focus();
+    if (!q) return input?.focus();
     asking = true;
     askSaid = '';
     try {
-      await postAsk(subjectId, q, fresh);
+      await api(`/api/coin/${encodeURIComponent(mint)}/asks`, { method: 'POST', body: JSON.stringify({ question: q, fresh }) });
       text = '';
       askSaid = 'Question sent. The answer will appear here.';
       load(mint);
     } catch (e) {
-      askSaid = e instanceof ApiError && e.status === 429 ? 'You can ask again after 00:00 UTC.' : 'Mandate could not take the question just now. Try again in a minute.';
+      if (e instanceof ApiError && e.status === 401) app.openSignIn();
+      askSaid = e instanceof ApiError && e.status === 429 ? 'You can ask again after 00:00 UTC.' : e instanceof ApiError && e.sentence ? e.sentence : 'Mandate could not take the question just now. Try again in a minute.';
     }
     asking = false;
   }
