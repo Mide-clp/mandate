@@ -62,7 +62,7 @@
             <a class="nm" href="/coin/{encodeURIComponent(r.mint)}{r.state === 'none' ? '?w=1' : ''}"><b>{r.symbol || short(r.mint)}</b>{#if r.name && r.name !== r.symbol}{' '}<span class="faint">{r.name}</span>{/if}</a>
             <span class="muted ad">Added {noYear(r.added_at)}{r.added_price != null ? ` at ${at(r.added_price)}` : ''}</span>
             <span class="tn mv">{#if r.move_pct != null}<b>{move(r.move_pct)}</b> <small class="faint">since then</small>{/if}</span>
-            {#if r.state === 'ready'}<Mark st="holds" word="Note ready" />{:else if r.state === 'writing'}<span class="mk unknown"><Icon name="pen" />Writing the note</span>{:else}<span class="mk unknown st"><Icon name="clock" />No note yet</span>{/if}
+            {#if r.state === 'ready'}<Mark st="holds" word="Note ready" />{:else if r.state === 'writing'}<span class="mk unknown"><Icon name="pen" />Writing the note</span>{:else if r.state === 'dead'}<span class="mk unknown st"><Icon name="dash" />No live market</span>{:else}<span class="mk unknown st"><Icon name="clock" />No note yet</span>{/if}
             <span class="end"><a class="go" href="/coin/{encodeURIComponent(r.mint)}{r.state === 'none' ? '?w=1' : ''}">Open<Icon name="right" /></a><button class="lk" disabled={!!busy} onclick={() => remove(r)}>{busy === r.mint ? 'Removing…' : 'Remove'}</button></span>
           </div>
         {/each}
