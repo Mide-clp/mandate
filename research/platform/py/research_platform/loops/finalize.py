@@ -169,6 +169,14 @@ def partial_report(schema_name: str, role: str | None, run_dir: Path | None, rea
 
 
 NO_DATA = "no usable data"
+# What a researcher that recorded nothing says, in words for a reader. What
+# it tried is in the run's audit file, not in the report.
+NOTHING_FOUND = {
+    "project": "This research found nothing it could use on the project itself: its product, team and code.",
+    "social": "This research found nothing it could use on the community around the coin.",
+    "narrative": "This research found nothing it could use on the story around the coin or on coins like it.",
+    "onchain": "This research found nothing it could use on the coin's supply, holders and trading pools.",
+}
 RESEARCH_ROLES = ("project", "social", "narrative", "onchain")
 # a stock's researchers (agents.EQUITY_RESEARCHERS): the same early exit and partial report
 EQUITY_RESEARCH_ROLES = ("business", "fundamentals", "ownership", "news")
@@ -200,10 +208,8 @@ def no_data_report(role: str, turns: int, tried: list[str], market: str = "crypt
             seen.append(t)
     return report_cls.model_validate({
         "role": role,
-        "summary": (f"No usable data: after {turns} turns the {role} session had recorded no evidence, so it stopped "
-                    f"instead of spending the rest of its budget. It tried {len(seen)} distinct calls; they are listed "
-                    "under unknowns."),
+        "summary": NOTHING_FOUND.get(role, "This part of the research found nothing it could use."),
         "claims": [],
-        "unknowns": [f"tried: {t}" for t in seen[-MAX_LIST_ITEMS:]] or ["tried: nothing beyond writing its notes"],
+        "unknowns": [],
         "partial": True, "stopped_because": f"{NO_DATA} after {turns} turns",
     }).model_dump()

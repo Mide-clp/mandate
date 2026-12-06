@@ -672,12 +672,13 @@ class JustLendReplayTests(DataTestCase):
         self.assertTrue(res.ok and res.partial)
         self.assertIn("no usable data", res.output["stopped_because"])
         self.assertEqual(res.output["claims"], [])
-        joined = " ".join(res.output["unknowns"])
-        self.assertIn("TRON is not a watched chain", joined)
-        self.assertIn("refused, failed 2 times before", joined)
+        # the report is for a reader: what was tried stays in the audit file
+        self.assertEqual(res.output["unknowns"], [])
+        self.assertNotIn("session", res.output["summary"])
+        self.assertTrue(any("TRON is not a watched chain" in t for t in ctx.tried))
+        self.assertTrue(any("refused, failed 2 times before" in t for t in ctx.tried))
         self.assertEqual(self.transport.calls, [])            # nothing left the worker
         self.assertLess(cost, Decimal("0.05"), cost)
-        print(f"\nJustLend wallet role, if it ran: {len(script.requests)} model calls, {cost:.4f} USD on deepseek-flash (peak)")
 
     def test_narrative_role_uses_compact_comparisons(self):
         """The narrative session on typed tools: four compact calls instead of

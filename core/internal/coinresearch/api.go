@@ -104,6 +104,8 @@ type Profile struct {
 
 // Price is section 2.
 type Price struct {
+	// First is the oldest price in the history Mandate holds.
+	First     *FirstPrice              `json:"first"`
 	USD       *float64                 `json:"usd"`
 	At        *time.Time               `json:"at"`
 	Source    string                   `json:"source"`
@@ -115,6 +117,12 @@ type Price struct {
 	Volume    map[string][]SeriesPoint `json:"volume"`
 }
 
+// FirstPrice is the oldest price on record.
+type FirstPrice struct {
+	USD float64   `json:"usd"`
+	At  time.Time `json:"at"`
+}
+
 // SeriesPoint is one point of a chart: t in milliseconds.
 type SeriesPoint struct {
 	T int64   `json:"t"`
@@ -123,19 +131,46 @@ type SeriesPoint struct {
 
 // Thesis is section 3: the page's one call.
 type Thesis struct {
-	Claim       string      `json:"claim"`
-	Stance      *string     `json:"stance"`
-	Benchmark   string      `json:"benchmark"`
-	HorizonDays *int        `json:"horizon_days"`
-	WrittenAt   *time.Time  `json:"written_at"`
-	Version     *int        `json:"version"`
-	Conditions  []Condition `json:"conditions"`
-	NextCheckAt *time.Time  `json:"next_check_at"`
-	ForHolders  ForHolders  `json:"for_holders"`
+	// State is the stamp: holds, close (a condition is outside its limit) or
+	// broken; null before a call exists. Confidence is how sure the call is,
+	// 0 to 100.
+	State       *string         `json:"state"`
+	Confidence  *int            `json:"confidence"`
+	Claim       string          `json:"claim"`
+	Stance      *string         `json:"stance"`
+	Benchmark   string          `json:"benchmark"`
+	HorizonDays *int            `json:"horizon_days"`
+	WrittenAt   *time.Time      `json:"written_at"`
+	Version     *int            `json:"version"`
+	Conditions  []Condition     `json:"conditions"`
+	NextCheckAt *time.Time      `json:"next_check_at"`
+	ForHolders  ForHolders      `json:"for_holders"`
+	Changes     []string        `json:"changes"`  // what changed since the last version
+	Versions    []ThesisVersion `json:"versions"` // newest first
+	Measures    []string        `json:"measures"` // the Figure keys the conditions read
+}
+
+// ThesisVersion is one version of the call.
+type ThesisVersion struct {
+	Version   int        `json:"version"`
+	WrittenAt *time.Time `json:"written_at"`
+	Claim     string     `json:"claim"`
+	State     string     `json:"state"` // current, right, wrong, open
 }
 
 // Condition is one thing that would prove the claim wrong.
 type Condition struct {
+	Weight             string       `json:"weight"`    // must_hold, structural, watch, or ""
+	Kind               string       `json:"kind"`      // number or news
+	Direction          string       `json:"direction"` // above: must stay above its limit; below; "" for news
+	Why                string       `json:"why"`       // what a break would mean
+	WhenWritten        *float64     `json:"value_when_written"`
+	WhenWrittenDisplay string       `json:"value_when_written_display"`
+	GapDisplay         string       `json:"gap_display"` // "25% above its limit"
+	Streak             int          `json:"streak"`      // checks in a row outside the limit
+	Needed             int          `json:"needed"`      // checks in a row that break it
+	Readings           []TrendPoint `json:"readings"`    // each daily check, oldest first
+
 	ID         string     `json:"id"`
 	Text       string     `json:"text"`
 	Measure    string     `json:"measure"`
@@ -176,6 +211,7 @@ type Research struct {
 
 // View is the longer view behind the call.
 type View struct {
+	Confidence  *int    `json:"confidence"` // how sure, 0 to 100
 	Direction   *string `json:"direction"`
 	Benchmark   string  `json:"benchmark"`
 	HorizonDays *int    `json:"horizon_days"`
@@ -197,16 +233,19 @@ type Dive struct {
 	ID         string     `json:"id"`
 	StartedAt  time.Time  `json:"started_at"`
 	FinishedAt *time.Time `json:"finished_at"`
-	State      string     `json:"state"` // writing, ready, stopped
+	State      string     `json:"state"`     // writing, ready, stopped
+	Strength   *float64   `json:"strength"`  // evidence strength of the dive's research, 0 to 100
+	Direction  *string    `json:"direction"` // ahead, level, behind
 }
 
 // Way is bull, base or bear.
 type Way struct {
-	Name    string   `json:"name"`
-	Chance  int      `json:"chance"`
-	MovePct *float64 `json:"move_pct"`
-	Line    string   `json:"line"`
-	Why     string   `json:"why"`
+	Name        string   `json:"name"`
+	Chance      int      `json:"chance"`
+	MovePct     *float64 `json:"move_pct"`
+	HorizonDays *int     `json:"horizon_days"`
+	Line        string   `json:"line"`
+	Why         string   `json:"why"`
 }
 
 // Balance counts the claims for and against.
@@ -247,6 +286,10 @@ type Challenge struct {
 
 // Risk is one key risk.
 type Risk struct {
+	// Severity is how well the risk is backed: high (two or more counted
+	// claims, or one that Mandate's own on-chain rules also flag), medium
+	// (one counted claim), low (no counted claim behind it).
+	Severity string   `json:"severity"`
 	Text     string   `json:"text"`
 	ClaimIDs []string `json:"claim_ids"`
 }
@@ -435,7 +478,7 @@ func empty() Out {
 		Overview: Overview{Categories: []string{}, Figures: []Figure{}},
 		Price: Price{Sources: []string{}, ChangePct: map[string]*float64{"24h": nil, "7d": nil, "30d": nil, "90d": nil}, VsSOLPct: map[string]*float64{"7d": nil, "30d": nil},
 			Ranges: []string{}, Series: map[string][]SeriesPoint{}, Volume: map[string][]SeriesPoint{}},
-		Thesis: Thesis{Conditions: []Condition{}, ForHolders: ForHolders{Status: "steady", Steps: []string{}}},
+		Thesis: Thesis{Conditions: []Condition{}, Changes: []string{}, Versions: []ThesisVersion{}, Measures: []string{}, ForHolders: ForHolders{Status: "steady", Steps: []string{}}},
 		Research: Research{Parts: []RPart{}, Dives: []Dive{}, Ways: []Way{}, Invalidation: []string{}, Claims: []Claim{}, Risks: []Risk{},
 			OpenQuestions: []string{}, Strength: Strength{Of: 100, Parts: []StrengthPart{}}, Conclusions: []string{}},
 		Valuation: Valuation{Method: []string{}, ComparedWith: []Compared{}},

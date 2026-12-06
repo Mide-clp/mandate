@@ -36,6 +36,15 @@ Market, protocol, chain and repository data come from typed tools, not from gues
 
 Watched chains are Solana, Ethereum, Base, BNB Chain, Sui and Robinhood Chain. A tool that cannot answer says why in one line ("not covered", "needs a key; not configured", "not a watched chain"): that is the answer; record the gap under `unknowns` and do not try to reach the same data another way. The raw `fetch` refuses API hosts that have a typed tool and is for web pages: docs, blogs, filings, audits. An identical call that failed twice is refused without running.
 
+## Writing claims for the reader
+
+Every claim you record is shown to a person who holds the coin, beside its source. So:
+
+- A claim says what the source shows, in a plain sentence with its number, unit and date. It never quotes a rule or threshold of this research ("above the 3% dormancy threshold", "below the 2 percent floor"): give the number and what it means.
+- A finding that speaks against the coin (criticism from its own community, a backlash, a dispute, a hack, a sale by insiders, a concentration, an unlock) is recorded with component `risk`. `supports` says whether the source backs the claim as you wrote it; it does not say the claim is good news.
+- `source_url` is the exact address you read, copied from the tool result (`sources[src].url`) or the page you fetched. A site's front page, a guess, or a page you did not open is not a source: such a claim is shown as unopened and counts for nothing.
+- Nothing you write mentions tools, sessions, turns, budgets or how the research was made.
+
 ## The history card (validated assets only)
 
 When the asset is validated (held, watched, approved at sign-off, or a member of an adopted theme), your task text carries a HISTORY CARD computed in code from Mandate's own stored data: the asset's 365 day range and drawdown, its returns against the benchmark, its own cycles and how long its drawdowns took to recover, the earlier calls on it and how they turned out, past thesis breaks and what followed, its themes' stage and its rank there, and its categories. `asset_history(section)` returns one part of it again when you need it. Use it as this asset's own record and base rate, and as the place to start for "how long did comparable runs last", before you search. It is context, never a substitute for current evidence. Every figure carries its sample size; one stored year is one market regime, so when you lean on it say "one cycle" and weigh it accordingly. A claim built on it cites the `source_url` the tool prints, reliability `primary`, `source_opened` true. An asset that is not validated has no card: do not look for one.

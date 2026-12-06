@@ -309,6 +309,38 @@ async def _technicals(conn, job_id: str, bundle_id: str, subject: dict[str, Any]
     return claims, text
 
 
+async def _chain_facts(conn, job_id: str, bundle_id: str, subject: dict[str, Any], subject_id: str,
+                       reused: dict[str, dict[str, Any]]) -> tuple[list[dict[str, Any]], str]:
+    """A Solana coin's on-chain facts, in code (data/solana_facts.py): who
+    can make more or freeze, how concentrated the holders are, the money in
+    its pools and how much of its supply is out. Recorded as a run of their
+    own (no model, no cost) whose claims join the dive, so the case against
+    and the final review read them like any other evidence; a retry reuses
+    them. Nothing for a subject that is not a Solana token."""
+    from .data import solana_facts
+    if solana_facts.ROLE in reused:
+        rep = reused[solana_facts.ROLE]["report"] or {}
+        return list(rep.get("claims") or []), rep.get("text") or ""
+    if (subject.get("chain") or "").lower() != "solana" or subject.get("kind") != "token":
+        return [], ""
+    run_id = db.start_run(conn, job_id, "code", solana_facts.VERSION, subject_id, bundle_id=bundle_id, role=solana_facts.ROLE,
+                          provider="code", loop="code")
+    run_dir = SETTINGS.workspace / "runs" / run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+    ctx = ToolContext(run_id, run_dir, conn, SETTINGS.allowed_domains, replay=os.environ.get("MANDATE_RESEARCH_REPLAY") == "1", snapshots={})
+    try:
+        claims, text = await solana_facts.claims(ctx, subject)
+    except Exception as exc:  # the dive goes on without them
+        db.finish_run(conn, run_id, None, "failed", [], 0, None, f"{type(exc).__name__}: {exc}"[:300])
+        return [], ""
+    if claims:
+        db.record_evidence(conn, run_id, {k: v for k, v in subject.items() if not k.startswith("_")}, claims, subject_id,
+                           ctx.snapshots, role=solana_facts.ROLE)
+    db.finish_run(conn, run_id, None, "done", [], 0, {"role": "onchain", "claims": claims, "text": text,
+                                                     "summary": text or "No on-chain facts could be read."}, None)
+    return claims, text
+
+
 async def run_bundle(conn, job: dict[str, Any]) -> None:
     subject, subject_id = _subject_of(conn, job)
     registry = load_registry()
@@ -436,6 +468,13 @@ async def run_bundle(conn, job: dict[str, Any]) -> None:
 
     shutdown.checkpoint()  # the worker is stopping: the researchers' work is kept for the retry
     tech_text = ""
+    if market != "equity":
+        chain_claims, chain_text = await _chain_facts(conn, job["id"], bundle_id, clean, subject_id, reused)
+        for c in chain_claims:
+            all_claims[c["claim_id"]] = c
+        if chain_claims:
+            tech_text = chain_text
+            role_outputs["chainfacts"] = {"role": "onchain", "summary": chain_text, "claims": chain_claims}
     if market == "equity":
         tech_claims, tech_text = await _technicals(conn, job["id"], bundle_id, clean, subject_id, reused)
         for c in tech_claims:
@@ -536,9 +575,10 @@ async def synthesize(conn, bundle_id: str, job_id: str, clean: dict[str, Any], s
         "instruction": "Write the Report object itself (no wrapper key) as a JSON object. subject is the subject_name string. "
                        f"confidence must already include the contrarian's haircut of {haircut:.2f}. "
                        "claims must be a subset of bundle_claims copied verbatim with their claim_id. "
-                       "A role report marked partial stopped before its own conclusion: use its claims, "
-                       "and name the gap it leaves in unknowns. A role in skipped_roles did not run because its data "
-                       "is not available for this chain: name that gap in unknowns too."
+                       "A role report marked partial stopped before its own conclusion: use its claims. Where a role "
+                       "found nothing, or is in skipped_roles, say in unknowns what is therefore not known about the coin "
+                       "(for example 'Who the largest holders are'), in the reader's words: never mention roles, sessions, "
+                       "tools or that a part of the research did not finish."
                        + (" This is a research note on a listed stock for the operator's own decisions: no buy or sell "
                           "wording, benchmark SPY unless a sector ETF is named, and risks ends with 'Generated research, may "
                           "be wrong, not financial advice.'" if stock else ""),

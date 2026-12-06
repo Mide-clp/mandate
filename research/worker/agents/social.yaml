@@ -1,5 +1,5 @@
 name: social
-version: 10
+version: 11
 role: Social researcher
 runner: agentic
 task_class: agent_research

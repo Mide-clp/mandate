@@ -63,6 +63,11 @@ type (
 		ReportID   *string    `json:"report_id"`
 	}
 	eBundle struct {
+		Report *struct {
+			Score      *float64 `json:"score_total"`
+			Direction  string   `json:"direction"`
+			Confidence *float64 `json:"confidence"`
+		} `json:"report"`
 		Attacks []struct {
 			Attack    string `json:"attack"`
 			Target    string `json:"target_claim_id"`
@@ -148,6 +153,8 @@ type (
 
 // Found is what the engine holds on a coin.
 type Found struct {
+	// Of is each finished dive's own page, by id (the newest five).
+	Of     map[string]*eBundle
 	Dives  []eBundleRow
 	Report *eReport
 	Run    *eRun
@@ -163,6 +170,16 @@ func (e *Engine) Read(ctx context.Context, subject string) (*Found, error) {
 		return nil, err
 	}
 	_ = e.get(ctx, "/api/bundles?subject_id="+url.QueryEscape(subject), &f.Dives)
+	f.Of = map[string]*eBundle{}
+	for i, d := range f.Dives {
+		if i >= 5 {
+			break
+		}
+		var b eBundle
+		if d.Status == "done" && e.get(ctx, "/api/bundles/"+d.ID, &b) == nil {
+			f.Of[d.ID] = &b
+		}
+	}
 	if len(sub.Reports) == 0 {
 		return f, nil
 	}
@@ -189,9 +206,13 @@ func (e *Engine) Read(ctx context.Context, subject string) (*Found, error) {
 		}
 	}
 	if bid != "" {
-		var b eBundle
-		if e.get(ctx, "/api/bundles/"+bid, &b) == nil {
-			f.Bundle = &b
+		if b, ok := f.Of[bid]; ok {
+			f.Bundle = b
+		} else {
+			var b eBundle
+			if e.get(ctx, "/api/bundles/"+bid, &b) == nil {
+				f.Bundle = &b
+			}
 		}
 	}
 	return f, nil
@@ -205,6 +226,8 @@ var (
 	spaces   = regexp.MustCompile(`\s{2,}`)
 	spaceDot = regexp.MustCompile(`\s+([.,;:])`)
 	// a sentence about how the research was made is not for a reader
+	// Mandate never tells a reader to buy, sell or avoid
+	advice   = regexp.MustCompile(`(?i)\b(avoid|buy|sell|accumulate|short|long) (stance|rating|recommendation|call|signal)\b|\b(we|investors should|holders should) (recommend|buy|sell|avoid)\b|\bnot financial advice\b`)
 	internal = regexp.MustCompile(`(?i)\b(sessions?|tool (?:execution|call|budget)|turn limit|budget limit|token budget|partial sessions?|bundle|scout|synthesis|contrarian|devil'?s advocate|researcher role|token_market|protocol_overview|asset_profile|dex_pairs|token_holders|token_authorities|compare_protocols|market_peers|source_urls?|snapshot|placeholder|json|api key|rate limit|http \d{3}|the prompt|llm|model)\b`)
 )
 
@@ -228,7 +251,7 @@ func clean(s string) string {
 	s = idBare.ReplaceAllString(s, "")
 	var keep []string
 	for _, sent := range sentences(s) {
-		if internal.MatchString(sent) {
+		if internal.MatchString(sent) || advice.MatchString(sent) {
 			continue
 		}
 		keep = append(keep, sent)
@@ -238,6 +261,32 @@ func clean(s string) string {
 	s = spaceDot.ReplaceAllString(s, "$1")
 	s = spaces.ReplaceAllString(s, " ")
 	return strings.TrimSpace(s)
+}
+
+// flagged says whether one of Mandate's own on-chain rules at level risk is
+// about the same thing as a risk's text: holders, supply or pools.
+func flagged(o *Out, text string) bool {
+	l := strings.ToLower(text)
+	for _, c := range o.Onchain.Checks {
+		if c.Level != "risk" {
+			continue
+		}
+		switch c.Key {
+		case "top10_share", "largest_wallet", "creator_share":
+			if strings.Contains(l, "concentrat") || strings.Contains(l, "top 10") || strings.Contains(l, "largest") || strings.Contains(l, "holder") {
+				return true
+			}
+		case "pool_money", "traders_24h":
+			if strings.Contains(l, "liquidity") || strings.Contains(l, "pool") {
+				return true
+			}
+		case "mint_authority", "freeze_authority", "extensions":
+			if strings.Contains(l, "mint") || strings.Contains(l, "freeze") || strings.Contains(l, "authority") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // sentences splits on a full stop followed by a space and a capital, so
@@ -281,7 +330,7 @@ func texts(raw json.RawMessage) []string {
 	return out
 }
 
-var researcherOf = map[string]string{"project": "project", "social": "social", "narrative": "story", "onchain": "onchain", "contrarian": "against", "news": "story"}
+var researcherOf = map[string]string{"project": "project", "social": "social", "narrative": "story", "onchain": "onchain", "contrarian": "against", "news": "story", "chainfacts": "onchain"}
 var researcherLabel = map[string]string{"project": "The project", "social": "Attention and community", "story": "The story", "onchain": "On-chain", "against": "The case against"}
 
 var topicOf = map[string]string{"traction": "Use and fees", "development": "Building", "project_quality": "The project", "team": "Team",
@@ -381,6 +430,8 @@ func bare(raw string) bool {
 	return strings.Trim(u.Path, "/") == "" && u.RawQuery == ""
 }
 
+var directionWord = map[string]string{"undervalued": "ahead", "overvalued": "behind", "neutral": "level"}
+
 var relRank = map[string]int{"primary": 3, "official": 2, "secondary": 1}
 
 func hundred(ps []float64) []int {
@@ -443,7 +494,14 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 		case "failed", "cancelled", "stopped":
 			st = "stopped"
 		}
-		rs.Dives = append(rs.Dives, Dive{ID: d.ID, StartedAt: d.StartedAt, FinishedAt: d.FinishedAt, State: st})
+		dv := Dive{ID: d.ID, StartedAt: d.StartedAt, FinishedAt: d.FinishedAt, State: st}
+		if b := f.Of[d.ID]; b != nil && b.Report != nil {
+			dv.Strength = b.Report.Score
+			if dir := directionWord[b.Report.Direction]; dir != "" {
+				dv.Direction = &dir
+			}
+		}
+		rs.Dives = append(rs.Dives, dv)
 	}
 	if f.Report == nil {
 		return
@@ -477,6 +535,7 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 		}
 	}
 	perRole := map[string][2]int{} // claims, counted
+	countedID := map[string]bool{}
 	var bestFor, bestAgainst *Claim
 	rank := func(c *Claim, rel string) int {
 		r := relRank[rel] * 10
@@ -523,6 +582,7 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 			c.Quote = c.Quote[:400] + "…"
 		}
 		rs.Claims = append(rs.Claims, c)
+		countedID[c.ID] = c.Counted
 		n := perRole[c.Researcher]
 		n[0]++
 		if c.Counted {
@@ -553,8 +613,8 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 	if f.Bundle != nil {
 		for _, r := range f.Bundle.Runs {
 			who, ok := researcherOf[r.Role]
-			if !ok || who == "against" {
-				continue
+			if !ok || who == "against" || r.Role == "chainfacts" {
+				continue // the on-chain facts read in code show under the on-chain researcher
 			}
 			st := Ready
 			switch {
@@ -570,11 +630,32 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 		}
 	}
 
+	for i, pt := range rs.Parts {
+		if pt.Researcher == "onchain" && pt.State == Stopped && perRole["onchain"][0] > 0 {
+			rs.Parts[i].State = Ready
+			rs.Parts[i].Summary = "Mandate read " + sym + "'s own account on Solana, its largest holders and its trading pools."
+			rs.Analysts++
+		}
+	}
+
 	// risks and open questions, without the ones about the making
 	for _, t := range texts(rep.Risks) {
 		ids := claimIDs(t, known)
 		if c := clean(t); c != "" {
-			rs.Risks = append(rs.Risks, Risk{Text: c, ClaimIDs: ids})
+			backed := 0
+			for _, id := range ids {
+				if countedID[id] {
+					backed++
+				}
+			}
+			sev := "low"
+			switch {
+			case backed >= 2 || (backed == 1 && flagged(o, c)):
+				sev = "high"
+			case backed == 1 || flagged(o, c):
+				sev = "medium"
+			}
+			rs.Risks = append(rs.Risks, Risk{Text: c, ClaimIDs: ids, Severity: sev})
 		}
 	}
 	for _, t := range texts(rep.Unknowns) {
@@ -593,7 +674,7 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 		if r.HorizonDays != nil {
 			days = *r.HorizonDays
 		}
-		dir := map[string]string{"undervalued": "ahead", "overvalued": "behind", "neutral": "level"}[r.Direction]
+		dir := directionWord[r.Direction]
 		if dir != "" {
 			rs.View.Direction = &dir
 		}
@@ -632,11 +713,17 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 			}
 			w := Way{Name: s.Name, Chance: chances[i], MovePct: s.ImpliedPct, Why: clean(s.Assumption)}
 			if d > 0 {
+				dd := d
+				w.HorizonDays = &dd
 				w.Line = moveLine(sym, bench, d, s.ImpliedPct)
 			}
 			rs.Ways = append(rs.Ways, w)
 		}
 		sort.SliceStable(rs.Ways, func(i, j int) bool { return order[rs.Ways[i].Name] < order[rs.Ways[j].Name] })
+	}
+	if f.Bundle != nil && f.Bundle.Report != nil && f.Bundle.Report.Confidence != nil {
+		c := int(math.Round(*f.Bundle.Report.Confidence * 100))
+		rs.View.Confidence = &c
 	}
 	if rs.View.Benchmark == "" {
 		rs.View.Benchmark = bench

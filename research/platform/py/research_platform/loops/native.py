@@ -303,6 +303,7 @@ async def _run(choice: Choice, system_prompt: str, task: str, tools: tuple[str, 
     budget = Decimal(str(budget_usd))
     previous: list[str] | None = None
     last_output = TURN_OUTPUT_TOKENS
+    nudged = False  # told once to record what its tools returned
 
     def spent() -> Decimal:
         return counted(rows)
@@ -452,9 +453,24 @@ async def _run(choice: Choice, system_prompt: str, task: str, tools: tuple[str, 
                 messages.append({"role": "tool", "tool_call_id": call["id"], "content": result[:limits.tool_result_chars]})
             _prune(messages)
             if no_data_exit and turns >= limits.no_data_turns and evidence_count(ctx.run_dir, market) == 0:
-                # nothing recorded after N turns: stop here, no final call
-                why = f"{NO_DATA} after {turns} turns"
-                return LoopResult(no_data_report(role, turns, ctx.tried, market), turns, f"partial: {why}", rows, partial=True)
+                # Nothing recorded after N turns. A researcher whose data
+                # calls answered has facts in hand and has only not written
+                # them down yet (6 Dec 2026: the on-chain researcher read
+                # authorities, pools and holders in four turns and was
+                # stopped with all of it unrecorded). It is told once to
+                # record now and given as many turns again; one with no
+                # answered call, or still nothing after that, stops here
+                # with no final call.
+                answered = sum(1 for t in ctx.tried if t.endswith(": ok"))
+                if answered and not nudged:
+                    nudged = True
+                    messages.append({"role": "user", "content": (
+                        f"You have {answered} tool results and have recorded no claim. Record them now: call evidence_append "
+                        "for every fact those results gave you that answers one of your questions, before any other call. "
+                        "The session stops if nothing is recorded.")})
+                elif not answered or turns >= 2 * limits.no_data_turns:
+                    why = f"{NO_DATA} after {turns} turns"
+                    return LoopResult(no_data_report(role, turns, ctx.tried, market), turns, f"partial: {why}", rows, partial=True)
             if refused_web and not turn_web:
                 # it asked for pages past the session's cap and got none:
                 # research is over (anything else it did this turn, such as

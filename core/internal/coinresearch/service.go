@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
 	"sort"
 	"strconv"
@@ -286,6 +287,8 @@ func (s *Service) thesis(o *Out, c *desk.Coin, sym string, now time.Time) Part {
 		if n.Call.Benchmark != "" {
 			th.Benchmark = n.Call.Benchmark
 		}
+		conf := n.Call.Confidence
+		th.Confidence = &conf
 		st := map[string]string{notes.Ahead: "ahead", notes.Behind: "behind"}[n.Call.Said]
 		if st == "" {
 			st = "level"
@@ -299,10 +302,36 @@ func (s *Service) thesis(o *Out, c *desk.Coin, sym string, now time.Time) Part {
 	}
 	broken, out := []string{}, []string{}
 	for _, k := range c.Conditions {
-		cd := Condition{ID: strconv.Itoa(k.N), Text: k.Text, Limit: k.Limit, NowDisplay: k.Now, BrokenAt: k.BrokenAt, Status: "unknown"}
+		cd := Condition{ID: strconv.Itoa(k.N), Text: k.Text, Limit: k.Limit, NowDisplay: k.Now, BrokenAt: k.BrokenAt, Status: "unknown",
+			Weight: map[string]string{"fatal": "must_hold", "structural": "structural", "watch": "watch"}[k.Severity],
+			Kind:   "number", Why: k.BreachMeans, WhenWritten: k.ValueAtFreeze, WhenWrittenDisplay: k.AtFreeze,
+			Streak: k.Streak, Needed: max(k.Persistence, 1), Readings: []TrendPoint{}}
+		if k.Kind == "event" {
+			cd.Kind = "news"
+		}
+		switch lt := strings.ToLower(k.LimitText); {
+		case cd.Kind == "news":
+		case strings.Contains(lt, "at least"), strings.Contains(lt, "above"):
+			cd.Direction = "above"
+		case strings.Contains(lt, "at most"), strings.Contains(lt, "below"):
+			cd.Direction = "below"
+		}
 		if k.Fact != nil && *k.Fact >= 1 && *k.Fact <= len(c.Facts) {
 			cd.Measure = c.Facts[*k.Fact-1].Key
+			seen := false
+			for _, m := range th.Measures {
+				seen = seen || m == cd.Measure
+			}
+			if !seen && cd.Measure != "" {
+				th.Measures = append(th.Measures, cd.Measure)
+			}
 		}
+		for _, ch := range k.Checks {
+			if ch.Value != nil {
+				cd.Readings = append(cd.Readings, TrendPoint{ch.At, *ch.Value})
+			}
+		}
+		sort.SliceStable(cd.Readings, func(i, j int) bool { return cd.Readings[i].At.Before(cd.Readings[j].At) })
 		if len(k.Checks) > 0 {
 			last := k.Checks[len(k.Checks)-1]
 			for _, ch := range k.Checks {
@@ -312,6 +341,20 @@ func (s *Service) thesis(o *Out, c *desk.Coin, sym string, now time.Time) Part {
 			}
 			at := last.At
 			cd.CheckedAt, cd.Now = &at, last.Value
+		}
+		if cd.Now == nil && cd.WhenWritten != nil && len(k.Checks) == 0 {
+			cd.Now = cd.WhenWritten // not checked since it was written
+		}
+		if cd.Now != nil && cd.Limit != nil && *cd.Limit != 0 && cd.Direction != "" {
+			gap := (*cd.Now - *cd.Limit) / math.Abs(*cd.Limit) * 100
+			switch {
+			case math.Abs(gap) < 0.05:
+				cd.GapDisplay = "at its limit"
+			case gap > 0:
+				cd.GapDisplay = pct(gap) + " above its limit"
+			default:
+				cd.GapDisplay = pct(-gap) + " below its limit"
+			}
 		}
 		against := ""
 		if k.LimitText != "" {
@@ -338,6 +381,27 @@ func (s *Service) thesis(o *Out, c *desk.Coin, sym string, now time.Time) Part {
 		}
 		th.Conditions = append(th.Conditions, cd)
 	}
+	state := "holds"
+	if len(broken) > 0 {
+		state = "broken"
+	} else if len(out) > 0 {
+		state = "close"
+	}
+	th.State = &state
+	th.Changes = append(th.Changes, n.WhatChanged...)
+	for _, v := range c.Versions {
+		tv := ThesisVersion{Version: v.Version, WrittenAt: v.WrittenAt, Claim: v.SaidWords, State: "open"}
+		switch {
+		case v.Current:
+			tv.State = "current"
+		case v.Result != nil && v.Result.Right:
+			tv.State = "right"
+		case v.Result != nil:
+			tv.State = "wrong"
+		}
+		th.Versions = append(th.Versions, tv)
+	}
+	sort.SliceStable(th.Versions, func(i, j int) bool { return th.Versions[i].Version > th.Versions[j].Version })
 	fh := &th.ForHolders
 	next := ""
 	if c.NextUpdateAt != nil {

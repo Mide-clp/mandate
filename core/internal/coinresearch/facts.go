@@ -149,6 +149,30 @@ func overview(o *Out, p *Pack, first time.Time, checkHour int, now time.Time) {
 	}
 	add(figure("fdv", "Value if every "+sym+" were out", m.FDV, money(m.FDV), fdvSub, st))
 	add(figure("volume_24h", "Traded in 24 hours", m.Volume24h, money(m.Volume24h), "", st))
+	if m.Rank != nil {
+		r := float64(*m.Rank)
+		add(figure("rank", "Place among all coins by market cap", &r, "Number "+count(int64(*m.Rank)), "", st))
+	}
+	if m.ATH != nil && *m.ATH > 0 {
+		sub := ""
+		if t, err := time.Parse(time.RFC3339, m.ATHAt); err == nil {
+			sub = "reached on " + dayYear(t, now)
+		}
+		if m.PriceUSD != nil && *m.PriceUSD < *m.ATH {
+			if sub != "" {
+				sub += "; "
+			}
+			sub += "today's price is " + pct((1 - *m.PriceUSD / *m.ATH)*100) + " below it"
+		}
+		add(figure("ath", "Highest price ever", m.ATH, price(m.ATH), sub, st))
+	}
+	if m.Circulating != nil && m.Total != nil && *m.Total > 0 {
+		out := *m.Circulating / *m.Total * 100
+		if out > 100 {
+			out = 100
+		}
+		add(figure("supply_out", "Share of all "+sym+" that is out now", &out, pct(out), "the rest is locked or not yet released", st))
+	}
 	if l := p.Llama; l != nil {
 		add(figure("tvl", "Money held in the protocol", l.TVL, money(l.TVL), "", &l.Stamp))
 		add(figure("fees_24h", "Fees paid by users in 24 hours", l.Fees24h, money(l.Fees24h), "", &l.Stamp))
@@ -235,6 +259,12 @@ func priceSection(o *Out, p *Pack, c, sol *Chart) Part {
 		if ch, ok := change(s, rangeDays[r]); ok {
 			v := math.Round(ch*100) / 100
 			pr.ChangePct[r] = &v
+		}
+	}
+	for _, r := range []string{"90d", "30d", "7d", "24h"} {
+		if s := c.Series[r]; len(s) > 0 {
+			pr.First = &FirstPrice{USD: s[0][1], At: time.UnixMilli(int64(s[0][0])).UTC()}
+			break
 		}
 	}
 	if last := c.Series["24h"]; len(last) > 0 {

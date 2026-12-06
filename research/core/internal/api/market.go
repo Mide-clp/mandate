@@ -259,7 +259,11 @@ type FindChecks struct {
 	Reasons    []string    `json:"reasons"`
 	Holders    *float64    `json:"holders"`
 	Top10Pct   *float64    `json:"top10_pct"`
-	Summary    string      `json:"summary"`
+	// Who the two numbers above were read from, by name, so a page credits
+	// the right source. Both come from Solana itself.
+	HoldersSource string `json:"holders_source,omitempty"`
+	Top10Source   string `json:"top10_pct_source,omitempty"`
+	Summary       string `json:"summary"`
 }
 
 // FindScout is the Scout's read.
@@ -393,7 +397,7 @@ func Checks(raw []byte, gateAt *time.Time) *FindChecks {
 				c.Value = &v
 			}
 			if u, err := url.Parse(r.SourceURL); err == nil && (u.Scheme == "http" || u.Scheme == "https") {
-				c.Source = strings.TrimPrefix(u.Hostname(), "www.")
+				c.Source = creditOf(u)
 			} else {
 				c.SourceURL = ""
 				if strings.HasPrefix(r.SourceURL, "settings://") {
@@ -417,6 +421,7 @@ func Checks(raw []byte, gateAt *time.Time) *FindChecks {
 			}
 			if name == "holder_count" && c.Value != nil {
 				out.Holders = c.Value
+				out.HoldersSource = "Solana"
 			}
 			if name == "top10_concentration" && c.Value != nil {
 				v := *c.Value
@@ -424,6 +429,7 @@ func Checks(raw []byte, gateAt *time.Time) *FindChecks {
 					v *= 100
 				}
 				out.Top10Pct = &v
+				out.Top10Source = "Solana"
 			}
 		}
 	}
@@ -664,4 +670,21 @@ func (s *Server) finding(ctx context.Context, subjectID, symbol string) (Finding
 	out.Research.Running = jobID != "" || b == "running" || b == "queued" || b == "waiting"
 	out.Estimate = signoff.Quote(ctx, s.pool)
 	return out, nil
+}
+
+// creditOf names who a check's number was read from, the way a page credits
+// it: the service's own name, never the address of the door it was read at.
+func creditOf(u *url.URL) string {
+	h := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
+	switch {
+	case strings.Contains(h, "coingecko.com") && strings.Contains(u.Path, "/onchain"), strings.Contains(h, "geckoterminal.com"):
+		return "GeckoTerminal"
+	case strings.Contains(h, "coingecko.com"):
+		return "CoinGecko"
+	case strings.Contains(h, "llama.fi"), strings.Contains(h, "defillama.com"):
+		return "DefiLlama"
+	case strings.Contains(h, "helius"), strings.Contains(h, "solana.com"), strings.Contains(h, "rpc"):
+		return "Solana"
+	}
+	return h
 }
