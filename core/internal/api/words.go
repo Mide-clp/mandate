@@ -25,3 +25,7 @@ func capFirst(s string) string {
 	}
 	return strings.ToUpper(s[:1]) + s[1:]
 }
+
+// ruleReadFrom and ruleIfBreaks are a rule's "Read from" and "If it breaks".
+func ruleReadFrom(metric string) string   { return reading.ReadFrom(metric) }
+func ruleIfBreaks(severity string) string { return reading.IfBreaks(severity) }

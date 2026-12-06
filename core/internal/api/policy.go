@@ -193,6 +193,7 @@ func lineOut(l store.Line, rd *store.ReadingRow, refs map[int64]store.FactRef, b
 	return map[string]any{
 		"id": l.ID, "line_id": l.LineID, "number": l.Number, "metric": l.Metric, "params": params,
 		"name": RuleName(l.Metric), "since": l.FirstTripAt, "checked_at": l.LastCheckedAt,
+		"read_from": ruleReadFrom(l.Metric), "if_breaks": ruleIfBreaks(l.Severity),
 		"op": l.Op, "threshold": l.Threshold, "unit": l.Unit, "severity": l.Severity,
 		"consecutive_checks": l.ConsecutiveChecks, "min_hours": l.MinHours,
 		"sentence": clauseSentence(l.Sentence, l.Metric, l.Op, l.Threshold, l.Unit),

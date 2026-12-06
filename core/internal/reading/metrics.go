@@ -16,6 +16,8 @@ type Metric struct {
 	DefaultOp        string   `json:"default_op"`
 	DefaultThreshold float64  `json:"default_threshold"`
 	Help             string   `json:"help"`
+	// ReadFrom names where the reading comes from; filled by Metrics.
+	ReadFrom string `json:"read_from"`
 }
 
 var allOps = []string{"lt", "lte", "gt", "gte", "eq"}
@@ -52,6 +54,9 @@ var metrics = []Metric{
 func Metrics() []Metric {
 	out := make([]Metric, len(metrics))
 	copy(out, metrics)
+	for i := range out {
+		out[i].ReadFrom = ReadFrom(out[i].Key)
+	}
 	return out
 }
 
