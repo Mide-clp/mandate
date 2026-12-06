@@ -60,7 +60,7 @@
       const i = document.querySelector<HTMLInputElement>('.look input');
       if (i) {
         e.preventDefault();
-        if (matchMedia('(max-width: 860px)').matches && id !== 'door') searching = true;
+        if (matchMedia('(max-width: 1040px)').matches && id !== 'door') searching = true;
         setTimeout(() => (id === 'door' ? i.focus() : barlook?.focus()));
       }
     }
@@ -90,7 +90,7 @@
     </nav>
     <span class="pbtns">
       {#if !bare && id !== 'door'}<button aria-label="Enter a wallet or a coin" onclick={() => ((searching = true), setTimeout(() => barlook?.focus()))}><Icon name="search" /></button>{/if}
-      <button aria-label="Change theme" onclick={() => app.toggleTheme()}><Icon name={app.theme === 'night' ? 'sun' : 'moon'} /></button>
+      <button class="pt" aria-label="Change theme" onclick={() => app.toggleTheme()}><Icon name={app.theme === 'night' ? 'sun' : 'moon'} /></button>
     </span>
   </div>
 </header>

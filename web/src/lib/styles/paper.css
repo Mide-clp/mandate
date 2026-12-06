@@ -167,6 +167,14 @@ tr.pick { cursor: pointer; }
   .tabbar a[aria-current='page'] { color: var(--ink); font-weight: 700; box-shadow: inset 0 2px 0 var(--ink); }
 }
 @media (min-width: 861px) { .top .pbtns { display: none; } }
+/* five places since Squads joined the bar: between the phone layout and 1040 the lookup folds into a search button
+   (the same one the phone has); pressing it swaps the places for the field until a lookup is made or Escape is pressed */
+@media (min-width: 861px) and (max-width: 1040px) {
+  .top .look { display: none; } .top .in { gap: 6px; } .top nav { gap: 0; flex: none; } .top nav a, .top nav button { padding: 0 6px; white-space: nowrap; } .top nav .sep { margin: 0 3px; } .top nav .signin { padding: 0 8px; }
+  .top .pbtns { display: flex !important; flex: none; margin-left: 0; } .top .pbtns .pt { display: none; }
+  .top .pbtns button { width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: none; color: var(--ink); border-radius: var(--r); } .top .pbtns button:hover { background: var(--sunk); }
+  .top.searching nav, .top.searching .pbtns { display: none !important; } .top.searching .look { display: block; flex: 1; max-width: none; margin: 0; }
+}
 @media (prefers-reduced-motion: no-preference) { .btn, .chip, .cite, .top nav a { transition: background-color 0.12s, color 0.12s, border-color 0.12s; } }
 
 /* ---------- shared page parts ---------- */
