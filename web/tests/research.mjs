@@ -1,0 +1,91 @@
+// Opens Research, a deep dive and a coin's page against a running Mandate with the research answers made up here,
+// so the pages are checked with a finished deep dive whether or not the running Mandate has one. Checks on each:
+// no page error, no sideways scroll, the words a reader must see, and none of the words a reader never sees.
+// Usage: PLAYWRIGHT_FROM=<dir with node_modules/playwright> MANDATE_URL=http://127.0.0.1:8803 node tests/research.mjs [shots dir]
+import { createRequire } from 'node:module';
+import path from 'node:path';
+const require = createRequire(path.resolve(process.env.PLAYWRIGHT_FROM ?? '.') + '/');
+const { chromium } = require('playwright');
+const base = process.env.MANDATE_URL ?? 'http://127.0.0.1:8803';
+const shots = process.argv[2];
+
+const WALLET = 'Test1111111111111111111111111111111111111111';
+const MINT = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
+const SID = '11111111-1111-4111-8111-111111111111', RID = '22222222-2222-4222-8222-222222222222', BID = '33333333-3333-4333-8333-333333333333';
+const at = '2026-12-05T10:00:00Z', end = '2026-12-05T10:14:00Z';
+const ev = (role, n, claim, url, reliability, supports = true, component = 'traction') => ({ id: n, role, claim_id: `${role}-${n}`, claim, source_url: url, reliability, supports, component, excerpt: '', retrieved_at: at });
+const evidence = [
+  ev('project', 1, 'Fees over 30 days were $11.8M, up from $9.7M', 'https://defillama.com/protocol/x', 'primary'),
+  ev('project', 2, 'Volume doubled in November', 'https://x.com/someone/status/1', 'unknown'),
+  ev('social', 3, 'Followers grew 2% in 30 days', 'https://x.com/x', 'primary'),
+  ev('narrative', 4, 'The buyback is a proposal with no vote date', 'https://forum.example/t/1', 'primary', false),
+  ev('onchain', 5, '54% of the supply is not out yet', 'https://www.coingecko.com/en/coins/x', 'primary', true, 'risk'),
+  ev('onchain', 6, 'The top 10 wallets hold 21.4%', 'javascript:alert(1)', 'secondary')
+];
+const report = {
+  report: { id: RID, subject_id: SID, bundle_id: BID, created_at: end, summary: 'Fees have grown while the price fell. Two unlocks stand in the way.', thesis: 'x', counter_thesis: 'y', confidence: 0.62, unknowns: ['Who buys the unlock'], risks: ['A quiet quarter cuts fees'],
+    score_total: 71, score_components: { components: { traction: { points: 21, max: 25 }, onchain: { points: 16, max: 25 } } }, value_word: 'undervalued', value_gap_pct: -18, value_low_pct: -30, value_high_pct: -5 },
+  evidence,
+  call: { direction: 'undervalued', benchmark: 'BTC', horizon_days: 60, invalidation: '30-day fees fall below $9.0M.', what_market_misses: 'The fees it earns are not yet counted.',
+    scenarios: [{ name: 'bear', probability: 0.25, assumption: 'The unlock is sold into thin pools.', implied_change_pct: -30 }, { name: 'bull', probability: 0.25, assumption: 'The buyback passes.', implied_change_pct: 35 }, { name: 'base', probability: 0.5, assumption: 'Fees hold.', implied_change_pct: 8 }],
+    valuation: { fair_value_basis: 'Fees from swaps: $11.8M in 30 days.', market_implied: '9 times a year of fees.', gap: 'About 18% below.', margin_of_safety: 'A quiet quarter.', catalysts: ['The buyback vote'], comparables: ['Raydium', 'Orca'] } }
+};
+const run = (role, stage, n, summary) => ({ id: `run-${role}`, role, stage, status: 'done', started_at: at, finished_at: end, evidence_rows: n, summary });
+const dive = {
+  bundle: { id: BID, subject_id: SID, status: 'done', started_at: at, finished_at: end },
+  runs: [run('project', 'research', 2, 'It is the main swap router on Solana.'), run('social', 'research', 1, 'Attention is steady.'), run('narrative', 'research', 1, null), run('onchain', 'research', 2, 'Supply is the weak point.'), run('contrarian', 'challenge', 0, null), run('synthesis', 'review', 0, null)],
+  attacks: [{ target_claim_id: 'project-2', attack: 'One post with no figure behind it.', verdict: 'refuted', resolving_fact: null }, { target_claim_id: 'project-1', attack: 'Three months is not a trend.', verdict: 'weakened', resolving_fact: 'Fees for the first half of December.' }],
+  report: { id: RID, score_total: 71, confidence: 0.62, direction: 'undervalued', horizon_days: 60, summary: report.report.summary, benchmark: 'BTC' }
+};
+const subject = { subject: { id: SID, identifier: MINT, name: 'Jupiter', status: 'watchlist' }, reports: [{ id: RID, created_at: end, confidence: 0.62, score_total: 71, summary: report.report.summary }], token: { symbol: 'JUP', solana_mint: MINT } };
+const row = { id: SID, subject_id: SID, status: 'done', started_at: at, finished_at: end, report_id: RID };
+const thesis = { state: 'active', versions: [], build: null, next_check_at: '2026-12-06T21:30:00Z', current: { id: 't', version: 1, status: 'active', stance: 'accumulate', horizon_months: 3, headline: 'Fees carry the price if the unlocks are absorbed.', created_at: end, superseded_at: null, last_checked_at: end,
+  predicates: [{ predicate_id: 'p1', severity: 'fatal', claim: '30-day fees stay above $9.0M', state: 'holding', trip_count: 0, required: 2, last_value: '$11.8M', last_checked_at: end }, { predicate_id: 'p2', severity: 'watch', claim: 'Top 10 wallets hold less than 30%', state: 'tripping', trip_count: 1, required: 2, last_value: '31%', last_checked_at: end }] } };
+const ANSWERS = [
+  [/\/api\/research\/subjects\?wallet=/, [{ ...subject.subject, reports: 1, latest_report_id: RID, latest_score: 71, latest_rated_at: end }]],
+  [/\/api\/research\/bundles\?/, [{ ...row, id: BID }]],
+  [new RegExp(`/api/research/bundles/${BID}$`), dive],
+  [new RegExp(`/api/research/reports/${RID}$`), report],
+  [/\/api\/research\/subjects\/[^/]+\/thesis$/, thesis],
+  [/\/api\/research\/subjects\/[^/]+\/asks$/, { quote: { enabled: true, ready: true }, asks: [] }],
+  [/\/api\/research\/subjects\/[^/]+\/finding$/, { checks: { passed: true, at: end, holders: 612400, top10_pct: 21.4, rows: [{ name: 'a', label: 'Mint', state: 'pass', says: 'Nobody can make more coins', fails: '' }, { name: 'b', label: 'Supply', state: 'fail', says: '', fails: 'More than half the supply is not out yet' }, { name: 'c', label: 'Hidden', state: 'not_configured', says: 'x', fails: 'x' }] }, research: { running: false, bundle_at: end } }],
+  [/\/api\/research\/subjects\/[^/]+$/, subject]
+];
+// what a reader never sees: how the work was done, what it cost, or the engine's own names for its parts
+const BAN = /\b(session|sessions|queue|queued|tool call|budget|cost|model|prompt|stage|sign-?off|run id|contrarian|synthesis|devil|second pass|in code|by ai|undefined|NaN|null)\b/i;
+const PAGES = [
+  ['research', '/research', ['Mandate is researching 1 of', 'Undervalued against Bitcoin', '71 of 100', 'Deep dives']],
+  ['dive', `/research/deep-dive/${BID}`, ['Four researchers found 6 claims', '5 of them held up', 'The claim was taken out', 'What would settle it', 'defillama.com', 'Taken out']],
+  ['coin', `/coin/${MINT}`, ['Bull, base and bear', 'Against Bitcoin over 60 days', 'The research behind it', 'Below fair value: about 18% below', 'Safety checks: 1 of 2 passed', 'For the longer view', 'Yours']]
+];
+const b = await chromium.launch();
+let bad = 0;
+for (const theme of ['day', 'night']) {
+  for (const [w, h] of [[1440, 900], [390, 844]]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h } });
+    await ctx.addInitScript(([t, a]) => { try { localStorage.setItem('m-theme', t); sessionStorage.setItem('m-view', a); } catch {} }, [theme, WALLET]);
+    await ctx.route('**/api/research/**', (route) => {
+      const u = new URL(route.request().url()), k = u.pathname + u.search;
+      const hit = ANSWERS.find(([re]) => re.test(k));
+      return hit ? route.fulfill({ json: hit[1] }) : route.continue();
+    });
+    const p = await ctx.newPage();
+    const errs = [];
+    p.on('pageerror', (e) => errs.push(String(e)));
+    for (const [name, u, must] of PAGES) {
+      errs.length = 0;
+      await p.goto(base + u, { waitUntil: 'networkidle' });
+      await p.waitForTimeout(700);
+      const text = await p.evaluate(() => document.querySelector('main')?.innerText ?? '');
+      const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      const jsLinks = await p.evaluate(() => [...document.querySelectorAll('a[href]')].filter((a) => /^javascript:/i.test(a.getAttribute('href'))).length);
+      const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160)), ...(over > 1 ? [`scrolls sideways by ${over}`] : []), ...must.filter((m) => !text.toLowerCase().includes(m.toLowerCase())).map((m) => `missing "${m}"`), ...(BAN.test(text) ? [`shows "${text.match(BAN)[0]}"`] : []), ...(jsLinks ? ['links a source that is not a web address'] : [])];
+      if (shots) await p.screenshot({ path: path.join(shots, `t-${name}-${w}-${theme}.png`), fullPage: true });
+      console.log(problems.length ? 'BAD ' : 'ok  ', `${name} ${w} ${theme}`, problems.join('; '));
+      bad += problems.length;
+    }
+    await ctx.close();
+  }
+}
+await b.close();
+process.exit(bad ? 1 : 0);

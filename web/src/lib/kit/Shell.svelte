@@ -1,5 +1,5 @@
 <!-- The frame every page shares: the name, one field for a wallet or a coin (key /), four places and More; on the
-     phone a tab bar. Research is its own build under /research, so its link is a full page load. No place lists coins the person did not bring. -->
+     phone a tab bar. No place lists coins the person did not bring. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
@@ -19,6 +19,7 @@
     if (p === '/') return view.address ? 'coins' : 'door';
     if (p.startsWith('/wallet')) return 'coins';
     if (p.startsWith('/coin')) return view.address ? 'coins' : 'coin';
+    if (p.startsWith('/research')) return 'research';
     if (p.startsWith('/activity')) return 'activity';
     if (p.startsWith('/record')) return 'record';
     if (p.startsWith('/check')) return 'squads';
@@ -73,7 +74,7 @@
     {#if bare || id === 'door'}<span class="look"></span>{:else}<Lookup bind:this={barlook} ondone={() => (searching = false)} />{/if}
     <nav aria-label="Places">
       {#if !bare}
-        {#each NAV as [nid, label, href] (nid)}<a {href} data-sveltekit-reload={nid === 'research' ? '' : undefined} aria-current={cur(nid)}>{label}</a>{/each}
+        {#each NAV as [nid, label, href] (nid)}<a {href} aria-current={cur(nid)}>{label}</a>{/each}
         <span class="menu" class:open={more}>
           <button aria-haspopup="true" aria-expanded={more} onclick={(e) => (e.stopPropagation(), (more = !more))}>More<Icon name="down" /></button>
           <span class="pop">{#each MORE as [mid, label, href, sub] (mid)}<a {href} aria-current={cur(mid)}>{label}<small>{sub}</small></a>{/each}</span>
@@ -95,7 +96,7 @@
 <main id="main" tabindex="-1" class:narrow={bare}>{@render children()}</main>
 {#if !bare}
   <nav class="tabbar" aria-label="Places">
-    {#each NAV as [nid, label, href, ic] (nid)}<a {href} data-sveltekit-reload={nid === 'research' ? '' : undefined} aria-current={cur(nid)}><Icon name={ic} />{label === 'Your coins' ? 'Coins' : label}</a>{/each}
+    {#each NAV as [nid, label, href, ic] (nid)}<a {href} aria-current={cur(nid)}><Icon name={ic} />{label === 'Your coins' ? 'Coins' : label}</a>{/each}
     <a href="/more" aria-current={['squads', 'how', 'more', 'admin'].includes(id) ? 'page' : undefined}><Icon name="more" />More</a>
   </nav>
 {/if}

@@ -178,7 +178,9 @@
       clearTimeout(timer);
       load(q, false);
     } catch (e) {
-      if (!quiet) startErr = e instanceof ApiError && e.status !== 404 && e.status !== 405 && e.sentence ? e.sentence : 'Mandate could not start the note just now. The facts are ready now. Try again in a minute.';
+      // asking for research is a signed-in wallet's own request
+      if (!quiet && e instanceof ApiError && e.status === 401) app.openSignIn();
+      else if (!quiet) startErr = e instanceof ApiError && e.status !== 404 && e.status !== 405 && e.sentence ? e.sentence : 'Mandate could not start the note just now. The facts are ready now. Try again in a minute.';
     }
     startBusy = false;
   }
