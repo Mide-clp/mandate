@@ -12,7 +12,7 @@ export type ListRow = {
   price?: number | null;
   /** The price's move since it was added, in percent (12 is 12%); absent when either price is not known. */
   move_pct?: number | null;
-  /** The coin page's state: none, writing, ready and the rest. */
+  /** none, writing, ready, or dead: no note, and Mandate does not research the coin (no live market, or no longer listed). */
   state: string;
 };
 export type YourList = { rows: ListRow[]; limit: number };
