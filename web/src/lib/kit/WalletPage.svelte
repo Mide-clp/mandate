@@ -243,7 +243,7 @@
         </div>
       {/each}
     </div>
-    <p class="note">Mandate reads this wallet from Solana once a day and when this page is opened. It only writes down and checks. It never trades.</p>
+    <p class="note">Mandate reads this wallet from Solana once a day. It only writes down and checks. It never trades.</p>
   </section>
   {@render leftout(d)}
   {/if}
