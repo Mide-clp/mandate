@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"net/http"
 	"time"
@@ -43,6 +45,38 @@ func useResolve(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 		}
 		return vault.NewClient(u, &http.Client{Timeout: 20 * time.Second})
 	}}
+	keyOf := func(key string) string {
+		h := sha256.Sum256([]byte("resolved\x00" + key))
+		return hex.EncodeToString(h[:])
+	}
+	// a ticker's coin may change hands over time: kept a week; an address
+	// is what it is for good
+	r.Kept = func(ctx context.Context, key string) (resolve.Result, bool) {
+		var x resolve.Result
+		var at time.Time
+		if err := pool.QueryRow(ctx, `select kind, id, symbol, name, mint, at from mandate.resolved where key_hash = $1`, keyOf(key)).
+			Scan(&x.Kind, &x.ID, &x.Symbol, &x.Name, &x.Mint, &at); err != nil {
+			return resolve.Result{}, false
+		}
+		if x.Kind == resolve.KindCoin && time.Since(at) > 7*24*time.Hour {
+			return resolve.Result{}, false
+		}
+		return x, true
+	}
+	r.Keep = func(ctx context.Context, key string, x resolve.Result) {
+		_, _ = pool.Exec(ctx, `insert into mandate.resolved (key_hash, kind, id, symbol, name, mint) values ($1,$2,$3,$4,$5,$6)
+			on conflict (key_hash) do update set kind = excluded.kind, id = excluded.id, symbol = excluded.symbol,
+			name = excluded.name, mint = excluded.mint, at = now()`, keyOf(key), x.Kind, x.ID, x.Symbol, x.Name, x.Mint)
+	}
+	// a coin Mandate already follows or has collected
+	r.Known = func(ctx context.Context, addr string) (resolve.Result, bool) {
+		x := resolve.Result{Kind: resolve.KindMint, ID: addr}
+		err := pool.QueryRow(ctx, `select symbol, name from (
+			select symbol, name, 0 as o from mandate.watchset_coin where mint = $1
+			union all select symbol, name, 1 from mandate.collect_token where network = 'solana' and address = $1
+			) k order by o limit 1`, addr).Scan(&x.Symbol, &x.Name)
+		return x, err == nil
+	}
 	srv.Resolve = &resolve.Handler{Resolver: r, Counter: counter, PerDay: envInt("RESOLVE_PER_DAY", resolve.DefaultPerDay),
 		Key: func() []byte {
 			if srv.RequesterKey != nil {

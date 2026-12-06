@@ -76,6 +76,13 @@ type Resolver struct {
 	// MaxVaultLookups bounds the transactions read to find a vault's
 	// multisig (checkup.MaxVaultLookups when 0).
 	MaxVaultLookups int
+	// Known answers an address Mandate already has as a coin, with no
+	// call to Solana or CoinGecko; nil: none is known.
+	Known func(ctx context.Context, addr string) (Result, bool)
+	// Kept and Keep hold answers that do not change (a coin's address, a
+	// ticker, a multisig) across restarts; nil: memory only.
+	Kept func(ctx context.Context, key string) (Result, bool)
+	Keep func(ctx context.Context, key string, r Result)
 
 	mu    sync.Mutex
 	cache map[string]cached
@@ -86,6 +93,10 @@ type cached struct {
 	r  Result
 	at time.Time
 }
+
+// NameWait is how long a coin's name may take before the address is
+// answered without it.
+const NameWait = 1500 * time.Millisecond
 
 // CacheFor is how long a resolved text is answered again without a call.
 const CacheFor = time.Hour
@@ -111,6 +122,20 @@ func (s *Resolver) Resolve(ctx context.Context, q string) (Result, error) {
 		return c.r, nil
 	}
 	s.mu.Unlock()
+	remember := func(r Result) {
+		s.mu.Lock()
+		if s.cache == nil {
+			s.cache = map[string]cached{}
+		}
+		s.cache[key] = cached{r, s.clock()}
+		s.mu.Unlock()
+	}
+	if s.Kept != nil {
+		if r, ok := s.Kept(ctx, key); ok {
+			remember(r)
+			return r, nil
+		}
+	}
 
 	var r Result
 	var err error
@@ -128,12 +153,12 @@ func (s *Resolver) Resolve(ctx context.Context, q string) (Result, error) {
 		return Result{}, err
 	}
 	if r.Kind != KindUnknown {
-		s.mu.Lock()
-		if s.cache == nil {
-			s.cache = map[string]cached{}
+		remember(r)
+		// A wallet's answer is not kept: it is one read, and a wallet's
+		// address is its owner's.
+		if s.Keep != nil && r.Kind != KindWallet && (r.Kind != KindCoin || r.Mint != "") {
+			s.Keep(ctx, key, r)
 		}
-		s.cache[key] = cached{r, s.clock()}
-		s.mu.Unlock()
 	}
 	return r, nil
 }
@@ -199,14 +224,22 @@ func (s *Resolver) coin(ctx context.Context, sym string) (Result, error) {
 
 // address reads what an address is on Solana.
 func (s *Resolver) address(ctx context.Context, a wallet.PublicKey) (Result, error) {
+	if s.Known != nil {
+		if r, ok := s.Known(ctx, a.String()); ok {
+			return r, nil
+		}
+	}
 	c := s.RPC()
-	isMint, err := readIsMint(ctx, c, a)
+	isMint, owner, err := readAccount(ctx, c, a)
 	if err != nil {
 		return Result{}, err
 	}
 	if isMint {
 		r := Result{Kind: KindMint, ID: a.String()}
 		if s.CG != nil {
+			// the name is a nicety: the page is not kept waiting for it
+			ctx, cancel := context.WithTimeout(ctx, NameWait)
+			defer cancel()
 			if ta, err := s.CG.Get(ctx, tokenmeasures.EPToken, "/api/v3/onchain/networks/solana/tokens/"+a.String(), nil); err == nil {
 				if t, err := tokenmeasures.ParseToken(ta); err == nil {
 					r.Symbol, r.Name = t.Symbol, t.Name
@@ -214,6 +247,13 @@ func (s *Resolver) address(ctx context.Context, a wallet.PublicKey) (Result, err
 			}
 		}
 		return r, nil
+	}
+	// A multisig's vaults sit at addresses off the curve and the multisig
+	// itself is an account of the Squads program; an address on the curve
+	// that no program owns is a person's wallet, and none of its
+	// transactions are read.
+	if wallet.OnCurve(a) && (owner == "" || owner == wallet.SystemProgram.String()) {
+		return Result{Kind: KindWallet, ID: a.String()}, nil
 	}
 	n := s.MaxVaultLookups
 	if n <= 0 {
@@ -243,6 +283,13 @@ const (
 )
 
 func readIsMint(ctx context.Context, c vault.Caller, a wallet.PublicKey) (bool, error) {
+	is, _, err := readAccount(ctx, c, a)
+	return is, err
+}
+
+// readAccount says whether a is a coin's address, and which program owns
+// the account ("" when there is no account).
+func readAccount(ctx context.Context, c vault.Caller, a wallet.PublicKey) (bool, string, error) {
 	var res struct {
 		Value *struct {
 			Owner string   `json:"owner"`
@@ -250,26 +297,29 @@ func readIsMint(ctx context.Context, c vault.Caller, a wallet.PublicKey) (bool, 
 		} `json:"value"`
 	}
 	if err := c.Call(ctx, "getAccountInfo", []any{a.String(), map[string]any{"encoding": "base64", "commitment": wallet.Confirmed}}, &res); err != nil {
-		return false, errors.New("could not read the address on Solana")
+		return false, "", errors.New("could not read the address on Solana")
 	}
-	if res.Value == nil || len(res.Value.Data) == 0 {
-		return false, nil
+	if res.Value == nil {
+		return false, "", nil
+	}
+	if len(res.Value.Data) == 0 {
+		return false, res.Value.Owner, nil
 	}
 	owner := res.Value.Owner
 	if owner != wallet.TokenProgram.String() && owner != wallet.Token2022Program.String() {
-		return false, nil
+		return false, owner, nil
 	}
 	data, err := base64.StdEncoding.DecodeString(res.Value.Data[0])
 	if err != nil {
-		return false, nil
+		return false, owner, nil
 	}
 	switch {
 	case len(data) == mintLen:
-		return true, nil
+		return true, owner, nil
 	case len(data) > accountTypeAt && owner == wallet.Token2022Program.String():
-		return data[accountTypeAt] == accountTypeMnt, nil
+		return data[accountTypeAt] == accountTypeMnt, owner, nil
 	}
-	return false, nil
+	return false, owner, nil
 }
 
 // Handler serves GET /api/resolve?q= with fair use.

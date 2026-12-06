@@ -2,6 +2,7 @@ package resolve
 
 import (
 	"context"
+	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -201,5 +202,59 @@ func TestResolveWalletWhenTransactionsFail(t *testing.T) {
 	got, err := r.Resolve(context.Background(), k["wallet"].String())
 	if err != nil || got.Kind != KindWallet {
 		t.Fatalf("%+v %v", got, err)
+	}
+}
+
+// A coin Mandate already has is answered with no call; an answer that does
+// not change is kept and read back; a wallet's is never kept; a wallet on
+// the curve has none of its transactions read.
+func TestResolveKnownAndKept(t *testing.T) {
+	r, f, k := setup(t)
+	ctx := context.Background()
+	kept := map[string]Result{}
+	r.Keep = func(_ context.Context, key string, x Result) { kept[key] = x }
+	r.Kept = func(_ context.Context, key string) (Result, bool) { x, ok := kept[key]; return x, ok }
+	r.Known = func(_ context.Context, addr string) (Result, bool) {
+		if addr == k["mint22"].String() {
+			return Result{Kind: KindMint, ID: addr, Symbol: "TWO", Name: "Two"}, true
+		}
+		return Result{}, false
+	}
+	got, err := r.Resolve(ctx, k["mint22"].String())
+	if err != nil || got.Symbol != "TWO" || f.calls != 0 {
+		t.Fatalf("known coin: %+v %v after %d calls", got, err, f.calls)
+	}
+	if _, err := r.Resolve(ctx, k["mint"].String()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := r.Resolve(ctx, k["wallet"].String()); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := kept[k["mint"].String()]; !ok || len(kept) != 2 {
+		t.Fatalf("kept: %d answers", len(kept))
+	}
+	if _, ok := kept[k["wallet"].String()]; ok {
+		t.Fatal("a wallet's answer was kept")
+	}
+	// after a restart the kept answer is read with no call
+	r.cache = nil
+	n := f.calls
+	f.fail = true
+	if got, err := r.Resolve(ctx, k["mint"].String()); err != nil || got.Kind != KindMint || f.calls != n {
+		t.Fatalf("kept answer: %+v %v, calls %d then %d", got, err, n, f.calls)
+	}
+}
+
+func TestWalletOnTheCurveReadsNoTransactions(t *testing.T) {
+	r, f, _ := setup(t)
+	pub, _, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var a wallet.PublicKey
+	copy(a[:], pub)
+	got, err := r.Resolve(context.Background(), a.String())
+	if err != nil || got.Kind != KindWallet || f.calls != 1 {
+		t.Fatalf("%+v %v after %d calls", got, err, f.calls)
 	}
 }
