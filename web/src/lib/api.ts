@@ -5,7 +5,9 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     public code: string,
-    public sentence: string
+    public sentence: string,
+    /** On a refusal for too many reads: true when it lasts until 00:00 UTC, false for the per-minute rate. */
+    public daily: boolean = false
   ) {
     super(sentence || code || `HTTP ${status}`);
   }
@@ -29,10 +31,10 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     body = null;
   }
   if (!res.ok) {
-    const b = (body ?? {}) as { error?: string; sentence?: string };
+    const b = (body ?? {}) as { error?: string; sentence?: string; daily?: boolean };
     // Problem bodies are {error: key, sentence}; the platform's auth routes send {error: sentence}.
     const sentence = b.sentence || (b.error && b.error.includes(' ') ? capital(b.error) + '.' : '') || 'Mandate could not do that just now. Nothing was changed. Try again.';
-    throw new ApiError(res.status, b.sentence ? b.error || '' : '', sentence);
+    throw new ApiError(res.status, b.sentence ? b.error || '' : '', sentence, b.daily === true);
   }
   return body as T;
 }
@@ -46,4 +48,4 @@ export const send = (method: string, body?: unknown): RequestInit => ({ method, 
 
 /** True when the core refused a read because this visitor has used the day's reads. The core's own sentence for
  *  that is never printed: each page says what the person can do after 00:00 UTC in its own words. */
-export const dayUsed = (e: unknown): boolean => e instanceof ApiError && e.status === 429 && /00:00 UTC/.test(e.sentence ?? '');
+export const dayUsed = (e: unknown): boolean => e instanceof ApiError && e.status === 429 && e.daily;
