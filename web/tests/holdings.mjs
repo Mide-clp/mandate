@@ -8,14 +8,15 @@ const require = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url);
 const { chromium } = require('playwright');
 
 const base = process.env.MANDATE_URL ?? 'http://127.0.0.1:8803';
-const WALLET = '91gifqEv4gVUYq3RXu5QVGu1KEafuaJx7VF8zmi8ZR9Y';
+// a made-up address: the answers are stand-ins, so no real wallet is named here
+const WALLET = 'StandinWa11et' + 'ForTheHo1dings' + 'Check' + '1'.repeat(12);
 const MINT = 'So11111111111111111111111111111111111111112';
 const OTHER = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
 
 const row = (over = {}) => ({ rank: 1, mint: MINT, symbol: 'SOL', name: 'Solana', value_usd: 2.55, share: 1, judged: true, why_not: '', state: 'none', worst: '', tally: '', note: null, broken_condition_id: null, ...over });
 const note = { call: { said_words: 'Likely to beat SOL' } };
 const page = (over = {}) => ({
-  state: 'nothing', wallet: '91gi…ZR9Y', sentence: '', sub: '', read_at: '2026-12-05T14:29:24Z', checked_at: null, total_usd: 2.55, total_of: 1, count: 1, shown: 1, cap: 5,
+  state: 'nothing', wallet: 'Stan…1111', sentence: '', sub: '', read_at: '2026-12-05T14:29:24Z', checked_at: null, total_usd: 2.55, total_of: 1, count: 1, shown: 1, cap: 5,
   capped: false, owner: false, judged: [], listed: [], writing: 0, since: null, skipped: 'Mandate researches 1 of the 1 coin in this wallet.', left_out: [], rules: null,
   counts: { total: 1, researched: 1, stablecoin: 0, wrapped_sol: 0, delisted: 0, market: 0, value: 0, cap: 0 }, ...over,
 });
@@ -36,7 +37,8 @@ const CASES = [
   ['researched, note ready, daily review says needs you', page({ state: 'ready', judged: [row({ state: 'ready', note, worst: 'holds', review: { status: 'needs_you', line: 'The largest holder sold.' } })] }), 'Needs you'],
   ['shown and not researched only (listed), lists as the core sent them on 6 Dec', page({ judged: null, listed: [row({ judged: false, state: 'listed', why_not: 'SOL is listed, with no call' })], left_out: null }), 'Not researched'],
   ['one researched and one shown', page({ total_of: 2, judged: [row({ state: 'none' })], listed: [row({ rank: 2, mint: OTHER, symbol: 'JUP', name: 'Jupiter', judged: false, state: 'listed', why_not: 'A stablecoin is shown and not researched' })] }), 'Facts ready'],
-  ['left out only, answered as "empty" (the core on 6 Dec for a wallet with one coin under $10)', page({ state: 'empty', sentence: 'Mandate found no coins in this wallet.', count: 0, shown: 0, left_out: [{ mint: MINT, symbol: 'SOL', name: 'Solana', value_usd: 2.72, share: 1, rule: 'value', detail: 'Worth under $10', anyway: false }], skipped: 'Mandate researches 0 of the 1 coin in this wallet. 1 is left out: 1 worth under $10.' }), 'Worth under $10'],
+  ['left out only (a wallet with one coin under $10)', page({ state: 'left_out', sentence: 'This wallet has 1 coin, and Mandate does not research it.', count: 0, shown: 0, left_out: [{ mint: MINT, symbol: 'SOL', name: 'Solana', value_usd: 2.72, share: 1, rule: 'value', detail: 'Worth under $10', anyway: false }], skipped: 'Mandate researches 0 of the 1 coin in this wallet. 1 is left out: 1 worth under $10.' }), 'Worth under $10'],
+  ['left out only, answered as "empty" (an older answer): the coin still draws', page({ state: 'empty', count: 0, shown: 0, left_out: [{ mint: MINT, symbol: 'SOL', name: 'Solana', value_usd: 2.72, share: 1, rule: 'value', detail: 'Worth under $10', anyway: false }] }), 'Open SOL'],
   ['two rows with the same rank', page({ total_of: 2, judged: [row({ state: 'none' }), row({ mint: OTHER, symbol: 'JUP', name: 'Jupiter', state: 'writing' })] }), 'Facts ready'],
 ];
 

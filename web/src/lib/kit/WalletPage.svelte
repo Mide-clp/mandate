@@ -106,6 +106,8 @@
   const loBig = $derived(leftOut.filter((o) => (o.value_usd ?? 0) >= minValue));
   const loRest = $derived(leftOut.filter((o) => (o.value_usd ?? 0) < minValue));
   let loOpen = $state(false);
+  /** Every coin in the wallet is left out: the list is the page, so it is open and the count sentence is not repeated. */
+  const allLeft = $derived(!!d && !rows.length && !d.listed.length && !!d.left_out?.length);
   let loAll = $state(false);
   const loShown = $derived(loBig.length && !loAll ? loBig : leftOut);
   /** A row's reason with its own figures only: the thresholds are said once, above the list. */
@@ -160,7 +162,7 @@
   {#if mine}<nav class="tabs2" aria-label="Your coins"><a href="/" aria-current={tab === 'hold' ? 'page' : undefined}>Holdings {x.judged.length + x.listed.length}</a><a href="/?tab=list" aria-current={tab === 'list' ? 'page' : undefined}>Your list{listed === null ? '' : ` ${listed}`}</a></nav>{/if}
 {/snippet}
 {#snippet skipped(x: HoldingsPage)}
-  {#if x.skipped}
+  {#if x.skipped && !allLeft}
     <section class="skip1" aria-label="What Mandate does not research here">
       <p><b>{skip[0]}</b>{skip[1]}</p>
     </section>
@@ -202,7 +204,7 @@
       {#if !loOpen && (rows.length || x.listed.length)}
         <p class="more1"><button class="lk green" aria-expanded="false" onclick={() => (loOpen = true)}>See the {x.left_out.length} left out, with each coin's value and reason</button></p>
       {:else}
-        {#if x.rules}<p class="rules">A live market means at least {x.rules.min_trades_24h} trades in 24 hours and at least {whole(x.rules.min_pool_usd)} in its pools.</p>{/if}
+        {#if x.rules && x.left_out.some((o) => o.rule === 'market')}<p class="rules">A live market means at least {x.rules.min_trades_24h} trades in 24 hours and at least {whole(x.rules.min_pool_usd)} in its pools.</p>{/if}
         <div class="lorows" role="table" aria-label="Coins left out">
           <div class="lohead" role="row"><span role="columnheader">Coin</span><span class="num" role="columnheader">Value held</span><span role="columnheader">Why it is left out</span><span></span></div>
           {#each loShown as o (o.mint)}
@@ -210,7 +212,7 @@
               <span class="nm" role="cell">{#if o.symbol}<b>{o.symbol}</b>{#if o.name && o.name !== o.symbol}{' '}<span class="faint">{o.name}</span>{/if}{:else}<span class="mono">{short(o.mint)}</span>{/if}</span>
               <span class="num" role="cell">{o.value_usd == null ? 'No price' : o.value_usd > 0 && o.value_usd < 0.01 ? 'Under $0.01' : usd(o.value_usd)}</span>
               <span class="why" role="cell">{own(o.detail)}</span>
-              <span class="do" role="cell">{#if canAnyway(o)}{#if app.signedIn}<a href="/coin/{encodeURIComponent(o.mint)}?w=1&anyway=1">Research it anyway</a>{:else}<button class="lk" onclick={() => app.openSignIn()}>Sign in to research it</button>{/if}{/if}</span>
+              <span class="do" role="cell">{#if canAnyway(o)}{#if app.signedIn}<a href="/coin/{encodeURIComponent(o.mint)}?w=1&anyway=1">Research it anyway</a>{:else}<button class="lk" onclick={() => app.openSignIn()}>Sign in to research it</button>{/if}{:else if o.rule === 'value'}<a href="/coin/{encodeURIComponent(o.mint)}">Open {o.symbol || 'the coin'}</a>{/if}</span>
             </div>
           {/each}
         </div>
@@ -230,7 +232,7 @@
 {:else if d.state === 'empty' && !d.left_out?.length && !d.listed.length && !n}
   <header class="ph">{@render eyebrow()}<h1 class="h1">Mandate found no coins in this wallet.</h1><p class="lede">The address is a real wallet on Solana, and it holds no tokens right now.</p>{@render other()}</header><Foot />
 {:else if !n}
-  <header class="ph">{@render eyebrow()}<h1 class="h1">Nothing in this wallet meets Mandate's rules for research.</h1><p class="lede">Mandate leaves out dead coins, dust and worthless tokens before it researches anything. You can still enter one coin by its address or name.</p>{@render other()}</header>
+  <header class="ph">{@render eyebrow()}<h1 class="h1">Nothing in this wallet meets Mandate's rules for research.</h1><p class="lede">{allLeft ? 'Each coin here is left out for the reason shown below. ' : ''}You can still open any coin by its name or address.</p>{@render other()}</header>
   {@render tabs(d)}
   {#if tab === 'list'}<YourList onchange={(k) => (listed = k)} />{:else}
   {@render skipped(d)}
