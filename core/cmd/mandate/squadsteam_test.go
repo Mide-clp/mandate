@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
@@ -43,19 +44,21 @@ func (f *teamRPC) Call(_ context.Context, method string, params any, out any) er
 	return json.Unmarshal(b, out)
 }
 
-// One Squads, read by anyone: its members with what each may do and
-// Mandate's key named; its vault's activity; an address with no Squads is
+// One Squads, read by anyone: its members with what each may do (no
+// member is called Mandate's: Mandate holds no key); its vault's activity; an address with no Squads is
 // said to be one; a bad address is refused.
 func TestSquadsTeamPages(t *testing.T) {
-	key := func(name string) wallet.PublicKey { return wallet.PublicKey(sha256.Sum256([]byte("squads team test " + name))) }
-	ms, alice, agent := key("team"), key("alice"), key("agent")
+	key := func(name string) wallet.PublicKey {
+		return wallet.PublicKey(sha256.Sum256([]byte("squads team test " + name)))
+	}
+	ms, alice, bob := key("team"), key("alice"), key("bob")
 	rpc := &teamRPC{accts: map[string][]byte{
 		ms.String(): squads.EncodeMultisig(&squads.Multisig{CreateKey: key("c"), Threshold: 1, TimeLock: 86400,
-			Members: []squads.Member{{Key: alice, Permissions: 7}, {Key: agent, Permissions: squads.PermInitiate}}}),
+			Members: []squads.Member{{Key: alice, Permissions: 7}, {Key: bob, Permissions: squads.PermInitiate}}}),
 	}}
 	srv := &api.Server{Mode: func(context.Context) api.Mode { return api.Mode{Mode: "live"} }}
 	rd := &teamread.Reader{RPC: func() vault.Caller { return rpc }}
-	useSquadsTeamWith(srv, nil, nil, nil, rd, func(context.Context) map[string]bool { return map[string]bool{agent.String(): true} })
+	useSquadsTeamWith(srv, nil, nil, nil, rd)
 	h := srv.Handler()
 	get := func(path string) (int, map[string]any) {
 		req := httptest.NewRequest(http.MethodGet, path, nil)
@@ -70,7 +73,7 @@ func TestSquadsTeamPages(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("members: %d %v", code, m)
 	}
-	if m["sentence"] != "2 members, 1 of whom can approve. 1 must approve a proposal." || m["agent"] != agent.String() || m["you_member"] != false {
+	if m["sentence"] != "2 members, 1 of whom can approve. 1 must approve a proposal." || m["you_member"] != false {
 		t.Fatalf("members: %v", m)
 	}
 	if m["time_lock_words"] != "Time lock of 1 day: an approved proposal waits 1 day before it can be carried out." {
@@ -78,12 +81,18 @@ func TestSquadsTeamPages(t *testing.T) {
 	}
 	rows := m["members"].([]any)
 	a0, a1 := rows[0].(map[string]any), rows[1].(map[string]any)
-	if a0["permission_words"] != "Proposes, approves and carries out" || a0["agent"] != false || a0["last_signed_words"] != "Not signed in 90 days" {
+	if a0["permission_words"] != "Proposes, approves and carries out" || a0["last_signed_words"] != "Not signed in 90 days" {
 		t.Fatalf("alice: %v", a0)
 	}
-	if a1["agent"] != true || a1["agent_extra"] != false || a1["permission_words"] != "Proposes only" ||
-		a1["agent_words"] != "Mandate's key. It can only propose: it cannot approve, carry out or change members." {
-		t.Fatalf("agent: %v", a1)
+	if a1["permission_words"] != "Proposes only" {
+		t.Fatalf("bob: %v", a1)
+	}
+	for _, r := range rows {
+		for k := range r.(map[string]any) {
+			if strings.HasPrefix(k, "agent") {
+				t.Fatalf("a member still says %q", k)
+			}
+		}
 	}
 
 	code, act := get("/api/squads/" + ms.String() + "/activity")
@@ -91,7 +100,7 @@ func TestSquadsTeamPages(t *testing.T) {
 		t.Fatalf("activity: %d %v", code, act)
 	}
 	code, ps := get("/api/squads/" + ms.String() + "/proposals/solana")
-	if code != http.StatusOK || ps["sentence"] != "Mandate has made no proposals in this Squads." {
+	if code != http.StatusOK || ps["sentence"] != "This team has no open proposals in Squads." {
 		t.Fatalf("proposals: %d %v", code, ps)
 	}
 
@@ -114,9 +123,6 @@ func TestSquadsTeamWords(t *testing.T) {
 			t.Errorf("permissionWords(%d) = %q", c.mask, got)
 		}
 	}
-	if got := agentWords(7); got != "Mandate's key. In Squads it can also approve and carry out; Mandate itself only ever proposes." {
-		t.Errorf("agentWords(7) = %q", got)
-	}
 	if got := membersSentence(3, 2, 2); got != "3 members, 2 of whom can approve. 2 must approve a proposal." {
 		t.Errorf("membersSentence = %q", got)
 	}
@@ -127,7 +133,7 @@ func TestSquadsTeamWords(t *testing.T) {
 	if got := usdWords(12345.6); got != "$12,346" {
 		t.Errorf("usdWords = %q", got)
 	}
-	if got := proposalWords(3, "A", []string{"B"}, "B", map[string]bool{"A": true}); got != "Proposal 3 · proposed by A (Mandate's key) · signed by B" {
+	if got := proposalWords(3, "A", []string{"B"}, "B"); got != "Proposal 3 · proposed by A · signed by B" {
 		t.Errorf("proposalWords = %q", got)
 	}
 }

@@ -2,13 +2,11 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
 	"math"
 	"net/http"
-	"os"
 	"sort"
 	"strconv"
 	"strings"
@@ -20,7 +18,6 @@ import (
 
 	"github.com/mide-clp/mandate/internal/api"
 	"github.com/mide-clp/mandate/internal/holdings"
-	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/squads"
 	"github.com/mide-clp/mandate/internal/store"
@@ -43,43 +40,15 @@ func squadsApp(multisig string) string {
 // useSquadsTeam serves one Squads team's pages, read from Solana for
 // anyone (read-only; a vault's address answers for its Squads):
 //
-//	GET /api/squads/{address}/members           settings and members, each with what it may do, when it last signed, and Mandate's key
+//	GET /api/squads/{address}/members           settings and members, each with what it may do and when it last signed
 //	GET /api/squads/{address}/vaults            every vault with its coins and value
 //	GET /api/squads/{address}/activity          a vault's transactions of the last 90 days, 40 a page (?vault=, ?before=)
-//	GET /api/squads/{address}/proposals/solana  the proposals on Solana: state, signatures, who made them, Mandate's
+//	GET /api/squads/{address}/proposals/solana  the team's own proposals on Solana, read-only: state, signatures, who made them
+//
+// Mandate holds no key: it never proposes, signs or sends.
 func useSquadsTeam(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hold *holdings.Service) {
 	rd := &teamread.Reader{RPC: func() vault.Caller { return solanaRPC() }}
-	useSquadsTeamWith(srv, st, pool, hold, rd, func(ctx context.Context) map[string]bool { return mandateKeys(ctx, pool) })
-}
-
-// mandateKeys are the public keys Mandate proposes with: its own key file
-// and every team's agent key it keeps.
-func mandateKeys(ctx context.Context, pool *pgxpool.Pool) map[string]bool {
-	out := map[string]bool{}
-	if p := keys.Path(keys.AgentKey); p != "" {
-		if b, err := os.ReadFile(p); err == nil {
-			var k []byte
-			if json.Unmarshal(b, &k) == nil && len(k) == 64 {
-				out[wallet.PublicKey(k[32:64]).String()] = true
-			}
-			for i := range k {
-				k[i] = 0
-			}
-		}
-	}
-	if pool != nil {
-		rows, err := pool.Query(ctx, `select pubkey from mandate.agent_key union select agent_member from mandate.treasury where agent_member is not null`)
-		if err == nil {
-			for rows.Next() {
-				var k string
-				if rows.Scan(&k) == nil && k != "" {
-					out[k] = true
-				}
-			}
-			rows.Close()
-		}
-	}
-	return out
+	useSquadsTeamWith(srv, st, pool, hold, rd)
 }
 
 type squadsErr struct {
@@ -95,7 +64,7 @@ var (
 	errSolanaRead = &squadsErr{http.StatusBadGateway, "solana", "Mandate could not read this Squads from Solana just now. Nothing was saved. Try again in a minute."}
 )
 
-func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hold *holdings.Service, rd *teamread.Reader, agentsOf func(context.Context) map[string]bool) {
+func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hold *holdings.Service, rd *teamread.Reader) {
 	now := func() time.Time { return time.Now().UTC() }
 	fail := func(w http.ResponseWriter, a string, err error) {
 		var e *squadsErr
@@ -173,7 +142,6 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 			}
 			ms := t.Multisig
 			me := signedIn(r)
-			agents := agentsOf(ctx)
 			since := now().AddDate(0, 0, -ActivityDays)
 			hist, herr := rd.History(ctx, t.Address, since)
 			last := map[string]time.Time{}
@@ -182,21 +150,11 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 			}
 			v0, _, _ := squads.VaultAddress(t.Address, 0)
 			members := []map[string]any{}
-			var agent *string
 			you := false
 			for _, m := range ms.Members {
 				k := m.Key.String()
-				isAgent := agents[k]
 				row := map[string]any{"address": k, "permissions": squads.PermissionNames(m.Permissions),
-					"permission_words": permissionWords(m.Permissions), "agent": isAgent, "agent_words": "", "agent_extra": false,
-					"last_signed_at": nil, "you": me != "" && me == k}
-				if isAgent {
-					kk := k
-					agent = &kk
-					extra := m.Permissions&^squads.PermInitiate != 0
-					row["agent_extra"] = extra || m.Permissions&squads.PermInitiate == 0
-					row["agent_words"] = agentWords(m.Permissions)
-				}
+					"permission_words": permissionWords(m.Permissions), "last_signed_at": nil, "you": me != "" && me == k}
 				switch at, ok := last[k]; {
 				case ok:
 					row["last_signed_at"] = at
@@ -223,7 +181,7 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 				"threshold": ms.Threshold, "voters": ms.Voters(), "members_count": len(ms.Members),
 				"time_lock_seconds": ms.TimeLock, "time_lock_words": timeLockWords(ms.TimeLock),
 				"settings_words": settingsWords(ms.ConfigAuthority), "sentence": membersSentence(len(ms.Members), ms.Voters(), int(ms.Threshold)),
-				"members": members, "agent": agent, "you_member": you, "signed_in": me != "",
+				"members": members, "you_member": you, "signed_in": me != "",
 				"read_at": t.ReadAt, "read_words": "Read from Solana " + timeWords(t.ReadAt), "history_words": histWords}
 			if k := keptTeam(ctx, t.Address.String()); k != nil {
 				out["kept"], out["team_id"] = true, k.ID
@@ -384,7 +342,6 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 				fail(w, a, err)
 				return
 			}
-			agents := agentsOf(ctx)
 			props, _ := rd.Proposals(ctx, t.Address)
 			byTx := map[string]teamread.Proposal{}
 			for _, p := range props {
@@ -440,8 +397,8 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 						if signed == nil {
 							signed = []string{}
 						}
-						row["proposal"] = map[string]any{"index": idx, "proposed_by": byPtr, "proposed_by_mandate": agents[by],
-							"signed_by": signed, "carried_out_by": it.Executor, "words": proposalWords(idx, by, signed, it.Executor, agents)}
+						row["proposal"] = map[string]any{"index": idx, "proposed_by": byPtr,
+							"signed_by": signed, "carried_out_by": it.Executor, "words": proposalWords(idx, by, signed, it.Executor)}
 					}
 				}
 				items = append(items, row)
@@ -472,22 +429,6 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 				fail(w, a, err)
 				return
 			}
-			agents := agentsOf(ctx)
-			// Mandate's own record of what each of its proposals does
-			type rec struct {
-				number int64
-				what   string
-			}
-			recs := map[uint64]rec{}
-			if k := keptTeam(ctx, t.Address.String()); k != nil && st != nil {
-				if ps, err := st.Proposals(ctx, k.ID, ""); err == nil {
-					for _, p := range ps {
-						if p.TransactionIndex != nil && *p.TransactionIndex > 0 {
-							recs[uint64(*p.TransactionIndex)] = rec{p.ID, strings.TrimSuffix(strings.TrimSpace(p.Title), ".")}
-						}
-					}
-				}
-			}
 			// the creator of one whose transaction is closed: from the team's own transactions
 			var whos map[uint64]*teamread.Who
 			for _, p := range props {
@@ -499,54 +440,38 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 				}
 			}
 			needed := int(t.Multisig.Threshold)
-			var agent *string
-			for _, m := range t.Multisig.Members {
-				if agents[m.Key.String()] {
-					k := m.Key.String()
-					agent = &k
-				}
-			}
 			counts := map[string]int{"waiting": 0, "approved": 0, "executed": 0, "rejected": 0, "cancelled": 0}
-			mine := 0
 			rows := []map[string]any{}
 			for _, p := range props {
 				creator := p.Creator
 				if creator == "" && whos != nil && whos[p.Index] != nil {
 					creator = whos[p.Index].ProposedBy
 				}
-				rc, recorded := recs[p.Index]
-				by := agents[creator] || recorded
 				status, words := proposalState(p, t.Multisig.StaleTransactionIndex)
-				if by {
-					mine++
-					c := status
-					if c == "stale" || c == "draft" {
-						c = "cancelled"
-						if status == "draft" {
-							c = "waiting"
-						}
+				c := status
+				if c == "stale" || c == "draft" {
+					c = "cancelled"
+					if status == "draft" {
+						c = "waiting"
 					}
-					counts[c]++
 				}
-				var at, cr, number any
+				counts[c]++
+				var at, cr any
 				if !p.StatusAt.IsZero() {
 					at = p.StatusAt
 				}
 				if creator != "" {
 					cr = creator
 				}
-				if recorded {
-					number = rc.number
-				}
 				kind := p.Kind
 				if kind == "" {
 					kind = "other"
 				}
 				rows = append(rows, map[string]any{"index": p.Index, "kind": kind, "status": status, "status_words": words, "status_at": at,
-					"creator": cr, "by_mandate": by, "approved": p.Approved, "rejected": p.Rejected, "cancelled": p.Cancelled,
+					"creator": cr, "approved": p.Approved, "rejected": p.Rejected, "cancelled": p.Cancelled,
 					"have": len(p.Approved), "needed": needed,
 					"signatures_words": fmt.Sprintf("%d of %s", len(p.Approved), plural(needed, "signature", "signatures")),
-					"vault_index": p.VaultIndex, "squads_url": squadsApp(t.Address.String()), "number": number, "what": rc.what})
+					"vault_index":      p.VaultIndex, "squads_url": squadsApp(t.Address.String())})
 			}
 			// what waits first, then newest
 			sort.SliceStable(rows, func(x, y int) bool {
@@ -558,17 +483,17 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 			})
 			sentence := "Nothing is waiting for your signers."
 			switch n := counts["waiting"]; {
-			case mine == 0:
-				sentence = "Mandate has made no proposals in this Squads."
+			case len(props) == 0:
+				sentence = "This team has no open proposals in Squads."
 			case n == 1:
 				sentence = "1 proposal is waiting for your signers."
 			case n > 1:
 				sentence = fmt.Sprintf("%d proposals are waiting for your signers.", n)
 			}
-			writeAnswer(w, http.StatusOK, map[string]any{"multisig": t.Address.String(), "threshold": needed, "agent": agent,
-				"read_at": time.Now().UTC(), "sentence": sentence, "note": "Mandate only ever proposes; a person approves in Squads.",
+			writeAnswer(w, http.StatusOK, map[string]any{"multisig": t.Address.String(), "threshold": needed,
+				"read_at": time.Now().UTC(), "sentence": sentence, "note": "The team's own proposals, read from Solana. Mandate does not propose, sign or carry out.",
 				"closed_note": "A proposal the team closed in Squads is no longer on Solana and is not listed.",
-				"mandate": mine, "all": len(props), "counts": counts, "proposals": rows, "squads_url": squadsApp(t.Address.String())})
+				"all":         len(props), "counts": counts, "proposals": rows, "squads_url": squadsApp(t.Address.String())})
 		})
 	})
 }
@@ -723,23 +648,6 @@ func capFirst(s string) string {
 	return strings.ToUpper(s[:1]) + s[1:]
 }
 
-func agentWords(mask uint8) string {
-	if mask&squads.PermInitiate == 0 {
-		return "Mandate's key. It cannot propose here: give it the Initiate permission in Squads."
-	}
-	var also []string
-	if mask&squads.PermVote != 0 {
-		also = append(also, "approve")
-	}
-	if mask&squads.PermExecute != 0 {
-		also = append(also, "carry out")
-	}
-	if len(also) == 0 {
-		return "Mandate's key. It can only propose: it cannot approve, carry out or change members."
-	}
-	return "Mandate's key. In Squads it can also " + strings.Join(also, " and ") + "; Mandate itself only ever proposes."
-}
-
 func durationWords(sec uint32) string {
 	switch {
 	case sec%86400 == 0:
@@ -812,26 +720,19 @@ func joinAnd(xs []string) string {
 	return strings.Join(xs[:len(xs)-1], ", ") + " and " + xs[len(xs)-1]
 }
 
-func whoWords(k string, agents map[string]bool) string {
-	if agents[k] {
-		return notes.ShortAddress(k) + " (Mandate's key)"
-	}
-	return notes.ShortAddress(k)
-}
-
-func proposalWords(idx uint64, by string, signed []string, executor string, agents map[string]bool) string {
+func proposalWords(idx uint64, by string, signed []string, executor string) string {
 	parts := []string{fmt.Sprintf("Proposal %d", idx)}
 	if by != "" {
-		parts = append(parts, "proposed by "+whoWords(by, agents))
+		parts = append(parts, "proposed by "+notes.ShortAddress(by))
 	}
 	if len(signed) > 0 {
 		var ws []string
 		for _, s := range signed {
-			ws = append(ws, whoWords(s, agents))
+			ws = append(ws, notes.ShortAddress(s))
 		}
 		parts = append(parts, "signed by "+joinAnd(ws))
 	} else if executor != "" {
-		parts = append(parts, "carried out by "+whoWords(executor, agents))
+		parts = append(parts, "carried out by "+notes.ShortAddress(executor))
 	}
 	return strings.Join(parts, " · ")
 }
