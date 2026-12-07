@@ -276,7 +276,7 @@
             {#if removing === k && t.s}<RemoveSquads s={t.s} onclose={() => (removing = null)} />{/if}
           {/each}
         {/if}
-        <div class="addw">
+        <div class="addw" class:first={!app.signedIn && !others.length}>
           {#if adding}
             <form class="field" onsubmit={check}>
               <input bind:this={field} bind:value={addr} aria-label="A wallet address" placeholder="A wallet address" autocomplete="off" spellcheck="false" />
@@ -335,6 +335,7 @@
   .rpop .del { color: var(--red); }
   .nm { display: flex; gap: 8px; padding: 4px 4px 8px; }
   .nm input { flex: 1; min-width: 0; }
+  .addw.first { border-top: 0; margin-top: 0; padding-top: 0; }
   .addw { border-top: 1px solid var(--rule); margin-top: 8px; padding-top: 6px; }
   .addw .field { display: flex; gap: 8px; padding: 6px 4px; }
   .addw .field input { flex: 1; min-width: 0; }

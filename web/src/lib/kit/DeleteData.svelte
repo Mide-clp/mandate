@@ -39,7 +39,20 @@
     <Dialog title="Delete your sign-ins and your list?" onclose={() => (dlg = false)}>
       <p class="muted">Mandate deletes your sign-ins and the coins on your list, and signs you out. Changes you made to a team's rules stay in that team's record. Notes on coins stay; they are not about you.</p>
       {#if err}<p class="err" role="alert">{err}</p>{/if}
-      <div class="acts"><button class="btn" onclick={() => (dlg = false)}>Keep them</button><button class="btn" disabled={busy} onclick={deleteData}>Delete</button></div>
+      <div class="acts dacts"><button class="btn keep" onclick={() => (dlg = false)}>Keep them</button><button class="btn del" disabled={busy} onclick={deleteData}>{busy ? 'Deleting…' : 'Delete'}</button></div>
     </Dialog>
   {/if}
 {/if}
+
+<style>
+  /* the dialog can open from the wallet menu inside the top bar, whose button rules would otherwise win */
+  .dacts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+  .dacts .btn { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 16px; border-radius: var(--r); font: 600 15px var(--sans); cursor: pointer; width: auto; }
+  .dacts .keep { background: var(--sheet); color: var(--ink); border: 1px solid var(--ink); }
+  .dacts .del { background: var(--red-solid); color: #fff; border: 1px solid var(--red-solid); }
+  .dacts .del:disabled { opacity: 0.6; cursor: default; }
+  @media (max-width: 860px) {
+    .dacts { flex-direction: column; }
+    .dacts .btn { width: 100%; height: 48px; }
+  }
+</style>
