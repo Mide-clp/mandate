@@ -405,7 +405,7 @@
             </div>
           </div>
           <details class="more"><summary>Read the detail: every figure and its source</summary><div class="in">
-            <table class="tb"><thead><tr><th>Figure</th><th>Value</th><th>Source and time</th></tr></thead><tbody>{#each OV.figures.filter((f) => f.display) as f (f.key)}<tr><td>{f.label}{#if f.sub}<br /><span class="faint">{cap(f.sub)}</span>{/if}</td><td class="num">{f.display}</td><td><span class="src">{f.source}{f.at ? `, ${ddt(f.at)}` : ''}</span></td></tr>{/each}</tbody></table>
+            <table class="tb"><thead><tr><th>Figure</th><th>Value</th><th>Source and time</th></tr></thead><tbody>{#each OV.figures.filter((f) => f.display) as f (f.key)}<tr><td>{f.label}{#if f.sub}<br /><span class="faint">{cap(f.sub)}</span>{/if}</td><td class="num">{minus(f.display)}</td><td><span class="src">{f.source}{f.at ? `, ${ddt(f.at)}` : ''}</span></td></tr>{/each}</tbody></table>
           </div></details>
         </section>
       {/if}
@@ -471,7 +471,7 @@
             <details class="more"><summary>Read the detail: the case for and the case against</summary><div class="in">
               {#if d.note.case_for.length}<h4>The case for</h4><ul class="plain">{#each d.note.case_for as c, i (i)}<li><Icon name="check" /><span>{tidy(c.text)} {#if c.facts.length}<span class="faint">Facts {c.facts.join(', ')}</span>{/if}</span></li>{/each}</ul>{/if}
               {#if d.note.case_against.length}<h4>The case against</h4><ul class="plain">{#each d.note.case_against as c, i (i)}<li><Icon name="dash" /><span>{tidy(c.text)} {#if c.facts.length}<span class="faint">Facts {c.facts.join(', ')}</span>{/if}</span></li>{/each}</ul>{/if}
-              {#if d.facts.length}<h4>The facts those numbers point to</h4><table class="tb"><tbody>{#each d.facts.filter((f) => f.used.length) as f (f.n)}<tr><td class="num">{f.n}</td><td>{f.label}</td><td class="num">{f.display}</td><td><span class="src">{f.source}{f.as_of ? `, ${ddt(f.as_of)}` : ''}</span></td></tr>{/each}</tbody></table>{/if}
+              {#if d.facts.length}<h4>The facts those numbers point to</h4><table class="tb"><tbody>{#each d.facts.filter((f) => f.used.length) as f (f.n)}<tr><td class="num">{f.n}</td><td>{f.label}</td><td class="num">{minus(f.display)}</td><td><span class="src">{f.source}{f.as_of ? `, ${ddt(f.as_of)}` : ''}</span></td></tr>{/each}</tbody></table>{/if}
             </div></details>
           {/if}
         </section>
