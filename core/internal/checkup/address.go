@@ -35,7 +35,11 @@ const (
 )
 
 // ErrAddress is the sentence for a pasted text that is not an address.
-var ErrAddress = errors.New("A Solana address is 32 to 44 letters and numbers. Check it was copied whole.")
+var ErrAddress = errors.New("A Solana address is 32 to 44 letters and numbers. Check that all of it was copied.")
+
+// ErrNotChecked is the sentence for a whole address that belongs to Solana
+// itself (the all-ones address): nobody's wallet and no Squads.
+var ErrNotChecked = errors.New("This address is part of Solana itself, not a wallet or a Squads. There is nothing to check.")
 
 // ParseAddress checks a pasted address: base58, 32 bytes.
 func ParseAddress(s string) (wallet.PublicKey, error) {
@@ -44,8 +48,11 @@ func ParseAddress(s string) (wallet.PublicKey, error) {
 		return wallet.PublicKey{}, ErrAddress
 	}
 	k, err := wallet.ParsePublicKey(s)
-	if err != nil || k.IsZero() {
+	if err != nil {
 		return wallet.PublicKey{}, ErrAddress
+	}
+	if k.IsZero() {
+		return wallet.PublicKey{}, ErrNotChecked
 	}
 	return k, nil
 }

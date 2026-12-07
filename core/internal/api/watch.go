@@ -289,7 +289,10 @@ func (s *Server) getWatch(w http.ResponseWriter, r *http.Request) {
 		return address
 	}(), q.Get("checkup"), q.Get("share"))
 	if src == nil && q.Get("share") == "" {
-		if _, err := checkup.ParseAddress(address); err != nil {
+		if _, err := checkup.ParseAddress(address); errors.Is(err, checkup.ErrNotChecked) {
+			problem(w, http.StatusBadRequest, "not_checked", err.Error())
+			return
+		} else if err != nil {
 			problem(w, http.StatusBadRequest, "bad_address", checkup.ErrAddress.Error())
 			return
 		}

@@ -181,7 +181,10 @@ func (s *Server) postCheckup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	address, err := checkup.Parse(in.Address)
-	if err != nil {
+	if errors.Is(err, checkup.ErrNotChecked) {
+		problem(w, http.StatusBadRequest, "not_checked", err.Error())
+		return
+	} else if err != nil {
 		problem(w, http.StatusBadRequest, "bad_address", checkup.ErrAddress.Error())
 		return
 	}
@@ -296,7 +299,7 @@ type shareView struct {
 }
 
 func notFoundCheckup(w http.ResponseWriter) {
-	problem(w, http.StatusNotFound, "no_checkup", "There is no check-up at this link. Check it was copied whole.")
+	problem(w, http.StatusNotFound, "no_checkup", "There is no check-up at this link. Check that all of it was copied.")
 }
 
 func (s *Server) findCheckup(w http.ResponseWriter, r *http.Request) (store.Checkup, bool) {

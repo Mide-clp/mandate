@@ -18,10 +18,14 @@ func TestParseAddress(t *testing.T) {
 	if _, err := ParseAddress("  " + good + "\n"); err != nil {
 		t.Fatalf("a whole address with spaces around it: %v", err)
 	}
-	for _, bad := range []string{"", "abc", good[:30], good + "xyz1234567", strings.Replace(good, good[3:4], "0", 1), "11111111111111111111111111111111"} {
+	for _, bad := range []string{"", "abc", good[:30], good + "xyz1234567", strings.Replace(good, good[3:4], "0", 1)} {
 		if _, err := ParseAddress(bad); !errors.Is(err, ErrAddress) {
 			t.Errorf("%q: %v, want the address sentence", bad, err)
 		}
+	}
+	// whole, but Solana's own: its own sentence
+	if _, err := ParseAddress(strings.Repeat("1", 32)); !errors.Is(err, ErrNotChecked) {
+		t.Errorf("the all-ones address: %v", err)
 	}
 	if Short(good) != good[:4]+"…"+good[len(good)-4:] {
 		t.Fatalf("short %s", Short(good))

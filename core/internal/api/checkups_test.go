@@ -205,6 +205,10 @@ func TestCheckupRoutes(t *testing.T) {
 	if rec, out := f.do("POST", "/api/checkups", `{"address": "hello"}`, nil); rec.Code != 400 || out["sentence"] != checkup.ErrAddress.Error() {
 		t.Fatalf("bad address %d %v", rec.Code, out)
 	}
+	// a whole address that is Solana's own: its own code and sentence
+	if rec, out := f.do("POST", "/api/checkups", `{"address": "`+strings.Repeat("1", 32)+`"}`, nil); rec.Code != 400 || out["error"] != "not_checked" || out["sentence"] != checkup.ErrNotChecked.Error() {
+		t.Fatalf("the all-ones address: %d %v", rec.Code, out)
+	}
 	if rec, _ := f.do("GET", "/api/checkups/nope", "", nil); rec.Code != 404 {
 		t.Fatalf("no check-up %d", rec.Code)
 	}
