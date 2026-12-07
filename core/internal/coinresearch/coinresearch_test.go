@@ -281,3 +281,24 @@ func TestCountedRepeatsShowOnce(t *testing.T) {
 		t.Fatalf("dropped %v, want p1 in favour of p2", got)
 	}
 }
+
+// A checked reading comes from the engine as a string; the conditions still
+// show, and one the check could not judge is unknown with a plain line.
+func TestCheckedConditionsShow(t *testing.T) {
+	var th eThesis
+	if err := json.Unmarshal([]byte(`{"current":{"last_checked_at":"2026-12-07T10:40:33Z","predicates":[
+		{"predicate_id":"a","kind":"hard","state":"holding","severity":"watch","last_value":"53.94565261415744","last_checked_at":"2026-12-07T10:40:33Z","threshold":15},
+		{"predicate_id":"b","kind":"soft","state":"unevaluable","severity":"watch","last_value":null,"last_checked_at":"2026-12-07T10:40:33Z",
+		 "reading":{"words":{"latest":"The judge said no verdict on 7 Dec 10:40"}}}]}}`), &th); err != nil {
+		t.Fatal(err)
+	}
+	var o Out
+	viewConditions(&o, &th)
+	c := o.Research.View.Conditions
+	if len(c) != 2 || c[0].Status != "holds" || c[0].Now == nil || *c[0].Now < 53.9 {
+		t.Fatalf("checked: %+v", c)
+	}
+	if c[1].Status != "unknown" || c[1].NowDisplay != "" || c[1].Line != "Mandate could not judge this on 7 Dec: the news gave no clear answer." {
+		t.Fatalf("could not judge: %+v", c[1])
+	}
+}

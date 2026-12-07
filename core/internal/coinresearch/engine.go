@@ -179,7 +179,7 @@ type ePred struct {
 	State       string     `json:"state"`
 	Threshold   *float64   `json:"threshold"`
 	Unit        string     `json:"unit"`
-	LastValue   *float64   `json:"last_value"`
+	LastValue   *loose     `json:"last_value"` // the engine sends a checked reading as a string
 	LastChecked *time.Time `json:"last_checked_at"`
 	FirstTrip   *time.Time `json:"first_trip_at"`
 	BrokenAt    *time.Time `json:"broken_at"` // the latest breach
@@ -195,6 +195,29 @@ type ePred struct {
 			Gap    string `json:"gap"`
 		} `json:"words"`
 	} `json:"reading"`
+}
+
+// loose is a number the engine may send as a JSON number or as a string
+// of one ("53.9"); anything else reads as no number.
+type loose float64
+
+func (l *loose) UnmarshalJSON(b []byte) error {
+	t := strings.Trim(string(b), `"`)
+	if t == "null" || t == "" {
+		return nil
+	}
+	if v, err := strconv.ParseFloat(t, 64); err == nil {
+		*l = loose(v)
+	}
+	return nil
+}
+
+func (l *loose) float() *float64 {
+	if l == nil {
+		return nil
+	}
+	v := float64(*l)
+	return &v
 }
 
 // unitDisplay is v in a predicate's unit, as a person reads it.
@@ -221,7 +244,7 @@ func viewConditions(o *Out, t *eThesis) {
 	for _, p := range t.Current.Predicates {
 		c := Condition{ID: p.ID, Text: plainFigures(clean(p.Claim)), Why: plainFigures(clean(p.Why)), Measure: p.Metric, Kind: "number",
 			Weight: map[string]string{"fatal": "must_hold", "structural": "structural", "watch": "watch"}[p.Severity],
-			Limit:  p.Threshold, Now: p.LastValue, NowDisplay: p.Reading.Words.Latest, WhenWritten: p.Reading.AtLock,
+			Limit:  p.Threshold, Now: p.LastValue.float(), NowDisplay: p.Reading.Words.Latest, WhenWritten: p.Reading.AtLock,
 			WhenWrittenDisplay: strings.TrimSuffix(p.Reading.Words.AtLock, " when written"),
 			GapDisplay:         p.Reading.Words.Gap, Streak: p.Reading.Streak, Needed: max(p.Reading.Needed, 1),
 			CheckedAt: p.LastChecked, Readings: []TrendPoint{}, Status: "unknown"}
@@ -253,6 +276,13 @@ func viewConditions(o *Out, t *eThesis) {
 			state = "broken"
 		case p.LastChecked == nil:
 			c.Line = "Not checked yet."
+		case p.State == "unevaluable":
+			// the check ran but had nothing to judge by: neither holding nor broken
+			c.Now, c.NowDisplay = nil, ""
+			c.Line = "Mandate could not read this on " + day(*p.LastChecked) + ": the figure was not available."
+			if p.Kind == "soft" {
+				c.Line = "Mandate could not judge this on " + day(*p.LastChecked) + ": the news gave no clear answer."
+			}
 		case p.Reading.Streak > 0:
 			c.Status = "close"
 			if state == "holds" {
