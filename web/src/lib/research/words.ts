@@ -105,6 +105,10 @@ const plainFigures = (t: string) =>
 export const tidy = (t: string | null | undefined) =>
   plainFigures(t ?? '')
     .replace(/(-?)\$?(\d[\d,]*(?:\.\d+)?)\s*USD\b/g, (_, neg: string, n: string) => (neg ? '−' : '') + dollars(Number(n.replace(/,/g, ''))))
+    // engine shorthand: "78M USD" is $78M, "11.88x" is 11.88 times, "24h" is 24-hour
+    .replace(/(?<![\w.$])(\d+(?:\.\d+)?)\s*([KMB])\s+USD\b/g, (_, n: string, u: string) => '$' + n + u)
+    .replace(/(?<![\w.])(\d+(?:\.\d+)?)x\b/g, (_, n: string) => trim0(Number(n), 2) + ' times')
+    .replace(/(?<![\w.])(\d+)h\b/g, (_, n: string) => n + '-hour')
     .replace(/(-?)(\d+(?:\.\d+)?)\s*percent\b/gi, (_, neg: string, n: string) => `${neg ? '−' : ''}${trim0(Number(n), 2)}%`)
     .replace(/(?<![\d.])(\d+)\.(\d+)%/g, (_, i: string, f: string) => { const v = Number(`${i}.${f}`); return `${v >= 10 ? Math.round(v) : trim0(v, 1)}%`; })
     .replace(/\bThe thesis\b/g, 'The view').replace(/\bthesis\b/gi, 'view');
