@@ -161,7 +161,7 @@ func (g *Gate) Wrap(next http.Handler) http.Handler {
 // what the visitor opened. The reset time is limit.resets_at.
 func Line(signed bool) string {
 	if signed {
-		return "You've reached today's limit for looking up new coins. Coins you hold or follow still open."
+		return "You've reached today's limit for looking up new coins. Coins you hold or keep on your list still open."
 	}
 	return "Sign in to look up more coins today."
 }

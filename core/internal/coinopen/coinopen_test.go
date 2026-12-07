@@ -113,7 +113,7 @@ func TestNewCoinsStopAtTheLimit(t *testing.T) {
 		}
 	}
 	if rec := get(signed, "/api/coin/"+mint(6)); rec.Code != http.StatusTooManyRequests ||
-		!strings.Contains(rec.Body.String(), "You've reached today's limit for looking up new coins. Coins you hold or follow still open.") {
+		!strings.Contains(rec.Body.String(), "You've reached today's limit for looking up new coins. Coins you hold or keep on your list still open.") {
 		t.Fatalf("signed in past 3: %d %s", rec.Code, rec.Body.String())
 	}
 	// a new day: opens again, and yesterday's coins stay theirs
