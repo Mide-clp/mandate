@@ -122,14 +122,13 @@
   <Foot />
 {:else if err}
   <WhoseLine before="Research for" />
-  <header class="ph"><p class="eyebrow">Research</p><h1 class="h1">Mandate could not open Research just now.</h1><p class="lede">{err}</p></header><Foot />
+  <header class="ph"><h1 class="h1">Mandate could not open Research just now.</h1><p class="lede">{err}</p></header><Foot />
 {:else if !coins}
   <WhoseLine before="Research for" />
   <p class="wait">Opening the research…</p>
 {:else}
   <WhoseLine before="Research for" />
   <header class="ph">
-    <p class="eyebrow">Research</p>
     {#if coins.length}
       <h1 class="h1">Mandate is researching {coins.length} of {mine ? 'your' : "this wallet's"} coins.</h1>
       <p class="lede">{FOUR}{#if leftOut}{' '}{leftOut} {leftOut === 1 ? 'coin in the wallet is' : 'coins in the wallet are'} left out, <a href={view.home}>for the reason shown beside each</a>.{/if}</p>
