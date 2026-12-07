@@ -157,7 +157,10 @@ type (
 // eThesis is the engine's conditions on its longer view.
 type eThesis struct {
 	NextCheckAt *time.Time `json:"next_check_at"`
-	Current     *struct {
+	// ChecksPaused: the daily check is not running, so NextCheckAt is not
+	// a time anything will happen at.
+	ChecksPaused bool `json:"checks_paused"`
+	Current      *struct {
 		LastCheckedAt *time.Time `json:"last_checked_at"`
 		Predicates    []ePred    `json:"predicates"`
 	} `json:"current"`
@@ -207,7 +210,9 @@ func viewConditions(o *Out, t *eThesis) {
 	if t == nil || t.Current == nil {
 		return
 	}
-	v.NextCheckAt = t.NextCheckAt
+	if !t.ChecksPaused {
+		v.NextCheckAt = t.NextCheckAt
+	}
 	state, checked := "holds", false
 	for _, p := range t.Current.Predicates {
 		c := Condition{ID: p.ID, Text: plainFigures(clean(p.Claim)), Why: plainFigures(clean(p.Why)), Measure: p.Metric, Kind: "number",
