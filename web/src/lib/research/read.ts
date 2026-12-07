@@ -40,14 +40,14 @@ export type Claim = {
 };
 export type ResearchRead = {
   written_at: string | null; summary: string; analysts: number;
-  view: { confidence: number | null; direction: 'ahead' | 'level' | 'behind' | null; benchmark: string; horizon_days: number | null; line: string; band_points?: number | null; conditions?: Condition[]; conditions_state?: 'holds' | 'close' | 'broken' | 'unchecked' | null; next_check_at?: string | null };
+  view: { confidence: number | null; direction: 'ahead' | 'level' | 'behind' | null; benchmark: string; horizon_days: number | null; line: string; chances?: { ahead: number; level: number; behind: number } | null; band_points?: number | null; conditions?: Condition[]; conditions_state?: 'holds' | 'close' | 'broken' | 'unchecked' | null; next_check_at?: string | null };
   parts: { researcher: string; label: string; state: string; summary: string; claims: number; kept: number }[]; against: string;
   dives: { id: string; started_at: string; finished_at: string | null; state: string; strength: number | null; direction: string | null }[];
-  ways: { name: 'bull' | 'base' | 'bear' | string; chance: number | null; move_pct: number | null; horizon_days: number | null; line: string; why: string }[];
+  ways: { name: 'bull' | 'base' | 'bear' | string; outcome?: 'ahead' | 'level' | 'behind' | null; chance: number | null; move_pct: number | null; horizon_days: number | null; line: string; why: string }[];
   invalidation: string[];
   balance: { supporting: number; contradicting: number; strongest_for: { id: string; text: string } | null; strongest_against: { id: string; text: string } | null };
   claims: Claim[]; risks: { severity: 'high' | 'medium' | 'low' | string; text: string; claim_ids: string[] }[]; open_questions: string[];
-  strength: { score: number | null; of: number; word: 'thin' | 'fair' | 'strong' | null; line: string; parts: { key: string; label: string; points: number; max: number; claims: number; line: string }[] };
+  strength: { score: number | null; evidence?: number | null; penalty?: number | null; risk_claims?: number | null; of: number; word: 'thin' | 'fair' | 'strong' | null; line: string; parts: { key: string; label: string; points: number; max: number; claims: number; line: string }[] };
   conclusions: string[];
 };
 export type ValuationRead = {

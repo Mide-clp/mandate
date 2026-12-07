@@ -51,13 +51,21 @@
   );
 
   /* the longer view */
-  const WAY: Record<string, string> = { bull: 'Ahead', base: 'Level', bear: 'Behind' };
+  /* a way is drawn by where it ends against the benchmark, not by its name: a middle case can end behind */
+  const WAY: Record<string, string> = { ahead: 'Ahead', level: 'Level', behind: 'Behind' };
+  const TONE: Record<string, string> = { ahead: 'bull', level: 'base', behind: 'bear' };
+  const outcomeOf = (w: { name: string; outcome?: string | null }) => w.outcome ?? ({ bull: 'ahead', base: 'level', bear: 'behind' } as Record<string, string>)[w.name] ?? 'level';
   const ways = $derived(['bull', 'base', 'bear'].map((n) => RS.ways.find((w) => w.name === n)).filter((w): w is NonNullable<typeof w> => !!w && w.chance != null));
-  const fanWays = $derived<Way[]>(ways.map((w) => ({ name: w.name, chance: w.chance ?? 0, move: w.move_pct ?? 0 })));
+  const fanWays = $derived<Way[]>(ways.map((w) => ({ name: TONE[outcomeOf(w)], chance: w.chance ?? 0, move: w.move_pct ?? 0 })));
+  const chances = $derived.by(() => {
+    const c = RS.view.chances;
+    if (c) return c;
+    const sum = (o: string) => ways.filter((w) => outcomeOf(w) === o).reduce((a, w) => a + (w.chance ?? 0), 0);
+    return { ahead: sum('ahead'), level: sum('level'), behind: sum('behind') };
+  });
   const viewWord = $derived(({ level: 'Level with', ahead: 'Ahead of', behind: 'Behind' } as Record<string, string>)[RS.view.direction ?? ''] ?? '');
   const days = $derived(RS.view.horizon_days ?? ways[0]?.horizon_days ?? null);
   const band = $derived(RS.view.band_points ?? null);
-  const chance = (n: string) => ways.find((w) => w.name === n)?.chance ?? 0;
   let narrow = $state(false);
   let noImg = $state(false);
 
@@ -91,7 +99,7 @@
   const fair = $derived(VAL.fair_value_usd), lowU = $derived(VAL.low_usd), highU = $derived(VAL.high_usd);
   const hasVal = $derived(fair != null && lowU != null && highU != null && price != null && highU > lowU);
   const at = (v: number) => (hasVal ? Math.max(0, Math.min(100, ((v - (lowU as number)) / ((highU as number) - (lowU as number))) * 100)).toFixed(1) : '0');
-  const gap = $derived(fair != null && price ? ((fair - price) / price) * 100 : VAL.gap_pct);
+  const gap = $derived(VAL.gap_pct);
   /* the word is about the price: a fair value under the price puts the price above it */
   const vWord = $derived(({ fair: 'Close to fair value', cheap: 'Below fair value', dear: 'Above fair value' } as Record<string, string>)[VAL.word ?? ''] ?? (gap == null ? 'Fair value' : Math.abs(gap) < 10 ? 'Close to fair value' : gap < 0 ? 'Above fair value' : 'Below fair value'));
   const stepOn = $derived(vWord === 'Close to fair value' ? 2 : vWord === 'Above fair value' ? ((gap ?? 0) < -50 ? 0 : 1) : vWord === 'Below fair value' ? ((gap ?? 0) > 50 ? 4 : 3) : -1);
@@ -154,7 +162,7 @@
   const WT: Record<string, [string, string]> = { fatal: ['Must hold', 'must'], must_hold: ['Must hold', 'must'], structural: ['Structural', ''], watch: ['Watch', ''] };
 
   /* section sentences: templates over the fields; where one has nothing to say it is left out and the picture leads */
-  const line = (k: string) => noStance((read.sections as Record<string, { line?: string }>)[k]?.line ?? '').replace(/^All 2 of /, 'Both of ');
+  const line = (k: string) => noStance((read.sections as Record<string, { line?: string }>)[k]?.line ?? '');
   const rank = $derived(fg('rank')?.value ?? null);
   const storyWhat = $derived(OV.kind ? `${sym} is ${/^[aeiou]/i.test(OV.kind) ? 'an' : 'a'} ${OV.kind.toLowerCase()}${rank ? `, number ${rank} of all coins by size` : ''}.` : '');
   const storyPrice = $derived.by(() => {
@@ -165,7 +173,7 @@
   });
   const storyCall = $derived(call ? `${call.said_words}. ${nAll === 1 ? 'One condition says' : `${nAll} conditions say`} when to stop believing that.` : verdictLine);
   const storyView = $derived(
-    (RS.view.line || '') + (RS.view.direction !== 'level' ? '' : chance('bear') > chance('bull') ? ' Falling behind is more likely than pulling ahead.' : chance('bull') > chance('bear') ? ' Pulling ahead is more likely than falling behind.' : '')
+    (RS.view.line || '') + (RS.view.direction !== 'level' ? '' : chances.behind > chances.ahead ? ' Falling behind is more likely than pulling ahead.' : chances.ahead > chances.behind ? ' Pulling ahead is more likely than falling behind.' : '')
   );
   const storyEvidence = $derived(`${CL.length} ${CL.length === 1 ? 'claim' : 'claims'} from ${srcs.length} ${srcs.length === 1 ? 'source' : 'sources'}. ${nFor} count for ${sym}, ${nAg} against${nOut ? `, ${nOut} could not be counted` : ''}.`);
   const storyValue = $derived(hasVal ? `${vWord}: about ${usd(fair as number)} against ${usd(price as number)} today.${((highU as number) - (lowU as number)) / (fair as number) > 0.5 ? ' The range around it is wide.' : ''}` : '');
@@ -259,7 +267,7 @@
     {#if ways.length}
       <div class="tile t-view"><span class="lab">The longer view{days ? `, ${days} days` : ''}</span>
         {#if viewWord}<p class="big" style="font-size:23px">{viewWord} {RS.view.benchmark}</p>{/if}
-        <div class="mini3">{#each ways as w (w.name)}<div class={w.name}><span>{WAY[w.name]}</span><i style="width:{w.chance}%"></i><b>{w.chance}%</b></div>{/each}</div>
+        <div class="mini3">{#each ['ahead', 'level', 'behind'] as const as o (o)}<div class={TONE[o]}><span>{WAY[o]}</span><i style="width:{chances[o]}%"></i><b>{chances[o]}%</b></div>{/each}</div>
         {#if RS.view.confidence != null}<p class="sub">How sure{days ? `, over ${days} days` : ''}: {RS.view.confidence}%.</p>{/if}
         <a class="go" href="#view">See the three cases</a>
       </div>
@@ -418,7 +426,7 @@
           {#if storyView.trim()}<p class="story wide">{storyView}</p>{/if}
           <div class="panel fan">
             <div>{@html fanViz(fanWays, { band, days: days ?? 90, bench: RS.view.benchmark, from: dd(RS.written_at ?? read.built_at), to: dd(new Date(Date.parse(RS.written_at ?? read.built_at ?? new Date().toISOString()) + (days ?? 90) * 86400000).toISOString()), narrow })}</div>
-            <div class="ways">{#each ways as w (w.name)}<div class={w.name}><div class="hd"><span class="sw"></span><b>{WAY[w.name]}</b><span class="ch">{w.chance}%</span></div><p>{noStance(w.why)}</p></div>{/each}</div>
+            <div class="ways">{#each ways as w (w.name)}<div class={TONE[outcomeOf(w)]}><div class="hd"><span class="sw"></span><b>{WAY[outcomeOf(w)]}</b><span class="ch">{w.chance}%</span></div><p>{noStance(w.why)}</p></div>{/each}</div>
           </div>
           <p class="note">A thicker line is a likelier case. The three chances add to 100%.</p>
           {#if readerLines(RS.invalidation).length}<div class="panel" style="border-color:var(--ink)"><h3>What would change this view most</h3>{#each readerLines(RS.invalidation) as t, i (i)}<p style="font:500 19px/1.35 var(--serif);margin-top:8px;max-width:60ch">{tidy(t)}</p>{/each}</div>{/if}
@@ -444,7 +452,7 @@
           </div>
           {#if score != null && parts.length}
             <div class="panel"><div class="strhd">{@html dial(score, String(Math.round(score)), 'of 100', score < 40 ? 'amber-line' : 'ink')}<div><h3 class="sub3">How strong the evidence is{strengthWord ? `: ${strengthWord.toLowerCase()}` : ''}</h3><p style="margin-top:6px;color:var(--ink-2);max-width:60ch">The score counts what Mandate could tie to a source, topic by topic. The length of a bar is how much the topic matters; the dark part is how much of it is backed. An empty bar is a topic where nothing was found.</p></div></div>
-              <div class="str">{#each parts as x (x.key)}<div class:zero={!x.points}><span class="l">{x.label}</span><span class="trk" style="width:{((x.max / partMax) * 100).toFixed(1)}%"><i style="width:calc({((x.points / (x.max || 1)) * 100).toFixed(1)}% + {x.points ? 2 : 0}px)"></i></span><span class="v">{x.points ? `${Number(x.points.toFixed(1))} of ${x.max}` : 'Nothing found'}</span></div>{/each}</div>
+              <div class="str">{#each parts as x (x.key)}<div class:zero={!x.points}><span class="l">{x.label}</span><span class="trk" style="width:{((x.max / partMax) * 100).toFixed(1)}%"><i style="width:calc({((x.points / (x.max || 1)) * 100).toFixed(1)}% + {x.points ? 2 : 0}px)"></i></span><span class="v">{x.points ? `${Number(x.points.toFixed(1))} of ${x.max}` : 'Nothing found'}</span></div>{/each}{#if RS.strength.penalty}<div class="zero"><span class="l">{RS.strength.risk_claims ? `The ${RS.strength.risk_claims} risks found` : 'The risks found'}</span><span></span><span class="v">Took {Number(RS.strength.penalty.toFixed(1))} off</span></div>{/if}</div>{#if RS.strength.evidence != null && RS.strength.penalty}<p class="note">The claims earned {Number(RS.strength.evidence.toFixed(1))} points and the risks found took {Number(RS.strength.penalty.toFixed(1))} off, which leaves {Math.round(score ?? 0)} of 100.</p>{/if}
             </div>
           {/if}
           {#if risks.length || questions.length}
