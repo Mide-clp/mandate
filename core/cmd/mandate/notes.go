@@ -124,7 +124,6 @@ func notesService(st *store.Store, pool *pgxpool.Pool) (*notes.Service, *cg.Clie
 	if reader != nil {
 		svc.Reader = reader
 	}
-	svc.Bring = bringHolding(pool) // a signed-in wallet's researched holdings, read each day, go to the research engine
 	// MANDATE_THESIS=on: the thesis engine writes the notes (fact pack,
 	// thesis build, the daily predicate check; internal/thesis). Off (the
 	// default), notes are written and checked as before.

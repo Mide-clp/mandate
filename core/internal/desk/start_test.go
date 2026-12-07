@@ -13,6 +13,7 @@ import (
 
 	"github.com/mide-clp/mandate/internal/holdingrules"
 	"github.com/mide-clp/mandate/internal/notes"
+	"github.com/mide-clp/mandate/internal/research"
 )
 
 func TestStartNote(t *testing.T) {
@@ -122,10 +123,13 @@ func TestStartNote(t *testing.T) {
 
 // "Research it anyway": a signed-in person starts the note on a coin the
 // market rule leaves out; signed out it is refused; a coin that is no
-// longer listed stays as it is.
+// longer listed stays as it is. It writes the note only: research in depth
+// starts from Research it now alone.
 func TestStartAnyway(t *testing.T) {
 	pool := testPool(t)
 	s := service(pool, time.Now())
+	eng := &askedResearch{says: research.BringQueued}
+	s.Research = eng
 	three, small := 3, 2100.0
 	s.Market = func(ctx context.Context, mint string) (holdingrules.Coin, bool) {
 		if mint == mintB {
@@ -166,6 +170,9 @@ func TestStartAnyway(t *testing.T) {
 	}
 	if code, c := post("/api/coin/"+mintA+"/note?anyway=1", "WaLLetA"); code != 200 || c.State != StateWriting || len(started) != 1 || started[0] != mintA {
 		t.Fatalf("anyway: %d %s %v", code, c.State, started)
+	}
+	if len(eng.brought) != 0 || len(eng.asked) != 0 {
+		t.Fatalf("anyway started research in depth: %v %v", eng.brought, eng.asked)
 	}
 	// the day's limit says so in one line
 	if _, err := pool.Exec(context.Background(), `delete from mandate.analyst_note`); err != nil {

@@ -37,8 +37,9 @@ var (
 // One visitor brings at most api.VisitorLimits[api.UseResearch] new coins
 // a day of those.
 //
-// Coins go in only when a person looks one up on the coin page or holds it
-// in a wallet someone signed in with or entered; Mandate sends nothing else.
+// A coin goes in only when a signed-in wallet presses Research it now on it
+// (POST /api/coin/{q}/dive); opening a coin, reading a wallet, a list or a
+// daily pass sends nothing.
 func useResearch(pool *pgxpool.Pool) *research.Seam {
 	researchOnce.Do(func() {
 		perDay := 10

@@ -312,9 +312,10 @@ type Coin struct {
 
 // Research is the research engine as the coin page sees it
 // (internal/research.Seam).
+//
+// Opening a coin never sends it to the engine: research in depth starts only
+// when a signed-in wallet presses Research it now (Starter.StartDive).
 type Research interface {
-	// Bring sends a coin a person looked up, once, without waiting.
-	Bring(ctx context.Context, mint, symbol, via string)
 	// Report is the engine's research on a coin it was sent.
 	Report(ctx context.Context, mint, sym string) (research.Report, bool)
 }
@@ -495,16 +496,11 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 	return out, nil
 }
 
-// research sends a looked-up coin to the research engine when it passes
-// the market and listing rules (once; the engine is never sent a coin that
-// fails them, nor one whose market could not be read), and adds the
-// engine's report to the page when there is one.
+// research adds the engine's report to the page when there is one. It sends
+// nothing: opening a coin starts no research.
 func (s *Service) research(ctx context.Context, out *Coin, sym string) {
 	if s.Research == nil || out.Mint == "" {
 		return
-	}
-	if s.passes(ctx, out.Mint) {
-		s.Research.Bring(ctx, out.Mint, out.Symbol, research.ViaCoin)
 	}
 	r, ok := s.Research.Report(ctx, out.Mint, sym)
 	if !ok {
@@ -518,23 +514,6 @@ func (s *Service) research(ctx context.Context, out *Coin, sym string) {
 		a := r.Asks
 		out.Asks = &a
 	}
-}
-
-// passes says whether a coin's market was read and passes the holdings
-// rules' listing and market rules.
-func (s *Service) passes(ctx context.Context, mint string) bool {
-	if s.Market == nil {
-		return false
-	}
-	c, ok := s.Market(ctx, mint)
-	if !ok {
-		return false
-	}
-	r := s.Rules
-	if r == (holdingrules.Rules{}) {
-		r = holdingrules.Current()
-	}
-	return r.Market(c).Researched()
 }
 
 // dead applies the holdings rules' listing and market rules to a coin with

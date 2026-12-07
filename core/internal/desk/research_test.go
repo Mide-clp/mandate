@@ -25,9 +25,9 @@ func (f *fakeResearch) Report(ctx context.Context, mint, sym string) (research.R
 	return f.rep, f.ok
 }
 
-// A looked-up coin is sent for research only when it passes the market and
-// listing rules; a dead coin, or one whose market could not be read, never is.
-// The report's parts show only when the engine has them.
+// Opening a coin never sends it for research, live or dead: research in
+// depth starts only from Research it now. The report's parts show only when
+// the engine has them.
 func TestCoinResearch(t *testing.T) {
 	pool := testPool(t)
 	s := service(pool, time.Now())
@@ -65,8 +65,8 @@ func TestCoinResearch(t *testing.T) {
 		OpenQuestions: []string{"q"},
 		Dive:          &research.Dive{ID: "d", Sources: 2, Claims: 4, Kept: &kept}}
 	c, err = s.Coin(ctx, mintA)
-	if err != nil || len(f.brought) != 1 || f.brought[0] != mintA+" coin" {
-		t.Fatalf("live coin: %+v %v", f.brought, err)
+	if err != nil || len(f.brought) != 0 {
+		t.Fatalf("live coin sent on open: %+v %v", f.brought, err)
 	}
 	if !c.Researching || len(c.Ways) != 3 || len(c.Risks) != 1 || len(c.OpenQuestions) != 1 || c.Dive == nil || c.Asks != nil {
 		t.Fatalf("parts %+v", c)

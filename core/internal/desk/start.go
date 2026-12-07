@@ -279,7 +279,8 @@ func (s *Starter) Start(ctx context.Context, q string) (Coin, error) {
 
 // StartAnyway is Start for a signed-in person who asks for a coin the
 // rules leave out for its market: the note starts all the same, inside
-// the same limits, and the coin goes to the research engine. A coin
+// the same limits. Research in depth is not started here; only Research it
+// now (StartDive) starts it. A coin
 // CoinGecko does not list has nothing to read and stays as it is.
 func (s *Starter) StartAnyway(ctx context.Context, q string) (Coin, error) {
 	return s.start(ctx, q, true)
@@ -304,9 +305,6 @@ func (s *Starter) start(ctx context.Context, q string, anyway bool) (Coin, error
 			c.Line = PausedLine
 		}
 		return c, nil
-	}
-	if anyway && s.Desk.Research != nil {
-		s.Desk.Research.Bring(ctx, c.Mint, c.Symbol, research.ViaCoin)
 	}
 	after, err := s.Desk.Coin(ctx, q)
 	if err != nil {

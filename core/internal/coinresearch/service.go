@@ -535,13 +535,13 @@ func (s *Service) written(ctx context.Context, o *Out, c *desk.Coin, p *Pack, sy
 		return Part{State: Gathering, DueAt: &due, Line: "Mandate is researching " + sym + " in depth now. Expected by " + clock(due) + "."},
 			Part{State: Gathering, DueAt: &due, Line: "Mandate values " + sym + " when its research is written. Expected by " + clock(due) + "."}
 	case stopped:
-		due := midnight(now)
-		return Part{State: Stopped, DueAt: &due, Line: "Mandate could not finish its research on " + sym + ". It tries again after 00:00 UTC."},
-			Part{State: Stopped, DueAt: &due, Line: "Mandate could not value " + sym + " because its research did not finish. It tries again after 00:00 UTC."}
+		// nothing starts it again by itself: Research it now does
+		return Part{State: Stopped, Line: "Mandate could not finish its research on " + sym + "."},
+			Part{State: Stopped, Line: "Mandate could not value " + sym + " because its research did not finish."}
 	}
-	due := midnight(now)
-	return Part{State: Coming, DueAt: &due, Line: "Mandate's research on " + sym + " is waiting its turn. Expected by " + day(due) + ", " + clock(due) + "."},
-		Part{State: Coming, DueAt: &due, Line: "Mandate values " + sym + " when its research is written."}
+	// the engine knows the coin but nothing is written or on its way:
+	// research in depth starts only when someone presses Research it now
+	return none, Part{State: None, Line: "Mandate values " + sym + " once it has researched it in depth."}
 }
 
 // suggested are questions Mandate offers, in its own words.
