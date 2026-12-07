@@ -142,6 +142,7 @@ for (const v of VISITORS) {
         await p.getByRole('button', { name: 'Stop sharing' }).click();
         if (!(await p.getByText('Sharing stopped. The link no longer opens.').isVisible())) say(v.who, w, suffix, 'Stop sharing says nothing');
         if (shots) await p.locator('.sharing').screenshot({ path: `${shots}/${w}-sharing-stopped.png` });
+        if (await p.getByRole('button', { name: 'Share this check-up' }).count()) say(v.who, w, suffix, 'Share this check-up shows while Undo can still bring the old link back');
         await p.getByRole('button', { name: 'Undo' }).click();
         if (!(await p.getByRole('button', { name: 'Stop sharing' }).isVisible())) say(v.who, w, suffix, 'Undo does not bring the link back');
         await p.getByRole('button', { name: 'Stop sharing' }).click();

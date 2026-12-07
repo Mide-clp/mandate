@@ -416,7 +416,7 @@
             <span class="btns"><button class="btn sm" onclick={copyLink}>{copiedLink ? 'Copied' : 'Copy the link'}</button><button class="btn sm" disabled={!!busy} onclick={stopIt}>Stop sharing</button></span>
           {:else}
             {#if stopped}<p class="muted" role="status">Sharing stopped. The link no longer opens.{#if cu.share} <button class="undo" onclick={undoStop}>Undo</button>{/if}</p>{/if}
-            <button class="btn" disabled={!!busy || (stopped && !!cu.share)} onclick={shareIt}>{busy === 'share' ? 'Sharing…' : 'Share this check-up'}</button>
+            {#if !(stopped && cu.share)}<button class="btn" disabled={!!busy} onclick={shareIt}>{busy === 'share' ? 'Sharing…' : 'Share this check-up'}</button>{/if}
             {#if !stopped}<p class="muted">Makes a read-only link with shortened addresses. You can stop sharing at any time.</p>{/if}
           {/if}
         </div>
