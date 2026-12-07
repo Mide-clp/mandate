@@ -106,7 +106,7 @@
         ? cu.error === 'wallet'
           ? { kind: 'wallet', line: 'This is a wallet, not a Squads team.', sub: 'Mandate checks a Squads team. For a wallet it researches the coins in it.' }
           : cu.error === 'notfound'
-          ? { kind: 'notfound', line: 'There is nothing to check at this address.', sub: (cu.sentence ?? '').replace(/^There is nothing to check at this address\.\s*/, '') || 'It is not a Squads, and it has no tokens Mandate has a price for.' }
+          ? { kind: 'notfound', line: 'There is nothing to check at this address.', sub: (cu.sentence ?? '').replace(/^There is nothing to check at this address\.\s*/, '') || 'It is not a Squads, and it has no coins Mandate has a price for.' }
           : { kind: 'failed', line: 'Mandate could not check this address just now.', sub: cu.sentence || 'Nothing was saved. Try again in a minute.' }
         : null)
   );
