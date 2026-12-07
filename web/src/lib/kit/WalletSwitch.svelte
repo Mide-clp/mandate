@@ -15,10 +15,12 @@
   import { day, short, usd } from '$lib/format';
   import Icon from './Icon.svelte';
   import RemoveWallet from './RemoveWallet.svelte';
+  import DeleteData from './DeleteData.svelte';
   import RemoveSquads from '$lib/squads/RemoveSquads.svelte';
   import { mine as mySquads, gradeLine, type MySquad } from '$lib/squads/mine.svelte';
 
   let { phone = false }: { phone?: boolean } = $props();
+  let deleting = $state(false);
   let adding = $state(false);
   let addr = $state('');
   let bad = $state('');
@@ -196,10 +198,6 @@
 <svelte:window onclick={() => open && close(false)} onkeydown={(e) => e.key === 'Escape' && open && close()} />
 {#if !app.loaded}
   <span class="signin wait" class:phone aria-hidden="true"></span>
-{:else if !app.signedIn && !here && !others.length}
-  <!-- nothing checked yet in this browser: the one way in is signing in -->
-  {#if phone}<button class="sw ph" aria-label="Sign in" onclick={() => app.openSignIn()}><Icon name="wallet" /></button>
-  {:else}<button class="signin" onclick={() => app.openSignIn()}>Sign in</button>{/if}
 {:else}
   <span class="menu sw-menu" class:open class:phone>
     <button bind:this={control} class="sw" class:signin={!phone} class:ph={phone} aria-haspopup="true" aria-expanded={open} aria-label="{name}{shown ? ' ' + short(shown) : ''}: change wallet" onclick={toggle}>
@@ -286,11 +284,13 @@
             </form>
             {#if bad}<p class="bad" role="alert">{bad}</p>{/if}
           {:else}
-            <button class="row act" onclick={another}><Icon name="plus" />Add or check another wallet</button>
+            <button class="row act" onclick={another}><Icon name="plus" />{others.length || app.signedIn ? 'Check another wallet' : 'Check a wallet'}</button>
           {/if}
         </div>
         <div class="foot">
-          {#if app.signedIn}<button class="row out" onclick={signOut}>Sign out</button>
+          {#if app.signedIn}
+            <button class="row out" onclick={signOut}>Sign out</button>
+            <button class="row out dd" onclick={() => ((deleting = true), close(false))}>Delete my data</button>
           {:else}
             <p class="kept">{others.length ? 'Kept in this browser only. Sign in to keep them with your wallet and give them names.' : 'Sign in to see your own wallet and your Squads teams here.'}</p>
             <button class="btn go in" onclick={signIn}>Sign in</button>
@@ -300,6 +300,7 @@
     {/if}
   </span>
 {/if}
+{#if deleting}<DeleteData button={false} bind:open={deleting} />{/if}
 
 <style>
   .signin.wait { display: inline-block; width: 72px; border-color: transparent; }
@@ -322,6 +323,7 @@
   .pop .row small { grid-column: 1 / -1; color: var(--ink-3); font-size: 13px; }
   .pop .row.act { display: flex; gap: 8px; align-items: center; color: var(--green, var(--ink)); font-weight: 600; }
   .pop .row.out { display: block; font-weight: 500; }
+  .pop .row.dd { color: var(--red); }
   .rw { position: relative; }
   .rw .row { padding-right: 48px; }
   .rmenu { position: absolute; top: 6px; right: 4px; }

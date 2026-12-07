@@ -345,14 +345,3 @@ export async function resolve(q: string): Promise<Resolved | null> {
     return null;
   }
 }
-/** Where the front door sends what was pasted. */
-export async function pastedHref(v: string): Promise<string | null> {
-  const k = pastedKind(v);
-  if (k === 'coin') return `/coin/${encodeURIComponent(ticker(v))}`;
-  if (k !== 'address') return null;
-  const r = await resolve(v);
-  if (r && (r.kind === 'mint' || r.kind === 'coin') && r.id) return `/coin/${encodeURIComponent(r.id)}`;
-  // A plain wallet opens Holdings; Holdings links to the wallet's check-up.
-  if (r && r.kind === 'wallet') return `/wallet/${encodeURIComponent(v)}`;
-  return `/checkup?a=${encodeURIComponent(v)}`;
-}
