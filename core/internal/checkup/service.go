@@ -61,7 +61,7 @@ type Read struct {
 var Reads = []Read{
 	{StepAddress, "Find the address on Solana", "Is it a Squads, a Squads treasury or a wallet?"},
 	{StepBalances, "List what it has", "SOL and every token"},
-	{StepPrices, "Get each token's price from CoinGecko", "Two prices for each token, and where it trades"},
+	{StepPrices, "Get each coin's price from CoinGecko", "Two prices for each coin, and where it trades"},
 	{StepPayments, "Work out the spending", "What left it in the last 90 days, apart from swaps"},
 	{StepMarketDays, "See what 2 bad market days would do to what it has", "10 Oct 2025 and 11 Mar 2023"},
 }
@@ -72,7 +72,7 @@ const (
 	// SentenceNoCoinGecko is the money's line when this copy has no
 	// connection to CoinGecko at all (not one that failed).
 	SentenceNoCoinGecko = "Mandate has no prices right now."
-	SentenceNotFound    = "There is nothing to check at this address. It is not a Squads, and it has no tokens Mandate has a price for. If you copied it from the Squads app, copy the address under Settings, then paste it again."
+	SentenceNotFound    = "There is nothing to check at this address. It is not a Squads, and it has no coins Mandate has a price for. If you copied it from the Squads app, copy the address under Settings, then paste it again."
 )
 
 const notCounted = "Nothing was saved. Try again in a minute."
@@ -794,7 +794,7 @@ func (b *builder) money() error {
 		if b.notRead == 1 {
 			left = "1 is left out"
 		}
-		mo.NotRead = &NotRead{Tokens: b.notRead, Sentence: fmt.Sprintf("Mandate read the %d largest of the %d tokens %s has; %s.",
+		mo.NotRead = &NotRead{Tokens: b.notRead, Sentence: fmt.Sprintf("Mandate read the %d largest of the %d coins %s has; %s.",
 			len(mo.Holdings), len(mo.Holdings)+b.notRead, where, left)}
 	}
 
@@ -802,19 +802,19 @@ func (b *builder) money() error {
 	unpricedWords := joinAnd(mo.Unpriced)
 	switch {
 	case len(mo.Holdings) == 0:
-		mo.Grade, mo.Line = GradeGood, capFirst(where)+" has no tokens and no SOL"
+		mo.Grade, mo.Line = GradeGood, capFirst(where)+" has no coins and no SOL"
 	case !mo.PricesKnown:
 		line, why := g.noPricesWhy()
-		mo.Grade, mo.Line, mo.Say = GradeUnknown, line, strings.TrimSpace(why+" You can see how many of each token there are, but not what they are worth.")
-		mo.CouldNotCheck = append(mo.CouldNotCheck, strings.TrimSpace("What each token is worth. "+line+" "+why))
+		mo.Grade, mo.Line, mo.Say = GradeUnknown, line, strings.TrimSpace(why+" You can see how many of each coin there are, but not what they are worth.")
+		mo.CouldNotCheck = append(mo.CouldNotCheck, strings.TrimSpace("What each coin is worth. "+line+" "+why))
 	default:
 		mo.Total = fig(*pr.Vault.TotalUSD, "usd", pr.TotalFact)
 		mo.TotalWords = "in " + where
 		if mo.Partial {
-			mo.TotalWords = "of the tokens Mandate has prices for; " + unpricedWords + " left out"
+			mo.TotalWords = "of the coins Mandate has prices for; " + unpricedWords + " left out"
 			if len(mo.Unpriced) > 3 {
 				// a wallet can hold dozens with no price: count them, the table names each
-				mo.TotalWords = fmt.Sprintf("of the tokens Mandate has prices for; %d with no price left out", len(mo.Unpriced))
+				mo.TotalWords = fmt.Sprintf("of the coins Mandate has prices for; %d with no price left out", len(mo.Unpriced))
 			}
 		}
 		suggest := fmt.Sprintf("Mandate suggests keeping any one token at %s or less.", mo.Limit.Display)
@@ -829,7 +829,7 @@ func (b *builder) money() error {
 				if reading.Display(bd.lo, "share") == reading.Display(bd.hi, "share") {
 					rng = reading.Display(bd.lo, "share")
 				}
-				mo.Line = fmt.Sprintf("%s of %s is in one token, %s.", rng, your, bd.sym)
+				mo.Line = fmt.Sprintf("%s of %s is in one coin, %s.", rng, your, bd.sym)
 				mo.Say = fmt.Sprintf("CoinGecko gives %s two prices that differ by %s, so Mandate works out the share at both. ", bd.sym, reading.Display(bd.gap, "share")) + suggest
 				mo.Grade = GradeGood
 				if bd.lo > b.limits.largest {
@@ -846,9 +846,9 @@ func (b *builder) money() error {
 			mo.Grade, mo.Line, mo.Say = GradeUnknown, "Mandate could not work out how much of "+your+" is in one token.", suggest
 		} else {
 			if mo.Partial {
-				mo.Line = fmt.Sprintf("%s of the tokens Mandate has prices for is in one token, %s.", l.Share.Display, l.Symbol)
+				mo.Line = fmt.Sprintf("%s of the coins Mandate has prices for is in one coin, %s.", l.Share.Display, l.Symbol)
 			} else {
-				mo.Line = fmt.Sprintf("%s of %s is in one token, %s.", l.Share.Display, your, l.Symbol)
+				mo.Line = fmt.Sprintf("%s of %s is in one coin, %s.", l.Share.Display, your, l.Symbol)
 			}
 			mo.Say = suggest
 			if mo.Partial {
