@@ -14,8 +14,7 @@ import (
 // write guard's Origin check need nothing extra. A path that names a file
 // in the build gets that file; any other path outside /api, /auth and
 // /internal gets index.html and the app routes it in the browser. The
-// research pages are routes of the same app; the admin console is its own
-// file in the build, research/console.html.
+// research pages are routes of the same app.
 
 // isAPIPath reports whether p belongs to the JSON API (never to the app).
 func isAPIPath(p string) bool {
@@ -70,7 +69,7 @@ func serveFile(w http.ResponseWriter, r *http.Request, fsys fs.FS, name string, 
 	}
 	defer f.Close()
 	h := w.Header()
-	if strings.HasPrefix(name, "_app/immutable/") || strings.HasPrefix(name, "research/_app/immutable/") {
+	if strings.HasPrefix(name, "_app/immutable/") {
 		h.Set("Cache-Control", "public, max-age=31536000, immutable")
 	} else {
 		h.Set("Cache-Control", "no-cache")

@@ -15,24 +15,19 @@ import (
 // signed in with any wallet, every admin path answers 404 as if it did not
 // exist: no 401, no 403, no page shell. Without the file, all of them do.
 
-// adminPagePrefixes are the admin pages of the web app and the research
-// console's own build (research/console.html and its files).
-var adminPagePrefixes = []string{"/admin", "/research/admin", "/research/platform", "/research/console", "/research/_app", "/research/fonts"}
+// adminPagePrefixes are the addresses admin pages once had: the app has
+// none now, and each answers 404 with the app's own page.
+var adminPagePrefixes = []string{"/admin", "/research/admin", "/research/platform", "/research/console"}
 
-// AdminPath reports whether p is an admin page or an admin API. A file the
-// research console's build holds under research/ in dir counts too.
-func AdminPath(p, dir string) bool {
+// AdminPath reports whether p is an admin API or an address an admin page
+// once had.
+func AdminPath(p string) bool {
 	p = path.Clean("/" + p)
 	if p == "/api/admin" || strings.HasPrefix(p, "/api/admin/") {
 		return true
 	}
 	for _, pre := range adminPagePrefixes {
 		if p == pre || strings.HasPrefix(p, pre+"/") || strings.HasPrefix(p, pre+".") {
-			return true
-		}
-	}
-	if dir != "" && strings.HasPrefix(p, "/research/") {
-		if st, err := os.Stat(filepath.Join(dir, filepath.FromSlash(strings.TrimPrefix(p, "/")))); err == nil && st.Mode().IsRegular() {
 			return true
 		}
 	}
@@ -63,7 +58,7 @@ const noPageHTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><
 func (s *Server) adminGate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := path.Clean("/" + r.URL.Path)
-		if !AdminPath(p, s.WebDir) || s.Operator(r) {
+		if !AdminPath(p) || s.Operator(r) {
 			next.ServeHTTP(w, r)
 			return
 		}

@@ -28,9 +28,6 @@ var AdminPaths = []struct{ Method, Path string }{
 	{"GET", "/research/platform/runs"},
 	{"GET", "/research/console.html"},
 	{"GET", "/research/console.html?to=/research/admin"},
-	{"GET", "/research/_app/immutable/entry/app.def456.js"},
-	{"GET", "/research/fonts/console.woff2"},
-	{"GET", "/research/anything-else-in-the-console-build.txt"},
 	{"GET", "/api/admin"},
 	{"GET", "/api/admin/"},
 	{"GET", "/api/admin/parts"},
@@ -44,11 +41,9 @@ func TestAdminPathsAreClosed(t *testing.T) {
 	ctx := context.Background()
 	dir := t.TempDir()
 	for name, body := range map[string]string{
-		"index.html":            "<!doctype html><title>Mandate</title>",
+		"index.html": "<!doctype html><title>Mandate</title>",
+		// a console file left in an old build is never served without the token
 		"research/console.html": "<!doctype html><title>Console</title>",
-		"research/_app/immutable/entry/app.def456.js":     "console code",
-		"research/fonts/console.woff2":                    "font",
-		"research/anything-else-in-the-console-build.txt": "console file",
 	} {
 		p := filepath.Join(dir, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {

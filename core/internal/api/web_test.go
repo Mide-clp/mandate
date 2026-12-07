@@ -30,8 +30,6 @@ func webServer(t *testing.T) http.Handler {
 	write("index.html", "<!doctype html><title>Mandate</title>")
 	write("_app/immutable/entry/start.abc123.js", "console.log(1)")
 	write("fonts/SchibstedGrotesk-var.woff2", "font")
-	write("research/console.html", "<!doctype html><title>Console</title>")
-	write("research/_app/immutable/entry/app.def456.js", "console.log(2)")
 	srv := &Server{Guard: auth.New("", nil, "http://localhost:8803"), WebDir: dir,
 		Mode: func(context.Context) Mode { return Mode{Mode: "live"} }}
 	return srv.Handler()
@@ -70,21 +68,14 @@ func TestWebFallback(t *testing.T) {
 		t.Fatalf("font: %d %q", rec.Code, rec.Header().Get("Cache-Control"))
 	}
 
-	// The research pages are routes of the app; the admin console is a
-	// file of its own, for admin wallets only.
+	// The research pages are routes of the app.
 	for _, p := range []string{"/research", "/research/coin/abc", "/research/deep-dive/b1", "/research/nothing/here"} {
 		rec := get(h, p)
 		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "<title>Mandate</title>") || rec.Header().Get("Cache-Control") != "no-cache" || rec.Header().Get("X-Frame-Options") != "DENY" {
 			t.Fatalf("%s: %d %q %v", p, rec.Code, rec.Body.String(), rec.Header())
 		}
 	}
-	// the admin console and its files are no page at all signed out
-	// (admingate_test.go has every admin path, signed in too)
-	for _, p := range []string{"/research/console.html", "/research/_app/immutable/entry/app.def456.js"} {
-		if rec := get(h, p); rec.Code != 404 || strings.Contains(rec.Body.String(), "Console") || strings.Contains(rec.Body.String(), "console.log") {
-			t.Fatalf("%s signed out: %d %q", p, rec.Code, rec.Body.String())
-		}
-	}
+	// admingate_test.go has every admin address, with and without the token
 	if rec := get(h, "/researching"); !strings.Contains(rec.Body.String(), "<title>Mandate</title>") {
 		t.Fatalf("/researching: %q", rec.Body.String())
 	}
