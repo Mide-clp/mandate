@@ -12,7 +12,7 @@
   import { safeUrl } from './words';
   import Icon from '$lib/kit/Icon.svelte';
   import { ART } from './iso';
-  import { notes } from '$lib/notes.svelte';
+  import { dives } from './dives.svelte';
 
   let { sym, mint, subjectId, anyway = false, onanyway, band = false, suggested = [], perDay = null, closed = '', canDive = false }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void; band?: boolean; suggested?: string[]; perDay?: number | null; closed?: string; canDive?: boolean } = $props();
   const chips = $derived(suggested.length ? suggested.slice(0, 3) : ['What would break the case?', 'What changed this week?']);
@@ -111,7 +111,7 @@
     }
     diving = false;
   }
-  $effect(() => { if (canDive) notes.ask(); });
+  $effect(() => { if (canDive) dives.ask(); });
   async function ask() {
     const q = text.trim();
     if (!q) return input?.focus();
@@ -194,7 +194,7 @@
           <p>You asked on {ddt(mine.anyway.asked_at)}. {#if mine.anyway.state !== 'writing' && mine.anyway.state !== 'ready'}<button class="lk" onclick={() => onanyway?.()}>Ask again</button>{/if}</p></div>
       {/if}
     </div>
-    {#if closed}<div class="askbox">{#if canDive}<h3 class="sub">Research {sym} in depth</h3>{#if !notes.open}<p class="faint" style="margin:8px 0 18px">Mandate is not starting new research right now.</p>{:else}<p style="margin:10px 0 18px">{#if !queued}<button class="btn go" disabled={diving} onclick={dive} style="margin-right:12px">{diving ? 'Asking…' : 'Ask for it'}</button>{/if}{#if diveSaid}<span class="said" role="status">{diveSaid}</span>{/if}</p>{/if}{/if}<h3 class="sub">Your questions about {sym}</h3><p class="faint" style="margin-top:8px">{closed}</p></div>{:else if subjectId}<div class="askbox">{@render questions()}</div>{/if}
+    {#if closed}<div class="askbox">{#if canDive}<h3 class="sub">Research {sym} in depth</h3>{#if !dives.open}<p class="faint" style="margin:8px 0 18px">{dives.line}</p>{:else}<p style="margin:10px 0 18px">{#if !queued}<button class="btn go" disabled={diving} onclick={dive} style="margin-right:12px">{diving ? 'Asking…' : 'Ask for it'}</button>{/if}{#if diveSaid}<span class="said" role="status">{diveSaid}</span>{/if}</p>{/if}{/if}<h3 class="sub">Your questions about {sym}</h3><p class="faint" style="margin-top:8px">{closed}</p></div>{:else if subjectId}<div class="askbox">{@render questions()}</div>{/if}
   {/if}
 </section>
 {:else}
