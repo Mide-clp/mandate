@@ -171,6 +171,12 @@
     const p = read.sections[k];
     return p && p.state !== 'ready' && p.line ? p : null;
   };
+  /** The line for a part not written yet. One that is late says so, and never a time that has passed. */
+  const pendLine = (k: 'research' | 'valuation') => {
+    const p = pend(k);
+    if (!p) return '';
+    return p.state === 'gathering' && p.due_at && Date.parse(p.due_at) < Date.now() ? 'Taking longer than expected. This page fills in when it is written.' : p.line;
+  };
   const line = (k: string) => noStance((read.sections as Record<string, { line?: string }>)[k]?.line ?? '');
   const rank = $derived(fg('rank')?.value ?? null);
   const storyWhat = $derived(OV.kind ? `${sym} is ${/^[aeiou]/i.test(OV.kind) ? 'an' : 'a'} ${OV.kind.toLowerCase()}${rank ? `, number ${rank} of all coins by size` : ''}.` : '');
@@ -196,7 +202,7 @@
 
   /* the index: which section is on screen, how far down the page, and the strip once the dashboard has gone */
   const has = $derived({
-    what: !!(OV.profile.text || OV.figures.length), price: !!rg, conditions: nAll > 0 || !!call, view: ways.length > 0 || !!pend('research'), evidence: CL.length > 0, valuation: hasVal || !!pend('valuation'),
+    what: !!(OV.profile.text || OV.figures.length), price: !!rg, conditions: nAll > 0 || !!call, view: ways.length > 0 || !!pend('research'), evidence: CL.length > 0, valuation: hasVal || (!!pend('valuation') && !pend('research')),
     holders: OC.checks.length > 0 || HT.length > 0, community: social.length > 0 || !!d.checks.news?.reason || news.length > 0, timeline: past.length + coming.length > 0, sources: srcs.length > 0 || read.record.find_it.length > 0
   });
   const SECS = $derived(
@@ -263,7 +269,7 @@
     {#if call}
       <div class="tile t-call"><span class="lab">The call, for 7 days</span>
         <div class="withdial"><div><p class="big">{call.said_words}</p>{#if call.due_at}<p class="sub">Marked right or wrong on {dd(call.due_at)}.</p>{/if}</div>{@html dial(call.confidence, call.confidence + '%', 'How sure', 'green')}</div>
-        {#if call.said === 'within'}<div class="band5">{@html bandViz(call.band_points, sym, bench)}</div>{/if}
+        {#if call.band_points}<div class="band5">{@html bandViz(call.band_points, sym, bench, call.said)}</div>{/if}
       </div>
     {/if}
     {#if price != null}
@@ -282,7 +288,7 @@
       </div>
     {:else if pend('research')}
       <div class="tile t-view wide" style="--w:{12 - ((risk1.length || nRisk || nLook) ? 3 : 0) - (hasVal ? 3 : 0)}" aria-busy={pend('research')?.state === 'gathering'}><span class="lab">The longer view</span>
-        <p class="big" style="font-size:21px;max-width:44ch">{pend('research')?.line}</p>
+        <p class="big" style="font-size:21px;max-width:44ch">{pendLine('research')}</p>
         <a class="go" href="#view">What the longer view is</a>
       </div>
     {/if}
@@ -396,7 +402,7 @@
           </div>{#if nAll}<div class="art">{@html ART.posts(posts)}<div class="key" style="justify-content:center">{#if posts.includes('ok')}<span class="g"><i></i>Holds, checked</span>{/if}{#if posts.includes('wait')}<span class="n"><i></i>Holds, first check to come</span>{/if}{#if posts.includes('close')}<span><i style="background:var(--o-l)"></i>Close</span>{/if}{#if posts.includes('broken')}<span class="c"><i></i>Broken</span>{/if}</div></div>{/if}</div>
           {#if call}
             <div class="grid2">
-              <div class="panel callviz"><h3>The call</h3><p style="font:500 22px/1.2 var(--serif);margin:8px 0 12px">{call.said_words}</p>{#if call.said === 'within'}{@html bandViz(call.band_points, sym, bench)}{#if call.due_at}<p class="note">Right if {sym} ends inside the green band on {dd(call.due_at)}.</p>{/if}{/if}</div>
+              <div class="panel callviz"><h3>The call</h3><p style="font:500 22px/1.2 var(--serif);margin:8px 0 12px">{call.said_words}</p>{#if call.band_points}{@html bandViz(call.band_points, sym, bench, call.said)}{#if call.due_at}<p class="note">{call.said === 'within' ? `Right if ${sym} ends inside the green band on ${dd(call.due_at)}.` : `Right if ${sym} ends in the green part on ${dd(call.due_at)}.`}</p>{/if}{/if}</div>
               <div class="panel"><h3>How sure</h3><div style="display:grid;grid-template-columns:112px 112px;gap:28px;margin-top:10px">{@html dial(call.confidence, call.confidence + '%', '7 days', 'green')}{#if RS.view.confidence != null && days}{@html dial(RS.view.confidence, RS.view.confidence + '%', days + ' days', 'ink')}{/if}</div><p class="note">How sure Mandate is of the call for the week{RS.view.confidence != null && days ? ', and of the longer view. The further out, the less sure' : ''}.</p></div>
             </div>
           {/if}
@@ -437,8 +443,13 @@
       {#if !ways.length && pend('research')}
         <section class="blk" id="view" aria-labelledby="h-view" aria-busy={pend('research')?.state === 'gathering'}>
           {@render head('view', 'The longer view', '')}
-          <p class="story wide" role="status">{pend('research')?.line}</p>
+          <p class="story wide" role="status">{pendLine('research')}</p>
           <p class="say">The longer view is a deep dive: what the coin may do over about 90 days, the evidence for it and what would prove it wrong. The call for the week above does not wait for it.</p>
+          <div class="tocome">
+            <div><Icon name="pulse" /><b>Three cases</b><span>Where the coin may end against its benchmark in 90 days</span></div>
+            <div><Icon name="list" /><b>The evidence</b><span>Every claim and its source</span></div>
+            <div><Icon name="down" /><b>Valuation</b><span>The price against fair value</span></div>
+          </div>
         </section>
       {:else if has.view}
         <section class="blk" id="view" aria-labelledby="h-view">
@@ -488,10 +499,10 @@
         </section>
       {/if}
 
-      {#if !hasVal && pend('valuation')}
+      {#if !hasVal && pend('valuation') && !pend('research')}
         <section class="blk" id="valuation" aria-labelledby="h-valuation">
           {@render head('valuation', 'Valuation', '')}
-          <p class="story wide" role="status">{pend('valuation')?.line}</p>
+          <p class="story wide" role="status">{pendLine('valuation')}</p>
         </section>
       {:else if has.valuation}
         <section class="blk" id="valuation" aria-labelledby="h-valuation">
