@@ -380,3 +380,7 @@
 .cp .str .pen .v { color: var(--red); font-weight: 600; }
 .cp .cl i.off { background: var(--amber-wash); border-color: var(--amber-line); }
 .cp .str .pen .l { white-space: nowrap; }
+.cp .bal .risk h4 { color: var(--amber); }
+.cp .cl i.off::after, .cp .key i.off::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 2px; margin: -1px 0 0 -4px; background: var(--amber); }
+.cp .key i.off { position: relative; background: var(--amber-wash); border: 1px solid var(--amber-line); }
+.cp .key i.off::after { width: 6px; margin-left: -3px; }

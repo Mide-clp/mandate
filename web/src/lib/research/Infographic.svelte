@@ -77,11 +77,12 @@
   const effectOf = (c: Claim) => c.effect ?? (!c.counted ? 'none' : c.supports ? 'adds' : 'against');
   const EFFECT = ['adds', 'against', 'takes_off', 'none'];
   const nOut = $derived(CL.filter((c) => effectOf(c) === 'none').length), nOff = $derived(CL.filter((c) => effectOf(c) === 'takes_off').length), nLess = $derived(CL.filter((c) => effectOf(c) !== 'none' && isLess(c)).length);
+  const riskClaims = $derived(CL.filter((c) => effectOf(c) === 'takes_off'));
   const squares = $derived([...CL].sort((a, b) => EFFECT.indexOf(effectOf(a)) - EFFECT.indexOf(effectOf(b)) || Number(isLess(a)) - Number(isLess(b))));
   const topClaims = (sup: boolean) => {
     const first = sup ? RS.balance.strongest_for : RS.balance.strongest_against;
-    const rest = CL.filter((c) => c.supports === sup && c.counted && c.id !== first?.id).sort((a, b) => Number(isLess(a)) - Number(isLess(b)));
-    return [CL.find((c) => c.id === first?.id), ...rest].filter((c): c is Claim => !!c).slice(0, 3);
+    const rest = CL.filter((c) => effectOf(c) === (sup ? 'adds' : 'against') && c.id !== first?.id).sort((a, b) => Number(isLess(a)) - Number(isLess(b)));
+    return [CL.find((c) => c.id === first?.id && effectOf(c) === (sup ? 'adds' : 'against')), ...rest].filter((c): c is Claim => !!c).slice(0, 3);
   };
   const score = $derived(RS.strength.score);
   const strengthWord = $derived(RS.strength.word ? cap(RS.strength.word) : score == null ? '' : score < 40 ? 'Thin' : score < 70 ? 'Fair' : 'Strong');
@@ -233,8 +234,8 @@
 {#snippet head(id: string, title: string, by: string)}
   <header><span class="n">{no(id)}</span><h2 id="h-{id}">{title}</h2>{#if by}<span class="by">{by}</span>{/if}</header>
 {/snippet}
-{#snippet claimLi(c: Claim)}
-  <li><Icon name={c.supports ? 'check' : 'dash'} /><span>{c.text} {#if safeUrl(c.source?.url)}<a href={safeUrl(c.source.url)} target="_blank" rel="noopener noreferrer">{c.source.name}</a>{:else if c.source?.name}<span class="faint">{c.source.name}</span>{/if}</span></li>
+{#snippet claimLi(c: Claim, risk = false)}
+  <li><Icon name={risk ? 'warn' : c.supports ? 'check' : 'dash'} cls={risk ? 'warn' : ''} /><span>{c.text} {#if safeUrl(c.source?.url)}<a href={safeUrl(c.source.url)} target="_blank" rel="noopener noreferrer">{c.source.name}</a>{:else if c.source?.name}<span class="faint">{c.source.name}</span>{/if}</span></li>
 {/snippet}
 
 <div class="cp" bind:this={root} use:fit>
@@ -450,8 +451,8 @@
             <div class="art">{@html ART.pile(srcs.length, nFor + nOut, nAg)}</div></div>
           <div class="panel"><h3>Each square is one claim</h3>
             <div class="cl" role="img" aria-label="{nFor} claims for, {nAg} against, {nOff} about risks, {nOut} not counted, {nLess} given less weight">{#each squares as c (c.id)}{@const e = effectOf(c)}<i class="{e === 'none' ? 'out' : e === 'adds' ? '' : e === 'against' ? 'no' : 'off'}{e !== 'none' && isLess(c) ? ' less' : ''}" title={c.text}></i>{/each}</div>
-            <div class="key"><span class="g"><i></i>For {sym}: {nFor}</span><span class="c"><i></i>Against: {nAg}</span>{#if nOff}<span><i style="background:var(--amber-wash);border:1px solid var(--amber-line)"></i>About a risk, takes points off: {nOff}</span>{/if}{#if nOut}<span><i style="background:none;border:1px dashed var(--ink-3)"></i>Not counted, source not opened: {nOut}</span>{/if}{#if nLess}<span><i style="background:repeating-linear-gradient(135deg,var(--green) 0 2px,var(--sheet) 2px 5px);border:1px solid var(--i-line)"></i>Given less weight after being argued against: {nLess}</span>{/if}</div>
-            <div class="bal"><div><h4>Strongest for</h4><ul class="plain">{#each topClaims(true) as c (c.id)}{@render claimLi(c)}{/each}</ul></div><div class="no"><h4>Strongest against</h4><ul class="plain">{#each topClaims(false) as c (c.id)}{@render claimLi(c)}{/each}</ul></div></div>
+            <div class="key"><span class="g"><i></i>For {sym}: {nFor}</span><span class="c"><i></i>Against: {nAg}</span>{#if nOff}<span><i class="off"></i>About a risk, takes points off: {nOff}</span>{/if}{#if nOut}<span><i style="background:none;border:1px dashed var(--ink-3)"></i>Not counted, source not opened: {nOut}</span>{/if}{#if nLess}<span><i style="background:repeating-linear-gradient(135deg,var(--green) 0 2px,var(--sheet) 2px 5px);border:1px solid var(--green)"></i>Given less weight after being argued against: {nLess}</span>{/if}</div>
+            <div class="bal"><div><h4>Strongest for</h4><ul class="plain">{#each topClaims(true) as c (c.id)}{@render claimLi(c)}{/each}</ul></div>{#if topClaims(false).length}<div class="no"><h4>Strongest against</h4><ul class="plain">{#each topClaims(false) as c (c.id)}{@render claimLi(c)}{/each}</ul></div>{:else if riskClaims.length}<div class="risk"><h4>About risks</h4><ul class="plain">{#each riskClaims.slice(0, 3) as c (c.id)}{@render claimLi(c, true)}{/each}</ul></div>{:else}<div class="no"><h4>Strongest against</h4><p class="faint" style="font-size:14px;margin-top:8px">No claim counts against {sym}.</p></div>{/if}</div>
           </div>
           {#if score != null && parts.length}
             <div class="panel"><div class="strhd">{@html dial(score, String(Math.round(score)), 'of 100', score < 40 ? 'amber-line' : 'ink')}<div><h3 class="sub3">How strong the evidence is{strengthWord ? `: ${strengthWord.toLowerCase()}` : ''}</h3><p style="margin-top:6px;color:var(--ink-2);max-width:60ch">The score counts what Mandate could tie to a source, topic by topic. The length of a bar is how much the topic matters; the dark part is how much of it is backed. An empty bar is a topic where nothing was found.</p></div></div>
