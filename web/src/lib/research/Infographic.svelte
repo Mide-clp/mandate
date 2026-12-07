@@ -13,7 +13,7 @@
   import type { CoinRead, Claim, Condition, Figure } from './read';
   import { creditOf, shortAddr } from './read';
   import { ART, bandViz, dial, fanViz, fit, priceChart, spark, usd, type PostState, type Way } from './iso';
-  import { benchWord, noStance, readerLines, safeUrl, tidy } from './words';
+  import { benchWord, noStance, plainGaps, readerLines, safeUrl, tidy } from './words';
   import Credit from './Credit.svelte';
   import { app } from '$lib/state/app.svelte';
   import { DIVE, dives } from './dives.svelte';
@@ -31,6 +31,7 @@
   const OV = $derived(read.overview), OC = $derived(read.onchain), RS = $derived(read.research), TH = $derived(read.thesis), VAL = $derived(read.valuation), PR = $derived(read.price);
   const fg = (k: string): Figure | undefined => OV.figures.find((f) => f.key === k && f.display);
   const call = $derived(d.note?.call ?? null);
+  const gapLines = $derived(plainGaps(d.missing, read.record.gaps, sym));
   const bench = $derived(benchWord(call?.benchmark ?? RS.view.benchmark ?? TH.benchmark));
   const price = $derived(PR.usd ?? fg('price')?.value ?? null);
   const ch = $derived(PR.change_pct);
@@ -590,7 +591,7 @@
           <details class="more"><summary>Read the detail: each check with its limits, and what Mandate could not check</summary><div class="in">
             <table class="tb"><thead><tr><th>Check</th><th>Value</th><th>Limits</th></tr></thead><tbody>{#each OC.checks as c (c.key)}<tr><td>{c.label}<br /><span class="faint">{c.line}</span></td><td class="num">{minus(c.value)}</td><td><span class="src" style="white-space:normal">{c.limit}</span></td></tr>{/each}</tbody></table>
             {#if OC.pools.length > 5}<h4>Every pool</h4><table class="tb"><thead><tr><th>Pool</th><th>Money in it</th><th>Share</th></tr></thead><tbody>{#each OC.pools as pl (pl.address)}<tr><td>{#if safeUrl(pl.url)}<a href={safeUrl(pl.url)} target="_blank" rel="noopener noreferrer">{pl.pair}</a>{:else}{pl.pair}{/if} <span class="faint">{pl.dex}</span></td><td class="num">{pl.money_usd != null ? money(pl.money_usd) : ''}</td><td class="num">{pl.share != null ? pl.share.toFixed(1) + '%' : ''}</td></tr>{/each}</tbody></table>{/if}
-            {#if d.missing.length || read.record.gaps.length}<h4>What Mandate could not check</h4><ul class="plain">{#each d.missing as m (m.label)}<li><Icon name="dash" /><span>{m.label}. <span class="faint">{m.reason}</span></span></li>{/each}{#each read.record.gaps as g, i (i)}<li><Icon name="dash" /><span>{g.line}</span></li>{/each}</ul>{/if}
+            {#if gapLines.length}<h4>What Mandate could not check</h4><ul class="plain">{#each gapLines as g (g)}<li><Icon name="dash" /><span>{g}</span></li>{/each}</ul>{/if}
           </div></details>
         </section>
       {/if}

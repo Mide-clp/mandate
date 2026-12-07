@@ -2,11 +2,12 @@
      could not read, and where to see the coin and the project elsewhere. -->
 <script lang="ts">
   import type { RecordRead, Part } from './read';
-  import { safeUrl } from './words';
+  import { plainGaps, safeUrl } from './words';
   import { dd } from '$lib/desk';
   import Icon from '$lib/kit/Icon.svelte';
 
   let { record, part, sym }: { record: RecordRead; part: Part | null; sym: string } = $props();
+  const gapLines = $derived(plainGaps([], record.gaps, sym));
   const KIND: Record<string, string> = { data: 'Data', project: 'The project', news: 'News', social: 'Social', chain: 'Solana' };
   const social = $derived(record.social.filter((f) => f.display));
   const sources = $derived([...record.sources].sort((a, b) => b.count - a.count));
@@ -34,9 +35,9 @@
     </ul>
   {/if}
 
-  {#if record.gaps.length}
+  {#if gapLines.length}
     <h3 class="sub">What Mandate could not read</h3>
-    <ul class="plain">{#each record.gaps as g, i (i)}<li>{g.line}</li>{/each}</ul>
+    <ul class="plain">{#each gapLines as g (g)}<li>{g}</li>{/each}</ul>
   {/if}
 
   {#if links(record.find_it).length}<p class="links"><span class="faint">See {sym} elsewhere</span>{#each links(record.find_it) as l (l.url)}<a href={l.url} target="_blank" rel="noopener noreferrer">{l.label}<Icon name="out" /></a>{/each}</p>{/if}

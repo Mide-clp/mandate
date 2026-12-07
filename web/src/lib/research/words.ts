@@ -190,3 +190,38 @@ export function citeRefs<T extends { ref?: string }>(text: string, sources: T[] 
   if (at < text.length) out.push({ text: text.slice(at) });
   return out;
 }
+
+/** "What Mandate could not check" as plain lines: the coin's missing facts and the read's gaps merged, each said once,
+ *  with the coin's symbol. Field names, ids, "=None" and "snapshot(s)" never reach the page; a line still holding one
+ *  is left out. */
+export function plainGaps(missing: { label?: string; reason: string }[], gaps: { line: string }[], sym: string): string[] {
+  const out: string[] = [];
+  const add = (l: string) => { if (l && !out.includes(l)) out.push(l); };
+  const S = sym || 'this coin';
+  const RAW = /\b[a-z]+_[a-z0-9_]+\b|=\s*None|\bNone\b|\bnull\b|snapshot\(s\)|\b[A-Z][a-z]+\.[a-z_]+\b/;
+  const plainLabel = (l?: string) => (l && !RAW.test(l) && !/^(Dev|Social)\b/.test(l) ? l : '');
+  const say = (t: string, label?: string): string => {
+    t = t.trim();
+    if (/GitHub repository|developer_data|code repository|issue counts|total_issues|pull_requests|commit_count/i.test(t))
+      return `CoinGecko lists no code repository for ${S}, so there is no code activity to show.`;
+    if (/not a chain DefiLlama tracks/i.test(t)) return `DefiLlama does not list ${S}, so there is no number for money held in it.`;
+    let m = t.match(/^Only (\d+) day\(s\) of Mandate's own (\w+) readings; a condition needs (\d+)\.?$/);
+    if (m) {
+      const n = Number(m[1]), where = m[2].charAt(0).toUpperCase() + m[2].slice(1);
+      return `Mandate has ${S}'s ${where} numbers from ${n} ${n === 1 ? 'day' : 'days'} so far; a condition on it needs ${m[3]} days.`;
+    }
+    if (/^No reading yet:/.test(t)) {
+      const where = label?.match(/\b(Telegram|Discord|X)\b/)?.[1];
+      return where ? `Mandate has no ${where} numbers for ${S} yet: it reads social activity once a day for the coins it follows.` : `Mandate has no social numbers for ${S} yet: it reads social activity once a day for the coins it follows.`;
+    }
+    t = t.replace(/\bfor [a-z0-9]+(?:-[a-z0-9]+)+\b/g, `for ${S}`).replace(/(\d+) day\(s\)/g, (_, n) => `${n} ${n === '1' ? 'day' : 'days'}`);
+    if (RAW.test(t) || /\b[a-z0-9]+(?:-[a-z0-9]+){2,}\b/.test(t)) return '';
+    // a reason that does not name its fact keeps the fact's own label in front of it
+    const l = plainLabel(label);
+    return l && /^Mandate (did|could) not read this coin/.test(t) ? `${l.replace(/\.$/, '')}. ${t}` : t;
+  };
+  for (const x of missing) add(say(x.reason, x.label));
+  // a gap with no label repeats a missing fact's reason: the labelled line already says it
+  for (const g of gaps) { const l = say(g.line); if (!(l.startsWith('Mandate has no social numbers') && out.some((o) => / numbers for .* yet: it reads/.test(o)))) add(l); }
+  return out;
+}
