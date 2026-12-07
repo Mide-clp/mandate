@@ -18,6 +18,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mide-clp/longtail-platform/go/clients"
 
@@ -65,6 +66,9 @@ type Service struct {
 	// SameOrigin says whether a change came from Mandate's own pages.
 	SameOrigin func(r *http.Request) bool
 	Now        func() time.Time
+	// Did is told of each coin a wallet added (yours.ListAdd) or took off
+	// (yours.ListRemove), for its own Activity.
+	Did func(ctx context.Context, wallet, kind, mint, symbol string)
 
 	mu    sync.Mutex
 	cache map[string]priced
@@ -197,14 +201,24 @@ func (s *Service) Add(ctx context.Context, wallet, q string) error {
 	if c.Price != nil && c.Price.Value > 0 {
 		price = &c.Price.Value
 	}
-	_, err = s.Pool.Exec(ctx, `insert into mandate.user_list (wallet_hash, wallet_short, mint, symbol, name, added_at, added_price)
+	tag, err := s.Pool.Exec(ctx, `insert into mandate.user_list (wallet_hash, wallet_short, mint, symbol, name, added_at, added_price)
 		values ($1, $2, $3, $4, $5, $6, $7) on conflict do nothing`, wh, notes.ShortAddress(wallet), c.Mint, c.Symbol, c.Name, s.now(), price)
+	if err == nil && tag.RowsAffected() == 1 && s.Did != nil {
+		s.Did(ctx, wallet, "list_add", c.Mint, c.Symbol)
+	}
 	return err
 }
 
 // Remove takes a coin off a wallet's list.
 func (s *Service) Remove(ctx context.Context, wallet, mint string) error {
-	_, err := s.Pool.Exec(ctx, `delete from mandate.user_list where wallet_hash = $1 and mint = $2`, notes.WalletHash(wallet), mint)
+	var sym string
+	err := s.Pool.QueryRow(ctx, `delete from mandate.user_list where wallet_hash = $1 and mint = $2 returning symbol`, notes.WalletHash(wallet), mint).Scan(&sym)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err == nil && s.Did != nil {
+		s.Did(ctx, wallet, "list_remove", mint, sym)
+	}
 	return err
 }
 

@@ -905,7 +905,8 @@ func (s *Service) Summarize(ctx context.Context, address string) (Summary, error
 			out.NeedYou++
 		}
 	}
-	if priced {
+	// a wallet read and found holding nothing is worth $0, not unknown
+	if priced || (len(hs) == 0 && at != nil) {
 		out.TotalUSD = &total
 	}
 	return out, nil

@@ -18,6 +18,7 @@ import (
 	"github.com/mide-clp/mandate/internal/holdings"
 	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/yours"
 )
 
 // MyWalletsMax is how many checked wallets the switcher lists; the oldest
@@ -200,10 +201,14 @@ func myWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hs *holding
 			w.WriteHeader(http.StatusNoContent)
 		})
 	})
-	// deleting your data forgets your checked wallets and labels too
+	// deleting your data forgets your checked wallets and names, what you
+	// did (Activity) and whose your questions were too
 	if forget := srv.Forget; forget != nil {
 		srv.Forget = func(ctx context.Context, me string) error {
 			if _, err := pool.Exec(ctx, `delete from mandate.user_wallet where owner_hash = $1`, notes.WalletHash(me)); err != nil {
+				return err
+			}
+			if err := yours.Forget(ctx, pool, me); err != nil {
 				return err
 			}
 			return forget(ctx, me)

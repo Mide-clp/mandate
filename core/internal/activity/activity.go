@@ -19,6 +19,7 @@ import (
 
 	"github.com/mide-clp/mandate/internal/desk"
 	"github.com/mide-clp/mandate/internal/notes"
+	"github.com/mide-clp/mandate/internal/yours"
 )
 
 // Kinds of step, which are also the filters (with all).
@@ -26,7 +27,10 @@ const (
 	KindNotes   = "notes"
 	KindChecks  = "checks"
 	KindResults = "results"
-	FilterAll   = "all"
+	// KindYours is what the signed-in wallet did itself: shown only to it,
+	// when the wallet in view is its own (WithYours).
+	KindYours = "yours"
+	FilterAll = "all"
 )
 
 // Link is where a step happened.
@@ -135,7 +139,7 @@ func (f *Feed) ForWallet(ctx context.Context, filter, address string) (Out, erro
 // (nil: every coin).
 func (f *Feed) BuildFor(ctx context.Context, filter string, mints []string) (Out, error) {
 	switch filter {
-	case KindNotes, KindChecks, KindResults:
+	case KindNotes, KindChecks, KindResults, KindYours:
 	default:
 		filter = FilterAll
 	}
@@ -411,4 +415,53 @@ func capFirst(s string) string {
 		return s
 	}
 	return strings.ToUpper(s[:1]) + s[1:]
+}
+
+// WithYours adds to out what wallet did itself: questions it asked, research
+// in depth it started, coins it added to or took off its list. Call it only
+// when wallet is signed in and is the wallet in view: nobody else, signed in
+// or out, is shown these.
+func (f *Feed) WithYours(ctx context.Context, out Out, wallet string) (Out, error) {
+	evs, err := yours.Of(ctx, f.Pool, wallet, MaxSteps)
+	if err != nil {
+		return out, err
+	}
+	out.Counts[KindYours] = len(evs)
+	out.Counts[FilterAll] += len(evs)
+	if len(evs) == 0 || (out.Filter != FilterAll && out.Filter != KindYours) {
+		return out, nil
+	}
+	for _, e := range evs {
+		coin := e.Symbol
+		if coin == "" {
+			coin = notes.ShortAddress(e.Mint)
+		}
+		s := Step{ID: "yours-" + e.ID, At: e.At, Kind: KindYours, Quiet: "Only you see this.",
+			Link: &Link{Label: "See " + coin, Href: "/coin/" + e.Mint}}
+		switch e.Kind {
+		case yours.Ask:
+			s.Glyph, s.Lead, s.Rest = "question", "You asked about "+coin, ""
+			s.Link.Label = "See your answer"
+		case yours.Dive:
+			s.Glyph, s.Lead = "research", "You had "+coin+" researched in depth"
+		case yours.ListAdd:
+			s.Glyph, s.Lead = "list", "You added "+coin+" to your list"
+		case yours.ListRemove:
+			s.Glyph, s.Lead = "list", "You took "+coin+" off your list"
+		default:
+			continue
+		}
+		out.Steps = append(out.Steps, s)
+	}
+	sort.SliceStable(out.Steps, func(i, j int) bool {
+		if out.Steps[i].At.Equal(out.Steps[j].At) {
+			return out.Steps[i].ID > out.Steps[j].ID
+		}
+		return out.Steps[i].At.After(out.Steps[j].At)
+	})
+	if len(out.Steps) > MaxSteps {
+		out.Steps = out.Steps[:MaxSteps]
+	}
+	out.Empty = false
+	return out, nil
 }

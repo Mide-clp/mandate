@@ -88,6 +88,10 @@ func TestMyWallets(t *testing.T) {
 	if err := (notes.DB{Pool: pool}).SaveHoldings(ctx, notes.WalletHash(b), "b…", now, []notes.Holding{{Rank: 1, Mint: "m", Symbol: "M", ValueUSD: &v}}, 0); err != nil {
 		t.Fatal(err)
 	}
+	// a read wallet holding nothing is worth $0
+	if err := (notes.DB{Pool: pool}).SaveHoldings(ctx, notes.WalletHash(a), "a…", now, nil, 0); err != nil {
+		t.Fatal(err)
+	}
 	if code, out := do("PUT", "/api/me/wallets/"+a, `{"name": "  Cold   store "}`, asMe); code != 200 || out["name"] != "Cold store" {
 		t.Fatalf("name: %d %v", code, out)
 	}
@@ -98,7 +102,7 @@ func TestMyWallets(t *testing.T) {
 		t.Fatalf("wallets: %d %v", code, out)
 	}
 	first, second := ws[0].(map[string]any), ws[1].(map[string]any)
-	if first["address"] != b || first["value_usd"] != 1500.5 || first["needs"] != 0.0 || second["address"] != a || second["name"] != "Cold store" {
+	if first["address"] != b || first["value_usd"] != 1500.5 || first["needs"] != 0.0 || second["address"] != a || second["name"] != "Cold store" || second["value_usd"] != 0.0 {
 		t.Fatalf("order and fields: %v", ws)
 	}
 	if teams, _ := out["teams"].([]any); teams == nil {

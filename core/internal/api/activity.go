@@ -30,13 +30,18 @@ func (s *Server) getPublicActivity(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		out, err = s.Activity.ForWallet(r.Context(), q.Get("f"), a)
-		if id, ok := s.identify(r); ok && id.Subject == a {
+		// what a wallet did itself only to that wallet, signed in
+		if id, ok := s.identify(r); ok && id.Subject != "" && id.Subject == a && err == nil {
 			out = yourActivity(out)
+			out, err = s.Activity.WithYours(r.Context(), out, id.Subject)
 		}
 	} else if id, ok := s.identify(r); ok && id.Subject != "" {
 		// no wallet named: the signed-in wallet's coins
 		out, err = s.Activity.ForWallet(r.Context(), q.Get("f"), id.Subject)
-		out = yourActivity(out)
+		if err == nil {
+			out = yourActivity(out)
+			out, err = s.Activity.WithYours(r.Context(), out, id.Subject)
+		}
 	} else {
 		// Activity is only ever about a wallet's coins
 		out = activity.NoWallet(q.Get("f"))

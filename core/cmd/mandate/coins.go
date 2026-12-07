@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/url"
 	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mide-clp/longtail-platform/go/clients"
 	"github.com/mide-clp/longtail-platform/go/fairuse"
 
 	"github.com/mide-clp/mandate/internal/api"
@@ -23,6 +25,7 @@ import (
 	"github.com/mide-clp/mandate/internal/resolve"
 	"github.com/mide-clp/mandate/internal/store"
 	"github.com/mide-clp/mandate/internal/tokenmeasures"
+	"github.com/mide-clp/mandate/internal/yours"
 )
 
 // useCoins turns on the coin door, GET /api/coins/{q} (internal/coinpage),
@@ -90,6 +93,9 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 	diveStarter = st0 // useCoinResearch gives it the research progress (GET /api/coin/{q}/dive)
 	// Stop everything, or new research in depth switched off (pause_dives;
 	// notes have their own switch)
+	st0.Did = func(ctx context.Context, wallet, mint, symbol string) {
+		didYours(ctx, pool, wallet, yours.Dive, mint, symbol)
+	}
 	st0.Dives = func(ctx context.Context, wallet string) (int, int, bool) {
 		if srv.Visitors == nil { // set after this, by useLimits
 			return 0, 0, false
@@ -140,6 +146,9 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 	srv.Desk = mine.WithMine(ask.WithAsks(st0.WithStart(dk.Handler())))
 	// /api/list: a signed-in wallet's own list of coins; prices in one read
 	ls := &list.Service{Pool: pool, Signed: st0.Signed, Coin: dk.Coin,
+		Did: func(ctx context.Context, wallet, kind, mint, symbol string) {
+			didYours(ctx, pool, wallet, kind, mint, symbol)
+		},
 		Prices: func(ctx context.Context, mints []string) (map[string]list.Quote, error) {
 			if !cgc.Live() {
 				return nil, errors.New("no prices")
@@ -270,4 +279,12 @@ func marketCache(c marketReader) (func(ctx context.Context, mint string) (float6
 		return h.c, h.read
 	}
 	return price, market
+}
+
+// didYours keeps one thing a wallet did for its own Activity; a failure is
+// logged, as what it did has already happened.
+func didYours(ctx context.Context, pool *pgxpool.Pool, wallet, kind, mint, symbol string) {
+	if err := yours.Record(ctx, pool, wallet, kind, mint, symbol); err != nil {
+		log.Printf("yours: %s", clients.RedactText(err.Error()))
+	}
 }

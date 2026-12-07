@@ -41,6 +41,8 @@ type Starter struct {
 	// Dives is how many new coins for research in depth the wallet has
 	// brought today, of its daily number. Nil: not counted.
 	Dives func(ctx context.Context, wallet string) (used, of int, ok bool)
+	// Did is told of research in depth a wallet started (its Activity).
+	Did func(ctx context.Context, wallet, mint, symbol string)
 	// Paused says that no new research starts now. Nil: never.
 	Paused func(ctx context.Context) bool
 	// Progress reads a coin's research in depth as it stands (by address).
@@ -69,6 +71,10 @@ type Dive struct {
 	// Progress is the research as it stands; GET /api/coin/{q}/dive answers
 	// it alone, for the page to read again while it runs.
 	Progress *DiveProgress `json:"progress"`
+	// started, mint and symbol say this request started the research (for
+	// Starter.Did); never sent.
+	started      bool
+	mint, symbol string
 	// Left and Of are the wallet's new coins for research in depth still
 	// open today, of its daily number (GET /api/dives); nil when unknown.
 	Left *int `json:"left"`
@@ -217,7 +223,9 @@ func (s *Starter) StartDive(ctx context.Context, q string) (d Dive, ok bool, err
 	switch got {
 	case research.BringQueued:
 		p = s.progress(ctx, c.Mint, c.Symbol)
-		return answer("queued", "Mandate has started researching "+name+" in depth. It shows on this page when it is done."), true, nil
+		d := answer("queued", "Mandate has started researching "+name+" in depth. It shows on this page when it is done.")
+		d.started, d.mint, d.symbol = true, c.Mint, c.Symbol
+		return d, true, nil
 	case research.BringHave:
 		return answer("queued", "Mandate is already researching "+name+" in depth. It shows on this page when it is done."), true, nil
 	case research.BringLimit:
@@ -382,6 +390,9 @@ func (s *Starter) dive(w http.ResponseWriter, r *http.Request, q string) {
 	case !ok:
 		writeStart(w, http.StatusNotFound, map[string]string{"error": "not_found", "sentence": "Mandate knows no coin on Solana by that name or address."})
 	default:
+		if d.started && s.Did != nil {
+			s.Did(r.Context(), s.Signed(r), d.mint, d.symbol)
+		}
 		if c, ok := s.Left(r.Context(), s.Signed(r)); ok {
 			d.Left, d.Of = &c.Left, &c.Of
 		}

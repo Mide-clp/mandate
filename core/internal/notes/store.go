@@ -397,15 +397,29 @@ func (d DB) SaveHoldings(ctx context.Context, walletHash, walletShort string, at
 				return err
 			}
 		}
-		return nil
+		// the read itself, kept even when it found nothing
+		_, err := tx.Exec(ctx, `insert into mandate.wallet_read (wallet_hash, wallet_short, read_at, coins) values ($1, $2, $3, $4)
+			on conflict (wallet_hash) do update set wallet_short = excluded.wallet_short, read_at = excluded.read_at, coins = excluded.coins
+			where mandate.wallet_read.read_at <= excluded.read_at`, walletHash, walletShort, at, len(hs))
+		return err
 	})
 }
 
-// Holdings is a wallet's latest holdings read.
+// Holdings is a wallet's latest holdings read. A read that found no coin
+// has its time and no holdings.
 func (d DB) Holdings(ctx context.Context, walletHash string) (string, *time.Time, []Holding, int, error) {
 	var at *time.Time
 	var short string
-	err := d.Pool.QueryRow(ctx, `select read_at, wallet_short from mandate.analyst_holding where wallet_hash = $1 order by read_at desc limit 1`,
+	var coins int
+	err := d.Pool.QueryRow(ctx, `select read_at, wallet_short, coins from mandate.wallet_read where wallet_hash = $1`, walletHash).Scan(&at, &short, &coins)
+	if err == nil && coins == 0 {
+		t := at.UTC()
+		return short, &t, nil, 0, nil
+	}
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return "", nil, nil, 0, err
+	}
+	err = d.Pool.QueryRow(ctx, `select read_at, wallet_short from mandate.analyst_holding where wallet_hash = $1 order by read_at desc limit 1`,
 		walletHash).Scan(&at, &short)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", nil, nil, 0, nil
