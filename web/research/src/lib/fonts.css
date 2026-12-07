@@ -1,6 +1,0 @@
-/* Generated from platform/design/tokens/*.tokens.json by platform/design/scripts/build-tokens.mjs. Do not edit; edit the platform tokens. */
-/* stylelint-disable */
-@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
-  src: url(/research/fonts/inter-4.1-latin.woff2) format("woff2"); }
-@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; font-display: swap;
-  src: url(/research/fonts/jetbrains-mono-2.304-latin.woff2) format("woff2"); }

@@ -1,10 +1,8 @@
-<!-- Addresses under /research that have moved or are for admin wallets only. A coin's research is on its one page;
-     the list of deep dives is on Research; the pages for running Mandate open for an admin wallet and are no page
-     at all for anyone else. -->
+<!-- Addresses under /research that have moved. A coin's research is on its one page; the list of deep dives is on
+     Research. Any other address is no page. -->
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
-  import { app } from '$lib/state/app.svelte';
   import { getSubject } from '$lib/research/api';
   import Foot from '$lib/kit/Foot.svelte';
 
@@ -18,7 +16,6 @@
       if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(id) || !/^[0-9a-f-]{36}$/i.test(id)) goto(`/coin/${encodeURIComponent(id)}`, { replaceState: true });
       else getSubject(id).then((s) => goto(s.subject.identifier ? `/coin/${encodeURIComponent(s.subject.identifier)}` : '/research', { replaceState: true }), () => (missing = true));
     } else if (head === 'deep-dives' || head === 'coins') goto(head === 'coins' ? '/research#coins' : '/research#dives', { replaceState: true });
-    else if ((head === 'admin' || head === 'platform') && app.me?.role === 'admin') location.replace('/research/console.html?to=' + encodeURIComponent(page.url.pathname + page.url.search + page.url.hash));
     else missing = true;
   });
 </script>

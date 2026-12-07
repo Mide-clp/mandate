@@ -64,7 +64,6 @@ export type Ask = {
   answer: { answer: string; would_change?: string[]; sources?: AskSource[]; gaps?: string[] } | null;
 };
 export type AskList = { quote?: { enabled: boolean; ready: boolean }; asks: Ask[] };
-export type Session = { signed_in: boolean; admin: boolean; asks_today?: number; asks_limit?: number };
 
 export const getSubject = (id: string) => get<SubjectAnswer>(`subjects/${enc(id)}`);
 export const getReport = (id: string) => get<ReportAnswer>(`reports/${enc(id)}`);
@@ -72,7 +71,6 @@ export const getDive = (id: string) => get<Dive>(`bundles/${enc(id)}`);
 export const getDives = (subjectId: string) => get<DiveRow[]>(`bundles?subject_id=${enc(subjectId)}`);
 export const getAsks = (subjectId: string) => get<AskList>(`subjects/${enc(subjectId)}/asks`);
 export const postAsk = (subjectId: string, question: string, fresh: boolean) => api<unknown>(`${R}subjects/${enc(subjectId)}/asks`, { method: 'POST', body: JSON.stringify({ question, fresh }) });
-export const getSession = () => get<Session>('session');
 export const walletSubjects = (wallet: string) => get<SubjectListRow[]>(`subjects?wallet=${enc(wallet)}`);
 export const walletDives = (wallet: string) => get<DiveRow[]>(`bundles?wallet=${enc(wallet)}`);
 

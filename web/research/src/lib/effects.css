@@ -1,3 +1,0 @@
-/* Effects layer: it lives in platform/ui, shared by every console. Keyframe names are allowed by
-   platform/ui/scripts/motion-allow/shared-effects.json. */
-@import '@platform/ui/foundations/effects.css';
