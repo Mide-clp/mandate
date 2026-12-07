@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/mide-clp/longtail-platform/go/fairuse"
+
+	"github.com/mide-clp/mandate/internal/visitor"
 )
 
 func TestVisitorLimitsNeutralLines(t *testing.T) {
@@ -67,6 +69,39 @@ func TestVisitorLimitsNeutralLines(t *testing.T) {
 	// The platform's sign-in refusal reads as the neutral line.
 	if code, out := do("POST", "/auth/nonce", "203.0.113.4"); code != 429 || out["sentence"] != LineTryLater || strings.Contains(out["error"], " ") {
 		t.Fatalf("sign-in: %d %v", code, out)
+	}
+}
+
+// A request with the admin token (the operator's own check, with curl)
+// counts against no visitor's share; a wrong token is any visitor.
+func TestOperatorPassesVisitorLimits(t *testing.T) {
+	tok := strings.Repeat("k", AdminTokenMin)
+	s := &Server{AdminToken: func() string { return tok }, Visitors: fairuse.New(nil, map[string]fairuse.Limit{useLookup: {PerDay: 1}})}
+	op := false
+	h := s.visitors(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		op = visitor.Operator(r.Context())
+		w.WriteHeader(http.StatusOK)
+	}))
+	do := func(bearer string) int {
+		r := httptest.NewRequest("GET", "/api/coin/BONK", nil)
+		r.RemoteAddr = "127.0.0.1:1234"
+		if bearer != "" {
+			r.Header.Set("Authorization", "Bearer "+bearer)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w.Code
+	}
+	if do("") != 200 || op {
+		t.Fatal("first lookup")
+	}
+	if do("") != 429 || do(strings.Repeat("x", AdminTokenMin)) != 429 {
+		t.Fatal("past the day's lookups, a visitor or a wrong token still opens")
+	}
+	for i := 0; i < 3; i++ {
+		if do(tok) != 200 || !op {
+			t.Fatalf("operator %d refused", i)
+		}
 	}
 }
 

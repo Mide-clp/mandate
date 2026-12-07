@@ -134,6 +134,13 @@ func (s *Server) visitors(next http.Handler) http.Handler {
 		if (use == useNote || use == useAsk) && len(subjects) == 1 {
 			use = useRead
 		}
+		// The operator's own checks (the admin token on the request, with
+		// curl; the app never sends it) count against no visitor's share.
+		if s.Operator(r) {
+			r = r.WithContext(visitor.AsOperator(visitor.With(r.Context(), subjects)))
+			next.ServeHTTP(w, r)
+			return
+		}
 		for _, sub := range subjects {
 			if err := s.Visitors.Take(r.Context(), sub, use); err != nil {
 				var le *fairuse.LimitError

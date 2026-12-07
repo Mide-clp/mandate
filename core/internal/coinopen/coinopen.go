@@ -113,7 +113,7 @@ func (g *Gate) who(r *http.Request) (string, string, int) {
 func (g *Gate) Wrap(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := gated(r)
-		if q == "" || g.Pool == nil {
+		if q == "" || g.Pool == nil || visitor.Operator(r.Context()) {
 			next.ServeHTTP(w, r)
 			return
 		}

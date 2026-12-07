@@ -120,4 +120,17 @@ func TestNewCoinsStopAtTheLimit(t *testing.T) {
 	if rec := get(fresh, "/api/coin/"+mint(3)); rec.Code != 200 {
 		t.Fatalf("the next day: %d", rec.Code)
 	}
+	// the operator's own checks count against no one
+	for n := 20; n < 26; n++ {
+		req := httptest.NewRequest("GET", "/api/coin/"+mint(n), nil)
+		req = req.WithContext(visitor.AsOperator(visitor.With(req.Context(), fresh)))
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != 200 {
+			t.Fatalf("operator, coin %d: %d", n, rec.Code)
+		}
+	}
+	if rec := get(fresh, "/api/coin/"+mint(4)); rec.Code != 200 {
+		t.Fatalf("after the operator's opens: %d", rec.Code)
+	}
 }

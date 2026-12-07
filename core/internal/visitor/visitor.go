@@ -18,3 +18,18 @@ func From(ctx context.Context) []string {
 	s, _ := ctx.Value(ctxKey{}).([]string)
 	return s
 }
+
+type operatorKey struct{}
+
+// AsOperator returns ctx marked as the operator's own request (one carrying
+// the admin token): no per-visitor limit counts it. The daily AI cap still
+// holds.
+func AsOperator(ctx context.Context) context.Context {
+	return context.WithValue(ctx, operatorKey{}, true)
+}
+
+// Operator reports whether ctx is the operator's own request.
+func Operator(ctx context.Context) bool {
+	v, _ := ctx.Value(operatorKey{}).(bool)
+	return v
+}

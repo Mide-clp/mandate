@@ -98,7 +98,7 @@ var visitorLimits *fairuse.Limiter
 // the signed-in wallet's when there is one. A request from no visitor (a
 // loop, the worker) takes nothing.
 func takeVisitor(ctx context.Context, use string) error {
-	if visitorLimits == nil {
+	if visitorLimits == nil || visitor.Operator(ctx) {
 		return nil
 	}
 	for _, sub := range visitor.From(ctx) {
