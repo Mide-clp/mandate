@@ -161,8 +161,10 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     const r = await route.fetch(), j = await r.json(), at = new Date(Date.now() - 2 * 3600e3).toISOString();
     const base = (j.research.view?.conditions?.length ? j.research.view.conditions : j.thesis?.conditions ?? []).slice(0, 3);
     while (base.length < 3) base.push({ id: 'k' + base.length, text: 'Swaps through it stay above $100 million a day.', measure: 'Swap volume', limit: '$100 million', now: '$140 million', line: '', readings: [] });
-    const st = ['holds', 'close', 'broken'];
-    j.research.view = { ...(j.research.view ?? {}), conditions: base.map((c, i) => ({ ...c, status: st[i], checked_at: at, broken_at: st[i] === 'broken' ? at : null })), conditions_state: 'broken' };
+    const st = ['holds', 'broken', 'broken'], early = new Date(Date.now() - 50 * 3600e3).toISOString();
+    // one back inside since an earlier break, one broken since an earlier check, one broken at the latest check on one reading
+    const br = [early, early, at];
+    j.research.view = { ...(j.research.view ?? {}), conditions: base.map((c, i) => ({ ...c, status: st[i], checked_at: at, broken_at: br[i], streak: i === 2 ? 1 : c.streak ?? null, needed: i === 2 ? 1 : c.needed ?? 3 })), conditions_state: 'broken' };
     return route.fulfill({ json: j });
   });
   const p = await ctx.newPage();
@@ -173,13 +175,13 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await p.waitForTimeout(700);
   const raw = await p.evaluate(() => document.body.innerText), text = raw.replace(/\s+/g, ' ');
   const cond = await p.evaluate(() => document.querySelector('#conditions')?.innerText ?? '');
-  const must = ['Holds, checked', 'Close', 'Broken', 'Broke '];
-  if (/Broken[^]{0,120}It breaks after/.test(cond)) must.push('a broken condition without a line on how it would break');
+  const must = ['Holds, checked', 'Broken', 'Back inside its limit since', '. Still broken at the check on ', ', after 1 check outside its limit.'];
+  if (/Broken[^]{0,120}It breaks after/.test(cond) || /Checked [^.]*UTC\. Broke/.test(cond)) must.push('a broken condition still printing its check line');
   const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160)), ...must.filter((m) => !text.includes(m)).map((m) => `missing "${m}"`), ...(/ is broken\.| are broken\./.test(text) ? [] : ['no broken count']), ...(BAN.test(raw) ? [`shows "${raw.match(BAN)[0]}"`] : [])];
   const wide = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
   if (wide) problems.push('scrolls sideways');
   if (shots) await p.locator('#conditions').screenshot({ path: path.join(shots, `t-states-${w}.png`) }).catch(() => {});
-  console.log(problems.length ? 'BAD ' : 'ok  ', `longer view checked, close and broken ${w} day`, problems.join('; '));
+  console.log(problems.length ? 'BAD ' : 'ok  ', `longer view broken three ways ${w} day`, problems.join('; '));
   bad += problems.length;
   await ctx.close();
 }

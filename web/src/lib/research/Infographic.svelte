@@ -167,6 +167,19 @@
   }
   const WT: Record<string, [string, string]> = { fatal: ['Must hold', 'must'], must_hold: ['Must hold', 'must'], structural: ['Structural', ''], watch: ['Watch', ''] };
 
+  /** What a longer-view condition says under its state. One that broke says when, and why or what has happened since. */
+  const longLine = (c: (typeof longer)[number], st: string) => {
+    const checked = c.checked_at ? `Checked ${ddt(c.checked_at)}.` : longNext ? `First check ${ddt(longNext)}.` : 'Not checked yet.';
+    if (c.broken_at) {
+      const same = !c.checked_at || Math.abs(Date.parse(c.checked_at) - Date.parse(c.broken_at)) < 60e3;
+      const n = c.streak || c.needed;
+      if (st === 'broken' && same) return `Broke ${ddt(c.broken_at)}${n ? `, after ${n} ${n === 1 ? 'check' : 'checks in a row'} outside its limit` : ''}.`;
+      if (st === 'broken') return `Broke ${ddt(c.broken_at)}. Still broken at the check on ${ddt(c.checked_at!)}.`;
+      if (c.checked_at && !same) return `Broke ${ddt(c.broken_at)}. Back inside its limit since ${ddt(c.checked_at)}.`;
+    }
+    return checked + (c.needed ? ` It breaks after ${c.needed} ${c.needed === 1 ? 'check' : 'checks in a row'}.` : '');
+  };
+
   /* section sentences: templates over the fields; where one has nothing to say it is left out and the picture leads */
   /** A part that is not written yet: being gathered, to come, stopped, or never asked for. Its own line says which. */
   const pend = (k: 'research' | 'valuation') => {
@@ -430,7 +443,7 @@
               <div class="cond"><div><p class="w {WT[c.weight]?.[1] ?? ''}">{WT[c.weight]?.[0] ?? ''}</p><p class="t">{tidy(c.text)}</p>{#if c.why}<p class="y">{noStance(c.why)}</p>{/if}</div>
                 {#if g}{@render gauge(g)}{:else}<p class="judged"><Icon name="book" />{c.kind === 'news' ? 'Decided from the news, not from a number.' : c.line}</p>{/if}
                 <div class="state"><b class:wait={st !== 'holds'} style={st === 'broken' ? 'color:var(--red)' : st === 'close' ? 'color:var(--amber)' : ''}><Icon name={st === 'broken' ? 'cross' : st === 'close' ? 'warn' : st === 'holds' ? 'check' : 'clock'} />{st === 'broken' ? 'Broken' : st === 'close' ? 'Close' : 'Holds'}</b>
-                  <span>{c.checked_at ? `Checked ${ddt(c.checked_at)}.` : longNext ? `First check ${ddt(longNext)}.` : 'Not checked yet.'}{st === 'broken' ? (c.broken_at ? ` Broke ${ddt(c.broken_at)}.` : '') : c.needed ? ` It breaks after ${c.needed} ${c.needed === 1 ? 'check' : 'checks in a row'}.` : ''}</span></div>
+                  <span>{longLine(c, st)}</span></div>
               </div>
             {/each}
           {/if}
