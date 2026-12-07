@@ -181,12 +181,9 @@ func mode() api.Mode {
 	switch {
 	case len(missingKeys()) > 0:
 		return setupMode()
-	case env("PROPOSE", "") != "on":
-		m.Mode = "watch_and_memo"
-		m.Reason = app.Name + " checks the policy and investigates breaches. Filing proposals is off."
 	default:
 		m.Mode = "live"
-		m.Reason = app.Name + " checks, investigates and files proposals for the signers to decide."
+		m.Reason = app.Name + " checks your rules, looks into a broken one and suggests the change; a member proposes and approves it in Squads."
 	}
 	return m
 }

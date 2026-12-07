@@ -148,8 +148,8 @@ var settingDefaults = map[string]any{
 	"daily_ai_usd":          5.00,
 	"max_proposals_per_day": 2,
 	"max_proposal_usd":      50000.0, // station.DefaultMaxProposalUSD
-	"expiry_hours":          72,      // filing.DefaultExpiryHours
-	"trading_account":       "",      // filing.SettingTradingAccount; "" until a member sets it
+	"expiry_hours":          72,      // unused since Mandate holds no key
+	"trading_account":       "",      // unused since Mandate holds no key
 	"live_move_pct":         8.0,     // live.DefaultMovePct: a move this large starts a check; 0 is off
 }
 

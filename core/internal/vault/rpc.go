@@ -1,5 +1,5 @@
 // Package vault reads the treasury from the chain: the Squads multisig (its
-// members, threshold and the agent key's permissions), the vault's balances
+// members and threshold), the vault's balances
 // and a mint's authorities. Every call returns the RPC's raw reply so the
 // core can keep it in its fact store.
 package vault

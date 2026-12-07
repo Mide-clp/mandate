@@ -4,8 +4,8 @@
 // when the team's settings say so, and judges the memo the worker sends
 // back: plans named must be the sized ones, every figure must cite a fact
 // (one retry, then Held), and the score is computed by code. When the memo
-// proposes a plan the breach stops at the station "sized"; filing it is
-// the proposal path's job (ReadyToFile).
+// proposes a plan the breach stops at the station "sized"; suggesting it
+// is internal/suggest's job (ReadyToFile).
 package station
 
 import (

@@ -35,7 +35,7 @@ const (
 	JupMA40   = "jup_usdc_ma40"   // 50,000 JUP, 3 hops, 3 tables
 	JupMA30   = "jup_usdc_ma30"   // 1 hop
 	JupDirect = "jup_usdc_direct" // 1 hop
-	JupMA64   = "jup_usdc_ma64"   // 4 hops: too big for one filing
+	JupMA64   = "jup_usdc_ma64"   // 4 hops
 	SolMA40   = "sol_usdc_ma40"   // 2 SOL, wraps and unwraps
 	NoRoute   = "no_route"        // an error answer
 )

@@ -1,6 +1,6 @@
-// Package squads reads and writes the Squads v4 multisig program's accounts
-// and the two instructions the agent key may send (vault_transaction_create
-// and proposal_create). Layouts are taken from the program's source
+// Package squads reads the Squads v4 multisig program's accounts (and
+// encodes vault_transaction_create and proposal_create, kept for reading
+// what a team's own proposals carry; Mandate holds no key and sends none). Layouts are taken from the program's source
 // (github.com/Squads-Protocol/v4, programs/squads_multisig_program) and the
 // IDL shipped in @sqds/multisig 2.1.4; nothing here builds an approve or an
 // execute instruction, on purpose.
