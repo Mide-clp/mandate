@@ -355,7 +355,7 @@ var (
 	// a sentence about how the research was made is not for a reader
 	// Mandate never tells a reader to buy, sell or avoid
 	advice   = regexp.MustCompile(`(?i)\b(avoid|buy|sell|accumulate|short|long) (stance|rating|recommendation|call|signal)\b|\b(we|investors should|holders should) (recommend|buy|sell|avoid)\b|\bnot financial advice\b`)
-	internal = regexp.MustCompile(`(?i)\b(sessions?|tool (?:execution|call|budget)|turn limit|budget limit|token budget|partial sessions?|bundle|scout|synthesis|contrarian|devil'?s advocate|researcher role|token_market|protocol_overview|asset_profile|dex_pairs|token_holders|token_authorities|compare_protocols|market_peers|source_urls?|snapshot|placeholder|json|api key|rate limit|http \d{3}|the prompt|llm|model)\b`)
+	internal = regexp.MustCompile(`(?i)\b(sessions?|tool (?:execution|call|budget)|turn limit|budget limit|token budget|partial sessions?|bundle|scout|synthesis|contrarian|devil'?s advocate|researcher role|token_market|protocol_overview|asset_profile|dex_pairs|token_holders|token_authorities|compare_protocols|market_peers|source_urls?|source url|unopened source|snapshot|placeholder|json|api key|api records?|missing api|rate limit|http \d{3}|the prompt|llm|model|research modules?|modules? returned|returned (?:no|incomplete|partial) data|incomplete data|this research rests|research rests on|capping confidence|caps? confidence|confidence (?:at|to|of) 0?\.\d+)\b`)
 )
 
 // claimIDs lists the claim ids a text names.
@@ -955,9 +955,9 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 			st.Line += " It found nothing on: " + strings.Join(missing, ", ") + "."
 		}
 		if st.Penalty > 0 {
-			st.Line += fmt.Sprintf(" The claims earned %s points and the %d risks found took %s off.", trim(st.Evidence), st.RiskRows, trim(st.Penalty))
+			st.Line += fmt.Sprintf(" The claims earned %s points and the %d claims about risks took %s off.", trim(st.Evidence), st.RiskRows, trim(st.Penalty))
 			if st.RiskRows == 1 {
-				st.Line = strings.Replace(st.Line, "the 1 risks found", "the 1 risk found", 1)
+				st.Line = strings.Replace(st.Line, "the 1 claims about risks", "the 1 claim about a risk", 1)
 			}
 		}
 	}
