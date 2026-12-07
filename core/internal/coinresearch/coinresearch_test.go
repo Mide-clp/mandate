@@ -160,3 +160,30 @@ func TestClean_DropsMakingOfSentences(t *testing.T) {
 		t.Error("a plain fact about the coin was dropped")
 	}
 }
+
+// A condition the engine calls "breached" is broken; one that came back
+// carries the time it came back, and broken_at stays as the earlier break.
+func TestViewConditionsBrokenAndBack(t *testing.T) {
+	var th eThesis
+	if err := json.Unmarshal([]byte(`{"current":{"last_checked_at":"2026-12-07T09:00:00Z","predicates":[
+		{"predicate_id":"a","kind":"hard","state":"breached","severity":"fatal","last_checked_at":"2026-12-07T09:00:00Z","broken_at":"2026-12-06T09:00:00Z"},
+		{"predicate_id":"b","kind":"hard","state":"holding","severity":"watch","last_checked_at":"2026-12-07T09:00:00Z","broken_at":"2026-12-04T09:00:00Z","back_at":"2026-12-05T09:00:00Z"},
+		{"predicate_id":"c","kind":"hard","state":"holding","severity":"watch","last_checked_at":"2026-12-07T09:00:00Z"}]}}`), &th); err != nil {
+		t.Fatal(err)
+	}
+	var o Out
+	viewConditions(&o, &th)
+	c := o.Research.View.Conditions
+	if len(c) != 3 || c[0].Status != "broken" || c[0].BrokenAt == nil || c[0].BackAt != nil {
+		t.Fatalf("breached condition: %+v", c[0])
+	}
+	if c[1].Status != "holds" || c[1].BackAt == nil || c[1].BackAt.Day() != 5 || c[1].BrokenAt == nil {
+		t.Fatalf("condition back inside: %+v", c[1])
+	}
+	if c[2].BackAt != nil || c[2].BrokenAt != nil {
+		t.Fatalf("never broken: %+v", c[2])
+	}
+	if s := o.Research.View.ConditionsState; s == nil || *s != "broken" {
+		t.Fatalf("state %v", s)
+	}
+}

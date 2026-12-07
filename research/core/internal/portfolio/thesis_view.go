@@ -119,6 +119,10 @@ type ThesisPredicate struct {
 	TripCount   int        `json:"trip_count"`
 	Required    int        `json:"required"`
 	FirstTripAt *time.Time `json:"first_trip_at"`
+	// BrokenAt is the latest breach; BackAt the first check back inside the
+	// limit after it, null while still broken or never broken.
+	BrokenAt    *time.Time `json:"broken_at"`
+	BackAt      *time.Time `json:"back_at"`
 	LastValue   *string    `json:"last_value"`
 	LastChecked *time.Time `json:"last_checked_at"`
 	Metric      string     `json:"metric"`
@@ -343,8 +347,13 @@ func loadPredicates(ctx context.Context, pool *pgxpool.Pool, id string) ([]Thesi
 		coalesce(p.spec->>'unit', ''), coalesce(p.spec->>'cadence', 'daily'),
 		coalesce((select e.detail->>'error' from thesis_event e where e.thesis_id = p.thesis_id and e.kind = 'check' order by e.id desc limit 1), ''),
 		p.spec, coalesce((select coalesce(e.detail->>'reasoning', e.detail->>'reason', '') from thesis_event e
-			where e.thesis_id = p.thesis_id and e.predicate_id = p.predicate_id and e.kind in ('trip', 'untrip', 'judged') order by e.id desc limit 1), '')
-		from thesis_predicate p where p.thesis_id = $1 order by case p.severity when 'fatal' then 0 when 'structural' then 1 else 2 end, p.id`, id)
+			where e.thesis_id = p.thesis_id and e.predicate_id = p.predicate_id and e.kind in ('trip', 'untrip', 'judged') order by e.id desc limit 1), ''),
+		b.at, case when p.state <> 'breached' then (select min(e.created_at) from thesis_event e
+			where e.thesis_id = p.thesis_id and e.predicate_id = p.predicate_id and e.kind = 'untrip' and e.created_at > b.at) end
+		from thesis_predicate p
+		left join lateral (select max(e.created_at) as at from thesis_event e
+			where e.thesis_id = p.thesis_id and e.predicate_id = p.predicate_id and e.kind = 'breach') b on true
+		where p.thesis_id = $1 order by case p.severity when 'fatal' then 0 when 'structural' then 1 else 2 end, p.id`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -355,7 +364,7 @@ func loadPredicates(ctx context.Context, pool *pgxpool.Pool, id string) ([]Thesi
 		var reason, why string
 		var spec []byte
 		if err := rows.Scan(&p.ID, &p.Kind, &p.Severity, &p.Claim, &p.BreachMeans, &p.State, &p.TripCount, &p.Required, &p.FirstTripAt, &p.LastValue,
-			&p.LastChecked, &p.Metric, &p.Op, &p.Threshold, &p.Unit, &p.Cadence, &reason, &spec, &why); err != nil {
+			&p.LastChecked, &p.Metric, &p.Op, &p.Threshold, &p.Unit, &p.Cadence, &reason, &spec, &why, &p.BrokenAt, &p.BackAt); err != nil {
 			return nil, err
 		}
 		p.Name = figures.Name(p.ID)

@@ -182,6 +182,8 @@ type ePred struct {
 	LastValue   *float64   `json:"last_value"`
 	LastChecked *time.Time `json:"last_checked_at"`
 	FirstTrip   *time.Time `json:"first_trip_at"`
+	BrokenAt    *time.Time `json:"broken_at"` // the latest breach
+	BackAt      *time.Time `json:"back_at"`   // first check back inside after it
 	Reading     struct {
 		Needed int      `json:"needed"`
 		Streak int      `json:"streak"`
@@ -240,9 +242,14 @@ func viewConditions(o *Out, t *eThesis) {
 				c.Now, c.NowDisplay = p.Reading.AtLock, unitDisplay(*p.Reading.AtLock, p.Unit)
 			}
 		}
+		// the engine calls a broken condition "breached"
+		c.BrokenAt = p.BrokenAt
 		switch {
-		case p.State == "broken" || p.State == "tripped":
-			c.Status, c.BrokenAt = "broken", p.FirstTrip
+		case p.State == "breached" || p.State == "broken" || p.State == "tripped":
+			c.Status = "broken"
+			if c.BrokenAt == nil {
+				c.BrokenAt = p.FirstTrip
+			}
 			state = "broken"
 		case p.LastChecked == nil:
 			c.Line = "Not checked yet."
@@ -253,6 +260,9 @@ func viewConditions(o *Out, t *eThesis) {
 			}
 		default:
 			c.Status = "holds"
+		}
+		if c.Status != "broken" && c.BrokenAt != nil {
+			c.BackAt = p.BackAt
 		}
 		checked = checked || p.LastChecked != nil
 		v.Conditions = append(v.Conditions, c)

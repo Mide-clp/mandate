@@ -200,7 +200,10 @@ type Condition struct {
 	Status       string     `json:"status"` // holds, close, broken, unknown
 	CheckedAt    *time.Time `json:"checked_at"`
 	BrokenAt     *time.Time `json:"broken_at"`
-	Line         string     `json:"line"`
+	// BackAt is the first check back inside the limit after BrokenAt; null
+	// while broken or never broken.
+	BackAt *time.Time `json:"back_at"`
+	Line   string     `json:"line"`
 }
 
 // ForHolders is the plain conclusion a holder can act on.
