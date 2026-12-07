@@ -297,6 +297,9 @@ var hasFigure = regexp.MustCompile(`[$%]|\d[\d,.]*\s?(million|billion|M|B|K)\b`)
 // scale or of 1,000 and more ("$2.67M", "64.68%", "4,993 wallets").
 var factFigure = regexp.MustCompile(`(?i)(\d[\d,]*(?:\.\d+)?)\s?(%|million\b|billion\b|m\b|b\b|k\b)?`)
 
+// factDate is a date or a year in a claim.
+var factDate = regexp.MustCompile(`\b(19|20)\d\d(-\d\d){0,2}\b`)
+
 // factAuthority names the on-chain rights a claim can state.
 var factAuthority = regexp.MustCompile(`(?i)\b(mint|freeze)\s+authorit`)
 
@@ -304,6 +307,7 @@ var factAuthority = regexp.MustCompile(`(?i)\b(mint|freeze)\s+authorit`)
 // digits so "$2.67M" and "$2.7 million" are one fact.
 func factKeys(text string) map[string]bool {
 	keys := map[string]bool{}
+	text = factDate.ReplaceAllString(text, " ") // "2026-12-07", "in 2025": a date, not a figure
 	for _, m := range factFigure.FindAllStringSubmatch(text, -1) {
 		v, err := strconv.ParseFloat(strings.ReplaceAll(m[1], ",", ""), 64)
 		if err != nil || v == 0 {

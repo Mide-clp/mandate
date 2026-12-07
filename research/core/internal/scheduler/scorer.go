@@ -66,27 +66,28 @@ func scoreOnce(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 		var ev pgx.Rows
 		if p.bundleID != "" {
 			ev, err = pool.Query(ctx, `select distinct on (coalesce(role, ''), coalesce(claim_id, id::text))
-					coalesce(component, ''), coalesce(reliability, 'unknown'), supports from evidence
+					coalesce(component, ''), coalesce(reliability, 'unknown'), supports, coalesce(claim, '') from evidence
 				where run_id in (select id from runs where bundle_id = $1)
 				order by coalesce(role, ''), coalesce(claim_id, id::text), created_at`, p.bundleID)
 		} else {
 			ev, err = pool.Query(ctx, `select distinct on (coalesce(role, ''), coalesce(claim_id, id::text))
-					coalesce(component, ''), coalesce(reliability, 'unknown'), supports from evidence where run_id = $1
+					coalesce(component, ''), coalesce(reliability, 'unknown'), supports, coalesce(claim, '') from evidence where run_id = $1
 				order by coalesce(role, ''), coalesce(claim_id, id::text), created_at`, p.runID)
 		}
 		if err != nil {
 			return n, err
 		}
-		var in []scoring.Row
+		var rows []claimRow
 		for ev.Next() {
-			var r scoring.Row
-			if err := ev.Scan(&r.Component, &r.Reliability, &r.Supports); err != nil {
+			var r claimRow
+			if err := ev.Scan(&r.Component, &r.Reliability, &r.Supports, &r.text); err != nil {
 				ev.Close()
 				return n, err
 			}
-			in = append(in, r)
+			rows = append(rows, r)
 		}
 		ev.Close()
+		in := oneFactOnce(rows)
 		var kind string
 		_ = pool.QueryRow(ctx, `select coalesce(s.kind, '') from reports r left join subjects s on s.id = r.subject_id where r.id = $1`, p.id).Scan(&kind)
 		res := scoring.ScoreFor(kind, in)
