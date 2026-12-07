@@ -197,6 +197,27 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   bad += problems.length;
   await ctx.close();
 }
+// a coin held by the wallet in view carries a breadcrumb back to that wallet; one it does not hold carries none
+for (const [coin, w, want] of [[MINT, 1440, 'Wallet '], [MINT, 390, '← Wallet '], ['BONK', 1440, '']]) {
+  const ctx = await b.newContext({ viewport: { width: w, height: 900 } });
+  await ctx.addInitScript((a) => { try { sessionStorage.setItem('m-view', a); } catch {} }, WALLET);
+  await ctx.route(new RegExp('/api/wallets/' + WALLET), (route) => route.fulfill({ json: { state: 'ready', wallet: WALLET, read_at: end, total_usd: 5000, judged: [{ mint: MINT, symbol: 'JUP', value_usd: 1200, share: 0.24 }], listed: [], left_out: [] } }));
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(String(e)));
+  await p.goto(`${base}/coin/${coin}`, { waitUntil: 'networkidle' });
+  await p.waitForFunction(() => !document.body.innerText.includes('Opening Mandate'), null, { timeout: 20000 }).catch(() => {});
+  if (want) await p.waitForSelector('nav.crumb', { timeout: 8000 }).catch(() => {});
+  else await p.waitForTimeout(2000);
+  const crumb = (await p.locator('nav.crumb').count()) ? (await p.locator('nav.crumb').innerText()).replace(/\s+/g, ' ').trim() : '';
+  const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160))];
+  if (want && !crumb.startsWith(want)) problems.push(`breadcrumb reads "${crumb}"`);
+  if (want && w === 1440 && !crumb.endsWith('› JUP')) problems.push(`breadcrumb does not end with the coin: "${crumb}"`);
+  if (!want && crumb) problems.push(`a coin the wallet does not hold has a breadcrumb: "${crumb}"`);
+  console.log(problems.length ? 'BAD ' : 'ok  ', `breadcrumb ${coin === MINT ? 'JUP' : coin} ${w}`, problems.join('; '));
+  bad += problems.length;
+  await ctx.close();
+}
 for (const theme of ['day', 'night']) {
   for (const [w, h] of [[1440, 900], [390, 844]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });

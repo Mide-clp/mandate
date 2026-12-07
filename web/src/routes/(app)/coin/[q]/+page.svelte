@@ -142,11 +142,12 @@
   // with a wallet in view that holds the coin, the head says how much of the wallet it is
   $effect(() => {
     const a = view.address, mint = d?.mint;
+    held = null; // another wallet picked in the switcher answers for itself
     if (!a || !mint) return;
     getHoldings(a, null).then(
       (h) => {
         const row = [...h.judged, ...h.listed].find((x) => x.mint === mint);
-        if (row && d?.mint === mint) held = { value: row.value_usd, share: row.share };
+        if (row && d?.mint === mint && view.address === a) held = { value: row.value_usd, share: row.share };
       },
       () => {}
     );
@@ -430,6 +431,12 @@
   {/if}
 {/snippet}
 
+{#snippet crumb()}
+  {#if held && view.address}
+    <nav class="crumb" aria-label="Breadcrumb"><a href={view.home}><span class="back" aria-hidden="true">←&nbsp;</span>{view.mine ? 'Your wallet' : view.label(view.address) || 'Wallet'} <span class="mono">{short(view.address)}</span></a><span class="sep" aria-hidden="true">&nbsp;›&nbsp;</span><span class="here" aria-current="page">{sym}</span></nav>
+  {/if}
+{/snippet}
+
 {#if err && spent}
   <p class="eyebrow">{sym}</p><h1 class="h1 solo">Mandate cannot open more coins for you today.</h1><p class="lede">You can open {sym} after 00:00 UTC.</p><Foot />
 {:else if err}
@@ -471,9 +478,11 @@
   <div class="again"><Lookup big /></div>
   <Foot />
 {:else if !noNote && read}
+  {@render crumb()}
   <Infographic {read} {d}>{#snippet yours()}<Yours {sym} mint={d?.mint ?? ''} {subjectId} suggested={read?.questions.suggested ?? []} perDay={read?.questions.per_day ?? null} closed={read && !read.questions.open ? (read.sections.questions?.line ?? '') : ''} canDive={!!read && wantsDive(read.sections.research)} band />{/snippet}</Infographic>
   <Foot extra={d.record_since ? `Mandate's record on ${sym} starts on ${ddy(d.record_since)}` : ''} />
 {:else}
+  {@render crumb()}
   {#if noNote}
     <header class="mast">
       {@render idline(d, false)}
@@ -834,6 +843,11 @@
   .sh { font: 500 20px/1.3 var(--serif); margin: 8px 0 4px; }
   .sv { font: 600 22px var(--sans); }
   .smore { font-size: 14px; margin-top: 10px; }
+  .crumb { font-size: 14px; color: var(--ink-3); margin: 4px 0 10px; }
+  .crumb a { color: inherit; text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; }
+  .crumb a:hover { color: var(--ink); }
+  .crumb .back { display: none; }
+  @media (max-width: 640px) { .crumb .back { display: inline; } .crumb .sep, .crumb .here { display: none; } }
   @media (max-width: 1100px) { .cols { grid-template-columns: minmax(0, 1fr) 380px; gap: 36px; } }
   @media (max-width: 860px) {
     .footd { display: none; }
