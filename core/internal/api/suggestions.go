@@ -88,6 +88,17 @@ func suggestionView(g store.SuggestionRow, tr store.Treasury) map[string]any {
 	if card.After != "" {
 		why += " " + card.After
 	}
+	now, target := card.Now, card.Target
+	if now == "" && card.From != "" {
+		now = card.From // a threshold suggestion stored before the short figures
+	}
+	if target == "" && g.Kind == "threshold" {
+		for _, v := range card.Values {
+			if v.Label == "Threshold" {
+				target = v.Value
+			}
+		}
+	}
 	evidence := g.Evidence
 	if evidence == nil {
 		evidence = []int64{}
@@ -98,7 +109,8 @@ func suggestionView(g store.SuggestionRow, tr store.Treasury) map[string]any {
 	}
 	return map[string]any{
 		"id": g.ID, "kind": g.Kind, "state": g.Status, "state_words": stateWords(g), "title": g.Title,
-		"why":    map[string]any{"rule": rule, "rule_number": ruleNo, "reading": card.Reading, "after": nilIfEmpty(card.After), "sentence": why, "fact_ids": evidence},
+		"why": map[string]any{"rule": rule, "rule_number": ruleNo, "reading": card.Reading, "after": nilIfEmpty(card.After), "sentence": why, "fact_ids": evidence,
+			"now": nilIfEmpty(now), "target": nilIfEmpty(target)},
 		"values": card.Values, "steps": card.Steps, "squads_url": squadsURL, "line": suggest.Line,
 		"created_at": g.CreatedAt, "ended_at": g.EndedAt, "ended_by": g.EndedBy,
 	}

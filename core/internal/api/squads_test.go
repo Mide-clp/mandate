@@ -33,6 +33,9 @@ func TestSquadsSuggestions(t *testing.T) {
 	if title != "Sell 41,000 ORBT from Vault 1 for about 10,925 USDC" || card.Values[1].Copy != "41000" || card.After != "Selling 41,000 ORBT brings it to about 38%, within your limit." {
 		t.Fatalf("title: %q", title)
 	}
+	if card.Now != "62%" || card.Target != "about 38%" {
+		t.Fatalf("short figures: %q → %q", card.Now, card.Target)
+	}
 	if card.Reading != "Read on 7 Dec 13:00 UTC from Solana and CoinGecko: 62%. The rule allows at most 40%." {
 		t.Fatalf("reading: %q", card.Reading)
 	}

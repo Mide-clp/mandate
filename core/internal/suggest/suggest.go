@@ -61,6 +61,10 @@ type Card struct {
 	// From and To are the threshold's "1 of 3" and target (threshold only).
 	From string `json:"from,omitempty"`
 	To   int    `json:"to,omitempty"`
+	// Now and Target are the short figures before and after the change:
+	// "1 of 2" and "2 of 3", or "100%" and "about 40%".
+	Now    string `json:"now,omitempty"`
+	Target string `json:"target,omitempty"`
 }
 
 // Suggester is the configuration.
@@ -174,8 +178,12 @@ func SellCard(p store.PlanRow, tr store.Treasury, line store.Line) (string, Card
 	}
 	slip := float64(DefaultSlippageBps) / 100
 	c := Card{Rule: line.Sentence, RuleNo: line.Number, Reading: readingOf(line)}
+	if line.LastValue != nil {
+		c.Now = reading.Value(*line.LastValue, line.Unit)
+	}
 	if p.ReadingAfter != nil {
 		to, lim := reading.Value(*p.ReadingAfter, line.Unit), reading.Value(line.Threshold, line.Unit)
+		c.Target = "about " + to
 		if p.RestoresLine {
 			c.After = fmt.Sprintf("Selling %s %s brings it to about %s, within your limit.", amount, sell, to)
 		} else {
@@ -303,7 +311,7 @@ func ThresholdCard(tr store.Treasury) (string, Card, bool) {
 	if tr.ReadAt != nil {
 		at = " on " + reading.When(*tr.ReadAt) + " UTC"
 	}
-	c := Card{From: from, To: to, After: fmt.Sprintf("Then %d of %d must approve, as the standard asks.", to, of),
+	c := Card{From: from, To: to, Now: from, Target: fmt.Sprintf("%d of %d", to, of), After: fmt.Sprintf("Then %d of %d must approve, as the standard asks.", to, of),
 		Reading: fmt.Sprintf("Read from Solana%s: %s signers must approve, so one signer alone can move the treasury. The %s asks never 1 of N.",
 			at, from, setup.SourceName)}
 	title := fmt.Sprintf("Raise the threshold to %d of %d", to, of)

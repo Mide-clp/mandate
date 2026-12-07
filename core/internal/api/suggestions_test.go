@@ -83,7 +83,7 @@ func TestSuggestionsForAMember(t *testing.T) {
 	why, _ := th["why"].(map[string]any)
 	if th == nil || th["state"] != "open" || th["title"] != "Raise the threshold to 2 of 3" || th["squads_url"] != suggest.SquadsURL(tr.Multisig) ||
 		len(th["values"].([]any)) == 0 || len(th["steps"].([]any)) == 0 || why == nil || !strings.Contains(why["reading"].(string), "1 of 3") ||
-		th["line"] != suggest.Line {
+		th["line"] != suggest.Line || why["now"] != "1 of 3" || why["target"] != "2 of 3" {
 		t.Fatalf("threshold card: %v", th)
 	}
 	if code, _ := call("GET", base, f.session(walletB), ""); code != http.StatusNotFound {
