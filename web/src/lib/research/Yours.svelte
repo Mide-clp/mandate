@@ -2,6 +2,7 @@
      list, and its own questions with their answers. Everything outside this section is the same for everyone. -->
 <script lang="ts">
   import { api, ApiError } from '$lib/api';
+  import { limitOf, resetWords } from '$lib/limits';
   import { app } from '$lib/state/app.svelte';
   import { addToList, removeFromList } from '$lib/list';
   import { lastVisit, getHoldings } from '$lib/holdings';
@@ -14,6 +15,7 @@
   import Icon from '$lib/kit/Icon.svelte';
   import { ART } from './iso';
   import { DIVE, dives } from './dives.svelte';
+  import PatternHit from './PatternHit.svelte';
 
   let { sym, mint, subjectId, anyway = false, onanyway, band = false, suggested = [], perDay = null, closed = '', canDive = false, few = false }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void; band?: boolean; suggested?: string[]; perDay?: number | null; closed?: string; canDive?: boolean; few?: boolean } = $props();
   const chips = $derived(suggested.length ? suggested.slice(0, 3) : ['What would break the case?', 'What changed this week?']);
@@ -124,7 +126,7 @@
       load(mint);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) app.openSignIn();
-      askSaid = e instanceof ApiError && e.status === 429 ? 'You can ask again after 00:00 UTC.' : e instanceof ApiError && e.sentence ? e.sentence : 'Mandate could not take the question just now. Try again in a minute.';
+      askSaid = e instanceof ApiError && e.status === 429 ? `You've reached today's limit for questions. More questions at ${resetWords(limitOf(e).resets_at)}.` : e instanceof ApiError && e.sentence ? e.sentence : 'Mandate could not take the question just now. Try again in a minute.';
     }
     asking = false;
   }
@@ -144,7 +146,7 @@
 {#snippet questions()}
       <h3 class="sub">Your questions about {sym}</h3>
       {#if used}
-        <p class="muted">You can ask again after 00:00 UTC.</p>
+        <p class="muted">You've reached today's limit for questions. More questions at {resetWords()}.</p>
       {:else}
         <div class="ask">
           <div class="f"><input bind:this={input} bind:value={text} type="text" maxlength="1000" aria-label="Your question about {sym}" placeholder="What do you want to know about {sym}?" onkeydown={(e) => e.key === 'Enter' && ask()} /><button class="btn go" disabled={asking} onclick={ask}>{asking ? 'Sending…' : 'Ask'}</button></div>
@@ -204,6 +206,7 @@
           <p>You asked on {ddt(mine.anyway.asked_at)}. {#if mine.anyway.state !== 'writing' && mine.anyway.state !== 'ready'}<button class="lk" onclick={() => onanyway?.()}>Ask again</button>{/if}</p></div>
       {/if}
     </div>
+    <PatternHit {mint} />
     {#if canDive}<div class="askbox"><h3 class="sub">Research {sym} in depth</h3><p style="margin:10px 0 4px">{@render diveCtl()}</p></div>{/if}
     {#if closed}<div class="askbox"><h3 class="sub">Your questions about {sym}</h3><p class="faint" style="margin-top:8px">{closed}</p></div>{:else if subjectId}<div class="askbox">{@render questions()}</div>{/if}
   {/if}
@@ -251,6 +254,7 @@
         </dd></div>
       {/if}
     </dl>
+    <PatternHit {mint} />
     {/if}
     {#if subjectId}{@render questions()}{/if}
   {/if}

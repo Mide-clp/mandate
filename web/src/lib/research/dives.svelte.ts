@@ -4,13 +4,15 @@
 // the one way to start one (POST /api/coin/{q}/dive). Shared by the coin page and Your coins; the words are here too,
 // so every place says the same.
 import { api, ApiError } from '$lib/api';
+import { resetWords } from '$lib/limits';
 
 export const DIVE = {
   go: 'Research it now',
   busy: 'Starting…',
   signIn: 'Sign in to research it',
   left: (left: number, of: number) => `${left} of ${of} left today`,
-  none: 'No more research in depth until 00:00 UTC.',
+  /** The day's research in depth is used: which limit, and only when it starts again, in the reader's own time. */
+  get none() { return `You've reached today's limit for research in depth. More at ${resetWords()}.`; },
   failed: 'Mandate could not take the request just now. Try again in a minute.'
 };
 

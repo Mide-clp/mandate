@@ -7,6 +7,7 @@
   import { app } from '$lib/state/app.svelte';
   import { view } from '$lib/state/view.svelte';
   import { ApiError } from '$lib/api';
+  import { limitOf, resetWords } from '$lib/limits';
   import { short, usd } from '$lib/format';
   import { dd, ddt, ddy } from '$lib/desk';
   import { getHoldings, type HoldingsPage } from '$lib/holdings';
@@ -68,7 +69,7 @@
           if (signed) getAsks(c.id).then((l) => n === run && l.asks?.length && (asks = [...asks.filter((x) => !l.asks.some((y) => y.id === x.ask.id)), ...l.asks.map((ask) => ({ id: c.id, ask }))]), () => {});
         }
       },
-      (e) => n === run && (err = e instanceof ApiError && e.status === 429 ? 'You can open Research again after 00:00 UTC.' : 'Mandate could not load the research just now. Try again in a minute.')
+      (e) => n === run && (err = e instanceof ApiError && e.status === 429 ? `You've reached today's limit for lookups. More lookups at ${resetWords(limitOf(e).resets_at)}.` : 'Mandate could not load the research just now. Try again in a minute.')
     );
     walletDives(a).then((rows) => n === run && (dives = rows), () => {});
     getHoldings(a, last).then((h) => n === run && (hold = h), () => {});
