@@ -3,11 +3,12 @@
 // How it works' live facts: GET /api/guide.
 import { api } from '$lib/api';
 
-export type ActivityFilter = 'all' | 'notes' | 'checks' | 'results';
+export type ActivityFilter = 'all' | 'notes' | 'checks' | 'results' | 'yours';
 export type ActivityStep = {
   id: string;
   at: string;
-  kind: 'notes' | 'checks' | 'results' | 'research' | 'question' | 'review';
+  /** yours: what the signed-in person did (asked, had researched, added or took off the list), shown only to them. */
+  kind: 'notes' | 'checks' | 'results' | 'research' | 'question' | 'review' | 'yours';
   glyph: string;
   tone?: 'broken';
   lead: string;

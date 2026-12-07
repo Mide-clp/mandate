@@ -30,8 +30,11 @@
     ['changes', 'Changes of state', (s) => s.kind === 'checks' || s.kind === 'review'],
     ['notes', 'Notes', (s) => s.kind === 'notes'],
     ['research', 'Deep dives and questions', (s) => s.kind === 'research' || s.kind === 'question'],
-    ['results', 'Results', (s) => s.kind === 'results']
+    ['results', 'Results', (s) => s.kind === 'results'],
+    ['yours', 'What you did', (s) => s.kind === 'yours']
   ];
+  // what the signed-in person did, by its glyph: a question, research in depth, or Your list
+  const YOURS: Record<string, [IconName, string]> = { question: ['ask', 'Your question'], research: ['book', 'Your research'], list: ['list', 'Your list'] };
   const HEAD: Record<string, [IconName, string]> = { notes: ['pen', 'Notes written'], checks: ['check', 'Daily check'], review: ['wallet', 'Daily review'], results: ['list', 'Results'], research: ['book', 'Deep dive'], question: ['ask', 'Question'] };
   const cur = $derived(FILTERS.find((x) => x[0] === f) ?? FILTERS[0]);
   const list = $derived(d ? d.steps.filter(cur[2]) : []);
@@ -71,7 +74,7 @@
     <h1 class="h1">{d.sentence}</h1>
     <p class="lede">{#if d.empty}{d.sub}{:else}What Mandate did on the coins it researches in {view.mine ? 'your' : 'this'} wallet, one sentence each, newest first.{/if}</p>
     {#if !d.empty}
-      <p class="seg" role="group" aria-label="Which activity">{#each FILTERS as [k, label, fn] (k)}{#if k !== 'research' || d.steps.some(fn)}<button class="chip" aria-pressed={k === cur[0]} onclick={() => (f = k)}>{label}</button>{/if}{/each}</p>
+      <p class="seg" role="group" aria-label="Which activity">{#each FILTERS as [k, label, fn] (k)}{#if (k !== 'research' || d.steps.some(fn)) && (k !== 'yours' || d.counts.yours != null)}<button class="chip" aria-pressed={k === cur[0]} onclick={() => (f = k)}>{label}</button>{/if}{/each}</p>
     {/if}
   </header>
   {#if !d.empty}
@@ -83,7 +86,7 @@
             {#snippet line()}
               <span class="t">{hhmm(s.at)}</span>
               {#if s.tone === 'broken'}<Mark st="broken" word="A condition broke" />
-              {:else}{@const hd = HEAD[s.kind] ?? HEAD.checks}<span class="mk {s.kind === 'notes' ? 'holds' : 'unknown'}"><Icon name={hd[0]} />{hd[1]}</span>{/if}
+              {:else}{@const hd = s.kind === 'yours' ? (YOURS[s.glyph] ?? YOURS.list) : (HEAD[s.kind] ?? HEAD.checks)}<span class="mk {s.kind === 'notes' ? 'holds' : 'unknown'}"><Icon name={hd[0]} />{hd[1]}</span>{/if}
               <span class="tx"><b>{s.lead}</b> {s.rest}{#if s.quiet}{' '}<span class="faint">{s.quiet}</span>{/if}</span>
             {/snippet}
             {#if s.link?.href}<a href={href(s.link.href)}>{@render line()}</a>{:else}<div class="li">{@render line()}</div>{/if}
