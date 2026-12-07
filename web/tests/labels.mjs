@@ -24,7 +24,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     const cases = [];
     for (const [two, next] of shares) cases.push([`tower ${two}/${next}`, K.ART.tower([['Everyone else', Math.max(0, 100 - two - next), 'g'], ['The next 8 wallets', next, 'o'], ['The 2 largest wallets', two, 'c']], 'JUP'), true]);
     for (const out of [0, 1, 3, 48, 97, 100]) cases.push([`supply ${out}`, K.ART.supply(out, 'JUP'), true]);
-    for (const v of [[0.000029, 0.000185, 0.000203, 0.000341], [0.042, 0.19, 0.21, 0.34], [1, 1.01, 1.02, 1.03], [12.4, 0.5, 300, 9000], [0.0000012, 0.0000013, 0.0000011, 0.0000014]])
+    for (const v of [[0.000029, 0.000185, 0.000203, 0.000341], [0.042, 0.19, 0.21, 0.34], [0.05, 0.21, 0.4, 0.9], [0.9, 0.4, 0.21, 0.05], [0.05, 0.9, 0.06, 0.9], [1, 1.01, 1.02, 1.03], [1.03, 1.02, 1.01, 1], [12.4, 0.5, 300, 9000], [0.0000012, 0.0000013, 0.0000011, 0.0000014]])
       cases.push([`cols ${v.join('/')}`, K.ART.cols([['Low case', v[0], 's'], ['Fair value', v[1], 'g'], ['Price', v[2], 'k'], ['High case', v[3], 's']]), true]);
     cases.push(['moves', K.ART.moves({ '24h': 13.6, '7d': -15, '30d': -13.2, '90d': -0.1 }), true]);
     for (const band of [1, 2, 3, 5, 10, 15, 18]) for (const said of ['within', 'ahead', 'behind']) cases.push([`band ${band} ${said}`, K.bandViz(band, 'HEAVYPULP', 'SOL', said), false]);
@@ -53,6 +53,12 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
           const A = bb[i].b, B = bb[j].b;
           if (A.x + 1 < B.x + B.width && B.x + 1 < A.x + A.width && A.y + 1 < B.y + B.height && B.y + 1 < A.y + A.height) res.push(`${name}: "${bb[i].t}" sits on "${bb[j].t}"`);
         }
+      // a label never sits on a column that is not its own (the valuation picture marks its columns g.col)
+      const cols = [...s.querySelectorAll('g.col')].map((g) => g.getBBox()), labs = [...s.querySelectorAll('g.lab')];
+      labs.forEach((g, i) => {
+        const A = [...g.querySelectorAll('text')].map((x) => x.getBBox()).reduce((a, q) => ({ x: Math.min(a.x, q.x), y: Math.min(a.y, q.y), r: Math.max(a.r, q.x + q.width), btm: Math.max(a.btm, q.y + q.height) }), { x: Infinity, y: Infinity, r: -Infinity, btm: -Infinity });
+        cols.forEach((C, j) => { if (j !== i && cols.length === labs.length && A.x + 1 < C.x + C.width && C.x + 1 < A.r && A.y + 1 < C.y + C.height && C.y + 1 < A.btm) res.push(`${name}: label ${i + 1} sits on column ${j + 1}`); });
+      });
       if (!isIso) for (const { t, b: A } of bb) if (A.x < vb.x - 0.5 || A.x + A.width > vb.x + vb.width + 0.5 || A.y < vb.y - 0.5 || A.y + A.height > vb.y + vb.height + 0.5) res.push(`${name}: "${t}" runs out of the picture`);
     }
     return { res, n: cases.length };

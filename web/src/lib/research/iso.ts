@@ -158,28 +158,30 @@ export const ART = {
   /** Valuation: the low case, fair value, the price and the high case as columns. */
   cols: (vals: [string, number, Fam][]) => {
     const I = iso(16, 96, 150), mx = Math.max(...vals.map((v) => v[1]), 0.000001);
-    let s = I.shadow(0, 0, 18, 2.2, 0.4) + I.box(0, 0, 0, 18, 2.2, 0.2, 's'), lab = '';
-    vals.forEach(([n, v, f], i) => {
-      const x = 0.6 + i * 4.9, hh = Math.max(0.3, (v / mx) * 6.2);
-      s += I.box(x, 0.5, 0.2, 1.7, 1.2, hh, f);
-      const p = I.P(x + 0.85, 1.1, 0.2 + hh);
-      lab += `<text class="b" x="${p[0]}" y="${p[1] - 33}" text-anchor="middle" style="font-size:13px">${usd(v)}</text><text x="${p[0]}" y="${p[1] - 19}" text-anchor="middle" style="font-size:11px">${esc(n)}</text>`;
-    });
+    let s = I.shadow(0, 0, 18, 2.2, 0.4) + I.box(0, 0, 0, 18, 2.2, 0.2, 's');
+    const hs = vals.map((v) => Math.max(0.3, (v[1] / mx) * 6.2)), at = vals.map((_, i) => I.P(0.6 + i * 4.9 + 0.85, 1.1, 0.2 + hs[i]));
+    vals.forEach(([, , f], i) => (s += `<g class="col">${I.box(0.6 + i * 4.9, 0.5, 0.2, 1.7, 1.2, hs[i], f)}</g>`));
+    // each label sits over its own column; it rises above a taller column just in front of it, and above the next
+    // label when the two are too wide to sit side by side (about 7.5 px a letter at this size)
+    const top = at.map((p, i) => (i + 1 < vals.length ? Math.min(p[1], I.P(0.6 + (i + 1) * 4.9, 0.5, 0.2 + hs[i + 1])[1] + 22) : p[1]));
+    const wide = (i: number) => Math.max(usd(vals[i][1]).length * 7.5, vals[i][0].length * 6);
+    for (let i = vals.length - 2; i >= 0; i--) if ((wide(i) + wide(i + 1)) / 2 + 6 > at[i + 1][0] - at[i][0] && top[i] > top[i + 1] - 34) top[i] = top[i + 1] - 34;
+    const lab = vals.map(([n, v], i) => `<g class="lab">${top[i] < at[i][1] - 1 ? `<path class="lead" d="M${at[i][0]},${at[i][1] - 4}V${(top[i] - 15).toFixed(1)}"/>` : ''}<text class="b" x="${at[i][0]}" y="${(top[i] - 33).toFixed(1)}" text-anchor="middle" style="font-size:13px">${usd(v)}</text><text x="${at[i][0]}" y="${(top[i] - 19).toFixed(1)}" text-anchor="middle" style="font-size:11px">${esc(n)}</text></g>`).join('');
     return svg(400, 250, s + lab, 'The low case, fair value, the price today and the high case');
   },
-  /** Holders: one tower, cut by who holds it. */
   tower: (parts: [string, number, Fam][], sym: string) => {
     const I = iso(18, 96, 190);
     let z = 0, s = I.shadow(0, 0, 3, 3, 0.4);
-    const mids: Pt[] = [];
-    for (const [, pct, f] of parts) {
-      const hh = (Math.max(0, pct) / 100) * 8.2;
+    const mids: Pt[] = [], shown = parts.filter((x) => x[1] > 0);
+    for (const [, pct, f] of shown) {
+      const hh = (pct / 100) * 8.2;
       s += I.box(0, 0, z, 3, 3, hh, f);
       mids.push(I.P(3, 1.5, z + hh / 2));
       z += hh;
     }
     const lx = Math.max(...mids.map((m) => m[0])) + 34, ys = column(mids.map((m) => m[1]), 38);
-    const lab = parts.map(([n, pct], i) => `<g class="lab">${leader(mids[i][0] + 4, mids[i][1], lx - 6, ys[i])}<text class="b" x="${lx}" y="${(ys[i] - 1).toFixed(1)}">${pct.toFixed(1)}%</text><text x="${lx}" y="${(ys[i] + 13).toFixed(1)}">${esc(n)}</text></g>`).join('');
+    // each label: a pin on its layer, a leader, a swatch in the layer's own tone, then the share and the words
+    const lab = shown.map(([n, pct, f], i) => `<g class="lab"><circle class="pin" cx="${mids[i][0] - 1}" cy="${mids[i][1]}" r="2"/>${leader(mids[i][0] + 2, mids[i][1], lx - 6, ys[i])}<g class="f-${f}"><rect class="r" x="${lx}" y="${(ys[i] - 10).toFixed(1)}" width="10" height="10"/></g><text class="b" x="${lx + 15}" y="${(ys[i] - 1).toFixed(1)}">${pct.toFixed(1)}%</text><text x="${lx + 15}" y="${(ys[i] + 13).toFixed(1)}">${esc(n)}</text></g>`).join('');
     return svg(300, 250, s + lab, 'Who holds ' + sym);
   },
   crowd: (n: number) => {
@@ -242,7 +244,7 @@ export function fanViz(ways: Way[], o: { band: number | null; days: number; benc
     .sort((a, b) => a.chance - b.chance)
     .map((w) => `<path d="M${x0},${Y(0)}C${x0 + hx},${Y(0)} ${x1 - hx},${Y(w.move)} ${x1},${Y(w.move)}" fill="none" stroke="${col[w.name] ?? 'var(--ink)'}" stroke-width="${(2 + w.chance / 7).toFixed(1)}" stroke-linecap="round"/>`)
     .join('')}${ways
-    .map((w, i) => `<circle cx="${x1}" cy="${Y(w.move)}" r="6" fill="${col[w.name] ?? 'var(--ink)'}" stroke="var(--sheet)" stroke-width="2"/><g class="lab">${Math.abs(ly[i] - Y(w.move)) > 6 ? `<line x1="${x1 + 7}" y1="${Y(w.move)}" x2="${x1 + 12}" y2="${ly[i] + 2}" stroke="var(--ink-3)" stroke-width="1"/>` : ''}<text x="${x1 + 14}" y="${ly[i] - 2}" font-size="20" font-weight="700" fill="var(--ink)">${w.chance}%</text><text x="${x1 + 14}" y="${ly[i] + 14}" font-size="13" fill="var(--ink-2)">${w.move === 0 ? 'level with ' + B : Math.abs(w.move) + ' points ' + (w.move > 0 ? 'ahead' : 'behind')}</text></g>`)
+    .map((w, i) => `<circle cx="${x1}" cy="${Y(w.move)}" r="6" fill="${col[w.name] ?? 'var(--ink)'}" stroke="var(--sheet)" stroke-width="2"/><g class="lab">${Math.abs(ly[i] - Y(w.move)) > 6 ? `<line x1="${x1 + 7}" y1="${Y(w.move)}" x2="${x1 + 12}" y2="${ly[i] + 2}" stroke="var(--ink-3)" stroke-width="1"/>` : ''}<rect x="${x1 + 14}" y="${ly[i] - 10}" width="12" height="4" rx="1" fill="${col[w.name] ?? 'var(--ink)'}"/><text x="${x1 + 31}" y="${ly[i] - 2}" font-size="20" font-weight="700" fill="var(--ink)">${w.chance}%</text><text x="${x1 + 31}" y="${ly[i] + 14}" font-size="13" fill="var(--ink-2)">${w.move === 0 ? 'level with ' + B : Math.abs(w.move) + ' points ' + (w.move > 0 ? 'ahead' : 'behind')}</text></g>`)
     .join('')}<circle cx="${x0}" cy="${Y(0)}" r="5" fill="var(--ink)"/><text x="${x0}" y="${H - 8}" font-size="13" fill="var(--ink-3)">${nar ? '' : 'Today, '}${esc(o.from)}</text><text x="${x1}" y="${H - 8}" text-anchor="end" font-size="13" fill="var(--ink-3)">${nar ? '' : o.days + ' days on, '}${esc(o.to)}</text></svg>`;
 }
 /** The price over one period, with the band where a condition breaks when the page knows one. */
