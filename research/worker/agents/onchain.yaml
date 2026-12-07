@@ -1,8 +1,8 @@
 name: onchain
-version: 11
+version: 12
 role: Tokenomics and on-chain researcher
 runner: agentic
-task_class: agent_research
+task_class: agent_research_light
 prompt_file: prompts/roles/onchain.txt
 components: [tokenomics, liquidity, onchain]
 tools: [asset_profile, token_holders, token_authorities, dex_pairs, token_market, protocol_overview, asset_history, fetch, workspace_read, workspace_write, evidence_append]

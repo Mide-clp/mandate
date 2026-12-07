@@ -31,8 +31,10 @@ agent_research:
   - {provider: google,    model: gemini-3.8-flash,    tier: cheap}
   - {provider: google,    model: gemini-3.1-flash-lite, tier: cheap}
 
-# The social and story researchers read the community and the news: the
-# cheapest model does it (7 Dec 2026, ai-cost-compare).
+# The social and story researchers read the community and the news, and
+# the on-chain researcher reads facts code has already fetched: the
+# cheapest model does it (7 Dec 2026, ai-cost-compare; on-chain moved
+# after it cost $0.067 a dive on 3.8 Flash).
 agent_research_light:
   - {provider: google,    model: gemini-3.1-flash-lite, tier: cheap}
   - {provider: google,    model: gemini-3.8-flash,    tier: cheap}

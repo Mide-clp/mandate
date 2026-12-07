@@ -53,10 +53,10 @@ type TaskInfo struct {
 // Tasks mirrors worker/worker/models.py RUNNERS: which services have a
 // runner for each job today.
 var Tasks = []TaskInfo{
-	{Task: "agent_research", Label: "Research", Help: "The researchers who read sources and build the case.",
-		Runners: []string{"anthropic", "deepseek", "google"}, Needs: []string{"tools"}, Kinds: []string{"project", "onchain"}},
-	{Task: "agent_research_light", Label: "Research, light", Help: "The researchers who read the community and the story, on the cheapest model.",
-		Runners: []string{"anthropic", "deepseek", "google"}, Needs: []string{"tools"}, Kinds: []string{"social", "narrative"}},
+	{Task: "agent_research", Label: "Research", Help: "The researcher who reads the project's sources and builds the case.",
+		Runners: []string{"anthropic", "deepseek", "google"}, Needs: []string{"tools"}, Kinds: []string{"project"}},
+	{Task: "agent_research_light", Label: "Research, light", Help: "The researchers who read the community, the story and the on-chain facts, on the cheapest model.",
+		Runners: []string{"anthropic", "deepseek", "google"}, Needs: []string{"tools"}, Kinds: []string{"social", "narrative", "onchain"}},
 	{Task: "contrarian", Label: "Contrarian", Help: "Attacks the case and looks for what is wrong with it.",
 		Runners: []string{"anthropic", "deepseek", "google"}, Needs: []string{"tools"}, Kinds: []string{"contrarian"}},
 	{Task: "classify", Label: "Classify", Help: "The Scout's quick first look at a new find.",
