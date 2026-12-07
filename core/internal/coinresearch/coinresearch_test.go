@@ -219,10 +219,16 @@ func TestRestatedClaimsShowOnce(t *testing.T) {
 // A claim that says a risk is absent reads for the coin.
 func TestNegatedRiskReadsFor(t *testing.T) {
 	cases := map[string]bool{
-		"Circulating supply is 87.99T of 87.995T max, FDV-to-market-cap 1.0 with no token unlock overhang.": false,
-		"The supply grows without dilution of holders.":                                                     false,
-		"A $40M unlock overhang lands in March.":                                                            true,
-		"Sell pressure from the team wallet continues.":                                                     true,
+		"Circulating supply is 87.99T of 87.995T max, FDV-to-market-cap 1.0 with no token unlock overhang.":                               false,
+		"The supply grows without dilution of holders.":                                                                                   false,
+		"A $40M unlock overhang lands in March.":                                                                                          true,
+		"Sell pressure from the team wallet continues.":                                                                                   true,
+		"JTO has a liquidity-to-market-cap ratio of approximately 0.01, which is below the 0.02 threshold, indicating limited liquidity.": true,
+		"Thin on-chain liquidity fails to absorb release pressure.":                                                                       true,
+		"Low trading volume on decentralized pools.":                                                                                      true,
+		"Pools are not thin: $40M sits in them.":                                                                                          false,
+		"Fees rose 20% in 30 days to $24M.":                                                                                               false,
+		"A limited supply of 1B coins, all in circulation.":                                                                               false,
 	}
 	for in, want := range cases {
 		if got := readsAgainst(in); got != want {

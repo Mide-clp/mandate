@@ -364,11 +364,13 @@ func viewConditions(o *Out, t *eThesis) {
 }
 
 // negative marks a claim that reads against the coin whatever it was filed as.
-var negative = regexp.MustCompile(`(?i)\b(headwinds?|overhang|dissatisf\w+|failed to|vulnerab\w+|sell(ing)? pressure|unlock pressure|dilut\w+)\b`)
+var negative = regexp.MustCompile(`(?i)\b(headwinds?|overhang|dissatisf\w+|failed to|vulnerab\w+|sell(ing)? pressure|unlock pressure|dilut\w+)\b` +
+	`|\b(limited|thin|shallow|low|insufficient|weak|poor)\s+(\w+[\s-]+){0,2}(liquidity|trading|pools?|depth|volumes?|demand|adoption|usage|buyers)\b` +
+	`|\bbelow\s+(the\s+)?(\S+\s+){0,2}(threshold|minimum|floor)\b`)
 
 // negated is a word from negative said to be absent ("no unlock overhang",
 // "without dilution"), which reads for the coin.
-var negated = regexp.MustCompile(`(?i)\b(no|not|without|zero|little|nor)\s+(\w+[\s-]+){0,2}(headwinds?|overhang|sell(ing)? pressure|unlock pressure|dilut\w+)\b`)
+var negated = regexp.MustCompile(`(?i)\b(no|not|without|zero|little|nor)\s+(\w+[\s-]+){0,2}(headwinds?|overhang|sell(ing)? pressure|unlock pressure|dilut\w+|limited|thin|shallow|low|insufficient|weak|poor|below)\b`)
 
 // readsAgainst says a claim reads against the coin whatever it was filed as.
 func readsAgainst(text string) bool {
@@ -1048,7 +1050,7 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 		c := Claim{ID: e.ClaimID, Researcher: researcherOf[e.Role], Text: clean(e.Claim), Topic: topic(e.Component),
 			Supports: e.Supports && e.Component != "risk" && e.Role != "contrarian",
 			Source:   Source{Name: name, URL: link, Kind: kind}, Challenge: challenge[e.ClaimID]}
-		if c.Supports && readsAgainst(c.Text) {
+		if c.Supports && (readsAgainst(e.Claim) || readsAgainst(c.Text)) { // the research's own words: clean() rewords some
 			c.Supports = false
 		}
 		weightyTopic[c.ID] = weighty[e.Component]
