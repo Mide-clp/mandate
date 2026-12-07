@@ -106,6 +106,7 @@ export const tidy = (t: string | null | undefined) =>
   plainFigures(t ?? '')
     .replace(/(-?)\$?(\d[\d,]*(?:\.\d+)?)\s*USD\b/g, (_, neg: string, n: string) => (neg ? '−' : '') + dollars(Number(n.replace(/,/g, ''))))
     .replace(/(-?)(\d+(?:\.\d+)?)\s*percent\b/gi, (_, neg: string, n: string) => `${neg ? '−' : ''}${trim0(Number(n), 2)}%`)
+    .replace(/(?<![\d.])(\d+)\.(\d+)%/g, (_, i: string, f: string) => { const v = Number(`${i}.${f}`); return `${v >= 10 ? Math.round(v) : trim0(v, 1)}%`; })
     .replace(/\bThe thesis\b/g, 'The view').replace(/\bthesis\b/gi, 'view');
 /** Mandate never says buy, sell or avoid: a sentence that names a stance is left out. */
 const STANCE = /\b(stance|(?:should|must|time to) (?:buy|sell|avoid|exit|accumulate)|we recommend|recommendation)\b/i;
@@ -204,15 +205,17 @@ export function plainGaps(missing: { label?: string; reason: string }[], gaps: {
     t = t.trim();
     if (/GitHub repository|developer_data|code repository|issue counts|total_issues|pull_requests|commit_count/i.test(t))
       return `CoinGecko lists no code repository for ${S}, so there is no code activity to show.`;
+    // a source line that does not name its source says nothing the reader can use
+    if (/^Mandate could not read the source\b/.test(t)) return '';
     if (/not a chain DefiLlama tracks/i.test(t)) return `DefiLlama does not list ${S}, so there is no number for money held in it.`;
-    let m = t.match(/^Only (\d+) day\(s\) of Mandate's own (\w+) readings; a condition needs (\d+)\.?$/);
+    let m = t.match(/^Only (\d+) day\(s\) of Mandate's own (\w+) read\w*; a condition needs (\d+)\.?$/);
     if (m) {
       const n = Number(m[1]), where = m[2].charAt(0).toUpperCase() + m[2].slice(1);
       return `Mandate has ${S}'s ${where} numbers from ${n} ${n === 1 ? 'day' : 'days'} so far; a condition on it needs ${m[3]} days.`;
     }
     if (/^No reading yet:/.test(t)) {
       const where = label?.match(/\b(Telegram|Discord|X)\b/)?.[1];
-      return where ? `Mandate has no ${where} numbers for ${S} yet: it reads social activity once a day for the coins it follows.` : `Mandate has no social numbers for ${S} yet: it reads social activity once a day for the coins it follows.`;
+      return where ? `Mandate has no ${where} numbers for ${S} yet.` : `Mandate has no social numbers for ${S} yet.`;
     }
     t = t.replace(/\bfor [a-z0-9]+(?:-[a-z0-9]+)+\b/g, `for ${S}`).replace(/(\d+) day\(s\)/g, (_, n) => `${n} ${n === '1' ? 'day' : 'days'}`);
     if (RAW.test(t) || /\b[a-z0-9]+(?:-[a-z0-9]+){2,}\b/.test(t)) return '';
@@ -222,6 +225,7 @@ export function plainGaps(missing: { label?: string; reason: string }[], gaps: {
   };
   for (const x of missing) add(say(x.reason, x.label));
   // a gap with no label repeats a missing fact's reason: the labelled line already says it
-  for (const g of gaps) { const l = say(g.line); if (!(l.startsWith('Mandate has no social numbers') && out.some((o) => / numbers for .* yet: it reads/.test(o)))) add(l); }
-  return out;
+  for (const g of gaps) { const l = say(g.line); if (!l.startsWith('Mandate has no social numbers')) add(l); }
+  // no "no Telegram numbers yet" beside a line that has some
+  return out.filter((o) => { const n = o.match(/^Mandate has no (\w+) numbers for /); return !n || !out.some((x) => x.includes(`'s ${n[1]} numbers from`)); });
 }

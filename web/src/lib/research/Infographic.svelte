@@ -134,7 +134,7 @@
 
   const socialSay = $derived.by(() => {
     const t = d.checks.social?.reason ?? '';
-    return /nothing out of line/i.test(t) ? 'Nothing out of line in the figures Mandate reads every day.' : t;
+    return /nothing out of line/i.test(t) ? 'Nothing out of line in the numbers Mandate reads every day.' : t;
   });
 
   /* timeline */
@@ -272,7 +272,7 @@
   <header><span class="n">{no(id)}</span><h2 id="h-{id}">{title}</h2>{#if by}<span class="by">{by}</span>{/if}</header>
 {/snippet}
 {#snippet claimLi(c: Claim, risk = false)}
-  <li><Icon name={risk ? 'warn' : c.supports ? 'check' : 'dash'} cls={risk ? 'warn' : ''} /><span>{c.text} {#if safeUrl(c.source?.url)}<a href={safeUrl(c.source.url)} target="_blank" rel="noopener noreferrer">{c.source.name}</a>{:else if c.source?.name}<span class="faint">{c.source.name}</span>{/if}</span></li>
+  <li><Icon name={risk ? 'warn' : c.supports ? 'check' : 'dash'} cls={risk ? 'warn' : ''} /><span>{tidy(c.text)} {#if safeUrl(c.source?.url)}<a href={safeUrl(c.source.url)} target="_blank" rel="noopener noreferrer">{c.source.name}</a>{:else if c.source?.name}<span class="faint">{c.source.name}</span>{/if}</span></li>
 {/snippet}
 
 <div class="cp" bind:this={root} use:fit>
