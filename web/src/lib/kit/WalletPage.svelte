@@ -156,7 +156,8 @@
     if (writing) return 'A note takes about a minute a coin, largest holding first. The facts on each coin are ready now.';
     // the wallet's own line (the day's limit, say) takes the place of the invitation to open a coin
     if (d.sub?.trim()) return `The facts on each coin are ready now. ${d.sub.trim()}`;
-    return 'The facts on each coin are ready now. Open a coin to have its note written.';
+    // a note is started by a signed-in wallet from the coin's page; signed out, opening a coin starts nothing
+    return app.signedIn ? 'The facts on each coin are ready now. Open a coin to have its note written.' : 'The facts on each coin are ready now. Sign in, then open a coin to have its note written.';
   });
   const top2 = $derived.by(() => {
     if (!d) return null;

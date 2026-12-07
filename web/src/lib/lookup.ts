@@ -13,7 +13,7 @@ export const findCoins = (q: string): Promise<Match[]> => (q.trim() ? searchCoin
 export const searchSpent = () => lookups.spent;
 
 export const coinHref = (id: string) => `/coin/${encodeURIComponent(id)}`;
-/** A coin the person entered or opened from a wallet: its note starts at once when there is none. */
+/** A coin the person entered or opened from a wallet. The coin page decides what w=1 starts; signed out it starts nothing. */
 export const enteredHref = (id: string) => `${coinHref(id)}?w=1`;
 
 /** What a pasted address is, asked once and kept for the page. */
