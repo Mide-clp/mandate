@@ -22,7 +22,7 @@ export type PriceRead = {
 };
 export type Condition = {
   id: string; text: string; measure: string; limit: number | null; limit_display?: string; now: number | null; now_display: string;
-  status: 'holds' | 'close' | 'broken' | 'unknown'; checked_at: string | null; broken_at: string | null; line: string;
+  status: 'holds' | 'close' | 'broken' | 'unknown'; checked_at: string | null; broken_at: string | null; back_at?: string | null; line: string;
   weight: 'must_hold' | 'structural' | 'watch' | ''; kind: 'number' | 'news' | ''; direction: 'above' | 'below' | ''; why: string;
   value_when_written: number | null; value_when_written_display: string; gap_display: string; streak: number | null; needed: number | null;
   readings: { at: string; value: number }[];

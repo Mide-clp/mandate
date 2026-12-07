@@ -175,7 +175,8 @@
       const n = c.streak || c.needed;
       if (st === 'broken' && same) return `Broke ${ddt(c.broken_at)}${n ? `, after ${n} ${n === 1 ? 'check' : 'checks in a row'} outside its limit` : ''}.`;
       if (st === 'broken') return `Broke ${ddt(c.broken_at)}. Still broken at the check on ${ddt(c.checked_at!)}.`;
-      if (c.checked_at && !same) return `Broke ${ddt(c.broken_at)}. Back inside its limit since ${ddt(c.checked_at)}.`;
+      if (c.back_at) return `Broke ${ddt(c.broken_at)}. Back inside its limit since ${ddt(c.back_at)}.`;
+      if (c.checked_at && !same) return `Broke ${ddt(c.broken_at)}. Back inside its limit at the check on ${ddt(c.checked_at)}.`;
     }
     return checked + (c.needed ? ` It breaks after ${c.needed} ${c.needed === 1 ? 'check' : 'checks in a row'}.` : '');
   };

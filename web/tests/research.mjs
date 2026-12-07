@@ -175,7 +175,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await p.waitForTimeout(700);
   const raw = await p.evaluate(() => document.body.innerText), text = raw.replace(/\s+/g, ' ');
   const cond = await p.evaluate(() => document.querySelector('#conditions')?.innerText ?? '');
-  const must = ['Holds, checked', 'Broken', 'Back inside its limit since', '. Still broken at the check on ', ', after 1 check outside its limit.'];
+  const must = ['Holds, checked', 'Broken', 'Back inside its limit at the check on ', '. Still broken at the check on ', ', after 1 check outside its limit.'];
   if (/Broken[^]{0,120}It breaks after/.test(cond) || /Checked [^.]*UTC\. Broke/.test(cond)) must.push('a broken condition still printing its check line');
   const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160)), ...must.filter((m) => !text.includes(m)).map((m) => `missing "${m}"`), ...(/ is broken\.| are broken\./.test(text) ? [] : ['no broken count']), ...(BAN.test(raw) ? [`shows "${raw.match(BAN)[0]}"`] : [])];
   const wide = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
