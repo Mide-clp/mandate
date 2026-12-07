@@ -1,5 +1,5 @@
 // The Record: GET /api/record (core/internal/callrecord), every note Mandate itself has written and the
-// 7-day result of each call once the note is a week old; GET /api/watchset, how the 60 coins were chosen.
+// 7-day result of each call once the note is a week old.
 import { api } from '$lib/api';
 import type { Share } from '@platform/ui/components/rate';
 
@@ -57,22 +57,6 @@ export type RecordOut = {
 
 /** The Record; with a wallet, only the notes on the coins Mandate researches in it. */
 export const getRecord = (wallet?: string | null) => api<RecordOut>(`/api/record${wallet ? `?wallet=${encodeURIComponent(wallet)}` : ''}`);
-
-export type WatchCoin = { rank: number; coin_id: string; symbol: string; name: string; mint: string; batch_day: number; batch_date: string };
-export type Watchset = {
-  frozen: boolean;
-  rule: string;
-  drop_rule: string[];
-  sentence: string;
-  freezes_at: string;
-  frozen_at: string | null;
-  mint_source: string;
-  source: { markets_url: string; markets_response_hash: string; coin_list_response_hash: string; category_response_hashes: Record<string, string> } | null;
-  coins: WatchCoin[];
-  data_by: string;
-};
-
-export const getWatchset = () => api<Watchset>('/api/watchset');
 
 /** The filters in the page's words. */
 export const FILTERS: [RecordFilter, string][] = [

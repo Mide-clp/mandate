@@ -9,7 +9,7 @@
   import Icon from '$lib/kit/Icon.svelte';
   import Foot from '$lib/kit/Foot.svelte';
   const L = $derived([
-    ['/record', 'Record', 'Every call Mandate made, right or wrong'],
+    ['/record', 'Record', 'Every call on your coins, checked after 7 days'],
     ['/guide', 'How it works', 'From your coins to the result a week later'],
   ]);
   let dlg = $state(false);

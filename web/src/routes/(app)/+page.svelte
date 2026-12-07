@@ -122,7 +122,7 @@
       {/if}
       <a class="btn" href="/record">Open the Record<Icon name="right" /></a>
     </div>
-    <p class="note">Every note is on the Record, right or wrong. Its fingerprint went to Solana the moment it was written, so nobody can change it later.</p>
+    <p class="note">Every note on your coins is on your Record, right or wrong. Its fingerprint went to Solana the moment it was written, so nobody can change it later.</p>
   </section>
   <p class="note how"><a href="/guide">How it works</a>, step by step, from your coins to the result a week later.</p>
   <Foot />

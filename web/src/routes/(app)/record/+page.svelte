@@ -1,4 +1,6 @@
-<!-- Record: Mandate's own calls, checked after 7 days, as evidence of how good they are. Every note, right or wrong. -->
+<!-- Record: the calls Mandate made on the coins of the wallet in view (signed in, or entered), checked after 7 days,
+     right or wrong, newest first. Nobody sees a note on a coin they did not bring. With no wallet in view, the two ways
+     in. One line, with no coin named, says how Mandate's calls have done overall, and how to check a fingerprint. -->
 <script lang="ts">
   import WhoseLine from '$lib/kit/WhoseLine.svelte';
   import Credit from '$lib/research/Credit.svelte';
@@ -9,6 +11,8 @@
   import { dd, ddy } from '$lib/desk';
   import { getRecord, type RecordOut, type RecordRow } from '$lib/record';
   import Mark from '$lib/kit/Mark.svelte';
+  import Lookup from '$lib/kit/Lookup.svelte';
+  import { app } from '$lib/state/app.svelte';
   import Cell from '$lib/kit/Cell.svelte';
   import Foot from '$lib/kit/Foot.svelte';
   import SourceSaid from '$lib/kit/SourceSaid.svelte';
@@ -16,16 +20,27 @@
 
   let r = $state<RecordOut | null>(null);
   let err = $state('');
-  let own = $state<Set<number> | null>(null); // the notes on the coins of the wallet in view
+  let all = $state<RecordOut | null>(null); // only its counts are read: Mandate's calls overall, no coin named
   let f = $state('all');
   let shown = $state(20);
   let sel = $state<number | null>(null);
   let stored = $state<string | null>(null);
-  getRecord().then((x) => (r = x), (e) => (err = e instanceof ApiError && e.sentence ? e.sentence : 'Try again in a minute.'));
+  getRecord().then((x) => (all = x), () => {});
   $effect(() => {
     const a = view.address;
-    own = null;
-    if (a) getRecord(a).then((x) => view.address === a && (own = new Set(x.notes.map((n) => n.id))), () => {});
+    r = null;
+    err = '';
+    if (a) getRecord(a).then((x) => view.address === a && (r = x), (e) => view.address === a && (err = e instanceof ApiError && e.sentence ? e.sentence : 'Try again in a minute.'));
+  });
+  // Mandate's calls overall, as one line with no coin named; a rate only once 10 calls are graded
+  const overall = $derived.by(() => {
+    const c = all?.counts;
+    if (!all || !c) return '';
+    const since = all.recording_since ? ` since ${dd(all.recording_since)}` : '';
+    const rt = all.rate_state === 'rate' && all.rate.value != null ? all.rate : null;
+    if (!c.graded) return `Mandate's calls${since}: none graded yet.${all.next_check_on ? ` The first are graded on ${dd(all.next_check_on)}.` : ''}`;
+    if (c.graded < 10 || !rt) return `Mandate's calls${since}: ${c.graded} graded, ${c.right} right. A share appears once 10 are graded.`;
+    return `Mandate's calls${since}: ${c.graded} graded, ${pc(rt.value)} right (likely ${pc(rt.lo)} to ${pc(rt.hi)}).`;
   });
 
   const vs = (v: number, b: string) => (Math.abs(v) < 0.05 ? `level with ${b}` : `${Math.abs(v).toFixed(1)} points ${v > 0 ? 'ahead of' : 'behind'} ${b}`);
@@ -34,12 +49,13 @@
   const empty = $derived(!!r && !r.notes.length && !r.counts.notes);
   const rate = $derived(r && r.rate_state === 'rate' && r.rate.value != null ? r.rate : null);
   const next = $derived(r?.next_check_on ? dd(r.next_check_on) : '');
+  const these = $derived(view.mine ? 'your coins' : 'the coins in this wallet');
   const head = $derived.by(() => {
     if (!r || !C) return '';
     if (empty) return 'No calls yet. The Record starts with the first note.';
-    if (rate) return `Mandate was right on ${C.right} of its ${C.graded} calls that are a week old.`;
-    if (C.graded) return `${C.graded} of Mandate's calls ${C.graded === 1 ? 'is' : 'are'} a week old, and ${C.right} of them ${C.right === 1 ? 'was' : 'were'} right.`;
-    return `Mandate has written ${C.notes} ${C.notes === 1 ? 'note' : 'notes'}${r.recording_since ? ` since ${longDay(r.recording_since).replace(/ \d{4}$/, '')}` : ''}. None is a week old yet.`;
+    if (rate) return `Mandate was right on ${C.right} of its ${C.graded} calls on ${these} that are a week old.`;
+    if (C.graded) return `Mandate was right on ${C.right} of its ${C.graded} ${C.graded === 1 ? 'call' : 'calls'} on ${these} that ${C.graded === 1 ? 'is' : 'are'} a week old.`;
+    return `Mandate has written ${C.notes} ${C.notes === 1 ? 'note' : 'notes'} on ${these}. None is a week old yet.`;
   });
   const sub = $derived.by(() => {
     if (!r || !C) return '';
@@ -52,8 +68,6 @@
 
   const F = $derived.by(() => {
     const m: [string, string, (x: RecordRow) => boolean][] = [['all', 'All', () => true]];
-    const o = own;
-    if (o) m.push(['mine', view.mine ? 'Your coins' : 'In this wallet', (x) => o.has(x.id)]);
     m.push(['right', 'Right', (x) => !!x.after_7_days?.right], ['wrong', 'Wrong', (x) => !!x.after_7_days && !x.after_7_days.right], ['broken', 'A condition broken', (x) => x.conditions.broken > 0]);
     return m;
   });
@@ -80,13 +94,24 @@
 </script>
 
 <svelte:head><title>Record · Mandate</title></svelte:head>
-{#if err}
+{#if !view.address}
+  <header class="ph">
+    <p class="eyebrow">Record</p>
+    <h1 class="h1">Your record is every call Mandate made on your coins.</h1>
+    <p class="lede">Sign in with your wallet, or enter a wallet address, a coin's address or a coin's name. Each call is checked 7 days after it was written, right or wrong.</p>
+    <div class="alook"><Lookup big /></div>
+    {#if !app.signedIn}<p class="asi"><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></p>{/if}
+  </header>
+  {@render proof()}
+  <Foot />
+{:else if err}
+  <WhoseLine before="Calls on the coins in" />
   <header class="ph"><p class="eyebrow">Record</p><h1 class="h1">Mandate could not open the Record just now.</h1><p class="lede">{err}</p></header><Foot />
 {:else if !r || !C}
   <p class="wait">Opening the Record…</p>
 {:else}
-  <WhoseLine before="Wallet in view:" />
-  <header class="ph"><p class="eyebrow">Record · Mandate's calls, checked after 7 days{r.recording_since ? ` · since ${ddy(r.recording_since)}` : ''}</p><h1 class="h1">{head}</h1><p class="lede">{sub}</p></header>
+  <WhoseLine before="Calls on the coins in" />
+  <header class="ph"><p class="eyebrow">Record · {view.mine ? 'your coins' : "this wallet's coins"}, checked after 7 days</p><h1 class="h1">{head}</h1><p class="lede">{sub}</p></header>
   {#if empty}
     <section class="sec">
       <header><h2 class="h2">How a call is checked</h2></header>
@@ -95,7 +120,7 @@
     <Foot />
   {:else}
     <div class="kpis" style="--n:4">
-      <div><span class="lab">Notes written</span><p class="v">{C.notes}</p><p class="s">{r.written_by_day.filter((x) => x.notes).slice(-4).map((x) => `${x.notes} on ${dd(x.day)}`).join(', ')}</p></div>
+      <div><span class="lab">Notes on {view.mine ? 'your coins' : 'these coins'}</span><p class="v">{C.notes}</p><p class="s">{r.written_by_day.filter((x) => x.notes).slice(-4).map((x) => `${x.notes} on ${dd(x.day)}`).join(', ')}</p></div>
       <div><span class="lab">Right after 7 days</span><p class="v">{#if C.graded}{C.right} <small>of {C.graded}</small>{:else}<small>{next ? `From ${next}` : 'Not yet'}</small>{/if}</p><p class="s">{rate ? `${pc(rate.value)}, likely ${pc(rate.lo)} to ${pc(rate.hi)}` : C.graded ? `A rate appears at ${r.rate.min} calls` : 'No call is a week old yet'}</p></div>
       <div><span class="lab">Conditions written</span><p class="v">{C.conditions}</p><p class="s">{C.broken_this_week} {C.broken_this_week === 1 ? 'has' : 'have'} broken this week</p></div>
       <div><span class="lab">30-day results</span><p class="v"><small>{thirty ? `From ${thirty}` : 'Not yet'}</small></p><p class="s">No note can be 30 days old before then</p></div>
@@ -114,7 +139,7 @@
       </section>
     {/if}
     <section class="sec">
-      <header><h2 class="h2">Every note</h2><span class="by">Newest first · showing {Math.min(shown, list.length)} of {list.length}</span></header>
+      <header><h2 class="h2">Every note on these coins</h2><span class="by">Newest first · showing {Math.min(shown, list.length)} of {list.length}</span></header>
       <p class="seg" role="group" aria-label="Which notes">{#each F as [k, label, fn] (k)}<button class="chip" aria-pressed={k === cur[0]} onclick={() => ((f = k), (shown = 20))}>{label} {r.notes.filter(fn).length}</button>{/each}</p>
       {#if list.length}
         <table class="tbl led stack">
@@ -166,17 +191,32 @@
         <p class="lede nomatch">No notes match "{cur[1]}" yet.</p>
       {/if}
     </section>
+    {@render proof()}
     <section class="sec">
       <header><h2 class="h2">What the Record is</h2></header>
-      <p class="lede what">Every call Mandate has made, each checked against SOL 7 days after it was written and marked right or wrong. A wrong call stays as easy to find as a right one. No note is rewritten or removed, and its fingerprint on Solana shows it was written before the result.</p>
+      <p class="lede what">Every call Mandate made on these coins, each checked against SOL 7 days after it was written and marked right or wrong. A wrong call stays as easy to find as a right one. No note is rewritten or removed, and its fingerprint on Solana shows it was written before the result.</p>
     </section>
     <Foot extra="Mandate checks each call 7 days after it was written" />
   {/if}
 {/if}
+{#snippet proof()}
+  {#if overall}
+    <section class="sec proof">
+      <header><h2 class="h2">All of Mandate's calls</h2><span class="by">No coin is named here</span></header>
+      <p class="lede">{overall}</p>
+      <details class="verify"><summary>How to verify</summary><p>Each call is written before its week, and its fingerprint goes to Solana then. It is graded against SOL with CoinGecko's prices after 7 days. To check a call shown to you, copy its fingerprint and look it up on any Solana explorer. The count is every graded call, right or wrong.</p></details>
+    </section>
+  {/if}
+{/snippet}
 {#if stored && r}<SourceSaid base={r.facts_base} hash={stored} onclose={() => (stored = null)} />{/if}
 
 <style>
   .how { padding: 16px 0; font-size: 17px; }
+  .alook { max-width: 640px; margin-top: 22px; }
+  .asi { margin-top: 14px; }
+  .verify { margin-top: 12px; max-width: 72ch; }
+  .verify summary { cursor: pointer; font-weight: 600; }
+  .verify p { margin-top: 8px; font-size: 14.5px; color: var(--ink-2); }
   .seg { margin: 14px 0 4px; }
   .plot svg { display: block; width: 100%; height: auto; margin-top: 14px; }
   .plotkey { display: flex; gap: 20px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin-top: 8px; }
