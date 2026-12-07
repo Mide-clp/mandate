@@ -25,6 +25,7 @@ class View {
   private readFor = '\u0000';
   constructor() {
     try {
+      addEventListener('pagehide', () => this.flush());
       this.entered = sessionStorage.getItem(KEY);
       this.checked = JSON.parse(localStorage.getItem(CHECKED) ?? '[]');
     } catch {
@@ -66,11 +67,44 @@ class View {
     this.checked = [{ ...old, address, at: new Date().toISOString(), ...read }, ...this.checked.filter((c) => c.address !== address)].slice(0, MAX);
     this.keep();
   }
-  forget(address: string) {
+  /** The wallet removed last, which can be put back for 10 seconds; its removal reaches Mandate when that time ends. */
+  removed = $state<{ c: Checked; at: number; i: number; entered: boolean } | null>(null);
+  private gone: ReturnType<typeof setTimeout> | undefined;
+  /** Mandate forgets a checked wallet for this person: at once on screen, and for the account after 10 seconds unless
+   *  Undo is pressed. The signed-in wallet is never removed. Shared research and coins on the list stay. */
+  remove(address: string) {
+    if (address === app.wallet) return;
+    this.flush();
+    const i = this.checked.findIndex((c) => c.address === address);
+    if (i < 0) return;
+    const entered = this.entered === address;
+    this.removed = { c: this.checked[i], at: Date.now(), i, entered };
     this.checked = this.checked.filter((c) => c.address !== address);
-    if (this.entered === address) this.enter(null);
+    if (entered) this.enter(null);
     this.keep();
-    if (app.signedIn) api(`/api/me/wallets/${encodeURIComponent(address)}`, send('DELETE')).catch(() => {});
+    this.gone = setTimeout(() => this.flush(), 10_000);
+  }
+  /** Puts back the wallet removed last, where it was. */
+  undo() {
+    const r = this.removed;
+    if (!r) return;
+    clearTimeout(this.gone);
+    this.removed = null;
+    const rest = this.checked.filter((c) => c.address !== r.c.address);
+    this.checked = [...rest.slice(0, r.i), r.c, ...rest.slice(r.i)].slice(0, MAX);
+    if (r.entered) this.enter(r.c.address);
+    this.keep();
+  }
+  /** Sends a pending removal to Mandate now (the time ended, another removal, or the page is closing). */
+  flush() {
+    const r = this.removed;
+    if (!r) return;
+    clearTimeout(this.gone);
+    this.removed = null;
+    if (app.signedIn) api(`/api/me/wallets/${encodeURIComponent(r.c.address)}`, { ...send('DELETE'), keepalive: true }).catch(() => {});
+  }
+  forget(address: string) {
+    this.remove(address);
   }
   /** Saves a checked wallet with a label, for the signed-in wallet. Answers the sentence to print when it fails. */
   async save(address: string, label: string): Promise<string> {

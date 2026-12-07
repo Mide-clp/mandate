@@ -7,7 +7,9 @@
   import { app } from '$lib/state/app.svelte';
   import { view } from '$lib/state/view.svelte';
   import { short } from '$lib/format';
+  import { goto } from '$app/navigation';
   import Icon from './Icon.svelte';
+  import RemoveWallet from './RemoveWallet.svelte';
 
   /** before: the page's words before the wallet; after: what follows it (a date); address: the wallet, else the one in view. */
   let { before = '', after, address, naming = false }: { before?: string; after?: Snippet; address?: string | null; naming?: boolean } = $props();
@@ -16,6 +18,9 @@
   const label = $derived(own ? 'Your wallet' : view.label(a) || 'Wallet');
   const canName = $derived(naming && app.signedIn && !!a && !own);
   const named = $derived(!!view.label(a));
+  // a wallet this person checked can be removed from their wallets; their own signed-in wallet never
+  const canRemove = $derived(naming && !!a && !own && view.checked.some((c) => c.address === a));
+  let removing = $state(false);
 
   let editing = $state(false);
   let name = $state('');
@@ -23,6 +28,7 @@
   let said = $state('');
   let input: HTMLInputElement | undefined = $state();
   async function edit() {
+    removing = false;
     name = view.label(a);
     editing = true;
     said = '';
@@ -58,6 +64,7 @@
       <span class="acts">
         {#if canName && !editing}<button class="lk" onclick={edit}>{named ? 'Rename' : 'Name it'}</button>{/if}
         <button class="lk" onclick={change}>Change</button>
+        {#if canRemove && !removing}<button class="lk" onclick={() => ((removing = true), (editing = false))}>Remove from my wallets</button>{/if}
       </span>
     </p>
     {#if editing}
@@ -69,6 +76,7 @@
       </form>
       <p class="hint">Only you see it. It shows in the wallet menu and on every page about this wallet.</p>
     {/if}
+    {#if removing && a}<div class="rmw"><RemoveWallet address={a} onclose={() => (removing = false)} ondone={() => goto('/')} /></div>{/if}
     {#if said}<p class="err" role="alert">{said}</p>{/if}
   </div>
 {/if}
@@ -84,6 +92,7 @@
   .lk { background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .nm { display: flex; gap: 8px; flex-wrap: wrap; max-width: 640px; margin-top: 12px; }
   .nm input { flex: 1 1 220px; min-width: 0; }
+  .rmw { max-width: 520px; margin-top: 12px; }
   .hint { color: var(--ink-3); font-size: 13px; margin-top: 8px; }
   .err { color: var(--red); margin-top: 8px; }
   @media (max-width: 860px) {

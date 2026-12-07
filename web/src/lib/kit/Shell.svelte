@@ -10,6 +10,7 @@
   import Icon from './Icon.svelte';
   import Lookup from './Lookup.svelte';
   import WalletSwitch from './WalletSwitch.svelte';
+  import Undo from './Undo.svelte';
   import type { IconName } from './icons';
 
   let { bare = false, children }: { bare?: boolean; children: Snippet } = $props();
@@ -93,6 +94,7 @@
   </div>
 </header>
 <main id="main" tabindex="-1" class:narrow={bare}>{@render children()}</main>
+<Undo />
 {#if !bare}
   <nav class="tabbar" aria-label="Places">
     {#each NAV.filter(([n]) => n !== 'record') as [nid, label, href, ic] (nid)}<a {href} aria-current={cur(nid)}><Icon name={ic} />{label === 'Your coins' ? 'Coins' : label}</a>{/each}

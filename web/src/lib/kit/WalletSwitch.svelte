@@ -14,6 +14,7 @@
   import { lookupHref } from '$lib/lookup';
   import { day, short, usd } from '$lib/format';
   import Icon from './Icon.svelte';
+  import RemoveWallet from './RemoveWallet.svelte';
 
   let { phone = false }: { phone?: boolean } = $props();
   let adding = $state(false);
@@ -57,9 +58,45 @@
     return parts.filter(Boolean).join(' · ');
   }
 
+  // one checked wallet's small menu (Rename, Remove), its name field, or its removal confirmation
+  let rowMenu = $state<string | null>(null);
+  let naming = $state<string | null>(null);
+  let removing = $state<string | null>(null);
+  let newName = $state('');
+  let nameSaid = $state('');
+  let saving = $state(false);
+  let nameField: HTMLInputElement | undefined = $state();
+  function rowOpen(e: MouseEvent, a: string) {
+    e.stopPropagation();
+    rowMenu = rowMenu === a ? null : a;
+  }
+  async function rename(a: string) {
+    rowMenu = null;
+    removing = null;
+    naming = a;
+    newName = view.label(a);
+    nameSaid = '';
+    await tick();
+    nameField?.focus();
+  }
+  async function saveName(e: Event) {
+    e.preventDefault();
+    if (!naming || saving) return;
+    saving = true;
+    nameSaid = await view.save(naming, newName.trim().slice(0, 24));
+    saving = false;
+    if (!nameSaid) naming = null;
+  }
+  function askRemove(a: string) {
+    rowMenu = null;
+    naming = null;
+    removing = a;
+  }
+
   async function close(focus = true) {
     if (!view.menu) return;
     view.menu = false;
+    rowMenu = naming = removing = null;
     adding = false;
     bad = '';
     if (focus) {
@@ -136,10 +173,30 @@
         {#if others.length}
           <p class="hd">{app.signedIn ? 'Wallets you have checked' : 'Wallets checked in this browser'}</p>
           {#each others as c (c.address)}
-            <a href="/wallet/{encodeURIComponent(c.address)}" class="row" class:on={here === c.address} aria-current={here === c.address ? 'true' : undefined} onclick={(e) => (e.preventDefault(), pick(c.address))}>
-              <b>{c.label || 'Wallet'} <span class="mono">{short(c.address)}</span></b>{#if here === c.address}<span class="tick"><Icon name="check" /></span>{/if}
-              <small>{said(c.total_usd, c.need_you, c.at)}</small>
-            </a>
+            <div class="rw">
+              <a href="/wallet/{encodeURIComponent(c.address)}" class="row" class:on={here === c.address} aria-current={here === c.address ? 'true' : undefined} onclick={(e) => (e.preventDefault(), pick(c.address))}>
+                <b>{c.label || 'Wallet'} <span class="mono">{short(c.address)}</span></b>{#if here === c.address}<span class="tick"><Icon name="check" /></span>{/if}
+                <small>{said(c.total_usd, c.need_you, c.at)}</small>
+              </a>
+              <span class="menu rmenu" class:open={rowMenu === c.address}>
+                <button class="dots" aria-haspopup="true" aria-expanded={rowMenu === c.address} aria-label="More for {c.label || short(c.address)}" onclick={(e) => rowOpen(e, c.address)}><Icon name="more" /></button>
+                {#if rowMenu === c.address}
+                  <span class="rpop" role="menu">
+                    {#if app.signedIn}<button role="menuitem" onclick={() => rename(c.address)}>Rename</button>{/if}
+                    <button role="menuitem" class="del" onclick={() => askRemove(c.address)}>Remove</button>
+                  </span>
+                {/if}
+              </span>
+            </div>
+            {#if naming === c.address}
+              <form class="field nm" onsubmit={saveName}>
+                <input bind:this={nameField} bind:value={newName} maxlength="24" aria-label="A name for this wallet" placeholder="A name, like Trading" />
+                <button class="btn go" disabled={saving || !newName.trim()}>{saving ? 'Saving…' : 'Save'}</button>
+                <button class="btn" type="button" onclick={() => (naming = null)}>Cancel</button>
+              </form>
+              {#if nameSaid}<p class="bad" role="alert">{nameSaid}</p>{/if}
+            {/if}
+            {#if removing === c.address}<RemoveWallet address={c.address} onclose={() => (removing = null)} />{/if}
           {/each}
         {/if}
         {#if app.signedIn && squads.length}
@@ -195,6 +252,17 @@
   .pop .row small { grid-column: 1 / -1; color: var(--ink-3); font-size: 13px; }
   .pop .row.act { display: flex; gap: 8px; align-items: center; color: var(--green, var(--ink)); font-weight: 600; }
   .pop .row.out { display: block; font-weight: 500; }
+  .rw { position: relative; }
+  .rw .row { padding-right: 48px; }
+  .rmenu { position: absolute; top: 6px; right: 4px; }
+  .dots { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; background: none; border-radius: var(--r); color: var(--ink-2); cursor: pointer; }
+  .dots:hover, .rmenu.open .dots { background: var(--sunk); color: var(--ink); }
+  .rpop { position: absolute; right: 0; top: 38px; z-index: 2; display: grid; min-width: 140px; padding: 4px; background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--r); box-shadow: 0 4px 16px rgb(0 0 0 / 0.12); }
+  .rpop button { text-align: left; padding: 8px 12px; border: 0; background: none; border-radius: var(--r); font: inherit; color: var(--ink); cursor: pointer; }
+  .rpop button:hover { background: var(--sunk); }
+  .rpop .del { color: var(--red); }
+  .nm { display: flex; gap: 8px; padding: 4px 4px 8px; }
+  .nm input { flex: 1; min-width: 0; }
   .addw { border-top: 1px solid var(--rule); margin-top: 8px; padding-top: 6px; }
   .addw .field { display: flex; gap: 8px; padding: 6px 4px; }
   .addw .field input { flex: 1; min-width: 0; }
