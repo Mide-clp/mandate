@@ -329,6 +329,14 @@ func TestCheckupSquadsOnly(t *testing.T) {
 	if rec, out := f.do("POST", "/api/checkups", `{"address": "`+f.wallet+`"}`, nil); rec.Code != http.StatusBadGateway || out["sentence"] != SolanaDownLine {
 		t.Fatalf("solana down: %d %v", rec.Code, out)
 	}
+	said, kindErr = "", checkup.ErrVaultRead
+	if rec, out := f.do("POST", "/api/checkups", `{"address": "`+f.wallet+`"}`, nil); rec.Code != http.StatusBadGateway || out["sentence"] != checkup.ErrVaultRead.Error() {
+		t.Fatalf("vault read: %d %v", rec.Code, out)
+	}
+	said, kindErr = "vault", nil
+	if rec, out := f.do("POST", "/api/checkups", `{"address": "`+f.wallet+`"}`, nil); rec.Code != http.StatusBadRequest || out["error"] != "no_team" || out["sentence"] != NoTeamLine {
+		t.Fatalf("vault with no team: %d %v", rec.Code, out)
+	}
 	said, kindErr = "squads", nil
 	if rec, out := f.do("POST", "/api/checkups", `{"address": "`+f.wallet+`"}`, nil); rec.Code != http.StatusAccepted || len(saved) != 0 {
 		t.Fatalf("a Squads signed out: %d %v %v", rec.Code, out, saved)

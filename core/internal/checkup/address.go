@@ -14,10 +14,12 @@ package checkup
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
@@ -80,14 +82,26 @@ type Found struct {
 	TransactionsRead int
 }
 
-// MaxVaultLookups is how many of an address's recent transactions are read
-// to find the multisig it is a vault of.
-const MaxVaultLookups = 10
+// MaxVaultLookups is how many of an address's transactions are read to find
+// the multisig it is a vault of. A vault that receives many small deposits
+// has bursts of them in one second; only one of each burst is read.
+const MaxVaultLookups = 30
+
+// vaultSigPages is how many pages of 1,000 signatures are looked through.
+const vaultSigPages = 3
+
+// vaultReadsAtOnce is how many transactions are read at the same time.
+const vaultReadsAtOnce = 5
+
+// ErrVaultRead is said when Solana would not hand back an address's recent
+// transactions, so its Squads team could not be looked for.
+var ErrVaultRead = errors.New("Solana did not hand back this address's recent transactions, so Mandate could not look for its Squads team. Try again in a minute.")
 
 // Classify finds what addr is: a Squads v4 multisig (whose vault index 0
-// is read), a vault of one (found from its recent transactions: one that
-// called the Squads program names a multisig whose vault 0 to 3 is this
-// address), or a plain wallet.
+// is read), a vault of one, or a plain wallet. A vault is found from an
+// open Squads vault transaction that names it, else from its recent
+// transactions (one that called the Squads program names a multisig), and
+// is confirmed by deriving the multisig's vault 0 to 3 from it.
 func Classify(ctx context.Context, c vault.Caller, addr wallet.PublicKey, maxTx int) (*Found, error) {
 	live := &chainread.Live{Caller: c}
 	f := &Found{Address: addr.String()}
@@ -99,10 +113,14 @@ func Classify(ctx context.Context, c vault.Caller, addr wallet.PublicKey, maxTx 
 		f.Kind, f.Multisig, f.Vault, f.Treasury = KindSquads, t.Multisig, t.Vault, t
 		return f, nil
 	}
-	ms, idx, read, err := findMultisig(ctx, c, addr, maxTx)
-	f.TransactionsRead = read
-	if err != nil {
-		return nil, err
+	ms, idx, ok := openVaultTransaction(ctx, c, addr)
+	if !ok {
+		var read int
+		ms, idx, read, err = findMultisig(ctx, c, addr, maxTx)
+		f.TransactionsRead = read
+		if err != nil {
+			return nil, err
+		}
 	}
 	if !ms.IsZero() {
 		t, err := live.Treasury(ctx, ms.String(), idx, "")
@@ -116,6 +134,78 @@ func Classify(ctx context.Context, c vault.Caller, addr wallet.PublicKey, maxTx 
 	}
 	f.Kind, f.Vault = KindWallet, addr.String()
 	return f, nil
+}
+
+// vaultOf is the multisig whose vault 0 to 3 is addr, if cand is one.
+func vaultOf(cand, addr wallet.PublicKey) (uint8, bool) {
+	for idx := uint8(0); idx < 4; idx++ {
+		if v, _, err := squads.VaultAddress(cand, idx); err == nil && v == addr {
+			return idx, true
+		}
+	}
+	return 0, false
+}
+
+// vaultTxDisc is the Squads v4 VaultTransaction account discriminator.
+var vaultTxDisc = func() []byte {
+	h := sha256.Sum256([]byte("account:VaultTransaction"))
+	return h[:8]
+}()
+
+// openVaultTransaction looks for a Squads vault transaction account still
+// open on Solana whose first account is addr (a vault signs first). The
+// account (state/vault_transaction.rs) is the discriminator, multisig (8),
+// creator (40), index (72), bump, vault_index, vault_bump (80 to 82), the
+// ephemeral signer bumps (a vec at 83), then the message: three counts and
+// the account keys (a vec). With 0 to 3 ephemeral signers the first key sits
+// at 94 to 97. Solana refusing the read is not an error: the transactions
+// are read next.
+func openVaultTransaction(ctx context.Context, c vault.Caller, addr wallet.PublicKey) (wallet.PublicKey, uint8, bool) {
+	type hit struct {
+		ms  wallet.PublicKey
+		idx uint8
+		ok  bool
+	}
+	out := make(chan hit, 4)
+	for off := 94; off <= 97; off++ {
+		go func(off int) {
+			var accs []struct {
+				Account struct {
+					Data []string `json:"data"`
+				} `json:"account"`
+			}
+			err := c.Call(ctx, "getProgramAccounts", []any{squads.ProgramID.String(), map[string]any{
+				"encoding": "base64", "commitment": wallet.Confirmed, "dataSlice": map[string]any{"offset": 8, "length": 32},
+				"filters": []any{
+					map[string]any{"memcmp": map[string]any{"offset": 0, "bytes": wallet.Base58Encode(vaultTxDisc)}},
+					map[string]any{"memcmp": map[string]any{"offset": off, "bytes": addr.String()}},
+				}}}, &accs)
+			if err == nil {
+				for _, a := range accs {
+					if len(a.Account.Data) == 0 {
+						continue
+					}
+					b, err := base64.StdEncoding.DecodeString(a.Account.Data[0])
+					if err != nil || len(b) != 32 {
+						continue
+					}
+					cand := wallet.PublicKey(b)
+					if idx, ok := vaultOf(cand, addr); ok {
+						out <- hit{cand, idx, true}
+						return
+					}
+				}
+			}
+			out <- hit{}
+		}(off)
+	}
+	var found hit
+	for range 4 {
+		if h := <-out; h.ok && !found.ok {
+			found = h
+		}
+	}
+	return found.ms, found.idx, found.ok
 }
 
 // sigInfo is one getSignaturesForAddress entry.
@@ -224,63 +314,113 @@ func getTransaction(ctx context.Context, c vault.Caller, sig string) (*txResult,
 	return &t, raw, nil
 }
 
-// findMultisig reads up to maxTx of addr's recent transactions for one that
-// called the Squads program with an account whose vault (index 0 to 3) is
-// addr. It returns the zero key when none is found.
+// findMultisig reads up to maxTx of addr's transactions, newest first and
+// one a second (a burst of deposits in one second is read once), for one
+// that called the Squads program with an account whose vault (index 0 to 3)
+// is addr. It returns the zero key when none is found, and ErrVaultRead
+// when Solana handed back none of what was asked.
 func findMultisig(ctx context.Context, c vault.Caller, addr wallet.PublicKey, maxTx int) (wallet.PublicKey, uint8, int, error) {
 	if maxTx <= 0 {
 		maxTx = MaxVaultLookups
 	}
-	sigs, err := signatures(ctx, c, addr.String(), maxTx*2, "")
-	if err != nil {
-		return wallet.PublicKey{}, 0, 0, err
-	}
 	tried := map[string]bool{addr.String(): true}
-	read := 0
-	for _, s := range sigs {
-		if read >= maxTx {
+	read, failed := 0, 0
+	before := ""
+	var lastAt int64 = -1
+	for page := 0; page < vaultSigPages && read < maxTx; page++ {
+		sigs, err := signatures(ctx, c, addr.String(), 1000, before)
+		if err != nil {
+			if read == 0 {
+				return wallet.PublicKey{}, 0, 0, fmt.Errorf("%w (%v)", ErrVaultRead, err)
+			}
 			break
 		}
-		if s.failed() {
-			continue
-		}
-		read++
-		t, _, err := getTransaction(ctx, c, s.Signature)
-		if err != nil {
-			return wallet.PublicKey{}, 0, read, err
-		}
-		if t == nil {
-			continue
-		}
-		keys := t.keys()
-		ixs := append([]txInstruction{}, t.Transaction.Message.Instructions...)
-		if t.Meta != nil {
-			for _, in := range t.Meta.InnerInstructions {
-				ixs = append(ixs, in.Instructions...)
-			}
-		}
-		for _, ix := range ixs {
-			if ix.ProgramIDIndex < 0 || ix.ProgramIDIndex >= len(keys) || keys[ix.ProgramIDIndex] != squads.ProgramID.String() {
+		var pick []string
+		for _, s := range sigs {
+			before = s.Signature
+			if s.failed() {
 				continue
 			}
-			for _, a := range ix.Accounts {
-				if a < 0 || a >= len(keys) || tried[keys[a]] {
+			if s.BlockTime != nil {
+				if *s.BlockTime == lastAt {
 					continue
 				}
-				tried[keys[a]] = true
-				cand, err := wallet.ParsePublicKey(keys[a])
-				if err != nil {
+				lastAt = *s.BlockTime
+			}
+			if read+len(pick) >= maxTx {
+				break
+			}
+			pick = append(pick, s.Signature)
+		}
+		for i := 0; i < len(pick); i += vaultReadsAtOnce {
+			batch := pick[i:min(i+vaultReadsAtOnce, len(pick))]
+			txs := make([]*txResult, len(batch))
+			errs := make([]error, len(batch))
+			var wg sync.WaitGroup
+			for j, sig := range batch {
+				wg.Add(1)
+				go func() {
+					defer wg.Done()
+					txs[j], _, errs[j] = getTransaction(ctx, c, sig)
+				}()
+			}
+			wg.Wait()
+			for j, t := range txs {
+				read++
+				if errs[j] != nil {
+					failed++
 					continue
 				}
-				for idx := uint8(0); idx < 4; idx++ {
-					if v, _, err := squads.VaultAddress(cand, idx); err == nil && v == addr {
-						return cand, idx, read, nil
-					}
+				if t == nil {
+					continue
 				}
+				if ms, idx, ok := squadsCall(t, addr, tried); ok {
+					return ms, idx, read, nil
+				}
+			}
+			if ctx.Err() != nil {
+				break
+			}
+		}
+		if len(sigs) < 1000 {
+			break
+		}
+	}
+	if read > 0 && failed == read {
+		return wallet.PublicKey{}, 0, read, ErrVaultRead
+	}
+	return wallet.PublicKey{}, 0, read, nil
+}
+
+// squadsCall finds, in one transaction, a Squads instruction naming an
+// account whose vault is addr.
+func squadsCall(t *txResult, addr wallet.PublicKey, tried map[string]bool) (wallet.PublicKey, uint8, bool) {
+	keys := t.keys()
+	ixs := append([]txInstruction{}, t.Transaction.Message.Instructions...)
+	if t.Meta != nil {
+		for _, in := range t.Meta.InnerInstructions {
+			ixs = append(ixs, in.Instructions...)
+		}
+	}
+	for _, ix := range ixs {
+		if ix.ProgramIDIndex < 0 || ix.ProgramIDIndex >= len(keys) || keys[ix.ProgramIDIndex] != squads.ProgramID.String() {
+			continue
+		}
+		for _, a := range ix.Accounts {
+			if a < 0 || a >= len(keys) || tried[keys[a]] {
+				continue
+			}
+			tried[keys[a]] = true
+			cand, err := wallet.ParsePublicKey(keys[a])
+			if err != nil {
+				continue
+			}
+			if idx, ok := vaultOf(cand, addr); ok {
+				return cand, idx, true
 			}
 		}
 	}
-	return wallet.PublicKey{}, 0, read, nil
+	return wallet.PublicKey{}, 0, false
 }
 
 // spendingLimitDisc is the Squads v4 SpendingLimit account discriminator

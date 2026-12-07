@@ -3,6 +3,7 @@ package checkup
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -79,6 +80,68 @@ func TestClassifyVault(t *testing.T) {
 	}
 	if got.TransactionsRead != 2 || f.calls["getTransaction"] != 2 {
 		t.Fatalf("read %d (%d calls), want 2: the failed one is skipped", got.TransactionsRead, f.calls["getTransaction"])
+	}
+}
+
+// A vault with an open Squads vault transaction is found from it, with no
+// transaction of its own read.
+func TestClassifyVaultFromOpenTransaction(t *testing.T) {
+	f := newFake()
+	ms := f.multisig("ms", 2, 0, wallet.PublicKey{}, signers(3, "s")...)
+	v0, _, _ := squads.VaultAddress(ms, 0)
+	f.vaultTxs[v0.String()] = ms
+	got, err := Classify(context.Background(), f, v0, 0)
+	if err != nil || got.Kind != KindSquadsVault || got.Multisig != ms.String() || got.VaultIndex != 0 {
+		t.Fatalf("got %+v %v", got, err)
+	}
+	if f.calls["getSignaturesForAddress"] != 0 || f.calls["getTransaction"] != 0 {
+		t.Fatalf("read transactions: %v", f.calls)
+	}
+	// an open transaction naming a multisig whose vault this is not is not believed
+	other := key("not a vault")
+	f.vaultTxs[other.String()] = ms
+	if got, err := Classify(context.Background(), f, other, 0); err != nil || got.Kind != KindWallet {
+		t.Fatalf("other %+v %v", got, err)
+	}
+}
+
+// A vault that receives bursts of small deposits: one transaction a second
+// is read, so the Squads call behind 40 deposits in one second is reached
+// within the reads allowed.
+func TestClassifyVaultBehindDeposits(t *testing.T) {
+	f := newFake()
+	ms := f.multisig("ms", 2, 0, wallet.PublicKey{}, signers(3, "s")...)
+	v0, _, _ := squads.VaultAddress(ms, 0)
+	burst := int64(1796000000)
+	var sigs []sigInfo
+	for i := range 40 {
+		bt := burst
+		sigs = append(sigs, sigInfo{Signature: fmt.Sprintf("dust %d", i), BlockTime: &bt})
+		f.txs[fmt.Sprintf("dust %d", i)] = makeTx(burst, []string{key("spammer").String(), v0.String(), wallet.SystemProgram.String()},
+			[]map[string]any{{"programIdIndex": 2, "accounts": []int{0, 1}}}, nil, nil)
+	}
+	at := burst - 60
+	sigs = append(sigs, sigInfo{Signature: "squads", BlockTime: &at})
+	f.txs["squads"] = makeTx(at, []string{key("s 0").String(), ms.String(), v0.String(), squads.ProgramID.String()},
+		[]map[string]any{{"programIdIndex": 3, "accounts": []int{1, 0}}}, nil, nil)
+	f.sigs[v0.String()] = sigs
+	got, err := Classify(context.Background(), f, v0, 5)
+	if err != nil || got.Kind != KindSquadsVault || got.Multisig != ms.String() {
+		t.Fatalf("got %+v %v", got, err)
+	}
+	if got.TransactionsRead != 2 {
+		t.Fatalf("read %d, want 2 (one of the burst, then the Squads call)", got.TransactionsRead)
+	}
+}
+
+// When Solana hands back none of an address's transactions, the cause is
+// said, never "a wallet".
+func TestClassifyVaultReadFails(t *testing.T) {
+	f := newFake()
+	f.sigsFail = true
+	_, err := Classify(context.Background(), f, key("busy vault"), 0)
+	if !errors.Is(err, ErrVaultRead) {
+		t.Fatalf("err %v, want ErrVaultRead", err)
 	}
 }
 

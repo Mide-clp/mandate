@@ -6,18 +6,22 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/mide-clp/longtail-platform/go/fairuse"
 	"github.com/mide-clp/longtail-platform/go/wallet"
 
+	"github.com/mide-clp/mandate/internal/checkup"
 	"github.com/mide-clp/mandate/internal/squads"
 	"github.com/mide-clp/mandate/internal/testkit"
 	"github.com/mide-clp/mandate/internal/testkit/synth"
@@ -41,9 +45,12 @@ type fakeRPC struct {
 	calls    int
 	fail     bool
 	failSigs bool // getSignaturesForAddress errors (a transaction Solana cannot hand back)
+	mu       sync.Mutex
 }
 
 func (f *fakeRPC) Call(_ context.Context, method string, params any, out any) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.calls++
 	if f.fail {
 		return fmt.Errorf("fake RPC: down")
@@ -194,15 +201,54 @@ func TestHandlerFairUse(t *testing.T) {
 	}
 }
 
-// A wallet whose transactions cannot be read is still a wallet: the account
-// read answered, so it is no multisig.
-func TestResolveWalletWhenTransactionsFail(t *testing.T) {
+// An address off the curve whose transactions Solana would not hand back
+// is not called a wallet: the cause is said (the handler answers 502 with
+// it), and nothing is kept.
+func TestResolveVaultReadFails(t *testing.T) {
 	r, f, k := setup(t)
 	f.failSigs = true
-	got, err := r.Resolve(context.Background(), k["wallet"].String())
-	if err != nil || got.Kind != KindWallet {
+	a := offCurve(t, "busy vault")
+	f.accounts[a.String()] = account{wallet.SystemProgram, nil}
+	if _, err := r.Resolve(context.Background(), a.String()); !errors.Is(err, checkup.ErrVaultRead) {
+		t.Fatalf("err %v, want ErrVaultRead", err)
+	}
+	_ = k
+	h := &Handler{Resolver: r}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/resolve?q="+a.String(), nil))
+	if w.Code != http.StatusBadGateway || !strings.Contains(w.Body.String(), "recent transactions") {
+		t.Fatalf("%d %s", w.Code, w.Body)
+	}
+}
+
+// An account like a Squads vault (off the curve, held by the system
+// program) whose team is not in its transactions is a vault, never kept.
+func TestResolveVaultWithNoTeam(t *testing.T) {
+	r, f, _ := setup(t)
+	kept := map[string]Result{}
+	r.Keep = func(_ context.Context, key string, x Result) { kept[key] = x }
+	a := offCurve(t, "lonely vault")
+	f.accounts[a.String()] = account{wallet.SystemProgram, nil}
+	got, err := r.Resolve(context.Background(), a.String())
+	if err != nil || got.Kind != KindVault || got.ID != a.String() {
 		t.Fatalf("%+v %v", got, err)
 	}
+	if len(kept) != 0 {
+		t.Fatalf("kept %v", kept)
+	}
+}
+
+// offCurve is a test address off the curve, as a vault's is.
+func offCurve(t *testing.T, name string) wallet.PublicKey {
+	t.Helper()
+	for i := range 64 {
+		k := key(fmt.Sprintf("%s %d", name, i))
+		if !wallet.OnCurve(k) {
+			return k
+		}
+	}
+	t.Fatal("no address off the curve")
+	return wallet.PublicKey{}
 }
 
 // A coin Mandate already has is answered with no call; an answer that does

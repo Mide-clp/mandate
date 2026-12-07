@@ -172,6 +172,10 @@ func nextMidnight(now time.Time) time.Time {
 	return time.Date(y, m, d+1, 0, 0, 0, 0, time.UTC)
 }
 
+// NoTeamLine is said for an address that looks like a Squads vault whose
+// team Mandate did not find in its recent transactions.
+const NoTeamLine = "This looks like a Squads vault, but none of its recent transactions came from its team, so Mandate could not find the team. Paste the team's address instead: in the Squads app it is under Settings."
+
 // SolanaDownLine is said when Solana did not answer.
 const SolanaDownLine = "Mandate could not reach Solana just now. Try again in a minute."
 
@@ -210,8 +214,18 @@ func (s *Server) postCheckup(w http.ResponseWriter, r *http.Request) {
 		kind, multisig, err := s.CheckupKind(kctx, address)
 		cancel()
 		switch {
+		case errors.Is(err, checkup.ErrVaultRead):
+			problem(w, http.StatusBadGateway, "solana", checkup.ErrVaultRead.Error())
+			return
 		case err != nil:
 			problem(w, http.StatusBadGateway, "solana", SolanaDownLine)
+			return
+		case kind == "vault":
+			// looks like a Squads vault, but its team is not in its recent transactions
+			writeJSON(w, http.StatusBadRequest, struct {
+				Problem
+				Address string `json:"address"`
+			}{Problem{Error: "no_team", Sentence: NoTeamLine}, address})
 			return
 		case kind == "wallet":
 			writeJSON(w, http.StatusBadRequest, struct {
@@ -228,6 +242,10 @@ func (s *Server) postCheckup(w http.ResponseWriter, r *http.Request) {
 		case kind != "squads":
 			problem(w, http.StatusBadRequest, "not_checked", checkup.ErrNotChecked.Error())
 			return
+		}
+		// a vault is checked as its Squads: one address, one history
+		if multisig != "" && multisig != address {
+			address = multisig
 		}
 		if s.CheckedSquads != nil && s.Guard != nil {
 			if id, ok := s.Guard.Identify(r); ok && id.Subject != "" && multisig != "" {

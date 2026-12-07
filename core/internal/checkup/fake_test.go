@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"sync"
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
 
@@ -22,14 +23,17 @@ func key(name string) wallet.PublicKey {
 // fakeRPC answers the JSON-RPC methods the check-up uses from maps, as
 // Solana would; anything else is an error. No network.
 type fakeRPC struct {
-	accounts map[string]fakeAccount   // getAccountInfo
-	sigs     map[string][]sigInfo     // getSignaturesForAddress
-	txs      map[string]any           // getTransaction (marshalled as is)
-	lamports map[string]uint64        // getBalance
-	tokens   map[string][]fakeTokenAc // getTokenAccountsByOwner (token program only)
-	limits   map[string]int           // getProgramAccounts: spending limits by multisig
-	noLimits bool                     // getProgramAccounts fails
+	accounts map[string]fakeAccount      // getAccountInfo
+	sigs     map[string][]sigInfo        // getSignaturesForAddress
+	txs      map[string]any              // getTransaction (marshalled as is)
+	lamports map[string]uint64           // getBalance
+	tokens   map[string][]fakeTokenAc    // getTokenAccountsByOwner (token program only)
+	limits   map[string]int              // getProgramAccounts: spending limits by multisig
+	noLimits bool                        // getProgramAccounts fails
+	vaultTxs map[string]wallet.PublicKey // getProgramAccounts: an open vault transaction's multisig, by its first key
+	sigsFail bool                        // getSignaturesForAddress fails
 	calls    map[string]int
+	mu       sync.Mutex
 }
 
 type fakeAccount struct {
@@ -45,10 +49,12 @@ type fakeTokenAc struct {
 
 func newFake() *fakeRPC {
 	return &fakeRPC{accounts: map[string]fakeAccount{}, sigs: map[string][]sigInfo{}, txs: map[string]any{},
-		lamports: map[string]uint64{}, tokens: map[string][]fakeTokenAc{}, limits: map[string]int{}, calls: map[string]int{}}
+		lamports: map[string]uint64{}, tokens: map[string][]fakeTokenAc{}, limits: map[string]int{}, calls: map[string]int{}, vaultTxs: map[string]wallet.PublicKey{}}
 }
 
 func (f *fakeRPC) Call(_ context.Context, method string, params any, out any) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.calls[method]++
 	ps, _ := params.([]any)
 	first, _ := ps[0].(string)
@@ -63,6 +69,9 @@ func (f *fakeRPC) Call(_ context.Context, method string, params any, out any) er
 		res = map[string]any{"context": map[string]any{"slot": 100}, "value": map[string]any{"owner": a.owner.String(), "lamports": 1,
 			"data": []string{base64.StdEncoding.EncodeToString(a.data), "base64"}}}
 	case "getSignaturesForAddress":
+		if f.sigsFail {
+			return fmt.Errorf("fake RPC: long-term storage did not answer")
+		}
 		all := f.sigs[first]
 		opts, _ := ps[1].(map[string]any)
 		limit, _ := opts["limit"].(int)
@@ -107,6 +116,17 @@ func (f *fakeRPC) Call(_ context.Context, method string, params any, out any) er
 			if mc["offset"] == 8 {
 				ms, _ = mc["bytes"].(string)
 			}
+			if off, _ := mc["offset"].(int); off >= 94 && off <= 97 {
+				v, _ := mc["bytes"].(string)
+				accs := []any{}
+				if m, ok := f.vaultTxs[v]; ok && off == 94 {
+					accs = append(accs, map[string]any{"account": map[string]any{"data": []string{base64.StdEncoding.EncodeToString(m[:]), "base64"}}})
+				}
+				res = accs
+			}
+		}
+		if res != nil {
+			break
 		}
 		accs := []any{}
 		for i := range f.limits[ms] {

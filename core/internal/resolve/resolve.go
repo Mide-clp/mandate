@@ -1,13 +1,15 @@
 // Package resolve says what a pasted text is, for the front door's one
 // paste box: GET /api/resolve?q= answers
-// {kind: squads | wallet | mint | coin | unknown, id, symbol?, name?}.
+// {kind: squads | vault | wallet | mint | coin | unknown, id, symbol?, name?}.
 //
 //   - A ticker (2 to 10 letters, an optional leading $) is looked up with
 //     CoinGecko's search: the coin whose symbol matches, the highest by
 //     market value, with its Solana mint where it has one.
 //   - An address is read on Solana: a token mint; else a Squads multisig or
 //     one of its vaults (internal/checkup's classification), whose id is the
-//     multisig; else a wallet.
+//     multisig; an account like a Squads vault (off the curve, held by
+//     Solana's system program) whose team is not found is a vault, with its
+//     own id; else a wallet.
 //   - Anything else, or a ticker CoinGecko does not know, is unknown.
 //
 // Public, with fair use: a visitor may resolve PerDay texts a day (resetting
@@ -45,7 +47,11 @@ import (
 
 // Kinds.
 const (
-	KindSquads  = "squads"
+	KindSquads = "squads"
+	// KindVault is an address that looks like a Squads vault (off the
+	// curve, held by the system program) whose team Mandate did not find in
+	// its recent transactions. It is not kept: the team may be found later.
+	KindVault   = "vault"
 	KindWallet  = "wallet"
 	KindMint    = "mint"
 	KindCoin    = "coin"
@@ -156,7 +162,7 @@ func (s *Resolver) Resolve(ctx context.Context, q string) (Result, error) {
 		remember(r)
 		// A wallet's answer is not kept: it is one read, and a wallet's
 		// address is its owner's.
-		if s.Keep != nil && r.Kind != KindWallet && (r.Kind != KindCoin || r.Mint != "") {
+		if s.Keep != nil && r.Kind != KindWallet && r.Kind != KindVault && (r.Kind != KindCoin || r.Mint != "") {
 			s.Keep(ctx, key, r)
 		}
 	}
@@ -267,15 +273,16 @@ func (s *Resolver) address(ctx context.Context, a wallet.PublicKey) (Result, err
 	}
 	f, err := checkup.Classify(ctx, c, a, n)
 	if err != nil {
-		// Solana answered the account read above, so the address is not a
-		// multisig; finding whether it is a vault means reading its recent
-		// transactions, and one Solana cannot hand back must not stop the
-		// paste box. The check-up reads it again in full.
-		return Result{Kind: KindWallet, ID: a.String()}, nil
+		// Solana answered the account read above but not the reads that
+		// look for its team: the cause is said, never "a wallet"
+		return Result{}, err
 	}
 	switch f.Kind {
 	case checkup.KindSquads, checkup.KindSquadsVault:
 		return Result{Kind: KindSquads, ID: f.Multisig}, nil
+	}
+	if !wallet.OnCurve(a) && owner == wallet.SystemProgram.String() {
+		return Result{Kind: KindVault, ID: a.String()}, nil
 	}
 	return Result{Kind: KindWallet, ID: a.String()}, nil
 }
@@ -394,6 +401,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	res, err := h.Resolver.Resolve(r.Context(), q)
+	if errors.Is(err, checkup.ErrVaultRead) {
+		writeJSON(w, http.StatusBadGateway, problem{"solana", checkup.ErrVaultRead.Error()})
+		return
+	}
 	if err != nil {
 		writeJSON(w, http.StatusBadGateway, problem{"source", "Mandate could not look this up just now. Try again in a minute."})
 		return
