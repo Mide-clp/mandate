@@ -15,7 +15,7 @@
 
   let { address }: { address: string } = $props();
 
-  type Err = { kind: 'failed' | 'notfound' | 'limit' | 'badinput' | 'unavailable'; line: string; sub: string };
+  type Err = { kind: 'failed' | 'notfound' | 'limit' | 'badinput' | 'unavailable'; line: string; sub: string; day?: boolean };
   let cu = $state<CheckupView | null>(null);
   let startErr = $state<Err | null>(null);
   let busy = $state('');
@@ -25,9 +25,12 @@
   function toErr(e: unknown): Err {
     if (e instanceof ApiError && e.status === 429) {
       const [first, ...rest] = e.sentence.split(/(?<=\.)\s+/);
-      return { kind: 'limit', line: first, sub: rest.join(' ') };
+      return { kind: 'limit', line: first, sub: rest.join(' '), day: e.daily || /00:00 UTC/.test(e.sentence) };
     }
     if (e instanceof ApiError && e.code === 'unavailable') return { kind: 'unavailable', line: NOT_READING.line, sub: NOT_READING.sub };
+    // an address that is Solana's own (not a wallet or a Squads): the heading says there is nothing to check, core says why
+    if (e instanceof ApiError && e.code === 'not_checked')
+      return { kind: 'notfound', line: 'There is nothing to check at this address.', sub: e.sentence.replace(/\s*There is nothing to check\.$/, '') || 'It is not a wallet or a Squads.' };
     if (e instanceof ApiError && e.code === 'bad_address') return { kind: 'badinput', line: 'This is not a Solana address.', sub: 'A Solana address is 32 to 44 letters and numbers. Check that all of it was copied.' };
     return { kind: 'failed', line: 'Mandate could not check this address just now.', sub: 'Nothing was saved. Try again in a minute.' };
   }
@@ -174,7 +177,8 @@
     <p class="lede">{err.sub}</p>
     <p class="acts">
       {#if err.kind === 'failed' && looksLikeAddress(address)}<button class="btn go" disabled={!!busy} onclick={again}>Check it again</button>{/if}
-      <a class="btn" href="/check?all=1">Check another address</a>
+      <!-- the day's check-ups are used: another address cannot be checked today, so the way out is the Squads page -->
+      <a class="btn" href="/check?all=1">{err.day ? 'Back to Squads' : 'Check another address'}</a>
     </p>
   </header>
   <Foot />
