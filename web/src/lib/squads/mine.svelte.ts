@@ -28,6 +28,9 @@ export function gradeLine(s: MySquad): string {
   return `${n ? `${n} ${n === 1 ? 'part needs' : 'parts need'} work` : 'Nothing needs work'} · checked ${noYear(c.at)}`;
 }
 
+/** When the newest check-up was made, in a few words. */
+export const checkedOn = (s: MySquad): string => (s.checkup ? `Checked ${noYear(s.checkup.at)}` : 'Not checked yet');
+
 class Mine {
   list = $state<MySquad[]>([]);
   /** True once the list was read (or could not be) for the wallet signed in. */

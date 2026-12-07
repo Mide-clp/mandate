@@ -12,7 +12,7 @@
   import Mark from '$lib/kit/Mark.svelte';
   import Foot from '$lib/kit/Foot.svelte';
   import RemoveSquads from '$lib/squads/RemoveSquads.svelte';
-  import { mine, gradeLine, type MySquad } from '$lib/squads/mine.svelte';
+  import { mine, gradeLine, checkedOn, type MySquad } from '$lib/squads/mine.svelte';
   import { tick } from 'svelte';
 
   let addr = $state('');
@@ -120,7 +120,7 @@
           <div class="my">
             <a class="r" href={`/check/${encodeURIComponent(s.multisig)}`}>{#if s.name}<b>{s.name}</b><small class="mono">{short(s.multisig)}</small>{:else}<b class="mono">{short(s.multisig)}</b>{/if}</a>
             <span>
-              {#if s.checkup}<a href={`/check/${encodeURIComponent(s.multisig)}`}>{s.checkup.sentence || gradeLine(s)}</a><small>{gradeLine(s)}</small>{:else}<span class="muted">Not checked yet</span>{/if}
+              {#if s.checkup}<a href={`/check/${encodeURIComponent(s.multisig)}`}>{s.checkup.sentence || gradeLine(s)}</a><small>{checkedOn(s)}</small>{:else}<span class="muted">Not checked yet</span>{/if}
               {#if s.member}<small>You are a member</small>{/if}
             </span>
             <span class="acts2">
