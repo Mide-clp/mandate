@@ -58,7 +58,7 @@ export type Dive = {
   report: { id: string; score_total: number | null; confidence: number | null; direction: string | null; horizon_days: number | null; summary: string | null; benchmark?: string | null } | null;
 };
 
-export type AskSource = { claim: string; source: string; date: string | null; url: string | null };
+export type AskSource = { claim: string; source: string; date: string | null; url: string | null; ref?: string; web?: boolean };
 export type Ask = {
   id: string; question: string; fresh: boolean; status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | string; created_at: string; finished_at: string | null;
   answer: { answer: string; would_change?: string[]; sources?: AskSource[]; gaps?: string[] } | null;

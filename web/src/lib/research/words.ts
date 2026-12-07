@@ -147,3 +147,28 @@ export function valueWord(gap: number | null | undefined, word?: string | null):
 }
 export const big = (v: number | null | undefined) =>
   v == null ? '' : v >= 1e9 ? `$${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}K` : `$${v.toFixed(0)}`;
+
+/** An answer cut into its words and the sources it cites: "[S5, W6]" or "(S5)" become the sources with those refs, in
+ * order and once each; a ref none of the sources carries is left out, and so is the bracket. A stop just after the
+ * refs comes before the chips. */
+export type Cited<T> = { text: string } | { src: T };
+export function citeRefs<T extends { ref?: string }>(text: string, sources: T[] | null | undefined): Cited<T>[] {
+  const by = new Map((sources ?? []).filter((x) => x.ref).map((x) => [x.ref!.toUpperCase(), x]));
+  const out: Cited<T>[] = [];
+  const re = /\s*[[(]\s*([SW]\d+(?:\s*[,;]\s*[SW]\d+)*)\s*[\])]/gi;
+  let at = 0;
+  for (const m of text.matchAll(re)) {
+    if (m.index! > at) out.push({ text: text.slice(at, m.index) });
+    at = m.index! + m[0].length;
+    // a full stop or comma right after the refs goes before the chips, so it never starts a line of its own
+    const stop = /^[.,;:!?]/.exec(text.slice(at));
+    if (stop) (out.push({ text: stop[0] }), (at += 1));
+    const seen = new Set<string>();
+    for (const r of m[1].split(/[,;]/).map((x) => x.trim().toUpperCase())) {
+      const hit = by.get(r);
+      if (hit && !seen.has(r)) (seen.add(r), out.push({ src: hit }));
+    }
+  }
+  if (at < text.length) out.push({ text: text.slice(at) });
+  return out;
+}

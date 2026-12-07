@@ -60,7 +60,7 @@ const PAGES = [
 ];
 // what one signed-in wallet has of its own on the coin, made up the same way
 const mine = { mint: MINT, held: { value_usd: 1240.5, share: 0.18, read_at: end }, on_list: true, last_visit_at: null, changed: [],
-  asks: [{ id: 'a1', state: 'done', question: 'What would break the case?', asked_at: end, fresh: false, answer: 'A fall in fees below $9.0M.', would_change: ['Fees for December'], sources: [{ claim: 'Fees over 30 days', source: 'defillama.com', date: '5 Dec', url: 'https://defillama.com/protocol/x' }], gaps: [] }, { id: 'a2', state: 'working', question: 'What changed this week?', asked_at: end, fresh: true, answer: null, would_change: [], sources: [], gaps: [] }],
+  asks: [{ id: 'a1', state: 'done', question: 'What would break the case?', asked_at: end, fresh: false, answer: 'A fall in fees below $9.0M [S2, W1]. Volume holds (S9).', answer_sources: [{ ref: 'S4', source: 'Jupiter market figures', date: '2026-12-07', url: 'https://www.coingecko.com/en/coins/jupiter', web: false }], would_change: ['Fees for December'], sources: [{ claim: 'Fees over 30 days', source: 'defillama.com', date: '2026-12-05', url: 'https://defillama.com/protocol/x', ref: 'S2' }, { claim: 'Swap volume', source: 'Jupiter reaches a new record in swaps this week', date: '2026-12-06', url: 'https://example.org/n', ref: 'W1', web: true }], gaps: [] }, { id: 'a2', state: 'working', question: 'What changed this week?', asked_at: end, fresh: true, answer: null, would_change: [], sources: [], gaps: [] }],
   asks_today: 2, asks_limit: 5, anyway: null };
 const b = await chromium.launch();
 let bad = 0;
@@ -74,11 +74,14 @@ let bad = 0;
   await ctx.route('**/api/coin/*/mine', (route) => route.fulfill({ json: mine }));
   const p = await ctx.newPage();
   await p.goto(`${base}/coin/${MINT}`, { waitUntil: 'networkidle' });
+  await p.waitForFunction(() => !document.body.innerText.includes('Opening Mandate'), null, { timeout: 20000 }).catch(() => {}); // the app's first screen
   await p.waitForSelector('#yours', { timeout: 20000 }).catch(() => {});
   await p.waitForTimeout(700);
   const text = await p.evaluate(() => document.querySelector('#yours')?.innerText ?? '');
-  const must = ['Only you see this part', '$1,241 of JUP', '18.0% of your wallet', 'On your list', 'A fall in fees below $9.0M.', 'Mandate is working on your answer', 'defillama.com', "In your team's treasury", '$31,000 of JUP in Orchard', '31.0% of its treasury', "Open Orchard's treasury research"];
+  const must = ['Only you see this part', '$1,241 of JUP', '18.0% of your wallet', 'On your list', 'A fall in fees below $9.0M', 'Volume holds.', 'Mandate is working on your answer', 'defillama.com', "In your team's treasury", '$31,000 of JUP in Orchard', '31.0% of its treasury', "Open Orchard's treasury research"];
   const problems = [...must.filter((m) => !text.toLowerCase().includes(m.toLowerCase())).map((m) => `missing "${m}"`), ...(BAN.test(text) ? [`shows "${text.match(BAN)[0]}"`] : [])];
+  if (/[[(]\s*[SW]\d+/.test(text)) problems.push('an answer shows a raw source ref');
+  if ((await p.locator('a.cite').count()) !== 3) problems.push('answer source chips: ' + (await p.locator('a.cite').count()) + ' of 3');
   if (shots) await p.screenshot({ path: path.join(shots, 't-yours-390-day.png'), fullPage: true });
   console.log(problems.length ? 'BAD ' : 'ok  ', 'yours signed in 390 day', problems.join('; '));
   if (problems.length) console.log(text.slice(0, 600));
@@ -108,13 +111,14 @@ let bad = 0;
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
   await p.goto(`${base}/coin/${MINT}`, { waitUntil: 'networkidle' });
+  await p.waitForFunction(() => !document.body.innerText.includes('Opening Mandate'), null, { timeout: 20000 }).catch(() => {}); // the app's first screen
   await p.waitForSelector('#yours', { timeout: 20000 }).catch(() => {});
   await p.waitForTimeout(700);
   before.seen = (await p.evaluate(() => document.body.innerText)).includes('2 of 3 left today');
   await p.getByRole('button', { name: 'Research it now' }).click().catch(() => {});
   await p.waitForTimeout(500);
   const raw = await p.evaluate(() => document.body.innerText), text = raw.replace(/\s+/g, ' ');
-  const must = ['Mandate has not researched JUP in depth yet.', 'Research it now, in Yours', 'Three cases', 'Research JUP in depth', 'Mandate has started researching JUP in depth.', 'Questions open once Mandate has researched JUP.'];
+  const must = ['Mandate has not researched JUP in depth yet.', 'Research it now in Yours', 'Three cases', 'Research JUP in depth', 'Mandate has started researching JUP in depth.', 'Questions open once Mandate has researched JUP.'];
   const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160)), ...must.filter((m) => !text.toLowerCase().includes(m.toLowerCase())).map((m) => `missing "${m}"`), ...(BAN.test(raw) ? [`shows "${raw.match(BAN)[0]}"`] : [])];
   if (!before.seen) problems.push('no "2 of 3 left today" beside the button');
   if (shots) await p.screenshot({ path: path.join(shots, 't-nodive-1440-day.png'), fullPage: true });
@@ -146,11 +150,12 @@ for (const [label, late, closed] of [['late, nothing against, 390 day', true, fa
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
   await p.goto(`${base}/coin/${MINT}`, { waitUntil: 'networkidle' });
+  await p.waitForFunction(() => !document.body.innerText.includes('Opening Mandate'), null, { timeout: 20000 }).catch(() => {}); // the app's first screen
   await p.waitForSelector('#yours', { timeout: 20000 }).catch(() => {});
   await p.waitForTimeout(700);
   const raw = await p.evaluate(() => document.body.innerText), text = raw.replace(/\s+/g, ' ').toLowerCase();
   const must = late ? ['Taking longer than expected. This page fills in when it is written.', 'No claim counts against JUP.'] : [shut];
-  const never = late ? ['It is due within the hour.'] : ['Research it now, in Yours'];
+  const never = late ? ['It is due within the hour.'] : ['Research it now in Yours'];
   const askBtn = closed ? await p.getByRole('button', { name: /research it now/i }).count() : 0;
   const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160)), ...must.filter((m) => !text.includes(m.toLowerCase())).map((m) => `missing "${m}"`), ...never.filter((m) => text.includes(m.toLowerCase())).map((m) => `still shows "${m}"`), ...(askBtn ? ['an ask button shows while research is closed'] : []), ...(BAN.test(raw) ? [`shows "${raw.match(BAN)[0]}"`] : [])];
   if (shots) await p.screenshot({ path: path.join(shots, `t-${late ? 'late' : 'closed'}.png`), fullPage: true });
@@ -175,6 +180,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
   await p.goto(`${base}/coin/${MINT}`, { waitUntil: 'networkidle' });
+  await p.waitForFunction(() => !document.body.innerText.includes('Opening Mandate'), null, { timeout: 20000 }).catch(() => {}); // the app's first screen
   await p.waitForSelector('#conditions', { timeout: 20000 }).catch(() => {});
   await p.waitForTimeout(700);
   const raw = await p.evaluate(() => document.body.innerText), text = raw.replace(/\s+/g, ' ');
@@ -204,6 +210,7 @@ for (const theme of ['day', 'night']) {
     for (const [name, u, must] of PAGES) {
       errs.length = 0;
       await p.goto(base + u, { waitUntil: 'networkidle' });
+      await p.waitForFunction(() => !document.body.innerText.includes('Opening Mandate'), null, { timeout: 20000 }).catch(() => {}); // the app's first screen
       await p.waitForSelector('.mast[aria-busy="true"]', { state: 'detached', timeout: 20000 }).catch(() => {}); // a busy Mandate asks the page to wait
       await p.waitForTimeout(700);
       const text = await p.evaluate(() => document.querySelector('main')?.innerText ?? '');

@@ -10,7 +10,7 @@ export const DIVE = {
   busy: 'Starting…',
   signIn: 'Sign in to research it',
   left: (left: number, of: number) => `${left} of ${of} left today`,
-  none: 'You have no research left today. More after 00:00 UTC.',
+  none: 'No more research in depth until 00:00 UTC.',
   failed: 'Mandate could not take the request just now. Try again in a minute.'
 };
 

@@ -9,7 +9,8 @@
   import { usd, pct } from '$lib/format';
   import { ddt } from '$lib/desk';
   import type { AskSource } from './api';
-  import { safeUrl } from './words';
+  import { citeRefs, safeUrl } from './words';
+  import { dd } from '$lib/desk';
   import Icon from '$lib/kit/Icon.svelte';
   import { ART } from './iso';
   import { DIVE, dives } from './dives.svelte';
@@ -17,7 +18,7 @@
   let { sym, mint, subjectId, anyway = false, onanyway, band = false, suggested = [], perDay = null, closed = '', canDive = false, few = false }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void; band?: boolean; suggested?: string[]; perDay?: number | null; closed?: string; canDive?: boolean; few?: boolean } = $props();
   const chips = $derived(suggested.length ? suggested.slice(0, 3) : ['What would break the case?', 'What changed this week?']);
 
-  type MyAsk = { id: string; state: 'working' | 'done' | 'unfinished' | string; question: string; asked_at: string; fresh: boolean; answer: string | null; would_change?: string[] | null; sources?: AskSource[] | null; gaps?: string[] | null };
+  type MyAsk = { id: string; state: 'working' | 'done' | 'unfinished' | string; question: string; asked_at: string; fresh: boolean; answer: string | null; would_change?: string[] | null; sources?: AskSource[] | null; answer_sources?: AskSource[] | null; gaps?: string[] | null };
   /** What is one wallet's own on a coin: one read, never kept, never shared. */
   type Mine = {
     mint: string; held: { amount?: number | null; value_usd: number | null; share: number | null; read_at: string | null } | null; on_list: boolean;
@@ -97,6 +98,8 @@
   let diving = $state(false);
   let diveSaid = $state('');
   let queued = $state(false); // once taken, the line stands in for the button
+  /** A source's date as the page prints dates; one already in words stays as it is. */
+  const day = (x: string) => (/^\d{4}-\d\d-\d\d/.test(x) ? dd(x) : x);
   async function dive() {
     if (diving) return;
     diving = true;
@@ -127,6 +130,11 @@
   }
 </script>
 
+{#snippet chip(s: AskSource)}
+  {@const label = (s.source.length > 34 ? s.source.slice(0, 32).trimEnd() + '…' : s.source) + (s.date ? ', ' + day(s.date) : '')}
+  {#if safeUrl(s.url)}<a class="cite" href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer" title={s.source}>{label}</a>{:else}<span class="cite" title={s.source}>{label}</span>{/if}
+{/snippet}
+
 {#snippet diveCtl()}
   {#if !dives.open}<span class="faint">{dives.line}</span>
   {:else if dives.spent && !queued}<span class="faint">{DIVE.none}</span>
@@ -154,9 +162,9 @@
           <p class="q">{a.question}</p>
           <p class="faint asked">You asked {ddt(a.asked_at)}{a.fresh ? ' · with the latest news' : ''}</p>
           {#if a.state === 'done' && a.answer}
-            <p class="a">{a.answer}</p>
+            <p class="a">{#each citeRefs(a.answer, a.sources) as part, k (k)}{#if 'text' in part}{part.text}{:else}{@render chip(part.src)}{/if}{/each}{#each a.answer_sources ?? [] as s, k (k)}{@render chip(s)}{/each}</p>
             {#if a.would_change?.length}<h4>What would change this answer</h4><ul>{#each a.would_change as w, j (j)}<li>{w}</li>{/each}</ul>{/if}
-            {#if a.sources?.length}<h4>Sources</h4><ul>{#each a.sources as s, j (j)}<li>{s.claim} <span class="faint">{#if safeUrl(s.url)}<a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer">{s.source}</a>{:else}{s.source}{/if}{s.date ? ', ' + s.date : ''}</span></li>{/each}</ul>{/if}
+            {#if a.sources?.length}<h4>Sources</h4><ul>{#each a.sources as s, j (j)}<li>{s.claim} <span class="faint">{#if safeUrl(s.url)}<a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer">{s.source}</a>{:else}{s.source}{/if}{s.date ? ', ' + day(s.date) : ''}</span></li>{/each}</ul>{/if}
             {#if a.gaps?.length}<h4>What Mandate could not find</h4><ul>{#each a.gaps as g, j (j)}<li>{g}</li>{/each}</ul>{/if}
           {:else if a.state === 'working'}<p class="muted">Mandate is working on your answer. It will appear here.</p>
           {:else}<p class="muted">Mandate could not answer this question. Ask it again.</p>
@@ -278,6 +286,8 @@
   .answer .asked { font-size: 13px; }
   .answer .a { font: 400 17px/1.55 var(--serif); margin-top: 8px; max-width: 68ch; white-space: pre-line; }
   .answer h4 { font: 600 13px var(--sans); color: var(--ink-2); margin: 16px 0 4px; }
+  .cite { display: inline-block; margin-left: 5px; padding: 0 7px; border: 1px solid var(--rule-2); border-radius: 999px; font: 500 12px/20px var(--sans); color: var(--ink-2); vertical-align: 2px; text-decoration: none; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  a.cite:hover { color: var(--ink); border-color: var(--ink-3); }
   .answer ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14.5px; line-height: 1.6; }
   @media (max-width: 860px) {
     .yours { padding: 4px 14px 18px; }
