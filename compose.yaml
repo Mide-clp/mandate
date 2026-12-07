@@ -95,6 +95,7 @@ services:
       MANDATE_ORIGINS: ${MANDATE_ORIGINS:-http://localhost:${MANDATE_PORT:-8803},http://127.0.0.1:${MANDATE_PORT:-8803}}
       # 1: view as a wallet, for local testing only (.env.example)
       MANDATE_DEV_VIEW_AS: ${MANDATE_DEV_VIEW_AS:-}
+      MANDATE_DEV_VIEW_AS_KEEP: ${MANDATE_DEV_VIEW_AS_KEEP:-}
       # Keys: files in the keys folder (/keys), else these variables from .env.
       MANDATE_KEYS_DIR: /keys
       # Live keys: KEYS_DIR in .env names a folder of one-value files
