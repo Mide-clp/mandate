@@ -346,17 +346,21 @@ def record_evidence(conn, run_id: str, subject: dict[str, Any], claims: list[dic
     snapshots = snapshots or {}
     for c in claims:
         url = c.get("source_url")
-        conn.execute(
+        # a claim id is stored once per run: a role that records the same
+        # claim twice does not double it in the score
+        cur = conn.execute(
             """
             insert into evidence (run_id, subject, subject_id, component, source_type, source_url, retrieved_at,
                                   published_at, claim, excerpt, supports, reliability, snapshot_hash, role, claim_id)
-            values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            select %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
+            where %s::text is null or not exists (select 1 from evidence where run_id = %s and claim_id = %s)
             """,
             (run_id, json.dumps(subject), subject_id, c.get("component"), c.get("reliability", "unknown"), url,
              c.get("retrieved_at"), c.get("published_at"), c.get("claim"), c.get("excerpt"),
-             c.get("supports", True), c.get("reliability", "unknown"), snapshots.get(url or ""), role, c.get("claim_id")),
+             c.get("supports", True), c.get("reliability", "unknown"), snapshots.get(url or ""), role, c.get("claim_id"),
+             c.get("claim_id"), run_id, c.get("claim_id")),
         )
-        n += 1
+        n += max(cur.rowcount, 0)
     return n
 
 
