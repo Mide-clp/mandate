@@ -36,7 +36,7 @@
   import Yours from '$lib/research/Yours.svelte';
   import { wantsDive } from '$lib/research/dives.svelte';
   import { rememberOpened } from '$lib/research/opened';
-  import { limitOf, usedLine, type Limit } from '$lib/limits';
+  import { limitOf, type Limit } from '$lib/limits';
   import { addToList } from '$lib/list';
   import Resets from '$lib/kit/Resets.svelte';
   import Infographic from '$lib/research/Infographic.svelte';
@@ -467,15 +467,16 @@
   <section class="limit" aria-labelledby="h-limit">
     <div class="who">
       {#if limCoin?.image && safeImg(limCoin.image)}<img src={safeImg(limCoin.image)} alt="" width="48" height="48" />{:else}<span class="logo" aria-hidden="true">{(named || '?').slice(0, 1)}</span>{/if}
-      <div><h1 class="h1" id="h-limit">{named || 'Unnamed token'}{#if limCoin?.symbol && limCoin.name && limCoin.symbol !== limCoin.name}<span class="sym">{limCoin.symbol}</span>{/if}</h1>{#if addr}<p class="mono faint">{short(addr)}</p>{/if}</div>
+      <div><h1 class="h1" id="h-limit">{named || 'Unnamed coin'}{#if limCoin?.symbol && limCoin.name && limCoin.symbol !== limCoin.name}<span class="sym">{limCoin.symbol}</span>{/if}</h1>{#if addr}<p class="mono faint">{short(addr)}</p>{/if}</div>
     </div>
-    <p class="lede">{usedLine(lim, lim.what || 'coin opens')} {named || 'This coin'} is new to you. You can open it from <Resets at={lim.resets_at} />.</p>
+    <p class="lede">{lim.of ? `You have opened ${lim.of.toLocaleString('en-US')} new coins today, the most for a day.` : 'You have opened as many new coins today as a day allows.'} {named || 'This coin'} is new to you. It opens for you from <Resets at={lim.resets_at} />.</p>
     {#if app.signedIn}
       <p class="act"><button class="btn go" disabled={adding} onclick={addThenOpen}>{adding ? 'Adding…' : 'Add to my list'}</button></p>
       <p class="note">A coin on your list is yours, so it opens whatever the limit.</p>
       {#if addSaid}<p class="err" role="alert">{addSaid}</p>{/if}
     {:else}
       <p class="act"><button class="btn go" onclick={() => app.openSignIn()}>Sign in for more each day</button></p>
+      <p class="note">Coins you opened before still open.</p>
     {/if}
   </section>
   <Foot />
