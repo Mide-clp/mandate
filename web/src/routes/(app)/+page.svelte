@@ -108,8 +108,8 @@
     <div class="recline">
       {#if rec}
         {#if !rec.graded}
-          <span class="big">0<small>calls graded</small></span>
-          <span class="muted">No call is a week old yet.{rec.first_grade_on ? ` First results on ${dd(rec.first_grade_on)}.` : ' A call is checked when its note is 7 days old.'}</span>
+          {#if rec.first_grade_on}<span class="big">{dd(rec.first_grade_on)}<small>First results</small></span>{/if}
+          <span class="muted">No call is a week old yet.{rec.first_grade_on ? '' : ' A call is checked when its note is 7 days old.'}</span>
         {:else if shareOn}
           <span class="big">{rec.right} of {rec.graded}<small>calls right after 7 days</small></span>
           <span class="muted">That is {pc(shareOn.value)}, and the true rate is likely between {pc(shareOn.lo)} and {pc(shareOn.hi)}. One week of one market proves little.</span>
