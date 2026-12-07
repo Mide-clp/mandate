@@ -293,3 +293,40 @@ func TestStartDiveFreshAgainAndLimit(t *testing.T) {
 		t.Fatalf("progress: %d %+v", code, d.Progress)
 	}
 }
+
+// A signed-in wallet's research in depth left today: on GET /api/dives and
+// on every dive answer; signed out, sign in.
+func TestDivesLeft(t *testing.T) {
+	pool := testPool(t)
+	s := service(pool, time.Now())
+	s.Research = &askedResearch{says: "queued"}
+	signed, used := "", 1
+	st := &Starter{Desk: s, Signed: func(*http.Request) string { return signed },
+		Dives: func(ctx context.Context, w string) (int, int, bool) { return used, 3, true }}
+	get := func() (int, map[string]any) {
+		rec := httptest.NewRecorder()
+		st.DivesHandler(rec, httptest.NewRequest("GET", "/api/dives", nil))
+		out := map[string]any{}
+		_ = json.Unmarshal(rec.Body.Bytes(), &out)
+		return rec.Code, out
+	}
+	if code, out := get(); code != 401 || out["error"] != "sign_in" {
+		t.Fatalf("signed out: %d %v", code, out)
+	}
+	signed = "wallet"
+	if code, out := get(); code != 200 || out["left"] != 2.0 || out["of"] != 3.0 || out["line"] != nil {
+		t.Fatalf("one used: %d %v", code, out)
+	}
+	used = 4
+	if code, out := get(); code != 200 || out["left"] != 0.0 || out["line"] != DivesUsedLine {
+		t.Fatalf("all used: %d %v", code, out)
+	}
+	used = 1
+	rec := httptest.NewRecorder()
+	st.WithStart(http.NotFoundHandler()).ServeHTTP(rec, httptest.NewRequest("POST", "/api/coin/"+mintA+"/dive", nil))
+	out := map[string]any{}
+	_ = json.Unmarshal(rec.Body.Bytes(), &out)
+	if rec.Code != 200 || out["left"] != 2.0 || out["of"] != 3.0 {
+		t.Fatalf("dive answer: %d %v", rec.Code, out)
+	}
+}

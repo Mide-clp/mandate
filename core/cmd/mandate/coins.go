@@ -90,6 +90,15 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 	diveStarter = st0 // useCoinResearch gives it the research progress (GET /api/coin/{q}/dive)
 	// Stop everything, or new research in depth switched off (pause_dives;
 	// notes have their own switch)
+	st0.Dives = func(ctx context.Context, wallet string) (int, int, bool) {
+		if srv.Visitors == nil { // set after this, by useLimits
+			return 0, 0, false
+		}
+		n, lim, err := srv.Visitors.Used(ctx, "user:"+wallet, api.UseResearch)
+		return n, lim, err == nil
+	}
+	// GET /api/dives: the signed-in wallet's research in depth left today
+	srv.AddPublic(func(mux *http.ServeMux) { mux.HandleFunc("GET /api/dives", st0.DivesHandler) })
 	st0.Paused = func(ctx context.Context) bool {
 		return st.ServicePaused(ctx, "kill_switch") || st.ServicePaused(ctx, "pause_dives")
 	}

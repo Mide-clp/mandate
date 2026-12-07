@@ -38,6 +38,9 @@ type Starter struct {
 	// Signed is the wallet signed in on the request, or "". Nil: nobody
 	// is signed in, and no coin is researched anyway.
 	Signed func(r *http.Request) string
+	// Dives is how many new coins for research in depth the wallet has
+	// brought today, of its daily number. Nil: not counted.
+	Dives func(ctx context.Context, wallet string) (used, of int, ok bool)
 	// Paused says that no new research starts now. Nil: never.
 	Paused func(ctx context.Context) bool
 	// Progress reads a coin's research in depth as it stands (by address).
@@ -66,6 +69,56 @@ type Dive struct {
 	// Progress is the research as it stands; GET /api/coin/{q}/dive answers
 	// it alone, for the page to read again while it runs.
 	Progress *DiveProgress `json:"progress"`
+	// Left and Of are the wallet's new coins for research in depth still
+	// open today, of its daily number (GET /api/dives); nil when unknown.
+	Left *int `json:"left"`
+	Of   *int `json:"of"`
+}
+
+// DivesLeft is the answer to GET /api/dives: a signed-in wallet's new coins
+// for research in depth still open today, of its daily number.
+type DivesLeft struct {
+	Left int    `json:"left"`
+	Of   int    `json:"of"`
+	Line string `json:"line,omitempty"`
+}
+
+// DivesUsedLine is said when a wallet has no new coin left today.
+const DivesUsedLine = "No research in depth left today. More after 00:00 UTC."
+
+// Left reads the wallet's count (Starter.Dives); ok is false when it
+// cannot be read.
+func (s *Starter) Left(ctx context.Context, wallet string) (DivesLeft, bool) {
+	if s.Dives == nil || wallet == "" {
+		return DivesLeft{}, false
+	}
+	used, of, ok := s.Dives(ctx, wallet)
+	if !ok || of <= 0 {
+		return DivesLeft{}, false
+	}
+	d := DivesLeft{Left: max(0, of-used), Of: of}
+	if d.Left == 0 {
+		d.Line = DivesUsedLine
+	}
+	return d, true
+}
+
+// DivesHandler serves GET /api/dives: 401 signed out.
+func (s *Starter) DivesHandler(w http.ResponseWriter, r *http.Request) {
+	wallet := ""
+	if s.Signed != nil {
+		wallet = s.Signed(r)
+	}
+	if wallet == "" {
+		writeStart(w, http.StatusUnauthorized, map[string]string{"error": "sign_in", "sentence": DiveSignInLine})
+		return
+	}
+	d, ok := s.Left(r.Context(), wallet)
+	if !ok {
+		writeStart(w, http.StatusServiceUnavailable, map[string]string{"error": "unavailable", "sentence": "Mandate cannot count your research in depth right now. Try again in a minute."})
+		return
+	}
+	writeStart(w, http.StatusOK, d)
 }
 
 // FreshFor is how long a coin's research in depth counts as new: a wallet
@@ -138,7 +191,7 @@ func (s *Starter) StartDive(ctx context.Context, q string) (d Dive, ok bool, err
 		return d
 	}
 	if p != nil && (p.State == "queued" || p.State == "running") {
-		return answer("queued", "Mandate is already researching "+name+" in depth. It shows here when it is done."), true, nil
+		return answer("queued", "Mandate is already researching "+name+" in depth. It shows on this page when it is done."), true, nil
 	}
 	if p != nil && p.ResearchedAt != nil && now.Sub(*p.ResearchedAt) < FreshFor {
 		return answer("fresh", "Mandate researched "+name+" in depth on "+p.ResearchedAt.UTC().Format("2 Jan at 15:04 UTC")+
@@ -164,9 +217,9 @@ func (s *Starter) StartDive(ctx context.Context, q string) (d Dive, ok bool, err
 	switch got {
 	case research.BringQueued:
 		p = s.progress(ctx, c.Mint, c.Symbol)
-		return answer("queued", "Mandate has started researching "+name+" in depth. It shows here when it is done."), true, nil
+		return answer("queued", "Mandate has started researching "+name+" in depth. It shows on this page when it is done."), true, nil
 	case research.BringHave:
-		return answer("queued", "Mandate is already researching "+name+" in depth. It shows here when it is done."), true, nil
+		return answer("queued", "Mandate is already researching "+name+" in depth. It shows on this page when it is done."), true, nil
 	case research.BringLimit:
 		return limit(DiveMineLine), true, nil
 	case research.BringFull:
@@ -329,6 +382,9 @@ func (s *Starter) dive(w http.ResponseWriter, r *http.Request, q string) {
 	case !ok:
 		writeStart(w, http.StatusNotFound, map[string]string{"error": "not_found", "sentence": "Mandate knows no coin on Solana by that name or address."})
 	default:
+		if c, ok := s.Left(r.Context(), s.Signed(r)); ok {
+			d.Left, d.Of = &c.Left, &c.Of
+		}
 		writeStart(w, http.StatusOK, d)
 	}
 }
