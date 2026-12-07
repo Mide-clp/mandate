@@ -862,3 +862,51 @@ func (s *Service) serve(w http.ResponseWriter, r *http.Request, a string, owner 
 	}
 	writeJSON(w, http.StatusOK, p)
 }
+
+// Summary is a wallet's total value and how many of its researched coins
+// have a broken condition, from what Mandate stored at its last read: no
+// read of Solana or CoinGecko, and no note is started.
+type Summary struct {
+	TotalUSD *float64   `json:"total_usd"`
+	NeedYou  int        `json:"need_you"`
+	ReadAt   *time.Time `json:"read_at"`
+}
+
+// Summarize reads a wallet's Summary; a wallet never read has a nil total.
+func (s *Service) Summarize(ctx context.Context, address string) (Summary, error) {
+	_, at, hs, _, err := s.Notes.DB.Holdings(ctx, notes.WalletHash(address))
+	if err != nil {
+		if errors.Is(err, notes.ErrNotFound) {
+			return Summary{}, nil
+		}
+		return Summary{}, err
+	}
+	out := Summary{ReadAt: at}
+	var total float64
+	priced := false
+	for _, h := range hs {
+		if h.ValueUSD != nil {
+			total += *h.ValueUSD
+			priced = true
+		}
+		if !h.Judged {
+			continue
+		}
+		n, err := s.Notes.DB.Latest(ctx, h.Mint)
+		if err != nil {
+			continue
+		}
+		v, err := s.Notes.View(ctx, n)
+		if err != nil {
+			continue
+		}
+		settle(v.Conditions, s.engineNote(ctx, n.ID))
+		if Worst(v.Conditions) == notes.Broken {
+			out.NeedYou++
+		}
+	}
+	if priced {
+		out.TotalUSD = &total
+	}
+	return out, nil
+}

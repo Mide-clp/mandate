@@ -535,7 +535,7 @@ func (s *Server) deleteMe(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"sentence": "Your sessions, your sign-in records and the coins on your list are deleted."})
+	writeJSON(w, http.StatusOK, map[string]string{"sentence": "Your sessions, your sign-in records, the coins on your list and the wallets you checked are deleted."})
 }
 
 // Status is GET /api/status: whether Mandate is running, when it last

@@ -1,0 +1,126 @@
+package main
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/mide-clp/longtail-platform/go/auth"
+	"github.com/mide-clp/longtail-platform/go/db"
+	"github.com/mide-clp/longtail-platform/go/wallet"
+	pmig "github.com/mide-clp/longtail-platform/migrations"
+
+	"github.com/mide-clp/mandate/internal/api"
+	"github.com/mide-clp/mandate/internal/holdings"
+	"github.com/mide-clp/mandate/internal/notes"
+	"github.com/mide-clp/mandate/internal/store"
+)
+
+// The switcher's wallets: a signed-in wallet's own first, then the wallets
+// it opened, newest first, with labels, totals and teams; signed out, sign
+// in; another wallet never sees them; deleting your data forgets them.
+func TestMyWallets(t *testing.T) {
+	dsn := os.Getenv("MANDATE_TEST_DSN")
+	if dsn == "" {
+		t.Skip("MANDATE_TEST_DSN not set")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	_, _ = pool.Exec(ctx, `drop schema if exists mandate cascade`)
+	_, _ = pool.Exec(ctx, `delete from console_sessions`)
+	if _, err := db.MigrateWith(ctx, pool, db.Options{}, pmig.Folder, store.Folder); err != nil {
+		t.Fatal(err)
+	}
+	st := store.New(pool)
+	me, other := "MeWa11et"+strings.Repeat("A", 36), "OtherWa11et"+strings.Repeat("B", 33)
+	key := func(name string) string {
+		return wallet.PublicKey(sha256.Sum256([]byte("my wallets test " + name))).String()
+	}
+	a, b := key("a"), key("b")
+	guard := auth.New("test-operator-token-not-a-secret", auth.PGStore{Pool: pool}, "http://localhost:8803").WithCookieName("mandate_session")
+	srv := &api.Server{Store: st, Guard: guard, Mode: func(context.Context) api.Mode { return api.Mode{Mode: "live"} },
+		Wallets: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(`{}`)) })}
+	forgot := false
+	srv.Forget = func(context.Context, string) error { forgot = true; return nil }
+	hs := &holdings.Service{Notes: &notes.Service{DB: notes.DB{Pool: pool}}}
+	myWallets(srv, st, pool, hs)
+	h := srv.Handler()
+	now := time.Now()
+	cookie := func(id, w string) string {
+		if err := (auth.PGStore{Pool: pool}).Create(ctx, auth.HashID(id), w, auth.RoleUser, "test", now, now.Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+		return "mandate_session=" + id
+	}
+	asMe, asOther := cookie("mine-session", me), cookie("other-session", other)
+	do := func(method, path, body, c string) (int, map[string]any) {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		req.Header.Set("Origin", "http://localhost:8803")
+		if c != "" {
+			req.Header.Set("Cookie", c)
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		out := map[string]any{}
+		_ = json.Unmarshal(rec.Body.Bytes(), &out)
+		return rec.Code, out
+	}
+	if code, out := do("GET", "/api/me/wallets", "", ""); code != 401 || out["error"] != "sign_in" {
+		t.Fatalf("signed out: %d %v", code, out)
+	}
+	// opening two wallets signed in keeps them; signed out keeps nothing
+	do("GET", "/api/wallets/"+a, "", asMe)
+	time.Sleep(10 * time.Millisecond)
+	do("GET", "/api/wallets/"+b, "", asMe)
+	do("GET", "/api/wallets/"+a, "", "")
+	v := 1500.5
+	if err := (notes.DB{Pool: pool}).SaveHoldings(ctx, notes.WalletHash(b), "b…", now, []notes.Holding{{Rank: 1, Mint: "m", Symbol: "M", ValueUSD: &v}}, 0); err != nil {
+		t.Fatal(err)
+	}
+	if code, out := do("PUT", "/api/me/wallets/"+a, `{"label": "  Cold   store "}`, asMe); code != 200 || out["label"] != "Cold store" {
+		t.Fatalf("label: %d %v", code, out)
+	}
+	code, out := do("GET", "/api/me/wallets", "", asMe)
+	ws, _ := out["wallets"].([]any)
+	if code != 200 || len(ws) != 3 {
+		t.Fatalf("wallets: %d %v", code, out)
+	}
+	first, second, third := ws[0].(map[string]any), ws[1].(map[string]any), ws[2].(map[string]any)
+	if first["address"] != me || first["own"] != true || second["address"] != b || second["total_usd"] != 1500.5 || third["address"] != a || third["label"] != "Cold store" {
+		t.Fatalf("order and fields: %v", ws)
+	}
+	if teams, _ := out["teams"].([]any); teams == nil {
+		t.Fatalf("teams: %v", out)
+	}
+	if _, out := do("GET", "/api/me/wallets", "", asOther); len(out["wallets"].([]any)) != 1 {
+		t.Fatalf("another wallet saw them: %v", out)
+	}
+	if code, _ := do("PUT", "/api/me/wallets/"+a, `{"label": "`+strings.Repeat("x", 41)+`"}`, asMe); code != 400 {
+		t.Fatalf("a long label: %d", code)
+	}
+	if code, _ := do("DELETE", "/api/me/wallets/"+b, "", asMe); code != 204 {
+		t.Fatalf("forget: %d", code)
+	}
+	if _, out := do("GET", "/api/me/wallets", "", asMe); len(out["wallets"].([]any)) != 2 {
+		t.Fatalf("after forgetting: %v", out)
+	}
+	if err := srv.Forget(ctx, me); err != nil || !forgot {
+		t.Fatalf("delete my data: %v %v", err, forgot)
+	}
+	var n int
+	_ = pool.QueryRow(ctx, `select count(*) from mandate.user_wallet`).Scan(&n)
+	if n != 0 {
+		t.Fatalf("%d checked wallets left after deleting my data", n)
+	}
+}

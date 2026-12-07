@@ -84,7 +84,7 @@ type DivesLeft struct {
 }
 
 // DivesUsedLine is said when a wallet has no new coin left today.
-const DivesUsedLine = "No research in depth left today. More after 00:00 UTC."
+const DivesUsedLine = "No more research in depth until 00:00 UTC."
 
 // Left reads the wallet's count (Starter.Dives); ok is false when it
 // cannot be read.
@@ -149,7 +149,7 @@ type DiveStep struct {
 const (
 	DiveSignInLine = "Sign in with a wallet to have Mandate research this coin in depth."
 	DivePausedLine = "Mandate is not starting new research right now."
-	DiveMineLine   = "You have asked for all the new coins a wallet may bring today. Ask again after 00:00 UTC."
+	DiveMineLine   = "No more research in depth until 00:00 UTC."
 	DiveFullLine   = "Mandate has taken on all the new coins it researches in a day. Ask again after 00:00 UTC."
 	DiveOffLine    = "Mandate could not start the research just now. Try again in a minute."
 )
