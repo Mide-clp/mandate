@@ -147,6 +147,12 @@ func TestClean_DropsMakingOfSentences(t *testing.T) {
 	if got := clean("On-chain holder concentration and authority details (Solana RPC getTokenLargestAccounts failed due to pubkey format)"); got != "On-chain holder concentration and authority details" {
 		t.Errorf("an aside about a failed read was kept: %q", got)
 	}
+	if got := clean("Detailed X impressions and engagement analytics due to X API restrictions"); got != "Detailed X impressions and engagement analytics" {
+		t.Errorf("a tail about a failed read was kept or the question lost: %q", got)
+	}
+	if got := clean("The price fell 12% due to a large holder selling."); got != "The price fell 12% due to a large holder selling." {
+		t.Errorf("a cause about the coin was cut: %q", got)
+	}
 	if got := clean("Jupiter's swap API serves most Solana wallets."); got == "" {
 		t.Error("a fact about the coin's own API was dropped")
 	}

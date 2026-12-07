@@ -353,8 +353,10 @@ var (
 	spaces   = regexp.MustCompile(`\s{2,}`)
 	spaceDot = regexp.MustCompile(`\s+([.,;:])`)
 	// a sentence about how the research was made is not for a reader
-	aside   = regexp.MustCompile(`\s*\([^()]*\)`)
-	getCall = regexp.MustCompile(`\bget[A-Z]\w+`)
+	tail      = regexp.MustCompile(`(?i)[,;]?\s+(?:due to|because of|owing to)\s+[^.;]*\.?\s*$`)
+	readFault = regexp.MustCompile(`(?i)\b(failed|failure|errors?|limits?|restrict\w*|time ?out|unavailable|blocked|rpc|apis?)\b`)
+	aside     = regexp.MustCompile(`\s*\([^()]*\)`)
+	getCall   = regexp.MustCompile(`\bget[A-Z]\w+`)
 	// Mandate never tells a reader to buy, sell or avoid
 	advice   = regexp.MustCompile(`(?i)\b(avoid|buy|sell|accumulate|short|long) (stance|rating|recommendation|call|signal)\b|\b(we|investors should|holders should) (recommend|buy|sell|avoid)\b|\bnot financial advice\b`)
 	internal = regexp.MustCompile(`(?i)\b(sessions?|tool (?:execution|call|budget)|turn limit|budget limit|token budget|partial sessions?|bundle|scout|synthesis|contrarian|devil'?s advocate|researcher role|token_market|protocol_overview|asset_profile|dex_pairs|token_holders|token_authorities|compare_protocols|market_peers|source_urls?|source url|unopened source|snapshot|placeholder|json|api key|api records?|api restrictions?|missing api|failed due to|pubkey|timed out|timeout|credentials?|unconfigured|not configured|not set up|api (?:data|metrics|access|tiers?|limits?|quota|endpoints?|responses?|calls?)|(?:read|search|data) api|rate limit|http \d{3}|the prompt|llm|model|research modules?|modules? returned|returned (?:no|incomplete|partial) data|incomplete data|this research rests|research rests on|capping confidence|caps? confidence|confidence (?:at|to|of) 0?\.\d+)\b`)
@@ -388,6 +390,14 @@ func clean(s string) string {
 	})
 	var keep []string
 	for _, sent := range sentences(s) {
+		// a tail that says why a read failed goes; the sentence stays
+		if m := tail.FindStringIndex(sent); m != nil && (internal.MatchString(sent[m[0]:]) || getCall.MatchString(sent[m[0]:]) || readFault.MatchString(sent[m[0]:])) {
+			end := ""
+			if strings.HasSuffix(strings.TrimSpace(sent), ".") {
+				end = "."
+			}
+			sent = strings.TrimRight(sent[:m[0]], " ,;") + end
+		}
 		if internal.MatchString(sent) || advice.MatchString(sent) || getCall.MatchString(sent) {
 			continue
 		}
