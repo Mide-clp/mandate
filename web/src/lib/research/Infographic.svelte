@@ -13,7 +13,7 @@
   import type { CoinRead, Claim, Condition, Figure } from './read';
   import { creditOf, shortAddr } from './read';
   import { ART, bandViz, dial, fanViz, fit, priceChart, spark, usd, type PostState, type Way } from './iso';
-  import { benchWord, noStance, plainGaps, readerLines, safeUrl, tidy } from './words';
+  import { benchWord, big, noStance, plainGaps, readerLines, safeUrl, tidy } from './words';
   import Credit from './Credit.svelte';
   import { app } from '$lib/state/app.svelte';
   import { DIVE, dives } from './dives.svelte';
@@ -107,7 +107,15 @@
 
   /* valuation */
   const fair = $derived(VAL.fair_value_usd), lowU = $derived(VAL.low_usd), highU = $derived(VAL.high_usd);
-  const hasVal = $derived(fair != null && lowU != null && highU != null && price != null && highU > lowU);
+  const hasVal = $derived(VAL.valued !== false && fair != null && lowU != null && highU != null && price != null && highU > lowU);
+  /* not valued yet: the line says why, and the cases, bases and peers still show when the research has them */
+  const noVal = $derived(VAL.valued === false);
+  const vCases = $derived((VAL.cases ?? []).filter((c) => c.display || c.target_usd != null));
+  const vBases = $derived((VAL.bases ?? []).filter((b) => b.display));
+  const vPeers = $derived(VAL.peers?.coins ?? []);
+  const caseLabel = (name: string, or: string) => vCases.find((c) => c.name === name)?.label || or;
+  const caseShow = (name: string, v: number) => vCases.find((c) => c.name === name)?.display || usd(v);
+  const times = (v: number | null) => (v == null ? '' : `${v >= 10 ? v.toFixed(0) : v.toFixed(2).replace(/\.?0+$/, '')} times`);
   const at = (v: number) => (hasVal ? Math.max(0, Math.min(100, ((v - (lowU as number)) / ((highU as number) - (lowU as number))) * 100)).toFixed(1) : '0');
   const gap = $derived(VAL.gap_pct);
   /* the word is about the price: a fair value under the price puts the price above it */
@@ -229,7 +237,7 @@
 
   /* the index: which section is on screen, how far down the page, and the strip once the dashboard has gone */
   const has = $derived({
-    what: !!(OV.profile.text || OV.figures.length), price: !!rg, conditions: nAll > 0 || !!call, view: ways.length > 0 || !!pend('research'), evidence: CL.length > 0, valuation: hasVal || (!!pend('valuation') && !pend('research')),
+    what: !!(OV.profile.text || OV.figures.length), price: !!rg, conditions: nAll > 0 || !!call, view: ways.length > 0 || !!pend('research'), evidence: CL.length > 0, valuation: hasVal || (noVal && (!!VAL.line || vCases.length > 0)) || (!!pend('valuation') && !pend('research')),
     holders: OC.checks.length > 0 || HT.length > 0, community: social.length > 0 || !!d.checks.news?.reason || news.length > 0, timeline: past.length + coming.length > 0, sources: srcs.length > 0 || read.record.find_it.length > 0
   });
   const SECS = $derived(
@@ -537,20 +545,31 @@
       {:else if has.valuation}
         <section class="blk" id="valuation" aria-labelledby="h-valuation">
           {@render head('valuation', 'Valuation', VAL.written_at ? `From the ${dd(VAL.written_at)} deep dive` : '')}
-          {#if storyValue || line('valuation')}<p class="story wide">{storyValue || line('valuation')}</p>{/if}
+          {#if noVal && VAL.line}<p class="story wide">{tidy(VAL.line)}</p>{:else if storyValue || line('valuation')}<p class="story wide">{storyValue || line('valuation')}</p>{/if}
+          {#if hasVal}
           <div class="panel"><div class="valrow">
             <div style="display:grid;place-items:center">{@html ART.cols([['Low case', lowU as number, 's'], ['Fair value', fair as number, 'g'], ['Price', price as number, 'k'], ['High case', highU as number, 's']])}</div>
             <div><h3 class="sub3">Where the price sits</h3>
               {#if stepOn >= 0}<div class="steps5">{#each ['Well above fair value', 'Above', 'Close to fair value', 'Below', 'Well below fair value'] as l, i (l)}<div class:on={i === stepOn}><i></i>{l}</div>{/each}</div>{/if}
-              <div class="rng" style="margin-top:28px"><span class="bar"></span><span class="fv" style="left:{at(fair as number)}%"></span><span class="px" style="left:{at(price as number)}%"></span></div><div class="rngl"><span>Low case {usd(lowU as number)}</span><span>High case {usd(highU as number)}</span></div>
+              <div class="rng" style="margin-top:28px"><span class="bar"></span><span class="fv" style="left:{at(fair as number)}%"></span><span class="px" style="left:{at(price as number)}%"></span></div><div class="rngl"><span>{caseLabel('bear', 'Low case')} {caseShow('bear', lowU as number)}</span><span>{caseLabel('bull', 'High case')} {caseShow('bull', highU as number)}</span></div>
               <div class="key"><span class="d"><i></i>Fair value {usd(fair as number)}</span><span class="o"><i></i>Price {usd(price as number)}</span></div>
               {#if gap != null}<p class="note" style="font-size:14px;color:var(--ink-2)">Fair value is {Math.abs(gap).toFixed(0)}% {gap < 0 ? 'under' : 'over'} the price.{VAL.confidence ? ` Mandate's confidence in it is ${VAL.confidence}.` : ''}</p>{/if}
             </div>
           </div></div>
+          {#if VAL.basis_line}<p class="note">{tidy(VAL.basis_line)}</p>{/if}
+          {/if}
+          {#if vCases.length}
+            <div class="panel"><h3>{vCases.length === 3 ? 'Its value in three cases' : 'Its value by case'}</h3><div class="vcases">
+              {#each vCases as c (c.name)}<div><span class="lab">{c.label || c.name}</span><b>{c.display || usd(c.target_usd as number)}</b>{#if c.probability != null}<span class="ch">{Math.round(c.probability <= 1 ? c.probability * 100 : c.probability)}% chance</span>{/if}{#if c.basis}<p class="note">{tidy(c.basis)}</p>{/if}</div>{/each}
+            </div></div>
+          {/if}
           <Credit kind="price" />
-          {#if VAL.method.length || VAL.compared_with.length || VAL.line}
+          {#if VAL.method.length || VAL.compared_with.length || VAL.line || vBases.length || vPeers.length}
             <details class="more"><summary>Read the detail: how it was valued</summary><div class="in">
-              {#if VAL.line}<p>{noStance(VAL.line)}</p>{/if}
+              {#if VAL.line && !noVal}<p>{noStance(VAL.line)}</p>{/if}
+              {#if vBases.length}<h4>Each way of measuring it</h4><ul class="plain">{#each vBases as b (b.key)}<li><Icon name={b.used ? 'check' : 'dash'} /><span>{tidy(b.display)}{#if !b.used}{' '}<span class="faint">Not used for the value.</span>{/if}</span></li>{/each}</ul>{/if}
+              {#if vPeers.length}<h4>Its peers{VAL.peers?.category ? `: ${VAL.peers.category}` : ''}</h4>{#if VAL.peers?.line}<p>{tidy(VAL.peers.line)}</p>{/if}
+                <table class="tb"><thead><tr><th>Coin</th><th>Market value</th><th>Fees in 30 days</th><th>Times a year of fees</th></tr></thead><tbody>{#each vPeers as p (p.symbol + p.name)}<tr><td>{p.name} <span class="faint">{p.symbol}</span></td><td class="num">{big(p.market_cap_usd)}</td><td class="num">{big(p.fees_30d_usd)}</td><td class="num">{times(p.fees_multiple)}</td></tr>{/each}</tbody></table>{/if}
               {#each readerLines(VAL.method) as m, i (i)}<p>{noStance(m)}</p>{/each}
               {#if VAL.compared_with.length}<h4>Compared with</h4><table class="tb"><tbody>{#each VAL.compared_with as c, i (i)}<tr><td>{c.name} <span class="faint">{c.symbol}</span></td><td>{c.figure}</td><td class="num">{c.display}</td><td><span class="src">{c.source?.name ?? ''}</span></td></tr>{/each}</tbody></table>{/if}
             </div></details>

@@ -54,7 +54,13 @@ export type ValuationRead = {
   score: number | null; word: 'cheap' | 'fair' | 'dear' | null; fair_value_usd: number | null; low_usd: number | null; high_usd: number | null; gap_pct: number | null;
   confidence: 'low' | 'medium' | 'high' | null; line: string; method: string[];
   compared_with: { name: string; symbol: string; figure: string; value: number | null; display: string; source: Source }[]; written_at: string | null;
+  /** false: Mandate cannot put a fair value on it yet, and line says why; no fair value, word or score then. */
+  valued?: boolean; basis_line?: string | null; cases?: ValCase[] | null; bases?: ValBasis[] | null;
+  peers?: { category: string; line: string; coins: ValPeer[] } | null;
 };
+export type ValCase = { name: string; label: string; probability: number | null; target_usd: number | null; display: string; basis: string };
+export type ValBasis = { key: string; label: string; multiple: number | null; peer_median: number | null; peers_used: number | null; implied_usd: number | null; display: string; used: boolean };
+export type ValPeer = { symbol: string; name: string; market_cap_usd: number | null; fees_30d_usd: number | null; volume_24h_usd: number | null; fees_multiple: number | null; volume_multiple: number | null };
 export type Check = { key: string; label: string; level: 'ok' | 'look' | 'risk' | 'unknown'; value: string; limit: string; line: string };
 export type Pool = { dex: string; pair: string; address: string; url: string; money_usd: number | null; volume_24h_usd: number | null; share: number | null; opened_at: string | null };
 export type Onchain = {
