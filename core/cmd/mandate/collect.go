@@ -13,7 +13,7 @@ import (
 	"github.com/mide-clp/mandate/internal/collect"
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/store"
-	"github.com/mide-clp/mandate/internal/watchset"
+	"github.com/mide-clp/mandate/internal/usercoins"
 )
 
 // useCollect runs the daily collection (internal/collect) inside the core
@@ -29,9 +29,8 @@ func useCollect(ctx context.Context, st *store.Store, pool *pgxpool.Pool) {
 	}
 	c := collect.FromEnv(pool, st, func() string { return keys.Value(keys.CoinGecko) })
 	c.Logf = func(format string, args ...any) { log.Printf(app.Name+": "+format, args...) }
-	c.NoteTokens = func(ctx context.Context) ([]string, error) { return watchset.CollectMints(ctx, pool) }
-	// Every 5 minutes: once the day's run has finished a pass is one
-	// query, and a first start collects soon after the watch set exists.
+	c.NoteTokens = func(ctx context.Context) ([]string, error) { return usercoins.Mints(ctx, pool) } // coins a person still has
+	// Every 5 minutes: once the day's run has finished a pass is one query.
 	loops.Go(ctx, "collect", func(ctx context.Context) {
 		c.Loop(ctx, 5*time.Minute, func() bool { return keys.Has(keys.CoinGecko) })
 	})

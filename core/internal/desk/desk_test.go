@@ -159,8 +159,18 @@ func TestEarlierNote(t *testing.T) {
 	if err != nil || len(ch.Rows) != 1 || ch.FirstDay {
 		t.Fatalf("changed %+v %v", ch, err)
 	}
+	// search draws only on CoinGecko's coin list, Solana coins only
+	kept = coinList{}
+	t.Cleanup(func() { kept = coinList{} })
+	aaMint := "AaMint" + strings.Repeat("1", 38)
+	list := `[{"id":"aa-coin","symbol":"aa","name":"Aa Coin","platforms":{"solana":"` + aaMint + `"}},
+		{"id":"aab","symbol":"aab","name":"Aab","platforms":{"ethereum":"0x1"}}]`
+	if _, err := r.pool.Exec(r.ctx, `insert into mandate.response (hash, source, url, endpoint, status, fetched_at, bytes, path, body, recorded)
+		values ('listhash', 'coingecko', 'u?include_platform=true', '/coins/list', 200, now(), 1, '', $1, false)`, []byte(list)); err != nil {
+		t.Fatal(err)
+	}
 	ms, err := s.Search(r.ctx, "aa")
-	if err != nil || len(ms) != 1 || !ms[0].HasNote {
+	if err != nil || len(ms) != 1 || ms[0].Symbol != "AA" || ms[0].Mint != aaMint {
 		t.Fatalf("search %+v %v", ms, err)
 	}
 	if ms, _ := s.Search(r.ctx, "zz"); len(ms) != 0 {

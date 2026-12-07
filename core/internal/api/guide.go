@@ -13,14 +13,9 @@ import (
 // where they are configured (cmd/mandate), so the page never carries a
 // typed number that can drift from what runs.
 type GuideFacts struct {
-	// DailyCheckHour is the UTC hour from which the daily check of every
-	// note's conditions runs.
+	// DailyCheckHour is the UTC hour from which the daily check runs, on
+	// the conditions of coins a person still has.
 	DailyCheckHour int `json:"daily_check_hour"`
-	// BatchHour is the UTC hour each daily batch starts; BatchDays its
-	// days (2026-12-05, ...). Never sent: a person is not shown which coins
-	// Mandate writes its own notes on, or when.
-	BatchHour int      `json:"-"`
-	BatchDays []string `json:"-"`
 	// NotesCGPerDay is the notes' own CoinGecko calls a day, never sent:
 	// a person is not shown how the limits work.
 	NotesCGPerDay int `json:"-"`
@@ -55,9 +50,6 @@ func (s *Server) getGuide(w http.ResponseWriter, r *http.Request) {
 	}
 	if out.HoldingsRules == (holdingrules.Rules{}) {
 		out.HoldingsRules = holdingrules.Current() // those in force, as the operator last saved them
-	}
-	if out.BatchDays == nil {
-		out.BatchDays = []string{}
 	}
 	writeJSON(w, http.StatusOK, out)
 }

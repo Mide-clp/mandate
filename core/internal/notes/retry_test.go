@@ -1,10 +1,7 @@
 package notes
 
 import (
-	"bytes"
 	"context"
-	"log"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -114,34 +111,6 @@ func TestRetryRespectsCaps(t *testing.T) {
 	res, _ = s.RetryRefused(ctx, check, nil)
 	if res.Started != 0 || checks != 0 || !strings.Contains(res.Why, "limit") {
 		t.Fatalf("daily AI limit: %+v %d", res, checks)
-	}
-}
-
-// One log line per batch whose notes failed, with counts only.
-func TestBatchFailureLogLine(t *testing.T) {
-	s := newService(t)
-	ctx := context.Background()
-	now := time.Date(2026, 12, 5, 9, 30, 0, 0, time.UTC)
-	if _, err := s.DB.Pool.Exec(ctx, `insert into mandate.watchset_batch (day, started_at, finished_at, ranks) values (1, $1, $2, 'ranks 1 to 20')`,
-		now.Add(-30*time.Minute), now); err != nil {
-		t.Fatal(err)
-	}
-	addFailed(t, s, mintA, billingErr, now.Add(-20*time.Minute))
-	addFailed(t, s, mintB, "No reply after three tries.", now.Add(-10*time.Minute))
-	var buf bytes.Buffer
-	log.SetOutput(&buf)
-	defer log.SetOutput(os.Stderr)
-	for i := 0; i < 2; i++ {
-		if err := s.SayBatchFailures(ctx); err != nil {
-			t.Fatal(err)
-		}
-	}
-	got := buf.String()
-	if strings.Count(got, "\n") != 1 || !strings.Contains(got, "batch of day 1: 2 of its 2 notes could not be written (1 turned away by the AI provider)") {
-		t.Fatalf("log: %q", got)
-	}
-	if strings.Contains(got, mintA) || strings.Contains(got, "billing") {
-		t.Fatalf("no address or error text: %q", got)
 	}
 }
 

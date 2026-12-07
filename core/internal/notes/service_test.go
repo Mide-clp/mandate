@@ -110,6 +110,11 @@ func (fakeReader) Read(ctx context.Context, t Token) ([]Reading, error) {
 
 func newService(t *testing.T) *Service {
 	pool := testPool(t)
+	// the two test coins are a person's own: notes, retries and checks run
+	// only on coins someone has
+	if _, err := pool.Exec(context.Background(), `insert into mandate.user_list (wallet_hash, wallet_short, mint) values ('h', 'W…1', $1), ('h', 'W…1', $2)`, mintA, mintB); err != nil {
+		t.Fatal(err)
+	}
 	return &Service{DB: DB{Pool: pool}, Chain: fakeChain{}, Market: &fakeMarket{}, Reader: fakeReader{},
 		Measures: func() []Measure { return testMeasures }, Stables: []string{usdc},
 		DailyUSD: 1, PerDay: 10}

@@ -13,6 +13,7 @@ import (
 
 	"github.com/mide-clp/mandate/internal/coinpage"
 	"github.com/mide-clp/mandate/internal/notes"
+	"github.com/mide-clp/mandate/internal/usercoins"
 )
 
 // Filters of the notes list.
@@ -137,16 +138,14 @@ type Out struct {
 	NextCheckOn    string     `json:"next_check_on,omitempty"`
 	// FirstResultsOn is the day the first note is 7 days old (2026-12-12),
 	// while no call has a 7-day result; empty after, and with no note.
-	FirstResultsOn string     `json:"first_results_on,omitempty"`
-	FirstNotesAt   *time.Time `json:"first_notes_at,omitempty"` // before the first note: when the first batch is written
+	FirstResultsOn string `json:"first_results_on,omitempty"`
 	// Before the first note, once its time has passed: how many notes are
 	// being written, and whether the first ones failed (none being written).
 	FirstWriting int  `json:"first_writing,omitempty"`
 	FirstFailed  bool `json:"first_failed,omitempty"`
 	// FirstLine, when the first notes failed and none is being written: when
 	// they are expected ("on their way" while today's turned-away notes wait
-	// for their one retry; else the next batch's time), or empty when no
-	// time can honestly be given.
+	// for their one retry), or empty when no time can honestly be given.
 	FirstLine  string         `json:"first_line,omitempty"`
 	ByDay      []DayCount     `json:"written_by_day"`
 	ThirtyDays string         `json:"thirty_days"`
@@ -160,8 +159,10 @@ type Out struct {
 	// positive), and Right whether the call was right.
 	Plot []Dot `json:"plot"`
 	// Wallet is the short form of the wallet the Record is scoped to: only
-	// the notes on its researched coins. Empty: every note.
+	// the notes on its researched coins.
 	Wallet string `json:"wallet,omitempty"`
+	// Proof is the one line of proof on the wallet's coins.
+	Proof *Proof `json:"proof,omitempty"`
 }
 
 // Record builds the Record.
@@ -169,11 +170,6 @@ type Record struct {
 	Pool *pgxpool.Pool
 	// Tracker gives "since then, against SOL"; nil leaves it out.
 	Tracker *Tracker
-	// FirstBatch is when the first notes are written (the empty state).
-	FirstBatch func() time.Time
-	// Batches are the start times of every batch day (the next one is when
-	// notes are expected after the first ones failed); nil: none.
-	Batches func() []time.Time
 	Now     func() time.Time
 }
 
@@ -214,8 +210,11 @@ func (r *Record) ForWallet(ctx context.Context, f, address string) (Out, error) 
 		return out, err
 	}
 	out.Wallet = notes.ShortAddress(address)
+	if p, err := r.ProofOf(ctx, mints); err == nil {
+		out.Proof = &p
+	}
 	if out.Counts.Notes == 0 {
-		out.FirstNotesAt, out.FirstWriting, out.FirstFailed, out.FirstLine = nil, 0, false, ""
+		out.FirstWriting, out.FirstFailed, out.FirstLine = 0, false, ""
 		out.ThirtyDays = ""
 		out.Sentence = "Mandate has no note on this wallet's coins yet."
 		out.Sub = "Every note it writes on them is kept here, right or wrong."
@@ -288,15 +287,11 @@ func (r *Record) build(ctx context.Context, f string, mints []string) (Out, erro
 		}
 	} else {
 		out.ThirtyDays = "No 30-day results yet. No note has been written."
-		if r.FirstBatch != nil {
-			t := r.FirstBatch().UTC()
-			out.FirstNotesAt = &t
-		}
 		if err := r.Pool.QueryRow(ctx, `select count(*) filter (where status = 'writing'), count(*) filter (where status = 'failed') > 0
 			from mandate.analyst_note`).Scan(&out.FirstWriting, &out.FirstFailed); err != nil {
 			return out, err
 		}
-		if out.FirstFailed && out.FirstWriting == 0 && (out.FirstNotesAt == nil || !out.FirstNotesAt.After(now)) {
+		if out.FirstFailed && out.FirstWriting == 0 {
 			pending, err := notes.DB{Pool: r.Pool}.RetryPending(ctx, now)
 			if err != nil {
 				return out, err
@@ -354,17 +349,11 @@ func match(x *Row, f string) bool {
 
 // firstLine says when the first notes are expected after the first ones
 // failed: on their way while today's turned-away notes wait for their one
-// retry (internal/notes retry.go), else at the next batch, else nothing.
+// retry (internal/notes retry.go), else nothing: no note is written on a
+// schedule.
 func (r *Record) firstLine(retryPending bool, now time.Time) string {
 	if retryPending {
 		return "The first notes are on their way."
-	}
-	if r.Batches != nil {
-		for _, b := range r.Batches() {
-			if b.After(now) {
-				return fmt.Sprintf("The first notes are expected at %s UTC on %s.", b.UTC().Format("15:04"), b.UTC().Format("2 Jan 2006"))
-			}
-		}
 	}
 	return ""
 }
@@ -381,14 +370,10 @@ func sentences(o Out, now time.Time) (string, string) {
 	switch {
 	case c.Notes == 0:
 		sub := "Each call is checked when it is 7 days old."
-		if o.FirstNotesAt != nil {
-			if o.FirstNotesAt.After(now) {
-				sub = fmt.Sprintf("The first notes are written at %s UTC on %s. %s", o.FirstNotesAt.Format("15:04"), o.FirstNotesAt.Format("2 Jan 2006"), sub)
-			} else if o.FirstWriting > 0 || !o.FirstFailed {
-				sub = "The first notes are being written now. " + sub
-			} else if o.FirstLine != "" {
-				sub = o.FirstLine + " " + sub
-			}
+		if o.FirstWriting > 0 {
+			sub = "The first notes are being written now. " + sub
+		} else if o.FirstLine != "" {
+			sub = o.FirstLine + " " + sub
 		}
 		return "Mandate has not written a note yet.", sub
 	case c.Graded == 0:
@@ -423,6 +408,7 @@ func plural(n int, one, many string) string {
 func (r *Record) notes(ctx context.Context, mints []string) ([]*Row, map[int64]notes.CanonicalCall, error) {
 	q, err := r.Pool.Query(ctx, `select id, mint, symbol, name, coin_id, written_at, call, sha256, fingerprint_state, fingerprint_signature, fingerprinted_at
 		from mandate.analyst_note where status = 'ready' and written_at is not null and ($1::text[] is null or mint = any($1))
+			and id in (`+usercoins.NotesSQL+`)
 		order by written_at desc, id desc`, mints)
 	if err != nil {
 		return nil, nil, err
@@ -538,7 +524,8 @@ const conditionsSQL = `select c.note_id, coalesce(r.state, 'unknown'),
 func (r *Record) brokenThisWeek(ctx context.Context, now time.Time, mints []string) (int, error) {
 	var n int
 	err := r.Pool.QueryRow(ctx, `select count(*) from (`+conditionsSQL+`) b(note_id, state, changed) where b.state = 'broken' and b.changed >= $1
-		and ($2::text[] is null or b.note_id in (select id from mandate.analyst_note where mint = any($2)))`,
+		and ($2::text[] is null or b.note_id in (select id from mandate.analyst_note where mint = any($2)))
+		and b.note_id in (`+usercoins.NotesSQL+`)`,
 		now.Add(-7*24*time.Hour), mints).Scan(&n)
 	return n, err
 }

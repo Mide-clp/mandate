@@ -91,8 +91,7 @@ type Service struct {
 	saidMu     sync.Mutex
 	said       string
 	retryMu    sync.Mutex
-	lastCheck  time.Time   // the latest ProviderCheck (retry.go)
-	batchSaid  map[int]int // batch day: failed notes logged (retry.go)
+	lastCheck  time.Time // the latest ProviderCheck (retry.go)
 	ModelInfo  func(ctx context.Context) any
 }
 

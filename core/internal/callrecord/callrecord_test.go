@@ -300,12 +300,13 @@ func TestGradePass(t *testing.T) {
 		t.Fatalf("answer: %v %v", resp, err)
 	}
 	resp.Body.Close()
+	// no wallet: the proof's counts only, never a note or a coin
 	resp, _ = http.Get(srv.URL + "/api/record?f=right")
-	var got Out
+	var got map[string]any
 	_ = json.NewDecoder(resp.Body).Decode(&got)
 	resp.Body.Close()
-	if got.Filter != "right" || len(got.Notes) != 2 {
-		t.Fatalf("route: %s %d", got.Filter, len(got.Notes))
+	if _, ok := got["notes"]; ok || got["line"] == nil {
+		t.Fatalf("route: %v", got)
 	}
 }
 
@@ -313,12 +314,12 @@ func TestRecordEmptyAndRate(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
 	first := time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
-	rec := &Record{Pool: pool, Now: func() time.Time { return first.Add(-time.Hour) }, FirstBatch: func() time.Time { return first }}
+	rec := &Record{Pool: pool, Now: func() time.Time { return first.Add(-time.Hour) }}
 	out, err := rec.Build(ctx, "all")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if out.RecordingSince != nil || out.Sentence != "Mandate has not written a note yet." || !strings.Contains(out.Sub, "09:00 UTC on 5 Dec 2026") || out.RateState != "none" {
+	if out.RecordingSince != nil || out.Sentence != "Mandate has not written a note yet." || out.Sub != "Each call is checked when it is 7 days old." || out.RateState != "none" {
 		t.Fatalf("empty: %+v", out)
 	}
 	// 30 graded, 18 right: a rate with its range.
@@ -369,15 +370,17 @@ func TestRecordEmptyAndRate(t *testing.T) {
 }
 
 // Before the first note, once the first notes failed: "on their way" while
-// today's turned-away notes wait for their one retry, then the next batch's
-// time, then no promise at all.
+// today's turned-away notes on a person's coin wait for their one retry,
+// then no promise at all (no note is written on a schedule).
 func TestRecordFirstNotesFailed(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
 	first := time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
 	now := first.Add(3 * time.Hour)
-	rec := &Record{Pool: pool, Now: func() time.Time { return now }, FirstBatch: func() time.Time { return first },
-		Batches: func() []time.Time { return []time.Time{first, first.AddDate(0, 0, 1)} }}
+	rec := &Record{Pool: pool, Now: func() time.Time { return now }}
+	if _, err := pool.Exec(ctx, `insert into mandate.user_list (wallet_hash, wallet_short, mint) values ('h', 'W…1', 'Tok1111111111111111111111111111111111111111')`); err != nil {
+		t.Fatal(err)
+	}
 	var id int64
 	if err := pool.QueryRow(ctx, `insert into mandate.analyst_note (mint, symbol, status, error, created_at, claimed_at)
 		values ('Tok1111111111111111111111111111111111111111', 'X', 'failed', 'google 403: billing account has an outstanding balance', $1, $1) returning id`,
@@ -394,11 +397,6 @@ func TestRecordFirstNotesFailed(t *testing.T) {
 	if _, err := pool.Exec(ctx, `update mandate.analyst_note set retried_at = $2 where id = $1`, id, now); err != nil {
 		t.Fatal(err)
 	}
-	out, _ = rec.Build(ctx, "")
-	if out.FirstLine != "The first notes are expected at 09:00 UTC on 6 Dec 2026." {
-		t.Fatalf("next batch: %q", out.FirstLine)
-	}
-	now = first.AddDate(0, 0, 2) // the day ended and no batch is ahead
 	out, _ = rec.Build(ctx, "")
 	if out.FirstLine != "" || out.Sub != "Each call is checked when it is 7 days old." {
 		t.Fatalf("no promise: %q %q", out.FirstLine, out.Sub)

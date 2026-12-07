@@ -6,7 +6,7 @@ import (
 )
 
 // getMessages is GET /api/messages?limit=: the team's in-app messages
-//, newest first, with the unread count.
+// , newest first, with the unread count.
 func (s *Server) getMessages(w http.ResponseWriter, r *http.Request, c Ctx) {
 	limit := 50
 	if n, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && n > 0 && n <= 500 {

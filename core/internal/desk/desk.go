@@ -19,6 +19,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"sort"
 	"strings"
 	"time"
@@ -329,7 +330,10 @@ type SoFar struct {
 
 // Service builds coin desks.
 type Service struct {
-	Pool  *pgxpool.Pool
+	Pool *pgxpool.Pool
+	// Mine are the coins a request's person brought (the signed-in
+	// wallet's, the wallet in view's); nil: none.
+	Mine  func(r *http.Request) []string
 	Coins *coinpage.Service
 	// Limited says whether no new note may start before 00:00 UTC (the
 	// notes' daily count or AI allowance is used). Nil: never.

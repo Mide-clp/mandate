@@ -78,9 +78,6 @@ func retryLoop(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service) {
 			_ = loops.Run(ctx, pool, "note_retries", time.Now, func() error {
 				rctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 				defer cancel()
-				if err := svc.SayBatchFailures(rctx); err != nil {
-					log.Printf("notes: batches: %s", clients.RedactText(err.Error()))
-				}
 				res, err := svc.RetryRefused(rctx, check, notesCallsLeft(pool))
 				if err != nil {
 					log.Printf("notes: retries: %s", clients.RedactText(err.Error()))

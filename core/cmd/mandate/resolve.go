@@ -72,10 +72,8 @@ func useResolve(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 	// a coin Mandate already follows or has collected
 	r.Known = func(ctx context.Context, addr string) (resolve.Result, bool) {
 		x := resolve.Result{Kind: resolve.KindMint, ID: addr}
-		err := pool.QueryRow(ctx, `select symbol, name from (
-			select symbol, name, 0 as o from mandate.watchset_coin where mint = $1
-			union all select symbol, name, 1 from mandate.collect_token where network = 'solana' and address = $1
-			) k order by o limit 1`, addr).Scan(&x.Symbol, &x.Name)
+		err := pool.QueryRow(ctx, `select symbol, name from mandate.collect_token where network = 'solana' and address = $1 limit 1`,
+			addr).Scan(&x.Symbol, &x.Name)
 		return x, err == nil
 	}
 	// a check-up runs on a Squads only: the paste box's own reading of the

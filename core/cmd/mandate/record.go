@@ -16,7 +16,6 @@ import (
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/store"
-	"github.com/mide-clp/mandate/internal/watchset"
 )
 
 // The Record: every note Mandate itself has written and, once
@@ -42,15 +41,7 @@ func useRecord(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 		}
 		return nil
 	}
-	b := &watchset.Runner{Start: batchStart(), Hour: batchHour()}
-	rec := &callrecord.Record{Pool: pool, Tracker: &callrecord.Tracker{CG: cgc}, FirstBatch: func() time.Time { return b.StartsAt(1) },
-		Batches: func() []time.Time {
-			var out []time.Time
-			for d := 1; d <= watchset.Batches; d++ {
-				out = append(out, b.StartsAt(d))
-			}
-			return out
-		}}
+	rec := &callrecord.Record{Pool: pool, Tracker: &callrecord.Tracker{CG: cgc}}
 	srv.PublicRecord = rec.Handler()
 }
 

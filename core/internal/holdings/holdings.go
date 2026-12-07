@@ -4,8 +4,8 @@
 // their state at the last daily check and when each last changed, plus
 // what changed since the visitor's last visit.
 //
-// It never starts a note itself. Notes are written by the watch set's
-// batches (internal/watchset) and by
+// It never starts a note itself. Notes are written for
+// people (a coin page, an owner's wallet) and by
 // the analyst's pass over signed-in wallets (notes.PassOwners): when the
 // wallet's owner, signed in with it, opens its Holdings, the wallet is
 // added to mandate.owner_wallet and its judged holdings get notes at the

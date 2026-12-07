@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 
 	"github.com/mide-clp/mandate/internal/api"
 	"github.com/mide-clp/mandate/internal/cg"
+	"github.com/mide-clp/mandate/internal/checkup"
 	"github.com/mide-clp/mandate/internal/coinpage"
 	"github.com/mide-clp/mandate/internal/desk"
 	"github.com/mide-clp/mandate/internal/holdingrules"
@@ -67,6 +69,9 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 		return err == nil && ns.PerDay > 0 && n >= ns.PerDay
 	}}
 	dk.PriceNow, dk.Market = marketCache(cgc)
+	// the coins a request's person brought: the signed-in wallet's and the
+	// wallet in view's (?wallet=) holdings and list
+	dk.Mine = func(r *http.Request) []string { return mineOf(r.Context(), pool, srv, r) }
 	dk.Stopped = ns.DB.Stopped
 	if rs := useResearch(pool); rs != nil {
 		// a coin goes to the research engine with its ticker, name and
@@ -287,4 +292,49 @@ func didYours(ctx context.Context, pool *pgxpool.Pool, wallet, kind, mint, symbo
 	if err := yours.Record(ctx, pool, wallet, kind, mint, symbol); err != nil {
 		log.Printf("yours: %s", clients.RedactText(err.Error()))
 	}
+}
+
+// mineOf are the coins a request's person brought: held in the signed-in
+// wallet or the wallet in view (?wallet=), in the treasury of a Squads team
+// the signed-in wallet is in, or on the signed-in wallet's list.
+func mineOf(ctx context.Context, pool *pgxpool.Pool, srv *api.Server, r *http.Request) []string {
+	var hashes []string
+	me := ""
+	if srv.Guard != nil {
+		if id, ok := srv.Guard.Identify(r); ok && id.Subject != "" {
+			me = id.Subject
+			hashes = append(hashes, notes.WalletHash(me))
+		}
+	}
+	if a := strings.TrimSpace(r.URL.Query().Get("wallet")); a != "" {
+		if _, err := checkup.ParseAddress(a); err == nil {
+			hashes = append(hashes, notes.WalletHash(a))
+		}
+	}
+	if len(hashes) == 0 {
+		return []string{}
+	}
+	meHash := ""
+	if me != "" {
+		meHash = notes.WalletHash(me)
+	}
+	rows, err := pool.Query(ctx, `select h.mint from mandate.analyst_holding h
+			join (select wallet_hash, max(read_at) at from mandate.analyst_holding where wallet_hash = any($1)
+				or wallet_hash in (select encode(sha256(convert_to('mandate-wallet-v1:' || tr.vault, 'UTF8')), 'hex') from mandate.treasury tr
+					join mandate.team_member m on m.team_id = tr.team_id where m.wallet = $3)
+				group by wallet_hash) l on l.wallet_hash = h.wallet_hash and l.at = h.read_at
+			where h.judged
+		union select mint from mandate.user_list where wallet_hash = $2`, hashes, meHash, me)
+	if err != nil {
+		return []string{}
+	}
+	defer rows.Close()
+	out := []string{}
+	for rows.Next() {
+		var m string
+		if rows.Scan(&m) == nil {
+			out = append(out, m)
+		}
+	}
+	return out
 }

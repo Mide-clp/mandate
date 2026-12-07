@@ -17,7 +17,6 @@ import (
 	"fmt"
 	"math"
 	"time"
-
 )
 
 // Step is one spending step.
@@ -144,7 +143,6 @@ func Sentence(s Step, l Limits) string {
 	}
 	return "Closer looks are paused for now. Hourly checks still run."
 }
-
 
 // Call is the kind of model call a reservation is for.
 type Call string

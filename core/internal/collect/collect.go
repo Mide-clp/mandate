@@ -40,7 +40,7 @@ const (
 const (
 	DefaultBudget    = 120 // CoinGecko calls a run may make
 	TopPools         = 3   // pools per token whose own money is stored
-	DefaultStartHour = 10  // UTC; the watch set's batch starts at 09:00
+	DefaultStartHour = 10  // UTC
 )
 
 // Collector runs the day's collection.
@@ -50,12 +50,10 @@ type Collector struct {
 	CG *cg.Client
 	// Listed are extra mints to collect (MANDATE_COLLECT_MINTS).
 	Listed []string
-	// NoteTokens returns the mints Mandate's notes cover: the watch set and
-	// every token with a note (internal/watchset.CollectMints).
+	// NoteTokens returns the mints Mandate's notes cover: every coin a
+	// person still has (internal/usercoins).
 	NoteTokens func(ctx context.Context) ([]string, error)
-	// StartHour is the UTC hour from which the day's run may start (10,
-	// after the watch set's batch at 09:00, so the list frozen on its day
-	// is collected that day).
+	// StartHour is the UTC hour from which the day's run may start (10).
 	StartHour int
 	Budget    int
 	Now       func() time.Time

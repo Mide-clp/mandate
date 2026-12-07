@@ -264,7 +264,7 @@ func Hours(days float64) (string, bool) {
 
 // AtLimit reports whether a reading prints the same as its limit, so it is
 // said to be at the limit rather than a 0.0 of room on either side
-//.
+// .
 func AtLimit(v, threshold float64, unit string) bool {
 	return same(v, threshold) || Display(v, unit) == Display(threshold, unit)
 }

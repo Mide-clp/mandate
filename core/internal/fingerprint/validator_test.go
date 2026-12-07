@@ -116,7 +116,9 @@ func TestValidatorFingerprint(t *testing.T) {
 	sha := strings.Repeat("ab", 32)
 	id := addNote(t, pool, sha)
 	loop := &Loop{Pool: pool, On: func() bool { return true }, Cluster: Localnet,
-		Sender: func(context.Context) (*Sender, string, error) { return &Sender{RPC: rpc, Signer: poor, Poll: time.Second}, Localnet, nil }}
+		Sender: func(context.Context) (*Sender, string, error) {
+			return &Sender{RPC: rpc, Signer: poor, Poll: time.Second}, Localnet, nil
+		}}
 	if err := loop.Pass(ctx); err != nil {
 		t.Fatal(err)
 	}

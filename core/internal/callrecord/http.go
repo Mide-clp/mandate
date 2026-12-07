@@ -42,8 +42,8 @@ type Answer struct {
 
 // Handler serves, public and read-only:
 //
-//	GET /api/record?f=all|right|wrong|broken   the Record (counts, the notes, their 7-day results)
-//	GET /api/record?wallet=...                 the same, on one wallet's researched coins only
+//	GET /api/record                            the one line of proof (Proof): counts only, no coin
+//	GET /api/record?wallet=...&f=all|right|wrong|broken  the notes on one wallet's researched coins, with its proof
 //	GET /api/record/responses/{hash}           a stored CoinGecko answer behind a price on it
 //
 // The team's track record (fixes) keeps its own address under /api/t/{team}/record.
@@ -60,7 +60,16 @@ func (r *Record) Handler() http.Handler {
 			}
 			out, err = r.ForWallet(req.Context(), q.Get("f"), a)
 		} else {
-			out, err = r.Build(req.Context(), q.Get("f"))
+			// no wallet: a person sees no note, coin or call they did not
+			// bring, only the count
+			p, err := r.ProofOf(req.Context(), nil)
+			if err != nil {
+				log.Printf("record: %s", clients.RedactText(err.Error()))
+				problem(w, http.StatusInternalServerError, "internal", "Mandate could not build its Record just now. Try again in a minute.")
+				return
+			}
+			writeJSON(w, http.StatusOK, p)
+			return
 		}
 		if err != nil {
 			log.Printf("record: %s", clients.RedactText(err.Error()))

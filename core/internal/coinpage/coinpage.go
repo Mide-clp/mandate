@@ -158,8 +158,6 @@ func (s *Service) find(ctx context.Context, q string) (notes.Token, string, erro
 		t := notes.Token{Mint: q}
 		if n, err := s.Notes.DB.Latest(ctx, q); err == nil {
 			t = n.Token
-		} else if w, ok := s.watchCoin(ctx, "mint", q); ok {
-			t = w
 		}
 		return t, "", nil
 	}
@@ -169,9 +167,6 @@ func (s *Service) find(ctx context.Context, q string) (notes.Token, string, erro
 	}
 	sym := strings.ToUpper(m[1])
 	if t, err := s.Notes.DB.BySymbol(ctx, sym); err == nil {
-		return t, "", nil
-	}
-	if t, ok := s.watchCoin(ctx, "symbol", sym); ok {
 		return t, "", nil
 	}
 	if s.Resolver == nil {
@@ -188,20 +183,6 @@ func (s *Service) find(ctx context.Context, q string) (notes.Token, string, erro
 		return notes.Token{Symbol: r.Symbol, Name: r.Name, CoinID: r.ID}, StateNotSolana, nil
 	}
 	return notes.Token{Mint: r.Mint, Symbol: r.Symbol, Name: r.Name, CoinID: r.ID}, "", nil
-}
-
-// watchCoin finds a coin in the frozen watch set by its mint or ticker.
-func (s *Service) watchCoin(ctx context.Context, by, v string) (notes.Token, bool) {
-	q := `select mint, symbol, name, coin_id from mandate.watchset_coin where mint = $1 limit 1`
-	if by == "symbol" {
-		q = `select mint, symbol, name, coin_id from mandate.watchset_coin where upper(symbol) = $1 order by rank limit 1`
-	}
-	var t notes.Token
-	if err := s.Pool.QueryRow(ctx, q, v).Scan(&t.Mint, &t.Symbol, &t.Name, &t.CoinID); err != nil {
-		return t, false
-	}
-	t.Symbol = strings.ToUpper(t.Symbol)
-	return t, true
 }
 
 func (s *Service) name(t notes.Token) string {

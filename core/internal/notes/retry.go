@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/mide-clp/mandate/internal/usercoins"
 	"log"
 	"regexp"
 	"time"
@@ -60,7 +61,7 @@ func (d DB) RefusedToday(ctx context.Context, now time.Time) (Refusals, error) {
 			coalesce(n.error, ''), coalesce(n.claimed_at, n.created_at), n.retried_at is not null,
 			exists (select 1 from mandate.analyst_note r where r.retry_note_id = n.id)
 		from mandate.analyst_note n
-		where n.status = 'failed' and n.created_at >= $1
+		where n.status = 'failed' and n.created_at >= $1 and n.mint in (`+usercoins.SQL+`)
 		order by n.id`, now.UTC().Truncate(24*time.Hour))
 	if err != nil {
 		return out, err
@@ -241,71 +242,4 @@ func (s *Service) RetryRefused(ctx context.Context, check ProviderCheck, callsLe
 func (d DB) RetryPending(ctx context.Context, now time.Time) (bool, error) {
 	ref, err := d.RefusedToday(ctx, now)
 	return len(ref.Due) > 0, err
-}
-
-// BatchOutcome is what became of one watch-set batch's notes.
-type BatchOutcome struct {
-	Day                    int
-	Notes, Writing, Failed int
-	Refused                int // of Failed, turned away by the AI provider
-	Finished               bool
-}
-
-// BatchOutcomes counts each batch's notes, by the batch's time window.
-func (d DB) BatchOutcomes(ctx context.Context) ([]BatchOutcome, error) {
-	rows, err := d.Pool.Query(ctx, `select b.day, b.finished_at is not null, n.status, coalesce(n.error, '')
-		from mandate.watchset_batch b
-		join mandate.analyst_note n on n.created_at >= b.started_at and n.created_at <= coalesce(b.finished_at, now())
-		order by b.day`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []BatchOutcome
-	for rows.Next() {
-		var day int
-		var finished bool
-		var status, errText string
-		if err := rows.Scan(&day, &finished, &status, &errText); err != nil {
-			return nil, err
-		}
-		if len(out) == 0 || out[len(out)-1].Day != day {
-			out = append(out, BatchOutcome{Day: day, Finished: finished})
-		}
-		o := &out[len(out)-1]
-		o.Notes++
-		switch status {
-		case "writing":
-			o.Writing++
-		case "failed", "refused":
-			o.Failed++
-			if providerRefusal.MatchString(errText) {
-				o.Refused++
-			}
-		}
-	}
-	return out, rows.Err()
-}
-
-// SayBatchFailures logs one line for each batch whose notes are all done
-// and some of them failed, once per change of its count. The
-// line names the batch's day and counts only: no address, no error text.
-func (s *Service) SayBatchFailures(ctx context.Context) error {
-	bs, err := s.DB.BatchOutcomes(ctx)
-	if err != nil {
-		return err
-	}
-	s.retryMu.Lock()
-	defer s.retryMu.Unlock()
-	if s.batchSaid == nil {
-		s.batchSaid = map[int]int{}
-	}
-	for _, b := range bs {
-		if !b.Finished || b.Writing > 0 || b.Failed == 0 || s.batchSaid[b.Day] == b.Failed {
-			continue
-		}
-		s.batchSaid[b.Day] = b.Failed
-		log.Printf("notes: batch of day %d: %d of its %d notes could not be written (%d turned away by the AI provider)", b.Day, b.Failed, b.Notes, b.Refused)
-	}
-	return nil
 }

@@ -19,6 +19,7 @@ import (
 
 	"github.com/mide-clp/mandate/internal/desk"
 	"github.com/mide-clp/mandate/internal/notes"
+	"github.com/mide-clp/mandate/internal/usercoins"
 	"github.com/mide-clp/mandate/internal/yours"
 )
 
@@ -209,7 +210,8 @@ func (f *Feed) noteSteps(ctx context.Context, mints []string) ([]Step, error) {
 			row_number() over (partition by n.mint order by n.written_at, n.id),
 			g.graded_at
 		from mandate.analyst_note n left join mandate.analyst_grade g on g.note_id = n.id
-		where n.status = 'ready' and n.written_at is not null and ($1::text[] is null or n.mint = any($1))`, mints)
+		where n.status = 'ready' and n.written_at is not null and ($1::text[] is null or n.mint = any($1))
+			and n.id in (`+usercoins.NotesSQL+`)`, mints)
 	if err != nil {
 		return nil, err
 	}
@@ -341,7 +343,7 @@ func (f *Feed) checkSteps(ctx context.Context, mints []string) ([]Step, error) {
 // gradeSteps: the calls checked at 7 days, one step a day.
 func (f *Feed) gradeSteps(ctx context.Context, mints []string) ([]Step, error) {
 	rows, err := f.Pool.Query(ctx, `with g as (select g.* from mandate.analyst_grade g join mandate.analyst_note n on n.id = g.note_id
-			where $1::text[] is null or n.mint = any($1))
+			where ($1::text[] is null or n.mint = any($1)) and n.id in (`+usercoins.NotesSQL+`))
 		select to_char(graded_at at time zone 'utc', 'YYYY-MM-DD'), max(graded_at), count(*), count(*) filter (where is_right),
 			(select count(*) from g g2 where g2.graded_at < min(g.graded_at))
 		from g group by 1`, mints)

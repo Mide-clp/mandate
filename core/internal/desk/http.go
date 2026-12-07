@@ -14,6 +14,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/clients"
 
 	"github.com/mide-clp/mandate/internal/notes"
+	"github.com/mide-clp/mandate/internal/usercoins"
 )
 
 // MaxChanged is how many change rows Home shows.
@@ -28,11 +29,21 @@ type Changed struct {
 	FirstDay bool `json:"first_day"`
 }
 
-// Changed lists, worst first, what changed at the last daily check across
-// the coins with notes.
-func (s *Service) Changed(ctx context.Context) (Changed, error) {
+// Changed lists, worst first, what changed at the last daily check on the
+// coins mints (one person's own; nil: every coin, for the check's time
+// only, never sent).
+func (s *Service) Changed(ctx context.Context, mints ...[]string) (Changed, error) {
 	out := Changed{Rows: []Change{}}
-	rows, err := s.Pool.Query(ctx, `select distinct on (mint) id from mandate.analyst_note where status = 'ready' order by mint, written_at desc limit 500`)
+	var only []string
+	if len(mints) > 0 {
+		only = mints[0]
+		if only == nil {
+			only = []string{}
+		}
+	}
+	rows, err := s.Pool.Query(ctx, `select distinct on (mint) id from mandate.analyst_note where status = 'ready'
+		and ($1::text[] is null or mint = any($1)) and id in (`+usercoins.NotesSQL+`)
+		order by mint, written_at desc limit 500`, only)
 	if err != nil {
 		return out, err
 	}
@@ -172,64 +183,26 @@ func (s *Service) History(ctx context.Context) ([]Day, error) {
 	return out, nil
 }
 
-// Match is one row of the lookup's list.
+// Match is one row of the lookup's list, from CoinGecko's coin list only:
+// nothing Mandate stored about the coin.
 type Match struct {
-	ID      string `json:"id"`
-	Symbol  string `json:"symbol"`
-	Name    string `json:"name"`
-	Mint    string `json:"mint"`
-	HasNote bool   `json:"has_note"`
-	// Image is the coin's logo and PriceUSD its last stored price, from
-	// what Mandate has already read (no call is made); null when not known.
-	Image    *string  `json:"image"`
-	PriceUSD *float64 `json:"price_usd"`
+	ID     string `json:"id"`
+	Symbol string `json:"symbol"`
+	Name   string `json:"name"`
+	Mint   string `json:"mint"`
 }
 
 // MaxMatches is the most rows the lookup lists.
 const MaxMatches = 6
 
-// Search lists up to 6 coins Mandate knows (its notes and the coins it
-// follows) whose ticker, name or address starts with q, best first.
+// Search lists up to 6 Solana coins of CoinGecko's coin list whose ticker,
+// name or address matches q, best first.
 func (s *Service) Search(ctx context.Context, q string) ([]Match, error) {
-	out := []Match{}
 	v := strings.TrimPrefix(strings.TrimSpace(q), "$")
 	if v == "" || len(v) > 64 {
-		return out, nil
+		return []Match{}, nil
 	}
-	low := strings.ToLower(v)
-	rows, err := s.Pool.Query(ctx, `with coins as (
-			select mint, upper(symbol) as symbol, name, true as has_note, 0 as src from mandate.analyst_note where status = 'ready'
-			union all
-			select mint, upper(symbol), name, false, 1 from mandate.watchset_coin
-		), best as (
-			select distinct on (mint) mint, symbol, name, bool_or(has_note) over (partition by mint) as has_note from coins
-			where mint <> '' order by mint, src
-		)
-		select best.mint, best.symbol, best.name, has_note, nullif(r.pack->>'image', ''), (r.pack->'market'->>'price_usd')::float8,
-			case when lower(best.symbol) = $1 or best.mint = $2 then 0 when lower(best.symbol) like $3 then 1 when lower(best.name) like $3 then 2
-				when lower(best.name) like '%' || $1 || '%' then 3 else 4 end as score
-		from best left join mandate.coin_research r on r.mint = best.mint
-		where lower(best.symbol) like $3 or lower(best.name) like $3 or lower(best.name) like '%' || $1 || '%' or (length($1) >= 4 and lower(best.mint) like $3) or best.mint = $2
-		order by score, has_note desc, best.symbol limit $4`, low, v, likePrefix(low), MaxMatches)
-	if err != nil {
-		return out, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var m Match
-		var score int
-		if err := rows.Scan(&m.Mint, &m.Symbol, &m.Name, &m.HasNote, &m.Image, &m.PriceUSD, &score); err != nil {
-			return out, err
-		}
-		m.ID = m.Mint
-		out = append(out, m)
-	}
-	return out, rows.Err()
-}
-
-func likePrefix(s string) string {
-	r := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
-	return r.Replace(s) + "%"
+	return searchList(s.solanaCoins(ctx), v, MaxMatches), nil
 }
 
 func writeJSON(w http.ResponseWriter, code int, v any) {
@@ -269,7 +242,12 @@ func (s *Service) Handler() http.Handler {
 		writeJSON(w, http.StatusOK, c)
 	})
 	mux.HandleFunc("GET /api/changed", func(w http.ResponseWriter, r *http.Request) {
-		c, err := s.Changed(r.Context())
+		// a person sees only their own coins' changes
+		var mine []string
+		if s.Mine != nil {
+			mine = s.Mine(r)
+		}
+		c, err := s.Changed(r.Context(), mine)
 		if err != nil {
 			log.Printf("changed: %s", clients.RedactText(err.Error()))
 			problem(w, http.StatusInternalServerError, "internal", "Mandate could not read the last check just now.")

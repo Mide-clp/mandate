@@ -13,32 +13,27 @@ import (
 	"github.com/mide-clp/mandate/internal/notes"
 )
 
-// Recently researched lists a coin only when Mandate researches it on its own
-// schedule (the watch set); never a coin wallets brought, even two, never a dive older than 7 days, at most 8, newest
-// first, with no wallet, asker, call or score.
+// Recently researched lists only a person's own coins: the mints their
+// browser sends and, signed in, the wallet's own (its list, its dives); never
+// another wallet's coin, never a dive older than 7 days, newest first, with
+// no wallet, asker, call or score. A fresh visitor sees nothing.
 func TestRecentlyResearched(t *testing.T) {
 	pool := testPool(t)
 	ctx := context.Background()
 	now := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
 	mint := func(n int) string { return fmt.Sprintf("Tok%040d", n) }
 	subject := func(n int) string { return fmt.Sprintf("sub-%d", n) }
-	for n := 1; n <= 13; n++ {
+	for n := 1; n <= 5; n++ {
 		if _, err := pool.Exec(ctx, `insert into mandate.research_subject (mint, subject_id, item_id, via) values ($1, $2, $2, 'coin')`, mint(n), subject(n)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	// 1: in the watch set; 2: one wallet brought it; 3: two wallets did;
-	// 4: in the watch set, researched 8 days ago; 5..13: watch set, to fill
-	watch := func(n int, sym string) {
-		if _, err := pool.Exec(ctx, `insert into mandate.watchset_coin (rank, coin_id, symbol, name, mint, market_cap_usd, frozen_at, response_hash)
-			values ($1, $2, $3, $3 || ' coin', $4, 1, $5, 'h')`, n, "c"+sym, sym, mint(n), now); err != nil {
-			t.Fatal(err)
-		}
-	}
-	watch(1, "ONE")
-	watch(4, "OLD")
-	for n := 5; n <= 13; n++ {
-		watch(n, fmt.Sprintf("W%d", n))
+	a, b := "WaLLetA", "WaLLetB"
+	// 1: on A's list; 2: B's dive; 3: the browser sends it; 4: A's dive, 8
+	// days ago; 5: A's dive
+	if _, err := pool.Exec(ctx, `insert into mandate.user_list (wallet_hash, wallet_short, mint, symbol, name) values ($1, 'W…A', $2, 'ONE', 'One coin')`,
+		notes.WalletHash(a), mint(1)); err != nil {
+		t.Fatal(err)
 	}
 	dive := func(wallet string, n int, sym string) {
 		if _, err := pool.Exec(ctx, `insert into mandate.user_event (wallet_hash, kind, mint, symbol) values ($1, 'dive', $2, $3)`,
@@ -46,20 +41,20 @@ func TestRecentlyResearched(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	dive("WaLLetA", 2, "LONE")
-	dive("WaLLetA", 2, "LONE") // the same wallet twice is still one wallet
-	dive("WaLLetA", 3, "TWO")
-	dive("WaLLetB", 3, "TWO")
+	dive(b, 2, "BEES")
+	dive(b, 3, "THREE")
+	dive(a, 4, "OLD")
+	dive(a, 5, "FIVE")
 
 	var dives []map[string]any
-	for n := 1; n <= 13; n++ {
+	for n := 1; n <= 5; n++ {
 		at := now.Add(-time.Duration(n) * time.Hour)
 		if n == 4 {
 			at = now.Add(-8 * 24 * time.Hour)
 		}
 		dives = append(dives, map[string]any{"subject_id": subject(n), "status": "done", "finished_at": at, "cost_usd": 0.24})
 	}
-	dives = append(dives, map[string]any{"subject_id": subject(1), "status": "running", "finished_at": nil})
+	dives = append(dives, map[string]any{"subject_id": subject(2), "status": "running", "finished_at": nil})
 	eng := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/api/bundles" || r.URL.RawQuery != "" {
 			http.NotFound(w, r)
@@ -71,32 +66,40 @@ func TestRecentlyResearched(t *testing.T) {
 	recentKept = recentCache{}
 	t.Cleanup(func() { recentKept = recentCache{} })
 
-	d := &Door{Seam: New(Config{BaseURL: eng.URL, Pool: pool}), Who: func(*http.Request) Who { return Who{} }}
+	signed := ""
+	d := &Door{Seam: New(Config{BaseURL: eng.URL, Pool: pool}), Who: func(*http.Request) Who { return Who{Signed: signed} }}
 	front := httptest.NewServer(d.Handler())
 	t.Cleanup(front.Close)
-	resp, err := http.Get(front.URL + "/api/research/recent")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer resp.Body.Close()
-	var raw map[string][]map[string]any
-	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil || resp.StatusCode != 200 {
-		t.Fatalf("signed out: %d %v", resp.StatusCode, err)
-	}
-	got := []string{}
-	for _, c := range raw["coins"] {
-		got = append(got, c["symbol"].(string))
-		for k := range c {
-			if k != "mint" && k != "symbol" && k != "name" && k != "researched_at" {
-				t.Fatalf("a row carries %q: %v", k, c)
+	list := func(q string) []string {
+		t.Helper()
+		resp, err := http.Get(front.URL + "/api/research/recent" + q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		var raw map[string][]map[string]any
+		if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil || resp.StatusCode != 200 {
+			t.Fatalf("%s: %d %v", q, resp.StatusCode, err)
+		}
+		got := []string{}
+		for _, c := range raw["coins"] {
+			got = append(got, c["symbol"].(string))
+			for k := range c {
+				if k != "mint" && k != "symbol" && k != "name" && k != "researched_at" {
+					t.Fatalf("a row carries %q: %v", k, c)
+				}
 			}
 		}
+		return got
 	}
-	want := "ONE,W5,W6,W7,W8,W9,W10,W11"
-	if strings.Join(got, ",") != want {
-		t.Fatalf("listed %v, want %s", got, want)
+	if got := list(""); len(got) != 0 {
+		t.Fatalf("a fresh visitor sees %v", got)
 	}
-	if raw["coins"][0]["name"] != "ONE coin" {
-		t.Fatalf("name: %v", raw["coins"][0])
+	if got := strings.Join(list("?mints="+mint(3)), ","); got != "THREE" {
+		t.Fatalf("signed out with its coin: %s", got)
+	}
+	signed = a
+	if got := strings.Join(list("?mints="+mint(3)), ","); got != "ONE,THREE,FIVE" {
+		t.Fatalf("signed in: %s, want ONE,THREE,FIVE", got)
 	}
 }
