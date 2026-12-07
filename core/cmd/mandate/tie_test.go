@@ -2,14 +2,18 @@ package main
 
 import (
 	"context"
+	"net/http"
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mide-clp/longtail-platform/go/db"
 	pmig "github.com/mide-clp/longtail-platform/migrations"
 
+	"github.com/mide-clp/mandate/internal/api"
+	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/store"
 )
 
@@ -93,5 +97,35 @@ func TestTieOf(t *testing.T) {
 	}
 	if !rulesChecked(ctx, pool, team) {
 		t.Fatal("rules read as not checked after a check")
+	}
+
+	// Yours on a coin: a member's team treasury that holds it, with the
+	// line of a condition that broke, then the rules line; a treasury
+	// that does not hold the coin is left out
+	if _, err := pool.Exec(ctx, `insert into mandate.team_member (team_id, wallet, permissions) values ($1, 'member', '{vote}')`, team); err != nil {
+		t.Fatal(err)
+	}
+	v1, v2, n := 30.0, 70.0, 12.5
+	if err := (notes.DB{Pool: pool}).SaveHoldings(ctx, notes.WalletHash(vault), "Vaul…BBBB", time.Now(),
+		[]notes.Holding{{Rank: 1, Mint: "coinZ", Symbol: "ZZZ", ValueUSD: &v2}, {Rank: 2, Mint: "coinA", Symbol: "AAA", ValueUSD: &v1, Amount: &n}}, 0); err != nil {
+		t.Fatal(err)
+	}
+	broken := `{"broken":[{"mint":"coinA","line":"A condition on AAA broke: first."}]}`
+	srv := &api.Server{Desk: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(broken)) })}
+	of := treasuriesOf(srv, st, pool)
+	ts := of(ctx, "member", "coinA")
+	if len(ts) != 1 || ts[0].TeamName != "Orbit" || ts[0].Share == nil || *ts[0].Share != 0.3 || ts[0].Amount == nil || *ts[0].Amount != 12.5 ||
+		ts[0].Line != "A condition on AAA broke: first." {
+		t.Fatalf("treasury with a broken condition: %+v", ts)
+	}
+	broken = `{"broken":[]}`
+	if ts = of(ctx, "member", "coinA"); len(ts) != 1 || ts[0].Line != "No rule of your team is broken on it." {
+		t.Fatalf("treasury with nothing broken: %+v", ts)
+	}
+	if ts = of(ctx, "member", "coinQ"); len(ts) != 0 {
+		t.Fatalf("a coin the treasury does not hold: %+v", ts)
+	}
+	if ts = of(ctx, "stranger", "coinA"); len(ts) != 0 {
+		t.Fatalf("somebody outside the team: %+v", ts)
 	}
 }
