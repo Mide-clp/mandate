@@ -319,3 +319,27 @@ func TestPGProposalsAreDecidedNeverRun(t *testing.T) {
 		t.Fatalf("unknown ask %d", code)
 	}
 }
+
+func TestPGASameQuestionTheSameDayIsAnsweredFromTheFirstAnswer(t *testing.T) {
+	f := setup(t)
+	now := time.Now().UTC()
+	// an answer given today
+	f.one(`insert into asset_asks (subject_id, question, fresh, status, cap_usd, answer, model, cost_usd, finished_at)
+		values ($1::uuid, 'What could break it?', true, 'done', 0.25, '{"summary":"[Example answer]"}', 'm', 0.12, $2) returning id::text`, f.coin, now)
+	got, err := Create(f.ctx, f.pool, f.coin, Input{Question: "  what could   break it "}, now)
+	if err != nil || got == nil || got.Ask == nil {
+		t.Fatalf("a repeated question was not answered: %v", err)
+	}
+	if got.JobID != "" || got.Ask.Status != "done" {
+		t.Fatalf("a repeated question started work: job %q, status %q", got.JobID, got.Ask.Status)
+	}
+	var n int
+	var cost float64
+	if err := f.pool.QueryRow(f.ctx, `select count(*)::int, coalesce(sum(cost_usd), 0)::float8 from asset_asks where subject_id = $1::uuid`, f.coin).Scan(&n, &cost); err != nil || n != 2 || cost != 0.12 {
+		t.Fatalf("rows %d, cost %v, err %v: want 2 rows and no new cost", n, cost, err)
+	}
+	// a different question is not answered from it
+	if other, err := Create(f.ctx, f.pool, f.coin, Input{Question: "Who holds it?"}, now); err == nil && other.JobID == "" {
+		t.Fatal("a new question was answered without any work")
+	}
+}

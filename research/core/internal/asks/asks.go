@@ -220,6 +220,12 @@ func Create(ctx context.Context, pool *pgxpool.Pool, subjectID string, in Input,
 			return nil, refuse(400, "The asset to compare with was not found.")
 		}
 	}
+	// The same question about the same coin, already answered today, is
+	// answered again from that answer: no job and no AI spend, so it works
+	// whatever the budget or a pause says.
+	if out, err := reuse(ctx, pool, subjectID, compare, question, fresh, now); err != nil || out != nil {
+		return out, err
+	}
 	q := ReadQuote(ctx, pool, now)
 	if !q.Enabled {
 		return nil, refuse(409, "Asks are switched off. Turn on Answer my questions about an asset in Settings first; nothing was queued or spent.")
@@ -533,4 +539,32 @@ func Decide(ctx context.Context, pool *pgxpool.Pool, askID string, seq int, deci
 	}
 	out.Line = out.Next.Line
 	return out, nil
+}
+
+// reuse answers a question from today's answer to the same question (same
+// coin, same compare coin, same fresh setting; letter case and spacing
+// aside). It writes a new finished row at no cost, or returns nil when
+// there is no such answer.
+func reuse(ctx context.Context, pool *pgxpool.Pool, subjectID, compare, question string, fresh bool, now time.Time) (*Queued, error) {
+	day := now.UTC().Truncate(24 * time.Hour)
+	var askID string
+	err := pool.QueryRow(ctx, `insert into asset_asks (subject_id, compare_subject_id, question, fresh, status, est_cost_usd, cap_usd, answer, model, cost_usd, finished_at)
+		select subject_id, compare_subject_id, $3, fresh, 'done', 0, cap_usd, answer, model, 0, $5
+		from asset_asks
+		where subject_id::text = $1 and coalesce(compare_subject_id::text, '') = $2 and fresh = $4
+		  and status = 'done' and answer is not null and finished_at >= $6
+		  and lower(regexp_replace(btrim(question), '[[:space:]?.!]+$', '')) = lower(regexp_replace(btrim($3), '[[:space:]?.!]+$', ''))
+		order by finished_at desc limit 1
+		returning id::text`, subjectID, compare, question, fresh, now, day).Scan(&askID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	a, err := Get(ctx, pool, askID, now)
+	if err != nil {
+		return nil, err
+	}
+	return &Queued{Ask: a, Line: "Answered from today's answer to the same question."}, nil
 }
