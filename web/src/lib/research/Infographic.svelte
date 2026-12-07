@@ -116,6 +116,8 @@
   const vBases = $derived((VAL.bases ?? []).filter((b) => b.display));
   const vPeers = $derived(VAL.peers?.coins ?? []);
   const caseLabel = (name: string, or: string) => vCases.find((c) => c.name === name)?.label || or;
+  /** A valuation sentence with its prices rounded as the picture rounds them: "$0.1646" is "$0.16". */
+  const priced = (t: string) => tidy(t).replace(/\$(\d+\.\d+)(?!\d)/g, (_, n: string) => usd(Number(n)));
   const times = (v: number | null) => (v == null ? '' : `${v >= 10 ? v.toFixed(0) : v.toFixed(2).replace(/\.?0+$/, '')} times`);
   const at = (v: number) => (hasVal ? Math.max(0, Math.min(100, ((v - (lowU as number)) / ((highU as number) - (lowU as number))) * 100)).toFixed(1) : '0');
   const gap = $derived(VAL.gap_pct);
@@ -559,14 +561,14 @@
           {/if}
           {#if vCases.length && !noVal}
             <div class="panel"><h3>What it could be worth</h3><div class="vcases">
-              {#each vCases as c (c.name)}<div><span class="lab">{c.label || c.name}</span><b>{c.target_usd != null ? usd(c.target_usd) : c.display}</b>{#if c.probability != null}<span class="ch">{Math.round(c.probability <= 1 ? c.probability * 100 : c.probability)}% chance</span>{/if}{#if c.basis}<p class="note">{tidy(c.basis)}</p>{/if}</div>{/each}
+              {#each vCases as c (c.name)}<div><span class="lab">{c.label || c.name}</span><b>{c.target_usd != null ? usd(c.target_usd) : c.display}</b>{#if c.probability != null}<span class="ch">{Math.round(c.probability <= 1 ? c.probability * 100 : c.probability)}% chance</span>{/if}{#if c.basis}<p class="note">{priced(c.basis)}</p>{/if}</div>{/each}
             </div></div>
           {/if}
           <Credit kind="price" />
           {#if (!newVal && (VAL.method.length || VAL.compared_with.length || VAL.line)) || vBases.length || vPeers.length}
             <details class="more"><summary>Read the detail: how it was valued</summary><div class="in">
               {#if VAL.line && !newVal}<p>{noStance(VAL.line)}</p>{/if}
-              {#if vBases.length}<h4>Each way of measuring it</h4><ul class="plain">{#each vBases as b (b.key)}<li><Icon name={b.used ? 'check' : 'dash'} /><span>{tidy(b.display)}{#if !b.used}{' '}<span class="faint">Not used for the value.</span>{/if}</span></li>{/each}</ul>{/if}
+              {#if vBases.length}<h4>Each way of measuring it</h4><ul class="plain">{#each vBases as b (b.key)}<li><Icon name={b.used ? 'check' : 'dash'} /><span>{priced(b.display)}{#if !b.used}{' '}<span class="faint">Not used for the value.</span>{/if}</span></li>{/each}</ul>{/if}
               {#if vPeers.length}<h4>Its peers{VAL.peers?.category ? `: ${VAL.peers.category}` : ''}</h4>{#if VAL.peers?.line}<p>{tidy(VAL.peers.line)}</p>{/if}
                 <div class="peers"><table class="tb"><thead><tr><th>Coin</th><th>Market value</th><th>Fees, 30 days</th><th>× a year of fees</th></tr></thead><tbody>{#each vPeers as p (p.symbol + p.name)}<tr><td>{p.name} <span class="faint">{p.symbol}</span></td><td class="num">{big(p.market_cap_usd)}</td><td class="num">{big(p.fees_30d_usd)}</td><td class="num">{times(p.fees_multiple)}</td></tr>{/each}</tbody></table></div>{/if}
               {#each newVal ? [] : readerLines(VAL.method) as m, i (i)}<p>{noStance(m)}</p>{/each}
