@@ -353,9 +353,11 @@ var (
 	spaces   = regexp.MustCompile(`\s{2,}`)
 	spaceDot = regexp.MustCompile(`\s+([.,;:])`)
 	// a sentence about how the research was made is not for a reader
+	aside   = regexp.MustCompile(`\s*\([^()]*\)`)
+	getCall = regexp.MustCompile(`\bget[A-Z]\w+`)
 	// Mandate never tells a reader to buy, sell or avoid
 	advice   = regexp.MustCompile(`(?i)\b(avoid|buy|sell|accumulate|short|long) (stance|rating|recommendation|call|signal)\b|\b(we|investors should|holders should) (recommend|buy|sell|avoid)\b|\bnot financial advice\b`)
-	internal = regexp.MustCompile(`(?i)\b(sessions?|tool (?:execution|call|budget)|turn limit|budget limit|token budget|partial sessions?|bundle|scout|synthesis|contrarian|devil'?s advocate|researcher role|token_market|protocol_overview|asset_profile|dex_pairs|token_holders|token_authorities|compare_protocols|market_peers|source_urls?|source url|unopened source|snapshot|placeholder|json|api key|api records?|api restrictions?|missing api|credentials?|unconfigured|not configured|not set up|api (?:data|metrics|access|tiers?|limits?|quota|endpoints?|responses?|calls?)|(?:read|search|data) api|rate limit|http \d{3}|the prompt|llm|model|research modules?|modules? returned|returned (?:no|incomplete|partial) data|incomplete data|this research rests|research rests on|capping confidence|caps? confidence|confidence (?:at|to|of) 0?\.\d+)\b`)
+	internal = regexp.MustCompile(`(?i)\b(sessions?|tool (?:execution|call|budget)|turn limit|budget limit|token budget|partial sessions?|bundle|scout|synthesis|contrarian|devil'?s advocate|researcher role|token_market|protocol_overview|asset_profile|dex_pairs|token_holders|token_authorities|compare_protocols|market_peers|source_urls?|source url|unopened source|snapshot|placeholder|json|api key|api records?|api restrictions?|missing api|failed due to|pubkey|timed out|timeout|credentials?|unconfigured|not configured|not set up|api (?:data|metrics|access|tiers?|limits?|quota|endpoints?|responses?|calls?)|(?:read|search|data) api|rate limit|http \d{3}|the prompt|llm|model|research modules?|modules? returned|returned (?:no|incomplete|partial) data|incomplete data|this research rests|research rests on|capping confidence|caps? confidence|confidence (?:at|to|of) 0?\.\d+)\b`)
 )
 
 // claimIDs lists the claim ids a text names.
@@ -376,9 +378,17 @@ func claimIDs(s string, known map[string]bool) []string {
 func clean(s string) string {
 	s = idGroup.ReplaceAllString(s, "")
 	s = idBare.ReplaceAllString(s, "")
+	// an aside in brackets about how something was read goes; the
+	// sentence about the coin around it stays
+	s = aside.ReplaceAllStringFunc(s, func(m string) string {
+		if internal.MatchString(m) || getCall.MatchString(m) {
+			return ""
+		}
+		return m
+	})
 	var keep []string
 	for _, sent := range sentences(s) {
-		if internal.MatchString(sent) || advice.MatchString(sent) {
+		if internal.MatchString(sent) || advice.MatchString(sent) || getCall.MatchString(sent) {
 			continue
 		}
 		keep = append(keep, sent)
