@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"strings"
@@ -19,34 +20,66 @@ import (
 	"github.com/mide-clp/mandate/internal/store"
 )
 
-// MyWalletsMax is how many checked wallets a signed-in wallet keeps; the
-// oldest unlabelled one goes first.
-const MyWalletsMax = 30
+// MyWalletsMax is how many checked wallets the switcher lists; the oldest
+// unnamed ones past it are dropped.
+const MyWalletsMax = 12
 
-// MyWallet is one wallet a signed-in wallet checked, as the switcher lists it.
-type MyWallet struct {
-	Address   string     `json:"address"`
-	Label     string     `json:"label"`
-	CheckedAt time.Time  `json:"checked_at"`
-	TotalUSD  *float64   `json:"total_usd"`
-	NeedYou   int        `json:"need_you"`
-	ReadAt    *time.Time `json:"read_at"`
-	// Own is the signed-in wallet itself.
-	Own bool `json:"own"`
+// MyNameMax is the longest name a wallet may be given, in letters.
+const MyNameMax = 24
+
+// MyOwn is the signed-in wallet itself, as the switcher shows it.
+type MyOwn struct {
+	Address  string     `json:"address"`
+	ValueUSD *float64   `json:"value_usd"`
+	Needs    int        `json:"needs"`
+	ReadAt   *time.Time `json:"read_at"`
 }
 
-// MyTeam is a Squads team the signed-in wallet is a member of.
+// MyWallet is one wallet the signed-in wallet checked.
+type MyWallet struct {
+	Address   string    `json:"address"`
+	Name      string    `json:"name"`
+	ValueUSD  *float64  `json:"value_usd"`
+	Needs     int       `json:"needs"`
+	CheckedAt time.Time `json:"checked_at"`
+}
+
+// MyTeam is a Squads team the signed-in wallet is a member of, with one
+// line on its state.
 type MyTeam struct {
-	ID       int64  `json:"id"`
-	Name     string `json:"name"`
-	Multisig string `json:"multisig"`
-	Vault    string `json:"vault"`
+	ID            int64    `json:"id"`
+	Name          string   `json:"name"`
+	Multisig      string   `json:"multisig"`
+	Vault         string   `json:"vault"`
+	VaultTotalUSD *float64 `json:"vault_total_usd"`
+	Line          string   `json:"line"`
+}
+
+// teamLine is a team's state in one line: proposals waiting for a signer,
+// then broken rules, then "Rules hold" once its rules were checked.
+func teamLine(ctx context.Context, pool *pgxpool.Pool, teamID int64) string {
+	var waiting, broken int
+	_ = pool.QueryRow(ctx, `select (select count(*) from mandate.proposal where team_id = $1 and status = 'filed'),
+		(select count(*) from mandate.breach where team_id = $1 and closed_at is null)`, teamID).Scan(&waiting, &broken)
+	switch {
+	case waiting == 1:
+		return "1 proposal waiting for a signer"
+	case waiting > 1:
+		return fmt.Sprintf("%d proposals waiting for a signer", waiting)
+	case broken == 1:
+		return "1 rule broken"
+	case broken > 1:
+		return fmt.Sprintf("%d rules broken", broken)
+	case rulesChecked(ctx, pool, teamID):
+		return "Rules hold"
+	}
+	return ""
 }
 
 // myWallets turns on, for a signed-in wallet only (401 otherwise):
 //
-//	GET    /api/me/wallets            {wallets: [your wallet first, then the ones you checked, newest first], teams}
-//	PUT    /api/me/wallets/{address}  {label}: keep a wallet with a label ("" takes the label off)
+//	GET    /api/me/wallets            {own, checked (newest first, at most MyWalletsMax), teams}
+//	PUT    /api/me/wallets/{address}  {name}: keep a wallet with a name ("" takes the name off)
 //	DELETE /api/me/wallets/{address}  forget it
 //
 // and wraps GET /api/wallets/{address} so a signed-in wallet's checks are
@@ -78,14 +111,17 @@ func myWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hs *holding
 				return
 			}
 			ctx := r.Context()
+			// values are the last ones stored: nothing here reads a wallet
 			out := struct {
-				Wallets []MyWallet `json:"wallets"`
+				Own     MyOwn      `json:"own"`
+				Checked []MyWallet `json:"checked"`
 				Teams   []MyTeam   `json:"teams"`
-			}{Wallets: []MyWallet{}, Teams: []MyTeam{}}
-			own := MyWallet{Address: me, Own: true}
-			list := []MyWallet{}
-			rows, err := pool.Query(ctx, `select address, label, checked_at from mandate.user_wallet where owner_hash = $1 order by checked_at desc limit $2`,
-				notes.WalletHash(me), MyWalletsMax)
+			}{Own: MyOwn{Address: me}, Checked: []MyWallet{}, Teams: []MyTeam{}}
+			if sum, err := hs.Summarize(ctx, me); err == nil {
+				out.Own.ValueUSD, out.Own.Needs, out.Own.ReadAt = sum.TotalUSD, sum.NeedYou, sum.ReadAt
+			}
+			rows, err := pool.Query(ctx, `select address, label, checked_at from mandate.user_wallet where owner_hash = $1 and address <> $3
+				order by checked_at desc limit $2`, notes.WalletHash(me), MyWalletsMax, me)
 			if err != nil {
 				log.Printf("my wallets: %s", clients.RedactText(err.Error()))
 				say(w, http.StatusInternalServerError, "internal", "Mandate could not read your wallets just now. Try again in a minute.")
@@ -93,27 +129,24 @@ func myWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hs *holding
 			}
 			for rows.Next() {
 				var x MyWallet
-				if err := rows.Scan(&x.Address, &x.Label, &x.CheckedAt); err != nil {
-					continue
+				if err := rows.Scan(&x.Address, &x.Name, &x.CheckedAt); err == nil {
+					out.Checked = append(out.Checked, x)
 				}
-				if x.Address == me {
-					own.Label, own.CheckedAt = x.Label, x.CheckedAt
-					continue
-				}
-				list = append(list, x)
 			}
 			rows.Close()
-			for _, x := range append([]MyWallet{own}, list...) {
-				if s, err := hs.Summarize(ctx, x.Address); err == nil {
-					x.TotalUSD, x.NeedYou, x.ReadAt = s.TotalUSD, s.NeedYou, s.ReadAt
+			for i := range out.Checked {
+				if sum, err := hs.Summarize(ctx, out.Checked[i].Address); err == nil {
+					out.Checked[i].ValueUSD, out.Checked[i].Needs = sum.TotalUSD, sum.NeedYou
 				}
-				out.Wallets = append(out.Wallets, x)
 			}
 			if teams, err := st.TeamsForWallet(ctx, me); err == nil {
 				for _, t := range teams {
-					tm := MyTeam{ID: t.ID, Name: t.Name, Multisig: t.Multisig}
-					if tr, err := st.TreasuryOf(ctx, t.ID); err == nil {
+					tm := MyTeam{ID: t.ID, Name: t.Name, Multisig: t.Multisig, Line: teamLine(ctx, pool, t.ID)}
+					if tr, err := st.TreasuryOf(ctx, t.ID); err == nil && tr.Vault != "" {
 						tm.Vault = tr.Vault
+						if sum, err := hs.Summarize(ctx, tr.Vault); err == nil {
+							tm.VaultTotalUSD = sum.TotalUSD
+						}
 					}
 					out.Teams = append(out.Teams, tm)
 				}
@@ -134,25 +167,25 @@ func myWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hs *holding
 				return
 			}
 			var in struct {
-				Label *string `json:"label"`
+				Name *string `json:"name"`
 			}
-			if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&in); err != nil || in.Label == nil {
-				say(w, http.StatusBadRequest, "bad_label", "Send a label, such as {\"label\": \"Trading\"}.")
+			if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&in); err != nil || in.Name == nil {
+				say(w, http.StatusBadRequest, "bad_name", "Send a name, such as {\"name\": \"Trading\"}.")
 				return
 			}
-			label := strings.Join(strings.Fields(*in.Label), " ")
-			if utf8.RuneCountInString(label) > 40 {
-				say(w, http.StatusBadRequest, "bad_label", "A label is at most 40 letters.")
+			label := strings.Join(strings.Fields(*in.Name), " ")
+			if utf8.RuneCountInString(label) > MyNameMax {
+				say(w, http.StatusBadRequest, "bad_name", fmt.Sprintf("A name is at most %d letters.", MyNameMax))
 				return
 			}
 			if err := keepChecked(r.Context(), pool, me, a, &label); err != nil {
 				log.Printf("my wallets: label: %s", clients.RedactText(err.Error()))
-				say(w, http.StatusInternalServerError, "internal", "The label was not saved. Try again in a minute.")
+				say(w, http.StatusInternalServerError, "internal", "The name was not saved. Try again in a minute.")
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Cache-Control", "no-store")
-			_ = json.NewEncoder(w).Encode(map[string]string{"address": a, "label": label})
+			_ = json.NewEncoder(w).Encode(map[string]string{"address": a, "name": label})
 		})
 		mux.HandleFunc("DELETE /api/me/wallets/{address}", func(w http.ResponseWriter, r *http.Request) {
 			me := signed(r)

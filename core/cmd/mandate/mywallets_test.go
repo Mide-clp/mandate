@@ -24,7 +24,7 @@ import (
 )
 
 // The switcher's wallets: a signed-in wallet's own first, then the wallets
-// it opened, newest first, with labels, totals and teams; signed out, sign
+// it opened, newest first, with names, values and teams; signed out, sign
 // in; another wallet never sees them; deleting your data forgets them.
 func TestMyWallets(t *testing.T) {
 	dsn := os.Getenv("MANDATE_TEST_DSN")
@@ -88,31 +88,32 @@ func TestMyWallets(t *testing.T) {
 	if err := (notes.DB{Pool: pool}).SaveHoldings(ctx, notes.WalletHash(b), "b…", now, []notes.Holding{{Rank: 1, Mint: "m", Symbol: "M", ValueUSD: &v}}, 0); err != nil {
 		t.Fatal(err)
 	}
-	if code, out := do("PUT", "/api/me/wallets/"+a, `{"label": "  Cold   store "}`, asMe); code != 200 || out["label"] != "Cold store" {
-		t.Fatalf("label: %d %v", code, out)
+	if code, out := do("PUT", "/api/me/wallets/"+a, `{"name": "  Cold   store "}`, asMe); code != 200 || out["name"] != "Cold store" {
+		t.Fatalf("name: %d %v", code, out)
 	}
 	code, out := do("GET", "/api/me/wallets", "", asMe)
-	ws, _ := out["wallets"].([]any)
-	if code != 200 || len(ws) != 3 {
+	own, _ := out["own"].(map[string]any)
+	ws, _ := out["checked"].([]any)
+	if code != 200 || own["address"] != me || len(ws) != 2 {
 		t.Fatalf("wallets: %d %v", code, out)
 	}
-	first, second, third := ws[0].(map[string]any), ws[1].(map[string]any), ws[2].(map[string]any)
-	if first["address"] != me || first["own"] != true || second["address"] != b || second["total_usd"] != 1500.5 || third["address"] != a || third["label"] != "Cold store" {
+	first, second := ws[0].(map[string]any), ws[1].(map[string]any)
+	if first["address"] != b || first["value_usd"] != 1500.5 || first["needs"] != 0.0 || second["address"] != a || second["name"] != "Cold store" {
 		t.Fatalf("order and fields: %v", ws)
 	}
 	if teams, _ := out["teams"].([]any); teams == nil {
 		t.Fatalf("teams: %v", out)
 	}
-	if _, out := do("GET", "/api/me/wallets", "", asOther); len(out["wallets"].([]any)) != 1 {
+	if _, out := do("GET", "/api/me/wallets", "", asOther); len(out["checked"].([]any)) != 0 {
 		t.Fatalf("another wallet saw them: %v", out)
 	}
-	if code, _ := do("PUT", "/api/me/wallets/"+a, `{"label": "`+strings.Repeat("x", 41)+`"}`, asMe); code != 400 {
-		t.Fatalf("a long label: %d", code)
+	if code, _ := do("PUT", "/api/me/wallets/"+a, `{"name": "`+strings.Repeat("x", MyNameMax+1)+`"}`, asMe); code != 400 {
+		t.Fatalf("a long name: %d", code)
 	}
 	if code, _ := do("DELETE", "/api/me/wallets/"+b, "", asMe); code != 204 {
 		t.Fatalf("forget: %d", code)
 	}
-	if _, out := do("GET", "/api/me/wallets", "", asMe); len(out["wallets"].([]any)) != 2 {
+	if _, out := do("GET", "/api/me/wallets", "", asMe); len(out["checked"].([]any)) != 1 {
 		t.Fatalf("after forgetting: %v", out)
 	}
 	if err := srv.Forget(ctx, me); err != nil || !forgot {
