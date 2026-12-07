@@ -11,7 +11,7 @@
   import { ApiError, dayUsed } from '$lib/api';
   import { short, usd, pct } from '$lib/format';
   import { ddt } from '$lib/desk';
-  import { getHoldings, getTreasuryCoins, lastVisit, rememberVisit, type HoldingsPage, type HoldingRow } from '$lib/holdings';
+  import { getHoldings, getTreasuryCoins, lastVisit, readWords, rememberVisit, type HoldingsPage, type HoldingRow } from '$lib/holdings';
   import Icon from './Icon.svelte';
   import Mark from './Mark.svelte';
   import Foot from './Foot.svelte';
@@ -186,7 +186,7 @@
     const i = s.indexOf('. ');
     return i < 0 ? [s, ''] : [s.slice(0, i + 1), s.slice(i + 1)];
   });
-  const eyebrowAt = $derived(d?.read_at ? ` · read from Solana ${ddt(d.read_at)}` : '');
+  const eyebrowAt = $derived(d?.read_at ? ` · ${readWords(d.read_at)}` : '');
 </script>
 
 <svelte:head>{#if !treasury}<title>{mine ? 'Your coins' : `Wallet ${short(address)}`} · Mandate</title>{/if}</svelte:head>

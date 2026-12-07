@@ -1,6 +1,7 @@
 // Holdings: GET /api/wallets/{address}?since= (core/internal/holdings). The last visit is kept
 // in this browser only and sent as since=; the core stores nothing about the visit.
 import { api } from '$lib/api';
+import { ddt } from '$lib/desk';
 import type { CoinCall, CoinCondition } from '$lib/coin';
 
 export type HoldingNote = { id: number; call: CoinCall | null; written_at: string | null; conditions: CoinCondition[] };
@@ -83,3 +84,7 @@ export const getTreasuryCoins = (squads: string) => api<HoldingsPage & { kept?: 
 
 export const getHoldings = (address: string, since: string | null) =>
   api<HoldingsPage>(`/api/wallets/${encodeURIComponent(address)}${since ? `?since=${encodeURIComponent(since)}` : ''}`);
+
+/** How fresh a wallet's holdings are, the same words everywhere a page says it: "read from Solana 7 Dec, 12:23 UTC",
+ *  or "not read from Solana yet". The time is the wallet's last read (read_at), never the time the page opened. */
+export const readWords = (at: string | null | undefined) => (at ? `read from Solana ${ddt(at)}` : 'not read from Solana yet');

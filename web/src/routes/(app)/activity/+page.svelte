@@ -38,6 +38,9 @@
   const HEAD: Record<string, [IconName, string]> = { notes: ['pen', 'Notes written'], checks: ['check', 'Daily check'], review: ['wallet', 'Daily review'], results: ['list', 'Results'], research: ['book', 'Deep dive'], question: ['ask', 'Question'] };
   const cur = $derived(FILTERS.find((x) => x[0] === f) ?? FILTERS[0]);
   const list = $derived(d ? d.steps.filter(cur[2]) : []);
+  // core's empty sentence counts only what Mandate did; anything listed, including what the person did, is not empty
+  const none = $derived(!!d && d.empty && !d.steps.length);
+  const onlyYours = $derived(!!d && d.empty && d.steps.length > 0 && d.steps.every((x) => x.kind === 'yours'));
   const days = $derived.by(() => {
     const m = new Map<string, ActivityStep[]>();
     for (const s of list) {
@@ -71,13 +74,13 @@
 {:else}
   <WhoseLine before="Activity on the coins in" />
   <header class="ph">
-    <h1 class="h1">{d.sentence}</h1>
-    <p class="lede">{#if d.empty}{d.sub}{:else}What Mandate did on the coins it researches in {view.mine ? 'your' : 'this'} wallet, one sentence each, newest first.{/if}</p>
-    {#if !d.empty}
+    <h1 class="h1">{onlyYours ? `What you did on ${view.mine ? 'your' : 'these'} coins.` : d.empty && !none ? `Activity on ${view.mine ? 'your' : 'these'} coins.` : d.sentence}</h1>
+    <p class="lede">{#if onlyYours}Mandate has nothing of its own on these coins yet. What you did is here, newest first.{:else if none}{d.sub}{:else}What Mandate did on the coins it researches in {view.mine ? 'your' : 'this'} wallet, one sentence each, newest first.{/if}</p>
+    {#if !none}
       <p class="seg" role="group" aria-label="Which activity">{#each FILTERS as [k, label, fn] (k)}{#if (k !== 'research' || d.steps.some(fn)) && (k !== 'yours' || d.counts.yours != null)}<button class="chip" aria-pressed={k === cur[0]} onclick={() => (f = k)}>{label}</button>{/if}{/each}</p>
     {/if}
   </header>
-  {#if !d.empty}
+  {#if !none}
     {#each days as [day, steps] (day)}
       <section class="day">
         <h2>{dd(day)}<small>{ago(day, d.steps[0].at.slice(0, 10))}</small></h2>

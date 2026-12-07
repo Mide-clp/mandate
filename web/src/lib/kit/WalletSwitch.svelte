@@ -320,7 +320,8 @@
   .pop .row b { font-weight: 600; }
   .pop .row b .mono { font: 400 13px var(--mono); color: var(--ink-2); margin-left: 4px; }
   .pop .row .tick { justify-self: end; display: inline-flex; }
-  .pop .row small { grid-column: 1 / -1; color: var(--ink-3); font-size: 13px; }
+  .pop .row small { grid-column: 1 / -1; color: var(--ink-3); font-size: 13px; justify-self: stretch; min-width: 0; overflow-wrap: anywhere; }
+  .pop .row b { min-width: 0; overflow-wrap: anywhere; }
   .pop .row.act { display: flex; gap: 8px; align-items: center; color: var(--green, var(--ink)); font-weight: 600; }
   .pop .row.out { display: block; font-weight: 500; }
   .pop .row.dd { color: var(--red); }
