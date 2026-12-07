@@ -222,6 +222,13 @@ export async function stopSharing(id: string) {
 export async function getFact(base: string, id: number): Promise<FactFull> {
   return api<FactFull>(`${base}facts/${id}`);
 }
+/** The newest check-up of a Squads (or its vault, or a wallet), by anyone: GET /api/checkups/latest. Null when there is none. */
+export type Latest = { id: string; at: string; status: string; address: string; kind: string };
+export const latestCheckup = (address: string) =>
+  api<Latest>(`/api/checkups/latest?address=${enc(address)}`).catch((e) => {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  });
 export const factsBase = (id: string) => `/api/checkups/${enc(id)}/`;
 
 /** False while the copy cannot read Solana (/api/mode's checkup.reads_addresses): the front door says so before

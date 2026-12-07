@@ -7,7 +7,9 @@ export class ApiError extends Error {
     public code: string,
     public sentence: string,
     /** On a refusal for too many reads: true when it lasts until 00:00 UTC, false for the per-minute rate. */
-    public daily: boolean = false
+    public daily: boolean = false,
+    /** The refusal's whole answer, for the few that carry more than a sentence (a check-up refusal's latest). */
+    public body: Record<string, unknown> = {}
   ) {
     super(sentence || code || `HTTP ${status}`);
   }
@@ -43,7 +45,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     const b = (body ?? {}) as { error?: string; sentence?: string; daily?: boolean };
     // Only the core's own sentence is ever printed; any other error body gets the plain line.
     const sentence = b.sentence || 'Mandate could not do that just now. Nothing was changed. Try again.';
-    throw new ApiError(res.status, b.sentence ? b.error || '' : '', sentence, b.daily === true);
+    throw new ApiError(res.status, b.sentence ? b.error || '' : '', sentence, b.daily === true, b);
   }
   return body as T;
 }

@@ -6,7 +6,7 @@
   import TeamBar from './TeamBar.svelte';
   import { kept } from './kept.svelte';
   import { app } from '$lib/state/app.svelte';
-  import { ApiError, NOT_READING, READS, fixShown, follow, fv, joinAnd, looksLikeAddress, retryPart, startCheckup, type CheckupView, type Part } from '$lib/checkup';
+  import { ApiError, NOT_READING, latestCheckup, type Latest, READS, fixShown, follow, fv, joinAnd, looksLikeAddress, retryPart, startCheckup, type CheckupView, type Part } from '$lib/checkup';
   import { every, short } from '$lib/format';
   import { FIXED, gradeSt, keepCheckup, keptCheckup } from './team';
   import Icon from '$lib/kit/Icon.svelte';
@@ -46,7 +46,27 @@
       if (a !== address) return;
       keepCheckup(a, r.id);
       watch(r.id);
-    }, (e) => a === address && (startErr = toErr(e)));
+    }, (e) => {
+      if (a !== address) return;
+      // refused (the day's check-ups are used) but one of this Squads exists: it opens, and the refusal is said above it
+      const l = e instanceof ApiError ? (e.body.latest as Latest | null | undefined) : null;
+      if (l?.id) {
+        const x = toErr(e);
+        said = x.line + (x.sub ? ' ' + x.sub : '');
+        watch(l.id);
+      } else startErr = toErr(e);
+    });
+  }
+  /** Opens the newest check-up of this Squads when there is one (anyone's, readable by all), else starts one. */
+  function open(a: string) {
+    latestCheckup(a).then(
+      (l) => {
+        if (a !== address) return;
+        if (l?.id && l.status !== 'could_not_finish') watch(l.id, () => begin(a));
+        else begin(a);
+      },
+      () => a === address && begin(a)
+    );
   }
   $effect(() => {
     const a = address;
@@ -58,8 +78,8 @@
       return;
     }
     const id = keptCheckup(a);
-    if (id) watch(id, () => (keepCheckup(a, null), begin(a)));
-    else begin(a);
+    if (id) watch(id, () => (keepCheckup(a, null), open(a)));
+    else open(a);
     return () => stop?.();
   });
 
