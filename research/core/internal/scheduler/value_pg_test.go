@@ -67,6 +67,12 @@ func TestScorerWritesBothAxes(t *testing.T) {
 	subjectID, reportID := seedReport(t, pool, "axes-"+t.Name(), map[string]any{
 		"direction": "undervalued", "confidence": 0.7, "outperformance_band_pct": 15,
 		"valuation": map[string]any{"gap": "undervalued by about 60%"},
+		"scenarios": []map[string]any{
+			{"name": "bear", "probability": 0.2, "price_target_usd": 2.0, "target_basis": "volume: 8x a day of trading"},
+			{"name": "base", "probability": 0.5, "price_target_usd": 4.0, "target_basis": "fees: the peers' median"},
+			{"name": "bull", "probability": 0.3, "price_target_usd": 6.0, "target_basis": "fees: the peers' upper quartile"}},
+		"value_bases": map[string]any{"price_usd": 2.5, "bases": []map[string]any{
+			{"key": "fees", "implied_price_usd": 4.0}, {"key": "volume", "implied_price_usd": 3.0}}},
 	}, "")
 	var runID string
 	_ = pool.QueryRow(ctx, `select run_id::text from reports where id = $1`, reportID).Scan(&runID)
@@ -91,7 +97,8 @@ func TestScorerWritesBothAxes(t *testing.T) {
 	if version != "evidence-v1" || evidence <= 0 {
 		t.Fatalf("evidence axis %s %.1f", version, evidence)
 	}
-	if gap != 60 || word != "strongly undervalued" && word != "undervalued" || value <= 50 || anchor != 2.5 {
+	// fair value 0.2 x 2 + 0.5 x 4 + 0.3 x 6 = 4.2 against 2.5 when the bases were read
+	if gap != 68 || word != "strongly undervalued" && word != "undervalued" || value <= 50 || anchor != 2.5 {
 		t.Fatalf("value axis gap %.1f word %q value %.1f anchor %.2f band %s", gap, word, value, anchor, band)
 	}
 	var payload []byte
@@ -100,6 +107,29 @@ func TestScorerWritesBothAxes(t *testing.T) {
 	}
 	if !strings.Contains(string(payload), `"value_word"`) {
 		t.Fatalf("scored event lacks the value axis: %s", payload)
+	}
+}
+
+func TestAGapSentenceIsNoFairValue(t *testing.T) {
+	pool := gatePool(t)
+	ctx := context.Background()
+	_, reportID := seedReport(t, pool, "echo-"+t.Name(), map[string]any{
+		"direction": "neutral", "confidence": 0.5,
+		"scenarios": []map[string]any{{"name": "bear", "probability": 0.33, "implied_change_pct": 0},
+			{"name": "base", "probability": 0.33, "implied_change_pct": 0}, {"name": "bull", "probability": 0.34, "implied_change_pct": 0}},
+	}, "")
+	if _, err := ScoreOnce(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	var word string
+	var anchor *float64
+	var why string
+	if err := pool.QueryRow(ctx, `select value_word, value_anchor_usd, value_components->>'not_valued_why' from reports where id = $1`, reportID).
+		Scan(&word, &anchor, &why); err != nil {
+		t.Fatal(err)
+	}
+	if word != "not valued" || anchor != nil || why == "" {
+		t.Fatalf("an echo of the price was stored: %q %v %q", word, anchor, why)
 	}
 }
 
@@ -149,7 +179,7 @@ func TestBackfillKeepsTheOldScore(t *testing.T) {
 	if version != "score-v2" || total != 12.5 {
 		t.Fatalf("the old evidence score changed: %s %.1f", version, total)
 	}
-	if word != "strongly overvalued" && word != "overvalued" {
+	if word != "not valued" { // a gap sentence alone is no fair value (value-v2)
 		t.Fatalf("word %q", word)
 	}
 }

@@ -1,5 +1,5 @@
 name: synthesis_equity
-version: 6
+version: 7
 role: Synthesis
 market: equity
 runner: single_shot

@@ -67,14 +67,14 @@
       "schema_hash": "1c99a39d"
     },
     "synthesis": {
-      "version": 12,
-      "prompt_hash": "c04e506b",
-      "schema_hash": "866cd913"
+      "version": 13,
+      "prompt_hash": "aeafa9ec",
+      "schema_hash": "4bd87dfb"
     },
     "synthesis_equity": {
-      "version": 6,
+      "version": 7,
       "prompt_hash": "b6a072aa",
-      "schema_hash": "6de0822d"
+      "schema_hash": "e746fb0a"
     },
     "watch_analyst": {
       "version": 2,

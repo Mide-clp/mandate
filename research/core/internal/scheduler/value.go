@@ -28,7 +28,40 @@ type storedReport struct {
 		Name             string   `json:"name"`
 		Probability      float64  `json:"probability"`
 		ImpliedChangePct *float64 `json:"implied_change_pct"`
+		TargetUSD        *float64 `json:"price_target_usd"`
+		TargetBasis      string   `json:"target_basis"`
 	} `json:"scenarios"`
+	// ValueBases is the block computed in code the targets had to rest on
+	// (worker facts/value_bases.py), copied onto the report.
+	ValueBases *struct {
+		PriceUSD *float64 `json:"price_usd"`
+		Bases    []struct {
+			Key     string  `json:"key"`
+			Implied float64 `json:"implied_price_usd"`
+		} `json:"bases"`
+		Missing []string `json:"missing"`
+	} `json:"value_bases"`
+}
+
+// grounding reads a report's value bases; a report written before them has
+// none, and so no fair value.
+func grounding(sr storedReport) *scoring.Grounding {
+	g := &scoring.Grounding{Bases: map[string]float64{}}
+	vb := sr.ValueBases
+	if vb == nil {
+		g.Missing = []string{"it was researched before Mandate valued coins on their fees, trading and peers"}
+		return g
+	}
+	if vb.PriceUSD != nil {
+		g.PriceUSD = *vb.PriceUSD
+	}
+	for _, b := range vb.Bases {
+		if b.Key != "" && b.Implied > 0 {
+			g.Bases[b.Key] = b.Implied
+		}
+	}
+	g.Missing = vb.Missing
+	return g
 }
 
 // ValueFor computes the value axis of one report from what is stored: the
@@ -75,15 +108,21 @@ func ValueFor(ctx context.Context, q ValueQuerier, reportID string, ev scoring.R
 		in.BandPct = *sr.BandPct
 	}
 	for _, s := range sr.Scenarios {
-		in.Scenarios = append(in.Scenarios, scoring.Scenario{Name: s.Name, Probability: s.Probability, ImpliedChangePct: s.ImpliedChangePct})
+		in.Scenarios = append(in.Scenarios, scoring.Scenario{Name: s.Name, Probability: s.Probability, ImpliedChangePct: s.ImpliedChangePct,
+			TargetUSD: s.TargetUSD, TargetBasis: s.TargetBasis})
 	}
+	in.Grounding = grounding(sr)
 	if haircut != nil {
 		in.Haircut = *haircut
 	}
 	if c, ok := ev.Components["mispricing"]; ok && c.Max > 0 {
 		in.Mispricing = c.Points / c.Max
 	}
-	return scoring.Value(in), anchor, nil
+	v := scoring.Value(in)
+	if !v.Grounded {
+		return v, nil, nil // no fair value: no anchor a fair value price could be drawn from
+	}
+	return v, v.PriceUSD, nil // fair value = anchor x (1 + gap), as the mispricing feed reads it
 }
 
 // writeValue stores a value axis on its report.

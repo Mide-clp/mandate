@@ -69,7 +69,8 @@ class Catalyst(BaseModel):
 
 class Scenario(BaseModel):
     model_config = ConfigDict(json_schema_extra=_require("assumption", "implied_change_pct", "horizon_days", "catalysts",
-                                                         "evidence_claim_ids", "probability_basis"))
+                                                         "evidence_claim_ids", "probability_basis", "price_target_usd",
+                                                         "target_basis"))
     name: Literal["bear", "base", "bull"]
     probability: float = Field(ge=0, le=1)
     assumption: str = Field(default="", description="What has to be true for this scenario")
@@ -80,6 +81,12 @@ class Scenario(BaseModel):
     evidence_claim_ids: list[str] = Field(default_factory=list, description="The bundle claims this scenario rests on, at least one")
     probability_basis: str = Field(default="", description="Where the probability comes from: the analogues base rate or the history "
                                                            "card's record, and each adjustment with the claim id that justifies it")
+    price_target_usd: float | None = Field(default=None, gt=0, description="The coin's price in USD at the end of horizon_days if this case "
+                                                                           "plays out, worked from one of value_bases. Null only when "
+                                                                           "value_bases has no bases")
+    target_basis: str = Field(default="", description="The value_bases key the target rests on (fees, fdv_fees or volume) first, then "
+                                                      "the multiple used and the figure it is applied to, e.g. 'fees: 2.6x a year of "
+                                                      "fees of 295M USD, the peers' lower quartile, over 1.4B coins out'")
 
 
 class Report(BaseModel):

@@ -4,12 +4,18 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 )
 
-// ValueVersion is the value axis's version.
-const ValueVersion = "value-v1"
+// ValueVersion is the value axis's version. value-v2 (7 Dec 2026): a
+// coin's fair value is the probability-weighted price target of its
+// scenarios, each grounded in a basis computed in code, or there is none.
+const ValueVersion = "value-v2"
+
+// NotValued is the word when no grounded fair value could be set.
+const NotValued = "not valued"
 
 // The five direction words (docs/design/skills-index.md), most attractive
 // first.
@@ -66,6 +72,18 @@ type Scenario struct {
 	Name             string
 	Probability      float64
 	ImpliedChangePct *float64
+	TargetUSD        *float64 // the scenario's price target in USD
+	TargetBasis      string   // the value basis the target rests on, naming its key
+}
+
+// Grounding is what a fair value may rest on: the coin's price when the
+// bases were read and each basis computed in code (worker
+// facts/value_bases.py), by key, with the price it implies. Missing says
+// why there is no basis, in the reader's words.
+type Grounding struct {
+	PriceUSD float64
+	Bases    map[string]float64
+	Missing  []string
 }
 
 // ValueInput is everything the value axis reads, all of it stored on the
@@ -81,6 +99,10 @@ type ValueInput struct {
 	// its maximum (0 to 1): a valuation nobody sourced is trusted half as much.
 	Mispricing  float64
 	RiskPenalty float64 // the evidence axis's risk penalty, 0 to MaxRiskPenalty
+	// Grounding, when set, is the only way to a fair value: the scenarios'
+	// price targets, each naming one of its bases. Nil keeps the older
+	// reading of moves and gap sentences (kept for its tests only).
+	Grounding *Grounding
 }
 
 // ValueResult is the value axis of one report.
@@ -95,8 +117,19 @@ type ValueResult struct {
 	Band       string   `json:"band"`       // the IPCC word, or unrated
 	WidthPct   float64  `json:"width_pct"`  // half width of the fair value range, percent of fair value
 	BandPct    float64  `json:"band_pct"`   // the outperformance band the words were judged against
-	Basis      string   `json:"basis"`      // scenarios, gap_text, direction or none
+	Basis      string   `json:"basis"`      // targets (value-v2); scenarios, gap_text, direction or none before it
 	Why        []string `json:"why"`
+	// value-v2: the fair value in USD (the probability-weighted target), its
+	// range (bear target to bull target), the price it is measured against,
+	// and the bases the targets named. NotValuedWhy says, in the reader's
+	// words, why there is no fair value; then FairUSD is nil.
+	Grounded     bool     `json:"grounded"`
+	FairUSD      *float64 `json:"fair_usd,omitempty"`
+	LowUSD       *float64 `json:"low_usd,omitempty"`
+	HighUSD      *float64 `json:"high_usd,omitempty"`
+	PriceUSD     *float64 `json:"price_usd,omitempty"`
+	BasesUsed    []string `json:"bases_used,omitempty"`
+	NotValuedWhy string   `json:"not_valued_why,omitempty"`
 }
 
 // Value computes the value axis.
@@ -113,6 +146,9 @@ type ValueResult struct {
 // the price; undervalued one band; the overvalued side mirrors it.
 // The figure is 50 + 50 tanh(G x confidence x risk factor / 50).
 func Value(in ValueInput) ValueResult {
+	if in.Grounding != nil {
+		return valueFromTargets(in)
+	}
 	res := ValueResult{Version: ValueVersion, BandPct: in.BandPct}
 	if res.BandPct <= 0 {
 		res.BandPct = DefaultBandPct
@@ -259,3 +295,120 @@ func gapNumber(text string) (float64, bool) {
 func clamp(x, lo, hi float64) float64 { return math.Max(lo, math.Min(hi, x)) }
 
 func round3(x float64) float64 { return math.Round(x*1000) / 1000 }
+
+// TargetsGrounded checks the scenarios' price targets against the bases:
+// bear, base and bull each with a positive target naming a basis key, the
+// targets in order (bear at most base, base at most bull) and the
+// probabilities positive. It returns the fair value (probability-weighted
+// target), the range (bear to bull target), the bases named, or why not.
+func TargetsGrounded(sc []Scenario, g *Grounding) (fair, lo, hi float64, used []string, why string) {
+	if g == nil || len(g.Bases) == 0 {
+		if g != nil && len(g.Missing) > 0 {
+			return 0, 0, 0, nil, strings.Join(g.Missing, "; ")
+		}
+		return 0, 0, 0, nil, "there is no figure to value it on: no fees, trading or peers Mandate could compare it with"
+	}
+	if g.PriceUSD <= 0 {
+		return 0, 0, 0, nil, "Mandate had no price for it when the research was written"
+	}
+	by := map[string]Scenario{}
+	for _, s := range sc {
+		by[strings.ToLower(s.Name)] = s
+	}
+	var sumP, sumX float64
+	seen := map[string]bool{}
+	for _, n := range []string{"bear", "base", "bull"} {
+		s, ok := by[n]
+		if !ok || s.TargetUSD == nil || *s.TargetUSD <= 0 || s.Probability <= 0 {
+			return 0, 0, 0, nil, "the research did not set a price for each of its three cases"
+		}
+		key := basisKey(s.TargetBasis, g.Bases)
+		if key == "" {
+			return 0, 0, 0, nil, "a case's price did not rest on fees, trading or peers"
+		}
+		if !seen[key] {
+			seen[key] = true
+			used = append(used, key)
+		}
+		sumP += s.Probability
+		sumX += s.Probability * *s.TargetUSD
+	}
+	lo, hi = *by["bear"].TargetUSD, *by["bull"].TargetUSD
+	if lo > *by["base"].TargetUSD || *by["base"].TargetUSD > hi {
+		return 0, 0, 0, nil, "the research's prices for its cases were out of order"
+	}
+	return sumX / sumP, lo, hi, used, ""
+}
+
+// basisKey is the basis a target names: the first key of the grounding
+// found in its basis text, longest first (fdv_fees before fees).
+func basisKey(text string, bases map[string]float64) string {
+	t := strings.ToLower(text)
+	keys := make([]string, 0, len(bases))
+	for k := range bases {
+		keys = append(keys, k)
+	}
+	sort.Slice(keys, func(i, j int) bool { // longest first, then by name
+		if len(keys[i]) != len(keys[j]) {
+			return len(keys[i]) > len(keys[j])
+		}
+		return keys[i] < keys[j]
+	})
+	for _, k := range keys {
+		if regexp.MustCompile(`(^|[^a-z_])` + regexp.QuoteMeta(k) + `($|[^a-z_])`).MatchString(t) {
+			return k
+		}
+	}
+	return ""
+}
+
+// valueFromTargets is the value-v2 axis: the fair value is the scenarios'
+// probability-weighted price target, the range runs from the bear target
+// to the bull target, and the gap is against the price the bases were read
+// at. Without grounded targets there is no fair value, never the price.
+func valueFromTargets(in ValueInput) ValueResult {
+	res := ValueResult{Version: ValueVersion, BandPct: in.BandPct, Basis: "none", Word: NotValued, Score: 50}
+	if res.BandPct <= 0 {
+		res.BandPct = DefaultBandPct
+	}
+	conf := clamp(in.Confidence, 0, 1)
+	m := clamp(in.Mispricing, 0, 1)
+	res.Confidence = round3(conf * (0.5 + 0.5*m))
+	res.Band = BandFor(res.Confidence).Word
+	fair, lo, hi, used, why := TargetsGrounded(in.Scenarios, in.Grounding)
+	if why != "" {
+		res.NotValuedWhy = why
+		res.Why = append(res.Why, "no fair value: "+why)
+		return res
+	}
+	price := in.Grounding.PriceUSD
+	res.Grounded, res.Basis, res.BasesUsed = true, "targets", used
+	res.FairUSD, res.LowUSD, res.HighUSD, res.PriceUSD = &fair, &lo, &hi, &price
+	res.GapPct = round1(clamp((fair/price-1)*100, -100, 1000))
+	l, h := round1((lo/price-1)*100), round1((hi/price-1)*100)
+	res.LowPct, res.HighPct = &l, &h
+	if hi > 0 && lo > 0 {
+		res.WidthPct = round1((hi - lo) / 2 / fair * 100)
+	}
+	res.Why = append(res.Why, fmt.Sprintf("fair value %.6g USD: the cases' prices weighted by their chances, on %s; range %.6g to %.6g; price %.6g",
+		fair, strings.Join(used, ", "), lo, hi, price))
+	t := res.BandPct
+	switch {
+	case res.GapPct >= 2*t && l > 0:
+		res.Word = StronglyUndervalued
+	case res.GapPct >= t:
+		res.Word = Undervalued
+	case res.GapPct <= -2*t && h < 0:
+		res.Word = StronglyOvervalued
+	case res.GapPct <= -t:
+		res.Word = Overvalued
+	default:
+		res.Word = Neutral
+	}
+	adj := res.GapPct * res.Confidence
+	if adj > 0 {
+		adj *= 1 - clamp(in.RiskPenalty, 0, MaxRiskPenalty)/100
+	}
+	res.Score = round1(50 + 50*math.Tanh(adj/50))
+	return res
+}

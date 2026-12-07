@@ -2,6 +2,7 @@ package scoring
 
 import (
 	"math"
+	"strings"
 	"testing"
 )
 
@@ -9,7 +10,7 @@ func f64(v float64) *float64 { return &v }
 
 func TestValueFromScenarios(t *testing.T) {
 	v := Value(ValueInput{Direction: "undervalued", Confidence: 0.8, Mispricing: 1,
-		Scenarios: []Scenario{{"bear", 0.25, f64(-30)}, {"base", 0.5, f64(60)}, {"bull", 0.25, f64(150)}}})
+		Scenarios: []Scenario{{Name: "bear", Probability: 0.25, ImpliedChangePct: f64(-30)}, {Name: "base", Probability: 0.5, ImpliedChangePct: f64(60)}, {Name: "bull", Probability: 0.25, ImpliedChangePct: f64(150)}}})
 	if v.Basis != "scenarios" || v.GapPct != 60 {
 		t.Fatalf("basis %s gap %.1f", v.Basis, v.GapPct)
 	}
@@ -127,6 +128,50 @@ func TestBandFor(t *testing.T) {
 	for c, want := range cases {
 		if got := BandFor(c).Word; got != want {
 			t.Errorf("%.2f: %s, want %s", c, got, want)
+		}
+	}
+}
+
+func TestFairValueIsTheWeightedTarget(t *testing.T) {
+	g := &Grounding{PriceUSD: 0.20, Bases: map[string]float64{"fees": 0.29, "fdv_fees": 0.21, "volume": 0.17}}
+	sc := []Scenario{
+		{Name: "bear", Probability: 0.3, TargetUSD: f64(0.12), TargetBasis: "volume: peers' median applied to its trading"},
+		{Name: "base", Probability: 0.5, TargetUSD: f64(0.21), TargetBasis: "fdv_fees at the peer median"},
+		{Name: "bull", Probability: 0.2, TargetUSD: f64(0.29), TargetBasis: "fees, peer median 3.3x"},
+	}
+	v := Value(ValueInput{Confidence: 0.6, Mispricing: 1, Scenarios: sc, Grounding: g})
+	if !v.Grounded || v.FairUSD == nil || math.Abs(*v.FairUSD-0.199) > 1e-9 {
+		t.Fatalf("%+v", v)
+	}
+	if *v.LowUSD != 0.12 || *v.HighUSD != 0.29 || *v.PriceUSD != 0.20 || v.Basis != "targets" {
+		t.Fatalf("range %+v", v)
+	}
+	if strings.Join(v.BasesUsed, ",") != "volume,fdv_fees,fees" {
+		t.Fatalf("bases %v", v.BasesUsed)
+	}
+	if v.Word != Neutral || v.GapPct != -0.5 {
+		t.Fatalf("%s %v", v.Word, v.GapPct)
+	}
+}
+
+func TestNoGroundedTargetNoFairValue(t *testing.T) {
+	g := &Grounding{PriceUSD: 0.16, Bases: map[string]float64{"fees": 0.7}}
+	moves := []Scenario{{Name: "bear", Probability: 0.33, ImpliedChangePct: f64(-10)}, {Name: "base", Probability: 0.33, ImpliedChangePct: f64(0)},
+		{Name: "bull", Probability: 0.34, ImpliedChangePct: f64(10)}}
+	unbased := []Scenario{{Name: "bear", Probability: 0.3, TargetUSD: f64(0.1), TargetBasis: "gut feel"},
+		{Name: "base", Probability: 0.4, TargetUSD: f64(0.16), TargetBasis: "fees"}, {Name: "bull", Probability: 0.3, TargetUSD: f64(0.3), TargetBasis: "fees"}}
+	disordered := []Scenario{{Name: "bear", Probability: 0.3, TargetUSD: f64(0.3), TargetBasis: "fees"},
+		{Name: "base", Probability: 0.4, TargetUSD: f64(0.16), TargetBasis: "fees"}, {Name: "bull", Probability: 0.3, TargetUSD: f64(0.1), TargetBasis: "fees"}}
+	for name, c := range map[string]struct {
+		sc []Scenario
+		g  *Grounding
+	}{
+		"moves only": {moves, g}, "a target with no basis": {unbased, g}, "out of order": {disordered, g},
+		"no bases": {unbased, &Grounding{PriceUSD: 0.16, Missing: []string{"DefiLlama has no fees for it"}}},
+	} {
+		v := Value(ValueInput{Confidence: 0.6, Scenarios: c.sc, Grounding: c.g})
+		if v.Grounded || v.FairUSD != nil || v.Word != NotValued || v.NotValuedWhy == "" || v.Score != 50 {
+			t.Errorf("%s: %+v", name, v)
 		}
 	}
 }

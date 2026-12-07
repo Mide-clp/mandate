@@ -47,7 +47,39 @@ def drop_unknown_ids(report: dict[str, Any], known: Iterable[str]) -> list[str]:
     return dropped
 
 
-def offences(report: dict[str, Any], known: Iterable[str]) -> list[str]:
+def basis_key(text: Any, keys: Iterable[str]) -> str:
+    """The value basis a target names (longest key first: fdv_fees before
+    fees), or ''. The same rule as the engine's scoring.basisKey."""
+    t = str(text or "").lower()
+    for k in sorted(keys, key=lambda k: (-len(k), k)):
+        if re.search(r"(^|[^a-z_])" + re.escape(k) + r"($|[^a-z_])", t):
+            return k
+    return ""
+
+
+def target_offences(scs: list[dict[str, Any]], bases: list[dict[str, Any]] | None) -> list[str]:
+    """With value bases, each case needs a price target naming one, in
+    order bear, base, bull; [] when they pass or there are no bases."""
+    keys = [b.get("key") for b in (bases or []) if b.get("key")]
+    if not keys:
+        return []
+    out: list[str] = []
+    by = {sc.get("name"): sc for sc in scs}
+    for n in NAMES:
+        sc = by.get(n) or {}
+        t = sc.get("price_target_usd")
+        if not isinstance(t, (int, float)) or t <= 0:
+            out.append(f"{n}: price_target_usd is missing (its price at the end of its horizon, worked from value_bases)")
+        elif not basis_key(sc.get("target_basis"), keys):
+            out.append(f"{n}: target_basis must start with the value_bases key it rests on ({', '.join(keys)}), "
+                       "then the multiple and the figure it is applied to")
+    ts = [by.get(n, {}).get("price_target_usd") for n in NAMES]
+    if all(isinstance(t, (int, float)) and t > 0 for t in ts) and not ts[0] <= ts[1] <= ts[2]:
+        out.append("the price targets must run bear at most base at most bull")
+    return out
+
+
+def offences(report: dict[str, Any], known: Iterable[str], bases: list[dict[str, Any]] | None = None) -> list[str]:
     """What the scenarios lack, one sentence each; [] when they pass."""
     drop_unknown_ids(report, known)
     out: list[str] = []
@@ -72,7 +104,7 @@ def offences(report: dict[str, Any], known: Iterable[str]) -> list[str]:
             out.append(f"{n}: evidence_claim_ids must name at least one bundle claim this scenario rests on")
         if not str(sc.get("probability_basis") or "").strip():
             out.append(f"{n}: probability_basis must say where the probability comes from (the base rate and each adjustment)")
-    return out
+    return out + target_offences(scs, bases)
 
 
 def note(report: dict[str, Any], gaps: list[str]) -> None:

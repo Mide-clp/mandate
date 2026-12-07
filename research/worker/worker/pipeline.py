@@ -542,7 +542,26 @@ async def run_bundle(conn, job: dict[str, Any]) -> None:
 
     await synthesize(conn, bundle_id, job["id"], clean, subject_id, role_outputs, contrarian_out, all_claims, haircut, registry, policy,
                      share_left, skipped=skipped, synthesis_name=synthesis_name, extra=tech_text,
-                     context={"why_now": why, "history_card": hist.text, "analogues": ana_text, "base_rates": base_rates})
+                     context={"why_now": why, "history_card": hist.text, "analogues": ana_text, "base_rates": base_rates,
+                              "value_bases": value_bases_for(conn, subject_id)})
+
+
+def value_bases_for(conn, subject_id: str | None) -> dict[str, Any] | None:
+    """A coin's value bases, computed in code (facts.value_bases); None for
+    anything that is not a coin or token. Never raises."""
+    if not subject_id:
+        return None
+    s = conn.execute("select kind, identifier, symbol, meta from subjects where id = %s", (subject_id,)).fetchone()
+    if not s or s["kind"] not in ("token", "coin"):
+        return None
+    meta = s["meta"] if isinstance(s["meta"], dict) else json.loads(s["meta"] or "{}")
+    from .facts import value_bases
+    try:
+        cid = meta.get("coingecko_id") or (s["identifier"] if s["kind"] == "coin" else "") or value_bases.resolve_id(s["identifier"] or "")
+        return value_bases.build(cid or "", s["symbol"] or "")
+    except Exception as exc:  # the final review still runs; it is told there is no basis
+        print(f"value bases for {subject_id}: {type(exc).__name__}: {exc}", flush=True)
+        return {"bases": [], "peers": [], "missing": ["Mandate could not read the figures to value it on"]}
 
 
 def _unwrap_report(raw: dict[str, Any], subject_name: str) -> dict[str, Any]:
@@ -614,6 +633,7 @@ async def synthesize(conn, bundle_id: str, job_id: str, clean: dict[str, Any], s
     # lack a dated catalyst, a horizon, an implied change, their evidence or
     # their probability's basis; a report still short after it is kept
     from . import review_check
+    bases = ((context or {}).get("value_bases") or {}).get("bases") or []
     first_pass: dict[str, Any] | None = None
     gaps: list[str] = []
     for attempt in range(2):
@@ -627,7 +647,7 @@ async def synthesize(conn, bundle_id: str, job_id: str, clean: dict[str, Any], s
             if stock:
                 note_line(report)
             error = None
-            gaps = review_check.offences(report, all_claims)
+            gaps = review_check.offences(report, all_claims, bases)
             if gaps and attempt == 0:
                 first_pass, report = report, None
                 user = user + "\n\nYour previous Report failed the scenario check:\n- " + "\n- ".join(gaps) + \
@@ -652,10 +672,13 @@ async def synthesize(conn, bundle_id: str, job_id: str, clean: dict[str, Any], s
     if report is None and first_pass is not None:
         # the second call failed outright: the first, short of the check, stands
         report, error = first_pass, None
-        gaps = review_check.offences(report, all_claims)
+        gaps = review_check.offences(report, all_claims, bases)
     if report is not None:
         review_check.note(report, gaps)
         drop_unknown_claims(report, all_claims)
+        if (context or {}).get("value_bases"):
+            # what the targets had to rest on, kept with them (engine scoring, the coin page)
+            report["value_bases"] = context["value_bases"]
     db.finish_run(conn, srun, None, "done" if report else "failed", srows, len(srows) or 1, report, error)
     if report is None and error and error.startswith("OneShot") and outage_class(error):
         db.cool_provider(conn, choice.provider, error)
@@ -717,7 +740,8 @@ async def resynthesize(conn, job: dict[str, Any]) -> None:
     ana_text, base_rates = history.analogue_block(conn, b["subject_id"]) if hist.reason else ("", {})
     await synthesize(conn, bundle_id, job["id"], clean, b["subject_id"], role_outputs, contrarian_out, all_claims, haircut,
                      registry, policy, share_left, skipped=skipped, synthesis_name=synthesis_name, extra=tech.get("text") or "",
-                     context={"why_now": why, "history_card": hist.text, "analogues": ana_text, "base_rates": base_rates})
+                     context={"why_now": why, "history_card": hist.text, "analogues": ana_text, "base_rates": base_rates,
+                              "value_bases": value_bases_for(conn, b["subject_id"])})
     if b["job_id"] and b["job_id"] != str(job["id"]):
         conn.execute("""update jobs j set status = 'done', finished_at = now(), run_id = r.run_id, error = null
                         from (select run_id from reports where bundle_id = %s order by created_at desc limit 1) r
