@@ -1,5 +1,5 @@
 name: analyst
-version: 3
+version: 4
 role: Coin analyst
 runner: single_shot
 task_class: analyst

@@ -711,8 +711,15 @@ I. BE BRIEF. No field is longer than asked. The whole object is under 1,400 word
 {_predicate_schema_block(unavailable)}
 
 {REPORT_RULES}
-8. NO ADVICE. Never tell anyone to buy, sell, hold, accumulate, trim or exit, and give
-   no price target. The call is a comparison against {benchmark} over {CALL_DAYS} days,
+9. READS FOR A HOLDER. Name {benchmark} by its symbol, never "the benchmark". In headline,
+   case_for, case_against and every claim say "the case" and "the conditions", never
+   "thesis", "invalidation", "predicate", "premise" or "vulnerable". The sentence around a
+   fact token must read well whatever the token prints: "the 10 largest wallets hold
+   {{fact:12}} of the supply", never "at {{fact:12}}" and never "by {{fact:9}}" after shrank,
+   fell or rose. A fact whose value is words (can new tokens be made, can holdings be
+   frozen) is a sentence of its own without its token: "No one can make new tokens."
+8. NO ADVICE. Never tell anyone to buy, sell, hold, avoid, accumulate, trim or exit, never
+   name a "stance", and give no price target. The call is a comparison against {benchmark} over {CALL_DAYS} days,
    nothing more.
 """
 

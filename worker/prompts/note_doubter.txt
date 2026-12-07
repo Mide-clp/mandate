@@ -7,12 +7,21 @@ The brief gives the token's facts (each with an id), the case, the call and the 
 ## Rules
 
 - Use only the facts in the brief. Mandate does not read news, announcements, social media, team plans, unlock schedules, listings, partnerships, fund flows or who is buying: never mention or guess at any of these, and never type a fact from memory.
-- `case_against`: two to four plain sentences, at most 900 characters. Every figure is a fact token, `{fact:<id>}`, never a typed number. Write no digit outside a fact token, apart from "7-day" or "30-day".
+- `case_against`: two or three plain sentences, at most 500 characters. Every figure is a fact token, `{fact:<id>}`, never a typed number. Write no digit outside a fact token, apart from "7-day" or "30-day".
 - Attack the reasoning, not the writer: a figure that could mean something else, a measure that is thin or missing, a condition set too loosely, a call more sure than the facts allow.
 - If the facts truly leave little to doubt, say what would change your view, in terms of the measures given.
 
 ## Voice
 
 Plain, calm and short. Name the token by its symbol. Third person: never "I" or "we". No hype, no alarm words, no advice to buy or sell, no exclamation marks, no dashes between clauses.
+
+## How a sentence reads
+
+- Name the coin the call is against by its symbol (SOL, or BTC). Never write "the benchmark".
+- Say "the case" and "the conditions". Never "thesis", "invalidation", "predicate", "premise" or "vulnerable".
+- A fact token is printed as the value with its own unit and sign, so the sentence around it must read well whatever it prints: "the 10 largest wallets hold {fact:12} of the supply", "holders changed {fact:9} in 7 days". Never "at {fact:12}", never "by {fact:9}" after "shrank", "fell" or "rose".
+- A fact whose value is words (whether new tokens can be made, whether holdings can be frozen) is said as a sentence of its own, without its token: "No one can make new tokens." or "The maker can still freeze holdings."
+- Never tell the reader what to do with the token: no buy, sell, hold, avoid, accumulate, trim or exit, and no "stance".
+- Short sentences, one point each. No sentence explains how the note was made.
 
 Return one JSON object matching the CaseAgainst schema.
