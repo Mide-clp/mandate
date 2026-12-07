@@ -8,7 +8,7 @@
   import { every } from '$lib/format';
   import { FIXED } from '$lib/squads/team';
   import { app } from '$lib/state/app.svelte';
-  import { getRecord, type RecordOut } from '$lib/record';
+  import { getProof, type Proof } from '$lib/record';
   import { dd, ddy } from '$lib/desk';
   import { getGuide, hourUTC } from '$lib/activity';
   import Icon from '$lib/kit/Icon.svelte';
@@ -34,11 +34,11 @@
     await goto(`/check/${encodeURIComponent(v)}`);
     sqGoing = false;
   }
-  let rec = $state<RecordOut | null>(null);
+  let rec = $state<Proof | null>(null);
   let hour = $state('');
   getGuide().then((g) => (hour = hourUTC(g.daily_check_hour)), () => {});
-  getRecord().then((r) => (rec = r), () => (rec = null));
-  const C = $derived(rec?.counts);
+  getProof().then((r) => (rec = typeof r?.graded === 'number' ? r : null), () => (rec = null));
+  const shareOn = $derived(rec?.rate && rec.rate.value != null && rec.graded >= (rec.min || 10) ? rec.rate : null);
   const pc = (x: number | null | undefined) => (x == null ? '' : Math.round(x * 100) + '%');
 </script>
 
@@ -104,18 +104,18 @@
     </div>
   </section>
   <section class="sec">
-    <header><h2 class="h2">Mandate's record</h2><span class="by">{rec?.recording_since ? `Every note since ${ddy(rec.recording_since)}` : 'Every note, right or wrong'}</span></header>
+    <header><h2 class="h2">Mandate's record</h2><span class="by">{rec?.since ? `Every call since ${ddy(rec.since)}` : 'Every call, right or wrong'}</span></header>
     <div class="recline">
-      {#if rec && C}
-        {#if !C.graded}
-          <span class="big">{C.notes}<small>{C.notes === 1 ? 'note written' : 'notes written'}</small></span>
-          <span class="muted">No call is a week old yet.{rec.next_check_on ? ` First results on ${dd(rec.next_check_on)}.` : ' A call is checked when its note is 7 days old.'}</span>
-        {:else if rec.rate_state === 'rate' && rec.rate.value != null}
-          <span class="big">{C.right} of {C.graded}<small>calls right after 7 days</small></span>
-          <span class="muted">That is {pc(rec.rate.value)}, and the true rate is likely between {pc(rec.rate.lo)} and {pc(rec.rate.hi)}. One week of one market proves little.</span>
+      {#if rec}
+        {#if !rec.graded}
+          <span class="big">0<small>calls graded</small></span>
+          <span class="muted">No call is a week old yet.{rec.first_grade_on ? ` First results on ${dd(rec.first_grade_on)}.` : ' A call is checked when its note is 7 days old.'}</span>
+        {:else if shareOn}
+          <span class="big">{rec.right} of {rec.graded}<small>calls right after 7 days</small></span>
+          <span class="muted">That is {pc(shareOn.value)}, and the true rate is likely between {pc(shareOn.lo)} and {pc(shareOn.hi)}. One week of one market proves little.</span>
         {:else}
-          <span class="big">{C.right} of {C.graded}<small>calls right after 7 days</small></span>
-          <span class="muted">Too few to give a rate. A rate appears once {rec.rate.min} calls are a week old.</span>
+          <span class="big">{rec.right} of {rec.graded}<small>calls right after 7 days</small></span>
+          <span class="muted">Too few to give a rate. A rate appears once {rec.min || 10} calls are a week old.</span>
         {/if}
       {:else}
         <span class="muted">Every call is checked when its note is 7 days old.</span><span></span>

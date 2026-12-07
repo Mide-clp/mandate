@@ -3,13 +3,13 @@
 <script lang="ts">
   import { view } from '$lib/state/view.svelte';
   import { getGuide, hourUTC, type GuideFacts } from '$lib/activity';
-  import { getRecord } from '$lib/record';
+  import { getProof } from '$lib/record';
   import Foot from '$lib/kit/Foot.svelte';
 
   let g = $state<GuideFacts | null>(null);
   let notes = $state(0);
   getGuide().then((x) => (g = x), () => {});
-  getRecord().then((r) => (notes = r.counts.notes), () => {});
+  getProof().then((r) => (notes = r.graded ?? 0), () => {});
   const whole = (v: number) => '$' + v.toLocaleString('en-US');
   const days = $derived(g?.horizon_days ?? 7);
   const hr = $derived(g?.holdings_rules);
@@ -40,7 +40,7 @@
 </script>
 
 <svelte:head><title>How it works · Mandate</title></svelte:head>
-<header class="ph"><p class="eyebrow">How it works</p><h1 class="h1">Your coins, from the wallet to the result a week later.</h1><p class="lede">Eight steps, always in this order.{notes ? ` ${notes.toLocaleString('en-US')} ${notes === 1 ? 'note has' : 'notes have'} been through them so far.` : ''}</p></header>
+<header class="ph"><p class="eyebrow">How it works</p><h1 class="h1">Your coins, from the wallet to the result a week later.</h1><p class="lede">Eight steps, always in this order.{notes ? ` ${notes.toLocaleString('en-US')} ${notes === 1 ? 'call has' : 'calls have'} been through all of them so far.` : ''}</p></header>
 <section class="sec">
   {#each S as [t, p, href, label], i (t)}
     <div class="step"><span class="no">{i + 1}</span><div><h2>{t}</h2><p>{p}</p></div><div class="who">{#if href}<a {href}>{label}</a>{/if}</div></div>
