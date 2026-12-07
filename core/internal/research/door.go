@@ -255,7 +255,7 @@ func (d *Door) Handler() http.Handler {
 			if t.askOn != "" && resp.StatusCode >= 200 && resp.StatusCode < 300 {
 				d.Seam.noteAsk(resp.Request.Context(), askIDOf(resp), t.askOn, t.asker)
 			}
-			if !t.admin {
+			if !t.admin || t.own != nil {
 				return plainResponse(resp, t.own)
 			}
 			return nil
@@ -330,8 +330,15 @@ func (d *Door) Handler() http.Handler {
 		if sub := askOn(r.Method, rest); sub != "" {
 			t.asker, t.askOn = who.Signed, sub
 		}
-		// a question is its asker's own
-		if read && !who.Admin {
+		// a question is its asker's own, for an admin wallet too: only the
+		// console asks for every wallet's, with all=1
+		every := false
+		if q := r.URL.Query(); q.Has("all") {
+			every = who.Admin && q.Get("all") == "1"
+			q.Del("all")
+			r.URL.RawQuery = q.Encode()
+		}
+		if read && !every {
 			if id, ok := strings.CutPrefix(rest, "asks/"); ok && !d.Seam.AsksOf(r.Context(), who.Signed, "")[id] {
 				doorSay(w, http.StatusNotFound, DoorNothing)
 				return

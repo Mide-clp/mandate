@@ -141,16 +141,32 @@ func TestQuestionsAreTheAskers(t *testing.T) {
 		"b":     `{"asks":[{"id":"a1","question":"first"}],"open":true}`,
 		"c":     `{"asks":[{"id":"a2","question":"second"}],"open":true}`,
 		"":      `{"asks":[],"open":false}`,
-		"admin": `{"open":true,"asks":[{"id":"a1","question":"first"},{"id":"a2","question":"second"}]}`,
+		// an admin wallet sees only its own (none) on Research; every
+		// wallet's only from the console, with all=1
+		"admin": `{"asks":[],"open":false}`,
 	} {
 		if c, body := do("GET", "/api/research/subjects/sub-1/asks", as); c != 200 || body != want {
 			t.Errorf("list as %q: %d %s", as, c, body)
 		}
 	}
-	for as, want := range map[string]int{"b": 200, "c": 404, "": 404, "admin": 200} {
+	if c, body := do("GET", "/api/research/subjects/sub-1/asks?all=1", "admin"); c != 200 || body != `{"open":true,"asks":[{"id":"a1","question":"first"},{"id":"a2","question":"second"}]}` {
+		t.Errorf("all as admin: %d %s", c, body)
+	}
+	for as, want := range map[string]string{"b": `{"asks":[{"id":"a1","question":"first"}],"open":true}`, "": `{"asks":[],"open":false}`} {
+		if c, body := do("GET", "/api/research/subjects/sub-1/asks?all=1", as); c != 200 || body != want {
+			t.Errorf("all as %q: %d %s", as, c, body)
+		}
+	}
+	for as, want := range map[string]int{"b": 200, "c": 404, "": 404, "admin": 404} {
 		if c, body := do("GET", "/api/research/asks/a1", as); c != want {
 			t.Errorf("a1 as %q: %d %s", as, c, body)
 		}
+		if c, _ := do("GET", "/api/research/asks/a1?all=1", as); as != "admin" && as != "b" && c != 404 {
+			t.Errorf("a1 all=1 as %q: %d", as, c)
+		}
+	}
+	if c, body := do("GET", "/api/research/asks/a1?all=1", "admin"); c != 200 {
+		t.Errorf("a1 all=1 as admin: %d %s", c, body)
 	}
 	// the wallet is kept as a hash only
 	var raw int
