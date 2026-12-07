@@ -187,7 +187,8 @@ func (s *Service) build(ctx context.Context, c *desk.Coin, now time.Time) Out {
 	for _, m := range c.Missing {
 		// A gap in the note's own facts is no gap for the reader when
 		// this page read the same thing itself.
-		if p != nil && p.Chain != nil && strings.Contains(m.Reason, "on Solana") {
+		// SOL is the chain's own coin: it has no account of its own to read.
+		if p != nil && (p.Chain != nil || p.Mint == SOLMint) && strings.Contains(m.Reason, "on Solana") {
 			continue
 		}
 		rec.Gaps = append(rec.Gaps, Gap{What: m.Group, Line: m.Reason})
