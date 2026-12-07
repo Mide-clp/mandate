@@ -284,6 +284,77 @@ var negative = regexp.MustCompile(`(?i)\b(headwinds?|overhang|dissatisf\w+|faile
 var weighty = map[string]bool{"traction": true, "liquidity": true, "onchain": true, "tokenomics": true, "mispricing": true}
 var hasFigure = regexp.MustCompile(`[$%]|\d[\d,.]*\s?(million|billion|M|B|K)\b`)
 
+// factFigure is a figure a claim states: a percentage, or an amount with a
+// scale or of 1,000 and more ("$2.67M", "64.68%", "4,993 wallets").
+var factFigure = regexp.MustCompile(`(?i)(\d[\d,]*(?:\.\d+)?)\s?(%|million\b|billion\b|m\b|b\b|k\b)?`)
+
+// factAuthority names the on-chain rights a claim can state.
+var factAuthority = regexp.MustCompile(`(?i)\b(mint|freeze)\s+authorit`)
+
+// factKeys are the facts a claim states, each figure to two significant
+// digits so "$2.67M" and "$2.7 million" are one fact.
+func factKeys(text string) map[string]bool {
+	keys := map[string]bool{}
+	for _, m := range factFigure.FindAllStringSubmatch(text, -1) {
+		v, err := strconv.ParseFloat(strings.ReplaceAll(m[1], ",", ""), 64)
+		if err != nil || v == 0 {
+			continue
+		}
+		unit := strings.ToLower(m[2])
+		switch unit {
+		case "million", "m":
+			v, unit = v*1e6, ""
+		case "billion", "b":
+			v, unit = v*1e9, ""
+		case "k":
+			v, unit = v*1e3, ""
+		}
+		if unit != "%" && v < 1000 {
+			continue // "top 10", "30 days": too common to be the fact
+		}
+		mag := math.Pow(10, math.Floor(math.Log10(v))-1)
+		keys[unit+strconv.FormatFloat(math.Round(v/mag)*mag, 'g', -1, 64)] = true
+	}
+	for _, m := range factAuthority.FindAllStringSubmatch(text, -1) {
+		keys["authority:"+strings.ToLower(m[1])] = true
+	}
+	return keys
+}
+
+type claimDrop struct {
+	Claim
+	drop bool
+}
+
+// restated marks each claim that counts for nothing and whose every fact a
+// counted claim also states.
+func restated(claims []Claim) []claimDrop {
+	counted := map[string]bool{}
+	for _, c := range claims {
+		if c.Effect != "none" {
+			for k := range factKeys(c.Text) {
+				counted[k] = true
+			}
+		}
+	}
+	out := make([]claimDrop, len(claims))
+	for i, c := range claims {
+		out[i].Claim = c
+		if c.Effect != "none" || c.Counted {
+			continue
+		}
+		keys := factKeys(c.Text)
+		shared := 0
+		for k := range keys {
+			if counted[k] {
+				shared++
+			}
+		}
+		out[i].drop = shared > 0 && shared == len(keys)
+	}
+	return out
+}
+
 type Found struct {
 	Thesis *eThesis
 	// Of is each finished dive's own page, by id (the newest five).
@@ -798,6 +869,19 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 		}
 		perRole[c.Researcher] = n
 	}
+	// a claim that counts for nothing and only repeats a fact another claim
+	// states (same figure, same authority) is left out, so a fact shows once
+	kept := rs.Claims[:0]
+	for _, c := range restated(rs.Claims) {
+		if c.drop {
+			n := perRole[c.Researcher]
+			n[0]--
+			perRole[c.Researcher] = n
+			continue
+		}
+		kept = append(kept, c.Claim)
+	}
+	rs.Claims = kept
 	if bestFor != nil {
 		rs.Balance.StrongestFor = &ClaimRef{bestFor.ID, bestFor.Text}
 	}

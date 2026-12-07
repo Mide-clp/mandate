@@ -187,3 +187,28 @@ func TestViewConditionsBrokenAndBack(t *testing.T) {
 		t.Fatalf("state %v", s)
 	}
 }
+
+// An uncounted claim that only repeats a counted claim's figure or authority
+// is left out; one with a fact of its own stays.
+func TestRestatedClaimsShowOnce(t *testing.T) {
+	cl := []Claim{
+		{ID: "a", Effect: "adds", Counted: true, Text: "$2.7 million sits in JUP's trading pools across 30 pools."},
+		{ID: "b", Effect: "takes_off", Text: "The 10 largest token accounts hold 64.7% of all JUP."},
+		{ID: "c", Effect: "adds", Counted: true, Text: "No address can make more JUP: its mint authority is closed."},
+		{ID: "d", Effect: "adds", Counted: true, Text: "Its market cap is $705.3 million."},
+		{ID: "e", Effect: "none", Text: "On-chain DEX liquidity across 30 pools totals $2.67M against a $705M market cap."},
+		{ID: "f", Effect: "none", Text: "The top 10 token accounts hold 64.68% of the total JUP supply."},
+		{ID: "g", Effect: "none", Text: "Jupiter token supply is immutable with no active mint authority and no freeze authority."},
+		{ID: "h", Effect: "none", Text: "Jupiter's official X account has 139,018 users tracking it."},
+		{ID: "i", Effect: "none", Text: "Jupiter's market cap is significantly higher than its direct Solana DEX peers."},
+	}
+	got := ""
+	for _, c := range restated(cl) {
+		if c.drop {
+			got += c.ID
+		}
+	}
+	if got != "ef" {
+		t.Fatalf("dropped %q, want \"ef\"", got)
+	}
+}
