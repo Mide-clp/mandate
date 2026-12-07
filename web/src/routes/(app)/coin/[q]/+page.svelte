@@ -74,10 +74,14 @@
     const k = readKey;
     void rtry;
     read = null;
+    readFail = false;
     if (!k) return;
-    getCoinRead(k).then((x) => k === readKey && (read = x), () => {});
+    getCoinRead(k).then((x) => k === readKey && (read = x), () => k === readKey && (readFail = true));
   });
   let rtry = $state(0);
+  let readFail = $state(false);
+  // a coin with a note waits for its one read under the same frame, so the older layout never flashes before the page
+  const waitRead = $derived(!!d && !['writing', 'limit', 'thin', 'none', 'stopped', 'dead', 'not_found', 'not_solana'].includes(d.state) && !read && !readFail);
   const preds = $derived(r?.thesis?.current?.predicates ?? []);
   const researchAt = $derived((d as { research_at?: string } | null)?.research_at ?? r?.report?.report.created_at ?? d?.note?.written_at ?? null);
   const nextAt = $derived((d as { next_update_at?: string } | null)?.next_update_at ?? null);
@@ -429,7 +433,7 @@
   <p class="eyebrow">{sym}</p><h1 class="h1 solo">Mandate cannot open more coins for you today.</h1><p class="lede">You can open {sym} after 00:00 UTC.</p><Foot />
 {:else if err}
   <p class="eyebrow">{sym}</p><h1 class="h1 solo">Mandate could not open this coin just now.</h1><p class="lede">{err}</p><p class="back"><button class="btn go" onclick={again}>Try again</button></p><Foot />
-{:else if !d}
+{:else if !d || waitRead}
   <!-- the page's frame at once; each part fills in as it is read -->
   <header class="mast" aria-busy="true">
     <div class="id"><span class="sym">{sym}</span></div>
