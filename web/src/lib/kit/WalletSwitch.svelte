@@ -50,7 +50,8 @@
   const noYear = (iso: string) => day(iso).replace(/ \d{4}$/, '');
   const needs = (n: number | null | undefined) => (n == null ? '' : n === 0 ? 'No coin needs you' : `${n} ${n === 1 ? 'coin needs' : 'coins need'} you`);
   function said(total: number | null | undefined, n: number | null | undefined, at?: string) {
-    const known = total != null || n != null;
+    // with no value there was no review either: the needs part waits for a read
+    const known = total != null;
     const parts = known ? [total === 0 ? '$0' : total != null ? usd(total) : '', needs(n)] : ['Not read yet'];
     if (at) parts.push(`checked ${noYear(at)}`);
     return parts.filter(Boolean).join(' · ');

@@ -61,7 +61,9 @@ class View {
   remember(address: string, total_usd: number | null, need_you: number | null) {
     if (address === app.wallet) return;
     const old = this.checked.find((c) => c.address === address);
-    this.checked = [{ ...old, address, at: new Date().toISOString(), total_usd, need_you }, ...this.checked.filter((c) => c.address !== address)].slice(0, MAX);
+    // a read that failed keeps what the wallet showed last (or nothing yet), and still moves it to the top
+    const read = total_usd != null || need_you != null ? { total_usd, need_you } : {};
+    this.checked = [{ ...old, address, at: new Date().toISOString(), ...read }, ...this.checked.filter((c) => c.address !== address)].slice(0, MAX);
     this.keep();
   }
   forget(address: string) {

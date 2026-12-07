@@ -59,6 +59,8 @@
         if (a !== address) return;
         spent = dayUsed(e);
         notAddress = e instanceof ApiError && e.status === 400;
+        // a wallet that could not be read is still the one in view: the bar names it and the menu keeps it, not read yet
+        if (!notAddress && !mine && !treasury) (view.enter(a), view.remember(a, null, null));
         err = e instanceof ApiError && e.sentence ? e.sentence : 'Try again in a minute.';
       }
     );
