@@ -266,7 +266,7 @@ func TestCheckupRoutes(t *testing.T) {
 		out["latest"] == nil || out["latest"].(map[string]any)["id"] == "" || out["latest"].(map[string]any)["address"] != f.wallet {
 		t.Fatalf("limit with a result: %d %v", rec.Code, out)
 	}
-	if rec, out := f.do("GET", "/api/checkups/latest?address="+f.wallet, "", nil); rec.Code != 200 || out["id"] == "" || out["checked_at"] == nil {
+	if rec, out := f.do("GET", "/api/checkups/latest?address="+f.wallet, "", nil); rec.Code != 200 || out["id"] == "" || out["at"] == nil || out["status"] != "ready" {
 		t.Fatalf("latest: %d %v", rec.Code, out)
 	}
 	if rec, out := f.do("GET", "/api/checkups/latest?address="+synthAddress("never checked"), "", nil); rec.Code != 404 || out["error"] != "none" {

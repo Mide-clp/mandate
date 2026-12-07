@@ -263,7 +263,8 @@ func (s *Server) postCheckup(w http.ResponseWriter, r *http.Request) {
 // was made, and the address it is filed under (the Squads for a vault).
 type latestCheckup struct {
 	ID        string    `json:"id"`
-	CheckedAt time.Time `json:"checked_at"`
+	CheckedAt time.Time `json:"at"`
+	Status    string    `json:"status"`
 	Address   string    `json:"address"`
 	Kind      string    `json:"kind"`
 }
@@ -274,7 +275,7 @@ func (s *Server) latestOf(ctx context.Context, address string) *latestCheckup {
 	if err != nil {
 		return nil
 	}
-	out := &latestCheckup{ID: cu.ID, CheckedAt: cu.CreatedAt.UTC(), Address: cu.Address, Kind: cu.Kind}
+	out := &latestCheckup{ID: cu.ID, CheckedAt: cu.CreatedAt.UTC(), Status: cu.Status, Address: cu.Address, Kind: cu.Kind}
 	if cu.FinishedAt != nil {
 		out.CheckedAt = cu.FinishedAt.UTC()
 	}
