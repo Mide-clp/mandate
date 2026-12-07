@@ -799,7 +799,11 @@ func leads(o *Out, sym string) {
 			}
 			set("onchain", fmt.Sprintf("%d of Mandate's %d on-chain checks on %s %s a risk.", risk, n, sym, verb))
 		case look > 0:
-			set("onchain", fmt.Sprintf("%d of Mandate's %d on-chain checks on %s are worth a look; none shows a risk.", look, n, sym))
+			are := "are"
+			if look == 1 {
+				are = "is"
+			}
+			set("onchain", fmt.Sprintf("%d of Mandate's %d on-chain checks on %s %s worth a look; none shows a risk.", look, n, sym, are))
 		case n == 2:
 			set("onchain", "Both of Mandate's on-chain checks on "+sym+" pass.")
 		case n == 1:
