@@ -298,6 +298,11 @@ type ClaimRef struct {
 
 // Claim is one claim with its source.
 type Claim struct {
+	// Effect is what the claim does to evidence strength: adds (counted,
+	// for the coin), against (counted, against it), takes_off (a claim
+	// about a risk: it takes points off whether or not its source was
+	// opened) or none.
+	Effect     string     `json:"effect"`
 	ID         string     `json:"id"`
 	Researcher string     `json:"researcher"`
 	Text       string     `json:"text"`

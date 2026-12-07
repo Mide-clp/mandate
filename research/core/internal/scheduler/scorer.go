@@ -40,7 +40,9 @@ func ScoreReports(ctx context.Context, pool *pgxpool.Pool, every time.Duration) 
 	}
 }
 
-// ScoreOnce scores up to 20 unscored reports; the loop's one tick.
+// ScoreOnce scores up to 20 unscored reports; the loop's one tick. A claim a
+// researcher recorded twice counts once: a doubled risk claim took points
+// off twice before.
 func ScoreOnce(ctx context.Context, pool *pgxpool.Pool) (int, error) { return scoreOnce(ctx, pool) }
 
 func scoreOnce(ctx context.Context, pool *pgxpool.Pool) (int, error) {
@@ -63,10 +65,14 @@ func scoreOnce(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 	for _, p := range todo {
 		var ev pgx.Rows
 		if p.bundleID != "" {
-			ev, err = pool.Query(ctx, `select coalesce(component, ''), coalesce(reliability, 'unknown'), supports from evidence
-				where run_id in (select id from runs where bundle_id = $1)`, p.bundleID)
+			ev, err = pool.Query(ctx, `select distinct on (coalesce(role, ''), coalesce(claim_id, id::text))
+					coalesce(component, ''), coalesce(reliability, 'unknown'), supports from evidence
+				where run_id in (select id from runs where bundle_id = $1)
+				order by coalesce(role, ''), coalesce(claim_id, id::text), created_at`, p.bundleID)
 		} else {
-			ev, err = pool.Query(ctx, `select coalesce(component, ''), coalesce(reliability, 'unknown'), supports from evidence where run_id = $1`, p.runID)
+			ev, err = pool.Query(ctx, `select distinct on (coalesce(role, ''), coalesce(claim_id, id::text))
+					coalesce(component, ''), coalesce(reliability, 'unknown'), supports from evidence where run_id = $1
+				order by coalesce(role, ''), coalesce(claim_id, id::text), created_at`, p.runID)
 		}
 		if err != nil {
 			return n, err

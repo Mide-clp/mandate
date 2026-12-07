@@ -719,6 +719,16 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 		if len(c.Quote) > 400 {
 			c.Quote = c.Quote[:400] + "…"
 		}
+		switch {
+		case e.Component == "risk":
+			c.Effect = "takes_off"
+		case c.Counted && c.Supports:
+			c.Effect = "adds"
+		case c.Counted:
+			c.Effect = "against"
+		default:
+			c.Effect = "none"
+		}
 		rs.Claims = append(rs.Claims, c)
 		countedID[c.ID] = c.Counted
 		n := perRole[c.Researcher]
