@@ -111,10 +111,13 @@ async def _run_role(conn, bundle_id: str, job_id: str, subject: dict[str, Any], 
     moved_from: tuple[str, str] | None = None
     spent = 0.0
     run_id, res, snaps = "", LoopResult(None, 0, "not run"), {}
+    refused: set[str] = set()   # models that answered "high demand" in this role
     for attempt in range(3):
         _, kw = live.resolution(conn)
         try:
-            choice = choose(spec.task_class, policy, **kw)
+            # a model that refused is left out; the step's next model runs
+            mine = {**policy, spec.task_class: [c for c in policy.get(spec.task_class, []) if c.model not in refused]} if refused else policy
+            choice = choose(spec.task_class, mine, **kw)
         except ProviderUnavailable:
             if attempt == 0:
                 raise
@@ -154,8 +157,16 @@ async def _run_role(conn, bundle_id: str, job_id: str, subject: dict[str, Any], 
                 snaps = ctx.snapshots or {}
         if res.output is not None:
             (run_dir / "output.json").write_text(json.dumps(res.output, indent=2))
+        busy = False
         if res.error and (res.hard_stop or res.output is None) and is_provider_outage(res.error):
-            db.cool_provider(conn, choice.provider, res.error)
+            others = [c for c in policy.get(spec.task_class, []) if c.provider == choice.provider and c.model != choice.model and c.model not in refused]
+            if others and _model_busy(res.error):
+                # one model is overloaded, not the service: the next model of
+                # the step's list takes the role now, and the service stays open
+                refused.add(choice.model)
+                busy = True
+            else:
+                db.cool_provider(conn, choice.provider, res.error)
         tag(res.rows, kind)
         capped = bool(res.hard_stop and res.error and CAP_STOP in res.error)
         error = res.error
@@ -165,12 +176,22 @@ async def _run_role(conn, bundle_id: str, job_id: str, subject: dict[str, Any], 
         # short) is a finished role, flagged in the report itself; a session
         # stopped from outside keeps its partial report on a failed run
         db.finish_run(conn, run_id, None, "done" if res.ok else "failed", res.rows, res.turns, res.output, error)
+        if busy:
+            print(f"bundle {bundle_id}: role {spec.name}: {choice.model} is overloaded; the next model takes it", flush=True)
+            continue
         if not capped:
             break
         spent += float(res.counted_usd)
         carried, moved_from = run_dir, (_name(choice.provider), choice.model)
         print(f"bundle {bundle_id}: role {spec.name} stopped, {choice.provider} reached its own cap; moving on", flush=True)
     return run_id, res, snaps
+
+
+def _model_busy(error: str) -> bool:
+    """A refusal that is about one model's load ("high demand", 503 or 529),
+    not about the key, the account or the network."""
+    e = error.lower()
+    return "high demand" in e or " 503" in e or "overloaded" in e or " 529" in e
 
 
 BUNDLE_EVIDENCE = "bundle_evidence.jsonl"
@@ -617,6 +638,13 @@ async def synthesize(conn, bundle_id: str, job_id: str, clean: dict[str, Any], s
             # a failed call still billed its responses; complete() hands them over on the exception
             srows.extend(getattr(exc, "rows", []))
             error = f"{type(exc).__name__}: {str(exc)[:1500]}"
+            if isinstance(exc, OneShotError) and _model_busy(error):
+                # this model is overloaded: the next model of the list writes it
+                nxt = [c for c in policy.get(sspec.task_class, []) if c.provider == choice.provider and c.model != choice.model]
+                if nxt and attempt == 0:
+                    print(f"bundle {bundle_id}: synthesis: {choice.model} is overloaded; {nxt[0].model} writes it", flush=True)
+                    choice = nxt[0]
+                    continue
             if isinstance(exc, OneShotError):
                 break
             user = user + "\n\nYour previous JSON failed validation against the Report schema:\n" + str(exc)[:2500] + \
