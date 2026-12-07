@@ -310,7 +310,7 @@ func Latest(ctx context.Context, pool *pgxpool.Pool, mint string, n int) ([]Item
 		return nil, nil, err
 	}
 	rows, err := pool.Query(ctx, `select title, url, publisher, source, published_at from mandate.coin_news where mint = $1
-		order by published_at desc nulls last, read_at desc limit $2`, mint, n)
+		order by published_at desc nulls last, read_at desc limit $2`, mint, n*6)
 	if err != nil {
 		return nil, at, err
 	}
@@ -318,7 +318,15 @@ func Latest(ctx context.Context, pool *pgxpool.Pool, mint string, n int) ([]Item
 		var it Item
 		return it, row.Scan(&it.Title, &it.URL, &it.Publisher, &it.Source, &it.Published)
 	})
-	return items, at, err
+	// pages stored before a kind of page was known as noise (converters,
+	// forecasts) must not crowd the real news out of the newest n
+	kept := items[:0]
+	for _, it := range items {
+		if !Noise(it.Title) && len(kept) < n {
+			kept = append(kept, it)
+		}
+	}
+	return kept, at, err
 }
 
 // Loop runs Run every `every`.
