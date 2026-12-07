@@ -846,6 +846,7 @@
   .crumb { font-size: 14px; color: var(--ink-3); margin: 4px 0 10px; }
   .crumb a { color: inherit; text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; }
   .crumb a:hover { color: var(--ink); }
+  .crumb .here { color: var(--ink); font-weight: 600; }
   .crumb .back { display: none; }
   @media (max-width: 640px) { .crumb .back { display: inline; } .crumb .sep, .crumb .here { display: none; } }
   @media (max-width: 1100px) { .cols { grid-template-columns: minmax(0, 1fr) 380px; gap: 36px; } }
