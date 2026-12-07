@@ -10,7 +10,6 @@ import (
 	"github.com/mide-clp/mandate/research/core/internal/controls"
 	"github.com/mide-clp/mandate/research/core/internal/feeds"
 	"github.com/mide-clp/mandate/research/core/internal/gate"
-	"github.com/mide-clp/mandate/research/core/internal/signoff"
 	"github.com/mide-clp/mandate/research/platform/go/clients"
 	"github.com/mide-clp/mandate/research/platform/go/loops"
 )
@@ -113,9 +112,9 @@ func ReclaimGating(ctx context.Context, pool *pgxpool.Pool, older time.Duration)
 	return tag.RowsAffected(), nil
 }
 
-// Scout enqueues one scout job per gated candidate that has none yet, and,
-// with sign-off off, research for picked candidates that never got theirs
-// (RequeueStuckPicked).
+// Scout enqueues one scout job per gated candidate that has none yet. It
+// queues no research: a deep dive starts only when a Mandate user presses
+// Research it now (or the operator signs a find off).
 func Scout(ctx context.Context, pool *pgxpool.Pool, every time.Duration) {
 	t := time.NewTicker(every)
 	defer t.Stop()
@@ -131,16 +130,6 @@ func Scout(ctx context.Context, pool *pgxpool.Pool, every time.Duration) {
 				log.Printf("scout: enqueue: %v", err)
 			} else if n > 0 {
 				log.Printf("scout: enqueued %d job(s)", n)
-			}
-			// With sign-off on, a picked find waits for the operator and
-			// nothing is backfilled (it shows on the sign-off list).
-			if signoff.On(ctx, pool) {
-				continue
-			}
-			if n, err := RequeueStuckPicked(ctx, pool, 3); err != nil {
-				log.Printf("scout: requeue picked: %v", err)
-			} else if n > 0 {
-				log.Printf("scout: queued research for %d picked candidate(s) that never got it", n)
 			}
 		}
 	}

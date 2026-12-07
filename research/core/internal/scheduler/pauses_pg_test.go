@@ -105,9 +105,9 @@ func TestScoutLoopHonoursItsPause(t *testing.T) {
 	}
 }
 
-// With sign-off on (the default) the scout loop never backfills research
-// for a picked find; with it off, it does, as before.
-func TestScoutLoopBackfillsOnlyWithSignoffOff(t *testing.T) {
+// The scout loop never queues research for a picked find, with sign-off on
+// (the default) or off: a deep dive starts only when someone asks for it.
+func TestScoutLoopNeverBackfillsResearch(t *testing.T) {
 	pool := pausePool(t)
 	ctx := context.Background()
 	if _, err := pool.Exec(ctx, `update candidates set status = 'dropped' where status = 'picked'`); err != nil {
@@ -140,8 +140,8 @@ func TestScoutLoopBackfillsOnlyWithSignoffOff(t *testing.T) {
 		t.Fatal(err)
 	}
 	run(func(ctx context.Context) { Scout(ctx, pool, 20*time.Millisecond) })
-	if research() != 1 {
-		t.Fatalf("sign-off off: research jobs %d, want 1", research())
+	if research() != 0 {
+		t.Fatalf("sign-off off: research jobs %d, want 0", research())
 	}
 }
 

@@ -17,13 +17,12 @@ import (
 	"github.com/mide-clp/mandate/research/platform/go/loops"
 )
 
-// The re-research trigger. A watched coin is researched again only when
-// something happened that the last case did not see:
-//
-//   - thesis_breach: one of its active thesis's conditions was breached
-//     (a thesis_event of kind breach) after its last research;
-//   - facts_changed: its fact pack's trigger hash moved (a fact_pack_runs
-//     row with changed set, not the first pack) after its last research.
+// The re-research trigger. A watched coin that was researched before is
+// researched again only when one of its active thesis's conditions was
+// breached (a thesis_event of kind breach) after its last research:
+// thesis_breach. It never starts a coin's first research (that starts only
+// when a signed-in Mandate user presses Research it now), and a change in
+// the facts alone starts nothing.
 //
 // And only within limits, all read live from Settings: rerearch_enabled
 // (off by default, as 0013 ships it), at most rerearch_daily_cap new cases
@@ -69,7 +68,7 @@ func Rerearch(ctx context.Context, pool *pgxpool.Pool) {
 type RerearchDue struct {
 	SubjectID string
 	Name      string
-	Reason    string // thesis_breach, facts_changed
+	Reason    string // thesis_breach
 	At        time.Time
 	Detail    map[string]any
 }
@@ -93,19 +92,15 @@ var rerearchDue = `with watched as (
 		       jsonb_build_object('thesis_id', t.id::text, 'predicate_id', e.predicate_id, 'detail', e.detail) as detail
 		from thesis t join thesis_event e on e.thesis_id = t.id
 		where t.status = 'active' and e.kind = 'breach'
-		union all
-		select f.subject_id, 'facts_changed', f.built_at, jsonb_build_object('fact_pack_run', f.id, 'diff', f.diff)
-		from fact_pack_runs f
-		where f.changed and exists (select 1 from fact_pack_runs p where p.subject_id = f.subject_id and p.built_at < f.built_at)
 	), firsts as (
 		select distinct on (g.subject_id) g.subject_id, g.reason, g.at, g.detail
 		from triggers g join last l on l.id = g.subject_id
-		where l.at is null or g.at > l.at
+		where l.at is not null and g.at > l.at
 		order by g.subject_id, g.at
 	)
 	select f.subject_id::text, coalesce(w.name, w.identifier), f.reason, f.at, f.detail
 	from firsts f join watched w on w.id = f.subject_id join last l on l.id = f.subject_id
-	where (l.at is null or l.at < now() - make_interval(hours => $1))
+	where l.at < now() - make_interval(hours => $1)
 	  and not exists (select 1 from jobs j where j.subject_id = f.subject_id and j.status in ('queued', 'running')
 	                  and j.kind in ('research', 'research_single'))
 	order by f.at limit $2`

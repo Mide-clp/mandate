@@ -58,6 +58,10 @@ func TestRerearchTrigger(t *testing.T) {
 	exec(`insert into thesis_event (thesis_id, predicate_id, kind, created_at) values ($1, 'p1', 'breach', now() - interval '1 day')`, unwatched.thesis)
 	firstPack := subject("firstpack", true, "10 days") // a first pack is not a change
 	exec(`insert into fact_pack_runs (subject_id, fact_hash, trigger_hash, changed, built_at) values ($1, 'a', 'a', true, now() - interval '1 hour')`, firstPack.id)
+	// never researched: a breach does not start its first research
+	never := subject("never", true, "5 days")
+	exec(`delete from reports where subject_id = $1`, never.id)
+	exec(`insert into thesis_event (thesis_id, predicate_id, kind, created_at) values ($1, 'p1', 'breach', now() - interval '1 day')`, never.thesis)
 
 	t.Cleanup(func() {
 		for _, s := range all {
@@ -91,7 +95,9 @@ func TestRerearchTrigger(t *testing.T) {
 	for _, d := range plan {
 		got[d.SubjectID] = d.Reason
 	}
-	if len(got) != 2 || got[breached.id] != "thesis_breach" || got[facts.id] != "facts_changed" {
+	// only a breach on a coin researched before: changed facts alone, and a
+	// coin never researched, start nothing
+	if len(got) != 1 || got[breached.id] != "thesis_breach" {
 		t.Fatalf("plan %+v", plan)
 	}
 	// a coin no user still has is not researched again
@@ -125,7 +131,7 @@ func TestRerearchTrigger(t *testing.T) {
 	// with room again, the queued coin is not queued twice (its job waits)
 	exec(`update settings set value = '5' where key = 'rerearch_daily_cap'`)
 	plan, _, _ = RerearchPlan(ctx, pool)
-	if len(plan) != 1 || plan[0].SubjectID != facts.id {
+	if len(plan) != 0 {
 		t.Fatalf("second plan %+v", plan)
 	}
 }
