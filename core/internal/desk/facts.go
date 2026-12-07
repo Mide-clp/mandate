@@ -275,7 +275,15 @@ func (s *Service) measureFacts(ctx context.Context, c *Coin, base coinpage.Page)
 	sym := c.Symbol
 	for _, m := range base.Measures {
 		if m.Why != "" || m.Display == "Could not check" {
-			c.Missing = append(c.Missing, Missing{Group: groupOf(m.ID), Label: labelOf(m.ID, m.Label, sym), Reason: reasonWords(m.Why)})
+			label, reason := labelOf(m.ID, m.Label, sym), reasonWords(m.Why)
+			if reason == couldNotRead {
+				src := "market."
+				if strings.Contains(m.Endpoint, "/onchain") {
+					src = "geckoterminal."
+				}
+				reason = unreadLine(src+m.ID, m.Why, label, m.AsOf)
+			}
+			c.Missing = append(c.Missing, Missing{Group: groupOf(m.ID), Label: label, Reason: reason})
 			continue
 		}
 		f := Fact{N: len(c.Facts) + 1, Key: m.ID, Group: groupOf(m.ID), Label: labelOf(m.ID, m.Label, sym), Display: m.Display,
@@ -439,7 +447,7 @@ func reasonWords(r string) string {
 		return plainReason(r)
 	case strings.Contains(low, "http") || strings.Contains(low, "error") || strings.Contains(low, "exception") || strings.Contains(low, "timeout") ||
 		strings.Contains(low, "traceback") || strings.Contains(low, "status") || strings.Contains(low, "{"):
-		return "Mandate could not read the source when it gathered the facts."
+		return couldNotRead
 	}
 	return noInternal(capFirst(strings.TrimSuffix(r, ".")) + ".")
 }
@@ -462,7 +470,11 @@ func (s *Service) missing(fs []Fact, th *thesisRow) []Missing {
 			if have[m.Field] {
 				continue
 			}
-			out = append(out, Missing{Group: groupOf(m.Field), Label: labelOf(m.Field, "", sym), Reason: reasonWords(m.Reason)})
+			label, reason := labelOf(m.Field, "", sym), reasonWords(m.Reason)
+			if reason == couldNotRead {
+				reason = unreadLine(m.Field, m.Reason, label, th.packAt)
+			}
+			out = append(out, Missing{Group: groupOf(m.Field), Label: label, Reason: reason})
 		}
 	} else {
 		for _, m := range tokenmeasures.Registry {

@@ -3,6 +3,7 @@ package desk
 import (
 	"regexp"
 	"testing"
+	"time"
 )
 
 func TestRawReasonsReadAsPlainWords(t *testing.T) {
@@ -42,5 +43,24 @@ func TestEachMissingThingOnce(t *testing.T) {
 	groupGaps(c)
 	if len(c.Missing) != 1 || c.Missing[0].Reason != "a" {
 		t.Fatalf("%+v", c.Missing)
+	}
+}
+
+func TestUnreadNamesTheSourceAndDay(t *testing.T) {
+	on := time.Date(2026, 12, 7, 21, 0, 0, 0, time.UTC)
+	for _, c := range []struct{ key, raw, label, want string }{
+		{"metrics.revenue.fees_30d", "HTTPError: HTTP Error 500: Internal Server Error", "Fees paid in 30 days", "Mandate could not read DefiLlama for fees paid in 30 days on 7 Dec."},
+		{"metrics.dev.commits_4w", "GitHub: HTTPError: HTTP Error 403: rate limit exceeded", "Code changes in 4 weeks", "Mandate could not read GitHub for code changes in 4 weeks on 7 Dec."},
+		{"market.ath", "URLError: <urlopen error [Errno -5]>", "Highest price ever", "Mandate could not read CoinGecko for highest price ever on 7 Dec."},
+		{"geckoterminal.pool_count", "HTTPError 502", "Pools it trades in", "Mandate could not read GeckoTerminal for pools it trades in on 7 Dec."},
+		{"metrics.social.telegram_subscribers", "timeout", "Telegram channel subscribers", "Mandate could not read Telegram for Telegram channel subscribers on 7 Dec."},
+		{"something.else", "HTTPError 500", "Something", couldNotRead},
+	} {
+		if got := unreadLine(c.key, c.raw, c.label, &on); got != c.want {
+			t.Errorf("%s: %q", c.key, got)
+		}
+	}
+	if got := unreadLine("metrics.revenue.fees_1y", "HTTPError 500", "Fees paid in a year", nil); got != "Mandate could not read DefiLlama for fees paid in a year." {
+		t.Errorf("no day: %q", got)
 	}
 }
