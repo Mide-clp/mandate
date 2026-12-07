@@ -51,9 +51,12 @@ case:
   - {provider: google, model: gemini-3.5-flash, tier: standard}
   - {provider: google, model: gemini-3.8-flash, tier: cheap}
   - {provider: google, model: gemini-3.1-flash-lite, tier: cheap}
+# A daily note runs on the cheapest model first: on 3.8 Flash a note cost
+# $0.02 to $0.03 and most ran out of their $0.03 before the answer; on
+# Flash-Lite it costs about $0.002.
 analyst:
-  - {provider: google, model: gemini-3.8-flash, tier: cheap}
   - {provider: google, model: gemini-3.1-flash-lite, tier: cheap}
+  - {provider: google, model: gemini-3.8-flash, tier: cheap}
 # The light jobs (the case against, a yes or no on a news item) run on the
 # cheapest model first.
 note_doubter:
