@@ -140,15 +140,19 @@
 
   async function again() {
     busy = 'all';
-    startErr = null;
-    cu = null;
-    keepCheckup(address, null);
+    said = '';
+    // the check-up on screen stays until a new one has started: a limit never hides a result that exists
+    const had = cu?.status === 'ready' ? cu : null;
+    if (!had) ((startErr = null), (cu = null));
     try {
       const r = await startCheckup(address);
+      startErr = null;
+      cu = null;
       keepCheckup(address, r.id);
       watch(r.id);
     } catch (e) {
-      startErr = toErr(e);
+      if (had) said = toErr(e).line + (toErr(e).sub ? ' ' + toErr(e).sub : '');
+      else startErr = toErr(e);
     } finally {
       busy = '';
     }
