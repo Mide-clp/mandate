@@ -30,7 +30,7 @@ export async function lookupHref(v: string): Promise<string | null> {
   if (looksLikeAddress(t)) {
     const r = await whatIs(t);
     if (r?.kind === 'wallet') return `/wallet/${encodeURIComponent(t)}`;
-    if (r?.kind === 'squads') return `/check/${encodeURIComponent(t)}`;
+    if (r?.kind === 'squads' || r?.kind === 'vault') return `/check/${encodeURIComponent(t)}`;
     return enteredHref(t);
   }
   const m = (await findCoins(t))[0];

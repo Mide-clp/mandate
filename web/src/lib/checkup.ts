@@ -333,7 +333,7 @@ export const ticker = (v: string) => v.replace(/^\$/, '').toUpperCase();
 export const COIN_PAGE = true;
 /** Whether the last lookup was refused because the visitor's reads for the day are used. */
 export const lookups = { spent: false };
-export type Resolved = { kind: 'squads' | 'wallet' | 'mint' | 'coin' | 'unknown'; id: string; symbol?: string; name?: string };
+export type Resolved = { kind: 'squads' | 'vault' | 'wallet' | 'mint' | 'coin' | 'unknown'; id: string; symbol?: string; name?: string };
 /** What an address is. Null when the core cannot say (its route not there yet, or no answer): the check-up then finds out. */
 export async function resolve(q: string): Promise<Resolved | null> {
   try {

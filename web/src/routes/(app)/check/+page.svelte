@@ -11,6 +11,9 @@
   import Icon from '$lib/kit/Icon.svelte';
   import Mark from '$lib/kit/Mark.svelte';
   import Foot from '$lib/kit/Foot.svelte';
+  import RemoveSquads from '$lib/squads/RemoveSquads.svelte';
+  import { mine, gradeLine, type MySquad } from '$lib/squads/mine.svelte';
+  import { tick } from 'svelte';
 
   let addr = $state('');
   let bad = $state(false);
@@ -49,6 +52,36 @@
     `You are a member of ${plural(n, 'Squads', 'Squads')} on Mandate.` + (waiting ? ` ${NUM[waiting] ?? waiting} ${waiting === 1 ? 'has' : 'have'} a fix waiting for you.` : '')
   );
 
+  // Your Squads (signed in): saved ones and the ones the wallet is a member of, each with its newest check-up
+  $effect(() => {
+    void app.wallet;
+    mine.load();
+  });
+  // a team kept on Mandate is shown above with its rules; the rest are listed here
+  const yours = $derived(mine.list.filter((s) => !(teams ?? []).some((t) => t.treasury.multisig === s.multisig)));
+  let naming = $state<string | null>(null);
+  let removing = $state<string | null>(null);
+  let newName = $state('');
+  let nameSaid = $state('');
+  let saving = $state(false);
+  let nameField = $state<HTMLInputElement | null>(null);
+  async function rename(s: MySquad) {
+    removing = null;
+    naming = s.multisig;
+    newName = s.name;
+    nameSaid = '';
+    await tick();
+    nameField?.focus();
+  }
+  async function saveName(e: Event) {
+    e.preventDefault();
+    if (!naming || saving) return;
+    saving = true;
+    nameSaid = await mine.save(naming, newName.slice(0, 24));
+    saving = false;
+    if (!nameSaid) naming = null;
+  }
+
   async function submit(e: SubmitEvent) {
     e.preventDefault();
     const v = addr.trim();
@@ -76,6 +109,39 @@
   </form>
   {#if bad}<p class="err" role="alert"><b>That is not a whole address.</b> A Solana address is 32 to 44 letters and numbers. Check that all of it was copied.</p>{/if}
   {#if !live}<p class="err" role="status">{NOT_READING.field}</p>{/if}
+{/snippet}
+
+{#snippet mySquads()}
+  {#if app.signedIn && yours.length}
+    <section class="sec">
+      <header><h2 class="h2">Your Squads</h2><span class="by">Saved by you, or with your wallet as a member</span></header>
+      <div class="rows mine">
+        {#each yours as s (s.multisig)}
+          <div class="my">
+            <a class="r" href={`/check/${encodeURIComponent(s.multisig)}`}>{#if s.name}<b>{s.name}</b><small class="mono">{short(s.multisig)}</small>{:else}<b class="mono">{short(s.multisig)}</b>{/if}</a>
+            <span>
+              {#if s.checkup}<a href={`/check/${encodeURIComponent(s.multisig)}`}>{s.checkup.sentence || gradeLine(s)}</a><small>{gradeLine(s)}</small>{:else}<span class="muted">Not checked yet</span>{/if}
+              {#if s.member}<small>You are a member</small>{/if}
+            </span>
+            <span class="acts2">
+              <a class="btn sm" href={`/check/${encodeURIComponent(s.multisig)}`}>Open</a>
+              <button class="btn sm" onclick={() => rename(s)}>Rename</button>
+              {#if !s.member}<button class="btn sm" onclick={() => ((naming = null), (removing = s.multisig))}>Remove</button>{/if}
+            </span>
+          </div>
+          {#if naming === s.multisig}
+            <form class="field nm" onsubmit={saveName}>
+              <input bind:this={nameField} bind:value={newName} maxlength="24" aria-label="A name for this Squads" placeholder="A name, like Treasury" />
+              <button class="btn go" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+              <button class="btn" type="button" onclick={() => (naming = null)}>Cancel</button>
+            </form>
+            {#if nameSaid}<p class="err" role="alert">{nameSaid}</p>{/if}
+          {/if}
+          {#if removing === s.multisig}<div class="rmw"><RemoveSquads {s} onclose={() => (removing = null)} /></div>{/if}
+        {/each}
+      </div>
+    </section>
+  {/if}
 {/snippet}
 
 {#if teams === null}
@@ -111,6 +177,7 @@
       {/each}
     </div>
   </section>
+  {@render mySquads()}
   <section class="sec">
     <header><h2 class="h2">Check another Squads</h2></header>
     {@render ask()}
@@ -127,6 +194,7 @@
     <p class="note">In the Squads app the address is under Settings. You do not sign in, and Mandate never asks for a key.</p>
     <p class="fixed-line fl">{FIXED}</p>
   </header>
+  {@render mySquads()}
   <section class="sec">
     <header><h2 class="h2">After the check-up</h2></header>
     <ul class="rows after">
@@ -148,8 +216,17 @@
   .teams .r b.mono { font: 600 16px var(--mono); }
   .teams a.brk { background: var(--red-wash); box-shadow: -12px 0 0 var(--red-wash), 12px 0 0 var(--red-wash); }
   .teams :global(.mk) { white-space: normal; }
+  .mine .my { display: grid; grid-template-columns: 220px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+  .mine .r { color: inherit; text-decoration: none; }
+  .mine .r b { font: 500 20px var(--serif); display: block; }
+  .mine .r b.mono { font: 600 16px var(--mono); }
+  .mine small { display: block; font-size: 13px; color: var(--ink-3); margin-top: 2px; }
+  .mine .acts2 { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mine .nm { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .mine .nm input { flex: 1 1 220px; min-width: 0; }
+  .mine .rmw { max-width: 520px; }
   @media (max-width: 860px) {
-    .teams > a, .after > li { grid-template-columns: 1fr; gap: 4px; }
+    .teams > a, .after > li, .mine .my { grid-template-columns: 1fr; gap: 4px; }
     /* stacked, the field keeps its height */
     .field input { flex: none; }
     .teams a.brk { box-shadow: -20px 0 0 var(--red-wash), 20px 0 0 var(--red-wash); }

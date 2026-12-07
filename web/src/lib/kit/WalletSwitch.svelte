@@ -15,6 +15,8 @@
   import { day, short, usd } from '$lib/format';
   import Icon from './Icon.svelte';
   import RemoveWallet from './RemoveWallet.svelte';
+  import RemoveSquads from '$lib/squads/RemoveSquads.svelte';
+  import { mine as mySquads, gradeLine, type MySquad } from '$lib/squads/mine.svelte';
 
   let { phone = false }: { phone?: boolean } = $props();
   let adding = $state(false);
@@ -31,6 +33,7 @@
   $effect(() => {
     if (!app.signedIn) return void (teams = []);
     view.read();
+    mySquads.load();
     myTeams().then((t) => (teams = t), () => {});
   });
   // Change on a page opens the menu: the control on screen takes it
@@ -42,9 +45,50 @@
   // one row a wallet, keyed by its address; never the signed-in wallet, which has its own row
   const others = $derived(view.checked.filter((c, i, all) => c.address !== app.wallet && all.findIndex((x) => x.address === c.address) === i));
   const here = $derived(view.address);
-  const squads = $derived(
+  // Your Squads: the saved ones and the ones the wallet is a member of, with the newest check-up; then any team that
+  // keeps rules on Mandate the list does not have yet
+  type SquadsRow = { key: string; multisig: string; name: string; small: string; s: MySquad | null };
+  const kept = $derived(
     view.teams.length ? view.teams : teams.map((t) => ({ id: t.id, name: t.name, multisig: t.treasury.multisig, vault_total_usd: null, line: '' }))
   );
+  const squads = $derived<SquadsRow[]>([
+    ...mySquads.list.map((s) => ({
+      key: s.multisig,
+      multisig: s.multisig,
+      name: s.name,
+      small: [s.vault_total_usd != null ? `${usd(s.vault_total_usd)} in the treasury` : '', s.line, gradeLine(s)].filter(Boolean).join(' · '),
+      s
+    })),
+    ...kept
+      .filter((t) => !mySquads.of(t.multisig))
+      .map((t) => ({
+        key: t.multisig,
+        multisig: t.multisig,
+        name: t.name,
+        small: [t.vault_total_usd != null ? `${usd(t.vault_total_usd)} in the treasury` : '', t.line].filter(Boolean).join(' · '),
+        s: null
+      }))
+  ]);
+  // one saved Squads' name field
+  let sNaming = $state<string | null>(null);
+  async function renameSquads(s: MySquad) {
+    rowMenu = null;
+    removing = null;
+    naming = null;
+    sNaming = s.multisig;
+    newName = s.name;
+    nameSaid = '';
+    await tick();
+    nameField?.focus();
+  }
+  async function saveSquadsName(e: Event) {
+    e.preventDefault();
+    if (!sNaming || saving) return;
+    saving = true;
+    nameSaid = await mySquads.save(sNaming, newName.trim().slice(0, 24));
+    saving = false;
+    if (!nameSaid) sNaming = null;
+  }
   // signed in, the control names the signed-in wallet; the wallet in view is said by the line on the page (15.1)
   const shown = $derived(app.signedIn ? app.wallet : here);
   const name = $derived(app.signedIn ? 'Your wallet' : here ? view.label(here) || 'Wallet' : 'Wallets');
@@ -73,6 +117,7 @@
   async function rename(a: string) {
     rowMenu = null;
     removing = null;
+    sNaming = null;
     naming = a;
     newName = view.label(a);
     nameSaid = '';
@@ -90,13 +135,14 @@
   function askRemove(a: string) {
     rowMenu = null;
     naming = null;
+    sNaming = null;
     removing = a;
   }
 
   async function close(focus = true) {
     if (!view.menu) return;
     view.menu = false;
-    rowMenu = naming = removing = null;
+    rowMenu = naming = removing = sNaming = null;
     adding = false;
     bad = '';
     if (focus) {
@@ -200,12 +246,36 @@
           {/each}
         {/if}
         {#if app.signedIn && squads.length}
-          <p class="hd">Your Squads teams</p>
-          {#each squads as t (t.id)}
-            <a href="/check/{encodeURIComponent(t.multisig)}" class="row">
-              <b>{t.name || 'Squads'} <span class="mono">{short(t.multisig)}</span></b>
-              {#if t.vault_total_usd != null || t.line}<small>{[t.vault_total_usd != null ? `${usd(t.vault_total_usd)} in the treasury` : '', t.line].filter(Boolean).join(' · ')}</small>{/if}
-            </a>
+          <p class="hd">Your Squads</p>
+          {#each squads as t (t.key)}
+            {@const k = 's:' + t.multisig}
+            <div class="rw">
+              <a href="/check/{encodeURIComponent(t.multisig)}" class="row" onclick={() => close(false)}>
+                <b>{t.name || 'Squads'} <span class="mono">{short(t.multisig)}</span></b>
+                {#if t.small}<small>{t.small}</small>{/if}
+              </a>
+              {#if t.s}
+                {@const s = t.s}
+                <span class="menu rmenu" class:open={rowMenu === k}>
+                  <button class="dots" aria-haspopup="true" aria-expanded={rowMenu === k} aria-label="More for {t.name || short(t.multisig)}" onclick={(e) => rowOpen(e, k)}><Icon name="more" /></button>
+                  {#if rowMenu === k}
+                    <span class="rpop" role="menu">
+                      <button role="menuitem" onclick={() => renameSquads(s)}>Rename</button>
+                      {#if !s.member}<button role="menuitem" class="del" onclick={() => askRemove(k)}>Remove</button>{/if}
+                    </span>
+                  {/if}
+                </span>
+              {/if}
+            </div>
+            {#if sNaming === t.multisig}
+              <form class="field nm" onsubmit={saveSquadsName}>
+                <input bind:this={nameField} bind:value={newName} maxlength="24" aria-label="A name for this Squads" placeholder="A name, like Treasury" />
+                <button class="btn go" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+                <button class="btn" type="button" onclick={() => (sNaming = null)}>Cancel</button>
+              </form>
+              {#if nameSaid}<p class="bad" role="alert">{nameSaid}</p>{/if}
+            {/if}
+            {#if removing === k && t.s}<RemoveSquads s={t.s} onclose={() => (removing = null)} />{/if}
           {/each}
         {/if}
         <div class="addw">

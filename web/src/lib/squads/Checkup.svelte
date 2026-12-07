@@ -11,19 +11,52 @@
   import { ApiError, NOT_READING, latestCheckup, type Latest, READS, fixShown, follow, fv, joinAnd, looksLikeAddress, retryPart, startCheckup, type CheckupView, type Part } from '$lib/checkup';
   import { every, short } from '$lib/format';
   import { FIXED, gradeSt, keepCheckup, keptCheckup } from './team';
+  import { mine as mySquads } from './mine.svelte';
+  import { tick } from 'svelte';
   import Icon from '$lib/kit/Icon.svelte';
   import Mark from '$lib/kit/Mark.svelte';
   import Foot from '$lib/kit/Foot.svelte';
 
   let { address }: { address: string } = $props();
 
-  type Err = { kind: 'failed' | 'notfound' | 'limit' | 'badinput' | 'unavailable' | 'wallet'; line: string; sub: string; day?: boolean };
+  // signed in: keep this Squads in Your Squads, with a name
+  let saving = $state(false);
+  let saveName = $state('');
+  let saveSaid = $state('');
+  let saveField: HTMLInputElement | undefined = $state();
+  $effect(() => {
+    void app.wallet;
+    mySquads.load();
+  });
+  async function openSave() {
+    saving = true;
+    saveSaid = '';
+    saveName = '';
+    await tick();
+    saveField?.focus();
+  }
+  async function saveIt(e: Event) {
+    e.preventDefault();
+    if (busy) return;
+    busy = 'save';
+    saveSaid = await mySquads.save(squads, saveName.slice(0, 24));
+    busy = '';
+    if (!saveSaid) saving = false;
+  }
+
+  type Err = { kind: 'failed' | 'notfound' | 'limit' | 'badinput' | 'unavailable' | 'wallet' | 'noteam'; line: string; sub: string; day?: boolean };
   let cu = $state<CheckupView | null>(null);
   let startErr = $state<Err | null>(null);
   let busy = $state('');
   let said = $state('');
   let stop: (() => void) | undefined;
 
+  // an address like a Squads vault whose team is not in its recent transactions
+  const NO_TEAM: Err = {
+    kind: 'noteam',
+    line: 'Mandate could not find the Squads team for this address.',
+    sub: "It looks like a Squads vault, but none of its recent transactions came from its team. Paste the team's address instead: in the Squads app it is under Settings."
+  };
   function toErr(e: unknown): Err {
     if (e instanceof ApiError && e.status === 429) {
       const [first, ...rest] = e.sentence.split(/(?<=\.)\s+/);
@@ -36,6 +69,12 @@
     // an address that is Solana's own (not a wallet or a Squads): the heading says there is nothing to check, core says why
     // an address Solana knows as a plain wallet: it is not a Squads, and its coins are the way on
     if (e instanceof ApiError && e.code === 'wallet') return { kind: 'wallet', line: 'This is a wallet, not a Squads team.', sub: 'Mandate checks a Squads team. For a wallet it researches the coins in it.' };
+    if (e instanceof ApiError && e.code === 'no_team') return NO_TEAM;
+    // Solana could not be read: the core's sentence says what could not be done
+    if (e instanceof ApiError && e.code === 'solana' && e.sentence) {
+      const [first, ...rest] = e.sentence.split(/(?<=\.)\s+/);
+      return { kind: 'failed', line: first, sub: rest.join(' ') || 'Nothing was saved. Try again in a minute.' };
+    }
     if (e instanceof ApiError && e.code === 'not_checked')
       return { kind: 'notfound', line: 'There is nothing to check at this address.', sub: e.sentence.replace(/\s*There is nothing to check\.$/, '') || 'It is not a wallet or a Squads.' };
     if (e instanceof ApiError && e.code === 'bad_address') return { kind: 'badinput', line: 'This is not a Solana address.', sub: 'A Solana address is 32 to 44 letters and numbers. Check that all of it was copied.' };
@@ -70,6 +109,7 @@
     whatIs(a).then((r) => {
       if (a !== address) return;
       if (r?.kind === 'wallet') startErr = { kind: 'wallet', line: 'This is a wallet, not a Squads team.', sub: 'Mandate checks a Squads team. For a wallet it researches the coins in it.' };
+      else if (r?.kind === 'vault') startErr = NO_TEAM;
       else openSquads(a);
     }, () => a === address && openSquads(a));
   }
@@ -220,6 +260,7 @@
       {#if err.kind === 'failed' && looksLikeAddress(address)}<button class="btn go" disabled={!!busy} onclick={again}>Check it again</button>{/if}
       <!-- the day's check-ups are used: another address cannot be checked today, so the way out is the Squads page -->
       {#if err.kind === 'wallet'}<a class="btn go" href="/wallet/{encodeURIComponent(address)}">See this wallet's coins</a>{/if}
+      {#if err.kind === 'noteam'}<a class="btn go" href="/wallet/{encodeURIComponent(address)}">See this address's coins</a>{/if}
       <a class="btn" href="/check?all=1">{err.day ? 'Back to Squads' : 'Check another address'}</a>
     </p>
   </header>
@@ -281,6 +322,23 @@
           <button class="btn" disabled={!!busy} onclick={again}>Check it again</button>
         </span>
       </div>
+      {#if !wallet && app.signedIn}
+        {@const s = mySquads.of(squads)}
+        <div class="save">
+          {#if s}
+            <p class="muted">In your Squads{s.name ? ` as ${s.name}` : ''}{s.member ? ', as a member' : ''}. <a href="/check?all=1">See your Squads</a></p>
+          {:else if saving}
+            <form class="field nm" onsubmit={saveIt}>
+              <input bind:this={saveField} bind:value={saveName} maxlength="24" aria-label="A name for this Squads" placeholder="A name, like Treasury" />
+              <button class="btn go" disabled={!!busy}>{busy === 'save' ? 'Saving…' : 'Save'}</button>
+              <button class="btn" type="button" onclick={() => (saving = false)}>Cancel</button>
+            </form>
+            {#if saveSaid}<p class="err" role="alert">{saveSaid}</p>{/if}
+          {:else}
+            <button class="btn" onclick={openSave}>Save to my Squads</button>
+          {/if}
+        </div>
+      {/if}
     </section>
   {/if}
   <Foot />
@@ -304,6 +362,9 @@
   .keepit .prose { font-size: 17px; }
   .keepit .fixed-line { margin-top: 10px; }
   .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .save { padding: 0 0 20px; }
+  .save .nm { display: flex; gap: 8px; flex-wrap: wrap; max-width: 640px; }
+  .save .nm input { flex: 1 1 220px; min-width: 0; }
   @media (max-width: 860px) {
     .part { grid-template-columns: 1fr; gap: 10px; }
     .keepit { grid-template-columns: 1fr; gap: 16px; }
