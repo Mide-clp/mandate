@@ -86,14 +86,17 @@ var packLabels = map[string]string{
 	"telegram_median_views": "Median views of a Telegram post", "discord_members": "Discord members", "discord_online": "Discord members online",
 	"discord_online_pct": "Share of Discord members online", "telegram_days_read": "Days of Telegram readings",
 	"discord_days_read": "Days of Discord readings",
+	// the engine's measure names (metrics.dev.*, metrics.chain.*, ...) and CoinGecko's code fields
+	"commits_4w": "Code changes in 4 weeks", "issue_close_ratio": "Code issues closed against opened",
+	"prs_merged_30d": "Code changes accepted in 30 days", "dev_prs_merged_total": "Code changes accepted, all time",
+	"dev_stars": "Stars on its code", "dev_forks": "Copies of its code (forks)", "genesis_date": "Start date",
+	"description": "CoinGecko's description", "tvl": "Money kept in the app", "tvl_change_30d": "Change in money kept in the app over 30 days",
+	"fees_1y": "Fees paid in a year", "fees_30d": "Fees paid in 30 days", "mcap_to_fees": "Market value against a year of fees",
 }
 
 // labelOf is a fact's label as the page prints it.
 func labelOf(key, label, sym string) string {
-	_, name, ok := strings.Cut(key, ".")
-	if !ok {
-		name = key
-	}
+	name := key[strings.LastIndex(key, ".")+1:] // metrics.social.discord_members: discord_members
 	if key == tokenmeasures.FDVToMarketCap || name == tokenmeasures.FDVToMarketCap {
 		coin := sym
 		if coin == "" {
@@ -432,6 +435,8 @@ func reasonWords(r string) string {
 	switch {
 	case r == "" || r == "not available":
 		return "The source had no number for it when the facts were gathered."
+	case plainReason(r) != "":
+		return plainReason(r)
 	case strings.Contains(low, "http") || strings.Contains(low, "error") || strings.Contains(low, "exception") || strings.Contains(low, "timeout") ||
 		strings.Contains(low, "traceback") || strings.Contains(low, "status") || strings.Contains(low, "{"):
 		return "Mandate could not read the source when it gathered the facts."
@@ -596,6 +601,17 @@ var groupTitle = map[string]string{GroupSocial: "Social activity", GroupNews: "N
 // groupGaps lists each check with no facts at all as something Mandate
 // could not check, with the tile's reason.
 func groupGaps(c *Coin) {
+	// one line per thing missing: two sources of the same measure
+	// (social.x and metrics.social.x) read as one, the first reason kept
+	seen := map[string]bool{}
+	kept := c.Missing[:0]
+	for _, m := range c.Missing {
+		if k := strings.ToLower(m.Label); !seen[k] {
+			seen[k] = true
+			kept = append(kept, m)
+		}
+	}
+	c.Missing = kept
 	have := map[string]bool{}
 	for _, f := range c.Facts {
 		have[f.Group] = true
