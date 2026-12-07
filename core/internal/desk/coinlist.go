@@ -114,3 +114,32 @@ func searchList(coins []listCoin, q string, most int) []Match {
 	}
 	return out
 }
+
+// MintOf is the mint for q without asking a provider: q itself when it is
+// an address, else the coin of CoinGecko's coin list whose ticker is q (the
+// best match, as search ranks it), else "".
+func (s *Service) MintOf(ctx context.Context, q string) string {
+	v := strings.TrimPrefix(strings.TrimSpace(q), "$")
+	if len(v) >= 32 && len(v) <= 44 && !strings.ContainsAny(v, "0OIl+/=") {
+		return v
+	}
+	if v == "" || len(v) > 20 {
+		return ""
+	}
+	for _, m := range searchList(s.solanaCoins(ctx), v, 1) {
+		if strings.EqualFold(m.Symbol, v) {
+			return m.Mint
+		}
+	}
+	return ""
+}
+
+// Named is a coin's ticker and name from CoinGecko's coin list.
+func (s *Service) Named(ctx context.Context, mint string) (string, string) {
+	for _, c := range s.solanaCoins(ctx) {
+		if c.mint == mint {
+			return c.symbol, c.name
+		}
+	}
+	return "", ""
+}

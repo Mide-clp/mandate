@@ -133,6 +133,7 @@ func main() {
 	useResolve(srv, st, pool)               // the paste box: GET /api/resolve, public with fair use
 	dk := useCoins(srv, st, pool)           // the coin door: GET /api/coins/{q}, public, never starts a note
 	useCoinResearch(ctx, srv, st, pool, dk) // research engine builder's: GET /api/coin/{q}/research, shared by coin (coinresearch.go)
+	useCoinOpens(srv, pool, dk)             // the new coins a visitor opens a day; their own always open (coinopen.go)
 	useRecord(srv, st, pool)                // the Record: GET /api/record, public, Mandate's own notes and their 7-day results
 	useResearchDoor(srv, pool)              // the research pages' door to the engine: /api/research/
 	if rs := useResearch(pool); rs != nil { // the engine's AI spend, counted under the one daily ceiling
