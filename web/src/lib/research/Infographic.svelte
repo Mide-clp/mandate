@@ -12,14 +12,13 @@
   import type { IconName } from '$lib/kit/icons';
   import type { CoinRead, Claim, Condition, Figure } from './read';
   import { creditOf, shortAddr } from './read';
-  import { ART, bandViz, dial, fanViz, fit, priceChart, spark, type PostState, type Way } from './iso';
+  import { ART, bandViz, dial, fanViz, fit, priceChart, spark, usd, type PostState, type Way } from './iso';
   import { benchWord, noStance, readerLines, safeUrl, tidy } from './words';
   import Credit from './Credit.svelte';
 
   let { read, d, yours }: { read: CoinRead; d: Desk; yours?: Snippet } = $props();
 
   const money = (n: number) => (n >= 1e9 ? `$${(n / 1e9).toFixed(2)} billion` : n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e8 ? 0 : 1)} million` : `$${Math.round(n).toLocaleString('en-US')}`);
-  const usd = (n: number) => '$' + (n < 1 ? n.toFixed(n < 0.1 ? 3 : 2) : n.toFixed(2));
   const sign = (n: number, k = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(k) + '%';
   const minus = (s: string) => s.replace(/^-/, '−');
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -60,6 +59,7 @@
   const band = $derived(RS.view.band_points ?? null);
   const chance = (n: string) => ways.find((w) => w.name === n)?.chance ?? 0;
   let narrow = $state(false);
+  let noImg = $state(false);
 
   /* the evidence */
   const CL = $derived(RS.claims);
@@ -91,10 +91,10 @@
   const fair = $derived(VAL.fair_value_usd), lowU = $derived(VAL.low_usd), highU = $derived(VAL.high_usd);
   const hasVal = $derived(fair != null && lowU != null && highU != null && price != null && highU > lowU);
   const at = (v: number) => (hasVal ? Math.max(0, Math.min(100, ((v - (lowU as number)) / ((highU as number) - (lowU as number))) * 100)).toFixed(1) : '0');
-  const gap = $derived(VAL.gap_pct);
+  const gap = $derived(fair != null && price ? ((fair - price) / price) * 100 : VAL.gap_pct);
   /* the word is about the price: a fair value under the price puts the price above it */
-  const vWord = $derived(({ fair: 'Close to fair value', cheap: 'Below fair value', dear: 'Above fair value' } as Record<string, string>)[VAL.word ?? ''] ?? 'Fair value');
-  const stepOn = $derived(VAL.score == null ? -1 : VAL.score < 20 ? 0 : VAL.score < 40 ? 1 : VAL.score < 60 ? 2 : VAL.score < 80 ? 3 : 4);
+  const vWord = $derived(({ fair: 'Close to fair value', cheap: 'Below fair value', dear: 'Above fair value' } as Record<string, string>)[VAL.word ?? ''] ?? (gap == null ? 'Fair value' : Math.abs(gap) < 10 ? 'Close to fair value' : gap < 0 ? 'Above fair value' : 'Below fair value'));
+  const stepOn = $derived(vWord === 'Close to fair value' ? 2 : vWord === 'Above fair value' ? ((gap ?? 0) < -50 ? 0 : 1) : vWord === 'Below fair value' ? ((gap ?? 0) > 50 ? 4 : 3) : -1);
 
   /* holders */
   const chk = $derived([...OC.checks].sort((a, b) => ['risk', 'look', 'unknown', 'ok'].indexOf(a.level) - ['risk', 'look', 'unknown', 'ok'].indexOf(b.level)));
@@ -154,7 +154,7 @@
   const WT: Record<string, [string, string]> = { fatal: ['Must hold', 'must'], must_hold: ['Must hold', 'must'], structural: ['Structural', ''], watch: ['Watch', ''] };
 
   /* section sentences: templates over the fields; where one has nothing to say it is left out and the picture leads */
-  const line = (k: string) => noStance((read.sections as Record<string, { line?: string }>)[k]?.line ?? '');
+  const line = (k: string) => noStance((read.sections as Record<string, { line?: string }>)[k]?.line ?? '').replace(/^All 2 of /, 'Both of ');
   const rank = $derived(fg('rank')?.value ?? null);
   const storyWhat = $derived(OV.kind ? `${sym} is ${/^[aeiou]/i.test(OV.kind) ? 'an' : 'a'} ${OV.kind.toLowerCase()}${rank ? `, number ${rank} of all coins by size` : ''}.` : '');
   const storyPrice = $derived.by(() => {
@@ -165,7 +165,7 @@
   });
   const storyCall = $derived(call ? `${call.said_words}. ${nAll === 1 ? 'One condition says' : `${nAll} conditions say`} when to stop believing that.` : verdictLine);
   const storyView = $derived(
-    (RS.view.line || '') + (chance('bear') > chance('bull') ? ' Falling behind is more likely than pulling ahead.' : chance('bull') > chance('bear') ? ' Pulling ahead is more likely than falling behind.' : '')
+    (RS.view.line || '') + (RS.view.direction !== 'level' ? '' : chance('bear') > chance('bull') ? ' Falling behind is more likely than pulling ahead.' : chance('bull') > chance('bear') ? ' Pulling ahead is more likely than falling behind.' : '')
   );
   const storyEvidence = $derived(`${CL.length} ${CL.length === 1 ? 'claim' : 'claims'} from ${srcs.length} ${srcs.length === 1 ? 'source' : 'sources'}. ${nFor} count for ${sym}, ${nAg} against${nOut ? `, ${nOut} could not be counted` : ''}.`);
   const storyValue = $derived(hasVal ? `${vWord}: about ${usd(fair as number)} against ${usd(price as number)} today.${((highU as number) - (lowU as number)) / (fair as number) > 0.5 ? ' The range around it is wide.' : ''}` : '');
@@ -228,7 +228,7 @@
 
 <div class="cp" bind:this={root} use:fit>
   <header class="chead">
-    <div><div class="who"><span class="coin" aria-hidden="true">{sym.slice(0, 5)}</span><div>
+    <div><div class="who"><span class="coin" aria-hidden="true">{#if safeUrl(read.coin.image) && !noImg}<img src={safeUrl(read.coin.image)} alt="" onerror={() => (noImg = true)} />{:else}{sym.slice(0, 4)}{/if}</span><div>
       <h1>{name}<small>{sym}</small></h1>
       <p class="byline"><span>{read.built_at ? `Research from ${dd(read.built_at)}` : 'Research'}{read.next_refresh_at ? `, next update ${dd(read.next_refresh_at)}` : ''}</span><span>The same for everyone who opens {sym}</span></p>
     </div></div></div>
@@ -269,7 +269,7 @@
         <p class="big" style="font-size:23px">{usd(fair as number)} <small style="font:400 14px var(--sans);color:var(--ink-2)">against {usd(price as number)} today</small></p>
         <div class="rng"><span class="bar"></span><span class="fv" style="left:{at(fair as number)}%"></span><span class="px" style="left:{at(price as number)}%"></span></div>
         <div class="rngl"><span>{usd(lowU as number)}</span><span>{usd(highU as number)}</span></div>
-        {#if gap != null}<p class="sub">{vWord}: {Math.abs(gap).toFixed(0)}% {gap < 0 ? 'under' : 'over'} the price.</p>{/if}
+        {#if gap != null}<p class="sub">{vWord}: fair value is {Math.abs(gap).toFixed(0)}% {gap < 0 ? 'under' : 'over'} the price.</p>{/if}
         <a class="go" href="#valuation">See the valuation</a>
       </div>
     {/if}
@@ -283,7 +283,7 @@
     {#if risk1.length || nRisk || nLook}
       <div class="tile t-risk"><span class="lab">Key risks</span>
         <ul class="risks1">{#each risk1 as k, i (i)}<li><Icon name="warn" /><span>{#if k.high}<span class="sev high">High</span>{/if}{k.head}{#if k.sub}<small>{k.sub}</small>{/if}</span></li>{/each}</ul>
-        {#if nRisk || nLook}<a class="go" href="#holders">{nRisk} on-chain {nRisk === 1 ? 'check is' : 'checks are'} a risk, {nLook} worth a look</a>{/if}
+        {#if nRisk || nLook}<a class="go" href="#holders">{nRisk ? `${nRisk} on-chain ${nRisk === 1 ? 'check is' : 'checks are'} a risk${nLook ? `, ${nLook} worth a look` : ''}` : `${nLook} on-chain ${nLook === 1 ? 'check is' : 'checks are'} worth a look`}</a>{/if}
       </div>
     {/if}
   </section>

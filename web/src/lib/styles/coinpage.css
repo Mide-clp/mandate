@@ -373,3 +373,5 @@
   .cp .newsl .when { display: none; }
   .cp .newsl small .d { display: inline; }
 }
+.cp .chead .coin { overflow: hidden; }
+.cp .chead .coin img { width: 100%; height: 100%; object-fit: cover; display: block; }

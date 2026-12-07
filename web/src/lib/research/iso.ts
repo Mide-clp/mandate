@@ -54,7 +54,13 @@ export function fit(node: HTMLElement) {
   return { destroy: () => mo.disconnect() };
 }
 
-const usd = (n: number) => '$' + (n < 1 ? n.toFixed(n < 0.1 ? 3 : 2) : n.toFixed(2));
+/** One form for every price on the page: two decimals from $0.10 up; under that the leading zeros and two significant digits. */
+export const usd = (n: number) => {
+  const a = Math.abs(n);
+  if (!a) return '$0.00';
+  if (a >= 0.1) return (n < 0 ? '−' : '') + '$' + a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return (n < 0 ? '−' : '') + '$' + a.toFixed(Math.min(12, 1 - Math.floor(Math.log10(a))));
+};
 export type PostState = 'ok' | 'wait' | 'close' | 'broken';
 
 export const ART = {
