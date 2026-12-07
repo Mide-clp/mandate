@@ -145,7 +145,8 @@ export type Desk = {
 };
 export type Ask = { question: string; asked_at: string; fresh?: boolean; answer: string; would_change: string[]; sources: { claim: string; source: string; date: string }[]; gaps: string[] };
 export type ChangedOut = { rows: Change[]; more: number; last_check_at: string | null; first_day: boolean };
-export type SearchMatch = { id: string; symbol: string; name: string; mint: string; has_note: boolean; image?: string | null; price_usd?: number | null };
+/** A coin from CoinGecko's list as the search gives it. Nothing in it says whether Mandate has researched the coin. */
+export type SearchMatch = { id: string; symbol: string; name: string; mint: string; image?: string | null; price_usd?: number | null };
 
 export const getDesk = (q: string) => api<Desk>(`/api/coin/${encodeURIComponent(q)}`);
 export const getChanged = () => api<ChangedOut>('/api/changed');
