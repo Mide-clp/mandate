@@ -359,3 +359,5 @@
 /* additions after the port */
 .cp .cond .state > span { display: block; }
 .cp .cond .state .wait { padding: 0; }
+.cp .idx .mine.cur { background: var(--ink); }
+.cp .idx .mine.cur a { color: var(--paper); }

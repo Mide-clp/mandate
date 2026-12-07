@@ -16,12 +16,12 @@ export type ReadLink = { label: string; url: string; kind: string; from: string 
 
 export type Overview = { profile: { text: string; source: Source | null }; categories: string[]; kind: string; figures: Figure[]; researched_since: string | null; line: string };
 export type PriceRead = {
-  usd: number | null; at: string | null; source: string; sources?: string[]; first?: { usd: number | null; at: string | null } | null;
+  usd: number | null; at: string | null; source: string; sources?: string[]; floor?: { usd: number | null; display: string; line: string } | null; first?: { usd: number | null; at: string | null } | null;
   change_pct: Record<string, number | null>; vs_sol_pct: Record<string, number | null>; ranges: string[];
   series: Record<string, { t: number; v: number }[]>; volume: Record<string, { t: number; v: number }[]>;
 };
 export type Condition = {
-  id: string; text: string; measure: string; limit: number | null; now: number | null; now_display: string;
+  id: string; text: string; measure: string; limit: number | null; limit_display?: string; now: number | null; now_display: string;
   status: 'holds' | 'close' | 'broken' | 'unknown'; checked_at: string | null; broken_at: string | null; line: string;
   weight: 'must_hold' | 'structural' | 'watch' | ''; kind: 'number' | 'news' | ''; direction: 'above' | 'below' | ''; why: string;
   value_when_written: number | null; value_when_written_display: string; gap_display: string; streak: number | null; needed: number | null;
@@ -40,7 +40,7 @@ export type Claim = {
 };
 export type ResearchRead = {
   written_at: string | null; summary: string; analysts: number;
-  view: { confidence: number | null; direction: 'ahead' | 'level' | 'behind' | null; benchmark: string; horizon_days: number | null; line: string };
+  view: { confidence: number | null; direction: 'ahead' | 'level' | 'behind' | null; benchmark: string; horizon_days: number | null; line: string; band_points?: number | null; conditions?: Condition[]; conditions_state?: 'holds' | 'close' | 'broken' | 'unchecked' | null; next_check_at?: string | null };
   parts: { researcher: string; label: string; state: string; summary: string; claims: number; kept: number }[]; against: string;
   dives: { id: string; started_at: string; finished_at: string | null; state: string; strength: number | null; direction: string | null }[];
   ways: { name: 'bull' | 'base' | 'bear' | string; chance: number | null; move_pct: number | null; horizon_days: number | null; line: string; why: string }[];
@@ -80,6 +80,7 @@ export type CoinRead = {
   coin: { mint: string; symbol: string; name: string; image: string | null };
   state: 'ready' | 'partial' | 'gathering' | 'none' | 'dead'; line: string; built_at: string | null; next_refresh_at: string | null;
   sections: Record<SectionKey, Part>;
+  conditions?: { state: 'holds' | 'close' | 'broken' | null; total: number; holding: number; close: number; broken: number; not_checked: number; line: string } | null;
   overview: Overview; price: PriceRead; thesis: ThesisRead; research: ResearchRead; valuation: ValuationRead;
   questions: { open: boolean; fresh_reading: boolean; per_day: number; suggested: string[] };
   onchain: Onchain; recent: Recent[]; record: RecordRead;

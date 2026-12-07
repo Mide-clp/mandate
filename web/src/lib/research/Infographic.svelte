@@ -10,14 +10,13 @@
   import { dd, ddt } from '$lib/desk';
   import Icon from '$lib/kit/Icon.svelte';
   import type { IconName } from '$lib/kit/icons';
-  import type { CoinResearch } from './api';
   import type { CoinRead, Claim, Condition, Figure } from './read';
   import { creditOf, shortAddr } from './read';
   import { ART, bandViz, dial, fanViz, fit, priceChart, spark, type PostState, type Way } from './iso';
   import { benchWord, noStance, readerLines, safeUrl, tidy } from './words';
   import Credit from './Credit.svelte';
 
-  let { read, d, r, rfail = false, yours }: { read: CoinRead; d: Desk; r: CoinResearch | null; rfail?: boolean; yours?: Snippet } = $props();
+  let { read, d, yours }: { read: CoinRead; d: Desk; yours?: Snippet } = $props();
 
   const money = (n: number) => (n >= 1e9 ? `$${(n / 1e9).toFixed(2)} billion` : n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e8 ? 0 : 1)} million` : `$${Math.round(n).toLocaleString('en-US')}`);
   const usd = (n: number) => '$' + (n < 1 ? n.toFixed(n < 0.1 ? 3 : 2) : n.toFixed(2));
@@ -35,18 +34,16 @@
   const price = $derived(PR.usd ?? fg('price')?.value ?? null);
   const ch = $derived(PR.change_pct);
 
-  /* the conditions: the daily ones from the one read, the longer view's from the read behind it */
-  type Reading = { kind?: string; threshold?: number | null; value_at_lock?: number | null; unit?: string; op_words?: string; needed?: number };
+  /* the conditions: the daily ones and the longer view's, both from the one read */
   const daily = $derived(TH.conditions);
-  const longer = $derived(r?.thesis?.current?.predicates ?? []);
-  const longState = (s: string): PostState => (s === 'breached' || s === 'broken' ? 'broken' : s === 'tripping' ? 'close' : 'wait');
+  const longer = $derived(RS.view.conditions ?? []);
   const posts = $derived<PostState[]>([
     ...daily.map((c): PostState => (c.status === 'broken' ? 'broken' : c.status === 'close' ? 'close' : c.checked_at || c.readings.length ? 'ok' : 'wait')),
-    ...longer.map((p) => (longState(p.state) === 'wait' && p.last_checked_at ? 'ok' : longState(p.state)))
+    ...longer.map((c): PostState => (c.status === 'broken' ? 'broken' : c.status === 'close' ? 'close' : c.status === 'holds' ? 'ok' : 'wait'))
   ]);
   const nAll = $derived(daily.length + longer.length);
   const stamp = $derived<'holds' | 'close' | 'broken'>(
-    TH.state === 'broken' || posts.includes('broken') ? 'broken' : TH.state === 'close' || posts.includes('close') ? 'close' : 'holds'
+    read.conditions?.state === 'broken' || TH.state === 'broken' || posts.includes('broken') ? 'broken' : TH.state === 'close' || posts.includes('close') ? 'close' : 'holds'
   );
   const STAMP = { holds: 'Holds', close: 'Close', broken: 'Broken' };
   const nBroken = $derived(posts.filter((p) => p === 'broken').length), nClose = $derived(posts.filter((p) => p === 'close').length);
@@ -60,7 +57,7 @@
   const fanWays = $derived<Way[]>(ways.map((w) => ({ name: w.name, chance: w.chance ?? 0, move: w.move_pct ?? 0 })));
   const viewWord = $derived(({ level: 'Level with', ahead: 'Ahead of', behind: 'Behind' } as Record<string, string>)[RS.view.direction ?? ''] ?? '');
   const days = $derived(RS.view.horizon_days ?? ways[0]?.horizon_days ?? null);
-  const band = $derived((RS.view as { band_points?: number | null }).band_points ?? null);
+  const band = $derived(RS.view.band_points ?? null);
   const chance = (n: string) => ways.find((w) => w.name === n)?.chance ?? 0;
   let narrow = $state(false);
 
@@ -96,7 +93,7 @@
   const at = (v: number) => (hasVal ? Math.max(0, Math.min(100, ((v - (lowU as number)) / ((highU as number) - (lowU as number))) * 100)).toFixed(1) : '0');
   const gap = $derived(VAL.gap_pct);
   /* the word is about the price: a fair value under the price puts the price above it */
-  const vWord = $derived(gap == null ? 'Fair value' : Math.abs(gap) < 10 ? 'Close to fair value' : gap < 0 ? 'Above fair value' : 'Below fair value');
+  const vWord = $derived(({ fair: 'Close to fair value', cheap: 'Below fair value', dear: 'Above fair value' } as Record<string, string>)[VAL.word ?? ''] ?? 'Fair value');
   const stepOn = $derived(VAL.score == null ? -1 : VAL.score < 20 ? 0 : VAL.score < 40 ? 1 : VAL.score < 60 ? 2 : VAL.score < 80 ? 3 : 4);
 
   /* holders */
@@ -117,7 +114,7 @@
   const per = $derived(members?.value && online?.value ? Math.round(members.value / online.value) : null);
 
   /* timeline */
-  const longNext = $derived(r?.thesis?.next_check_at ?? null);
+  const longNext = $derived(RS.view.next_check_at ?? null);
   const coming = $derived(
     ([[longNext && longer.length ? longNext : null, 'The longer view’s conditions are checked', ''], [read.next_refresh_at, 'The facts are read again and the daily conditions checked', ''], [call?.due_at ?? null, 'The call is marked right or wrong', 'It goes on the Record either way.']] as [string | null, string, string][])
       .filter((x): x is [string, string, string] => !!x[0] && Date.parse(x[0]) > Date.now())
@@ -129,14 +126,7 @@
   let range = $state('30d');
   const ranges = $derived(PR.ranges.filter((k) => (PR.series[k]?.length ?? 0) > 1));
   const rg = $derived(ranges.includes(range) ? range : (ranges[0] ?? ''));
-  const floor = $derived.by(() => {
-    if (price == null) return null;
-    const direct = daily.find((c) => /^price(_usd)?$/.test(c.measure) && c.direction === 'above' && c.limit != null);
-    if (direct?.limit != null) return direct.limit;
-    const low = longer.find((p) => (p as { metric?: string }).metric === 'price.pct_from_52w_low');
-    const rd = low?.reading as Reading | undefined;
-    return rd?.threshold != null && rd.value_at_lock != null ? (price / (1 + rd.value_at_lock / 100)) * (1 + rd.threshold / 100) : null;
-  });
+  const floor = $derived(PR.floor?.usd ?? null);
   const chart = $derived(rg ? priceChart(PR.series[rg], { sym, period: PERIOD[rg] ?? rg, floor, label: (t) => (rg === '24h' ? String(new Date(t).getUTCHours()).padStart(2, '0') + ':00' : dd(new Date(t).toISOString())) }) : '');
 
   /* a gauge for one condition: the limit, the side that breaks it, and where the figure is */
@@ -146,26 +136,18 @@
     const pl = pos(lim), pn = pos(now), side = (p: number) => (p < 30 ? 'le' : p > 70 ? 'ri' : '');
     return { pl, pn, bad: below ? `left:0;width:${pl}%` : `left:${pl}%;right:0`, ls: side(pl), ns: side(pn) };
   }
-  /** A daily condition's limit and figure on one scale, with the words for each. */
-  function dailyGauge(c: Condition) {
-    if (c.kind === 'news' || c.limit == null || c.now == null) return null;
-    // a share can arrive as a fraction (0.65) beside its printed form (64.7%): both ends go on the printed scale
-    const pctNow = /%$/.test(c.now_display), shown = parseFloat(c.now_display.replace(/[^0-9.\-]/g, ''));
-    const k = pctNow && Math.abs(c.now) <= 1 && Math.abs(shown) > 1 ? 100 : pctNow && Math.abs(c.limit) <= 1 && Math.abs(c.now) > 1 ? 100 : 1;
-    const now = Math.abs(c.now) <= 1 && k === 100 ? c.now * 100 : c.now;
-    const lim = Math.abs(c.limit) <= 1 ? c.limit * k : c.limit, below = c.direction !== 'below';
-    const limTxt = pctNow ? `${Number(lim.toFixed(1))}%` : /^\$/.test(c.now_display) ? money(lim) : String(Number(lim.toFixed(2)));
-    return { ...gaugeOf(lim, now, below), limTxt: `breaks ${below ? 'below' : 'above'} ${limTxt}`, nowTxt: `now ${minus(c.now_display)}`, was: false };
-  }
-  const unit = (u: string | undefined, v: number) => (u === 'usd' ? money(v) : u === 'percent' ? (v < 0 ? '−' : '') + Math.abs(v).toFixed(v % 1 ? 1 : 0) + '%' : String(Number(v.toFixed(2))));
-  function longGauge(rd: Reading | undefined) {
-    if (!rd || rd.kind !== 'hard' || rd.threshold == null || rd.value_at_lock == null) return null;
-    const below = /below/.test(rd.op_words ?? '');
-    return { ...gaugeOf(rd.threshold, rd.value_at_lock, below), limTxt: `breaks ${below ? 'below' : 'above'} ${unit(rd.unit, rd.threshold)}`, nowTxt: `${unit(rd.unit, rd.value_at_lock)} when written`, was: true };
+  /** A condition's limit and figure on one scale, with the words for each. Before its first check the figure is the one from when the view was written. */
+  function gaugeFor(c: Condition) {
+    const was = c.status === 'unknown' && !c.checked_at && c.value_when_written != null;
+    const now = was ? c.value_when_written : c.now, shown = was ? c.value_when_written_display : c.now_display;
+    if (c.kind === 'news' || c.limit == null || now == null || !c.limit_display) return null;
+    const below = c.direction !== 'below';
+    return { ...gaugeOf(c.limit, now, below), limTxt: `breaks ${below ? 'below' : 'above'} ${minus(c.limit_display)}`, nowTxt: was ? `${minus(shown)} when written` : `now ${minus(shown)}`, was };
   }
   const WT: Record<string, [string, string]> = { fatal: ['Must hold', 'must'], must_hold: ['Must hold', 'must'], structural: ['Structural', ''], watch: ['Watch', ''] };
 
   /* section sentences: templates over the fields; where one has nothing to say it is left out and the picture leads */
+  const line = (k: string) => noStance((read.sections as Record<string, { line?: string }>)[k]?.line ?? '');
   const rank = $derived(fg('rank')?.value ?? null);
   const storyWhat = $derived(OV.kind ? `${sym} is ${/^[aeiou]/i.test(OV.kind) ? 'an' : 'a'} ${OV.kind.toLowerCase()}${rank ? `, number ${rank} of all coins by size` : ''}.` : '');
   const storyPrice = $derived.by(() => {
@@ -206,11 +188,13 @@
       readPct = Math.max(0, Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)));
       let now = '';
       for (const [id] of SECS) if ((document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < 160) now = id;
+      // inside Yours the index marks Yours, not the last section
+      if ((document.getElementById('yours')?.getBoundingClientRect().top ?? Infinity) < 200) now = 'yours';
       if (now !== cur) {
         cur = now;
         if (innerWidth <= 1080 && idxEl) {
           const a = idxEl.querySelector<HTMLElement>(`a[href="#${now}"]`);
-          if (a) idxEl.scrollTo({ left: a.offsetLeft - 16 });
+          if (a) idxEl.scrollTo({ left: now === 'yours' ? idxEl.scrollWidth : a.offsetLeft - 16 });
         }
       }
     };
@@ -248,7 +232,7 @@
     {#if nAll}
       <div class="tile t-verdict" style={stamp === 'close' ? 'background:var(--amber-wash)' : stamp === 'broken' ? 'background:var(--red-wash)' : ''}>
         <span class="lab">What would prove it wrong</span><p style="margin-top:14px"><span class="stamp {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}</span></p>
-        <p class="big">{verdictLine}</p><p class="sub" style="max-width:24ch">{daily.length} checked every day{longer.length ? `, ${longer.length} on the longer view` : ''}.{rfail && !longer.length ? ' The longer view’s could not be read just now.' : ''}</p>
+        <p class="big">{verdictLine}</p><p class="sub" style="max-width:24ch">{daily.length} checked every day{longer.length ? `, ${longer.length} on the longer view` : ''}.</p>
         <a class="go" href="#conditions">See each condition</a><span class="art" aria-hidden="true">{@html ART.verdict(stamp === 'holds')}</span>
       </div>
     {/if}
@@ -306,7 +290,7 @@
     <aside class="idx" aria-label="On this page" bind:this={idxEl}><nav>
       <p class="h2">On this page</p>
       <ol>{#each SECS as [id, l, st], i (id)}<li><a href="#{id}" class:cur={cur === id} aria-current={cur === id ? 'true' : undefined}><span class="n">{i + 1}</span><span>{l}</span>{#if st}<span class="st {st}" title={st === 'bad' ? 'Holds a risk' : 'Worth a look'}></span>{:else}<span></span>{/if}</a></li>{/each}</ol>
-      <div class="mine"><a href="#yours"><Icon name="wallet" /><span>Yours</span></a></div>
+      <div class="mine" class:cur={cur === 'yours'}><a href="#yours" aria-current={cur === 'yours' ? 'true' : undefined}><Icon name="wallet" /><span>Yours</span></a></div>
       <p class="read"><i><b style="width:{(readPct * 100).toFixed(1)}%"></b></i><span>{readPct < 0.02 ? 'Start of the page' : `${Math.round(readPct * 100)}% read`}</span></p>
     </nav></aside>
 
@@ -315,7 +299,7 @@
         <section class="blk" id="what" aria-labelledby="h-what">
           {@render head('what', 'What it is', read.sections.overview?.at ? `Read ${ddt(read.sections.overview.at)}` : '')}
           <div class="hero2"><div>
-            {#if storyWhat}<p class="story">{storyWhat}</p>{/if}
+            {#if storyWhat || line('overview')}<p class="story">{storyWhat || line('overview')}</p>{/if}
             {#if OV.profile.text}<p class="say">{OV.profile.text} {#if OV.profile.source}<span class="faint">From {#if safeUrl(OV.profile.source.url)}<a href={safeUrl(OV.profile.source.url)} target="_blank" rel="noopener noreferrer">{OV.profile.source.name}</a>{:else}{OV.profile.source.name}{/if}</span>{/if}</p>{/if}
             {#if OV.kind || OV.categories.length}<p class="tags">{#if OV.kind}<span>{OV.kind}</span>{/if}{#each OV.categories.slice(0, 7) as c (c)}<span>{c}</span>{/each}</p>{/if}
           </div><div class="art">{@html ART.hub(OV.categories.length, sym)}</div></div>
@@ -356,12 +340,12 @@
       {#if has.price}
         <section class="blk" id="price" aria-labelledby="h-price">
           {@render head('price', 'Price', PR.at ? `Read ${ddt(PR.at)}` : '')}
-          <div class="hero2"><div>{#if storyPrice}<p class="story">{storyPrice}</p>{/if}</div><div class="art">{@html ART.moves(ch)}</div></div>
+          <div class="hero2"><div>{#if storyPrice || line('price')}<p class="story">{storyPrice || line('price')}</p>{/if}</div><div class="art">{@html ART.moves(ch)}</div></div>
           <div class="panel chart">
             <div class="pricehd">{#if price != null}<span class="num">{usd(price)}</span>{/if}{#if ch[rg] != null}<span><span style="font-weight:600;color:var(--{(ch[rg] as number) >= 0 ? 'green' : 'red'})">{sign(ch[rg] as number)}</span> <span class="muted">over {PERIOD[rg] ?? rg}</span></span>{/if}
               <span class="tabs" role="group" aria-label="Period">{#each ranges as k (k)}<button class="chip" aria-pressed={k === rg} onclick={() => (range = k)}>{PERIOD[k] ?? k}</button>{/each}</span></div>
             {@html chart}
-            {#if floor != null}<p class="note">The shaded band is where a condition breaks.</p>{/if}
+            {#if floor != null}<p class="note">{PR.floor?.line || 'The shaded band is where a condition breaks.'}</p>{/if}
             {#each PR.sources ?? [PR.source] as s (s)}{#if creditOf(s) === 'market'}<Credit kind="price" />{:else if creditOf(s) === 'onchain'}<Credit kind="onchain" />{:else if s}<p class="note">From {s}.</p>{/if}{/each}
           </div>
           {#if sym !== 'SOL' && (PR.vs_sol_pct?.['7d'] != null || PR.vs_sol_pct?.['30d'] != null)}
@@ -390,7 +374,7 @@
           {#if daily.length}
             <h3 class="sub3" style="margin-top:28px">Checked every day at {String(d.check_hour ?? 11).padStart(2, '0')}:00 UTC</h3>
             {#each daily as c (c.id)}
-              {@const g = dailyGauge(c)}
+              {@const g = gaugeFor(c)}
               <div class="cond"><div><p class="w" class:must={c.weight === 'must_hold'}>{WT[c.weight]?.[0] ?? 'Checked every day'}</p><p class="t">{tidy(c.text)}</p>{#if c.why}<p class="y">{tidy(c.why)}</p>{/if}</div>
                 {#if g}{@render gauge(g)}{:else}<p class="judged"><Icon name={c.kind === 'news' ? 'book' : 'check'} />{c.kind === 'news' ? 'Decided from the news, not from a number.' : c.now_display ? `A yes or no: ${c.now_display.toLowerCase()}.` : c.line}</p>{/if}
                 <div class="state"><b class:wait={c.status !== 'holds'} style={c.status === 'broken' ? 'color:var(--red)' : c.status === 'close' ? 'color:var(--amber)' : ''}><Icon name={c.status === 'broken' ? 'cross' : c.status === 'close' ? 'warn' : c.status === 'unknown' ? 'dash' : 'check'} />{c.status === 'broken' ? 'Broken' : c.status === 'close' ? 'Close' : c.status === 'unknown' ? 'Could not check' : 'Holds'}</b>
@@ -399,15 +383,14 @@
               </div>
             {/each}
           {/if}
-          {#if rfail && !longer.length}<p class="note" role="status" style="margin-top:20px">The longer view's conditions could not be read just now.</p>{/if}
           {#if longer.length}
             <h3 class="sub3" style="margin-top:28px">On the longer view, checked every night</h3>
-            {#each longer as p (p.predicate_id)}
-              {@const rd = p.reading as Reading | undefined}{@const g = longGauge(rd)}{@const st = longState(p.state)}
-              <div class="cond"><div><p class="w {WT[p.severity]?.[1] ?? ''}">{WT[p.severity]?.[0] ?? ''}</p><p class="t">{tidy(p.claim)}</p>{#if p.breach_means}<p class="y">{noStance(p.breach_means)}</p>{/if}</div>
-                {#if g}{@render gauge(g)}{:else}<p class="judged"><Icon name="book" />Decided from the news, not from a number.</p>{/if}
-                <div class="state"><b class="wait" style={st === 'broken' ? 'color:var(--red)' : st === 'close' ? 'color:var(--amber)' : ''}><Icon name={st === 'broken' ? 'cross' : st === 'close' ? 'warn' : 'clock'} />{st === 'broken' ? 'Broken' : st === 'close' ? 'Close' : 'Holds'}</b>
-                  <span>{p.last_checked_at ? `Checked ${ddt(p.last_checked_at)}.` : longNext ? `First check ${ddt(longNext)}.` : ''} It breaks after {rd?.needed ?? p.required} checks in a row.</span></div>
+            {#each longer as c (c.id)}
+              {@const g = gaugeFor(c)}{@const st = c.status}
+              <div class="cond"><div><p class="w {WT[c.weight]?.[1] ?? ''}">{WT[c.weight]?.[0] ?? ''}</p><p class="t">{tidy(c.text)}</p>{#if c.why}<p class="y">{noStance(c.why)}</p>{/if}</div>
+                {#if g}{@render gauge(g)}{:else}<p class="judged"><Icon name="book" />{c.kind === 'news' ? 'Decided from the news, not from a number.' : c.line}</p>{/if}
+                <div class="state"><b class:wait={st !== 'holds'} style={st === 'broken' ? 'color:var(--red)' : st === 'close' ? 'color:var(--amber)' : ''}><Icon name={st === 'broken' ? 'cross' : st === 'close' ? 'warn' : st === 'holds' ? 'check' : 'clock'} />{st === 'broken' ? 'Broken' : st === 'close' ? 'Close' : 'Holds'}</b>
+                  <span>{c.checked_at ? `Checked ${ddt(c.checked_at)}.` : longNext ? `First check ${ddt(longNext)}.` : ''}{c.needed ? ` It breaks after ${c.needed} ${c.needed === 1 ? 'check' : 'checks in a row'}.` : ''}</span></div>
               </div>
             {/each}
           {/if}
@@ -473,7 +456,7 @@
       {#if has.valuation}
         <section class="blk" id="valuation" aria-labelledby="h-valuation">
           {@render head('valuation', 'Valuation', VAL.written_at ? `From the ${dd(VAL.written_at)} deep dive` : '')}
-          {#if storyValue}<p class="story wide">{storyValue}</p>{/if}
+          {#if storyValue || line('valuation')}<p class="story wide">{storyValue || line('valuation')}</p>{/if}
           <div class="panel"><div class="valrow">
             <div style="display:grid;place-items:center">{@html ART.cols([['Low case', lowU as number, 's'], ['Fair value', fair as number, 'g'], ['Price', price as number, 'k'], ['High case', highU as number, 's']])}</div>
             <div><h3 class="sub3">Where the price sits</h3>
@@ -496,12 +479,12 @@
       {#if has.holders}
         <section class="blk" id="holders" aria-labelledby="h-holders">
           {@render head('holders', 'Holders and safety', read.sections.onchain?.at ? `Read ${ddt(read.sections.onchain.at)}` : '')}
-          {#if storyHolders}<p class="story wide">{storyHolders}</p>{/if}
+          {#if storyHolders || line('onchain')}<p class="story wide">{storyHolders || line('onchain')}</p>{/if}
           {#if chk.length}<div class="grade" role="list" aria-label="Mandate's checks">{#each chk as c (c.key)}<div class={LV[c.level]?.[1] ?? ''} role="listitem"><p class="l">{c.label}</p><p class="v">{minus(c.value)}</p><p class="g"><Icon name={LV[c.level]?.[2] ?? 'dash'} />{LV[c.level]?.[0] ?? 'Not known'}</p></div>{/each}</div>{/if}
           <div class="grid2">
             {#if tower}
               <div class="panel"><h3>Who holds it</h3><div style="display:grid;place-items:center;margin-top:8px">{@html ART.tower(tower, sym)}</div>
-                {#if c10}{@const g = dailyGauge(c10)}<p class="note" style="margin-bottom:14px">A daily condition watches the 10 largest{c10.gap_display ? `: ${c10.gap_display}` : ''}.</p>{#if g}{@render gauge(g)}{/if}{/if}
+                {#if c10}{@const g = gaugeFor(c10)}<p class="note" style="margin-bottom:14px">A daily condition watches the 10 largest{c10.gap_display ? `: ${c10.gap_display}` : ''}.</p>{#if g}{@render gauge(g)}{/if}{/if}
               </div>
             {/if}
             {#if HT.length}
@@ -517,7 +500,7 @@
               {#if OC.origin.line}<p class="note">{OC.origin.launchpad ? `Launched on ${OC.origin.launchpad}. ` : ''}{OC.origin.line}</p>{/if}<p class="note">From Solana.</p>
             </div>
             {#if OC.pools.length}
-              <div class="panel"><h3>Where it trades</h3>{#if pm}<p style="margin-top:6px"><b style="font:600 22px var(--sans)">{pm.display}</b> <span class="muted">{pm.sub}</span></p>{/if}
+              <div class="panel"><h3>Where it trades</h3>{#if pm}<p style="margin-top:6px"><b style="font:600 22px var(--sans)">{pm.display}</b> <span class="muted">{pm.sub}{pm.at ? `, read ${ddt(pm.at)}` : ''}</span></p>{/if}
                 <div class="hbars" style="margin-top:10px">{#each OC.pools.slice(0, 5) as pl, i (pl.address)}<div style="grid-template-columns:18px 118px minmax(0,1fr) 50px"><span>{i + 1}</span><span>{pl.pair} <span class="faint">{pl.dex}</span></span><span class="trk"><i style="width:{Math.min(100, pl.share ?? 0)}%"></i></span><b>{pl.share != null ? pl.share.toFixed(1) + '%' : ''}</b></div>{/each}</div>
                 {#if OC.pools_line}<p class="note">{OC.pools_line}</p>{/if}
               </div>

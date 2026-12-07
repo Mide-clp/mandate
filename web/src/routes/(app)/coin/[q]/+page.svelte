@@ -466,7 +466,7 @@
   <div class="again"><Lookup big /></div>
   <Foot />
 {:else if !noNote && read}
-  <Infographic {read} {d} {r} {rfail}>{#snippet yours()}<Yours {sym} mint={d?.mint ?? ''} {subjectId} suggested={read?.questions.suggested ?? []} perDay={read?.questions.per_day ?? null} band />{/snippet}</Infographic>
+  <Infographic {read} {d}>{#snippet yours()}<Yours {sym} mint={d?.mint ?? ''} {subjectId} suggested={read?.questions.suggested ?? []} perDay={read?.questions.per_day ?? null} band />{/snippet}</Infographic>
   <Foot extra={d.record_since ? `Mandate's record on ${sym} starts on ${ddy(d.record_since)}` : ''} />
 {:else}
   {#if noNote}
