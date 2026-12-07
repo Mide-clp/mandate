@@ -14,11 +14,6 @@ import (
 // share; until then it says there are not enough.
 const ProofMin = 10
 
-// VerifyLine is the one note on checking a fingerprint.
-const VerifyLine = "Every note Mandate writes is hashed with SHA-256, and the hash is written on Solana in a memo that reads " +
-	"\"mandate note v1\" and the hash. To check a note, take its text as kept on its page, hash it, and compare the result " +
-	"with the memo in the transaction its fingerprint links to."
-
 // Proof is the Record's one line of proof: Mandate's calls on coins people
 // brought, graded at 7 days. It names no coin.
 type Proof struct {
@@ -35,13 +30,12 @@ type Proof struct {
 	// none is.
 	FirstGradeOn string `json:"first_grade_on,omitempty"`
 	Line         string `json:"line"`
-	Verify       string `json:"verify"`
 }
 
 // ProofOf is the proof over the notes people brought, on mints only when
 // mints is not nil.
 func (r *Record) ProofOf(ctx context.Context, mints []string) (Proof, error) {
-	p := Proof{Min: ProofMin, Verify: VerifyLine}
+	p := Proof{Min: ProofMin}
 	err := r.Pool.QueryRow(ctx, `select min(n.written_at), count(g.note_id), count(g.note_id) filter (where g.is_right)
 		from mandate.analyst_note n left join mandate.analyst_grade g on g.note_id = n.id
 		where n.status = 'ready' and n.written_at is not null and n.id in (`+usercoins.NotesSQL+`)

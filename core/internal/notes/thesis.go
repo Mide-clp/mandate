@@ -14,7 +14,7 @@ import (
 // The thesis pipeline writes a note's words (internal/thesis): the
 // worker builds the coin's fact pack, then its thesis (research, compile
 // and the freeze, all checked in the worker), and the core stores the
-// result here as the note the Record grades and the fingerprint sends.
+// result here as the note the Record grades.
 // The draft review in review.go is not used on this path: the freeze is
 // the review.
 

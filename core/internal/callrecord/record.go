@@ -24,13 +24,6 @@ const (
 	FilterBroken = "broken"
 )
 
-// Fingerprint states, as the coin page has them.
-const (
-	FPOnSolana = coinpage.FPOnSolana
-	FPWaiting  = coinpage.FPWaiting
-	FPNone     = coinpage.FPNone
-)
-
 // Counts are the Record's counts, each worked out from the rows.
 type Counts struct {
 	Notes          int `json:"notes"`
@@ -97,13 +90,6 @@ type Result7 struct {
 	Bench       PriceOut  `json:"benchmark"`
 }
 
-// FP is where a note's fingerprint is. It is never dated before it landed.
-type FP struct {
-	State     string     `json:"state"` // on_solana, waiting or none
-	Signature string     `json:"signature,omitempty"`
-	At        *time.Time `json:"at"`
-}
-
 // Row is one note on the Record.
 type Row struct {
 	ID         int64           `json:"id"`
@@ -116,7 +102,6 @@ type Row struct {
 	Result     *Result7        `json:"after_7_days"`
 	CheckOn    string          `json:"checked_on"`        // the day the call is checked, 2026-12-12
 	Waiting    string          `json:"waiting,omitempty"` // due and not checked yet: why
-	Fp         FP              `json:"fingerprint"`
 }
 
 // Dot is one checked call on the Record's plot.
@@ -406,7 +391,7 @@ func plural(n int, one, many string) string {
 
 // notes loads every written note, newest first, with their raw calls.
 func (r *Record) notes(ctx context.Context, mints []string) ([]*Row, map[int64]notes.CanonicalCall, error) {
-	q, err := r.Pool.Query(ctx, `select id, mint, symbol, name, coin_id, written_at, call, sha256, fingerprint_state, fingerprint_signature, fingerprinted_at
+	q, err := r.Pool.Query(ctx, `select id, mint, symbol, name, coin_id, written_at, call
 		from mandate.analyst_note where status = 'ready' and written_at is not null and ($1::text[] is null or mint = any($1))
 			and id in (`+usercoins.NotesSQL+`)
 		order by written_at desc, id desc`, mints)
@@ -419,10 +404,7 @@ func (r *Record) notes(ctx context.Context, mints []string) ([]*Row, map[int64]n
 	for q.Next() {
 		x := &Row{}
 		var raw []byte
-		var sha, sig *string
-		var fpState string
-		var fpAt *time.Time
-		if err := q.Scan(&x.ID, &x.Coin.Mint, &x.Coin.Symbol, &x.Coin.Name, &x.Coin.CoinID, &x.WrittenAt, &raw, &sha, &fpState, &sig, &fpAt); err != nil {
+		if err := q.Scan(&x.ID, &x.Coin.Mint, &x.Coin.Symbol, &x.Coin.Name, &x.Coin.CoinID, &x.WrittenAt, &raw); err != nil {
 			return nil, nil, err
 		}
 		x.WrittenAt = x.WrittenAt.UTC()
@@ -432,14 +414,6 @@ func (r *Record) notes(ctx context.Context, mints []string) ([]*Row, map[int64]n
 		if len(raw) > 0 && json.Unmarshal(raw, &call) == nil && call.Said != "" {
 			calls[x.ID] = call
 			x.Call = &CallRow{Benchmark: call.Benchmark, Said: call.Said, SaidWords: notes.SaidWords(call.Said, call.Benchmark), Confidence: call.Confidence}
-		}
-		switch {
-		case fpState == "landed" && sig != nil:
-			x.Fp = FP{State: FPOnSolana, Signature: *sig, At: fpAt}
-		case sha != nil && *sha != "":
-			x.Fp = FP{State: FPWaiting}
-		default:
-			x.Fp = FP{State: FPNone}
 		}
 		out = append(out, x)
 	}

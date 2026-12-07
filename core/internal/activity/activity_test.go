@@ -142,10 +142,10 @@ func TestSteps(t *testing.T) {
 		byID[s.ID] = s
 	}
 	jup := byID["note-1"]
-	if jup.Lead != "Wrote the first note on JUP" || jup.Rest != ": ahead of SOL over 7 days, how sure: 58 of 100. 2 conditions." || jup.Signature == "" {
+	if jup.Lead != "Wrote the first note on JUP" || jup.Rest != ": ahead of SOL over 7 days, how sure: 58 of 100. 2 conditions." {
 		t.Fatalf("note step: %+v", jup)
 	}
-	if !strings.Contains(jup.Quiet, "Checked on 12 December") || !strings.Contains(byID["note-3"].Quiet, "Fingerprint not on Solana yet") {
+	if !strings.Contains(jup.Quiet, "Checked on 12 December") || strings.Contains(byID["note-3"].Quiet, "Solana") {
 		t.Fatalf("note quiet: %q / %q", jup.Quiet, byID["note-3"].Quiet)
 	}
 	if d := byID["daily-2026-12-06"]; d.Rest != " 1 broke (JUP)." || d.Tone != "broken" || d.Link == nil || d.Link.Href != "/coin/"+mintA+"?k=1" {

@@ -2,7 +2,7 @@
 // and get one coin's page, no wallet needed. GET /api/coins/{q} answers with
 // the coin's latest Mandate note (the call for 7 days against SOL, the case,
 // the case against, its conditions with their latest readings, when it was
-// written and where its fingerprint is), or, when Mandate has written no
+// and when it was written), or, when Mandate has written no
 // note on it, the coin's measures now (internal/tokenmeasures) and a plain
 // sentence saying so. It never starts a note: notes are written by the
 // watch set's batches in the analyst service.
@@ -51,13 +51,6 @@ const (
 	StateNotSolana = "not_solana" // CoinGecko knows the coin but it has no Solana mint
 )
 
-// Fingerprint states.
-const (
-	FPOnSolana = "on_solana"
-	FPWaiting  = "waiting"
-	FPNone     = "none"
-)
-
 // MeasureNow is one measure as the page prints it.
 type MeasureNow struct {
 	ID           string     `json:"id"`
@@ -88,12 +81,6 @@ type Page struct {
 	// ConditionIDs are the note's conditions' ids by their number, for the
 	// link to a condition's own page.
 	ConditionIDs map[int]int64 `json:"condition_ids"`
-	// Fingerprint is on_solana (with its time and transaction), waiting
-	// (the note has its hash but the memo has not landed) or none.
-	Fingerprint      string     `json:"fingerprint_state"`
-	FingerprintWords string     `json:"fingerprint_words"`
-	FingerprintAt    *time.Time `json:"fingerprint_at"`
-	Signature        string     `json:"fingerprint_signature,omitempty"`
 	// Writing is true while a note on the coin is being written.
 	// Since is the call's tracker: the coin's change since the note was
 	// written less its benchmark's (not the 7-day result).
@@ -198,7 +185,7 @@ func (s *Service) name(t notes.Token) string {
 // Page builds the page for q (a ticker or a mint).
 func (s *Service) Page(ctx context.Context, q string) (Page, error) {
 	q = strings.TrimSpace(q)
-	p := Page{Q: q, Past: []notes.PastOut{}, Measures: []MeasureNow{}, Fingerprint: FPNone}
+	p := Page{Q: q, Past: []notes.PastOut{}, Measures: []MeasureNow{}}
 	t, state, err := s.find(ctx, q)
 	if err != nil {
 		return p, err
@@ -253,7 +240,6 @@ func (s *Service) Page(ctx context.Context, q string) (Page, error) {
 		if p.Symbol == "" {
 			p.Symbol = strings.ToUpper(n.Token.Symbol)
 		}
-		s.fingerprint(&p, n)
 		p.Since = s.since(ctx, n)
 		p.Sentence, p.Sub = noteSentence(who, out)
 		for _, x := range past {
@@ -352,24 +338,6 @@ func lowerFirst(s string) string {
 		return s
 	}
 	return strings.ToLower(s[:1]) + s[1:]
-}
-
-// fingerprint says where the note's fingerprint is. It is never dated
-// before it landed.
-func (s *Service) fingerprint(p *Page, n notes.Note) {
-	switch {
-	case n.FPState == "landed" && n.FPSignature != nil:
-		p.Fingerprint, p.Signature, p.FingerprintAt = FPOnSolana, *n.FPSignature, n.FPAt
-		p.FingerprintWords = "Its fingerprint is on Solana, so nobody can change the note without it showing."
-		if n.FPAt != nil {
-			p.FingerprintWords = fmt.Sprintf("Its fingerprint went to Solana on %s UTC, so nobody can change the note without it showing.",
-				n.FPAt.UTC().Format("2 Jan 2006, 15:04"))
-		}
-	case n.SHA256 != nil && *n.SHA256 != "":
-		p.Fingerprint, p.FingerprintWords = FPWaiting, "Waiting to be put on Solana."
-	default:
-		p.Fingerprint, p.FingerprintWords = FPNone, ""
-	}
 }
 
 // measures fills the coin's measures now: the daily collection's latest

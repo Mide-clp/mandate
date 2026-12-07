@@ -10,8 +10,7 @@
 // facts; the review here refuses any condition outside the list, and every
 // number in the note's words must match a fact it cites or a condition's
 // limit (internal/memo's number check). A note that passes is stored with
-// its canonical JSON and that JSON's SHA-256, which internal/fingerprint
-// sends to Solana as one memo.
+// its canonical JSON and that JSON's SHA-256.
 package notes
 
 import (

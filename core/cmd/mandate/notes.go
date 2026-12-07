@@ -6,7 +6,6 @@ import (
 	"errors"
 	"log"
 	"net/http"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -16,7 +15,6 @@ import (
 	"github.com/mide-clp/longtail-platform/go/clients"
 	"github.com/mide-clp/longtail-platform/go/fairuse"
 	"github.com/mide-clp/longtail-platform/go/loops"
-	"github.com/mide-clp/longtail-platform/go/wallet/hotkey"
 
 	"github.com/mide-clp/mandate/internal/admin"
 	"github.com/mide-clp/mandate/internal/api"
@@ -24,18 +22,16 @@ import (
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/check"
-	"github.com/mide-clp/mandate/internal/fingerprint"
 	"github.com/mide-clp/mandate/internal/holdingrules"
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/store"
 	"github.com/mide-clp/mandate/internal/thesis"
-	"github.com/mide-clp/mandate/internal/vault"
 )
 
-// The analyst's notes and their fingerprints. They run
+// The analyst's notes. They run
 // in the core of any install that has the keys (a CoinGecko key, a Gemini
-// key for the worker, a Solana RPC and, for fingerprints, the agent's key),
+// key for the worker and a Solana RPC),
 // and on their own in the analyst service (MANDATE_ONLY=analyst), which
 // keeps the keyless preview keyless. Settings, from the environment:
 //
@@ -50,8 +46,6 @@ import (
 // whose owner opened its Holdings signed in with it in the last 7 days,
 // each wallet once a day, at most MANDATE_NOTES_WALLETS_PER_DAY wallets a
 // day (internal/notes owners.go).
-//	MANDATE_FINGERPRINT          off (default) or on: send each note's memo to Solana
-//	MANDATE_FINGERPRINT_CLUSTER  the cluster memos may go to (mainnet-beta)
 
 // notesDailyLimit is the service's ceiling on the notes' daily AI limit.
 const notesDailyLimit = 10.0
@@ -155,7 +149,7 @@ func ownersPerDay() int {
 	return notes.DefaultOwnersPerDay
 }
 
-// notesLoops starts the daily check, the owners' notes and the fingerprint loop.
+// notesCGPerDay is how many CoinGecko calls the notes may make a day.
 func notesCGPerDay() int { return envInt("NOTES_CG_PER_DAY", 278) }
 
 // notesCallsLeft is how many of the notes' CoinGecko calls remain today.
@@ -174,6 +168,7 @@ func notesCallsLeft(pool *pgxpool.Pool) func(context.Context) int {
 // day's batch (09:00) and the daily collection (10:00).
 func dailyHour() int { return envInt("DAILY_HOUR", 11) }
 
+// notesLoops starts the daily check, the owners' notes, the retries and the grading.
 func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service, cgc *cg.Client) {
 	loops.Go(ctx, "daily", func(ctx context.Context) {
 		for {
@@ -235,59 +230,10 @@ func notesLoops(ctx context.Context, pool *pgxpool.Pool, svc *notes.Service, cgc
 	if cgc != nil {
 		gradeLoop(ctx, pool, noteGrader(pool, cgc))
 	}
-	fl := &fingerprint.Loop{Pool: pool, On: func() bool { return strings.EqualFold(env("FINGERPRINT", "off"), "on") },
-		Sender: fingerprintSender, Cluster: env("FINGERPRINT_CLUSTER", fingerprint.Mainnet), MaxPerPass: 12}
-	loops.Go(ctx, "fingerprint", func(ctx context.Context) {
-		for {
-			if err := fl.Pass(ctx); err != nil {
-				log.Printf("fingerprint: %s", clients.RedactText(err.Error()))
-			}
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(time.Minute):
-			}
-		}
-	})
-}
-
-// fingerprintSender loads the agent's key and the RPC at each pass, so a
-// key or URL added later is used without a restart. No key file: nil.
-func fingerprintSender(ctx context.Context) (*fingerprint.Sender, string, error) {
-	path := keys.Path(keys.AgentKey)
-	if path == "" {
-		return nil, "", nil
-	}
-	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
-		return nil, "", nil
-	}
-	signer, err := hotkey.Load(path)
-	if err != nil {
-		return nil, "", err
-	}
-	if err := signer.SelfCheck(); err != nil {
-		return nil, "", err
-	}
-	u := keys.Value(keys.SolanaRPC)
-	if u == "" {
-		u = chainread.PublicRPC
-	}
-	rpc := vault.NewClient(u, &http.Client{Timeout: 20 * time.Second})
-	var g string
-	cctx, cancel := context.WithTimeout(ctx, 15*time.Second)
-	defer cancel()
-	if err := rpc.Call(cctx, "getGenesisHash", []any{}, &g); err != nil {
-		return nil, "", errors.New(clients.RedactText(err.Error()))
-	}
-	cluster, err := fingerprint.ClusterOf(g, u)
-	if err != nil {
-		return nil, "", err
-	}
-	return &fingerprint.Sender{RPC: rpc, Signer: signer}, cluster, nil
 }
 
 // runAnalyst is the analyst service (MANDATE_ONLY=analyst): the notes, their
-// worker routes and their fingerprints, and nothing else of the core. It
+// worker routes and their loops, and nothing else of the core. It
 // serves on the compose network only.
 func runAnalyst(ctx context.Context, pool *pgxpool.Pool, st *store.Store) {
 	if _, err := keys.Ensure(keys.Internal); err != nil {
@@ -352,10 +298,10 @@ func useNotes(ctx context.Context, srv *api.Server, st *store.Store, pool *pgxpo
 		srv.AddInternal(th.Internal)
 	}
 	srv.NotesHandler = svc.Handler()
-	// MANDATE_CORE_NOTES=off: the pages only; the batches and fingerprints
+	// MANDATE_CORE_NOTES=off: the pages only; the batches
 	// run in the analyst service (compose profile analyst) instead.
 	if strings.EqualFold(env("CORE_NOTES", "on"), "off") {
-		log.Printf("%s: notes: batches and fingerprints run elsewhere (MANDATE_CORE_NOTES=off)", app.Name)
+		log.Printf("%s: notes: batches run elsewhere (MANDATE_CORE_NOTES=off)", app.Name)
 		return
 	}
 	notesLoops(ctx, pool, svc, cgc)

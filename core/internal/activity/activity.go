@@ -42,19 +42,17 @@ type Link struct {
 }
 
 // Step is one thing Mandate did. Lead is said in bold, Rest follows it;
-// Quiet is the small line under it. Signature, when set, is a fingerprint
-// on Solana the page links to its explorer.
+// Quiet is the small line under it.
 type Step struct {
-	ID        string    `json:"id"`
-	At        time.Time `json:"at"`
-	Kind      string    `json:"kind"`
-	Glyph     string    `json:"glyph"`
-	Tone      string    `json:"tone,omitempty"` // broken: drawn in red
-	Lead      string    `json:"lead"`
-	Rest      string    `json:"rest"`
-	Quiet     string    `json:"quiet,omitempty"`
-	Signature string    `json:"signature,omitempty"`
-	Link      *Link     `json:"link,omitempty"`
+	ID    string    `json:"id"`
+	At    time.Time `json:"at"`
+	Kind  string    `json:"kind"`
+	Glyph string    `json:"glyph"`
+	Tone  string    `json:"tone,omitempty"` // broken: drawn in red
+	Lead  string    `json:"lead"`
+	Rest  string    `json:"rest"`
+	Quiet string    `json:"quiet,omitempty"`
+	Link  *Link     `json:"link,omitempty"`
 }
 
 // Out is GET /api/activity.
@@ -201,11 +199,9 @@ func (f *Feed) BuildFor(ctx context.Context, filter string, mints []string) (Out
 	return out, nil
 }
 
-// noteSteps: each note written, with its version on its coin, its call and
-// its fingerprint.
+// noteSteps: each note written, with its version on its coin and its call.
 func (f *Feed) noteSteps(ctx context.Context, mints []string) ([]Step, error) {
 	rows, err := f.Pool.Query(ctx, `select n.id, n.mint, n.symbol, n.written_at, n.call,
-			n.fingerprint_state, coalesce(n.fingerprint_signature, ''),
 			(select count(*) from mandate.analyst_condition c where c.note_id = n.id),
 			coalesce(cardinality(n.fact_ids), 0),
 			row_number() over (partition by n.mint order by n.written_at, n.id),
@@ -220,12 +216,12 @@ func (f *Feed) noteSteps(ctx context.Context, mints []string) ([]Step, error) {
 	var out []Step
 	for rows.Next() {
 		var id, version int64
-		var mint, sym, fpState, sig string
+		var mint, sym string
 		var written time.Time
 		var rawCall []byte
 		var gradedAt *time.Time
 		var conds, facts int
-		if err := rows.Scan(&id, &mint, &sym, &written, &rawCall, &fpState, &sig, &conds, &facts, &version, &gradedAt); err != nil {
+		if err := rows.Scan(&id, &mint, &sym, &written, &rawCall, &conds, &facts, &version, &gradedAt); err != nil {
 			return nil, err
 		}
 		written = written.UTC()
@@ -250,11 +246,6 @@ func (f *Feed) noteSteps(ctx context.Context, mints []string) ([]Step, error) {
 			s.Rest += " " + plural(conds, "condition", "conditions") + "."
 		}
 		var quiet []string
-		if fpState == "landed" && sig != "" {
-			s.Signature = sig
-		} else {
-			quiet = append(quiet, "Fingerprint not on Solana yet")
-		}
 		if gradedAt != nil {
 			quiet = append(quiet, "Checked on "+gradedAt.UTC().Format("2 January"))
 		} else {

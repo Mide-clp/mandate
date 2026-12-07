@@ -4,7 +4,6 @@
 
 # Solana's Compute Budget program, named in safety refusals and decoding
 core/internal/sale/inspect.go: compute budget
-core/internal/fingerprint/fingerprint.go: compute budget
 core/internal/guard/inner.go: compute budget
 core/internal/guard/swap.go: compute budget
 core/internal/guard/squads.go: compute budget

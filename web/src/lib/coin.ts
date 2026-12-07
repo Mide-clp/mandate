@@ -41,7 +41,7 @@ export type CoinNote = {
   facts: CoinFact[];
   sha256: string;
 };
-export type CoinPast = { id: number; written_at: string | null; said_words: string; confidence: number; verdict: string; sha256: string; fingerprint_signature?: string };
+export type CoinPast = { id: number; written_at: string | null; said_words: string; confidence: number; verdict: string; sha256: string };
 export type CoinMeasure = { id: string; label: string; unit: string; value: number | null; text?: string; display: string; as_of: string | null; why?: string; response_hash?: string; endpoint?: string; json_path?: string; how?: string };
 export type CoinPage = {
   state: 'note' | 'measures' | 'not_found' | 'not_solana';
@@ -54,10 +54,6 @@ export type CoinPage = {
   note: CoinNote | null;
   /** The note's conditions' ids by their number, for a condition's own page. */
   condition_ids?: Record<string, number>;
-  fingerprint_state: 'on_solana' | 'waiting' | 'none';
-  fingerprint_words: string;
-  fingerprint_at: string | null;
-  fingerprint_signature?: string;
   since: { points: number; words: string; benchmark: string; at: string } | null;
   writing: boolean;
   writing_since?: string;
@@ -78,9 +74,6 @@ export const STATE: Record<string, [string, 'check' | 'alert' | 'cross' | 'clock
   unknown: ['Could not check', 'clock']
 };
 
-/** A Solana transaction in an explorer. */
-export const explorerTx = (sig: string) => `https://solscan.io/tx/${encodeURIComponent(sig)}`;
-
 // A broken condition: GET /api/coins/{q}/conditions/{id}.
 export type DayCheck = { at: string; day: string; value: number | null; text?: string | null; display: string; state: string; state_words: string; why?: string; fact_id: number | null };
 export type NumberRow = { text: string; part: string; number: string; where: string; from: string; fact_id: number | null; matches: boolean };
@@ -100,10 +93,6 @@ export type ConditionPage = {
     written_words: string;
     case: string;
     doubter: string;
-    fingerprint_state: 'on_solana' | 'waiting' | 'none';
-    fingerprint_words: string;
-    fingerprint_at: string | null;
-    fingerprint_signature?: string;
     latest: boolean;
     others: number;
   };

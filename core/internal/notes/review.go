@@ -243,7 +243,7 @@ func Render(text string, facts map[int64]Fact) string {
 	})
 }
 
-// CanonicalCondition is one condition in the fingerprinted JSON.
+// CanonicalCondition is one condition in the canonical JSON.
 type CanonicalCondition struct {
 	N         int      `json:"n"`
 	Measure   string   `json:"measure"`
@@ -257,7 +257,7 @@ type CanonicalCondition struct {
 	State     string   `json:"state"`
 }
 
-// CanonicalCall is the call in the fingerprinted JSON, with the prices it
+// CanonicalCall is the call in the canonical JSON, with the prices it
 // starts from, the rule it will be graded by and the day it is graded.
 type CanonicalCall struct {
 	Benchmark      string   `json:"benchmark"`
@@ -281,7 +281,7 @@ func GradeRule(bench string) string {
 		"within otherwise (a gap of exactly 5 points is within)"
 }
 
-// Canonical is the note as fingerprinted. Field order is fixed by the
+// Canonical is the note as stored and hashed. Field order is fixed by the
 // struct and maps are written with sorted keys, so the same note always
 // gives the same bytes. It never holds a wallet address.
 type Canonical struct {

@@ -10,14 +10,6 @@ import (
 	"github.com/mide-clp/mandate/internal/reading"
 )
 
-// Fingerprint is a note's memo on Solana, once it landed.
-type Fingerprint struct {
-	Memo      string     `json:"memo"`
-	Signature string     `json:"signature"`
-	Slot      *int64     `json:"slot"`
-	At        *time.Time `json:"at"`
-}
-
 // LimitView is a condition's limit.
 type LimitView struct {
 	Value   *float64 `json:"value"`
@@ -77,7 +69,6 @@ type NoteOut struct {
 	Call          *CallOut       `json:"call"`
 	WrittenAt     *time.Time     `json:"written_at"`
 	WrittenWords  string         `json:"written_words"`
-	Fingerprint   *Fingerprint   `json:"fingerprint"`
 	Case          string         `json:"case"`
 	CaseAgainst   string         `json:"case_against"`
 	CaseTokens    string         `json:"case_tokens"`
@@ -99,7 +90,6 @@ type PastOut struct {
 	Confidence int        `json:"confidence"`
 	Verdict    string     `json:"verdict"`
 	SHA256     string     `json:"sha256"`
-	Signature  string     `json:"fingerprint_signature,omitempty"`
 }
 
 // Step is one step of writing a note, for the writing state.
@@ -140,12 +130,6 @@ func (s *Service) noteOut(ctx context.Context, n Note) (*NoteOut, error) {
 	}
 	if n.WrittenAt != nil {
 		out.WrittenWords = WrittenWords(*n.WrittenAt)
-	}
-	if n.FPState == "landed" && n.FPSignature != nil {
-		out.Fingerprint = &Fingerprint{Signature: *n.FPSignature, Slot: n.FPSlot, At: n.FPAt}
-		if n.FPMemo != nil {
-			out.Fingerprint.Memo = *n.FPMemo
-		}
 	}
 	var call CanonicalCall
 	if len(n.Call) > 0 && json.Unmarshal(n.Call, &call) == nil {
@@ -228,9 +212,6 @@ func (s *Service) Coin(ctx context.Context, mint string) (CoinOut, error) {
 		po := PastOut{ID: p.ID, WrittenAt: p.WrittenAt, Verdict: p.Verdict}
 		if p.SHA256 != nil {
 			po.SHA256 = *p.SHA256
-		}
-		if p.FPState == "landed" && p.FPSignature != nil {
-			po.Signature = *p.FPSignature
 		}
 		var call CanonicalCall
 		if json.Unmarshal(p.Call, &call) == nil {
@@ -327,9 +308,6 @@ func PastView(p Note) PastOut {
 	po := PastOut{ID: p.ID, WrittenAt: p.WrittenAt, Verdict: p.Verdict}
 	if p.SHA256 != nil {
 		po.SHA256 = *p.SHA256
-	}
-	if p.FPState == "landed" && p.FPSignature != nil {
-		po.Signature = *p.FPSignature
 	}
 	var call CanonicalCall
 	if json.Unmarshal(p.Call, &call) == nil {

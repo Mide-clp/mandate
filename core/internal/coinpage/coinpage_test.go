@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"strings"
 	"testing"
 	"time"
 
@@ -86,21 +85,13 @@ func TestCoinPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	if p.State != StateNote || p.Mint != mintA || p.Symbol != "AAA" || p.Note == nil || len(p.Note.Conditions) != 1 ||
-		p.Sentence != "Mandate says AAA will end the week ahead of SOL." || p.Sub != "The one condition in the note is within its limit. Mandate checks each condition once a day." || p.Fingerprint != FPWaiting || p.FingerprintWords != "Waiting to be put on Solana." ||
-		p.FingerprintAt != nil || p.FactsBase != "/api/coins/"+mintA+"/" {
+		p.Sentence != "Mandate says AAA will end the week ahead of SOL." || p.Sub != "The one condition in the note is within its limit. Mandate checks each condition once a day." ||
+		p.FactsBase != "/api/coins/"+mintA+"/" {
 		b, _ := json.Marshal(p)
 		t.Fatalf("note page %s", b)
 	}
 	if c := p.Note.Conditions[0]; c.State != "holds" || c.LastRead.Display != "31.0%" || p.ConditionIDs[1] != cid {
 		t.Fatalf("condition %+v", c)
-	}
-
-	// Once the memo lands, it says when, from the landing time (never the writing time).
-	landed := time.Date(2026, 12, 5, 11, 40, 0, 0, time.UTC)
-	exec(`update mandate.analyst_note set fingerprint_state = 'landed', fingerprint_signature = 'sig1', fingerprinted_at = $2 where id = $1`, nid, landed)
-	p, _ = s.Page(ctx, mintA)
-	if p.Fingerprint != FPOnSolana || p.Signature != "sig1" || !strings.Contains(p.FingerprintWords, "5 Dec 2026, 11:40 UTC") {
-		t.Fatalf("landed %+v", p)
 	}
 
 	// A mint with no note: the daily collection's numbers, and the plain sentence.

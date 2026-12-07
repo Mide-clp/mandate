@@ -78,25 +78,16 @@ type Note struct {
 	SHA256      *string         `json:"sha256"`
 	CreatedAt   time.Time       `json:"created_at"`
 	WrittenAt   *time.Time      `json:"written_at"`
-	FPState     string          `json:"-"`
-	FPMemo      *string         `json:"-"`
-	FPSignature *string         `json:"-"`
-	FPLastValid *int64          `json:"-"`
-	FPSlot      *int64          `json:"-"`
-	FPAt        *time.Time      `json:"-"`
-	FPError     string          `json:"-"`
 }
 
 const noteCols = `id, mint, symbol, name, coin_id, wallet_hash, wallet_short, status, attempts, fact_ids, case_for, case_against, text,
-	call, verdict, error, model, cost_usd::float8, canonical, sha256, created_at, written_at, fingerprint_state, fingerprint_memo,
-	fingerprint_signature, fingerprint_last_valid, fingerprint_slot, fingerprinted_at, fingerprint_error`
+	call, verdict, error, model, cost_usd::float8, canonical, sha256, created_at, written_at`
 
 func scanNote(r pgx.Row) (Note, error) {
 	var n Note
 	err := r.Scan(&n.ID, &n.Token.Mint, &n.Token.Symbol, &n.Token.Name, &n.Token.CoinID, &n.WalletHash, &n.WalletShort, &n.Status,
 		&n.Attempts, &n.FactIDs, &n.CaseFor, &n.CaseAgainst, &n.Text, &n.Call, &n.Verdict, &n.Error, &n.Model, &n.CostUSD,
-		&n.Canonical, &n.SHA256, &n.CreatedAt, &n.WrittenAt, &n.FPState, &n.FPMemo, &n.FPSignature, &n.FPLastValid, &n.FPSlot,
-		&n.FPAt, &n.FPError)
+		&n.Canonical, &n.SHA256, &n.CreatedAt, &n.WrittenAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return n, ErrNotFound
 	}

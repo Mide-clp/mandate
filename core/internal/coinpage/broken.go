@@ -70,16 +70,12 @@ type NumberCheck struct {
 
 // BrokenNote is the note a condition belongs to.
 type BrokenNote struct {
-	ID               int64          `json:"id"`
-	Call             *notes.CallOut `json:"call"`
-	WrittenAt        *time.Time     `json:"written_at"`
-	WrittenWords     string         `json:"written_words"`
-	Case             string         `json:"case"`
-	Doubter          string         `json:"doubter"`
-	Fingerprint      string         `json:"fingerprint_state"`
-	FingerprintWords string         `json:"fingerprint_words"`
-	FingerprintAt    *time.Time     `json:"fingerprint_at"`
-	Signature        string         `json:"fingerprint_signature,omitempty"`
+	ID           int64          `json:"id"`
+	Call         *notes.CallOut `json:"call"`
+	WrittenAt    *time.Time     `json:"written_at"`
+	WrittenWords string         `json:"written_words"`
+	Case         string         `json:"case"`
+	Doubter      string         `json:"doubter"`
 	// Latest is false when Mandate has written a newer note on the coin.
 	Latest bool `json:"latest"`
 	// Others is how many other conditions the note has, still checked daily.
@@ -168,9 +164,6 @@ func (s *Service) Condition(ctx context.Context, q string, id int64) (ConditionP
 
 	p.Note = BrokenNote{ID: n.ID, Call: out.Call, WrittenAt: n.WrittenAt, WrittenWords: out.WrittenWords, Case: out.Case,
 		Doubter: out.CaseAgainst, Latest: true, Others: len(out.Conditions) - 1}
-	var fp Page
-	s.fingerprint(&fp, n)
-	p.Note.Fingerprint, p.Note.FingerprintWords, p.Note.FingerprintAt, p.Note.Signature = fp.Fingerprint, fp.FingerprintWords, fp.FingerprintAt, fp.Signature
 	if latest, err := s.Notes.DB.Latest(ctx, n.Token.Mint); err == nil && latest.ID != n.ID {
 		p.Note.Latest = false
 	}

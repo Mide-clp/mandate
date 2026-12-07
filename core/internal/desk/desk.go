@@ -103,18 +103,15 @@ type Call struct {
 
 // Note is the note on the page.
 type Note struct {
-	ID            int64      `json:"id"`
-	Version       int        `json:"version"`
-	Engine        bool       `json:"engine"` // written by the thesis engine
-	WrittenAt     *time.Time `json:"written_at"`
-	Fingerprint   string     `json:"fingerprint"` // the note's SHA-256
-	Tx            string     `json:"tx"`          // the memo's transaction, once landed
-	FingerprintAt *time.Time `json:"fingerprint_at"`
-	Headline      string     `json:"headline"`
-	Call          *Call      `json:"call"`
-	CaseFor       []Claim    `json:"case_for"`
-	CaseAgainst   []Claim    `json:"case_against"`
-	WhatChanged   []string   `json:"what_changed"`
+	ID          int64      `json:"id"`
+	Version     int        `json:"version"`
+	Engine      bool       `json:"engine"` // written by the thesis engine
+	WrittenAt   *time.Time `json:"written_at"`
+	Headline    string     `json:"headline"`
+	Call        *Call      `json:"call"`
+	CaseFor     []Claim    `json:"case_for"`
+	CaseAgainst []Claim    `json:"case_against"`
+	WhatChanged []string   `json:"what_changed"`
 }
 
 // TrendPoint is one daily number of a fact.
@@ -237,8 +234,6 @@ type Version struct {
 	ConfidenceBefore *int       `json:"confidence_before"`
 	Result           *Result    `json:"result"`
 	DueAt            *time.Time `json:"due_at"`
-	Fingerprint      string     `json:"fingerprint"`
-	Tx               string     `json:"tx"`
 	WhatChanged      []string   `json:"what_changed"`
 	Current          bool       `json:"current"`
 }
@@ -456,10 +451,7 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 		return out, err
 	}
 	out.Conditions = conds
-	note := &Note{ID: n.ID, Engine: th != nil, WrittenAt: n.WrittenAt, Fingerprint: n.SHA256, CaseFor: claims(n.CaseTokens, byID), CaseAgainst: claims(n.AgainstTokens, byID)}
-	if base.Signature != "" {
-		note.Tx, note.FingerprintAt = base.Signature, base.FingerprintAt
-	}
+	note := &Note{ID: n.ID, Engine: th != nil, WrittenAt: n.WrittenAt, CaseFor: claims(n.CaseTokens, byID), CaseAgainst: claims(n.AgainstTokens, byID)}
 	if th != nil {
 		note.Headline = th.headline
 	}
@@ -664,7 +656,7 @@ func (s *Service) result(ctx context.Context, noteID int64, sym, bench string) (
 // versions lists every note on the coin, oldest first, each with what
 // changed from the one before it.
 func (s *Service) versions(ctx context.Context, mint, sym string, current int64) ([]Version, error) {
-	rows, err := s.Pool.Query(ctx, `select id, written_at, coalesce(call, 'null'), coalesce(sha256, ''), case when fingerprint_state = 'landed' then coalesce(fingerprint_signature, '') else '' end
+	rows, err := s.Pool.Query(ctx, `select id, written_at, coalesce(call, 'null')
 		from mandate.analyst_note where mint = $1 and status = 'ready' order by written_at, id limit 50`, mint)
 	if err != nil {
 		return nil, err
@@ -676,7 +668,7 @@ func (s *Service) versions(ctx context.Context, mint, sym string, current int64)
 	var rs []raw
 	for rows.Next() {
 		var r raw
-		if err := rows.Scan(&r.v.NoteID, &r.v.WrittenAt, &r.call, &r.v.Fingerprint, &r.v.Tx); err != nil {
+		if err := rows.Scan(&r.v.NoteID, &r.v.WrittenAt, &r.call); err != nil {
 			rows.Close()
 			return nil, err
 		}

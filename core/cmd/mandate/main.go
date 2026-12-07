@@ -83,7 +83,7 @@ func main() {
 	limitProviders(pool)             // ceilings on the Solana RPC and the AI work (limits.go)
 	runCommandIfAsked(ctx, pool, st) // mandate notes daily | grade (commands.go)
 	if env("ONLY", "") == "analyst" {
-		runAnalyst(ctx, pool, st) // the notes and their fingerprints alone (compose profile analyst)
+		runAnalyst(ctx, pool, st) // the notes alone (compose profile analyst)
 		return
 	}
 	makeKeys()
@@ -127,7 +127,7 @@ func main() {
 	}
 
 	useCheckups(ctx, srv, st, pool)         // the public check-up: routes outside sign-in, fair use from the environment
-	useNotes(ctx, srv, st, pool)            // the analyst's notes and their fingerprints, while the keys are present
+	useNotes(ctx, srv, st, pool)            // the analyst's notes, while the keys are present
 	useCollect(ctx, st, pool)               // the daily collection, only while a CoinGecko key is present
 	useSocial(ctx, st, pool)                // Telegram and Discord counts, once a day for coins people have
 	useResolve(srv, st, pool)               // the paste box: GET /api/resolve, public with fair use

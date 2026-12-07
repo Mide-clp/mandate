@@ -93,7 +93,7 @@ func TestConditionPage(t *testing.T) {
 		t.Fatalf("sentence %q / %q", p.Sentence, p.Sub)
 	}
 	if p.Note.ID != nid || p.Note.Case != "The 10 largest hold 31.0%." || p.Note.Doubter != "Only 12,345 wallets hold it." || !p.Note.Latest ||
-		p.Note.Others != 1 || p.Note.Fingerprint != FPWaiting || p.Note.Call == nil || p.FactsBase != "/api/coins/"+mintA+"/" {
+		p.Note.Others != 1 || p.Note.Call == nil || p.FactsBase != "/api/coins/"+mintA+"/" {
 		t.Fatalf("note %s", b)
 	}
 	nc := p.NumberCheck

@@ -14,7 +14,6 @@ export type ActivityStep = {
   lead: string;
   rest: string;
   quiet?: string;
-  signature?: string;
   link?: { label: string; href: string };
 };
 export type ActivityOut = {

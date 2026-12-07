@@ -26,9 +26,6 @@ export type Note = {
   version: number;
   engine: boolean;
   written_at: string | null;
-  fingerprint: string;
-  tx: string;
-  fingerprint_at: string | null;
   headline: string;
   call: Call | null;
   case_for: Claim[];
@@ -91,8 +88,6 @@ export type Version = {
   confidence_before: number | null;
   result: Result | null;
   due_at: string | null;
-  fingerprint: string;
-  tx: string;
   what_changed: string[];
   current: boolean;
 };
