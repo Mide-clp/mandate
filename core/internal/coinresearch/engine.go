@@ -643,9 +643,66 @@ func clean(s string) string {
 	}
 	s = strings.Join(keep, " ")
 	s = strings.NewReplacer("—", ", ", " – ", ", ", "()", "", "( )", "").Replace(s)
+	s = plainTerms(s)
 	s = spaceDot.ReplaceAllString(s, "$1")
 	s = spaces.ReplaceAllString(s, " ")
 	return strings.TrimSpace(s)
+}
+
+// plainTermList turns trading-desk shorthand the research still writes
+// into the words PRODUCT-VOICE gives (the final review's prompt asks for
+// them too, but reports from before it, and the researchers' claims, keep
+// some). Longer phrases come first; each keeps a capital it starts with.
+var plainTermList = []struct {
+	re   *regexp.Regexp
+	with string
+}{
+	{regexp.MustCompile(`(?i)\bannuali[sz]ed\s+runs?[- ]rate\s+(revenue|fees|income|earnings|volume)\b`), "yearly $1 at the recent pace"},
+	{regexp.MustCompile(`(?i)\bruns?[- ]rate\s+(revenue|fees|income|earnings|volume)\b`), "recent $1"},
+	{regexp.MustCompile(`(?i)\b(annuali[sz]ed\s+)?runs?[- ]rate\b`), "recent pace"},
+	{regexp.MustCompile(`(?i)\ban\s+(fdv|fully diluted valuation)\b`), "a value with every coin out"},
+	{regexp.MustCompile(`(?i)\b(fdv|fully diluted valuation|fully diluted value)\b`), "value with every coin out"},
+	{regexp.MustCompile(`(?i)\b(tvl|total value locked)\b`), "deposits"},
+	{regexp.MustCompile(`(?i)\b(market cap(itali[sz]ation)?|mcap)\b`), "market value"},
+	{regexp.MustCompile(`(?i)\b(supply\s+|token\s+|unlock\s+)?overhang\b`), "pile of coins still to come out"},
+	{regexp.MustCompile(`(?i)\btokenomics\s+are\b`), "coin supply plan is"},
+	{regexp.MustCompile(`(?i)\btokenomics\s+were\b`), "coin supply plan was"},
+	{regexp.MustCompile(`(?i)\btokenomics\b`), "coin supply plan"},
+	{regexp.MustCompile(`(?i)\btoken\s+unlocks\b`), "coin releases"},
+	{regexp.MustCompile(`(?i)\btoken\s+unlock\b`), "coin release"},
+	{regexp.MustCompile(`(?i)\bunlocks\b`), "coin releases"},
+	{regexp.MustCompile(`(?i)\bunlocked\b`), "released"},
+	{regexp.MustCompile(`(?i)\bunlocking\b`), "releasing"},
+	{regexp.MustCompile(`(?i)\bunlock\b`), "coin release"},
+	{regexp.MustCompile(`(?i)\bthin\s+order\s+books?\b`), "few people buying and selling"},
+	{regexp.MustCompile(`(?i)\border\s+books?\b`), "buyers and sellers"},
+	{regexp.MustCompile(`(?i)\bexecution\s+risks\b`), "risks that the team falls short"},
+	{regexp.MustCompile(`(?i)\bexecution\s+risk\b`), "risk that the team falls short"},
+	{regexp.MustCompile(`(?i)\bheadwinds\b`), "pressures"},
+	{regexp.MustCompile(`(?i)\bheadwind\b`), "pressure"},
+	{regexp.MustCompile(`(?i)\btailwinds\b`), "boosts"},
+	{regexp.MustCompile(`(?i)\btailwind\b`), "boost"},
+	{regexp.MustCompile(`(?i)\bbullish\b`), "hopeful"},
+	{regexp.MustCompile(`(?i)\bbearish\b`), "gloomy"},
+}
+
+func plainTerms(s string) string {
+	for _, t := range plainTermList {
+		var b strings.Builder
+		last := 0
+		for _, ix := range t.re.FindAllStringSubmatchIndex(s, -1) {
+			w := string(t.re.ExpandString(nil, t.with, s, ix))
+			if before := strings.TrimRight(s[:ix[0]], " \"'("); before == "" || strings.ContainsAny(before[len(before)-1:], ".!?") {
+				w = strings.ToUpper(w[:1]) + w[1:]
+			}
+			b.WriteString(s[last:ix[0]])
+			b.WriteString(w)
+			last = ix[1]
+		}
+		b.WriteString(s[last:])
+		s = b.String()
+	}
+	return s
 }
 
 // flagged says whether one of Mandate's own on-chain rules at level risk is

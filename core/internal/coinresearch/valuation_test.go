@@ -127,3 +127,20 @@ func TestCaseBasisIsAPlainSentence(t *testing.T) {
 		}
 	}
 }
+
+// Trading-desk shorthand in the research reads in plain words.
+func TestShorthandReadsPlain(t *testing.T) {
+	for in, want := range map[string]string{
+		"Annualized run-rate fees of $78M support the price.":      "Yearly fees at the recent pace of $78M support the price.",
+		"FDV is 3x the market cap.":                                "Value with every coin out is 3x the market value.",
+		"It trades at an FDV of $1B with a large supply overhang.": "It trades at a value with every coin out of $1B with a large pile of coins still to come out.",
+		"Token unlocks in March add pressure; TVL fell 10%.":       "Coin releases in March add pressure; deposits fell 10%.",
+		"Thin order books and execution risk are headwinds.":       "Few people buying and selling and risk that the team falls short are pressures.",
+		"Its tokenomics are bullish.":                              "Its coin supply plan is hopeful.",
+		"Liquidity is deep.":                                       "Liquidity is deep.",
+	} {
+		if got := clean(in); got != want {
+			t.Errorf("%q:\n got %q\nwant %q", in, got, want)
+		}
+	}
+}

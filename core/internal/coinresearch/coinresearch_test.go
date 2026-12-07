@@ -15,7 +15,7 @@ func TestCleanTakesOutIDsAndMakingOf(t *testing.T) {
 		"Fees were $24.03M in 30 days (project-2, project-3). Docs are active (project-6).":                   "Fees were $24.03M in 30 days. Docs are active.",
 		"Research sessions for narrative and on-chain data were partial due to tool execution budget limits.": "",
 		"Data gaps from partial sessions: token_market, dex_pairs.":                                           "",
-		"Buybacks of about $70M did not offset unlocks, as attention-3 shows.":                                "Buybacks of about $70M did not offset unlocks, as shows.",
+		"Buybacks of about $70M did not offset unlocks, as attention-3 shows.":                                "Buybacks of about $70M did not offset coin releases, as shows.",
 	}
 	for in, want := range cases {
 		if got := clean(in); got != want {
