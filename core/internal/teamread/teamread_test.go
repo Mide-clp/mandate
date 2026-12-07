@@ -133,7 +133,7 @@ func tok(i int, mint, owner, amount string, dec int) tokenBal {
 	return b
 }
 
-func TestVaultTransactionReadsMovesAndWhoCarriedItOut(t *testing.T) {
+func TestVaultMovesAndExecutor(t *testing.T) {
 	ms, member, vaultKey := key(1), key(3), key(5)
 	txAddr, _, _ := squads.TransactionAddress(ms, 4)
 	propAddr, _, _ := squads.ProposalAddress(ms, 4)

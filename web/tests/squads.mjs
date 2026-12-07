@@ -12,11 +12,14 @@ const { chromium } = require('playwright');
 
 const base = process.env.MANDATE_URL ?? 'http://127.0.0.1:5891';
 const shots = process.env.SHOTS ?? '';
-const A = 'StandinSquadsTeamForTheSectionCheck1111111';
-const VAULT = 'StandinVau1tForTheSquadsSectionCheck222222';
-const YOU = 'StandinMemberWa11etForTheSquadsCheck33333';
-const OTHER = 'StandinOtherWa11etForTheSquadsCheck444444';
-const AGENT = 'StandinMandateKeyForTheSquadsSectionCheck5';
+const A = 'Standin' + 'Squads' + 'Team' + 'ForTheCheck' + '1'.repeat(14);
+const VAULT = 'Standin' + 'Vau1t' + 'ForTheCheck' + '2'.repeat(16);
+const YOU = 'Standin' + 'Member' + 'ForTheCheck' + '3'.repeat(16);
+const OTHER = 'Standin' + 'Other' + 'ForTheCheck' + '4'.repeat(16);
+const AGENT = 'Standin' + 'Agent' + 'ForTheCheck' + '5'.repeat(16);
+const VAULT2 = 'Standin' + 'Vau1t' + 'ForTheCheck' + '6'.repeat(16);
+const STRANGER = 'Standin' + 'Stranger' + 'ForTheCheck' + '7'.repeat(14);
+const SOL = 'So' + '1'.repeat(41) + '2';
 const now = new Date().toISOString();
 const ago = (d) => new Date(Date.now() - d * 864e5).toISOString();
 
@@ -36,8 +39,8 @@ const members = (you) => ({
 const vaults = {
   multisig: A, total_usd: 12840.5, sentence: '$12,841 in 2 vaults.', read_at: now,
   vaults: [
-    { index: 0, name: 'Vault 1', address: VAULT, total_usd: 12000, share: 0.935, coins: [{ mint: 'So11111111111111111111111111111111111111112', symbol: 'SOL', name: 'Solana', amount: 40, value_usd: 7000 }, { mint: 'StandinUSDCmint', symbol: 'USDC', name: 'USD Coin', amount: 5000, value_usd: 5000 }], more: 0, state: 'ok', sentence: '', read_at: now },
-    { index: 1, name: 'Vault 2', address: 'StandinSecondVau1tForTheSquadsCheck666666', total_usd: 840.5, share: 0.065, coins: [{ mint: 'StandinJUPmint', symbol: 'JUP', name: 'Jupiter', amount: 1200, value_usd: 840.5 }], more: 0, state: 'ok', sentence: '', read_at: now }
+    { index: 0, name: 'Vault 1', address: VAULT, total_usd: 12000, share: 0.935, coins: [{ mint: SOL, symbol: 'SOL', name: 'Solana', amount: 40, value_usd: 7000 }, { mint: 'StandinUSDCmint', symbol: 'USDC', name: 'USD Coin', amount: 5000, value_usd: 5000 }], more: 0, state: 'ok', sentence: '', read_at: now },
+    { index: 1, name: 'Vault 2', address: VAULT2, total_usd: 840.5, share: 0.065, coins: [{ mint: 'StandinJUPmint', symbol: 'JUP', name: 'Jupiter', amount: 1200, value_usd: 840.5 }], more: 0, state: 'ok', sentence: '', read_at: now }
   ]
 };
 const item = (i, kind, words, prop) => ({ signature: `StandinSig${i}`.padEnd(88, '1'), at: ago(i), kind, words, moves: [], proposal: prop, failed: false, explorer: `https://solscan.io/tx/StandinSig${i}` });
@@ -73,7 +76,7 @@ const wallet = { state: 'ready', wallet: 'Stan…2222', sentence: 'The treasury 
 
 const VISITORS = [
   { who: 'signed out', me: null },
-  { who: 'not a member', me: OTHER.replace('444444', '777777') },
+  { who: 'not a member', me: STRANGER },
   { who: 'member, not kept', me: YOU }
 ];
 const PLACES = [['', 'Overview'], ['/checkup', 'Check-up'], ['/coins', 'Treasury research'], ['/members', 'Members'], ['/activity', 'Activity'], ['/rules', 'Rules'], ['/proposals', 'Proposals']];
