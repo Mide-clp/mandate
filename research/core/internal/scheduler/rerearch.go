@@ -12,6 +12,7 @@ import (
 
 	"github.com/mide-clp/mandate/research/core/internal/controls"
 	"github.com/mide-clp/mandate/research/platform/go/events"
+	"github.com/mide-clp/mandate/research/core/internal/settings"
 	"github.com/mide-clp/mandate/research/platform/go/knobs"
 	"github.com/mide-clp/mandate/research/platform/go/loops"
 )
@@ -73,11 +74,12 @@ type RerearchDue struct {
 	Detail    map[string]any
 }
 
-// rerearchDue lists watched coins with a trigger newer than their last
+// rerearchDue lists watched coins a user still has (settings.Kept) with a trigger newer than their last
 // research, past the gap and with nothing queued, oldest trigger first.
-const rerearchDue = `with watched as (
+var rerearchDue = `with watched as (
 		select s.* from subjects s
 		where s.status <> 'dropped' and coalesce(s.identifier, s.name) is not null and s.kind <> 'theme'
+		  and ` + settings.Kept("s.id") + `
 		  and (s.status = 'watchlist'
 		       or exists (select 1 from watchlist_items w where w.subject_id = s.id)
 		       or exists (select 1 from portfolio_positions p where p.subject_id = s.id and p.status = 'open'))

@@ -969,6 +969,16 @@ def run_daily_pass(subject_id: str | None = None, ctx_for=None) -> dict:
         return {"checked": 0, "failed": 0, "error": str(e)}
     if subject_id:
         theses = [t for t in theses if t.get("subject_id") == subject_id]
+    else:
+        # The daily pass checks only coins a user still has (in a wallet, a
+        # Squad or on a list); the others keep their conditions as they are.
+        try:
+            kept = store.kept_subjects()
+        except Exception as e:
+            log.error("could not read the coins users still have: %s", e)
+            kept = None
+        if kept is not None:
+            theses = [t for t in theses if str(t.get("subject_id")) in kept]
     results, failures = [], []
     for t in theses:
         try:

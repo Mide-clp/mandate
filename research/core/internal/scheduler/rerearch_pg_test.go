@@ -71,7 +71,7 @@ func TestRerearchTrigger(t *testing.T) {
 			_, _ = pool.Exec(ctx, `delete from jobs where subject_id = $1 or id = $2`, s.id, s.job)
 			_, _ = pool.Exec(ctx, `delete from subjects where id = $1`, s.id)
 		}
-		_, _ = pool.Exec(ctx, `delete from settings where key in ('rerearch_enabled', 'rerearch_daily_cap')`)
+		_, _ = pool.Exec(ctx, `delete from settings where key in ('rerearch_enabled', 'rerearch_daily_cap', 'kept_subjects')`)
 		_, _ = pool.Exec(ctx, `update provider_settings set enabled = (provider = any($1))`, enabled)
 	})
 
@@ -94,6 +94,13 @@ func TestRerearchTrigger(t *testing.T) {
 	if len(got) != 2 || got[breached.id] != "thesis_breach" || got[facts.id] != "facts_changed" {
 		t.Fatalf("plan %+v", plan)
 	}
+	// a coin no user still has is not researched again
+	exec(`insert into settings (key, value) values ('kept_subjects', $1::jsonb) on conflict (key) do update set value = excluded.value`, `["`+breached.id+`"]`)
+	kept, _, err := RerearchPlan(ctx, pool)
+	if err != nil || len(kept) != 1 || kept[0].SubjectID != breached.id {
+		t.Fatalf("with only %s kept: %+v %v", breached.id, kept, err)
+	}
+	exec(`delete from settings where key = 'kept_subjects'`)
 	exec(`insert into settings (key, value) values ('rerearch_daily_cap', '1') on conflict (key) do update set value = excluded.value`)
 	n, _, err := RerearchOnce(ctx, pool)
 	if err != nil || n != 1 {

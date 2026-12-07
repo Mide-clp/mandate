@@ -5,6 +5,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"errors"
 	"fmt"
 	"log"
@@ -121,6 +122,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/events", events.Handler(s.pool, func(e events.Event) any { return narrate.Message(e) }))
 	mux.HandleFunc("GET /api/subjects/{id}/events", s.subjectEvents)
 	mux.HandleFunc("PUT /api/subjects/{id}/status", s.putSubjectStatus)
+	mux.HandleFunc("PUT /api/kept-subjects", s.putKept)
 	s.ledgerRoutes(mux)
 	s.undoRoutes(mux)
 	s.activityRoutes(mux)
@@ -575,6 +577,24 @@ func writeDBErr(w http.ResponseWriter, err error) {
 	}
 	log.Printf("db error: %v", err)
 	writeErr(w, http.StatusInternalServerError, "database error")
+}
+
+// putKept stores the subjects Mandate's users still have
+// ({subject_ids: [...]}, settings.KeptKey): only those get the daily data
+// snapshot, the daily condition check and research again.
+func (s *Server) putKept(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		SubjectIDs []string `json:"subject_ids"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&in); err != nil || in.SubjectIDs == nil {
+		writeErr(w, http.StatusBadRequest, "body must be {subject_ids: [...]}")
+		return
+	}
+	if err := settings.SetKept(r.Context(), s.pool, in.SubjectIDs); err != nil {
+		writeErr(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]int{"kept": len(in.SubjectIDs)})
 }
 
 func writeErr(w http.ResponseWriter, code int, msg string) {

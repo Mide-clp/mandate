@@ -174,6 +174,18 @@ def adopt_watchlist_thesis(portfolio_id, ticker: str) -> Optional[dict]:
     return get_thesis(row["id"])
 
 
+def kept_subjects() -> set[str] | None:
+    """The subjects Mandate's users still have (settings.kept_subjects,
+    written by Mandate's core), or None before the core has written it."""
+    row = _conn().execute("select value from settings where key = 'kept_subjects'").fetchone()
+    if row is None:
+        return None
+    v = row[0] if not isinstance(row, dict) else row.get("value")
+    if isinstance(v, str):
+        v = json.loads(v)
+    return {str(x) for x in (v or [])}
+
+
 def list_active_theses() -> list[dict]:
     return _select("t.status = 'active'", (), "order by t.portfolio_id nulls first, ticker")
 

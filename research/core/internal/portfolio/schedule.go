@@ -7,6 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mide-clp/mandate/research/core/internal/settings"
 	"github.com/mide-clp/mandate/research/platform/go/knobs"
 	"github.com/mide-clp/mandate/research/platform/go/loops"
 )
@@ -49,7 +50,7 @@ func EnqueueFactPacks(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 	tag, err := pool.Exec(ctx, `insert into jobs (kind, subject, priority, subject_id)
 		select 'fact_pack', jsonb_build_object('subject_id', s.id::text, 'reason', 'daily'), 1, s.id
 		from subjects s left join subject_facts f on f.subject_id = s.id
-		where s.kind not in ('fx', 'cash')
+		where s.kind not in ('fx', 'cash') and (s.kind = 'theme' or ` + settings.Kept("s.id") + `)
 		  and (s.status in ('watchlist', 'promoted', 'position')
 		       or (s.kind = 'theme' and exists (select 1 from themes t where t.subject_id = s.id and t.status in ('proposed', 'active', 'weakening')))
 		       or exists (select 1 from portfolio_positions p where p.subject_id = s.id and p.status = 'open')
@@ -61,12 +62,14 @@ func EnqueueFactPacks(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 	return int(tag.RowsAffected()), err
 }
 
-// EnqueueMonitorPass queues the daily predicate_check over every active thesis.
+// EnqueueMonitorPass queues the daily predicate_check over every active
+// thesis of a coin a user still has (settings.Kept; the worker skips the
+// rest).
 func EnqueueMonitorPass(ctx context.Context, pool *pgxpool.Pool) (bool, error) {
 	b, _ := json.Marshal(map[string]any{"scope": "all", "reason": "daily pass"})
 	tag, err := pool.Exec(ctx, `insert into jobs (kind, subject, priority)
 		select 'predicate_check', $1::jsonb, 1
-		where exists (select 1 from thesis where status = 'active')
+		where exists (select 1 from thesis t where t.status = 'active' and `+settings.Kept("t.subject_id")+`)
 		  and not exists (select 1 from jobs where kind = 'predicate_check' and status in ('queued', 'running') and subject_id is null)`, b)
 	return tag.RowsAffected() > 0, err
 }
