@@ -124,7 +124,7 @@ export const ART = {
       const v = ch[k] as number, hh = Math.max(0.35, Math.min(4, Math.abs(v) / 5)), x = 0.5 + i * 2;
       s += I.box(x, 0.5, 0.2, 1.3, 1.2, hh, v >= 0 ? 'g' : 'c');
       const p = I.P(x + 1.6, 2.0, 0);
-      lab += `<text x="${p[0] - 16}" y="${p[1] + 22}" text-anchor="middle">${k}</text>`;
+      lab += `<text x="${p[0] - 16}" y="${p[1] + 22}" text-anchor="middle">${({ '24h': '1 day', '7d': '7 days', '30d': '30 days', '90d': '90 days' } as Record<string, string>)[k]}</text>`;
     });
     return svg(260, 200, s + lab, 'The price moves over a day, a week, a month and three months');
   },

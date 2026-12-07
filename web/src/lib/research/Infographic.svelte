@@ -23,7 +23,7 @@
   const money = (n: number) => (n >= 1e9 ? `$${(n / 1e9).toFixed(2)} billion` : n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e8 ? 0 : 1)} million` : `$${Math.round(n).toLocaleString('en-US')}`);
   const sign = (n: number, k = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(k) + '%';
   /** A figure as the page prints it: a true minus sign, and no trailing zeros on a percentage ("−0.80%" is "−0.8%", "40.0%" is "40%"). */
-  const minus = (s: string) => s.replace(/^-/, '−').replace(/(\d+)\.(\d*?)0+%/g, (_, i: string, f: string) => `${i}${f ? '.' + f : ''}%`);
+  const minus = (s: string) => s.replace(/^-/, '−').replace(/(\d)x\b/g, '$1 times').replace(/(?<![\d.])(\d+\.\d{2,})%/g, (_, n: string) => (Number(n) >= 10 ? Math.round(Number(n)) : Math.round(Number(n) * 10) / 10) + '%').replace(/(\d+)\.(\d*?)0+%/g, (_, i: string, f: string) => `${i}${f ? '.' + f : ''}%`);
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   const PERIOD: Record<string, string> = { '24h': '24 hours', '7d': '7 days', '30d': '30 days', '90d': '90 days' };
 
