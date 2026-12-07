@@ -69,7 +69,7 @@
     else if (chainWaiting) out.push({ st: 'out', head: chainWaiting === 1 ? 'A proposal waits for your signers' : `${chainWaiting} proposals wait for your signers`, line: 'Mandate made it; a person approves it in Squads.', href: `${base}/proposals`, go: 'See proposals' });
     for (const l of brokenRules) out.push({ st: 'broken', head: 'A rule is broken', line: l.sentence.replace(/\.?$/, '.'), href: `${base}/rules?r=${l.number}`, go: 'Open the rule' });
     for (const p of rep?.parts ?? []) if (p.grade === 'work') out.push({ st: 'broken', head: `${p.name} needs work`, line: p.line, href: `${base}/checkup`, go: 'Open the check-up' });
-    for (const x of m?.members ?? []) if (x.agent && x.agent_extra) out.push({ st: 'out', head: "Mandate's key can do more than propose", line: x.agent_words, href: `${base}/members`, go: 'See members' });
+    for (const x of m?.members ?? []) if (x.agent && x.agent_extra) out.push({ st: 'out', head: "Mandate's key can do more than propose", line: x.agent_words.replace(/^Mandate's key\. /, ''), href: `${base}/members`, go: 'See members' });
     return out;
   });
   const head = $derived.by(() => {
@@ -207,6 +207,8 @@
   .need > li { grid-template-columns: 280px minmax(0, 1fr) auto; }
   .need > li.brk { background: var(--red-wash, transparent); margin: 0 -12px; padding-left: 12px; padding-right: 12px; }
   .need .say { font: 400 17px/1.45 var(--serif); }
+  .need :global(.mk) { white-space: normal; align-items: flex-start; }
+  .need :global(.mk .ic) { flex: none; margin-top: 3px; }
   .more { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
   .vaults > li { grid-template-columns: 200px minmax(0, 1fr) 180px; }
   .vaults small, .vn small { display: block; color: var(--ink-3); font-size: 13px; margin-top: 2px; }
