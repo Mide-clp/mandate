@@ -337,10 +337,15 @@ func factKeys(text string) map[string]bool {
 type claimDrop struct {
 	Claim
 	drop bool
+	// for is the claim kept in its place when it repeats a counted one
+	for_ string
 }
 
-// restated marks each claim that counts for nothing and whose every fact a
-// counted claim also states.
+// restated marks the claims that only repeat a fact shown once already:
+// one that counts for nothing and whose every fact a counted claim also
+// states, and a counted one whose every fact a claim on the same side
+// states before it (opened sources first), as the engine scores it
+// (research/core scheduler oneFactOnce).
 func restated(claims []Claim) []claimDrop {
 	counted := map[string]bool{}
 	for _, c := range claims {
@@ -351,8 +356,42 @@ func restated(claims []Claim) []claimDrop {
 		}
 	}
 	out := make([]claimDrop, len(claims))
+	order := make([]int, 0, len(claims))
 	for i, c := range claims {
 		out[i].Claim = c
+		if c.Effect != "none" {
+			order = append(order, i)
+		}
+	}
+	sort.SliceStable(order, func(a, b int) bool {
+		return claims[order[a]].Basis == "opened" && claims[order[b]].Basis != "opened"
+	})
+	seen := map[string]map[string]string{} // effect -> fact -> the claim that states it
+	for _, i := range order {
+		c := claims[i]
+		keys := factKeys(c.Text)
+		side := seen[c.Effect]
+		if side == nil {
+			side = map[string]string{}
+			seen[c.Effect] = side
+		}
+		by := ""
+		for k := range keys {
+			if side[k] == "" {
+				by = ""
+				break
+			}
+			by = side[k]
+		}
+		if len(keys) > 0 && by != "" {
+			out[i].drop, out[i].for_ = true, by
+			continue
+		}
+		for k := range keys {
+			side[k] = c.ID
+		}
+	}
+	for i, c := range claims {
 		if c.Effect != "none" || c.Counted {
 			continue
 		}
@@ -885,16 +924,40 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 	// a claim that counts for nothing and only repeats a fact another claim
 	// states (same figure, same authority) is left out, so a fact shows once
 	kept := rs.Claims[:0]
+	instead := map[string]string{}
 	for _, c := range restated(rs.Claims) {
 		if c.drop {
 			n := perRole[c.Researcher]
 			n[0]--
+			if c.Counted {
+				n[1]--
+				if c.Supports {
+					rs.Balance.Supporting--
+				} else {
+					rs.Balance.Contradicting--
+				}
+			}
 			perRole[c.Researcher] = n
+			if c.for_ != "" {
+				instead[c.ID] = c.for_
+			}
 			continue
 		}
 		kept = append(kept, c.Claim)
 	}
 	rs.Claims = kept
+	for _, best := range []**Claim{&bestFor, &bestAgainst} {
+		if *best == nil {
+			continue
+		}
+		if id, ok := instead[(*best).ID]; ok {
+			for i := range rs.Claims {
+				if rs.Claims[i].ID == id {
+					*best = &rs.Claims[i]
+				}
+			}
+		}
+	}
 	if bestFor != nil {
 		rs.Balance.StrongestFor = &ClaimRef{bestFor.ID, bestFor.Text}
 	}

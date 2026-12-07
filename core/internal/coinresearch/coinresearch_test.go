@@ -260,3 +260,24 @@ func TestDiveProgress(t *testing.T) {
 		t.Errorf("running: %+v", p)
 	}
 }
+
+// Two counted claims on the same side stating the same fees show once: the
+// one from an opened source stays; the other side's claim on the same
+// figure stays too.
+func TestCountedRepeatsShowOnce(t *testing.T) {
+	cl := []Claim{
+		{ID: "p1", Effect: "adds", Counted: true, Basis: "reported", Text: "Jupiter protocol generated $23.8 million in fees over the 30 days ending 2026-12-07."},
+		{ID: "p2", Effect: "adds", Counted: true, Basis: "opened", Text: "Jupiter generated $23.80M in protocol fees over the trailing 30 days."},
+		{ID: "c1", Effect: "against", Counted: true, Basis: "opened", Text: "Fees of $23.8M depend on memecoin trading."},
+		{ID: "p3", Effect: "adds", Counted: true, Basis: "opened", Text: "Jupiter is a DeFi platform on Solana."},
+	}
+	got := map[string]string{}
+	for _, c := range restated(cl) {
+		if c.drop {
+			got[c.ID] = c.for_
+		}
+	}
+	if len(got) != 1 || got["p1"] != "p2" {
+		t.Fatalf("dropped %v, want p1 in favour of p2", got)
+	}
+}
