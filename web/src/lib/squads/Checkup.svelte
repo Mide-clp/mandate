@@ -66,7 +66,7 @@
     startErr ??
       (cu?.status === 'could_not_finish'
         ? cu.error === 'notfound'
-          ? { kind: 'notfound', line: 'There is nothing to check at this address.', sub: cu.sentence || 'It is not a Squads, and it has no tokens Mandate has a price for.' }
+          ? { kind: 'notfound', line: 'There is nothing to check at this address.', sub: (cu.sentence ?? '').replace(/^There is nothing to check at this address\.\s*/, '') || 'It is not a Squads, and it has no tokens Mandate has a price for.' }
           : { kind: 'failed', line: 'Mandate could not check this address just now.', sub: cu.sentence || 'Nothing was saved. Try again in a minute.' }
         : null)
   );
