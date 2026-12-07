@@ -218,6 +218,44 @@ for (const [coin, w, want] of [[MINT, 1440, 'Wallet '], [MINT, 390, '← Wallet 
   bad += problems.length;
   await ctx.close();
 }
+// privacy on Research: a wallet's own questions show only to that wallet signed in; anyone else viewing the wallet,
+// signed in or out, sees the shared research and never asks for questions at all. The asks answer below holds a
+// question on purpose, as if the door had let one through, so the page itself is tested.
+const OTHER = 'Othr' + '2'.repeat(40);
+const RECENT = { coins: [{ mint: MINT, symbol: 'JUP', name: 'Jupiter', researched_at: end }] };
+for (const [label, signedAs, inView, recent] of [['privacy: own wallet, signed in', WALLET, WALLET, null], ['privacy: another wallet, signed in', OTHER, WALLET, null], ['privacy: a wallet, signed out', null, WALLET, null], ['no wallet: recently researched', null, null, RECENT], ['no wallet: nothing to list', null, null, 404]]) {
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  if (inView) await ctx.addInitScript((a) => { try { sessionStorage.setItem('m-view', a); } catch {} }, inView);
+  if (signedAs) await ctx.route('**/api/me', (route) => route.fulfill({ json: { signed_in: true, subject: signedAs, role: 'user', teams: [], team: null, access: 'member' } }));
+  let askReads = 0;
+  await ctx.route('**/api/research/**', (route) => {
+    const u = new URL(route.request().url()), k = u.pathname + u.search;
+    if (/\/api\/research\/recent/.test(k)) return recent === 404 ? route.fulfill({ status: 404, json: { error: 'not_found' } }) : route.fulfill({ json: recent ?? { coins: [] } });
+    if (/\/subjects\/[^/]+\/asks$/.test(k)) return (askReads++, route.fulfill({ json: { quote: { enabled: true, ready: true }, asks: [{ id: 'q9', question: 'Is the unlock priced in?', fresh: false, status: 'done', created_at: end, finished_at: end, answer: { answer: 'Partly.' } }] } }));
+    const hit = ANSWERS.find(([re]) => re.test(k));
+    return hit ? route.fulfill({ json: hit[1] }) : route.continue();
+  });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(String(e)));
+  await p.goto(`${base}/research`, { waitUntil: 'networkidle' });
+  await p.waitForFunction(() => !document.body.innerText.includes('Opening Mandate'), null, { timeout: 20000 }).catch(() => {});
+  await p.waitForTimeout(1500);
+  const text = (await p.evaluate(() => document.querySelector('main')?.innerText ?? '')).replace(/\s+/g, ' ');
+  const own = signedAs && signedAs === inView;
+  const must = !inView ? (recent === RECENT ? ['Recently researched', 'JUP', 'Researched 5 Dec'] : ['Research is done on the coins you bring.']) : own ? ['Research for Your wallet', 'Your questions and answers', 'Is the unlock priced in?'] : ['Research for Wallet', 'Mandate is researching 1 of'];
+  const never = own ? [] : ['Is the unlock priced in?', 'Your questions', 'Questions and answers'];
+  if (!inView && recent !== RECENT) never.push('Recently researched');
+  if (!inView) never.push('pick', 'buy', 'top coins');
+  const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160)), ...must.filter((m) => !text.toLowerCase().includes(m.toLowerCase())).map((m) => `missing "${m}"`), ...never.filter((m) => text.toLowerCase().includes(m.toLowerCase())).map((m) => `shows "${m}"`)];
+  if (!own && askReads) problems.push(`read questions ${askReads} times for a wallet that is not the reader's`);
+  if (BAN.test(text)) problems.push(`shows "${text.match(BAN)[0]}"`);
+  if (shots) await p.screenshot({ path: path.join(shots, `t-${label.replace(/[^a-z]+/gi, '-')}.png`), fullPage: true });
+  console.log(problems.length ? 'BAD ' : 'ok  ', label, problems.join('; '));
+  if (problems.length) console.log('     the page said:', text.slice(0, 240));
+  bad += problems.length;
+  await ctx.close();
+}
 for (const theme of ['day', 'night']) {
   for (const [w, h] of [[1440, 900], [390, 844]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });

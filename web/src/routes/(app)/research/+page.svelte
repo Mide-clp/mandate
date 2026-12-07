@@ -1,5 +1,8 @@
-<!-- Research: the coins being researched for the wallet in view, the deep dives on them, your questions, and what
-     changed since your last visit. With no wallet in view, the two ways in. Never a list of coins nobody brought. -->
+<!-- Research: the coins being researched for the wallet in view (named at the top, with Change for the wallet menu),
+     the deep dives on them and what changed since your last visit. Your own questions show only on your own wallet,
+     signed in; anyone else viewing a wallet sees only the shared research on its coins. With no wallet in view, the
+     two ways in and the coins whose shared research finished this week, newest first: a way to look around, never
+     a list of coins Mandate puts forward. -->
 <script lang="ts">
   import { app } from '$lib/state/app.svelte';
   import { view } from '$lib/state/view.svelte';
@@ -13,6 +16,8 @@
   import Mark from '$lib/kit/Mark.svelte';
   import Foot from '$lib/kit/Foot.svelte';
   import Lookup from '$lib/kit/Lookup.svelte';
+  import WhoseLine from '$lib/kit/WhoseLine.svelte';
+  import { api } from '$lib/api';
 
   const addr = $derived(view.address);
   const mine = $derived(view.mine);
@@ -24,9 +29,17 @@
   let err = $state('');
   let last = $state<string | null>(null);
 
-  const KEY = (a: string) => `mandate.research.visit.${a}`;
+  // with no wallet: coins whose shared research finished this week (GET /api/research/recent); none while it cannot be read
+  type Recent = { mint: string; symbol?: string | null; name?: string | null; researched_at: string };
+  let recent = $state<Recent[]>([]);
   $effect(() => {
-    const a = addr, signed = mine;
+    if (addr) return;
+    api<{ coins?: Recent[] }>('/api/research/recent').then((x) => (recent = (x?.coins ?? []).filter((c) => c.mint).slice(0, 8)), () => (recent = []));
+  });
+  const KEY = (a: string) => `mandate.research.visit.${a}`;
+  let run = 0; // each wallet's read is numbered, so an answer from an earlier read is let go
+  $effect(() => {
+    const a = addr, signed = mine, n = ++run;
     coins = null;
     dives = [];
     hold = null;
@@ -44,17 +57,17 @@
     last = signed && seen ? seen : new Date(Date.now() - 86400000).toISOString();
     walletSubjects(a).then(
       (rows) => {
-        if (a !== addr) return;
+        if (n !== run) return;
         coins = rows;
         for (const c of rows) {
-          if (c.latest_report_id) getReport(c.latest_report_id).then((x) => a === addr && (reports = { ...reports, [c.id]: x }), () => {});
-          if (signed) getAsks(c.id).then((l) => a === addr && l.asks?.length && (asks = [...asks, ...l.asks.map((ask) => ({ id: c.id, ask }))]), () => {});
+          if (c.latest_report_id) getReport(c.latest_report_id).then((x) => n === run && (reports = { ...reports, [c.id]: x }), () => {});
+          if (signed) getAsks(c.id).then((l) => n === run && l.asks?.length && (asks = [...asks.filter((x) => !l.asks.some((y) => y.id === x.ask.id)), ...l.asks.map((ask) => ({ id: c.id, ask }))]), () => {});
         }
       },
-      (e) => a === addr && (err = e instanceof ApiError && e.status === 429 ? 'You can open Research again after 00:00 UTC.' : 'Mandate could not load the research just now. Try again in a minute.')
+      (e) => n === run && (err = e instanceof ApiError && e.status === 429 ? 'You can open Research again after 00:00 UTC.' : 'Mandate could not load the research just now. Try again in a minute.')
     );
-    walletDives(a).then((rows) => a === addr && (dives = rows), () => {});
-    getHoldings(a, last).then((h) => a === addr && (hold = h), () => {});
+    walletDives(a).then((rows) => n === run && (dives = rows), () => {});
+    getHoldings(a, last).then((h) => n === run && (hold = h), () => {});
   });
 
   const rows = $derived([...(hold?.judged ?? []), ...(hold?.listed ?? [])]);
@@ -98,21 +111,30 @@
     <p class="lede">Sign in with your wallet, or enter a wallet's address or a coin. {FOUR}</p>
   </header>
   <div class="door"><Lookup big /></div>
-  <p class="act"><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></p>
+  {#if !app.signedIn}<p class="act"><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></p>{/if}
+  {#if recent.length}
+    <section class="sec" id="recent">
+      <header><h2 class="h2">Recently researched</h2><span class="by">Coins whose shared research finished this week, newest first</span></header>
+      <div class="rows rr">{#each recent as c (c.mint)}<a href="/coin/{encodeURIComponent(c.mint)}"><span class="s">{c.symbol || short(c.mint)}</span><span class="n">{c.name && c.name !== c.symbol ? c.name : ''}</span><span class="d">Researched {dd(c.researched_at)}</span><Icon name="right" /></a>{/each}</div>
+    </section>
+  {/if}
   {@render five()}
   <Foot />
 {:else if err}
+  <WhoseLine before="Research for" />
   <header class="ph"><p class="eyebrow">Research</p><h1 class="h1">Mandate could not open Research just now.</h1><p class="lede">{err}</p></header><Foot />
 {:else if !coins}
+  <WhoseLine before="Research for" />
   <p class="wait">Opening the research…</p>
 {:else}
+  <WhoseLine before="Research for" />
   <header class="ph">
-    <p class="eyebrow">Research · {#if mine}your wallet{:else}wallet <span class="mono">{short(addr)}</span>{/if}</p>
+    <p class="eyebrow">Research</p>
     {#if coins.length}
       <h1 class="h1">Mandate is researching {coins.length} of {mine ? 'your' : "this wallet's"} coins.</h1>
       <p class="lede">{FOUR}{#if leftOut}{' '}{leftOut} {leftOut === 1 ? 'coin in the wallet is' : 'coins in the wallet are'} left out, <a href={view.home}>for the reason shown beside each</a>.{/if}</p>
       <nav class="jump" aria-label="On this page">
-        <a class="chip" href="#changed">What changed<span>{changed.length}</span></a><a class="chip" href="#coins">Coins<span>{coins.length}</span></a><a class="chip" href="#dives">Deep dives<span>{dives.length}</span></a><a class="chip" href="#asks">{mine ? 'Your questions' : 'Questions'}{#if mine}<span>{asks.length}</span>{/if}</a>
+        <a class="chip" href="#changed">What changed<span>{changed.length}</span></a><a class="chip" href="#coins">Coins<span>{coins.length}</span></a><a class="chip" href="#dives">Deep dives<span>{dives.length}</span></a>{#if mine}<a class="chip" href="#asks">Your questions<span>{asks.length}</span></a>{/if}
       </nav>
     {:else}
       <h1 class="h1">Mandate is not researching a coin for {mine ? 'you' : 'this wallet'} yet.</h1>
@@ -167,11 +189,10 @@
         </div>
       {:else}<p class="empty">No deep dive has started on these coins yet. Each one appears here when it does.</p>{/if}
     </section>
+    {#if mine}
     <section class="sec" id="asks">
-      <header><h2 class="h2">{mine ? 'Your questions and answers' : 'Questions and answers'}</h2>{#if mine}<span class="by">Only you see these</span>{/if}</header>
-      {#if !mine}
-        <p class="empty">Sign in with your wallet to ask about a coin. A question and its answer are private to the wallet that asked. <button class="btn sm" onclick={() => app.openSignIn()}>Sign in</button></p>
-      {:else if sortedAsks.length}
+      <header><h2 class="h2">Your questions and answers</h2><span class="by">Only you see these</span></header>
+      {#if sortedAsks.length}
         <div class="rows qa">
           {#each sortedAsks as { id, ask } (ask.id)}
             <a href="{coinHref(byId.get(id))}#ask-{ask.id}"><span class="s">{symOf(byId.get(id)!)}</span><span class="q">{ask.question}</span><span class="d">Asked {ddt(ask.created_at)}</span><span class="st">{#if ask.status === 'done'}<Mark st="holds" word="Answered" />{:else if ask.status === 'failed' || ask.status === 'cancelled'}<Mark st="unknown" word="Not answered" />{:else}<Mark st="w" word="Being answered" />{/if}</span><span class="arrow"><Icon name="right" /></span></a>
@@ -180,6 +201,7 @@
         <p class="note">You ask from a coin's page, under Yours. A question and its answer are private to you.</p>
       {:else}<p class="empty">You have not asked a question yet. Open a coin and ask under Yours.</p>{/if}
     </section>
+    {/if}
   {/if}
   <Foot />
 {/if}
@@ -191,7 +213,6 @@
   .jump .chip span { color: var(--ink-3); font-weight: 500; margin-left: 6px; }
   .sec { scroll-margin-top: 80px; }
   .empty { padding: 16px 0; border-bottom: 1px solid var(--rule); color: var(--ink-2); }
-  .empty .btn { margin-left: 10px; }
   .rows :global(.ic) { width: 14px; height: 14px; color: var(--ink-3); align-self: center; }
   .rows .st :global(.ic), .rows .k :global(.ic) { color: inherit; width: 15px; height: 15px; }
   .s { font-weight: 700; font-size: 14px; letter-spacing: 0.04em; }
@@ -209,6 +230,9 @@
   .dv .d { color: var(--ink-2); }
   .dv .t { font: 400 16px/1.4 var(--serif); }
   .qa > a { grid-template-columns: 64px 1fr 190px 150px 16px; align-items: center; }
+  .rr > a { grid-template-columns: 90px 1fr 160px 16px; align-items: center; }
+  .rr .n { color: var(--ink-2); }
+  .rr .d { color: var(--ink-3); font-size: 14px; }
   .qa .q { font: 400 17px/1.4 var(--serif); }
   .qa .d { color: var(--ink-3); font-size: 14px; }
   .five { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 28px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
@@ -218,6 +242,9 @@
   .five span { font-size: 13px; color: var(--ink-2); }
   @media (max-width: 860px) {
     .chg > a, .dv > a, .qa > a { grid-template-columns: 56px 1fr 16px; gap: 2px 12px; }
+    .rr > a { grid-template-columns: 70px 1fr 16px; gap: 2px 12px; }
+    .rr .d { grid-column: 2; }
+    .rr > a :global(.ic) { grid-column: 3; grid-row: 1 / 3; }
     .chg .d { grid-column: 1 / -1; grid-row: 1; font-size: 13px; }
     .chg .t, .dv .t, .dv .st, .qa .d, .qa .st { grid-column: 2; }
     .chg > a :global(.ic), .arrow { grid-column: 3; grid-row: 2 / 4; }
