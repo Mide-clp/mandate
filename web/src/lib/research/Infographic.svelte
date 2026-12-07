@@ -340,6 +340,7 @@
       </div>
     {/if}
   </section>
+  <div class="credits"><Credit kind="price" /><Credit kind="onchain" /></div>
 
   <div class="strip" class:on={stripOn} aria-hidden={!stripOn}>
     <div class="in"><b>{sym}</b>{#if price != null}<span class="num">{usd(price)}</span>{/if}{#if ch['24h'] != null}<span class="num {ch['24h'] >= 0 ? 'up' : 'dn'}">{sign(ch['24h'])} in 24 hours</span>{/if}{#if nAll}<span class="stamp sm {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}</span>{/if}{#if call}<span class="muted">{call.said_words}, {call.confidence}% sure</span>{/if}<a class="sp" href="#yours" tabindex={stripOn ? 0 : -1}>Yours</a></div>
@@ -429,7 +430,7 @@
             <div class="grid2">
               <div class="panel callviz"><h3>The call</h3><p style="font:500 22px/1.2 var(--serif);margin:8px 0 12px">{call.said_words}</p>{#if call.band_points}{@html bandViz(call.band_points, sym, bench, call.said)}{#if call.due_at}<p class="note">{call.said === 'within' ? `Right if ${sym} ends inside the green band on ${dd(call.due_at)}.` : `Right if ${sym} ends in the green part on ${dd(call.due_at)}.`}</p>{/if}{/if}</div>
               <div class="panel"><h3>How sure</h3><div style="display:grid;grid-template-columns:112px 112px;gap:28px;margin-top:10px">{@html dial(call.confidence, call.confidence + '%', '7 days', 'green')}{#if RS.view.confidence != null && days}{@html dial(RS.view.confidence, RS.view.confidence + '%', days + ' days', 'ink')}{/if}</div><p class="note">How sure Mandate is of the call for the week{RS.view.confidence != null && days ? ', and of the longer view. The further out, the less sure' : ''}.</p></div>
-            </div>
+            </div><Credit kind="price" />
           {/if}
           {#if daily.length}
             <h3 class="sub3" style="margin-top:28px">Checked every day at {String(d.check_hour ?? 11).padStart(2, '0')}:00 UTC</h3>
@@ -486,6 +487,7 @@
             <div class="ways">{#each ways as w (w.name)}<div class={TONE[outcomeOf(w)]}><div class="hd"><span class="sw" style="height:{(2 + (w.chance ?? 0) / 7).toFixed(1)}px"></span><b>{WAY[outcomeOf(w)]}{outcomeOf(w) !== 'level' && w.move_pct ? ` by ${Math.abs(w.move_pct)} points` : ''}</b><span class="ch">{w.chance}%</span></div><p>{noStance(w.why)}</p></div>{/each}</div>
           </div>
           <p class="note">A thicker line is a likelier case. The three chances add to 100%.</p>
+          <Credit kind="price" />
           {#if readerLines(RS.invalidation).length}<div class="panel" style="border-color:var(--ink)"><h3>What would change this view most</h3>{#each readerLines(RS.invalidation) as t, i (i)}<p style="font:500 19px/1.35 var(--serif);margin-top:8px;max-width:60ch">{tidy(t)}</p>{/each}</div>{/if}
           {#if noStance(RS.summary) || RS.conclusions.length}
             <details class="more"><summary>Read the detail: the summary of the research</summary><div class="in">
@@ -543,6 +545,7 @@
               {#if gap != null}<p class="note" style="font-size:14px;color:var(--ink-2)">Fair value is {Math.abs(gap).toFixed(0)}% {gap < 0 ? 'under' : 'over'} the price.{VAL.confidence ? ` Mandate's confidence in it is ${VAL.confidence}.` : ''}</p>{/if}
             </div>
           </div></div>
+          <Credit kind="price" />
           {#if VAL.method.length || VAL.compared_with.length || VAL.line}
             <details class="more"><summary>Read the detail: how it was valued</summary><div class="in">
               {#if VAL.line}<p>{noStance(VAL.line)}</p>{/if}

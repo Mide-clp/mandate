@@ -8,7 +8,7 @@ export const RESEARCHERS: [string, string, string][] = [
   ['project', 'The project', 'What it is, who builds it, what it earns'],
   ['social', 'Social activity', 'Who is talking about it, and whether that is growing'],
   ['narrative', 'The story', 'Why people say it will go up, and whether that holds'],
-  ['onchain', 'On-chain data', 'Holders, pools, trading and supply, read from Solana']
+  ['onchain', 'On-chain data', 'Holders and supply read from Solana; pools and trading from GeckoTerminal']
 ];
 export const FOUR = 'Four researchers look at the project, social activity, the story and on-chain data. A fifth argues against them. Every claim keeps its source.';
 

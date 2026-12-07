@@ -406,3 +406,6 @@
 
 /* a condition checked and not settled: its post is an empty ochre outline */
 .cp .iso .hollow .f-o polygon { fill: var(--sheet); stroke: var(--o-r); stroke-width: 1.2; stroke-linejoin: round; }
+
+/* the price and on-chain credits once under the top cards */
+.cp .credits { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 2px 0 8px; }
