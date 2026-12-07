@@ -51,3 +51,21 @@ def test_stored_answer_is_rechecked():
     assert a["answer_sources"][0]["source"] == "SOL's price history"
     assert conn.updates
     assert asks.recheck_stored(_Conn(a)) == []  # a second run changes nothing
+
+
+def test_old_refs_become_chips():
+    ans = {"answer": "Fees fell [S5]. ETF outflows grew [W6, W9].",
+           "sources": [{"ref": "S5", "source": "SOL newest research report", "claim": "x"},
+                       {"ref": "W6", "source": "tmgm.com", "claim": "y", "url": "https://tmgm.com/a", "web": True}]}
+    a = asks.recheck_stored(_Conn(ans))[0]["after"]
+    assert a["answer"] == "Fees fell. ETF outflows grew."
+    assert [c["ref"] for c in a["answer_sources"]] == ["S5", "W6"]
+    assert a["answer_sources"][0]["source"] == "Mandate's research on SOL"
+
+
+def test_old_point_refs_become_chips():
+    ans = {"answer": "Fine.", "bear": {"points": ["Outflows grew [W6].", "Settings are elsewhere [S5].", "Fees fell [S5, W6]."]},
+           "sources": [{"ref": "S5", "source": "SOL newest research report", "claim": "x"}, {"ref": "W6", "source": "tmgm.com", "claim": "y"}]}
+    a = asks.recheck_stored(_Conn(ans))[0]["after"]
+    assert a["bear"]["points"] == ["Outflows grew.", "Fees fell."]
+    assert [[c["ref"] for c in g] for g in a["bear"]["point_sources"]] == [["W6"], ["S5", "W6"]]

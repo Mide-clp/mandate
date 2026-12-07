@@ -736,12 +736,29 @@ def recheck_stored(conn, write: bool = True) -> list[dict]:
         def scrub(x: dict) -> None:
             if not x:
                 return
+            # an answer written before the refs came out of the words keeps
+            # them as its chips before the words lose them
+            by_ref = {s.get("ref"): {k: v for k, v in s.items() if k != "claim"} for s in a.get("sources") or []}
+            for k, chips in (("answer", "answer_sources"), ("verdict", "verdict_sources")):
+                if isinstance(x.get(k), str) and chips not in x and _REFS.search(x[k]):
+                    cited = []
+                    for g in _REFS.findall(x[k]):
+                        cited += [r for r in _REF.findall(g) if r in by_ref and r not in cited]
+                    x[chips] = [by_ref[r] for r in cited]
             for k in ("answer", "verdict"):
                 if isinstance(x.get(k), str):
                     x[k] = words(x[k]) or x[k]
             for c in ("bull", "bear"):
                 if isinstance(x.get(c), dict) and isinstance(x[c].get("points"), list):
-                    x[c]["points"] = [w for w in (words(p) for p in x[c]["points"]) if w] or x[c]["points"]
+                    pts = x[c]["points"]
+                    if "point_sources" not in x[c] and any(_REFS.search(str(p)) for p in pts):
+                        x[c]["point_sources"] = [[by_ref[r] for g in _REFS.findall(str(p)) for r in dict.fromkeys(_REF.findall(g)) if r in by_ref]
+                                                 for p in pts]
+                    kept = [(w, i) for i, w in enumerate(words(p) for p in pts) if w]
+                    if kept:
+                        x[c]["points"] = [w for w, _ in kept]
+                        if isinstance(x[c].get("point_sources"), list) and len(x[c]["point_sources"]) == len(pts):
+                            x[c]["point_sources"] = [x[c]["point_sources"][i] for _, i in kept]
             if isinstance(x.get("would_change"), list):
                 x["would_change"] = [w for w in (words(p) for p in x["would_change"]) if w]
         scrub(a)
