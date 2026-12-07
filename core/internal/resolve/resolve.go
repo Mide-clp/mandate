@@ -222,6 +222,12 @@ func (s *Resolver) coin(ctx context.Context, sym string) (Result, error) {
 	return r, nil
 }
 
+// Address is what an address is on Solana: squads (ID the multisig, for a
+// vault too), wallet or mint. An error is Solana's: it did not answer.
+func (s *Resolver) Address(ctx context.Context, a wallet.PublicKey) (Result, error) {
+	return s.address(ctx, a)
+}
+
 // address reads what an address is on Solana.
 func (s *Resolver) address(ctx context.Context, a wallet.PublicKey) (Result, error) {
 	if s.Known != nil {

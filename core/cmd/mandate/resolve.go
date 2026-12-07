@@ -14,6 +14,7 @@ import (
 	"github.com/mide-clp/mandate/internal/api"
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/chainread"
+	"github.com/mide-clp/mandate/internal/checkup"
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/resolve"
 	"github.com/mide-clp/mandate/internal/store"
@@ -76,6 +77,19 @@ func useResolve(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 			union all select symbol, name, 1 from mandate.collect_token where network = 'solana' and address = $1
 			) k order by o limit 1`, addr).Scan(&x.Symbol, &x.Name)
 		return x, err == nil
+	}
+	// a check-up runs on a Squads only: the paste box's own reading of the
+	// address says what it is, kept answers first
+	srv.CheckupKind = func(ctx context.Context, address string) (string, string, error) {
+		a, err := checkup.ParseAddress(address)
+		if err != nil {
+			return "", "", err
+		}
+		got, err := r.Address(ctx, a)
+		if err != nil {
+			return "", "", err
+		}
+		return got.Kind, got.ID, nil
 	}
 	srv.Resolve = &resolve.Handler{Resolver: r, Counter: counter, PerDay: envInt("RESOLVE_PER_DAY", resolve.DefaultPerDay),
 		Key: func() []byte {

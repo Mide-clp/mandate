@@ -95,6 +95,6 @@ Each part of Mandate has its own ceiling of CoinGecko calls a day, set in `.env`
 
 ## Data and licence
 
-Data by [CoinGecko API](https://www.coingecko.com/en/api). Balances, members and signatures from Solana.
+Powered by [CoinGecko API](https://www.coingecko.com/en/api). Balances, members and signatures from Solana.
 
 Mandate is licensed under the Apache License 2.0; see `LICENSE`.

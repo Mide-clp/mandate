@@ -127,6 +127,13 @@ type Server struct {
 	Forget func(ctx context.Context, wallet string) error
 	// Admin serves /api/admin/ (internal/admin), for the operator (admin token).
 	Admin http.Handler
+	// CheckupKind says what an address to check is (resolve's kinds:
+	// squads, wallet, mint) and, for a Squads, its multisig; an error is
+	// Solana's. Set, a check-up runs on a Squads only. Nil: on any address.
+	CheckupKind func(ctx context.Context, address string) (kind, multisig string, err error)
+	// CheckedSquads is told of each Squads a signed-in wallet checks (its
+	// own list, GET /api/me/squads).
+	CheckedSquads func(ctx context.Context, wallet, multisig string)
 	// AdminToken is the operator's admin token, read from its file at each
 	// admin request; "" (or nil) closes every admin path.
 	AdminToken func() string

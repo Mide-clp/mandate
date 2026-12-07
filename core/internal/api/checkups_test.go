@@ -308,3 +308,29 @@ func TestCheckupRoutes(t *testing.T) {
 		t.Fatalf("mode %v", mode["checkup"])
 	}
 }
+
+// A check-up is of a Squads team: a wallet or a coin is pointed to its own
+// page and counts nothing; when Solana cannot be read the line says so.
+func TestCheckupSquadsOnly(t *testing.T) {
+	f := checkupSetup(t)
+	var said string
+	var kindErr error
+	f.srv.CheckupKind = func(context.Context, string) (string, string, error) { return said, "MuLtisig", kindErr }
+	var saved []string
+	f.srv.CheckedSquads = func(_ context.Context, w, ms string) { saved = append(saved, w+"/"+ms) }
+	for kind, want := range map[string]string{"wallet": "wallet", "mint": "coin"} {
+		said = kind
+		rec, out := f.do("POST", "/api/checkups", `{"address": "`+f.wallet+`"}`, nil)
+		if rec.Code != http.StatusBadRequest || out["error"] != want || out["address"] != f.wallet {
+			t.Fatalf("%s: %d %v", kind, rec.Code, out)
+		}
+	}
+	said, kindErr = "", errors.New("rpc down")
+	if rec, out := f.do("POST", "/api/checkups", `{"address": "`+f.wallet+`"}`, nil); rec.Code != http.StatusBadGateway || out["sentence"] != SolanaDownLine {
+		t.Fatalf("solana down: %d %v", rec.Code, out)
+	}
+	said, kindErr = "squads", nil
+	if rec, out := f.do("POST", "/api/checkups", `{"address": "`+f.wallet+`"}`, nil); rec.Code != http.StatusAccepted || len(saved) != 0 {
+		t.Fatalf("a Squads signed out: %d %v %v", rec.Code, out, saved)
+	}
+}

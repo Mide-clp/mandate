@@ -172,6 +172,9 @@ func nextMidnight(now time.Time) time.Time {
 	return time.Date(y, m, d+1, 0, 0, 0, 0, time.UTC)
 }
 
+// SolanaDownLine is said when Solana did not answer.
+const SolanaDownLine = "Mandate could not reach Solana just now. Try again in a minute."
+
 func (s *Server) postCheckup(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	if !s.sameOrigin(w, r) {
@@ -199,6 +202,38 @@ func (s *Server) postCheckup(w http.ResponseWriter, r *http.Request) {
 	if !s.Checkups.ReadsAddresses() {
 		notReading(w)
 		return
+	}
+	// a check-up is of a Squads team: a wallet or a coin is pointed to its
+	// own page, and nothing is counted
+	if s.CheckupKind != nil {
+		kctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+		kind, multisig, err := s.CheckupKind(kctx, address)
+		cancel()
+		switch {
+		case err != nil:
+			problem(w, http.StatusBadGateway, "solana", SolanaDownLine)
+			return
+		case kind == "wallet":
+			writeJSON(w, http.StatusBadRequest, struct {
+				Problem
+				Address string `json:"address"`
+			}{Problem{Error: "wallet", Sentence: "This is a wallet, not a Squads team."}, address})
+			return
+		case kind == "mint":
+			writeJSON(w, http.StatusBadRequest, struct {
+				Problem
+				Address string `json:"address"`
+			}{Problem{Error: "coin", Sentence: "This is a coin, not a Squads team."}, address})
+			return
+		case kind != "squads":
+			problem(w, http.StatusBadRequest, "not_checked", checkup.ErrNotChecked.Error())
+			return
+		}
+		if s.CheckedSquads != nil && s.Guard != nil {
+			if id, ok := s.Guard.Identify(r); ok && id.Subject != "" && multisig != "" {
+				s.CheckedSquads(ctx, id.Subject, multisig)
+			}
+		}
 	}
 	fair := s.CheckupFair
 	// the day's count: the operator (admin token) has none; a signed-in
