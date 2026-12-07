@@ -375,7 +375,7 @@ def gather(conn, subject_id: str, refs: Refs, role: str, today: Optional[date] =
                         f"tags {tags or 'none'}.")
                     reg = view.get("regime") or {}
                     if reg:
-                        r2 = refs.add("S", "CoinMarketCap market regime", reg.get("day"))
+                        r2 = refs.add("S", "CoinMarketCap market mood", reg.get("day"))
                         blocks.append(f"[{r2}] MARKET MOOD: fear and greed {reg.get('fear_greed')} ({reg.get('fear_greed_label') or 'n/a'}), "
                                       f"BTC dominance {reg.get('btc_dominance')}%.")
         except Exception as exc:
@@ -385,17 +385,17 @@ def gather(conn, subject_id: str, refs: Refs, role: str, today: Optional[date] =
         from . import history
         card = history.safe_build(conn, subject_id, today=today)
         if card.reason:
-            r = refs.add("S", f"{label} price history", (today or date.today()).isoformat())
+            r = refs.add("S", f"{label}'s price history", (today or date.today()).isoformat())
             blocks.append(f"[{r}] " + card.text)
             ana, _ = history.analogue_block(conn, subject_id, today)
             if ana:
-                r = refs.add("S", f"{label} analogues: how setups like today's resolved", (today or date.today()).isoformat())
+                r = refs.add("S", f"How past moves like today's in {label} turned out", (today or date.today()).isoformat())
                 blocks.append(f"[{r}] " + ana)
         else:
             from .history import sentiment
             lines, _facts = sentiment.lines(conn, subject_id, [], today)
             if len(lines) > 1:
-                r = refs.add("S", f"{label} sentiment over time, stored readings", (today or date.today()).isoformat())
+                r = refs.add("S", f"The mood around {label} over time", (today or date.today()).isoformat())
                 blocks.append(f"[{r}] " + "\n".join(lines))
             gaps.append(f"{label} has no price history yet.")
     except Exception as exc:
@@ -408,7 +408,7 @@ def gather(conn, subject_id: str, refs: Refs, role: str, today: Optional[date] =
             pack = fp["fact_pack"] if isinstance(fp["fact_pack"], dict) else json.loads(fp["fact_pack"] or "{}")
             body = "\n".join(x for x in (engine.render_market(pack), engine.render_metrics(pack)) if x)
             if body.strip():
-                r = refs.add("S", f"{label} market figures", fp["built_at"])
+                r = refs.add("S", f"{label}'s market figures", fp["built_at"])
                 blocks.append(f"[{r}] " + body[:3000])
     except Exception as exc:
         gaps.append(f"{label}'s market figures were not available.")
@@ -417,7 +417,7 @@ def gather(conn, subject_id: str, refs: Refs, role: str, today: Optional[date] =
         rep = conn.execute("""select summary, created_at, score_total from reports where subject_id = %s
                               order by created_at desc limit 1""", (subject_id,)).fetchone()
         if rep and rep["summary"]:
-            r = refs.add("S", f"{label} newest research report", rep["created_at"])
+            r = refs.add("S", f"Mandate's research on {label}", rep["created_at"])
             blocks.append(f"[{r}] REPORT {label} ({str(rep['created_at'])[:10]}, evidence strength "
                           f"{rep['score_total'] if rep['score_total'] is not None else 'not scored'}): {_text(rep['summary'], 900)}")
     except Exception as exc:
@@ -430,7 +430,7 @@ def gather(conn, subject_id: str, refs: Refs, role: str, today: Optional[date] =
                              where subject_id = %s and status = 'active' order by created_at desc limit 1""", (subject_id,)).fetchone()
         if th:
             preds = conn.execute("select claim, state from thesis_predicate where thesis_id = %s order by id limit 8", (th["id"],)).fetchall()
-            r = refs.add("S", f"{label} research thesis, version {th['version']}", th["created_at"])
+            r = refs.add("S", f"Mandate's view on {label}", th["created_at"])
             blocks.append(f"[{r}] RESEARCH THESIS {label} v{th['version']} ({th['stance']}): {_text(th['headline'], 300)}"
                           + "".join(f"\n  condition ({c['state']}): {_text(c['claim'], 200)}" for c in preds))
         if is_held:
@@ -439,7 +439,7 @@ def gather(conn, subject_id: str, refs: Refs, role: str, today: Optional[date] =
             if lock:
                 preds = conn.execute("select claim, state from trade_thesis_predicates where lock_id = %s order by id limit 8",
                                      (lock["id"],)).fetchall()
-                r = refs.add("S", f"{label} position thesis, locked", lock["locked_at"])
+                r = refs.add("S", f"Mandate's view on {label} when it was bought", lock["locked_at"])
                 blocks.append(f"[{r}] POSITION THESIS {label}, held, locked v{lock['thesis_version']}: {_text(lock['headline'], 300)}"
                               + "".join(f"\n  locked condition ({c['state']}): {_text(c['claim'], 200)}" for c in preds))
     except Exception as exc:
@@ -645,6 +645,7 @@ def validate(obj: Any, main: dict, other: Optional[dict], refs: Refs, held_now: 
     for s in rep.sources:
         ref = s.ref.strip().upper().strip("[]")
         claim, _ = check(s.claim, figures=False)
+        claim = plain_source(claim)
         if ref in refs.items and claim:
             sources.append({"claim": claim, **refs.items[ref]})
     bull, bear = case(rep.bull), case(rep.bear)
@@ -668,6 +669,99 @@ def validate(obj: Any, main: dict, other: Optional[dict], refs: Refs, held_now: 
     answer["_taken_out"] = taken
     # Mandate's users get the answer only: nothing is proposed or queued
     return answer, [], []
+
+
+# ---- plain words for a source's line -------------------------------------------
+
+_ISO = re.compile(r"\b(20\d\d)-(\d\d)-(\d\d)\b")
+_RATED = re.compile(r"(?i)\bMandate(?:'s)?\s+(?:prior|previous|earlier|newest|latest|last|own)\s+(?:research\s+)?(?:report|research|thesis)\s+"
+                    r"(?:called|rated|labell?ed|put|had|judged)\s+([A-Z0-9$]{2,12})\s+(?:as\s+|at\s+)?([a-z]+)\s+(?:on|as of)\s+(\d{1,2} [A-Z][a-z]{2}(?: 20\d\d)?)")
+_SOURCE_WORDS = [
+    (re.compile(r"(?i)\bMandate(?:'s)?\s+(?:prior|previous|last)\s+(?:research\s+)?report\b"), "Mandate's earlier research"),
+    (re.compile(r"(?i)\b(?:the\s+)?newest research report\b"), "Mandate's latest research"),
+    (re.compile(r"(?i)\b(?:prior|previous) report\b"), "earlier research"),
+    (re.compile(r"(?i)\bresearch thesis\b"), "view"),
+    (re.compile(r"(?i)\bposition thesis\b"), "view when it was bought"),
+]
+
+
+def _day(m: re.Match) -> str:
+    try:
+        d = date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    except ValueError:
+        return m.group(0)
+    return f"{d.day} {d:%b}" + ("" if d.year == date.today().year else f" {d.year}")
+
+
+def plain_source(text: str) -> str:
+    """A source's line in plain words with days as '6 Dec': "Mandate prior
+    report called SOL neutral on 2026-12-06" reads "Mandate's earlier
+    research on SOL, 6 Dec, rated it neutral"."""
+    t = _ISO.sub(_day, str(text or ""))
+    t = _RATED.sub(lambda m: f"Mandate's earlier research on {m.group(1)}, {m.group(3)}, rated it {m.group(2)}", t)
+    for rx, w in _SOURCE_WORDS:
+        t = rx.sub(w, t)
+    return t
+
+
+# labels written before the plain ones (stored answers)
+_OLD_LABELS = [
+    (re.compile(r"^([^\s']+) newest research report$"), "Mandate's research on \\1"),
+    (re.compile(r"^([^\s']+) price history$"), "\\1's price history"),
+    (re.compile(r"^([^\s']+) market figures$"), "\\1's market figures"),
+    (re.compile(r"^([^\s']+) research thesis, version \d+$"), "Mandate's view on \\1"),
+    (re.compile(r"^([^\s']+) position thesis, locked$"), "Mandate's view on \\1 when it was bought"),
+    (re.compile(r"^([^\s']+) analogues: how setups like today's resolved$"), "How past moves like today's in \\1 turned out"),
+    (re.compile(r"^([^\s']+) sentiment over time, stored readings$"), "The mood around \\1 over time"),
+    (re.compile(r"^CoinMarketCap market regime$"), "CoinMarketCap market mood"),
+]
+
+
+def recheck_stored(conn, write: bool = True) -> list[dict]:
+    """Run today's after-checks over every stored answer: sentences about
+    how it was made (settings, rules, instructions) out, sources in plain
+    words. Returns what changed, one entry per answer."""
+    changes = []
+    rows = conn.execute("select id::text as id, answer from asset_asks where answer is not null").fetchall()
+    for row in rows:
+        a = row["answer"] if isinstance(row["answer"], dict) else json.loads(row["answer"])
+        before = json.dumps(a, sort_keys=True)
+        out: list[str] = []
+
+        def words(t: str) -> str:
+            kept, _, meta, _ = checked_words(t)
+            out.extend(meta)
+            return kept
+
+        def scrub(x: dict) -> None:
+            if not x:
+                return
+            for k in ("answer", "verdict"):
+                if isinstance(x.get(k), str):
+                    x[k] = words(x[k]) or x[k]
+            for c in ("bull", "bear"):
+                if isinstance(x.get(c), dict) and isinstance(x[c].get("points"), list):
+                    x[c]["points"] = [w for w in (words(p) for p in x[c]["points"]) if w] or x[c]["points"]
+            if isinstance(x.get("would_change"), list):
+                x["would_change"] = [w for w in (words(p) for p in x["would_change"]) if w]
+        scrub(a)
+        scrub(a.get("compare") or {})
+        for src in a.get("sources") or []:
+            src["claim"] = plain_source(words(src.get("claim") or ""))
+            for rx, w in _OLD_LABELS:
+                src["source"] = rx.sub(w, src.get("source") or "")
+        for group in [a.get("answer_sources") or []] + [(a.get(c) or {}).get("point_sources") or [] for c in ("bull", "bear")]:
+            for item in group:
+                for src in (item if isinstance(item, list) else [item]):
+                    if isinstance(src, dict):
+                        for rx, w in _OLD_LABELS:
+                            src["source"] = rx.sub(w, src.get("source") or "")
+        after = json.dumps(a, sort_keys=True)
+        if after != before:
+            changes.append({"id": row["id"], "taken_out": out, "before": json.loads(before), "after": a})
+            if write:
+                conn.execute("update asset_asks set answer = %s where id = %s", (json.dumps(a), row["id"]))
+    return changes
 
 
 def checked_words(text: str) -> tuple[str, list[str], list[str], int]:
