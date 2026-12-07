@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -173,5 +174,61 @@ func TestStartAnyway(t *testing.T) {
 	st.StartNote = func(ctx context.Context, tk notes.Token) error { return ErrDayLimit }
 	if code, c := post("/api/coin/"+mintA+"/note?anyway=1", "WaLLetA"); code != 200 || c.State != StateLimit || c.Line != LimitLine {
 		t.Fatalf("limit: %d %+v", code, c)
+	}
+}
+
+// askedResearch is a research engine that says what a request did.
+type askedResearch struct {
+	fakeResearch
+	says  string
+	asked []string
+}
+
+func (f *askedResearch) Request(ctx context.Context, mint, symbol, via string) string {
+	f.asked = append(f.asked, mint)
+	return f.says
+}
+
+// Research in depth is asked for by a signed-in person only, starts
+// nothing while research is switched off, and says in words what the
+// engine did with the coin.
+func TestStartDive(t *testing.T) {
+	pool := testPool(t)
+	s := service(pool, time.Now())
+	f := &askedResearch{says: "queued"}
+	s.Research = f
+	paused, signed := false, ""
+	st := &Starter{Desk: s, Signed: func(*http.Request) string { return signed }, Paused: func(context.Context) bool { return paused }}
+	h := st.WithStart(http.NotFoundHandler())
+	post := func() (int, map[string]string) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("POST", "/api/coin/"+mintA+"/dive", nil))
+		out := map[string]string{}
+		_ = json.Unmarshal(rec.Body.Bytes(), &out)
+		return rec.Code, out
+	}
+	if code, out := post(); code != 401 || out["error"] != "sign_in" || out["sentence"] != DiveSignInLine || len(f.asked) != 0 {
+		t.Fatalf("signed out: %d %v %v", code, out, f.asked)
+	}
+	signed = "wallet"
+	paused = true
+	if code, out := post(); code != 200 || out["state"] != "paused" || out["line"] != DivePausedLine || len(f.asked) != 0 {
+		t.Fatalf("paused: %d %v %v", code, out, f.asked)
+	}
+	paused = false
+	for says, want := range map[string][2]string{
+		"queued": {"queued", "Mandate has started researching"},
+		"have":   {"queued", "Mandate is already researching"},
+		"limit":  {"limit", DiveMineLine},
+		"full":   {"limit", DiveFullLine},
+		"off":    {"limit", DiveOffLine},
+	} {
+		f.says = says
+		if code, out := post(); code != 200 || out["state"] != want[0] || !strings.HasPrefix(out["line"], want[1]) {
+			t.Fatalf("%s: %d %v", says, code, out)
+		}
+	}
+	if len(f.asked) != 5 || f.asked[0] != mintA {
+		t.Fatalf("asked: %v", f.asked)
 	}
 }

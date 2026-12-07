@@ -37,6 +37,58 @@ type Starter struct {
 	// Signed is the wallet signed in on the request, or "". Nil: nobody
 	// is signed in, and no coin is researched anyway.
 	Signed func(r *http.Request) string
+	// Paused says that no new research starts now. Nil: never.
+	Paused func(ctx context.Context) bool
+}
+
+// Dive is the answer to POST /api/coin/{q}/dive.
+type Dive struct {
+	State string `json:"state"` // queued, limit or paused
+	Line  string `json:"line"`
+}
+
+// The lines a request for research in depth answers with.
+const (
+	DiveSignInLine = "Sign in with a wallet to have Mandate research this coin in depth."
+	DivePausedLine = "Mandate is not starting new research right now."
+	DiveMineLine   = "You have asked for all the new coins a wallet may bring today. Ask again after 00:00 UTC."
+	DiveFullLine   = "Mandate has taken on all the new coins it researches in a day. Ask again after 00:00 UTC."
+	DiveOffLine    = "Mandate could not start the research just now. Try again in a minute."
+)
+
+// requester is the research engine when it can say what a request did.
+type requester interface {
+	Request(ctx context.Context, mint, symbol, via string) string
+}
+
+// StartDive asks for research in depth on a coin, whether or not it has
+// its note, for a signed-in person and inside that wallet's daily share of
+// new coins. A coin the engine already has costs nothing and is queued
+// there already. ok is false for a text that is no coin on Solana.
+func (s *Starter) StartDive(ctx context.Context, q string) (d Dive, ok bool, err error) {
+	c, err := s.Desk.Coin(ctx, q)
+	if err != nil || c.Mint == "" {
+		return d, false, err
+	}
+	name := orShort(c.Symbol, c.Mint)
+	if s.Paused != nil && s.Paused(ctx) {
+		return Dive{"paused", DivePausedLine}, true, nil
+	}
+	rq, can := s.Desk.Research.(requester)
+	if !can {
+		return Dive{"limit", DiveOffLine}, true, nil
+	}
+	switch rq.Request(ctx, c.Mint, c.Symbol, research.ViaCoin) {
+	case research.BringQueued:
+		return Dive{"queued", "Mandate has started researching " + name + " in depth. It shows here when it is done."}, true, nil
+	case research.BringHave:
+		return Dive{"queued", "Mandate is already researching " + name + " in depth. It shows here when it is done."}, true, nil
+	case research.BringLimit:
+		return Dive{"limit", DiveMineLine}, true, nil
+	case research.BringFull:
+		return Dive{"limit", DiveFullLine}, true, nil
+	}
+	return Dive{"limit", DiveOffLine}, true, nil
 }
 
 // AnywayLine is the line when "research it anyway" is asked signed out.
@@ -103,10 +155,15 @@ func orShort(sym, mint string) string {
 }
 
 // WithStart adds POST /api/coin/{q}/note to the desk's handler: it starts
-// the coin's note and answers the coin as GET /api/coin/{q} does.
+// the coin's note and answers the coin as GET /api/coin/{q} does. It also
+// adds POST /api/coin/{q}/dive (StartDive).
 func (s *Starter) WithStart(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
+		if r.Method == http.MethodPost && strings.HasPrefix(p, "/api/coin/") && strings.HasSuffix(p, "/dive") {
+			s.dive(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/api/coin/"), "/dive"))
+			return
+		}
 		if r.Method != http.MethodPost || !strings.HasPrefix(p, "/api/coin/") || !strings.HasSuffix(p, "/note") {
 			h.ServeHTTP(w, r)
 			return
@@ -138,6 +195,28 @@ func (s *Starter) WithStart(h http.Handler) http.Handler {
 		}
 		writeStart(w, http.StatusOK, c)
 	})
+}
+
+// dive is POST /api/coin/{q}/dive.
+func (s *Starter) dive(w http.ResponseWriter, r *http.Request, q string) {
+	if q == "" || strings.Contains(q, "/") || len(q) > 64 {
+		writeStart(w, http.StatusNotFound, map[string]string{"error": "not_found", "sentence": "There is nothing here."})
+		return
+	}
+	if s.Signed == nil || s.Signed(r) == "" {
+		writeStart(w, http.StatusUnauthorized, map[string]string{"error": "sign_in", "sentence": DiveSignInLine})
+		return
+	}
+	d, ok, err := s.StartDive(r.Context(), q)
+	switch {
+	case err != nil:
+		log.Printf("desk: dive: %s", clients.RedactText(err.Error()))
+		writeStart(w, http.StatusInternalServerError, map[string]string{"error": "internal", "sentence": DiveOffLine})
+	case !ok:
+		writeStart(w, http.StatusNotFound, map[string]string{"error": "not_found", "sentence": "Mandate knows no coin on Solana by that name or address."})
+	default:
+		writeStart(w, http.StatusOK, d)
+	}
 }
 
 func writeStart(w http.ResponseWriter, code int, v any) {

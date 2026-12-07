@@ -171,26 +171,48 @@ func Short(a string) string {
 	return a[:4] + "…" + a[len(a)-4:]
 }
 
+// What Request did with a coin.
+const (
+	BringOff    = "off"    // the engine is not set up, or the coin has no address
+	BringHave   = "have"   // the engine has the coin already, or it is on its way
+	BringQueued = "queued" // the coin is on its way to the engine now
+	BringLimit  = "limit"  // the asker's own share of new coins for today is used
+	BringFull   = "full"   // today's new coins are all sent, or too many wait
+)
+
 // Bring sends a coin to the engine in the background, once; it never
 // blocks the page that asked. A coin the engine has already costs nothing;
 // a new one first takes the asker's share (Config.Allow). A nil seam does
 // nothing.
 func (s *Seam) Bring(ctx context.Context, mint, symbol, via string) {
+	_ = s.Request(ctx, mint, symbol, via)
+}
+
+// Request is Bring that says what it did (the Bring words above). The
+// asker's share is taken only when the coin can still be sent today.
+func (s *Seam) Request(ctx context.Context, mint, symbol, via string) string {
 	if s == nil || mint == "" || s.token() == "" {
-		return
+		return BringOff
 	}
 	s.pendMu.Lock()
 	waiting := s.pending[mint]
 	s.pendMu.Unlock()
 	if waiting {
-		return
+		return BringHave
 	}
-	if _, _, ok, err := s.Added(ctx, mint); err != nil || ok {
-		return
+	if _, _, ok, err := s.Added(ctx, mint); err != nil {
+		return BringOff
+	} else if ok {
+		return BringHave
+	}
+	if n, err := s.SentToday(ctx); err != nil {
+		return BringOff
+	} else if n >= s.cfg.PerDay {
+		return BringFull
 	}
 	if s.cfg.Allow != nil {
 		if err := s.cfg.Allow(ctx); err != nil {
-			return
+			return BringLimit
 		}
 	}
 	s.queueOnce.Do(func() {
@@ -200,17 +222,19 @@ func (s *Seam) Bring(ctx context.Context, mint, symbol, via string) {
 	s.pendMu.Lock()
 	if s.pending[mint] {
 		s.pendMu.Unlock()
-		return
+		return BringHave
 	}
 	s.pending[mint] = true
 	s.pendMu.Unlock()
 	select {
 	case s.queue <- job{mint, symbol, via}:
+		return BringQueued
 	default:
 		s.pendMu.Lock()
 		delete(s.pending, mint)
 		s.pendMu.Unlock()
 		s.sayOnce("too many coins waiting to be sent; " + Short(mint) + " is sent when it is next seen")
+		return BringFull
 	}
 }
 

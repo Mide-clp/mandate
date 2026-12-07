@@ -90,6 +90,10 @@ func visitorUse(r *http.Request) string {
 		return useNote
 	case r.Method == http.MethodPost && strings.HasPrefix(p, "/api/coin/") && strings.HasSuffix(p, "/asks"):
 		return useAsk
+	case r.Method == http.MethodPost && strings.HasPrefix(p, "/api/coin/") && strings.HasSuffix(p, "/dive"):
+		// a new coin takes one of the wallet's UseResearch inside the
+		// route; a coin the engine has costs nothing
+		return useRead
 	case r.Method == http.MethodPost && strings.HasPrefix(p, "/api/research/subjects/") && strings.HasSuffix(p, "/asks"):
 		return useAsk
 	case r.Method != http.MethodGet && r.Method != http.MethodHead:
