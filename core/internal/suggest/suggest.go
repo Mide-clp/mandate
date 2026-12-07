@@ -287,29 +287,41 @@ func (s *Suggester) Threshold(ctx context.Context, teamID int64) (int64, error) 
 
 // ThresholdCard is the threshold suggestion for a treasury as last read,
 // ok false when its threshold already meets the standard (never 1 of N).
+// With only 2 signers, 2 of 2 would leave no signer to spare, so the card
+// first adds a third signer, as the check-up says.
 func ThresholdCard(tr store.Treasury) (string, Card, bool) {
 	voters := tr.Signers()
 	if tr.Status != "ok" || tr.Threshold != 1 || voters < 2 {
 		return "", Card{}, false
 	}
-	to := 2
+	to, of := 2, voters
+	if of < 3 {
+		of = 3
+	}
 	from := fmt.Sprintf("%d of %d", tr.Threshold, voters)
 	at := ""
 	if tr.ReadAt != nil {
 		at = " on " + reading.When(*tr.ReadAt) + " UTC"
 	}
-	c := Card{From: from, To: to, After: fmt.Sprintf("Then %d of %d must approve, as the standard asks.", to, voters),
-		Reading: fmt.Sprintf("Read from Solana%s: %s members must approve, so one member alone can move the treasury. The %s asks never 1 of N.",
+	c := Card{From: from, To: to, After: fmt.Sprintf("Then %d of %d must approve, as the standard asks.", to, of),
+		Reading: fmt.Sprintf("Read from Solana%s: %s signers must approve, so one signer alone can move the treasury. The %s asks never 1 of N.",
 			at, from, setup.SourceName)}
-	c.Values = []Value{{Label: "Threshold", Value: fmt.Sprintf("%d of %d", to, voters), Copy: fmt.Sprint(to)}}
-	c.Steps = []string{
-		"Open this team in Squads and sign in with a member's wallet.",
+	title := fmt.Sprintf("Raise the threshold to %d of %d", to, of)
+	c.Steps = []string{"Open this team in Squads and sign in with a member's wallet."}
+	if of > voters {
+		title = fmt.Sprintf("Add a signer, then raise the threshold to %d of %d", to, of)
+		c.Values = append(c.Values, Value{Label: "Signers", Value: fmt.Sprint(of), Copy: fmt.Sprint(of)})
+		c.Steps = append(c.Steps,
+			"Open Settings and add a member who can vote: a different person, with their own wallet.",
+			"Create that proposal; the members approve it and a member who can execute carries it out.")
+	}
+	c.Values = append(c.Values, Value{Label: "Threshold", Value: fmt.Sprintf("%d of %d", to, of), Copy: fmt.Sprint(to)})
+	c.Steps = append(c.Steps,
 		"Open Settings and choose to change the threshold.",
 		fmt.Sprintf("Enter %d.", to),
 		"Create the proposal. The members approve it in Squads, and a member who can execute carries it out.",
-		"Mandate marks this done when Solana shows the new threshold.",
-	}
-	return fmt.Sprintf("Raise the threshold to %d of %d", to, voters), c, true
+		"Mandate marks this done when Solana shows the new threshold.")
+	return title, c, true
 }
 
 // Settle marks done every open suggestion Solana now shows carried out:

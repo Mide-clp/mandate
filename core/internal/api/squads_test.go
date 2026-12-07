@@ -83,12 +83,12 @@ func TestSquadsSuggestions(t *testing.T) {
 	// the threshold: one member of two is enough today
 	tr.Status, tr.Threshold = "ok", 1
 	tr.Members = json.RawMessage(`[{"address":"a","permissions":["vote"]},{"address":"b","permissions":["vote"]}]`)
-	if tt, c, ok := suggest.ThresholdCard(tr); !ok || tt != "Raise the threshold to 2 of 2" || c.From != "1 of 2" {
+	if tt, c, ok := suggest.ThresholdCard(tr); !ok || tt != "Add a signer, then raise the threshold to 2 of 3" || c.From != "1 of 2" || len(c.Values) != 2 || len(c.Steps) != 7 {
 		t.Fatalf("threshold: %v %q %v", ok, tt, c)
 	}
 	tr.Threshold = 2
 	if _, _, ok := suggest.ThresholdCard(tr); ok {
-		t.Fatal("2 of 2 needs no suggestion")
+		t.Fatal("2 of 2 needs no threshold suggestion")
 	}
 
 	// a member dismisses it; a second time is a conflict; another team's member cannot
