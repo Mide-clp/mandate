@@ -55,14 +55,13 @@ The research engine's own reads and changes go through `http://localhost:8803/ap
 ## What it does
 
 1. **Paste a wallet, a coin or a Squads.** One box on Home takes all three. Mandate only looks at what is public on Solana and CoinGecko.
-2. **A note for each coin.** For each coin it watches, Mandate writes a call (where the coin ends the next 7 days against SOL) and 3 to 5 conditions that would prove it wrong, each one something CoinGecko can measure: holders, pool money, who holds the most, volume. A doubter argues the other side, and code checks every number in the note against the answer it came from.
+2. **A note for each coin.** For each coin you bring (in your wallet, your team's Squads or your list), Mandate writes a call (where the coin ends the next 7 days against SOL) and 3 to 5 conditions that would prove it wrong, each one something CoinGecko can measure: holders, pool money, who holds the most, volume. A doubter argues the other side, and code checks every number in the note against the answer it came from.
 3. **A fingerprint on Solana.** Each note's SHA-256 goes to Solana as a memo when it is written, so nobody can change the note later. The Record links every note to its transaction.
-4. **Checked every day.** From 11:00 UTC Mandate checks each note's conditions again. A condition past its limit is broken, and the coin's page shows what changed.
-5. **A sale you sign.** When a condition breaks on a coin you hold, Mandate sizes a sale in code from the pool's depth, builds the swap through Jupiter and inspects it, then hands it to your wallet to sign. Mandate never sends it.
-6. **The Record.** Every note is kept, right or wrong, with its call graded against SOL after 7 days. It shows counts first, and a rate only from 30 graded calls.
-7. **For a team's Squads.** The check-up grades who must sign against the Solana security standard, the money, the runway and two bad market days. Check this every hour turns it into rules; when one breaks on 3 checks in a row, the agent looks into it and proposes a fix in your Squads. Mandate only ever proposes; a person approves in Squads. One switch, Stop everything, turns it all off.
+4. **Checked every day.** From 11:00 UTC Mandate checks again the conditions of each coin someone still has. A condition past its limit is broken, and the coin's page shows what changed.
+5. **The Record.** Your Record keeps every note on your wallet's coins, right or wrong, with its call graded against SOL after 7 days. Without a wallet it shows one line for Mandate overall: how many calls are graded and how many were right, with a share once 10 are graded and how to check each note's fingerprint yourself. It never names a coin you did not bring.
+6. **For a team's Squads.** The check-up grades who must sign against the Solana security standard, the money, the runway and two bad market days. Check this every hour turns it into rules; when one breaks on 3 checks in a row, the agent looks into it and proposes a fix in your Squads. Mandate only ever proposes; a person approves in Squads. One switch, Stop everything, turns it all off.
 
-The coins Mandate writes notes on are picked by a fixed rule, frozen on 5 December 2026 and printed on the Record: the 60 largest coins that started on Solana, leaving out stablecoins, wrapped, bridged and staked coins, and tokenized stocks and metals.
+Mandate never picks coins for you: it researches, checks and grades only the coins people bring.
 
 ## How CoinGecko API is used
 
@@ -70,7 +69,7 @@ Mandate reads CoinGecko's Pro API through one client (`core/internal/cg`). Every
 
 | Endpoints | Why |
 | --- | --- |
-| `/onchain/networks/solana/tokens/{address}`, `/tokens/{address}/info`, `/tokens/multi/{addresses}` | A token's name, price, money in its pools (which also sizes a sale), holders, the share the 10 largest hold, and whether new tokens can be made or holdings frozen |
+| `/onchain/networks/solana/tokens/{address}`, `/tokens/{address}/info`, `/tokens/multi/{addresses}` | A token's name, price, money in its pools, holders, the share the 10 largest hold, and whether new tokens can be made or holdings frozen |
 | `/onchain/networks/solana/tokens/{address}/holders_chart`, `/tokens/{address}/top_holders` | How holders changed over 7 and 30 days, and who holds the most |
 | `/onchain/networks/solana/tokens/{address}/pools`, `/pools/{address}/trades`, `/tokens/{address}/ohlcv/{timeframe}` | A token's pools and how deep they are, recent trades (for the check-up and the agent looking into a problem), and trading against its 30-day average |
 | `/simple/price`, `/simple/token_price/solana`, `/onchain/simple/networks/solana/token_price/{addresses}` | Prices now: a note's starting prices, the value of a wallet or a treasury, "since then, against SOL" |
@@ -85,12 +84,11 @@ Each part of Mandate has its own ceiling of CoinGecko calls a day, set in `.env`
 - **Reading wallets.** A pasted or signed-in wallet's token balances, read from the RPC; CoinGecko prices them.
 - **Each note's fingerprint.** When a note is written, its SHA-256 goes to Solana as an SPL Memo, sent from Mandate's own key (`mandate_agent.json`), with `MANDATE_FINGERPRINT=on`. The Record links each note to its transaction.
 - **Wallet sign-in.** You sign in by signing a Sign In With Solana message in your wallet. Mandate never holds your key.
-- **The sale.** Mandate prepares the swap through Jupiter and checks it; your wallet signs it and sends it. Mandate never sends it.
 - **Proposals in Squads.** With `MANDATE_PROPOSE=on`, the team's agent key proposes a fix in your Squads. Add that key as a member with Propose only: it can never approve or carry out a transaction. Your signers decide.
 
 ## Other sources
 
-- **Telegram and Discord.** Once a day from 18:00 UTC the core reads each watched coin's public Telegram channel and Discord server (subscribers or members, recent posts), found from CoinGecko's coin links, so the counts have a trend. `MANDATE_CORE_SOCIAL=off` turns this off.
+- **Telegram and Discord.** Once a day from 18:00 UTC the core reads the public Telegram channel and Discord server of each coin people have (subscribers or members, recent posts), found from CoinGecko's coin links, so the counts have a trend. `MANDATE_CORE_SOCIAL=off` turns this off.
 - **News.** With `MANDATE_THESIS=on` the notes are written by the thesis engine, which also reads Google News and crypto RSS feeds, fetched live, alongside DefiLlama, GitHub and the alternative.me fear and greed index. It is off by default.
 
 ## Data and licence

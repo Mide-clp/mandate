@@ -15,7 +15,6 @@ import (
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/measures"
-	"github.com/mide-clp/mandate/internal/messages"
 	"github.com/mide-clp/mandate/internal/monitor"
 	"github.com/mide-clp/mandate/internal/reading"
 	"github.com/mide-clp/mandate/internal/safety"
@@ -240,12 +239,6 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 		}
 		out.Lines = append(out.Lines, LineOutcome{Number: l.Number, Metric: l.Metric, State: ev.State.State, Value: res.Value, Sentence: ev.Sentence,
 			TripCount: ev.State.TripCount, Needed: max(l.ConsecutiveChecks, 1)})
-		// F31: every reading is observed; only a change to breached writes a
-		// message, so a clause that stays breached sends one.
-		if _, err := s.FireMessage(ctx, team.ID, messages.ClauseState, lineRef(l), ev.State.State,
-			fmt.Sprintf("%s: %s", capFirst(reading.Quoted(l.Metric)), ev.Sentence), now); err != nil {
-			return out, err
-		}
 		for _, e := range ev.Events {
 			_, _ = s.EmitAt(ctx, team.ID, "line_"+e.Kind, fmt.Sprintf("line:%d", l.ID), ev.Sentence, now)
 		}

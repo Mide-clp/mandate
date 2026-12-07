@@ -20,7 +20,6 @@ import (
 	"github.com/mide-clp/mandate/internal/journal"
 	"github.com/mide-clp/mandate/internal/measures"
 	"github.com/mide-clp/mandate/internal/memo"
-	"github.com/mide-clp/mandate/internal/messages"
 	"github.com/mide-clp/mandate/internal/models"
 	"github.com/mide-clp/mandate/internal/reading"
 	"github.com/mide-clp/mandate/internal/sizing"
@@ -205,20 +204,12 @@ func (st *Station) Open(ctx context.Context, b store.BreachToStart) (int64, erro
 		}
 		sentence := fmt.Sprintf("Looking into %s waits for you. %s", reading.Quoted(line.Metric), why)
 		_, _ = s.Emit(ctx, b.TeamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
-		st.message(ctx, b.TeamID, runID, "waiting", sentence)
 	case "budget":
 		_, _ = s.Emit(ctx, b.TeamID, "run_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Looking into %s waits until 00:00 UTC. Hourly checks still run.", reading.Quoted(line.Metric)))
 	default:
 		_, _ = s.Emit(ctx, b.TeamID, "run_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Mandate looks into %s next. %s", reading.Quoted(line.Metric), res.Sentence))
 	}
 	return runID, nil
-}
-
-// message writes the team's in-app message for a run's change of state
-// . A failed write never stops the run: the
-// decision row and the event already carry the sentence.
-func (st *Station) message(ctx context.Context, teamID, runID int64, state, sentence string) {
-	_, _ = st.Store.FireMessage(ctx, teamID, messages.Investigation, fmt.Sprintf("run:%d", runID), state, sentence, st.now())
 }
 
 // endSentence gives a headline a closing full stop.
@@ -478,7 +469,6 @@ func (st *Station) Memo(ctx context.Context, teamID, runID int64, m MemoIn) (Mem
 		_ = st.decide(ctx, teamID, run.BreachID, journal.HeldOf(ref, texts))
 		sentence := fmt.Sprintf("Mandate stopped looking into %s: twice its note used numbers it could not trace to a source. Nothing was proposed.", reading.Quoted(line.Metric))
 		_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
-		st.message(ctx, teamID, runID, "held", sentence)
 		return MemoOut{OK: false, Status: "held", NumberCheck: nc, Unsourced: nc.Unsourced, Problems: probs}, nil
 	}
 
@@ -503,19 +493,16 @@ func (st *Station) Memo(ctx context.Context, teamID, runID int64, m MemoIn) (Mem
 		case memo.Propose:
 			_ = s.SetBreachStation(ctx, teamID, *run.BreachID, "sized", "", "")
 			_, _ = s.Emit(ctx, teamID, "station_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Mandate chose a fix for %s. Mandate runs the safety checks before proposing it.", reading.Quoted(line.Metric)))
-			st.message(ctx, teamID, runID, "proposed", fmt.Sprintf("Mandate looked into %s and chose a fix: %s Mandate runs the safety checks before proposing it.", reading.Quoted(line.Metric), endSentence(m.Headline)))
 		case memo.Decline:
 			_ = s.SetBreachStation(ctx, teamID, *run.BreachID, "investigated", "done", "declined")
 			_ = st.decide(ctx, teamID, run.BreachID, journal.DeclinedOf(ref, m.Headline))
 			sentence := fmt.Sprintf("Mandate looked into %s and decided to propose nothing: %s", reading.Quoted(line.Metric), endSentence(m.Headline))
 			_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
-			st.message(ctx, teamID, runID, "declined", sentence)
 		case memo.Escalate:
 			_ = s.SetBreachStation(ctx, teamID, *run.BreachID, "investigated", "done", "escalated")
 			_ = st.decide(ctx, teamID, run.BreachID, journal.EscalatedOf(ref, m.Headline))
 			sentence := fmt.Sprintf("Mandate looked into %s and asks the signers to decide, without a fix: %s", reading.Quoted(line.Metric), endSentence(m.Headline))
 			_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
-			st.message(ctx, teamID, runID, "escalated", sentence)
 		}
 	}
 	return MemoOut{OK: true, Status: "done", NumberCheck: nc, Score: &score}, nil

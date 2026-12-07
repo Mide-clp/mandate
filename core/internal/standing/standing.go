@@ -549,9 +549,6 @@ func (s *Service) Answer(ctx context.Context, teamID, reviewID int64, a AnswerIn
 			}
 			ref := fmt.Sprintf("review:%d", reviewID)
 			_, _ = s.Store.Emit(ctx, teamID, "review_"+string(it.Instruction), ref, sentence)
-			if err := s.Store.AddMessageRow(ctx, teamID, "review", ref, sentence, "/vault"); err != nil {
-				log.Printf("standing: message: %v", err)
-			}
 		}
 	}
 	return res, nil

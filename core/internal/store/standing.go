@@ -55,14 +55,6 @@ func (s *Store) AISpentToday(ctx context.Context, teamID int64) (float64, error)
 	return v, err
 }
 
-// AddMessageRow writes an in-app message for the team and announces it on
-// the team's stream (message_sent).
-func (s *Store) AddMessageRow(ctx context.Context, teamID int64, kind, ref, sentence, link string) error {
-	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
-		return insertMessage(ctx, tx, teamID, kind, ref, sentence, link, time.Now().UTC())
-	})
-}
-
 // HoldingFactIDs returns the amount fact of each holding of a snapshot.
 func (s *Store) HoldingFactIDs(ctx context.Context, teamID, snapshotID int64) (map[string]int64, error) {
 	rows, err := s.Pool.Query(ctx, `select mint, amount_fact_id from mandate.holding where team_id = $1 and vault_snapshot_id = $2`, teamID, snapshotID)

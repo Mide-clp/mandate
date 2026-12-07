@@ -110,7 +110,7 @@ func TestTeamScopedRewrite(t *testing.T) {
 	cases := []struct{ in, path, team, query string }{
 		{"/api/t/7/policy", "/api/policy", "7", ""},
 		{"/api/t/7/policy/lines/largest", "/api/policy/lines/largest", "7", ""},
-		{"/api/t/12/messages?limit=5", "/api/messages", "12", "limit=5"},
+		{"/api/t/12/policy?limit=5", "/api/policy", "12", "limit=5"},
 		{"/api/t/12/vault?team=3", "/api/vault", "12", ""}, // the path's team wins
 		{"/api/t/3", "/api/team", "3", ""},
 		{"/api/policy?team=4", "/api/policy", "", "team=4"}, // the old forms pass untouched
