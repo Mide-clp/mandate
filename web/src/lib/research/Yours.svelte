@@ -5,25 +5,28 @@
   import { limitOf, resetWords } from '$lib/limits';
   import { app } from '$lib/state/app.svelte';
   import { addToList, removeFromList } from '$lib/list';
-  import { lastVisit, getHoldings } from '$lib/holdings';
+  import { lastVisit, getHoldings, readWords } from '$lib/holdings';
   import { myTeams } from '$lib/squads/team';
   import { usd, pct } from '$lib/format';
   import { ddt } from '$lib/desk';
   import type { AskSource } from './api';
-  import { citeRefs, safeUrl } from './words';
+  import { citeRefs, safeUrl, tidy } from './words';
   import { dd } from '$lib/desk';
   import Icon from '$lib/kit/Icon.svelte';
   import { ART } from './iso';
   import { DIVE, dives } from './dives.svelte';
   import PatternHit from './PatternHit.svelte';
 
-  let { sym, mint, subjectId, anyway = false, onanyway, band = false, suggested = [], perDay = null, closed = '', canDive = false, few = false }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void; band?: boolean; suggested?: string[]; perDay?: number | null; closed?: string; canDive?: boolean; few?: boolean } = $props();
+  const cap1 = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  let { sym, mint, subjectId, anyway = false, onanyway, band = false, suggested = [], perDay = null, closed = '', canDive = false, diveAgain = '', few = false }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void; band?: boolean; suggested?: string[]; perDay?: number | null; closed?: string; canDive?: boolean; diveAgain?: string; few?: boolean } = $props();
   const chips = $derived(suggested.length ? suggested.slice(0, 3) : ['What would break the case?', 'What changed this week?']);
 
   type MyAsk = { id: string; state: 'working' | 'done' | 'unfinished' | string; question: string; asked_at: string; fresh: boolean; answer: string | null; would_change?: string[] | null; sources?: AskSource[] | null; answer_sources?: AskSource[] | null; gaps?: string[] | null };
   /** What is one wallet's own on a coin: one read, never kept, never shared. */
   type Mine = {
     mint: string; held: { amount?: number | null; value_usd: number | null; share: number | null; read_at: string | null } | null; on_list: boolean;
+    /** When the wallet was last read from Solana, held or not. */
+    read_at?: string | null;
     treasuries?: { team_id: number | string; team_name: string; squads_address: string; amount: number | null; value_usd: number | null; share: number | null; read_at: string | null; line?: string | null }[] | null;
     asks: MyAsk[] | null; asks_today: number | null; asks_limit: number | null; anyway: { state: 'writing' | 'ready' | 'stopped' | string; asked_at: string } | null;
   };
@@ -112,7 +115,7 @@
     queued = x.state === 'queued';
     diving = false;
   }
-  $effect(() => { if (canDive) { dives.ask(); if (app.signedIn) dives.count(); } });
+  $effect(() => { if (canDive || diveAgain) { dives.ask(); if (app.signedIn) dives.count(); } });
   async function ask() {
     const q = text.trim();
     if (!q) return input?.focus();
@@ -134,11 +137,12 @@
 
 {#snippet chip(s: AskSource)}
   {@const label = (s.source.length > 34 ? s.source.slice(0, 32).trimEnd() + '…' : s.source) + (s.date ? ' · ' + day(s.date) : '')}
-  {#if safeUrl(s.url)}<a class="cite" href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer" title={s.source}>{label}</a>{:else}<span class="cite" title={s.source}>{label}</span>{/if}
+  {' '}{#if safeUrl(s.url)}<a class="cite" href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer" title={s.source}><span class="vh">(</span>{label}<span class="vh">)</span></a>{:else}<span class="cite" title={s.source}><span class="vh">(</span>{label}<span class="vh">)</span></span>{/if}
 {/snippet}
 
 {#snippet diveCtl()}
-  {#if !dives.open}<span class="faint">{dives.line}</span>
+  {#if !canDive && diveAgain}<span class="dv"><button class="btn go" disabled>{DIVE.go}</button>{#if dives.leftWords}<span class="left">{dives.leftWords}</span>{/if}<span class="said">{diveAgain}</span></span>
+  {:else if !dives.open}<span class="faint">{dives.line}</span>
   {:else if dives.spent && !queued}<span class="faint">{DIVE.none}</span>
   {:else}<span class="dv">{#if !queued}<button class="btn go" disabled={diving} onclick={dive}>{diving ? DIVE.busy : DIVE.go}</button>{#if dives.leftWords}<span class="left">{dives.leftWords}</span>{/if}{/if}{#if diveSaid}<span class="said" role="status">{diveSaid}</span>{/if}</span>{/if}
 {/snippet}
@@ -166,7 +170,7 @@
           {#if a.state === 'done' && a.answer}
             <p class="a">{#each citeRefs(a.answer, a.sources) as part, k (k)}{#if 'text' in part}{part.text}{:else}{@render chip(part.src)}{/if}{/each}{#each a.answer_sources ?? [] as s, k (k)}{@render chip(s)}{/each}</p>
             {#if a.would_change?.length}<h4>What would change this answer</h4><ul>{#each a.would_change as w, j (j)}<li>{w}</li>{/each}</ul>{/if}
-            {#if a.sources?.length}<h4>Sources</h4><ul>{#each a.sources as s, j (j)}<li>{s.claim} <span class="faint">{#if safeUrl(s.url)}<a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer">{s.source}</a>{:else}{s.source}{/if}{s.date ? ', ' + day(s.date) : ''}</span></li>{/each}</ul>{/if}
+            {#if a.sources?.length}<h4>Sources</h4><ul>{#each a.sources as s, j (j)}<li>{tidy(s.claim)} <span class="faint">{#if safeUrl(s.url)}<a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer">{s.source}</a>{:else}{s.source}{/if}{s.date ? ', ' + day(s.date) : ''}</span></li>{/each}</ul>{/if}
             {#if a.gaps?.length}<h4>What Mandate could not find</h4><ul>{#each a.gaps as g, j (j)}<li>{g}</li>{/each}</ul>{/if}
           {:else if a.state === 'working'}<p class="muted">Mandate is working on your answer. It will appear here.</p>
           {:else}<p class="muted">Mandate could not answer this question. Ask it again.</p>
@@ -186,8 +190,8 @@
     <div class="cards" aria-busy={mine === undefined}>
       <div class="card"><p class="lab">Your holding</p>
         {#if mine === undefined}<p class="v faint">Reading your wallet…</p>
-        {:else if mine.held && mine.held.value_usd != null}<p class="v">{usd(mine.held.value_usd)} of {sym}</p><p>{mine.held.amount != null ? `${mine.held.amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${sym}. ` : ''}{mine.held.share != null ? `${pct(mine.held.share)} of your wallet.` : ''}</p>{#if mine.held.read_at}<p>Read from your wallet on {ddt(mine.held.read_at)}.</p>{/if}
-        {:else}<p class="v">You hold no {sym} in this wallet.</p><p>Mandate reads your wallet from Solana when you open this page.</p>{/if}
+        {:else if mine.held && mine.held.value_usd != null}<p class="v">{usd(mine.held.value_usd)} of {sym}</p><p>{mine.held.amount != null ? `${mine.held.amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${sym}. ` : ''}{mine.held.share != null ? `${pct(mine.held.share)} of your wallet.` : ''}</p><p>{cap1(readWords(mine.held.read_at ?? mine.read_at))}.</p>
+        {:else}<p class="v">You hold no {sym} in this wallet.</p><p>{mine.read_at ? `As ${readWords(mine.read_at)}.` : `${cap1(readWords(null))}.`}</p>{/if}
       </div>
       <div class="card"><p class="lab">Your list</p>
         {#if mine === undefined}<p class="v faint">Reading your list…</p>
@@ -207,7 +211,7 @@
       {/if}
     </div>
     <PatternHit {mint} />
-    {#if canDive}<div class="askbox"><h3 class="sub">Research {sym} in depth</h3><p style="margin:10px 0 4px">{@render diveCtl()}</p></div>{/if}
+    {#if canDive || diveAgain}<div class="askbox"><h3 class="sub">Research {sym} in depth</h3><p style="margin:10px 0 4px">{@render diveCtl()}</p></div>{/if}
     {#if closed}<div class="askbox"><h3 class="sub">Your questions about {sym}</h3><p class="faint" style="margin-top:8px">{closed}</p></div>{:else if subjectId}<div class="askbox">{@render questions()}</div>{/if}
   {/if}
 </section>
@@ -223,8 +227,8 @@
     <dl class="mine" aria-busy={mine === undefined}>
       <div><dt>Your holding</dt><dd>
         {#if mine === undefined}<span class="faint">Reading your wallet…</span>
-        {:else if mine.held && mine.held.value_usd != null}<b>{usd(mine.held.value_usd)}</b> of {sym}{mine.held.amount != null ? ` (${mine.held.amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${sym})` : ''}{mine.held.share != null ? `, ${pct(mine.held.share)} of your wallet` : ''}{#if mine.held.read_at}<small>Read from your wallet on {ddt(mine.held.read_at)}.{since ? ` You were last here on ${ddt(since)}.` : ''}</small>{/if}
-        {:else}You hold no {sym} in this wallet.{/if}
+        {:else if mine.held && mine.held.value_usd != null}<b>{usd(mine.held.value_usd)}</b> of {sym}{mine.held.amount != null ? ` (${mine.held.amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${sym})` : ''}{mine.held.share != null ? `, ${pct(mine.held.share)} of your wallet` : ''}<small>{cap1(readWords(mine.held.read_at ?? mine.read_at))}.{since ? ` You were last here on ${ddt(since)}.` : ''}</small>
+        {:else}You hold no {sym} in this wallet{mine.read_at ? `, as ${readWords(mine.read_at)}` : ''}.{/if}
       </dd></div>
       <div><dt>Your list</dt><dd>
         {#if mine === undefined}<span class="faint">Reading your list…</span>
@@ -247,7 +251,7 @@
           <small>You asked on {ddt(mine.anyway.asked_at)}.</small>
         </dd></div>
       {:else if anyway}<div><dt>Research it anyway</dt><dd>Mandate leaves {sym} out for its thin market. <button class="lk" onclick={() => onanyway?.()}>Ask for it to be researched</button><small>It counts as one of your requests for the day.</small></dd></div>{/if}
-      {#if canDive}
+      {#if canDive || diveAgain}
         <div><dt>Research {sym} in depth</dt><dd>
           {#if few && dives.open && !queued && !dives.spent}<small class="few">Mandate has few facts on {sym}, so research in depth may find little.</small>{/if}
           {@render diveCtl()}
@@ -271,6 +275,8 @@
   .mine .few { margin: 0 0 10px; color: var(--ink-3); }
   .dv { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
   .dv .left { color: var(--ink-3); font-size: 14px; }
+  /* research is fresh: the button stays in view, greyed, until it can be asked for again */
+  .dv .btn:disabled { background: var(--sunk); border-color: var(--rule); color: var(--ink-3); cursor: not-allowed; }
   .mine small { display: block; color: var(--ink-2); font-size: 13.5px; margin-top: 2px; }
   .lk { background: none; border: 0; padding: 0; font: inherit; color: var(--green); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .keepit { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 16px 0 0; }

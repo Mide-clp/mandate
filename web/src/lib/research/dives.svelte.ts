@@ -5,6 +5,7 @@
 // so every place says the same.
 import { api, ApiError } from '$lib/api';
 import { resetWords } from '$lib/limits';
+import { dd } from '$lib/desk';
 
 export const DIVE = {
   go: 'Research it now',
@@ -21,6 +22,14 @@ export const DIVE = {
 export function wantsDive(sec: { state?: string; at?: string | null } | null | undefined, now = Date.now()) {
   if (!sec || sec.state === 'none' || sec.state === 'stopped' || sec.state === 'failed') return true;
   return sec.state === 'ready' && !!sec.at && now - Date.parse(sec.at) > 3 * 864e5;
+}
+
+/** While research is fresh, when it can be asked for again: "Researched 6 Dec · Research again from 9 Dec". Empty when
+ * it can be asked for now, or while it is being gathered. The same words on the coin page and on Your coins. */
+export function diveAgainWords(sec: { state?: string; at?: string | null } | null | undefined, now = Date.now()): string {
+  if (!sec || sec.state !== 'ready' || !sec.at || wantsDive(sec, now)) return '';
+  const day = (iso: string) => dd(iso).replace(' ', '\u00a0'); // a day never breaks across lines
+  return `Researched ${day(sec.at)} · Research again from ${day(new Date(Date.parse(sec.at) + 3 * 864e5).toISOString())}`;
 }
 
 export type DiveAnswer = { state: 'queued' | 'limit' | 'paused' | 'error' | string; line: string; left?: number | null; of?: number | null };

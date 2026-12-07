@@ -33,7 +33,7 @@
   import Credit from '$lib/research/Credit.svelte';
   import { readerLines, noStance, tidy } from '$lib/research/words';
   import Yours from '$lib/research/Yours.svelte';
-  import { wantsDive } from '$lib/research/dives.svelte';
+  import { diveAgainWords, wantsDive } from '$lib/research/dives.svelte';
   import { rememberOpened } from '$lib/research/opened';
   import { limitOf, type Limit } from '$lib/limits';
   import LimitCard from '$lib/kit/LimitCard.svelte';
@@ -487,7 +487,7 @@
   <Foot />
 {:else if !noNote && read}
   {@render crumb()}
-  <Infographic {read} {d}>{#snippet yours()}<Yours {sym} mint={d?.mint ?? ''} {subjectId} suggested={read?.questions.suggested ?? []} perDay={read?.questions.per_day ?? null} closed={read && !read.questions.open ? (read.sections.questions?.line ?? '') : ''} canDive={!!read && wantsDive(read.sections.research)} band />{/snippet}</Infographic>
+  <Infographic {read} {d}>{#snippet yours()}<Yours {sym} mint={d?.mint ?? ''} {subjectId} suggested={read?.questions.suggested ?? []} perDay={read?.questions.per_day ?? null} closed={read && !read.questions.open ? (read.sections.questions?.line ?? '') : ''} canDive={!!read && wantsDive(read.sections.research)} diveAgain={read ? diveAgainWords(read.sections.research) : ''} band />{/snippet}</Infographic>
   <Foot extra={d.record_since ? `Mandate's record on ${sym} starts on ${ddy(d.record_since)}` : ''} />
 {:else}
   {@render crumb()}
@@ -580,7 +580,7 @@
         {@render over()}
         {#if r}<Price market={r.market} {sym} /><Cases call={r.report?.call} />{/if}
         {@render longer()}
-        <Yours {sym} mint={d.mint} {subjectId} canDive={!!read && wantsDive(read.sections.research)} few={d.state === 'thin'} />
+        <Yours {sym} mint={d.mint} {subjectId} canDive={!!read && wantsDive(read.sections.research)} diveAgain={read ? diveAgainWords(read.sections.research) : ''} few={d.state === 'thin'} />
         {#if r}{@render shared(r, d)}{/if}
         {@render chain()}
       {:else if note}
@@ -634,7 +634,7 @@
           </section>
         {/if}
         {@render longer()}
-        <Yours {sym} mint={d.mint} {subjectId} canDive={!!read && wantsDive(read.sections.research)} />
+        <Yours {sym} mint={d.mint} {subjectId} canDive={!!read && wantsDive(read.sections.research)} diveAgain={read ? diveAgainWords(read.sections.research) : ''} />
         <section class="sec">
           <header><h2 class="h2">What happened since the note</h2></header>
           <ul class="rows ev">

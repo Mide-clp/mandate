@@ -41,6 +41,12 @@
     if (!brought.size) return void (recent = []);
     api<{ coins?: Recent[] }>(`/api/research/recent?mints=${encodeURIComponent([...brought].join(','))}`).then((x) => (recent = (x?.coins ?? []).filter((c) => c.mint && brought.has(c.mint)).slice(0, 8)), () => (recent = []));
   });
+  // signed in on your own wallet: your coins with research that are not among the wallet's research subjects (a coin
+  // on your list with a note, a coin you asked about), and your questions on them
+  type Q = { key: string; sym: string; href: string; question: string; at: string; status: string };
+  type MineAsk = { id: string; state: string; question: string; asked_at: string };
+  let own = $state<Recent[]>([]);
+  let ownAsks = $state<Q[]>([]);
   const KEY = (a: string) => `mandate.research.visit.${a}`;
   let run = 0; // each wallet's read is numbered, so an answer from an earlier read is let go
   $effect(() => {
@@ -50,6 +56,8 @@
     hold = null;
     reports = {};
     asks = [];
+    own = [];
+    ownAsks = [];
     err = '';
     if (!a) return;
     let seen: string | null = null;
@@ -72,6 +80,17 @@
       (e) => n === run && (err = e instanceof ApiError && e.status === 429 ? `You've reached today's limit for lookups. More lookups at ${resetWords(limitOf(e).resets_at)}.` : 'Mandate could not load the research just now. Try again in a minute.')
     );
     walletDives(a).then((rows) => n === run && (dives = rows), () => {});
+    if (signed)
+      api<{ coins?: Recent[] }>('/api/research/recent').then((x) => {
+        if (n !== run) return;
+        own = (x?.coins ?? []).filter((c) => c.mint);
+        for (const c of own)
+          api<{ asks?: MineAsk[] }>(`/api/coin/${encodeURIComponent(c.mint)}/mine`).then((m) => {
+            if (n !== run || !m?.asks?.length) return;
+            const sym = c.symbol || short(c.mint), add = m.asks.map((q): Q => ({ key: q.id, sym, href: `/coin/${encodeURIComponent(c.mint)}#ask-${q.id}`, question: q.question, at: q.asked_at, status: q.state }));
+            ownAsks = [...ownAsks.filter((q) => !add.some((y) => y.key === q.key)), ...add];
+          }, () => {});
+      }, () => {});
     getHoldings(a, last).then((h) => n === run && (hold = h), () => {});
   });
 
@@ -83,7 +102,15 @@
   // the wallet's own order: biggest holding first; a coin not in the wallet (entered by name) after
   const ordered = $derived([...(coins ?? [])].sort((a, b) => (held(b.identifier)?.value_usd ?? -1) - (held(a.identifier)?.value_usd ?? -1)));
   const openDive = (id: string) => dives.find((d) => d.subject_id === id && ['running', 'waiting', 'unfinished'].includes(rowState(d)));
-  const sortedAsks = $derived([...asks].sort((a, b) => Date.parse(b.ask.created_at) - Date.parse(a.ask.created_at)));
+  const ownExtra = $derived(own.filter((c) => !(coins ?? []).some((s) => s.identifier === c.mint)));
+  const total = $derived((coins?.length ?? 0) + ownExtra.length);
+  // every question of yours, from the research subjects and from your other coins, each once, newest first
+  const qs = $derived(
+    [
+      ...asks.map(({ id, ask }): Q => ({ key: ask.id, sym: symOf(byId.get(id)!), href: `${coinHref(byId.get(id))}#ask-${ask.id}`, question: ask.question, at: ask.created_at, status: ask.status })),
+      ...ownAsks.filter((q) => !asks.some((x) => x.ask.id === q.key))
+    ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+  );
 
   type Change = { at: string; sym: string; head: string; text: string; href: string };
   const changed = $derived.by((): Change[] => {
@@ -134,11 +161,11 @@
 {:else}
   <WhoseLine before="Research for" />
   <header class="ph">
-    {#if coins.length}
-      <h1 class="h1">Mandate is researching {coins.length} of {mine ? 'your' : "this wallet's"} coins.</h1>
+    {#if total}
+      <h1 class="h1">Mandate is researching {total} of {mine ? 'your' : "this wallet's"} coins.</h1>
       <p class="lede">{FOUR}{#if leftOut}{' '}{leftOut} {leftOut === 1 ? 'coin in the wallet is' : 'coins in the wallet are'} left out, <a href={view.home}>for the reason shown beside each</a>.{/if}</p>
       <nav class="jump" aria-label="On this page">
-        <a class="chip" href="#changed">What changed<span>{changed.length}</span></a><a class="chip" href="#coins">Coins<span>{coins.length}</span></a><a class="chip" href="#dives">Deep dives<span>{dives.length}</span></a>{#if mine}<a class="chip" href="#asks">Your questions<span>{asks.length}</span></a>{/if}
+        <a class="chip" href="#changed">What changed<span>{changed.length}</span></a><a class="chip" href="#coins">Coins<span>{total}</span></a><a class="chip" href="#dives">Deep dives<span>{dives.length}</span></a>{#if mine}<a class="chip" href="#asks">Your questions<span>{qs.length}</span></a>{/if}
       </nav>
     {:else}
       <h1 class="h1">Mandate is not researching a coin for {mine ? 'you' : 'this wallet'} yet.</h1>
@@ -146,7 +173,7 @@
       <p class="act"><a class="btn" href={view.home}>{mine ? 'Open your coins' : "Open this wallet's coins"}<Icon name="right" /></a></p>
     {/if}
   </header>
-  {#if !coins.length}
+  {#if !total}
     {@render five()}
   {:else}
     <section class="sec" id="changed">
@@ -179,6 +206,13 @@
             <span class="arrow"><Icon name="right" /></span>
           </a>
         {/each}
+        {#each ownExtra as c (c.mint)}
+          <a href="/coin/{encodeURIComponent(c.mint)}">
+            <span class="s"><b>{c.symbol || short(c.mint)}</b><small>{c.name && c.name !== c.symbol ? c.name : ''}</small></span>
+            <span class="v">Researched on {dd(c.researched_at)}<small>Open the coin for what it found</small></span><span class="e"></span><span class="k"></span>
+            <span class="arrow"><Icon name="right" /></span>
+          </a>
+        {/each}
       </div>
     </section>
     <section class="sec" id="dives">
@@ -196,10 +230,10 @@
     {#if mine}
     <section class="sec" id="asks">
       <header><h2 class="h2">Your questions and answers</h2><span class="by">Only you see these</span></header>
-      {#if sortedAsks.length}
+      {#if qs.length}
         <div class="rows qa">
-          {#each sortedAsks as { id, ask } (ask.id)}
-            <a href="{coinHref(byId.get(id))}#ask-{ask.id}"><span class="s">{symOf(byId.get(id)!)}</span><span class="q">{ask.question}</span><span class="d">Asked {ddt(ask.created_at)}</span><span class="st">{#if ask.status === 'done'}<Mark st="holds" word="Answered" />{:else if ask.status === 'failed' || ask.status === 'cancelled'}<Mark st="unknown" word="Not answered" />{:else}<Mark st="w" word="Being answered" />{/if}</span><span class="arrow"><Icon name="right" /></span></a>
+          {#each qs as q (q.key)}
+            <a href={q.href}><span class="s">{q.sym}</span><span class="q">{q.question}</span><span class="d">Asked {ddt(q.at)}</span><span class="st">{#if q.status === 'done'}<Mark st="holds" word="Answered" />{:else if q.status === 'failed' || q.status === 'cancelled' || q.status === 'unfinished'}<Mark st="unknown" word="Not answered" />{:else}<Mark st="w" word="Being answered" />{/if}</span><span class="arrow"><Icon name="right" /></span></a>
           {/each}
         </div>
         <p class="note">You ask from a coin's page, under Yours. A question and its answer are private to you.</p>
