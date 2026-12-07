@@ -46,6 +46,8 @@
   // a reading and an after that are figures ("1 of 3", "2 of 3"), not sentences, print as Now → After
   const sentence = (x: string | undefined) => !!x && /[.!?]$/.test(x.trim());
   const figures = $derived(!!s?.why.reading && !!s?.why.after && !sentence(s.why.reading) && !sentence(s.why.after));
+  // a reading the Why paragraph already says is not printed twice
+  const repeats = $derived(!!s && [s.why.reading, s.why.after].filter(Boolean).every((x) => s!.why.sentence.includes(x!.trim().replace(/\.$/, ''))));
   async function copy(i: number, text: string) {
     await navigator.clipboard?.writeText(text).catch(() => {});
     copied = i;
@@ -80,7 +82,7 @@
     <h1 class="h1">{s.title.replace(/\.?$/, '.')}</h1>
     {#if figures}
       <p class="na"><span><small>Now</small><b>{s.why.reading}</b></span><Icon name="right" /><span><small>After</small><b>{s.why.after}</b></span></p>
-    {:else if s.why.reading}
+    {:else if s.why.reading && !repeats}
       <p class="lede">{s.why.reading}{s.why.after ? ` ${s.why.after}` : ''}</p>
     {/if}
     <p class="lede">{s.state === 'open' ? 'Mandate suggests it. A member proposes it in Squads from their own wallet; then your signers approve it.' : s.state_words}</p>
