@@ -43,6 +43,9 @@
     }, () => a === address && (team = null));
   });
 
+  // a reading and an after that are figures ("1 of 3", "2 of 3"), not sentences, print as Now → After
+  const sentence = (x: string | undefined) => !!x && /[.!?]$/.test(x.trim());
+  const figures = $derived(!!s?.why.reading && !!s?.why.after && !sentence(s.why.reading) && !sentence(s.why.after));
   async function copy(i: number, text: string) {
     await navigator.clipboard?.writeText(text).catch(() => {});
     copied = i;
@@ -75,7 +78,12 @@
   <header class="ph">
     <p class="eyebrow"><a href={`${back}/suggestions`}>Suggestions</a> · Suggestion {s.id} · suggested by Mandate {ddt(s.created_at)}</p>
     <h1 class="h1">{s.title.replace(/\.?$/, '.')}</h1>
-    <p class="lede">{s.why.reading}{s.why.after ? ` ${s.why.after}` : ''} {s.state === 'open' ? 'Mandate suggests it. A member proposes it in Squads from their own wallet; then your signers approve it.' : s.state_words}</p>
+    {#if figures}
+      <p class="na"><span><small>Now</small><b>{s.why.reading}</b></span><Icon name="right" /><span><small>After</small><b>{s.why.after}</b></span></p>
+    {:else if s.why.reading}
+      <p class="lede">{s.why.reading}{s.why.after ? ` ${s.why.after}` : ''}</p>
+    {/if}
+    <p class="lede">{s.state === 'open' ? 'Mandate suggests it. A member proposes it in Squads from their own wallet; then your signers approve it.' : s.state_words}</p>
   </header>
 
   <div class="fcols">
@@ -123,6 +131,12 @@
 {/if}
 
 <style>
+  .ph .lede + .lede { margin-top: 10px; }
+  .na { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin: 16px 0 6px; }
+  .na span { display: flex; flex-direction: column; }
+  .na small { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+  .na b { font: 500 28px/1.15 var(--serif); }
+  .na > :global(.ic) { width: 22px; height: 22px; color: var(--ink-3); }
   .acts { margin-top: 22px; display: flex; gap: 8px; flex-wrap: wrap; }
   .fcols { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 56px; align-items: start; margin-top: 8px; }
   .fcols > div { min-width: 0; }

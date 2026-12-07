@@ -78,7 +78,14 @@ const wallet = { state: 'ready', wallet: 'Stan…2222', sentence: 'The treasury 
 const TEAM = 7;
 const treasury = { name: 'Standin Team', multisig: A, vault: VAULT, threshold: 1, signers: 2, members: [], read_at: now, status: 'ok', warning: null };
 const policy = { in_force_since: ago(10), last_check: { at: now, id: 1, status: 'done', trigger: 'hourly' }, lifecycle: null, lines: [], vault_total_usd: 12840.5 };
-const suggestion = (state) => ({
+let thresholdRow = false;
+const threshold = (state) => ({
+  id: 1, kind: 'threshold', state, state_words: 'Open', title: 'Raise the threshold to 2 of 3',
+  why: { rule: null, rule_number: null, reading: '1 of 3', after: '2 of 3', sentence: 'One signer can move the treasury alone. Your rule asks for at least 2 of 3.', fact_ids: [] },
+  values: [{ label: 'Threshold', value: '2', copy: '2' }], steps: ['Open this team in the Squads app.', 'Go to Settings, then Threshold.', 'Enter 2 and create the proposal.'],
+  squads_url: 'https://app.squads.so/squads/x/home', line: 'Mandate suggests the change; a member proposes and approves it in Squads.', created_at: ago(0.1), ended_at: null, ended_by: null
+});
+const suggestion = (state) => thresholdRow ? threshold(state) : ({
   id: 1, kind: 'sell', state, state_words: state === 'open' ? 'Open' : 'Dismissed by Stan…3333 on 7 Dec, 14:05 UTC.',
   title: 'Sell 16 SOL from Vault 1 for about 2,280 USDC',
   why: { rule: 'No single token is more than 40% of the treasury.', rule_number: 1, reading: 'SOL is 62% of the treasury, read from Solana on 7 Dec, 13:00 UTC.', after: 'Selling 16 SOL brings it to about 40%, within your limit.', sentence: "Your team's rule says no single token is more than 40% of the treasury. SOL was 62% at 13:00 UTC, three checks in a row, so the rule is broken.", fact_ids: [] },
@@ -178,6 +185,16 @@ for (const v of VISITORS) {
         const bad1 = one.match(NEVER);
         if (bad1) say(v.who, w, '/suggestions/1', `says "${bad1[0]}"`);
         if (shots) await p.screenshot({ path: `${shots}/kept-${w}-suggestion.png`, fullPage: true });
+        // a threshold row: core sends the reading and the after as figures, which print as Now → After
+        thresholdRow = true;
+        await p.goto(`${base}/check/${A}/suggestions/1`, { waitUntil: 'networkidle' });
+        await p.waitForTimeout(250);
+        const th = await p.evaluate(() => document.querySelector('main')?.innerText ?? '');
+        if (!/Now\s*1 of 3[\s\S]*After\s*2 of 3/i.test(th) || /1 of 3 2 of 3/.test(th)) say(v.who, w, '/suggestions/1', 'a threshold row does not print Now → After');
+        if (shots) await p.screenshot({ path: `${shots}/kept-${w}-threshold.png`, fullPage: true });
+        thresholdRow = false;
+        await p.goto(`${base}/check/${A}/suggestions/1`, { waitUntil: 'networkidle' });
+        await p.waitForTimeout(250);
         await p.getByRole('button', { name: 'Dismiss this suggestion' }).click();
         await p.waitForTimeout(300);
         if (!(await p.getByText(/Dismissed by/).first().isVisible()) || (await p.getByRole('button', { name: 'Dismiss this suggestion' }).count())) say(v.who, w, '/suggestions/1', 'dismissing does not end the suggestion');
