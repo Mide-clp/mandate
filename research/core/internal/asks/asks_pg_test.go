@@ -203,7 +203,7 @@ func TestPGAskQueuesOneJobAndRefusesASecondWhileOpen(t *testing.T) {
 	f.set("pause_all", `{"paused": true}`)
 	code, out = f.do("GET", path, nil, false)
 	asks := out["asks"].([]any)
-	if code != 200 || out["open"] != true || len(asks) != 1 || asks[0].(map[string]any)["held"] != "Everything is paused, so it waits until you resume everything." {
+	if code != 200 || out["open"] != true || len(asks) != 1 || asks[0].(map[string]any)["held"] != "Mandate is not answering questions right now, so it waits." {
 		t.Fatalf("list %d %v", code, out)
 	}
 	if out["quote"].(map[string]any)["ready"] != false {
@@ -222,24 +222,24 @@ func TestPGAskOffOrOverBudgetIsRefusedPlainly(t *testing.T) {
 	path := "/api/subjects/" + f.coin + "/asks"
 	f.set("asks_enabled", `false`)
 	code, out := f.do("POST", path, map[string]any{"question": "Upside?"}, true)
-	if code != http.StatusConflict || !strings.Contains(errOf(out), "switched off") || !strings.Contains(errOf(out), "Settings") {
+	if code != http.StatusConflict || !strings.Contains(errOf(out), "not answering questions") || strings.Contains(errOf(out), "Settings") {
 		t.Fatalf("off: %d %v", code, out)
 	}
 	_, out = f.do("GET", path, nil, false)
 	quote := out["quote"].(map[string]any)
-	if quote["ready"] != false || quote["fix"] != "settings" || !strings.Contains(fmt.Sprint(quote["line"]), "switched off") {
+	if quote["ready"] != false || quote["fix"] != "wait" || !strings.Contains(fmt.Sprint(quote["line"]), "not answering questions") {
 		t.Fatalf("off quote %v", quote)
 	}
 	f.set("asks_enabled", `true`)
 	f.set("budget_asks", `{"usd": 0}`)
-	if code, out = f.do("POST", path, map[string]any{"question": "Upside?"}, true); code != http.StatusConflict || !strings.Contains(errOf(out), "$0.00") {
+	if code, out = f.do("POST", path, map[string]any{"question": "Upside?"}, true); code != http.StatusConflict || !strings.Contains(errOf(out), "not answering questions today") {
 		t.Fatalf("$0 budget: %d %v", code, out)
 	}
 	// $0.20 left: a fresh question ($0.40 cap) is refused, a plain one ($0.10) goes in
 	f.set("budget_asks", `{"usd": 1.0}`)
 	f.spend(0.80)
 	code, out = f.do("POST", path, map[string]any{"question": "Upside?", "fresh": true}, true)
-	if code != http.StatusConflict || !strings.Contains(errOf(out), "$0.20 of its $1.00 left today") || !strings.Contains(errOf(out), "Turn off Fresh web research") {
+	if code != http.StatusConflict || !strings.Contains(errOf(out), "answered all the questions it can today") || strings.Contains(errOf(out), "budget") {
 		t.Fatalf("fresh over the budget: %d %v", code, out)
 	}
 	if code, out = f.do("POST", path, map[string]any{"question": "Upside?", "fresh": false}, true); code != http.StatusCreated {
@@ -248,20 +248,20 @@ func TestPGAskOffOrOverBudgetIsRefusedPlainly(t *testing.T) {
 	// the kill switch refuses before anything is queued
 	f.exec(`update asset_asks set status = 'cancelled' where subject_id = $1::uuid`, f.coin)
 	f.set("kill_switch", `true`)
-	if code, out = f.do("POST", path, map[string]any{"question": "Upside?", "fresh": false}, true); code != http.StatusConflict || !strings.Contains(errOf(out), "stopped or paused") {
+	if code, out = f.do("POST", path, map[string]any{"question": "Upside?", "fresh": false}, true); code != http.StatusConflict || !strings.Contains(errOf(out), "not answering questions right now") {
 		t.Fatalf("kill switch: %d %v", code, out)
 	}
 	f.set("kill_switch", `false`)
 	// $0.05 left: below one question's cap, the quote says so and a question waits with the reason
 	f.spend(0.95)
 	_, out = f.do("GET", path, nil, false)
-	if q := out["quote"].(map[string]any); q["ready"] != false || !strings.Contains(fmt.Sprint(q["line"]), "$0.05 of its $1.00 left today") {
+	if q := out["quote"].(map[string]any); q["ready"] != false || !strings.Contains(fmt.Sprint(q["line"]), "answered all the questions it can today") {
 		t.Fatalf("low quote %v", q)
 	}
 	f.exec(`insert into asset_asks (subject_id, question, fresh, cap_usd) values ($1::uuid, 'Waiting?', false, 0.10)`, f.coin)
 	_, out = f.do("GET", path, nil, false)
 	held := fmt.Sprint(out["asks"].([]any)[0].(map[string]any)["held"])
-	if !strings.HasPrefix(held, "Asks has $0.05 of its $1.00 left today, less than one question may cost ($0.10)") {
+	if !strings.HasPrefix(held, "Mandate has answered all the questions it can today, so it waits until") {
 		t.Fatalf("held %q", held)
 	}
 }

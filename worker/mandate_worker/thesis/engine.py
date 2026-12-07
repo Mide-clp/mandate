@@ -551,9 +551,9 @@ REPORT_RULES = """REPORT RULES, hard requirements:
 2. QUANTIFY EVERYTHING. Every material claim carries "measured value versus bar", for
    example "gross margin 69.8% versus the 60% floor the thesis needs" or "P/S 28.4 sits
    dearer than 4 of the last 5 fiscal years". Use the exact numbers given to you.
-3. MECHANISM, NOT JUDGEMENT. Never write that a valuation is attractive or a company is
-   strong. Write the mechanism and its consequence: what has to happen, to which line of
-   the business, for the position to work, and what it is worth if it does.
+3. MECHANISM, NOT JUDGEMENT. Never write that a valuation is attractive or a project is
+   strong. Write the mechanism and its consequence: what has to happen, to which part of
+   the project, for the thesis to hold, and what the coin is worth if it does.
 4. HONEST MAYBES. Where the evidence is genuinely mixed, say so and name the single fact
    that would resolve it. Where a fact pack field is absent, say it is absent and score
    conservatively. Never fill a gap with an estimate.

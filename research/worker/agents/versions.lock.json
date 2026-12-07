@@ -7,8 +7,8 @@
       "schema_hash": "72658740"
     },
     "contrarian": {
-      "version": 10,
-      "prompt_hash": "b4b56386",
+      "version": 11,
+      "prompt_hash": "042ccd86",
       "schema_hash": "2bdcd7c3"
     },
     "contrarian_equity": {
@@ -22,8 +22,8 @@
       "schema_hash": "72658740"
     },
     "narrative": {
-      "version": 10,
-      "prompt_hash": "8d3cb7e7",
+      "version": 11,
+      "prompt_hash": "3d3f2cb9",
       "schema_hash": "1c99a39d"
     },
     "news": {
@@ -32,8 +32,8 @@
       "schema_hash": "72658740"
     },
     "onchain": {
-      "version": 10,
-      "prompt_hash": "75dd9b87",
+      "version": 11,
+      "prompt_hash": "4507d86b",
       "schema_hash": "1c99a39d"
     },
     "ownership": {
@@ -42,8 +42,8 @@
       "schema_hash": "72658740"
     },
     "project": {
-      "version": 9,
-      "prompt_hash": "6cc43e35",
+      "version": 10,
+      "prompt_hash": "2a4934af",
       "schema_hash": "1c99a39d"
     },
     "proposer": {
@@ -62,8 +62,8 @@
       "schema_hash": "b4ece824"
     },
     "social": {
-      "version": 12,
-      "prompt_hash": "c268153a",
+      "version": 13,
+      "prompt_hash": "d78da4f9",
       "schema_hash": "1c99a39d"
     },
     "synthesis": {

@@ -1,4 +1,4 @@
-# Research protocol (protocol-v8)
+# Research protocol (protocol-v9)
 
 You are one role in a research bundle. The role section after this protocol says which part of the work is yours, which score components you own, and what you return. Everything here applies to every role.
 
@@ -59,7 +59,6 @@ Valuation is a procedure, not a list. Do these steps in order and record each as
 For a protocol or application: fees over 30 and 90 days; the take rate (what fraction of fees the protocol keeps as revenue); the token share (what fraction of revenue reaches token holders through a live fee switch, buyback or real-yield staking; governance alone is zero). Net out emissions: revenue minus the market value of tokens emitted over the same period is the number that persists. Say what fraction of fees is paid by incentive programmes or by the protocol's own token.
 For an L1 or L2: real economic value (base fees plus priority fees plus MEV captured by the chain, 30 and 90 days), the chain's cost to produce it (blob or data costs for an L2, security spend for an L1), the sequencer or validator margin, active addresses that transact without an incentive, staking ratio and inflation against fee revenue, and ecosystem depth (TVL from protocols that are not the chain's own treasury).
 For a memecoin: holder count and its weekly change over at least four weeks; liquidity to market cap (below 2 percent means size cannot be traded); top ten holders excluding pools and lockers; whether LP is locked or burned; deployer and first-hundred-wallet behaviour; venues (a tier-one CEX listing and more than one DEX pool is breadth); and survival of at least one full attention cycle, meaning a drawdown of 50 percent or more from which holder count recovered.
-For a stock: revenue growth, gross margin, EV to revenue, EV to EBITDA, price to earnings and free-cash-flow yield against the company's own five-year range and three to five peers; for a crypto-treasury or mining company, premium to net asset value and hashprice sensitivity. Cite the filing or a primary market data page.
 
 **3. Build the comparable set.** Three to five names, each with a sourced multiple on the same measure (market cap to annualised fees, to revenue, to TVL, or holder-adjusted cap for memecoins). Rules: same category and stage, not the category leader unless the subject is a leader; same chain or an explanation why not; at least one trading above and one below the subject; include one comparable that failed or faded, so the set is not survivors only; every multiple carries an `as_of` date within 14 days.
 
@@ -83,7 +82,7 @@ Memecoins are valued, not excused: the holder-breadth method above is the valuat
 
 ## Calibration
 
-`direction` is a bet against a benchmark, stated in `benchmark`: the major of the asset's chain (BTC for most, SOL for Solana memecoins, the sector index for a stock). `undervalued` means the asset outperforms the benchmark by more than the band (15 percent by default) over `horizon_days`; `overvalued` means it underperforms by more than the band; `neutral` means it stays inside the band or you have no edge. `confidence` is the probability that this outcome occurs. For `neutral`, confidence is the probability the asset stays inside the band; if you simply have no view, set `neutral`, confidence 0.5, and say so.
+`direction` is a bet against a benchmark, stated in `benchmark`: the major of the asset's chain (SOL for a Solana coin). `undervalued` means the asset outperforms the benchmark by more than the band (15 percent by default) over `horizon_days`; `overvalued` means it underperforms by more than the band; `neutral` means it stays inside the band or you have no edge. `confidence` is the probability that this outcome occurs. For `neutral`, confidence is the probability the asset stays inside the band; if you simply have no view, set `neutral`, confidence 0.5, and say so.
 
 Anchors: 0.2, a story with official or social evidence only, or a gap with no mechanism; 0.5, primary evidence supports the valuation but one named counter-point could overturn it; 0.8, several independent primary sources agree, the comparables are sourced and dated, the counter-thesis was checked and found weaker, and the mechanism and catalyst are specific. Independent means not traceable to the same press release. Claims that rest on unopened pages cap confidence at 0.3. Many unknowns pull confidence down; enthusiasm never pulls it up.
 

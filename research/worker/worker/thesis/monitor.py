@@ -354,7 +354,7 @@ THE STANDARD IS STRICT, AND THE DEFAULT IS false.
    Anything earlier was already known when the thesis was written.
 4. If the evidence is silent, thin or only speculative, answer false with low
    confidence. Saying a fatal condition was met when it was not would tell the
-   holder to abandon a sound position, which is the worst outcome here.
+   people who hold this coin that a sound case has broken, which is the worst outcome here.
 
 THE CLAIM BEING MONITORED: {claim}
 

@@ -1,5 +1,5 @@
 name: narrative
-version: 10
+version: 11
 role: Narrative and meta analyst
 runner: agentic
 task_class: agent_research_light

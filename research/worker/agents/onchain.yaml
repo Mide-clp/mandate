@@ -1,5 +1,5 @@
 name: onchain
-version: 10
+version: 11
 role: Tokenomics and on-chain researcher
 runner: agentic
 task_class: agent_research

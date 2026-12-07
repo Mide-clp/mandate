@@ -127,14 +127,13 @@ func ReadQuote(ctx context.Context, pool *pgxpool.Pool, now time.Time) Quote {
 	q.Estimates, q.Typical = estimates(ctx, pool, q)
 	switch {
 	case !q.Enabled:
-		q.Line, q.Fix = "Asks are switched off. Turn on Answer my questions about an asset in Settings to ask one; nothing is spent until you press Ask.", "settings"
+		q.Line, q.Fix = "Mandate is not answering questions right now.", "wait"
 	case q.BudgetUSD != nil && *q.BudgetUSD <= 0:
-		q.Line, q.Fix = "Today's Asks budget is $0.00, so no question can be answered. Raise the Asks budget in Settings first.", "settings"
+		q.Line, q.Fix = "Mandate is not answering questions today.", "wait"
 	case controls.Halted(ctx, pool):
-		q.Line = "Everything is stopped or paused, so no question is answered now. Resume it in the top bar first."
+		q.Line = "Mandate is not answering questions right now."
 	case q.LeftUSD != nil && *q.LeftUSD < q.CapUSD-1e-9:
-		q.Line, q.Fix = fmt.Sprintf("The Asks budget has %s of its %s left today, less than one question may cost (%s). It resets at %s, or raise it in Settings.",
-			controls.Money(*q.LeftUSD), controls.Money(*q.BudgetUSD), controls.Money(q.CapUSD), q.ResetsAt), "settings"
+		q.Line, q.Fix = "Mandate has answered all the questions it can today. Ask again after "+q.ResetsAt+".", "wait"
 	default:
 		q.Ready = true
 	}
@@ -228,22 +227,17 @@ func Create(ctx context.Context, pool *pgxpool.Pool, subjectID string, in Input,
 	}
 	q := ReadQuote(ctx, pool, now)
 	if !q.Enabled {
-		return nil, refuse(409, "Asks are switched off. Turn on Answer my questions about an asset in Settings first; nothing was queued or spent.")
+		return nil, refuse(409, "Mandate is not answering questions right now. Nothing was spent.")
 	}
 	if q.BudgetUSD != nil && *q.BudgetUSD <= 0 {
-		return nil, refuse(409, "Today's Asks budget is $0.00. Raise the Asks budget in Settings first; nothing was queued or spent.")
+		return nil, refuse(409, "Mandate is not answering questions today. Nothing was spent.")
 	}
 	if controls.Halted(ctx, pool) {
-		return nil, refuse(409, "Everything is stopped or paused, so nothing new is queued. Resume it in the top bar first; nothing was spent.")
+		return nil, refuse(409, "Mandate is not answering questions right now. Nothing was spent.")
 	}
 	capUSD := q.Cap(fresh)
 	if q.LeftUSD != nil && *q.LeftUSD < capUSD-1e-9 {
-		how := "Ask again after the budget resets at " + q.ResetsAt + ", or raise it in Settings."
-		if fresh && *q.LeftUSD >= q.CapUSD-1e-9 {
-			how = "Turn off Fresh web research to ask within it, or ask again after the budget resets at " + q.ResetsAt + "."
-		}
-		return nil, refuse(409, "The Asks budget has %s of its %s left today, less than this question may cost (%s). %s",
-			controls.Money(*q.LeftUSD), controls.Money(*q.BudgetUSD), controls.Money(capUSD), how)
+		return nil, refuse(409, "Mandate has answered all the questions it can today. Ask again after %s. Nothing was spent.", q.ResetsAt)
 	}
 	est := q.Estimates[Shape(fresh, compare != "")]
 	var cmp any
@@ -450,16 +444,12 @@ func heldWords(ctx context.Context, pool *pgxpool.Pool, now time.Time) string {
 	_ = pool.QueryRow(ctx, `select coalesce((select value = 'true'::jsonb from settings where key = 'kill_switch'), false),
 		coalesce((select (value->>'paused')::boolean from settings where key = 'pause_all'), false)`).Scan(&kill, &all)
 	switch {
-	case kill:
-		return "Everything is stopped (Stop everything), so it waits until you resume it in the top bar."
-	case all:
-		return "Everything is paused, so it waits until you resume everything."
-	case !knobs.Bool(ctx, pool, "asks_enabled"):
-		return "Asks are switched off in Settings, so it waits until you switch them on."
+	case kill, all, !knobs.Bool(ctx, pool, "asks_enabled"):
+		return "Mandate is not answering questions right now, so it waits."
 	}
 	if l, err := controls.LoadLedger(ctx, pool, now); err == nil {
-		if h, ok := l.Holds()[JobKind]; ok {
-			return h.Sentence
+		if _, ok := l.Holds()[JobKind]; ok {
+			return "Mandate has answered all the questions it can today, so it waits until " + controls.ResetWords(l.ResetsAt) + "."
 		}
 	}
 	return ""
