@@ -218,7 +218,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await p.waitForTimeout(700);
   const text = (await p.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
   const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160))];
-  for (const m of ['Could not tell', said, 'First check', 'Checked every night from', 'The market value is currently $172.6 million.', 'Trading volume against its 20-day average stands at 1.05 times on $675,588 of pools.']) if (!text.includes(m)) problems.push(`missing "${m}"`);
+  for (const m of ['Could not tell', said, 'First check', 'Checked every night from', 'The market value is currently $172.6 million.', 'Trading volume against its 20-day average stands at 1.05 times on about $680,000 of pools.']) if (!text.includes(m)) problems.push(`missing "${m}"`);
   for (const m of ['Not checked yet.', 'Value.market_cap', 'Flow.volume', '1.0484', '675588']) if (text.includes(m)) problems.push(`shows "${m}"`);
   if (!/\d+ of \d+ conditions hold\. Mandate could not tell for one at the last check\./.test(text)) problems.push('the head counts a condition it could not judge as holding');
   if (/All \d+ conditions hold\./.test(text)) problems.push('says all conditions hold');

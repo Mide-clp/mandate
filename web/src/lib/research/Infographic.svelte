@@ -88,7 +88,9 @@
   const topClaims = (sup: boolean) => {
     const first = sup ? RS.balance.strongest_for : RS.balance.strongest_against;
     const rest = CL.filter((c) => effectOf(c) === (sup ? 'adds' : 'against') && c.id !== first?.id).sort((a, b) => Number(isLess(a)) - Number(isLess(b)));
-    return [CL.find((c) => c.id === first?.id && effectOf(c) === (sup ? 'adds' : 'against')), ...rest].filter((c): c is Claim => !!c).slice(0, 3);
+    // a claim whose own words say the coin falls short is never shown as a strongest-for example
+    const fitting = (c: Claim) => !sup || !/\b(?:limited|thin)\b|\bbelow\b[^.]{0,60}\bthreshold\b/i.test(c.text);
+    return [CL.find((c) => c.id === first?.id && effectOf(c) === (sup ? 'adds' : 'against')), ...rest].filter((c): c is Claim => !!c && fitting(c)).slice(0, 3);
   };
   const score = $derived(RS.strength.score);
   const strengthWord = $derived(RS.strength.word ? cap(RS.strength.word) : score == null ? '' : score < 40 ? 'Thin' : score < 70 ? 'Fair' : 'Strong');
@@ -99,7 +101,7 @@
   const risks = $derived([...RS.risks].filter((x) => readerLines([x.text]).length).sort((a, b) => Number(b.severity === 'high') - Number(a.severity === 'high')));
   const risk1 = $derived(
     risks.slice(0, 3).map((x) => {
-      const t = readerLines([x.text])[0], i = t.search(/ with | regarding /);
+      const t = tidy(readerLines([x.text])[0]), i = t.search(/ with | regarding /);
       return { head: (i > 0 ? t.slice(0, i) : t).replace(/\.$/, ''), sub: i > 0 ? t.slice(i + 1).replace(/\.$/, '') : '', high: x.severity === 'high' };
     })
   );

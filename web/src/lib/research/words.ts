@@ -118,8 +118,11 @@ export const tidy = (t: string | null | undefined) =>
     .replace(/\b(\w+) \(\1\)/g, '$1')
     .replace(/\b(\w[\w ]*?) protocol has an? (\w+) of (\$[\d.]+(?: (?:thousand|million|billion))?)/g, '$1 holds $3 in $2')
     .replace(/\$(\d+)\.(\d*?)0+ (thousand|million|billion)\b/g, (_, i: string, f: string, u: string) => `$${i}${f ? '.' + f : ''} ${u}`)
-    .replace(/\bAt least [\d,]+ wallets hold (\S+?)\./g, 'Many wallets hold $1.')
+    // a dollar figure under a million reads to two figures, as the page says money elsewhere: "about $680,000"
+    .replace(/(\babout )?\$(\d{1,3},\d{3})(?![\d,]|\.\d)/g, (_, ab: string | undefined, n: string, at: number, all: string) => `${/^\s*$|[.!?]\s+$/.test(all.slice(0, at)) ? 'About' : 'about'} $${twoFigures(Number(n.replace(/,/g, '')))}`)
     .replace(/^[^"“”]*$/, (x) => x.replace(/\btokens\b/g, 'coins').replace(/\btoken\b/g, 'coin'));
+/** 676,584 to two significant figures, with commas: "680,000". */
+const twoFigures = (v: number) => { const p = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 1); return (Math.round(v / p) * p).toLocaleString('en-US'); };
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** "2026-12-07" as the page says a day: "7 Dec", with the year when it is not this year. */
 const isoDay = (y: string, m: string, d: string) => `${Number(d)} ${MON[Number(m) - 1] ?? m}${Number(y) === new Date().getUTCFullYear() ? '' : ' ' + y}`;
