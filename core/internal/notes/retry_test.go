@@ -193,3 +193,25 @@ func TestStuckNoteIsEndedAndRetried(t *testing.T) {
 		t.Fatalf("the first coin's notes: %d, %d waiting, %v", all, writing, err)
 	}
 }
+
+// A note the provider was too busy for is tried once more, but only after
+// BusyWait, and it does not count as a refusal.
+func TestBusyNoteIsRetriedLater(t *testing.T) {
+	s := newService(t)
+	ctx := context.Background()
+	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
+	s.Now = func() time.Time { return now }
+	busy := `The doubter gave no usable case against: google 503: [{"error": {"code": 503, "message": "This model is currently experiencing high demand."}}]`
+	addFailed(t, s, mintA, busy, now.Add(-10*time.Minute))
+	if ref, err := s.DB.RefusedToday(ctx, now); err != nil || len(ref.Due) != 0 || !ref.Latest.IsZero() {
+		t.Fatalf("too soon: %+v %v", ref, err)
+	}
+	if _, refused, err := s.DB.ProviderRefused(ctx, now.Add(-time.Hour)); err != nil || refused {
+		t.Fatalf("a busy provider read as a refusal: %v %v", refused, err)
+	}
+	now = now.Add(25 * time.Minute)
+	ref, err := s.DB.RefusedToday(ctx, now)
+	if err != nil || len(ref.Due) != 1 || ref.Due[0].Token.Mint != mintA {
+		t.Fatalf("after the wait: %+v %v", ref, err)
+	}
+}

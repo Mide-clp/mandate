@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"regexp"
 	"time"
 
 	"github.com/mide-clp/longtail-platform/go/clients"
@@ -51,7 +52,8 @@ type Refusals struct {
 
 // RefusedToday lists the notes created since 00:00 UTC that failed because
 // the AI provider turned them away, or because nobody wrote them in
-// StuckAfter, and have not been retried.
+// StuckAfter, or because the provider was too busy at least BusyWait ago,
+// and have not been retried.
 func (d DB) RefusedToday(ctx context.Context, now time.Time) (Refusals, error) {
 	var out Refusals
 	rows, err := d.Pool.Query(ctx, `select n.id, n.mint, n.symbol, n.name, n.coin_id, coalesce(n.wallet_hash, ''), coalesce(n.wallet_short, ''),
@@ -73,6 +75,13 @@ func (d DB) RefusedToday(ctx context.Context, now time.Time) (Refusals, error) {
 			&errText, &at, &retried, &isRetry); err != nil {
 			return out, err
 		}
+		if providerBusy.MatchString(errText) && !providerRefusal.MatchString(errText) {
+			// the provider was too busy: tried once more after BusyWait
+			if !retried && !isRetry && now.Sub(at) >= BusyWait {
+				out.Due = append(out.Due, n)
+			}
+			continue
+		}
 		if !providerRefusal.MatchString(errText) && errText != stuckErr {
 			continue
 		}
@@ -85,6 +94,15 @@ func (d DB) RefusedToday(ctx context.Context, now time.Time) (Refusals, error) {
 	}
 	return out, rows.Err()
 }
+
+// providerBusy matches a writer error where the AI provider was too busy to
+// answer (Google's 503 "high demand"). Such a note is not a refusal: it does
+// not stop new notes, and it gets its one retry after BusyWait.
+var providerBusy = regexp.MustCompile(`(?i)(google|gemini|provider)[^0-9]{0,12}503|UNAVAILABLE|high demand|overloaded`)
+
+// BusyWait is how long a note the provider was too busy for waits before
+// its one retry.
+const BusyWait = 30 * time.Minute
 
 // AnsweredSince says whether a note was written after t.
 func (d DB) AnsweredSince(ctx context.Context, t time.Time) (bool, error) {
