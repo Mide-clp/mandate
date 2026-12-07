@@ -50,7 +50,7 @@
   const nBroken = $derived(posts.filter((p) => p === 'broken').length), nClose = $derived(posts.filter((p) => p === 'close').length);
   const nUnknown = $derived(posts.filter((p) => p === 'unknown').length);
   const verdictLine = $derived(
-    stamp === 'holds' && nUnknown ? `${nAll - nUnknown} of ${nAll} conditions hold. Mandate could not tell for ${nUnknown === 1 ? 'one' : nUnknown} at the last check.` :
+    stamp === 'holds' && nUnknown ? `${nAll - nUnknown} of ${nAll} conditions hold. Mandate could not tell for ${['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][nUnknown] ?? nUnknown} at the last check.` :
     stamp === 'holds' ? (nAll === 1 ? 'The one condition holds.' : `All ${nAll} conditions hold.`) : stamp === 'close' ? `${nClose} of ${nAll} conditions ${nClose === 1 ? 'is' : 'are'} close to breaking.` : `${nBroken} of ${nAll} conditions ${nBroken === 1 ? 'is' : 'are'} broken.`
   );
 
