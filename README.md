@@ -49,6 +49,8 @@ curl -H "Authorization: Bearer $T" http://localhost:8803/api/admin/holdings-rule
 
 The research engine's own reads and changes go through `http://localhost:8803/api/research/` with the same token.
 
+For local testing only, `MANDATE_DEV_VIEW_AS=1` in `.env` lets the operator see the signed-in pages as any wallet: `curl -X POST -H "Authorization: Bearer $T" -d '{"wallet":"<address>"}' http://localhost:8803/api/operator/view-as` sets a view-only sign-in cookie that can look but never sign, save or delete. Each use is logged. Never turn it on for a public deployment; off, the address answers 404.
+
 ## What it does
 
 1. **Paste a wallet, a coin or a Squads.** One box on Home takes all three. Mandate only looks at what is public on Solana and CoinGecko.

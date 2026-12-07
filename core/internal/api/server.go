@@ -123,6 +123,10 @@ type Server struct {
 	Forget func(ctx context.Context, wallet string) error
 	// Admin serves /api/admin/ (internal/admin), for the operator (admin token).
 	Admin http.Handler
+	// ViewAs turns on POST /api/operator/view-as (MANDATE_DEV_VIEW_AS=1, for
+	// local testing only): with the admin token too, it opens a view-only
+	// sign-in as any wallet (viewas.go). Off, the route answers 404.
+	ViewAs bool
 	// CheckupKind says what an address to check is (resolve's kinds:
 	// squads, wallet, mint) and, for a Squads, its multisig; an error is
 	// Solana's. Set, a check-up runs on a Squads only. Nil: on any address.
@@ -459,8 +463,9 @@ func (s *Server) Handler() http.Handler {
 		top.Handle("/api/record", s.PublicRecord)
 		top.Handle("/api/record/responses/", s.PublicRecord)
 	}
+	top.HandleFunc("POST /api/operator/view-as", s.postViewAs)
 	top.Handle("/", teamScoped(s.Guard.Middleware(mux)))
-	return s.visitors(s.adminGate(top))
+	return s.visitors(s.adminGate(s.viewOnly(top)))
 }
 
 // Route groups add their routes here (one file per group) before Handler

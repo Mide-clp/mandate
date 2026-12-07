@@ -116,6 +116,14 @@ func main() {
 		Mode:          func(ctx context.Context) api.Mode { return mode() },
 		InternalToken: func() string { return keys.Value(keys.Internal) },
 		WebDir:        env("WEB_DIR", "/app/web"),
+		ViewAs:        env("DEV_VIEW_AS", "") == "1", // local testing only (.env.example)
+	}
+	if srv.ViewAs {
+		log.Printf("%s: view as a wallet is on (MANDATE_DEV_VIEW_AS=1): for local testing only, never on a public deployment", app.Name)
+	} else if n, err := srv.EndViewAs(ctx); err != nil {
+		log.Printf("%s: view as a wallet: could not end the view-only sign-ins: %v", app.Name, err)
+	} else if n > 0 {
+		log.Printf("%s: view as a wallet is off: ended %d view-only sign-ins", app.Name, n)
 	}
 
 	useCheckups(ctx, srv, st, pool)         // the public check-up: routes outside sign-in, fair use from the environment
