@@ -336,7 +336,7 @@ func TestReportMapped(t *testing.T) {
 	}
 	e.open, e.reportID, e.report, e.run = true, "rep-1", fullReport, fullRun
 	e.asks = `{"asks":[{"id":"ask-1","question":"What would break the case?","fresh":true,"status":"done","created_at":"2026-12-12T16:40:00Z",
-		"answer":{"answer":"Pools under $20 million.","would_change":["A release date brought forward"],"sources":[{"claim":"Pools: $25 million","ref":"S1","source":"CoinGecko","date":"2026-12-14","url":null}],"gaps":["No release calendar."],"fresh":{"asked":true}}},
+		"answer":{"answer":"Pools under $20 million [S1].","answer_sources":[{"ref":"S1","source":"CoinGecko pools","date":"2026-12-14","url":"https://www.geckoterminal.com/solana/pools","web":false},{"ref":"W1","source":"A page","date":null,"url":"javascript:alert(1)","web":true}],"would_change":["A release date brought forward"],"sources":[{"claim":"Pools: $25 million","ref":"S1","source":"CoinGecko","date":"2026-12-14","url":null}],"gaps":["No release calendar."],"fresh":{"asked":true}}},
 		{"question":"Still waiting?","fresh":false,"status":"queued","created_at":"2026-12-13T10:00:00Z","answer":null}]}`
 	r, ok := s.Report(ctx, mintA, "AAA")
 	if !ok || !r.Researching {
@@ -386,8 +386,10 @@ func TestReportMapped(t *testing.T) {
 		t.Fatalf("mine %+v %v", mine, ok)
 	}
 	a := mine[0]
-	if a.ID != "ask-1" || a.State != "done" || a.Question != "What would break the case?" || !a.Fresh || a.Answer != "Pools under $20 million." || len(a.WouldChange) != 1 ||
-		len(a.Sources) != 1 || a.Sources[0] != (AskSource{"Pools: $25 million", "CoinGecko", "2026-12-14"}) || len(a.Gaps) != 1 {
+	if a.ID != "ask-1" || a.State != "done" || a.Question != "What would break the case?" || !a.Fresh || a.Answer != "Pools under $20 million [S1]." || len(a.WouldChange) != 1 ||
+		len(a.Sources) != 1 || a.Sources[0] != (AskSource{"Pools: $25 million", "S1", "CoinGecko", "2026-12-14", ""}) || len(a.Gaps) != 1 ||
+		len(a.AnswerSources) != 2 || a.AnswerSources[0].Ref != "S1" || a.AnswerSources[0].URL != "https://www.geckoterminal.com/solana/pools" ||
+		a.AnswerSources[1].URL != "" || !a.AnswerSources[1].Web || a.AnswerSources[1].Date != nil {
 		t.Fatalf("ask %+v", a)
 	}
 	if other, _ := s.Mine(ctx, mintA, "WaLLetOther"+strings.Repeat("A", 32)); len(other) != 0 {

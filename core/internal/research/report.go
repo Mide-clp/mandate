@@ -77,14 +77,29 @@ type Ask struct {
 	Answer      string      `json:"answer,omitempty"`
 	WouldChange []string    `json:"would_change"`
 	Sources     []AskSource `json:"sources"`
-	Gaps        []string    `json:"gaps"`
+	// AnswerSources are the sources the answer's [S1]-style marks name, in
+	// the engine's order.
+	AnswerSources []AnswerSource `json:"answer_sources"`
+	Gaps          []string       `json:"gaps"`
 }
 
 // AskSource is one claim an answer rests on, with where and when it is from.
 type AskSource struct {
 	Claim  string `json:"claim"`
+	Ref    string `json:"ref"`
 	Source string `json:"source"`
 	Date   string `json:"date"`
+	URL    string `json:"url"`
+}
+
+// AnswerSource is one source an answer cites: its mark (S1), what it is,
+// its date, its address when it has one, and whether it is from the web.
+type AnswerSource struct {
+	Ref    string  `json:"ref"`
+	Source string  `json:"source"`
+	Date   *string `json:"date"`
+	URL    string  `json:"url"`
+	Web    bool    `json:"web"`
 }
 
 // Report reads the engine's research on a coin Mandate sent it, kept a
@@ -167,10 +182,13 @@ type (
 		WouldChange []string `json:"would_change"`
 		Sources     []struct {
 			Claim  string  `json:"claim"`
+			Ref    string  `json:"ref"`
 			Source string  `json:"source"`
 			Date   *string `json:"date"`
+			URL    *string `json:"url"`
 		} `json:"sources"`
-		Gaps []string `json:"gaps"`
+		AnswerSources []AnswerSource `json:"answer_sources"`
+		Gaps          []string       `json:"gaps"`
 	}
 )
 
@@ -389,7 +407,7 @@ func mapAsks(l askList) []Ask {
 		case "failed", "cancelled":
 			state = "unfinished"
 		}
-		x := Ask{ID: a.ID, State: state, Question: a.Question, AskedAt: a.CreatedAt.UTC(), Fresh: a.Fresh, WouldChange: []string{}, Sources: []AskSource{}, Gaps: []string{}}
+		x := Ask{ID: a.ID, State: state, Question: a.Question, AskedAt: a.CreatedAt.UTC(), Fresh: a.Fresh, WouldChange: []string{}, Sources: []AskSource{}, AnswerSources: []AnswerSource{}, Gaps: []string{}}
 		var ans askAnswer
 		if a.Status == "done" && len(a.Answer) > 0 && json.Unmarshal(a.Answer, &ans) == nil {
 			x.Answer = ans.Answer
@@ -401,7 +419,17 @@ func mapAsks(l askList) []Ask {
 				if src.Date != nil {
 					d = *src.Date
 				}
-				x.Sources = append(x.Sources, AskSource{Claim: src.Claim, Source: src.Source, Date: d})
+				u := ""
+				if src.URL != nil && webURL(*src.URL) {
+					u = *src.URL
+				}
+				x.Sources = append(x.Sources, AskSource{Claim: src.Claim, Ref: src.Ref, Source: src.Source, Date: d, URL: u})
+			}
+			for _, as := range ans.AnswerSources {
+				if !webURL(as.URL) {
+					as.URL = ""
+				}
+				x.AnswerSources = append(x.AnswerSources, as)
 			}
 			if ans.Gaps != nil {
 				x.Gaps = ans.Gaps
@@ -410,4 +438,9 @@ func mapAsks(l askList) []Ask {
 		out = append(out, x)
 	}
 	return out
+}
+
+// webURL keeps only an http or https address for a link a page draws.
+func webURL(u string) bool {
+	return strings.HasPrefix(u, "https://") || strings.HasPrefix(u, "http://")
 }
