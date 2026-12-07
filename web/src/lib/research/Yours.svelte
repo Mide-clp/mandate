@@ -231,6 +231,7 @@
   .keepit { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 16px 0 0; }
   .keepit span { max-width: 62ch; color: var(--ink-2); }
   .sub { font: 600 13px var(--sans); color: var(--ink-2); margin: 22px 0 0; }
+  .askbox .sub { font: 600 12px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); margin: 0; }
   .ask { margin-top: 12px; }
   .ask .f { display: flex; gap: 8px; }
   .ask .f input { flex: 1; height: 44px; min-height: 44px; padding: 0 14px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--sheet); color: var(--ink); font: inherit; min-width: 0; }
