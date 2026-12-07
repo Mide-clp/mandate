@@ -7,7 +7,7 @@
     const d = new Date();
     return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1));
   });
-  const local = $derived(when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+  const local = $derived(when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }));
   const utc = $derived(`${String(when.getUTCHours()).padStart(2, '0')}:${String(when.getUTCMinutes()).padStart(2, '0')} UTC`);
   const inAbout = $derived.by(() => {
     const m = Math.max(1, Math.round((when.getTime() - Date.now()) / 60000));

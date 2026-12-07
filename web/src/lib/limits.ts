@@ -13,5 +13,5 @@ export function resetWords(at?: string | null): string {
   const when = at && !Number.isNaN(Date.parse(at)) ? new Date(at) : new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1));
   const m = Math.max(1, Math.round((when.getTime() - Date.now()) / 60000));
   const left = m < 60 ? `${m} ${m === 1 ? 'minute' : 'minutes'}` : `${Math.round(m / 60)} ${Math.round(m / 60) === 1 ? 'hour' : 'hours'}`;
-  return `${when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} your time (in about ${left})`;
+  return `${when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })} your time (in about ${left})`;
 }
