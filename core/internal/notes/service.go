@@ -41,6 +41,9 @@ const WSOL = "So11111111111111111111111111111111111111112"
 // (the notes' daily count or AI allowance, or the visitor's own share).
 var ErrDayLimit = errors.New("the day's note limits are reached")
 
+// ErrPaused marks a note not started because notes are switched off.
+var ErrPaused = errors.New("notes are switched off")
+
 // MaxHoldings is the most of a wallet's holdings researched by default
 // (holdingrules.Default.MaxCoins).
 const MaxHoldings = 25
@@ -404,6 +407,9 @@ func (s *Service) Ask(ctx context.Context, t Token, walletHash, walletShort stri
 		return 0, err
 	}
 	if ok, why := s.canQueue(ctx); !ok {
+		if s.Killed != nil && s.Killed(ctx) {
+			return 0, fmt.Errorf("%w: %s", ErrPaused, why)
+		}
 		return 0, errors.New(why)
 	}
 	var price *cg.Draft

@@ -20,6 +20,10 @@ import (
 // notes away).
 const StartLine = "Mandate could not start the note just now. Try again in a minute."
 
+// PausedLine is the line when notes are switched off (the same words as
+// GET /api/status notes_line).
+const PausedLine = "Mandate is not writing new notes right now. The notes already written stay as they are."
+
 // ErrDayLimit marks a start refused by the day's limits (the notes' daily
 // count or AI allowance): the line is LimitLine.
 var ErrDayLimit = notes.ErrDayLimit
@@ -73,6 +77,8 @@ func (s *Starter) start(ctx context.Context, q string, anyway bool) (Coin, error
 		c.State, c.Line = StateLimit, StartLine
 		if errors.Is(err, ErrDayLimit) {
 			c.Line = LimitLine
+		} else if errors.Is(err, notes.ErrPaused) {
+			c.Line = PausedLine
 		}
 		return c, nil
 	}

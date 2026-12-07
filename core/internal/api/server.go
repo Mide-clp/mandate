@@ -539,12 +539,19 @@ func (s *Server) deleteMe(w http.ResponseWriter, r *http.Request) {
 }
 
 // Status is GET /api/status: whether Mandate is running, when it last
-// checked the coins' conditions and when it checks next. Open to anyone.
+// checked the coins' conditions and when it checks next, and whether a new
+// note can be started now (notes_line says so in words when it cannot).
+// Open to anyone.
 type Status struct {
 	Running     bool       `json:"running"`
+	NotesOpen   bool       `json:"notes_open"`
+	NotesLine   string     `json:"notes_line,omitempty"`
 	LastCheckAt *time.Time `json:"last_check_at"`
 	NextCheckAt time.Time  `json:"next_check_at"`
 }
+
+// NotesPausedLine is what a reader is told while no new note is started.
+const NotesPausedLine = "Mandate is not writing new notes right now. The notes already written stay as they are."
 
 func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -555,6 +562,9 @@ func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
 	out := Status{Running: !s.Store.ServicePaused(r.Context(), "kill_switch"), NextCheckAt: nextCheck(now, s.DailyHour)}
 	if s.LastCheck != nil {
 		out.LastCheckAt = s.LastCheck(r.Context())
+	}
+	if out.NotesOpen = out.Running && !s.Store.ServicePaused(r.Context(), "pause_notes"); !out.NotesOpen {
+		out.NotesLine = NotesPausedLine
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, out)

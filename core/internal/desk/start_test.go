@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -42,6 +43,11 @@ func TestStartNote(t *testing.T) {
 	st.StartNote = func(ctx context.Context, tk notes.Token) error { return ErrDayLimit }
 	if c, _ := st.Start(ctx, mintA); c.State != StateLimit || c.Line != LimitLine {
 		t.Fatalf("day limit: %+v", c)
+	}
+	// Notes switched off: limit with the line that says so.
+	st.StartNote = func(ctx context.Context, tk notes.Token) error { return fmt.Errorf("%w: off", notes.ErrPaused) }
+	if c, _ := st.Start(ctx, mintA); c.State != StateLimit || c.Line != PausedLine {
+		t.Fatalf("paused: %+v", c)
 	}
 	// Any other refusal: limit with the neutral line.
 	st.StartNote = func(ctx context.Context, tk notes.Token) error { return errors.New("no Gemini key") }

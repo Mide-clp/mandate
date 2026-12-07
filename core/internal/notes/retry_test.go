@@ -144,3 +144,52 @@ func TestBatchFailureLogLine(t *testing.T) {
 		t.Fatalf("no address or error text: %q", got)
 	}
 }
+
+// A note nobody wrote in 20 minutes is ended, its coin is free again, and it
+// gets the one retry; a younger one is left alone.
+func TestStuckNoteIsEndedAndRetried(t *testing.T) {
+	s := newService(t)
+	ctx := context.Background()
+	now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
+	s.Now = func() time.Time { return now }
+	p := s.DB.Pool
+	add := func(mint string, at time.Time) (id int64) {
+		if err := p.QueryRow(ctx, `insert into mandate.analyst_note (mint, symbol, created_at) values ($1, 'X', $2) returning id`, mint, at).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	old := add(mintA, now.Add(-21*time.Minute))
+	young := add(mintB, now.Add(-19*time.Minute))
+	status := func(id int64) (st string) {
+		if err := p.QueryRow(ctx, `select status from mandate.analyst_note where id = $1`, id).Scan(&st); err != nil {
+			t.Fatal(err)
+		}
+		return st
+	}
+	res, err := s.RetryRefused(ctx, func(context.Context) (bool, error) { return true, nil }, nil)
+	if err != nil || res.Due != 1 || res.Started != 1 {
+		t.Fatalf("retry: %+v %v", res, err)
+	}
+	if status(old) != "failed" || status(young) != "writing" {
+		t.Fatalf("old %s, young %s", status(old), status(young))
+	}
+	var again int
+	if err := p.QueryRow(ctx, `select count(*) from mandate.analyst_note where mint = $1 and status = 'writing' and id <> $2`, mintA, old).Scan(&again); err != nil || again != 1 {
+		t.Fatalf("the ended note's retry: %d %v", again, err)
+	}
+	// the retry was asked for now (the database's own clock stamped it)
+	if _, err := p.Exec(ctx, `update mandate.analyst_note set created_at = $2 where mint = $1 and status = 'writing'`, mintA, now); err != nil {
+		t.Fatal(err)
+	}
+	// an hour on, the younger one is ended and retried; the first note's
+	// retry, stuck too, is ended and not tried a third time
+	now = now.Add(time.Hour)
+	if res, err = s.RetryRefused(ctx, func(context.Context) (bool, error) { return true, nil }, nil); err != nil || res.Due != 1 || res.Started != 1 {
+		t.Fatalf("second pass: %+v %v", res, err)
+	}
+	var all, writing int
+	if err := p.QueryRow(ctx, `select count(*), count(*) filter (where status = 'writing') from mandate.analyst_note where mint = $1`, mintA).Scan(&all, &writing); err != nil || all != 2 || writing != 0 {
+		t.Fatalf("the first coin's notes: %d, %d waiting, %v", all, writing, err)
+	}
+}

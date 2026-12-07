@@ -212,6 +212,23 @@ func (d DB) Claim(ctx context.Context, now time.Time) (Note, error) {
 		returning `+noteCols, now, MaxAttempts, now.Add(-StaleAfter)))
 }
 
+// StuckAfter is how long a note may sit waiting for its words, from the
+// moment it was asked for, before it is failed. Writing takes a minute or
+// two; a note this old has nobody working on it.
+const StuckAfter = 20 * time.Minute
+
+// stuckErr is the reason on a note failed by FailStuck. Such a note gets the
+// same one retry a refused note gets (RefusedToday).
+const stuckErr = "No reply in 20 minutes."
+
+// FailStuck fails every note that has waited longer than StuckAfter and says
+// how many, so the coin is free for a new note and the retry may take it.
+func (d DB) FailStuck(ctx context.Context, now time.Time) (int64, error) {
+	tag, err := d.Pool.Exec(ctx, `update mandate.analyst_note set status = 'failed', error = $2
+		where status = 'writing' and created_at < $1`, now.Add(-StuckAfter), stuckErr)
+	return tag.RowsAffected(), err
+}
+
 // Fail ends a note without words.
 func (d DB) Fail(ctx context.Context, id int64, status, why string, refused any, model string) error {
 	var rj []byte

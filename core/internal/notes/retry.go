@@ -50,7 +50,8 @@ type Refusals struct {
 }
 
 // RefusedToday lists the notes created since 00:00 UTC that failed because
-// the AI provider turned them away and have not been retried.
+// the AI provider turned them away, or because nobody wrote them in
+// StuckAfter, and have not been retried.
 func (d DB) RefusedToday(ctx context.Context, now time.Time) (Refusals, error) {
 	var out Refusals
 	rows, err := d.Pool.Query(ctx, `select n.id, n.mint, n.symbol, n.name, n.coin_id, coalesce(n.wallet_hash, ''), coalesce(n.wallet_short, ''),
@@ -72,7 +73,7 @@ func (d DB) RefusedToday(ctx context.Context, now time.Time) (Refusals, error) {
 			&errText, &at, &retried, &isRetry); err != nil {
 			return out, err
 		}
-		if !providerRefusal.MatchString(errText) {
+		if !providerRefusal.MatchString(errText) && errText != stuckErr {
 			continue
 		}
 		if at.After(out.Latest) {
@@ -126,12 +127,17 @@ func (r RetryResult) String() string {
 	return s
 }
 
-// RetryRefused tries today's refused notes again once the AI provider
-// answers again. check is the tiny request (nil: only a written note tells);
+// RetryRefused ends the notes nobody wrote in StuckAfter, then tries
+// today's refused and ended notes again once the AI provider answers again. check is the tiny request (nil: only a written note tells);
 // callsLeft, when set, is how many of the notes' CoinGecko calls remain
 // today, and a retry starts only while a full read fits.
 func (s *Service) RetryRefused(ctx context.Context, check ProviderCheck, callsLeft func(context.Context) int) (RetryResult, error) {
 	var res RetryResult
+	if n, err := s.DB.FailStuck(ctx, s.now()); err != nil {
+		return res, err
+	} else if n > 0 {
+		log.Printf("notes: %d waited more than %d minutes for their words and were ended", n, int(StuckAfter.Minutes()))
+	}
 	ref, err := s.DB.RefusedToday(ctx, s.now())
 	if err != nil {
 		return res, err
