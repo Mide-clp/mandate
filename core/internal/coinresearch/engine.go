@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"math"
 	"net/http"
 	"net/url"
@@ -46,7 +47,12 @@ func (e *Engine) get(ctx context.Context, path string, out any) error {
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("%w: %d", errEngine, resp.StatusCode)
 	}
-	return json.NewDecoder(io.LimitReader(resp.Body, 16<<20)).Decode(out)
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 16<<20)).Decode(out); err != nil {
+		// a shape core does not expect blanks a part of the page: say which
+		log.Printf("coin research: the engine's answer to %s did not read: %v", strings.SplitN(path, "?", 2)[0], err)
+		return fmt.Errorf("%w: %v", errEngine, err)
+	}
+	return nil
 }
 
 // engine shapes, as its API returns them
