@@ -175,7 +175,7 @@
                     <div><dt><span class="t-data sn">{s.n}</span> {s.label}</dt><dd class="t-secondary">{STAGE_HELP[s.key]}</dd></div>
                   {/each}
                 </dl>
-                <p class="t-secondary dnote"><a class="u" href="/research/ideas">Open ideas</a> · <a class="u" href="/research/admin/assets">Open all assets</a></p>
+                <p class="t-secondary dnote"><a class="u" href="/research/admin/assets">Open all assets</a></p>
               {/snippet}
             </PopCard>
             <PopCard id="r-ratings" i={2} kicker="Latest ratings" title="The latest ratings" line={ratingsLine}>
@@ -214,7 +214,7 @@
                     {#each holding as r (r.id)}<li><a class="bname" href={`/research/coin/${r.id}`}>{r.name}<span class="t-caption bsub">{assetLine(r)}</span></a></li>{/each}
                   </ul>
                 {/if}
-                <p class="t-secondary dnote">Paper trading: practice positions with no real money. <a class="u" href="/research/admin/portfolio">Open the Portfolio</a> for every position.</p>
+                <p class="t-secondary dnote">Paper trading: practice positions with no real money.</p>
               {/snippet}
             </PopCard>
           </div>

@@ -301,7 +301,7 @@
               <div class="gap"><BookBar positions={positions.data ?? []} /></div>
               <PositionList positions={positions.data ?? []} status={positions.status} limit={20} />
               {#if positions.isError}<p class="t-secondary note">Positions are not answering: {(positions.error as Error)?.message}.</p>{/if}
-              <p class="t-secondary note">{pricesChecked ? `Prices ${pricesChecked.replace(/^prices /, '')}.` : ''} Paper trading; no real money moves. <a class="u" href="/research/admin/portfolio">Open the Portfolio</a> for every book and position.</p>
+              <p class="t-secondary note">{pricesChecked ? `Prices ${pricesChecked.replace(/^prices /, '')}.` : ''} Paper trading; no real money moves.</p>
             {/snippet}
           </PopCard>
           <PopCard id="now" i={1} kicker="Mandate now" title="Is anything wrong?" line={nowLine} bind:open={nowOpen}>

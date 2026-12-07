@@ -59,7 +59,6 @@
       {:else}
         Ask me before each deep dive is <b>off</b>: ideas the initial screen rates high go straight to deep research.
       {/if}
-      <a class="u" href="/research/signoff" onclick={() => onnavigate?.()}>Open research approvals</a>
     </p>
   {:else if q.isError}
     <p class="t-secondary muted">The controls are not answering: {(q.error as Error).message}.</p>
@@ -78,5 +77,4 @@
   .cap { margin-top: var(--size-1); color: var(--fg-muted); text-wrap: pretty; }
   .cap b { color: var(--fg); font-weight: 500; }
   .warn { color: var(--fg-warning); text-wrap: pretty; }
-  .u { margin-left: var(--size-1); color: var(--fg); text-decoration: underline 1px; text-underline-offset: 3px; }
 </style>

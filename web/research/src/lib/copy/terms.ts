@@ -8,9 +8,9 @@ import type { Term } from './glossary';
 
 const P = {
   home: { label: 'Home', href: '/research' }, live: { label: 'Activity', href: '/research/admin/live' }, research: { label: 'Research', href: '/research/admin/flow' },
-  watch: { label: 'Watchlists', href: '/research/admin/watchlist' }, book: { label: 'Portfolio', href: '/research/admin/portfolio' }, money: { label: 'Money', href: '/research/admin/money' },
-  tune: { label: 'Settings', href: '/research/platform/settings' }, finds: { label: 'Ideas', href: '/research/ideas' }, signoff: { label: 'Research approvals', href: '/research/signoff' },
-  controls: { label: 'Controls', href: '/research/admin/controls' }, themes: { label: 'Themes', href: '/research/themes' }, find: { label: 'Find new', href: '/research/admin/stages/find' }, assets: { label: 'Assets', href: '/research/admin/assets' },
+  watch: { label: 'All assets', href: '/research/admin/assets' }, book: { label: 'Home', href: '/research/admin' }, money: { label: 'Money', href: '/research/admin/money' },
+  tune: { label: 'Settings', href: '/research/platform/settings' }, finds: { label: 'All assets', href: '/research/admin/assets' }, signoff: { label: 'Controls', href: '/research/admin/controls' },
+  controls: { label: 'Controls', href: '/research/admin/controls' }, themes: { label: 'Controls', href: '/research/admin/controls' }, find: { label: 'Controls', href: '/research/admin/controls' }, assets: { label: 'Assets', href: '/research/admin/assets' },
   dives: { label: 'Deep dives', href: '/research/admin/deep-dives' }, sessions: { label: 'AI sessions', href: '/research/admin/runs' }, claims: { label: 'Evidence', href: '/research/admin/evidence' },
   log: { label: 'Activity log', href: '/research/admin/tape' }, status: { label: 'System status', href: '/research/admin/ops' }, guide: { label: 'Guide', href: '/guide' },
 };

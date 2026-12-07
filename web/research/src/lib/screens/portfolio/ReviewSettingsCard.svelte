@@ -77,7 +77,7 @@
       {#if runnable}
         <Button variant="neutral" size="sm" glyph="rotate-cw" data-review-run aria-haspopup="dialog" onclick={() => (runOpen = true)}>Run the review now</Button>
       {/if}
-      {#if compact}<Button variant="link" size="sm" href="/research/admin/portfolio/review">Open the daily review</Button>{/if}
+      
       <Button variant="link" size="sm" href="/research/platform/settings#portfolio">Change its time and rules in Settings</Button>
     </div>
   {/if}

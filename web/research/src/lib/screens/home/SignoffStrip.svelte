@@ -19,7 +19,7 @@
     <h2 class="head" id="signoff-strip-h"><span class="n">{row.number}</span> {row.title?.replace(/^\d+ /, '')}</h2>
     <p class="t-secondary why">{row.why}</p>
   </div>
-  <Button variant="primary" orb allowWhilePaused href="/research/signoff" data-verb="Review" aria-label={`Review: ${row.title}`}>Review the finds</Button>
+  <Button variant="primary" orb allowWhilePaused href="/research/admin/controls" data-verb="Review" aria-label={`Review: ${row.title}`}>Review the finds</Button>
 </section>
 
 <style>

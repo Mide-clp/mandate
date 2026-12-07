@@ -259,10 +259,10 @@
                     <p class="t-secondary muted">{dollars(totals.invested)} put in. Sold positions earned {dollars(totals.realized_pnl, true)} more. Prices every 30 min.</p>
                     <EquityCurve points={book.data.history} height={140} />
                     <PositionList positions={holdings} status="success" limit={20} />
-                    <p class="t-secondary muted note"><a class="link" href="/research/admin/portfolio">Open the Portfolio</a> for every book, its exit plans and its log.</p>
+                    
                   </div>
                 {:else if portfolios.data && !bookId}
-                  <p class="t-secondary muted note">No open positions. An asset you mark ready to buy opens one in the <a class="link" href="/research/admin/portfolio">Portfolio</a>.</p>
+                  <p class="t-secondary muted note">No open positions. </p>
                 {:else if book.isError || portfolios.isError}
                   <p class="t-secondary muted note">The portfolio is not answering.</p>
                 {:else}<Skeleton lines={4} />{/if}

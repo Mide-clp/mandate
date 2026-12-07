@@ -20,13 +20,7 @@ export const views: View[] = [
   { screen: 'researched', anchor: 'field-h', label: 'Evidence against chance', keywords: ['field', 'chart'] },
   { screen: 'researched', anchor: 'watch-h', label: 'Researched assets', keywords: ['researched', 'list'] },
 
-  { screen: 'watchlist', anchor: 'wl-al-h', label: 'Price alerts', keywords: ['alerts'] },
-  { screen: 'watchlist', anchor: 'wl-sp-h', label: 'Move since added', keywords: ['moves'] },
 
-  { screen: 'portfolio', anchor: 'pf-value-h', label: 'Value', keywords: ['book', 'worth'] },
-  { screen: 'portfolio', anchor: 'pf-gain-h', label: 'Where the gain came from', keywords: ['gain', 'on paper', 'banked'] },
-  { screen: 'portfolio', anchor: 'pf-pos-h', label: 'Positions', keywords: ['holdings', 'exit plan', 'thesis'] },
-  { screen: 'portfolio', anchor: 'pf-log-all-h', label: 'Every change', keywords: ['log', 'history'] },
 
   // The asset page, a research note in investor order; a stock has Fundamentals and News and filings
   // where a coin has On-chain, and only the parts on the page are listed.

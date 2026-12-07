@@ -42,9 +42,6 @@ export const screens: Screen[] = [
   { id: 'home', label: 'Home', value: 'go:home', path: '/research/admin', nav: true, order: 1, chord: 'H', phone: true, title: () => 'Home', glyph: 'house', tier: 5 * MIN, keywords: ['needs you', 'inbox', 'digest', 'since you looked', 'desk'] },
 
   { id: 'live', label: 'Activity', navLabel: 'Live', value: 'go:live', path: '/research/admin/live', nav: true, order: 2, chord: 'L', phone: true, title: () => 'Activity', glyph: 'activity', tier: MIN, keywords: ['live', 'jobs', 'providers', 'running', 'errors', 'presence'] },
-  // The lead: the
-  // chains of actions it proposes, each waiting for you, its track record and its switch.
-  { id: 'lead', label: 'Lead', value: 'go:lead', path: '/research/admin/lead', nav: false, parent: 'live', order: 1.7, chord: null, phone: false, title: () => 'Lead', tier: MIN, keywords: ['lead agent', 'proposals', 'chains', 'accept or deny', 'track record'] },
   { id: 'queue', label: 'Queue', value: 'go:queue', path: '/research/admin/queue', nav: false, parent: 'live', order: 2, chord: null, phone: false, title: () => 'Queue', tier: MIN, keywords: ['job queue', 'in line', 'pending', 'waiting', 'next up', 'running now', 'move to front', 'cancel a job'] },
   { id: 'tape', label: 'Activity log', value: 'go:tape', path: '/research/admin/tape', nav: false, parent: 'live', order: 3, chord: null, phone: false, title: () => 'Activity log', tier: MIN, keywords: ['events', 'log', 'history', 'what happened'] },
   { id: 'ops', label: 'System status', value: 'go:ops', path: '/research/admin/ops', nav: false, parent: 'live', order: 4, chord: null, phone: false, title: () => 'System status', tier: MIN, keywords: ['errors', 'jobs', 'AI services', 'diagnostics', 'health'] },
@@ -69,10 +66,6 @@ export const screens: Screen[] = [
   { id: 'bundle', label: 'Deep dive', value: null, path: '/research/deep-dive/[id]', nav: false, parent: 'bundles', chord: null, phone: false, title: () => 'Deep dive', tier: 5 * MIN },
   { id: 'run', label: 'AI session', value: null, path: '/research/admin/runs/[id]', nav: false, parent: 'runs', chord: null, phone: false, title: (p) => `AI session ${(p.id ?? '').slice(0, 8)}`, tier: 5 * MIN },
 
-  { id: 'watchlist', label: 'Lists', value: 'go:watchlist', path: '/research/admin/watchlist', nav: true, order: 4, chord: 'W', phone: false, title: () => 'Lists', glyph: 'eye', tier: 5 * MIN, keywords: ['watching', 'lists', 'tracked coins', 'entry price', 'move since added'] },
-  { id: 'portfolio', label: 'Book', value: 'go:portfolio', path: '/research/admin/portfolio', nav: true, order: 5, chord: 'P', phone: false, title: () => 'Book', glyph: 'arrow-up-right', tier: 5 * MIN, keywords: ['book', 'paper book', 'positions', 'holdings', 'thesis', 'exit plan', 'exit ladder', 'banked', 'on paper', 'research this', 'build thesis'] },
-  // The daily portfolio review: each position's note, the deep dives it asked for and the ideas it added.
-  { id: 'portfolio-review', label: 'Daily portfolio review', navLabel: 'Daily review', value: 'go:portfolio-review', path: '/research/admin/portfolio/review', nav: false, parent: 'portfolio', order: 1, chord: null, phone: false, title: () => 'Daily portfolio review', tier: 5 * MIN, keywords: ['daily review', 'position notes', 'portfolio ideas', 'similar assets', 'recommendations', 'escalation', 'deep dive'] },
   { id: 'money', label: 'Money', value: 'go:money', path: '/research/admin/money', nav: true, order: 6, chord: 'M', phone: true, title: () => 'Money', glyph: 'coins', tier: 5 * MIN, keywords: ['costs', 'spend', 'budget', 'bill', 'AI credit', 'top up', 'ledger'] },
   { id: 'controls', label: 'Controls', value: 'go:controls', path: '/research/admin/controls', nav: false, parent: 'live', order: 5, chord: null, phone: false, title: () => 'Controls', tier: 5 * MIN, keywords: ['pause', 'resume', 'pause everything', 'stop', 'find new', 'safety check', 'scouting', 'deep research', 'verdict', 'portfolio jobs'] },
 
