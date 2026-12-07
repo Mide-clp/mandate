@@ -435,7 +435,7 @@ func (s *Server) Handler() http.Handler {
 		top.Handle("/api/record/responses/", s.PublicRecord)
 	}
 	top.Handle("/", teamScoped(s.Guard.Middleware(mux)))
-	return s.visitors(top)
+	return s.visitors(s.adminGate(top))
 }
 
 // Route groups add their routes here (one file per group) before Handler

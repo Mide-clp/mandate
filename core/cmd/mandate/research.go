@@ -87,7 +87,7 @@ func useResearchDoor(srv *api.Server, pool *pgxpool.Pool) {
 			if !ok {
 				return research.Who{}
 			}
-			return research.Who{Signed: id.Subject, Admin: id.IsAdmin()}
+			return research.Who{Signed: id.Subject, Admin: id.Subject != "" && srv.Guard.IsAdminWallet(id.Subject)}
 		},
 		// a write names Mandate's own page as its origin, or none
 		SameOrigin: func(r *http.Request) bool {

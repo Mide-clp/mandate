@@ -28,7 +28,7 @@ func useAdmin(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 			if !ok || id.Subject == "" {
 				return "", false, false
 			}
-			return notes.ShortAddress(id.Subject), true, id.IsAdmin()
+			return notes.ShortAddress(id.Subject), true, id.Subject != "" && srv.Guard.IsAdminWallet(id.Subject)
 		},
 		SameOrigin: func(r *http.Request) bool {
 			o := r.Header.Get("Origin")

@@ -300,14 +300,16 @@ func (d *Door) Handler() http.Handler {
 		}
 		switch {
 		case read && (who.Admin || (PublicRead(rest) && Scoped(rest, r.URL.Query()))):
-		case read && who.Signed == "":
-			doorSay(w, http.StatusUnauthorized, DoorSignedOut)
-			return
 		case read:
-			doorSay(w, http.StatusForbidden, DoorNotYours)
+			// a read only an admin wallet may make: as if it did not exist
+			doorSay(w, http.StatusNotFound, DoorNothing)
 			return
 		case r.Method != http.MethodPost && r.Method != http.MethodPut && r.Method != http.MethodPatch && r.Method != http.MethodDelete:
 			doorSay(w, http.StatusMethodNotAllowed, DoorNothing)
+			return
+		case !who.Admin && askOn(r.Method, rest) == "":
+			// every change but a question is an admin wallet's: as if it did not exist
+			doorSay(w, http.StatusNotFound, DoorNothing)
 			return
 		case Closed(rest):
 			doorSay(w, http.StatusForbidden, DoorClosed)
@@ -315,11 +317,11 @@ func (d *Door) Handler() http.Handler {
 		case d.SameOrigin != nil && !d.SameOrigin(r):
 			doorSay(w, http.StatusForbidden, DoorForeign)
 			return
+		case who.Admin:
 		case who.Signed == "":
 			doorSay(w, http.StatusUnauthorized, DoorSignedOut)
 			return
-		case who.Admin:
-		case askOn(r.Method, rest) != "" && d.Seam.Knows(r.Context(), askOn(r.Method, rest)):
+		case d.Seam.Knows(r.Context(), askOn(r.Method, rest)):
 		default:
 			doorSay(w, http.StatusForbidden, DoorNotYours)
 			return
