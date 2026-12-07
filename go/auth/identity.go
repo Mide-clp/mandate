@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"strings"
 )
 
 // Role is what a request may do: a user acts on their own things, an admin
@@ -21,10 +20,8 @@ const (
 //   - The bearer token is the operator: Role admin, Subject empty.
 //   - A session from the operator's token sign-in (POST /api/session) is the
 //     operator too: Role admin, Subject empty.
-//   - A wallet session: Subject is the wallet's base58 address; Role is admin
-//     when the address is in the app's admin set (WithAdmins) at the time of
-//     the request, else user. Taking an address out of the set takes its
-//     admin access away at once, without waiting for its sessions to expire.
+//   - A wallet session: Subject is the wallet's base58 address; Role is user.
+//     No wallet is ever admin: admin access is the operator's token only.
 type Identity struct {
 	Subject string
 	Role    Role
@@ -32,7 +29,7 @@ type Identity struct {
 	Bearer bool
 }
 
-// IsAdmin reports whether the identity is the operator or an admin wallet.
+// IsAdmin reports whether the identity is the operator (the token or its session).
 func (i Identity) IsAdmin() bool { return i.Role == RoleAdmin }
 
 type identityKey struct{}
@@ -50,22 +47,6 @@ func WithIdentity(ctx context.Context, id Identity) context.Context {
 	return context.WithValue(ctx, identityKey{}, id)
 }
 
-// WithAdmins sets the wallet addresses that are admins besides the bearer
-// token (the app's own list, for example from an environment variable).
-// Calling it again replaces the set.
-func (g *Guard) WithAdmins(addresses ...string) *Guard {
-	g.admins = map[string]bool{}
-	for _, a := range addresses {
-		if a = strings.TrimSpace(a); a != "" {
-			g.admins[a] = true
-		}
-	}
-	return g
-}
-
-// IsAdminWallet reports whether address is in the admin set.
-func (g *Guard) IsAdminWallet(address string) bool { return address != "" && g.admins[address] }
-
 // identityOf turns a stored session into the identity it grants now.
 func (g *Guard) identityOf(s *Session) Identity {
 	if s.Subject == "" {
@@ -77,9 +58,7 @@ func (g *Guard) identityOf(s *Session) Identity {
 		}
 		return Identity{Role: role}
 	}
-	if g.IsAdminWallet(s.Subject) {
-		return Identity{Subject: s.Subject, Role: RoleAdmin}
-	}
+	// A wallet is a user, whatever role an older session row recorded.
 	return Identity{Subject: s.Subject, Role: RoleUser}
 }
 
@@ -176,8 +155,8 @@ func (g *Guard) RequireUser(next http.Handler) http.Handler {
 	})(next)
 }
 
-// RequireAdmin lets through the bearer token, the operator's token session
-// and a wallet in the admin set.
+// RequireAdmin lets through the bearer token and the operator's token
+// session; never a wallet.
 func (g *Guard) RequireAdmin(next http.Handler) http.Handler {
 	return g.require(func(id Identity) (bool, int, string) {
 		if !id.IsAdmin() {

@@ -3,9 +3,8 @@
 -- console_sessions gains an owner:
 --   subject  the wallet address of a wallet sign-in; '' is the operator's
 --            token sign-in (or a session from before this migration)
---   role     'user' or 'admin'. For a wallet the app's admin set decides at
---            each request; this column records the role at sign-in. For the
---            operator ('' subject) it is the role.
+--   role     'user' or 'admin'. A wallet is always a user, whatever this
+--            column says. For the operator ('' subject) it is the role.
 -- Every session that exists before this migration came from the operator's
 -- token, so those rows are marked admin.
 --

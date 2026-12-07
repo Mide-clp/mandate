@@ -54,7 +54,7 @@ type wrig struct {
 func newWalletRig(t *testing.T, token string) *wrig {
 	t.Helper()
 	r := &wrig{store: newMem(), clk: &clock{t: time.Date(2026, 10, 11, 9, 0, 0, 0, time.UTC)}, admin: newKey(t)}
-	r.g = New(token, r.store, appOrigin).WithClock(r.clk.now).WithAdmins(r.admin.addr)
+	r.g = New(token, r.store, appOrigin).WithClock(r.clk.now)
 	w, err := NewWalletAuth(r.g, WalletConfig{Domain: appDomain, Name: "Example App"})
 	if err != nil {
 		t.Fatal(err)
@@ -407,17 +407,17 @@ func TestIdentity(t *testing.T) {
 	if id, ok := identifyWith(r.g, withCookie(uc)); !ok || id.Role != RoleUser || id.Subject != user.addr || id.Bearer {
 		t.Fatalf("wallet: %+v %v", id, ok)
 	}
+	// No wallet is admin, not even one whose stored row says admin (an older session).
 	ac := r.signIn(t, r.admin)
-	if id, ok := identifyWith(r.g, withCookie(ac)); !ok || id.Role != RoleAdmin || id.Subject != r.admin.addr {
-		t.Fatalf("admin wallet: %+v %v", id, ok)
+	if id, ok := identifyWith(r.g, withCookie(ac)); !ok || id.Role != RoleUser || id.Subject != r.admin.addr {
+		t.Fatalf("any wallet is a user: %+v %v", id, ok)
 	}
-	if row := r.store.rows[string(HashID(ac.Value))]; row.s.Role != RoleAdmin {
-		t.Fatalf("admin wallet stored role %q", row.s.Role)
+	if row := r.store.rows[string(HashID(ac.Value))]; row.s.Role != RoleUser {
+		t.Fatalf("wallet stored role %q", row.s.Role)
 	}
-	// Leaving the admin set takes admin access away at once.
-	r.g.WithAdmins()
+	r.store.rows[string(HashID(ac.Value))].s.Role = RoleAdmin
 	if id, _ := identifyWith(r.g, withCookie(ac)); id.Role != RoleUser {
-		t.Fatalf("removed admin: %+v", id)
+		t.Fatalf("a stored admin role on a wallet session: %+v", id)
 	}
 	// The operator's token sign-in is admin with no wallet.
 	w := r.do("POST", "/api/session", map[string]string{"token": fakeToken}, origin(appOrigin))
@@ -437,6 +437,7 @@ func TestRequireUserAndAdmin(t *testing.T) {
 	user := newKey(t)
 	uc := r.signIn(t, user)
 	ac := r.signIn(t, r.admin)
+	oc := sessionCookieOf(t, r.do("POST", "/api/session", map[string]string{"token": fakeToken}, origin(appOrigin)))
 	cases := []struct {
 		name      string
 		opts      []reqOpt
@@ -445,7 +446,8 @@ func TestRequireUserAndAdmin(t *testing.T) {
 		{"anonymous", nil, 401, 401},
 		{"wrong bearer", []reqOpt{bearer("wrong")}, 401, 401},
 		{"user wallet", []reqOpt{withCookie(uc)}, 200, 403},
-		{"admin wallet", []reqOpt{withCookie(ac)}, 200, 200},
+		{"another wallet", []reqOpt{withCookie(ac)}, 200, 403},
+		{"operator session", []reqOpt{withCookie(oc)}, 403, 200},
 		{"bearer", []reqOpt{bearer(fakeToken)}, 403, 200},
 	}
 	for _, tc := range cases {
@@ -477,8 +479,11 @@ func TestRequireUserAndAdmin(t *testing.T) {
 		t.Fatalf("cookie write with no Origin: %d", rec.Code)
 	}
 	// Passed (the proxy's "send on with the bearer") is for admins only.
-	if w := r.do("POST", "/api/thing", nil, withCookie(ac), origin(appOrigin)); w.Code != 204 || w.Header().Get("X-Passed") != "admin" {
-		t.Fatalf("admin write: %d passed=%q", w.Code, w.Header().Get("X-Passed"))
+	if w := r.do("POST", "/api/thing", nil, withCookie(oc), origin(appOrigin)); w.Code != 204 || w.Header().Get("X-Passed") != "admin" {
+		t.Fatalf("operator write: %d passed=%q", w.Code, w.Header().Get("X-Passed"))
+	}
+	if w := r.do("POST", "/api/thing", nil, withCookie(ac), origin(appOrigin)); w.Code != 204 || w.Header().Get("X-Passed") != "" {
+		t.Fatalf("another wallet must not pass as admin: %d passed=%q", w.Code, w.Header().Get("X-Passed"))
 	}
 	if w := r.do("POST", "/api/thing", nil, withCookie(uc), origin(appOrigin)); w.Code != 204 || w.Header().Get("X-Passed") != "" {
 		t.Fatalf("user write must not pass as admin: %d passed=%q", w.Code, w.Header().Get("X-Passed"))
