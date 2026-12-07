@@ -85,6 +85,9 @@ func suggestionView(g store.SuggestionRow, tr store.Treasury) map[string]any {
 	if card.Rule != "" {
 		why = "The rule: " + card.Rule + " " + card.Reading
 	}
+	if card.After != "" {
+		why += " " + card.After
+	}
 	evidence := g.Evidence
 	if evidence == nil {
 		evidence = []int64{}
@@ -95,7 +98,7 @@ func suggestionView(g store.SuggestionRow, tr store.Treasury) map[string]any {
 	}
 	return map[string]any{
 		"id": g.ID, "kind": g.Kind, "state": g.Status, "state_words": stateWords(g), "title": g.Title,
-		"why":    map[string]any{"rule": rule, "rule_number": ruleNo, "reading": card.Reading, "sentence": why, "fact_ids": evidence},
+		"why":    map[string]any{"rule": rule, "rule_number": ruleNo, "reading": card.Reading, "after": nilIfEmpty(card.After), "sentence": why, "fact_ids": evidence},
 		"values": card.Values, "steps": card.Steps, "squads_url": squadsURL, "line": suggest.Line,
 		"created_at": g.CreatedAt, "ended_at": g.EndedAt, "ended_by": g.EndedBy,
 	}

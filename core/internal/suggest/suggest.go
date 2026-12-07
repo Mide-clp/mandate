@@ -54,8 +54,10 @@ type Card struct {
 	Values  []Value  `json:"values"`
 	Steps   []string `json:"steps"`
 	Reading string   `json:"reading"`
-	Rule    string   `json:"rule,omitempty"`
-	RuleNo  int      `json:"rule_number,omitempty"`
+	// After says where the rule ends up once the change is made.
+	After  string `json:"after,omitempty"`
+	Rule   string `json:"rule,omitempty"`
+	RuleNo int    `json:"rule_number,omitempty"`
 	// From and To are the threshold's "1 of 3" and target (threshold only).
 	From string `json:"from,omitempty"`
 	To   int    `json:"to,omitempty"`
@@ -167,8 +169,19 @@ func SellCard(p store.PlanRow, tr store.Treasury, line store.Line) (string, Card
 	vault := fmt.Sprintf("Vault %d", tr.VaultIndex+1)
 	amount := FewTokens(p.SellAmount)
 	title := clip(fmt.Sprintf("Sell %s %s from %s for %s", amount, sell, vault, buy), 200)
+	if p.ExpectedOut > 0 {
+		title = clip(fmt.Sprintf("Sell %s %s from %s for about %s %s", amount, sell, vault, FewTokens(p.ExpectedOut), buy), 200)
+	}
 	slip := float64(DefaultSlippageBps) / 100
 	c := Card{Rule: line.Sentence, RuleNo: line.Number, Reading: readingOf(line)}
+	if p.ReadingAfter != nil {
+		to, lim := reading.Value(*p.ReadingAfter, line.Unit), reading.Value(line.Threshold, line.Unit)
+		if p.RestoresLine {
+			c.After = fmt.Sprintf("Selling %s %s brings it to about %s, within your limit.", amount, sell, to)
+		} else {
+			c.After = fmt.Sprintf("Selling %s %s brings it to about %s, closer to your %s limit.", amount, sell, to, lim)
+		}
+	}
 	c.Values = []Value{
 		{Label: "Vault", Value: vault, Copy: tr.Vault},
 		{Label: "Sell", Value: amount + " " + sell, Copy: plain(fewFloor(p.SellAmount))},
@@ -285,7 +298,7 @@ func ThresholdCard(tr store.Treasury) (string, Card, bool) {
 	if tr.ReadAt != nil {
 		at = " on " + reading.When(*tr.ReadAt) + " UTC"
 	}
-	c := Card{From: from, To: to,
+	c := Card{From: from, To: to, After: fmt.Sprintf("Then %d of %d must approve, as the standard asks.", to, voters),
 		Reading: fmt.Sprintf("Read from Solana%s: %s members must approve, so one member alone can move the treasury. The %s asks never 1 of N.",
 			at, from, setup.SourceName)}
 	c.Values = []Value{{Label: "Threshold", Value: fmt.Sprintf("%d of %d", to, voters), Copy: fmt.Sprint(to)}}

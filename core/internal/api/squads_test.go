@@ -28,8 +28,9 @@ func TestSquadsSuggestions(t *testing.T) {
 	v := 0.62
 	at := time.Date(2026, 12, 7, 13, 0, 0, 0, time.UTC)
 	line.LastValue, line.LastCheckedAt = &v, &at
-	title, card := suggest.SellCard(store.PlanRow{SellMint: "MintOrbt", SellSymbol: "ORBT", SellAmount: 41000.5, ExpectedOut: 10925}, tr, line)
-	if title != "Sell 41,000 ORBT from Vault 1 for USDC" || card.Values[1].Copy != "41000" {
+	after := 0.38
+	title, card := suggest.SellCard(store.PlanRow{SellMint: "MintOrbt", SellSymbol: "ORBT", SellAmount: 41000.5, ExpectedOut: 10925, ReadingAfter: &after, RestoresLine: true}, tr, line)
+	if title != "Sell 41,000 ORBT from Vault 1 for about 10,925 USDC" || card.Values[1].Copy != "41000" || card.After != "Selling 41,000 ORBT brings it to about 38%, within your limit." {
 		t.Fatalf("title: %q", title)
 	}
 	if card.Reading != "Read on 7 Dec 13:00 UTC from Solana and CoinGecko: 62%. The rule allows at most 40%." {
