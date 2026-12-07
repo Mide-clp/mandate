@@ -1,13 +1,12 @@
 <!-- Record: the calls Mandate made on the coins of the wallet in view (signed in, or entered), checked after 7 days,
      right or wrong, newest first. Nobody sees a note on a coin they did not bring. With no wallet in view, the two ways
-     in. One line, with no coin named, says how Mandate's calls have done overall, and how to check a fingerprint. -->
+     in. One line, with no coin named, says how Mandate's calls have done overall, and how they are graded. -->
 <script lang="ts">
   import WhoseLine from '$lib/kit/WhoseLine.svelte';
   import Credit from '$lib/research/Credit.svelte';
   import { ApiError } from '$lib/api';
   import { view } from '$lib/state/view.svelte';
   import { short, price, hhmm, longDay } from '$lib/format';
-  import { explorerTx } from '$lib/coin';
   import { dd, ddy } from '$lib/desk';
   import { getRecord, getProof, type Proof, type RecordOut, type RecordRow } from '$lib/record';
   import Mark from '$lib/kit/Mark.svelte';
@@ -144,7 +143,7 @@
       <p class="seg" role="group" aria-label="Which notes">{#each F as [k, label, fn] (k)}<button class="chip" aria-pressed={k === cur[0]} onclick={() => ((f = k), (shown = 20))}>{label} {r.notes.filter(fn).length}</button>{/each}</p>
       {#if list.length}
         <table class="tbl led stack">
-          <thead><tr><th>Coin</th><th>Written</th><th>Call</th><th>Conditions</th><th>After 7 days</th><th>Fingerprint</th></tr></thead>
+          <thead><tr><th>Coin</th><th>Written</th><th>Call</th><th>Conditions</th><th>After 7 days</th></tr></thead>
           <tbody>
             {#each list.slice(0, shown) as x (x.id)}
               {@const cs = cells(x)}
@@ -154,16 +153,14 @@
                 <td>{x.call?.said_words ?? ''}{#if x.call}<small>{x.call.confidence} of 100 sure</small>{/if}</td>
                 <td><span class="cells">{#each cs as c, i (i)}<Cell st={c} />{/each}</span>{#if x.conditions.broken}<small>{x.conditions.broken} broken{x.conditions.last_broke_at ? ', ' + dd(x.conditions.last_broke_at) : ''}</small>{/if}</td>
                 <td>{#if x.after_7_days}<Mark st={x.after_7_days.right ? 'holds' : 'broken'} word={x.after_7_days.right ? 'Right' : 'Wrong'} /><small>ended {vs(x.after_7_days.gap_points, bench(x))}</small>{:else}<span class="muted">Checked on {dd(x.checked_on)}</span>{#if x.since}<small>so far {vs(x.since.points, bench(x))}</small>{/if}{/if}</td>
-                <td>{#if x.fingerprint.signature}<span class="mono">{short(x.fingerprint.signature)}</span>{:else}<span class="faint">{x.fingerprint.state === 'waiting' ? 'On its way to Solana' : ''}</span>{/if}</td>
               </tr>
               {#if sel === x.id}
                 {@const g = x.after_7_days}
-                <tr class="open"><td colspan="6">
+                <tr class="open"><td colspan="5">
                   <div class="det">
                     <div>
                       <h4>The note</h4>
                       <p>Written {ddy(x.written_at)}, {hhmm(x.written_at)} UTC. {x.conditions.total} {x.conditions.total === 1 ? 'condition' : 'conditions'}: {x.conditions.within} within limit{x.conditions.broken ? `, ${x.conditions.broken} broken` : ''}{x.conditions.close ? `, ${x.conditions.close} outside its limit` : ''}{x.conditions.unknown ? `, ${x.conditions.unknown} could not be checked` : ''}.</p>
-                      {#if x.fingerprint.signature}<p class="fp">Fingerprint on Solana <a class="mono" href={explorerTx(x.fingerprint.signature)} target="_blank" rel="noopener noreferrer">{short(x.fingerprint.signature)}</a></p>{/if}
                     </div>
                     <div>
                       {#if g}
@@ -195,7 +192,7 @@
     {@render proof()}
     <section class="sec">
       <header><h2 class="h2">What the Record is</h2></header>
-      <p class="lede what">Every call Mandate made on these coins, each checked against SOL 7 days after it was written and marked right or wrong. A wrong call stays as easy to find as a right one. No note is rewritten or removed, and its fingerprint on Solana shows it was written before the result.</p>
+      <p class="lede what">Every call Mandate made on these coins, each checked against SOL 7 days after it was written and marked right or wrong. A wrong call stays as easy to find as a right one. No note is rewritten or removed, and each shows the date it was written and the prices behind its result.</p>
     </section>
     <Foot extra="Mandate checks each call 7 days after it was written" />
   {/if}
@@ -205,7 +202,7 @@
     <section class="sec proof">
       <header><h2 class="h2">All of Mandate's calls</h2><span class="by">No coin is named here</span></header>
       <p class="lede">{overall}</p>
-      <details class="verify"><summary>How to verify</summary><p>Each call is written before its week, and its fingerprint goes to Solana then. It is graded against SOL with CoinGecko's prices after 7 days. To check a call shown to you, copy its fingerprint and look it up on any Solana explorer. The count is every graded call, right or wrong.</p>{#if all?.verify}<p>{all.verify}</p>{/if}</details>
+      <details class="verify"><summary>How calls are graded</summary><p>Each call is written, with its date, before its week starts. After 7 days it is graded against SOL with CoinGecko's prices, the same way for every call. Each note shows the four prices behind its result. The count is every graded call, right or wrong.</p></details>
     </section>
   {/if}
 {/snippet}
@@ -230,7 +227,6 @@
   .led .det { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px; padding: 4px 0 0; }
   .det h4 { font: 600 13px var(--sans); color: var(--ink-3); margin: 0 0 4px; }
   .det p { font-size: 14.5px; }
-  .det .fp { margin-top: 8px; }
   .det .small { font-size: 13px; margin-top: 6px; }
   .det table { border-collapse: collapse; font-size: 14px; }
   .det td { padding: 3px 14px 3px 0; border: 0; background: none; }

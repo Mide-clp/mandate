@@ -49,7 +49,7 @@
   <section class="hero">
     <p class="eyebrow">For your wallet and for your team's Squads, on Solana</p>
     <h1 class="h1">Research on the coins you hold. A check-up for the Squads you sign.</h1>
-    <p class="lede">Mandate researches the coins in a wallet or a team's treasury, writes down what would prove it wrong and checks it every day. For a Squads it also checks who must sign, the money and the runway, and proposes a fix when a rule breaks.</p>
+    <p class="lede">Mandate researches the coins in a wallet or a team's treasury, writes down what would prove it wrong and checks it every day. For a Squads it also checks who must sign, the money and the runway, and suggests a change when a rule breaks.</p>
   </section>
   <section class="ways" aria-label="Two doors">
     <div>
@@ -79,7 +79,7 @@
     <ol class="join">
       <li><span class="n">1</span><b>Research on every coin held</b><span>A coin in your wallet and in your team's treasury share one note. It has the facts, the call, and what would prove it wrong.</span></li>
       <li><span class="n">2</span><b>A condition or a rule breaks</b><span>A coin's condition is checked every day, a team's rule {hourly}. One bad check is not a break; it takes 2 or 3 in a row.</span></li>
-      <li><span class="n">3</span><b>A proposal a person approves</b><span>For a wallet, Mandate tells you. For a Squads, it proposes a fix there, and your signers approve it or leave it.</span></li>
+      <li><span class="n">3</span><b>A change you approve</b><span>For a wallet, Mandate prepares the change and you approve it in your own wallet. For a Squads, Mandate suggests the change; a member proposes and approves it in Squads.</span></li>
     </ol>
   </section>
   <section class="sec">
@@ -98,7 +98,7 @@
         <ul class="get1">
           <li><b>A check-up</b><span>Who must sign, the money, the runway, and what two bad market days would have cost.</span></li>
           <li><b>Research on the treasury</b><span>Every coin the treasury holds that is worth researching, with its note and its conditions.</span></li>
-          <li><b>Rules and proposals</b><span>Rules checked {hourly}, a fix proposed in Squads when one breaks, and the history of every proposal.</span></li>
+          <li><b>Rules and proposals</b><span>Rules checked {hourly}, a suggested change when one breaks, and the team's proposals as read from Solana. A member proposes and approves in Squads.</span></li>
         </ul>
       </div>
     </div>
@@ -122,7 +122,7 @@
       {/if}
       <a class="btn" href="/record">Open the Record<Icon name="right" /></a>
     </div>
-    <p class="note">Every note on your coins is on your Record, right or wrong. Its fingerprint went to Solana the moment it was written, so nobody can change it later.</p>
+    <p class="note">Every note on your coins is on your Record, right or wrong. No note is rewritten or removed.</p>
   </section>
   <p class="note how"><a href="/guide">How it works</a>, step by step, from your coins to the result a week later.</p>
   <Foot />

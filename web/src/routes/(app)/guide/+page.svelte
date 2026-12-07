@@ -19,7 +19,7 @@
     ['It gathers the facts', 'Price and trading, holders, the money in its pools, safety, social activity and the news. Each fact gets a number and keeps its source and the time it was read. What Mandate cannot check, it lists.'],
     ['It reads up on the coin', 'The project, social activity, the story, and what is on Solana. A claim is recorded only together with its source.'],
     ['It argues the other side', 'Every note carries the case against, and weak claims are taken out.'],
-    ['It writes the note', `A call for the next ${days} days against SOL, the case for, the case against, and the conditions that would prove it wrong. A claim with no fact behind it is taken out, and the note's fingerprint goes to Solana.`],
+    ['It writes the note', `A call for the next ${days} days against SOL, the case for, the case against, and the conditions that would prove it wrong. A claim with no fact behind it is taken out. The note is kept as written, with its date.`],
     ['It checks every day', `${g ? `From ${hourUTC(g.daily_check_hour)} UTC each` : 'Each day every'} condition is checked against new facts. A condition breaks only after 2 or 3 checks in a row outside its limit. One bad check is not a break.`, view.address ? '/activity' : undefined, 'See the daily checks'],
     ['It shows the result', `${days === 7 ? 'Seven' : days} days after the note, the call is checked against SOL, right or wrong, even when a condition has broken. Every note stays on the Record.`, '/record', 'Open the Record']
   ]);
@@ -33,9 +33,8 @@
     ['Broken', 'Outside its limit on 2 or 3 checks in a row. It stays broken.'],
     ['Could not check', 'The number was not available. Mandate never guesses it.'],
     ['Deep dive', 'The research behind a note, with every source.'],
-    ['Fingerprint', 'A short code of the note, written to Solana when the note is, so nobody can change the note later.'],
     ['Daily review', 'One line a day on each coin in your wallet: steady, worth a look, or needs you.'],
-    ['Fix', "A change Mandate proposes in a team's Squads when a rule breaks. A person approves it."]
+    ['Suggested change', "What Mandate suggests when a team's rule breaks, with the values to enter. A member proposes and approves it in Squads; Mandate is not a member and holds no key."]
   ];
 </script>
 
