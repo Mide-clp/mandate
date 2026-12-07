@@ -40,7 +40,7 @@ import (
 // and on their own in the analyst service (MANDATE_ONLY=analyst), which
 // keeps the keyless preview keyless. Settings, from the environment:
 //
-//	MANDATE_NOTES_DAILY_USD      the notes' daily AI limit in dollars (5.00, at most 10)
+//	MANDATE_NOTES_DAILY_USD      the notes' daily AI limit in dollars (2.00, at most 10)
 //	MANDATE_NOTES_PER_DAY        notes started a day at most (40)
 //	MANDATE_NOTES_CG_PER_DAY     CoinGecko calls the notes may make a day (278)
 //	MANDATE_NOTES_WALLETS_PER_DAY  signed-in owners' wallets passed a day at most (10; 0 passes none)
@@ -102,7 +102,7 @@ func notesService(st *store.Store, pool *pgxpool.Pool) (*notes.Service, *cg.Clie
 		}
 		return nil
 	}
-	daily := 5.0
+	daily := 2.0
 	if v, err := strconv.ParseFloat(env("NOTES_DAILY_USD", ""), 64); err == nil && v >= 0 {
 		daily = min(v, notesDailyLimit)
 	}

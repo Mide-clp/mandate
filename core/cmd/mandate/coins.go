@@ -87,9 +87,10 @@ func useCoins(srv *api.Server, st *store.Store, pool *pgxpool.Pool) *desk.Servic
 	// notes' daily count and AI allowance and the visitor limits.
 	// (the route itself takes the visitor's share, api.VisitorLimits)
 	st0 := &desk.Starter{Desk: dk, StartNote: startNote(ns, false)}
-	// Stop everything, or the notes switched off: no new research either
+	// Stop everything, or new research in depth switched off (pause_dives;
+	// notes have their own switch)
 	st0.Paused = func(ctx context.Context) bool {
-		return st.ServicePaused(ctx, "kill_switch") || st.ServicePaused(ctx, "pause_notes")
+		return st.ServicePaused(ctx, "kill_switch") || st.ServicePaused(ctx, "pause_dives")
 	}
 	st0.Signed = func(r *http.Request) string { // "research it anyway" is for a signed-in wallet
 		if srv.Guard == nil {

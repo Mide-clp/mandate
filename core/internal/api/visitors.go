@@ -69,8 +69,8 @@ var VisitorLimits = map[string]fairuse.Limit{
 	useSignIn: {PerMinute: 10, Burst: 5, PerDay: 100},
 	useWrite:  {PerMinute: 30, Burst: 15, PerDay: 1000},
 	useNote:   {PerMinute: 3, Burst: 3, PerDay: 10},
-	// a deep dive costs more than a note: few new coins a visitor a day
-	UseResearch: {PerMinute: 3, Burst: 3, PerDay: 5},
+	// a deep dive costs more than a note: 3 new coins a signed-in wallet a day
+	UseResearch: {PerMinute: 3, Burst: 3, PerDay: 3},
 	useAsk:      {PerMinute: 2, Burst: 2, PerDay: 5},
 }
 

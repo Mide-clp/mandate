@@ -574,8 +574,8 @@ func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
 	if out.NotesOpen = out.Running && !s.Store.ServicePaused(r.Context(), "pause_notes"); !out.NotesOpen {
 		out.NotesLine = NotesPausedLine
 	}
-	// the same switches stop new research (cmd/mandate wires the dive's pause)
-	if out.ResearchOpen = out.NotesOpen; !out.ResearchOpen {
+	// new research in depth has its own switch (cmd/mandate wires the dive's pause)
+	if out.ResearchOpen = out.Running && !s.Store.ServicePaused(r.Context(), "pause_dives"); !out.ResearchOpen {
 		out.ResearchLine = ResearchPausedLine
 	}
 	w.Header().Set("Cache-Control", "no-store")

@@ -19,7 +19,7 @@ import (
 //
 //	MANDATE_RPC_PER_DAY        Solana RPC calls a day, every part together (20000; 0: none)
 //	MANDATE_RPC_PER_MINUTE     Solana RPC calls a minute, per process (120)
-//	MANDATE_AI_DAILY_USD       AI work a day in dollars: notes, teams and the research engine together (5)
+//	MANDATE_AI_DAILY_USD       AI work a day in dollars: notes, teams and the research engine together (2)
 //	MANDATE_AI_JOBS_PER_DAY    AI work items the worker may take a day (400)
 //
 // CoinGecko has its ceilings by part (MANDATE_*_CG_PER_DAY, beside each
@@ -128,12 +128,12 @@ func visitorSpent(ctx context.Context, use string) bool {
 const EngineSpendStale = 15 * time.Minute
 
 // aiDailyUSD is MANDATE_AI_DAILY_USD: the one ceiling over all of
-// Mandate's AI work in a UTC day (5).
+// Mandate's AI work in a UTC day (2).
 func aiDailyUSD() float64 {
 	if v, err := strconv.ParseFloat(env("AI_DAILY_USD", ""), 64); err == nil && v >= 0 {
 		return v
 	}
-	return 5
+	return 2
 }
 
 // aiLeft is what is left today under the one ceiling: the day's limit less
