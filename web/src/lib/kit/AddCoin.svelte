@@ -10,7 +10,7 @@
   import { looksLikeAddress } from '$lib/checkup';
   import { api } from '$lib/api';
   import { app } from '$lib/state/app.svelte';
-  import { DIVE, dives, wantsDive } from '$lib/research/dives.svelte';
+  import { DIVE, dives, wantsDive, diveAgainWords } from '$lib/research/dives.svelte';
   import { short } from '$lib/format';
 
   let { onadded, full = false }: { onadded?: (l: YourList) => void; full?: boolean } = $props();
@@ -32,6 +32,8 @@
     );
   // offered only once the coin's research is read: none yet, stopped, or older than three days
   const worth = $derived(!!deep && wantsDive(deep));
+  // fresh research: the button shows greyed with the count, and when it can be asked again
+  const again = $derived(deep ? diveAgainWords(deep) : '');
   const name = (r: ListRow) => r.symbol || short(r.mint);
 
   let diving = $state(false);
@@ -89,7 +91,7 @@
       deep = null;
       if (added) {
         const m = added.mint;
-        readDeep(m).then((d) => { if (added?.mint !== m) return; deep = d; if (d && wantsDive(d)) (dives.ask(), dives.count()); });
+        readDeep(m).then((d) => { if (added?.mint !== m) return; deep = d; if (d && (wantsDive(d) || diveAgainWords(d))) (dives.ask(), dives.count()); });
       }
     } catch (x) {
       said = sentence(x, 'The coin was not added. Try again in a minute.');
@@ -127,6 +129,9 @@
         </p>
         {#if !diveSaid}<p class="faint">{deep?.state !== 'ready' ? `Mandate has no research in depth on ${name(added)} yet.` : `The research in depth on ${name(added)} is old.`} It takes one of your deep dives for today.</p>{/if}
       {/if}
+    {:else if again}
+      <p class="dv"><button class="btn go" disabled>{DIVE.go}</button>{#if dives.leftWords}<span class="faint">{dives.leftWords}</span>{/if}</p>
+      <p class="faint">{again}</p>
     {/if}
   </div>
 {/if}
