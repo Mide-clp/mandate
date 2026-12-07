@@ -89,7 +89,7 @@ let bad = 0;
   // a coin with a call and no deep dive: the one read is made up here, so the check does not lean on what the running Mandate holds
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx.route('**/api/me', (route) => route.fulfill({ json: { signed_in: true, subject: WALLET, role: 'user', teams: [], team: null, access: 'member' } }));
-  await ctx.route('**/api/status', (route) => route.fulfill({ json: { running: true, notes_open: true } }));
+  await ctx.route('**/api/status', (route) => route.fulfill({ json: { running: true, notes_open: true, research_open: true } }));
   await ctx.route('**/api/coin/*/mine', (route) => route.fulfill({ json: { mint: MINT, held: null, on_list: false, asks: [], asks_today: 0, asks_limit: 5, anyway: null, treasuries: [] } }));
   await ctx.route('**/api/coin/*/research', async (route) => {
     const r = await route.fetch(), j = await r.json();
@@ -115,6 +115,42 @@ let bad = 0;
   const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160)), ...must.filter((m) => !text.toLowerCase().includes(m.toLowerCase())).map((m) => `missing "${m}"`), ...(BAN.test(raw) ? [`shows "${raw.match(BAN)[0]}"`] : [])];
   if (shots) await p.screenshot({ path: path.join(shots, 't-nodive-1440-day.png'), fullPage: true });
   console.log(problems.length ? 'BAD ' : 'ok  ', 'no deep dive, signed in 1440 day', problems.join('; '));
+  bad += problems.length;
+  await ctx.close();
+}
+// two more made-up reads: a longer view past its due time with every claim counting for the coin, and research closed
+for (const [label, late, closed] of [['late, nothing against, 390 day', true, false], ['research closed, 1440 day', false, true]]) {
+  const ctx = await b.newContext({ viewport: late ? { width: 390, height: 844 } : { width: 1440, height: 900 } });
+  const shut = 'Mandate is not starting new research in depth right now. What is written stays as it is.';
+  await ctx.route('**/api/me', (route) => route.fulfill({ json: { signed_in: true, subject: WALLET, role: 'user', teams: [], team: null, access: 'member' } }));
+  await ctx.route('**/api/status', (route) => route.fulfill({ json: { running: true, notes_open: true, research_open: !closed, research_line: closed ? shut : null } }));
+  await ctx.route('**/api/coin/*/mine', (route) => route.fulfill({ json: { mint: MINT, held: null, on_list: false, asks: [], asks_today: 0, asks_limit: 3, anyway: null, treasuries: [] } }));
+  await ctx.route('**/api/coin/*/research', async (route) => {
+    const r = await route.fetch(), j = await r.json();
+    j.research.ways = [];
+    if (late) {
+      j.sections.research = { state: 'gathering', at: null, due_at: new Date(Date.now() - 3600e3).toISOString(), line: 'Mandate is researching JUP in depth. It is due within the hour.' };
+      j.research.claims = (j.research.claims ?? []).map((c) => ({ ...c, counted: true, supports: true, effect: 'adds' }));
+      if (!j.research.claims.length) j.research.claims = [{ id: 'c1', text: 'Swaps on Solana route through it.', topic: 'Use', counted: true, supports: true, effect: 'adds', source: { name: 'Jupiter', url: 'https://jup.ag' } }];
+    } else {
+      j.sections.research = { state: 'none', at: null, due_at: null, line: 'Mandate has not researched JUP in depth yet.' };
+      j.research.claims = []; j.research.risks = []; j.research.strength.score = null;
+    }
+    return route.fulfill({ json: j });
+  });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(String(e)));
+  await p.goto(`${base}/coin/${MINT}`, { waitUntil: 'networkidle' });
+  await p.waitForSelector('#yours', { timeout: 20000 }).catch(() => {});
+  await p.waitForTimeout(700);
+  const raw = await p.evaluate(() => document.body.innerText), text = raw.replace(/\s+/g, ' ').toLowerCase();
+  const must = late ? ['Taking longer than expected. This page fills in when it is written.', 'No claim counts against JUP.'] : [shut];
+  const never = late ? ['It is due within the hour.'] : ['Research JUP in depth', 'Ask for it in Yours'];
+  const askBtn = closed ? await p.getByRole('button', { name: /in depth/i }).count() : 0;
+  const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160)), ...must.filter((m) => !text.includes(m.toLowerCase())).map((m) => `missing "${m}"`), ...never.filter((m) => text.includes(m.toLowerCase())).map((m) => `still shows "${m}"`), ...(askBtn ? ['an ask button shows while research is closed'] : []), ...(BAN.test(raw) ? [`shows "${raw.match(BAN)[0]}"`] : [])];
+  if (shots) await p.screenshot({ path: path.join(shots, `t-${late ? 'late' : 'closed'}.png`), fullPage: true });
+  console.log(problems.length ? 'BAD ' : 'ok  ', label, problems.join('; '));
   bad += problems.length;
   await ctx.close();
 }
