@@ -3,7 +3,7 @@
      above and the places scroll sideways, the current one in view. -->
 <script lang="ts">
   import { short } from '$lib/format';
-  export type Place = 'now' | 'checkup' | 'coins' | 'members' | 'activity' | 'rules' | 'proposals' | '';
+  export type Place = 'now' | 'checkup' | 'coins' | 'members' | 'activity' | 'rules' | 'suggestions' | '';
   let { address, name = '', cur, waiting = 0 }: { address: string; name?: string; cur: Place; waiting?: number } = $props();
   const base = $derived(`/check/${encodeURIComponent(address)}`);
   const L = $derived<[Place, string, string][]>([
@@ -13,7 +13,7 @@
     ['members', 'Members', `${base}/members`],
     ['activity', 'Activity', `${base}/activity`],
     ['rules', 'Rules', `${base}/rules`],
-    ['proposals', 'Proposals', `${base}/proposals`]
+    ['suggestions', 'Suggestions', `${base}/suggestions`]
   ]);
   let bar: HTMLElement | undefined = $state();
   $effect(() => {
@@ -25,7 +25,7 @@
 
 <nav class="teambar" aria-label="This Squads">
   <span class="tn"><b>{name || 'Squads'}</b><span class="mono">{short(address)}</span></span>
-  <span class="tl" bind:this={bar}>{#each L as [id, label, href] (id)}<a {href} aria-current={cur === id ? 'page' : undefined}>{label}{#if id === 'proposals' && waiting > 0}<i class="ct" aria-label="{waiting} waiting">{waiting}</i>{/if}</a>{/each}</span>
+  <span class="tl" bind:this={bar}>{#each L as [id, label, href] (id)}<a {href} aria-current={cur === id ? 'page' : undefined}>{label}{#if id === 'suggestions' && waiting > 0}<i class="ct" aria-label="{waiting} open">{waiting}</i>{/if}</a>{/each}</span>
 </nav>
 
 <style>

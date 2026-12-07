@@ -1,5 +1,5 @@
 <!-- Every page of one Squads starts with the team bar and its seven places, for every visitor: Overview, Check-up,
-     Treasury research, Members, Activity, Rules and Proposals. The bar is drawn once Mandate knows the address is a
+     Treasury research, Members, Activity, Rules and Suggestions. The bar is drawn once Mandate knows the address is a
      Squads; a wallet, or a vault whose team is not found, keeps its one page with no bar. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -9,8 +9,7 @@
   import { looksLikeAddress } from '$lib/checkup';
   import { short } from '$lib/format';
   import { app } from '$lib/state/app.svelte';
-  import { getPolicy, getProposals, teamAt, type TeamAt } from '$lib/squads/team';
-  import { getChainProposals, getMembers } from '$lib/squads/one';
+  import { getPolicy, getSuggestions, openSuggestions, teamAt, type TeamAt } from '$lib/squads/team';
   import { kept } from '$lib/squads/kept.svelte';
   import { mine } from '$lib/squads/mine.svelte';
   import TeamBar, { type Place } from '$lib/squads/TeamBar.svelte';
@@ -47,19 +46,13 @@
       if (a !== address) return;
       if (!t) {
         kept.set(a, false);
-        // a member of a Squads nobody keeps: what waits is read from Solana
-        if (app.signedIn && looksLikeAddress(a))
-          getMembers(a, app.wallet ?? '').then((m) => {
-            if (a !== address || !m.you_member) return;
-            getChainProposals(a).then((p) => a === address && (waiting = p.counts.waiting), () => {});
-          }, () => {});
         return;
       }
       const p = await getPolicy(t.id).catch(() => null);
       if (a !== address) return;
       kept.set(a, !!p?.lines.length);
       team = t;
-      getProposals(t.id).then((ps) => a === address && (waiting = ps.filter((x) => x.status === 'filed' || x.status === 'approved').length), () => {});
+      getSuggestions(t.id).then((ss) => a === address && (waiting = openSuggestions(ss).length), () => {});
     }, () => kept.set(a, false));
   });
   $effect(() => {
@@ -73,7 +66,7 @@
     if (p.endsWith('/coins')) return 'coins';
     if (p.endsWith('/members')) return 'members';
     if (p.endsWith('/activity')) return 'activity';
-    if (p.endsWith('/proposals') || p.includes('/fix/')) return 'proposals';
+    if (p.includes('/suggestions')) return 'suggestions';
     if (p.endsWith('/rules')) return 'rules';
     if (p.endsWith('/keep')) return '';
     return 'now';

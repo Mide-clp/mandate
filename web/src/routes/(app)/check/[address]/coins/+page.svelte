@@ -59,7 +59,7 @@
   {#if isKept}
     <section class="sec">
       <header><h2 class="h2">When a coin's condition breaks</h2></header>
-      <p class="prose">Mandate says so here and on the Overview. A proposal comes from a broken rule of the team: when the rules allow it, Mandate works out a fix and proposes it in Squads. {FIXED}</p>
+      <p class="prose">Mandate says so here and on the Overview. When a rule of the team breaks and the rules allow it, Mandate works out a change and suggests it. {FIXED}</p>
     </section>
   {/if}
 {:else if st === 'opening' || st === 'slow'}

@@ -1,5 +1,5 @@
 // One Squads as anyone reads it from Solana: its members and settings, its vaults, a vault's transactions, and the
-// proposals in it. GET /api/squads/{address}/members, /vaults, /activity and /proposals/solana (public, read-only; a
+// team's own proposals in it, read-only. GET /api/squads/{address}/members, /vaults, /activity and /proposals/solana (public, read-only; a
 // vault's address answers for its Squads). The members read is kept for a short while, so the bar and the page that
 // both need it ask once.
 import { api } from '$lib/api';
@@ -8,9 +8,6 @@ export type Member = {
   address: string;
   permissions: ('initiate' | 'vote' | 'execute')[];
   permission_words: string;
-  agent: boolean;
-  agent_words: string;
-  agent_extra: boolean;
   last_signed_at: string | null;
   last_signed_words: string;
   you: boolean;
@@ -29,7 +26,6 @@ export type Members = {
   settings_words: string;
   sentence: string;
   members: Member[];
-  agent: string | null;
   you_member: boolean;
   signed_in: boolean;
   read_at: string;
@@ -57,7 +53,7 @@ export type ActItem = {
   kind: ActKind;
   words: string;
   moves: { mint: string; symbol: string; amount: number }[];
-  proposal: { index: number; proposed_by: string | null; proposed_by_mandate: boolean; signed_by: string[]; carried_out_by: string; words: string } | null;
+  proposal: { index: number; proposed_by: string | null; signed_by: string[]; carried_out_by: string; words: string } | null;
   failed: boolean;
   explorer: string;
 };
@@ -84,7 +80,6 @@ export type ChainProposal = {
   status_words: string;
   status_at: string | null;
   creator: string | null;
-  by_mandate: boolean;
   approved: string[];
   rejected: string[];
   cancelled: string[];
@@ -93,18 +88,14 @@ export type ChainProposal = {
   signatures_words: string;
   vault_index: number | null;
   squads_url: string;
-  number: number | null;
-  what: string;
 };
 export type ChainProposals = {
   multisig: string;
   threshold: number;
-  agent: string | null;
   read_at: string;
   sentence: string;
   note: string;
   closed_note: string;
-  mandate: number;
   all: number;
   counts: Record<'waiting' | 'approved' | 'executed' | 'rejected' | 'cancelled', number>;
   squads_url: string;

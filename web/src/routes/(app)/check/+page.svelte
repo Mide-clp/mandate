@@ -6,8 +6,8 @@
   import { app } from '$lib/state/app.svelte';
   import { NOT_READING, looksLikeAddress, readsAddresses, resolve } from '$lib/checkup';
   import { every, hhmm, plural, short, usd } from '$lib/format';
-  import { FIXED, getPolicy, getProposals, myTeams, openFix, type TeamAt } from '$lib/squads/team';
-  import type { Policy, Proposal } from '$lib/types';
+  import { FIXED, getPolicy, getSuggestions, myTeams, openSuggestions, type Suggestion, type TeamAt } from '$lib/squads/team';
+  import type { Policy } from '$lib/types';
   import Icon from '$lib/kit/Icon.svelte';
   import Mark from '$lib/kit/Mark.svelte';
   import Foot from '$lib/kit/Foot.svelte';
@@ -21,7 +21,7 @@
   let field = $state<HTMLInputElement | null>(null);
   const live = $derived(readsAddresses(app.mode));
 
-  type Row = TeamAt & { policy: Policy | null; fix: Proposal | null };
+  type Row = TeamAt & { policy: Policy | null; fix: Suggestion | null };
   let teams = $state<Row[] | null>(null);
   $effect(() => {
     void app.wallet;
@@ -33,8 +33,8 @@
     teams = null;
     myTeams()
       .then((ts) => Promise.all(ts.map(async (t) => {
-        const [p, pr] = await Promise.allSettled([getPolicy(t.id), getProposals(t.id)]);
-        return { ...t, policy: p.status === 'fulfilled' ? p.value : null, fix: pr.status === 'fulfilled' ? openFix(pr.value) : null };
+        const [p, pr] = await Promise.allSettled([getPolicy(t.id), getSuggestions(t.id)]);
+        return { ...t, policy: p.status === 'fulfilled' ? p.value : null, fix: pr.status === 'fulfilled' ? (openSuggestions(pr.value)[0] ?? null) : null };
       })))
       .then((rows) => {
         // one team only: Squads opens that team's Now page
@@ -49,7 +49,7 @@
   const waiting = $derived((teams ?? []).filter((t) => t.fix).length);
   const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five'];
   const head = $derived(
-    `You are a member of ${plural(n, 'Squads', 'Squads')} on Mandate.` + (waiting ? ` ${NUM[waiting] ?? waiting} ${waiting === 1 ? 'has' : 'have'} a fix waiting for you.` : '')
+    `You are a member of ${plural(n, 'Squads', 'Squads')} on Mandate.` + (waiting ? ` ${NUM[waiting] ?? waiting} ${waiting === 1 ? 'has' : 'have'} a change suggested.` : '')
   );
 
   // Your Squads (signed in): saved ones and the ones the wallet is a member of, each with its newest check-up
@@ -150,7 +150,7 @@
   <header class="ph">
     <p class="eyebrow">Squads · signed in as <span class="mono">{short(app.wallet)}</span></p>
     <h1 class="h1">{head}</h1>
-    <p class="lede">Mandate checks the rules of each {every(app.mode?.check_minutes)}. When a rule breaks it proposes a fix in Squads, and your signers approve it or leave it.</p>
+    <p class="lede">Mandate checks the rules of each {every(app.mode?.check_minutes)}. When a rule breaks it suggests a change, and a member proposes and approves it in Squads.</p>
   </header>
   <section class="sec">
     <header><h2 class="h2">Your teams</h2><span class="by">What needs a signer comes first</span></header>
@@ -166,7 +166,7 @@
             {:else if b}<Mark st="broken" word={`${plural(b, 'rule', 'rules')} broken`} />
             {:else if o}<Mark st="out" word={`${plural(o, 'rule', 'rules')} outside ${o === 1 ? 'its' : 'their'} limit`} />
             {:else}<Mark st="holds" word="Every rule within its limit" />{/if}
-            {#if t.fix}<small>A fix has {t.fix.approvals} of {t.fix.threshold} signatures</small>{/if}
+            {#if t.fix}<small>A change is suggested: {t.fix.title.replace(/\.?$/, '.')}</small>{/if}
           </span>
           <span class="muted">
             {#if lines.length}{t.policy?.vault_total_usd != null ? `${usd(t.policy.vault_total_usd)} · ` : ''}{plural(lines.length, 'rule', 'rules')}, checked {every(app.mode?.check_minutes)}{t.policy?.last_check ? ` · last at ${hhmm(t.policy.last_check.at)} UTC` : ''}
@@ -199,7 +199,7 @@
     <header><h2 class="h2">After the check-up</h2></header>
     <ul class="rows after">
       <li><b>Rules, checked {every(app.mode?.check_minutes)}</b><span class="muted">A member signs in and keeps the check-up as rules. A rule breaks only after 3 checks in a row outside its limit.</span></li>
-      <li><b>A fix, proposed in Squads</b><span class="muted">When a rule breaks, Mandate proposes a fix in your Squads with a key that can propose and nothing else. Your signers approve it or leave it.</span></li>
+      <li><b>A change, suggested</b><span class="muted">When a rule breaks, Mandate suggests the change with the exact values to enter in Squads. A member proposes it there and your signers approve it or leave it. Mandate holds no key.</span></li>
       <li><b>Its coins</b><span class="muted">Each coin in the treasury opens its note: the facts, the case for and against, and what would prove it wrong.</span></li>
     </ul>
   </section>

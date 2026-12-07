@@ -1,14 +1,14 @@
 <!-- The Overview of one Squads, for every visitor: what needs attention first, then its vaults and their coins, who
      must sign, and its newest check-up. Read from Solana (members and vaults) and from the newest check-up anyone ran;
-     the Overview never starts a check-up. A kept team's member also sees the fix waiting and the broken rules. -->
+     the Overview never starts a check-up. A kept team's member also sees the open suggestions and the broken rules. -->
 <script lang="ts">
   import { app } from '$lib/state/app.svelte';
   import { ApiError, getCheckup, latestCheckup, type CheckupView } from '$lib/checkup';
   import { pct, short, tokens, usd } from '$lib/format';
   import { dd } from '$lib/desk';
-  import { FIXED, gradeSt, getPolicy, getProposals, openFix, teamAt, type TeamAt } from './team';
+  import { FIXED, gradeSt, getPolicy, getSuggestions, openSuggestions, teamAt, type Suggestion, type TeamAt } from './team';
   import { getChainProposals, getMembers, getVaults, type Members, type Vaults } from './one';
-  import type { Policy, Proposal } from '$lib/types';
+  import type { Policy } from '$lib/types';
   import type { St } from '$lib/kit/icons';
   import Mark from '$lib/kit/Mark.svelte';
   import Icon from '$lib/kit/Icon.svelte';
@@ -24,7 +24,7 @@
   let cu = $state<CheckupView | null | undefined>(undefined);
   let team = $state<TeamAt | null>(null);
   let policy = $state<Policy | null>(null);
-  let fixes = $state<Proposal[]>([]);
+  let sugg = $state<Suggestion[]>([]);
   let chainWaiting = $state(0);
   let turn = $state(0);
   $effect(() => {
@@ -37,7 +37,7 @@
     cu = undefined;
     team = null;
     policy = null;
-    fixes = [];
+    sugg = [];
     chainWaiting = 0;
     getMembers(a, who).then(
       (x) => {
@@ -55,21 +55,20 @@
       if (a !== address || !t) return;
       team = t;
       getPolicy(t.id).then((p) => a === address && (policy = p), () => {});
-      getProposals(t.id).then((ps) => a === address && (fixes = ps), () => {});
+      getSuggestions(t.id).then((ss) => a === address && (sugg = ss), () => {});
     }, () => {});
   });
 
   const rep = $derived(cu?.report ?? null);
-  const fix = $derived(openFix(fixes));
+  const opened = $derived(openSuggestions(sugg));
   const brokenRules = $derived((policy?.lines ?? []).filter((l) => l.state === 'breached'));
   type Need = { st: St; head: string; line: string; href: string; go: string };
   const needs = $derived.by<Need[]>(() => {
     const out: Need[] = [];
-    if (fix) out.push({ st: 'out', head: 'A fix waits for your signers', line: `${fix.title.replace(/\.?$/, '.')} ${Math.min(fix.approvals, fix.threshold)} of ${fix.threshold} signatures.`, href: `${base}/fix/${fix.id}`, go: 'See the fix' });
-    else if (chainWaiting) out.push({ st: 'out', head: chainWaiting === 1 ? 'A proposal waits for your signers' : `${chainWaiting} proposals wait for your signers`, line: 'Mandate made it; a person approves it in Squads.', href: `${base}/proposals`, go: 'See proposals' });
+    for (const s of opened) out.push({ st: 'out', head: 'A change is suggested', line: `${s.title.replace(/\.?$/, '.')} A member proposes it in Squads.`, href: `${base}/suggestions/${s.id}`, go: 'See the suggestion' });
+    if (chainWaiting) out.push({ st: 'out', head: chainWaiting === 1 ? 'A proposal waits for your signers' : `${chainWaiting} proposals wait for your signers`, line: 'Your team made it in Squads; your signers approve it there.', href: `${base}/suggestions`, go: 'See proposals' });
     for (const l of brokenRules) out.push({ st: 'broken', head: 'A rule is broken', line: l.sentence.replace(/\.?$/, '.'), href: `${base}/rules?r=${l.number}`, go: 'Open the rule' });
     for (const p of rep?.parts ?? []) if (p.grade === 'work') out.push({ st: 'broken', head: `${p.name} needs work`, line: p.line, href: `${base}/checkup`, go: 'Open the check-up' });
-    for (const x of m?.members ?? []) if (x.agent && x.agent_extra) out.push({ st: 'out', head: "Mandate's key can do more than propose", line: x.agent_words.replace(/^Mandate's key\. /, ''), href: `${base}/members`, go: 'See members' });
     return out;
   });
   const head = $derived.by(() => {
@@ -81,7 +80,7 @@
   });
   const checkedOn = $derived(rep ? dd(rep.as_of) : '');
   const PARTS = ['signing', 'money', 'runway', 'days'];
-  const FIXWORD: Record<string, string> = { drafted: 'Waiting for signers', filed: 'Waiting for signers', approved: 'Approved', executed: 'Carried out', rejected: 'Rejected', cancelled: 'Cancelled', expired: 'Ran out of time', not_filed: 'Not proposed' };
+  const SWORD: Record<Suggestion['state'], string> = { open: 'Open', done: 'Done', dismissed: 'Dismissed' };
   const coinsLine = (cs: Vaults['vaults'][number]['coins']) => cs.slice(0, 3).map((c) => `${c.amount != null ? tokens(c.amount) + ' ' : ''}${c.symbol || short(c.mint)}`).join(' · ');
 </script>
 
@@ -114,7 +113,7 @@
     <div>
       <span class="lab">Signers</span>
       <p class="v">{m.threshold} <small>of {m.voters} must approve</small></p>
-      <p class="s"><a href={`${base}/members`}>{m.members_count} {m.members_count === 1 ? 'member' : 'members'}</a>{m.agent ? ", one is Mandate's key" : ''}</p>
+      <p class="s"><a href={`${base}/members`}>{m.members_count} {m.members_count === 1 ? 'member' : 'members'}</a></p>
     </div>
     <div>
       <span class="lab">Check-up</span>
@@ -139,12 +138,12 @@
     {/if}
   </section>
 
-  {#if team && fixes.length}
+  {#if team && sugg.length}
     <section class="sec">
-      <header><h2 class="h2">Recent fixes</h2><a class="more" href={`${base}/proposals`}>Every proposal</a></header>
+      <header><h2 class="h2">Recent suggestions</h2><a class="more" href={`${base}/suggestions`}>Every suggestion</a></header>
       <ul class="rows fixes">
-        {#each [...fixes].sort((x, y) => y.created_at.localeCompare(x.created_at)).slice(0, 5) as f (f.id)}
-          <a href={`${base}/fix/${f.id}`}><span class="fno"><b>Fix {f.id}</b><small>{dd(f.created_at)}</small></span><span class="say">{f.title.replace(/\.?$/, '.')}</span><span class="fst">{FIXWORD[f.status] ?? 'Closed'}<Icon name="right" /></span></a>
+        {#each [...sugg].sort((x, y) => y.created_at.localeCompare(x.created_at)).slice(0, 5) as f (f.id)}
+          <a href={`${base}/suggestions/${f.id}`}><span class="fno"><b>Suggestion {f.id}</b><small>{dd(f.created_at)}</small></span><span class="say">{f.title.replace(/\.?$/, '.')}</span><span class="fst">{SWORD[f.state]}<Icon name="right" /></span></a>
         {/each}
       </ul>
     </section>

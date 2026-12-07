@@ -398,7 +398,7 @@
           {#if wallet}
             <p class="prose">This is a wallet, not a Squads. Mandate keeps rules for a Squads only. For a wallet it researches the coins in it and checks each note every day.</p>
           {:else}
-            <p class="prose">A member of this Squads can keep the check-up as rules. Mandate then checks them {every(app.mode?.check_minutes)}, and proposes a fix in Squads when one breaks.</p>
+            <p class="prose">A member of this Squads can keep the check-up as rules. Mandate then checks them {every(app.mode?.check_minutes)}, and suggests a change when one breaks; a member proposes it in Squads.</p>
             <p class="fixed-line">{FIXED}</p>
           {/if}
         </div>

@@ -1,5 +1,5 @@
 // S16 "Check this every hour" (/watch/{address}): the core's three routes. Mandate reads Solana and never changes
-// anything on it; the team adds the agent's key in Squads themselves. No private key is asked for or handled here.
+// anything on it. Mandate holds no key, and no private key is asked for or handled here.
 import { api, send, teamPath } from '$lib/api';
 
 export type RuleState = 'holds' | 'out' | 'unknown' | 'not_checked';
@@ -19,7 +19,7 @@ export type WatchRule = {
   why?: string;
   on: boolean;
 };
-export type WatchTeam = { id: number; name: string; has_rules?: boolean; agent?: string | null };
+export type WatchTeam = { id: number; name: string; has_rules?: boolean };
 export type Watch = {
   kind: 'squads' | 'wallet' | 'none' | 'unknown';
   short: string;
@@ -28,7 +28,7 @@ export type Watch = {
   wallet_short?: string;
   member: boolean | null;
   members?: number;
-  /** members who can approve (Voter); the agent's key is never counted */
+  /** members who can approve (Voter) */
   signers?: number;
   threshold?: number;
   team: WatchTeam | null;
@@ -39,20 +39,10 @@ export type Watch = {
 };
 export type Watched = {
   team: { id: number; name: string };
-  agent: { address: string | null };
   rules: number;
   outside: { name: string; now: string; limit: string }[];
   fixed: string;
 };
-export type AgentKey = {
-  address: string | null;
-  member?: boolean;
-  perms: string[];
-  can_also: string[];
-  state: 'waiting' | 'added' | 'toomuch' | 'nokey';
-  at?: string;
-};
-
 /** Where the check-up came from: the maker's own id, or a share token. */
 export type From = { checkup?: string | null; share?: string | null };
 const qs = (f: From) => {
@@ -66,7 +56,6 @@ const qs = (f: From) => {
 export const getWatch = (address: string, f: From) => api<Watch>(`/api/watch/${encodeURIComponent(address)}${qs(f)}`);
 export const saveWatch = (address: string, f: From, rules: { id: string; limit: number }[]) =>
   api<Watched>('/api/watch', send('POST', { address, checkup: f.checkup ?? '', share: f.share ?? '', rules }));
-export const getAgentKey = (team: number | string) => api<AgentKey>(teamPath(team, 'agent-key'));
 
 /** Whether a rule is inside its limit at the number given, in the core's unit. */
 export function stateAt(r: WatchRule, limit: number): RuleState {

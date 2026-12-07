@@ -1,5 +1,5 @@
 <!-- Members of one Squads, read from Solana for every visitor: each member's address, what it may do, when it last
-     signed for this team, and which one is Mandate's key; then the threshold, time lock and who changes the settings. -->
+     signed for this team; then the threshold, time lock and who changes the settings. -->
 <script lang="ts">
   import { page } from '$app/state';
   import { app } from '$lib/state/app.svelte';
@@ -39,19 +39,19 @@
   <header class="ph">
     <p class="eyebrow">Members · <span class="mono">{short(m.multisig)}</span> · {m.read_words.replace(/^Read/, 'read')}</p>
     <h1 class="h1">{m.sentence}</h1>
-    <p class="lede">{m.agent ? "One of them is Mandate's key. Mandate only ever proposes; a person approves in Squads." : 'Mandate\'s key is not a member: Mandate cannot propose in this Squads.'}</p>
+    <p class="lede">Only these members can propose, approve and carry out in this Squads. Mandate is not one of them: it holds no key.</p>
   </header>
   <section class="sec">
     <header><h2 class="h2">Every member</h2><span class="by">{m.history_words}</span></header>
     <ul class="rows mem">
       {#each m.members as x (x.address)}
-        <li class:ag={x.agent}>
+        <li>
           <span class="who">
             <button class="mono addr" title="Copy the whole address" onclick={() => copy(x.address)}>{short(x.address)}</button>
-            {#if x.you}<span class="tag">You</span>{/if}{#if x.agent}<span class="tag dark">Mandate's key</span>{/if}
+            {#if x.you}<span class="tag">You</span>{/if}
             {#if copied === x.address}<small role="status">Copied</small>{/if}
           </span>
-          <span class="can"><b>{x.permission_words}</b>{#if x.agent}<small class:warn={x.agent_extra}>{x.agent_words.replace(/^Mandate's key\. /, '')}</small>{/if}</span>
+          <span class="can"><b>{x.permission_words}</b></span>
           <span class="last">{x.last_signed_words}</span>
         </li>
       {/each}
@@ -75,11 +75,8 @@
   .who { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .addr { font-size: 15px; background: none; border: 0; padding: 0; color: var(--ink); cursor: copy; text-decoration: underline dotted var(--rule-2); text-underline-offset: 4px; }
   .tag { font: 600 11.5px/1 var(--sans); padding: 4px 7px; border-radius: 4px; border: 1px solid var(--rule-2); color: var(--ink-2); }
-  .tag.dark { background: var(--ink); color: var(--paper); border-color: var(--ink); }
   .who small { color: var(--ink-3); font-size: 12.5px; }
   .can b { font: 500 18px/1.3 var(--serif); display: block; }
-  .can small { display: block; margin-top: 4px; color: var(--ink-2); font-size: 14px; }
-  .can small.warn { color: var(--amber); }
   .last { color: var(--ink-2); font-size: 14.5px; text-align: right; }
   .kv { display: grid; grid-template-columns: 160px minmax(0, 1fr); margin: 0; }
   .kv dt, .kv dd { padding: 14px 0; border-bottom: 1px solid var(--rule); margin: 0; }

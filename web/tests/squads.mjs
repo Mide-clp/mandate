@@ -1,5 +1,5 @@
 // One Squads, all seven places, for four visitors: signed out; signed in, not a member; a member of a Squads nobody
-// keeps; a member of a kept team. At 1440 and 390 wide. Every answer about the Squads is a stand-in made here (made-up
+// keeps; a member of a kept team (with one suggested change, opened and dismissed). At 1440 and 390 wide. Every answer about the Squads is a stand-in made here (made-up
 // addresses), so the check reads nothing from Solana and starts no check-up:
 //   PLAYWRIGHT_FROM=<dir with node_modules/playwright> MANDATE_URL=http://127.0.0.1:5891 node tests/squads.mjs
 // SHOTS=<dir> saves a picture of each place. It fails when the bar does not show all seven places, a page stops with an
@@ -16,7 +16,7 @@ const A = 'Standin' + 'Squads' + 'Team' + 'ForTheCheck' + '1'.repeat(14);
 const VAULT = 'Standin' + 'Vau1t' + 'ForTheCheck' + '2'.repeat(16);
 const YOU = 'Standin' + 'Member' + 'ForTheCheck' + '3'.repeat(16);
 const OTHER = 'Standin' + 'Other' + 'ForTheCheck' + '4'.repeat(16);
-const AGENT = 'Standin' + 'Agent' + 'ForTheCheck' + '5'.repeat(16);
+const PROPOSER = 'Standin' + 'Proposer' + 'ForTheCheck' + '5'.repeat(13);
 const VAULT2 = 'Standin' + 'Vau1t' + 'ForTheCheck' + '6'.repeat(16);
 const STRANGER = 'Standin' + 'Stranger' + 'ForTheCheck' + '7'.repeat(14);
 const SOL = 'So' + '1'.repeat(41) + '2';
@@ -29,11 +29,11 @@ const members = (you) => ({
   settings_words: "Changing members or the threshold needs the members' approval in Squads.",
   sentence: '3 members, 2 of whom can approve. 1 must approve a proposal.',
   members: [
-    { address: YOU, permissions: ['initiate', 'vote', 'execute'], permission_words: 'Proposes, approves and carries out', agent: false, agent_words: '', agent_extra: false, last_signed_at: ago(5), last_signed_words: 'Last signed 2 Dec', you: you === YOU },
-    { address: OTHER, permissions: ['vote'], permission_words: 'Approves only', agent: false, agent_words: '', agent_extra: false, last_signed_at: null, last_signed_words: 'Not signed in 90 days', you: you === OTHER },
-    { address: AGENT, permissions: ['initiate'], permission_words: 'Proposes only', agent: true, agent_words: "Mandate's key. It can only propose: it cannot approve, carry out or change members.", agent_extra: false, last_signed_at: null, last_signed_words: 'Not signed in 90 days', you: false }
+    { address: YOU, permissions: ['initiate', 'vote', 'execute'], permission_words: 'Proposes, approves and carries out', last_signed_at: ago(5), last_signed_words: 'Last signed 2 Dec', you: you === YOU },
+    { address: OTHER, permissions: ['vote'], permission_words: 'Approves only', last_signed_at: null, last_signed_words: 'Not signed in 90 days', you: you === OTHER },
+    { address: PROPOSER, permissions: ['initiate'], permission_words: 'Proposes only', last_signed_at: null, last_signed_words: 'Not signed in 90 days', you: false }
   ],
-  agent: AGENT, you_member: you === YOU, signed_in: !!you, read_at: now, read_words: 'Read from Solana 7 Dec, 14:02 UTC',
+  you_member: you === YOU, signed_in: !!you, read_at: now, read_words: 'Read from Solana 7 Dec, 14:02 UTC',
   history_words: "Last signed is read from this team's transactions of the last 90 days."
 });
 const vaults = {
@@ -47,21 +47,21 @@ const item = (i, kind, words, prop) => ({ signature: `StandinSig${i}`.padEnd(88,
 const activity = {
   multisig: A, vault: VAULT, vault_index: 0, vaults: vaults.vaults.map(({ index, name, address }) => ({ index, name, address })), since: ago(90),
   items: [
-    item(1, 'swap', 'Swapped 1 SOL for 142.5 USDC', { index: 3, proposed_by: AGENT, proposed_by_mandate: true, signed_by: [YOU], carried_out_by: YOU, words: 'Proposal 3 · proposed by Stan…ck5 (Mandate\'s key) · signed by Stan…3333' }),
+    item(1, 'swap', 'Swapped 1 SOL for 142.5 USDC', { index: 3, proposed_by: PROPOSER, signed_by: [YOU], carried_out_by: YOU, words: 'Proposal 3 · proposed by Stan…5555 · signed by Stan…3333' }),
     item(2, 'in', 'Received 5,000 USDC', null),
-    item(3, 'out', 'Sent 2 SOL', { index: 2, proposed_by: YOU, proposed_by_mandate: false, signed_by: [YOU], carried_out_by: YOU, words: 'Proposal 2 · proposed by Stan…3333 · signed by Stan…3333' }),
+    item(3, 'out', 'Sent 2 SOL', { index: 2, proposed_by: YOU, signed_by: [YOU], carried_out_by: YOU, words: 'Proposal 2 · proposed by Stan…3333 · signed by Stan…3333' }),
     item(4, 'other', 'No coins moved in or out of this vault', null)
   ],
   counts: { in: 1, out: 1, swap: 1, other: 1 }, sentence: 'In 90 days: 1 in, 1 out, 1 swap and 1 with no coins moved.', next: null, read_back_to: ago(4), complete: true, read_at: now
 };
 const chain = {
-  multisig: A, threshold: 1, agent: AGENT, read_at: now, sentence: '1 proposal is waiting for your signers.', note: 'Mandate only ever proposes; a person approves in Squads.',
-  closed_note: 'A proposal the team closed in Squads is no longer on Solana and is not listed.', mandate: 2, all: 3,
+  multisig: A, threshold: 1, read_at: now, sentence: '1 proposal is waiting for your signers.', note: "The team's own proposals, read from Solana. Mandate does not propose, sign or carry out.",
+  closed_note: 'A proposal the team closed in Squads is no longer on Solana and is not listed.', all: 3,
   counts: { waiting: 1, approved: 0, executed: 1, rejected: 0, cancelled: 0 }, squads_url: 'https://app.squads.so/squads/x/transactions',
   proposals: [
-    { index: 4, kind: 'vault', status: 'waiting', status_words: 'Waiting for signers', status_at: ago(0.2), creator: AGENT, by_mandate: true, approved: [], rejected: [], cancelled: [], have: 0, needed: 1, signatures_words: '0 of 1 signature', vault_index: 0, squads_url: 'https://app.squads.so/squads/x/transactions', number: null, what: '' },
-    { index: 3, kind: 'vault', status: 'executed', status_words: 'Carried out', status_at: ago(1), creator: AGENT, by_mandate: true, approved: [YOU], rejected: [], cancelled: [], have: 1, needed: 1, signatures_words: '1 of 1 signature', vault_index: 0, squads_url: 'https://app.squads.so/squads/x/transactions', number: null, what: '' },
-    { index: 2, kind: 'vault', status: 'executed', status_words: 'Carried out', status_at: ago(3), creator: YOU, by_mandate: false, approved: [YOU], rejected: [], cancelled: [], have: 1, needed: 1, signatures_words: '1 of 1 signature', vault_index: 0, squads_url: 'https://app.squads.so/squads/x/transactions', number: null, what: '' }
+    { index: 4, kind: 'vault', status: 'waiting', status_words: 'Waiting for signers', status_at: ago(0.2), creator: PROPOSER, approved: [], rejected: [], cancelled: [], have: 0, needed: 1, signatures_words: '0 of 1 signature', vault_index: 0, squads_url: 'https://app.squads.so/squads/x/transactions' },
+    { index: 3, kind: 'vault', status: 'executed', status_words: 'Carried out', status_at: ago(1), creator: PROPOSER, approved: [YOU], rejected: [], cancelled: [], have: 1, needed: 1, signatures_words: '1 of 1 signature', vault_index: 0, squads_url: 'https://app.squads.so/squads/x/transactions' },
+    { index: 2, kind: 'vault', status: 'executed', status_words: 'Carried out', status_at: ago(3), creator: YOU, approved: [YOU], rejected: [], cancelled: [], have: 1, needed: 1, signatures_words: '1 of 1 signature', vault_index: 0, squads_url: 'https://app.squads.so/squads/x/transactions' }
   ]
 };
 const part = (id, name, grade, words, line) => ({ id, name, grade, grade_words: words, line, say: '', retry: false });
@@ -74,13 +74,28 @@ const report = {
 const checkup = { id: 'standin-checkup', address: A, kind: 'squads', status: 'ready', error: '', step: '', step_sentence: '', step_detail: {}, reads: [], waiting: 0, report, retries: 0, facts_base: '', created_at: ago(1), finished_at: ago(1), mine: false, share: null, shared: false };
 const wallet = { state: 'ready', wallet: 'Stan…2222', sentence: 'The treasury holds 2 coins.', sub: '', read_at: now, checked_at: now, total_usd: 12000, total_of: 2, count: 2, shown: 2, cap: 12, capped: false, owner: false, judged: [], listed: [], writing: 0, since: null, skipped: '', left_out: [], rules: null, counts: { total: 2, researched: 0 }, kept: false };
 
+// a kept team: its treasury, rules and one open suggestion, as the core gives them to a member
+const TEAM = 7;
+const treasury = { name: 'Standin Team', multisig: A, vault: VAULT, threshold: 1, signers: 2, members: [], read_at: now, status: 'ok', warning: null };
+const policy = { in_force_since: ago(10), last_check: { at: now, id: 1, status: 'done', trigger: 'hourly' }, lifecycle: null, lines: [], vault_total_usd: 12840.5 };
+const suggestion = (state) => ({
+  id: 1, kind: 'sell', state, state_words: state === 'open' ? 'Open' : 'Dismissed by Stan…3333 on 7 Dec, 14:05 UTC.',
+  title: 'Sell 40% of the SOL in Vault 1 for USDC',
+  why: { rule: 'No single token is more than 40% of the treasury.', rule_number: 1, reading: 'SOL is 62% of the treasury, read from Solana on 7 Dec, 13:00 UTC.', sentence: "Your team's rule says no single token is more than 40% of the treasury. SOL was 62% at 13:00 UTC, three checks in a row, so the rule is broken.", fact_ids: [] },
+  values: [{ label: 'Vault', value: 'Vault 1', copy: VAULT }, { label: 'Sell', value: '16 SOL', copy: '16' }, { label: 'For', value: 'USDC', copy: 'StandinUSDCmint' }, { label: 'Accept at least', value: '2,270 USDC', copy: '2270' }, { label: 'Slippage', value: '0.5%', copy: '0.5' }],
+  steps: ['Open this team in Squads.', 'Start a swap from Vault 1 with the values above.', 'Create the proposal; members approve it; a member who can execute carries it out.'],
+  squads_url: 'https://app.squads.so/squads/x/home', line: 'Mandate suggests the change; a member proposes and approves it in Squads.',
+  created_at: ago(0.1), ended_at: state === 'open' ? null : now, ended_by: state === 'open' ? null : YOU
+});
+
 const VISITORS = [
   { who: 'signed out', me: null },
   { who: 'not a member', me: STRANGER },
-  { who: 'member, not kept', me: YOU }
+  { who: 'member, not kept', me: YOU },
+  { who: 'member, kept', me: YOU, kept: true }
 ];
-const PLACES = [['', 'Overview'], ['/checkup', 'Check-up'], ['/coins', 'Treasury research'], ['/members', 'Members'], ['/activity', 'Activity'], ['/rules', 'Rules'], ['/proposals', 'Proposals']];
-const NEVER = /\b(multisig|PDA|program account|account index|transaction index|lamports?|undefined|null|NaN)\b/i;
+const PLACES = [['', 'Overview'], ['/checkup', 'Check-up'], ['/coins', 'Treasury research'], ['/members', 'Members'], ['/activity', 'Activity'], ['/rules', 'Rules'], ['/suggestions', 'Suggestions']];
+const NEVER = /\b(multisig|PDA|program account|account index|transaction index|lamports?|undefined|null|NaN)\b|Mandate's key|agent key|only ever proposes/i;
 
 const b = await chromium.launch();
 let bad = 0;
@@ -90,14 +105,28 @@ for (const v of VISITORS) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     const p = await ctx.newPage();
     let stops = 0;
+    let dismissed = false;
     const errs = [];
     p.on('pageerror', (e) => errs.push(String(e)));
-    const me = v.me ? { access: 'member', role: null, signed_in: true, subject: v.me, team: null, teams: [] } : { access: 'viewer', role: null, signed_in: false, subject: null, team: null, teams: [] };
+    const tref = { id: TEAM, name: 'Standin Team', multisig: A };
+    const me = v.me ? { access: 'member', role: null, signed_in: true, subject: v.me, team: v.kept ? tref : null, teams: v.kept ? [tref] : [] } : { access: 'viewer', role: null, signed_in: false, subject: null, team: null, teams: [] };
     await p.route((u) => u.pathname.startsWith('/api/') || u.pathname.startsWith('/auth/'), (r) => {
       const u = new URL(r.request().url());
       const q = u.pathname;
       const json = (x, status = 200) => r.fulfill({ status, json: x });
       if (q === '/api/me') return json(me);
+      if (v.kept && q.startsWith(`/api/t/${TEAM}/`)) {
+        const rest = q.slice(`/api/t/${TEAM}/`.length);
+        if (rest === 'treasury') return json(treasury);
+        if (rest === 'policy') return json(policy);
+        if (rest === 'me') return json(me);
+        if (rest === 'controls') return json({ killed: false, killed_at: null, killed_by: null, killed_by_service: false, parts: [], limits: { max_proposal_usd: 15000, max_proposals_per_day: 1, expiry_hours: 72 } });
+        if (rest === 'suggestions') return json([suggestion(dismissed ? 'dismissed' : 'open')]);
+        if (rest === 'suggestions/1') return json(suggestion(dismissed ? 'dismissed' : 'open'));
+        if (rest === 'suggestions/1/dismiss' && r.request().method() === 'POST') return ((dismissed = true), json(suggestion('dismissed')));
+        if (rest.startsWith('activity')) return json([]);
+      }
+      if (q === '/api/policy/metrics') return json([]);
       if (q === '/api/me/squads') return v.me ? json({ squads: [], looked_at: now }) : json({ error: 'sign_in', sentence: 'Sign in.' }, 401);
       if (q === '/api/resolve') return json({ kind: 'squads', id: A });
       if (q === `/api/squads/${A}/members`) return json(members(v.me));
@@ -131,10 +160,29 @@ for (const v of VISITORS) {
       const m = main.match(NEVER);
       if (m) say(v.who, w, suffix, `says "${m[0]}"`);
       if (/could not open this Squads/.test(main)) say(v.who, w, suffix, 'the page stopped');
-      if ((suffix === '/rules' || suffix === '/proposals') && v.me !== YOU && !/Sign in with a member wallet to keep rules/.test(main)) say(v.who, w, suffix, 'does not ask for a member wallet');
-      if (suffix === '/proposals' && v.me === YOU && !/Proposal 4/.test(main)) say(v.who, w, suffix, "a member does not see Mandate's proposals");
-      if (suffix === '/proposals' && v.me === YOU && /Proposal 2\b/.test(main)) say(v.who, w, suffix, 'lists a proposal Mandate did not make');
-      if (suffix === '/rules' && v.me === YOU && !/Choose rules to keep/.test(main)) say(v.who, w, suffix, 'a member is not offered rules to keep');
+      if ((suffix === '/rules' || suffix === '/suggestions') && v.me !== YOU && !/Sign in with a member wallet to keep rules/.test(main)) say(v.who, w, suffix, 'does not ask for a member wallet');
+      if (suffix === '/suggestions' && v.me === YOU && !(/Proposal 4/.test(main) && /Proposal 2\b/.test(main))) say(v.who, w, suffix, "a member does not see the team's own proposals");
+      if (suffix === '/suggestions' && v.me === YOU && !v.kept && !/Mandate suggests nothing for this team yet/.test(main)) say(v.who, w, suffix, 'a member of a team nobody keeps is not told nothing is suggested');
+      if (suffix === '/rules' && v.me === YOU && !v.kept && !/Choose rules to keep/.test(main)) say(v.who, w, suffix, 'a member is not offered rules to keep');
+      if (v.kept && suffix === '' && !/A change is suggested/.test(main)) say(v.who, w, suffix, 'the Overview does not show the open suggestion');
+      if (v.kept && suffix === '/suggestions' && !/One suggested change is open/.test(main)) say(v.who, w, suffix, 'the open suggestion is not counted');
+      if (v.kept && suffix === '/suggestions') {
+        // one suggestion: the values to enter, the steps, Open this team in Squads; a member dismisses it
+        await p.goto(`${base}/check/${A}/suggestions/1`, { waitUntil: 'networkidle' });
+        await p.waitForTimeout(250);
+        const one = await p.evaluate(() => document.querySelector('main')?.innerText ?? '');
+        const wide1 = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+        if (wide1 > 0) say(v.who, w, '/suggestions/1', `scrolls sideways by ${wide1}px`);
+        for (const want of [/Sell 40% of the SOL in Vault 1 for USDC/, /What to enter in Squads/i, /Accept at least/, /The steps in Squads/i, /Open this team in Squads/, /Mandate suggests the change; a member proposes and approves it in Squads/, /Mandate holds no key/])
+          if (!want.test(one)) say(v.who, w, '/suggestions/1', `does not say ${want}`);
+        const bad1 = one.match(NEVER);
+        if (bad1) say(v.who, w, '/suggestions/1', `says "${bad1[0]}"`);
+        if (shots) await p.screenshot({ path: `${shots}/kept-${w}-suggestion.png`, fullPage: true });
+        await p.getByRole('button', { name: 'Dismiss this suggestion' }).click();
+        await p.waitForTimeout(300);
+        if (!(await p.getByText(/Dismissed by/).first().isVisible()) || (await p.getByRole('button', { name: 'Dismiss this suggestion' }).count())) say(v.who, w, '/suggestions/1', 'dismissing does not end the suggestion');
+        dismissed = false;
+      }
       if (suffix === '/checkup' && v.me === YOU) {
         // the maker's sharing: not opened yet; Stop sharing waits 10 seconds with Undo, then ends the link
         if (!/Shared as a read-only link, not opened yet\./.test(main)) say(v.who, w, suffix, 'the maker does not see an unopened link as "not opened yet"');

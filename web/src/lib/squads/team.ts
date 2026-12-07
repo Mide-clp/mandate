@@ -8,9 +8,28 @@ import { ddt } from '$lib/desk';
 import { plain } from '$lib/words';
 import { bad, fmtv } from '$lib/rules/rule';
 import type { St } from '$lib/kit/icons';
-import type { Activity, Line, Me, Policy, Proposal, Treasury } from '$lib/types';
+import type { Activity, Line, Me, Policy, Treasury } from '$lib/types';
 
-export const FIXED = 'Mandate only ever proposes; a person approves in Squads.';
+export const FIXED = 'Mandate suggests the change; a member proposes and approves it in Squads.';
+
+/** A change Mandate suggests when a rule of a kept team breaks: what to change, why, the exact values to enter and the
+ *  steps in the Squads app. Mandate builds no transaction and signs nothing; a member proposes it in Squads. Done when
+ *  Solana shows the change; dismissed by a member. GET /api/suggestions, /api/suggestions/{id}, POST …/{id}/dismiss. */
+export type Suggestion = {
+  id: number;
+  kind: 'sell' | 'threshold';
+  state: 'open' | 'done' | 'dismissed';
+  state_words: string;
+  title: string;
+  why: { rule: string | null; rule_number: number | null; reading: string; sentence: string; fact_ids?: number[] };
+  values: { label: string; value: string; copy: string }[];
+  steps: string[];
+  squads_url: string;
+  line: string;
+  created_at: string;
+  ended_at: string | null;
+  ended_by: string | null;
+};
 
 /** name is the name a team was given; empty when it has none (the core then calls it "Squads" and its short address). */
 export type TeamAt = { id: number; name: string; treasury: Treasury };
@@ -50,7 +69,9 @@ export type Controls = {
 export type Metric = { metric: string; label: string; unit: string; default_op: Line['op']; default_threshold: number; help: string };
 
 export const getPolicy = (team: number, range = '') => api<Policy>(teamPath(team, range ? `policy?range=${range}` : 'policy'));
-export const getProposals = (team: number) => api<Proposal[]>(teamPath(team, 'proposals')).then((x) => x ?? []);
+export const getSuggestions = (team: number) => api<Suggestion[]>(teamPath(team, 'suggestions')).then((x) => x ?? []);
+export const getSuggestion = (team: number, id: number | string) => api<Suggestion>(teamPath(team, `suggestions/${id}`));
+export const dismissSuggestion = (team: number, id: number) => api<Suggestion>(teamPath(team, `suggestions/${id}/dismiss`), send('POST', {}));
 export const getTeamActivity = (team: number) => api<Activity[]>(teamPath(team, 'activity?limit=60')).then((x) => x ?? []);
 export const getControls = (team: number) => api<Controls>(teamPath(team, 'controls'));
 export const getTeamMe = (team: number) => api<Me>(teamPath(team, 'me'));
@@ -66,8 +87,8 @@ export const savePolicy = (team: number, p: Policy, lines: LineBody[]) =>
 export const previewLine = (team: number, body: LineBody) =>
   api<{ ok: boolean; reading?: { display: string | null; would_breach: boolean } }>(teamPath(team, 'policy/preview'), send('POST', body)).then((r) => r.reading ?? null);
 
-/** A fix that waits for signers. */
-export const openFix = (ps: Proposal[]) => ps.find((p) => p.status === 'filed' || p.status === 'approved') ?? null;
+/** The suggestions still open, newest first. */
+export const openSuggestions = (ss: Suggestion[]) => ss.filter((s) => s.state === 'open');
 
 // ---- how a rule prints ----
 export const lineSt = (l: Line): St => (l.state === 'breached' ? 'broken' : l.state === 'tripping' ? 'out' : l.state === 'holding' ? 'holds' : 'unknown');

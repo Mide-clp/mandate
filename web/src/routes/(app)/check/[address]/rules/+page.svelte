@@ -10,11 +10,10 @@
   import { dd, ddt } from '$lib/desk';
   import { plain } from '$lib/words';
   import { bad, ceiling, fmtv, limitCell } from '$lib/rules/rule';
-  import { getAgentKey, type AgentKey } from '$lib/watch';
-  import type { Line, Me, Policy, Proposal } from '$lib/types';
+  import type { Line, Me, Policy } from '$lib/types';
   import {
-    FIXED, LINE_WORD, metricSentence, teamTitle, canWrite, forgetTeams, getControls, getPolicy, getProposals, getTeamMe, hours, lineBody, lineNow, lineSt, lineSub, lineText, openFix,
-    previewLine, savePolicy, teamAt, type Controls, type LineBody, type Metric, type Part, type TeamAt
+    FIXED, LINE_WORD, metricSentence, teamTitle, canWrite, forgetTeams, getControls, getPolicy, getSuggestions, getTeamMe, hours, lineBody, lineNow, lineSt, lineSub, lineText, openSuggestions,
+    previewLine, savePolicy, teamAt, type Suggestion, type Controls, type LineBody, type Metric, type Part, type TeamAt
   } from '$lib/squads/team';
   import Icon from '$lib/kit/Icon.svelte';
   import Mark from '$lib/kit/Mark.svelte';
@@ -30,9 +29,8 @@
   let policy = $state<Policy | null>(null);
   let ctl = $state<Controls | null>(null);
   let me = $state<Me | null>(null);
-  let proposals = $state<Proposal[]>([]);
+  let sugg = $state<Suggestion[]>([]);
   let metrics = $state<Metric[]>([]);
-  let key = $state<AgentKey | null>(null);
   let err = $state('');
   let openId = $state<number | null>(null);
   let wide = $state(true);
@@ -54,9 +52,8 @@
       if (a !== address) return;
       if (!t) return void (team = null);
       getTeamMe(t.id).then((m) => (me = m), () => {});
-      getProposals(t.id).then((ps) => (proposals = ps), () => {});
+      getSuggestions(t.id).then((ss) => (sugg = ss), () => {});
       api<Metric[]>('/api/policy/metrics').then((m) => (metrics = m ?? []), () => {});
-      getAgentKey(t.id).then((k) => (key = k), () => {});
       await reload(t.id);
       team = t;
       const want = Number(page.url.searchParams.get('r'));
@@ -76,17 +73,16 @@
   const member = $derived(canWrite(me));
   const broken = $derived(lines.filter((l) => l.state === 'breached').length);
   const outside = $derived(lines.filter((l) => l.state === 'tripping').length);
-  const fixOpen = $derived(openFix(proposals));
-  const proposed = $derived(proposals.some((p) => ['filed', 'approved', 'executed'].includes(p.status)));
+  const suggOpen = $derived(openSuggestions(sugg).length > 0);
   const watchPart = $derived(ctl?.parts.find((p) => p.part === 'watch') ?? null);
   const paused = $derived(!!ctl?.killed || !!policy?.watch_paused || !!watchPart?.paused);
   const who = (by: string | null | undefined) => (!by ? '' : by === 'operator' ? 'Mandate' : by === app.wallet ? 'you' : short(by));
   const pausedBy = $derived(ctl?.killed ? { by: ctl.killed_by_service ? 'operator' : ctl.killed_by, at: ctl.killed_at } : watchPart?.paused ? { by: watchPart.by_service ? 'operator' : watchPart.by, at: watchPart.at } : null);
   const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
   const head = $derived.by(() => {
-    if (paused) return 'Mandate is paused for this team. Nothing is checked or proposed.';
+    if (paused) return 'Mandate is paused for this team. Nothing is checked or suggested.';
     const n = lines.length, first = `${n} ${n === 1 ? 'rule' : 'rules'}.`;
-    if (broken) return `${first} ${broken} ${broken === 1 ? 'is' : 'are'} broken${fixOpen ? ', and a fix is waiting for your signers' : ''}.`;
+    if (broken) return `${first} ${broken} ${broken === 1 ? 'is' : 'are'} broken${suggOpen ? ', and a change is suggested' : ''}.`;
     if (outside) return `${first} ${outside} ${outside === 1 ? 'is outside its limit' : 'are outside their limits'}. None is broken.`;
     return `${first} ${lines.every((l) => l.state === 'holding') ? 'Every one is within its limit.' : 'None is outside its limit.'}`;
   });
@@ -114,8 +110,8 @@
     };
   }
   const FROM: Record<string, string> = { authority_live: 'Solana', top10_holder_share: 'Solana' };
-  const ifBreaks = (l: Line) => (l.severity === 'act' ? 'A fix is proposed in Squads: the smallest sale that brings it back within the limit.' : 'Mandate says so here. It proposes nothing.');
-  const fixOf = (l: Line) => (l.open_breach?.proposal_id != null ? l.open_breach.proposal_id : null);
+  const ifBreaks = (l: Line) => (l.severity === 'act' ? 'Mandate suggests a change: the smallest sale that brings it back within the limit, with the exact values to enter in Squads. A member proposes it there.' : 'Mandate says so here. It suggests nothing.');
+  const fixOf = (l: Line) => l.open_breach?.suggestion_id ?? null;
 
   // ---- changing a limit ----
   let edit = $state<number | null>(null);
@@ -187,8 +183,8 @@
   // ---- what Mandate may do for this team ----
   const PART: Record<string, [string, string]> = {
     watch: [`Check the rules ${every(60)}`, 'Reads the treasury from Solana and prices from CoinGecko'],
-    investigate: ['Look into a broken rule', 'Mandate works out the smallest fix before it proposes one'],
-    propose: ['Propose a fix when a rule breaks', 'In Squads, with its own key, which can propose and nothing else']
+    investigate: ['Look into a broken rule', 'Mandate works out the smallest change before it suggests one'],
+    propose: ['Suggest a change when a rule breaks', 'Shown here with the exact values; a member proposes it in Squads']
   };
   const partName = (p: Part) => (p.part === 'watch' ? [`Check the rules ${hourly}`, PART.watch[1]] : (PART[p.part] ?? [p.label, p.help]));
   let cErr = $state('');
@@ -234,12 +230,6 @@
       cErr = e instanceof ApiError ? plain(e.sentence) : 'Mandate could not stop just now. Try again.';
       busy = '';
     }
-  }
-  let copied = $state(false);
-  async function copy() {
-    if (!key?.address) return;
-    await navigator.clipboard?.writeText(key.address).catch(() => {});
-    copied = true;
   }
 </script>
 
@@ -310,7 +300,7 @@
                   <div><dt>Read from</dt><dd>{FROM[l.metric] ?? 'Solana and CoinGecko'}</dd></div>
                 </dl>
                 <p class="note"><b>If it breaks.</b> {ifBreaks(l)}</p>
-                {#if fx != null}<p class="act"><a class="btn go" href={`${back}/fix/${fx}`}>See the fix<Icon name="right" /></a></p>{/if}
+                {#if fx != null}<p class="act"><a class="btn go" href={`${back}/suggestions/${fx}`}>See the suggestion<Icon name="right" /></a></p>{/if}
                 {#if member}
                   {#if edit === l.id}
                     <form class="edit" onsubmit={(e) => (e.preventDefault(), saveEdit(l))}>
@@ -362,7 +352,7 @@
             </li>
           {/each}
           <li>
-            <span><b>Largest fix</b><small>Mandate proposes nothing above this, and at most {ctl.limits.max_proposals_per_day} {ctl.limits.max_proposals_per_day === 1 ? 'fix' : 'fixes'} a day</small></span>
+            <span><b>Largest sale Mandate suggests</b><small>Mandate suggests no sale above this, and at most {ctl.limits.max_proposals_per_day} {ctl.limits.max_proposals_per_day === 1 ? 'suggestion' : 'suggestions'} a day</small></span>
             <b>{usd(ctl.limits.max_proposal_usd)}</b>
             <button class="btn sm" onclick={() => ((largest = String(ctl!.limits.max_proposal_usd)), (cErr = ''), (dlg = 'largest'))}>Change</button>
           </li>
@@ -372,11 +362,6 @@
             <button class="btn sm" onclick={() => ((cErr = ''), (dlg = 'stop'))}>Stop</button>
           </li>
         </ul>
-        {#if key?.address && key.state === 'waiting' && !proposed}
-          <p class="err" role="status"><b>Mandate's key is not in your Squads yet.</b> A signer adds <span class="mono">{short(key.address)}</span> in Squads as a proposer. Until then Mandate proposes nothing. <button class="btn sm" onclick={copy}>{copied ? 'Address copied' : "Copy the key's address"}</button></p>
-        {:else if key?.address && key.state === 'toomuch'}
-          <p class="err" role="status"><b>Mandate's key can do more than propose.</b> In Squads, leave <span class="mono">{short(key.address)}</span> the proposer permission only.</p>
-        {/if}
         {#if ctl.killed}<p class="note">{ctl.killed_by_service ? 'Mandate is paused for every team.' : `Everything is stopped for this team${ctl.killed_by ? ` by ${who(ctl.killed_by)}` : ''}.`}</p>{/if}
         {#if cErr && !dlg}<p class="err" role="alert">{cErr}</p>{/if}
         <p class="fixed-line fl">{FIXED}</p>
@@ -394,9 +379,9 @@
   </Dialog>
 {/if}
 {#if dlg === 'largest'}
-  <Dialog title="Largest fix" onclose={() => (dlg = null)}>
-    <p>Mandate proposes no fix worth more than this, in US dollars.</p>
-    <p class="dlgin"><span>$</span><input inputmode="decimal" aria-label="Largest fix in US dollars" bind:value={largest} /></p>
+  <Dialog title="Largest sale Mandate suggests" onclose={() => (dlg = null)}>
+    <p>Mandate suggests no sale worth more than this, in US dollars.</p>
+    <p class="dlgin"><span>$</span><input inputmode="decimal" aria-label="Largest sale in US dollars" bind:value={largest} /></p>
     {#if cErr}<p class="err" role="alert">{cErr}</p>{/if}
     <div class="acts"><button class="btn" onclick={() => (dlg = null)}>Cancel</button><button class="btn go" disabled={busy === 'largest'} onclick={saveLargest}>Save</button></div>
   </Dialog>

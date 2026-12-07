@@ -89,7 +89,7 @@
     saveErr = '';
     try {
       const done = await saveWatch(w.address ?? address, { checkup: keptCheckup(address) }, kept.map((r) => ({ id: r.id, limit: limitOf(r)! })));
-      // "Only tell us here": proposing is switched off for the team, with the same switch its rules page shows
+      // "Only tell us here": suggesting is switched off for the team, with the same switch its rules page shows
       if (!propose) await api(teamPath(done.team.id, 'controls/propose'), send('PUT', { paused: true })).catch(() => {});
       forgetTeams();
       await app.refresh();
@@ -161,8 +161,8 @@
   <section class="sec">
     <header><h2 class="h2">When a rule breaks</h2></header>
     <ul class="rows keep2">
-      <li><label><input type="radio" name="fx" checked={propose} onchange={() => (propose = true)} /> <b>Propose a fix in our Squads</b></label><span class="muted">Mandate makes a key for your team. A signer adds it to your Squads as a proposer, in Squads. That key can propose and nothing else: it cannot sign, send or change signers.</span></li>
-      <li><label><input type="radio" name="fx" checked={!propose} onchange={() => (propose = false)} /> <b>Only tell us here</b></label><span class="muted">Mandate checks and shows what broke on this page. It proposes nothing and needs nothing added to your Squads.</span></li>
+      <li><label><input type="radio" name="fx" checked={propose} onchange={() => (propose = true)} /> <b>Suggest a change to us</b></label><span class="muted">Mandate works out the change and shows it here with the exact values to enter. A member proposes it in Squads from their own wallet. Nothing is added to your Squads.</span></li>
+      <li><label><input type="radio" name="fx" checked={!propose} onchange={() => (propose = false)} /> <b>Only tell us here</b></label><span class="muted">Mandate checks and shows what broke on this page. It suggests nothing.</span></li>
     </ul>
     {#if saveErr}<p class="err" role="alert">{saveErr}</p>{/if}
     <p class="acts">

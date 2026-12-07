@@ -72,7 +72,7 @@ export type Line = {
   trip_count: number;
   gauge: Gauge;
   reading: { at: string; display: string; fact: Fact | null; reason: string | null; sentence: string; value: number | null } | null;
-  open_breach: { breach_id: number; run_id: number | null; proposal_id: number | null; station: string } | null;
+  open_breach: { breach_id: number; run_id: number | null; suggestion_id?: number | null; proposal_id?: number | null; station: string } | null;
 };
 export type Lifecycle = {
   breach_id: number;
