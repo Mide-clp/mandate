@@ -22,6 +22,9 @@ import (
 // A memo's 7-day grade with no price near its day stays due and says it is
 // tried again tomorrow; once a price and a reading are stored it is graded
 // from them; the 30-day grade is untouched until its day.
+//
+// The story is set a year back: rows the store stamps with the real clock
+// then never sit within two days of a grading day.
 func TestGradeWaitsForAPriceThenGrades(t *testing.T) {
 	dsn := os.Getenv("MANDATE_TEST_DSN")
 	if dsn == "" {
@@ -49,7 +52,7 @@ func TestGradeWaitsForAPriceThenGrades(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	now := time.Date(2026, 12, 2, 8, 5, 0, 0, time.UTC)
+	now := time.Date(2025, 12, 2, 8, 5, 0, 0, time.UTC)
 	r := &check.Runner{Store: s, Chain: &testkit.Chain{Dir: dir}, CG: testkit.CG(dir, s),
 		Window: time.Hour, Now: func() time.Time { return now }}
 	for i := 0; i < 3; i++ {
@@ -63,7 +66,7 @@ func TestGradeWaitsForAPriceThenGrades(t *testing.T) {
 		t.Fatalf("tick: %v %v", opened, err)
 	}
 	runID := opened[0]
-	written := time.Date(2026, 12, 2, 11, 0, 0, 0, time.UTC)
+	written := time.Date(2025, 12, 2, 11, 0, 0, 0, time.UTC)
 	for i := 0; i < 2; i++ { // a second call changes nothing
 		if err := s.CreateGrades(ctx, team.ID, runID, written); err != nil {
 			t.Fatal(err)
@@ -73,12 +76,12 @@ func TestGradeWaitsForAPriceThenGrades(t *testing.T) {
 	if err != nil || len(gs) != 2 {
 		t.Fatalf("grades: %v %v", gs, err)
 	}
-	if gs[0].HorizonDays != 7 || gs[0].Status != "due" || gs[0].DueOn.Format("2006-01-02") != "2026-12-09" || gs[1].DueOn.Format("2006-01-02") != "2027-01-01" {
+	if gs[0].HorizonDays != 7 || gs[0].Status != "due" || gs[0].DueOn.Format("2006-01-02") != "2025-12-09" || gs[1].DueOn.Format("2006-01-02") != "2026-01-01" {
 		t.Fatalf("rows: %+v", gs)
 	}
 
 	// Day 7, no price near it: stays due, retried tomorrow.
-	day7 := time.Date(2026, 12, 9, 12, 0, 0, 0, time.UTC)
+	day7 := time.Date(2025, 12, 9, 12, 0, 0, 0, time.UTC)
 	g := &Grader{Store: s, Now: func() time.Time { return day7 }}
 	if n, err := g.Tick(ctx); err != nil || n != 0 {
 		t.Fatalf("tick without a price: graded %d, %v", n, err)
@@ -117,10 +120,10 @@ func TestGradeWaitsForAPriceThenGrades(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	price(0.50, time.Date(2026, 12, 2, 23, 0, 0, 0, time.UTC))
-	price(0.40, time.Date(2026, 12, 9, 9, 0, 0, 0, time.UTC))
+	price(0.50, time.Date(2025, 12, 2, 23, 0, 0, 0, time.UTC))
+	price(0.40, time.Date(2025, 12, 9, 9, 0, 0, 0, time.UTC))
 	if _, err := pool.Exec(ctx, `insert into mandate.reading (team_id, check_id, policy_line_id, value, unit, state, compared, counted, sentence, at)
-		values ($1, $2, $3, 0.35, 'share', 'holding', true, true, 'Read 35%.', $4)`, team.ID, checkID, lineID, time.Date(2026, 12, 9, 10, 0, 0, 0, time.UTC)); err != nil {
+		values ($1, $2, $3, 0.35, 'share', 'holding', true, true, 'Read 35%.', $4)`, team.ID, checkID, lineID, time.Date(2025, 12, 9, 10, 0, 0, 0, time.UTC)); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := g.Tick(ctx); err != nil || n != 1 {
