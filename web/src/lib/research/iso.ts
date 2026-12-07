@@ -27,6 +27,31 @@ export function iso(u: number, ox: number, oy: number) {
   };
 }
 type Kit = ReturnType<typeof iso>;
+
+/**
+ * Where each of a set of stacked labels goes, so none sits on another. Each label wants the height of its anchor;
+ * labels too close move apart both ways (keeping their order), stay within lo and hi where they can, and never come
+ * closer than gap from one label's top to the next. Returns one height a label, in the order the anchors came.
+ */
+export function column(want: number[], gap: number, lo = -Infinity, hi = Infinity): number[] {
+  const ord = want.map((_, i) => i).sort((a, b) => want[a] - want[b] || a - b), y = [...want];
+  for (let n = 0; n < 40; n++) {
+    let moved = false;
+    for (let k = 1; k < ord.length; k++) {
+      const lack = gap - (y[ord[k]] - y[ord[k - 1]]);
+      if (lack > 0.01) { y[ord[k - 1]] -= lack / 2; y[ord[k]] += lack / 2; moved = true; }
+    }
+    ord.forEach((i) => (y[i] = Math.max(lo, Math.min(hi, y[i]))));
+    if (!moved) break;
+  }
+  // a last pass up from the bottom and down from the top: the gap holds whatever the bounds ask
+  for (let k = ord.length - 1; k >= 0; k--) y[ord[k]] = Math.min(y[ord[k]], hi, k < ord.length - 1 ? y[ord[k + 1]] - gap : Infinity);
+  for (let k = 0; k < ord.length; k++) y[ord[k]] = Math.max(y[ord[k]], lo, k ? y[ord[k - 1]] + gap : -Infinity);
+  return y;
+}
+/** A leader from an anchor to its label: out level with the anchor, then bending to the label's height. */
+const leader = (ax: number, ay: number, lx: number, ly: number) =>
+  `<path class="lead" d="M${ax},${ay}${Math.abs(ly - ay) > 1 ? `H${(ax + (lx - ax) * 0.4).toFixed(1)}L${(lx - 4).toFixed(1)},${ly.toFixed(1)}` : ''}H${lx.toFixed(1)}"/>`;
 const svg = (w: number, hh: number, body: string, label: string) => `<svg class="iso" data-w="${w}" width="${w}" height="${hh}" viewBox="0 0 ${w} ${hh}" role="img" aria-label="${esc(label)}">${body}</svg>`;
 const stack = (I: Kit, x: number, y: number, n: number, f: Fam, r = 1, t = 0.22) => {
   let s = I.disc(x, y, r);
@@ -145,17 +170,18 @@ export const ART = {
   /** Holders: one tower, cut by who holds it. */
   tower: (parts: [string, number, Fam][], sym: string) => {
     const I = iso(18, 96, 190);
-    let z = 0, s = I.shadow(0, 0, 3, 3, 0.4), lab = '';
-    for (const [n, pct, f] of parts) {
+    let z = 0, s = I.shadow(0, 0, 3, 3, 0.4);
+    const mids: Pt[] = [];
+    for (const [, pct, f] of parts) {
       const hh = (Math.max(0, pct) / 100) * 8.2;
       s += I.box(0, 0, z, 3, 3, hh, f);
-      const p = I.P(3, 1.5, z + hh / 2);
-      lab += `<path class="lead" d="M${p[0] + 4},${p[1]}H${p[0] + 26}"/><text class="b" x="${p[0] + 32}" y="${p[1] - 1}">${pct.toFixed(1)}%</text><text x="${p[0] + 32}" y="${p[1] + 13}">${esc(n)}</text>`;
+      mids.push(I.P(3, 1.5, z + hh / 2));
       z += hh;
     }
+    const lx = Math.max(...mids.map((m) => m[0])) + 34, ys = column(mids.map((m) => m[1]), 38);
+    const lab = parts.map(([n, pct], i) => `<g class="lab">${leader(mids[i][0] + 4, mids[i][1], lx - 6, ys[i])}<text class="b" x="${lx}" y="${(ys[i] - 1).toFixed(1)}">${pct.toFixed(1)}%</text><text x="${lx}" y="${(ys[i] + 13).toFixed(1)}">${esc(n)}</text></g>`).join('');
     return svg(300, 250, s + lab, 'Who holds ' + sym);
   },
-  /** Community: as many members as "1 in n is online", one of them in green. */
   crowd: (n: number) => {
     const I = iso(15, 150, 30);
     let s = I.shadow(0, 0, 7.5, 5, 0.4) + I.box(0, 0, 0, 7.5, 5, 0.2, 's');
@@ -198,7 +224,11 @@ export function bandViz(band: number, sym: string, bench: string, said: 'within'
   const zone = side === 'behind' ? [20, X(-b) - 20] : side === 'ahead' ? [X(b), 340 - X(b)] : [X(-b), b * 16];
   const label = side ? `The call is right if ${sym} ends more than ${band} points ${side === 'ahead' ? 'ahead of' : 'behind'} ${bench}` : `The call is right if ${sym} ends within ${band} points of ${bench}`;
   const on = 'font-weight="700" fill="var(--ink)"', off = 'fill="var(--ink-3)"';
-  return `<svg viewBox="0 0 ${W} 64" role="img" aria-label="${esc(label)}"><rect x="20" y="20" width="320" height="14" rx="2" fill="var(--sunk)" stroke="var(--rule-2)"/><rect x="${zone[0]}" y="16" width="${zone[1]}" height="22" rx="3" fill="var(--green)" stroke="var(--i-line)"/><line x1="180" y1="10" x2="180" y2="44" stroke="${side ? 'var(--ink-3)' : 'var(--on-green)'}" stroke-width="2"/><text x="180" y="58" text-anchor="middle" font-size="11.5" ${side ? off : on}>Level with ${B}</text><text x="${X(-b) - 6}" y="58" text-anchor="end" font-size="11.5" fill="var(--ink-3)">${band} points behind</text><text x="${X(b) + 6}" y="58" font-size="11.5" fill="var(--ink-3)">${band} points ahead</text><text x="20" y="12" font-size="11.5" ${side === 'behind' ? on : off}>Behind ${B}</text><text x="340" y="12" text-anchor="end" font-size="11.5" ${side === 'ahead' ? on : off}>Ahead of ${B}</text></svg>`;
+  // an edge's words are about 7 px a letter wide; each stays on its own side of the middle and inside the picture
+  const lw = `${band} points behind`.length * 7, rw = `${band} points ahead`.length * 7;
+  const le = Math.max(lw + 4, Math.min(X(-b) - 6, 172)), rs = Math.min(W - 4 - rw, Math.max(X(b) + 6, 188));
+  const tick = (ex: number, tx: number) => (Math.abs(ex - tx) > 6 ? `<path class="lead" d="M${ex},40L${tx},47"/>` : '');
+  return `<svg viewBox="0 0 ${W} 64" role="img" aria-label="${esc(label)}"><rect x="20" y="20" width="320" height="14" rx="2" fill="var(--sunk)" stroke="var(--rule-2)"/><rect x="${zone[0]}" y="16" width="${zone[1]}" height="22" rx="3" fill="var(--green)" stroke="var(--i-line)"/><line x1="180" y1="16" x2="180" y2="40" stroke="${side ? 'var(--ink-3)' : 'var(--on-green)'}" stroke-width="2"/><text x="180" y="11" text-anchor="middle" font-size="11.5" ${side ? off : on}>Level with ${B}</text>${tick(X(-b), le - 2)}${tick(X(b), rs + 2)}<text x="${le}" y="58" text-anchor="end" font-size="11.5" fill="var(--ink-3)">${band} points behind</text><text x="${rs}" y="58" font-size="11.5" fill="var(--ink-3)">${band} points ahead</text><text x="20" y="11" font-size="11.5" ${side === 'behind' ? on : off}>Behind ${B}</text><text x="340" y="11" text-anchor="end" font-size="11.5" ${side === 'ahead' ? on : off}>Ahead of ${B}</text></svg>`;
 }
 export type Way = { name: string; chance: number; move: number };
 /** Three curves from today to the end of the period, thicker for a likelier case, with the level band shaded. */
@@ -206,31 +236,25 @@ export function fanViz(ways: Way[], o: { band: number | null; days: number; benc
   const nar = o.narrow, W = nar ? 350 : 520, H = 250, x0 = nar ? 8 : 46, x1 = nar ? 196 : 356, hx = (x1 - x0) / 2;
   const top = Math.max(40, ...ways.map((w) => Math.abs(w.move))), k = 100 / top, Y = (m: number) => 122 - m * k;
   const col: Record<string, string> = { bull: 'var(--green)', base: 'var(--ink)', bear: 'var(--red-solid)' }, B = esc(o.bench);
-  // the labels at the ends keep 44 px apart: two that end close together move apart both ways, each tied to its dot by a tick
-  const ord = ways.map((w, i) => i).sort((a, b) => Y(ways[a].move) - Y(ways[b].move)), ly: number[] = ways.map((w) => Y(w.move));
-  for (let n = 0; n < 6; n++) {
-    for (let j = 1; j < ord.length; j++) {
-      const up = ord[j - 1], dn = ord[j], lack = 44 - (ly[dn] - ly[up]);
-      if (lack > 0) { ly[up] -= lack / 2; ly[dn] += lack / 2; }
-    }
-    ord.forEach((i) => (ly[i] = Math.max(22, Math.min(H - 44, ly[i]))));
-  }
+  // the end labels keep 46 px apart from top to top: two that end close together move apart both ways, each tied to its dot
+  const ly = column(ways.map((w) => Y(w.move)), 46, 24, H - 46);
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Three ways the next ${o.days} days could go against ${o.bench}`)}">${o.band != null ? `<rect x="${x0}" y="${Y(o.band)}" width="${x1 - x0}" height="${(o.band * 2 * k).toFixed(1)}" fill="var(--sunk)"/><text x="${x1 - 8}" y="${o.band * k >= 30 ? Y(o.band) + 14 : Y(-o.band) + 15}" text-anchor="end" font-size="12.5" fill="var(--ink-3)">${nar ? 'Level' : 'Level: within ' + o.band + ' points'}</text>` : ''}<line x1="${x0}" y1="${Y(0)}" x2="${x1}" y2="${Y(0)}" stroke="var(--ink-3)" stroke-dasharray="2 4"/>${[...ways]
     .sort((a, b) => a.chance - b.chance)
     .map((w) => `<path d="M${x0},${Y(0)}C${x0 + hx},${Y(0)} ${x1 - hx},${Y(w.move)} ${x1},${Y(w.move)}" fill="none" stroke="${col[w.name] ?? 'var(--ink)'}" stroke-width="${(2 + w.chance / 7).toFixed(1)}" stroke-linecap="round"/>`)
     .join('')}${ways
-    .map((w, i) => `<circle cx="${x1}" cy="${Y(w.move)}" r="6" fill="${col[w.name] ?? 'var(--ink)'}" stroke="var(--sheet)" stroke-width="2"/>${Math.abs(ly[i] - Y(w.move)) > 6 ? `<line x1="${x1 + 7}" y1="${Y(w.move)}" x2="${x1 + 12}" y2="${ly[i] + 2}" stroke="var(--ink-3)" stroke-width="1"/>` : ''}<text x="${x1 + 14}" y="${ly[i] - 2}" font-size="20" font-weight="700" fill="var(--ink)">${w.chance}%</text><text x="${x1 + 14}" y="${ly[i] + 14}" font-size="13" fill="var(--ink-2)">${w.move === 0 ? 'level with ' + B : Math.abs(w.move) + ' points ' + (w.move > 0 ? 'ahead' : 'behind')}</text>`)
+    .map((w, i) => `<circle cx="${x1}" cy="${Y(w.move)}" r="6" fill="${col[w.name] ?? 'var(--ink)'}" stroke="var(--sheet)" stroke-width="2"/><g class="lab">${Math.abs(ly[i] - Y(w.move)) > 6 ? `<line x1="${x1 + 7}" y1="${Y(w.move)}" x2="${x1 + 12}" y2="${ly[i] + 2}" stroke="var(--ink-3)" stroke-width="1"/>` : ''}<text x="${x1 + 14}" y="${ly[i] - 2}" font-size="20" font-weight="700" fill="var(--ink)">${w.chance}%</text><text x="${x1 + 14}" y="${ly[i] + 14}" font-size="13" fill="var(--ink-2)">${w.move === 0 ? 'level with ' + B : Math.abs(w.move) + ' points ' + (w.move > 0 ? 'ahead' : 'behind')}</text></g>`)
     .join('')}<circle cx="${x0}" cy="${Y(0)}" r="5" fill="var(--ink)"/><text x="${x0}" y="${H - 8}" font-size="13" fill="var(--ink-3)">${nar ? '' : 'Today, '}${esc(o.from)}</text><text x="${x1}" y="${H - 8}" text-anchor="end" font-size="13" fill="var(--ink-3)">${nar ? '' : o.days + ' days on, '}${esc(o.to)}</text></svg>`;
 }
 /** The price over one period, with the band where a condition breaks when the page knows one. */
 export function priceChart(pts: { t: number; v: number }[], o: { sym: string; period: string; floor: number | null; label: (t: number) => string }) {
   if (pts.length < 2) return '';
-  const W = 760, H = 250, l = 8, r = 62, t = 14, b = 26, vs = pts.map((p) => p.v);
-  const mn = Math.min(...vs, o.floor ?? Infinity) * 0.97, mx = Math.max(...vs) * 1.02;
+  const W = 760, H = 250, l = 8, t = 14, b = 26, vs = pts.map((p) => p.v);
+  const mn = Math.min(...vs, o.floor ?? Infinity) * 0.97, mx = Math.max(...vs, o.floor ?? -Infinity) * 1.02;
+  const r = 16 + Math.max(...[mx, mn].map((v) => usd(v).length)) * 7.4;
   const X = (i: number) => l + (i / (pts.length - 1)) * (W - l - r), Y = (v: number) => t + ((mx - v) / (mx - mn || 1)) * (H - t - b);
   const last = pts[pts.length - 1], up = last.v >= pts[0].v, tk = [mx - (mx - mn) * 0.06, (mx + mn) / 2, mn + (mx - mn) * 0.06];
   const fl = o.floor;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${o.sym} price over ${o.period}`)}">${tk.map((v) => `<line x1="${l}" x2="${W - r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--rule)"/><text class="ax" x="${W - r + 8}" y="${(Y(v) + 4).toFixed(1)}">${usd(v)}</text>`).join('')}${
-    fl != null && fl > mn ? `<rect x="${l}" y="${Y(fl).toFixed(1)}" width="${W - l - r}" height="${(H - b - Y(fl)).toFixed(1)}" fill="var(--amber-wash)"/><line x1="${l}" x2="${W - r}" y1="${Y(fl).toFixed(1)}" y2="${Y(fl).toFixed(1)}" stroke="var(--amber-line)" stroke-dasharray="5 4"/><text class="fl" x="${l + 6}" y="${(Y(fl) - 6).toFixed(1)}">A condition breaks below ${usd(fl)}</text>` : ''
+    fl != null && fl > mn ? `<rect x="${l}" y="${Y(fl).toFixed(1)}" width="${W - l - r}" height="${(H - b - Y(fl)).toFixed(1)}" fill="var(--amber-wash)"/><line x1="${l}" x2="${W - r}" y1="${Y(fl).toFixed(1)}" y2="${Y(fl).toFixed(1)}" stroke="var(--amber-line)" stroke-dasharray="5 4"/><text class="fl" x="${l + 6}" y="${(Y(fl) - 6 < t + 12 ? Y(fl) + 16 : Y(fl) - 6).toFixed(1)}">A condition breaks below ${usd(fl)}</text>` : ''
   }<polyline points="${pts.map((p, i) => X(i).toFixed(1) + ',' + Y(p.v).toFixed(1)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linejoin="round"/><circle cx="${X(pts.length - 1).toFixed(1)}" cy="${Y(last.v).toFixed(1)}" r="5" fill="var(--${up ? 'green' : 'red-solid'})" stroke="var(--sheet)" stroke-width="2"/><text class="ax" x="${l}" y="${H - 6}">${esc(o.label(pts[0].t))}</text><text class="ax" x="${(W - r + l) / 2}" y="${H - 6}" text-anchor="middle">${esc(o.label(pts[pts.length >> 1].t))}</text><text class="ax" x="${W - r}" y="${H - 6}" text-anchor="end">${esc(o.label(last.t))}</text></svg>`;
 }
