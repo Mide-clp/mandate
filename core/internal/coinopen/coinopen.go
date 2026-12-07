@@ -151,9 +151,19 @@ func (g *Gate) Wrap(next http.Handler) http.Handler {
 		w.Header().Set("Retry-After", fmt.Sprint(int(reset.Sub(g.now()).Seconds())+1))
 		w.WriteHeader(http.StatusTooManyRequests)
 		_ = json.NewEncoder(w).Encode(Refusal{Error: "limit", Daily: true, Coin: c,
-			Sentence: fmt.Sprintf("You have opened %d new coins today, the most for a day.", of),
+			Sentence: Line(wallet != ""),
 			Limit:    Limit{What: What, Used: used, Of: of, ResetsAt: reset}})
 	})
+}
+
+// Line is the sentence at the day's limit for looking up new coins: signed
+// in, which limit and what still opens; signed out, sign in for more. Never
+// what the visitor opened. The reset time is limit.resets_at.
+func Line(signed bool) string {
+	if signed {
+		return "You've reached today's limit for looking up new coins. Coins you hold or follow still open."
+	}
+	return "Sign in to look up more coins today."
 }
 
 // open reports whether the visitor may open mint, keeping the open: a coin

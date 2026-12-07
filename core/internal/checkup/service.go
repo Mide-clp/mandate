@@ -251,7 +251,7 @@ func (g *gathered) noPricesWhy() (line, why string) {
 	case g.noCG:
 		return SentenceNoCoinGecko, ""
 	case g.usedUp:
-		return SentenceNoPrices, "No new prices until 00:00 UTC."
+		return SentenceNoPrices, "Mandate has reached today's limit for new prices. More at 00:00 UTC."
 	}
 	return SentenceNoPrices, fmt.Sprintf("Not updated at %s UTC.", g.priceAt.UTC().Format("15:04"))
 }

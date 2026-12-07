@@ -55,7 +55,7 @@ const (
 )
 
 // LimitLine is the one neutral line a page prints at a limit.
-const LimitLine = "No new notes until 00:00 UTC."
+const LimitLine = "Mandate has reached today's limit for new notes. More at 00:00 UTC."
 
 // Num is a number with its words.
 type Num struct {

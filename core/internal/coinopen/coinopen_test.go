@@ -91,7 +91,7 @@ func TestNewCoinsStopAtTheLimit(t *testing.T) {
 		reset := time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC)
 		if out.Error != "limit" || !out.Daily || out.Limit.What != "coin opens" || out.Limit.Used != 2 || out.Limit.Of != 2 ||
 			!out.Limit.ResetsAt.Equal(reset) || out.Coin.Mint != mint(3) || out.Coin.Symbol != "NEW" || out.Coin.Image == nil ||
-			out.Sentence != "You have opened 2 new coins today, the most for a day." {
+			out.Sentence != "Sign in to look up more coins today." {
 			t.Fatalf("%s: %+v", p, out)
 		}
 	}
@@ -112,8 +112,9 @@ func TestNewCoinsStopAtTheLimit(t *testing.T) {
 			t.Fatalf("signed in, coin %d: %d", n, rec.Code)
 		}
 	}
-	if rec := get(signed, "/api/coin/"+mint(6)); rec.Code != http.StatusTooManyRequests {
-		t.Fatalf("signed in past 3: %d", rec.Code)
+	if rec := get(signed, "/api/coin/"+mint(6)); rec.Code != http.StatusTooManyRequests ||
+		!strings.Contains(rec.Body.String(), "You've reached today's limit for looking up new coins. Coins you hold or follow still open.") {
+		t.Fatalf("signed in past 3: %d %s", rec.Code, rec.Body.String())
 	}
 	// a new day: opens again, and yesterday's coins stay theirs
 	now = now.Add(24 * time.Hour)

@@ -499,17 +499,20 @@ func (s *Service) notesLine(ctx context.Context, p Page, address string, none in
 		return "Mandate is not starting new notes just now, so these holdings have no note yet.", nil
 	case notes.PassDay:
 		if !lp.At.Before(today) {
-			return "No new notes until 00:00 UTC.", nil
+			return NotesLimitLine, nil
 		}
 	case notes.PassFull:
 		if !lp.At.Before(today) {
-			return "No new notes until 00:00 UTC.", nil
+			return NotesLimitLine, nil
 		}
 	case notes.PassOff:
 		return "Mandate is not starting new notes just now, so these holdings have no note yet.", nil
 	}
 	return "Mandate writes a note on each of these holdings at its next pass, " + within(lp.Every) + ".", nil
 }
+
+// NotesLimitLine is said when the day's notes are all started.
+const NotesLimitLine = "Mandate has reached today's limit for new notes. More at 00:00 UTC."
 
 // startWords says why holdings are left with no note after the page
 // started what it could.
@@ -518,7 +521,7 @@ func startWords(err error) string {
 	case err == nil:
 		return fmt.Sprintf("Mandate starts %d notes each time this wallet is opened, largest first. Open it again to start the rest.", StartsPerOpen)
 	case errors.Is(err, notes.ErrDayLimit):
-		return "No new notes until 00:00 UTC."
+		return NotesLimitLine
 	}
 	return "Mandate could not start the notes just now. Try again in a minute."
 }

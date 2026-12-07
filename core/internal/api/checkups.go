@@ -166,6 +166,9 @@ type checkupOut struct {
 	MakerSecret string `json:"maker_secret"`
 }
 
+// LineCheckups is the line at the day's check-up limit.
+const LineCheckups = "You've reached today's limit for check-ups. Check-ups you already ran, and shared links, still open."
+
 // nextMidnight is when the day's check-ups reset: 00:00 UTC.
 func nextMidnight(now time.Time) time.Time {
 	y, m, d := now.UTC().Date()
@@ -271,14 +274,15 @@ func (s *Server) postCheckup(w http.ResponseWriter, r *http.Request) {
 		}
 		if n >= fair.PerDay {
 			w.Header().Set("Retry-After", strconv.Itoa(max(1, int(nextMidnight(now).Sub(now).Seconds()))))
-			// daily: the refusal lasts until 00:00 UTC (as writeLimit says it);
+			// daily: the refusal lasts until resets_at (00:00 UTC);
 			// latest: the address's newest check-up, so a limit never hides
 			// a result that exists
 			writeJSON(w, http.StatusTooManyRequests, struct {
 				Problem
-				Daily  bool           `json:"daily"`
-				Latest *latestCheckup `json:"latest"`
-			}{Problem{Error: "limit", Sentence: "No more check-ups until 00:00 UTC. Check-ups you already ran, and shared links, still open."}, true, s.latestOf(ctx, address)})
+				Daily    bool           `json:"daily"`
+				ResetsAt time.Time      `json:"resets_at"`
+				Latest   *latestCheckup `json:"latest"`
+			}{Problem{Error: "limit", Sentence: LineCheckups}, true, nextMidnight(now), s.latestOf(ctx, address)})
 			return
 		}
 	}

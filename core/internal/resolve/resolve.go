@@ -396,7 +396,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if n, err := h.Counter.Count(r.Context(), day, who, "resolve"); err == nil && n >= per {
 			w.Header().Set("Retry-After", fmt.Sprint(int(day.Add(24*time.Hour).Sub(now).Seconds())+1))
 			writeJSON(w, http.StatusTooManyRequests, problem{"limit",
-				"Daily limit reached, resets at 00:00 UTC."})
+				"You've reached today's limit for lookups."})
 			return
 		}
 	}

@@ -13,19 +13,38 @@ import (
 	"github.com/mide-clp/mandate/internal/visitor"
 )
 
-// The lines a person sees at a limit: one short sentence, never a count,
-// an allowance or what is counted.
+// The lines a person sees at a limit: which of today's limits was reached,
+// in plain words, never a count or what the visitor did before. The reset
+// time is resets_at, which the page shows in local time.
 const (
 	LineTryLater = "Try again later."
-	LineDaily    = "Daily limit reached, resets at 00:00 UTC."
+	LineDaily    = "You've reached today's limit for lookups."
 )
+
+// dailyLines names each daily limit; a resource without one reads LineDaily.
+var dailyLines = map[string]string{
+	useLookup:   LineDaily,
+	useSignIn:   "You've reached today's limit for sign-in attempts.",
+	useWrite:    "You've reached today's limit for changes.",
+	useNote:     "You've reached today's limit for new notes.",
+	UseResearch: "You've reached today's limit for research in depth.",
+	useAsk:      "You've reached today's limit for questions.",
+}
 
 // LimitLine is the line for a refusal by a limit.
 func LimitLine(le *fairuse.LimitError) string {
 	if le != nil && le.Daily {
+		if l, ok := dailyLines[le.Resource]; ok {
+			return l
+		}
 		return LineDaily
 	}
 	return LineTryLater
+}
+
+// NextReset is the next 00:00 UTC after now, when every daily limit starts again.
+func NextReset(now time.Time) time.Time {
+	return now.UTC().Truncate(24 * time.Hour).Add(24 * time.Hour)
 }
 
 // writeLimit answers 429 with Retry-After and the neutral line.
@@ -35,11 +54,17 @@ func writeLimit(w http.ResponseWriter, le *fairuse.LimitError) {
 		secs = max(1, int(le.RetryAfter.Seconds())+1)
 	}
 	w.Header().Set("Retry-After", strconv.Itoa(secs))
-	// daily: the refusal lasts until 00:00 UTC, not a moment
-	writeJSON(w, http.StatusTooManyRequests, struct {
+	// daily: the refusal lasts until resets_at (00:00 UTC), not a moment
+	out := struct {
 		Problem
-		Daily bool `json:"daily"`
-	}{Problem{Error: "limit", Sentence: LimitLine(le)}, le != nil && le.Daily})
+		Daily    bool       `json:"daily"`
+		ResetsAt *time.Time `json:"resets_at,omitempty"`
+	}{Problem: Problem{Error: "limit", Sentence: LimitLine(le)}}
+	if le != nil && le.Daily {
+		r := NextReset(time.Now())
+		out.Daily, out.ResetsAt = true, &r
+	}
+	writeJSON(w, http.StatusTooManyRequests, out)
 }
 
 // Visitor resources: every public request is one use of one of them, by

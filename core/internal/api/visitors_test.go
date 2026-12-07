@@ -47,7 +47,7 @@ func TestVisitorLimitsNeutralLines(t *testing.T) {
 		}
 	}
 	code, out := do("GET", "/api/wallets/abc", "203.0.113.1")
-	if code != 429 || out["sentence"] != LineDaily {
+	if code != 429 || out["sentence"] != LineDaily || out["resets_at"] == "" {
 		t.Fatalf("daily: %d %v", code, out)
 	}
 	// Another visitor has its own allowance.

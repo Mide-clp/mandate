@@ -92,7 +92,7 @@ func (a *Asker) WithAsks(h http.Handler) http.Handler {
 			return
 		case errors.As(err, &ref) && ref.Code == http.StatusTooManyRequests:
 			log.Printf("desk: ask on %s refused: %s", sym, clients.RedactText(err.Error()))
-			writeStart(w, http.StatusTooManyRequests, line("limit", "Daily limit reached, resets at 00:00 UTC."))
+			writeStart(w, http.StatusTooManyRequests, line("limit", "You've reached today's limit for questions. More at 00:00 UTC."))
 			return
 		default:
 			log.Printf("desk: ask on %s: %s", sym, clients.RedactText(err.Error()))

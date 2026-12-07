@@ -255,7 +255,7 @@ func TestHoldings(t *testing.T) {
 	}
 	s.StartNote = func(ctx context.Context, tk notes.Token) error { return notes.ErrDayLimit }
 	p, _ = s.Build(ctx, walletA, false, nil)
-	if !strings.Contains(p.Sub, "No new notes until 00:00 UTC.") {
+	if !strings.Contains(p.Sub, NotesLimitLine) {
 		t.Fatalf("day limit sub %q", p.Sub)
 	}
 	s.StartNote = nil
@@ -353,11 +353,11 @@ func TestOwnerNotes(t *testing.T) {
 		t.Fatalf("ok: %q", got)
 	}
 	pass(notes.PassFull, now.Add(-5*time.Minute))
-	if got := sub(); !strings.HasPrefix(got, "No new notes until 00:00 UTC.") {
+	if got := sub(); !strings.HasPrefix(got, NotesLimitLine) {
 		t.Fatalf("full: %q", got)
 	}
 	pass(notes.PassDay, now.Add(-5*time.Minute))
-	if got := sub(); !strings.HasPrefix(got, "No new notes until 00:00 UTC.") {
+	if got := sub(); !strings.HasPrefix(got, NotesLimitLine) {
 		t.Fatalf("day: %q", got)
 	}
 	pass(notes.PassRefused, now.Add(-5*time.Minute))
