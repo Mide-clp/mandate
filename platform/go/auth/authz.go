@@ -14,7 +14,7 @@
 // place. Sessions are created by POST /api/session (the operator's token,
 // session.go) or POST /auth/verify (a signed wallet message, wallet.go) and
 // stored as the SHA-256 of a random 256-bit id, never the id itself. Who a
-// request is (the operator or a wallet, role admin or user) is Identity
+// request is (the operator, who is admin, or a wallet, which is a user) is Identity
 // (identity.go).
 package auth
 
@@ -48,9 +48,8 @@ type Guard struct {
 	cookie  string
 	limit   *limiter
 	now     func() time.Time
-	admins  map[string]bool // wallet addresses with admin access (WithAdmins)
-	secure  bool            // always mark the cookie Secure (WithSecureCookies)
-	wallet  *WalletAuth     // set by NewWalletAuth: wallet sign-in is on
+	secure  bool        // always mark the cookie Secure (WithSecureCookies)
+	wallet  *WalletAuth // set by NewWalletAuth: wallet sign-in is on
 }
 
 // New builds the guard: the bearer token, the session store and the origins

@@ -500,11 +500,7 @@ func (w *WalletAuth) Verify(rw http.ResponseWriter, r *http.Request) {
 		writeErrCode(rw, http.StatusUnauthorized, err.Error(), signInCode(err))
 		return
 	}
-	role := RoleUser
-	if w.g.IsAdminWallet(subject) {
-		role = RoleAdmin // recorded; Identify re-reads the admin set on every request
-	}
-	if sess := w.g.startSession(rw, r, subject, role, now); sess != nil {
+	if sess := w.g.startSession(rw, r, subject, RoleUser, now); sess != nil {
 		writeJSON(rw, http.StatusOK, w.g.state(sess))
 	}
 }
