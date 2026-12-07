@@ -3,6 +3,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { app } from '$lib/state/app.svelte';
+  import { whatIs } from '$lib/lookup';
   import { getPolicy, teamAt, type TeamAt } from '$lib/squads/team';
   import type { Policy } from '$lib/types';
   import Checkup from '$lib/squads/Checkup.svelte';
@@ -15,7 +16,10 @@
     void app.wallet;
     void app.me?.teams?.length;
     found = null;
-    teamAt(a)
+    // a vault's address waits for the layout to move the link to its Squads' address, so no check-up starts twice
+    whatIs(a)
+      .catch(() => null)
+      .then((r) => (r?.kind === 'squads' && r.id && r.id !== a ? new Promise<never>(() => {}) : teamAt(a)))
       .then(async (t) => ({ address: a, team: t, policy: t ? await getPolicy(t.id).catch(() => null) : null }))
       .then((f) => a === address && (found = f), () => a === address && (found = { address: a, team: null, policy: null }));
   });
