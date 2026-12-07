@@ -101,7 +101,7 @@ let bad = 0;
     j.valuation.fair_value_usd = null;
     return route.fulfill({ json: j });
   });
-  await ctx.route('**/api/coin/*/dive', (route) => route.fulfill({ json: { state: 'queued', line: 'Mandate has started researching JUP in depth. It shows here when it is done.' } }));
+  await ctx.route('**/api/coin/*/dive', (route) => route.fulfill({ json: { state: 'queued', line: 'Mandate has started researching JUP in depth. It shows on this page when it is done.' } }));
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));

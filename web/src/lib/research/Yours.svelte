@@ -236,7 +236,7 @@
       {#if canDive}
         <div><dt>Research {sym} in depth</dt><dd>
           {#if !dives.open}<span class="faint">{dives.line}</span>
-          {:else}{#if few}<small class="few">Mandate has few facts on {sym}, so research in depth may find little.</small>{/if}
+          {:else}{#if few && !queued}<small class="few">Mandate has few facts on {sym}, so research in depth may find little.</small>{/if}
             <span class="dv">{#if !queued}<button class="btn go" disabled={diving} onclick={dive}>{diving ? 'Asking…' : 'Ask for it'}</button>{/if}{#if diveSaid}<span class="said" role="status">{diveSaid}</span>{/if}</span>{/if}
         </dd></div>
       {/if}

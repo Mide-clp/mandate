@@ -238,10 +238,9 @@ export function fanViz(ways: Way[], o: { band: number | null; days: number; benc
   const nar = o.narrow, x0 = nar ? 8 : 46, x1 = nar ? 196 : 356, hx = (x1 - x0) / 2;
   const inBand = (m: number) => o.band != null && m !== 0 && Math.abs(m) <= o.band;
   const endWord = (m: number) => (m === 0 ? 'level with ' + o.bench : (inBand(m) ? 'level, ' : '') + Math.abs(m) + ' points ' + (m > 0 ? 'ahead' : 'behind'));
-  // the band's key sits in the axis row between the two dates when it fits there, else on a line of its own below it
   const from = (nar ? '' : 'Today, ') + o.from, to = (nar ? '' : o.days + ' days on, ') + o.to, key = o.band != null ? 'Level: within ' + o.band + ' points' : '';
-  const kw = key.length * 6.6 + 18, mid = (x0 + x1) / 2, inRow = !!key && !nar && mid - kw / 2 > x0 + from.length * 7 + 14 && mid + kw / 2 < x1 - to.length * 7 - 14;
-  const H = 250 + (key && !inRow ? 24 : 0), W = Math.max(nar ? 350 : 520, Math.ceil(x1 + 31 + Math.max(...ways.map((w) => endWord(w.move).length)) * 7.2 + 4)), ax = 242;
+  // the band's key takes a line of its own under the dates, at every width
+  const H = 250 + (key ? 24 : 0), W = Math.max(nar ? 350 : 520, Math.ceil(x1 + 31 + Math.max(...ways.map((w) => endWord(w.move).length)) * 7.2 + 4)), ax = 242;
   const top = Math.max(40, ...ways.map((w) => Math.abs(w.move))), k = 100 / top, Y = (m: number) => 122 - m * k;
   const col: Record<string, string> = { bull: 'var(--green)', base: 'var(--ink)', bear: 'var(--red-solid)' }, B = esc(o.bench);
   // the end labels keep 46 px apart from top to top: two that end close together move apart both ways, each tied to its dot
@@ -249,7 +248,7 @@ export function fanViz(ways: Way[], o: { band: number | null; days: number; benc
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Three ways the next ${o.days} days could go against ${o.bench}`)}">${o.band != null ? `<rect x="${x0}" y="${Y(o.band)}" width="${x1 - x0}" height="${(o.band * 2 * k).toFixed(1)}" fill="var(--sunk)"/>` : ''}<line x1="${x0}" y1="${Y(0)}" x2="${x1}" y2="${Y(0)}" stroke="var(--ink-3)" stroke-dasharray="2 4"/>${[...ways]
     .sort((a, b) => a.chance - b.chance)
     .map((w) => `<path d="M${x0},${Y(0)}C${x0 + hx},${Y(0)} ${x1 - hx},${Y(w.move)} ${x1},${Y(w.move)}" fill="none" stroke="${col[w.name] ?? 'var(--ink)'}" stroke-width="${(2 + w.chance / 7).toFixed(1)}" stroke-linecap="round"/>`)
-    .join('')}${key ? `<g class="key"><rect x="${(inRow ? mid - kw / 2 : x0).toFixed(1)}" y="${(inRow ? ax : H - 8) - 9}" width="12" height="8" fill="var(--sunk)" stroke="var(--ink-3)" stroke-width="0.75"/><text x="${((inRow ? mid - kw / 2 : x0) + 18).toFixed(1)}" y="${inRow ? ax : H - 8}" font-size="12.5" fill="var(--ink-3)">${key}</text></g>` : ''}${ways
+    .join('')}${key ? `<g class="key"><rect x="${x0}" y="${H - 17}" width="12" height="8" fill="var(--sunk)" stroke="var(--ink-3)" stroke-width="0.75"/><text x="${x0 + 18}" y="${H - 8}" font-size="12.5" fill="var(--ink-3)">${key}</text></g>` : ''}${ways
     .map((w, i) => `<circle cx="${x1}" cy="${Y(w.move)}" r="6" fill="${col[w.name] ?? 'var(--ink)'}" stroke="var(--sheet)" stroke-width="2"/><g class="lab">${Math.abs(ly[i] - Y(w.move)) > 6 ? `<line x1="${x1 + 7}" y1="${Y(w.move)}" x2="${x1 + 12}" y2="${ly[i] + 2}" stroke="var(--ink-3)" stroke-width="1"/>` : ''}<rect x="${x1 + 14}" y="${ly[i] - 10}" width="12" height="4" rx="1" fill="${col[w.name] ?? 'var(--ink)'}"/><text x="${x1 + 31}" y="${ly[i] - 2}" font-size="20" font-weight="700" fill="var(--ink)">${w.chance}%</text><text x="${x1 + 31}" y="${ly[i] + 14}" font-size="13" fill="var(--ink-2)">${esc(endWord(w.move))}</text></g>`)
     .join('')}<circle cx="${x0}" cy="${Y(0)}" r="5" fill="var(--ink)"/><text x="${x0}" y="${ax}" font-size="13" fill="var(--ink-3)">${esc(from)}</text><text x="${x1}" y="${ax}" text-anchor="end" font-size="13" fill="var(--ink-3)">${esc(to)}</text></svg>`;
 }
