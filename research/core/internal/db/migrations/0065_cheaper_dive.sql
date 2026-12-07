@@ -1,9 +1,9 @@
--- A deep dive at the harness's cost (7 Dec 2026, reports/ai-cost-compare).
--- The harness's Concrete dive cost $0.218 on DeepSeek Flash; Mandate's
--- averaged $0.56 on Gemini because the devil's advocate and the final
--- review ran on gemini-3.5-flash (twice the price), the final review
--- thought its way to about 11,000 output tokens, and the social and story
--- researchers ran on the same model as the rest. New active policy:
+-- A cheaper deep dive (7 Dec 2026, reports/ai-cost-compare). A dive
+-- averaged $0.56 on Gemini, against a target of about $0.22, because the
+-- devil's advocate and the final review ran on gemini-3.5-flash (twice
+-- the price), the final review thought its way to about 11,000 output
+-- tokens, and the social and story researchers ran on the same model as
+-- the rest. New active policy:
 --   agent_research        (project, on-chain)   gemini-3.8-flash, then flash-lite
 --   agent_research_light  (social, story)       gemini-3.1-flash-lite, then 3.8-flash
 --   contrarian                                  gemini-3.8-flash, then flash-lite
@@ -36,5 +36,5 @@ with cur as (
     returning id
 )
 insert into model_policy_versions (policy, active, note, author, source)
-select next.policy, true, 'A deep dive at the harness''s cost: cheaper models for the attacker, the final review and the social and story researchers.', 'mandate', 'migration'
+select next.policy, true, 'A cheaper deep dive: cheaper models for the attacker, the final review and the social and story researchers.', 'mandate', 'migration'
 from next where exists (select 1 from off);
