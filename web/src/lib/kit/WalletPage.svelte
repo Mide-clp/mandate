@@ -197,7 +197,7 @@
 {#snippet other()}{#if !treasury}<p class="act"><AnotherAddress /></p>{/if}{/snippet}
 {#snippet tabs(x: HoldingsPage)}
   {#if mine}<nav class="tabs2" aria-label="Your coins"><a href="/" aria-current={tab === 'hold' ? 'page' : undefined}>Holdings {x.judged.length + x.listed.length}</a><a href="/?tab=list" aria-current={tab === 'list' ? 'page' : undefined}>Your list{listed === null ? '' : ` ${listed}`}</a></nav>
-    {#if tab === 'hold'}<section class="addsec" aria-labelledby="addh"><h2 class="h2" id="addh">Add a coin</h2><p class="faint">A coin you do not hold goes on Your list, and Mandate follows it for you.</p><AddCoin onadded={(l) => (listed = l.rows.length)} /></section>{/if}
+    {#if tab === 'hold'}<section class="addsec" aria-labelledby="addh"><h2 class="h2" id="addh">Add a coin</h2><p class="faint">A coin you do not hold goes on Your list, and Mandate researches it like the coins you hold.</p><AddCoin onadded={(l) => (listed = l.rows.length)} /></section>{/if}
   {/if}
 {/snippet}
 {#snippet skipped(x: HoldingsPage)}
@@ -313,7 +313,7 @@
   {@render leftout(d)}
   {/if}
   {#if !mine && !app.signedIn && !treasury}
-    <div class="keepit"><span>Sign in with this wallet and it opens here each time, with what changed since your last visit and a list of coins you follow.</span><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></div>
+    <div class="keepit"><span>Sign in with this wallet and it opens here each time, with what changed since your last visit and your list of coins.</span><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></div>
   {/if}
   <Foot />
 {/if}

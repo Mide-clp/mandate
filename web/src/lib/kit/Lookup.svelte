@@ -29,6 +29,14 @@
   let input: HTMLInputElement;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const id = $derived(big ? 'sugb' : 'sug');
+  // on a phone the big field's full placeholder does not fit beside its button
+  let narrow = $state(typeof matchMedia === 'function' && matchMedia('(max-width: 480px)').matches);
+  $effect(() => {
+    const m = matchMedia('(max-width: 480px)');
+    const on = () => (narrow = m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  });
   const isAddr = $derived(looksLikeAddress(v.trim()));
   // what a pasted address is: undefined while Mandate looks it up, null when the lookup got no answer
   // a logo that does not load gives way to the coin's first letter
@@ -141,7 +149,7 @@
 <div class="look" class:big>
   <div class="f">
     <Icon name="search" />
-    <input bind:this={input} bind:value={v} type="text" role="combobox" aria-expanded={open} aria-controls={id} aria-autocomplete="list" aria-activedescendant={open && (kind || list[at]) ? `${id}-o${kind ? 0 : at}` : undefined} aria-label="A wallet address, a coin's address or a coin's name" placeholder={big ? 'Address or coin name' : 'Wallet or coin'} autocomplete="off" spellcheck="false" oninput={typed} onkeydown={key} onblur={() => setTimeout(() => (open = false), 120)} />
+    <input bind:this={input} bind:value={v} type="text" role="combobox" aria-expanded={open} aria-controls={id} aria-autocomplete="list" aria-activedescendant={open && (kind || list[at]) ? `${id}-o${kind ? 0 : at}` : undefined} aria-label="A wallet address, a coin's address or a coin's name" placeholder={big && !narrow ? 'Address or coin name' : 'Wallet or coin'} autocomplete="off" spellcheck="false" oninput={typed} onkeydown={key} onblur={() => setTimeout(() => (open = false), 120)} />
     {#if big}<button class="btn go lg" type="button" disabled={busy} aria-busy={busy} onclick={submit}>{#if busy}<span class="spin" aria-hidden="true"></span>Opening…{:else}{kind?.label ?? 'Show the research'}{/if}</button>{:else}<kbd>/</kbd>{/if}
   </div>
   <div class="sug" {id} role="listbox" hidden={!open}>

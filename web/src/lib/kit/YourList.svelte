@@ -40,7 +40,7 @@
 </script>
 
 <section class="sec tabbed">
-  <header><h2 class="h2">Your list</h2><span class="by">Coins you follow</span></header>
+  <header><h2 class="h2">Your list</h2><span class="by">Coins you keep an eye on</span></header>
   {#if err}<p class="lede pad">{err}</p>
   {:else if !list}<p class="wait">Reading your list…</p>
   {:else}

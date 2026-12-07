@@ -150,7 +150,8 @@
   .ways .field.sq:focus-within { box-shadow: 0 0 0 3px var(--green-wash); }
   .ways .field.sq .btn { height: 44px; white-space: nowrap; }
   .join { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; }
-  .join li { padding: 18px 0; display: grid; grid-template-columns: 28px 1fr; gap: 4px 8px; }
+  /* align-content: start keeps each step's text under its heading when a longer step makes the row taller */
+  .join li { padding: 18px 0; display: grid; grid-template-columns: 28px 1fr; gap: 4px 8px; align-content: start; }
   .join .n { font: 500 22px var(--serif); color: var(--ink-3); grid-row: 1 / span 2; }
   .join b { font: 500 20px/1.25 var(--serif); }
   .join li > span:last-child { color: var(--ink-2); font-size: 15px; grid-column: 2; }

@@ -68,6 +68,8 @@ h1, h2, h3, p { margin: 0; }
 .look.big .f { height: 64px; padding: 0 8px 0 20px; border: 1.5px solid var(--ink); border-radius: var(--r-lg); gap: 12px; }
 .look.big input { font-size: 20px; }
 .look.big .ic { width: 20px; height: 20px; }
+/* on a phone the big field keeps its whole placeholder beside the button */
+@media (max-width: 480px) { .look.big .f { padding: 0 6px 0 16px; gap: 8px; } .look.big .ic { display: none; } .look.big input { font-size: 16px; } .look.big .btn.lg { padding: 0 16px; font-size: 15px; } }
 .look .sug { position: absolute; left: 0; right: 0; top: calc(100% + 6px); background: var(--sheet); border: 1px solid var(--ink); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: 6px; z-index: 30; }
 .look .sug [role='option'] { display: grid; grid-template-columns: 84px 1fr auto; gap: 12px; align-items: baseline; padding: 9px 12px; border-radius: var(--r); cursor: pointer; }
 .look .sug [role='option'][aria-selected='true'] { background: var(--sunk); }
@@ -104,6 +106,7 @@ main { max-width: var(--max); margin: 0 auto; padding: 40px var(--gut) 96px; }
 .sec > header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--ink); }
 .sec > header .more { font-size: 14px; white-space: nowrap; }
 .sec > header .by { font-size: 13px; color: var(--ink-3); }
+@media (max-width: 600px) { .sec > header { flex-direction: column; align-items: flex-start; gap: 4px; } }
 .note { font-size: 13px; color: var(--ink-3); margin-top: 10px; max-width: 80ch; }
 .foot { margin-top: 64px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink-3); }
 .foot a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
