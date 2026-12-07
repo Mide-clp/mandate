@@ -14,8 +14,7 @@ import (
 )
 
 // Recently researched lists a coin only when Mandate researches it on its own
-// schedule (the watch set) or two or more wallets brought it; never a coin
-// one wallet alone brought, never a dive older than 7 days, at most 8, newest
+// schedule (the watch set); never a coin wallets brought, even two, never a dive older than 7 days, at most 8, newest
 // first, with no wallet, asker, call or score.
 func TestRecentlyResearched(t *testing.T) {
 	pool := testPool(t)
@@ -93,7 +92,7 @@ func TestRecentlyResearched(t *testing.T) {
 			}
 		}
 	}
-	want := "ONE,TWO,W5,W6,W7,W8,W9,W10"
+	want := "ONE,W5,W6,W7,W8,W9,W10,W11"
 	if strings.Join(got, ",") != want {
 		t.Fatalf("listed %v, want %s", got, want)
 	}

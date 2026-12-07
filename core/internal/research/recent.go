@@ -14,9 +14,8 @@ import (
 // RecentMost. Never a pick: no call, no score, no wallet, no asker.
 //
 // A row must not tell a visitor that someone holds or asked about a coin,
-// so a coin is listed only when Mandate researches it on its own schedule
-// (the watch set) or when two or more wallets brought it. A coin only one
-// wallet brought is never listed.
+// so a coin is listed only when Mandate researches it on its own schedule,
+// for its watch set; never a coin a wallet asked for.
 const (
 	RecentDays = 7
 	RecentMost = 8
@@ -91,9 +90,7 @@ func (s *Seam) recentOf(ctx context.Context, now time.Time, each func(func(strin
 				(select n.symbol from mandate.analyst_note n where n.mint = r.mint and n.symbol <> '' order by n.id desc limit 1), ''),
 			coalesce(w.name, (select n.name from mandate.analyst_note n where n.mint = r.mint and n.name <> '' order by n.id desc limit 1), '')
 		from mandate.research_subject r left join mandate.watchset_coin w on w.mint = r.mint
-		where r.subject_id = any($1)
-		  and (w.mint is not null
-		    or (select count(distinct e.wallet_hash) from mandate.user_event e where e.mint = r.mint and e.kind = 'dive') >= 2)`, subjects)
+		where r.subject_id = any($1) and w.mint is not null`, subjects)
 	if err != nil {
 		return nil, err
 	}
