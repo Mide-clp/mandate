@@ -46,7 +46,7 @@ func TestWrittenCountsOnlyOpenedSources(t *testing.T) {
 	}
 	bundle := &eBundle{}
 	if err := json.Unmarshal([]byte(`{"attacks":[{"attack":"Volume may be wash trading (project-1).","target_claim_id":"project-1","verdict":"weakened","resolving_fact":"Organic volume."}],
-		"runs":[{"role":"project","status":"done","summary":"Strong fees.","evidence_rows":1},{"role":"onchain","status":"done","summary":"No usable data: the session stopped.","evidence_rows":0}]}`), bundle); err != nil {
+		"runs":[{"role":"project","status":"failed","summary":"","evidence_rows":0},{"role":"project","status":"done","summary":"Strong fees.","evidence_rows":1},{"role":"onchain","status":"failed","summary":"","evidence_rows":0},{"role":"onchain","status":"done","summary":"No usable data: the session stopped.","evidence_rows":0}]}`), bundle); err != nil {
 		t.Fatal(err)
 	}
 	run := &eRun{}
@@ -81,6 +81,9 @@ func TestWrittenCountsOnlyOpenedSources(t *testing.T) {
 	}
 	if r.View.Line != "Over the next 90 days Mandate expects JUP to do about as well as SOL." {
 		t.Errorf("view = %q", r.View.Line)
+	}
+	if len(r.Parts) != 2 || r.Parts[0].Researcher != "project" || r.Parts[0].State != Ready || r.Parts[0].Summary != "Strong fees." || r.Analysts != 1 {
+		t.Errorf("a step tried again shows once, from its finished run: %+v (analysts %d)", r.Parts, r.Analysts)
 	}
 	for _, p := range r.Parts {
 		if p.Researcher == "onchain" && (p.State != Stopped) {

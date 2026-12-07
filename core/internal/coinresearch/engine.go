@@ -898,8 +898,10 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 		rs.Balance.StrongestAgainst = &ClaimRef{bestAgainst.ID, bestAgainst.Text}
 	}
 
-	// each researcher's part
+	// each researcher's part, once: a step tried again (another model, a
+	// retry) shows its finished run, else its latest
 	if f.Bundle != nil {
+		at := map[string]int{}
 		for _, r := range f.Bundle.Runs {
 			who, ok := researcherOf[r.Role]
 			if !ok || who == "against" || r.Role == "chainfacts" {
@@ -912,8 +914,18 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 			case r.Status != "done" || (r.Evidence == 0 && perRole[who][0] == 0):
 				st = Stopped
 			}
-			rs.Parts = append(rs.Parts, RPart{Researcher: who, Label: researcherLabel[who], State: st, Summary: clean(r.Summary), Claims: perRole[who][0], Kept: perRole[who][1]})
-			if st == Ready {
+			pt := RPart{Researcher: who, Label: researcherLabel[who], State: st, Summary: clean(r.Summary), Claims: perRole[who][0], Kept: perRole[who][1]}
+			i, seen := at[who]
+			switch {
+			case !seen:
+				at[who] = len(rs.Parts)
+				rs.Parts = append(rs.Parts, pt)
+			case rs.Parts[i].State != Ready:
+				rs.Parts[i] = pt
+			}
+		}
+		for _, pt := range rs.Parts {
+			if pt.State == Ready {
 				rs.Analysts++
 			}
 		}
