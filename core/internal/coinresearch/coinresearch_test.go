@@ -134,7 +134,7 @@ func TestNoiseHeadlines(t *testing.T) {
 	}
 }
 
-func TestCleanDropsSentencesAboutHowTheResearchWasMade(t *testing.T) {
+func TestClean_DropsMakingOfSentences(t *testing.T) {
 	for _, in := range []string{
 		"The project and onchain research modules returned incomplete data due to missing API records, leaving deployer transaction history unverified.",
 		"This research rests on which derived from an unopened source URL, capping confidence at 0.30.",
