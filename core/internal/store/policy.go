@@ -11,18 +11,16 @@ import (
 
 // Treasury is a team's multisig as last read.
 type Treasury struct {
-	ID               int64           `json:"id"`
-	TeamID           int64           `json:"-"`
-	Name             string          `json:"name"`
-	Multisig         string          `json:"multisig"`
-	VaultIndex       int             `json:"vault_index"`
-	Vault            string          `json:"vault"`
-	Threshold        int             `json:"threshold"`
-	Members          json.RawMessage `json:"members"`
-	AgentMember      *string         `json:"agent_member"`
-	AgentPermissions []string        `json:"agent_permissions"`
-	Status           string          `json:"status"`
-	ReadAt           *time.Time      `json:"read_at"`
+	ID         int64           `json:"id"`
+	TeamID     int64           `json:"-"`
+	Name       string          `json:"name"`
+	Multisig   string          `json:"multisig"`
+	VaultIndex int             `json:"vault_index"`
+	Vault      string          `json:"vault"`
+	Threshold  int             `json:"threshold"`
+	Members    json.RawMessage `json:"members"`
+	Status     string          `json:"status"`
+	ReadAt     *time.Time      `json:"read_at"`
 }
 
 // Signers counts the members who can approve (the Squads vote permission),
@@ -46,11 +44,11 @@ func (t Treasury) Signers() int {
 	return n
 }
 
-const treasuryCols = `id, team_id, name, multisig, vault_index, vault, threshold, members, agent_member, agent_permissions, status, read_at`
+const treasuryCols = `id, team_id, name, multisig, vault_index, vault, threshold, members, status, read_at`
 
 func scanTreasury(row pgx.Row) (Treasury, error) {
 	var t Treasury
-	err := row.Scan(&t.ID, &t.TeamID, &t.Name, &t.Multisig, &t.VaultIndex, &t.Vault, &t.Threshold, &t.Members, &t.AgentMember, &t.AgentPermissions, &t.Status, &t.ReadAt)
+	err := row.Scan(&t.ID, &t.TeamID, &t.Name, &t.Multisig, &t.VaultIndex, &t.Vault, &t.Threshold, &t.Members, &t.Status, &t.ReadAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return t, ErrNotFound
 	}
@@ -75,13 +73,11 @@ func (s *Store) TreasuryOf(ctx context.Context, teamID int64) (Treasury, error) 
 
 // TreasuryRead is what the chain said about the multisig.
 type TreasuryRead struct {
-	Vault            string
-	Threshold        int
-	Members          any
-	AgentMember      *string
-	AgentPermissions []string
-	Status           string
-	ReadAt           time.Time
+	Vault     string
+	Threshold int
+	Members   any
+	Status    string
+	ReadAt    time.Time
 }
 
 // UpdateTreasury stores a chain read of the multisig.
@@ -90,12 +86,8 @@ func (s *Store) UpdateTreasury(ctx context.Context, teamID int64, r TreasuryRead
 	if err != nil {
 		return err
 	}
-	if r.AgentPermissions == nil {
-		r.AgentPermissions = []string{}
-	}
-	_, err = s.Pool.Exec(ctx, `update mandate.treasury set vault = $2, threshold = $3, members = $4, agent_member = $5,
-		agent_permissions = $6, status = $7, read_at = $8 where team_id = $1`,
-		teamID, r.Vault, r.Threshold, m, r.AgentMember, r.AgentPermissions, r.Status, r.ReadAt)
+	_, err = s.Pool.Exec(ctx, `update mandate.treasury set vault = $2, threshold = $3, members = $4, status = $5, read_at = $6
+		where team_id = $1`, teamID, r.Vault, r.Threshold, m, r.Status, r.ReadAt)
 	return err
 }
 

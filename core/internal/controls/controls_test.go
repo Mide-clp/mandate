@@ -11,7 +11,7 @@ func TestPauses(t *testing.T) {
 		reason  string
 	}{
 		{"nothing set", Map{}, Watch, false, ""},
-		{"own pause", Map{"pause_propose": true}, Propose, true, "Proposing fixes is paused, which stops new fixes being proposed; a finished note waits."},
+		{"own pause", Map{"pause_propose": true}, Propose, true, "Suggesting changes is paused, which stops new suggestions; a finished note waits."},
 		{"other pause does not stop", Map{"pause_propose": true}, Investigate, false, ""},
 		{"kill switch stops all", Map{KillSwitch: true}, Watch, true, "Stop everything is on, so nothing new starts."},
 	}

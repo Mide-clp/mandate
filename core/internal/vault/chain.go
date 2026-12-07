@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
@@ -16,9 +15,8 @@ import (
 
 // Treasury statuses (ARCHITECTURE section 3, table treasury).
 const (
-	StatusOK             = "ok"
-	StatusNotFound       = "not_found"
-	StatusAgentNotMember = "agent_not_member"
+	StatusOK       = "ok"
+	StatusNotFound = "not_found"
 )
 
 var now = time.Now
@@ -28,31 +26,25 @@ type Member struct {
 	Address     string   `json:"address"`
 	Permissions []string `json:"permissions"` // "initiate", "vote", "execute"
 	Mask        uint8    `json:"mask"`
-	IsAgent     bool     `json:"is_agent"`
 }
 
 // Treasury is the multisig as read from the chain.
 type Treasury struct {
-	Multisig              string   `json:"multisig"`
-	VaultIndex            uint8    `json:"vault_index"`
-	Vault                 string   `json:"vault"`
-	Threshold             int      `json:"threshold"`
-	Signers               int      `json:"signers"` // members with vote
-	TimeLock              uint32   `json:"time_lock"`
-	TransactionIndex      uint64   `json:"transaction_index"`
-	StaleTransactionIndex uint64   `json:"stale_transaction_index"`
-	ConfigAuthority       *string  `json:"config_authority"` // nil for an autonomous multisig
-	Members               []Member `json:"members"`
-	AgentMember           *string  `json:"agent_member"`
-	AgentPermissions      []string `json:"agent_permissions"`
-	// AgentCanAlso lists chain permissions beyond Initiate. Information
-	// only: Mandate proposes and nothing else, whatever the chain allows.
-	AgentCanAlso []string  `json:"agent_can_also"`
-	Status       string    `json:"status"`
-	Warning      *string   `json:"warning"` // a note, never a blocking state
-	Slot         uint64    `json:"slot"`
-	ReadAt       time.Time `json:"read_at"`
-	Raw          []Raw     `json:"-"`
+	Multisig              string    `json:"multisig"`
+	VaultIndex            uint8     `json:"vault_index"`
+	Vault                 string    `json:"vault"`
+	Threshold             int       `json:"threshold"`
+	Signers               int       `json:"signers"` // members with vote
+	TimeLock              uint32    `json:"time_lock"`
+	TransactionIndex      uint64    `json:"transaction_index"`
+	StaleTransactionIndex uint64    `json:"stale_transaction_index"`
+	ConfigAuthority       *string   `json:"config_authority"` // nil for an autonomous multisig
+	Members               []Member  `json:"members"`
+	Status                string    `json:"status"`
+	Warning               *string   `json:"warning"` // a note, never a blocking state
+	Slot                  uint64    `json:"slot"`
+	ReadAt                time.Time `json:"read_at"`
+	Raw                   []Raw     `json:"-"`
 }
 
 // accountInfo is getAccountInfo's value in base64; nil when the account
@@ -96,17 +88,15 @@ func getAccount(ctx context.Context, c Caller, key wallet.PublicKey) (*accountIn
 	return &accountInfo{Owner: owner, Lamports: v.Value.Lamports, Data: data}, raw, nil
 }
 
-// ReadTreasury reads the multisig, derives the vault and judges the agent
-// key's permissions. A zero agent means no key file is mounted: the status
-// is then ok (or not_found) and the agent fields stay empty. A missing
+// ReadTreasury reads the multisig and derives the vault. A missing
 // account, or one not owned by Squads v4, is not_found with no error.
-func ReadTreasury(ctx context.Context, c Caller, multisig wallet.PublicKey, vaultIndex uint8, agent wallet.PublicKey) (*Treasury, error) {
+func ReadTreasury(ctx context.Context, c Caller, multisig wallet.PublicKey, vaultIndex uint8) (*Treasury, error) {
 	vault, _, err := squads.VaultAddress(multisig, vaultIndex)
 	if err != nil {
 		return nil, err
 	}
 	t := &Treasury{Multisig: multisig.String(), VaultIndex: vaultIndex, Vault: vault.String(), Members: []Member{},
-		AgentPermissions: []string{}, AgentCanAlso: []string{}, ReadAt: now().UTC()}
+		ReadAt: now().UTC()}
 	acc, raw, err := getAccount(ctx, c, multisig)
 	t.Raw = append(t.Raw, raw)
 	t.Slot = raw.Slot
@@ -143,56 +133,10 @@ func ReadTreasury(ctx context.Context, c Caller, multisig wallet.PublicKey, vaul
 	}
 	for _, m := range ms.Members {
 		t.Members = append(t.Members, Member{Address: m.Key.String(), Permissions: squads.PermissionNames(m.Permissions),
-			Mask: m.Permissions, IsAgent: !agent.IsZero() && m.Key == agent})
+			Mask: m.Permissions})
 	}
 	t.Status = StatusOK
-	if agent.IsZero() {
-		return t, nil
-	}
-	a := agent.String()
-	t.AgentMember = &a
-	m, ok := ms.Member(agent)
-	if !ok {
-		t.Status = StatusAgentNotMember
-		w := "Mandate's key is not a member of this multisig, so it cannot file proposals. Add it in Squads with the Initiate permission only."
-		t.Warning = &w
-		return t, nil
-	}
-	t.AgentPermissions = squads.PermissionNames(m.Permissions)
-	t.AgentCanAlso = extraPermissions(m.Permissions)
-	t.Status, t.Warning = judgeAgent(m.Permissions)
 	return t, nil
-}
-
-// judgeAgent says whether the agent's permission mask is exactly what it
-// needs (Initiate) and, if not, which permission to change.
-func judgeAgent(mask uint8) (string, *string) {
-	if mask&squads.PermInitiate == 0 {
-		// A member with no Initiate cannot create a vault transaction; the
-		// API has no separate status, so it reads as not a member for filing.
-		w := "Mandate's key is a member but cannot propose. Give it the Initiate permission in Squads."
-		return StatusAgentNotMember, &w
-	}
-	if extra := extraPermissions(mask); len(extra) > 0 {
-		// Information only: the team decides what its key may do on the
-		// chain; Mandate's own code only ever builds proposals, and the
-		// outer check refuses anything else the key might sign.
-		w := fmt.Sprintf("In Squads Mandate's key can also %s. Mandate will still only propose.", strings.Join(extra, " and "))
-		return StatusOK, &w
-	}
-	return StatusOK, nil
-}
-
-// extraPermissions are the permissions beyond Initiate, in plain words.
-func extraPermissions(mask uint8) []string {
-	extra := []string{}
-	if mask&squads.PermVote != 0 {
-		extra = append(extra, "vote")
-	}
-	if mask&squads.PermExecute != 0 {
-		extra = append(extra, "execute")
-	}
-	return extra
 }
 
 // TokenBalance is one token account the vault owns.

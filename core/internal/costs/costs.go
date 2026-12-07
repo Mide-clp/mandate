@@ -177,22 +177,6 @@ func (l Ledger) CanStart(estimateUSD float64) (bool, string) {
 	return true, ""
 }
 
-// ProposalCap checks the cap on proposals filed per UTC day. ok is false
-// when filing one more would pass the cap; the sentence names the cap.
-func ProposalCap(filedToday, maxPerDay int) (bool, string) {
-	if maxPerDay <= 0 {
-		return false, "Your limit on fixes a day is zero, so no fix can be proposed."
-	}
-	word := "fixes"
-	if maxPerDay == 1 {
-		word = "fix"
-	}
-	if filedToday >= maxPerDay {
-		return false, fmt.Sprintf("%d fixes were proposed since 00:00 UTC, your limit of %d %s a day, so this one is not proposed.", filedToday, maxPerDay, word)
-	}
-	return true, fmt.Sprintf("%d of %d %s a day proposed since 00:00 UTC.", filedToday, maxPerDay, word)
-}
-
 // RoleLabel names a part of the agent as the app shows it ("Market checker").
 func RoleLabel(role string) string {
 	switch role {

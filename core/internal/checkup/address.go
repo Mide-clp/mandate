@@ -105,7 +105,7 @@ var ErrVaultRead = errors.New("Mandate could not read this address's recent tran
 func Classify(ctx context.Context, c vault.Caller, addr wallet.PublicKey, maxTx int) (*Found, error) {
 	live := &chainread.Live{Caller: c}
 	f := &Found{Address: addr.String()}
-	t, err := live.Treasury(ctx, addr.String(), 0, "")
+	t, err := live.Treasury(ctx, addr.String(), 0)
 	if err != nil {
 		return nil, err
 	}
@@ -123,7 +123,7 @@ func Classify(ctx context.Context, c vault.Caller, addr wallet.PublicKey, maxTx 
 		}
 	}
 	if !ms.IsZero() {
-		t, err := live.Treasury(ctx, ms.String(), idx, "")
+		t, err := live.Treasury(ctx, ms.String(), idx)
 		if err != nil {
 			return nil, err
 		}

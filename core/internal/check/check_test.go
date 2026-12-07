@@ -51,7 +51,7 @@ func TestReplayedChecksBreachLargestPosition(t *testing.T) {
 	}
 	now := time.Date(2026, 12, 2, 10, 5, 0, 0, time.UTC)
 	r := &Runner{Store: s, Chain: &testkit.Chain{Dir: dir}, CG: testkit.CG(dir, s),
-		AgentFor: func(context.Context, int64) string { return sc.Agent }, Window: time.Hour, BreachBudgetUSD: 1.5,
+		Window: time.Hour, BreachBudgetUSD: 1.5,
 		Now: func() time.Time { return now }}
 
 	var out Outcome

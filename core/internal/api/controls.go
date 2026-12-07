@@ -362,7 +362,7 @@ func (s *Server) putKill(w http.ResponseWriter, r *http.Request, c Ctx) {
 		internalError(w, err)
 		return
 	}
-	sentence := "Everything is stopped. Mandate checks nothing, looks into no problem and proposes nothing until it is turned back on."
+	sentence := "Everything is stopped. Mandate checks nothing, looks into no problem and suggests nothing until it is turned back on."
 	if !*in.On {
 		sentence = "Everything is turned back on."
 	}

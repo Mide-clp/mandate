@@ -39,8 +39,8 @@ var Stages = []Stage{
 		Stops: "new checks of your rules"},
 	{Key: Investigate, Label: "Looking into problems", Help: "Mandate looking into a broken rule and writing its note.",
 		Stops: "looking into new problems", AI: true},
-	{Key: Propose, Label: "Proposing fixes", Help: "Proposing a fix in Squads for the signers after the safety checks pass.",
-		Stops: "new fixes being proposed; a finished note waits"},
+	{Key: Propose, Label: "Suggesting changes", Help: "Suggesting a change for a member to propose and approve in Squads.",
+		Stops: "new suggestions; a finished note waits"},
 }
 
 // Find returns one stage.

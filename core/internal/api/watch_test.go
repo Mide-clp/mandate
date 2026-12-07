@@ -12,7 +12,6 @@ import (
 
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/checkup"
-	"github.com/mide-clp/mandate/internal/keystore"
 	"github.com/mide-clp/mandate/internal/testkit"
 )
 
@@ -31,27 +30,13 @@ var (
 type fakeSquads struct {
 	chainread.Reader
 	members []chainread.Member
-	agent   []string // the agent key's permissions, nil: not a member
 }
 
-func (f *fakeSquads) Treasury(_ context.Context, multisig string, vi uint8, agent string) (*chainread.Treasury, error) {
+func (f *fakeSquads) Treasury(_ context.Context, multisig string, vi uint8) (*chainread.Treasury, error) {
 	if multisig != watchMultisig {
 		return &chainread.Treasury{Multisig: multisig, Status: "not_found"}, nil
 	}
-	t := &chainread.Treasury{Multisig: multisig, Vault: watchVault, VaultIndex: vi, Threshold: 2, Status: "ok", Members: f.members,
-		AgentPermissions: []string{}, AgentCanAlso: []string{}}
-	if agent != "" && f.agent != nil {
-		a := agent
-		t.AgentMember = &a
-		t.AgentPermissions = f.agent
-		for _, p := range f.agent {
-			if p != "initiate" {
-				t.AgentCanAlso = append(t.AgentCanAlso, p)
-			}
-		}
-		t.Members = append(append([]chainread.Member{}, f.members...), chainread.Member{Address: agent, Permissions: f.agent, IsAgent: true})
-	}
-	return t, nil
+	return &chainread.Treasury{Multisig: multisig, Vault: watchVault, VaultIndex: vi, Threshold: 2, Status: "ok", Members: f.members}, nil
 }
 
 func ptrF(v float64) *float64 { return &v }
@@ -67,13 +52,9 @@ func TestWatchFlow(t *testing.T) {
 		{Address: walletA, Permissions: []string{"initiate", "vote", "execute"}},
 		{Address: walletC, Permissions: []string{"vote"}},
 	}}
-	master := make([]byte, 32)
-	for i := range master {
-		master[i] = byte(i + 1)
-	}
 	guard := auth.New(operatorToken, auth.PGStore{Pool: f.pool}, origin).WithCookieName("mandate_session")
 	srv := &Server{Store: f.s, Guard: guard, Chain: chain, Mode: func(context.Context) Mode { return Mode{Mode: "live"} }, CheckMinutes: 60,
-		MaxTeamsPerWallet: 3, SealKey: func() (keystore.Key, error) { return keystore.DeriveKey(master, "test agent keys") }}
+		MaxTeamsPerWallet: 3}
 	h := srv.Handler()
 	do := func(method, path, body string, c *http.Cookie) (int, map[string]any) {
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
@@ -155,10 +136,9 @@ func TestWatchFlow(t *testing.T) {
 		t.Fatalf("save: %d %v", code, out)
 	}
 	team := out["team"].(map[string]any)
-	teamID := itoa(int(team["id"].(float64)))
-	agent := out["agent"].(map[string]any)["address"].(string)
-	if agent == "" {
-		t.Fatal("no agent key")
+	_ = team["id"].(float64)
+	if _, ok := out["agent"]; ok {
+		t.Fatal("Mandate holds no key, so no agent is sent")
 	}
 	pol, err := f.s.ActivePolicy(ctx, int64(team["id"].(float64)))
 	if err != nil || len(pol.Lines) != 3 {
@@ -174,30 +154,6 @@ func TestWatchFlow(t *testing.T) {
 	code, out = do("POST", "/api/watch", `{"address":"`+watchMultisig+`","checkup":"`+cu.ID+`","rules":[{"id":"largest","limit":40}]}`, a)
 	if code != 409 || out["error"] != "watched" {
 		t.Fatalf("twice: %d %v", code, out)
-	}
-
-	// the agent's key: waiting, then added, then too much
-	key := func() string {
-		code, out := do("GET", "/api/t/"+teamID+"/agent-key", "", a)
-		if code != 200 || out["address"] != agent {
-			t.Fatalf("agent key: %d %v", code, out)
-		}
-		return out["state"].(string)
-	}
-	if s := key(); s != "waiting" {
-		t.Fatalf("before: %s", s)
-	}
-	chain.agent = []string{"initiate"}
-	if s := key(); s != "added" {
-		t.Fatalf("proposer: %s", s)
-	}
-	chain.agent = []string{"initiate", "vote"}
-	if s := key(); s != "toomuch" {
-		t.Fatalf("voter too: %s", s)
-	}
-	// another wallet cannot see the team's key
-	if code, _ := do("GET", "/api/t/"+teamID+"/agent-key", "", b); code != 404 {
-		t.Fatalf("other wallet: %d", code)
 	}
 
 	// a plain wallet's check-up says wallet, so the page sends it to Holdings

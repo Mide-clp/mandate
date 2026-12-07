@@ -27,27 +27,23 @@ type Member struct {
 	Address     string   `json:"address"`
 	Permissions []string `json:"permissions"`
 	Mask        uint8    `json:"mask"`
-	IsAgent     bool     `json:"is_agent"`
 }
 
 // Treasury is the multisig as read.
 type Treasury struct {
-	Multisig         string    `json:"multisig"`
-	Vault            string    `json:"vault"`
-	VaultIndex       uint8     `json:"vault_index"`
-	Threshold        int       `json:"threshold"`
-	Signers          int       `json:"signers"`
-	TimeLock         uint32    `json:"time_lock"`
-	ConfigAuthority  *string   `json:"config_authority"` // nil: changes need signatures
-	Members          []Member  `json:"members"`
-	AgentMember      *string   `json:"agent_member"`
-	AgentPermissions []string  `json:"agent_permissions"`
-	AgentCanAlso     []string  `json:"agent_can_also"`
-	Status           string    `json:"status"` // ok, not_found, agent_not_member
-	Note             *string   `json:"note"`   // information only, never blocking
-	Slot             uint64    `json:"slot"`
-	ReadAt           time.Time `json:"read_at"`
-	Raw              []Raw     `json:"-"`
+	Multisig        string    `json:"multisig"`
+	Vault           string    `json:"vault"`
+	VaultIndex      uint8     `json:"vault_index"`
+	Threshold       int       `json:"threshold"`
+	Signers         int       `json:"signers"`
+	TimeLock        uint32    `json:"time_lock"`
+	ConfigAuthority *string   `json:"config_authority"` // nil: changes need signatures
+	Members         []Member  `json:"members"`
+	Status          string    `json:"status"` // ok, not_found
+	Note            *string   `json:"note"`   // information only, never blocking
+	Slot            uint64    `json:"slot"`
+	ReadAt          time.Time `json:"read_at"`
+	Raw             []Raw     `json:"-"`
 }
 
 // Balance is one balance of the vault, in base units.
@@ -90,7 +86,7 @@ type Raw struct {
 
 // Reader reads one team's chain state.
 type Reader interface {
-	Treasury(ctx context.Context, multisig string, vaultIndex uint8, agent string) (*Treasury, error)
+	Treasury(ctx context.Context, multisig string, vaultIndex uint8) (*Treasury, error)
 	Balances(ctx context.Context, owner string) (*Balances, error)
 	Mint(ctx context.Context, mint string) (*Mint, error)
 	Recorded() bool
@@ -152,27 +148,21 @@ func (r redacted) Unwrap() error { return r.err }
 func (l *Live) Recorded() bool { return false }
 
 // Treasury reads the multisig.
-func (l *Live) Treasury(ctx context.Context, multisig string, vaultIndex uint8, agent string) (*Treasury, error) {
+func (l *Live) Treasury(ctx context.Context, multisig string, vaultIndex uint8) (*Treasury, error) {
 	ms, err := wallet.ParsePublicKey(multisig)
 	if err != nil {
 		return nil, fmt.Errorf("the multisig address is not a Solana address")
 	}
-	var ag wallet.PublicKey
-	if agent != "" {
-		if ag, err = wallet.ParsePublicKey(agent); err != nil {
-			return nil, fmt.Errorf("Mandate's address is not a Solana address")
-		}
-	}
-	t, err := vault.ReadTreasury(ctx, l.client(), ms, vaultIndex, ag)
+	t, err := vault.ReadTreasury(ctx, l.client(), ms, vaultIndex)
 	if err != nil {
 		return nil, redact(err)
 	}
 	out := &Treasury{Multisig: t.Multisig, Vault: t.Vault, VaultIndex: t.VaultIndex, Threshold: t.Threshold, Signers: t.Signers,
 		TimeLock: t.TimeLock, ConfigAuthority: t.ConfigAuthority,
-		AgentMember: t.AgentMember, AgentPermissions: t.AgentPermissions, AgentCanAlso: t.AgentCanAlso, Status: t.Status,
-		Note: t.Warning, Slot: t.Slot, ReadAt: t.ReadAt, Raw: raws(t.Raw)}
+		Status: t.Status,
+		Note:   t.Warning, Slot: t.Slot, ReadAt: t.ReadAt, Raw: raws(t.Raw)}
 	for _, m := range t.Members {
-		out.Members = append(out.Members, Member{Address: m.Address, Permissions: m.Permissions, Mask: m.Mask, IsAgent: m.IsAgent})
+		out.Members = append(out.Members, Member{Address: m.Address, Permissions: m.Permissions, Mask: m.Mask})
 	}
 	return out, nil
 }

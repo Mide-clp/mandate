@@ -11,27 +11,24 @@ import (
 
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/checkup"
-	"github.com/mide-clp/mandate/internal/keystore"
 	"github.com/mide-clp/mandate/internal/reading"
 	"github.com/mide-clp/mandate/internal/store"
 )
 
 // "Check this every hour": from a Squads
 // check-up to a team Mandate checks every hour, in four steps. Mandate
-// reads Solana and never changes anything on it: the team adds the agent's
-// key in Squads themselves, and nobody is ever asked for a private key.
+// reads Solana and never changes anything on it; it holds no key and
+// nobody is ever asked for a private key.
 //
 //	GET  /api/watch/{address}?checkup=&share=  who is signed in, whether that
 //	     wallet is a member (read from Solana), the team if there is one, and
 //	     the suggested rules with where each stands at the check-up
 //	POST /api/watch {address, checkup?, share?, rules: [{id, limit}]}
-//	     checks membership again, makes the team and its agent key, saves
-//	     the rules kept and starts the first check
-//	GET  /api/t/{team}/agent-key  whether the agent's key is a member of the
-//	     Squads and what it may do, read from Solana (polled each minute)
+//	     checks membership again, makes the team, saves the rules kept and
+//	     starts the first check
 
 // WatchFixed is the fixed sentence about who does what.
-const WatchFixed = "Mandate only ever proposes; a person approves in Squads."
+const WatchFixed = "Mandate suggests the change; a member proposes and approves it in Squads."
 
 // Rule states as the page shows them.
 const (
@@ -86,7 +83,6 @@ type watchSource struct {
 func (s *Server) watchRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/watch/{address}", s.getWatch)
 	mux.HandleFunc("POST /api/watch", s.postWatch)
-	mux.HandleFunc("GET /api/agent-key", s.read(s.getAgentKey))
 }
 
 // watchCheckup finds the check-up the rules come from: the maker's own id,
@@ -260,9 +256,8 @@ func stateOf(op string, now, limit float64) string {
 }
 
 // readSquads reads the Squads and whether wallet is one of its members.
-// The agent's key is never counted as a person.
-func (s *Server) readSquads(ctx context.Context, multisig string, vaultIndex int, agent string) (*chainread.Treasury, bool, error) {
-	t, err := s.Chain.Treasury(ctx, multisig, uint8(vaultIndex), agent)
+func (s *Server) readSquads(ctx context.Context, multisig string, vaultIndex int) (*chainread.Treasury, bool, error) {
+	t, err := s.Chain.Treasury(ctx, multisig, uint8(vaultIndex))
 	if err != nil {
 		return nil, false, err
 	}
@@ -271,7 +266,7 @@ func (s *Server) readSquads(ctx context.Context, multisig string, vaultIndex int
 
 func memberOf(t *chainread.Treasury, wallet string) bool {
 	for _, m := range t.Members {
-		if m.Address == wallet && !m.IsAgent {
+		if m.Address == wallet {
 			return true
 		}
 	}
@@ -335,7 +330,7 @@ func (s *Server) getWatch(w http.ResponseWriter, r *http.Request) {
 	if !s.limit(w, r, "user:"+id.Subject, "watch") {
 		return
 	}
-	t, found, err := s.readSquads(ctx, multisig, vi, "")
+	t, found, err := s.readSquads(ctx, multisig, vi)
 	if err != nil {
 		problem(w, http.StatusBadGateway, "chain", "Mandate could not ask Solana about this Squads just now. Try again in a minute.")
 		return
@@ -348,9 +343,6 @@ func (s *Server) getWatch(w http.ResponseWriter, r *http.Request) {
 	member := memberOf(t, id.Subject)
 	people, signers := 0, 0
 	for _, m := range t.Members {
-		if m.IsAgent {
-			continue
-		}
 		people++
 		if contains(m.Permissions, "vote") {
 			signers++
@@ -363,9 +355,8 @@ func (s *Server) getWatch(w http.ResponseWriter, r *http.Request) {
 	}
 	out["address"] = multisig
 	if team, err := s.Store.TeamByMultisig(ctx, multisig); err == nil {
-		pub := s.Store.AgentPub(ctx, team.ID)
 		_, perr := s.Store.ActivePolicy(ctx, team.ID)
-		out["team"] = map[string]any{"id": team.ID, "name": team.Name, "has_rules": perr == nil, "agent": nilIfEmpty(pub)}
+		out["team"] = map[string]any{"id": team.ID, "name": team.Name, "has_rules": perr == nil}
 		// the member list is kept as Solana says, so a member who just
 		// arrived can open the team
 		_ = s.Store.SetMembers(ctx, team.ID, membersMap(t))
@@ -461,7 +452,7 @@ func (s *Server) postWatch(w http.ResponseWriter, r *http.Request) {
 		lines = append(lines, store.NewLine{LineID: li.LineID, Metric: li.Metric, Op: li.Op, Threshold: li.Threshold, Unit: li.Unit,
 			Sentence: li.Sentence, Severity: li.Severity, ConsecutiveChecks: li.ConsecutiveChecks})
 	}
-	t, found, err := s.readSquads(ctx, multisig, vi, "")
+	t, found, err := s.readSquads(ctx, multisig, vi)
 	if err != nil {
 		problem(w, http.StatusBadGateway, "chain", "Mandate could not ask Solana about this Squads just now. Nothing was saved. Try again in a minute.")
 		return
@@ -538,7 +529,6 @@ func (s *Server) postWatch(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusCreated, map[string]any{
 		"team":    teamOut{team.ID, team.Name, team.Multisig},
-		"agent":   map[string]any{"address": nilIfEmpty(s.Store.AgentPub(ctx, team.ID))},
 		"rules":   len(lines),
 		"outside": outside,
 		"fixed":   WatchFixed,
@@ -553,8 +543,7 @@ func sentenceOf(x watchRule, lim float64) string {
 }
 
 // makeTeam registers a multisig as a team for a member wallet: the team,
-// its members as Solana lists them, its agent key (made and sealed here,
-// never shown but by its public address) and its treasury. code is 0 when
+// its members as Solana lists them and its treasury. code is 0 when
 // it worked, else the problem to send.
 func (s *Server) makeTeam(ctx context.Context, wallet, name, multisig string, vaultIndex int, members map[string][]string) (store.Team, int, string, string) {
 	if s.MaxTeamsPerWallet > 0 {
@@ -566,17 +555,6 @@ func (s *Server) makeTeam(ctx context.Context, wallet, name, multisig string, va
 			return store.Team{}, http.StatusTooManyRequests, "too_many_teams", "This wallet cannot add more teams. Another member of this Squads can add it."
 		}
 	}
-	if s.SealKey == nil {
-		return store.Team{}, http.StatusServiceUnavailable, "no_master_key", "Mandate cannot make Mandate's key right now. Try again later."
-	}
-	key, err := s.SealKey()
-	if err != nil {
-		return store.Team{}, http.StatusServiceUnavailable, "no_master_key", "Mandate cannot make Mandate's key right now. Try again later."
-	}
-	pub, sealed, err := keystore.Generate(key)
-	if err != nil {
-		return store.Team{}, http.StatusInternalServerError, "internal", "Mandate could not do that just now. Try again in a minute."
-	}
 	fail := func() (store.Team, int, string, string) {
 		return store.Team{}, http.StatusInternalServerError, "internal", "Mandate could not do that just now. Try again in a minute."
 	}
@@ -587,51 +565,9 @@ func (s *Server) makeTeam(ctx context.Context, wallet, name, multisig string, va
 	if err := s.Store.SetMembers(ctx, team.ID, members); err != nil {
 		return fail()
 	}
-	if err := s.Store.PutAgentKey(ctx, store.AgentKeyRow{TeamID: team.ID, Pubkey: pub, Sealed: sealed.Bytes, KeyID: sealed.KeyID, Source: "generated"}); err != nil {
-		return fail()
-	}
 	if _, err := s.Store.EnsureTreasury(ctx, team); err != nil {
 		return fail()
 	}
-	_, _ = s.Store.Emit(ctx, team.ID, "team_registered", "team", "The team was added. In Squads, add Mandate's key as a member with Proposer only.")
+	_, _ = s.Store.Emit(ctx, team.ID, "team_registered", "team", "The team was added. Mandate reads it from Solana and suggests changes; a member proposes and approves them in Squads.")
 	return team, 0, "", ""
-}
-
-// getAgentKey is GET /api/t/{team}/agent-key: the agent's key, and whether
-// Solana lists it as a member of the Squads and with which permissions.
-// state is waiting (not a member yet, or not allowed to propose), added
-// (Proposer only) or toomuch (it can also approve or carry out; Mandate
-// still only proposes).
-func (s *Server) getAgentKey(w http.ResponseWriter, r *http.Request, c Ctx) {
-	if !c.CanWrite() {
-		problem(w, http.StatusForbidden, "not_member", "Only members of this team's Squads can see this.")
-		return
-	}
-	pub := s.Store.AgentPub(r.Context(), c.Team.ID)
-	if pub == "" {
-		writeJSON(w, http.StatusOK, map[string]any{"address": nil, "state": "nokey", "perms": []string{}, "can_also": []string{}})
-		return
-	}
-	if !s.limit(w, r, "team:"+itoa(int(c.Team.ID)), "agentkey") {
-		return
-	}
-	t, err := s.Chain.Treasury(r.Context(), c.Team.Multisig, uint8(c.Team.VaultIndex), pub)
-	if err != nil {
-		problem(w, http.StatusBadGateway, "chain", "Mandate could not ask Solana just now. It tries again in a minute.")
-		return
-	}
-	state := "waiting"
-	perms, also := orEmpty(t.AgentPermissions), orEmpty(t.AgentCanAlso)
-	switch {
-	case t.AgentMember != nil && len(also) > 0:
-		state = "toomuch"
-	case t.AgentMember != nil && contains(perms, "initiate"):
-		state = "added"
-	}
-	at := t.ReadAt
-	if at.IsZero() {
-		at = s.now()
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"address": pub, "member": t.AgentMember != nil, "perms": perms, "can_also": also, "state": state,
-		"at": at, "fixed": WatchFixed})
 }

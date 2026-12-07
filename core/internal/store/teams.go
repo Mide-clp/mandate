@@ -239,7 +239,7 @@ func partWord(p string) string {
 	case "investigate":
 		return "Looking into problems"
 	case "propose":
-		return "Proposing fixes"
+		return "Suggesting changes"
 	}
 	return p
 }

@@ -30,7 +30,6 @@ import (
 	"github.com/mide-clp/mandate/internal/check"
 	"github.com/mide-clp/mandate/internal/grader"
 	"github.com/mide-clp/mandate/internal/keys"
-	"github.com/mide-clp/mandate/internal/keystore"
 	"github.com/mide-clp/mandate/internal/live"
 	"github.com/mide-clp/mandate/internal/models"
 	"github.com/mide-clp/mandate/internal/standing"
@@ -98,7 +97,7 @@ func main() {
 	cgc := cg.New(cgKey, st)
 	chain := &chainread.Live{URLFn: func() string { return keys.Value(keys.SolanaRPC) }}
 	checkMinutes := envInt("CHECK_MINUTES", 60)
-	runner := &check.Runner{Store: st, Chain: chain, CG: cgc, AgentFor: st.AgentPub,
+	runner := &check.Runner{Store: st, Chain: chain, CG: cgc,
 		Window: time.Duration(checkMinutes) * time.Minute, BreachBudgetUSD: 1.50}
 
 	origins := strings.Split(env("ORIGINS", "http://localhost:8803,http://127.0.0.1:8803,http://localhost:5803"), ",")
@@ -114,13 +113,6 @@ func main() {
 
 	srv := &api.Server{Store: st, Guard: guard, AdminToken: func() string { return keys.FileValue(keys.Admin) }, Wallet: wallet, Runner: runner, Chain: chain,
 		Limits: fairuse.New(fairuse.PGCounter{Pool: pool}, api.Limits), CheckMinutes: checkMinutes, MaxTeamsPerWallet: 3,
-		SealKey: func() (keystore.Key, error) {
-			m, err := keystore.ParseMaster(keys.Value(keys.Master))
-			if err != nil {
-				return keystore.Key{}, err
-			}
-			return keystore.DeriveKey(m, keystore.Info)
-		},
 		Mode:          func(ctx context.Context) api.Mode { return mode() },
 		InternalToken: func() string { return keys.Value(keys.Internal) },
 		WebDir:        env("WEB_DIR", "/app/web"),
@@ -200,12 +192,12 @@ func mode() api.Mode {
 }
 
 // makeKeys quietly creates, on first start, the keys the app can make for
-// itself (the master key that seals each team's agent key, and the token the
+// itself (the master key that hashes visitors' addresses, and the token the
 // worker uses) when they have no value, and says so in the log. It never
 // overwrites one.
 func makeKeys() {
 	for _, k := range []struct{ name, what string }{
-		{keys.Master, "master key (seals each team's agent key)"},
+		{keys.Master, "master key (hashes visitors' addresses for the daily limits)"},
 		{keys.Internal, "worker token"},
 	} {
 		made, err := keys.Ensure(k.name)

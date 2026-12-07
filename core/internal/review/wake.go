@@ -164,7 +164,7 @@ func Wakes(last, now Marks, movePct float64) []Wake {
 	}
 	for _, id := range now.Executed {
 		if !slices.Contains(last.Executed, id) {
-			out = append(out, Wake{Kind: ProposalExecuted, Sentence: "A fix Mandate proposed was carried out since the last closer look."})
+			out = append(out, Wake{Kind: ProposalExecuted, Sentence: "A change Mandate suggested was carried out since the last closer look."})
 		}
 	}
 	slices.SortStableFunc(out, func(a, b Wake) int {

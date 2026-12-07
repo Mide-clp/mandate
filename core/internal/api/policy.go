@@ -30,48 +30,26 @@ func (s *Server) getTreasury(w http.ResponseWriter, r *http.Request, c Ctx) {
 	var members []struct {
 		Address     string   `json:"address"`
 		Permissions []string `json:"permissions"`
-		IsAgent     bool     `json:"is_agent"`
 	}
 	_ = json.Unmarshal(t.Members, &members)
-	agent := s.Store.AgentPub(r.Context(), c.Team.ID)
 	type memberOut struct {
 		Address     string   `json:"address"`
 		Label       string   `json:"label"`
 		Permissions []string `json:"permissions"`
-		IsAgent     bool     `json:"is_agent"`
 	}
 	out := []memberOut{}
 	labels := s.Store.MemberLabels(r.Context(), c.Team.ID)
 	roles := map[string]string{}
 	signers := 0
-	var canAlso []string
 	for i, m := range members {
-		isAgent := agent != "" && m.Address == agent
 		label := fmt.Sprintf("Member %d", i+1)
-		if isAgent {
-			label = "Mandate's agent"
-			for _, p := range m.Permissions {
-				if p != "initiate" {
-					canAlso = append(canAlso, p)
-				}
-			}
-		}
-		if l, ok := labels[m.Address]; ok && l.Name != "" && !isAgent {
+		if l, ok := labels[m.Address]; ok && l.Name != "" {
 			label, roles[m.Address] = l.Name, l.Role
 		}
 		if contains(m.Permissions, "vote") {
 			signers++
 		}
-		out = append(out, memberOut{m.Address, label, m.Permissions, isAgent})
-	}
-	var note *string
-	switch {
-	case t.Status == "agent_not_member":
-		n := "Mandate's key is not a member with the Propose permission yet. Add it in Squads with Propose only."
-		note = &n
-	case len(canAlso) > 0:
-		n := "Mandate's key can also " + strings.Join(canAlso, " and ") + " in Squads. Mandate will still only propose."
-		note = &n
+		out = append(out, memberOut{m.Address, label, m.Permissions})
 	}
 	sq := "https://app.squads.so/squads/" + t.Multisig + "/home"
 	ex := "https://explorer.solana.com/address/" + t.Multisig
@@ -79,8 +57,7 @@ func (s *Server) getTreasury(w http.ResponseWriter, r *http.Request, c Ctx) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"name": t.Name, "multisig": t.Multisig, "vault": t.Vault, "vault_index": t.VaultIndex,
 		"threshold": t.Threshold, "signers": signers, "members": out,
-		"agent_member": t.AgentMember, "agent_address": nilIfEmpty(agent), "agent_permissions": t.AgentPermissions,
-		"agent_can_also": orEmpty(canAlso), "status": t.Status, "warning": note, "read_at": t.ReadAt,
+		"status": t.Status, "read_at": t.ReadAt,
 		"squads_url": squads, "explorer_url": explorer, "roles": roles,
 	})
 }

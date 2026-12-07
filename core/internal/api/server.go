@@ -23,7 +23,6 @@ import (
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/check"
 	"github.com/mide-clp/mandate/internal/checkup"
-	"github.com/mide-clp/mandate/internal/keystore"
 	"github.com/mide-clp/mandate/internal/store"
 )
 
@@ -89,10 +88,7 @@ type Server struct {
 	AIAllow func(context.Context) bool
 	AIDone  func(context.Context)
 	// Mode reports the run mode (without the per-request fields).
-	Mode func(ctx context.Context) Mode
-	// SealKey derives the key that seals agent keys from the master key
-	// file, read at each use.
-	SealKey      func() (keystore.Key, error)
+	Mode         func(ctx context.Context) Mode
 	CheckMinutes int
 	// MaxTeamsPerWallet bounds how many teams one wallet may register.
 	MaxTeamsPerWallet int
@@ -174,11 +170,8 @@ type Server struct {
 var Limits = map[string]fairuse.Limit{
 	"check":    {PerMinute: 2, Burst: 2, PerDay: 48},
 	"register": {PerMinute: 1, Burst: 1, PerDay: 5},
-	"key":      {PerMinute: 1, Burst: 2, PerDay: 10},
-	// "Check this every hour": reading a Squads' members, and the agent's
-	// key polled each minute while a team waits for it.
-	"watch":    {PerMinute: 6, Burst: 6, PerDay: 200},
-	"agentkey": {PerMinute: 3, Burst: 3, PerDay: 2000},
+	// "Check this every hour": reading a Squads' members.
+	"watch": {PerMinute: 6, Burst: 6, PerDay: 200},
 }
 
 func (s *Server) now() time.Time {
@@ -353,8 +346,6 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("DELETE /api/me", s.deleteMe)
 	mux.HandleFunc("POST /api/teams", s.registerTeam)
 	mux.HandleFunc("DELETE /api/team", s.write(s.deleteTeam))
-	mux.HandleFunc("GET /api/team/agent", s.read(s.getAgent))
-	mux.HandleFunc("PUT /api/team/agent", s.write(s.putAgent))
 	s.watchRoutes(mux)
 	s.squadsRoutes(mux)
 

@@ -103,57 +103,22 @@ func multisigWith(members ...squads.Member) []byte {
 	return squads.EncodeMultisig(&squads.Multisig{CreateKey: k(90), Threshold: 2, TransactionIndex: 3, Bump: 255, Members: members})
 }
 
-func TestReadTreasuryStatuses(t *testing.T) {
-	ms, agent := k(1), k(9)
-	signers := []squads.Member{{Key: k(2), Permissions: 7}, {Key: k(3), Permissions: 7}, {Key: k(4), Permissions: 7}}
-	cases := []struct {
-		name     string
-		agentMsk *uint8
-		agent    wallet.PublicKey
-		status   string
-		warn     string
-	}{
-		{"propose only", ptr(squads.PermInitiate), agent, StatusOK, ""},
-		{"no key mounted", ptr(squads.PermInitiate), wallet.PublicKey{}, StatusOK, ""},
-		{"not a member", nil, agent, StatusAgentNotMember, "not a member"},
-		{"can vote", ptr(squads.PermInitiate | squads.PermVote), agent, StatusOK, "can also vote. Mandate will still only propose."},
-		{"can vote and execute", ptr(7), agent, StatusOK, "can also vote and execute. Mandate will still only propose."},
-		{"vote without initiate", ptr(squads.PermVote), agent, StatusAgentNotMember, "cannot propose"},
-		{"no initiate", ptr(0), agent, StatusAgentNotMember, "cannot propose"},
+func TestReadTreasury(t *testing.T) {
+	ms := k(1)
+	f := newFake()
+	f.put(ms, squads.ProgramID, multisigWith(squads.Member{Key: k(2), Permissions: 7}, squads.Member{Key: k(3), Permissions: 7},
+		squads.Member{Key: k(4), Permissions: squads.PermInitiate}))
+	tr, err := ReadTreasury(context.Background(), serve(t, f), ms, 0)
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			f := newFake()
-			mem := append([]squads.Member{}, signers...)
-			if c.agentMsk != nil {
-				mem = append(mem, squads.Member{Key: agent, Permissions: *c.agentMsk})
-			}
-			f.put(ms, squads.ProgramID, multisigWith(mem...))
-			tr, err := ReadTreasury(context.Background(), serve(t, f), ms, 0, c.agent)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if tr.Status != c.status {
-				t.Fatalf("status %s want %s", tr.Status, c.status)
-			}
-			if c.warn == "" && tr.Warning != nil {
-				t.Fatalf("unexpected warning %q", *tr.Warning)
-			}
-			if c.warn != "" && (tr.Warning == nil || !strings.Contains(*tr.Warning, c.warn)) {
-				t.Fatalf("warning %v want %q", tr.Warning, c.warn)
-			}
-			v, _, _ := squads.VaultAddress(ms, 0)
-			voters := 3
-			if c.agentMsk != nil && *c.agentMsk&squads.PermVote != 0 {
-				voters = 4
-			}
-			if tr.Vault != v.String() || tr.Threshold != 2 || tr.Signers != voters || tr.Slot != 4242 || tr.TransactionIndex != 3 {
-				t.Fatalf("vault %s threshold %d signers %d slot %d index %d", tr.Vault, tr.Threshold, tr.Signers, tr.Slot, tr.TransactionIndex)
-			}
-			if len(tr.Raw) != 1 || tr.Raw[0].Reconstructed || !strings.Contains(string(tr.Raw[0].Body), `"jsonrpc":"2.0"`) {
-				t.Fatalf("raw %+v", tr.Raw)
-			}
-		})
+	v, _, _ := squads.VaultAddress(ms, 0)
+	if tr.Status != StatusOK || tr.Warning != nil || tr.Vault != v.String() || tr.Threshold != 2 || tr.Signers != 2 || tr.Slot != 4242 ||
+		tr.TransactionIndex != 3 || len(tr.Members) != 3 {
+		t.Fatalf("%+v", tr)
+	}
+	if len(tr.Raw) != 1 || tr.Raw[0].Reconstructed || !strings.Contains(string(tr.Raw[0].Body), `"jsonrpc":"2.0"`) {
+		t.Fatalf("raw %+v", tr.Raw)
 	}
 }
 
@@ -161,12 +126,12 @@ func ptr(v uint8) *uint8 { return &v }
 
 func TestReadTreasuryNotFound(t *testing.T) {
 	f := newFake()
-	tr, err := ReadTreasury(context.Background(), serve(t, f), k(1), 0, k(9))
+	tr, err := ReadTreasury(context.Background(), serve(t, f), k(1), 0)
 	if err != nil || tr.Status != StatusNotFound {
 		t.Fatal(tr, err)
 	}
 	f.put(k(1), wallet.SystemProgram, []byte{1, 2, 3})
-	tr, err = ReadTreasury(context.Background(), serve(t, f), k(1), 0, k(9))
+	tr, err = ReadTreasury(context.Background(), serve(t, f), k(1), 0)
 	if err != nil || tr.Status != StatusNotFound || !strings.Contains(*tr.Warning, "not a Squads multisig") {
 		t.Fatal(tr, err)
 	}

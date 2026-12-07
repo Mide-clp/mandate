@@ -63,41 +63,22 @@ func perms(mask uint8) []string {
 	return out
 }
 
-// Treasury returns the recorded multisig, judged for the given agent.
-func (r *Chain) Treasury(_ context.Context, multisig string, vaultIndex uint8, agent string) (*chainread.Treasury, error) {
+// Treasury returns the recorded multisig.
+func (r *Chain) Treasury(_ context.Context, multisig string, vaultIndex uint8) (*chainread.Treasury, error) {
 	c, body, err := r.load()
 	if err != nil {
 		return nil, err
 	}
 	if c.Multisig != multisig {
-		return &chainread.Treasury{Multisig: multisig, Status: "not_found", Members: []chainread.Member{}, AgentPermissions: []string{}, AgentCanAlso: []string{}}, nil
+		return &chainread.Treasury{Multisig: multisig, Status: "not_found", Members: []chainread.Member{}}, nil
 	}
 	t := &chainread.Treasury{Multisig: c.Multisig, Vault: c.Vault, VaultIndex: vaultIndex, Threshold: c.Threshold, Slot: c.Slot, ReadAt: c.ReadAt,
-		Status: "ok", AgentPermissions: []string{}, AgentCanAlso: []string{}, Raw: r.raw("getAccountInfo", body, c.Slot)}
+		Status: "ok", Raw: r.raw("getAccountInfo", body, c.Slot)}
 	for _, m := range c.Members {
-		mm := chainread.Member{Address: m.Address, Mask: m.Permissions, Permissions: perms(m.Permissions), IsAgent: m.Address == agent}
 		if m.Permissions&2 != 0 {
 			t.Signers++
 		}
-		if mm.IsAgent {
-			a := m.Address
-			t.AgentMember = &a
-			t.AgentPermissions = mm.Permissions
-			for _, p := range mm.Permissions {
-				if p != "initiate" {
-					t.AgentCanAlso = append(t.AgentCanAlso, p)
-				}
-			}
-		}
-		t.Members = append(t.Members, mm)
-	}
-	if agent != "" && (t.AgentMember == nil || !contains(t.AgentPermissions, "initiate")) {
-		t.Status = "agent_not_member"
-		n := "Mandate's key is not a member with the Propose permission yet. Add it in Squads with Propose only."
-		t.Note = &n
-	} else if len(t.AgentCanAlso) > 0 {
-		n := "Mandate's key can also " + joinAnd(t.AgentCanAlso) + " in Squads. Mandate will still only propose."
-		t.Note = &n
+		t.Members = append(t.Members, chainread.Member{Address: m.Address, Mask: m.Permissions, Permissions: perms(m.Permissions)})
 	}
 	return t, nil
 }

@@ -59,7 +59,7 @@ var parts = []Part{
 	{Part: Dives, Label: "Deep dives", Help: "Four researchers and the case against, on one coin. Off: no new deep dive starts."},
 	{Part: Questions, Label: "Questions", Help: "Answering a signed-in wallet's question about a coin. Off: questions wait."},
 	{Part: WalletReview, Label: "Wallet review", Help: "The daily review of a wallet's researched coins. Off: no new review starts."},
-	{Part: Fixes, Label: "Fixes", Help: "Proposing a fix in Squads for a broken rule. Off: no new fix is proposed."},
+	{Part: Fixes, Label: "Suggestions", Help: "Suggesting a change for a team's Squads when a rule breaks. Off: no new suggestion."},
 }
 
 // engineStage is the research engine's switch behind a part.

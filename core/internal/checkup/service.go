@@ -1224,14 +1224,13 @@ func (b *builder) fix() {
 	}
 	if g.found.Kind == KindWallet {
 		fx.Status, fx.StatusWords = "yourself", "You make it yourself"
-		fx.Sentence += " This is a plain wallet, so Mandate cannot propose the fix. It shows you the sale and you make it yourself."
+		fx.Sentence += " This is a plain wallet: Mandate prepares the sale and you approve it in your own wallet."
 	} else {
-		fx.Status, fx.StatusWords = "ready", "Ready to propose"
-		fx.Sentence += " Mandate runs its 4 safety checks again before it proposes this."
+		fx.Status, fx.StatusWords = "ready", "Ready to suggest"
 		fx.Path = []string{
 			"Sign in with a wallet that can sign for this Squads, then choose your rules.",
-			"Add Mandate's key in Squads. Mandate only ever proposes; a person approves in Squads.",
-			"Mandate proposes the fix. Your signers approve or reject it in Squads.",
+			"When a rule breaks, Mandate suggests the change: the values to enter and the steps in Squads.",
+			"A member proposes it in Squads, and your members approve or reject it there.",
 		}
 		fx.Never = "Mandate never moves money on its own."
 	}

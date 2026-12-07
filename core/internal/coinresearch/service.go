@@ -428,7 +428,7 @@ func (s *Service) thesis(o *Out, c *desk.Coin, sym string, now time.Time) Part {
 		fh.Status = "act"
 		fh.Line = fmt.Sprintf("%s of the %s Mandate set for %s %s broken. The call no longer stands.", countWord(len(broken)), plural(len(c.Conditions), "condition", "conditions"), sym, hasHave(len(broken)))
 		fh.Steps = []string{"Read what broke: " + trimDot(broken[0]) + ".", "Decide whether to keep, cut or sell your " + sym + ".",
-			"If a team treasury holds " + sym + ", Mandate drafts a proposal for its signers to approve in Squads."}
+			"If a team treasury holds " + sym + ", Mandate suggests the change; a member proposes and approves it in Squads."}
 	case len(out) > 0:
 		fh.Status = "look"
 		fh.Line = fmt.Sprintf("%s of %d conditions on %s is outside its limit. Nothing to do yet, but look at it.%s", countWord(len(out)), len(c.Conditions), sym, next)

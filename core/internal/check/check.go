@@ -37,8 +37,6 @@ type Runner struct {
 	Store *store.Store
 	Chain chainread.Reader
 	CG    *cg.Client
-	// AgentFor returns the team's agent public key ("" when none yet).
-	AgentFor func(ctx context.Context, teamID int64) string
 	// Window is the monitor's counting window (the check interval).
 	Window    time.Duration
 	Tolerance float64
@@ -131,12 +129,8 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 		return last
 	}
 
-	// 1. The multisig: members, threshold, the agent's row.
-	agent := ""
-	if r.AgentFor != nil {
-		agent = r.AgentFor(ctx, team.ID)
-	}
-	t, err := r.Chain.Treasury(ctx, team.Multisig, uint8(team.VaultIndex), agent)
+	// 1. The multisig: members and threshold.
+	t, err := r.Chain.Treasury(ctx, team.Multisig, uint8(team.VaultIndex))
 	if err != nil {
 		return Outcome{}, fmt.Errorf("could not read the multisig: %w", err)
 	}
@@ -146,10 +140,10 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 		members[m.Address] = m.Permissions
 	}
 	if err := s.UpdateTreasury(ctx, team.ID, store.TreasuryRead{Vault: t.Vault, Threshold: t.Threshold, Members: t.Members,
-		AgentMember: t.AgentMember, AgentPermissions: t.AgentPermissions, Status: t.Status, ReadAt: now}); err != nil {
+		Status: t.Status, ReadAt: now}); err != nil {
 		return Outcome{}, err
 	}
-	if t.Status == "ok" || t.Status == "agent_not_member" {
+	if t.Status == "ok" {
 		if err := s.SetMembers(ctx, team.ID, members); err != nil {
 			return Outcome{}, err
 		}

@@ -21,7 +21,6 @@ const (
 	SolanaRPC = "SOLANA_RPC_URL"
 	Gemini    = "GEMINI_API_KEY"
 	Master    = "MASTER_KEY"
-	AgentKey  = "AGENT_KEY"     // the agent's keypair JSON (note fingerprints)
 	Console   = "CONSOLE_TOKEN" // the service operator's admin access
 	Internal  = "INTERNAL_TOKEN"
 	Research  = "RESEARCH_TOKEN" // the research engine's write token (internal/research)
@@ -43,7 +42,6 @@ var FileNames = map[string]string{
 	Gemini:    "gemini_api_key",
 	Master:    "mandate_master_key",
 	Console:   "mandate_console_token",
-	AgentKey:  "mandate_agent.json",
 	Internal:  "internal_token",
 	Research:  "research_core_token",
 	Admin:     "mandate_admin_token",

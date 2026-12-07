@@ -543,7 +543,7 @@ func (s *Service) Answer(ctx context.Context, teamID, reviewID int64, a AnswerIn
 			if sym == "" {
 				sym = it.Mint
 			}
-			sentence := fmt.Sprintf("The closer look suggests a fix for %s. Nothing is proposed unless a rule set to act is broken.", sym)
+			sentence := fmt.Sprintf("The closer look suggests a fix for %s. Nothing is suggested unless a rule set to act is broken.", sym)
 			if it.Instruction == review.Escalate {
 				sentence = fmt.Sprintf("The closer look asks the signers to look at %s.", sym)
 			}

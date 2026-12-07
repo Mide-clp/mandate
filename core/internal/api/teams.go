@@ -8,7 +8,6 @@ import (
 
 	"github.com/mide-clp/longtail-platform/go/fairuse"
 
-	"github.com/mide-clp/mandate/internal/keystore"
 	"github.com/mide-clp/mandate/internal/store"
 )
 
@@ -30,8 +29,8 @@ func (s *Server) limit(w http.ResponseWriter, r *http.Request, subject, resource
 
 // registerTeam is POST /api/teams {multisig, name, vault_index}: a signed-in
 // wallet registers its multisig. The wallet must be a member on chain.
-// Mandate makes the team's agent key and shows its public address, which
-// the team adds to the multisig with the Propose permission.
+// Mandate holds no key: it reads the Squads from Solana and suggests
+// changes, which a member proposes and approves in Squads.
 func (s *Server) registerTeam(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id, ok := s.Guard.Identify(r)
@@ -68,7 +67,7 @@ func (s *Server) registerTeam(w http.ResponseWriter, r *http.Request) {
 		problem(w, http.StatusConflict, "registered", "This Squads is already on Mandate. Sign in with a member's wallet to see it.")
 		return
 	}
-	t, err := s.Chain.Treasury(ctx, in.Multisig, uint8(in.VaultIndex), "")
+	t, err := s.Chain.Treasury(ctx, in.Multisig, uint8(in.VaultIndex))
 	if err != nil {
 		problem(w, http.StatusBadGateway, "chain", "Could not read your Squads from Solana. Try again in a minute.")
 		return
@@ -94,86 +93,11 @@ func (s *Server) registerTeam(w http.ResponseWriter, r *http.Request) {
 		problem(w, code, key, sentence)
 		return
 	}
-	pub := s.Store.AgentPub(ctx, team.ID)
 	s.startCheck(team, "boot")
 	writeJSON(w, http.StatusCreated, map[string]any{
-		"team":  teamOut{team.ID, team.Name, team.Multisig},
-		"agent": map[string]any{"address": pub, "source": "generated"},
-		"sentence": "Connected. In Squads, add " + pub + " as a member that can propose and nothing else. " +
-			"Mandate can never sign or move money.",
+		"team":     teamOut{team.ID, team.Name, team.Multisig},
+		"sentence": "Connected. " + WatchFixed,
 	})
-}
-
-func (s *Server) getAgent(w http.ResponseWriter, r *http.Request, c Ctx) {
-	k, err := s.Store.AgentKey(r.Context(), c.Team.ID)
-	if errors.Is(err, store.ErrNotFound) {
-		writeJSON(w, http.StatusOK, map[string]any{"address": nil, "source": nil})
-		return
-	}
-	if err != nil {
-		internalError(w, err)
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"address": k.Pubkey, "source": k.Source})
-}
-
-// putAgent is PUT /api/team/agent: {generate: true} makes a new key, or
-// {secret: [64 numbers]} brings the team's own (sealed at once, never
-// shown again). The old key stops being used.
-func (s *Server) putAgent(w http.ResponseWriter, r *http.Request, c Ctx) {
-	var in struct {
-		Generate bool  `json:"generate"`
-		Raw      []int `json:"secret"`
-	}
-	if err := readJSON(r, &in); err != nil {
-		problem(w, http.StatusBadRequest, "bad_body", "Send {generate: true} or {secret: [64 numbers]}.")
-		return
-	}
-	if !s.limit(w, r, "team:"+itoa(int(c.Team.ID)), "key") {
-		return
-	}
-	key, err := s.SealKey()
-	if err != nil {
-		problem(w, http.StatusServiceUnavailable, "no_master_key", "Mandate cannot store Mandate's key right now. Try again later.")
-		return
-	}
-	var pub, source string
-	var sealed keystore.Sealed
-	switch {
-	case in.Generate && in.Raw == nil:
-		pub, sealed, err = keystore.Generate(key)
-		source = "generated"
-	case !in.Generate && len(in.Raw) > 0:
-		secret := make([]byte, len(in.Raw))
-		for i, n := range in.Raw {
-			if n < 0 || n > 255 {
-				problem(w, http.StatusBadRequest, "bad_key", keystore.ErrImport.Error())
-				return
-			}
-			secret[i] = byte(n)
-		}
-		pub, sealed, err = keystore.Import(key, secret)
-		clear(secret)
-		clear(in.Raw)
-		source = "uploaded"
-		if err != nil {
-			problem(w, http.StatusBadRequest, "bad_key", err.Error())
-			return
-		}
-	default:
-		problem(w, http.StatusBadRequest, "bad_body", "Send {generate: true} or {secret: [64 numbers]}, not both.")
-		return
-	}
-	if err != nil {
-		internalError(w, err)
-		return
-	}
-	if err := s.Store.PutAgentKey(r.Context(), store.AgentKeyRow{TeamID: c.Team.ID, Pubkey: pub, Sealed: sealed.Bytes, KeyID: sealed.KeyID, Source: source}); err != nil {
-		internalError(w, err)
-		return
-	}
-	_, _ = s.Store.Emit(r.Context(), c.Team.ID, "agent_key_changed", "team", "Mandate's key changed. In Squads, add the new key as a member that can propose and nothing else.")
-	writeJSON(w, http.StatusOK, map[string]any{"address": pub, "source": source})
 }
 
 // deleteTeam is DELETE /api/team: the team and everything it owns are
@@ -183,7 +107,7 @@ func (s *Server) deleteTeam(w http.ResponseWriter, r *http.Request, c Ctx) {
 		internalError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]string{"sentence": "The team and all its data are deleted. In Squads, remove Mandate's key from your members."})
+	writeJSON(w, http.StatusOK, map[string]string{"sentence": "The team and all its data are deleted."})
 }
 
 // startCheck runs a check in the background unless one is running for the

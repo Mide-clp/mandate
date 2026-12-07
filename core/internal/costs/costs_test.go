@@ -53,22 +53,3 @@ func TestHolds(t *testing.T) {
 		t.Error("cannot start within the left")
 	}
 }
-
-func TestProposalCap(t *testing.T) {
-	cases := []struct {
-		filed, max int
-		ok         bool
-		want       string
-	}{
-		{0, 2, true, "0 of 2 fixes a day proposed since 00:00 UTC."},
-		{1, 2, true, "1 of 2 fixes a day proposed since 00:00 UTC."},
-		{2, 2, false, "2 fixes were proposed since 00:00 UTC, your limit of 2 fixes a day, so this one is not proposed."},
-		{0, 0, false, "Your limit on fixes a day is zero, so no fix can be proposed."},
-	}
-	for _, c := range cases {
-		ok, s := ProposalCap(c.filed, c.max)
-		if ok != c.ok || s != c.want {
-			t.Errorf("%d/%d: %v %q", c.filed, c.max, ok, s)
-		}
-	}
-}

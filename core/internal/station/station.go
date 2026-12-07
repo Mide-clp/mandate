@@ -467,7 +467,7 @@ func (st *Station) Memo(ctx context.Context, teamID, runID int64, m MemoIn) (Mem
 		}
 		texts = append(texts, probs...)
 		_ = st.decide(ctx, teamID, run.BreachID, journal.HeldOf(ref, texts))
-		sentence := fmt.Sprintf("Mandate stopped looking into %s: twice its note used numbers it could not trace to a source. Nothing was proposed.", reading.Quoted(line.Metric))
+		sentence := fmt.Sprintf("Mandate stopped looking into %s: twice its note used numbers it could not trace to a source. Nothing was suggested.", reading.Quoted(line.Metric))
 		_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
 		return MemoOut{OK: false, Status: "held", NumberCheck: nc, Unsourced: nc.Unsourced, Problems: probs}, nil
 	}
@@ -492,11 +492,11 @@ func (st *Station) Memo(ctx context.Context, teamID, runID int64, m MemoIn) (Mem
 		switch m.Decision {
 		case memo.Propose:
 			_ = s.SetBreachStation(ctx, teamID, *run.BreachID, "sized", "", "")
-			_, _ = s.Emit(ctx, teamID, "station_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Mandate chose a fix for %s. Mandate runs the safety checks before proposing it.", reading.Quoted(line.Metric)))
+			_, _ = s.Emit(ctx, teamID, "station_changed", fmt.Sprintf("run:%d", runID), fmt.Sprintf("Mandate chose a fix for %s and suggests it to the team.", reading.Quoted(line.Metric)))
 		case memo.Decline:
 			_ = s.SetBreachStation(ctx, teamID, *run.BreachID, "investigated", "done", "declined")
 			_ = st.decide(ctx, teamID, run.BreachID, journal.DeclinedOf(ref, m.Headline))
-			sentence := fmt.Sprintf("Mandate looked into %s and decided to propose nothing: %s", reading.Quoted(line.Metric), endSentence(m.Headline))
+			sentence := fmt.Sprintf("Mandate looked into %s and decided to suggest nothing: %s", reading.Quoted(line.Metric), endSentence(m.Headline))
 			_, _ = s.Emit(ctx, teamID, "run_changed", fmt.Sprintf("run:%d", runID), sentence)
 		case memo.Escalate:
 			_ = s.SetBreachStation(ctx, teamID, *run.BreachID, "investigated", "done", "escalated")
@@ -615,7 +615,7 @@ func Signature(r store.RunRow, line store.Line) string {
 	case "running":
 		return fmt.Sprintf("Mandate is looking into %s. It checks the price, how easily the token can be sold and who holds it. No fix yet.", name)
 	case "held":
-		return fmt.Sprintf("Mandate stopped looking into %s: twice its note used numbers it could not trace to a source. Nothing was proposed.", name)
+		return fmt.Sprintf("Mandate stopped looking into %s: twice its note used numbers it could not trace to a source. Nothing was suggested.", name)
 	case "failed":
 		return fmt.Sprintf("Looking into %s failed: %s", name, derefS(r.Error))
 	}
@@ -623,9 +623,9 @@ func Signature(r store.RunRow, line store.Line) string {
 	case memo.Propose:
 		return fmt.Sprintf("Mandate looked into %s and chose a fix.", name)
 	case memo.Decline:
-		return fmt.Sprintf("Mandate looked into %s and decided to propose nothing. Nothing was proposed or signed.", name)
+		return fmt.Sprintf("Mandate looked into %s and decided to suggest nothing.", name)
 	case memo.Escalate:
-		return fmt.Sprintf("Mandate looked into %s and asks the signers to decide, without a fix.", name)
+		return fmt.Sprintf("Mandate looked into %s and asks the members to decide, without a suggestion.", name)
 	}
 	return fmt.Sprintf("Mandate finished looking into %s.", name)
 }
