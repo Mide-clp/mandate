@@ -103,7 +103,8 @@ for (const v of VISITORS) {
       if (q === `/api/squads/${A}/coins`) return json(wallet);
       if (q === `/api/squads/${A}`) return json({ kind: 'squads', address: A, kept: false });
       if (q === '/api/checkups/latest') return json({ id: 'standin-checkup', at: ago(1), status: 'ready', address: A, kind: 'squads' });
-      if (q === '/api/checkups/standin-checkup') return json(checkup);
+      if (q === '/api/checkups/standin-checkup') return json({ ...checkup, mine: !!v.me, share: v.me === YOU ? { token: 'standin-token', path: '/r/standin-token', views: 2, made_at: now } : null });
+      if (q === '/api/shares/standin-token') return json({ ...checkup, id: '', mine: false, shared: true });
       if (q === '/api/checkups') return json({ error: 'limit', sentence: 'The check-up is a stand-in here.' }, 429);
       if (q === '/api/mode') return json({ mode: 'live', check_minutes: 60, checkup: { reads_addresses: true } });
       return json({ error: 'not_found', sentence: 'Not in this check.' }, 404);
@@ -131,6 +132,14 @@ for (const v of VISITORS) {
       if (suffix === '/rules' && v.me === YOU && !/Choose rules to keep/.test(main)) say(v.who, w, suffix, 'a member is not offered rules to keep');
       if (shots) await p.screenshot({ path: `${shots}/${v.who.replace(/\W+/g, '-')}-${w}-${label.replace(/\W+/g, '-')}.png`, fullPage: true });
     }
+    // the shared link: read-only, says it was shared, offers no re-check
+    errs.length = 0;
+    await p.goto(`${base}/r/standin-token`, { waitUntil: 'networkidle' });
+    await p.waitForTimeout(300);
+    const sh = await p.evaluate(() => document.querySelector('main')?.innerText ?? '');
+    if (errs.length) say(v.who, w, '/r', `page error: ${errs[0]}`);
+    if (!/A shared check-up/i.test(sh) || /Check it again|Share this check-up/.test(sh)) say(v.who, w, '/r', 'the shared link is not a read-only shared check-up');
+    if (shots) await p.screenshot({ path: `${shots}/${v.who.replace(/\W+/g, '-')}-${w}-shared.png`, fullPage: true });
     await ctx.close();
   }
 }

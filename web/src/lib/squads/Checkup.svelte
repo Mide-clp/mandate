@@ -6,7 +6,7 @@
   import { whatIs } from '$lib/lookup';
   import Credit from '$lib/research/Credit.svelte';
   import { app } from '$lib/state/app.svelte';
-  import { ApiError, NOT_READING, latestCheckup, type Latest, READS, fixShown, follow, fv, joinAnd, looksLikeAddress, retryPart, startCheckup, type CheckupView, type Part } from '$lib/checkup';
+  import { ApiError, NOT_READING, getShared, share, stopSharing, latestCheckup, type Latest, READS, fixShown, follow, fv, joinAnd, looksLikeAddress, retryPart, startCheckup, type CheckupView, type Part } from '$lib/checkup';
   import { every, short } from '$lib/format';
   import { FIXED, gradeSt, keepCheckup, keptCheckup } from './team';
   import { mine as mySquads } from './mine.svelte';
@@ -15,7 +15,8 @@
   import Mark from '$lib/kit/Mark.svelte';
   import Foot from '$lib/kit/Foot.svelte';
 
-  let { address }: { address: string } = $props();
+  // token: a shared link's check-up (read-only, addresses shortened); address: a Squads or a wallet's own
+  let { address = '', token = '' }: { address?: string; token?: string } = $props();
 
   // signed in: keep this Squads in Your Squads, with a name
   let saving = $state(false);
@@ -138,6 +139,12 @@
     cu = null;
     startErr = null;
     said = '';
+    if (token) {
+      const t = token;
+      stop?.();
+      stop = follow(t, (v) => t === token && (cu = v), () => t === token && (startErr = { kind: 'failed', line: 'This shared check-up is not available.', sub: 'The person who shared it may have stopped sharing it. Anyone can check a Squads on Mandate.' }), getShared);
+      return () => stop?.();
+    }
     if (!looksLikeAddress(a)) {
       startErr = { kind: 'badinput', line: 'This is not a Solana address.', sub: 'A Solana address is 32 to 44 letters and numbers. Check that all of it was copied.' };
       return;
@@ -228,6 +235,42 @@
     return '';
   }
 
+  // sharing: the maker's browser shares the check-up as a read-only link, and can stop sharing it
+  let copiedLink = $state(false);
+  const link = $derived(cu?.share ? `${location.origin}${cu.share.path}` : '');
+  async function shareIt() {
+    if (!cu?.id || busy) return;
+    busy = 'share';
+    said = '';
+    try {
+      const sh = await share(cu.id);
+      if (cu) cu = { ...cu, share: sh };
+      await navigator.clipboard?.writeText(`${location.origin}${sh.path}`).then(() => (copiedLink = true), () => {});
+    } catch (e) {
+      said = e instanceof ApiError && e.sentence ? e.sentence : 'Mandate could not share this check-up just now. Try again in a minute.';
+    } finally {
+      busy = '';
+    }
+  }
+  async function stopIt() {
+    if (!cu?.id || busy) return;
+    busy = 'share';
+    said = '';
+    try {
+      await stopSharing(cu.id);
+      if (cu) cu = { ...cu, share: null };
+      copiedLink = false;
+    } catch (e) {
+      said = e instanceof ApiError && e.sentence ? e.sentence : 'Mandate could not stop sharing just now. Try again in a minute.';
+    } finally {
+      busy = '';
+    }
+  }
+  async function copyLink() {
+    await navigator.clipboard?.writeText(link).catch(() => {});
+    copiedLink = true;
+  }
+
   async function again() {
     busy = 'all';
     said = '';
@@ -291,7 +334,7 @@
   </header>
   {#if said}<p class="err" role="status">{said}</p>{/if}
   {#if rereading}<p class="note again-now" role="status">Reading it again from Solana… The check-up below stays until the new one is ready.</p>
-  {:else if oldDay && !busy}<p class="note old" role="status">This check-up was read on {oldDay}. Check it again to read it today. <button class="btn sm" onclick={again}>Check it again</button></p>{/if}
+  {:else if oldDay && !busy && !token}<p class="note old" role="status">This check-up was read on {oldDay}. Check it again to read it today. <button class="btn sm" onclick={again}>Check it again</button></p>{/if}
 
   <section class="sec first">
     <header><h2 class="h2">The check-up</h2><span class="by">{#if ready}Every number is read from Solana or CoinGecko{:else if now}{now.title}{:else}Reading{/if}</span></header>
@@ -317,7 +360,13 @@
     {#if ready}<Credit kind="price" />{/if}
   </section>
 
-  {#if ready && rep}
+  {#if ready && rep && token}
+    <section class="sec">
+      <header><h2 class="h2">A shared check-up</h2></header>
+      <p class="prose shared">Someone shared this check-up with you. It was read from Solana {rep.as_of_words}, and its addresses are shortened. It does not change when the Squads does.</p>
+      <p class="btns"><a class="btn go" href="/check">Check a Squads</a></p>
+    </section>
+  {:else if ready && rep}
     <section class="sec">
       <header><h2 class="h2">{wallet ? 'Its coins' : 'Keep it checked'}</h2></header>
       <div class="keepit">
@@ -335,6 +384,17 @@
           <button class="btn" disabled={!!busy} onclick={again}>Check it again</button>
         </span>
       </div>
+      {#if cu?.mine}
+        <div class="sharing">
+          {#if cu.share}
+            <p class="muted">Shared as a read-only link, opened {cu.share.views === 1 ? 'once' : `${cu.share.views} times`}. Addresses are shortened on it. <span class="mono lk">{link}</span></p>
+            <span class="btns"><button class="btn sm" onclick={copyLink}>{copiedLink ? 'Copied' : 'Copy the link'}</button><button class="btn sm" disabled={!!busy} onclick={stopIt}>Stop sharing</button></span>
+          {:else}
+            <button class="btn" disabled={!!busy} onclick={shareIt}>{busy === 'share' ? 'Sharing…' : 'Share this check-up'}</button>
+            <p class="muted">Makes a read-only link with shortened addresses. You can stop sharing at any time.</p>
+          {/if}
+        </div>
+      {/if}
       {#if !wallet && app.signedIn}
         {@const s = mySquads.of(squads)}
         <div class="save">
@@ -377,6 +437,9 @@
   .keepit .fixed-line { margin-top: 10px; }
   .btns { display: flex; gap: 8px; flex-wrap: wrap; }
   .save { padding: 0 0 20px; }
+  .sharing { padding: 0 0 20px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .sharing .lk { display: block; margin-top: 4px; overflow-wrap: anywhere; font-size: 13px; }
+  .shared { font-size: 17px; padding: 16px 0 12px; max-width: 70ch; }
   .save .nm { display: flex; gap: 8px; flex-wrap: wrap; max-width: 640px; }
   .save .nm input { flex: 1 1 220px; min-width: 0; }
   @media (max-width: 860px) {

@@ -81,6 +81,7 @@
   });
   const checkedOn = $derived(rep ? dd(rep.as_of) : '');
   const PARTS = ['signing', 'money', 'runway', 'days'];
+  const FIXWORD: Record<string, string> = { drafted: 'Waiting for signers', filed: 'Waiting for signers', approved: 'Approved', executed: 'Carried out', rejected: 'Rejected', cancelled: 'Cancelled', expired: 'Ran out of time', not_filed: 'Not proposed' };
   const coinsLine = (cs: Vaults['vaults'][number]['coins']) => cs.slice(0, 3).map((c) => `${c.amount != null ? tokens(c.amount) + ' ' : ''}${c.symbol || short(c.mint)}`).join(' · ');
 </script>
 
@@ -137,6 +138,17 @@
       <p class="muted pad">Nothing needs attention.{rep ? ` The check-up of ${checkedOn} found nothing to change.` : ' Nobody has run a check-up of this Squads yet.'}</p>
     {/if}
   </section>
+
+  {#if team && fixes.length}
+    <section class="sec">
+      <header><h2 class="h2">Recent fixes</h2><a class="more" href={`${base}/proposals`}>Every proposal</a></header>
+      <ul class="rows fixes">
+        {#each [...fixes].sort((x, y) => y.created_at.localeCompare(x.created_at)).slice(0, 5) as f (f.id)}
+          <a href={`${base}/fix/${f.id}`}><span class="fno"><b>Fix {f.id}</b><small>{dd(f.created_at)}</small></span><span class="say">{f.title.replace(/\.?$/, '.')}</span><span class="fst">{FIXWORD[f.status] ?? 'Closed'}<Icon name="right" /></span></a>
+        {/each}
+      </ul>
+    </section>
+  {/if}
 
   <section class="sec">
     <header><h2 class="h2">Vaults</h2><span class="by">{v?.total_usd != null ? `${usd(v.total_usd)} in all` : ''}</span></header>
@@ -206,10 +218,14 @@
   .kv dt { color: var(--ink-3); font-size: 14px; }
   .kv dd { font: 400 17px/1.45 var(--serif); }
   .parts > li { grid-template-columns: 220px 1fr; }
+  .fixes > a { grid-template-columns: 140px minmax(0, 1fr) auto; }
+  .fixes small { display: block; color: var(--ink-3); font-size: 13px; }
+  .fixes .say { font: 400 17px/1.45 var(--serif); }
+  .fst { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; color: var(--ink-2); font-size: 14px; }
   .pn { font: 500 18px var(--serif); }
   .fx { margin-top: 40px; }
   @media (max-width: 860px) {
-    .need > li, .vaults > li, .parts > li { grid-template-columns: 1fr; gap: 6px; }
+    .need > li, .vaults > li, .parts > li, .fixes > a { grid-template-columns: 1fr; gap: 6px; }
     .vv { text-align: left; }
     .kv { grid-template-columns: 1fr; }
     .kv dt { border-bottom: 0; padding-bottom: 0; }
