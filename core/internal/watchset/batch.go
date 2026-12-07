@@ -72,7 +72,7 @@ func (b *Runner) say(format string, args ...any) {
 }
 
 // DayOf is the batch day of t: 1 on Start, 3 two days later; below 1
-// before, above 3 after.
+// before. Day 4 covers the same ranks as day 1 (RanksOf).
 func (b *Runner) DayOf(t time.Time) int {
 	d := t.UTC().Truncate(24*time.Hour).Sub(b.Start.UTC().Truncate(24*time.Hour)) / (24 * time.Hour)
 	return int(d) + 1
@@ -129,8 +129,8 @@ func (b *Runner) Finished(ctx context.Context, day int) (bool, error) {
 // the last 24 hours (by hand only).
 func (b *Runner) Run(ctx context.Context, day int, again bool) (Result, error) {
 	res := Result{Day: day}
-	if day < 1 || day > Batches {
-		return res, fmt.Errorf("the batches are days 1 to %d", Batches)
+	if day < 1 {
+		return res, fmt.Errorf("the batches start on day 1")
 	}
 	res.Ranks = What(day)
 	if ok, why := b.Notes.CanStart(ctx); !ok {
@@ -213,9 +213,6 @@ func (b *Runner) Tick(ctx context.Context) time.Duration {
 		b.say("waiting for %s to freeze the watch set and start batch 1 of %d (%s); no batch has run and %s",
 			b.StartsAt(1).Format("15:04 UTC on Mon 2 Jan 2006"), Batches, What(1), frozenWords)
 		return time.Minute
-	case day > Batches:
-		b.say("the %d batch days are over (%s to %s)", Batches, b.StartsAt(1).Format("2 Jan"), b.StartsAt(Batches).Format("2 Jan 2006"))
-		return time.Hour
 	}
 	ran, err := b.Ran(ctx, day)
 	if err != nil {
@@ -238,17 +235,14 @@ func (b *Runner) Tick(ctx context.Context) time.Duration {
 		}
 	}
 	switch {
-	case ran && day < Batches:
+	case ran:
 		b.say("batch %d has run; waiting for %s to start batch %d (%s)", day, b.StartsAt(day+1).Format("15:04 UTC on Mon 2 Jan 2006"), day+1, What(day+1))
 		return time.Minute
-	case ran:
-		b.say("batch %d of %d has run; it was the last", day, Batches)
-		return time.Minute
 	case now.Before(b.StartsAt(day)):
-		b.say("waiting for %s to start batch %d of %d (%s); %s", b.StartsAt(day).Format("15:04 UTC on Mon 2 Jan 2006"), day, Batches, What(day), frozenWords)
+		b.say("waiting for %s to start batch %d (%s); %s", b.StartsAt(day).Format("15:04 UTC on Mon 2 Jan 2006"), day, What(day), frozenWords)
 		return time.Minute
 	}
-	b.say("starting batch %d of %d (%s)", day, Batches, What(day))
+	b.say("starting batch %d (%s)", day, What(day))
 	res, err := b.Run(ctx, day, false)
 	if errors.Is(err, ErrRan) {
 		return time.Minute

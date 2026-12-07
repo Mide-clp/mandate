@@ -221,6 +221,13 @@ func TestSelectFollowsTheRule(t *testing.T) {
 	if from, to := RanksOf(3); from != 41 || to != 60 {
 		t.Error(from, to)
 	}
+	// the round starts again after day 3
+	if from, to := RanksOf(4); from != 1 || to != 20 {
+		t.Error("day 4:", from, to)
+	}
+	if from, to := RanksOf(9); from != 41 || to != 60 {
+		t.Error("day 9:", from, to)
+	}
 	if commas(1234567.4) != "1,234,567" || commas(950) != "950" {
 		t.Error(commas(1234567.4))
 	}
@@ -308,7 +315,7 @@ func TestFreezeAndBatches(t *testing.T) {
 	// 5 Dec 08:59: still waiting
 	clock = time.Date(2026, 12, 5, 8, 59, 0, 0, time.UTC)
 	b.Tick(ctx)
-	if !strings.HasPrefix(logs[len(logs)-1], "waiting for 09:00 UTC on Sat 5 Dec 2026 to start batch 1 of 3") || len(n.asked) != 0 {
+	if !strings.HasPrefix(logs[len(logs)-1], "waiting for 09:00 UTC on Sat 5 Dec 2026 to start batch 1 (ranks 1 to 20)") || len(n.asked) != 0 {
 		t.Fatal(logs)
 	}
 	// 09:00, but the notes cannot start: nothing is frozen or claimed
@@ -383,12 +390,14 @@ func TestFreezeAndBatches(t *testing.T) {
 	if len(n.asked) != 80 || n.asked[len(n.asked)-1].Mint != l.Coins[59].Mint {
 		t.Fatal(len(n.asked))
 	}
+	// day 4, on 8 Dec, starts the round again with ranks 1 to 20
 	clock = time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
-	if b.Tick(ctx) != time.Hour {
-		t.Fatal(logs)
+	b.Tick(ctx)
+	if len(n.asked) != 100 || n.asked[len(n.asked)-20].Mint != l.Coins[0].Mint || n.asked[len(n.asked)-1].Mint != l.Coins[19].Mint {
+		t.Fatal(len(n.asked), logs)
 	}
-	if _, err := b.Run(ctx, 4, false); err == nil {
-		t.Fatal("there is no day 4")
+	if _, err := b.Run(ctx, 4, false); !errors.Is(err, ErrRan) {
+		t.Fatal("day 4 ran twice:", err)
 	}
 
 	// the daily collection's mints: the watch set in rank order, then notes
@@ -413,7 +422,7 @@ func TestFreezeAndBatches(t *testing.T) {
 	resp.Body.Close()
 	if !out.Frozen || len(out.Coins) != 60 || out.Coins[20].BatchDay != 2 || out.Coins[20].BatchDate != "6 Dec 2026" || out.Rule != Rule ||
 		out.Source == nil || out.Source.MarketsURL != "/api/v3/coins/markets?category=solana-ecosystem&order=market_cap_desc&per_page=250&vs_currency=usd" ||
-		len(out.Batches) != 3 || out.DataBy != "Powered by CoinGecko API" {
+		len(out.Batches) != 4 || out.DataBy != "Powered by CoinGecko API" {
 		t.Fatalf("%+v", out)
 	}
 }

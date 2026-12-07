@@ -419,7 +419,10 @@ func capOf(m Market) float64 {
 	return *m.MarketCapUSD
 }
 
-// RanksOf are the ranks a day's batch covers: day 1 is 1 to 20.
+// RanksOf are the ranks a day's batch covers: day 1 is 1 to 20, day 3 is
+// 41 to 60, and the round starts again on day 4, so every coin has a new
+// note every Batches days, PerBatch coins a day.
 func RanksOf(day int) (from, to int) {
-	return (day-1)*PerBatch + 1, day * PerBatch
+	d := (day-1)%Batches + 1
+	return (d-1)*PerBatch + 1, d * PerBatch
 }
