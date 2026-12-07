@@ -473,16 +473,27 @@ func trimDot(s string) string { return strings.TrimRight(strings.TrimSpace(s), "
 // written fills the research and valuation sections and says where each
 // stands.
 func (s *Service) written(ctx context.Context, o *Out, c *desk.Coin, p *Pack, sym string, now time.Time) (Part, Part) {
-	none := Part{State: None, Line: "Mandate has not researched " + sym + " in depth yet. It does when someone signed in asks for it."}
+	none := Part{State: None, Line: "Mandate has not researched " + sym + " in depth yet."}
+	// in line, with no time to promise while deep research is not starting
+	held := func() (Part, Part) {
+		return Part{State: Coming, Line: sym + " is in line for research in depth. Research in depth is on hold for now, so Mandate gives no time for it yet."},
+			Part{State: Coming, Line: "Mandate values " + sym + " once its research in depth is written."}
+	}
+	inLine := func() (Part, Part) {
+		due := now.Add(30 * time.Minute)
+		return Part{State: Coming, DueAt: &due, Line: sym + " is in line for research in depth. Expected by " + clock(due) + "."},
+			Part{State: Coming, DueAt: &due, Line: "Mandate values " + sym + " when its research is written. Expected by " + clock(due) + "."}
+	}
 	if s.Engine == nil {
 		return none, Part{State: None, Line: "Mandate values " + sym + " once it has researched it in depth."}
 	}
 	soon := now.Add(time.Hour).Truncate(time.Hour)
 	if c.Research == nil || c.Research.SubjectID == "" {
 		if c.Researching {
-			due := now.Add(15 * time.Minute)
-			return Part{State: Gathering, DueAt: &due, Line: "Mandate is researching " + sym + " in depth now. Expected by " + clock(due) + "."},
-				Part{State: Gathering, DueAt: &due, Line: "Mandate values " + sym + " when its research is written. Expected by " + clock(due) + "."}
+			if s.Engine.OnHold(ctx) {
+				return held()
+			}
+			return inLine()
 		}
 		return none, Part{State: None, Line: "Mandate values " + sym + " once it has researched it in depth."}
 	}
@@ -508,14 +519,17 @@ func (s *Service) written(ctx context.Context, o *Out, c *desk.Coin, p *Pack, sy
 		}
 		return rp, vp
 	}
+	running := len(f.Dives) > 0 && f.Dives[0].Status == "running"
+	if !running && s.Engine.OnHold(ctx) {
+		return held()
+	}
 	switch {
+	case writing && !running:
+		return inLine()
 	case writing:
-		due := now.Add(15 * time.Minute)
-		if len(f.Dives) > 0 && f.Dives[0].Status == "running" {
-			due = f.Dives[0].StartedAt.Add(15 * time.Minute)
-			if due.Before(now) {
-				due = now.Add(5 * time.Minute)
-			}
+		due := f.Dives[0].StartedAt.Add(15 * time.Minute)
+		if due.Before(now) {
+			due = now.Add(5 * time.Minute)
 		}
 		return Part{State: Gathering, DueAt: &due, Line: "Mandate is researching " + sym + " in depth now. Expected by " + clock(due) + "."},
 			Part{State: Gathering, DueAt: &due, Line: "Mandate values " + sym + " when its research is written. Expected by " + clock(due) + "."}

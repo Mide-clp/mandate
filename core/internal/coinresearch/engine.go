@@ -286,6 +286,24 @@ type Found struct {
 
 // Read reads the engine's work on a subject. A part that cannot be read is
 // left nil; err is set only when the engine did not answer at all.
+// OnHold says whether the engine is starting no deep dives now, so no time
+// can be promised for one that is waiting.
+func (e *Engine) OnHold(ctx context.Context) bool {
+	var c struct {
+		Kill   bool     `json:"kill_switch"`
+		Paused []string `json:"paused"`
+	}
+	if e.get(ctx, "/api/controls", &c) != nil {
+		return false
+	}
+	for _, p := range c.Paused {
+		if p == "research" || p == "all" {
+			return true
+		}
+	}
+	return c.Kill
+}
+
 func (e *Engine) Read(ctx context.Context, subject string) (*Found, error) {
 	f := &Found{}
 	var sub eSubject
