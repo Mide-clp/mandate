@@ -36,6 +36,9 @@
   import Yours from '$lib/research/Yours.svelte';
   import { wantsDive } from '$lib/research/dives.svelte';
   import { rememberOpened } from '$lib/research/opened';
+  import { limitOf, usedLine, type Limit } from '$lib/limits';
+  import { addToList } from '$lib/list';
+  import Resets from '$lib/kit/Resets.svelte';
   import Infographic from '$lib/research/Infographic.svelte';
 
   const q = $derived((page.params.q ?? '').trim());
@@ -43,6 +46,23 @@
   let err = $state('');
   // the visitor's coin reads for the day are used: said plainly, with the time they come back
   let spent = $state(false);
+  // the day's limit when a new coin is refused: which limit, how many, when it starts again, and the coin as named
+  let lim = $state<Limit>({});
+  let limCoin = $state<{ mint?: string; symbol?: string | null; name?: string | null; image?: string | null } | null>(null);
+  let adding = $state(false);
+  let addSaid = $state('');
+  async function addThenOpen() {
+    if (adding) return;
+    adding = true;
+    addSaid = '';
+    try {
+      await addToList(limCoin?.mint || q);
+      again();
+    } catch (e) {
+      addSaid = e instanceof ApiError && e.sentence ? e.sentence : 'Mandate could not add it just now. Try again in a minute.';
+    }
+    adding = false;
+  }
   let only = $state(false); // show only the facts the note uses
   let openN = $state<number | null>(null); // the fact opened in place (desk)
   let cond = $state<number | null>(null); // the condition shown in the column (desk)
@@ -115,6 +135,8 @@
       (e) => {
         if (want !== q) return;
         spent = dayUsed(e);
+        lim = spent ? limitOf(e) : {};
+        limCoin = spent && e instanceof ApiError ? ((e.body.coin as typeof limCoin) ?? null) : null;
         err = e instanceof ApiError && e.sentence ? e.sentence : 'Try again in a minute.';
       }
     );
@@ -154,6 +176,7 @@
     );
   });
 
+  const safeImg = (u: string | null | undefined) => (u && /^https:\/\//.test(u) ? u : '');
   const sym = $derived(d?.symbol || (d?.mint ? short(d.mint) : q.length > 20 ? short(q) : q.toUpperCase().replace(/^\$/, '')));
   const note = $derived(d?.note ?? null);
   const call = $derived(note?.call ?? null);
@@ -439,7 +462,23 @@
 {/snippet}
 
 {#if err && spent}
-  <p class="eyebrow">{sym}</p><h1 class="h1 solo">Mandate cannot open more coins for you today.</h1><p class="lede">You can open {sym} after 00:00 UTC.</p><Foot />
+  {@const named = limCoin?.name || limCoin?.symbol || (q.length > 20 ? '' : q.toUpperCase().replace(/^\$/, ''))}
+  {@const addr = limCoin?.mint || (q.length > 20 ? q : '')}
+  <section class="limit" aria-labelledby="h-limit">
+    <div class="who">
+      {#if limCoin?.image && safeImg(limCoin.image)}<img src={safeImg(limCoin.image)} alt="" width="48" height="48" />{:else}<span class="logo" aria-hidden="true">{(named || '?').slice(0, 1)}</span>{/if}
+      <div><h1 class="h1" id="h-limit">{named || 'Unnamed token'}{#if limCoin?.symbol && limCoin.name && limCoin.symbol !== limCoin.name}<span class="sym">{limCoin.symbol}</span>{/if}</h1>{#if addr}<p class="mono faint">{short(addr)}</p>{/if}</div>
+    </div>
+    <p class="lede">{usedLine(lim, lim.what || 'coin opens')} {named || 'This coin'} is new to you. You can open it from <Resets at={lim.resets_at} />.</p>
+    {#if app.signedIn}
+      <p class="act"><button class="btn go" disabled={adding} onclick={addThenOpen}>{adding ? 'Adding…' : 'Add to my list'}</button></p>
+      <p class="note">A coin on your list is yours, so it opens whatever the limit.</p>
+      {#if addSaid}<p class="err" role="alert">{addSaid}</p>{/if}
+    {:else}
+      <p class="act"><button class="btn go" onclick={() => app.openSignIn()}>Sign in for more each day</button></p>
+    {/if}
+  </section>
+  <Foot />
 {:else if err}
   <p class="eyebrow">{sym}</p><h1 class="h1 solo">Mandate could not open this coin just now.</h1><p class="lede">{err}</p><p class="back"><button class="btn go" onclick={again}>Try again</button></p><Foot />
 {:else if !d || waitRead}
@@ -844,6 +883,14 @@
   .sh { font: 500 20px/1.3 var(--serif); margin: 8px 0 4px; }
   .sv { font: 600 22px var(--sans); }
   .smore { font-size: 14px; margin-top: 10px; }
+  .limit { max-width: 640px; margin: 24px 0 40px; }
+  .limit .who { display: flex; gap: 16px; align-items: center; margin-bottom: 18px; }
+  .limit img, .limit .logo { width: 48px; height: 48px; border-radius: 50%; flex: none; }
+  .limit .logo { display: grid; place-items: center; background: var(--sunk); color: var(--ink-2); font: 600 20px var(--serif); }
+  .limit .sym { font: 500 15px var(--sans); color: var(--ink-3); margin-left: 10px; letter-spacing: 0.04em; }
+  .limit .lede { margin-top: 0; }
+  .limit .act { margin-top: 20px; }
+  .limit .err { color: var(--red); margin-top: 8px; }
   .crumb { font-size: 14px; color: var(--ink-3); margin: 4px 0 10px; }
   .crumb a { color: inherit; text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 3px; }
   .crumb a:hover { color: var(--ink); }
