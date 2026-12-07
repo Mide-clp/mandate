@@ -38,10 +38,9 @@
     {#if img}<img src={img} alt="" width="48" height="48" />{:else}<span class="logo" aria-hidden="true">{(named || '?').slice(0, 1)}</span>{/if}
     <div><h1 class="h1" id="h-limit">{named || 'Unnamed coin'}{#if coin?.symbol && coin.name && coin.symbol !== coin.name}<span class="sym">{coin.symbol}</span>{/if}</h1>{#if addr}<p class="mono faint">{short(addr)}</p>{/if}</div>
   </div>
-  <p class="lede">You've reached today's limit for looking up new coins. Coins you hold or follow still open. More lookups at <Resets at={limit.resets_at} />.</p>
+  <p class="lede">You've reached today's limit for looking up new coins. Coins you hold or keep on your list still open. More lookups at <Resets at={limit.resets_at} />.</p>
   {#if app.signedIn}
     <p class="act"><button class="btn go" disabled={adding} onclick={add}>{adding ? 'Adding…' : 'Add to my list'}</button></p>
-    <p class="note">Coins on your list always open.</p>
     {#if said}<p class="err" role="alert">{said}</p>{/if}
   {:else}
     <p class="act"><button class="btn go" onclick={() => app.openSignIn()}>Sign in to look up more coins today</button></p>

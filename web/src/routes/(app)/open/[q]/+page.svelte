@@ -55,7 +55,7 @@
     {#if st === 'spent'}
       <h1 class="h1">You've reached today's limit for lookups.</h1>
       <p class="lede">More lookups at <Resets />. {app.signedIn ? 'Your list and the pages already open still work.' : 'The pages already open still work.'}</p>
-      <p class="act"><a class="btn go" href={app.signedIn ? '/?tab=list' : '/'}>{app.signedIn ? 'Open your list' : 'Go to the start'}</a></p>
+      <p class="act">{#if app.signedIn}<a class="btn go" href="/?tab=list">Open your list</a>{:else}<button class="btn go" onclick={() => app.openSignIn()}>Sign in to look up more coins today</button>{/if}</p>
     {:else if st === 'bad'}
       <h1 class="h1">Mandate cannot read that.</h1>
       <p class="lede">A Solana address is 32 to 44 letters and numbers. A coin name is short, like JUP.</p>
