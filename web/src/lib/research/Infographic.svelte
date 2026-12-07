@@ -175,7 +175,7 @@
   const pendLine = (k: 'research' | 'valuation') => {
     const p = pend(k);
     if (!p) return '';
-    return p.state === 'gathering' && p.due_at && Date.parse(p.due_at) < Date.now() ? 'Taking longer than expected. This page fills in when it is written.' : p.line.replace(/Research in depth is on hold for now, so Mandate gives/, 'Mandate gives');
+    return p.state === 'gathering' && p.due_at && Date.parse(p.due_at) < Date.now() ? 'Taking longer than expected. This page fills in when it is written.' : p.line;
   };
   const line = (k: string) => noStance((read.sections as Record<string, { line?: string }>)[k]?.line ?? '');
   const rank = $derived(fg('rank')?.value ?? null);
