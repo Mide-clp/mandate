@@ -120,9 +120,10 @@ async def claims(ctx, subject: dict[str, Any]) -> tuple[list[dict[str, Any]], st
     if (f := _fact(holders, "holders_count")):
         v, src = f
         n = _num(v)
-        if n is not None:
-            least = "at least " if str(v).endswith("+") else ""
-            add("onchain", f"{least.capitalize()}{n:,.0f} wallets hold {sym}." if least else f"{n:,.0f} wallets hold {sym}.", True, src, f"holders_count: {v}")
+        # a count the scan cut short ("4993+") is where it stopped, not how
+        # many hold the coin: no claim (the page shows the full count)
+        if n is not None and not str(v).endswith("+"):
+            add("onchain", f"{n:,.0f} wallets hold {sym}.", True, src, f"holders_count: {v}")
     liq = _fact(pairs, "dex_liquidity")
     if liq and _num(liq[0]) is not None:
         money = _num(liq[0]) or 0.0
