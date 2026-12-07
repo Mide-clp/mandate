@@ -20,6 +20,7 @@
   import Mark from '$lib/kit/Mark.svelte';
   import Dialog from '$lib/kit/Dialog.svelte';
   import Foot from '$lib/kit/Foot.svelte';
+  import MembersOnly from '$lib/squads/MembersOnly.svelte';
 
   const address = $derived((page.params.address ?? '').trim());
   const back = $derived(`/check/${encodeURIComponent(address)}`);
@@ -249,13 +250,7 @@
 {#if team === undefined}
   <p class="wait">Opening the rules…</p>
 {:else if team === null}
-  <header class="ph">
-    <p class="eyebrow"><a href={back}>Squads</a> · Rules · <span class="mono">{short(address)}</span></p>
-    <h1 class="h1">{app.signedIn ? 'This wallet cannot read rules for this Squads.' : 'A member of this Squads signs in to read its rules.'}</h1>
-    <p class="lede">{app.signedIn ? 'Either Mandate keeps no rules for this address, or the wallet you signed in with is not a member of it.' : 'Mandate shows a team\'s rules to the members of its Squads.'} Anyone can read the check-up.</p>
-    <p class="acts">{#if !app.signedIn}<button class="btn go" onclick={() => app.openSignIn()}>Sign in with your wallet</button>{/if}<a class="btn" class:go={app.signedIn} href={back}>Open the check-up</a></p>
-  </header>
-  <Foot />
+  <MembersOnly {address} place="rules" />
 {:else if !policy}
   <header class="ph"><p class="eyebrow">{@render crumb()} · Rules</p><h1 class="h1">Mandate could not open the rules just now.</h1><p class="lede">{err}</p></header>
   <Foot />

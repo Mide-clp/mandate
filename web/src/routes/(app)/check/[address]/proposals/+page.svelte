@@ -11,6 +11,8 @@
   import Icon from '$lib/kit/Icon.svelte';
   import Mark from '$lib/kit/Mark.svelte';
   import Foot from '$lib/kit/Foot.svelte';
+  import MembersOnly from '$lib/squads/MembersOnly.svelte';
+  import ChainProposals from '$lib/squads/ChainProposals.svelte';
 
   const address = $derived((page.params.address ?? '').trim());
   const base = $derived(`/check/${encodeURIComponent(address)}`);
@@ -64,13 +66,7 @@
   <header class="ph" aria-busy="true"><p class="eyebrow">Proposals</p><h1 class="h1"><span class="skel h" aria-hidden="true"></span><span class="vh">Opening the proposals</span></h1></header>
   <div class="skrows" aria-hidden="true">{#each [0, 1, 2] as i (i)}<div><span class="skel" style="width:{[30, 24, 34][i]}%"></span><span class="skel" style="width:{[22, 28, 18][i]}%"></span></div>{/each}</div>
 {:else if team === null}
-  <header class="ph">
-    <p class="eyebrow"><a href={base}>Squads</a> · Proposals · <span class="mono">{short(address)}</span></p>
-    <h1 class="h1">{app.signedIn ? 'This wallet cannot read proposals for this Squads.' : 'A member of this Squads signs in to read its proposals.'}</h1>
-    <p class="lede">Proposals are read by the team's members. Anyone can read the check-up.</p>
-    <p class="act">{#if !app.signedIn}<button class="btn go" onclick={() => app.openSignIn()}>Sign in with your wallet</button>{/if}<a class="btn" href={base}>Open the check-up</a></p>
-  </header>
-  <Foot />
+  <MembersOnly {address} place="proposals" />
 {:else if err}
   <header class="ph"><p class="eyebrow">Proposals</p><h1 class="h1">{err}</h1><p class="lede">Nothing was changed.</p><p class="act"><button class="btn go" onclick={() => turn++}>Try again</button></p></header>
   <Foot />
@@ -104,6 +100,7 @@
   {:else}
     <p class="note first">A proposal appears here when one of the team's rules is broken and the rules allow a fix. Mandate's key can only propose in Squads; it cannot sign or move money. If nobody signs, nothing moves.</p>
   {/if}
+  <ChainProposals address={team.treasury.multisig} />
   <Foot />
 {/if}
 

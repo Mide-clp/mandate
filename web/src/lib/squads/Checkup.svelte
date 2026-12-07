@@ -5,8 +5,6 @@
   import { limitOf, resetWords, usedLine } from '$lib/limits';
   import { whatIs } from '$lib/lookup';
   import Credit from '$lib/research/Credit.svelte';
-  import TeamBar from './TeamBar.svelte';
-  import { kept } from './kept.svelte';
   import { app } from '$lib/state/app.svelte';
   import { ApiError, NOT_READING, latestCheckup, type Latest, READS, fixShown, follow, fv, joinAnd, looksLikeAddress, retryPart, startCheckup, type CheckupView, type Part } from '$lib/checkup';
   import { every, short } from '$lib/format';
@@ -80,10 +78,22 @@
     if (e instanceof ApiError && e.code === 'bad_address') return { kind: 'badinput', line: 'This is not a Solana address.', sub: 'A Solana address is 32 to 44 letters and numbers. Check that all of it was copied.' };
     return { kind: 'failed', line: 'Mandate could not check this address just now.', sub: 'Nothing was saved. Try again in a minute.' };
   }
-  function watch(id: string, missing?: () => void) {
+  // reading it again: the check-up on screen stays until the new one is ready, and the page says it is reading
+  let rereading = $state(false);
+  function watch(id: string, missing?: () => void, keepOld = false) {
     stop?.();
-    stop = follow(id, (v) => (cu = v), (e) => {
+    rereading = false;
+    stop = follow(id, (v) => {
+      if (keepOld && cu?.status === 'ready') {
+        if (v.status === 'working') return void (rereading = true);
+        rereading = false;
+        if (v.status === 'could_not_finish') return void (said = `Mandate could not read it again just now. ${v.sentence || 'Try again in a minute.'} The check-up below is the one from ${cu.report?.as_of_words ?? 'before'}.`);
+      }
+      cu = v;
+    }, (e) => {
+      rereading = false;
       if (missing && e instanceof ApiError && (e.status === 404 || e.code === 'no_checkup')) return missing();
+      if (keepOld && cu?.status === 'ready') return void (said = toErr(e).line);
       startErr = toErr(e);
     });
   }
@@ -185,6 +195,9 @@
   ];
   const part = (id: string) => (rep && (ready || rep.done?.includes(id)) ? (rep.parts.find((p) => p.id === id) ?? null) : null);
   const MINUS = String.fromCharCode(0x2212);
+  // a check-up read on an earlier day says so over its parts
+  const day = (iso: string) => iso.slice(0, 10);
+  const oldDay = $derived(ready && rep?.as_of && day(rep.as_of) !== new Date().toISOString().slice(0, 10) ? new Date(rep.as_of).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '');
 
   /** The numbers at the right of a part, each as the core printed it. */
   function numbers(id: string): [string, string][] {
@@ -224,9 +237,9 @@
     try {
       const r = await startCheckup(address);
       startErr = null;
-      cu = null;
+      if (!had) cu = null;
       keepCheckup(address, r.id);
-      watch(r.id);
+      watch(r.id, undefined, !!had);
     } catch (e) {
       if (had) said = toErr(e).line + (toErr(e).sub ? ' ' + toErr(e).sub : '');
       else startErr = toErr(e);
@@ -266,8 +279,6 @@
   </header>
   <Foot />
 {:else}
-  <!-- a Squads nobody keeps as rules: its two places. A kept team's bar is drawn by the layout above this page. -->
-  {#if rep && rep.kind !== 'wallet' && kept.of(address) === false}<TeamBar address={squads} kept={false} cur="checkup" />{/if}
   <header class="ph">
     <p class="eyebrow"><a href="/check?all=1">Squads</a> · {rep?.kind_words && rep.kind_words.toLowerCase() !== 'squads' ? `${rep.kind_words} check-up` : 'check-up'} · <span class="mono">{short(squads)}</span>{#if ready && rep}{' · '}read from Solana {rep.as_of_words}{/if}</p>
     {#if ready && rep}
@@ -279,6 +290,8 @@
     {/if}
   </header>
   {#if said}<p class="err" role="status">{said}</p>{/if}
+  {#if rereading}<p class="note again-now" role="status">Reading it again from Solana… The check-up below stays until the new one is ready.</p>
+  {:else if oldDay && !busy}<p class="note old" role="status">This check-up was read on {oldDay}. Check it again to read it today. <button class="btn sm" onclick={again}>Check it again</button></p>{/if}
 
   <section class="sec first">
     <header><h2 class="h2">The check-up</h2><span class="by">{#if ready}Every number is read from Solana or CoinGecko{:else if now}{now.title}{:else}Reading{/if}</span></header>
@@ -347,6 +360,7 @@
 <style>
   .acts { margin-top: 22px; display: flex; gap: 8px; flex-wrap: wrap; }
   .sec.first { margin-top: 28px; }
+  .old, .again-now { margin-top: 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
   .part { display: grid; grid-template-columns: 220px minmax(0, 1fr) 300px; gap: 32px; padding: 22px 0; border-bottom: 1px solid var(--rule); align-items: start; }
   .part h3 { font: 500 22px/1.2 var(--serif); }
   .part .g { margin-top: 8px; display: block; }

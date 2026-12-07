@@ -1,6 +1,6 @@
-<!-- Every page of one Squads. A team that keeps rules, opened by one of its members, starts with the team bar: Now,
-     Check-up, Treasury research, Proposals and Rules. A Squads nobody keeps gets its two-place bar from the check-up
-     and treasury pages themselves, once Mandate knows the address is a Squads. -->
+<!-- Every page of one Squads starts with the team bar and its seven places, for every visitor: Overview, Check-up,
+     Treasury research, Members, Activity, Rules and Proposals. The bar is drawn once Mandate knows the address is a
+     Squads; a wallet, or a vault whose team is not found, keeps its one page with no bar. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
@@ -10,21 +10,30 @@
   import { short } from '$lib/format';
   import { app } from '$lib/state/app.svelte';
   import { getPolicy, getProposals, teamAt, type TeamAt } from '$lib/squads/team';
+  import { getChainProposals, getMembers } from '$lib/squads/one';
   import { kept } from '$lib/squads/kept.svelte';
-  import TeamBar from '$lib/squads/TeamBar.svelte';
+  import { mine } from '$lib/squads/mine.svelte';
+  import TeamBar, { type Place } from '$lib/squads/TeamBar.svelte';
 
   let { children }: { children: Snippet } = $props();
+  const address = $derived((page.params.address ?? '').trim());
   // a vault's address in the link is replaced by its Squads' address, so every link to a Squads is the same one
+  let squads = $state('');
   $effect(() => {
     const a = address;
+    squads = '';
     if (!looksLikeAddress(a)) return;
     whatIs(a).then((r) => {
-      if (a !== address || r?.kind !== 'squads' || !r.id || r.id === a) return;
-      const u = page.url;
-      goto(u.pathname.replace(`/check/${encodeURIComponent(a)}`, `/check/${encodeURIComponent(r.id)}`).replace(`/check/${a}`, `/check/${r.id}`) + u.search, { replaceState: true });
+      if (a !== address || r?.kind !== 'squads') return;
+      if (r.id && r.id !== a) {
+        const u = page.url;
+        goto(u.pathname.replace(`/check/${encodeURIComponent(a)}`, `/check/${encodeURIComponent(r.id)}`).replace(`/check/${a}`, `/check/${r.id}`) + u.search, { replaceState: true });
+        return;
+      }
+      squads = a;
     }, () => {});
   });
-  const address = $derived((page.params.address ?? '').trim());
+  // a team that keeps rules, opened by one of its members: its name and what waits for its signers
   let team = $state<TeamAt | null>(null);
   let waiting = $state(0);
   $effect(() => {
@@ -36,20 +45,34 @@
     kept.set(a, null);
     teamAt(a).then(async (t) => {
       if (a !== address) return;
-      if (!t) return kept.set(a, false);
+      if (!t) {
+        kept.set(a, false);
+        // a member of a Squads nobody keeps: what waits is read from Solana
+        if (app.signedIn && looksLikeAddress(a))
+          getMembers(a, app.wallet ?? '').then((m) => {
+            if (a !== address || !m.you_member) return;
+            getChainProposals(a).then((p) => a === address && (waiting = p.counts.waiting), () => {});
+          }, () => {});
+        return;
+      }
       const p = await getPolicy(t.id).catch(() => null);
       if (a !== address) return;
-      const k = !!p?.lines.length;
-      kept.set(a, k);
-      if (!k) return;
+      kept.set(a, !!p?.lines.length);
       team = t;
       getProposals(t.id).then((ps) => a === address && (waiting = ps.filter((x) => x.status === 'filed' || x.status === 'approved').length), () => {});
     }, () => kept.set(a, false));
   });
-  const cur = $derived.by(() => {
+  $effect(() => {
+    void app.wallet;
+    mine.load();
+  });
+  const name = $derived(team?.name || mine.of(squads)?.name || '');
+  const cur = $derived.by<Place>(() => {
     const p = page.url.pathname;
     if (p.endsWith('/checkup')) return 'checkup';
     if (p.endsWith('/coins')) return 'coins';
+    if (p.endsWith('/members')) return 'members';
+    if (p.endsWith('/activity')) return 'activity';
     if (p.endsWith('/proposals') || p.includes('/fix/')) return 'proposals';
     if (p.endsWith('/rules')) return 'rules';
     if (p.endsWith('/keep')) return '';
@@ -57,7 +80,7 @@
   });
 </script>
 
-{#if team && cur !== ''}<TeamBar address={team.treasury.multisig} name={team.name} kept cur={cur} {waiting} />{/if}
+{#if squads && squads === address && cur !== ''}<TeamBar address={squads} {name} {cur} {waiting} />{/if}
 <!-- never a blank page: if a part of the page fails while drawing, the page says so and offers the way on -->
 <svelte:boundary onerror={(e) => console.error(e)}>
   {@render children()}

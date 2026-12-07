@@ -594,7 +594,7 @@ type History struct {
 }
 
 // MaxHistory bounds the team's transactions read for one History.
-const MaxHistory = 300
+const MaxHistory = 150
 
 // History reads the multisig's own transactions (every Squads instruction
 // names the multisig) back to since, at most MaxHistory.
