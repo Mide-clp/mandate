@@ -379,7 +379,7 @@
                 {#if g}{@render gauge(g)}{:else}<p class="judged"><Icon name={c.kind === 'news' ? 'book' : 'check'} />{c.kind === 'news' ? 'Decided from the news, not from a number.' : c.now_display ? `A yes or no: ${c.now_display.toLowerCase()}.` : c.line}</p>{/if}
                 <div class="state"><b class:wait={c.status !== 'holds'} style={c.status === 'broken' ? 'color:var(--red)' : c.status === 'close' ? 'color:var(--amber)' : ''}><Icon name={c.status === 'broken' ? 'cross' : c.status === 'close' ? 'warn' : c.status === 'unknown' ? 'dash' : 'check'} />{c.status === 'broken' ? 'Broken' : c.status === 'close' ? 'Close' : c.status === 'unknown' ? 'Could not check' : 'Holds'}</b>
                   <div class="days" aria-label="{Math.min(7, c.readings.length)} daily checks so far">{#each [0, 1, 2, 3, 4, 5, 6] as i (i)}<i class:ok={i < Math.min(7, c.readings.length)}></i>{/each}</div>
-                  <span>{c.checked_at ? `Checked ${ddt(c.checked_at)}` : TH.next_check_at ? `First daily check ${dd(TH.next_check_at)}` : ''}</span>{#if c.gap_display}<span>{cap(c.gap_display)}</span>{/if}</div>
+                  <span>{c.checked_at ? `Checked ${ddt(c.checked_at)}` : TH.next_check_at ? `First daily check ${dd(TH.next_check_at)}` : 'Not checked yet'}</span>{#if c.gap_display}<span>{cap(c.gap_display)}</span>{/if}</div>
               </div>
             {/each}
           {/if}
@@ -390,7 +390,7 @@
               <div class="cond"><div><p class="w {WT[c.weight]?.[1] ?? ''}">{WT[c.weight]?.[0] ?? ''}</p><p class="t">{tidy(c.text)}</p>{#if c.why}<p class="y">{noStance(c.why)}</p>{/if}</div>
                 {#if g}{@render gauge(g)}{:else}<p class="judged"><Icon name="book" />{c.kind === 'news' ? 'Decided from the news, not from a number.' : c.line}</p>{/if}
                 <div class="state"><b class:wait={st !== 'holds'} style={st === 'broken' ? 'color:var(--red)' : st === 'close' ? 'color:var(--amber)' : ''}><Icon name={st === 'broken' ? 'cross' : st === 'close' ? 'warn' : st === 'holds' ? 'check' : 'clock'} />{st === 'broken' ? 'Broken' : st === 'close' ? 'Close' : 'Holds'}</b>
-                  <span>{c.checked_at ? `Checked ${ddt(c.checked_at)}.` : longNext ? `First check ${ddt(longNext)}.` : ''}{c.needed ? ` It breaks after ${c.needed} ${c.needed === 1 ? 'check' : 'checks in a row'}.` : ''}</span></div>
+                  <span>{c.checked_at ? `Checked ${ddt(c.checked_at)}.` : longNext ? `First check ${ddt(longNext)}.` : 'Not checked yet.'}{c.needed ? ` It breaks after ${c.needed} ${c.needed === 1 ? 'check' : 'checks in a row'}.` : ''}</span></div>
               </div>
             {/each}
           {/if}
