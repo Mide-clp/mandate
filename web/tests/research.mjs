@@ -164,7 +164,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     const st = ['holds', 'broken', 'broken'], early = new Date(Date.now() - 50 * 3600e3).toISOString();
     // one back inside since an earlier break, one broken since an earlier check, one broken at the latest check on one reading
     const br = [early, early, at];
-    j.research.view = { ...(j.research.view ?? {}), conditions: base.map((c, i) => ({ ...c, status: st[i], checked_at: at, broken_at: br[i], streak: i === 2 ? 1 : c.streak ?? null, needed: i === 2 ? 1 : c.needed ?? 3 })), conditions_state: 'broken' };
+    j.research.view = { ...(j.research.view ?? {}), conditions: base.map((c, i) => ({ ...c, status: st[i], checked_at: at, broken_at: br[i], back_at: i === 0 && w === 390 ? at : null, streak: i === 2 ? 1 : c.streak ?? null, needed: i === 2 ? 1 : c.needed ?? 3 })), conditions_state: 'broken' };
     return route.fulfill({ json: j });
   });
   const p = await ctx.newPage();
@@ -175,7 +175,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await p.waitForTimeout(700);
   const raw = await p.evaluate(() => document.body.innerText), text = raw.replace(/\s+/g, ' ');
   const cond = await p.evaluate(() => document.querySelector('#conditions')?.innerText ?? '');
-  const must = ['Holds, checked', 'Broken', 'Back inside its limit at the check on ', '. Still broken at the check on ', ', after 1 check outside its limit.'];
+  const must = ['Holds, checked', 'Broken', w === 390 ? 'Back inside its limit since ' : 'Back inside its limit at the check on ', '. Still broken at the check on ', ', after 1 check outside its limit.'];
   if (/Broken[^]{0,120}It breaks after/.test(cond) || /Checked [^.]*UTC\. Broke/.test(cond)) must.push('a broken condition still printing its check line');
   const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160)), ...must.filter((m) => !text.includes(m)).map((m) => `missing "${m}"`), ...(/ is broken\.| are broken\./.test(text) ? [] : ['no broken count']), ...(BAN.test(raw) ? [`shows "${raw.match(BAN)[0]}"`] : [])];
   const wide = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
