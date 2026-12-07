@@ -44,7 +44,7 @@
       : starting
         ? 'Mandate is starting. Check again in a moment.'
         : bad
-          ? 'Check it was copied whole, with nothing before or after it, then check again.'
+          ? 'Check that all of it was copied, with nothing before or after it, then check again.'
           : 'Add each one as a file, then check again. Nothing is read or written until they are in.'
   );
 </script>

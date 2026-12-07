@@ -74,7 +74,7 @@
     <input bind:this={field} bind:value={addr} name="a" aria-label="Squads address" placeholder="Squads address" autocomplete="off" spellcheck="false" aria-invalid={bad ? 'true' : undefined} oninput={() => bad && looksLikeAddress(addr.trim()) && (bad = false)} />
     <button class="btn go lg" type="submit" disabled={going || !live}>Check this Squads</button>
   </form>
-  {#if bad}<p class="err" role="alert"><b>That is not a whole address.</b> A Solana address is 32 to 44 letters and numbers. Check it was copied whole.</p>{/if}
+  {#if bad}<p class="err" role="alert"><b>That is not a whole address.</b> A Solana address is 32 to 44 letters and numbers. Check that all of it was copied.</p>{/if}
   {#if !live}<p class="err" role="status">{NOT_READING.field}</p>{/if}
 {/snippet}
 

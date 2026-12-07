@@ -121,7 +121,7 @@
   </header>
   <Foot />
 {:else if w.kind === 'none'}
-  <header class="ph">{@render eyebrow()}<h1 class="h1">Solana has no Squads at this address.</h1><p class="lede">Rules are kept for a Squads. Check the address was copied whole from the Squads app, under Settings.</p><p class="acts"><a class="btn go" href="/check">Check another address</a></p></header>
+  <header class="ph">{@render eyebrow()}<h1 class="h1">Solana has no Squads at this address.</h1><p class="lede">Rules are kept for a Squads. Check that all of the address was copied from the Squads app, under Settings.</p><p class="acts"><a class="btn go" href="/check">Check another address</a></p></header>
   <Foot />
 {:else if !member}
   <header class="ph">
