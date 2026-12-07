@@ -11,6 +11,7 @@ export const PATHS = {
   out: '<path d="M6 3H3v10h10v-3M9 3h4v4M13 3L7.5 8.5"/>',
   pen: '<path d="M3 13l.6-2.6L10.5 3.5l2 2-6.9 6.9z"/>',
   down: '<path d="M4 6l4 4 4-4"/>',
+  plus: '<path d="M8 3v10M3 8h10"/>',
   left: '<path d="M13 8H3M7 4L3 8l4 4"/>',
   list: '<path d="M3 4h10M3 8h10M3 12h10"/>',
   pulse: '<path d="M1.5 8h3l1.5-4 3 8 1.5-4h4"/>',

@@ -1,6 +1,7 @@
 <!-- Your coins: the holdings of one wallet, signed in or entered. Read from Solana, never typed. Holdings are
      filtered in code before any research; one line says how many are not researched and why. -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import AnotherAddress from './AnotherAddress.svelte';
   import { notes } from '$lib/notes.svelte';
   notes.ask();
@@ -16,6 +17,7 @@
   import Foot from './Foot.svelte';
   import YourList from './YourList.svelte';
   import AddCoin from './AddCoin.svelte';
+  import WhoseLine from './WhoseLine.svelte';
   import { page } from '$app/state';
   import { getList } from '$lib/list';
   import type { St } from './icons';
@@ -49,7 +51,7 @@
         clearTimeout(slowT);
         if (r.state !== 'unavailable') {
           if (first && !treasury) rememberVisit(a);
-          if (!mine && !treasury) view.enter(a);
+          if (!treasury) view.enter(mine ? null : a);
         }
         if (r.writing > 0 || r.state === 'writing') timer = setTimeout(() => load(a, false), 8000);
       },
@@ -117,6 +119,10 @@
   const priced = $derived(d ? [...d.judged, ...d.listed, ...(d.left_out ?? [])].filter((r) => r.value_usd != null && r.value_usd > 0) : []);
   /** What the wallet is worth: every priced coin counted (never less than the total Mandate gives). */
   const worth = $derived(d ? Math.max(d.total_usd ?? 0, priced.reduce((t, r) => t + (r.value_usd ?? 0), 0)) : 0);
+  // a wallet someone checked goes at the top of the switcher's list, with what its page says now
+  $effect(() => {
+    if (d && !mine && !treasury && d.state !== 'unavailable') { const [a, w, n] = [address, worth > 0 ? worth : null, needs.length]; untrack(() => view.remember(a, w, n)); }
+  });
   const shareOf = (v: number | null | undefined) => (v != null && worth > 0 ? v / worth : null);
   /** The left out, coins worth researching by value first, then by value. */
   const leftOut = $derived.by(() => {
@@ -181,7 +187,8 @@
 
 <svelte:head>{#if !treasury}<title>{mine ? 'Your coins' : `Wallet ${short(address)}`} · Mandate</title>{/if}</svelte:head>
 
-{#snippet eyebrow()}<p class="eyebrow">{treasury ? 'Treasury research' : mine ? 'Your wallet' : 'Wallet'} · <span class="mono">{short(address)}</span>{eyebrowAt}</p>{/snippet}
+{#snippet readAt()}{eyebrowAt}{/snippet}
+{#snippet eyebrow()}{#if treasury}<p class="eyebrow">Treasury research · <span class="mono">{short(address)}</span>{eyebrowAt}</p>{:else}<WhoseLine {address} naming after={readAt} />{/if}{/snippet}
 {#snippet other()}{#if !treasury}<p class="act"><AnotherAddress /></p>{/if}{/snippet}
 {#snippet tabs(x: HoldingsPage)}
   {#if mine}<nav class="tabs2" aria-label="Your coins"><a href="/" aria-current={tab === 'hold' ? 'page' : undefined}>Holdings {x.judged.length + x.listed.length}</a><a href="/?tab=list" aria-current={tab === 'list' ? 'page' : undefined}>Your list{listed === null ? '' : ` ${listed}`}</a></nav>

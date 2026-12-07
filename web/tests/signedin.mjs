@@ -38,7 +38,7 @@ for (const role of [null, 'admin']) {
       const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (errs.length) say(who, w, path, `page error: ${errs[0]}`);
       if (wide > 0) say(who, w, path, `scrolls sideways by ${wide}px`);
-      if (await p.locator('button.signin').count()) say(who, w, path, 'the bar still offers "Sign in"');
+      if (await p.locator('header.top button', { hasText: /^Sign in$/ }).count()) say(who, w, path, 'the bar still offers "Sign in"');
       if (path === '/more') {
         const has = /Running Mandate/.test(main);
         if (role && !has) say(who, w, path, '"Running Mandate" is missing for an admin');

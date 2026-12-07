@@ -1,5 +1,6 @@
 <!-- Record: Mandate's own calls, checked after 7 days, as evidence of how good they are. Every note, right or wrong. -->
 <script lang="ts">
+  import WhoseLine from '$lib/kit/WhoseLine.svelte';
   import Credit from '$lib/research/Credit.svelte';
   import { ApiError } from '$lib/api';
   import { view } from '$lib/state/view.svelte';
@@ -84,6 +85,7 @@
 {:else if !r || !C}
   <p class="wait">Opening the Record…</p>
 {:else}
+  <WhoseLine before="Wallet in view:" />
   <header class="ph"><p class="eyebrow">Record · Mandate's calls, checked after 7 days{r.recording_since ? ` · since ${ddy(r.recording_since)}` : ''}</p><h1 class="h1">{head}</h1><p class="lede">{sub}</p></header>
   {#if empty}
     <section class="sec">

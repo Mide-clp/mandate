@@ -7,9 +7,9 @@
   import { afterNavigate } from '$app/navigation';
   import { app } from '$lib/state/app.svelte';
   import { view } from '$lib/state/view.svelte';
-  import { short } from '$lib/format';
   import Icon from './Icon.svelte';
   import Lookup from './Lookup.svelte';
+  import WalletSwitch from './WalletSwitch.svelte';
   import type { IconName } from './icons';
 
   let { bare = false, children }: { bare?: boolean; children: Snippet } = $props();
@@ -78,18 +78,17 @@
         {#each NAV as [nid, label, href] (nid)}<a {href} aria-current={cur(nid)}>{label}</a>{/each}
         <span class="menu" class:open={more}>
           <button aria-haspopup="true" aria-expanded={more} onclick={(e) => (e.stopPropagation(), (more = !more))}>More<Icon name="down" /></button>
-          <span class="pop">{#each MORE as [mid, label, href, sub] (mid)}<a {href} aria-current={cur(mid)}>{label}<small>{sub}</small></a>{/each}</span>
+          <span class="pop">{#each MORE as [mid, label, href, sub] (mid)}<a {href} aria-current={cur(mid)}>{label}<small>{sub}</small></a>{/each}<button class="tbm" onclick={() => app.toggleTheme()}>{app.theme === 'night' ? 'Light theme' : 'Night theme'}</button></span>
         </span>
         <span class="sep"></span>
       {/if}
-      <button aria-label={app.theme === 'night' ? 'Use the light theme' : 'Use the night theme'} onclick={() => app.toggleTheme()}><Icon name={app.theme === 'night' ? 'sun' : 'moon'} /></button>
+      <button class="tb" aria-label={app.theme === 'night' ? 'Use the light theme' : 'Use the night theme'} onclick={() => app.toggleTheme()}><Icon name={app.theme === 'night' ? 'sun' : 'moon'} /></button>
       {#if !bare}
-        {#if !app.loaded}<span class="signin wait" aria-hidden="true"></span>
-        {:else if app.signedIn}<a class="signin" href="/more" title="Signed in: sign out is here"><span class="mono">{short(app.wallet)}</span></a>
-        {:else}<button class="signin" onclick={() => app.openSignIn()}>Sign in</button>{/if}
+        <WalletSwitch />
       {/if}
     </nav>
     <span class="pbtns">
+      {#if !bare}<WalletSwitch phone />{/if}
       {#if !bare && id !== 'door'}<button aria-label="Enter a wallet or a coin" onclick={() => ((searching = true), setTimeout(() => barlook?.focus()))}><Icon name="search" /></button>{/if}
       <button class="pt" aria-label="Change theme" onclick={() => app.toggleTheme()}><Icon name={app.theme === 'night' ? 'sun' : 'moon'} /></button>
     </span>
@@ -105,8 +104,6 @@
 
 <style>
   main:focus { outline: 0; }
-  /* until Mandate knows who is looking, the sign-in place is held empty, so it does not flip */
-  .signin.wait { display: inline-block; width: 72px; border-color: transparent; }
   main.narrow { max-width: 860px; }
   .top.bare :global(nav) { display: flex; }
   @media (max-width: 860px) {

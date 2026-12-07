@@ -1,6 +1,7 @@
 <!-- Activity: one sentence an event, by day, on the coins of the wallet in view. With no wallet it asks for one:
      there is no feed of coins the person did not bring. -->
 <script lang="ts">
+  import WhoseLine from '$lib/kit/WhoseLine.svelte';
   import { ApiError } from '$lib/api';
   import { app } from '$lib/state/app.svelte';
   import { view } from '$lib/state/view.svelte';
@@ -48,7 +49,6 @@
   };
   // a line opens what it is about; a condition opens on its coin's page
   const href = (h: string) => h.replace(/^(\/coin\/[^/?#]+)\/conditions\/(\d+)$/, '$1?k=$2').replace(/^(\/coin\/[^/?#]+)\/(facts|calls|conditions)$/, '$1');
-  const whose = $derived(view.mine ? 'your' : "this wallet's");
 </script>
 
 <svelte:head><title>Activity · Mandate</title></svelte:head>
@@ -62,12 +62,12 @@
   </header>
   <Foot />
 {:else if err}
-  <header class="ph"><p class="eyebrow">Activity on {whose} coins</p><h1 class="h1">Mandate could not open Activity just now.</h1><p class="lede">{err}</p></header><Foot />
+  <header class="ph"><WhoseLine before="Activity on the coins in" /><h1 class="h1">Mandate could not open Activity just now.</h1><p class="lede">{err}</p></header><Foot />
 {:else if !d}
   <p class="wait">Opening Activity…</p>
 {:else}
   <header class="ph">
-    <p class="eyebrow">Activity on {whose} coins</p>
+    <WhoseLine before="Activity on the coins in" />
     <h1 class="h1">{d.sentence}</h1>
     <p class="lede">{#if d.empty}{d.sub}{:else}What Mandate did on the coins it researches in {view.mine ? 'your' : 'this'} wallet, one sentence each, newest first.{/if}</p>
     {#if !d.empty}

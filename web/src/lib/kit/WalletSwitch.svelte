@@ -1,0 +1,208 @@
+<!-- The wallet switcher at the right of the top bar, on desk and phone (HANDOFF 15). It says whose coins the places
+     show and opens any other. Signed in, the menu lists Your wallet, the wallets checked (newest first, with value,
+     how many coins need the person and when), the Squads teams the wallet is a member of, a field to check another
+     wallet, and Sign out. Signed out, the wallets checked in this browser, the field, and Sign in. The menu shows only
+     values already read: opening it never starts a read. Picking a wallet opens its wallet page. -->
+<script lang="ts">
+  import { tick } from 'svelte';
+  import { goto, afterNavigate } from '$app/navigation';
+  import { api, send } from '$lib/api';
+  import { app } from '$lib/state/app.svelte';
+  import { view } from '$lib/state/view.svelte';
+  import { myTeams, type TeamAt } from '$lib/squads/team';
+  import { looksLikeAddress } from '$lib/checkup';
+  import { lookupHref } from '$lib/lookup';
+  import { day, short, usd } from '$lib/format';
+  import Icon from './Icon.svelte';
+
+  let { phone = false }: { phone?: boolean } = $props();
+  let adding = $state(false);
+  let addr = $state('');
+  let bad = $state('');
+  let checking = $state(false);
+  let field: HTMLInputElement | undefined = $state();
+  let control: HTMLButtonElement | undefined = $state();
+  let teams = $state<TeamAt[]>([]);
+  // the bar draws two controls (desk and phone); only the one on screen opens
+  let mine = $state(false);
+  const open = $derived(view.menu && mine);
+  afterNavigate(() => close(false));
+  $effect(() => {
+    if (!app.signedIn) return void (teams = []);
+    view.read();
+    myTeams().then((t) => (teams = t), () => {});
+  });
+  // Change on a page opens the menu: the control on screen takes it
+  $effect(() => {
+    if (view.menu && !mine && control && control.offsetParent) mine = true;
+    if (!view.menu) mine = false;
+  });
+
+  const others = $derived(view.checked.filter((c) => c.address !== app.wallet));
+  const here = $derived(view.address);
+  const squads = $derived(
+    view.teams.length ? view.teams : teams.map((t) => ({ id: t.id, name: t.name, multisig: t.treasury.multisig, vault_total_usd: null, line: '' }))
+  );
+  const name = $derived(view.mine ? 'Your wallet' : here ? view.label(here) || 'Wallet' : 'Wallets');
+  const noYear = (iso: string) => day(iso).replace(/ \d{4}$/, '');
+  const needs = (n: number | null | undefined) => (n == null ? '' : n === 0 ? 'No coin needs you' : `${n} ${n === 1 ? 'coin needs' : 'coins need'} you`);
+  function said(total: number | null | undefined, n: number | null | undefined, at?: string) {
+    const known = total != null || n != null;
+    const parts = known ? [total != null ? usd(total) : '', needs(n)] : ['Not read yet'];
+    if (at) parts.push(`checked ${noYear(at)}`);
+    return parts.filter(Boolean).join(' · ');
+  }
+
+  async function close(focus = true) {
+    if (!view.menu) return;
+    view.menu = false;
+    adding = false;
+    bad = '';
+    if (focus) {
+      await tick();
+      control?.focus();
+    }
+  }
+  function toggle(e: MouseEvent) {
+    e.stopPropagation();
+    if (open) return close();
+    mine = true;
+    view.menu = true;
+  }
+  function pick(address: string | null) {
+    view.enter(address);
+    close(false);
+    goto(address ? `/wallet/${encodeURIComponent(address)}` : '/');
+  }
+  async function another() {
+    adding = true;
+    await tick();
+    field?.focus();
+  }
+  async function check(e: Event) {
+    e.preventDefault();
+    const a = addr.trim();
+    if (!looksLikeAddress(a)) return void (bad = 'That is not a Solana address. It is 32 to 44 letters and numbers.');
+    bad = '';
+    checking = true;
+    // a Squads or a coin pasted here opens its own page, as the field at the top does
+    const href = await lookupHref(a).catch(() => null);
+    checking = false;
+    addr = '';
+    close(false);
+    goto(href ?? `/wallet/${encodeURIComponent(a)}`);
+  }
+  async function signOut() {
+    close(false);
+    await api('/auth/signout', send('POST')).catch(() => {});
+    app.setWalletApp(null);
+    view.enter(null);
+    await app.refresh();
+    goto('/');
+  }
+  function signIn() {
+    close(false);
+    app.openSignIn();
+  }
+</script>
+
+<svelte:window onclick={() => open && close(false)} onkeydown={(e) => e.key === 'Escape' && open && close()} />
+{#if !app.loaded}
+  <span class="signin wait" class:phone aria-hidden="true"></span>
+{:else if !app.signedIn && !here && !others.length}
+  <!-- nothing checked yet in this browser: the one way in is signing in -->
+  {#if phone}<button class="sw ph" aria-label="Sign in" onclick={() => app.openSignIn()}><Icon name="wallet" /></button>
+  {:else}<button class="signin" onclick={() => app.openSignIn()}>Sign in</button>{/if}
+{:else}
+  <span class="menu sw-menu" class:open class:phone>
+    <button bind:this={control} class="sw" class:signin={!phone} class:ph={phone} aria-haspopup="true" aria-expanded={open} aria-label="{name}{here ? ' ' + short(here) : ''}: change wallet" onclick={toggle}>
+      <span class="gl"><Icon name="wallet" /></span>{#if !phone || here}<span class="w" class:own={view.mine}>{name}</span>{/if}{#if here}<span class="mono">{short(here)}</span>{/if}<span class="cv"><Icon name="down" /></span>
+    </button>
+    {#if open}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+      <div class="pop" role="dialog" aria-label="Wallets" tabindex="-1" onclick={(e) => e.stopPropagation()}>
+        {#if phone}<p class="sheet-t">Wallets</p>{/if}
+        {#if app.signedIn}
+          <p class="hd">Signed in</p>
+          <a href="/" class="row" class:on={view.mine} aria-current={view.mine ? 'true' : undefined} onclick={(e) => (e.preventDefault(), pick(null))}>
+            <b>Your wallet <span class="mono">{short(app.wallet)}</span></b>{#if view.mine}<span class="tick"><Icon name="check" /></span>{/if}
+            {#if view.own && said(view.own.total_usd, view.own.need_you)}<small>{said(view.own.total_usd, view.own.need_you)}</small>{/if}
+          </a>
+        {/if}
+        {#if others.length}
+          <p class="hd">{app.signedIn ? 'Wallets you have checked' : 'Wallets checked in this browser'}</p>
+          {#each others as c (c.address)}
+            <a href="/wallet/{encodeURIComponent(c.address)}" class="row" class:on={here === c.address} aria-current={here === c.address ? 'true' : undefined} onclick={(e) => (e.preventDefault(), pick(c.address))}>
+              <b>{c.label || 'Wallet'} <span class="mono">{short(c.address)}</span></b>{#if here === c.address}<span class="tick"><Icon name="check" /></span>{/if}
+              <small>{said(c.total_usd, c.need_you, c.at)}</small>
+            </a>
+          {/each}
+        {/if}
+        {#if app.signedIn && squads.length}
+          <p class="hd">Your Squads teams</p>
+          {#each squads as t (t.id)}
+            <a href="/check/{encodeURIComponent(t.multisig)}" class="row">
+              <b>{t.name || 'Squads'} <span class="mono">{short(t.multisig)}</span></b>
+              {#if t.vault_total_usd != null || t.line}<small>{[t.vault_total_usd != null ? `${usd(t.vault_total_usd)} in the treasury` : '', t.line].filter(Boolean).join(' · ')}</small>{/if}
+            </a>
+          {/each}
+        {/if}
+        <div class="addw">
+          {#if adding}
+            <form class="field" onsubmit={check}>
+              <input bind:this={field} bind:value={addr} aria-label="A wallet address" placeholder="A wallet address" autocomplete="off" spellcheck="false" />
+              <button class="btn go" disabled={checking}>{checking ? 'Checking…' : 'Check'}</button>
+            </form>
+            {#if bad}<p class="bad" role="alert">{bad}</p>{/if}
+          {:else}
+            <button class="row act" onclick={another}><Icon name="plus" />Add or check another wallet</button>
+          {/if}
+        </div>
+        <div class="foot">
+          {#if app.signedIn}<button class="row out" onclick={signOut}>Sign out</button>
+          {:else}
+            <p class="kept">{others.length ? 'Kept in this browser only. Sign in to keep them with your wallet and give them names.' : 'Sign in to see your own wallet and your Squads teams here.'}</p>
+            <button class="btn go in" onclick={signIn}>Sign in</button>
+          {/if}
+        </div>
+      </div>
+    {/if}
+  </span>
+{/if}
+
+<style>
+  .signin.wait { display: inline-block; width: 72px; border-color: transparent; }
+  .signin.wait.phone { display: none; }
+  .sw { display: inline-flex; align-items: center; gap: 8px; }
+  .sw .w, .sw .mono { white-space: nowrap; }
+  .sw .mono { font-size: 13px; }
+  .sw .gl, .sw .cv { display: inline-flex; }
+  /* HANDOFF 15.1: "Your wallet" from 1361 px; below, the glyph and address; from 861 to 1040 the address only */
+  @media (max-width: 1360px) { .sw:not(.ph) .w.own { display: none; } }
+  @media (min-width: 861px) and (max-width: 1040px) { .sw:not(.ph) .gl { display: none; } .sw:not(.ph) .w { display: none; } }
+  .sw-menu .pop { display: block; width: 360px; max-height: min(72vh, 600px); overflow-y: auto; padding: 8px; }
+  .hd { font: 600 12px/1 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); padding: 12px 12px 6px; }
+  .pop .row { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; place-items: baseline start; width: 100%; height: auto; padding: 10px 12px; border: 0; background: none; border-radius: var(--r); color: var(--ink); text-align: left; font: inherit; text-decoration: none; cursor: pointer; }
+  .pop .row:hover { background: var(--sunk); }
+  .pop .row.on { background: var(--sunk); box-shadow: inset 3px 0 0 var(--ink); }
+  .pop .row b { font-weight: 600; }
+  .pop .row b .mono { font: 400 13px var(--mono); color: var(--ink-2); margin-left: 4px; }
+  .pop .row .tick { justify-self: end; display: inline-flex; }
+  .pop .row small { grid-column: 1 / -1; color: var(--ink-3); font-size: 13px; }
+  .pop .row.act { display: flex; gap: 8px; align-items: center; color: var(--green, var(--ink)); font-weight: 600; }
+  .pop .row.out { display: block; font-weight: 500; }
+  .addw { border-top: 1px solid var(--rule); margin-top: 8px; padding-top: 6px; }
+  .addw .field { display: flex; gap: 8px; padding: 6px 4px; }
+  .addw .field input { flex: 1; min-width: 0; }
+  .bad { color: var(--red); font-size: 14px; padding: 0 8px 6px; }
+  .foot { border-top: 1px solid var(--rule); margin-top: 6px; padding-top: 6px; }
+  .kept { color: var(--ink-3); font-size: 13px; padding: 8px 12px; }
+  .btn.in { margin: 4px 12px 8px; }
+  .sheet-t { font: 600 16px var(--sans); padding: 8px 12px 0; }
+  /* on the phone the menu is a sheet from the bottom, the full width */
+  .sw-menu.phone { position: static; }
+  .sw-menu.phone .pop { position: fixed; left: 0; right: 0; bottom: calc(60px + env(safe-area-inset-bottom)); top: auto; width: auto; max-height: calc(100vh - 60px - var(--bar) - 16px); z-index: 40; border-radius: var(--r-lg) var(--r-lg) 0 0; padding: 8px 8px 12px; border-bottom: 0; }
+  @media (min-width: 861px) { .sw-menu.phone, .sw.ph { display: none; } }
+  .sw.ph { width: auto; min-width: 40px; height: 40px; padding: 0 6px; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--ink); border-radius: var(--r); }
+  .sw.ph .w, .sw.ph .cv { display: none; }
+</style>
