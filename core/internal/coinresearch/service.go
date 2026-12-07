@@ -476,7 +476,7 @@ func (s *Service) written(ctx context.Context, o *Out, c *desk.Coin, p *Pack, sy
 	none := Part{State: None, Line: "Mandate has not researched " + sym + " in depth yet."}
 	// in line, with no time to promise while deep research is not starting
 	held := func() (Part, Part) {
-		return Part{State: Coming, Line: sym + " is in line for research in depth. Research in depth is on hold for now, so Mandate gives no time for it yet."},
+		return Part{State: Coming, Line: sym + " is in line for research in depth. Mandate gives no time for it yet."},
 			Part{State: Coming, Line: "Mandate values " + sym + " once its research in depth is written."}
 	}
 	inLine := func() (Part, Part) {
