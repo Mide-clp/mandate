@@ -663,8 +663,8 @@ var plainTermList = []struct {
 	{regexp.MustCompile(`(?i)\ban\s+(fdv|fully diluted valuation)\b`), "a value with every coin out"},
 	{regexp.MustCompile(`(?i)\b(fdv|fully diluted valuation|fully diluted value)\b`), "value with every coin out"},
 	{regexp.MustCompile(`(?i)\b(tvl|total value locked)\b`), "deposits"},
-	{regexp.MustCompile(`(?i)\b(market cap(itali[sz]ation)?|mcap)\b`), "market value"},
-	{regexp.MustCompile(`(?i)\b(supply\s+|token\s+|unlock\s+)?overhang\b`), "pile of coins still to come out"},
+	{regexp.MustCompile(`(?i)\b(market[- ]cap(itali[sz]ation)?|mcap)\b`), "market value"},
+	{regexp.MustCompile(`(?i)\b((supply|token|unlock|vesting)\s+)*overhang\b`), "pile of coins still to come out"},
 	{regexp.MustCompile(`(?i)\btokenomics\s+are\b`), "coin supply plan is"},
 	{regexp.MustCompile(`(?i)\btokenomics\s+were\b`), "coin supply plan was"},
 	{regexp.MustCompile(`(?i)\btokenomics\b`), "coin supply plan"},
@@ -686,7 +686,19 @@ var plainTermList = []struct {
 	{regexp.MustCompile(`(?i)\bbearish\b`), "gloomy"},
 }
 
+// ratioTerm is "FDV/market-cap ratio", "liquidity-to-market-cap ratio".
+var ratioTerm = regexp.MustCompile(`(?i)\b(fdv|liquidity|volume|tvl)\s*(?:/|-to-|\s+to\s+)\s*(?:market[- ]cap|mcap)\s+ratio\b`)
+
+var anRatio = regexp.MustCompile(`\b([Aa])n ratio of`)
+
+var ratioWords = map[string]string{"fdv": "value with every coin out", "liquidity": "money in its trading pools",
+	"volume": "a day of trading", "tvl": "deposits"}
+
 func plainTerms(s string) string {
+	s = ratioTerm.ReplaceAllStringFunc(s, func(m string) string {
+		return "ratio of " + ratioWords[strings.ToLower(ratioTerm.FindStringSubmatch(m)[1])] + " to market value"
+	})
+	s = anRatio.ReplaceAllString(s, "${1} ratio of")
 	for _, t := range plainTermList {
 		var b strings.Builder
 		last := 0
