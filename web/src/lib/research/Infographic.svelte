@@ -113,6 +113,8 @@
   const members = $derived(social.find((f) => /discord/i.test(f.label) && !/online/i.test(f.label))), online = $derived(social.find((f) => /discord/i.test(f.label) && /online/i.test(f.label)));
   const per = $derived(members?.value && online?.value ? Math.round(members.value / online.value) : null);
 
+  const news = $derived(read.recent.filter((x) => x.kind === 'news' && x.text).slice(0, 6));
+
   /* timeline */
   const longNext = $derived(RS.view.next_check_at ?? null);
   const coming = $derived(
@@ -173,7 +175,7 @@
   /* the index: which section is on screen, how far down the page, and the strip once the dashboard has gone */
   const has = $derived({
     what: !!(OV.profile.text || OV.figures.length), price: !!rg, conditions: nAll > 0 || !!call, view: ways.length > 0, evidence: CL.length > 0, valuation: hasVal,
-    holders: OC.checks.length > 0 || HT.length > 0, community: social.length > 0 || !!d.checks.news?.reason, timeline: past.length + coming.length > 0, sources: srcs.length > 0 || read.record.find_it.length > 0
+    holders: OC.checks.length > 0 || HT.length > 0, community: social.length > 0 || !!d.checks.news?.reason || news.length > 0, timeline: past.length + coming.length > 0, sources: srcs.length > 0 || read.record.find_it.length > 0
   });
   const SECS = $derived(
     ([['what', 'What it is', ''], ['price', 'Price', ''], ['conditions', 'The call and its conditions', stamp === 'broken' ? 'bad' : stamp === 'close' ? 'look' : ''], ['view', 'The longer view', ''], ['evidence', 'The evidence', score != null && score < 40 ? 'look' : ''], ['valuation', 'Valuation', ''], ['holders', 'Holders and safety', nRisk ? 'bad' : nLook ? 'look' : ''], ['community', 'Community and news', ''], ['timeline', 'Timeline', ''], ['sources', 'Sources and links', '']] as [keyof typeof has, string, string][]).filter((s) => has[s[0]])
@@ -520,6 +522,12 @@
           {@render head('community', 'Community and news', social[0]?.at ? `Read ${ddt(social[0].at)}` : '')}
           <div class="hero2"><div>{#if storyCrowd}<p class="story">{storyCrowd}</p>{/if}{#if d.checks.social?.reason}<p class="say">{d.checks.social.reason}</p>{/if}</div>{#if per}<div class="art">{@html ART.crowd(per)}</div>{/if}</div>
           {#if social.length}<div class="figs4" style="grid-template-columns:repeat({Math.min(4, social.length)},1fr)">{#each social.slice(0, 4) as f (f.key)}<div class="fig"><p class="l">{f.label}</p><p class="v">{f.display}</p><p class="s">{f.sub ? f.sub + ' · ' : ''}From {f.source}</p></div>{/each}</div>{/if}
+          {#if news.length}
+            <div class="panel"><h3>In the news</h3>
+              <ul class="plain">{#each news as n, i (i)}<li><Icon name="book" /><span>{n.text} <span class="faint">{dd(n.at)}{#if n.source?.name} · {#if safeUrl(n.source.url)}<a href={safeUrl(n.source.url)} target="_blank" rel="noopener noreferrer">{n.source.name}</a>{:else}{n.source.name}{/if}{/if}</span></span></li>{/each}</ul>
+              {#if news.some((n) => n.source && !n.source.opened)}<p class="note">Headlines as their sources printed them. Mandate rests a claim only on a page it opened.</p>{/if}
+            </div>
+          {/if}
           {#if d.checks.news?.reason}<div class="panel"><h3>News</h3><p style="margin-top:6px;max-width:64ch">{d.checks.news.reason} {#if read.record.news_read_at}<span class="muted">Read {ddt(read.record.news_read_at)}.</span>{/if}</p></div>{/if}
         </section>
       {/if}
