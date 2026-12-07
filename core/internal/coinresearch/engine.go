@@ -20,10 +20,11 @@ import (
 )
 
 // Engine reads the research engine's stored work on a coin. Reads carry no
-// token and start nothing.
+// token and start nothing; the one write (Keep) carries Token.
 type Engine struct {
 	BaseURL string
 	HTTP    *http.Client
+	Token   func() string // the engine's write token, read at each write
 }
 
 var errEngine = errors.New("the research engine could not be read")

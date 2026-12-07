@@ -83,14 +83,13 @@ type Summary struct {
 // errRefused says a service turned a read down; that source stops for the day.
 var errRefused = errors.New("refused")
 
-// RunDay takes today's readings for every watch-set coin not yet read today.
+// RunDay takes today's readings for every coin a user brought not yet read today.
 // It can run again the same day: a coin and source already stored is skipped.
 func (r *Reader) RunDay(ctx context.Context) (Summary, error) {
 	return r.run(ctx, false)
 }
 
-// RunNew reads only coins outside the watch set that have never been read:
-// a coin someone has just started to hold or follow is not kept waiting
+// RunNew reads only coins that have never been read: a coin someone has just started to hold or follow is not kept waiting
 // for the day's hour.
 func (r *Reader) RunNew(ctx context.Context) (Summary, error) { return r.run(ctx, true) }
 
@@ -181,12 +180,12 @@ func (r *Reader) run(ctx context.Context, onlyNew bool) (Summary, error) {
 }
 
 // heldSQL is the coins someone holds (and Mandate researches), has on
-// their list, or had researched in depth, outside the watch set.
+// their list, or had researched in depth.
 const heldSQL = `select distinct m.mint from (
 		select mint from mandate.analyst_holding where judged and read_at > now() - interval '7 days'
 		union select mint from mandate.user_list
 		union select mint from mandate.research_subject) m
-	where m.mint <> '' and not exists (select 1 from mandate.watchset_coin w where w.mint = m.mint)`
+	where m.mint <> ''`
 
 // NoCoin marks a held coin CoinGecko does not list: it has no channels.
 const NoCoin = "mint:"
@@ -231,21 +230,10 @@ func (r *Reader) findHeld(ctx context.Context) (int, error) {
 	return n, nil
 }
 
-// coins is the watch set, then the held and followed coins CoinGecko
-// lists; onlyNew keeps just the latter that have no reading at all.
+// coins is the held, followed and researched coins CoinGecko lists;
+// onlyNew keeps just those that have no reading at all.
 func (r *Reader) coins(ctx context.Context, onlyNew bool) ([]string, error) {
-	var out []string
-	if !onlyNew {
-		rows, err := r.Pool.Query(ctx, `select coin_id from mandate.watchset_coin where coin_id <> '' order by rank`)
-		if err != nil {
-			return nil, err
-		}
-		if out, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
-			return nil, err
-		}
-	}
-	q := `select c.coin_id from mandate.social_channel c where c.coin_id not like 'mint:%' and c.mint in (` + heldSQL + `)
-		and not exists (select 1 from mandate.watchset_coin w where w.coin_id = c.coin_id)`
+	q := `select c.coin_id from mandate.social_channel c where c.coin_id not like 'mint:%' and c.mint in (` + heldSQL + `)`
 	if onlyNew {
 		q += ` and not exists (select 1 from mandate.social_reading s where s.coin_id = c.coin_id)`
 	}
@@ -253,8 +241,7 @@ func (r *Reader) coins(ctx context.Context, onlyNew bool) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	more, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	return append(out, more...), err
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 func (r *Reader) have(ctx context.Context, day time.Time, coin, src string) (bool, error) {

@@ -50,7 +50,12 @@ func useCoinResearch(ctx context.Context, srv *api.Server, st *store.Store, pool
 	cs := &coinresearch.Store{Pool: pool}
 	svc := &coinresearch.Service{Store: cs, Desk: dk.Coin, Kick: cs.Kick, AsksPerDay: 5}
 	if u := env("RESEARCH_URL", ""); u != "" {
-		svc.Engine = &coinresearch.Engine{BaseURL: u, HTTP: &http.Client{Timeout: 8 * time.Second}}
+		svc.Engine = &coinresearch.Engine{BaseURL: u, HTTP: &http.Client{Timeout: 8 * time.Second},
+			Token: func() string { return keys.Value(keys.Research) }}
+		// only coins a user still has get the engine's daily check and research again
+		loops.Go(ctx, "kept-coins", func(ctx context.Context) {
+			svc.KeepLoop(ctx, 15*time.Minute, func(format string, args ...any) { log.Printf(app.Name+": "+format, args...) })
+		})
 	}
 	srv.Desk = svc.Handler(srv.Desk)
 	if diveStarter != nil && svc.Engine != nil {

@@ -121,11 +121,12 @@ func (s *Store) Opened(ctx context.Context, mint string, now time.Time) {
 	_, _ = s.Pool.Exec(ctx, `update mandate.coin_research set opened_at = $2 where mint = $1`, mint, now)
 }
 
-// enrolSQL adds every coin Mandate covers: held and researched in a wallet
-// or a treasury, on someone's list, or among the coins it writes notes on.
+// coveredSQL is every coin a user brought: held in a wallet or a
+// treasury, on someone's list, or entered for research; and SOL, which
+// every other coin is measured against. Mandate reads no other coin.
 const coveredSQL = `select mint from mandate.analyst_holding where judged and read_at > now() - interval '7 days'
 		union select mint from mandate.user_list
-		union select mint from mandate.watchset_coin
+		union select mint from mandate.research_subject
 		union select '` + SOLMint + `'`
 
 const enrolSQL = `insert into mandate.coin_research (mint)

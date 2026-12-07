@@ -35,9 +35,7 @@ func (s *Service) shared(ctx context.Context, c *Coin) {
 		}
 	}
 	var coin string
-	if err := s.Pool.QueryRow(ctx, `select coin_id from (
-		select coin_id, 0 as o from mandate.watchset_coin where mint = $1 and coin_id <> ''
-		union all select coin_id, 1 from mandate.social_channel where mint = $1) k order by o limit 1`, c.Mint).Scan(&coin); err != nil {
+	if err := s.Pool.QueryRow(ctx, `select coin_id from mandate.social_channel where mint = $1 limit 1`, c.Mint).Scan(&coin); err != nil {
 		return
 	}
 	rs, err := social.Readings(ctx, s.Pool, coin, 30)

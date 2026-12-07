@@ -142,7 +142,7 @@ async def claim_thesis(workers: Workers, settings: Settings) -> bool:
 
     report = await asyncio.to_thread(run)
     res = report.get("result") if isinstance(report.get("result"), dict) else {}
-    log(f"thesis job {job.get('id')} ({job.get('kind')}) on {job.get('mint') or 'the watch set'}: "
+    log(f"thesis job {job.get('id')} ({job.get('kind')}) on {job.get('mint') or 'no coin'}: "
         f"{report.get('error') or report.get('waiting') or ('done' if res.get('ok', True) else 'failed')}")
     return True
 

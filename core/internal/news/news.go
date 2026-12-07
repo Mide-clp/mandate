@@ -196,13 +196,14 @@ func (r *Reader) get(ctx context.Context, u string) ([]byte, error) {
 	return io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 }
 
-// Due lists the coins whose news is older than Every or never read: the
-// watch set, and coins someone holds (and Mandate researches) or follows.
+// Due lists the coins whose news is older than Every or never read: coins
+// a user brought (held, on a list, or entered for research).
 func (r *Reader) Due(ctx context.Context) ([]Coin, error) {
 	rows, err := r.Pool.Query(ctx, `with c as (
-			select mint, symbol, name, 0 as o from mandate.watchset_coin where mint <> ''
-			union all select mint, symbol, coalesce(name, ''), 1 from mandate.analyst_holding where judged and read_at > now() - interval '7 days'
-			union all select mint, symbol, name, 2 from mandate.user_list),
+			select mint, symbol, coalesce(name, '') as name, 1 as o from mandate.analyst_holding where judged and read_at > now() - interval '7 days'
+			union all select mint, symbol, name, 2 from mandate.user_list
+			union all select r.mint, coalesce(c.symbol, ''), coalesce(c.name, ''), 3 from mandate.research_subject r
+				left join mandate.coin_research c on c.mint = r.mint),
 		one as (select distinct on (mint) mint, symbol, name from c where mint <> '' and symbol <> '' order by mint, o, name desc)
 		select one.mint, one.symbol, one.name from one left join mandate.coin_news_read n on n.mint = one.mint
 		where n.read_at is null or n.read_at < $1 order by n.read_at nulls first, one.mint limit $2`, r.now().Add(-Every), PerPass)
