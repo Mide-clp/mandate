@@ -146,7 +146,7 @@
   </div>
   <div class="sug" {id} role="listbox" hidden={!open}>
     {#if spent}
-      <div class="none">You have used today's lookups. Search works again at <Resets />.</div>
+      <div class="none">You've reached today's limit for searches. More searches at <Resets />.</div>
     {:else if busy}
       <div class="none" role="status"><span class="spin" aria-hidden="true"></span>Opening {v.trim()}…</div>
     {:else if bad}

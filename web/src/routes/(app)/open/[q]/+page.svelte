@@ -53,8 +53,8 @@
   <header class="ph">
     <p class="eyebrow">Not opened · <span class:mono={isAddr}>{name}</span></p>
     {#if st === 'spent'}
-      <h1 class="h1">This opens again at <Resets />.</h1>
-      <p class="lede">You have used today's lookups, the reads Mandate makes of Solana and CoinGecko for you. {app.signedIn ? 'Your list and the pages already open still work.' : 'The pages already open still work.'}</p>
+      <h1 class="h1">You've reached today's limit for lookups.</h1>
+      <p class="lede">More lookups at <Resets />. {app.signedIn ? 'Your list and the pages already open still work.' : 'The pages already open still work.'}</p>
       <p class="act"><a class="btn go" href={app.signedIn ? '/?tab=list' : '/'}>{app.signedIn ? 'Open your list' : 'Go to the start'}</a></p>
     {:else if st === 'bad'}
       <h1 class="h1">Mandate cannot read that.</h1>

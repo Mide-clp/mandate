@@ -2,7 +2,7 @@
      with its grade, one paragraph, what to change where there is something, and its numbers at right. While it is
      being read each part says so. Then "Keep it checked". The verdict, the grades and every sentence are the core's. -->
 <script lang="ts">
-  import { limitOf, resetWords, usedLine } from '$lib/limits';
+  import { limitOf, resetWords, reachedLine } from '$lib/limits';
   import { whatIs } from '$lib/lookup';
   import Credit from '$lib/research/Credit.svelte';
   import { app } from '$lib/state/app.svelte';
@@ -60,8 +60,8 @@
     if (e instanceof ApiError && e.status === 429) {
       const [first, ...rest] = e.sentence.split(/(?<=\.)\s+/);
       const day = e.daily || /00:00 UTC/.test(e.sentence);
-      // the day's check-ups: which limit, how many, and when it starts again in the visitor's own time
-      if (day) return { kind: 'limit', line: usedLine(limitOf(e), 'check-ups'), sub: `More start at ${resetWords(limitOf(e).resets_at)}. Check-ups you already ran, and shared links, still open.`, day };
+      // the day's check-ups: which limit, what still opens, and the reset time in the visitor's own time
+      if (day) return { kind: 'limit', line: reachedLine('check-ups'), sub: `More check-ups at ${resetWords(limitOf(e).resets_at)}. Check-ups you already ran, and shared links, still open.`, day };
       return { kind: 'limit', line: first, sub: rest.join(' '), day };
     }
     if (e instanceof ApiError && e.code === 'unavailable') return { kind: 'unavailable', line: NOT_READING.line, sub: NOT_READING.sub };
