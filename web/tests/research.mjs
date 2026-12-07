@@ -85,6 +85,39 @@ let bad = 0;
   bad += problems.length;
   await ctx.close();
 }
+{
+  // a coin with a call and no deep dive: the one read is made up here, so the check does not lean on what the running Mandate holds
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.route('**/api/me', (route) => route.fulfill({ json: { signed_in: true, subject: WALLET, role: 'user', teams: [], team: null, access: 'member' } }));
+  await ctx.route('**/api/status', (route) => route.fulfill({ json: { running: true, notes_open: true } }));
+  await ctx.route('**/api/coin/*/mine', (route) => route.fulfill({ json: { mint: MINT, held: null, on_list: false, asks: [], asks_today: 0, asks_limit: 5, anyway: null, treasuries: [] } }));
+  await ctx.route('**/api/coin/*/research', async (route) => {
+    const r = await route.fetch(), j = await r.json();
+    j.sections.research = { state: 'none', at: null, due_at: null, line: 'Mandate has not researched JUP in depth yet.' };
+    j.sections.valuation = { state: 'none', at: null, due_at: null, line: 'Mandate values JUP once it has researched it in depth.' };
+    j.sections.questions = { state: 'none', at: null, due_at: null, line: 'Questions open once Mandate has researched JUP.' };
+    j.questions.open = false;
+    j.research.ways = []; j.research.claims = []; j.research.risks = []; j.research.strength.score = null;
+    j.valuation.fair_value_usd = null;
+    return route.fulfill({ json: j });
+  });
+  await ctx.route('**/api/coin/*/dive', (route) => route.fulfill({ json: { state: 'queued', line: 'Mandate has started researching JUP in depth. It shows here when it is done.' } }));
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(String(e)));
+  await p.goto(`${base}/coin/${MINT}`, { waitUntil: 'networkidle' });
+  await p.waitForSelector('#yours', { timeout: 20000 }).catch(() => {});
+  await p.waitForTimeout(700);
+  await p.getByRole('button', { name: 'Ask for it' }).click().catch(() => {});
+  await p.waitForTimeout(500);
+  const raw = await p.evaluate(() => document.body.innerText), text = raw.replace(/\s+/g, ' ');
+  const must = ['Mandate has not researched JUP in depth yet.', 'Ask for it in Yours', 'Three cases', 'Research JUP in depth', 'Mandate has started researching JUP in depth.', 'Questions open once Mandate has researched JUP.'];
+  const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160)), ...must.filter((m) => !text.toLowerCase().includes(m.toLowerCase())).map((m) => `missing "${m}"`), ...(BAN.test(raw) ? [`shows "${raw.match(BAN)[0]}"`] : [])];
+  if (shots) await p.screenshot({ path: path.join(shots, 't-nodive-1440-day.png'), fullPage: true });
+  console.log(problems.length ? 'BAD ' : 'ok  ', 'no deep dive, signed in 1440 day', problems.join('; '));
+  bad += problems.length;
+  await ctx.close();
+}
 for (const theme of ['day', 'night']) {
   for (const [w, h] of [[1440, 900], [390, 844]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });

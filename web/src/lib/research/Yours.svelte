@@ -12,8 +12,9 @@
   import { safeUrl } from './words';
   import Icon from '$lib/kit/Icon.svelte';
   import { ART } from './iso';
+  import { notes } from '$lib/notes.svelte';
 
-  let { sym, mint, subjectId, anyway = false, onanyway, band = false, suggested = [], perDay = null, closed = '' }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void; band?: boolean; suggested?: string[]; perDay?: number | null; closed?: string } = $props();
+  let { sym, mint, subjectId, anyway = false, onanyway, band = false, suggested = [], perDay = null, closed = '', canDive = false }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void; band?: boolean; suggested?: string[]; perDay?: number | null; closed?: string; canDive?: boolean } = $props();
   const chips = $derived(suggested.length ? suggested.slice(0, 3) : ['What would break the case?', 'What changed this week?']);
 
   type MyAsk = { id: string; state: 'working' | 'done' | 'unfinished' | string; question: string; asked_at: string; fresh: boolean; answer: string | null; would_change?: string[] | null; sources?: AskSource[] | null; gaps?: string[] | null };
@@ -92,6 +93,25 @@
     }
     busy = false;
   }
+  /* asking for a deep dive on a coin that has none: the answer's own line says what happened */
+  let diving = $state(false);
+  let diveSaid = $state('');
+  let queued = $state(false); // once taken, the line stands in for the button
+  async function dive() {
+    if (diving) return;
+    diving = true;
+    diveSaid = '';
+    try {
+      const x = await api<{ state?: string; line?: string }>(`/api/coin/${encodeURIComponent(mint)}/dive`, { method: 'POST' });
+      diveSaid = x?.line || 'Mandate took your request.';
+      queued = x?.state === 'queued';
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) app.openSignIn();
+      diveSaid = e instanceof ApiError && e.sentence ? e.sentence : 'Mandate could not take the request just now. Try again in a minute.';
+    }
+    diving = false;
+  }
+  $effect(() => { if (canDive) notes.ask(); });
   async function ask() {
     const q = text.trim();
     if (!q) return input?.focus();
@@ -174,7 +194,7 @@
           <p>You asked on {ddt(mine.anyway.asked_at)}. {#if mine.anyway.state !== 'writing' && mine.anyway.state !== 'ready'}<button class="lk" onclick={() => onanyway?.()}>Ask again</button>{/if}</p></div>
       {/if}
     </div>
-    {#if closed}<div class="askbox"><h3 class="sub">Your questions about {sym}</h3><p class="faint" style="margin-top:8px">{closed}</p></div>{:else if subjectId}<div class="askbox">{@render questions()}</div>{/if}
+    {#if closed}<div class="askbox">{#if canDive}<h3 class="sub">Research {sym} in depth</h3>{#if !notes.open}<p class="faint" style="margin:8px 0 18px">Mandate is not starting new research right now.</p>{:else}<p style="margin:10px 0 18px">{#if !queued}<button class="btn go" disabled={diving} onclick={dive} style="margin-right:12px">{diving ? 'Asking…' : 'Ask for it'}</button>{/if}{#if diveSaid}<span class="said" role="status">{diveSaid}</span>{/if}</p>{/if}{/if}<h3 class="sub">Your questions about {sym}</h3><p class="faint" style="margin-top:8px">{closed}</p></div>{:else if subjectId}<div class="askbox">{@render questions()}</div>{/if}
   {/if}
 </section>
 {:else}

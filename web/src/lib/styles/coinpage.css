@@ -400,3 +400,5 @@
   .cp .tocome { grid-template-columns: 1fr; }
   .cp .tocome > div + div { border-left: 0; border-top: 1px solid var(--rule-2); padding-left: 0; }
 }
+.cp .lk { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--green); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.cp .tile p.go { color: var(--ink-3); }

@@ -15,6 +15,7 @@
   import { ART, bandViz, dial, fanViz, fit, priceChart, spark, usd, type PostState, type Way } from './iso';
   import { benchWord, noStance, readerLines, safeUrl, tidy } from './words';
   import Credit from './Credit.svelte';
+  import { app } from '$lib/state/app.svelte';
 
   let { read, d, yours }: { read: CoinRead; d: Desk; yours?: Snippet } = $props();
 
@@ -177,6 +178,8 @@
     if (!p) return '';
     return p.state === 'gathering' && p.due_at && Date.parse(p.due_at) < Date.now() ? 'Taking longer than expected. This page fills in when it is written.' : p.line;
   };
+  /* nobody has asked for this coin's deep dive: the page offers the way to ask, in Yours */
+  const neverAsked = $derived(!ways.length && read.sections.research?.state === 'none');
   const line = (k: string) => noStance((read.sections as Record<string, { line?: string }>)[k]?.line ?? '');
   const rank = $derived(fg('rank')?.value ?? null);
   const storyWhat = $derived(OV.kind ? `${sym} is ${/^[aeiou]/i.test(OV.kind) ? 'an' : 'a'} ${OV.kind.toLowerCase()}${rank ? `, number ${rank} of all coins by size` : ''}.` : '');
@@ -289,7 +292,7 @@
     {:else if pend('research')}
       <div class="tile t-view wide" style="--w:{12 - ((risk1.length || nRisk || nLook) ? 3 : 0) - (hasVal ? 3 : 0)}" aria-busy={pend('research')?.state === 'gathering'}><span class="lab">The longer view</span>
         <p class="big" style="font-size:21px;max-width:44ch">{pendLine('research')}</p>
-        <a class="go" href="#view">What the longer view is</a>
+        <p class="go">{#if neverAsked}{#if app.signedIn}<a href="#yours">Ask for it in Yours</a>{:else}<button class="lk" onclick={() => app.openSignIn()}>Sign in to ask for it</button>{/if}<span aria-hidden="true">&nbsp;·&nbsp;</span>{/if}<a href="#view">What the longer view is</a></p>
       </div>
     {/if}
     {#if hasVal}
@@ -450,6 +453,7 @@
             <div><Icon name="list" /><b>The evidence</b><span>Every claim and its source</span></div>
             <div><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h14" /><path d="M5.5 5.5 8 8l-2.5 2.5L3 8z" fill="currentColor" /><circle cx="11.5" cy="8" r="1.6" fill="currentColor" /></svg><b>Valuation</b><span>The price against fair value</span></div>
           </div>
+          {#if neverAsked}<p class="note" style="font-size:14px">{#if app.signedIn}<a href="#yours">Ask for it in Yours</a>{:else}<button class="lk" onclick={() => app.openSignIn()}>Sign in to ask for it</button>{/if}</p>{/if}
         </section>
       {:else if has.view}
         <section class="blk" id="view" aria-labelledby="h-view">
