@@ -212,3 +212,18 @@ func TestRestatedClaimsShowOnce(t *testing.T) {
 		t.Fatalf("dropped %q, want \"ef\"", got)
 	}
 }
+
+// A claim that says a risk is absent reads for the coin.
+func TestNegatedRiskReadsFor(t *testing.T) {
+	cases := map[string]bool{
+		"Circulating supply is 87.99T of 87.995T max, FDV-to-market-cap 1.0 with no token unlock overhang.": false,
+		"The supply grows without dilution of holders.":                                                     false,
+		"A $40M unlock overhang lands in March.":                                                            true,
+		"Sell pressure from the team wallet continues.":                                                     true,
+	}
+	for in, want := range cases {
+		if got := readsAgainst(in); got != want {
+			t.Errorf("readsAgainst(%q) = %v, want %v", in, got, want)
+		}
+	}
+}

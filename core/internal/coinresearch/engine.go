@@ -279,6 +279,15 @@ func viewConditions(o *Out, t *eThesis) {
 // negative marks a claim that reads against the coin whatever it was filed as.
 var negative = regexp.MustCompile(`(?i)\b(headwinds?|overhang|dissatisf\w+|failed to|vulnerab\w+|sell(ing)? pressure|unlock pressure|dilut\w+)\b`)
 
+// negated is a word from negative said to be absent ("no unlock overhang",
+// "without dilution"), which reads for the coin.
+var negated = regexp.MustCompile(`(?i)\b(no|not|without|zero|little|nor)\s+(\w+[\s-]+){0,2}(headwinds?|overhang|sell(ing)? pressure|unlock pressure|dilut\w+)\b`)
+
+// readsAgainst says a claim reads against the coin whatever it was filed as.
+func readsAgainst(text string) bool {
+	return negative.MatchString(negated.ReplaceAllString(text, ""))
+}
+
 // weighty are the topics a holder's case rests on; a claim on one of them
 // with a figure in it is a better "strongest" than one on upkeep.
 var weighty = map[string]bool{"traction": true, "liquidity": true, "onchain": true, "tokenomics": true, "mispricing": true}
@@ -807,7 +816,7 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 		c := Claim{ID: e.ClaimID, Researcher: researcherOf[e.Role], Text: clean(e.Claim), Topic: topic(e.Component),
 			Supports: e.Supports && e.Component != "risk" && e.Role != "contrarian",
 			Source:   Source{Name: name, URL: link, Kind: kind}, Challenge: challenge[e.ClaimID]}
-		if c.Supports && negative.MatchString(c.Text) {
+		if c.Supports && readsAgainst(c.Text) {
 			c.Supports = false
 		}
 		weightyTopic[c.ID] = weighty[e.Component]
