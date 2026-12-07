@@ -138,10 +138,14 @@ func TestClean_DropsMakingOfSentences(t *testing.T) {
 	for _, in := range []string{
 		"The project and onchain research modules returned incomplete data due to missing API records, leaving deployer transaction history unverified.",
 		"This research rests on which derived from an unopened source URL, capping confidence at 0.30.",
+		"Direct X read API distribution metrics and Reddit API data (unconfigured credentials)",
 	} {
 		if got := clean(in); got != "" {
 			t.Errorf("kept %q", got)
 		}
+	}
+	if got := clean("Jupiter's swap API serves most Solana wallets."); got == "" {
+		t.Error("a fact about the coin's own API was dropped")
 	}
 	if got := clean("The top 10 wallets hold 39% of supply."); got == "" {
 		t.Error("a plain fact about the coin was dropped")
