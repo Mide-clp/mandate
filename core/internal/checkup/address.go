@@ -93,9 +93,9 @@ const vaultSigPages = 3
 // vaultReadsAtOnce is how many transactions are read at the same time.
 const vaultReadsAtOnce = 5
 
-// ErrVaultRead is said when Solana would not hand back an address's recent
-// transactions, so its Squads team could not be looked for.
-var ErrVaultRead = errors.New("Solana did not hand back this address's recent transactions, so Mandate could not look for its Squads team. Try again in a minute.")
+// ErrVaultRead is said when an address's recent transactions could not be
+// read, so its Squads team could not be looked for.
+var ErrVaultRead = errors.New("Mandate could not read this address's recent transactions from Solana just now, so it could not look for its Squads team. Try again in a minute.")
 
 // Classify finds what addr is: a Squads v4 multisig (whose vault index 0
 // is read), a vault of one, or a plain wallet. A vault is found from an
