@@ -414,6 +414,9 @@
 .cp .vcases { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 10px; }
 .cp .vcases > div { display: grid; gap: 4px; align-content: start; }
 .cp .vcases .lab { font-size: 13px; color: var(--ink-3); }
-.cp .vcases b { font: 600 22px var(--sans); font-variant-numeric: tabular-nums; }
+.cp .vcases b { font: 600 22px var(--sans); letter-spacing: 0; font-variant-numeric: normal; }
 .cp .vcases .ch { font-size: 13px; color: var(--ink-2); }
 @media (max-width: 720px) { .cp .vcases { grid-template-columns: 1fr; } }
+/* the peers table keeps one line a header and scrolls inside its own box on a phone */
+.cp .peers { overflow-x: auto; }
+.cp .peers th, .cp .peers td { white-space: nowrap; }
