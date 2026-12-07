@@ -202,15 +202,21 @@ export function fanViz(ways: Way[], o: { band: number | null; days: number; benc
   const nar = o.narrow, W = nar ? 350 : 520, H = 250, x0 = nar ? 8 : 46, x1 = nar ? 196 : 356, hx = (x1 - x0) / 2;
   const top = Math.max(40, ...ways.map((w) => Math.abs(w.move))), k = 100 / top, Y = (m: number) => 122 - m * k;
   const col: Record<string, string> = { bull: 'var(--green)', base: 'var(--ink)', bear: 'var(--red-solid)' }, B = esc(o.bench);
-  // the labels at the ends keep 38 px apart, so two ways that end close together do not print over each other
+  // the labels at the ends keep 44 px apart: two that end close together move apart both ways, each tied to its dot by a tick
   const ord = ways.map((w, i) => i).sort((a, b) => Y(ways[a].move) - Y(ways[b].move)), ly: number[] = ways.map((w) => Y(w.move));
-  for (let k = ord.length - 1; k >= 0; k--) ly[ord[k]] = Math.min(ly[ord[k]], k === ord.length - 1 ? H - 44 : ly[ord[k + 1]] - 44);
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Three ways the next ${o.days} days could go against ${o.bench}`)}">${o.band != null ? `<rect x="${x0}" y="${Y(o.band)}" width="${x1 - x0}" height="${(o.band * 2 * k).toFixed(1)}" fill="var(--sunk)"/><text x="${x0 + 6}" y="${Y(o.band) - 5}" font-size="12.5" fill="var(--ink-3)">${nar ? 'Level' : 'Level: within ' + o.band + ' points'}</text>` : ''}<line x1="${x0}" y1="${Y(0)}" x2="${x1}" y2="${Y(0)}" stroke="var(--ink-3)" stroke-dasharray="2 4"/>${[...ways]
+  for (let n = 0; n < 6; n++) {
+    for (let j = 1; j < ord.length; j++) {
+      const up = ord[j - 1], dn = ord[j], lack = 44 - (ly[dn] - ly[up]);
+      if (lack > 0) { ly[up] -= lack / 2; ly[dn] += lack / 2; }
+    }
+    ord.forEach((i) => (ly[i] = Math.max(22, Math.min(H - 44, ly[i]))));
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`Three ways the next ${o.days} days could go against ${o.bench}`)}">${o.band != null ? `<rect x="${x0}" y="${Y(o.band)}" width="${x1 - x0}" height="${(o.band * 2 * k).toFixed(1)}" fill="var(--sunk)"/><text x="${x1 - 8}" y="${o.band * k >= 30 ? Y(o.band) + 14 : Y(-o.band) + 15}" text-anchor="end" font-size="12.5" fill="var(--ink-3)">${nar ? 'Level' : 'Level: within ' + o.band + ' points'}</text>` : ''}<line x1="${x0}" y1="${Y(0)}" x2="${x1}" y2="${Y(0)}" stroke="var(--ink-3)" stroke-dasharray="2 4"/>${[...ways]
     .sort((a, b) => a.chance - b.chance)
     .map((w) => `<path d="M${x0},${Y(0)}C${x0 + hx},${Y(0)} ${x1 - hx},${Y(w.move)} ${x1},${Y(w.move)}" fill="none" stroke="${col[w.name] ?? 'var(--ink)'}" stroke-width="${(2 + w.chance / 7).toFixed(1)}" stroke-linecap="round"/>`)
     .join('')}${ways
-    .map((w, i) => `<circle cx="${x1}" cy="${Y(w.move)}" r="6" fill="${col[w.name] ?? 'var(--ink)'}" stroke="var(--sheet)" stroke-width="2"/><text x="${x1 + 14}" y="${ly[i] - 2}" font-size="20" font-weight="700" fill="var(--ink)">${w.chance}%</text><text x="${x1 + 14}" y="${ly[i] + 14}" font-size="13" fill="var(--ink-2)">${w.move === 0 ? 'level with ' + B : Math.abs(w.move) + ' points ' + (w.move > 0 ? 'ahead' : 'behind')}</text>`)
-    .join('')}<circle cx="${x0}" cy="${Y(0)}" r="5" fill="var(--ink)"/><text x="${x0}" y="${H - 8}" font-size="13" fill="var(--ink-3)">Today, ${esc(o.from)}</text><text x="${x1}" y="${H - 8}" text-anchor="end" font-size="13" fill="var(--ink-3)">${o.days} days on, ${esc(o.to)}</text></svg>`;
+    .map((w, i) => `<circle cx="${x1}" cy="${Y(w.move)}" r="6" fill="${col[w.name] ?? 'var(--ink)'}" stroke="var(--sheet)" stroke-width="2"/>${Math.abs(ly[i] - Y(w.move)) > 6 ? `<line x1="${x1 + 7}" y1="${Y(w.move)}" x2="${x1 + 12}" y2="${ly[i] + 2}" stroke="var(--ink-3)" stroke-width="1"/>` : ''}<text x="${x1 + 14}" y="${ly[i] - 2}" font-size="20" font-weight="700" fill="var(--ink)">${w.chance}%</text><text x="${x1 + 14}" y="${ly[i] + 14}" font-size="13" fill="var(--ink-2)">${w.move === 0 ? 'level with ' + B : Math.abs(w.move) + ' points ' + (w.move > 0 ? 'ahead' : 'behind')}</text>`)
+    .join('')}<circle cx="${x0}" cy="${Y(0)}" r="5" fill="var(--ink)"/><text x="${x0}" y="${H - 8}" font-size="13" fill="var(--ink-3)">${nar ? '' : 'Today, '}${esc(o.from)}</text><text x="${x1}" y="${H - 8}" text-anchor="end" font-size="13" fill="var(--ink-3)">${nar ? '' : o.days + ' days on, '}${esc(o.to)}</text></svg>`;
 }
 /** The price over one period, with the band where a condition breaks when the page knows one. */
 export function priceChart(pts: { t: number; v: number }[], o: { sym: string; period: string; floor: number | null; label: (t: number) => string }) {
