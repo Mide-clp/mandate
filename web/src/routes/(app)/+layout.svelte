@@ -31,7 +31,15 @@
 
 {#if app.setup || ready}
   <Shell bare><Setup {ready} onhome={home} /></Shell>
-{:else if app.loaded}
-  <Shell>{@render children()}</Shell>
-  {#if app.signin.open}<SignIn />{/if}
+{:else}
+  <!-- the frame shows at once; the page inside waits until Mandate knows who is looking, so it never flips from the
+       front door to a wallet. A slow answer shows the frame with grey bars, never an empty screen. -->
+  <Shell>
+    {#if app.loaded}{@render children()}
+    {:else}
+      <header class="ph" aria-busy="true"><h1 class="h1"><span class="skel h" aria-hidden="true"></span><span class="vh">Opening Mandate</span></h1></header>
+      <div class="skrows" aria-hidden="true">{#each [0, 1, 2] as i (i)}<div><span class="skel" style="width:{[18, 24, 15][i]}%"></span><span class="skel" style="width:{[42, 35, 48][i]}%"></span></div>{/each}</div>
+    {/if}
+  </Shell>
+  {#if app.loaded && app.signin.open}<SignIn />{/if}
 {/if}

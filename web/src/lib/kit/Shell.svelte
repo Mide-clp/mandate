@@ -84,7 +84,8 @@
       {/if}
       <button aria-label={app.theme === 'night' ? 'Use the light theme' : 'Use the night theme'} onclick={() => app.toggleTheme()}><Icon name={app.theme === 'night' ? 'sun' : 'moon'} /></button>
       {#if !bare}
-        {#if app.signedIn}<a class="signin" href="/more" title="Signed in: sign out is here"><span class="mono">{short(app.wallet)}</span></a>
+        {#if !app.loaded}<span class="signin wait" aria-hidden="true"></span>
+        {:else if app.signedIn}<a class="signin" href="/more" title="Signed in: sign out is here"><span class="mono">{short(app.wallet)}</span></a>
         {:else}<button class="signin" onclick={() => app.openSignIn()}>Sign in</button>{/if}
       {/if}
     </nav>
@@ -104,6 +105,8 @@
 
 <style>
   main:focus { outline: 0; }
+  /* until Mandate knows who is looking, the sign-in place is held empty, so it does not flip */
+  .signin.wait { display: inline-block; width: 72px; border-color: transparent; }
   main.narrow { max-width: 860px; }
   .top.bare :global(nav) { display: flex; }
   @media (max-width: 860px) {

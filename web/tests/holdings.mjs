@@ -58,6 +58,8 @@ for (const signedIn of [false, true]) {
       errs.length = 0;
       answer = body;
       await p.goto(base + (signedIn ? '/' : `/wallet/${WALLET}`), { waitUntil: 'networkidle' });
+      // the frame shows first; the rows are read once the page inside it has finished opening
+      await p.waitForFunction(() => !document.querySelector('main [aria-busy="true"]'), null, { timeout: 20000 }).catch(() => {});
       await p.waitForTimeout(200);
       // a wallet with nothing researched or shown must draw its left-out coins without a click
       const leftOnly = !(body.judged ?? []).length && !(body.listed ?? []).length;

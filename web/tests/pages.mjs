@@ -49,6 +49,7 @@ for (const theme of ['day', 'night']) {
       await p.waitForTimeout(live ? 3000 : 250);
       // a read that was refused for a moment is being asked again: give the page time to finish
       await p.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
+      await p.waitForFunction(() => !document.querySelector('main [aria-busy="true"]'), null, { timeout: 20000 }).catch(() => {});
       const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       const text = await p.evaluate(() => document.body.innerText);
       const hit = text.match(BAN);

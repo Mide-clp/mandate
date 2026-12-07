@@ -27,7 +27,7 @@ export type HoldingRow = {
   /** The first broken condition's id; null when none is broken. */
   broken_condition_id?: number | null;
   /** In a kept team's treasury: the rule this coin breaks, or the proposal that waits on it. */
-  tie?: { kind: 'rule' | 'proposal'; line: string; rule_number?: number | null; proposal_number?: number | null } | null;
+  tie?: { kind: 'rule' | 'proposal' | 'condition'; line: string; rule_number?: number | null; proposal_number?: number | null } | null;
 };
 export type HoldingChange = { symbol: string; mint: string; state: string; words: string; at: string };
 export type HoldingsPage = {
