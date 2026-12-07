@@ -375,7 +375,7 @@ func lifecycleOf(l store.Line, b store.OpenBreachRow) map[string]any {
 		}
 	}
 	return map[string]any{"current": b.Station, "reached": reached, "exit": nil, "breach_id": b.BreachID,
-		"run_id": b.RunID, "proposal_id": b.ProposalID, "line_number": l.Number}
+		"run_id": b.RunID, "suggestion_id": b.ProposalID, "line_number": l.Number}
 }
 
 func plural(n int, one, many string) string {

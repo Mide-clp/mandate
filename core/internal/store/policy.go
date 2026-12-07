@@ -424,15 +424,14 @@ func (s *Store) EnsureModelPolicy(ctx context.Context, body any) (int, error) {
 }
 
 // CloseRecovered closes a clause's open breach after the clause read back
-// inside its limit, unless a proposal for it is waiting on the signers
-// (station proposed or signed): they still decide. It reports the breach
-// closed, or 0.
+// inside its limit; a suggestion for it then counts as done (Solana shows
+// the change). It reports the breach closed, or 0.
 func (s *Store) CloseRecovered(ctx context.Context, teamID, lineID int64, at time.Time) (int64, error) {
 	var id int64
 	err := s.Pool.QueryRow(ctx, `update mandate.breach set closed_at = $3,
 		status = case when status in ('running', 'waiting_gate', 'budget_exhausted') then 'done' else status end,
 		exit = case when station in ('executed', 'checked_again') then exit else coalesce(exit, 'skipped') end
-		where team_id = $1 and policy_line_id = $2 and closed_at is null and station not in ('proposed', 'signed')
+		where team_id = $1 and policy_line_id = $2 and closed_at is null
 		returning id`, teamID, lineID, at).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, nil

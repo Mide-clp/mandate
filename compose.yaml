@@ -66,7 +66,6 @@ services:
       MANDATE_DATABASE_URL: postgres://mandate:${MANDATE_PG_PASSWORD}@db:5432/mandate?sslmode=disable
       MANDATE_CHECK_MINUTES: ${MANDATE_CHECK_MINUTES:-60}
       MANDATE_CHECKUP_PER_DAY: ${MANDATE_CHECKUP_PER_DAY:-10}
-      MANDATE_PROPOSE: ${MANDATE_PROPOSE:-off}
       MANDATE_VISITOR_LOOKUPS_PER_DAY: ${MANDATE_VISITOR_LOOKUPS_PER_DAY:-2000}
       # true only behind a proxy on this host (Caddy): each visitor's limits
       # are counted by the address the proxy forwards.
@@ -94,20 +93,15 @@ services:
       MANDATE_NOTES_PER_DAY: ${MANDATE_NOTES_PER_DAY:-40}
       MANDATE_DOMAIN: ${MANDATE_DOMAIN:-localhost:${MANDATE_PORT:-8803}}
       MANDATE_ORIGINS: ${MANDATE_ORIGINS:-http://localhost:${MANDATE_PORT:-8803},http://127.0.0.1:${MANDATE_PORT:-8803}}
-      MANDATE_PROPOSER_URL: http://proposer:7070
-      # Note fingerprints on Solana (one memo per note, by the agent's key
-      # mandate_agent.json in the keys folder): off unless set to on.
-      MANDATE_FINGERPRINT: ${MANDATE_FINGERPRINT:-off}
       # Keys: files in the keys folder (/keys), else these variables from .env.
       MANDATE_KEYS_DIR: /keys
       # Live keys: KEYS_DIR in .env names a folder of one-value files
-      # (coingecko_api_key, solana_rpc_url, gemini_api_key, mandate_agent.json)
+      # (coingecko_api_key, solana_rpc_url, gemini_api_key)
       # mounted read-only; without it they are read from the keys folder.
       # Mandate's own master key always stays in the keys folder above.
       MANDATE_COINGECKO_API_KEY_FILE: /run/live-keys/coingecko_api_key
       MANDATE_SOLANA_RPC_URL_FILE: /run/live-keys/solana_rpc_url
       MANDATE_GEMINI_API_KEY_FILE: /run/live-keys/gemini_api_key
-      MANDATE_AGENT_KEY_FILE: /run/live-keys/mandate_agent.json
       # off: the analyst and collector services run the notes and the daily
       # collection, so core does not run them a second time.
       MANDATE_CORE_NOTES: ${MANDATE_CORE_NOTES:-on}
@@ -181,13 +175,12 @@ services:
         read_only: true
         bind: {create_host_path: false}
 
-  # The analyst's notes and their fingerprints on their own (MANDATE_ONLY=
+  # The analyst's notes on their own (MANDATE_ONLY=
   # analyst), off unless asked:
   #   MANDATE_ANALYST_KEYS_DIR=/path/to/keys docker compose --profile analyst up -d analyst analyst-worker
-  # Each key is mounted by itself, read-only: the CoinGecko key, the Solana
-  # RPC URL and the agent's key (fingerprints) for the analyst; the Gemini
-  # key for its worker. Same database, its own tables.
-  # Fingerprints stay off until MANDATE_FINGERPRINT=on.
+  # Each key is mounted by itself, read-only: the CoinGecko key and the
+  # Solana RPC URL for the analyst; the Gemini key for its worker. Same
+  # database, its own tables.
   analyst:
     <<: *hardened
     profiles: [analyst]
@@ -210,10 +203,8 @@ services:
       MANDATE_DATABASE_URL: postgres://mandate:${MANDATE_PG_PASSWORD}@db:5432/mandate?sslmode=disable
       MANDATE_COINGECKO_API_KEY_FILE: /run/keys/coingecko_api_key
       MANDATE_SOLANA_RPC_URL_FILE: /run/keys/solana_rpc_url
-      MANDATE_AGENT_KEY_FILE: /run/keys/mandate_agent.json
       MANDATE_GEMINI_API_KEY_FILE: /run/keys/gemini_api_key
       MANDATE_INTERNAL_TOKEN_FILE: /data/internal_token
-      MANDATE_FINGERPRINT: ${MANDATE_FINGERPRINT:-off}
       MANDATE_NOTES_DAILY_USD: ${MANDATE_NOTES_DAILY_USD:-2}
       MANDATE_NOTES_PER_DAY: ${MANDATE_NOTES_PER_DAY:-40}
       MANDATE_NOTES_CG_PER_DAY: ${MANDATE_NOTES_CG_PER_DAY:-278}
@@ -227,7 +218,6 @@ services:
       - ${DATA_DIR:-./data}/app:/data
       - {type: bind, source: "${MANDATE_ANALYST_KEYS_DIR:-./data/keys}/coingecko_api_key", target: /run/keys/coingecko_api_key, read_only: true, bind: {create_host_path: false}}
       - {type: bind, source: "${MANDATE_ANALYST_KEYS_DIR:-./data/keys}/solana_rpc_url", target: /run/keys/solana_rpc_url, read_only: true, bind: {create_host_path: false}}
-      - {type: bind, source: "${MANDATE_ANALYST_KEYS_DIR:-./data/keys}/mandate_agent.json", target: /run/keys/mandate_agent.json, read_only: true, bind: {create_host_path: false}}
       - {type: bind, source: "${MANDATE_ANALYST_KEYS_DIR:-./data/keys}/gemini_api_key", target: /run/keys/gemini_api_key, read_only: true, bind: {create_host_path: false}}
     # On the compose network only: its worker reaches it at analyst:8803.
 
@@ -252,23 +242,6 @@ services:
       - {type: bind, source: "${MANDATE_ANALYST_KEYS_DIR:-./data/keys}/gemini_api_key", target: /run/keys/gemini_api_key, read_only: true, bind: {create_host_path: false}}
     tmpfs:
       - /tmp:size=64m
-
-  proposer:
-    <<: *hardened
-    build:
-      context: ./proposer
-    image: ${COMPOSE_PROJECT_NAME:-mandate}-proposer:local
-    depends_on:
-      prepare: {condition: service_completed_successfully}
-    user: "65532:65532"
-    environment:
-      MANDATE_SOLANA_RPC_URL_FILE: /run/live-keys/solana_rpc_url
-      MANDATE_SOLANA_RPC_URL: ${MANDATE_SOLANA_RPC_URL:-}
-    volumes:
-      - ${MANDATE_KEYS_DIR:-./data/keys}:/keys:ro
-      - ${KEYS_DIR:-./data/keys}:/run/live-keys:ro
-    # On the compose network only.
-
 
   # The research engine: research-core (API, scheduler, migrations) and
   # research-worker (the research jobs), off unless the profile is named:

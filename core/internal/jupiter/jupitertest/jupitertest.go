@@ -1,5 +1,5 @@
 // Package jupitertest serves recorded Jupiter answers to tests
-// (../testdata, written by scripts/spikes/jupiter-record.ts for a
+// (../testdata, recorded from Jupiter on 3 Dec 2026 for a
 // synthetic vault: vault 0 of the fixture multisig, which nobody owns).
 // The recordings hold no lookup table contents: Tables makes them up from
 // the route's own accounts, the way Jupiter's tables hold pool accounts.

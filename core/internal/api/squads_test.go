@@ -11,38 +11,45 @@ import (
 
 	"github.com/mide-clp/longtail-platform/go/auth"
 
-	"github.com/mide-clp/mandate/internal/filing"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/suggest"
 )
 
-func TestSquadsProposals(t *testing.T) {
+func TestSquadsSuggestions(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
 	tr, err := f.s.TreasuryOf(ctx, f.teamA.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	waiting, err := f.s.InsertProposal(ctx, f.teamA.ID, store.ProposalIn{TreasuryID: tr.ID, Status: "filed",
-		Title: "Sell part of the largest token", Reason: "A test proposal.", Evidence: []int64{1}, ExpiresAt: time.Now().Add(72 * time.Hour)})
+	tr.Vault = "VauLtAAAA"
+	line := store.Line{Number: 1, Metric: "largest_position_share", Op: "lte", Threshold: 0.4, Unit: "share",
+		Sentence: "No token is more than 40% of the treasury."}
+	v := 0.62
+	at := time.Date(2026, 12, 7, 13, 0, 0, 0, time.UTC)
+	line.LastValue, line.LastCheckedAt = &v, &at
+	title, card := suggest.SellCard(store.PlanRow{SellMint: "MintOrbt", SellSymbol: "ORBT", SellAmount: 41000.5, ExpectedOut: 10925}, tr, line)
+	if title != "Sell 41,000 ORBT from Vault 1 for USDC" || card.Values[1].Copy != "41000" {
+		t.Fatalf("title: %q", title)
+	}
+	if card.Reading != "Read on 7 Dec 13:00 UTC from Solana and CoinGecko: 62%. The rule allows at most 40%." {
+		t.Fatalf("reading: %q", card.Reading)
+	}
+	sell, err := f.s.InsertSuggestion(ctx, f.teamA.ID, store.SuggestionIn{TreasuryID: tr.ID, Kind: "sell", Title: title, Reason: card.Reading,
+		Evidence: []int64{}, Card: card})
 	if err != nil {
 		t.Fatal(err)
 	}
-	amt, min := 41000.0, 10870.0
-	if err := f.s.SetProposalFix(ctx, f.teamA.ID, waiting, store.ProposalFix{Kind: "swap", SellMint: "MintOrbt", SellSymbol: "ORBT", SellAmount: &amt,
-		BuyMint: "MintUsdc", BuySymbol: "USDC", MinReceived: &min}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := f.s.InsertProposal(ctx, f.teamA.ID, store.ProposalIn{TreasuryID: tr.ID, Status: "not_filed", NotFiledReason: filing.FilingOff,
-		Title: "Move tokens to the trading account", Reason: "A test proposal.", Evidence: []int64{1}, ExpiresAt: time.Now().Add(72 * time.Hour)}); err != nil {
-		t.Fatal(err)
-	}
+
 	srv := &Server{Store: f.s, Guard: auth.New(operatorToken, auth.PGStore{Pool: f.pool}, origin).WithCookieName("mandate_session"),
 		Mode: func(context.Context) Mode { return Mode{Mode: "live"} }}
+	g := UseSuggestions(ctx, srv, nil, 0)
 	h := srv.Handler()
-	get := func(path string, c *http.Cookie) (int, map[string]any) {
-		req := httptest.NewRequest("GET", path, strings.NewReader(""))
+	call := func(method, path string, c *http.Cookie) (int, map[string]any) {
+		req := httptest.NewRequest(method, path, strings.NewReader(""))
 		if c != nil {
 			req.AddCookie(c)
+			req.Header.Set("Origin", origin)
 		}
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
@@ -53,23 +60,76 @@ func TestSquadsProposals(t *testing.T) {
 	a, b := f.session(walletA), f.session(walletB)
 	base := "/api/squads/" + f.teamA.Multisig
 
-	// proposals: members only
-	if code, _ := get(base+"/proposals", nil); code != http.StatusUnauthorized {
+	// members only
+	if code, _ := call("GET", base+"/suggestions", nil); code != http.StatusUnauthorized {
 		t.Fatalf("signed out: %d", code)
 	}
-	if code, _ := get(base+"/proposals", b); code != http.StatusNotFound {
+	if code, _ := call("GET", base+"/suggestions", b); code != http.StatusNotFound {
 		t.Fatalf("other team: %d", code)
 	}
-	code, out := get(base+"/proposals", a)
-	if code != 200 || out["sentence"] != "One proposal is waiting for your signers." || out["waiting"] != float64(1) || out["stopped"] != float64(1) || out["proposed"] != float64(1) {
-		t.Fatalf("proposals: %d %v", code, out)
+	code, out := call("GET", base+"/suggestions", a)
+	if code != 200 || out["sentence"] != "Mandate suggests one change." || out["open"] != float64(1) || out["line"] != suggest.Line {
+		t.Fatalf("suggestions: %d %v", code, out)
 	}
-	rows := out["proposals"].([]any)
-	r0, r1 := rows[0].(map[string]any), rows[1].(map[string]any)
-	if r0["state"] != "waiting" || r0["what"] != "Sell 41,000 ORBT for at least 10,870 USDC" || r0["number"] != float64(waiting) {
-		t.Fatalf("waiting row: %v", r0)
+	r0 := out["suggestions"].([]any)[0].(map[string]any)
+	vals := r0["values"].([]any)
+	last := vals[len(vals)-2].(map[string]any)
+	if r0["state"] != "open" || r0["squads_url"] != "https://app.squads.so/squads/"+f.teamA.Multisig+"/home" ||
+		last["label"] != "Accept at least" || last["copy"] != "10870" || len(r0["steps"].([]any)) != 5 {
+		t.Fatalf("row: %v", r0)
 	}
-	if r1["state"] != "stopped" || r1["what"] != "Nothing proposed" || r1["signatures"] != nil || r1["state_words"] != "Stopped before proposing" {
-		t.Fatalf("stopped row: %v", r1)
+
+	// the threshold: one member of two is enough today
+	tr.Status, tr.Threshold = "ok", 1
+	tr.Members = json.RawMessage(`[{"address":"a","permissions":["vote"]},{"address":"b","permissions":["vote"]}]`)
+	if tt, c, ok := suggest.ThresholdCard(tr); !ok || tt != "Raise the threshold to 2 of 2" || c.From != "1 of 2" {
+		t.Fatalf("threshold: %v %q %v", ok, tt, c)
+	}
+	tr.Threshold = 2
+	if _, _, ok := suggest.ThresholdCard(tr); ok {
+		t.Fatal("2 of 2 needs no suggestion")
+	}
+
+	// a member dismisses it; a second time is a conflict; another team's member cannot
+	q := "/api/suggestions/" + itoa(int(sell)) + "/dismiss?team=" + itoa(int(f.teamA.ID))
+	if code, _ := call("POST", q, b); code == 200 {
+		t.Fatalf("other team dismissed: %d", code)
+	}
+	code, out = call("POST", q, a)
+	if code != 200 || out["state"] != "dismissed" || !strings.HasPrefix(out["state_words"].(string), "Dismissed by ") {
+		t.Fatalf("dismiss: %d %v", code, out)
+	}
+	if code, _ := call("POST", q, a); code != http.StatusConflict {
+		t.Fatalf("again: %d", code)
+	}
+
+	// a stored threshold suggestion is done once Solana shows the new threshold
+	setTh := func(n int) {
+		if _, err := f.pool.Exec(ctx, `update mandate.treasury set threshold = $2, status = 'ok',
+			members = '[{"address":"a","permissions":["vote"]},{"address":"b","permissions":["vote"]},{"address":"c","permissions":["vote"]}]'
+			where team_id = $1`, f.teamA.ID, n); err != nil {
+			t.Fatal(err)
+		}
+	}
+	setTh(1)
+	th, err := g.Threshold(ctx, f.teamA.ID)
+	if err != nil || th == 0 {
+		t.Fatalf("threshold suggestion: %d %v", th, err)
+	}
+	if again, err := g.Threshold(ctx, f.teamA.ID); err != nil || again != 0 {
+		t.Fatalf("a second one: %d %v", again, err)
+	}
+	if err := g.Settle(ctx, f.teamA.ID); err != nil {
+		t.Fatal(err)
+	}
+	if x, _ := f.s.Suggestion(ctx, f.teamA.ID, th); x.Status != "open" || x.Title != "Raise the threshold to 2 of 3" {
+		t.Fatalf("still 1 of 3: %+v", x)
+	}
+	setTh(2)
+	if err := g.Settle(ctx, f.teamA.ID); err != nil {
+		t.Fatal(err)
+	}
+	if x, _ := f.s.Suggestion(ctx, f.teamA.ID, th); x.Status != "done" || x.EndedAt == nil {
+		t.Fatalf("after 2 of 3: %+v", x)
 	}
 }

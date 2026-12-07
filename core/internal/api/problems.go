@@ -46,7 +46,7 @@ func (s *Server) getProblems(w http.ResponseWriter, r *http.Request, c Ctx) {
 			"open": p.ClosedAt == nil, "opened_at": p.OpenedAt, "closed_at": p.ClosedAt,
 			"station": p.Station, "stage": stageOf(p.Station), "status": p.Status, "ending": ending,
 			"cost_usd": p.SpentUSD, "run_id": p.RunID, "run_status": p.RunStatus, "decision": p.RunDecision,
-			"proposal_id": p.ProposalID, "proposal_status": p.ProposalStatus, "approvals": p.Approvals, "symbol": p.Symbol,
+			"suggestion_id": p.ProposalID, "suggestion_state": p.ProposalStatus, "symbol": p.Symbol,
 		})
 	}
 	writeJSON(w, http.StatusOK, out)

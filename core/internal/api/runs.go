@@ -82,7 +82,7 @@ func (rr *runs) row(r *http.Request, run store.RunRow, line store.Line) map[stri
 	return map[string]any{"id": run.ID, "line_number": line.Number,
 		"line_sentence": clauseSentence(line.Sentence, line.Metric, line.Op, line.Threshold, line.Unit),
 		"status":        status, "stamp": runsStamp(run), "decision": run.Decision, "started_at": run.StartedAt, "finished_at": run.FinishedAt,
-		"cost_usd": run.CostUSD, "score_total": runsScoreTotal(run.Score), "proposal_id": proposalID, "sentence": station.Signature(run, line)}
+		"cost_usd": run.CostUSD, "score_total": runsScoreTotal(run.Score), "suggestion_id": proposalID, "sentence": station.Signature(run, line)}
 }
 
 func (rr *runs) list(w http.ResponseWriter, r *http.Request, c Ctx) {

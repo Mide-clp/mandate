@@ -20,13 +20,13 @@ import (
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/check"
-	"github.com/mide-clp/mandate/internal/filing"
 	"github.com/mide-clp/mandate/internal/measures"
 	"github.com/mide-clp/mandate/internal/reading"
 	"github.com/mide-clp/mandate/internal/setup"
 	"github.com/mide-clp/mandate/internal/sizing"
 	"github.com/mide-clp/mandate/internal/station"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/suggest"
 	"github.com/mide-clp/mandate/internal/valuation"
 	"github.com/mide-clp/mandate/internal/vault"
 )
@@ -1189,8 +1189,8 @@ func (b *builder) fix() {
 		none(why)
 		return
 	}
-	min := math.Floor(plan.ExpectedOut * (1 - float64(filing.DefaultSlippageBps)/10000))
-	fx.Title = filing.SwapTitle(plan.SellAmount, plan.SellSymbol, plan.BuySymbol, &min)
+	min := math.Floor(plan.ExpectedOut * (1 - float64(suggest.DefaultSlippageBps)/10000))
+	fx.Title = suggest.SwapTitle(plan.SellAmount, plan.SellSymbol, plan.BuySymbol, &min)
 	sell := plan.SellAmount
 	id, err := b.s.Store.AddDerived(context.Background(), b.sc, store.Derived{Name: "fix_sell", Label: "The fix: " + fx.Title, Subject: plan.SellMint,
 		SubjectLabel: plan.SellSymbol, Unit: "tokens", Value: &sell,
@@ -1203,7 +1203,7 @@ func (b *builder) fix() {
 	ids := append([]int64{id}, plan.FactIDs...)
 	fx.SellSymbol, fx.BuySymbol = plan.SellSymbol, plan.BuySymbol
 	fx.SellAmount = fig(plan.SellAmount, "tokens", ids...)
-	fx.SellAmount.Display = filing.FewTokens(plan.SellAmount) // as the title says it, never rounded up
+	fx.SellAmount.Display = suggest.FewTokens(plan.SellAmount) // as the title says it, never rounded up
 	fx.MinReceived = fig(min, "tokens", ids...)
 	fx.Worth = fig(plan.SellUSD, "usd", ids...)
 	fx.Worth.Display = aboutWords(reading.Money(about(plan.SellUSD)))

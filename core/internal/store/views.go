@@ -186,7 +186,7 @@ func (s *Store) LineEvents(ctx context.Context, teamID, lineID int64, limit int)
 type OpenBreachRow struct {
 	BreachID   int64  `json:"breach_id"`
 	RunID      *int64 `json:"run_id"`
-	ProposalID *int64 `json:"proposal_id"`
+	ProposalID *int64 `json:"suggestion_id"` // the newest suggestion (or older proposal) for it
 	Station    string `json:"station"`
 }
 

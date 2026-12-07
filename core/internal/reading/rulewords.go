@@ -11,10 +11,10 @@ func ReadFrom(metric string) string {
 }
 
 // IfBreaks says what Mandate does when a rule breaks: a rule set to act
-// leads to a proposal, any other is only said.
+// leads to a suggested change, any other is only said.
 func IfBreaks(severity string) string {
 	if severity == "act" {
-		return "A fix is proposed in Squads: the smallest sale that brings it back within the limit."
+		return "Mandate suggests a change: the smallest sale that brings it back within the limit. A member proposes and approves it in Squads."
 	}
-	return "Mandate says so here. It proposes nothing."
+	return "Mandate says so here. It suggests nothing."
 }
