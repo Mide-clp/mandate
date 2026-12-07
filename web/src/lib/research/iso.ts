@@ -133,8 +133,9 @@ export const ART = {
     const I = iso(15, 60, 70), n = Math.max(1, states.length);
     let s = I.shadow(0, 0, n * 1.2 + 0.4, 2, 0.4) + I.box(0, 0, 0, n * 1.2 + 0.4, 2, 0.25, 's');
     states.forEach((st, i) => {
-      const x = 0.5 + i * 1.2, f: Fam = st === 'ok' ? 'g' : st === 'wait' || st === 'unknown' ? 's' : st === 'close' ? 'o' : 'c';
-      s += I.box(x, 0.6, 0.25, 0.7, 0.7, st === 'broken' ? 0.4 : st === 'unknown' ? 1.1 : 2.2, f);
+      const x = 0.5 + i * 1.2, f: Fam = st === 'ok' ? 'g' : st === 'wait' ? 's' : st === 'close' || st === 'unknown' ? 'o' : 'c';
+      const post = I.box(x, 0.6, 0.25, 0.7, 0.7, st === 'broken' ? 0.4 : st === 'unknown' ? 1.1 : 2.2, f);
+      s += st === 'unknown' ? `<g class="hollow">${post}</g>` : post;
       if (st === 'ok') s += I.box(x - 0.1, 0.5, 2.45, 0.9, 0.9, 0.18, 'k');
     });
     return svg(Math.min(300, 60 + 24 * n), 190, s, `${states.length} conditions, each a post`);

@@ -403,3 +403,6 @@
 .cp .lk { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--green); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .cp .tile p.go { color: var(--ink-3); }
 .cp .iso .pin { fill: var(--ink); stroke: none; }
+
+/* a condition checked and not settled: its post is an empty ochre outline */
+.cp .iso .hollow .f-o polygon { fill: var(--sheet); stroke: var(--o-r); stroke-width: 1.2; stroke-linejoin: round; }

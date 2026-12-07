@@ -39,8 +39,8 @@
   const daily = $derived(TH.conditions);
   const longer = $derived(RS.view.conditions ?? []);
   const posts = $derived<PostState[]>([
-    ...daily.map((c): PostState => (c.status === 'broken' ? 'broken' : c.status === 'close' ? 'close' : c.status === 'unknown' ? 'unknown' : c.checked_at || c.readings.length ? 'ok' : 'wait')),
-    ...longer.map((c): PostState => (c.status === 'broken' ? 'broken' : c.status === 'close' ? 'close' : c.status === 'unknown' ? 'unknown' : c.status === 'holds' ? 'ok' : 'wait'))
+    ...daily.map((c): PostState => (c.status === 'broken' ? 'broken' : c.status === 'close' ? 'close' : !c.checked_at && !c.readings.length ? 'wait' : c.status === 'unknown' ? 'unknown' : 'ok')),
+    ...longer.map((c): PostState => (c.status === 'broken' ? 'broken' : c.status === 'close' ? 'close' : !c.checked_at ? 'wait' : c.status === 'unknown' ? 'unknown' : 'ok'))
   ]);
   const nAll = $derived(daily.length + longer.length);
   const stamp = $derived<'holds' | 'close' | 'broken'>(
@@ -169,9 +169,12 @@
   }
   const WT: Record<string, [string, string]> = { fatal: ['Must hold', 'must'], must_hold: ['Must hold', 'must'], structural: ['Structural', ''], watch: ['Watch', ''] };
 
+  /** The state word of a longer-view condition not checked yet: tonight, or the day of its first check. */
+  const firstCheck = $derived(!longNext ? 'First check to come' : new Date(longNext).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10) ? 'First check tonight' : `First check ${dd(longNext)}`);
   /** What a longer-view condition says under its state. One that broke says when, and why or what has happened since. */
   const longLine = (c: (typeof longer)[number], st: string) => {
     const checked = c.checked_at ? `Checked ${ddt(c.checked_at)}.` : longNext ? `First check ${ddt(longNext)}.` : 'Not checked yet.';
+    if (st === 'wait') return longNext ? `Checked every night from ${dd(longNext)}.` : checked;
     if (st === 'unknown') return c.line || checked;
     if (c.broken_at) {
       const same = !c.checked_at || Math.abs(Date.parse(c.checked_at) - Date.parse(c.broken_at)) < 60e3;
@@ -421,7 +424,7 @@
             <p class="story">{storyCall}</p>
             {#if call?.due_at}<p class="say">The call is marked right or wrong on {dd(call.due_at)} and stays on the Record either way. Until then Mandate checks each condition and tells you when one is close or broken.</p>{/if}
             {#if nAll}<p style="margin-top:14px"><span class="stamp {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}</span></p>{/if}
-          </div>{#if nAll}<div class="art">{@html ART.posts(posts)}<div class="key" style="justify-content:center">{#if posts.includes('ok')}<span class="g"><i></i>Holds, checked</span>{/if}{#if posts.includes('wait')}<span class="n"><i></i>Holds, first check to come</span>{/if}{#if posts.includes('close')}<span><i style="background:var(--o-l)"></i>Close</span>{/if}{#if posts.includes('unknown')}<span class="n"><i style="height:5px;align-self:center"></i>Could not tell</span>{/if}{#if posts.includes('broken')}<span class="c"><i></i>Broken</span>{/if}</div></div>{/if}</div>
+          </div>{#if nAll}<div class="art">{@html ART.posts(posts)}<div class="key" style="justify-content:center">{#if posts.includes('ok')}<span class="g"><i></i>Holds, checked</span>{/if}{#if posts.includes('wait')}<span class="n"><i></i>Holds, first check to come</span>{/if}{#if posts.includes('close')}<span><i style="background:var(--o-l)"></i>Close</span>{/if}{#if posts.includes('unknown')}<span><i style="background:transparent;border:1.5px solid var(--o-r)"></i>Could not tell</span>{/if}{#if posts.includes('broken')}<span class="c"><i></i>Broken</span>{/if}</div></div>{/if}</div>
           {#if call}
             <div class="grid2">
               <div class="panel callviz"><h3>The call</h3><p style="font:500 22px/1.2 var(--serif);margin:8px 0 12px">{call.said_words}</p>{#if call.band_points}{@html bandViz(call.band_points, sym, bench, call.said)}{#if call.due_at}<p class="note">{call.said === 'within' ? `Right if ${sym} ends inside the green band on ${dd(call.due_at)}.` : `Right if ${sym} ends in the green part on ${dd(call.due_at)}.`}</p>{/if}{/if}</div>
@@ -431,10 +434,10 @@
           {#if daily.length}
             <h3 class="sub3" style="margin-top:28px">Checked every day at {String(d.check_hour ?? 11).padStart(2, '0')}:00 UTC</h3>
             {#each daily as c (c.id)}
-              {@const g = gaugeFor(c)}
+              {@const g = gaugeFor(c)}{@const dst = !c.checked_at && !c.readings.length && c.status !== 'broken' && c.status !== 'close' ? 'wait' : c.status}
               <div class="cond"><div><p class="w" class:must={c.weight === 'must_hold'}>{WT[c.weight]?.[0] ?? 'Checked every day'}</p><p class="t">{tidy(c.text)}</p>{#if c.why}<p class="y">{tidy(c.why)}</p>{/if}</div>
                 {#if g}{@render gauge(g)}{:else}<p class="judged"><Icon name={c.kind === 'news' ? 'book' : 'check'} />{c.kind === 'news' ? 'Decided from the news, not from a number.' : c.now_display ? `A yes or no: ${c.now_display.toLowerCase()}.` : c.line}</p>{/if}
-                <div class="state"><b class:wait={c.status !== 'holds'} style={c.status === 'broken' ? 'color:var(--red)' : c.status === 'close' ? 'color:var(--amber)' : ''}><Icon name={c.status === 'broken' ? 'cross' : c.status === 'close' ? 'warn' : c.status === 'unknown' ? 'dash' : 'check'} />{c.status === 'broken' ? 'Broken' : c.status === 'close' ? 'Close' : c.status === 'unknown' ? 'Could not check' : 'Holds'}</b>
+                <div class="state"><b class:wait={dst !== 'holds'} style={dst === 'broken' ? 'color:var(--red)' : dst === 'close' ? 'color:var(--amber)' : ''}><Icon name={dst === 'broken' ? 'cross' : dst === 'close' ? 'warn' : dst === 'unknown' ? 'dash' : dst === 'wait' ? 'clock' : 'check'} />{dst === 'broken' ? 'Broken' : dst === 'close' ? 'Close' : dst === 'unknown' ? 'Could not check' : dst === 'wait' ? 'First check to come' : 'Holds'}</b>
                   <div class="days" aria-label="{Math.min(7, c.readings.length)} daily checks so far">{#each [0, 1, 2, 3, 4, 5, 6] as i (i)}<i class:ok={i < Math.min(7, c.readings.length)}></i>{/each}</div>
                   <span>{c.checked_at ? `Checked ${ddt(c.checked_at)}` : TH.next_check_at ? `First daily check ${dd(TH.next_check_at)}` : 'Not checked yet'}</span>{#if c.gap_display}<span>{cap(c.gap_display)}</span>{/if}</div>
               </div>
@@ -443,10 +446,10 @@
           {#if longer.length}
             <h3 class="sub3" style="margin-top:28px">On the longer view, checked every night</h3>
             {#each longer as c (c.id)}
-              {@const g = gaugeFor(c)}{@const st = c.status}
+              {@const g = gaugeFor(c)}{@const st = !c.checked_at && c.status !== 'broken' && c.status !== 'close' ? 'wait' : c.status}
               <div class="cond"><div><p class="w {WT[c.weight]?.[1] ?? ''}">{WT[c.weight]?.[0] ?? ''}</p><p class="t">{tidy(c.text)}</p>{#if c.why}<p class="y">{noStance(c.why)}</p>{/if}</div>
-                {#if g}{@render gauge(g)}{:else}<p class="judged"><Icon name="book" />{c.kind === 'news' ? 'Decided from the news, not from a number.' : c.line}</p>{/if}
-                <div class="state"><b class:wait={st !== 'holds'} style={st === 'broken' ? 'color:var(--red)' : st === 'close' ? 'color:var(--amber)' : ''}><Icon name={st === 'broken' ? 'cross' : st === 'close' ? 'warn' : st === 'holds' ? 'check' : st === 'unknown' ? 'dash' : 'clock'} />{st === 'broken' ? 'Broken' : st === 'close' ? 'Close' : st === 'unknown' ? 'Could not tell' : 'Holds'}</b>
+                {#if g}{@render gauge(g)}{:else if c.kind === 'news'}<p class="judged"><Icon name="book" />Decided from the news, not from a number.</p>{:else if st !== 'wait' && c.line}<p class="judged">{tidy(c.line)}</p>{:else}<span></span>{/if}
+                <div class="state"><b class:wait={st !== 'holds'} style={st === 'broken' ? 'color:var(--red)' : st === 'close' ? 'color:var(--amber)' : st === 'unknown' ? 'color:var(--ink-2)' : ''}><Icon name={st === 'broken' ? 'cross' : st === 'close' ? 'warn' : st === 'holds' ? 'check' : st === 'unknown' ? 'dash' : 'clock'} />{st === 'broken' ? 'Broken' : st === 'close' ? 'Close' : st === 'unknown' ? 'Could not tell' : st === 'wait' ? firstCheck : 'Holds'}</b>
                   <span>{longLine(c, st)}</span></div>
               </div>
             {/each}

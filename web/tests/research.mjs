@@ -205,7 +205,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     const r = await route.fetch(), j = await r.json(), at2 = new Date(Date.now() - 2 * 3600e3).toISOString();
     for (const c of j.thesis?.conditions ?? []) (c.status = 'holds'), (c.checked_at = at2);
     j.thesis.state = 'holds';
-    j.research.view = { ...(j.research.view ?? {}), conditions: [{ id: 'news1', text: 'Solana DEX aggregator volume share remains above 50%', kind: 'news', weight: 'must_hold', status: 'unknown', checked_at: at2, broken_at: null, back_at: null, now_display: '', line: said, readings: [], why: '' }], conditions_state: 'unchecked' };
+    j.research.view = { ...(j.research.view ?? {}), conditions: [{ id: 'news1', text: 'Solana DEX aggregator volume share remains above 50%', kind: 'news', weight: 'must_hold', status: 'unknown', checked_at: at2, broken_at: null, back_at: null, now_display: '', line: said, readings: [], why: '' }, { id: 'n2', text: 'Market value stays above $100.0 million', kind: 'number', weight: 'structural', status: 'unknown', checked_at: null, broken_at: null, back_at: null, now_display: '', line: 'Not checked yet.', readings: [], why: 'Value.market_cap is currently $172.6 million. Flow.volume_vs_20d stands at 1.0484 multiple on 675588 dollars of pools.' }], conditions_state: 'unchecked', next_check_at: new Date(Date.now() + 3 * 3600e3).toISOString() };
     j.conditions = { ...(j.conditions ?? {}), state: 'holds' };
     return route.fulfill({ json: j });
   });
@@ -218,7 +218,8 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await p.waitForTimeout(700);
   const text = (await p.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
   const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160))];
-  for (const m of ['Could not tell', said]) if (!text.includes(m)) problems.push(`missing "${m}"`);
+  for (const m of ['Could not tell', said, 'First check', 'Checked every night from', 'The market value is currently $172.6 million.', 'Trading volume against its 20-day average stands at 1.05 times on $675,588 of pools.']) if (!text.includes(m)) problems.push(`missing "${m}"`);
+  for (const m of ['Not checked yet.', 'Value.market_cap', 'Flow.volume', '1.0484', '675588']) if (text.includes(m)) problems.push(`shows "${m}"`);
   if (!/\d+ of \d+ conditions hold\. Mandate could not tell for one at the last check\./.test(text)) problems.push('the head counts a condition it could not judge as holding');
   if (/All \d+ conditions hold\./.test(text)) problems.push('says all conditions hold');
   if (shots) await p.locator('#conditions').screenshot({ path: path.join(shots, 't-unknown.png') }).catch(() => {});

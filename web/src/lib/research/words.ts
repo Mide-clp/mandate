@@ -84,8 +84,26 @@ export const readerLines = (lines: (string | null | undefined)[] | null | undefi
 const trim0 = (n: number, d = 1) => String(Number(n.toFixed(d)));
 const dollars = (v: number) => (v >= 1e9 ? `$${trim0(v / 1e9, 2)} billion` : v >= 1e6 ? `$${trim0(v / 1e6)} million` : `$${v.toLocaleString('en-US')}`);
 /** Research text as a reader gets it: numbers with their signs and units, "the view" for the research's own word for it. */
+/** The engine's own names for the figures it reads ("Value.market_cap"), as the reader says them. */
+const FIELDS: Record<string, string> = {
+  market_cap: 'the market value', fdv: 'the fully diluted value', price: 'the price', price_usd: 'the price', volume_24h: 'trading over 24 hours',
+  volume_vs_20d: 'trading volume against its 20-day average', volume_vs_30d: 'trading volume against its 30-day average', liquidity_usd: 'the money in its pools',
+  pool_liquidity: 'the money in its pools', tvl: 'the money locked in it', holders: 'the number of holders', top10_pct: 'the share the 10 largest holders hold', rsi_14: 'the 14-day RSI'
+};
+const FIELD = /\b(?:Value|Flow|Chain|Supply|Market|Price|Holders|Pools|Liquidity|Social|Momentum)\.([a-z][a-z0-9_]*)\b/g;
+const cap1 = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+/** Field paths become the reader's words, or their sentence goes; loose figures are rounded as the page rounds them. */
+const plainFigures = (t: string) =>
+  t
+    .split(/(?<=[.!?])\s+/)
+    .map((x) => x.replace(FIELD, (m, k: string, at: number) => (FIELDS[k] ? (at === 0 ? cap1(FIELDS[k]) : FIELDS[k]) : m)))
+    .filter((x) => !FIELD.test(x) || ((FIELD.lastIndex = 0), false))
+    .join(' ')
+    .replace(/\$?(\d[\d,]*(?:\.\d+)?)\s+dollars\b/gi, (_, n: string) => dollars(Number(n.replace(/,/g, ''))))
+    .replace(/(\d+(?:\.\d+)?)\s*(?:x\s+)?multiple\b/gi, (_, n: string) => `${trim0(Number(n), 2)} times`)
+    .replace(/(?<![\d.,$])(\d+\.\d{3,})(?![\d])/g, (_, n: string) => trim0(Number(n), 2));
 export const tidy = (t: string | null | undefined) =>
-  (t ?? '')
+  plainFigures(t ?? '')
     .replace(/(-?)\$?(\d[\d,]*(?:\.\d+)?)\s*USD\b/g, (_, neg: string, n: string) => (neg ? '−' : '') + dollars(Number(n.replace(/,/g, ''))))
     .replace(/(-?)(\d+(?:\.\d+)?)\s*percent\b/gi, (_, neg: string, n: string) => `${neg ? '−' : ''}${trim0(Number(n), 2)}%`)
     .replace(/\bThe thesis\b/g, 'The view').replace(/\bthesis\b/gi, 'view');
