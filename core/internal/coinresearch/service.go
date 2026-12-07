@@ -511,11 +511,12 @@ func (s *Service) written(ctx context.Context, o *Out, c *desk.Coin, p *Pack, sy
 	writing = writing || c.Researching
 	if f.Report != nil {
 		at := f.Report.Report.CreatedAt.UTC()
-		due := at.Add(7 * 24 * time.Hour)
-		rp := Part{State: Ready, At: &at, DueAt: &due}
+		// No time is given for the next dive: the engine researches a coin
+		// again when a condition breaks or its facts change, not by the clock.
+		rp := Part{State: Ready, At: &at}
 		vp := rp
 		if o.Valuation.Score == nil && o.Valuation.Word == nil {
-			vp = Part{State: None, At: &at, DueAt: &due, Line: "Mandate's research on " + sym + " did not find enough to value it."}
+			vp = Part{State: None, At: &at, Line: "Mandate's research on " + sym + " did not find enough to value it."}
 		}
 		return rp, vp
 	}
