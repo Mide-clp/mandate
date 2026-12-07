@@ -295,9 +295,35 @@ func (s *Server) resolve(r *http.Request) (Ctx, int, Problem) {
 
 type teamHandler func(w http.ResponseWriter, r *http.Request, c Ctx)
 
+// operatorRead lets the operator's own checks (the admin token, with curl;
+// the app never sends it) read the team a GET names (X-Mandate-Team,
+// ?team= or /api/t/{team}/). Read only: no change is ever made this way.
+func (s *Server) operatorRead(r *http.Request) (Ctx, bool) {
+	if (r.Method != http.MethodGet && r.Method != http.MethodHead) || !s.Operator(r) {
+		return Ctx{}, false
+	}
+	want := strings.TrimSpace(r.Header.Get("X-Mandate-Team"))
+	if want == "" {
+		want = r.URL.Query().Get("team")
+	}
+	n, err := strconv.ParseInt(want, 10, 64)
+	if err != nil || n <= 0 {
+		return Ctx{}, false
+	}
+	t, err := s.Store.Team(r.Context(), n)
+	if err != nil {
+		return Ctx{}, false
+	}
+	return Ctx{Team: t, Access: Admin}, true
+}
+
 // read wraps a route that reads a team's data.
 func (s *Server) read(h teamHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if c, ok := s.operatorRead(r); ok {
+			h(w, r, c)
+			return
+		}
 		c, code, p := s.resolve(r)
 		if code != 0 {
 			writeJSON(w, code, p)

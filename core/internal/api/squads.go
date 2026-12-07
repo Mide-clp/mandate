@@ -25,6 +25,9 @@ func (s *Server) squadsTeam(r *http.Request, address string) (team store.Team, k
 	ctx := r.Context()
 	t, err := s.Store.TeamByMultisig(ctx, address)
 	kept = err == nil
+	if kept && r.Method == http.MethodGet && s.Operator(r) {
+		return t, true, true, true // the operator's own read, with the admin token
+	}
 	id, ok := s.Guard.Identify(r)
 	signedIn = ok && id.Subject != ""
 	if !kept || !signedIn {
