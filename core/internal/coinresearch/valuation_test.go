@@ -83,3 +83,47 @@ func TestAnOlderReportIsNotValuedAtItsPrice(t *testing.T) {
 		t.Fatalf("line %q", v.Line)
 	}
 }
+
+// A case's price reads as one plain sentence worked out in code, not the
+// research's note on how it got there.
+func TestCaseBasisIsAPlainSentence(t *testing.T) {
+	vb := &eBases{}
+	for _, b := range []struct {
+		k string
+		m float64
+	}{{"volume", 11.88}, {"fees", 1.73}, {"fdv_fees", 2.04}} {
+		vb.Bases = append(vb.Bases, struct {
+			Key        string  `json:"key"`
+			Label      string  `json:"label"`
+			Multiple   float64 `json:"coin_multiple"`
+			PeerMedian float64 `json:"peer_median"`
+			PeersUsed  int     `json:"peers_used"`
+			Implied    float64 `json:"implied_price_usd"`
+		}{Key: b.k, PeerMedian: b.m})
+	}
+	for _, c := range []struct {
+		sym, basis string
+		target     float64
+		want       string
+	}{
+		{"JUP", "volume: 11.88x peer median day of trading applied to Jupiter 24h trading volume", 0.1646,
+			"If JUP traded at its peers' median of 11.9 times a day of trading, it would be at $0.1646."},
+		{"JTO", "fees: 0.51x a year of fees of 78M USD, reflecting the lower peer quartile across 552M circulating coins", 0.073,
+			"If JTO traded at 0.51 times a year of fees, below its peers' median of 1.73 times, it would be at $0.073."},
+		{"JTO", "fdv_fees: 2.04x a year of fees, the peer median multiple, applied to protocol annual run-rate fees", 0.161,
+			"If JTO traded at its peers' median of 2.04 times a year of fees, counting every coin still to come out, it would be at $0.161."},
+		{"JTO", "fees: 2.5 times a year of fees", 0.3,
+			"If JTO traded at 2.5 times a year of fees, above its peers' median of 1.73 times, it would be at $0.3."},
+		{"JTO", "the peers' range", 0.3, ""},
+	} {
+		got := caseSentence(c.sym, c.basis, c.target, vb)
+		if got != c.want {
+			t.Errorf("%q:\n got %q\nwant %q", c.basis, got, c.want)
+		}
+		for _, bad := range []string{"x ", "USD", "24h", "run-rate", "_"} {
+			if strings.Contains(got, bad) {
+				t.Errorf("%q has %q", got, bad)
+			}
+		}
+	}
+}

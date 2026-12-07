@@ -153,7 +153,7 @@ type (
 					TargetBasis string   `json:"target_basis"`
 				} `json:"scenarios"`
 				ValueBases *eBases `json:"value_bases"`
-				Valuation *struct {
+				Valuation  *struct {
 					MeasuredIn  string   `json:"value_measured_in"`
 					Basis       string   `json:"fair_value_basis"`
 					Implied     string   `json:"market_implied"`
@@ -1314,7 +1314,7 @@ func valuation(o *Out, f *Found, p *Pack, sym string) {
 	valueBases(v, vb, used, sym)
 	valuationMethod(v, f, p)
 	if f.Run != nil && f.Run.Run.Report != nil {
-		valueCases(v, f.Run.Run.Report.Scenarios, vb)
+		valueCases(v, f.Run.Run.Report.Scenarios, vb, sym)
 	}
 	if comp == nil || !comp.Grounded || comp.FairUSD == nil || *comp.FairUSD <= 0 || comp.PriceUSD == nil || *comp.PriceUSD <= 0 {
 		why := "it was researched before Mandate valued coins on their fees, trading and peers"
@@ -1379,17 +1379,76 @@ func valueCases(v *Valuation, scs []struct {
 	HorizonDays *int     `json:"horizon_days"`
 	TargetUSD   *float64 `json:"price_target_usd"`
 	TargetBasis string   `json:"target_basis"`
-}, vb *eBases) {
+}, vb *eBases, sym string) {
 	order := map[string]int{"bear": 0, "base": 1, "bull": 2}
 	for _, s := range scs {
 		if _, ok := order[s.Name]; !ok || s.TargetUSD == nil || *s.TargetUSD <= 0 {
 			continue
 		}
+		basis := caseSentence(sym, s.TargetBasis, *s.TargetUSD, vb)
+		if basis == "" {
+			basis = basisWords(s.TargetBasis)
+		}
 		c := ValueCase{Name: s.Name, Label: caseLabel[s.Name], Probability: s.Probability, TargetUSD: s.TargetUSD,
-			Display: reading.Price(*s.TargetUSD), Basis: basisWords(s.TargetBasis)}
+			Display: reading.Price(*s.TargetUSD), Basis: basis}
 		v.Cases = append(v.Cases, c)
 	}
 	sort.SliceStable(v.Cases, func(i, j int) bool { return order[v.Cases[i].Name] < order[v.Cases[j].Name] })
+}
+
+// caseMultiple is the first multiple a target basis states ("0.51x",
+// "11.88 times").
+var caseMultiple = regexp.MustCompile(`(\d+(?:\.\d+)?)\s*(?:x\b|×|times\b)`)
+
+// caseSentence is a case's price in one plain sentence, written in code
+// from the basis key and multiple the case names and the peers' median
+// computed from the facts: "If JUP traded at its peers' median of 11.9
+// times a day of trading, it would be at $0.16." "" when the basis names no
+// key or no multiple.
+func caseSentence(sym, basis string, target float64, vb *eBases) string {
+	m := basisKeyLead.FindStringSubmatch(basis)
+	if m == nil {
+		return ""
+	}
+	key := m[1]
+	mm := caseMultiple.FindStringSubmatch(basis)
+	if mm == nil {
+		return ""
+	}
+	x, err := strconv.ParseFloat(mm[1], 64)
+	if err != nil || x <= 0 {
+		return ""
+	}
+	of := map[string]string{"fees": "a year of fees", "fdv_fees": "a year of fees, counting every coin still to come out",
+		"volume": "a day of trading"}[key]
+	median := 0.0
+	if vb != nil {
+		for _, b := range vb.Bases {
+			if b.Key == key {
+				median = b.PeerMedian
+			}
+		}
+	}
+	at := ", it would be at " + reading.Price(target) + "."
+	switch {
+	case median > 0 && math.Abs(x/median-1) < 0.03:
+		return "If " + sym + " traded at its peers' median of " + multiple(median) + " times " + of + at
+	case median > 0 && x < median:
+		return "If " + sym + " traded at " + multiple(x) + " times " + of + ", below its peers' median of " + multiple(median) + " times" + at
+	case median > 0:
+		return "If " + sym + " traded at " + multiple(x) + " times " + of + ", above its peers' median of " + multiple(median) + " times" + at
+	}
+	return "If " + sym + " traded at " + multiple(x) + " times " + of + at
+}
+
+// multiple prints a multiple to two places under 10 and one above
+// (0.51, 2.04, 11.9), without trailing zeros.
+func multiple(v float64) string {
+	f := "%.2f"
+	if v >= 10 {
+		f = "%.1f"
+	}
+	return strings.TrimSuffix(strings.TrimRight(fmt.Sprintf(f, v), "0"), ".")
 }
 
 // basisKeyLead is a target basis's leading key ("fees: ", "fdv_fees - ").
