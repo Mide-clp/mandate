@@ -32,7 +32,7 @@ export type Me = {
 
 export type Kill = { killed: boolean; at: string | null; by: string | null; by_service: boolean };
 
-export type Member = { address: string; label: string; permissions: string[]; is_agent: boolean };
+export type Member = { address: string; label: string; permissions: string[] };
 export type Treasury = {
   name: string;
   multisig: string;
@@ -40,12 +40,8 @@ export type Treasury = {
   threshold: number;
   signers: number;
   members: Member[];
-  agent_address: string | null;
-  agent_permissions: string[];
-  agent_can_also: string[];
   read_at: string | null;
   status: string;
-  warning: string | null;
 };
 
 export type Fact = { id: number; value: number | null; text_value: string | null; unit: string; display: string; label: string };
@@ -72,14 +68,14 @@ export type Line = {
   trip_count: number;
   gauge: Gauge;
   reading: { at: string; display: string; fact: Fact | null; reason: string | null; sentence: string; value: number | null } | null;
-  open_breach: { breach_id: number; run_id: number | null; suggestion_id?: number | null; proposal_id?: number | null; station: string } | null;
+  open_breach: { breach_id: number; run_id: number | null; suggestion_id: number | null; station: string } | null;
 };
 export type Lifecycle = {
   breach_id: number;
   current: string;
   exit: string | null;
   line_number: number;
-  proposal_id: number | null;
+  suggestion_id: number | null;
   reached: string[];
   run_id: number | null;
 };
@@ -157,12 +153,12 @@ export type Run = {
   line_number: number;
   chosen_plan_id: number | null;
   plans: Plan[];
-  proposal_id: number | null;
+  suggestion_id: number | null;
   started_at: string;
   finished_at: string | null;
   waiting_for: unknown;
 };
-export type RunRow = { id: number; status: string; decision: string | null; stamp: string; line_number: number; proposal_id: number | null; started_at: string };
+export type RunRow = { id: number; status: string; decision: string | null; stamp: string; line_number: number; suggestion_id: number | null; started_at: string };
 
 export type Message = { id: number; kind: string; sentence: string; link: string | null; read_at: string | null; at: string };
 export type Messages = { messages: Message[]; unread: number };
@@ -189,8 +185,6 @@ export type Holding = {
 export type Vault = { holdings: Holding[]; total_usd: number | null; total_fact: Fact | null; total_note: string | null; taken_at: string; slot: number; status: string; gap_limit: number };
 export type Snapshot = { id: number; at: string; status: string; total_usd: number | null; holdings: { symbol: string; stable: boolean; share: number | null; value_usd: number | null }[] };
 
-export type Proposal = { id: number; run_id: number; title: string; status: string; stamp: string; approvals: number; threshold: number; created_at: string; expires_at: string | null; sentence: string };
-
 /** A fact as GET /api/t/{team}/facts/{id} returns it: where a figure comes from, with its parents. */
 export type FactFull = {
   id: number;
@@ -215,47 +209,4 @@ export type FactFull = {
 
 /** A stored answer, exactly as it arrived (GET /api/t/{team}/responses/{hash}). */
 export type StoredAnswer = { hash: string; source: string; endpoint: string; status: number; fetched_at: string; bytes: number; body: unknown; pruned: boolean };
-
-export type PlanFull = Plan & {
-  kind?: 'swap' | 'transfer' | string;
-  buy_symbol: string;
-  expected_out_usd?: number;
-  pool?: string;
-  pool_share?: number;
-  volume_share?: number;
-  price_impact_pct?: number;
-  step?: number;
-  refused_reason?: string | null;
-  fact_ids?: number[];
-};
-export type GuardCheck = { step: string; n: number; label: string; ok: boolean | null; reason: string | null; sentence: string; fact_ids: number[]; at: string | null };
-/** The fix a proposal carries (GET /api/proposals/{id} "fix", from the swap merge); null for proposals before fixes. */
-export type ApiFix = {
-  kind: 'swap' | 'transfer';
-  sell_mint: string;
-  sell_symbol: string;
-  sell_amount: number;
-  buy_mint: string;
-  buy_symbol: string;
-  min_received: number | null;
-  expected_out: number | null;
-  sentence: string;
-  price_check: { ok: boolean; sentence: string; figures?: Record<string, unknown> } | null;
-  ladder: { rung: string; reason: string; steps: unknown[] } | null;
-  route: unknown;
-};
-export type ProposalDetail = Proposal & {
-  fix?: ApiFix | null;
-  facts?: Record<string, FactLite>;
-  reason: string;
-  if_ignored: string;
-  not_filed_reason: string | null;
-  evidence: Fact[];
-  plan: PlanFull | null;
-  checks: GuardCheck[];
-  events: { kind: string; actor: string; detail: Record<string, unknown>; at: string; sentence: string }[];
-  squads: { multisig: string; transaction_index: number | null; squads_url: string | null; explorer_url: string | null; signature: string | null };
-  lifecycle: Lifecycle | null;
-  outcome: unknown;
-};
 export type Activity = { id: number; kind: string; ref: string; sentence: string; at: string };

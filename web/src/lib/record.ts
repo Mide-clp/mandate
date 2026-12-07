@@ -29,7 +29,6 @@ export type RecordRow = {
   } | null;
   checked_on: string;
   waiting?: string;
-  fingerprint: { state: 'on_solana' | 'waiting' | 'none'; signature?: string; at: string | null };
 };
 export type RecordOut = {
   sentence: string;

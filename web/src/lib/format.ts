@@ -28,7 +28,7 @@ export const months = (n: number | null | undefined, fixed = true) => {
 /** The same rule; kept as a name for small costs such as AI fees. */
 export const usd2 = usd;
 export const num = (n: number | null | undefined) => (n == null ? '' : Math.round(n).toLocaleString('en-US'));
-/** A token amount as the core prints it (filing.fewTokens): cut down, never rounded up, so a sale and its minimum
+/** A token amount as the core prints it (suggest.FewTokens): cut down, never rounded up, so a sale and its minimum
  *  read the same on every screen ("19,315 JUP"): whole tokens from 1,000, two decimals below. */
 export const tokens = (n: number | null | undefined) => {
   if (n == null) return '';
@@ -91,16 +91,6 @@ export const sig3 = (n: number) => {
 };
 
 export const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
-/** Signers counted one way everywhere, as the core's filing.Approvals says it (copy deck, bug 1):
- *  "3 of your 5 signers approved. 3 were needed." done: the fix is approved; otherwise the count so far. */
-export function approvals(a: number, signers: number, need: number, done: boolean): string {
-  const who = signers > 0 ? `${a} of your ${signers} signers` : plural(a, 'signer', 'signers');
-  if (done) return `${who} approved. ${need} ${need === 1 ? 'was' : 'were'} needed.`;
-  return `${who} ${a === 1 ? 'has' : 'have'} approved so far. ${need} ${need === 1 ? 'is' : 'are'} needed.`;
-}
-/** Who may carry out an approved fix: a member Squads gives the execute permission (core: filing.CarryOut). */
-export const CARRY_OUT = 'A member who can carry out fixes in Squads can now do it.';
-
 /** Initials for a person's avatar: "Treasury lead" is TL. */
 export const initials = (label: string) =>
   label
