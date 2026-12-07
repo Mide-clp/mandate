@@ -18,6 +18,7 @@
   import YourList from './YourList.svelte';
   import AddCoin from './AddCoin.svelte';
   import WhoseLine from './WhoseLine.svelte';
+  import Resets from './Resets.svelte';
   import { page } from '$app/state';
   import { getList } from '$lib/list';
   import type { St } from './icons';
@@ -85,7 +86,7 @@
       const lim = x.state === 'limit';
       if (ns === 'writing') return { st: 'wait', word: 'Writing the note', icon: 'pen', line: 'About a minute. The facts are ready now.', needs: false, look: false };
       if (ns === 'queued') return { st: 'wait', word: 'Next', icon: 'clock', line: 'The facts are ready now. The note follows.', needs: false, look: false };
-      return { st: 'wait', word: 'Facts ready', icon: 'clock', line: lim && !notes.closed ? 'No new notes until 00:00 UTC. The facts are ready now.' : 'The facts are ready now.', needs: false, look: false };
+      return { st: 'wait', word: 'Facts ready', icon: 'clock', line: lim && !notes.closed ? 'Mandate has written all its notes for today. The facts are ready now.' : 'The facts are ready now.', needs: false, look: false };
     }
     if (r.review && REVIEW[r.review.status]) {
       const [st, word] = REVIEW[r.review.status];
@@ -166,7 +167,7 @@
     if (!d || withNote.length === n) return '';
     // while Mandate writes no new notes, its own sentence takes the place of any invitation or wait
     if (notes.closed && !writing) return `The facts on each coin are ready now. ${notes.closed}`;
-    if (d.state === 'limit') return 'No new notes until 00:00 UTC. The facts on every coin are ready now.';
+    if (d.state === 'limit') return 'Mandate has written all the notes it writes in a day. New notes start again after midnight UTC. The facts on every coin are ready now.';
     if (writing) return 'A note takes about a minute a coin, largest holding first. The facts on each coin are ready now.';
     // the wallet's own line (the day's limit, say) takes the place of the invitation to open a coin
     if (d.sub?.trim()) return `The facts on each coin are ready now. ${d.sub.trim()}`;
@@ -269,7 +270,7 @@
 {#if notAddress}
   <header class="ph"><p class="eyebrow">Wallet</p><h1 class="h1">This is not a Solana address.</h1><p class="lede">A Solana address is 32 to 44 letters and numbers. Check that all of it was copied.</p>{@render other()}</header><Foot />
 {:else if err || d?.state === 'unavailable'}
-  {@render whose()}<header class="ph">{@render eyebrow()}<h1 class="h1">{spent ? 'Mandate cannot read more wallets for you today.' : `Mandate could not read this ${W} just now.`}</h1><p class="lede">{spent ? `You can read this ${W} after 00:00 UTC.` : err || 'Solana did not give its coins. Try again in a minute.'}</p>{#if !spent}<p class="act two"><button class="btn go" onclick={() => { err = ''; d = null; load(address, true); }}>Try again</button>{#if !treasury}<a class="btn" href="/" onclick={() => !mine && view.enter(null)}>Enter another address</a>{/if}</p>{/if}</header><Foot />
+  {@render whose()}<header class="ph">{@render eyebrow()}<h1 class="h1">{spent ? `This ${W} opens again at` : `Mandate could not read this ${W} just now.`}{#if spent}{' '}<Resets />.{/if}</h1>{#if spent}<p class="lede">You have used today's lookups, the reads Mandate makes of Solana and CoinGecko for you. {app.signedIn ? 'Your list and the pages already open still work.' : 'The pages already open still work.'}</p>{#if mine}<YourList onchange={(k) => (listed = k)} />{:else if app.signedIn}<p class="act two"><a class="btn go" href="/?tab=list">Open your list</a></p>{/if}{:else}<p class="lede">{err || 'Mandate could not reach Solana for its coins. Try again in a minute.'}</p><p class="act two"><button class="btn go" onclick={() => { err = ''; d = null; load(address, true); }}>Try again</button>{#if !treasury}<AnotherAddress />{/if}</p>{/if}</header><Foot />
 {:else if !d}
   {@render whose()}<header class="ph" aria-busy="true">{@render eyebrow()}<h1 class="h1"><span class="skel h" aria-hidden="true"></span><span class="vh">Opening this {W}</span></h1><p class="lede say" role="status">{slow ? `Reading this ${W} from Solana…` : ''}</p></header>
   <div class="skrows" aria-hidden="true">{#each [0, 1, 2, 3] as i (i)}<div><span class="skel" style="width:{[18, 24, 15, 21][i]}%"></span><span class="skel" style="width:{[42, 35, 48, 30][i]}%"></span></div>{/each}</div>

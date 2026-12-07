@@ -5,6 +5,7 @@
   import Credit from '$lib/research/Credit.svelte';
   import { goto } from '$app/navigation';
   import Icon from './Icon.svelte';
+  import Resets from './Resets.svelte';
   import { looksLikeAddress, ticker } from '$lib/checkup';
   import { findCoins, enteredHref as coinHref, lookupHref, searchSpent, whatIs, type Match } from '$lib/lookup';
   import type { Resolved } from '$lib/checkup';
@@ -145,7 +146,7 @@
   </div>
   <div class="sug" {id} role="listbox" hidden={!open}>
     {#if spent}
-      <div class="none">You can search again after 00:00 UTC.</div>
+      <div class="none">You have used today's lookups. Search works again at <Resets />.</div>
     {:else if busy}
       <div class="none" role="status"><span class="spin" aria-hidden="true"></span>Opening {v.trim()}…</div>
     {:else if bad}

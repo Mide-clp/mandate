@@ -2,6 +2,7 @@
      with its grade, one paragraph, what to change where there is something, and its numbers at right. While it is
      being read each part says so. Then "Keep it checked". The verdict, the grades and every sentence are the core's. -->
 <script lang="ts">
+  import { limitOf, resetWords, usedLine } from '$lib/limits';
   import { whatIs } from '$lib/lookup';
   import Credit from '$lib/research/Credit.svelte';
   import TeamBar from './TeamBar.svelte';
@@ -26,7 +27,10 @@
   function toErr(e: unknown): Err {
     if (e instanceof ApiError && e.status === 429) {
       const [first, ...rest] = e.sentence.split(/(?<=\.)\s+/);
-      return { kind: 'limit', line: first, sub: rest.join(' '), day: e.daily || /00:00 UTC/.test(e.sentence) };
+      const day = e.daily || /00:00 UTC/.test(e.sentence);
+      // the day's check-ups: which limit, how many, and when it starts again in the visitor's own time
+      if (day) return { kind: 'limit', line: usedLine(limitOf(e), 'check-ups'), sub: `More start at ${resetWords(limitOf(e).resets_at)}. Check-ups you already ran, and shared links, still open.`, day };
+      return { kind: 'limit', line: first, sub: rest.join(' '), day };
     }
     if (e instanceof ApiError && e.code === 'unavailable') return { kind: 'unavailable', line: NOT_READING.line, sub: NOT_READING.sub };
     // an address that is Solana's own (not a wallet or a Squads): the heading says there is nothing to check, core says why

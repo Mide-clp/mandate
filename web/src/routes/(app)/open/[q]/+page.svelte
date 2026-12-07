@@ -2,6 +2,8 @@
      wallet, a coin or a Squads; then it gives way to that page. A read over 3 seconds says what it is doing, and a
      read that stops says so here, with Try again. -->
 <script lang="ts">
+  import { app } from '$lib/state/app.svelte';
+  import Resets from '$lib/kit/Resets.svelte';
   import AnotherAddress from '$lib/kit/AnotherAddress.svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
@@ -51,8 +53,9 @@
   <header class="ph">
     <p class="eyebrow">Not opened · <span class:mono={isAddr}>{name}</span></p>
     {#if st === 'spent'}
-      <h1 class="h1">Mandate cannot look up more addresses for you today.</h1>
-      <p class="lede">You can open this one after 00:00 UTC.</p>
+      <h1 class="h1">This opens again at <Resets />.</h1>
+      <p class="lede">You have used today's lookups, the reads Mandate makes of Solana and CoinGecko for you. {app.signedIn ? 'Your list and the pages already open still work.' : 'The pages already open still work.'}</p>
+      <p class="act"><a class="btn go" href={app.signedIn ? '/?tab=list' : '/'}>{app.signedIn ? 'Open your list' : 'Go to the start'}</a></p>
     {:else if st === 'bad'}
       <h1 class="h1">Mandate cannot read that.</h1>
       <p class="lede">A Solana address is 32 to 44 letters and numbers. A coin name is short, like JUP.</p>
