@@ -1,8 +1,8 @@
 <!-- Research: the coins being researched for the wallet in view (named at the top, with Change for the wallet menu),
      the deep dives on them and what changed since your last visit. Your own questions show only on your own wallet,
      signed in; anyone else viewing a wallet sees only the shared research on its coins. With no wallet in view, the
-     two ways in and the coins whose shared research finished this week, newest first: a way to look around, never
-     a list of coins Mandate puts forward. -->
+     two ways in and, of the coins this browser opened, those whose research finished this week. Never a coin the
+     visitor did not bring. -->
 <script lang="ts">
   import { app } from '$lib/state/app.svelte';
   import { view } from '$lib/state/view.svelte';
@@ -17,6 +17,7 @@
   import Foot from '$lib/kit/Foot.svelte';
   import Lookup from '$lib/kit/Lookup.svelte';
   import WhoseLine from '$lib/kit/WhoseLine.svelte';
+  import { openedCoins } from '$lib/research/opened';
   import { api } from '$lib/api';
 
   const addr = $derived(view.address);
@@ -29,12 +30,15 @@
   let err = $state('');
   let last = $state<string | null>(null);
 
-  // with no wallet: coins whose shared research finished this week (GET /api/research/recent); none while it cannot be read
+  // with no wallet: of the coins this browser opened, those whose shared research finished this week (GET /api/research/recent)
   type Recent = { mint: string; symbol?: string | null; name?: string | null; researched_at: string };
   let recent = $state<Recent[]>([]);
   $effect(() => {
     if (addr) return;
-    api<{ coins?: Recent[] }>('/api/research/recent').then((x) => (recent = (x?.coins ?? []).filter((c) => c.mint).slice(0, 8)), () => (recent = []));
+    // only coins this browser opened: whatever the read sends, a coin the visitor did not bring is never listed
+    const brought = new Set(openedCoins().map((c) => c.mint));
+    if (!brought.size) return void (recent = []);
+    api<{ coins?: Recent[] }>(`/api/research/recent?mints=${encodeURIComponent([...brought].join(','))}`).then((x) => (recent = (x?.coins ?? []).filter((c) => c.mint && brought.has(c.mint)).slice(0, 8)), () => (recent = []));
   });
   const KEY = (a: string) => `mandate.research.visit.${a}`;
   let run = 0; // each wallet's read is numbered, so an answer from an earlier read is let go
@@ -114,7 +118,7 @@
   {#if !app.signedIn}<p class="act"><button class="btn" onclick={() => app.openSignIn()}>Sign in with your wallet</button></p>{/if}
   {#if recent.length}
     <section class="sec" id="recent">
-      <header><h2 class="h2">Recently researched</h2><span class="by">Coins whose shared research finished this week, newest first</span></header>
+      <header><h2 class="h2">Recently researched</h2><span class="by">Coins you opened whose research finished this week, newest first</span></header>
       <div class="rows rr">{#each recent as c (c.mint)}<a href="/coin/{encodeURIComponent(c.mint)}"><span class="s">{c.symbol || short(c.mint)}</span><span class="n">{c.name && c.name !== c.symbol ? c.name : ''}</span><span class="d">Researched {dd(c.researched_at)}</span><Icon name="right" /></a>{/each}</div>
     </section>
   {/if}

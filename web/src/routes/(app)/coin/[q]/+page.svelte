@@ -35,6 +35,7 @@
   import { readerLines, noStance, tidy } from '$lib/research/words';
   import Yours from '$lib/research/Yours.svelte';
   import { wantsDive } from '$lib/research/dives.svelte';
+  import { rememberOpened } from '$lib/research/opened';
   import Infographic from '$lib/research/Infographic.svelte';
 
   const q = $derived((page.params.q ?? '').trim());
@@ -77,7 +78,7 @@
     read = null;
     readFail = false;
     if (!k) return;
-    getCoinRead(k).then((x) => k === readKey && (read = x), () => k === readKey && (readFail = true));
+    getCoinRead(k).then((x) => k === readKey && ((read = x), rememberOpened(x.coin)), () => k === readKey && (readFail = true));
   });
   let rtry = $state(0);
   let readFail = $state(false);

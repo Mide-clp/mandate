@@ -252,10 +252,13 @@ for (const [coin, w, want] of [[MINT, 1440, 'Wallet '], [MINT, 390, '← Wallet 
 // signed in or out, sees the shared research and never asks for questions at all. The asks answer below holds a
 // question on purpose, as if the door had let one through, so the page itself is tested.
 const OTHER = 'Othr' + '2'.repeat(40);
-const RECENT = { coins: [{ mint: MINT, symbol: 'JUP', name: 'Jupiter', researched_at: end }] };
-for (const [label, signedAs, inView, recent] of [['privacy: own wallet, signed in', WALLET, WALLET, null], ['privacy: another wallet, signed in', OTHER, WALLET, null], ['privacy: a wallet, signed out', null, WALLET, null], ['no wallet: recently researched', null, null, RECENT], ['no wallet: nothing to list', null, null, 404]]) {
+// the read below also sends a coin this browser never opened, as if the server had let one through: the page must drop it
+const RECENT = { coins: [{ mint: MINT, symbol: 'JUP', name: 'Jupiter', researched_at: end }, { mint: 'Bonk' + '3'.repeat(40), symbol: 'NOTMINE', name: 'Not brought', researched_at: end }] };
+for (const [label, signedAs, inView, recent, fresh] of [['privacy: own wallet, signed in', WALLET, WALLET, null], ['privacy: another wallet, signed in', OTHER, WALLET, null], ['privacy: a wallet, signed out', null, WALLET, null], ['no wallet: recently researched', null, null, RECENT], ['no wallet: nothing opened, nothing listed', null, null, RECENT, true], ['no wallet: nothing to list', null, null, 404]]) {
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   if (inView) await ctx.addInitScript((a) => { try { sessionStorage.setItem('m-view', a); } catch {} }, inView);
+  // this browser opened JUP before (and only JUP), unless the visitor is new
+  if (!fresh) await ctx.addInitScript((m) => { try { localStorage.setItem('mandate.opened', JSON.stringify([{ mint: m, symbol: 'JUP', name: 'Jupiter', at: '2026-12-05T10:00:00Z' }])); } catch {} }, MINT);
   if (signedAs) await ctx.route('**/api/me', (route) => route.fulfill({ json: { signed_in: true, subject: signedAs, role: 'user', teams: [], team: null, access: 'member' } }));
   let askReads = 0;
   await ctx.route('**/api/research/**', (route) => {
@@ -273,10 +276,10 @@ for (const [label, signedAs, inView, recent] of [['privacy: own wallet, signed i
   await p.waitForTimeout(1500);
   const text = (await p.evaluate(() => document.querySelector('main')?.innerText ?? '')).replace(/\s+/g, ' ');
   const own = signedAs && signedAs === inView;
-  const must = !inView ? (recent === RECENT ? ['Recently researched', 'JUP', 'Researched 5 Dec'] : ['Research is done on the coins you bring.']) : own ? ['Research for Your wallet', 'Your questions and answers', 'Is the unlock priced in?'] : ['Research for Wallet', 'Mandate is researching 1 of'];
+  const must = !inView ? (recent === RECENT && !fresh ? ['Recently researched', 'JUP', 'Researched 5 Dec'] : ['Research is done on the coins you bring.']) : own ? ['Research for Your wallet', 'Your questions and answers', 'Is the unlock priced in?'] : ['Research for Wallet', 'Mandate is researching 1 of'];
   const never = own ? [] : ['Is the unlock priced in?', 'Your questions', 'Questions and answers'];
-  if (!inView && recent !== RECENT) never.push('Recently researched');
-  if (!inView) never.push('pick', 'buy', 'top coins');
+  if (!inView && (recent !== RECENT || fresh)) never.push('Recently researched');
+  if (!inView) never.push('pick', 'buy', 'top coins', 'NOTMINE', 'Not brought');
   const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160)), ...must.filter((m) => !text.toLowerCase().includes(m.toLowerCase())).map((m) => `missing "${m}"`), ...never.filter((m) => text.toLowerCase().includes(m.toLowerCase())).map((m) => `shows "${m}"`)];
   if (!own && askReads) problems.push(`read questions ${askReads} times for a wallet that is not the reader's`);
   if (BAN.test(text)) problems.push(`shows "${text.match(BAN)[0]}"`);
