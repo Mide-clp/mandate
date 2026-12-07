@@ -61,7 +61,7 @@ import (
 const notesDailyLimit = 10.0
 
 // followHoldingRules keeps the holdings rules in force in step with what
-// an admin wallet saved (public.settings, key holdings_rules), read at
+// the operator saved (public.settings, key holdings_rules), read at
 // start and every minute after; with nothing saved they are the
 // environment's.
 var followRules sync.Once
@@ -119,7 +119,7 @@ func notesService(st *store.Store, pool *pgxpool.Pool) (*notes.Service, *cg.Clie
 			}
 			return true, ""
 		},
-		// Stop everything, or the notes switched off by an admin wallet
+		// Stop everything, or the notes switched off by the operator
 		Killed: func(ctx context.Context) bool {
 			return st.ServicePaused(ctx, "kill_switch") || st.ServicePaused(ctx, "pause_notes")
 		},

@@ -54,7 +54,7 @@ func (s *Server) getGuide(w http.ResponseWriter, r *http.Request) {
 		out.CheckupsPerDay = DefaultCheckupsPerDay
 	}
 	if out.HoldingsRules == (holdingrules.Rules{}) {
-		out.HoldingsRules = holdingrules.Current() // those in force, as an admin wallet last saved them
+		out.HoldingsRules = holdingrules.Current() // those in force, as the operator last saved them
 	}
 	if out.BatchDays == nil {
 		out.BatchDays = []string{}

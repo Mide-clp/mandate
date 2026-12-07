@@ -11,7 +11,7 @@ import (
 )
 
 // A wallet that is not an admin reads no cost, no AI model and none of the
-// engine's own error text; an admin wallet reads the answer as it is.
+// engine's own error text; the operator reads the answer as it is.
 func TestPlainAnswers(t *testing.T) {
 	eng := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -81,10 +81,10 @@ func TestPlainAnswers(t *testing.T) {
 	}
 	admin = true
 	if _, body := get("/api/research/bundles/b9"); !strings.Contains(body, `"model":"gemini-x"`) || !strings.Contains(body, "cap of $0.10") {
-		t.Fatalf("an admin wallet reads the answer changed: %s", body)
+		t.Fatalf("the operator reads the answer changed: %s", body)
 	}
 	if code, body := get("/api/research/bundles/boom"); code != 500 || !strings.Contains(body, "database error") {
-		t.Fatalf("an admin wallet's failure: %d %s", code, body)
+		t.Fatalf("the operator's failure: %d %s", code, body)
 	}
 }
 
@@ -94,7 +94,7 @@ func itoa(n int) string {
 }
 
 // A question and its answer are read by the wallet that asked, and by
-// nobody else (an admin wallet reads the whole list).
+// nobody else (the operator reads the whole list).
 func TestQuestionsAreTheAskers(t *testing.T) {
 	pool := testPool(t)
 	n := 0
@@ -141,7 +141,7 @@ func TestQuestionsAreTheAskers(t *testing.T) {
 		"b": `{"asks":[{"id":"a1","question":"first"}],"open":true}`,
 		"c": `{"asks":[{"id":"a2","question":"second"}],"open":true}`,
 		"":  `{"asks":[],"open":false}`,
-		// an admin wallet sees only its own (none) on Research; every
+		// the operator sees only its own (none) on Research; every
 		// wallet's only from the console, with all=1
 		"admin": `{"asks":[],"open":false}`,
 	} {

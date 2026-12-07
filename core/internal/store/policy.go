@@ -410,7 +410,7 @@ func (s *Store) EnsureModelPolicy(ctx context.Context, body any) (int, error) {
 		return 0, err
 	}
 	// The seeded policy follows the default when the default changes; a
-	// policy an admin wallet made is left as it is.
+	// policy the operator made is left as it is.
 	if _, err := s.Pool.Exec(ctx, `with old as (
 			select version from mandate.model_policy where active and created_by = 'seed' and body <> $1::jsonb),
 		off as (update mandate.model_policy set active = false where version in (select version from old) returning version)

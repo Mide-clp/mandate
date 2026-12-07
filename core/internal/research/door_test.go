@@ -74,7 +74,7 @@ func TestDoor(t *testing.T) {
 		{"GET", "/api/research/subjects/abc/market?x=1&y=2", "", "", 200, `"auth":"","method":"GET","path":"/api/subjects/abc/market","query":"x=1&y=2"`},
 		{"GET", "/api/research/bundles/b1", "", "", 200, `"/api/bundles/b1"`},
 		// the live events, AI sessions and the engine's counts tell of every
-		// job and coin: admin wallets only; to anyone else they do not exist (404)
+		// job and coin: the operator only; to anyone else they do not exist (404)
 		{"GET", "/api/research/events", "", "", 404, DoorNothing},
 		{"GET", "/api/research/events", "member", "", 404, DoorNothing},
 		{"GET", "/api/research/research/counts", "", "", 404, DoorNothing},
@@ -86,14 +86,14 @@ func TestDoor(t *testing.T) {
 		{"GET", "/api/research/healthz", "", "", 200, `"path":"/healthz"`},
 		{"GET", "/api/research/subjects/none", "", "", 404, DoorNothing}, // the engine's status comes back, in the door's words
 		{"GET", "/api/research/subjects/abc/cost", "", "", 404, DoorNothing},
-		// every other read: admin wallets only
+		// every other read: the operator only
 		{"GET", "/api/research/settings", "", "", 404, DoorNothing},
 		{"GET", "/api/research/money/home", "member", "", 404, DoorNothing},
 		{"GET", "/api/research/money/home", "admin", "", 200, `"/api/money/home"`},
 		{"GET", "/api/research/runs/r1/retry", "", "", 404, DoorNothing},
 		{"GET", "/api/research/controls", "", "", 404, DoorNothing},
 		{"GET", "/api/research/stages", "", "", 404, DoorNothing},
-		// a list of every coin's: admin wallets only; one coin's or one deep dive's: anyone
+		// a list of every coin's: the operator only; one coin's or one deep dive's: anyone
 		{"GET", "/api/research/subjects", "", "", 404, DoorNothing},
 		{"GET", "/api/research/bundles", "member", "", 404, DoorNothing},
 		{"GET", "/api/research/bundles", "admin", "", 200, `"/api/bundles"`},
@@ -101,14 +101,14 @@ func TestDoor(t *testing.T) {
 		{"GET", "/api/research/evidence?run_id=r1", "", "", 200, `"/api/evidence"`},
 		{"GET", "/api/research/evidence", "", "", 404, DoorNothing},
 		{"GET", "/api/research/runs?wallet=WaLLetA", "", "", 404, DoorNothing},
-		// the session: any signed-in wallet is signed in (it may ask), and an
-		// admin wallet is marked; nothing else is served there
+		// the session: any signed-in wallet is signed in (it may ask); it
+		// never says who is the operator, and nothing else is served there
 		{"GET", "/api/research/session", "", "", 200, `{"signed_in":false,"writes_enabled"`},
 		{"GET", "/api/research/session", "member", "", 200, `{"signed_in":true,"writes_enabled"`},
 		{"GET", "/api/research/session", "admin", "", 200, `{"signed_in":true,"writes_enabled"`},
 		{"POST", "/api/research/session", "admin", "", 403, DoorClosed},
 		{"DELETE", "/api/research/session", "admin", "", 403, DoorClosed},
-		// writes: admin wallets, with the engine's token added here
+		// writes: the operator, with the engine's token added here
 		{"POST", "/api/research/bundles/b1/retry", "", "", 404, DoorNothing},
 		{"POST", "/api/research/bundles/b1/retry", "member", "", 404, DoorNothing},
 		{"POST", "/api/research/bundles/b1/retry", "admin", "", 200, `"auth":"Bearer ` + token + `","method":"POST"`},
@@ -139,7 +139,7 @@ func TestDoor(t *testing.T) {
 
 func TestDoorStreamsEvents(t *testing.T) {
 	eng := doorEngine(t)
-	// the live events are for admin wallets
+	// the live events are for the operator (admin token)
 	d := &Door{Seam: New(Config{BaseURL: eng.URL}), Who: func(*http.Request) Who { return Who{Signed: "admin", Admin: true} }}
 	front := httptest.NewServer(d.Handler())
 	t.Cleanup(front.Close)

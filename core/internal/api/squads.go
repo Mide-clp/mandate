@@ -25,7 +25,7 @@ func (s *Server) squadsRoutes(mux *http.ServeMux) {
 }
 
 // squadsTeam finds the team kept for a Squads address and whether the
-// request comes from one of its members (or an admin wallet).
+// request comes from one of its members (or the operator's console session).
 func (s *Server) squadsTeam(r *http.Request, address string) (team store.Team, kept, member, signedIn bool) {
 	ctx := r.Context()
 	t, err := s.Store.TeamByMultisig(ctx, address)

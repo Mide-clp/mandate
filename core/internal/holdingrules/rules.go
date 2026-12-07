@@ -277,7 +277,7 @@ const MostCoins = 25
 
 var current atomic.Pointer[Rules]
 
-// Current is the rules in force: those an admin wallet saved (Use), else
+// Current is the rules in force: those the operator saved (Use), else
 // the environment's.
 func Current() Rules {
 	if p := current.Load(); p != nil {

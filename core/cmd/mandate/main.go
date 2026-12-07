@@ -138,7 +138,7 @@ func main() {
 	if rs := useResearch(pool); rs != nil { // the engine's AI spend, counted under the one daily ceiling
 		loops.Go(ctx, "ai-spend", func(ctx context.Context) { keepEngineSpend(ctx, pool, rs.SpentToday) })
 	}
-	useAdmin(srv, st, pool)    // Running Mandate for admin wallets: /api/admin/
+	useAdmin(srv, st, pool)    // the operator's controls (admin token): /api/admin/
 	useWallets(srv, st, pool)  // Holdings: GET /api/wallets/{address}, public, never starts a note
 	useSales(srv, pool)        // the prepared sale, parked: mounted only with MANDATE_SALE=on
 	useActivity(srv, pool, dk) // Activity: GET /api/activity, public; How it works' facts: GET /api/guide

@@ -1,4 +1,4 @@
-// Package admin is Running Mandate for the admin wallets: the switches for
+// Package admin is the operator's controls (admin token only): the switches for
 // each part of the service, and what the AI work cost today.
 //
 //	GET /api/admin/controls         every part: {part, label, help, on, by, at}
@@ -46,7 +46,7 @@ type Part struct {
 	Label string     `json:"label"`
 	Help  string     `json:"help"`
 	On    bool       `json:"on"`
-	By    string     `json:"by,omitempty"` // the admin wallet that last switched it, short
+	By    string     `json:"by,omitempty"` // who last switched it ("operator")
 	At    *time.Time `json:"at,omitempty"`
 	// Known is false when the part's state could not be read (the research
 	// engine did not answer); On is then not to be trusted.
@@ -278,7 +278,7 @@ func (s *Service) Costs(ctx context.Context) []Cost {
 // RulesKey is the saved holdings rules' key in public.settings.
 const RulesKey = "holdings_rules"
 
-// SavedRules reads the holdings rules an admin wallet saved; ok false when
+// SavedRules reads the holdings rules the operator saved; ok false when
 // none are.
 func SavedRules(ctx context.Context, pool *pgxpool.Pool) (holdingrules.Rules, bool, error) {
 	var raw []byte

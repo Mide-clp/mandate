@@ -48,7 +48,7 @@ type Who struct {
 //     that wallet's researched coins only.
 //   - A signed-in wallet may ask a question on a coin Mandate sent
 //     (POST subjects/{id}/asks).
-//   - Every other read and every other write is for an admin wallet. The
+//   - Every other read and every other write is for the operator. The
 //     engine's write token is added here, for those writes only; a browser
 //     never holds it, and its cookies and sign-in never reach the engine.
 //   - A write that would add a coin outside Mandate's rules, or switch on
@@ -132,10 +132,10 @@ const Prefix = "/api/research/"
 // PublicRead says whether GET {rest} is open to anyone: one coin's
 // research, a deep dive, a report, a question, and the lists of those by
 // coin. The live events, AI sessions (runs) and the engine's counts tell of
-// every job and coin at once, so they are for admin wallets only.
+// every job and coin at once, so they are for the operator only.
 func PublicRead(rest string) bool {
 	if strings.HasSuffix(rest, "/retry") || strings.HasSuffix(rest, "/cost") {
-		return false // what a coin's research cost is for admin wallets
+		return false // what a coin's research cost is for the operator (admin token)
 	}
 	switch rest {
 	case "healthz", "bundles", "evidence", "reports", "thesis/states", "subjects":
@@ -152,7 +152,7 @@ func PublicRead(rest string) bool {
 
 // Scoped says whether a read of {rest} names what it is about. A list is
 // open only with a filter the engine or the door applies (a wallet, a
-// coin, a run); every coin at once is for admin wallets.
+// coin, a run); every coin at once is for the operator (admin token).
 func Scoped(rest string, q url.Values) bool {
 	has := func(k string) bool { return strings.TrimSpace(q.Get(k)) != "" }
 	switch rest {
@@ -304,14 +304,14 @@ func (d *Door) Handler() http.Handler {
 		switch {
 		case read && (who.Admin || (PublicRead(rest) && Scoped(rest, r.URL.Query()))):
 		case read:
-			// a read only an admin wallet may make: as if it did not exist
+			// a read only the operator may make: as if it did not exist
 			doorSay(w, http.StatusNotFound, DoorNothing)
 			return
 		case r.Method != http.MethodPost && r.Method != http.MethodPut && r.Method != http.MethodPatch && r.Method != http.MethodDelete:
 			doorSay(w, http.StatusMethodNotAllowed, DoorNothing)
 			return
 		case !who.Admin && askOn(r.Method, rest) == "":
-			// every change but a question is an admin wallet's: as if it did not exist
+			// every change but a question is the operator's: as if it did not exist
 			doorSay(w, http.StatusNotFound, DoorNothing)
 			return
 		case Closed(rest):
@@ -333,7 +333,7 @@ func (d *Door) Handler() http.Handler {
 		if sub := askOn(r.Method, rest); sub != "" {
 			t.asker, t.askOn = who.Signed, sub
 		}
-		// a question is its asker's own, for an admin wallet too: only the
+		// a question is its asker's own, for the operator too: only the
 		// console asks for every wallet's, with all=1
 		every := false
 		if q := r.URL.Query(); q.Has("all") {

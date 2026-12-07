@@ -125,7 +125,7 @@ type Server struct {
 	// Forget removes what Mandate keeps for a wallet beyond its sessions
 	// and sign-in records (its list), for DELETE /api/me. Nil: nothing more.
 	Forget func(ctx context.Context, wallet string) error
-	// Admin serves /api/admin/ (internal/admin), for admin wallets.
+	// Admin serves /api/admin/ (internal/admin), for the operator (admin token).
 	Admin http.Handler
 	// AdminToken is the operator's admin token, read from its file at each
 	// admin request; "" (or nil) closes every admin path.
