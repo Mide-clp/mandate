@@ -116,5 +116,3 @@ export type ConditionPage = {
 
 export const getCondition = (q: string, id: string | number) => api<ConditionPage>(`/api/coins/${encodeURIComponent(q)}/conditions/${encodeURIComponent(String(id))}`);
 
-/** A condition's own page, by its number in the note. */
-export const conditionHref = (q: string, n: number) => `/coin/${encodeURIComponent(q)}/conditions/${n}`;
