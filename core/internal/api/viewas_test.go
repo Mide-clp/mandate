@@ -94,6 +94,33 @@ func TestViewAs(t *testing.T) {
 			t.Errorf("%s %s from a view-only sign-in: %d %v, want 403 and the plain line", w.method, w.path, code, out)
 		}
 	}
+	// keeping rules on a listed Squads is the one write let through
+	listed, unlisted := "MuLtisigKeep"+strings.Repeat("1", 32), "MuLtisigNot"+strings.Repeat("2", 33)
+	keepSrv := &Server{Store: f.s, Guard: guard, AdminToken: func() string { return token }, ViewAs: true, ViewAsKeep: []string{listed},
+		Mode: func(context.Context) Mode { return Mode{Mode: "live"} }}
+	keep := keepSrv.Handler()
+	watch := func(body string) (int, map[string]any) {
+		req := httptest.NewRequest("POST", "/api/watch", strings.NewReader(body))
+		req.AddCookie(cookie)
+		req.Header.Set("Origin", origin)
+		rec := httptest.NewRecorder()
+		keep.ServeHTTP(rec, req)
+		var out map[string]any
+		_ = json.Unmarshal(rec.Body.Bytes(), &out)
+		return rec.Code, out
+	}
+	if code, out := watch(`{"address":"` + listed + `","rules":[{"id":"x"}]}`); code == http.StatusForbidden {
+		t.Errorf("keeping rules on a listed Squads was refused: %v", out)
+	}
+	for _, body := range []string{`{"address":"` + unlisted + `","rules":[{"id":"x"}]}`, `{"address":"` + listed + `","share":"s","rules":[{"id":"x"}]}`} {
+		if code, out := watch(body); code != http.StatusForbidden || out["sentence"] != ViewOnlyLine {
+			t.Errorf("view-only keep %s: %d %v, want 403", body, code, out)
+		}
+	}
+	if code, _ := do(keep, "PUT", "/api/policy"); code != http.StatusForbidden {
+		t.Errorf("a listed Squads lets other writes through: %d", code)
+	}
+
 	// a wallet's own sign-in is untouched
 	other := f.session(walletA)
 	req := httptest.NewRequest("DELETE", "/api/me", nil)

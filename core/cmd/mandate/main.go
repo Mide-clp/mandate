@@ -117,6 +117,7 @@ func main() {
 		InternalToken: func() string { return keys.Value(keys.Internal) },
 		WebDir:        env("WEB_DIR", "/app/web"),
 		ViewAs:        env("DEV_VIEW_AS", "") == "1", // local testing only (.env.example)
+		ViewAsKeep:    strings.FieldsFunc(env("DEV_VIEW_AS_KEEP", ""), func(r rune) bool { return r == ',' || r == ' ' }),
 	}
 	if srv.ViewAs {
 		log.Printf("%s: view as a wallet is on (MANDATE_DEV_VIEW_AS=1): for local testing only, never on a public deployment", app.Name)

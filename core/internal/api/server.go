@@ -127,6 +127,10 @@ type Server struct {
 	// local testing only): with the admin token too, it opens a view-only
 	// sign-in as any wallet (viewas.go). Off, the route answers 404.
 	ViewAs bool
+	// ViewAsKeep are the Squads addresses (MANDATE_DEV_VIEW_AS_KEEP, local
+	// testing only) a view-only sign-in may keep rules on with POST
+	// /api/watch, as the member it views as; every other write stays refused.
+	ViewAsKeep []string
 	// CheckupKind says what an address to check is (resolve's kinds:
 	// squads, wallet, mint) and, for a Squads, its multisig; an error is
 	// Solana's. Set, a check-up runs on a Squads only. Nil: on any address.

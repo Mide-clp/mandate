@@ -1,11 +1,13 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"io"
 	"log"
 	"net/http"
 	"strings"
@@ -105,6 +107,11 @@ func (s *Server) viewOnly(next http.Handler) http.Handler {
 			problem(w, http.StatusServiceUnavailable, "unavailable", "Mandate could not check your sign-in. Try again in a minute.")
 			return
 		}
+		if marked && s.viewAsKeep(r) {
+			log.Printf("view-as: keeping rules on a listed Squads from a view-only sign-in")
+			next.ServeHTTP(w, r)
+			return
+		}
 		if marked {
 			log.Printf("view-as: refused %s %s from a view-only sign-in", r.Method, r.URL.Path)
 			problem(w, http.StatusForbidden, "view_only", ViewOnlyLine)
@@ -124,6 +131,35 @@ func (s *Server) viewOnlySession(ctx context.Context, hash []byte) (bool, error)
 		return false, nil
 	}
 	return err == nil, err
+}
+
+// viewAsKeep reports whether r keeps rules (POST /api/watch) on a Squads
+// listed in ViewAsKeep, named by its address with no share link: the one
+// write a view-only sign-in may make, for local testing. The body is read
+// and put back for the route.
+func (s *Server) viewAsKeep(r *http.Request) bool {
+	if !s.ViewAs || len(s.ViewAsKeep) == 0 || r.Method != http.MethodPost || r.URL.Path != "/api/watch" {
+		return false
+	}
+	b, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+	r.Body = io.NopCloser(bytes.NewReader(b))
+	if err != nil {
+		return false
+	}
+	var in struct {
+		Address string `json:"address"`
+		Share   string `json:"share"`
+	}
+	if json.Unmarshal(b, &in) != nil || in.Share != "" {
+		return false
+	}
+	a := strings.TrimSpace(in.Address)
+	for _, k := range s.ViewAsKeep {
+		if a != "" && a == strings.TrimSpace(k) {
+			return true
+		}
+	}
+	return false
 }
 
 func safeMethod(m string) bool {

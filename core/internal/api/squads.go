@@ -17,6 +17,7 @@ import (
 
 func (s *Server) squadsRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/squads/{address}/suggestions", s.getSquadsSuggestions)
+	mux.HandleFunc("GET /api/teams/{address}/suggestions", s.getSquadsSuggestions) // the same, by the Squads' address
 }
 
 // squadsTeam finds the team kept for a Squads address and whether the
