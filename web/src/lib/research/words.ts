@@ -68,7 +68,7 @@ export const runWord = (r: DiveRun | null, over: boolean): [string, 'check' | 'c
   !r ? [over ? 'Did not take part' : 'Not started yet', 'dash'] : r.status === 'done' ? ['Finished', 'check'] : r.status === 'running' ? ['Researching now', 'clock'] : r.status === 'failed' || r.status === 'cancelled' ? ['Did not finish', 'dash'] : ['Not started yet', 'dash'];
 
 /** A researcher's own summary, shown only when it reads as research: one that talks about how the work ran is left out. */
-const INSIDE = /\b(sessions?|budgets?|tool (?:calls?|execution)|prompts?|no usable data|research modules?|API records|unopened source|capping confidence|timeouts?|data gaps|after \d+ turns|contrarian|synthesis)\b/i;
+const INSIDE = /\b(sessions?|budgets?|tool (?:calls?|execution)|prompts?|no usable data|timeouts?|data gaps|after \d+ turns|contrarian|synthesis)\b/i;
 export const readerText = (t: string | null | undefined) => (t && !INSIDE.test(t) ? t : '');
 
 /** Lines the research wrote, as a reader gets them: its own reference marks taken off, and any line about how the work ran left out. */
