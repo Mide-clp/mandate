@@ -75,15 +75,20 @@
 
 <style>
   .whose { border-bottom: 1px solid var(--rule); padding: 0 0 12px; margin-bottom: 20px; }
-  .whose > p { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--ink-2); font-size: 14.5px; }
-  .whose .gl { display: inline-flex; color: var(--ink-3); align-self: flex-start; padding-top: 3px; }
-  .whose .t { flex: 1 1 0; min-width: 0; }
+  .whose > p { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; color: var(--ink-2); font-size: 14.5px; }
+  .whose .gl { display: inline-flex; color: var(--ink-3); align-self: center; }
+  .whose .t { min-width: 0; }
   .whose .t b { font-weight: 600; color: var(--ink); }
   .whose .mono { font-size: 13px; }
-  .whose .acts { margin-left: auto; display: inline-flex; gap: 16px; align-self: flex-start; }
+  .whose .acts { display: inline-flex; gap: 16px; margin-left: 8px; }
   .lk { background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .nm { display: flex; gap: 8px; flex-wrap: wrap; max-width: 640px; margin-top: 12px; }
   .nm input { flex: 1 1 220px; min-width: 0; }
   .hint { color: var(--ink-3); font-size: 13px; margin-top: 8px; }
   .err { color: var(--red); margin-top: 8px; }
+  @media (max-width: 860px) {
+    .whose > p { display: block; }
+    .whose .gl { display: inline-flex; vertical-align: -3px; margin-right: 6px; }
+    .whose .acts { display: flex; margin: 8px 0 0; }
+  }
 </style>

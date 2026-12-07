@@ -121,7 +121,7 @@
   const worth = $derived(d ? Math.max(d.total_usd ?? 0, priced.reduce((t, r) => t + (r.value_usd ?? 0), 0)) : 0);
   // a wallet someone checked goes at the top of the switcher's list, with what its page says now
   $effect(() => {
-    if (d && !mine && !treasury && d.state !== 'unavailable') { const [a, w, n] = [address, worth > 0 ? worth : null, needs.length]; untrack(() => view.remember(a, w, n)); }
+    if (d && !mine && !treasury && d.state !== 'unavailable') { const [a, w, n] = [address, priced.length || total === 0 ? worth : null, needs.length]; untrack(() => view.remember(a, w, n)); }
   });
   const shareOf = (v: number | null | undefined) => (v != null && worth > 0 ? v / worth : null);
   /** The left out, coins worth researching by value first, then by value. */
@@ -188,7 +188,8 @@
 <svelte:head>{#if !treasury}<title>{mine ? 'Your coins' : `Wallet ${short(address)}`} · Mandate</title>{/if}</svelte:head>
 
 {#snippet readAt()}{eyebrowAt}{/snippet}
-{#snippet eyebrow()}{#if treasury}<p class="eyebrow">Treasury research · <span class="mono">{short(address)}</span>{eyebrowAt}</p>{:else}<WhoseLine {address} naming after={readAt} />{/if}{/snippet}
+{#snippet eyebrow()}{#if treasury}<p class="eyebrow">Treasury research · <span class="mono">{short(address)}</span>{eyebrowAt}</p>{/if}{/snippet}
+{#snippet whose()}{#if !treasury}<WhoseLine {address} naming after={readAt} />{/if}{/snippet}
 {#snippet other()}{#if !treasury}<p class="act"><AnotherAddress /></p>{/if}{/snippet}
 {#snippet tabs(x: HoldingsPage)}
   {#if mine}<nav class="tabs2" aria-label="Your coins"><a href="/" aria-current={tab === 'hold' ? 'page' : undefined}>Holdings {x.judged.length + x.listed.length}</a><a href="/?tab=list" aria-current={tab === 'list' ? 'page' : undefined}>Your list{listed === null ? '' : ` ${listed}`}</a></nav>
@@ -266,14 +267,14 @@
 {#if notAddress}
   <header class="ph"><p class="eyebrow">Wallet</p><h1 class="h1">This is not a Solana address.</h1><p class="lede">A Solana address is 32 to 44 letters and numbers. Check that all of it was copied.</p>{@render other()}</header><Foot />
 {:else if err || d?.state === 'unavailable'}
-  <header class="ph">{@render eyebrow()}<h1 class="h1">{spent ? 'Mandate cannot read more wallets for you today.' : `Mandate could not read this ${W} just now.`}</h1><p class="lede">{spent ? `You can read this ${W} after 00:00 UTC.` : err || 'Solana did not give its coins. Try again in a minute.'}</p>{#if !spent}<p class="act two"><button class="btn go" onclick={() => { err = ''; d = null; load(address, true); }}>Try again</button>{#if !treasury}<a class="btn" href="/" onclick={() => !mine && view.enter(null)}>Enter another address</a>{/if}</p>{/if}</header><Foot />
+  {@render whose()}<header class="ph">{@render eyebrow()}<h1 class="h1">{spent ? 'Mandate cannot read more wallets for you today.' : `Mandate could not read this ${W} just now.`}</h1><p class="lede">{spent ? `You can read this ${W} after 00:00 UTC.` : err || 'Solana did not give its coins. Try again in a minute.'}</p>{#if !spent}<p class="act two"><button class="btn go" onclick={() => { err = ''; d = null; load(address, true); }}>Try again</button>{#if !treasury}<a class="btn" href="/" onclick={() => !mine && view.enter(null)}>Enter another address</a>{/if}</p>{/if}</header><Foot />
 {:else if !d}
-  <header class="ph" aria-busy="true">{@render eyebrow()}<h1 class="h1"><span class="skel h" aria-hidden="true"></span><span class="vh">Opening this {W}</span></h1><p class="lede say" role="status">{slow ? `Reading this ${W} from Solana…` : ''}</p></header>
+  {@render whose()}<header class="ph" aria-busy="true">{@render eyebrow()}<h1 class="h1"><span class="skel h" aria-hidden="true"></span><span class="vh">Opening this {W}</span></h1><p class="lede say" role="status">{slow ? `Reading this ${W} from Solana…` : ''}</p></header>
   <div class="skrows" aria-hidden="true">{#each [0, 1, 2, 3] as i (i)}<div><span class="skel" style="width:{[18, 24, 15, 21][i]}%"></span><span class="skel" style="width:{[42, 35, 48, 30][i]}%"></span></div>{/each}</div>
 {:else if d.state === 'empty' && !d.left_out?.length && !d.listed.length && !n}
-  <header class="ph">{@render eyebrow()}<h1 class="h1">Mandate found no coins in this {W}.</h1><p class="lede">{treasury ? 'The treasury holds no tokens right now.' : 'The address is a real wallet on Solana, and it holds no tokens right now.'}</p>{@render other()}</header>{#if mine}{@render tabs(d)}{#if tab === 'list'}<YourList onchange={(k) => (listed = k)} />{/if}{/if}<Foot />
+  {@render whose()}<header class="ph">{@render eyebrow()}<h1 class="h1">Mandate found no coins in this {W}.</h1><p class="lede">{treasury ? 'The treasury holds no tokens right now.' : 'The address is a real wallet on Solana, and it holds no tokens right now.'}</p>{@render other()}</header>{#if mine}{@render tabs(d)}{#if tab === 'list'}<YourList onchange={(k) => (listed = k)} />{/if}{/if}<Foot />
 {:else if !n}
-  <header class="ph">{@render eyebrow()}<h1 class="h1">Nothing in this {W} meets Mandate's rules for research.</h1><p class="lede">{allLeft ? 'Each coin here is left out for the reason shown below. ' : ''}You can still open any coin by its name or address.</p>{@render other()}</header>
+  {@render whose()}<header class="ph">{@render eyebrow()}<h1 class="h1">Nothing in this {W} meets Mandate's rules for research.</h1><p class="lede">{allLeft ? 'Each coin here is left out for the reason shown below. ' : ''}You can still open any coin by its name or address.</p>{@render other()}</header>
   {@render tabs(d)}
   {#if tab === 'list'}<YourList onchange={(k) => (listed = k)} />{:else}
   {@render skipped(d)}
@@ -282,7 +283,7 @@
   {/if}
   <Foot />
 {:else}
-  <header class="ph">{@render eyebrow()}<h1 class="h1">{tw(head)}</h1>{#if sub}<p class="lede">{tw(sub)}</p>{/if}</header>
+  {@render whose()}<header class="ph">{@render eyebrow()}<h1 class="h1">{tw(head)}</h1>{#if sub}<p class="lede">{tw(sub)}</p>{/if}</header>
   <div class="kpis" style="--n:{top2 ? 3 : 2}">
     <div><span class="lab">In {treasury ? 'the treasury' : 'this wallet'}</span><p class="v">{worth > 0 ? usd(worth) : 'No price'}</p><p class="s">{priced.length < total ? `${coins(total)}, ${priced.length} with a price from CoinGecko` : `${coins(total)}, with prices from CoinGecko`}</p></div>
     <div>

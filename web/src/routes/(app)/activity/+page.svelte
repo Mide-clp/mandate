@@ -62,12 +62,12 @@
   </header>
   <Foot />
 {:else if err}
-  <header class="ph"><WhoseLine before="Activity on the coins in" /><h1 class="h1">Mandate could not open Activity just now.</h1><p class="lede">{err}</p></header><Foot />
+  <WhoseLine before="Activity on the coins in" /><header class="ph"><h1 class="h1">Mandate could not open Activity just now.</h1><p class="lede">{err}</p></header><Foot />
 {:else if !d}
   <p class="wait">Opening Activity…</p>
 {:else}
+  <WhoseLine before="Activity on the coins in" />
   <header class="ph">
-    <WhoseLine before="Activity on the coins in" />
     <h1 class="h1">{d.sentence}</h1>
     <p class="lede">{#if d.empty}{d.sub}{:else}What Mandate did on the coins it researches in {view.mine ? 'your' : 'this'} wallet, one sentence each, newest first.{/if}</p>
     {#if !d.empty}

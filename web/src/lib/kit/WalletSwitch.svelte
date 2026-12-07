@@ -38,17 +38,20 @@
     if (!view.menu) mine = false;
   });
 
-  const others = $derived(view.checked.filter((c) => c.address !== app.wallet));
+  // one row a wallet, keyed by its address; never the signed-in wallet, which has its own row
+  const others = $derived(view.checked.filter((c, i, all) => c.address !== app.wallet && all.findIndex((x) => x.address === c.address) === i));
   const here = $derived(view.address);
   const squads = $derived(
     view.teams.length ? view.teams : teams.map((t) => ({ id: t.id, name: t.name, multisig: t.treasury.multisig, vault_total_usd: null, line: '' }))
   );
-  const name = $derived(view.mine ? 'Your wallet' : here ? view.label(here) || 'Wallet' : 'Wallets');
+  // signed in, the control names the signed-in wallet; the wallet in view is said by the line on the page (15.1)
+  const shown = $derived(app.signedIn ? app.wallet : here);
+  const name = $derived(app.signedIn ? 'Your wallet' : here ? view.label(here) || 'Wallet' : 'Wallets');
   const noYear = (iso: string) => day(iso).replace(/ \d{4}$/, '');
   const needs = (n: number | null | undefined) => (n == null ? '' : n === 0 ? 'No coin needs you' : `${n} ${n === 1 ? 'coin needs' : 'coins need'} you`);
   function said(total: number | null | undefined, n: number | null | undefined, at?: string) {
     const known = total != null || n != null;
-    const parts = known ? [total != null ? usd(total) : '', needs(n)] : ['Not read yet'];
+    const parts = known ? [total === 0 ? '$0' : total != null ? usd(total) : '', needs(n)] : ['Not read yet'];
     if (at) parts.push(`checked ${noYear(at)}`);
     return parts.filter(Boolean).join(' · ');
   }
@@ -115,8 +118,8 @@
   {:else}<button class="signin" onclick={() => app.openSignIn()}>Sign in</button>{/if}
 {:else}
   <span class="menu sw-menu" class:open class:phone>
-    <button bind:this={control} class="sw" class:signin={!phone} class:ph={phone} aria-haspopup="true" aria-expanded={open} aria-label="{name}{here ? ' ' + short(here) : ''}: change wallet" onclick={toggle}>
-      <span class="gl"><Icon name="wallet" /></span>{#if !phone || here}<span class="w" class:own={view.mine}>{name}</span>{/if}{#if here}<span class="mono">{short(here)}</span>{/if}<span class="cv"><Icon name="down" /></span>
+    <button bind:this={control} class="sw" class:signin={!phone} class:ph={phone} aria-haspopup="true" aria-expanded={open} aria-label="{name}{shown ? ' ' + short(shown) : ''}: change wallet" onclick={toggle}>
+      <span class="gl"><Icon name="wallet" /></span>{#if !phone || shown}<span class="w" class:own={app.signedIn}>{name}</span>{/if}{#if shown}<span class="mono">{short(shown)}</span>{/if}<span class="cv"><Icon name="down" /></span>
     </button>
     {#if open}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
@@ -197,7 +200,8 @@
   .bad { color: var(--red); font-size: 14px; padding: 0 8px 6px; }
   .foot { border-top: 1px solid var(--rule); margin-top: 6px; padding-top: 6px; }
   .kept { color: var(--ink-3); font-size: 13px; padding: 8px 12px; }
-  .btn.in { margin: 4px 12px 8px; }
+  .pop .btn.in { background: var(--green); color: var(--on-green); border: 1px solid var(--green); border-radius: var(--r); font-weight: 600; display: flex; align-items: center; justify-content: center; width: calc(100% - 20px); height: 40px; margin: 4px 10px 8px; padding: 0 16px; }
+  .sw-menu.phone .pop .btn.in { height: 48px; }
   .sheet-t { font: 600 16px var(--sans); padding: 8px 12px 0; }
   /* on the phone the menu is a sheet from the bottom, the full width */
   .sw-menu.phone { position: static; }
