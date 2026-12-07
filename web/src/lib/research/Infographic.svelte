@@ -119,7 +119,7 @@
   const shownDive = (v: { finished_at: string | null }) => !!v.finished_at && !!RS.written_at && Math.abs(Date.parse(v.finished_at) - Date.parse(RS.written_at)) < 60000;
   const caseLabel = (name: string, or: string) => vCases.find((c) => c.name === name)?.label || or;
   /** A valuation sentence with its prices rounded as the picture rounds them: "$0.1646" is "$0.16". */
-  const priced = (t: string) => tidy(t).replace(/\$(\d+\.\d+)(?!\d)/g, (_, n: string) => usd(Number(n)));
+  const priced = (t: string) => tidy(t).replace(/\$(\d+\.\d+)(?!\d)/g, (_, n: string) => usd(Number(n))).replace(/\babout (\$[\d.,]+) against \1 (when this was written|today)/g, 'about $1, the same as the price $2');
   const times = (v: number | null) => (v == null ? '' : `${v >= 10 ? v.toFixed(0) : v.toFixed(2).replace(/\.?0+$/, '')} times`);
   const at = (v: number) => (hasVal ? Math.max(0, Math.min(100, ((v - (lowU as number)) / ((highU as number) - (lowU as number))) * 100)).toFixed(1) : '0');
   const gap = $derived(VAL.gap_pct);
@@ -231,7 +231,7 @@
     (RS.view.line || '') + (RS.view.direction !== 'level' ? '' : chances.behind > chances.ahead ? ' Falling behind is more likely than pulling ahead.' : chances.ahead > chances.behind ? ' Pulling ahead is more likely than falling behind.' : '')
   );
   const storyEvidence = $derived(`${CL.length} ${CL.length === 1 ? 'claim' : 'claims'} from ${srcs.length} ${srcs.length === 1 ? 'source' : 'sources'}. ${nFor} count for ${sym}, ${nAg} against${nOff ? `, ${nOff} ${nOff === 1 ? 'is about a risk' : 'are about risks'}` : ''}${nOut ? `, ${nOut} could not be counted` : ''}.`);
-  const storyValue = $derived(hasVal ? `${vWord}: about ${usd(fair as number)} against ${usd(price as number)} today.${((highU as number) - (lowU as number)) / (fair as number) > 0.5 ? ' The range around it is wide.' : ''}` : '');
+  const storyValue = $derived(hasVal ? `${vWord}: about ${usd(fair as number)}${usd(fair as number) === usd(price as number) ? ', the same as the price today' : ` against ${usd(price as number)} today`}.${((highU as number) - (lowU as number)) / (fair as number) > 0.5 ? ' The range around it is wide.' : ''}` : '');
   const storyHolders = $derived(
     OC.holders.count != null
       ? `${OC.holders.count.toLocaleString('en-US')} wallets hold ${sym}${two != null && two >= 40 ? `, but two of them hold ${two > 45 && two < 55 ? 'nearly half' : two.toFixed(0) + '%'} of it` : top10 != null ? `; the 10 largest hold ${top10.toFixed(0)}% of it` : ''}.`
