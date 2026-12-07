@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/mide-clp/longtail-platform/go/clients"
 
@@ -39,12 +40,56 @@ type Starter struct {
 	Signed func(r *http.Request) string
 	// Paused says that no new research starts now. Nil: never.
 	Paused func(ctx context.Context) bool
+	// Progress reads a coin's research in depth as it stands (by address).
+	// Nil: no progress is read, and a coin the engine has is not researched
+	// again from here.
+	Progress func(ctx context.Context, mint, symbol string) (DiveProgress, error)
+	Now      func() time.Time
+}
+
+func (s *Starter) now() time.Time {
+	if s.Now != nil {
+		return s.Now().UTC()
+	}
+	return time.Now().UTC()
 }
 
 // Dive is the answer to POST /api/coin/{q}/dive.
 type Dive struct {
-	State string `json:"state"` // queued, limit or paused
+	State string `json:"state"` // queued, fresh, limit or paused
 	Line  string `json:"line"`
+	// ResearchedAt is when the coin's latest research in depth was written
+	// (set with fresh, and whenever there is one).
+	ResearchedAt *time.Time `json:"researched_at"`
+	// ResetsAt is when the wallet may ask again (set with limit).
+	ResetsAt *time.Time `json:"resets_at"`
+	// Progress is the research as it stands; GET /api/coin/{q}/dive answers
+	// it alone, for the page to read again while it runs.
+	Progress *DiveProgress `json:"progress"`
+}
+
+// FreshFor is how long a coin's research in depth counts as new: a wallet
+// that asks sooner is shown it instead of starting another.
+const FreshFor = 72 * time.Hour
+
+// DiveProgress is a coin's research in depth as it stands.
+type DiveProgress struct {
+	State string `json:"state"` // none, queued, running, done
+	Line  string `json:"line"`
+	// Steps are the parts of the research in the order the page shows them.
+	Steps      []DiveStep `json:"steps"`
+	StepsDone  int        `json:"steps_done"`
+	StartedAt  *time.Time `json:"started_at"`
+	ExpectedBy *time.Time `json:"expected_by"`
+	// ResearchedAt is when the latest finished research was written.
+	ResearchedAt *time.Time `json:"researched_at"`
+}
+
+// DiveStep is one part of the research: waiting, running or done.
+type DiveStep struct {
+	Key   string `json:"key"`
+	Label string `json:"label"`
+	State string `json:"state"`
 }
 
 // The lines a request for research in depth answers with.
@@ -61,34 +106,99 @@ type requester interface {
 	Request(ctx context.Context, mint, symbol, via string) string
 }
 
+// redoer is the research engine when it can research a coin it has again.
+type redoer interface {
+	Redo(ctx context.Context, mint string) string
+}
+
 // StartDive asks for research in depth on a coin, whether or not it has
-// its note, for a signed-in person and inside that wallet's daily share of
-// new coins. A coin the engine already has costs nothing and is queued
-// there already. ok is false for a text that is no coin on Solana.
+// its note, for a signed-in person and inside that wallet's daily share.
+// A coin being researched now answers queued and uses no share; one
+// researched in the last FreshFor answers fresh with its date; an older one
+// is researched again. ok is false for a text that is no coin on Solana.
 func (s *Starter) StartDive(ctx context.Context, q string) (d Dive, ok bool, err error) {
 	c, err := s.Desk.Coin(ctx, q)
 	if err != nil || c.Mint == "" {
 		return d, false, err
 	}
 	name := orShort(c.Symbol, c.Mint)
+	now := s.now()
+	p := s.progress(ctx, c.Mint, c.Symbol)
+	answer := func(state, line string) Dive {
+		d := Dive{State: state, Line: line, Progress: p}
+		if p != nil {
+			d.ResearchedAt = p.ResearchedAt
+		}
+		return d
+	}
+	limit := func(line string) Dive {
+		d := answer("limit", line)
+		reset := now.Truncate(24 * time.Hour).Add(24 * time.Hour)
+		d.ResetsAt = &reset
+		return d
+	}
+	if p != nil && (p.State == "queued" || p.State == "running") {
+		return answer("queued", "Mandate is already researching "+name+" in depth. It shows here when it is done."), true, nil
+	}
+	if p != nil && p.ResearchedAt != nil && now.Sub(*p.ResearchedAt) < FreshFor {
+		return answer("fresh", "Mandate researched "+name+" in depth on "+p.ResearchedAt.UTC().Format("2 Jan at 15:04 UTC")+
+			". It researches a coin again after three days, or sooner when its facts change."), true, nil
+	}
 	if s.Paused != nil && s.Paused(ctx) {
-		return Dive{"paused", DivePausedLine}, true, nil
+		return answer("paused", DivePausedLine), true, nil
 	}
 	rq, can := s.Desk.Research.(requester)
 	if !can {
-		return Dive{"limit", DiveOffLine}, true, nil
+		return answer("limit", DiveOffLine), true, nil
 	}
-	switch rq.Request(ctx, c.Mint, c.Symbol, research.ViaCoin) {
+	got := rq.Request(ctx, c.Mint, c.Symbol, research.ViaCoin)
+	if got == research.BringHave && p != nil {
+		// the engine has the coin, and nothing is running or new: research
+		// it again (a coin still on its way answers off, and stays have)
+		if rd, can := s.Desk.Research.(redoer); can {
+			if again := rd.Redo(ctx, c.Mint); again != research.BringOff {
+				got = again
+			}
+		}
+	}
+	switch got {
 	case research.BringQueued:
-		return Dive{"queued", "Mandate has started researching " + name + " in depth. It shows here when it is done."}, true, nil
+		p = s.progress(ctx, c.Mint, c.Symbol)
+		return answer("queued", "Mandate has started researching "+name+" in depth. It shows here when it is done."), true, nil
 	case research.BringHave:
-		return Dive{"queued", "Mandate is already researching " + name + " in depth. It shows here when it is done."}, true, nil
+		return answer("queued", "Mandate is already researching "+name+" in depth. It shows here when it is done."), true, nil
 	case research.BringLimit:
-		return Dive{"limit", DiveMineLine}, true, nil
+		return limit(DiveMineLine), true, nil
 	case research.BringFull:
-		return Dive{"limit", DiveFullLine}, true, nil
+		return limit(DiveFullLine), true, nil
 	}
-	return Dive{"limit", DiveOffLine}, true, nil
+	return answer("limit", DiveOffLine), true, nil
+}
+
+// progress is the coin's research as it stands, or nil when it cannot be read.
+func (s *Starter) progress(ctx context.Context, mint, symbol string) *DiveProgress {
+	if s.Progress == nil {
+		return nil
+	}
+	p, err := s.Progress(ctx, mint, symbol)
+	if err != nil {
+		log.Printf("desk: dive progress on %s: %s", orShort(symbol, mint), clients.RedactText(err.Error()))
+		return nil
+	}
+	return &p
+}
+
+// DiveNow answers GET /api/coin/{q}/dive: the coin's research as it stands.
+func (s *Starter) DiveNow(ctx context.Context, q string) (p DiveProgress, ok bool, err error) {
+	c, err := s.Desk.Coin(ctx, q)
+	if err != nil || c.Mint == "" {
+		return p, false, err
+	}
+	if s.Progress == nil {
+		return DiveProgress{State: "none", Steps: []DiveStep{}}, true, nil
+	}
+	p, err = s.Progress(ctx, c.Mint, c.Symbol)
+	return p, err == nil, err
 }
 
 // AnywayLine is the line when "research it anyway" is asked signed out.
@@ -164,6 +274,10 @@ func (s *Starter) WithStart(h http.Handler) http.Handler {
 			s.dive(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/api/coin/"), "/dive"))
 			return
 		}
+		if r.Method == http.MethodGet && strings.HasPrefix(p, "/api/coin/") && strings.HasSuffix(p, "/dive") {
+			s.diveNow(w, r, strings.TrimSuffix(strings.TrimPrefix(p, "/api/coin/"), "/dive"))
+			return
+		}
 		if r.Method != http.MethodPost || !strings.HasPrefix(p, "/api/coin/") || !strings.HasSuffix(p, "/note") {
 			h.ServeHTTP(w, r)
 			return
@@ -216,6 +330,23 @@ func (s *Starter) dive(w http.ResponseWriter, r *http.Request, q string) {
 		writeStart(w, http.StatusNotFound, map[string]string{"error": "not_found", "sentence": "Mandate knows no coin on Solana by that name or address."})
 	default:
 		writeStart(w, http.StatusOK, d)
+	}
+}
+
+func (s *Starter) diveNow(w http.ResponseWriter, r *http.Request, q string) {
+	if q == "" || strings.Contains(q, "/") || len(q) > 64 {
+		writeStart(w, http.StatusNotFound, map[string]string{"error": "not_found", "sentence": "There is nothing here."})
+		return
+	}
+	p, ok, err := s.DiveNow(r.Context(), q)
+	switch {
+	case err != nil:
+		log.Printf("desk: dive progress: %s", clients.RedactText(err.Error()))
+		writeStart(w, http.StatusServiceUnavailable, map[string]string{"error": "unavailable", "sentence": "Mandate cannot show the research's progress right now. Try again in a minute."})
+	case !ok:
+		writeStart(w, http.StatusNotFound, map[string]string{"error": "not_found", "sentence": "Mandate knows no coin on Solana by that name or address."})
+	default:
+		writeStart(w, http.StatusOK, p)
 	}
 }
 

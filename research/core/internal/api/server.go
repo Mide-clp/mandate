@@ -170,14 +170,16 @@ func (s *Server) healthz(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, code, map[string]any{"ok": dbOK, "db": dbOK, "time": time.Now().UTC()})
 }
 
-// listJobs serves the newest 100 jobs. With ?envelope=1 the body is
-// {rows, next_expected}, the empty states skill's next expected event beside
-// the rows; without it the bare array the existing screens read.
+// listJobs serves the newest 100 jobs, narrowed by ?status=, ?kind= and
+// ?subject_id= when given. With ?envelope=1 the body is {rows,
+// next_expected}, the empty states skill's next expected event beside the
+// rows; without it the bare array the existing screens read.
 func (s *Server) listJobs(w http.ResponseWriter, r *http.Request) {
-	status := r.URL.Query().Get("status")
-	rows, err := many(r.Context(), s.pool, `select id::text, kind, subject, priority, status, attempts, not_before, created_at, started_at,
-		finished_at, worker, run_id::text, error from jobs where ($1 = '' or status = $1)
-		order by created_at desc limit 100`, status)
+	q := r.URL.Query()
+	rows, err := many(r.Context(), s.pool, `select id::text, kind, subject, subject_id::text, priority, status, attempts, not_before, created_at, started_at,
+		finished_at, worker, run_id::text, error from jobs where ($1 = '' or status = $1) and ($2 = '' or kind = $2)
+		and ($3 = '' or subject_id::text = $3)
+		order by created_at desc limit 100`, q.Get("status"), q.Get("kind"), q.Get("subject_id"))
 	if err != nil {
 		writeDBErr(w, err)
 		return

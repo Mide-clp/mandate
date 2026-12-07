@@ -90,9 +90,11 @@ func visitorUse(r *http.Request) string {
 		return useNote
 	case r.Method == http.MethodPost && strings.HasPrefix(p, "/api/coin/") && strings.HasSuffix(p, "/asks"):
 		return useAsk
-	case r.Method == http.MethodPost && strings.HasPrefix(p, "/api/coin/") && strings.HasSuffix(p, "/dive"):
-		// a new coin takes one of the wallet's UseResearch inside the
-		// route; a coin the engine has costs nothing
+	case strings.HasPrefix(p, "/api/coin/") && strings.HasSuffix(p, "/dive"):
+		// POST: a dive started takes one of the wallet's UseResearch inside
+		// the route; a coin being researched or researched in the last
+		// three days costs nothing. GET is the progress a page reads again
+		// while the research runs.
 		return useRead
 	case r.Method == http.MethodPost && strings.HasPrefix(p, "/api/research/subjects/") && strings.HasSuffix(p, "/asks"):
 		return useAsk

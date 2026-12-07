@@ -232,3 +232,64 @@ func TestStartDive(t *testing.T) {
 		t.Fatalf("asked: %v", f.asked)
 	}
 }
+
+// redoResearch is a research engine that has the coin and can research it
+// again.
+type redoResearch struct {
+	askedResearch
+	redo   string
+	redone int
+}
+
+func (f *redoResearch) Redo(ctx context.Context, mint string) string {
+	f.redone++
+	return f.redo
+}
+
+// A coin researched in the last three days answers fresh with its date and
+// starts nothing; an older one is researched again; a used share answers
+// limit with the time it resets; one running answers queued with its
+// progress and uses no share.
+func TestStartDiveFreshAgainAndLimit(t *testing.T) {
+	pool := testPool(t)
+	now := time.Date(2026, 12, 7, 11, 0, 0, 0, time.UTC)
+	s := service(pool, now)
+	f := &redoResearch{askedResearch: askedResearch{says: "have"}, redo: "queued"}
+	s.Research = f
+	at := now.Add(-30 * time.Hour)
+	prog := DiveProgress{State: "done", Steps: []DiveStep{}, ResearchedAt: &at}
+	st := &Starter{Desk: s, Signed: func(*http.Request) string { return "wallet" }, Now: func() time.Time { return now },
+		Progress: func(context.Context, string, string) (DiveProgress, error) { return prog, nil }}
+	h := st.WithStart(http.NotFoundHandler())
+	call := func(method string) (int, Dive) {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(method, "/api/coin/"+mintA+"/dive", nil))
+		var d Dive
+		if method == "GET" {
+			var p DiveProgress
+			_ = json.Unmarshal(rec.Body.Bytes(), &p)
+			d.Progress = &p
+		} else {
+			_ = json.Unmarshal(rec.Body.Bytes(), &d)
+		}
+		return rec.Code, d
+	}
+	if code, d := call("POST"); code != 200 || d.State != "fresh" || d.ResearchedAt == nil || !strings.Contains(d.Line, "on 6 Dec at 05:00 UTC") || f.redone != 0 || len(f.asked) != 0 {
+		t.Fatalf("fresh: %d %+v", code, d)
+	}
+	at = now.Add(-80 * time.Hour)
+	if code, d := call("POST"); code != 200 || d.State != "queued" || !strings.HasPrefix(d.Line, "Mandate has started researching") || f.redone != 1 {
+		t.Fatalf("again: %d %+v (redone %d)", code, d, f.redone)
+	}
+	f.redo = "limit"
+	if code, d := call("POST"); code != 200 || d.State != "limit" || d.Line != DiveMineLine || d.ResetsAt == nil || !d.ResetsAt.Equal(time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC)) {
+		t.Fatalf("limit: %d %+v", code, d)
+	}
+	prog.State = "running"
+	if code, d := call("POST"); code != 200 || d.State != "queued" || d.Progress == nil || d.Progress.State != "running" || f.redone != 2 {
+		t.Fatalf("running: %d %+v (redone %d)", code, d, f.redone)
+	}
+	if code, d := call("GET"); code != 200 || d.Progress.State != "running" {
+		t.Fatalf("progress: %d %+v", code, d.Progress)
+	}
+}

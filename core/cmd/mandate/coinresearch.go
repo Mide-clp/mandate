@@ -28,6 +28,9 @@ import (
 //	MANDATE_RESEARCH_FACTS_CG_PER_DAY  CoinGecko calls the facts may make a day (600; about 9 a coin)
 //
 // Call after useCoins: the read sits in front of the coin desk's routes.
+// diveStarter is the coin door's Starter (useCoins), set before useCoinResearch.
+var diveStarter *desk.Starter
+
 func useCoinResearch(ctx context.Context, srv *api.Server, st *store.Store, pool *pgxpool.Pool, dk *desk.Service) {
 	if dk == nil || srv.Desk == nil {
 		return
@@ -50,6 +53,9 @@ func useCoinResearch(ctx context.Context, srv *api.Server, st *store.Store, pool
 		svc.Engine = &coinresearch.Engine{BaseURL: u, HTTP: &http.Client{Timeout: 8 * time.Second}}
 	}
 	srv.Desk = svc.Handler(srv.Desk)
+	if diveStarter != nil && svc.Engine != nil {
+		diveStarter.Progress = svc.Progress // POST and GET /api/coin/{q}/dive read the research as it stands
+	}
 	if env("CORE_COIN_RESEARCH", "on") == "off" {
 		return
 	}

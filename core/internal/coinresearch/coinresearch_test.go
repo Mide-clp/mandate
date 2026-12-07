@@ -230,3 +230,33 @@ func TestNegatedRiskReadsFor(t *testing.T) {
 		}
 	}
 }
+
+// Progress reads a running dive part by part, a waiting one as queued, and
+// a finished one with its date.
+func TestDiveProgress(t *testing.T) {
+	now := time.Date(2026, 12, 7, 11, 0, 0, 0, time.UTC)
+	old := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	done := []eBundleRow{{ID: "b1", Status: "done", StartedAt: old.Add(-time.Hour), FinishedAt: &old}}
+	p := progressOf(done, nil, nil, "JUP", now)
+	if p.State != "done" || p.ResearchedAt == nil || !p.ResearchedAt.Equal(old) || p.StepsDone != 6 || p.Line != "Mandate researched JUP in depth on 1 Dec." {
+		t.Errorf("done: %+v", p)
+	}
+	p = progressOf(done, []eJob{{Status: "queued", CreatedAt: now}}, nil, "JUP", now)
+	if p.State != "queued" || p.StepsDone != 0 || p.ResearchedAt == nil {
+		t.Errorf("queued: %+v", p)
+	}
+	b := &eBundle{}
+	if err := json.Unmarshal([]byte(`{"runs":[{"role":"project","status":"failed"},{"role":"project","status":"done"},{"role":"social","status":"running"},{"role":"chainfacts","status":"done"}]}`), b); err != nil {
+		t.Fatal(err)
+	}
+	run := append([]eBundleRow{{ID: "b2", Status: "running", StartedAt: now.Add(-5 * time.Minute)}}, done...)
+	p = progressOf(run, []eJob{{Status: "running"}}, func(string) *eBundle { return b }, "JUP", now)
+	st := map[string]string{}
+	for _, s := range p.Steps {
+		st[s.Key] = s.State
+	}
+	if p.State != "running" || p.StepsDone != 2 || st["project"] != "done" || st["social"] != "running" || st["onchain"] != "done" || st["review"] != "waiting" ||
+		p.ExpectedBy == nil || p.Line != "Mandate is researching JUP in depth: 2 of 6 parts done. Expected by 11:10 UTC." {
+		t.Errorf("running: %+v", p)
+	}
+}

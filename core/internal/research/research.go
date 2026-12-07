@@ -33,6 +33,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -281,6 +282,45 @@ type item struct {
 		Stage    string `json:"stage"`
 		ReportID string `json:"report_id"`
 	} `json:"research"`
+}
+
+// Redo asks for a new deep dive on a coin the engine has, inside the
+// asker's daily share (Config.Allow). BringQueued: asked; BringHave: one is
+// waiting already, and no share is used; BringLimit: the share is used;
+// BringOff: the engine does not have the coin or did not take it.
+func (s *Seam) Redo(ctx context.Context, mint string) string {
+	if s == nil || mint == "" || s.token() == "" {
+		return BringOff
+	}
+	sid, item, ok, err := s.Added(ctx, mint)
+	if err != nil || !ok || item == "" {
+		return BringOff
+	}
+	var open []struct {
+		Status string `json:"status"`
+	}
+	if err := s.call(ctx, readTimeout, http.MethodGet, "/api/jobs?kind=research&subject_id="+url.QueryEscape(sid), nil, &open, http.StatusOK); err != nil {
+		return BringOff
+	}
+	for _, j := range open {
+		if j.Status == "queued" || j.Status == "running" {
+			return BringHave
+		}
+	}
+	if s.cfg.Allow != nil {
+		if err := s.cfg.Allow(ctx); err != nil {
+			return BringLimit
+		}
+	}
+	var out map[string]any
+	if err := s.call(ctx, writeTimeout, http.MethodPost, "/api/watchlist-items/"+url.PathEscape(item)+"/research", map[string]any{}, &out,
+		http.StatusCreated, http.StatusConflict); err != nil {
+		return BringOff
+	}
+	if _, refused := out["error"]; refused {
+		return BringHave
+	}
+	return BringQueued
 }
 
 // Add sends one coin now: it goes on the engine's list and a deep dive is
