@@ -115,6 +115,11 @@
 
   const news = $derived(read.recent.filter((x) => x.kind === 'news' && x.text).slice(0, 6));
 
+  const socialSay = $derived.by(() => {
+    const t = d.checks.social?.reason ?? '';
+    return /nothing out of line/i.test(t) ? 'Nothing out of line in the figures Mandate reads every day.' : t;
+  });
+
   /* timeline */
   const longNext = $derived(RS.view.next_check_at ?? null);
   const coming = $derived(
@@ -491,7 +496,7 @@
             {/if}
             {#if HT.length}
               <div class="panel"><h3>The {HT.length} largest wallets</h3>
-                <div class="hbars">{#each HT as w (w.rank)}<div class:big={w.share > 10}><span>{w.rank}</span><a class="mono" href="https://solscan.io/account/{encodeURIComponent(w.address)}" target="_blank" rel="noopener noreferrer" title={w.label || 'Not named'}>{shortAddr(w.address)}</a><span class="trk"><i style="width:{((w.share / (HT[0].share || 1)) * 100).toFixed(1)}%"></i></span><b>{w.share.toFixed(1)}%</b></div>{/each}</div>
+                <div class="hbars">{#each HT as w (w.rank)}<div class:big={w.share > 10} style={HT.some((x) => x.label) ? 'grid-template-columns:18px 132px minmax(0,1fr) 50px' : ''}><span>{w.rank}</span><a class:mono={!w.label} href="https://solscan.io/account/{encodeURIComponent(w.address)}" target="_blank" rel="noopener noreferrer" title={w.label ? shortAddr(w.address) : 'Not named'}>{w.label || shortAddr(w.address)}</a><span class="trk"><i style="width:{((w.share / (HT[0].share || 1)) * 100).toFixed(1)}%"></i></span><b>{w.share.toFixed(1)}%</b></div>{/each}</div>
                 {#if htr.length > 2}<h3 style="margin-top:22px">Wallets that hold it, over time</h3><div style="margin-top:8px">{@html spark(htr.map((t) => t.value), 400, 46)}</div><div class="rngl"><span>{dd(htr[0].at)}: {htr[0].value.toLocaleString('en-US')}</span><span>{dd(htr[htr.length - 1].at)}: {htr[htr.length - 1].value.toLocaleString('en-US')}</span></div>{/if}
               </div>
             {/if}
@@ -520,15 +525,15 @@
       {#if has.community}
         <section class="blk" id="community" aria-labelledby="h-community">
           {@render head('community', 'Community and news', social[0]?.at ? `Read ${ddt(social[0].at)}` : '')}
-          <div class="hero2"><div>{#if storyCrowd}<p class="story">{storyCrowd}</p>{/if}{#if d.checks.social?.reason}<p class="say">{d.checks.social.reason}</p>{/if}</div>{#if per}<div class="art">{@html ART.crowd(per)}</div>{/if}</div>
-          {#if social.length}<div class="figs4" style="grid-template-columns:repeat({Math.min(4, social.length)},1fr)">{#each social.slice(0, 4) as f (f.key)}<div class="fig"><p class="l">{f.label}</p><p class="v">{f.display}</p><p class="s">{f.sub ? f.sub + ' · ' : ''}From {f.source}</p></div>{/each}</div>{/if}
-          {#if news.length}
+          <div class="hero2"><div>{#if storyCrowd}<p class="story">{storyCrowd}</p>{/if}{#if socialSay}<p class="say">{socialSay}</p>{/if}</div>{#if per}<div class="art">{@html ART.crowd(per)}</div>{/if}</div>
+          {#if social.length}<div class="figs4 soc" style="--n:{Math.min(4, social.length)}">{#each social.slice(0, 4) as f (f.key)}<div class="fig"><p class="l">{f.label}</p><p class="v">{f.display}</p><p class="s">{f.sub ? f.sub + ' · ' : ''}From {f.source}</p></div>{/each}</div>{/if}
+          {#if news.length || d.checks.news?.reason}
             <div class="panel"><h3>In the news</h3>
-              <ul class="plain">{#each news as n, i (i)}<li><Icon name="book" /><span>{n.text} <span class="faint">{dd(n.at)}{#if n.source?.name} · {#if safeUrl(n.source.url)}<a href={safeUrl(n.source.url)} target="_blank" rel="noopener noreferrer">{n.source.name}</a>{:else}{n.source.name}{/if}{/if}</span></span></li>{/each}</ul>
+              {#if news.length}<ul class="newsl">{#each news as n, i (i)}<li><span class="when">{dd(n.at)}</span><span>{n.text}{#if n.source?.name}<small><span class="d">{dd(n.at)} ·&nbsp;</span>{#if safeUrl(n.source.url)}<a href={safeUrl(n.source.url)} target="_blank" rel="noopener noreferrer">{n.source.name}</a>{:else}{n.source.name}{/if}</small>{/if}</span></li>{/each}</ul>{/if}
+              {#if d.checks.news?.reason}<p class="note">{d.checks.news.reason}{read.record.news_read_at ? ` Read ${ddt(read.record.news_read_at)}.` : ''}</p>{/if}
               {#if news.some((n) => n.source && !n.source.opened)}<p class="note">Headlines as their sources printed them. Mandate rests a claim only on a page it opened.</p>{/if}
             </div>
           {/if}
-          {#if d.checks.news?.reason}<div class="panel"><h3>News</h3><p style="margin-top:6px;max-width:64ch">{d.checks.news.reason} {#if read.record.news_read_at}<span class="muted">Read {ddt(read.record.news_read_at)}.</span>{/if}</p></div>{/if}
         </section>
       {/if}
 

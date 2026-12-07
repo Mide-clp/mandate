@@ -361,3 +361,15 @@
 .cp .cond .state .wait { padding: 0; }
 .cp .idx .mine.cur { background: var(--ink); }
 .cp .idx .mine.cur a { color: var(--paper); }
+.cp .figs4.soc { grid-template-columns: repeat(var(--n, 4), 1fr); }
+.cp .newsl { list-style: none; margin: 10px 0 0; padding: 0; }
+.cp .newsl li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-top: 1px solid var(--rule); }
+.cp .newsl .when { color: var(--ink-2); font-size: 13.5px; padding-top: 2px; }
+.cp .newsl small { display: block; font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+.cp .newsl small .d { display: none; }
+@media (max-width: 860px) {
+  .cp .figs4.soc { grid-template-columns: 1fr 1fr; }
+  .cp .newsl li { grid-template-columns: minmax(0, 1fr); }
+  .cp .newsl .when { display: none; }
+  .cp .newsl small .d { display: inline; }
+}

@@ -98,9 +98,10 @@
     asking = true;
     askSaid = '';
     try {
-      await api(`/api/coin/${encodeURIComponent(mint)}/asks`, { method: 'POST', body: JSON.stringify({ question: q, fresh }) });
+      const sent = await api<{ status?: string; state?: string } | null>(`/api/coin/${encodeURIComponent(mint)}/asks`, { method: 'POST', body: JSON.stringify({ question: q, fresh }) });
       text = '';
-      askSaid = 'Question sent. The answer will appear here.';
+      // a question already answered today comes back done: its answer shows at once, with no wait line
+      askSaid = (sent?.status ?? sent?.state) === 'done' ? '' : 'Question sent. The answer will appear here.';
       load(mint);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) app.openSignIn();
