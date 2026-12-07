@@ -166,6 +166,11 @@
   const WT: Record<string, [string, string]> = { fatal: ['Must hold', 'must'], must_hold: ['Must hold', 'must'], structural: ['Structural', ''], watch: ['Watch', ''] };
 
   /* section sentences: templates over the fields; where one has nothing to say it is left out and the picture leads */
+  /** A part that is not written yet: being gathered, to come, stopped, or never asked for. Its own line says which. */
+  const pend = (k: 'research' | 'valuation') => {
+    const p = read.sections[k];
+    return p && p.state !== 'ready' && p.line ? p : null;
+  };
   const line = (k: string) => noStance((read.sections as Record<string, { line?: string }>)[k]?.line ?? '');
   const rank = $derived(fg('rank')?.value ?? null);
   const storyWhat = $derived(OV.kind ? `${sym} is ${/^[aeiou]/i.test(OV.kind) ? 'an' : 'a'} ${OV.kind.toLowerCase()}${rank ? `, number ${rank} of all coins by size` : ''}.` : '');
@@ -191,7 +196,7 @@
 
   /* the index: which section is on screen, how far down the page, and the strip once the dashboard has gone */
   const has = $derived({
-    what: !!(OV.profile.text || OV.figures.length), price: !!rg, conditions: nAll > 0 || !!call, view: ways.length > 0, evidence: CL.length > 0, valuation: hasVal,
+    what: !!(OV.profile.text || OV.figures.length), price: !!rg, conditions: nAll > 0 || !!call, view: ways.length > 0 || !!pend('research'), evidence: CL.length > 0, valuation: hasVal || !!pend('valuation'),
     holders: OC.checks.length > 0 || HT.length > 0, community: social.length > 0 || !!d.checks.news?.reason || news.length > 0, timeline: past.length + coming.length > 0, sources: srcs.length > 0 || read.record.find_it.length > 0
   });
   const SECS = $derived(
@@ -275,6 +280,11 @@
         {#if RS.view.confidence != null}<p class="sub">How sure{days ? `, over ${days} days` : ''}: {RS.view.confidence}%.</p>{/if}
         <a class="go" href="#view">See the three cases</a>
       </div>
+    {:else if pend('research')}
+      <div class="tile t-view wide" style="--w:{12 - ((risk1.length || nRisk || nLook) ? 3 : 0) - (hasVal ? 3 : 0)}" aria-busy={pend('research')?.state === 'gathering'}><span class="lab">The longer view</span>
+        <p class="big" style="font-size:21px;max-width:44ch">{pend('research')?.line}</p>
+        <a class="go" href="#view">What the longer view is</a>
+      </div>
     {/if}
     {#if hasVal}
       <div class="tile t-value"><span class="lab">Fair value</span>
@@ -294,7 +304,7 @@
     {/if}
     {#if risk1.length || nRisk || nLook}
       <div class="tile t-risk"><span class="lab">Key risks</span>
-        <ul class="risks1">{#each risk1 as k, i (i)}<li><Icon name="warn" /><span>{#if k.high}<span class="sev high">High</span>{/if}{k.head}{#if k.sub}<small>{k.sub}</small>{/if}</span></li>{/each}</ul>
+        <ul class="risks1">{#if !risk1.length}{#each chk.filter((c) => c.level === 'risk' || c.level === 'look').slice(0, 3) as c (c.key)}<li><Icon name="warn" /><span>{#if c.level === 'risk'}<span class="sev high">A risk</span>{/if}{c.label}<small>{minus(c.value)}</small></span></li>{/each}{/if}{#each risk1 as k, i (i)}<li><Icon name="warn" /><span>{#if k.high}<span class="sev high">High</span>{/if}{k.head}{#if k.sub}<small>{k.sub}</small>{/if}</span></li>{/each}</ul>
         {#if nRisk || nLook}<a class="go" href="#holders">{nRisk ? `${nRisk} on-chain ${nRisk === 1 ? 'check is' : 'checks are'} a risk${nLook ? `, ${nLook} worth a look` : ''}` : `${nLook} on-chain ${nLook === 1 ? 'check is' : 'checks are'} worth a look`}</a>{/if}
       </div>
     {/if}
@@ -424,7 +434,13 @@
         </section>
       {/if}
 
-      {#if has.view}
+      {#if !ways.length && pend('research')}
+        <section class="blk" id="view" aria-labelledby="h-view" aria-busy={pend('research')?.state === 'gathering'}>
+          {@render head('view', 'The longer view', '')}
+          <p class="story wide" role="status">{pend('research')?.line}</p>
+          <p class="say">The longer view is a deep dive: what the coin may do over about 90 days, the evidence for it and what would prove it wrong. The call for the week above does not wait for it.</p>
+        </section>
+      {:else if has.view}
         <section class="blk" id="view" aria-labelledby="h-view">
           {@render head('view', 'The longer view', days ? `${days} days, against ${RS.view.benchmark}` : '')}
           {#if storyView.trim()}<p class="story wide">{storyView}</p>{/if}
@@ -472,7 +488,12 @@
         </section>
       {/if}
 
-      {#if has.valuation}
+      {#if !hasVal && pend('valuation')}
+        <section class="blk" id="valuation" aria-labelledby="h-valuation">
+          {@render head('valuation', 'Valuation', '')}
+          <p class="story wide" role="status">{pend('valuation')?.line}</p>
+        </section>
+      {:else if has.valuation}
         <section class="blk" id="valuation" aria-labelledby="h-valuation">
           {@render head('valuation', 'Valuation', VAL.written_at ? `From the ${dd(VAL.written_at)} deep dive` : '')}
           {#if storyValue || line('valuation')}<p class="story wide">{storyValue || line('valuation')}</p>{/if}

@@ -13,7 +13,7 @@
   import Icon from '$lib/kit/Icon.svelte';
   import { ART } from './iso';
 
-  let { sym, mint, subjectId, anyway = false, onanyway, band = false, suggested = [], perDay = null }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void; band?: boolean; suggested?: string[]; perDay?: number | null } = $props();
+  let { sym, mint, subjectId, anyway = false, onanyway, band = false, suggested = [], perDay = null, closed = '' }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void; band?: boolean; suggested?: string[]; perDay?: number | null; closed?: string } = $props();
   const chips = $derived(suggested.length ? suggested.slice(0, 3) : ['What would break the case?', 'What changed this week?']);
 
   type MyAsk = { id: string; state: 'working' | 'done' | 'unfinished' | string; question: string; asked_at: string; fresh: boolean; answer: string | null; would_change?: string[] | null; sources?: AskSource[] | null; gaps?: string[] | null };
@@ -174,7 +174,7 @@
           <p>You asked on {ddt(mine.anyway.asked_at)}. {#if mine.anyway.state !== 'writing' && mine.anyway.state !== 'ready'}<button class="lk" onclick={() => onanyway?.()}>Ask again</button>{/if}</p></div>
       {/if}
     </div>
-    {#if subjectId}<div class="askbox">{@render questions()}</div>{/if}
+    {#if closed}<div class="askbox"><h3 class="sub">Your questions about {sym}</h3><p class="muted" style="margin-top:8px">{closed}</p></div>{:else if subjectId}<div class="askbox">{@render questions()}</div>{/if}
   {/if}
 </section>
 {:else}

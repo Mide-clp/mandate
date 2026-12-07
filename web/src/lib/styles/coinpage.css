@@ -384,3 +384,9 @@
 .cp .cl i.off::after, .cp .key i.off::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 2px; margin: -1px 0 0 -4px; background: var(--amber); }
 .cp .key i.off { position: relative; background: var(--amber-wash); border: 1px solid var(--amber-line); }
 .cp .key i.off::after { width: 6px; margin-left: -3px; }
+@media (min-width: 1081px) {
+  .cp .dash > .tile.wide { grid-column: span var(--w, 9); }
+}
+@media (max-width: 1080px) and (min-width: 861px) {
+  .cp .dash > .tile.wide { grid-column: span 6; }
+}
