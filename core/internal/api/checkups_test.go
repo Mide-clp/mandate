@@ -260,6 +260,42 @@ func TestCheckupRoutes(t *testing.T) {
 		t.Fatalf("limit %d %v", rec.Code, out)
 	}
 
+	// a limit never hides a result that exists: the address's newest
+	// check-up comes with the refusal, and on its own read
+	if rec, out := f.do("POST", "/api/checkups", `{"address": "`+f.wallet+`"}`, nil); rec.Code != http.StatusTooManyRequests ||
+		out["latest"] == nil || out["latest"].(map[string]any)["id"] == "" || out["latest"].(map[string]any)["address"] != f.wallet {
+		t.Fatalf("limit with a result: %d %v", rec.Code, out)
+	}
+	if rec, out := f.do("GET", "/api/checkups/latest?address="+f.wallet, "", nil); rec.Code != 200 || out["id"] == "" || out["checked_at"] == nil {
+		t.Fatalf("latest: %d %v", rec.Code, out)
+	}
+	if rec, out := f.do("GET", "/api/checkups/latest?address="+synthAddress("never checked"), "", nil); rec.Code != 404 || out["error"] != "none" {
+		t.Fatalf("latest of an address never checked: %d %v", rec.Code, out)
+	}
+	// a signed-in wallet has its own day's count; an admin wallet has none
+	ctx := context.Background()
+	admin, member := synthAddress("admin wallet"), synthAddress("member wallet")
+	f.srv.Guard.WithAdmins(admin)
+	session := func(id, w string) map[string]string {
+		now := time.Now()
+		if err := (auth.PGStore{Pool: f.s.Pool}).Create(ctx, auth.HashID(id), w, auth.RoleUser, "test", now, now.Add(time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+		return map[string]string{"Cookie": "mandate_session=" + id}
+	}
+	asMember, asAdmin := session("checkup-member", member), session("checkup-admin", admin)
+	if rec, out := f.do("POST", "/api/checkups", `{"address": "`+synthAddress("member's own")+`"}`, asMember); rec.Code != http.StatusAccepted {
+		t.Fatalf("a signed-in wallet's own count: %d %v", rec.Code, out)
+	}
+	for i := range 3 {
+		if _, err := f.s.CreateCheckup(ctx, synthAddress("admin "+itoa(i)), nil, f.srv.keyed("checkup requester", "wallet\x00"+admin), ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if rec, out := f.do("POST", "/api/checkups", `{"address": "`+synthAddress("admin's fourth")+`"}`, asAdmin); rec.Code != http.StatusAccepted {
+		t.Fatalf("an admin wallet past three: %d %v", rec.Code, out)
+	}
+
 	// /api/mode never carries the day's limit: no one is shown how it works.
 	_, mode := f.do("GET", "/api/mode", "", nil)
 	if c, _ := mode["checkup"].(map[string]any); c == nil || c["per_day"] != nil {

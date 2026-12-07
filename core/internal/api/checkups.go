@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -72,6 +73,7 @@ var checkupToken = regexp.MustCompile(`^[A-Za-z0-9_-]{22,64}$`)
 func (s *Server) checkupHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/checkups", s.postCheckup)
+	mux.HandleFunc("GET /api/checkups/latest", s.getLatestCheckup)
 	mux.HandleFunc("GET /api/checkups/{id}", s.getCheckup)
 	mux.HandleFunc("GET /api/checkups/{id}/facts/{fact_id}", s.getCheckupFact)
 	mux.HandleFunc("GET /api/checkups/{id}/responses/{hash}", s.getCheckupResponse)
@@ -199,20 +201,31 @@ func (s *Server) postCheckup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fair := s.CheckupFair
-	counted := who
-	if fair.PerDay > 0 {
-		n, err := s.Store.CheckupsSince(ctx, who, nextMidnight(now).AddDate(0, 0, -1))
+	// the day's count: an admin wallet has none; a signed-in wallet has its
+	// own; signed out, the visitors at one network address share one
+	counted, limited := who, fair.PerDay > 0
+	if s.Guard != nil {
+		if id, ok := s.Guard.Identify(r); ok && id.Subject != "" {
+			counted = s.keyed("checkup requester", "wallet\x00"+id.Subject)
+			limited = limited && !s.Guard.IsAdminWallet(id.Subject)
+		}
+	}
+	if limited {
+		n, err := s.Store.CheckupsSince(ctx, counted, nextMidnight(now).AddDate(0, 0, -1))
 		if err != nil {
 			internalError(w, err)
 			return
 		}
 		if n >= fair.PerDay {
 			w.Header().Set("Retry-After", strconv.Itoa(max(1, int(nextMidnight(now).Sub(now).Seconds()))))
-			// daily: the refusal lasts until 00:00 UTC (as writeLimit says it)
+			// daily: the refusal lasts until 00:00 UTC (as writeLimit says it);
+			// latest: the address's newest check-up, so a limit never hides
+			// a result that exists
 			writeJSON(w, http.StatusTooManyRequests, struct {
 				Problem
-				Daily bool `json:"daily"`
-			}{Problem{Error: "limit", Sentence: "No more check-ups until 00:00 UTC. Check-ups you already ran, and shared links, still open."}, true})
+				Daily  bool           `json:"daily"`
+				Latest *latestCheckup `json:"latest"`
+			}{Problem{Error: "limit", Sentence: "No more check-ups until 00:00 UTC. Check-ups you already ran, and shared links, still open."}, true, s.latestOf(ctx, address)})
 			return
 		}
 	}
@@ -244,6 +257,54 @@ func (s *Server) postCheckup(w http.ResponseWriter, r *http.Request) {
 	log.Printf("check-up %s of %s started", cu.ID[:4], checkup.Short(address))
 	s.Checkups.Start(cu, who)
 	writeJSON(w, http.StatusAccepted, checkupOut{ID: cu.ID, Status: cu.Status, MakerSecret: secret})
+}
+
+// latestCheckup is an address's newest finished check-up: its link, when it
+// was made, and the address it is filed under (the Squads for a vault).
+type latestCheckup struct {
+	ID        string    `json:"id"`
+	CheckedAt time.Time `json:"checked_at"`
+	Address   string    `json:"address"`
+	Kind      string    `json:"kind"`
+}
+
+// latestOf is address's newest finished check-up, or nil.
+func (s *Server) latestOf(ctx context.Context, address string) *latestCheckup {
+	cu, err := s.Store.LatestCheckup(ctx, address)
+	if err != nil {
+		return nil
+	}
+	out := &latestCheckup{ID: cu.ID, CheckedAt: cu.CreatedAt.UTC(), Address: cu.Address, Kind: cu.Kind}
+	if cu.FinishedAt != nil {
+		out.CheckedAt = cu.FinishedAt.UTC()
+	}
+	var rep struct {
+		Multisig string `json:"multisig"`
+	}
+	if json.Unmarshal(cu.Report, &rep) == nil && rep.Multisig != "" {
+		out.Address = rep.Multisig
+	}
+	return out
+}
+
+// getLatestCheckup is GET /api/checkups/latest?address=: the address's
+// newest finished check-up (pasted as the Squads, its vault or a wallet), so
+// a page opens a result that exists before anyone checks again. 404 none.
+func (s *Server) getLatestCheckup(w http.ResponseWriter, r *http.Request) {
+	address, err := checkup.Parse(r.URL.Query().Get("address"))
+	if errors.Is(err, checkup.ErrNotChecked) {
+		problem(w, http.StatusBadRequest, "not_checked", err.Error())
+		return
+	} else if err != nil {
+		problem(w, http.StatusBadRequest, "bad_address", checkup.ErrAddress.Error())
+		return
+	}
+	l := s.latestOf(r.Context(), address)
+	if l == nil {
+		problem(w, http.StatusNotFound, "none", "Mandate has not checked this address yet.")
+		return
+	}
+	writeJSON(w, http.StatusOK, l)
 }
 
 // notReading answers while the copy cannot read Solana: nothing is

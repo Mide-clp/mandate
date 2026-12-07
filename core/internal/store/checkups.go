@@ -108,6 +108,16 @@ func (s *Store) RecentCheckup(ctx context.Context, address string, monthlySpend 
 		order by created_at desc limit 1`, address, since, monthlySpend))
 }
 
+// LatestCheckup is the newest finished check-up of an address, whether it
+// was pasted as the Squads, its vault or a wallet: the first of its kind
+// (reused copies carry the same report). ErrNotFound when there is none.
+func (s *Store) LatestCheckup(ctx context.Context, address string) (Checkup, error) {
+	return scanCheckup(s.Pool.QueryRow(ctx, `select `+checkupCols+` from mandate.checkup
+		where status = 'ready' and reused_from is null
+			and (address = $1 or report->>'multisig' = $1 or report->>'vault' = $1)
+		order by coalesce(finished_at, created_at) desc limit 1`, address))
+}
+
 // CheckupsSince counts the check-ups a requester started since t; those
 // Solana did not answer are not counted.
 func (s *Store) CheckupsSince(ctx context.Context, requester string, t time.Time) (int, error) {

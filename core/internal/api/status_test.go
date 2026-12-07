@@ -20,7 +20,9 @@ func TestStatusSaysWhatCanStart(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	t.Cleanup(func() { _, _ = f.pool.Exec(ctx, `delete from public.settings where key in ('pause_notes', 'pause_dives')`) })
+	t.Cleanup(func() {
+		_, _ = f.pool.Exec(ctx, `delete from public.settings where key in ('pause_notes', 'pause_dives')`)
+	})
 	// research in depth switched off, notes still open
 	set("pause_dives", true)
 	if code, out := f.do("GET", "/api/status", "", nil, false); code != 200 || out["notes_open"] != true || out["research_open"] != false ||
