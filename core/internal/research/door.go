@@ -280,6 +280,10 @@ func (d *Door) Handler() http.Handler {
 			who = d.Who(r)
 		}
 		read := r.Method == http.MethodGet || r.Method == http.MethodHead
+		if rest == "recent" && read {
+			d.recent(w, r)
+			return
+		}
 		if rest == "session" && read {
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Cache-Control", "no-store")
