@@ -9,7 +9,6 @@
   import { app } from '$lib/state/app.svelte';
   import { view } from '$lib/state/view.svelte';
   import { short, usd, pct } from '$lib/format';
-  import { explorerTx } from '$lib/coin';
   import { getHoldings } from '$lib/holdings';
   import { getDesk, GROUPS, GROUP_NAME, dd, ddt, ddy, how, type Desk, type Condition, type Fact, type Group } from '$lib/desk';
   import Icon from '$lib/kit/Icon.svelte';
@@ -511,7 +510,6 @@
           {#if researchAt}<span>Research from {dd(researchAt)}{nextAt ? `, next update ${dd(nextAt)}` : ''}</span>{/if}
           <span>The same for everyone who opens {sym}</span>
           <span>{note.written_at ? `Note of ${ddy(note.written_at)}, ${ddt(note.written_at).split(', ')[1]}` : 'The note'}</span>
-          {#if note.tx}<span>Fingerprint on Solana <a class="mono" href={explorerTx(note.tx)} target="_blank" rel="noopener noreferrer">{short(note.fingerprint || note.tx)}</a></span>{:else if note.fingerprint}<span>Fingerprint <span class="mono">{short(note.fingerprint)}</span></span>{/if}
           {#if d.versions.length > 1}<a href="#earlier">Earlier notes ({d.versions.length - 1})</a>{/if}
           <a href="#rail">{d.facts.length} facts</a>
         </p>
@@ -661,11 +659,10 @@
                 <span><b>{v.written_at ? `Note of ${dd(v.written_at)}` : 'Note'}</b>{#if v.current}<span class="cur">This page</span>{/if}</span>
                 <span>{v.said_words} · {v.confidence} of 100<small class="faint blk">{ddt(v.written_at)}</small>{#if v.what_changed?.length}<ul>{#each v.what_changed as c, i (i)}<li>{c}</li>{/each}</ul>{/if}</span>
                 <span>{#if v.result}<Mark st={v.result.right ? 'holds' : 'broken'} word={v.result.right ? 'Right' : 'Wrong'} /><small class="faint blk">ended {vs(v.result.points, bench)}</small>{:else if v.due_at}<span class="muted">Checked on {dd(v.due_at)}</span>{/if}</span>
-                {#if v.tx}<a class="mono" href={explorerTx(v.tx)} target="_blank" rel="noopener noreferrer">{short(v.fingerprint || v.tx)}</a>{:else}<span class="mono faint">{short(v.fingerprint)}</span>{/if}
               </li>
             {/each}
           </ul>
-          <p class="note">Mandate never rewrites a note. A new one gets its own fingerprint on Solana the moment it is written. It writes a new note at most once a day for a coin, and only when its facts have moved enough to matter.</p>
+          <p class="note">Mandate never rewrites a note. It writes a new note at most once a day for a coin, and only when its facts have moved enough to matter.</p>
         </section>
       {/if}
       <div class="footd"><Foot extra={d.record_since ? `Mandate's record on ${sym} starts on ${ddy(d.record_since)}` : ''} /></div>
@@ -788,7 +785,7 @@
   .ev > li.quiet { grid-template-columns: 76px 1fr; }
   .ev .d { color: var(--ink-3); font-size: 14px; }
   .ev .tx { color: var(--ink-2); }
-  .ver > li { grid-template-columns: 90px 1fr 170px 130px; }
+  .ver > li { grid-template-columns: 90px 1fr 170px; }
   .ver .cur { font: 600 11px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); display: block; }
   .ver ul { margin: 6px 0 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; }
   .parts > li { grid-template-columns: 1fr 140px 60px; align-items: center; }

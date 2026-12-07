@@ -269,7 +269,6 @@
     onScroll();
     return () => (removeEventListener('scroll', onScroll), removeEventListener('resize', onScroll));
   });
-  const tx = $derived(d.note?.tx ? `https://solscan.io/tx/${encodeURIComponent(d.note.tx)}` : null);
 </script>
 
 {#snippet gauge(g: { pl: number; pn: number; bad: string; ls: string; ns: string; limTxt: string; nowTxt: string; was: boolean })}
@@ -471,7 +470,6 @@
               {#if d.note.case_for.length}<h4>The case for</h4><ul class="plain">{#each d.note.case_for as c, i (i)}<li><Icon name="check" /><span>{tidy(c.text)} {#if c.facts.length}<span class="faint">Facts {c.facts.join(', ')}</span>{/if}</span></li>{/each}</ul>{/if}
               {#if d.note.case_against.length}<h4>The case against</h4><ul class="plain">{#each d.note.case_against as c, i (i)}<li><Icon name="dash" /><span>{tidy(c.text)} {#if c.facts.length}<span class="faint">Facts {c.facts.join(', ')}</span>{/if}</span></li>{/each}</ul>{/if}
               {#if d.facts.length}<h4>The facts those numbers point to</h4><table class="tb"><tbody>{#each d.facts.filter((f) => f.used.length) as f (f.n)}<tr><td class="num">{f.n}</td><td>{f.label}</td><td class="num">{f.display}</td><td><span class="src">{f.source}{f.as_of ? `, ${ddt(f.as_of)}` : ''}</span></td></tr>{/each}</tbody></table>{/if}
-              {#if d.note.fingerprint_at && tx}<p>The call's fingerprint was written to Solana on {ddt(d.note.fingerprint_at)}, so nobody, Mandate included, can change it afterwards. <a href={tx} target="_blank" rel="noopener noreferrer">See it on Solscan</a></p>{/if}
             </div></details>
           {/if}
         </section>
