@@ -5,7 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mide-clp/mandate/internal/api"
 	"github.com/mide-clp/mandate/internal/cg"
+	"github.com/mide-clp/mandate/internal/desk"
 	"github.com/mide-clp/mandate/internal/visitor"
 )
 
@@ -58,5 +60,12 @@ func TestResearchNeedsSignIn(t *testing.T) {
 	}
 	if err := researchAllow(visitor.With(context.Background(), []string{"ip:one", "user:w"})); err != nil {
 		t.Fatalf("a signed-in wallet: %v", err)
+	}
+}
+
+// The status answer and the dive say the same words while research is off.
+func TestResearchPausedLineMatches(t *testing.T) {
+	if api.ResearchPausedLine != desk.DivePausedLine {
+		t.Fatalf("%q and %q", api.ResearchPausedLine, desk.DivePausedLine)
 	}
 }

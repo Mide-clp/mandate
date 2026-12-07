@@ -543,15 +543,23 @@ func (s *Server) deleteMe(w http.ResponseWriter, r *http.Request) {
 // note can be started now (notes_line says so in words when it cannot).
 // Open to anyone.
 type Status struct {
-	Running     bool       `json:"running"`
-	NotesOpen   bool       `json:"notes_open"`
-	NotesLine   string     `json:"notes_line,omitempty"`
-	LastCheckAt *time.Time `json:"last_check_at"`
-	NextCheckAt time.Time  `json:"next_check_at"`
+	Running   bool   `json:"running"`
+	NotesOpen bool   `json:"notes_open"`
+	NotesLine string `json:"notes_line,omitempty"`
+	// ResearchOpen says whether research in depth can be asked for now
+	// (POST /api/coin/{q}/dive); research_line says so when it cannot.
+	ResearchOpen bool       `json:"research_open"`
+	ResearchLine string     `json:"research_line,omitempty"`
+	LastCheckAt  *time.Time `json:"last_check_at"`
+	NextCheckAt  time.Time  `json:"next_check_at"`
 }
 
 // NotesPausedLine is what a reader is told while no new note is started.
 const NotesPausedLine = "Mandate is not writing new notes right now. The notes already written stay as they are."
+
+// ResearchPausedLine is what a reader is told while no new research in
+// depth starts (the same words as the dive's paused line).
+const ResearchPausedLine = "Mandate is not starting new research right now."
 
 func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -565,6 +573,10 @@ func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	if out.NotesOpen = out.Running && !s.Store.ServicePaused(r.Context(), "pause_notes"); !out.NotesOpen {
 		out.NotesLine = NotesPausedLine
+	}
+	// the same switches stop new research (cmd/mandate wires the dive's pause)
+	if out.ResearchOpen = out.NotesOpen; !out.ResearchOpen {
+		out.ResearchLine = ResearchPausedLine
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, out)
