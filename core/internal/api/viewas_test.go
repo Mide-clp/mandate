@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/mide-clp/longtail-platform/go/auth"
+	pwallet "github.com/mide-clp/longtail-platform/go/wallet"
 )
 
 // TestViewAs: the operator's view-as opens only with both the setting and
@@ -18,7 +20,8 @@ func TestViewAs(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
 	token := strings.Repeat("v", AdminTokenMin) // stands in for the admin token file
-	wallet := "91gifqEv4gVUYq3RXu5QVGu1KEafuaJx7VF8zmi8ZR9Y"
+	sum := sha256.Sum256([]byte("view-as test"))
+	wallet := pwallet.Base58Encode(sum[:]) // a made-up address, built at run time
 	guard := auth.New(operatorToken, auth.PGStore{Pool: f.pool}, origin).WithCookieName("mandate_session")
 	newServer := func(on bool) http.Handler {
 		srv := &Server{Store: f.s, Guard: guard, AdminToken: func() string { return token }, ViewAs: on,
