@@ -662,6 +662,8 @@ var plainTermList = []struct {
 	{regexp.MustCompile(`(?i)\b(annuali[sz]ed\s+)?runs?[- ]rate\b`), "recent pace"},
 	{regexp.MustCompile(`(?i)\ban\s+(fdv|fully diluted valuation)\b`), "a value with every coin out"},
 	{regexp.MustCompile(`(?i)\b(fdv|fully diluted valuation|fully diluted value)\b`), "value with every coin out"},
+	{regexp.MustCompile(`(?i)\bhas\s+an?\s+(?:total value locked|tvl)(?:\s*\((?:tvl|total value locked)\))?\s+of\s+(\$[\d.,]+(?:\s*(?:billion|million|thousand|[bmk]))?)`), "holds $1 in deposits"},
+	{regexp.MustCompile(`(?i)\b(?:an?\s+)?(?:total value locked\s*\(tvl\)|tvl\s*\(total value locked\))`), "deposits"},
 	{regexp.MustCompile(`(?i)\b(tvl|total value locked)\b`), "deposits"},
 	{regexp.MustCompile(`(?i)\b(market[- ]cap(itali[sz]ation)?|mcap)\b`), "market value"},
 	{regexp.MustCompile(`(?i)\b((supply|token|unlock|vesting)\s+)*overhang\b`), "pile of coins still to come out"},
@@ -685,6 +687,37 @@ var plainTermList = []struct {
 	{regexp.MustCompile(`(?i)\bbullish\b`), "hopeful"},
 	{regexp.MustCompile(`(?i)\bbearish\b`), "gloomy"},
 }
+
+// cappedHolders is the quote of a holder count the engine's scan cut short.
+var cappedHolders = regexp.MustCompile(`^holders_count:\s*[\d,]+\+$`)
+
+// asOfDate is a claim's closing "as of 2026-12-07."
+var asOfDate = regexp.MustCompile(`,?\s+as of (20\d\d-\d\d-\d\d)\.?$`)
+
+// asOfSource ends a claim with its source and day, "(DefiLlama, 7 Dec).",
+// in place of "as of 2026-12-07.", and prints "$1.40 billion" as "$1.4
+// billion".
+func asOfSource(text, source string) string {
+	text = bigMoney.ReplaceAllStringFunc(text, func(m string) string {
+		g := bigMoney.FindStringSubmatch(m)
+		v, err := strconv.ParseFloat(g[1], 64)
+		if err != nil {
+			return m
+		}
+		return "$" + strconv.FormatFloat(v, 'f', -1, 64) + " " + g[2]
+	})
+	m := asOfDate.FindStringSubmatchIndex(text)
+	if m == nil || source == "" || source == "No source given" {
+		return text
+	}
+	d, err := time.Parse("2006-01-02", text[m[2]:m[3]])
+	if err != nil {
+		return text
+	}
+	return text[:m[0]] + " (" + source + ", " + d.Format("2 Jan") + ")."
+}
+
+var bigMoney = regexp.MustCompile(`\$(\d+\.\d+) (billion|million|thousand)\b`)
 
 // ratioTerm is "FDV/market-cap ratio", "liquidity-to-market-cap ratio".
 var ratioTerm = regexp.MustCompile(`(?i)\b(fdv|liquidity|volume|tvl)\s*(?:/|-to-|\s+to\s+)\s*(?:market[- ]cap|mcap)\s+ratio\b`)
@@ -1046,6 +1079,12 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 		if len(c.Quote) > 400 {
 			c.Quote = c.Quote[:400] + "…"
 		}
+		if cappedHolders.MatchString(c.Quote) {
+			// "at least 4,993 wallets" is where the engine's scan stopped,
+			// not how many hold it; the full count is in Holders and safety
+			continue
+		}
+		c.Text = asOfSource(c.Text, c.Source.Name)
 		switch {
 		case e.Component == "risk":
 			c.Effect = "takes_off"
