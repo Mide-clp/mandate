@@ -12,7 +12,7 @@
   import { safeUrl } from './words';
   import Icon from '$lib/kit/Icon.svelte';
   import { ART } from './iso';
-  import { dives } from './dives.svelte';
+  import { DIVE, dives } from './dives.svelte';
 
   let { sym, mint, subjectId, anyway = false, onanyway, band = false, suggested = [], perDay = null, closed = '', canDive = false, few = false }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void; band?: boolean; suggested?: string[]; perDay?: number | null; closed?: string; canDive?: boolean; few?: boolean } = $props();
   const chips = $derived(suggested.length ? suggested.slice(0, 3) : ['What would break the case?', 'What changed this week?']);
@@ -101,17 +101,13 @@
     if (diving) return;
     diving = true;
     diveSaid = '';
-    try {
-      const x = await api<{ state?: string; line?: string }>(`/api/coin/${encodeURIComponent(mint)}/dive`, { method: 'POST' });
-      diveSaid = x?.line || 'Mandate took your request.';
-      queued = x?.state === 'queued';
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 401) app.openSignIn();
-      diveSaid = e instanceof ApiError && e.sentence ? e.sentence : 'Mandate could not take the request just now. Try again in a minute.';
-    }
+    const x = await dives.start(mint);
+    if (x.state === 'sign_in') app.openSignIn();
+    diveSaid = x.line;
+    queued = x.state === 'queued';
     diving = false;
   }
-  $effect(() => { if (canDive) dives.ask(); });
+  $effect(() => { if (canDive) { dives.ask(); if (app.signedIn) dives.count(); } });
   async function ask() {
     const q = text.trim();
     if (!q) return input?.focus();
@@ -130,6 +126,12 @@
     asking = false;
   }
 </script>
+
+{#snippet diveCtl()}
+  {#if !dives.open}<span class="faint">{dives.line}</span>
+  {:else if dives.spent && !queued}<span class="faint">{DIVE.none}</span>
+  {:else}<span class="dv">{#if !queued}<button class="btn go" disabled={diving} onclick={dive}>{diving ? DIVE.busy : DIVE.go}</button>{#if dives.leftWords}<span class="left">{dives.leftWords}</span>{/if}{/if}{#if diveSaid}<span class="said" role="status">{diveSaid}</span>{/if}</span>{/if}
+{/snippet}
 
 {#snippet questions()}
       <h3 class="sub">Your questions about {sym}</h3>
@@ -194,7 +196,8 @@
           <p>You asked on {ddt(mine.anyway.asked_at)}. {#if mine.anyway.state !== 'writing' && mine.anyway.state !== 'ready'}<button class="lk" onclick={() => onanyway?.()}>Ask again</button>{/if}</p></div>
       {/if}
     </div>
-    {#if closed}<div class="askbox">{#if canDive}<h3 class="sub">Research {sym} in depth</h3>{#if !dives.open}<p class="faint" style="margin:8px 0 18px">{dives.line}</p>{:else}<p style="margin:10px 0 18px">{#if !queued}<button class="btn go" disabled={diving} onclick={dive} style="margin-right:12px">{diving ? 'Asking…' : 'Ask for it'}</button>{/if}{#if diveSaid}<span class="said" role="status">{diveSaid}</span>{/if}</p>{/if}{/if}<h3 class="sub">Your questions about {sym}</h3><p class="faint" style="margin-top:8px">{closed}</p></div>{:else if subjectId}<div class="askbox">{@render questions()}</div>{/if}
+    {#if canDive}<div class="askbox"><h3 class="sub">Research {sym} in depth</h3><p style="margin:10px 0 4px">{@render diveCtl()}</p></div>{/if}
+    {#if closed}<div class="askbox"><h3 class="sub">Your questions about {sym}</h3><p class="faint" style="margin-top:8px">{closed}</p></div>{:else if subjectId}<div class="askbox">{@render questions()}</div>{/if}
   {/if}
 </section>
 {:else}
@@ -235,9 +238,8 @@
       {:else if anyway}<div><dt>Research it anyway</dt><dd>Mandate leaves {sym} out for its thin market. <button class="lk" onclick={() => onanyway?.()}>Ask for it to be researched</button><small>It counts as one of your requests for the day.</small></dd></div>{/if}
       {#if canDive}
         <div><dt>Research {sym} in depth</dt><dd>
-          {#if !dives.open}<span class="faint">{dives.line}</span>
-          {:else}{#if few && !queued}<small class="few">Mandate has few facts on {sym}, so research in depth may find little.</small>{/if}
-            <span class="dv">{#if !queued}<button class="btn go" disabled={diving} onclick={dive}>{diving ? 'Asking…' : 'Ask for it'}</button>{/if}{#if diveSaid}<span class="said" role="status">{diveSaid}</span>{/if}</span>{/if}
+          {#if few && dives.open && !queued && !dives.spent}<small class="few">Mandate has few facts on {sym}, so research in depth may find little.</small>{/if}
+          {@render diveCtl()}
         </dd></div>
       {/if}
     </dl>
@@ -255,7 +257,8 @@
   .mine dt { color: var(--ink-2); font-size: 14px; }
   .mine dd { margin: 0; font-size: 15.5px; }
   .mine .few { margin: 0 0 10px; color: var(--ink-3); }
-  .mine .dv { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .dv { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .dv .left { color: var(--ink-3); font-size: 14px; }
   .mine small { display: block; color: var(--ink-2); font-size: 13.5px; margin-top: 2px; }
   .lk { background: none; border: 0; padding: 0; font: inherit; color: var(--green); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .keepit { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 16px 0 0; }

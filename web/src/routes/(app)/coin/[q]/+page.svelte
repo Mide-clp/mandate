@@ -34,6 +34,7 @@
   import Credit from '$lib/research/Credit.svelte';
   import { readerLines, noStance, tidy } from '$lib/research/words';
   import Yours from '$lib/research/Yours.svelte';
+  import { wantsDive } from '$lib/research/dives.svelte';
   import Infographic from '$lib/research/Infographic.svelte';
 
   const q = $derived((page.params.q ?? '').trim());
@@ -470,7 +471,7 @@
   <div class="again"><Lookup big /></div>
   <Foot />
 {:else if !noNote && read}
-  <Infographic {read} {d}>{#snippet yours()}<Yours {sym} mint={d?.mint ?? ''} {subjectId} suggested={read?.questions.suggested ?? []} perDay={read?.questions.per_day ?? null} closed={read && !read.questions.open ? (read.sections.questions?.line ?? '') : ''} canDive={read?.sections.research?.state === 'none'} band />{/snippet}</Infographic>
+  <Infographic {read} {d}>{#snippet yours()}<Yours {sym} mint={d?.mint ?? ''} {subjectId} suggested={read?.questions.suggested ?? []} perDay={read?.questions.per_day ?? null} closed={read && !read.questions.open ? (read.sections.questions?.line ?? '') : ''} canDive={!!read && wantsDive(read.sections.research)} band />{/snippet}</Infographic>
   <Foot extra={d.record_since ? `Mandate's record on ${sym} starts on ${ddy(d.record_since)}` : ''} />
 {:else}
   {#if noNote}
@@ -563,7 +564,7 @@
         {@render over()}
         {#if r}<Price market={r.market} {sym} /><Cases call={r.report?.call} />{/if}
         {@render longer()}
-        <Yours {sym} mint={d.mint} {subjectId} canDive={d.state === 'thin' && read?.sections.research?.state === 'none'} few={d.state === 'thin'} />
+        <Yours {sym} mint={d.mint} {subjectId} canDive={!!read && wantsDive(read.sections.research)} few={d.state === 'thin'} />
         {#if r}{@render shared(r, d)}{/if}
         {@render chain()}
       {:else if note}
@@ -617,7 +618,7 @@
           </section>
         {/if}
         {@render longer()}
-        <Yours {sym} mint={d.mint} {subjectId} />
+        <Yours {sym} mint={d.mint} {subjectId} canDive={!!read && wantsDive(read.sections.research)} />
         <section class="sec">
           <header><h2 class="h2">What happened since the note</h2></header>
           <ul class="rows ev">
