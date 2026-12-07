@@ -108,3 +108,33 @@ func TestAIGate(t *testing.T) {
 		t.Fatal("non-claim route gated")
 	}
 }
+
+// A signed-out try at a note or a question reaches the route (which says
+// "sign in") and never uses the day's notes or questions.
+func TestSignedOutNoteIsNotCounted(t *testing.T) {
+	now := time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
+	s := &Server{Visitors: fairuse.New(nil, map[string]fairuse.Limit{
+		useNote: {PerDay: 1},
+		useAsk:  {PerDay: 1},
+		useRead: {PerMinute: 60, Burst: 60},
+	}).WithClock(func() time.Time { return now })}
+	reached := 0
+	h := s.visitors(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		reached++
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	for i := 0; i < 3; i++ {
+		for _, p := range []string{"/api/coin/BONK/note", "/api/coin/BONK/asks"} {
+			r := httptest.NewRequest("POST", p, nil)
+			r.RemoteAddr = "203.0.113.9:1234"
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, r)
+			if w.Code != http.StatusUnauthorized {
+				t.Fatalf("try %d on %s: %d, want the route's own answer", i, p, w.Code)
+			}
+		}
+	}
+	if reached != 6 {
+		t.Fatalf("reached the route %d times", reached)
+	}
+}

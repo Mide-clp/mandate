@@ -122,6 +122,12 @@ func (s *Server) visitors(next http.Handler) http.Handler {
 				subjects = append(subjects, "user:"+id.Subject)
 			}
 		}
+		// Starting a note and asking a question are for a signed-in wallet:
+		// signed out, the route answers "sign in", and the try counts as a
+		// plain read, not against the day's notes or questions.
+		if (use == useNote || use == useAsk) && len(subjects) == 1 {
+			use = useRead
+		}
 		for _, sub := range subjects {
 			if err := s.Visitors.Take(r.Context(), sub, use); err != nil {
 				var le *fairuse.LimitError
