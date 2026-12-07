@@ -189,7 +189,7 @@
       let now = '';
       for (const [id] of SECS) if ((document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) < 160) now = id;
       // inside Yours the index marks Yours, not the last section
-      if ((document.getElementById('yours')?.getBoundingClientRect().top ?? Infinity) < 200) now = 'yours';
+      if ((document.getElementById('yours')?.getBoundingClientRect().top ?? Infinity) < 200 || innerHeight + scrollY >= document.documentElement.scrollHeight - 4) now = 'yours';
       if (now !== cur) {
         cur = now;
         if (innerWidth <= 1080 && idxEl) {
