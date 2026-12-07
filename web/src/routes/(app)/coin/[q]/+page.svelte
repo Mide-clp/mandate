@@ -563,7 +563,7 @@
         {@render over()}
         {#if r}<Price market={r.market} {sym} /><Cases call={r.report?.call} />{/if}
         {@render longer()}
-        <Yours {sym} mint={d.mint} {subjectId} />
+        <Yours {sym} mint={d.mint} {subjectId} canDive={d.state === 'thin' && read?.sections.research?.state === 'none'} few={d.state === 'thin'} />
         {#if r}{@render shared(r, d)}{/if}
         {@render chain()}
       {:else if note}

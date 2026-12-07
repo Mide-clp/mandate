@@ -14,7 +14,7 @@
   import { ART } from './iso';
   import { dives } from './dives.svelte';
 
-  let { sym, mint, subjectId, anyway = false, onanyway, band = false, suggested = [], perDay = null, closed = '', canDive = false }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void; band?: boolean; suggested?: string[]; perDay?: number | null; closed?: string; canDive?: boolean } = $props();
+  let { sym, mint, subjectId, anyway = false, onanyway, band = false, suggested = [], perDay = null, closed = '', canDive = false, few = false }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void; band?: boolean; suggested?: string[]; perDay?: number | null; closed?: string; canDive?: boolean; few?: boolean } = $props();
   const chips = $derived(suggested.length ? suggested.slice(0, 3) : ['What would break the case?', 'What changed this week?']);
 
   type MyAsk = { id: string; state: 'working' | 'done' | 'unfinished' | string; question: string; asked_at: string; fresh: boolean; answer: string | null; would_change?: string[] | null; sources?: AskSource[] | null; gaps?: string[] | null };
@@ -233,6 +233,13 @@
           <small>You asked on {ddt(mine.anyway.asked_at)}.</small>
         </dd></div>
       {:else if anyway}<div><dt>Research it anyway</dt><dd>Mandate leaves {sym} out for its thin market. <button class="lk" onclick={() => onanyway?.()}>Ask for it to be researched</button><small>It counts as one of your requests for the day.</small></dd></div>{/if}
+      {#if canDive}
+        <div><dt>Research {sym} in depth</dt><dd>
+          {#if !dives.open}<span class="faint">{dives.line}</span>
+          {:else}{#if few}<small class="few">Mandate has few facts on {sym}, so research in depth may find little.</small>{/if}
+            <span class="dv">{#if !queued}<button class="btn go" disabled={diving} onclick={dive}>{diving ? 'Asking…' : 'Ask for it'}</button>{/if}{#if diveSaid}<span class="said" role="status">{diveSaid}</span>{/if}</span>{/if}
+        </dd></div>
+      {/if}
     </dl>
     {/if}
     {#if subjectId}{@render questions()}{/if}
@@ -247,6 +254,8 @@
   .mine > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
   .mine dt { color: var(--ink-2); font-size: 14px; }
   .mine dd { margin: 0; font-size: 15.5px; }
+  .mine .few { margin: 0 0 10px; color: var(--ink-3); }
+  .mine .dv { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
   .mine small { display: block; color: var(--ink-2); font-size: 13.5px; margin-top: 2px; }
   .lk { background: none; border: 0; padding: 0; font: inherit; color: var(--green); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .keepit { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 16px 0 0; }
