@@ -63,12 +63,15 @@ func TestMine(t *testing.T) {
 	if out.Held == nil || out.Held.ValueUSD == nil || *out.Held.ValueUSD != 300 || out.Held.Share == nil || *out.Held.Share != 0.75 || out.Held.Amount == nil || *out.Held.Amount != 100 {
 		t.Fatalf("held: %+v", out.Held)
 	}
+	if out.ReadAt == nil || out.Held.ReadAt == nil || !out.ReadAt.Equal(*out.Held.ReadAt) {
+		t.Fatalf("read_at: %v %v", out.ReadAt, out.Held.ReadAt)
+	}
 	if !out.OnList || len(out.Asks) != 1 || out.Asks[0].ID != "q1" || out.AsksToday == nil || *out.AsksToday != 1 || *out.AsksLimit != 5 {
 		t.Fatalf("mine: %+v", out)
 	}
 	// another wallet sees none of it
 	code, out, _ = get("WaLLetB")
-	if code != 200 || out.Held != nil || out.OnList || len(out.Asks) != 0 || out.Changed == nil {
+	if code != 200 || out.Held != nil || out.OnList || len(out.Asks) != 0 || out.Changed == nil || out.ReadAt != nil {
 		t.Fatalf("another wallet: %d %+v", code, out)
 	}
 }

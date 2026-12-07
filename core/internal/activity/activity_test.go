@@ -16,6 +16,7 @@ import (
 	"github.com/mide-clp/mandate/internal/desk"
 	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/yours"
 )
 
 // Synthetic notes, wallets and readings only.
@@ -58,6 +59,31 @@ func TestEmpty(t *testing.T) {
 	}
 	if !out.Empty || out.Sentence != "Nothing yet. Mandate writes its first notes at 09:00 UTC on 5 Dec." || out.FirstNotesAt == nil {
 		t.Fatalf("empty: %+v", out)
+	}
+}
+
+// A signed-in wallet with nothing yet on its coins but steps of its own
+// (a coin it had researched in depth) is not empty, and the sentence says what is shown.
+func TestOwnStepsAreNotEmpty(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	if err := yours.Record(ctx, pool, owner, yours.Dive, mintA, "SOL"); err != nil {
+		t.Fatal(err)
+	}
+	f := &Feed{Pool: pool}
+	out, err := f.ForWallet(ctx, "all", owner)
+	if err != nil || !out.Empty {
+		t.Fatalf("coins only: %v %+v", err, out)
+	}
+	out, err = f.WithYours(ctx, out, owner)
+	if err != nil || out.Empty || len(out.Steps) != 1 || out.Steps[0].Lead != "You had SOL researched in depth" ||
+		out.Sentence != "What you did on Mandate, newest first." || strings.Contains(out.Sentence, "Nothing yet") {
+		t.Fatalf("with yours: %v %+v", err, out)
+	}
+	// another filter still counts them: not empty
+	out, _ = f.ForWallet(ctx, "notes", owner)
+	if out, _ = f.WithYours(ctx, out, owner); out.Empty || out.Counts[KindYours] != 1 {
+		t.Fatalf("notes filter: %+v", out)
 	}
 }
 

@@ -422,7 +422,18 @@ func (f *Feed) WithYours(ctx context.Context, out Out, wallet string) (Out, erro
 	}
 	out.Counts[KindYours] = len(evs)
 	out.Counts[FilterAll] += len(evs)
-	if len(evs) == 0 || (out.Filter != FilterAll && out.Filter != KindYours) {
+	if len(evs) == 0 {
+		return out, nil
+	}
+	// the person's own steps count: Activity is not empty, and when nothing
+	// has happened on their coins yet the sentence says what is shown
+	if out.Empty {
+		out.Empty = false
+		out.FirstNotesAt = nil
+		out.Sentence = "What you did on Mandate, newest first."
+		out.Sub = "Each note Mandate writes on your coins, each daily check and each call checked after 7 days shows here too."
+	}
+	if out.Filter != FilterAll && out.Filter != KindYours {
 		return out, nil
 	}
 	for _, e := range evs {

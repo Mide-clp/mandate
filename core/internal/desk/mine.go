@@ -69,7 +69,10 @@ type Anyway struct {
 
 // MineOut is the answer.
 type MineOut struct {
-	Mint        string         `json:"mint"`
+	Mint string `json:"mint"`
+	// ReadAt is when the wallet was last read, held or not; null when
+	// Mandate has not read it.
+	ReadAt      *time.Time     `json:"read_at"`
 	Held        *Held          `json:"held"`
 	OnList      bool           `json:"on_list"`
 	LastVisitAt *time.Time     `json:"last_visit_at"` // kept in the browser, never here: always null
@@ -89,6 +92,7 @@ func (m *Mine) For(ctx context.Context, wallet, mint string) (MineOut, error) {
 	if err != nil {
 		return out, err
 	}
+	out.ReadAt = at
 	var total float64
 	var mine *notes.Holding
 	for i, h := range hs {
