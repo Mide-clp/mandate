@@ -180,11 +180,12 @@ func (r *Reader) run(ctx context.Context, onlyNew bool) (Summary, error) {
 	return s, nil
 }
 
-// heldSQL is the coins someone holds (and Mandate researches) or has on
-// their list, outside the watch set.
+// heldSQL is the coins someone holds (and Mandate researches), has on
+// their list, or had researched in depth, outside the watch set.
 const heldSQL = `select distinct m.mint from (
 		select mint from mandate.analyst_holding where judged and read_at > now() - interval '7 days'
-		union select mint from mandate.user_list) m
+		union select mint from mandate.user_list
+		union select mint from mandate.research_subject) m
 	where m.mint <> '' and not exists (select 1 from mandate.watchset_coin w where w.mint = m.mint)`
 
 // NoCoin marks a held coin CoinGecko does not list: it has no channels.
