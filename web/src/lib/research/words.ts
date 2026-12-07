@@ -72,8 +72,14 @@ const INSIDE = /\b(sessions?|budgets?|tool (?:calls?|execution)|prompts?|no usab
 export const readerText = (t: string | null | undefined) => (t && !INSIDE.test(t) ? t : '');
 
 /** Lines the research wrote, as a reader gets them: its own reference marks taken off, and any line about how the work ran left out. */
+const WHY = '(?:fail(?:ed|s|ure)?|errors?|RPC|APIs?|limits?|rate.?limit(?:ed|s)?|time(?:d)? ?outs?|restrict(?:ed|ions?)|unavailable|get[A-Z]\\w+)';
+/** A line without the tail that says why a read failed: the bracket at its end, or the "due to" after it. */
+export const noWhy = (t: string) => {
+  const cut = t.replace(new RegExp(`\\s*\\([^()]*\\b${WHY}\\b[^()]*\\)\\s*(\\.?)\\s*$`), '$1').replace(new RegExp(`,?\\s+due to\\b[^.]*\\b${WHY}\\b[^.]*(\\.?)\\s*$`), '$1');
+  return cut.trim().length > 12 ? cut.trim() : t;
+};
 export const readerLines = (lines: (string | null | undefined)[] | null | undefined) =>
-  (lines ?? []).map((t) => readerText((t ?? '').replace(/\s*\((?:[a-z_]+-\d+)(?:,\s*[a-z_]+-\d+)*\)/gi, '').trim())).filter(Boolean);
+  (lines ?? []).map((t) => readerText(noWhy((t ?? '').replace(/\s*\((?:[a-z_]+-\d+)(?:,\s*[a-z_]+-\d+)*\)/gi, '').trim()))).filter(Boolean);
 
 const trim0 = (n: number, d = 1) => String(Number(n.toFixed(d)));
 const dollars = (v: number) => (v >= 1e9 ? `$${trim0(v / 1e9, 2)} billion` : v >= 1e6 ? `$${trim0(v / 1e6)} million` : `$${v.toLocaleString('en-US')}`);
