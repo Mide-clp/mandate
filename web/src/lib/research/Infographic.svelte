@@ -175,7 +175,7 @@
   const pendLine = (k: 'research' | 'valuation') => {
     const p = pend(k);
     if (!p) return '';
-    return p.state === 'gathering' && p.due_at && Date.parse(p.due_at) < Date.now() ? 'Taking longer than expected. This page fills in when it is written.' : p.line;
+    return p.state === 'gathering' && p.due_at && Date.parse(p.due_at) < Date.now() ? 'Taking longer than expected. This page fills in when it is written.' : p.line.replace(/Research in depth is on hold for now, so Mandate gives/, 'Mandate gives');
   };
   const line = (k: string) => noStance((read.sections as Record<string, { line?: string }>)[k]?.line ?? '');
   const rank = $derived(fg('rank')?.value ?? null);
@@ -448,7 +448,7 @@
           <div class="tocome">
             <div><Icon name="pulse" /><b>Three cases</b><span>Where the coin may end against its benchmark in 90 days</span></div>
             <div><Icon name="list" /><b>The evidence</b><span>Every claim and its source</span></div>
-            <div><Icon name="down" /><b>Valuation</b><span>The price against fair value</span></div>
+            <div><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h14" /><path d="M5.5 5.5 8 8l-2.5 2.5L3 8z" fill="currentColor" /><circle cx="11.5" cy="8" r="1.6" fill="currentColor" /></svg><b>Valuation</b><span>The price against fair value</span></div>
           </div>
         </section>
       {:else if has.view}
