@@ -89,6 +89,7 @@ for (const v of VISITORS) {
   for (const [w, h] of [[1440, 900], [390, 844]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     const p = await ctx.newPage();
+    let stops = 0;
     const errs = [];
     p.on('pageerror', (e) => errs.push(String(e)));
     const me = v.me ? { access: 'member', role: null, signed_in: true, subject: v.me, team: null, teams: [] } : { access: 'viewer', role: null, signed_in: false, subject: null, team: null, teams: [] };
@@ -106,7 +107,8 @@ for (const v of VISITORS) {
       if (q === `/api/squads/${A}/coins`) return json(wallet);
       if (q === `/api/squads/${A}`) return json({ kind: 'squads', address: A, kept: false });
       if (q === '/api/checkups/latest') return json({ id: 'standin-checkup', at: ago(1), status: 'ready', address: A, kind: 'squads' });
-      if (q === '/api/checkups/standin-checkup') return json({ ...checkup, mine: !!v.me, share: v.me === YOU ? { token: 'standin-token', path: '/r/standin-token', views: 2, made_at: now } : null });
+      if (q === '/api/checkups/standin-checkup/share' && r.request().method() === 'DELETE') return (stops++, json({ ok: true }));
+      if (q === '/api/checkups/standin-checkup') return json({ ...checkup, mine: !!v.me, share: v.me === YOU && !stops ? { token: 'standin-token', path: '/r/standin-token', views: 0, made_at: now } : null });
       if (q === '/api/shares/standin-token') return json({ ...checkup, id: '', mine: false, shared: true });
       if (q === '/api/checkups') return json({ error: 'limit', sentence: 'The check-up is a stand-in here.' }, 429);
       if (q === '/api/mode') return json({ mode: 'live', check_minutes: 60, checkup: { reads_addresses: true } });
@@ -133,6 +135,20 @@ for (const v of VISITORS) {
       if (suffix === '/proposals' && v.me === YOU && !/Proposal 4/.test(main)) say(v.who, w, suffix, "a member does not see Mandate's proposals");
       if (suffix === '/proposals' && v.me === YOU && /Proposal 2\b/.test(main)) say(v.who, w, suffix, 'lists a proposal Mandate did not make');
       if (suffix === '/rules' && v.me === YOU && !/Choose rules to keep/.test(main)) say(v.who, w, suffix, 'a member is not offered rules to keep');
+      if (suffix === '/checkup' && v.me === YOU) {
+        // the maker's sharing: not opened yet; Stop sharing waits 10 seconds with Undo, then ends the link
+        if (!/Shared as a read-only link, not opened yet\./.test(main)) say(v.who, w, suffix, 'the maker does not see an unopened link as "not opened yet"');
+        if (shots) await p.locator('.sharing').screenshot({ path: `${shots}/${w}-sharing.png` });
+        await p.getByRole('button', { name: 'Stop sharing' }).click();
+        if (!(await p.getByText('Sharing stopped. The link no longer opens.').isVisible())) say(v.who, w, suffix, 'Stop sharing says nothing');
+        if (shots) await p.locator('.sharing').screenshot({ path: `${shots}/${w}-sharing-stopped.png` });
+        await p.getByRole('button', { name: 'Undo' }).click();
+        if (!(await p.getByRole('button', { name: 'Stop sharing' }).isVisible())) say(v.who, w, suffix, 'Undo does not bring the link back');
+        await p.getByRole('button', { name: 'Stop sharing' }).click();
+        await p.waitForTimeout(10_500);
+        if (stops !== 1) say(v.who, w, suffix, `the link was ended ${stops} times after 10 seconds`);
+        if (!(await p.getByRole('button', { name: 'Share this check-up' }).isVisible()) || (await p.getByRole('button', { name: 'Undo' }).count())) say(v.who, w, suffix, 'after 10 seconds there is no Share this check-up, or still an Undo');
+      }
       if (shots) await p.screenshot({ path: `${shots}/${v.who.replace(/\W+/g, '-')}-${w}-${label.replace(/\W+/g, '-')}.png`, fullPage: true });
     }
     // the shared link: read-only, says it was shared, offers no re-check

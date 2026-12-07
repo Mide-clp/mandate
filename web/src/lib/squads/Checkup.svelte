@@ -245,6 +245,7 @@
     try {
       const sh = await share(cu.id);
       if (cu) cu = { ...cu, share: sh };
+      stopped = false;
       await navigator.clipboard?.writeText(`${location.origin}${sh.path}`).then(() => (copiedLink = true), () => {});
     } catch (e) {
       said = e instanceof ApiError && e.sentence ? e.sentence : 'Mandate could not share this check-up just now. Try again in a minute.';
@@ -252,20 +253,43 @@
       busy = '';
     }
   }
-  async function stopIt() {
-    if (!cu?.id || busy) return;
-    busy = 'share';
-    said = '';
+  // Stop sharing waits 10 seconds before the link is ended, so it can be undone; leaving the page ends it at once
+  let stopped = $state(false);
+  let stopTimer: ReturnType<typeof setTimeout> | undefined;
+  let pendingStop: string | null = null;
+  async function endShare(id: string) {
+    pendingStop = null;
     try {
-      await stopSharing(cu.id);
-      if (cu) cu = { ...cu, share: null };
-      copiedLink = false;
+      await stopSharing(id);
+      if (cu?.id === id) cu = { ...cu, share: null };
     } catch (e) {
+      stopped = false;
       said = e instanceof ApiError && e.sentence ? e.sentence : 'Mandate could not stop sharing just now. Try again in a minute.';
-    } finally {
-      busy = '';
     }
   }
+  function stopIt() {
+    if (!cu?.id || busy) return;
+    said = '';
+    stopped = true;
+    copiedLink = false;
+    pendingStop = cu.id;
+    clearTimeout(stopTimer);
+    stopTimer = setTimeout(() => pendingStop && endShare(pendingStop), 10_000);
+  }
+  function undoStop() {
+    clearTimeout(stopTimer);
+    pendingStop = null;
+    stopped = false;
+  }
+  $effect(() => {
+    const flush = () => pendingStop && endShare(pendingStop);
+    addEventListener('pagehide', flush);
+    return () => {
+      removeEventListener('pagehide', flush);
+      clearTimeout(stopTimer);
+      flush();
+    };
+  });
   async function copyLink() {
     await navigator.clipboard?.writeText(link).catch(() => {});
     copiedLink = true;
@@ -363,7 +387,7 @@
   {#if ready && rep && token}
     <section class="sec">
       <header><h2 class="h2">A shared check-up</h2></header>
-      <p class="prose shared">Someone shared this check-up with you. It was read from Solana {rep.as_of_words}, and its addresses are shortened. It does not change when the Squads does.</p>
+      <p class="prose shared">Someone shared this check-up with you. It was read from Solana {rep.as_of_words}, and its addresses are shortened. It does not change when the team's Squads changes.</p>
       <p class="btns"><a class="btn go" href="/check">Check a Squads</a></p>
     </section>
   {:else if ready && rep}
@@ -386,12 +410,14 @@
       </div>
       {#if cu?.mine}
         <div class="sharing">
-          {#if cu.share}
-            <p class="muted">Shared as a read-only link, opened {cu.share.views === 1 ? 'once' : `${cu.share.views} times`}. Addresses are shortened on it. <span class="mono lk">{link}</span></p>
+          <h3 class="h3">Share</h3>
+          {#if cu.share && !stopped}
+            <p class="muted">Shared as a read-only link, {cu.share.views === 0 ? 'not opened yet' : `opened ${cu.share.views === 1 ? 'once' : `${cu.share.views} times`}`}. Addresses are shortened on it. <span class="mono lk">{link}</span></p>
             <span class="btns"><button class="btn sm" onclick={copyLink}>{copiedLink ? 'Copied' : 'Copy the link'}</button><button class="btn sm" disabled={!!busy} onclick={stopIt}>Stop sharing</button></span>
           {:else}
-            <button class="btn" disabled={!!busy} onclick={shareIt}>{busy === 'share' ? 'Sharing…' : 'Share this check-up'}</button>
-            <p class="muted">Makes a read-only link with shortened addresses. You can stop sharing at any time.</p>
+            {#if stopped}<p class="muted" role="status">Sharing stopped. The link no longer opens.{#if cu.share} <button class="undo" onclick={undoStop}>Undo</button>{/if}</p>{/if}
+            <button class="btn" disabled={!!busy || (stopped && !!cu.share)} onclick={shareIt}>{busy === 'share' ? 'Sharing…' : 'Share this check-up'}</button>
+            {#if !stopped}<p class="muted">Makes a read-only link with shortened addresses. You can stop sharing at any time.</p>{/if}
           {/if}
         </div>
       {/if}
@@ -438,7 +464,14 @@
   .btns { display: flex; gap: 8px; flex-wrap: wrap; }
   .save { padding: 0 0 20px; }
   .sharing { padding: 0 0 20px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-  .sharing .lk { display: block; margin-top: 4px; overflow-wrap: anywhere; font-size: 13px; }
+  .sharing .lk { display: block; margin-top: 4px; overflow-wrap: anywhere; word-break: break-all; font-size: 13px; }
+  .sharing .h3 { flex-basis: 100%; margin: 0; font-size: 15px; font-weight: 600; }
+  .sharing p { min-width: 0; max-width: 100%; }
+  .sharing .undo { background: none; border: 0; padding: 0 0 0 6px; font: inherit; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  @media (max-width: 860px) {
+    .sharing .btns { flex-direction: column; width: 100%; }
+    .sharing .btns .btn, .sharing > .btn { width: 100%; }
+  }
   .shared { font-size: 17px; padding: 16px 0 12px; max-width: 70ch; }
   .save .nm { display: flex; gap: 8px; flex-wrap: wrap; max-width: 640px; }
   .save .nm input { flex: 1 1 220px; min-width: 0; }
