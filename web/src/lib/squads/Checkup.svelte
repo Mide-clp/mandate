@@ -2,6 +2,7 @@
      with its grade, one paragraph, what to change where there is something, and its numbers at right. While it is
      being read each part says so. Then "Keep it checked". The verdict, the grades and every sentence are the core's. -->
 <script lang="ts">
+  import { whatIs } from '$lib/lookup';
   import Credit from '$lib/research/Credit.svelte';
   import TeamBar from './TeamBar.svelte';
   import { kept } from './kept.svelte';
@@ -15,7 +16,7 @@
 
   let { address }: { address: string } = $props();
 
-  type Err = { kind: 'failed' | 'notfound' | 'limit' | 'badinput' | 'unavailable'; line: string; sub: string; day?: boolean };
+  type Err = { kind: 'failed' | 'notfound' | 'limit' | 'badinput' | 'unavailable' | 'wallet'; line: string; sub: string; day?: boolean };
   let cu = $state<CheckupView | null>(null);
   let startErr = $state<Err | null>(null);
   let busy = $state('');
@@ -29,6 +30,8 @@
     }
     if (e instanceof ApiError && e.code === 'unavailable') return { kind: 'unavailable', line: NOT_READING.line, sub: NOT_READING.sub };
     // an address that is Solana's own (not a wallet or a Squads): the heading says there is nothing to check, core says why
+    // an address Solana knows as a plain wallet: it is not a Squads, and its coins are the way on
+    if (e instanceof ApiError && e.code === 'wallet') return { kind: 'wallet', line: 'This is a wallet, not a Squads team.', sub: 'Mandate checks a Squads team. For a wallet it researches the coins in it.' };
     if (e instanceof ApiError && e.code === 'not_checked')
       return { kind: 'notfound', line: 'There is nothing to check at this address.', sub: e.sentence.replace(/\s*There is nothing to check\.$/, '') || 'It is not a wallet or a Squads.' };
     if (e instanceof ApiError && e.code === 'bad_address') return { kind: 'badinput', line: 'This is not a Solana address.', sub: 'A Solana address is 32 to 44 letters and numbers. Check that all of it was copied.' };
@@ -59,6 +62,14 @@
   }
   /** Opens the newest check-up of this Squads when there is one (anyone's, readable by all), else starts one. */
   function open(a: string) {
+    // Solana knows it as a plain wallet: nothing is started, and the page says so with the way to its coins
+    whatIs(a).then((r) => {
+      if (a !== address) return;
+      if (r?.kind === 'wallet') startErr = { kind: 'wallet', line: 'This is a wallet, not a Squads team.', sub: 'Mandate checks a Squads team. For a wallet it researches the coins in it.' };
+      else openSquads(a);
+    }, () => a === address && openSquads(a));
+  }
+  function openSquads(a: string) {
     latestCheckup(a).then(
       (l) => {
         if (a !== address) return;
@@ -88,7 +99,9 @@
   const err = $derived<Err | null>(
     startErr ??
       (cu?.status === 'could_not_finish'
-        ? cu.error === 'notfound'
+        ? cu.error === 'wallet'
+          ? { kind: 'wallet', line: 'This is a wallet, not a Squads team.', sub: 'Mandate checks a Squads team. For a wallet it researches the coins in it.' }
+          : cu.error === 'notfound'
           ? { kind: 'notfound', line: 'There is nothing to check at this address.', sub: (cu.sentence ?? '').replace(/^There is nothing to check at this address\.\s*/, '') || 'It is not a Squads, and it has no tokens Mandate has a price for.' }
           : { kind: 'failed', line: 'Mandate could not check this address just now.', sub: cu.sentence || 'Nothing was saved. Try again in a minute.' }
         : null)
@@ -202,6 +215,7 @@
     <p class="acts">
       {#if err.kind === 'failed' && looksLikeAddress(address)}<button class="btn go" disabled={!!busy} onclick={again}>Check it again</button>{/if}
       <!-- the day's check-ups are used: another address cannot be checked today, so the way out is the Squads page -->
+      {#if err.kind === 'wallet'}<a class="btn go" href="/wallet/{encodeURIComponent(address)}">See this wallet's coins</a>{/if}
       <a class="btn" href="/check?all=1">{err.day ? 'Back to Squads' : 'Check another address'}</a>
     </p>
   </header>
