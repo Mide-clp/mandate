@@ -183,7 +183,7 @@ func writeAnswer(w http.ResponseWriter, code int, v any) {
 
 // treasuriesOf is the coin's place in each Squads treasury a wallet is a
 // member of, from the treasury's last stored read (no provider is asked).
-func treasuriesOf(st *store.Store, pool *pgxpool.Pool) func(ctx context.Context, wallet, mint string) []desk.Treasury {
+func treasuriesOf(srv *api.Server, st *store.Store, pool *pgxpool.Pool) func(ctx context.Context, wallet, mint string) []desk.Treasury {
 	return func(ctx context.Context, w, mint string) []desk.Treasury {
 		teams, err := st.TeamsForWallet(ctx, w)
 		if err != nil {
@@ -217,10 +217,12 @@ func treasuriesOf(st *store.Store, pool *pgxpool.Pool) func(ctx context.Context,
 				sh := *mine.ValueUSD / total
 				x.Share = &sh
 			}
-			switch tie := tieOf(ctx, pool, t.ID, mint); {
-			case tie != nil:
+			// the same line the treasury's own page gives the coin
+			if tie := tieOf(ctx, pool, t.ID, mint); tie != nil {
 				x.Line = tie.Line
-			case rulesChecked(ctx, pool, t.ID):
+			} else if line := brokenOn(ctx, srv, []string{mint})[mint]; line != "" {
+				x.Line = line
+			} else if rulesChecked(ctx, pool, t.ID) {
 				x.Line = "No rule of your team is broken on it."
 			}
 			out = append(out, x)
