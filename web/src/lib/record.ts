@@ -55,6 +55,19 @@ export type RecordOut = {
   plot?: { id: number; coin: string; e7: number; right: boolean }[];
 };
 
+/** Mandate's calls overall, with no coin named: GET /api/record with no wallet, and proof in a wallet's Record. */
+export type Proof = {
+  since: string | null;
+  graded: number;
+  right: number;
+  rate: { k: number; n: number; min: number; value: number | null; lo: number | null; hi: number | null } | null;
+  min: number;
+  first_grade_on: string | null;
+  line?: string;
+  verify?: string;
+};
+export const getProof = () => api<Proof>('/api/record');
+
 /** The Record; with a wallet, only the notes on the coins Mandate researches in it. */
 export const getRecord = (wallet?: string | null) => api<RecordOut>(`/api/record${wallet ? `?wallet=${encodeURIComponent(wallet)}` : ''}`);
 

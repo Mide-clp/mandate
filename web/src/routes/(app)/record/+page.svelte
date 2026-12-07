@@ -9,7 +9,7 @@
   import { short, price, hhmm, longDay } from '$lib/format';
   import { explorerTx } from '$lib/coin';
   import { dd, ddy } from '$lib/desk';
-  import { getRecord, type RecordOut, type RecordRow } from '$lib/record';
+  import { getRecord, getProof, type Proof, type RecordOut, type RecordRow } from '$lib/record';
   import Mark from '$lib/kit/Mark.svelte';
   import Lookup from '$lib/kit/Lookup.svelte';
   import { app } from '$lib/state/app.svelte';
@@ -20,12 +20,12 @@
 
   let r = $state<RecordOut | null>(null);
   let err = $state('');
-  let all = $state<RecordOut | null>(null); // only its counts are read: Mandate's calls overall, no coin named
+  let all = $state<Proof | null>(null); // Mandate's calls overall, no coin named
   let f = $state('all');
   let shown = $state(20);
   let sel = $state<number | null>(null);
   let stored = $state<string | null>(null);
-  getRecord().then((x) => (all = x), () => {});
+  getProof().then((x) => (all = x), () => {});
   $effect(() => {
     const a = view.address;
     r = null;
@@ -34,13 +34,14 @@
   });
   // Mandate's calls overall, as one line with no coin named; a rate only once 10 calls are graded
   const overall = $derived.by(() => {
-    const c = all?.counts;
-    if (!all || !c) return '';
-    const since = all.recording_since ? ` since ${dd(all.recording_since)}` : '';
-    const rt = all.rate_state === 'rate' && all.rate.value != null ? all.rate : null;
-    if (!c.graded) return `Mandate's calls${since}: none graded yet.${all.next_check_on ? ` The first are graded on ${dd(all.next_check_on)}.` : ''}`;
-    if (c.graded < 10 || !rt) return `Mandate's calls${since}: ${c.graded} graded, ${c.right} right. A share appears once 10 are graded.`;
-    return `Mandate's calls${since}: ${c.graded} graded, ${pc(rt.value)} right (likely ${pc(rt.lo)} to ${pc(rt.hi)}).`;
+    if (!all || typeof all.graded !== 'number') return '';
+    if (all.line) return all.line; // core's own line, so the page and the answer never differ
+    const since = all.since ? ` since ${dd(all.since)}` : '';
+    const min = all.min || 10;
+    const rt = all.rate && all.rate.value != null && all.graded >= min ? all.rate : null;
+    if (!all.graded) return `Mandate's calls${since}: none graded yet.${all.first_grade_on ? ` The first are graded on ${dd(all.first_grade_on)}.` : ''}`;
+    if (!rt) return `Mandate's calls${since}: ${all.graded} graded, ${all.right} right. A share appears once ${min} are graded.`;
+    return `Mandate's calls${since}: ${all.graded} graded, ${pc(rt.value)} right (likely ${pc(rt.lo)} to ${pc(rt.hi)}).`;
   });
 
   const vs = (v: number, b: string) => (Math.abs(v) < 0.05 ? `level with ${b}` : `${Math.abs(v).toFixed(1)} points ${v > 0 ? 'ahead of' : 'behind'} ${b}`);
@@ -204,7 +205,7 @@
     <section class="sec proof">
       <header><h2 class="h2">All of Mandate's calls</h2><span class="by">No coin is named here</span></header>
       <p class="lede">{overall}</p>
-      <details class="verify"><summary>How to verify</summary><p>Each call is written before its week, and its fingerprint goes to Solana then. It is graded against SOL with CoinGecko's prices after 7 days. To check a call shown to you, copy its fingerprint and look it up on any Solana explorer. The count is every graded call, right or wrong.</p></details>
+      <details class="verify"><summary>How to verify</summary><p>Each call is written before its week, and its fingerprint goes to Solana then. It is graded against SOL with CoinGecko's prices after 7 days. To check a call shown to you, copy its fingerprint and look it up on any Solana explorer. The count is every graded call, right or wrong.</p>{#if all?.verify}<p>{all.verify}</p>{/if}</details>
     </section>
   {/if}
 {/snippet}
