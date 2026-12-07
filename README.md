@@ -17,13 +17,12 @@ Put the keys in `./data/keys`, one value per file. The first three are needed; o
 | File | What it is for |
 | --- | --- |
 | `coingecko_api_key` | CoinGecko Pro API key: live prices, pools and holders |
-| `solana_rpc_url` | A Solana mainnet RPC address: wallets, Squads and fingerprints |
+| `solana_rpc_url` | A Solana mainnet RPC address: wallets and Squads |
 | `gemini_api_key` | Gemini API key: writing notes and looking into problems |
-| `mandate_agent.json` | A Solana keypair with a little SOL, used only to put each note's fingerprint on Solana (with `MANDATE_FINGERPRINT=on`) |
 
 Keys kept in another folder can be named with `KEYS_DIR` in `.env`; that folder is mounted read-only, and the master key stays in `./data/keys`.
 
-Mandate makes its own master key in the same folder on first start and notes it in the log. Keep that folder with your backups. Proposing fixes in Squads is off until you set `MANDATE_PROPOSE=on` in `.env`; until then the agent looks into problems and shows the fix it would propose. Fingerprints stay off until you set `MANDATE_FINGERPRINT=on`; until then each note keeps its fingerprint and the time it was written, and sends it later.
+Mandate makes its own master key in the same folder on first start and notes it in the log; it only hashes visitors' addresses for the daily limits and is not a Solana key. Keep that folder with your backups. Mandate holds no Solana key: it never signs, sends or proposes anything on Solana. Mandate prepares the change; you approve it in your own wallet or in Squads.
 
 The research engine (`research/`) runs as two more services, `research-core` and `research-worker`, only when the compose profile `research` is named (for example `COMPOSE_PROFILES=research` in `.env`). It keeps its own database, `research`, in the same Postgres: with the bundled database `research-db-init` creates it empty with a login role `research` that owns only that database; with your own Postgres, create an empty database owned by a role (no `CREATEDB` or `CREATEROLE` needed) and set `MANDATE_RESEARCH_DATABASE_URL`. Its files live in `./data/research`, it reads `coingecko_api_key` and `gemini_api_key` from the keys folder, and `research-core` is never published to the host. Its limits (`MANDATE_RESEARCH_CG_PER_DAY`, the daily and per-session AI caps) are in `.env.example`.
 
@@ -34,8 +33,6 @@ To run it:
 3. Add `research` to `COMPOSE_PROFILES` in `.env` (for example `COMPOSE_PROFILES=analyst,collect,research`), then `docker compose up -d --build`.
 
 `docker compose ps` then shows `research-core` and `research-worker` as healthy. Mandate's core sends a coin for research only when a person looks it up and it passes the market and listing rules, or when it is among the researched holdings of a wallet someone signed in with or entered, at most `MANDATE_RESEARCH_SUBJECTS_PER_DAY` new coins a day.
-
-The proposer's log starts with `bigint: Failed to load bindings, pure JS will be used`. That is expected: its packages are installed without running their install scripts, so a pure JavaScript fallback is used.
 
 ## Operator controls
 
@@ -56,10 +53,10 @@ The research engine's own reads and changes go through `http://localhost:8803/ap
 
 1. **Paste a wallet, a coin or a Squads.** One box on Home takes all three. Mandate only looks at what is public on Solana and CoinGecko.
 2. **A note for each coin.** For each coin you bring (in your wallet, your team's Squads or your list), Mandate writes a call (where the coin ends the next 7 days against SOL) and 3 to 5 conditions that would prove it wrong, each one something CoinGecko can measure: holders, pool money, who holds the most, volume. A doubter argues the other side, and code checks every number in the note against the answer it came from.
-3. **A fingerprint on Solana.** Each note's SHA-256 goes to Solana as a memo when it is written, so nobody can change the note later. The Record links every note to its transaction.
-4. **Checked every day.** From 11:00 UTC Mandate checks again the conditions of each coin someone still has. A condition past its limit is broken, and the coin's page shows what changed.
-5. **The Record.** Your Record keeps every note on your wallet's coins, right or wrong, with its call graded against SOL after 7 days. Without a wallet it shows one line for Mandate overall: how many calls are graded and how many were right, with a share once 10 are graded and how to check each note's fingerprint yourself. It never names a coin you did not bring.
-6. **For a team's Squads.** The check-up grades who must sign against the Solana security standard, the money, the runway and two bad market days. Check this every hour turns it into rules; when one breaks on 3 checks in a row, the agent looks into it and proposes a fix in your Squads. Mandate only ever proposes; a person approves in Squads. One switch, Stop everything, turns it all off.
+3. **Checked every day.** From 11:00 UTC Mandate checks again the conditions of each coin someone still has. A condition past its limit is broken, and the coin's page shows what changed.
+4. **The Record.** Your Record keeps every note on your wallet's coins, right or wrong, with its call graded against SOL after 7 days. Without a wallet it shows one line for Mandate overall: how many calls are graded and how many were right, with a share once 10 are graded. It never names a coin you did not bring.
+5. **For your wallet.** When a coin you hold meets your own best exit, or one of its conditions breaks, Mandate prepares a sale: the amount, the price impact and the least it accepts. You sign it in your own wallet; Mandate never sells.
+6. **For a team's Squads.** The check-up grades who must sign against the Solana security standard, the money, the runway and two bad market days. Check this every hour turns it into rules; when one breaks on 3 checks in a row, Mandate looks into it and suggests a change: what to change, why (the rule and the number read from Solana), the exact values to enter and the steps in Squads, with a link that opens the team in Squads. Mandate suggests the change; a member proposes and approves it in Squads. The suggestion is done when Solana shows the change, or a member dismisses it. One switch, Stop everything, turns it all off.
 
 Mandate never picks coins for you: it researches, checks and grades only the coins people bring.
 
@@ -71,7 +68,7 @@ Mandate reads CoinGecko's Pro API through one client (`core/internal/cg`). Every
 | --- | --- |
 | `/onchain/networks/solana/tokens/{address}`, `/tokens/{address}/info`, `/tokens/multi/{addresses}` | A token's name, price, money in its pools, holders, the share the 10 largest hold, and whether new tokens can be made or holdings frozen |
 | `/onchain/networks/solana/tokens/{address}/holders_chart`, `/tokens/{address}/top_holders` | How holders changed over 7 and 30 days, and who holds the most |
-| `/onchain/networks/solana/tokens/{address}/pools`, `/pools/{address}/trades`, `/tokens/{address}/ohlcv/{timeframe}` | A token's pools and how deep they are, recent trades (for the check-up and the agent looking into a problem), and trading against its 30-day average |
+| `/onchain/networks/solana/tokens/{address}/pools`, `/pools/{address}/trades`, `/tokens/{address}/ohlcv/{timeframe}` | A token's pools and how deep they are, recent trades (for the check-up and for looking into a broken rule), and trading against its 30-day average |
 | `/simple/price`, `/simple/token_price/solana`, `/onchain/simple/networks/solana/token_price/{addresses}` | Prices now: a note's starting prices, the value of a wallet or a treasury, "since then, against SOL" |
 | `/coins/{id}/market_chart`, `/coins/{id}/market_chart/range`, `/coins/{id}/contract/{address}/market_chart/range` | Price history: a coin's price against SOL, the check-up's two bad market days, and each call's grade after 7 days |
 | `/coins/list?include_platform=true` | Searching for a coin by ticker, name or address: the Solana coins of CoinGecko's coin list |
@@ -82,9 +79,9 @@ Each part of Mandate has its own ceiling of CoinGecko calls a day, set in `.env`
 
 - **Reading a Squads.** Mandate reads the multisig account (its members and their permissions, how many must sign, the time lock) and the vault's balances from a Solana RPC.
 - **Reading wallets.** A pasted or signed-in wallet's token balances, read from the RPC; CoinGecko prices them.
-- **Each note's fingerprint.** When a note is written, its SHA-256 goes to Solana as an SPL Memo, sent from Mandate's own key (`mandate_agent.json`), with `MANDATE_FINGERPRINT=on`. The Record links each note to its transaction.
 - **Wallet sign-in.** You sign in by signing a Sign In With Solana message in your wallet. Mandate never holds your key.
-- **Proposals in Squads.** With `MANDATE_PROPOSE=on`, the team's agent key proposes a fix in your Squads. Add that key as a member with Propose only: it can never approve or carry out a transaction. Your signers decide.
+- **Suggestions for a Squads.** Mandate is not a member of your Squads and holds no key, so it builds and signs nothing for it. When a rule breaks it suggests the change, with the exact values and the steps; a member proposes and approves it in the Squads app. Mandate marks the suggestion done when its next check reads the change on Solana. The team's own proposals, read from Solana, show as read-only history.
+- **Prepared sales for a wallet.** A sale Mandate prepares is a transaction for your own wallet to sign; Mandate never signs or sends it.
 
 ## Other sources
 
