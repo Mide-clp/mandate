@@ -2,6 +2,8 @@
      what price, the move since, and its note's state. The field adds a coin by address, ticker or name; "Remove"
      takes one off. Mandate never adds a coin itself. Prop: onchange(count), told when the list changes size. -->
 <script lang="ts">
+  import { notes } from '$lib/notes.svelte';
+  notes.ask();
   import Credit from '$lib/research/Credit.svelte';
   import { ApiError } from '$lib/api';
   import { day, pct, short } from '$lib/format';
@@ -78,7 +80,7 @@
       <form class="field add" onsubmit={add}><input aria-label="A coin's address, ticker or name" placeholder="A coin's address, ticker or name" bind:value={coin} /><button class="btn go" disabled={busy === 'add' || !coin.trim()}>{busy === 'add' ? 'Adding…' : 'Add to my list'}</button></form>
     {/if}
     {#if said}<p class="err" role="alert">{said}</p>{/if}
-    <p class="note">Enter a coin's address, ticker or name to add it. Open a coin to have its note written. Mandate never adds a coin to your list itself.</p>
+    <p class="note">Enter a coin's address, ticker or name to add it. {notes.closed || 'Open a coin to have its note written.'} Mandate never adds a coin to your list itself.</p>
   {/if}
 </section>
 

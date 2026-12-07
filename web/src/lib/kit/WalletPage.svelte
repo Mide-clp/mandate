@@ -1,6 +1,8 @@
 <!-- Your coins: the holdings of one wallet, signed in or entered. Read from Solana, never typed. Holdings are
      filtered in code before any research; one line says how many are not researched and why. -->
 <script lang="ts">
+  import { notes } from '$lib/notes.svelte';
+  notes.ask();
   import Credit from '$lib/research/Credit.svelte';
   import { app } from '$lib/state/app.svelte';
   import { view } from '$lib/state/view.svelte';
@@ -77,7 +79,7 @@
       const lim = x.state === 'limit';
       if (ns === 'writing') return { st: 'wait', word: 'Writing the note', icon: 'pen', line: 'About a minute. The facts are ready now.', needs: false, look: false };
       if (ns === 'queued') return { st: 'wait', word: 'Next', icon: 'clock', line: 'The facts are ready now. The note follows.', needs: false, look: false };
-      return { st: 'wait', word: 'Facts ready', icon: 'clock', line: lim ? 'No new notes until 00:00 UTC. The facts are ready now.' : 'The facts are ready now.', needs: false, look: false };
+      return { st: 'wait', word: 'Facts ready', icon: 'clock', line: lim && !notes.closed ? 'No new notes until 00:00 UTC. The facts are ready now.' : 'The facts are ready now.', needs: false, look: false };
     }
     if (r.review && REVIEW[r.review.status]) {
       const [st, word] = REVIEW[r.review.status];
@@ -152,6 +154,8 @@
   });
   const sub = $derived.by(() => {
     if (!d || withNote.length === n) return '';
+    // while Mandate writes no new notes, its own sentence takes the place of any invitation or wait
+    if (notes.closed && !writing) return `The facts on each coin are ready now. ${notes.closed}`;
     if (d.state === 'limit') return 'No new notes until 00:00 UTC. The facts on every coin are ready now.';
     if (writing) return 'A note takes about a minute a coin, largest holding first. The facts on each coin are ready now.';
     // the wallet's own line (the day's limit, say) takes the place of the invitation to open a coin
