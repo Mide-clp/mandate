@@ -56,6 +56,10 @@
     stamp === 'holds' ? (nAll === 1 ? 'The one condition holds.' : `All ${nAll} conditions hold.`) : stamp === 'close' ? `${nClose} of ${nAll} conditions ${nClose === 1 ? 'is' : 'are'} close to breaking.` : `${nBroken} of ${nAll} conditions ${nBroken === 1 ? 'is' : 'are'} broken.`
   );
 
+  /* the tile shows the verdict's first sentence as its headline and the rest beneath it */
+  const verdictHead = $derived(verdictLine.replace(/^(.*?\.)\s.*$/, '$1'));
+  const verdictMore = $derived(verdictLine.slice(verdictHead.length).trim());
+
   /* the longer view */
   /* a way is drawn by where it ends against the benchmark, not by its name: a middle case can end behind */
   const WAY: Record<string, string> = { ahead: 'Ahead', level: 'Level', behind: 'Behind' };
@@ -301,13 +305,13 @@
     {#if nAll}
       <div class="tile t-verdict" style={stamp === 'close' ? 'background:var(--amber-wash)' : stamp === 'broken' ? 'background:var(--red-wash)' : ''}>
         <span class="lab">What would prove it wrong</span><p style="margin-top:14px"><span class="stamp {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}</span></p>
-        <p class="big">{verdictLine}</p><p class="sub" style="max-width:24ch">{daily.length} checked every day{longer.length ? `, ${longer.length} on the longer view` : ''}.</p>
+        <p class="big">{verdictHead}</p><p class="sub" style="max-width:24ch">{verdictMore ? `${verdictMore} ` : ''}{daily.length} checked every day{longer.length ? `, ${longer.length} on the longer view` : ''}.</p>
         <a class="go" href="#conditions">See each condition</a><span class="art" aria-hidden="true">{@html ART.verdict(stamp === 'holds')}</span>
       </div>
     {/if}
     {#if call}
       <div class="tile t-call"><span class="lab">The call, for 7 days</span>
-        <div class="withdial"><div><p class="big">{call.said_words}</p>{#if call.due_at}<p class="sub">Marked right or wrong on {dd(call.due_at)}.</p>{/if}</div>{@html dial(call.confidence, call.confidence + '%', 'How sure', 'green')}</div>
+        <div class="withdial"><div><p class="big">{call.said_words}</p>{#if call.due_at}<p class="sub">Marked right or wrong on {dd(call.due_at).replace(' ', '\u00a0')}.</p>{/if}</div>{@html dial(call.confidence, call.confidence + '%', 'How sure', 'green')}</div>
         {#if call.band_points}<div class="band5">{@html bandViz(call.band_points, sym, bench, call.said)}</div>{/if}
       </div>
     {/if}
