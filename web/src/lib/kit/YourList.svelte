@@ -10,31 +10,17 @@
   import { getList, addToList, removeFromList, type ListRow, type YourList } from '$lib/list';
   import Icon from './Icon.svelte';
   import Mark from './Mark.svelte';
+  import AddCoin from './AddCoin.svelte';
 
   let { onchange }: { onchange?: (n: number) => void } = $props();
   let list = $state<YourList | null>(null);
   let err = $state('');
-  let coin = $state('');
   let busy = $state('');
   let said = $state('');
   const sentence = (e: unknown, plain: string) => (e instanceof ApiError && e.sentence ? e.sentence : plain);
   const take = (l: YourList) => { list = l; onchange?.(l.rows.length); };
   getList().then(take, (e) => (err = sentence(e, 'Mandate could not read your list just now. Try again in a minute.')));
 
-  async function add(e: Event) {
-    e.preventDefault();
-    const q = coin.trim();
-    if (!q || busy) return;
-    busy = 'add';
-    said = '';
-    try {
-      take(await addToList(q));
-      coin = '';
-    } catch (x) {
-      said = sentence(x, 'The coin was not added. Try again in a minute.');
-    }
-    busy = '';
-  }
   async function remove(r: ListRow) {
     if (busy) return;
     busy = r.mint;
@@ -77,7 +63,7 @@
     {#if full}
       <p class="note">Your list is full at {list.limit} coins. Remove one to add another.</p>
     {:else}
-      <form class="field add" onsubmit={add}><input aria-label="A coin's address, ticker or name" placeholder="A coin's address, ticker or name" bind:value={coin} /><button class="btn go" disabled={busy === 'add' || !coin.trim()}>{busy === 'add' ? 'Adding…' : 'Add to my list'}</button></form>
+      <AddCoin onadded={take} />
     {/if}
     {#if said}<p class="err" role="alert">{said}</p>{/if}
     <p class="note">Enter a coin's address, ticker or name to add it. {notes.closed || 'Open a coin to have its note written.'} Mandate never adds a coin to your list itself.</p>
@@ -95,8 +81,6 @@
   .lst .end { display: inline-flex; gap: 20px; align-items: center; justify-content: flex-end; }
   .lst .go { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap; }
   .lk { background: none; border: 0; padding: 0; font: inherit; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-  .add { max-width: 520px; margin-top: 20px; }
-  .add .btn { height: 52px; }
   @media (max-width: 860px) {
     .lst > div { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
     .lst .nm { grid-row: 1; grid-column: 1; }
@@ -104,6 +88,5 @@
     .lst .ad { grid-row: 2; grid-column: 1 / -1; font-size: 14.5px; }
     .lst > div > :global(.mk) { grid-row: 3; grid-column: 1 / -1; }
     .lst .end { grid-row: 4; grid-column: 1 / -1; justify-content: flex-start; margin-top: 4px; }
-    .add input { flex: none; }
   }
 </style>

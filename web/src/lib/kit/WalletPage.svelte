@@ -15,6 +15,7 @@
   import Mark from './Mark.svelte';
   import Foot from './Foot.svelte';
   import YourList from './YourList.svelte';
+  import AddCoin from './AddCoin.svelte';
   import { page } from '$app/state';
   import { getList } from '$lib/list';
   import type { St } from './icons';
@@ -183,7 +184,9 @@
 {#snippet eyebrow()}<p class="eyebrow">{treasury ? 'Treasury research' : mine ? 'Your wallet' : 'Wallet'} · <span class="mono">{short(address)}</span>{eyebrowAt}</p>{/snippet}
 {#snippet other()}{#if !treasury}<p class="act"><AnotherAddress /></p>{/if}{/snippet}
 {#snippet tabs(x: HoldingsPage)}
-  {#if mine}<nav class="tabs2" aria-label="Your coins"><a href="/" aria-current={tab === 'hold' ? 'page' : undefined}>Holdings {x.judged.length + x.listed.length}</a><a href="/?tab=list" aria-current={tab === 'list' ? 'page' : undefined}>Your list{listed === null ? '' : ` ${listed}`}</a></nav>{/if}
+  {#if mine}<nav class="tabs2" aria-label="Your coins"><a href="/" aria-current={tab === 'hold' ? 'page' : undefined}>Holdings {x.judged.length + x.listed.length}</a><a href="/?tab=list" aria-current={tab === 'list' ? 'page' : undefined}>Your list{listed === null ? '' : ` ${listed}`}</a></nav>
+    {#if tab === 'hold'}<section class="addsec" aria-labelledby="addh"><h2 class="h2" id="addh">Add a coin</h2><p class="faint">A coin you do not hold goes on Your list, and Mandate follows it for you.</p><AddCoin onadded={(l) => (listed = l.rows.length)} /></section>{/if}
+  {/if}
 {/snippet}
 {#snippet skipped(x: HoldingsPage)}
   {#if x.skipped && !allLeft}
@@ -261,7 +264,7 @@
   <header class="ph" aria-busy="true">{@render eyebrow()}<h1 class="h1"><span class="skel h" aria-hidden="true"></span><span class="vh">Opening this {W}</span></h1><p class="lede say" role="status">{slow ? `Reading this ${W} from Solana…` : ''}</p></header>
   <div class="skrows" aria-hidden="true">{#each [0, 1, 2, 3] as i (i)}<div><span class="skel" style="width:{[18, 24, 15, 21][i]}%"></span><span class="skel" style="width:{[42, 35, 48, 30][i]}%"></span></div>{/each}</div>
 {:else if d.state === 'empty' && !d.left_out?.length && !d.listed.length && !n}
-  <header class="ph">{@render eyebrow()}<h1 class="h1">Mandate found no coins in this {W}.</h1><p class="lede">{treasury ? 'The treasury holds no tokens right now.' : 'The address is a real wallet on Solana, and it holds no tokens right now.'}</p>{@render other()}</header><Foot />
+  <header class="ph">{@render eyebrow()}<h1 class="h1">Mandate found no coins in this {W}.</h1><p class="lede">{treasury ? 'The treasury holds no tokens right now.' : 'The address is a real wallet on Solana, and it holds no tokens right now.'}</p>{@render other()}</header>{#if mine}{@render tabs(d)}{#if tab === 'list'}<YourList onchange={(k) => (listed = k)} />{/if}{/if}<Foot />
 {:else if !n}
   <header class="ph">{@render eyebrow()}<h1 class="h1">Nothing in this {W} meets Mandate's rules for research.</h1><p class="lede">{allLeft ? 'Each coin here is left out for the reason shown below. ' : ''}You can still open any coin by its name or address.</p>{@render other()}</header>
   {@render tabs(d)}
@@ -348,4 +351,6 @@
   }
   .say { min-height: 1.5em; }
   .act.two { display: flex; gap: 10px; flex-wrap: wrap; }
+  .addsec { margin: 8px 0 28px; }
+  .addsec .faint { margin-top: 8px; color: var(--ink-2); }
 </style>
