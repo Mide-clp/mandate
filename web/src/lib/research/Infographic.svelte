@@ -88,9 +88,7 @@
   const topClaims = (sup: boolean) => {
     const first = sup ? RS.balance.strongest_for : RS.balance.strongest_against;
     const rest = CL.filter((c) => effectOf(c) === (sup ? 'adds' : 'against') && c.id !== first?.id).sort((a, b) => Number(isLess(a)) - Number(isLess(b)));
-    // a claim whose own words say the coin falls short is never shown as a strongest-for example
-    const fitting = (c: Claim) => !sup || !/\b(?:limited|thin)\b|\bbelow\b[^.]{0,60}\bthreshold\b/i.test(c.text);
-    return [CL.find((c) => c.id === first?.id && effectOf(c) === (sup ? 'adds' : 'against')), ...rest].filter((c): c is Claim => !!c && fitting(c)).slice(0, 3);
+    return [CL.find((c) => c.id === first?.id && effectOf(c) === (sup ? 'adds' : 'against')), ...rest].filter((c): c is Claim => !!c).slice(0, 3);
   };
   const score = $derived(RS.strength.score);
   const strengthWord = $derived(RS.strength.word ? cap(RS.strength.word) : score == null ? '' : score < 40 ? 'Thin' : score < 70 ? 'Fair' : 'Strong');
