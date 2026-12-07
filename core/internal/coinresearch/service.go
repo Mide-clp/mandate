@@ -663,6 +663,10 @@ func recent(o *Out, c *desk.Coin, sym string) []Recent {
 func (s *Service) Handler(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
+		if r.Method == http.MethodGet && p == "/api/coin/broken" && r.URL.Query().Has("mints") {
+			s.broken(w, r)
+			return
+		}
 		if r.Method != http.MethodGet || !strings.HasPrefix(p, "/api/coin/") || !strings.HasSuffix(p, "/research") {
 			next.ServeHTTP(w, r)
 			return
@@ -859,4 +863,79 @@ func sumConditions(sym string, sets ...[]Condition) ConditionsSum {
 		}
 	}
 	return c
+}
+
+// BrokenRow is one condition on a coin that broke or is close to breaking.
+type BrokenRow struct {
+	Mint      string    `json:"mint"`
+	Symbol    string    `json:"symbol"`
+	Of        string    `json:"of"`    // thesis: the week's note; view: the longer view
+	State     string    `json:"state"` // broken, close
+	Condition Condition `json:"condition"`
+	Claim     string    `json:"thesis_claim"`
+	// Line is what a team's signers read on the proposal: what broke, and
+	// that the treasury's holding wants a look. Mandate names no trade.
+	Line string `json:"line"`
+}
+
+// maxBrokenMints is how many coins one read may name.
+const maxBrokenMints = 40
+
+// broken serves GET /api/coin/broken?mints=a,b,c: for a treasury's (or a
+// wallet's) coins, every condition that broke, and every one close to it.
+// A coin Mandate has not read yet is enrolled for its facts, like any coin
+// someone opens; no AI work is started here.
+func (s *Service) broken(w http.ResponseWriter, r *http.Request) {
+	out := struct {
+		Broken    []BrokenRow `json:"broken"`
+		Close     []BrokenRow `json:"close"`
+		Read      int         `json:"coins_read"`
+		NoNote    []string    `json:"no_research"`
+		CheckedAt time.Time   `json:"checked_at"`
+	}{Broken: []BrokenRow{}, Close: []BrokenRow{}, NoNote: []string{}, CheckedAt: s.now()}
+	seen := map[string]bool{}
+	for _, m := range strings.Split(r.URL.Query().Get("mints"), ",") {
+		m = strings.TrimSpace(m)
+		if m == "" || seen[m] || len(m) > 64 {
+			continue
+		}
+		seen[m] = true
+		if len(seen) > maxBrokenMints {
+			problem(w, http.StatusBadRequest, "too_many", fmt.Sprintf("Ask about at most %d coins at a time.", maxBrokenMints))
+			return
+		}
+		o, err := s.Research(r.Context(), m)
+		if err != nil {
+			out.NoNote = append(out.NoNote, m)
+			continue
+		}
+		out.Read++
+		sym := o.Coin.Symbol
+		if o.AllConditions.Total == 0 {
+			out.NoNote = append(out.NoNote, m)
+			continue
+		}
+		claim := o.Thesis.Claim
+		for of, set := range map[string][]Condition{"thesis": o.Thesis.Conditions, "view": o.Research.View.Conditions} {
+			for _, c := range set {
+				row := BrokenRow{Mint: o.Coin.Mint, Symbol: sym, Of: of, State: c.Status, Condition: c, Claim: claim}
+				what := strings.TrimSuffix(c.Text, ".")
+				switch c.Status {
+				case "broken":
+					row.Line = "A condition on " + sym + " broke: " + what + ". Look at the treasury's " + sym + "."
+					out.Broken = append(out.Broken, row)
+				case "close":
+					row.Line = "A condition on " + sym + " is close to breaking: " + what + "."
+					out.Close = append(out.Close, row)
+				}
+			}
+		}
+	}
+	rank := map[string]int{"must_hold": 0, "structural": 1, "watch": 2, "": 3}
+	for _, rows := range [][]BrokenRow{out.Broken, out.Close} {
+		sort.SliceStable(rows, func(i, j int) bool { return rank[rows[i].Condition.Weight] < rank[rows[j].Condition.Weight] })
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	_ = json.NewEncoder(w).Encode(out)
 }
