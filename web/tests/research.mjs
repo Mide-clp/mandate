@@ -197,6 +197,35 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   bad += problems.length;
   await ctx.close();
 }
+// a condition the check could not settle has its own state, the engine's line, and is not counted as holding
+{
+  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const said = 'Mandate could not tell from the news on 7 Dec whether this still holds.';
+  await ctx.route('**/api/coin/*/research', async (route) => {
+    const r = await route.fetch(), j = await r.json(), at2 = new Date(Date.now() - 2 * 3600e3).toISOString();
+    for (const c of j.thesis?.conditions ?? []) (c.status = 'holds'), (c.checked_at = at2);
+    j.thesis.state = 'holds';
+    j.research.view = { ...(j.research.view ?? {}), conditions: [{ id: 'news1', text: 'Solana DEX aggregator volume share remains above 50%', kind: 'news', weight: 'must_hold', status: 'unknown', checked_at: at2, broken_at: null, back_at: null, now_display: '', line: said, readings: [], why: '' }], conditions_state: 'unchecked' };
+    j.conditions = { ...(j.conditions ?? {}), state: 'holds' };
+    return route.fulfill({ json: j });
+  });
+  const p = await ctx.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(String(e)));
+  await p.goto(`${base}/coin/${MINT}`, { waitUntil: 'networkidle' });
+  await p.waitForFunction(() => !document.body.innerText.includes('Opening Mandate'), null, { timeout: 20000 }).catch(() => {});
+  await p.waitForSelector('#conditions', { timeout: 20000 }).catch(() => {});
+  await p.waitForTimeout(700);
+  const text = (await p.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ');
+  const problems = [...errs.map((e) => 'page error: ' + e.slice(0, 160))];
+  for (const m of ['Could not tell', said]) if (!text.includes(m)) problems.push(`missing "${m}"`);
+  if (!/\d+ of \d+ conditions hold\. Mandate could not tell for one at the last check\./.test(text)) problems.push('the head counts a condition it could not judge as holding');
+  if (/All \d+ conditions hold\./.test(text)) problems.push('says all conditions hold');
+  if (shots) await p.locator('#conditions').screenshot({ path: path.join(shots, 't-unknown.png') }).catch(() => {});
+  console.log(problems.length ? 'BAD ' : 'ok  ', 'longer view could not tell 1440 day', problems.join('; '));
+  bad += problems.length;
+  await ctx.close();
+}
 // a coin held by the wallet in view carries a breadcrumb back to that wallet; one it does not hold carries none
 for (const [coin, w, want] of [[MINT, 1440, 'Wallet '], [MINT, 390, '← Wallet '], ['BONK', 1440, '']]) {
   const ctx = await b.newContext({ viewport: { width: w, height: 900 } });

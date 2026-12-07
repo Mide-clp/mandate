@@ -86,7 +86,7 @@ export const usd = (n: number) => {
   if (a >= 0.1) return (n < 0 ? '−' : '') + '$' + a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (n < 0 ? '−' : '') + '$' + a.toFixed(Math.min(12, 1 - Math.floor(Math.log10(a))));
 };
-export type PostState = 'ok' | 'wait' | 'close' | 'broken';
+export type PostState = 'ok' | 'wait' | 'close' | 'broken' | 'unknown';
 
 export const ART = {
   /** One coin on a plinth: ticked when everything holds. */
@@ -133,8 +133,8 @@ export const ART = {
     const I = iso(15, 60, 70), n = Math.max(1, states.length);
     let s = I.shadow(0, 0, n * 1.2 + 0.4, 2, 0.4) + I.box(0, 0, 0, n * 1.2 + 0.4, 2, 0.25, 's');
     states.forEach((st, i) => {
-      const x = 0.5 + i * 1.2, f: Fam = st === 'ok' ? 'g' : st === 'wait' ? 's' : st === 'close' ? 'o' : 'c';
-      s += I.box(x, 0.6, 0.25, 0.7, 0.7, st === 'broken' ? 0.4 : 2.2, f);
+      const x = 0.5 + i * 1.2, f: Fam = st === 'ok' ? 'g' : st === 'wait' || st === 'unknown' ? 's' : st === 'close' ? 'o' : 'c';
+      s += I.box(x, 0.6, 0.25, 0.7, 0.7, st === 'broken' ? 0.4 : st === 'unknown' ? 1.1 : 2.2, f);
       if (st === 'ok') s += I.box(x - 0.1, 0.5, 2.45, 0.9, 0.9, 0.18, 'k');
     });
     return svg(Math.min(300, 60 + 24 * n), 190, s, `${states.length} conditions, each a post`);
