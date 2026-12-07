@@ -66,5 +66,6 @@ func useWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 	srv.Wallets = svc.Handler()
 	myWallets(srv, st, pool, svc) // the switcher: a signed-in wallet's checked wallets, labels and teams
 	useSquads(srv, st, pool, svc) // a Squads treasury's coins, and whether a team keeps rules on it
+	useSquadsTeam(srv, st, pool, svc) // one Squads read from Solana: members, vaults, activity, proposals
 	mySquads(srv, st, pool, svc)  // Your Squads: saved with a name, and the ones the signed-in wallet is a member of
 }

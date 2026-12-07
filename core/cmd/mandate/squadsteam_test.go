@@ -1,0 +1,133 @@
+package main
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/mide-clp/longtail-platform/go/wallet"
+
+	"github.com/mide-clp/mandate/internal/api"
+	"github.com/mide-clp/mandate/internal/squads"
+	"github.com/mide-clp/mandate/internal/teamread"
+	"github.com/mide-clp/mandate/internal/vault"
+)
+
+// teamRPC answers a team's reads: one multisig account, no transactions and
+// no proposals.
+type teamRPC struct{ accts map[string][]byte }
+
+func (f *teamRPC) Call(_ context.Context, method string, params any, out any) error {
+	var res any
+	switch method {
+	case "getAccountInfo":
+		a := params.([]any)[0].(string)
+		if b, ok := f.accts[a]; ok {
+			res = map[string]any{"value": map[string]any{"owner": squads.ProgramID.String(), "data": []string{base64.StdEncoding.EncodeToString(b), "base64"}}}
+		} else {
+			res = map[string]any{"value": nil}
+		}
+	case "getSignaturesForAddress", "getProgramAccounts":
+		res = []any{}
+	case "getMultipleAccounts":
+		res = map[string]any{"value": []any{nil, nil, nil, nil, nil, nil, nil}}
+	default:
+		return errors.New("unexpected " + method)
+	}
+	b, _ := json.Marshal(res)
+	return json.Unmarshal(b, out)
+}
+
+// One Squads, read by anyone: its members with what each may do and
+// Mandate's key named; its vault's activity; an address with no Squads is
+// said to be one; a bad address is refused.
+func TestSquadsTeamPages(t *testing.T) {
+	key := func(name string) wallet.PublicKey { return wallet.PublicKey(sha256.Sum256([]byte("squads team test " + name))) }
+	ms, alice, agent := key("team"), key("alice"), key("agent")
+	rpc := &teamRPC{accts: map[string][]byte{
+		ms.String(): squads.EncodeMultisig(&squads.Multisig{CreateKey: key("c"), Threshold: 1, TimeLock: 86400,
+			Members: []squads.Member{{Key: alice, Permissions: 7}, {Key: agent, Permissions: squads.PermInitiate}}}),
+	}}
+	srv := &api.Server{Mode: func(context.Context) api.Mode { return api.Mode{Mode: "live"} }}
+	rd := &teamread.Reader{RPC: func() vault.Caller { return rpc }}
+	useSquadsTeamWith(srv, nil, nil, nil, rd, func(context.Context) map[string]bool { return map[string]bool{agent.String(): true} })
+	h := srv.Handler()
+	get := func(path string) (int, map[string]any) {
+		req := httptest.NewRequest(http.MethodGet, path, nil)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		out := map[string]any{}
+		_ = json.Unmarshal(rec.Body.Bytes(), &out)
+		return rec.Code, out
+	}
+
+	code, m := get("/api/squads/" + ms.String() + "/members")
+	if code != http.StatusOK {
+		t.Fatalf("members: %d %v", code, m)
+	}
+	if m["sentence"] != "2 members, 1 of whom can approve. 1 must approve a proposal." || m["agent"] != agent.String() || m["you_member"] != false {
+		t.Fatalf("members: %v", m)
+	}
+	if m["time_lock_words"] != "Time lock of 1 day: an approved proposal waits 1 day before it can be carried out." {
+		t.Fatalf("time lock: %v", m["time_lock_words"])
+	}
+	rows := m["members"].([]any)
+	a0, a1 := rows[0].(map[string]any), rows[1].(map[string]any)
+	if a0["permission_words"] != "Proposes, approves and carries out" || a0["agent"] != false || a0["last_signed_words"] != "Not signed in 90 days" {
+		t.Fatalf("alice: %v", a0)
+	}
+	if a1["agent"] != true || a1["agent_extra"] != false || a1["permission_words"] != "Proposes only" ||
+		a1["agent_words"] != "Mandate's key. It can only propose: it cannot approve, carry out or change members." {
+		t.Fatalf("agent: %v", a1)
+	}
+
+	code, act := get("/api/squads/" + ms.String() + "/activity")
+	if code != http.StatusOK || act["sentence"] != "No transactions in 90 days." || act["complete"] != true || act["next"] != nil {
+		t.Fatalf("activity: %d %v", code, act)
+	}
+	code, ps := get("/api/squads/" + ms.String() + "/proposals/solana")
+	if code != http.StatusOK || ps["sentence"] != "Mandate has made no proposals in this Squads." {
+		t.Fatalf("proposals: %d %v", code, ps)
+	}
+
+	code, no := get("/api/squads/" + key("nobody").String() + "/members")
+	if code != http.StatusNotFound || no["error"] != "not_squads" {
+		t.Fatalf("not a Squads: %d %v", code, no)
+	}
+	code, bad := get("/api/squads/not-an-address/members")
+	if code != http.StatusBadRequest || bad["error"] != "bad_address" {
+		t.Fatalf("bad address: %d %v", code, bad)
+	}
+}
+
+func TestSquadsTeamWords(t *testing.T) {
+	for _, c := range []struct {
+		mask uint8
+		want string
+	}{{7, "Proposes, approves and carries out"}, {2, "Approves only"}, {3, "Proposes and approves"}, {0, "Can do nothing in this Squads"}} {
+		if got := permissionWords(c.mask); got != c.want {
+			t.Errorf("permissionWords(%d) = %q", c.mask, got)
+		}
+	}
+	if got := agentWords(7); got != "Mandate's key. In Squads it can also approve and carry out; Mandate itself only ever proposes." {
+		t.Errorf("agentWords(7) = %q", got)
+	}
+	if got := membersSentence(3, 2, 2); got != "3 members, 2 of whom can approve. 2 must approve a proposal." {
+		t.Errorf("membersSentence = %q", got)
+	}
+	sym := func(m string) string { return map[string]string{teamread.WSOL: "SOL", "U": "USDC"}[m] }
+	if got := movesWords([]teamread.Move{{Mint: teamread.WSOL, Amount: -1}, {Mint: "U", Amount: 142.5}}, false, sym); got != "Swapped 1 SOL for 142.5 USDC" {
+		t.Errorf("movesWords = %q", got)
+	}
+	if got := usdWords(12345.6); got != "$12,346" {
+		t.Errorf("usdWords = %q", got)
+	}
+	if got := proposalWords(3, "A", []string{"B"}, "B", map[string]bool{"A": true}); got != "Proposal 3 · proposed by A (Mandate's key) · signed by B" {
+		t.Errorf("proposalWords = %q", got)
+	}
+}
