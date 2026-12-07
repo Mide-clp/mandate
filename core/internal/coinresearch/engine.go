@@ -130,6 +130,7 @@ type (
 			ValueHigh   *float64 `json:"value_high_pct"`
 			ValueGap    *float64 `json:"value_gap_pct"`
 			ValueConf   *float64 `json:"value_confidence"`
+			ValueComp   *eValue  `json:"value_components"`
 		} `json:"report"`
 		Evidence []eEvidence `json:"evidence"`
 	}
@@ -148,7 +149,10 @@ type (
 					Assumption  string   `json:"assumption"`
 					ImpliedPct  *float64 `json:"implied_change_pct"`
 					HorizonDays *int     `json:"horizon_days"`
+					TargetUSD   *float64 `json:"price_target_usd"`
+					TargetBasis string   `json:"target_basis"`
 				} `json:"scenarios"`
+				ValueBases *eBases `json:"value_bases"`
 				Valuation *struct {
 					MeasuredIn  string   `json:"value_measured_in"`
 					Basis       string   `json:"fair_value_basis"`
@@ -161,6 +165,52 @@ type (
 		} `json:"run"`
 	}
 )
+
+// eValue is the engine's value axis (scoring.ValueResult): from value-v2 a
+// fair value only when the cases' price targets rest on bases computed in
+// code.
+type eValue struct {
+	Version      string   `json:"version"`
+	Grounded     bool     `json:"grounded"`
+	FairUSD      *float64 `json:"fair_usd"`
+	LowUSD       *float64 `json:"low_usd"`
+	HighUSD      *float64 `json:"high_usd"`
+	PriceUSD     *float64 `json:"price_usd"`
+	BasesUsed    []string `json:"bases_used"`
+	NotValuedWhy string   `json:"not_valued_why"`
+}
+
+// eBases is the value bases block the engine computed in code
+// (worker facts/value_bases.py), as kept on the report.
+type eBases struct {
+	PriceUSD  *float64 `json:"price_usd"`
+	MarketCap *float64 `json:"market_cap_usd"`
+	FDV       *float64 `json:"fdv_usd"`
+	Volume    *float64 `json:"volume_24h_usd"`
+	Fees30d   *float64 `json:"fees_30d_usd"`
+	Category  *struct {
+		Name string `json:"name"`
+	} `json:"category"`
+	Bases []struct {
+		Key        string  `json:"key"`
+		Label      string  `json:"label"`
+		Multiple   float64 `json:"coin_multiple"`
+		PeerMedian float64 `json:"peer_median"`
+		PeersUsed  int     `json:"peers_used"`
+		Implied    float64 `json:"implied_price_usd"`
+	} `json:"bases"`
+	Peers []struct {
+		Symbol        string   `json:"symbol"`
+		Name          string   `json:"name"`
+		MarketCap     *float64 `json:"market_cap_usd"`
+		Volume        *float64 `json:"volume_24h_usd"`
+		Fees30d       *float64 `json:"fees_30d_usd"`
+		FeesMultiple  *float64 `json:"mcap_to_fees"`
+		VolumeMulti   *float64 `json:"mcap_to_volume"`
+		FDVFeesMultip *float64 `json:"fdv_to_fees"`
+	} `json:"peers"`
+	Missing []string `json:"missing"`
+}
 
 // Found is what the engine holds on a coin.
 // eThesis is the engine's conditions on its longer view.
@@ -1064,6 +1114,9 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 		}
 	}
 	for _, t := range texts(rep.Unknowns) {
+		if strings.HasPrefix(strings.TrimSpace(t), "Final review check:") {
+			continue // the engine's own note on a case it left short: not a question about the coin
+		}
 		if c := clean(t); c != "" {
 			rs.OpenQuestions = append(rs.OpenQuestions, c)
 		}
@@ -1236,20 +1289,50 @@ func trim(v float64) string {
 	return strings.TrimSuffix(strings.TrimSuffix(fmt.Sprintf("%.1f", v), "0"), ".")
 }
 
-// valuation fills section 5.
+// valuation fills section 5. Mandate shows a fair value only when the
+// engine grounded it: each case's price rests on a basis computed from the
+// facts (fees, trading, peers), and the fair value is the cases' prices
+// weighted by their chances. Otherwise it says it cannot put one on the
+// coin yet and why, never a fair value that is the price itself.
 func valuation(o *Out, f *Found, p *Pack, sym string) {
 	rep := f.Report.Report
 	v := &o.Valuation
 	at := rep.CreatedAt.UTC()
 	v.WrittenAt = &at
+	v.Cases, v.Bases = []ValueCase{}, []ValueBasis{}
+	var vb *eBases
+	if f.Run != nil && f.Run.Run.Report != nil {
+		vb = f.Run.Run.Report.ValueBases
+	}
+	comp := rep.ValueComp
+	used := map[string]bool{}
+	if comp != nil {
+		for _, k := range comp.BasesUsed {
+			used[k] = true
+		}
+	}
+	valueBases(v, vb, used, sym)
+	valuationMethod(v, f, p)
+	if f.Run != nil && f.Run.Run.Report != nil {
+		valueCases(v, f.Run.Run.Report.Scenarios, vb)
+	}
+	if comp == nil || !comp.Grounded || comp.FairUSD == nil || *comp.FairUSD <= 0 || comp.PriceUSD == nil || *comp.PriceUSD <= 0 {
+		why := "it was researched before Mandate valued coins on their fees, trading and peers"
+		if comp != nil && comp.NotValuedWhy != "" {
+			why = strings.TrimSpace(strings.SplitN(comp.NotValuedWhy, ";", 2)[0])
+		}
+		v.Line = "Mandate can't put a fair value on " + sym + " yet: " + strings.TrimSuffix(why, ".") + "."
+		return
+	}
+	v.Valued = true
 	v.Score = rep.ValueScore
 	word := ""
 	switch vw := strings.ToLower(rep.ValueWord); {
-	case strings.Contains(vw, "undervalued"), strings.Contains(vw, "cheap"):
+	case strings.Contains(vw, "undervalued"):
 		word = "cheap"
-	case strings.Contains(vw, "overvalued"), strings.Contains(vw, "expensive"), strings.Contains(vw, "rich"):
+	case strings.Contains(vw, "overvalued"):
 		word = "dear"
-	case strings.Contains(vw, "neutral"), strings.Contains(vw, "fair"):
+	case strings.Contains(vw, "neutral"):
 		word = "fair"
 	}
 	if word != "" {
@@ -1265,34 +1348,114 @@ func valuation(o *Out, f *Found, p *Pack, sym string) {
 		}
 		v.Confidence = &c
 	}
-	v.GapPct = rep.ValueGap
-	if a := rep.ValueAnchor; a != nil && *a > 0 {
-		v.FairValueUSD = a
-		then := *a
-		if rep.ValueGap != nil && *rep.ValueGap > -99 {
-			then = *a / (1 + *rep.ValueGap/100) // the price when the valuation was written
-		}
-		if rep.ValueLow != nil && rep.ValueHigh != nil {
-			lo, hi := then*(1+*rep.ValueLow/100), then*(1+*rep.ValueHigh/100)
-			v.LowUSD, v.HighUSD = &lo, &hi
-		}
-		head := map[string]string{"cheap": "Priced below what Mandate thinks it is worth", "dear": "Priced above what Mandate thinks it is worth", "fair": "Priced close to what Mandate thinks it is worth"}[word]
-		if head == "" {
-			head = "Mandate's value for " + sym
-		}
-		v.Line = fmt.Sprintf("%s: about %s against %s when this was written.", head, reading.Price(*a), reading.Price(then))
-		if v.LowUSD != nil {
-			v.Line += fmt.Sprintf(" The range is %s to %s.", reading.Price(*v.LowUSD), reading.Price(*v.HighUSD))
-			if *v.HighUSD > 0 && *v.LowUSD > 0 && *v.HighUSD / *v.LowUSD > 3 {
-				v.Line += " That range is wide, so read the value as a rough guide."
-			}
-		}
-	} else if word != "" {
-		v.Line = map[string]string{"cheap": "Mandate thinks " + sym + " is priced below what it is worth, but could not put a number on it.",
-			"dear": "Mandate thinks " + sym + " is priced above what it is worth, but could not put a number on it.",
-			"fair": "Mandate found no clear gap between " + sym + "'s price and what it is worth."}[word]
+	fair, then := *comp.FairUSD, *comp.PriceUSD
+	g := math.Round((fair/then-1)*1000) / 10
+	v.FairValueUSD, v.GapPct = &fair, &g
+	v.LowUSD, v.HighUSD = comp.LowUSD, comp.HighUSD
+	head := map[string]string{"cheap": "Priced below what Mandate thinks it is worth", "dear": "Priced above what Mandate thinks it is worth", "fair": "Priced close to what Mandate thinks it is worth"}[word]
+	if head == "" {
+		head = "Mandate's value for " + sym
 	}
-	if f.Run != nil && f.Run.Run.Report.Valuation != nil {
+	v.Line = fmt.Sprintf("%s: about %s against %s when this was written.", head, reading.Price(fair), reading.Price(then))
+	if v.LowUSD != nil && v.HighUSD != nil {
+		v.Line += fmt.Sprintf(" The range is %s to %s, from its worst case to its best.", reading.Price(*v.LowUSD), reading.Price(*v.HighUSD))
+		if *v.HighUSD > 0 && *v.LowUSD > 0 && *v.HighUSD / *v.LowUSD > 3 {
+			v.Line += " That range is wide, so read the value as a rough guide."
+		}
+	}
+	v.BasisLine = basisLine(v, sym)
+}
+
+// caseLabel is each case's name on the page.
+var caseLabel = map[string]string{"bear": "If things go badly", "base": "Most likely", "bull": "If things go well"}
+
+// valueCases lists the cases' prices, bear first, with what each price was
+// worked from in the reader's words (the basis key it starts with goes).
+func valueCases(v *Valuation, scs []struct {
+	Name        string   `json:"name"`
+	Probability *float64 `json:"probability"`
+	Assumption  string   `json:"assumption"`
+	ImpliedPct  *float64 `json:"implied_change_pct"`
+	HorizonDays *int     `json:"horizon_days"`
+	TargetUSD   *float64 `json:"price_target_usd"`
+	TargetBasis string   `json:"target_basis"`
+}, vb *eBases) {
+	order := map[string]int{"bear": 0, "base": 1, "bull": 2}
+	for _, s := range scs {
+		if _, ok := order[s.Name]; !ok || s.TargetUSD == nil || *s.TargetUSD <= 0 {
+			continue
+		}
+		c := ValueCase{Name: s.Name, Label: caseLabel[s.Name], Probability: s.Probability, TargetUSD: s.TargetUSD,
+			Display: reading.Price(*s.TargetUSD), Basis: basisWords(s.TargetBasis)}
+		v.Cases = append(v.Cases, c)
+	}
+	sort.SliceStable(v.Cases, func(i, j int) bool { return order[v.Cases[i].Name] < order[v.Cases[j].Name] })
+}
+
+// basisKeyLead is a target basis's leading key ("fees: ", "fdv_fees - ").
+var basisKeyLead = regexp.MustCompile(`^\s*(fdv_fees|fees|volume)\s*[:,;\-–—]?\s*`)
+
+// basisWords is a case's basis for the reader: its key goes and the
+// multiples' field names read as words.
+func basisWords(t string) string {
+	t = basisKeyLead.ReplaceAllString(t, "")
+	t = strings.NewReplacer("fdv_fees", "the value with every coin out against a year of fees", "mcap_to_fees", "market value against a year of fees",
+		"mcap_to_volume", "market value against a day of trading", "value_bases", "the figures").Replace(t)
+	t = clean(t)
+	if t == "" {
+		return ""
+	}
+	return strings.ToUpper(t[:1]) + t[1:]
+}
+
+// valueBases lists the multiples computed from the facts and the peer set.
+func valueBases(v *Valuation, vb *eBases, used map[string]bool, sym string) {
+	if vb == nil {
+		return
+	}
+	words := map[string]string{"fees": "a year of fees", "fdv_fees": "a year of fees", "volume": "a day of trading"}
+	for _, b := range vb.Bases {
+		if b.Key == "" || b.Implied <= 0 {
+			continue
+		}
+		v.Bases = append(v.Bases, ValueBasis{Key: b.Key, Label: b.Label, Multiple: b.Multiple, PeerMedian: b.PeerMedian, PeersUsed: b.PeersUsed,
+			ImpliedUSD: b.Implied, UsedForValue: used[b.Key],
+			Display: fmt.Sprintf("%s is at %s times %s; its peers' median is %s times, which would put it at %s.",
+				sym, trim(b.Multiple), words[b.Key], trim(b.PeerMedian), reading.Price(b.Implied))})
+	}
+	if vb.Category != nil && len(vb.Peers) > 0 {
+		ps := &PeerSet{Category: vb.Category.Name, Coins: []Peer{}}
+		for _, x := range vb.Peers {
+			ps.Coins = append(ps.Coins, Peer{Symbol: x.Symbol, Name: x.Name, MarketCapUSD: x.MarketCap, Fees30dUSD: x.Fees30d,
+				Volume24hUSD: x.Volume, FeesMultiple: x.FeesMultiple, VolumeMultiple: x.VolumeMulti})
+		}
+		ps.Line = fmt.Sprintf("%s is compared with the %d largest coins in CoinGecko's %s category.", sym, len(ps.Coins), vb.Category.Name)
+		v.Peers = ps
+	}
+}
+
+// basisLine says what the fair value was worked from, in one sentence.
+func basisLine(v *Valuation, sym string) string {
+	var on []string
+	for _, b := range v.Bases {
+		if b.UsedForValue {
+			on = append(on, strings.ToLower(b.Label[:1])+b.Label[1:])
+		}
+	}
+	if len(on) == 0 {
+		return ""
+	}
+	l := "Worked from " + strings.Join(on, " and ")
+	if v.Peers != nil {
+		l += ", set against " + sym + "'s peers in CoinGecko's " + v.Peers.Category + " category"
+	}
+	return l + ", with each case's price weighted by its chance."
+}
+
+// valuationMethod lists how the research measured value and the coins it
+// compared with, from its own valuation block.
+func valuationMethod(v *Valuation, f *Found, p *Pack) {
+	if f.Run != nil && f.Run.Run.Report != nil && f.Run.Run.Report.Valuation != nil {
 		val := f.Run.Run.Report.Valuation
 		step := func(lead, text string) {
 			if t := clean(text); t != "" && !strings.EqualFold(t, "none") && !strings.EqualFold(t, "n/a") && !strings.EqualFold(trimDot(t), "no edge") {

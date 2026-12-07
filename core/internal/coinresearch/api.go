@@ -373,6 +373,62 @@ type Valuation struct {
 	Method       []string   `json:"method"`
 	ComparedWith []Compared `json:"compared_with"`
 	WrittenAt    *time.Time `json:"written_at"`
+	// Valued says whether Mandate put a fair value on the coin: only when
+	// each case's price rests on a basis computed from the facts. When not,
+	// Line says "Mandate can't put a fair value on X yet: ..." and the
+	// bases and peers it has are still shown.
+	Valued bool `json:"valued"`
+	// BasisLine says what the fair value was worked from and against which
+	// peers, in one sentence.
+	BasisLine string `json:"basis_line,omitempty"`
+	// Cases are the bear, base and bull cases' prices, chances and what
+	// each price was worked from.
+	Cases []ValueCase `json:"cases"`
+	// Bases are the multiples Mandate computed from the facts: the coin's
+	// own, its peers' median, and the price at the peers' median.
+	Bases []ValueBasis `json:"bases"`
+	// Peers is the peer set: the CoinGecko category and its largest coins.
+	Peers *PeerSet `json:"peers"`
+}
+
+// ValueCase is one case's price.
+type ValueCase struct {
+	Name        string   `json:"name"` // bear, base, bull
+	Label       string   `json:"label"`
+	Probability *float64 `json:"probability"`
+	TargetUSD   *float64 `json:"target_usd"`
+	Display     string   `json:"display"`
+	Basis       string   `json:"basis"`
+}
+
+// ValueBasis is one multiple computed in code from the facts.
+type ValueBasis struct {
+	Key          string  `json:"key"` // fees, fdv_fees, volume
+	Label        string  `json:"label"`
+	Multiple     float64 `json:"multiple"`
+	PeerMedian   float64 `json:"peer_median"`
+	PeersUsed    int     `json:"peers_used"`
+	ImpliedUSD   float64 `json:"implied_usd"`
+	Display      string  `json:"display"`
+	UsedForValue bool    `json:"used"`
+}
+
+// PeerSet is the coins a coin is valued against.
+type PeerSet struct {
+	Category string `json:"category"`
+	Line     string `json:"line"`
+	Coins    []Peer `json:"coins"`
+}
+
+// Peer is one coin of the peer set, with its multiples.
+type Peer struct {
+	Symbol         string   `json:"symbol"`
+	Name           string   `json:"name"`
+	MarketCapUSD   *float64 `json:"market_cap_usd"`
+	Fees30dUSD     *float64 `json:"fees_30d_usd"`
+	Volume24hUSD   *float64 `json:"volume_24h_usd"`
+	FeesMultiple   *float64 `json:"fees_multiple"`
+	VolumeMultiple *float64 `json:"volume_multiple"`
 }
 
 // Compared is one coin the valuation was set against.
