@@ -131,7 +131,7 @@
 </script>
 
 {#snippet chip(s: AskSource)}
-  {@const label = (s.source.length > 34 ? s.source.slice(0, 32).trimEnd() + '…' : s.source) + (s.date ? ', ' + day(s.date) : '')}
+  {@const label = (s.source.length > 34 ? s.source.slice(0, 32).trimEnd() + '…' : s.source) + (s.date ? ' · ' + day(s.date) : '')}
   {#if safeUrl(s.url)}<a class="cite" href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer" title={s.source}>{label}</a>{:else}<span class="cite" title={s.source}>{label}</span>{/if}
 {/snippet}
 

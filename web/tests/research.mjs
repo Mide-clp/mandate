@@ -153,6 +153,8 @@ for (const [label, late, closed] of [['late, nothing against, 390 day', true, fa
   await p.waitForFunction(() => !document.body.innerText.includes('Opening Mandate'), null, { timeout: 20000 }).catch(() => {}); // the app's first screen
   await p.waitForSelector('#yours', { timeout: 20000 }).catch(() => {});
   await p.waitForTimeout(700);
+  // the status read answers after the page has drawn; wait for the line it brings, or give up after 8 s
+  await p.waitForFunction((t) => document.body.innerText.replace(/\s+/g, ' ').includes(t), late ? 'Taking longer than expected.' : shut, { timeout: 8000 }).catch(() => {});
   const raw = await p.evaluate(() => document.body.innerText), text = raw.replace(/\s+/g, ' ').toLowerCase();
   const must = late ? ['Taking longer than expected. This page fills in when it is written.', 'No claim counts against JUP.'] : [shut];
   const never = late ? ['It is due within the hour.'] : ['Research it now in Yours'];
