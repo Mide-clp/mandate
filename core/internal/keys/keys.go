@@ -25,6 +25,9 @@ const (
 	Console   = "CONSOLE_TOKEN" // the service operator's admin access
 	Internal  = "INTERNAL_TOKEN"
 	Research  = "RESEARCH_TOKEN" // the research engine's write token (internal/research)
+	// Admin is the operator's token for the admin API (curl only): read
+	// from its file alone, never made by the app.
+	Admin = "ADMIN_TOKEN"
 )
 
 // ErrAbsent means the secret is not set, or its file is empty.
@@ -43,6 +46,21 @@ var FileNames = map[string]string{
 	AgentKey:  "mandate_agent.json",
 	Internal:  "internal_token",
 	Research:  "research_core_token",
+	Admin:     "mandate_admin_token",
+}
+
+// FileValue is a secret read from its file only (no variable), trimmed;
+// "" when the file is missing or empty.
+func FileValue(name string) string {
+	p := Path(name)
+	if p == "" {
+		return ""
+	}
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(b))
 }
 
 // Dir is the keys folder, or "".

@@ -201,13 +201,13 @@ func (s *Server) postCheckup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fair := s.CheckupFair
-	// the day's count: an admin wallet has none; a signed-in wallet has its
-	// own; signed out, the visitors at one network address share one
-	counted, limited := who, fair.PerDay > 0
+	// the day's count: the operator (admin token) has none; a signed-in
+	// wallet has its own; signed out, the visitors at one network address
+	// share one
+	counted, limited := who, fair.PerDay > 0 && !s.Operator(r)
 	if s.Guard != nil {
 		if id, ok := s.Guard.Identify(r); ok && id.Subject != "" {
 			counted = s.keyed("checkup requester", "wallet\x00"+id.Subject)
-			limited = limited && !s.Guard.IsAdminWallet(id.Subject)
 		}
 	}
 	if limited {

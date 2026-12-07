@@ -103,9 +103,9 @@ func TestDoor(t *testing.T) {
 		{"GET", "/api/research/runs?wallet=WaLLetA", "", "", 404, DoorNothing},
 		// the session: any signed-in wallet is signed in (it may ask), and an
 		// admin wallet is marked; nothing else is served there
-		{"GET", "/api/research/session", "", "", 200, `"admin":false,"signed_in":false`},
-		{"GET", "/api/research/session", "member", "", 200, `"admin":false,"signed_in":true`},
-		{"GET", "/api/research/session", "admin", "", 200, `"admin":true,"signed_in":true`},
+		{"GET", "/api/research/session", "", "", 200, `{"signed_in":false,"writes_enabled"`},
+		{"GET", "/api/research/session", "member", "", 200, `{"signed_in":true,"writes_enabled"`},
+		{"GET", "/api/research/session", "admin", "", 200, `{"signed_in":true,"writes_enabled"`},
 		{"POST", "/api/research/session", "admin", "", 403, DoorClosed},
 		{"DELETE", "/api/research/session", "admin", "", 403, DoorClosed},
 		// writes: admin wallets, with the engine's token added here

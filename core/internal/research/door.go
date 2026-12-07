@@ -287,9 +287,8 @@ func (d *Door) Handler() http.Handler {
 		if rest == "session" && read {
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("Cache-Control", "no-store")
-			// signed_in: any signed-in wallet (it may ask a question); admin: an
-			// admin wallet (every other change)
-			out := map[string]any{"signed_in": who.Signed != "", "admin": who.Admin, "writes_enabled": d.Seam.token() != ""}
+			// signed_in: any signed-in wallet (it may ask a question)
+			out := map[string]any{"signed_in": who.Signed != "", "writes_enabled": d.Seam.token() != ""}
 			if d.Asked != nil && who.Signed != "" {
 				if n, lim, ok := d.Asked(r.Context(), who.Signed); ok {
 					out["asks_today"], out["asks_limit"] = n, lim

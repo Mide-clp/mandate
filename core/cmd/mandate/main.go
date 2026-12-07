@@ -103,9 +103,6 @@ func main() {
 
 	origins := strings.Split(env("ORIGINS", "http://localhost:8803,http://127.0.0.1:8803,http://localhost:5803"), ",")
 	guard := auth.New(keys.Value(keys.Console), auth.PGStore{Pool: pool}, origins...).WithCookieName("mandate_session")
-	if admins := env("ADMIN_WALLETS", ""); admins != "" {
-		guard.WithAdmins(strings.Split(admins, ",")...)
-	}
 	if env("SECURE_COOKIES", "") == "1" {
 		guard.WithSecureCookies(true)
 	}
@@ -115,7 +112,7 @@ func main() {
 		log.Fatalf("%s: wallet sign-in: %v", app.Name, err)
 	}
 
-	srv := &api.Server{Store: st, Guard: guard, Wallet: wallet, Runner: runner, Chain: chain,
+	srv := &api.Server{Store: st, Guard: guard, AdminToken: func() string { return keys.FileValue(keys.Admin) }, Wallet: wallet, Runner: runner, Chain: chain,
 		Limits: fairuse.New(fairuse.PGCounter{Pool: pool}, api.Limits), CheckMinutes: checkMinutes, MaxTeamsPerWallet: 3,
 		SealKey: func() (keystore.Key, error) {
 			m, err := keystore.ParseMaster(keys.Value(keys.Master))

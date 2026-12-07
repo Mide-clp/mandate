@@ -272,10 +272,12 @@ func TestCheckupRoutes(t *testing.T) {
 	if rec, out := f.do("GET", "/api/checkups/latest?address="+synthAddress("never checked"), "", nil); rec.Code != 404 || out["error"] != "none" {
 		t.Fatalf("latest of an address never checked: %d %v", rec.Code, out)
 	}
-	// a signed-in wallet has its own day's count; an admin wallet has none
+	// a signed-in wallet has its own day's count, any wallet; the operator's
+	// admin token has none
 	ctx := context.Background()
 	admin, member := synthAddress("admin wallet"), synthAddress("member wallet")
-	f.srv.Guard.WithAdmins(admin)
+	adminToken := strings.Repeat("k", AdminTokenMin)
+	f.srv.AdminToken = func() string { return adminToken }
 	session := func(id, w string) map[string]string {
 		now := time.Now()
 		if err := (auth.PGStore{Pool: f.s.Pool}).Create(ctx, auth.HashID(id), w, auth.RoleUser, "test", now, now.Add(time.Hour)); err != nil {
@@ -292,8 +294,12 @@ func TestCheckupRoutes(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if rec, out := f.do("POST", "/api/checkups", `{"address": "`+synthAddress("admin's fourth")+`"}`, asAdmin); rec.Code != http.StatusAccepted {
-		t.Fatalf("an admin wallet past three: %d %v", rec.Code, out)
+	if rec, out := f.do("POST", "/api/checkups", `{"address": "`+synthAddress("admin's fourth")+`"}`, asAdmin); rec.Code != http.StatusTooManyRequests {
+		t.Fatalf("a once-admin wallet past three: %d %v", rec.Code, out)
+	}
+	asAdmin["Authorization"] = "Bearer " + adminToken
+	if rec, out := f.do("POST", "/api/checkups", `{"address": "`+synthAddress("admin's fifth")+`"}`, asAdmin); rec.Code != http.StatusAccepted {
+		t.Fatalf("the admin token past three: %d %v", rec.Code, out)
 	}
 
 	// /api/mode never carries the day's limit: no one is shown how it works.

@@ -67,7 +67,6 @@ services:
       MANDATE_CHECK_MINUTES: ${MANDATE_CHECK_MINUTES:-60}
       MANDATE_CHECKUP_PER_DAY: ${MANDATE_CHECKUP_PER_DAY:-10}
       MANDATE_PROPOSE: ${MANDATE_PROPOSE:-off}
-      MANDATE_ADMIN_WALLETS: ${MANDATE_ADMIN_WALLETS:-}
       MANDATE_VISITOR_LOOKUPS_PER_DAY: ${MANDATE_VISITOR_LOOKUPS_PER_DAY:-2000}
       # true only behind a proxy on this host (Caddy): each visitor's limits
       # are counted by the address the proxy forwards.
@@ -122,6 +121,9 @@ services:
       # to research-core and its reports read back. Empty address: off.
       MANDATE_RESEARCH_URL: ${MANDATE_RESEARCH_URL:-}
       MANDATE_RESEARCH_TOKEN_FILE: /run/live-keys/research_core_token
+      # Operator controls (curl only, README): without this file every
+      # admin address answers 404.
+      MANDATE_ADMIN_TOKEN_FILE: /run/live-keys/mandate_admin_token
       MANDATE_RESEARCH_SUBJECTS_PER_DAY: ${MANDATE_RESEARCH_SUBJECTS_PER_DAY:-10}
       MANDATE_RESEARCH_ASKS: ${MANDATE_RESEARCH_ASKS:-true}
       # Files the app writes (pre-migration snapshots, the worker token).

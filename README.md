@@ -37,6 +37,21 @@ To run it:
 
 The proposer's log starts with `bigint: Failed to load bindings, pure JS will be used`. That is expected: its packages are installed without running their install scripts, so a pure JavaScript fallback is used.
 
+## Operator controls
+
+The pause switches, the queue, the holdings rules and today's AI costs are an API for the operator, with no page. Make the token, readable by you only: `(umask 077; openssl rand -hex 32 > data/keys/mandate_admin_token)` (or in the folder `KEYS_DIR` names). Without that file, or without the token on a request, every one of these addresses answers 404.
+
+```sh
+T=$(cat data/keys/mandate_admin_token)
+curl -H "Authorization: Bearer $T" http://localhost:8803/api/admin/controls             # every switch, on or off
+curl -X PUT -H "Authorization: Bearer $T" -d '{"on":false}' http://localhost:8803/api/admin/controls/everything  # pause all AI work; parts: everything, notes, dives, questions, wallet_review, fixes
+curl -H "Authorization: Bearer $T" http://localhost:8803/api/admin/costs                # today's AI costs against the daily cap
+curl -H "Authorization: Bearer $T" http://localhost:8803/api/admin/queue                # notes and research waiting
+curl -H "Authorization: Bearer $T" http://localhost:8803/api/admin/holdings-rules       # which holdings get researched
+```
+
+The research engine's own reads and changes go through `http://localhost:8803/api/research/` with the same token.
+
 ## What it does
 
 1. **Paste a wallet, a coin or a Squads.** One box on Home takes all three. Mandate only looks at what is public on Solana and CoinGecko.

@@ -138,9 +138,9 @@ func TestQuestionsAreTheAskers(t *testing.T) {
 		t.Fatalf("c asks: %d %s", c, body)
 	}
 	for as, want := range map[string]string{
-		"b":     `{"asks":[{"id":"a1","question":"first"}],"open":true}`,
-		"c":     `{"asks":[{"id":"a2","question":"second"}],"open":true}`,
-		"":      `{"asks":[],"open":false}`,
+		"b": `{"asks":[{"id":"a1","question":"first"}],"open":true}`,
+		"c": `{"asks":[{"id":"a2","question":"second"}],"open":true}`,
+		"":  `{"asks":[],"open":false}`,
 		// an admin wallet sees only its own (none) on Research; every
 		// wallet's only from the console, with all=1
 		"admin": `{"asks":[],"open":false}`,

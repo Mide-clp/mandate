@@ -127,6 +127,9 @@ type Server struct {
 	Forget func(ctx context.Context, wallet string) error
 	// Admin serves /api/admin/ (internal/admin), for admin wallets.
 	Admin http.Handler
+	// AdminToken is the operator's admin token, read from its file at each
+	// admin request; "" (or nil) closes every admin path.
+	AdminToken func() string
 	// LastCheck is when the coins' conditions were last checked (nil: not
 	// yet); DailyHour is the hour (UTC) the daily check starts. For
 	// GET /api/status.

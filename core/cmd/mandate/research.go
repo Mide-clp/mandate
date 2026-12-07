@@ -71,8 +71,8 @@ func useResearch(pool *pgxpool.Pool) *research.Seam {
 // pages read the engine through it. A coin's research is open to anyone
 // inside the visitor limits; a signed-in wallet may ask about a coin
 // Mandate sent, inside its share of questions; everything else is for the
-// admin wallets (MANDATE_ADMIN_WALLETS). The engine itself is never
-// reachable from outside.
+// operator's admin token (curl; 404 without it). The engine itself is
+// never reachable from outside.
 func useResearchDoor(srv *api.Server, pool *pgxpool.Pool) {
 	rs := useResearch(pool)
 	if rs == nil {
@@ -80,14 +80,13 @@ func useResearchDoor(srv *api.Server, pool *pgxpool.Pool) {
 	}
 	d := &research.Door{Seam: rs,
 		Who: func(r *http.Request) research.Who {
-			if srv.Guard == nil {
-				return research.Who{}
+			who := research.Who{Admin: srv.Operator(r)}
+			if srv.Guard != nil {
+				if id, ok := srv.Guard.Identify(r); ok {
+					who.Signed = id.Subject
+				}
 			}
-			id, ok := srv.Guard.Identify(r)
-			if !ok {
-				return research.Who{}
-			}
-			return research.Who{Signed: id.Subject, Admin: id.Subject != "" && srv.Guard.IsAdminWallet(id.Subject)}
+			return who
 		},
 		// a write names Mandate's own page as its origin, or none
 		SameOrigin: func(r *http.Request) bool {

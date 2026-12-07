@@ -10,25 +10,20 @@ import (
 
 	"github.com/mide-clp/mandate/internal/admin"
 	"github.com/mide-clp/mandate/internal/api"
-	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/store"
 )
 
 // useAdmin turns on /api/admin/ (internal/admin): the switches for each
-// part of the service and today's AI spending, for the admin wallets
-// (MANDATE_ADMIN_WALLETS) only.
+// part of the service and today's AI spending, for the operator's admin
+// token only (api.Server.Operator; 404 without it).
 func useAdmin(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 	ns, _ := notesService(st, pool)
 	a := &admin.Service{Pool: pool,
 		Who: func(r *http.Request) (string, bool, bool) {
-			if srv.Guard == nil {
+			if !srv.Operator(r) {
 				return "", false, false
 			}
-			id, ok := srv.Guard.Identify(r)
-			if !ok || id.Subject == "" {
-				return "", false, false
-			}
-			return notes.ShortAddress(id.Subject), true, id.Subject != "" && srv.Guard.IsAdminWallet(id.Subject)
+			return "operator", true, true
 		},
 		SameOrigin: func(r *http.Request) bool {
 			o := r.Header.Get("Origin")
