@@ -367,6 +367,14 @@ func (d DB) WrittenToday(ctx context.Context, now time.Time) (int, error) {
 	return n, err
 }
 
+// FailedToday is how many of a coin's notes failed today (UTC).
+func (d DB) FailedToday(ctx context.Context, mint string, now time.Time) (int, error) {
+	var n int
+	err := d.Pool.QueryRow(ctx, `select count(*) from mandate.analyst_note where mint = $1 and created_at >= $2 and status = 'failed'`,
+		mint, now.UTC().Truncate(24*time.Hour)).Scan(&n)
+	return n, err
+}
+
 // Holding is one row of a wallet's holdings read.
 type Holding struct {
 	Rank     int      `json:"rank"`

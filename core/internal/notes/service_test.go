@@ -281,3 +281,30 @@ func TestSOLIsJudgedAgainstBTC(t *testing.T) {
 		t.Fatalf("%+v %v", co.Note, err)
 	}
 }
+
+// A coin whose notes failed twice today gets no third until 00:00 UTC: a
+// failed note still costs.
+func TestNoThirdNoteAfterTwoFailures(t *testing.T) {
+	s := newService(t)
+	ctx := context.Background()
+	sol := Token{Mint: WSOL, Symbol: "SOL", CoinID: "solana"}
+	for i := 0; i < FailsPerCoinDay; i++ {
+		id, err := s.Ask(ctx, sol, "", "")
+		if err != nil || id == 0 {
+			t.Fatalf("note %d: %d %v", i+1, id, err)
+		}
+		if err := s.DB.Fail(ctx, id, "failed", "budget reached", nil, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if id, err := s.Ask(ctx, sol, "", ""); !errors.Is(err, ErrDayLimit) || id != 0 {
+		t.Fatalf("a third note the same day: %d %v", id, err)
+	}
+	// yesterday's failures do not count
+	if _, err := s.DB.Pool.Exec(ctx, `update mandate.analyst_note set created_at = created_at - interval '1 day' where mint = $1`, WSOL); err != nil {
+		t.Fatal(err)
+	}
+	if id, err := s.Ask(ctx, sol, "", ""); err != nil || id == 0 {
+		t.Fatalf("the next day: %d %v", id, err)
+	}
+}

@@ -41,6 +41,10 @@ const WSOL = "So11111111111111111111111111111111111111112"
 // (the notes' daily count or AI allowance, or the visitor's own share).
 var ErrDayLimit = errors.New("the day's note limits are reached")
 
+// FailsPerCoinDay is how many failed notes a coin may have in a day before
+// no more is started on it until 00:00 UTC: a failed note still costs.
+const FailsPerCoinDay = 2
+
 // ErrPaused marks a note not started because notes are switched off.
 var ErrPaused = errors.New("notes are switched off")
 
@@ -405,6 +409,9 @@ func (s *Service) Ask(ctx context.Context, t Token, walletHash, walletShort stri
 		return 0, nil
 	} else if !errors.Is(err, ErrNotFound) {
 		return 0, err
+	}
+	if n, err := s.DB.FailedToday(ctx, t.Mint, s.now()); err != nil || n >= FailsPerCoinDay {
+		return 0, fmt.Errorf("%w: this coin's notes failed %d times today", ErrDayLimit, n)
 	}
 	if ok, why := s.canQueue(ctx); !ok {
 		if s.Killed != nil && s.Killed(ctx) {
