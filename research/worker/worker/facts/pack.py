@@ -8,6 +8,7 @@ import json
 from .cache import *  # noqa: F401,F403
 from .sources import *  # noqa: F401,F403
 from .registry import *  # noqa: F401,F403
+from .plain import plain_reason
 from . import book as _book
 from .hash import fact_hash, trigger_hash
 
@@ -23,7 +24,8 @@ def _fact(value: Any, source: str, as_of: Optional[str] = None,
 def _collect_missing(node: Any, path: str, sink: list) -> None:
     if isinstance(node, dict):
         if "value" in node and "source" in node and node.get("value") is None:
-            sink.append({"field": path, "reason": node.get("reason", "not available")})
+            raw = node.get("reason", "not available")
+            sink.append({"field": path, "reason": plain_reason(raw), "detail": raw})
             return
         for key, val in node.items():
             _collect_missing(val, f"{path}.{key}" if path else str(key), sink)
@@ -820,7 +822,7 @@ def build_fact_pack(portfolio_id, ticker: str) -> dict:
     _collect_missing(pack["market"], "market", missing)
     for name, result in metrics.items():
         if not result["ok"]:
-            missing.append({"field": f"metrics.{name}", "reason": result["error"]})
+            missing.append({"field": f"metrics.{name}", "reason": plain_reason(result["error"]), "detail": result["error"]})
     pack["missing"] = missing
     pack["coverage"] = {
         "metrics_legal": len(metrics),
