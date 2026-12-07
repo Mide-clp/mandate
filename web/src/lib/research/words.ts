@@ -221,11 +221,18 @@ export function plainGaps(missing: { label?: string; reason: string }[], gaps: {
     if (RAW.test(t) || /\b[a-z0-9]+(?:-[a-z0-9]+){2,}\b/.test(t)) return '';
     // a reason that does not name its fact keeps the fact's own label in front of it
     const l = plainLabel(label);
-    return l && /^Mandate (did|could) not read this coin/.test(t) ? `${l.replace(/\.$/, '')}. ${t}` : t;
+    if (l && /^Mandate (did|could) not read this coin/.test(t)) return `${l.replace(/\.$/, '')}. ${t}`;
+    // the coin by its symbol: "Mandate has read JTO's Discord", "money kept in JTO's app"
+    return t.replace(/^Mandate has read (Telegram|Discord|X) /, `Mandate has read ${S}'s $1 `).replace(/\bthis coin's\b/g, `${S}'s`).replace(/\bfor this coin\b/g, `for ${S}`);
   };
   for (const x of missing) add(say(x.reason, x.label));
   // a gap with no label repeats a missing fact's reason: the labelled line already says it
-  for (const g of gaps) { const l = say(g.line); if (!l.startsWith('Mandate has no social numbers')) add(l); }
+  for (const g of gaps) { const l = say(g.line); if (!l.startsWith('Mandate has no social numbers') && !out.some((o) => o.endsWith(` ${l}`))) add(l); }
   // no "no Telegram numbers yet" beside a line that has some
-  return out.filter((o) => { const n = o.match(/^Mandate has no (\w+) numbers for /); return !n || !out.some((x) => x.includes(`'s ${n[1]} numbers from`)); });
+  return out.filter((o) => {
+    const n = o.match(/^Mandate has no (\w+) numbers for /);
+    if (n) return !out.some((x) => x.includes(`'s ${n[1]} numbers from`) || x.includes(`'s ${n[1]} on `));
+    // one code line: "no code repository" already says there is no code activity
+    return !(/^CoinGecko has no code activity\b/.test(o) && out.some((x) => x.startsWith('CoinGecko lists no code repository')));
+  });
 }
