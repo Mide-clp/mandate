@@ -15,6 +15,7 @@
   import Icon from '$lib/kit/Icon.svelte';
   import { ART } from './iso';
   import { DIVE, dives } from './dives.svelte';
+  import PatternHit from './PatternHit.svelte';
 
   let { sym, mint, subjectId, anyway = false, onanyway, band = false, suggested = [], perDay = null, closed = '', canDive = false, few = false }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void; band?: boolean; suggested?: string[]; perDay?: number | null; closed?: string; canDive?: boolean; few?: boolean } = $props();
   const chips = $derived(suggested.length ? suggested.slice(0, 3) : ['What would break the case?', 'What changed this week?']);
@@ -205,6 +206,7 @@
           <p>You asked on {ddt(mine.anyway.asked_at)}. {#if mine.anyway.state !== 'writing' && mine.anyway.state !== 'ready'}<button class="lk" onclick={() => onanyway?.()}>Ask again</button>{/if}</p></div>
       {/if}
     </div>
+    <PatternHit {mint} />
     {#if canDive}<div class="askbox"><h3 class="sub">Research {sym} in depth</h3><p style="margin:10px 0 4px">{@render diveCtl()}</p></div>{/if}
     {#if closed}<div class="askbox"><h3 class="sub">Your questions about {sym}</h3><p class="faint" style="margin-top:8px">{closed}</p></div>{:else if subjectId}<div class="askbox">{@render questions()}</div>{/if}
   {/if}
@@ -252,6 +254,7 @@
         </dd></div>
       {/if}
     </dl>
+    <PatternHit {mint} />
     {/if}
     {#if subjectId}{@render questions()}{/if}
   {/if}

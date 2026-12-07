@@ -16,6 +16,7 @@
   import Mark from './Mark.svelte';
   import Foot from './Foot.svelte';
   import YourList from './YourList.svelte';
+  import YourPattern from './YourPattern.svelte';
   import AddCoin from './AddCoin.svelte';
   import WhoseLine from './WhoseLine.svelte';
   import Resets from './Resets.svelte';
@@ -275,12 +276,13 @@
   {@render whose()}<header class="ph" aria-busy="true">{@render eyebrow()}<h1 class="h1"><span class="skel h" aria-hidden="true"></span><span class="vh">Opening this {W}</span></h1><p class="lede say" role="status">{slow ? `Reading this ${W} from Solana…` : ''}</p></header>
   <div class="skrows" aria-hidden="true">{#each [0, 1, 2, 3] as i (i)}<div><span class="skel" style="width:{[18, 24, 15, 21][i]}%"></span><span class="skel" style="width:{[42, 35, 48, 30][i]}%"></span></div>{/each}</div>
 {:else if d.state === 'empty' && !d.left_out?.length && !d.listed.length && !n}
-  {@render whose()}<header class="ph">{@render eyebrow()}<h1 class="h1">Mandate found no coins in this {W}.</h1><p class="lede">{treasury ? 'The treasury holds no coins right now.' : 'The address is a real wallet on Solana, and it holds no coins right now.'}</p>{@render other()}</header>{#if mine}{@render tabs(d)}{#if tab === 'list'}<YourList onchange={(k) => (listed = k)} />{/if}{/if}<Foot />
+  {@render whose()}<header class="ph">{@render eyebrow()}<h1 class="h1">Mandate found no coins in this {W}.</h1><p class="lede">{treasury ? 'The treasury holds no coins right now.' : 'The address is a real wallet on Solana, and it holds no coins right now.'}</p>{@render other()}</header>{#if mine}{@render tabs(d)}{#if tab === 'list'}<YourList onchange={(k) => (listed = k)} />{:else if app.signedIn}<YourPattern {address} />{/if}{/if}<Foot />
 {:else if !n}
   {@render whose()}<header class="ph">{@render eyebrow()}<h1 class="h1">Nothing in this {W} meets Mandate's rules for research.</h1><p class="lede">{allLeft ? 'Each coin here is left out for the reason shown below. ' : ''}You can still open any coin by its name or address.</p>{@render other()}</header>
   {@render tabs(d)}
   {#if tab === 'list'}<YourList onchange={(k) => (listed = k)} />{:else}
   {@render skipped(d)}
+  {#if mine && app.signedIn}<YourPattern {address} />{/if}
   {@render holdings(d)}
   {@render leftout(d)}
   {/if}
@@ -306,6 +308,7 @@
       <p class="note">Drawn from the notes below and how much of the {W} each coin is. It names what to look at first. It never says buy or sell.</p>
     </section>
   {/if}
+  {#if mine && app.signedIn}<YourPattern {address} />{/if}
   {@render holdings(d)}
   {@render leftout(d)}
   {/if}

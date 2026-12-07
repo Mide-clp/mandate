@@ -19,6 +19,7 @@ import (
 
 	"github.com/mide-clp/mandate/internal/desk"
 	"github.com/mide-clp/mandate/internal/notes"
+	"github.com/mide-clp/mandate/internal/pattern"
 	"github.com/mide-clp/mandate/internal/usercoins"
 	"github.com/mide-clp/mandate/internal/yours"
 )
@@ -450,6 +451,16 @@ func (f *Feed) WithYours(ctx context.Context, out Out, wallet string) (Out, erro
 			s.Glyph, s.Lead = "list", "You added "+coin+" to your list"
 		case yours.ListRemove:
 			s.Glyph, s.Lead = "list", "You took "+coin+" off your list"
+		case yours.Pattern:
+			// the symbol is the exit's key; the link is the wallet's own page
+			s.Glyph, s.Lead = "pattern", "Mandate found your pattern"
+			if ex, ok := pattern.ExitByKey(e.Symbol); ok {
+				s.Rest = ": " + ex.Words()
+			}
+			s.Link = &Link{Label: "See your pattern", Href: "/#pattern"}
+		case yours.Sale:
+			s.Glyph, s.Lead, s.Rest = "sale", "Mandate prepared a sale of "+coin, " that follows your pattern, for you to sign"
+			s.Quiet = "Only you see this. Mandate prepares the change; you approve it in your own wallet."
 		default:
 			continue
 		}

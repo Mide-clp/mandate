@@ -19,6 +19,10 @@ const (
 	ListAdd    = "list_add"
 	ListRemove = "list_remove"
 	Ask        = "ask"
+	// Pattern: Mandate found the wallet's pattern (the event's symbol is
+	// the exit's key). Sale: Mandate prepared a sale that follows it.
+	Pattern = "pattern"
+	Sale    = "sale"
 )
 
 // Event is one thing a wallet did on a coin.
@@ -76,6 +80,9 @@ func Of(ctx context.Context, pool *pgxpool.Pool, wallet string, limit int) ([]Ev
 func Forget(ctx context.Context, pool *pgxpool.Pool, wallet string) error {
 	wh := notes.WalletHash(wallet)
 	if _, err := pool.Exec(ctx, `delete from mandate.user_event where wallet_hash = $1`, wh); err != nil {
+		return err
+	}
+	if _, err := pool.Exec(ctx, `delete from mandate.wallet_pattern where wallet_hash = $1`, wh); err != nil {
 		return err
 	}
 	_, err := pool.Exec(ctx, `delete from mandate.research_ask where wallet_hash = $1`, wh)

@@ -168,6 +168,10 @@ type Service struct {
 	SlippageBps      int
 	ComputeUnitPrice uint64
 	Now              func() time.Time
+	// PoolLookup, when set, finds the coin's largest pool when the daily
+	// collection has no recent check of it (one CoinGecko call). It returns
+	// the pool's address, name, money in it, and the stored answer's hash.
+	PoolLookup func(ctx context.Context, mint string) (address, name string, usd float64, hash string, err error)
 }
 
 func (s *Service) now() time.Time {
@@ -229,6 +233,9 @@ type pool struct {
 var dataIndex = regexp.MustCompile(`^data\[(\d+)\]`)
 
 func (s *Service) largestPool(ctx context.Context, mint string) (*pool, error) {
+	if s.Pool == nil {
+		return nil, nil
+	}
 	var p pool
 	var path string
 	err := s.Pool.QueryRow(ctx, `select pool, value, response_hash, json_path, fetched_at from mandate.collect_reading
@@ -313,6 +320,46 @@ func (s *Service) Prepare(ctx context.Context, req Request, owner bool) (Sale, e
 		out.Sub = "Mandate prepares a sale only after a condition breaks. It checks this one once a day."
 		return out, nil
 	}
+	return s.sell(ctx, out, who, Spec{Wallet: address, Mint: req.Mint, Symbol: sym}, owner)
+}
+
+// StateNotHit: the price moved back, so the pattern no longer says sell.
+const StateNotHit = "not_hit"
+
+// Spec is a sale of part of a holding, for a reason the caller gives (the
+// wallet's own pattern).
+type Spec struct {
+	Wallet, Mint, Symbol string
+	// Share is the part of the holding to sell, 0 to 1 (0: all of it). The
+	// pool may allow less.
+	Share float64
+	// Heading is the sale's sentence once it is ready ("Sell 50% of JUP
+	// now: your +50% pattern"); empty: "Sell your JUP for USDC".
+	Heading string
+	// Still, when set, is asked with the price Jupiter quotes before the
+	// sale; false stops the sale with its sentence.
+	Still func(priceUSD float64) (bool, string)
+}
+
+// PrepareShare prepares the sale sp describes; owner says the request is
+// signed in with sp.Wallet, so the transaction is built for it.
+func (s *Service) PrepareShare(ctx context.Context, sp Spec, owner bool) (Sale, error) {
+	out := Sale{Mint: sp.Mint, Symbol: sp.Symbol, Wallet: notes.ShortAddress(sp.Wallet), ReadOnly: !owner}
+	if out.Symbol == "" {
+		out.Symbol = notes.ShortAddress(sp.Mint)
+		sp.Symbol = out.Symbol
+	}
+	who, err := wallet.ParsePublicKey(sp.Wallet)
+	if err != nil {
+		return out, errors.New("not a wallet address")
+	}
+	return s.sell(ctx, out, who, sp, owner)
+}
+
+// sell works out the sale of sp for who, from its holding on Solana.
+func (s *Service) sell(ctx context.Context, out Sale, who wallet.PublicKey, sp Spec, owner bool) (Sale, error) {
+	sym := sp.Symbol
+	req := Request{Mint: sp.Mint}
 	if s.Chain == nil || s.Chain() == nil {
 		out.State = StateNoSolana
 		out.Sentence = "Mandate cannot prepare a sale right now."
@@ -375,6 +422,11 @@ func (s *Service) Prepare(ctx context.Context, req Request, owner bool) (Sale, e
 	if err != nil {
 		return out, err
 	}
+	if pl == nil && s.PoolLookup != nil {
+		if a, n, usd, h, err := s.PoolLookup(ctx, req.Mint); err == nil && usd > 0 {
+			pl = &pool{address: a, name: n, usd: usd, hash: h, at: s.now()}
+		}
+	}
 	if pl == nil {
 		out.State = StateNoPool
 		out.Sentence = "Mandate has no recent check of " + sym + "'s pools, so it cannot size a sale."
@@ -404,12 +456,36 @@ func (s *Service) Prepare(ctx context.Context, req Request, owner bool) (Sale, e
 		return jupFail(err), nil
 	}
 	price := spotPrice(q, decimals)
+	if sp.Still != nil {
+		if ok, why := sp.Still(price); !ok {
+			out.State = StateNotHit
+			out.Sentence = why
+			out.Sub = "Nothing was prepared."
+			return out, nil
+		}
+	}
 	size := SizeSale(SizeInput{HeldRaw: held, Decimals: decimals, PriceUSD: price, PoolUSD: pl.usd, MaxDropPct: s.maxDrop()})
 	if !size.OK {
 		out.State = StateNoPool
 		out.Sentence = "No pool can take a sale of " + sym + " without dropping the price more than " + Pct(s.maxDrop()) + "."
 		out.Sub = size.Reason + " Nothing was prepared."
 		return out, nil
+	}
+	// a part of the holding: the pattern's share, when the pool takes that much
+	if sp.Share > 0 && sp.Share < 1 {
+		if want := uint64(float64(held) * sp.Share); want > 0 && want < size.Raw {
+			part := SizeSale(SizeInput{HeldRaw: want, Decimals: decimals, PriceUSD: price, PoolUSD: pl.usd, MaxDropPct: s.maxDrop()})
+			if !part.OK {
+				out.State = StateNoPool
+				out.Sentence = "No pool can take a sale of " + sym + " without dropping the price more than " + Pct(s.maxDrop()) + "."
+				out.Sub = part.Reason + " Nothing was prepared."
+				return out, nil
+			}
+			part.All, part.Share = false, float64(part.Raw)/float64(held)
+			part.Why = fmt.Sprintf("Your pattern sells %s of what you hold. Selling it drops the price %s. Mandate never prepares a sale that drops the price more than %s.",
+				Share(sp.Share), About(part.DropPct), Pct(s.maxDrop()))
+			size = part
+		}
 	}
 	// Jupiter's own estimate of the drop must agree; when it is higher, the
 	// sale shrinks in step, at most three times.
@@ -557,6 +633,9 @@ func (s *Service) Prepare(ctx context.Context, req Request, owner bool) (Sale, e
 	out.Transaction = base64.StdEncoding.EncodeToString(tx.Serialize())
 	out.State = StateReady
 	out.Sentence = "Sell your " + sym + " for USDC"
+	if sp.Heading != "" {
+		out.Sentence = sp.Heading
+	}
 	out.Sub = ""
 	return out, nil
 }

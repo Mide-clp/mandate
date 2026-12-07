@@ -34,7 +34,7 @@
     ['yours', 'What you did', (s) => s.kind === 'yours']
   ];
   // what the signed-in person did, by its glyph: a question, research in depth, or Your list
-  const YOURS: Record<string, [IconName, string]> = { question: ['ask', 'Your question'], research: ['book', 'Your research'], list: ['list', 'Your list'] };
+  const YOURS: Record<string, [IconName, string]> = { question: ['ask', 'Your question'], research: ['book', 'Your research'], list: ['list', 'Your list'], pattern: ['wallet', 'Your pattern'], sale: ['wallet', 'Your sale'] };
   const HEAD: Record<string, [IconName, string]> = { notes: ['pen', 'Notes written'], checks: ['check', 'Daily check'], review: ['wallet', 'Daily review'], results: ['list', 'Results'], research: ['book', 'Deep dive'], question: ['ask', 'Question'] };
   const cur = $derived(FILTERS.find((x) => x[0] === f) ?? FILTERS[0]);
   const list = $derived(d ? d.steps.filter(cur[2]) : []);
