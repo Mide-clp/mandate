@@ -30,7 +30,7 @@ func webServer(t *testing.T) http.Handler {
 	write("index.html", "<!doctype html><title>Mandate</title>")
 	write("_app/immutable/entry/start.abc123.js", "console.log(1)")
 	write("fonts/SchibstedGrotesk-var.woff2", "font")
-	write("research/200.html", "<!doctype html><title>Research</title>")
+	write("research/console.html", "<!doctype html><title>Console</title>")
 	write("research/_app/immutable/entry/app.def456.js", "console.log(2)")
 	srv := &Server{Guard: auth.New("", nil, "http://localhost:8803"), WebDir: dir,
 		Mode: func(context.Context) Mode { return Mode{Mode: "live"} }}
@@ -70,12 +70,16 @@ func TestWebFallback(t *testing.T) {
 		t.Fatalf("font: %d %q", rec.Code, rec.Header().Get("Cache-Control"))
 	}
 
-	// The research pages have their own fallback page and hashed assets.
+	// The research pages are routes of the app; the admin console is a
+	// file of its own with hashed assets.
 	for _, p := range []string{"/research", "/research/coin/abc", "/research/deep-dive/b1", "/research/nothing/here"} {
 		rec := get(h, p)
-		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "<title>Research</title>") || rec.Header().Get("Cache-Control") != "no-cache" || rec.Header().Get("X-Frame-Options") != "DENY" {
+		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "<title>Mandate</title>") || rec.Header().Get("Cache-Control") != "no-cache" || rec.Header().Get("X-Frame-Options") != "DENY" {
 			t.Fatalf("%s: %d %q %v", p, rec.Code, rec.Body.String(), rec.Header())
 		}
+	}
+	if rec := get(h, "/research/console.html"); rec.Code != 200 || !strings.Contains(rec.Body.String(), "<title>Console</title>") {
+		t.Fatalf("console: %d %q", rec.Code, rec.Body.String())
 	}
 	rec = get(h, "/research/_app/immutable/entry/app.def456.js")
 	if rec.Code != 200 || rec.Body.String() != "console.log(2)" || !strings.Contains(rec.Header().Get("Cache-Control"), "immutable") {

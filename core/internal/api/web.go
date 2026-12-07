@@ -13,8 +13,9 @@ import (
 // from WebDir on the same origin as /api, so the session cookie and the
 // write guard's Origin check need nothing extra. A path that names a file
 // in the build gets that file; any other path outside /api, /auth and
-// /internal gets index.html and the app routes it in the browser. Under
-// /research/ the fallback is research/200.html, the research pages' own.
+// /internal gets index.html and the app routes it in the browser. The
+// research pages are routes of the same app; the admin console is its own
+// file in the build, research/console.html.
 
 // isAPIPath reports whether p belongs to the JSON API (never to the app).
 func isAPIPath(p string) bool {
@@ -45,14 +46,6 @@ func (s *Server) web(dir string) http.Handler {
 		if name != "" && fs.ValidPath(name) {
 			if st, err := fs.Stat(fsys, name); err == nil && st.Mode().IsRegular() {
 				serveFile(w, r, fsys, name, st)
-				return
-			}
-		}
-		// The research pages are a second build under research/, with their
-		// own fallback page.
-		if p == "/research" || strings.HasPrefix(p, "/research/") {
-			if st, err := fs.Stat(fsys, "research/200.html"); err == nil && st.Mode().IsRegular() {
-				serveFile(w, r, fsys, "research/200.html", st)
 				return
 			}
 		}
