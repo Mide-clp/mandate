@@ -281,7 +281,7 @@ func viewConditions(o *Out, t *eThesis) {
 			c.Now, c.NowDisplay = nil, ""
 			c.Line = "Mandate could not read this on " + day(*p.LastChecked) + ": the figure was not available."
 			if p.Kind == "soft" {
-				c.Line = "Mandate could not judge this on " + day(*p.LastChecked) + ": the news gave no clear answer."
+				c.Line = "Mandate could not tell from the news on " + day(*p.LastChecked) + " whether this still holds."
 			}
 		case p.Reading.Streak > 0:
 			c.Status = "close"

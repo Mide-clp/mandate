@@ -298,7 +298,7 @@ func TestCheckedConditionsShow(t *testing.T) {
 	if len(c) != 2 || c[0].Status != "holds" || c[0].Now == nil || *c[0].Now < 53.9 {
 		t.Fatalf("checked: %+v", c)
 	}
-	if c[1].Status != "unknown" || c[1].NowDisplay != "" || c[1].Line != "Mandate could not judge this on 7 Dec: the news gave no clear answer." {
+	if c[1].Status != "unknown" || c[1].NowDisplay != "" || c[1].Line != "Mandate could not tell from the news on 7 Dec whether this still holds." {
 		t.Fatalf("could not judge: %+v", c[1])
 	}
 }
