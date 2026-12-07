@@ -75,7 +75,7 @@
   <header class="ph">
     <p class="eyebrow"><a href={`${back}/suggestions`}>Suggestions</a> · Suggestion {s.id} · suggested by Mandate {ddt(s.created_at)}</p>
     <h1 class="h1">{s.title.replace(/\.?$/, '.')}</h1>
-    <p class="lede">{s.why.reading} {s.state === 'open' ? 'Mandate suggests it. A member proposes it in Squads from their own wallet; then your signers approve it.' : s.state_words}</p>
+    <p class="lede">{s.why.reading}{s.why.after ? ` ${s.why.after}` : ''} {s.state === 'open' ? 'Mandate suggests it. A member proposes it in Squads from their own wallet; then your signers approve it.' : s.state_words}</p>
   </header>
 
   <div class="fcols">

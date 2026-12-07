@@ -80,8 +80,8 @@ const treasury = { name: 'Standin Team', multisig: A, vault: VAULT, threshold: 1
 const policy = { in_force_since: ago(10), last_check: { at: now, id: 1, status: 'done', trigger: 'hourly' }, lifecycle: null, lines: [], vault_total_usd: 12840.5 };
 const suggestion = (state) => ({
   id: 1, kind: 'sell', state, state_words: state === 'open' ? 'Open' : 'Dismissed by Stan…3333 on 7 Dec, 14:05 UTC.',
-  title: 'Sell 40% of the SOL in Vault 1 for USDC',
-  why: { rule: 'No single token is more than 40% of the treasury.', rule_number: 1, reading: 'SOL is 62% of the treasury, read from Solana on 7 Dec, 13:00 UTC.', sentence: "Your team's rule says no single token is more than 40% of the treasury. SOL was 62% at 13:00 UTC, three checks in a row, so the rule is broken.", fact_ids: [] },
+  title: 'Sell 16 SOL from Vault 1 for about 2,280 USDC',
+  why: { rule: 'No single token is more than 40% of the treasury.', rule_number: 1, reading: 'SOL is 62% of the treasury, read from Solana on 7 Dec, 13:00 UTC.', after: 'Selling 16 SOL brings it to about 40%, within your limit.', sentence: "Your team's rule says no single token is more than 40% of the treasury. SOL was 62% at 13:00 UTC, three checks in a row, so the rule is broken.", fact_ids: [] },
   values: [{ label: 'Vault', value: 'Vault 1', copy: VAULT }, { label: 'Sell', value: '16 SOL', copy: '16' }, { label: 'For', value: 'USDC', copy: 'StandinUSDCmint' }, { label: 'Accept at least', value: '2,270 USDC', copy: '2270' }, { label: 'Slippage', value: '0.5%', copy: '0.5' }],
   steps: ['Open this team in Squads.', 'Start a swap from Vault 1 with the values above.', 'Create the proposal; members approve it; a member who can execute carries it out.'],
   squads_url: 'https://app.squads.so/squads/x/home', line: 'Mandate suggests the change; a member proposes and approves it in Squads.',
@@ -173,7 +173,7 @@ for (const v of VISITORS) {
         const one = await p.evaluate(() => document.querySelector('main')?.innerText ?? '');
         const wide1 = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         if (wide1 > 0) say(v.who, w, '/suggestions/1', `scrolls sideways by ${wide1}px`);
-        for (const want of [/Sell 40% of the SOL in Vault 1 for USDC/, /What to enter in Squads/i, /Accept at least/, /The steps in Squads/i, /Open this team in Squads/, /Mandate suggests the change; a member proposes and approves it in Squads/, /Mandate holds no key/])
+        for (const want of [/Sell 16 SOL from Vault 1 for about 2,280 USDC/, /brings it to about 40%, within your limit/, /What to enter in Squads/i, /Accept at least/, /The steps in Squads/i, /Open this team in Squads/, /Mandate suggests the change; a member proposes and approves it in Squads/, /Mandate holds no key/])
           if (!want.test(one)) say(v.who, w, '/suggestions/1', `does not say ${want}`);
         const bad1 = one.match(NEVER);
         if (bad1) say(v.who, w, '/suggestions/1', `says "${bad1[0]}"`);

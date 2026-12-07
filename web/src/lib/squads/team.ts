@@ -21,7 +21,7 @@ export type Suggestion = {
   state: 'open' | 'done' | 'dismissed';
   state_words: string;
   title: string;
-  why: { rule: string | null; rule_number: number | null; reading: string; sentence: string; fact_ids?: number[] };
+  why: { rule: string | null; rule_number: number | null; reading: string; after?: string; sentence: string; fact_ids?: number[] };
   values: { label: string; value: string; copy: string }[];
   steps: string[];
   squads_url: string;
