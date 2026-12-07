@@ -314,6 +314,7 @@ func (g *Gatherer) Pack(ctx context.Context, mint string) (*Pack, error) {
 		if err := g.holderTrend(ctx, p); err != nil || len(p.Holders) < 2 {
 			p.Gaps = append(p.Gaps, Gap{"holder_trend", "Mandate has no history of how many wallets hold the coin."})
 		}
+		g.who(ctx, p)
 		if err := g.chain(ctx, p); err != nil {
 			p.Gaps = append(p.Gaps, Gap{"mint", "Mandate could not read the coin's own account on Solana today."})
 		}
@@ -1118,4 +1119,60 @@ func change(s [][2]float64, days float64) (float64, bool) {
 		return 0, false
 	}
 	return (last[1]/s[i][1] - 1) * 100, true
+}
+
+// Programs whose accounts hold coins for a stated purpose.
+var holderPrograms = map[string]string{
+	"LocpQgucEQHbqNABEYvBvwoxCPsSbG91A1QaQhQQqjn": "Lock contract (Jupiter Lock)",
+	"strmRqUCoQUgGUan5YhzUZa6KqdzwX5L6FpUxfmKg5m": "Vesting contract (Streamflow)",
+}
+
+const systemProgram = "11111111111111111111111111111111"
+
+// who labels the largest holders the source did not name, from Solana
+// itself: an address owned by a program is a contract's account (a lock, a
+// pool, a vault), not a person's wallet. One call for all of them. A
+// wallet a person holds stays unnamed: Mandate does not guess who it is.
+func (g *Gatherer) who(ctx context.Context, p *Pack) {
+	rpc := ""
+	if g.RPC != nil {
+		rpc = g.RPC()
+	}
+	var ask []string
+	var at []int
+	for i, h := range p.Top {
+		if h.Label == "" && h.Address != "" {
+			ask, at = append(ask, h.Address), append(at, i)
+		}
+	}
+	if rpc == "" || len(ask) == 0 {
+		return
+	}
+	req, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "getMultipleAccounts",
+		"params": []any{ask, map[string]any{"encoding": "base64", "commitment": "finalized", "dataSlice": map[string]int{"offset": 0, "length": 0}}}})
+	var out struct {
+		Result struct {
+			Value []*struct {
+				Owner      string `json:"owner"`
+				Executable bool   `json:"executable"`
+			} `json:"value"`
+		} `json:"result"`
+	}
+	if g.post(ctx, rpc, req, &out) != nil || len(out.Result.Value) != len(ask) {
+		return
+	}
+	for k, v := range out.Result.Value {
+		if v == nil {
+			continue
+		}
+		switch v.Owner {
+		case systemProgram, tokenProgram, token22, "":
+			continue
+		}
+		label := holderPrograms[v.Owner]
+		if label == "" {
+			label = "A contract's account, not a personal wallet"
+		}
+		p.Top[at[k]].Label = label
+	}
 }
