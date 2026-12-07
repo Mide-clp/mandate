@@ -35,7 +35,7 @@ export type ThesisRead = {
 };
 export type Claim = {
   id: string; researcher: 'project' | 'social' | 'story' | 'onchain' | 'against' | string; text: string; topic: string; supports: boolean;
-  source: Source; fact: string | null; counted: boolean; basis: 'fact' | 'opened' | 'reported' | 'unopened' | string; quote: string;
+  source: Source; fact: string | null; counted: boolean; effect?: 'adds' | 'against' | 'takes_off' | 'none' | null; basis: 'fact' | 'opened' | 'reported' | 'unopened' | string; quote: string;
   challenge: { text: string; outcome: 'held' | 'less_weight' | 'taken_out' | 'unchecked' | string; settle: string } | null;
 };
 export type ResearchRead = {

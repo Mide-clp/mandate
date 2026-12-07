@@ -378,3 +378,5 @@
 .cp .str .pen { border-top: 1px solid var(--rule-2); padding-top: 8px; margin-top: 3px; }
 .cp .str .pen .l { color: var(--ink); }
 .cp .str .pen .v { color: var(--red); font-weight: 600; }
+.cp .cl i.off { background: var(--amber-wash); border-color: var(--amber-line); }
+.cp .str .pen .l { white-space: nowrap; }
