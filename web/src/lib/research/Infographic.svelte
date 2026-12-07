@@ -22,7 +22,8 @@
 
   const money = (n: number) => (n >= 1e9 ? `$${(n / 1e9).toFixed(2)} billion` : n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e8 ? 0 : 1)} million` : `$${Math.round(n).toLocaleString('en-US')}`);
   const sign = (n: number, k = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(k) + '%';
-  const minus = (s: string) => s.replace(/^-/, '−');
+  /** A figure as the page prints it: a true minus sign, and no trailing zeros on a percentage ("−0.80%" is "−0.8%", "40.0%" is "40%"). */
+  const minus = (s: string) => s.replace(/^-/, '−').replace(/(\d+)\.(\d*?)0+%/g, (_, i: string, f: string) => `${i}${f ? '.' + f : ''}%`);
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   const PERIOD: Record<string, string> = { '24h': '24 hours', '7d': '7 days', '30d': '30 days', '90d': '90 days' };
 
@@ -589,7 +590,7 @@
           </div>
           {#if OC.figures.some((f) => creditOf(f.source) === 'onchain')}<Credit kind="onchain" />{/if}
           <details class="more"><summary>Read the detail: each check with its limits, and what Mandate could not check</summary><div class="in">
-            <table class="tb"><thead><tr><th>Check</th><th>Value</th><th>Limits</th></tr></thead><tbody>{#each OC.checks as c (c.key)}<tr><td>{c.label}<br /><span class="faint">{c.line}</span></td><td class="num">{minus(c.value)}</td><td><span class="src" style="white-space:normal">{c.limit}</span></td></tr>{/each}</tbody></table>
+            <table class="tb"><thead><tr><th>Check</th><th>Value</th><th>Limits</th></tr></thead><tbody>{#each OC.checks as c (c.key)}<tr><td>{c.label}<br /><span class="faint">{c.line}</span></td><td class="num">{minus(c.value)}</td><td><span class="src" style="white-space:normal">{minus(c.limit)}</span></td></tr>{/each}</tbody></table>
             {#if OC.pools.length > 5}<h4>Every pool</h4><table class="tb"><thead><tr><th>Pool</th><th>Money in it</th><th>Share</th></tr></thead><tbody>{#each OC.pools as pl (pl.address)}<tr><td>{#if safeUrl(pl.url)}<a href={safeUrl(pl.url)} target="_blank" rel="noopener noreferrer">{pl.pair}</a>{:else}{pl.pair}{/if} <span class="faint">{pl.dex}</span></td><td class="num">{pl.money_usd != null ? money(pl.money_usd) : ''}</td><td class="num">{pl.share != null ? pl.share.toFixed(1) + '%' : ''}</td></tr>{/each}</tbody></table>{/if}
             {#if gapLines.length}<h4>What Mandate could not check</h4><ul class="plain">{#each gapLines as g (g)}<li><Icon name="dash" /><span>{g}</span></li>{/each}</ul>{/if}
           </div></details>
