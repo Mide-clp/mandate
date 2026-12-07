@@ -164,6 +164,13 @@ for (const v of VISITORS) {
       for (const [, l] of PLACES) if (!names.includes(l)) say(v.who, w, suffix, `the bar has no "${l}" (has ${names.join(', ') || 'nothing'})`);
       const here = await p.locator('nav.teambar a[aria-current="page"]').innerText().catch(() => '');
       if (here.replace(/\d+$/, '').trim() !== label) say(v.who, w, suffix, `the bar marks "${here}" instead of "${label}"`);
+      const seen = await p.evaluate(() => {
+        const tl = document.querySelector('nav.teambar .tl'), a = tl?.querySelector('[aria-current="page"]');
+        if (!tl || !a) return true;
+        const t = tl.getBoundingClientRect(), r = a.getBoundingClientRect();
+        return r.left >= t.left - 1 && r.right <= t.right + 1;
+      });
+      if (!seen) say(v.who, w, suffix, 'the current place is not fully in view in the bar');
       const m = main.match(NEVER);
       if (m) say(v.who, w, suffix, `says "${m[0]}"`);
       if (/could not open this Squads/.test(main)) say(v.who, w, suffix, 'the page stopped');

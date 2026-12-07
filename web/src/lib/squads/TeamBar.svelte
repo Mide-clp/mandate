@@ -16,16 +16,32 @@
     ['suggestions', 'Suggestions', `${base}/suggestions`]
   ]);
   let bar: HTMLElement | undefined = $state();
+  // edge fades say the places scroll: right while more is to the right, left once scrolled
+  let fadeL = $state(false), fadeR = $state(false);
+  const edges = () => {
+    if (!bar) return;
+    fadeL = bar.scrollLeft > 2;
+    fadeR = bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 2;
+  };
+  // the current place opens centred in view, again once the open count widens its tab
   $effect(() => {
     void cur;
+    void waiting;
     const a = bar?.querySelector<HTMLElement>('[aria-current="page"]');
-    if (a && bar && (a.offsetLeft < bar.scrollLeft || a.offsetLeft + a.offsetWidth > bar.scrollLeft + bar.clientWidth)) bar.scrollLeft = a.offsetLeft - 16;
+    if (a && bar && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2;
+    edges();
+  });
+  $effect(() => {
+    if (!bar) return;
+    const ro = new ResizeObserver(edges);
+    ro.observe(bar);
+    return () => ro.disconnect();
   });
 </script>
 
 <nav class="teambar" aria-label="This Squads">
   <span class="tn"><b>{name || 'Squads'}</b><span class="mono">{short(address)}</span></span>
-  <span class="tl" bind:this={bar}>{#each L as [id, label, href] (id)}<a {href} aria-current={cur === id ? 'page' : undefined}>{label}{#if id === 'suggestions' && waiting > 0}<i class="ct" aria-label="{waiting} open">{waiting}</i>{/if}</a>{/each}</span>
+  <span class="tl" class:fl={fadeL} class:fr={fadeR} bind:this={bar} onscroll={edges}>{#each L as [id, label, href] (id)}<a {href} aria-current={cur === id ? 'page' : undefined}>{label}{#if id === 'suggestions' && waiting > 0}<i class="ct" aria-label="{waiting} open">{waiting}</i>{/if}</a>{/each}</span>
 </nav>
 
 <style>
@@ -35,6 +51,9 @@
   .tn .mono { font-size: 12.5px; color: var(--ink-3); }
   .tl { position: relative; display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
   .tl::-webkit-scrollbar { display: none; }
+  .tl.fr { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+  .tl.fl { mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+  .tl.fl.fr { mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
   .tl a { display: inline-flex; align-items: center; gap: 6px; height: 48px; color: var(--ink-2); text-decoration: none; font-weight: 500; white-space: nowrap; }
   .tl a:hover { color: var(--ink); }
   .tl a[aria-current='page'] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); }
