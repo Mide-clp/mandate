@@ -81,7 +81,7 @@ const policy = { in_force_since: ago(10), last_check: { at: now, id: 1, status: 
 let thresholdRow = false;
 const threshold = (state) => ({
   id: 1, kind: 'threshold', state, state_words: 'Open', title: 'Raise the threshold to 2 of 3',
-  why: { rule: null, rule_number: null, reading: '1 of 3', after: '2 of 3', sentence: 'One signer can move the treasury alone. Your rule asks for at least 2 of 3.', fact_ids: [] },
+  why: { rule: null, rule_number: null, reading: 'Read from Solana on 7 Dec, 23:04 UTC: 1 of 3 signers must approve.', after: 'Then 2 of 3 must approve.', now: '1 of 3', target: '2 of 3', sentence: 'Read from Solana on 7 Dec, 23:04 UTC: 1 of 3 signers must approve. Then 2 of 3 must approve.', fact_ids: [] },
   values: [{ label: 'Threshold', value: '2', copy: '2' }], steps: ['Open this team in the Squads app.', 'Go to Settings, then Threshold.', 'Enter 2 and create the proposal.'],
   squads_url: 'https://app.squads.so/squads/x/home', line: 'Mandate suggests the change; a member proposes and approves it in Squads.', created_at: ago(0.1), ended_at: null, ended_by: null
 });

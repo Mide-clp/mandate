@@ -45,7 +45,14 @@
 
   // a reading and an after that are figures ("1 of 3", "2 of 3"), not sentences, print as Now → After
   const sentence = (x: string | undefined) => !!x && /[.!?]$/.test(x.trim());
-  const figures = $derived(!!s?.why.reading && !!s?.why.after && !sentence(s.why.reading) && !sentence(s.why.after));
+  // core's short figures (why.now, why.target) when it sends them; else a reading and an after that are figures
+  const fig = $derived.by<{ now: string; target: string | null } | null>(() => {
+    if (!s) return null;
+    if (s.why.now) return { now: s.why.now, target: s.why.target ?? null };
+    if (s.why.reading && s.why.after && !sentence(s.why.reading) && !sentence(s.why.after)) return { now: s.why.reading, target: s.why.after };
+    return null;
+  });
+  const figures = $derived(!!fig);
   // a reading the Why paragraph already says is not printed twice
   const repeats = $derived(!!s && [s.why.reading, s.why.after].filter(Boolean).every((x) => s!.why.sentence.includes(x!.trim().replace(/\.$/, ''))));
   async function copy(i: number, text: string) {
@@ -81,7 +88,7 @@
     <p class="eyebrow"><a href={`${back}/suggestions`}>Suggestions</a> · Suggestion {s.id} · suggested by Mandate {ddt(s.created_at)}</p>
     <h1 class="h1">{s.title.replace(/\.?$/, '.')}</h1>
     {#if figures}
-      <p class="na"><span><small>Now</small><b>{s.why.reading}</b></span><Icon name="right" /><span><small>After</small><b>{s.why.after}</b></span></p>
+      <p class="na"><span><small>Now</small><b>{fig?.now}</b></span>{#if fig?.target}<Icon name="right" /><span><small>After</small><b>{fig.target}</b></span>{/if}</p>
     {:else if s.why.reading && !repeats}
       <p class="lede">{s.why.reading}{s.why.after ? ` ${s.why.after}` : ''}</p>
     {/if}
