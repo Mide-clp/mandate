@@ -216,6 +216,7 @@ func (s *Service) build(ctx context.Context, c *desk.Coin, now time.Time) Out {
 		o.Price.Low52, o.Price.High52 = p.Market.Low52, p.Market.High52
 	}
 	priceFloor(&o, sym)
+	valueToday(&o, sym)
 	o.AllConditions = sumConditions(sym, o.Thesis.Conditions, o.Research.View.Conditions)
 	leads(&o, sym)
 
@@ -799,6 +800,10 @@ func leads(o *Out, sym string) {
 			set("onchain", fmt.Sprintf("%d of Mandate's %d on-chain checks on %s %s a risk.", risk, n, sym, verb))
 		case look > 0:
 			set("onchain", fmt.Sprintf("%d of Mandate's %d on-chain checks on %s are worth a look; none shows a risk.", look, n, sym))
+		case n == 2:
+			set("onchain", "Both of Mandate's on-chain checks on "+sym+" pass.")
+		case n == 1:
+			set("onchain", "Mandate's one on-chain check on "+sym+" passes.")
 		default:
 			set("onchain", fmt.Sprintf("All %d of Mandate's on-chain checks on %s pass.", n, sym))
 		}
@@ -939,4 +944,38 @@ func (s *Service) broken(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	_ = json.NewEncoder(w).Encode(out)
+}
+
+// valueCut is how far, in percent, a price may stand from Mandate's value
+// and still be called close to it.
+const valueCut = 10.0
+
+// valueToday measures the gap between Mandate's value for the coin and
+// today's price, where the engine measured it against the price on the day
+// the valuation was written, and words it from that gap.
+func valueToday(o *Out, sym string) {
+	v := &o.Valuation
+	if v.FairValueUSD == nil || o.Price.USD == nil || *o.Price.USD <= 0 || *v.FairValueUSD <= 0 {
+		return
+	}
+	gap := math.Round((*v.FairValueUSD / *o.Price.USD - 1)*1000) / 10
+	v.GapPct = &gap
+	word, head := "fair", "Priced close to what Mandate thinks it is worth"
+	switch {
+	case gap > valueCut:
+		word, head = "cheap", "Priced below what Mandate thinks it is worth"
+	case gap < -valueCut:
+		word, head = "dear", "Priced above what Mandate thinks it is worth"
+	}
+	v.Word = &word
+	v.Line = fmt.Sprintf("%s: about %s against %s today.", head, price(v.FairValueUSD), price(o.Price.USD))
+	if v.LowUSD != nil && v.HighUSD != nil {
+		v.Line += fmt.Sprintf(" The range is %s to %s.", price(v.LowUSD), price(v.HighUSD))
+		if *v.LowUSD > 0 && *v.HighUSD / *v.LowUSD > 3 {
+			v.Line += " That range is wide, so read the value as a rough guide."
+		}
+	}
+	if v.WrittenAt != nil {
+		v.Line += " Mandate set this value on " + v.WrittenAt.UTC().Format("2 Jan") + "."
+	}
 }

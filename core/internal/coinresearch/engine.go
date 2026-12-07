@@ -113,6 +113,8 @@ type (
 					Max    float64 `json:"max"`
 					Rows   int     `json:"rows"`
 				} `json:"components"`
+				Penalty  float64 `json:"penalty"`
+				RiskRows int     `json:"risk_rows"`
 			} `json:"score_components"`
 			ValueScore  *float64 `json:"value_score"`
 			ValueWord   string   `json:"value_word"`
@@ -852,7 +854,18 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 			if s.HorizonDays != nil {
 				d = *s.HorizonDays
 			}
-			w := Way{Name: s.Name, Chance: chances[i], MovePct: s.ImpliedPct, Why: clean(s.Assumption)}
+			w := Way{Name: s.Name, Chance: chances[i], MovePct: s.ImpliedPct, Why: clean(s.Assumption),
+				Outcome: map[string]string{"bull": "ahead", "base": "level", "bear": "behind"}[s.Name]}
+			if s.ImpliedPct != nil && rs.View.BandPoints != nil {
+				switch band := *rs.View.BandPoints; {
+				case *s.ImpliedPct > band:
+					w.Outcome = "ahead"
+				case *s.ImpliedPct < -band:
+					w.Outcome = "behind"
+				default:
+					w.Outcome = "level"
+				}
+			}
 			if d > 0 {
 				dd := d
 				w.HorizonDays = &dd
@@ -865,6 +878,25 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 	if f.Bundle != nil && f.Bundle.Report != nil && f.Bundle.Report.Confidence != nil {
 		c := int(math.Round(*f.Bundle.Report.Confidence * 100))
 		rs.View.Confidence = &c
+	}
+	if len(rs.Ways) > 0 {
+		ch := &Chances{}
+		for _, w := range rs.Ways {
+			switch w.Outcome {
+			case "ahead":
+				ch.Ahead += w.Chance
+			case "behind":
+				ch.Behind += w.Chance
+			default:
+				ch.Level += w.Chance
+			}
+		}
+		rs.View.Chances = ch
+		// how sure the view is: the chance its own ways give its direction
+		if d := rs.View.Direction; d != nil {
+			c := map[string]int{"ahead": ch.Ahead, "level": ch.Level, "behind": ch.Behind}[*d]
+			rs.View.Confidence = &c
+		}
 	}
 	viewConditions(o, f.Thesis)
 	if rs.View.Benchmark == "" {
@@ -900,6 +932,11 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 		st.Parts = append(st.Parts, StrengthPart{Key: k, Label: label, Points: c.Points, Max: c.Max, Claims: c.Rows, Line: line})
 	}
 	counted := rs.Balance.Supporting + rs.Balance.Contradicting
+	for _, pt := range st.Parts {
+		st.Evidence += pt.Points
+	}
+	st.Evidence = math.Round(st.Evidence*10) / 10
+	st.Penalty, st.RiskRows = rep.Score.Penalty, rep.Score.RiskRows
 	if st.Score != nil {
 		w := "strong"
 		switch {
@@ -917,6 +954,12 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 			}
 			st.Line += " It found nothing on: " + strings.Join(missing, ", ") + "."
 		}
+		if st.Penalty > 0 {
+			st.Line += fmt.Sprintf(" The claims earned %s points and the %d risks found took %s off.", trim(st.Evidence), st.RiskRows, trim(st.Penalty))
+			if st.RiskRows == 1 {
+				st.Line = strings.Replace(st.Line, "the 1 risks found", "the 1 risk found", 1)
+			}
+		}
 	}
 
 	valuation(o, f, p, sym)
@@ -933,7 +976,15 @@ func valuation(o *Out, f *Found, p *Pack, sym string) {
 	at := rep.CreatedAt.UTC()
 	v.WrittenAt = &at
 	v.Score = rep.ValueScore
-	word := map[string]string{"undervalued": "cheap", "cheap": "cheap", "overvalued": "dear", "expensive": "dear", "neutral": "fair", "fair": "fair"}[strings.ToLower(rep.ValueWord)]
+	word := ""
+	switch vw := strings.ToLower(rep.ValueWord); {
+	case strings.Contains(vw, "undervalued"), strings.Contains(vw, "cheap"):
+		word = "cheap"
+	case strings.Contains(vw, "overvalued"), strings.Contains(vw, "expensive"), strings.Contains(vw, "rich"):
+		word = "dear"
+	case strings.Contains(vw, "neutral"), strings.Contains(vw, "fair"):
+		word = "fair"
+	}
 	if word != "" {
 		v.Word = &word
 	}
@@ -984,7 +1035,6 @@ func valuation(o *Out, f *Found, p *Pack, sym string) {
 		step("Value was measured in: ", val.MeasuredIn)
 		step("", val.Basis)
 		step("What today's price assumes: ", val.Implied)
-		step("The gap: ", val.Gap)
 		step("What could still go wrong: ", val.Margin)
 		for _, c := range val.Comparables {
 			t := clean(c)

@@ -231,6 +231,8 @@ type Research struct {
 
 // View is the longer view behind the call.
 type View struct {
+	// Chances is how likely each outcome is, from the ways: they add to 100.
+	Chances *Chances `json:"chances"`
 	// BandPoints is how far from the benchmark still counts as level, in
 	// percentage points either way.
 	BandPoints *float64 `json:"band_points"`
@@ -269,7 +271,10 @@ type Dive struct {
 
 // Way is bull, base or bear.
 type Way struct {
-	Name        string   `json:"name"`
+	Name string `json:"name"`
+	// Outcome is where this way ends against the benchmark: ahead, level
+	// (inside the band) or behind. Draw the bar from it, not from Name.
+	Outcome     string   `json:"outcome"`
 	Chance      int      `json:"chance"`
 	MovePct     *float64 `json:"move_pct"`
 	HorizonDays *int     `json:"horizon_days"`
@@ -325,11 +330,16 @@ type Risk struct {
 
 // Strength is how strong the evidence is.
 type Strength struct {
-	Score *float64       `json:"score"`
-	Of    int            `json:"of"`
-	Word  *string        `json:"word"`
-	Line  string         `json:"line"`
-	Parts []StrengthPart `json:"parts"`
+	Score *float64 `json:"score"`
+	// Evidence is the points the claims earned, and Penalty what the risks
+	// found took off; Score is Evidence less Penalty, never below 0.
+	Evidence float64        `json:"evidence"`
+	Penalty  float64        `json:"penalty"`
+	RiskRows int            `json:"risk_claims"`
+	Of       int            `json:"of"`
+	Word     *string        `json:"word"`
+	Line     string         `json:"line"`
+	Parts    []StrengthPart `json:"parts"`
 }
 
 // StrengthPart is one topic's share of the score.
@@ -531,4 +541,12 @@ type ConditionsSum struct {
 	Broken     int    `json:"broken"`
 	NotChecked int    `json:"not_checked"`
 	Line       string `json:"line"`
+}
+
+// Chances is how likely the coin is to end ahead of, level with or behind
+// its benchmark.
+type Chances struct {
+	Ahead  int `json:"ahead"`
+	Level  int `json:"level"`
+	Behind int `json:"behind"`
 }
