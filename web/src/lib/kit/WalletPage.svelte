@@ -1,6 +1,7 @@
 <!-- Your coins: the holdings of one wallet, signed in or entered. Read from Solana, never typed. Holdings are
      filtered in code before any research; one line says how many are not researched and why. -->
 <script lang="ts">
+  import AnotherAddress from './AnotherAddress.svelte';
   import { notes } from '$lib/notes.svelte';
   notes.ask();
   import Credit from '$lib/research/Credit.svelte';
@@ -180,7 +181,7 @@
 <svelte:head>{#if !treasury}<title>{mine ? 'Your coins' : `Wallet ${short(address)}`} · Mandate</title>{/if}</svelte:head>
 
 {#snippet eyebrow()}<p class="eyebrow">{treasury ? 'Treasury research' : mine ? 'Your wallet' : 'Wallet'} · <span class="mono">{short(address)}</span>{eyebrowAt}</p>{/snippet}
-{#snippet other()}{#if !treasury}<p class="act"><a class="btn" href="/" onclick={() => !mine && view.enter(null)}>Enter another address</a></p>{/if}{/snippet}
+{#snippet other()}{#if !treasury}<p class="act"><AnotherAddress /></p>{/if}{/snippet}
 {#snippet tabs(x: HoldingsPage)}
   {#if mine}<nav class="tabs2" aria-label="Your coins"><a href="/" aria-current={tab === 'hold' ? 'page' : undefined}>Holdings {x.judged.length + x.listed.length}</a><a href="/?tab=list" aria-current={tab === 'list' ? 'page' : undefined}>Your list{listed === null ? '' : ` ${listed}`}</a></nav>{/if}
 {/snippet}

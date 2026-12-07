@@ -2,6 +2,7 @@
      wallet, a coin or a Squads; then it gives way to that page. A read over 3 seconds says what it is doing, and a
      read that stops says so here, with Try again. -->
 <script lang="ts">
+  import AnotherAddress from '$lib/kit/AnotherAddress.svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import { looksLikeAddress } from '$lib/checkup';
@@ -55,11 +56,11 @@
     {:else if st === 'bad'}
       <h1 class="h1">Mandate cannot read that.</h1>
       <p class="lede">A Solana address is 32 to 44 letters and numbers. A coin name is short, like JUP.</p>
-      <p class="act"><a class="btn" href="/">Enter another address</a></p>
+      <p class="act"><AnotherAddress /></p>
     {:else}
       <h1 class="h1">Mandate could not read this address just now.</h1>
       <p class="lede">Mandate got no answer about this address. Nothing was changed.</p>
-      <p class="act"><button class="btn go" onclick={() => turn++}>Try again</button> <a class="btn" href="/">Enter another address</a></p>
+      <p class="act"><button class="btn go" onclick={() => turn++}>Try again</button> <AnotherAddress /></p>
     {/if}
   </header>
   <Foot />
