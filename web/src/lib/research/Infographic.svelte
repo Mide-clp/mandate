@@ -115,6 +115,8 @@
   const vCases = $derived((VAL.cases ?? []).filter((c) => c.display || c.target_usd != null));
   const vBases = $derived((VAL.bases ?? []).filter((b) => b.display));
   const vPeers = $derived(VAL.peers?.coins ?? []);
+  /** The deep dive this page shows: the one that finished when the research was written. */
+  const shownDive = (v: { finished_at: string | null }) => !!v.finished_at && !!RS.written_at && Math.abs(Date.parse(v.finished_at) - Date.parse(RS.written_at)) < 60000;
   const caseLabel = (name: string, or: string) => vCases.find((c) => c.name === name)?.label || or;
   /** A valuation sentence with its prices rounded as the picture rounds them: "$0.1646" is "$0.16". */
   const priced = (t: string) => tidy(t).replace(/\$(\d+\.\d+)(?!\d)/g, (_, n: string) => usd(Number(n)));
@@ -503,7 +505,7 @@
           {#if noStance(RS.summary) || RS.conclusions.length}
             <details class="more"><summary>Read the detail: the summary of the research</summary><div class="in">
               {#if noStance(RS.summary)}<p>{noStance(RS.summary)}</p>{/if}
-              {#if readerLines(RS.conclusions).length}<h4>What it comes to</h4><ul class="plain">{#each readerLines(RS.conclusions) as t, i (i)}<li><Icon name="right" /><span>{noStance(t)}</span></li>{/each}</ul>{/if}
+              {#if readerLines(RS.conclusions).length}<h4>What it comes to</h4><ul class="plain">{#each readerLines(RS.conclusions) as t, i (i)}<li><Icon name="right" /><span>{noStance(priced(t))}</span></li>{/each}</ul>{/if}
             </div></details>
           {/if}
         </section>
@@ -527,13 +529,13 @@
           {/if}
           {#if risks.length || questions.length}
             <div class="grid2">
-              {#if risks.length}<div class="panel"><h3>Key risks</h3><ul class="plain">{#each risks as k, i (i)}<li><Icon name="warn" cls="warn" /><span><span class="sev" class:high={k.severity === 'high'}>{k.severity === 'high' ? 'High' : k.severity === 'low' ? 'Low' : 'Medium'}</span>{readerLines([k.text])[0]}</span></li>{/each}</ul></div>{/if}
-              {#if questions.length}<div class="panel"><h3>What the research could not answer</h3><ul class="plain">{#each questions as t, i (i)}<li><Icon name="ask" /><span>{t}</span></li>{/each}</ul></div>{/if}
+              {#if risks.length}<div class="panel"><h3>Key risks</h3><ul class="plain">{#each risks as k, i (i)}<li><Icon name="warn" cls="warn" /><span><span class="sev" class:high={k.severity === 'high'}>{k.severity === 'high' ? 'High' : k.severity === 'low' ? 'Low' : 'Medium'}</span>{tidy(readerLines([k.text])[0])}</span></li>{/each}</ul></div>{/if}
+              {#if questions.length}<div class="panel"><h3>What the research could not answer</h3><ul class="plain">{#each questions as t, i (i)}<li><Icon name="ask" /><span>{tidy(t)}</span></li>{/each}</ul></div>{/if}
             </div>
           {/if}
           <details class="more"><summary>Read the detail: all {CL.length} claims and their sources</summary><div class="in">
-            <table class="tb"><thead><tr><th>Claim</th><th>About</th><th>Source</th></tr></thead><tbody>{#each CL as c (c.id)}<tr><td>{tidy(c.text)}{#if c.challenge?.text}<br /><span class="faint">Argued against: {tidy(c.challenge.text)}{c.challenge.settle ? ` What would settle it: ${c.challenge.settle}` : ''}</span>{/if}</td><td>{c.topic}<br /><span class="faint">{({ adds: 'For', against: 'Against', takes_off: 'Takes points off', none: 'Not counted' } as Record<string, string>)[effectOf(c)] ?? 'Not counted'}</span></td><td class="src">{#if safeUrl(c.source?.url)}<a href={safeUrl(c.source.url)} target="_blank" rel="noopener noreferrer">{c.source.name}</a>{:else}{c.source?.name ?? ''}{/if}</td></tr>{/each}</tbody></table>
-            {#if RS.dives.length}<h4>Deep dives</h4><ul class="plain">{#each RS.dives as v (v.id)}<li><Icon name="book" /><span><a href="/research/deep-dive/{encodeURIComponent(v.id)}">Deep dive of {dd(v.started_at)}</a>{v.strength != null ? ` · evidence ${Math.round(v.strength)} of 100` : ''}</span></li>{/each}</ul>{/if}
+            <table class="tb"><thead><tr><th>Claim</th><th>About</th><th>Source</th></tr></thead><tbody>{#each CL as c (c.id)}<tr><td>{tidy(c.text)}{#if c.challenge?.text}<br /><span class="faint">Argued against: {tidy(c.challenge.text)}{c.challenge.settle ? ` What would settle it: ${tidy(c.challenge.settle)}` : ''}</span>{/if}</td><td>{c.topic}<br /><span class="faint">{({ adds: 'For', against: 'Against', takes_off: 'Takes points off', none: 'Not counted' } as Record<string, string>)[effectOf(c)] ?? 'Not counted'}</span></td><td class="src">{#if safeUrl(c.source?.url)}<a href={safeUrl(c.source.url)} target="_blank" rel="noopener noreferrer">{c.source.name}</a>{:else}{c.source?.name ?? ''}{/if}</td></tr>{/each}</tbody></table>
+            {#if RS.dives.length}<h4>Deep dives</h4><ul class="plain">{#each RS.dives as v (v.id)}<li><Icon name="book" /><span><a href="/research/deep-dive/{encodeURIComponent(v.id)}">Deep dive, {ddt(v.finished_at || v.started_at)}</a>{v.strength != null ? ` · evidence ${Math.round(v.strength)} of 100` : ''}{#if shownDive(v)}{' · '}<span class="faint">shown above</span>{/if}</span></li>{/each}</ul>{/if}
           </div></details>
         </section>
       {/if}

@@ -111,7 +111,25 @@ export const tidy = (t: string | null | undefined) =>
     .replace(/(?<![\w.])(\d+)h\b/g, (_, n: string) => n + '-hour')
     .replace(/(-?)(\d+(?:\.\d+)?)\s*percent\b/gi, (_, neg: string, n: string) => `${neg ? '−' : ''}${trim0(Number(n), 2)}%`)
     .replace(/(?<![\d.])(\d+)\.(\d+)%/g, (_, i: string, f: string) => { const v = Number(`${i}.${f}`); return `${v >= 10 ? Math.round(v) : trim0(v, 1)}%`; })
-    .replace(/\bThe thesis\b/g, 'The view').replace(/\bthesis\b/gi, 'view');
+    .replace(/\bThe thesis\b/g, 'The view').replace(/\bthesis\b/gi, 'view')
+    .replace(/\b(20\d\d)-(\d\d)-(\d\d)\b/g, (_, y: string, m: string, d: string) => isoDay(y, m, d))
+    .replace(/\$(\d+(?:\.\d+)?)\s?([KMB])\b/g, (_, n: string, u: string) => '$' + inWords(Number(n) * UNIT[u]))
+    .replace(/(?<![\d.,])(\d{1,3}(?:,\d{3}){2,})(?![\d,])/g, (_, n: string) => inWords(Number(n.replace(/,/g, ''))))
+    .replace(/\b(\w+) \(\1\)/g, '$1')
+    .replace(/\b(\w[\w ]*?) protocol has an? (\w+) of (\$[\d.]+(?: (?:thousand|million|billion))?)/g, '$1 holds $3 in $2')
+    .replace(/\$(\d+)\.(\d*?)0+ (thousand|million|billion)\b/g, (_, i: string, f: string, u: string) => `$${i}${f ? '.' + f : ''} ${u}`)
+    .replace(/\bAt least [\d,]+ wallets hold (\S+?)\./g, 'Many wallets hold $1.')
+    .replace(/^[^"“”]*$/, (x) => x.replace(/\btokens\b/g, 'coins').replace(/\btoken\b/g, 'coin'));
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "2026-12-07" as the page says a day: "7 Dec", with the year when it is not this year. */
+const isoDay = (y: string, m: string, d: string) => `${Number(d)} ${MON[Number(m) - 1] ?? m}${Number(y) === new Date().getUTCFullYear() ? '' : ' ' + y}`;
+const UNIT: Record<string, number> = { K: 1e3, M: 1e6, B: 1e9 };
+/** A large number in words, two figures where it needs them: 2,672,053 is "2.7 million", 705,272,243 "705 million". */
+const inWords = (v: number) => {
+  const [d, w] = v >= 1e9 ? [1e9, 'billion'] : v >= 1e6 ? [1e6, 'million'] : v >= 1e3 ? [1e3, 'thousand'] : [1, ''];
+  const x = v / d, r = x >= 10 ? Math.round(x) : Math.round(x * 10) / 10;
+  return w ? `${r} ${w}` : String(r);
+};
 /** Mandate never says buy, sell or avoid: a sentence that names a stance is left out. */
 const STANCE = /\b(stance|(?:should|must|time to) (?:buy|sell|avoid|exit|accumulate)|we recommend|recommendation)\b/i;
 export const noStance = (t: string | null | undefined) =>
