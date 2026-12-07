@@ -54,7 +54,9 @@ type TaskInfo struct {
 // runner for each job today.
 var Tasks = []TaskInfo{
 	{Task: "agent_research", Label: "Research", Help: "The researchers who read sources and build the case.",
-		Runners: []string{"anthropic", "deepseek", "google"}, Needs: []string{"tools"}, Kinds: []string{"project", "social", "narrative", "onchain"}},
+		Runners: []string{"anthropic", "deepseek", "google"}, Needs: []string{"tools"}, Kinds: []string{"project", "onchain"}},
+	{Task: "agent_research_light", Label: "Research, light", Help: "The researchers who read the community and the story, on the cheapest model.",
+		Runners: []string{"anthropic", "deepseek", "google"}, Needs: []string{"tools"}, Kinds: []string{"social", "narrative"}},
 	{Task: "contrarian", Label: "Contrarian", Help: "Attacks the case and looks for what is wrong with it.",
 		Runners: []string{"anthropic", "deepseek", "google"}, Needs: []string{"tools"}, Kinds: []string{"contrarian"}},
 	{Task: "classify", Label: "Classify", Help: "The Scout's quick first look at a new find.",
@@ -635,11 +637,8 @@ func estimateCost(ctx context.Context, pool *pgxpool.Pool, task string, e Entry,
 		return decimal.Zero, "", 0, false
 	}
 	per := "a session"
-	if task == "agent_research" {
-		roles := len(knobs.Strings(ctx, pool, "research_roles"))
-		if roles == 0 {
-			roles = 4
-		}
+	if task == "agent_research" || task == "agent_research_light" {
+		roles := 2 // two researchers on each research task
 		cost = cost.Mul(decimal.NewFromInt(int64(roles)))
 		per = "a case"
 	} else if task == "compile" {

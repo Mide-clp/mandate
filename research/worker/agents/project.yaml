@@ -1,5 +1,5 @@
 name: project
-version: 8
+version: 9
 role: Project researcher
 runner: agentic            # Claude Agent SDK or the native tool loop, by policy
 task_class: agent_research
@@ -7,6 +7,6 @@ prompt_file: prompts/roles/project.txt
 components: [project_quality, traction, team, development]
 tools: [asset_profile, repo_activity, protocol_overview, protocol_fees, token_market, asset_history, fetch, search, workspace_read, workspace_write, evidence_append]
 output_schema: RoleReport
-max_turns: 18
+max_turns: 12
 budget_share: 0.22
 wall_seconds: 540

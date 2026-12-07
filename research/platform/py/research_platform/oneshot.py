@@ -4,6 +4,7 @@ HTTP call, JSON out, validated by the caller."""
 from __future__ import annotations
 
 import json
+import os
 import re
 from datetime import datetime, timezone
 from typing import Any
@@ -256,6 +257,7 @@ def _openai_compat(url: str, key: str, model: str, system: str, user: str, max_t
 # think; only the tokens used are billed.
 GEMINI_THINK_FACTOR = 3
 GEMINI_MAX_OUTPUT = 65536
+GEMINI_THINKING = os.environ.get("MANDATE_GEMINI_THINKING", "low").strip().lower()
 
 
 def _gemini(model: str, system: str, user: str, max_tokens: int, timeout: float, *, schema: dict[str, Any] | None = None):
@@ -264,15 +266,29 @@ def _gemini(model: str, system: str, user: str, max_tokens: int, timeout: float,
     if schema:
         # opt in (provider_schema): constrained decoding to the schema
         generation["responseJsonSchema"] = schema
-    r = calls.post(
+    if GEMINI_THINKING:
+        # thinking is billed as output: a final review thinks at a low level
+        generation["thinkingConfig"] = {"thinkingLevel": GEMINI_THINKING}
+    r = _gemini_post(model, system, user, generation, timeout)
+    if r.status_code == 400 and "thinking" in r.text.lower() and "thinkingConfig" in generation:
+        generation.pop("thinkingConfig")  # a model that takes no level answers as before
+        r = _gemini_post(model, system, user, generation, timeout)
+    if r.status_code >= 400:
+        raise OneShotError(f"gemini {r.status_code}: {r.text[:300]}")
+    return _gemini_answer(r)
+
+
+def _gemini_post(model: str, system: str, user: str, generation: dict[str, Any], timeout: float):
+    return calls.post(
         ENDPOINTS["google"].format(model=model), seconds=timeout, provider="google", model=model,
         headers={"x-goog-api-key": SETTINGS.gemini_api_key or "", "content-type": "application/json"},
         json={"systemInstruction": {"parts": [{"text": system}]},
               "contents": [{"role": "user", "parts": [{"text": user}]}],
               "generationConfig": generation},
     )
-    if r.status_code >= 400:
-        raise OneShotError(f"gemini {r.status_code}: {r.text[:300]}")
+
+
+def _gemini_answer(r):
     data = r.json()
     cand = (data.get("candidates") or [{}])[0]
     parts = (cand.get("content") or {}).get("parts", [])

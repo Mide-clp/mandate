@@ -1,5 +1,5 @@
 name: onchain
-version: 8
+version: 9
 role: Tokenomics and on-chain researcher
 runner: agentic
 task_class: agent_research
@@ -9,6 +9,6 @@ tools: [asset_profile, token_holders, token_authorities, dex_pairs, token_market
 # any one of these must be obtainable on the subject's chain, or the role is skipped (worker.data.capability)
 data_needs: [holders, pairs, authorities]
 output_schema: RoleReport
-max_turns: 18
+max_turns: 12
 budget_share: 0.18
 wall_seconds: 540

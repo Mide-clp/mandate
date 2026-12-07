@@ -98,7 +98,8 @@ def test_a_call_that_does_not_opt_in_sends_what_it_always_sent(provider, model):
     if provider == "anthropic":
         assert body["system"] == "sys" and body["output_config"]["format"]["schema"] == DIRECTIVE
     elif provider == "google":
-        assert body["generationConfig"] == {"temperature": 0, "maxOutputTokens": 3600, "responseMimeType": "application/json"}
+        assert body["generationConfig"] == {"temperature": 0, "maxOutputTokens": 3600, "responseMimeType": "application/json",
+                                            "thinkingConfig": {"thinkingLevel": "low"}}
     else:
         assert body["response_format"] == {"type": "json_object"}
     if provider != "anthropic":

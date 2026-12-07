@@ -29,11 +29,17 @@
 
 agent_research:
   - {provider: google,    model: gemini-3.8-flash,    tier: cheap}
-  - {provider: google,    model: gemini-3.5-flash,    tier: standard}
+  - {provider: google,    model: gemini-3.1-flash-lite, tier: cheap}
+
+# The social and story researchers read the community and the news: the
+# cheapest model does it (7 Dec 2026, ai-cost-compare).
+agent_research_light:
+  - {provider: google,    model: gemini-3.1-flash-lite, tier: cheap}
+  - {provider: google,    model: gemini-3.8-flash,    tier: cheap}
 
 contrarian:
-  - {provider: google,    model: gemini-3.5-flash,    tier: standard}
   - {provider: google,    model: gemini-3.8-flash,    tier: cheap}
+  - {provider: google,    model: gemini-3.1-flash-lite, tier: cheap}
 
 classify:
   - {provider: google,    model: gemini-3.8-flash,    tier: cheap}
@@ -47,5 +53,5 @@ grounded_search:
   - {provider: google,    model: gemini-3.8-flash,    tier: standard}
 
 compile:
-  - {provider: google,    model: gemini-3.5-flash,    tier: standard}
   - {provider: google,    model: gemini-3.8-flash,    tier: cheap}
+  - {provider: google,    model: gemini-3.5-flash,    tier: standard}

@@ -43,7 +43,7 @@ from typing import Any
 # for some steps, so they are not held.
 KIND_TASKS: dict[str, tuple[str, ...]] = {
     "scout": ("classify",),
-    "research": ("agent_research", "contrarian", "compile"),
+    "research": ("agent_research", "agent_research_light", "contrarian", "compile"),
     "research_single": ("agent_research",),
     "synthesis": ("compile",),
     "thesis_build": ("compile",),

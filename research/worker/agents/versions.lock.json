@@ -7,7 +7,7 @@
       "schema_hash": "72658740"
     },
     "contrarian": {
-      "version": 9,
+      "version": 10,
       "prompt_hash": "b4b56386",
       "schema_hash": "2bdcd7c3"
     },
@@ -22,7 +22,7 @@
       "schema_hash": "72658740"
     },
     "narrative": {
-      "version": 9,
+      "version": 10,
       "prompt_hash": "8d3cb7e7",
       "schema_hash": "1c99a39d"
     },
@@ -32,7 +32,7 @@
       "schema_hash": "72658740"
     },
     "onchain": {
-      "version": 8,
+      "version": 9,
       "prompt_hash": "75dd9b87",
       "schema_hash": "1c99a39d"
     },
@@ -42,7 +42,7 @@
       "schema_hash": "72658740"
     },
     "project": {
-      "version": 8,
+      "version": 9,
       "prompt_hash": "6cc43e35",
       "schema_hash": "1c99a39d"
     },
@@ -62,7 +62,7 @@
       "schema_hash": "b4ece824"
     },
     "social": {
-      "version": 11,
+      "version": 12,
       "prompt_hash": "c268153a",
       "schema_hash": "1c99a39d"
     },
