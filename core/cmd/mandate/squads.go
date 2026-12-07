@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"time"
 
@@ -25,7 +27,7 @@ import (
 // Tie is what joins a treasury's coin to its team: a rule that is broken
 // on it, or a proposal about it that waits for signatures.
 type Tie struct {
-	Kind           string `json:"kind"` // rule or proposal
+	Kind           string `json:"kind"` // rule, proposal or condition (a condition on the coin broke)
 	Line           string `json:"line"`
 	RuleNumber     *int   `json:"rule_number"`
 	ProposalNumber *int64 `json:"proposal_number"`
@@ -140,6 +142,15 @@ func useSquads(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hold *holdi
 					out[k] = strings.NewReplacer("this wallet", "this treasury", "This wallet", "This treasury", "the wallet", "the treasury").Replace(t)
 				}
 			}
+			// conditions broken on the treasury's coins, for a kept team
+			broke := map[string]string{}
+			if team != nil {
+				var mints []string
+				for _, row := range p.Judged {
+					mints = append(mints, row.Mint)
+				}
+				broke = brokenOn(r.Context(), srv, mints)
+			}
 			for _, k := range []string{"judged", "listed"} {
 				rows, _ := out[k].([]any)
 				for _, x := range rows {
@@ -151,6 +162,9 @@ func useSquads(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hold *holdi
 					if mint, _ := row["mint"].(string); team != nil && mint != "" {
 						if t := tieOf(r.Context(), pool, team.ID, mint); t != nil {
 							row["tie"] = t
+						} else if line := broke[mint]; line != "" {
+							// no trade is named: a broken condition leads to no proposal yet
+							row["tie"] = &Tie{Kind: "condition", Line: line}
 						}
 					}
 				}
@@ -213,4 +227,42 @@ func treasuriesOf(st *store.Store, pool *pgxpool.Pool) func(ctx context.Context,
 		}
 		return out
 	}
+}
+
+// brokenOn asks the coin research which of the mints have a broken
+// condition (GET /api/coin/broken, served in this process) and returns
+// each one's sentence, the most serious first kept. Empty when the read is
+// not served or fails: the rows then carry no such tie.
+func brokenOn(ctx context.Context, srv *api.Server, mints []string) map[string]string {
+	out := map[string]string{}
+	if srv.Desk == nil || len(mints) == 0 {
+		return out
+	}
+	if len(mints) > 40 {
+		mints = mints[:40]
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "/api/coin/broken?mints="+url.QueryEscape(strings.Join(mints, ",")), nil)
+	if err != nil {
+		return out
+	}
+	rec := httptest.NewRecorder()
+	srv.Desk.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		return out
+	}
+	var got struct {
+		Broken []struct {
+			Mint string `json:"mint"`
+			Line string `json:"line"`
+		} `json:"broken"`
+	}
+	if json.Unmarshal(rec.Body.Bytes(), &got) != nil {
+		return out
+	}
+	for _, b := range got.Broken {
+		if _, seen := out[b.Mint]; !seen && b.Line != "" {
+			out[b.Mint] = b.Line
+		}
+	}
+	return out
 }
