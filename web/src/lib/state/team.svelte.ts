@@ -32,7 +32,7 @@ export class TeamState {
   }
   /** Members (and the operator) may change the team; a visitor sees no team. */
   get canWrite() {
-    return this.access === 'member' || this.access === 'admin';
+    return !!this.access && this.access !== 'viewer';
   }
   get name() {
     return this.me?.team?.name ?? this.treasury?.name ?? '';

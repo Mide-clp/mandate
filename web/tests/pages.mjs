@@ -7,12 +7,11 @@ const require = createRequire(path.resolve(process.env.PLAYWRIGHT_FROM ?? '.') +
 const { chromium } = require('playwright');
 const base = process.env.MANDATE_URL ?? 'http://127.0.0.1:8803';
 const [coin = 'JUP', wallet = ''] = process.argv.slice(2);
-const PAGES = ['/', `/coin/${coin}`, `/coin/${coin}/research`, '/coin/NOSUCHCOINX', '/activity', '/record', '/check', '/guide', '/more', '/admin', '/nope'];
+const PAGES = ['/', `/coin/${coin}`, `/coin/${coin}/research`, '/coin/NOSUCHCOINX', '/activity', '/record', '/check', '/guide', '/more', '/nope'];
 if (wallet) PAGES.push(`/wallet/${wallet}`);
 // Research keeps a live line open, so its pages are read after a fixed wait; with a wallet they are read for that wallet
-// Research is a page in the main shell; its old addresses forward to the coin's one page, and the admin pages are
-// the not-found page for anyone who is not an admin
-const RESEARCH = ['/research', '/research/deep-dives', '/research/nope', '/research/admin', `/open/${coin}`];
+// Research is a page in the main shell; its old addresses forward to the coin's one page
+const RESEARCH = ['/research', '/research/deep-dives', '/research/nope', `/open/${coin}`];
 if (process.env.RESEARCH_COIN) RESEARCH.push(`/research/coin/${process.env.RESEARCH_COIN}`);
 PAGES.push(...RESEARCH);
 // what a person never sees: how Mandate is run, built or paid for

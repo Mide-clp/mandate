@@ -54,7 +54,7 @@ export const getProposals = (team: number) => api<Proposal[]>(teamPath(team, 'pr
 export const getTeamActivity = (team: number) => api<Activity[]>(teamPath(team, 'activity?limit=60')).then((x) => x ?? []);
 export const getControls = (team: number) => api<Controls>(teamPath(team, 'controls'));
 export const getTeamMe = (team: number) => api<Me>(teamPath(team, 'me'));
-export const canWrite = (me: Me | null) => me?.access === 'member' || me?.access === 'admin';
+export const canWrite = (me: Me | null) => !!me?.access && me.access !== 'viewer';
 
 /** A rule as PUT /api/policy takes it. */
 export const lineBody = (l: Line, threshold = l.threshold) => ({

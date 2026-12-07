@@ -1,5 +1,5 @@
 <!-- More, the phone tab bar's last item: Record (on the phone, where the tab bar has no room for it), How it works,
-     signing in, and Running Mandate for admin wallets. -->
+     and signing in. -->
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { api, send, ApiError } from '$lib/api';
@@ -11,7 +11,6 @@
   const L = $derived([
     ['/record', 'Record', 'Every call Mandate made, right or wrong'],
     ['/guide', 'How it works', 'From your coins to the result a week later'],
-    ...(app.me?.role === 'admin' ? [['/admin', 'Running Mandate', 'Queue, controls and costs']] : [])
   ]);
   let dlg = $state(false);
   let busy = $state(false);

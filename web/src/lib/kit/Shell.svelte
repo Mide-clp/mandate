@@ -25,7 +25,6 @@
     if (p.startsWith('/record')) return 'record';
     if (p.startsWith('/check')) return 'squads';
     if (p.startsWith('/guide')) return 'how';
-    if (p.startsWith('/admin')) return 'admin';
     if (p.startsWith('/more')) return 'more';
     return '';
   });
@@ -38,7 +37,6 @@
   ]);
   const MORE = $derived<[string, string, string, string][]>([
     ['how', 'How it works', '/guide', 'From your coins to the result, step by step'],
-    ...(app.me?.role === 'admin' ? [['admin', 'Running Mandate', '/admin', 'Queue, controls and costs'] as [string, string, string, string]] : [])
   ]);
   const cur = (x: string) => (id === x ? 'page' : undefined);
 
@@ -98,7 +96,7 @@
 {#if !bare}
   <nav class="tabbar" aria-label="Places">
     {#each NAV.filter(([n]) => n !== 'record') as [nid, label, href, ic] (nid)}<a {href} aria-current={cur(nid)}><Icon name={ic} />{label === 'Your coins' ? 'Coins' : label}</a>{/each}
-    <a href="/more" aria-current={['record', 'how', 'more', 'admin'].includes(id) ? 'page' : undefined}><Icon name="more" />More</a>
+    <a href="/more" aria-current={['record', 'how', 'more'].includes(id) ? 'page' : undefined}><Icon name="more" />More</a>
   </nav>
 {/if}
 
