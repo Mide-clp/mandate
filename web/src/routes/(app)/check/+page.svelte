@@ -1,5 +1,6 @@
 <!-- Squads, with no address: one field and "Check this Squads".
-     Signed in, the wallet's teams come first, with the items that need a signer on top. Then Your Squads, then Check another Squads.
+     Signed in, one list, Your Squads. Each row says what it is: a member's Squads with rules, a member's Squads with no rules yet, or one saved by you.
+     Squads with rules come first, with what needs a signer on top. Then Check another Squads.
      The page never jumps to one team. A Squads checked here goes into Your Squads.
      A person can hide a member's Squads from these lists. Hiding stops nothing for the team.
      A person can remove a saved Squads. Hidden Squads are listed at the foot. -->
@@ -67,7 +68,7 @@
   async function unhide(s: MySquad) {
     unhideSaid = await mine.hide(s.multisig, false);
   }
-  // A kept team's row in Your teams, in the form that the Hide confirmation takes.
+  // A kept team's row, in the form that the Hide confirmation takes.
   const asMine = (t: Row): MySquad => mine.of(t.treasury.multisig) ?? { multisig: t.treasury.multisig, name: t.name, saved: false, member: true, team_id: t.id, vault: t.treasury.vault ?? '', vault_total_usd: null, line: '', checkup: null, added_at: '' };
   let naming = $state<string | null>(null);
   let removing = $state<string | null>(null);
@@ -124,17 +125,50 @@
   {#if !live}<p class="err" role="status">{NOT_READING.field}</p>{/if}
 {/snippet}
 
+{#snippet keptRow(t: Row)}
+  {@const b = broken(t)}
+  {@const o = outside(t)}
+  {@const lines = t.policy?.lines ?? []}
+  {@const href = `/check/${encodeURIComponent(t.treasury.multisig)}`}
+  <div class="my" class:brk={b > 0}>
+    <a class="r" {href}>{#if t.name}<b>{t.name}</b><small class="mono">{short(t.treasury.multisig)}</small>{:else}<b class="mono">{short(t.treasury.multisig)}</b>{/if}</a>
+    <span>
+      {#if !lines.length}<span class="muted">Not checked as rules</span>
+      {:else if b}<Mark st="broken" word={`${plural(b, 'rule', 'rules')} broken`} />
+      {:else if o}<Mark st="out" word={`${plural(o, 'rule', 'rules')} outside ${o === 1 ? 'its' : 'their'} limit`} />
+      {:else}<Mark st="holds" word="Every rule within its limit" />{/if}
+      {#if t.fix}<small>A change is suggested: {t.fix.title.replace(/\.?$/, '.')}</small>{/if}
+      <small class="what">{lines.length ? `You are a member · rules checked ${every(app.mode?.check_minutes)}` : 'You are a member · no rules yet'}{lines.length && t.policy?.last_check ? ` · last at ${hhmm(t.policy.last_check.at)} UTC` : ''}{t.policy?.vault_total_usd != null ? ` · ${usd(t.policy.vault_total_usd)}` : ''}</small>
+    </span>
+    <span class="acts2">
+      <a class="btn sm" {href}>Open</a>
+      <button class="btn sm" onclick={() => rename(asMine(t))}>Rename</button>
+      <button class="btn sm" onclick={() => ((naming = null), (removing = 't:' + t.treasury.multisig))}>Hide from my list</button>
+    </span>
+  </div>
+  {#if naming === t.treasury.multisig}
+    <form class="field nm" onsubmit={saveName}>
+      <input bind:this={nameField} bind:value={newName} maxlength="24" aria-label="A name for this Squads" placeholder="A name, like Treasury" />
+      <button class="btn go" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+      <button class="btn" type="button" onclick={() => (naming = null)}>Cancel</button>
+    </form>
+    {#if nameSaid}<p class="err" role="alert">{nameSaid}</p>{/if}
+  {/if}
+  {#if removing === 't:' + t.treasury.multisig}<div class="rmw"><RemoveSquads s={asMine(t)} onclose={() => (removing = null)} /></div>{/if}
+{/snippet}
+
 {#snippet mySquads()}
-  {#if app.signedIn && (yours.length || hiddenList.length)}
+  {#if app.signedIn && (shownTeams.length || yours.length || hiddenList.length)}
     <section class="sec">
-      <header><h2 class="h2">Your Squads</h2><span class="by">Saved by you, or with your wallet as a member</span></header>
+      <header><h2 class="h2">Your Squads</h2><span class="by">{shownTeams.length ? 'What needs a signer comes first' : 'Saved by you, or with your wallet as a member'}</span></header>
       <div class="rows mine">
+        {#each shownTeams as t (t.id)}{@render keptRow(t)}{/each}
         {#each yours as s (s.multisig)}
           <div class="my">
             <a class="r" href={`/check/${encodeURIComponent(s.multisig)}`}>{#if s.name}<b>{s.name}</b><small class="mono">{short(s.multisig)}</small>{:else}<b class="mono">{short(s.multisig)}</b>{/if}</a>
             <span>
               {#if s.checkup}<a href={`/check/${encodeURIComponent(s.multisig)}`}>{s.checkup.sentence || gradeLine(s)}</a><small>{checkedOn(s)}</small>{:else}<span class="muted">Not checked yet</span>{/if}
-              {#if s.member}<small>You are a member</small>{/if}
+              <small class="what">{s.member ? 'You are a member · no rules yet' : 'Saved by you'}</small>
             </span>
             <span class="acts2">
               <a class="btn sm" href={`/check/${encodeURIComponent(s.multisig)}`}>Open</a>
@@ -151,9 +185,8 @@
             {#if nameSaid}<p class="err" role="alert">{nameSaid}</p>{/if}
           {/if}
           {#if removing === s.multisig}<div class="rmw"><RemoveSquads {s} onclose={() => (removing = null)} /></div>{/if}
-        {:else}
-          <p class="muted none">Every Squads of yours is hidden.</p>
         {/each}
+        {#if !shownTeams.length && !yours.length}<p class="muted none">Every Squads of yours is hidden.</p>{/if}
       </div>
       {#if hiddenList.length}
         <button class="lk showh" aria-expanded={showHidden} onclick={() => (showHidden = !showHidden)}>{showHidden ? 'Hide the hidden Squads' : `Show hidden Squads (${hiddenList.length})`}</button>
@@ -175,39 +208,13 @@
 {/snippet}
 
 {#if teams === null}
-  <p class="wait">Opening your teams…</p>
+  <p class="wait">Opening your Squads…</p>
 {:else if n}
   <header class="ph">
     <p class="eyebrow">Squads · signed in as <span class="mono">{short(app.wallet)}</span></p>
     <h1 class="h1">{head}</h1>
     <p class="lede">Mandate checks {n === 1 ? 'its' : "each team's"} rules {every(app.mode?.check_minutes)}. When a rule breaks it suggests a change, and a member proposes and approves it in Squads.</p>
   </header>
-  <section class="sec">
-    <header><h2 class="h2">Your teams</h2><span class="by">What needs a signer comes first</span></header>
-    <div class="rows teams">
-      {#each shownTeams as t (t.id)}
-        {@const b = broken(t)}
-        {@const o = outside(t)}
-        {@const lines = t.policy?.lines ?? []}
-        <a href={`/check/${encodeURIComponent(t.treasury.multisig)}`} class:brk={b > 0}>
-          <span class="r">{#if t.name}<b>{t.name}</b><small class="mono">{short(t.treasury.multisig)}</small>{:else}<b class="mono">{short(t.treasury.multisig)}</b>{/if}</span>
-          <span>
-            {#if !lines.length}<span class="mk unknown"><Icon name="dash" />Not kept as rules</span>
-            {:else if b}<Mark st="broken" word={`${plural(b, 'rule', 'rules')} broken`} />
-            {:else if o}<Mark st="out" word={`${plural(o, 'rule', 'rules')} outside ${o === 1 ? 'its' : 'their'} limit`} />
-            {:else}<Mark st="holds" word="Every rule within its limit" />{/if}
-            {#if t.fix}<small>A change is suggested: {t.fix.title.replace(/\.?$/, '.')}</small>{/if}
-          </span>
-          <span class="muted">
-            {#if lines.length}{t.policy?.vault_total_usd != null ? `${usd(t.policy.vault_total_usd)} · ` : ''}{plural(lines.length, 'rule', 'rules')}, checked {every(app.mode?.check_minutes)}{t.policy?.last_check ? ` · last at ${hhmm(t.policy.last_check.at)} UTC` : ''}
-            {:else}Nothing is checked until a member keeps the check-up as rules{/if}
-          </span>
-          <span class="faint">Open</span>
-        </a>
-        <p class="thide">{#if removing === 't:' + t.treasury.multisig}<span class="rmw"><RemoveSquads s={asMine(t)} onclose={() => (removing = null)} /></span>{:else}<button class="lk" onclick={() => ((naming = null), (removing = 't:' + t.treasury.multisig))}>Hide from my list</button>{/if}</p>
-      {/each}
-    </div>
-  </section>
   {@render mySquads()}
   <section class="sec">
     <header><h2 class="h2">Check another Squads</h2></header>
@@ -238,8 +245,6 @@
 {/if}
 
 <style>
-  .thide { margin: 8px 0 14px; font-size: 13.5px; }
-  .thide .rmw { display: block; max-width: 520px; }
   .lk { background: none; border: 0; padding: 0; font: inherit; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .showh { margin-top: 12px; font-size: 14px; }
   .none { padding: 12px 0; }
@@ -247,12 +252,9 @@
   .fl { margin-top: 18px; }
   .sec .field { margin-top: 16px; }
   .after > li { grid-template-columns: 220px 1fr; }
-  .teams > a { grid-template-columns: 220px 220px minmax(0, 1fr) auto; align-items: center; }
-  .teams small { display: block; font-size: 13px; color: var(--ink-3); margin-top: 2px; }
-  .teams .r b { font: 500 20px var(--serif); }
-  .teams .r b.mono { font: 600 16px var(--mono); }
-  .teams a.brk { background: var(--red-wash); box-shadow: -12px 0 0 var(--red-wash), 12px 0 0 var(--red-wash); }
-  .teams :global(.mk) { white-space: normal; }
+  .mine .my.brk { background: var(--red-wash); box-shadow: -12px 0 0 var(--red-wash), 12px 0 0 var(--red-wash); }
+  .mine :global(.mk) { white-space: normal; }
+  .mine small.what { color: var(--ink-2); margin-top: 4px; }
   .mine .my { display: grid; grid-template-columns: 220px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); }
   .mine .r { color: inherit; text-decoration: none; }
   .mine .r b { font: 500 20px var(--serif); display: block; }
@@ -263,9 +265,9 @@
   .mine .nm input { flex: 1 1 220px; min-width: 0; }
   .mine .rmw { max-width: 520px; }
   @media (max-width: 860px) {
-    .teams > a, .after > li, .mine .my { grid-template-columns: 1fr; gap: 4px; }
+    .after > li, .mine .my { grid-template-columns: minmax(0, 1fr); gap: 6px; }
     /* In a stack, the field keeps its height. */
     .field input { flex: none; }
-    .teams a.brk { box-shadow: -20px 0 0 var(--red-wash), 20px 0 0 var(--red-wash); }
+    .mine .my.brk { box-shadow: -20px 0 0 var(--red-wash), 20px 0 0 var(--red-wash); }
   }
 </style>
