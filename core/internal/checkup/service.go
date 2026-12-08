@@ -1154,10 +1154,10 @@ func (b *builder) runway() error {
 	case "team":
 		how = "the spending the team set"
 	case "estimated":
-		how = "a usual month of what left " + where + " over the last 90 days, apart from swaps"
+		how = "a typical month of what left " + where + " over the last 90 days, apart from swaps"
 		period := "over the last 90 days"
 		if g.spend.Capped {
-			how = fmt.Sprintf("a usual month of what left %s over the last %s, apart from swaps", where, plural(rw.Days, "day", "days"))
+			how = fmt.Sprintf("a typical month of what left %s over the last %s, apart from swaps", where, plural(rw.Days, "day", "days"))
 			period = fmt.Sprintf("over the last %s (its %d most recent transactions)", plural(rw.Days, "day", "days"), rw.TransactionsRead)
 		}
 		rw.Note = fmt.Sprintf("Mandate valued what left %s %s at today's prices.", where, period)

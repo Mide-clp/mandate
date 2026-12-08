@@ -78,7 +78,7 @@ func TestOneOffPaymentLeftOutOfMonthlySpending(t *testing.T) {
 	if !rw.Known || rw.IfAgain == nil || rw.Line != "This treasury's stablecoins cover about 13.5 months at the usual spending; under a week if a payment that size happens again." {
 		t.Fatalf("line %q (months %+v, if again %+v)", rw.Line, rw.Months, rw.IfAgain)
 	}
-	if rw.Grade != GradeGood || !strings.Contains(rw.Say, "a usual month of what left") {
+	if rw.Grade != GradeGood || !strings.Contains(rw.Say, "a typical month of what left") {
 		t.Fatalf("grade %s say %q", rw.Grade, rw.Say)
 	}
 }
