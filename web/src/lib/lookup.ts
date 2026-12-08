@@ -3,8 +3,9 @@
 // A ticker with no match still opens its coin page, and the core looks it up there.
 // GET /api/resolve identifies a pasted address.
 import { looksLikeAddress, resolve, ticker, lookups, type Resolved } from '$lib/checkup';
-import { dayUsed } from '$lib/api';
+import { ApiError, dayUsed } from '$lib/api';
 import { searchCoins, type SearchMatch } from '$lib/desk';
+import { getMembers } from '$lib/squads/one';
 
 export type Match = SearchMatch;
 
@@ -22,6 +23,15 @@ const asked = new Map<string, Promise<Resolved | null>>();
 export function whatIs(v: string): Promise<Resolved | null> {
   if (!asked.has(v)) asked.set(v, resolve(v).then((r) => (r === null && asked.delete(v), r)));
   return asked.get(v)!;
+}
+
+/** Whether an address is a Squads, read from its members. This spends no lookup, so the Squads pages use it.
+ *  The Squads address when it is one (a vault address gives its Squads). Null when it is not. Undefined when Mandate cannot say just now. */
+export function squadsOf(a: string): Promise<string | null | undefined> {
+  return getMembers(a).then(
+    (m) => m.multisig || a,
+    (e) => (e instanceof ApiError && e.code === 'not_squads' ? null : undefined)
+  );
 }
 
 /** Where a lookup goes: a known coin, a coin address, a wallet, a Squads, or a ticker's coin page. */

@@ -6,7 +6,7 @@
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
-  import { whatIs } from '$lib/lookup';
+  import { squadsOf } from '$lib/lookup';
   import { looksLikeAddress } from '$lib/checkup';
   import { short } from '$lib/format';
   import { app } from '$lib/state/app.svelte';
@@ -23,15 +23,16 @@
     const a = address;
     squads = '';
     if (!looksLikeAddress(a)) return;
-    whatIs(a).then((r) => {
-      if (a !== address || r?.kind !== 'squads') return;
-      if (r.id && r.id !== a) {
+    // The members read says if it is a Squads. It spends no lookup, so the bar shows after today's lookups are used.
+    squadsOf(a).then((id) => {
+      if (a !== address || !id) return;
+      if (id !== a) {
         const u = page.url;
-        goto(u.pathname.replace(`/check/${encodeURIComponent(a)}`, `/check/${encodeURIComponent(r.id)}`).replace(`/check/${a}`, `/check/${r.id}`) + u.search, { replaceState: true });
+        goto(u.pathname.replace(`/check/${encodeURIComponent(a)}`, `/check/${encodeURIComponent(id)}`).replace(`/check/${a}`, `/check/${id}`) + u.search, { replaceState: true });
         return;
       }
       squads = a;
-    }, () => {});
+    });
   });
   // A team that keeps rules, opened by a member: its name and the items that wait for its signers.
   let team = $state<TeamAt | null>(null);

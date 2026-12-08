@@ -4,7 +4,7 @@
      The verdict, the grades and every sentence come from the core. -->
 <script lang="ts">
   import { limitOf, resetWords, reachedLine } from '$lib/limits';
-  import { whatIs } from '$lib/lookup';
+  import { squadsOf, whatIs } from '$lib/lookup';
   import Credit from '$lib/research/Credit.svelte';
   import { app } from '$lib/state/app.svelte';
   import { ApiError, NOT_READING, getShared, share, stopSharing, latestCheckup, type Latest, READS, fixShown, follow, fv, joinAnd, looksLikeAddress, retryPart, startCheckup, type CheckupView, type Part } from '$lib/checkup';
@@ -117,7 +117,11 @@
   }
   /** Opens the newest check-up of this Squads, by any person. If there is none, it starts one. */
   function open(a: string) {
-    // Solana knows it as a plain wallet. Nothing starts. The page says so, with a link to its coins.
+    // A Squads opens at once: its members say so, and that spends no lookup.
+    // Otherwise Solana says what it is. A plain wallet starts nothing. The page says so, with a link to its coins.
+    squadsOf(a).then((id) => (id ? a === address && openSquads(a) : notSquads(a)));
+  }
+  function notSquads(a: string) {
     whatIs(a).then((r) => {
       if (a !== address) return;
       if (r?.kind === 'wallet') startErr = { kind: 'wallet', line: 'This is a wallet, not a Squads team.', sub: 'Mandate checks a Squads team. For a wallet it researches the coins in it.' };

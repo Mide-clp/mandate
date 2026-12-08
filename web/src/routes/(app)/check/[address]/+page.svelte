@@ -2,7 +2,7 @@
      A wallet, or a vault with no known team, opens the check-up page. That page says what the address is and the next step. -->
 <script lang="ts">
   import { page } from '$app/state';
-  import { whatIs } from '$lib/lookup';
+  import { squadsOf } from '$lib/lookup';
   import { looksLikeAddress } from '$lib/checkup';
   import Checkup from '$lib/squads/Checkup.svelte';
   import Overview from '$lib/squads/Overview.svelte';
@@ -14,10 +14,8 @@
     found = null;
     if (!looksLikeAddress(a)) return void (found = { address: a, squads: false });
     // A vault address waits for the layout to change the link to its Squads address.
-    whatIs(a).then(
-      (r) => a === address && !(r?.kind === 'squads' && r.id && r.id !== a) && (found = { address: a, squads: r?.kind === 'squads' || !r }),
-      () => a === address && (found = { address: a, squads: true })
-    );
+    // Mandate cannot say just now (undefined): the Overview opens and says what it can read.
+    squadsOf(a).then((id) => a === address && !(id && id !== a) && (found = { address: a, squads: id !== null }));
   });
 </script>
 

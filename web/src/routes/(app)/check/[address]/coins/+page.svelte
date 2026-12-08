@@ -6,7 +6,7 @@
   import { page } from '$app/state';
   import { app } from '$lib/state/app.svelte';
   import { looksLikeAddress } from '$lib/checkup';
-  import { whatIs } from '$lib/lookup';
+  import { squadsOf } from '$lib/lookup';
   import { teamAt } from '$lib/squads/team';
   import { short } from '$lib/format';
   import WalletPage from '$lib/kit/WalletPage.svelte';
@@ -36,13 +36,13 @@
         name = t.name;
         return void (st = 'ready');
       }
-      // Not a member's team: Mandate says what the address is. A Squads has a treasury to read.
-      const r = await whatIs(a);
+      // Not a member's team: its members say if it is a Squads. That spends no lookup.
+      const id = await squadsOf(a);
       if (a !== address) return;
-      if (!r) return void (st = 'failed');
-      if (r.kind !== 'squads') return void (st = 'none');
-      vault = a;
-      squads = a;
+      if (id === undefined) return void (st = 'failed');
+      if (id === null) return void (st = 'none');
+      vault = id;
+      squads = id;
       name = '';
       st = 'ready';
     })().catch(() => a === address && (st = 'failed')).finally(() => clearTimeout(slow));
