@@ -1,97 +1,255 @@
 # Mandate
 
-An analyst that writes down what would prove it wrong, then keeps checking. For your wallet or your team's Squads.
-
-## Run it
-
-```sh
-git clone <this repository> mandate && cd mandate
-cp .env.example .env
-docker compose up
-```
-
-Open http://localhost:8803 (`docker compose ps` shows `core` as healthy once it answers; to use another port, set `MANDATE_PORT` in `.env`, and wallet sign-in follows it). Until its keys are in place, every page shows one setup screen: it names the key files Mandate needs and where they go, and Mandate reads nothing from Solana or CoinGecko. Everything Mandate keeps lives in `./data`, so it survives `docker compose down` and rebuilds.
-
-Put the keys in `./data/keys`, one value per file. The first three are needed; once they are all there Mandate starts within a few seconds, with no restart. Sign in with a Solana wallet to get daily checks on your own holdings, or to watch a Squads you can sign for.
-
-| File | What it is for |
-| --- | --- |
-| `coingecko_api_key` | CoinGecko Pro API key: live prices, pools and holders |
-| `solana_rpc_url` | A Solana mainnet RPC address: wallets and Squads |
-| `gemini_api_key` | Gemini API key: writing notes and looking into problems |
-
-Keys kept in another folder can be named with `KEYS_DIR` in `.env`; that folder is mounted read-only, and the master key stays in `./data/keys`.
-
-Mandate makes its own master key in the same folder on first start and notes it in the log; it only hashes visitors' addresses for the daily limits and is not a Solana key. Keep that folder with your backups. Mandate holds no Solana key: it never signs, sends or proposes anything on Solana. Mandate prepares the change; you approve it in your own wallet or in Squads.
-
-The research engine (`research/`) runs as two more services, `research-core` and `research-worker`, only when the compose profile `research` is named (for example `COMPOSE_PROFILES=research` in `.env`). It keeps its own database, `research`, in the same Postgres: with the bundled database `research-db-init` creates it empty with a login role `research` that owns only that database; with your own Postgres, create an empty database owned by a role (no `CREATEDB` or `CREATEROLE` needed) and set `MANDATE_RESEARCH_DATABASE_URL`. Its files live in `./data/research`, it reads `coingecko_api_key` and `gemini_api_key` from the keys folder, and `research-core` is never published to the host. Its limits (`MANDATE_RESEARCH_CG_PER_DAY`, the daily and per-session AI caps) are in `.env.example`.
-
-To run it:
-
-1. Make the token Mandate's core and `research-core` share, readable by you only: `(umask 077; openssl rand -hex 32 > data/keys/research_core_token)` (or in the folder `KEYS_DIR` names).
-2. Set `MANDATE_RESEARCH_URL=http://research-core:8787` in `.env`.
-3. Add `research` to `COMPOSE_PROFILES` in `.env` (for example `COMPOSE_PROFILES=analyst,collect,research`), then `docker compose up -d --build`.
-
-`docker compose ps` then shows `research-core` and `research-worker` as healthy. Mandate's core sends a coin for research only when a person looks it up and it passes the market and listing rules, or when it is among the researched holdings of a wallet someone signed in with or entered, at most `MANDATE_RESEARCH_SUBJECTS_PER_DAY` new coins a day.
-
-## Operator controls
-
-The pause switches, the queue, the holdings rules and today's AI costs are an API for the operator, with no page. Make the token, readable by you only: `(umask 077; openssl rand -hex 32 > data/keys/mandate_admin_token)` (or in the folder `KEYS_DIR` names). Without that file, or without the token on a request, every one of these addresses answers 404.
-
-```sh
-T=$(cat data/keys/mandate_admin_token)
-curl -H "Authorization: Bearer $T" http://localhost:8803/api/admin/controls             # every switch, on or off
-curl -X PUT -H "Authorization: Bearer $T" -d '{"on":false}' http://localhost:8803/api/admin/controls/everything  # pause all AI work; parts: everything, notes, dives, questions, wallet_review, fixes
-curl -H "Authorization: Bearer $T" http://localhost:8803/api/admin/costs                # today's AI costs against the daily cap
-curl -H "Authorization: Bearer $T" http://localhost:8803/api/admin/queue                # notes and research waiting
-curl -H "Authorization: Bearer $T" http://localhost:8803/api/admin/holdings-rules       # which holdings get researched
-```
-
-The research engine's own reads and changes go through `http://localhost:8803/api/research/` with the same token.
-
-For local testing only, `MANDATE_DEV_VIEW_AS=1` in `.env` lets the operator see the signed-in pages as any wallet: `curl -X POST -H "Authorization: Bearer $T" -d '{"wallet":"<address>"}' http://localhost:8803/api/operator/view-as` sets a view-only sign-in cookie that can look but never sign, save or delete. Each use is logged. Never turn it on for a public deployment; off, the address answers 404.
+Mandate writes a note on each coin you bring, says what would prove it wrong, and checks that every day. It does this for your Solana wallet or your team's Squads.
 
 ## What it does
 
-1. **Paste a wallet, a coin or a Squads.** One box on Home takes all three. Mandate only looks at what is public on Solana and CoinGecko.
-2. **A note for each coin.** For each coin you bring (in your wallet, your team's Squads or your list), Mandate writes a call (where the coin ends the next 7 days against SOL) and 3 to 5 conditions that would prove it wrong, each one something CoinGecko can measure: holders, pool money, who holds the most, volume. A doubter argues the other side, and code checks every number in the note against the answer it came from.
-3. **Checked every day.** From 11:00 UTC Mandate checks again the conditions of each coin someone still has. A condition past its limit is broken, and the coin's page shows what changed.
-4. **The Record.** Your Record keeps every note on your wallet's coins, right or wrong, with its call graded against SOL after 7 days. Without a wallet it shows one line for Mandate overall: how many calls are graded and how many were right, with a share once 10 are graded. It never names a coin you did not bring.
-5. **For your wallet.** When a coin you hold meets your own best exit, or one of its conditions breaks, Mandate prepares a sale: the amount, the price impact and the least it accepts. You sign it in your own wallet; Mandate never sells.
-6. **For a team's Squads.** The check-up grades who must sign against the Solana security standard, the money, the runway and two bad market days. Check this every hour turns it into rules; when one breaks on 3 checks in a row, Mandate looks into it and suggests a change: what to change, why (the rule and the number read from Solana), the exact values to enter and the steps in Squads, with a link that opens the team in Squads. Mandate suggests the change; a member proposes and approves it in Squads. The suggestion is done when Solana shows the change, or a member dismisses it. One switch, Stop everything, turns it all off.
+- Paste a wallet, a coin or a Squads into the one box on Home. Mandate reads only what is public on Solana and CoinGecko.
+- For each coin, Mandate writes a note. The note makes a call: where the coin ends the next 7 days against SOL. It lists 3 to 5 conditions that would prove the call wrong, such as holders, money in the pools or volume. Code checks every number in the note against the answer it came from.
+- From 11:00 UTC each day Mandate checks the conditions again. A condition past its limit is broken, and the coin's page shows what changed.
+- The Record keeps every note, right or wrong. Each call is graded against SOL after 7 days.
+- For your wallet: when a coin you hold reaches your own best exit, or breaks a condition, Mandate prepares a sale. You see the amount, the price impact and the least you accept. You sign the sale in your own wallet. Mandate never sells.
+- For a team's Squads: Mandate checks the team's rules every hour. When a rule breaks on 3 checks in a row, Mandate looks into it and suggests a change, with the exact values and the steps. A member proposes and approves the change in Squads. Mandate only suggests.
 
-Mandate never picks coins for you: it researches, checks and grades only the coins people bring.
+Mandate holds no Solana key. It never signs, sends or proposes anything on Solana.
 
-## How CoinGecko API is used
+## What you need
 
-Mandate reads CoinGecko's Pro API through one client (`core/internal/cg`). Every answer is kept with its hash, and each number on a page opens the answer and the field it came from.
+- Docker, and Docker Compose 2.24.4 or later. The own-Postgres file uses `!override`, which needs that version.
+- A CoinGecko Pro API key (a paid plan). Required. Get it at https://www.coingecko.com/en/api/pricing.
+- A Solana mainnet RPC address, from any RPC provider. Required.
+- A Gemini API key. Required. It writes the notes. Get it at https://aistudio.google.com/apikey.
+- An admin token. Optional. It turns on the operator controls.
 
-| Endpoints | Why |
+Mandate reads each key from a one-line file in the keys folder (`./data/keys` by default):
+
+| File | What goes in it |
 | --- | --- |
-| `/onchain/networks/solana/tokens/{address}`, `/tokens/{address}/info`, `/tokens/multi/{addresses}` | A token's name, price, money in its pools, holders, the share the 10 largest hold, and whether new tokens can be made or holdings frozen |
-| `/onchain/networks/solana/tokens/{address}/holders_chart`, `/tokens/{address}/top_holders` | How holders changed over 7 and 30 days, and who holds the most |
-| `/onchain/networks/solana/tokens/{address}/pools`, `/pools/{address}/trades`, `/tokens/{address}/ohlcv/{timeframe}` | A token's pools and how deep they are, recent trades (for the check-up and for looking into a broken rule), and trading against its 30-day average |
-| `/simple/price`, `/simple/token_price/solana`, `/onchain/simple/networks/solana/token_price/{addresses}` | Prices now: a note's starting prices, the value of a wallet or a treasury, "since then, against SOL" |
-| `/coins/{id}/market_chart`, `/coins/{id}/market_chart/range`, `/coins/{id}/contract/{address}/market_chart/range` | Price history: a coin's price against SOL, the check-up's two bad market days, and each call's grade after 7 days |
-| `/coins/list?include_platform=true` | Searching for a coin by ticker, name or address: the Solana coins of CoinGecko's coin list |
+| `coingecko_api_key` | Your CoinGecko API key. |
+| `solana_rpc_url` | Your Solana RPC address. |
+| `gemini_api_key` | Your Gemini API key. |
+| `mandate_admin_token` | A random string of 32 characters or more. Optional. |
 
-Each part of Mandate has its own ceiling of CoinGecko calls a day, set in `.env`: notes 278 (with their daily check and grades), check-ups 190, the daily collection 120, the Record 72, coin pages 50, wallets 50 and pasted-text lookups 40.
+Mandate reads a file again before each use, so you can add or change a key while it runs. An empty file counts as missing. Until the three required keys are there, every page shows one setup page that names the missing ones. Mandate then reads nothing from Solana or CoinGecko. It checks every 2 seconds and starts by itself once the keys arrive.
 
-## How Solana is used
+On first start Mandate makes its own master key, `mandate_master_key`, in the keys folder. It is not a Solana key. It only hashes visitors' addresses for the daily limits. Keep it with your backups.
 
-- **Reading a Squads.** Mandate reads the multisig account (its members and their permissions, how many must sign, the time lock) and the vault's balances from a Solana RPC.
-- **Reading wallets.** A pasted or signed-in wallet's token balances, read from the RPC; CoinGecko prices them.
-- **Wallet sign-in.** You sign in by signing a Sign In With Solana message in your wallet. Mandate never holds your key.
-- **Suggestions for a Squads.** Mandate is not a member of your Squads and holds no key, so it builds and signs nothing for it. When a rule breaks it suggests the change, with the exact values and the steps; a member proposes and approves it in the Squads app. Mandate marks the suggestion done when its next check reads the change on Solana. The team's own proposals, read from Solana, show as read-only history.
-- **Prepared sales for a wallet.** A sale Mandate prepares is a transaction for your own wallet to sign; Mandate never signs or sends it.
+## Run it
 
-## Other sources
+With the bundled Postgres, which keeps its data in `./data`:
 
-- **Telegram and Discord.** Once a day from 18:00 UTC the core reads the public Telegram channel and Discord server of each coin people have (subscribers or members, recent posts), found from CoinGecko's coin links, so the counts have a trend. `MANDATE_CORE_SOCIAL=off` turns this off.
-- **News.** With `MANDATE_THESIS=on` the notes are written by the thesis engine, which also reads Google News and crypto RSS feeds, fetched live, alongside DefiLlama, GitHub and the alternative.me fear and greed index. It is off by default.
+```sh
+git clone <this repo> mandate && cd mandate
+cp .env.example .env                 # then set your own MANDATE_PG_PASSWORD in .env
+mkdir -p data/keys
+printf '%s' 'YOUR_COINGECKO_KEY' > data/keys/coingecko_api_key
+printf '%s' 'YOUR_SOLANA_RPC_URL' > data/keys/solana_rpc_url
+printf '%s' 'YOUR_GEMINI_KEY' > data/keys/gemini_api_key
+docker compose up --build -d
+```
 
-## Data and licence
+Open http://localhost:8803. `docker compose ps` shows `core` as healthy once it answers. On first start Mandate makes its database tables itself. There is nothing to run by hand.
 
-Powered by [CoinGecko API](https://www.coingecko.com/en/api). On-chain data provided by [GeckoTerminal](https://www.geckoterminal.com). Balances, members and signatures from Solana.
+With your own Postgres, uncomment these two lines in `.env` and fill in your database, then run the same `docker compose up --build -d`:
 
-Mandate is licensed under the Apache License 2.0; see `LICENSE`.
+```sh
+COMPOSE_FILE=compose.yaml:compose.db-external.yaml
+DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require
+```
+
+No Postgres container starts. The database user must own its database. It needs no other rights. A database on the same machine is reached as `host.docker.internal`.
+
+To run a second copy beside the first, set another `MANDATE_PORT` and `COMPOSE_PROJECT_NAME` in its `.env`. Wallet sign-in follows the port.
+
+Everything Mandate keeps is in `./data`: the database, the keys and the files the app writes. To back it up, stop the stack and copy the folder. Or run `docker compose exec db pg_dump -U mandate mandate > mandate.sql` while it runs.
+
+### The research engine
+
+The research engine writes the deep dives. It runs as two more services, `research-core` and `research-worker`, and is off by default. It keeps its own database, `research`, in the same Postgres. To turn it on:
+
+```sh
+(umask 077; openssl rand -hex 32 > data/keys/research_core_token)
+```
+
+Then set `MANDATE_RESEARCH_URL=http://research-core:8787` and `COMPOSE_PROFILES=research` in `.env`, and run `docker compose up --build -d` again. With the bundled Postgres, the database is made for you. With your own Postgres, make an empty database owned by a role of its own, and set `MANDATE_RESEARCH_DATABASE_URL`. The research engine needs up to 2.5 GB more memory: `research-worker` may use 2 GB and `research-core` 512 MB.
+
+## Settings
+
+Put these in `.env`. Docker Compose reads the ones marked *compose*. The app reads the rest.
+
+| Variable | What it does | Default | Required |
+| --- | --- | --- | --- |
+| `MANDATE_PG_PASSWORD` | Password of the bundled Postgres. Compose needs it in either mode. *compose* | none | Yes |
+| `MANDATE_PORT` | Port on 127.0.0.1 that Mandate answers on. *compose* | `8803` | No |
+| `COMPOSE_PROJECT_NAME` | Compose project name, and the start of each image name. Change it to run a second copy. *compose* | `mandate` | No |
+| `DATA_DIR` | Folder for the database and the files Mandate writes. *compose* | `./data` | No |
+| `MANDATE_KEYS_DIR` | Keys folder. Mandate writes its master key here. *compose* | `./data/keys` | No |
+| `KEYS_DIR` | Another folder for the CoinGecko, Solana, Gemini, admin and research keys, mounted read-only. *compose* | `./data/keys` | No |
+| `COMPOSE_FILE` | Set to `compose.yaml:compose.db-external.yaml` to use your own Postgres. *compose* | bundled Postgres | No |
+| `COMPOSE_PROFILES` | Extra services to run: `research`, `analyst`, `collect`. *compose* | none | No |
+| `DATABASE_URL` | Your own Postgres. Used with the `COMPOSE_FILE` line above. With the bundled Postgres, compose sets it. | set by compose | With your own Postgres |
+| `DATABASE_WAIT` | How long Mandate waits for the database at start. Passed on only with your own Postgres. | `2m` | No |
+| `MANDATE_COINGECKO_API_KEY` | CoinGecko key, instead of the key file. | the key file | No |
+| `MANDATE_SOLANA_RPC_URL` | Solana RPC address, instead of the key file. | the key file | No |
+| `MANDATE_GEMINI_API_KEY` | Gemini key, instead of the key file. | the key file | No |
+| `MANDATE_DOMAIN` | The host and port people use, for wallet sign-in. Set it only behind your own domain. | `localhost:` and `MANDATE_PORT` | No |
+| `MANDATE_ORIGINS` | Addresses the browser may write from, comma-separated. Set it only behind your own domain. | `http://localhost:` and `http://127.0.0.1:` with `MANDATE_PORT` | No |
+| `MANDATE_TRUST_PROXY` | Set `true` behind a reverse proxy on the same machine. Each visitor is then counted by the address the proxy forwards. | `false` | No |
+| `MANDATE_CHECK_MINUTES` | Minutes between checks of a team's rules. | `60` | No |
+| `MANDATE_CHECKUP_PER_DAY` | Check-ups one visitor may run a day. | `10` | No |
+| `MANDATE_VISITOR_LOOKUPS_PER_DAY` | Coin, wallet and search pages one visitor may open a day. `0` turns the count off. | `2000` | No |
+| `MANDATE_NOTES_PER_DAY` | Notes started a day, across every visitor. | `40` | No |
+| `MANDATE_NOTES_WALLETS_PER_DAY` | Signed-in wallets whose largest holdings get notes, a day. `0` turns this off. | `10` | No |
+| `MANDATE_AI_DAILY_USD` | AI work a day in dollars: notes, teams and the research engine together. | `2` | No |
+| `MANDATE_AI_JOBS_PER_DAY` | AI work items a day, notes and teams together. | `400` | No |
+| `MANDATE_NOTES_DAILY_USD` | The notes' own share of the AI money a day. | `2` | No |
+| `MANDATE_RPC_PER_DAY` | Solana RPC calls a day, every part together. `0` turns the ceiling off. | `20000` | No |
+| `MANDATE_RPC_PER_MINUTE` | Solana RPC calls a minute. | `120` | No |
+| `MANDATE_NOTES_CG_PER_DAY` | CoinGecko calls a day for notes, their daily check and their grades. | `278` | No |
+| `MANDATE_CHECKUP_CG_PER_DAY` | CoinGecko calls a day for check-ups. | `190` | No |
+| `MANDATE_COLLECT_CG_PER_DAY` | CoinGecko calls a day for the daily collection. | `120` | No |
+| `MANDATE_RECORD_CG_PER_DAY` | CoinGecko calls a day for the Record. | `72` | No |
+| `MANDATE_SOCIAL_CG_PER_DAY` | CoinGecko calls a day for the Telegram and Discord counts. | `70` | No |
+| `MANDATE_COIN_CG_PER_DAY` | CoinGecko calls a day for coin pages. | `50` | No |
+| `MANDATE_WALLET_CG_PER_DAY` | CoinGecko calls a day for wallet holdings. | `50` | No |
+| `MANDATE_RESOLVE_CG_PER_DAY` | CoinGecko calls a day for working out what a pasted text is. | `40` | No |
+| `MANDATE_COLLECT_MINTS` | More Solana coin addresses the daily collection reads, comma-separated. | none | No |
+| `MANDATE_CORE_SOCIAL` | `off` stops the daily Telegram and Discord counts. | `on` | No |
+| `MANDATE_CORE_NOTES` | `off` when the `analyst` profile writes the notes instead. | `on` | No |
+| `MANDATE_CORE_COLLECT` | `off` when the `collect` profile runs the daily collection instead. | `on` | No |
+| `MANDATE_ANALYST_KEYS_DIR` | Keys folder for the `analyst` profile. *compose* | `./data/keys` | No |
+| `MANDATE_COLLECT_KEYS_DIR` | Keys folder for the `collect` profile. *compose* | `./data/keys` | No |
+| `MANDATE_THESIS` | `on` lets the thesis engine write the notes. It also reads news. | `off` | No |
+| `MANDATE_DEV_VIEW_AS` | `1` lets the operator view the signed-in pages as any wallet. For local testing only. | off | No |
+| `MANDATE_DEV_VIEW_AS_KEEP` | Squads addresses, comma-separated, that a view-only sign-in may keep rules on. For local testing only. | none | No |
+| `MANDATE_RESEARCH_URL` | Address of the research engine. Empty turns it off. | none | With the research engine |
+| `MANDATE_RESEARCH_SUBJECTS_PER_DAY` | New coins sent for research a day. `0` sends none. | `10` | No |
+| `MANDATE_RESEARCH_ASKS` | `true` lets signed-in wallets ask about a coin. | `true` | No |
+| `MANDATE_RESEARCH_PG_PASSWORD` | Password of the `research` role in the bundled Postgres. *compose* | `MANDATE_PG_PASSWORD` | No |
+| `MANDATE_RESEARCH_DATABASE_URL` | The research engine's database in your own Postgres. *compose* | the bundled Postgres | With your own Postgres and the research engine |
+| `MANDATE_RESEARCH_COINGECKO_PLAN` | The CoinGecko key's plan for the research engine: `pro` or `demo`. | `pro` | No |
+| `MANDATE_RESEARCH_CG_PER_DAY` | CoinGecko calls a day for the research engine. `0` allows none. | `150` | No |
+| `MANDATE_RESEARCH_DAILY_BUDGET_USD` | The research engine's AI money a day, in dollars. | `5.00` | No |
+| `MANDATE_RESEARCH_RUN_BUDGET_USD` | The most one research session may cost, in dollars. | `0.25` | No |
+| `MANDATE_RESEARCH_BUNDLE_BUDGET_USD` | The most one deep dive may cost, in dollars. Keep it under the day's budget. | `3.20` | No |
+
+Inside the container compose also sets `MANDATE_DATABASE_URL`, `MANDATE_KEYS_DIR` (`/keys`), `DATA_DIR` (`/data`), a `_FILE` variable for each key file, and `MANDATE_ONLY=analyst` for the `analyst` profile. You do not need to change these.
+
+The app reads some more variables that `compose.yaml` does not pass on. Setting them in `.env` does nothing. They work only when you run the core yourself (see Development):
+
+| Variable | What it does | Default | Required |
+| --- | --- | --- | --- |
+| `MANDATE_HOLDINGS_MIN_USD` | The least value of a coin a wallet must hold for it to be researched, in dollars. | `10` | No |
+| `MANDATE_HOLDINGS_MIN_TRADES` | The least trades in 24 hours for a coin to be researched. | `10` | No |
+| `MANDATE_HOLDINGS_MIN_POOL_USD` | The least money in a coin's pools for it to be researched, in dollars. | `10000` | No |
+| `MANDATE_HOLDINGS_MAX_COINS` | The most coins researched in one wallet. | `25` | No |
+| `MANDATE_COIN_OPENS_PER_DAY` | New coins a signed-out visitor may open a day. | `10` | No |
+| `MANDATE_COIN_OPENS_SIGNED_PER_DAY` | New coins a signed-in wallet may open a day. | `30` | No |
+| `MANDATE_RESOLVE_PER_DAY` | Searches one visitor may make a day. | `100` | No |
+| `MANDATE_SECURE_COOKIES` | `1` marks the sign-in cookie secure, behind HTTPS. | off | No |
+| `MANDATE_URI` | The address wallet sign-in names. | `http://` and `MANDATE_DOMAIN` | No |
+| `MANDATE_ADDR` | Address the core listens on. | `:8803` | No |
+| `MANDATE_WEB_DIR` | Folder of the built web app. | `/app/web` | No |
+| `MANDATE_DAILY_HOUR` | UTC hour from which the daily check of the notes runs. | `11` | No |
+| `MANDATE_COLLECT_HOUR` | UTC hour from which the daily collection runs. | `10` | No |
+| `MANDATE_SOCIAL_HOUR` | UTC hour from which the Telegram and Discord counts run. | `18` | No |
+| `MANDATE_GRADE_HOURS` | Hours between grading passes. | `6` | No |
+| `MANDATE_LIVE_MINUTES` | Minutes between live price checks of the teams. | `5` | No |
+| `MANDATE_REVIEW_HOURS` | Hours between scheduled reviews of a team's treasury. | `24` | No |
+| `MANDATE_WAKE_MOVE_PCT` | Price move, in percent, that starts a review early. | `8` | No |
+| `MANDATE_NOTE_MAX_USD` | The most one note may cost in AI, in dollars. | `0.06` | No |
+| `MANDATE_CHECKUP_RUNNING` | Check-ups that may run at once. | `3` | No |
+| `MANDATE_CHECKUP_SPEND_TX` | Transactions a check-up reads to work out the spending. | `60` | No |
+| `MANDATE_CHECKUP_REUSE_MINUTES` | Minutes a check-up's answer is reused for the same address. | `15` | No |
+| `MANDATE_SALE` | `off` turns prepared sales off. | `on` | No |
+| `MANDATE_SALE_MAX_DROP_BPS` | The most a sale may move the price, in hundredths of a percent. | `100` | No |
+| `MANDATE_SALE_CU_PRICE` | The sale's priority fee, in microlamports a compute unit. | `100000` | No |
+| `MANDATE_PATTERN_PER_DAY` | Wallets' selling patterns found a day. | `12` | No |
+| `MANDATE_PATTERN_CG_PER_DAY` | CoinGecko calls a day for selling patterns. | `240` | No |
+| `MANDATE_PATTERN_MAX_TX` | Transactions read from Solana for one wallet's pattern. | `300` | No |
+| `MANDATE_JUPITER_URL` | Jupiter's Swap API. | `https://lite-api.jup.ag/swap/v1` | No |
+| `MANDATE_RESEARCH_FACTS_CG_PER_DAY` | CoinGecko calls a day for a coin's research facts. | `600` | No |
+| `MANDATE_CORE_COIN_RESEARCH` | `off` stops gathering new research facts. | `on` | No |
+| `MANDATE_PGPASSWORD_FILE` | File with the database password, when the URL has none. | none | No |
+
+The holdings rules can also be changed while Mandate runs, through the operator controls.
+
+## Operator controls
+
+Mandate has no admin pages. The operator controls are API only. To turn them on, put a random token of 32 characters or more in `data/keys/mandate_admin_token`, and send it as a bearer token. Without that file, or with another token, every control answers 404. No wallet is ever an admin. While the setup page shows, the controls are not there yet.
+
+```sh
+(umask 077; openssl rand -hex 32 > data/keys/mandate_admin_token)
+T=$(cat data/keys/mandate_admin_token)
+curl -H "Authorization: Bearer $T" http://localhost:8803/api/admin/controls                                   # every switch, on or off
+curl -X PUT -H "Authorization: Bearer $T" -d '{"on":false}' http://localhost:8803/api/admin/controls/everything   # turn a part off: everything, notes, dives, questions, wallet_review, fixes
+curl -H "Authorization: Bearer $T" http://localhost:8803/api/admin/costs                                      # today's AI costs against the daily caps
+curl -H "Authorization: Bearer $T" http://localhost:8803/api/admin/queue                                      # notes and research waiting
+curl -H "Authorization: Bearer $T" http://localhost:8803/api/admin/holdings-rules                             # which holdings get researched
+curl -X PUT -H "Authorization: Bearer $T" -d '{"min_value":10,"min_trades_24h":10,"min_pool_usd":10000,"max_coins":25}' http://localhost:8803/api/admin/holdings-rules   # change them
+```
+
+`everything` is Stop everything: off, nothing new starts anywhere. Requests that carry the token count against no visitor's limits.
+
+For local testing only, `MANDATE_DEV_VIEW_AS=1` lets the operator view the signed-in pages as any wallet. That sign-in can look, but never sign, save or delete. Each use is logged. Never turn it on for a public deployment. Off, the address answers 404.
+
+```sh
+curl -X POST -H "Authorization: Bearer $T" -d '{"wallet":"<address>"}' http://localhost:8803/api/operator/view-as
+```
+
+## Daily limits
+
+- **Signed out:** you can open 10 new coins a day, run 10 check-ups and make 100 searches. A coin that is already yours always opens. Notes, questions and deep dives need you to sign in.
+- **Signed in:** you can open 30 new coins a day. You can start 10 notes, ask 5 questions and start 3 deep dives a day. A coin researched in the last three days costs no deep dive. One wallet can save up to 20 Squads, and set up rules for up to 3 of them. Another member can set up rules for more.
+- **One visitor:** 2,000 coin, wallet and search pages a day. Signed in, your wallet and your network address are both counted.
+- Across all visitors, Mandate starts at most 40 notes a day and sends at most 10 new coins for research. AI work stops for the day at $2. Each part has its own daily ceiling of CoinGecko calls, and Solana RPC calls stop at 20,000 a day.
+- At a limit you see one short line, such as "You've reached today's limit for new notes."
+- Daily limits reset at 00:00 UTC.
+
+The numbers above are the defaults. Settings lists the variables that change them.
+
+## Data sources
+
+- **CoinGecko and GeckoTerminal.** Every price and market number comes from CoinGecko's Pro API: prices, price history, pools, trades, holders and the largest holders. Each number keeps the answer it came from. Under on-chain numbers (pools, trades, holders, token details) the page says "On-chain data provided by GeckoTerminal", linked to GeckoTerminal. Under prices it says "Price data by CoinGecko", and under market numbers "Data provided by CoinGecko". The line at the foot of the pages says "Powered by CoinGecko API".
+- **Solana.** Mandate reads wallets' balances, and each Squads' members, threshold, time lock and vault from a Solana mainnet RPC. Signing in is a signed message in your wallet, never a transaction.
+- **Jupiter.** A prepared sale is built from Jupiter's Swap API (`lite-api.jup.ag`, no key). The sale is a transaction for you to sign in your own wallet. Mandate never signs or sends it.
+- **Squads.** Mandate is not a member of your Squads and builds nothing for it. It suggests a change, with the values and the steps, and links to the team in the Squads app (`app.squads.so`). A member proposes and approves it there. Mandate marks the suggestion done when its next check reads the change on Solana.
+- **Gemini.** Google's Gemini writes the notes, looks into broken rules and answers questions. Code checks every number it writes.
+- **Telegram and Discord.** Once a day from 18:00 UTC Mandate reads the public member counts and recent posts of each coin's Telegram channel and Discord server, found from CoinGecko's coin links.
+- **News.** With `MANDATE_THESIS=on`, the notes also read Google News, crypto news feeds, DefiLlama, GitHub and the fear and greed index.
+
+## Development
+
+Go 1.26, Node 22 and Python 3.12.
+
+```sh
+# Every check: go vet, the words check, the Go and worker tests, and the key scan.
+# The Go tests start their own Postgres 16 container on port 5543.
+make check
+
+# Worker tests need a virtual environment first
+python3.12 -m venv worker/.venv
+worker/.venv/bin/pip install -r worker/requirements.txt -r worker/requirements-test.txt
+
+# The research engine's tests
+make test-research
+
+# Web checks and build
+cd web && npm ci && npm run check && npm run build
+
+# Plain-words check over what users read
+make copy-lint COPY_LINT_PATHS='web/src core/internal'
+```
+
+The web dev server runs on http://localhost:5803. It sends `/api` and `/auth` to the core on 127.0.0.1:8803 (`MANDATE_CORE` changes that address):
+
+```sh
+cd web && npm run dev
+cd core && MANDATE_DATABASE_URL=... MANDATE_KEYS_DIR=../data/keys MANDATE_WEB_DIR=../web/build go run ./cmd/mandate
+```
+
+`core/` is the Go server. `worker/` is the Python worker that runs the AI work. `web/` is Svelte 5, Vite and TypeScript. Its shared parts come from `../platform/ui/src`. `research/` is the research engine.
+
+## Licence
+
+Apache License 2.0. See [LICENSE](LICENSE).
