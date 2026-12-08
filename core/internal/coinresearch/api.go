@@ -285,10 +285,12 @@ type Way struct {
 	Why         string   `json:"why"`
 }
 
-// Balance counts the claims for and against.
+// Balance counts the counted claims: for, against, and about risks (each
+// claim in one of the three; for + against + risks = counted).
 type Balance struct {
 	Supporting       int       `json:"supporting"`
 	Contradicting    int       `json:"contradicting"`
+	Risks            int       `json:"risks"`
 	StrongestFor     *ClaimRef `json:"strongest_for"`
 	StrongestAgainst *ClaimRef `json:"strongest_against"`
 }

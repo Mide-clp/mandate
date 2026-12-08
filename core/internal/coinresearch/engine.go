@@ -1110,7 +1110,11 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 					bestForRank, bestFor = r, &cc
 				}
 			} else {
-				rs.Balance.Contradicting++
+				if c.Effect == "takes_off" {
+					rs.Balance.Risks++ // a risk, not also an against
+				} else {
+					rs.Balance.Contradicting++
+				}
 				if r := rank(&cc, e.Reliability); r > bestAgainstRank {
 					bestAgainstRank, bestAgainst = r, &cc
 				}
@@ -1128,9 +1132,12 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 			n[0]--
 			if c.Counted {
 				n[1]--
-				if c.Supports {
+				switch {
+				case c.Supports:
 					rs.Balance.Supporting--
-				} else {
+				case c.Effect == "takes_off":
+					rs.Balance.Risks--
+				default:
 					rs.Balance.Contradicting--
 				}
 			}
@@ -1361,7 +1368,7 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 		}
 		st.Parts = append(st.Parts, StrengthPart{Key: k, Label: label, Points: c.Points, Max: c.Max, Claims: c.Rows, Line: line})
 	}
-	counted := rs.Balance.Supporting + rs.Balance.Contradicting
+	counted := rs.Balance.Supporting + rs.Balance.Contradicting + rs.Balance.Risks
 	for _, pt := range st.Parts {
 		st.Evidence += pt.Points
 	}

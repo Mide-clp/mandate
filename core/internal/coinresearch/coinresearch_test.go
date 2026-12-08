@@ -57,8 +57,8 @@ func TestWrittenCountsOnlyOpenedSources(t *testing.T) {
 	o := empty()
 	written(&o, &Found{Report: &rep, Bundle: bundle, Run: run}, &Pack{Mint: "M", Symbol: "JUP"}, "JUP", time.Now())
 	r := o.Research
-	if r.Balance.Supporting != 1 || r.Balance.Contradicting != 1 {
-		t.Errorf("balance = %+v, want 1 for and 1 against (the unopened claim counts for nothing)", r.Balance)
+	if r.Balance.Supporting != 1 || r.Balance.Contradicting != 0 || r.Balance.Risks != 1 {
+		t.Errorf("balance = %+v, want 1 for and 1 about a risk, none against (the unopened claim counts for nothing)", r.Balance)
 	}
 	byID := map[string]Claim{}
 	for _, c := range r.Claims {
