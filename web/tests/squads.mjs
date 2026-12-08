@@ -144,7 +144,12 @@ for (const v of VISITORS) {
       if (q === '/api/policy/metrics') return json([]);
       if (q === '/api/me/squads') return v.me ? json({ squads: [], looked_at: now }) : json({ error: 'sign_in', sentence: 'Sign in.' }, 401);
       if (q === '/api/resolve') return json({ kind: 'squads', id: A });
-      if (q === `/api/squads/${A}/members`) return json(members(v.me));
+      if (q === `/api/squads/${A}/members`) {
+        // only the Members page waits for when each member last signed
+        const quick = u.searchParams.get('signed') === '0';
+        if (quick === (p.url().endsWith('/members'))) say(v.who, 0, new URL(p.url()).pathname, quick ? 'the Members page did not ask when each member last signed' : 'a page asked when each member last signed, which only Members needs');
+        return json(members(v.me));
+      }
       if (q === `/api/squads/${A}/vaults`) return json(vaults);
       if (q === `/api/squads/${A}/activity`) return json(activity);
       if (q === `/api/squads/${A}/proposals/solana`) return json(chain);
@@ -182,7 +187,8 @@ for (const v of VISITORS) {
       const m = main.match(NEVER);
       if (m) say(v.who, w, suffix, `says "${m[0]}"`);
       if (/could not open this Squads/.test(main)) say(v.who, w, suffix, 'the page stopped');
-      if ((suffix === '/rules' || suffix === '/suggestions') && v.me !== YOU && !/Sign in with a member wallet to keep rules/.test(main)) say(v.who, w, suffix, 'does not ask for a member wallet');
+      if (suffix === '/rules' && v.me !== YOU && !/Sign in with a member wallet to keep rules/.test(main)) say(v.who, w, suffix, 'does not ask for a member wallet');
+      if (suffix === '/suggestions' && v.me !== YOU && !/Sign in with a member wallet to see Mandate.s suggestions/.test(main)) say(v.who, w, suffix, 'does not ask for a member wallet');
       if (suffix === '/suggestions' && v.me === YOU && !(/Proposal 4/.test(main) && /Proposal 2\b/.test(main))) say(v.who, w, suffix, "a member does not see the team's own proposals");
       if (suffix === '/suggestions' && v.me === YOU && !v.kept && !/Mandate suggests nothing for this team yet/.test(main)) say(v.who, w, suffix, 'a member of a team nobody keeps is not told nothing is suggested');
       if (suffix === '/rules' && v.me === YOU && !v.kept && !/Choose rules to keep/.test(main)) say(v.who, w, suffix, 'a member is not offered rules to keep');

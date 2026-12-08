@@ -18,7 +18,7 @@
     void turn;
     m = null;
     err = '';
-    getMembers(a, app.wallet ?? '').then((x) => a === address && (m = x), (e) => a === address && (err = e instanceof ApiError && e.sentence ? e.sentence : 'Mandate could not read the members from Solana just now.'));
+    getMembers(a, app.wallet ?? '', true).then((x) => a === address && (m = x), (e) => a === address && (err = e instanceof ApiError && e.sentence ? e.sentence : 'Mandate could not read the members from Solana just now.'));
   });
   let copied = $state('');
   async function copy(k: string) {

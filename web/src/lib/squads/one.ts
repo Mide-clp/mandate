@@ -103,12 +103,14 @@ export type ChainProposals = {
 
 const enc = encodeURIComponent;
 const kept = new Map<string, { at: number; p: Promise<Members> }>();
-/** The members of a Squads. The read repeats after 30 seconds, or when the signed-in wallet (`who`) changes. */
-export function getMembers(address: string, who = ''): Promise<Members> {
-  const k = `${address}:${who}`;
+/** The members of a Squads. The read repeats after 30 seconds, or when the signed-in wallet (`who`) changes.
+ *  Only the Members page asks when each member last signed (`signed`). That reads the team's transactions, which is
+ *  slow the first time. */
+export function getMembers(address: string, who = '', signed = false): Promise<Members> {
+  const k = `${address}:${who}:${signed}`;
   const x = kept.get(k);
   if (x && Date.now() - x.at < 30_000) return x.p;
-  const p = api<Members>(`/api/squads/${enc(address)}/members`);
+  const p = api<Members>(`/api/squads/${enc(address)}/members${signed ? '' : '?signed=0'}`);
   kept.set(k, { at: Date.now(), p });
   p.catch(() => kept.delete(k));
   return p;
