@@ -214,7 +214,7 @@ func TestLlmsFileLinksToDocs(t *testing.T) {
 	}
 }
 
-func TestPoolsThatNeverTradeSayTheirMoneyMayBeOld(t *testing.T) {
+func TestStalePools_MoneyMayBeOld(t *testing.T) {
 	big, zero, some := 1_900_000.0, 0.0, 394.0
 	p := &Pack{Symbol: "AI16Z", Pools: []Pool{{Dex: "Raydium", MoneyUSD: &big, Volume24h: &zero}}}
 	if !stalePools(p) {
