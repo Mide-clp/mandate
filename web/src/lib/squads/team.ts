@@ -16,13 +16,30 @@ export const FIXED = 'Mandate suggests the change; a member proposes and approve
  *  Mandate builds no transaction and signs nothing. A member proposes the change in Squads.
  *  It is done when Solana shows the change. A member can dismiss it.
  *  Routes: GET /api/suggestions, /api/suggestions/{id}, POST …/{id}/dismiss. */
+/** Mandate's closer look at a team: the plain-words why, with each source and when it was read. */
+export type Investigation = { heading: string; text: string; sources: { name: string; at: string; words: string }[]; at: string; at_words: string; decision: string };
+/** What Mandate looked into and decided for a rule or the signers: GET /api/t/{team}/looked-into. */
+export type LookedInto = {
+  kind: 'signers' | 'sale';
+  decision: 'decline' | 'watch' | 'escalate';
+  rule_number: number | null;
+  rule: string | null;
+  reason: string;
+  sentence: string;
+  sources: { name: string; at: string; words: string }[];
+  at: string;
+  at_words: string;
+};
+export const getLookedInto = (team: number) => api<LookedInto[]>(teamPath(team, 'looked-into')).then((x) => x ?? []);
+/** A suggestion Mandate withdrew after its closer look (core sends it as dismissed, in its own words). */
+export const withdrawn = (s: Suggestion) => s.state === 'dismissed' && /^Withdrawn\b/.test(s.state_words);
 export type Suggestion = {
   id: number;
   kind: 'sell' | 'threshold';
   state: 'open' | 'done' | 'dismissed';
   state_words: string;
   title: string;
-  why: { rule: string | null; rule_number: number | null; reading: string; after?: string; now?: string | null; target?: string | null; sentence: string; fact_ids?: number[] };
+  why: { rule: string | null; rule_number: number | null; reading: string; after?: string; now?: string | null; target?: string | null; sentence: string; investigation?: Investigation | null; fact_ids?: number[] };
   values: { label: string; value: string; copy: string }[];
   steps: string[];
   squads_url: string;

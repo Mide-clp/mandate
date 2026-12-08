@@ -96,7 +96,7 @@ const threshold = (state) => ({
 const suggestion = (state) => thresholdRow ? threshold(state) : ({
   id: 1, kind: 'sell', state, state_words: state === 'open' ? 'Open' : 'Dismissed by Stan…3333 on 7 Dec, 14:05 UTC.',
   title: 'Sell 16 SOL from Vault 1 for about 2,280 USDC',
-  why: { rule: 'No single token is more than 40% of the treasury.', rule_number: 1, reading: 'SOL is 62% of the treasury, read from Solana on 7 Dec, 13:00 UTC.', after: 'Selling 16 SOL brings it to about 40%, within your limit.', sentence: "Your team's rule says no single token is more than 40% of the treasury. SOL is 62% of the treasury, read from Solana on 7 Dec, 13:00 UTC. Selling 16 SOL brings it to about 40%, within your limit.", fact_ids: [] },
+  why: { rule: 'No single token is more than 40% of the treasury.', rule_number: 1, investigation: { heading: 'Why Mandate suggests this', text: 'Mandate looked at the last 90 days. SOL fell by a third twice in that time, and the team holds nothing else.', sources: [{ name: 'Solana', at: now, words: 'Solana, read 8 Dec 14:00 UTC' }, { name: 'CoinGecko', at: now, words: 'CoinGecko, read 8 Dec 14:00 UTC' }], at: now, at_words: '8 Dec, 14:00 UTC', decision: 'escalate' }, reading: 'SOL is 62% of the treasury, read from Solana on 7 Dec, 13:00 UTC.', after: 'Selling 16 SOL brings it to about 40%, within your limit.', sentence: "Your team's rule says no single token is more than 40% of the treasury. SOL is 62% of the treasury, read from Solana on 7 Dec, 13:00 UTC. Selling 16 SOL brings it to about 40%, within your limit.", fact_ids: [] },
   values: [{ label: 'Vault', value: 'Vault 1', copy: VAULT }, { label: 'Sell', value: '16 SOL', copy: '16' }, { label: 'For', value: 'USDC', copy: 'StandinUSDCmint' }, { label: 'Accept at least', value: '2,270 USDC', copy: '2270' }, { label: 'Slippage', value: '0.5%', copy: '0.5' }],
   steps: ['Open this team in Squads.', 'Start a swap from Vault 1 with the values above.', 'Create the proposal; members approve it; a member who can execute carries it out.'],
   squads_url: 'https://app.squads.so/squads/x/home', line: 'Mandate suggests the change; a member proposes and approves it in Squads.',
@@ -139,6 +139,7 @@ for (const v of VISITORS) {
         if (rest === 'policy' || rest.startsWith('policy?')) return json(policy);
         if (rest === 'me') return json(me);
         if (rest === 'controls') return json({ killed: false, killed_at: null, killed_by: null, killed_by_service: false, parts: [], limits: { max_proposal_usd: 15000, max_proposals_per_day: 1, expiry_hours: 72 } });
+        if (rest === 'looked-into') return json([{ kind: 'signers', decision: 'decline', rule_number: null, rule: null, reason: 'The team signs almost every day, so one more approval would slow it more than it protects.', sentence: 'Mandate looked into it and suggests no change: The team signs almost every day, so one more approval would slow it more than it protects.', sources: [], at: now, at_words: '8 Dec, 14:00 UTC' }]);
         if (rest === 'suggestions') return json([suggestion(dismissed ? 'dismissed' : 'open')]);
         if (rest === 'suggestions/1') return json(suggestion(dismissed ? 'dismissed' : 'open'));
         if (rest === 'suggestions/1/dismiss' && r.request().method() === 'POST') return ((dismissed = true), json(suggestion('dismissed')));
@@ -199,6 +200,7 @@ for (const v of VISITORS) {
       if (suffix === '/rules' && v.me === YOU && !v.kept && !/Choose rules to keep/.test(main)) say(v.who, w, suffix, 'a member is not offered rules to keep');
       if (v.kept && suffix === '' && !/A change is suggested/.test(main)) say(v.who, w, suffix, 'the Overview does not show the open suggestion');
       if (v.kept && (suffix === '' || suffix === '/rules') && !/too little for a sale/.test(main)) say(v.who, w, suffix, "a broken rule does not say why no change is suggested for it");
+      if (v.kept && suffix === '/rules' && !/For who must sign, Mandate looked into it and suggests no change/.test(main)) say(v.who, w, suffix, "Rules does not say Mandate looked into who must sign");
       if (v.kept && suffix === '/rules' && !/1 is broken\./.test(main)) say(v.who, w, suffix, 'the Rules heading does not say what is broken');
       if (v.kept && suffix === '/rules' && /A change is suggested for it/.test(main)) say(v.who, w, suffix, 'the Rules lede pairs the broken rule with a change for something else');
       if (v.kept && suffix === '/suggestions' && !/One suggested change is open/.test(main)) say(v.who, w, suffix, 'the open suggestion is not counted');
@@ -210,7 +212,7 @@ for (const v of VISITORS) {
         const wide1 = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         if (wide1 > 0) say(v.who, w, '/suggestions/1', `scrolls sideways by ${wide1}px`);
         if ((one.match(/SOL is 62% of the treasury/g) ?? []).length !== 1) say(v.who, w, '/suggestions/1', 'the reading prints more than once');
-        for (const want of [/Sell 16 SOL from Vault 1 for about 2,280 USDC/, /brings it to about 40%, within your limit/, /What to enter in Squads/i, /Accept at least/, /The steps in Squads/i, /Open this team in Squads/, /Mandate suggests the change; a member proposes and approves it in Squads/, /Mandate holds no key/])
+        for (const want of [/Why Mandate suggests this/i, /SOL fell by a third twice/, /CoinGecko, read 8 Dec 14:00 UTC/, /Sell 16 SOL from Vault 1 for about 2,280 USDC/, /brings it to about 40%, within your limit/, /What to enter in Squads/i, /Accept at least/, /The steps in Squads/i, /Open this team in Squads/, /Mandate suggests the change; a member proposes and approves it in Squads/, /Mandate holds no key/])
           if (!want.test(one)) say(v.who, w, '/suggestions/1', `does not say ${want}`);
         const bad1 = one.match(NEVER);
         if (bad1) say(v.who, w, '/suggestions/1', `says "${bad1[0]}"`);

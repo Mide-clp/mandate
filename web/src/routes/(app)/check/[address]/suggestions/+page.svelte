@@ -5,7 +5,7 @@
 <script lang="ts">
   import { page } from '$app/state';
   import { app } from '$lib/state/app.svelte';
-  import { FIXED, getSuggestions, teamAt, teamTitle, type Suggestion, type TeamAt } from '$lib/squads/team';
+  import { FIXED, getSuggestions, teamAt, teamTitle, withdrawn, type Suggestion, type TeamAt } from '$lib/squads/team';
   import { ddt } from '$lib/desk';
   import type { St } from '$lib/kit/icons';
   import Icon from '$lib/kit/Icon.svelte';
@@ -45,6 +45,7 @@
   const sorted = $derived([...(ss ?? [])].sort((a, b) => Number(b.state === 'open') - Number(a.state === 'open') || b.created_at.localeCompare(a.created_at)));
   const count = (k: Suggestion['state']) => (ss ?? []).filter((s) => s.state === k).length;
   const open = $derived(count('open'));
+  const wd = $derived((ss ?? []).filter(withdrawn).length);
   const head = $derived(
     !ss ? '' : open === 1 ? 'One suggested change is open.' : open ? `${open} suggested changes are open.` : ss.length ? 'No suggested change is open.' : 'Mandate has suggested no change for this team yet.'
   );
@@ -70,7 +71,7 @@
     <div class="kpis" style="--n:3">
       <div><span class="lab">Open</span><p class="v">{open}</p><p class="s">{open ? 'For a member to propose in Squads' : 'Nothing to propose'}</p></div>
       <div><span class="lab">Done</span><p class="v">{count('done')}</p><p class="s">Solana shows the change</p></div>
-      <div><span class="lab">Dismissed</span><p class="v">{count('dismissed')}</p><p class="s">By a member</p></div>
+      <div><span class="lab">Dismissed</span><p class="v">{count('dismissed') - wd}</p><p class="s">By a member{wd ? `; ${wd} more withdrawn by Mandate after a closer look` : ''}</p></div>
     </div>
     <section class="sec">
       <header><h2 class="h2">Every suggestion</h2><span class="by">Open first, then newest</span></header>
@@ -79,7 +80,7 @@
           <li class:wt={s.state === 'open'}>
             <span class="no"><b>Suggestion {s.id}</b><small>{ddt(s.created_at)}</small></span>
             <span class="what"><b>{s.title.replace(/\.?$/, '.')}</b><small>{s.why.reading}</small></span>
-            <span class="stt"><Mark st={MARK[s.state][0]} word={MARK[s.state][1]} />{#if s.state !== 'open'}<small>{s.state_words}</small>{/if}</span>
+            <span class="stt"><Mark st={(MARK[s.state] ?? MARK.dismissed)[0]} word={withdrawn(s) ? 'Withdrawn' : (MARK[s.state] ?? MARK.dismissed)[1]} />{#if s.state !== 'open'}<small>{s.state_words}</small>{/if}</span>
             <a class="more" href={`${base}/suggestions/${s.id}`}>See it<Icon name="right" /></a>
           </li>
         {/each}

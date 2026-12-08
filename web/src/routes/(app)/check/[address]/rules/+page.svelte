@@ -12,8 +12,8 @@
   import { bad, ceiling, fmtv, limitCell } from '$lib/rules/rule';
   import type { Line, Me, Policy } from '$lib/types';
   import {
-    FIXED, LINE_WORD, metricSentence, teamTitle, canWrite, forgetTeams, getControls, getPolicy, getSuggestions, getTeamMe, hours, lineBody, lineNow, lineSt, lineSub, lineText, openSuggestions,
-    previewLine, savePolicy, teamAt, type Suggestion, type Controls, type LineBody, type Metric, type Part, type TeamAt
+    FIXED, LINE_WORD, metricSentence, teamTitle, canWrite, forgetTeams, getControls, getLookedInto, getPolicy, getSuggestions, getTeamMe, hours, lineBody, lineNow, lineSt, lineSub, lineText, openSuggestions,
+    previewLine, savePolicy, teamAt, type Suggestion, type LookedInto, type Controls, type LineBody, type Metric, type Part, type TeamAt
   } from '$lib/squads/team';
   import Icon from '$lib/kit/Icon.svelte';
   import Mark from '$lib/kit/Mark.svelte';
@@ -30,6 +30,7 @@
   let ctl = $state<Controls | null>(null);
   let me = $state<Me | null>(null);
   let sugg = $state<Suggestion[]>([]);
+  let looked = $state<LookedInto[]>([]);
   let metrics = $state<Metric[]>([]);
   let err = $state('');
   let openId = $state<number | null>(null);
@@ -53,6 +54,7 @@
       if (!t) return void (team = null);
       getTeamMe(t.id).then((m) => (me = m), () => {});
       getSuggestions(t.id).then((ss) => (sugg = ss), () => {});
+      getLookedInto(t.id).then((x) => (looked = x), () => {});
       api<Metric[]>('/api/policy/metrics').then((m) => (metrics = m ?? []), () => {});
       await reload(t.id);
       team = t;
@@ -81,7 +83,9 @@
     const brk = lines.filter((l) => l.state === 'breached');
     const withOne = brk.filter((l) => l.suggestion_id != null);
     if (withOne.length) out.push(`A change is suggested for ${withOne.length === brk.length ? (brk.length === 1 ? 'it' : 'each') : withOne.length === 1 ? 'one of them' : `${withOne.length} of them`}.`);
-    for (const l of brk.filter((l) => l.suggestion_id == null && l.no_suggestion)) out.push(brk.length === 1 ? l.no_suggestion! : `${lineText(l, lines)}: ${l.no_suggestion!.replace(/^./, (c) => c.toLowerCase())}`);
+    for (const l of brk.filter((l) => l.suggestion_id == null && whyNone(l))) out.push(brk.length === 1 ? whyNone(l)! : `${lineText(l, lines)}: ${lc(whyNone(l)!)}`);
+    // Mandate looked into who must sign and decided no change is needed
+    for (const x of looked.filter((x) => x.kind === 'signers' && x.decision === 'decline')) out.push(`For who must sign, ${lc(x.sentence)}`);
     const ruleIds = new Set(lines.map((l) => l.suggestion_id).filter((x) => x != null));
     for (const x of openSuggestions(sugg).filter((x) => !ruleIds.has(x.id))) out.push(`${brk.length ? 'Apart from the rules, Mandate suggests' : 'Mandate suggests'}: ${x.title.replace(/\.?$/, '.')}`);
     return out.join(' ');
@@ -123,6 +127,10 @@
   }
   const FROM: Record<string, string> = { authority_live: 'Solana', top10_holder_share: 'Solana' };
   const ifBreaks = (l: Line) => (l.severity === 'act' ? 'Mandate suggests a change: the smallest sale that brings it back within the limit, with the exact values to enter in Squads. A member proposes it there.' : 'Mandate says so here. It suggests nothing.');
+  // a sentence after a colon starts low, but Mandate keeps its capital
+  const lc = (x: string) => (/^Mandate\b/.test(x) ? x : x.replace(/^./, (c) => c.toLowerCase()));
+  // why a rule has no suggestion: Mandate's closer look when it declined, else the core's reason
+  const whyNone = (l: Line) => looked.find((x) => x.kind === 'sale' && x.rule_number === l.number && x.decision === 'decline')?.sentence ?? l.no_suggestion ?? null;
   const fixOf = (l: Line) => l.suggestion_id ?? l.open_breach?.suggestion_id ?? null;
 
   // ---- changing a limit ----
@@ -313,7 +321,7 @@
                   <div><dt>Read from</dt><dd>{FROM[l.metric] ?? 'Solana and CoinGecko'}</dd></div>
                 </dl>
                 <p class="note"><b>If it breaks.</b> {ifBreaks(l)}</p>
-                {#if fx == null && l.no_suggestion}<p class="note">{l.no_suggestion}</p>{/if}
+                {#if fx == null && whyNone(l)}<p class="note">{whyNone(l)}</p>{/if}
                 {#if fx != null}<p class="act"><a class="btn go" href={`${back}/suggestions/${fx}`}>See the suggestion<Icon name="right" /></a></p>{/if}
                 {#if member}
                   {#if edit === l.id}

@@ -8,7 +8,7 @@
   import { app } from '$lib/state/app.svelte';
   import { short } from '$lib/format';
   import { ddt } from '$lib/desk';
-  import { FIXED, dismissSuggestion, getSuggestion, teamAt, teamTitle, type Suggestion, type TeamAt } from '$lib/squads/team';
+  import { FIXED, dismissSuggestion, getSuggestion, teamAt, teamTitle, withdrawn, type Suggestion, type TeamAt } from '$lib/squads/team';
   import Icon from '$lib/kit/Icon.svelte';
   import Foot from '$lib/kit/Foot.svelte';
   import MembersOnly from '$lib/squads/MembersOnly.svelte';
@@ -109,9 +109,18 @@
       </section>
 
       <section class="sec">
-        <header><h2 class="h2">Why</h2>{#if s.why.rule_number != null}<a class="more" href={`${back}/rules?r=${s.why.rule_number}`}>Open the rule</a>{/if}</header>
+        <header><h2 class="h2">{s.why.investigation ? 'The rule' : 'Why'}</h2>{#if s.why.rule_number != null}<a class="more" href={`${back}/rules?r=${s.why.rule_number}`}>Open the rule</a>{/if}</header>
         <p class="prose para">{s.why.sentence}</p>
       </section>
+
+      {#if s.why.investigation}
+        {@const iv = s.why.investigation}
+        <section class="sec">
+          <header><h2 class="h2">{iv.heading}</h2><span class="by">{iv.at_words}</span></header>
+          <p class="prose para">{iv.text}</p>
+          {#if iv.sources.length}<ul class="srcs">{#each iv.sources as x, i (i)}<li>{x.words}</li>{/each}</ul>{/if}
+        </section>
+      {/if}
 
       <section class="sec">
         <header><h2 class="h2">The steps in Squads</h2><span class="by">From a member's own wallet</span></header>
@@ -125,8 +134,8 @@
     </div>
 
     <aside class="side" aria-label="Where it stands">
-      <h2>{s.state === 'open' ? 'Not in Squads yet' : s.state === 'done' ? 'Done' : 'Dismissed'}</h2>
-      <p class="n">{s.state === 'open' ? 'A member proposes it' : s.state === 'done' ? 'Solana shows the change' : 'Dismissed by a member'}</p>
+      <h2>{s.state === 'open' ? 'Not in Squads yet' : s.state === 'done' ? 'Done' : withdrawn(s) ? 'Withdrawn' : 'Dismissed'}</h2>
+      <p class="n">{s.state === 'open' ? 'A member proposes it' : s.state === 'done' ? 'Solana shows the change' : withdrawn(s) ? 'Mandate suggests no change' : 'Dismissed by a member'}</p>
       {#if s.state !== 'open'}<p class="muted st">{s.state_words}</p>{/if}
       <a class="btn" class:go={s.state === 'open'} href={s.squads_url} target="_blank" rel="noopener noreferrer">Open this team in Squads<Icon name="out" /></a>
       {#if s.state === 'open'}
@@ -161,6 +170,8 @@
   .vals dd b.mono { font: 500 14px/1.4 var(--mono); }
   .steps { margin: 0; padding: 12px 0 4px 22px; font: 400 17px/1.5 var(--serif); }
   .steps li { padding: 6px 0; }
+  .srcs { margin: 4px 0 0; padding: 0 0 0 18px; color: var(--ink-2); font-size: 14px; }
+  .srcs li { padding: 2px 0; }
   .side { border: 1.5px solid var(--ink); border-radius: var(--r-lg); background: var(--sheet); padding: 22px 24px; position: sticky; top: 84px; display: flex; flex-direction: column; gap: 12px; }
   .side h2 { font: 600 12px var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); margin: 0; }
   .side .n { font: 500 28px/1.15 var(--serif); margin: 0; }
