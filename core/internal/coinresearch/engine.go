@@ -1632,16 +1632,6 @@ func caseSentence(sym, basis string, target float64, vb *eBases) string {
 		return ""
 	}
 	key := m[1]
-	mm := caseMultiple.FindStringSubmatch(basis)
-	if mm == nil {
-		return ""
-	}
-	x, err := strconv.ParseFloat(mm[1], 64)
-	if err != nil || x <= 0 {
-		return ""
-	}
-	of := map[string]string{"fees": "a year of fees", "fdv_fees": "a year of fees, counting every coin still to come out",
-		"volume": "a day of trading"}[key]
 	median := 0.0
 	if vb != nil {
 		for _, b := range vb.Bases {
@@ -1650,6 +1640,17 @@ func caseSentence(sym, basis string, target float64, vb *eBases) string {
 			}
 		}
 	}
+	x := 0.0
+	if mm := caseMultiple.FindStringSubmatch(basis); mm != nil {
+		x, _ = strconv.ParseFloat(mm[1], 64)
+	} else if median > 0 && strings.Contains(strings.ToLower(basis), "median") {
+		x = median // "peer median multiple of 20.34 applied to …"
+	}
+	if x <= 0 {
+		return ""
+	}
+	of := map[string]string{"fees": "a year of fees", "fdv_fees": "a year of fees, counting every coin still to come out",
+		"volume": "a day of trading"}[key]
 	at := ", it would be at " + reading.Price(target) + "."
 	switch {
 	case median > 0 && math.Abs(x/median-1) < 0.03:

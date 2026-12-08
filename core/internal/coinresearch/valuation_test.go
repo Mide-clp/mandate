@@ -116,6 +116,7 @@ func TestCaseBasisIsAPlainSentence(t *testing.T) {
 		{"JTO", "fees: 2.5 times a year of fees", 0.3,
 			"If JTO traded at 2.5 times a year of fees, above its peers' median of 1.73 times, it would be at $0.3."},
 		{"JTO", "the peers' range", 0.3, ""},
+		{"SOL", "volume: peer median multiple of 11.88 applied to 24-hour trading volume", 113, "If SOL traded at its peers' median of 11.9 times a day of trading, it would be at $113."},
 	} {
 		got := caseSentence(c.sym, c.basis, c.target, vb)
 		if got != c.want {
