@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/mide-clp/longtail-platform/go/auth"
 
 	"github.com/mide-clp/mandate/internal/chainread"
+	"github.com/mide-clp/mandate/internal/check"
 	"github.com/mide-clp/mandate/internal/checkup"
 	"github.com/mide-clp/mandate/internal/testkit"
 )
@@ -141,7 +143,7 @@ func TestWatchFlow(t *testing.T) {
 		t.Fatal("Mandate holds no key, so no agent is sent")
 	}
 	pol, err := f.s.ActivePolicy(ctx, int64(team["id"].(float64)))
-	if err != nil || len(pol.Lines) != 3 {
+	if err != nil || len(pol.Lines) != 3 || !slices.Contains(pol.StableMints, check.DefaultStables[0]) || !slices.Contains(pol.StableMints, check.DefaultStables[1]) {
 		t.Fatalf("policy: %v %+v", err, pol)
 	}
 	for _, l := range pol.Lines {

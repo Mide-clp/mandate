@@ -6,10 +6,12 @@ import (
 	"errors"
 	"math"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/mide-clp/mandate/internal/chainread"
+	"github.com/mide-clp/mandate/internal/check"
 	"github.com/mide-clp/mandate/internal/checkup"
 	"github.com/mide-clp/mandate/internal/reading"
 	"github.com/mide-clp/mandate/internal/store"
@@ -495,9 +497,11 @@ func (s *Server) postWatch(w http.ResponseWriter, r *http.Request) {
 	if sp := src.rep.Runway.MonthlySpend; sp != nil && sp.Value != nil && *sp.Value > 0 {
 		burn = *sp.Value
 	}
-	var stables []string
+	// USDC and USDT always count as stablecoins, so a treasury holding none
+	// reads 0% rather than "your rules name no stablecoins"
+	stables := append([]string{}, check.DefaultStables...)
 	for _, h := range src.rep.Money.Holdings {
-		if h.Stable && h.Mint != "" {
+		if h.Stable && h.Mint != "" && !slices.Contains(stables, h.Mint) {
 			stables = append(stables, h.Mint)
 		}
 	}
