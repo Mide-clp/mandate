@@ -106,3 +106,34 @@ func TestMoveToAnEmptyVaultIsNotSpending(t *testing.T) {
 		t.Fatalf("all vaults: %d", got)
 	}
 }
+
+// Drift's actual shape: the one-off is the only payment read. There is no
+// usual spending, so the runway is not graded, and the line says what a
+// payment that size would leave.
+func TestOnlyAOneOff(t *testing.T) {
+	now := time.Date(2026, 12, 8, 15, 33, 0, 0, time.UTC)
+	usdt := check.DefaultStables[1]
+	st := testStore(t)
+	cu, err := st.CreateCheckup(context.Background(), key("only one-off").String(), nil, "test", "maker")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stables, zero, price := 53_755.0, 0.0, 1.0
+	sp := Spend{Now: now, Days: 70.2, Capped: true, Read: 60, Payments: []Payment{{At: now.AddDate(0, 0, -69), Out: map[string]float64{usdt: 3_114_379}}}}
+	if v := sp.Value(map[string]float64{usdt: 1}, 54_126); len(v.OneOffs()) != 1 || v.MonthlyUSD == nil || *v.MonthlyUSD != 0 {
+		t.Fatalf("valued %+v", v)
+	}
+	pr := &check.Priced{Labels: map[string]string{usdt: "USDT"}, By: map[string]*check.Token{}, Stable: map[string]bool{usdt: true},
+		Holdings: []store.SnapshotHolding{{Mint: usdt, Symbol: "USDT", Amount: stables, PriceUSD: &price, ValueUSD: &stables, Stable: true}}}
+	g := &gathered{found: &Found{Kind: KindSquads}, now: now, spendFrom: "estimated", spend: &sp, spendUSD: &zero,
+		oneOffs: []oneOff{{Words: "3,114,379 USDT", At: now.AddDate(0, 0, -69), USD: 3_114_379}}}
+	b := &builder{s: &Service{Store: st}, sc: store.Scope{CheckupID: cu.ID}, g: g, pr: pr, in: measures.Inputs{StableMints: []string{usdt}}, r: &Report{}}
+	if err := b.runway(); err != nil {
+		t.Fatal(err)
+	}
+	rw := b.r.Runway
+	if rw.Known || rw.Grade != GradeUnknown || rw.IfAgain == nil || len(rw.OneOffs) != 1 ||
+		rw.Line != "Nothing regular left the treasury in the last 70 days; its stablecoins cover under a week if a payment that size happens again." {
+		t.Fatalf("runway %q %q known %v grade %s", rw.Line, rw.Say, rw.Known, rw.Grade)
+	}
+}

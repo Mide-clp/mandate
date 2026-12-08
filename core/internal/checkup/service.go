@@ -1187,8 +1187,23 @@ func (b *builder) runway() error {
 		return unknown(fmt.Sprintf("Nothing left %s in the last 90 days apart from swaps, so there is no spending to divide by. Give a monthly spend to work it out.", where), false)
 	}
 	if *g.spendUSD <= 0 && len(g.oneOffs) > 0 {
-		return unknown(fmt.Sprintf("Apart from one-off payments, nothing left %s in the last %s, so there is no usual spending to divide by. Give a monthly spend to work it out.",
-			where, plural(rw.Days, "day", "days")), false)
+		// no usual spending to divide by: the runway is not graded, but what
+		// a payment the size of the one-off would leave is still said
+		sum, ids := 0.0, []int64{}
+		for _, h := range pr.Holdings {
+			if h.Stable && h.ValueUSD != nil {
+				sum += *h.ValueUSD
+				ids = append(ids, h.ValueFact)
+			}
+		}
+		days := plural(rw.Days, "day", "days")
+		_ = unknown(fmt.Sprintf("Apart from one-off payments, nothing left %s in the last %s, so there is no usual spending to divide by. Give a monthly spend to work it out.", where, days), false)
+		if sum > 0 {
+			rw.Stablecoins = fig(sum, "usd", ids...)
+			rw.IfAgain = fig(sum/g.oneOffs[0].USD, "months", append([]int64{g.oneOffs[0].FactID}, ids...)...)
+			rw.Line = fmt.Sprintf("Nothing regular left %s in the last %s; its stablecoins cover %s if a payment that size happens again.", where, days, rw.IfAgain.Display)
+		}
+		return nil
 	}
 	res := measures.Compute("runway_months", nil, b.in)
 	id, err := b.derive("runway_months", res)
