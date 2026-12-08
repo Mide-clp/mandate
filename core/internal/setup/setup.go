@@ -241,7 +241,7 @@ func Check(in Input) Grade {
 	}
 
 	add(Row{Key: "people", What: "Each signer a different person, with a hardware wallet", Here: "Not shown on Solana",
-		Standard: "Ask your signers", Grade: Unknown})
+		Standard: "Ask the signers", Grade: Unknown})
 
 	// What to change in Squads, in the order to do it.
 	if thr.Grade == Work || sp.Grade == Work {

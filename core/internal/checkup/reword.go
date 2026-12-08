@@ -80,6 +80,7 @@ var oldWords = strings.NewReplacer(
 	"your members approve", "its members approve",
 	"Your Squads", "This Squads",
 	"100.0%", "100%",
+	"Ask your signers", "Ask the signers",
 	"You could lose only", "This team could lose only",
 	"Signers you could lose", "Signers it could lose",
 	"signer you could lose", "signer it could lose",
