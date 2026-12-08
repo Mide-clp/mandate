@@ -5,7 +5,7 @@
 <script lang="ts">
   import Credit from '$lib/research/Credit.svelte';
   import { ApiError } from '$lib/api';
-  import { addToList, type ListRow, type YourList } from '$lib/list';
+  import { addToList, getList, type ListRow, type YourList } from '$lib/list';
   import { findCoins, type Match } from '$lib/lookup';
   import { looksLikeAddress } from '$lib/checkup';
   import { api } from '$lib/api';
@@ -13,7 +13,8 @@
   import { DIVE, dives, wantsDive, diveAgainWords } from '$lib/research/dives.svelte';
   import { short } from '$lib/format';
 
-  let { onadded, full = false }: { onadded?: (l: YourList) => void; full?: boolean } = $props();
+  let { onadded, full = false, limit = null }: { onadded?: (l: YourList) => void; full?: boolean; limit?: number | null } = $props();
+  const fullLine = (n: number | null | undefined) => `Your list is full${n ? ` at ${n} coins` : ''}. Remove a coin from it to add another.`;
   let coin = $state('');
   let busy = $state('');
   let said = $state('');
@@ -94,14 +95,14 @@
         readDeep(m).then((d) => { if (added?.mint !== m) return; deep = d; if (d && (wantsDive(d) || diveAgainWords(d))) (dives.ask(), dives.count()); });
       }
     } catch (x) {
-      said = sentence(x, 'The coin was not added. Try again in a minute.');
+      said = x instanceof ApiError && x.status === 409 ? fullLine(limit ?? last?.limit ?? (await getList().then((l) => l.limit, () => null))) : sentence(x, 'The coin was not added. Try again in a minute.');
     }
     busy = '';
   }
 </script>
 
 {#if full}
-  <p class="note">Your list is full. Remove a coin from it to add another.</p>
+  <p class="note">{fullLine(limit ?? last?.limit)}</p>
 {:else}
   <div class="look addlook">
         <form class="field add" onsubmit={add}><input role="combobox" aria-expanded={sugOpen} aria-controls="addsug" aria-autocomplete="list" aria-activedescendant={sugOpen && sugs[hi] ? `addsug-o${hi}` : undefined} aria-label="A coin's address, ticker or name" placeholder="A coin's address, ticker or name" autocomplete="off" bind:value={coin} oninput={typed} onkeydown={keys} onblur={() => (sugOpen = false)} /><button class="btn go" disabled={busy === 'add' || !coin.trim()}>{busy === 'add' ? 'Adding…' : 'Add to my list'}</button></form>
