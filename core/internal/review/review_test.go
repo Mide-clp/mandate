@@ -217,3 +217,44 @@ func TestNext(t *testing.T) {
 		}
 	}
 }
+
+// When one signer alone can move the treasury the reply must answer on the
+// signers; its reasons are number-checked like any note, and the summary
+// says the decision.
+func TestSignersAnswer(t *testing.T) {
+	v := 2.0
+	d := BuildDigest(Inputs{At: time.Now(), Step: "normal"})
+	d.Team = &Team{From: "1 of 2", BelowStandard: true, Signers: &Fact{ID: 77, Name: "signers", Value: &v, Unit: "count", Display: "2"}}
+	if res := Validate(Reply{}, d); res.Status != StatusHeld || res.Signers != nil {
+		t.Fatalf("no answer: %+v", res)
+	}
+	if res := Validate(Reply{Signers: &SignersAnswer{Decision: "sell", Why: "x"}}, d); res.Status != StatusHeld {
+		t.Fatalf("bad decision: %+v", res)
+	}
+	if res := Validate(Reply{Signers: &SignersAnswer{Decision: "decline", Why: "One signer could move $45,000 alone."}}, d); res.Status != StatusHeld || res.NumberCheck.OK {
+		t.Fatalf("unsourced: %+v", res)
+	}
+	res := Validate(Reply{Signers: &SignersAnswer{Decision: "propose", Why: "Either of the {fact:77} members can move it all.", FactIDs: []int64{77}}}, d)
+	if res.Status != StatusDone || res.Signers == nil || res.Signers.Decision != "propose" || !strings.HasSuffix(res.Summary, "On the signers, it suggests that more of them approve.") {
+		t.Fatalf("accepted: %+v", res)
+	}
+	// no question asked: an answer is ignored
+	d.Team.BelowStandard = false
+	if res := Validate(Reply{Signers: &SignersAnswer{Decision: "propose", Why: "x"}}, d); res.Signers != nil || res.Status != StatusDone {
+		t.Fatalf("not asked: %+v", res)
+	}
+}
+
+// A threshold where one signer alone can move money wakes a closer look
+// once, until a look has read that same threshold.
+func TestSignersWake(t *testing.T) {
+	if ws := Wakes(Marks{}, Marks{Signers: "1 of 2"}, 0); len(ws) != 1 || ws[0].Kind != SignersBelow {
+		t.Fatalf("first: %v", ws)
+	}
+	if ws := Wakes(Marks{Signers: "1 of 2"}, Marks{Signers: "1 of 2"}, 0); len(ws) != 0 {
+		t.Fatalf("judged: %v", ws)
+	}
+	if ws := Wakes(Marks{Signers: "1 of 2"}, Marks{}, 0); len(ws) != 0 {
+		t.Fatalf("fixed: %v", ws)
+	}
+}

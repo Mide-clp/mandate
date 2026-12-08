@@ -20,6 +20,7 @@ import (
 	"github.com/mide-clp/mandate/internal/budgetsteps"
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/check"
+	"github.com/mide-clp/mandate/internal/holdings"
 	"github.com/mide-clp/mandate/internal/measures"
 	"github.com/mide-clp/mandate/internal/reading"
 	"github.com/mide-clp/mandate/internal/review"
@@ -48,6 +49,17 @@ type Service struct {
 	MovePct float64
 	// AgentVersion names the agent in case runs.
 	AgentVersion string
+	// ReadTeam reads the team's waiting time and recent activity from
+	// Solana for a queued review (nil leaves them out).
+	ReadTeam func(ctx context.Context, multisig string) (TeamRead, error)
+	// Research is what Mandate's research says of a coin (nil: nothing).
+	Research func(ctx context.Context, mint string) (holdings.ConditionsSum, bool)
+	// OnSigners runs when a finished review answered on the signers, so the
+	// suggestion follows its decision.
+	OnSigners func(ctx context.Context, teamID int64)
+	// OnPropose runs when a finished review proposes a change for a
+	// holding, so the sale investigation may look again.
+	OnPropose func(ctx context.Context, teamID, reviewID int64, mint string)
 }
 
 func (s *Service) now() time.Time {
@@ -294,6 +306,7 @@ func (s *Service) Digest(ctx context.Context, teamID int64, step budgetsteps.Ste
 	if marks.Executed, err = s.Store.ExecutedProposals(ctx, teamID, nil); err != nil {
 		return review.Digest{}, review.Marks{}, err
 	}
+	marks.Signers = s.signersMark(ctx, teamID)
 	return review.BuildDigest(in), marks, nil
 }
 
@@ -371,6 +384,9 @@ func (s *Service) lastMarks(ctx context.Context, teamID int64) (review.Marks, bo
 	for _, l := range d.Lines {
 		m.Lines = append(m.Lines, review.LineMark{Number: l.Number, State: l.State, Sentence: l.Sentence})
 	}
+	if d.Team != nil && d.Team.BelowStandard {
+		m.Signers = d.Team.From
+	}
 	at := last.CreatedAt
 	if m.Executed, err = s.Store.ExecutedProposals(ctx, teamID, &at); err != nil {
 		return m, false, err
@@ -434,6 +450,18 @@ func (s *Service) queue(ctx context.Context, teamID int64, trigger string, wake 
 	if err != nil {
 		return 0, err
 	}
+	// what the review reads beside the hourly check's facts, read only for
+	// a review that starts: the team itself and each coin's research
+	if d.Team, err = s.teamBlock(ctx, teamID); err != nil {
+		return 0, err
+	}
+	for i := range d.Holdings {
+		if h := &d.Holdings[i]; s.Research != nil && !h.Stable {
+			c, ok := s.Research(ctx, h.Mint)
+			h.Research = researchWords(c, ok)
+		}
+	}
+	d.Hash = review.Hash(d)
 	var w any
 	if wake != nil {
 		w = wake
@@ -484,10 +512,11 @@ func (s *Service) QueueManual(ctx context.Context, team store.Team) (int64, erro
 
 // AnswerIn is the worker's answer to a review.
 type AnswerIn struct {
-	Items   []review.Item `json:"items"`
-	Model   string        `json:"model"`
-	CostUSD float64       `json:"cost_usd"`
-	Error   string        `json:"error"`
+	Items   []review.Item         `json:"items"`
+	Signers *review.SignersAnswer `json:"signers,omitempty"`
+	Model   string                `json:"model"`
+	CostUSD float64               `json:"cost_usd"`
+	Error   string                `json:"error"`
 }
 
 // Answer checks and stores the worker's answer to a running review.
@@ -517,7 +546,7 @@ func (s *Service) Answer(ctx context.Context, teamID, reviewID int64, a AnswerIn
 	if err := json.Unmarshal(r.Digest, &d); err != nil {
 		return review.Result{}, err
 	}
-	res := review.Validate(review.Reply{Items: a.Items}, d)
+	res := review.Validate(review.Reply{Items: a.Items, Signers: a.Signers}, d)
 	var items []store.ReviewItemRow
 	for _, it := range res.Items {
 		row := store.ReviewItemRow{Mint: it.Mint, Symbol: it.Symbol, Instruction: string(it.Instruction), Note: it.Note, FactIDs: it.FactIDs}
@@ -533,6 +562,11 @@ func (s *Service) Answer(ctx context.Context, teamID, reviewID int64, a AnswerIn
 	if err := s.Store.FinishReview(ctx, teamID, reviewID, res.Status, res.Summary, res.NumberCheck, a.Model, cost, "", items, now); err != nil {
 		return res, err
 	}
+	if res.Signers != nil {
+		if err := s.Store.SetReviewSigners(ctx, teamID, reviewID, res.Signers); err != nil {
+			return res, err
+		}
+	}
 	_, _ = s.Store.Emit(ctx, teamID, "review_"+res.Status, fmt.Sprintf("review:%d", reviewID), res.Summary)
 	if res.Status == review.StatusDone {
 		for _, it := range res.Items {
@@ -543,12 +577,18 @@ func (s *Service) Answer(ctx context.Context, teamID, reviewID int64, a AnswerIn
 			if sym == "" {
 				sym = it.Mint
 			}
-			sentence := fmt.Sprintf("The closer look suggests a fix for %s. Nothing is suggested unless a rule set to act is broken.", sym)
+			sentence := fmt.Sprintf("The closer look suggests a change for %s. Mandate looks into it before it suggests anything.", sym)
 			if it.Instruction == review.Escalate {
 				sentence = fmt.Sprintf("The closer look asks the signers to look at %s.", sym)
 			}
 			ref := fmt.Sprintf("review:%d", reviewID)
 			_, _ = s.Store.Emit(ctx, teamID, "review_"+string(it.Instruction), ref, sentence)
+			if it.Instruction == review.Propose && s.OnPropose != nil {
+				s.OnPropose(ctx, teamID, reviewID, it.Mint)
+			}
+		}
+		if res.Signers != nil && s.OnSigners != nil {
+			s.OnSigners(ctx, teamID)
 		}
 	}
 	return res, nil

@@ -64,6 +64,8 @@ type Card struct {
 	// "1 of 2" and "2 of 3", or "100%" and "about 40%".
 	Now    string `json:"now,omitempty"`
 	Target string `json:"target,omitempty"`
+	// Why is the investigation's own reasoning, with its sources and date.
+	Why *Why `json:"why,omitempty"`
 }
 
 // Suggester is the configuration.
@@ -140,6 +142,17 @@ func (s *Suggester) Sell(ctx context.Context, rp station.ReadyPlan) (int64, erro
 	p := rp.Plan
 	title, card := SellCard(p, tr, line)
 	reason := strings.TrimSpace(p.Sentence)
+	if run, err := s.Store.Run(ctx, rp.TeamID, rp.RunID); err == nil {
+		head, body := memoText(run.Memo)
+		at := run.CreatedAt
+		if run.FinishedAt != nil {
+			at = *run.FinishedAt
+		}
+		if w, err := s.WhyOf(ctx, rp.TeamID, strings.TrimSpace(head+" "+body), store.MemoFactIDs(run.Memo), at, "propose", fmt.Sprintf("run:%d", run.ID)); err == nil && w.Text != "" {
+			card.Why = w
+			reason = w.Text
+		}
+	}
 	if reason == "" {
 		reason = card.Reading
 	}
@@ -276,14 +289,36 @@ func (s *Suggester) Threshold(ctx context.Context, teamID int64) (int64, error) 
 	if !ok {
 		return 0, nil
 	}
+	// Only the closer look's own decision suggests it: it read the team's
+	// signers, waiting time and activity and proposed the change for this
+	// same reading. Watch or decline suggests nothing.
+	v, err := s.Store.LatestSignersVerdict(ctx, teamID)
+	if errors.Is(err, store.ErrNotFound) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	if v.Decision != "propose" || v.From != card.From {
+		return 0, nil
+	}
 	if done, err := s.Store.ThresholdSuggested(ctx, teamID, card.From); err != nil || done {
 		return 0, err
 	}
+	w, err := s.WhyOf(ctx, teamID, v.Why, v.FactIDs, v.At, v.Decision, fmt.Sprintf("review:%d", v.ReviewID))
+	if err != nil {
+		return 0, err
+	}
+	card.Why = w
 	if ok, err := s.allowed(ctx, teamID); err != nil || !ok {
 		return 0, err
 	}
+	reason := card.Reading
+	if w.Text != "" {
+		reason = clip(w.Text, 600)
+	}
 	id, err := s.Store.InsertSuggestion(ctx, teamID, store.SuggestionIn{TreasuryID: tr.ID, Kind: "threshold", Title: title,
-		Reason: card.Reading, Card: card})
+		Reason: reason, Card: card})
 	if err != nil {
 		return 0, err
 	}

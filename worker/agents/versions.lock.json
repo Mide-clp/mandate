@@ -27,8 +27,8 @@
       "schema_hash": "ed5bc9fd"
     },
     "memo": {
-      "version": 1,
-      "prompt_hash": "65cde27a",
+      "version": 2,
+      "prompt_hash": "ecdb5e80",
       "schema_hash": "6f7978ae"
     },
     "note_doubter": {
@@ -37,9 +37,9 @@
       "schema_hash": "5ab746c2"
     },
     "reviewer": {
-      "version": 1,
-      "prompt_hash": "aceb1a09",
-      "schema_hash": "02b79501"
+      "version": 2,
+      "prompt_hash": "dd2a7b2a",
+      "schema_hash": "e4d0ff64"
     },
     "token": {
       "version": 1,

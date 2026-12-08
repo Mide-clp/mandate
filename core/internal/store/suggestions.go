@@ -135,6 +135,6 @@ func (s *Store) EndSuggestion(ctx context.Context, teamID, id int64, status, by 
 func (s *Store) ThresholdSuggested(ctx context.Context, teamID int64, from string) (bool, error) {
 	var ok bool
 	err := s.Pool.QueryRow(ctx, `select exists (select 1 from mandate.proposal where team_id = $1 and kind = 'threshold'
-		and (status = 'open' or (status = 'dismissed' and card->>'from' = $2)))`, teamID, from).Scan(&ok)
+		and (status = 'open' or (status = 'dismissed' and card->>'from' = $2 and coalesce(ended_by, '') <> 'mandate')))`, teamID, from).Scan(&ok)
 	return ok, err
 }

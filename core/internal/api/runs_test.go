@@ -21,6 +21,7 @@ import (
 	"github.com/mide-clp/mandate/internal/check"
 	"github.com/mide-clp/mandate/internal/station"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/suggest"
 	"github.com/mide-clp/mandate/internal/testkit"
 )
 
@@ -219,7 +220,7 @@ func TestRunProposesViaWorker(t *testing.T) {
 		"role": "token", "model": "test-model", "tokens_in": 100, "tokens_out": 50, "usd": 0.01}); code != 200 {
 		t.Fatalf("cost: %d %v", code, out)
 	}
-	memo := map[string]any{"decision": "propose", "headline": "Sell part of the largest position.", "plan_id": planID,
+	memo := map[string]any{"decision": "propose", "headline": "Sell part of the largest holding.", "plan_id": planID,
 		"paragraphs": []map[string]any{{"n": 1, "heading": "Finding", "text": fmt.Sprintf("The vault total is {fact:%d}.", holdings[0]), "fact_ids": []int64{holdings[0]}}}}
 	code, out = f.post(fmt.Sprintf("/internal/runs/%d/memo", runID), map[string]any{"team_id": team, "memo": memo})
 	if code != 200 || out["ok"] != true || out["status"] != "done" {
@@ -241,6 +242,20 @@ func TestRunProposesViaWorker(t *testing.T) {
 	var ds []map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &ds); rec.Code != 200 || err != nil || len(ds) == 0 {
 		t.Fatalf("decisions: %d %s", rec.Code, rec.Body.String())
+	}
+	// the suggested sale carries the investigation's own reasons, figures
+	// written out, with its sources and date
+	g := &suggest.Suggester{Store: f.s}
+	sid, err := g.Sell(context.Background(), ready[0])
+	if err != nil || sid == 0 {
+		t.Fatalf("sell: %d %v", sid, err)
+	}
+	sg, _ := f.s.Suggestion(context.Background(), team, sid)
+	var card suggest.Card
+	_ = json.Unmarshal(sg.Card, &card)
+	if card.Why == nil || !strings.HasPrefix(card.Why.Text, "Sell part of the largest holding. The vault total is ") || strings.Contains(card.Why.Text, "{fact:") ||
+		len(card.Why.Sources) == 0 || card.Why.From != fmt.Sprintf("run:%d", runID) || sg.Reason != card.Why.Text {
+		t.Fatalf("why: %+v reason %q", card.Why, sg.Reason)
 	}
 }
 

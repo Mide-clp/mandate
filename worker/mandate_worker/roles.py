@@ -20,6 +20,7 @@ score). Every write carries the claim's team_id (CoreAPI.for_team)."""
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from longtail_worker import host as platform_host
@@ -75,10 +76,23 @@ def render_digest(digest: dict[str, Any]) -> list[str]:
                            ("pool_depth", "pool depth"), ("volume_24h", "24 hour volume")):
             if h.get(key):
                 lines.append(f"    {label}: {_fact(h[key])}")
+        if h.get("research"):
+            lines.append(f"    research: {h['research']}")
     lines.append("POLICY CLAUSES:")
     for ln in digest.get("lines") or []:
         reading = _fact(ln["reading"]) if ln.get("reading") else "no reading"
         lines.append(f"- {ln.get('sentence')} State: {ln.get('state')}. Reading: {reading}.")
+    team = digest.get("team")
+    if team:
+        lines.append("THE TEAM:")
+        for key, label in (("threshold", "signers who must approve"), ("signers", "members who can approve"),
+                           ("time_lock", "waiting time before money moves"), ("activity", "Squads transactions signed in the last 30 days")):
+            if team.get(key):
+                lines.append(f"    {label}: {_fact(team[key])}")
+        if team.get("members"):
+            lines.append("    members: " + ", ".join(str(m) for m in team["members"]))
+        if team.get("below_standard"):
+            lines.append(f"    One signer alone can move the treasury ({team.get('from')}). Give `signers` with your decision.")
     if digest.get("wake"):
         lines.append("WAKE EVENT: " + str(digest["wake"].get("sentence") or digest["wake"].get("kind")))
     return lines
@@ -133,12 +147,39 @@ class _Base:
 
 # --- Vault review -------------------------------------------------------------
 
-def check_review(raw: Any, mints: list[str], allowed: tuple[str, ...], known: set[int]) -> tuple[dict | None, list[str]]:
+JARGON = re.compile(r"\b(execut(?:e|es|ed|ing|ion)|rebalanc\w*|positions?|allocat\w*|exposures?|micro-?\w+|liquidat\w*|declin(?:e|es|ed|ing)\s+to)\b", re.I)
+
+
+def jargon(*texts: str) -> list[str]:
+    """Trading words a member should not have to translate, once each."""
+    out: list[str] = []
+    for t in texts:
+        for m in JARGON.findall(t or ""):
+            w = m.lower()
+            if w not in out:
+                out.append(w)
+    return out
+
+
+def check_review(raw: Any, mints: list[str], allowed: tuple[str, ...], known: set[int],
+                 signers_asked: bool = False) -> tuple[dict | None, list[str]]:
     try:
         ans = ReviewAnswer.model_validate(raw).model_dump()
     except ValidationError as exc:
         return None, [f"{'.'.join(str(p) for p in e['loc'])}: {e['msg']}" for e in exc.errors()[:8]]
     problems: list[str] = []
+    sg = ans.get("signers")
+    if signers_asked and not sg:
+        problems.append("the brief asks for `signers` (propose, watch or decline, with why) and the reply has none")
+    if sg:
+        ids = list(dict.fromkeys([*sg["fact_ids"], *fact_tokens(sg["why"])]))
+        sg["fact_ids"] = ids
+        unknown = [i for i in ids if i not in known]
+        if unknown:
+            problems.append(f"the signers answer cites facts that do not exist: {', '.join(map(str, unknown))}")
+    words = jargon(*(it["note"] for it in ans["items"]), (sg or {}).get("why", ""))
+    if words:
+        problems.append("write in plain words, not: " + ", ".join(words))
     seen: list[str] = []
     for it in ans["items"]:
         ids = list(dict.fromkeys([*it["fact_ids"], *fact_tokens(it["note"])]))
@@ -196,14 +237,20 @@ class Reviewer(_Base):
             f"Allowed instructions now: {', '.join(allowed)}.",
             ("Look closer: you may call " + ", ".join(tools) + " for a holding's mint before answering."
              if tools else "Looking closer is not available for this review; answer from the digest."),
-            f"Return a ReviewAnswer with exactly one item for each of these mints: {', '.join(mints)}.",
+            f"Return a ReviewAnswer with exactly one item for each of these mints: {', '.join(mints)}."
+            + (" Also give `signers`." if (digest.get("team") or {}).get("below_standard") else ""),
         ])
+        asked = bool((digest.get("team") or {}).get("below_standard"))
         reply, problems, model, cost, error = await self.ask(
-            sess, task, lambda raw: check_review(raw, mints, allowed, known | ctx.run_facts))
+            sess, task, lambda raw: check_review(raw, mints, allowed, known | ctx.run_facts, asked))
+        if reply is not None and not error and problems and all(p.startswith("write in plain words") for p in problems):
+            problems = []   # trading words are sent back once; a second reply with them is kept
         ok = reply is not None and not error and not problems
         body: dict[str, Any] = {"items": [{k: it[k] for k in ("mint", "instruction", "note", "fact_ids")}
                                           for it in reply["items"]] if ok else [],
                                 "model": model, "cost_usd": round(cost, 8)}
+        if ok and asked and reply.get("signers"):
+            body["signers"] = {k: reply["signers"][k] for k in ("decision", "why", "fact_ids")}
         if not ok:   # a reply still refused after the second call is never posted as an answer
             body["error"] = (error or "; ".join(problems) or "no reply")[:500]
         verdict = await core.answer_review(rid, body)

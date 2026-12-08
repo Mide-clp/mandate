@@ -63,6 +63,7 @@ func UseSuggestions(ctx context.Context, s *Server, live func() bool, tickEvery 
 func (sr *suggestionRoutes) public(mux *http.ServeMux) {
 	s := sr.s
 	mux.HandleFunc("GET /api/suggestions", s.read(sr.list))
+	mux.HandleFunc("GET /api/looked-into", s.read(sr.lookedInto))
 	mux.HandleFunc("GET /api/suggestions/{id}", s.read(sr.get))
 	mux.HandleFunc("POST /api/suggestions/{id}/dismiss", s.write(sr.dismiss))
 }
@@ -107,10 +108,19 @@ func suggestionView(g store.SuggestionRow, tr store.Treasury) map[string]any {
 	if tr.Multisig != "" {
 		squadsURL = suggest.SquadsURL(tr.Multisig)
 	}
+	var investigation any
+	if card.Why != nil {
+		srcs := card.Why.Sources
+		if srcs == nil {
+			srcs = []suggest.Source{}
+		}
+		investigation = map[string]any{"heading": suggest.WhyHeading, "text": card.Why.Text, "sources": srcs,
+			"at": card.Why.At, "at_words": card.Why.AtWords, "decision": card.Why.Decision}
+	}
 	return map[string]any{
 		"id": g.ID, "kind": g.Kind, "state": g.Status, "state_words": stateWords(g), "title": g.Title,
 		"why": map[string]any{"rule": rule, "rule_number": ruleNo, "reading": card.Reading, "after": nilIfEmpty(card.After), "sentence": why, "fact_ids": evidence,
-			"now": nilIfEmpty(now), "target": nilIfEmpty(target)},
+			"now": nilIfEmpty(now), "target": nilIfEmpty(target), "investigation": investigation},
 		"values": card.Values, "steps": card.Steps, "squads_url": squadsURL, "line": suggest.Line,
 		"created_at": g.CreatedAt, "ended_at": g.EndedAt, "ended_by": g.EndedBy,
 	}
@@ -125,6 +135,9 @@ func stateWords(g store.SuggestionRow) string {
 	case "done":
 		return "Done: Solana shows the change (" + at + ")."
 	case "dismissed":
+		if g.EndedBy != nil && *g.EndedBy == suggest.ByMandate {
+			return "Withdrawn on " + at + ": Mandate looked into it and suggests no change."
+		}
 		who := "a member"
 		if g.EndedBy != nil && *g.EndedBy != "" && *g.EndedBy != "operator" {
 			who = shortKey(*g.EndedBy)

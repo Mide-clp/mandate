@@ -220,8 +220,30 @@ class ReviewItem(BaseModel):
         return _ids(v)
 
 
+class SignersAnswer(BaseModel):
+    decision: Literal["propose", "watch", "decline"] = Field(description="propose: suggest more signers must approve; watch: no change yet; decline: suggest no change")
+    why: str = Field(description=f"At most {NOTE_CHARS} characters, plain words; every figure as {{fact:<id>}} from the digest")
+    fact_ids: list[int] = Field(default_factory=list, description="Ids of the facts the reasons cite")
+
+    @model_validator(mode="before")
+    @classmethod
+    def _trim(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            data = dict(data)
+            data["why"] = _cut(data.get("why"), NOTE_CHARS)
+            if isinstance(data.get("decision"), str):
+                data["decision"] = data["decision"].strip().lower()
+        return data
+
+    @field_validator("fact_ids", mode="before")
+    @classmethod
+    def _fact_ids(cls, v: Any) -> list[int]:
+        return _ids(v)
+
+
 class ReviewAnswer(BaseModel):
     items: list[ReviewItem] = Field(description="One item per holding in the digest")
+    signers: SignersAnswer | None = Field(default=None, description="Only when the brief says one signer alone can move the treasury")
 
 
 # --- Drafted policy -----------------------------------------------------------

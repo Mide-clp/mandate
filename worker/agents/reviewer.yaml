@@ -1,5 +1,5 @@
 name: reviewer
-version: 1
+version: 2
 role: Vault reviewer
 runner: single_shot
 task_class: reviewer

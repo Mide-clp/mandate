@@ -30,7 +30,8 @@ func (s *Store) BreachesToStart(ctx context.Context) ([]BreachToStart, error) {
 	rows, err := s.Pool.Query(ctx, `select b.id, b.team_id, b.treasury_id, b.policy_line_id, b.check_id, b.budget_usd::float8
 		from mandate.breach b join mandate.team t on t.id = b.team_id
 		where b.closed_at is null and b.status = 'running' and b.station = 'breached' and t.status = 'active'
-		and not exists (select 1 from mandate.run r where r.breach_id = b.id) order by b.opened_at, b.id`)
+		and not exists (select 1 from mandate.run r where r.breach_id = b.id and (b.reopened_at is null or r.created_at >= b.reopened_at))
+		order by b.opened_at, b.id`)
 	if err != nil {
 		return nil, err
 	}

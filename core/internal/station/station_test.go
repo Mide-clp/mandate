@@ -158,3 +158,42 @@ func TestInsightsAnswerNoNews(t *testing.T) {
 		}
 	}
 }
+
+// A closer look that proposes a change for a coin sends a rule the sale
+// investigation declined back to it, once a day at most; the next tick
+// opens a new run under the same gates.
+func TestReinvestigateAfterACloserLook(t *testing.T) {
+	s, team := breached(t)
+	ctx := context.Background()
+	st := &Station{Store: s}
+	opened, err := st.Tick(ctx)
+	if err != nil || len(opened) != 1 {
+		t.Fatalf("tick: %v %v", opened, err)
+	}
+	run, _ := s.Run(ctx, team.ID, opened[0])
+	now := time.Now().UTC()
+	// the investigation declined two days ago
+	if _, err := s.Pool.Exec(ctx, `update mandate.run set status = 'done', decision = 'decline', finished_at = $3,
+		memo = '{"headline": "Selling now would cost more than it fixes.", "paragraphs": []}'
+		where team_id = $1 and id = $2`, team.ID, run.ID, now.Add(-48*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetBreachStation(ctx, team.ID, *run.BreachID, "investigated", "done", "declined"); err != nil {
+		t.Fatal(err)
+	}
+	if again, _ := st.Tick(ctx); len(again) != 0 {
+		t.Fatalf("declined breach reopened by itself: %v", again)
+	}
+	n, err := st.Reinvestigate(ctx, team.ID, "any-coin")
+	if err != nil || n != 1 {
+		t.Fatalf("reinvestigate: %d %v", n, err)
+	}
+	again, err := st.Tick(ctx)
+	if err != nil || len(again) != 1 || again[0] == run.ID {
+		t.Fatalf("tick after reopening: %v %v", again, err)
+	}
+	// the new run is not done: nothing more is sent back
+	if n, err := st.Reinvestigate(ctx, team.ID, "any-coin"); err != nil || n != 0 {
+		t.Fatalf("second reinvestigate: %d %v", n, err)
+	}
+}

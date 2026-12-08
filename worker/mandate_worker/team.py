@@ -272,9 +272,13 @@ class Team:
                 unsourced = verdict.get("unsourced") or []
                 lines = "; ".join(f"paragraph {u.get('paragraph')}: \"{u.get('text')}\"" if isinstance(u, dict) else str(u)
                                   for u in unsourced) or "(not listed)"
-                task = (task + "\n\nYOUR LAST MEMO FAILED THE NUMBER CHECK. These figures have no source: " + lines +
-                        ". Write the whole memo again. Every figure must be a {fact:<id>} token citing a fact a tool "
-                        "returned; remove any figure you cannot cite.")
+                problems = [str(p) for p in (verdict.get("problems") or []) if p]
+                if unsourced:
+                    task = (task + "\n\nYOUR LAST MEMO FAILED THE NUMBER CHECK. These figures have no source: " + lines +
+                            ". Write the whole memo again. Every figure must be a {fact:<id>} token citing a fact a tool "
+                            "returned; remove any figure you cannot cite.")
+                if problems:
+                    task = task + "\n\nYOUR LAST MEMO WAS SENT BACK: " + " ".join(problems) + " Write the whole memo again."
                 continue
             break
         if memo is None:

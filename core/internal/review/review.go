@@ -87,6 +87,8 @@ type Holding struct {
 	PoolDepth *Fact  `json:"pool_depth"`
 	Volume24h *Fact  `json:"volume_24h"`
 	Flag      string `json:"flag"`
+	// Research is what Mandate's research on the coin says, in words.
+	Research string `json:"research,omitempty"`
 }
 
 // Line is one policy clause in the digest. Threshold and Unit are carried
@@ -112,6 +114,10 @@ type Digest struct {
 	Lines      []Line        `json:"lines"`
 	Wake       *Wake         `json:"wake"`
 	Allowed    []Instruction `json:"allowed"`
+	// Team is the team's own facts (signers, threshold, time lock,
+	// activity), present on a queued review; omitted, older digests keep
+	// their hash.
+	Team *Team `json:"team,omitempty"`
 }
 
 // Inputs are the stored facts a digest is built from.
@@ -197,6 +203,9 @@ func (d Digest) Facts() map[int64]memo.Fact {
 	}
 	for _, l := range d.Lines {
 		add(l.Reading)
+	}
+	for _, f := range d.Team.facts() {
+		add(f)
 	}
 	return out
 }

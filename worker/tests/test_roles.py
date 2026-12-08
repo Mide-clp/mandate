@@ -72,6 +72,41 @@ def test_review_answer_posts_one_item_per_holding_with_its_facts(keyed):
     assert "{fact:2005}" in runner.calls[0].task and "52.0%" in runner.calls[0].task
 
 
+def signers_claim() -> dict[str, Any]:
+    c = review_claim()
+    c["digest"]["team"] = {"from": "1 of 2", "below_standard": True, "members": ["Abcd…Wxyz", "Efgh…Stuv"],
+                           "threshold": {"id": 3001, "name": "threshold", "label": "Signers who must approve", "value": 1,
+                                         "unit": "count", "display": "1"},
+                           "signers": {"id": 3002, "name": "signers", "label": "Members who can approve", "value": 2,
+                                       "unit": "count", "display": "2"}}
+    return c
+
+
+def test_review_answers_on_the_signers_when_one_signer_can_move_money(keyed):
+    no_signers = items()
+    plain = items(signers={"decision": "decline", "why": "Only {fact:2005} is held, so one more approval adds little."})
+    core, runner = FakeCore(runs=False), Script([no_signers, plain])
+    assert run(Reviewer, core, keyed, signers_claim(), runner) == "done"
+    assert "THE TEAM:" in runner.calls[0].task and "Give `signers`" in runner.calls[0].task
+    assert "has none" in runner.calls[1].task
+    body = core.review_answers[41]
+    assert body["signers"] == {"decision": "decline", "why": plain["signers"]["why"], "fact_ids": [2005]}
+
+
+def test_review_trading_words_are_sent_back_once_then_kept(keyed):
+    jargon = items(signers={"decision": "decline", "why": "The treasury declines to execute a rebalancing trade."})
+    core, runner = FakeCore(runs=False), Script([jargon, jargon])
+    assert run(Reviewer, core, keyed, signers_claim(), runner) == "done"
+    assert "plain words" in runner.calls[1].task and "execute" in runner.calls[1].task
+    assert core.review_answers[41]["signers"]["decision"] == "decline"
+
+
+def test_review_without_a_team_question_posts_no_signers(keyed):
+    core, runner = FakeCore(runs=False), Script([items(signers={"decision": "propose", "why": "x"})])
+    assert run(Reviewer, core, keyed, review_claim(), runner) == "done"
+    assert "signers" not in core.review_answers[41]
+
+
 def test_review_outside_the_closed_set_or_holdings_is_asked_again(keyed):
     bad = {"items": [{"mint": MINT, "instruction": "sell everything", "note": "x"},
                      {"mint": "TokUnknown000000000000000000000000000000000", "instruction": "watch", "note": "x"}]}

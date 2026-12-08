@@ -19,7 +19,8 @@ type Item struct {
 
 // Reply is the reviewer's answer.
 type Reply struct {
-	Items []Item `json:"items"`
+	Items   []Item         `json:"items"`
+	Signers *SignersAnswer `json:"signers,omitempty"`
 }
 
 // Refusal is one item, or one holding, that code refused.
@@ -64,6 +65,9 @@ type Result struct {
 	Refused     []Refusal   `json:"refused"`
 	NumberCheck NumberCheck `json:"number_check"`
 	Summary     string      `json:"summary"`
+	// Signers is the accepted answer on the signers (nil when the digest
+	// asked none or it was refused).
+	Signers *SignersAnswer `json:"signers,omitempty"`
 }
 
 // Validate checks a reply against the digest it answered. It refuses an
@@ -121,6 +125,18 @@ func Validate(r Reply, d Digest) Result {
 		if !seen[h.Mint] {
 			res.Refused = append(res.Refused, Refusal{Mint: h.Mint, Reason: fmt.Sprintf("The reply gave no instruction for %s.", label(h.Symbol, h.Mint))})
 		}
+	}
+	why, chk := checkSigners(r.Signers, d, facts, known)
+	res.NumberCheck.Checked += chk.Checked
+	for _, u := range chk.Unsourced {
+		res.NumberCheck.Unsourced = append(res.NumberCheck.Unsourced, Unsourced{Text: u.Text, Mint: "signers"})
+	}
+	if why != "" {
+		res.Refused = append(res.Refused, Refusal{Mint: "signers", Reason: why})
+	} else if d.Team != nil && d.Team.BelowStandard && r.Signers != nil && chk.OK {
+		a := *r.Signers
+		a.Why = strings.TrimSpace(a.Why)
+		res.Signers = &a
 	}
 	res.NumberCheck.OK = len(res.NumberCheck.Unsourced) == 0
 	res.Status = StatusDone
@@ -182,6 +198,9 @@ func Summary(r Result) string {
 		}
 	}
 	if total == 0 {
+		if r.Signers != nil {
+			return "Looked closer at the signers. " + SignersWords(r.Signers.Decision)
+		}
 		return "Looked closer at no tokens."
 	}
 	var parts []string
@@ -190,7 +209,11 @@ func Summary(r Result) string {
 			parts = append(parts, fmt.Sprintf("%d %s", n[p.i], p.w))
 		}
 	}
-	return fmt.Sprintf("Looked closer at %s: %s.", count(total, "token", "tokens"), strings.Join(parts, ", "))
+	out := fmt.Sprintf("Looked closer at %s: %s.", count(total, "token", "tokens"), strings.Join(parts, ", "))
+	if r.Signers != nil {
+		out += " " + SignersWords(r.Signers.Decision)
+	}
+	return out
 }
 
 func count(n int, one, many string) string {

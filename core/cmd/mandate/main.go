@@ -29,10 +29,12 @@ import (
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/check"
 	"github.com/mide-clp/mandate/internal/grader"
+	"github.com/mide-clp/mandate/internal/holdings"
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/live"
 	"github.com/mide-clp/mandate/internal/models"
 	"github.com/mide-clp/mandate/internal/standing"
+	"github.com/mide-clp/mandate/internal/station"
 	"github.com/mide-clp/mandate/internal/store"
 )
 
@@ -148,8 +150,29 @@ func main() {
 	loops.Go(ctx, "check", func(ctx context.Context) { checkLoop(ctx, st, runner, time.Duration(checkMinutes)*time.Minute) })
 	loops.Go(ctx, "sessions", guard.PruneLoop)
 	api.UseRuns(ctx, srv, time.Minute) // investigations: routes and the station loop
-	api.UseSuggestions(ctx, srv, cgc.Live, time.Minute)
+	sug := api.UseSuggestions(ctx, srv, cgc.Live, time.Minute)
 	standingSvc := &standing.Service{Store: st, CG: cgc, AIOn: func() bool { return keys.Has(keys.Gemini) }, AgentVersion: app.Slug + "/" + app.Version}
+	// The closer look is the team's investigation: it reads the team's
+	// signers, waiting time and activity and each coin's research, and its
+	// decisions drive the suggestions (code still sizes every number).
+	standingSvc.ReadTeam = readTeamForReview
+	standingSvc.Research = func(ctx context.Context, mint string) (holdings.ConditionsSum, bool) {
+		if srv.CoinConditions == nil {
+			return holdings.ConditionsSum{}, false
+		}
+		return srv.CoinConditions(ctx, mint)
+	}
+	standingSvc.OnSigners = func(ctx context.Context, teamID int64) {
+		if err := sug.FollowSigners(ctx, teamID); err != nil {
+			log.Printf("signers suggestion: team %d: %v", teamID, err)
+		}
+	}
+	sales := &station.Station{Store: st}
+	standingSvc.OnPropose = func(ctx context.Context, teamID, reviewID int64, mint string) {
+		if _, err := sales.Reinvestigate(ctx, teamID, mint); err != nil {
+			log.Printf("closer look %d: look again: %v", reviewID, err)
+		}
+	}
 	api.RegisterStanding(srv, standingSvc) // vault review, drafted policy, past cases
 	loops.Go(ctx, "review", func(ctx context.Context) { standingSvc.Loop(ctx, 5*time.Minute) })
 	grades := &grader.Grader{Store: st}

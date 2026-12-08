@@ -24,4 +24,12 @@ Rules:
 - Put into `could_not_support` any statement you wanted to make and could not cite.
 - The headline is one calm sentence with no figures.
 
+## Plain words
+
+The members read this memo on the suggestion card and on the Rules page, so write the way one member explains it to another. Say what Mandate suggests and why, in everyday words: what to sell, how much of the treasury it is, what it costs to sell, what could go wrong.
+
+- Not "The treasury declines to execute a rebalancing trade for a micro-value position." Instead: "Mandate suggests no sale: the treasury holds only a little SOL, so selling would cost more than it fixes."
+- Never: execute, rebalance, position, allocation, exposure, liquidate, micro-value. Say sell, buy, holding, share of the treasury, the risk.
+- The treasury does not act or decide; Mandate suggests and the members decide.
+
 Return a Memo.

@@ -29,6 +29,7 @@ func TestSuggestionsForAMember(t *testing.T) {
 		t.Fatal(err)
 	}
 	g := &suggest.Suggester{Store: f.s}
+	lookedAtSigners(t, f.s, f.teamA.ID, "1 of 3", "propose", "One signer alone can move all of the money.", nil)
 	id, err := g.Threshold(ctx, f.teamA.ID)
 	if err != nil || id == 0 {
 		t.Fatalf("threshold suggestion: %d %v", id, err)

@@ -354,3 +354,59 @@ func TestReviewCadence(t *testing.T) {
 		t.Fatalf("tick for an unread team: %d %v", id4, err)
 	}
 }
+
+// When one signer alone can move the treasury, the closer look reads the
+// team (signers, threshold, waiting time, activity, each as a fact it may
+// cite) and must answer on the signers; its answer is passed on.
+func TestReviewAsksOnTheSigners(t *testing.T) {
+	f := setupStanding(t)
+	f.ai = true
+	ctx := context.Background()
+	members := `[{"address":"` + walletA + `","permissions":["initiate","vote","execute"]},{"address":"` + walletB + `","permissions":["vote"]}]`
+	if _, err := f.pool.Exec(ctx, `update mandate.treasury set threshold = 1, members = $2::jsonb, status = 'ok', read_at = now() where team_id = $1`,
+		f.team.ID, members); err != nil {
+		t.Fatal(err)
+	}
+	f.svc.ReadTeam = func(context.Context, string) (standing.TeamRead, error) {
+		return standing.TeamRead{TimeLockSeconds: 0, Activity30d: 12, ActivityKnown: true, At: time.Now()}, nil
+	}
+	followed := 0
+	f.svc.OnSigners = func(context.Context, int64) { followed++ }
+	claim := func() (int64, map[string]any, []map[string]any) {
+		if code, out := f.do("POST", "/api/reviews", "", nil, true); code != 202 {
+			t.Fatalf("manual review: %d %v", code, out)
+		}
+		code, cl := f.worker("/internal/reviews/claim", map[string]any{})
+		if code != 200 {
+			t.Fatalf("claim: %d %v", code, cl)
+		}
+		dg := cl["digest"].(map[string]any)
+		var items []map[string]any
+		for _, h := range dg["holdings"].([]any) {
+			items = append(items, map[string]any{"mint": h.(map[string]any)["mint"], "instruction": "nothing", "note": "Nothing to do.", "fact_ids": []int64{}})
+		}
+		return int64(cl["review"].(map[string]any)["id"].(float64)), dg, items
+	}
+	rid, dg, items := claim()
+	team, _ := dg["team"].(map[string]any)
+	if team == nil || team["below_standard"] != true || team["from"] != "1 of 2" || team["signers"] == nil || team["activity"] == nil ||
+		team["time_lock"].(map[string]any)["display"] != "no waiting time" || len(team["members"].([]any)) != 2 {
+		t.Fatalf("team block: %v", dg["team"])
+	}
+	// no answer on the signers: held, nothing passed on
+	_, res := f.worker(fmt.Sprintf("/internal/reviews/%d/answer", rid), map[string]any{"team_id": f.team.ID, "items": items, "model": "m", "cost_usd": 0.01})
+	if res["status"] != "held" || followed != 0 {
+		t.Fatalf("no signers answer: %v (followed %d)", res, followed)
+	}
+	rid, dg, items = claim()
+	act := int64(dg["team"].(map[string]any)["activity"].(map[string]any)["id"].(float64))
+	_, res = f.worker(fmt.Sprintf("/internal/reviews/%d/answer", rid), map[string]any{"team_id": f.team.ID, "items": items, "model": "m", "cost_usd": 0.01,
+		"signers": map[string]any{"decision": "propose", "why": fmt.Sprintf("The team signed {fact:%d} transactions this month, so a second approval costs little.", act), "fact_ids": []int64{act}}})
+	if res["status"] != "done" || followed != 1 || !strings.Contains(res["summary"].(string), "On the signers, it suggests that more of them approve.") {
+		t.Fatalf("signers answer: %v (followed %d)", res, followed)
+	}
+	v, err := f.s.LatestSignersVerdict(ctx, f.team.ID)
+	if err != nil || v.Decision != "propose" || v.From != "1 of 2" || v.ReviewID != rid {
+		t.Fatalf("stored verdict: %+v %v", v, err)
+	}
+}

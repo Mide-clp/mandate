@@ -1,5 +1,5 @@
 name: memo
-version: 1
+version: 2
 role: Memo writer
 runner: agentic
 task_class: memo

@@ -447,10 +447,20 @@ func (st *Station) Memo(ctx context.Context, teamID, runID int64, m MemoIn) (Mem
 		nc.Unsourced = []memo.Unsourced{}
 	}
 	ref := journal.Ref{RunID: runID, Line: line.Number, Name: reading.RuleName(line.Metric)}
+	// Trading words are sent back once; a second memo with them is kept.
+	if words := memo.Jargon(memo.MemoTexts(memo.Memo{Headline: m.Headline, Paragraphs: m.Paragraphs})...); len(words) > 0 && run.MemoAttempts == 0 && len(probs) == 0 && nc.OK {
+		if err := s.SaveMemo(ctx, teamID, runID, store.MemoResult{Status: "running", Memo: m, NumberCheck: nc}); err != nil {
+			return MemoOut{}, err
+		}
+		return MemoOut{OK: false, Retry: true, Status: "running", NumberCheck: nc, Unsourced: nc.Unsourced, Problems: []string{memo.PlainProblem(words)}}, nil
+	}
 	if len(probs) > 0 || !nc.OK {
 		if run.MemoAttempts == 0 {
 			if err := s.SaveMemo(ctx, teamID, runID, store.MemoResult{Status: "running", Memo: m, NumberCheck: nc}); err != nil {
 				return MemoOut{}, err
+			}
+			if words := memo.Jargon(memo.MemoTexts(memo.Memo{Headline: m.Headline, Paragraphs: m.Paragraphs})...); len(words) > 0 {
+				probs = append(probs, memo.PlainProblem(words))
 			}
 			return MemoOut{OK: false, Retry: true, Status: "running", NumberCheck: nc, Unsourced: nc.Unsourced, Problems: probs}, nil
 		}

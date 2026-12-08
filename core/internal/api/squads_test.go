@@ -116,6 +116,7 @@ func TestSquadsSuggestions(t *testing.T) {
 		}
 	}
 	setTh(1)
+	lookedAtSigners(t, f.s, f.teamA.ID, "1 of 3", "propose", "One signer alone can move all of the money.", nil)
 	th, err := g.Threshold(ctx, f.teamA.ID)
 	if err != nil || th == 0 {
 		t.Fatalf("threshold suggestion: %d %v", th, err)

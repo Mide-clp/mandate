@@ -18,13 +18,14 @@ type WakeKind string
 // The wake kinds, in the order Primary prefers them.
 const (
 	ProposalExecuted WakeKind = "proposal_executed"
+	SignersBelow     WakeKind = "signers_below"
 	ClauseTripping   WakeKind = "clause_tripping"
 	AuthorityChanged WakeKind = "authority_changed"
 	PoolThinned      WakeKind = "pool_thinned"
 	PriceMove        WakeKind = "price_move"
 )
 
-var wakeOrder = []WakeKind{ProposalExecuted, ClauseTripping, AuthorityChanged, PoolThinned, PriceMove}
+var wakeOrder = []WakeKind{ProposalExecuted, SignersBelow, ClauseTripping, AuthorityChanged, PoolThinned, PriceMove}
 
 // Wake is one wake event.
 type Wake struct {
@@ -95,6 +96,9 @@ type Marks struct {
 	Lines    []LineMark
 	// Executed are the ids of proposals known to be executed.
 	Executed []int64
+	// Signers is the threshold as read when one signer alone can move the
+	// treasury ("1 of 2"), else "".
+	Signers string
 }
 
 // Wakes compares the current values with the last marks and returns the
@@ -161,6 +165,10 @@ func Wakes(last, now Marks, movePct float64) []Wake {
 			}
 			out = append(out, Wake{Kind: ClauseTripping, Sentence: s})
 		}
+	}
+	if now.Signers != "" && now.Signers != last.Signers {
+		out = append(out, Wake{Kind: SignersBelow, Sentence: fmt.Sprintf(
+			"%s signers must approve, so one signer alone can move the treasury, and Mandate has not looked into it yet.", now.Signers)})
 	}
 	for _, id := range now.Executed {
 		if !slices.Contains(last.Executed, id) {
