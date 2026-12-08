@@ -427,7 +427,7 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 					break
 				}
 			}
-			needed := int(t.Multisig.Threshold)
+			needed, voters := int(t.Multisig.Threshold), t.Multisig.Voters()
 			counts := map[string]int{"waiting": 0, "approved": 0, "executed": 0, "rejected": 0, "cancelled": 0}
 			rows := []map[string]any{}
 			for _, p := range props {
@@ -458,7 +458,7 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 				rows = append(rows, map[string]any{"index": p.Index, "kind": kind, "status": status, "status_words": words, "status_at": at,
 					"creator": cr, "approved": p.Approved, "rejected": p.Rejected, "cancelled": p.Cancelled,
 					"have": len(p.Approved), "needed": needed,
-					"signatures_words": fmt.Sprintf("%d of %s", len(p.Approved), plural(needed, "signature", "signatures")),
+					"signatures_words": sigWords(len(p.Approved), needed, status), "threshold_note": thresholdNote(len(p.Approved), needed, voters, status),
 					"vault_index":      p.VaultIndex, "squads_url": squadsApp(t.Address.String())})
 			}
 			// what waits first, then newest
@@ -610,6 +610,28 @@ func val(p *float64) float64 {
 		return 0
 	}
 	return *p
+}
+
+// sigWords is a proposal's approvals against the signatures needed, as the
+// team's threshold reads today ("3 of the 5 signatures needed"); one
+// approved with fewer, when fewer were needed, reads as its own count.
+func sigWords(have, needed int, status string) string {
+	if have < needed && (status == "approved" || status == "executed") {
+		return plural(have, "signature", "signatures") + ", enough when it was approved"
+	}
+	if needed == 1 {
+		return fmt.Sprintf("%d of the 1 signature needed", have)
+	}
+	return fmt.Sprintf("%d of the %d signatures needed", have, needed)
+}
+
+// thresholdNote says why an approved proposal has fewer signatures than the
+// team needs now: it was approved when fewer had to; nil otherwise.
+func thresholdNote(have, needed, voters int, status string) any {
+	if have >= needed || (status != "approved" && status != "executed") {
+		return nil
+	}
+	return fmt.Sprintf("It was approved when fewer signatures were needed; %d of %d must approve now.", needed, voters)
 }
 
 func plural(n int, one, many string) string {

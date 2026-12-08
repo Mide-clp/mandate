@@ -167,4 +167,23 @@ func TestSquadsTeamWords(t *testing.T) {
 	if got := proposalWords(3, "A", []string{"B"}, "B"); got != "Proposal 3 · proposed by A · signed by B" {
 		t.Errorf("proposalWords = %q", got)
 	}
+	// a proposal's count reads against the signatures needed, never as a
+	// threshold of its own: Orca's waiting proposal under 5 of 9
+	for _, c := range []struct {
+		have, needed int
+		status, want string
+		note         any
+	}{
+		{3, 5, "waiting", "3 of the 5 signatures needed", nil},
+		{0, 1, "waiting", "0 of the 1 signature needed", nil},
+		{5, 5, "executed", "5 of the 5 signatures needed", nil},
+		{3, 5, "executed", "3 signatures, enough when it was approved", "It was approved when fewer signatures were needed; 5 of 9 must approve now."},
+	} {
+		if got := sigWords(c.have, c.needed, c.status); got != c.want {
+			t.Errorf("sigWords(%d, %d, %s) = %q", c.have, c.needed, c.status, got)
+		}
+		if got := thresholdNote(c.have, c.needed, 9, c.status); got != c.note {
+			t.Errorf("thresholdNote(%d, %d, %s) = %v", c.have, c.needed, c.status, got)
+		}
+	}
 }
