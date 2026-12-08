@@ -2,6 +2,56 @@
 
 Mandate writes a note on each coin you bring, says what would prove it wrong, and checks that every day. It does this for your Solana wallet or your team's Squads.
 
+## Run it
+
+1. Copy the settings file:
+
+   ```sh
+   cp .env.example .env
+   ```
+
+2. Put your keys in `.env`, after each equals sign:
+
+   | Key | What it is | Where to get it | Needed? |
+   | --- | --- | --- | --- |
+   | `MANDATE_COINGECKO_API_KEY` | CoinGecko Pro API key, a paid plan. | https://www.coingecko.com/en/api/pricing | Yes |
+   | `MANDATE_SOLANA_RPC_URL` | Solana mainnet RPC address. | Any Solana RPC provider. | Yes |
+   | `MANDATE_GEMINI_API_KEY` | Gemini API key. It writes the notes. | https://aistudio.google.com/apikey | Yes |
+   | `MANDATE_ADMIN_TOKEN` | Token for the operator controls. Empty turns them off. | Any random string of 32 characters or more, for example from `openssl rand -hex 32`. | Optional |
+
+3. Start Mandate:
+
+   ```sh
+   docker compose up -d
+   ```
+
+   Open http://localhost:8803. Use `localhost`, not `127.0.0.1`: wallet sign-in names `localhost`.
+
+The first start builds the images, which takes a few minutes, and makes the database tables. Postgres runs in Docker beside Mandate and keeps its data in `./data`. Until the three needed keys are there, every page shows one setup page that names the missing ones. Mandate then reads nothing from Solana or CoinGecko. If you change a key in `.env` later, run `docker compose up -d` again.
+
+**Your own Postgres.** Uncomment these two lines in `.env`, fill in your database, and run `docker compose up -d`. No Postgres container starts. The database user must own its database. It needs no other rights. A database on the same machine is reached as `host.docker.internal`.
+
+```sh
+COMPOSE_FILE=compose.yaml:compose.db-external.yaml
+DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require
+```
+
+**Keys as files.** You can leave a key empty in `.env` and put it in a one-line file in `./data/keys` instead: `coingecko_api_key`, `solana_rpc_url`, `gemini_api_key` or `mandate_admin_token`. A value in `.env` wins over its file. Mandate reads a file again before each use, so a key file added while it runs is picked up within a few seconds.
+
+**The research engine.** The research engine writes the deep dives. It runs as two more services, `research-core` and `research-worker`, and is off by default. It reads its keys only from the files in `./data/keys`, never from `.env`. So put `coingecko_api_key`, `solana_rpc_url` and `gemini_api_key` there as files. Then make its token:
+
+```sh
+(umask 077; openssl rand -hex 32 > data/keys/research_core_token)
+```
+
+Set `MANDATE_RESEARCH_URL=http://research-core:8787` and `COMPOSE_PROFILES=research` in `.env`, and run `docker compose up -d` again. It keeps its own database, `research`, in the same Postgres. With the bundled Postgres, that database is made for you. With your own Postgres, make an empty database owned by a role of its own, and set `MANDATE_RESEARCH_DATABASE_URL`.
+
+**After an update.** Run `docker compose up -d --build` to rebuild the images.
+
+**A second copy.** Set another `MANDATE_PORT` and `COMPOSE_PROJECT_NAME` in its `.env`. Wallet sign-in follows the port.
+
+**Backups.** Everything Mandate keeps is in `./data`: the database, the keys and the files the app writes. On first start Mandate makes its own master key, `mandate_master_key`, in `./data/keys`. It is not a Solana key. It only hashes visitors' addresses for the daily limits. To back up, stop the stack and copy the folder. Or run `docker compose exec db pg_dump -U mandate mandate > mandate.sql` while it runs.
+
 ## What it does
 
 - Paste a wallet, a coin or a Squads into the one box on Home. Mandate reads only what is public on Solana and CoinGecko.
@@ -66,66 +116,12 @@ Squads: the teams you sign for, what is broken and the change Mandate suggests. 
 ## What you need
 
 - Docker, and Docker Compose 2.24.4 or later. The own-Postgres file uses `!override`, which needs that version.
-- A CoinGecko Pro API key (a paid plan). Required. Get it at https://www.coingecko.com/en/api/pricing.
-- A Solana mainnet RPC address, from any RPC provider. Required.
-- A Gemini API key. Required. It writes the notes. Get it at https://aistudio.google.com/apikey.
-- An admin token. Optional. It turns on the operator controls.
-
-Mandate reads each key from a one-line file in the keys folder (`./data/keys` by default):
-
-| File | What goes in it |
-| --- | --- |
-| `coingecko_api_key` | Your CoinGecko API key. |
-| `solana_rpc_url` | Your Solana RPC address. |
-| `gemini_api_key` | Your Gemini API key. |
-| `mandate_admin_token` | A random string of 32 characters or more. Optional. |
-
-Mandate reads a file again before each use, so you can add or change a key while it runs. An empty file counts as missing. Until the three required keys are there, every page shows one setup page that names the missing ones. Mandate then reads nothing from Solana or CoinGecko. It checks every 2 seconds and starts by itself once the keys arrive.
-
-On first start Mandate makes its own master key, `mandate_master_key`, in the keys folder. It is not a Solana key. It only hashes visitors' addresses for the daily limits. Keep it with your backups.
-
-## Run it
-
-With the bundled Postgres, which keeps its data in `./data`:
-
-```sh
-git clone <this repo> mandate && cd mandate
-cp .env.example .env                 # then set your own MANDATE_PG_PASSWORD in .env
-mkdir -p data/keys
-printf '%s' 'YOUR_COINGECKO_KEY' > data/keys/coingecko_api_key
-printf '%s' 'YOUR_SOLANA_RPC_URL' > data/keys/solana_rpc_url
-printf '%s' 'YOUR_GEMINI_KEY' > data/keys/gemini_api_key
-docker compose up --build -d
-```
-
-Open http://localhost:8803. `docker compose ps` shows `core` as healthy once it answers. On first start Mandate makes its database tables itself. There is nothing to run by hand.
-
-With your own Postgres, uncomment these two lines in `.env` and fill in your database, then run the same `docker compose up --build -d`:
-
-```sh
-COMPOSE_FILE=compose.yaml:compose.db-external.yaml
-DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require
-```
-
-No Postgres container starts. The database user must own its database. It needs no other rights. A database on the same machine is reached as `host.docker.internal`.
-
-To run a second copy beside the first, set another `MANDATE_PORT` and `COMPOSE_PROJECT_NAME` in its `.env`. Wallet sign-in follows the port.
-
-Everything Mandate keeps is in `./data`: the database, the keys and the files the app writes. To back it up, stop the stack and copy the folder. Or run `docker compose exec db pg_dump -U mandate mandate > mandate.sql` while it runs.
-
-### The research engine
-
-The research engine writes the deep dives. It runs as two more services, `research-core` and `research-worker`, and is off by default. It keeps its own database, `research`, in the same Postgres. To turn it on:
-
-```sh
-(umask 077; openssl rand -hex 32 > data/keys/research_core_token)
-```
-
-Then set `MANDATE_RESEARCH_URL=http://research-core:8787` and `COMPOSE_PROFILES=research` in `.env`, and run `docker compose up --build -d` again. With the bundled Postgres, the database is made for you. With your own Postgres, make an empty database owned by a role of its own, and set `MANDATE_RESEARCH_DATABASE_URL`. The research engine needs up to 2.5 GB more memory: `research-worker` may use 2 GB and `research-core` 512 MB.
+- The keys listed in Run it.
+- With the research engine, up to 2.5 GB more memory: `research-worker` may use 2 GB and `research-core` 512 MB.
 
 ## Settings
 
-Put these in `.env`. Docker Compose reads the ones marked *compose*. The app reads the rest.
+Put these in `.env`. Docker Compose reads the ones marked *compose*. Compose passes the rest on to the app.
 
 | Variable | What it does | Default | Required |
 | --- | --- | --- | --- |
@@ -134,14 +130,15 @@ Put these in `.env`. Docker Compose reads the ones marked *compose*. The app rea
 | `COMPOSE_PROJECT_NAME` | Compose project name, and the start of each image name. Change it to run a second copy. *compose* | `mandate` | No |
 | `DATA_DIR` | Folder for the database and the files Mandate writes. *compose* | `./data` | No |
 | `MANDATE_KEYS_DIR` | Keys folder. Mandate writes its master key here. *compose* | `./data/keys` | No |
-| `KEYS_DIR` | Another folder for the CoinGecko, Solana, Gemini, admin and research keys, mounted read-only. *compose* | `./data/keys` | No |
+| `KEYS_DIR` | Another folder for the CoinGecko, Solana, Gemini, admin and research key files, mounted read-only. *compose* | `./data/keys` | No |
 | `COMPOSE_FILE` | Set to `compose.yaml:compose.db-external.yaml` to use your own Postgres. *compose* | bundled Postgres | No |
 | `COMPOSE_PROFILES` | Extra services to run: `research`, `analyst`, `collect`. *compose* | none | No |
 | `DATABASE_URL` | Your own Postgres. Used with the `COMPOSE_FILE` line above. With the bundled Postgres, compose sets it. | set by compose | With your own Postgres |
-| `DATABASE_WAIT` | How long Mandate waits for the database at start. Passed on only with your own Postgres. | `2m` | No |
-| `MANDATE_COINGECKO_API_KEY` | CoinGecko key, instead of the key file. | the key file | No |
-| `MANDATE_SOLANA_RPC_URL` | Solana RPC address, instead of the key file. | the key file | No |
-| `MANDATE_GEMINI_API_KEY` | Gemini key, instead of the key file. | the key file | No |
+| `DATABASE_WAIT` | How long Mandate waits for the database at start. | `2m` | No |
+| `MANDATE_COINGECKO_API_KEY` | CoinGecko key. Empty: the file `coingecko_api_key` in the keys folder. | the key file | Yes, here or as a file |
+| `MANDATE_SOLANA_RPC_URL` | Solana RPC address. Empty: the file `solana_rpc_url` in the keys folder. | the key file | Yes, here or as a file |
+| `MANDATE_GEMINI_API_KEY` | Gemini key. Empty: the file `gemini_api_key` in the keys folder. | the key file | Yes, here or as a file |
+| `MANDATE_ADMIN_TOKEN` | Token for the operator controls, 32 characters or more. Empty: the file `mandate_admin_token` in the keys folder. With neither, the controls answer 404. | the key file | No |
 | `MANDATE_DOMAIN` | The host and port people use, for wallet sign-in. Set it only behind your own domain. | `localhost:` and `MANDATE_PORT` | No |
 | `MANDATE_ORIGINS` | Addresses the browser may write from, comma-separated. Set it only behind your own domain. | `http://localhost:` and `http://127.0.0.1:` with `MANDATE_PORT` | No |
 | `MANDATE_TRUST_PROXY` | Set `true` behind a reverse proxy on the same machine. Each visitor is then counted by the address the proxy forwards. | `false` | No |
@@ -172,23 +169,6 @@ Put these in `.env`. Docker Compose reads the ones marked *compose*. The app rea
 | `MANDATE_THESIS` | `on` lets the thesis engine write the notes. It also reads news. | `off` | No |
 | `MANDATE_DEV_VIEW_AS` | `1` lets the operator view the signed-in pages as any wallet. For local testing only. | off | No |
 | `MANDATE_DEV_VIEW_AS_KEEP` | Squads addresses, comma-separated, that a view-only sign-in may keep rules on. For local testing only. | none | No |
-| `MANDATE_RESEARCH_URL` | Address of the research engine. Empty turns it off. | none | With the research engine |
-| `MANDATE_RESEARCH_SUBJECTS_PER_DAY` | New coins sent for research a day. `0` sends none. | `10` | No |
-| `MANDATE_RESEARCH_ASKS` | `true` lets signed-in wallets ask about a coin. | `true` | No |
-| `MANDATE_RESEARCH_PG_PASSWORD` | Password of the `research` role in the bundled Postgres. *compose* | `MANDATE_PG_PASSWORD` | No |
-| `MANDATE_RESEARCH_DATABASE_URL` | The research engine's database in your own Postgres. *compose* | the bundled Postgres | With your own Postgres and the research engine |
-| `MANDATE_RESEARCH_COINGECKO_PLAN` | The CoinGecko key's plan for the research engine: `pro` or `demo`. | `pro` | No |
-| `MANDATE_RESEARCH_CG_PER_DAY` | CoinGecko calls a day for the research engine. `0` allows none. | `150` | No |
-| `MANDATE_RESEARCH_DAILY_BUDGET_USD` | The research engine's AI money a day, in dollars. | `5.00` | No |
-| `MANDATE_RESEARCH_RUN_BUDGET_USD` | The most one research session may cost, in dollars. | `0.25` | No |
-| `MANDATE_RESEARCH_BUNDLE_BUDGET_USD` | The most one deep dive may cost, in dollars. Keep it under the day's budget. | `3.20` | No |
-
-Inside the container compose also sets `MANDATE_DATABASE_URL`, `MANDATE_KEYS_DIR` (`/keys`), `DATA_DIR` (`/data`), a `_FILE` variable for each key file, and `MANDATE_ONLY=analyst` for the `analyst` profile. You do not need to change these.
-
-The app reads some more variables that `compose.yaml` does not pass on. Setting them in `.env` does nothing. They work only when you run the core yourself (see Development):
-
-| Variable | What it does | Default | Required |
-| --- | --- | --- | --- |
 | `MANDATE_HOLDINGS_MIN_USD` | The least value of a coin a wallet must hold for it to be researched, in dollars. | `10` | No |
 | `MANDATE_HOLDINGS_MIN_TRADES` | The least trades in 24 hours for a coin to be researched. | `10` | No |
 | `MANDATE_HOLDINGS_MIN_POOL_USD` | The least money in a coin's pools for it to be researched, in dollars. | `10000` | No |
@@ -198,8 +178,6 @@ The app reads some more variables that `compose.yaml` does not pass on. Setting 
 | `MANDATE_RESOLVE_PER_DAY` | Searches one visitor may make a day. | `100` | No |
 | `MANDATE_SECURE_COOKIES` | `1` marks the sign-in cookie secure, behind HTTPS. | off | No |
 | `MANDATE_URI` | The address wallet sign-in names. | `http://` and `MANDATE_DOMAIN` | No |
-| `MANDATE_ADDR` | Address the core listens on. | `:8803` | No |
-| `MANDATE_WEB_DIR` | Folder of the built web app. | `/app/web` | No |
 | `MANDATE_DAILY_HOUR` | UTC hour from which the daily check of the notes runs. | `11` | No |
 | `MANDATE_COLLECT_HOUR` | UTC hour from which the daily collection runs. | `10` | No |
 | `MANDATE_SOCIAL_HOUR` | UTC hour from which the Telegram and Discord counts run. | `18` | No |
@@ -220,17 +198,29 @@ The app reads some more variables that `compose.yaml` does not pass on. Setting 
 | `MANDATE_JUPITER_URL` | Jupiter's Swap API. | `https://lite-api.jup.ag/swap/v1` | No |
 | `MANDATE_RESEARCH_FACTS_CG_PER_DAY` | CoinGecko calls a day for a coin's research facts. | `600` | No |
 | `MANDATE_CORE_COIN_RESEARCH` | `off` stops gathering new research facts. | `on` | No |
-| `MANDATE_PGPASSWORD_FILE` | File with the database password, when the URL has none. | none | No |
+| `MANDATE_RESEARCH_URL` | Address of the research engine. Empty turns it off. | none | With the research engine |
+| `MANDATE_RESEARCH_SUBJECTS_PER_DAY` | New coins sent for research a day. `0` sends none. | `10` | No |
+| `MANDATE_RESEARCH_ASKS` | `true` lets signed-in wallets ask about a coin. | `true` | No |
+| `MANDATE_RESEARCH_PG_PASSWORD` | Password of the `research` role in the bundled Postgres. *compose* | `MANDATE_PG_PASSWORD` | No |
+| `MANDATE_RESEARCH_DATABASE_URL` | The research engine's database in your own Postgres. *compose* | the bundled Postgres | With your own Postgres and the research engine |
+| `MANDATE_RESEARCH_COINGECKO_PLAN` | The CoinGecko key's plan for the research engine: `pro` or `demo`. | `pro` | No |
+| `MANDATE_RESEARCH_CG_PER_DAY` | CoinGecko calls a day for the research engine. `0` allows none. | `150` | No |
+| `MANDATE_RESEARCH_DAILY_BUDGET_USD` | The research engine's AI money a day, in dollars. | `5.00` | No |
+| `MANDATE_RESEARCH_RUN_BUDGET_USD` | The most one research session may cost, in dollars. | `0.25` | No |
+| `MANDATE_RESEARCH_BUNDLE_BUDGET_USD` | The most one deep dive may cost, in dollars. Keep it under the day's budget. | `3.20` | No |
+
+Inside the container compose also sets `MANDATE_DATABASE_URL`, `MANDATE_KEYS_DIR` (`/keys`), `DATA_DIR` (`/data`), a `_FILE` variable for each key file, and `MANDATE_ONLY=analyst` for the `analyst` profile. You do not need to change these.
+
+The `analyst` and `collect` profiles, and the research engine, read their keys only from files. When you run the core yourself (see Development), it also reads `MANDATE_ADDR` (default `:8803`), `MANDATE_WEB_DIR` (default `/app/web`) and `MANDATE_PGPASSWORD_FILE`. Compose does not pass these three.
 
 The holdings rules can also be changed while Mandate runs, through the operator controls.
 
 ## Operator controls
 
-Mandate has no admin pages. The operator controls are API only. To turn them on, put a random token of 32 characters or more in `data/keys/mandate_admin_token`, and send it as a bearer token. Without that file, or with another token, every control answers 404. No wallet is ever an admin. While the setup page shows, the controls are not there yet.
+Mandate has no admin pages. The operator controls are API only. To turn them on, set `MANDATE_ADMIN_TOKEN` in `.env` to a random string of 32 characters or more, and run `docker compose up -d`. Or put it in the file `data/keys/mandate_admin_token`. Send it as a bearer token. Without a token, or with another token, every control answers 404. No wallet is ever an admin. While the setup page shows, the controls are not there yet.
 
 ```sh
-(umask 077; openssl rand -hex 32 > data/keys/mandate_admin_token)
-T=$(cat data/keys/mandate_admin_token)
+T=your-admin-token
 curl -H "Authorization: Bearer $T" http://localhost:8803/api/admin/controls                                   # every switch, on or off
 curl -X PUT -H "Authorization: Bearer $T" -d '{"on":false}' http://localhost:8803/api/admin/controls/everything   # turn a part off: everything, notes, dives, questions, wallet_review, fixes
 curl -H "Authorization: Bearer $T" http://localhost:8803/api/admin/costs                                      # today's AI costs against the daily caps
