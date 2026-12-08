@@ -18,10 +18,10 @@ import (
 	"github.com/mide-clp/mandate/internal/store"
 )
 
-// useSocial takes one reading a day of every coin users hold, list or
-// research: its public
-// Telegram channel and Discord server (internal/social), while a CoinGecko
-// key is present (the channels are found from CoinGecko's coin links).
+// useSocial takes one reading a day of the public Telegram channel and
+// Discord server (internal/social) of every coin users hold, list or
+// research, while a CoinGecko key is present (the channels are found from
+// CoinGecko's coin links).
 //
 //	MANDATE_CORE_SOCIAL         off: no readings (on)
 //	MANDATE_SOCIAL_HOUR         the UTC hour from which the day's readings start (18)
