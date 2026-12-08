@@ -274,16 +274,23 @@ func runAnalyst(ctx context.Context, pool *pgxpool.Pool, st *store.Store) {
 	})
 	addr := env("ADDR", ":8803")
 	hs := &http.Server{Addr: addr, Handler: top, ReadHeaderTimeout: 10 * time.Second}
+	// on SIGTERM: no new connections, and the requests in flight finish
+	// (at most ShutdownDrain; compose's stop_grace_period is a little longer)
+	drained := make(chan struct{})
 	go func() {
+		defer close(drained)
 		<-ctx.Done()
-		sctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		sctx, cancel := context.WithTimeout(context.Background(), ShutdownDrain)
 		defer cancel()
-		_ = hs.Shutdown(sctx)
+		if err := hs.Shutdown(sctx); err != nil {
+			log.Printf("%s: stopped before every request finished: %v", app.Name, err)
+		}
 	}()
 	log.Printf("%s %s analyst service listening on %s", app.Name, app.Version, addr)
 	if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("%s: %v", app.Name, err)
 	}
+	<-drained // ListenAndServe returns at once on Shutdown; wait for the requests
 }
 
 // useNotes adds the notes to the full core: the read routes (public,

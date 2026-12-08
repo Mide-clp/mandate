@@ -172,17 +172,28 @@ func main() {
 
 	addr := env("ADDR", ":8803")
 	hs := &http.Server{Addr: addr, Handler: publicHandler(srv.Handler()), ReadHeaderTimeout: 10 * time.Second}
+	// on SIGTERM: no new connections, and the requests in flight finish
+	// (at most ShutdownDrain; compose's stop_grace_period is a little longer)
+	drained := make(chan struct{})
 	go func() {
+		defer close(drained)
 		<-ctx.Done()
-		sctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		sctx, cancel := context.WithTimeout(context.Background(), ShutdownDrain)
 		defer cancel()
-		_ = hs.Shutdown(sctx)
+		if err := hs.Shutdown(sctx); err != nil {
+			log.Printf("%s: stopped before every request finished: %v", app.Name, err)
+		}
 	}()
 	log.Printf("%s %s listening on %s (%s)", app.Name, app.Version, addr, mode().Reason)
 	if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Fatalf("%s: %v", app.Name, err)
 	}
+	<-drained // ListenAndServe returns at once on Shutdown; wait for the requests
 }
+
+// ShutdownDrain is how long the requests in flight may take to finish
+// once Mandate is asked to stop.
+const ShutdownDrain = 60 * time.Second
 
 func mode() api.Mode {
 	m := api.Mode{Network: "mainnet"}

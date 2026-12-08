@@ -55,6 +55,8 @@ services:
       prepare: {condition: service_completed_successfully}
     ports:
       - "127.0.0.1:${MANDATE_PORT:-8803}:8803"
+    # On stop the requests in flight finish (up to 60 s), then it exits.
+    stop_grace_period: 65s
     # Healthy once the API answers (the image has no shell: the binary asks itself).
     healthcheck:
       test: ["CMD", "/app/mandate", "health"]
@@ -226,6 +228,7 @@ services:
   analyst:
     <<: *hardened
     profiles: [analyst]
+    stop_grace_period: 65s
     healthcheck:
       test: ["CMD", "/app/mandate", "health", "/api/health"]
       interval: 10s
