@@ -515,8 +515,14 @@ func (s *Service) written(ctx context.Context, o *Out, c *desk.Coin, p *Pack, sy
 		// again when a condition breaks or its facts change, not by the clock.
 		rp := Part{State: Ready, At: &at}
 		vp := rp
-		if o.Valuation.Score == nil && o.Valuation.Word == nil {
-			vp = Part{State: None, At: &at, Line: "Mandate's research on " + sym + " did not find enough to value it."}
+		if !o.Valuation.Valued {
+			// the valuation's own reason ("Mandate can't put a fair value on
+			// SOL yet: it was researched before …"), not a generic line
+			line := o.Valuation.Line
+			if line == "" {
+				line = "Mandate's research on " + sym + " did not find enough to value it."
+			}
+			vp = Part{State: None, At: &at, Line: line}
 		}
 		return rp, vp
 	}

@@ -10,6 +10,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"path"
 	"regexp"
 	"sort"
 	"strconv"
@@ -667,6 +668,9 @@ var plainTermList = []struct {
 	{regexp.MustCompile(`(?i)\bhas\s+an?\s+(?:total value locked|tvl)(?:\s*\((?:tvl|total value locked)\))?\s+of\s+(\$[\d.,]+(?:\s*(?:billion|million|thousand|[bmk]))?)`), "holds $1 in deposits"},
 	{regexp.MustCompile(`(?i)\b(?:an?\s+)?(?:total value locked\s*\(tvl\)|tvl\s*\(total value locked\))`), "deposits"},
 	{regexp.MustCompile(`(?i)\b(tvl|total value locked)\b`), "deposits"},
+	{regexp.MustCompile(`(?i)\ban?\s+(?:market[- ]cap|mcap)\s*(?:/|-to-|\s+to\s+)\s*(?:annuali[sz]ed\s+|annual\s+)?fees\s+multiple\s+of\s+(\d+(?:\.\d+)?)x`), "a market value of $1 times a year of fees"},
+	{regexp.MustCompile(`(?i)\b(?:market[- ]cap|mcap)\s*(?:/|-to-|\s+to\s+)\s*(?:annuali[sz]ed\s+|annual\s+)?fees\b`), "market value against a year of fees"},
+	{regexp.MustCompile(`(?i)\ban\s+(market[- ]cap(itali[sz]ation)?|mcap)\b`), "a market value"},
 	{regexp.MustCompile(`(?i)\b(market[- ]cap(itali[sz]ation)?|mcap)\b`), "market value"},
 	{regexp.MustCompile(`(?i)\ban\s+((supply|token|unlock|vesting|uncirculated|locked|unvested)\s+)*overhang\b`), "a pile of coins still to come out"},
 	{regexp.MustCompile(`(?i)\b((supply|token|unlock|vesting|uncirculated|locked|unvested)\s+)*overhang\b`), "pile of coins still to come out"},
@@ -872,6 +876,12 @@ func humanSource(raw string, p *Pack) (name string, link *string, kind string) {
 	}
 	host := strings.TrimPrefix(strings.ToLower(u.Host), "www.")
 	page := func(s string) *string { return &s }
+	// a file written for chat tools ("/docs/llms.txt", "llms-full.txt")
+	// links to the docs page it summarises
+	if base := path.Base(u.Path); strings.HasPrefix(base, "llms") && strings.HasSuffix(base, ".txt") {
+		u.Path, u.RawQuery = strings.TrimSuffix(u.Path, base), ""
+		raw = u.String()
+	}
 	switch {
 	case strings.HasSuffix(host, "coingecko.com"):
 		if p != nil && strings.Contains(p.ProfileURL, "coingecko.com") {
