@@ -1,4 +1,4 @@
--- A cheaper deep dive (7 Dec 2026, reports/ai-cost-compare). A dive
+-- A cheaper deep dive. A dive
 -- averaged $0.56 on Gemini, against a target of about $0.22, because the
 -- devil's advocate and the final review ran on gemini-3.5-flash (twice
 -- the price), the final review thought its way to about 11,000 output

@@ -1,6 +1,5 @@
--- The trend radar (20 Oct 2026): "if there's a shift towards new trend,
--- can Mandate identify current trend and future trend and build themes
--- around". A pass with no AI after the nightly theme scan reads the
+-- The trend radar finds current and coming trends to build themes
+-- around. A pass with no AI after the nightly theme scan reads the
 -- Mandate's own stored data (CoinGecko categories and their members, the
 -- DefiLlama TVL by category, exchange listings, the scan's cluster pairs,
 -- the ETFs against SPY and the earnings clusters) and keeps what it sees:

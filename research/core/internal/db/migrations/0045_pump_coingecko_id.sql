@@ -1,8 +1,8 @@
--- PUMP in the Stock book is priced by the pump.fun token (15 Oct 2026). The
+-- PUMP in the Stock book is priced by the pump.fun token. The
 -- position's subject was recorded by its ticker (coin/PUMP), so CoinGecko
 -- answered 404 and the book showed a 13 hour old manual price; four CoinGecko
--- coins use the ticker PUMP, so Mandate would not guess. The operator
--- chose pump-fun ("yes do the two above"), whose price sat close to the
+-- coins use the ticker PUMP, so Mandate would not guess. The user
+-- chose pump-fun, whose price sat close to the
 -- entry ($0.00428 against $0.00474).
 --
 -- Attributes only: the subject's id, identifier, positions, theses and

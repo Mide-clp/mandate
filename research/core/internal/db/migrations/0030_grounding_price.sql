@@ -1,9 +1,9 @@
--- Grounded search price (11 Oct 2026). The research tool `search` (Gemini
--- with the google_search tool) now writes a cost_ledger row per call, with
+-- Grounded search price. The research tool `search` (Gemini
+-- with the google_search tool) writes a cost_ledger row per call, with
 -- the number of search queries the model ran in web_searches. Google bills
 -- grounding on Gemini 3 and later per search query: 5,000 a month free on
 -- the paid tier, shared across Gemini 3 models, then 14 USD per 1,000
--- (ai.google.dev/gemini-api/docs/pricing, read 11 Oct 2026). The seeded
+-- (ai.google.dev/gemini-api/docs/pricing). The seeded
 -- Gemini rows (0016) carry no web search price, so this adds a new price row
 -- for each Gemini model whose newest row lacks one: the same rates, the
 -- grounding price set. Prices are versioned by row, so ledger rows already

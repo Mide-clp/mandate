@@ -1,4 +1,4 @@
--- Ask Mandate (6 Nov 2026). The operator types a question about an
+-- Ask Mandate. The user types a question about an
 -- asset on its page ("research this coin and compare the upside with the
 -- downside risk"), may pick a second asset to compare with, and may ask for
 -- fresh web research (on by default). One job of kind asset_ask reads what

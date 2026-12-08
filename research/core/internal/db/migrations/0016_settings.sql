@@ -146,9 +146,8 @@ create table if not exists agent_defaults (
 -- Which settings produced a session.
 alter table runs add column if not exists policy_version_id bigint;
 
--- Seed: the policy in force today. The settings override when one was
--- saved (in the canonical task order), else worker/config/models.yaml as of
--- 11 Oct 2026.
+-- Seed: the policy in force. The settings override when one was saved (in
+-- the canonical task order), else a copy of worker/config/models.yaml.
 insert into model_policy_versions (policy, active, note, author, source)
 select coalesce(
     (select jsonb_agg(jsonb_build_object('task', e.k, 'entries', e.v)

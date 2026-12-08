@@ -1,10 +1,10 @@
--- Gemini 3.1 Flash-Lite price (7 Dec 2026). 0065 moved the social and story
+-- Gemini 3.1 Flash-Lite price. 0065 moved the social and story
 -- researchers and the devil's advocate's fallback onto gemini-3.1-flash-lite,
 -- but the engine's price table had no row for it, so every Flash-Lite call
 -- was written unpriced (no_price_row) and counted at the rough estimate,
 -- about eight times its real cost, against the day's limit. The rates are
 -- the main app's price table 2026-12-03.1 (checked against Google's price
--- page on 3 Dec 2026): 0.25 USD a million new input tokens, 0.025 cached,
+-- page): 0.25 USD a million new input tokens, 0.025 cached,
 -- 1.50 output, and grounding with Google Search at 14 USD per 1,000 queries
 -- like the other Gemini 3 models (0030).
 --

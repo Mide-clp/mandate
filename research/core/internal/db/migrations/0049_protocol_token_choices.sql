@@ -1,6 +1,5 @@
 -- Uniswap V4 and Derive V3 Options are priced by their tokens, UNI and DRV,
--- chosen by the operator (20 Oct 2026: "go ahead with your question and
--- proposed solution"). The resolver had refused both on purpose: the
+-- chosen by the user. The resolver had refused both on purpose: the
 -- protocol names differ from the coin names, and its own token match was a
 -- DexScreener search below the trading floor.
 --

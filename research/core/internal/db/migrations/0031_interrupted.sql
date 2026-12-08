@@ -1,7 +1,6 @@
--- Interrupted by a restart (11 Oct 2026). Every "worker lost (reaped)"
--- session in a day had started minutes before a deploy: the deploy recreated
--- the worker mid-session, the session died with it, and the reaper failed it
--- about 22 minutes later. The worker now stops gracefully (SIGTERM: finish
+-- Interrupted by a restart. A deploy recreates the worker mid-session, the
+-- session dies with it, and the reaper fails it minutes later. So the
+-- worker stops gracefully (SIGTERM: finish
 -- the call in flight, then put the job back in line) and, on start, puts
 -- back what a previous instance left running. Such a session is not a
 -- failure, so it gets its own status, and its row on the tape its own verb:

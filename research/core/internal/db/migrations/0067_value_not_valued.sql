@@ -1,4 +1,4 @@
--- value-v2 (7 Dec 2026): a coin's fair value is the probability-weighted
+-- value-v2: a coin's fair value is the probability-weighted
 -- price target of its cases, each resting on a basis computed in code; when
 -- there is none the value axis says "not valued" rather than a direction
 -- word drawn from a fair value that was only the price.

@@ -8,8 +8,8 @@
 -- as the owner through MIGRATE_DATABASE_URL. Default privileges carry the
 -- grants to every table a later migration creates.
 --
--- research_worker: only the tables and verbs its SQL uses (grep of
--- worker/worker, 11 Oct 2026). A later migration that gives the worker a new
+-- research_worker: only the tables and verbs its SQL uses (from a grep of
+-- worker/worker). A later migration that gives the worker a new
 -- table must grant it the same way, by name; there are no default grants for
 -- the worker. No delete anywhere: the worker deletes nothing.
 --

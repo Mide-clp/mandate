@@ -1,8 +1,8 @@
 -- The held PUMP (subject a04c3a43, recorded by its ticker) on CoinMarketCap
--- is Pump.fun, id 36507 (slug pump-fun), the same coin the operator chose
--- on CoinGecko on 15 Oct 2026 (0045). The CoinMarketCap pass refused to
+-- is Pump.fun, id 36507 (slug pump-fun), the same coin the user chose
+-- on CoinGecko (0045). The CoinMarketCap pass refused to
 -- guess: two coins tie on the ticker and the name (pump-fun and
--- pump-solana). This records the operator's choice as cmc_source
+-- pump-solana). This records the user's choice as cmc_source
 -- 'operator', which the pass never overwrites, so the asset card, the data
 -- snapshot and the history backfill describe Pump.fun.
 --

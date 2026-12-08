@@ -1,7 +1,6 @@
--- Operator first (11 Oct 2026). The operator queued a final review again for
--- a coin on NEAR and it sat fourth in line for half an hour behind the
--- Mandate's own deep dives, with nothing on screen saying why. From here a
--- job the operator queues (Try this step again, Research this coin, a list's
+-- Operator first. A job the user queues should not wait behind Mandate's
+-- own deep dives with nothing on screen saying why. So a
+-- job the user queues (Try this step again, Research this coin, a list's
 -- research on add, POST /api/jobs from the console, Move to front) carries
 -- priority 3, above Mandate's own 1 and 2, and queued_by 'you'. The
 -- worker's claim order is unchanged (priority, then age), so operator work
