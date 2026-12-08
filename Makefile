@@ -11,7 +11,7 @@ SCAN_KEYS ?= $(or $(shell sed -n 's/^MANDATE_KEYS_DIR=//p' .env 2>/dev/null),./d
 
 export COMPOSE_PROJECT_NAME
 
-.PHONY: up down logs build check test test-go test-worker vet words scan platform-pull
+.PHONY: up down logs build check test test-go test-worker vet words scan env platform-pull
 .PHONY: test-research test-research-go test-research-worker vet-research
 
 ## up: start the app on http://localhost:8803 (the setup screen until its keys are in place)
@@ -96,6 +96,10 @@ words:
 
 scan:
 	MANDATE_KEYS_DIR=$(SCAN_KEYS) scripts/check-scan.sh
+
+## env: every setting the core reads is passed to it by compose.yaml
+env:
+	python3 -I scripts/check-env.py
 
 ## platform-pull: take a tagged platform release (PLATFORM_TAG=v0.x)
 platform-pull:
