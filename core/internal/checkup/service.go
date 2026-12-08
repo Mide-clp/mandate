@@ -852,7 +852,10 @@ func (b *builder) money() error {
 					rng = reading.Display(bd.lo, "share")
 				}
 				mo.Line = fmt.Sprintf("%s of %s is in one coin, %s.", rng, your, bd.sym)
-				mo.Say = fmt.Sprintf("CoinGecko gives %s two prices that differ by %s, so Mandate works out the share at both. ", bd.sym, reading.Display(bd.gap, "share")) + suggest
+				mo.Say = fmt.Sprintf("CoinGecko gives %s two prices that differ by %s, so Mandate works out the share at both. ", orStr(bd.gapSym, bd.sym), reading.Display(bd.gap, "share")) + suggest
+				if bd.gapSym != "" && bd.gapSym != bd.sym && reading.Display(bd.lo, "share") == reading.Display(bd.hi, "share") {
+					mo.Say = fmt.Sprintf("CoinGecko gives %s two prices that differ by %s; at either, the share is the same. ", bd.gapSym, reading.Display(bd.gap, "share")) + suggest
+				}
 				mo.Grade = GradeGood
 				if bd.lo > b.limits.largest {
 					mo.Grade = GradeWork
@@ -927,6 +930,8 @@ func (b *builder) shareUnknown() string {
 type bounds struct {
 	sym         string
 	lo, hi, gap float64
+	// gapSym is the token whose two prices differ the most (gap is its)
+	gapSym string
 }
 
 // shareBounds is the largest non-stablecoin's share worked out at both of
@@ -940,7 +945,7 @@ func (b *builder) shareBounds() (bounds, bool) {
 		stable    bool
 	}
 	var hs []hv
-	gap := 0.0
+	gap, gapSym := 0.0, ""
 	for _, h := range b.pr.Holdings {
 		if h.ValueUSD == nil {
 			continue // unpriced: already left out of every share
@@ -953,7 +958,7 @@ func (b *builder) shareBounds() (bounds, bool) {
 			}
 			lo, hi = h.Amount*math.Min(*t.A, *t.B), h.Amount*math.Max(*t.A, *t.B)
 			if h.GapPct != nil && *h.GapPct/100 > gap {
-				gap = *h.GapPct / 100
+				gap, gapSym = *h.GapPct/100, h.Symbol
 			}
 		}
 		hs = append(hs, hv{sym: h.Symbol, mint: h.Mint, lo: lo, hi: hi, stable: h.Stable})
@@ -981,7 +986,7 @@ func (b *builder) shareBounds() (bounds, bool) {
 		out.lo, out.hi = math.Max(out.lo, lo), math.Max(out.hi, hi)
 		found = true
 	}
-	out.gap = gap
+	out.gap, out.gapSym = gap, gapSym
 	return out, found && gap > 0
 }
 

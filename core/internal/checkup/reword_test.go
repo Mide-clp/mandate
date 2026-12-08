@@ -38,3 +38,13 @@ func TestReword(t *testing.T) {
 		t.Fatalf("second pass changed it:\n%s\n%s", got, again)
 	}
 }
+
+// A stored report that named the wrong coin for two prices that differ
+// names the coin whose prices differ.
+func TestRewordPricesDiffer(t *testing.T) {
+	old := `{"money":{"say":"CoinGecko gives ORCA two prices that differ by 59.7%, so Mandate works out the share at both.",
+	"holdings":[{"symbol":"ORCA","flag":"ok"},{"symbol":"ORCASM","flag":"prices_disagree"}]}}`
+	if got := string(Reword(json.RawMessage(old))); !strings.Contains(got, "CoinGecko gives ORCASM two prices") {
+		t.Fatal(got)
+	}
+}

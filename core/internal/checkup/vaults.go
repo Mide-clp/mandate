@@ -87,3 +87,10 @@ func mergeBalances(all []*chainread.Balances) *chainread.Balances {
 	}
 	return out
 }
+
+func orStr(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}

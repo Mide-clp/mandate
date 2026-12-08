@@ -68,3 +68,37 @@ func TestMoneyUnpricedLeads(t *testing.T) {
 		t.Fatalf("money %q %q %s", m.Line, m.Say, m.Grade)
 	}
 }
+
+// A small coin whose two prices differ is named as the one that differs,
+// never the largest coin whose price is fine.
+func TestMoneyNamesTheCoinWhosePricesDiffer(t *testing.T) {
+	big, bigP := 15_000_000.0, 1.08
+	small, a, bb, gap := 142.0, 0.00000923, 0.0000229, 59.7
+	usdc, one := 990_000.0, 1.0
+	total := big + small + usdc
+	smallMint := "Sma11111111111111111111111111111111111111111"
+	pr := &check.Priced{Labels: map[string]string{}, By: map[string]*check.Token{smallMint: {A: &a, B: &bb}}, Stable: map[string]bool{check.DefaultStables[0]: true},
+		Vault: valuation.Vault{TotalUSD: &total},
+		Holdings: []store.SnapshotHolding{{Mint: "orcaMint1111111111111111111111111111111111", Symbol: "ORCA", Amount: big / bigP, PriceUSD: &bigP, ValueUSD: &big},
+			{Mint: check.DefaultStables[0], Symbol: "USDC", Amount: usdc, PriceUSD: &one, ValueUSD: &usdc, Stable: true},
+			{Mint: smallMint, Symbol: "ORCASM", Amount: small / a, PriceUSD: &a, ValueUSD: &small, Flag: valuation.FlagPricesDisagree, GapPct: &gap}},
+	}
+	for _, h := range pr.Holdings {
+		pr.Measures = append(pr.Measures, measures.Holding{Mint: h.Mint, Symbol: h.Symbol, Amount: h.Amount, PriceUSD: h.PriceUSD, ValueUSD: h.ValueUSD, Flag: h.Flag})
+	}
+	st := testStore(t)
+	cu, err := st.CreateCheckup(context.Background(), smallMint, nil, "test", "maker")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := &builder{s: &Service{Store: st}, sc: store.Scope{CheckupID: cu.ID}, g: &gathered{found: &Found{Kind: KindSquads}}, pr: pr, r: &Report{},
+		in: measures.Inputs{Holdings: pr.Measures, StableMints: check.DefaultStables}}
+	b.limits.largest = 0.4
+	if err := b.money(); err != nil {
+		t.Fatal(err)
+	}
+	m := b.r.Money
+	if strings.Contains(m.Say, "gives ORCA two prices") || !strings.Contains(m.Say, "ORCASM") {
+		t.Fatalf("money %q %q", m.Line, m.Say)
+	}
+}

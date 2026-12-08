@@ -20,7 +20,14 @@ func Reword(raw json.RawMessage) json.RawMessage {
 	var r struct {
 		AsOf      time.Time `json:"as_of"`
 		AsOfWords string    `json:"as_of_words"`
-		Signing   *struct {
+		Money     struct {
+			Say      string `json:"say"`
+			Holdings []struct {
+				Symbol string `json:"symbol"`
+				Flag   string `json:"flag"`
+			} `json:"holdings"`
+		} `json:"money"`
+		Signing *struct {
 			Line  string   `json:"line"`
 			Say   string   `json:"say"`
 			Fails []string `json:"fails"`
@@ -60,12 +67,31 @@ func Reword(raw json.RawMessage) json.RawMessage {
 			swap(g.Line, g.Fails[0])
 		}
 	}
+	// "CoinGecko gives ORCA two prices" when ORCA's prices agree and one
+	// other coin's do not: name that coin
+	if m := pricesDiffer.FindStringSubmatch(r.Money.Say); m != nil {
+		named, differ := "", []string{}
+		for _, h := range r.Money.Holdings {
+			if h.Symbol == m[1] && h.Flag != "prices_disagree" {
+				named = h.Symbol
+			}
+			if h.Flag == "prices_disagree" {
+				differ = append(differ, h.Symbol)
+			}
+		}
+		if named != "" && len(differ) == 1 && differ[0] != "" {
+			swap(r.Money.Say, strings.Replace(r.Money.Say, "CoinGecko gives "+named+" two prices", "CoinGecko gives "+differ[0]+" two prices", 1))
+		}
+	}
 	s = yourSigners.ReplaceAllString(s, "of this team's $1 signers")
 	s = oldWords.Replace(s)
 	return json.RawMessage(s)
 }
 
-var yourSigners = regexp.MustCompile(`of your (\d+) signers`)
+var (
+	yourSigners  = regexp.MustCompile(`of your (\d+) signers`)
+	pricesDiffer = regexp.MustCompile(`CoinGecko gives (\S+) two prices`)
+)
 
 // oldWords are the phrases stored reports said before the wording rules
 // changed, and what they say now.
