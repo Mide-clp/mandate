@@ -182,8 +182,7 @@ func (s *Store) lines(ctx context.Context, policyID int64) ([]Line, error) {
 	return out, rows.Err()
 }
 
-// SavePolicy writes a new active version (F22 check 4: saving makes a new
-// version; the old one is retired and its readings keep pointing at it).
+// SavePolicy writes a new active version. The old one is retired and its readings keep pointing at it.
 // Live state carries over for clauses whose line_id, metric, op, threshold
 // and unit did not change.
 func (s *Store) SavePolicy(ctx context.Context, teamID, treasuryID int64, burnUSD float64, stables []string, lines []NewLine, by string) (Policy, error) {

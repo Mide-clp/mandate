@@ -48,7 +48,7 @@ create table mandate.message_state (
     primary key (team_id, key)
 );
 
--- In-app messages (F31; Telegram is dropped): one per change of state,
+-- In-app messages: one per change of state,
 -- the same sentence as Decisions and Activity.
 create table mandate.message (
     id       bigint generated always as identity primary key,

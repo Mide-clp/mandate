@@ -136,7 +136,7 @@ func (s *Store) AddDerived(ctx context.Context, sc Scope, d Derived) (int64, err
 	return id, err
 }
 
-// Fact is a stored fact as the API returns it (docs/API.md Fact).
+// Fact is a stored fact as the API returns it.
 type Fact struct {
 	ID           int64      `json:"id"`
 	Name         string     `json:"name"`
@@ -228,7 +228,7 @@ func (s *Store) FactRefs(ctx context.Context, teamID int64, ids []int64) (map[in
 	return out, rows.Err()
 }
 
-// StoredResponse is a saved answer (docs/API.md StoredResponse).
+// StoredResponse is a saved answer.
 type StoredResponse struct {
 	Hash      string          `json:"hash"`
 	Source    string          `json:"source"`

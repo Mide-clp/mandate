@@ -483,7 +483,7 @@ func (st *Station) Memo(ctx context.Context, teamID, runID int64, m MemoIn) (Mem
 	if err := s.SaveMemo(ctx, teamID, runID, store.MemoResult{Status: "done", Decision: m.Decision, Memo: m, NumberCheck: nc, Score: score, ChosenPlanID: chosen}); err != nil {
 		return MemoOut{}, err
 	}
-	if err := s.CreateGrades(ctx, teamID, runID, st.now()); err != nil { // F29: graded 7 and 30 days on
+	if err := s.CreateGrades(ctx, teamID, runID, st.now()); err != nil { // graded 7 and 30 days on
 		return MemoOut{}, err
 	}
 	run, _ = s.Run(ctx, teamID, runID)

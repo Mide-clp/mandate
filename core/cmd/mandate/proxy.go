@@ -11,7 +11,7 @@ import (
 )
 
 // publicHandler is the core's public handler. With MANDATE_TRUST_PROXY=true
-// it is wrapped in fairuse.BehindProxy (audit D1): a request from a proxy on
+// it is wrapped in fairuse.BehindProxy: a request from a proxy on
 // the same host (a loopback or private address) counts as the visitor its
 // X-Forwarded-For names, so each visitor gets their own check-ups, resolves
 // and sales a day, not one allowance shared through the proxy. Off by

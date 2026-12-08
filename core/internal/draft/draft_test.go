@@ -21,7 +21,7 @@ const (
 
 var now = time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
 
-// vault is the synthetic scenario in docs/API.md (stables $942,900, ORBT
+// vault is the synthetic scenario (stables $942,900, ORBT
 // 52%, burn $84,000 a month).
 func vault() measures.Inputs {
 	h := func(mint, sym string, amount, price float64, id int64) measures.Holding {

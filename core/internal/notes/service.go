@@ -177,7 +177,7 @@ func (s *Service) canQueue(ctx context.Context) (bool, string) {
 	}
 	// The AI provider turned the last two notes away (a key or billing
 	// problem): start no more, so no CoinGecko calls are spent on notes that
-	// cannot be written. Batch 1 on 5 Dec used 223 calls this way.
+	// cannot be written.
 	if _, refused, err := s.DB.ProviderRefused(ctx, s.now().Add(-RefusalWindow)); err == nil && refused {
 		return false, "the last two notes were refused, so no note starts until one can be written"
 	}

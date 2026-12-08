@@ -1,9 +1,7 @@
 // Package setup grades a Squads signing setup (how many signatures, spare
 // signers, the time lock, who can change the signers, spending limits) against
 // the Solana Operational Security Standard's Squads page
-// (https://publish.obsidian.md/sos/standard/wiki/squads, read 4 Dec 2026).
-// The shape follows the designer's check-up (S15 Signing
-// setup grade; the design's data.js checkup.signing).
+// (https://publish.obsidian.md/sos/standard/wiki/squads).
 //
 // Only what Solana shows is graded. The standard's rules about people (one
 // hardware wallet each, signers in different places) read "Not shown on

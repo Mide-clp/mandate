@@ -16,7 +16,7 @@ import (
 	"github.com/mide-clp/mandate/internal/store"
 )
 
-// LineInput is a clause as the API writes it (docs/API.md LineInput).
+// LineInput is a clause as the API writes it.
 type LineInput struct {
 	LineID            string         `json:"line_id,omitempty"`
 	Metric            string         `json:"metric"`

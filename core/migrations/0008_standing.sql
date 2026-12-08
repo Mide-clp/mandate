@@ -1,4 +1,4 @@
--- F40 Vault review: a standing review of the whole vault on a cadence and on
+-- Vault review: a standing review of the whole vault on a cadence and on
 -- wake events, one instruction per holding from a closed set. The digest the AI saw is stored with its hash.
 create table mandate.review (
     id           bigint generated always as identity primary key,
@@ -46,7 +46,7 @@ create table mandate.wake_mark (
     primary key (team_id, mint)
 );
 
--- F41 Drafted policy: clauses the agent proposes from the vault's own facts,
+-- Drafted policy: clauses the agent proposes from the vault's own facts,
 -- validated by code, adopted by a person.
 create table mandate.policy_draft (
     id         bigint generated always as identity primary key,

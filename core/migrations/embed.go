@@ -1,5 +1,5 @@
-// Package migrations holds Mandate's own SQL migrations, the only folder the
-// core applies (PLATFORM-CHANGES D1).
+// Package migrations holds Mandate's own SQL migrations. The core applies
+// these and the platform's.
 package migrations
 
 import "embed"

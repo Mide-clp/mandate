@@ -121,7 +121,7 @@ type Out struct {
 	Rate           rate.Share `json:"rate"` // a rate only from 30 calls with a 7-day result
 	RateState      string     `json:"rate_state"`
 	NextCheckOn    string     `json:"next_check_on,omitempty"`
-	// FirstResultsOn is the day the first note is 7 days old (2026-12-12),
+	// FirstResultsOn is the day the first note is 7 days old,
 	// while no call has a 7-day result; empty after, and with no note.
 	FirstResultsOn string `json:"first_results_on,omitempty"`
 	// Before the first note, once its time has passed: how many notes are

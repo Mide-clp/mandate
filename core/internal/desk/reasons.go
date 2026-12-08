@@ -9,9 +9,9 @@ import (
 
 // plainReason is one sentence for a raw reason a fact reader wrote ("CoinGecko
 // reports total_issues=None for x", "HTTPError: HTTP Error 403"), which may
-// join several with "; ". Packs written since 7 Dec carry the sentence
-// already (worker facts/plain.py, the same rules); this words the older ones.
-// It returns "" when no rule fits, and the caller words it as before.
+// join several with "; ". Newer packs carry the sentence already
+// (worker facts/plain.py, with the same rules). This function words the others.
+// It returns "" when no rule fits. Then the caller words the reason itself.
 func plainReason(raw string) string {
 	if m := rawDays.FindString(raw); m != "" { // its own "; " is not two parts
 		l, _ := plainPart(m)

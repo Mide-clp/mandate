@@ -2,7 +2,7 @@ package coinresearch
 
 import "time"
 
-// The answer of GET /api/coin/{q}/research (docs/RESEARCH-API.md). Every
+// The answer of GET /api/coin/{q}/research. Every
 // field is always present: empty is null, [] or "".
 
 // Out is the whole read.

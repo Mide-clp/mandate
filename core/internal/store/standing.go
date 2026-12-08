@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The standing agent's rows (F40 review, F41 draft, F42 practice cases).
+// The standing agent's rows: reviews, drafts and practice cases.
 // Every query carries the team's id.
 
 // ToolFact is a fact as the worker and the digest read it (API ToolFact).

@@ -1,6 +1,5 @@
-// Package holdings is the personal door's page (design
-// S19): paste a Solana wallet and see its largest holdings, worst first,
-// each judged one with Mandate's latest note on the coin, its conditions,
+// Package holdings is the personal door's page: paste a Solana wallet and
+// see its largest holdings, worst first, each judged one with Mandate's latest note on the coin, its conditions,
 // their state at the last daily check and when each last changed, plus
 // what changed since the visitor's last visit.
 //

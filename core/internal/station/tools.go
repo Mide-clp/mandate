@@ -14,7 +14,7 @@ import (
 	"github.com/mide-clp/mandate/internal/store"
 )
 
-// ToolNames are the tools the analysts may call (docs/API.md).
+// ToolNames are the tools the analysts may call.
 var ToolNames = []string{"policy_reading", "vault_holdings", "price_history", "token_pools", "pool_trades", "token_info",
 	"top_holders", "coin_insights", "market_context", "candidate_plans"}
 
@@ -331,7 +331,7 @@ func (t *Tools) Call(ctx context.Context, sc Scope, name string, args map[string
 		a.say("%s: %d largest holders read.", label, min(len(hs), 10))
 	case "coin_insights":
 		// CoinGecko's insights sit above Mandate's plan (the Analyst key answers
-		// 401; spike S4). The tool stays and says so, so no claim about news is
+		// 401). The tool stays and says so, so no claim about news is
 		// ever made: the agent says only what it checked.
 		label, err := needMint()
 		if err != nil {

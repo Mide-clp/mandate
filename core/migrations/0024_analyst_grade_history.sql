@@ -1,4 +1,4 @@
--- Both ends of a 7-day result from one history (a decision of 5 Dec):
+-- Both ends of a 7-day result from one history:
 -- the token's and the benchmark's prices nearest the
 -- note's writing come from the same stored answer as their prices 7 days
 -- later (token_response_hash and bench_response_hash), never mixed.

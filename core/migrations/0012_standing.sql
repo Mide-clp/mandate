@@ -1,4 +1,4 @@
--- F42 Replayed cases: what the agent is shown for a case (input, nothing
+-- Replayed cases: what the agent is shown for a case (input, nothing
 -- dated after the moment) and the hidden score, kept beside the outcomes.
 alter table mandate.eval_case add column if not exists input jsonb;
 alter table mandate.eval_case add column if not exists score jsonb;

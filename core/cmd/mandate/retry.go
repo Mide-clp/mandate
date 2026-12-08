@@ -23,7 +23,7 @@ import (
 // whose notes failed.
 
 // checkModel is the model of the one-word check: the cheapest in the price
-// table (0.75 / 3.75 USD per million tokens in / out, 2026-12-03.1).
+// table (0.75 / 3.75 USD per million tokens in / out).
 const (
 	checkModel     = "gemini-3.8-flash"
 	checkUSDIn     = 0.75 / 1e6

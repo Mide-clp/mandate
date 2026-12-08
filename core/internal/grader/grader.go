@@ -1,4 +1,4 @@
-// Package grader is the daily loop of F29 Did the advice hold up: each
+// Package grader is the daily loop of "Did the advice hold up": each
 // grade that is due is computed by record.Compute from stored facts only
 // (the clause's readings and the token's stored prices). A grade with no
 // price or reading near its day stays due and is tried again the next day;

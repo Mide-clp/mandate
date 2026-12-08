@@ -52,7 +52,7 @@ func envInt(name string, def int) int {
 
 func main() {
 	log.SetFlags(log.LstdFlags | log.LUTC)
-	time.Local = time.UTC // every time the API writes is UTC (docs/API.md)
+	time.Local = time.UTC // every time the API writes is UTC
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if len(os.Args) >= 2 && os.Args[1] == "health" {
@@ -72,9 +72,8 @@ func main() {
 	// MigrateWith, not MigrateOnStart: the platform's pre-migration snapshot
 	// (v0.10) reads an unqualified schema_migrations and copies only the
 	// public schema, while Mandate's tables live in the mandate schema. On an
-	// upgrade it stopped the core, and it never held Mandate's data. No
-	// snapshot until the platform covers named schemas (requests/mandate.md);
-	// back up by copying DATA_DIR.
+	// upgrade it stopped the core, and it never held Mandate's data. The
+	// platform snapshot does not cover named schemas. Copy DATA_DIR to back up.
 	if _, err := db.MigrateWith(ctx, pool, db.Options{}, pmig.Folder, store.Folder); err != nil {
 		log.Fatalf("%s: migrations: %v", app.Name, err)
 	}

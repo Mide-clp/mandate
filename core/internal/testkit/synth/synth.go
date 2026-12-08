@@ -78,7 +78,7 @@ type Member struct {
 	Perms   uint8
 }
 
-// Default is the demo scenario of docs/API.md: total $2,481,300, runway 11.2
+// Default is the demo scenario: total $2,481,300, runway 11.2
 // months on $84,000 a month, ORBT at 52% of the vault.
 func Default() Scenario {
 	asof := time.Date(2026, 12, 2, 10, 2, 11, 0, time.UTC)

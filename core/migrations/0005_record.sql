@@ -26,7 +26,7 @@ create table mandate.grade (
     unique (run_id, horizon_days)
 );
 
--- F42 Replayed cases: past moments built from CoinGecko price history, the
+-- Replayed cases: past moments built from CoinGecko price history, the
 -- facts as they stood then, the outcome hidden from the agent.
 create table mandate.eval_case (
     id                bigint generated always as identity primary key,

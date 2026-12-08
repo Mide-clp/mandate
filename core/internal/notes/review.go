@@ -165,8 +165,7 @@ func readingOf(f Fact) *Reading {
 
 // AtWriting refuses a condition that does not hold when the note is
 // written: each must hold, or be close to its limit, on the note's own
-// facts. A note whose conditions are already broken proves nothing (on 4
-// Dec a test note on BET was written with all 4 broken).
+// facts. A note whose conditions are already broken proves nothing.
 func AtWriting(d Draft, measures []Measure, facts map[int64]Fact) []string {
 	byID := map[string]Measure{}
 	for _, m := range measures {

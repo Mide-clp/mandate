@@ -20,7 +20,7 @@ const (
 
 var now = time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
 
-// scenario is the synthetic scenario in docs/API.md: stables $942,900,
+// scenario is the synthetic scenario: stables $942,900,
 // ORBT $1,290,300, SOL $248,100, total $2,481,300, burn $84,000 a month.
 func scenario() Inputs {
 	h := func(mint, sym string, amount, price float64, id int64) Holding {

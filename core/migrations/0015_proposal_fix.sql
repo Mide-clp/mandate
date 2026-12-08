@@ -1,4 +1,4 @@
--- F10 swap proposals: what the fix does, beside the proposal row. A swap
+-- Swap proposals: what the fix does, beside the proposal row. A swap
 -- sells sell_amount of sell_symbol for at least min_received of
 -- buy_symbol through a Jupiter route; a transfer moves sell_amount to the
 -- trading account. rung is the route ladder's step that was used

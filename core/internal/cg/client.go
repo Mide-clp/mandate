@@ -1,7 +1,6 @@
-// Package cg calls CoinGecko for Mandate. Only the core calls CoinGecko
-// (ARCHITECTURE section 1). Every answer is handed to a Sink, which stores it
-// under the sha256 of its body, so every number can point at the exact answer
-// it came from (F1 Stored CoinGecko answers).
+// Package cg calls CoinGecko for Mandate. Only the core calls CoinGecko.
+// Every answer goes to a Sink, which stores it under the sha256 of its body.
+// Thus every number can point at the exact answer it came from.
 //
 // Transport, rate limit and retries are the platform's clients.CoinGecko
 // (v0.2: Pro host, generic Get). This

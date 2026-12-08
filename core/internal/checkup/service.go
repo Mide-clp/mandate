@@ -1239,7 +1239,7 @@ func (b *builder) fix() {
 
 // moneyAfterFix says the money's one sale as the fix sizes it, so the
 // money part, the fix and the problem name the same sale and the same
-// price drop (product review 2, N6): "Mandate suggests keeping any one
+// price drop: "Mandate suggests keeping any one
 // token at 40% or less. Selling 19,315 JUP, the fix below, would bring it
 // to 40.0% and drop its price about 0.80%."
 func (b *builder) moneyAfterFix(plan *sizing.Plan, fx Fix) {

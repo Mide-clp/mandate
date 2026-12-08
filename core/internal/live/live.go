@@ -1,4 +1,4 @@
-// Package live is F18 Live triggers: a light poll of CoinGecko's simple
+// Package live is the live triggers: a light poll of CoinGecko's simple
 // price for each holding the vault held at its last check. A holding that
 // moved more than the team's live_move_pct since that check starts a check
 // at once with the trigger "live", at most once an hour per team. Without a

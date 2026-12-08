@@ -262,7 +262,7 @@ func (s *Service) Page(ctx context.Context, q string) (Page, error) {
 	return p, nil
 }
 
-// noteSentence opens a page with a note, in the designer's words (5 Dec):
+// noteSentence opens a page with a note:
 // "Mandate says JUP will end the week ahead of SOL." and a line that counts
 // the conditions within their limits and names a close one with both
 // numbers; when one is broken, it leads with the warning sign.

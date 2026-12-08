@@ -13,5 +13,5 @@ const (
 	Version = "0.1.0"
 )
 
-// UserAgent is sent to every outside service (PLATFORM-CHANGES U5).
+// UserAgent is sent to every outside service.
 func UserAgent() string { return Slug + "/" + Version }

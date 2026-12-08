@@ -98,7 +98,7 @@ const DefaultWindow = 24 * time.Hour
 
 // SameWindow says whether two times fall in the same window: aligned UTC
 // buckets of the window's length (the hour 10:00 to 10:59 for a one hour
-// window), as _same_utc_day was for a day.
+// window).
 func SameWindow(a, b time.Time, window time.Duration) bool {
 	if window <= 0 {
 		window = DefaultWindow

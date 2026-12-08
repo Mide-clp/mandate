@@ -1,4 +1,4 @@
--- Live only (5 Dec): Mandate no longer seeds a made-up team or loads a
+-- Live only: Mandate no longer seeds a made-up team or loads a
 -- no-keys snapshot, so their marks go. A team still marked as the made-up
 -- one is set aside the way a deleted team is (its rows stay until removed
 -- by hand); the snapshot's rows, its table and the columns that marked

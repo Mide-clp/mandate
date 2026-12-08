@@ -9,7 +9,7 @@ import (
 )
 
 // useActivity serves GET /api/activity, public and read-only, and
-// sets the live facts How it works prints (GET /api/guide, S14).
+// sets the live facts How it works prints (GET /api/guide).
 func useActivity(srv *api.Server, pool *pgxpool.Pool, dk *desk.Service) {
 	srv.Activity = &activity.Feed{Pool: pool, Desk: dk}
 	srv.Guide = api.GuideFacts{DailyCheckHour: dailyHour(), NotesCGPerDay: notesCGPerDay()}

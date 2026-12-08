@@ -1,4 +1,4 @@
-// Package api serves Mandate's JSON API (docs/API.md). Every route that
+// Package api serves Mandate's JSON API. Every route that
 // reads or writes a team's data resolves the team first: a signed-in
 // wallet sees the teams whose multisig it is a member of (checked on
 // chain) and the service operator (admin) may name any team. Every query

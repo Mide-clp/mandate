@@ -10,8 +10,7 @@ import (
 	"github.com/mide-clp/mandate/internal/setup"
 )
 
-// Report is one check-up's answer (the designer's check-up,
-// S15), stored as the check-up's report and served by GET
+// Report is one check-up's answer, stored as the check-up's report and served by GET
 // /api/checkups/{id} and, read-only, GET /api/shared/{token}. Every figure
 // names the facts it came from (FactIDs); GET /api/checkups/{id}/facts/{n}
 // opens each one with the stored CoinGecko answer or Solana read behind it.
@@ -355,7 +354,7 @@ func countWord(n int) string {
 	return fmt.Sprint(n)
 }
 
-// verdict builds the opening (the designer's 5 Dec words): "2 of 4 parts
+// verdict builds the opening: "2 of 4 parts
 // of this Squads need work." and the line under it, which names the
 // problems and says the fix is for the money: "Too few signers must
 // approve, and too much is in one token. Mandate has a fix ready for the
