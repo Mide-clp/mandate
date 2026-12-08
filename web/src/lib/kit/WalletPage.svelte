@@ -192,7 +192,11 @@
 <svelte:head>{#if !treasury}<title>{mine ? 'Your coins' : `Wallet ${short(address)}`} · Mandate</title>{/if}</svelte:head>
 
 {#snippet readAt()}{eyebrowAt}{/snippet}
-{#snippet readNote()}{#if d?.read_note}<p class="rnote" role="status">{d.read_note}</p>{/if}{/snippet}
+{#snippet readNote()}{#if d?.read_note}
+  <!-- With resets_at, the time it reads again shows in the visitor's own time, UTC on hover. -->
+  {@const parts = d.resets_at ? d.read_note.split(/after \d{2}:\d{2} UTC/) : [d.read_note]}
+  <p class="rnote" role="status">{#if parts.length === 2}{parts[0]}after <Resets at={d.resets_at} />{parts[1]}{:else}{d.read_note}{/if}</p>
+{/if}{/snippet}
 {#snippet eyebrow()}{#if treasury}<p class="eyebrow">Treasury research · <span class="mono">{short(address)}</span>{eyebrowAt}</p>{@render readNote()}{/if}{/snippet}
 {#snippet whose()}{#if !treasury}<WhoseLine {address} naming after={readAt} />{@render readNote()}{/if}{/snippet}
 {#snippet other()}{#if !treasury}<p class="act"><AnotherAddress /></p>{/if}{/snippet}
