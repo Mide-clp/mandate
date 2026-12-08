@@ -1,9 +1,8 @@
-// Package squads reads the Squads v4 multisig program's accounts (and
-// encodes vault_transaction_create and proposal_create, kept for reading
-// what a team's own proposals carry; Mandate holds no key and sends none). Layouts are taken from the program's source
-// (github.com/Squads-Protocol/v4, programs/squads_multisig_program) and the
-// IDL shipped in @sqds/multisig 2.1.4; nothing here builds an approve or an
-// execute instruction, on purpose.
+// Package squads reads the Squads v4 multisig program's accounts. Mandate
+// holds no key and builds no Squads transaction. Layouts are taken from the
+// program's source (github.com/Squads-Protocol/v4,
+// programs/squads_multisig_program) and the IDL shipped in @sqds/multisig
+// 2.1.4.
 package squads
 
 import (
@@ -57,17 +56,11 @@ func anchorDiscriminator(namespace, name string) [8]byte {
 	return d
 }
 
-// Account and instruction discriminators. Tests pin them to the SDK's
-// generated constants.
+// Account discriminators. Tests pin them to the SDK's generated constants.
 var (
-	MultisigDiscriminator               = anchorDiscriminator("account", "Multisig")
-	ProposalDiscriminator               = anchorDiscriminator("account", "Proposal")
-	VaultTransactionDiscriminator       = anchorDiscriminator("account", "VaultTransaction")
-	VaultTransactionCreateDiscriminator = anchorDiscriminator("global", "vault_transaction_create")
-	ProposalCreateDiscriminator         = anchorDiscriminator("global", "proposal_create")
-	// Listed so the outer check can name them when refusing; never built.
-	ProposalApproveDiscriminator         = anchorDiscriminator("global", "proposal_approve")
-	VaultTransactionExecuteDiscriminator = anchorDiscriminator("global", "vault_transaction_execute")
+	MultisigDiscriminator         = anchorDiscriminator("account", "Multisig")
+	ProposalDiscriminator         = anchorDiscriminator("account", "Proposal")
+	VaultTransactionDiscriminator = anchorDiscriminator("account", "VaultTransaction")
 )
 
 // MultisigAddress is the multisig PDA for a create key.
