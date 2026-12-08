@@ -215,8 +215,6 @@ const (
 	gtName = "GeckoTerminal"
 )
 
-func fp(v float64) *float64 { return &v }
-
 // num reads a JSON number or numeric string; ok false for null or text.
 func num(raw json.RawMessage) (float64, bool) {
 	s := strings.Trim(strings.TrimSpace(string(raw)), `"`)

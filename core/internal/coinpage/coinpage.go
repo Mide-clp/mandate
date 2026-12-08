@@ -4,11 +4,10 @@
 // the case against, its conditions with their latest readings, when it was
 // and when it was written), or, when Mandate has written no
 // note on it, the coin's measures now (internal/tokenmeasures) and a plain
-// sentence saying so. It never starts a note: notes are written by the
-// watch set's batches in the analyst service.
+// sentence saying so. It never starts a note.
 //
 // Cost: a coin with a note costs no CoinGecko call. A ticker is found among
-// Mandate's notes and the watch set first (free), else through the paste
+// Mandate's notes first (free), else through the paste
 // box's resolver (2 calls, its own allowance, cached an hour). A coin with
 // no note shows the daily collection's readings when there are any (free),
 // else reads its measures once (about 7 calls, the coin pages' own daily
@@ -103,7 +102,7 @@ type Page struct {
 type Service struct {
 	Pool     *pgxpool.Pool
 	Notes    *notes.Service
-	Resolver *resolve.Resolver // may be nil: tickers outside the notes and the watch set are not found
+	Resolver *resolve.Resolver // may be nil: tickers outside the notes are not found
 	Reader   *tokenmeasures.Reader
 	Now      func() time.Time
 

@@ -334,8 +334,6 @@ func firstPool(p *Pack) (time.Time, bool) {
 	return first, !first.IsZero()
 }
 
-func level(s string) *string { return &s }
-
 // onchain fills section 7 from the pack.
 func onchain(o *Out, p *Pack, now time.Time) {
 	oc := &o.Onchain
