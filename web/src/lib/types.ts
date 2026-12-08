@@ -68,6 +68,9 @@ export type Line = {
   gauge: Gauge;
   reading: { at: string; display: string; fact: Fact | null; reason: string | null; sentence: string; value: number | null } | null;
   open_breach: { breach_id: number; run_id: number | null; suggestion_id: number | null; station: string } | null;
+  /** A rule outside its limit: its own open suggestion, or the core's sentence on why there is none. */
+  suggestion_id?: number | null;
+  no_suggestion?: string | null;
 };
 export type Lifecycle = {
   breach_id: number;

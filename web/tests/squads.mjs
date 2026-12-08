@@ -79,7 +79,13 @@ const wallet = { state: 'ready', wallet: 'Stan…2222', sentence: 'The treasury 
 // A kept team: its treasury, rules and one open suggestion, as the core gives them to a member.
 const TEAM = 7;
 const treasury = { name: 'Standin Team', multisig: A, vault: VAULT, threshold: 1, signers: 2, members: [], read_at: now, status: 'ok', warning: null };
-const policy = { in_force_since: ago(10), last_check: { at: now, id: 1, status: 'done', trigger: 'hourly' }, lifecycle: null, lines: [], vault_total_usd: 12840.5 };
+const brokenLine = {
+  id: 11, line_id: 'largest', number: 1, metric: 'largest_position_share', op: 'lte', threshold: 0.4, unit: 'share', severity: 'act', state: 'breached',
+  sentence: 'No single token is more than 40% of the treasury', consecutive_checks: 3, trip_count: 3, gauge: { breached: true, max: 1, min: 0, threshold: 0.4, threshold_label: '40%', value: 1 },
+  reading: { at: now, display: '100%', fact: null, reason: null, sentence: 'SOL is 100% of the treasury.', value: 1 }, open_breach: { breach_id: 1, run_id: 1, suggestion_id: null, station: 'breached' },
+  suggestion_id: null, no_suggestion: 'No change is suggested for this rule: the treasury holds $0.062, too little for a sale.', series: []
+};
+const policy = { in_force_since: ago(10), last_check: { at: now, id: 1, status: 'done', trigger: 'hourly' }, lifecycle: null, lines: [brokenLine], vault_total_usd: 12840.5, series_to: now };
 let thresholdRow = false;
 const threshold = (state) => ({
   id: 1, kind: 'threshold', state, state_words: 'Open', title: 'Raise the threshold to 2 of 3',
@@ -127,7 +133,7 @@ for (const v of VISITORS) {
       if (v.kept && q.startsWith(`/api/t/${TEAM}/`)) {
         const rest = q.slice(`/api/t/${TEAM}/`.length);
         if (rest === 'treasury') return json(treasury);
-        if (rest === 'policy') return json(policy);
+        if (rest === 'policy' || rest.startsWith('policy?')) return json(policy);
         if (rest === 'me') return json(me);
         if (rest === 'controls') return json({ killed: false, killed_at: null, killed_by: null, killed_by_service: false, parts: [], limits: { max_proposal_usd: 15000, max_proposals_per_day: 1, expiry_hours: 72 } });
         if (rest === 'suggestions') return json([suggestion(dismissed ? 'dismissed' : 'open')]);
@@ -181,6 +187,9 @@ for (const v of VISITORS) {
       if (suffix === '/suggestions' && v.me === YOU && !v.kept && !/Mandate suggests nothing for this team yet/.test(main)) say(v.who, w, suffix, 'a member of a team nobody keeps is not told nothing is suggested');
       if (suffix === '/rules' && v.me === YOU && !v.kept && !/Choose rules to keep/.test(main)) say(v.who, w, suffix, 'a member is not offered rules to keep');
       if (v.kept && suffix === '' && !/A change is suggested/.test(main)) say(v.who, w, suffix, 'the Overview does not show the open suggestion');
+      if (v.kept && (suffix === '' || suffix === '/rules') && !/too little for a sale/.test(main)) say(v.who, w, suffix, "a broken rule does not say why no change is suggested for it");
+      if (v.kept && suffix === '/rules' && !/1 is broken\./.test(main)) say(v.who, w, suffix, 'the Rules heading does not say what is broken');
+      if (v.kept && suffix === '/rules' && /A change is suggested for it/.test(main)) say(v.who, w, suffix, 'the Rules lede pairs the broken rule with a change for something else');
       if (v.kept && suffix === '/suggestions' && !/One suggested change is open/.test(main)) say(v.who, w, suffix, 'the open suggestion is not counted');
       if (v.kept && suffix === '/suggestions') {
         // One suggestion: the values to enter, the steps, and Open this team in Squads. A member dismisses it.

@@ -67,8 +67,13 @@
   const needs = $derived.by<Need[]>(() => {
     const out: Need[] = [];
     // A broken rule first, then the suggestion. Each has its own line.
-    for (const l of brokenRules) out.push({ st: 'broken', head: 'A rule is broken', line: l.sentence.replace(/\.?$/, '.'), href: `${base}/rules?r=${l.number}`, go: 'Open the rule' });
-    for (const s of opened) out.push({ st: 'out', head: 'A change is suggested', line: `${s.title.replace(/\.?$/, '.')} A member proposes it in Squads.`, href: `${base}/suggestions/${s.id}`, go: 'See the suggestion' });
+    // A rule's own suggestion opens from the rule's line. With none, the line says the core's reason.
+    for (const l of brokenRules)
+      out.push(l.suggestion_id != null
+        ? { st: 'broken', head: 'A rule is broken', line: `${l.sentence.replace(/\.?$/, '.')} A change is suggested for it.`, href: `${base}/suggestions/${l.suggestion_id}`, go: 'See the suggestion' }
+        : { st: 'broken', head: 'A rule is broken', line: `${l.sentence.replace(/\.?$/, '.')}${l.no_suggestion ? ' ' + l.no_suggestion : ''}`, href: `${base}/rules?r=${l.number}`, go: 'Open the rule' });
+    const ruleIds = new Set(brokenRules.map((l) => l.suggestion_id).filter((x) => x != null));
+    for (const s of opened.filter((s) => !ruleIds.has(s.id))) out.push({ st: 'out', head: 'A change is suggested', line: `${s.title.replace(/\.?$/, '.')} A member proposes it in Squads.`, href: `${base}/suggestions/${s.id}`, go: 'See the suggestion' });
     if (chainWaiting) out.push({ st: 'out', head: chainWaiting === 1 ? 'A proposal waits for your signers' : `${chainWaiting} proposals wait for your signers`, line: 'Your team made it in Squads; your signers approve it there.', href: `${base}/suggestions`, go: 'See proposals' });
     for (const p of rep?.parts ?? []) if (p.grade === 'work') out.push({ st: 'broken', head: `${p.name} needs work`, line: p.line, href: `${base}/checkup`, go: 'Open the check-up' });
     return out;

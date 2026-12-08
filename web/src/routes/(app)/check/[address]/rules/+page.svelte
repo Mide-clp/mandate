@@ -73,17 +73,17 @@
   const member = $derived(canWrite(me));
   const broken = $derived(lines.filter((l) => l.state === 'breached').length);
   const outside = $derived(lines.filter((l) => l.state === 'tripping').length);
-  // The suggestions, apart from the broken rules: a change for a broken rule, no change yet, or another change.
-  // Another change is for something else, such as who must sign.
+  // The suggestions, apart from the broken rules. Each broken rule has its own suggestion_id, or the core's reason
+  // there is none (no_suggestion). A change for something else, such as who must sign, is never paired with a rule.
   const suggLine = $derived.by(() => {
     if (paused) return '';
-    const open = openSuggestions(sugg), out: string[] = [];
-    const brokenNos = lines.filter((l) => l.state === 'breached').map((l) => l.number);
-    const forBroken = open.filter((x) => x.why.rule_number != null && brokenNos.includes(x.why.rule_number));
-    const bare = brokenNos.filter((n) => !forBroken.some((x) => x.why.rule_number === n)).length;
-    if (forBroken.length) out.push(`A change is suggested for ${forBroken.length === 1 && brokenNos.length === 1 ? 'it' : forBroken.length === 1 ? 'one of them' : 'them'}.`);
-    if (bare) out.push(`Mandate suggests no change for ${bare === 1 ? (brokenNos.length === 1 ? 'it' : 'one of them') : `${bare} of them`} yet.`);
-    for (const x of open.filter((x) => !forBroken.includes(x))) out.push(`${brokenNos.length ? 'For something else, Mandate suggests' : 'Mandate suggests'}: ${x.title.replace(/\.?$/, '.')}`);
+    const out: string[] = [];
+    const brk = lines.filter((l) => l.state === 'breached');
+    const withOne = brk.filter((l) => l.suggestion_id != null);
+    if (withOne.length) out.push(`A change is suggested for ${withOne.length === brk.length ? (brk.length === 1 ? 'it' : 'each') : withOne.length === 1 ? 'one of them' : `${withOne.length} of them`}.`);
+    for (const l of brk.filter((l) => l.suggestion_id == null && l.no_suggestion)) out.push(brk.length === 1 ? l.no_suggestion! : `${lineText(l, lines)}: ${l.no_suggestion!.replace(/^./, (c) => c.toLowerCase())}`);
+    const ruleIds = new Set(lines.map((l) => l.suggestion_id).filter((x) => x != null));
+    for (const x of openSuggestions(sugg).filter((x) => !ruleIds.has(x.id))) out.push(`${brk.length ? 'Apart from the rules, Mandate suggests' : 'Mandate suggests'}: ${x.title.replace(/\.?$/, '.')}`);
     return out.join(' ');
   });
   const watchPart = $derived(ctl?.parts.find((p) => p.part === 'watch') ?? null);
@@ -123,7 +123,7 @@
   }
   const FROM: Record<string, string> = { authority_live: 'Solana', top10_holder_share: 'Solana' };
   const ifBreaks = (l: Line) => (l.severity === 'act' ? 'Mandate suggests a change: the smallest sale that brings it back within the limit, with the exact values to enter in Squads. A member proposes it there.' : 'Mandate says so here. It suggests nothing.');
-  const fixOf = (l: Line) => l.open_breach?.suggestion_id ?? null;
+  const fixOf = (l: Line) => l.suggestion_id ?? l.open_breach?.suggestion_id ?? null;
 
   // ---- changing a limit ----
   let edit = $state<number | null>(null);
@@ -313,6 +313,7 @@
                   <div><dt>Read from</dt><dd>{FROM[l.metric] ?? 'Solana and CoinGecko'}</dd></div>
                 </dl>
                 <p class="note"><b>If it breaks.</b> {ifBreaks(l)}</p>
+                {#if fx == null && l.no_suggestion}<p class="note">{l.no_suggestion}</p>{/if}
                 {#if fx != null}<p class="act"><a class="btn go" href={`${back}/suggestions/${fx}`}>See the suggestion<Icon name="right" /></a></p>{/if}
                 {#if member}
                   {#if edit === l.id}
