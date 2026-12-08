@@ -8,9 +8,9 @@ import (
 	"testing"
 )
 
-// The core reads the Gemini key from the file compose mounts (13 Oct 2026):
-// with GEMINI_API_KEY_FILE set, Google is asked for its model list and the
-// AI services page no longer says the core cannot read a Google key.
+// The core reads the Gemini key from the file compose mounts: with
+// GEMINI_API_KEY_FILE set, Google is asked for its model list and the
+// AI services page does not say the core cannot read a Google key.
 func TestCoreReadsTheGeminiKeyFile(t *testing.T) {
 	f := filepath.Join(t.TempDir(), "gemini_api_key")
 	if err := os.WriteFile(f, []byte("placeholder-not-a-key\n"), 0o600); err != nil {

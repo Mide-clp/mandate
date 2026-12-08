@@ -125,7 +125,7 @@ func TestBundleAPIForACoinIsUnchanged(t *testing.T) {
 }
 
 // GET /api/bundles?subject_id= lists one asset's deep dives only, filtered in
-// the core (the asset page no longer loads the newest 100 to pick its own).
+// the core, not by the asset page.
 func TestBundlesFilteredBySubject(t *testing.T) {
 	pool, srv := retrySrv(t)
 	a := seedBundle(t, pool, "token", "[Coin A]", []seedRun{{"synthesis", "done", 0}}, 0, "")

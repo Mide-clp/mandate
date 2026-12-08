@@ -1,9 +1,8 @@
 package api
 
-// The Activity surface (console revamp, 11 Oct 2026): one read that says what
-// Mandate is doing right now. GET /api/jobs serves only the newest 100
-// jobs, so a queue of 65 parked quick screens behind 100 finished safety
-// checks never reached the screen; this endpoint counts the whole queue,
+// The Activity surface: one read that says what Mandate is doing right now.
+// GET /api/jobs serves only the newest 100 jobs, so it can miss parked jobs
+// behind finished ones. This endpoint counts the whole queue,
 // names every running AI session with its spend so far, says which AI
 // services are usable and why the others are paused, and groups the last
 // day's failures by a plain cause with the raw error kept for a disclosure.
@@ -98,9 +97,7 @@ var (
 // validationWhat names the first thing wrong with an AI answer that did not
 // fit its form, in plain words ("used "gaming" for category, a word the
 // Mandate does not use"), and how many more there were. Empty when the error
-// does not say (the caller keeps its general sentence). Operator, 15 Oct
-// 2026: several sections read "The AI's answer was missing fields the
-// Mandate needs" with nothing to say which.
+// does not say (the caller keeps its general sentence).
 func validationWhat(msg string) string {
 	p := reValProblem.FindStringSubmatch(msg)
 	if p == nil {
@@ -488,7 +485,7 @@ func (s *Server) buildActivity(ctx context.Context, now time.Time) (*activityBod
 	if l, err := controls.LoadLedger(ctx, s.pool, now); err == nil {
 		budgeted = l.Holds()
 	}
-	// 13 Oct 2026: a kind whose every usable AI service is at its own cap or
+	// A kind whose every usable AI service is at its own cap or
 	// turned off waits for a cap, a switch or the day to turn.
 	services := map[string]controls.Block{}
 	if sb := s.serviceBoard(ctx, now); sb != nil {

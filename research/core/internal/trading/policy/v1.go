@@ -78,13 +78,12 @@ func round9(x float64) float64 { return math.Round(x*1e9) / 1e9 }
 
 // V1 is the first policy version. See the package comment for the order.
 // v1BuyDirections are the report directions v1 lets through. The final
-// review writes undervalued, neutral or overvalued, so v1 refused every real
-// report (22 Oct 2026); it stays as it was so its past decisions replay.
+// review writes undervalued, neutral or overvalued, so v1 refuses every real
+// report. It stays unchanged so its past decisions replay.
 var v1BuyDirections = map[string]bool{"": true, "long": true, "bullish": true, "buy": true, "up": true}
 
 // v2BuyDirections add the final review's own word for a buy, undervalued.
-// Neutral and overvalued are still refused (operator, 22 Oct 2026: "do the
-// two and put the promoter on").
+// Neutral and overvalued are still refused.
 var v2BuyDirections = map[string]bool{"": true, "long": true, "bullish": true, "buy": true, "up": true, "undervalued": true}
 
 // V1 is the first policy. V2 is V1 with undervalued reports allowed through

@@ -12,10 +12,9 @@ import (
 // QueueMissingRetros queues the retro job (worker/retro.py) for every closed
 // position that never got one, and returns how many it queued.
 //
-// position_retros had 0 rows on 22 Oct 2026 with five closed positions: the
-// ledger queues a retro only when a logged change takes the quantity from
-// above zero to zero (InsertLog), and these closed before that path existed,
-// arrived closed from the legacy import, or closed through an edit or a
+// The ledger queues a retro only when a logged change takes the quantity
+// from above zero to zero (InsertLog). A position can close another way: it
+// arrives closed from an import, or closes through an edit or a
 // delete of a log row, which rebuilds the cache without the exit step. The
 // sweep grades them from the same log, once: a closed streak with a retro
 // job already queued for its closing time is skipped, as is one with no

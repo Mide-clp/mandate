@@ -9,7 +9,7 @@ package api
 //	                                     still holds, the last day's finished and failed, counts, and why the
 //	                                     line is in this order
 //	GET  /api/queue/jobs/{id}            one job's place in the line ("4th in line, about 30 minutes")
-//	POST /api/queue/{id}/front           Move to front: the job joins the operator's lane (priority 3); a job
+//	POST /api/queue/{id}/front           Move to front: the job joins the user's lane (priority 3); a job
 //	                                     that waits on a reason that no longer holds is due again at once
 //	POST /api/queue/{id}/cancel          Cancel a queued job; a job queued again by Try this step again is
 //	                                     taken back through the retry's own Undo, so its deep dive goes back too

@@ -1,10 +1,10 @@
 package api
 
-// Read endpoints for the Settings screen (console revamp, 11 Oct 2026):
+// Read endpoints for the Settings screen:
 //
 //	GET /api/settings/policy   which AI does each job: the policy in force
 //	                           (the settings override, else the worker's
-//	                           policy file), in the operator's order, with
+//	                           policy file), in the user's order, with
 //	                           each AI service's state and whether its key
 //	                           is mounted or has been seen working.
 //	GET /api/settings/prompts  each role's instructions versions from the
@@ -28,9 +28,9 @@ import (
 )
 
 func (s *Server) settingsReadRoutes(mux *http.ServeMux) {
-	// GET /api/settings/policy is served by package settings since 0016
-	// (the policy lives in model_policy_versions); settingsPolicy below
-	// stays for the file fallback tests.
+	// Package settings serves GET /api/settings/policy (the policy lives in
+	// model_policy_versions, migration 0016); settingsPolicy below stays for
+	// the file fallback tests.
 	mux.HandleFunc("GET /api/settings/prompts", s.settingsPrompts)
 }
 

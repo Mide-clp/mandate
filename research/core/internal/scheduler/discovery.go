@@ -42,7 +42,7 @@ func Gate(ctx context.Context, pool *pgxpool.Pool, c *clients.Clients, every tim
 			return
 		case <-t.C:
 			// Safety check paused, or everything (0032; feeds_enabled
-			// used to switch this loop and no longer does)
+			// does not switch this loop)
 			if controls.Stopped(ctx, pool, "screen") {
 				continue
 			}

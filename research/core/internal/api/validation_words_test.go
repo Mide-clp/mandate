@@ -2,9 +2,8 @@ package api
 
 import "testing"
 
-// Operator, 15 Oct 2026: several sections read "The AI's answer was missing
-// fields Mandate needs". The cause now names what was wrong. The texts
-// are the shapes pydantic writes, as stored on runs.
+// The cause names what was wrong in an AI answer that does not fit its
+// form. The texts are the shapes pydantic writes, as stored on runs.
 func TestValidationCauseNamesTheProblem(t *testing.T) {
 	cases := []struct{ raw, want string }{
 		{"ValidationError: 1 validation error for ScoutVerdict\ncategory\n  Input should be 'defi', 'infra', 'consumer', 'ai', 'rwa', 'meme' or 'other' [type=literal_error, input_value='gaming', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/literal_error",

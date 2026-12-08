@@ -31,7 +31,7 @@ type Link struct {
 	Label string `json:"label"`
 	URL   string `json:"url"`
 	// Sources says where the link came from ("DexScreener listing",
-	// "research, project role, 9 Oct 2026"); direct links built from the
+	// "research, project role"); direct links built from the
 	// address carry none.
 	Sources []string `json:"sources,omitempty"`
 	// Note qualifies it ("a search, it may not find it").
@@ -40,8 +40,8 @@ type Link struct {
 
 // chainInfo is how each outside site names one chain. The DexScreener chain
 // ids, GeckoTerminal network ids and CoinGecko platforms are the worker's
-// table (worker/worker/data/__init__.py, read from the live listings on 11
-// Oct 2026); explorers are each chain's public token pages.
+// table (worker/worker/data/__init__.py, read from the live listings);
+// explorers are each chain's public token pages.
 type chainInfo struct {
 	Label     string
 	Family    string // solana, evm, sui, ton

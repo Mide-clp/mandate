@@ -17,11 +17,8 @@ import (
 	"github.com/mide-clp/mandate/research/platform/go/knobs"
 )
 
-// A standing thesis that newer research contradicts (operator, 13 Oct 2026,
-// ONDS: the 13 Oct deep dive concluded overvalued, with Q2 margins and a
-// share count far past what the 10 Aug thesis argued, while the asset page
-// still showed that thesis as active and holding: "dated"). Nothing here
-// changes or replaces a version the operator accepted; it only says, on the
+// A standing thesis that newer research contradicts. Nothing here
+// changes or replaces a version the user accepted; it only says, on the
 // thesis block, the chips and What needs you, that the version is out of
 // date and why, and offers Build again (a proposed successor).
 //

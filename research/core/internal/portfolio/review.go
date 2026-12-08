@@ -1,10 +1,7 @@
 package portfolio
 
-// The daily portfolio review (operator, 14 Oct 2026: "there should be an
-// Mandate workflow that research my position in general build a case and
-// thesis, then recommend similar assets from research and watchlist of
-// recommendations to add to paper trading from mid to high cap, probably
-// make it a daily job so as to ensure up to date").
+// The daily portfolio review: it researches each position, keeps its case
+// and thesis up to date, and suggests similar assets to look at.
 //
 // Once a day, after the nightly fact packs (21:00 UTC) and the thesis
 // monitor (21:30), at schedule_portfolio_review (22:00 UTC by default) and
@@ -24,8 +21,8 @@ package portfolio
 //     portfolio_review_daily_dives deep dives a day, each only while the
 //     Deep research budget has room for one; the rest wait in
 //     portfolio_escalations for the following days, oldest first. A broken,
-//     tripping or out of date thesis never escalates (operator, 15 Oct
-//     2026: one locked thesis per trade, broken means exit): a held asset's
+//     tripping or out of date thesis never escalates (one locked
+//     thesis per trade, broken means exit): a held asset's
 //     trade keeps its locked thesis (locks.go), a broken one raises the exit
 //     prompt instead, and an out of date one is re-checked against the
 //     data each night, never rebuilt. After a deep dive the worker builds
@@ -704,8 +701,7 @@ func RunReview(ctx context.Context, pool *pgxpool.Pool, trigger string, now time
 		returning id::text`, day, trigger).Scan(&rid); err != nil {
 		return nil, err
 	}
-	// closed positions that never got their retro (position_retros was
-	// empty on 22 Oct 2026); code only, no AI
+	// closed positions that never got their retro; code only, no AI
 	if n, err := QueueMissingRetros(ctx, pool); err != nil {
 		logf("review: missing retros: %v", err)
 	} else if n > 0 {

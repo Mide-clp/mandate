@@ -253,7 +253,7 @@ func TestAmbiguousIdentity(t *testing.T) {
 	}
 	// The same coin with a confirmed mint and its home not read yet: the
 	// mint is listed apart, never the address, and the chain is not known
-	// (it is what made every coin read Solana, 15 Oct 2026).
+	// (else every such coin reads Solana).
 	id = Build(Input{Subject: Subject{ID: "s", Kind: "coin", Identifier: "example-coin", Symbol: "EXC"},
 		Token: &Resolution{Mint: fakeMint, Source: "coingecko", Confidence: 0.9}})
 	if id.Address != "" || id.Chain == "solana" || id.Place == nil || id.Place.Label != "Chain not known" {

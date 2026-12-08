@@ -1,9 +1,8 @@
 package figures
 
-// Loose conditions (20 Oct 2026). Two live theme theses carried "breadth
-// stays at zero" written as eq 0 and lte 0 on a figure that cannot go below
-// zero: a condition that fails only on the one day breadth is exactly zero,
-// which a theme worth watching almost never reaches, so it can hardly fail.
+// Loose conditions. An example is "breadth stays at zero" written as eq 0
+// or lte 0 on a figure that cannot go below zero. It fails only on the one
+// day breadth is exactly zero, so it can hardly fail.
 // A loose condition is no test of the thesis; the review says so and the
 // build refuses a new one.
 //

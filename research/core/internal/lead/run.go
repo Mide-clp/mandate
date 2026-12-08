@@ -41,8 +41,8 @@ type Config struct {
 
 // ReadConfig reads the knobs and the Lead budget against today's spend.
 
-// MaxChainsCeiling is the most chains a day the operator may allow (22 Oct
-// 2026: "allow for raising it"); the default stays 3. The worker's
+// MaxChainsCeiling is the most chains a day the user may allow; the
+// default is 3. The worker's
 // MAX_CHAINS (worker/worker/lead.py) is the same figure.
 const MaxChainsCeiling = 10
 

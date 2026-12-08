@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// ValueVersion is the value axis's version. value-v2 (7 Dec 2026): a
+// ValueVersion is the value axis's version. value-v2: a
 // coin's fair value is the probability-weighted price target of its
 // scenarios, each grounded in a basis computed in code, or there is none.
 const ValueVersion = "value-v2"

@@ -1,8 +1,7 @@
 package api
 
-// Try this step again (11 Oct 2026). The operator's words: "it'd be great to
-// have the ability to queue back a step myself from the website in case I
-// see a good in it, so everything doesn't end up marked as failed".
+// Try this step again: the user queues one step of a failed deep dive
+// again, so the rest of the work is not lost.
 //
 //	GET  /api/bundles/{id}/retry?step=&role=  what a retry of the deep dive would redo, keep and cost
 //	POST /api/bundles/{id}/retry {step, role?} queue it
@@ -17,7 +16,7 @@ package api
 //	failed_roles  the researchers that failed or never ran (and any whose instructions changed since), then
 //	              the devil's advocate when it did not finish, then the final review: the deep dive's own
 //	              research job queued again; the worker reopens its bundle and reuses every role that finished
-//	              (pipeline.run_bundle and db.resumable_bundle, the 9 Oct spend fix)
+//	              (pipeline.run_bundle and db.resumable_bundle)
 //	role          one named researcher: the same job as failed_roles, because the reopen runs every role that
 //	              did not finish; the answer names each role that runs, so the confirm never undersells it
 //	scout         the scout again on a candidate it dropped or stopped on: a new scout job

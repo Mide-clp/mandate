@@ -424,7 +424,7 @@ func TestReviewPromptsTheExitInsteadOfResearch(t *testing.T) {
 	}
 }
 
-// The asset page (ONDS, 15 Oct 2026): a research avoid and a book hold both
+// The asset page: a research avoid and a book hold both
 // active; the trade locked the book's, which leads, and the research version
 // is the research view under it. A research condition tripping does not make
 // the held asset's thesis tripping.

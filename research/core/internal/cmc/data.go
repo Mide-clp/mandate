@@ -5,7 +5,7 @@ package cmc
 // price performance. Every one goes through the guarded get, so the credits
 // it really cost are settled from status.credit_count and counted under its
 // job (WithJob). Field names are the documentation's
-// (coinmarketcap.com/api/documentation/pro-api-reference, read 20 Oct 2026);
+// (coinmarketcap.com/api/documentation/pro-api-reference);
 // the fixtures in testdata are synthetic answers in that shape.
 
 import (

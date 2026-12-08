@@ -1,8 +1,7 @@
 package themes
 
-// The trend radar (operator, 20 Oct 2026: "if there's a shift towards new
-// trend, can Mandate identify current trend and future trend and build
-// themes around"). After the nightly scan, with no AI and no new data
+// The trend radar: it finds current and coming trends to build themes
+// around. After the nightly scan, with no AI and no new data
 // source, it reads what Mandate already stores and sorts what moves
 // into two columns:
 //
@@ -23,7 +22,7 @@ package themes
 // dismissed in the last 30 days, and seen on 3 of the last 5 days. An entry
 // below persistence is shown with its days seen; only persistent ones may
 // become themes on their own (radar_pass.go), and nothing is ever adopted
-// without the operator.
+// without the user.
 
 import (
 	"fmt"

@@ -270,8 +270,8 @@ func PutProvider(ctx context.Context, pool *pgxpool.Pool, name string, in Provid
 
 func validateProvider(ctx context.Context, tx pgx.Tx, p ProviderSettings) error {
 	name := providerLabel(p.Provider)
-	// Every service may be off at once (operator decision, 11 Oct 2026): AI
-	// jobs then wait in the queue with NoAI as their reason.
+	// Every service may be off at once. AI jobs then wait in the queue with
+	// NoAI as their reason.
 	if p.DailyCapUSD != nil && (!p.DailyCapUSD.IsPositive() || p.DailyCapUSD.GreaterThan(maxBudget)) {
 		return refuse(name + "'s daily cap must be more than $0 and at most $10,000. To stop using it, turn it off instead.")
 	}

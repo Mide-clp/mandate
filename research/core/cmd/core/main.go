@@ -180,7 +180,7 @@ func main() {
 	loops.Go(ctx, "scheduler.gate", func(ctx context.Context) { scheduler.Gate(ctx, pool, svc, 20*time.Second) })
 	loops.Go(ctx, "scheduler.scout", func(ctx context.Context) { scheduler.Scout(ctx, pool, 30*time.Second) })
 	// Sign-off (0032): narrates each find that began waiting for the
-	// operator, with what its deep dive would cost.
+	// user, with what its deep dive would cost.
 	loops.Go(ctx, "signoff.announce", func(ctx context.Context) { signoff.Loop(ctx, pool, 15*time.Second) })
 	log.Printf("discovery: feeds, gate and scout loops started (Settings switches them)")
 	// Themes: the daily scan at schedule_themes and the

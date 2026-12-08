@@ -1,9 +1,8 @@
 package themes
 
-// A theme condition that broke on its own (20 Oct 2026). Perpetual futures'
-// volume condition read 0.749 against its 0.8 floor three checks running
-// and broke, but one watch condition does not move a theme's status (two
-// do), so nothing told the operator. Now every broken condition that is not
+// A theme condition that broke on its own. One broken watch condition does
+// not move a theme's status (two do), so the status alone does not tell the
+// user. Every broken condition that is not
 // behind the theme's status gets a worth knowing notification (kind
 // theme_condition), open while it stays broken and resolved when it holds
 // again or when the status takes it up (the status notification says it).

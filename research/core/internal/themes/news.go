@@ -1,9 +1,7 @@
 package themes
 
-// News velocity from GDELT (migration 0050). Until 20 Oct 2026 the scan read
-// every proposed and adopted theme's article counts in one burst each night,
-// and GDELT answered every night with 429s and TLS handshake timeouts, so
-// theme_news_daily stayed empty. Now:
+// News velocity from GDELT (migration 0050). GDELT answers a nightly burst
+// of reads with 429s and TLS handshake timeouts, so the scan reads slowly:
 //
 //   - one theme a night, in rotation: the theme whose last good read is the
 //     oldest (never read first). One read stores the whole 3 month daily

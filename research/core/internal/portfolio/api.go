@@ -43,7 +43,7 @@ func RegisterRoutes(mux *http.ServeMux, pool *pgxpool.Pool, guard *authz.Guard) 
 	mux.HandleFunc("GET /api/watchlists/{id}/research-preview", a.batchPreview)
 	mux.HandleFunc("POST /api/watchlists/{id}/research", a.write(a.batchResearch))
 	mux.HandleFunc("GET /api/subjects/{id}/lists", a.subjectLists)
-	// the asset page (18 Oct 2026): the position across every book, and a stock's fundamentals
+	// the asset page: the position across every book, and a stock's fundamentals
 	mux.HandleFunc("GET /api/subjects/{id}/position", a.assetPosition)
 	mux.HandleFunc("GET /api/subjects/{id}/fundamentals", a.fundamentals)
 

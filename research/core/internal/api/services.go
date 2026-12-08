@@ -1,12 +1,9 @@
 package api
 
-// The AI services' own caps and switches in the operator's words, for the
-// pages that show waiting jobs (13 Oct 2026; the operator saw "$1.96 of
-// $2.65 today" in Controls while six signed-off deep dives sat queued behind
-// DeepSeek's own $2.00 cap and a switched off Anthropic, and read the raw
-// "waiting: agent_research: deepseek/deepseek-flash: service over its own
-// cap; anthropic/claude-haiku-5-5: turned off by you"). The words come from
-// controls.Blocks; the raw reason stays on each row for the detail.
+// The AI services' own caps and switches in plain words, for the pages
+// that show waiting jobs. A stage can have budget left while every service
+// its jobs use is capped or off. The words come from controls.Blocks; the
+// raw reason stays on each row for the detail.
 
 import (
 	"context"

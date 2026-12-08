@@ -1,15 +1,13 @@
 package portfolio
 
-// Faulty locked conditions (migration 0046; operator, 18 Oct 2026: "for
-// when thesis breaks, we don't see the data compared, for instance pump
-// thesis just broke, but I don't know by what figures it does").
+// Faulty locked conditions (migration 0046).
 //
 // A locked hard condition that could never have been a fair test (its
 // reading when it was written already broke its rule, or its claim and its
 // metric disagree; figures.Faults) is marked faulty with the reason. A
 // faulty condition is still read every night, so its figures stay current,
 // but it never counts toward breaking the trade and never raises an exit
-// prompt. The operator may drop it from the lock: a re-lock on the same
+// prompt. The user may drop it from the lock: a re-lock on the same
 // thesis without it, the reason kept in the thesis history, the same path
 // Relock takes.
 

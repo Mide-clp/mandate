@@ -1,19 +1,17 @@
 package controls
 
-// AI service caps beside the stage budgets (13 Oct 2026). Each AI service
+// AI service caps beside the stage budgets. Each AI service
 // has its own switch and its own daily (and monthly) cap in provider_settings,
 // set on the AI services page. A stage can have room left in its own budget
-// while every service its jobs may use is capped or off: on 13 Oct Deep
-// research showed "$1.96 of $2.65 today" while DeepSeek had spent $2.09 of
-// its own $2.00 across every stage and Anthropic was off, so six signed-off
-// deep dives sat in the queue and the operator thought Mandate had died.
+// while every service its jobs may use is capped or off. Then its jobs wait
+// in the queue with no other sign.
 //
 // This file says so in plain words. For each job kind it walks each step's
 // chain (KindTasks): the step's own rows, then, with the setting
 // ai_fallback on, the automatic fallback's other services
-// (settings/fallback.go, 13 Oct 2026). A kind is held only when a step has
+// (settings/fallback.go). A kind is held only when a step has
 // no service left with room (every one capped or turned off): only the
-// operator's settings or the reset can free it. A kind that runs on
+// user's settings or the reset can free it. A kind that runs on
 // another service than its step's first is a move, said as "DeepSeek
 // reached its cap; deep dives now run on Gemini 3.8 Flash". A service in a
 // cooldown, with no key or at its most sessions at once is not counted
@@ -427,8 +425,7 @@ func SwitchSentence(sw Switch) string {
 }
 
 // Blocks is Plan's held kinds with the step's own lists alone (no
-// automatic fallback), the rule before 13 Oct's fallback; kept for its
-// callers and tests.
+// automatic fallback), for its callers and tests.
 func Blocks(p settings.Policy, svcs map[string]Service, resets, monthResets time.Time) map[string]Block {
 	b, _ := Plan(p, svcs, resets, monthResets, PlanOptions{})
 	return b

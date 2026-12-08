@@ -17,7 +17,7 @@ import (
 // Track record and trust. Every type starts propose only.
 // A tier 1 type may be switched to accept itself only once its record
 // passes the threshold (by default 4 weeks of proposals, at least 20 of
-// them decided, at least 85% accepted), only by the operator, one type at
+// them decided, at least 85% accepted), only by the user, one type at
 // a time, logged and reversible. Types marked never_auto (closing prompts,
 // thesis accept, theme adopt and the rest) and anything tier 3 are refused
 // in code, whatever the record.

@@ -8,9 +8,9 @@ import (
 )
 
 // A position that closed outside InsertLog (here written straight into the
-// log and the cache, as the legacy import and a log edit leave it) gets its
+// log and the cache, as an import and a log edit leave it) gets its
 // retro queued once, graded over its last streak; one with nothing to grade
-// is left alone (22 Oct 2026: position_retros was empty with five closed).
+// is left alone.
 func TestPGQueueMissingRetros(t *testing.T) {
 	pool := pgPool(t)
 	ctx := context.Background()

@@ -1,6 +1,5 @@
-// Package watch writes the in-app notifications that used to stay silent
-// (operator, 15 Oct 2026: "this keeps us updated till we implement other
-// notification channel"). Two passes, both in the core:
+// Package watch writes in-app notifications for events and conditions
+// that have no other channel. Two passes, both in the core:
 //
 //   - Events: a cursor over the events table, like the alert engine's edge
 //     rules. On its first run it starts at the newest event and never

@@ -11,10 +11,10 @@ import (
 	"github.com/mide-clp/mandate/research/core/internal/settings"
 )
 
-// The same 13 Oct morning with the automatic fallback on (the default):
+// The same capped morning with the automatic fallback on (the default):
 // DeepSeek is over its own cap and Anthropic is off, but Gemini has room,
-// so the deep dives are not held. Every page says which service runs them
-// now, and the six that waited with the old reason can run. With
+// so the deep dives are not held. Every page says which service runs them,
+// and the six waiting deep dives can run. With
 // FALLBACK_FIXTURE_OUT set, the answers are written there for the
 // console's Playwright fixture.
 func TestProviderFallbackAcrossThePages(t *testing.T) {
@@ -98,7 +98,7 @@ func TestProviderFallbackAcrossThePages(t *testing.T) {
 	}
 	dump["GET /api/stages"] = get("/api/stages")
 
-	// AI models in Settings: the 13 Oct policy filled to one model from each
+	// AI models in Settings: the policy filled to one model from each
 	// service per step (settings.FillThree), Anthropic's row turned off for
 	// the devil's advocate; each step's chain now, and why a service cannot
 	// do web search

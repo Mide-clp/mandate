@@ -1,10 +1,7 @@
 package figures
 
-// Faulty conditions (operator, 18 Oct 2026: PUMP's trade broke on "30-day
-// protocol revenue annualized stays above $400M", measured by total value
-// locked, which was already under its $400M floor when it was locked).
-//
-// A hard condition is faulty when it could never have been a fair test:
+// Faulty conditions. A hard condition is faulty when it could never have
+// been a fair test:
 //
 //   - its metric is retired, because its source never reads (the
 //     social.reddit_* metrics: CoinGecko reports no Reddit figures for the

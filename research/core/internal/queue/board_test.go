@@ -13,8 +13,8 @@ var t0 = time.Date(2026, 10, 11, 20, 8, 0, 0, time.UTC)
 func at(min int) time.Time       { return t0.Add(time.Duration(min) * time.Minute) }
 func ptr(t time.Time) *time.Time { return &t }
 
-// The operator's evening of 11 Oct, in fictional names: a deep dive running
-// for 10 minutes, two older Mandate deep dives, the operator's final review
+// A user's evening, in fictional names: a deep dive running
+// for 10 minutes, two older Mandate deep dives, the user's final review
 // queued again at 19:48, and 55 quick screens at priority 1, some still
 // carrying the reason they waited for before DeepSeek was switched back on.
 func evening() Input {

@@ -1,9 +1,8 @@
 package portfolio
 
-// The one-line verdict on the asset page (the asset page redesign, 18 Oct
-// 2026). The audit found three signals on one asset with nothing settling
-// them: the position thesis "holds", the research thesis "broken", the
-// report "overvalued, avoid". The core writes the sentence that puts them
+// The one-line verdict on the asset page. One asset can carry three
+// signals that disagree: the position thesis "holds", the research thesis
+// "broken", the report "overvalued, avoid". The core writes the sentence that puts them
 // together, as it writes every sentence the console shows:
 //
 //	"Thesis intact. Research turned: Overvalued, Avoid (15 Oct). Review the position."

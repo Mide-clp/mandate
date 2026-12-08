@@ -27,7 +27,7 @@ type fake struct {
 	onchainAsked []string
 }
 
-// serveRecorded answers with a CoinGecko body recorded live on 11 Oct 2026
+// serveRecorded answers with a CoinGecko body recorded live
 // (testdata/cg_*.json, keys never recorded); a platform or network with no
 // recording answers like CoinGecko does for nothing listed: {} .
 func serveRecorded(w http.ResponseWriter, name string) {

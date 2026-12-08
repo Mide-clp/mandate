@@ -1,12 +1,10 @@
 package themes
 
-// Peers: the coins that belong to a theme (13 Oct 2026). The operator named
-// a Perpetual futures theme with Hyperliquid and it never found Aster, dYdX,
-// GMX or Jupiter: an operator theme had no CoinGecko categories, and the
-// categories Mandate stored were only the 13 the labels use. Here a
+// Peers: the coins that belong to a theme. A theme the user names from one
+// coin has no CoinGecko categories of its own. So a
 // crypto theme maps itself to CoinGecko categories (its seed coins' own
 // categories, its name against the category list, the draft's merge advice,
-// the detector's category and the operator's own choices), reads those
+// the detector's category and the user's own choices), reads those
 // categories' members on demand (cached a day, counted under the themes
 // ceiling), ranks the union with the detector's rules, and lists the
 // tracked coins that move with its seeds against BTC as candidates. No AI.

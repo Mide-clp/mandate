@@ -175,7 +175,7 @@ func QueueThesis(ctx context.Context, pool *pgxpool.Pool, t Theme, force bool) (
 	return false, nil
 }
 
-// Coin is one coin the operator named, resolved to CoinGecko.
+// Coin is one coin the user named, resolved to CoinGecko.
 type Coin struct {
 	ID, Symbol, Name string
 }

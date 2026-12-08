@@ -1,9 +1,7 @@
 package portfolio
 
-// One locked thesis per trade, broken means exit (operator, 15 Oct 2026:
-// "the whole premises is to have a consistency thesis, that when
-// invalidated we close shop on the trade"; "prompt me to close, don't close
-// yourself"). Migration 0043.
+// One locked thesis per trade, broken means exit. Mandate prompts the user
+// to close and never closes on its own. Migration 0043.
 //
 // When a paper position opens (its quantity goes from zero to above zero),
 // the asset's current thesis is locked as the trade's thesis: the book's
@@ -12,7 +10,7 @@ package portfolio
 // monitor.py) checks those frozen conditions, not the thesis rows. A fatal
 // one failing on two checks in a row breaks the trade, and the minute sweep
 // (notify/watch) raises a needs_you exit prompt that stays until the
-// position closes or the operator dismisses it with a reason. Nothing
+// position closes or the user dismisses it with a reason. Nothing
 // closes on its own.
 //
 // While the position is open nothing automatic replaces the lock. A new
@@ -20,7 +18,7 @@ package portfolio
 // is compared here against the lock: one that only adds or tightens
 // conditions is offered as stricter conditions, and accepting it re-locks
 // with the union; one that drops or loosens any condition is information
-// only. The operator may still re-lock on purpose with a reason. When the
+// only. The user may still re-lock on purpose with a reason. When the
 // position closes the lock is released and kept as history.
 
 import (

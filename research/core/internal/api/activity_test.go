@@ -19,7 +19,7 @@ func TestPlainError(t *testing.T) {
 		"interrupted by a restart, picked up again":                                                              "Interrupted by a restart, picked up again",
 		"lost: the worker stopped responding":                                                                    "The worker stopped responding in the middle of the session",
 		"worker lost (reaped)":                                                                                   "The worker stopped in the middle of the session",
-		// the worker's call limits (worker/worker/calls.py), 11 Oct 2026
+		// the worker's call limits (worker/worker/calls.py)
 		"the AI service did not answer in 75 s (google gemini-3.8-flash, tried twice)":             "Gemini did not answer in 75 s",
 		"the AI service did not answer in 90 s":                                                    "The AI service did not answer in 90 s",
 		"waiting: the AI service did not answer in 75 s (deepseek deepseek-flash, tried twice)":    "DeepSeek did not answer in 75 s",

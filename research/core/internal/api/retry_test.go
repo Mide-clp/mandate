@@ -15,9 +15,8 @@ import (
 
 // Try this step again: which step each deep dive and each session maps to,
 // what it redoes and keeps, and the sentences, without a database. The
-// shapes are synthetic; rheaShape is the run of 11 Oct 2026 (run 0faf121a)
-// that stopped at the final review on a schema error after its researchers
-// and the devil's advocate had finished.
+// shapes are synthetic; rheaShape is a run that stopped at the final review
+// on a schema error after its researchers and the devil's advocate finished.
 
 func rheaShape() retryBundle {
 	return retryBundle{

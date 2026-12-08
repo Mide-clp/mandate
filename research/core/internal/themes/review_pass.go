@@ -33,8 +33,7 @@ const (
 	ReviewLoopName           = "themes.review"
 	ReviewKnob               = "themes_review_enabled"
 	ReviewAICapKnob          = "themes_review_ai_cap"
-	// RebuildsPerDay is the most thesis rebuilds the review asks for a day
-	// (the operator's default, 20 Oct 2026).
+	// RebuildsPerDay is the most thesis rebuilds the review asks for a day.
 	RebuildsPerDay = 1
 	// RebuildCooldown keeps the review from asking twice for one theme.
 	RebuildCooldown = 7 * 24 * time.Hour

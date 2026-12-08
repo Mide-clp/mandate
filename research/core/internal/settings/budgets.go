@@ -28,9 +28,8 @@ type Budgets struct {
 }
 
 // Defaults for fields no process has filled yet (they match the compose
-// file's environment as of 11 Oct 2026). The per session figure was 2 USD
-// until the 9 Oct 2026 spend review; 0.50 applies to new installs only, an
-// existing row is the operator's to change.
+// file's environment). The per session figure of 0.50 applies to new
+// installs only. An existing row is the user's to change.
 var (
 	DefaultDaily      = decimal.NewFromInt(20)
 	DefaultPerSession = decimal.RequireFromString("0.50")

@@ -24,7 +24,7 @@ var testPolicy = settings.Policy{
 	{Task: "classify", Entries: []settings.Entry{{Provider: "google", Model: "gemini-3.8-flash"}, {Provider: "deepseek", Model: "deepseek-flash"}}},
 }
 
-// The 13 Oct morning: DeepSeek spent $2.09 of its own $2.00 across every
+// A capped morning: DeepSeek spent $2.09 of its own $2.00 across every
 // stage and Anthropic is off. Deep dives need research, which only DeepSeek
 // and Anthropic can do, so they wait; the final review and the Scout still
 // have Gemini, so they flow.

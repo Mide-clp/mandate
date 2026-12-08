@@ -7,7 +7,7 @@ import (
 	"github.com/mide-clp/mandate/research/core/internal/controls"
 )
 
-// The 13 Oct morning in fictional names: six signed-off deep dives wait
+// A capped morning in fictional names: six signed-off deep dives wait
 // because DeepSeek reached its own cap and Anthropic is off. The queue holds
 // them like a paused stage and says why in plain words, keeping the raw
 // reason for the detail.

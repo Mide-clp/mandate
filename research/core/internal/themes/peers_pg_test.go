@@ -20,10 +20,9 @@ import (
 	"github.com/mide-clp/mandate/research/platform/go/clients"
 )
 
-// The operator's report, 13 Oct 2026: "The theme search actually don't find
-// coin in same range or same theme", on /themes/perpetual-futures, an
-// operator theme named with Hyperliquid alone. These tests replay it on
-// CoinGecko's own answers recorded that day (testdata/perps_2026-10-13.json:
+// A theme named with Hyperliquid alone (/themes/perpetual-futures) must find
+// its peers. These tests replay it on recorded CoinGecko answers
+// (testdata/perps_2026-10-13.json:
 // the category list, Hyperliquid's categories, the largest coins of
 // Perpetuals and Derivatives); the daily price histories are synthetic.
 

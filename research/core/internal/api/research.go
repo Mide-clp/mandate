@@ -6,7 +6,7 @@ import (
 	"github.com/mide-clp/mandate/research/core/internal/signoff"
 )
 
-// Research area read endpoints (console revamp, research screens). The lists behind /research, /candidates,
+// Research area read endpoints (research screens). The lists behind /research, /candidates,
 // /evidence and /runs are capped (200, 200, 200 and 50 rows), so their ledes need true totals from somewhere:
 // GET /api/research/counts returns every total and per-status breakdown in one read-only query.
 func (s *Server) researchRoutes(mux *http.ServeMux) {

@@ -141,7 +141,7 @@ func TestFallbackSharedCases(t *testing.T) {
 	}
 }
 
-// The 13 Oct morning in Controls' words: each step's chain, what runs and
+// The capped morning in Controls' words: each step's chain, what runs and
 // why the earlier ones were passed over.
 func TestChainsInWords(t *testing.T) {
 	raw, _ := os.ReadFile("testdata/fallback_cases.json")

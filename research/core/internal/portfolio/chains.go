@@ -1,7 +1,7 @@
 package portfolio
 
 // Where each crypto asset lives and why a price is missing, for the
-// watchlist cards and the book (15 Oct 2026; migration 0044). Kept apart
+// watchlist cards and the book (migration 0044). Kept apart
 // from the list and book code so the two read one answer.
 
 import (

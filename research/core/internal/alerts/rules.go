@@ -238,7 +238,7 @@ type ThesisEvent struct {
 // a locked trade thesis it is worth knowing at most: a research thesis
 // tripping says the research view changed, never "close the trade".
 func PredicateBreach(ev ThesisEvent) (Observation, bool) {
-	// one state set on every screen (18 Oct 2026): at risk, broken, back within rule
+	// one state set on every screen: at risk, broken, back within rule
 	var verb string
 	switch ev.Kind {
 	case "trip":

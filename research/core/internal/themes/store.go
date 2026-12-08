@@ -297,9 +297,9 @@ func Members(ctx context.Context, q DB, themeID string, all bool) ([]MemberRow, 
 }
 
 // SetRanked writes the detector's ranking into theme_members: a coin the
-// operator set (set_by operator) or excluded keeps its role, and so does a
+// user set (set_by operator) or excluded keeps its role, and so does a
 // draft's shovel; numbers and rank are refreshed for all. A coin the
-// detector no longer ranks is left as a member.
+// detector does not rank any more is left as a member.
 func SetRanked(ctx context.Context, q DB, themeID string, ranked []Ranked, names map[string][2]string) (added []string, err error) {
 	for _, r := range ranked {
 		nums, _ := json.Marshal(numbersOf(r.CoinNumbers))

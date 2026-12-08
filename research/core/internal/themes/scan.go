@@ -836,7 +836,7 @@ func liveThemes(ctx context.Context, q DB) ([]Theme, error) {
 }
 
 // themeFor finds the open theme for a category; blocked is a category
-// dismissed in the last 30 days (the operator said no).
+// dismissed in the last 30 days (the user said no).
 func themeFor(ctx context.Context, q DB, cat string, live []Theme) (t Theme, exists, blocked bool, err error) {
 	for _, x := range live {
 		for _, c := range x.Categories {

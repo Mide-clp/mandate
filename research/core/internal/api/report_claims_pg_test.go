@@ -15,10 +15,9 @@ import (
 // GET /api/reports/{id} returns the claims a report rests on (the asset
 // page's "N claims from M sources"), against a throwaway Postgres
 // (MANDATE_RESEARCH_TEST_DSN, never Mandate database). A deep dive's claims live
-// on its researchers' runs, not on the Synthesis run the report hangs off:
-// before this a stock's dive (ONDS, 13 Oct 2026) and every bundled coin's
-// read "0 claims from 0 sources". A single run report keeps its own run's
-// claims. Fictional subjects and hosts only.
+// on its researchers' runs, not on the Synthesis run the report hangs off.
+// A single run report keeps its own run's claims. Fictional subjects and
+// hosts only.
 
 func reportClaims(t *testing.T, pool *pgxpool.Pool, rid string) []map[string]any {
 	t.Helper()

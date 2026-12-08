@@ -10,7 +10,7 @@ import (
 
 // The plan's backtest on recorded data:
 // 365 daily rows of BTC, ZEC, NEAR, XMR and DASH from CoinGecko's Demo key,
-// pulled 12 Oct 2026 (testdata/privacy_2026.json, public price data). The
+// (testdata/privacy_2026.json, public price data). The
 // leader rule (+30% against BTC over 30 days,
 // 1.5x volume, above $1B) must fire on ZEC on 23 Aug 2026, NEAR must rank as
 // a catch-up to ZEC within days of that (correlation of BTC relative

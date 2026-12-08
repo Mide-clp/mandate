@@ -147,11 +147,9 @@ func Compute(r Report, horizon int, in Inputs, now time.Time) (Outcome, error) {
 	return o, nil
 }
 
-// The neutral band. A neutral call used to be right whenever the excess
-// return stayed inside the report's flat 15% band, which a volatile coin's
-// week almost always does: 62 of 75 reports said neutral and were graded
-// right by construction (audit, 22 Oct 2026). Now a neutral call is right
-// only when the move stays inside half a standard deviation of the asset's
+// The neutral band. A flat 15% band holds almost every volatile coin's
+// week, so a neutral call would be right by construction. A neutral call is
+// right only when the move stays inside half a standard deviation of the asset's
 // own excess return over the horizon (about the central 38% of outcomes for
 // a normal move), never wider than the report's band and never under 2%.
 // With too few daily returns to measure, the band is half the report's.

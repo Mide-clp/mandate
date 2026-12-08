@@ -19,15 +19,14 @@ import (
 	"github.com/mide-clp/mandate/research/platform/go/loops"
 )
 
-// The monitored thesis as the research views show it (operator, 13 Oct
-// 2026: "I don't see thesis or no thesis in research section or page").
+// The monitored thesis as the research views show it.
 // GET /api/subjects/{id}/thesis is one asset's whole thesis state: the
 // standing version with each invalidation condition and its live state,
-// a proposed successor waiting for the operator, the version history, the
+// a proposed successor waiting for the user, the version history, the
 // newest build job, and, when there is none, exactly why. GET
 // /api/thesis/states is the same state, one line per asset that has a
 // thesis or a build job, for the stage chips and What needs you. POST
-// /api/thesis/{id}/reject closes a proposed version the operator does not
+// /api/thesis/{id}/reject closes a proposed version the user does not
 // want (accept already exists).
 
 // Thesis states, most urgent first for a chip.
@@ -470,9 +469,8 @@ func SubjectThesis(ctx context.Context, pool *pgxpool.Pool, sid string, now time
 	}
 
 	// The standing version: the active or broken one of a book that holds
-	// the asset first, else the newest (ONDS, 13 Oct 2026: a book version
-	// from August, for a book that no longer held it, led over the version
-	// built from that day's research). The proposed one: the newest.
+	// the asset first, else the newest, so an old version from a book that
+	// does not hold the asset never leads. The proposed one: the newest.
 	var standing []ThesisVersion
 	for _, tv := range v.Versions {
 		switch tv.Status {

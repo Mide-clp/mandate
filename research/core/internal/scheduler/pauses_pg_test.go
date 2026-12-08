@@ -30,7 +30,7 @@ func run(loop func(ctx context.Context)) {
 }
 
 // The safety check loop claims nothing while Safety check or everything is
-// paused; Find new (feeds_enabled) no longer holds it.
+// paused; Find new (feeds_enabled) does not hold it.
 func TestGateLoopHonoursItsPause(t *testing.T) {
 	pool := pausePool(t)
 	ctx := context.Background()

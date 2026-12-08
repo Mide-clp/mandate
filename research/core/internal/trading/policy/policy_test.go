@@ -328,9 +328,9 @@ func TestParamsJSONTags(t *testing.T) {
 	}
 }
 
-// v1 refused the final review's own words, so it refused every real report;
+// v1 refuses the final review's own words, so it refuses every real report;
 // v2 lets undervalued through and still refuses neutral and overvalued, with
-// every other gate the same (22 Oct 2026).
+// every other gate the same.
 func TestV2LetsUndervaluedThrough(t *testing.T) {
 	for _, c := range []struct {
 		dir    string

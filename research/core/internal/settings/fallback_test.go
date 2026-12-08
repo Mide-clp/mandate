@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// The 13 Oct policy (agent_research on DeepSeek Flash then Claude Haiku,
+// A policy (agent_research on DeepSeek Flash then Claude Haiku,
 // the report on DeepSeek V4 Pro then DeepSeek Flash) filled to one model
 // from each AI service per step, first choices first.
 var policy13Oct = Policy{

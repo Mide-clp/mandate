@@ -24,13 +24,13 @@ const capsPolicy = `[{"task": "agent_research", "entries": [{"provider": "deepse
 
 const capsRaw = "waiting: agent_research: deepseek/deepseek-flash: service over its own cap; anthropic/claude-haiku-5-5: turned off by you"
 
-// The 13 Oct morning in fictional names: Deep research has $0.69 of its
+// A capped morning in fictional names: Deep research has $0.69 of its
 // $2.65 left, but DeepSeek spent $2.09 of its own $2.00 across the stages
 // and Anthropic is off, so six approved deep dives wait. Every page says so
 // in plain words and keeps the raw reason for the detail. With
 // CAPS_FIXTURE_OUT set, the answers are written there for the console's
 // Playwright fixture.
-// capsMorning sets up the 13 Oct morning in fictional names (see
+// capsMorning sets up the capped morning in fictional names (see
 // TestServiceCapsAcrossThePages) and puts back what it changes. fallback is
 // the ai_fallback setting.
 func capsMorning(t *testing.T, fallback bool) (caller, func(string, ...any)) {

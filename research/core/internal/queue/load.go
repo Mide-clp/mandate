@@ -222,7 +222,7 @@ func Load(ctx context.Context, pool *pgxpool.Pool, now time.Time, lanes int) (In
 	if lerr == nil {
 		in.Env.Budgeted = l.Holds()
 	}
-	// The AI services' own caps and switches (13 Oct 2026): a kind whose
+	// The AI services' own caps and switches: a kind whose
 	// every usable service is capped or off waits like a paused stage, and
 	// a waiting job's reason names the cap.
 	if sb, err := controls.LoadServiceBoard(ctx, pool, now); err == nil {

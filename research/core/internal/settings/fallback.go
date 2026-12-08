@@ -119,7 +119,7 @@ func ModelFor(provider, tier string) string {
 }
 
 // Mix weighs uncached input, cache reads and output per million tokens for
-// a blended price: the last week's research turns on 13 Oct 2026 (7.3M
+// a blended price: a typical week's research turns (7.3M
 // uncached, 32.6M cached, 3.9M out, about 2 : 8 : 1). The worker uses the
 // same weights (fallback.MIX).
 var Mix = [3]float64{2, 8, 1}

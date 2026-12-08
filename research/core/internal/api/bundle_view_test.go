@@ -11,8 +11,8 @@ func runRow(role, status string, claims int64) map[string]any {
 	return map[string]any{"role": role, "status": status, "evidence_rows": claims}
 }
 
-// A stock's deep dive as the Ondas one ran on 13 Oct 2026 (fictional
-// numbers): seven roles, the equity devil's advocate in the challenge stage,
+// A stock's deep dive (fictional numbers): seven roles, the equity devil's
+// advocate in the challenge stage,
 // the review recorded as synthesis, and the equity researchers counted.
 func stockRuns() []map[string]any {
 	return []map[string]any{

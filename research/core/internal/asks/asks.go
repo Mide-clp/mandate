@@ -1,13 +1,13 @@
-// Package asks is Ask Mandate (migration 0062, 6 Nov 2026): a question
-// the operator types on an asset's page, optionally against a second asset
+// Package asks is Ask Mandate (migration 0062): a question
+// the user types on an asset's page, optionally against a second asset
 // and with fresh web research, answered by one asset_ask job
 // (worker/worker/asks.py) into a structured answer. The core validates and
 // queues the question, quotes its cost before anything runs, reads the
-// answers back, and records the operator's Accept or Deny on what an answer
+// answers back, and records the user's Accept or Deny on what an answer
 // proposes.
 //
 // Nothing an answer proposes runs. Accepting a proposal records the
-// decision and names where the operator acts (the watchlist, the book, the
+// decision and names where the user acts (the watchlist, the book, the
 // thesis); Mandate never buys, sells, closes or writes a condition on
 // its own. Why not the lead's chains (package lead): a lead step belongs to
 // a lead run and its daily reading, its allowlist has no thesis condition,
@@ -195,7 +195,7 @@ func Create(ctx context.Context, pool *pgxpool.Pool, subjectID string, in Input,
 	if n := utf8.RuneCountInString(question); n > QuestionMax {
 		return nil, refuse(400, "The question has %d characters; shorten it to %d or fewer.", n, QuestionMax)
 	}
-	fresh := true // the operator asked for fresh web research by default
+	fresh := true // fresh web research is the default
 	if in.Fresh != nil {
 		fresh = *in.Fresh
 	}
@@ -289,7 +289,7 @@ func Create(ctx context.Context, pool *pgxpool.Pool, subjectID string, in Input,
 	return out, nil
 }
 
-// Proposal is one action an answer proposes, waiting for the operator.
+// Proposal is one action an answer proposes, waiting for the user.
 type Proposal struct {
 	ID          string          `json:"id"`
 	Seq         int             `json:"seq"`

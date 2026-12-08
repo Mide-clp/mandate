@@ -7,8 +7,8 @@ package portfolio
 //
 //   - added: watched through the Watch verb (a subject_events row to
 //     watchlist written by the console, the only writer of Watch), or on no
-//     list at all. Rows other writers left, such as the legacy migration's
-//     candidate to watchlist at 10 Oct 00:53 (actor migration), are not a
+//     list at all. Rows other writers left, such as the migration's
+//     candidate to watchlist (actor migration), are not a
 //     Watch. These go on Mandate picks, dated by
 //     the Watch (added_at is the event's time), priced by the stored mark
 //     nearest after the Watch within a day, else by a live quote now (the
@@ -16,9 +16,9 @@ package portfolio
 //     else with no entry price (a protocol with no token, say). added_by is
 //     "user" for a Watch pressed in the console, "mandate" for a coin on no
 //     list.
-//   - left: on one of the operator's own lists with no Watch event, so the
+//   - left: on one of the user's own lists with no Watch event, so the
 //     status came from adding it there (EnsureSubject lifts it). These stay
-//     where the operator put them.
+//     where the user put them.
 //
 // Idempotent: a subject on Mandate picks is never looked at, and the insert
 // is on conflict do nothing. A dry run does every read and write inside a

@@ -1,6 +1,5 @@
-// Package labels gives every find and every asset a few plain labels (the
-// operator, 12 Oct 2026: "I want each discovered to have labels like meme,
-// protocol, project"). The labels are derived by rules from what the feeds
+// Package labels gives every find and every asset a few plain labels, such
+// as meme, protocol and project. The labels are derived by rules from what the feeds
 // already store, with no AI: the find's kind, its DefiLlama category, its
 // CoinGecko category tags, its name, symbol and address, and its
 // DexScreener profile's own words. The Scout refines them when it reads the

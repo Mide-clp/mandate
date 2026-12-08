@@ -2,7 +2,7 @@ package equity
 
 import "strings"
 
-// The ETF universe moved here from core/internal/themes (14 Oct 2026) so
+// The ETF universe lives here, not in core/internal/themes, so
 // the daily portfolio review (core/internal/portfolio) can tell an ETF
 // from a company without importing the themes; themes/universe.go keeps
 // its names as aliases.

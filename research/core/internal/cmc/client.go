@@ -5,7 +5,7 @@
 // request.
 //
 // What the free Basic plan allows (coinmarketcap.com/api/pricing and the
-// documentation at coinmarketcap.com/api/documentation, read 20 Oct 2026):
+// documentation at coinmarketcap.com/api/documentation):
 // 15,000 call credits a month, 50 requests a minute, one key, data that
 // updates every 60 seconds, one convert currency a call. The day resets at
 // UTC midnight and the month at the calendar month. Among the endpoints it
@@ -545,8 +545,7 @@ var ErrTooSoon = errors.New("coinmarketcap: DEX price asked recently; the next c
 
 // DexPrice reads one token's DEX price (/v1/dex/token/price, platform and
 // address, as the endpoint reference names them). Optional class, 1 credit,
-// at most once per DexEvery per token. Not verified live: there is no key
-// yet (20 Oct 2026).
+// at most once per DexEvery per token. Not verified live.
 func (c *Client) DexPrice(ctx context.Context, chain, address string) (*DexQuote, error) {
 	if !c.On() {
 		return nil, ErrOff

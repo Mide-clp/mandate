@@ -86,7 +86,7 @@ func loadSteps(ctx context.Context, q Querier, chainID string) ([]stepRow, error
 // Compile turns a decided chain into the inline definition its run
 // follows: one lead_apply stage per step, a review gate after any step
 // that asked for one, and a denied or skipped step kept as a stage that is
-// always skipped, so the run's shape is the flow the operator saw.
+// always skipped, so the run's shape is the flow the user saw.
 func Compile(chainID string, steps []stepRow) *workflow.Definition {
 	d := &workflow.Definition{Name: workflow.LeadChainWorkflow, Version: 1}
 	gated := map[int]bool{}

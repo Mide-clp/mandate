@@ -11,7 +11,7 @@ import (
 
 func near(a, b float64) bool { return math.Abs(a-b) < 1e-6 }
 
-// The 12 Oct day: deep dives spent $2.06 against a $1.70 research budget
+// A day where deep dives spent $2.06 against a $1.70 research budget
 // and scouting $0.01 of its $0.10. The cap counts research only up to its
 // budget, so scouting keeps its allowance and the day is not at the cap.
 func TestComputeProtectsCheapStages(t *testing.T) {

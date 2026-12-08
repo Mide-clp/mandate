@@ -16,8 +16,7 @@ import (
 // layer 1 coins below, or a protocol's main chain from DefiLlama. A
 // Solana mint the resolver found for a coin whose home is not known is
 // never shown as its address: CoinGecko lists bridged copies on Solana
-// for many Ethereum tokens (BAT, INJ), and that was what made every coin
-// read "Solana" (15 Oct 2026).
+// for many Ethereum tokens (BAT, INJ), so such a coin would read "Solana".
 type Place struct {
 	// Chain is the chain id the links table uses (solana, ethereum, base),
 	// or the stored value when the table does not know it; empty when not

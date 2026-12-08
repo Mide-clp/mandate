@@ -407,8 +407,8 @@ func TestBackfillPicks(t *testing.T) {
 	}
 }
 
-// The live shape on 11 Oct 2026: the legacy migration wrote candidate to watchlist (actor migration, 10 Oct 00:53)
-// for every coin it put on the operator's lists, and the operator pressed Watch on one protocol. Only the Watch counts:
+// The migration wrote candidate to watchlist (actor migration) for every coin
+// it put on the user's lists, and the user pressed Watch on one protocol. Only the Watch counts:
 // the migrated coins stay on their own lists, and only the watched protocol goes on Mandate picks.
 func TestBackfillPicksIgnoresMigrationEvents(t *testing.T) {
 	pool := pgPool(t)

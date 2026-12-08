@@ -15,8 +15,8 @@ import (
 
 // DexScreenerFeed reads the latest paid token profiles and the top boosts.
 // Both are paid placements: projects pay DexScreener to appear there, so the
-// lists are mostly memecoins. Since 12 Oct 2026 (1,288 finds in 7 days, 3
-// past the safety check) each listed token's pools are read in batches of
+// lists are mostly memecoins, and few pass the safety check. So each
+// listed token's pools are read in batches of
 // 30 per chain, and only a token whose best pool clears the liquidity and
 // 24 hour volume floors is kept; the poller also caps new DexScreener finds
 // a day (feed_dexscreener_daily_cap). The gate and the Scout discount what

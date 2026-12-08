@@ -1,7 +1,7 @@
 package themes
 
-// The daily theme review (operator, 20 Oct 2026: "do you think we can have
-// Mandate refresh daily for our theme if anything needs updating").
+// The daily theme review: it checks every theme each day for what needs
+// updating.
 //
 // Once a day at schedule_theme_review (21:45 UTC by default, after the
 // thesis checks at 21:30) and only while themes_review_enabled is on and
@@ -30,7 +30,7 @@ package themes
 // changed the most, at most themes_review_ai_cap a day; and at most one
 // thesis rebuild a day, when a theme turned Fading, its leader changed or
 // a condition is no fair test. The rebuild is an ordinary thesis_build
-// that lands as a proposed version for the operator to accept or reject;
+// that lands as a proposed version for the user to accept or reject;
 // it never replaces the thesis on its own.
 
 import (
@@ -68,7 +68,7 @@ func StageWordOf(stage string) string {
 	return ""
 }
 
-// The review's thresholds (the operator's approved defaults, 20 Oct 2026).
+// The review's thresholds (the approved defaults).
 const (
 	ReviewMembersMoved  = 3    // members joined or left in 7 days
 	ReviewBreadthPoints = 20.0 // breadth points in 7 days

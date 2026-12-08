@@ -376,9 +376,8 @@ func (s *Server) getReport(w http.ResponseWriter, r *http.Request) {
 	}
 	runID, _ := rep["run_id"].(string)
 	// A deep dive's claims live on its researchers' runs, not on the
-	// Synthesis run the report hangs off (a stock's 13 Oct ONDS dive showed
-	// "0 claims from 0 sources" with 28 claims in its bundle; every bundled
-	// report did). Read every run of the report's bundle, once per claim id
+	// Synthesis run the report hangs off. Read every run of the report's
+	// bundle, once per claim id
 	// (a role can write the same claim twice), the report's own run alone
 	// for a single run report.
 	ev, err := many(ctx, s.pool, `select id, component, source_type, source_url, retrieved_at, published_at, claim, excerpt,
@@ -710,7 +709,7 @@ func (s *Server) putSettingTyped(w http.ResponseWriter, r *http.Request, key str
 		return answer(id, v, err)
 	}
 	// Anything else is not a setting: refuse it rather than store a row
-	// nothing reads (the Settings audit, 11 Oct 2026).
+	// nothing reads.
 	return answer(0, nil, settings.Refuse("There is no setting called "+key+"."))
 }
 

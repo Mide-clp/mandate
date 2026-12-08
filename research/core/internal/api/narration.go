@@ -420,8 +420,8 @@ func (s *Server) needsYou(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"rows": rows, "more": more, "running_bundles": running, "first_run": s.firstRun(ctx),
 		"last_decision": s.lastDecision(ctx), "next_expected": s.nextExpected(ctx), "lede": ledeOf(rows),
-		// the operator's own jobs held by the AI services' own caps or
-		// switches (13 Oct 2026), for the top bar's pill
+		// the user's own jobs held by the AI services' own caps or
+		// switches, for the top bar's pill
 		"service_wait": s.yourWait(ctx, s.serviceBoard(ctx, time.Now())),
 	})
 }

@@ -1,7 +1,7 @@
 package feeds
 
 // The feed tests read recorded fixtures under testdata: each service's real
-// answer as recorded on 12 Oct 2026, trimmed, with fictional tokens, coins
+// answer as recorded live, trimmed, with fictional tokens, coins
 // and addresses. No test calls a live service.
 
 import (

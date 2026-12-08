@@ -1,7 +1,5 @@
-// Package figures says what a thesis condition compared, in plain words
-// (operator, 18 Oct 2026: "for when thesis breaks, we don't see the data
-// compared, for instance pump thesis just broke, but I don't know by what
-// figures it does").
+// Package figures says what a thesis condition compared, in plain words,
+// so a user can see the figures behind a broken thesis.
 //
 // Every place a condition appears (the position card, the position file, the
 // asset page, the exit prompt and condition notifications, the daily review)

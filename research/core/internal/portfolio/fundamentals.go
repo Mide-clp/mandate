@@ -1,7 +1,7 @@
 package portfolio
 
-// A stock's fundamentals for the asset page (the asset page redesign, 18 Oct
-// 2026): the figures the nightly data snapshot already holds (subject_facts,
+// A stock's fundamentals for the asset page: the figures the nightly data
+// snapshot already holds (subject_facts,
 // market block), picked and labelled in the desk's words, each with its
 // source and date, or the reason it is missing. Nothing is fetched here.
 

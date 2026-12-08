@@ -190,7 +190,7 @@ func (s *Sources) CoinGecko(ctx context.Context, ids []string) (map[string]float
 
 // TokenChain is where CoinGecko prices a token by contract address: its
 // asset platform for /simple/token_price and its network for the on-chain
-// simple price. The watched chains only (11 Oct 2026); ids read from
+// simple price. The watched chains only; ids read from
 // /asset_platforms and /onchain/networks and verified live.
 type TokenChain struct {
 	Platform string
@@ -220,8 +220,7 @@ const (
 	OnchainBatch    = 30
 	// MaxTokenAge rejects a CoinGecko token price whose last update is
 	// older than this: a token CoinGecko stopped tracking keeps its last
-	// price for days (one portfolio token was 53 hours old, 11 Oct 2026),
-	// and the next source is then the truer mark.
+	// price for days, and the next source is then the truer mark.
 	MaxTokenAge = 6 * time.Hour
 )
 

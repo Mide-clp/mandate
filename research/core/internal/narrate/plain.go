@@ -9,8 +9,8 @@ import (
 	"github.com/mide-clp/mandate/research/platform/go/events"
 )
 
-// Plain-language queue copy (component-plain-language, operator decision
-// 11 Oct 2026): every number says what it counts, chances are "about N in
+// Plain-language queue copy (component-plain-language): every number says
+// what it counts, chances are "about N in
 // 10", direction names the benchmark, errors give cause and fix, and a
 // decision row says what its verb does.
 
@@ -42,7 +42,7 @@ func Direction(direction string) string {
 }
 
 // Confidence: "confidence low (30%)", the word first and the percent beside
-// it (operator glossary, 18 Oct 2026): low under 45%, medium 45 to 69%,
+// it (the glossary): low under 45%, medium 45 to 69%,
 // high 70% and up.
 func Confidence(p float64) string {
 	word := "low"

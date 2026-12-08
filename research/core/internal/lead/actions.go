@@ -1,15 +1,15 @@
-// Package lead is the lead agent (migration 0060, from the approved AI
-// audit, section 4): once a day it reads Mandate's own state, built in
+// Package lead is the lead agent (migration 0060): once a day it reads
+// Mandate's own state, built in
 // code into a digest, and one AI call on the reasoning tier turns that into
 // at most a few chains of proposals. It only proposes. Each proposal carries
 // its action and asset, a plain reason, evidence that points at stored rows,
 // the cost and which budget pays, what happens if denied, an expiry and the
-// job it would queue. Nothing runs before the operator accepts; an accepted
+// job it would queue. Nothing runs before the user accepts; an accepted
 // chain becomes one workflow run whose lead_apply steps queue real jobs
 // through the existing queue, budgets, pauses and kill switch.
 //
-// Every action is proposed for the operator to accept or deny until the
-// operator trusts the lead; it never closes a position itself, it prompts.
+// Every action is proposed for the user to accept or deny until the
+// user trusts the lead; it never closes a position itself, it prompts.
 package lead
 
 import (

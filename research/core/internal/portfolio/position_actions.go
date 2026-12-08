@@ -1,9 +1,7 @@
 package portfolio
 
-// Research and theses from the book (operator, 14 Oct 2026: "there's no way
-// to run research/thesis from my portfolio, it only shows when the thesis has
-// been run with link to position"). Every open position offers Research
-// this (one deep dive in the operator's lane, the same queue rule as the
+// Research and theses from the book. Every open position offers Research
+// this (one deep dive in the user's lane, the same queue rule as the
 // watchlists: never two at once) and Build thesis or Rebuild thesis (a
 // thesis_build for the book's own scope), each with what it costs and where
 // its budget stands; the book offers both for every position at once. An

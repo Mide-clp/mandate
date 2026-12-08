@@ -13,7 +13,7 @@ import (
 // The stock backtest: two years of
 // daily closes and volumes from Yahoo's chart history for SPY, QQQ, the
 // uranium and nuclear ETF URA and eight of its US listed holdings (CCJ,
-// OKLO, NXE, UEC, LEU, SMR, UUUU, DNN), recorded 13 Oct 2026
+// OKLO, NXE, UEC, LEU, SMR, UUUU, DNN), recorded live
 // (testdata/uranium_2025.json, public price data), with each holding's
 // shares outstanding as SEC EDGAR gives them (LEU and SMR report shares per
 // class only, so their market cap is unknown and the leader rule cannot

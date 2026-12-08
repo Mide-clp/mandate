@@ -609,9 +609,8 @@ func (s *Server) getSignoff(w http.ResponseWriter, r *http.Request) {
 }
 
 // approvedWaits says, for each approved find, where its deep dive stands
-// and, while it is queued, what it waits for in plain words: on 13 Oct six
-// approved deep dives waited behind DeepSeek's own cap and the list only
-// said "its deep dive is in the queue or done".
+// and, while it is queued, what it waits for in plain words, such as a
+// service's own cap.
 func (s *Server) approvedWaits(ctx context.Context, rows []signoff.Row, now time.Time) {
 	var sb *controls.ServiceBoard
 	read := false
