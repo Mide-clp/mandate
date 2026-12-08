@@ -67,7 +67,7 @@ type PumpPortalConfig struct {
 // PPEvent is one stream message about a token. Kind is new_token
 // (txType create), migration (txType migrate), or other.
 //
-// Fields as seen live on 8 Nov 2026 for a create: signature,
+// Fields as seen live for a create: signature,
 // traderPublicKey, txType, mint, solInPool, tokensInPool, initialBuy,
 // solAmount, newTokenBalance, marketCapSol, name, symbol, uri, pool. Pool
 // names the launchpad ("pump", "bonk", ...): the new token stream is not

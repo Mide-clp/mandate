@@ -166,7 +166,7 @@ func TestPriceHistoryEndpoints(t *testing.T) {
 
 func TestRobinhoodChainMaps(t *testing.T) {
 	// One id everywhere for Robinhood Chain: DexScreener chainId, CoinGecko asset platform and GeckoTerminal network
-	// are all "robinhood" (checked 11 Oct 2026); it pays gas in ETH, so ETH is its benchmark.
+	// are all "robinhood"; it pays gas in ETH, so ETH is its benchmark.
 	for _, in := range []string{"robinhood", "Robinhood Chain", "robinhood-chain"} {
 		if got := normaliseChain(in); got != "robinhood" {
 			t.Errorf("normaliseChain(%q) = %q", in, got)

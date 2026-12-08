@@ -1,5 +1,4 @@
 /**
- * Shared since 11 Oct 2026 (Watchlists, Portfolio): moved here from screens/money when Money moved to lib/motion/stage.ts.
  * Stage choreography (interaction-feel, Feather Atlas): the detail panel swaps out together in 200 ms and in one
  * child at a time 45 ms apart; the stage view switches direction-aware with a slight overshoot over 780 ms. Svelte
  * transitions run as Web Animations at runtime; under reduced motion each keeps the state change as a short fade.

@@ -1,5 +1,5 @@
 /**
- * The Guide's isometric projection (the Workbench direction, chosen 11 Oct 2026): 2:1 dimetric, the pixel-art
+ * The Guide's isometric projection: 2:1 dimetric, the pixel-art
  * "isometric" (26.57 degrees). World x runs down and right on screen, y runs down and left, z is up; the origin is
  * wherever the drawing translates it. Light comes from the top left, so a top face takes a ramp's highlight, a face
  * looking down-left (+y normal) its base and a face looking down-right (+x normal) its shade, and cast shadows fall

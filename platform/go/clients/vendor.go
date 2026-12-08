@@ -89,7 +89,7 @@ type Bucket struct {
 // replaces it (PlanRates). GeckoTerminal keyless is 10 a minute per IP (the
 // swagger's figure; the FAQ says 30, the plan budgets 10); DexScreener 60 a
 // minute on profiles and boosts, 300 on tokens and pairs (its OpenAPI file).
-// Tries follow brief section 11: Jupiter and GeckoTerminal retry once
+// Jupiter and GeckoTerminal retry once
 // within the slot.
 var Buckets = map[string]Bucket{
 	"jupiter":           {Vendor: VendorJupiter, Name: "jupiter", PerSecond: 1, Burst: 1, Tries: 2},
@@ -104,7 +104,7 @@ var Buckets = map[string]Bucket{
 }
 
 // PlanRates are the keyed vendors' rates per plan, requests a second across
-// every app, by bucket (checked 8 Nov 2026). Jupiter counts per
+// every app, by bucket. Jupiter counts per
 // organisation in a sliding window; Solana Tracker documents no rate above
 // Free, so its 3 a second is kept as a ceiling on every plan.
 var PlanRates = map[string]map[string]map[string]float64{
@@ -132,7 +132,7 @@ var PlanMonthlyCaps = map[string]map[string]float64{
 }
 
 // DefaultPlans are the plans assumed when VendorOptions.Plans does not name
-// one: the plan each key was on when checked live (8 Nov 2026: Jupiter
+// one: the plan each key was on when checked live (Jupiter
 // answered with a 10 per 10 second window, Helius refused
 // transactionSubscribe as a free plan feature). A full desk needs
 // Jupiter and Helius Developer and Solana Tracker Advanced; name them in

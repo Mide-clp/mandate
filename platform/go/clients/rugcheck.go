@@ -101,7 +101,7 @@ type RugHolder struct {
 
 // RugFull is the part of the full report the desk reads at the 24 hour
 // grade (rugged as a cross check, never the label), typed
-// from the reply recorded on 8 Nov 2026. RugCheck publishes no schema for
+// from a recorded reply. RugCheck publishes no schema for
 // this route (its swagger lists none), so every field is optional and
 // DetectedAt stays text.
 type RugFull struct {
@@ -140,7 +140,7 @@ func (rep *RugReport) Full() (*RugFull, error) {
 
 // RugSummary is RugCheck's report summary (GET
 // /v1/tokens/{mint}/report/summary): the score, the normalised score, the
-// listed risks and the LP locked share, as recorded on 8 Nov 2026. A curve
+// listed risks and the LP locked share, as recorded live. A curve
 // token reads lpLockedPct 0, which the screen ignores on the curve.
 type RugSummary struct {
 	TokenProgram    string          `json:"tokenProgram"`

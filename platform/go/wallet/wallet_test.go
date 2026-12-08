@@ -13,7 +13,7 @@ import (
 )
 
 // buildReply is the part of a Jupiter /swap/v2/build reply the tests read
-// (meme/fixtures/live, recorded keyless on 8 Nov 2026 for a throwaway
+// (meme/fixtures/live, recorded keyless for a throwaway
 // taker whose private half was discarded).
 type buildReply struct {
 	Taker string `json:"taker"`

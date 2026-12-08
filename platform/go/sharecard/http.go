@@ -20,6 +20,8 @@ func (r *Renderer) Serve(w http.ResponseWriter, req *http.Request, c Card, s Siz
 		status := http.StatusInternalServerError
 		if errors.Is(err, ErrAddress) {
 			status = http.StatusForbidden
+		} else if errors.Is(err, ErrNote) {
+			status = http.StatusUnprocessableEntity
 		}
 		http.Error(w, "The share image could not be drawn.", status)
 		return

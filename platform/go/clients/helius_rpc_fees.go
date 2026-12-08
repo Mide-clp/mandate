@@ -6,7 +6,7 @@ import (
 )
 
 // PriorityFeeLevels are getPriorityFeeEstimate's levels in microlamports per
-// compute unit (helius.dev priority fee docs, 8 Nov 2026): min, low p25,
+// compute unit (helius.dev priority fee docs): min, low p25,
 // medium p50, high p75, veryHigh above p95 with headroom, unsafeMax the max.
 type PriorityFeeLevels struct {
 	Min       float64 `json:"min"`

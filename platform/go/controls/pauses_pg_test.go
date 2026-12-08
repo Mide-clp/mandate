@@ -33,11 +33,11 @@ func TestPausesAndKillSwitch(t *testing.T) {
 	if err != nil || !s || info.Scope != alice || info.Reason != "on holiday" {
 		t.Fatalf("alice paused: %v %+v %v", s, info, err)
 	}
-	// one user's pause never stops another user's work
+	// The pause of one user never stops the work of a different user.
 	if s, _, _ := controls.Stopped(ctx, pool, bob, loop); s {
 		t.Fatal("bob stopped by alice's pause")
 	}
-	// the operator pauses a loop for everyone
+	// The operator pauses a loop for all users.
 	controls.Pause(ctx, pool, loop, "admin", "upstream outage")
 	if s, info, _ := controls.Stopped(ctx, pool, bob, loop); !s || info.Scope != loop {
 		t.Fatalf("loop pause: %+v", info)

@@ -1,4 +1,4 @@
-// Package reckoner is Reckoner's share-card theme (Half-Life renamed, 11 Dec): Half-Life's faces and paper
+// Package reckoner is Reckoner's share-card theme: Half-Life's faces and paper
 // colours, the card ground of the designer's share.html (oklch 0.983 0.004 85) and the Reckoner mark: an ink
 // tile with a dotted upright (the day something was listed, launched or named) and a line crossing it into
 // what happened next, ending in the ember dot. Its cards use the Statement layout.

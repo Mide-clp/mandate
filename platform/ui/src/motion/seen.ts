@@ -1,8 +1,8 @@
 /**
  * The one first-sight trigger behind every scroll entrance (reveal.ts, rise.ts, screens/detail/rise.ts). Content is
- * visible by default and the entrance is only an enhancement (13 Oct 2026: a lower page stayed blank when the observer
- * never fired, on a busy machine, in a background tab, for a block taller than its threshold allowed, in print and in
- * find-in-page). So nothing below the fold is ever hidden while it waits:
+ * visible by default and the entrance is only an enhancement. A lower page can stay blank when the observer
+ * never fires: on a busy machine, in a background tab, for a block taller than its threshold allows, in print and in
+ * find-in-page. So nothing below the fold is ever hidden while it waits:
  *
  * - 'mount': a node already in view when it mounts enters at once, before the first paint;
  * - 'scroll': a node out of view stays fully drawn, and its entrance starts just before its first pixel arrives

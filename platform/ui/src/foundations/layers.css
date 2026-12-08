@@ -2,7 +2,7 @@
    after base.css and effects.css. The app's own app.css keeps the layer order, the token import and its Tailwind
    bridge; these rules are the parts that are the design system's, not the app's. */
 
-/* Pointer on everything that acts when clicked (operator, 11 Oct 2026: the cursor must say what is clickable). */
+/* Pointer on everything that acts when clicked. The cursor shows what is clickable. */
 :where(button, [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="switch"], summary, select, label:has(input:not(:disabled))) { cursor: pointer; }
 :where(button:disabled, [aria-disabled="true"]) { cursor: default; }
 

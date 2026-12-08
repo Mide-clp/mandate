@@ -137,7 +137,7 @@ test('night default carries non-colour per-theme overrides into the paper block'
   assert.equal(decl(paperBlk, 'radius-md'), '10px');
   assert.equal(decl(root, 'space-gutter'), '10px');
   assert.equal(decl(root, 'kind-gate'), '#334455');
-  assert.equal(decl(paperBlk, 'kind-gate'), '#334455'); // colour tokens are always themed; same value in both now
+  assert.equal(decl(paperBlk, 'kind-gate'), '#334455'); // colour tokens are always themed, so both themes have the same value
   assert.equal(b.json.night.kind.gate, '#334455');
 });
 

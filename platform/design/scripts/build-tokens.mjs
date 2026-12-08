@@ -1,4 +1,4 @@
-// The platform design system's build (7 Nov 2026): one token set for every app on the platform.
+// The platform design system's build: one token set for every app on the platform.
 // Reads platform/design/tokens/*.tokens.json (the single source) and writes, into the consuming app's folder:
 //   tokens.css   every token on :root (paper, the default), then the colour tokens re-resolved against the night
 //                base under :root[data-theme="night"]; no prefers-color-scheme block (each app resolves "system"

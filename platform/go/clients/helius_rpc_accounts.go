@@ -14,7 +14,7 @@ import (
 // for mint supply, plus getTransactionsForAddress for the stream's
 // reconnect backfill. The key travels in the URL (?api-key=), so the URL is
 // never logged or returned: errors name the host only, and Resp.URL is
-// SafeURL. Credits (helius.dev/docs/billing/credits, 8 Nov 2026): standard
+// SafeURL. Credits (helius.dev/docs/billing/credits): standard
 // RPC 1 (getMultipleAccounts by inference, U); getTransactionsForAddress 10
 // a call of up to 100 full transactions or 1,000 signatures.
 type HeliusRPC struct {
@@ -251,7 +251,7 @@ func (h *HeliusRPC) TransactionsForAddress(ctx context.Context, address string, 
 		opts["transactionDetails"] = "full"
 		opts["encoding"] = "base64"
 		// Version 1 transactions are on chain since 2026; asking for 0
-		// fails the whole page with -32015 (seen live on 8 Nov 2026).
+		// fails the whole page with -32015.
 		opts["maxSupportedTransactionVersion"] = 1
 		if o.Limit <= 0 || o.Limit > 100 {
 			o.Limit = 100

@@ -10,11 +10,11 @@ import (
 func near(a, b float64) bool { return math.Abs(a-b) < 1e-4 }
 
 func TestWilson(t *testing.T) {
-	// Worked by hand: k = 0 gives hi = z^2 / (n + z^2).
+	// When k is 0, hi is z^2 / (n + z^2).
 	if lo, hi := Wilson(0, 10, Z90); lo != 0 || !near(hi, Z90*Z90/(10+Z90*Z90)) {
 		t.Fatalf("0 of 10: %v %v", lo, hi)
 	}
-	// Symmetric: k of n mirrors n-k of n.
+	// The interval for k of n mirrors the interval for n-k of n.
 	lo1, hi1 := Wilson(7, 20, Z90)
 	lo2, hi2 := Wilson(13, 20, Z90)
 	if !near(lo1, 1-hi2) || !near(hi1, 1-lo2) || !(lo1 < 0.35 && 0.35 < hi1) {
