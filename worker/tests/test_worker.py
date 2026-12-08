@@ -46,9 +46,9 @@ def test_key_file_is_read_at_each_use_trimmed_and_empty_means_absent(settings, t
     f.write_text("  placeholder-from-file \n")
     assert settings.gemini_api_key == "placeholder-from-file"  # mounted after start: seen without a restart
     monkeypatch.setenv("MANDATE_GEMINI_API_KEY", "placeholder-from-env")
-    assert settings.gemini_api_key == "placeholder-from-file"  # the file wins
-    f.write_text("")
-    assert settings.gemini_api_key == "placeholder-from-env"   # then the variable
+    assert settings.gemini_api_key == "placeholder-from-env"   # the variable wins
+    monkeypatch.setenv("MANDATE_GEMINI_API_KEY", "")
+    assert settings.gemini_api_key == "placeholder-from-file"  # empty: the file again
     assert settings.has_key("google") and not settings.has_key("anthropic")
 
 
@@ -140,13 +140,14 @@ def test_agent_versions_match_the_lock(settings):
         assert registry["drafter"].tools == () and registry["case"].tools == ()
 
 
-def test_secret_file_is_read_before_the_variable(tmp_path, monkeypatch):
+def test_secret_variable_is_read_before_the_file(tmp_path, monkeypatch):
     f = tmp_path / "token"
     f.write_text("from-file\n")
     monkeypatch.setenv("MANDATE_INTERNAL_TOKEN", "from-env")
     monkeypatch.setenv("MANDATE_INTERNAL_TOKEN_FILE", str(f))
-    assert _read_secret("MANDATE_INTERNAL_TOKEN") == "from-file"
-    monkeypatch.delenv("MANDATE_INTERNAL_TOKEN_FILE")
     assert _read_secret("MANDATE_INTERNAL_TOKEN") == "from-env"
+    monkeypatch.delenv("MANDATE_INTERNAL_TOKEN")
+    assert _read_secret("MANDATE_INTERNAL_TOKEN") == "from-file"
     monkeypatch.delenv("MANDATE_CORE_URL", raising=False)
     assert Settings().core_url == "http://core:8803"
+

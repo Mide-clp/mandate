@@ -1,7 +1,7 @@
 """Configuration from environment variables and secret files.
 
-Every secret has a `<NAME>_FILE` variant for a mounted file, read first;
-the plain variable is the fallback. Keys are read on every use, so a key
+Every secret is its variable `<NAME>` or, when that is empty, the mounted
+file in `<NAME>_FILE`. Keys are read on every use, so a key
 mounted after start-up is seen without a restart. Nothing here prints a
 secret.
 """
@@ -26,17 +26,18 @@ AI_PROVIDERS = ("google",)
 
 
 def _read_secret(env_name: str, default_file: str = "") -> str | None:
-    """`<env_name>_FILE` (or `default_file` when that is unset) first, then
-    `<env_name>`; whitespace is trimmed and an empty value means absent."""
+    """`<env_name>` first (a value pasted into .env), then the file in
+    `<env_name>_FILE` (or `default_file` when that is unset), read at each
+    call; whitespace is trimmed and an empty value means absent."""
+    value = os.environ.get(env_name, "").strip()
+    if value:
+        return value
     path = (os.environ.get(f"{env_name}_FILE") or default_file).strip()
     if path:
         try:
             value = Path(path).read_text().strip()
         except OSError:
             value = ""
-        if value:
-            return value
-    value = os.environ.get(env_name, "").strip()
     return value or None
 
 

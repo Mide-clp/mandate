@@ -1,7 +1,7 @@
-// Package keys reads the service's secrets. Each secret is a one-value file
-// (named by NAME_FILE, else its usual name in the keys folder
-// MANDATE_KEYS_DIR) or, failing that, an environment variable NAME. A
-// file is re-read at every use, because the operator may paste a value in
+// Package keys reads the service's secrets. Each secret is the environment
+// variable MANDATE_NAME (a value pasted into .env) or, when that is empty, a
+// one-value file (named by NAME_FILE, else its usual name in the keys folder
+// MANDATE_KEYS_DIR). A file is re-read at every use, because the operator may paste a value in
 // while the service runs; surrounding whitespace is trimmed and an empty file
 // counts as absent. No function here returns a secret inside an error.
 package keys
@@ -24,8 +24,8 @@ const (
 	Console   = "CONSOLE_TOKEN" // the service operator's admin access
 	Internal  = "INTERNAL_TOKEN"
 	Research  = "RESEARCH_TOKEN" // the research engine's write token (internal/research)
-	// Admin is the operator's token for the admin API (curl only): read
-	// from its file alone, never made by the app.
+	// Admin is the operator's token for the admin API (curl only): its
+	// variable or its file, never made by the app.
 	Admin = "ADMIN_TOKEN"
 )
 
@@ -118,9 +118,13 @@ func Ensure(name string) (bool, error) {
 	return true, nil
 }
 
-// Get returns the secret's current value, trimmed. A missing or empty file
-// falls back to the environment variable; both empty is ErrAbsent.
+// Get returns the secret's current value, trimmed: the variable when it is
+// set, else the file. An empty variable or a missing or empty file counts as
+// absent; both absent is ErrAbsent.
 func Get(name string) (string, error) {
+	if v := strings.TrimSpace(env(name)); v != "" {
+		return v, nil
+	}
 	if p := Path(name); p != "" {
 		b, err := os.ReadFile(p)
 		if err == nil {
@@ -130,9 +134,6 @@ func Get(name string) (string, error) {
 		} else if !errors.Is(err, os.ErrNotExist) {
 			return "", errors.New("the file for " + name + " could not be read")
 		}
-	}
-	if v := strings.TrimSpace(env(name)); v != "" {
-		return v, nil
 	}
 	return "", ErrAbsent
 }

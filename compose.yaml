@@ -96,7 +96,7 @@ services:
       # 1: view as a wallet, for local testing only (.env.example)
       MANDATE_DEV_VIEW_AS: ${MANDATE_DEV_VIEW_AS:-}
       MANDATE_DEV_VIEW_AS_KEEP: ${MANDATE_DEV_VIEW_AS_KEEP:-}
-      # Keys: files in the keys folder (/keys), else these variables from .env.
+      # Keys: these variables from .env when set, else the files in the keys folder.
       MANDATE_KEYS_DIR: /keys
       # Live keys: KEYS_DIR in .env names a folder of one-value files
       # (coingecko_api_key, solana_rpc_url, gemini_api_key)
@@ -118,9 +118,10 @@ services:
       # to research-core and its reports read back. Empty address: off.
       MANDATE_RESEARCH_URL: ${MANDATE_RESEARCH_URL:-}
       MANDATE_RESEARCH_TOKEN_FILE: /run/live-keys/research_core_token
-      # Operator controls (curl only, README): without this file every
-      # admin address answers 404.
+      # Operator controls (curl only, README): without this token (variable
+      # or file) every admin address answers 404.
       MANDATE_ADMIN_TOKEN_FILE: /run/live-keys/mandate_admin_token
+      MANDATE_ADMIN_TOKEN: ${MANDATE_ADMIN_TOKEN:-}
       MANDATE_RESEARCH_SUBJECTS_PER_DAY: ${MANDATE_RESEARCH_SUBJECTS_PER_DAY:-10}
       MANDATE_RESEARCH_ASKS: ${MANDATE_RESEARCH_ASKS:-true}
       # Every other setting the core reads, passed on from .env when set;

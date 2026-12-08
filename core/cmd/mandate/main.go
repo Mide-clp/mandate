@@ -110,7 +110,7 @@ func main() {
 		log.Fatalf("%s: wallet sign-in: %v", app.Name, err)
 	}
 
-	srv := &api.Server{Store: st, Guard: guard, AdminToken: func() string { return keys.FileValue(keys.Admin) }, Wallet: wallet, Runner: runner, Chain: chain,
+	srv := &api.Server{Store: st, Guard: guard, AdminToken: func() string { return keys.Value(keys.Admin) }, Wallet: wallet, Runner: runner, Chain: chain,
 		Limits: fairuse.New(fairuse.PGCounter{Pool: pool}, api.Limits), CheckMinutes: checkMinutes, MaxTeamsPerWallet: 3,
 		Mode:          func(ctx context.Context) api.Mode { return mode() },
 		InternalToken: func() string { return keys.Value(keys.Internal) },

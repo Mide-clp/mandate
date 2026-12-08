@@ -74,3 +74,27 @@ func TestKeysFolderAndEnsure(t *testing.T) {
 		t.Fatal("made a token while the variable is set")
 	}
 }
+
+// A value pasted into .env (the variable) wins over the key file; an empty
+// variable falls back to the file, read again at each use.
+func TestVariableWinsOverFile(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "mandate_admin_token")
+	if err := os.WriteFile(p, []byte("from-file\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("MANDATE_ADMIN_TOKEN_FILE", p)
+	t.Setenv("MANDATE_ADMIN_TOKEN", " from-env ")
+	if v := Value(Admin); v != "from-env" {
+		t.Fatalf("variable set: %q", v)
+	}
+	t.Setenv("MANDATE_ADMIN_TOKEN", "")
+	if v := Value(Admin); v != "from-file" {
+		t.Fatalf("variable empty: %q", v)
+	}
+	if err := os.WriteFile(p, []byte("rotated"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if v := Value(Admin); v != "rotated" {
+		t.Fatalf("file changed: %q", v)
+	}
+}
