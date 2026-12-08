@@ -23,8 +23,12 @@ func pausePool(t *testing.T) *pgxpool.Pool {
 }
 
 // run runs a loop for a few of its ticks.
-func run(loop func(ctx context.Context)) {
-	ctx, cancel := context.WithTimeout(context.Background(), 250*time.Millisecond)
+func run(loop func(ctx context.Context)) { runFor(250*time.Millisecond, loop) }
+
+// runFor runs a loop for d: the scorer takes the oldest 20 unscored reports
+// first, and other tests leave theirs, so it needs longer than a claim.
+func runFor(d time.Duration, loop func(ctx context.Context)) {
+	ctx, cancel := context.WithTimeout(context.Background(), d)
 	defer cancel()
 	loop(ctx)
 }
@@ -174,7 +178,7 @@ func TestScorerHonoursVerdictPause(t *testing.T) {
 		t.Fatal("Verdict paused: the report was scored")
 	}
 	_, _, _ = controls.Set(ctx, pool, "verdict", false, "you", "")
-	run(func(ctx context.Context) { ScoreReports(ctx, pool, 20*time.Millisecond) })
+	runFor(5*time.Second, func(ctx context.Context) { ScoreReports(ctx, pool, 20*time.Millisecond) })
 	if !scored() {
 		t.Fatal("Verdict resumed: the report is still unscored")
 	}

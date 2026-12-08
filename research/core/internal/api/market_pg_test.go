@@ -204,7 +204,7 @@ func TestSubjectMarketAndFinding(t *testing.T) {
 	if strings.Join(order, ",") != "hard:blocklist:pass,hard:holder_count:pass,soft:mcap_band:pass,soft:website_and_social:fail" {
 		t.Fatalf("rows %v", order)
 	}
-	if c.Rows[2].Says != "market cap $288.3M, daily volume 0.050 of it" || c.Rows[2].Label != "Market cap" || c.Rows[2].Source != "api.coingecko.com" {
+	if c.Rows[2].Says != "market cap $288.3M, daily volume 0.050 of it" || c.Rows[2].Label != "Market cap" || c.Rows[2].Source != "CoinGecko" {
 		t.Fatalf("money in words: %+v", c.Rows[2])
 	}
 	if c.Rows[0].Source != "your settings" || c.Rows[0].SourceURL != "" || c.Rows[3].Fails != "No website or social accounts" {

@@ -11,8 +11,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mide-clp/mandate/research/core/internal/controls"
-	"github.com/mide-clp/mandate/research/platform/go/events"
 	"github.com/mide-clp/mandate/research/core/internal/settings"
+	"github.com/mide-clp/mandate/research/platform/go/events"
 	"github.com/mide-clp/mandate/research/platform/go/knobs"
 	"github.com/mide-clp/mandate/research/platform/go/loops"
 )

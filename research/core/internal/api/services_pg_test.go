@@ -34,6 +34,12 @@ const capsRaw = "waiting: agent_research: deepseek/deepseek-flash: service over 
 // TestServiceCapsAcrossThePages) and puts back what it changes. fallback is
 // the ai_fallback setting.
 func capsMorning(t *testing.T, fallback bool) (caller, func(string, ...any)) {
+	// whether a service has a key is read from the environment; nothing is
+	// called, so a stand-in lets these run on a machine with no provider key
+	for _, k := range []string{"ANTHROPIC_API_KEY", "DEEPSEEK_API_KEY", "GEMINI_API_KEY"} {
+		t.Setenv(k, "fake-provider-key")
+		t.Setenv(k+"_FILE", "")
+	}
 	c, exec := controlsServer(t)
 	ctx := context.Background()
 	pool := testPool(t)
@@ -44,6 +50,8 @@ func capsMorning(t *testing.T, fallback bool) (caller, func(string, ...any)) {
 	var provs, perBundle []byte
 	_ = pool.QueryRow(ctx, `select coalesce(jsonb_agg(to_jsonb(p)), '[]') from (select provider, enabled, daily_cap_usd, monthly_cap_usd, credit, credit_at from provider_settings) p`).Scan(&provs)
 	_ = pool.QueryRow(ctx, `select to_jsonb(per_bundle_usd) from budgets where id = 1`).Scan(&perBundle)
+	var daily []byte
+	_ = pool.QueryRow(ctx, `select to_jsonb(daily_usd) from budgets where id = 1`).Scan(&daily)
 	var bundles []string
 	if rows, err := pool.Query(ctx, `select id::text from run_bundles where status = 'done'`); err == nil {
 		for rows.Next() {
@@ -64,6 +72,7 @@ func capsMorning(t *testing.T, fallback bool) (caller, func(string, ...any)) {
 			select provider, enabled, daily_cap_usd, monthly_cap_usd, credit, credit_at
 			from jsonb_to_recordset($1::jsonb) as p(provider text, enabled boolean, daily_cap_usd numeric, monthly_cap_usd numeric, credit jsonb, credit_at timestamptz)`, string(provs))
 		x(`update budgets set per_bundle_usd = ($1::jsonb #>> '{}')::numeric where id = 1`, string(perBundle))
+		x(`update budgets set daily_usd = ($1::jsonb #>> '{}')::numeric where id = 1`, string(daily))
 		x(`update run_bundles set status = 'done' where id::text = any($1)`, bundles)
 		x(`delete from settings where key like 'budget\_%'`)
 		x(`update jobs set status = 'cancelled' where status = 'queued' and error = $1`, capsRaw)
@@ -81,7 +90,9 @@ func capsMorning(t *testing.T, fallback bool) (caller, func(string, ...any)) {
 	exec(`update provider_settings set credit = '{"available": true, "balances": [{"currency": "USD", "total": "4.12", "granted": "0", "topped_up": "4.12"}]}', credit_at = now() - interval '2 hours' where provider = 'deepseek'`)
 	exec(`update model_policy_versions set active = false where active`)
 	exec(`insert into model_policy_versions (policy, active, author, source) values ($1::jsonb, true, 'test', 'test')`, capsPolicy)
-	exec(`update budgets set per_bundle_usd = 0.50 where id = 1`)
+	// the test's own day: a $3 cap whatever an app's migration set (Mandate's
+	// 0064 sets $2, under the $2.29 spent below)
+	exec(`update budgets set per_bundle_usd = 0.50, daily_usd = 3 where id = 1`)
 	exec(`update run_bundles set status = 'failed' where status = 'done'`)
 	if _, _, err := controls.SetBudget(ctx, pool, "research", 2.65, "you"); err != nil {
 		t.Fatal(err)

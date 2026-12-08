@@ -94,7 +94,7 @@ func TestRegistryMatchesTheAgentFiles(t *testing.T) {
 		}
 		stage := ""
 		switch {
-		case a.TaskClass == "agent_research":
+		case a.TaskClass == "agent_research" || a.TaskClass == "agent_research_light": // light: the cheaper researchers (0065)
 			stage = Research
 		case a.TaskClass == "contrarian":
 			stage = Challenge

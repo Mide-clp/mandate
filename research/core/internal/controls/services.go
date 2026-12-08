@@ -42,7 +42,7 @@ import (
 // are not held.
 var KindTasks = map[string][]string{
 	"scout":           {"classify"},
-	"research":        {"agent_research", "contrarian", "compile"},
+	"research":        {"agent_research", "agent_research_light", "contrarian", "compile"},
 	"research_single": {"agent_research"},
 	"synthesis":       {"compile"},
 	"thesis_build":    {"compile"},
