@@ -151,3 +151,12 @@ def test_secret_variable_is_read_before_the_file(tmp_path, monkeypatch):
     monkeypatch.delenv("MANDATE_CORE_URL", raising=False)
     assert Settings().core_url == "http://core:8803"
 
+
+
+def test_plain_gemini_name(tmp_path, monkeypatch):
+    monkeypatch.setenv("MANDATE_GEMINI_API_KEY_FILE", str(tmp_path / "none"))
+    monkeypatch.setenv("MANDATE_GEMINI_API_KEY", "")
+    monkeypatch.setenv("GEMINI_API_KEY", " plain ")
+    assert _read_secret("MANDATE_GEMINI_API_KEY") == "plain"
+    monkeypatch.setenv("MANDATE_GEMINI_API_KEY", "prefixed")
+    assert _read_secret("MANDATE_GEMINI_API_KEY") == "prefixed"

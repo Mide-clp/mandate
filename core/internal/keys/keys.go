@@ -1,5 +1,6 @@
 // Package keys reads the service's secrets. Each secret is the environment
-// variable MANDATE_NAME (a value pasted into .env) or, when that is empty, a
+// variable MANDATE_NAME (a value pasted into .env; the CoinGecko, Solana RPC and
+// Gemini keys also under their plain names, COINGECKO_API_KEY and so on) or, when that is empty, a
 // one-value file (named by NAME_FILE, else its usual name in the keys folder
 // MANDATE_KEYS_DIR). A file is re-read at every use, because the operator may paste a value in
 // while the service runs; surrounding whitespace is trimmed and an empty file
@@ -28,6 +29,10 @@ const (
 	// variable or its file, never made by the app.
 	Admin = "ADMIN_TOKEN"
 )
+
+// plain are the keys also read under their plain names (COINGECKO_API_KEY,
+// after MANDATE_COINGECKO_API_KEY), the names the other apps use.
+var plain = map[string]bool{CoinGecko: true, SolanaRPC: true, Gemini: true}
 
 // ErrAbsent means the secret is not set, or its file is empty.
 var ErrAbsent = errors.New("not set")
@@ -124,6 +129,11 @@ func Ensure(name string) (bool, error) {
 func Get(name string) (string, error) {
 	if v := strings.TrimSpace(env(name)); v != "" {
 		return v, nil
+	}
+	if plain[name] {
+		if v := strings.TrimSpace(os.Getenv(name)); v != "" {
+			return v, nil
+		}
 	}
 	if p := Path(name); p != "" {
 		b, err := os.ReadFile(p)

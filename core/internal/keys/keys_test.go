@@ -98,3 +98,26 @@ func TestVariableWinsOverFile(t *testing.T) {
 		t.Fatalf("file changed: %q", v)
 	}
 }
+
+// The CoinGecko, RPC and Gemini keys are also read under their plain names;
+// the MANDATE_ name wins when both are set. Mandate's own tokens are not.
+func TestPlainNames(t *testing.T) {
+	t.Setenv("MANDATE_COINGECKO_API_KEY_FILE", "")
+	t.Setenv("MANDATE_KEYS_DIR", "")
+	t.Setenv("KEYS_DIR", "")
+	t.Setenv("MANDATE_COINGECKO_API_KEY", "")
+	t.Setenv("COINGECKO_API_KEY", " plain ")
+	if v := Value(CoinGecko); v != "plain" {
+		t.Fatalf("plain name: %q", v)
+	}
+	t.Setenv("MANDATE_COINGECKO_API_KEY", "prefixed")
+	if v := Value(CoinGecko); v != "prefixed" {
+		t.Fatalf("prefixed wins: %q", v)
+	}
+	t.Setenv("MANDATE_ADMIN_TOKEN_FILE", "")
+	t.Setenv("MANDATE_ADMIN_TOKEN", "")
+	t.Setenv("ADMIN_TOKEN", "plain-admin")
+	if Has(Admin) {
+		t.Fatal("ADMIN_TOKEN is not Mandate's admin token")
+	}
+}

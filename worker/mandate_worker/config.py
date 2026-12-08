@@ -25,11 +25,17 @@ GEMINI_KEY_FILE = "/run/secrets/gemini_api_key"
 AI_PROVIDERS = ("google",)
 
 
+# Keys also read under their plain names (after the MANDATE_ ones).
+PLAIN_NAMES = ("COINGECKO_API_KEY", "SOLANA_RPC_URL", "GEMINI_API_KEY")
+
+
 def _read_secret(env_name: str, default_file: str = "") -> str | None:
     """`<env_name>` first (a value pasted into .env), then the file in
     `<env_name>_FILE` (or `default_file` when that is unset), read at each
     call; whitespace is trimmed and an empty value means absent."""
     value = os.environ.get(env_name, "").strip()
+    if not value and env_name.startswith("MANDATE_") and env_name[8:] in PLAIN_NAMES:
+        value = os.environ.get(env_name[8:], "").strip()   # GEMINI_API_KEY, as the other apps name it
     if value:
         return value
     path = (os.environ.get(f"{env_name}_FILE") or default_file).strip()

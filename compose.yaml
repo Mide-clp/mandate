@@ -113,6 +113,9 @@ services:
       MANDATE_COINGECKO_API_KEY: ${MANDATE_COINGECKO_API_KEY:-}
       MANDATE_SOLANA_RPC_URL: ${MANDATE_SOLANA_RPC_URL:-}
       MANDATE_GEMINI_API_KEY: ${MANDATE_GEMINI_API_KEY:-}
+      COINGECKO_API_KEY: ${COINGECKO_API_KEY:-}
+      SOLANA_RPC_URL: ${SOLANA_RPC_URL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       MANDATE_INTERNAL_TOKEN_FILE: /data/internal_token
       # The research engine (profile research): coins people bring are sent
       # to research-core and its reports read back. Empty address: off.
@@ -178,6 +181,7 @@ services:
       MANDATE_CORE_URL: http://core:8803
       MANDATE_GEMINI_API_KEY_FILE: /run/live-keys/gemini_api_key
       MANDATE_GEMINI_API_KEY: ${MANDATE_GEMINI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       MANDATE_INTERNAL_TOKEN_FILE: /data/internal_token
     volumes:
       - ${MANDATE_KEYS_DIR:-./data/keys}:/keys:ro
