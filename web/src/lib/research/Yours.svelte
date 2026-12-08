@@ -26,7 +26,9 @@
   let { sym, mint, subjectId, anyway = false, onanyway, band = false, suggested = [], perDay = null, closed = '', canDive = false, diveAgain = '', few = false }: { sym: string; mint: string; subjectId: string | null; anyway?: boolean; onanyway?: () => void; band?: boolean; suggested?: string[]; perDay?: number | null; closed?: string; canDive?: boolean; diveAgain?: string; few?: boolean } = $props();
   const chips = $derived(suggested.length ? suggested.slice(0, 3) : ['What would break the case?', 'What changed this week?']);
 
-  type MyAsk = { id: string; state: 'working' | 'done' | 'unfinished' | string; question: string; asked_at: string; fresh: boolean; answer: string | null; would_change?: string[] | null; sources?: AskSource[] | null; answer_sources?: AskSource[] | null; gaps?: string[] | null };
+  type MyAsk = { id: string; state: 'working' | 'done' | 'unfinished' | string; question: string; asked_at: string; fresh: boolean; answer: string | null; would_change?: string[] | null; sources?: AskSource[] | null; answer_sources?: AskSource[] | null; gaps?: string[] | null;
+    /** While working: how long the answer takes, or when Mandate tries again after a busy moment. */
+    line?: string | null; retry_at?: string | null };
   /** One wallet's own data on a coin. It comes from one read and is never kept or shared. */
   type Mine = {
     mint: string; held: { amount?: number | null; value_usd: number | null; share: number | null; read_at: string | null } | null; on_list: boolean;
@@ -177,7 +179,7 @@
             {#if a.would_change?.length}<h4>What would change this answer</h4><ul>{#each a.would_change as w, j (j)}<li>{w}</li>{/each}</ul>{/if}
             {#if a.sources?.length}<h4>Sources</h4><ul>{#each a.sources as s, j (j)}<li>{tidy(s.claim)} <span class="faint">{#if safeUrl(s.url)}<a href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer">{s.source}</a>{:else}{s.source}{/if}{s.date ? ', ' + day(s.date) : ''}</span></li>{/each}</ul>{/if}
             {#if a.gaps?.length}<h4>What Mandate could not find</h4><ul>{#each a.gaps as g, j (j)}<li>{g}</li>{/each}</ul>{/if}
-          {:else if a.state === 'working'}<p class="muted">Mandate is working on your answer. It will appear here.</p>
+          {:else if a.state === 'working'}<p class="muted">{a.retry_at ? `Mandate was busy, so it tries again at ${resetWords(a.retry_at)}.` : a.line || 'Mandate is answering. It usually takes about a minute.'} The answer appears here.</p>
           {:else}<p class="muted">Mandate could not answer this question. Ask it again.</p>
           {/if}
         </div>
