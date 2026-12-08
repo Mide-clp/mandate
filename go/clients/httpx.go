@@ -314,6 +314,32 @@ func SecretValue(envName string) string {
 	return ""
 }
 
+// SecretValueFor reads a secret that an app may name with its prefix or without it, now. The variables come
+// first (prefix+name, then name: MANDATE_COINGECKO_API_KEY, then COINGECKO_API_KEY), then the files
+// (prefix+name+"_FILE", then name+"_FILE"). So every app accepts the plain names COINGECKO_API_KEY,
+// SOLANA_RPC_URL and GEMINI_API_KEY, and an app's own prefixed names still work.
+func SecretValueFor(prefix, name string) string {
+	names := []string{name}
+	if prefix != "" {
+		names = []string{prefix + name, name}
+	}
+	for _, n := range names {
+		if v := strings.TrimSpace(os.Getenv(n)); v != "" {
+			return v
+		}
+	}
+	for _, n := range names {
+		if p := strings.TrimSpace(os.Getenv(n + "_FILE")); p != "" {
+			if b, err := os.ReadFile(p); err == nil {
+				if v := strings.TrimSpace(string(b)); v != "" {
+					return v
+				}
+			}
+		}
+	}
+	return ""
+}
+
 // SecretFunc returns a function that calls SecretValue(envName) each time.
 func SecretFunc(envName string) func() string {
 	return func() string { return SecretValue(envName) }
