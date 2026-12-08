@@ -39,11 +39,11 @@ func tieOf(ctx context.Context, pool *pgxpool.Pool, teamID int64, mint string) *
 	var id int64
 	var title string
 	err := pool.QueryRow(ctx, `select p.id, p.title from mandate.proposal p join mandate.plan pl on pl.id = p.plan_id
-		where p.team_id = $1 and p.status in ('drafted', 'filed', 'approved') and (pl.sell_mint = $2 or pl.buy_mint = $2)
+		where p.team_id = $1 and p.status = 'open' and (pl.sell_mint = $2 or pl.buy_mint = $2)
 		order by p.id desc limit 1`, teamID, mint).Scan(&id, &title)
 	if err == nil {
-		return &Tie{Kind: "proposal", ProposalNumber: &id,
-			Line: fmt.Sprintf("Proposal %d is about it and waits for signatures: %s", id, strings.TrimSuffix(strings.TrimSpace(title), ".")+".")}
+		return &Tie{Kind: "suggestion", ProposalNumber: &id,
+			Line: fmt.Sprintf("Mandate suggests a change about it: %s", strings.TrimSuffix(strings.TrimSpace(title), ".")+".")}
 	}
 	var number int
 	var sentence string
@@ -56,6 +56,23 @@ func tieOf(ctx context.Context, pool *pgxpool.Pool, teamID int64, mint string) *
 			Line: "A rule of your team is broken on it: " + lowerFirstWord(strings.TrimSuffix(strings.TrimSpace(sentence), ".")) + "."}
 	}
 	return nil
+}
+
+// tooBigOn is the team's "no token too big" rule when its last check read
+// it outside the limit and this coin, at share of the treasury, is over it.
+func tooBigOn(ctx context.Context, pool *pgxpool.Pool, teamID int64, share *float64) *Tie {
+	if share == nil {
+		return nil
+	}
+	var number int
+	var sentence string
+	err := pool.QueryRow(ctx, `select number, sentence from mandate.policy_line where team_id = $1 and metric = 'largest_position_share'
+		and last_value is not null and last_value > threshold and $2 > threshold order by number limit 1`, teamID, *share).Scan(&number, &sentence)
+	if err != nil {
+		return nil
+	}
+	return &Tie{Kind: "rule", RuleNumber: &number,
+		Line: "A rule of your team is broken on it: " + lowerFirstWord(strings.TrimSuffix(strings.TrimSpace(sentence), ".")) + "."}
 }
 
 func lowerFirstWord(s string) string {
@@ -219,6 +236,8 @@ func treasuriesOf(srv *api.Server, st *store.Store, pool *pgxpool.Pool) func(ctx
 			}
 			// the same line the treasury's own page gives the coin
 			if tie := tieOf(ctx, pool, t.ID, mint); tie != nil {
+				x.Line = tie.Line
+			} else if tie := tooBigOn(ctx, pool, t.ID, x.Share); tie != nil {
 				x.Line = tie.Line
 			} else if line := brokenOn(ctx, srv, []string{mint})[mint]; line != "" {
 				x.Line = line

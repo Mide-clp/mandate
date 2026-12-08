@@ -75,15 +75,15 @@ func TestTieOf(t *testing.T) {
 	if tieOf(ctx, pool, team, "coinB") != nil || tieOf(ctx, pool, other, "coinA") != nil {
 		t.Fatal("a coin or a team with nothing got a tie")
 	}
-	// a proposal about it that waits comes first
+	// an open suggestion about it comes first
 	prop := one(`insert into mandate.proposal (team_id, treasury_id, plan_id, breach_id, status, title, reason, evidence, expires_at)
-		values ($1, $2, $3, $4, 'filed', 'Sell 10 AAA for USDC', 'r', '{1}', now() + interval '1 day') returning id`, team, tr, plan, breach)
+		values ($1, $2, $3, $4, 'open', 'Sell 10 AAA for USDC', 'r', '{1}', now() + interval '1 day') returning id`, team, tr, plan, breach)
 	tie = tieOf(ctx, pool, team, "coinA")
-	if tie == nil || tie.Kind != "proposal" || tie.ProposalNumber == nil || *tie.ProposalNumber != prop || !strings.Contains(tie.Line, "Sell 10 AAA for USDC.") {
+	if tie == nil || tie.Kind != "suggestion" || tie.ProposalNumber == nil || *tie.ProposalNumber != prop || !strings.Contains(tie.Line, "Sell 10 AAA for USDC.") {
 		t.Fatalf("proposal tie: %+v", tie)
 	}
 	// once it is carried out and the rule is back inside, nothing ties it
-	if _, err := pool.Exec(ctx, `update mandate.proposal set status = 'executed' where id = $1`, prop); err != nil {
+	if _, err := pool.Exec(ctx, `update mandate.proposal set status = 'done' where id = $1`, prop); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `update mandate.breach set closed_at = now() where id = $1`, breach); err != nil {
@@ -97,6 +97,17 @@ func TestTieOf(t *testing.T) {
 	}
 	if !rulesChecked(ctx, pool, team) {
 		t.Fatal("rules read as not checked after a check")
+	}
+	// "no token too big" read outside its limit ties the coin over it, with no sale
+	if _, err := pool.Exec(ctx, `update mandate.policy_line set metric = 'largest_position_share', threshold = 0.3, last_value = 1 where id = $1`, line); err != nil {
+		t.Fatal(err)
+	}
+	big, small := 1.0, 0.1
+	if tie := tooBigOn(ctx, pool, team, &big); tie == nil || tie.Kind != "rule" || !strings.Contains(tie.Line, "broken on it") {
+		t.Fatalf("too big: %+v", tie)
+	}
+	if tooBigOn(ctx, pool, team, &small) != nil || tooBigOn(ctx, pool, team, nil) != nil {
+		t.Fatal("a small coin got the too-big tie")
 	}
 
 	// Yours on a coin: a member's team treasury that holds it, with the
