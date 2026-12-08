@@ -43,6 +43,7 @@ import (
 	"github.com/mide-clp/mandate/internal/checkup"
 	"github.com/mide-clp/mandate/internal/tokenmeasures"
 	"github.com/mide-clp/mandate/internal/vault"
+	"github.com/mide-clp/mandate/internal/visitor"
 )
 
 // Kinds.
@@ -387,7 +388,9 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		per = DefaultPerDay
 	}
 	who := h.visitor(r)
-	if h.Counter != nil {
+	// the operator's own checks (admin token) count against no visitor's share
+	counted := h.Counter != nil && !visitor.Operator(r.Context())
+	if counted {
 		if n, err := h.Counter.Count(r.Context(), day, who, "resolve"); err == nil && n >= per {
 			w.Header().Set("Retry-After", fmt.Sprint(int(day.Add(24*time.Hour).Sub(now).Seconds())+1))
 			writeJSON(w, http.StatusTooManyRequests, problem{"limit",
@@ -404,7 +407,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadGateway, problem{"source", "Mandate could not look this up just now. Try again in a minute."})
 		return
 	}
-	if res.Kind != KindUnknown && h.Counter != nil {
+	if res.Kind != KindUnknown && counted {
 		_, _, _ = h.Counter.Incr(r.Context(), day, who, "resolve", per)
 	}
 	writeJSON(w, http.StatusOK, res)

@@ -26,6 +26,7 @@ import (
 	"github.com/mide-clp/mandate/internal/testkit"
 	"github.com/mide-clp/mandate/internal/testkit/synth"
 	"github.com/mide-clp/mandate/internal/vault"
+	"github.com/mide-clp/mandate/internal/visitor"
 )
 
 // key makes a synthetic address from a name at run time, so no address is
@@ -198,6 +199,14 @@ func TestHandlerFairUse(t *testing.T) {
 	}
 	if w := get(h, "NOSUCH"); w.Code != http.StatusTooManyRequests {
 		t.Fatalf("after the limit: %d", w.Code)
+	}
+	// the operator's own checks are past any visitor's limit
+	req := httptest.NewRequest(http.MethodGet, "/api/resolve?q="+k["wallet"].String(), nil)
+	req = req.WithContext(visitor.AsOperator(req.Context()))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("operator: %d %s", rec.Code, rec.Body)
 	}
 }
 
