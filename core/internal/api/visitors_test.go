@@ -173,3 +173,12 @@ func TestSignedOutNoteIsNotCounted(t *testing.T) {
 		t.Fatalf("reached the route %d times", reached)
 	}
 }
+
+// A signed-out resolve is never counted against the daily lookups here; the
+// resolve handler counts only a brand-new address itself.
+func TestResolveIsNotALookup(t *testing.T) {
+	r := httptest.NewRequest("GET", "/api/resolve?q=orca", nil)
+	if u := visitorUse(r); u != useRead {
+		t.Fatalf("resolve counts as %q", u)
+	}
+}

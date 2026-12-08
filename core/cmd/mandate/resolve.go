@@ -76,6 +76,17 @@ func useResolve(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 			addr).Scan(&x.Symbol, &x.Name)
 		return x, err == nil
 	}
+	// a Squads Mandate already has: a team's multisig or vault, or one a
+	// wallet keeps; a vault answers as its multisig, as a read of it does
+	r.KnownSquads = func(ctx context.Context, addr string) (resolve.Result, bool) {
+		var ms string
+		err := pool.QueryRow(ctx, `select multisig from mandate.treasury where multisig = $1 or vault = $1
+			union all select multisig from mandate.user_squads where multisig = $1 limit 1`, addr).Scan(&ms)
+		if err != nil || ms == "" {
+			return resolve.Result{}, false
+		}
+		return resolve.Result{Kind: resolve.KindSquads, ID: ms}, true
+	}
 	// a check-up runs on a Squads only: the paste box's own reading of the
 	// address says what it is, kept answers first
 	srv.CheckupKind = func(ctx context.Context, address string) (string, string, error) {

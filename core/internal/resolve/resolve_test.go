@@ -200,6 +200,13 @@ func TestHandlerFairUse(t *testing.T) {
 	if w := get(h, "NOSUCH"); w.Code != http.StatusTooManyRequests {
 		t.Fatalf("after the limit: %d", w.Code)
 	}
+	// at the limit, what is already known still answers and is not counted:
+	// a text this visitor resolved today, or one Mandate has answered
+	for _, q := range []string{"$exa", k["mint22"].String()} {
+		if w := get(h, q); w.Code != 200 {
+			t.Fatalf("known %q at the limit: %d", q, w.Code)
+		}
+	}
 	// the operator's own checks are past any visitor's limit
 	req := httptest.NewRequest(http.MethodGet, "/api/resolve?q="+k["wallet"].String(), nil)
 	req = req.WithContext(visitor.AsOperator(req.Context()))
@@ -207,6 +214,38 @@ func TestHandlerFairUse(t *testing.T) {
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("operator: %d %s", rec.Code, rec.Body)
+	}
+}
+
+// A Squads Mandate already has (Orca, read many times today) never counts
+// and answers at the limit, with no call to Solana; a vault answers as its
+// multisig. Only a new address counts.
+func TestHandlerKnownSquadsIsFree(t *testing.T) {
+	r, f, k := setup(t)
+	ms := k["multisig"].String()
+	vaultAddr := k["wallet"].String() // stands in for a vault the database has
+	r.KnownSquads = func(_ context.Context, a string) (Result, bool) {
+		if a == ms || a == vaultAddr {
+			return Result{Kind: KindSquads, ID: ms}, true
+		}
+		return Result{}, false
+	}
+	h := &Handler{Resolver: r, Counter: fairuse.NewMemCounter(), PerDay: 1, Key: func() []byte { return []byte("k") }}
+	if w := get(h, k["mint22"].String()); w.Code != 200 {
+		t.Fatalf("new address: %d", w.Code)
+	}
+	if w := get(h, k["tokacct"].String()); w.Code != http.StatusTooManyRequests {
+		t.Fatalf("second new address: %d", w.Code)
+	}
+	f.fail = true // no call to Solana is needed
+	for range 3 {
+		for _, q := range []string{ms, vaultAddr} {
+			w := get(h, q)
+			var res Result
+			if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &res) != nil || res.Kind != KindSquads || res.ID != ms {
+				t.Fatalf("known Squads %q at the limit: %d %s", q[:4], w.Code, w.Body)
+			}
+		}
 	}
 }
 

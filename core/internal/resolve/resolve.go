@@ -86,6 +86,10 @@ type Resolver struct {
 	// Known answers an address Mandate already has as a coin, with no
 	// call to Solana or CoinGecko; nil: none is known.
 	Known func(ctx context.Context, addr string) (Result, bool)
+	// KnownSquads answers an address Mandate already has as a Squads or
+	// one of its vaults (a team, a treasury, a kept Squads), its id the
+	// multisig, with no call; nil: none is known.
+	KnownSquads func(ctx context.Context, addr string) (Result, bool)
 	// Kept and Keep hold answers that do not change (a coin's address, a
 	// ticker, a multisig) across restarts; nil: memory only.
 	Kept func(ctx context.Context, key string) (Result, bool)
@@ -144,6 +148,12 @@ func (s *Resolver) Resolve(ctx context.Context, q string) (Result, error) {
 		}
 	}
 
+	if s.KnownSquads != nil && ticker.FindStringSubmatch(q) == nil {
+		if r, ok := s.KnownSquads(ctx, q); ok {
+			remember(r)
+			return r, nil
+		}
+	}
 	var r Result
 	var err error
 	switch m := ticker.FindStringSubmatch(q); {
@@ -168,6 +178,43 @@ func (s *Resolver) Resolve(ctx context.Context, q string) (Result, error) {
 		}
 	}
 	return r, nil
+}
+
+// Has reports whether q is already known, so answering it calls no one: a
+// text answered in the last hour or kept, a coin Mandate follows, or a
+// Squads or vault it already has.
+func (s *Resolver) Has(ctx context.Context, q string) bool {
+	q = strings.TrimSpace(q)
+	key := q
+	m := ticker.FindStringSubmatch(q)
+	if m != nil {
+		key = "$" + strings.ToUpper(m[1])
+	}
+	s.mu.Lock()
+	c, ok := s.cache[key]
+	s.mu.Unlock()
+	if ok && s.clock().Sub(c.at) < CacheFor {
+		return true
+	}
+	if s.Kept != nil {
+		if _, ok := s.Kept(ctx, key); ok {
+			return true
+		}
+	}
+	if m != nil {
+		return false
+	}
+	if s.KnownSquads != nil {
+		if _, ok := s.KnownSquads(ctx, q); ok {
+			return true
+		}
+	}
+	if s.Known != nil {
+		if _, ok := s.Known(ctx, q); ok {
+			return true
+		}
+	}
+	return false
 }
 
 // coin looks a ticker up: search, then the coin's page for its Solana mint.
@@ -355,6 +402,17 @@ func (h *Handler) visitor(r *http.Request) string {
 	return hex.EncodeToString(m.Sum(nil))[:32]
 }
 
+// textKey is a pasted text as the day's count keeps it: keyed, never raw.
+func (h *Handler) textKey(q string) string {
+	var k []byte
+	if h.Key != nil {
+		k = h.Key()
+	}
+	m := hmac.New(sha256.New, k)
+	m.Write([]byte("resolve text\x00" + strings.TrimSpace(q)))
+	return hex.EncodeToString(m.Sum(nil))[:24]
+}
+
 func writeJSON(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
@@ -390,6 +448,17 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	who := h.visitor(r)
 	// the operator's own checks (admin token) count against no visitor's share
 	counted := h.Counter != nil && !visitor.Operator(r.Context())
+	// only a text new to Mandate and to this visitor today counts, and a
+	// known one answers at the limit too: a Squads or vault Mandate has, a
+	// text answered or kept, or one this visitor resolved today
+	seen := "resolved:" + h.textKey(q)
+	if counted {
+		if n, err := h.Counter.Count(r.Context(), day, who, seen); err == nil && n > 0 {
+			counted = false
+		} else if h.Resolver.Has(r.Context(), q) {
+			counted = false
+		}
+	}
 	if counted {
 		if n, err := h.Counter.Count(r.Context(), day, who, "resolve"); err == nil && n >= per {
 			w.Header().Set("Retry-After", fmt.Sprint(int(day.Add(24*time.Hour).Sub(now).Seconds())+1))
@@ -409,6 +478,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if res.Kind != KindUnknown && counted {
 		_, _, _ = h.Counter.Incr(r.Context(), day, who, "resolve", per)
+		_, _, _ = h.Counter.Incr(r.Context(), day, who, seen, 1<<30)
 	}
 	writeJSON(w, http.StatusOK, res)
 }
