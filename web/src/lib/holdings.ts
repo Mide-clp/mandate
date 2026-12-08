@@ -37,6 +37,8 @@ export type HoldingsPage = {
   sentence: string;
   sub: string;
   read_at: string | null;
+  /** Empty when the read is fresh. Otherwise why Mandate shows an older read, e.g. today's wallet reads are used. */
+  read_note?: string;
   checked_at: string | null;
   total_usd: number | null;
   total_of: number;

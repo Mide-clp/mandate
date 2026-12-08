@@ -192,8 +192,9 @@
 <svelte:head>{#if !treasury}<title>{mine ? 'Your coins' : `Wallet ${short(address)}`} · Mandate</title>{/if}</svelte:head>
 
 {#snippet readAt()}{eyebrowAt}{/snippet}
-{#snippet eyebrow()}{#if treasury}<p class="eyebrow">Treasury research · <span class="mono">{short(address)}</span>{eyebrowAt}</p>{/if}{/snippet}
-{#snippet whose()}{#if !treasury}<WhoseLine {address} naming after={readAt} />{/if}{/snippet}
+{#snippet readNote()}{#if d?.read_note}<p class="rnote" role="status">{d.read_note}</p>{/if}{/snippet}
+{#snippet eyebrow()}{#if treasury}<p class="eyebrow">Treasury research · <span class="mono">{short(address)}</span>{eyebrowAt}</p>{@render readNote()}{/if}{/snippet}
+{#snippet whose()}{#if !treasury}<WhoseLine {address} naming after={readAt} />{@render readNote()}{/if}{/snippet}
 {#snippet other()}{#if !treasury}<p class="act"><AnotherAddress /></p>{/if}{/snippet}
 {#snippet tabs(x: HoldingsPage)}
   {#if mine}<nav class="tabs2" aria-label="Your coins"><a href="/" aria-current={tab === 'hold' ? 'page' : undefined}>Holdings {x.judged.length + x.listed.length}</a><a href="/?tab=list" aria-current={tab === 'list' ? 'page' : undefined}>Your list{listed === null ? '' : ` ${listed}`}</a></nav>
@@ -367,4 +368,5 @@
   .act.two { display: flex; gap: 10px; flex-wrap: wrap; }
   .addsec { margin: 8px 0 28px; }
   .addsec .faint { margin-top: 8px; color: var(--ink-2); }
+  .rnote { margin: 6px 0 0; font-size: 14px; color: var(--ink-2); max-width: 72ch; }
 </style>
