@@ -43,7 +43,7 @@ func TestMoneyPricesDisagree(t *testing.T) {
 // cannot say how much is in one coin, and the priced coins' share follows.
 func TestMoneyUnpricedLeads(t *testing.T) {
 	v, p, total := 10.0, 100.0, 10.0
-	other := "Unpr1ced1111111111111111111111111111111111"
+	other := key("unpriced").String()
 	pr := &check.Priced{Labels: map[string]string{}, By: map[string]*check.Token{}, Stable: map[string]bool{},
 		Vault: valuation.Vault{TotalUSD: &total},
 		Holdings: []store.SnapshotHolding{{Mint: check.WSOL, Symbol: "SOL", Amount: 0.1, PriceUSD: &p, ValueUSD: &v},
@@ -71,15 +71,15 @@ func TestMoneyUnpricedLeads(t *testing.T) {
 
 // A small coin whose two prices differ is named as the one that differs,
 // never the largest coin whose price is fine.
-func TestMoneyNamesTheCoinWhosePricesDiffer(t *testing.T) {
+func TestMoneyNamesCoinWithTwoPrices(t *testing.T) {
 	big, bigP := 15_000_000.0, 1.08
 	small, a, bb, gap := 142.0, 0.00000923, 0.0000229, 59.7
 	usdc, one := 990_000.0, 1.0
 	total := big + small + usdc
-	smallMint := "Sma11111111111111111111111111111111111111111"
+	smallMint := key("small coin").String()
 	pr := &check.Priced{Labels: map[string]string{}, By: map[string]*check.Token{smallMint: {A: &a, B: &bb}}, Stable: map[string]bool{check.DefaultStables[0]: true},
 		Vault: valuation.Vault{TotalUSD: &total},
-		Holdings: []store.SnapshotHolding{{Mint: "orcaMint1111111111111111111111111111111111", Symbol: "ORCA", Amount: big / bigP, PriceUSD: &bigP, ValueUSD: &big},
+		Holdings: []store.SnapshotHolding{{Mint: key("orca").String(), Symbol: "ORCA", Amount: big / bigP, PriceUSD: &bigP, ValueUSD: &big},
 			{Mint: check.DefaultStables[0], Symbol: "USDC", Amount: usdc, PriceUSD: &one, ValueUSD: &usdc, Stable: true},
 			{Mint: smallMint, Symbol: "ORCASM", Amount: small / a, PriceUSD: &a, ValueUSD: &small, Flag: valuation.FlagPricesDisagree, GapPct: &gap}},
 	}
