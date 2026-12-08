@@ -296,7 +296,7 @@
   <header class="chead">
     <div><div class="who"><span class="coin" aria-hidden="true">{#if safeUrl(read.coin.image) && !noImg}<img src={safeUrl(read.coin.image)} alt="" onerror={() => (noImg = true)} />{:else}{sym.slice(0, 4)}{/if}</span><div>
       <h1>{name}<small>{sym}</small></h1>
-      <p class="byline"><span>{bylineWords(read.sections.research?.at ?? null, read.built_at, read.next_refresh_at) || 'Research'}</span><span>The same for everyone who opens {sym}</span></p>
+      <p class="byline"><span>{bylineWords(read.research?.written_at ?? read.sections.research?.at ?? null, read.built_at, read.next_refresh_at) || 'Research'}</span><span>The same for everyone who opens {sym}</span></p>
     </div></div></div>
     <div class="acts"><a class="btn sm" href="#yours"><Icon name="wallet" />Yours</a></div>
   </header>
