@@ -1,4 +1,4 @@
 :root{--motion-fast:80ms;--motion-fill:260ms}
 .a{transition:scale var(--motion-fast) ease}
-.b{animation:1.8s linear infinite scan-drift}
-@keyframes scan-drift{to{background-position:0 6px}}
+.b{animation:0.5s ease-out both ui-reveal}
+@keyframes ui-reveal{from{opacity:0}to{opacity:1}}

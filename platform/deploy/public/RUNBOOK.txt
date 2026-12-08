@@ -1,9 +1,9 @@
-PUBLIC HOSTING RUNBOOK (Sat 12): Tare, Reckoner and Mandate on one server, behind Caddy, on HTTPS.
+PUBLIC HOSTING RUNBOOK: Tare, Reckoner and Mandate on one server, behind Caddy, on HTTPS.
 
 What you need
   - One Linux server with a public IPv4 address, Docker and the compose plugin (2.24 or newer), ports 80
     and 443 open, and 4 GB of memory or more. The three repositories cloned side by side, each with its .env
-    and key files in place as for local running (keys stay in each app's KEYS_DIR, never in this folder).
+    and keys in place as for local running (pasted into .env, or as files in KEYS_DIR; never in this folder).
   - No domain, DNS change or account: sslip.io answers <ip> for tare.<ip>.sslip.io. Caddy registers itself
     with Let's Encrypt on first start (no email needed) and keeps the certificates in EDGE_DATA_DIR.
 
@@ -11,7 +11,7 @@ What you need
      export PUBLIC_IP=203.0.113.10          # the server's public IPv4
 
 2. In each app's folder, before its first start: a real database password, owner-only .env and keys
-     cp .env.example .env            # then your settings
+     cp .env.example .env            # then paste the keys into it (README names them)
      platform/deploy/public/db-password.sh
    It puts a random password for the bundled database in .env (never shown) and does nothing for an external
    database (COMPOSE_FILE=compose.yaml:compose.db-external.yaml and DATABASE_URL in .env; the password is in the
@@ -22,7 +22,8 @@ What you need
      cd reckoner && docker compose -f compose.yaml -f platform/deploy/public/reckoner.public.yml up -d --build
      cd mandate  && docker compose -f compose.yaml -f platform/deploy/public/mandate.public.yml up -d --build
    With an external database, put compose.db-external.yaml after compose.yaml in each -f list.
-   (Reckoner's folder is half-life until the rename lands.) Each still listens on 127.0.0.1 only (8801, 8802, 8803). Check: curl -sI http://127.0.0.1:8801 (and 8802, 8803).
+   Each still listens on 127.0.0.1 only (8801, 8802, 8803). Check: curl -sI http://127.0.0.1:8801 (and 8802, 8803).
+   Without its CoinGecko key an app shows its setup page and its API answers 503 until the key is set.
 
 4. Start the edge (from any app's platform/deploy/public)
      cp edge.env.example .env && sed -i "s/^PUBLIC_IP=.*/PUBLIC_IP=$PUBLIC_IP/" .env
@@ -35,6 +36,10 @@ What you need
      curl -sI https://mandate.$PUBLIC_IP.sslip.io   | grep -iE '^HTTP|strict-transport'
    Then open each address, sign in with a wallet on Mandate (the message must name mandate.<ip>.sslip.io),
    and make a share link on Tare (it must start with https://tare.<ip>.sslip.io).
+   Cookies must be Secure (each Set-Cookie line ends with Secure):
+     curl -s -o /dev/null -D - https://tare.$PUBLIC_IP.sslip.io/api/me | grep -i set-cookie
+     curl -s -o /dev/null -D - -X POST -H "Origin: https://reckoner.$PUBLIC_IP.sslip.io" -H 'Content-Type: application/json' -d '{}' https://reckoner.$PUBLIC_IP.sslip.io/api/auth/signout | grep -i set-cookie
+     curl -s -o /dev/null -D - -X POST -H "Origin: https://mandate.$PUBLIC_IP.sslip.io" https://mandate.$PUBLIC_IP.sslip.io/auth/signout | grep -i set-cookie
 
 Fair use
   Per visitor address: ALL_PER_MINUTE (600) requests a minute in all and API_PER_MINUTE (60) on /api/*. Over
