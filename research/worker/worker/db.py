@@ -221,7 +221,28 @@ def fail_unknown_kinds(conn) -> int:
 
 
 def upsert_subject(conn, subject: dict[str, Any]) -> str:
-    """One row per (kind, chain, identifier, name); returns its id."""
+    """One row per (kind, chain, identifier, name); returns its id. A subject
+    named by its address (a token's mint) is the row already kept for that
+    address whatever its name: a job that carries no name, or another one,
+    must not start a second row for the same coin (8 Dec: a JUP dive with no
+    name wrote its report on a new, unnamed JUP, and the coin page never saw
+    it)."""
+    ident = (subject.get("identifier") or "").strip()
+    if ident:
+        found = conn.execute(
+            """
+            select id::text from subjects
+            where kind = %s and coalesce(chain, '') = coalesce(%s, '') and identifier = %s
+            order by (symbol is null), (name is null), created_at
+            limit 1
+            """,
+            (subject.get("kind", "project"), subject.get("chain"), ident),
+        ).fetchone()
+        if found:
+            if subject.get("url"):
+                conn.execute("update subjects set url = coalesce(url, %s), updated_at = now() where id = %s",
+                             (subject["url"], found["id"]))
+            return found["id"]
     row = conn.execute(
         """
         insert into subjects (kind, chain, identifier, name, url)
