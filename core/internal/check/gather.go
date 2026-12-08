@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"html"
+	"math"
 	"sort"
 	"strings"
 	"time"
@@ -176,6 +177,18 @@ func (g Gather) Price(ctx context.Context, sc store.Scope, bals *chainread.Balan
 	for _, m := range stables {
 		p.Stable[m] = true
 	}
+	if !g.NoPrices && g.CG != nil && len(p.Mints) > 0 {
+		// Any other coin counts too when CoinGecko puts it in its USD
+		// stablecoin category and its price is within PegBand of $1 now,
+		// so a coin that loses its peg stops counting.
+		if cat, err := g.CG.USDStablecoins(ctx); err == nil {
+			for _, m := range p.Mints {
+				if t := p.By[m]; !p.Stable[m] && cat[t.Meta.CoinID] && Pegged(t.B, t.A) {
+					p.Stable[m] = true
+				}
+			}
+		}
+	}
 	safetyOf := map[string]safety.Result{}
 	if g.Safety {
 		for _, m := range p.Mints {
@@ -221,6 +234,31 @@ func (g Gather) Price(ctx context.Context, sc store.Scope, bals *chainread.Balan
 		}
 	}
 	return p, nil
+}
+
+// PegBand is how far from $1 a stablecoin's price may be and still count.
+const PegBand = 0.02
+
+// Pegged reports whether a coin's price is within PegBand of $1: the market
+// price when CoinGecko gives one, else the pool price.
+func Pegged(market, pool *float64) bool {
+	p := market
+	if p == nil {
+		p = pool
+	}
+	return p != nil && math.Abs(*p-1) <= PegBand+1e-9
+}
+
+// StableMints are the mints counted as stablecoins, sorted.
+func (p *Priced) StableMints() []string {
+	out := []string{}
+	for m, ok := range p.Stable {
+		if ok {
+			out = append(out, m)
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // Markets adds to in the pools of every token that is not a stablecoin

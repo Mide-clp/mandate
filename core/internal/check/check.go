@@ -178,7 +178,7 @@ func (r *Runner) run(ctx context.Context, team store.Team, tr store.Treasury, po
 	}
 
 	// 5. What the measures need beyond holdings: safety, pools, history.
-	in := measures.Inputs{Holdings: pr.Measures, StableMints: stables, Now: now, History: map[string][]measures.PricePoint{}, Safety: pr.Safety}
+	in := measures.Inputs{Holdings: pr.Measures, StableMints: pr.StableMints(), Now: now, History: map[string][]measures.PricePoint{}, Safety: pr.Safety}
 	if hasPolicy && pol.MonthlyBurnUSD > 0 {
 		b := pol.MonthlyBurnUSD
 		in.MonthlyBurnUSD = &b

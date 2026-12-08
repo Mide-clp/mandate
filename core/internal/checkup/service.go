@@ -336,7 +336,7 @@ func (s *Service) Run(ctx context.Context, cu store.Checkup) error {
 	if g.found.Kind == KindWallet && !g.noPrices && pr.Vault.TotalUSD == nil {
 		return errNotFound // a plain wallet holding nothing CoinGecko can price
 	}
-	in := measures.Inputs{Holdings: pr.Measures, StableMints: stables, Now: g.now, History: map[string][]measures.PricePoint{}}
+	in := measures.Inputs{Holdings: pr.Measures, StableMints: pr.StableMints(), Now: g.now, History: map[string][]measures.PricePoint{}}
 	if !g.noPrices {
 		one := *pr
 		one.Mints = topByValue(pr, s.poolReads())
@@ -1209,7 +1209,7 @@ func (b *builder) fix() {
 	}
 	fx.Fixes = l.Share
 	line := store.Line{Metric: "largest_position_share", Op: "lte", Threshold: b.limits.largest}
-	res := station.Size(line, store.Policy{StableMints: b.s.stables()}, b.in, sizing.Caps{MaxUSD: b.s.maxProposalUSD(g)})
+	res := station.Size(line, store.Policy{StableMints: b.in.StableMints}, b.in, sizing.Caps{MaxUSD: b.s.maxProposalUSD(g)})
 	var plan *sizing.Plan
 	for i := range res.Plans {
 		if res.Plans[i].WithinCaps {

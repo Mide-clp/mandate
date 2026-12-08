@@ -63,6 +63,10 @@ type Client struct {
 	live    *clients.CoinGecko
 	test    *clients.CoinGecko // tests: a fixed client
 
+	// the USD stablecoin category's coin ids, kept a day (USDStablecoins)
+	stableIDs map[string]bool
+	stableAt  time.Time
+
 	// Allow, when set, is asked before every call; an error stops the
 	// call (a daily cap, such as the check-ups' own).
 	Allow func(ctx context.Context) error

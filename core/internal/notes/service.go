@@ -296,6 +296,19 @@ func (s *Service) readWallet(ctx context.Context, address string, fresh bool) ([
 			rows[i].h.ValueUSD = &v
 		}
 	}
+	// a coin in CoinGecko's USD stablecoin category priced within 2% of $1
+	// counts as a stablecoin too (so it is not researched as a coin)
+	if sc, ok := s.Market.(interface {
+		USDStablecoins(context.Context) (map[string]bool, error)
+	}); ok {
+		if cat, err := sc.USDStablecoins(ctx); err == nil {
+			for _, r := range rows {
+				if t, ok := meta[r.h.Mint]; ok && cat[t.CoinID] && r.price != nil && r.price.Value != nil && math.Abs(*r.price.Value-1) <= 0.02 {
+					stable[r.h.Mint] = true
+				}
+			}
+		}
+	}
 	coins := make([]holdingrules.Coin, len(rows))
 	for i, r := range rows {
 		coins[i] = holdingrules.Coin{Mint: r.h.Mint, Symbol: r.h.Symbol, Listed: listed[r.h.Mint], ValueUSD: r.h.ValueUSD,

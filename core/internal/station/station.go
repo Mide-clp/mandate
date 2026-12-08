@@ -287,8 +287,11 @@ func (st *Station) Approve(ctx context.Context, teamID, runID int64, approve boo
 // inputs: sell the largest holding that is not a stablecoin into the
 // first stablecoin the policy names, through that token's deepest pool.
 func Size(line store.Line, pol store.Policy, in measures.Inputs, caps sizing.Caps) sizing.Result {
-	stable := map[string]bool{}
+	stable, named := map[string]bool{}, map[string]bool{}
 	for _, m := range pol.StableMints {
+		stable[m], named[m] = true, true
+	}
+	for _, m := range in.StableMints { // counted at the check: also the USD stablecoins holding $1
 		stable[m] = true
 	}
 	var total, stables float64
@@ -301,7 +304,8 @@ func Size(line store.Line, pol store.Policy, in measures.Inputs, caps sizing.Cap
 		total += *h.ValueUSD
 		if stable[h.Mint] {
 			stables += *h.ValueUSD
-			if buy == nil {
+			// a sale is for a stablecoin the rules name, before any other
+			if buy == nil || (named[h.Mint] && !named[buy.Mint]) {
 				buy = h
 			}
 			continue
