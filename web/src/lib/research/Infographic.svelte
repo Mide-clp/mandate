@@ -21,7 +21,10 @@
   let { read, d, yours }: { read: CoinRead; d: Desk; yours?: Snippet } = $props();
 
   const money = (n: number) => (n >= 1e9 ? `$${(n / 1e9).toFixed(2)} billion` : n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e8 ? 0 : 1)} million` : `$${Math.round(n).toLocaleString('en-US')}`);
-  const sign = (n: number, k = 1) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(k) + '%';
+  /** True when a change rounds to zero at k decimals: printed 0.0% in ink, with no sign and no colour. */
+  const flat = (n: number, k = 1) => +Math.abs(n).toFixed(k) === 0;
+  const sign = (n: number, k = 1) => (flat(n, k) ? '' : n > 0 ? '+' : '−') + Math.abs(n).toFixed(k) + '%';
+  const tone = (n: number) => (flat(n) ? '' : n >= 0 ? 'up' : 'dn');
   /** A figure with a true minus sign and no trailing zeros on a percentage: "−0.80%" is "−0.8%", "40.0%" is "40%". */
   const minus = (s: string) => s.replace(/^-/, '−').replace(/(\d)x\b/g, '$1 times').replace(/(?<![\d.])(\d+\.\d{2,})%/g, (_, n: string) => (Number(n) >= 10 ? Math.round(Number(n)) : Math.round(Number(n) * 10) / 10) + '%').replace(/(\d+)\.(\d*?)0+%/g, (_, i: string, f: string) => `${i}${f ? '.' + f : ''}%`);
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -279,6 +282,14 @@
   });
 </script>
 
+{#snippet tocome()}
+  <div class="tocome">
+    <div><Icon name="pulse" /><b>Three cases</b><span>Where the coin may end in 90 days</span></div>
+    <div><Icon name="list" /><b>The evidence</b><span>Every claim and its source</span></div>
+    <div><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h14" /><path d="M5.5 5.5 8 8l-2.5 2.5L3 8z" fill="currentColor" /><circle cx="11.5" cy="8" r="1.6" fill="currentColor" /></svg><b>Valuation</b><span>The price against fair value</span></div>
+  </div>
+{/snippet}
+
 {#snippet gauge(g: { pl: number; pn: number; bad: string; ls: string; ns: string; limTxt: string; nowTxt: string; was: boolean })}
   <div class="gauge" role="img" aria-label="{g.nowTxt}; {g.limTxt}"><span class="trk"></span><span class="bad" style={g.bad}></span><span class="lim" style="left:{g.pl}%"></span><span class="now" class:was={g.was} style="left:{g.pn}%"></span><em class={g.ls} style="left:{g.pl}%">{g.limTxt}</em><em class="n {g.ns}" style="left:{g.pn}%">{g.nowTxt}</em></div>
 {/snippet}
@@ -318,7 +329,7 @@
     {#if price != null}
       <div class="tile t-price"><span class="lab">Price</span><p class="num">{usd(price)}<span class="vh"> US dollars</span></p>
         {#if PR.series['30d']?.length > 1}<div style="margin-top:6px">{@html spark(PR.series['30d'].map((p) => p.v), 300, 44)}</div>{/if}
-        <div class="moves">{#each ['24h', '7d', '30d', '90d'].filter((k) => ch[k] != null) as k (k)}<div class={(ch[k] as number) >= 0 ? 'up' : 'dn'}>{PERIOD[k]}<b>{sign(ch[k] as number)}</b></div>{/each}</div>
+        <div class="moves">{#each ['24h', '7d', '30d', '90d'].filter((k) => ch[k] != null) as k (k)}<div class={tone(ch[k] as number)}>{PERIOD[k]}<b>{sign(ch[k] as number)}</b></div>{/each}</div>
         {#if PR.vs_sol_pct?.['7d'] != null && PR.vs_sol_pct?.['30d'] != null && sym !== 'SOL'}<p class="sub">Against SOL: {sign(PR.vs_sol_pct['7d'])} over 7 days, {sign(PR.vs_sol_pct['30d'])} over 30 days.</p>{/if}
       </div>
     {/if}
@@ -332,6 +343,7 @@
     {:else if pend('research')}
       <div class="tile t-view wide" style="--w:{12 - ((risk1.length || nRisk || nLook) ? 3 : 0) - (hasVal ? 3 : 0)}" aria-busy={pend('research')?.state === 'gathering'}><span class="lab">The longer view</span>
         <p class="big" style="font-size:21px;max-width:44ch">{pendLine('research')}</p>
+        {@render tocome()}
         <p class="go">{#if neverAsked}{#if !dives.open}<span style="font-weight:400">{dives.line}</span>{:else if app.signedIn}<a href="#yours">Research it now in Yours</a>{:else}<button class="lk" onclick={() => app.openSignIn()}>{DIVE.signIn}</button>{/if}<span aria-hidden="true">&nbsp;·&nbsp;</span>{/if}<a href="#view">What the longer view is</a></p>
       </div>
     {/if}
@@ -361,7 +373,7 @@
   <div class="credits"><Credit kind="price" /><Credit kind="onchain" /></div>
 
   <div class="strip" class:on={stripOn} aria-hidden={!stripOn}>
-    <div class="in"><b>{sym}</b>{#if price != null}<span class="num">{usd(price)}</span>{/if}{#if ch['24h'] != null}<span class="num {ch['24h'] >= 0 ? 'up' : 'dn'}">{sign(ch['24h'])} in 24 hours</span>{/if}{#if nAll}<span class="stamp sm {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}</span>{/if}{#if call}<span class="muted">{call.said_words}, {call.confidence}% sure</span>{/if}<a class="sp" href="#yours" tabindex={stripOn ? 0 : -1}>Yours</a></div>
+    <div class="in"><b>{sym}</b>{#if price != null}<span class="num">{usd(price)}</span>{/if}{#if ch['24h'] != null}<span class="num {tone(ch['24h'])}">{sign(ch['24h'])} in 24 hours</span>{/if}{#if nAll}<span class="stamp sm {stamp === 'holds' ? '' : stamp}">{STAMP[stamp]}</span>{/if}{#if call}<span class="muted">{call.said_words}, {call.confidence}% sure</span>{/if}<a class="sp" href="#yours" tabindex={stripOn ? 0 : -1}>Yours</a></div>
     <span class="meter" style="width:{(readPct * 100).toFixed(1)}%"></span>
   </div>
 
@@ -421,7 +433,7 @@
           {@render head('price', 'Price', PR.at ? `Read ${ddt(PR.at)}` : '')}
           <div class="hero2"><div>{#if storyPrice || line('price')}<p class="story">{storyPrice || line('price')}</p>{/if}</div><div class="art">{@html ART.moves(ch)}</div></div>
           <div class="panel chart">
-            <div class="pricehd">{#if price != null}<span class="num">{usd(price)}</span>{/if}{#if ch[rg] != null}<span><span style="font-weight:600;color:var(--{(ch[rg] as number) >= 0 ? 'green' : 'red'})">{sign(ch[rg] as number)}</span> <span class="muted">over {PERIOD[rg] ?? rg}</span></span>{/if}
+            <div class="pricehd">{#if price != null}<span class="num">{usd(price)}</span>{/if}{#if ch[rg] != null}<span><span style="font-weight:600;color:var(--{flat(ch[rg] as number) ? 'ink' : (ch[rg] as number) >= 0 ? 'green' : 'red'})">{sign(ch[rg] as number)}</span> <span class="muted">over {PERIOD[rg] ?? rg}</span></span>{/if}
               <span class="tabs" role="group" aria-label="Period">{#each ranges as k (k)}<button class="chip" aria-pressed={k === rg} onclick={() => (range = k)}>{PERIOD[k] ?? k}</button>{/each}</span></div>
             {@html chart}
             {#if floor != null}<p class="note">{PR.floor?.line || 'The shaded band is where a condition breaks.'}</p>{/if}
@@ -488,11 +500,7 @@
           {@render head('view', 'The longer view', '')}
           <p class="story wide" role="status">{pendLine('research')}</p>
           <p class="say">The longer view is a deep dive: what the coin may do over about 90 days, the evidence for it and what would prove it wrong. The call for the week above does not wait for it.</p>
-          <div class="tocome">
-            <div><Icon name="pulse" /><b>Three cases</b><span>Where the coin may end against its benchmark in 90 days</span></div>
-            <div><Icon name="list" /><b>The evidence</b><span>Every claim and its source</span></div>
-            <div><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h14" /><path d="M5.5 5.5 8 8l-2.5 2.5L3 8z" fill="currentColor" /><circle cx="11.5" cy="8" r="1.6" fill="currentColor" /></svg><b>Valuation</b><span>The price against fair value</span></div>
-          </div>
+          {@render tocome()}
           {#if neverAsked}<p class="note" style="font-size:14px">{#if !dives.open}<span class="faint">{dives.line}</span>{:else if app.signedIn}<a href="#yours">Research it now in Yours</a>{:else}<button class="lk" onclick={() => app.openSignIn()}>{DIVE.signIn}</button>{/if}</p>{/if}
         </section>
       {:else if has.view}
