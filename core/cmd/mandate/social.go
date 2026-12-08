@@ -18,7 +18,8 @@ import (
 	"github.com/mide-clp/mandate/internal/store"
 )
 
-// useSocial takes one reading a day of every watch-set coin's public
+// useSocial takes one reading a day of every coin users hold, list or
+// research: its public
 // Telegram channel and Discord server (internal/social), while a CoinGecko
 // key is present (the channels are found from CoinGecko's coin links).
 //

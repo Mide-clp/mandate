@@ -41,8 +41,7 @@ func main() {
 	}
 	c := collect.FromEnv(pool, store.New(pool), func() string { return keys.Value(keys.CoinGecko) })
 	c.Logf = log.Printf
-	// the watch set in rank order, then every other token with a note
-	c.NoteTokens = func(ctx context.Context) ([]string, error) { return usercoins.Mints(ctx, pool) } // coins a person still has
+		c.NoteTokens = func(ctx context.Context) ([]string, error) { return usercoins.Mints(ctx, pool) } // coins a person still has
 	ready := func() bool { return keys.Has(keys.CoinGecko) }
 	if *once {
 		if !ready() {

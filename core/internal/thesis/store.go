@@ -494,17 +494,6 @@ func (d DB) SaveReview(ctx context.Context, jobID *int64, review json.RawMessage
 	return id, err
 }
 
-// LatestReview is the newest book review, or ErrNotFound.
-func (d DB) LatestReview(ctx context.Context) (json.RawMessage, time.Time, error) {
-	var r json.RawMessage
-	var at time.Time
-	err := d.Pool.QueryRow(ctx, `select review, created_at from mandate.book_review order by id desc limit 1`).Scan(&r, &at)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, at, ErrNotFound
-	}
-	return r, at, err
-}
-
 // CheckedToday lists the coins whose active thesis had a predicate check
 // queued or run since day began.
 func (d DB) CheckedToday(ctx context.Context, day time.Time) (map[string]bool, error) {

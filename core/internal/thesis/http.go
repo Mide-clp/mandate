@@ -556,18 +556,3 @@ func (s *Service) QueueDaily(ctx context.Context) (int, error) {
 	}
 	return n, nil
 }
-
-// QueueReview queues a book review when none ran in the last week.
-func (s *Service) QueueReview(ctx context.Context) (bool, error) {
-	if _, at, err := s.DB.LatestReview(ctx); err == nil && s.now().Sub(at) < 7*24*time.Hour {
-		return false, nil
-	} else if err != nil && !errors.Is(err, ErrNotFound) {
-		return false, err
-	}
-	ts, err := s.DB.Active(ctx, "")
-	if err != nil || len(ts) == 0 {
-		return false, err
-	}
-	_, ok, err := s.DB.Queue(ctx, BookReview, "watchset", nil, map[string]any{"book": "watchset"}, s.now())
-	return ok, err
-}

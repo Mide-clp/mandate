@@ -151,8 +151,7 @@ func (c *Collector) RunDay(ctx context.Context) (Summary, error) {
 	}
 	toks, err := r.tokens(ctx)
 	if err == nil && len(toks) == 0 {
-		// Nothing to collect yet (a first start, before the watch set is
-		// frozen): the day stays open, so the next pass collects once
+		// Nothing to collect yet (no user has a coin): the day stays open, so the next pass collects once
 		// there is a list, with no restart.
 		if _, err := c.Pool.Exec(ctx, `delete from mandate.collect_run where day = $1 and finished_at is null`, day); err != nil {
 			return s, err
@@ -204,8 +203,7 @@ func (r *run) tokens(ctx context.Context) ([]token, error) {
 		order = append(order, t.address)
 	}
 
-	// The notes' tokens come first (the watch set in rank order, then
-	// every other token with a note), so a run that reaches its cap
+	// The coins users still have come first, so a run that reaches its cap
 	// leaves out listed mints, never a note's.
 	if c.NoteTokens != nil {
 		mints, err := c.NoteTokens(ctx)

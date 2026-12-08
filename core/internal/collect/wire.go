@@ -21,7 +21,7 @@ import (
 //	MANDATE_COLLECT_MINTS       more Solana mints to collect, comma-separated
 //	MANDATE_COLLECT_HOUR        the UTC hour from which the day's run may start (10)
 //
-// The caller sets NoteTokens (the watch set and the notes' tokens).
+// The caller sets NoteTokens (the coins users still have).
 //
 // The day's calls are counted in usage_daily (subject collect), so a
 // restart, or the core and the collector container on one database, never
