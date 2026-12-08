@@ -24,7 +24,7 @@
   import Overview from '$lib/research/Overview.svelte';
   import Chain from '$lib/research/Chain.svelte';
   import Sources from '$lib/research/Sources.svelte';
-  import { predState, predWeight, rowState, DIVE_MARK } from '$lib/research/words';
+  import { predState, predWeight, rowState, DIVE_MARK, bylineWords } from '$lib/research/words';
   import Price from '$lib/research/Price.svelte';
   import Cases from '$lib/research/Cases.svelte';
   import Behind from '$lib/research/Behind.svelte';
@@ -507,7 +507,7 @@
       {#if note?.headline}<p class="lede">{note.headline}</p>{/if}
       {#if note}
         <p class="byline">
-          {#if researchAt}<span>Research from {dd(researchAt)}{nextAt ? `, next update ${dd(nextAt)}` : ''}</span>{/if}
+          {#if researchAt}<span>{bylineWords(d?.dive?.at && d.dive.at > researchAt ? d.dive.at : researchAt, null, nextAt)}</span>{/if}
           <span>The same for everyone who opens {sym}</span>
           <span>{note.written_at ? `Note of ${ddy(note.written_at)}, ${ddt(note.written_at).split(', ')[1]}` : 'The note'}</span>
           {#if d.versions.length > 1}<a href="#earlier">Earlier notes ({d.versions.length - 1})</a>{/if}

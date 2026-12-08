@@ -13,7 +13,7 @@
   import type { CoinRead, Claim, Condition, Figure } from './read';
   import { creditOf, shortAddr } from './read';
   import { ART, bandViz, dial, fanViz, fit, priceChart, spark, usd, type PostState, type Way } from './iso';
-  import { benchWord, big, noStance, plainGaps, readerLines, safeUrl, tidy } from './words';
+  import { benchWord, big, bylineWords, noStance, plainGaps, readerLines, safeUrl, tidy } from './words';
   import Credit from './Credit.svelte';
   import { app } from '$lib/state/app.svelte';
   import { DIVE, dives } from './dives.svelte';
@@ -296,7 +296,7 @@
   <header class="chead">
     <div><div class="who"><span class="coin" aria-hidden="true">{#if safeUrl(read.coin.image) && !noImg}<img src={safeUrl(read.coin.image)} alt="" onerror={() => (noImg = true)} />{:else}{sym.slice(0, 4)}{/if}</span><div>
       <h1>{name}<small>{sym}</small></h1>
-      <p class="byline"><span>{read.built_at ? `Research from ${dd(read.built_at)}` : 'Research'}{read.next_refresh_at ? `, next update ${dd(read.next_refresh_at)}` : ''}</span><span>The same for everyone who opens {sym}</span></p>
+      <p class="byline"><span>{bylineWords(read.sections.research?.at ?? null, read.built_at, read.next_refresh_at) || 'Research'}</span><span>The same for everyone who opens {sym}</span></p>
     </div></div></div>
     <div class="acts"><a class="btn sm" href="#yours"><Icon name="wallet" />Yours</a></div>
   </header>

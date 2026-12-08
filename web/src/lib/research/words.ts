@@ -2,6 +2,25 @@
 // found and where it came from, never how the work was done.
 import type { Attack, Dive, DiveRow, DiveRun, Evidence, Predicate, ReportAnswer, ReportCall } from './api';
 import type { St } from '$lib/kit/icons';
+import { dd } from '$lib/desk';
+
+/** A time in the header's words: the hour in local time when it is today, the day otherwise. */
+const whenWords = (iso: string) => {
+  const t = new Date(iso), now = new Date();
+  return t.toDateString() === now.toDateString()
+    ? t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    : dd(iso).replace(' ', '\u00a0');
+};
+
+/** The coin header's dates, one set of words on every layout: "Researched 7 Dec · Updated 09:19, next update 11:00". */
+export function bylineWords(researched: string | null | undefined, updated: string | null | undefined, next: string | null | undefined): string {
+  const parts: string[] = [];
+  if (researched) parts.push(`Researched ${dd(researched).replace(' ', '\u00a0')}`);
+  const up = updated && updated !== researched ? `Updated ${whenWords(updated)}` : '';
+  const nx = next && Date.parse(next) > Date.now() ? `next update ${whenWords(next)}` : '';
+  if (up || nx) parts.push(up && nx ? `${up}, ${nx}` : (up || nx.charAt(0).toUpperCase() + nx.slice(1)));
+  return parts.join(' · ');
+}
 
 /** The four researchers, in reading order, and what each looks at. */
 export const RESEARCHERS: [string, string, string][] = [
