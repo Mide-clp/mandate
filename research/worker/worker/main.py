@@ -152,7 +152,7 @@ async def loop() -> None:
                 budgets.announce(conn, current.budget, current.at_cap)
             except Exception as exc:
                 print(f"stage budget notice failed ({type(exc).__name__}: {exc})", flush=True)
-        # AI service caps (13 Oct 2026): a kind whose every usable service is
+        # AI service caps: a kind whose every usable service is
         # at its own cap or turned off (its step's own list, then the
         # automatic fallback's other services, worker/fallback.py), or whose
         # only service with room is too dear for what is left, stays queued

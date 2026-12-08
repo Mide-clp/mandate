@@ -345,7 +345,7 @@ class BundleRetryTests(unittest.TestCase):
 
     def _subject_job(self) -> tuple[str, str, dict]:
         tag = uuid.uuid4().hex[:10]
-        # a watched chain: on TRON the wallet role is now skipped by the capability check
+        # a watched chain: on TRON the capability check skips the wallet role
         subject = {"kind": "protocol", "chain": "solana", "identifier": f"strx-{tag}", "name": "Example Staked Token"}
         sid = self.conn.execute("""insert into subjects (kind, chain, identifier, name, status) values ('protocol', 'solana', %s, %s, 'candidate')
                                    returning id::text""", (subject["identifier"], subject["name"])).fetchone()["id"]
@@ -438,7 +438,7 @@ class BundleRetryTests(unittest.TestCase):
         ps = self.conn.execute("select cooldown_kind from provider_status where provider = 'deepseek'").fetchone()
         self.assertEqual(ps["cooldown_kind"], "billing")
 
-        # the operator tops up: the provider is released and the job unparks
+        # the user tops up: the provider is released and the job unparks
         db.mark_provider_available(self.conn, "deepseek")
         self.conn.execute("update provider_status set available = true, cooldown_until = null, cooldown_kind = null, updated_at = now() + interval '1 second'")
         self.assertGreaterEqual(db.unpark_jobs(self.conn), 1)

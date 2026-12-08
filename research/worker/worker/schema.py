@@ -105,7 +105,7 @@ class Report(BaseModel):
     invalidation: str = Field(default="", description="The single fact that, if otherwise, drops the call")
     claims: list[ReportClaim]
     # Defaulted, not required: a report missing its risk or unknowns list is still worth keeping (the prompt and the
-    # schema in the request still ask for them); failing a whole deep dive over it wasted the research on 11 Oct 2026.
+    # schema in the request still ask for them); failing a whole deep dive over it wastes the research.
     risks: list[str] = Field(default_factory=list)
     unknowns: list[str] = Field(default_factory=list)
     blocked_fetches: list[str] = Field(default_factory=list, description="URLs the run wanted but could not reach")

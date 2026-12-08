@@ -172,7 +172,7 @@ class CardTests(unittest.TestCase):
         self.assertIsNone(validation(c, picked))
         c.execute("update candidates set signoff_decision = 'approved' where subject_id = %s", (picked,))
         self.assertEqual(validation(c, picked), "approved at sign-off")
-        # a fresh Portfolio idea is not; moved to the operator's own list it is
+        # a fresh Portfolio idea is not; moved to the user's own list it is
         idea = subject("watchlist")
         ideas_list = c.execute("""insert into watchlists (owner, name, purpose) values ('mandate', 'Portfolio ideas', 'portfolio_ideas')
                                   on conflict (purpose) where purpose is not null do update set name = watchlists.name returning id::text""").fetchone()["id"]

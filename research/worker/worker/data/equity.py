@@ -39,7 +39,7 @@ SEC_EFTS = "https://efts.sec.gov/LATEST/search-index"
 FMP_BASE = "https://financialmodelingprep.com"
 YAHOO = "https://query1.finance.yahoo.com"
 # Yahoo answers 429 to a User-Agent carrying "python" (the shared transport's
-# default, probed 13 Oct 2026: 429 with it, 200 without), so its calls name
+# default: 429 with it, 200 without), so its calls name
 # Mandate without that token.
 YAHOO_UA = "Mozilla/5.0 (compatible; mandate/0.2)"
 YAHOO_SOURCE = "Yahoo Finance chart (unofficial)"

@@ -836,12 +836,8 @@ def _evaluate_thesis_blocking(thesis_id: int, ctx: dict | None = None) -> dict:
     ctx.setdefault("thesis_created_at", thesis.get("created_at"))
 
     # The registry expects the context build_ctx produces: ticker, asset_type,
-    # coingecko_id, asset_meta and the position. Passing a bare dict with
-    # asset_type=None meant every equity gated metric raised KeyError on
-    # ctx['ticker'] and was recorded as unevaluable, which is why a monitored
-    # thesis could show four of six conditions unreadable while the same
-    # metrics resolved perfectly everywhere else. Only metrics that skip the
-    # equity guard, such as sentiment, ever worked here.
+    # coingecko_id, asset_meta and the position. With a bare dict, every equity
+    # gated metric raises KeyError on ctx['ticker'] and reads as unevaluable.
     if "ticker" not in ctx:
         mod = _facts_module()
         built = None
@@ -1005,8 +1001,8 @@ def run_daily_pass(subject_id: str | None = None, ctx_for=None) -> dict:
 # The locked trade thesis (migration 0043)
 # ---------------------------------------------------------------------------
 #
-# Operator, 15 Oct 2026: one locked thesis per trade, and when it is
-# invalidated "prompt me to close, don't close yourself". The conditions a
+# One locked thesis per trade. When it is invalidated, Mandate prompts the
+# user to close and never closes on its own. The conditions a
 # position locked when it opened are checked here, on their own rows, with
 # the same state machine as a thesis's: a fatal one breaks the trade once it
 # fails on FATAL_BREAK_CHECKS daily checks in a row (one bad data point does
@@ -1141,7 +1137,7 @@ def check_lock(lock: dict, ctx: dict | None = None) -> dict:
     for row in store.get_lock_predicates(lock["id"]):
         pid = row.get("predicate_id")
         if row.get("state") == "broken":
-            # broken stays broken until the position closes or the operator
+            # broken stays broken until the position closes or the user
             # re-locks; there is nothing to re-decide
             traces.append({"predicate_id": pid, "state": "broken", "skipped": True, "severity": row.get("severity")})
             continue

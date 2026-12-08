@@ -42,14 +42,14 @@ class DataUnavailable(ToolFailed):
 
 # --- Chains -------------------------------------------------------------
 
-# The chains the operator watches (11 Oct 2026). TRON is deliberately not
+# The chains the user watches. TRON is deliberately not
 # one: its chain-specific tools say so and the wallet role is skipped.
 WATCHED = ("solana", "ethereum", "base", "bsc", "sui", "robinhood")
 UNWATCHED = {"tron": "TRON is not a watched chain"}
 
 # Per chain: its family and its id at each source. CoinGecko asset platform
-# ids, DexScreener chain ids and GeckoTerminal network ids were read from
-# their live listings on 11 Oct 2026. "rpc" is a keyless public JSON-RPC;
+# ids, DexScreener chain ids and GeckoTerminal network ids come from
+# their live listings. "rpc" is a keyless public JSON-RPC;
 # "blockscout" a Blockscout instance answering without a key; "chain_id" the
 # EVM chain id the Blockscout PRO API (one free key, every chain) takes.
 CHAINS: dict[str, dict[str, str]] = {
@@ -57,8 +57,8 @@ CHAINS: dict[str, dict[str, str]] = {
     "ethereum": {"family": "evm", "cg": "ethereum", "dex": "ethereum", "gt": "eth", "chain_id": "1",
                  "blockscout": "eth.blockscout.com", "rpc": "https://ethereum-rpc.publicnode.com"},
     # Base is a "featured chain" on the Blockscout PRO API: the free key answers
-    # HTTP 402 "requires one of the following plans: Builder, Business, Pro"
-    # (verified 11 Oct 2026 with the operator's key), so no holder source.
+    # HTTP 402 "requires one of the following plans: Builder, Business, Pro",
+    # so no holder source.
     "base": {"family": "evm", "cg": "base", "dex": "base", "gt": "base", "chain_id": "8453", "rpc": "https://mainnet.base.org",
              "pro_paid": "1"},
     "bsc": {"family": "evm", "cg": "binance-smart-chain", "dex": "bsc", "gt": "bsc", "chain_id": "56",
@@ -243,7 +243,7 @@ def coverage_note(chain: str | None) -> str:
 # slot table, so concurrent roles never multiply a host's rate. Set
 # RATE_SCALE to 0 in tests.
 #
-# Documented limits (checked 11 Oct 2026):
+# Documented limits:
 #   CoinGecko Demo: 100 calls a minute and 10,000 calls a month per key
 #     (coingecko.com/en/api/pricing). The core spends the same key at one
 #     call every 3 s; the worker takes one every 2 s, so both together stay
@@ -297,8 +297,8 @@ HOST_INTERVAL: dict[str, float] = {
 }
 KEYLESS_INTERVAL = {"api.coingecko.com": 3.0, "pro-api.coingecko.com": 3.0}
 RATE_SCALE = 1.0
-# DefiLlama's /protocols is 8.4 MB uncompressed and yields' /pools 11.6 MB
-# (11 Oct 2026); both are read in code and never shown.
+# DefiLlama's /protocols is about 8.4 MB uncompressed and yields' /pools
+# about 11.6 MB; both are read in code and never shown.
 MAX_BODY = 24 * 1024 * 1024
 # A snapshot keeps at most this much of a body; a list endpoint read in code
 # is cut with a note rather than written whole into every run.

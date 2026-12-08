@@ -213,7 +213,7 @@ class DatabaseTests(unittest.TestCase):
         self.assertTrue(j["error"].startswith("waiting: parked after"))
         # nothing changed since parking: it stays parked
         self.assertEqual(db.unpark_jobs(self.conn), 0)
-        # the operator switches a service on (or edits its card): back in the queue
+        # the user switches a service on (or edits its card): back in the queue
         self.conn.execute("update provider_settings set updated_at = now() + interval '1 second' where provider = 'deepseek'")
         self.assertGreaterEqual(db.unpark_jobs(self.conn), 1)
         j = self.conn.execute("select deferrals, parked_at, not_before <= now() as due from jobs where id = %s", (jid,)).fetchone()
@@ -347,7 +347,7 @@ class ReplayedRunTests(unittest.TestCase):
         self.assertEqual(totals["ledger"], totals["runs"])
         self.assertEqual(conn.execute("select status from subjects where id = %s", (sid,)).fetchone()["status"], "researched")
         # The devil's advocate reads the claims from its own workspace and
-        # attacks real claim ids (until 22 Oct 2026 the file sat outside it).
+        # attacks real claim ids.
         crun = conn.execute("select id::text from runs where bundle_id = %s and role = 'contrarian'", (report["bundle_id"],)).fetchone()["id"]
         read = conn.execute("select input from tool_calls where run_id = %s and tool = 'workspace_read'", (crun,)).fetchall()
         self.assertTrue(read, "the contrarian never read its workspace")

@@ -1434,7 +1434,7 @@ def _clean_predicate(raw: dict, index: int, pack: dict) -> dict:
             checks = None
         if checks is not None:
             persistence["consecutive_checks"] = max(1, min(10, checks))
-        # Checks are daily now, so N consecutive checks already span N days on
+        # Checks are daily, so N consecutive checks already span N days on
         # their own. The design doc's `consecutive_checks: 3, min_hours: 72`
         # example is internally inconsistent for that reason, so min_hours is
         # dropped unless the model asked for a genuinely longer window than the
@@ -1667,10 +1667,8 @@ def validate_thesis(obj: dict, pack: dict, ctx: Optional[dict] = None,
                 already = _already_tripping(spec, reading.get("value"))
                 record["already_tripping"] = already
                 if already and _breaks_at_freeze(spec, reading.get("value")):
-                    # A condition that breaks on its first check could never
-                    # have been a fair test (PUMP, 16 Oct 2026: a $400M floor
-                    # measured at $349.7M the day it was written broke the
-                    # trade two checks later). The build retries without it.
+                    # A condition that breaks on its first check is not a
+                    # fair test. The build retries without it.
                     unit = _figures.metric_unit(metric, spec.get("unit") or "")
                     offences.append(
                         f"predicate {pid} already breaks its own rule today: {_figures.metric_label(metric)} "
@@ -1679,8 +1677,7 @@ def validate_thesis(obj: dict, pack: dict, ctx: Optional[dict] = None,
                         "check. Set a threshold the asset meets today, or drop the condition.")
         # A theme's claim comes from its metric's one template, so it always
         # says what the metric measures at the threshold, and a condition
-        # that can hardly fail is refused (worker.themes.conditions; the
-        # trend radar, 20 Oct 2026).
+        # that can hardly fail is refused (worker.themes.conditions).
         if asset_type == "theme" and metric:
             from ..themes import conditions as _tc
             claim = _tc.template_claim(metric, spec.get("op") or "", spec.get("threshold"), spec.get("unit") or "")

@@ -72,7 +72,7 @@ class PromptTests(unittest.TestCase):
         from worker.lead import MAX_CHAINS, SYSTEM, plan_prompt, plan_tokens
         big = json.loads(json.dumps(DIGEST))
         big["evidence"] = [{"ref": f"E{i}", "kind": "review", "table": "t", "row_id": ID, "figure": "x" * 180} for i in range(400)]
-        # at the highest limit the operator may set, so raising it never outgrows the budget
+        # at the highest limit the user may set, so raising it never outgrows the budget
         tin = (len(SYSTEM) + len(plan_prompt(big, MAX_CHAINS))) / 4
         self.assertLess(tin, 30000)
         table = json.loads(sorted((Path(importlib.import_module("worker.prices").__file__).parent).glob("*.json"))[-1].read_text())

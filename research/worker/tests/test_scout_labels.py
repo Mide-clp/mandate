@@ -28,7 +28,7 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(v.thesis, "Deposits doubled in a week.")
 
     def test_a_near_miss_category_is_kept_not_failed(self):
-        # 15 Oct 2026: "category Input should be 'defi', ... [input_value='gaming']" threw away a paid verdict
+        # a near-miss category must not fail with "category Input should be 'defi', ... [input_value='gaming']"
         from worker.schemas import ScoutVerdict
         v = ScoutVerdict.model_validate(BASE | {"category": "Gaming", "labels": ["Protocol"]})
         self.assertEqual(v.category, "consumer")
@@ -39,7 +39,7 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(full.labels, ["Meme", "Protocol", "DeFi", "AI"], "never more than four labels")
 
     def test_a_missing_or_odd_confidence_is_kept_not_failed(self):
-        # 12 Oct 2026: "confidence Field required"
+        # a missing confidence must not fail with "confidence Field required"
         from worker.schemas import MISSING_CONFIDENCE, ScoutVerdict
         no_conf = {k: v for k, v in BASE.items() if k != "confidence"}
         self.assertEqual(ScoutVerdict.model_validate(no_conf).confidence, MISSING_CONFIDENCE)

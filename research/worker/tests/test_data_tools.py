@@ -186,7 +186,7 @@ class ParsingTests(DataTestCase):
         out, _, _ = self.call("dex_pairs", {"chain": "robinhood", "address": RH_TOKEN})
         f = self.facts(out)
         self.assertGreater(f["dex_liquidity"]["value"], 0)
-        # DexScreener answered [] for this token on 11 Oct 2026 (recorded), so GeckoTerminal answered
+        # the recorded DexScreener reply for this token is [], so GeckoTerminal answers
         self.assertIn("/networks/robinhood/tokens/", f["dex_pairs"]["source_url"])
 
     def test_holders_on_ethereum(self):

@@ -256,8 +256,8 @@ def _scaled(raw: Any, decimals: int) -> float | None:
 # --- Blockscout ------------------------------------------------------------------
 # A keyless instance (eth.blockscout.com answers; base and robinhoodchain
 # .blockscout.com sit behind a Cloudflare browser check) or the PRO API,
-# https://api.blockscout.com/<chain id>/api/v2/..., with ?apikey=. Verified
-# with the operator's free key on 11 Oct 2026: /tokens/<a>, /tokens/<a>/holders,
+# https://api.blockscout.com/<chain id>/api/v2/..., with ?apikey=. With a
+# free key, /tokens/<a>, /tokens/<a>/holders,
 # /addresses/<a> and /smart-contracts/<a> answer on Ethereum (1) and Robinhood
 # Chain (4663) exactly as the instance API documents them; Base (8453) is a
 # "featured chain" that answers 402 on the free plan. The keyless instance is
@@ -426,8 +426,8 @@ def rpc_result(d: dict[str, Any], what: str) -> Any:
 
 
 # Helius DAS getTokenAccounts: every token account of a mint, 1,000 a page,
-# cursor paged, zero balances left out (verified 11 Oct 2026: a portfolio
-# memecoin 856 accounts in one page, JUP 1,000 a page with a cursor). Each
+# cursor paged, zero balances left out (for example, a memecoin with 856
+# accounts fits one page; JUP gives 1,000 a page with a cursor). Each
 # page is one DAS call (10 Helius credits). The count is capped.
 SOL_HOLDER_PAGE = 1000
 SOL_HOLDER_PAGES = 5

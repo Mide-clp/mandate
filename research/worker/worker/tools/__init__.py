@@ -237,9 +237,9 @@ async def fetch(ctx: ToolContext, args: dict[str, Any]) -> str:
 
 # --- Grounded search -------------------------------------------------------------
 
-# Gemini with the google_search tool. The 11 Oct 2026 live test of the old
-# call (maxOutputTokens 1200, default thinking) answered HTTP 200 with no
-# grounding sources and a cut-off answer: on Gemini 3 Flash models thinking
+# Gemini with the google_search tool. With maxOutputTokens 1200 and default
+# thinking, a call answers HTTP 200 with no grounding sources and a cut-off
+# answer: on Gemini 3 Flash models thinking
 # counts against maxOutputTokens and the default level is medium. The
 # lowest level 3.8 Flash accepts is "low" (ai.google.dev/gemini-api/docs/thinking).
 SEARCH_MODEL = "gemini-3.8-flash"
@@ -248,7 +248,7 @@ SEARCH_MAX_OUTPUT = 4096
 # Google bills grounding on Gemini 3 and later per search query the model
 # runs (one prompt usually runs two): 5,000 queries a month free on the paid
 # tier, shared across Gemini 3 models and every use of the key, then 14 USD
-# per 1,000 (ai.google.dev/gemini-api/docs/pricing, read 11 Oct 2026). The
+# per 1,000 (ai.google.dev/gemini-api/docs/pricing). The
 # ledger counts this month's grounded queries; the first
 # GROUNDING_FREE_COUNTED are recorded at 0 USD (the rest of the allowance is
 # left for other uses of the key), every later one at the price. The price

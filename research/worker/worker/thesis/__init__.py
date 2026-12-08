@@ -141,8 +141,8 @@ def run_book_review(conn, job: dict, caller, run_id: str) -> dict:
 # After a thesis build. A build that failed only because its draft leaned on
 # metrics the fact pack cannot read today (every offence the availability
 # kind: "UNAVAILABLE TODAY", "could not be evaluated today") is tried once
-# more on its own: the compile prompt now offers only metrics with a live
-# reading (ONDS, 13 Oct 2026), so the same build is expected to pass. Any
+# more on its own: the compile prompt offers only metrics with a live
+# reading, so the same build is expected to pass. Any
 # other failure stands and shows as failed on the asset's thesis block and
 # in What needs you. A retry never retries. Then the next scope the
 # research trigger asked for (subject.then) is queued, one build at a time.

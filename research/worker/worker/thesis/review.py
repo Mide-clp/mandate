@@ -956,8 +956,8 @@ def gather_position(portfolio_id: int, holding: dict,
             log.exception("fact pack failed for %s", ticker)
             out["evidence"] = f"no numbers: the fact pack failed, {type(exc).__name__}: {exc}"
 
-    # The news corpus. Free, already deduplicated, and never seen by the ranking
-    # until now. A failure here loses the headlines and nothing else.
+    # The news corpus. Free and already deduplicated. A failure here loses the
+    # headlines and nothing else.
     try:
         out["corpus"] = _build_corpus(ticker, asset_type)
     except Exception as exc:

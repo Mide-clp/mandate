@@ -157,7 +157,7 @@ STAGE_KINDS: dict[str, tuple[str, ...]] = {
 }
 
 # Stages whose switch is a knob rather than a pause row: off (or missing)
-# holds the stage's kinds. Themes is off until the operator turns it on
+# holds the stage's kinds. Themes is off until the user turns it on
 # (themes_enabled, the same switch as Controls' Themes stage).
 KNOB_STAGES: dict[str, str] = {"themes": "themes_enabled", "lead": "lead_enabled", "asks": "asks_enabled"}
 
@@ -672,7 +672,7 @@ VERBS = frozenset({
     "stopped", "resumed",
     # the workflow verbs, migration 0023
     "gated", "approved", "rejected", "proposed", "paused", "opened_pr",
-    # the queue verb, migration 0029: the operator moved a queued job
+    # the queue verb, migration 0029: the user moved a queued job
     "reordered",
     # migration 0031: a restart stopped a job and it went back in line
     "interrupted",

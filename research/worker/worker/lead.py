@@ -31,8 +31,8 @@ from . import db, live
 
 VERSION = "lead-plan-v1"
 # The answer grows with the chains it may write: 3 chains fit 3,000 tokens,
-# each further chain about 800 more. The operator may raise the daily limit
-# to MAX_CHAINS (22 Oct 2026: "allow for raising it"); the default stays 3.
+# each further chain about 800 more. The user may raise the daily limit
+# to MAX_CHAINS; the default is 3.
 MAX_CHAINS = 10
 
 

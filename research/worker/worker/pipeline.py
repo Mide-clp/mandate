@@ -390,8 +390,8 @@ async def run_bundle(conn, job: dict[str, Any]) -> None:
     versions = {n: registry[n].agent_version for n in registry}
     # A retried job resumes its unfinished bundle: roles that already
     # finished with a report (by the agent version in force) are reused and
-    # only the failed or missing ones run again (on 9 Oct 2026 a retry re-ran
-    # every role and paid twice for the two that had finished).
+    # only the failed or missing ones run again, so no finished role is paid for
+    # twice.
     bundle_id, reused = db.resumable_bundle(conn, job["id"], versions)
     if bundle_id:
         db.reopen_bundle(conn, bundle_id)
@@ -427,8 +427,8 @@ async def run_bundle(conn, job: dict[str, Any]) -> None:
     # why this deep dive runs now and how the last call played out (code)
     from . import research_context
     why = research_context.block(conn, job, subject_id)
-    # the history card, for a validated asset only (worker.history; the
-    # operator's rule: discoveries stay light), computed in code
+    # the history card, for a validated asset only (worker.history; rule:
+    # discoveries stay light), computed in code
     from . import history
     hist = history.safe_build(conn, subject_id, before=job.get("created_at"))
     if hist.reason:
@@ -501,10 +501,9 @@ async def run_bundle(conn, job: dict[str, Any]) -> None:
         for c in tech_claims:
             all_claims[c["claim_id"]] = c
     # Contrarian: the whole evidence table in its own workspace (its run
-    # directory, the only place it may read), risk claims only. Until 22 Oct
-    # 2026 the file sat in workspace/runs/, outside that directory: 571 reads
-    # guessed other paths and three quarters of the attacks named claim ids
-    # that do not exist.
+    # directory, the only place it may read), risk claims only. Outside that
+    # directory, reads guess other paths and attacks name claim ids that do
+    # not exist.
     spec = registry[contrarian_name]
     extra = contrarian_brief(all_claims)
     if tech_text:
@@ -776,10 +775,9 @@ def note_line(report: dict[str, Any]) -> None:
 # running. The scope the asset sits in now (the book holding it, else the
 # watchlists) is built unless its active thesis is younger than the
 # engine's 30 day cooldown; an older active thesis gets a proposed
-# successor the operator accepts or not. Every other scope with an active
-# thesis older than 30 days gets a proposed successor too (ONDS, 13 Oct
-# 2026: its standing thesis was the Stock book's from 10 Aug, for a book
-# that no longer held it, and research only ever rebuilt the watchlist's),
+# successor the user accepts or not. Every other scope with an active
+# thesis older than 30 days gets a proposed successor too, so a stale
+# thesis in another scope does not stand unchanged,
 # unless a proposed version already waits there. The builds run one after
 # another: the first job carries the rest in subject.then, and the worker
 # queues the next when one finishes (worker.thesis.follow_up).

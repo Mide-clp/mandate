@@ -336,7 +336,7 @@ def run_theme_upside(conn, job: dict, *, caller=None, today: Optional[date] = No
     previous_top = prev["top"] if prev else None
     same_day = conn.execute("""select picks->0->>'coingecko_id' as top from theme_upside_picks where theme_id = %s and day = %s""",
                             (theme["id"], today)).fetchone()
-    told = same_day["top"] if same_day else previous_top  # what the operator was last told
+    told = same_day["top"] if same_day else previous_top  # what the user was last told
     row = conn.execute(
         """insert into theme_upside_picks (theme_id, day, status, ranked, picks, previous_top, job_id)
            values (%s, %s, 'ranked', %s, %s, %s, %s)

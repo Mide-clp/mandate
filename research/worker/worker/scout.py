@@ -89,8 +89,8 @@ def run_scout(conn, job: dict[str, Any]) -> None:
     ev = _gate_evidence(conn, cand.get("gate_run_id"))
     prompt = _user_prompt(cand, ev)
     # The whole scout, every try and fallback included, ends well inside its
-    # job limit (deadline.KIND_DEFAULTS) and the wall clock: on 11 Oct a
-    # Gemini call that never answered left the session open for the reaper.
+    # job limit (deadline.KIND_DEFAULTS) and the wall clock, so a call that
+    # never answers does not leave the session open for the reaper.
     budget = min(calls.scout_deadline_seconds(), max(job_deadline.limit_for("scout") - 30, calls.MIN_ATTEMPT_SECONDS))
     left = calls.Deadline(budget)
     while True:
@@ -109,7 +109,7 @@ def run_scout(conn, job: dict[str, Any]) -> None:
             if is_provider_outage(err):
                 db.cool_provider(conn, choice.provider, err)
                 db.finish_run(conn, run_id, job["id"], "failed", rows, len(rows) or 1, None, err, job_status=None)
-                # No answer: the next AI in the operator's list for this task
+                # No answer: the next AI in the user's list for this task
                 # takes it now, while the scout's time allows (the service
                 # that missed is cooling, so it is not picked again).
                 alt = None
@@ -135,12 +135,12 @@ def run_scout(conn, job: dict[str, Any]) -> None:
     # The Scout's labels replace the rule labels when it returned any (core labels.Merge); the asset gets them too.
     labels = merged_labels(cand.get("labels"), verdict.labels)
     # Sign-off (migration 0032): with deep_dive_signoff on, a find rated 2 or
-    # more waits for the operator instead of queueing its deep dive; the core
-    # narrates the wait with the deep dive's cost and the operator decides.
+    # more waits for the user instead of queueing its deep dive; the core
+    # narrates the wait with the deep dive's cost and the user decides.
     signoff = verdict.priority >= 2 and live.signoff_on(conn)
     # A coin or stock a theme sent reaches sign-off
     # when the Scout rates it 1 too: the theme is the reason to look, and the
-    # operator decides. Rated 0 it is still dropped; with sign-off off
+    # user decides. Rated 0 it is still dropped; with sign-off off
     # nothing changes.
     from_theme = "theme" in (cand.get("feeds") or [])
     if from_theme and verdict.priority == 1 and live.signoff_on(conn):
@@ -152,7 +152,7 @@ def run_scout(conn, job: dict[str, Any]) -> None:
     else:
         status = "scouted" if verdict.priority == 1 else "dropped"
     # The verdict, the candidate's new status and the research job land
-    # together: a crash between them can no longer leave a candidate picked
+    # together: a crash between them cannot leave a candidate picked
     # with no research queued.
     with conn.transaction():
         db.finish_run(conn, run_id, job["id"], "done", rows, len(rows) or 1, report, None, job_status="done")
@@ -190,7 +190,7 @@ def merged_labels(rules: Any, scout: list[str]) -> list[str]:
     return clean_labels(list(scout or [])) or clean_labels(list(rules or []))
 
 
-# Mandate's own work stays at 2 or below: 3 is the operator's lane (jobs
+# Mandate's own work stays at 2 or below: 3 is the user's lane (jobs
 # they queue from the console go first; migration 0029, core queue package).
 # A scout verdict of 3 still marks the candidate priority 3; only the job's
 # claim priority is capped.

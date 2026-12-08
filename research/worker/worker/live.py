@@ -47,16 +47,16 @@ KNOB_DEFAULTS: dict[str, Any] = {
     # stops and reports "no usable data" with what it tried.
     "research_no_data_turns": 4,
     # Sign-off before deep research (migration 0032): a find the Scout rates
-    # 2 or more waits for the operator instead of queueing its deep dive.
+    # 2 or more waits for the user instead of queueing its deep dive.
     "deep_dive_signoff": True,
-    # Move to another AI service when one reaches its cap (13 Oct 2026,
-    # worker/fallback.py): the automatic fallback after each step's own list.
+    # Move to another AI service when one reaches its cap (worker/fallback.py):
+    # the automatic fallback after each step's own list.
     "ai_fallback": True,
 }
 
 # The per session budget a new install starts with (budgets.per_session_usd
 # when nothing has filled it). An existing install keeps its row: this is a
-# proposal to the operator there, never a silent change.
+# proposal to the user there, never a silent change.
 DEFAULT_RUN_BUDGET_USD = "0.50"
 
 # Knobs this process seeds from its environment on first start.
@@ -66,7 +66,7 @@ KNOB_ENV = {
     "research_allowed_domains": ("MANDATE_RESEARCH_ALLOWED_DOMAINS", lambda v: [d.strip() for d in v.split(",") if d.strip()] or ["*"]),
 }
 
-# What every waiting AI job says when the operator turned every service off
+# What every waiting AI job says when the user turned every service off
 # (the same sentence as core/internal/settings.NoAI).
 NO_AI = "No AI service is on: AI jobs wait in the queue and nothing is spent until you turn one back on."
 

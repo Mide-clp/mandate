@@ -272,9 +272,8 @@ TYPED_API_HOSTS: dict[str, str] = {
     "query2.finance.yahoo.com": "valuation (the price)",
 }
 # Social sites that answer an automated reader with a login wall or an empty
-# JavaScript shell (11 Oct 2026: every logged-out old.reddit.com request was
-# redirected to /login/?reason=lor2 and returned a 327 KB "Welcome to Reddit"
-# page; syndication.twitter.com returned nothing usable). Refused with the
+# JavaScript shell (a logged-out old.reddit.com request is redirected to
+# /login/; syndication.twitter.com returns nothing usable). Refused with the
 # typed tool that reads them properly.
 SOCIAL_HOSTS: dict[str, str] = {
     "reddit.com": "logged-out Reddit returns a login wall, not posts: call reddit_search or reddit_community (Reddit Data "
@@ -291,7 +290,7 @@ SOCIAL_HOSTS: dict[str, str] = {
     "discord.com": "Discord pages are an empty JavaScript shell: call discord_invite with the invite code",
 }
 
-# Explorers of chains the operator does not watch: refused with the reason.
+# Explorers of chains the user does not watch: refused with the reason.
 UNWATCHED_API_HOSTS: dict[str, str] = {
     "tronscanapi.com": "TRON is not a watched chain",
     "tronscan.org": "TRON is not a watched chain",

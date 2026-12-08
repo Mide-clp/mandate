@@ -11,8 +11,8 @@ from ..schema import Claim, EquityClaim, EquityReport, Report, Scenario, Valuati
 Role = Literal["project", "social", "narrative", "onchain", "contrarian", "synthesis", "scout"]
 
 
-# The size of a role's final answer. A report that ran past the output limit
-# used to fail the whole session (16,000 tokens of JSON on 9 Oct 2026), so
+# The size of a role's final answer. A report that runs past the output limit
+# fails the whole session, so
 # the schema states the limits and validation trims instead of refusing: a
 # few characters over is never worth a lost session. At these limits a full
 # report is about 4,000 tokens, well under FINAL_MAX_TOKENS in the loop.
@@ -175,8 +175,8 @@ def clean_labels(raw: Any) -> list[str]:
     return [x for x in LABELS if x in got][:MAX_LABELS]
 
 
-# The scout's categories, and the near misses models send instead (15 Oct
-# 2026: "gaming" failed a paid verdict). Matched without case; anything else
+# The scout's categories, and the near misses models send instead (such as
+# "gaming"). Matched without case; anything else
 # is "other", so a made up category never fails the verdict.
 CATEGORIES: tuple[str, ...] = ("defi", "infra", "consumer", "ai", "rwa", "meme", "other")
 CATEGORY_ALIASES = {
@@ -189,8 +189,8 @@ CATEGORY_ALIASES = {
     "memecoin": "meme", "memes": "meme", "meme coin": "meme",
     "artificial intelligence": "ai", "ai agents": "ai", "agents": "ai",
 }
-# A verdict that left out its confidence is kept at this low figure rather
-# than thrown away (12 Oct 2026: "confidence Field required").
+# A verdict that leaves out its confidence is kept at this low figure rather
+# than thrown away.
 MISSING_CONFIDENCE = 0.3
 
 
@@ -225,7 +225,7 @@ class ScoutVerdict(BaseModel):
     red_flags: list[str] = Field(default_factory=list)
     research_questions: list[str] = Field(default_factory=list, max_length=3)
     confidence: float = Field(ge=0, le=1)
-    # scout v3 (12 Oct 2026): the find's labels and a one-line thesis, "why this could matter", from the same call.
+    # scout v3: the find's labels and a one-line thesis, "why this could matter", from the same call.
     labels: list[Label] = Field(default_factory=list, max_length=MAX_LABELS)
     thesis: str = ""
 
