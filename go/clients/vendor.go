@@ -2,17 +2,16 @@ package clients
 
 // Vendor gating for the apps that share the platform's vendor plans.
 //
-// Apps on one machine use the same keys and the same IP, so each
-// vendor plan's limit is split between them. platform.vendor_shares holds the
-// split as weights per (vendor, app); an app's rate is the plan's rate times
-// its weight over the sum of the weights. Each app enforces its own part in
-// its own process, so the two together stay under the plan.
+// Apps on one machine use the same keys and the same IP.
+// Thus they share the limit of each vendor plan.
+// platform.vendor_shares holds the split as weights for each (vendor, app).
+// The rate of an app is the plan rate times its weight, divided by the sum of the weights.
+// Each app applies its own part in its own process, so together they stay below the plan limit.
 //
-// Every call made through a Gate is metered (one Usage per attempt that
-// reached the vendor) and counted against the app's daily and monthly credit
-// totals, which may carry a cap. The long standing clients
-// (Client.Do and its per host limiters) are unchanged; the gated transport
-// here serves the desk and any caller built with NewVendors.
+// The Gate meters each call: one Usage for each attempt that reached the vendor.
+// It also counts the call in the daily and monthly credit totals of the app. These totals can have a cap.
+// Client.Do and its per-host limiters do not use this transport.
+// The gated transport serves the desk and each caller that NewVendors builds.
 
 import (
 	"context"
@@ -34,13 +33,13 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// Apps that may hold a share (the check constraint on platform.vendor_shares).
+// Apps that can hold a share (the check constraint on platform.vendor_shares).
 const (
 	AppResearch = "research"
 	AppMeme     = "meme"
 )
 
-// Vendor names as platform.vendor_usage and the snapshot sources record them.
+// Vendor names, as platform.vendor_usage and the snapshot sources record them.
 const (
 	VendorJupiter       = "jupiter"
 	VendorHelius        = "helius"
@@ -50,17 +49,18 @@ const (
 	VendorPumpPortal    = "pumpportal"
 )
 
-// ErrQuota is returned without calling the vendor when a call would take the
-// app past its daily or monthly credit cap.
+// ErrQuota tells that a call would take the app past its daily or monthly credit cap.
+// The client returns it and does not call the vendor.
 var ErrQuota = errors.New("vendor quota reached")
 
-// ErrNoShare is returned without calling the vendor when the app has no
-// share of a rate limited vendor (a zero weight in platform.vendor_shares).
+// ErrNoShare tells that the app has no share of a vendor with a rate limit.
+// The weight in platform.vendor_shares is zero.
+// The client returns it and does not call the vendor.
 var ErrNoShare = errors.New("app has no share of this vendor")
 
-// StatusError is a vendor reply with a status the caller must handle (a 4xx
-// other than 429, or the last 429 or 5xx after the retries). Body is trimmed
-// and redacted.
+// StatusError is a vendor reply with a status that the caller must handle.
+// The status is a 4xx other than 429, or the last 429 or 5xx after the retries.
+// Body is short and has no secrets.
 type StatusError struct {
 	Vendor   string
 	Endpoint string
@@ -75,22 +75,22 @@ func (e *StatusError) Error() string {
 	return fmt.Sprintf("%s %s: status %d: %s", e.Vendor, e.Endpoint, e.Status, e.Body)
 }
 
-// Bucket is one rate limit of a vendor plan, across every app.
+// Bucket is one rate limit of a vendor plan, for all apps together.
 type Bucket struct {
 	Vendor    string
-	Name      string  // the bucket's key, vendor or vendor.sub
-	PerSecond float64 // the plan's limit for this bucket, all apps together
+	Name      string  // the bucket key: vendor or vendor.sub
+	PerSecond float64 // the plan limit for this bucket, for all apps together
 	Burst     int
-	Tries     int // attempts per call, the first included
+	Tries     int // attempts for each call, including the first
 }
 
-// Buckets are the rate limits of each vendor. PerSecond is the keyless or
-// default figure; for the keyed vendors the plan in VendorOptions.Plans
-// replaces it (PlanRates). GeckoTerminal keyless is 10 a minute per IP (the
-// swagger's figure; the FAQ says 30, the plan budgets 10); DexScreener 60 a
-// minute on profiles and boosts, 300 on tokens and pairs (its OpenAPI file).
-// Jupiter and GeckoTerminal retry once
-// within the slot.
+// Buckets are the rate limits of each vendor.
+// PerSecond is the value without a key, or the default.
+// For vendors with a key, the plan in VendorOptions.Plans replaces it (PlanRates).
+// GeckoTerminal without a key allows 10 a minute for each IP.
+// This is the swagger value. The FAQ says 30, but the plan uses 10.
+// DexScreener allows 60 a minute on profiles and boosts, and 300 on tokens and pairs (its OpenAPI file).
+// Jupiter and GeckoTerminal try again one time in the slot.
 var Buckets = map[string]Bucket{
 	"jupiter":           {Vendor: VendorJupiter, Name: "jupiter", PerSecond: 1, Burst: 1, Tries: 2},
 	"helius.rpc":        {Vendor: VendorHelius, Name: "helius.rpc", PerSecond: 10, Burst: 2, Tries: 3},
@@ -103,10 +103,10 @@ var Buckets = map[string]Bucket{
 	"pumpportal.stream": {Vendor: VendorPumpPortal, Name: "pumpportal.stream"},
 }
 
-// PlanRates are the keyed vendors' rates per plan, requests a second across
-// every app, by bucket. Jupiter counts per
-// organisation in a sliding window; Solana Tracker documents no rate above
-// Free, so its 3 a second is kept as a ceiling on every plan.
+// PlanRates are the rates of the vendors with keys, for each plan and bucket.
+// The unit is requests a second, for all apps together.
+// Jupiter counts for each organisation in a sliding window.
+// Solana Tracker gives no rate above Free. Thus its 3 a second is the limit on all plans.
 var PlanRates = map[string]map[string]map[string]float64{
 	VendorJupiter: {
 		"free":      {"jupiter": 1},
@@ -123,32 +123,32 @@ var PlanRates = map[string]map[string]map[string]float64{
 	},
 }
 
-// PlanMonthlyCaps are the monthly quotas a vendor enforces with 429 and no
-// add on credits. Only Solana Tracker works that way (requests a month);
-// Helius bills overage and Jupiter's credits are far above the plan's use,
-// so neither is capped by plan.
+// PlanMonthlyCaps are the monthly quotas that a vendor enforces with 429 and no extra credits.
+// Only Solana Tracker works this way (requests a month).
+// Helius bills extra use. Jupiter's credits are much more than the plan uses.
+// Thus neither has a cap from the plan.
 var PlanMonthlyCaps = map[string]map[string]float64{
 	VendorSolanaTracker: {"free": 2_500, "advanced": 200_000, "pro": 1_000_000, "premium": 10_000_000},
 }
 
-// DefaultPlans are the plans assumed when VendorOptions.Plans does not name
-// one: the plan each key was on when checked live (Jupiter
-// answered with a 10 per 10 second window, Helius refused
-// transactionSubscribe as a free plan feature). A full desk needs
-// Jupiter and Helius Developer and Solana Tracker Advanced; name them in
-// Plans (the desk's meme.vendor_plans) once bought.
+// DefaultPlans are the plans to use when VendorOptions.Plans does not name a plan.
+// They are the plans of the keys at the last live check.
+// Jupiter gave a window of 10 per 10 seconds. Helius refused transactionSubscribe on the free plan.
+// A full desk needs Jupiter and Helius Developer and Solana Tracker Advanced.
+// After you buy them, name them in Plans (the desk's meme.vendor_plans).
 var DefaultPlans = map[string]string{
 	VendorJupiter:       "free",
 	VendorHelius:        "free",
 	VendorSolanaTracker: "free",
 }
 
-// DefaultShares are the weights used for a vendor with no platform.vendor_shares
-// row. Jupiter is 7 to 3 (the only row the desk's bootstrap writes). The
-// rest are this client's proposal, sized so the desk's planned load fits its
-// part: GeckoTerminal 6 of 10 a minute for 5.7 planned; DexScreener half of
-// each bucket for about 6 a minute planned; Helius 8 of 10 (the desk is the
-// heavy user); Solana Tracker is the desk's alone.
+// DefaultShares are the weights for a vendor with no platform.vendor_shares row.
+// Jupiter is 7 to 3. The desk bootstrap writes only this row.
+// The other weights make sure that the planned load of the desk fits its part:
+//   - GeckoTerminal: 6 of 10 a minute, for 5.7 planned.
+//   - DexScreener: half of each bucket, for approximately 6 a minute planned.
+//   - Helius: 8 of 10, because the desk uses it most.
+//   - Solana Tracker: only the desk.
 var DefaultShares = map[string]map[string]float64{
 	VendorJupiter:       {AppMeme: 7, AppResearch: 3},
 	VendorHelius:        {AppMeme: 8, AppResearch: 2},
@@ -157,10 +157,11 @@ var DefaultShares = map[string]map[string]float64{
 	VendorSolanaTracker: {AppMeme: 1},
 }
 
-// ShareOf is app's fraction of vendor's limits: its weight over the sum of the
-// weights, from rows (platform.vendor_shares, vendor to app to weight) when
-// rows has the vendor, else from DefaultShares. A vendor with no weights at
-// all is not split (1).
+// ShareOf returns the fraction of the vendor limits for app.
+// The fraction is its weight divided by the sum of the weights.
+// The weights come from rows (platform.vendor_shares) if rows has the vendor.
+// Otherwise they come from DefaultShares.
+// A vendor with no weights is not split (1).
 func ShareOf(vendor, app string, rows map[string]map[string]float64) float64 {
 	w, ok := rows[vendor]
 	if !ok {
@@ -181,7 +182,7 @@ func ShareOf(vendor, app string, rows map[string]map[string]float64) float64 {
 	return w[app] / sum
 }
 
-// Usage is one metered vendor call or, for a stream, one minute of it.
+// Usage is one metered vendor call. For a stream, it is one minute of the stream.
 type Usage struct {
 	At       time.Time
 	Vendor   string
@@ -192,12 +193,12 @@ type Usage struct {
 	Latency  time.Duration
 }
 
-// Meter receives every Usage. It must not block.
+// Meter gets each Usage. It must not block.
 type Meter interface {
 	Record(ctx context.Context, u Usage)
 }
 
-// MeterFunc adapts a function to Meter.
+// MeterFunc changes a function into a Meter.
 type MeterFunc func(ctx context.Context, u Usage)
 
 func (f MeterFunc) Record(ctx context.Context, u Usage) { f(ctx, u) }
@@ -206,16 +207,17 @@ type nopMeter struct{}
 
 func (nopMeter) Record(context.Context, Usage) {}
 
-// Execer is what PGMeter needs of a pgx pool or connection.
+// Execer is the part of a pgx pool or connection that PGMeter uses.
 type Execer interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }
 
 const recordUsageSQL = `select platform.record_vendor_usage($1, $2, $3, $4, $5, $6)`
 
-// PGMeter writes each Usage through platform.record_vendor_usage, which
-// stamps the calling app from the session's role. Record never blocks a
-// vendor call: it queues, and a full queue drops the row and counts it.
+// PGMeter writes each Usage through platform.record_vendor_usage.
+// That function gets the app name from the role of the session.
+// Record never blocks a vendor call. It puts the row in a queue.
+// When the queue is full, it drops the row and counts the drop.
 type PGMeter struct {
 	db      Execer
 	ch      chan Usage
@@ -224,8 +226,8 @@ type PGMeter struct {
 	written atomic.Int64
 }
 
-// NewPGMeter makes a meter with a queue of buffer rows (4096 when 0). Run
-// must be running for rows to be written.
+// NewPGMeter makes a meter with a queue of buffer rows. When buffer is 0, the queue has 4096 rows.
+// Run must be active, or no rows are written.
 func NewPGMeter(db Execer, buffer int) *PGMeter {
 	if buffer <= 0 {
 		buffer = 4096
@@ -241,8 +243,8 @@ func (m *PGMeter) Record(_ context.Context, u Usage) {
 	}
 }
 
-// Run writes queued rows until ctx ends, then flushes what is queued for up
-// to 5 seconds.
+// Run writes the rows in the queue until ctx ends.
+// Then it writes the remaining rows for up to 5 seconds.
 func (m *PGMeter) Run(ctx context.Context) {
 	for {
 		select {
@@ -279,13 +281,13 @@ func (m *PGMeter) write(ctx context.Context, u Usage) {
 	m.written.Add(1)
 }
 
-// Stats are the meter's counters: written, failed (a database error) and
-// dropped (the queue was full).
+// Stats are the counters of the meter.
+// They count rows written, rows failed (a database error) and rows dropped (a full queue).
 func (m *PGMeter) Stats() (written, failed, dropped int64) {
 	return m.written.Load(), m.failed.Load(), m.dropped.Load()
 }
 
-// QuotaUsage is a snapshot of one vendor's counted use by this app.
+// QuotaUsage is a snapshot of the counted use of one vendor by this app.
 type QuotaUsage struct {
 	Vendor       string
 	Day          string // UTC date
@@ -298,9 +300,9 @@ type QuotaUsage struct {
 	MonthlyCap   float64
 }
 
-// Quota counts one vendor's units and credits for this app per UTC day and
-// month. It starts at zero in each process; Seed loads what the platform has
-// already recorded today and this month.
+// Quota counts the units and credits of one vendor for this app, for each UTC day and month.
+// It starts at zero in each process.
+// Seed loads the use that the platform already recorded today and this month.
 type Quota struct {
 	mu           sync.Mutex
 	vendor       string
@@ -332,7 +334,7 @@ func (q *Quota) roll() {
 	}
 }
 
-// reserve takes credits ahead of a call, or refuses with ErrQuota.
+// reserve takes credits before a call, or it refuses with ErrQuota.
 func (q *Quota) reserve(credits float64) error {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -348,7 +350,7 @@ func (q *Quota) reserve(credits float64) error {
 	return nil
 }
 
-// release returns reserved credits a call did not spend.
+// release returns the reserved credits that a call did not use.
 func (q *Quota) release(credits float64) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -363,7 +365,7 @@ func (q *Quota) release(credits float64) {
 	}
 }
 
-// add counts units and credits already spent (a stream's bytes).
+// add counts units and credits that are already used, for example the bytes of a stream.
 func (q *Quota) add(units int64, credits float64) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -374,8 +376,9 @@ func (q *Quota) add(units int64, credits float64) {
 	q.monthCredits += credits
 }
 
-// Seed sets the totals already spent today and this month (from
-// platform.my_vendor_usage at startup), so caps hold across restarts.
+// Seed sets the totals already used today and this month.
+// The values come from platform.my_vendor_usage at start.
+// Thus the caps stay correct after a restart.
 func (q *Quota) Seed(dayUnits, monthUnits int64, dayCredits, monthCredits float64) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -384,14 +387,14 @@ func (q *Quota) Seed(dayUnits, monthUnits int64, dayCredits, monthCredits float6
 	q.dayCredits, q.monthCredits = dayCredits, monthCredits
 }
 
-// SetCaps changes the caps (0 removes one), for a budget the settings change.
+// SetCaps changes the caps when the budget in the settings changes. 0 removes a cap.
 func (q *Quota) SetCaps(daily, monthly float64) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	q.dailyCap, q.monthlyCap = daily, monthly
 }
 
-// Usage is the current snapshot.
+// Usage returns the current snapshot.
 func (q *Quota) Usage() QuotaUsage {
 	q.mu.Lock()
 	defer q.mu.Unlock()
@@ -400,13 +403,14 @@ func (q *Quota) Usage() QuotaUsage {
 		DayCredits: q.dayCredits, MonthCredits: q.monthCredits, DailyCap: q.dailyCap, MonthlyCap: q.monthlyCap}
 }
 
-// Gate is one bucket of one vendor for this app: its limiter (the plan rate
-// times the app's share), the vendor's quota (shared by its buckets) and the
-// meter.
+// Gate is one bucket of one vendor for this app.
+// It has a limiter (the plan rate times the share of the app).
+// It has the quota of the vendor, which all buckets of the vendor share.
+// It also has the meter.
 type Gate struct {
 	Bucket  Bucket
 	App     string
-	Rate    float64 // this app's requests a second in this bucket
+	Rate    float64 // requests a second for this app in this bucket
 	lim     *limiter
 	quota   *Quota
 	meter   Meter
@@ -421,7 +425,7 @@ func (g *Gate) record(ctx context.Context, endpoint, status string, units int, c
 		Units: units, Credits: credits, Latency: latency})
 }
 
-// Quota is the vendor's counter this gate charges.
+// Quota returns the counter of the vendor for this gate.
 func (g *Gate) Quota() *Quota { return g.quota }
 
 // VendorKeys are the credentials of the keyed vendors.
@@ -436,7 +440,7 @@ func VendorKeysFromEnv() VendorKeys {
 	return VendorKeys{Jupiter: JupiterKeyFromEnv(), Helius: secret("HELIUS_API_KEY"), SolanaTracker: SolanaTrackerKeyFromEnv()}
 }
 
-// Caps are one vendor's credit caps for this app; 0 means no cap.
+// Caps are the credit caps of one vendor for this app. 0 means no cap.
 type Caps struct {
 	Daily   float64
 	Monthly float64
@@ -445,19 +449,20 @@ type Caps struct {
 // VendorOptions configure NewVendors.
 type VendorOptions struct {
 	App    string                        // AppMeme or AppResearch (required)
-	Meter  Meter                         // nil meters nothing
+	Meter  Meter                         // nil means no metering
 	Shares map[string]map[string]float64 // platform.vendor_shares rows; nil uses DefaultShares
 	Plans  map[string]string             // vendor to plan (PlanRates keys); absent uses DefaultPlans
-	// Caps are this app's credit caps per vendor. A vendor absent gets its
-	// plan's monthly quota times this app's share, and no daily cap.
+	// Caps are the credit caps of this app for each vendor.
+	// A missing vendor gets the monthly quota of its plan times the share of this app.
+	// It gets no daily cap.
 	Caps map[string]Caps
 	HTTP *http.Client // nil uses a 20 second timeout client
 	Now  func() time.Time
-	// Bases override the vendor roots (tests): keys jupiter, helius,
-	// geckoterminal, dexscreener, solanatracker.
+	// Bases replace the vendor root URLs in tests.
+	// The keys are jupiter, helius, geckoterminal, dexscreener and solanatracker.
 	Bases  map[string]string
-	NoWait bool // tests: limiters never wait, retries do not sleep
-	// UserAgent overrides the package UserAgent for these clients; "" uses it.
+	NoWait bool // tests: limiters never wait, and retries do not sleep
+	// UserAgent replaces the package UserAgent for these clients. "" uses the package value.
 	UserAgent string
 }
 
@@ -552,13 +557,13 @@ func NewVendors(keys VendorKeys, o VendorOptions) (*Vendors, error) {
 	return v, nil
 }
 
-// Gate returns a bucket's gate (Buckets keys), or nil.
+// Gate returns the gate of a bucket (a Buckets key), or nil.
 func (v *Vendors) Gate(bucket string) *Gate { return v.gates[bucket] }
 
-// Quota returns a vendor's counter, or nil.
+// Quota returns the counter of a vendor, or nil.
 func (v *Vendors) Quota(vendor string) *Quota { return v.quotas[vendor] }
 
-// Quotas is every vendor's current use, for the feeds view.
+// Quotas returns the current use of all vendors, for the feeds view.
 func (v *Vendors) Quotas() []QuotaUsage {
 	out := make([]QuotaUsage, 0, len(v.quotas))
 	for _, name := range []string{VendorJupiter, VendorHelius, VendorGeckoTerminal, VendorDexScreener, VendorSolanaTracker, VendorPumpPortal} {
@@ -569,9 +574,10 @@ func (v *Vendors) Quotas() []QuotaUsage {
 	return out
 }
 
-// vendorHTTP is the gated transport: no memo and no snapshot store (the desk
-// keeps its own point in time rows), retries with exponential backoff and
-// Retry-After, errors that name only the host.
+// vendorHTTP is the gated transport.
+// It has no memo and no snapshot store, because the desk keeps its own rows.
+// It tries again with exponential backoff and Retry-After.
+// Its errors name only the host.
 type vendorHTTP struct {
 	http   *http.Client
 	noWait bool
@@ -585,8 +591,9 @@ type vendorCaller struct {
 
 const maxVendorBody = 32 << 20
 
-// backoff is the wait before attempt n+1 (n from 0): 500 ms doubling, with
-// up to 20 percent jitter, capped at 30 s; a Retry-After within 30 s wins.
+// backoff is the wait before attempt n+1. n starts at 0.
+// The wait starts at 500 ms and doubles, with up to 20 percent jitter.
+// The limit is 30 s. A Retry-After of 30 s or less has priority.
 func backoff(n int, retryAfter string, now time.Time) time.Duration {
 	if d, ok := parseRetryAfter(retryAfter, now); ok {
 		return d
@@ -628,16 +635,17 @@ func statusLabel(code int) string {
 	return "http_" + strconv.Itoa(code)
 }
 
-// do runs one gated call. credits are reserved before the first attempt and
-// released when no attempt succeeded. A 2xx returns the body; any other final
-// status returns a *StatusError (with the body) or a transport error.
+// do runs one gated call.
+// It reserves credits before the first attempt and releases them if no attempt succeeds.
+// A 2xx returns the body.
+// A different final status returns a *StatusError (with the body) or a transport error.
 func (vc *vendorCaller) do(ctx context.Context, endpoint string, credits float64, method, u string, headers map[string]string, body []byte) (*Resp, error) {
 	return vc.doChecked(ctx, endpoint, credits, method, u, headers, body, nil)
 }
 
-// doChecked is do with check run on a 2xx body before it is metered: a
-// JSON-RPC error inside a 200 is metered as rpc_error (its credits counted,
-// since the vendor may bill it) and returned, not retried.
+// doChecked is do, but it runs check on a 2xx body before it meters the call.
+// It meters a JSON-RPC error in a 200 as rpc_error and counts its credits, because the vendor can bill it.
+// It returns the error and does not try again.
 func (vc *vendorCaller) doChecked(ctx context.Context, endpoint string, credits float64, method, u string, headers map[string]string, body []byte,
 	check func([]byte) error) (*Resp, error) {
 	g := vc.g
@@ -760,8 +768,8 @@ func sha256Hex(b []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// getJSONVia reads u through the gated caller when vx is set (a client from
-// NewVendors), else through the default Client, as before.
+// getJSONVia reads u through the gated caller when vx is set (a client from NewVendors).
+// Otherwise it reads u through the default Client.
 func getJSONVia(ctx context.Context, c *Client, vx *vendorCaller, endpoint string, credits float64, u string, headers map[string]string, out any) (*Resp, error) {
 	if vx == nil {
 		if c == nil {

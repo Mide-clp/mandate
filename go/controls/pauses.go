@@ -38,7 +38,6 @@ func Resume(ctx context.Context, e Execer, scope string) error {
 	return err
 }
 
-// PauseInfo is one pause.
 type PauseInfo struct {
 	Scope, PausedBy, Reason string
 	At                      time.Time

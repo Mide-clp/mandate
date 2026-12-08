@@ -1,10 +1,11 @@
 <!-- copy-lint-ignore-file: a trading desk part (paper trades, AI cost) that no Long Tail app renders yet. -->
 <!--
-  CostTip: every rendered cost figure. The figure keeps the copy rules on screen (formatUsd); the tier 1
-  tooltip is the audit view and prints what the ledger stores to eight fractional digits, never computing a sum. On a
-  touch device the same lines open as an InfoPopover on tap.
-  Props: cost (an aggregate object, an 8-digit decimal string, or an already formatted figure), kind (aggregate |
-  reported), provider (anthropic | deepseek | google | mixed), scope (fallback scope line, e.g. "UTC day 2026-10-09"),
+  CostTip: use it for each rendered cost figure. The figure follows the copy rules on screen (formatUsd).
+  The tier 1 tooltip is the audit view. It prints what the ledger stores, to eight fractional digits.
+  It does not calculate a sum.
+  On a touch device, the same lines open as an InfoPopover on tap.
+  Props: cost (an aggregate object, an 8-digit decimal string, or a formatted figure), kind (aggregate |
+  reported), provider (anthropic | deepseek | google | mixed), scope (fallback scope line, for example "UTC day 2026-10-09"),
   method (the reported method line), unpriced (the word printed when the figure is unknown), type (the type class of
   the figure: t-data in cells and sentences, t-tile on a counter tile, t-body in a spend line), and any data attribute.
 -->
@@ -42,8 +43,8 @@
 </script>
 
 {#snippet figure(props: Record<string, unknown>)}
-  <!-- The exact figure and its basis live in the tooltip, so the amount takes focus to open it from the keyboard
-       (WCAG 1.4.13, 2.1.1); it reads as a number in a sentence, not as a control, so it stays a data element. -->
+  <!-- The exact figure and its basis are in the tooltip. Thus the amount takes focus, so the keyboard can open it
+       (WCAG 1.4.13, 2.1.1). It reads as a number in a sentence, not as a control. Thus it stays a data element. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <data {...rest} {...props} class="{type} cost" data-component="CostTip" data-cost-tip={kind} data-provider={agg?.provider ?? provider} value={raw ?? ''} tabindex="0">{shown}</data>
 {/snippet}

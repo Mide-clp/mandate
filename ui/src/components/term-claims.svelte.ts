@@ -1,9 +1,10 @@
 /**
- * Termed's bookkeeping (platform/ui;
- * tipPhrases). First occurrence per page: a term gets its quick tip the first time it appears on a page, not every
- * time. Each Termed claims the slugs it wraps when it mounts and gives them back when it unmounts.
- * The phrases come from the app's glossary (setGlossary): each term's name and other names longer than three
- * letters, with a plural, longest first. An app can narrow which terms tip with setTipSlugs.
+ * The bookkeeping for Termed (tipPhrases).
+ * Rule: a term gets its quick tip the first time it is on a page, not each time.
+ * Each Termed claims the slugs that it wraps on mount and releases them on unmount.
+ * The phrases come from the glossary of the app (setGlossary).
+ * They are the name and the other names of each term that are longer than three letters, with a plural, longest first.
+ * An app can make the set of tipped terms smaller with setTipSlugs.
  */
 import { glossary, slugOf } from '../context/glossary.svelte';
 
@@ -17,7 +18,7 @@ export const claimTerm = (slug: string, owner: symbol) => {
 export const releaseTerms = (owner: symbol) => { for (const [k, v] of owners) if (v === owner) owners.delete(k); };
 
 let only: Set<string> | null = null;
-/** Limit the tipped terms to these slugs (null: every glossary term). */
+/** Limits the tipped terms to these slugs (null: all glossary terms). */
 export const setTipSlugs = (slugs: string[] | null) => { only = slugs ? new Set(slugs) : null; };
 
 export const tipPhrases = (): { slug: string; m: string }[] =>

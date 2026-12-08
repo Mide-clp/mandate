@@ -5,7 +5,7 @@ import (
 	"fmt"
 )
 
-// Verify checks every required signature of a transaction.
+// Verify checks all required signatures of a transaction.
 func Verify(tx *Transaction) error {
 	msg := tx.Message.Serialize()
 	for i, k := range tx.Message.Signers() {

@@ -1,4 +1,4 @@
--- Rows of the app-neutral server-sent stream (go/stream PGStore). Re-runnable.
+-- Rows of the server-sent stream (go/stream PGStore). You can run this file again.
 create table if not exists stream_rows (
     id    bigserial primary key,
     topic text not null,

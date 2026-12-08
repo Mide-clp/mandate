@@ -11,22 +11,20 @@ import (
 	"time"
 )
 
-// HeliusLogs is one standard Solana websocket to Helius for logsSubscribe
-// (wallet detection). Each subscription takes
-// exactly one address in its mentions filter, as the method allows, so a
-// watched wallet is one subscription; every subscription shares this one
-// connection. It keeps the connection with a ping every 30 seconds,
-// reconnects with backoff (1, 2, 4, 8, 16, then 30 s) and re-issues every
-// registered subscription on each new connection, as HeliusStream does.
+// HeliusLogs is one standard Solana websocket to Helius for logsSubscribe (wallet detection).
+// The method allows exactly one address in the mentions filter of each subscription.
+// Thus each watched wallet is one subscription. All subscriptions use this one connection.
+// It sends a ping every 30 seconds to keep the connection open.
+// It connects again with backoff: 1, 2, 4, 8, 16, then 30 s.
+// On each new connection, it sends all registered subscriptions again, as HeliusStream does.
 //
-// Billing is by bytes, as for the enhanced stream: 2 credits per 0.1 MB of
-// streamed data and 1 credit per connection opened
-// (helius.dev/docs/billing/credits). The client counts the
-// payload bytes of every message it receives and meters them once a
-// minute as one vendor_usage row (endpoint logsSubscribe, units = bytes,
-// credits = bytes x 20 / 1,000,000). Stats().Bytes is the all time count,
-// so a caller can book its own share (the desk's detect_ws_bytes) from the
-// differences.
+// Billing is by bytes, as for the enhanced stream (helius.dev/docs/billing/credits).
+// Each 0.1 MB of stream data costs 2 credits. Each new connection costs 1 credit.
+// The client counts the payload bytes of each message.
+// One time each minute, it writes the count as one vendor_usage row.
+// The row has endpoint logsSubscribe, units = bytes, and credits = bytes x 20 / 1,000,000.
+// Stats().Bytes is the total count since start.
+// A caller can record its own share from the differences, for example the desk's detect_ws_bytes.
 type HeliusLogs struct {
 	cfg   HeliusLogsConfig
 	gate  *Gate
@@ -35,7 +33,7 @@ type HeliusLogs struct {
 	conn  *wsConn
 	subs  map[int64]*logsSub
 	bySrv map[int64]int64
-	reqs  map[int64]int64 // request id to local id; -1 an unsubscribe
+	reqs  map[int64]int64 // request id to local id; -1 is an unsubscribe
 	next  int64
 	reqID int64
 
@@ -47,8 +45,9 @@ type HeliusLogs struct {
 	connected atomic.Bool
 }
 
-// LogsNotification is one logsNotification. Err is the transaction's error
-// (null for a successful one); Logs are its log lines as sent.
+// LogsNotification is one logsNotification.
+// Err is the error of the transaction. It is null for a successful transaction.
+// Logs are its log lines as sent.
 type LogsNotification struct {
 	Sub        int64 // the id Subscribe returned
 	Address    string
@@ -60,18 +59,18 @@ type LogsNotification struct {
 	ReceivedAt time.Time
 }
 
-// Failed reports whether the transaction failed on chain.
+// Failed reports if the transaction failed on chain.
 func (n LogsNotification) Failed() bool { return len(n.Err) > 0 && string(n.Err) != "null" }
 
-// HeliusLogsConfig configures a logs stream. Zero durations take the
-// defaults; Commitment "" is confirmed.
+// HeliusLogsConfig configures a logs stream. Zero durations use the defaults.
+// Commitment "" means confirmed.
 type HeliusLogsConfig struct {
 	URL         string // a ws or wss URL; default HeliusStreamBase with the key
 	Commitment  string
 	OnLogs      func(LogsNotification)
 	OnEvent     func(StreamEvent)
 	PingEvery   time.Duration // 30 s
-	IdleTimeout time.Duration // 90 s: a quiet wallet sends nothing for long spells, the pongs keep it up
+	IdleTimeout time.Duration // 90 s: a quiet wallet sends nothing for long periods, and the pongs keep the connection open
 	MinBackoff  time.Duration // 1 s
 	MaxBackoff  time.Duration // 30 s
 	MeterEvery  time.Duration // 60 s
@@ -83,8 +82,7 @@ type logsSub struct {
 	server  int64
 }
 
-// HeliusLogs makes a logs stream on this app's Helius stream gate. Run
-// starts it.
+// HeliusLogs makes a logs stream on the Helius stream gate of this app. Run starts it.
 func (v *Vendors) HeliusLogs(cfg HeliusLogsConfig) *HeliusLogs {
 	if cfg.URL == "" {
 		cfg.URL = HeliusStreamBase + "/?api-key=" + url.QueryEscape(v.keys.Helius)
@@ -130,7 +128,7 @@ func (s *HeliusLogs) emit(e StreamEvent) {
 	}
 }
 
-// Run holds the connection open until ctx ends, and meters its bytes.
+// Run keeps the connection open until ctx ends, and meters its bytes.
 func (s *HeliusLogs) Run(ctx context.Context) error {
 	done := make(chan struct{})
 	go func() {
@@ -223,12 +221,12 @@ func (s *HeliusLogs) send(sub *logsSub) error {
 	return c.WriteText(b)
 }
 
-// ErrLogsAddress is returned for an empty address.
+// ErrLogsAddress tells that the address is empty.
 var ErrLogsAddress = errors.New("logsSubscribe: one non empty address per subscription")
 
-// Subscribe registers a subscription for one address and sends it now if
-// connected; it is re-sent on every new connection until Unsubscribe. The
-// returned id is stable across reconnects.
+// Subscribe registers a subscription for one address. If the stream is connected, it sends it now.
+// It sends the subscription again on each new connection until Unsubscribe.
+// The returned id does not change across reconnects.
 func (s *HeliusLogs) Subscribe(address string) (int64, error) {
 	if address == "" {
 		return 0, ErrLogsAddress
@@ -241,9 +239,9 @@ func (s *HeliusLogs) Subscribe(address string) (int64, error) {
 	return sub.id, s.send(sub)
 }
 
-// Unsubscribe drops a subscription and, when the server has confirmed it,
-// sends logsUnsubscribe; one still waiting for its reply is unsubscribed
-// when the reply arrives.
+// Unsubscribe drops a subscription.
+// If the server confirmed the subscription, it sends logsUnsubscribe.
+// If the subscription waits for its reply, it unsubscribes when the reply arrives.
 func (s *HeliusLogs) Unsubscribe(id int64) error {
 	s.mu.Lock()
 	sub, ok := s.subs[id]
@@ -310,7 +308,7 @@ func (s *HeliusLogs) onMessage(msg []byte) {
 		}
 		s.mu.Unlock()
 		if !ok {
-			return // a subscription being dropped; its bytes are counted
+			return // a subscription that the client drops; its bytes are counted
 		}
 		if s.cfg.OnLogs != nil {
 			s.cfg.OnLogs(LogsNotification{Sub: local, Address: addr, Signature: r.Value.Signature, Slot: r.Context.Slot,
@@ -356,7 +354,7 @@ func (s *HeliusLogs) onMessage(msg []byte) {
 	}
 }
 
-// LogsStats are a logs stream's counters.
+// LogsStats are the counters of a logs stream.
 type LogsStats struct {
 	Connected     bool
 	Dials         int64

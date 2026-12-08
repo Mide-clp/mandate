@@ -14,8 +14,7 @@ import (
 	"testing"
 )
 
-// The rug screen's client additions, on synthetic
-// replies shaped like the recorded live ones.
+// The client functions of the rug screen, on invented replies with the shape of the recorded live replies.
 
 const t22Mint = `{"program":"spl-token-2022","parsed":{"type":"mint","info":{"decimals":6,"freezeAuthority":null,` +
 	`"isInitialized":true,"mintAuthority":null,"supply":"1000000000000000","extensions":[` +
@@ -189,7 +188,7 @@ func TestGoPlusSolanaEveryFieldBothSpellingsKeyless(t *testing.T) {
 		t.Fatalf("present %v", s.Present)
 	}
 
-	// The docs' spelling.
+	// The spelling of the docs.
 	docs := strings.Replace(goplusReply, `"non_transferable":"0"`, `"none_transferable":"1"`, 1)
 	var v GoPlusSolana
 	if err := json.Unmarshal([]byte(docs[strings.Index(docs, `"MintA":`)+8:len(docs)-2]), &v); err != nil {

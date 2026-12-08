@@ -7,17 +7,16 @@ import (
 	"net/http"
 )
 
-// The trade poller's reads: while the Helius key is on the
-// Free plan, which refuses transactionSubscribe, a desk follows each
-// watched curve or pool by polling getSignaturesForAddress since its cursor
-// and fetching the new successful transactions. Credits
-// (helius.dev/docs/billing/credits): getSignaturesForAddress 1,
-// getTransaction 1. A JSON-RPC batch of getTransaction calls was accepted
-// on the free key; its billing is not documented, so each item
-// is counted as one call (U).
+// The reads of the trade poller.
+// The Free plan of Helius refuses transactionSubscribe.
+// On that plan, a desk polls getSignaturesForAddress from its cursor for each watched curve or pool.
+// Then it gets the new successful transactions.
+// Credits (helius.dev/docs/billing/credits): getSignaturesForAddress 1, getTransaction 1.
+// The free key accepts a JSON-RPC batch of getTransaction calls.
+// Its billing has no documentation, so the client counts each item as one call.
 
-// SignatureInfo is one row of getSignaturesForAddress. Err is the
-// transaction's error, null for a successful one.
+// SignatureInfo is one row of getSignaturesForAddress.
+// Err is the error of the transaction. It is null for a successful transaction.
 type SignatureInfo struct {
 	Signature string          `json:"signature"`
 	Slot      uint64          `json:"slot"`
@@ -25,27 +24,28 @@ type SignatureInfo struct {
 	Err       json.RawMessage `json:"err"`
 }
 
-// Failed reports whether the transaction failed on chain.
+// Failed reports if the transaction failed on chain.
 func (s SignatureInfo) Failed() bool {
 	return len(s.Err) > 0 && string(s.Err) != "null"
 }
 
-// SignaturesOptions select a page: Until stops before that signature
-// (exclusive, newest first), Before starts after it, Limit is at most 1,000.
+// SignaturesOptions select a page. The newest signature is first.
+// Until stops before that signature (exclusive). Before starts after that signature.
+// Limit is 1,000 or less.
 type SignaturesOptions struct {
 	Before string
 	Until  string
 	Limit  int
 }
 
-// SignaturesMax is the most rows one getSignaturesForAddress call returns.
+// SignaturesMax is the maximum number of rows from one getSignaturesForAddress call.
 const SignaturesMax = 1000
 
-// TxBatchMax is the most getTransaction calls this client puts in one batch.
+// TxBatchMax is the maximum number of getTransaction calls in one batch of this client.
 const TxBatchMax = 25
 
-// SignaturesForAddress reads one page of an address's signatures, newest
-// first, at confirmed commitment (1 credit).
+// SignaturesForAddress reads one page of the signatures of an address (1 credit).
+// The newest is first. The commitment is confirmed.
 func (h *HeliusRPC) SignaturesForAddress(ctx context.Context, address string, o SignaturesOptions) ([]SignatureInfo, *Resp, error) {
 	if o.Limit <= 0 || o.Limit > SignaturesMax {
 		o.Limit = SignaturesMax
@@ -65,11 +65,11 @@ func (h *HeliusRPC) SignaturesForAddress(ctx context.Context, address string, o 
 	return out, r, nil
 }
 
-// Transactions fetches up to TxBatchMax transactions in one JSON-RPC batch
-// of getTransaction (base64, maxSupportedTransactionVersion 1, confirmed;
-// one credit each). The result has one entry per signature, in order: the
-// raw getTransaction result, or nil when the node does not have it yet. An
-// error item fails the whole call, so the caller retries the batch.
+// Transactions gets up to TxBatchMax transactions in one JSON-RPC batch of getTransaction.
+// The options are base64, maxSupportedTransactionVersion 1 and confirmed. Each costs one credit.
+// The result has one entry for each signature, in order.
+// The entry is the raw getTransaction result, or nil when the node does not have it yet.
+// An error item causes a failure of the full call, so the caller tries the batch again.
 func (h *HeliusRPC) Transactions(ctx context.Context, sigs []string) ([]json.RawMessage, *Resp, error) {
 	if len(sigs) == 0 {
 		return nil, nil, nil

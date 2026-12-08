@@ -1,9 +1,11 @@
 /**
- * Pointer life for the Home stage (after Feather Atlas). tilt: the hovered
- * element leans up to `max` degrees toward the pointer (perspective 640 px); with magnet, an element marked
- * data-cursor="true" (the selected row) also pulls up to 3 px across and 1 px down toward it. Eased by a 160 ms
- * transform transition, written once per frame at most, and released on leave. Fine pointers that hover only; under
- * reduced motion nothing moves. Uses transform only, so it never fights the rows' own opacity and height motion.
+ * Pointer life for the Home stage.
+ * tilt: the hovered element leans up to `max` degrees toward the pointer (perspective 640 px).
+ * With magnet, an element marked data-cursor="true" (the selected row) also moves up to 3 px across and 1 px down
+ * toward it.
+ * A 160 ms transform transition eases it. It writes one time for each frame at most, and it releases on leave.
+ * Only for fine pointers that can hover. With reduced motion, nothing moves.
+ * It uses transform only. Thus it does not conflict with the opacity and height motion of the rows.
  */
 import { motion } from './motion.svelte';
 

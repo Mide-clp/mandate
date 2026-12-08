@@ -1,7 +1,8 @@
 <!--
-  Skeleton: the shared loading placeholder. Renders nothing for the first 300 ms (the memo's gate),
-  then blocks in bg.element, radius.sm, pulsing in opacity at motion.loop; static at 0.7 under reduced motion; paused
-  on hover; aria-hidden (the query region sets aria-busy).
+  Skeleton: the shared loading placeholder. It renders nothing for the first 300 ms.
+  Then it shows blocks in bg.element and radius.sm. Their opacity pulses at motion.loop.
+  Reduced motion: static at 0.7. The pulse stops on hover.
+  It is aria-hidden, because the query region sets aria-busy.
   Props: lines, width, height (CSS lengths), gate (false renders at once, for stories).
 -->
 <script lang="ts">

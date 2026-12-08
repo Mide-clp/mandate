@@ -1,16 +1,17 @@
 <!--
-  BookStack: the book's value by asset as a stacked area (ValueStage's By asset view). The largest holding sits on
-  the floor and each next one stacks on it; Other wears the engraved hatch of BookCurve and the unlogged rest a faint
-  wash. A paper gap parts the bands, the top edge is the total in ink, and the dashed line is what was put in, so it
-  reads as BookCurve split open. The scale starts at zero, as a stack must.
-  The stack grows up from the floor when it is first drawn (when the stage is revealed), each band arriving 60 ms
-  after the one below it, and the end dot lands once the stack is up; nothing moves under reduced motion. Hovering a band reports it through onhot and the others
-  dim; a band named in `hot` (from the day detail's rows) is lit the same way.
-  Props: points (BookDay, oldest first), bands (from breakdown.ts, bottom first), height (px), cursor (index or null
-  for the newest), hot (a band key or null), onhot.
-Shared by platform/ui: plain points and bands (the band type is here, with shadeOf), and the stack marks itself for its first-sight
-  growth. A desk can stack exposure by position.
-  Props: points ({ date, value, invested }[]), bands ({ key, label, shade, values }[], bottom first), height, cursor, hot, onhot.
+  BookStack: the value of the book by asset, as a stacked area. It is BookCurve split open.
+  The largest holding is on the floor, and each next holding stacks on it.
+  Other gets the engraved hatch of BookCurve. The rest that is not logged gets a faint wash.
+  A paper gap divides the bands. The top edge is the total, in ink. The dashed line is the money put in.
+  The scale starts at zero, because a stack must start at zero.
+  On the first draw (when the stage shows), the stack grows up from the floor.
+  Each band arrives 60 ms after the band below it. The end dot lands when the stack is up.
+  It marks itself for this first growth. Nothing moves with reduced motion.
+  Hover on a band reports it through onhot, and the other bands become dim.
+  A band named in `hot` (from the rows of the day detail) is lit in the same way.
+  A desk can stack exposure by position. The band type is in this file, with shadeOf.
+  Props: points ({ date, value, invested }[], oldest first), bands ({ key, label, shade, values }[] from
+  breakdown.ts, bottom first), height (px), cursor (index, or null for the newest), hot (a band key or null), onhot.
 -->
 <script lang="ts">
   import { reveal } from '../motion/reveal';
@@ -27,7 +28,7 @@ Shared by platform/ui: plain points and bands (the band type is here, with shade
   const geo = $derived.by(() => {
     const n = points.length;
     if (n < 2 || !bands.length) return null;
-    // Cumulative tops per band, bottom first; a negative rest is drawn as nothing (the detail still says it).
+    // Cumulative tops for each band, bottom first. A negative rest draws as nothing. The detail still shows it.
     const cum: number[][] = [];
     let below = points.map(() => 0);
     for (const b of bands) {
@@ -35,7 +36,7 @@ Shared by platform/ui: plain points and bands (the band type is here, with shade
       cum.push(top);
       below = top;
     }
-    // No floor of 1: a book in SOL is a fraction of one; only an all-zero book falls back to 1.
+    // No floor of 1: a book in SOL can be a fraction of one. Only a book that is all zero uses 1.
     const hi = (Math.max(...below, ...points.map((p) => p.invested)) || 1) * 1.06;
     const x = (i: number) => (i / (n - 1)) * W;
     const y = (v: number) => height - 2 - (v / hi) * (height - 6);
@@ -57,7 +58,7 @@ Shared by platform/ui: plain points and bands (the band type is here, with shade
 
   const uid = $props.id();
 
-  /** The band under the pointer: the day nearest the pointer's x, then the band whose slice holds its y. */
+  /** The band below the pointer: the day nearest to the pointer x, then the band whose slice holds its y. */
   function track(node: HTMLDivElement) {
     const move = (e: PointerEvent) => {
       const g = geo;
@@ -114,7 +115,7 @@ Shared by platform/ui: plain points and bands (the band type is here, with shade
   .band[data-lit="false"] { opacity: 0.28; }
   .band[data-shade="unlogged"][data-lit="false"] { opacity: 0.08; }
   .band[data-lit="true"][data-shade="unlogged"] { opacity: 0.32; }
-  /* The paper gap between bands: each band's top edge in the page colour. */
+  /* The paper gap between bands: the top edge of each band in the page colour. */
   .edge { fill: none; stroke: var(--bg-app); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .ink { fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   .inv { fill: none; stroke: var(--fg); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.7; vector-effect: non-scaling-stroke; }
@@ -122,8 +123,8 @@ Shared by platform/ui: plain points and bands (the band type is here, with shade
   .hair { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--fg); opacity: 0.4; pointer-events: none; }
   .stack { transform-box: view-box; transform-origin: 0 100%; }
   @media (prefers-reduced-motion: no-preference) {
-    /* Held flat until the stage is revealed, then the whole stack rises off the floor (the bands keep their order as
-       it grows) while each band fades in a beat after the one below it. */
+    /* The stack stays flat until the stage shows. Then the full stack rises from the floor, and the bands keep their
+       order. Each band fades in a short time after the band below it. */
     :global([data-reveal="wait"]) .stack { scale: 1 0; }
     :global([data-reveal="in"]) .stack { animation: pf-band-grow 720ms var(--ease-studio) both; }
     :global([data-reveal="in"]) .dot { animation: pf-band-in 300ms 560ms var(--ease-enter) backwards; }

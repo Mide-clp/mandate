@@ -1,20 +1,21 @@
-"""Wall clock limits for every worker job kind.
+"""Wall clock limits for each worker job kind.
 
-Each job runs under an overall limit: the kind's default below, capped at
-WORKER_WALL_SECONDS, the same setting the core's reaper uses (it reaps a
-job running longer than that plus two minutes, so the worker always stops
-its own job first). Two mechanisms together cover both shapes of job:
+Each job runs under an overall limit: the default of its kind below, capped at
+WORKER_WALL_SECONDS. The reaper of the core uses the same setting. It reaps a
+job that runs longer than that plus two minutes. Thus the worker always stops
+its own job first. Two mechanisms together cover the two shapes of job:
 
-    asyncio.wait_for   cancels an async job waiting on I/O at the limit
+    asyncio.wait_for   cancels an async job that waits on I/O, at the limit
     SIGALRM            interrupts a job blocked in synchronous code (a
                        thesis kind, the scout, a blocking HTTP call inside
-                       an async job) at the limit, or the limit plus a
-                       grace for async jobs, which wait_for normally ends
+                       an async job) at the limit. For async jobs, it fires
+                       at the limit plus a grace, because wait_for usually
+                       ends them first
 
-A job past its limit raises JobTimeout, a BaseException, so the generic
-`except Exception` blocks inside the job code cannot swallow it. The main
-loop then marks the job, its running run and its running bundle failed with
-a clear error and emits the errored row.
+A job past its limit raises JobTimeout. It is a BaseException, so the generic
+`except Exception` blocks in the job code cannot catch it. The main loop then
+marks the job, its running run and its running bundle as failed with a clear
+error, and emits the errored row.
 """
 from __future__ import annotations
 
@@ -24,7 +25,7 @@ import signal
 from contextlib import contextmanager
 from typing import Any, Awaitable, Callable
 
-# Per kind defaults, seconds; WORKER_WALL_SECONDS caps every one of them.
+# Defaults for each kind, in seconds. WORKER_WALL_SECONDS caps each one.
 KIND_DEFAULTS: dict[str, int] = {
     "scout": 300,
     "synthesis": 600,
@@ -34,19 +35,19 @@ KIND_DEFAULTS: dict[str, int] = {
     "book_review": 1200,
     "stage": 1200,
     "research_single": 1200,
-    "research": 1200,  # the bundle
+    "research": 1200,  # The bundle.
     "retro": 120,
     "position_note": 180,
     "theme_note": 180,
     "theme_upside": 240,
-    "lead_plan": 360,  # room for the longest answer, at 10 chains
-    "asset_ask": 180,  # stored data and one call; FRESH_DEFAULTS when it searches the web
+    "lead_plan": 360,  # Space for the longest answer, at 10 chains.
+    "asset_ask": 180,  # Stored data and one call. FRESH_DEFAULTS applies when it searches the web.
     "idea_lines": 180,
 }
 SYNC_KINDS = ("scout", "retro", "fact_pack", "predicate_check", "thesis_build", "book_review",
               "position_note", "idea_lines", "theme_note", "theme_upside", "lead_plan", "asset_ask")
-# Kinds whose job may ask for fresh web research (its subject's "fresh"):
-# up to two grounded searches before the call need more room.
+# Kinds whose job can ask for fresh web research ("fresh" on its subject).
+# Up to two grounded searches before the call need more time.
 FRESH_DEFAULTS: dict[str, int] = {
     "asset_ask": 360,
 }
@@ -76,8 +77,9 @@ def wall_seconds() -> int:
 
 
 def limit_for(kind: str | None, subject: dict | None = None) -> int:
-    """The kind's limit: its default (its fresh default when the job's
-    subject asks for fresh web research), never above WORKER_WALL_SECONDS."""
+    """The limit of the kind: its default, or its fresh default when the
+    subject of the job asks for fresh web research. Never above
+    WORKER_WALL_SECONDS."""
     cap = wall_seconds()
     if kind in FRESH_DEFAULTS and isinstance(subject, dict) and subject.get("fresh") is True:
         return min(FRESH_DEFAULTS[kind], cap)
@@ -98,10 +100,11 @@ _ACTIVE: dict = {}
 
 @contextmanager
 def alarm(seconds: float, kind: str, limit: float | None = None):
-    """Raise JobTimeout in the main thread after `seconds`. `limit` is the
-    figure the error names (the grace is not part of the limit). Once the
-    worker is stopping (shutdown.request) the alarm raises Interrupted
-    instead, and bring_forward can make it fire sooner."""
+    """Raises JobTimeout in the main thread after `seconds`.
+
+    `limit` is the figure that the error names (the grace is not part of the
+    limit). After the worker starts to stop (shutdown.request), the alarm
+    raises Interrupted. bring_forward can make it fire earlier."""
     from .host import shutdown as caller_shutdown
     shutdown = caller_shutdown()
 
@@ -112,7 +115,7 @@ def alarm(seconds: float, kind: str, limit: float | None = None):
 
     left = shutdown.alarm_left()
     if left is not None:
-        seconds = min(seconds, left)  # a stop was asked before the job started
+        seconds = min(seconds, left)  # A stop was requested before the job started.
     previous = signal.signal(signal.SIGALRM, fire)
     signal.setitimer(signal.ITIMER_REAL, seconds)
     _ACTIVE["on"] = True
@@ -125,8 +128,8 @@ def alarm(seconds: float, kind: str, limit: float | None = None):
 
 
 def bring_forward(seconds: float) -> None:
-    """Make the running job's alarm fire within `seconds` (never later than
-    it would have). Main thread only; a no-op when no alarm is set."""
+    """Makes the alarm of the running job fire within `seconds`, never later
+    than before. Main thread only. Does nothing when no alarm is set."""
     if not _ACTIVE:
         return
     left, _ = signal.getitimer(signal.ITIMER_REAL)
@@ -136,9 +139,9 @@ def bring_forward(seconds: float) -> None:
 
 async def run_limited(kind: str, seconds: float, job: Callable[[], Awaitable[Any]], *,
                       grace: float = GRACE_SECONDS) -> Any:
-    """Await job() under the kind's limit. A synchronous kind is interrupted
-    by the alarm at the limit; an async kind is cancelled by wait_for at the
-    limit, with the alarm as the backstop for a blocking call inside it."""
+    """Awaits job() under the limit of its kind. The alarm interrupts a
+    synchronous kind at the limit. wait_for cancels an async kind at the
+    limit, and the alarm is the backstop for a blocking call inside it."""
     backstop = seconds if kind in SYNC_KINDS else seconds + grace
     with alarm(backstop, kind, seconds):
         try:
@@ -148,9 +151,9 @@ async def run_limited(kind: str, seconds: float, job: Callable[[], Awaitable[Any
 
 
 def fail_timed_out(conn, job: dict, exc: JobTimeout) -> str:
-    """Mark a job that ran past its limit failed: its running runs, its
-    running bundle (whose errored row finish_bundle emits) and the job; a
-    job with no bundle gets its own errored row. Returns the error text."""
+    """Marks a job that ran past its limit as failed: its running runs, its
+    running bundle (finish_bundle emits its errored row) and the job. A job
+    with no bundle gets its own errored row. Returns the error text."""
     from .host import current
     db = current().need("db")
 
@@ -159,7 +162,7 @@ def fail_timed_out(conn, job: dict, exc: JobTimeout) -> str:
     job_id = str(job["id"])
     conn.execute("""update runs set status = 'failed', finished_at = now(), error = %s
                     where job_id = %s and status = 'running'""", (error, job_id))
-    # the calls the job made were written as they returned; the caches follow
+    # The calls of the job were written as they returned. The caches follow.
     db.refresh_job_costs(conn, job_id)
     bundle = conn.execute("select id::text as id from run_bundles where job_id = %s and status = 'running' limit 1",
                           (job_id,)).fetchone()

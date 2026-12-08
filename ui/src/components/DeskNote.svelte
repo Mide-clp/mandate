@@ -1,11 +1,12 @@
 <!--
-  DeskNote: the desk note, rendering a Note exactly as GET /api/digest sends it and composing
-  nothing. DOM: section.digest[data-block="digest"] whose first child is h2.digest-label (the micro-label), then
-  div.digest-body (the 18 px headline and the ranked sentences, one per 28 px line), then nav.digest-footer (the
-  footer links). The one mark and the one link are wrapped where Note.mark and Note.link say (line counts ranked
-  sentences from 1); each sentence's cost is wrapped in a CostTip where it appears in the text (or appended when it
-  does not). Five sentences inline on desk, two on hand; the rest behind "Show n more", which expands in place.
-  Quiet note: the headline alone, no label, no footer.
+  DeskNote: renders a Note exactly as GET /api/digest sends it. It writes no text of its own.
+  DOM: section.digest[data-block="digest"]. Its first child is h2.digest-label (the micro-label).
+  Then div.digest-body: the 18 px headline and the ranked sentences, one on each 28 px line.
+  Then nav.digest-footer: the footer links.
+  The one mark and the one link are wrapped where Note.mark and Note.link say. Line 1 is the first ranked sentence.
+  The cost of each sentence is wrapped in a CostTip where it is in the text. If it is not in the text, it is added at the end.
+  Desk shows five sentences inline, and hand shows two. "Show n more" expands the remaining sentences in place.
+  Quiet note: the headline only, with no label and no footer.
   Props: note (Note), visible (sentences inline; default 5 on desk and 2 on hand).
   Hooks: data-label, data-headline, [data-rows] > [data-sentence] [data-cost], data-more.
 -->
@@ -29,7 +30,7 @@
     if (raw === null || raw === undefined || raw === '') return 'unpriced';
     return isFormatted(raw) ? raw.trim() : formatUsd(raw);
   };
-  /** Split one sentence at the cost, mark and link spans; nothing is added to the text except a missing cost. */
+  /** Splits one sentence at the cost, mark and link spans. It adds nothing to the text, except a missing cost. */
   function segments(r: NoteRow, line: number): { segs: Seg[]; trailing?: CostValue } {
     const t = r.sentence;
     const spans: { a: number; b: number; key: 'mark' | 'link' | 'cost' }[] = [];

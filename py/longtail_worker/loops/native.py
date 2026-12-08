@@ -1,16 +1,18 @@
-"""The native tool loop: OpenAI-style chat completions with function calling,
-the shared tool registry, the same guard and audit as the SDK loop, a kill
-switch check between calls, turn, wall-clock, fetch and cost caps, and a
-final JSON answer validated against the role's schema.
+"""The native tool loop: OpenAI-style chat completions with function calling.
 
-Spend guards (the 9 Oct 2026 review):
-- the budget is checked before every call against what the call is
-  projected to cost plus a reserve for the final answer, so a session stops
-  while it can still afford to write its report;
-- page fetches are capped per session and per turn (live knobs);
+It uses the shared tool registry and the same guard and audit as the SDK
+loop. It checks the kill switch between calls, and has turn, wall-clock,
+fetch and cost caps. The final JSON answer is validated against the schema
+of the role.
+
+Spend guards:
+- before each call, the budget check uses the projected cost of the call plus
+  a reserve for the final answer. Thus a session stops while it can still pay
+  to write its report;
+- page fetches are capped for each session and each turn (live knobs);
 - a provider error (out of credit, rate limit, outage), the kill switch or a
-  service turned off ends the session at once with no further call;
-- the final answer never resends the conversation (see finalize.py), and a
+  service turned off ends the session at once, with no more calls;
+- the final answer never sends the conversation again (see finalize.py). A
   session that cannot produce one keeps its evidence as a partial report."""
 from __future__ import annotations
 
@@ -32,8 +34,8 @@ from . import LedgerRow, LoopResult, call_rates, counted, emit_row, price_call, 
 from .finalize import (FINAL_MAX_TOKENS, FINAL_RESERVE_OUTPUT_TOKENS, NO_DATA, compact_messages, ensure_json_word,
                        evidence_count, is_researcher, market_of_schema, no_data_report, partial_report)
 
-# The caller's database helpers (the kill switch), shutdown, settings (API
-# keys) and tool registry, read at call time (host.py).
+# The database helpers (the kill switch), shutdown, settings (API keys) and
+# tool registry of the caller, read at call time (host.py).
 db = Ref("db")
 shutdown = Ref("shutdown")
 SETTINGS = Ref("settings")
@@ -68,20 +70,20 @@ def _still_on(provider: str) -> bool:
 
 
 def _stop_reason(provider: str) -> str | None:
-    """Why the session may make no further call: the service turned off by
-    you, or at its own daily or monthly cap (fallback.CAP_STOP: the role
-    then moves to the next service with room, pipeline.py). Read again every
-    few seconds, so a cap the other researchers just reached stops this one
-    at its next turn."""
+    """Why the session must make no more calls: you turned the service off,
+    or it is at its own daily or monthly cap (fallback.CAP_STOP; the role then
+    moves to the next service with space, pipeline.py). It is read again every
+    few seconds. Thus a cap that the other researchers just reached stops this
+    session at its next turn."""
     live = current().need("live")
     if not _still_on(provider):
         return "turned off by you"
     return live.stop_reason(provider)
 
 
-# Gemini's function declarations refuse an object with no properties
-# ("properties: should be non-empty for OBJECT type"), which evidence_append's
-# free-form claim is; the claim's fields are named for Gemini instead.
+# The function declarations of Gemini refuse an object with no properties
+# ("properties: should be non-empty for OBJECT type"). The free-form claim of
+# evidence_append is such an object, so its fields are named for Gemini.
 GEMINI_CLAIM = {"type": "object", "properties": {
     "claim_id": {"type": "string"}, "claim": {"type": "string"}, "component": {"type": "string"},
     "source_url": {"type": "string"}, "retrieved_at": {"type": "string"}, "as_of": {"type": "string"},
@@ -91,9 +93,9 @@ GEMINI_CLAIM = {"type": "object", "properties": {
 
 
 def tools_for(provider: str, tool_defs: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The tool definitions as a service accepts them: unchanged for
-    DeepSeek; for Gemini every object with no properties gets named ones
-    (the claim's, or one free text field)."""
+    """The tool definitions in the form that a service accepts. Unchanged for
+    DeepSeek. For Gemini, each object with no properties gets named
+    properties (the claim fields, or one free text field)."""
     if provider != "google":
         return tool_defs
     import copy
@@ -119,20 +121,20 @@ def _key(provider: str) -> str:
     return {"deepseek": SETTINGS.deepseek_api_key, "google": SETTINGS.gemini_api_key}.get(provider) or ""
 
 
-# Every turn re-sends the whole conversation, so the cost of a run grows with
-# the square of its length. A tool result is shown whole on the turn after it
-# was fetched and is a stub from then on: the role has written what it
-# needed into evidence.jsonl by then.
+# Each turn sends the full conversation again, so the cost of a run grows with
+# the square of its length. A tool result shows whole on the turn after its
+# fetch, and is a stub after that. By then, the role has written what it
+# needed into evidence.jsonl.
 #
 # Why one turn and not two: the provider caches the longest unchanged prefix
-# of the request, at about a thirtieth of the uncached price. Stubbing a
-# result changes the request from that message on, so with a window of two
-# turns every page was billed uncached twice (once new, once again on the
-# turn its predecessor was stubbed); a session cost more than with no
-# pruning at all (the spend test measures it: 0.34 against 0.23 USD on V4
-# Pro). With a window of one, a page is billed uncached once, then only its
-# stub. A stub is written once and never changes again, so the prefix up to
-# the newest stub stays byte-identical from one turn to the next.
+# of the request, at about a thirtieth of the uncached price. A stub changes
+# the request from that message on. With a window of two turns, each page was
+# billed uncached two times (one time new, and again on the turn when the
+# result before it became a stub). A session cost more than with no pruning
+# (the spend test measures it: 0.34 against 0.23 USD on V4 Pro). With a window
+# of one, a page is billed uncached one time, then only its stub. A stub is
+# written one time and never changes. Thus the prefix up to the newest stub
+# stays byte-identical from one turn to the next.
 # TOOL_RESULT_CHARS is the fallback for the live knob research_fetch_chars.
 TOOL_RESULT_CHARS = 6000
 STUB_CHARS = 500
@@ -140,13 +142,13 @@ KEEP_RECENT_TURNS = 1
 STUB_MARK = "\n[trimmed to save context: read on an earlier turn; what you recorded from it is in evidence.jsonl]"
 WEB_TOOLS = ("fetch", "search", "x_search")
 # The typed data tools (worker/worker/data) return small facts, so they do
-# not count against the page caps; turns, budget and failure memory bound them.
+# not count against the page caps. Turns, budget and failure memory limit them.
 RESEARCH_MAX_TOKENS = 8000
-# Characters per token for projections. Text is closer to 4; JSON and
-# non-English pages run lower, so 3.5 errs towards stopping early.
+# Characters for each token, for projections. Text is closer to 4. JSON and
+# non-English pages are lower, so 3.5 makes the session stop early, not late.
 CHARS_PER_TOKEN = 3.5
-# Output a research turn is assumed to need when there is no earlier turn
-# to go by (reasoning plus the tool calls).
+# The output that a research turn needs when there is no earlier turn to use
+# (reasoning plus the tool calls).
 TURN_OUTPUT_TOKENS = 1000
 
 
@@ -155,7 +157,7 @@ class Limits:
     fetch_cap_session: int = 15
     fetch_cap_turn: int = 3
     tool_result_chars: int = TOOL_RESULT_CHARS
-    no_data_turns: int = 4      # a researcher with no evidence after this many turns stops
+    no_data_turns: int = 4      # A researcher with no evidence after this many turns stops.
 
     @classmethod
     def from_live(cls) -> "Limits":
@@ -195,11 +197,11 @@ def _serial(messages: list[dict[str, Any]]) -> list[str]:
 
 async def _post(client, url: str, headers: dict[str, str], body: dict[str, Any], choice: Choice, seconds: float,
                 on_timeout, time_left) -> tuple[Any, datetime]:
-    """One model call under its limit (calls.py), tried once more on the
-    same model after a short pause when it gets no answer. Returns the
-    response and when it was asked; raises calls.CallTimeout after the
-    second miss (or the first, with too little time left to try again).
-    `on_timeout(exc, called_at)` books each miss."""
+    """One model call under its limit (calls.py). When it gets no answer, it
+    is tried one more time on the same model after a short pause. Returns the
+    response and the time of the request. Raises calls.CallTimeout after the
+    second miss (or the first, when too little time is left to try again).
+    `on_timeout(exc, called_at)` records each miss."""
     last: call_limits.CallTimeout | None = None
     for attempt in range(2):
         if attempt:
@@ -207,7 +209,7 @@ async def _post(client, url: str, headers: dict[str, str], body: dict[str, Any],
             if left is not None and left < call_limits.MIN_ATTEMPT_SECONDS + call_limits.backoff_seconds():
                 break
             await asyncio.sleep(call_limits.backoff_seconds())
-            shutdown.checkpoint()  # the worker is stopping: no second try
+            shutdown.checkpoint()  # The worker is stopping: no second try.
         called_at = datetime.now(timezone.utc)
         try:
             r = await call_limits.apost(client, url, seconds=seconds, provider=choice.provider, model=choice.model,
@@ -224,10 +226,10 @@ async def _post(client, url: str, headers: dict[str, str], body: dict[str, Any],
 
 def project_call_usd(messages: list[dict[str, Any]], previous: list[str] | None, rates: tuple[Decimal, Decimal, Decimal],
                      output_tokens: int) -> Decimal:
-    """What the next call is projected to cost: the messages the provider
-    cached from the previous request (the unchanged prefix) at the cache
-    rate, everything after the first changed message at the uncached rate,
-    and `output_tokens` at the output rate."""
+    """The projected cost of the next call: the messages that the provider
+    cached from the previous request (the unchanged prefix) at the cache rate,
+    each message from the first changed message at the uncached rate, and
+    `output_tokens` at the output rate."""
     unc, cache, out = rates
     now = _serial(messages)
     same = 0
@@ -247,11 +249,12 @@ async def run(choice: Choice, system_prompt: str, task: str, tools: tuple[str, .
               ctx: ToolContext, *, max_turns: int, wall_seconds: int, budget_usd: float, audit,
               role: str | None = None, limits: Limits | None = None, host: Host | None = None,
               provider_schema: bool = False) -> LoopResult:
-    """One role's session. `host` is the caller's dependencies (host.py)
-    for this session; the installed one when None. `provider_schema` (opt
-    in) sends Gemini's final answer the role's schema (in the
-    portable form, portable.py) as a json_schema response format instead of
-    plain JSON mode; off, every request is as it was."""
+    """The session of one role. `host` is the dependencies of the caller
+    (host.py) for this session. None uses the installed host.
+    `provider_schema` (opt in) sends the schema of the role (in the portable
+    form, portable.py) to Gemini for the final answer, as a json_schema
+    response format, not plain JSON mode. When it is off, each request does
+    not change."""
     with using(host):
         return await _run(choice, system_prompt, task, tools, schema_name, ctx, max_turns=max_turns,
                           wall_seconds=wall_seconds, budget_usd=budget_usd, audit=audit, role=role, limits=limits,
@@ -265,7 +268,7 @@ async def _run(choice: Choice, system_prompt: str, task: str, tools: tuple[str, 
     live = h.need("live")
     schemas = h.need("schemas")
     SCHEMAS, json_schema = schemas.SCHEMAS, schemas.json_schema
-    live.guard(choice.provider)  # turned off: nothing is sent, not even the first turn
+    live.guard(choice.provider)  # If turned off, nothing is sent, not even the first turn.
     limits = limits or Limits.from_live()
     model_cls = SCHEMAS[schema_name]
     url = ENDPOINTS[choice.provider]
@@ -296,8 +299,8 @@ async def _run(choice: Choice, system_prompt: str, task: str, tools: tuple[str, 
     started = time.time()
     turns = 0
     fetches = 0
-    # one ledger row per HTTP response, in call order; the budget cap reads
-    # their priced sum, with the estimate standing in for an unpriced row
+    # One ledger row for each HTTP response, in call order. The budget cap
+    # reads their priced sum. The estimate replaces the cost of an unpriced row.
     rows: list[LedgerRow] = []
     table = prices.table()
     budget = Decimal(str(budget_usd))
@@ -315,11 +318,11 @@ async def _run(choice: Choice, system_prompt: str, task: str, tools: tuple[str, 
         row.turn = len([r for r in rows if not any(r is x for x in ctx.side_rows)]) + 1
         row.request_id = data.get("id")
         rows.append(row)
-        emit_row(row)  # in cost_ledger now, so a time limit or crash keeps it
+        emit_row(row)  # In cost_ledger now, so a time limit or crash keeps it.
         return row
 
     def missed(body: dict[str, Any]):
-        """Book a call that got no answer: an unpriced row at an estimate."""
+        """Records a call that got no answer: an unpriced row at an estimate."""
         def book(exc: call_limits.CallTimeout, called_at: datetime) -> None:
             row = timeout_row(choice.provider, choice.model, called_at, exc.plain(),
                               prompt_chars=sum(len(x) for x in _serial(body.get("messages") or [])),
@@ -333,13 +336,13 @@ async def _run(choice: Choice, system_prompt: str, task: str, tools: tuple[str, 
         return wall_seconds - (time.time() - started)
 
     def last_model_row() -> LedgerRow | None:
-        """The last model call's row (a tool's own paid call, such as a
-        grounded search, is in rows too but says nothing of the next turn)."""
+        """The row of the last model call. The paid call of a tool, such as a
+        grounded search, is also in rows, but it says nothing about the next turn."""
         return next((r for r in reversed(rows) if not any(r is x for x in ctx.side_rows)), None)
 
     def unpriced_floor() -> Decimal:
         """When the provider sends no usage, a call is counted at its
-        estimate, whatever its size: projections never go below it."""
+        estimate, at any size. Projections never go below it."""
         last = last_model_row()
         return (last.estimated_usd or Decimal(0)) if last is not None and last.cost_usd is None else Decimal(0)
 
@@ -348,13 +351,13 @@ async def _run(choice: Choice, system_prompt: str, task: str, tools: tuple[str, 
         return max(project_call_usd(msgs, None, rates_now(), FINAL_RESERVE_OUTPUT_TOKENS), unpriced_floor())
 
     final_text = ""
-    stop: str | None = None        # why research ended early, if it did
-    hard: str | None = None        # an error that forbids any further call
+    stop: str | None = None        # Why research ended early, if it did.
+    hard: str | None = None        # An error that forbids any more calls.
 
     turn_seconds = call_limits.seconds_for("research")
     async with httpx.AsyncClient(timeout=call_limits.limits(turn_seconds)) as client:
         while True:
-            shutdown.checkpoint()  # the worker is stopping: the last call was the last one
+            shutdown.checkpoint()  # The worker is stopping: no more calls.
             if turns >= max_turns:
                 stop = f"turn cap of {max_turns} reached"
                 break
@@ -368,14 +371,14 @@ async def _run(choice: Choice, system_prompt: str, task: str, tools: tuple[str, 
             if why:
                 hard = f"{choice.provider}: {why}"
                 break
-            # Before the call, never after: what is spent, plus what this
-            # call is projected to cost, plus the final answer's reserve.
+            # Before the call, never after: the spend, plus the projected cost of
+            # this call, plus the reserve for the final answer.
             projected = project_call_usd(messages, previous, rates_now(), last_output)
             last = last_model_row()
             if last is not None:
-                # the context only grows, so the next call costs at least
-                # what the last one counted (its estimate, when the
-                # provider sent no usage)
+                # The context only grows. Thus the next call costs at least what
+                # the last call counted (its estimate, when the provider sent no
+                # usage).
                 projected = max(projected, counted([last]))
             if spent() + projected + final_reserve("budget") > budget:
                 stop = f"budget of {budget_usd:.2f} USD reached"
@@ -388,8 +391,8 @@ async def _run(choice: Choice, system_prompt: str, task: str, tools: tuple[str, 
             try:
                 r, called_at = await _post(client, url, headers, body, choice, turn_seconds, missed(body), wall_left)
             except call_limits.CallTimeout as exc:
-                # no answer twice: a hard stop that counts as an outage, so
-                # the bundle waits and the policy's next AI takes the work
+                # No answer two times: a hard stop that counts as an outage. Thus
+                # the bundle waits, and the next AI of the policy takes the work.
                 hard = exc.plain()
                 break
             if r.status_code >= 400:
@@ -402,15 +405,15 @@ async def _run(choice: Choice, system_prompt: str, task: str, tools: tuple[str, 
             msg = data["choices"][0]["message"]
             finish = data["choices"][0].get("finish_reason")
             turns += 1
-            # DeepSeek's thinking mode requires reasoning_content to be passed back on every turn
+            # The thinking mode of DeepSeek requires reasoning_content back on each turn.
             assistant: dict[str, Any] = {"role": "assistant", "content": msg.get("content") or ""}
             if msg.get("reasoning_content") is not None:
                 assistant["reasoning_content"] = msg["reasoning_content"]
             calls = msg.get("tool_calls") or []
             for i, call in enumerate(calls):
-                # Gemini's compatible endpoint may leave the id empty; the
-                # tool reply must name one. The call is otherwise sent back
-                # as it came (Gemini's thought signature rides in it).
+                # The compatible endpoint of Gemini can leave the id empty, but
+                # the tool reply must name one. Otherwise the call goes back as
+                # it came (the thought signature of Gemini is in it).
                 if not call.get("id"):
                     call["id"] = f"call_{turns}_{i}"
             if calls:
@@ -441,10 +444,10 @@ async def _run(choice: Choice, system_prompt: str, task: str, tools: tuple[str, 
                         if name in WEB_TOOLS:
                             fetches += 1
                             turn_web += 1
-                        shutdown.checkpoint()  # the tool before this one finished; start no other
+                        shutdown.checkpoint()  # The tool before this one finished. Start no other tool.
                         audit.record(name, args)
                         result, allowed = await dispatch(ctx, name, args)
-                        for side in ctx.side_rows:   # a tool's paid call counts in this session's budget
+                        for side in ctx.side_rows:   # The paid call of a tool counts in the budget of this session.
                             if not any(side is r for r in rows):
                                 side.turn = turns
                                 rows.append(side)
@@ -452,13 +455,13 @@ async def _run(choice: Choice, system_prompt: str, task: str, tools: tuple[str, 
                 messages.append({"role": "tool", "tool_call_id": call["id"], "content": result[:limits.tool_result_chars]})
             _prune(messages)
             if no_data_exit and turns >= limits.no_data_turns and evidence_count(ctx.run_dir, market) == 0:
-                # nothing recorded after N turns: stop here, no final call
+                # Nothing recorded after N turns: stop here, with no final call.
                 why = f"{NO_DATA} after {turns} turns"
                 return LoopResult(no_data_report(role, turns, ctx.tried, market), turns, f"partial: {why}", rows, partial=True)
             if refused_web and not turn_web:
-                # it asked for pages past the session's cap and got none:
-                # research is over (anything else it did this turn, such as
-                # recording evidence, is kept)
+                # It asked for pages past the cap of the session and got none.
+                # Research is over. Any other work in this turn, such as recorded
+                # evidence, is kept.
                 stop = f"fetch cap of {limits.fetch_cap_session} reached"
                 break
 
@@ -483,7 +486,7 @@ async def _run(choice: Choice, system_prompt: str, task: str, tools: tuple[str, 
         turns += extra_turns
         if out is not None:
             return LoopResult(out, turns, None, rows)
-    # Nothing valid came back, or no call was allowed: keep the evidence.
+    # No valid answer came back, or no call was allowed: keep the evidence.
     why = hard or (reason + note)
     partial = partial_report(schema_name, role, ctx.run_dir, why)
     if partial is not None:
@@ -495,9 +498,9 @@ async def _final_answer(choice: Choice, url: str, headers: dict[str, str], syste
                         ctx: ToolContext, model_cls, reason: str, draft: str, budget: Decimal, spent, rates_now,
                         record, unpriced_floor, missed=None,
                         response_format: dict[str, Any] | None = None) -> tuple[dict[str, Any] | None, int, str, str | None]:
-    """Up to two compact calls: the answer, and on a cut off or invalid
-    answer the shorter form. Returns (output or None, calls made, a note
-    on why it failed, a hard error that forbids more calls)."""
+    """Up to two compact calls: the answer, and the shorter form after a cut
+    off or invalid answer. Returns (output or None, calls made, a note on why
+    it failed, a hard error that forbids more calls)."""
     turns = 0
     note = ""
     final_seconds = call_limits.seconds_for("final")
@@ -515,8 +518,8 @@ async def _final_answer(choice: Choice, url: str, headers: dict[str, str], syste
             why = _stop_reason(choice.provider)
             if why:
                 return None, turns, note, f"{choice.provider}: {why}"
-            # Formatting work, not research: thinking off (DeepSeek's
-            # "thinking" field; the Gemini compatible endpoint ignores it).
+            # Formatting work, not research: thinking off (the "thinking"
+            # field of DeepSeek; the compatible endpoint of Gemini ignores it).
             body: dict[str, Any] = {"model": choice.model, "messages": ensure_json_word(msgs), "temperature": 0,
                                     "max_tokens": FINAL_MAX_TOKENS, "response_format": response_format or {"type": "json_object"}}
             if choice.provider == "deepseek":
@@ -527,8 +530,8 @@ async def _final_answer(choice: Choice, url: str, headers: dict[str, str], syste
             except call_limits.CallTimeout as exc:
                 return None, turns, note, exc.plain()
             if r.status_code == 400 and choice.provider == "google" and "response_format" in body:
-                # JSON mode refused by the compatible endpoint: the same
-                # call once more without it (the prompt asks for JSON)
+                # The compatible endpoint refused JSON mode. Send the same call
+                # one more time without it (the prompt asks for JSON).
                 body.pop("response_format")
                 try:
                     r, called_at = await _post(client, url, headers, body, choice, final_seconds,

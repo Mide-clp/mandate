@@ -1,12 +1,13 @@
 /**
- * The app's own signal for stale figures (component-effects-studio; shared by
- * platform/ui). Watches the app's event stream and writes :root[data-stream] = live | lost | back.
- * "lost" waits a 2 s grace so a reconnect blip never strobes; "back" lasts 220 ms (the resolve keyframe) and returns
- * to "live". Figures marked .signal show the chromatic split and drifting scanlines while lost (effects.css); words
- * always accompany the effect (a Masthead prints "Signal lost n s ago", a top bar "Reconnecting").
+ * The signal of the app for stale figures.
+ * It watches the event stream of the app and writes :root[data-stream] = live | lost | back.
+ * "lost" waits 2 s first, so a short reconnect does not flash.
+ * "back" lasts 220 ms (the resolve keyframe), then it goes to "live".
+ * While lost, figures marked .signal show the chromatic split and moving scanlines (effects.css).
+ * Words always go with the effect (a Masthead prints "Signal lost n s ago", a top bar "Reconnecting").
  *
- * Each app passes its own stream: signal.start(() => stream.status === 'open'). The function is read inside an
- * effect, so it must read reactive state for the signal to follow it.
+ * Each app gives its own stream: signal.start(() => stream.status === 'open').
+ * The function is read inside an effect. Thus it must read reactive state, so the signal follows it.
  */
 export const GRACE_MS = 2000;
 export const BACK_MS = 220;
@@ -15,7 +16,7 @@ export type StreamState = 'live' | 'lost' | 'back';
 
 export class Signal {
   state = $state<StreamState>('live');
-  /** When the stream dropped (ms since epoch), for "Signal lost n s ago". */
+  /** The time when the stream dropped (ms since epoch), for "Signal lost n s ago". */
   since = $state<number | null>(null);
   private started = false;
   private stop: (() => void) | null = null;
@@ -48,7 +49,7 @@ export class Signal {
     });
   }
 
-  /** Stops watching (tests, or an app that swaps its stream). */
+  /** Stops the watch (tests, or an app that changes its stream). */
   reset() {
     this.stop?.();
     this.stop = null;

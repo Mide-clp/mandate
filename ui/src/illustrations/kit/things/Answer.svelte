@@ -1,7 +1,8 @@
 <!--
-  Answer: the three answers to a finished deep dive as big domed buttons: Watch (an eye, slate), Reject (a cross, the
-  one red) and Not now (a clock, sand). All three sit in a row on a small sand app; one alone sits on its own
-  round pedestal. Drawn at its own origin. Props: kind ('watch', 'reject', 'later' or 'all').
+  Answer: the three answers to a finished deep dive, as big domed buttons.
+  Watch (an eye, slate), Reject (a cross, the one red) and Not now (a clock, sand).
+  The three are in a row on a small sand app. One answer alone is on its own round pedestal.
+  It is drawn at its own origin. Props: kind ('watch', 'reject', 'later' or 'all').
 -->
 <script lang="ts">
   import Box from '../Box.svelte';

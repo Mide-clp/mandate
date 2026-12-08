@@ -1,8 +1,9 @@
 <!--
-  FailureLine: the System status stage, one failure cause big: the count as the display figure, the sentence, the
-  time span, and a 24 hour line with one tick per failure (newest at the right), the last tick breathing while the
-  screen is still. Props: g (the failure group), now (ms).
-Shared by platform/ui: a plain group (count, sentence, first, last, times, subjects) instead of the research API type.
+  FailureLine: the System status stage. It shows one failure cause in a large size.
+  It shows the count as the display figure, the sentence and the time span.
+  A 24 hour line has one tick for each failure, newest on the right.
+  The last tick pulses while the screen does not change.
+  Props: g (a plain failure group: count, sentence, first, last, times, subjects), now (ms).
 -->
 <script lang="ts">
   import { clockTime as hhmm, day } from './words';

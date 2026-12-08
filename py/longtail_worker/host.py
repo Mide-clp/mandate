@@ -1,49 +1,45 @@
-"""The platform seam (M5 WP): what an app hands the model gateway instead of
-the gateway importing the app.
+"""The platform seam: what an app gives the model gateway, so the gateway
+does not import the app.
 
-Until M5 the gateway reached into the research worker for its settings, live
-guard, shutdown, database helpers, tool registry, report schemas and sandbox
-policy (`from worker...` in about 25 places), so no other app could import
-it (M1.C9). Now an app passes those in as a Host:
+An app gives its dependencies as a Host:
 
-- once at start, `host.install(Host(...))`, the process default;
-- or per call, `host=` on `oneshot.complete`, `loops.native.run` and
-  `loops.claude_sdk.run` (and `using(h)` around any other call), which wins
-  over the default for that call and everything it calls, async tasks
-  included (a context variable).
+- one time at start, `host.install(Host(...))`, the process default;
+- or for each call, `host=` on `oneshot.complete`, `loops.native.run` and
+  `loops.claude_sdk.run` (and `using(h)` around any other call). This has
+  priority over the default for that call and everything that it calls,
+  also async tasks (a context variable).
 
-The research worker installs its own in `worker/__init__.py`, each field a
-`Lazy` reference to the module it used to be imported from, resolved at use
-time exactly as the old function level imports were, so test patches of
-`worker.live.guard` and the like still reach the gateway.
+The research worker installs its own Host in `worker/__init__.py`. Each field
+is a `Lazy` reference to a module, resolved at use time. Thus test patches of
+`worker.live.guard` and similar names still reach the gateway.
 
-What each field must offer (duck typed; only what a code path uses is read):
+What each field must supply (duck typed; only what a code path uses is read):
 
   settings        anthropic_api_key, anthropic_workspace_id, deepseek_api_key,
                   gemini_api_key; allowed_domains (Claude Agent SDK loop)
   live            guard(provider) raising ProviderOff; ProviderOff;
                   stop_reason(provider); all_off(); NO_AI; CURRENT (the live
-                  knobs the native loop's Limits.from_live reads);
+                  knobs that Limits.from_live of the native loop reads);
                   agent_limits(name, share, turns, wall) (agents.load_registry)
   shutdown        checkpoint(); requested(); alarm_left(); Interrupted
-                  (optional: none given means the app never stops mid call)
+                  (optional: if absent, the app never stops mid call)
   db              kill_switch_on(conn) (native loop); write_ledger_row_now(conn,
                   run_id, row) (the ledger sink, unless ledger_writer is
-                  given); the job helpers deadline.fail_timed_out uses
+                  given); the job helpers that deadline.fail_timed_out uses
                   (refresh_job_costs, finish_bundle, emit, connect)
   ledger_writer   optional callable(conn, run_id, row): where emit_row writes
                   a row inside ledger_sink (the desk: platform.record_cost)
   tools           ToolContext, dispatch(ctx, name, args), to_openai(names),
                   REGISTRY, claim_model(market)
-  data_tool_names the typed data tools the SDK loop serves over MCP
+  data_tool_names the typed data tools that the SDK loop serves over MCP
   schemas         SCHEMAS (name to a class with model_validate and
                   model_dump), json_schema(name); the research report classes
                   and MAX_CLAIMS, MAX_LIST_ITEMS for its partial reports
   sandbox         ALLOWED_TOOLS, DISALLOWED_TOOLS, make_guard(run_dir),
                   sandbox_settings() (the Claude Agent SDK loop)
   claims          drop_unknown_claims
-  extract_json    callable(text) -> dict or None, the SDK loop's last resort
-                  parse of a session's text result
+  extract_json    callable(text) -> dict or None, the last-resort parse of
+                  the text result of a session in the SDK loop
 
 This module imports nothing from any app.
 """
@@ -60,13 +56,13 @@ FIELDS = ("settings", "live", "shutdown", "db", "ledger_writer", "tools", "data_
 
 
 class MissingDependency(RuntimeError):
-    """A code path needs something its app did not pass in."""
+    """A code path needs something that its app did not give."""
 
 
 class Lazy:
-    """A module, or one attribute of it, resolved on every use (the module
-    is cached by the import system; the attribute is read fresh, so a patch
-    of it is seen)."""
+    """A module, or one attribute of it, resolved on each use. The import
+    system caches the module. The attribute is read each time, so a patch of
+    it is seen."""
 
     def __init__(self, module: str, attr: str | None = None):
         self.module, self.attr = module, attr
@@ -80,7 +76,7 @@ class Lazy:
 
 
 class Host:
-    """An app's dependencies. A field left out is None; `need` names it."""
+    """The dependencies of an app. A field that is not given is None. `need` names it."""
 
     def __init__(self, *, name: str = "app", **given: Any):
         unknown = sorted(set(given) - set(FIELDS))
@@ -111,7 +107,7 @@ _CURRENT: contextvars.ContextVar[Host | None] = contextvars.ContextVar("longtail
 
 
 def install(h: Host | None) -> Host | None:
-    """Set the process default (None clears it); returns the previous one."""
+    """Sets the process default (None clears it). Returns the previous default."""
     global _DEFAULT
     old, _DEFAULT = _DEFAULT, h
     return old
@@ -122,7 +118,7 @@ def installed() -> Host | None:
 
 
 def current() -> Host:
-    """The host of this call: the one `using` set, else the installed one."""
+    """The host of this call: the host that `using` set, else the installed host."""
     h = _CURRENT.get() or _DEFAULT
     if h is None:
         raise MissingDependency("longtail_worker: no Host; the app installs one at start "
@@ -132,7 +128,7 @@ def current() -> Host:
 
 @contextmanager
 def using(h: Host | None) -> Iterator[Host]:
-    """Run a block with `h` as the host (None keeps the current one)."""
+    """Runs a block with `h` as the host (None keeps the current host)."""
     if h is None:
         yield current()
         return
@@ -144,7 +140,7 @@ def using(h: Host | None) -> Iterator[Host]:
 
 
 class _NoShutdown:
-    """For an app that passes no shutdown: it never asks a call to stop."""
+    """For an app that gives no shutdown: it never asks a call to stop."""
 
     class Interrupted(Exception):
         pass
@@ -166,16 +162,16 @@ NO_SHUTDOWN = _NoShutdown()
 
 
 def shutdown() -> Any:
-    """The current app's shutdown, or one that never stops."""
+    """The shutdown of the current app, or one that never stops."""
     s = current().shutdown
     return s if s is not None else NO_SHUTDOWN
 
 
 class Ref:
-    """A module level stand in for one field of the current host, so code
-    written `db.kill_switch_on(conn)` reads the caller's db at call time. An
-    attribute set on it (a test's patch.object) shadows the host's until it
-    is deleted."""
+    """A module level substitute for one field of the current host. Thus code
+    written `db.kill_switch_on(conn)` reads the db of the caller at call time.
+    An attribute set on it (a patch.object in a test) hides the attribute of
+    the host until it is deleted."""
 
     def __init__(self, field: str):
         object.__setattr__(self, "_field", field)

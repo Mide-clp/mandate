@@ -1,18 +1,23 @@
 <!--
-  Ticker: a 32 px band of figures above a screen's lede (effects studio, marquee ticker: ambient, never actionable
-  beyond opening an item). A fixed head on the left names the band, then the run: name, figure, change and a quiet
-  tail per item, a chip item starting a section. Two looks: `ink` (Research's ratings: an ink band that inverts at
-  night) and `rule` (Activity's day: paper between two ink rules). With `move`, a run wider than the band slides left
-  forever at about 40 px a second in two copies (only the first in the tab order and read aloud) and stops while the
-  pointer or focus is on it (operator, 11 Oct 2026: a static band hid most ratings); without it, or under reduced
-  motion, the band stands still and scrolls sideways by hand. Nothing is rendered when there are no items.
-  Props: items ({ key, name?, href?, value?, change?, tone?, tail?, chip? }[]), label (the band's accessible name),
-  head (the visible head text) or stamp ({ word, tone }: a chamfered Chip with a dot, e.g. Activity's live "Today"),
-  count (shown after the head text),
-  look ('ink' | 'rule'), move (boolean), summary (an optional sentence for screen readers ahead of the run).
+  Ticker: a 32 px band of figures above the lede of a screen.
+  It is ambient. The only action is to open an item.
+  A fixed head on the left names the band. Then the run follows.
+  Each item has a name, a figure, a change and a quiet tail. A chip item starts a section.
+  Looks:
+    ink: the ratings of Research. An ink band that inverts at night.
+    rule: the day of Activity. Paper between two ink rules.
+  With `move`, a run that is wider than the band slides left continuously, at about 40 px a second.
+  It uses two copies. Only the first copy is in the tab order and read aloud.
+  It stops while the pointer or focus is on it.
+  Without `move`, or with reduced motion, the band does not move. The user scrolls it horizontally.
+  Nothing renders when there are no items.
+  Props: items ({ key, name?, href?, value?, change?, tone?, tail?, chip? }[]), label (the accessible name of the band),
+  head (the visible head text) or stamp ({ word, tone }: a chamfered Chip with a dot, for example the live "Today" of
+  Activity), count (shown after the head text), look ('ink' | 'rule'), move (boolean), summary (an optional sentence
+  for screen readers before the run).
 -->
 <script lang="ts" module>
-  /** tone colours the change (up success, down danger); tail is a quiet trailing figure such as the day. */
+  /** tone sets the colour of the change (up success, down danger). tail is a quiet figure at the end, such as the day. */
   export type TickItem = { key: string; name?: string; href?: string; value?: string; small?: string; change?: string; tone?: 'up' | 'down' | null; tail?: string; chip?: string };
 </script>
 
@@ -22,7 +27,7 @@
     items: TickItem[]; label: string; head?: string; stamp?: { word: string; tone: 'live' | 'warn' | 'danger' | 'ok' | 'neutral' }; count?: number; look?: 'ink' | 'rule'; move?: boolean; summary?: string;
   } = $props();
 
-  /** Whether the run outruns the band, and how long one lap takes at about 40 px a second. */
+  /** Whether the run is wider than the band, and the time for one lap at about 40 px a second. */
   let moving = $state(false);
   let lap = $state(30);
   const measure = (track: HTMLElement) => {
@@ -40,7 +45,7 @@
     fit();
     return () => ro.disconnect();
   };
-  // A run with links is reached through them; a run of plain figures takes focus itself so it can be scrolled by keys.
+  // Links make a run with links reachable. A run of plain figures takes focus itself, so keys can scroll it.
   const focusable = $derived(!items.some((i) => i.href));
 </script>
 
@@ -61,8 +66,8 @@
 {/snippet}
 
 {#if items.length}
-  <!-- A band of plain figures is a scrollable region and must take focus to be scrolled by keys (WCAG 2.1.1); the
-       tabindex is that, not a control. A band with links leaves focus to the links. -->
+  <!-- A band of plain figures is a scrollable region. It must take focus so keys can scroll it (WCAG 2.1.1).
+       That is the reason for the tabindex. It is not a control. A band with links leaves focus to the links. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <section class="ticker" data-look={look} tabindex={focusable ? 0 : undefined} aria-label={label} data-component="Ticker">
     <div class="head" aria-hidden={stamp ? 'true' : undefined}>
@@ -97,8 +102,8 @@
   .ticker[data-look="rule"] .c.down { color: var(--fg-danger); }
   .sect { font-size: var(--text-micro); line-height: var(--text-micro-lh); letter-spacing: var(--label-tracking); text-transform: var(--label-case); font-weight: 500; }
   .ticker[data-look="rule"] .sect { color: var(--fg-muted); }
-  /* Moving: two copies slide left one copy's width per lap, so the seam never shows; it stops under the pointer and
-     while focus is inside. The band no longer scrolls by hand while it moves. */
+  /* Moving: two copies slide left by the width of one copy for each lap. Thus the seam does not show.
+     It stops below the pointer and while focus is inside. While it moves, the user cannot scroll it. */
   @media (prefers-reduced-motion: no-preference) {
     .ticker:has(.track.moving) { overflow-x: hidden; }
     .track.moving { animation: ticker-run var(--lap) linear infinite; }

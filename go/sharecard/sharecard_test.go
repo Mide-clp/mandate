@@ -22,10 +22,10 @@ import (
 
 var update = flag.Bool("update", false, "write the golden images again")
 
-// A made-up address in the shape of a Solana one; no real wallet appears in these tests.
+// An invented address in the form of a Solana address. These tests use no real wallet.
 const fakeAddr = "TestWa11etAddressABCDEFGHJKMNPQRSTUV"
 
-// tareTemplate is the designer's card (ShareCard) as a template an app keeps with its copy.
+// tareTemplate is Tare's cost card (ShareCard) as a template that an app keeps with its text.
 var tareTemplate = sharecard.Template{
 	Promise:  "See what your Solana trades really cost you.",
 	Chip:     `{{if .sample}}Sample data{{end}}`,
@@ -85,7 +85,7 @@ var mandateCard = sharecard.Card{
 	Source: "Price data by CoinGecko",
 }
 
-// tareResult is the review card, filled from a template as the app would.
+// tareResult is the review card, filled from a template as the app fills it.
 var tareResultTemplate = sharecard.Template{
 	Layout:   sharecard.Result,
 	Promise:  "Where Solana trading makes and loses money, and what it costs.",
@@ -124,7 +124,7 @@ func tareResult(t *testing.T) sharecard.Card {
 	return c
 }
 
-// The Reckoner cards, with the designer's sample figures.
+// The Reckoner cards, with sample figures.
 var reckonerList = sharecard.Card{
 	Layout:   sharecard.Statement,
 	Promise:  "What happened next, on Solana.",
@@ -155,14 +155,15 @@ var reckonerNarrative = sharecard.Card{
 	Chip:   "Sample data",
 }
 
-// The narrative card with the longest note a reader may add.
+// The narrative card with the longest note that a reader can add.
 var reckonerNote = func() sharecard.Card {
 	c := reckonerNarrative
 	c.Note = "Named a week ago and already behind Bitcoin. I'm keeping it on my list until the warning signs say otherwise, honestly!!"
 	return c
 }()
 
-// The narrative card on a 30-day span with 8 days so far: the line takes the left 7/30 of the width.
+// The narrative card on a 30-day span with 8 days so far.
+// The line uses the left 7/30 of the width.
 var reckonerSpan = func() sharecard.Card {
 	c := reckonerNarrative
 	ch := *c.Chart
@@ -171,8 +172,8 @@ var reckonerSpan = func() sharecard.Card {
 	return c
 }()
 
-// A DeFi card: up 5.4% in 3 points on a 30-day span; the line rises through the top-left corner, so
-// the start label goes to the bottom.
+// A DeFi card: up 5.4% in 3 points on a 30-day span.
+// The line goes up through the top-left corner, so the start label goes to the bottom.
 var reckonerRise = sharecard.Card{
 	Layout:   sharecard.Statement,
 	Promise:  "What happened next, on Solana.",
@@ -186,7 +187,8 @@ var reckonerRise = sharecard.Card{
 	Chip:     "Sample data",
 }
 
-// A line that runs through both of the label's places: the label sits on a knock-out where it crosses less.
+// A line that goes through the two label positions.
+// The label goes where the line crosses less, on a background of the page colour.
 var reckonerBoth = func() sharecard.Card {
 	c := reckonerRise
 	c.Chart = &sharecard.Chart{Kind: sharecard.LineChart, Start: "Named 5 Dec", Ref: "Bitcoin", Span: 30,
@@ -203,8 +205,9 @@ func renderer(t *testing.T, th sharecard.Theme, o sharecard.Options) *sharecard.
 	return r
 }
 
-// TestGolden draws each app's card at both sizes and compares it with testdata. go test -run Golden -update
-// writes them again after a deliberate change (and bump sharecard.Version).
+// TestGolden draws the card of each app at the two sizes and compares it with testdata.
+// After an intended change, run go test -run Golden -update to write them again.
+// Also increase sharecard.Version.
 func TestGolden(t *testing.T) {
 	cases := []struct {
 		name  string
@@ -263,8 +266,8 @@ func TestGolden(t *testing.T) {
 	}
 }
 
-// diff counts pixels that differ by more than 2 in any channel (float rounding can differ by one between CPUs)
-// and the largest difference.
+// diff counts the pixels that differ by more than 2 in a channel, and gives the largest difference.
+// Float rounding can differ by one between CPUs.
 func diff(a, b image.Image) (n, worst int) {
 	if a.Bounds() != b.Bounds() {
 		return a.Bounds().Dx() * a.Bounds().Dy(), 255
@@ -312,7 +315,7 @@ func TestAddressNeedsAllow(t *testing.T) {
 			t.Errorf("%s with AllowAddress: %v", name, err)
 		}
 	}
-	// The template's short helper still needs the card's permission.
+	// The short helper of the template still needs the permission of the card.
 	tpl := tareTemplate
 	tpl.Kicker = "Wallet {{short .addr}} · {{.period}}"
 	d := tareData()
@@ -327,7 +330,7 @@ func TestAddressNeedsAllow(t *testing.T) {
 	if _, err := r.PNG(c, sharecard.Wide); !errors.Is(err, sharecard.ErrAddress) {
 		t.Fatalf("short from a template: err = %v", err)
 	}
-	// Ordinary words, links and codes are not addresses.
+	// Usual words, links and codes are not addresses.
 	for _, s := range []string{"tare.example/r/7Hq2xk", "Price data by CoinGecko", "1.54 SOL of it trading bot fees", "mandate.example/c/Q2xq"} {
 		if sharecard.HasAddress(s) {
 			t.Errorf("HasAddress(%q) = true", s)
@@ -368,7 +371,7 @@ func TestCacheByContent(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, k1[:2], k1+".png")); err != nil {
 		t.Fatalf("not on disk: %v", err)
 	}
-	// A new renderer over the same folder serves the stored file without drawing.
+	// A new renderer on the same folder serves the stored file and does not draw it.
 	r2 := renderer(t, tare.Theme(), sharecard.Options{Dir: dir})
 	if err := os.WriteFile(filepath.Join(dir, k1[:2], k1+".png"), []byte("stored"), 0o644); err != nil {
 		t.Fatal(err)
@@ -379,7 +382,7 @@ func TestCacheByContent(t *testing.T) {
 	if b, _ := r.PNG(c, sharecard.Wide); !bytes.Equal(b, b1) {
 		t.Fatal("the memory cache was not used")
 	}
-	// Another theme never shares a key.
+	// A different theme never has the same key.
 	if renderer(t, mandate.Theme(), sharecard.Options{}).Key(c, sharecard.Wide) == k1 {
 		t.Fatal("themes share a key")
 	}
@@ -490,7 +493,8 @@ func TestThemeChecks(t *testing.T) {
 	}
 }
 
-// Long words never run off the card: the kicker is cut with an ellipsis and the legend keeps to its room.
+// Long words never go past the edge of the card.
+// The kicker gets an ellipsis, and the legend stays in its area.
 func TestLongWordsStayInside(t *testing.T) {
 	r := renderer(t, tare.Theme(), sharecard.Options{})
 	c := tareCard(t)
@@ -504,7 +508,7 @@ func TestLongWordsStayInside(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		// The right padding stays empty (the card's own white) on every row below the top band.
+		// The right padding stays empty (card white) on each row below the top band.
 		w, h := s.Dims()
 		pad := 64
 		if s == sharecard.Square {
@@ -532,7 +536,7 @@ func TestLayoutsGuardAndFallBack(t *testing.T) {
 	if _, err := r.PNG(c, sharecard.Wide); err == nil {
 		t.Fatal("an unknown layout must fail")
 	}
-	// No findings, a finding list that is empty, a long sentence and an emphasis that is not in it all draw.
+	// These cases all draw: no findings, an empty finding list, a long sentence, and an emphasis that is not in it.
 	tr := renderer(t, tare.Theme(), sharecard.Options{})
 	res := tareResult(t)
 	res.Findings.Items = nil
@@ -587,14 +591,14 @@ func TestNote(t *testing.T) {
 			t.Errorf("%s: the error repeats the note", tc.name)
 		}
 	}
-	// The app can ask first, and a note changes the card's key.
+	// The app can check first, and a note changes the key of the card.
 	if sharecard.CheckNote("fine words") != nil || sharecard.CheckNote("pump.fun") == nil {
 		t.Error("CheckNote disagrees with the card")
 	}
 	if r.Key(reckonerNarrative, sharecard.Wide) == r.Key(reckonerNote, sharecard.Wide) {
 		t.Error("a note did not change the key")
 	}
-	// Served, a refused note is 422.
+	// Serve returns 422 for a refused note.
 	c := reckonerNarrative
 	c.Note = "pump.fun"
 	rec := httptest.NewRecorder()
@@ -604,7 +608,8 @@ func TestNote(t *testing.T) {
 	}
 }
 
-// A Span no longer than the points changes nothing, and a longer one leaves the right of the chart empty.
+// A Span that is not longer than the points changes nothing.
+// A longer Span leaves the right part of the chart empty.
 func TestChartSpan(t *testing.T) {
 	r := renderer(t, reckoner.Theme(), sharecard.Options{})
 	img := func(span int) image.Image {

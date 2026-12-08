@@ -1,7 +1,8 @@
 <!--
-  Tube: the pneumatic tube that carries the finished case from the rating stand to your desk, drawn over the coin so
-  the case shows through its glass: a pale translucent body, a dark lower edge, a warm highlight along the top, and
-  a metal band every so often. Props: path (world points, from world.ts).
+  Tube: the pneumatic tube that carries the finished case from the rating stand to your desk.
+  It is drawn over the coin, so the case shows through its glass.
+  It has a pale translucent body, a dark lower edge, a warm highlight along the top, and metal bands at intervals.
+  Props: path (world points, from world.ts).
 -->
 <script lang="ts">
   import { P, type Pt } from './iso';

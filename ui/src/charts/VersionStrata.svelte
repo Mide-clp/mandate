@@ -1,12 +1,12 @@
 <!--
-  VersionStrata: every AI role's instructions as a stack of versions, like rock strata. One row per role (newest
-  use first); earlier versions are outlined blocks and the version in use is the filled block after them.
-  The rows slide in from the left one after another the first time the card scrolls into view, and on hover the
-  blocks in use step forward. The role names sit beside each row.
-  Props: rows ({ label, earlier }[]: the role's plain name and how many earlier versions it has).
-Shared by platform/ui: each row may carry a note (for rule set versions: decisions and P&L under each); it marks itself for its
-  first-sight settle.
-  Props: rows ({ label, earlier, note? }[]), max (rows shown, default 8).
+  VersionStrata: the instructions of each AI role as a stack of versions, as rock strata.
+  One row for each role (newest use first).
+  Earlier versions are outlined blocks. The version in use is the filled block after them.
+  The first time the card scrolls into view, the rows slide in from the left, one after the other. It marks itself for this.
+  On hover, the blocks in use step forward. The role names are next to each row.
+  A row can have a note (for rule set versions: decisions and P&L below each).
+  Props: rows ({ label, earlier, note? }[]: the plain name of the role and how many earlier versions it has), max
+  (rows shown, default 8).
 -->
 <script lang="ts">
   import { reveal } from '../motion/reveal';

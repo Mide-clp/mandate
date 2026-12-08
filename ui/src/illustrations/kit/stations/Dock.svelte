@@ -1,8 +1,9 @@
 <!--
-  Station 1, the listing dock (A coin is listed): a round platform. At the back a lattice mast carries three dish
-  aerials, the data sources, each sending its signal to the hopper; the hopper takes in every new listing, drops the
-  noise down a short chute into the bin at the front, and lets the coin worth following out of its side onto the belt,
-  where a spotlight on a post picks it out. Moving parts (data-k): dish1-3, wave1-3, lamp, spot, hatch, and the lookout's scout-* hooks.
+  Station 1, the listing dock (A coin is listed): a round platform.
+  At the back, a lattice mast holds three dish aerials, the data sources. Each sends its signal to the hopper.
+  The hopper takes in each new listing. It drops the noise down a short chute into the bin at the front.
+  It lets the coin to follow out of its side onto the belt. A spotlight on a post shows that coin.
+  Moving parts (data-k): dish1-3, wave1-3, lamp, spot, hatch, and the scout-* hooks of the lookout.
   Props: layer ('back' draws everything; this station has no front layer).
 -->
 <script lang="ts">
@@ -30,7 +31,7 @@
 <g transform="translate({at(-65, -65, 0)})"><Mast /></g>
   <g transform="translate({at(-35, -10, 0)})"><Hopper /></g>
   <g transform="translate({at(-38, 47, 0)})"><Bin /></g>
-    <!-- the spotlight on its post, aimed at the belt -->
+    <!-- The spotlight on its post, aimed at the belt. -->
   <Box x={54} y={-66} w={5} d={5} h={92} ramp="sl" shadow={36} />
   <Box x={50} y={-70} w={13} d={13} h={3} ramp="sl" />
   <g transform="translate({P(56, -64, 96)[0]} {P(56, -64, 96)[1]})">
@@ -40,7 +41,6 @@
       <ellipse class="sa1" cx="9.6" cy="7.6" rx="3.4" ry="6.2" transform="rotate(-62 9.6 7.6)" />
     </g>
   </g>
-  <!-- the lookout, beside the spotlight's post, who points out the coin worth following -->
   <Person k="scout" {...cast.scout} mood2="grin" x={P(74, -36)[0]} y={P(74, -36)[1]} scale={0.6} dir={-1}
     armN={[6, -90, 14, -76]} armF={[16, -90, 22, -84]} />
   <g data-k="spot" class="beam">

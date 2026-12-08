@@ -1,9 +1,10 @@
 <!--
-  Keys: a Guide's keyboard shortcuts drawn as keycaps. The rows are the app's own shortcut list, grouped in the order
-  the app gives. Each cap is a face on an ink base, so it reads as a key with depth; it sinks under the pointer. While
-  this block is on screen, pressing a key sinks every cap with that label (the shortcut itself still runs as usual),
-  so a reader can find a key by trying it. Reduced motion: the caps change shade instead of moving.
-  Props: rows (KeyRow[]), groups (KeyGroup[], order and one line each), note (shown under the caps), orWord (default
+  Keys: the keyboard shortcuts of a Guide, drawn as keycaps.
+  The rows are the shortcut list of the app, grouped in the order that the app gives.
+  Each cap is a face on an ink base, so it looks like a key with depth. It sinks below the pointer.
+  While this block is on screen, a key press sinks each cap with that label. The shortcut itself still runs.
+  Thus a reader can find a key by trying it. Reduced motion: the caps change shade and do not move.
+  Props: rows (KeyRow[]), groups (KeyGroup[], order and one line each), note (shown below the caps), orWord (default
   "or"), thenWord (default "then").
   Hooks: [data-component="Keys"], [data-cap={label}], [data-down].
 -->
@@ -97,7 +98,7 @@
   .lbl { min-width: 0; flex: 1 1 160px; }
   .set, .combo { display: inline-flex; align-items: center; gap: var(--size-2); }
   .or, .then { color: var(--fg-muted); }
-  /* The cap: an ink base with the face sitting 4 px above it; the face sinks into the base when pressed. */
+  /* The cap: an ink base, with the face 4 px above it. The face sinks into the base when pressed. */
   .cap { position: relative; display: inline-grid; min-width: calc(var(--control-md) + 2px); height: calc(var(--control-md) + 2px); padding: 0 0 4px; border: 0; background: none; color: var(--fg); font-family: var(--font-ui); font-size: var(--text-secondary); font-weight: 500; line-height: 1; }
   .cap.wide { min-width: 52px; }
   .cap::before { content: ""; position: absolute; inset: 4px 0 0; border-radius: var(--radius-md); background: var(--fg); }

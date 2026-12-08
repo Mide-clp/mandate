@@ -50,7 +50,7 @@ func TestPausesAndKillSwitch(t *testing.T) {
 	if s, _, _ := controls.Stopped(ctx, pool, alice, loop); s {
 		t.Fatal("still stopped after resume")
 	}
-	// the kill switch stops every scope, and with none
+	// The kill switch stops every scope, also when the call names no scope.
 	controls.SetKill(ctx, pool, true)
 	if s, info, _ := controls.Stopped(ctx, pool); !s || info.Scope != controls.KillScope {
 		t.Fatalf("kill: %+v", info)

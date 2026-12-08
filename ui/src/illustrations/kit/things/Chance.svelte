@@ -1,7 +1,7 @@
 <!--
-  Chance: the chance it is right, a board of ten lamps with six lit. Moving parts: c1-c10.
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  Chance: the chance that it is right. A board of ten lamps, with six lit. Moving parts: c1-c10.
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import Box from '../Box.svelte';
@@ -10,7 +10,6 @@
 </script>
 
 <g transform="translate(-107 10.5)">
-    <!-- the chance board: ten lamps -->
     <Box x={10} y={-70} w={66} d={12} h={14} ramp="sl" shadow={16} />
     <g transform={LEFT(12, -58, 66)}>
       <rect class="sl3" x="-2" y="-2" width="66" height="40" rx="4" />

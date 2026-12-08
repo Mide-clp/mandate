@@ -1,9 +1,11 @@
 <!--
-  RecordingSince: the one small line every page that shows a record prints
-  2h.4): "Recording since 4 Dec 2026", with the date as a <time>. verb changes the first words ("Watching since",
-  "Written down since"); after adds the counts the page wants beside it ("61 notes; 20 a week old"). With no
-  start yet it says notYet. Never animated; the mark is a small filled square, drawn, not coloured, so it reads
-  in either theme and without colour.
+  RecordingSince: the one small line on each page that shows a record.
+  It says "Recording since 4 Dec 2026", with the date as a <time>.
+  verb changes the first words ("Watching since", "Written down since").
+  after adds the counts that the page wants next to it ("61 notes; 20 a week old").
+  When there is no start yet, it says notYet.
+  It is not animated. The mark is a small filled square, drawn and not coloured.
+  Thus it is readable in the two themes and without colour.
   Props: since ("2026-12-04", an ISO time or a Date, read in UTC; null for no record), verb (default
   "Recording"), after, notYet (default "Not recording yet.").
 -->

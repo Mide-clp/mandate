@@ -1,6 +1,7 @@
-# The public edge: Caddy in front of the three apps, each still run from its own folder with its own compose
-# file, DATA_DIR and KEYS_DIR. The apps keep publishing on 127.0.0.1 only; Caddy, on the host's network, is the
-# one thing listening on 80 and 443. See RUNBOOK.txt.
+# The public edge: Caddy in front of the three apps.
+# Each app runs from its own folder, with its own compose file, DATA_DIR and KEYS_DIR.
+# The apps publish only on 127.0.0.1.
+# Caddy is on the host network and is the only listener on 80 and 443. See RUNBOOK.txt.
 #
 #   cp edge.env.example .env   # set PUBLIC_IP
 #   docker compose -f compose.edge.yml up -d --build
@@ -11,7 +12,7 @@ services:
       context: .
       dockerfile: Dockerfile.caddy
     image: longtail-edge-caddy:local
-    network_mode: host # reaches the apps' 127.0.0.1 ports; needs Linux (a VPS), not Docker Desktop
+    network_mode: host # connects to the 127.0.0.1 ports of the apps; needs Linux (a VPS), not Docker Desktop
     env_file:
       - path: .env
         required: true

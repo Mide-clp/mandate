@@ -1,7 +1,7 @@
 <!--
-  Monitor: what the app is doing now, a screen on a stand showing a live line, with a small status lamp; three
-  pipes (the AI services) run into its back. Drawn at its own origin (the floor under the stand).
-  Moving part (data-k): beat (the dot running along the line).
+  Monitor: what the app does now. A screen on a stand shows a live line, with a small status lamp.
+  Three pipes (the AI services) go into its back. It is drawn at its own origin (the floor below the stand).
+  Moving part (data-k): beat (the dot that moves along the line).
 -->
 <script lang="ts">
   import Box from '../Box.svelte';

@@ -1,4 +1,4 @@
-"""The platform seam: the gateway runs on what its caller passes in and
+"""The platform seam: the gateway runs on what its caller gives, and it
 imports no app."""
 from __future__ import annotations
 

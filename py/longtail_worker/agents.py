@@ -1,7 +1,8 @@
-"""The agent registry: one YAML file per role under agents/, with its prompt
-composed from the shared protocol and the role file, and a version derived
-from the file version plus a hash of prompt and schema. Changing a prompt
-without bumping the version fails the self check."""
+"""The agent registry: one YAML file for each role, under agents/.
+
+The prompt of a role is the shared protocol plus the role file. Its version is
+the file version plus a hash of the prompt and the schema. A prompt change
+without a version increase fails the self check."""
 from __future__ import annotations
 
 import hashlib
@@ -32,11 +33,11 @@ class AgentSpec:
     wall_seconds: int
     prompt_hash: str = ""
     agent_version: str = ""
-    schema_hash: str = ""      # the output schema's JSON, for the version lock
-    # kinds of data the role needs, any one of which must be obtainable on
-    # the subject's chain (worker.data.capability); empty means none
+    schema_hash: str = ""      # The JSON of the output schema, for the version lock.
+    # Kinds of data that the role needs. The chain of the subject must supply
+    # one of them (worker.data.capability). Empty means none.
     data_needs: tuple[str, ...] = ()
-    # crypto (the default) or equity: which bundle the role belongs to
+    # crypto (the default) or equity: the bundle of the role.
     market: str = "crypto"
     system_prompt: str = field(default="", repr=False)
 
@@ -45,7 +46,7 @@ def _load_one(path: Path) -> AgentSpec:
     raw = yaml.safe_load(path.read_text())
     prompt_path = ROOT / raw["prompt_file"]
     role_text = prompt_path.read_text()
-    # an agentic role reads its market's protocol (protocol_file), the crypto one by default
+    # An agentic role reads the protocol of its market (protocol_file). The default is the crypto protocol.
     protocol = (ROOT / raw.get("protocol_file", "prompts/protocol.md")).read_text() if raw.get("runner") == "agentic" else ""
     system = (protocol + "\n\n" + role_text).strip() if protocol else role_text
     schemas = current().need("schemas")
@@ -68,8 +69,8 @@ def _load_one(path: Path) -> AgentSpec:
 
 
 def load_registry(directory: Path | None = None, *, overrides: bool = True) -> dict[str, AgentSpec]:
-    """Every agent file, with the operator's per researcher share and
-    limits (the research_team setting) applied unless overrides is False."""
+    """Each agent file. The share and limits of each researcher from the
+    operator (the research_team setting) apply, unless overrides is False."""
     from dataclasses import replace
 
     live = current().need("live") if overrides else None
@@ -84,11 +85,11 @@ def load_registry(directory: Path | None = None, *, overrides: bool = True) -> d
     return registry
 
 
-# Which roles run, in which order. The four researchers fan out; the
-# Contrarian waits for all of them; Synthesis runs last.
+# The roles that run, and their order. The four researchers fan out. The
+# Contrarian waits for all of them. Synthesis runs last.
 RESEARCHERS = ("project", "social", "narrative", "onchain")
-# A stock's bundle (section 3): four equity
-# researchers, technicals computed in code, its own Contrarian and Synthesis.
+# The bundle of a stock: four equity researchers, technicals calculated in
+# code, and its own Contrarian and Synthesis.
 EQUITY_RESEARCHERS = ("business", "fundamentals", "ownership", "news")
 ALL_RESEARCHERS = RESEARCHERS + EQUITY_RESEARCHERS
 
@@ -100,10 +101,10 @@ def market_of(subject: dict | None) -> str:
 
 @dataclass(frozen=True)
 class Team:
-    """A team's roles: the researchers that fan out, the role that waits for
-    all of them (contrarian) and the one that runs last (synthesis). An app
-    with a different team passes its own; RESEARCH_TEAMS is the
-    default pair."""
+    """The roles of a team: the researchers that fan out, the role that waits
+    for all of them (contrarian) and the role that runs last (synthesis). An
+    app with a different team gives its own. RESEARCH_TEAMS is the default
+    pair."""
     researchers: tuple[str, ...]
     contrarian: str
     synthesis: str
@@ -119,19 +120,19 @@ RESEARCH_TEAMS: dict[str, Team] = {
 
 
 def bundle_roles(market: str, teams: dict[str, Team] | None = None) -> tuple[tuple[str, ...], str, str]:
-    """(researchers, contrarian, synthesis) of a market's bundle, from the
-    app's teams (RESEARCH_TEAMS when none are passed). A market the teams do
-    not name falls back to the first team."""
+    """(researchers, contrarian, synthesis) of the bundle of a market, from
+    the teams of the app (RESEARCH_TEAMS when none are given). A market that
+    the teams do not name uses the first team."""
     teams = teams or RESEARCH_TEAMS
     t = teams.get(market) or next(iter(teams.values()))
     return t.researchers, t.contrarian, t.synthesis
 
 
-# The prompt version lock: worker/agents/versions.lock.json pins, per agent,
-# the version and the prompt and schema hash it was released with. A prompt
-# or schema that changes while the version stays the same is the mistake
-# the self check (and the test suite) refuses: the eval and the runs table
-# would carry two different prompts under one version.
+# The prompt version lock: worker/agents/versions.lock.json pins, for each
+# agent, the version and the prompt and schema hash of its release. The self
+# check (and the test suite) refuses a prompt or schema change with the same
+# version. Otherwise the eval and the runs table have two different prompts
+# under one version.
 LOCK_NAME = "versions.lock.json"
 
 
@@ -149,10 +150,10 @@ def read_lock(directory: Path | None = None) -> dict:
 
 def check_versions(registry: dict[str, AgentSpec] | None = None, lock: dict | None = None,
                    directory: Path | None = None) -> list[str]:
-    """Problems between the registry and the lock, as sentences; empty when
-    they agree. A changed hash under the same version is the one that
-    matters; a bumped version, a new or a removed agent ask for the lock to
-    be rewritten with `python -m worker.agents --write-lock`."""
+    """Problems between the registry and the lock, as sentences. Empty when
+    they agree. The important problem is a changed hash under the same
+    version. A version increase, a new agent or a removed agent needs a new
+    lock: `python -m worker.agents --write-lock`."""
     registry = registry if registry is not None else load_registry(directory, overrides=False)
     lock = lock if lock is not None else read_lock(directory)
     problems: list[str] = []
@@ -178,8 +179,8 @@ def check_versions(registry: dict[str, AgentSpec] | None = None, lock: dict | No
 
 
 def write_lock(directory: Path | None = None) -> list[str]:
-    """Rewrite the lock from the registry. Refuses (returns the problems,
-    writes nothing) when a prompt changed without a version bump."""
+    """Writes the lock again from the registry. If a prompt changed without
+    a version increase, it writes nothing and returns the problems."""
     import json
     registry = load_registry(directory, overrides=False)
     lock = read_lock(directory)

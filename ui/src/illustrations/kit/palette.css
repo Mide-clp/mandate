@@ -1,9 +1,11 @@
 /*
-  The Guide's illustration palette as fill classes, for every drawing marked [data-illo] (Frame, the film's stage and
-  close-ups). Each class sets fill, stop-color and color, so one class paints a shape, a gradient stop or a stroke
-  (with .ln). Every value is a token from tokens/illustration.tokens.json, so night is the same drawing re-lit.
-  ink ppr gnd flr lit shd; ramps sa (sand), sg (sage), sl (slate), pl (plum), rd (red), sk (skin), each 1 highlight,
-  2 base, 3 shade. Strokes: k (ink), kl (light), kp (paper), ks (shadow); ln strokes in the class colour.
+  The illustration palette of the Guide, as fill classes, for each drawing marked [data-illo].
+  These are Frame, and the stage and close-ups of the film.
+  Each class sets fill, stop-color and color. Thus one class paints a shape, a gradient stop or a stroke (with .ln).
+  Each value is a token from tokens/illustration.tokens.json. Thus night is the same drawing with different light.
+  Classes: ink ppr gnd flr lit shd.
+  Ramps: sa (sand), sg (sage), sl (slate), pl (plum), rd (red), sk (skin). Each has 1 highlight, 2 base, 3 shade.
+  Strokes: k (ink), kl (light), kp (paper), ks (shadow). ln strokes in the class colour.
 */
 :where([data-illo]) { --sh-a: 0.22; }
 :root[data-theme="night"] :where([data-illo]) { --sh-a: 0.55; }
@@ -43,8 +45,8 @@
 :root[data-theme="night"] :where([data-illo]) .beam { opacity: 0.3; }
 :where([data-illo]) .glow { opacity: 1; }
 :root[data-theme="night"] :where([data-illo]) .glow { opacity: 0.55; }
-/* Moving parts turn about their own box unless they say otherwise. */
+/* Moving parts turn about their own box, unless they set a different origin. */
 :where([data-illo]) [data-k] { transform-box: fill-box; transform-origin: center; }
-/* Paper as a ramp, for clothes and objects: 1 and 2 paper, 3 the floor tone as its shade. */
+/* Paper as a ramp, for clothes and objects: 1 and 2 are paper, 3 is the floor tone as its shade. */
 :where([data-illo]) :is(.ppr1, .ppr2) { fill: var(--illo-paper); stop-color: var(--illo-paper); color: var(--illo-paper); }
 :where([data-illo]) .ppr3 { fill: var(--illo-floor); stop-color: var(--illo-floor); color: var(--illo-floor); }

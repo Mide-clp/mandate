@@ -8,14 +8,14 @@ import (
 	"strings"
 )
 
-// RugCheck reads api.rugcheck.xyz keyless (vendor terms R2: 429 honoured).
-// The research gate reads the full report; the desk's rug screen reads the
-// summary (the documented free route) and the full report
-// only at the 24 hour grade, as a cross check.
+// RugCheck reads api.rugcheck.xyz without a key. The client obeys 429, as the vendor terms require.
+// The research gate reads the full report.
+// The desk rug screen reads the summary, which is the documented free route.
+// It reads the full report only at the 24-hour grade, as a second check.
 type RugCheck struct {
 	c     *Client
 	base  string
-	fresh bool // never read or fill the client's per run memo
+	fresh bool // never read or fill the memo of the run
 }
 
 func (r *RugCheck) root() string {
@@ -25,9 +25,10 @@ func (r *RugCheck) root() string {
 	return "https://api.rugcheck.xyz"
 }
 
-// NewDeskRugCheck is RugCheck for a trading desk: calls go through httpc (the
-// vendor queue's transport), with no per host wait, no snapshot files and
-// no per run memo. base "" is the public API.
+// NewDeskRugCheck is RugCheck for a trading desk.
+// Calls go through httpc, the transport of the vendor queue.
+// It has no wait for each host, no snapshot files and no memo.
+// base "" is the public API.
 func NewDeskRugCheck(httpc *http.Client, base string) *RugCheck {
 	return &RugCheck{c: newDeskClient(httpc), base: strings.TrimRight(base, "/"), fresh: true}
 }
@@ -62,7 +63,7 @@ type RugReport struct {
 			LPLockedPct float64 `json:"lpLockedPct"`
 		} `json:"lp"`
 	} `json:"markets"`
-	// Raw is the whole reply; Full reads more of it.
+	// Raw is the full reply. Full reads more of it.
 	Raw json.RawMessage `json:"-"`
 }
 
@@ -76,7 +77,8 @@ func (r *RugCheck) Report(ctx context.Context, mint string) (*RugReport, *Resp, 
 	return &out, resp, err
 }
 
-// MaxLPLocked is the highest LP locked share across the token's markets, or -1 when unknown.
+// MaxLPLocked returns the highest LP locked share in the markets of the token.
+// It returns -1 when the share is not known.
 func (rep *RugReport) MaxLPLocked() float64 {
 	best := -1.0
 	for _, m := range rep.Markets {
@@ -99,11 +101,11 @@ type RugHolder struct {
 	Insider        bool    `json:"insider"`
 }
 
-// RugFull is the part of the full report the desk reads at the 24 hour
-// grade (rugged as a cross check, never the label), typed
-// from a recorded reply. RugCheck publishes no schema for
-// this route (its swagger lists none), so every field is optional and
-// DetectedAt stays text.
+// RugFull is the part of the full report that the desk reads at the 24-hour grade.
+// The desk uses rugged as a second check, never as the label.
+// The types come from a recorded reply.
+// RugCheck gives no schema for this route, and its swagger lists none.
+// Thus all fields are optional, and DetectedAt stays text.
 type RugFull struct {
 	Mint                  string      `json:"mint"`
 	TokenProgram          string      `json:"tokenProgram"`
@@ -125,8 +127,8 @@ type RugFull struct {
 	TokenExtensions json.RawMessage `json:"token_extensions"`
 }
 
-// Full reads the typed full report from Raw. It is separate from Report so
-// a field whose type drifts never fails the research gate's read.
+// Full reads the typed full report from Raw.
+// It is separate from Report, so a field with a changed type never causes a failure of the research gate read.
 func (rep *RugReport) Full() (*RugFull, error) {
 	if len(rep.Raw) == 0 {
 		return nil, fmt.Errorf("rugcheck report: no body")
@@ -138,10 +140,9 @@ func (rep *RugReport) Full() (*RugFull, error) {
 	return &f, nil
 }
 
-// RugSummary is RugCheck's report summary (GET
-// /v1/tokens/{mint}/report/summary): the score, the normalised score, the
-// listed risks and the LP locked share, as recorded live. A curve
-// token reads lpLockedPct 0, which the screen ignores on the curve.
+// RugSummary is the RugCheck report summary (GET /v1/tokens/{mint}/report/summary).
+// It holds the score, the normalised score, the listed risks and the LP locked share, as recorded live.
+// A curve token has lpLockedPct 0. The screen ignores this value on the curve.
 type RugSummary struct {
 	TokenProgram    string          `json:"tokenProgram"`
 	TokenType       string          `json:"tokenType"`
@@ -152,8 +153,9 @@ type RugSummary struct {
 	Raw             json.RawMessage `json:"-"`
 }
 
-// Summary reads the report summary. A mint RugCheck has not analysed yet
-// may answer 404 or 400; the caller treats that as not there yet.
+// Summary reads the report summary.
+// For a mint that RugCheck has not analysed, the reply can be 404 or 400.
+// The caller treats this as "not available yet".
 func (r *RugCheck) Summary(ctx context.Context, mint string) (*RugSummary, *Resp, error) {
 	var out RugSummary
 	resp, err := r.c.GetJSON(r.ctx(ctx), r.root()+"/v1/tokens/"+mint+"/report/summary", nil, &out)

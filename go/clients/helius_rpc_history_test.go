@@ -21,7 +21,7 @@ func TestHeliusSignaturesAndTransactionBatch(t *testing.T) {
 		bodies = append(bodies, string(b))
 		mu.Unlock()
 		if strings.HasPrefix(strings.TrimSpace(string(b)), "[") {
-			// one present, one not yet available, out of order
+			// one available, one not available yet, in a different order
 			w.Write([]byte(`[{"jsonrpc":"2.0","id":1,"result":null},{"jsonrpc":"2.0","id":0,"result":{"slot":9,"transaction":["AA==","base64"],"meta":{}}}]`))
 			return
 		}

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-/** The shared 3D medallion: renders and turns with WebGL, falls back to the flat face, and frees its context. */
+/** The shared 3D medallion: it renders and turns with WebGL, falls back to the flat face, and frees its context. */
 test.describe('specimen', () => {
   test.skip(({ viewport }) => (viewport?.width ?? 0) < 1000, 'desk only');
 

@@ -1,20 +1,22 @@
 /**
- * The Guide's isometric projection: 2:1 dimetric, the pixel-art
- * "isometric" (26.57 degrees). World x runs down and right on screen, y runs down and left, z is up; the origin is
- * wherever the drawing translates it. Light comes from the top left, so a top face takes a ramp's highlight, a face
- * looking down-left (+y normal) its base and a face looking down-right (+x normal) its shade, and cast shadows fall
- * along +x. Flat drawings go onto a face with an affine matrix: LEFT for a +y face, RIGHT for a +x face, TOP for a top.
+ * The isometric projection of the Guide: 2:1 dimetric, the pixel-art "isometric" (26.57 degrees).
+ * World x goes down and right on screen, y goes down and left, and z goes up.
+ * The origin is where the drawing translates it.
+ * Light comes from the top left. A top face gets the highlight of a ramp.
+ * A face that looks down-left (+y normal) gets its base. A face that looks down-right (+x normal) gets its shade.
+ * Cast shadows go along +x.
+ * An affine matrix puts flat drawings onto a face: LEFT for a +y face, RIGHT for a +x face, TOP for a top.
  */
 export type Pt = [number, number];
 
-/** Screen point of world point (x, y, z). */
+/** The screen point of world point (x, y, z). */
 export const P = (x: number, y: number, z = 0): Pt => [x - y, (x + y) / 2 - z];
 /** "x,y x,y ..." for a polygon or polyline. */
 export const pts = (...ps: Pt[]) => ps.map(([a, b]) => `${+a.toFixed(2)},${+b.toFixed(2)}`).join(' ');
 /** "x y" for a translate(). */
 export const at = (x: number, y: number, z = 0) => { const [a, b] = P(x, y, z); return `${+a.toFixed(2)} ${+b.toFixed(2)}`; };
 
-/** matrix() that maps a flat drawing (u right, v down) onto a face whose origin sits at world point (x, y, z). */
+/** A matrix() that maps a flat drawing (u right, v down) onto a face whose origin is at world point (x, y, z). */
 export const LEFT = (x: number, y: number, z: number) => `matrix(1 0.5 0 1 ${at(x, y, z)})`;
 export const RIGHT = (x: number, y: number, z: number) => `matrix(1 -0.5 0 1 ${at(x, y, z)})`;
 export const TOP = (x: number, y: number, z: number) => `matrix(1 0.5 -1 0.5 ${at(x, y, z)})`;

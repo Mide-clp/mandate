@@ -30,13 +30,13 @@ func (a pt) left() pt            { return pt{a.y, -a.x} }
 func cross(a, b pt) float64      { return a.x*b.y - a.y*b.x }
 func lerp(a, b pt, t float64) pt { return pt{a.x + (b.x-a.x)*t, a.y + (b.y-a.y)*t} }
 
-// subpath is a flattened run of points; closed when the source said Z.
+// subpath is a flat run of points. It is closed when the source has Z.
 type subpath struct {
 	pts    []pt
 	closed bool
 }
 
-// xform maps path units to card pixels: p*scale + off.
+// xform changes path units to card pixels: p*scale + off.
 type xform struct {
 	scale float64
 	off   pt
@@ -44,7 +44,8 @@ type xform struct {
 
 func (t xform) apply(p pt) pt { return pt{p.x*t.scale + t.off.x, p.y*t.scale + t.off.y} }
 
-// parsePath reads SVG path data (M L H V C S Q T A Z, absolute and relative) and flattens it in card pixels.
+// parsePath reads SVG path data (M L H V C S Q T A Z, absolute and relative).
+// It makes the path flat, in card pixels.
 func parsePath(d string, t xform) ([]subpath, error) {
 	tk := &pathTokens{s: d}
 	var out []subpath
@@ -89,7 +90,7 @@ func parsePath(d string, t xform) ([]subpath, error) {
 			}
 			start = p
 			emit(p)
-			// Further pairs after M are line-tos.
+			// More pairs after M are line-tos.
 			if rel {
 				cmd = 'l'
 			} else {
@@ -175,7 +176,8 @@ func parsePath(d string, t xform) ([]subpath, error) {
 		case 'z':
 			cur.closed = true
 			flush()
-			// The pen goes back to the subpath's start; Z takes no numbers, so the next token must be a command.
+			// The pen goes back to the start of the subpath.
+			// Z has no numbers, so the next token must be a command.
 			p = start
 			emit(p)
 			prev, cmd = 'z', 0
@@ -209,7 +211,7 @@ func cubic(p0, p1, p2, p3 pt, t xform, emit func(pt)) {
 	}
 }
 
-// arc flattens an SVG endpoint arc (SVG 1.1 appendix F.6).
+// arc makes an SVG endpoint arc flat (SVG 1.1 appendix F.6).
 func arc(p0, p1 pt, rx, ry, phiDeg float64, large, sweep bool, t xform, emit func(pt)) {
 	if p0 == p1 {
 		return
@@ -278,7 +280,7 @@ func (k *pathTokens) command() (byte, bool) {
 	return 0, false
 }
 
-// flag reads an arc flag, which SVG allows to run into the next number ("a1 1 0 011 1").
+// flag reads an arc flag. In SVG, a flag can touch the next number ("a1 1 0 011 1").
 func (k *pathTokens) flag() (float64, error) {
 	k.skip()
 	if k.i < len(k.s) && (k.s[k.i] == '0' || k.s[k.i] == '1') {
@@ -332,7 +334,7 @@ const (
 	JoinBevel Join = "bevel"
 )
 
-// strokePolys outlines a subpath as polygons whose union is the stroke.
+// strokePolys makes the outline of a subpath as polygons. The union of the polygons is the stroke.
 func strokePolys(sp subpath, w float64, c Cap, j Join) [][]pt {
 	h := w / 2
 	pts := dedupe(sp.pts)
@@ -377,7 +379,7 @@ func strokePolys(sp subpath, w float64, c Cap, j Join) [][]pt {
 			return
 		}
 		n1, n2 := d1.left().mul(h), d2.left().mul(h)
-		if turn > 0 { // outer side is the right side
+		if turn > 0 { // the outer side is the right side
 			n1, n2 = n1.mul(-1), n2.mul(-1)
 		}
 		o1, o2 := p.add(n1), p.add(n2)
@@ -453,8 +455,9 @@ func area(p []pt) float64 {
 	return s / 2
 }
 
-// mask rasterises polygons into a coverage mask over r (nonzero winding). With union set, every polygon is
-// turned to one orientation first, so overlapping pieces of a stroke add up instead of cancelling.
+// mask rasterises polygons into a coverage mask over r (nonzero winding).
+// With union set, it first turns all polygons to one orientation.
+// Thus overlapping pieces of a stroke add together and do not cancel.
 func mask(polys [][]pt, r image.Rectangle, union bool) *image.Alpha {
 	z := vector.NewRasterizer(r.Dx(), r.Dy())
 	z.DrawOp = draw.Src

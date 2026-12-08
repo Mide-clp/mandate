@@ -1,14 +1,13 @@
 package clients
 
-// A minimal RFC 6455 websocket client for the two streams (Helius
-// transactionSubscribe and PumpPortal). It negotiates no extensions, so
-// every frame arrives uncompressed and the byte count is the billed count.
+// A small RFC 6455 websocket client for the two streams: Helius transactionSubscribe and PumpPortal.
+// It asks for no extensions.
+// Thus all frames arrive without compression, and the byte count is the billed count.
 //
-// It dials directly: net.Dialer, then TLS for wss. It never reads
-// HTTP_PROXY, HTTPS_PROXY or ALL_PROXY and never goes through an
-// http.Transport, which PumpPortal's terms need (one connection from the
-// host's own address, no proxy). It is written here rather than taken from a module so the
-// apps keep their dependency lists as they are.
+// It dials directly: net.Dialer, then TLS for wss.
+// It never reads HTTP_PROXY, HTTPS_PROXY or ALL_PROXY, and never uses an http.Transport.
+// PumpPortal's terms require this: one connection from the host's own address, with no proxy.
+// The code is here, not in a module, so the dependency lists of the apps do not change.
 
 import (
 	"bufio"
@@ -40,7 +39,7 @@ const (
 
 const wsGUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
-// ErrWSClosed is returned by Read after the peer closed the connection.
+// ErrWSClosed tells that the peer closed the connection. Read returns it.
 var ErrWSClosed = errors.New("websocket closed")
 
 // wsDialer opens the TCP connection. The default is a direct net.Dialer.
@@ -51,8 +50,9 @@ func directDial(ctx context.Context, network, addr string) (net.Conn, error) {
 	return d.DialContext(ctx, network, addr)
 }
 
-// wsConn is one client connection. Reads happen on one goroutine; writes
-// may come from several and are serialised.
+// wsConn is one client connection.
+// Reads occur on one goroutine.
+// Writes can come from many goroutines, and the connection sends them one at a time.
 type wsConn struct {
 	conn      net.Conn
 	br        *bufio.Reader
@@ -61,8 +61,8 @@ type wsConn struct {
 	onPong    func()
 }
 
-// wsDial connects to rawURL (ws or wss). Errors name the host only, so a
-// key in the query never reaches a log.
+// wsDial connects to rawURL (ws or wss).
+// Errors name only the host, so a key in the query never goes into a log.
 func wsDial(ctx context.Context, rawURL string, header http.Header, dial wsDialer, tlsConf *tls.Config) (*wsConn, error) {
 	u, err := url.Parse(rawURL)
 	if err != nil {
@@ -159,7 +159,7 @@ func wsDial(ctx context.Context, rawURL string, header http.Header, dial wsDiale
 	return &wsConn{conn: conn, br: br, readLimit: 16 << 20}, nil
 }
 
-// write sends one frame, masked as a client must.
+// write sends one frame with a mask. A client must mask its frames.
 func (c *wsConn) write(op byte, payload []byte) error {
 	c.wmu.Lock()
 	defer c.wmu.Unlock()
@@ -196,12 +196,12 @@ func (c *wsConn) WriteText(b []byte) error { return c.write(wsText, b) }
 // Ping sends a ping control frame.
 func (c *wsConn) Ping() error { return c.write(wsPing, nil) }
 
-// SetReadDeadline bounds the next Read.
+// SetReadDeadline sets the time limit of the next Read.
 func (c *wsConn) SetReadDeadline(t time.Time) error { return c.conn.SetReadDeadline(t) }
 
-// Read returns the next data message (text or binary), answering pings and
-// noting pongs on the way. wire is the bytes the message took on the wire,
-// frame headers included.
+// Read returns the next data message (text or binary).
+// It answers pings and records pongs while it reads.
+// wire is the size of the message on the wire, with the frame headers.
 func (c *wsConn) Read() (op byte, msg []byte, wire int, err error) {
 	var buf []byte
 	var msgOp byte
@@ -291,7 +291,7 @@ func (c *wsConn) readFrame() (fin bool, op byte, payload []byte, wire int, err e
 	}
 	var mask [4]byte
 	if masked {
-		// A server must not mask; accept it anyway, it costs nothing.
+		// A server must not mask. Accept a mask anyway, because it costs nothing.
 		if _, err = io.ReadFull(c.br, mask[:]); err != nil {
 			return
 		}
@@ -316,27 +316,28 @@ func (c *wsConn) Close() error {
 	return c.conn.Close()
 }
 
-// wsLoop keeps one connection open at a time: dial, run until the
-// connection ends, wait a growing backoff, dial again, until ctx ends.
+// wsLoop keeps one connection open at a time.
+// It dials, runs until the connection ends, waits a growing backoff, and dials again.
+// It stops when ctx ends.
 type wsLoop struct {
 	URL         string
 	Header      http.Header
 	Dial        wsDialer
 	TLS         *tls.Config
-	PingEvery   time.Duration // a ping frame this often (0: none)
-	IdleTimeout time.Duration // no frame at all for this long ends the connection
+	PingEvery   time.Duration // interval between ping frames (0: no pings)
+	IdleTimeout time.Duration // a period with no frame ends the connection
 	MinBackoff  time.Duration
 	MaxBackoff  time.Duration
-	StableAfter time.Duration // a connection up this long resets the backoff
+	StableAfter time.Duration // a connection that stays up this long resets the backoff
 	NoSleep     bool          // tests
-	// OnDial runs before each dial attempt (metering, counting).
+	// OnDial runs before each dial attempt, for meters and counters.
 	OnDial func()
-	// OnOpen runs on a new connection before reads start (subscribe).
+	// OnOpen runs on a new connection before reads start, for example to subscribe.
 	OnOpen func(c *wsConn) error
-	// OnMessage gets every data message and its payload size.
+	// OnMessage gets each data message and its payload size.
 	OnMessage func(msg []byte)
-	// OnDown runs when a connection ends or a dial fails, with the wait
-	// before the next attempt.
+	// OnDown runs when a connection ends or a dial fails.
+	// It gets the wait before the next attempt.
 	OnDown func(err error, attempt int, wait time.Duration)
 }
 

@@ -5,9 +5,9 @@ import (
 	"fmt"
 )
 
-// PriorityFeeLevels are getPriorityFeeEstimate's levels in microlamports per
-// compute unit (helius.dev priority fee docs): min, low p25,
-// medium p50, high p75, veryHigh above p95 with headroom, unsafeMax the max.
+// PriorityFeeLevels are the levels of getPriorityFeeEstimate (helius.dev priority fee docs).
+// The unit is microlamports per compute unit.
+// The levels are min, low p25, medium p50, high p75, veryHigh above p95 with a margin, and unsafeMax.
 type PriorityFeeLevels struct {
 	Min       float64 `json:"min"`
 	Low       float64 `json:"low"`
@@ -17,13 +17,12 @@ type PriorityFeeLevels struct {
 	UnsafeMax float64 `json:"unsafeMax"`
 }
 
-// PriorityFeeMax is the most account keys one estimate is scoped to.
+// PriorityFeeMax is the maximum number of account keys for one estimate.
 const PriorityFeeMax = 128
 
-// PriorityFeeEstimate asks Helius for every priority fee level over the
-// recent slots for transactions that write accounts (the swap's curve or
-// pool and its vaults). 1 credit (standard RPC, U by inference as for
-// getMultipleAccounts).
+// PriorityFeeEstimate asks Helius for all priority fee levels in the recent slots.
+// The levels are for transactions that write accounts: the curve or pool of the swap and its vaults.
+// The cost is 1 credit, as for a standard RPC call.
 func (h *HeliusRPC) PriorityFeeEstimate(ctx context.Context, accounts []string) (*PriorityFeeLevels, *Resp, error) {
 	if len(accounts) == 0 {
 		return nil, nil, fmt.Errorf("getPriorityFeeEstimate: no account keys")

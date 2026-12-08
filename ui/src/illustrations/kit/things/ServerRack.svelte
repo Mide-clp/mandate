@@ -1,6 +1,7 @@
 <!--
-  ServerRack: under the hood, a tall slate rack of units, each with its status lamp (most green, one amber, one red
-  for a failure), and a spanner leaning on it for the fix. Drawn at its own origin (the floor under the rack).
+  ServerRack: the internals. A tall slate rack of units, each with its status lamp.
+  Most lamps are green, one is amber and one is red for a failure. A spanner leans on it for the fix.
+  It is drawn at its own origin (the floor below the rack).
 -->
 <script lang="ts">
   import Box from '../Box.svelte';

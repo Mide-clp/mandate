@@ -1,25 +1,28 @@
 <!--
-  TileStrip: the four-tile counter strip. Equal columns 16 px apart, each tile a
-  filled card (card.bg, card.border, radius.card, shadow.card, 16 px padding): a 12/16 label over a 24 px figure in the
-  figure role (sans, tabular by default) over a 13 px sub line. ruled (opt-in) is the editorial collapsed grid instead. Two by two with 8 px gaps on hand. A tile never shows 0 for an unknown:
-  a missing figure is n/a; a money figure goes through CostTip; `estimated` follows the value in fg.muted. A figure
-  that changes from the server gets the highlighter pass (lib/motion/flash.ts). A tile with a series draws a 24 px
-  sparkline (the last 14 days) under its figure, traced once from the left.
-  Shared by platform/ui; adds meter and tone for a figure against its limit.
+  TileStrip: the strip of four counter tiles. Equal columns, 16 px apart.
+  Each tile is a filled card (card.bg, card.border, radius.card, shadow.card, 16 px padding).
+  It shows a 12/16 label, a 24 px figure in the figure role (sans, tabular by default) and a 13 px sub line.
+  ruled (optional) gives the collapsed editorial grid. Hand: two by two, with 8 px gaps.
+  A tile does not show 0 for an unknown value. A missing figure is n/a.
+  A money figure goes through CostTip. `estimated` follows the value in fg.muted.
+  A figure that changes from the server gets the highlighter pass (lib/motion/flash.ts).
+  A tile with a series draws a 24 px sparkline (the last 14 days) below its figure. It traces one time from the left.
+  meter and tone show a figure against its limit.
   Props: tiles ({ label, value?, cost?, sub?, estimated?, series?, meter?, tone? }[], four of them), ruled.
   Hooks: section[data-block="tiles"] (no heading: each label names itself), [data-tile].
 -->
 <script lang="ts" module>
   import type { CostValue } from './types';
-  /** `flash: false` for a figure the operator's own actions change: it swaps without a mark. meter (0 to 1) draws a
-   *  thin fill under the figure for a figure against its limit (exposure used of the cap), with the limit in sub. */
+  /** `flash: false` for a figure that changes from the actions of the operator: it changes with no mark.
+   *  meter (0 to 1) draws a thin fill below the figure, for a figure against its limit (exposure used of the cap).
+   *  sub gives the limit. */
   export type Tile = { label: string; value?: string | number | null; cost?: CostValue | null; sub?: string; estimated?: boolean; flash?: boolean; series?: number[]; meter?: number | null; tone?: 'warn' | 'danger' | null };
 </script>
 
 <script lang="ts">
   import CostTip from './tips/CostTip.svelte';
   import { flashOnChange } from '../motion/flash';
-  /** ruled: the Newsprint collapsed grid (hairlines between cells, no rules above or below; the BlockHead carries the 2 px rule). */
+  /** ruled: the collapsed grid (hairlines between cells, no rules above or below; the BlockHead has the 2 px rule). */
   let { tiles, ruled = false }: { tiles: Tile[]; ruled?: boolean } = $props();
 </script>
 
@@ -43,7 +46,7 @@
           <svg class="spark" viewBox={`0 0 ${(t.series.length - 1) * 10} 24`} preserveAspectRatio="none" role="presentation" focusable="false">
             <polyline pathLength="1" points={t.series.map((v, i) => `${i * 10},${(22 - ((v - mn) / span) * 20).toFixed(1)}`).join(' ')} />
           </svg>
-          <!-- The end dot sits outside the stretched SVG so it stays round at any tile width. -->
+          <!-- The end dot is outside the stretched SVG, so it stays round at all tile widths. -->
           <i class="end" aria-hidden="true" style:top={`${((endY / 24) * 100).toFixed(1)}%`}></i>
         </span>
       {/if}
@@ -73,7 +76,7 @@
   .end { position: absolute; right: 0; width: 4px; height: 4px; margin: -2px -2px 0 0; border-radius: 50%; background: var(--solid); }
   @media (prefers-reduced-motion: no-preference) { .end { animation: spark-dot 200ms 880ms var(--ease-enter) both; } }
   @keyframes -global-spark-dot { from { opacity: 0; scale: 0; } }
-  /* Traced once from the left: a clip on the box, since dashes do not follow pathLength under a non-scaling stroke. */
+  /* Traces one time from the left. It uses a clip on the box, because dashes do not follow pathLength with a non-scaling stroke. */
   @media (prefers-reduced-motion: no-preference) { .spark { animation: spark-trace 700ms 200ms var(--ease-enter) both; } }
   .meter { position: relative; display: block; height: 4px; margin: 4px 0 2px; border-radius: var(--radius-pill); background: var(--bg-element); overflow: hidden; }
   .meter i { position: absolute; inset: 0; background: var(--solid); transform-origin: left; scale: var(--m) 1; }

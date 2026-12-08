@@ -1,10 +1,11 @@
 <!--
-  Funnel: how work passes a pipeline of gates, drawn in isometric 3D (from the research Home desk's Funnel), each gate
-  smaller than the last. Dots stream from the left; how far they get follows the counts, so if nothing passed the
-  first gate every dot stops there, and a dot that passes them all lands on the end word. The stream runs only while
-  live. Under reduced motion the dots stand still at the gates they reached. Each count is printed under its gate.
-  Shared by platform/ui: any number of gates (a pipeline funnel might pass five: signals, screened,
-  watching, open, closed), the end word is a prop, and the flow is one keyframe driven by each dot's own distance.
+  Funnel: how work goes through a pipeline of gates, drawn in isometric 3D. Each gate is smaller than the one before.
+  Dots stream from the left. The counts set how far they go.
+  If nothing passed the first gate, all dots stop there. A dot that passes all gates lands on the end word.
+  The stream runs only while live. With reduced motion, the dots stay at the gates that they reached.
+  Each count is printed below its gate.
+  It accepts any number of gates (for example: signals, screened, watching, open, closed).
+  The flow is one keyframe, driven by the distance of each dot.
   Props: stages ({ label, n }[], the gates in order), live (stream the dots), endWord, dots (how many, default 8).
 -->
 <script lang="ts">
@@ -13,7 +14,7 @@
   const g = $derived(Math.max(1, stages.length));
   const GX = $derived(Array.from({ length: g }, (_, i) => Math.round(140 + (i * (500 - 140)) / Math.max(1, g - 1))));
   const GH = $derived(Array.from({ length: g }, (_, i) => Math.round(64 - (i * 32) / Math.max(1, g - 1))));
-  /** Each dot gets the last gate it reaches, in proportion to the counts. */
+  /** Each dot gets the last gate that it reaches, in proportion to the counts. */
   const dots = $derived.by(() => {
     const ns = stages.map((s) => s.n ?? 0);
     if (!ns[0]) return [];

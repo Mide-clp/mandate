@@ -1,13 +1,12 @@
 /**
- * Default words for the charts (platform/ui): every chart takes a formatter prop so an app prints
- * its own units (SOL, dollars); these are the defaults. Hyphen-minus for
- * negatives, n/a for unknown, no dashes.
+ * Default words for the charts. Each chart takes a formatter prop, so an app prints its own units (SOL, dollars).
+ * Rules: hyphen-minus for negatives, n/a for unknown, no dashes.
  */
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const ok = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);
 
-/** A price: two decimals at or above 1, four significant figures below ($0.00002574 keeps its digits). */
+/** A price: two decimals at 1 or more, four significant figures below 1 ($0.00002574 keeps its digits). */
 export function price(v: number | null | undefined, unit = '$'): string {
   if (!ok(v)) return 'n/a';
   const pre = unit === '$' ? '$' : '';
@@ -21,7 +20,7 @@ export function price(v: number | null | undefined, unit = '$'): string {
   return `${sign}${pre}${n.toFixed(Math.min(12, digits)).replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '')}${post}`;
 }
 
-/** Whole dollars grouped ("$26,941"), cents below 1,000 ("$812.40"); signed when asked. */
+/** Whole dollars with grouping ("$26,941"), cents below 1,000 ("$812.40"). Signed on request. */
 export function dollars(v: number | null | undefined, signed = false): string {
   if (!ok(v)) return 'n/a';
   const sign = v < 0 ? '-' : signed ? '+' : '';
@@ -30,7 +29,7 @@ export function dollars(v: number | null | undefined, signed = false): string {
   return `${sign}$${a.toFixed(2)}`;
 }
 
-/** SOL to three decimals ("0.042 SOL"), signed when asked. */
+/** SOL to three decimals ("0.042 SOL"). Signed on request. */
 export function sol(v: number | null | undefined, signed = false): string {
   if (!ok(v)) return 'n/a';
   const sign = v < 0 ? '-' : signed && v > 0 ? '+' : '';

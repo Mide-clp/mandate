@@ -1,7 +1,7 @@
-// Package dbtest is the one guard every database test goes through: the
-// test database comes from LONGTAIL_TEST_DSN, the test is skipped without
-// it, and it fails at once unless the database's name contains "test",
-// because these tests delete rows and flip settings.
+// Package dbtest is the guard for all database tests.
+// The test database comes from LONGTAIL_TEST_DSN. Without it, the test is skipped.
+// The test fails immediately if the database name does not contain "test".
+// This rule is necessary because these tests delete rows and change settings.
 package dbtest
 
 import (
@@ -12,8 +12,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// DSN returns LONGTAIL_TEST_DSN, skipping the test when it is unset and
-// failing it when it points at a database whose name lacks "test".
+// DSN returns LONGTAIL_TEST_DSN.
+// It skips the test if the variable is not set.
+// It fails the test if the database name does not contain "test".
 func DSN(t testing.TB) string {
 	t.Helper()
 	dsn := os.Getenv("LONGTAIL_TEST_DSN")

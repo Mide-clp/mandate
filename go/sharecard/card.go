@@ -11,9 +11,10 @@ import (
 	"unicode/utf8"
 )
 
-// The credits CoinGecko's attribution guide allows on a card (brand.coingecko.com/resources/attribution-guide).
-// Use the market forms for prices and market data and the on-chain forms for pools, trades and holders; credit
-// data from anywhere else to its own source.
+// The credits that CoinGecko's attribution guide permits on a card (brand.coingecko.com/resources/attribution-guide).
+// Use the market forms for prices and market data.
+// Use the on-chain forms for pools, trades and holders.
+// Credit data from a different source to that source.
 const (
 	CreditCoinGecko         = "Data provided by CoinGecko"
 	CreditCoinGeckoPrice    = "Price data by CoinGecko"
@@ -24,45 +25,51 @@ const (
 	CreditGeckoTerminalFrom = "Source: GeckoTerminal"
 )
 
-// Card is what one share image says, every slot already in the app's words. Empty slots are left out.
+// Card is the content of one share image. Each slot already holds the app's words.
+// The drawing leaves out empty slots.
 //
-// Layout picks the drawing: "" is the cost card (a figure, what it is, a bar with a legend in rows); Result is
-// Tare's review card (a trend glyph and a worded figure, the sentence beside it, a two-part bar with its
-// legend in one line, then Findings); Statement is Reckoner's card (one large sentence with Emphasis, the
-// base line under it, then a Chart, the source and the chip at the foot).
+// Layout selects the drawing:
+//   - "" is the cost card: a figure, its meaning, and a bar with a legend in rows.
+//   - Result is Tare's review card: a trend glyph, a figure in words, the sentence, a two-part bar, then Findings.
+//   - Statement is Reckoner's card: one large sentence with Emphasis, the base line, a Chart, the source and the chip.
 type Card struct {
 	Layout   Layout `json:"layout,omitempty"`
 	Promise  string `json:"promise,omitempty"`  // the app's promise line beside its name
 	Chip     string `json:"chip,omitempty"`     // a pill at the top right ("Live")
-	Kicker   string `json:"kicker,omitempty"`   // who, when, how many ("Your wallet · November 2026 · 147 trades")
+	Kicker   string `json:"kicker,omitempty"`   // who, when, how many ("Your wallet · November · 147 trades")
 	Figure   string `json:"figure,omitempty"`   // the one big number, formatted ("6.79")
 	Unit     string `json:"unit,omitempty"`     // its unit ("SOL")
-	Headline string `json:"headline,omitempty"` // what the figure is ("lost to costs")
+	Headline string `json:"headline,omitempty"` // the meaning of the figure ("lost to costs")
 	Sub      string `json:"sub,omitempty"`      // one line under the headline
 	Parts    []Part `json:"parts,omitempty"`    // the bar and its legend, in order
 	Link     string `json:"link,omitempty"`     // the share link as printed ("tare.example/r/7Hq2xk")
 	Source   string `json:"source,omitempty"`   // attribution (CreditCoinGecko, or "Price data by CoinGecko")
-	// Trend is "up" or "down": Result draws the matching glyph before the figure; Statement draws Emphasis in
-	// the figure colour only when it is "down" (a fall), in ink otherwise.
+	// Trend is "up" or "down".
+	// Result draws the matching glyph before the figure.
+	// Statement draws Emphasis in the figure colour only for "down". Otherwise it uses ink.
 	Trend string `json:"trend,omitempty"`
-	// Emphasis is the part of Headline drawn heavier in a Statement ("down 12%"); it must occur in Headline.
+	// Emphasis is the part of Headline that a Statement draws in a heavier weight ("down 12%").
+	// It must be in Headline.
 	Emphasis string `json:"emphasis,omitempty"`
 	// Findings is Result's "Where it went" list.
 	Findings *Findings `json:"findings,omitempty"`
-	// Chart is Statement's picture under the sentence.
+	// Chart is the picture under the sentence in a Statement.
 	Chart *Chart `json:"chart,omitempty"`
-	// Alt describes the image for screen readers and link previews (og:image:alt); not drawn.
+	// Alt describes the image for screen readers and link previews (og:image:alt).
+	// The card does not draw it.
 	Alt string `json:"alt,omitempty"`
-	// AllowAddress lets a wallet address, whole or shortened, appear on the card. Off by default: a card that
-	// carries one without it is refused with ErrAddress.
+	// AllowAddress lets the card show a wallet address, full or short.
+	// It is off by default. Without it, a card with an address fails with ErrAddress.
 	AllowAddress bool `json:"allow_address,omitempty"`
-	// Note is the sharer's own words, not the app's: Statement draws it in quotes beside a rule, in one or two
-	// lines above the source line. At most NoteMax characters, with no address (even with AllowAddress) and no
-	// link; anything else, or a Note on another layout, is refused with ErrNote. Line breaks are drawn as spaces.
+	// Note holds the words of the person who shares, not the app's words.
+	// Statement draws it in quotes next to a rule, in one or two lines above the source line.
+	// It has NoteMax characters or fewer. It has no address, also with AllowAddress, and no link.
+	// A Note that breaks these rules fails with ErrNote. A Note on a different layout also fails.
+	// The card draws line breaks as spaces.
 	Note string `json:"note,omitempty"`
 }
 
-// NoteMax is the longest Note a card takes, in characters.
+// NoteMax is the maximum length of a Note, in characters.
 const NoteMax = 120
 
 // Part is one share of the figure: a bar segment (by Weight) and a legend row.
@@ -72,43 +79,54 @@ type Part struct {
 	Unit   string  `json:"unit,omitempty"`
 	Note   string  `json:"note,omitempty"`
 	Weight float64 `json:"weight"`
-	// Tone picks the colour from the theme's Parts (1 is the first); 0 takes the part's position. Give it when a
-	// part can be left out, so the others keep their colours.
+	// Tone selects the colour from the theme's Parts. 1 is the first colour.
+	// 0 uses the position of the part.
+	// Set it when a part can be missing, so that the other parts keep their colours.
 	Tone int `json:"tone,omitempty"`
-	// Ink draws the part in the ink colour instead of a tone (Result's "This wallet kept").
+	// Ink draws the part in the ink colour, not a tone. An example is "This wallet kept" in Result.
 	Ink bool `json:"ink,omitempty"`
 }
 
-// Layout is a card's arrangement.
+// Layout is the arrangement of a card.
 type Layout string
 
 const (
-	Cost      Layout = ""          // the figure, what it is, the bar and a legend in rows (Tare's cost card)
-	Result    Layout = "result"    // a trend glyph and worded figure, the sentence beside it, a two-part bar, Findings
+	Cost      Layout = ""          // the figure, its meaning, the bar and a legend in rows (Tare's cost card)
+	Result    Layout = "result"    // a trend glyph, a figure in words, the sentence, a two-part bar, Findings
 	Statement Layout = "statement" // one large sentence with its emphasis, the base line, a Chart (Reckoner)
 )
 
-// Findings is a titled list of short findings ("Where it went"). With no Items, Empty is said instead.
+// Findings is a list of short findings with a title ("Where it went").
+// If there are no Items, the card shows Empty.
 type Findings struct {
 	Title string    `json:"title,omitempty"`
 	Items []Finding `json:"items,omitempty"`
 	Empty string    `json:"empty,omitempty"`
 }
 
-// Finding is one row: a trend glyph ("up", "down" or ""), the lead in bold, then ": " and the rest.
+// Finding is one row: a trend glyph ("up", "down" or ""), the lead in bold, then ": " and the text.
 type Finding struct {
 	Trend string `json:"trend,omitempty"`
 	Lead  string `json:"lead"`
 	Text  string `json:"text,omitempty"`
 }
 
-// Chart is a Statement's picture. Kind RangesChart draws one row per Row: its label, a line from Lo to Hi and a dot
-// at Value (hollow when Hollow), on one scale from Min to Max (both 0: fitted to the rows and zero), with a
-// dashed upright at zero labelled Zero. Kind LineChart draws Points (shares, 0 is no change) from left to right
-// after an upright labelled Start, against a dashed line at zero labelled Ref; Trend "down" draws it in the
-// figure colour. Span, when larger than len(Points)-1, is the number of steps the width stands for: the points
-// take len(Points)-1 of them from the left and the rest of the width stays empty (30 for a month of days that
-// has only 7 so far). 0 spreads the points across the whole width.
+// Chart is the picture of a Statement.
+//
+// RangesChart draws one row for each Row: its label, a line from Lo to Hi, and a dot at Value.
+// The dot is hollow when Hollow is true.
+// All rows use one scale from Min to Max. If both are 0, the scale fits the rows and zero.
+// A dashed vertical line at zero has the label Zero.
+//
+// LineChart draws Points from left to right. Points are shares, and 0 is no change.
+// The line starts after a vertical line with the label Start.
+// A dashed line at zero has the label Ref.
+// Trend "down" draws the line in the figure colour.
+//
+// Span, if larger than len(Points)-1, is the number of steps across the full width.
+// The points use len(Points)-1 steps from the left, and the remaining width stays empty.
+// For example, use 30 for a month that has only 7 days so far.
+// 0 spreads the points across the full width.
 type Chart struct {
 	Kind   ChartKind `json:"kind"`
 	Rows   []Range   `json:"rows,omitempty"`
@@ -122,7 +140,7 @@ type Chart struct {
 	Span   int       `json:"span,omitempty"`
 }
 
-// ChartKind names a Chart's drawing.
+// ChartKind names the drawing of a Chart.
 type ChartKind string
 
 const (
@@ -139,30 +157,32 @@ type Range struct {
 	Hollow bool    `json:"hollow,omitempty"`
 }
 
-// ErrAddress is returned when a card would show a wallet address that the caller did not allow.
+// ErrAddress tells that a card shows a wallet address that the caller did not allow.
 var ErrAddress = errors.New("sharecard: the card shows a wallet address; set AllowAddress to show one")
 
 var (
-	// A whole Solana address (base58, 32 to 44 characters) standing alone, or an EVM one.
+	// A full Solana address (base58, 32 to 44 characters) as a separate word, or an EVM address.
 	wholeAddr = regexp.MustCompile(`(^|[^1-9A-HJ-NP-Za-km-z])[1-9A-HJ-NP-Za-km-z]{32,44}($|[^1-9A-HJ-NP-Za-km-z])|0x[0-9a-fA-F]{40}`)
-	// A shortened one ("5f64…ac31", "5f64...ac31").
+	// A short address ("5f64…ac31", "5f64...ac31").
 	shortAddr = regexp.MustCompile(`[1-9A-HJ-NP-Za-km-z]{3,8}(…|\.\.\.)[1-9A-HJ-NP-Za-km-z]{3,8}`)
 )
 
-// HasAddress reports whether s looks like it holds a wallet address, whole or shortened.
+// HasAddress reports if s seems to hold a wallet address, full or short.
 func HasAddress(s string) bool { return wholeAddr.MatchString(s) || shortAddr.MatchString(s) }
 
-// ErrNote is returned for a Note the card does not take; the wrapped message says which rule, never the note.
+// ErrNote tells that the card refuses a Note.
+// The wrapped message gives the rule, never the note.
 var ErrNote = errors.New("sharecard: the note can't go on the card")
 
-// A link: a scheme, "www." or a host name with a lowercase top-level part ("pump.fun", "t.me/x").
+// A link: a scheme, "www.", or a host name with a lowercase top-level part ("pump.fun", "t.me/x").
 var linkLike = regexp.MustCompile(`(?i:[a-z][a-z0-9+.-]*://|\bwww\.)|[A-Za-z0-9-]*[A-Za-z][A-Za-z0-9-]*\.[a-z]{2,24}\b`)
 
-// HasLink reports whether s looks like it holds a link or a web address.
+// HasLink reports if s seems to hold a link or a web address.
 func HasLink(s string) bool { return linkLike.MatchString(s) }
 
-// CheckNote says whether a reader's note can go on a card, so an app can tell the reader before drawing. It
-// returns nil or an error wrapping ErrNote.
+// CheckNote reports if a card can show a reader's note.
+// Thus an app can tell the reader before it draws the card.
+// It returns nil or an error that wraps ErrNote.
 func CheckNote(note string) error {
 	n := utf8.RuneCountInString(strings.TrimSpace(note))
 	switch {
@@ -176,8 +196,8 @@ func CheckNote(note string) error {
 	return nil
 }
 
-// check refuses a card that shows an address it was not allowed to, or a note it can't take. The error names
-// the slot, never the value.
+// check refuses a card with an address that is not allowed, or with a note that breaks the rules.
+// The error names the slot, never the value.
 func (c Card) check() error {
 	if c.Note != "" {
 		if c.Layout != Statement {
@@ -216,8 +236,10 @@ func (c Card) check() error {
 	return nil
 }
 
-// Template is a card written once, with text/template slots ("{{.period}}") filled from data per card. Apps keep
-// it with their copy, so the words stay theirs. Parts, when set, makes one part per item of data[Parts.Each].
+// Template is a card with text/template slots ("{{.period}}").
+// Fill puts the data of each card into the slots.
+// Apps keep the template with their own text, so the words stay theirs.
+// Parts, if set, makes one part for each item of data[Parts.Each].
 type Template struct {
 	Layout   Layout         `json:"layout,omitempty"`
 	Promise  string         `json:"promise,omitempty"`
@@ -233,12 +255,13 @@ type Template struct {
 	Alt      string         `json:"alt,omitempty"`
 	Trend    string         `json:"trend,omitempty"`
 	Emphasis string         `json:"emphasis,omitempty"`
-	// Findings, when set, makes Result's list from data[Findings.Each]. A Chart holds numbers: set it on the
-	// filled Card.
+	// Findings, if set, makes the list of a Result from data[Findings.Each].
+	// A Chart holds numbers, so set it on the filled Card.
 	Findings *FindingsTemplate `json:"findings,omitempty"`
 }
 
-// FindingsTemplate fills Findings: Title and Empty from the whole data, one Finding per item of data[Each].
+// FindingsTemplate fills Findings.
+// Title and Empty use the full data. Each item of data[Each] gives one Finding.
 type FindingsTemplate struct {
 	Title string `json:"title,omitempty"`
 	Empty string `json:"empty,omitempty"`
@@ -248,9 +271,11 @@ type FindingsTemplate struct {
 	Text  string `json:"text,omitempty"`
 }
 
-// PartsTemplate fills one Part per item of the list at data[Each]; each slot sees the item as its dot, and
-// the whole data through the data function ({{index data "unit"}}). A key a slot names must be there (a typo
-// fails); read an optional one with index, which gives nothing when it is absent ({{with index . "note"}}{{.}}{{end}}).
+// PartsTemplate fills one Part for each item of the list at data[Each].
+// In each slot, the dot is the item.
+// The data function gives the full data ({{index data "unit"}}).
+// A key in a slot must exist, so a typo fails.
+// Read an optional key with index. It gives nothing when the key is missing ({{with index . "note"}}{{.}}{{end}}).
 type PartsTemplate struct {
 	Each   string `json:"each"`
 	Name   string `json:"name"`
@@ -261,8 +286,8 @@ type PartsTemplate struct {
 	Tone   string `json:"tone,omitempty"`
 }
 
-// Funcs are the helpers a template can call. short shortens an address ("5f64…ac31"); the card still needs
-// AllowAddress to draw it.
+// Funcs are the helpers that a template can call.
+// short makes an address short ("5f64…ac31"). The card still needs AllowAddress to draw it.
 var Funcs = template.FuncMap{
 	"short": func(s string) string {
 		if len(s) <= 10 {
@@ -272,7 +297,8 @@ var Funcs = template.FuncMap{
 	},
 }
 
-// Fill makes a Card from the template and data. The card's AllowAddress is false; the caller sets it.
+// Fill makes a Card from the template and data.
+// AllowAddress of the card is false. The caller sets it.
 func (t Template) Fill(data map[string]any) (Card, error) {
 	var c Card
 	var err error
@@ -351,7 +377,7 @@ func (t Template) Fill(data map[string]any) (Card, error) {
 	return c, nil
 }
 
-// listOf reads data[key] as a list of objects; absent is an empty list.
+// listOf reads data[key] as a list of objects. A missing key gives an empty list.
 func listOf(data map[string]any, what, key string) ([]map[string]any, error) {
 	if items, ok := data[key].([]map[string]any); ok {
 		return items, nil
@@ -374,7 +400,7 @@ func listOf(data map[string]any, what, key string) ([]map[string]any, error) {
 	return items, nil
 }
 
-// run executes one slot with dot as its data; data() returns the whole card's data.
+// run executes one slot with dot as its data. data() returns the full data of the card.
 func run(name, src string, dot any, root map[string]any) (string, error) {
 	fm := template.FuncMap{"data": func() map[string]any { return root }}
 	for k, v := range Funcs {

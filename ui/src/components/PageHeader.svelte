@@ -1,10 +1,10 @@
 <!--
-  PageHeader: the detail-screen header that replaces the page head. The entity
-  name alone at text.h1, an identity line with middle dots, at most three
-  actions right-aligned, 64 tall. List screens have no page header; the top bar carries their title.
-  Above the title, the breadcrumb trail when the route passes one. Shared by platform/ui.
-  Props: title (entity name only), meta (middle dots), actions (Action[], max 3; throws in dev past 3), crumbs (Crumb[]),
-  mark (optional snippet: a small identity mark left of the title, 48 px, the asset page's medallion).
+  PageHeader: the header of a detail screen. It replaces the page head. It is 64 tall.
+  It shows the entity name only at text.h1, an identity line with middle dots, and up to three actions on the right.
+  When the route gives a breadcrumb trail, the trail is above the title.
+  List screens have no page header. The top bar has their title.
+  Props: title (entity name only), meta (middle dots), actions (Action[], max 3; throws in dev for more than 3),
+  crumbs (Crumb[]), mark (an optional snippet: a small 48 px identity mark on the left of the title, such as the asset medallion).
 -->
 <script lang="ts" module>
   export type Action = { label: string; onclick: () => void; variant?: 'primary' | 'secondary'; pending?: boolean; pendingLabel?: string; unavailable?: string; orb?: boolean };
@@ -43,7 +43,7 @@
   .mark { flex: none; padding-bottom: 2px; }
   .text { display: grid; gap: var(--size-1); min-width: 0; }
   .meta { color: var(--fg-muted); }
-  /* With a mark on a phone, the verbs take their own row under the name so the title keeps its width. */
+  /* With a mark on a phone, the verbs go on a row below the name. Thus the title keeps its width. */
   @media (width < 640px) { .ph:has(.mark) { flex-wrap: wrap; align-items: flex-start; } .ph:has(.mark) .actions { flex: 1 1 100%; justify-content: start; } }
   .actions { display: grid; grid-auto-flow: column; align-items: center; gap: var(--size-2); flex: none; }
 </style>

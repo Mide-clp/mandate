@@ -14,9 +14,8 @@ import (
 	"github.com/mide-clp/longtail-platform/migrations"
 )
 
-// The console_sessions table against a throwaway Postgres (LONGTAIL_TEST_DSN,
-// never the app database): create, read, touch without extending,
-// expiry, delete and the daily prune.
+// The console_sessions table on a temporary Postgres (LONGTAIL_TEST_DSN, never the app database).
+// The test covers create, read, touch without a longer expiry, expiry, delete and the daily prune.
 func TestPGStoreLifecycle(t *testing.T) {
 	ctx := context.Background()
 	pool, err := pgxpool.New(ctx, dbtest.DSN(t))
@@ -71,9 +70,9 @@ func TestPGStoreLifecycle(t *testing.T) {
 	}
 }
 
-// Migration 0003 on a database that already has 0001's sessions: the old
-// rows (all from the operator's token) become admin with no subject; then
-// wallet sessions, the role check, DeleteSubject and the nonce table.
+// Migration 0003 on a database that already has sessions from 0001.
+// The old rows all come from the operator token, so they become admin with no subject.
+// Then the test covers wallet sessions, the role check, DeleteSubject and the nonce table.
 func TestPGWalletSessionsAndNonces(t *testing.T) {
 	ctx := context.Background()
 	pool, err := pgxpool.New(ctx, dbtest.Fresh(t))

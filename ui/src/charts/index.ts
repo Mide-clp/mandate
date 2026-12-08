@@ -1,7 +1,7 @@
 /**
- * The shared charts (platform/ui): plain SVG, data in as plain arrays, words in as props (a formatter
- * where units differ). Each draws on first sight, prints its figures as text, is still under reduced motion and
- * never re-animates on refetch.
+ * The shared charts: plain SVG, data as plain arrays, words as props (a formatter where units are different).
+ * Each chart draws on first view and prints its figures as text.
+ * It does not move with reduced motion, and it does not animate again on refetch.
  */
 export { default as Sparkline } from './Sparkline.svelte';
 export { default as PriceSpark } from './PriceSpark.svelte';

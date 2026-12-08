@@ -1,28 +1,29 @@
 <!--
-  StageSwitch: one pipeline section's on and off switch (pause controls, migration 0032).
-  The switch reads On while the section runs. It never flips on a click:
-  the click opens the confirm dialog with the core's own words (what stops, what keeps running, what waits behind it),
-  and the switch flips when the core answers. The state line (Running, Paused by you at 14:02 UTC, or Held when
-  everything is paused or the app is stopped) and what waits behind it sit beside the name, so the state is never
-  colour alone. The switch's word is Running or Paused on every row, the same words as the state line, so the row
-  and its switch never disagree.
-  Variants: row (a line in the Controls overview: name, state, what waits, the switch) and banner (the strip at the
-  top of a stage page: a glyph, the sentence, what waits, the switch; paused tints it warning). With view null it
-  renders a skeleton line; with error it says the switch cannot be read.
-  A stage at its daily AI budget (migration 0033) still reads Running on its switch (nobody paused it) and says
-  "Waiting for budget until 00:00 UTC (1:00 pm NZ)" beside its name, in the info tone with a clock in the banner, so it
-  never reads as paused.
-  A stage that is off by default (view.off with paused: Themes until you turn it on) reads Off, untinted, and its
-  switch turns it on; once you turn it off again it is an ordinary pause with who and when.
-  Props: view (StageView from GET /api/controls), variant, help (show the stage's help line), onset(paused) returning
-  a promise (the dialog stays open and shows the API's refusal when it rejects), error, children (a line under what
-  waits behind it: Controls puts the stage's budget meter there, and the daily cap on the Pause everything banner).
+  StageSwitch: the on and off switch of one pipeline section.
+  The switch shows On while the section runs. A click does not change the switch.
+  The click opens the confirm dialog with the words of the core: what stops, what keeps running, what waits behind it.
+  The switch changes when the core answers.
+  The state line and what waits behind it are next to the name. Thus colour is not the only sign of the state.
+  The state line is Running, Paused by you at 14:02 UTC, or Held (when all is paused or the app is stopped).
+  The switch word is Running or Paused on each row, the same as the state line. Thus the row and its switch agree.
+  Variants:
+    row: a line in the Controls overview (name, state, what waits, the switch).
+    banner: the strip at the top of a stage page (a glyph, the sentence, what waits, the switch). Paused gives it the warning tint.
+  With view null, it renders a skeleton line. With error, it says that it cannot read the switch.
+  A stage at its daily AI budget still shows Running on its switch, because nobody paused it.
+  Next to its name, it says "Waiting for budget until 00:00 UTC (1:00 pm NZ)".
+  This uses the info tone, with a clock in the banner. Thus it does not look paused.
+  A stage that is off by default (view.off with paused: Themes until you turn it on) shows Off, with no tint.
+  Its switch turns it on. If you turn it off again, it is a usual pause with who and when.
+  Props: view (StageView from GET /api/controls), variant, help (show the help line of the stage), onset(paused)
+  returns a promise (the dialog stays open and shows the API refusal when it rejects), error, children (a line below
+  what waits: Controls puts the budget meter of the stage there, and the daily cap on the Pause everything banner).
   Hooks: [data-component="StageSwitch"][data-stage][data-paused][data-held][data-budget], [data-switch] on the control.
 -->
 <script lang="ts" module>
-  /** The dialog for the next change, in the app's words. */
+  /** The dialog for the next change, in the words of the app. */
   export type ConfirmCopy = { kind: string; title: string; body: string; confirm: string; back_out: string };
-  /** One switchable section, as an app's controls API describes it (shared by platform/ui). */
+  /** One section that can be switched, as the controls API of an app describes it. */
   export type SwitchView = {
     key: string; label: string; help: string; paused: boolean; by?: string; at?: string; note?: string; off?: boolean; held?: string;
     queued: number | null; behind: string; state: string; confirm: ConfirmCopy; at_budget?: boolean; waiting?: string;
@@ -41,10 +42,10 @@
   } = $props();
   let open = $state(false);
   const running = $derived(!!view && !view.paused);
-  /** At its daily budget and nothing else holds it: waiting, not paused. */
+  /** At its daily budget, and nothing else holds it: waiting, not paused. */
   const budgetWait = $derived(!!view && !view.paused && !view.held && !!view.at_budget);
   const name = $derived(view ? (view.key === 'all' ? 'Everything' : view.label) : '');
-  /** Off: a stage whose switch was never turned on (Themes, off by default). Not a pause: no warning tint, the word Off. */
+  /** Off: a stage whose switch was never turned on (Themes, off by default). It is not a pause: no warning tint, the word Off. */
   const off = $derived(!!view?.off && !!view?.paused);
   const sentence = $derived.by(() => {
     if (!view) return '';
@@ -55,7 +56,7 @@
     return `${name} is running`;
   });
   const stateLine = $derived(view ? (view.held && !view.paused ? view.held : view.state) : '');
-  /** The banner repeats no state its sentence already says: only who and when (paused) or why (held). */
+  /** The banner does not repeat a state that its sentence already gives. It adds only who and when (paused) or why (held). */
   const bannerState = $derived(!view ? '' : view.paused || view.held ? stateLine : budgetWait ? (view.waiting ?? stateLine) : view.key === 'all' ? 'Each section follows its own switch.' : '');
 </script>
 

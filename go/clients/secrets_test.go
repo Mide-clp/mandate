@@ -16,16 +16,16 @@ func TestSecretValueFileThenEnvTrimmedAndReread(t *testing.T) {
 	t.Setenv("EXAMPLE_KEY_FILE", f)
 	t.Setenv("EXAMPLE_KEY", "  from-env \n")
 
-	// no file yet: the plain variable, trimmed
+	// no file yet: the plain variable, without surrounding whitespace
 	if v := SecretValue("EXAMPLE_KEY"); v != "from-env" {
 		t.Fatalf("missing file: %q", v)
 	}
-	// an empty (or whitespace) file counts as absent
+	// an empty file, or a file with only whitespace, counts as missing
 	os.WriteFile(f, []byte(" \n\n"), 0o600)
 	if v := SecretValue("EXAMPLE_KEY"); v != "from-env" {
 		t.Fatalf("empty file: %q", v)
 	}
-	// filled in later: read again at the next use, trimmed
+	// a file filled in later: read again at the next use, without surrounding whitespace
 	get := SecretFunc("EXAMPLE_KEY")
 	os.WriteFile(f, []byte("\tfrom-file\r\n"), 0o600)
 	if v := get(); v != "from-file" {

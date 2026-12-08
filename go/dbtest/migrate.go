@@ -11,20 +11,20 @@ import (
 )
 
 // Migrate applies the platform's base migration folder to a test database.
-// Apps test their own schema by passing their folders after Folders().
+// To test their own schema, apps give their folders after Folders().
 func Migrate(ctx context.Context, pool *pgxpool.Pool, more ...db.Folder) ([]string, error) {
 	return db.MigrateWith(ctx, pool, db.Options{}, append(Folders(), more...)...)
 }
 
-// Folders are the platform's migration folders, in order.
+// Folders are the platform migration folders, in order.
 func Folders() []db.Folder {
 	return []db.Folder{migrations.Folder}
 }
 
-// RequireTables skips the test unless every named table exists. Packages
-// such as ledger and notify read tables an app creates (cost_ledger,
-// events, notifications); their database tests run only where an app's
-// schema has been applied.
+// RequireTables skips the test if a named table does not exist.
+// Some packages, for example ledger and notify, read tables that an app makes.
+// Examples are cost_ledger, events and notifications.
+// Their database tests run only on a database with the app schema.
 func RequireTables(t testing.TB, pool *pgxpool.Pool, names ...string) {
 	t.Helper()
 	for _, n := range names {

@@ -1,11 +1,14 @@
 <!--
-  AddressRow: a token's contract or mint address in one line, outside any button: what it is and where ("Mint ·
-  Solana"), the address shortened with both ends kept (the full value is in the DOM for a screen reader and in the
-  title), Copy (the exact value, said in a live region) and a link to the chain's explorer (Solscan for Solana,
-  Etherscan, Basescan, Arbiscan; only an http or https URL becomes an href, and it opens in a new tab). A layer 1 coin
-  or an asset with no address renders nothing. No motion beyond the button's own.
-  Props: place (the core's `place`), name (the asset's name, for the control labels), inset (padded, with a hairline
-  under it, for the top of a bordered footer such as the book card's).
+  AddressRow: shows the contract or mint address of a token on one line, outside any button.
+  It shows the address kind and the chain ("Mint · Solana") and a short address with both ends kept.
+  The full address is in the DOM for screen readers and in the title.
+  Copy copies the exact value and announces it in a live region.
+  The explorer link goes to Solscan (Solana), Etherscan, Basescan or Arbiscan.
+  Only an http or https URL becomes an href. The link opens in a new tab.
+  A layer 1 coin or an asset with no address renders nothing.
+  The only motion is the motion of the button.
+  Props: place (the core's `place`), name (the asset name, for the control labels), inset (padding and a hairline
+  below, for the top of a bordered footer, such as the book card footer).
   Hooks: [data-component="AddressRow"], [data-address={full address}], [data-copy], [data-explorer].
 -->
 <script lang="ts">

@@ -8,9 +8,10 @@ import (
 	"strings"
 )
 
-// ParseColor reads a colour the way the apps' token files write it: "oklch(L C H)" (L as 0..1 or a percent,
-// an optional "/ alpha"), "#rgb", "#rrggbb" or "#rrggbbaa". An oklch colour outside sRGB is clipped per
-// channel, as browsers draw it today.
+// ParseColor reads a colour in the form of the apps' token files.
+// The forms are "oklch(L C H)", "#rgb", "#rrggbb" or "#rrggbbaa".
+// In oklch, L is 0..1 or a percent, and "/ alpha" is optional.
+// An oklch colour outside sRGB is clipped for each channel, as browsers draw it.
 func ParseColor(s string) (color.NRGBA, error) {
 	s = strings.TrimSpace(strings.ToLower(s))
 	switch {
@@ -44,7 +45,7 @@ func ParseColor(s string) (color.NRGBA, error) {
 	return color.NRGBA{}, fmt.Errorf("sharecard: colour %q: use oklch(...) or #rrggbb", s)
 }
 
-// MustColor is ParseColor for colours written in code; it panics on a typo.
+// MustColor is ParseColor for colours in code. It panics on a typo.
 func MustColor(s string) color.NRGBA {
 	c, err := ParseColor(s)
 	if err != nil {

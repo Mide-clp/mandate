@@ -1,14 +1,15 @@
 <!--
-  Tour: "A tour of the pages" on a Guide. One pop-out card per screen (PopCard): the screen's name as the figure, its
-  one job as the line, and, when the app passes one, a small picture (the pic snippet). A card opens into the full
-  note: what the screen shows, what to do there, the words on it (each a link into the glossary, which closes the
-  card first) and a button to the screen. Screens marked detail (reached from another screen) follow under a second
-  heading.
-  The tour teaches by words and pictures, not key chips: a page's chord prints ("or press G H") only when keys are on
-  (the showKeys prop, else ui.showKeys; off by default).
+  Tour: "A tour of the pages" on a Guide. One pop-out card (PopCard) for each screen.
+  The card shows the screen name as the figure, its one job as the line, and a small picture if the app gives one
+  (the pic snippet).
+  A card opens into the full note: what the screen shows, what to do there, the words on it, and a button to the screen.
+  Each word is a link into the glossary. The link closes the card first.
+  Screens marked detail (reached from another screen) follow below a second heading.
+  The tour teaches with words and pictures, not key chips.
+  The chord of a page ("or press G H") prints only when keys are on (the showKeys prop, else ui.showKeys; off by default).
   Props: pages (TourPage[]), named (term slug to its name, for the word links), showKeys, and the words: kicker
-  (default for a card's kicker), todoHeading, wordsHeading, moreHeading, openLabel(page), orPress; snippet pic(page).
-  Hooks: [data-component="Tour"], [data-pop={id}] via PopCard, [data-tour-word].
+  (default for the kicker of a card), todoHeading, wordsHeading, moreHeading, openLabel(page), orPress; snippet pic(page).
+  Hooks: [data-component="Tour"], [data-pop={id}] through PopCard, [data-tour-word].
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

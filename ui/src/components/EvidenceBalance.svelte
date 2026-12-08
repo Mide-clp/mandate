@@ -1,9 +1,10 @@
 <!--
-  EvidenceBalance: the evidence as a tug of war (the asset page redesign, motion idea 7). One bar from the centre:
-  supporting claims fill left in ink, contradicting claims fill right in red, each side's width its share. Under it the
-  top three on each side (by the order the report gives), and a disclosure with every claim. When the bar first
-  scrolls into view both sides fill out from the centre (560 ms) and the top claims rise in 45 ms apart; under reduced
-  motion it is drawn full.
+  EvidenceBalance: shows the evidence as a tug of war. It is one bar from the centre.
+  Supporting claims fill to the left in ink. Contradicting claims fill to the right in red.
+  The width of each side is its share.
+  Below the bar: the top three claims on each side (in the report order), and a disclosure with all claims.
+  When the bar first scrolls into view, the two sides fill out from the centre (560 ms).
+  Then the top claims rise in, 45 ms apart. Reduced motion: it draws full.
   Props: rows (claimRows: { stance, text, source? ... }), all (snippet: the full list, shown in the disclosure).
   Hooks: [data-component="EvidenceBalance"], [data-side={for|against}], [data-top], [data-all].
 -->

@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// limiter is a minimal token bucket: one token per interval, up to burst.
+// limiter is a small token bucket: one token for each interval, up to burst.
 type limiter struct {
 	mu       sync.Mutex
 	interval time.Duration
@@ -19,7 +19,8 @@ func newLimiter(interval time.Duration, burst int) *limiter {
 	return &limiter{interval: interval, burst: burst, tokens: float64(burst), last: time.Now()}
 }
 
-// Wait blocks until a token is available or ctx ends. A zero interval never waits.
+// Wait blocks until a token is available or ctx ends.
+// A zero interval never waits.
 func (l *limiter) Wait(ctx context.Context) error {
 	if l.interval <= 0 {
 		return nil
@@ -47,32 +48,33 @@ func (l *limiter) Wait(ctx context.Context) error {
 	}
 }
 
-// sharedRates are hosts whose limit belongs to an API key, not to a client:
-// every client in the process (the gate's Client, the price history reader
-// and the price refresh in internal/prices) takes its turn from one limiter
-// per host. CoinGecko's Demo key allows 100 calls a minute and 10,000 a month
-// (coingecko.com/en/api/pricing); the core keeps to one call
-// every 3 seconds and the worker, which shares the key, to one every 2.
+// sharedRates are hosts with a limit for each API key, not for each client.
+// All clients in the process use one limiter for each such host.
+// Examples are the gate's Client, the price history reader and the price refresh.
 //
-// SEC EDGAR allows 10 requests a second per client across sec.gov
-// (sec.gov/os/accessing-edgar-data); the core keeps to 4 a second on each of
-// its two hosts, the worker to 4 a second on each of its own, so the two
-// together stay under the ceiling. FMP's free key is counted per day
-// (internal/quota), and spaced here so a burst never trips its minute limit.
+// The CoinGecko Demo key allows 100 calls a minute and 10,000 a month (coingecko.com/en/api/pricing).
+// The core makes one call every 3 seconds.
+// The worker uses the same key and makes one call every 2 seconds.
 //
-// Yahoo's chart JSON is unofficial: the stock theme scan and the stock
-// safety check read daily history from it at one call every 2 seconds,
-// under the pseudo host "yahoo-history" (the price loop's quote calls keep
-// their own pace), and count each call per day (package quota).
+// SEC EDGAR allows 10 requests a second for each client on sec.gov (sec.gov/os/accessing-edgar-data).
+// The core makes 4 a second on each of its two hosts.
+// The worker makes 4 a second on each of its own hosts.
+// Thus together they stay below the limit.
+// The free FMP key has a daily count in the app.
+// The interval here makes sure that a burst does not go past its minute limit.
 //
-// CoinMarketCap's free Basic key allows 50 requests a minute
-// (coinmarketcap.com/api/pricing); the core, its only caller,
-// keeps to one call every 1.5 seconds (40 a minute). Its credits are counted
-// apart (core/internal/cmc).
+// Yahoo's chart JSON is not official.
+// The stock theme scan and the stock safety check read daily history from it.
+// They make one call every 2 seconds, under the host name "yahoo-history".
+// The quote calls of the price loop have their own interval.
+// The app counts each call for each day.
 //
-// CoinGecko's Pro host (paid key, NewCoinGeckoPro) is spaced at one call
-// every 400 ms per process (150 a minute), a share of the paid plan's
-// per-minute limit that leaves room for a second process on the same key.
+// The free CoinMarketCap Basic key allows 50 requests a minute (coinmarketcap.com/api/pricing).
+// The core is the only caller. It makes one call every 1.5 seconds (40 a minute).
+// The app counts its credits separately.
+//
+// The CoinGecko Pro host (paid key, NewCoinGeckoPro) gets one call every 400 ms for each process.
+// This is 150 a minute: a share of the paid plan limit with space for a second process on the same key.
 // A test client (NewTestClient) never waits.
 var sharedRates = map[string]time.Duration{
 	"api.coingecko.com":         3 * time.Second,
@@ -105,8 +107,8 @@ func sharedLimiter(host string) (*limiter, bool) {
 	return l, true
 }
 
-// WaitHost blocks until host's process-wide limiter gives a turn. Hosts
-// without a shared limit return at once.
+// WaitHost blocks until the shared limiter of host gives a turn.
+// For a host without a shared limit, it returns immediately.
 func WaitHost(ctx context.Context, host string) error {
 	if l, ok := sharedLimiter(host); ok {
 		return l.Wait(ctx)

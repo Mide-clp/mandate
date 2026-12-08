@@ -37,7 +37,7 @@ func TestSafeURL(t *testing.T) {
 
 func TestTransportErrorNamesOnlyHost(t *testing.T) {
 	c := NewTestClients("")
-	// A closed port: the transport error from net/http quotes the URL.
+	// A closed port: the transport error from net/http shows the URL.
 	srv := httptest.NewServer(http.NotFoundHandler())
 	u := srv.URL + "/?api-key=" + fakeKey
 	srv.Close()
@@ -56,7 +56,7 @@ func TestTransportErrorNamesOnlyHost(t *testing.T) {
 	if got := safeErr(u, errors.New("boom")).Error(); strings.Contains(got, fakeKey) {
 		t.Fatalf("safeErr leaks: %s", got)
 	}
-	// A real refused connection: net/http's *url.Error quotes the full URL.
+	// A real refused connection: the *url.Error of net/http shows the full URL.
 	req, _ := http.NewRequest(http.MethodPost, u, nil)
 	_, raw := (&http.Client{}).Do(req)
 	if raw == nil || !strings.Contains(raw.Error(), fakeKey) {
@@ -100,7 +100,7 @@ func TestDecodeErrorAndSnapshotAreKeyFree(t *testing.T) {
 			t.Fatalf("snapshot header: %q", strings.SplitN(string(b), "\n", 2)[0])
 		}
 	}
-	// Save itself strips a key even when a caller passes one.
+	// Save removes a key, also when a caller gives one.
 	if _, p, err := (Snapshots{Dir: dir}).Save("https://h.example/?api-key="+fakeKey, []byte("other")); err != nil {
 		t.Fatal(err)
 	} else if b, _ := os.ReadFile(p); strings.Contains(string(b), fakeKey) {

@@ -1,17 +1,18 @@
 <!--
-  ValueHeldChart: what your holding was worth day by day (the operator, 18 Oct 2026: "for assets I hold, when I open
-  the detailed page, can you build the chart for the value I hold over time, not just asset price"). The ink line is
-  the value held (quantity times the day's price, summed over every book); the dashed line is what you put in (the
-  cost of what you still hold); B and S pins mark the days the quantity changed. A cursor (hover, drag, or Left and
-  Right with the plot focused) reads one day: quantity, price (said as carried forward when the day had no price of
-  its own), value, put in and P&L, with each book's share when more than one book holds it.
-  Motion: the value line draws in from the left (asset-draw, 640 ms) on mount and on each window change, and the pins
-  pop in after it; reduced motion draws it formed.
-  Props: days (PositionDay[], oldest first), trades (PositionTrade[]), books (portfolio id to name), height, hot
-  (bindable marker key, shared with the timeline).
+  ValueHeldChart: the value of your holding, day by day.
+  The ink line is the value held: quantity times the price of the day, summed over all books.
+  The dashed line is the money put in (the cost of what you still hold).
+  B and S pins mark the days when the quantity changed.
+  A cursor reads one day: hover, drag, or Left and Right with the plot focused.
+  It shows the quantity, the price, the value, the money put in and the P&L.
+  If the day had no price, the price is carried forward, and the readout says so.
+  When more than one book holds it, it shows the share of each book.
+  Motion: on mount and on each window change, the value line draws in from the left (asset-draw, 640 ms).
+  The pins pop in after it. Reduced motion draws it complete.
+  A desk gives SOL and its fills.
+  Props: days (PositionDay[], oldest first), trades (PositionTrade[]), books (optional; portfolio id to name), height,
+  hot (bindable marker key, shared with the timeline), fmt (money), qty, day, valueWord, investedWord.
   Hooks: [data-component="ValueHeldChart"], [data-window={key}], [data-vh-readout], [data-mark={key}], [data-invested].
-Shared by platform/ui: plain days and trades, with fmt (money), qty and day words as props, and the line words (valueWord, investedWord);
-  A desk passes SOL and its fills. books is optional.
 -->
 <script lang="ts">
   import { dollars, day as dayWord } from './words';

@@ -1,15 +1,18 @@
 <!--
-  Menu: a dropdown of actions or destinations from a button (looks from tokens), on Bits
-  DropdownMenu, so the keys are the APG menu button's: Enter, Space or Down opens on the first item, Up on the last; the
-  arrows move, Home and End jump, typing a letter jumps to the item it starts; Escape or Tab closes and focus returns
-  to the trigger. Items are a title with an optional line of description under it; an item with href is a real link,
-  otherwise onselect runs and the menu closes. Separators and group headings split long menus.
-  Look: the popover surface, radius.card, shadow.dropdown and a hairline; rows on radius.control with the hover and
-  focus face on bg.element.hover; a danger item in fg.danger. The menu rises 4 px and fades in over 140 ms (menu-in);
-  reduced motion: it is there at once.
-  Props: label (the trigger's words, also its accessible name), items, align (start or end), open (bindable),
-  trigger (snippet that receives the props to spread on your own button; replaces the default neutral button),
-  menuLabel (accessible name of the list, default label).
+  Menu: a dropdown of actions or destinations from a button, on Bits DropdownMenu. Its look comes from tokens.
+  The keys are the keys of the APG menu button:
+    Enter, Space or Down opens on the first item. Up opens on the last item.
+    The arrows move. Home and End go to the ends. A letter goes to the next item that starts with it.
+    Escape or Tab closes the menu, and focus goes back to the trigger.
+  Each item is a title with an optional line of description below it.
+  An item with href is a real link. Other items run onselect, and the menu closes.
+  Separators and group headings divide long menus.
+  Look: the popover surface, radius.card, shadow.dropdown and a hairline.
+  Rows use radius.control, with the hover and focus face on bg.element.hover. A danger item uses fg.danger.
+  The menu rises 4 px and fades in over 140 ms (menu-in). Reduced motion: it shows at once.
+  Props: label (the trigger words and its accessible name), items, align (start or end), open (bindable),
+  trigger (a snippet that gets the props to spread on your own button; it replaces the default neutral button),
+  menuLabel (the accessible name of the list, default label).
 -->
 <script lang="ts" module>
   export type MenuEntry =

@@ -1,10 +1,12 @@
 /**
- * The Guide's live figures (platform/ui guide;
- * its reads taken out). Every budget, cap, count or schedule a Guide quotes is read from the running app, never typed
- * into the page, so the words cannot go stale. The app passes its own readers (each resolves to a map of figure name
- * to the figure's words) and a fallback phrase per figure; text marks a figure with {name}, and fill() puts in the live
- * value, or the fallback phrase that says where the figure lives while it loads or if it cannot be read, so no number
- * is ever invented.
+ * The live figures of the Guide.
+ * Each budget, cap, count or schedule that a Guide gives is read from the running app. It is never typed into the page.
+ * Thus the words cannot become stale.
+ * The app gives its own readers. Each reader resolves to a map of figure name to the words of the figure.
+ * The app also gives a fallback phrase for each figure.
+ * Text marks a figure with {name}. fill() puts in the live value.
+ * While the figure loads, or if it cannot be read, fill() puts in the fallback phrase, which says where the figure is.
+ * Thus no number is ever invented.
  *
  *   const live = createLive([readBudgets, readSchedules], { cap: 'the cap you set in Settings' });
  *   fill('A run spends at most {cap}.', live)
@@ -13,11 +15,11 @@ export type Figures = Record<string, string | undefined>;
 export type LiveReader = () => Promise<Figures>;
 
 export class Live {
-  /** Figure values, present only when read live. */
+  /** Figure values. Present only when read live. */
   fig = $state<Figures>({});
-  /** True once at least one reader answered. */
+  /** True after at least one reader answered. */
   ready = $state(false);
-  /** True once every reader has settled and none answered. */
+  /** True after each reader settled and none answered. */
   failed = $state(false);
   readonly fallback: Record<string, string>;
   #readers: LiveReader[];
@@ -27,7 +29,7 @@ export class Live {
     this.fallback = fallback;
   }
 
-  /** Runs every reader once; a reader that throws leaves its figures unread. Returns when all have settled. */
+  /** Runs each reader one time. A reader that throws leaves its figures unread. Returns when all readers settle. */
   async refresh(): Promise<void> {
     const results = await Promise.allSettled(this.#readers.map((r) => r()));
     let any = false;
@@ -46,15 +48,15 @@ export class Live {
   get(name: string): string | undefined { return this.fig[name] ?? this.fallback[name]; }
 }
 
-/** A Live that starts reading at once in the browser (no reads during server rendering). */
+/** A Live that starts to read at once in the browser. It does not read during server rendering. */
 export function createLive(readers: LiveReader[] = [], fallback: Record<string, string> = {}): Live {
   const live = new Live(readers, fallback);
   if (typeof window !== 'undefined' && readers.length) void live.refresh();
   return live;
 }
 
-/** Replaces every {name} with its live figure, or the fallback phrase; an unknown name stays as written. Takes a Live,
- *  or a plain map of figures with an optional fallback map (for stories and tests). */
+/** Replaces each {name} with its live figure, or the fallback phrase. An unknown name stays as written.
+ *  Takes a Live, or a plain map of figures with an optional fallback map (for stories and tests). */
 export function fill(text: string, live: Live | Figures, fallback: Record<string, string> = {}): string {
   const fig = live instanceof Live ? live.fig : live;
   const fb = live instanceof Live ? live.fallback : fallback;

@@ -1,10 +1,11 @@
 <!--
-  LabelChips: a find's or an asset's labels (Meme, Protocol, Project, Layer 1 ...; the operator, 12 Oct 2026: "I want
-  each discovered to have labels like meme, protocol, project") as small neutral Chips, in the taxonomy's order. Each
-  chip names its meaning for a screen reader and on hover. Never interactive: the filter is LabelFilter.
-  Shared by platform/ui: each app passes its own taxonomy order and help lines.
-  Props: labels (string[]), order (the taxonomy order), help (label to its meaning), max (the most shown; the rest become "+2"), decorative (inside a control whose
-  accessible name already says the labels, such as a watchlist card: hidden from assistive tech, no list roles).
+  LabelChips: the labels of a find or an asset (Meme, Protocol, Project, Layer 1 ...) as small neutral Chips.
+  The chips are in the taxonomy order. Each chip gives its meaning to screen readers and on hover.
+  The chips are not interactive. LabelFilter is the filter.
+  Each app gives its own taxonomy order and help lines.
+  Props: labels (string[]), order (the taxonomy order), help (label to its meaning), max (the most chips shown; the
+  others become "+2"), decorative (for use inside a control whose accessible name already gives the labels, such as a
+  watchlist card: hidden from assistive tech, with no list roles).
   Hooks: [data-component="LabelChips"], [data-label=<label>].
 -->
 <script lang="ts">

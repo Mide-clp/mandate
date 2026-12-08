@@ -1,18 +1,21 @@
 <!--
-  ValueScale: the value axis of a report (M8), the second axis beside the evidence score (ScoreArc). How attractive
-  the price is, not how well the case is researched: the value figure 0 to 100 (50 is fairly priced), the five step
-  direction scale from strongly overvalued to strongly undervalued with the report's step filled and named, and one
-  line with the gap to fair value, its range and the confidence word. An unrated valuation draws no range and says so.
-  The filled step inks in once when it mounts. Reduced motion: drawn at once.
+  ValueScale: the value axis of a report, the second axis next to the evidence score (ScoreArc).
+  It shows how attractive the price is, not how well the case is researched.
+  It shows the value figure from 0 to 100 (50 is a fair price).
+  It shows a scale of five directions, from strongly overvalued to strongly undervalued.
+  The step of the report is filled and named.
+  One line gives the gap to fair value, its range and the confidence word.
+  An unrated valuation draws no range and says so.
+  The filled step inks in one time on mount. Reduced motion: it draws at once.
   Props: value ({ score, word, band, gap_pct?, low_pct?, high_pct? } or null: renders nothing), compact (the figure
-  and the word only, for the Home case beside the evidence arc).
+  and the word only, for the Home case next to the evidence arc).
 -->
 <script lang="ts" module>
   export type ValueAxis = { score: number; word: string; band: string; gap_pct?: number | null; low_pct?: number | null; high_pct?: number | null };
-  /** Scale order, left to right. */
+  /** Scale order, from left to right. */
   export const WORDS = ['strongly overvalued', 'overvalued', 'neutral', 'undervalued', 'strongly undervalued'] as const;
   const pct = (x: number) => `${x > 0 ? '+' : ''}${Math.round(x)}%`;
-  /** The one line under the scale: the gap, the range when there is one, the confidence word. */
+  /** The one line below the scale: the gap, the range if there is one, and the confidence word. */
   export function valueLine(v: ValueAxis): string {
     const gap = v.gap_pct ?? null;
     const head = gap === null || Math.round(gap) === 0 ? 'Fair value about the price' : `Fair value ${pct(gap)} against the price`;

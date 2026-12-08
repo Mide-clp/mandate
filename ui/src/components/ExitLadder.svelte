@@ -1,15 +1,17 @@
 <!-- copy-lint-ignore-file: a trading desk part (paper trades, AI cost) that no Long Tail app renders yet. -->
 <!--
-  ExitLadder: prices as rungs against a reference (shared by platform/ui;
-  exit plan). One rung per price, highest at the top, each with its label, price, an optional note (how much to sell)
-  and how far the price now is from it; the price now sits on the ladder as an ink marker between the rungs it falls
-  between, and a reached rung is ticked in the up colour with its word. A desk uses it read-only for the price path
-  after entry (5 m, 15 m, 1 h, 4 h, 24 h) with the entry as the reference; with onsave the plan can be edited (label,
-  price and share per rung, add and remove, Save or Cancel). It is a plan only: nothing sells on its own. The rungs
-  step in from the top on first sight; reduced motion shows them at once.
-  Props: rungs ({ label, price, sell? }[]), now (price now or null), ref ({ label, price }: the reference line under
-  the ladder, e.g. the average cost or the entry), format (price words), name (what the ladder is for, for labels),
-  reachedWord, foot (the line under the ladder), onsave(rungs) (returns a promise; omit for read-only).
+  ExitLadder: shows prices as rungs against a reference (for example, an exit plan).
+  There is one rung for each price, with the highest at the top.
+  Each rung has its label, its price, an optional note (how much to sell) and the distance from the price now.
+  The price now is an ink marker between the two rungs around it.
+  A reached rung gets a tick in the up colour, with its word.
+  Read-only use: a desk shows the price path after entry (5 m, 15 m, 1 h, 4 h, 24 h), with the entry as the reference.
+  With onsave, the operator can edit the plan: label, price and share for each rung, add, remove, Save or Cancel.
+  It is a plan only. It does not sell anything.
+  The rungs step in from the top on first view. Reduced motion: they show at once.
+  Props: rungs ({ label, price, sell? }[]), now (price now or null), ref ({ label, price }: the reference line below
+  the ladder, for example the average cost or the entry), format (price words), name (what the ladder is for, for labels),
+  reachedWord, foot (the line below the ladder), onsave(rungs) (returns a promise; omit it for read-only).
   Hooks: [data-ladder], [data-rung].
 -->
 <script lang="ts" module>
@@ -30,7 +32,7 @@
   const price = (v: number | null) => (v === null || !Number.isFinite(v) ? 'n/a' : format(v));
   const pct = (x: number) => `${x > 0 ? '+' : ''}${x.toFixed(Math.abs(x) < 10 ? 1 : 0)} %`;
   const rungs = $derived([...(given ?? [])].sort((a, b) => b.price - a.price));
-  // Where the price now sits: the index of the first rung below it (rungs run highest first).
+  // The position of the price now: the index of the first rung below it. Rungs go from highest to lowest.
   const nowAt = $derived(now === null ? -1 : rungs.findIndex((r) => r.price <= now));
 
   let editing = $state(false);

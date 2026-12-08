@@ -1,9 +1,11 @@
-// Package sharecard draws an app's share card: one figure, what it is, an optional bar with its parts, the
-// app's mark and the link, as a PNG at 1200 by 630 (posts and link previews) or 1080 by 1080 (chats and
-// stories). It runs in the app's Go server with the fonts embedded: no browser, no outside service.
+// Package sharecard draws the share card of an app.
+// The card shows one figure, its meaning, an optional bar with its parts, the app's mark and the link.
+// The output is a PNG of 1200 by 630 (posts and link previews) or 1080 by 1080 (chats and stories).
+// It runs in the app's Go server with embedded fonts. It needs no browser and no outside service.
 //
-// The layout is Tare's ShareCard; each app brings its own words, colours, faces and mark
-// through a Card and a Theme. A card never shows a wallet address unless the card says so (AllowAddress).
+// The layout comes from Tare's ShareCard.
+// Each app gives its own words, colours, faces and mark through a Card and a Theme.
+// A card shows a wallet address only if AllowAddress is set.
 package sharecard
 
 import (
@@ -18,7 +20,7 @@ import (
 	"sync"
 )
 
-// Size is the image's shape.
+// Size is the shape of the image.
 type Size string
 
 const (
@@ -26,7 +28,7 @@ const (
 	Square Size = "square" // 1080 x 1080, chats and stories
 )
 
-// ParseSize reads ?size=: "square" is Square, anything else Wide.
+// ParseSize reads ?size=. "square" gives Square. All other values give Wide.
 func ParseSize(s string) Size {
 	if strings.EqualFold(strings.TrimSpace(s), "square") {
 		return Square
@@ -42,7 +44,8 @@ func (s Size) Dims() (w, h int) {
 	return 1200, 630
 }
 
-// Renderer draws one theme's cards and keeps the results. It is safe for concurrent use.
+// Renderer draws the cards of one theme and keeps the results.
+// It is safe for concurrent use.
 type Renderer struct {
 	theme                                   Theme
 	pal                                     palette
@@ -52,18 +55,21 @@ type Renderer struct {
 	cache                                   *cache
 }
 
-// Options set the renderer's cache.
+// Options configure the cache of the renderer.
 type Options struct {
-	// Dir keeps rendered PNGs on disk by content hash (for example $DATA_DIR/cards); "" keeps them in memory only.
+	// Dir keeps rendered PNGs on disk under their content hash, for example $DATA_DIR/cards.
+	// "" keeps them only in memory.
 	Dir string
-	// Entries is how many images stay in memory (default 128).
+	// Entries is the number of images in memory. The default is 128.
 	Entries int
 }
 
-// Version changes whenever a release draws the same card differently, so cached images are drawn again.
+// Version changes when a release draws the same card differently.
+// Then the renderer draws cached images again.
 const Version = "2"
 
-// New checks the theme (colours parse, fonts load) and returns its renderer.
+// New checks the theme and returns its renderer.
+// The colours must parse, and the fonts must load.
 func New(t Theme, o Options) (*Renderer, error) {
 	pal, err := t.colours()
 	if err != nil {
@@ -108,7 +114,8 @@ func New(t Theme, o Options) (*Renderer, error) {
 // Theme returns the renderer's theme.
 func (r *Renderer) Theme() Theme { return r.theme }
 
-// PNG returns the card's image, drawn once per distinct card and size and then served from the cache.
+// PNG returns the image of the card.
+// It draws each different card and size one time, then serves it from the cache.
 // It refuses a card that shows a wallet address without AllowAddress (ErrAddress).
 func (r *Renderer) PNG(c Card, s Size) ([]byte, error) {
 	b, _, err := r.png(c, s)
@@ -145,13 +152,13 @@ func (r *Renderer) Image(c Card, s Size) (*image.RGBA, error) {
 	return r.draw(c, s)
 }
 
-// geometry is one size's measures, from the ShareCard CSS (.sc-wide, .sc-square).
+// geometry holds the measures of one size, from the ShareCard CSS (.sc-wide, .sc-square).
 type geometry struct {
 	padT, padX, padB                    float64
 	kickerTop, kickerPx                 float64
 	figPx, unitPx, heroGap              float64
 	headPx, subPx                       float64
-	column                              bool // the figure above what it is
+	column                              bool // the figure above its meaning
 	barTop, barH, barBottom             float64
 	legPx, notePx, legColGap, legRowGap float64
 	legCols                             int
@@ -168,8 +175,8 @@ var geo = map[Size]geometry{
 		barTop: 48, barH: 36, barBottom: 32, legPx: 26, notePx: 21, legCols: 1, legRules: true, footPx: 22, promiseBelow: true},
 }
 
-// lineH is the line height every slot without its own takes: the 20 px the designer's card inherits from the
-// page (Tare's --lh-body), which the reference images were drawn with.
+// lineH is the line height of each slot that has no line height of its own.
+// It is 20 px, from Tare's --lh-body. The reference images use this value.
 const lineH = 20
 
 func (r *Renderer) st(f *face, px float64, c color.NRGBA) style {
@@ -207,7 +214,7 @@ func (r *Renderer) draw(c Card, s Size) (*image.RGBA, error) {
 		y += g.kickerTop
 	}
 
-	// The hero: the figure and its unit, then what it is and one line under it.
+	// The hero: the figure and its unit, then its meaning and one line below it.
 	fig := r.st(r.bold, g.figPx, p.figure)
 	fig.lineH = g.figPx
 	fig.track = t.Tracking.Figure * g.figPx
@@ -273,7 +280,7 @@ func (r *Renderer) draw(c Card, s Size) (*image.RGBA, error) {
 		drawWhat(y)
 		y += whatH
 	} else {
-		// Flex, align-items: baseline: the figure's baseline meets the headline's first baseline.
+		// Flex, align-items: baseline: the baseline of the figure aligns with the first baseline of the headline.
 		figBase := fig.baseline()
 		whatBase := head.baseline()
 		if len(heads) == 0 {
@@ -285,11 +292,12 @@ func (r *Renderer) draw(c Card, s Size) (*image.RGBA, error) {
 		y += math.Max(line-figBase+figH, line-whatBase+whatH)
 	}
 
-	// The foot sits at the bottom: the link in mono, the source at the right.
+	// The foot is at the bottom: the link in mono, and the source on the right.
 	footTop, _ := r.footTop(g, H)
 	r.foot(img, c, g, x0, x1, H, 0)
 
-	// The bar and its legend, between the hero and the foot; legend rows that do not fit are left out.
+	// The bar and its legend, between the hero and the foot.
+	// Legend rows that do not fit are left out.
 	total := 0.0
 	for _, pa := range c.Parts {
 		total += math.Max(0, pa.Weight)
@@ -303,8 +311,9 @@ func (r *Renderer) draw(c Card, s Size) (*image.RGBA, error) {
 	return img, nil
 }
 
-// header paints the page and the band, the mark and name, the promise (beside the name after a rule, or
-// below it) and the chip at the right, and returns the y under them.
+// header paints the page, the band, the mark and the name.
+// It paints the promise after a rule next to the name, or below the name.
+// It paints the chip on the right and returns the y below these items.
 func (r *Renderer) header(img *image.RGBA, c Card, g geometry, W int) float64 {
 	p, t := r.pal, r.theme
 	draw.Draw(img, img.Bounds(), image.NewUniform(p.page), image.Point{}, draw.Src)
@@ -313,7 +322,8 @@ func (r *Renderer) header(img *image.RGBA, c Card, g geometry, W int) float64 {
 	x0, x1 := g.padX, float64(W)-g.padX
 	cw := x1 - x0
 
-	// The top: mark and name, the promise after a rule (square: on its own line), the chip at the right.
+	// The top: mark and name, then the promise after a rule, and the chip on the right.
+	// On a square card, the promise has its own line.
 	brand := r.st(r.brand, 30, p.ink)
 	brand.track = t.Tracking.Brand * 30
 	promise := r.st(r.reg, 22, p.muted)
@@ -375,7 +385,7 @@ func (r *Renderer) header(img *image.RGBA, c Card, g geometry, W int) float64 {
 	return bottom
 }
 
-// footTop is where the foot's rule sits, and the foot's line height.
+// footTop returns the position of the foot rule and the line height of the foot.
 func (r *Renderer) footTop(g geometry, H int) (top, line float64) {
 	link := r.st(r.mono, g.footPx, r.pal.ink)
 	src := r.st(r.reg, g.footPx, r.pal.muted)
@@ -387,7 +397,8 @@ func (r *Renderer) footTop(g geometry, H int) (top, line float64) {
 	return top, line
 }
 
-// foot draws the rule, the link in mono at the left and the source at the right, moved down by shift.
+// foot draws the rule, the link in mono on the left, and the source on the right.
+// It moves them down by shift.
 func (r *Renderer) foot(img *image.RGBA, c Card, g geometry, x0, x1 float64, H int, shift float64) {
 	p := r.pal
 	link := r.st(r.mono, g.footPx, p.ink)
@@ -422,7 +433,7 @@ func (r *Renderer) tone(pa Part, i int) color.NRGBA {
 	return r.pal.parts[k%len(r.pal.parts)]
 }
 
-// bar is a fully rounded track split into the parts, 2 px of card between them.
+// bar is a fully rounded track with the parts in it. There are 2 px of card between the parts.
 func (r *Renderer) bar(img *image.RGBA, parts []Part, total, x, y, w, h float64) {
 	clip := mask([][]pt{roundRect(x, y, w, h, h/2)}, img.Bounds(), false)
 	at := x
@@ -525,7 +536,8 @@ func (r *Renderer) mark(img *image.RGBA, x, y, s float64) {
 	r.shapes(img, m.Shapes, m.ViewBox, x+s*m.Inset, y+s*m.Inset, inner, r.pal.onMark, 0)
 }
 
-// shapes draws paths from a vb-unit box into a square of side s; width overrides a shape's stroke width when set.
+// shapes draws paths from a vb-unit box into a square of side s.
+// If width is set, it replaces the stroke width of each shape.
 func (r *Renderer) shapes(img *image.RGBA, shapes []Shape, vb, x, y, s float64, current color.NRGBA, width float64) {
 	t := xform{scale: s / vb, off: pt{x, y}}
 	for _, sh := range shapes {

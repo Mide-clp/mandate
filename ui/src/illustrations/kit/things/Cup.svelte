@@ -1,7 +1,7 @@
 <!--
-  Cup: one deep dive's spend, a glass cup on a post that fills as the work goes on, under its red limit line. Moving part: meter.
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  Cup: the spend of one deep dive. A glass cup on a post fills as the work continues, below its red limit line. Moving part: meter.
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import Box from '../Box.svelte';
@@ -10,7 +10,6 @@
 </script>
 
 <g transform="translate(72 -79.0)">
-    <!-- the deep dive's spend: a cup on a post that fills as the work goes on, capped at its limit -->
     <Box x={40} y={112} w={6} d={6} h={50} ramp="sl" shadow={20} />
     <g transform="translate({at(43, 115, 50)})">
       <path class="sl1" opacity="0.6" d="M-11 0 v-20 a11 5.5 0 0 0 22 0 v20 a11 5.5 0 0 1 -22 0z" />

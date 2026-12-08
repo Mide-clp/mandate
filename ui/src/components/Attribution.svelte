@@ -1,23 +1,26 @@
 <!--
-  Attribution: the credit beside every data set that comes from CoinGecko, in the forms CoinGecko's attribution guide
-  allows (https://brand.coingecko.com/resources/attribution-guide). Put it close to the data, above or below the
-  table, chart or figure, not only in a page foot.
+  Attribution: the credit for each data set that comes from CoinGecko.
+  It uses only the forms that the CoinGecko attribution guide allows
+  (https://brand.coingecko.com/resources/attribution-guide).
+  Put it near the data, above or below the table, chart or figure. A credit only in the page foot is not sufficient.
 
-  source   "coingecko" for prices and market data (prices, coins, categories, global, trending);
+  source   "coingecko" for prices and market data (prices, coins, categories, global, trending).
            "geckoterminal" for on-chain data (pools, trades, OHLCV, token info, holders).
-           Credit only what came from that source: data read from Solana or elsewhere takes its own credit.
+           Credit only the data that came from that source. Data from Solana or other sources gets its own credit.
   words    the text form. coingecko: "provided" (Data provided by CoinGecko, the default), "price" (Price data by
            CoinGecko), "source" (Source: CoinGecko), "api" (Powered by CoinGecko API).
            geckoterminal: "provided" (On-chain data provided by GeckoTerminal, the default), "powered" (Powered by
            GeckoTerminal), "source" (Source: GeckoTerminal), "api" (Powered by CoinGecko API).
-  logo     true shows the official logo (unmodified, from the brand kit, light or night with the theme) after the
-           lead words. coingecko: "Data powered by" (default) or, with words="price", "Price data provided by".
+  logo     true shows the official logo after the lead words. Do not change the logo.
+           The logo comes from the brand kit, in the light or night form for the theme.
+           coingecko: "Data powered by" (default), or "Price data provided by" with words="price".
            geckoterminal: "On-chain data powered by" (words="powered") or "On-chain data provided by" (default).
-  app      the app's name for the link's utm_source ("tare", "reckoner", "mandate"); no tag when absent.
-  variant  "compact" (one caption-size line, the default, for under a chart or a table) or "full" (a quiet bordered
+  app      the app name for the utm_source of the link ("tare", "reckoner", "mandate"). No tag when it is absent.
+  variant  "compact" (one caption-size line, the default, for below a chart or a table) or "full" (a quiet bordered
            pill, for a data sources part).
-  The words are fixed on purpose; only the type comes from the app's tokens. The link opens in a new tab and says so
-  to a screen reader. Hooks: [data-component="Attribution"][data-source][data-variant][data-logo].
+  The words are fixed. Only the type comes from the app tokens.
+  The link opens in a new tab and tells screen readers this.
+  Hooks: [data-component="Attribution"][data-source][data-variant][data-logo].
 -->
 <script lang="ts" module>
   export type AttributionSource = 'coingecko' | 'geckoterminal';
@@ -39,12 +42,12 @@
     geckoterminal: { light: new URL('../assets/coingecko/geckoterminal-light.svg', import.meta.url).href, night: new URL('../assets/coingecko/geckoterminal-night.svg', import.meta.url).href },
   };
 
-  /** The link for a credit, with the app's referral tag when the app is named. */
+  /** The link for a credit. It adds the referral tag of the app when the app is named. */
   export function attributionHref(source: AttributionSource, words: AttributionWords = 'provided', app?: string): string {
     const base = words === 'api' ? SITE.api : SITE[source];
     return app ? `${base}?utm_source=${encodeURIComponent(app)}&utm_medium=referral` : base;
   }
-  /** The whole credit as plain text, for a share card, an export or alt text. */
+  /** The full credit as plain text, for a share card, an export or alt text. */
   export function attributionText(source: AttributionSource, words: AttributionWords = 'provided'): string {
     const t = TEXT[source][words] ?? TEXT[source].provided!;
     return `${t[0]} ${t[1]}`;
@@ -56,7 +59,7 @@
     { source?: AttributionSource; words?: AttributionWords; logo?: boolean; app?: string; variant?: 'compact' | 'full'; newTab?: boolean } = $props();
 
   const text = $derived(TEXT[source][words] ?? TEXT[source].provided!);
-  // With a logo, only the lead words the guide gives for a logo; any other choice falls back to the default.
+  // With a logo, use only the lead words that the guide gives for a logo. Other choices use the default.
   const lead = $derived(logo ? (LOGO_LEAD[source][words] ?? LOGO_LEAD[source].provided!) : text[0]);
   const href = $derived(attributionHref(source, logo && words === 'api' ? 'provided' : words, app));
 </script>
@@ -82,7 +85,7 @@
   .link { display: inline-flex; align-items: center; color: var(--fg); text-decoration: none; cursor: pointer; border-radius: var(--radius-sm); }
   .name { text-decoration: underline; text-decoration-color: var(--border); text-decoration-thickness: 1px; text-underline-offset: 2px; }
   .attr[data-variant="full"] .name { font-weight: 500; }
-  /* The logo keeps its own shape and colours: only its height is set, with clear space either side. */
+  /* Do not change the shape or colours of the logo. Set only its height, with clear space on each side. */
   .logo { display: block; height: 18px; width: auto; }
   .attr[data-variant="full"] .logo { height: 20px; }
   .night { display: none; }

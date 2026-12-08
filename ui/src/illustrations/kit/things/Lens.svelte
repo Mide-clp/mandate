@@ -1,6 +1,7 @@
 <!--
-  Lens: the quick screen's magnifier on its jointed arm, swung out over the belt; the arm's root is the origin (it
-  hangs from the kiosk). Moving part (data-k): lens (the whole arm swinging in and out).
+  Lens: the magnifier of the quick screen, on its jointed arm, swung out over the belt.
+  The origin is the root of the arm, because the arm hangs from the kiosk.
+  Moving part (data-k): lens (the full arm swings in and out).
 -->
 <g data-k="lens" style="transform-box: view-box; transform-origin: 0px 0px">
   <path class="sl3 ln" stroke-width="4" d="M0 0 L-38 4 L-52 22" />

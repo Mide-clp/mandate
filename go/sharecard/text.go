@@ -15,7 +15,7 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
-// face is one font file; sized faces are made on demand and kept.
+// face is one font file. It makes a face for each size when necessary and keeps it.
 type face struct {
 	f     *opentype.Font
 	mu    sync.Mutex
@@ -41,7 +41,7 @@ func (f *face) at(px float64) font.Face {
 	}
 	ff, err := opentype.NewFace(f.f, &opentype.FaceOptions{Size: px, DPI: 72, Hinting: font.HintingNone})
 	if err != nil {
-		panic(err) // only fails on a size of zero or less, which the layout never asks for
+		panic(err) // fails only for a size of zero or less, and the layout never uses such a size
 	}
 	f.sizes[px] = ff
 	return ff
@@ -75,13 +75,14 @@ func (s style) line() float64 {
 	return n
 }
 
-// baseline is the distance from the top of a line box to the baseline (half-leading above the ascent).
+// baseline is the distance from the top of a line box to the baseline.
+// It is the half-leading plus the ascent.
 func (s style) baseline() float64 {
 	asc, desc, _ := s.metrics()
 	return (s.line()-(asc+desc))/2 + asc
 }
 
-// width measures a string's advance in px.
+// width measures the advance of a string in px.
 func (s style) width(text string) float64 {
 	ff := s.ff()
 	w := 0.0
@@ -95,7 +96,7 @@ func (s style) width(text string) float64 {
 		prev = r
 	}
 	if text != "" {
-		w -= s.track // letter spacing sits between letters; trailing space does not change the layout here
+		w -= s.track // letter spacing is only between letters
 	}
 	return w
 }
@@ -121,8 +122,10 @@ func (s style) draw(dst draw.Image, x, y float64, text string) float64 {
 	return x - start
 }
 
-// wrap breaks text into lines no wider than w, at spaces; a word longer than a line is cut with an ellipsis.
-// At most max lines (0: no limit); the last kept line ends in an ellipsis when words were left over.
+// wrap breaks text at spaces into lines that are not wider than w.
+// It cuts a word that is longer than a line, with an ellipsis.
+// It makes max lines or fewer. 0 means no limit.
+// If words remain, the last line ends with an ellipsis.
 func (s style) wrap(text string, w float64, max int) []string {
 	words := strings.Fields(text)
 	var lines []string
@@ -165,7 +168,7 @@ func (s style) wrap(text string, w float64, max int) []string {
 	return lines
 }
 
-// fit cuts a single line to width w, ending it in an ellipsis when it had to cut.
+// fit cuts a single line to width w. If it cuts, the line ends with an ellipsis.
 func (s style) fit(text string, w float64) string {
 	if s.width(text) <= w {
 		return text

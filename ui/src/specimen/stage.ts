@@ -1,10 +1,11 @@
 /**
- * The research Subject page's specimen on the shared engine (engine.ts; platform/ui, kept for that page): one medallion per researched asset, every claim of
- * its latest report in orbit, bead size the source's weight and colour the stance (success for, danger against).
- * The medal sits centred in the uncovered part of the stage (the phone's sheet covers `inset` px at the bottom) and
- * turns from a steeper resting angle than Home's case. three@0.170.0 is imported here only, and this module is
- * imported dynamically by the Subject page alone, so no other screen loads it. Data first: the page renders every
- * figure before this runs; the specimen only decorates it.
+ * The specimen of the research Subject page, on the shared engine (engine.ts).
+ * One medallion for each researched asset, with each claim of its latest report in orbit.
+ * The bead size is the weight of the source. The colour is the stance (success for, danger against).
+ * The medal is centred in the uncovered part of the stage. The phone sheet covers `inset` px at the bottom.
+ * It turns from a steeper rest angle than the Home case.
+ * Only this file imports three@0.170.0. Only the Subject page imports this module dynamically, so no other screen loads it.
+ * Data first: the page renders each figure before this runs. The specimen only decorates it.
  */
 import { createEngine, type Engine, type EngineNode, type EngineSubject } from './engine';
 import { loadFaceFonts, thumbnail as faceThumbnail, webglProbe, type Inscription } from './face';
@@ -30,18 +31,19 @@ const nodes = (c: SpecimenClaim[]): EngineNode[] => c.map((x, k) => ({ id: k, we
 export const thumbnail = (s: SpecimenInput, size = 256) => faceThumbnail({ name: s.name, symbol: s.sym, score: s.score, stage: s.stage, inscription: s.inscription }, s.hue, size);
 
 /**
- * Throws on no WebGL, and on a software rasteriser (SwiftShader, llvmpipe), which cannot strike and light the medal
- * without starving the page; the caller shows the flat face. localStorage longtail_specimen=force overrides it.
+ * Throws if there is no WebGL, or on a software rasteriser (SwiftShader, llvmpipe).
+ * A software rasteriser cannot strike and light the medal without blocking the page. The caller shows the flat face.
+ * localStorage longtail_specimen=force overrides this.
  */
 export async function createSpecimen(stage: HTMLElement, canvas: HTMLCanvasElement, input: SpecimenInput & { id: string },
   opts: { inset?: () => number; reduce: () => boolean; onHot: (k: number, at: { x: number; y: number } | null) => void; onPoke: () => void; ongrab?: (on: boolean) => void }): Promise<SpecimenHandle> {
   const gl = webglProbe();
   let force = false;
-  try { force = localStorage.getItem('longtail_specimen') === 'force'; } catch { /* private window */ }
+  try { force = localStorage.getItem('longtail_specimen') === 'force'; } catch { /* Private window: no storage. */ }
   if (!gl.ok || (gl.soft && !force)) throw new Error('software renderer');
   const [THREE, env] = await Promise.all([
     import('three'), import('three/examples/jsm/environments/RoomEnvironment.js'),
-    // The struck letters want the app's fonts; never wait more than 1.2 s for them.
+    // The struck letters need the fonts of the app. Wait 1.2 s for them at most.
     Promise.race([loadFaceFonts(), new Promise((r) => setTimeout(r, 1200))]),
   ]);
   const inset = () => opts.inset?.() ?? 0;
@@ -55,7 +57,7 @@ export async function createSpecimen(stage: HTMLElement, canvas: HTMLCanvasEleme
     look: {
       home: [0.18, 0.62], tint: [0.16, 0.62], faceSize: 1024,
       stances: { for: '--fg-success', against: '--fg-danger', neutral: '--fg-muted' }, line: '--fg-muted',
-      // Unit radius to px at the centre of the uncovered stage; a little smaller on a narrow phone.
+      // Unit radius to px at the centre of the uncovered stage. It is a little smaller on a narrow phone.
       place: (W, H) => ({ x: W / 2, y: (H - inset()) / 2, px: Math.min(W * 0.5, (H - inset()) * 0.5) * (W < 500 ? 0.9 : 1) }),
     },
   });

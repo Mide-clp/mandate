@@ -31,9 +31,9 @@ func writeKey(t *testing.T, dir string, priv ed25519.PrivateKey, mode os.FileMod
 	return p
 }
 
-// TestSignerLoadAndNeverPrints: the key loads from a mode 600 solana-keygen
-// file only, its public half must match, and no way of printing it carries
-// the seed or the secret key in any encoding the tests know.
+// TestSignerLoadAndNeverPrints: the key loads only from a mode 600 solana-keygen file.
+// Its public half must match.
+// No print form shows the seed or the secret key, in any encoding that the tests know.
 func TestSignerLoadAndNeverPrints(t *testing.T) {
 	dir := t.TempDir() // removed after the test
 	_, priv, err := ed25519.GenerateKey(nil)

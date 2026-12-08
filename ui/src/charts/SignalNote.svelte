@@ -1,10 +1,11 @@
 <!--
-  SignalNote: the words that always pair with the signal effect (an accessibility rule). Lost: a chip
-  "Signal lost" and "Showing the last figures that arrived, 12 s ago." Back: nothing (the resolve says it). Offline
-  (never connected): a quiet chip and one sentence. role="status" so the change is announced without focus.
-  Props: signal (from useSignal), now (freshness clock, ms).
-Shared by platform/ui: reads the state from props (the motion signal or an app's own) and its words are props.
-  Props: signal ({ state: live | lost | back | offline, lostAt }), now, connecting, words.
+  SignalNote: the words that always go with the signal effect. This is an accessibility rule.
+  Lost: a chip "Signal lost" and "Showing the last figures that arrived, 12 s ago."
+  Back: nothing, because the resolve shows it.
+  Offline (never connected): a quiet chip and one sentence.
+  It has role="status", so screen readers announce the change without focus.
+  It reads the state from props (the motion signal or a signal of the app).
+  Props: signal ({ state: live | lost | back | offline, lostAt }), now (freshness clock, ms), connecting, words.
 -->
 <script lang="ts">
   import Chip from '../components/Chip.svelte';

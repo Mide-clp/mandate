@@ -1,18 +1,17 @@
-// Package wallet is the platform's live execution runtime for Solana (the MW
-// the signer that alone holds a hot wallet
-// key, the transaction inspector that runs before every signature, the
-// transaction codec, the RPC client and the wallet readers. It is written
-// fresh.
+// Package wallet is the live execution runtime of the platform for Solana.
+// It has these parts:
+//   - the signer, which is the only holder of a hot wallet key;
+//   - the transaction inspector, which runs before each signature;
+//   - the transaction codec;
+//   - the RPC client;
+//   - the wallet readers.
 //
-// Only an executor binary links the signer (the executor);
-// meme/scripts/key-check proves every other binary's dependency list leaves
-// this package's signer out. The signer's type has no exported field and
-// prints as its address, so a log line, an error or a panic dump cannot
-// carry the key.
+// Only an executor binary links the signer.
+// A key check in each app makes sure that no other binary includes the signer.
+// The signer type has no exported field and prints as its address.
+// Thus a log line, an error or a panic dump cannot show the key.
 //
-// This file (WF) is the interface the workstreams build against: the
-// shapes of keys, instructions, the RPC surface the live venue and the
-// readers use, and the inspector's policy.
+// This file holds the shared types: keys, instructions, the RPC methods and the inspector policy.
 package wallet
 
 import (
@@ -21,14 +20,14 @@ import (
 	"time"
 )
 
-// PublicKey is a 32 byte Solana address.
+// PublicKey is a 32-byte Solana address.
 type PublicKey [32]byte
 
-// Signature is a 64 byte ed25519 signature; the first one of a transaction
-// is its id.
+// Signature is a 64-byte ed25519 signature.
+// The first signature of a transaction is its id.
 type Signature [64]byte
 
-// Hash is a 32 byte blockhash.
+// Hash is a 32-byte blockhash.
 type Hash [32]byte
 
 // AccountMeta is one account of an instruction.
@@ -45,20 +44,20 @@ type Instruction struct {
 	Data      []byte
 }
 
-// LookupTable is an address lookup table's key and its addresses, as
+// LookupTable is the key and the addresses of an address lookup table.
 // Jupiter's build reply or the RPC gives them.
 type LookupTable struct {
 	Key       PublicKey
 	Addresses []PublicKey
 }
 
-// TxSigner signs a transaction for one address. *Signer is the only
-// implementation that holds a real key; it is linked only into an
-// executor.
+// TxSigner signs a transaction for one address.
+// *Signer is the only implementation with a real key.
+// Only an executor links it.
 type TxSigner interface {
 	PublicKey() PublicKey
-	// SignTransaction puts the signer's signature into its slot among the
-	// message's required signers and returns it.
+	// SignTransaction puts the signature into the slot of this signer and returns it.
+	// The slots are the required signers of the message.
 	SignTransaction(tx *Transaction) (Signature, error)
 }
 
@@ -69,28 +68,27 @@ const (
 	Finalized = "finalized"
 )
 
-// SimOptions are simulateTransaction's options.
+// SimOptions are the options of simulateTransaction.
 type SimOptions struct {
 	SigVerify              bool
 	ReplaceRecentBlockhash bool
 	Commitment             string
-	// Accounts, when set, asks for these accounts' state after the
-	// simulation (base64).
+	// Accounts, if set, asks for the state of these accounts after the simulation (base64).
 	Accounts []PublicKey
 }
 
-// SimResult is simulateTransaction's value.
+// SimResult is the value of simulateTransaction.
 type SimResult struct {
 	Err           json.RawMessage `json:"err"` // null when the simulation succeeded
 	Logs          []string        `json:"logs"`
 	UnitsConsumed uint64          `json:"unitsConsumed"`
 	Raw           json.RawMessage `json:"-"`
-	// The balance fields a current RPC (Agave 2.3 and later; verified on
-	// mainnet 4.4.0) returns with every simulation: the fee
-	// the transaction would pay, lamports before and after per account
-	// (static keys, then loaded writable, then loaded readonly), and token
-	// balances before and after. The post state includes the fee. Nil or
-	// empty from an RPC that does not send them.
+	// The balance fields that an RPC returns with each simulation (Agave 2.3 and later).
+	// They are the fee of the transaction, and lamports before and after for each account.
+	// The account order is static keys, then loaded writable, then loaded readonly.
+	// They also give token balances before and after.
+	// The post state includes the fee.
+	// They are nil or empty from an RPC that does not send them.
 	Fee               *uint64        `json:"fee"`
 	PreBalances       []uint64       `json:"preBalances"`
 	PostBalances      []uint64       `json:"postBalances"`
@@ -98,20 +96,20 @@ type SimResult struct {
 	PostTokenBalances []TokenBalance `json:"-"`
 	LoadedWritable    []PublicKey    `json:"-"`
 	LoadedReadonly    []PublicKey    `json:"-"`
-	// ContextSlot is the slot the RPC read the simulated state at (the
-	// reply's context); 0 when it sent none.
+	// ContextSlot is the slot of the simulated state, from the reply context.
+	// It is 0 when the reply has no context.
 	ContextSlot uint64 `json:"-"`
 }
 
-// HasBalances reports whether the simulation carried its balance changes.
+// HasBalances reports if the simulation has its balance changes.
 func (r *SimResult) HasBalances() bool {
 	return r != nil && r.Fee != nil && len(r.PreBalances) > 0 && len(r.PreBalances) == len(r.PostBalances)
 }
 
-// OK reports whether the simulation succeeded.
+// OK reports if the simulation succeeded.
 func (r *SimResult) OK() bool { return r != nil && (len(r.Err) == 0 || string(r.Err) == "null") }
 
-// SignatureStatus is one getSignatureStatuses entry; nil means not found.
+// SignatureStatus is one getSignatureStatuses entry. nil means "not found".
 type SignatureStatus struct {
 	Slot               uint64          `json:"slot"`
 	Confirmations      *uint64         `json:"confirmations"`
@@ -119,17 +117,17 @@ type SignatureStatus struct {
 	ConfirmationStatus string          `json:"confirmationStatus"`
 }
 
-// Landed reports whether the status is at least confirmed.
+// Landed reports if the status is confirmed or higher.
 func (s *SignatureStatus) Landed() bool {
 	return s != nil && (s.ConfirmationStatus == Confirmed || s.ConfirmationStatus == Finalized)
 }
 
-// Failed reports whether the transaction landed with an error.
+// Failed reports if the transaction landed with an error.
 func (s *SignatureStatus) Failed() bool {
 	return s != nil && len(s.Err) > 0 && string(s.Err) != "null"
 }
 
-// TokenBalance is one pre or post token balance of a transaction's meta.
+// TokenBalance is one pre or post token balance in the meta of a transaction.
 type TokenBalance struct {
 	AccountIndex int    `json:"accountIndex"`
 	Mint         string `json:"mint"`
@@ -139,8 +137,8 @@ type TokenBalance struct {
 	Decimals     int    `json:"decimals"`
 }
 
-// TxMeta is what getTransaction tells the executor about a landed
-// transaction: the truth a live fill is booked from.
+// TxMeta is the data that getTransaction gives about a landed transaction.
+// The executor records a live fill from this data.
 type TxMeta struct {
 	Slot              uint64
 	BlockTime         *time.Time
@@ -153,17 +151,17 @@ type TxMeta struct {
 	PostTokenBalances []TokenBalance
 	ComputeUnits      *uint64
 	Logs              []string
-	// Message is the decoded message (its static keys, header and top
-	// level instructions); nil when the reply carried no transaction.
+	// Message is the decoded message: its static keys, header and top-level instructions.
+	// It is nil when the reply has no transaction.
 	Message *Message
-	// Inner are the inner (CPI) instructions, in the order the meta lists
-	// them, each indexing AccountKeys.
+	// Inner are the inner (CPI) instructions, in the order of the meta.
+	// Their indexes point into AccountKeys.
 	Inner []InnerInstruction
 }
 
-// InnerInstruction is one inner instruction of a landed transaction: the
-// top level instruction it ran under, its program and accounts as indexes
-// into TxMeta.AccountKeys, and its data.
+// InnerInstruction is one inner instruction of a landed transaction.
+// It holds its top-level instruction, its program, its accounts and its data.
+// The program and accounts are indexes into TxMeta.AccountKeys.
 type InnerInstruction struct {
 	Index          int
 	ProgramIDIndex int
@@ -180,10 +178,10 @@ type SignatureInfo struct {
 	ConfirmationStatus string          `json:"confirmationStatus"`
 }
 
-// Failed reports whether the transaction landed with an error.
+// Failed reports if the transaction landed with an error.
 func (m *TxMeta) Failed() bool { return m != nil && len(m.Err) > 0 && string(m.Err) != "null" }
 
-// TokenAccount is one token account a wallet owns.
+// TokenAccount is one token account of a wallet.
 type TokenAccount struct {
 	Account  PublicKey
 	Mint     PublicKey
@@ -192,9 +190,9 @@ type TokenAccount struct {
 	Decimals int
 }
 
-// RPC is the JSON-RPC surface the live venue, the readers and the sweep
-// use. *Client (rpc.go) talks to the Helius RPC through the egress proxy;
-// meme/scripts/fake-chain and the tests serve the same methods.
+// RPC holds the JSON-RPC methods that the live venue, the readers and the sweep use.
+// *Client (rpc.go) calls the Helius RPC through the egress proxy.
+// The tests serve the same methods.
 type RPC interface {
 	GetBalance(ctx context.Context, owner PublicKey) (uint64, error)
 	GetTokenAccountsByOwner(ctx context.Context, owner PublicKey) ([]TokenAccount, error)
@@ -202,57 +200,57 @@ type RPC interface {
 	GetLatestBlockhash(ctx context.Context) (Hash, uint64, error) // the blockhash and its last valid block height
 	GetBlockHeight(ctx context.Context) (uint64, error)
 	SimulateTransaction(ctx context.Context, tx []byte, o SimOptions) (*SimResult, error)
-	// SendTransaction sends with skipPreflight true and maxRetries 0: the
-	// simulation was the preflight, and the executor rebroadcasts the same
-	// bytes itself.
+	// SendTransaction sends with skipPreflight true and maxRetries 0.
+	// The simulation is the preflight.
+	// The executor sends the same bytes again itself.
 	SendTransaction(ctx context.Context, tx []byte) (Signature, error)
 	GetSignatureStatuses(ctx context.Context, sigs []Signature) ([]*SignatureStatus, error)
-	// GetTransaction returns nil, nil when the transaction is not found.
+	// GetTransaction returns nil, nil when it cannot find the transaction.
 	GetTransaction(ctx context.Context, sig Signature) (*TxMeta, error)
-	// GetPriorityFeeEstimate is Helius's estimate in microlamports per
-	// compute unit for the accounts at the level (Low, Medium, High,
-	// VeryHigh).
+	// GetPriorityFeeEstimate is the Helius estimate for the accounts at the level.
+	// The unit is microlamports per compute unit.
+	// The levels are Low, Medium, High and VeryHigh.
 	GetPriorityFeeEstimate(ctx context.Context, accounts []PublicKey, level string) (uint64, error)
 	GetAddressLookupTable(ctx context.Context, key PublicKey) ([]PublicKey, error)
 }
 
-// Policy is what the inspector allows.
+// Policy sets what the inspector allows.
 type Policy struct {
-	// Wallet is the desk wallet: the fee payer and the only signer.
+	// Wallet is the desk wallet. It is the fee payer and the only signer.
 	Wallet PublicKey
-	// Jupiter is the pinned Jupiter aggregator program (JupiterV6).
+	// Jupiter is the fixed Jupiter aggregator program (JupiterV6).
 	Jupiter PublicKey
-	// SweepTo is the pinned sweep address; nil refuses every sweep.
+	// SweepTo is the fixed sweep address. nil refuses all sweeps.
 	SweepTo *PublicKey
-	// AllowSweep lets a System transfer of SOL to SweepTo, and a token
-	// transfer to SweepTo's associated token account, through: set only by
-	// the sweep command.
+	// AllowSweep allows a System transfer of SOL to SweepTo.
+	// It also allows a token transfer to the associated token account of SweepTo.
+	// Only the sweep command sets it.
 	AllowSweep bool
-	// MaxComputeUnitPrice caps SetComputeUnitPrice (microlamports per CU);
-	// 0 is no cap.
+	// MaxComputeUnitPrice is the limit of SetComputeUnitPrice, in microlamports per CU.
+	// 0 means no limit.
 	MaxComputeUnitPrice uint64
-	// TipAccounts are the pinned tip accounts of the protected sender
-	// one System transfer of at most MaxTipLamports to one of them
-	// is allowed. Empty refuses every tip.
+	// TipAccounts are the fixed tip accounts of the protected sender.
+	// The inspector allows one System transfer of MaxTipLamports or less to one of them.
+	// An empty list refuses all tips.
 	TipAccounts    []PublicKey
 	MaxTipLamports uint64
-	// MaxMemoBytes lets an SPL Memo instruction of at most this many bytes
-	// through, signed by nothing but the transaction's signers; 0 refuses
-	// every memo.
+	// MaxMemoBytes allows one SPL Memo instruction of this many bytes or fewer.
+	// Only the signers of the transaction can sign the memo.
+	// 0 refuses all memos.
 	MaxMemoBytes int
-	// Squads lets the wallet file proposals to one Squads v4 multisig's
-	// vault (vault_transaction_create, proposal_create and, with
-	// AllowApprove, proposal_approve); nil refuses the Squads program.
+	// Squads lets the wallet send proposals to the vault of one Squads v4 multisig.
+	// The allowed instructions are vault_transaction_create and proposal_create.
+	// With AllowApprove, proposal_approve is also allowed.
+	// nil refuses the Squads program.
 	Squads *SquadsPolicy
 }
 
-// SquadsPolicy names the one Squads v4 multisig and vault the wallet may
-// file proposals for.
+// SquadsPolicy names the Squads v4 multisig and vault for the proposals of the wallet.
 type SquadsPolicy struct {
 	// Multisig is the multisig account.
 	Multisig PublicKey
-	// VaultIndex picks the vault PDA (seeds "multisig", multisig, "vault",
-	// vault index); a vault transaction must be for this vault.
+	// VaultIndex selects the vault PDA (seeds "multisig", multisig, "vault", vault index).
+	// A vault transaction must be for this vault.
 	VaultIndex uint8
 	// AllowApprove lets the wallet, as a member, approve a proposal.
 	AllowApprove bool

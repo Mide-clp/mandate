@@ -1,6 +1,8 @@
 <!--
-  BlockHead: the head of a block: the rule (rule.color, rule.width; a quiet hairline by default), then the block's
-  name (14/20 semibold) on the left and one right-aligned caption meta (scope, units, freshness) on the right. Every block on a screen opens with one.
+  BlockHead: the head of a block. Each block on a screen starts with one.
+  It shows the rule (rule.color, rule.width; a quiet hairline by default).
+  Below the rule, the block name (14/20 semibold) is on the left.
+  One right-aligned caption meta (scope, units, freshness) is on the right.
   Props: label, meta (string or snippet), id (for aria-labelledby on the block).
 -->
 <script lang="ts">

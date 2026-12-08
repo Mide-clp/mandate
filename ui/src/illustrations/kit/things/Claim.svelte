@@ -1,7 +1,8 @@
 <!--
-  Claim: one claim the research recorded, a card with its source pinned on, standing on a small block, and its verdict
-  as a badge: a tick when it holds up against its source, a red cross when the devil's advocate struck it out (with
-  the strike line through it). Drawn at its own origin. Props: verdict ('held', 'struck' or 'none').
+  Claim: one claim that the research recorded. A card with its source pinned on, on a small block.
+  A badge shows its verdict: a tick when its source supports it.
+  A red cross, with a strike line, when the devil's advocate struck it out.
+  It is drawn at its own origin. Props: verdict ('held', 'struck' or 'none').
 -->
 <script lang="ts">
   import Box from '../Box.svelte';

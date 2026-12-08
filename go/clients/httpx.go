@@ -1,5 +1,5 @@
-// Package clients holds the rate-limited HTTP client every external service
-// goes through, the snapshot store, and one small client per service.
+// Package clients holds the HTTP client with rate limits for all external services.
+// It also holds the snapshot store and one small client for each service.
 package clients
 
 import (
@@ -20,7 +20,7 @@ import (
 	"time"
 )
 
-// Resp is what a fetch returns: the body, its hash and where it was saved.
+// Resp is the result of a fetch: the body, its hash and its saved path.
 type Resp struct {
 	URL       string
 	Status    int
@@ -30,14 +30,15 @@ type Resp struct {
 	FetchedAt time.Time
 }
 
-// Snapshots keeps fetched bodies under their hash so evidence outlives the source.
+// Snapshots keeps fetched bodies under their hash, so the evidence stays after the source changes.
 type Snapshots struct {
 	Dir string
 }
 
-// Save writes the body under its hash. The header names the key-free URL;
-// callers pass SafeURL already, and Save applies it again so no path can
-// write a credential to disk.
+// Save writes the body under its hash.
+// The header holds the URL without the key.
+// Callers already give SafeURL, but Save applies it again.
+// Thus no path can write a credential to disk.
 func (s Snapshots) Save(u string, body []byte) (hash, path string, err error) {
 	u = SafeURL(u)
 	sum := sha256.Sum256(body)
@@ -56,17 +57,16 @@ func (s Snapshots) Save(u string, body []byte) (hash, path string, err error) {
 	return hash, path, os.WriteFile(path, append([]byte(header), body...), 0o644)
 }
 
-// UserAgent is the User-Agent every client in this package sends (Client.Do,
-// the gated vendor transport, Jupiter, Jito and the websocket handshake).
-// Apps set it once at start, before the first request, to name themselves:
+// UserAgent is the User-Agent of all clients in this package.
+// These are Client.Do, the gated vendor transport, Jupiter, Jito and the websocket handshake.
+// Apps set it one time at start, before the first request, to give their name:
 //
 //	clients.UserAgent = "tare/0.1"
 //
-// A Client's own UserAgent field, or VendorOptions.UserAgent, overrides it
-// for that client only.
+// The UserAgent field of a Client, or VendorOptions.UserAgent, replaces it for that client only.
 var UserAgent = "longtail-platform"
 
-// userAgentOr is override when set, else the package UserAgent.
+// userAgentOr returns override if it is set. Otherwise it returns the package UserAgent.
 func userAgentOr(override string) string {
 	if override != "" {
 		return override
@@ -74,9 +74,9 @@ func userAgentOr(override string) string {
 	return UserAgent
 }
 
-// Client rate-limits per host, retries on 429 and 5xx, and snapshots bodies.
+// Client applies a rate limit for each host, tries again on 429 and 5xx, and keeps snapshots of bodies.
 type Client struct {
-	// UserAgent overrides the package UserAgent for this client; "" uses it.
+	// UserAgent replaces the package UserAgent for this client. "" uses the package value.
 	UserAgent string
 
 	http      *http.Client
@@ -84,7 +84,7 @@ type Client struct {
 	mu        sync.Mutex
 	limiters  map[string]*limiter
 	rates     map[string]time.Duration
-	cache     sync.Map // url -> *Resp, per-process memo for one gate run; cleared by callers
+	cache     sync.Map // url -> *Resp, memo of one process for one gate run; callers clear it
 	noLimit   bool
 }
 
@@ -94,22 +94,22 @@ func New(snapshotDir string) *Client {
 		snapshots: Snapshots{Dir: snapshotDir},
 		limiters:  map[string]*limiter{},
 		rates: map[string]time.Duration{
-			"api.dexscreener.com": 300 * time.Millisecond, // 200 a minute, under the documented 300
-			// api.coingecko.com is limited per key across the process: sharedRates in limiter.go
+			"api.dexscreener.com": 300 * time.Millisecond, // 200 a minute, below the documented 300
+			// api.coingecko.com has one limit for each key in the process: sharedRates in limiter.go
 			"api.llama.fi":                time.Second,
 			"api.rugcheck.xyz":            2 * time.Second,
 			"api.gopluslabs.io":           time.Second,
 			"api.github.com":              time.Second,
 			"api.mainnet-beta.solana.com": 400 * time.Millisecond,
 			"mainnet.helius-rpc.com":      150 * time.Millisecond,
-			// GeckoTerminal's free API allows about 30 calls a minute and
-			// answers bursts with 429; one call every 4 seconds stays at half.
+			// The free GeckoTerminal API allows approximately 30 calls a minute.
+			// It answers bursts with 429. One call every 4 seconds uses half of the limit.
 			"api.geckoterminal.com":     4 * time.Second,
 			"api.binance.com":           2 * time.Second,
 			"api.exchange.coinbase.com": 2 * time.Second,
 			"www.okx.com":               2 * time.Second,
-			// GDELT answers faster calls with "limit requests to one every 5
-			// seconds"; 7 seconds keeps every call more than 6 apart.
+			// GDELT answers faster calls with "limit requests to one every 5 seconds".
+			// 7 seconds keeps the calls more than 6 seconds apart.
 			"api.gdeltproject.org": 7 * time.Second,
 		},
 	}
@@ -135,27 +135,28 @@ func (c *Client) limiter(host string) *limiter {
 	}
 	burst := 2
 	if host == "api.geckoterminal.com" || host == "api.gdeltproject.org" {
-		burst = 1 // it answers even a short burst with 429
+		burst = 1 // it answers a short burst with 429
 	}
 	l := newLimiter(r, burst)
 	c.limiters[host] = l
 	return l
 }
 
-// ResetMemo drops the per-run memo so the next gate run refetches.
+// ResetMemo clears the memo of the run, so the next gate run fetches again.
 func (c *Client) ResetMemo() { c.cache = sync.Map{} }
 
 type freshKey struct{}
 
-// Fresh marks ctx so its GETs neither read nor fill the per-run memo, for
-// callers that keep their own time-limited cache (the token safety check).
+// Fresh marks ctx so its GETs do not read or fill the memo of the run.
+// Use it for callers with their own time-limited cache, for example the token safety check.
 func Fresh(ctx context.Context) context.Context { return context.WithValue(ctx, freshKey{}, true) }
 
 type onceKey struct{}
 
-// Once marks ctx so its request is tried one time only: no retry inside the
-// call after a 429, a 5xx or a timeout. GDELT counts every retry against its
-// one call in 5 seconds, so the theme news read retries hours later instead.
+// Once marks ctx so its request has only one try.
+// The call does not try again after a 429, a 5xx or a timeout.
+// GDELT counts each retry against its limit of one call in 5 seconds.
+// Thus the theme news read tries again hours later.
 func Once(ctx context.Context) context.Context { return context.WithValue(ctx, onceKey{}, true) }
 
 func tries(ctx context.Context) int {
@@ -167,10 +168,10 @@ func tries(ctx context.Context) int {
 
 type noSnapshotKey struct{}
 
-// NoSnapshot marks ctx so its responses are not written to the snapshot
-// store: for whole-market listings (an exchange's every pair, CoinGecko's
-// coin list) that run to megabytes a day and whose content the feed keeps
-// in its own tables instead. The body's hash is still computed.
+// NoSnapshot marks ctx so the snapshot store does not keep its responses.
+// Use it for full-market lists, for example all pairs of an exchange or the CoinGecko coin list.
+// These lists are megabytes a day, and the feed keeps their content in its own tables.
+// The client still calculates the hash of the body.
 func NoSnapshot(ctx context.Context) context.Context {
 	return context.WithValue(ctx, noSnapshotKey{}, true)
 }
@@ -180,8 +181,8 @@ func memoOK(ctx context.Context, method string) bool {
 	return method == http.MethodGet && !fresh
 }
 
-// Do performs a request with rate limiting, retry and snapshotting. GETs are
-// memoised for the life of the memo so one gate run fetches each URL once.
+// Do sends a request with the rate limit, retries and snapshots.
+// It keeps GET replies in the memo, so one gate run fetches each URL one time.
 func (c *Client) Do(ctx context.Context, method, u string, headers map[string]string, body []byte) (*Resp, error) {
 	if memoOK(ctx, method) {
 		if v, ok := c.cache.Load(u); ok {
@@ -269,7 +270,7 @@ func (c *Client) Do(ctx context.Context, method, u string, headers map[string]st
 	return nil, last
 }
 
-// GetJSON fetches and decodes into out.
+// GetJSON fetches a URL and decodes the reply into out.
 func (c *Client) GetJSON(ctx context.Context, u string, headers map[string]string, out any) (*Resp, error) {
 	r, err := c.Do(ctx, http.MethodGet, u, headers, nil)
 	if err != nil {
@@ -301,7 +302,7 @@ func (c *Client) PostJSON(ctx context.Context, u string, headers map[string]stri
 	return r, nil
 }
 
-// Keys are the optional per-service credentials, read from secret files.
+// Keys are the optional credentials for each service, read from secret files.
 type Keys struct {
 	CoinGecko    string
 	Helius       string
@@ -313,11 +314,11 @@ type Keys struct {
 
 func secret(envName string) string { return SecretValue(envName) }
 
-// SecretValue reads a secret now: the file named by <envName>_FILE, then
-// the variable <envName>. Surrounding whitespace and newlines are trimmed,
-// and an empty or unreadable file counts as absent (the plain variable is
-// tried next). Call it at each use, not once at start: the operator may
-// fill in or replace a key file while the app runs.
+// SecretValue reads a secret now: the file in <envName>_FILE, then the variable <envName>.
+// It removes whitespace and newlines at the start and end.
+// An empty or unreadable file counts as missing. Then it tries the plain variable.
+// Call it at each use, not one time at start.
+// The operator can fill in or replace a key file while the app runs.
 func SecretValue(envName string) string {
 	if p := strings.TrimSpace(os.Getenv(envName + "_FILE")); p != "" {
 		if b, err := os.ReadFile(p); err == nil {
@@ -334,14 +335,14 @@ func SecretFunc(envName string) func() string {
 	return func() string { return SecretValue(envName) }
 }
 
-// PublicSolanaRPC is the keyless mainnet endpoint (slow, rate-limited).
+// PublicSolanaRPC is the mainnet endpoint without a key. It is slow and has a rate limit.
 const PublicSolanaRPC = "https://api.mainnet-beta.solana.com"
 
-// SolanaRPCURL reads SOLANA_RPC_URL_FILE, then SOLANA_RPC_URL, now; with
-// neither, a Helius URL when HELIUS_API_KEY(_FILE) is set, else the public
-// endpoint. A configured URL usually carries a key (in its query or its
-// path), so it is registered as secret: SafeURL and RedactText reduce it to
-// its host wherever it would be stored or logged.
+// SolanaRPCURL reads SOLANA_RPC_URL_FILE, then SOLANA_RPC_URL, now.
+// If neither is set, it uses a Helius URL when HELIUS_API_KEY(_FILE) is set.
+// Otherwise it uses the public endpoint.
+// A configured URL usually holds a key in its query or path, so it is registered as a secret.
+// SafeURL and RedactText then show only its host in stores and logs.
 func SolanaRPCURL() string {
 	u := SecretValue("SOLANA_RPC_URL")
 	if u == "" {
@@ -367,7 +368,7 @@ func KeysFromEnv() Keys {
 	return k
 }
 
-// Clients bundles every service client behind one HTTP client.
+// Clients holds all service clients behind one HTTP client.
 type Clients struct {
 	HTTP        *Client
 	Keys        Keys

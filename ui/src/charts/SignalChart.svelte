@@ -1,13 +1,15 @@
 <!--
-  Signal: wraps figures fed by the event stream (component-effects-studio "Glitch, scanlines, chromatic split").
-  While the stream is lost the text carries a faint magenta and cyan split and fine scanlines drift over it; the
-  first 260 ms glitch in once (five stepped frames of slice and offset); on reconnect the split resolves in 220 ms and
-  the wrapper is plain again. Degraded (a paused AI service when it first renders) glitches in once and keeps a
-  fainter split. Data is never held back: the text inside is always the latest value. Reduced motion: no glitch, no
-  drift, no resolve; the static split and lines stay, and the words beside them (SignalNote) say what happened.
+  SignalChart: wraps figures that the event stream feeds.
+  While the stream is lost, the text has a faint magenta and cyan split, and fine scanlines move over it.
+  The first 260 ms glitch in one time (five stepped frames of slice and offset).
+  On reconnect, the split resolves in 220 ms, and the wrapper is plain again.
+  Degraded (a paused AI service at first render): it glitches in one time and keeps a fainter split.
+  It never holds back data. The text inside is always the latest value.
+  Reduced motion: no glitch, no drift and no resolve. The static split and lines stay.
+  The words next to them (SignalNote) say what occurred.
+  The name SignalChart prevents a conflict with the motion signal.
+  Its keyframes are its own (sig-sig-glitch-in, sig-sig-scan-drift, sig-resolve). Thus they do not redefine the keyframes of the effects layer.
   Props: state (live, lost, back, offline, degraded), fresh (play the sig-glitch-in), block (display block), children.
-Shared by platform/ui: named SignalChart so it never collides with the motion signal; its keyframes are its own (sig-sig-glitch-in,
-  sig-sig-scan-drift, sig-resolve) so they never redefine the effects layer's.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

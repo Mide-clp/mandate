@@ -1,8 +1,8 @@
 <!--
-  Belt: a conveyor in the isometric kit, an axis-aligned run between two world points (it may climb), drawn as a
-  slate frame with rollers on its visible side, a dark rubber top with slats, and a light rail on each edge. The slats
-  sit in a group (data-k = `${id}-run`) clipped to the top, with spare slats upstream, so the film can slide them
-  along the belt while it carries something; at rest the belt is still.
+  Belt: a conveyor in the isometric kit. It is an axis-aligned run between two world points, and it can climb.
+  It has a slate frame with rollers on its visible side, a dark rubber top with slats, and a light rail on each edge.
+  The slats are in a group (data-k = `${id}-run`), clipped to the top, with extra slats upstream.
+  Thus the film can slide them along the belt while it carries an item. At rest, the belt does not move.
   Props: belt (from world.ts).
 -->
 <script lang="ts">
@@ -18,7 +18,7 @@
     const o = (p: number[], s: number, z = 0) => (alongX ? P(p[0], p[1] + s, p[2] + z) : P(p[0] + s, p[1], p[2] + z));
     const top = pts(o(a, -h), o(b, -h), o(b, h), o(a, h));
     const side = pts(o(a, h), o(b, h), o(b, h, -T), o(a, h, -T));
-    // The visible end: the far end of a belt running down-right (+x), the near end of a belt running up-right (-y).
+    // The visible end: the far end of a belt that runs down-right (+x), the near end of a belt that runs up-right (-y).
     const endP = alongX ? (d.ux > 0 ? b : a) : (d.uy < 0 ? a : b);
     const end = pts(o(endP, -h), o(endP, h), o(endP, h, -T), o(endP, -h, -T));
     const slats: string[] = [];

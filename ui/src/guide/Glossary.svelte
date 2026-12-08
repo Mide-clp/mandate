@@ -1,13 +1,15 @@
 <!--
-  Glossary: "Words you will see" on a Guide. Every term the app shows, grouped by topic or listed A to Z, with an
-  instant filter (every word typed must start a word in the term, its other names or its definition), a letter rail
-  that jumps to the first word under that letter, and a deep link per term (/guide#term-<slug>; its other names are
-  anchors too). Each entry names where in the app the word appears, as links. GuideBody clears a filter that would
-  hide a deep-linked term before it scrolls there. Entries rise in on first view; reduced motion shows them at once.
+  Glossary: "Words you will see" on a Guide. It shows each term that the app shows, grouped by topic or from A to Z.
+  It has an instant filter. Each typed word must start a word in the term, in its other names or in its definition.
+  A letter rail goes to the first word for that letter.
+  Each term has a deep link (/guide#term-<slug>). Its other names are also anchors.
+  Each entry gives, as links, the places in the app where the word shows.
+  Before GuideBody scrolls to a deep-linked term, it clears a filter that hides the term.
+  Entries rise in on first view. Reduced motion: they show at once.
   Props: terms (GuideTerm[]), groups (TermGroup[], topic order), q (bindable filter), view (bindable 'topic' | 'az'),
   and the words: searchLabel, placeholder, orderLabel, byTopic, aToZ, count(shown, total), railLabel, letterLabel(L),
   noMatch(q), noMatchLine, showAll, whereLabel, alsoLabel, linkLabel(term), clearLabel; snippet pic(term) (an optional
-  small drawing beside an entry, decorative).
+  small decorative drawing next to an entry).
   Hooks: [data-component="Glossary"], [data-term={slug}], [data-letter={L}], [data-glossary-count], [data-glossary-empty].
 -->
 <script lang="ts">
@@ -57,7 +59,7 @@
     view = 'az';
     requestAnimationFrame(() => document.getElementById(`letter-${L}`)?.scrollIntoView({ block: 'start', behavior: motion.reduced ? 'auto' : 'smooth' }));
   }
-  /** The typed words, for marking the part of a term that matched. */
+  /** The typed words, to mark the part of a term that matched. */
   const marks = (text: string) => {
     const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
     if (!tokens.length) return [{ t: text, m: false }];

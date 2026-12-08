@@ -1,13 +1,13 @@
 // Package loops keeps the core's background work alive and on schedule.
 //
-// Go runs a loop in a goroutine that survives a panic: the panic is logged
-// with its stack and the loop starts again after a short backoff, so one bad
-// row cannot stop the scheduler, the gate or the price poller. Safe does the
-// same for one-off goroutines, without the restart.
+// Go runs a loop in a goroutine that continues after a panic.
+// It logs the panic with its stack and starts the loop again after a short backoff.
+// Thus one bad row cannot stop the scheduler, the gate or the price poller.
+// Safe does the same for one-time goroutines, but does not restart them.
 //
-// The loop_runs table (migration 0017) records when each scheduled pass last
-// started and finished. A daily pass whose slot went by while the core was
-// down is Overdue and runs at start instead of waiting for the next slot.
+// The loop_runs table records the last start and end of each scheduled pass.
+// If the core is down at the time of a daily pass, the pass is Overdue.
+// An overdue pass runs at start and does not wait for the next slot.
 package loops
 
 import (
@@ -22,39 +22,39 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
-// DB is the part of a pgx pool these helpers use.
+// DB is the part of a pgx pool that these helpers use.
 type DB interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// Backoff bounds the wait before a panicked loop starts again; the wait
-// doubles on each consecutive panic. Variables so tests can shorten them.
+// Backoff sets the limits of the wait before a loop starts again after a panic.
+// The wait doubles after each consecutive panic.
+// They are variables, so tests can make them shorter.
 var (
 	BackoffMin = 5 * time.Second
 	BackoffMax = 5 * time.Minute
 )
 
-// OnRestart, when set, hears every loop that panicked and is about to
-// start again, with the panic in words; OnOverdue hears a daily pass that
-// runs late because its slot went by while the core was down. The core
-// points both at its in-app notifications (core/internal/notify/watch).
-// Each is called in its own goroutine, so a slow listener never holds a
-// loop.
+// OnRestart, if set, receives each loop that panicked and starts again, with the panic as text.
+// OnOverdue receives a daily pass that runs late because the core was down at its slot.
+// The core sends both to its in-app notifications.
+// Each call runs in its own goroutine, so a slow listener never stops a loop.
 var (
 	OnRestart func(name, why string)
 	OnOverdue func(name string, last time.Time)
 )
 
-// Go starts fn in its own goroutine. A panic inside fn is recovered, logged
-// with its stack, and fn is started again after the backoff unless ctx has
-// ended. When fn returns normally (its ctx ended) the goroutine exits.
+// Go starts fn in its own goroutine.
+// Go recovers a panic in fn and logs it with its stack.
+// Then it starts fn again after the backoff, unless ctx has ended.
+// When fn returns normally, the goroutine stops.
 func Go(ctx context.Context, name string, fn func(context.Context)) {
 	go Supervise(ctx, name, fn)
 }
 
-// Supervise is Go without the goroutine: it blocks until fn returns
-// normally or ctx ends.
+// Supervise is Go without the goroutine.
+// It blocks until fn returns normally or ctx ends.
 func Supervise(ctx context.Context, name string, fn func(context.Context)) {
 	wait := BackoffMin
 	for {
@@ -78,13 +78,13 @@ func Supervise(ctx context.Context, name string, fn func(context.Context)) {
 	}
 }
 
-// Safe runs fn in a goroutine with the panic recovered and logged, and no
-// restart: for one-off background work such as a manual refresh.
+// Safe runs fn in a goroutine and recovers and logs a panic. It does not restart fn.
+// Use it for one-time background work, for example a manual refresh.
 func Safe(name string, fn func()) {
 	go runRecovered(name, fn)
 }
 
-// runRecovered calls fn and reports whether it panicked, and with what.
+// runRecovered calls fn and returns the panic value, if fn panicked.
 func runRecovered(name string, fn func()) (panicked bool, why string) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -96,8 +96,8 @@ func runRecovered(name string, fn func()) (panicked bool, why string) {
 	return false, ""
 }
 
-// Call runs fn, turning a panic into an error, so a scheduled pass that
-// panics is still recorded as a failed run.
+// Call runs fn and changes a panic into an error.
+// Thus the record shows a scheduled pass that panics as a failed run.
 func Call(name string, fn func() error) (err error) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -108,7 +108,7 @@ func Call(name string, fn func() error) (err error) {
 	return fn()
 }
 
-// PrevSlot is the most recent daily hh:mm UTC at or before now.
+// PrevSlot is the latest daily hh:mm UTC at or before now.
 func PrevSlot(now time.Time, hh, mm int) time.Time {
 	now = now.UTC()
 	slot := time.Date(now.Year(), now.Month(), now.Day(), hh, mm, 0, 0, time.UTC)
@@ -118,8 +118,9 @@ func PrevSlot(now time.Time, hh, mm int) time.Time {
 	return slot
 }
 
-// Overdue reports whether a daily pass at hh:mm UTC is owed: it has never
-// finished (known false), or it last finished before the most recent slot.
+// Overdue reports if a daily pass at hh:mm UTC must run now.
+// This is true if the pass never finished (known is false).
+// It is also true if the pass last finished before the latest slot.
 func Overdue(last time.Time, known bool, now time.Time, hh, mm int) bool {
 	if !known {
 		return true
@@ -127,8 +128,8 @@ func Overdue(last time.Time, known bool, now time.Time, hh, mm int) bool {
 	return last.Before(PrevSlot(now, hh, mm))
 }
 
-// LastFinished reads when the named pass last finished. known is false when
-// it has never finished or the table is missing.
+// LastFinished reads the time when the named pass last finished.
+// known is false if the pass never finished or the table is missing.
 func LastFinished(ctx context.Context, db DB, name string) (last time.Time, known bool) {
 	var t *time.Time
 	err := db.QueryRow(ctx, `select last_finished from loop_runs where name = $1`, name).Scan(&t)
@@ -149,7 +150,7 @@ func Started(ctx context.Context, db DB, name string, at time.Time) {
 	}
 }
 
-// Finished records the end of a pass and its outcome.
+// Finished records the end of a pass and its result.
 func Finished(ctx context.Context, db DB, name string, at time.Time, runErr error) {
 	var msg *string
 	if runErr != nil {
@@ -169,7 +170,7 @@ func Finished(ctx context.Context, db DB, name string, at time.Time, runErr erro
 }
 
 // Run records the start, calls fn with panic recovery, and records the end.
-// now is the clock (time.Now in production).
+// now is the clock. Production uses time.Now.
 func Run(ctx context.Context, db DB, name string, now func() time.Time, fn func() error) error {
 	Started(ctx, db, name, now())
 	err := Call(name, fn)
@@ -177,29 +178,30 @@ func Run(ctx context.Context, db DB, name string, now func() time.Time, fn func(
 	return err
 }
 
-// Now is the clock the daily passes read; tests replace it.
+// Now is the clock that the daily passes read. Tests replace it.
 var Now = time.Now
 
-// MaxSleep caps one wait inside Daily, so a host that slept (the monotonic
-// clock stops on macOS) still notices a slot within a minute of waking.
+// MaxSleep is the longest single wait in Daily.
+// On macOS the monotonic clock stops while the host sleeps.
+// With this limit, a host finds a slot within a minute after it wakes.
 var MaxSleep = time.Minute
 
-// Daily runs pass once per day at hh:mm UTC under the loop_runs row name,
-// and at start when the most recent slot went by without a finished pass.
-// fallback, when not nil, answers "when did this last run" for a database
-// that predates loop_runs (from the jobs the pass leaves behind, say). A
-// failed pass is recorded and not retried until the next slot. Blocks until
-// ctx ends; start it with loops.Go.
+// Daily runs pass one time each day at hh:mm UTC, under the loop_runs row name.
+// It also runs pass at start if the latest slot has no finished pass.
+// fallback, if not nil, gives the last run time for a database older than loop_runs.
+// For example, fallback can read the jobs that the pass writes.
+// Daily records a failed pass and does not try again until the next slot.
+// Daily blocks until ctx ends. Start it with loops.Go.
 func Daily(ctx context.Context, db DB, name string, hh, mm int,
 	fallback func(context.Context) (time.Time, bool), pass func(ctx context.Context, now time.Time) error) {
 	DailyAt(ctx, db, name, func(context.Context) (int, int, *time.Location) { return hh, mm, time.UTC }, fallback, pass)
 }
 
-// Slot answers the daily time and zone of a pass; DailyAt asks it on every
-// check, so a time changed in Settings applies without a restart.
+// Slot gives the daily time and zone of a pass.
+// DailyAt calls it at each check, so a new time in Settings applies without a restart.
 type Slot func(ctx context.Context) (hh, mm int, loc *time.Location)
 
-// PrevSlotIn is the most recent daily hh:mm in loc at or before now.
+// PrevSlotIn is the latest daily hh:mm in loc at or before now.
 func PrevSlotIn(now time.Time, hh, mm int, loc *time.Location) time.Time {
 	t := now.In(loc)
 	slot := time.Date(t.Year(), t.Month(), t.Day(), hh, mm, 0, 0, loc)
@@ -217,7 +219,7 @@ func OverdueIn(last time.Time, known bool, now time.Time, hh, mm int, loc *time.
 	return last.Before(PrevSlotIn(now, hh, mm, loc))
 }
 
-// DailyAt is Daily with the slot read from slot on every check.
+// DailyAt is Daily, but it reads the slot from slot at each check.
 func DailyAt(ctx context.Context, db DB, name string, slot Slot,
 	fallback func(context.Context) (time.Time, bool), pass func(ctx context.Context, now time.Time) error) {
 	last, known := LastFinished(ctx, db, name)

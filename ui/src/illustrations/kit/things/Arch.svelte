@@ -1,8 +1,10 @@
 <!--
-  Arch: the safety checks, a plum security arch over the belt. Its scanning curtain sweeps what passes through, and
-  the lintel carries three lamps (money in the pools, holders, the contract), green when a check passes and red when it
-  fails, beside a shield. Drawn at its own origin (the middle of the floor under it), in two parts so the coin can
-  pass between them: the back pillar, and the curtain, front pillar and lintel.
+  Arch: the safety checks. A plum security arch over the belt.
+  Its scanning curtain sweeps the items that go through it.
+  The lintel has three lamps (money in the pools, holders, the contract) next to a shield.
+  A lamp is green when a check passes and red when it fails.
+  It is drawn at its own origin (the middle of the floor below it).
+  It has two parts, so the coin can go between them: the back pillar, and the curtain, front pillar and lintel.
   Moving parts (data-k): scan, chk1-3-g, chk1-3-r.
   Props: part ('back', 'front' or 'all').
 -->

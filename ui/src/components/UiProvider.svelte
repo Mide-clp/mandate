@@ -1,6 +1,7 @@
 <!--
-  UiProvider: what the shared components need above them, mounted once in an app's root layout (platform/ui). The one tooltip provider with the platform's timing (200 ms to open, 300 ms warm, 0 to close;
-  keyboard focus opens at once), so Tip and InfoPopover work in any app.
+  UiProvider: what the shared components need above them. Mount it one time in the root layout of an app.
+  It holds the one tooltip provider with the platform timing: 200 ms to open, 300 ms warm, 0 to close.
+  Keyboard focus opens at once. Thus Tip and InfoPopover work in all apps.
   Props: children.
 -->
 <script lang="ts">
@@ -8,7 +9,7 @@
   import { Tooltip } from 'bits-ui';
   import { MediaQuery } from 'svelte/reactivity';
   let { children }: { children: Snippet } = $props();
-  // Touch screens get no hover tooltips (the InfoPopover still opens on tap).
+  // Touch screens get no hover tooltips. The InfoPopover still opens on tap.
   const touch = new MediaQuery('(hover: none) and (pointer: coarse)');
 </script>
 

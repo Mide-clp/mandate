@@ -10,13 +10,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// MemCounter counts in memory (one process; lost on restart).
+// MemCounter counts in memory. It is for one process, and a restart clears it.
 type MemCounter struct {
 	mu sync.Mutex
 	n  map[string]int
 }
 
-// NewMemCounter returns an empty counter.
 func NewMemCounter() *MemCounter { return &MemCounter{n: map[string]int{}} }
 
 func memKey(day time.Time, subject, resource string) string {
@@ -40,9 +39,9 @@ func (m *MemCounter) Count(_ context.Context, day time.Time, subject, resource s
 	return m.n[memKey(day, subject, resource)], nil
 }
 
-// PGCounter counts in usage_daily (base migration 0004), shared by every
-// process and kept across restarts. The increment is one statement, so two
-// processes can never both take the last call of an allowance.
+// PGCounter counts in usage_daily (base migration 0004).
+// All processes share the count, and it stays after a restart.
+// The increment is one statement, so two processes never both take the last call of an allowance.
 type PGCounter struct{ Pool *pgxpool.Pool }
 
 func (p PGCounter) Incr(ctx context.Context, day time.Time, subject, resource string, max int) (int, bool, error) {

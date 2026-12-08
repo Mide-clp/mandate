@@ -1,11 +1,12 @@
 <!--
-  CauseBars: what went wrong, by cause (Activity desk card "Failures"). The top four plain causes as bars against the
-  largest, the count in mono at the end, the cause in words above. The bars run out from the left one after another
-  the first time the card rises into view. With nothing failed, one quiet line says so.
-  Props: groups ({ cause, count }[]), window (the span the counts cover, for the empty line).
-Shared by platform/ui: it marks itself for its first-sight growth; the bars may carry a value word (fmt), a tone and whiskers for a
-  90 percent interval (lo, hi on the same scale as count), which a source board uses; noneWord is the empty line.
-  Props also: fmt, tone (danger, ink, success), max (how many bars), noneWord, sort (default true).
+  CauseBars: what went wrong, by cause.
+  It shows the top four plain causes as bars against the largest, with the count in mono at the end.
+  The cause is in words above each bar.
+  The first time the card rises into view, the bars extend from the left one after the other.
+  It marks itself for this first growth. If nothing failed, one quiet line says so.
+  Bars can have a value word (fmt), a tone, and whiskers for a 90 percent interval (lo, hi on the same scale as count).
+  Props: groups ({ cause, count }[]), window (the span of the counts, for the empty line), fmt, tone (danger, ink,
+  success), max (the number of bars), noneWord (the empty line), sort (default true).
 -->
 <script lang="ts">
   import { reveal } from '../motion/reveal';

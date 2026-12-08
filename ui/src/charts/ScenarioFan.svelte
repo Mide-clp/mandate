@@ -1,14 +1,16 @@
 <!--
-  ScenarioFan: the bear, base and bull cases fanning out from today over the time frame (the asset page redesign,
-  motion idea 6). Each path runs from 0% today to the case's implied move against its benchmark at the horizon; its
-  weight follows its probability, so the likely case is the heaviest line. Beside the fan, one row per case with its
-  probability, its move and what it assumes (the table is the reading; the fan is the picture). Hovering or focusing a
-  case lights its path and dims the others. When the fan first scrolls into view the paths open from a single line
-  (each from the origin, 60 ms apart, with a slight overshoot) and settle; reduced motion draws them open.
-  Props: cases ({ name, probability, implied_change_pct, assumption }[]), benchmark (BTC, SOL, SPY), horizon (days).
+  ScenarioFan: the bear, base and bull cases fan out from today over the time frame.
+  Each path goes from 0% today to the implied move of the case against its benchmark at the horizon.
+  Its weight follows its probability, so the most likely case has the heaviest line.
+  Next to the fan, one row for each case gives its probability, its move and its assumption.
+  The table is the reading. The fan is the picture.
+  Hover or focus on a case lights its path and makes the other paths dim.
+  When the fan first scrolls into view, the paths open from one line and settle.
+  Each path starts from the origin, 60 ms apart, with a small overshoot. Reduced motion draws them open.
+  An app names its own cases with the word props.
+  Props: cases ({ name, probability, implied_change_pct, assumption }[]), benchmark (BTC, SOL, SPY), horizon (days),
+  order (case names, top to bottom), caseWord (name to label), caption, noMoveWord.
   Hooks: [data-component="ScenarioFan"], [data-case={name}], [data-hot].
-Shared by platform/ui: the case words, the order and the caption are props, so an app names its own cases.
-  Props also: order (case names top to bottom), caseWord (name to label), caption, noMoveWord.
 -->
 <script lang="ts">
   import { motion } from '../motion/motion.svelte';
@@ -35,7 +37,7 @@ Shared by platform/ui: the case words, the order and the caption are props, so a
       zero: y(0),
       paths: drawn.map((c) => {
         const end = y(c.implied_change_pct as number);
-        // a gentle curve: leave flat, then bend toward the end
+        // A soft curve: it starts flat, then bends toward the end.
         return { c, end, d: `M0 ${y(0).toFixed(1)} C ${W * 0.45} ${y(0).toFixed(1)}, ${W * 0.6} ${end.toFixed(1)}, ${W} ${end.toFixed(1)}`, w: 1.25 + (c.probability ?? 0.2) * 7 };
       }),
     };

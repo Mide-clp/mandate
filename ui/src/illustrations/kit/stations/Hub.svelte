@@ -1,12 +1,15 @@
 <!--
-  Station 3, the research hub (The deep dive): a wide octagonal floor with the coin on a turntable in the middle and
-  four researchers round it, each at their own tool: the market story researcher with a magnifier at the chart easel,
-  the social media researcher with a phone and the chatter rising from it, the wallet data researcher stacking linked
-  blocks (the chain), the project researcher at a laptop beside a blueprint. Every claim they find goes up on the
-  evidence board at the back as a card; the devil's advocate argues from a red soapbox at the front.
+  Station 3, the research hub (The deep dive): a wide octagonal floor, with the coin on a turntable in the middle.
+  Four researchers are around it, each at their own tool:
+    the market story researcher, with a magnifier at the chart easel;
+    the social media researcher, with a phone and the chatter that rises from it;
+    the wallet data researcher, who stacks linked blocks (the chain);
+    the project researcher, at a laptop next to a blueprint.
+  Each claim that they find goes on the evidence board at the back as a card.
+  The devil's advocate argues from a red soapbox at the front.
   Moving parts (data-k): card1-4 (fly from a station to the board), bub1-3, blk (the lifted block), lensm (the
-  magnifier), tap (the laptop's cursor), meter (the deep dive's spend filling its cup), and the people's hooks
-  mkt-*, soc-*, wal-*, prj-*, dev-*; in front, the sign-off post's so-bar and so-lamp (SignoffGate).
+  magnifier), tap (the laptop cursor), meter (the spend of the deep dive, which fills its cup), and the hooks of
+  the people: mkt-*, soc-*, wal-*, prj-*, dev-*. In front: the so-bar and so-lamp of the sign-off post (SignoffGate).
   Props: layer ('back', or 'front': the devil's advocate, who stands in front of the outgoing belt).
 -->
 <script lang="ts">
@@ -31,7 +34,6 @@
   <polygon class="ppr ln" stroke-width="1.2" stroke-dasharray="2 6" opacity="0.9" points={pts(...ngon(0, 0, 96, 48).map(([x, y]) => P(x, y, 0)))} />
 
 <g transform="translate({at(-70, -126, 0)})"><EvidenceBoard /></g>
-    <!-- the social media researcher, phone up, the chatter rising -->
   <Person k="soc" {...cast.social} x={P(-78, -64)[0]} y={P(-78, -64)[1]} scale={0.6} dir={1}
     armN={[10, -92, 16, -112]} armF={[18, -94, 22, -88]}>
     {#snippet hold()}<g transform="rotate(14 18 -118)"><rect class="ink" x="13" y="-126" width="9" height="15" rx="2" /><rect class="sl1" x="14.4" y="-124" width="6.2" height="10" rx="1" /></g>{/snippet}
@@ -79,9 +81,9 @@
 <g transform="translate({at(0, 0, 0)})"><Turntable /></g>
   <g transform="translate({at(43, 115, 0)})"><Cup /></g>
   {:else}
-  <!-- the sign-off post on the belt in from the checkpoint: the find waits at its barrier for your yes -->
+  <!-- The sign-off post on the belt from the checkpoint. The find waits at its barrier for your yes. -->
   <g transform="translate({at(39, 205, 0)})"><SignoffGate axis="-x" /></g>
-  <!-- the devil's advocate on a red soapbox -->
+  <!-- The devil's advocate on a red soapbox. -->
   <Box x={96} y={58} w={26} d={26} h={14} ramp="rd" shadow={14} />
   <Person k="dev" {...cast.devil} mood2="grin" x={P(109, 71, 14)[0]} y={P(109, 71, 14)[1]} scale={0.6} dir={-1}
     armN={[4, -94, 8, -124]} armF={[16, -90, 20, -84]}>

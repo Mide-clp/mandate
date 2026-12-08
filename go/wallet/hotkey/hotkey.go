@@ -1,9 +1,8 @@
-// Package hotkey is the one place a hot wallet key is loaded and used to
-// sign. It is split from package wallet so that the
-// codec, the RPC client and the inspector carry no key code: meme-core
-// builds and simulates paper orders unsigned with package wallet, and only
-// the executor (and the drills, with in-memory keys) links this package.
-// meme/scripts/key-check proves it from every binary's dependency list.
+// Package hotkey is the only place that loads a hot wallet key and signs with it.
+// It is separate from package wallet, so the codec, the RPC client and the inspector have no key code.
+// An app builds and simulates unsigned paper orders with package wallet.
+// Only the executor links this package. The drills also link it, with keys in memory.
+// A key check in each app proves this from the dependency list of each binary.
 package hotkey
 
 import (
@@ -19,11 +18,12 @@ import (
 	"strings"
 )
 
-// Signer holds one wallet key. It is loaded once at the
-// executor's start from the file MEME_WALLET_KEY_FILE names, never from an
-// environment value. The type has no exported field; String, GoString,
-// Format and MarshalJSON print only "wallet.Signer(<address>)", so a log
-// line, an error wrapping it or a panic dump cannot carry the key.
+// Signer holds one wallet key.
+// The executor loads it one time at start, from the file in MEME_WALLET_KEY_FILE.
+// It never loads the key from an environment value.
+// The type has no exported field.
+// String, GoString, Format and MarshalJSON print only "wallet.Signer(<address>)".
+// Thus a log line, a wrapping error or a panic dump cannot show the key.
 type Signer struct {
 	priv ed25519.PrivateKey
 	pub  wallet.PublicKey
@@ -31,13 +31,15 @@ type Signer struct {
 
 var _ wallet.TxSigner = (*Signer)(nil)
 
-// ErrKeyFileMode is returned for a key file readable by group or others.
+// ErrKeyFileMode tells that the group or others can read the key file.
 var ErrKeyFileMode = errors.New("wallet key file must be mode 600 or stricter")
 
-// Load reads the key file: the JSON array of 64 bytes solana-keygen
-// writes (seed then public half). It refuses a file wider than mode 600, a
-// key whose public half does not match its seed, and any other format.
-// Errors never quote the file's content.
+// Load reads the key file: the JSON array of 64 bytes that solana-keygen writes.
+// The array is the seed, then the public half.
+// It refuses a file with wider access than mode 600.
+// It refuses a key whose public half does not match its seed.
+// It refuses all other formats.
+// Errors never show the content of the file.
 func Load(path string) (*Signer, error) {
 	st, err := os.Stat(path)
 	if err != nil {
@@ -92,8 +94,8 @@ func parseKey(b []byte) (*Signer, error) {
 	return sg, nil
 }
 
-// NewEphemeral makes a key in memory that is never written anywhere:
-// for the tests and the drill stack's never funded wallet.
+// NewEphemeral makes a key in memory and never writes it.
+// The tests use it, and so does the drill wallet, which never gets funds.
 func NewEphemeral() (*Signer, error) { return newSignerFrom(rand.Reader) }
 
 func newSignerFrom(r io.Reader) (*Signer, error) {
@@ -106,10 +108,10 @@ func newSignerFrom(r io.Reader) (*Signer, error) {
 	return sg, nil
 }
 
-// PublicKey is the wallet's address.
+// PublicKey is the address of the wallet.
 func (s *Signer) PublicKey() wallet.PublicKey { return s.pub }
 
-// SelfCheck signs and verifies a fixed message: the key is whole.
+// SelfCheck signs and verifies a fixed message, to show that the key is complete.
 func (s *Signer) SelfCheck() error {
 	msg := []byte("meme-executor self check")
 	if !ed25519.Verify(ed25519.PublicKey(s.pub[:]), msg, ed25519.Sign(s.priv, msg)) {
@@ -118,8 +120,7 @@ func (s *Signer) SelfCheck() error {
 	return nil
 }
 
-// SignTransaction signs the message into the signer's slot among the
-// required signers.
+// SignTransaction signs the message into the slot of this signer in the required signers.
 func (s *Signer) SignTransaction(tx *wallet.Transaction) (wallet.Signature, error) {
 	i := tx.Message.SignerIndex(s.pub)
 	if i < 0 {
@@ -137,17 +138,17 @@ func (s *Signer) SignTransaction(tx *wallet.Transaction) (wallet.Signature, erro
 
 func (s Signer) redacted() string { return "wallet.Signer(" + s.pub.String() + ")" }
 
-// String prints the address only.
+// String prints only the address.
 func (s Signer) String() string { return s.redacted() }
 
-// GoString prints the address only (%#v).
+// GoString prints only the address (%#v).
 func (s Signer) GoString() string { return s.redacted() }
 
-// Format prints the address only, for every verb.
+// Format prints only the address, for all verbs.
 func (s Signer) Format(f fmt.State, _ rune) { _, _ = io.WriteString(f, s.redacted()) }
 
-// MarshalJSON writes the address only.
+// MarshalJSON writes only the address.
 func (s Signer) MarshalJSON() ([]byte, error) { return json.Marshal(s.redacted()) }
 
-// MarshalText writes the address only.
+// MarshalText writes only the address.
 func (s Signer) MarshalText() ([]byte, error) { return []byte(s.redacted()), nil }

@@ -1,14 +1,16 @@
 <!--
-  ChoiceGroup: a one-of-n choice, two looks over the same native radio group (fieldset, legend, input[type=radio]
-  sharing a name), so Tab enters at the chosen option, the arrow keys move and choose, and a form submits the value.
-    segmented  two to five short choices that apply at once (a view or a filter): a filled
-               track (bg.element, 4 px padding, radius.control), the chosen segment raised on bg.surface with
-               shadow.xs, 14/20 medium; the rest muted. control.md tall (control.lg on touch).
-    radio      two to five saved options, one per line, each with a round mark (the accent fill and a light dot when
-               chosen) and an optional hint line.
-  Colour is never the only mark: the chosen segment is raised and bold, the chosen radio has a filled dot.
-  Look from tokens only (control.*, radius.*, bg.element, bg.surface, solid, border, fg, fg.muted, fg.danger).
-  Props: options ({ value, label, hint?, disabled? }[]), value (bindable), label (the group's name; required),
+  ChoiceGroup: a choice of one from many. It has two looks over the same native radio group.
+  The group is a fieldset, a legend and input[type=radio] with one name.
+  Thus Tab enters at the selected option, the arrow keys move and select, and a form submits the value.
+    segmented  two to five short choices that apply at once (a view or a filter).
+               A filled track (bg.element, 4 px padding, radius.control).
+               The selected segment is raised on bg.surface with shadow.xs, 14/20 medium. The other segments are muted.
+               control.md tall (control.lg on touch).
+    radio      two to five saved options, one on each line. Each has a round mark and an optional hint line.
+               The selected mark has the accent fill and a light dot.
+  Colour is not the only mark: the selected segment is raised and bold, and the selected radio has a filled dot.
+  The look comes only from tokens (control.*, radius.*, bg.element, bg.surface, solid, border, fg, fg.muted, fg.danger).
+  Props: options ({ value, label, hint?, disabled? }[]), value (bindable), label (the group name; required),
   hideLabel (the legend is for screen readers only), variant (segmented | radio), name, error, disabled,
   onchange(value). Hooks: [data-component="ChoiceGroup"][data-variant], [data-choice={value}][data-checked].
 -->
@@ -47,7 +49,7 @@
   .legend { padding: 0; margin: 0 0 var(--size-1); color: var(--fg); font-size: var(--text-body); line-height: var(--text-body-lh); }
   .err { margin: 0; color: var(--fg-danger); }
 
-  /* Segmented: a track, the chosen segment raised. The input is invisible but keeps focus and the arrow keys. */
+  /* Segmented: a track with the selected segment raised. The input is invisible, but it keeps focus and the arrow keys. */
   .choice[data-variant="segmented"] .opts { display: inline-flex; width: fit-content; max-width: 100%; gap: 2px; padding: 3px; border-radius: var(--radius-control, var(--radius-md)); background: var(--bg-element); }
   .choice[data-variant="segmented"] .opt { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 0; height: calc(var(--control-md) - 6px); padding: 0 10px; border: 1px solid transparent; border-radius: calc(var(--radius-control, var(--radius-md)) - 2px); color: var(--fg-muted); cursor: pointer; white-space: nowrap; }
   .choice[data-variant="segmented"] input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
@@ -57,7 +59,7 @@
   @media (hover: hover) { .choice[data-variant="segmented"] .opt:not([data-checked="true"]):not([data-disabled="true"]):hover { color: var(--fg); } }
   @media (pointer: coarse) { .choice[data-variant="segmented"] .opt { height: calc(var(--control-lg) - 6px); } }
 
-  /* Radio: one option a line, a round mark with an ink dot when chosen. */
+  /* Radio: one option on each line. The selected option has a round mark with an ink dot. */
   .choice[data-variant="radio"] .opts { display: grid; gap: var(--size-1); }
   .choice[data-variant="radio"] .opt { position: relative; display: grid; grid-template-columns: var(--control-check) minmax(0, 1fr); align-items: start; column-gap: var(--size-2); min-height: var(--size-6); padding-block: 2px; color: var(--fg); cursor: pointer; }
   .choice[data-variant="radio"] input { position: absolute; left: 0; top: 4px; width: var(--control-check); height: var(--control-check); margin: 0; opacity: 0; cursor: pointer; }

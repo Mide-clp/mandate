@@ -1,7 +1,7 @@
 <!--
-  Hopper: the listing machine, a body with a porthole of coins, a funnel full of new listings and a side chute that lets the coin worth following out. Moving part: hatch.
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  Hopper: the listing machine. A body with a porthole of coins, a funnel full of new listings, and a side chute that lets out the coin to follow. Moving part: hatch.
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import Box from '../Box.svelte';
@@ -13,7 +13,6 @@
 </script>
 
 <g transform="translate(25 22.5)">
-    <!-- the hopper: a body with a porthole, a funnel on top, a side outlet and a front chute -->
     <Box x={-55} y={-30} w={40} d={40} h={z0} ramp="sa" shadow={34}>
       {#snippet onLeft()}
         <circle class="sa3" cx="20" cy="18" r="11" />
@@ -39,7 +38,7 @@
     {/each}
     <polyline class="kl" stroke-width="1.2" opacity="0.8" points={pts(F(-r1, r1, z1), F(r1, r1, z1), F(r1, -r1, z1))} />
 
-    <!-- the side chute onto the belt -->
+    <!-- The side chute onto the belt. -->
     <polygon class="sa3" points={pts(P(-15, -12, 34), P(24, -12, 12), P(24, 0, 12), P(-15, 0, 34))} />
     <polygon class="sa2" points={pts(P(-15, 0, 34), P(24, 0, 12), P(24, 0, 7), P(-15, 0, 29))} />
     <polyline class="sa1 ln" stroke-width="2" points={pts(P(-15, 0, 35), P(24, 0, 13))} />

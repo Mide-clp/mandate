@@ -1,11 +1,10 @@
 <!--
-  Days14: the last 14 UTC days of work as columns: each column is that day's AI sessions, and a ring sits on top of
-  every day that produced a rating (filled when there were two or more). The columns grow left to right the first
-  time the card scrolls into view; on hover of the card, today's column is underlined. The first and last day are
-  labelled in words.
-  Props: sessions (per day, oldest first), ratings (per day, oldest first).
-Shared by platform/ui: it marks itself for its first-sight growth; the end words and the accessible sentence are props.
-  Props also: fromWord, toWord, label.
+  Days14: the last 14 UTC days of work as columns. Each column is the AI sessions of that day.
+  A ring is on top of each day that produced a rating. The ring is filled when there were two or more.
+  The first time the card scrolls into view, the columns grow from left to right. It marks itself for this.
+  On hover of the card, the column for today is underlined. The first and last day have labels in words.
+  Props: sessions (for each day, oldest first), ratings (for each day, oldest first), fromWord, toWord, label
+  (the accessible sentence).
 -->
 <script lang="ts">
   import { reveal } from '../motion/reveal';

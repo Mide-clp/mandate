@@ -19,8 +19,8 @@ import (
 	"time"
 )
 
-// wsPeer is the server side of one test connection: it writes unmasked
-// frames and reads the client's masked ones.
+// wsPeer is the server side of one test connection.
+// It writes frames without a mask and reads the masked frames of the client.
 type wsPeer struct {
 	conn net.Conn
 	br   *bufio.Reader
@@ -51,8 +51,8 @@ func (p *wsPeer) frame(fin bool, op byte, payload []byte) error {
 
 func (p *wsPeer) send(s string) error { return p.frame(true, wsText, []byte(s)) }
 
-// read returns the next client frame, unmasked; it fails the masking rule
-// if the client did not mask.
+// read returns the next client frame without its mask.
+// It fails the test if the client did not mask the frame.
 func (p *wsPeer) read() (byte, []byte, error) {
 	var h [2]byte
 	if _, err := io.ReadFull(p.br, h[:]); err != nil {
@@ -163,8 +163,7 @@ func TestWebsocketFramesPingAndFragments(t *testing.T) {
 		if err == nil && op == wsPong {
 			gotPong <- b
 		}
-		// One message in three fragments, a 70,000 byte message (64 bit
-		// length), then a close.
+		// One message in three fragments, a 70,000-byte message (64-bit length), then a close.
 		p.frame(false, wsText, []byte(`{"a":`))
 		p.frame(false, wsCont, []byte(`1`))
 		p.frame(true, wsCont, []byte(`}`))
@@ -366,7 +365,7 @@ func TestHeliusStreamSubscribesNotifiesAndResubscribesAfterADrop(t *testing.T) {
 	if st.Connected || st.Bytes == 0 || st.Notifications < 2 {
 		t.Fatalf("stats %+v", st)
 	}
-	// Run meters the bytes on the way out: one row, units = bytes, credits = bytes x 20 / 1e6.
+	// Run meters the bytes when it stops: one row, units = bytes, credits = bytes x 20 / 1e6.
 	var streamRow *Usage
 	connects := 0
 	for _, u := range log.all() {
@@ -437,7 +436,7 @@ func TestHeliusStreamRefusesAnOversizedFilter(t *testing.T) {
 }
 
 func TestPumpPortalOneDirectConnectionWithGrowingBackoff(t *testing.T) {
-	// A proxy in the environment must not be used: these point nowhere.
+	// The client must not use a proxy from the environment. These values point to no server.
 	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:1")
 	t.Setenv("HTTP_PROXY", "http://127.0.0.1:1")
 	t.Setenv("ALL_PROXY", "socks5://127.0.0.1:1")
@@ -454,7 +453,7 @@ func TestPumpPortalOneDirectConnectionWithGrowingBackoff(t *testing.T) {
 		p.send(`{"signature":"S1","traderPublicKey":"W1","txType":"create","mint":"M1pump","solInPool":1.5,"tokensInPool":9.9e8,` +
 			`"initialBuy":3e7,"solAmount":1,"newTokenBalance":3e7,"marketCapSol":30,"name":"N","symbol":"S","uri":"https://example.com/m.json","pool":"pump"}`)
 		p.send(`{"signature":"S2","mint":"M2pump","txType":"migrate","pool":"pump-amm"}`)
-		// Then drop, so the client must reconnect.
+		// Then close the connection, so the client must connect again.
 	})
 	var mu sync.Mutex
 	var evs []PPEvent

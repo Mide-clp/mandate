@@ -1,13 +1,14 @@
 <!--
-  Orbit: the app and its AI services as a small orrery. The ink core carries how many AI sessions are running;
-  each service is a satellite on the ring, filled green when usable and a hollow red ring when paused. The ring turns
-  slowly only while a session runs (motion means work is happening) and the core sends out a soft ring each beat;
-  standing still means nothing is running. Names are spelled out beside it, so the colour is never the only signal.
-  Shared by platform/ui: the words are props (okWord, offWord, coreLabel) so an app names its own
-  satellites (for example the entry analyst, position manager and stop rules around the head trader's reviews today);
-  the ring also turns while `live` is set, and a hollow core says the centre is not answering.
-  Props: services ({ name, ok, word? }[]), running (the core's count), live (spin even when running is 0), hollow,
-  okWord, offWord, coreLabel (accessible name of the core's count).
+  Orbit: the app and its AI services as a small orrery.
+  The ink core shows how many AI sessions run.
+  Each service is a satellite on the ring. It is filled green when usable, and a hollow red ring when paused.
+  The ring turns slowly only while a session runs, because motion means that work occurs.
+  The core sends out a soft ring on each beat. If nothing moves, nothing runs.
+  The names are in words next to it, so colour is not the only signal.
+  An app names its own satellites with the word props.
+  The ring also turns while `live` is set. A hollow core shows that the centre does not answer.
+  Props: services ({ name, ok, word? }[]), running (the count of the core), live (spin also when running is 0), hollow,
+  okWord, offWord, coreLabel (the accessible name of the count of the core).
 -->
 <script lang="ts">
   let { services, running, live = false, hollow = false, okWord = 'usable', offWord = 'paused', coreLabel = 'sessions running' }: {
@@ -64,7 +65,7 @@
     .spinning .sats { animation: orbit-spin 36000ms linear infinite; }
     .spinning .beat { animation: orbit-beat 2400ms var(--ease-enter) infinite; }
     :global(.pop:hover) .spinning .sats { animation-duration: 12000ms; }
-    /* Standing still, the ring only answers the pointer with a short quarter-nudge, so it never looks like work. */
+    /* At rest, the ring only gives the pointer a short quarter-nudge. Thus it does not look like work. */
     .orbit:not(.spinning) .sats { transition: rotate 300ms var(--ease-studio); }
     :global(.pop:hover) .orbit:not(.spinning) .sats { rotate: 18deg; }
   }

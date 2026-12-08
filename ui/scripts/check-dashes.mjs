@@ -1,4 +1,4 @@
-// No em or en dashes anywhere in platform/ui (the platform's writing rule): source, stories, tests, scripts, docs.
+// No em or en dashes in platform/ui (the writing rule of the platform): source, stories, tests, scripts, docs.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 const root = new URL('..', import.meta.url).pathname;

@@ -1,11 +1,14 @@
 <!--
-  HeroScene: the Guide's front picture, the workshop in three stages on three platforms joined by belts: Found (the
-  data sources' mast and the listing machine, on a drum), Researched (the coin on its turntable with two researchers
-  and the devil's advocate on a raised octagon) and Your call (your desk with its three answers). One coin makes the
-  trip in a calm loop: along the belt, a pause at the turntable while the devil's advocate raises his pen, on to your
-  desk where it lands with a little squash, then it fades and starts again; people blink now and then. The loop runs
-  only while play is set (the hero is in view and motion is welcome); otherwise everything holds still with the coin
-  on the turntable. Decorative: the words beside it say the same thing.
+  HeroScene: the front picture of the Guide. It shows the workshop in three stages, on three platforms joined by belts:
+    Found: the mast of the data sources and the listing machine, on a drum.
+    Researched: the coin on its turntable, with two researchers and the devil's advocate, on a raised octagon.
+    Your call: your desk with its three answers.
+  One coin makes the trip in a calm loop. It moves along the belt and stops at the turntable while the devil's
+  advocate lifts his pen. Then it lands on your desk with a small squash, fades and starts again.
+  The people blink from time to time.
+  The loop runs only while play is set (the hero is in view and motion is allowed).
+  Otherwise nothing moves, and the coin stays on the turntable.
+  It is decorative. The words next to it say the same.
   Props: play.
 -->
 <script lang="ts">
@@ -82,7 +85,7 @@
         {@const c = P(x, y, z)}<ellipse fill="url(#{uid}-ground)" cx={c[0] + 20} cy={c[1] + 64 + z} rx="170" ry="54" />
       {/each}
 
-      <!-- Researched: the raised octagon, at the back -->
+      <!-- Researched: the raised octagon, at the back. -->
       {#each [[-80, -330], [70, -330], [-80, -200], [70, -200]] as [lx, ly] (`${lx}${ly}`)}
         <Box x={lx} y={ly} z={-20} w={7} d={7} h={B.z + 8} ramp="sl" rim={false} />
       {/each}
@@ -105,16 +108,15 @@
         </Person>
       </g>
 
-      <!-- Found: the drum with the mast and the listing machine -->
+      <!-- Found: the drum with the mast and the listing machine. -->
       <Prism shape={ngon(0, 0, 78, 40)} z={-14} h={14} ramp="sl" top="flr" band={7} bandClass="sl1" />
       <g transform="translate({at(-32, -30, 0)}) scale(0.8)"><Mast /></g>
       <g transform="translate({at(14, 8, 0)}) scale(0.8)"><Hopper /></g>
       <g transform="translate({at(44, 44, 0)}) scale(0.8)"><Plant /></g>
 
-      <!-- the belts between -->
       {#each belts as b (b.id)}<Belt belt={b} />{/each}
 
-      <!-- Your call: a square floor with your desk -->
+      <!-- Your call: a square floor with your desk. -->
       <g transform="translate({at(C.x, C.y, 0)})">
         <Prism shape={rect(-84, -84, 168, 168)} z={-14} h={14} ramp="sa" top="flr" band={7} bandClass="sa1" />
         <Box x={-34} y={-62} z={12} w={34} d={7} h={40} ramp="pl" />
@@ -124,7 +126,7 @@
         <g transform="translate({at(56, -56, 0)}) scale(0.8)"><Plant /></g>
       </g>
 
-      <!-- the coin making the trip (at rest: on the turntable) -->
+      <!-- The coin that makes the trip (at rest: on the turntable). -->
       <g data-k="hero-coin" style="translate: {pt(0, -260, 42)}"><Coin r={R} sparkle /></g>
     {/snippet}
   </Frame>

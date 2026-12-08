@@ -3,7 +3,7 @@
 </script>
 <script lang="ts">
   import { BlockHead, WalletSignIn } from '../src';
-  // A fictional placeholder address; the callbacks stand in for the app's wallet adapter and server.
+  // A fictional placeholder address. The callbacks are substitutes for the wallet adapter and server of an app.
   const ADDR = 'ExampLeWa11etAddressPlaceho1derXXXXXXXXXXXX';
   const wait = <T,>(v: T, ms = 400) => new Promise<T>((r) => setTimeout(() => r(v), ms));
   const fail = (e: Error, ms = 400) => new Promise<never>((_, no) => setTimeout(() => no(e), ms));

@@ -50,14 +50,15 @@ func TestTopicFilter(t *testing.T) {
 	}
 }
 
-// sse reads messages ("id|event|data" lines joined by "|") from one
-// connection on a goroutine, so no buffered message is lost between reads.
+// sse reads messages from one connection on a goroutine.
+// Each message is its "id|event|data" lines, joined by "|".
+// The goroutine makes sure that no buffered message is lost between reads.
 type sse struct{ msgs chan string }
 
 func open(t *testing.T, srv *httptest.Server, path, lastID string) *sse {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel) // runs before srv.Close (registered earlier), ending the handler
+	t.Cleanup(cancel) // runs before srv.Close and stops the handler
 	req, _ := http.NewRequestWithContext(ctx, "GET", srv.URL+path, nil)
 	if lastID != "" {
 		req.Header.Set("Last-Event-ID", lastID)
@@ -109,7 +110,7 @@ func exercise(t *testing.T, s *Stream) {
 	first, _ := s.Emit(ctx, "fill.recorded", map[string]int{"n": 1})
 	s.Emit(ctx, "other", map[string]int{"n": 2})
 
-	// a fresh connection gets the backlog, then live rows
+	// A new connection gets the backlog, then live rows.
 	live := open(t, srv, "/", "")
 	if got := live.next(t, 2); !strings.Contains(got[0], `"n":1`) || !strings.Contains(got[1], "event: other") {
 		t.Fatalf("backlog %v", got)
@@ -119,7 +120,7 @@ func exercise(t *testing.T, s *Stream) {
 		t.Fatalf("live %v", got)
 	}
 
-	// a reconnect with Last-Event-ID replays only what came after, filtered
+	// A reconnect with Last-Event-ID gets only the later rows, with the topic filter.
 	again := open(t, srv, "/?topic=fill.", itoa(first.ID))
 	if got := again.next(t, 1); !strings.Contains(got[0], `"n":3`) || !strings.Contains(got[0], "event: fill.recorded") {
 		t.Fatalf("replay %v", got)
@@ -144,8 +145,8 @@ func TestStreamPG(t *testing.T) {
 	exercise(t, New(PGStore{Pool: pool}))
 }
 
-// A reader never sees a row while a lower id is still uncommitted, so its
-// cursor cannot jump past a row that commits late.
+// A reader never sees a row while a lower id is not committed.
+// Thus its cursor cannot move past a row that commits late.
 func TestPGStoreCommitsInIDOrder(t *testing.T) {
 	dsn := dbtest.Fresh(t)
 	ctx := context.Background()
@@ -160,7 +161,7 @@ func TestPGStoreCommitsInIDOrder(t *testing.T) {
 	s := PGStore{Pool: pool}
 	inserted, release := make(chan struct{}), make(chan struct{})
 	releaseOnce := sync.OnceFunc(func() { close(release) })
-	t.Cleanup(releaseOnce) // runs before pool.Close, so a failed check never leaves a writer holding its transaction
+	t.Cleanup(releaseOnce) // runs before pool.Close, so a failed check never leaves a transaction open
 	first := make(chan error, 1)
 	go func() {
 		_, err := s.append(ctx, "t", json.RawMessage(`1`), func() { close(inserted); <-release })
@@ -169,7 +170,7 @@ func TestPGStoreCommitsInIDOrder(t *testing.T) {
 	<-inserted
 	second := make(chan error, 1)
 	go func() { _, err := s.Append(ctx, "t", json.RawMessage(`2`)); second <- err }()
-	time.Sleep(300 * time.Millisecond) // the second writer has had time to commit, were it not waiting its turn
+	time.Sleep(300 * time.Millisecond) // without the lock, the second writer commits in this time
 	seen, err := s.After(ctx, 0, 10)
 	if err != nil {
 		t.Fatal(err)

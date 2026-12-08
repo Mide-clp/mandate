@@ -1,9 +1,10 @@
 <!--
-  ChainTag: where a crypto asset lives, in a word, for places that cannot hold a control (inside a card's button): the
-  chain (Solana, Ethereum, Base), Native coin for a layer 1's own coin, or Chain not known, and with `address` the
-  token's address shortened (both ends kept). Text only; the copy control and the explorer link are AddressRow's.
-  "Chain not known" is muted, never coloured: the core does not guess, and neither does this.
-  Props: place (the core's `place`; nothing renders without one), address (show the short address too).
+  ChainTag: shows in words where a crypto asset is. Use it where a control is not possible (inside a card button).
+  It shows the chain (Solana, Ethereum, Base), Native coin for the own coin of a layer 1, or Chain not known.
+  With `address`, it also shows a short token address with both ends kept.
+  It is text only. AddressRow has the copy control and the explorer link.
+  "Chain not known" is muted, not coloured. The core does not guess the chain, and this component does not guess.
+  Props: place (the core's `place`; nothing renders without it), address (also show the short address).
   Hooks: [data-component="ChainTag"], [data-chain={chain id | "native" | "unknown"}].
 -->
 <script lang="ts">

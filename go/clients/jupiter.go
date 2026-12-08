@@ -13,21 +13,21 @@ import (
 	"time"
 )
 
-// Jupiter is the client for api.jup.ag: Tokens v2 (audit fields, organic
-// score, holders, liquidity), Swap v2 order (a quote, and a transaction when
-// a taker is given) and Price v3. One key serves every plan; the free key
-// allows one request a second, so the client holds its own limiter with no
-// burst. It does not go through Client.Do on purpose: Do memoises GETs for
-// the life of a gate run, and a quote or a price must never be served from a
-// memo.
+// Jupiter is the client for api.jup.ag.
+// It covers Tokens v2 (audit fields, organic score, holders, liquidity) and Price v3.
+// It also covers the Swap v2 order: a quote, and a transaction when the request gives a taker.
+// One key serves all plans.
+// The free key allows one request a second, so the client has its own limiter with no burst.
+// It does not use Client.Do, because Do keeps GET replies for the full gate run.
+// A quote or a price must always be new.
 type Jupiter struct {
 	http    *http.Client
 	base    string
 	key     string
 	limiter *limiter
-	// gate is set when the client comes from NewVendors: the app's share of
-	// the plan rate, the credit count and the meter. A client from NewJupiter
-	// keeps its own limiter and meters nothing, as before.
+	// gate is set when the client comes from NewVendors.
+	// It holds the app's share of the plan rate, the credit count and the meter.
+	// A client from NewJupiter has its own limiter and no meter.
 	gate    *Gate
 	noSleep bool
 	ua      string // VendorOptions.UserAgent; "" uses the package UserAgent
@@ -35,14 +35,14 @@ type Jupiter struct {
 
 const (
 	JupiterBase = "https://api.jup.ag"
-	// SOLMint is wrapped SOL, the input of every buy and the output of every sell.
+	// SOLMint is wrapped SOL: the input of each buy and the output of each sell.
 	SOLMint = "So11111111111111111111111111111111111111112"
 )
 
-// ErrNoRoute is returned when the order endpoint finds no route at the size.
+// ErrNoRoute tells that the order endpoint finds no route at the size.
 var ErrNoRoute = errors.New("jupiter: no route")
 
-// NewJupiter makes a client. An empty key still works at the public limit.
+// NewJupiter makes a client. An empty key works at the public limit.
 func NewJupiter(key string) *Jupiter {
 	lim := researchJupiterLimiter() // JUPITER_SHARED_BUDGET=1: one limiter at the research share (jupiter_shared.go)
 	if lim == nil {
@@ -51,12 +51,12 @@ func NewJupiter(key string) *Jupiter {
 	return &Jupiter{http: &http.Client{Timeout: 15 * time.Second}, base: JupiterBase, key: key, limiter: lim}
 }
 
-// NewTestJupiter points the client at a test server with no limiter wait.
+// NewTestJupiter connects the client to a test server, with no limiter wait.
 func NewTestJupiter(base, key string) *Jupiter {
 	return &Jupiter{http: &http.Client{}, base: base, key: key, limiter: newLimiter(0, 1)}
 }
 
-// WithInterval sets the limiter interval; tests use it to prove the wait.
+// WithInterval sets the limiter interval. Tests use it to check the wait.
 func (j *Jupiter) WithInterval(d time.Duration) *Jupiter {
 	j.limiter = newLimiter(d, 1)
 	return j
@@ -65,9 +65,9 @@ func (j *Jupiter) WithInterval(d time.Duration) *Jupiter {
 // JupiterKeyFromEnv reads JUPITER_API_KEY_FILE, then JUPITER_API_KEY.
 func JupiterKeyFromEnv() string { return secret("JUPITER_API_KEY") }
 
-// jupiterCredits is a call's credit cost (developers.jup.ag/docs/portal/plans):
-// Tokens v2 search 10, a category list 5, recent 1, Price v3 1.
-// Swap order and execute are not listed per call; 1 is assumed (U).
+// jupiterCredits is the credit cost of a call (developers.jup.ag/docs/portal/plans).
+// Tokens v2 search is 10, a category list 5, recent 1, and Price v3 1.
+// The docs give no cost for Swap order and execute. The client uses 1.
 func jupiterCredits(path string) float64 {
 	switch {
 	case path == "/tokens/v2/search":
@@ -181,7 +181,7 @@ func (j *Jupiter) do(ctx context.Context, method, path string, q url.Values, bod
 	return 0, nil, last
 }
 
-// TokenInfo is the part of a Tokens v2 row the policy reads.
+// TokenInfo is the part of a Tokens v2 row that the policy reads.
 type TokenInfo struct {
 	ID           string  `json:"id"`
 	Name         string  `json:"name"`
@@ -203,7 +203,7 @@ type TokenInfo struct {
 	Raw json.RawMessage `json:"-"`
 }
 
-// Token looks a mint up through Tokens v2 search. A miss is (nil, nil).
+// Token finds a mint through Tokens v2 search. If it finds nothing, it returns (nil, nil).
 func (j *Jupiter) Token(ctx context.Context, mint string) (*TokenInfo, error) {
 	var rows []json.RawMessage
 	status, body, err := j.do(ctx, http.MethodGet, "/tokens/v2/search", url.Values{"query": {mint}}, nil, &rows)
@@ -226,8 +226,9 @@ func (j *Jupiter) Token(ctx context.Context, mint string) (*TokenInfo, error) {
 	return nil, nil
 }
 
-// OrderRequest is a Swap v2 order: a quote when Taker is empty, a quote and
-// an unsigned transaction when Taker is the wallet.
+// OrderRequest is a Swap v2 order.
+// When Taker is empty, the reply is a quote.
+// When Taker is the wallet, the reply is a quote and an unsigned transaction.
 type OrderRequest struct {
 	InputMint   string
 	OutputMint  string
@@ -260,18 +261,18 @@ type Order struct {
 			InAmount   string `json:"inAmount"`
 			OutAmount  string `json:"outAmount"`
 		} `json:"swapInfo"`
-		// Percent is the leg's share of the input; a split route sends
-		// fractions (10.31, 89.69), so it is a float.
+		// Percent is the share of the input for the leg.
+		// A split route sends fractions (10.31, 89.69), so it is a float.
 		Percent float64 `json:"percent"`
 		Bps     int     `json:"bps"`
 	} `json:"routePlan"`
 
-	// The fee fields of the v2 reply (developers.jup.ag). FeeBps
-	// is Jupiter's platform fee; live replies (routed and
-	// pump curve, both sides) carried outAmount equal to the route's output
-	// less exactly FeeBps, so the fee is inside outAmount (FeeInsideOut
-	// checks it per reply). PriceImpactPP is priceImpact in percentage
-	// points; priceImpactPct is deprecated.
+	// The fee fields of the v2 reply (developers.jup.ag).
+	// FeeBps is Jupiter's platform fee.
+	// In live replies, outAmount is the route output minus exactly FeeBps.
+	// This is true for routed and pump-curve replies, on both sides.
+	// Thus the fee is inside outAmount. FeeInsideOut checks this for each reply.
+	// PriceImpactPP is priceImpact in percentage points. priceImpactPct is deprecated.
 	FeeBps                    int          `json:"feeBps"`
 	FeeMint                   string       `json:"feeMint"`
 	PlatformFee               *PlatformFee `json:"platformFee"`
@@ -286,16 +287,16 @@ type Order struct {
 	Raw json.RawMessage `json:"-"`
 }
 
-// PlatformFee is the order's platformFee object.
+// PlatformFee is the platformFee object of the order.
 type PlatformFee struct {
 	FeeBps  int    `json:"feeBps"`
 	FeeMint string `json:"feeMint"`
 	Amount  string `json:"amount,omitempty"`
 }
 
-// RouteOutAmount sums the route legs' outAmount into the order's output
-// mint: what the venues paid out before Jupiter's platform fee. 0 when the
-// reply has no legs.
+// RouteOutAmount adds the outAmount of the route legs into the output mint of the order.
+// This is the venue payout before Jupiter's platform fee.
+// It is 0 when the reply has no legs.
 func (o *Order) RouteOutAmount() uint64 {
 	var n uint64
 	for _, r := range o.RoutePlan {
@@ -307,9 +308,9 @@ func (o *Order) RouteOutAmount() uint64 {
 	return n
 }
 
-// FeeInsideOut reports whether outAmount already has the platform fee taken
-// out: the route's output less FeeBps equals outAmount within tolBps. known
-// is false when the reply has no fee or no legs to compare.
+// FeeInsideOut reports if outAmount already excludes the platform fee.
+// This is true when the route output minus FeeBps equals outAmount, within tolBps.
+// known is false when the reply has no fee or no legs to compare.
 func (o *Order) FeeInsideOut(tolBps float64) (inside, known bool) {
 	route, out := o.RouteOutAmount(), o.OutAmountU64()
 	if o.FeeBps <= 0 || route == 0 || out == 0 {
@@ -337,7 +338,7 @@ func (o *Order) ThresholdU64() uint64 {
 }
 func (o *Order) PriceImpact() float64 { v, _ := strconv.ParseFloat(o.PriceImpactPct, 64); return v }
 
-// RouteLabel joins the route's venue labels.
+// RouteLabel joins the venue labels of the route.
 func (o *Order) RouteLabel() string {
 	var parts []string
 	for _, r := range o.RoutePlan {
@@ -379,8 +380,8 @@ func (j *Jupiter) Order(ctx context.Context, req OrderRequest) (*Order, error) {
 	return &out, nil
 }
 
-// ExecuteResult is the Swap v2 execute reply. Status is Success or Failed;
-// a Failed reply with partial state must be re-checked by balance delta.
+// ExecuteResult is the Swap v2 execute reply. Status is Success or Failed.
+// For a Failed reply with partial state, check again with the balance change.
 type ExecuteResult struct {
 	Status             string `json:"status"`
 	Signature          string `json:"signature"`
@@ -392,7 +393,7 @@ type ExecuteResult struct {
 	Raw                json.RawMessage
 }
 
-// Execute sends a signed order; Jupiter lands and confirms it.
+// Execute sends a signed order. Jupiter lands and confirms it.
 func (j *Jupiter) Execute(ctx context.Context, signedTxBase64, requestID string) (*ExecuteResult, error) {
 	var out ExecuteResult
 	status, body, err := j.do(ctx, http.MethodPost, "/swap/v2/execute", nil,
@@ -417,8 +418,9 @@ type Price struct {
 	CreatedAt      string  `json:"createdAt"`
 }
 
-// Prices fetches up to 50 mints in one call. Price v3 leaves out a mint it
-// has no reliable price for, so a missing key means no price, never zero.
+// Prices gets up to 50 mints in one call.
+// Price v3 leaves out a mint that has no reliable price.
+// Thus a missing key means no price. It never means zero.
 func (j *Jupiter) Prices(ctx context.Context, mints []string) (map[string]Price, error) {
 	if len(mints) == 0 {
 		return map[string]Price{}, nil
@@ -452,9 +454,9 @@ func orText(s, def string) string {
 	return s
 }
 
-// JupStats is one window of a Tokens v2 row (stats5m, stats1h, stats6h,
-// stats24h). Pointers are nil when the field was absent: the desk stores
-// null for a field not read, never zero.
+// JupStats is one window of a Tokens v2 row (stats5m, stats1h, stats6h, stats24h).
+// Pointers are nil when the field is missing.
+// The desk stores null for a missing field, never zero.
 type JupStats struct {
 	PriceChange       *float64 `json:"priceChange"`
 	HolderChange      *float64 `json:"holderChange"`
@@ -466,12 +468,12 @@ type JupStats struct {
 	SellOrganicVolume *float64 `json:"sellOrganicVolume"`
 	NumBuys           *int64   `json:"numBuys"`
 	NumSells          *int64   `json:"numSells"`
-	NumTraders        *int64   `json:"numTraders"` // unique across both sides: never a unique buyer or seller count
+	NumTraders        *int64   `json:"numTraders"` // unique across the two sides; not a count of unique buyers or sellers
 	NumNetBuyers      *int64   `json:"numNetBuyers"`
 	NumOrganicBuyers  *int64   `json:"numOrganicBuyers"`
 }
 
-// VolumeUSD is buyVolume plus sellVolume, nil unless both are present.
+// VolumeUSD is buyVolume plus sellVolume. It is nil unless both are present.
 func (s *JupStats) VolumeUSD() *float64 {
 	if s == nil || s.BuyVolume == nil || s.SellVolume == nil {
 		return nil
@@ -480,11 +482,11 @@ func (s *JupStats) VolumeUSD() *float64 {
 	return &v
 }
 
-// JupAudit is a row's audit block. The percentages are 0 to 100.
+// JupAudit is the audit block of a row. The percentages are 0 to 100.
 type JupAudit struct {
 	MintAuthorityDisabled   *bool    `json:"mintAuthorityDisabled"`
 	FreezeAuthorityDisabled *bool    `json:"freezeAuthorityDisabled"`
-	TopHoldersPercentage    *float64 `json:"topHoldersPercentage"` // pools may be included: never top10_share_ex_pools
+	TopHoldersPercentage    *float64 `json:"topHoldersPercentage"` // can include pools, so it is not top10_share_ex_pools
 	DevBalancePercentage    *float64 `json:"devBalancePercentage"`
 	DevMints                *int64   `json:"devMints"`
 	IsSus                   *bool    `json:"isSus"`
@@ -499,8 +501,8 @@ func (a *JupAudit) DevShare() *float64 {
 	return &v
 }
 
-// JupToken is a full Tokens v2 row, the desk's primary market and activity
-// read. Raw is the row as received.
+// JupToken is a full Tokens v2 row. The desk uses it as its main market and activity data.
+// Raw is the row as received.
 type JupToken struct {
 	ID                string   `json:"id"`
 	Name              string   `json:"name"`
@@ -539,7 +541,7 @@ type JupToken struct {
 	Raw      json.RawMessage `json:"-"`
 }
 
-// ObservedAt parses updatedAt (RFC 3339 with nanoseconds); zero if absent.
+// ObservedAt parses updatedAt (RFC 3339 with nanoseconds). It is zero if updatedAt is missing.
 func (t *JupToken) ObservedAt() time.Time {
 	v, err := time.Parse(time.RFC3339Nano, t.UpdatedAt)
 	if err != nil {
@@ -548,13 +550,12 @@ func (t *JupToken) ObservedAt() time.Time {
 	return v.UTC()
 }
 
-// JupiterSearchMax is the most mints one Tokens v2 search takes.
+// JupiterSearchMax is the maximum number of mints in one Tokens v2 search.
 const JupiterSearchMax = 100
 
 // SearchTokens reads up to 100 mints in one Tokens v2 search (10 credits).
-// The reply holds only the asked mints that Jupiter knows, keyed here by
-// mint; a search also matches names and symbols, so rows for other mints
-// are dropped.
+// The reply holds only the requested mints that Jupiter knows. The map key is the mint.
+// A search also matches names and symbols, so the client drops rows for other mints.
 func (j *Jupiter) SearchTokens(ctx context.Context, mints []string) (map[string]*JupToken, *Resp, error) {
 	if len(mints) == 0 {
 		return map[string]*JupToken{}, nil, nil
@@ -598,12 +599,12 @@ const (
 	JupTopTraded       = "toptraded"
 )
 
-// JupiterCategoryMax is the most rows the desk asks a category list for.
+// JupiterCategoryMax is the maximum number of rows that the desk asks for in a category list.
 const JupiterCategoryMax = 100
 
-// Category reads one Tokens v2 category list (toptrending, toporganicscore
-// or toptraded) over interval (5m, 1h, 6h or 24h), up to limit rows (at
-// most 100). Jupiter leaves out the generic high volume tokens (SOL, USDC).
+// Category reads one Tokens v2 category list (toptrending, toporganicscore or toptraded).
+// interval is 5m, 1h, 6h or 24h. limit is the maximum number of rows, up to 100.
+// Jupiter leaves out the usual high-volume tokens (SOL, USDC).
 func (j *Jupiter) Category(ctx context.Context, category, interval string, limit int) ([]*JupToken, *Resp, error) {
 	switch category {
 	case JupTopTrending, JupTopOrganicScore, JupTopTraded:

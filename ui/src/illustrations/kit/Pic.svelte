@@ -1,10 +1,13 @@
 <!--
-  Pic: one of the Guide's pictures outside the film (pics.ts names them): a page picture for the tour, a topic icon
-  or a term picture for the glossary. Each is a small isometric diorama on its own tile (a platform in the workshop's
-  materials, lit from the top left, with its cast shadow), built from the same things and the same people as the film,
-  or a portrait: one of the cast, front-on, head and shoulders in a round badge. Decorative: the words beside it say
-  the same thing, so it is hidden from assistive tech. Nothing moves.
-  Props: name, grain (the fine speckle; worth it at card size, off for small icons).
+  Pic: one of the pictures of the Guide outside the film (pics.ts names them).
+  It is a page picture for the tour, a topic icon, or a term picture for the glossary.
+  Most are a small isometric diorama on its own tile, with its cast shadow.
+  The tile is a platform in the workshop materials, with light from the top left.
+  It uses the same things and the same people as the film.
+  Or it is a portrait: one of the cast, front-on, head and shoulders, in a round badge.
+  It is decorative, because the words next to it say the same. Thus it is hidden from assistive tech.
+  Nothing moves.
+  Props: name, grain (the fine speckle; use it at card size, and turn it off for small icons).
   Hooks: [data-pic={name}].
 -->
 <script lang="ts">

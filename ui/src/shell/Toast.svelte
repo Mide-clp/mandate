@@ -1,16 +1,18 @@
 <!--
-  Toast: the one status toast, a short line that something happened. Mount it once in the app shell; anything calls
-  toast(message, { duration }) or dismissToast() from shell/toast.svelte. One at a time: a new toast replaces the
-  current one. The polite live region (role status, aria-live polite) is always in the DOM, so a screen reader reads
-  each new line once; the close control sits outside it, so it is not read with the line.
-  Place: bottom centre on desk; on a phone it sits above the app's tab bar (its bottom adds var(--tabbar-height, 0px),
-  which the app sets on :root while its tab bar shows).
-  Time: duration from the call (default 4 s); the timer pauses while the toast is hovered or holds focus and goes on
-  with the time that was left. Escape closes it, as does the close control.
-  Look from tokens: bg.popover, border.subtle, radius.card, shadow.dropdown, text.secondary; at most 480 px wide.
-  Motion: it fades in and rises 8 px over motion.toast (toast-in), replayed for each new toast; reduced motion: it is
-  there at once.
-  Props: closeLabel (the close control's name, default "Close").
+  Toast: the one status toast, a short line that says that something occurred.
+  Mount it one time in the app shell. Any code calls toast(message, { duration }) or dismissToast() from shell/toast.svelte.
+  One at a time: a new toast replaces the current one.
+  The polite live region (role status, aria-live polite) is always in the DOM, so a screen reader reads each new line one time.
+  The close control is outside it, so it is not read with the line.
+  Place: bottom centre on desk. On a phone, it is above the tab bar of the app.
+  Its bottom adds var(--tabbar-height, 0px), which the app sets on :root while its tab bar shows.
+  Time: the duration from the call (default 4 s).
+  The timer pauses while the toast is hovered or has focus, and then continues with the remaining time.
+  Escape closes it. The close control also closes it.
+  Look from tokens: bg.popover, border.subtle, radius.card, shadow.dropdown, text.secondary. 480 px wide at most.
+  Motion: it fades in and rises 8 px over motion.toast (toast-in). Each new toast plays this again.
+  Reduced motion: it shows at once.
+  Props: closeLabel (the name of the close control, default "Close").
   Hooks: [data-component="Toast"][data-state="open|closed"], [data-toast-message].
 -->
 <script lang="ts">
@@ -26,7 +28,7 @@
   let focused = $state(false);
   const paused = $derived(hovered || focused);
 
-  // The time the toast has left on screen, kept across pauses.
+  // The remaining time of the toast on screen. It is kept across pauses.
   let left = 0;
   let shownId = 0;
   let startedAt = 0;
@@ -38,7 +40,7 @@
     if (t.id !== shownId) {
       shownId = t.id;
       left = t.duration;
-      // a replacing toast plays its entrance again
+      // A toast that replaces another plays its entrance again.
       for (const a of untrack(() => card)?.getAnimations() ?? []) { a.cancel(); a.play(); }
     }
     if (paused) return;

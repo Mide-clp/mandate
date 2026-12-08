@@ -1,14 +1,15 @@
-// Motion gate (platform/ui), run on an app's
-// built CSS: no transition over 300 ms (var() resolved), no layout or colour transition, keyframes only from the
-// allow-lists, each within its maximum duration, and no global reduced-motion override. Prints "motion ok".
+// Motion gate. It runs on the built CSS of an app and checks these rules:
+// no transition longer than 300 ms (var() resolved); no layout or colour transition;
+// keyframes only from the allow-lists, each within its maximum duration; no global reduced-motion override.
+// It prints "motion ok".
 //
-//   node check-motion.mjs --app tare --css <dir>    an app's build (every .css file under <dir>, recursively)
-//   node check-motion.mjs --self                    platform/ui's own stories build (dist/)
-//   --extra-allow <dir>                             also read every *.json in <dir> (an app's own allow-lists)
+//   node check-motion.mjs --app tare --css <dir>    the build of an app (each .css file below <dir>, recursively)
+//   node check-motion.mjs --self                    the stories build of platform/ui (dist/)
+//   --extra-allow <dir>                             also read each *.json in <dir> (the allow-lists of an app)
 //
-// Allow-lists: the base keyframes below, every motion-allow/shared-*.json (the package's own effects and components),
-// and every motion-allow/<app>-*.json for the app named, one file per screen area ({ "name": maxMs }), so parallel
-// branches never edit the same line. A keyframe allowed for one app is not allowed for another.
+// Allow-lists: the base keyframes below, each motion-allow/shared-*.json (the effects and components of the package),
+// and each motion-allow/<app>-*.json for the named app. There is one file for each screen area ({ "name": maxMs }),
+// so parallel branches never edit the same line. A keyframe allowed for one app is not allowed for another.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -46,8 +47,8 @@ for (const m of css.matchAll(/transition(?:-duration|-property)?\s*:([^;}]*)/g))
   for (const d of v.matchAll(/(\d*\.?\d+)(ms|s)\b/g)) if (toMs(d[1], d[2]) > 300) fail.push(`transition over 300ms: ${m[0].slice(0, 90)}`);
   if (/\b(all|height|width|margin|padding|color|background|background-color|border-color|box-shadow|filter)\b/.test(v)) fail.push(`layout or colour transition: ${m[0].slice(0, 90)}`);
 }
-// The minifier may put the duration before the name (animation:1.8s linear infinite scan-drift), so the name is the
-// one token that is not a time, a number, a timing function or a keyword.
+// The minifier can put the duration before the name (animation:1.8s linear infinite scan-drift).
+// Thus the name is the one token that is not a time, a number, a timing function or a keyword.
 const KW = /^(linear|ease|ease-in|ease-out|ease-in-out|step-start|step-end|infinite|both|forwards|backwards|none|normal|reverse|alternate|alternate-reverse|running|paused|initial|inherit|unset)$/;
 for (const m of css.matchAll(/animation\s*:\s*([^;}]*)/g)) {
   const v = m[1].replace(/var\((--motion-[\w-]+)\)/g, (_, k) => `${vars[k] ?? 9999}ms`);

@@ -8,7 +8,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/sharecard/themes/tare"
 )
 
-// Many requests at once draw safely and agree.
+// Many requests at the same time draw safely and give the same result.
 func TestConcurrent(t *testing.T) {
 	r := renderer(t, tare.Theme(), sharecard.Options{Dir: t.TempDir(), Entries: 2})
 	var wg sync.WaitGroup

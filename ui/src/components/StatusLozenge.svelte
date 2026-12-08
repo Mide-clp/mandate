@@ -1,11 +1,10 @@
 <!--
-  StatusLozenge: glyph plus word plus colour, two words max, never truncated (pairing rule). Shared by
-  platform/ui. Thirteen tones map to the closed vocabulary; neutral tones carry no tint. The word can be
-  overridden for the variants that carry a time or an amount ("Cooldown until 14:20", "Off by $0.01").
-  Stages: a stage is not a status, so an app's lifecycle stage (Idea to Closed, or
-  Screening to Closed) renders with status "stage" (glyph plus word, no tint) or "stage-quiet" (muted), its own word
-  and its own glyph.
-  Props: status, word, glyph (overrides the tone's glyph), flash (set when the value changed; the cell flashes once).
+  StatusLozenge: a glyph, a word and a colour. It has two words at most and is never truncated.
+  Thirteen tones map to the closed vocabulary. Neutral tones have no tint.
+  The word can change for the variants that include a time or an amount ("Cooldown until 14:20", "Off by $0.01").
+  Stages: a stage is not a status. The lifecycle stage of an app (Idea to Closed, or Screening to Closed) renders with
+  status "stage" (glyph and word, no tint) or "stage-quiet" (muted), with its own word and its own glyph.
+  Props: status, word, glyph (replaces the glyph of the tone), flash (set when the value changed; the cell flashes one time).
 -->
 <script lang="ts" module>
   export type Status = 'queued' | 'running' | 'done' | 'failed' | 'cancelled' | 'waiting' | 'cooldown' | 'vetoed' | 'dropped' | 'info' | 'log'

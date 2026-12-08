@@ -1,9 +1,10 @@
 <!--
-  RelativeTime: relative for the last 24 hours ("9 s ago", "3 min ago", "1 h 04 min ago"), absolute after
-  ("9 Oct 14:02 UTC"); the exact instant with its UTC offset in a plain tooltip on hover and focus.
-  Ticks by text swap with no fade. Carries data-mask because its text changes with the clock.
-  Props: at (ISO 8601), prefix (text before the value, e.g. "checked"), compact (past 24 hours print the day only,
-  "Thu 8 Oct", for tight row columns; the tooltip keeps the exact instant).
+  RelativeTime: relative for the last 24 hours ("9 s ago", "3 min ago", "1 h 04 min ago").
+  After 24 hours, it is absolute ("9 Oct 14:02 UTC").
+  A plain tooltip on hover and focus shows the exact instant with its UTC offset.
+  Each tick changes the text with no fade. It has data-mask, because its text changes with the clock.
+  Props: at (ISO 8601), prefix (text before the value, for example "checked"), compact (times older than 24 hours
+  print the day only, "Thu 8 Oct", for narrow row columns; the tooltip keeps the exact instant).
 -->
 <script lang="ts">
   import Tip from './tips/Tip.svelte';
@@ -32,8 +33,8 @@
 
 <Tip text={full}>
   {#snippet trigger(props)}
-    <!-- The exact time lives in the tooltip, so the figure takes focus to open it from the keyboard (WCAG 1.4.13, 2.1.1);
-         it reads as text, not as a control, so it stays a time element rather than a button. -->
+    <!-- The exact time is in the tooltip. Thus the figure takes focus, so the keyboard can open it (WCAG 1.4.13, 2.1.1).
+         It reads as text, not as a control. Thus it stays a time element, not a button. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <time {...props} datetime={valid ? new Date(t).toISOString() : undefined} class="t-data rel" data-component="RelativeTime" data-mask tabindex="0">{#if prefix}<span class="prefix">{prefix} </span>{/if}{text}</time>
   {/snippet}

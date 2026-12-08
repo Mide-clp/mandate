@@ -1,13 +1,14 @@
 <!--
-  EquityCurve: the portfolio's value over time from its position log (the line chart form:
-  money includes what the trading earned or lost). One ink line for value, a dashed muted line for what was put in,
-  the latest point in the accent, the first and last day under the plot and the low and high at the left. Daily
-  closes (the last log point of each UTC day). The value line traces in once per mount; refetches swap instantly;
-  reduced motion draws it fully formed.
-  Shared by platform/ui: plain points and words as props; draws once on first sight. A desk
-  passes cumulative realized P&L as value and zero as invested (investedWord "break even").
-  Props: points ({ date, value, invested }[] oldest first, several a day allowed: the last of each UTC day is kept),
-  height (px), fmt, day, valueWord, investedWord, allowNonPositive (keep values at or under zero; default false).
+  EquityCurve: the value of the portfolio over time, from its position log.
+  The money includes what the trading earned or lost.
+  It has one ink line for the value and a dashed muted line for the money put in.
+  The latest point is in the accent. The first and last day are below the plot. The low and high are on the left.
+  It uses daily closes (the last log point of each UTC day).
+  The value line traces in one time for each mount. Refetches change it at once. Reduced motion draws it complete.
+  A desk gives the cumulative realized P&L as value and zero as invested (investedWord "break even").
+  Props: points ({ date, value, invested }[], oldest first; more than one each day is allowed, and the last of each
+  UTC day stays), height (px), fmt, day, valueWord, investedWord, allowNonPositive (keep values at or below zero;
+  default false).
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -48,10 +49,10 @@
   });
   function draw() {
     if (!line) return () => {};
-    // pathLength 1 keeps the dash right while the width settles after mount (the path grows as the figure measures).
+    // pathLength 1 keeps the dash correct while the width settles after mount. The path grows as the figure measures.
     line.setAttribute('pathLength', '1');
     const a = line.animate([{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: 700, delay: 150, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' });
-    const stop = () => { try { a.finish(); } catch { /* done */ } };
+    const stop = () => { try { a.finish(); } catch { /* Already finished. */ } };
     window.addEventListener('pointerdown', stop, { capture: true, once: true });
     a.finished.then(() => { a.cancel(); line?.removeAttribute('pathLength'); }).catch(() => undefined);
     return stop;

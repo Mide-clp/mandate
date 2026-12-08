@@ -1,7 +1,7 @@
 /**
- * Idle life (after Feather Atlas): after 1.8 s without pointer, key, wheel or touch
- * input, :root[data-idle] is set so a stage can breathe (the case arc's tip, the live dot); any input clears it at
- * once. Under reduced motion it is never set.
+ * Idle life. After 1.8 s with no pointer, key, wheel or touch input, it sets :root[data-idle].
+ * Then a stage can pulse (the tip of the case arc, the live dot). Any input clears it at once.
+ * With reduced motion, it is never set.
  */
 import { motion } from './motion.svelte';
 

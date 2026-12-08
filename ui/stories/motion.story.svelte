@@ -25,7 +25,7 @@
   let vdir = $state(1);
   const setView = (v: 'cards' | 'table') => { vdir = v === 'table' ? 1 : -1; view = v; };
 
-  const press = () => { try { sessionStorage.removeItem('ui.story.press'); } catch { /* */ } if (armPress({ key: 'ui.story.press' })) setTimeout(() => runEntrance({ key: 'ui.story.press', blocks: '[data-enter]', head: '.story-head', headLines: '.story-head > span', rows: '.story-rows > li', tiles: '.story-tiles > div' }), 300); };
+  const press = () => { try { sessionStorage.removeItem('ui.story.press'); } catch { /* No storage. */ } if (armPress({ key: 'ui.story.press' })) setTimeout(() => runEntrance({ key: 'ui.story.press', blocks: '[data-enter]', head: '.story-head', headLines: '.story-head > span', rows: '.story-rows > li', tiles: '.story-tiles > div' }), 300); };
 </script>
 
 <div class="press-sheet" aria-hidden="true">

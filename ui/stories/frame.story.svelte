@@ -6,7 +6,7 @@
   ui.state = 'trading';
   ui.stateWords = { trading: 'Paper · trading', halted: 'Halted' };
   setGlossary([{ term: 'Exit value', def: 'What the position would fetch if sold now, after slippage and fees.' }, { term: 'Mark value', def: 'Size times the last traded price.' }]);
-  try { sessionStorage.removeItem('ui.story.typed'); } catch { /* private window */ }
+  try { sessionStorage.removeItem('ui.story.typed'); } catch { /* Private window: no storage. */ }
   let tab = $state('open');
   const pages = [{ id: 'open', label: 'Open', count: 3 }, { id: 'closed', label: 'Closed today', count: 6 }, { id: '14d', label: 'Last 14 days' }, { id: 'rules', label: 'Stop rules and breakers' }];
   const items: TickItem[] = [

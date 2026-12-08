@@ -1,14 +1,14 @@
 <!--
-  Lede: a screen's opening (editorial signatures; adapted drop cap). A micro-label kicker, then a large mono figure
-  beside a two-line headline: the head in ink, the detail in muted ink. The figure does the drop cap's job with data.
-  Server-composed copy only (the narration rule): the screen passes the strings it was given.
-  Typed (the Mainframe prompt's typewriter, 11 Oct 2026): on the first visit of a session the detail line types
-  itself, one character every 28 ms after 500 ms, with a blinking caret while it types; screen readers get the
-  whole sentence at once. Later visits and reduced motion show it whole.
+  Lede: the opening of a screen.
+  A micro-label kicker, then a large mono figure next to a two-line headline.
+  The head is in ink. The detail is in muted ink. The figure does the job of a drop cap, with data.
+  Use only copy that the server composes: the screen gives the strings it got.
+  Typed: on the first visit in a session, the detail line types itself.
+  It types one character every 28 ms after 500 ms, with a blinking caret.
+  Screen readers get the full sentence at once. Later visits and reduced motion show the full line.
   The first mention of a glossary term in head or detail gets its quick definition (Termed).
-  Shared by platform/ui.
-  Props: kicker, figure (number or short string; omitted for a text-only lede), head, detail, typed, typedKey, size.
-  Hooks: [data-lede], .line (each headline line, for the entrance line-mask reveal).
+  Props: kicker, figure (a number or a short string; omit it for a text-only lede), head, detail, typed, typedKey, size.
+  Hooks: [data-lede], .line (each headline line, for the line-mask reveal on entry).
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -16,9 +16,9 @@
   import Termed from './Termed.svelte';
   let { kicker, figure, head, detail, typed = false, typedKey = 'longtail.typed', size = 'default' }: {
     kicker: string; figure?: string | number | null; head: string; detail?: string; typed?: boolean;
-    /** Session key that remembers the typed detail was seen; each app or screen may keep its own. */
+    /** The session key that records that the typed detail was seen. Each app or screen can use its own key. */
     typedKey?: string;
-    /** hero: the figure at the hero size (96/88, 48 on hand) for a screen's one big count. */
+    /** hero: the figure at the hero size (96/88, 48 on hand), for the one big count of a screen. */
     size?: 'default' | 'hero';
   } = $props();
   const first = (() => { try { const seen = sessionStorage.getItem(typedKey) === '1'; sessionStorage.setItem(typedKey, '1'); return !seen; } catch { return false; } })();
@@ -48,8 +48,8 @@
 <style>
   .lede { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--size-5); align-items: start; padding-bottom: var(--size-6); }
   .lede.nofig { grid-template-columns: minmax(0, 1fr); }
-  /* Desk: the lede opens with the same 2 px rule and 12 px as every BlockHead, so the main column's first rule and
-     kicker sit on the side column's first rule and label (system v2 alignment). */
+  /* Desk: the lede starts with the same 2 px rule and 12 px as each BlockHead.
+     Thus the first rule and kicker of the main column align with the first rule and label of the side column. */
   @media (width >= 1024px) { .lede:first-child { border-top: var(--rule-width, 1px) solid var(--rule-color, var(--border-subtle)); padding-top: var(--size-3); } }
   .kicker { grid-column: 1 / -1; margin: 0 0 10px; color: var(--fg-muted); }
   .figure { font-family: var(--font-figure); font-variant-numeric: var(--figure-numeric); font-size: var(--text-display); line-height: var(--text-display-lh); font-weight: 500; letter-spacing: var(--tracking-display); font-feature-settings: "calt" 0; }

@@ -1,25 +1,27 @@
-# The data-folder pattern every Long Tail app uses. Copy the parts you need
-# into your app's compose.yml. Everything that matters lives in one host
-# folder, DATA_DIR (default ./data, gitignored), bind-mounted, never in a
-# named or anonymous volume: it survives `docker compose down -v`, rebuilds
-# and upgrades, and a backup is a copy of that folder or a pg_dump. Two
-# clones on one machine each have their own ./data.
+# The data-folder pattern of all Long Tail apps.
+# Copy the necessary parts into the compose.yml of your app.
+# All important data is in one bind-mounted host folder: DATA_DIR (default ./data, which git ignores).
+# The data is never in a named or anonymous volume.
+# Thus it stays after `docker compose down -v`, rebuilds and upgrades.
+# A backup is a copy of that folder, or a pg_dump.
+# Two clones on one machine each have their own ./data.
 #
 #   cp .env.example .env && docker compose up
 #
-# Keys: put the prerequisite keys as one-value files in KEYS_DIR (default
-# ./data/keys) or as plain variables in .env. Keys the app can make (a
-# publisher key, a master key) are created there on first start, and only a
-# public address goes to the log. The app only ever shows live data: with no
-# keys it starts, says which key it needs, and begins collecting as soon as
-# one is added, without a restart.
+# Keys: put the necessary keys as one-value files in KEYS_DIR (default ./data/keys).
+# You can also put them as plain variables in .env.
+# The app makes some keys itself on first start, for example a publisher key or a master key.
+# Only a public address goes to the log.
+# The app shows only live data.
+# With no keys, it starts and tells which key it needs.
+# When you add the key, it starts to collect data without a restart.
 #
-# Two database modes. Bundled (this file alone): the db service below, its
-# data in DATA_DIR/postgres. External: your own Postgres through
-# DATABASE_URL, no db container: lay compose.db-external.example.yml over
-# this file (COMPOSE_FILE in .env; see env.db.example). Either way the app
-# waits for the database, runs every migration on an empty one (go/db.Start)
-# and starts collecting at once.
+# There are two database modes.
+# Bundled (this file alone): the db service below, with its data in DATA_DIR/postgres.
+# External: your own Postgres through DATABASE_URL, with no db container.
+# For external, put compose.db-external.example.yml over this file (COMPOSE_FILE in .env; see env.db.example).
+# In both modes, the app waits for the database and runs all migrations on an empty database (go/db.Start).
+# Then it starts to collect data immediately.
 
 name: ${COMPOSE_PROJECT_NAME:-example-app}
 

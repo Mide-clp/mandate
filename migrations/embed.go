@@ -1,13 +1,13 @@
-// Package migrations is the platform's base migration folder: on an empty
-// database it creates the tables the platform's own Go code reads (settings
-// with the kill_switch row, loop_runs, api_calls, console_sessions) and
-// stream_rows for go/stream. Apps
-// apply it before their own folder:
+// Package migrations is the base migration folder of the platform.
+// It makes the tables that the platform Go code reads.
+// These are settings (with the kill_switch row), loop_runs, api_calls and console_sessions.
+// It also makes stream_rows for go/stream.
+// Apps apply it before their own folder:
 //
 //	db.MigrateWith(ctx, pool, db.Options{}, migrations.Folder, app.Folder)
 //
-// Applied files are recorded in public.platform_schema_migrations, so an
-// app's own folder can keep the default schema_migrations table.
+// The runner records the applied files in public.platform_schema_migrations.
+// Thus the app's own folder can use the default schema_migrations table.
 package migrations
 
 import (
@@ -16,7 +16,7 @@ import (
 	"github.com/mide-clp/longtail-platform/go/db"
 )
 
-// FS is the folder's .sql files.
+// FS holds the .sql files of the folder.
 //
 //go:embed *.sql
 var FS embed.FS

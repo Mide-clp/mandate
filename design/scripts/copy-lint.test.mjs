@@ -12,12 +12,12 @@ const kinds = (f) => f.map((x) => `${x.line}:${x.kind}:${x.rule ?? x.words}`);
 test('Svelte: template text, prose attributes and strings in expressions, with their lines', () => {
   const src = [
     '<script lang="ts">',
-    "  import { fill } from './x';", // an import line is code
+    "  import { fill } from './x';", // An import line is code.
     "  const title = 'Your closed trades';",
-    "  let cls = 'bar fill';", // a class list is code
+    "  let cls = 'bar fill';", // A class list is code.
     '</script>',
     '',
-    '<div class="fill route">', // class values are code
+    '<div class="fill route">', // Class values are code.
     '  <p>You lost money in this period.</p>',
     '  <Tip label="The median trade" />',
     '  <span>{ok ? \'Every fill checked\' : n}</span>',
@@ -37,7 +37,7 @@ test('text runs continue through inline tags and components and break at block t
   assert.equal(f[0].words, 28);
   const split = `<p>${words(14)}</p>\n<p>${words(14)}.</p>`;
   assert.deepEqual(lintSource('c.svelte', split), []);
-  // a sentence break after a full stop, not inside 16.63
+  // A sentence break after a full stop, not inside 16.63.
   assert.deepEqual(lintSource('d.svelte', `<p>You lost 16.63 SOL on ${words(20)}. ${words(20)}.</p>`), []);
 });
 
@@ -47,8 +47,8 @@ test('TS copy files: literals, template literals with ${} as one word, ignores a
     "export const copy = {",
     "  title: 'What it cost, after costs',",
     '  sub: (n: number) => `Based on ${n} fills from the arrival price`,',
-    "  key: 'help.position',", // a key is code
-    "  ok: 'Powered by CoinGecko API',", // the attribution stays
+    "  key: 'help.position',", // A key is code.
+    "  ok: 'Powered by CoinGecko API',", // The attribution stays.
     "  bad: 'The API answered',",
     "  // copy-lint-ignore: the voice file's own example",
     "  quoted: 'Not a round trip',",

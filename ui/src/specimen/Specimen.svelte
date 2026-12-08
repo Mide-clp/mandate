@@ -1,20 +1,25 @@
 <!--
-  Specimen: the struck 3D medallion with its nodes in orbit (platform/ui;
-  case stage). A metal medal per subject (lathe rim, procedural faces with a guilloche rosette, the symbol struck deep
-  and an inscription ring, tinted by the subject's hue), and one bead per node in orbit (size by weight, ink or
-  success when for, danger when against, muted when neutral).
-  Drag to turn with inertia; wheel (once focused) or pinch to zoom; double-click or 0 resets; arrow keys turn and
-  + and - zoom on the focused stage. Idle sway after 1.8 s still. A new subject arrives with the 780 ms
-  direction-aware switch. Lights follow Paper and Night. Hovering a bead calls onhover(id); hot lights a bead and
-  shows its tooltip, so a list beside it can drive it too.
-  three 0.170.0 is fetched with a dynamic import on mount; the canvas follows its box, the pixel ratio is at most 2,
-  the loop runs only on screen in a visible tab, and everything (the WebGL context included) is disposed on destroy.
-  Fallback, designed rather than absent: no WebGL, a software rasteriser (unless localStorage longtail_specimen is
-  "force" or longtail.specimen is "on"), a renderer that fails, or reduced motion (the system's or the app's)
-  show the flat struck face with the beads drawn round it, still; onfail() is called so a parent may show its own.
+  Specimen: the struck 3D medallion, with its nodes in orbit.
+  Each subject gets a metal medal: a lathe rim, procedural faces with a guilloche rosette, the symbol struck deep,
+  and an inscription ring. The hue of the subject tints it.
+  Each node is one bead in orbit. Its size comes from its weight.
+  Its colour: ink or success when for, danger when against, muted when neutral.
+  Controls: drag to turn, with inertia. Wheel (after focus) or pinch to zoom. Double-click or 0 resets.
+  On the focused stage, the arrow keys turn it, and + and - zoom.
+  After 1.8 s with no input, it sways. A new subject arrives with the 780 ms switch that follows the direction.
+  The lights follow Paper and Night.
+  Hover on a bead calls onhover(id). hot lights a bead and shows its tooltip, so a list next to it can also control it.
+  On mount, a dynamic import gets three 0.170.0. The canvas follows its box. The pixel ratio is 2 or less.
+  The loop runs only on screen in a visible tab. On destroy, it disposes of everything, also the WebGL context.
+  Fallback: in these cases, it shows the flat struck face with the beads drawn around it, with no motion:
+    no WebGL;
+    a software rasteriser (unless localStorage longtail_specimen is "force" or longtail.specimen is "on");
+    a renderer that fails;
+    reduced motion (of the system or of the app).
+  It then calls onfail(), so a parent can show its own fallback.
   Props: subject (SpecimenSubject: id, name, symbol, hue, score, stage, inscription, nodes), dir (+1 or -1), hot (a
-  node id or null), onhover(id), onfail(), focused, frame ([x, y, scale]: where the medal sits across and down the
-  box, 0 to 1, and its size), still (force the flat face), label (the accessible name; one is composed otherwise).
+  node id or null), onhover(id), onfail(), focused, frame ([x, y, scale]: the position of the medal across and down
+  the box, 0 to 1, and its size), still (force the flat face), label (the accessible name; if absent, it makes one).
   Hooks: [data-component="Specimen"][data-state="loading"|"ready"|"flat"][data-switching], .tip[role=tooltip].
 -->
 <script lang="ts">
@@ -70,7 +75,7 @@
         onhover: (i) => { const id = i === null ? null : nodes[i]?.id ?? null; if (id !== hot) onhover?.(id); },
         onswitch: (on) => { switching = on; },
         ongrab: (on) => { grabbing = on; },
-        onpoke: () => { if (!hinted) { hinted = true; try { localStorage.setItem(HINT_KEY, '1'); } catch { /* ignore */ } } },
+        onpoke: () => { if (!hinted) { hinted = true; try { localStorage.setItem(HINT_KEY, '1'); } catch { /* No storage: ignore. */ } } },
       }, { reduced: false, soft: gl.soft });
       if (dead) { eng.destroy(); return; }
       untrack(() => eng.setSubject(face(), toEngine(), dir));
@@ -90,7 +95,7 @@
     try { hinted = localStorage.getItem(HINT_KEY) === '1'; } catch { hinted = false; }
     return () => { dead = true; stop(); };
   });
-  // Start the engine when the 3D view is wanted and the canvas is in the page; tear it down when it is not.
+  // Start the engine when the 3D view is necessary and the canvas is in the page. Stop it when it is not.
   $effect(() => {
     if (flat) { untrack(stop); return; }
     if (canvas && box) untrack(start);
@@ -103,7 +108,7 @@
   $effect(() => { engine?.setHot(hotIndex >= 0 ? hotIndex : null); });
   $effect(() => { const [x, y, k] = frame ?? (focused ? [0.7, 0.5, 0.62] : [0.77, 0.5, 0.52]); engine?.setFraming(x, y, k); });
 
-  // The flat face: painted once per subject (after the fonts), beads drawn round it on the same frame.
+  // The flat face: painted one time for each subject (after the fonts), with the beads drawn around it on the same frame.
   let flatSrc = $state('');
   $effect(() => {
     if (!flat) return;

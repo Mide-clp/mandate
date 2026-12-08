@@ -1,10 +1,10 @@
 <!--
-  JobWaffle: today's jobs as a grid of small squares (Activity desk card "Today"). One square per job finished since
-  00:00 UTC: filled ink for a job that finished, a red ring for one that failed, so the share of failures reads at a
-  glance. Past 160 jobs each square stands for more than one and the legend says how many. The squares print in, row
-  by row, the first time the card rises into view; on hover of the card the failed ones lift.
-  Props: done, failed.
-Shared by platform/ui: it marks itself for its first-sight print; the words are props (okWord, badWord, unitWord).
+  JobWaffle: the jobs of today as a grid of small squares. There is one square for each job finished since 00:00 UTC.
+  A job that finished is filled ink. A job that failed is a red ring. Thus the share of failures is clear at once.
+  After 160 jobs, each square is more than one job, and the legend gives the number.
+  The first time the card rises into view, the squares print in, row by row. It marks itself for this.
+  On hover of the card, the failed squares lift.
+  Props: done, failed, okWord, badWord, unitWord.
 -->
 <script lang="ts">
   import { reveal } from '../motion/reveal';

@@ -1,62 +1,56 @@
-"""Moving to another AI service when one reaches its cap (13 Oct 2026).
+"""Moving to another AI service when one reaches its cap.
 
-The operator: "the idea is we've a max daily cap and a cap per provider, if
-we've not reached our max daily cap, but we've reached per provider, we
-should move to next provider where their cap hasn't reached". On 13 Oct
-DeepSeek was over its own $2.00, Anthropic was off and Gemini had $1.89 of
-its own cap left, with room in the daily cap and in Deep research's budget,
-yet six signed-off deep dives waited: agent_research listed only DeepSeek
-and Anthropic, so Gemini was never tried.
+Rule: while the daily cap is not reached, a service at its own cap gives its
+work to the next service that is below its cap.
 
 Two layers, in this order:
 
-1. Each step's own chain, the operator's list in AI models: one model from
-   each AI service (DeepSeek, Gemini, Anthropic), in the operator's order,
-   each row on or off. Walked top to bottom as before.
-2. The automatic fallback, the safety net after that list: when every row
-   is off, over its cap, cooling down or has no key, the other AI services
-   the list does not name are tried, each with its model of the same tier
-   (TIER_MODELS), when it can do the step (CAN: tool use for the research
-   loops, JSON for the single shots, grounded search for web search). Order:
-   the policy's preference (the order the services first appear in it), then
-   price, cheapest first. A service the operator turned off is never used
-   (the same skip as any row); a row the operator turned off for a step
-   excludes that service from the step's fallback too. The setting
-   ai_fallback ("Move to another AI service when one reaches its cap", on by
-   default) turns the automatic layer off; the operator's own list always
-   applies.
+1. The chain of each step: the list of the operator in AI models. It has one
+   model from each AI service (DeepSeek, Gemini, Anthropic), in the order of
+   the operator. Each row is on or off. The walk goes from top to bottom.
+2. The automatic fallback, the safety net after that list. When each row is
+   off, over its cap, cooling down or has no key, the walk tries the other
+   AI services that the list does not name. Each uses its model of the same
+   tier (TIER_MODELS), if it can do the step (CAN: tool use for the research
+   loops, JSON for the single shots, grounded search for web search).
+   Order: the preference of the policy (the order in which the services
+   first appear in it), then price, cheapest first. A service that the
+   operator turned off is never used (the same skip as for any row). A row
+   that the operator turned off for a step also removes that service from
+   the fallback of the step. The setting ai_fallback ("Move to another AI
+   service when one reaches its cap", on by default) turns the automatic
+   layer off. The list of the operator always applies.
 
-The core makes the same computation for Controls, the queue and Settings
-(core/internal/controls/fallback.go); the tables here and there are kept
-equal by a core test, and both read testdata/fallback_cases.json.
+The core makes the same calculation for Controls, the queue and Settings
+(core/internal/controls/fallback.go). A core test keeps the tables here and
+there equal, and the two read testdata/fallback_cases.json.
 
 Money: a fallback is priced at its own rates before a deep dive starts
-(ratio, below): a dearer model must still fit what is left of the stage
-budget and the daily cap (worker/services.py, budgets.py), else the stage
-waits. The per session and per case caps bound every session whatever its
-model, and the native loop checks the service's own cap before every turn,
-so a session that reaches it mid dive stops and the role moves on
-(pipeline.py).
+(ratio, below). A more expensive model must still fit in the remaining stage
+budget and daily cap (worker/services.py, budgets.py). Else the stage waits.
+The caps for each session and each case limit each session, for any model.
+The native loop checks the cap of the service before each turn. Thus a
+session that reaches it mid dive stops, and the role moves on (pipeline.py).
 """
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
 from typing import Any
 
-# The services, in the order the app lists them.
+# The services, in the order that the app lists them.
 PROVIDERS = ("deepseek", "google", "anthropic")
 NAMES = {"deepseek": "DeepSeek", "google": "Gemini", "anthropic": "Anthropic"}
 
-# Each service's model for a tier (the policy's cheap, standard and deep).
-# Gemini 3.8 Flash is Google's cheapest and newest model with a price, half
-# Gemini 3.5 Flash's, so it stands for every tier.
+# The model of each service for a tier (the cheap, standard and deep tiers of
+# the policy). Gemini 3.8 Flash is the cheapest and newest Google model with
+# a price, at half the price of Gemini 3.5 Flash. Thus it is used for all tiers.
 TIER_MODELS: dict[str, dict[str, str]] = {
     "deepseek": {"cheap": "deepseek-flash", "standard": "deepseek-v4-pro", "deep": "deepseek-v4-pro"},
     "google": {"cheap": "gemini-3.8-flash", "standard": "gemini-3.8-flash", "deep": "gemini-3.8-flash"},
     "anthropic": {"cheap": "claude-haiku-5-5", "standard": "claude-sonnet-5-5", "deep": "claude-opus-5-5"},
 }
 
-# A model's own cost class, the tier gate a fallback row is judged by.
+# The cost class of a model: the tier gate for a fallback row.
 MODEL_TIER: dict[str, str] = {
     "deepseek-flash": "cheap", "deepseek-v4-flash": "cheap", "deepseek-v4-pro": "standard",
     "gemini-3.8-flash": "cheap", "gemini-3.5-flash": "standard",
@@ -76,10 +70,10 @@ NEEDS: dict[str, tuple[str, ...]] = {
     "meme_lookup": ("json",),
 }
 
-# What each service can do through the platform's own clients: the native
+# What each service can do through the clients of the platform: the native
 # tool loop (DeepSeek, and Gemini through its OpenAI compatible endpoint),
 # the Claude Agent SDK (Anthropic), the single shot (all three, JSON mode)
-# and grounded search (Gemini's google_search tool only).
+# and grounded search (only the google_search tool of Gemini).
 CAN: dict[str, frozenset[str]] = {
     "deepseek": frozenset({"tools", "json", "long_context", "long_output", "thinking"}),
     "google": frozenset({"tools", "json", "long_context", "long_output", "web_search"}),
@@ -94,29 +88,29 @@ LACKS = {
     "web_search": "has no grounded web search here (only Gemini does)",
 }
 
-# Blended price weights per million tokens: uncached input, cache reads,
-# output, the mix of the last week's research turns (7.3M uncached, 32.6M
-# cached, 3.9M out, about 2 : 8 : 1).
+# Blended price weights for each million tokens: uncached input, cache reads
+# and output. The mix comes from the research turns of the last week (7.3M
+# uncached, 32.6M cached, 3.9M out, about 2 : 8 : 1).
 MIX = (2.0, 8.0, 1.0)
-# The headline rate tier of each service, as the core's model_prices row
-# names it (core/internal/settings: input_per_m is this tier's).
+# The headline rate tier of each service, as the model_prices row of the core
+# names it (core/internal/settings: input_per_m is the rate of this tier).
 HEADLINE_TIER = {"deepseek": "peak", "google": "le_200k", "anthropic": "standard"}
 
-# The words a session stops with when its service reaches its own cap mid
-# dive; not an outage (no cooldown), the role moves to the next service.
+# The words that stop a session when its service reaches its own cap mid
+# dive. This is not an outage (no cooldown). The role moves to the next service.
 CAP_STOP = "service over its own cap"
 
 
-# Task classes whose automatic fallback is off whatever the ai_fallback
-# setting says (the desk's task classes never move to another
-# service on their own). The operator's own list still applies to them. An
-# app names its own classes with set_auto_fallback; the default names
-# none, so its chains are as before.
+# Task classes whose automatic fallback is off, for any ai_fallback setting.
+# For example, the task classes of a desk never move to another service on
+# their own. The list of the operator still applies to them. An app names its
+# own classes with set_auto_fallback. The default names none, so the chains do
+# not change.
 NO_AUTO_FALLBACK: set[str] = set()
 
 
 def set_auto_fallback(task: str, on: bool) -> None:
-    """Turn the automatic fallback on or off for one task class."""
+    """Turns the automatic fallback on or off for one task class."""
     if on:
         NO_AUTO_FALLBACK.discard(task)
     else:
@@ -124,10 +118,9 @@ def set_auto_fallback(task: str, on: bool) -> None:
 
 
 def turn_off_auto_fallback(tasks: Iterable[str] | None = None) -> None:
-    """Turn the automatic fallback off for an app's task classes, the
-    desk's (models.DESK_TASKS) when none are named. The desk's worker calls
-    this at start; an app that never does keeps its chains as they
-    are."""
+    """Turns the automatic fallback off for the task classes of an app. The
+    default is the classes of the desk (models.DESK_TASKS). The desk worker
+    calls this at start. An app that does not call it keeps its chains."""
     from .models import DESK_TASKS
     for t in (DESK_TASKS if tasks is None else tasks):
         set_auto_fallback(t, False)
@@ -150,12 +143,12 @@ def model_for(provider: str, tier: str) -> str:
 
 
 def blended(provider: str, model: str, table: dict[str, Any] | None) -> float | None:
-    """USD per million tokens at the MIX, from the price table's headline
-    tier; None when the model has no price."""
+    """USD for each million tokens at the MIX, from the headline tier of the
+    price table. None when the model has no price."""
     if not table:
         return None
     from .loops import find_price
-    m = find_price(table, provider, model)  # the row in force now
+    m = find_price(table, provider, model)  # The row that applies now.
     if m is None:
         return None
     tiers = m.get("tiers") or {}
@@ -169,7 +162,7 @@ def blended(provider: str, model: str, table: dict[str, Any] | None) -> float | 
 
 
 def ratio(a: Any, b: Any, table: dict[str, Any] | None) -> float:
-    """What b costs against a, at the MIX; 1 when either has no price."""
+    """The cost of b against a, at the MIX. 1 when one of them has no price."""
     pa, pb = blended(a.provider, a.model, table), blended(b.provider, b.model, table)
     if not pa or pb is None:
         return 1.0
@@ -177,8 +170,8 @@ def ratio(a: Any, b: Any, table: dict[str, Any] | None) -> float:
 
 
 def preference(policy: dict[str, list[Any]]) -> list[str]:
-    """The services in the order they first appear in the policy (rows
-    turned on); a service it never names is not in the list."""
+    """The services in the order that they first appear in the policy (rows
+    turned on). A service that the policy never names is not in the list."""
     seen: list[str] = []
     for entries in policy.values():
         for c in entries:
@@ -195,10 +188,10 @@ def role_tier(entries: Iterable[Any]) -> str:
 
 
 def auto_entries(task: str, policy: dict[str, list[Any]], table: dict[str, Any] | None = None) -> list[Any]:
-    """The automatic fallback rows for a step: every service its list does
-    not name (a row turned off names it too, as excluded), that can do the
-    step, with its model of the step's tier; by the policy's preference,
-    then price, cheapest first."""
+    """The automatic fallback rows for a step: each service that its list does
+    not name (a row that is turned off also names it, as excluded) and that
+    can do the step, with its model of the tier of the step. Ordered by the
+    preference of the policy, then price, cheapest first."""
     from .models import Choice
     if task in NO_AUTO_FALLBACK:
         return []
@@ -215,8 +208,8 @@ def auto_entries(task: str, policy: dict[str, list[Any]], table: dict[str, Any] 
     rank = {p: i for i, p in enumerate(pref)}
 
     def key(c):
-        # services the policy names elsewhere first, in its order; then the
-        # rest by price, cheapest first (an unpriced model last)
+        # First the services that the policy names elsewhere, in its order.
+        # Then the other services by price, cheapest first (an unpriced model last).
         price = blended(c.provider, c.model, table)
         return (rank.get(c.provider, len(rank)), price if price is not None else float("inf"), PROVIDERS.index(c.provider))
     return sorted(out, key=key)
@@ -224,24 +217,24 @@ def auto_entries(task: str, policy: dict[str, list[Any]], table: dict[str, Any] 
 
 def chain(task: str, policy: dict[str, list[Any]], *, enabled: bool = True,
           table: dict[str, Any] | None = None) -> list[Any]:
-    """The step's whole chain: the operator's rows, then (when the setting
-    is on) the automatic ones."""
+    """The full chain of the step: the rows of the operator, then the
+    automatic rows (when the setting is on)."""
     rows = list(policy.get(task, []))
     return rows + (auto_entries(task, policy, table) if enabled else [])
 
 
 def auto_for(policy: dict[str, list[Any]], *, enabled: bool, table: dict[str, Any] | None) -> Callable[[str], list[Any]]:
-    """The `auto` callable models.resolve takes."""
+    """The `auto` callable that models.resolve takes."""
     def auto(task: str) -> list[Any]:
         return auto_entries(task, policy, table) if enabled else []
     return auto
 
 
 def model_name(model: str) -> str:
-    """A model as people say it, the same rule as the core's
-    settings.ModelName with no catalogue name: "gemini-3.8-flash" is
-    "Gemini 3.8 Flash", "deepseek-v4-pro" is "DeepSeek V4 Pro",
-    "claude-haiku-5-5" is "Claude Haiku 5.5"."""
+    """A model name as people say it. The rule is the same as
+    settings.ModelName in the core, with no catalogue name:
+    "gemini-3.8-flash" is "Gemini 3.8 Flash", "deepseek-v4-pro" is
+    "DeepSeek V4 Pro", "claude-haiku-5-5" is "Claude Haiku 5.5"."""
     parts = [p for p in model.split("/")[-1].lower().split("-")]
     out: list[str] = []
     i = 0

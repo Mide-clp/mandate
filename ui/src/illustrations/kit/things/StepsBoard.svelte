@@ -1,6 +1,6 @@
 <!--
-  StepsBoard: one AI session's steps, a standing board listing what it did in order, each step ticked, the last one
-  still running. Drawn at its own origin (the floor under the board).
+  StepsBoard: the steps of one AI session. A standing board lists its steps in order.
+  Each step has a tick. The last step is still running. It is drawn at its own origin (the floor below the board).
 -->
 <script lang="ts">
   import Box from '../Box.svelte';

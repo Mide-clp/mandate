@@ -1,16 +1,18 @@
 <!--
-  ConditionGauge: one condition's rule as a short scale (the asset page redesign, the condition row). The shaded,
-  hatched zone is where the rule fails; the hairline tick is the bar itself; the hollow ring is the reading at lock and
-  the ink dot the reading now. When the gauge first scrolls into view the dot slides from the reading at lock to the
-  reading now (520 ms, ease.studio) and a broken rule's zone pulses once; under reduced motion it is drawn at rest.
-  Without a reading at lock the dot simply lands. The ticks say rule, lock and now; the figures themselves sit in
-  the row beside it, in the core's words. A reading with no number (a soft condition, an event) draws nothing.
-  Shared by platform/ui: an invalidation track draws each invalidation with it.
+  ConditionGauge: shows the rule of one condition as a short scale.
+  The shaded, hatched zone is where the rule fails. The hairline tick is the threshold.
+  The hollow ring is the reading at lock. The ink dot is the reading now.
+  When the gauge first scrolls into view, the dot slides from the reading at lock to the reading now
+  (520 ms, ease.studio). The zone of a broken rule pulses one time. Reduced motion: it draws at rest.
+  Without a reading at lock, the dot only lands.
+  The ticks say rule, lock and now. The figures are in the row next to the gauge, in the words of the core.
+  A reading with no number (a soft condition, an event) draws nothing.
+  An invalidation track uses the gauge to draw each invalidation.
   Props: reading ({ threshold, last_value, value_at_lock }), op (lt, lte, gt, gte), cond (CondState), label (accessible sentence).
   Hooks: [data-component="ConditionGauge"], [data-gauge-zone], [data-gauge-lock], [data-gauge-now], [data-moved].
 -->
 <script lang="ts" module>
-  /** Readings as numbers: the rule's threshold, the reading when the position or thesis was locked, and now. */
+  /** Readings as numbers: the threshold of the rule, the reading when the position or thesis was locked, and now. */
   export type GaugeReading = { threshold: number | null; last_value: number | null; value_at_lock: number | null };
   export type CondState = 'intact' | 'at_risk' | 'broken' | 'cannot' | 'unchecked' | 'faulty';
 </script>

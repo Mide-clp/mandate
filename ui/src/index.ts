@@ -1,7 +1,7 @@
 /**
- * @platform/ui: the platform design system's shared code. Group entry points:
- * @platform/ui/motion, /components, /charts, /specimen, /illustrations, /table, /stage, /shell, /guide; stylesheets at
- * @platform/ui/foundations/{base,effects,layers,press}.css. This root re-exports the groups that have landed.
+ * @platform/ui: the shared code of the platform design system. Group entry points:
+ * @platform/ui/motion, /components, /charts, /specimen, /illustrations, /table, /stage, /shell, /guide.
+ * Stylesheets: @platform/ui/foundations/{base,effects,layers,press}.css. This root exports the groups again.
  */
 export * from './context';
 export * from './motion';

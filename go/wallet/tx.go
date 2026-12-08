@@ -8,21 +8,21 @@ import (
 	"sort"
 )
 
-// MessageHeader is a message's signer and readonly counts.
+// MessageHeader holds the signer and readonly counts of a message.
 type MessageHeader struct {
 	NumRequiredSignatures       uint8
 	NumReadonlySignedAccounts   uint8
 	NumReadonlyUnsignedAccounts uint8
 }
 
-// CompiledInstruction indexes the message's accounts.
+// CompiledInstruction points to the accounts of the message by index.
 type CompiledInstruction struct {
 	ProgramIDIndex uint8
 	Accounts       []uint8
 	Data           []byte
 }
 
-// MessageLookup is a v0 message's use of one lookup table.
+// MessageLookup is the use of one lookup table in a v0 message.
 type MessageLookup struct {
 	Table           PublicKey
 	WritableIndexes []uint8
@@ -253,7 +253,7 @@ func decodeMessage(r *reader) (*Message, error) {
 	return m, nil
 }
 
-// Serialize writes the message bytes (what is signed).
+// Serialize writes the message bytes. These are the bytes that the signer signs.
 func (m *Message) Serialize() []byte {
 	var out []byte
 	if m.Version == 0 {
@@ -295,10 +295,10 @@ func (t *Transaction) Serialize() []byte {
 	return append(out, t.Message.Serialize()...)
 }
 
-// Base64 is the wire transaction in base64 (what the RPC takes).
+// Base64 is the wire transaction in base64, the form that the RPC accepts.
 func (t *Transaction) Base64() string { return base64.StdEncoding.EncodeToString(t.Serialize()) }
 
-// ID is the first signature: the transaction's id.
+// ID is the first signature, which is the id of the transaction.
 func (t *Transaction) ID() Signature {
 	if len(t.Signatures) == 0 {
 		return Signature{}
@@ -314,7 +314,7 @@ func (m *Message) FeePayer() PublicKey {
 	return m.AccountKeys[0]
 }
 
-// Signers are the required signers' keys.
+// Signers are the keys of the required signers.
 func (m *Message) Signers() []PublicKey {
 	n := int(m.Header.NumRequiredSignatures)
 	if n > len(m.AccountKeys) {
@@ -323,8 +323,8 @@ func (m *Message) Signers() []PublicKey {
 	return m.AccountKeys[:n]
 }
 
-// IsWritable reports whether the account at the full index (static keys,
-// then loaded writable, then loaded readonly) is writable.
+// IsWritable reports if the account at the full index is writable.
+// The full index order is static keys, then loaded writable, then loaded readonly.
 func (m *Message) IsWritable(i int, loadedWritable int) bool {
 	n := len(m.AccountKeys)
 	if i >= n {
@@ -338,10 +338,10 @@ func (m *Message) IsWritable(i int, loadedWritable int) bool {
 	return i < n-int(h.NumReadonlyUnsignedAccounts)
 }
 
-// ResolveKeys returns every account key of the message: the static keys,
-// then each lookup's writable addresses, then each lookup's readonly ones,
-// in the runtime's order. tables gives each table's addresses; a missing
-// table or index is an error.
+// ResolveKeys returns all account keys of the message, in the runtime order.
+// The order is the static keys, then the writable addresses of each lookup, then the readonly addresses.
+// tables gives the addresses of each table.
+// A missing table or index is an error.
 func (m *Message) ResolveKeys(tables map[PublicKey][]PublicKey) (keys []PublicKey, loadedWritable int, err error) {
 	keys = append(keys, m.AccountKeys...)
 	var w, ro []PublicKey
@@ -374,11 +374,12 @@ type compileAcct struct {
 	invoked          bool
 }
 
-// Compile builds an unsigned v0 message transaction (legacy when tables is
-// empty and legacy is set) from instructions: the payer first and the
-// only fee payer, every signer and writable account static, and every
-// other account that a given lookup table holds, as
-// the runtime requires (program ids and signers are never looked up).
+// Compile builds an unsigned v0 transaction from instructions.
+// If tables is empty and legacy is set, it builds a legacy transaction.
+// The payer is first and is the only fee payer.
+// All signers and writable accounts are static keys.
+// The other accounts come from a given lookup table when the table holds them.
+// The runtime requires this: it never looks up program ids or signers.
 func Compile(payer PublicKey, ixs []Instruction, blockhash Hash, tables []LookupTable) (*Transaction, error) {
 	order := []PublicKey{payer}
 	acc := map[PublicKey]*compileAcct{payer: {key: payer, signer: true, writable: true}}
@@ -399,7 +400,7 @@ func Compile(payer PublicKey, ixs []Instruction, blockhash Hash, tables []Lookup
 		}
 		add(ix.ProgramID, false, false, true)
 	}
-	// Which accounts a table can carry: not a signer, not invoked.
+	// A table can hold an account only if it is not a signer and not a called program.
 	type loc struct {
 		table int
 		index uint8
@@ -458,8 +459,8 @@ func Compile(payer PublicKey, ixs []Instruction, blockhash Hash, tables []Lookup
 	for i, k := range m.AccountKeys {
 		index[k] = i
 	}
-	// Lookups: per table, writable then readonly; the full index order is
-	// every table's writable, then every table's readonly.
+	// Lookups: for each table, writable then readonly.
+	// The full index order is the writable accounts of all tables, then the readonly accounts.
 	lk := make([]MessageLookup, len(tables))
 	for i, t := range tables {
 		lk[i].Table = t.Key
@@ -509,8 +510,8 @@ func Compile(payer PublicKey, ixs []Instruction, blockhash Hash, tables []Lookup
 	return tx, nil
 }
 
-// Decompile returns the message's instructions with their accounts
-// resolved through the tables (the inspector's view).
+// Decompile returns the instructions of the message, with accounts resolved through the tables.
+// The inspector uses this view.
 func (m *Message) Decompile(tables map[PublicKey][]PublicKey) ([]Instruction, error) {
 	keys, lw, err := m.ResolveKeys(tables)
 	if err != nil {
@@ -534,7 +535,7 @@ func (m *Message) Decompile(tables map[PublicKey][]PublicKey) ([]Instruction, er
 	return out, nil
 }
 
-// SignerIndex finds key among the required signers.
+// SignerIndex finds key in the required signers.
 func (m *Message) SignerIndex(k PublicKey) int {
 	for i, s := range m.Signers() {
 		if bytes.Equal(s[:], k[:]) {

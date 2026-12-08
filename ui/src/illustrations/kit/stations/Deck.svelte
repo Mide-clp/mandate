@@ -1,11 +1,12 @@
 <!--
-  Station 7, the control deck (The guard rails): a fenced deck, the rails literal. The daily budget is a glass jar
-  that coins drop into, with a red limit line it may not pass, and a receipt clipped beside it for the bill check;
-  the AI services are two levers on a panel, one going quiet when it keeps failing while its backup comes on; the big
-  stop button stands on a striped pedestal under a flip-up guard, and you keep a hand near it. Pressed, a red ring
-  rings out and everything stops.
+  Station 7, the control deck (The guard rails): a deck with a fence. The fence is the rails.
+  The daily budget is a glass jar. Coins drop into it. It has a red limit line that the coins must not pass.
+  A receipt on a clip next to it is the bill check.
+  The AI services are two levers on a panel. When one fails again and again, it stops and its backup starts.
+  The big stop button is on a striped pedestal, below a flip-up guard. You keep a hand near it.
+  When you press it, a red ring expands and everything stops.
   Moving parts (data-k): fill (the coins in the jar), drop1-3, billok, ai1, ai1x, lev1, ai2, lev2, cover, btn, ring,
-  and the operator's you7-* hooks.
+  and the you7-* hooks of the operator.
   Props: layer ('back', or 'front': the front rails).
 -->
 <script lang="ts">
@@ -28,7 +29,7 @@
     {#each [-65, 0, 65] as x (x)}<polyline points={pts(P(x, -D + 8, 0), P(x, D - 8, 0))} />{/each}
     <polyline points={pts(P(-W + 8, 0, 0), P(W - 8, 0, 0))} />
   </g>
-  <!-- back rails -->
+  <!-- Back rails. -->
   {#each backX as x (x)}<polyline class="sl3 ln" stroke-width="2.2" points={pts(P(x, -D, 0), P(x, -D, 24))} />{/each}
   {#each sideY as y (y)}<polyline class="sl3 ln" stroke-width="2.2" points={pts(P(-W, y, 0), P(-W, y, 24))} />{/each}
   <polyline class="sl2 ln" stroke-width="2.8" points={pts(P(-W, D, 24), P(-W, -D, 24), P(W, -D, 24))} />
@@ -41,7 +42,7 @@
     <Person k="you7" {...cast.you} mood="focus" mood2="calm" x={P(94, 50)[0]} y={P(94, 50)[1]} scale={0.6} dir={-1}
     armN={[6, -90, 18, -80]} armF={[16, -90, 22, -82]} />
 {:else}
-  <!-- front rails, with a gap where the walkway comes in -->
+  <!-- Front rails, with a gap for the walkway. -->
   {#each backX.filter((x) => x < -40 || x > 0) as x (x)}<polyline class="sl3 ln" stroke-width="2.4" points={pts(P(x, D, 0), P(x, D, 24))} />{/each}
   {#each sideY as y (y)}<polyline class="sl3 ln" stroke-width="2.4" points={pts(P(W, y, 0), P(W, y, 24))} />{/each}
   <polyline class="sl3 ln" stroke-width="2.4" points={pts(P(W, D, 0), P(W, D, 24))} />

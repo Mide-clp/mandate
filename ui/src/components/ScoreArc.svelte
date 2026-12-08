@@ -1,12 +1,13 @@
 <!--
-  ScoreArc: an evidence score 0 to 100 as an ink arc on a hairline ring (the case stage's figure). The arc draws from
-  12 o'clock to its value over 600 ms each time it mounts (a new find turns in), and its end dot breathes slowly when
-  the operator has been still for 1.8 s (idle life, after Feather Atlas). The number sits in the middle in mono with
-  "/100" and the word "evidence". Reduced motion: drawn at once, no breathing.
-  Shared by platform/ui: word, slug and max let an app show its own score (a rug risk score, a
-  gate's share met); label replaces the printed number.
-  Props: score (0 to max or null), word, slug (glossary term, null for none), max (default 100), label, size (px, default 104), big (the number as a display figure, for rings of 112 px
-  and up: the case stage's score).
+  ScoreArc: an evidence score from 0 to 100 as an ink arc on a hairline ring.
+  On each mount (for example, when a new find comes in), the arc draws from 12 o'clock to its value over 600 ms.
+  When the operator does not move for 1.8 s, the end dot pulses slowly (idle life).
+  The number is in the middle, in mono, with "/100" and the word "evidence".
+  Reduced motion: it draws at once, with no pulse.
+  word, slug and max let an app show its own score (for example, a rug risk score or the share of a gate that is met).
+  label replaces the printed number.
+  Props: score (0 to max or null), word, slug (glossary term, null for none), max (default 100), label, size (px,
+  default 104), big (the number as a display figure, for rings of 112 px and larger, such as the case stage score).
 -->
 <script lang="ts">
   import Term from './Term.svelte';

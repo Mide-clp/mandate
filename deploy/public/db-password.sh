@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# db-password.sh : run once in an app's folder on the server, before its first start (RUNBOOK step 2).
-# Gives the bundled database a random password in .env instead of the example's known word, makes .env and the
-# keys folder owner-only, and prints nothing secret. It changes nothing when:
-#   - the app uses an external database (COMPOSE_FILE names compose.db-external.yaml; the password is in DATABASE_URL);
-#   - the password in .env is already one this script made (48 hex characters);
-#   - DATA_DIR/postgres already holds a database: Postgres keeps the password it was created with, so a new one in
-#     .env would lock the app out. It prints how to change it inside the database instead.
+# db-password.sh: run it one time in the folder of an app on the server, before the first start (RUNBOOK step 2).
+# It puts a random password for the bundled database in .env, in place of the known example word.
+# It gives only the owner access to .env and the keys folder.
+# It prints no secret.
+# It changes nothing in these cases:
+#   - The app uses an external database. COMPOSE_FILE names compose.db-external.yaml, and DATABASE_URL holds the password.
+#   - The password in .env came from this script (48 hex characters).
+#   - DATA_DIR/postgres already holds a database.
+#     Postgres keeps its first password, so a new password in .env stops the app from connecting.
+#     The script then tells how to change the password in the database.
 set -euo pipefail
 [[ -f compose.yaml && -f .env ]] || { echo "run this in an app's folder, after cp .env.example .env" >&2; exit 2; }
 
@@ -28,7 +31,7 @@ if [[ $cur =~ ^[0-9a-f]{48}$ ]]; then
   exit 0
 fi
 data=$(get DATA_DIR); data=${data:-./data}
-# a folder this user cannot read is Postgres's own, so it holds a database
+# This user cannot read a folder that belongs to Postgres. Such a folder holds a database.
 if [[ -d $data/postgres && ( ! -r $data/postgres || -n $(ls -A "$data/postgres" 2>/dev/null) ) ]]; then
   echo "$data/postgres already holds a database, so .env is left alone. To change its password:"
   echo "  new=\$(openssl rand -hex 24)"

@@ -1,15 +1,16 @@
 <!--
-  PriceSpark: one coin's stored prices as an engraved line (component-sparkline geometry, BookCurve's language): the
-  price in ink over a hatched area, a dashed line at the price when it was added, and the latest price as a dot
-  filled by direction (with the arrow and sign printed beside it on the card, never colour alone). The y domain
-  holds the entry price too when it is near, so the dashed line is on the chart unless
-  the coin has moved so far that it would flatten the line (then a caption says the entry is far above or below). Trace draw once per coin per session: a clip
-  scales in from the left over 200 ms (transition on scale only); later mounts, keyboard arrival and reduced motion
-  render it formed. With `axis` it prints the first and last day and the high and low.
-  Shared by platform/ui: words come in as props (fmt for the price, day for the axis, entryWord for
-  what the dashed line is, "price when added" by default; a desk may pass "entry").
-  Props: points ({ t: ms, p: price }[], oldest first), entry (price when added or null), height (px), axis, key
-  (draw-once memory), label (the accessible sentence), fmt, day, entryWord.
+  PriceSpark: the stored prices of one coin as an engraved line.
+  The price is in ink over a hatched area. A dashed line shows the price when the coin was added.
+  The latest price is a dot, filled by direction. The card prints the arrow and sign next to it, so colour is not the
+  only signal.
+  The y domain also holds the entry price when it is near. Thus the dashed line is on the chart.
+  If the coin moved so far that the line becomes flat, a caption says that the entry is far above or below.
+  Trace draw: one time for each coin in a session. A clip scales in from the left over 200 ms (transition on scale
+  only). Later mounts, keyboard arrival and reduced motion render it complete.
+  With `axis`, it prints the first and last day and the high and low.
+  Props: points ({ t: ms, p: price }[], oldest first), entry (price when added, or null), height (px), axis, key
+  (draw-once memory), label (the accessible sentence), fmt (the price), day (the axis), entryWord (the dashed line;
+  default "price when added"; a desk can give "entry").
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -27,13 +28,13 @@
   const geo = $derived.by(() => {
     if (points.length < 2) return null;
     const ps = points.map((x) => x.p);
-    // The entry joins the domain only when it sits near the stored prices; a coin down 98% would otherwise
-    // flatten its own line against the floor. Then the dashed line is left off and the caption says why.
+    // The entry joins the domain only when it is near the stored prices. Else a coin down 98% flattens its own line
+    // against the floor. In that case, the dashed line does not show, and the caption gives the reason.
     const plo = Math.min(...ps), phi = Math.max(...ps), span = phi - plo || phi * 0.1;
     const near = entry !== null && entry > 0 && entry >= plo - span * 2 && entry <= phi + span * 2;
     const all = near ? [...ps, entry!] : ps;
     let lo = Math.min(...all), hi = Math.max(...all);
-    // A floor on the span (6 percent of the middle), so a quiet coin's noise is not drawn as a storm.
+    // A minimum span (6 percent of the middle). Thus the noise of a quiet coin does not look like a storm.
     const mid = (lo + hi) / 2, min = mid * 0.06;
     if (hi - lo < min) { lo = mid - min / 2; hi = mid + min / 2; }
     const pad = (hi - lo) * 0.1 || hi * 0.05 || 1;

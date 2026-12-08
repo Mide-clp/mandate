@@ -1,15 +1,18 @@
 <!--
-  GuideBody: the parts of a Guide page, in the app's order, each opening with a numbered editorial head (the part's
-  number in mono, its title at display size, one plain line), then the part's body snippet. The usual order
-  : How it is built (a PlateStepper), You stay in charge and What you can do (Feature),
+  GuideBody: the parts of a Guide page, in the order of the app.
+  Each part starts with a numbered editorial head: the part number in mono, its title at display size and one plain line.
+  Then the body snippet of the part follows.
+  The usual order: How it is built (a PlateStepper), You stay in charge and What you can do (Feature),
   A tour of the pages (Tour), Words you will see (Glossary), Where the data comes from (Attribution and the
-  app's words), Keys (Keys); live figures sit inside features (LiveFigures). Every word is the app's.
-  Deep links: /guide#term-<slug> (or one of the term's other names) runs onterm(slug) first, so the app can clear a
-  glossary filter that would hide the word, then scrolls the entry into view and marks it for a moment; the same runs
-  on every hash change, so word links anywhere on the page land on their entry. For two seconds after a deep link
-  the entry is kept in view while the page above it settles (live figures arriving), unless the reader scrolls.
+  words of the app), Keys (Keys). Live figures are inside features (LiveFigures). All words come from the app.
+  Deep links: /guide#term-<slug> (or one of the other names of the term) runs onterm(slug) first.
+  Thus the app can clear a glossary filter that hides the word.
+  Then it scrolls the entry into view and marks it for a short time.
+  The same occurs on each hash change, so word links anywhere on the page go to their entry.
+  For two seconds after a deep link, the entry stays in view while the page above it settles (live figures arrive).
+  If the reader scrolls, this stops.
   Props: parts ({ n?, id, title, line?, body }[]), onterm(slug).
-  Hooks: [data-component="GuideBody"], section ids are the parts' ids.
+  Hooks: [data-component="GuideBody"]. The section ids are the ids of the parts.
 -->
 <script lang="ts" module>
   import type { Snippet } from 'svelte';

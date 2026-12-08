@@ -1,12 +1,15 @@
 <!-- copy-lint-ignore-file: a trading desk part (paper trades, AI cost) that no Long Tail app renders yet. -->
 <!--
-  BookBar: what the book is made of. One 10 px bar split by each open position's
-  share of the current value, in alternating ink tones separated by paper gaps, with the ticker under each segment
-  wide enough to hold it; a segment hovered or focused shows its share and value in the line above. The bar grows
-  from the left over 500 ms the first time it mounts in a session. Reduced motion: drawn at once.
-  Shared by platform/ui: positions are { key, ticker, value } with the value in the app's unit;
-  format prints it (default whole dollars), totalLabel names the line at rest, sessionKey remembers the first draw.
-  Props: positions, format, totalLabel, ofWhat ("the book"), sessionKey, label (the slider's name).
+  BookBar: shows the parts of the book. It is one 10 px bar.
+  Each open position gets a segment for its share of the current value.
+  Segments alternate ink tones, with paper gaps between them.
+  The ticker shows below each segment that is wide enough to hold it.
+  Hover or focus on a segment shows its share and value in the line above.
+  On the first mount in a session, the bar grows from the left over 500 ms. Reduced motion: it draws at once.
+  positions are { key, ticker, value }, with the value in the unit of the app.
+  format prints the value (default: whole dollars). totalLabel names the line at rest.
+  sessionKey records the first draw.
+  Props: positions, format, totalLabel, ofWhat ("the book"), sessionKey, label (the slider name).
 -->
 <script lang="ts" module>
   export type BookPart = { key: string; ticker: string; value: number | null };
@@ -16,7 +19,7 @@
   let { positions, format = (v: number) => `$${Math.round(v).toLocaleString('en-US')}`, totalLabel = 'Book value', ofWhat = 'the book', sessionKey = 'longtail.bookbar', label = 'Book by position' }: {
     positions: BookPart[]; format?: (v: number) => string; totalLabel?: string; ofWhat?: string; sessionKey?: string; label?: string;
   } = $props();
-  /** Drawn once per session: later mounts show the finished state. */
+  /** Draws once per session. Later mounts show the end state. */
   const drawn = (() => { try { const seen = sessionStorage.getItem(sessionKey) === '1'; sessionStorage.setItem(sessionKey, '1'); return seen; } catch { return false; } })();
   const total = $derived(positions.reduce((s, p) => s + Math.max(0, p.value ?? 0), 0));
   const parts = $derived(positions.filter((p) => (p.value ?? 0) > 0).map((p) => ({ p, share: total ? (p.value ?? 0) / total : 0 })));

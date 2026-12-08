@@ -1,26 +1,29 @@
 /**
- * The once-per-session press entrance (component-effects-studio "Press" and "Entrance";
- * shared by platform/ui). press.ts (or the app's app.html) adds html.press.intro at first
- * paint on the first load of a browser session (never under reduced motion) and the page shows PressSheet: ten ink
- * columns over a title card. When the page has its data, runEntrance() adds html.pressing: the columns part over
- * 700 ms (50 ms stagger) and the title fades; from 520 ms the content is set like type: [data-enter] blocks rise
- * 8 px, the hero headline is revealed through a mask line by line, rows rise 4 px and tiles 6 px. Any key (not Tab)
- * or pointer down finishes everything at once. At the end every animation is cancelled and the classes removed, so
- * the page is fully static. A 3.2 s safety timeout (armPress) guarantees the page can never stay hidden.
+ * The press entrance. It plays one time in a session.
+ * At first paint on the first load of a browser session, press.ts (or app.html) adds html.press.intro.
+ * It does not do this with reduced motion.
+ * The page then shows PressSheet: ten ink columns over a title card.
+ * When the page has its data, runEntrance() adds html.pressing:
+ *   the columns open over 700 ms (50 ms stagger), and the title fades;
+ *   from 520 ms, the content is set like type: [data-enter] blocks rise 8 px;
+ *   the mask shows the hero headline line by line; rows rise 4 px and tiles rise 6 px.
+ * Any key (not Tab) or pointer down finishes everything at once.
+ * At the end, it cancels each animation and removes the classes. Thus the page is fully static.
+ * A 3.2 s safety timeout (armPress) makes sure that the page never stays hidden.
  *
- * The selectors default to the research Home's; an app passes its own.
+ * The default selectors are for the research Home. An app gives its own selectors.
  */
 const TYPE = 'cubic-bezier(.16, 1, .3, 1)';
 const RISE = 'cubic-bezier(.22, 1, .36, 1)';
 
 export type EntranceTargets = {
-  /** Session storage key that marks the entrance as seen. */
+  /** The session storage key that marks the entrance as seen. */
   key?: string;
   /** Blocks that rise 8 px, 50 ms apart, from 520 ms. */
   blocks?: string;
   /** The hero headline, revealed through a mask from 560 ms. */
   head?: string;
-  /** The headline's lines (spans), each lifted 0.6 em, 70 ms apart. */
+  /** The lines (spans) of the headline. Each lifts 0.6 em, 70 ms apart. */
   headLines?: string;
   /** Rows that rise 4 px, 30 ms apart, from 820 ms. */
   rows?: string;
@@ -41,7 +44,7 @@ export function runEntrance(targets: EntranceTargets = {}): void {
   const t = { ...RESEARCH_HOME, ...targets };
   const root = document.documentElement;
   if (!root.classList.contains('press')) return;
-  try { sessionStorage.setItem(t.key, '1'); } catch { /* private window */ }
+  try { sessionStorage.setItem(t.key, '1'); } catch { /* Private window: no storage. */ }
   const anims: Animation[] = [];
   const at = (els: Iterable<Element>, keys: Keyframe[], dur: number, start: number, stagger = 0, easing = RISE) => {
     let i = 0;

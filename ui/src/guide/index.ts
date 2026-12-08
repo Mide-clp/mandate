@@ -1,7 +1,6 @@
 /**
- * @platform/ui/guide : the Guide's page parts
- * passed in, plus the PlateStepper for the construction drawing that opens every app's Guide. The film, the Journey
- * and the isometric kit stay in the app.
+ * @platform/ui/guide: the page parts of the Guide, and the PlateStepper for the construction drawing at the start of
+ * the Guide of each app. The film, the Journey and the isometric kit stay in the app.
  */
 export { default as GuideBody, type GuidePart } from './GuideBody.svelte';
 export { default as Feature } from './Feature.svelte';

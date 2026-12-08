@@ -11,9 +11,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// MemStore keeps the newest rows in memory (a ring of Cap rows). Rows older
-// than the ring are gone: a browser that reconnects after them gets what is
-// left. For one process; use PGStore to share rows or keep them.
+// MemStore keeps the newest rows in memory, in a ring of Cap rows.
+// It drops rows older than the ring. A browser that reconnects later gets only the remaining rows.
+// MemStore is for one process. Use PGStore to share or keep rows.
 type MemStore struct {
 	mu   sync.Mutex
 	cap  int
@@ -22,7 +22,7 @@ type MemStore struct {
 	now  func() time.Time
 }
 
-// NewMemStore keeps up to capacity rows (1000 when capacity <= 0).
+// NewMemStore keeps up to capacity rows. When capacity <= 0, it keeps 1000.
 func NewMemStore(capacity int) *MemStore {
 	if capacity <= 0 {
 		capacity = 1000
@@ -56,10 +56,8 @@ func (m *MemStore) Last(context.Context) (int64, error) {
 	return m.next, nil
 }
 
-// PGStore keeps rows in a Postgres table, stream_rows by default, created
-// by the platform's base migrations (0002_stream.sql). An app that wants a
-// separate stream per purpose creates another table of the same shape and
-// names it in Table.
+// PGStore keeps rows in a Postgres table. The default table is stream_rows, from 0002_stream.sql.
+// For a separate stream, an app makes a table with the same columns and names it in Table.
 type PGStore struct {
 	Pool  *pgxpool.Pool
 	Table string
@@ -72,18 +70,18 @@ func (p PGStore) table() string {
 	return pgx.Identifier{p.Table}.Sanitize()
 }
 
-// Append writes one row. Writers to the same table take turns under a
-// transaction-scoped advisory lock, so ids commit in the order they are
-// handed out: a reader whose cursor is at id N never later finds a committed
-// row below N (with a bare bigserial, a slow writer holding id N-1 could
-// commit after N and be skipped). The two-int lock form keeps clear of the
-// migration runner's bigint lock.
+// Append writes one row.
+// Writers to the same table take turns under a transaction advisory lock.
+// Thus ids commit in the order that they are given.
+// A reader at id N never finds a committed row below N at a later time.
+// Without the lock, a slow writer with id N-1 can commit after N, and readers skip its row.
+// The two-int lock form does not collide with the bigint lock of the migration runner.
 func (p PGStore) Append(ctx context.Context, topic string, data json.RawMessage) (Row, error) {
 	return p.append(ctx, topic, data, nil)
 }
 
-// append is Append with a hook run after the insert and before the commit
-// (tests hold a writer open there).
+// append is Append with a hook that runs after the insert and before the commit.
+// Tests use the hook to keep a writer open.
 func (p PGStore) append(ctx context.Context, topic string, data json.RawMessage, beforeCommit func()) (Row, error) {
 	row := Row{Topic: topic, Data: data}
 	err := pgx.BeginFunc(ctx, p.Pool, func(tx pgx.Tx) error {

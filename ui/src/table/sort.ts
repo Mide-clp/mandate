@@ -1,8 +1,9 @@
 /**
- * Sorting for Sheet (S5). sortRows returns a new array; the input is not touched. Absent values (null, undefined, NaN,
- * empty text) always go last, whichever way the sort runs, so "no figure" never pretends to be the smallest or the
- * largest. Numbers compare as numbers; text compares with natural order ("Item 2" before "Item 10"); equal values keep
- * their original order.
+ * Sorting for Sheet. sortRows returns a new array and does not change the input.
+ * Absent values (null, undefined, NaN, empty text) always go last, in the two directions.
+ * Thus "no figure" is never the smallest or the largest.
+ * Numbers compare as numbers. Text compares in natural order ("Item 2" before "Item 10").
+ * Equal values keep their original order.
  */
 export type SortDir = 'asc' | 'desc';
 export type SortState = { key: string; dir: SortDir } | null;
@@ -28,7 +29,7 @@ export function sortRows<T>(rows: readonly T[], value: (r: T) => SortValue, dir:
     .map((e) => e.r);
 }
 
-/** The next state when a column head is pressed: a new column starts ascending (descending for figures), then flips. */
+/** The next state when a column head is pressed: a new column starts ascending (descending for figures), then reverses. */
 export function nextSort(current: SortState, key: string, figure = false): SortState {
   if (current?.key !== key) return { key, dir: figure ? 'desc' : 'asc' };
   return { key, dir: current.dir === 'asc' ? 'desc' : 'asc' };

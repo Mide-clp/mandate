@@ -1,28 +1,37 @@
 <!--
-  InfoTip: the help mark for anything a newcomer might not know (a column, a section or card heading, a chart axis or
-  legend, a status badge, a figure). One plain sentence, what this means for you, plus a link to the glossary word
-  when there is one. The words come from the app's copy (setHelp, context/help): pass helpKey, or text (and term)
-  read from the copy file by the caller. A key with no copy renders no mark, so the component never makes up words.
-  Two forms: a small circled question mark after the thing it explains (default), or, with children, the dotted-word
-  treatment Term uses, the words themselves being the trigger.
-  Behaviour: opens on hover (150 ms) and on keyboard focus with a pointer that hovers; a tap or click toggles it, and
-  on a phone that is the only way, as a small popover. Escape, a tap or click outside, or focus leaving both mark and
-  bubble closes it; moving the pointer from the mark into the bubble keeps it open so the link can be used. One open
-  at a time. The bubble sits above the mark by default (flipping below only when there is no room), so it never covers
-  the row or figure it explains; it is position: fixed from the mark's box, so a scrolling table cannot clip it, and
-  it follows the DOM straight after the mark, so Tab reaches its link.
-  Screen readers: the mark is a button named by markLabel(label) ("About Amount"), with aria-describedby pointing at
-  the sentence (always in the DOM, visually hidden), and aria-expanded and aria-controls for the bubble.
-  Look from tokens: tooltip.bg, tooltip.fg, tooltip.border, shadow.dropdown, radius.control; max 280 px wide.
-  Motion: the bubble fades in over 120 ms (infotip-in); reduced motion: it is there at once.
-  Placement: side (top, bottom, left, right; default top) is tried first, then its opposite, then the other two; the
-  first that fits on screen and keeps clear of protect (an element the bubble must never cover, such as a card's hero
-  figure) wins. closeOnScroll (default from setHelp, false) closes the bubble on any scroll instead of moving it.
-  Keyboard: with the bubble open, Enter or Down moves focus to the glossary link, and Tab reaches it too; Escape comes
-  back. tabbable false takes the trigger out of the tab order (a status word inside a row that is one tab stop); it
-  still opens on hover and tap. setHelp's onTerm(slug) opens the glossary in place instead of following the link.
-  Props: label (what is explained, for the mark's name), helpKey, or text and term; side, protect, tabbable,
-  closeOnScroll, children.
+  InfoTip: the help mark for items that a new user possibly does not know.
+  Examples: a column, a section or card heading, a chart axis or legend, a status badge, a figure.
+  It shows one plain sentence about what this means for you, and a link to the glossary word if there is one.
+  The words come from the app copy (setHelp, context/help). Give helpKey, or text (and term) from the copy file.
+  A key with no copy renders no mark. Thus the component does not make up words.
+  Two forms: a small circled question mark after the item (default).
+  Or, with children, the dotted-word form of Term. Then the words are the trigger.
+  Behaviour:
+    It opens on hover (150 ms), and on keyboard focus when the pointer can hover.
+    A tap or click toggles it. On a phone, this is the only way, as a small popover.
+    Escape, a tap or click outside, or focus that leaves the mark and the bubble closes it.
+    When the pointer moves from the mark into the bubble, the bubble stays open, so the user can use the link.
+    Only one bubble is open at a time.
+    By default, the bubble is above the mark. It goes below only when there is no space.
+    Thus it does not cover the row or figure that it explains.
+    It uses position: fixed from the box of the mark, so a scrolling table cannot clip it.
+    It is directly after the mark in the DOM, so Tab gets to its link.
+  Screen readers: the mark is a button named by markLabel(label) ("About Amount").
+  Its aria-describedby points to the sentence, which is always in the DOM and visually hidden.
+  It has aria-expanded and aria-controls for the bubble.
+  Look from tokens: tooltip.bg, tooltip.fg, tooltip.border, shadow.dropdown, radius.control. Max 280 px wide.
+  Motion: the bubble fades in over 120 ms (infotip-in). Reduced motion: it shows at once.
+  Placement: it tries side first (top, bottom, left, right; default top), then the opposite side, then the other two.
+  The first side that fits on screen and does not cover protect is used.
+  protect is an element that the bubble must not cover, such as the hero figure of a card.
+  closeOnScroll (default from setHelp, false) closes the bubble on a scroll, and does not move it.
+  Keyboard: with the bubble open, Enter or Down moves focus to the glossary link. Tab also gets to it.
+  Escape moves focus back.
+  tabbable false removes the trigger from the tab order (for a status word inside a row that is one tab stop).
+  It still opens on hover and tap.
+  The onTerm(slug) of setHelp opens the glossary in place, and does not follow the link.
+  Props: label (the item that it explains, for the name of the mark), helpKey, or text and term; side, protect,
+  tabbable, closeOnScroll, children.
   Hooks: [data-component="InfoTip"][data-help-key], [data-infotip-bubble].
 -->
 <script lang="ts" module>
@@ -52,7 +61,7 @@
   const id = `infotip-${++seq}`;
   let open = $state(false);
   let pinned = false;
-  let refocusing = false; // focus handed back by Escape must not reopen it
+  let refocusing = false; // Focus that Escape moves back must not open it again.
   let mark = $state<HTMLButtonElement>();
   let bubble = $state<HTMLSpanElement>();
   let pos = $state<{ left: number; top: number; side: Side; placed: boolean }>({ left: 0, top: 0, side: 'top', placed: false });
@@ -79,7 +88,7 @@
     top: ['top', 'bottom', 'right', 'left'], bottom: ['bottom', 'top', 'right', 'left'],
     left: ['left', 'right', 'top', 'bottom'], right: ['right', 'left', 'top', 'bottom'],
   };
-  /** Each side in turn: the first that fits on screen and keeps clear of protect wins; then the first that fits. */
+  /** Tries each side in turn. The first side that fits on screen and does not cover protect is used. Else the first side that fits. */
   function place() {
     if (!mark || !bubble) return;
     const m = mark.getBoundingClientRect(), b = bubble.getBoundingClientRect();
@@ -106,7 +115,7 @@
     if (refocusing) { refocusing = false; return; }
     if (canHover() && mark?.matches(':focus-visible')) show();
   }
-  /** With the bubble open, Enter or Down moves focus to its glossary link (Escape brings it back). */
+  /** With the bubble open, Enter or Down moves focus to its glossary link. Escape moves it back. */
   async function onkeydown(e: KeyboardEvent) {
     if (!open || !link || (e.key !== 'Enter' && e.key !== 'ArrowDown')) return;
     e.preventDefault();
@@ -164,9 +173,9 @@
     style:left="{pos.left}px" style:top="{pos.top}px" style:visibility={pos.placed ? undefined : 'hidden'} onpointerenter={() => clearTimeout(timer)} onpointerleave={onleave}><span class="s" aria-hidden="true">{entry.text}</span>{#if link}<a class="more" href={link.href} onclick={onterm}>{link.label}</a>{/if}</span>{/if}</span>{:else if children}{@render children()}{/if}
 
 <style>
-  .infotip { position: relative; display: inline; } /* keeps the hidden sentence inside a scrolling table */
+  .infotip { position: relative; display: inline; } /* Keeps the hidden sentence inside a scrolling table. */
   .mark { position: relative; display: inline-grid; place-items: center; width: 16px; height: 16px; margin-inline-start: 4px; padding: 0; border: 0; border-radius: var(--radius-pill); background: none; color: var(--fg-muted); vertical-align: -3px; cursor: help; }
-  /* a 24 px target around the 16 px mark (WCAG 2.5.8) */
+  /* A 24 px target around the 16 px mark (WCAG 2.5.8). */
   .mark::before { content: ""; position: absolute; inset: -4px; }
   .mark svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; }
   .mark .dot { fill: currentColor; stroke: none; }

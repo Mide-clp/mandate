@@ -20,13 +20,13 @@ var b58Index = func() [256]int {
 	return t
 }()
 
-// Base58Encode encodes bytes in the Bitcoin alphabet Solana uses.
+// Base58Encode encodes bytes in the Bitcoin alphabet, which Solana uses.
 func Base58Encode(b []byte) string {
 	zeros := 0
 	for zeros < len(b) && b[zeros] == 0 {
 		zeros++
 	}
-	// Each byte is at most log(256)/log(58), about 1.37 digits.
+	// Each byte needs at most log(256)/log(58) digits, approximately 1.37.
 	digits := make([]byte, 0, len(b)*138/100+1)
 	for _, c := range b[zeros:] {
 		carry := int(c)
@@ -83,7 +83,7 @@ func Base58Decode(s string) ([]byte, error) {
 // String is the base58 address.
 func (p PublicKey) String() string { return Base58Encode(p[:]) }
 
-// IsZero reports whether the key is all zeros (the System program).
+// IsZero reports if all bytes of the key are zero (the System program).
 func (p PublicKey) IsZero() bool { return p == PublicKey{} }
 
 // MarshalText writes the base58 address.
@@ -99,7 +99,7 @@ func (p *PublicKey) UnmarshalText(b []byte) error {
 	return nil
 }
 
-// ParsePublicKey reads a base58 address of exactly 32 bytes.
+// ParsePublicKey reads a base58 address. The address must be exactly 32 bytes.
 func ParsePublicKey(s string) (PublicKey, error) {
 	b, err := Base58Decode(s)
 	if err != nil {
@@ -113,8 +113,8 @@ func ParsePublicKey(s string) (PublicKey, error) {
 	return k, nil
 }
 
-// MustKey parses a constant address; it panics on a bad one (constants
-// only).
+// MustKey parses a constant address. It panics on a bad address.
+// Use it only for constants.
 func MustKey(s string) PublicKey {
 	k, err := ParsePublicKey(s)
 	if err != nil {
@@ -123,7 +123,7 @@ func MustKey(s string) PublicKey {
 	return k
 }
 
-// String is the base58 signature (the transaction id).
+// String is the base58 signature, which is the transaction id.
 func (s Signature) String() string { return Base58Encode(s[:]) }
 
 // IsZero reports an empty signature slot.
@@ -160,31 +160,30 @@ func ParseHash(s string) (Hash, error) {
 	return h, nil
 }
 
-// Program ids the inspector and the builders know.
+// Program ids that the inspector and the builders use.
 var (
 	SystemProgram        = PublicKey{}
 	ComputeBudgetProgram = MustKey("ComputeBudget111111111111111111111111111111")
 	TokenProgram         = MustKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA")
 	Token2022Program     = MustKey("TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb")
 	AssociatedTokenProg  = MustKey("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL")
-	// JupiterV6 is the aggregator program Swap v2's build and order
-	// transactions invoke (recorded from a live build,
-	// meme/fixtures/live/jupiter_build_buy.json).
+	// JupiterV6 is the aggregator program that the Swap v2 build and order transactions call.
+	// The value comes from a recorded live build.
 	JupiterV6 = MustKey("JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4")
 	// WrappedSOL is the native mint.
 	WrappedSOL = MustKey("So11111111111111111111111111111111111111112")
-	// MemoProgram is the SPL Memo program (the current deployment, called
-	// Memo v2 in the SPL docs and v3 in solana-program/memo's interface
-	// crate; Memo1UhkJ... is the legacy v1). It checks the data is UTF-8
-	// and that every account given signed the transaction.
+	// MemoProgram is the current SPL Memo program.
+	// The SPL docs call it Memo v2. The interface crate of solana-program/memo calls it v3.
+	// Memo1UhkJ... is the old v1.
+	// It checks that the data is UTF-8 and that each given account signed the transaction.
 	MemoProgram = MustKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr")
-	// SquadsV4Program is the Squads v4 multisig program (declare_id! in
-	// Squads-Protocol/v4 programs/squads_multisig_program/src/lib.rs).
+	// SquadsV4Program is the Squads v4 multisig program.
+	// Source: declare_id! in Squads-Protocol/v4 programs/squads_multisig_program/src/lib.rs.
 	SquadsV4Program = MustKey("SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf")
 )
 
-// Ed25519 field arithmetic for the off curve test a program derived
-// address must pass (curve25519 point decompression).
+// Ed25519 field arithmetic for the off-curve test of a program derived address.
+// The test uses curve25519 point decompression.
 var (
 	fieldP = new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 255), big.NewInt(19))
 	fieldD = func() *big.Int {
@@ -194,7 +193,7 @@ var (
 	fieldI = new(big.Int).Exp(big.NewInt(2), new(big.Int).Rsh(new(big.Int).Sub(fieldP, big.NewInt(1)), 2), fieldP)
 )
 
-// OnCurve reports whether 32 bytes decompress to an Ed25519 point.
+// OnCurve reports if 32 bytes decompress to an Ed25519 point.
 func OnCurve(k [32]byte) bool {
 	var be [32]byte
 	for i := range k {
@@ -246,8 +245,8 @@ func FindProgramAddress(seeds [][]byte, program PublicKey) (PublicKey, uint8, er
 	return PublicKey{}, 0, errors.New("pda: no viable bump")
 }
 
-// AssociatedTokenAddress is the owner's associated token account for the
-// mint under the token program (SPL Token or Token-2022).
+// AssociatedTokenAddress is the associated token account of the owner for the mint.
+// The token program is SPL Token or Token-2022.
 func AssociatedTokenAddress(owner, mint, tokenProgram PublicKey) (PublicKey, error) {
 	k, _, err := FindProgramAddress([][]byte{owner[:], tokenProgram[:], mint[:]}, AssociatedTokenProg)
 	return k, err

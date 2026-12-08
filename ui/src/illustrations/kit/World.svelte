@@ -1,11 +1,12 @@
 <!--
-  World: the Guide's workshop, every station on its platform, the belts between them and the coin we follow, drawn in
-  world space (world.ts) so a camera can frame any part of it. Painted back to front: the ground shadows, the stations'
-  back layers in depth order with the belts, the coin layer, then the stations' front layers (the parts the coin passes
-  behind). Rendering only some stations (only) keeps a single framed still light.
-  Props: only (station ids to draw; all by default), coin (snippet for the coin layer: the film's hero and extras).
-  Hooks: [data-world], [data-station={id}], [data-cull={id}] on every group that belongs to a station (its shadow,
-  back layer with its belts, front layer), so the film can stop painting the stations its camera cannot see.
+  World: the workshop of the Guide. It shows each station on its platform, the belts between them and the coin that
+  we follow. It is drawn in world space (world.ts), so a camera can frame any part of it.
+  The paint order is from back to front: the ground shadows, the back layers of the stations in depth order with the
+  belts, the coin layer, then the front layers of the stations (the parts that the coin goes behind).
+  To render only some stations (only) keeps one framed still image light.
+  Props: only (station ids to draw; all by default), coin (snippet for the coin layer: the hero coin and extras of the film).
+  Hooks: [data-world], [data-station={id}], [data-cull={id}] on each group of a station (its shadow, its back layer
+  with its belts, its front layer). Thus the film can stop the paint of stations that its camera cannot see.
 -->
 <script lang="ts">
   import type { Component, Snippet } from 'svelte';
@@ -22,10 +23,10 @@
   let { only, coin }: { only?: StationId[]; coin?: Snippet } = $props();
   const uid = $props.id();
   const DRAW: Partial<Record<StationId, Component<{ layer?: 'back' | 'front' }>>> = { dock: Dock, check: Checkpoint, hub: Hub, rating: Rating, office: Office, watch: Watch, deck: Deck };
-  // Back to front: a station further from the viewer (smaller x + y) is painted first.
+  // Back to front: a station farther from the viewer (smaller x + y) is painted first.
   const order = (Object.keys(ST) as StationId[]).sort((a, b) => ST[a][0] + ST[a][1] - (ST[b][0] + ST[b][1]));
   const shown = $derived(order.filter((s) => (!only || only.includes(s)) && DRAW[s]));
-  // A belt is drawn with the station it starts from, just before that station's own back layer.
+  // A belt is drawn with the station where it starts, immediately before the back layer of that station.
   const beltsOf = (s: StationId) => BELTS.filter((b) => nearest(b.a) === s);
   function nearest(p: number[]): StationId {
     let best: StationId = 'dock', d = Infinity;

@@ -1,17 +1,21 @@
 <!--
-  Terminal: an AI session's transcript (component-effects-studio terminal). Monospace lines on ink with a > prompt: each action the AI took is a step
-  that opens to show exactly what it sent; the claims it recorded and how it ended follow. In a live session, lines
-  that arrive while the page is open type out within 240 ms each (more than two queued print whole), a brighter line
-  sweeps down the log once per arrival over the static scanlines, and the caret sits after the last line: solid while
-  typing, blinking when idle. Finished sessions print whole with no caret. When the event stream drops during a live
-  session, the log glitches once (260 ms), holds a faint colour split and denser scanlines with a status line counting
-  the seconds, and resolves cleanly (220 ms) when it returns. Every line reaches assistive tech whole, once
-  (role=log); the typed copy is aria-hidden. Reduced motion: no typing, sweep, blink or glitch; the words remain.
-  Props: lines (TermLine[]), live, stream ('live' | 'lost' | 'back'), lostFor (seconds), head, tail.
-Shared by platform/ui: fill is a prop (absolute inside a stage, default off); replay types every line once a session for the key it
-  names (for example the newest review), each line within 240 ms, any input printing the rest whole;
-  lostWord is the stale status line.
-  Props also: fill, replay (draw-once key), lostWord (receives the seconds).
+  Terminal: the transcript of an AI session. Monospace lines on ink, with a > prompt.
+  Each action of the AI is a step that opens to show exactly what it sent.
+  The claims that it recorded and how it ended follow.
+  Live session: each line that arrives while the page is open types out in 240 ms or less.
+  If more than two lines wait, they print whole.
+  A brighter line sweeps down the log one time for each arrival, over the static scanlines.
+  The caret is after the last line. It is solid while typing and blinks when idle.
+  Finished sessions print whole, with no caret.
+  When the event stream drops during a live session, the log glitches one time (260 ms).
+  Then it keeps a faint colour split and denser scanlines, with a status line that counts the seconds.
+  It resolves cleanly (220 ms) when the stream returns.
+  Each line goes to assistive tech whole, one time (role=log). The typed copy is aria-hidden.
+  Reduced motion: no typing, sweep, blink or glitch. The words stay.
+  replay types each line one time in a session for its key (for example, the newest review), each line in 240 ms or less.
+  Any input prints the rest whole.
+  Props: lines (TermLine[]), live, stream ('live' | 'lost' | 'back'), lostFor (seconds), head, tail, fill (absolute
+  inside a stage; default off), replay (draw-once key), lostWord (the stale status line; gets the seconds).
 -->
 <script lang="ts">
   import type { TermLine } from './types';
@@ -25,12 +29,12 @@ Shared by platform/ui: fill is a prop (absolute inside a stage, default off); re
   let replaying = false;
 
   let log: HTMLDivElement;
-  /** Characters shown per key while typing; a key absent here prints whole. */
+  /** The characters shown for each key while typing. A key that is not here prints whole. */
   let typed = $state<Record<string, number>>({});
   let typing = $state(false);
   let sweepN = $state(0);
   let fresh = $state(false);
-  // Bookkeeping only, never rendered: a plain Set on purpose.
+  // Bookkeeping only. It is not rendered, so a plain Set is correct.
   // eslint-disable-next-line svelte/prefer-svelte-reactivity
   const known = new Set<string>();
   let mounted = false;
@@ -40,7 +44,7 @@ Shared by platform/ui: fill is a prop (absolute inside a stage, default off); re
     if (typing) return;
     const job = queue.shift();
     if (!job) { replaying = false; return; }
-    // Data never waits: a line types within 240 ms however long it is; a backlog over two prints whole.
+    // Data does not wait: a line types in 240 ms or less, at any length. If more than two lines wait, they print whole.
     if (motion.reduced || (queue.length > 2 && !replaying)) { delete typed[job.key]; typed = { ...typed }; pump(); return; }
     typing = true;
     const per = Math.min(18, 240 / Math.max(1, job.text.length)); const t0 = performance.now();
@@ -82,14 +86,14 @@ Shared by platform/ui: fill is a prop (absolute inside a stage, default off); re
     }
   });
 
-  // The glitch runs once on the frame the stream drops (data-fresh for 300 ms), never again while it stays down.
+  // The glitch runs one time, on the frame when the stream drops (data-fresh for 300 ms). It does not run again while the stream stays down.
   let prevStream: 'live' | 'lost' | 'back' = 'live';
   $effect(() => {
     if (stream === 'lost' && prevStream !== 'lost') { fresh = true; const t = setTimeout(() => (fresh = false), 300); prevStream = stream; return () => clearTimeout(t); }
     prevStream = stream;
   });
   const steps = $derived(lines.filter((l) => l.detail));
-  /** Up and Down move the selected step; the selected line scrolls into view. */
+  /** Up and Down move the selected step. The selected line scrolls into view. */
   export function move(d: number) {
     if (!steps.length) return;
     const i = steps.findIndex((l) => l.key === selected);
@@ -98,7 +102,7 @@ Shared by platform/ui: fill is a prop (absolute inside a stage, default off); re
     tick().then(() => log?.querySelector(`[data-key="${selected}"]`)?.scrollIntoView({ block: 'nearest' }));
   }
   function onkey(e: KeyboardEvent) { if (e.key === 'ArrowDown') move(1); else if (e.key === 'ArrowUp') move(-1); else return; e.preventDefault(); }
-  // Another session: the transcript arrives from the side the operator moved to, with a slight overshoot (780 ms).
+  // Another session: the transcript arrives from the side that the operator moved to, with a small overshoot (780 ms).
   let term: HTMLElement;
   let arrived = '';
   $effect(() => {
@@ -166,12 +170,12 @@ Shared by platform/ui: fill is a prop (absolute inside a stage, default off); re
   .caret { display: inline-block; width: 0.6em; height: 1.05em; vertical-align: -0.18em; margin-left: 1px; background: var(--t-fg); }
   @media (prefers-reduced-motion: no-preference) { .term:not(.typing) .caret { animation: detail-blink var(--detail-blink-ms, 1060ms) step-end infinite; } }
   @keyframes -global-detail-blink { 50% { opacity: 0; } }
-  /* Static scanlines at low strength; a brighter band sweeps once per arriving line. */
+  /* Static scanlines at low strength. A brighter band sweeps one time for each line that arrives. */
   .term::after { content: ""; position: absolute; inset: 38px 0 0; z-index: 2; pointer-events: none; background-image: repeating-linear-gradient(0deg, transparent 0 2px, color-mix(in oklch, var(--color-neutral-12) 30%, transparent) 2px 3px); }
   .sweep { position: absolute; left: 0; right: 0; top: 38px; height: 46px; z-index: 3; pointer-events: none; opacity: 0; background-image: linear-gradient(transparent, color-mix(in oklch, var(--t-fg) 9%, transparent) 60%, transparent); }
   @media (prefers-reduced-motion: no-preference) { .sweep { animation: detail-sweep var(--detail-sweep-ms, 900ms) linear both; } }
   @keyframes -global-detail-sweep { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 380px; } }
-  /* Signal lost: glitch in once, hold a faint split and denser lines, resolve on return. */
+  /* Signal lost: glitch in one time, keep a faint split and denser lines, and resolve on return. */
   [data-stream="lost"]::after { background-image: repeating-linear-gradient(0deg, transparent 0 1px, color-mix(in oklch, var(--color-neutral-12) 55%, transparent) 1px 2px); }
   [data-stream="lost"] .log { text-shadow: -0.6px 0 var(--effect-rgb-a), 0.6px 0 var(--effect-rgb-b); }
   @media (prefers-reduced-motion: no-preference) {

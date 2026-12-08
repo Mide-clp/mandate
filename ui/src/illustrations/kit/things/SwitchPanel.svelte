@@ -1,8 +1,8 @@
 <!--
-  SwitchPanel: the AI services as two levers on a panel, each under its lamp; the first on, the second (the backup) off. Moving parts: ai1, ai1x (its warning), lev1, ai2, lev2.
-  Props: paused (the first service shown paused: its lamp red, its lever down).
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  SwitchPanel: the AI services as two levers on a panel, each below its lamp. The first is on. The second (the backup) is off.
+  Moving parts: ai1, ai1x (its warning), lev1, ai2, lev2. Props: paused (show the first service as paused: its lamp red, its lever down).
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import Box from '../Box.svelte';
@@ -15,7 +15,6 @@
   <radialGradient id="{uid}-warn"><stop offset="0" class="rd1" stop-opacity="1" /><stop offset="1" class="rd1" stop-opacity="0" /></radialGradient>
 </defs>
 <g transform="translate(-127 11.5)">
-    <!-- the AI services: two levers and their lamps -->
     <Box x={14} y={-84} w={76} d={18} h={52} ramp="ppr" shadow={22}>
       {#snippet onLeft()}
         <rect class="sl1" x="4" y="4" width="68" height="44" rx="3" />

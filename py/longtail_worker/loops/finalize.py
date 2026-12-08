@@ -1,34 +1,32 @@
-"""The end of a research session: its final answer, built so that it never
-wastes the session.
+"""The end of a research session: its final answer, built so that the
+session is never wasted.
 
-On 9 Oct 2026 most of the DeepSeek spend went to sessions that did their
-research and then failed on the last step: the JSON retry resent the whole
-conversation (every fetched page) with room for 16,000 tokens, the report
-ran past that, and the session was discarded with its evidence. Here:
+A JSON retry that sends the full conversation again (each fetched page) can
+exceed its output limit and discard the session with its evidence. Thus:
 
-- the reformat call is built from a compact context (the role's system
-  prompt, the task, the schema, and the role's own evidence.jsonl and notes
-  from its run directory), never the message history;
-- the word json is always in a prompt sent with response_format json_object
+- the reformat call uses a compact context: the system prompt of the role,
+  the task, the schema, and the evidence.jsonl and notes of the role from its
+  run directory. It never uses the message history;
+- a prompt sent with response_format json_object always has the word json
   (DeepSeek refuses JSON mode otherwise);
-- a truncated answer is asked for once more in the shorter form;
-- when no valid answer comes back, or the session may not spend more, the
-  report is built in code from the evidence the role already wrote and
-  flagged partial, so Synthesis can still use it."""
+- after a truncated answer, it asks one more time for the shorter form;
+- when no valid answer comes back, or the session must not spend more, code
+  builds the report from the evidence that the role already wrote, with the
+  partial flag. Thus Synthesis can still use it."""
 from __future__ import annotations
 
 import json
 from pathlib import Path
 from typing import Any
 
-# The final answer's output limit. The schema caps (schemas.MAX_CLAIMS and
-# the per field limits) keep a full report near 4,000 tokens.
+# The output limit of the final answer. The schema caps (schemas.MAX_CLAIMS and
+# the limits of each field) keep a full report near 4,000 tokens.
 FINAL_MAX_TOKENS = 6000
-# What the budget reserves for the final answer: a full report's tokens.
+# What the budget reserves for the final answer: the tokens of a full report.
 FINAL_RESERVE_OUTPUT_TOKENS = 4000
-# The shorter form asked for after a truncated answer.
+# The shorter form, requested after a truncated answer.
 SHORT_CLAIMS = 5
-# How much of the role's own evidence and notes the compact context carries.
+# How much of the evidence and notes of the role the compact context holds.
 EVIDENCE_CHARS = 16000
 NOTES_CHARS = 4000
 DRAFT_CHARS = 4000
@@ -37,9 +35,9 @@ JSON_NOTE = "Reply with a single JSON object."
 
 
 def ensure_json_word(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """DeepSeek's json_object mode refuses a prompt that never says json.
-    Appends a one line instruction to the last user message when no system
-    or user message mentions it. Mutates and returns the list."""
+    """The json_object mode of DeepSeek refuses a prompt that never says json.
+    It adds a one line instruction to the last user message when no system
+    or user message has the word. It changes and returns the list."""
     if any("json" in str(m.get("content") or "").lower() for m in messages if m.get("role") in ("system", "user")):
         return messages
     for m in reversed(messages):
@@ -51,16 +49,16 @@ def ensure_json_word(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def market_of_schema(schema_name: str | None) -> str:
-    """equity for a stock role's output schema (EquityRoleReport,
-    EquityContrarianReport), crypto otherwise."""
+    """equity for the output schema of a stock role (EquityRoleReport,
+    EquityContrarianReport), else crypto."""
     return "equity" if str(schema_name or "").startswith("Equity") else "crypto"
 
 
 def read_evidence(run_dir: Path | None, market: str = "crypto") -> list[dict[str, Any]]:
-    """The claims the role recorded with evidence_append, validated against
-    its market's claim shape (a stock role's components are not the crypto
-    ones: reading them as crypto claims dropped every one, 13 Oct 2026), in
-    order, one per claim_id (the last write wins)."""
+    """The claims that the role recorded with evidence_append, validated
+    against the claim shape of its market. The components of a stock role are
+    not the crypto components, so crypto validation drops them all. The claims
+    are in order, one for each claim_id (the last write has priority)."""
     if run_dir is None:
         return []
     path = Path(run_dir) / "evidence.jsonl"
@@ -82,7 +80,7 @@ def read_evidence(run_dir: Path | None, market: str = "crypto") -> list[dict[str
 
 
 def read_notes(run_dir: Path | None) -> str:
-    """The role's own notes (questions.md first, then any other .md file),
+    """The notes of the role (questions.md first, then any other .md file),
     capped."""
     if run_dir is None:
         return ""
@@ -101,7 +99,7 @@ def read_notes(run_dir: Path | None) -> str:
 
 def compact_messages(system_prompt: str, task: str, schema_text: str, run_dir: Path | None, *,
                      reason: str, draft: str = "", short: bool = False, market: str = "crypto") -> list[dict[str, Any]]:
-    """The final answer's whole context: no fetched page, no history."""
+    """The full context of the final answer: no fetched page, no history."""
     from ..host import current
     MAX_CLAIMS = current().need("schemas").MAX_CLAIMS
     evidence = read_evidence(run_dir, market)
@@ -132,16 +130,16 @@ def compact_messages(system_prompt: str, task: str, schema_text: str, run_dir: P
 
 
 def partial_report(schema_name: str, role: str | None, run_dir: Path | None, reason: str) -> dict[str, Any] | None:
-    """A report built in code from the evidence the role wrote, flagged
-    partial, or None when there is nothing to keep (or no partial form for
-    this schema)."""
+    """A report that code builds from the evidence that the role wrote, with
+    the partial flag. None when there is nothing to keep, or no partial form
+    for this schema."""
     if schema_name not in PARTIAL_SCHEMAS:
-        return None  # no partial form for this schema (an app's own schemas)
+        return None  # No partial form for this schema (the schemas of an app).
     from ..host import current
     s = current().need("schemas")
-    # An app's schema module may share a name (RoleReport) without the
-    # Other shapes: look each up and build nothing when the
-    # one needed, or its limits, are absent, so the real stop reason shows.
+    # The schema module of an app can use the same name (RoleReport) without
+    # the other shapes. Look up each one, and build nothing when the necessary
+    # shape or its limits are absent. Thus the real stop reason shows.
     report_cls = getattr(s, schema_name, None)
     MAX_CLAIMS, MAX_LIST_ITEMS = getattr(s, "MAX_CLAIMS", None), getattr(s, "MAX_LIST_ITEMS", None)
     if report_cls is None or MAX_CLAIMS is None or MAX_LIST_ITEMS is None:
@@ -151,7 +149,7 @@ def partial_report(schema_name: str, role: str | None, run_dir: Path | None, rea
     note = f"session stopped before its final answer: {reason}"[:240]
     try:
         return _partial(schema_name, role, report_cls, claims, note, reason, MAX_CLAIMS, MAX_LIST_ITEMS)
-    except Exception:  # an app's same-named schema with other fields: no partial form
+    except Exception:  # A schema of an app with the same name but other fields: no partial form.
         return None
 
 
@@ -180,11 +178,11 @@ def _partial(schema_name, role, report_cls, claims, note, reason, MAX_CLAIMS, MA
 
 NO_DATA = "no usable data"
 RESEARCH_ROLES = ("project", "social", "narrative", "onchain")
-# a stock's researchers (agents.EQUITY_RESEARCHERS): the same early exit and partial report
+# The researchers of a stock (agents.EQUITY_RESEARCHERS): the same early exit and partial report.
 EQUITY_RESEARCH_ROLES = ("business", "fundamentals", "ownership", "news")
-# the researcher report schemas the no-data exit applies to
+# The researcher report schemas where the no-data exit applies.
 RESEARCH_SCHEMAS = ("RoleReport", "EquityRoleReport")
-# the report schemas a partial report can be built for
+# The report schemas that a partial report can use.
 PARTIAL_SCHEMAS = RESEARCH_SCHEMAS + ("ContrarianReport", "EquityContrarianReport")
 
 
@@ -198,8 +196,8 @@ def evidence_count(run_dir: Path | None, market: str = "crypto") -> int:
 
 def no_data_report(role: str, turns: int, tried: list[str], market: str = "crypto") -> dict[str, Any]:
     """The report of a researcher that found nothing to record, built in
-    code (no model call): what it tried, so Synthesis and the operator see
-    the gap instead of a failed role."""
+    code (no model call). It says what the researcher tried. Thus Synthesis
+    and the operator see the gap, not a failed role."""
     from ..host import current
     s = current().need("schemas")
     MAX_LIST_ITEMS = getattr(s, "MAX_LIST_ITEMS", 10)

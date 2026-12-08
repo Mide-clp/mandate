@@ -1,24 +1,25 @@
 /**
- * The one first-sight trigger behind every scroll entrance (reveal.ts, rise.ts, screens/detail/rise.ts). Content is
- * visible by default and the entrance is only an enhancement. A lower page can stay blank when the observer
- * never fires: on a busy machine, in a background tab, for a block taller than its threshold allows, in print and in
- * find-in-page. So nothing below the fold is ever hidden while it waits:
+ * The one first-view trigger for all scroll entrances (reveal.ts, rise.ts, screens/detail/rise.ts).
+ * Content is visible by default. The entrance is only an enhancement.
+ * A lower page can stay blank if the observer never fires. This can occur on a busy machine, in a background tab,
+ * for a block that is taller than its threshold allows, in print and in find-in-page.
+ * Thus nothing below the fold is hidden while it waits:
  *
- * - 'mount': a node already in view when it mounts enters at once, before the first paint;
- * - 'scroll': a node out of view stays fully drawn, and its entrance starts just before its first pixel arrives
- *   (threshold 0 with the root grown 10 percent downward, so a block of any height qualifies and the entrance begins
- *   from its hidden keyframe while still off screen);
- * - 'jump': a node that is already well inside the viewport when the observer reports (an anchor link, the End key,
- *   an observer that ran late) was seen drawn, so its entrance is finished at once rather than blinking it out;
- * - if the observer has not delivered its first report within FALLBACK_MS the node is left as it is, drawn;
- * - before printing every running entrance is finished.
+ * - 'mount': a node that is already in view at mount enters at once, before the first paint.
+ * - 'scroll': a node out of view stays fully drawn. Its entrance starts immediately before its first pixel arrives.
+ *   The threshold is 0, with the root 10 percent larger downward. Thus a block of any height qualifies, and the
+ *   entrance starts from its hidden keyframe while it is still off screen.
+ * - 'jump': a node that is already well inside the viewport when the observer reports was seen drawn.
+ *   Examples: an anchor link, the End key, an observer that ran late. Its entrance finishes at once, so it does not blink out.
+ * - If the observer does not give its first report within FALLBACK_MS, the node stays as it is, drawn.
+ * - Before print, each running entrance finishes.
  */
 export const FALLBACK_MS = 1500;
 export type Sight = 'mount' | 'scroll' | 'jump';
 
-/** Finish every CSS or script animation under node (an infinite loop cannot finish and is left running). */
+/** Finishes each CSS or script animation below node. An infinite loop cannot finish, so it continues to run. */
 export const finishUnder = (node: Element) => {
-  for (const a of node.getAnimations({ subtree: true })) { try { a.finish(); } catch { /* infinite */ } }
+  for (const a of node.getAnimations({ subtree: true })) { try { a.finish(); } catch { /* Infinite: cannot finish. */ } }
 };
 
 let printHooked = false;
@@ -30,7 +31,7 @@ export const inView = (node: Element) => {
   return (r.width > 0 || r.height > 0) && visiblePx(r) > 0;
 };
 
-/** Calls enter once, when node is first seen; returns the cleanup. Never hides anything itself. */
+/** Calls enter one time, when node is first seen, and returns the cleanup. It never hides anything itself. */
 export function onFirstSight(node: HTMLElement, enter: (how: Sight) => void): () => void {
   if (!printHooked) { printHooked = true; window.addEventListener('beforeprint', finishAll); }
   if (inView(node)) { enter('mount'); return () => {}; }

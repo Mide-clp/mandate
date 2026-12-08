@@ -1,6 +1,6 @@
 /**
- * The glossary the shared Term reads (platform/ui). Each app has its own words: it calls setGlossary() once in
- * its layout with its terms. A term is found by its slug or any alias.
+ * The glossary that the shared Term reads. Each app has its own words.
+ * The app calls setGlossary() one time in its layout, with its terms. A term is found by its slug or any alias.
  */
 export type GlossaryTerm = { term: string; def: string; also?: string[]; group?: string; where?: { label: string; href: string }[] };
 

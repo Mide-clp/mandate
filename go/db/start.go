@@ -13,12 +13,12 @@ import (
 	"github.com/mide-clp/longtail-platform/go/datadir"
 )
 
-// DefaultWait is how long an app waits for its database at start when
-// DATABASE_WAIT does not say. Two minutes covers a bundled Postgres's first
-// start and an external one that is restarting.
+// DefaultWait is the time that an app waits for its database at start, if DATABASE_WAIT is not set.
+// Two minutes is sufficient for the first start of a bundled Postgres.
+// It is also sufficient for an external Postgres that restarts.
 const DefaultWait = 2 * time.Minute
 
-// Wait is DATABASE_WAIT (a Go duration such as 90s or 5m) or DefaultWait.
+// Wait is DATABASE_WAIT (a Go duration, for example 90s or 5m), or DefaultWait.
 func Wait() time.Duration {
 	if d, err := time.ParseDuration(strings.TrimSpace(os.Getenv("DATABASE_WAIT"))); err == nil && d > 0 {
 		return d
@@ -26,10 +26,10 @@ func Wait() time.Duration {
 	return DefaultWait
 }
 
-// Start is the one start sequence for both database modes (bundled Postgres
-// in compose, or the operator's own through DATABASE_URL): wait for the
-// database (Wait()), then apply every pending migration, so an empty
-// database is ready before the app serves or collects anything.
+// Start is the start sequence for the two database modes.
+// The modes are a bundled Postgres in compose, or the operator's own Postgres through DATABASE_URL.
+// Start waits for the database (Wait()), then applies all pending migrations.
+// Thus an empty database is ready before the app serves or collects data.
 func Start(ctx context.Context, dsn string, opt Options, folders ...Folder) (*pgxpool.Pool, error) {
 	pool, err := ConnectWait(ctx, dsn, Wait())
 	if err != nil {
@@ -42,11 +42,11 @@ func Start(ctx context.Context, dsn string, opt Options, folders ...Folder) (*pg
 	return pool, nil
 }
 
-// ConnectWait is ConnectTo, retried once a second for up to wait: under
-// docker compose the app often starts before Postgres accepts connections,
-// and an external database may be restarting. Every 10 s it logs that it is
-// still waiting, naming only the host. The error names only the database
-// host, never the DSN.
+// ConnectWait is ConnectTo, tried again each second for up to wait.
+// Under docker compose, the app often starts before Postgres accepts connections.
+// Also, an external database can be in a restart.
+// Every 10 s, it logs that it waits, with only the host name.
+// The error gives only the database host, never the DSN.
 func ConnectWait(ctx context.Context, dsn string, wait time.Duration) (*pgxpool.Pool, error) {
 	start := time.Now()
 	deadline := start.Add(wait)
@@ -84,12 +84,12 @@ func safeDBErr(dsn string, err error) error {
 	return fmt.Errorf("%s: %s", strings.TrimPrefix(dbHost(dsn), "the database at "), redactDSN(dsn, err.Error()))
 }
 
-// MigrateOnStart applies every pending migration of folders (the
-// platform's migrations.Folder first, then the app's) at the app's start,
-// so a new deployment works from an empty database and an upgrade is
-// `git pull && docker compose up`. Before migrating a database that already
-// has migrations applied, a data snapshot is written to DATA_DIR/snapshots
-// unless opt.SnapshotDir says otherwise.
+// MigrateOnStart applies all pending migrations of folders when the app starts.
+// The platform's migrations.Folder goes first, then the app's folders.
+// Thus a new deployment works from an empty database.
+// An upgrade is `git pull && docker compose up`.
+// If the database already has migrations, it first writes a data snapshot to DATA_DIR/snapshots.
+// opt.SnapshotDir can set a different folder.
 func MigrateOnStart(ctx context.Context, pool *pgxpool.Pool, opt Options, folders ...Folder) ([]string, error) {
 	if opt.SnapshotDir == "" {
 		opt.SnapshotDir = datadir.Path("snapshots")
@@ -97,8 +97,7 @@ func MigrateOnStart(ctx context.Context, pool *pgxpool.Pool, opt Options, folder
 	return MigrateWith(ctx, pool, opt, folders...)
 }
 
-// redactDSN removes the DSN's password from s, should a driver message
-// quote it.
+// redactDSN removes the DSN password from s, in case a driver message quotes it.
 func redactDSN(dsn, s string) string {
 	cfg, err := pgxpool.ParseConfig(dsn)
 	if err != nil || cfg.ConnConfig.Password == "" {

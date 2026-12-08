@@ -7,11 +7,11 @@ import (
 )
 
 // SolanaTracker is the Data API at data.solanatracker.io (x-api-key header).
-// Every call is one request against the plan's monthly quota (Advanced:
-// 200,000; it answers 429 at the quota with no add on credits), so the
-// client counts requests and refuses past the cap (DefaultCaps) rather than
-// let the vendor refuse. The desk reads /lighthouse for the mood row and
-// /stats for unique buyers and sellers of tokens the stream does not cover
+// Each call counts as one request in the monthly quota of the plan. Advanced allows 200,000.
+// At the quota, the vendor answers 429 and sells no extra credits.
+// Thus the client counts requests and refuses them past the cap (DefaultCaps).
+// The desk reads /lighthouse for the mood row.
+// It reads /stats for the unique buyers and sellers of tokens that the stream does not cover.
 // Raw replies stay on the operator's machine.
 type SolanaTracker struct {
 	base string
@@ -24,10 +24,10 @@ const SolanaTrackerBase = "https://data.solanatracker.io"
 // SolanaTrackerKeyFromEnv reads SOLANATRACKER_API_KEY_FILE, then SOLANATRACKER_API_KEY.
 func SolanaTrackerKeyFromEnv() string { return secret("SOLANATRACKER_API_KEY") }
 
-// stTokensMultiPerToken is what /tokens/multi is counted as. Whether the
-// vendor counts it as one request or one per token is unverified;
-// it is counted as one per token, the safe reading, until a quota read shows
-// otherwise. The desk does not use it.
+// stTokensMultiPerToken is the request count of /tokens/multi for each token.
+// It is not known if the vendor counts one request or one for each token.
+// The client counts one for each token, which is the safe value.
+// The desk does not use this route.
 const stTokensMultiPerToken = 1
 
 func (s *SolanaTracker) headers() map[string]string {
@@ -44,13 +44,13 @@ func (s *SolanaTracker) get(ctx context.Context, endpoint, path string, out any)
 	return getJSONVia(ctx, nil, s.vx, endpoint, 1, s.base+path, s.headers(), out)
 }
 
-// STChange is a total with its change against the previous window, in percent.
+// STChange is a total with its change from the previous window, in percent.
 type STChange struct {
 	Total     float64 `json:"total"`
 	ChangePct float64 `json:"changePct"`
 }
 
-// STLighthouseWindow is one window (5m, 1h, 6h, 24h) of a market's stats.
+// STLighthouseWindow is one window (5m, 1h, 6h, 24h) of the stats of a market.
 type STLighthouseWindow struct {
 	Volume struct {
 		Buys      float64 `json:"buys"`
@@ -78,18 +78,18 @@ type STMarket struct {
 	Stats  map[string]STLighthouseWindow `json:"stats"`
 }
 
-// Lighthouse reads the market wide stats (one request).
+// Lighthouse reads the stats of the full market (one request).
 func (s *SolanaTracker) Lighthouse(ctx context.Context) ([]STMarket, *Resp, error) {
 	var out []STMarket
 	r, err := s.get(ctx, "lighthouse", "/lighthouse", &out)
 	return out, r, err
 }
 
-// MemeMarkets are the markets whose 1 hour volume the mood row sums.
+// MemeMarkets are the markets whose 1-hour volume the mood row adds.
 var MemeMarkets = []string{"pumpfun", "pumpfun-amm", "meteora-curve", "raydium-launchpad"}
 
-// MarketVolume1h sums stats.1h.volume.total over markets; the second value
-// is how many of them the reply had.
+// MarketVolume1h adds stats.1h.volume.total for markets.
+// The second value is the number of these markets in the reply.
 func MarketVolume1h(ms []STMarket, markets []string) (float64, int) {
 	want := map[string]bool{}
 	for _, m := range markets {
@@ -108,8 +108,8 @@ func MarketVolume1h(ms []STMarket, markets []string) (float64, int) {
 	return sum, n
 }
 
-// STWindow is one window of /stats/{token}: Buyers and Sellers are unique
-// wallets per side.
+// STWindow is one window of /stats/{token}.
+// Buyers and Sellers count the unique wallets on each side.
 type STWindow struct {
 	Buyers                int64   `json:"buyers"`
 	Sellers               int64   `json:"sellers"`
@@ -126,8 +126,8 @@ type STWindow struct {
 	} `json:"volume"`
 }
 
-// Stats reads a token's windows (1m, 5m, 15m, 30m, 1h, 2h to 6h, 12h, 24h),
-// keyed by window; one request.
+// Stats reads the windows of a token in one request.
+// The windows are 1m, 5m, 15m, 30m, 1h, 2h to 6h, 12h and 24h. The map key is the window.
 func (s *SolanaTracker) Stats(ctx context.Context, token string) (map[string]STWindow, *Resp, error) {
 	out := map[string]STWindow{}
 	r, err := s.get(ctx, "stats", "/stats/"+url.PathEscape(token), &out)
@@ -140,7 +140,7 @@ type STHolderPoint struct {
 	Holders int64 `json:"holders"`
 }
 
-// HoldersChart reads a token's holder count over time (up to 1,000 points).
+// HoldersChart reads the holder count of a token over time, up to 1,000 points.
 func (s *SolanaTracker) HoldersChart(ctx context.Context, token string) ([]STHolderPoint, *Resp, error) {
 	var out struct {
 		Holders []STHolderPoint `json:"holders"`
@@ -185,7 +185,7 @@ type STPool struct {
 	} `json:"txns"`
 }
 
-// STHolderGroup is a group of wallets (snipers, insiders) and their share.
+// STHolderGroup is a group of wallets, for example snipers or insiders, with their share.
 type STHolderGroup struct {
 	Count           int64   `json:"count"`
 	TotalBalance    float64 `json:"totalBalance"`
@@ -224,11 +224,11 @@ type STToken struct {
 	} `json:"risk"`
 }
 
-// STMultiMax is the most tokens one /tokens/multi call takes.
+// STMultiMax is the maximum number of tokens in one /tokens/multi call.
 const STMultiMax = 20
 
-// TokensMulti reads up to 20 tokens in one POST, keyed by mint. It is
-// counted as one request per token (see stTokensMultiPerToken).
+// TokensMulti reads up to 20 tokens in one POST. The map key is the mint.
+// It counts one request for each token (see stTokensMultiPerToken).
 func (s *SolanaTracker) TokensMulti(ctx context.Context, tokens []string) (map[string]STToken, *Resp, error) {
 	if len(tokens) == 0 {
 		return map[string]STToken{}, nil, nil

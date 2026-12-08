@@ -1,9 +1,9 @@
 <!--
-  ActorBars: who wrote the log, as a ranked bar list (the score rule's form: a 2 px ink bar on a 1 px track, the
-  count in mono right-aligned; monochrome, never coloured by value). Failed lines are a second, muted count.
-  Props: rows ({ name, n, failed }[], already ranked), unit (caption after the count).
-Shared by platform/ui: the failed word and the value formatter are props.
-  Props also: fmt, failWord.
+  ActorBars: who wrote the log, as a ranked bar list.
+  Each row has a 2 px ink bar on a 1 px track and the count in mono, aligned right.
+  It is monochrome. Value does not set a colour. Failed lines are a second, muted count.
+  Props: rows ({ name, n, failed }[], already ranked), unit (caption after the count), fmt (the value formatter),
+  failWord (the failed word).
 -->
 <script lang="ts">
   let { rows, fmt = (n: number) => String(n), failWord = 'failed' }: { rows: { name: string; n: number; failed: number }[]; fmt?: (n: number) => string; failWord?: string } = $props();

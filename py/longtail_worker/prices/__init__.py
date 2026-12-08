@@ -1,9 +1,10 @@
-"""The price table the worker prices calls with. The Go core owns it
-(platform/go/ledger/prices/<version>.json, served at GET
-/api/prices/current); the copy beside this file is a byte-identical
-fallback kept in step by `make prices-sync`. When CORE_URL is set the
-worker asks that core once at start; without it, or when the core does not
-answer, it uses the highest version filename here. There is no default
+"""The price table that the worker uses to price calls.
+
+The Go core owns it (platform/go/ledger/prices/<version>.json, served at GET
+/api/prices/current). The copy next to this file is a byte-identical
+fallback, and `make prices-sync` keeps it the same. When CORE_URL is set, the
+worker asks that core one time at start. Without it, or when the core does
+not answer, it uses the highest version filename here. There is no default
 address: each app names its own core."""
 from __future__ import annotations
 
@@ -48,8 +49,8 @@ def fetch_current(url: str | None = None, timeout: float = 3.0) -> dict[str, Any
 
 
 def table() -> dict[str, Any]:
-    """The table in use: the core's current one when reachable, else the
-    embedded copy. Loaded once per process."""
+    """The table in use: the current table of the core when reachable, else
+    the embedded copy. Loaded one time for each process."""
     global _table
     if _table is None:
         _table = fetch_current() or embedded()
@@ -62,9 +63,9 @@ def set_table(t: dict[str, Any] | None) -> None:
 
 
 def from_db(conn) -> dict[str, Any] | None:
-    """The price table in force from model_prices (migration 0016), in the
-    JSON file's shape, versioned db-<newest id> exactly as the core names it
-    (core/internal/ledger/dbprices.go). None when the table is empty."""
+    """The price table that applies now, from model_prices, in the shape of
+    the JSON file. Its version is db-<newest id>, the same name as the core
+    uses (core/internal/ledger/dbprices.go). None when the table is empty."""
     rows = conn.execute(
         """select distinct on (provider, model) id, provider, model, tiers, web_search_per_1000::text as web
            from model_prices where effective_from <= now() order by provider, model, effective_from desc, id desc""").fetchall()
@@ -84,9 +85,9 @@ def from_db(conn) -> dict[str, Any] | None:
 
 
 def refresh(conn) -> dict[str, Any]:
-    """Re-read the table at the start of a job, so a price saved in Settings
-    prices the very next call. Keeps the table in use when the database has
-    none."""
+    """Reads the table again at the start of a job. Thus a price saved in
+    Settings prices the next call. If the database has no table, the table in
+    use stays."""
     global _table
     t = from_db(conn)
     if t is not None:

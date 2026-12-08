@@ -1,17 +1,25 @@
 <!--
-  ConfirmDialog: the one confirmation on Bits AlertDialog at every
-  width: a card (bg.popover, radius.card, shadow.dialog) over the scrim, no blur. Kind label in the label role (fg.danger
-  for Stop everything and Danger zone, in any case), the title as the question naming the money, a body of at
-  most three sentences, optional consequence rows (rung 3), a form-level error line above the buttons, then back-out
-  (neutral, focused at open) and confirm. No form and no submit button, so Enter at open activates the back-out and
-  sends nothing. Outside click never closes. On confirm the button goes Pending and the dialog stays open until the
-  response. The stop and resume dialogs enter at 0 ms with the scrim opaque on frame 1; on hand the
-  dialog is a bottom sheet with stacked lg buttons, and a destructive confirm is aria-disabled for its first 400 ms.
-  Props: open (bindable), key (data-dialog), kind, title, body, rows ({ label, value }[]), warning (one line set apart
-  under the body with a warning glyph, for what the operator should weigh before confirming; never a block), backOut,
-  confirm, variant (destructive-solid | primary | neutral), pendingLabel, onconfirm (returns a promise; a rejection shows
-  errorFor(error), by default the error's own message as one sentence, so an app's server can send the words its users
-  read). Hooks: [data-confirm-warning].
+  ConfirmDialog: the one confirmation dialog, on Bits AlertDialog, at all widths.
+  It is a card (bg.popover, radius.card, shadow.dialog) over the scrim, with no blur.
+  Contents, from top to bottom:
+    the kind label in the label role (fg.danger for Stop everything and Danger zone, in any case);
+    the title, as a question that names the money;
+    a body of three sentences or fewer;
+    optional consequence rows (rung 3);
+    an error line for the form, above the buttons;
+    the back-out button (neutral, focused at open) and the confirm button.
+  There is no form and no submit button. Thus Enter at open activates the back-out and sends nothing.
+  A click outside does not close the dialog.
+  On confirm, the button goes to Pending and the dialog stays open until the response.
+  The stop and resume dialogs enter at 0 ms, with the scrim opaque on frame 1.
+  On hand, the dialog is a bottom sheet with stacked lg buttons.
+  On hand, a destructive confirm is aria-disabled for its first 400 ms.
+  Props: open (bindable), key (data-dialog), kind, title, body, rows ({ label, value }[]), warning (one line below
+  the body, with a warning glyph, for what the operator must think about before confirming; not a block), backOut,
+  confirm, variant (destructive-solid | primary | neutral), pendingLabel, onconfirm (returns a promise).
+  If the promise rejects, the dialog shows errorFor(error). By default, this is the message of the error as one sentence.
+  Thus the server of an app can send the words that its users read.
+  Hooks: [data-confirm-warning].
 -->
 <script lang="ts">
   import { AlertDialog } from 'bits-ui';
@@ -20,7 +28,7 @@
   import Glyph from './Glyph.svelte';
   import { ui } from '../context/ui.svelte';
 
-  /** The error's own words as one sentence (one full stop at the end), or a plain line when it has none. */
+  /** The words of the error as one sentence (one full stop at the end), or a plain line when the error has no words. */
   const sentenceOf = (e: unknown): string => {
     const m = (e instanceof Error ? e.message : typeof e === 'string' ? e : '').trim().replace(/[.\s]+$/, '');
     return m ? `${m[0].toUpperCase()}${m.slice(1)}.` : 'That did not go through. Try again.';

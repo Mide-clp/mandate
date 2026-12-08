@@ -6,9 +6,10 @@ import (
 	"time"
 )
 
-// GDELT is the GDELT DOC 2.0 API: keyless, about one call every 5 seconds
-// ("limit requests to one every 5 seconds" is its 429). The theme scan reads
-// one daily article count timeline per theme from it.
+// GDELT is the GDELT DOC 2.0 API. It needs no key.
+// It allows approximately one call every 5 seconds.
+// Its 429 says "limit requests to one every 5 seconds".
+// The theme scan reads one daily article count timeline for each theme from it.
 type GDELT struct {
 	c    *Client
 	base string
@@ -21,7 +22,7 @@ func (g *GDELT) root() string {
 	return "https://api.gdeltproject.org"
 }
 
-// GDELTTimeline is timelinevolraw's answer: daily article counts.
+// GDELTTimeline is the timelinevolraw answer: daily article counts.
 type GDELTTimeline struct {
 	Timeline []struct {
 		Series string `json:"series"`

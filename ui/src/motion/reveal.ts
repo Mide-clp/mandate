@@ -1,10 +1,12 @@
 /**
- * Scroll reveal for the Home desk cards (after Feather Atlas: the page arrives as you read it). An attachment: when
- * the node is first seen (seen.ts: at once if it mounts in view, else as its first pixel scrolls in) it turns to
- * data-reveal="in" once (finished at once when it was jumped into view) and is left alone; the card's own CSS plays the entrance from that state, staggered by --i,
- * with fill backwards so the entrance starts hidden. Nothing ever sets "wait": a card that has not been seen yet is
- * simply drawn, so print, find-in-page and a stalled observer all show it. Under reduced motion, or with no
- * IntersectionObserver, nothing is marked.
+ * Scroll reveal for the Home desk cards. The page arrives as you read it.
+ * It is an attachment. When the node is first seen, it sets data-reveal="in" one time and then does nothing more.
+ * "First seen" comes from seen.ts: at once if the node mounts in view, else when its first pixel scrolls in.
+ * If the node was jumped into view, the entrance finishes at once.
+ * The CSS of the card plays the entrance from that state, staggered by --i, with fill backwards.
+ * Thus the entrance starts hidden.
+ * Nothing sets "wait". A card that is not seen yet is drawn. Thus print, find-in-page and a stalled observer all show it.
+ * With reduced motion, or with no IntersectionObserver, nothing is marked.
  */
 import { motion } from './motion.svelte';
 import { onFirstSight, finishUnder } from './seen';

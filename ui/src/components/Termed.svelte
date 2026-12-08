@@ -1,8 +1,8 @@
 <!--
-  Termed: running text in which the first mention of each glossary term on the page becomes a <Term> (a dotted
-  underline with its plain definition). Server-composed sentences pass through untouched otherwise; a later mention
-  of a term the page already explained stays plain, so a page never turns into a field of underlines.
-  Shared by platform/ui: the terms are the app's own (setGlossary); setTipSlugs narrows them.
+  Termed: text in which the first mention of each glossary term on the page becomes a <Term>.
+  A Term has a dotted underline and a plain definition. Other text from the server stays unchanged.
+  A later mention of a term that the page already explained stays plain. Thus a page does not fill with underlines.
+  The terms come from the app (setGlossary). setTipSlugs makes the set smaller.
   Props: text.
 -->
 <script lang="ts">
@@ -13,10 +13,10 @@
   const me = Symbol('termed');
   onDestroy(() => releaseTerms(me));
   const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  // The app's glossary may arrive after mount; no phrases means plain text (an empty pattern would match nothing useful).
+  // The glossary of the app can arrive after mount. With no phrases, the text stays plain, because an empty pattern matches nothing useful.
   const phrases = $derived(tipPhrases());
   const re = $derived(phrases.length ? new RegExp(`\\b(${phrases.map((p) => esc(p.m)).join('|')})\\b`, 'i') : null);
-  /** The text split at the first claimable mention of each term. */
+  /** The text, split at the first mention of each term that can be claimed. */
   const parts = $derived.by(() => {
     const out: { text: string; slug?: string }[] = [];
     let rest = text;

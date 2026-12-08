@@ -1,9 +1,10 @@
 // copy-lint-ignore-file: drawing words that no Long Tail app shows yet.
 /**
- * The Guide's pictures: every small drawing outside the film (the tour's page pictures, the glossary's topic icons and
- * term pictures), by name, with the view each is framed in and the short title a screen reader would hear if one ever
- * stood alone. Each is composed in Pic.svelte from the same things (kit/things) and the same cast (cast.ts) the film's
- * workshop is built from, so a jar, a dial or the devil's advocate looks the same wherever the Guide draws it.
+ * The pictures of the Guide: each small drawing outside the film (the page pictures of the tour, and the topic icons
+ * and term pictures of the glossary), by name.
+ * Each has the view that frames it, and the short title that a screen reader says if the picture is alone.
+ * Pic.svelte composes each one from the same things (kit/things) and the same cast (cast.ts) as the workshop of the film.
+ * Thus a jar, a dial or the devil's advocate looks the same in each drawing of the Guide.
  */
 export type PicName =
   | 'home' | 'live' | 'research' | 'watchlist' | 'portfolio' | 'money' | 'tune' | 'subject' | 'bundle' | 'run' | 'candidates' | 'evidence' | 'tape' | 'ops'
@@ -13,7 +14,7 @@ export type PicName =
   | 'binoculars' | 'board' | 'print' | 'ai-on' | 'ai-off' | 'stop' | 'receipt'
   | 'signoff' | 'controls' | 'themes';
 
-/** [x, y, w, h] of each picture's frame, in the drawing's own units. */
+/** The [x, y, w, h] of the frame of each picture, in the units of the drawing. */
 export const VIEW: Record<PicName, [number, number, number, number]> = {
   home: [-135, -132, 323, 222], live: [-140, -130, 280, 196], research: [-157, -128, 325, 224], watchlist: [-207, -201, 419, 289],
   portfolio: [-162, -129, 323, 223], money: [-161, -128, 323, 222], tune: [-172, -125, 345, 238], subject: [-161, -120, 323, 222],

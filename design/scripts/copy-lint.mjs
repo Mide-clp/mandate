@@ -1,27 +1,27 @@
 #!/usr/bin/env node
-// copy-lint: the plain-words check for an app's user-facing words (the three apps' shared voice rules).
+// copy-lint: the plain-words check for the user-facing words of an app (the shared voice rules of the three apps).
 //
 //   node platform/design/scripts/copy-lint.mjs [options] <dir or file>...     (default: web/src)
-//   make copy-lint                       (with `include platform/copy-lint.mk` in the app's Makefile)
+//   make copy-lint                       (with `include platform/copy-lint.mk` in the Makefile of the app)
 //
-// Reads .svelte (template text, words in attributes such as title, label and aria-label, strings in script
+// It reads .svelte (template text, words in attributes such as title, label and aria-label, strings in script
 // and in {expressions}), .ts and .js (string literals: copy files, help keys) and, when named, .go (string
-// literals, minus logs, SQL and wrapped errors). Tests, generated folders and node_modules are skipped.
+// literals, but not logs, SQL and wrapped errors). It skips tests, generated folders and node_modules.
 //
 // Reports, as file:line:
-//   banned  a word on the banned list, with what to write instead      (fails the run)
-//   long    a sentence over 25 words (--max-words to change)           (fails the run)
-//   check   a word that is banned only in some senses ("followed", "figure", "reading"); read it once
+//   banned  a word on the banned list, with the replacement            (fails the run)
+//   long    a sentence of more than 25 words (--max-words changes it)  (fails the run)
+//   check   a word that is banned only in some senses ("followed", "figure", "reading"); read it one time
 // Options: --max-words N, --allow word,word (drop rules by word), --warn (report, never fail), --json.
-// Silence one line: put `copy-lint-ignore` in a comment on that line or the line above (say why).
-// Silence a file: `copy-lint-ignore-file` anywhere in it.
+// To silence one line, put `copy-lint-ignore` in a comment on that line or the line above (give the reason).
+// To silence a file, put `copy-lint-ignore-file` anywhere in it.
 
 import { readFileSync, readdirSync, statSync, existsSync, realpathSync } from 'node:fs';
 import { join, relative, extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// The banned list, from the apps' shared voice rules ("Banned words, all three apps"). `words` names the rule for
-// --allow and the report; `write` is the voice file's replacement.
+// The banned list, from the shared voice rules of the apps ("Banned words, all three apps").
+// `words` names the rule for --allow and the report. `write` is the replacement from the voice file.
 export const RULES = [
   { words: 'closed trade', re: /\bclosed trades?\b/i, write: 'tokens you bought and sold; "sold in full"' },
   { words: 'round trip', re: /\bround[ -]trips?\b/i, write: 'tokens you bought and sold' },
@@ -43,7 +43,7 @@ export const RULES = [
   { words: 'endpoint', re: /\bendpoints?\b/i, write: 'nothing: say what the person can do instead' },
   { words: 'job', re: /\bjobs?\b/i, write: 'nothing: say what the person can do instead' },
   { words: 'API', re: /(?<!CoinGecko )\bAPI\b/, write: 'nothing ("Powered by CoinGecko API" stays)' },
-  // CoinGecko's attribution guide: only its own forms, and no claim of endorsement.
+  // The CoinGecko attribution guide: only its own forms, and no claim of endorsement.
   { words: 'Data by CoinGecko', re: /(?<!\bprice )\bdata by (?:coingecko|geckoterminal)\b/i, write: '"Data provided by CoinGecko", "Price data by CoinGecko", "Source: CoinGecko" or "Powered by CoinGecko API" (on-chain data: "On-chain data provided by GeckoTerminal"); use the Attribution component' },
   { words: 'CoinGecko endorsement', re: /\b(?:official(?: data)? partner|partner(?:s|ed|ship)?(?: with| of)?|in collaboration with|in partnership with|recommended by|endorsed by|together with)\b[^.!?\n]{0,24}\b(?:coingecko|geckoterminal)\b|\b(?:coingecko|geckoterminal)\b[^.!?\n]{0,24}\b(?:partner(?:s|ship)?|endorse[sd]?|recommends?)\b/i, write: 'nothing: credit the data ("Data provided by CoinGecko") and claim no partnership or endorsement' },
   { words: 'fetch', re: /\bfetch(?:es|ed|ing)?\b/i, write: 'nothing: say what is happening' },
@@ -51,7 +51,7 @@ export const RULES = [
   { words: 'bucket', re: /\bbuckets?\b/i, write: 'nothing: name the group' },
   { words: 'replay', re: /\breplay(?:s|ed|ing)?\b/i, write: 'nothing: every app shows live data only' },
   { words: 'instance', re: /\binstances?\b/i, write: 'nothing: name the thing' },
-  // Banned in one sense only: reported to read, never failing the run.
+  // Banned in one sense only: reported for a read, never a fail.
   { words: 'followed', re: /\bfollowed\b/i, write: 'checked (when the app is doing it)', level: 'check' },
   { words: 'figure', re: /\bfigures?\b/i, write: 'number (to the reader)', level: 'check' },
   { words: 'reading', re: /\b(?:a|the|this|that|each|every|last|latest|first|its|one|no|new)\s+reading\b|\breadings\b/i, write: 'number, estimate, check (of a number)', level: 'check' },
@@ -64,13 +64,13 @@ const INLINE_TAGS = new Set(['b', 'i', 'em', 'strong', 'span', 'a', 'code', 'abb
 
 // ---- text pieces with their source offsets ------------------------------------------------------------
 
-// A piece is { text, at: number[] } where at[i] is the source offset of text[i]; placeholders map to the
-// offset where they stood.
+// A piece is { text, at: number[] }, where at[i] is the source offset of text[i].
+// Placeholders map to the offset where they were.
 const piece = () => ({ text: '', at: [] });
 const push = (p, s, from) => { for (let i = 0; i < s.length; i++) { p.text += s[i]; p.at.push(from + i); } };
 
 // String literals in TS, JS or Go source between [start, end). `${...}` in template literals and `{...}`
-// are replaced by "N" (one word). Comments are skipped.
+// become "N" (one word). Comments are skipped.
 function literals(src, start, end, lang) {
   const out = [];
   let i = start;
@@ -96,7 +96,7 @@ function literals(src, start, end, lang) {
           i = j;
           continue;
         }
-        if ((c === '"' || c === "'") && src[i] === '\n') break; // not a string after all
+        if ((c === '"' || c === "'") && src[i] === '\n') break; // Not a string.
         push(p, src[i], i);
         i++;
       }
@@ -110,7 +110,7 @@ function literals(src, start, end, lang) {
   return out;
 }
 
-// The words a reader sees in a Svelte template between [start, end): text runs (through inline tags and
+// The words that a reader sees in a Svelte template between [start, end): text runs (through inline tags and
 // components, broken by block tags and {#if}-style blocks), prose attributes, and literals in {expressions}.
 function template(src, start, end) {
   const out = [];
@@ -130,7 +130,7 @@ function template(src, start, end) {
         j++;
       }
       const inner = src.slice(i + 1, j - 1).trim();
-      if (/^[#:/@]/.test(inner)) flush(); // {#if}, {:else}, {/each}, {@html}: a break between runs
+      if (/^[#:/@]/.test(inner)) flush(); // {#if}, {:else}, {/each}, {@html}: a break between runs.
       else push(run, 'N', i);
       out.push(...literals(src, i + 1, j - 1, 'ts'));
       i = j;
@@ -140,7 +140,7 @@ function template(src, start, end) {
       const close = src[i + 1] === '/';
       const m = /^<\/?([A-Za-z][\w:.-]*)/.exec(src.slice(i, i + 64));
       const tag = m ? m[1] : '';
-      // the end of the tag, past quoted and braced attribute values
+      // The end of the tag, past quoted and braced attribute values.
       let j = i + 1;
       while (j < end && src[j] !== '>') {
         const k = src[j];
@@ -151,7 +151,7 @@ function template(src, start, end) {
       if (!close) out.push(...attributes(src, i + (m ? m[0].length : 1), j));
       const inline = INLINE_TAGS.has(tag.toLowerCase()) || /^[A-Z]/.test(tag);
       if (!inline) flush();
-      else push(run, '\u0001', i); // a tag boundary: a space, and a sentence break before a capital
+      else push(run, '\u0001', i); // A tag boundary: a space, and a sentence break before a capital.
       i = j + 1;
       if (!close && /^(script|style)$/i.test(tag)) { const k = src.indexOf(`</${tag}`, i); i = k < 0 ? end : k; }
       continue;
@@ -160,8 +160,8 @@ function template(src, start, end) {
     i++;
   }
   flush();
-  // entities a reader sees as characters
-  // (kept the same length, so offsets still line up: the character, then zero-width spaces)
+  // Entities that a reader sees as characters.
+  // They keep the same length, so offsets still align: the character, then zero-width spaces.
   const same = (ch) => (m) => ch + '\u200b'.repeat(m.length - 1);
   for (const p of out) p.text = p.text.replace(/&nbsp;|&#160;/g, (m) => ' '.repeat(m.length)).replace(/&(?:rsquo|lsquo|apos);/g, same("'")).replace(/&(?:amp|lt|gt|quot|hellip|mdash|ndash);/g, same('_'));
   return out;
@@ -195,14 +195,14 @@ function attributes(src, start, end) {
   return out;
 }
 
-// Is this string something a person reads, rather than code (a class list, a key, a path, CSS, SQL)?
+// Is this string something that a person reads, not code (a class list, a key, a path, CSS, SQL)?
 export function isProse(text, attr) {
   const t = text.replace(/%[-+ #0]*\d*(?:\.\d+)?[a-zA-Z]/g, 'N').trim();
-  if (!/[A-Za-z]{3}/.test(t)) return false; // no word of three letters: a code or SVG path data
+  if (!/[A-Za-z]{3}/.test(t)) return false; // No word of three letters: a code or SVG path data.
   if (/^(?:https?:|mailto:|\/|\.\.?\/|#|@|--)/.test(t)) return false;
-  if (/var\(|[a-z-]+\s*:\s*[^;]+;|^\s*[.#][\w-]+\s*[{,]/.test(t)) return false; // CSS
-  if (/^\s*(select|insert|update|delete|with|create|alter|drop|truncate|begin|commit)\s/i.test(t) || /\bFROM\s+\w|\bWHERE\b|\$\d+\b|::\w+|\bon conflict\b/.test(t)) return false; // SQL
-  if (/^[\w.$-]+(?:\/[\w.$-]+)+$/.test(t)) return false; // a path
+  if (/var\(|[a-z-]+\s*:\s*[^;]+;|^\s*[.#][\w-]+\s*[{,]/.test(t)) return false; // CSS.
+  if (/^\s*(select|insert|update|delete|with|create|alter|drop|truncate|begin|commit)\s/i.test(t) || /\bFROM\s+\w|\bWHERE\b|\$\d+\b|::\w+|\bon conflict\b/.test(t)) return false; // SQL.
+  if (/^[\w.$-]+(?:\/[\w.$-]+)+$/.test(t)) return false; // A path.
   if (attr && PROSE_ATTRS.has(attr)) return true;
   const words = t.split(/\s+/).filter(Boolean);
   if (words.length === 1) return /^[A-Z][a-z]+[.!?]?$/.test(t) || (attr === undefined ? false : /^[A-Za-z]+$/.test(t));
@@ -219,7 +219,7 @@ function lineOf(src, offset) {
 const SKIP_LINE_TS = /^\s*(import\b|export\s+(?:\*|\{[^}]*\})\s+from\b)|\bconsole\.\w+\(|\brequire\(|copy-lint-ignore/;
 const SKIP_LINE_GO = /\b(?:log|slog)\.\w+\(|\bt\.(?:Error|Errorf|Fatal|Fatalf|Log|Logf|Skip|Skipf|Run)\(|\bpanic\(|fmt\.Errorf\([^)]*%w|^\s*import\b|^\s*"[\w./-]+"\s*$|`json:|copy-lint-ignore/;
 
-/** Lint one file's source. Returns findings: { line, kind: 'banned'|'long'|'check', word?, write?, words?, text }. */
+/** Lints the source of one file. Returns findings: { line, kind: 'banned'|'long'|'check', word?, write?, words?, text }. */
 export function lintSource(path, src, opts = {}) {
   const maxWords = opts.maxWords ?? 25;
   const allow = new Set((opts.allow ?? []).map((w) => w.toLowerCase()));
@@ -241,12 +241,12 @@ export function lintSource(path, src, opts = {}) {
   const seen = new Set();
   for (const p of pieces) {
     if (!p.at.length || !isProse(p.text, p.attr)) continue;
-    if (lang === 'go' && !/^\s*[A-Z]/.test(p.text)) continue; // Go: errors and keys are lowercase; sentences for people start with a capital
+    if (lang === 'go' && !/^\s*[A-Z]/.test(p.text)) continue; // Go: errors and keys are lowercase. Sentences for people start with a capital.
     const startLine = lineOf(src, p.at.find((x) => x !== undefined) ?? p.from ?? 0);
     const lineAt = (k) => lineOf(src, p.at[Math.min(k, p.at.length - 1)]);
     const ignored = (ln) => skip.test(lines[ln - 1] ?? '') || /copy-lint-ignore/.test(lines[ln - 2] ?? '') || (lang === 'svelte' && /copy-lint-ignore/.test(lines[ln - 1] ?? ''));
     if (lang !== 'svelte' && ignored(startLine)) continue;
-    const plain = p.text.replace(/\u0001/g, ' '); // same length, so offsets hold
+    const plain = p.text.replace(/\u0001/g, ' '); // The same length, so offsets stay correct.
     const snippet = plain.replace(/\s+/g, ' ').trim();
     for (const r of RULES) {
       if (allow.has(r.words.toLowerCase())) continue;
@@ -261,10 +261,10 @@ export function lintSource(path, src, opts = {}) {
         findings.push({ line: ln, kind: r.level === 'check' ? 'check' : 'banned', word: m[0], rule: r.words, write: r.write, text: snippet });
       }
     }
-    // sentences: split after . ! ? followed by a space (not inside 16.63), count words with a letter or digit
-    // Sentences end at . ! ? followed by a space or the end (not inside 16.63), and where a heading and its
-    // line sit in two inline tags ("Check early</span><span>If a token"): a tag boundary right after a word
-    // and before a capital. Each sentence is counted in words that hold a letter or digit.
+    // A sentence ends at . ! ? followed by a space or the end (not inside 16.63).
+    // A sentence also ends where a heading and its line are in two inline tags ("Check early</span><span>If a token"):
+    // a tag boundary immediately after a word and before a capital.
+    // Each sentence is counted in words that hold a letter or digit.
     const t = p.text;
     let from = 0;
     const end = (k) => {

@@ -10,20 +10,21 @@ import (
 	"time"
 )
 
-// HeliusStream is one websocket to Helius's enhanced endpoint for
-// transactionSubscribe (Developer plan and up). It keeps the connection with
-// a ping every 30 seconds (the docs ask for one a minute against a 10 minute
-// inactivity timer), reconnects with backoff (1, 2, 4, 8, 16, then 30 s)
-// and re-issues every registered subscription on each new
-// connection, because Helius does not replay missed messages. Each
-// reconnect is reported with the last slot seen, so the caller can record
-// the gap and backfill it.
+// HeliusStream is one websocket to the Helius enhanced endpoint for transactionSubscribe.
+// It needs the Developer plan or higher.
+// It sends a ping every 30 seconds to keep the connection open.
+// The docs ask for one each minute, because the inactivity timer is 10 minutes.
+// It connects again with backoff: 1, 2, 4, 8, 16, then 30 s.
+// On each new connection, it sends all registered subscriptions again.
+// This is necessary because Helius does not send missed messages again.
+// It reports each reconnect with the last slot it saw.
+// Thus the caller can record the gap and fill it.
 //
-// Billing is by bytes: 2 credits per 0.1 MB of uncompressed streamed data
-// and 1 credit per connection opened (helius.dev/docs/billing/credits).
-// The client counts the payload bytes of every message it receives
-// (no compression is negotiated) and meters them once a minute as one
-// vendor_usage row: units = bytes, credits = bytes x 20 / 1,000,000.
+// Billing is by bytes: 2 credits for each 0.1 MB of uncompressed stream data (helius.dev/docs/billing/credits).
+// Each new connection costs 1 credit.
+// The client counts the payload bytes of each message. It asks for no compression.
+// One time each minute, it writes the count as one vendor_usage row.
+// units = bytes, and credits = bytes x 20 / 1,000,000.
 type HeliusStream struct {
 	cfg   HeliusStreamConfig
 	url   string // keyed
@@ -33,7 +34,7 @@ type HeliusStream struct {
 	conn  *wsConn
 	subs  map[int64]*streamSub
 	bySrv map[int64]int64 // server subscription id to local id
-	reqs  map[int64]int64 // request id to local id (subscribe); negative local id: an unsubscribe
+	reqs  map[int64]int64 // request id to local id (subscribe); a negative local id is an unsubscribe
 	next  int64
 	reqID int64
 
@@ -48,11 +49,10 @@ type HeliusStream struct {
 // HeliusStreamBase is the enhanced websocket endpoint.
 const HeliusStreamBase = "wss://mainnet.helius-rpc.com"
 
-// HeliusMaxFilterAddresses is the documented cap across accountInclude,
-// accountExclude and accountRequired.
+// HeliusMaxFilterAddresses is the documented limit for accountInclude, accountExclude and accountRequired together.
 const HeliusMaxFilterAddresses = 50000
 
-// TxFilter is transactionSubscribe's filter.
+// TxFilter is the filter of transactionSubscribe.
 type TxFilter struct {
 	AccountInclude  []string `json:"accountInclude,omitempty"`
 	AccountExclude  []string `json:"accountExclude,omitempty"`
@@ -62,7 +62,7 @@ type TxFilter struct {
 	Signature       string   `json:"signature,omitempty"`
 }
 
-// TxOptions are transactionSubscribe's options.
+// TxOptions are the options of transactionSubscribe.
 type TxOptions struct {
 	Commitment                     string `json:"commitment,omitempty"`
 	Encoding                       string `json:"encoding,omitempty"`
@@ -71,37 +71,36 @@ type TxOptions struct {
 	MaxSupportedTransactionVersion *int   `json:"maxSupportedTransactionVersion,omitempty"`
 }
 
-// DeskTxFilter is the desk's filter: the curve and pool accounts, no vote
-// and no failed transactions.
+// DeskTxFilter is the desk filter: the curve and pool accounts, with no vote and no failed transactions.
 func DeskTxFilter(accounts []string) TxFilter {
 	f := false
 	return TxFilter{AccountInclude: accounts, Vote: &f, Failed: &f}
 }
 
-// DeskTxOptions are the desk's options: confirmed, base64, full details,
-// no rewards, transaction versions up to 1.
+// DeskTxOptions are the desk options: confirmed, base64, full details, no rewards, transaction versions up to 1.
 func DeskTxOptions() TxOptions {
 	f, v := false, 1
 	return TxOptions{Commitment: "confirmed", Encoding: "base64", TransactionDetails: "full", ShowRewards: &f, MaxSupportedTransactionVersion: &v}
 }
 
-// TxNotification is one transactionNotification. Result is params.result as
-// received (signature, slot, and the transaction with its meta); decoding
-// it is the desk's decoder's work.
+// TxNotification is one transactionNotification.
+// Result is params.result as received: the signature, the slot, and the transaction with its meta.
+// The desk's decoder decodes it.
 type TxNotification struct {
 	Sub        int64 // the id Subscribe returned
 	Signature  string
 	Slot       uint64
 	Result     json.RawMessage
-	Bytes      int // the message's payload size, the billed figure
+	Bytes      int // the payload size of the message, which Helius bills
 	ReceivedAt time.Time
 }
 
-// StreamEvent reports a stream's state: connected, disconnected (with the
-// error, the last slot seen and the wait before the next dial), subscribed
-// (a server id for a local one), sub_error (the vendor refused a
-// subscription; it is dropped), and notice (any other message the client
-// does not act on).
+// StreamEvent reports the state of a stream:
+//   - connected;
+//   - disconnected, with the error, the last slot and the wait before the next dial;
+//   - subscribed, with the server id for a local id;
+//   - sub_error, when the vendor refuses a subscription (the client drops it);
+//   - notice, for a different message that the client does not act on.
 type StreamEvent struct {
 	Kind      string
 	At        time.Time
@@ -114,13 +113,13 @@ type StreamEvent struct {
 	Detail    string
 }
 
-// HeliusStreamConfig configures a stream. Zero durations take the defaults.
+// HeliusStreamConfig configures a stream. Zero durations use the defaults.
 type HeliusStreamConfig struct {
 	URL         string // a ws or wss URL; default HeliusStreamBase with the key
 	OnTx        func(TxNotification)
 	OnEvent     func(StreamEvent)
 	PingEvery   time.Duration // 30 s
-	IdleTimeout time.Duration // 60 s with no frame at all ends the connection
+	IdleTimeout time.Duration // 60 s with no frame ends the connection
 	MinBackoff  time.Duration // 1 s
 	MaxBackoff  time.Duration // 30 s
 	MeterEvery  time.Duration // 60 s
@@ -133,7 +132,7 @@ type streamSub struct {
 	server int64
 }
 
-// HeliusStream makes a stream on this app's Helius gate. Run starts it.
+// HeliusStream makes a stream on the Helius gate of this app. Run starts it.
 func (v *Vendors) HeliusStream(cfg HeliusStreamConfig) *HeliusStream {
 	if cfg.URL == "" {
 		cfg.URL = HeliusStreamBase + "/?api-key=" + url.QueryEscape(v.keys.Helius)
@@ -176,7 +175,7 @@ func (s *HeliusStream) emit(e StreamEvent) {
 	}
 }
 
-// Run holds the stream open until ctx ends, and meters its bytes.
+// Run keeps the stream open until ctx ends, and meters its bytes.
 func (s *HeliusStream) Run(ctx context.Context) error {
 	done := make(chan struct{})
 	go func() {
@@ -268,11 +267,11 @@ func (s *HeliusStream) send(sub *streamSub) error {
 	return c.WriteText(b)
 }
 
-// Subscribe registers a subscription and sends it now if connected; it is
-// re-sent on every new connection until Unsubscribe. The returned id is
-// stable across reconnects. A second subscribe for the same accounts is a
-// duplicate on Helius's side (the docs say so); the caller's watch set
-// manager subscribes the new set, then unsubscribes the old.
+// Subscribe registers a subscription. If the stream is connected, it sends it now.
+// It sends the subscription again on each new connection until Unsubscribe.
+// The returned id does not change across reconnects.
+// The docs say that a second subscribe for the same accounts makes a duplicate on Helius.
+// Thus the caller subscribes the new set first, then unsubscribes the old set.
 func (s *HeliusStream) Subscribe(f TxFilter, o TxOptions) (int64, error) {
 	if n := len(f.AccountInclude) + len(f.AccountExclude) + len(f.AccountRequired); n > HeliusMaxFilterAddresses {
 		return 0, fmt.Errorf("transactionSubscribe: %d addresses over the %d cap", n, HeliusMaxFilterAddresses)
@@ -285,9 +284,9 @@ func (s *HeliusStream) Subscribe(f TxFilter, o TxOptions) (int64, error) {
 	return sub.id, s.send(sub)
 }
 
-// Unsubscribe drops a subscription and, when the server has confirmed it,
-// sends transactionUnsubscribe. A subscription still waiting for its reply
-// is unsubscribed when the reply arrives.
+// Unsubscribe drops a subscription.
+// If the server confirmed the subscription, it sends transactionUnsubscribe.
+// If the subscription waits for its reply, it unsubscribes when the reply arrives.
 func (s *HeliusStream) Unsubscribe(id int64) error {
 	s.mu.Lock()
 	sub, ok := s.subs[id]
@@ -356,7 +355,7 @@ func (s *HeliusStream) onMessage(msg []byte) {
 		local, ok := s.bySrv[m.Params.Subscription]
 		s.mu.Unlock()
 		if !ok {
-			return // a subscription being dropped; its bytes are counted
+			return // a subscription that the client drops; its bytes are counted
 		}
 		if s.cfg.OnTx != nil {
 			s.cfg.OnTx(TxNotification{Sub: local, Signature: head.Signature, Slot: head.Slot, Result: m.Params.Result, Bytes: len(msg), ReceivedAt: now})
@@ -367,7 +366,7 @@ func (s *HeliusStream) onMessage(msg []byte) {
 		delete(s.reqs, *m.ID)
 		s.mu.Unlock()
 		if !ok || local < 0 {
-			return // an unsubscribe reply, or one from a closed connection
+			return // an unsubscribe reply, or a reply from a closed connection
 		}
 		if m.Error != nil {
 			s.mu.Lock()
@@ -401,7 +400,7 @@ func (s *HeliusStream) onMessage(msg []byte) {
 	}
 }
 
-// StreamStats are a stream's counters.
+// StreamStats are the counters of a stream.
 type StreamStats struct {
 	Connected     bool
 	Dials         int64

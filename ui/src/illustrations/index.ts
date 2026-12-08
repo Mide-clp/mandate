@@ -1,18 +1,21 @@
 /**
- * Drawn scenes and the isometric kit (platform/ui). Every drawing is aria-hidden; a caption beside it
- * carries the meaning. Kit parts are also reachable by deep path, e.g. @platform/ui/illustrations/kit/Frame.svelte.
- * Drawing rules: two or three --illo-* ramps a drawing, one light from the top left, no <text> in the SVG, Night is
- * the same drawing re-lit (kit/palette.css, imported by Frame).
+ * Drawn scenes and the isometric kit. Each drawing is aria-hidden. A caption next to it gives the meaning.
+ * Kit parts are also available by deep path, for example @platform/ui/illustrations/kit/Frame.svelte.
+ * Drawing rules:
+ *   two or three --illo-* ramps in each drawing;
+ *   one light, from the top left;
+ *   no <text> in the SVG;
+ *   Night is the same drawing with different light (kit/palette.css, which Frame imports).
  */
 export { default as FirstRun } from './FirstRun.svelte';
 export { default as EmptyScene } from './EmptyScene.svelte';
 
-// The kit's geometry and helpers.
+// Geometry and helpers of the kit.
 export { P, pts, at, LEFT, RIGHT, TOP, rect, ngon, octo, type Pt } from './kit/iso';
 export { inset, hull, star, sparkle, bubble } from './kit/shapes';
 export { cast, type Look, type Role } from './kit/cast';
 export { VIEW as PIC_VIEW, TITLE as PIC_TITLE, type PicName } from './kit/pics';
-/** The research Guide's workshop layout (stations, belts, stops, cameras); an app drawing its own world brings its own. */
+/** The workshop layout of the research Guide (stations, belts, stops, cameras). An app that draws its own world gives its own layout. */
 export * as world from './kit/world';
 
 // Building blocks.
@@ -64,7 +67,7 @@ export { default as SwitchPanel } from './kit/things/SwitchPanel.svelte';
 export { default as Turntable } from './kit/things/Turntable.svelte';
 export { default as WatchBoard } from './kit/things/WatchBoard.svelte';
 
-// Stations of the research Guide's workshop.
+// Stations of the workshop of the research Guide.
 export { default as CheckpointStation } from './kit/stations/Checkpoint.svelte';
 export { default as DeckStation } from './kit/stations/Deck.svelte';
 export { default as DockStation } from './kit/stations/Dock.svelte';

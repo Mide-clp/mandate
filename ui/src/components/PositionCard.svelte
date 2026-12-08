@@ -1,18 +1,24 @@
 <!--
-  PositionCard: one open position as a cutting you can pick up (effects studio, hard offset shadow; the Newsprint
-  card; shared by platform/ui). At rest: the symbol and its
-  kind chip, the value, the change as a signed figure with its arrow glyph and word colour (colour is never the only
-  signal), a held line, an optional drawing (viz snippet: a price spark, a gap bar), and the exit plan as a small
-  track: the entry on the left, each exit as a tick (filled when reached), the price now as the dot; or a meter toward
-  one target. Under the plan, the conditions the position stands on as marks, one per condition, their state in shape
-  and word (a ring holds, a half fill trips, a solid square broke, dashed cannot be read, dotted is faulty), each with
-  its tip, and the loud lines (what broke). A stamp names a broken thesis. It rises into place the first time it
-  scrolls into view, leans toward the pointer and lifts off its shadow on hover; a click calls onopen. Under the card,
-  outside its button, the footer the page passes.
+  PositionCard: one open position as a card that you can pick up, with a hard offset shadow.
+  At rest, the card shows:
+    the symbol and its kind chip;
+    the value;
+    the change as a signed figure, with its arrow glyph and word colour (colour is not the only signal);
+    a held line;
+    an optional drawing (viz snippet: a price spark, a gap bar);
+    the exit plan as a small track, or a meter toward one target.
+      Track: the entry on the left, each exit as a tick (filled when reached), the price now as the dot.
+  Below the plan, each condition of the position is a mark. Its shape and word give its state:
+    a ring holds, a half fill trips, a solid square broke, dashed cannot be read, dotted is faulty.
+  Each mark has its tip. The loud lines say what broke.
+  A stamp names a broken thesis.
+  The card rises into place the first time it scrolls into view.
+  It leans toward the pointer and lifts off its shadow on hover. A click calls onopen.
+  Below the card, outside its button, is the footer that the page gives.
   Props: symbol, kind, place (a small tag after the kind), stamp, value, flashKey (the number whose change flashes the
   value), change ({ text, dir }), held, note, viz (snippet), plan ({ label?, entry, now, exits: { price, label }[] }),
   meter ({ label, progress 0 to 1 }), marks ({ label, summary?, state?, items: { id, state, tip }[], loud?: { id, state, text }[] }),
-  i (stagger index), selected, label (the button's accessible name), onopen, footer (snippet).
+  i (stagger index), selected, label (the accessible name of the button), onopen, footer (snippet).
   Hooks: [data-position={symbol}], [data-card-trade][data-lock-state], [data-card-cond][data-state], [data-card-fig={id}].
 -->
 <script lang="ts" module>
@@ -134,7 +140,7 @@
   .trade[data-lock-state="broken"] .trade-s { color: var(--fg-danger-strong); font-weight: 500; }
   .trade[data-lock-state="tripping"] .trade-s, .trade[data-lock-state="failing"] .trade-s { color: var(--fg-warning-strong); }
   .marks { display: flex; flex-wrap: wrap; gap: 4px; }
-  /* A condition's state in shape: a ring holds, a half fill trips, a solid square broke; a dashed ring cannot be read. */
+  /* The shape gives the state of a condition: a ring holds, a half fill trips, a solid square broke, a dashed ring cannot be read. */
   .mark { width: 10px; height: 10px; border: 1.5px solid var(--fg-muted); border-radius: var(--radius-pill); }
   .mark[data-state="tripping"] { border-color: var(--fg-warning); background: linear-gradient(to top, var(--fg-warning) 50%, transparent 50%); }
   .mark[data-state="broken"] { border-color: var(--fg-danger); background: var(--fg-danger); border-radius: var(--radius-hair); }

@@ -1,10 +1,11 @@
 <!--
-  Glyph: Lucide only, 16 or 20 px. 16 px keeps Lucide's stroke 2 (1.33 px drawn, between Inter 14 regular and medium
-  stems); 20 px draws an absolute 1.5 px stroke, because the scaled 1.67 px read 36 percent heavier than the 14 px
-  label beside it (component-icon). Colour comes from the surrounding text (currentColor),
-  so a semantic glyph sits in the same fg.{s} as its word and colour is never the only signal.
-  The name set is closed; a new glyph is one import and one map line here (the documented extension point).
-  Props: name, size (16 | 20), label (sets aria-label; without it the glyph is decorative).
+  Glyph: Lucide icons only, at 16 or 20 px.
+  16 px keeps the Lucide stroke 2 (1.33 px drawn). This is between the stems of Inter 14 regular and medium.
+  20 px draws an absolute 1.5 px stroke. The scaled 1.67 px stroke looks 36 percent heavier than the 14 px label.
+  The colour comes from the text around it (currentColor).
+  Thus a semantic glyph has the same fg.{s} as its word, and colour is not the only signal.
+  The set of names is closed. To add a glyph, add one import and one map line here.
+  Props: name, size (16 | 20), label (sets aria-label; without it, the glyph is decorative).
 -->
 <script lang="ts" module>
   import Activity from '@lucide/svelte/icons/activity';
@@ -51,7 +52,7 @@
   import Text from '@lucide/svelte/icons/text';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
   import X from '@lucide/svelte/icons/x';
-  // Research area (revamp/research): stage glyphs for the lists.
+  // Research area: stage glyphs for the lists.
   import Eye from '@lucide/svelte/icons/eye';
   import Sparkles from '@lucide/svelte/icons/sparkles';
   import ScanSearch from '@lucide/svelte/icons/scan-search';
@@ -71,10 +72,10 @@
   import EyeOff from '@lucide/svelte/icons/eye-off';
   // Records (stage pages): the section that keeps the full lists.
   import Archive from '@lucide/svelte/icons/archive';
-  // Stocks: ticking several to research together, and a company's filings.
+  // Stocks: select many to research together, and the filings of a company.
   import ListChecks from '@lucide/svelte/icons/list-checks';
   import FileText from '@lucide/svelte/icons/file-text';
-  // Notifications: the top bar's bell.
+  // Notifications: the bell in the top bar.
   import Bell from '@lucide/svelte/icons/bell';
   import Scale from '@lucide/svelte/icons/scale';
   import Ruler from '@lucide/svelte/icons/ruler';
@@ -99,7 +100,7 @@
     eye: Eye, sparkles: Sparkles, 'scan-search': ScanSearch, 'flask-conical': FlaskConical, 'shield-check': ShieldCheck, 'shield-x': ShieldX, 'external-link': ExternalLink,
     'maximize-2': Maximize2, 'minimize-2': Minimize2, 'zoom-in': ZoomIn, 'zoom-out': ZoomOut, 'tag': Tag, 'columns-2': Columns2, 'chevron-left': ChevronLeft,
     lock: Lock, 'lock-open': LockOpen, 'eye-off': EyeOff, archive: Archive, 'list-checks': ListChecks, 'file-text': FileText, bell: Bell,
-    // Tare (R4): places and chart tools
+    // Places and chart tools.
     scale: Scale, ruler: Ruler, 'drafting-compass': DraftingCompass, 'chart-line': ChartLine, database: Database, wallet: Wallet, 'circle-user': CircleUser, lightbulb: Lightbulb, 'rotate-ccw': RotateCcw, 'chevrons-up-down': ChevronsUpDown, box: Box,
   } as const;
   export type GlyphName = keyof typeof glyphs;
@@ -111,8 +112,8 @@
   const Icon = $derived(glyphs[name]);
 </script>
 
-<!-- Decorative glyphs are role="presentation" rather than aria-hidden, so the one illustration stays the only
-     svg[aria-hidden="true"] on a page. -->
+<!-- Decorative glyphs use role="presentation", not aria-hidden.
+     Thus the one illustration stays the only svg[aria-hidden="true"] on a page. -->
 <Icon {size} strokeWidth={size === 20 ? 1.5 : 2} absoluteStrokeWidth={size === 20} aria-label={label} role={label ? 'img' : 'presentation'} focusable="false" class="glyph {className}" data-glyph={name} />
 
 <style>

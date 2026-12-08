@@ -7,10 +7,11 @@ import (
 	"strings"
 )
 
-// DexScreener is keyless. A client from NewClients goes through the
-// research Client (memo and snapshots); one from NewVendors goes through
-// the gated transport, with profiles and boosts in the 60 a minute bucket
-// and tokens, pairs and search in the 300 a minute bucket.
+// DexScreener needs no key.
+// A client from NewClients uses the research Client, with the memo and snapshots.
+// A client from NewVendors uses the gated transport.
+// Profiles and boosts use the 60 a minute bucket.
+// Tokens, pairs and search use the 300 a minute bucket.
 type DexScreener struct {
 	c    *Client
 	base string
@@ -107,8 +108,8 @@ func (d *DexScreener) TokenPairs(ctx context.Context, chain, address string) ([]
 	return out, r, nil
 }
 
-// Search returns the pairs DexScreener's search finds for a query (a
-// symbol, a name or an address), across every chain.
+// Search returns the pairs that the DexScreener search finds for a query, on all chains.
+// The query is a symbol, a name or an address.
 func (d *DexScreener) Search(ctx context.Context, query string) ([]DSPair, *Resp, error) {
 	var out struct {
 		Pairs []DSPair `json:"pairs"`
@@ -118,9 +119,9 @@ func (d *DexScreener) Search(ctx context.Context, query string) ([]DSPair, *Resp
 	return out.Pairs, r, err
 }
 
-// TokensPairs returns the pairs of up to 30 tokens on one chain in one
-// call, grouped by the token's address as given. A token with no pair is
-// absent from the map.
+// TokensPairs returns the pairs of up to 30 tokens on one chain in one call.
+// The map key is the token address as given.
+// The map does not have tokens with no pair.
 func (d *DexScreener) TokensPairs(ctx context.Context, chain string, addresses []string) (map[string][]DSPair, *Resp, error) {
 	if len(addresses) > 30 {
 		return nil, nil, fmt.Errorf("dexscreener: at most 30 tokens per call, got %d", len(addresses))
@@ -146,17 +147,17 @@ func (d *DexScreener) TokensPairs(ctx context.Context, chain string, addresses [
 	return res, r, nil
 }
 
-// BoostsLatest reads the 30 latest boosts (/token-boosts/latest/v1), every
-// chain; the caller keeps chainId solana. The reply carries no time.
+// BoostsLatest reads the 30 latest boosts on all chains (/token-boosts/latest/v1).
+// The caller keeps only chainId solana. The reply has no time.
 func (d *DexScreener) BoostsLatest(ctx context.Context) ([]DSProfile, *Resp, error) {
 	var out []DSProfile
 	r, err := getJSONVia(Fresh(ctx), d.c, d.slow, "token-boosts/latest", 0, d.root()+"/token-boosts/latest/v1", nil, &out)
 	return out, r, err
 }
 
-// DSMarketPair is a tokens/v1 pair with every field the desk's market and
-// attention groups read. Numbers are nil when the reply has none
-// (a curve pair's liquidity, for one). Volumes and counts are pair level.
+// DSMarketPair is a tokens/v1 pair with all fields that the desk market and attention groups read.
+// A number is nil when the reply does not have it, for example the liquidity of a curve pair.
+// Volumes and counts are for the pair.
 type DSMarketPair struct {
 	ChainID     string   `json:"chainId"`
 	DexID       string   `json:"dexId"`
@@ -205,11 +206,11 @@ type DSMarketPair struct {
 	} `json:"boosts"`
 }
 
-// HasProfile is dex_profile: the pair carries an info block.
+// HasProfile is dex_profile: the pair has an info block.
 func (p *DSMarketPair) HasProfile() bool { return p.Info != nil }
 
-// BoostsActive is dex_boosts_active: absent means 0, because boosts are
-// listed only when present.
+// BoostsActive is dex_boosts_active.
+// A missing value means 0, because the reply lists boosts only when they exist.
 func (p *DSMarketPair) BoostsActive() int {
 	if p.Boosts == nil {
 		return 0
@@ -217,16 +218,16 @@ func (p *DSMarketPair) BoostsActive() int {
 	return p.Boosts.Active
 }
 
-// QuotedInSOL reports whether the quote token is wrapped SOL, the only case
-// in which priceNative and liquidity.quote are SOL figures.
+// QuotedInSOL reports if the quote token is wrapped SOL.
+// Only then are priceNative and liquidity.quote values in SOL.
 func (p *DSMarketPair) QuotedInSOL() bool { return p.QuoteToken.Address == SOLMint }
 
-// DexScreenerBatchMax is the most addresses one tokens/v1 call takes.
+// DexScreenerBatchMax is the maximum number of addresses in one tokens/v1 call.
 const DexScreenerBatchMax = 30
 
-// TokensMarket reads up to 30 tokens on one chain in one tokens/v1 call and
-// groups the pairs by the asked address whose base token they are. A token
-// with no pair is absent.
+// TokensMarket reads up to 30 tokens on one chain in one tokens/v1 call.
+// It groups the pairs by the requested address of their base token.
+// The result does not have tokens with no pair.
 func (d *DexScreener) TokensMarket(ctx context.Context, chain string, addresses []string) (map[string][]DSMarketPair, *Resp, error) {
 	if len(addresses) == 0 {
 		return map[string][]DSMarketPair{}, nil, nil
@@ -253,8 +254,8 @@ func (d *DexScreener) TokensMarket(ctx context.Context, chain string, addresses 
 	return res, r, nil
 }
 
-// BestSOLPair is the pair with the highest liquidity.usd among those quoted
-// in wrapped SOL, or nil when none is.
+// BestSOLPair returns the pair with the highest liquidity.usd of the pairs quoted in wrapped SOL.
+// It returns nil when there is no such pair.
 func BestSOLPair(pairs []DSMarketPair) *DSMarketPair {
 	var best *DSMarketPair
 	bestUSD := -1.0

@@ -1,13 +1,15 @@
 <!--
-  Checkbox: one boolean choice, or a row's selection with a mixed state (select all over some rows). A native
-  input[type=checkbox], so Space toggles it, a form submits it and a screen reader reads it as it is; the box is
-  drawn over it. Box: control.check square (16 px) with radius.sm on a filled surface with shadow.xs, the
-  accent fill (solid) when checked or mixed, inside a row at least 24 px tall so the whole label is the target.
-  Colour is never the only mark: a tick or a bar is drawn.
-  Look from tokens only (control.check, radius.sm, solid, solid.contrast, bg.surface, border, fg.danger, ring).
-  Props: checked (bindable), indeterminate (bindable; the mixed state, cleared by the next click), label (or a
-  children snippet), hint (a line under the label), error (a line under it, and aria-invalid), disabled, name, value,
-  hideLabel (the label is for screen readers only, as in a table's selection column), onchange(checked).
+  Checkbox: one boolean choice, or the selection of a row with a mixed state (select all over some rows).
+  It is a native input[type=checkbox]. Thus Space toggles it, a form submits it, and a screen reader reads it correctly.
+  The box is drawn over the input.
+  Box: a control.check square (16 px) with radius.sm on a filled surface with shadow.xs.
+  It has the accent fill (solid) when checked or mixed.
+  The row is at least 24 px tall, so the full label is the target.
+  Colour is not the only mark: a tick or a bar is also drawn.
+  The look comes only from tokens (control.check, radius.sm, solid, solid.contrast, bg.surface, border, fg.danger, ring).
+  Props: checked (bindable), indeterminate (bindable; the mixed state, which the next click clears), label (or a
+  children snippet), hint (a line below the label), error (a line below it, and aria-invalid), disabled, name, value,
+  hideLabel (the label is for screen readers only, as in a table selection column), onchange(checked).
   Hooks: [data-component="Checkbox"], [data-state=checked|unchecked|mixed].
 -->
 <script lang="ts">

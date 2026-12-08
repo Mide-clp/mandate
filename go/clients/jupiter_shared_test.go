@@ -10,7 +10,7 @@ func TestResearchJupiterIntervalIsTheResearchShare(t *testing.T) {
 		t.Fatal("off unless switched on")
 	}
 	d, ok := ResearchJupiterInterval("1", "")
-	// free: 1 a second for the organisation, research 3 of 10
+	// free: 1 a second for the organisation; research gets 3 of 10
 	if !ok || d < 3300*time.Millisecond || d > 3400*time.Millisecond {
 		t.Fatalf("free interval %v %v", d, ok)
 	}
@@ -32,7 +32,7 @@ func TestResearchJupiterIntervalIsTheResearchShare(t *testing.T) {
 func TestNewJupiterSharesOneLimiterWhenSwitchedOn(t *testing.T) {
 	saved := researchJupLim
 	defer func() { researchJupLim = saved }()
-	// Simulate the switch having been read as on.
+	// Simulate a switch that is on.
 	researchJupOnce.Do(func() {})
 	researchJupLim = newLimiter(3*time.Second, 1)
 	a, b := NewJupiter(""), NewJupiter("")

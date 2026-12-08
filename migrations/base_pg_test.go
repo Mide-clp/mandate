@@ -13,8 +13,8 @@ import (
 	"github.com/mide-clp/longtail-platform/migrations"
 )
 
-// TestBaseOnEmptyDatabase applies the base folder to a brand new database,
-// twice, and checks the four tables and the kill switch row.
+// TestBaseOnEmptyDatabase applies the base folder two times to a new database.
+// Then it checks the four tables and the kill switch row.
 func TestBaseOnEmptyDatabase(t *testing.T) {
 	dsn := dbtest.Fresh(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
@@ -29,7 +29,7 @@ func TestBaseOnEmptyDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// every file in the folder, in name order
+	// All files in the folder, in name order.
 	names, err := db.Names(migrations.Folder)
 	if err != nil || len(names) < 4 || len(applied) != len(names) {
 		t.Fatalf("applied %v of %v (err %v)", applied, names, err)

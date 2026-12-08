@@ -1,9 +1,14 @@
 /**
- * The highlighter pass (component-signature-motion): a figure that changed gets a highlighter stroke drawn under it
- * from the left, held, and gone by 300 ms (keyframe `flash` on [data-flash="true"]::before in base.css).
- * Fires only when the rendered value differs from the last one, the element has been on screen for 1 s, it did not
- * flash in the last 1 s (coalesce: swap only), the tab is visible, and reduced motion is off. The operator's own
- * actions and an app's catch-up refetch never flash (ui.quietUntil): a caller passes `false` as the value's owner flag, or simply does not use the action there.
+ * The highlighter pass. A figure that changed gets a highlighter stroke below it.
+ * The stroke draws from the left, holds, and is gone by 300 ms (keyframe `flash` on [data-flash="true"]::before in base.css).
+ * It fires only when all these conditions are true:
+ *   the rendered value is different from the last value;
+ *   the element was on screen for 1 s;
+ *   it did not flash in the last 1 s (coalesce: change only);
+ *   the tab is visible;
+ *   reduced motion is off.
+ * The actions of the operator and the catch-up refetch of an app do not flash (ui.quietUntil).
+ * For these, a caller gives `false` as the owner flag of the value, or does not use the action.
  * Usage: <span use:flashOnChange={value}>.
  */
 import { motion } from './motion.svelte';
@@ -24,7 +29,7 @@ export function flashOnChange(node: HTMLElement, value: unknown) {
       if (Date.now() < ui.quietUntil || motion.reduced || document.visibilityState !== 'visible' || now - mounted < 1000 || now - last < 1000) return;
       last = now;
       node.removeAttribute('data-flash');
-      void node.offsetWidth; // restart the keyframe if a previous pass is still on the node
+      void node.offsetWidth; // Restarts the keyframe if a previous pass is still on the node.
       node.setAttribute('data-flash', 'true');
     },
     destroy() { node.removeEventListener('animationend', end); },

@@ -9,18 +9,17 @@ import (
 	"time"
 )
 
-// CoinGecko market endpoints (C6). Paths, parameters and shapes follow
-// docs.coingecko.com/reference: simple-price, simple-token-price,
+// CoinGecko market endpoints.
+// Paths, parameters and shapes follow docs.coingecko.com/reference: simple-price, simple-token-price,
 // coins-id-market-chart, coins-top-gainers-losers and insights.
 
-// CGSimplePrices is /simple/price and /simple/token_price: coin id (or
-// contract address) to fields. The field names are the currency ("usd")
-// and, when asked for, "usd_market_cap", "usd_24h_vol", "usd_24h_change"
-// and "last_updated_at" (UNIX seconds). A value CoinGecko sends as null
-// (a stale 24h change) is nil.
+// CGSimplePrices is /simple/price and /simple/token_price: coin id (or contract address) to fields.
+// The field names are the currency ("usd").
+// On request, they also include "usd_market_cap", "usd_24h_vol", "usd_24h_change" and "last_updated_at" (UNIX seconds).
+// A null value from CoinGecko is nil. An example is an old 24h change.
 type CGSimplePrices map[string]map[string]*float64
 
-// Price is the value of field for key, and whether it was present and not null.
+// Price returns the value of field for key, and reports if the value is present and not null.
 func (p CGSimplePrices) Price(key, field string) (float64, bool) {
 	v := p[key][field]
 	if v == nil {
@@ -29,14 +28,14 @@ func (p CGSimplePrices) Price(key, field string) (float64, bool) {
 	return *v, true
 }
 
-// CGSimpleMax is the most ids or contract addresses one simple price call
-// takes (the docs give 515).
+// CGSimpleMax is the maximum number of ids or contract addresses in one simple price call.
+// The docs give 515.
 const CGSimpleMax = 515
 
-// SimplePrice is GET /simple/price for coin ids in vsCurrencies (nil means
-// usd). q adds the optional parameters as the docs name them
-// (include_market_cap, include_24hr_vol, include_24hr_change,
-// include_last_updated_at, precision); it may be nil.
+// SimplePrice is GET /simple/price for coin ids in vsCurrencies. nil vsCurrencies means usd.
+// q adds the optional parameters with the names from the docs:
+// include_market_cap, include_24hr_vol, include_24hr_change, include_last_updated_at and precision.
+// q can be nil.
 func (g *CoinGecko) SimplePrice(ctx context.Context, ids, vsCurrencies []string, q url.Values) (CGSimplePrices, *Resp, error) {
 	v := cloneValues(q)
 	v.Set("ids", strings.Join(ids, ","))
@@ -46,9 +45,9 @@ func (g *CoinGecko) SimplePrice(ctx context.Context, ids, vsCurrencies []string,
 	return out, r, err
 }
 
-// SimpleTokenPrice is GET /simple/token_price/{platform} for contract
-// addresses on one asset platform ("solana", "ethereum"), keyed in the
-// reply by address. vsCurrencies nil means usd; q as for SimplePrice.
+// SimpleTokenPrice is GET /simple/token_price/{platform} for contract addresses on one asset platform.
+// Examples of platforms are "solana" and "ethereum". The reply key is the address.
+// nil vsCurrencies means usd. q is as for SimplePrice.
 func (g *CoinGecko) SimpleTokenPrice(ctx context.Context, platform string, addresses, vsCurrencies []string, q url.Values) (CGSimplePrices, *Resp, error) {
 	v := cloneValues(q)
 	v.Set("contract_addresses", strings.Join(addresses, ","))
@@ -62,12 +61,11 @@ func (g *CoinGecko) SimpleTokenPrice(ctx context.Context, platform string, addre
 type CGMarketChartOpts struct {
 	VsCurrency string // default usd
 	Days       string // a number of days or "max"; default 1
-	Interval   string // "", 5m, hourly or daily ("" is automatic granularity)
+	Interval   string // "", 5m, hourly or daily ("" lets CoinGecko select)
 	Precision  string // decimal places, or "full"
 }
 
-// MarketChartWith is GET /coins/{id}/market_chart: [ms, value] pairs of
-// price, market cap and volume.
+// MarketChartWith is GET /coins/{id}/market_chart: [ms, value] pairs of price, market cap and volume.
 func (g *CoinGecko) MarketChartWith(ctx context.Context, id string, o CGMarketChartOpts) (*CGChart, *Resp, error) {
 	v := url.Values{}
 	v.Set("vs_currency", orDefault(o.VsCurrency, "usd"))
@@ -79,9 +77,10 @@ func (g *CoinGecko) MarketChartWith(ctx context.Context, id string, o CGMarketCh
 	return &out, r, err
 }
 
-// CGMover is one top gainer or loser. Figures holds every numeric field,
-// named by the vs_currency and window: "usd", "usd_24h_vol",
-// "usd_24h_change", "usd_7d_change" (nil when CoinGecko sends null).
+// CGMover is one top gainer or loser.
+// Figures holds all numeric fields, with names from the vs_currency and window.
+// Examples are "usd", "usd_24h_vol", "usd_24h_change" and "usd_7d_change".
+// A value is nil when CoinGecko sends null.
 type CGMover struct {
 	ID            string
 	Symbol        string
@@ -91,7 +90,7 @@ type CGMover struct {
 	Figures       map[string]*float64
 }
 
-// UnmarshalJSON reads the named fields and keeps every other one as a figure.
+// UnmarshalJSON reads the named fields and keeps all other fields in Figures.
 func (m *CGMover) UnmarshalJSON(b []byte) error {
 	var raw map[string]json.RawMessage
 	if err := json.Unmarshal(b, &raw); err != nil {
@@ -130,9 +129,10 @@ type CGTopMovers struct {
 	TopLosers  []CGMover `json:"top_losers"`
 }
 
-// TopGainersLosers is GET /coins/top_gainers_losers (Analyst plan and up).
-// vsCurrency defaults to usd, duration to 24h (1h, 24h, 7d, 14d, 30d, 60d,
-// 1y). q adds top_coins and price_change_percentage; it may be nil.
+// TopGainersLosers is GET /coins/top_gainers_losers. It needs the Analyst plan or higher.
+// The default vsCurrency is usd.
+// The default duration is 24h. Other values are 1h, 7d, 14d, 30d, 60d and 1y.
+// q adds top_coins and price_change_percentage. q can be nil.
 func (g *CoinGecko) TopGainersLosers(ctx context.Context, vsCurrency, duration string, q url.Values) (*CGTopMovers, *Resp, error) {
 	v := cloneValues(q)
 	v.Set("vs_currency", orDefault(vsCurrency, "usd"))
@@ -150,7 +150,7 @@ type CGInsight struct {
 	PostedAt       string   `json:"posted_at"` // RFC 3339
 }
 
-// CGInsightsOpts are the /insights parameters; zero values are left out.
+// CGInsightsOpts are the /insights parameters. The request leaves out zero values.
 type CGInsightsOpts struct {
 	Page    int    // 1 to 20
 	PerPage int    // 1 to 20
@@ -159,7 +159,7 @@ type CGInsightsOpts struct {
 	To      string // YYYY-MM-DD
 }
 
-// Insights is GET /insights, the latest coin insights (Analyst plan and up).
+// Insights is GET /insights: the latest coin insights. It needs the Analyst plan or higher.
 func (g *CoinGecko) Insights(ctx context.Context, o CGInsightsOpts) ([]CGInsight, *Resp, error) {
 	v := url.Values{}
 	setInt(v, "page", o.Page)
@@ -225,11 +225,11 @@ type CGFearGreedDay struct {
 	Sentiment string
 }
 
-// FearGreed is the daily Fear and Greed index history,
-// /global/fear_and_greed_chart (Analyst plan and above; daily from 14 Aug
-// 2024, the last UTC day usually there by 03:00 UTC). days is one of 1, 7,
-// 14, 30, 90, 180, 365 or max ("" means 1). For today's value on every
-// plan, read Global's FearAndGreedIndex instead.
+// FearGreed returns the daily history of the Fear and Greed index (/global/fear_and_greed_chart).
+// It needs the Analyst plan or higher.
+// The history starts on 14 Aug 2024. The last UTC day is usually present by 03:00 UTC.
+// days is 1, 7, 14, 30, 90, 180, 365 or max. "" means 1.
+// For the value of today on all plans, read FearAndGreedIndex of Global.
 func (g *CoinGecko) FearGreed(ctx context.Context, days string) ([]CGFearGreedDay, *Resp, error) {
 	if days == "" {
 		days = "1"

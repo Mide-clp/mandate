@@ -1,10 +1,12 @@
 <!--
-  GainStory: what the book is made of, told plainly (shared by platform/ui;
-  portfolio). A split bar of up to three parts, what was put in, the gain still open (hatched, it moves with every
-  price) and the gain banked (solid), each labelled under its segment with its figure, then one sentence in the
-  book's own numbers. A loss takes no width (its label still says it, in the loss colour with its sign). The bar grows
-  from the left once on first sight; reduced motion draws it. The app passes the figures already formatted in its
-  unit (SOL, for example) and the sentence; children (cards under it) are optional.
+  GainStory: shows the parts of the book in plain words (for example, a portfolio).
+  A split bar of up to three parts: the money put in, the open gain and the banked gain.
+  The open gain is hatched, because it changes with each price. The banked gain is solid.
+  Each segment has its label and figure below it. Then one sentence gives the numbers of the book.
+  A loss gets no width. Its label still shows it, in the loss colour and with its sign.
+  The bar grows from the left one time on first view. Reduced motion: it draws at once.
+  The app gives the figures already formatted in its unit (for example, SOL) and the sentence.
+  children (cards below it) are optional.
   Props: parts ({ id: 'in' | 'paper' | 'banked', label, value (number, for the width), text (the printed figure) }[]),
   sentence, children.
   Hooks: [data-component="GainStory"], [data-split], [data-seg="in|paper|banked"].

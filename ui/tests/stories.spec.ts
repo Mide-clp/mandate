@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readdirSync } from 'node:fs';
 
-/** Every story in Paper and Night: renders, has no serious or critical axe finding, and never scrolls sideways. */
+/** Each story in Paper and Night: it renders, has no serious or critical axe finding, and never scrolls horizontally. */
 const stories = readdirSync(new URL('../stories/', import.meta.url)).filter((f) => f.endsWith('.story.svelte')).map((f) => f.replace('.story.svelte', ''));
 
 const open = async (page: Page, story: string, theme: string, motion = 'full') => {
@@ -113,10 +113,10 @@ test.describe('InfoTip', () => {
     await expect(bubble).toBeVisible();
     const box = await bubble.boundingBox();
     const firstRow = await mark.locator('xpath=ancestor::table').locator('tbody tr').first().boundingBox();
-    expect(box!.y + box!.height).toBeLessThanOrEqual(firstRow!.y); // opens above the header, never over the rows
+    expect(box!.y + box!.height).toBeLessThanOrEqual(firstRow!.y); // Opens above the header, never over the rows.
     await page.mouse.move(0, 0);
     await expect(bubble).toHaveCount(0);
-    // keyboard: focus the status mark, then Tab into its glossary link, Escape returns to the mark
+    // Keyboard: focus the status mark, then Tab into its glossary link. Escape moves focus back to the mark.
     const status = page.getByRole('button', { name: 'About Status' }).first();
     await status.focus();
     await page.keyboard.press('Shift+Tab');
@@ -254,7 +254,7 @@ test.describe('Inspector forms', () => {
     await expect.poll(() => sheet.evaluate((el) => el.contains(document.activeElement))).toBe(true);
     await page.waitForTimeout(300);
     const box = (await sheet.boundingBox())!;
-    expect(Math.round(box.y + box.height)).toBe(844 - 56); // above the 56 px tab bar
+    expect(Math.round(box.y + box.height)).toBe(844 - 56); // Above the 56 px tab bar.
     expect(Math.abs(box.height - 844 * 0.56)).toBeLessThan(1);
     await page.keyboard.press('Escape');
     await expect(sheet).toHaveCount(0);
@@ -269,7 +269,7 @@ test.describe('Inspector forms', () => {
 test('a toast is announced in the status region, a second one replaces it, Escape closes it', async ({ page }, info) => {
   await open(page, 'sheets', 'paper');
   const region = page.locator('[data-component="Toast"] [role="status"]');
-  await expect(region).toHaveCount(1); // the live region is there before any toast
+  await expect(region).toHaveCount(1); // The live region exists before any toast.
   await expect(region).toHaveAttribute('aria-live', 'polite');
   await expect(region).toHaveText('');
   await page.getByRole('button', { name: 'Show a toast' }).click();
@@ -280,8 +280,8 @@ test('a toast is announced in the status region, a second one replaces it, Escap
   await expect(page.getByText('Receipt saved.')).toHaveCount(0);
   const box = (await region.locator('xpath=..').boundingBox())!;
   const bottomGap = (info.project.name === 'hand' ? 844 : 900) - (box.y + box.height);
-  if (info.project.name === 'hand') expect(bottomGap).toBeGreaterThanOrEqual(56); // above the tab bar
-  expect(Math.abs(box.x + box.width / 2 - (info.project.name === 'hand' ? 195 : 720))).toBeLessThan(2); // centred
+  if (info.project.name === 'hand') expect(bottomGap).toBeGreaterThanOrEqual(56); // Above the tab bar.
+  expect(Math.abs(box.x + box.width / 2 - (info.project.name === 'hand' ? 195 : 720))).toBeLessThan(2); // Centred.
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-component="Toast"]')).toHaveAttribute('data-state', 'closed');
   await expect(region).toHaveCount(1);

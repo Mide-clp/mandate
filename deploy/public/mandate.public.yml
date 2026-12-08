@@ -1,7 +1,7 @@
 # Mandate behind the public edge. From Mandate's folder:
 #   PUBLIC_IP=203.0.113.10 docker compose -f compose.yaml -f platform/deploy/public/mandate.public.yml up -d --build
-# MANDATE_TRUST_PROXY takes effect once Mandate wraps its handler in fairuse.BehindProxy (platform v0.13);
-# until then every visitor counts as one address for the check-up allowance.
+# MANDATE_TRUST_PROXY works only when Mandate wraps its handler in fairuse.BehindProxy.
+# Without it, all visitors count as one address for the check-up allowance.
 services:
   core:
     environment:
@@ -10,7 +10,8 @@ services:
       MANDATE_SECURE_COOKIES: "1"
       MANDATE_TRUST_PROXY: "true"
 
-  # Nightly pg_dump of the app's own database (bundled or external), the newest 7 kept in DATA_DIR/backups.
+  # Nightly pg_dump of the app's own database (bundled or external).
+  # The newest 7 dumps stay in DATA_DIR/backups.
   # Copy that folder off the server (RUNBOOK, Back up).
   backup:
     image: postgres:16-alpine

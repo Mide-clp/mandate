@@ -1,12 +1,12 @@
--- Base tables the platform's own Go code reads, created on an empty database.
+-- Base tables that the platform Go code reads.
 -- Apps apply this folder (migrations.Folder) before their own folder.
 --
---   settings          key/value settings; the kill_switch row go/controls reads
+--   settings          key/value settings, with the kill_switch row (go/controls)
 --   loop_runs         heartbeat of each scheduled loop (go/loops)
---   api_calls         calls per host per UTC day, a shared quota count
+--   api_calls         calls per host per UTC day, for a shared quota
 --   console_sessions  signed-in app sessions (go/auth)
 --
--- Re-runnable: every statement is "if not exists" or "on conflict do nothing".
+-- You can run this file again. Each statement is "if not exists" or "on conflict do nothing".
 
 create table if not exists settings (
     key        text primary key,

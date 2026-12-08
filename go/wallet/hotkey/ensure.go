@@ -13,13 +13,13 @@ import (
 	"github.com/mide-clp/longtail-platform/go/datadir"
 )
 
-// Ensure loads the keypair at path, creating it on first start: a new key
-// written as the 64-byte JSON array solana-keygen uses, mode 600. Creating
-// it logs one line with the file name and the public address to fund; the
-// secret is never logged or returned in any printable form. A file that
-// exists but is empty is never overwritten: Ensure returns
-// datadir.ErrEmptyKeyFile and the app runs without the key until it is
-// filled in.
+// Ensure loads the keypair at path.
+// On first start, it makes a new key as the 64-byte JSON array of solana-keygen, mode 600.
+// Then it logs one line with the file name and the public address to fund.
+// It never logs the secret or returns it in a printable form.
+// It never writes to a file that exists but is empty.
+// For such a file, it returns datadir.ErrEmptyKeyFile.
+// The app then runs without the key until a person fills in the file.
 func Ensure(path string, log *slog.Logger) (*Signer, bool, error) {
 	if log == nil {
 		log = slog.Default()

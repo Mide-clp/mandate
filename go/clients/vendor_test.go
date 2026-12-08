@@ -53,7 +53,7 @@ func TestNewVendorsRatesFollowPlanAndShare(t *testing.T) {
 	if q := v.Quota(VendorSolanaTracker).Usage(); q.MonthlyCap != 200_000 {
 		t.Fatalf("solana tracker advanced cap %v", q.MonthlyCap)
 	}
-	// Without plans, the free tiers the keys were on when checked.
+	// Without plans, the client uses the free tiers of the keys.
 	f, _ := NewVendors(VendorKeys{}, VendorOptions{App: AppMeme})
 	if r := f.Gate("jupiter").Rate; r != 0.7 {
 		t.Fatalf("jupiter free: %v", r)
@@ -188,8 +188,8 @@ func TestBackoffHonoursRetryAfterAndGrows(t *testing.T) {
 func TestGateLimiterSpacesCalls(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`[]`)) }))
 	defer srv.Close()
-	// Real waits: GeckoTerminal at a 6 of 10 share; swap in a fast limiter
-	// with the same burst so the test is quick.
+	// Real waits: GeckoTerminal at a share of 6 of 10.
+	// The test uses a fast limiter with the same burst, so it runs quickly.
 	v, _ := NewVendors(VendorKeys{}, VendorOptions{App: AppMeme, Bases: map[string]string{"geckoterminal": srv.URL}})
 	g := v.Gate("geckoterminal")
 	if g.lim.burst != 1 || g.lim.interval < 9*time.Second || g.lim.interval > 11*time.Second {
@@ -252,7 +252,7 @@ func TestPGMeterWritesThroughTheUsageFunction(t *testing.T) {
 	if b := db.args[1]; b[4] != nil || b[5] != nil {
 		t.Fatalf("no credits and no latency are null: %v", b)
 	}
-	// A full queue drops rather than blocks.
+	// A full queue drops the row and does not block.
 	full := NewPGMeter(db, 1)
 	full.Record(ctx, Usage{})
 	full.Record(ctx, Usage{})
@@ -299,7 +299,7 @@ func TestHeliusKeyNeverLeavesTheClient(t *testing.T) {
 			t.Fatalf("endpoint carries the url: %+v", u)
 		}
 	}
-	// A transport error names the host only.
+	// A transport error names only the host.
 	dead, _ := NewVendors(VendorKeys{Helius: "hel-key-123"}, VendorOptions{App: AppMeme, NoWait: true, Bases: map[string]string{"helius": "http://127.0.0.1:1"}})
 	_, _, err = dead.HeliusRPC.MultipleAccounts(context.Background(), []string{"A"})
 	if err == nil || strings.Contains(err.Error(), "hel-key-123") {
@@ -551,7 +551,7 @@ func TestSolanaTrackerEndpoints(t *testing.T) {
 	if q := v.Quota(VendorSolanaTracker).Usage(); q.MonthCredits != 4 {
 		t.Fatalf("lighthouse 1 + stats 1 + multi 2 (one per token): %+v", q)
 	}
-	// At the monthly cap the client stops before the vendor would 429.
+	// At the monthly cap, the client stops before the vendor sends 429.
 	v.Quota(VendorSolanaTracker).Seed(0, 2499, 0, 2499)
 	v.Quota(VendorSolanaTracker).SetCaps(0, 2500)
 	if _, _, err := v.SolanaTracker.Lighthouse(ctx); err != nil {
@@ -638,7 +638,7 @@ func TestHeliusDASHolderSetPagesByCursor(t *testing.T) {
 		if req.Params["limit"].(float64) != 1000 {
 			t.Errorf("limit %v", req.Params["limit"])
 		}
-		// Two full pages, then a short one. The page's total is its own count.
+		// Two full pages, then a short page. The total of a page is its own count.
 		accts := func(n int, owner string, amount uint64) string {
 			s := make([]string, n)
 			for i := range s {
@@ -662,8 +662,8 @@ func TestHeliusDASHolderSetPagesByCursor(t *testing.T) {
 	if err != nil || !set.Complete || set.Pages != 3 || set.Accounts != 2002 || len(set.Owners) != 3 || set.LastIndexedSlot != 6 {
 		t.Fatalf("set %+v %v", set, err)
 	}
-	// o0 holds 334 accounts of 2 on page 1 and one of 5 on page 3; the zero
-	// balances of page 2 are left out.
+	// o0 holds 334 accounts of 2 on page 1 and one account of 5 on page 3.
+	// The result leaves out the zero balances of page 2.
 	if set.Owners["o0"] != 334*2+5 || set.Owners["p0"] != 0 {
 		t.Fatalf("owners %v", set.Owners)
 	}
