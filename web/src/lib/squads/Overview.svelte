@@ -80,7 +80,8 @@
   });
   const head = $derived.by(() => {
     if (!m) return '';
-    if (!needs.length) return rep || cu === null ? 'Nothing needs attention.' : '';
+    // with no check-up yet, Mandate cannot say nothing needs attention
+    if (!needs.length) return rep ? 'Nothing needs attention.' : cu === null ? 'Not checked yet. Run a check-up to see what needs attention.' : '';
     const n = needs[0];
     if (needs.length === 1) return `${n.head}.`;
     return `${n.head}, and ${needs.length - 1} more ${needs.length === 2 ? 'thing needs' : 'things need'} attention.`;
@@ -143,7 +144,7 @@
     {:else if cu === undefined}
       <p class="muted pad">Reading the check-up…</p>
     {:else}
-      <p class="muted pad">Nothing needs attention.{rep ? ` The check-up of ${checkedOn} found nothing to change.` : ' Nobody has run a check-up of this Squads yet.'}</p>
+      <p class="muted pad">{rep ? `Nothing needs attention. The check-up of ${checkedOn} found nothing to change.` : 'Not checked yet. Run a check-up to see what needs attention.'}</p>
     {/if}
   </section>
 
