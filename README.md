@@ -13,6 +13,36 @@ Mandate writes a note on each coin you bring, says what would prove it wrong, an
 
 Mandate holds no Solana key. It never signs, sends or proposes anything on Solana.
 
+## Screens
+
+Taken from the running app on 8 December 2026 with live data. Wallet, Squads and coin addresses are blurred.
+
+![A coin page: Jupiter (JUP)](screenshots/coin.png)
+
+A coin's page: the call for the next 7 days, what would prove it wrong, the price, the longer view, fair value, the evidence and the key risks. The research is the same for everyone who opens the coin.
+
+![The conditions on JUP](screenshots/coin-conditions.png)
+
+What would prove the call wrong, each condition with its limit, today's reading and when it was checked.
+
+![The evidence on JUP](screenshots/coin-evidence.png)
+
+Every claim, whether it counts for or against the coin, and its source. A claim counts only when Mandate opened its source.
+
+![JUP's valuation](screenshots/coin-valuation.png)
+
+Fair value against the price, worked from JUP's peers, with the chance of each case.
+
+![Yours on SOL](screenshots/coin-yours.png)
+
+Yours: the one part of a coin's page that only you see. What your wallet and your team's treasury hold of the coin, a deep dive when the research is old, and your own questions with their sources.
+
+![Research for a wallet](screenshots/research.png)
+
+Research for your wallet: the coins Mandate researches for you and why, what changed since your last visit, and your questions.
+
+<img src="screenshots/coin-phone.png" alt="JUP's page on a phone" width="300">
+
 ## What you need
 
 - Docker, and Docker Compose 2.24.4 or later. The own-Postgres file uses `!override`, which needs that version.
