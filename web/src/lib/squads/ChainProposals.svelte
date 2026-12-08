@@ -15,11 +15,16 @@
   let p = $state<ChainProposals | null>(null);
   let err = $state('');
   let turn = $state(0);
+  // A long history opens at the newest 20, waiting ones first as Solana returns them.
+  const FIRST = 20;
+  let all = $state(false);
+  const shown = $derived(p ? (all ? p.proposals : p.proposals.slice(0, FIRST)) : []);
   $effect(() => {
     const a = address;
     void turn;
     p = null;
     err = '';
+    all = false;
     getChainProposals(a).then((x) => a === address && (p = x), (e) => a === address && (err = e instanceof ApiError && e.sentence ? e.sentence : 'Mandate could not read the proposals from Solana just now.'));
   });
   const MARK: Record<ChainStatus, St> = { waiting: 'out', draft: 'unknown', approved: 'holds', executed: 'holds', rejected: 'unknown', cancelled: 'unknown', stale: 'unknown' };
@@ -34,7 +39,7 @@
     <p class="muted pad">Reading the proposals from Solana…</p>
   {:else if p.proposals.length}
     <ul class="rows chain">
-      {#each p.proposals as x (x.index)}
+      {#each shown as x (x.index)}
         <li class:wt={x.status === 'waiting'}>
           <span class="no"><b>Proposal {x.index}</b>{#if x.status_at}<small>{ddt(x.status_at)}</small>{/if}</span>
           <span class="what"><b>{x.kind === 'config' ? 'A change to the team’s settings.' : 'A transaction from the treasury.'}</b>{#if x.creator}<small>Proposed by {short(x.creator)}</small>{/if}</span>
@@ -43,6 +48,7 @@
         </li>
       {/each}
     </ul>
+    {#if p.proposals.length > shown.length}<p class="act"><button class="btn" onclick={() => (all = true)}>Show all {p.proposals.length} proposals</button></p>{/if}
     <p class="note">{p.note} {p.closed_note}</p>
   {:else}
     <p class="muted pad">{p.note} {p.closed_note}</p>
@@ -51,6 +57,7 @@
 
 <style>
   .pad { padding: 16px 0 4px; }
+  .act { margin-top: 16px; }
   .chain > li { grid-template-columns: 150px minmax(0, 1fr) 240px auto; gap: 8px 24px; align-items: start; padding: 18px 0; }
   .chain > li.wt { background: var(--amber-wash); margin: 0 -12px; padding: 18px 12px; }
   .chain small { display: block; color: var(--ink-3); font-size: 13.5px; margin-top: 3px; }

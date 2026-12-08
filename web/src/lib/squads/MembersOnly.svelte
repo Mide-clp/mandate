@@ -1,7 +1,7 @@
 <!-- Rules and Suggestions for a visitor who is not a member of a kept team.
      Signed out, or with a wallet that Solana does not list as a member: one line, "Sign in with a member wallet to keep rules".
      For a member of a Squads that nobody keeps yet, both pages offer a choice of rules to keep.
-     Suggestions also lists the team's own proposals from Solana. -->
+     Suggestions also lists the team's own proposals from Solana, for every visitor. -->
 <script lang="ts">
   import { app } from '$lib/state/app.svelte';
   import { short, every } from '$lib/format';
@@ -39,13 +39,14 @@
 {:else}
   <header class="ph">
     <p class="eyebrow">{title} · <span class="mono">{short(address)}</span></p>
-    <h1 class="h1">{MEMBER_ONLY}.</h1>
-    <p class="lede">{app.signedIn ? 'The wallet you signed in with is not a member of this Squads.' : 'Rules and suggestions are for the members of this Squads.'} Anyone can read its Overview, Check-up, Treasury research, Members and Activity.</p>
+    <h1 class="h1">{place === 'rules' ? `${MEMBER_ONLY}.` : 'Sign in with a member wallet to see Mandate’s suggestions.'}</h1>
+    <p class="lede">{app.signedIn ? 'The wallet you signed in with is not a member of this Squads.' : 'Rules and suggestions are for the members of this Squads.'} {place === 'rules' ? 'Anyone can read its Overview, Check-up, Treasury research, Members and Activity.' : 'Anyone can read the team’s own proposals in Squads, below.'}</p>
     <p class="act">
       <button class="btn go" onclick={() => app.openSignIn()}>{app.signedIn ? 'Sign in with another wallet' : 'Sign in with your wallet'}</button>
       <a class="btn" href={`${base}/members`}>See its members</a>
     </p>
   </header>
+  {#if place === 'suggestions'}<ChainProposals {address} />{/if}
   <Foot />
 {/if}
 
