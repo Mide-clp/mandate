@@ -26,6 +26,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     try {
       res = await fetch(path, { credentials: 'same-origin', ...init, headers });
     } catch {
+      // A read tries once more after a second, as the core may be restarting. A write never repeats by itself.
+      if (reading && tries === 0) {
+        await new Promise((r) => setTimeout(r, 1000));
+        continue;
+      }
       throw new ApiError(0, 'offline', 'Mandate could not be reached. Check your connection and try again.');
     }
     // A per-minute refusal ends in seconds. The read waits as long as the core says, then tries again, at most twice.
