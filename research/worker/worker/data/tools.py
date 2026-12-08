@@ -216,6 +216,10 @@ async def stablecoin_supply(ctx: ToolContext, args: dict[str, Any]) -> str:
 
 # --- CoinGecko ------------------------------------------------------------------
 
+# (CoinGecko platform, address) of a chain's own coin to its CoinGecko id.
+NATIVE_COINS = {("solana", "So11111111111111111111111111111111111111112"): "solana"}
+
+
 async def token_market(ctx: ToolContext, args: dict[str, Any]) -> str:
     cid = _str(args, "coingecko_id", required=False)
     address = _str(args, "address", required=False)
@@ -225,6 +229,13 @@ async def token_market(ctx: ToolContext, args: dict[str, Any]) -> str:
     if cid:
         g = await get_json(ctx, S.coin_url(cid), source="CoinGecko", headers=h, ttl=300,
                            errors={404: f"CoinGecko has no coin with id {cid!r}"})
+    elif address and chain and NATIVE_COINS.get((chain_info(chain)["cg"], address)):
+        # a chain's own coin under its token address (SOL's is the
+        # wrapped-SOL mint): CoinGecko's contract lookup answers with the
+        # wrapper, a $0.8B token, not the $35B coin
+        nid = NATIVE_COINS[(chain_info(chain)["cg"], address)]
+        g = await get_json(ctx, S.coin_url(nid), source="CoinGecko", headers=h, ttl=300,
+                           errors={404: f"CoinGecko has no coin with id {nid!r}"})
     elif address and chain:
         info = chain_info(chain)
         g = await get_json(ctx, S.contract_url(info["cg"], address), source="CoinGecko", headers=h, ttl=300,
