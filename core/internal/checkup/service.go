@@ -1197,6 +1197,7 @@ func (b *builder) runway() error {
 			}
 		}
 		days := plural(rw.Days, "day", "days")
+		rw.MonthlySpend = nil // no usual month: never "$0 a month"
 		_ = unknown(fmt.Sprintf("Apart from one-off payments, nothing left %s in the last %s, so there is no usual spending to divide by. Give a monthly spend to work it out.", where, days), false)
 		if sum > 0 {
 			rw.Stablecoins = fig(sum, "usd", ids...)

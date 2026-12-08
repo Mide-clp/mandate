@@ -132,7 +132,7 @@ func TestOnlyAOneOff(t *testing.T) {
 		t.Fatal(err)
 	}
 	rw := b.r.Runway
-	if rw.Known || rw.Grade != GradeUnknown || rw.IfAgain == nil || len(rw.OneOffs) != 1 ||
+	if rw.Known || rw.Grade != GradeUnknown || rw.IfAgain == nil || len(rw.OneOffs) != 1 || rw.MonthlySpend != nil ||
 		rw.Line != "Nothing regular left the treasury in the last 70 days; its stablecoins cover under a week if a payment that size happens again." {
 		t.Fatalf("runway %q %q known %v grade %s", rw.Line, rw.Say, rw.Known, rw.Grade)
 	}
