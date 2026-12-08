@@ -331,7 +331,7 @@ func (s *Service) Pattern(ctx context.Context, addr string) (View, error) {
 	if st == nil || s.isRunning(addr) && st.State != StateReady {
 		return View{State: StateReading, Hits: []Hit{}, Wallet: notes.ShortAddress(addr),
 			Sentence: "Mandate is reading your trades of the last 6 months.",
-			Sub:      "It replays each buy against a few ways of selling, to find the one that would have made you the most. This takes a few minutes."}, nil
+			Sub:      "It tries a few ways of selling after each buy, to find the one that would have made you the most. This takes a few minutes."}, nil
 	}
 	v := s.view(st)
 	v.Wallet = notes.ShortAddress(addr)
