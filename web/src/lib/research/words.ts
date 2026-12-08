@@ -271,7 +271,12 @@ export function plainGaps(missing: { label?: string; reason: string }[], gaps: {
   };
   for (const x of missing) add(say(x.reason, x.label));
   // A gap with no label repeats a missing fact's reason. The labelled line already says it.
-  for (const g of gaps) { const l = say(g.line); if (!l.startsWith('Mandate has no social numbers') && !out.some((o) => o.endsWith(' ' + l))) add(l); }
+  // copy-lint-ignore (code, not a sentence)
+  for (const g of gaps) {
+    const l = say(g.line);
+    const social = l.startsWith('Mandate has no social numbers');
+    if (!social && !out.some((o) => o.endsWith(' ' + l))) add(l);
+  }
   // Remove a channel with no numbers when another line shows numbers for it.
   return out.filter((o) => {
     const n = o.match(/^Mandate has no (\w+) numbers for /);
