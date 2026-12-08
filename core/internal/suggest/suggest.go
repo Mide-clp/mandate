@@ -22,7 +22,6 @@ import (
 
 	"github.com/mide-clp/mandate/internal/guard"
 	"github.com/mide-clp/mandate/internal/reading"
-	"github.com/mide-clp/mandate/internal/setup"
 	"github.com/mide-clp/mandate/internal/station"
 	"github.com/mide-clp/mandate/internal/store"
 )
@@ -205,8 +204,7 @@ func SellCard(p store.PlanRow, tr store.Treasury, line store.Line) (string, Card
 		"Open this team in Squads and sign in with a member's wallet.",
 		fmt.Sprintf("Choose %s and start a swap.", vault),
 		fmt.Sprintf("Sell %s %s for %s, with slippage at %s.", amount, sell, buy, reading.Value(slip, "percent")),
-		"Create the proposal. The members approve it in Squads, and a member who can execute carries it out.",
-		"Mandate marks this done when Solana shows the change.",
+		"Create the proposal. The members approve it in Squads, and a member who can carry it out does so.",
 	}
 	return title, c
 }
@@ -309,11 +307,11 @@ func ThresholdCard(tr store.Treasury) (string, Card, bool) {
 	from := fmt.Sprintf("%d of %d", tr.Threshold, voters)
 	at := ""
 	if tr.ReadAt != nil {
-		at = " on " + reading.When(*tr.ReadAt) + " UTC"
+		at = " on " + tr.ReadAt.UTC().Format("2 Jan, 15:04") + " UTC"
 	}
 	c := Card{From: from, To: to, Now: from, Target: fmt.Sprintf("%d of %d", to, of), After: fmt.Sprintf("Then %d of %d must approve, as the standard asks.", to, of),
-		Reading: fmt.Sprintf("Read from Solana%s: %s signers must approve, so one signer alone can move the treasury. The %s asks never 1 of N.",
-			at, from, setup.SourceName)}
+		Reading: fmt.Sprintf("Read from Solana%s: %s signers must approve, so one signer alone can move the treasury. The Solana security standard never lets one signer move money alone.",
+			at, from)}
 	title := fmt.Sprintf("Raise the threshold to %d of %d", to, of)
 	c.Steps = []string{"Open this team in Squads and sign in with a member's wallet."}
 	if of > voters {
@@ -321,14 +319,13 @@ func ThresholdCard(tr store.Treasury) (string, Card, bool) {
 		c.Values = append(c.Values, Value{Label: "Signers", Value: fmt.Sprint(of), Copy: fmt.Sprint(of)})
 		c.Steps = append(c.Steps,
 			"Open Settings and add a member who can vote: a different person, with their own wallet.",
-			"Create that proposal; the members approve it and a member who can execute carries it out.")
+			"Create that proposal; the members approve it and a member who can carry it out does so.")
 	}
 	c.Values = append(c.Values, Value{Label: "Threshold", Value: fmt.Sprintf("%d of %d", to, of), Copy: fmt.Sprint(to)})
 	c.Steps = append(c.Steps,
 		"Open Settings and choose to change the threshold.",
 		fmt.Sprintf("Enter %d.", to),
-		"Create the proposal. The members approve it in Squads, and a member who can execute carries it out.",
-		"Mandate marks this done when Solana shows the new threshold.")
+		"Create the proposal. The members approve it in Squads, and a member who can carry it out does so.")
 	return title, c, true
 }
 

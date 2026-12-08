@@ -79,14 +79,14 @@ func TestSquadsSuggestions(t *testing.T) {
 	vals := r0["values"].([]any)
 	last := vals[len(vals)-2].(map[string]any)
 	if r0["state"] != "open" || r0["squads_url"] != "https://app.squads.so/squads/"+f.teamA.Multisig+"/home" ||
-		last["label"] != "Accept at least" || last["copy"] != "10870" || len(r0["steps"].([]any)) != 5 {
+		last["label"] != "Accept at least" || last["copy"] != "10870" || len(r0["steps"].([]any)) != 4 {
 		t.Fatalf("row: %v", r0)
 	}
 
 	// the threshold: one member of two is enough today
 	tr.Status, tr.Threshold = "ok", 1
 	tr.Members = json.RawMessage(`[{"address":"a","permissions":["vote"]},{"address":"b","permissions":["vote"]}]`)
-	if tt, c, ok := suggest.ThresholdCard(tr); !ok || tt != "Add a signer, then raise the threshold to 2 of 3" || c.From != "1 of 2" || len(c.Values) != 2 || len(c.Steps) != 7 {
+	if tt, c, ok := suggest.ThresholdCard(tr); !ok || tt != "Add a signer, then raise the threshold to 2 of 3" || c.From != "1 of 2" || len(c.Values) != 2 || len(c.Steps) != 6 || strings.Contains(strings.Join(c.Steps, " "), "execute") || !strings.Contains(c.Reading, "never lets one signer move money alone") {
 		t.Fatalf("threshold: %v %q %v", ok, tt, c)
 	}
 	tr.Threshold = 2
