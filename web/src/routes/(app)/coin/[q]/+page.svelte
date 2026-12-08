@@ -89,6 +89,8 @@
   let rtry = $state(0);
   let readFail = $state(false);
   // A coin with a note waits for its read under the same frame. Thus the note layout never shows for a moment first.
+  // the facts arrived after the coin's answer was made: the research read has them, so the page is not thin
+  const factsNow = $derived(d?.state === 'thin' && !!read && read.sections?.overview?.state === 'ready');
   const waitRead = $derived(!!d && !['writing', 'limit', 'thin', 'none', 'stopped', 'dead', 'not_found', 'not_solana'].includes(d.state) && !read && !readFail);
   const preds = $derived(r?.thesis?.current?.predicates ?? []);
   const researchAt = $derived((d as { research_at?: string } | null)?.research_at ?? r?.report?.report.created_at ?? d?.note?.written_at ?? null);
@@ -162,7 +164,7 @@
     );
   });
 
-  const sym = $derived(d?.symbol || (d?.mint ? short(d.mint) : q.length > 20 ? short(q) : q.toUpperCase().replace(/^\$/, '')));
+  const sym = $derived(d?.symbol || read?.coin?.symbol || (d?.mint ? short(d.mint) : q.length > 20 ? short(q) : q.toUpperCase().replace(/^\$/, '')));
   const note = $derived(d?.note ?? null);
   const call = $derived(note?.call ?? null);
   const bench = $derived(call?.benchmark === 'BTC' ? 'Bitcoin' : call?.benchmark || 'SOL');
@@ -384,7 +386,7 @@
 
 {#snippet idline(x: Desk, acts: boolean)}
   <div class="id">
-    <span class="sym">{sym}</span>{#if x.name}<span class="muted">{x.name}</span>{/if}<span class="mono faint">{short(x.mint)}</span>{#if x.price}<span><b>{x.price.display}</b>{#if old(x.price.as_of)}<span class="faint asof">{' · '}{ddt(x.price.as_of)}</span>{/if}</span>{/if}
+    <span class="sym">{sym}</span>{#if x.name || read?.coin?.name}<span class="muted">{x.name || read?.coin?.name}</span>{/if}<span class="mono faint">{short(x.mint)}</span>{#if x.price}<span><b>{x.price.display}</b>{#if old(x.price.as_of)}<span class="faint asof">{' · '}{ddt(x.price.as_of)}</span>{/if}</span>{/if}
     {#if held && held.value != null}<a class="muted held" href="#yours">{view.mine ? 'You hold' : 'This wallet holds'} {usd(held.value)}{held.share != null ? `, ${pct(held.share)} of it` : ''}</a>{/if}
     {#if acts}<span class="acts"><a class="btn sm" href="#yours">Yours</a></span>{/if}
   </div>
@@ -496,8 +498,8 @@
   {#if noNote}
     <header class="mast">
       {@render idline(d, false)}
-      <h1 class="h1 wide">{d.state === 'writing' ? `Mandate is writing its note on ${sym}.` : d.state === 'stopped' ? `Mandate could not finish its note on ${sym}.` : d.state === 'thin' ? `Mandate found too few facts on ${sym} to write a note.` : `Mandate has the facts on ${sym}, and no note yet.`}</h1>
-      <p class="lede">{d.state === 'writing' ? (slow(d) ? 'This is taking longer than usual. The note appears here when it is ready; you can leave and come back.' : 'It takes about a minute. The facts are ready now.') : d.state === 'stopped' ? 'Nothing was written down. The facts are ready now, and you can ask again.' : d.state === 'thin' ? 'A note needs enough facts with a source to rest on. What Mandate did find is on this page, with what it could not check.' : d.state === 'limit' ? `${d.line ?? 'No new notes until 00:00 UTC.'} The facts are ready now.` : 'A note is a call for the next 7 days, the case for, the case against and what would prove it wrong. It takes about a minute.'}</p>
+      <h1 class="h1 wide">{d.state === 'writing' ? `Mandate is writing its note on ${sym}.` : d.state === 'stopped' ? `Mandate could not finish its note on ${sym}.` : d.state === 'thin' && !factsNow ? `Mandate found too few facts on ${sym} to write a note.` : `Mandate has the facts on ${sym}, and no note yet.`}</h1>
+      <p class="lede">{d.state === 'writing' ? (slow(d) ? 'This is taking longer than usual. The note appears here when it is ready; you can leave and come back.' : 'It takes about a minute. The facts are ready now.') : d.state === 'stopped' ? 'Nothing was written down. The facts are ready now, and you can ask again.' : factsNow && read?.line ? read.line : d.state === 'thin' ? 'A note needs enough facts with a source to rest on. What Mandate did find is on this page, with what it could not check.' : d.state === 'limit' ? `${d.line ?? 'No new notes until 00:00 UTC.'} The facts are ready now.` : 'A note is a call for the next 7 days, the case for, the case against and what would prove it wrong. It takes about a minute.'}</p>
     </header>
   {:else}
     <header class="mast">
@@ -673,6 +675,9 @@
       {#if cond != null && d.conditions.find((c) => c.n === cond)}
         {@const k = d.conditions.find((c) => c.n === cond)!}
         <div class="body"><button class="backb" onclick={() => (cond = null)}><Icon name="left" />Back to the facts</button>{@render condDetail(k, d)}</div>
+      {:else if factsNow && read}
+        <!-- the coin's answer predates the facts: the sections on the page hold them, so this panel does not count 0 -->
+        <header><div class="t"><h2 class="h2">The facts</h2></div><p class="s">The facts Mandate read on {sym} are in the sections on this page, each with its source. A note is written from them once Mandate researches {sym}.</p></header>
       {:else}
         {@render facts(d)}
       {/if}
