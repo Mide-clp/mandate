@@ -196,6 +196,37 @@ func TestMySquads(t *testing.T) {
 	if rows := list(asOther); len(rows) != 1 || rows[0]["multisig"] != saved.String() || rows[0]["name"] != "" {
 		t.Fatalf("other: %v", rows)
 	}
+	// hiding a member's Squads is only this wallet's: it stays in the list with hidden
+	hidden := func(c string) bool {
+		for _, r := range list(c) {
+			if r["multisig"] == team.String() {
+				return r["hidden"] == true
+			}
+		}
+		t.Fatalf("the team left the list")
+		return false
+	}
+	if code, _ := do("POST", "/api/me/squads/"+team.String()+"/hidden", "", ""); code != 401 {
+		t.Fatalf("hide signed out: %d", code)
+	}
+	if code, out := do("POST", "/api/me/squads/"+team.String()+"/hidden", "", asMe); code != 200 || out["hidden"] != true || !hidden(asMe) {
+		t.Fatalf("hide: %d %v", code, out)
+	}
+	if code, _ := do("DELETE", "/api/me/squads/"+team.String()+"/hidden", "", asMe); code != 200 || hidden(asMe) {
+		t.Fatalf("show: %d", code)
+	}
+	if code, _ := do("PUT", "/api/me/squads/"+team.String()+"/hidden", `{"hidden":true}`, asMe); code != 204 || !hidden(asMe) {
+		t.Fatalf("put hidden: %d", code)
+	}
+	if code, _ := do("PUT", "/api/me/squads/"+team.String()+"/hidden", `{}`, asMe); code != 400 {
+		t.Fatalf("put without hidden: %d", code)
+	}
+	if code, out := do("POST", "/api/me/squads/"+key("not mine").String()+"/hidden", "", asMe); code != 404 || out["error"] != "not_yours" {
+		t.Fatalf("not in the list: %d %v", code, out)
+	}
+	if code, _ := do("PUT", "/api/me/squads/"+team.String()+"/hidden", `{"hidden":false}`, asMe); code != 204 || hidden(asMe) {
+		t.Fatalf("put shown: %d", code)
+	}
 	// a member's Squads stays; a saved one goes
 	if code, out := do("DELETE", "/api/me/squads/"+team.String(), "", asMe); code != 409 || out["error"] != "member" {
 		t.Fatalf("remove member's: %d %v", code, out)

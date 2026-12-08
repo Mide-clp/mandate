@@ -48,6 +48,7 @@ type MySquad struct {
 	Name          string     `json:"name"`
 	Saved         bool       `json:"saved"`
 	Member        bool       `json:"member"`
+	Hidden        bool       `json:"hidden"` // hidden from the switcher and team list by its owner
 	TeamID        *int64     `json:"team_id"`
 	Vault         string     `json:"vault"`
 	VaultTotalUSD *float64   `json:"vault_total_usd"`
@@ -70,6 +71,9 @@ func solanaRPC() vault.Caller {
 //	GET    /api/me/squads            {squads, looked_at}: saved and member Squads, newest check-up each
 //	PUT    /api/me/squads/{address}  {name}: save a Squads (its address or a vault's) with a name, or rename it
 //	DELETE /api/me/squads/{multisig} remove a saved Squads; a member's stays (409)
+//	POST   /api/me/squads/{multisig}/hidden  hide one from the switcher and team list (only for this wallet)
+//	DELETE /api/me/squads/{multisig}/hidden  show it again
+//	PUT    /api/me/squads/{multisig}/hidden  {hidden: true|false}, 204
 //
 // The member Squads are read from Solana at most every memberScanEvery.
 func mySquads(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hs *holdings.Service) {
@@ -201,6 +205,43 @@ func mySquadsWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hs *hold
 			w.WriteHeader(http.StatusNoContent)
 		})
 	})
+	hide := func(on bool) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			me := signed(r)
+			if me == "" {
+				signIn(w)
+				return
+			}
+			put := r.Method == http.MethodPut
+			if put {
+				var in struct {
+					Hidden *bool `json:"hidden"`
+				}
+				if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<10)).Decode(&in); err != nil || in.Hidden == nil {
+					say(w, http.StatusBadRequest, "bad_body", "Send {\"hidden\": true} or {\"hidden\": false}.")
+					return
+				}
+				on = *in.Hidden
+			}
+			ms := r.PathValue("multisig")
+			tag, err := pool.Exec(r.Context(), `update mandate.user_squads set hidden = $3 where owner_hash = $1 and multisig = $2`, notes.WalletHash(me), ms, on)
+			switch {
+			case err != nil:
+				say(w, http.StatusInternalServerError, "internal", "Mandate could not change this just now. Try again in a minute.")
+			case tag.RowsAffected() == 0:
+				say(w, http.StatusNotFound, "not_yours", "This Squads is not in your list.")
+			case put:
+				w.WriteHeader(http.StatusNoContent)
+			default:
+				writeAnswer(w, http.StatusOK, map[string]any{"multisig": ms, "hidden": on})
+			}
+		}
+	}
+	srv.AddPublic(func(mux *http.ServeMux) {
+		mux.HandleFunc("POST /api/me/squads/{multisig}/hidden", hide(true))
+		mux.HandleFunc("DELETE /api/me/squads/{multisig}/hidden", hide(false))
+		mux.HandleFunc("PUT /api/me/squads/{multisig}/hidden", hide(false)) // {hidden: true|false} → 204
+	})
 	// deleting your data forgets your Squads too
 	if forget := srv.Forget; forget != nil {
 		srv.Forget = func(ctx context.Context, me string) error {
@@ -264,7 +305,7 @@ func scanMembers(ctx context.Context, pool *pgxpool.Pool, me string, rpc func() 
 // its team on Mandate when one keeps rules on it, its vault's last stored
 // total, and its newest check-up.
 func listSquads(ctx context.Context, st *store.Store, pool *pgxpool.Pool, hs *holdings.Service, me string) ([]MySquad, error) {
-	rows, err := pool.Query(ctx, `select multisig, label, saved, member, added_at from mandate.user_squads where owner_hash = $1
+	rows, err := pool.Query(ctx, `select multisig, label, saved, member, hidden, added_at from mandate.user_squads where owner_hash = $1
 		order by member desc, added_at desc`, notes.WalletHash(me))
 	if err != nil {
 		return nil, err
@@ -272,7 +313,7 @@ func listSquads(ctx context.Context, st *store.Store, pool *pgxpool.Pool, hs *ho
 	out := []MySquad{}
 	for rows.Next() {
 		var x MySquad
-		if err := rows.Scan(&x.Multisig, &x.Name, &x.Saved, &x.Member, &x.AddedAt); err == nil {
+		if err := rows.Scan(&x.Multisig, &x.Name, &x.Saved, &x.Member, &x.Hidden, &x.AddedAt); err == nil {
 			out = append(out, x)
 		}
 	}
