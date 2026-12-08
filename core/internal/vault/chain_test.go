@@ -122,8 +122,6 @@ func TestReadTreasury(t *testing.T) {
 	}
 }
 
-func ptr(v uint8) *uint8 { return &v }
-
 func TestReadTreasuryNotFound(t *testing.T) {
 	f := newFake()
 	tr, err := ReadTreasury(context.Background(), serve(t, f), k(1), 0)
@@ -212,23 +210,6 @@ func TestReadMint(t *testing.T) {
 	}
 	if _, err := ReadMint(context.Background(), c, k(24)); err == nil {
 		t.Fatal("system-owned account read as a mint")
-	}
-}
-
-func TestReadProposal(t *testing.T) {
-	f := newFake()
-	ms := k(1)
-	pa, _, _ := squads.ProposalAddress(ms, 4)
-	f.put(pa, squads.ProgramID, squads.EncodeProposal(&squads.Proposal{Multisig: ms, TransactionIndex: 4, Status: squads.StatusApproved,
-		StatusTimestamp: 1_765_000_000, Approved: []wallet.PublicKey{k(2), k(3)}}))
-	c := serve(t, f)
-	st, err := ReadProposal(context.Background(), c, ms, 4)
-	if err != nil || st.Status != "approved" || st.Approvals != 2 || !st.Exists {
-		t.Fatal(st, err)
-	}
-	st, err = ReadProposal(context.Background(), c, ms, 5)
-	if err != nil || st.Status != "none" || st.Exists {
-		t.Fatal(st, err)
 	}
 }
 

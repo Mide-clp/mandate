@@ -15,7 +15,6 @@ func TestSentences(t *testing.T) {
 		want string
 	}{
 		{InvestigatedOf(ref, 0.84, "propose"), Investigated, `Mandate looked into "No token too big". It chose a fix.`},
-		{ProposedOf(ref, 12, "B", "124,000", "ORBT", "USDC"), Proposed, `Mandate proposed a fix for "No token too big": sell 124,000 ORBT for USDC. It waits for the signers to approve or reject it in Squads. Mandate can never sign or move money.`},
 		{DeclinedOf(r26, "The pool is too thin to sell into."), Declined, `Mandate looked into "No token too big" and decided to propose nothing: the pool is too thin to sell into. Nothing was proposed.`},
 		{EscalatedOf(ref, "The move is market-wide"), Escalated, `Mandate looked into "No token too big" and asked the signers to decide, without a fix: the move is market-wide.`},
 		{HeldOf(r25, []string{"$1,290,301"}), Held, `Mandate stopped looking into "No token too big": its note had 1 number it could not source. Nothing was proposed.`},
@@ -23,7 +22,6 @@ func TestSentences(t *testing.T) {
 		{WaitedForYouOf(ref, 1.2, 0), WaitedForYou, `Looking into "No token too big" waits for you: it is estimated at $1.20, and you approve every look first.`},
 		{SkippedOf(ref, ""), Skipped, `You skipped looking into "No token too big". The rule stays broken.`},
 		{SkippedOf(Ref{RunID: 27, Line: 2}, "[Operator Name]"), Skipped, `[Operator Name] skipped looking into this rule. The rule stays broken.`},
-		{NotFiledOf(ref, 13, "no agent key is set"), NotFiled, `The fix for "No token too big" was not proposed: no agent key is set. Nothing was signed or moved.`},
 		{ApprovedSpendOf(ref, 1.2, "you"), ApprovedSpend, `You approved looking into "No token too big" at an estimated $1.20.`},
 	}
 	seen := map[Kind]bool{}

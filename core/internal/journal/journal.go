@@ -22,18 +22,16 @@ type Kind string
 // The decision kinds.
 const (
 	Investigated  Kind = "investigated"
-	Proposed      Kind = "proposed"
 	Declined      Kind = "declined"
 	Escalated     Kind = "escalated"
 	Held          Kind = "held"
 	WaitedForYou  Kind = "waited_for_you"
 	Skipped       Kind = "skipped"
-	NotFiled      Kind = "not_filed"
 	ApprovedSpend Kind = "approved_spend"
 )
 
 // Kinds lists every kind in display order.
-var Kinds = []Kind{Investigated, Proposed, Declined, Escalated, Held, WaitedForYou, Skipped, NotFiled, ApprovedSpend}
+var Kinds = []Kind{Investigated, Declined, Escalated, Held, WaitedForYou, Skipped, ApprovedSpend}
 
 // Entry is one decision row to store.
 type Entry struct {
@@ -108,17 +106,6 @@ func InvestigatedOf(ref Ref, costUSD float64, decision string) Entry {
 	return entry(Investigated, ref, s, map[string]any{"cost_usd": costUSD, "decision": decision})
 }
 
-// ProposedOf: "The agent proposed a fix for "No token too big": sell
-// 124,000 ORBT for USDC. It waits for the signers." The plan label and the
-// proposal id stay in the row, not in the sentence.
-func ProposedOf(ref Ref, proposalID int64, planLabel, sellAmount, sellSymbol, buySymbol string) Entry {
-	s := fmt.Sprintf("Mandate proposed a fix for %s: sell %s %s for %s. It waits for the signers to approve or reject it in Squads. Mandate can never sign or move money.",
-		ref.rule(), sellAmount, sellSymbol, buySymbol)
-	e := entry(Proposed, ref, s, map[string]any{"plan": planLabel, "sell": sellAmount + " " + sellSymbol, "buy": buySymbol})
-	e.ProposalID = proposalID
-	return e
-}
-
 // DeclinedOf: "The agent looked into "No token too big" and decided to
 // propose nothing: the pool is too thin to sell into. Nothing was proposed."
 func DeclinedOf(ref Ref, why string) Entry {
@@ -169,19 +156,6 @@ func WaitedForYouOf(ref Ref, estimateUSD, limitUSD float64) Entry {
 func SkippedOf(ref Ref, by string) Entry {
 	s := fmt.Sprintf("%s skipped looking into %s. The rule stays broken.", who(by), ref.rule())
 	return entry(Skipped, ref, s, map[string]any{"by": who(by)})
-}
-
-// NotFiledOf: "The fix for "No token too big" was not proposed: no agent
-// key is set. Nothing was signed or moved."
-func NotFiledOf(ref Ref, proposalID int64, why string) Entry {
-	s := fmt.Sprintf("The fix for %s was not proposed", ref.rule())
-	if r := reason(why); r != "" {
-		s += ": " + r
-	}
-	s += ". Nothing was signed or moved."
-	e := entry(NotFiled, ref, s, map[string]any{"reason": why})
-	e.ProposalID = proposalID
-	return e
 }
 
 // ApprovedSpendOf: "You approved looking into "No token too big" at an
