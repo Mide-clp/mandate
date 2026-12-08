@@ -145,14 +145,29 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 			// ?signed=0: no last-signed history (90 days of transactions), for a
 			// page that shows none of it (the Overview)
 			skip := r.URL.Query().Get("signed") == "0"
+			// the history (90 days of transactions) is the slow read: the
+			// members answer at once with it when it is known, else it is
+			// read in the background and comes with the next read
+			// (signed_pending); ?signed=wait waits for it
 			var hist *teamread.History
 			var herr error
+			pending := false
 			last := map[string]time.Time{}
-			if !skip {
-				hist, herr = rd.History(ctx, t.Address, now().AddDate(0, 0, -ActivityDays))
-				if herr == nil {
-					last = hist.LastSigned()
+			since := now().AddDate(0, 0, -ActivityDays)
+			switch {
+			case skip:
+			case r.URL.Query().Get("signed") == "wait":
+				hist, herr = rd.History(ctx, t.Address, since)
+			default:
+				if h, ok := rd.HistoryKnown(t.Address, since); ok {
+					hist = h
+				} else {
+					rd.HistoryLater(t.Address, since)
+					pending, skip = true, true
 				}
+			}
+			if hist != nil && herr == nil {
+				last = hist.LastSigned()
 			}
 			v0, _, _ := squads.VaultAddress(t.Address, 0)
 			members := []map[string]any{}
@@ -180,7 +195,9 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 				members = append(members, row)
 			}
 			histWords := fmt.Sprintf("Last signed is read from this team's transactions of the last %d days.", ActivityDays)
-			if skip {
+			if pending {
+				histWords = "Mandate is reading from Solana when each member last signed. It shows here in a minute."
+			} else if skip {
 				histWords = ""
 			} else if herr != nil {
 				histWords = "Mandate could not read this team's transactions from Solana just now, so it cannot say when each member last signed."
@@ -192,7 +209,7 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 				"time_lock_seconds": ms.TimeLock, "time_lock_words": timeLockWords(ms.TimeLock),
 				"settings_words": settingsWords(ms.ConfigAuthority), "sentence": membersSentence(len(ms.Members), ms.Voters(), int(ms.Threshold)),
 				"members": members, "you_member": you, "signed_in": me != "",
-				"read_at": t.ReadAt, "read_words": "Read from Solana " + timeWords(t.ReadAt), "history_words": histWords}
+				"read_at": t.ReadAt, "read_words": "Read from Solana " + timeWords(t.ReadAt), "history_words": histWords, "signed_pending": pending}
 			if k := keptTeam(ctx, t.Address.String()); k != nil {
 				out["kept"], out["team_id"] = true, k.ID
 				if !strings.HasPrefix(k.Name, "Squads ") {

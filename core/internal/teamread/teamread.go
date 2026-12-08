@@ -89,6 +89,8 @@ type Reader struct {
 	txs   map[string]*Tx // by signature: a transaction never changes
 	order []string
 	memo  map[string]memoEntry
+	// reading are the history reads under way in the background
+	reading map[string]bool
 }
 
 type memoEntry struct {
@@ -310,14 +312,17 @@ func dataOf(a programAccount) []byte {
 func (r *Reader) Proposals(ctx context.Context, ms wallet.PublicKey) ([]Proposal, error) {
 	return remember(r, "proposals:"+ms.String(), time.Minute, func() ([]Proposal, error) {
 		var (
-			props, vtx, ctx2, btx []programAccount
+			props, vtx, ctx2, btx  []programAccount
 			errP, errV, errC, errB error
 			wg                     sync.WaitGroup
 		)
 		head := [2]int{0, 82}
 		wg.Add(4)
 		go func() { defer wg.Done(); props, errP = r.accountsOf(ctx, squads.ProposalDiscriminator, ms, nil) }()
-		go func() { defer wg.Done(); vtx, errV = r.accountsOf(ctx, squads.VaultTransactionDiscriminator, ms, &head) }()
+		go func() {
+			defer wg.Done()
+			vtx, errV = r.accountsOf(ctx, squads.VaultTransactionDiscriminator, ms, &head)
+		}()
 		go func() { defer wg.Done(); ctx2, errC = r.accountsOf(ctx, configTxDisc, ms, &head) }()
 		go func() { defer wg.Done(); btx, errB = r.accountsOf(ctx, batchDisc, ms, &head) }()
 		wg.Wait()
@@ -598,9 +603,66 @@ const MaxHistory = 150
 
 // History reads the multisig's own transactions (every Squads instruction
 // names the multisig) back to since, at most MaxHistory.
+// HistoryFor is how long a team's history read is kept: when each member
+// last signed changes slowly, and the read is the slowest a team page makes.
+const HistoryFor = 30 * time.Minute
+
+func historyKey(ms wallet.PublicKey, since time.Time) string {
+	return fmt.Sprintf("history:%s:%d", ms, since.Unix()/86400)
+}
+
+// HistoryKnown is the team's history if it was read in the last
+// HistoryFor, without asking Solana.
+func (r *Reader) HistoryKnown(ms wallet.PublicKey, since time.Time) (*History, bool) {
+	r.init()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if e, ok := r.memo[historyKey(ms, since)]; ok && r.now().Sub(e.at) < HistoryFor {
+		h, ok := e.val.(*History)
+		return h, ok
+	}
+	return nil, false
+}
+
+// HistoryLater reads the team's history in the background, once at a time
+// per team, so a page can answer at once and show it on its next read.
+func (r *Reader) HistoryLater(ms wallet.PublicKey, since time.Time) {
+	key := historyKey(ms, since)
+	r.init()
+	r.mu.Lock()
+	if r.reading == nil {
+		r.reading = map[string]bool{}
+	}
+	if r.reading[key] {
+		r.mu.Unlock()
+		return
+	}
+	r.reading[key] = true
+	r.mu.Unlock()
+	go func() {
+		defer func() {
+			r.mu.Lock()
+			delete(r.reading, key)
+			r.mu.Unlock()
+		}()
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+		defer cancel()
+		// on a lane of its own, one read at a time, so the pages' own reads
+		// never wait behind it; the answer is kept for every page
+		slow := &Reader{RPC: r.RPC, Now: r.Now, AtOnce: 1, Tries: r.Tries}
+		h, err := slow.History(ctx, ms, since)
+		if err != nil {
+			return
+		}
+		r.mu.Lock()
+		r.memo[key] = memoEntry{at: r.now(), val: h}
+		r.mu.Unlock()
+	}()
+}
+
 func (r *Reader) History(ctx context.Context, ms wallet.PublicKey, since time.Time) (*History, error) {
-	key := fmt.Sprintf("history:%s:%d", ms, since.Unix()/86400)
-	return remember(r, key, 5*time.Minute, func() (*History, error) {
+	key := historyKey(ms, since)
+	return remember(r, key, HistoryFor, func() (*History, error) {
 		h := &History{Since: since, Complete: true, ReadAt: r.now()}
 		var keep []Sig
 		before := ""

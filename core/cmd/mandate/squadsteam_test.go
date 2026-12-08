@@ -70,9 +70,18 @@ func TestSquadsTeamPages(t *testing.T) {
 		return rec.Code, out
 	}
 
+	// cold, the members answer at once and the last-signed history follows
 	code, m := get("/api/squads/" + ms.String() + "/members")
-	if code != http.StatusOK {
+	if code != http.StatusOK || m["signed_pending"] != true || m["members"].([]any)[0].(map[string]any)["last_signed_words"] != nil {
+		t.Fatalf("members, cold: %d %v", code, m)
+	}
+	code, m = get("/api/squads/" + ms.String() + "/members?signed=wait")
+	if code != http.StatusOK || m["signed_pending"] != false {
 		t.Fatalf("members: %d %v", code, m)
+	}
+	if _, warm := get("/api/squads/" + ms.String() + "/members"); warm["signed_pending"] != false ||
+		warm["members"].([]any)[0].(map[string]any)["last_signed_words"] != "Not signed in 90 days" {
+		t.Fatalf("members, warm: %v", warm)
 	}
 	if m["sentence"] != "2 members, 1 of whom can approve. 1 must approve a proposal." || m["you_member"] != false {
 		t.Fatalf("members: %v", m)
