@@ -335,6 +335,21 @@ func firstPool(p *Pack) (time.Time, bool) {
 }
 
 // onchain fills section 7 from the pack.
+// stalePools: every pool says it holds money and none traded in 24 hours
+// (ai16z after its move to elizaOS), so the money figure is likely old.
+func stalePools(p *Pack) bool {
+	money := 0.0
+	for _, pl := range p.Pools {
+		if pl.Volume24h == nil || *pl.Volume24h > 0 {
+			return false
+		}
+		money += val(pl.MoneyUSD)
+	}
+	return len(p.Pools) > 0 && money > 0
+}
+
+const staleLine = " None of them traded in the last 24 hours, so the money they show may be out of date."
+
 func onchain(o *Out, p *Pack, now time.Time) {
 	oc := &o.Onchain
 	sym := p.Symbol
@@ -462,6 +477,9 @@ func onchain(o *Out, p *Pack, now time.Time) {
 		oc.PoolsLine = fmt.Sprintf("%s trades in %d pools holding %s between them.", sym, n, reading.Money(poolMoney))
 	default:
 		oc.PoolsLine = fmt.Sprintf("The three largest pools hold %s of the %s in %s's pools.", pct(top3), reading.Money(poolMoney), sym)
+	}
+	if stalePools(p) {
+		oc.PoolsLine += staleLine
 	}
 
 	// where it came from
@@ -623,6 +641,12 @@ func checks(p *Pack, poolMoney float64, first time.Time, hasFirst bool, now time
 			c.Level, c.Line = "look", fmt.Sprintf("%s sits in %s's pools. A large sale would move the price.", reading.Money(poolMoney), sym)
 		default:
 			c.Level, c.Line = "ok", fmt.Sprintf("%s sits in %s's pools.", reading.Money(poolMoney), sym)
+		}
+		if stalePools(p) {
+			if c.Level == "ok" {
+				c.Level = "look"
+			}
+			c.Line += staleLine
 		}
 		out = append(out, c)
 		traders := 0

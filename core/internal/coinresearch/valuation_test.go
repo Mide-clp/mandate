@@ -213,3 +213,19 @@ func TestLlmsFileLinksToDocs(t *testing.T) {
 		t.Errorf("link %v", link)
 	}
 }
+
+func TestPoolsThatNeverTradeSayTheirMoneyMayBeOld(t *testing.T) {
+	big, zero, some := 1_900_000.0, 0.0, 394.0
+	p := &Pack{Symbol: "AI16Z", Pools: []Pool{{Dex: "Raydium", MoneyUSD: &big, Volume24h: &zero}}}
+	if !stalePools(p) {
+		t.Fatal("pools holding money with no trading in 24 hours are not called out")
+	}
+	p.Pools = append(p.Pools, Pool{Dex: "Orca", MoneyUSD: &big, Volume24h: &some})
+	if stalePools(p) {
+		t.Fatal("a pool that traded counts as stale")
+	}
+	p.Pools = []Pool{{Dex: "Raydium", MoneyUSD: &big}}
+	if stalePools(p) {
+		t.Fatal("an unknown volume counts as zero")
+	}
+}
