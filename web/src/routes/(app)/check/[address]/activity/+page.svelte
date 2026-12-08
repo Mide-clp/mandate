@@ -65,10 +65,24 @@
   const MARK: Record<ActKind, [St, string]> = { in: ['holds', 'In'], out: ['out', 'Out'], swap: ['holds', 'Swap'], failed: ['unknown', 'Failed'], other: ['unknown', 'Other'] };
   const n = $derived(counts.in + counts.out + counts.swap + counts.failed + counts.other);
   const parts = $derived(
-    [counts.in && `${counts.in} coming in`, counts.out && `${counts.out} going out`, counts.swap && `${counts.swap} ${counts.swap === 1 ? 'swap' : 'swaps'}`, counts.failed && `${counts.failed} that failed`, counts.other && `${counts.other} with no coins moved`].filter(Boolean) as string[]
+    [counts.in && `${counts.in} coming in`, counts.out && `${counts.out} going out`, counts.swap && `${counts.swap} ${counts.swap === 1 ? 'swap' : 'swaps'}`, counts.failed && `${counts.failed} that failed`, counts.other && `${counts.other} that moved no coins`].filter(Boolean) as string[]
   );
   const and = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
-  const head = $derived(!first ? '' : !n ? 'No transactions in 90 days.' : !next ? `In 90 days: ${and(parts)}.` : `Since ${dd(backTo)}: ${and(parts)}.`);
+  const when = $derived(!next ? 'In 90 days' : `Since ${dd(backTo)}`);
+  const txs = (k: number) => `${k} ${k === 1 ? 'transaction' : 'transactions'}`;
+  const head = $derived(!first ? '' : !n ? 'No transactions in 90 days.' : counts.other === n ? `${when}, ${txs(n)}, and none moved coins.` : `${when}, ${txs(n)}: ${and(parts)}.`);
+  // One proposal carried out in several transactions that move no coins reads as one row, with the count.
+  type Row = { it: ActItem; n: number; first: string };
+  const plain = (it: ActItem) => !it.failed && it.kind === 'other' && !it.moves.length && it.proposal != null;
+  const rows = $derived.by(() => {
+    const out: Row[] = [];
+    for (const it of items) {
+      const last = out[out.length - 1];
+      if (last && plain(it) && plain(last.it) && last.it.proposal?.index === it.proposal?.index) ((last.n += 1), (last.first = it.at));
+      else out.push({ it, n: 1, first: it.at });
+    }
+    return out;
+  });
   const pick = (i: number) => goto(`?vault=${i}`, { replaceState: true, noScroll: true, keepFocus: true });
 </script>
 
@@ -93,12 +107,12 @@
     <header><h2 class="h2">Transactions</h2><span class="by">Newest first · times in UTC</span></header>
     {#if items.length}
       <ul class="rows acts">
-        {#each items as it (it.signature)}
+        {#each rows as { it, n: k, first: from } (it.signature)}
           <li>
-            <span class="t">{ddt(it.at)}</span>
+            <span class="t">{ddt(it.at)}{#if k > 1 && ddt(from) !== ddt(it.at)}<small>from {ddt(from)}</small>{/if}</span>
             <span>{#if it.failed}<Mark st="unknown" word="Failed" />{:else}<Mark st={MARK[it.kind][0]} word={MARK[it.kind][1]} />{/if}</span>
-            <span class="w"><b>{it.words}</b>{#if it.proposal}<small>{it.proposal.words}</small>{/if}</span>
-            <a class="more" href={it.explorer} target="_blank" rel="noopener noreferrer">See it on Solana<Icon name="out" /></a>
+            <span class="w"><b>{k > 1 ? `${k} transactions. No coins moved in or out of this vault.` : it.words}</b>{#if it.proposal}<small>{it.proposal.words}</small>{/if}</span>
+            <a class="more" href={it.explorer} target="_blank" rel="noopener noreferrer">{k > 1 ? 'See the newest on Solana' : 'See it on Solana'}<Icon name="out" /></a>
           </li>
         {/each}
       </ul>
@@ -123,6 +137,7 @@
   .chips { margin-top: 24px; display: flex; gap: 8px; flex-wrap: wrap; }
   .acts > li { grid-template-columns: 150px 110px minmax(0, 1fr) auto; align-items: start; padding: 16px 0; }
   .t { color: var(--ink-2); font-size: 14px; }
+  .t small { display: block; color: var(--ink-3); font-size: 13px; margin-top: 2px; }
   .w b { font: 500 18px/1.35 var(--serif); display: block; overflow-wrap: anywhere; }
   .w small { display: block; color: var(--ink-2); font-size: 14px; margin-top: 4px; overflow-wrap: anywhere; }
   .more { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; font-size: 14px; }
