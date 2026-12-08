@@ -47,4 +47,9 @@ func TestRewordPricesDiffer(t *testing.T) {
 	if got := string(Reword(json.RawMessage(old))); !strings.Contains(got, "CoinGecko gives ORCASM two prices") {
 		t.Fatal(got)
 	}
+	two := `{"money":{"say":"CoinGecko gives ORCA two prices that differ by 59.7%, so Mandate works out the share at both.",
+	"holdings":[{"symbol":"ORCA","flag":"ok"},{"symbol":"ORCASM","flag":"prices_disagree"},{"symbol":"FREE","flag":"prices_disagree"}]}}`
+	if got := string(Reword(json.RawMessage(two))); !strings.Contains(got, "CoinGecko gives ORCASM and FREE two prices each, up to 59.7% apart, so") {
+		t.Fatal(got)
+	}
 }

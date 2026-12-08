@@ -79,8 +79,12 @@ func Reword(raw json.RawMessage) json.RawMessage {
 				differ = append(differ, h.Symbol)
 			}
 		}
-		if named != "" && len(differ) == 1 && differ[0] != "" {
+		switch {
+		case named == "" || len(differ) == 0, len(differ) > 1 && m[2] == "":
+		case len(differ) == 1:
 			swap(r.Money.Say, strings.Replace(r.Money.Say, "CoinGecko gives "+named+" two prices", "CoinGecko gives "+differ[0]+" two prices", 1))
+		default:
+			swap(r.Money.Say, strings.Replace(r.Money.Say, m[0], "CoinGecko gives "+joinAnd(differ)+" two prices each, up to "+m[2]+" apart", 1))
 		}
 	}
 	s = yourSigners.ReplaceAllString(s, "of this team's $1 signers")
@@ -90,7 +94,7 @@ func Reword(raw json.RawMessage) json.RawMessage {
 
 var (
 	yourSigners  = regexp.MustCompile(`of your (\d+) signers`)
-	pricesDiffer = regexp.MustCompile(`CoinGecko gives (\S+) two prices`)
+	pricesDiffer = regexp.MustCompile(`CoinGecko gives (\S+) two prices(?: that differ by ([0-9.]+%))?`)
 )
 
 // oldWords are the phrases stored reports said before the wording rules
