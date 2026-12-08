@@ -144,15 +144,6 @@ func DecodeTransaction(b []byte) (*Transaction, error) {
 	return tx, nil
 }
 
-// DecodeTransactionBase64 reads a base64 wire transaction.
-func DecodeTransactionBase64(s string) (*Transaction, error) {
-	b, err := base64.StdEncoding.DecodeString(s)
-	if err != nil {
-		return nil, err
-	}
-	return DecodeTransaction(b)
-}
-
 func decodeMessage(r *reader) (*Message, error) {
 	m := &Message{Version: LegacyVersion}
 	first, err := r.byte1()

@@ -38,16 +38,6 @@ func KeysDir() string {
 // Path joins elem under Dir().
 func Path(elem ...string) string { return filepath.Join(append([]string{Dir()}, elem...)...) }
 
-// Ensure makes the folder elem under Dir() and returns its path.
-// Only the owner can read the folder.
-func Ensure(elem ...string) (string, error) {
-	p := Path(elem...)
-	if err := os.MkdirAll(p, 0o700); err != nil {
-		return "", fmt.Errorf("data folder %s: %w", p, err)
-	}
-	return p, nil
-}
-
 // ErrEmptyKeyFile tells that a key file exists but is empty.
 // An empty file shows that a person will put a value in it, so the app never writes to it.
 // The app runs without the key and reads the file again at the next use.

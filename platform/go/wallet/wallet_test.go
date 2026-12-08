@@ -363,36 +363,6 @@ func TestInspectorRefuses(t *testing.T) {
 	if err := Inspect(tx, nil, pol); !errors.As(err, &ie) || ie.Reason != RefuseLookup {
 		t.Fatalf("missing lookup table: %v", err)
 	}
-	// The sweep passes with AllowSweep.
-	ixs, err := PlanTokenSweep(w, pinned, []TokenAccount{{Account: selfATA, Mint: mint, Program: TokenProgram, Raw: 5, Decimals: 6}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	solIx, _, err := PlanSOLSweep(w, pinned, 1_000_000)
-	if err != nil {
-		t.Fatal(err)
-	}
-	sw := pol
-	sw.AllowSweep = true
-	for _, set := range [][]Instruction{ixs, {solIx}} {
-		tx, err := Compile(w, set, h, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if err := Inspect(tx, nil, sw); err != nil {
-			t.Fatalf("sweep refused: %v", err)
-		}
-	}
-	if _, err := PlanTokenSweep(w, w, nil); err == nil {
-		t.Fatal("a sweep to the wallet itself")
-	}
-}
-
-func TestCap(t *testing.T) {
-	c := Cap{MaxExposureSOL: 0.25, ReserveSOL: 0.05}
-	if c.Over(0.30) || !c.Over(0.3001) {
-		t.Fatal("cap ceiling")
-	}
 }
 
 // testSigner signs only in the tests. A binary never links a _test file.

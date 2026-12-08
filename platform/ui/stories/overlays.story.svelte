@@ -1,23 +1,13 @@
 <script lang="ts" module>
-  export const meta = { title: 'Empty, Skeleton, Inspector, ConfirmDialog', group: 'Overlays' };
+  export const meta = { title: 'Inspector, ConfirmDialog', group: 'Overlays' };
 </script>
 <script lang="ts">
-  import { Empty, EmptyScene, FirstRun, Skeleton, Inspector, ConfirmDialog, Button, BlockHead, Columns } from '../src';
+  import { Inspector, ConfirmDialog, Button } from '../src';
   let insp = $state(false);
   let ask = $state(false);
 </script>
 
-<BlockHead label="Empty, block look" />
-<Empty status="success" count={0} type="no-results" screen="story" heading="No positions open" line="Positions open when the head trader buys. The next review runs in 2 min." link={{ label: 'Read the last review', href: '#' }} />
-<BlockHead label="Empty, scene look" meta="the scene slot" />
-<Empty type="first-use" screen="story" force heading="The desk is being built" line="Trading starts in M5. Signals arrive in M2." link={{ label: 'See the progress', href: '#' }}>
-  {#snippet scene()}<EmptyScene heading="" line="" />{/snippet}
-</Empty>
-<BlockHead label="Empty, first run" />
-<FirstRun />
-<BlockHead label="Skeleton" meta="after the 300 ms gate" />
-<Skeleton lines={3} />
-<BlockHead label="Inspector and dialog" />
+<h2 class="t-label">Inspector and dialog</h2>
 <div class="row">
   <Button onclick={() => (insp = !insp)}>Open the inspector</Button>
   <Button variant="destructive" onclick={() => (ask = true)}>Halt trading</Button>

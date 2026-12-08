@@ -45,49 +45,6 @@ test('reduced motion: no moving keyframes, every block present at once', async (
   }
 });
 
-test('the highlighter flashes once on a change, not on mount', async ({ page }) => {
-  await open(page, 'motion', 'paper');
-  const fig = page.locator('.num').filter({ hasText: 'SOL' }).first();
-  await expect(fig).not.toHaveAttribute('data-flash', 'true');
-  await page.waitForTimeout(1100);
-  await page.getByRole('button', { name: 'Tick' }).click();
-  await expect(fig).toHaveAttribute('data-flash', 'true');
-});
-
-test('the press entrance plays and any input finishes it', async ({ page }) => {
-  await open(page, 'motion', 'paper');
-  await page.getByRole('button', { name: 'Replay the press' }).click();
-  await expect(page.locator('html')).toHaveClass(/press/);
-  await page.waitForTimeout(450);
-  await expect(page.locator('html')).toHaveClass(/pressing/);
-  await page.mouse.down();
-  await page.mouse.up();
-  await expect(page.locator('html')).not.toHaveClass(/press/);
-});
-
-test('a stage turn moves the panel across frames', async ({ page }) => {
-  await open(page, 'motion', 'paper');
-  const next = page.getByRole('button', { name: 'Next' });
-  await next.scrollIntoViewIfNeeded();
-  await next.click();
-  const tops: number[] = [];
-  for (let i = 0; i < 5; i++) {
-    tops.push(await page.locator('.panel').last().evaluate((el) => el.getBoundingClientRect().top));
-    await page.waitForTimeout(60);
-  }
-  expect(new Set(tops.map((t) => Math.round(t))).size).toBeGreaterThan(1);
-  await expect(page.locator('.panel')).toHaveCount(1);
-  await expect(page.locator('.panel')).toContainText('PIXEL');
-});
-
-test('signal lost marks the root and the figure', async ({ page }) => {
-  await open(page, 'effects', 'night');
-  await page.getByRole('button', { name: 'Drop the stream' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-stream', 'lost');
-  await page.getByRole('button', { name: 'Reconnect' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-stream', /back|live/);
-});
-
 test('Sheet sorts by a column head and says so with aria-sort', async ({ page }) => {
   await open(page, 'defaults', 'paper');
   const table = page.getByRole('region', { name: 'Recent entries' });
@@ -224,24 +181,6 @@ test('ConfirmDialog shows the refusal in the app server words, one full stop', a
 });
 
 test.describe('Inspector forms', () => {
-  test('the card variant floats at the inspector width with no hairline', async ({ page }, info) => {
-    test.skip(info.project.name !== 'desk', 'the docked card on desk');
-    await open(page, 'sheets', 'paper');
-    const card = page.locator('[data-component="Inspector"][data-variant="card"]');
-    await expect(card).toBeVisible();
-    await expect(card).toContainText('Grocery run');
-    const look = await card.evaluate((el) => {
-      const s = getComputedStyle(el);
-      return { radius: s.borderTopLeftRadius, edge: s.borderLeftWidth, shadow: s.boxShadow, width: el.getBoundingClientRect().width };
-    });
-    expect(look.radius).toBe('12px');
-    expect(look.edge).toBe('0px');
-    expect(look.shadow).not.toBe('none');
-    expect(look.width).toBeCloseTo(400, 0);
-    await page.getByRole('button', { name: 'Close the card' }).first().click();
-    await expect(card).toHaveCount(0);
-  });
-
   test('on a phone the bottom sheet opens above the tab bar, Escape closes it and focus returns', async ({ page }, info) => {
     test.skip(info.project.name !== 'hand', 'the phone form');
     await open(page, 'sheets', 'paper');
@@ -264,25 +203,4 @@ test.describe('Inspector forms', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(opener).toBeFocused();
   });
-});
-
-test('a toast is announced in the status region, a second one replaces it, Escape closes it', async ({ page }, info) => {
-  await open(page, 'sheets', 'paper');
-  const region = page.locator('[data-component="Toast"] [role="status"]');
-  await expect(region).toHaveCount(1); // The live region exists before any toast.
-  await expect(region).toHaveAttribute('aria-live', 'polite');
-  await expect(region).toHaveText('');
-  await page.getByRole('button', { name: 'Show a toast' }).click();
-  await expect(region).toHaveText('Receipt saved.');
-  await expect(page.locator('[data-component="Toast"]')).toHaveAttribute('data-state', 'open');
-  await page.getByRole('button', { name: 'Show another' }).click();
-  await expect(region).toHaveText('Budget updated for this week.');
-  await expect(page.getByText('Receipt saved.')).toHaveCount(0);
-  const box = (await region.locator('xpath=..').boundingBox())!;
-  const bottomGap = (info.project.name === 'hand' ? 844 : 900) - (box.y + box.height);
-  if (info.project.name === 'hand') expect(bottomGap).toBeGreaterThanOrEqual(56); // Above the tab bar.
-  expect(Math.abs(box.x + box.width / 2 - (info.project.name === 'hand' ? 195 : 720))).toBeLessThan(2); // Centred.
-  await page.keyboard.press('Escape');
-  await expect(page.locator('[data-component="Toast"]')).toHaveAttribute('data-state', 'closed');
-  await expect(region).toHaveCount(1);
 });

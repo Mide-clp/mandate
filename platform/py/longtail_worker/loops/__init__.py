@@ -333,35 +333,6 @@ def estimate(row: LedgerRow, table: dict[str, Any]) -> LedgerRow:
     return row
 
 
-def sdk_estimate_row(provider: str, model: str, called_at: datetime, total_cost_usd: float | None,
-                     turns: int | None, table: dict[str, Any] | None = None) -> LedgerRow:
-    """The row for an SDK session that returned no usage. The local list-price
-    estimate of the SDK goes in usage_raw for the hover. It is the estimate of
-    the row, never its cost."""
-    if called_at.tzinfo is None:
-        called_at = called_at.replace(tzinfo=timezone.utc)
-    row = LedgerRow(provider=provider, model=model, called_at=called_at.astimezone(timezone.utc),
-                    usage_raw={"sdk_total_cost_usd": total_cost_usd, "num_turns": turns,
-                               "note": "SDK estimate only, usage not captured"},
-                    turn=turns or 1, unpriced_reason=SDK_ESTIMATE_ONLY)
-    if total_cost_usd:
-        row.estimated_usd = Decimal(str(total_cost_usd))
-        return row
-    return estimate(row, table or {})
-
-
-def no_result_row(provider: str, model: str, called_at: datetime, note: str,
-                  table: dict[str, Any] | None = None) -> LedgerRow:
-    """The row for a session that ended with no usage (a time limit, a
-    crash). The call was made and possibly billed, so it is counted at an
-    estimate."""
-    if called_at.tzinfo is None:
-        called_at = called_at.replace(tzinfo=timezone.utc)
-    row = LedgerRow(provider=provider, model=model, called_at=called_at.astimezone(timezone.utc),
-                    usage_raw={"note": note}, unpriced_reason=NO_RESULT)
-    return estimate(row, table or {})
-
-
 def timeout_row(provider: str, model: str, called_at: datetime, note: str, *, prompt_chars: int = 0,
                 max_output: int = 0, table: dict[str, Any] | None = None) -> LedgerRow:
     """The row for a call that got no answer within its limit (calls.py).
@@ -431,48 +402,6 @@ def emit_row(row: LedgerRow) -> LedgerRow:
     except Exception as exc:  # The row stays in memory, and finish_run tries again.
         print(f"ledger: write at call time failed ({type(exc).__name__}: {exc}); kept for the run's close", flush=True)
     return row
-
-
-def _model_usage_as_messages(entry: dict[str, Any]) -> dict[str, Any]:
-    """The modelUsage entry of the SDK for each model (camelCase, from the
-    CLI), in the Messages usage shape that the anthropic buckets read."""
-    out: dict[str, Any] = {}
-    for src, dst in (("inputTokens", "input_tokens"), ("outputTokens", "output_tokens"),
-                     ("cacheReadInputTokens", "cache_read_input_tokens"),
-                     ("cacheCreationInputTokens", "cache_creation_input_tokens")):
-        if entry.get(src) is not None:
-            out[dst] = entry[src]
-    if entry.get("webSearchRequests") is not None:
-        out["server_tool_use"] = {"web_search_requests": entry["webSearchRequests"]}
-    return out
-
-
-def sdk_rows(model: str, result: Any, called_at: datetime, table: dict[str, Any]) -> list[LedgerRow]:
-    """Ledger rows for one Claude Agent SDK session, from its ResultMessage.
-
-    One row for each model in model_usage when the SDK reports it (side calls
-    on another model get their own price row). Else one row from the
-    aggregate usage. Else one sdk_estimate_only row. total_cost_usd is never
-    a cost."""
-    if result is None:
-        return []
-    total = getattr(result, "total_cost_usd", None)
-    turns = getattr(result, "num_turns", None)
-    per_model = getattr(result, "model_usage", None) or {}
-    rows: list[LedgerRow] = []
-    if isinstance(per_model, dict) and per_model:
-        for name, entry in per_model.items():
-            if not isinstance(entry, dict):
-                continue
-            row = price_call("anthropic", name, _model_usage_as_messages(entry), called_at, table)
-            row.usage_raw = {"modelUsage": {name: entry}}
-            rows.append(row)
-        if rows:
-            return rows
-    usage = getattr(result, "usage", None)
-    if isinstance(usage, dict) and usage:
-        return [price_call("anthropic", model, usage, called_at, table)]
-    return [sdk_estimate_row("anthropic", model, called_at, total, turns, table)]
 
 
 def tag(rows: list[LedgerRow], kind: str) -> list[LedgerRow]:

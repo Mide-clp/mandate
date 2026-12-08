@@ -2,6 +2,15 @@ package wallet
 
 import "encoding/binary"
 
+// LamportsPerSOL is 1e9.
+const LamportsPerSOL = 1_000_000_000
+
+// BaseFeeLamports is the fee per signature.
+const BaseFeeLamports = 5_000
+
+// TokenAccountSize is the size of an SPL token account, for the rent-exempt minimum.
+const TokenAccountSize = 165
+
 // Instruction builders for the executor.
 // They cover the compute budget, the sweep, the rent reclaim and the test swap of the devnet drill.
 // Jupiter builds the real swap.
@@ -65,9 +74,4 @@ func CloseAccount(tokenProgram, account, dest, owner PublicKey) Instruction {
 func Memo(signer PublicKey, data []byte) Instruction {
 	return Instruction{ProgramID: MemoProgram, Data: append([]byte(nil), data...), Accounts: []AccountMeta{
 		{PubKey: signer, IsSigner: true}}}
-}
-
-// SyncNative updates the amount of a wSOL account after a lamport transfer.
-func SyncNative(tokenProgram, account PublicKey) Instruction {
-	return Instruction{ProgramID: tokenProgram, Data: []byte{tokSyncNative}, Accounts: []AccountMeta{{PubKey: account, IsWritable: true}}}
 }

@@ -2,7 +2,7 @@
   export const meta = { title: 'WalletSignIn', group: 'Shell', note: 'a signed message, no wallet library, no private key' };
 </script>
 <script lang="ts">
-  import { BlockHead, WalletSignIn } from '../src';
+  import { WalletSignIn } from '../src';
   // A fictional placeholder address. The callbacks are substitutes for the wallet adapter and server of an app.
   const ADDR = 'ExampLeWa11etAddressPlaceho1derXXXXXXXXXXXX';
   const wait = <T,>(v: T, ms = 400) => new Promise<T>((r) => setTimeout(() => r(v), ms));
@@ -12,19 +12,19 @@
   let signedOutTimes = $state(0);
 </script>
 
-<BlockHead label="Signs in" meta="connect, message, signature, check" />
+<h2 class="t-label">Signs in</h2>
 <div class="row">
   <WalletSignIn connect={() => wait(ADDR)} fetchNonce={nonce} signMessage={sign} verify={() => wait(undefined)} onsignout={() => { signedOutTimes += 1; }} />
 </div>
-<BlockHead label="The user says no in the wallet" meta="cancelled, not an error" />
+<h2 class="t-label">The user says no in the wallet</h2>
 <div class="row">
   <WalletSignIn connect={() => wait(ADDR)} fetchNonce={nonce} signMessage={() => fail(Object.assign(new Error('User rejected the request'), { code: 4001 }))} verify={() => wait(undefined)} />
 </div>
-<BlockHead label="The server refuses the signature" meta="error with Try again" />
+<h2 class="t-label">The server refuses the signature</h2>
 <div class="row">
   <WalletSignIn connect={() => wait(ADDR)} fetchNonce={nonce} signMessage={sign} verify={() => fail(new Error('the message has expired'))} />
 </div>
-<BlockHead label="Already signed in" meta="a known address" />
+<h2 class="t-label">Already signed in</h2>
 <div class="row">
   <WalletSignIn address={ADDR} connect={() => wait(ADDR)} fetchNonce={nonce} signMessage={sign} verify={() => wait(undefined)} onsignout={() => { signedOutTimes += 1; }} />
   {#if signedOutTimes}<p class="t-secondary">Signed out {signedOutTimes} time(s).</p>{/if}

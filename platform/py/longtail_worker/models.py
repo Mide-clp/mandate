@@ -63,12 +63,6 @@ def is_provider_outage(text: str | None) -> bool:
     return outage_class(text) is not None
 
 
-# The task classes of a trading desk: the single shot of the head trader, the
-# tool loop of the entry and position specialists, and the lookup. Their
-# automatic fallback is off (fallback.turn_off_auto_fallback, at the start of
-# the desk worker). The list of the operator in models.yaml orders them.
-DESK_TASKS = ("meme_supervisor", "meme_specialist", "meme_lookup")
-
 # The providers that have a runner for each task.
 RUNNERS: dict[str, set[str]] = {
     "agent_research": {"anthropic", "deepseek", "google"},
@@ -93,7 +87,7 @@ class Choice:
     provider: str
     model: str
     tier: str
-    # Added by the automatic fallback (worker/fallback.py), not a row of the operator.
+    # Added by the app's automatic fallback (the `auto` of walk), not a row of the operator.
     auto: bool = False
     # A row that the operator turned off for this step. It is never used, and
     # its service is also removed from the automatic fallback of the step.
@@ -132,7 +126,7 @@ def resolve(task: str, policy: dict[str, list[Choice]], *, share_left: float,
             only: frozenset[str] | set[str] | None = None,
             notify: Callable[..., None] | None = None) -> tuple[Choice | None, list[Skipped]]:
     """Walks the list of the user in order, then the automatic fallback rows
-    (`auto`, worker/fallback.py). Returns the first usable entry, and why each
+    (`auto`, given by the app). Returns the first usable entry, and why each
     earlier entry was skipped.
 
     `skip` gives the database reasons (turned off by you, over its own cap, at

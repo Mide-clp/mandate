@@ -21,14 +21,6 @@ func TestNoDefaultOrigins(t *testing.T) {
 	}
 }
 
-func TestOriginsFromEnv(t *testing.T) {
-	t.Setenv("EXAMPLE_ORIGINS", " http://a.test/ ,,http://b.test")
-	got := OriginsFromEnv("EXAMPLE_ORIGINS")
-	if len(got) != 2 || got[0] != "http://a.test" || got[1] != "http://b.test" {
-		t.Fatalf("got %q", got)
-	}
-}
-
 func TestCookieName(t *testing.T) {
 	if g := New("t", nil); g.Cookie() != CookieName {
 		t.Fatalf("default %q", g.Cookie())

@@ -92,9 +92,6 @@ const pairs = (t) => [
   // The hairline of a neutral button is decoration. Its label and filled face identify it, and WCAG 1.4.11 has no
   // requirement for it. Thus btn.border does not need 3:1. The field and checkbox edge (border, border.hover) still do.
   ...[1, 2, 3].flatMap((n) => [['tool.border.hover', `bg.n${n}`, 3], ['link.hover', `bg.n${n}`, 4.5], ['card.shadow', `bg.n${n}`, 3]]),
-  // Illustration palette (guide/study): the one lettering token on the two surfaces where a drawing can letter, and
-  // the red accent as a meaningful mark (the stop button, Reject) on the ground and floor of the drawing.
-  ['illo.label', 'illo.ground', 4.5], ['illo.label', 'illo.floor', 4.5], ['illo.red.2', 'illo.ground', 3], ['illo.red.2', 'illo.floor', 3],
 ];
 
 let bad = 0, count = 0, worst = {};

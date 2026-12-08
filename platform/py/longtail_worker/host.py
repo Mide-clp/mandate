@@ -4,8 +4,8 @@ does not import the app.
 An app gives its dependencies as a Host:
 
 - one time at start, `host.install(Host(...))`, the process default;
-- or for each call, `host=` on `oneshot.complete`, `loops.native.run` and
-  `loops.claude_sdk.run` (and `using(h)` around any other call). This has
+- or for each call, `host=` on `oneshot.complete` and `loops.native.run`
+  (and `using(h)` around any other call). This has
   priority over the default for that call and everything that it calls,
   also async tasks (a context variable).
 
@@ -16,7 +16,7 @@ is a `Lazy` reference to a module, resolved at use time. Thus test patches of
 What each field must supply (duck typed; only what a code path uses is read):
 
   settings        anthropic_api_key, anthropic_workspace_id, deepseek_api_key,
-                  gemini_api_key; allowed_domains (Claude Agent SDK loop)
+                  gemini_api_key
   live            guard(provider) raising ProviderOff; ProviderOff;
                   stop_reason(provider); all_off(); NO_AI; CURRENT (the live
                   knobs that Limits.from_live of the native loop reads);
@@ -25,21 +25,19 @@ What each field must supply (duck typed; only what a code path uses is read):
                   (optional: if absent, the app never stops mid call)
   db              kill_switch_on(conn) (native loop); write_ledger_row_now(conn,
                   run_id, row) (the ledger sink, unless ledger_writer is
-                  given); the job helpers that deadline.fail_timed_out uses
-                  (refresh_job_costs, finish_bundle, emit, connect)
+                  given)
   ledger_writer   optional callable(conn, run_id, row): where emit_row writes
                   a row inside ledger_sink (the desk: platform.record_cost)
   tools           ToolContext, dispatch(ctx, name, args), to_openai(names),
                   REGISTRY, claim_model(market)
-  data_tool_names the typed data tools that the SDK loop serves over MCP
+  data_tool_names the names of the typed data tools
   schemas         SCHEMAS (name to a class with model_validate and
                   model_dump), json_schema(name); the research report classes
                   and MAX_CLAIMS, MAX_LIST_ITEMS for its partial reports
-  sandbox         ALLOWED_TOOLS, DISALLOWED_TOOLS, make_guard(run_dir),
-                  sandbox_settings() (the Claude Agent SDK loop)
+  sandbox         optional; no platform code path reads it
   claims          drop_unknown_claims
   extract_json    callable(text) -> dict or None, the last-resort parse of
-                  the text result of a session in the SDK loop
+                  a text result
 
 This module imports nothing from any app.
 """

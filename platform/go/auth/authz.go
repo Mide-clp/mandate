@@ -25,7 +25,6 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"sync"
 	"time"
@@ -57,7 +56,6 @@ type Guard struct {
 // There is no default origin.
 // A guard with no origins refuses all signed-in writes. Bearer writes continue to work.
 // The guard ignores a trailing slash.
-// OriginsFromEnv reads a comma-separated list.
 func New(token string, store Store, origins ...string) *Guard {
 	g := &Guard{token: token, store: store, origins: map[string]bool{}, cookie: CookieName, limit: newLimiter(5, time.Minute), now: time.Now}
 	for _, o := range origins {
@@ -66,18 +64,6 @@ func New(token string, store Store, origins ...string) *Guard {
 		}
 	}
 	return g
-}
-
-// OriginsFromEnv splits the comma-separated origins in the named environment variable.
-// The app sets the name, for example TARE_CONSOLE_ORIGINS.
-func OriginsFromEnv(name string) []string {
-	var out []string
-	for _, o := range strings.Split(os.Getenv(name), ",") {
-		if o = strings.TrimRight(strings.TrimSpace(o), "/"); o != "" {
-			out = append(out, o)
-		}
-	}
-	return out
 }
 
 // Bearer is a guard with no session store. Only the bearer token can write.

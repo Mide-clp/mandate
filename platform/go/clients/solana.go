@@ -19,7 +19,7 @@ type Solana struct {
 }
 
 // NewSolana is a JSON-RPC client. It reads its endpoint from rpc() at each call.
-// Give SolanaRPCURL to use SOLANA_RPC_URL_FILE, then SOLANA_RPC_URL, then the public endpoint.
+// Give SolanaRPCURL to use SOLANA_RPC_URL, then SOLANA_RPC_URL_FILE, then the public endpoint.
 func NewSolana(c *Client, rpc func() string) *Solana { return &Solana{c: c, rpcFn: rpc} }
 
 func (s *Solana) endpoint() string {

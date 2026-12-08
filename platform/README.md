@@ -13,9 +13,9 @@ Shared base for the Long Tail apps (Tare, Half-Life and Mandate), taken into eac
 ## Data, keys and start-up (Go)
 
 - `datadir.Dir()`, `datadir.KeysDir()`: `DATA_DIR` (default `./data`) and `KEYS_DIR` (default `$DATA_DIR/keys`).
-- `clients.SecretValue("NAME")` reads `NAME_FILE`, then `NAME`, at each use; an empty file counts as absent.
+- `clients.SecretValue("NAME")` reads the variable `NAME` when set (a key pasted into `.env`), else the file in `NAME_FILE`, at each use; an empty value or file counts as absent.
 - `hotkey.Ensure(path, log)` and `datadir.EnsureSecret(path, n, log)` create a key the app needs on first start; only the public address is logged. An existing empty file is never overwritten.
-- `db.Start(ctx, dsn, db.Options{}, migrations.Folder, appFolder)` waits for the database (`DATABASE_WAIT`, default 2 minutes, a line in the log every 10 seconds), then runs every pending migration, so an empty database is ready before the app serves or collects. `db.ConnectWait` and `db.MigrateOnStart` are its two halves.
+- `db.Start(ctx, dsn, db.Options{}, migrations.Folder, appFolder)` waits for the database (`DATABASE_WAIT`, default 2 minutes, a line in the log every 10 seconds), then runs every pending migration, so an empty database is ready before the app serves or collects. `db.ConnectWait` and `db.MigrateWith` are its two halves.
 
 ## Two database modes (Docker)
 
@@ -35,7 +35,7 @@ Shared base for the Long Tail apps (Tare, Half-Life and Mandate), taken into eac
 One rule for every rate on a public page: the figure, the count behind it and its 90% range, or no figure while the sample is small.
 
 - Go: `rate.New(k, n)` (minimum 30) or `rate.NewAt(k, n, min)` gives a `Share` (`{"k","n","min","value","lo","hi","reason"}`, Wilson 90% range; `value`, `lo` and `hi` are null under the minimum). `Share.State()` is `none`, `counts` or `rate`, the three forms of a line such as "first grades". `rate.Pct` prints "2.3%" or "48%"; `Share.Range()` prints "26% to 53%". `rate.SinceOf(first, now)` gives the record's start day for the "recording since" line. Half-Life's `lifetable.Share` is the same shape.
-- Svelte: `<Rate share={fromServer} noun="calls" one="call" what="right a week later" none="No grades yet." />`, or `k`, `n` and `min` to work it out in the page; `inline` for a table cell or a sentence. It prints "Too few to judge" with the count and the size it needs under the minimum. `<RecordingSince since="2026-12-04" />` prints "Recording since 4 Dec 2026"; `verb` and `after` change the words ("Written down since 5 Dec 2026; 61 notes").
+- Svelte: `rateShare(k, n, min)` from `@platform/ui/components` gives the same `Share` in the page, `rateState` its form and `ratePct` the figure.
 
 ## Crediting CoinGecko
 
@@ -94,7 +94,7 @@ The golden images in `go/sharecard/testdata` are the check; `go test ./go/sharec
 
 Apps use the components from source (`platform/ui/src`); there is no build step. Three settings make `svelte-check` and `vite build` work without installing the platform's own dev tools:
 
-1. Install the peers in the app: `svelte`, `bits-ui`, `@internationalized/date` and `@lucide/svelte` (and `three` only for the 3D medallion in `@platform/ui/specimen`).
+1. Install the peers in the app: `svelte`, `bits-ui`, `@internationalized/date` and `@lucide/svelte`.
 2. Point `platform/ui/node_modules` at the app's: `ln -sfn ../../web/node_modules platform/ui/node_modules` (adjust `web` to the app's folder; run it after `npm ci`, for example as a `postinstall` script; `node_modules` is ignored by git). The platform's files then find the app's packages.
 3. Alias `@platform/ui` to `platform/ui/src` (SvelteKit: `kit.alias` in `svelte.config.js`, which also sets the TypeScript paths; plain Vite: `resolve.alias` plus `paths` in `tsconfig.json`), and add `resolve: { dedupe: ['svelte', 'bits-ui', '@lucide/svelte', '@internationalized/date'] }` to `vite.config.ts` so there is one copy of each.
 

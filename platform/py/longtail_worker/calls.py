@@ -52,9 +52,6 @@ CONNECT_SECONDS = 10.0
 WRITE_SECONDS = 30.0
 # One retry on the same model after this pause, then the fallback.
 RETRY_BACKOFF_SECONDS = 2.0
-# The full job of the Scout, with all attempts and fallbacks. It is well below
-# its 300 s job limit and the 1200 s wall clock, so a scout never reaches them.
-SCOUT_DEADLINE_SECONDS = 240.0
 # Do not start an attempt with less than this time left before a deadline.
 MIN_ATTEMPT_SECONDS = 10.0
 # The overall limit fires this much after the read limit. Thus the read limit
@@ -98,10 +95,6 @@ def backoff_seconds() -> float:
         return max(float(v), 0.0) if v else RETRY_BACKOFF_SECONDS
     except ValueError:
         return RETRY_BACKOFF_SECONDS
-
-
-def scout_deadline_seconds() -> float:
-    return _env_float("WORKER_SCOUT_DEADLINE_SECONDS") or SCOUT_DEADLINE_SECONDS
 
 
 def limits(seconds: float) -> httpx.Timeout:

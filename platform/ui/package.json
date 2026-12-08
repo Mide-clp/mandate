@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "The shared Svelte code of the Long Tail apps: base and effects stylesheets, the motion modules and the motion gate, the 3D medallion, the drawn scenes and the isometric kit, the frame, cards, status, gauges, overlays, buttons, charts, table engine, stage frame, shell parts and the Guide page parts. Tare, Reckoner and Mandate import it; the tokens come from platform/design.",
+  "description": "The shared Svelte code of the Long Tail apps: the base stylesheets, the app context, buttons, chips, status, tips, menus, dialogs, the inspector, the sort helpers, the CoinGecko credit and the shell parts (banner, command bar, shortcut sheet, wallet sign-in). Tare, Half-Life and Mandate import it; the tokens come from platform/design.",
   "svelte": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
@@ -12,53 +12,20 @@
       "svelte": "./src/index.ts",
       "default": "./src/index.ts"
     },
-    "./motion": {
-      "types": "./src/motion/index.ts",
-      "default": "./src/motion/index.ts"
-    },
     "./components": {
       "types": "./src/components/index.ts",
       "svelte": "./src/components/index.ts",
       "default": "./src/components/index.ts"
-    },
-    "./charts": {
-      "types": "./src/charts/index.ts",
-      "svelte": "./src/charts/index.ts",
-      "default": "./src/charts/index.ts"
-    },
-    "./specimen": {
-      "types": "./src/specimen/index.ts",
-      "svelte": "./src/specimen/index.ts",
-      "default": "./src/specimen/index.ts"
-    },
-    "./illustrations": {
-      "types": "./src/illustrations/index.ts",
-      "svelte": "./src/illustrations/index.ts",
-      "default": "./src/illustrations/index.ts"
     },
     "./table": {
       "types": "./src/table/index.ts",
       "svelte": "./src/table/index.ts",
       "default": "./src/table/index.ts"
     },
-    "./stage": {
-      "types": "./src/stage/index.ts",
-      "svelte": "./src/stage/index.ts",
-      "default": "./src/stage/index.ts"
-    },
     "./shell": {
       "types": "./src/shell/index.ts",
       "svelte": "./src/shell/index.ts",
       "default": "./src/shell/index.ts"
-    },
-    "./guide": {
-      "types": "./src/guide/index.ts",
-      "svelte": "./src/guide/index.ts",
-      "default": "./src/guide/index.ts"
-    },
-    "./kit/*": {
-      "types": "./src/illustrations/kit/*.ts",
-      "default": "./src/illustrations/kit/*.ts"
     },
     "./foundations/*.css": "./src/foundations/*.css",
     "./*.svelte": {
@@ -86,12 +53,10 @@
     "@playwright/test": "1.64.0",
     "@sveltejs/vite-plugin-svelte": "7.3.1",
     "@types/node": "22.20.5",
-    "@types/three": "0.170.0",
     "bits-ui": "2.19.5",
     "style-dictionary": "5.6.0",
     "svelte": "5.57.2",
     "svelte-check": "4.7.6",
-    "three": "0.170.0",
     "typescript": "6.0.3",
     "vite": "8.3.4",
     "vitest": "5.0.3"
@@ -103,12 +68,6 @@
     "svelte": "^5.33.0",
     "bits-ui": "2.19.5",
     "@internationalized/date": "^3.8.1",
-    "@lucide/svelte": "1.53.0",
-    "three": "0.170.0"
-  },
-  "peerDependenciesMeta": {
-    "three": {
-      "optional": true
-    }
+    "@lucide/svelte": "1.53.0"
   }
 }
