@@ -452,14 +452,14 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 				}
 				return rows[x]["index"].(uint64) > rows[y]["index"].(uint64)
 			})
-			sentence := "Nothing is waiting for your signers."
+			sentence := "Nothing is waiting for this team's signers."
 			switch n := counts["waiting"]; {
 			case len(props) == 0:
 				sentence = "This team has no open proposals in Squads."
 			case n == 1:
-				sentence = "1 proposal is waiting for your signers."
+				sentence = "1 proposal is waiting for this team's signers."
 			case n > 1:
-				sentence = fmt.Sprintf("%d proposals are waiting for your signers.", n)
+				sentence = fmt.Sprintf("%d proposals are waiting for this team's signers.", n)
 			}
 			writeAnswer(w, http.StatusOK, map[string]any{"multisig": t.Address.String(), "threshold": needed,
 				"read_at": time.Now().UTC(), "sentence": sentence, "note": "The team's own proposals, read from Solana. Mandate does not propose, sign or carry out.",

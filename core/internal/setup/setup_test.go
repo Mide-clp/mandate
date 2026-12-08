@@ -20,7 +20,7 @@ func row(g Grade, key string) Row {
 // The designer's sample: 2 of 3, no time lock, $1.3 million.
 func TestPrototypeSample(t *testing.T) {
 	g := Check(Input{Threshold: 2, Signers: 3, SpendingLimits: cnt(0), TreasuryUSD: usd(1_284_300)})
-	if g.Line != "2 of your 3 signers must approve before money moves." {
+	if g.Line != "2 of this team's 3 signers must approve before money moves." {
 		t.Fatal(g.Line)
 	}
 	if g.Say != "That is below the Solana security standard, which asks for at least 3 of 5 for a treasury of $1.3 million. You could lose only 1 signer before the treasury cannot move money. The standard asks for more than 1. There is no waiting time before money moves." {
@@ -108,18 +108,20 @@ func TestHours(t *testing.T) {
 }
 
 // A part's grade and its sentence agree: "meets the standard" only when
-// nothing fails; otherwise the sentence opens with what fails.
+// nothing fails; otherwise the line leads with what fails (after the
+// signatures needed when those are what fails).
 func TestSayAgreesWithGrade(t *testing.T) {
 	g := Check(Input{Threshold: 2, Signers: 3, SpendingLimits: cnt(0), TreasuryUSD: usd(20_000)})
-	if g.Grade != Work || strings.Contains(g.Say, "meets") || !strings.HasPrefix(g.Say, "You could lose only 1 signer") {
-		t.Fatalf("%s %q", g.Grade, g.Say)
+	if g.Grade != Work || strings.Contains(g.Say, "meets") || !strings.HasPrefix(g.Line, "You could lose only 1 signer") ||
+		!strings.HasPrefix(g.Say, "2 of this team's 3 signers must approve") {
+		t.Fatalf("%s %q %q", g.Grade, g.Line, g.Say)
 	}
 	g = Check(Input{Threshold: 2, Signers: 4, SpendingLimits: cnt(0), TreasuryUSD: usd(20_000), TimeLockSeconds: 3600})
 	if g.Grade != Good || !strings.HasPrefix(g.Say, "That meets the Solana security standard") || g.Drift != "" {
 		t.Fatalf("%s %q %q", g.Grade, g.Say, g.Drift)
 	}
 	g = Check(Input{Threshold: 3, Signers: 3, SpendingLimits: cnt(1), TreasuryUSD: usd(20_000), TimeLockSeconds: 3600})
-	if g.Grade != Work || !strings.HasPrefix(g.Say, "If any one signer loses a key") || !strings.Contains(g.Say, "A spending limit on the main treasury lets a member move money alone.") {
-		t.Fatalf("%q", g.Say)
+	if g.Grade != Work || !strings.HasPrefix(g.Line, "If any one signer loses a key") || !strings.HasPrefix(g.Say, "A spending limit on the main treasury lets a member move money alone.") {
+		t.Fatalf("%q %q", g.Line, g.Say)
 	}
 }

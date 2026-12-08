@@ -63,7 +63,7 @@ type Row struct {
 // Grade is the whole signing part of a check-up.
 type Grade struct {
 	Grade      string   `json:"grade"` // good or work
-	Line       string   `json:"line"`  // "2 of your 3 signers must approve before money moves."
+	Line       string   `json:"line"`  // "2 of this team's 3 signers must approve before money moves.", or what needs work first
 	Say        string   `json:"say"`   // whether that meets the standard for this size, and the waiting time
 	Fails      []string `json:"fails"` // what fails, one sentence per failing row, in row order; Say opens with them
 	Drift      string   `json:"drift,omitempty"`
@@ -139,7 +139,7 @@ func Check(in Input) Grade {
 	g := Grade{Tier: t, ValueKnown: in.TreasuryUSD != nil, Source: SourceName, SourceURL: SourceURL, Change: []string{}}
 	setup := fmt.Sprintf("%d of %d", in.Threshold, in.Signers)
 	// A sentence about the team first; the waiting time (the Squads time lock) goes on the next line.
-	g.Line = fmt.Sprintf("%d of your %d signers must approve before money moves.", in.Threshold, in.Signers)
+	g.Line = fmt.Sprintf("%d of this team's %d signers must approve before money moves.", in.Threshold, in.Signers)
 	wait := "There is no waiting time before money moves."
 	if in.TimeLockSeconds > 0 {
 		wait = fmt.Sprintf("There is a waiting time of %s before money moves.", Hours(in.TimeLockSeconds))
@@ -232,6 +232,12 @@ func Check(in Input) Grade {
 	g.Fails = append([]string{}, fails...)
 	if len(fails) > 0 {
 		g.Say = strings.Join(fails, " ") + " " + wait
+		// the reason leads when it is not the signatures needed: the
+		// signatures go after it
+		if thr.Grade != Work {
+			g.Say = strings.TrimSpace(strings.Join(fails[1:], " ") + " " + g.Line + " " + wait)
+			g.Line = fails[0]
+		}
 	}
 
 	add(Row{Key: "people", What: "Each signer a different person, with a hardware wallet", Here: "Not shown on Solana",

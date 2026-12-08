@@ -664,7 +664,7 @@ func (b *builder) start() (*Report, error) {
 	g, f := b.g, b.g.found
 	b.limits.largest, b.limits.runway = starter("largest_position_share"), starter("runway_months")
 	r := &Report{Version: 1, Address: f.Address, Short: Short(f.Address), Kind: f.Kind, KindWords: kindWords(f.Kind), Vault: f.Vault,
-		VaultShort: Short(f.Vault), AsOf: g.now, AsOfWords: g.now.Format("2 Jan 2006, 15:04") + " UTC", MarketDays: MarketDays(),
+		VaultShort: Short(f.Vault), AsOf: g.now, AsOfWords: g.now.Format("2 Jan, 15:04") + " UTC", MarketDays: MarketDays(),
 		Sources: []string{"Balances and signers from Solana"}}
 	if f.Kind != KindWallet {
 		ms := f.Multisig
@@ -1230,7 +1230,7 @@ func (b *builder) fix() {
 		fx.Path = []string{
 			"Sign in with a wallet that can sign for this Squads, then choose your rules.",
 			"When a rule breaks, Mandate suggests the change: the values to enter and the steps in Squads.",
-			"A member proposes it in Squads, and your members approve or reject it there.",
+			"A member proposes it in Squads, and its members approve or reject it there.",
 		}
 		fx.Never = "Mandate never moves money on its own."
 	}

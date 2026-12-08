@@ -150,8 +150,8 @@ func Percent(p float64) string {
 	case a < 1:
 		return fmt.Sprintf("%.2f%%", p)
 	}
-	if a == 100 {
-		return fmt.Sprintf("%.0f%%", p) // all of it: "100%"
+	if math.Round(a*10) == 1000 {
+		return fmt.Sprintf("%.0f%%", math.Copysign(100, p)) // all of it, or as near as one decimal says: "100%"
 	}
 	return fmt.Sprintf("%.1f%%", p)
 }

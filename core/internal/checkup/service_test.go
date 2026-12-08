@@ -81,7 +81,7 @@ func TestLiveCheckupWithoutPrices(t *testing.T) {
 	if r.Kind != KindSquads || r.Vault != v0.String() {
 		t.Fatalf("kind %s vault %s", r.Kind, r.Vault)
 	}
-	if sg := r.Signing; sg == nil || sg.Grade.Grade != GradeWork || sg.Line != "1 of your 2 signers must approve before money moves." || sg.ValueKnown || sg.Retry || len(sg.Facts["limits"]) != 1 {
+	if sg := r.Signing; sg == nil || sg.Grade.Grade != GradeWork || sg.Line != "1 of this team's 2 signers must approve before money moves." || sg.ValueKnown || sg.Retry || len(sg.Facts["limits"]) != 1 {
 		t.Fatalf("signing %+v", r.Signing)
 	}
 	if r.Money.PricesKnown || r.Money.Line != SentenceNoCoinGecko || r.Money.Grade != GradeUnknown || r.Money.Total != nil || len(r.Money.Holdings) != 3 {
