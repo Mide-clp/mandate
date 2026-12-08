@@ -501,14 +501,17 @@ func TestAllow(t *testing.T) {
 func TestAsk(t *testing.T) {
 	s, e, _ := rig(t, 10)
 	ctx := context.Background()
-	if err := s.Ask(ctx, mintA, "Who holds it?", walletAsk); !errors.Is(err, ErrNotSent) {
-		t.Fatalf("not sent: %v", err)
-	}
-	if err := s.Add(ctx, mintA, "aaa", ViaCoin); err != nil {
-		t.Fatal(err)
-	}
+	// a coin never sent goes on the engine's list for the question, with no deep dive
 	if err := s.Ask(ctx, mintA, "Who holds it?", walletAsk); err != nil || len(e.asked) != 1 || e.asked[0] != "subj-1111 Who holds it?" {
 		t.Fatalf("asked: %v %v", err, e.asked)
+	}
+	if e.adds[mintA] != 1 || e.researchs["item-1111"] != 0 {
+		t.Fatalf("listed %d times, %d deep dives asked", e.adds[mintA], e.researchs["item-1111"])
+	}
+	// at today's cap a new coin cannot be asked about
+	s2, e2, _ := rig(t, 0)
+	if err := s2.Ask(ctx, mintB, "Who holds it?", walletAsk); !errors.Is(err, ErrCap) || len(e2.asked) != 0 {
+		t.Fatalf("at the cap: %v %v", err, e2.asked)
 	}
 	e.askCode = http.StatusTooManyRequests
 	var ref Refused

@@ -327,6 +327,11 @@ func (s *Seam) Redo(ctx context.Context, mint string) string {
 // asked for. A coin sent before is left as it is; a new one counts against
 // today's cap and is refused once the cap is reached.
 func (s *Seam) Add(ctx context.Context, mint, symbol, via string) error {
+	return s.add(ctx, mint, symbol, via, true)
+}
+
+// add puts a coin on the engine's list; dive asks for its deep dive too.
+func (s *Seam) add(ctx context.Context, mint, symbol, via string, dive bool) error {
 	if s == nil || s.token() == "" {
 		return ErrOff
 	}
@@ -367,7 +372,7 @@ func (s *Seam) Add(ctx context.Context, mint, symbol, via string) error {
 	if it.ID == "" || it.SubjectID == "" {
 		return errors.New("the list answered without the coin's ids")
 	}
-	if it.Research == nil || (it.Research.JobID == "" && it.Research.ReportID == "") {
+	if dive && (it.Research == nil || (it.Research.JobID == "" && it.Research.ReportID == "")) {
 		// already queued (409) is fine
 		if err := s.call(ctx, writeTimeout, http.MethodPost, "/api/watchlist-items/"+it.ID+"/research", map[string]any{}, nil,
 			http.StatusCreated, http.StatusConflict); err != nil {
@@ -517,7 +522,16 @@ func (s *Seam) Ask(ctx context.Context, mint, question, wallet string) error {
 		return err
 	}
 	if !ok {
-		return ErrNotSent
+		// A coin the person brings can be asked about at once: it goes on
+		// the engine's list (a new coin for today's cap) without a deep dive.
+		if err := s.add(ctx, mint, "", ViaCoin, false); err != nil {
+			return err
+		}
+		if subject, _, ok, err = s.Added(ctx, mint); err != nil {
+			return err
+		} else if !ok {
+			return ErrNotSent
+		}
 	}
 	var made struct {
 		Ask struct {

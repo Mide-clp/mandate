@@ -444,3 +444,16 @@ services:
     # finishes (at most WORKER_STOP_GRACE_SECONDS, 45 s, then its alarm 5 s
     # later) and the job goes back in line. Docker kills it only after this.
     stop_grace_period: 60s
+
+  # Questions only (profile research): a second, small worker so a question
+  # is answered in about a minute even while research-worker runs a deep
+  # dive (up to 20 minutes). The same image; either worker may answer one.
+  research-asks:
+    extends: research-worker
+    image: ${COMPOSE_PROJECT_NAME:-mandate}-research-worker:local
+    depends_on:
+      research-core: {condition: service_healthy}
+    mem_limit: 768m
+    pids_limit: 256
+    environment:
+      MANDATE_RESEARCH_ONLY_KINDS: asset_ask

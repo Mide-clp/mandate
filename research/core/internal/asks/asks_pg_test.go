@@ -343,3 +343,17 @@ func TestPGASameQuestionTheSameDayIsAnsweredFromTheFirstAnswer(t *testing.T) {
 		t.Fatal("a new question was answered without any work")
 	}
 }
+
+// A question the AI service turned away says when it is tried again.
+func TestPGABusyServiceSaysWhenItTriesAgain(t *testing.T) {
+	f := setup(t)
+	job := f.one(`insert into jobs (kind, subject, status, error, not_before) values ('asset_ask', '{}', 'queued',
+		'waiting: provider outage', now() + interval '2 minutes') returning id::text`)
+	t.Cleanup(func() { _, _ = f.pool.Exec(f.ctx, `delete from jobs where id = $1::uuid`, job) })
+	f.exec(`insert into asset_asks (subject_id, question, fresh, cap_usd, job_id) values ($1::uuid, 'Busy?', false, 0.10, $2::uuid)`, f.coin, job)
+	_, out := f.do("GET", "/api/subjects/"+f.coin+"/asks", nil, false)
+	a := out["asks"].([]any)[0].(map[string]any)
+	if a["retry_at"] == nil || !strings.Contains(fmt.Sprint(a["held"]), "Mandate tries again at ") {
+		t.Fatalf("held %q retry_at %v", a["held"], a["retry_at"])
+	}
+}

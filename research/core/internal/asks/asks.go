@@ -328,11 +328,15 @@ type Ask struct {
 	FinishedAt  *time.Time      `json:"finished_at"`
 	Proposals   []Proposal      `json:"proposals"`
 	jobError    string
+
+	// RetryAt: a question the AI service turned away is tried again then.
+	RetryAt *time.Time `json:"retry_at,omitempty"`
+	retryAt *time.Time
 }
 
 const askCols = `a.id::text, a.subject_id::text, coalesce(nullif(s.name, ''), s.identifier, ''), a.compare_subject_id::text,
 	nullif(coalesce(nullif(c.name, ''), c.identifier, ''), ''), a.question, a.fresh, a.status, a.est_cost_usd::float8, a.cap_usd::float8,
-	a.cost_usd::float8, a.model, a.error, a.answer, a.job_id::text, a.created_at, a.finished_at, coalesce(j.error, '')
+	a.cost_usd::float8, a.model, a.error, a.answer, a.job_id::text, a.created_at, a.finished_at, coalesce(j.error, ''), j.not_before
 	from asset_asks a join subjects s on s.id = a.subject_id left join subjects c on c.id = a.compare_subject_id
 	left join jobs j on j.id = a.job_id`
 
@@ -340,7 +344,7 @@ func scanAsk(r pgx.Row) (*Ask, error) {
 	a := &Ask{Proposals: []Proposal{}}
 	var answer []byte
 	if err := r.Scan(&a.ID, &a.SubjectID, &a.SubjectName, &a.CompareID, &a.CompareName, &a.Question, &a.Fresh, &a.Status,
-		&a.EstCostUSD, &a.CapUSD, &a.CostUSD, &a.Model, &a.Error, &answer, &a.JobID, &a.CreatedAt, &a.FinishedAt, &a.jobError); err != nil {
+		&a.EstCostUSD, &a.CapUSD, &a.CostUSD, &a.Model, &a.Error, &answer, &a.JobID, &a.CreatedAt, &a.FinishedAt, &a.jobError, &a.retryAt); err != nil {
 		return nil, err
 	}
 	if len(answer) > 0 {
@@ -424,6 +428,11 @@ func finish(ctx context.Context, pool *pgxpool.Pool, list []*Ask, now time.Time)
 			a.Held = held
 			if a.Held == "" && queue.IsWaiting(a.jobError) {
 				a.Held = strings.TrimSuffix(queue.ReadWait(a.jobError, nil).Reason, ".") + "."
+				if a.retryAt != nil && a.retryAt.After(now) {
+					t := a.retryAt.UTC()
+					a.RetryAt = &t
+					a.Held += " Mandate tries again at " + t.Format("15:04") + " UTC."
+				}
 			}
 		case "running":
 			a.State = "Being answered"

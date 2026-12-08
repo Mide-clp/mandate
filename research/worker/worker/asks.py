@@ -915,6 +915,38 @@ def _skip(conn, job: dict, ask: dict, why: str) -> dict:
     return {"ok": True, "called": False, "reason": why}
 
 
+# A question is answered while the person waits. When the AI service is
+# busy (a 503 "high demand", a rate limit) the answer call is tried again
+# after these seconds before the job goes back in line; back in line it
+# waits these minutes, longer each time, instead of a flat 20.
+BUSY_WAITS = (5, 15)
+RETRY_MINUTES = (1, 2, 5, 10, 20)
+
+
+def _busy(exc: BaseException) -> bool:
+    """The AI service is busy or limiting for a moment (not out of credit)."""
+    from .models import outage_class
+    return outage_class(f"{type(exc).__name__}: {exc}") in ("rate", "outage")
+
+
+def retry_minutes(job: dict) -> int:
+    """Minutes until a question the AI service turned away is tried again."""
+    n = int(job.get("deferrals") or 0)
+    return RETRY_MINUTES[min(max(n, 0), len(RETRY_MINUTES) - 1)]
+
+
+def ask_json(caller, *args, waits=BUSY_WAITS, sleep=time.sleep, **kw):
+    """caller.json, tried again after each of `waits` while the service is busy."""
+    for wait in (*waits, None):
+        try:
+            return caller.json(*args, **kw)
+        except Exception as exc:
+            if wait is None or not _busy(exc):
+                raise
+            print(f"asset ask: the AI service is busy ({str(exc)[:80]}); trying again in {wait}s", flush=True)
+            sleep(wait)
+
+
 async def run_asset_ask(conn, job: dict, *, caller=None, searcher=None, today: Optional[date] = None) -> dict:
     """Run one asset_ask job end to end. `caller` and `searcher` are
     injectable (tests); by default the bound policy's compile model with
@@ -978,14 +1010,14 @@ async def run_asset_ask(conn, job: dict, *, caller=None, searcher=None, today: O
             room = answer_tokens(cap - row_cost(side_rows), len(SYSTEM) + len(text), call_rates(caller), want)
             if room < MIN_ANSWER_TOKENS:
                 raise CapReached(f"the answer would cost more than this question's cap of ${cap:.2f} on {model}")
-            obj = caller.json("compile", SYSTEM, text, max_tokens=room, label=f"asset ask {main['label']}")
+            obj = ask_json(caller, "compile", SYSTEM, text, max_tokens=room, label=f"asset ask {main['label']}")
             answer, proposals, offences = validate(obj, main, other, refs, held_now)
             if answer is None and row_cost(list(caller.rows) + side_rows) <= cap / 2:
                 # one more try with what was wrong, while the cap has room
                 again = text + "\n\nYOUR LAST REPLY WAS REFUSED: " + "; ".join(offences) + ". Return the corrected JSON object."
                 room = answer_tokens(cap - row_cost(list(caller.rows) + side_rows), len(SYSTEM) + len(again), call_rates(caller), want)
                 if room >= MIN_ANSWER_TOKENS:
-                    obj = caller.json("compile", SYSTEM, again, max_tokens=room, label=f"asset ask {main['label']} again")
+                    obj = ask_json(caller, "compile", SYSTEM, again, max_tokens=room, label=f"asset ask {main['label']} again")
                     answer, proposals, offences = validate(obj, main, other, refs, held_now)
         rows = list(caller.rows) + side_rows
         cost = row_cost(rows)
@@ -1025,7 +1057,7 @@ async def run_asset_ask(conn, job: dict, *, caller=None, searcher=None, today: O
     except ProviderUnavailable as exc:
         db.finish_run(conn, run_id, job["id"], "failed", list(caller.rows) + side_rows, len(caller.rows) or 1, None, str(exc)[:500], job_status=None)
         conn.execute("update asset_asks set status = 'queued' where id = %s", (ask["id"],))
-        db.requeue_job(conn, job["id"], 20, f"waiting: {exc}"[:500])
+        db.requeue_job(conn, job["id"], retry_minutes(job), f"waiting: {exc}"[:500])
         return {"ok": False, "error": str(exc)}
     except Exception as exc:
         err = f"{type(exc).__name__}: {exc}"[:500]
@@ -1034,7 +1066,7 @@ async def run_asset_ask(conn, job: dict, *, caller=None, searcher=None, today: O
         if is_provider_outage(err):
             db.finish_run(conn, run_id, job["id"], "failed", rows, len(caller.rows) or 1, None, err, job_status=None)
             conn.execute("update asset_asks set status = 'queued' where id = %s", (ask["id"],))
-            db.requeue_job(conn, job["id"], 20, "waiting: provider outage")
+            db.requeue_job(conn, job["id"], retry_minutes(job), "waiting: provider outage")
         else:
             _close(conn, ask["id"], "failed", err)
             db.finish_run(conn, run_id, job["id"], "failed", rows, len(caller.rows) or 1, {"ask_id": ask["id"], "called": True}, err,

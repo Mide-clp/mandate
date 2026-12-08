@@ -81,6 +81,33 @@ type Ask struct {
 	// the engine's order.
 	AnswerSources []AnswerSource `json:"answer_sources"`
 	Gaps          []string       `json:"gaps"`
+	// Line says, while State is working, how long the answer takes: about
+	// a minute, or after a busy moment the time Mandate tries again
+	// (RetryAt).
+	Line    string     `json:"line,omitempty"`
+	RetryAt *time.Time `json:"retry_at,omitempty"`
+}
+
+// AskWorkingLine is a question being answered with nothing in its way.
+const AskWorkingLine = "Mandate is answering. It usually takes about a minute."
+
+// AskBusyLine is a waiting question with no time to try again yet.
+const AskBusyLine = "Mandate was busy, so the answer comes as soon as it can."
+
+// askLine is a working question's line: the time it tries again after a
+// busy moment, the engine's own sentence about Mandate (the daily limit,
+// questions closed), or the usual minute. Any other engine reason is put
+// in plain words.
+func askLine(held string, retry *time.Time) string {
+	switch {
+	case retry != nil:
+		return "Mandate was busy, so it tries again at " + retry.UTC().Format("15:04") + " UTC."
+	case strings.HasPrefix(held, "Mandate "):
+		return held
+	case held != "":
+		return AskBusyLine
+	}
+	return AskWorkingLine
 }
 
 // AskSource is one claim an answer rests on, with where and when it is from.
@@ -175,6 +202,8 @@ type (
 			Status    string          `json:"status"`
 			Answer    json.RawMessage `json:"answer"`
 			CreatedAt time.Time       `json:"created_at"`
+			Held      string          `json:"held"`
+			RetryAt   *time.Time      `json:"retry_at"`
 		} `json:"asks"`
 	}
 	askAnswer struct {
@@ -408,6 +437,13 @@ func mapAsks(l askList) []Ask {
 			state = "unfinished"
 		}
 		x := Ask{ID: a.ID, State: state, Question: a.Question, AskedAt: a.CreatedAt.UTC(), Fresh: a.Fresh, WouldChange: []string{}, Sources: []AskSource{}, AnswerSources: []AnswerSource{}, Gaps: []string{}}
+		if state == "working" {
+			x.Line = askLine(a.Held, a.RetryAt)
+			if a.RetryAt != nil {
+				t := a.RetryAt.UTC()
+				x.RetryAt = &t
+			}
+		}
 		var ans askAnswer
 		if a.Status == "done" && len(a.Answer) > 0 && json.Unmarshal(a.Answer, &ans) == nil {
 			x.Answer = ans.Answer

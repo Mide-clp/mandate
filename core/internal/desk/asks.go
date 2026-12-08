@@ -90,6 +90,9 @@ func (a *Asker) WithAsks(h http.Handler) http.Handler {
 		case errors.Is(err, research.ErrOff):
 			writeStart(w, http.StatusServiceUnavailable, line("closed", "Mandate is not taking questions right now."))
 			return
+		case errors.Is(err, research.ErrCap):
+			writeStart(w, http.StatusTooManyRequests, line("limit", "Mandate has taken all the new coins it can today. Ask about "+sym+" after 00:00 UTC."))
+			return
 		case errors.As(err, &ref) && ref.Code == http.StatusTooManyRequests:
 			log.Printf("desk: ask on %s refused: %s", sym, clients.RedactText(err.Error()))
 			writeStart(w, http.StatusTooManyRequests, line("limit", "You've reached today's limit for questions. More at 00:00 UTC."))

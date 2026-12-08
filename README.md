@@ -117,7 +117,7 @@ Squads: the teams you sign for, what is broken and the change Mandate suggests. 
 
 - Docker, and Docker Compose 2.24.4 or later. The own-Postgres file uses `!override`, which needs that version.
 - The keys listed in Run it.
-- With the research engine, up to 2.5 GB more memory: `research-worker` may use 2 GB and `research-core` 512 MB.
+- With the research engine, up to 3.3 GB more memory: `research-worker` may use 2 GB, `research-asks` (it answers questions) 768 MB and `research-core` 512 MB.
 
 ## Settings
 

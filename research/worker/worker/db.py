@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import uuid
 from contextlib import nullcontext
@@ -183,10 +184,16 @@ def paused(conn) -> tuple[bool, frozenset[str]]:
     return everything, frozenset(held)
 
 
+# A worker that takes only some kinds (MANDATE_RESEARCH_ONLY_KINDS, comma
+# separated): research-asks takes only questions, so a question never waits
+# behind a deep dive. Empty: every kind.
+ONLY_KINDS = frozenset(k.strip() for k in os.environ.get("MANDATE_RESEARCH_ONLY_KINDS", "").split(",") if k.strip())
+
+
 def claim_job(conn, worker: str, skip: frozenset[str] | set[str] | tuple = ()) -> dict[str, Any] | None:
     """The next due job of a kind this worker handles, leaving the kinds in
     skip (a paused section's) in the queue."""
-    kinds = [k for k in KNOWN_KINDS if k not in skip]
+    kinds = [k for k in KNOWN_KINDS if k not in skip and (not ONLY_KINDS or k in ONLY_KINDS)]
     if not kinds:
         return None
     return conn.execute(
