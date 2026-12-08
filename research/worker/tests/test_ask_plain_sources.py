@@ -80,3 +80,7 @@ def test_answer_jargon_reads_plain():
     assert asks.plain_terms("Dates like 2026-12-07 and on-chain stay.") == "Dates like 2026-12-07 and on-chain stay."
     words, *_ = asks.checked_words("FDV/market-cap ratio stays below 3.0.")
     assert words == "Ratio of value with every coin out to market value stays below 3.0."
+
+
+def test_an_mcap_keeps_its_article():
+    assert asks.plain_terms("At an mcap of $36.17B.") == "At a market value of $36.17B."

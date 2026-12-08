@@ -711,6 +711,7 @@ def plain_source(text: str) -> str:
 _I = re.I
 PLAIN_TERMS = [(re.compile(p, f), w) for p, w, f in [
     (r"\b(fdv|liquidity|volume|tvl)\s*(?:/|-to-|\s+to\s+)\s*(?:market[- ]cap|mcap)\s+ratio\b", None, _I),
+    (r"\ban?\s+(?:market[- ]cap|mcap)\s*(?:/|-to-|\s+to\s+)\s*(?:annuali[sz]ed\s+|annual\s+)?fees\s+multiple\s+of\s+(\d+(?:\.\d+)?)x", r"a market value of \1 times a year of fees", _I),
     (r"\b(?:market[- ]cap|mcap)\s*(?:/|-to-|\s+to\s+)\s*(?:annuali[sz]ed\s+|annual\s+)?fees\b", "market value against a year of fees", _I),
     (r"\b(\d+(?:\.\d+)?)x\b", r"\1 times", 0),
     (r"\bannuali[sz]ed\s+runs?[- ]rate\s+(revenue|fees|income|earnings|volume)\b", r"yearly \1 at the recent pace", _I),
@@ -719,6 +720,7 @@ PLAIN_TERMS = [(re.compile(p, f), w) for p, w, f in [
     (r"\ban\s+(fdv|fully diluted valuation)\b", "a value with every coin out", _I),
     (r"\b(fdv|fully diluted valuation|fully diluted value)\b", "value with every coin out", _I),
     (r"\b(tvl|total value locked)\b", "deposits", _I),
+    (r"\ban\s+(market[- ]cap(itali[sz]ation)?|mcap)\b", "a market value", _I),
     (r"\b(market[- ]cap(itali[sz]ation)?|mcap)\b", "market value", _I),
     (r"\ban\s+((supply|token|unlock|vesting|uncirculated|locked|unvested)\s+)*overhang\b", "a pile of coins still to come out", _I),
     (r"\b((supply|token|unlock|vesting|uncirculated|locked|unvested)\s+)*overhang\b", "pile of coins still to come out", _I),
