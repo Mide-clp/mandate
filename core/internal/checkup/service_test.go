@@ -112,6 +112,27 @@ func TestLiveCheckupWithoutPrices(t *testing.T) {
 		}
 	}
 
+	// A second vault holding money is the same treasury: its coins are
+	// added to the first's (USDC with USDC, SOL with SOL), pasted by the
+	// multisig or by either vault.
+	v1, _, _ := squads.VaultAddress(ms, 1)
+	f.lamports[v1.String()] = 500_000_000
+	f.tokens[v1.String()] = []fakeTokenAc{{mint: usdc, amount: 3_000_000_000, decimals: 6}, {mint: key("third mint").String(), amount: 7, decimals: 0}}
+	f.vaultTxs[v1.String()] = ms
+	for _, pasted := range []string{ms.String(), v1.String()} {
+		_, rv := runOne(t, s, pasted, nil)
+		got := map[string]string{}
+		for _, h := range rv.Money.Holdings {
+			got[h.Symbol] = h.Amount.Display
+		}
+		if rv.Vaults != 2 || got["USDC"] != "15,000" || got["SOL"] != "3" || len(rv.Money.Holdings) != 4 {
+			t.Fatalf("two vaults, pasted %s: %d vaults %v", pasted[:4], rv.Vaults, got)
+		}
+	}
+	delete(f.lamports, v1.String())
+	delete(f.tokens, v1.String())
+	delete(f.vaultTxs, v1.String())
+
 	// Spending limits that could not be read: not known, with a retry.
 	f.noLimits = true
 	_, r2 := runOne(t, s, ms.String(), nil)

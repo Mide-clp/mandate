@@ -217,6 +217,8 @@ func (s *Service) step(ctx context.Context, id, step string, detail map[string]a
 
 // gathered is everything read, before the report is worked out.
 type gathered struct {
+	// vaults is how many of the team's vaults were read as its treasury
+	vaults  int
 	found   *Found
 	now     time.Time
 	bals    *chainread.Balances
@@ -286,10 +288,24 @@ func (s *Service) Run(ctx context.Context, cu store.Checkup) error {
 	}
 
 	s.step(ctx, cu.ID, StepBalances, nil)
-	bals, err := reader.Balances(ctx, g.found.Vault)
-	if err != nil {
-		return fmt.Errorf("balances: %w", err)
+	// a Squads is every vault the team holds money in, read as one treasury
+	addrs := []string{g.found.Vault}
+	if g.found.Multisig != "" {
+		addrs = teamVaults(ctx, c, g.found.Multisig, g.found.Vault)
 	}
+	var each []*chainread.Balances
+	for _, a := range addrs {
+		b, err := reader.Balances(ctx, a)
+		if err != nil {
+			return fmt.Errorf("balances: %w", err)
+		}
+		each = append(each, b)
+	}
+	bals := each[0]
+	if len(each) > 1 {
+		bals = mergeBalances(each)
+	}
+	g.vaults = len(each)
 	g.bals = bals
 	g.balHash = s.saveRaw(ctx, bals.Raw, reader.Recorded())
 	if !bals.ReadAt.IsZero() {
@@ -664,7 +680,7 @@ func (b *builder) start() (*Report, error) {
 	g, f := b.g, b.g.found
 	b.limits.largest, b.limits.runway = starter("largest_position_share"), starter("runway_months")
 	r := &Report{Version: 1, Address: f.Address, Short: Short(f.Address), Kind: f.Kind, KindWords: kindWords(f.Kind), Vault: f.Vault,
-		VaultShort: Short(f.Vault), AsOf: g.now, AsOfWords: g.now.Format("2 Jan, 15:04") + " UTC", MarketDays: MarketDays(),
+		VaultShort: Short(f.Vault), Vaults: g.vaults, AsOf: g.now, AsOfWords: g.now.Format("2 Jan, 15:04") + " UTC", MarketDays: MarketDays(),
 		Sources: []string{"Balances and signers from Solana"}}
 	if f.Kind != KindWallet {
 		ms := f.Multisig

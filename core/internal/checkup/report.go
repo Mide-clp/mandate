@@ -23,13 +23,17 @@ type Report struct {
 	Kind      string  `json:"kind"`
 	KindWords string  `json:"kind_words"` // "Squads", "Wallet"
 	Multisig  *string `json:"multisig"`   // Squads only
-	// Vault is the address whose balances were read (vault index 0 of a
-	// multisig, the pasted vault, or the wallet); VaultShort its short form.
+	// Vaults is how many of the team's vaults the money, runway and market
+	// days count: every one holding money (1 for a plain wallet).
+	Vaults int `json:"vaults"`
+	// Vault is the first address whose balances were read (the pasted
+	// vault, vault index 0 of a multisig, or the wallet); VaultShort its
+	// short form.
 	Vault      string `json:"vault"`
 	VaultShort string `json:"vault_short"`
 	VaultIndex *int   `json:"vault_index"`
-	// AsOf is when the check-up read Solana; AsOfWords says it: "3 Dec
-	// 2026, 06:53 UTC".
+	// AsOf is when the check-up read Solana; AsOfWords says it: "3 Dec,
+	// 06:53 UTC".
 	AsOf      time.Time `json:"as_of"`
 	AsOfWords string    `json:"as_of_words"`
 	// Verdict opens the page: "This Squads: two things need work. A fix

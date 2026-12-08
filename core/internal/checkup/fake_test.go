@@ -88,6 +88,17 @@ func (f *fakeRPC) Call(_ context.Context, method string, params any, out any) er
 		res = all[start:end]
 	case "getTransaction":
 		res = f.txs[first]
+	case "getMultipleAccounts":
+		keys, _ := ps[0].([]string)
+		vals := []any{}
+		for _, k := range keys {
+			if l := f.lamports[k]; l > 0 {
+				vals = append(vals, map[string]any{"lamports": l})
+			} else {
+				vals = append(vals, nil)
+			}
+		}
+		res = map[string]any{"context": map[string]any{"slot": 100}, "value": vals}
 	case "getBalance":
 		res = map[string]any{"context": map[string]any{"slot": 100}, "value": f.lamports[first]}
 	case "getTokenAccountsByOwner":
