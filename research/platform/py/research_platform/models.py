@@ -24,7 +24,7 @@ class ProviderUnavailable(Exception):
 # Error text that means the provider, not the task, is the problem, in
 # three classes that cool down differently:
 #   billing  out of credit, a spend or plan quota: nothing changes until the
-#            operator tops up, so a long cooldown released by the operator
+#            user tops up, so a long cooldown released by the user
 #            (the switch, Use it now) or by a newer balance check
 #   rate     too many requests: a short cooldown
 #   outage   overloaded or down: a short cooldown
@@ -39,7 +39,7 @@ PER_MINUTE_PATTERNS = ("per minute", "perminute", "per_minute", "requests per", 
 OUTAGE_PATTERNS = BILLING_PATTERNS + RATE_PATTERNS + TRANSIENT_PATTERNS
 
 # Cooldown minutes per class. A billing cooldown is long on purpose: it ends
-# early when the operator acts or a balance check says there is credit.
+# early when the user acts or a balance check says there is credit.
 COOLDOWN_MINUTES = {"rate": 15, "outage": 15, "billing": 24 * 60}
 
 
@@ -65,7 +65,7 @@ def is_provider_outage(text: str | None) -> bool:
 # Memecoin app's task classes: the head trader's single shot, the
 # entry and position specialists' tool loop, and the lookup. Their automatic
 # fallback is off (fallback.turn_off_auto_fallback, at the desk worker's
-# start); the operator's own list in models.yaml orders them.
+# start); the user's own list in models.yaml orders them.
 DESK_TASKS = ("meme_supervisor", "meme_specialist", "meme_lookup")
 
 # Which providers have a runner for which task.
@@ -83,7 +83,7 @@ RUNNERS: dict[str, set[str]] = {
 
 TIER_MIN_SHARE = {"deep": 0.5, "standard": 0.2, "cheap": 0.0}
 
-# The skip reason of a row the operator turned off for one step.
+# The skip reason of a row the user turned off for one step.
 ROW_OFF = "turned off for this step by you"
 
 
@@ -92,9 +92,9 @@ class Choice:
     provider: str
     model: str
     tier: str
-    # added by the automatic fallback (worker/fallback.py), not the operator's row
+    # added by the automatic fallback (worker/fallback.py), not the user's row
     auto: bool = False
-    # a row the operator turned off for this step: never used, and its
+    # a row the user turned off for this step: never used, and its
     # service is left out of the step's automatic fallback too
     off: bool = False
 

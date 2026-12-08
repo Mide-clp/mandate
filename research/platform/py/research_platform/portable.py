@@ -39,12 +39,12 @@ from .models import Choice
 NULL = {"type": "null"}
 
 # What each provider refuses or ignores, removed from its copy and stated in
-# the description (checked 8 Nov 2026).
+# the description.
 TRIM: dict[str, tuple[str, ...]] = {
     "anthropic": ("minLength", "maxLength", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
                   "multipleOf", "minItems", "maxItems", "pattern"),
     "deepseek": ("minLength", "maxLength", "minItems", "maxItems", "pattern"),
-    # Gemini rejects exclusiveMinimum and exclusiveMaximum in responseJsonSchema (400 INVALID_ARGUMENT, 8 Nov 2026).
+    # Gemini rejects exclusiveMinimum and exclusiveMaximum in responseJsonSchema (400 INVALID_ARGUMENT).
     "google": ("minLength", "maxLength", "exclusiveMinimum", "exclusiveMaximum", "pattern"),
 }
 

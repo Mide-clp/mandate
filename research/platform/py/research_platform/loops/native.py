@@ -127,8 +127,8 @@ def _key(provider: str) -> str:
 # Why one turn and not two: the provider caches the longest unchanged prefix
 # of the request, at about a thirtieth of the uncached price. Stubbing a
 # result changes the request from that message on, so with a window of two
-# turns every page was billed uncached twice (once new, once again on the
-# turn its predecessor was stubbed); a session cost more than with no
+# turns every page is billed uncached twice (once new, once again on the
+# turn its predecessor is stubbed); a session costs more than with no
 # pruning at all (the spend test measures it: 0.34 against 0.23 USD on V4
 # Pro). With a window of one, a page is billed uncached once, then only its
 # stub. A stub is written once and never changes again, so the prefix up to
@@ -454,10 +454,8 @@ async def _run(choice: Choice, system_prompt: str, task: str, tools: tuple[str, 
             _prune(messages)
             if no_data_exit and turns >= limits.no_data_turns and evidence_count(ctx.run_dir, market) == 0:
                 # Nothing recorded after N turns. A researcher whose data
-                # calls answered has facts in hand and has only not written
-                # them down yet (6 Dec 2026: the on-chain researcher read
-                # authorities, pools and holders in four turns and was
-                # stopped with all of it unrecorded). It is told once to
+                # calls answered has facts in hand but has not written
+                # them down yet. It is told once to
                 # record now and given as many turns again; one with no
                 # answered call, or still nothing after that, stops here
                 # with no final call.

@@ -92,8 +92,8 @@ LACKS = {
 }
 
 # Blended price weights per million tokens: uncached input, cache reads,
-# output, the mix of the last week's research turns (7.3M uncached, 32.6M
-# cached, 3.9M out on 13 Oct 2026, about 2 : 8 : 1).
+# output, the mix of a typical week's research turns (7.3M uncached, 32.6M
+# cached, 3.9M out, about 2 : 8 : 1).
 MIX = (2.0, 8.0, 1.0)
 # The headline rate tier of each service, as the core's model_prices row
 # names it (core/internal/settings: input_per_m is this tier's).
@@ -106,9 +106,9 @@ CAP_STOP = "service over its own cap"
 
 # Task classes whose automatic fallback is off whatever the ai_fallback
 # setting says (the desk's task classes never move to another
-# service on their own). The operator's own list still applies to them. An
-# app names its own classes with set_auto_fallback; this app names
-# none, so its chains are as before.
+# service on their own). The user's own list still applies to them. An
+# app names its own classes with set_auto_fallback. This app names none,
+# so its chains keep the automatic fallback.
 NO_AUTO_FALLBACK: set[str] = set()
 
 
