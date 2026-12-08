@@ -1,14 +1,15 @@
 <!--
-  StageTabs: the stage's specimens as tabs (interaction-feel: tabs that switch specimens). APG tabs with roving
-  tabindex: Left and Right move and select, Home and End jump. Each tab shows an optional round thumbnail, a name in
-  ink and an optional second line. A stepper at the end shows where you are ("2 of 10") with previous and next. Selecting
-  calls onselect(key, dir) with dir -1 or 1, so the stage can leave the way you came.
-  Looks (the structure; colours, radii and shadows still come from tokens):
-    cards (default): a row of 168 px cards, the chosen one ringed in ink.
-    segmented: a track on bg.element with the chosen tab as a raised pill on bg.surface (radius.control-sm, shadow.xs),
-      the same faces as ChoiceGroup's segmented variant.
-    underline: plain tabs on a hairline, the chosen one marked by a 2 px line (--tabs-indicator, default the accent)
-      that slides to it over motion.base by translate and scale only; reduced motion moves it at once.
+  StageTabs: the specimens of the stage as tabs. APG tabs with roving tabindex.
+  Left and Right move and select. Home and End go to the ends.
+  Each tab shows an optional round thumbnail, a name in ink and an optional second line.
+  A stepper at the end shows the position ("2 of 10"), with previous and next.
+  A selection calls onselect(key, dir) with dir -1 or 1. Thus the stage can leave in the direction that you came from.
+  Looks (the structure only; colours, radii and shadows still come from tokens):
+    cards (default): a row of 168 px cards. The selected card has an ink ring.
+    segmented: a track on bg.element. The selected tab is a raised pill on bg.surface (radius.control-sm, shadow.xs).
+      These are the same faces as the segmented variant of ChoiceGroup.
+    underline: plain tabs on a hairline. A 2 px line (--tabs-indicator, default the accent) marks the selected tab.
+      The line slides to it over motion.base, with translate and scale only. Reduced motion moves it at once.
   Props: items ({ key, name, sub?, thumb? }), selected (key or null), label, onselect, look, stepper (default: cards only).
 -->
 <script lang="ts">
@@ -85,14 +86,14 @@
   svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   @media (width < 1024px) { [data-look='cards'] .tab { width: 132px; } img { width: 28px; height: 28px; } .step span { display: none; } }
 
-  /* segmented: a track holding pills */
+  /* segmented: a track that holds pills. */
   [data-look='segmented'] .tabs { flex: none; gap: 2px; padding: 3px; background: var(--bg-element); border-radius: var(--radius-control, var(--radius-md)); }
   [data-look='segmented'] .tab { width: auto; height: var(--control-sm); padding: 0 var(--size-3); grid-template-columns: auto auto; border: 1px solid transparent; border-radius: var(--radius-control-sm, var(--radius-control, var(--radius-md))); background: transparent; color: var(--fg-muted); transition: none; }
   [data-look='segmented'] .tab:hover { translate: none; color: var(--fg); }
   [data-look='segmented'] .tab[aria-selected="true"] { background: var(--bg-surface, var(--bg-app)); border-color: var(--border-subtle); color: var(--fg); box-shadow: var(--shadow-xs); }
   [data-look='segmented'] img { width: 20px; height: 20px; }
 
-  /* underline: plain tabs on a hairline with a sliding line under the chosen one */
+  /* underline: plain tabs on a hairline, with a line that slides below the selected tab. */
   [data-look='underline'] .tabs { position: relative; gap: var(--size-5); padding: 0; border-bottom: 1px solid var(--border-subtle); }
   [data-look='underline'] .tab { width: auto; min-height: 40px; padding: 0 2px; grid-template-columns: auto auto; border: 0; border-radius: 0; background: transparent; color: var(--fg-muted); transition: none; }
   [data-look='underline'] .tab:hover { translate: none; color: var(--fg); }

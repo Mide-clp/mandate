@@ -1,10 +1,11 @@
 <!--
-  Arm: a jointed arm for a close-up, drawn in place of a Person's near arm (Person hideN) when the hand has to reach,
-  hover and press: an upper arm turning at the shoulder and a forearm turning at the elbow, each its own moving part,
-  so the film can place the hand anywhere within reach. Angles are in degrees from pointing right, the forearm's
-  relative to the upper arm. Drawn in the same sleeve and skin as the person, at the person's scale.
-  Props: x, y (the shoulder), a1, a2 (resting angles), l1, l2 (lengths), w (sleeve width), tone (sleeve ramp), skin,
-  k (data-k prefix: `${k}-up`, `${k}-fore`, `${k}-wrist`), wrist (the hand's resting turn, so a held tool can stay
+  Arm: a jointed arm for a close-up. Use it in place of the near arm of a Person (Person hideN) when the hand must
+  reach, hover and press. It has an upper arm that turns at the shoulder and a forearm that turns at the elbow.
+  Each is a separate moving part. Thus the film can put the hand at any point in reach.
+  Angles are in degrees from the right direction. The forearm angle is relative to the upper arm.
+  It uses the same sleeve, skin and scale as the person.
+  Props: x, y (the shoulder), a1, a2 (rest angles), l1, l2 (lengths), w (sleeve width), tone (sleeve ramp), skin,
+  k (data-k prefix: `${k}-up`, `${k}-fore`, `${k}-wrist`), wrist (the rest turn of the hand, so a held tool can stay
   upright while the arm moves), hold (drawn in the hand).
 -->
 <script lang="ts">

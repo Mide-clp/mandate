@@ -9,13 +9,16 @@ import (
 	"time"
 )
 
-// TestHeliusLogsOneAddressPerSubscriptionAndBytes: two wallets are two
-// logsSubscribe requests on one connection, each with exactly one mentions
-// address; notifications reach the right subscription with err and logs;
-// a refused subscription is dropped; the bytes are counted and metered as
-// one logsSubscribe row; unsubscribe sends logsUnsubscribe. Placeholder
-// addresses and signatures only. Subscriptions may go out in any order, so
-// the failed transaction is chosen by address, not by arrival.
+// TestHeliusLogsOneAddressPerSubscriptionAndBytes checks these rules:
+//   - Two wallets give two logsSubscribe requests on one connection.
+//   - Each request has exactly one mentions address.
+//   - Notifications go to the correct subscription, with err and logs.
+//   - The client drops a refused subscription.
+//   - The client counts the bytes and meters them as one logsSubscribe row.
+//   - Unsubscribe sends logsUnsubscribe.
+//
+// The test uses only invented addresses and signatures.
+// Subscriptions can go out in any order, so the test selects the failed transaction by address.
 func TestHeliusLogsOneAddressPerSubscriptionAndBytes(t *testing.T) {
 	var mu sync.Mutex
 	var mentions [][]string

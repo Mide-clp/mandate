@@ -1,9 +1,9 @@
 <!--
-  The stories app (platform/ui): every shared component in every state, in Paper and Night, with motion
-  full, reduced or none, picked from the address: #story=<id>&theme=paper|night&motion=full|reduced|none. With no
-  story it lists them all. Each story file is stories/<id>.story.svelte with a module export `meta` ({ title, group }).
-  The story tests (tests/stories.spec.ts) open every story in both themes and in reduced motion, run axe and
-  capture frames.
+  The stories app: each shared component in each state, in Paper and Night, with motion full, reduced or none.
+  The address selects them: #story=<id>&theme=paper|night&motion=full|reduced|none. With no story, it lists all stories.
+  Each story file is stories/<id>.story.svelte, with a module export `meta` ({ title, group }).
+  The story tests (tests/stories.spec.ts) open each story in the two themes and in reduced motion.
+  They run axe and capture frames.
 -->
 <script lang="ts">
   import type { Component } from 'svelte';

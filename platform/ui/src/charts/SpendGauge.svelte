@@ -1,12 +1,13 @@
 <!--
-  SpendGauge: today's AI spend against the daily budget as a half dial, and the last 14 days as small columns. The
-  dial sweeps to its value and the columns grow left to right the first time the card scrolls into view. A day over
-  the budget is drawn in the danger colour and named in the text, never by colour alone (the card line says it).
-  Shared by platform/ui: it marks itself for its first-sight sweep, prints its figures beside the
-  dial (fmt, "of", the budget), and can mark steps on the dial (for example budget steps at 90, 97 and 100 percent),
-  each a tick with its percent in words in the accessible sentence.
-  Props: spent (today), budget (a day), days (per day, oldest first), fmt (money words), steps (fractions of the
-  budget to mark), label (accessible sentence), showFigure (print "2.71 of 4.00" under the dial, default true).
+  SpendGauge: the AI spend today against the daily budget as a half dial, and the last 14 days as small columns.
+  The first time the card scrolls into view, the dial sweeps to its value and the columns grow from left to right.
+  It marks itself for this.
+  A day over the budget uses the danger colour, and the text names it. Colour is not the only signal.
+  It prints its figures next to the dial (fmt, "of", the budget).
+  It can mark steps on the dial (for example, budget steps at 90, 97 and 100 percent).
+  Each step is a tick, with its percent in words in the accessible sentence.
+  Props: spent (today), budget (for one day), days (for each day, oldest first), fmt (money words), steps (fractions
+  of the budget to mark), label (accessible sentence), showFigure (print "2.71 of 4.00" below the dial, default true).
 -->
 <script lang="ts">
   import { reveal } from '../motion/reveal';
@@ -17,7 +18,7 @@
   const overDays = $derived(budget > 0 ? days.filter((d) => d > budget).length : 0);
   const sentence = $derived(label ?? `${fmt(spent)} spent of ${fmt(budget)} today, ${Math.round((budget > 0 ? spent / budget : 0) * 100)} percent${steps.length ? `; steps at ${steps.map((s) => `${Math.round(s * 100)}`).join(', ')} percent` : ''}. Last ${days.length} days${overDays ? `, ${overDays} over budget` : ', none over budget'}.`);
   const share = $derived(budget > 0 ? Math.max(0, Math.min(1, spent / budget)) : 0);
-  /** Columns scale to the busiest day, so small spending still has a shape; the budget line shows only when a day
+  /** Columns scale to the busiest day, so small spend still has a shape. The budget line shows only when a day
    * came near it. */
   const peak = $derived(Math.max(...days, 0.0001));
   const max = $derived(budget > 0 && budget <= peak * 1.5 ? Math.max(budget, peak) : peak);

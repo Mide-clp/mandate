@@ -1,9 +1,12 @@
 #!/bin/sh
-# The nightly database backup, run by each app's backup service (see the *.public.yml files) in a
-# postgres:16-alpine container. Every day at BACKUP_AT (UTC, HH:MM, default 03:15) it dumps BACKUP_DATABASE_URL
-# into /backups/<BACKUP_NAME>-<UTC time>.dump (pg_dump custom format, owner-only), then keeps the newest
-# BACKUP_KEEP (default 7) and deletes older ones. It works the same with the bundled database and an external one:
-# the URL is the app's own. BACKUP_NOW=1 makes one dump at start too (for a check). Restore one with
+# The nightly database backup.
+# The backup service of each app runs it in a postgres:16-alpine container (see the *.public.yml files).
+# Each day at BACKUP_AT (UTC, HH:MM, default 03:15), it dumps BACKUP_DATABASE_URL.
+# The dump goes to /backups/<BACKUP_NAME>-<UTC time>.dump (pg_dump custom format, owner-only).
+# It keeps the newest BACKUP_KEEP dumps (default 7) and deletes older dumps.
+# It works the same with the bundled database and an external database, because the URL is the app's own.
+# BACKUP_NOW=1 also makes one dump at start, for a check.
+# To restore a dump:
 #   pg_restore --clean --if-exists -d "$DATABASE_URL" <file>.dump
 set -u
 : "${BACKUP_DATABASE_URL:?set BACKUP_DATABASE_URL}"
@@ -18,10 +21,10 @@ dump() {
     echo "backup: wrote $(basename "$f") ($(du -k "$f" | cut -f1) KB)"
   else
     rm -f "$f.part"
-    # pg_dump's message names the host, never the password; drop any URL just in case
+    # The pg_dump message names the host, never the password. Remove URLs as a second safety step.
     echo "backup: FAILED: $(sed 's|postgres[a-z]*://[^ ]*|the database|g' /tmp/err | head -3)"
   fi
-  # newest first by the UTC time in the name; everything after the first $keep goes
+  # Sort newest first by the UTC time in the name. Delete all files after the first $keep.
   ls -1 /backups/"$name"-*.dump 2>/dev/null | sort -r | tail -n +$((keep + 1)) | while read -r old; do
     rm -f "$old" && echo "backup: removed $(basename "$old")"
   done

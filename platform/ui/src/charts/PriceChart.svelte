@@ -1,25 +1,32 @@
 <!--
-  PriceChart: the asset page's price (or money locked) line for one range (console-charts, the line form; plain SVG
-  like Sparkline, so every mark is a DOM node and nothing waits for a chart library). Ink line on paper, no area fill,
-  three hairline gridlines with their values in mono at the right edge, a dashed hairline at the range's opening value
-  (so above and below read at a glance), the newest point as the one accent dot. x labels: the first, middle and last
-  times. Reading it: hover or drag across the plot, or focus it and use Left and Right (Home and End jump); a hairline
-  and a dot follow, and the readout above names the time, the value and the move since the range opened, in words as
-  well as colour. `cursor` is bindable so the page's big figure can follow it.
-  Motion: the line draws in from the left (a clip wipe, 640 ms, ease.studio) on mount and on each range change, keyed
-  on drawKey; refetches with the same key swap in place. Reduced motion draws it formed.
-  An optional second series (a protocol's daily fees) renders as a 40 px strip of thin ink bars under the line, sharing
-  the x axis and the cursor.
-  Rules and markers (the asset page redesign, 18 Oct 2026): `rules` draws labelled horizontal lines (your entry price,
-  the thesis's price floor) and widens the scale to hold them; `marks` pins lettered story markers on the line at
-  their time (B bought, S sold, L locked, x a condition failed, R research finished). The pins pop in one after another
-  once the line has drawn; hovering a pin sets `hot` (bindable) to its key, and a pin whose key is `hot` (from the
-  page's timeline) is lit. Reduced motion: the pins are simply there.
+  PriceChart: the price (or money locked) line of an asset for one range.
+  It is plain SVG, as Sparkline is. Thus each mark is a DOM node, and nothing waits for a chart library.
+  Look: an ink line on paper, with no area fill.
+  Three hairline gridlines have their values in mono on the right edge.
+  A dashed hairline shows the opening value of the range, so above and below are clear at once.
+  The newest point is the one accent dot. x labels: the first, middle and last times.
+  To read it: hover or drag across the plot, or focus it and use Left and Right (Home and End go to the ends).
+  A hairline and a dot follow. The readout above gives the time, the value and the move since the range opened.
+  The readout uses words and colour. `cursor` is bindable, so the big figure of the page can follow it.
+  Motion: on mount and on each range change (keyed on drawKey), the line draws in from the left.
+  This is a clip wipe, 640 ms, ease.studio. Refetches with the same key change in place.
+  Reduced motion draws it complete.
+  An optional second series (for example, the daily fees of a protocol) is a 40 px strip of thin ink bars below the
+  line. It uses the same x axis and cursor.
+  Rules and markers:
+    `rules` draws horizontal lines with labels (your entry price, the price floor of the thesis).
+    The scale becomes wider to hold them.
+    `marks` pins story markers with letters on the line at their time
+    (B bought, S sold, L locked, x a condition failed, R research finished).
+    The pins pop in one after the other after the line draws.
+    Hover on a pin sets `hot` (bindable) to its key. A pin whose key is `hot` (from the page timeline) is lit.
+    Reduced motion: the pins show at once.
+  The value axis width is axisWidth (px, default 72), for long unit words, such as a memecoin price in SOL.
+  An ellipsis cuts a label that is wider. Thus the page does not get wider.
   Props: points ({ t, v } oldest first), label (accessible name), fmt (value words), tick (axis time), readout (cursor
   time), height (px), drawKey, cursor (bindable index or null), second ({ points, label, fmt } or null), note (a
-  caption under the axis), rules ({ v, label, tone? }[]), marks ({ key, t, letter, label, tone? }[]), hot (bindable).
-  Shared by platform/ui unchanged but for the empty sentence, which is a prop (emptyWord), and the value axis width is a prop (axisWidth, px, default 72) for long unit words such as a memecoin's
-  price in SOL; a label wider than it is cut with an ellipsis rather than pushing the page sideways.
+  caption below the axis), rules ({ v, label, tone? }[]), marks ({ key, t, letter, label, tone? }[]), hot (bindable),
+  emptyWord (the empty sentence), axisWidth.
   Hooks: [data-component="PriceChart"], [data-plot], [data-points], [data-drawn], [data-readout], [data-second],
   [data-rule={label}], [data-mark={key}].
 -->
@@ -39,8 +46,8 @@
     if (n < 2) return null;
     const pv = points.map((p) => p.v);
     const plo = Math.min(...pv), phi = Math.max(...pv);
-    // a rule widens the scale only when it is near the line (within the line's own span again), so a far floor
-    // never flattens the price into a hairline; a rule out of reach is said in the caption instead
+    // A rule makes the scale wider only when it is near the line (within the span of the line again).
+    // Thus a far floor does not flatten the price into a hairline. The caption gives a rule that is out of range.
     const near = (v: number) => v >= plo - (phi - plo || phi * 0.2) * 1.5 && v <= phi + (phi - plo || phi * 0.2) * 1.5;
     const vs = [...pv, ...rules.map((r) => r.v).filter(near)];
     let lo = Math.min(...vs), hi = Math.max(...vs);
@@ -65,10 +72,10 @@
   const moved = $derived(pt && points[0]?.v ? (pt.v / points[0].v - 1) * 100 : null);
   const dir = $derived(moved === null || Math.abs(moved) < 0.05 ? 'flat' : moved > 0 ? 'up' : 'down');
   const movedText = $derived(moved === null ? '' : `${moved > 0.05 ? '+' : moved < -0.05 ? '-' : ''}${Math.abs(moved) >= 1000 ? Math.round(Math.abs(moved)).toLocaleString('en-US') : Math.abs(moved).toFixed(1)}%`);
-  // The middle label sits at the middle of the time axis (a line can be denser at its end, as a stock's last session).
+  // The middle label is at the middle of the time axis. A line can be denser at its end, as in the last session of a stock.
   const ticks = $derived(n >= 2 ? [points[0].t, (points[0].t + points[n - 1].t) / 2, points[n - 1].t] : []);
 
-  // The fees strip: one bar per point, on the same time axis.
+  // The fees strip: one bar for each point, on the same time axis.
   const bars = $derived.by(() => {
     if (!second || second.points.length < 2 || n < 2 || !geo) return null;
     const max = Math.max(...second.points.map((p) => p.v)) || 1;

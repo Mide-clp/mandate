@@ -1,16 +1,16 @@
-// Package fairuse shares the service's keys (CoinGecko, RPC, AI) fairly
-// among many users: a per-subject rate (a token bucket), a per-subject daily
-// allowance, and a round-robin queue so one subject's burst never starves the
-// others. A subject is whoever is counted: "user:<wallet>", "team:<id>" or,
-// for anonymous use of a public endpoint, "ip:<address>".
+// Package fairuse shares the service keys (CoinGecko, RPC, AI) fairly among many users.
+// It has three parts: a rate for each subject (a token bucket), a daily allowance for each subject, and a round-robin queue.
+// The queue makes sure that a burst from one subject does not block the others.
+// A subject is the party that is counted: "user:<wallet>" or "team:<id>".
+// For anonymous use of a public endpoint, the subject is "ip:<address>".
 //
 //	l := fairuse.New(fairuse.PGCounter{Pool: pool}, map[string]fairuse.Limit{
 //	    "report": {PerMinute: 6, Burst: 3, PerDay: 200, MaxWait: 10 * time.Second},
 //	})
 //	if err := l.Wait(ctx, "user:"+addr, "report"); err != nil { ... } // *fairuse.LimitError
 //
-// A refusal is a *LimitError with a sentence a person can read and the time
-// to retry; Middleware turns it into a 429 with Retry-After.
+// A refusal is a *LimitError. It holds a plain sentence and the time to try again.
+// Middleware changes it into a 429 with Retry-After.
 package fairuse
 
 import (
@@ -27,20 +27,20 @@ import (
 	"time"
 )
 
-// Limit is what one subject may use of one resource.
+// Limit is the permitted use of one resource by one subject.
 type Limit struct {
-	// PerMinute is the steady rate; 0 means no rate limit.
+	// PerMinute is the steady rate. 0 means no rate limit.
 	PerMinute float64
-	// Burst is how many calls may go at once after a quiet spell (default 1).
+	// Burst is the number of calls that can go at the same time after a quiet period. The default is 1.
 	Burst int
-	// PerDay is the allowance per UTC day; 0 means none.
+	// PerDay is the allowance for each UTC day. 0 means no daily limit.
 	PerDay int
-	// MaxWait is how long Wait queues for the rate before refusing (default
-	// 0: Wait refuses at once like Take).
+	// MaxWait is the longest time that Wait waits for the rate before it refuses.
+	// The default is 0: Wait refuses immediately, as Take does.
 	MaxWait time.Duration
 }
 
-// LimitError is a refusal: the reason in plain words and when to retry.
+// LimitError is a refusal. It holds the reason in plain words and the time to try again.
 type LimitError struct {
 	Subject    string
 	Resource   string
@@ -51,14 +51,15 @@ type LimitError struct {
 
 func (e *LimitError) Error() string { return e.Message }
 
-// IsLimit reports whether err is a refusal by a limit.
+// IsLimit reports if err is a refusal by a limit.
 func IsLimit(err error) bool {
 	var le *LimitError
 	return errors.As(err, &le)
 }
 
-// Counter counts daily use. Incr adds one only while the count is below
-// max, and reports the count after and whether it was added.
+// Counter counts daily use.
+// Incr adds one only while the count is below max.
+// It returns the new count and reports if it added one.
 type Counter interface {
 	Incr(ctx context.Context, day time.Time, subject, resource string, max int) (count int, ok bool, err error)
 	Count(ctx context.Context, day time.Time, subject, resource string) (int, error)
@@ -74,7 +75,7 @@ type Limiter struct {
 	buckets map[string]*bucket
 }
 
-// New returns a limiter. A resource without a limit in limits is not limited.
+// New returns a limiter. A resource that is not in limits has no limit.
 func New(counter Counter, limits map[string]Limit) *Limiter {
 	if counter == nil {
 		counter = NewMemCounter()
@@ -82,7 +83,7 @@ func New(counter Counter, limits map[string]Limit) *Limiter {
 	return &Limiter{counter: counter, limits: limits, now: time.Now, buckets: map[string]*bucket{}}
 }
 
-// WithClock sets the clock (tests).
+// WithClock sets the clock. Tests use it.
 func (l *Limiter) WithClock(now func() time.Time) *Limiter { l.now = now; return l }
 
 type bucket struct {
@@ -97,8 +98,8 @@ func (lim Limit) burst() float64 {
 	return 1
 }
 
-// reserve takes a token now or reports how long until one is free. It never
-// takes a token it does not grant.
+// reserve takes a token now, or returns the wait until a token is free.
+// It never takes a token that it does not give.
 func (l *Limiter) reserve(key string, lim Limit) time.Duration {
 	if lim.PerMinute <= 0 {
 		return 0
@@ -121,13 +122,13 @@ func (l *Limiter) reserve(key string, lim Limit) time.Duration {
 	return time.Duration((1 - b.tokens) / rate * float64(time.Second))
 }
 
-// Take uses one call of resource for subject now, or refuses.
+// Take uses one call of resource for subject now, or it refuses.
 func (l *Limiter) Take(ctx context.Context, subject, resource string) error {
 	return l.take(ctx, subject, resource, false)
 }
 
-// Wait is Take that queues for the rate up to the limit's MaxWait instead of
-// refusing at once. The daily allowance is never waited for.
+// Wait is Take, but it waits for the rate up to MaxWait before it refuses.
+// Wait never waits for the daily allowance.
 func (l *Limiter) Wait(ctx context.Context, subject, resource string) error {
 	return l.take(ctx, subject, resource, true)
 }
@@ -172,8 +173,8 @@ func (l *Limiter) take(ctx context.Context, subject, resource string, wait bool)
 	return nil
 }
 
-// Used is how much of resource subject has used today, and the allowance
-// (0 when the resource has none).
+// Used returns the use of resource by subject today, and the allowance.
+// The allowance is 0 when the resource has no daily limit.
 func (l *Limiter) Used(ctx context.Context, subject, resource string) (used, allowance int, err error) {
 	now := l.now().UTC()
 	day := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
@@ -199,9 +200,9 @@ func humanWait(d time.Duration) string {
 	}
 }
 
-// Middleware limits an HTTP handler: subject names who is counted (return ""
-// to fall back to the client's IP). A refusal is a 429 with Retry-After and
-// {"error": <message>, "retry_after_s": n, "daily": bool}.
+// Middleware puts a limit on an HTTP handler.
+// subject gives the party to count. If it returns "", Middleware uses the client IP.
+// A refusal is a 429 with Retry-After and {"error": <message>, "retry_after_s": n, "daily": bool}.
 func Middleware(l *Limiter, resource string, subject func(*http.Request) string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		s := ""
@@ -228,9 +229,9 @@ func Middleware(l *Limiter, resource string, subject func(*http.Request) string,
 	})
 }
 
-// ClientIP is the request's remote address without the port. Behind a
-// proxy, wrap the handler in BehindProxy so RemoteAddr is the visitor's;
-// forwarded headers are not trusted here.
+// ClientIP is the remote address of the request without the port.
+// ClientIP does not trust forwarded headers.
+// Behind a proxy, wrap the handler in BehindProxy, so RemoteAddr is the address of the visitor.
 func ClientIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(strings.TrimSpace(r.RemoteAddr))
 	if err != nil {
@@ -239,14 +240,15 @@ func ClientIP(r *http.Request) string {
 	return host
 }
 
-// BehindProxy makes r.RemoteAddr the visitor's address for everything after
-// it (ClientIP, limits, logs) when the request reached the app through a
-// proxy on the same host: one from a loopback or private address (Docker's
-// published ports arrive from the network's gateway). The visitor is the
-// last X-Forwarded-For entry, the one the proxy wrote (the platform's edge
-// Caddy writes only the address it saw). Use it only when the app's port is
-// bound to 127.0.0.1 behind that proxy, as the platform's compose files do:
-// anyone who can reach the port directly could name any address.
+// BehindProxy sets r.RemoteAddr to the address of the visitor, for ClientIP, limits and logs.
+// It does this only for a request from a proxy on the same host.
+// Such a request comes from a loopback or private address.
+// Docker's published ports send requests from the gateway of the network.
+// The visitor is the last X-Forwarded-For entry, which the proxy writes.
+// The platform's edge Caddy writes only the address that it sees.
+// Use BehindProxy only when the app port is bound to 127.0.0.1 behind that proxy.
+// The platform's compose files do this.
+// Otherwise, a caller that can reach the port can send any address.
 func BehindProxy(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if ip := net.ParseIP(ClientIP(r)); ip != nil && (ip.IsLoopback() || ip.IsPrivate()) {

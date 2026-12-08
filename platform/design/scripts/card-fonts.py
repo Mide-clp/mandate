@@ -1,15 +1,15 @@
-"""Make the share-card fonts (go/sharecard/themes/<app>/fonts) from the fonts each app already ships.
+"""Makes the share-card fonts (go/sharecard/themes/<app>/fonts) from the fonts that each app already ships.
 
-The card renderer reads TrueType only, at one weight per file. This takes each app's own files (WOFF2 and
-variable TTF), pins the weights and optical sizes the card uses, bakes in the stylistic sets the app turns on
-in CSS (Half-Life: Inter cv11 and ss01), keeps Latin, and writes a TTF per role. Every derived font gets a new
-family name, because the SIL OFL forbids a modified font from using a Reserved Font Name; each family's
-licence goes beside it.
+The card renderer reads only TrueType, at one weight in each file. This script takes the files of each app
+(WOFF2 and variable TTF). It pins the weights and optical sizes that the card uses. It adds the stylistic sets that
+the app turns on in CSS (Half-Life: Inter cv11 and ss01). It keeps Latin and writes one TTF for each role.
+Each derived font gets a new family name, because the SIL OFL does not let a modified font use a Reserved Font Name.
+The licence of each family goes next to it.
 
-Needs fontTools and brotli (a throwaway venv is fine):
+It needs fontTools and brotli (a temporary venv is sufficient):
     python3 -m venv /tmp/fv && /tmp/fv/bin/pip install fonttools brotli
     /tmp/fv/bin/python design/scripts/card-fonts.py <folder holding the app repos> [app ...]
-Run it again only when an app changes a face; the output is committed. Name apps to remake only theirs.
+Run it again only when an app changes a face. The output is committed. Give app names to make only those fonts again.
 """
 import io
 import os
@@ -26,7 +26,7 @@ OUT = os.path.join(HERE, '..', '..', 'go', 'sharecard', 'themes')
 UNICODES = list(range(0x20, 0x7F)) + list(range(0xA0, 0x100)) + list(range(0x2010, 0x2028)) + \
     list(range(0x2030, 0x203B)) + [0x20AC, 0x2212, 0x00D7, 0x2192, 0x2190]
 
-# app: (family prefix for the new names, [(role file, source, axes, features to bake)], licences)
+# app: (family prefix for the new names, [(role file, source, axes, features to add)], licences)
 APPS = {
     'tare': ('Tare Card', [
         ('sans-400', 'fillproof/brand/fonts/ibm-plex-sans-latin-400-normal.woff2', {}, []),
@@ -54,8 +54,8 @@ APPS = {
     ], [('OFL-SchibstedGrotesk.txt', 'mandate/web/static/fonts/OFL-SchibstedGrotesk.txt'),
         ('OFL-Literata.txt', 'mandate/web/static/fonts/OFL-Literata.txt'),
         ('OFL-AzeretMono.txt', 'mandate/web/static/fonts/OFL-AzeretMono.txt')]),
-    # Reckoner's Statement card sets its sentence at 54 px, where the browser picks Source Serif's display
-    # optical size; the rest of its faces are Half-Life's.
+    # The Statement card of Reckoner sets its sentence at 54 px. At that size, the browser uses the display optical
+    # size of Source Serif. The other faces are the faces of Half-Life.
     'reckoner': ('Reckoner Card', [
         ('display-500', 'half-life/web/static/fonts/SourceSerif4-var.ttf', {'wght': 500, 'opsz': 54}, []),
         ('display-600', 'half-life/web/static/fonts/SourceSerif4-var.ttf', {'wght': 600, 'opsz': 54}, []),
@@ -64,7 +64,7 @@ APPS = {
 
 
 def bake(font, features):
-    """Point the cmap at the glyphs a single-substitution feature picks, so the face draws them by default."""
+    """Points the cmap at the glyphs that a single-substitution feature selects, so the face draws them by default."""
     if not features or 'GSUB' not in font:
         return
     gsub = font['GSUB'].table

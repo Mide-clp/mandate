@@ -1,13 +1,17 @@
 <!--
-  BudgetTube: the daily budget as a tube that fills with today's spend, with the two points where the worker holds
-  work back marked on it: deep jobs stop when half the day is spent, standard jobs when four fifths are, and at the
-  end everything waits for 00:00 UTC. The fill pours in the first time the card scrolls into view, and when the
-  amount being previewed changes it slides to its new length (transform only). A small tick shows the share even when
-  it is a sliver. The key under the tube says it in words, never colour alone.
-  Props: used (0 to 1, today's spend over the budget), deep and standard (the shares that must be left).
-Shared by platform/ui: the marks are a prop (for example AI slower at 90 percent, exits only at 97, AI off at 100), as is the end word;
-  it marks itself for its first-sight pour, prints the share used and highlights the marks already passed.
-  Props also: marks ({ at, label }[], fractions of the budget), endWord, figure (the words for the amount, e.g. "2.71 of 4.00 USD").
+  BudgetTube: the daily budget as a tube that fills with the spend today.
+  It marks the points where the worker holds work back:
+    deep jobs stop when half of the day budget is spent;
+    standard jobs stop when four fifths are spent;
+    at the end, everything waits for 00:00 UTC.
+  The fill pours in the first time the card scrolls into view. It marks itself for this first pour.
+  When the previewed amount changes, the fill slides to its new length (transform only).
+  A small tick shows the share, also when it is very small.
+  The key below the tube gives it in words. Colour is not the only signal.
+  It prints the share used and highlights the marks already passed.
+  Props: used (0 to 1, the spend today over the budget), deep and standard (the shares that must stay),
+  marks ({ at, label }[], fractions of the budget; for example AI slower at 90 percent, exits only at 97, AI off at
+  100), endWord, figure (the words for the amount, for example "2.71 of 4.00 USD").
 -->
 <script lang="ts">
   import { reveal } from '../motion/reveal';

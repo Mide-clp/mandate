@@ -32,7 +32,7 @@ func TestEnsureCreatesOnceAndLogsOnlyTheAddress(t *testing.T) {
 	if strings.Contains(out, "[") || strings.Contains(out, string(file[:20])) {
 		t.Fatalf("log carries key material: %s", out)
 	}
-	// the file is what solana-keygen writes, and loads back to the same key
+	// The file has the solana-keygen format and loads back to the same key.
 	again, created, err := Ensure(path, log)
 	if err != nil || created || again.PublicKey() != s.PublicKey() {
 		t.Fatalf("reuse: %v %v", created, err)

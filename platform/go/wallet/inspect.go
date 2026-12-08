@@ -6,8 +6,9 @@ import (
 	"unicode/utf8"
 )
 
-// InspectError is the inspector's refusal; Reason is a short stable code
-// (live_attempts.inspector_reason) and Detail says what was seen.
+// InspectError is a refusal from the inspector.
+// Reason is a short code that does not change (live_attempts.inspector_reason).
+// Detail tells what the inspector found.
 type InspectError struct {
 	Reason string
 	Detail string
@@ -37,26 +38,27 @@ const (
 	RefuseSquads        = "squads"
 )
 
-// Inspect runs before every signature. It decodes the
-// message with its lookup tables resolved (program ids can only be static
-// keys, so the invoked programs are always known) and refuses unless:
+// Inspect runs before each signature.
+// It decodes the message and resolves its lookup tables.
+// Program ids can only be static keys, so the inspector always knows the programs.
+// It refuses the transaction unless all of these rules are true:
 //
-//   - the fee payer is the wallet and it is the only required signer;
-//   - every top level instruction's program is Compute Budget, System, SPL
-//     Token, Token-2022, Associated Token Account or the pinned Jupiter
-//     program, each limited to what a swap for the wallet needs;
-//   - no instruction sets an authority, approves a delegate, burns, or
-//     moves SOL or tokens to an account the wallet does not own;
-//   - the one exception, with Policy.AllowSweep, is the sweep to the pinned
-//     address;
-//   - an SPL Memo is allowed only with Policy.MaxMemoBytes, within the cap
-//     and signed by nothing but the transaction's signers;
-//   - the Squads v4 program is allowed only with Policy.Squads, and then
-//     only to file (and, with AllowApprove, approve) a proposal for the
-//     named multisig's named vault.
+//   - The fee payer is the wallet, and it is the only required signer.
+//   - The program of each top-level instruction is one of these:
+//     Compute Budget, System, SPL Token, Token-2022, Associated Token Account or the fixed Jupiter program.
+//     Each program can do only what a swap for the wallet needs.
+//   - No instruction sets an authority, approves a delegate or burns.
+//   - No instruction moves SOL or tokens to an account that the wallet does not own.
+//     The only exception is the sweep to the fixed address, with Policy.AllowSweep.
+//   - An SPL Memo is allowed only with Policy.MaxMemoBytes, and only up to that size.
+//     Only the signers of the transaction can sign the memo.
+//   - The Squads v4 program is allowed only with Policy.Squads.
+//     It can then only make a proposal for the named vault of the named multisig.
+//     With AllowApprove, it can also approve the proposal.
 //
-// Jupiter's own instruction is allowed whole: its inner transfers are the
-// swap, which the simulation then checks against the wallet's balances.
+// Jupiter's own instruction is allowed in full.
+// Its inner transfers are the swap.
+// The simulation then checks the swap against the wallet balances.
 func Inspect(tx *Transaction, tables map[PublicKey][]PublicKey, p Policy) error {
 	m := &tx.Message
 	if len(m.AccountKeys) == 0 || m.FeePayer() != p.Wallet {
@@ -217,7 +219,7 @@ func inspectATA(ix Instruction, p Policy) error {
 	return refuse(RefuseTransferOut, "an associated token account for %s, not the wallet", owner)
 }
 
-// SPL Token instruction numbers (the same in Token-2022 for these).
+// SPL Token instruction numbers. Token-2022 uses the same numbers for these.
 const (
 	tokInitializeAccount  = 1
 	tokTransfer           = 3

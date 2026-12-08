@@ -1,7 +1,7 @@
 <!--
-  EvidenceBoard: the claims, a cork board on legs with four claim cards pinned and joined by red string. Moving parts: card1-4.
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  EvidenceBoard: the claims. A cork board on legs, with four claim cards pinned and joined by red string. Moving parts: card1-4.
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import Box from '../Box.svelte';
@@ -13,7 +13,6 @@
 </script>
 
 <g transform="translate(-56 98.0)">
-    <!-- the evidence board -->
     {#each [BX + 6, BX + 84] as lx (lx)}<Box x={lx} y={BY - 2} w={4} d={4} h={86} ramp="sa" rim={false} />{/each}
     <polygon class="shd" opacity="0.12" points={pts(P(BX, BY, 0), P(BX + 96, BY, 0), P(BX + 130, BY + 8, 0), P(BX + 30, BY + 8, 0))} />
     <g transform={LEFT(BX, BY, 92)}>

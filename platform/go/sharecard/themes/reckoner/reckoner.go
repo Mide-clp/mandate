@@ -1,7 +1,9 @@
-// Package reckoner is Reckoner's share-card theme: Half-Life's faces and paper
-// colours, the card ground of the designer's share.html (oklch 0.983 0.004 85) and the Reckoner mark: an ink
-// tile with a dotted upright (the day something was listed, launched or named) and a line crossing it into
-// what happened next, ending in the ember dot. Its cards use the Statement layout.
+// Package reckoner is Reckoner's share-card theme.
+// It uses Half-Life's faces and paper colours, with the card ground oklch 0.983 0.004 85.
+// The Reckoner mark is an ink tile with a dotted vertical line.
+// The dotted line is the day of a listing, a launch or a name.
+// A line crosses it and ends in the ember dot.
+// Its cards use the Statement layout.
 package reckoner
 
 import (
@@ -22,15 +24,17 @@ func font(name string) []byte {
 	return b
 }
 
-// Theme returns Reckoner's theme. The sentence is set in Source Serif's display cut (54 px, as the browser
-// picks it), its emphasis in the same cut at 600.
+// Theme returns Reckoner's theme.
+// The sentence uses the display cut of Source Serif at 54 px, as the browser selects it.
+// The emphasis uses the same cut at weight 600.
 func Theme() sharecard.Theme {
 	t := halflife.Theme()
 	t.Name = "Reckoner"
 	t.Palette.Page = "oklch(0.983 0.004 85)" // the card ground (--bg)
 	t.Fonts.Headline, t.Fonts.Emphasis = font("display-500"), font("display-600")
 	shapes := []sharecard.Shape{}
-	// The upright: stroke 1.6 dashed 0.1 on, 3.4 off with round caps from y 5 to 19, which draws five dots.
+	// The vertical line: stroke 1.6, dash 0.1 on and 3.4 off, round caps, from y 5 to 19.
+	// This draws five dots.
 	for _, y := range []float64{5, 8.5, 12, 15.5, 19} {
 		shapes = append(shapes, sharecard.Shape{D: sharecard.Circle(8.5, y, 0.8), Fill: "on-mark"})
 	}

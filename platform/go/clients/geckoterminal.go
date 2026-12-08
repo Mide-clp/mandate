@@ -9,10 +9,10 @@ import (
 	"time"
 )
 
-// GeckoTerminal is CoinGecko's free on-chain DEX API (no key; about 30
-// calls a minute, so the client spaces calls 4 seconds apart). A client from
-// NewVendors goes through the gated transport at its app's share of the 10 a
-// minute the plan budgets for the shared IP instead.
+// GeckoTerminal is the free on-chain DEX API of CoinGecko. It needs no key.
+// It allows approximately 30 calls a minute, so the client keeps calls 4 seconds apart.
+// A client from NewVendors uses the gated transport instead.
+// Its rate is the app's share of the 10 a minute that the plan sets for the shared IP.
 type GeckoTerminal struct {
 	c    *Client
 	base string
@@ -34,7 +34,7 @@ type GTToken struct {
 	CoinGeckoID string
 }
 
-// GTPool is one pool with the figures the feed's floors read.
+// GTPool is one pool with the values that the floors of the feed read.
 type GTPool struct {
 	Network      string
 	Address      string
@@ -101,8 +101,8 @@ func num(p *string) float64 {
 	return f
 }
 
-// TrendingPools reads one network's trending pools (the first page, 20
-// pools) with both tokens included.
+// TrendingPools reads the trending pools of one network: the first page of 20 pools.
+// The reply includes the two tokens.
 func (g *GeckoTerminal) TrendingPools(ctx context.Context, network string) ([]GTPool, *Resp, error) {
 	return g.pools(ctx, network, "trending_pools")
 }
@@ -148,11 +148,11 @@ func (g *GeckoTerminal) pools(ctx context.Context, network, list string) ([]GTPo
 	return out, r, nil
 }
 
-// gtAccept pins the API version the vendor check recorded the fixtures with.
+// gtAccept sets the API version of the recorded fixtures.
 var gtAccept = map[string]string{"Accept": "application/json;version=20230302"}
 
-// GTTxns is one window's transaction counts of a pool; Buyers and Sellers
-// are unique wallets.
+// GTTxns holds the transaction counts of a pool for one window.
+// Buyers and Sellers count unique wallets.
 type GTTxns struct {
 	Buys    int64 `json:"buys"`
 	Sells   int64 `json:"sells"`
@@ -160,9 +160,9 @@ type GTTxns struct {
 	Sellers int64 `json:"sellers"`
 }
 
-// GTPoolDetail is a pool with every field the desk's signals and snapshot
-// groups read. A number the reply gives as null (common for
-// new pools) is nil. Windows are m5, m15, m30, h1, h6, h24.
+// GTPoolDetail is a pool with all fields that the desk signals and snapshot groups read.
+// A null number in the reply is nil. New pools often have null numbers.
+// Windows are m5, m15, m30, h1, h6, h24.
 type GTPoolDetail struct {
 	ID                   string
 	Address              string
@@ -172,7 +172,7 @@ type GTPoolDetail struct {
 	QuoteMint            string
 	CreatedAt            time.Time
 	BaseTokenPriceUSD    *float64
-	BaseTokenPriceNative *float64 // in the network's native coin
+	BaseTokenPriceNative *float64 // in the native coin of the network
 	BaseTokenPriceQuote  *float64
 	QuoteTokenPriceUSD   *float64
 	FDVUSD               *float64
@@ -213,7 +213,7 @@ type gtDetailData struct {
 	} `json:"relationships"`
 }
 
-// numPtr parses a decimal string; nil for null or unparseable.
+// numPtr parses a decimal string. It returns nil for null or for text that does not parse.
 func numPtr(p *string) *float64 {
 	if p == nil {
 		return nil
@@ -266,8 +266,8 @@ func (g *GeckoTerminal) details(ctx context.Context, network, endpoint, path str
 	return out, r, nil
 }
 
-// NewPools reads one page (from 1) of a network's newest pools, 20 a page,
-// newest first.
+// NewPools reads one page of the newest pools of a network. page starts at 1.
+// A page has 20 pools, newest first.
 func (g *GeckoTerminal) NewPools(ctx context.Context, network string, page int) ([]GTPoolDetail, *Resp, error) {
 	if page < 1 {
 		page = 1
@@ -275,8 +275,8 @@ func (g *GeckoTerminal) NewPools(ctx context.Context, network string, page int) 
 	return g.details(ctx, network, "new_pools", "/new_pools?page="+strconv.Itoa(page))
 }
 
-// TrendingPoolsPage reads one page (from 1) of a network's trending pools
-// with every field; TrendingPools keeps the app's shape.
+// TrendingPoolsPage reads one page of the trending pools of a network, with all fields. page starts at 1.
+// TrendingPools keeps the app's shape.
 func (g *GeckoTerminal) TrendingPoolsPage(ctx context.Context, network string, page int) ([]GTPoolDetail, *Resp, error) {
 	if page < 1 {
 		page = 1
@@ -284,8 +284,8 @@ func (g *GeckoTerminal) TrendingPoolsPage(ctx context.Context, network string, p
 	return g.details(ctx, network, "trending_pools", "/trending_pools?page="+strconv.Itoa(page))
 }
 
-// TopPools reads one page (from 1) of a network's pools sorted by sort
-// (h24_volume_usd_desc or h24_tx_count_desc), 20 a page, with every field.
+// TopPools reads one page of the pools of a network, with all fields. page starts at 1.
+// sort is h24_volume_usd_desc or h24_tx_count_desc. A page has 20 pools.
 func (g *GeckoTerminal) TopPools(ctx context.Context, network, sort string, page int) ([]GTPoolDetail, *Resp, error) {
 	if page < 1 {
 		page = 1
@@ -293,9 +293,9 @@ func (g *GeckoTerminal) TopPools(ctx context.Context, network, sort string, page
 	return g.details(ctx, network, "pools", "/pools?sort="+url.QueryEscape(sort)+"&page="+strconv.Itoa(page))
 }
 
-// DexTopPools reads one page (from 1) of one dex's pools on a network sorted
-// by sort, 20 a page, with every field (PumpSwap's pools are the pump.fun
-// coins that graduated).
+// DexTopPools reads one page of the pools of one dex on a network, sorted by sort. page starts at 1.
+// A page has 20 pools, with all fields.
+// The PumpSwap pools are the pump.fun coins that graduated.
 func (g *GeckoTerminal) DexTopPools(ctx context.Context, network, dex, sort string, page int) ([]GTPoolDetail, *Resp, error) {
 	if page < 1 {
 		page = 1
@@ -303,11 +303,11 @@ func (g *GeckoTerminal) DexTopPools(ctx context.Context, network, dex, sort stri
 	return g.details(ctx, network, "dexes/pools", "/dexes/"+url.PathEscape(dex)+"/pools?sort="+url.QueryEscape(sort)+"&page="+strconv.Itoa(page))
 }
 
-// GeckoMultiMax is the most pools one multi pool call takes.
+// GeckoMultiMax is the maximum number of pools in one multi pool call.
 const GeckoMultiMax = 30
 
-// PoolsMulti reads up to 30 pools by address in one call. Pools the vendor
-// does not know are absent from the reply.
+// PoolsMulti reads up to 30 pools by address in one call.
+// The reply does not have pools that the vendor does not know.
 func (g *GeckoTerminal) PoolsMulti(ctx context.Context, network string, pools []string) ([]GTPoolDetail, *Resp, error) {
 	if len(pools) == 0 {
 		return nil, nil, nil
@@ -322,9 +322,9 @@ func (g *GeckoTerminal) PoolsMulti(ctx context.Context, network string, pools []
 	return g.details(ctx, network, "pools/multi", "/pools/multi/"+strings.Join(esc, ","))
 }
 
-// GTTrade is one pool trade (the last 300 in 24 hours, newest first). On a
-// buy the SOL goes in as the from token; on a sell it comes out as the to
-// token. Amounts are decimal strings in token units, parsed; nil when null.
+// GTTrade is one pool trade. The reply has the last 300 trades in 24 hours, newest first.
+// On a buy, SOL is the from token. On a sell, SOL is the to token.
+// The client parses the amounts from decimal strings in token units. A null amount is nil.
 type GTTrade struct {
 	TxHash         string
 	Kind           string // buy or sell
@@ -341,7 +341,7 @@ type GTTrade struct {
 	Anomalous      bool
 }
 
-// PoolTrades reads a pool's latest trades (up to 300).
+// PoolTrades reads the latest trades of a pool, up to 300.
 func (g *GeckoTerminal) PoolTrades(ctx context.Context, network, pool string) ([]GTTrade, *Resp, error) {
 	var body struct {
 		Data []struct {

@@ -1,5 +1,6 @@
-// Package tare is Tare's share-card theme: the paper tokens of brand/brand.tokens.json (berry, hue 348, on a
-// white card under a deep ink mark), IBM Plex Sans and Mono, and the scale mark.
+// Package tare is Tare's share-card theme.
+// It uses the paper tokens of brand/brand.tokens.json: berry, hue 348, on a white card, with a deep ink mark.
+// The faces are IBM Plex Sans and Mono. The mark is the scale mark.
 //
 // Part tones: 1 Your trade size moved the price (tare), 2 The price moved before your trade landed (tare-2),
 // 3 Size or waiting, can't tell which (tare-4), 4 Fees and tips (tare-3).
@@ -22,7 +23,7 @@ func font(name string) []byte {
 	return b
 }
 
-// lucide draws a Lucide icon's paths the way Tare's Icon does: stroke 1.75, round ends and corners.
+// lucide draws the paths of a Lucide icon as Tare's Icon does: stroke 1.75, round ends and corners.
 func lucide(colour string, ds ...string) []sharecard.Shape {
 	out := make([]sharecard.Shape, len(ds))
 	for i, d := range ds {

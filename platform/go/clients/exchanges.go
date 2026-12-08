@@ -6,8 +6,8 @@ import (
 	"strings"
 )
 
-// Exchanges reads the spot markets of three large exchanges, one public
-// call each and no key: what is listed, as base asset to quote assets.
+// Exchanges reads the spot markets of three large exchanges, with one public call each and no key.
+// The result maps each listed base asset to its quote assets.
 type Exchanges struct {
 	c    *Client
 	base string
@@ -20,8 +20,8 @@ func (e *Exchanges) root(live string) string {
 	return live
 }
 
-// Listing is one exchange's spot market: each tradable base asset with the
-// quote assets it trades against, upper case and sorted.
+// Listing is the spot market of one exchange.
+// It maps each tradable base asset to its quote assets, in upper case and sorted.
 type Listing map[string][]string
 
 func (l Listing) add(base, quote string) {
@@ -38,7 +38,7 @@ func (l Listing) add(base, quote string) {
 	sort.Strings(l[base])
 }
 
-// Binance lists every spot symbol that is trading.
+// Binance lists all spot symbols that are trading.
 func (e *Exchanges) Binance(ctx context.Context) (Listing, *Resp, error) {
 	var out struct {
 		Symbols []struct {
@@ -60,7 +60,7 @@ func (e *Exchanges) Binance(ctx context.Context) (Listing, *Resp, error) {
 	return l, r, nil
 }
 
-// Coinbase lists every product that is online and not disabled.
+// Coinbase lists all products that are online and not disabled.
 func (e *Exchanges) Coinbase(ctx context.Context) (Listing, *Resp, error) {
 	var out []struct {
 		Base     string `json:"base_currency"`
@@ -81,7 +81,7 @@ func (e *Exchanges) Coinbase(ctx context.Context) (Listing, *Resp, error) {
 	return l, r, nil
 }
 
-// OKX lists every spot instrument that is live.
+// OKX lists all live spot instruments.
 func (e *Exchanges) OKX(ctx context.Context) (Listing, *Resp, error) {
 	var out struct {
 		Code string `json:"code"`

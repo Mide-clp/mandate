@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// Lucide glyphs used on cards (24 unit box, stroked).
+// Lucide glyphs for cards (24-unit box, stroked).
 var (
 	glyphUp     = []Shape{{D: "M16 7h6v6", Stroke: "current"}, {D: "m22 7-8.5 8.5-5-5L2 17", Stroke: "current"}}
 	glyphDown   = []Shape{{D: "M16 17h6v-6", Stroke: "current"}, {D: "m22 17-8.5-8.5-5 5L2 7", Stroke: "current"}}
@@ -40,12 +40,12 @@ func trendGlyph(t string) []Shape {
 	return nil
 }
 
-// glyph draws a Lucide glyph (stroke 1.75 in its 24 unit box, as the prototypes draw them) in a square of side s.
+// glyph draws a Lucide glyph in a square of side s. The stroke is 1.75 in the 24-unit box.
 func (r *Renderer) glyph(img *image.RGBA, shapes []Shape, x, y, s float64, c color.NRGBA) {
 	r.shapes(img, shapes, 24, x, y, s, c, 1.75)
 }
 
-// ---- Result: Tare's review card -------------------------------------------------
+// ---- Result: Tare's review card ----
 
 type resultGeometry struct {
 	kTop, kBottom                       float64
@@ -83,8 +83,9 @@ func (r *Renderer) drawResult(c Card, s Size) (*image.RGBA, error) {
 	}
 	y += rg.kBottom
 
-	// The result: the glyph, the figure in words and its unit (centred in one row), then the sentence and the
-	// split beside it (wide) or under it (square), each block centred on the other.
+	// The result: the glyph, the figure in words and its unit, centred in one row.
+	// The sentence and the split go next to it (wide) or below it (square).
+	// Each block is centred on the other.
 	fig := r.st(r.bold, rg.figPx, p.ink)
 	fig.lineH = rg.figPx
 	fig.track = t.Tracking.Figure * rg.figPx
@@ -96,7 +97,7 @@ func (r *Renderer) drawResult(c Card, s Size) (*image.RGBA, error) {
 		figW += rg.icon + rg.figGap
 	}
 	if c.Unit != "" {
-		figW += rg.figGap + unit.width(c.Unit) // a flex item's leading space is dropped in HTML
+		figW += rg.figGap + unit.width(c.Unit) // HTML drops the leading space of a flex item
 	}
 	rowH := math.Max(rg.figPx, rg.unitPx)
 	if icon != nil {
@@ -154,7 +155,7 @@ func (r *Renderer) drawResult(c Card, s Size) (*image.RGBA, error) {
 		y += h
 	}
 
-	// The bar (parts 4 px apart in a fully rounded track) and its legend in one line.
+	// The bar and its legend in one line. The parts are 4 px apart in a fully rounded track.
 	total := 0.0
 	for _, pa := range c.Parts {
 		total += math.Max(0, pa.Weight)
@@ -180,7 +181,7 @@ func (r *Renderer) drawResult(c Card, s Size) (*image.RGBA, error) {
 		for i, pa := range c.Parts {
 			v := strings.TrimSpace(pa.Value + " " + pa.Unit)
 			w := sw + gap + name.width(pa.Name) + gap + val.width(v)
-			if x > x0 && x+w > x1 { // a next line when the row is full
+			if x > x0 && x+w > x1 { // start a new line when the row is full
 				x = x0
 				y += name.line() + 6
 			}
@@ -193,10 +194,11 @@ func (r *Renderer) drawResult(c Card, s Size) (*image.RGBA, error) {
 		y += name.line()
 	}
 
-	// Where it went: a title, then one row per finding, each with its trend glyph. The foot moves down to make
-	// room but always keeps 20 px under it; a row that would pass that is left out.
+	// Where it went: a title, then one row for each finding, with its trend glyph.
+	// The foot moves down to make space, but it always keeps 20 px below it.
+	// A row that goes past that limit is left out.
 	natural, footLine := r.footTop(g, H)
-	limit := float64(H) - 20 - footLine - 20 - 1 // the lowest the foot's rule may sit
+	limit := float64(H) - 20 - footLine - 20 - 1 // the lowest position of the foot rule
 	if f := c.Findings; f != nil && (f.Title != "" || len(f.Items) > 0 || f.Empty != "") {
 		title := r.st(r.bold, rg.wentHPx, p.muted)
 		row := r.st(r.reg, rg.wentPx, p.ink)
@@ -248,7 +250,7 @@ func (r *Renderer) partColour(pa Part, i int) color.NRGBA {
 	return r.tone(pa, i)
 }
 
-// ---- Statement: Reckoner's card (share.html .card) -----------------------------------------------------
+// ---- Statement: Reckoner's card ----
 
 type statementGeometry struct {
 	padT, padX, padB              float64
@@ -266,7 +268,7 @@ var statementGeo = map[Size]statementGeometry{
 	Wide: {padT: 48, padX: 64, padB: 40, markS: 40, namePx: 26, tagPx: 20, tagGap: 20, whatTop: 28, whatPx: 25, whatLH: 32,
 		bigTop: 10, bigPx: 54, bigLH: 62, bigMaxW: 980, bigLines: 3, baseTop: 16, basePx: 22, baseLH: 30,
 		vizH: 120, footMargin: 18, footPad: 18, footPx: 19, footLH: 26, labelCol: 300, rowStep: 48, labelPx: 20},
-	// Not drawn by the designer: the wide card's parts, larger, with room for a taller chart.
+	// The wide card: larger parts, with space for a taller chart.
 	Square: {padT: 80, padX: 80, padB: 64, markS: 48, namePx: 32, tagPx: 24, tagGap: 22, whatTop: 56, whatPx: 30, whatLH: 38,
 		bigTop: 16, bigPx: 68, bigLH: 78, bigMaxW: 920, bigLines: 5, baseTop: 24, basePx: 28, baseLH: 38,
 		vizH: 220, footMargin: 24, footPad: 22, footPx: 22, footLH: 30, labelCol: 280, rowStep: 64, labelPx: 24},
@@ -280,7 +282,7 @@ func (r *Renderer) drawStatement(c Card, s Size) (*image.RGBA, error) {
 	x0, x1 := sg.padX, float64(W)-sg.padX
 	cw := x1 - x0
 
-	// The brand row: mark, name, the promise after it (align-items: center, line-height 1).
+	// The brand row: mark, name, then the promise (align-items: center, line-height 1).
 	name := r.st(r.brand, sg.namePx, p.ink)
 	name.lineH = sg.namePx
 	name.track = t.Tracking.Brand * sg.namePx
@@ -296,7 +298,7 @@ func (r *Renderer) drawStatement(c Card, s Size) (*image.RGBA, error) {
 	}
 	y += sg.markS
 
-	// What, the sentence with its emphasis, the base line.
+	// The topic, the sentence with its emphasis, and the base line.
 	if c.Kicker != "" {
 		what := r.st(r.med, sg.whatPx, p.muted)
 		what.lineH = sg.whatLH
@@ -332,8 +334,8 @@ func (r *Renderer) drawStatement(c Card, s Size) (*image.RGBA, error) {
 		}
 	}
 
-	// From the bottom: the foot (a 2 px rule, the source at the left, the chip at the right), then the chart
-	// standing on it.
+	// From the bottom: the foot, then the chart on top of it.
+	// The foot has a 2 px rule, the source on the left and the chip on the right.
 	foot := r.st(r.reg, sg.footPx, p.muted)
 	foot.lineH = sg.footLH
 	fy := float64(H) - sg.padB - sg.footLH
@@ -349,8 +351,9 @@ func (r *Renderer) drawStatement(c Card, s Size) (*image.RGBA, error) {
 		foot.draw(img, x0, fy+foot.baseline(), foot.fit(left, cw-rw-24))
 		fy = ry - sg.footMargin
 	}
-	// The sharer's note, above the source line: their words in quotes, in the base size but in ink, beside a
-	// rule, so it reads as a quotation and not as the app's sentence.
+	// The note of the person who shares, above the source line.
+	// It shows their words in quotes, in the base size, in ink, next to a rule.
+	// Thus it looks like a quotation and not like the app's sentence.
 	if note := strings.Join(strings.Fields(c.Note), " "); note != "" {
 		ns := r.st(r.reg, sg.basePx, p.ink)
 		ns.lineH = sg.baseLH
@@ -369,7 +372,7 @@ func (r *Renderer) drawStatement(c Card, s Size) (*image.RGBA, error) {
 			vizH += sg.rowStep * float64(len(ch.Rows)-2)
 		}
 		top := math.Max(y+16, fy-vizH)
-		if fy-top >= sg.vizH*0.6 { // no room for a readable chart: leave it out
+		if fy-top >= sg.vizH*0.6 { // not sufficient space for a readable chart: leave it out
 			r.chart(img, ch, sg, x0, top, cw, fy-top)
 		}
 	}
@@ -394,8 +397,9 @@ type richRun struct {
 
 var spaceRun = regexp.MustCompile(`\s+`)
 
-// richWrap breaks text into lines no wider than w, drawing the first occurrence of emph in the emphasis style.
-// It breaks only at spaces, so "12%" next to emphasis stays on the line with it.
+// richWrap breaks text into lines that are not wider than w.
+// It draws the first occurrence of emph in the emphasis style.
+// It breaks only at spaces, so "12%" next to the emphasis stays on the same line.
 func richWrap(text, emph string, plain, strong style, w float64, max int) [][]richRun {
 	type tok struct {
 		text  string
@@ -422,7 +426,7 @@ func richWrap(text, emph string, plain, strong style, w float64, max int) [][]ri
 			toks = append(toks, tok{wd, st, sp && len(toks) > 0})
 		}
 	}
-	// groups: tokens joined without a space break together
+	// groups: tokens without a space between them stay on one line
 	type group struct {
 		runs []richRun
 		w    float64
@@ -446,7 +450,7 @@ func richWrap(text, emph string, plain, strong style, w float64, max int) [][]ri
 			add += spaceW
 		}
 		if len(cur) > 0 && curW+add > w {
-			if max > 0 && len(lines) == max-1 { // the last line: cut what is left with an ellipsis
+			if max > 0 && len(lines) == max-1 { // the last line: cut the remaining text with an ellipsis
 				rest := ""
 				for _, gg := range groups[gi:] {
 					for _, ru := range gg.runs {
@@ -463,7 +467,7 @@ func richWrap(text, emph string, plain, strong style, w float64, max int) [][]ri
 		}
 		if len(cur) > 0 {
 			cur = append(cur, richRun{" ", g.runs[0].st})
-			if g.runs[0].st != cur[len(cur)-2].st { // a space between two styles takes the plain one
+			if g.runs[0].st != cur[len(cur)-2].st { // a space between two styles uses the plain style
 				cur[len(cur)-1].st = plain
 			}
 		}
@@ -476,7 +480,7 @@ func richWrap(text, emph string, plain, strong style, w float64, max int) [][]ri
 	return lines
 }
 
-// chart draws a Statement's chart in the box (x, y, w, h).
+// chart draws the chart of a Statement in the box (x, y, w, h).
 func (r *Renderer) chart(img *image.RGBA, ch *Chart, sg statementGeometry, x, y, w, h float64) {
 	p := r.pal
 	lab := r.st(r.med, sg.labelPx, p.muted)
@@ -526,8 +530,9 @@ func (r *Renderer) chart(img *image.RGBA, ch *Chart, sg statementGeometry, x, y,
 		for _, v := range ch.Points {
 			lo, hi = math.Min(lo, v), math.Max(hi, v)
 		}
-		// Span, when longer than the points, fixes the steps across the width: the line takes its share from
-		// the left and the rest stays empty, so a few days are not stretched across the card.
+		// Span, if longer than the points, sets the steps across the width.
+		// The line starts at the left, and the remaining width stays empty.
+		// Thus the chart does not stretch a few days across the card.
 		n := math.Max(1, math.Max(float64(len(ch.Points)-1), float64(ch.Span)))
 		px := func(i int) float64 { return x + 4 + (w-8)*float64(i)/n }
 		py := func(v float64) float64 { return y + 8 + (h-16)*(1-(v-lo)/(hi-lo)) }
@@ -559,7 +564,7 @@ func stroke(img *image.RGBA, pts []pt, w float64, c Cap, j Join, col color.NRGBA
 	fill(img, strokePolys(subpath{pts: pts}, w, c, j), col, true)
 }
 
-// dashed draws a straight dashed line, dash on and gap off, w wide.
+// dashed draws a straight dashed line with dash length on, gap length off, and width w.
 func dashed(img *image.RGBA, ax, ay, bx, by, w, on, off float64, col color.NRGBA) {
 	a, b := pt{ax, ay}, pt{bx, by}
 	d := b.sub(a)
@@ -576,14 +581,16 @@ func dashed(img *image.RGBA, ax, ay, bx, by, w, on, off float64, col color.NRGBA
 	fill(img, polys, col, true)
 }
 
-// startLabel draws a line chart's Start label beside the start rule where the line is not: at the top (the
-// designer's place) unless the line passes through it there, else at the bottom; when the line crosses both,
-// at the place it crosses less, on a knock-out of the page colour so the words stay readable.
+// startLabel draws the Start label of a line chart next to the start rule, away from the line.
+// The label goes at the top, unless the line passes there.
+// Then the label goes at the bottom.
+// If the line crosses both places, the label goes where the line crosses less.
+// There it has a background of the page colour, so the words stay readable.
 func (r *Renderer) startLabel(img *image.RGBA, st style, text string, line []pt, x, y, h float64) {
 	asc, desc, _ := st.metrics()
 	w := st.width(text)
-	const pad = 6 // clear space kept between the label and the line, beyond the stroke's half width
-	// how far the line comes into the box (top..bottom) over the label's width; 0 when it stays clear
+	const pad = 6 // space between the label and the line, in addition to half the stroke width
+	// The depth of the line into the box (top..bottom) across the label width. 0 if the line stays out.
 	into := func(top, bottom float64) float64 {
 		worst := 0.0
 		for i := 0; i+1 < len(line); i++ {

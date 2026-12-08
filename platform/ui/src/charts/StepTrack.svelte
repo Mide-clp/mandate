@@ -1,15 +1,21 @@
 <!--
-  StepTrack: where a running deep dive stands, one node per part in the order the worker runs them (the researchers
-  the operator chose, the devil's advocate, the final review), joined by a rule that fills as parts finish. A finished
-  part is a filled ink node, the part running now a ring with a soft band sweeping across it (1.6 s loop, the stage's
-  idle life), a failed part a danger cross, a skipped part a dashed ring, a part not started a hollow ring. The words
-  are the core's (QueueStep.label); the short names under the nodes are the same words without "researcher".
-  Laid out by its own width: a row on the desk, a list on a phone, so six labels never squeeze or scroll sideways.
-  Reduced motion: no sweep; every state stays.
-  Props: steps (QueueStep[]).
-Shared by platform/ui: plain steps with a regressed state (drawn in the loss colour) and the words as props;
-  short trims a label for under the node. Fill timelines, gate boards and decision trails build on it.
-  Props also: words (state to word), short (label to short name), label (accessible name).
+  StepTrack: the progress of a running deep dive.
+  It has one node for each part, in the order that the worker runs them: the researchers that the operator chose,
+  the devil's advocate, then the final review. A rule joins the nodes and fills as parts finish.
+  Node states:
+    finished: a filled ink node;
+    running now: a ring with a soft band that sweeps across it (1.6 s loop, the idle life of the stage);
+    failed: a danger cross;
+    skipped: a dashed ring;
+    not started: a hollow ring;
+    regressed: drawn in the loss colour.
+  The words come from the core (QueueStep.label).
+  The short names below the nodes are the same words without "researcher".
+  Its own width sets the layout: a row on the desk, a list on a phone. Thus six labels do not squeeze or scroll.
+  Reduced motion: no sweep. Each state stays.
+  Fill timelines, gate boards and decision trails use it.
+  Props: steps (QueueStep[]), words (state to word), short (label to short name, for below the node), label
+  (accessible name).
 -->
 <script lang="ts">
   import Glyph from '../components/Glyph.svelte';
@@ -39,7 +45,7 @@ Shared by platform/ui: plain steps with a regressed state (drawn in the loss col
 <style>
   .track { container-type: inline-size; }
   .steps { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--size-2); margin: 0; padding: 0; list-style: none; }
-  /* the rule behind the nodes, and its filled part */
+  /* The rule behind the nodes, and its filled part. */
   .steps::before, .steps::after { content: ""; position: absolute; top: 11px; left: calc(50% / var(--q-n, 6)); right: calc(50% / var(--q-n, 6)); height: 2px; background: var(--border-subtle); }
   .steps::after { background: var(--fg); transform: scaleX(var(--q-fill)); transform-origin: left; }
   @media (prefers-reduced-motion: no-preference) { .steps::after { transition: transform var(--motion-base) var(--ease-enter); } }
@@ -62,7 +68,7 @@ Shared by platform/ui: plain steps with a regressed state (drawn in the loss col
   [data-state="regressed"] .node { border-color: var(--fg-danger); background: var(--bg-app); color: var(--fg-danger); }
   [data-state="regressed"] .st { color: var(--fg-danger); }
   @keyframes -global-q-sweep { from { translate: -100% 0; } to { translate: 100% 0; } }
-  /* On a phone the track is a list: node, then the words beside it. */
+  /* On a phone, the track is a list: the node, then the words next to it. */
   @container (width < 520px) {
     .steps { grid-auto-flow: row; grid-auto-columns: auto; gap: var(--size-2); }
     .steps::before { top: 12px; bottom: 12px; left: 11px; right: auto; width: 2px; height: auto; }

@@ -1,7 +1,8 @@
 <!--
-  Box: one lit box in the isometric kit. Three faces from one ramp (top highlight, left base, right shade), a warm rim
-  along the two lit top edges, an optional cast shadow along +x, and snippets painted onto the left (+y) face, the
-  right (+x) face or the top, each in that face's own flat space (u right, v down from the face's top-left corner).
+  Box: one lit box in the isometric kit. Three faces come from one ramp: top highlight, left base, right shade.
+  A warm rim is along the two lit top edges. An optional cast shadow goes along +x.
+  Snippets paint onto the left (+y) face, the right (+x) face or the top.
+  Each snippet uses the flat space of its face: u right, v down, from the top-left corner of the face.
   Props: x, y, z, w (along x), d (along y), h, ramp (sa, sg, sl, pl, rd, or ppr for paper), top (fill class),
   shadow (length, 0 for none), rim, onLeft, onRight, onTop.
 -->

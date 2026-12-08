@@ -7,50 +7,55 @@ import (
 	"image/color"
 )
 
-// Theme is one app's look on a card: its name, colours, faces and mark. The presets in themes/tare,
-// themes/halflife and themes/mandate copy the values from each app's paper tokens; an app can build its own.
-// A card is always drawn in the paper theme, whatever theme the person's screen is in.
+// Theme is the look of one app on a card: its name, colours, faces and mark.
+// The presets in themes/tare, themes/halflife and themes/mandate copy the paper tokens of each app.
+// An app can also make its own theme.
+// A card always uses the paper theme, whatever theme the person's screen uses.
 type Theme struct {
-	// Name is the app's name beside its mark ("Tare").
+	// Name is the app name next to its mark ("Tare").
 	Name    string
 	Palette Palette
 	Fonts   Fonts
 	Mark    Mark
-	// ChipIcon is drawn before the chip's words (in a 24 unit box, stroked in the chip's colour); optional.
+	// ChipIcon is an optional icon before the chip's words.
+	// It uses a 24-unit box and a stroke in the chip colour.
 	ChipIcon []Shape
-	// Tracking adds letter spacing per role, in em (CSS letter-spacing); zero values are fine.
+	// Tracking adds letter spacing for each role, in em (CSS letter-spacing). Zero values are permitted.
 	Tracking Tracking
 }
 
-// Palette holds the card's colours, each a token value from the app (oklch or hex).
+// Palette holds the colours of the card. Each is a token value from the app (oklch or hex).
 type Palette struct {
 	Page     string // the card ground (bg.card)
 	Ink      string // words (fg)
 	Muted    string // secondary words (fg.muted)
-	Border   string // the chip's edge and the promise rule (border)
+	Border   string // the chip edge and the promise rule (border)
 	Hairline string // the foot rule and square legend rules (border.subtle)
 	Rule     string // the band across the top (the app's accent)
 	Figure   string // the big figure (the app's ink accent)
 	MarkBox  string // the square behind the mark, or "" for none
-	OnMark   string // the mark's lines
+	OnMark   string // the lines of the mark
 	Parts    []string
 }
 
-// Fonts are TrueType files, one weight each. Brand and Headline fall back to Bold when nil; Emphasis (the
-// heavier words in a Statement's sentence) falls back to Brand.
+// Fonts are TrueType files, one weight each.
+// If Brand or Headline is nil, the card uses Bold.
+// If Emphasis is nil, the card uses Brand. Emphasis is for the heavier words in a Statement.
 type Fonts struct {
 	Regular, Medium, Bold, Mono []byte
 	Brand, Headline             []byte
 	Emphasis                    []byte
 }
 
-// Tracking is letter spacing in em per role (Figure -0.035 is Tare's).
+// Tracking is the letter spacing for each role, in em. Tare uses Figure -0.035.
 type Tracking struct {
 	Brand, Figure, Headline float64
 }
 
-// Mark is the app's mark, drawn in a square. Box fills the square with MarkBox at corner radius Radius (a share of
-// the side); the shapes are drawn in a ViewBox unit box inset by Inset (a share of the side) on every edge.
+// Mark is the app mark, drawn in a square.
+// Box fills the square with MarkBox. Radius is the corner radius, as a share of the side.
+// The shapes go in a ViewBox unit box, with an inset of Inset on each edge.
+// Inset is a share of the side.
 type Mark struct {
 	ViewBox float64
 	Radius  float64
@@ -58,8 +63,10 @@ type Mark struct {
 	Shapes  []Shape
 }
 
-// Shape is one SVG path. Fill and Stroke name a palette role ("ink", "muted", "page", "rule", "figure",
-// "mark", "on-mark", "current" for the colour of the words around it) or hold a colour; "" draws nothing.
+// Shape is one SVG path.
+// Fill and Stroke name a palette role or hold a colour. "" draws nothing.
+// The roles are "ink", "muted", "page", "rule", "figure", "mark", "on-mark" and "current".
+// "current" is the colour of the words around the shape.
 type Shape struct {
 	D      string
 	Fill   string
@@ -69,7 +76,7 @@ type Shape struct {
 	Join   Join
 }
 
-// Circle gives the path of a circle, for marks drawn from circle elements.
+// Circle gives the path of a circle, for marks that use circle elements.
 func Circle(cx, cy, r float64) string {
 	return fmt.Sprintf("M%g %gA%g %g 0 1 0 %g %gA%g %g 0 1 0 %g %gZ", cx-r, cy, r, r, cx+r, cy, r, r, cx-r, cy)
 }
@@ -118,7 +125,7 @@ func (t Theme) colours() (palette, error) {
 	return p, err
 }
 
-// role resolves a shape's colour; ok is false for "".
+// role finds the colour of a shape. ok is false for "".
 func (p palette) role(v string, current color.NRGBA) (color.NRGBA, bool, error) {
 	switch v {
 	case "":
@@ -144,7 +151,7 @@ func (p palette) role(v string, current color.NRGBA) (color.NRGBA, bool, error) 
 	return c, err == nil, err
 }
 
-// fingerprint names everything about a theme that changes pixels, for the cache key.
+// fingerprint gives all theme values that change pixels, for the cache key.
 func (t Theme) fingerprint() string {
 	h := sha256.New()
 	fmt.Fprintf(h, "%q|%+v|%+v|%+v|%+v|", t.Name, t.Palette, t.Mark, t.ChipIcon, t.Tracking)

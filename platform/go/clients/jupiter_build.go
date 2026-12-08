@@ -9,8 +9,8 @@ import (
 	"strings"
 )
 
-// BuildRequest is a Swap v2 build for a taker (a desk builds every
-// paper order the way live builds it, without signing).
+// BuildRequest is a Swap v2 build for a taker.
+// A desk builds each paper order as a live order, but does not sign it.
 type BuildRequest struct {
 	InputMint   string
 	OutputMint  string
@@ -20,10 +20,9 @@ type BuildRequest struct {
 	MaxAccounts int
 }
 
-// BuildRaw is GET /swap/v2/build with a taker: the reply as it came (the
-// desk decodes the instructions), through the app's share of the plan
-// rate and the meter like every other call. A reply that names no route is
-// ErrNoRoute.
+// BuildRaw is GET /swap/v2/build with a taker. It returns the raw reply. The desk decodes the instructions.
+// It uses the app's share of the plan rate and the meter, as all other calls do.
+// A reply with no route gives ErrNoRoute.
 func (j *Jupiter) BuildRaw(ctx context.Context, req BuildRequest) ([]byte, error) {
 	q := url.Values{
 		"inputMint":  {req.InputMint},

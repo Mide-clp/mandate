@@ -7,10 +7,9 @@ import (
 	"fmt"
 )
 
-// Squads v4: the builders and the inspector's policy for filing a vault
-// transaction proposal to a multisig (the Mandate app). Account layouts,
-// argument encodings and seeds follow Squads-Protocol/v4
-// (programs/squads_multisig_program, Anchor 0.29, and its IDL).
+// Squads v4: the builders and the inspector policy for a vault transaction proposal to a multisig.
+// Account layouts, argument encodings and seeds follow Squads-Protocol/v4.
+// Source: programs/squads_multisig_program, Anchor 0.29, and its IDL.
 
 // Squads v4 PDA seeds (state/seeds.rs).
 var (
@@ -20,8 +19,7 @@ var (
 	squadsSeedProposal    = []byte("proposal")
 )
 
-// anchorDiscriminator is an Anchor instruction's first eight data bytes,
-// sha256("global:<name>")[:8].
+// anchorDiscriminator gives the first eight data bytes of an Anchor instruction: sha256("global:<name>")[:8].
 func anchorDiscriminator(name string) [8]byte {
 	h := sha256.Sum256([]byte("global:" + name))
 	var d [8]byte
@@ -35,8 +33,8 @@ var (
 	squadsProposalApprove        = anchorDiscriminator("proposal_approve")
 )
 
-// squadsNames names every Squads v4 instruction by its discriminator, so a
-// refusal says which one it saw.
+// squadsNames gives the name of each Squads v4 instruction from its discriminator.
+// Thus a refusal can name the instruction.
 var squadsNames = func() map[[8]byte]string {
 	out := map[[8]byte]string{}
 	for _, n := range []string{
@@ -57,14 +55,13 @@ var squadsNames = func() map[[8]byte]string {
 	return out
 }()
 
-// SquadsVaultAddress is the multisig's vault PDA for the vault index.
+// SquadsVaultAddress is the vault PDA of the multisig for the vault index.
 func SquadsVaultAddress(multisig PublicKey, vaultIndex uint8) (PublicKey, error) {
 	k, _, err := FindProgramAddress([][]byte{squadsSeedPrefix, multisig[:], squadsSeedVault, {vaultIndex}}, SquadsV4Program)
 	return k, err
 }
 
-// SquadsTransactionAddress is the multisig's transaction PDA for the
-// transaction index.
+// SquadsTransactionAddress is the transaction PDA of the multisig for the transaction index.
 func SquadsTransactionAddress(multisig PublicKey, transactionIndex uint64) (PublicKey, error) {
 	var ix [8]byte
 	binary.LittleEndian.PutUint64(ix[:], transactionIndex)
@@ -72,8 +69,7 @@ func SquadsTransactionAddress(multisig PublicKey, transactionIndex uint64) (Publ
 	return k, err
 }
 
-// SquadsProposalAddress is the proposal PDA for the multisig's transaction
-// index.
+// SquadsProposalAddress is the proposal PDA for the transaction index of the multisig.
 func SquadsProposalAddress(multisig PublicKey, transactionIndex uint64) (PublicKey, error) {
 	var ix [8]byte
 	binary.LittleEndian.PutUint64(ix[:], transactionIndex)
@@ -81,10 +77,10 @@ func SquadsProposalAddress(multisig PublicKey, transactionIndex uint64) (PublicK
 	return k, err
 }
 
-// SquadsTransactionMessage encodes the instructions the vault will run as
-// Squads' TransactionMessage (u8 counts, u8 key and instruction lengths,
-// u16 data lengths, no lookup tables), with the vault as the first key
-// and the only signer the caller does not supply.
+// SquadsTransactionMessage encodes the instructions for the vault as a Squads TransactionMessage.
+// The format has u8 counts, u8 key and instruction lengths, u16 data lengths and no lookup tables.
+// The vault is the first key.
+// The vault is the only signer that the caller does not supply.
 func SquadsTransactionMessage(vault PublicKey, ixs []Instruction) ([]byte, error) {
 	tx, err := Compile(vault, ixs, Hash{}, nil)
 	if err != nil {
@@ -114,7 +110,7 @@ func SquadsTransactionMessage(vault PublicKey, ixs []Instruction) ([]byte, error
 	return append(out, 0), nil // no address table lookups
 }
 
-// borshOptString appends a Borsh Option<String>; "" is None.
+// borshOptString appends a Borsh Option<String>. "" is None.
 func borshOptString(out []byte, s string) []byte {
 	if s == "" {
 		return append(out, 0)
@@ -124,10 +120,10 @@ func borshOptString(out []byte, s string) []byte {
 	return append(out, s...)
 }
 
-// SquadsVaultTransactionCreate files a vault transaction: message (from
-// SquadsTransactionMessage) for the multisig's vault at vaultIndex, at
-// transactionIndex, which must be the multisig's current transaction
-// index plus one. It returns the transaction PDA. memo "" is none.
+// SquadsVaultTransactionCreate makes a vault transaction for the vault at vaultIndex.
+// message comes from SquadsTransactionMessage.
+// transactionIndex must be the current transaction index of the multisig plus one.
+// It returns the transaction PDA. memo "" means no memo.
 func SquadsVaultTransactionCreate(multisig, creator, rentPayer PublicKey, transactionIndex uint64, vaultIndex, ephemeralSigners uint8, message []byte, memo string) (Instruction, PublicKey, error) {
 	txAcct, err := SquadsTransactionAddress(multisig, transactionIndex)
 	if err != nil {
@@ -143,9 +139,9 @@ func SquadsVaultTransactionCreate(multisig, creator, rentPayer PublicKey, transa
 		{PubKey: rentPayer, IsSigner: true, IsWritable: true}, {PubKey: SystemProgram}}}, txAcct, nil
 }
 
-// SquadsProposalCreate opens the proposal for the multisig's transaction
-// at transactionIndex (as a draft when draft is set). It returns the
-// proposal PDA.
+// SquadsProposalCreate opens the proposal for the transaction at transactionIndex.
+// If draft is set, the proposal is a draft.
+// It returns the proposal PDA.
 func SquadsProposalCreate(multisig, creator, rentPayer PublicKey, transactionIndex uint64, draft bool) (Instruction, PublicKey, error) {
 	prop, err := SquadsProposalAddress(multisig, transactionIndex)
 	if err != nil {
@@ -163,8 +159,8 @@ func SquadsProposalCreate(multisig, creator, rentPayer PublicKey, transactionInd
 		{PubKey: rentPayer, IsSigner: true, IsWritable: true}, {PubKey: SystemProgram}}}, prop, nil
 }
 
-// SquadsProposalApprove is member's approval of the proposal for the
-// multisig's transaction at transactionIndex. memo "" is none.
+// SquadsProposalApprove is the approval by member of the proposal at transactionIndex.
+// memo "" means no memo.
 func SquadsProposalApprove(multisig, member PublicKey, transactionIndex uint64, memo string) (Instruction, error) {
 	prop, err := SquadsProposalAddress(multisig, transactionIndex)
 	if err != nil {
@@ -175,10 +171,11 @@ func SquadsProposalApprove(multisig, member PublicKey, transactionIndex uint64, 
 		{PubKey: multisig}, {PubKey: member, IsSigner: true, IsWritable: true}, {PubKey: prop, IsWritable: true}}}, nil
 }
 
-// inspectSquads allows vault_transaction_create, proposal_create and (with
-// AllowApprove) proposal_approve for the policy's multisig, with the
-// wallet as creator, rent payer or member; a vault transaction must be for
-// the policy's vault. Every other Squads instruction is refused.
+// inspectSquads allows vault_transaction_create and proposal_create for the multisig of the policy.
+// With AllowApprove, it also allows proposal_approve.
+// The wallet must be the creator, rent payer or member.
+// A vault transaction must be for the vault of the policy.
+// It refuses all other Squads instructions.
 func inspectSquads(ix Instruction, p Policy) error {
 	sp := p.Squads
 	if sp == nil {
@@ -251,9 +248,10 @@ func inspectSquads(ix Instruction, p Policy) error {
 	return refuse(RefuseSquads, "unknown Squads instruction %x", disc)
 }
 
-// inspectSquadsVaultTx checks VaultTransactionCreateArgs: the policy's
-// vault index, and a transaction message whose first key (its payer and
-// first signer) is that vault.
+// inspectSquadsVaultTx checks VaultTransactionCreateArgs.
+// The vault index must be the vault index of the policy.
+// The first key of the transaction message must be that vault.
+// The first key is the payer and the first signer.
 func inspectSquadsVaultTx(args []byte, sp *SquadsPolicy) error {
 	if len(args) < 6 {
 		return refuse(RefuseSquads, "short vault_transaction_create arguments")
@@ -285,7 +283,7 @@ func inspectSquadsVaultTx(args []byte, sp *SquadsPolicy) error {
 	return nil
 }
 
-// borshReadOptString reads a Borsh Option<String> that must end the data.
+// borshReadOptString reads a Borsh Option<String>. It must be at the end of the data.
 func borshReadOptString(b []byte) (string, bool) {
 	switch {
 	case len(b) == 1 && b[0] == 0:

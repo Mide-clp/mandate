@@ -1,5 +1,5 @@
-"""The platform package's own tests: no app is imported, every dependency
-is a fake Host (longtail_worker/host.py)."""
+"""The tests of the platform package. No app is imported. Each dependency is
+a fake Host (longtail_worker/host.py)."""
 import sys
 from pathlib import Path
 

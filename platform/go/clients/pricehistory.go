@@ -10,8 +10,8 @@ import (
 	"time"
 )
 
-// DailyBar is one UTC day of price history in a shape every source maps to.
-// LiquidityUSD is nil where the source has no liquidity series (CoinGecko).
+// DailyBar is one UTC day of price history, in a shape that all sources use.
+// LiquidityUSD is nil when the source has no liquidity series (CoinGecko).
 type DailyBar struct {
 	Day          time.Time
 	Open         float64
@@ -22,14 +22,15 @@ type DailyBar struct {
 	LiquidityUSD *float64
 }
 
-// Benchmark is what a chain's tokens are measured against.
+// Benchmark is the asset that the tokens of a chain are compared with.
 type Benchmark struct {
 	Symbol      string
 	CoinGeckoID string
 }
 
-// ChainBenchmark maps a chain to its benchmark asset: ethereum, base and
-// arbitrum and robinhood (Robinhood Chain pays gas in ETH) to ETH, solana to SOL, bnb to BNB, everything else to BTC.
+// ChainBenchmark gives the benchmark asset of a chain.
+// ethereum, base, arbitrum and robinhood use ETH. Robinhood Chain pays gas in ETH.
+// solana uses SOL, and bnb uses BNB. All other chains use BTC.
 func ChainBenchmark(chain string) Benchmark {
 	switch normaliseChain(chain) {
 	case "ethereum", "base", "arbitrum", "robinhood":
@@ -42,8 +43,8 @@ func ChainBenchmark(chain string) Benchmark {
 	return Benchmark{"BTC", "bitcoin"}
 }
 
-// BenchmarkBySymbol resolves a report's benchmark field (BTC, ETH, SOL, BNB)
-// to its CoinGecko id, falling back to the chain benchmark.
+// BenchmarkBySymbol gives the CoinGecko id for the benchmark field of a report (BTC, ETH, SOL, BNB).
+// If the field is not known, it uses the chain benchmark.
 func BenchmarkBySymbol(symbol, chain string) Benchmark {
 	switch strings.ToUpper(strings.TrimSpace(symbol)) {
 	case "BTC":
@@ -76,8 +77,8 @@ func normaliseChain(chain string) string {
 	return strings.ToLower(strings.TrimSpace(chain))
 }
 
-// CoinGeckoPlatform is the asset platform id CoinGecko uses for a chain, or
-// "" when the chain is not mapped.
+// CoinGeckoPlatform returns the CoinGecko asset platform id of a chain.
+// It returns "" for a chain that is not in the map.
 func CoinGeckoPlatform(chain string) string {
 	switch normaliseChain(chain) {
 	case "ethereum":
@@ -96,8 +97,8 @@ func CoinGeckoPlatform(chain string) string {
 	return ""
 }
 
-// GeckoTerminalNetwork is the network id GeckoTerminal uses for a chain, or
-// "" when the chain is not mapped.
+// GeckoTerminalNetwork returns the GeckoTerminal network id of a chain.
+// It returns "" for a chain that is not in the map.
 func GeckoTerminalNetwork(chain string) string {
 	switch normaliseChain(chain) {
 	case "ethereum":
@@ -116,8 +117,8 @@ func GeckoTerminalNetwork(chain string) string {
 	return ""
 }
 
-// SetRate changes the per-host spacing before the host's limiter is first
-// used; a limiter already built for the host is rebuilt on its next use.
+// SetRate changes the interval between calls for a host.
+// If the host already has a limiter, the client builds it again at the next use.
 func (c *Client) SetRate(host string, every time.Duration) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -125,9 +126,9 @@ func (c *Client) SetRate(host string, every time.Duration) {
 	delete(c.limiters, host)
 }
 
-// PriceHistory reads daily price history from CoinGecko's market chart range
-// endpoints (coin id and contract address variants) and from GeckoTerminal's
-// pool OHLCV for tokens without a CoinGecko id.
+// PriceHistory reads daily price history from the CoinGecko market chart range endpoints.
+// These have a coin id form and a contract address form.
+// For tokens without a CoinGecko id, it reads the GeckoTerminal pool OHLCV.
 type PriceHistory struct {
 	c      *Client
 	key    string
@@ -135,15 +136,15 @@ type PriceHistory struct {
 	gtBase string
 }
 
-// NewPriceHistory wraps the shared client; coingeckoKey may be "".
+// NewPriceHistory wraps the shared client. coingeckoKey can be "".
 func NewPriceHistory(c *Client, coingeckoKey string) *PriceHistory {
 	if !c.noLimit {
-		c.SetRate("api.geckoterminal.com", 2*time.Second) // 30 a minute documented
+		c.SetRate("api.geckoterminal.com", 2*time.Second) // the docs give 30 a minute
 	}
 	return &PriceHistory{c: c, key: coingeckoKey}
 }
 
-// NewTestPriceHistory points both services at one base URL, for tests.
+// NewTestPriceHistory connects the two services to one base URL, for tests.
 func NewTestPriceHistory(c *Client, base string) *PriceHistory {
 	return &PriceHistory{c: c, cgBase: base, gtBase: base}
 }
@@ -187,8 +188,8 @@ func (p *PriceHistory) CoinRange(ctx context.Context, coinID string, from, to ti
 	return bucketChart(out), r, nil
 }
 
-// ContractRange returns daily bars for a token by contract address on a
-// CoinGecko asset platform (see CoinGeckoPlatform).
+// ContractRange returns daily bars for a token by contract address on a CoinGecko asset platform.
+// See CoinGeckoPlatform.
 func (p *PriceHistory) ContractRange(ctx context.Context, platform, address string, from, to time.Time) ([]DailyBar, *Resp, error) {
 	if platform == "" {
 		return nil, nil, fmt.Errorf("coingecko: no platform for contract %s", address)
@@ -203,7 +204,7 @@ func (p *PriceHistory) ContractRange(ctx context.Context, platform, address stri
 	return bucketChart(out), r, nil
 }
 
-// CoinMarket is the current market row for one coin, used for daily snapshots.
+// CoinMarket is the current market row for one coin. Daily snapshots use it.
 type CoinMarket struct {
 	ID          string  `json:"id"`
 	Price       float64 `json:"current_price"`
@@ -212,8 +213,7 @@ type CoinMarket struct {
 	TotalVolume float64 `json:"total_volume"`
 }
 
-// CoinMarketNow returns the current price, market cap, FDV and 24h volume for
-// one coin id.
+// CoinMarketNow returns the current price, market cap, FDV and 24h volume for one coin id.
 func (p *PriceHistory) CoinMarketNow(ctx context.Context, coinID string) (*CoinMarket, *Resp, error) {
 	var out []CoinMarket
 	u := p.cgRoot() + "/api/v3/coins/markets?vs_currency=usd&per_page=1&ids=" + url.QueryEscape(coinID)
@@ -227,9 +227,10 @@ func (p *PriceHistory) CoinMarketNow(ctx context.Context, coinID string) (*CoinM
 	return &out[0], r, nil
 }
 
-// bucketChart folds CoinGecko's point series (hourly for ranges under 90
-// days, daily beyond) into UTC day bars: open is the first point of the day,
-// close the last, volume the day's last reading of the rolling 24h volume.
+// bucketChart puts the CoinGecko point series into UTC day bars.
+// The series is hourly for ranges under 90 days, and daily for longer ranges.
+// open is the first point of the day, and close is the last point.
+// volume is the last value of the rolling 24h volume in the day.
 func bucketChart(in cgMarketChart) []DailyBar {
 	type acc struct {
 		bar   DailyBar
@@ -298,9 +299,9 @@ type gtOHLCV struct {
 	} `json:"data"`
 }
 
-// PoolOHLCV returns daily candles for a pool on a GeckoTerminal network (see
-// GeckoTerminalNetwork), ending at or before `before`, at most limit rows
-// (GeckoTerminal caps a page at 1000). Candles come back oldest first.
+// PoolOHLCV returns daily candles for a pool on a GeckoTerminal network (see GeckoTerminalNetwork).
+// The candles end at or before `before`. There are limit rows or fewer.
+// GeckoTerminal allows up to 1000 rows on a page. The oldest candle is first.
 func (p *PriceHistory) PoolOHLCV(ctx context.Context, network, pool string, before time.Time, limit int) ([]DailyBar, *Resp, error) {
 	if network == "" {
 		return nil, nil, fmt.Errorf("geckoterminal: no network for pool %s", pool)
@@ -328,7 +329,7 @@ func (p *PriceHistory) PoolOHLCV(ctx context.Context, network, pool string, befo
 	return bars, r, nil
 }
 
-// ParsePrice reads DexScreener's string price into a float, 0 on failure.
+// ParsePrice reads the DexScreener string price into a float. It returns 0 on failure.
 func ParsePrice(s string) float64 {
 	f, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
 	if err != nil {

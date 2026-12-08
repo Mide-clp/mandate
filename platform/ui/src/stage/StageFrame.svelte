@@ -1,12 +1,13 @@
 <!--
-  StageFrame: the Feather Atlas frame every detail page shares. Tabs across the
-  top, the stage with its tool rail on the left edge, its main-axis pill at the bottom and a caption under it in its
-  own voice, and the detail panel on the right (desk) or as a 40 dvh bottom sheet over the stage (phone). A hint names
-  the gestures once and fades on the first touch, remembered per screen. Focus mode (F, or the rail's focus tool):
-  the tabs fade up 16 px, the panel slides 24 px out and fades, the stage takes the whole frame; Escape returns.
-  Shared by platform/ui.
+  StageFrame: the frame that each detail page uses.
+  It has tabs across the top, and the stage with its tool rail on the left edge.
+  The main-axis pill is at the bottom, with a caption below it in its own voice.
+  The detail panel is on the right (desk), or a 40 dvh bottom sheet over the stage (phone).
+  A hint names the gestures one time and fades on the first touch. Each screen remembers it.
+  Focus mode (F, or the focus tool of the rail): the tabs fade up 16 px, the panel slides 24 px out and fades, and
+  the stage takes the full frame. Escape goes back.
   Props: screen (hint memory key), hint, caption, focus (bindable), tabs, stage, rail, pill, panel snippets,
-  panelLabel (accessible name of the panel region).
+  panelLabel (the accessible name of the panel region).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -18,7 +19,7 @@
   const KEY = $derived(`longtail.hint.${screen}`);
   let hinted = $state(true);
   onMount(() => { try { hinted = localStorage.getItem(KEY) === '1'; } catch { hinted = false; } });
-  function used() { if (hinted) return; hinted = true; try { localStorage.setItem(KEY, '1'); } catch { /* private window */ } }
+  function used() { if (hinted) return; hinted = true; try { localStorage.setItem(KEY, '1'); } catch { /* Private window: no storage. */ } }
 
   function onkey(e: KeyboardEvent) {
     const t = e.target as HTMLElement | null;

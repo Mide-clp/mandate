@@ -1,15 +1,20 @@
 <!--
-  TextField: one labelled text input, boxed, with an optional unit suffix, a hint line and an error line in the
-  field's own place. The label is always a real label (hideLabel keeps it for screen readers only, as beside a search
-  glyph); the hint and the error are tied to the input with aria-describedby, and an error sets aria-invalid. The
-  error shows when the app passes one (validate on blur, then live, is the app's choice); nothing here guesses.
-  Size: control.field tall on desk (36 px), control.lg on touch (44 px); radius.control; a filled
-  surface (bg.surface) with the 3:1 field hairline (border) and shadow.xs, the hairline darkening on hover and the ring
-  on focus; a 14/20 medium label above, a 12/16 hint under. Look from tokens only (control.*, radius.control, border,
-  fg, fg.muted, fg.danger, bg.surface, ring, font.ui, and the figure role for numeric fields).
+  TextField: one text input with a label and a box.
+  It has an optional unit suffix, a hint line and an error line in the place of the field.
+  The label is always a real label. hideLabel keeps it for screen readers only, for example next to a search glyph.
+  aria-describedby connects the hint and the error to the input. An error sets aria-invalid.
+  The error shows when the app gives one. The app decides when to validate (for example, on blur, then live).
+  This component does not guess.
+  Size: control.field tall on desk (36 px), control.lg on touch (44 px). radius.control.
+  A filled surface (bg.surface) with the 3:1 field hairline (border) and shadow.xs.
+  The hairline becomes darker on hover, and the ring shows on focus.
+  A 14/20 medium label is above, and a 12/16 hint is below.
+  The look comes only from tokens (control.*, radius.control, border, fg, fg.muted, fg.danger, bg.surface, ring,
+  font.ui, and the figure role for numeric fields).
   Props: value (bindable), label, hideLabel, type (text | search | email | url | number | password | tel), placeholder,
   hint, error, unit (a suffix such as "USD" or "%"), required, disabled, readonly, name, autocomplete, inputmode, mono
-  (a figure field: the figure role, tabular; a brand may point font.figure at a mono), oninput(value), onchange(value), onblur(), input (bindable element).
+  (a figure field: the figure role, tabular; a brand can set font.figure to a mono font), oninput(value),
+  onchange(value), onblur(), input (bindable element).
   Hooks: [data-component="TextField"], [data-invalid].
 -->
 <script lang="ts">

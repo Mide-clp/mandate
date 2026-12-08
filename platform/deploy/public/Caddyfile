@@ -1,16 +1,18 @@
-# The public edge for Tare, Reckoner and Mandate: HTTPS on free sslip.io names, fair-use limits, safe headers.
-# Names: tare.<ip>.sslip.io, reckoner.<ip>.sslip.io, mandate.<ip>.sslip.io (sslip.io answers <ip> for any of
-# them, so there is no DNS to set up). Certificates come from Let's Encrypt on first request and live in
-# $EDGE_DATA_DIR/caddy. Values in {$...} come from .env beside compose.edge.yml.
+# The public edge for Tare, Reckoner and Mandate: HTTPS on free sslip.io names, fair-use limits and safe headers.
+# The names are tare.<ip>.sslip.io, reckoner.<ip>.sslip.io and mandate.<ip>.sslip.io.
+# sslip.io answers <ip> for each of them, so no DNS setup is necessary.
+# Certificates come from Let's Encrypt on the first request. They are kept in $EDGE_DATA_DIR/caddy.
+# Values in {$...} come from the .env next to compose.edge.yml.
 {
 	{$EDGE_GLOBAL}
 	order rate_limit before reverse_proxy
-	# No trusted_proxies: visitors connect straight to Caddy, so an X-Forwarded-For they send is replaced by
-	# the address Caddy saw before it reaches an app.
+	# No trusted_proxies: visitors connect directly to Caddy.
+	# Thus Caddy replaces the X-Forwarded-For of a visitor with the address that it sees.
 }
 
-# Fair use: per visitor address, a ceiling on everything and a lower one on the API, where the shared
-# CoinGecko, RPC and Gemini budgets are spent. The apps keep their own finer limits (platform fairuse).
+# Fair use for each visitor address: one limit on all requests, and a lower limit on the API.
+# The API uses the shared CoinGecko, RPC and Gemini budgets.
+# The apps also have their own smaller limits (platform fairuse).
 (fair_use) {
 	rate_limit {
 		zone api {
@@ -49,8 +51,9 @@
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 		-Server
 	}
-	# Visitor addresses and paths stay on this server, in EDGE_DATA_DIR/caddy/data/logs: a new file every
-	# 20 MiB, files older than 7 days deleted. They go nowhere else.
+	# Visitor addresses and paths stay on this server, in EDGE_DATA_DIR/caddy/data/logs.
+	# Caddy starts a new file every 20 MiB and deletes files older than 7 days.
+	# The logs go to no other place.
 	log {
 		output file /data/logs/access.log {
 			roll_size 20MiB
@@ -67,7 +70,7 @@ tare.{$PUBLIC_IP}.sslip.io {
 	reverse_proxy {$UPSTREAM_HOST:127.0.0.1}:{$TARE_PORT:8801}
 }
 
-# Reckoner's charts are made to be embedded in other sites (F10), so its pages may be framed.
+# Other sites can embed Reckoner's charts, so other pages can frame Reckoner's pages.
 reckoner.{$PUBLIC_IP}.sslip.io {
 	import common
 	import fair_use
@@ -81,7 +84,7 @@ mandate.{$PUBLIC_IP}.sslip.io {
 	reverse_proxy {$UPSTREAM_HOST:127.0.0.1}:{$MANDATE_PORT:8803}
 }
 
-# The old name keeps working until people have the new one.
+# The half-life name sends visitors to the Reckoner name.
 half-life.{$PUBLIC_IP}.sslip.io {
 	redir https://reckoner.{$PUBLIC_IP}.sslip.io{uri} 308
 }

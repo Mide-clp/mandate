@@ -1,12 +1,13 @@
 <!--
-  ServicePipes: the AI services as pipes the work flows through (Activity desk card "AI services"). One row per
-  company: its name, then a pipe. A usable pipe carries a steady flow of dashes left to right; a paused pipe is cut,
-  with a closed valve, and the jobs waiting for it pile up as dots before the cut (up to eight drawn, the rest
-  counted). A company with no key is drawn as an empty dashed pipe. The word after each pipe says the same thing,
-  so the drawing is never the only signal. The flow runs only under motion; standing still it is a solid line.
-  Props: services ({ name, state, waiting, cause }[]).
-Shared by platform/ui: it marks itself for its first-sight pile; an app passes its feeds (on schedule, late with signals piled at the cut, off). words maps each state to its word; a row may carry its own word.
-  Props also: words ({ usable, paused, no_key }), waitingWord.
+  ServicePipes: the AI services as pipes that the work flows through. One row for each company: its name, then a pipe.
+  A usable pipe carries a steady flow of dashes from left to right.
+  A paused pipe is cut, with a closed valve. The jobs that wait for it pile up as dots before the cut.
+  Up to eight dots draw, and a count gives the rest. A company with no key is an empty dashed pipe.
+  The word after each pipe says the same, so the drawing is not the only signal.
+  The flow runs only with motion. Without motion, it is a solid line. It marks itself for the first pile.
+  An app can give its feeds (on schedule, late with signals piled at the cut, off).
+  words maps each state to its word. A row can have its own word.
+  Props: services ({ name, state, waiting, cause }[]), words ({ usable, paused, no_key }), waitingWord.
 -->
 <script lang="ts">
   import { reveal } from '../motion/reveal';

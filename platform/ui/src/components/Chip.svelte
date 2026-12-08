@@ -1,8 +1,9 @@
 <!--
-  Chip: a small status badge: Live, Signal lost, Reconnecting, No credit, Rated today. Never interactive.
-  A filled rounded rectangle (radius.chip), 12/16 medium in the label role (sentence case unless a brand sets
-  label.case), control.xs tall. Props: tone (live, warn, danger, ok, neutral), dot (a 6 px dot before the word; it
-  breathes on tone live), children (the word).
+  Chip: a small status badge, for example Live, Signal lost, Reconnecting, No credit, Rated today.
+  It is not interactive. It is a filled rounded rectangle (radius.chip), control.xs tall.
+  Text: 12/16 medium in the label role, sentence case unless a brand sets label.case.
+  Props: tone (live, warn, danger, ok, neutral), dot (a 6 px dot before the word; it pulses on tone live),
+  children (the word).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

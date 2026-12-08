@@ -58,7 +58,7 @@ func TestBucketChart(t *testing.T) {
 			{ms(day1.Add(9 * time.Hour)), 8},
 			{ms(day1.Add(23 * time.Hour)), 12},
 			{ms(day2.Add(2 * time.Hour)), 13},
-			{ms(day2.Add(3 * time.Hour)), 0}, // zero prices are dropped
+			{ms(day2.Add(3 * time.Hour)), 0}, // the client drops zero prices
 		},
 		TotalVolumes: [][2]float64{
 			{ms(day1.Add(1 * time.Hour)), 100},
@@ -165,8 +165,9 @@ func TestPriceHistoryEndpoints(t *testing.T) {
 }
 
 func TestRobinhoodChainMaps(t *testing.T) {
-	// One id everywhere for Robinhood Chain: DexScreener chainId, CoinGecko asset platform and GeckoTerminal network
-	// are all "robinhood"; it pays gas in ETH, so ETH is its benchmark.
+	// Robinhood Chain has the same id in all sources: "robinhood".
+	// This is the DexScreener chainId, the CoinGecko asset platform and the GeckoTerminal network.
+	// It pays gas in ETH, so ETH is its benchmark.
 	for _, in := range []string{"robinhood", "Robinhood Chain", "robinhood-chain"} {
 		if got := normaliseChain(in); got != "robinhood" {
 			t.Errorf("normaliseChain(%q) = %q", in, got)

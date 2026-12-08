@@ -1,9 +1,11 @@
 <!--
-  Feature: one illustrated section of a Guide ("You stay in charge" items, "What you can do" use-case cards). Desk:
-  the picture and the words side by side, the picture alternating left and right down the part; hand: the picture
-  first, then the words. The picture is the app's own snippet (a detail view cut from the construction drawing, in
-  the app's design language); it sticks beside the words on desk. Where the app has figures for it, the live snippet
-  prints them (LiveFigures); text may carry {figure} marks that fill() resolves from the live figures.
+  Feature: one illustrated section of a Guide ("You stay in charge" items, "What you can do" use-case cards).
+  Desk: the picture and the words side by side. The picture alternates left and right down the part.
+  Hand: the picture first, then the words.
+  The picture is a snippet from the app (a detail view from the construction drawing, in the design language of the app).
+  On desk, it sticks next to the words.
+  Where the app has figures for it, the live snippet prints them (LiveFigures).
+  Text can have {figure} marks. fill() replaces them with the live figures.
   Props: f (GuideFeature), i (its place in the part, for the side), live (a Live or a figures map for fill),
   openLabel(label) (the words on each "where" link; default "Open <label>"), wordsLabel (default "Words here:"),
   idPrefix (default "guide-"); snippets picture, live (named liveBlock).

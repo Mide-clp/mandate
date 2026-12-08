@@ -1,6 +1,6 @@
 /**
- * The 3D medallion (platform/ui). Specimen renders a subject with its nodes in orbit and falls back to
- * the flat struck face; SpecimenMark is the face at mark size. three is loaded only when a Specimen mounts.
+ * The 3D medallion. Specimen renders a subject with its nodes in orbit. Its fallback is the flat struck face.
+ * SpecimenMark is the face at mark size. three loads only when a Specimen mounts.
  */
 export { default as Specimen } from './Specimen.svelte';
 export { default as SpecimenMark } from './SpecimenMark.svelte';

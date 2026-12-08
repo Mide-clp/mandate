@@ -1,8 +1,10 @@
-// Package mandate is Mandate's share-card theme: the day tokens of web/src/lib/styles/tokens.css (deep green,
-// hue 160, on a white card), Schibsted Grotesk, Literata for the headline (the verdict face), Azeret Mono for
-// the link, and the M mark in the accent's square.
+// Package mandate is Mandate's share-card theme.
+// It uses the day tokens of web/src/lib/styles/tokens.css: deep green, hue 160, on a white card.
+// The faces are Schibsted Grotesk, Literata for the headline, and Azeret Mono for the link.
+// The mark is the M in the accent square.
 //
-// Part tones: 1 the accent, then three lighter steps of the same green (the app has no ramp of its own yet).
+// Part tones: 1 is the accent, then three lighter steps of the same green.
+// The app has no colour ramp of its own.
 package mandate
 
 import (
@@ -47,7 +49,7 @@ func Theme() sharecard.Theme {
 			Regular: font("sans-400"), Medium: font("sans-500"), Bold: font("sans-600"), Mono: font("mono-500"),
 			Brand: font("brand-650"), Headline: font("headline-550"),
 		},
-		// web/src/lib/ui/Mark.svelte: an M standing on a base line, drawn in the accent's square (28 px, 5 px in).
+		// From web/src/lib/ui/Mark.svelte: an M on a base line, in the accent square (28 px, 5 px inset).
 		Mark: sharecard.Mark{ViewBox: 22, Radius: 8.0 / 28, Inset: 5.0 / 28, Shapes: []sharecard.Shape{
 			{D: "M3 18.5h16M5 15V5.5l6 6 6-6V15", Stroke: "on-mark", Width: 1.6},
 			{D: "M3 3.5h4M15 3.5h4", Stroke: "on-mark", Width: 1},

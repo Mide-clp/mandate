@@ -1,22 +1,37 @@
 <!--
-  Button: the one interactive control (looks from tokens).
-  Variants: primary (the accent fill, shadow.xs), accent (btn.accent: at most one per screen, for a brand whose primary is
-  ink; the same as primary until the brand splits them), neutral (a filled surface with a quiet hairline and shadow.xs;
-  secondary), destructive (red label; a red-tinted fill on hover), destructive-solid (dialog confirm), ghost (quiet row
-  verb), link (inline), tool (the stage tool, on state filled grey).
-  Sizes: sm, md, lg, kill (control.sm 32, md 36, lg 44, xl 56; a brand changes them). Corners are radius.control (8 px
-  by default; a brand sets a pill there), sm uses radius.control-sm; icon-only buttons are squares of the control height.
-  Motion: on hover and focus-visible the hover face (btn.*.fill) fades in over motion.fast; with btn.sweep at 100% it
-  instead grows from the left over motion.fill and the label inverts under its edge, exiting to the right on leave. The fill is an aria-hidden mirror of the label face whose
-  text is generated content (data-t), so accessible names and textContent carry the label once. With orb, a trailing
-  arrow orb's arrow slides out and back in. Press: scale .97 plus the 10 percent layer (tool: .92 with a spring release);
-  never on kill or link. Pending keeps the variant surface, swaps the glyph for the spinner and runs a 2 px progress line.
-  Only clip-path, translate, scale and opacity animate; reduced motion keeps every state and drops the movement.
-  Ten states: default, hover, focus-visible, pressed, selected, unavailable (aria-disabled with a reason tooltip and an
-  sr-only description), pending (width locked), error (line under the control with Retry), empty (a sentence instead of
-  a button), loading (skeleton pill). While the app is paused (the paused prop, else ui.paused) every primary and accent except the one that
-  resumes it renders as neutral, unless allowWhilePaused is set. data-variant, data-size and data-state mirror the props for
-  tests (a caller's own data-component wins, e.g. HaltControl); stories force pointer states through .storybook/preview.css.
+  Button: the one interactive control. Its look comes from tokens.
+  Variants:
+    primary: the accent fill, shadow.xs.
+    accent: btn.accent. Use one per screen at most. It is for a brand whose primary is ink.
+      It is the same as primary until the brand sets them apart.
+    neutral: a filled surface with a quiet hairline and shadow.xs (secondary).
+    destructive: a red label, with a red-tinted fill on hover.
+    destructive-solid: the confirm button of a dialog.
+    ghost: a quiet verb in a row. link: inline. tool: the stage tool; the on state is filled grey.
+  Sizes: sm, md, lg, kill (control.sm 32, md 36, lg 44, xl 56). A brand can change them.
+  Corners use radius.control (8 px by default; a brand can set a pill). sm uses radius.control-sm.
+  Icon-only buttons are squares with the control height.
+  Motion: on hover and focus-visible, the hover face (btn.*.fill) fades in over motion.fast.
+  With btn.sweep at 100%, the face grows from the left over motion.fill instead.
+  The label inverts below its edge, and the face exits to the right on leave.
+  The fill is an aria-hidden copy of the label face. Its text is generated content (data-t).
+  Thus accessible names and textContent contain the label one time only.
+  With orb, the arrow of a trailing orb slides out and back in.
+  Press: scale .97 plus the 10 percent layer. tool: .92 with a spring release. kill and link do not press.
+  Pending keeps the variant surface, shows the spinner in place of the glyph and runs a 2 px progress line.
+  Only clip-path, translate, scale and opacity animate. Reduced motion keeps each state and stops the movement.
+  Ten states:
+    default, hover, focus-visible, pressed, selected.
+    unavailable: aria-disabled, with a reason tooltip and an sr-only description.
+    pending: the width stays the same.
+    error: a line below the control, with Retry.
+    empty: a sentence in place of the button.
+    loading: a skeleton pill.
+  While the app is paused (the paused prop, else ui.paused), each primary and accent button renders as neutral.
+  Exceptions: the button that resumes the app, and a button with allowWhilePaused.
+  data-variant, data-size and data-state copy the props for tests.
+  The data-component of a caller has priority (for example, HaltControl).
+  Stories force pointer states through .storybook/preview.css.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -35,10 +50,10 @@
     variant?: Variant; size?: Size; glyph?: GlyphName; selected?: boolean; unavailable?: string; pending?: boolean; pendingLabel?: string;
     error?: string; empty?: string; loading?: boolean; onclick?: (e: MouseEvent) => void; onretry?: () => void; type?: 'button' | 'submit';
     href?: string; current?: boolean; allowWhilePaused?: boolean; iconOnly?: boolean; orb?: boolean; class?: string;
-    /** The app is paused or halted: a primary renders neutral unless allowWhilePaused. Defaults to ui.paused. */
+    /** The app is paused or halted. A primary renders as neutral unless allowWhilePaused is set. Default: ui.paused. */
     paused?: boolean;
     children?: Snippet;
-    /** Passed through to the anchor when href is set (external links). */
+    /** Goes to the anchor when href is set (external links). */
     target?: string; rel?: string;
   } & Omit<HTMLButtonAttributes, 'type' | 'onclick' | 'class'> = $props();
 
@@ -62,7 +77,7 @@
     loading ? 'loading' : empty ? 'empty' : pending ? 'pending' : isUnavailable ? 'unavailable' : error ? 'error' : isSelected ? 'selected' : 'default',
   );
   const scales = $derived(size !== 'kill' && effectiveVariant !== 'link');
-  /** The growing fill: every pill but the inline link and the round tool (which lifts instead). */
+  /** The growing fill: on each pill, but not on the inline link or the round tool. The tool lifts instead. */
   const fills = $derived(effectiveVariant !== 'link' && !tool);
 
   $effect.pre(() => { if (pending && el && lockedWidth === null) lockedWidth = el.offsetWidth; if (!pending) lockedWidth = null; });
@@ -74,8 +89,9 @@
   const glyphSize = $derived<16 | 20>(size === 'sm' ? 16 : round || size === 'lg' || size === 'kill' ? 20 : 16);
 
   /**
-   * Mirrors the label face into the inverted fill face. Text nodes become span[data-t] whose ::before prints the text,
-   * so the copy is visible but never part of textContent or the accessibility tree; ids and live regions are dropped.
+   * Copies the label face into the inverted fill face. Each text node becomes a span[data-t].
+   * The ::before of the span prints the text. Thus the text shows, but it is not in textContent or the accessibility tree.
+   * The copy drops ids and live regions.
    */
   function mirror(node: HTMLElement, src: HTMLElement | null) {
     let mo: MutationObserver | null = null;
@@ -85,7 +101,7 @@
       const texts: Text[] = [];
       while (walker.nextNode()) texts.push(walker.currentNode as Text);
       for (const t of texts) {
-        // Whitespace between flex items is not rendered; as a span it would become an extra item and widen the gap.
+        // The browser does not render whitespace between flex items. As a span, it becomes an extra item and makes the gap wider.
         if (!t.data.trim() && t.parentNode === c) { t.remove(); continue; }
         const s = document.createElement('span'); s.dataset.t = t.data; t.replaceWith(s);
       }
@@ -187,7 +203,7 @@
   .btn-wrap { display: inline-flex; flex-direction: column; align-items: flex-start; gap: var(--size-1); max-width: 100%; vertical-align: middle; }
   .btn-wrap.block { display: flex; width: 100%; }
 
-  /* Each variant sets five colours; the box, the fill face and the orb read them. */
+  /* Each variant sets five colours. The box, the fill face and the orb use them. */
   .btn {
     --b-bg: var(--bg-surface, var(--bg-app)); --b-fg: var(--fg); --b-border: var(--btn-border); --b-shadow: var(--shadow-xs); --b-fill: var(--btn-neutral-fill); --b-fill-fg: var(--btn-neutral-fill-fg); --b-hover-border: var(--border-hover);
     position: relative; isolation: isolate; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; flex: none;
@@ -203,7 +219,7 @@
   .btn[data-variant="ghost"] { --b-bg: transparent; --b-border: transparent; --b-shadow: none; --b-hover-border: transparent; --b-fill: var(--btn-ghost-fill); --b-fill-fg: var(--btn-ghost-fill-fg); }
   .btn[data-variant="tool"] { --b-border: var(--tool-border); }
 
-  /* Sizes: control.sm, md, lg and the 56 px phone kill bar. The face owns the padding so the fill face lines up exactly. */
+  /* Sizes: control.sm, md, lg and the 56 px phone kill bar. The face has the padding, so the fill face aligns exactly. */
   .btn[data-size="sm"] { border-radius: var(--radius-control-sm, var(--radius-control, var(--radius-md))); height: var(--control-sm); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); --pad: 10px; --gap: 6px; --orb: 18px; --h: var(--control-sm); }
   .btn[data-size="md"] { height: var(--control-md); font-size: var(--text-body); line-height: var(--text-body-lh); --pad: var(--size-3); --gap: 6px; --orb: 20px; --h: var(--control-md); }
   .btn[data-size="lg"] { height: var(--control-lg); font-size: var(--text-body); line-height: var(--text-body-lh); --pad: var(--size-5); --gap: var(--size-2); --orb: 28px; --h: var(--control-lg); }
@@ -218,25 +234,25 @@
   .btn.has-orb .face { padding-inline-end: calc((var(--h) - 2px - var(--orb)) / 2); }
   .btn.icon-only .face { width: 100%; }
   .text { display: inline-block; }
-  /* Glyphs centre on the label's line box, nudged to its x-height so arrows sit with lowercase letters. */
+  /* Glyphs align to the center of the label line box, moved to its x-height, so arrows align with lowercase letters. */
   .face :global(.glyph) { vertical-align: 0; translate: 0 -0.5px; }
   .btn.icon-only .face :global(.glyph) { translate: none; }
 
-  /* The hover face: same layout, the btn.*.fill colours. It fades in place by default; btn.sweep (100%) reveals it from
-     the left instead, and on leave it exits to the right. */
+  /* The hover face: the same layout, with the btn.*.fill colours. By default it fades in place.
+     With btn.sweep (100%), it shows from the left and exits to the right on leave. */
   .inv { position: absolute; inset: 0; z-index: 1; border-radius: inherit; background: var(--b-fill); color: var(--b-fill-fg); --orb-ink: var(--b-fill); pointer-events: none; opacity: 0; clip-path: inset(0 var(--btn-sweep, 0%) 0 0); }
   .btn[data-leave="true"] .inv { clip-path: inset(0 0 0 var(--btn-sweep, 0%)); }
   .inv :global([data-t])::before { content: attr(data-t); }
   .btn[data-variant="ghost"] .face { --orb-ink: var(--bg-app); }
   @media (hover: hover) { .btn:hover .inv { clip-path: inset(0); opacity: 1; } }
   .btn:focus-visible .inv { clip-path: inset(0); opacity: 1; }
-  /* The hairline takes the fill's colour the moment the pointer arrives (the fill face is clipped inside the border),
-     so the outline closes first and the fill sweeps into it, with no fringe of the rest colour left at the edge. */
+  /* The hairline gets the fill colour when the pointer arrives. The border clips the fill face.
+     Thus the outline closes first and the fill sweeps into it. No edge of the rest colour stays. */
   @media (hover: hover) { .btn:not([aria-disabled="true"], [data-variant="link"], [data-variant="tool"]):hover { border-color: var(--b-hover-border, var(--b-fill)); } }
   .btn:not([aria-disabled="true"], [data-variant="link"], [data-variant="tool"]):focus-visible { border-color: var(--b-hover-border, var(--b-fill)); }
   .btn:is([aria-disabled="true"]) .inv { display: none; }
 
-  /* Trailing arrow orb (Creative Studio): a solid disc in the label colour; its arrow slides out right, a twin slides in. */
+  /* Trailing arrow orb: a solid disc in the label colour. Its arrow slides out to the right, and a second arrow slides in. */
   .orb { position: relative; display: inline-grid; place-items: center; width: var(--orb); height: var(--orb); margin-inline-start: 2px; border-radius: var(--radius-pill); background: currentColor; overflow: hidden; flex: none; }
   .orb :global(.glyph) { grid-area: 1 / 1; color: var(--orb-ink); translate: none; }
   .orb :global(.a2) { translate: -160% 0; }
@@ -250,13 +266,13 @@
   .btn[data-variant="link"] { height: auto; padding: 0; border: 0; border-radius: 0; overflow: visible; background: none; font: inherit; font-weight: 400; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; cursor: pointer; display: inline; vertical-align: baseline; }
   .btn[data-variant="link"] .face { display: inline; padding: 0; height: auto; }
   a.btn { cursor: pointer; }
-  .btn[aria-disabled="true"] { cursor: default; } /* unavailable or in flight: the arrow, and the reason tip says why */
-  /* Link (Newsprint): the resting underline stays; a red stroke draws in from the left on hover and focus. */
+  .btn[aria-disabled="true"] { cursor: default; } /* Unavailable or in flight: the arrow cursor. The reason tip gives the reason. */
+  /* Link: the underline stays at rest. On hover and focus, a red stroke draws in from the left. */
   .btn[data-variant="link"]::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0.11em; height: 1px; background: var(--link-hover); scale: 0 1; transform-origin: left; pointer-events: none; }
   @media (hover: hover) { .btn[data-variant="link"]:hover::before { scale: 1 1; } }
   .btn[data-variant="link"]:focus-visible::before { scale: 1 1; }
 
-  /* State layer: one film above both faces; on a filled (hovered) pill it takes the fill's label colour. */
+  /* State layer: one film above the two faces. On a filled (hovered) pill, it uses the label colour of the fill. */
   .btn::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; background: var(--layer-c, currentColor); opacity: 0; pointer-events: none; transition: opacity var(--motion-fast) var(--ease-in-place); }
   .btn[data-variant="link"]::after { content: none; }
   @media (hover: hover) {
@@ -270,17 +286,17 @@
   .btn:is([aria-pressed="true"], [aria-current]):is(:active, [data-pressed="true"])::after { opacity: var(--layer-selected-active); }
   .btn:is([aria-disabled="true"], [aria-busy="true"], [data-state="loading"])::after { opacity: 0; }
 
-  /* Selected (toggle, segmented choice, nav tab): a filled face and a firmer hairline; tool: filled (tool.on). */
+  /* Selected (toggle, segmented choice, nav tab): a filled face and a stronger hairline. tool: filled (tool.on). */
   .btn:is([aria-pressed="true"], [aria-current]):not([data-variant="tool"]) { --b-bg: var(--bg-element); --b-border: var(--border-hover); --b-shadow: none; }
   .btn:is([aria-pressed="true"], [aria-current])::after { opacity: 0; }
   .btn[data-variant="tool"][aria-pressed="true"] { --b-bg: var(--tool-on-bg); --b-fg: var(--tool-on-fg); --b-border: var(--border-hover); --b-shadow: none; }
   .btn[data-variant="tool"][aria-pressed="true"]::after { opacity: 0; }
   @media (hover: hover) { .btn[data-variant="tool"]:hover { --b-border: var(--tool-border-hover); } .btn[data-variant="tool"][aria-pressed="true"]:hover { --b-border: var(--border-hover); } }
 
-  /* Unavailable: the same surface for every variant; the accent and the red never promise an action that cannot be taken. */
+  /* Unavailable: all variants use the same surface. The accent and the red must not show an action that is not possible. */
   .btn[aria-disabled="true"]:not([aria-busy="true"]) { --b-bg: var(--bg-subtle); --b-fg: var(--fg-muted); --b-border: var(--btn-border-quiet); --b-shadow: none; }
   .btn[data-variant="link"][aria-disabled="true"] { border: 0; }
-  /* Pending keeps the variant's surface; neutral and ghost labels go muted, the line under them carries the progress. */
+  /* Pending keeps the variant surface. Neutral and ghost labels become muted. The line below them shows the progress. */
   .btn[aria-busy="true"]:is([data-variant="neutral"], [data-variant="ghost"]) { --b-fg: var(--fg-muted); }
   .progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; z-index: 3; overflow: hidden; pointer-events: none; }
   .progress::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 40%; background: currentColor; opacity: 0.9; }
@@ -294,7 +310,7 @@
     .btn[data-variant="link"]:is(:hover, :focus-visible)::before { transition: scale var(--motion-enter) var(--ease-enter); }
     .btn:not([data-size="kill"], [data-variant="link"]) { transition: scale var(--motion-fast) var(--ease-enter), translate var(--motion-lift) var(--ease-studio); }
     .btn:not([data-size="kill"], [data-variant="link"], [aria-disabled="true"]):is(:active, [data-pressed="true"]) { scale: 0.97; }
-    /* Tool (Feather Atlas): lifts 2 px on hover, presses to .92 and springs back. */
+    /* Tool: lifts 2 px on hover, presses to .92 and springs back. */
     .btn[data-variant="tool"]:not([aria-disabled="true"]) { transition: scale var(--motion-lift) var(--ease-spring), translate var(--motion-lift) var(--ease-studio); }
     @media (hover: hover) { .btn[data-variant="tool"]:not([aria-disabled="true"]):hover { translate: 0 -2px; } }
     .btn[data-variant="tool"]:not([aria-disabled="true"]):is(:active, [data-pressed="true"]) { scale: 0.92; transition-duration: var(--motion-fast); }

@@ -9,18 +9,18 @@ import (
 	"strconv"
 )
 
-// HeliusRPC reads accounts through Helius's Solana RPC: getMultipleAccounts
-// for the tier A reserves (curve or pool account and vaults, one call) and
-// for mint supply, plus getTransactionsForAddress for the stream's
-// reconnect backfill. The key travels in the URL (?api-key=), so the URL is
-// never logged or returned: errors name the host only, and Resp.URL is
-// SafeURL. Credits (helius.dev/docs/billing/credits): standard
-// RPC 1 (getMultipleAccounts by inference, U); getTransactionsForAddress 10
-// a call of up to 100 full transactions or 1,000 signatures.
+// HeliusRPC reads accounts through the Helius Solana RPC.
+// getMultipleAccounts reads the tier A reserves in one call: the curve or pool account and the vaults.
+// It also reads the mint supply.
+// getTransactionsForAddress fills the gap after the stream connects again.
+// The key is in the URL (?api-key=), so the client never logs or returns the URL.
+// Errors name only the host, and Resp.URL is SafeURL.
+// Credits (helius.dev/docs/billing/credits): a standard RPC call is 1.
+// getTransactionsForAddress is 10 for a call of up to 100 full transactions or 1,000 signatures.
 type HeliusRPC struct {
 	url  string // keyed
 	vx   *vendorCaller
-	hist *vendorCaller // getTransactionsForAddress: kept to the DAS and enhanced rate, which is the lower one
+	hist *vendorCaller // getTransactionsForAddress: uses the DAS and enhanced rate, which is lower
 }
 
 const HeliusRPCBase = "https://mainnet.helius-rpc.com"
@@ -34,8 +34,8 @@ type RPCError struct {
 
 func (e *RPCError) Error() string { return fmt.Sprintf("rpc %s: %d %s", e.Method, e.Code, e.Message) }
 
-// heliusCall posts one JSON-RPC request through vx and decodes result into
-// out. params is the JSON-RPC params value (a list, or an object for DAS).
+// heliusCall posts one JSON-RPC request through vx and decodes result into out.
+// params is the JSON-RPC params value: a list, or an object for DAS.
 func heliusCall(ctx context.Context, vx *vendorCaller, keyedURL, method string, credits float64, params any, out any) (*Resp, error) {
 	if vx == nil {
 		return nil, fmt.Errorf("helius: client not configured")
@@ -74,9 +74,8 @@ func heliusCall(ctx context.Context, vx *vendorCaller, keyedURL, method string, 
 	return r, nil
 }
 
-// Account is one account read in base64: its owner program, lamports and
-// raw data. The curve and pool layouts are decoded by the desk's decoder,
-// not here.
+// Account is one account read in base64: its owner program, lamports and raw data.
+// The desk's decoder decodes the curve and pool layouts.
 type Account struct {
 	Address    string
 	Owner      string
@@ -86,14 +85,14 @@ type Account struct {
 	Data       []byte
 }
 
-// AccountsRead is a getMultipleAccounts reply: the context slot and one
-// entry per asked address, nil where the account does not exist.
+// AccountsRead is a getMultipleAccounts reply: the context slot and one entry for each requested address.
+// The entry is nil when the account does not exist.
 type AccountsRead struct {
 	Slot     uint64
 	Accounts []*Account
 }
 
-// RPCMultipleMax is the most addresses getMultipleAccounts takes.
+// RPCMultipleMax is the maximum number of addresses in one getMultipleAccounts call.
 const RPCMultipleMax = 100
 
 type rpcAccountB64 struct {
@@ -147,12 +146,12 @@ func (h *HeliusRPC) MultipleAccounts(ctx context.Context, addresses []string) (*
 	return read, r, nil
 }
 
-// MintAccount is a parsed mint: supply in base units, decimals, authorities
-// and the owner program (SPL Token or Token-2022). Extensions are the
-// Token-2022 extensions in the order the node lists them (none for SPL
-// Token); MetadataUpdateAuthority is the tokenMetadata extension's update
-// authority, nil when the extension is absent or the authority is revoked
-// (HasTokenMetadata tells the two apart).
+// MintAccount is a parsed mint.
+// It holds the supply in base units, decimals, authorities and the owner program (SPL Token or Token-2022).
+// Extensions are the Token-2022 extensions, in the order of the node. SPL Token has none.
+// MetadataUpdateAuthority is the update authority of the tokenMetadata extension.
+// It is nil when the extension is missing or the authority is revoked.
+// HasTokenMetadata tells which of the two is true.
 type MintAccount struct {
 	Address                 string
 	Program                 string // owner program id
@@ -163,14 +162,14 @@ type MintAccount struct {
 	Extensions              []MintExtension
 	HasTokenMetadata        bool
 	MetadataUpdateAuthority *string
-	// The tokenMetadata extension's name, symbol and uri, as the node gives
-	// them; empty when the extension is absent.
+	// The name, symbol and uri of the tokenMetadata extension, as the node gives them.
+	// They are empty when the extension is missing.
 	MetadataName   string
 	MetadataSymbol string
 	MetadataURI    string
 }
 
-// ExtensionNames are the mint's Token-2022 extension names, in order.
+// ExtensionNames returns the Token-2022 extension names of the mint, in order.
 func (m *MintAccount) ExtensionNames() []string {
 	out := make([]string, 0, len(m.Extensions))
 	for _, e := range m.Extensions {
@@ -179,9 +178,9 @@ func (m *MintAccount) ExtensionNames() []string {
 	return out
 }
 
-// Mints reads up to 100 mint accounts parsed (1 credit), keyed by mint; a
-// missing account or one that is not a mint is absent. The slot is the
-// reply's context slot.
+// Mints reads up to 100 parsed mint accounts (1 credit). The map key is the mint.
+// The map does not have missing accounts or accounts that are not mints.
+// The slot is the context slot of the reply.
 func (h *HeliusRPC) Mints(ctx context.Context, mints []string) (uint64, map[string]*MintAccount, *Resp, error) {
 	if len(mints) == 0 {
 		return 0, map[string]*MintAccount{}, nil, nil
@@ -222,8 +221,8 @@ func (h *HeliusRPC) Mints(ctx context.Context, mints []string) (uint64, map[stri
 	return out.Context.Slot, res, r, nil
 }
 
-// HistoryOptions select a getTransactionsForAddress page. Full asks for
-// whole transactions (at most 100 a page) instead of signatures (1,000).
+// HistoryOptions select a getTransactionsForAddress page.
+// Full asks for full transactions (up to 100 a page), not signatures (up to 1,000).
 type HistoryOptions struct {
 	Full            bool
 	Limit           int
@@ -231,27 +230,27 @@ type HistoryOptions struct {
 	PaginationToken string // from the previous page
 	FromSlot        uint64 // gte, 0 for none
 	ToSlot          uint64 // lte, 0 for none
-	Status          string // succeeded, failed or any ("" leaves the vendor's default)
+	Status          string // succeeded, failed or any ("" uses the vendor default)
 }
 
-// HistoryPage is one page: Data holds one raw entry per transaction (the
-// getTransaction shape when Full, else a signature row), and the token for
-// the next page ("" at the end).
+// HistoryPage is one page.
+// Data holds one raw entry for each transaction.
+// With Full, the entry has the getTransaction shape. Otherwise it is a signature row.
+// The page also holds the token for the next page. The token is "" at the end.
 type HistoryPage struct {
 	Data            []json.RawMessage `json:"data"`
 	PaginationToken string            `json:"paginationToken"`
 }
 
-// TransactionsForAddress reads one page of an address's history (10
-// credits). The stream's backfill reads the curve or pool across a gap's
-// slots with Full and Ascending.
+// TransactionsForAddress reads one page of the history of an address (10 credits).
+// To fill a gap in the stream, it reads the curve or pool across the gap's slots, with Full and Ascending.
 func (h *HeliusRPC) TransactionsForAddress(ctx context.Context, address string, o HistoryOptions) (*HistoryPage, *Resp, error) {
 	opts := map[string]any{}
 	if o.Full {
 		opts["transactionDetails"] = "full"
 		opts["encoding"] = "base64"
-		// Version 1 transactions are on chain since 2026; asking for 0
-		// fails the whole page with -32015.
+		// Version 1 transactions exist on chain.
+		// A request with version 0 fails the full page with -32015.
 		opts["maxSupportedTransactionVersion"] = 1
 		if o.Limit <= 0 || o.Limit > 100 {
 			o.Limit = 100
@@ -294,48 +293,47 @@ func (h *HeliusRPC) TransactionsForAddress(ctx context.Context, address string, 
 	return &page, r, nil
 }
 
-// MintExtension is one Token-2022 extension of a mint as jsonParsed gives
-// it: the extension's name (metadataPointer, tokenMetadata,
-// transferFeeConfig, ...; an extension the node cannot parse comes back as
-// unparseableExtension) and its state, kept raw.
+// MintExtension is one Token-2022 extension of a mint, as jsonParsed gives it.
+// It holds the extension name, for example metadataPointer, tokenMetadata or transferFeeConfig.
+// If the node cannot parse an extension, the name is unparseableExtension.
+// It also holds the raw state of the extension.
 type MintExtension struct {
 	Name  string          `json:"extension"`
 	State json.RawMessage `json:"state,omitempty"`
 }
 
 // ParsedAccount is one account of a jsonParsed getMultipleAccounts read.
-// A program the node parses (SPL Token, Token-2022) fills Parsed; any other
-// account comes back in base64 and fills Data.
+// For a program that the node parses (SPL Token, Token-2022), Parsed is set.
+// Other accounts come back in base64, and Data is set.
 type ParsedAccount struct {
 	Address  string
 	Owner    string
 	Lamports uint64
 	Space    uint64
-	Parsed   *ParsedData // nil when the node returned raw bytes
+	Parsed   *ParsedData // nil when the node returns raw bytes
 	Data     []byte      // the raw bytes when Parsed is nil
 }
 
-// ParsedData is the parsed body of an account: its program name as the node
-// reports it (spl-token, spl-token-2022), its type (mint, account) and info.
+// ParsedData is the parsed body of an account.
+// It holds the program name from the node (spl-token, spl-token-2022), the type (mint, account) and info.
 type ParsedData struct {
 	Program string          `json:"program"`
 	Type    string          `json:"type"`
 	Info    json.RawMessage `json:"info"`
 }
 
-// ParsedAccountsRead is a jsonParsed getMultipleAccounts reply: the context
-// slot and one entry per asked address, nil where the account does not
-// exist.
+// ParsedAccountsRead is a jsonParsed getMultipleAccounts reply.
+// It holds the context slot and one entry for each requested address.
+// The entry is nil when the account does not exist.
 type ParsedAccountsRead struct {
 	Slot     uint64
 	Accounts []*ParsedAccount
 }
 
-// ParsedAccounts reads up to 100 accounts with jsonParsed encoding in one
-// call (1 credit): mints and token accounts come back parsed, the curve and
-// pool accounts as bytes. The rug screen's stage A batch
-// reads the mint, the curve or pool, both vaults, the LP mint and the
-// creator's token account this way.
+// ParsedAccounts reads up to 100 accounts with jsonParsed encoding in one call (1 credit).
+// Mints and token accounts come back parsed. The curve and pool accounts come back as bytes.
+// Stage A of the rug screen uses it in one batch.
+// The batch reads the mint, the curve or pool, the two vaults, the LP mint and the creator's token account.
 func (h *HeliusRPC) ParsedAccounts(ctx context.Context, addresses []string) (*ParsedAccountsRead, *Resp, error) {
 	if len(addresses) == 0 {
 		return &ParsedAccountsRead{}, nil, nil
@@ -403,8 +401,7 @@ func (h *HeliusRPC) ParsedAccounts(ctx context.Context, addresses []string) (*Pa
 	return read, r, nil
 }
 
-// parsedMintInfo is a jsonParsed mint's info, Token-2022 extensions
-// included.
+// parsedMintInfo is the info of a jsonParsed mint, with the Token-2022 extensions.
 type parsedMintInfo struct {
 	Supply          string          `json:"supply"`
 	Decimals        int             `json:"decimals"`
@@ -440,9 +437,9 @@ func (p parsedMintInfo) mint(address, program string) (*MintAccount, error) {
 	return m, nil
 }
 
-// Mint reads the account as a parsed mint: Token-2022 extensions and the
-// tokenMetadata update authority included. ok is false when the account is
-// not a parsed mint (another program, or a token account).
+// Mint reads the account as a parsed mint.
+// The result includes the Token-2022 extensions and the tokenMetadata update authority.
+// ok is false when the account is not a parsed mint, for example a different program or a token account.
 func (a *ParsedAccount) Mint() (m *MintAccount, ok bool, err error) {
 	if a == nil || a.Parsed == nil || a.Parsed.Type != "mint" {
 		return nil, false, nil
@@ -455,8 +452,8 @@ func (a *ParsedAccount) Mint() (m *MintAccount, ok bool, err error) {
 	return m, true, err
 }
 
-// TokenAccount is a parsed token account: its mint, owner and amount in
-// base units, and the program that owns it.
+// TokenAccount is a parsed token account.
+// It holds its mint, owner, amount in base units, and owner program.
 type TokenAccount struct {
 	Address string
 	Program string
@@ -466,8 +463,8 @@ type TokenAccount struct {
 	State   string // initialized, frozen
 }
 
-// TokenAccount reads the account as a parsed token account. ok is false when
-// it is not one.
+// TokenAccount reads the account as a parsed token account.
+// ok is false when the account is not a token account.
 func (a *ParsedAccount) TokenAccount() (t *TokenAccount, ok bool, err error) {
 	if a == nil || a.Parsed == nil || a.Parsed.Type != "account" {
 		return nil, false, nil
@@ -493,25 +490,25 @@ func (a *ParsedAccount) TokenAccount() (t *TokenAccount, ok bool, err error) {
 	return &TokenAccount{Address: a.Address, Program: a.Owner, Mint: info.Mint, Owner: info.Owner, Amount: amt, State: info.State}, true, nil
 }
 
-// LargestTokenAccount is one row of getTokenLargestAccounts: a token account and
-// its balance in base units.
+// LargestTokenAccount is one row of getTokenLargestAccounts: a token account and its balance in base units.
 type LargestTokenAccount struct {
 	Address  string
 	Amount   uint64
 	Decimals int
 }
 
-// LargestAccountsRead is a getTokenLargestAccounts reply: the context slot
-// and up to 20 token accounts, largest first.
+// LargestAccountsRead is a getTokenLargestAccounts reply.
+// It holds the context slot and up to 20 token accounts, largest first.
 type LargestAccountsRead struct {
 	Slot     uint64
 	Accounts []LargestTokenAccount
 }
 
-// TokenLargestAccounts reads a mint's 20 largest token accounts (1 credit,
-// standard RPC). The reply names token accounts, not their owners; the rug
-// screen reads the owners with ParsedAccounts. A mint the node has not seen
-// yet answers with an RPCError (a fresh mint can lag a few seconds).
+// TokenLargestAccounts reads the 20 largest token accounts of a mint (1 credit, standard RPC).
+// The reply names token accounts, not their owners.
+// The rug screen reads the owners with ParsedAccounts.
+// For a mint that the node does not know yet, the reply is an RPCError.
+// A new mint can be a few seconds late.
 func (h *HeliusRPC) TokenLargestAccounts(ctx context.Context, mint string) (*LargestAccountsRead, *Resp, error) {
 	var out struct {
 		Context struct {
@@ -539,9 +536,9 @@ func (h *HeliusRPC) TokenLargestAccounts(ctx context.Context, mint string) (*Lar
 	return read, r, nil
 }
 
-// Call is one JSON-RPC request of any method at the credits given, through
-// the same rate share, meter and key handling as the named methods (a
-// desk's paper orders simulate and read accounts with it).
+// Call sends one JSON-RPC request of any method, at the given credits.
+// It uses the same rate share, meter and key handling as the named methods.
+// The paper orders of a desk use it to simulate and read accounts.
 func (h *HeliusRPC) Call(ctx context.Context, method string, credits float64, params any, out any) (*Resp, error) {
 	return heliusCall(ctx, h.vx, h.url, method, credits, params, out)
 }

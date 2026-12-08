@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// All bodies here are synthetic; no vendor reply is copied into the repo.
+// All bodies here are invented. The repo holds no copy of a vendor reply.
 
 const fakeCGKey = "test-key-not-real"
 

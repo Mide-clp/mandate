@@ -11,11 +11,12 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Fresh creates an empty database on the server LONGTAIL_TEST_DSN names
-// (<name>_t<time>; the named database itself need not exist) and drops it
-// when the test ends, so a test that checks a schema from nothing never sees
-// another suite's rows. It returns the new database's DSN; skipped and
-// refused as DSN is.
+// Fresh makes an empty database, <name>_t<time>, on the server in LONGTAIL_TEST_DSN.
+// The database in the DSN does not have to exist.
+// Fresh drops the new database when the test ends.
+// Thus a schema test never sees rows from a different suite.
+// It returns the DSN of the new database.
+// It skips and refuses as DSN does.
 func Fresh(t testing.TB) string {
 	t.Helper()
 	dsn := DSN(t)

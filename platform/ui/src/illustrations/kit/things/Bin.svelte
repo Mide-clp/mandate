@@ -1,7 +1,7 @@
 <!--
-  Bin: where the noise goes, a slate bin of pale coins under a short chute.
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  Bin: the place for the noise. A slate bin of pale coins below a short chute.
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import Box from '../Box.svelte';
@@ -11,7 +11,6 @@
 </script>
 
 <g transform="translate(85 -4.5)">
-    <!-- the noise chute and the bin -->
     <Box x={-58} y={30} w={40} d={34} h={20} ramp="sl" top="sl3" shadow={14}>
       {#snippet onLeft()}<rect class="sl1" x="6" y="6" width="28" height="3" rx="1.5" opacity="0.7" />{/snippet}
     </Box>

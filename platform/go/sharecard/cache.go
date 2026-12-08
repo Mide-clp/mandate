@@ -10,8 +10,9 @@ import (
 	"sync"
 )
 
-// Key is the card's content hash: the same theme, words, numbers and size always give the same key, and any
-// change gives a new one. It is the cache key and the image's ETag.
+// Key is the content hash of the card.
+// The same theme, words, numbers and size always give the same key. A change gives a new key.
+// It is the cache key and the ETag of the image.
 func (r *Renderer) Key(c Card, s Size) string {
 	b, _ := json.Marshal(struct {
 		V    string
@@ -23,7 +24,8 @@ func (r *Renderer) Key(c Card, s Size) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// cache keeps recent PNGs in memory (least recently used out first) and, with a folder, on disk.
+// cache keeps recent PNGs in memory and removes the least recently used first.
+// If it has a folder, it also keeps them on disk.
 type cache struct {
 	dir   string
 	max   int
@@ -70,7 +72,8 @@ func (c *cache) put(key string, b []byte) {
 	if c.dir == "" {
 		return
 	}
-	// Write then rename, so a reader never sees half a file. A failed write only costs a redraw later.
+	// Write, then rename, so a reader never sees a partial file.
+	// After a failed write, the card is drawn again later.
 	p := c.path(key)
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 		return

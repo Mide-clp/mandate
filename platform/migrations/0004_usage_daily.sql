@@ -1,6 +1,6 @@
--- Daily use per subject (user, team or IP) and resource, for go/fairuse
--- PGCounter: the service's shared keys are split fairly among many users.
--- Re-runnable.
+-- Daily use for each subject (user, team or IP) and resource, for go/fairuse PGCounter.
+-- go/fairuse shares the service keys fairly among many users.
+-- You can run this file again.
 create table if not exists usage_daily (
     day        date not null,
     subject    text not null,

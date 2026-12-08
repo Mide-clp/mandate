@@ -1,15 +1,15 @@
 <!--
-  Sparkline: the word-sized score history beside the printed evidence score on the Subject page (component-sparkline,
-  geometry from component-micro-chart). Plain SVG 100 by 20, 3 px inner padding, x evenly spaced by synthesis order,
-  y domain at least 20 points wide centred on the data, clamped 0 to 100; a failed synthesis (null) breaks the line.
-  The latest point is the accent dot. Trace draw (component-signature-motion): on the first mount for this subject in
-  the session, a clip rect scales in from the left over 200 ms and the dot lands at 200 to 280 ms; any later mount,
-  keyboard arrival or reduced motion renders it formed. One point renders no svg and the caption "first synthesis".
-  Shared by platform/ui: any series, not only scores. clamp bounds the y domain (default 0 to 100,
-  the score case; pass null for prices), minSpan is the narrowest domain drawn, label overrides the accessible
-  sentence, width the drawn width in px.
+  Sparkline: the small score history next to the printed evidence score on the Subject page.
+  It is plain SVG, 100 by 20, with 3 px inner padding. x is evenly spaced by synthesis order.
+  The y domain is at least 20 points wide, centred on the data, and clamped to 0 to 100.
+  A failed synthesis (null) breaks the line. The latest point is the accent dot.
+  Trace draw: on the first mount for this subject in the session, a clip rect scales in from the left over 200 ms.
+  The dot lands at 200 to 280 ms. Later mounts, keyboard arrival and reduced motion render it complete.
+  With one point, it renders no svg and the caption "first synthesis".
+  It accepts any series, not only scores.
   Props: points (oldest first), key (the subject id that owns the draw-once memory), first (caption text for one
-  point), clamp, minSpan, label, width.
+  point), clamp (the y domain bounds; default 0 to 100 for scores; give null for prices), minSpan (the narrowest
+  domain drawn), label (replaces the accessible sentence), width (the drawn width in px).
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -35,7 +35,7 @@
   });
   const x = (i: number) => (series.length < 2 ? 50 : 3 + (i * 94) / (series.length - 1));
   const y = (v: number) => 3 + 14 * (1 - (v - domain[0]) / (domain[1] - domain[0] || 1));
-  /** One polyline per unbroken run of scored points. */
+  /** One polyline for each continuous run of scored points. */
   const runs = $derived.by(() => {
     const out: string[] = []; let cur: string[] = [];
     series.forEach((v, i) => { if (v === null || v === undefined) { if (cur.length > 1) out.push(cur.join(' ')); cur = []; } else cur.push(`${x(i).toFixed(2)},${y(v).toFixed(2)}`); });

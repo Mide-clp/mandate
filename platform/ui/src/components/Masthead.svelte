@@ -1,10 +1,13 @@
 <!--
-  Masthead: the top of every list screen (editorial signatures; shared by platform/ui). The screen's name as the page h1 on the left, the dateline on the right (weekday and date, the edition
-  time in UTC, the app state from ui.state and ui.stateWords), and a 2 px ink rule under both: the newspaper masthead,
-  built only from live state. Editorial and opt-in: Screen no longer renders it by default (masthead="dateline").
-  Its dateline reads the micro and label roles, so it is sans and sentence case unless a brand sets otherwise. Hand: the dateline drops the edition time and sits under the title.
-  While the stream is lost (signal) it says so with the age.
-  Props: title, meta (extra dateline items, e.g. "PAPER" or "150 subjects"), stateWord (overrides ui.stateWords).
+  Masthead: the top of each list screen. It uses only live state.
+  Left: the screen name as the page h1. Right: the dateline.
+  The dateline has the weekday and date, the edition time in UTC, and the app state from ui.state and ui.stateWords.
+  A 2 px ink rule is below the two.
+  It is optional. Screen does not render it by default; set masthead="dateline".
+  The dateline uses the micro and label roles. Thus it is sans and sentence case unless a brand sets other values.
+  Hand: the dateline has no edition time, and it is below the title.
+  While the stream is lost (signal), the dateline says so, with the age.
+  Props: title, meta (extra dateline items, for example "PAPER" or "150 subjects"), stateWord (replaces ui.stateWords).
 -->
 <script lang="ts">
   import { clock, ageText, dateWords, hhmm } from '../context/clock.svelte';

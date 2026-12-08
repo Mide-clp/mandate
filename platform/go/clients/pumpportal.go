@@ -9,30 +9,30 @@ import (
 	"time"
 )
 
-// PumpPortal is the client for PumpPortal's free data streams
-// (wss://pumpportal.fun/api/data: subscribeNewToken, subscribeMigration).
-// The paid trade streams are never subscribed.
+// PumpPortal is the client for the free data streams of PumpPortal.
+// The endpoint is wss://pumpportal.fun/api/data, with subscribeNewToken and subscribeMigration.
+// The client never subscribes to the paid trade streams.
 //
-// Terms (vendor terms 9): one websocket connection at a time,
-// from the host's own address, never through a VPN or proxy. So:
-//   - Run holds a process wide slot; a second Run while one is active
-//     returns ErrPumpPortalBusy and opens nothing;
-//   - within Run, connections are strictly one after another, with a
-//     growing backoff between dials (2 s doubling to 5 minutes, reset after
-//     a connection that stayed up 2 minutes), because repeated connection
-//     attempts earn an hourly ban;
-//   - the dialer is a plain net.Dialer: proxy environment variables
-//     (HTTP_PROXY, HTTPS_PROXY, ALL_PROXY) are never read.
+// The vendor terms allow one websocket connection at a time.
+// The connection must come from the host's own address, never through a VPN or proxy. Thus:
+//   - Run holds one slot for the process.
+//     A second Run while one is active returns ErrPumpPortalBusy and opens nothing.
+//   - In Run, connections occur strictly one after the other.
+//     The backoff between dials starts at 2 s and doubles up to 5 minutes.
+//     It starts again after a connection that stays up for 2 minutes.
+//     Many connection attempts cause a ban of one hour.
+//   - The dialer is a plain net.Dialer.
+//     It never reads the proxy environment variables (HTTP_PROXY, HTTPS_PROXY, ALL_PROXY).
 //
-// The message fields are not documented; events are parsed permissively and
-// carry the raw message.
+// The message fields have no documentation.
+// The client parses events with few rules and keeps the raw message.
 type PumpPortal struct {
 	cfg  PumpPortalConfig
 	gate *Gate
 	loop *wsLoop
 
 	open      atomic.Int32 // connections open now (0 or 1)
-	maxOpen   atomic.Int32 // the most ever open at once
+	maxOpen   atomic.Int32 // the maximum number open at the same time
 	dials     atomic.Int64
 	messages  atomic.Int64
 	unmetered atomic.Int64
@@ -41,15 +41,15 @@ type PumpPortal struct {
 // PumpPortalURL is the data stream endpoint.
 const PumpPortalURL = "wss://pumpportal.fun/api/data"
 
-// ErrPumpPortalBusy is returned by Run when this process already holds the
-// one PumpPortal connection.
+// ErrPumpPortalBusy tells that this process already holds the one PumpPortal connection.
+// Run returns it.
 var ErrPumpPortalBusy = errors.New("pumpportal: a connection is already open in this process")
 
-// pumpPortalSlot is the process wide single connection slot.
+// pumpPortalSlot is the one connection slot of the process.
 var pumpPortalSlot = make(chan struct{}, 1)
 
-// PumpPortalConfig configures the client. With neither stream chosen, both
-// are subscribed.
+// PumpPortalConfig configures the client.
+// If the config selects no stream, the client subscribes to the two streams.
 type PumpPortalConfig struct {
 	URL         string // default PumpPortalURL
 	NewTokens   bool
@@ -57,22 +57,21 @@ type PumpPortalConfig struct {
 	OnEvent     func(PPEvent)
 	OnState     func(StreamEvent)
 	PingEvery   time.Duration // 30 s
-	IdleTimeout time.Duration // 120 s with no frame at all ends the connection
+	IdleTimeout time.Duration // 120 s with no frame ends the connection
 	MinBackoff  time.Duration // 2 s
 	MaxBackoff  time.Duration // 5 min
 	StableAfter time.Duration // 2 min
 	MeterEvery  time.Duration // 60 s
 }
 
-// PPEvent is one stream message about a token. Kind is new_token
-// (txType create), migration (txType migrate), or other.
+// PPEvent is one stream message about a token.
+// Kind is new_token (txType create), migration (txType migrate) or other.
 //
-// Fields as seen live for a create: signature,
-// traderPublicKey, txType, mint, solInPool, tokensInPool, initialBuy,
-// solAmount, newTokenBalance, marketCapSol, name, symbol, uri, pool. Pool
-// names the launchpad ("pump", "bonk", ...): the new token stream is not
-// pump.fun only. A migration message was not seen; its fields are parsed
-// the same way and kept raw.
+// The live fields of a create are signature, traderPublicKey, txType, mint, solInPool, tokensInPool,
+// initialBuy, solAmount, newTokenBalance, marketCapSol, name, symbol, uri and pool.
+// pool names the launchpad ("pump", "bonk", ...).
+// Thus the new token stream is not only pump.fun.
+// No migration message is recorded. The client parses its fields the same way and keeps them raw.
 type PPEvent struct {
 	Kind            string          `json:"-"`
 	TxType          string          `json:"txType"`
@@ -93,10 +92,10 @@ type PPEvent struct {
 	Raw             json.RawMessage `json:"-"`
 }
 
-// IsPumpFun reports whether the event is from pump.fun's curve (pool "pump").
+// IsPumpFun reports if the event is from the pump.fun curve (pool "pump").
 func (e *PPEvent) IsPumpFun() bool { return e.Pool == "pump" }
 
-// PumpPortal makes the client on this app's gate. Run starts it.
+// PumpPortal makes the client on the gate of this app. Run starts it.
 func (v *Vendors) PumpPortal(cfg PumpPortalConfig) *PumpPortal {
 	return newPumpPortal(cfg, v.gates["pumpportal.stream"], v.opts.NoWait)
 }
@@ -130,7 +129,7 @@ func newPumpPortal(cfg PumpPortalConfig, g *Gate, noWait bool) *PumpPortal {
 	p.loop = &wsLoop{URL: cfg.URL, Dial: directDial, PingEvery: cfg.PingEvery, IdleTimeout: cfg.IdleTimeout,
 		MinBackoff: cfg.MinBackoff, MaxBackoff: cfg.MaxBackoff, StableAfter: cfg.StableAfter, NoSleep: false,
 		OnDial: p.onDial, OnOpen: p.onOpen, OnMessage: p.onMessage, OnDown: p.onDown}
-	_ = noWait // the backoff is part of the terms: tests shorten it through the config, never skip it
+	_ = noWait // the terms require the backoff; tests make it shorter through the config, but never skip it
 	return p
 }
 
@@ -143,8 +142,8 @@ func (p *PumpPortal) state(e StreamEvent) {
 	}
 }
 
-// Run holds the one connection until ctx ends. It returns ErrPumpPortalBusy
-// at once when another Run in this process holds it.
+// Run holds the one connection until ctx ends.
+// It returns ErrPumpPortalBusy immediately when a different Run in this process holds the connection.
 func (p *PumpPortal) Run(ctx context.Context) error {
 	select {
 	case pumpPortalSlot <- struct{}{}:
@@ -167,8 +166,8 @@ func (p *PumpPortal) Run(ctx context.Context) error {
 	}()
 	err := p.loop.run(ctx)
 	close(done)
-	// The loop returns on ctx without a down call; the session's deferred
-	// close has run, so no connection is open.
+	// The loop returns on ctx without a down call.
+	// The deferred close of the session has run, so no connection is open.
 	if p.open.Load() > 0 {
 		p.open.Add(-1)
 		p.state(StreamEvent{Kind: "disconnected", Err: err})
@@ -216,7 +215,7 @@ func (p *PumpPortal) onOpen(c *wsConn) error {
 }
 
 func (p *PumpPortal) onDown(err error, attempt int, wait time.Duration) {
-	// onOpen counted the connection only if the dial succeeded.
+	// onOpen counts the connection only if the dial succeeds.
 	if p.open.Load() > 0 {
 		p.open.Add(-1)
 	}
@@ -246,8 +245,8 @@ func (p *PumpPortal) onMessage(msg []byte) {
 	}
 }
 
-// PumpPortalStats are the client's counters. MaxOpen is the most
-// connections ever open at once in this client, which must stay 1.
+// PumpPortalStats are the counters of the client.
+// MaxOpen is the maximum number of connections open at the same time. It must stay 1.
 type PumpPortalStats struct {
 	Open     int
 	MaxOpen  int

@@ -1,20 +1,25 @@
 <!--
-  Screen: the frame of a list screen (shared by platform/ui). The page head (the title as
-  the page h1 at text.h1 and, when mastMeta is given, one muted line under it), then the section's tab strip when tabs are passed (or a strip snippet in its place, such as a
-  stage rail), then the On this page map when parts are passed, then the screen's regions, then children, and, beside
-  main, the inspector aside (the docked Inspector). Desk grid minmax(0, 1fr) plus the docked pane's own width (the
-  Inspector's width token) while a docked inspector is open; one column on hand. A detail screen passes
-  masthead={false} and brings its own PageHeader in the header snippet. The app writes document.title itself.
-  Regions. The default regions are header, decision, note and list, in the memo's answer order, each passed as a
-  snippet prop of that name (unchanged). An app names its own regions with regions (a map of name to snippet, e.g.
-  { clause, evidence, timeline }) and sets their order with order (names from either set; regions not named in
-  order follow in the order given). Each renders as section[data-region=<name>], with an accessible name from
-  regionLabels when one is given. The aside's landmark name is asideLabel (default "Inspector").
-  The editorial Masthead (dateline in the corner, a 2 px ink rule) is opt-in: masthead="dateline". masthead={false}
-  drops the head.
-  Props: id (data-screen), title, masthead (true | false | 'dateline'; default true, the plain page head), mastMeta, tabs ({ pages, current, section }), parts (On this
-  page), main (false when the app's shell already holds the main landmark), regions, order, regionLabels,
-  asideLabel; snippets header, strip, decision, note, list, children, inspector.
+  Screen: the frame of a list screen. From top to bottom:
+    the page head: the title as the page h1 at text.h1, and one muted line below it when mastMeta is given;
+    the tab strip of the section when tabs are given (or a strip snippet in its place, such as a stage rail);
+    the On this page map when parts are given;
+    the regions of the screen, then children.
+  Next to main is the inspector aside (the docked Inspector).
+  Desk grid: minmax(0, 1fr), plus the width of the docked pane while a docked inspector is open. Hand: one column.
+  A detail screen sets masthead={false} and puts its own PageHeader in the header snippet.
+  The app sets document.title itself.
+  Regions: the default regions are header, decision, note and list, in the answer order of the memo.
+  Each is a snippet prop with that name.
+  An app names its own regions with regions (a map of name to snippet, for example { clause, evidence, timeline }).
+  order sets their order (names from the two sets). Regions that order does not name follow in the given order.
+  Each region renders as section[data-region=<name>]. regionLabels gives its accessible name, if one is given.
+  asideLabel is the landmark name of the aside (default "Inspector").
+  The editorial Masthead (a dateline in the corner, a 2 px ink rule) is optional: masthead="dateline".
+  masthead={false} removes the head.
+  Props: id (data-screen), title, masthead (true | false | 'dateline'; default true, the plain page head), mastMeta,
+  tabs ({ pages, current, section }), parts (On this page), main (false when the shell of the app already has the
+  main landmark), regions, order, regionLabels, asideLabel; snippets header, strip, decision, note, list, children,
+  inspector.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -26,9 +31,9 @@
     id: string; title: string; masthead?: boolean | 'dateline'; mastMeta?: string | string[];
     tabs?: { pages: SectionPage[]; current: string; section?: string; onselect?: (id: string) => void }; parts?: PagePart[]; main?: boolean;
     header?: Snippet; strip?: Snippet; decision?: Snippet; note?: Snippet; list?: Snippet; children?: Snippet; inspector?: Snippet;
-    /** The app's own regions, by name. */
+    /** The regions of the app, by name. */
     regions?: Record<string, Snippet | undefined>;
-    /** Region order; names not listed follow in the order given. Default: header, decision, note, list, then the app's. */
+    /** Region order. Names not in the list follow in the given order. Default: header, decision, note, list, then the app regions. */
     order?: string[];
     regionLabels?: Record<string, string>; asideLabel?: string;
   } = $props();
@@ -69,7 +74,7 @@
   .head h1 { margin: 0; }
   .meta { margin: 0; color: var(--fg-muted); }
   aside:empty { display: none; }
-  /* The docked pane sets its own width from its layout token (Inspector width); the column follows it. */
+  /* The docked pane sets its width from its layout token (Inspector width). The column uses that width. */
   @media (width >= 1280px) {
     .screen:has(aside :global([data-inspector][data-state="open"])) { grid-template-columns: minmax(0, 1fr) auto; }
   }

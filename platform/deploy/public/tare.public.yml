@@ -8,7 +8,8 @@ services:
       TARE_TRUST_PROXY: "true"
       TARE_SECURE_COOKIES: "true"
 
-  # Nightly pg_dump of the app's own database (bundled or external), the newest 7 kept in DATA_DIR/backups.
+  # Nightly pg_dump of the app's own database (bundled or external).
+  # The newest 7 dumps stay in DATA_DIR/backups.
   # Copy that folder off the server (RUNBOOK, Back up).
   backup:
     image: postgres:16-alpine

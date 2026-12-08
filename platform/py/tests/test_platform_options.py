@@ -1,4 +1,4 @@
-"""P2 and P3: a team passed in, and no default core address."""
+"""A team that the caller gives, and no default core address."""
 from longtail_worker import agents, prices
 
 
@@ -20,7 +20,7 @@ def test_no_default_core_url(monkeypatch):
 
 
 def test_p1_modules_import_without_an_app():
-    """P1: a worker other than research imports these with no app installed."""
+    """A worker other than research imports these with no app installed."""
     import importlib
     import subprocess
     import sys
@@ -35,15 +35,15 @@ def test_p1_modules_import_without_an_app():
 
 
 def test_partial_report_with_an_apps_own_role_report():
-    """An app whose schema module has a RoleReport but none
-    of the other shapes gets None, never an AttributeError."""
+    """An app whose schema module has a RoleReport but none of the other
+    shapes gets None, never an AttributeError."""
     from types import SimpleNamespace
 
     from longtail_worker import host as hostmod
     from longtail_worker.loops import finalize
     from tests.fakes import host
 
-    class RoleReport:  # an app's own shape, other fields
+    class RoleReport:  # The shape of an app, with other fields.
         @classmethod
         def model_validate(cls, d):
             raise ValueError("not this app's fields")

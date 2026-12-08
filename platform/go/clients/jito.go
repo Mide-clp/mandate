@@ -10,19 +10,19 @@ import (
 	"time"
 )
 
-// Jito reads the public tip floor (GET bundles.jito.wtf/api/v1/bundles/tip_floor):
-// the landed tip percentiles in SOL over the recent window. It needs no key
-// and is limited to 1 request a second per IP, so the client
-// keeps its own limiter at that rate; callers cache the floor (the desk's
-// fee market keeps it 10 s). Not a metered vendor: it has no plan and no
-// credits.
+// Jito reads the public tip floor (GET bundles.jito.wtf/api/v1/bundles/tip_floor).
+// The tip floor gives the landed tip percentiles in SOL over the recent window.
+// It needs no key. The limit is 1 request a second for each IP.
+// Thus the client has its own limiter at that rate.
+// Callers keep the floor for some time. The desk fee market keeps it for 10 s.
+// Jito has no plan and no credits, so the client does not meter it.
 type Jito struct {
 	http    *http.Client
 	base    string
 	limiter *limiter
 }
 
-// JitoBase is the block engine's public API root.
+// JitoBase is the public API root of the block engine.
 const JitoBase = "https://bundles.jito.wtf"
 
 // NewJito makes a client at the public limit.
@@ -30,7 +30,7 @@ func NewJito() *Jito {
 	return &Jito{http: &http.Client{Timeout: 10 * time.Second}, base: JitoBase, limiter: newLimiter(time.Second, 1)}
 }
 
-// NewTestJito points the client at a test server with no limiter wait.
+// NewTestJito connects the client to a test server, with no limiter wait.
 func NewTestJito(base string) *Jito {
 	return &Jito{http: &http.Client{}, base: strings.TrimRight(base, "/"), limiter: newLimiter(0, 1)}
 }
@@ -46,7 +46,7 @@ type TipFloor struct {
 	EMAP50 float64 `json:"ema_landed_tips_50th_percentile"`
 }
 
-// Percentiles are the floor by name ("p25" to "p99"), as the desk stores it.
+// Percentiles returns the floor by name ("p25" to "p99"), as the desk stores it.
 func (f TipFloor) Percentiles() map[string]float64 {
 	return map[string]float64{"p25": f.P25, "p50": f.P50, "p75": f.P75, "p95": f.P95, "p99": f.P99}
 }

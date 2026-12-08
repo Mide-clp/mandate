@@ -1,22 +1,31 @@
 <!--
-  Inspector: the detail pane beside a list. A docked panel from 1280 (400 wide, 440 from 1536), a right sheet of
-  400 under 1280, a full-screen sheet under 1024. Header: the entity kind (14/20 medium) and a Close control.
-  Escape closes; focus returns to the row that opened it (the sheet through Bits Dialog, the panel through onclose).
-  Props: open (bindable), kind, onclose, mode (auto | docked | sheet; docked keeps it a pane at every width, as a
-  two-pane reading view does), width and wideWidth (the docked pane's width as a layout token: a bare name such as
-  "evidence" reads var(--layout-evidence), a "--custom-property" reads that property, anything else is used as CSS;
-  default layout.inspector, and layout.inspector-wide from 1536 when width is the default), closable (false keeps a
-  pinned pane with no Close control), closeLabel, emptyText, emptyHint, children, variant, sheet.
-  variant: 'pane' (default) is the panel above, flush to the page with a hairline on its leading edge. 'card' floats
-  it: a sticky card at the same width, inset from the top bar and the page edge, on bg.surface with radius.card and
-  shadow.card and no hairline against the page; under 1280 the right sheet floats the same way (shadow.dialog).
-  sheet: the form under 1024. 'side' (default) is the full-screen sheet; 'bottom' is a bottom sheet of
-  layout.sheet-bottom (56dvh by default) with rounded top corners and a grab handle, sitting above an app tab bar
-  (its bottom is var(--tabbar-height, 0px)). Escape and the close control close it and focus returns to the opener,
-  as with the side sheet. It rises from below over motion.toast (sheet-rise); reduced motion: it is there at once.
+  Inspector: the detail pane next to a list.
+  From 1280: a docked panel (400 wide; 440 from 1536). Below 1280: a right sheet, 400 wide.
+  Below 1024: a full-screen sheet.
+  Header: the entity kind (14/20 medium) and a Close control.
+  Escape closes it. Focus goes back to the row that opened it (the sheet through Bits Dialog, the panel through onclose).
+  Props: open (bindable), kind, onclose, mode, width, wideWidth, closable, closeLabel, emptyText, emptyHint, children,
+  variant, sheet.
+  mode: auto | docked | sheet. docked keeps a pane at all widths, as in a two-pane reading view.
+  width and wideWidth: the width of the docked pane as a layout token.
+    A bare name such as "evidence" reads var(--layout-evidence).
+    A "--custom-property" reads that property. Other values are used as CSS.
+    Default: layout.inspector, and layout.inspector-wide from 1536 when width is the default.
+  closable: false keeps a pinned pane with no Close control.
+  variant:
+    'pane' (default): the panel above, flush with the page, with a hairline on its leading edge.
+    'card': a sticky floating card at the same width, inset from the top bar and the page edge.
+      It uses bg.surface, radius.card and shadow.card, with no hairline against the page.
+      Below 1280, the right sheet floats in the same way (shadow.dialog).
+  sheet: the form below 1024.
+    'side' (default): the full-screen sheet.
+    'bottom': a bottom sheet of layout.sheet-bottom (56dvh by default), with rounded top corners and a grab handle.
+      It is above an app tab bar (its bottom is var(--tabbar-height, 0px)).
+      Escape and the close control close it, and focus goes back to the opener, as with the side sheet.
+      It rises from below over motion.toast (sheet-rise). Reduced motion: it shows at once.
   Hooks: [data-component="Inspector"][data-variant][data-sheet], [data-inspector-handle].
-  Docked, it renders inside Screen's aside[data-region=inspector], which carries the Inspector landmark; Screen's
-  column takes the pane's own width, so the token is the one place it is set.
+  When docked, it renders inside the aside[data-region=inspector] of Screen. That aside has the Inspector landmark.
+  The Screen column uses the width of the pane, so the token is the one place that sets the width.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -28,11 +37,11 @@
     emptyText = 'Nothing selected.', emptyHint = 'Select a row to see its detail here.', variant = 'pane', sheet = 'side', children }:
     { open?: boolean; kind?: string; onclose?: () => void; mode?: 'auto' | 'docked' | 'sheet'; width?: string; wideWidth?: string; closable?: boolean;
       closeLabel?: string; emptyText?: string; emptyHint?: string;
-      /** pane: flush to the page with a hairline; card: a floating card. */
+      /** pane: flush with the page, with a hairline. card: a floating card. */
       variant?: 'pane' | 'card';
-      /** The form under 1024: side (full screen) or bottom (a bottom sheet above the tab bar). */
+      /** The form below 1024: side (full screen) or bottom (a bottom sheet above the tab bar). */
       sheet?: 'side' | 'bottom'; children?: Snippet } = $props();
-  /** A layout token name, a custom property or a CSS length, as a CSS value. */
+  /** Converts a layout token name, a custom property or a CSS length to a CSS value. */
   const measure = (v: string) => (v.startsWith('--') ? `var(${v})` : /^[a-z][a-z0-9-]*$/.test(v) ? `var(--layout-${v})` : v);
   const w = $derived(measure(width));
   const ww = $derived(measure(wideWidth ?? (width === 'inspector' ? 'inspector-wide' : width)));
@@ -97,11 +106,11 @@
   .nothing { font-weight: 500; }
   .hint { color: var(--fg-muted); margin-top: var(--size-1); }
   .inspector[data-state="open"] { animation: panel-in var(--motion-enter) var(--ease-enter) both; }
-  /* The card: floats inside the page at the same width, no hairline against it. */
+  /* The card: floats inside the page at the same width, with no hairline against the page. */
   .docked.card { --insp-gap: var(--size-3); top: calc(var(--layout-topbar) + var(--insp-gap)); height: calc(100dvh - var(--layout-topbar) - 2 * var(--insp-gap));
     margin: var(--insp-gap) var(--insp-gap) var(--insp-gap) 0; border-left: 0; border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
   .sheet.card { top: var(--size-3); right: var(--size-3); bottom: var(--size-3); max-width: calc(100vw - 2 * var(--size-3)); border-left: 0; border-radius: var(--radius-card); }
-  /* The bottom sheet: above the app's tab bar, rounded top corners, a grab handle. */
+  /* The bottom sheet: above the tab bar of the app, with rounded top corners and a grab handle. */
   .sheet.bottom { top: auto; left: 0; right: 0; bottom: var(--tabbar-height, 0px); width: auto; max-width: none; height: var(--layout-sheet-bottom); max-height: calc(100dvh - var(--tabbar-height, 0px) - var(--layout-topbar));
     border-left: 0; border-radius: var(--radius-card) var(--radius-card) 0 0; overflow: hidden; }
   .sheet.bottom .head { height: auto; min-height: var(--layout-panel-head); padding-block: 0; }

@@ -1,30 +1,33 @@
 /**
- * The specimen engine (component-effects-studio). A medallion
- * per find with its evidence orbiting as a constellation. Rig per find: pivot (slide, scale, idle sway) > spin (the
- * operator's quaternion) > holder (scale 1 / 1.72) > medal (lathe rim and two face discs) + orbit (dashed ring and
- * one icosahedron per claim). Framing by camera.setViewOffset so the medal sits at (fx, fy) of the box undistorted.
- * Drag turns about world X and Y with inertia (decay exp(-4.5 dt)); zoom 0.55 to 3.4 eased at rate 6; reset slerps
- * home at rate 6; idle sway eases in over 1.5 s after 1.8 s still; switching finds is 780 ms, direction-aware, with
- * a back-overshoot on the incoming medal. The loop runs only while the box is on screen and the tab is visible; under
- * reduced motion, or on a renderer too slow for a smooth idle (30 frames over 24 ms), it draws only while something
- * moves. One engine serves both views: Home's case stage (components/Specimen.svelte) and the Subject page's stage
- * (screens/detail/Specimen.svelte, through stage.ts); the Look option carries what differs between them.
- * three is passed in (the component imports it dynamically), so this file carries only types from it.
+ * The specimen engine: a medallion for each find, with its evidence in orbit as a constellation.
+ * Rig for each find: pivot (slide, scale, idle sway) > spin (the quaternion of the operator) > holder (scale 1 / 1.72)
+ * > medal (lathe rim and two face discs) + orbit (dashed ring and one icosahedron for each claim).
+ * camera.setViewOffset sets the framing, so the medal is at (fx, fy) of the box with no distortion.
+ * Drag turns about world X and Y with inertia (decay exp(-4.5 dt)).
+ * Zoom: 0.55 to 3.4, eased at rate 6. Reset slerps home at rate 6.
+ * Idle sway eases in over 1.5 s after 1.8 s with no input.
+ * A switch of finds takes 780 ms, follows the direction, and has a back-overshoot on the incoming medal.
+ * The loop runs only while the box is on screen and the tab is visible.
+ * With reduced motion, or on a renderer too slow for a smooth idle (30 frames over 24 ms), it draws only during motion.
+ * One engine serves the two views: the case stage of Home (components/Specimen.svelte) and the stage of the Subject
+ * page (screens/detail/Specimen.svelte, through stage.ts). The Look option holds what is different between them.
+ * The caller gives three (the component imports it dynamically). Thus this file has only types from three.
  */
 import type * as T from 'three';
 import { paintFace, hueOf, tokenRgb, type FaceSubject } from './face';
 
 type Three = typeof import('three');
 export type EngineNode = { id: number; weight: number; stance: 'for' | 'against' | 'neutral' };
-/** hue: the metal's tint 0 to 360 (default: from the name). */
+/** hue: the tint of the metal, 0 to 360 (default: from the name). */
 export type EngineSubject = FaceSubject & { id: string; hue?: number };
-/** onhover gets the node under the pointer and the pointer's position in the box (null when it leaves a node). */
+/** onhover gets the node below the pointer and the position of the pointer in the box (null when it leaves a node). */
 export type EngineHooks = { onhover: (id: number | null, at: { x: number; y: number } | null) => void; onswitch: (on: boolean) => void; ongrab: (on: boolean) => void; onpoke: () => void };
 /**
- * What differs between the views. home: the resting turn [x, y] in radians; tint: the metal's [saturation, lightness];
- * stances: the colour token per stance; line: the orbit ring's token (null: a fixed grey per edition); faceSize: the
- * face canvas in px; place: the medal's centre and the px per unit radius for a box of W by H (default: the framing set
- * by setFraming).
+ * What is different between the views.
+ * home: the rest turn [x, y] in radians. tint: the [saturation, lightness] of the metal.
+ * stances: the colour token for each stance. line: the token of the orbit ring (null: a fixed grey for each edition).
+ * faceSize: the face canvas in px.
+ * place: the centre of the medal and the px for each unit radius, for a box of W by H (default: the framing from setFraming).
  */
 export type Look = {
   home?: [number, number]; tint?: [number, number]; stances?: Record<EngineNode['stance'], string>; line?: string | null; faceSize?: number;
@@ -39,7 +42,7 @@ export type Engine = {
   zoomBy: (f: number) => void;
   /** Turns the medal about the vertical axis by r radians, eased. */
   turn: (r: number) => void;
-  /** Re-reads the box and the placement (call when the covered inset changes). */
+  /** Reads the box and the placement again. Call it when the covered inset changes. */
   measure: () => void;
   nodeAt: (id: number) => { x: number; y: number } | null;
   frames: number[];
@@ -66,8 +69,8 @@ export function createEngine(THREE: Three, RoomEnvironment: new () => T.Scene, c
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene();
-  // The studio's room light on a GPU; a software rasteriser skips the environment (PMREM costs seconds there) and
-  // lights the metal with a sky and ground fill instead.
+  // On a GPU, use the room light of the studio. A software rasteriser skips the environment, because PMREM takes
+  // seconds there. It lights the metal with a sky and ground fill.
   const pmrem = soft ? null : new THREE.PMREMGenerator(renderer);
   let envRT: T.WebGLRenderTarget | null = null;
   if (pmrem) {
@@ -81,7 +84,7 @@ export function createEngine(THREE: Three, RoomEnvironment: new () => T.Scene, c
   const key = new THREE.DirectionalLight(0xfff4e2, 1.6); key.position.set(2.5, 4, 5); scene.add(key);
   const rim = new THREE.DirectionalLight(0xbfd8ff, 0.5); rim.position.set(-4, 2, -3); scene.add(rim);
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  /** Physical metal on a GPU; on a software rasteriser the same look without clearcoat, which costs a second pass of lighting. */
+  /** Physical metal on a GPU. On a software rasteriser, the same look without clearcoat, because clearcoat needs a second light pass. */
   const metal = (p: T.MeshPhysicalMaterialParameters): T.MeshStandardMaterial => {
     if (!soft) return new THREE.MeshPhysicalMaterial(p);
     const { clearcoat: _c, clearcoatRoughness: _r, ...rest } = p;
@@ -100,7 +103,7 @@ export function createEngine(THREE: Three, RoomEnvironment: new () => T.Scene, c
   const HOME = new THREE.Quaternion().setFromEuler(new THREE.Euler(hx, hy, 0, 'YXZ'));
   const Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), q = new THREE.Quaternion(), v3 = new THREE.Vector3();
 
-  /* Theme: the stance tokens (ink, danger and muted by default), so nodes match the evidence dots in both editions. */
+  /* Theme: the stance tokens (ink, danger and muted by default). Thus nodes agree with the evidence dots in the two editions. */
   const stance = { for: new THREE.Color(), against: new THREE.Color(), neutral: new THREE.Color() };
   let dusk = false;
   const readTheme = () => {
@@ -129,7 +132,7 @@ export function createEngine(THREE: Three, RoomEnvironment: new () => T.Scene, c
       if (side === 'back') m.rotation.z = Math.PI;
       g.add(m);
     }
-    g.rotation.x = Math.PI / 2; // face toward the camera
+    g.rotation.x = Math.PI / 2; // Face toward the camera.
     return g;
   }
 
@@ -170,7 +173,7 @@ export function createEngine(THREE: Three, RoomEnvironment: new () => T.Scene, c
       scene.add(pivot);
       r = { id: s.id, pivot, spin, holder, medal, orbit: null, nodes: [], sig: '', lineMat: null, used: 0 };
       rigs.set(s.id, r);
-      // At most six finds stay built; the least recently shown one that is not on stage is disposed.
+      // Six built finds at most. Dispose of the least recently shown find that is not on stage.
       if (rigs.size > CACHE) {
         const old = [...rigs.values()].filter((x) => x !== r && x !== active && x !== sw?.from).sort((a, b) => a.used - b.used)[0];
         if (old) { scene.remove(old.pivot); disposeTree(old.pivot); rigs.delete(old.id); }
@@ -180,7 +183,7 @@ export function createEngine(THREE: Three, RoomEnvironment: new () => T.Scene, c
     return r;
   }
 
-  /** Disposes a subtree's own geometry, materials and textures; the shared node and ring geometry and the rim stripes stay. */
+  /** Disposes of the geometry, materials and textures of a subtree. The shared node and ring geometry and the rim stripes stay. */
   function disposeTree(root: T.Object3D) {
     root.traverse((o) => {
       const m = o as T.Mesh;
@@ -195,7 +198,7 @@ export function createEngine(THREE: Three, RoomEnvironment: new () => T.Scene, c
     });
   }
 
-  /* Framing via setViewOffset so the medal sits at (fx, fy) of the box, undistorted. */
+  /* Framing through setViewOffset, so the medal is at (fx, fy) of the box, with no distortion. */
   const view = { W: 1, H: 1, cx: 0, cy: 0, px: 80, tcx: 0, tcy: 0, tpx: 80, ready: false, fx: 0.77, fy: 0.5, k: 0.52 };
   const measure = () => {
     const r = box.getBoundingClientRect();
@@ -227,7 +230,7 @@ export function createEngine(THREE: Three, RoomEnvironment: new () => T.Scene, c
     ray.setFromCamera(ndc, camera);
     const hit = ray.intersectObjects(active.nodes, false)[0];
     const id = hit ? (hit.object.userData.id as number) : null;
-    // A node reports on every move (the Subject stage's tip follows the pointer); leaving one reports once.
+    // A node reports on each move, because the tip of the Subject stage follows the pointer. Leaving a node reports one time.
     if (id !== null || hot !== null) hooks.onhover(id, id === null ? null : { x: e.clientX - r.left, y: e.clientY - r.top });
   };
   const down = (e: PointerEvent) => {
@@ -247,7 +250,7 @@ export function createEngine(THREE: Three, RoomEnvironment: new () => T.Scene, c
   };
   const up = (e: PointerEvent) => { pointers.delete(e.pointerId); if (!pointers.size) { dragging = false; hooks.ongrab(false); if (reduced) vel = { x: 0, y: 0 }; } };
   const leave = () => { if (!dragging && hot !== null) hooks.onhover(null, null); };
-  // Wheel zooms once the stage has focus, or on a trackpad pinch (ctrl wheel), so scrolling the page never gets trapped.
+  // Wheel zooms only after the stage has focus, or on a trackpad pinch (ctrl wheel). Thus the page scroll is never trapped.
   const wheel = (e: WheelEvent) => {
     if (!e.ctrlKey && document.activeElement !== box) return;
     e.preventDefault(); zoomT = clamp(zoomT * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), ZMIN, ZMAX); poke();
@@ -261,14 +264,14 @@ export function createEngine(THREE: Three, RoomEnvironment: new () => T.Scene, c
     else if (e.key === '+' || e.key === '=') zoomT = Math.min(ZMAX, zoomT * 1.2); else if (e.key === '-') zoomT = Math.max(ZMIN, zoomT / 1.2);
     else if (e.key === '0') reset();
     else return;
-    // Handled here, so a page-level 0 (reset) or arrow binding does not act twice.
+    // Handled here, so a page-level 0 (reset) or arrow binding does not act two times.
     e.preventDefault(); e.stopPropagation(); poke();
   };
   box.addEventListener('pointerdown', down); box.addEventListener('pointermove', move); box.addEventListener('pointerup', up);
   box.addEventListener('pointercancel', up); box.addEventListener('pointerleave', leave); box.addEventListener('wheel', wheel, { passive: false });
   box.addEventListener('dblclick', reset); box.addEventListener('keydown', keydown);
 
-  /* Switching finds: direction-aware, back-overshoot, 780 ms. */
+  /* Switching finds: follows the direction, back-overshoot, 780 ms. */
   let sw: { from: Rig; to: Rig; t0: number; dir: number } | null = null;
   const settle = () => {
     if (!sw) return;
@@ -285,18 +288,18 @@ export function createEngine(THREE: Three, RoomEnvironment: new () => T.Scene, c
     const from = active; active = r;
     r.spin.quaternion.copy(HOME); zoomT = 1; turnQ = 0; vel = { x: 0, y: 0 }; resetting = false; hot = null;
     r.pivot.visible = true;
-    // dir 0 (or reduced motion) swaps at once, without the choreography.
+    // dir 0 (or reduced motion) changes at once, without the choreography.
     if (!from || reduced || !dir) { if (from) from.pivot.visible = false; r.pivot.scale.setScalar(1); r.pivot.position.x = 0; wake(); return; }
     sw = { from, to: r, t0: performance.now(), dir: dir < 0 ? -1 : 1 };
     r.pivot.scale.setScalar(0.0001);
     hooks.onswitch(true); poke();
   }
 
-  /* Frame loop, paused off screen and in a hidden tab. */
+  /* Frame loop. It pauses off screen and in a hidden tab. */
   const frames: number[] = [];
   let raf = 0, prev = 0, onScreen = true, running = false;
-  // Performance budget: a renderer too slow for a smooth idle (software GL, a busy GPU) drops the idle sway and the
-  // orbit, and the loop then draws only while something moves, so input is never starved.
+  // Performance budget: a renderer too slow for a smooth idle (software GL, a busy GPU) stops the idle sway and the
+  // orbit. Then the loop draws only during motion, so input always gets time.
   let lowPower = false; const costs: number[] = [];
   const t0 = performance.now();
   const lightDay = { env: 0.95, key: 1.6, keyC: new THREE.Color(0xfff4e2), rim: 0.5, exp: 1.05 };
@@ -325,7 +328,7 @@ export function createEngine(THREE: Three, RoomEnvironment: new () => T.Scene, c
       if (turnQ) { const step = still ? turnQ : turnQ * (1 - Math.exp(-dt * 4.2)); r.spin.quaternion.premultiply(q.setFromAxisAngle(Y, step)); turnQ -= step; if (Math.abs(turnQ) < 0.001) turnQ = 0; }
       if (resetting) { r.spin.quaternion.slerp(HOME, still ? 1 : 1 - Math.exp(-dt * 6)); if (r.spin.quaternion.angleTo(HOME) < 0.002) resetting = false; }
     }
-    // Idle life: after 1.8 s still, a slow sway and a hover ease in over 1.5 s; the evidence keeps a slow orbit.
+    // Idle life: after 1.8 s with no input, a slow sway and a hover ease in over 1.5 s. The evidence keeps a slow orbit.
     const t = (now - t0) / 1000, idle = still ? 0 : clamp((now - lastAct - 1800) / 1500, 0, 1);
     const ne = 1 - Math.exp(-dt * 12);
     rigs.forEach((x) => {
@@ -353,7 +356,7 @@ export function createEngine(THREE: Three, RoomEnvironment: new () => T.Scene, c
       n.scale.setScalar(Math.max(0.0001, outBack(p) * (0.25 + 0.75 * ei))); n.position.x = sw.dir * (1 - ei) * slide; n.rotation.y = sw.dir * (1 - ei) * 1.6;
       if (p >= 1) settle();
     }
-    // Lights ease toward day (paper) or dusk (night).
+    // The lights ease toward day (paper) or dusk (night).
     const L = dusk ? lightDusk : lightDay, le = reduced ? 1 : 1 - Math.exp(-dt * 4);
     if (envRT) scene.environmentIntensity += (L.env - scene.environmentIntensity) * le;
     key.intensity += (L.key - key.intensity) * le; key.color.lerp(L.keyC, le);
@@ -374,8 +377,8 @@ export function createEngine(THREE: Three, RoomEnvironment: new () => T.Scene, c
     const n = active.nodes.find((x) => x.userData.id === hot);
     if (!n) return;
     n.getWorldPosition(v3).project(camera);
-    // The tip hangs just under the stage, centred under the node and kept inside the stage's width, so it never
-    // covers the name, the score or the node itself.
+    // The tip is immediately below the stage, centred below the node, and inside the width of the stage.
+    // Thus it does not cover the name, the score or the node.
     const x = ((v3.x + 1) / 2) * view.W, w = tip.offsetWidth;
     tip.style.translate = `${Math.round(clamp(x - w / 2, 0, Math.max(0, view.W - w)))}px ${Math.round(view.H)}px`;
   }
@@ -389,7 +392,7 @@ export function createEngine(THREE: Three, RoomEnvironment: new () => T.Scene, c
   const vis = () => wake();
   document.addEventListener('visibilitychange', vis);
   readTheme();
-  // The first frame lights the medal for the edition it opens in; later theme changes ease the light across.
+  // The first frame lights the medal for the edition where it opens. Later theme changes ease the light across.
   if (dusk) { if (envRT) scene.environmentIntensity = lightDusk.env; key.intensity = lightDusk.key; key.color.copy(lightDusk.keyC); rim.intensity = lightDusk.rim; renderer.toneMappingExposure = lightDusk.exp; }
   measure();
 

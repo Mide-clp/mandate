@@ -1,11 +1,9 @@
 <!--
-  SessionDots: the last 30 UTC days as a dot matrix, one column per day and one dot per AI session (scaled so the
-  busiest day is at most six dots high; the scale is named under the plot when a dot stands for more than one).
-  The dots drop into place column by column the first time the card scrolls into view, and today's column lifts
-  when the card is hovered. The first and last day are labelled in words.
-  Props: runs (AI sessions per day, oldest first).
-Shared by platform/ui: it marks itself for its first-sight drop; the words are props.
-  Props also: fromWord, toWord, unitWord, label.
+  SessionDots: the last 30 UTC days as a dot matrix. One column for each day, and one dot for each AI session.
+  The scale makes the busiest day six dots high or less. When a dot is more than one session, the scale shows below.
+  The first time the card scrolls into view, the dots drop into place, column by column. It marks itself for this.
+  The column for today lifts on hover of the card. The first and last day have labels in words.
+  Props: runs (AI sessions for each day, oldest first), fromWord, toWord, unitWord, label.
 -->
 <script lang="ts">
   import { reveal } from '../motion/reveal';

@@ -1,7 +1,8 @@
 <!--
-  TurnPill: the stage's precise control for its main axis (interaction-feel: the turn pill). A rounded group of
-  three: back, a middle button or label, forward. The Subject page turns the medallion a quarter left, a full circle
-  and a quarter right; the Deep dive and AI session pages step through roles and steps.
+  TurnPill: the precise control of the stage for its main axis. A rounded group of three: back, a middle button or
+  label, and forward.
+  On the Subject page, it turns the medallion a quarter left, a full circle and a quarter right.
+  On the Deep dive and AI session pages, it steps through roles and steps.
   Props: label (group name), back and forward ({ label, icon, onclick }), middle ({ label, text, onclick? }).
 -->
 <script lang="ts">

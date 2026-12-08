@@ -1,11 +1,11 @@
 <!--
-  Station 2, the checkpoint (Safety checks and a quick screen): a square deck raised on legs, reached by the belt's
-  ramp. The coin rides through a security arch whose scanning curtain sweeps it while three lamps on the lintel light
-  one by one (money in its pools, holders, the contract); a coin that fails is shoved off the belt by the reject arm
-  into the red-banded bin; the inspector keeps the clipboard. Past the arch the quick-screen kiosk swings its big lens
-  over the coin and lights one of its three grades. Moving parts (data-k): scan, chk1-3 (-g green, -r red), push,
-  lens, grade1-3, and the inspector's insp-* hooks.
-  Props: layer ('back' or 'front': the arch's front pillar, lintel and curtain, and the lens, which the coin passes behind).
+  Station 2, the checkpoint (Safety checks and a quick screen): a square deck on legs, with a ramp from the belt.
+  The coin goes through a security arch. Its scanning curtain sweeps the coin.
+  Three lamps on the lintel come on one by one (money in its pools, holders, the contract).
+  The reject arm pushes a coin that fails off the belt, into the red-banded bin. The inspector holds the clipboard.
+  After the arch, the quick-screen kiosk swings its big lens over the coin and lights one of its three grades.
+  Moving parts (data-k): scan, chk1-3 (-g green, -r red), push, lens, grade1-3, and the insp-* hooks of the inspector.
+  Props: layer ('back' or 'front': the front pillar, lintel and curtain of the arch, and the lens; the coin goes behind them).
 -->
 <script lang="ts">
   import Kiosk from '../things/Kiosk.svelte';
@@ -17,11 +17,11 @@
   import { cast } from '../cast';
   import { P, pts, at, rect } from '../iso';
   let { layer = 'back' }: { layer?: 'back' | 'front' } = $props();
-  const AX = -40; // the arch's x
+  const AX = -40; // The x of the arch.
 </script>
 
 {#if layer === 'back'}
-  <!-- legs, then the deck -->
+  <!-- The legs, then the deck. -->
   {#each [[-112, -78], [104, -78], [-112, 70], [104, 70]] as [lx, ly] (`${lx}${ly}`)}
     <Box x={lx} y={ly} z={-58} w={8} d={8} h={44} ramp="sl" rim={false} />
   {/each}
@@ -30,10 +30,9 @@
     {#each [60, 120, 180] as u (u)}<polyline points={pts(P(u, 8, 0), P(u, 162, 0))} />{/each}
   </g>
 
-  <!-- the arch's back pillar -->
   <g transform="translate({at(AX, 0, 0)})"><Arch part="back" /></g>
 
-  <!-- the reject arm behind the belt, and the bin in front of it -->
+  <!-- The reject arm behind the belt, and the bin in front of it. -->
   <Box x={-8} y={-44} w={22} d={18} h={20} ramp="sl" shadow={12}>
     {#snippet onLeft()}<rect class="sl3" x="4" y="6" width="14" height="8" rx="2" /><circle class="rd2" cx="18" cy="4" r="1.6" />{/snippet}
   </Box>
@@ -48,7 +47,6 @@
     {#snippet onRight()}<rect class="rd3" x="0" y="3" width="30" height="5" />{/snippet}
   </Box>
 
-  <!-- the inspector, with clipboard and pen -->
   <Person k="insp" {...cast.inspector} mood2="worried" x={P(-98, -40)[0]} y={P(-98, -40)[1]} scale={0.62} dir={1}
     armN={[-4, -84, 18, -88]} armF={[18, -88, 26, -92]}>
     {#snippet hold()}
@@ -62,9 +60,9 @@
     {/snippet}
   </Person>
 {:else}
-  <!-- the arch's curtain, front pillar and lintel, which the coin passes behind -->
+  <!-- The curtain, front pillar and lintel of the arch. The coin goes behind them. -->
   <g transform="translate({at(AX, 0, 0)})"><Arch part="front" /></g>
   <g transform="translate({at(94, -51, 0)})"><Kiosk /></g>
-  <!-- the lens on its arm, hanging over the belt's corner -->
+  <!-- The lens on its arm, over the corner of the belt. -->
   <g transform="translate({at(84, -40, 96)})"><Lens /></g>
 {/if}

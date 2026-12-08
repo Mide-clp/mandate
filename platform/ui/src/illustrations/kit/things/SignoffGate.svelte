@@ -1,10 +1,12 @@
 <!--
-  SignoffGate: the sign-off post beside the belt to the research hub. A small booth on its own pad, a striped barrier
-  arm across the belt (down: the find waits for you), and a lamp on the roof that turns green when you say Research
-  this. Its front face carries the two answers as lamps: a tick and a cross. Moving parts: so-bar (the arm, turning
-  about its hinge), so-lamp (the green light). Drawn at its own origin (the pad's centre on the floor).
-  Props: open (draw the arm up and the lamp lit, for a still that shows the yes), axis (the arm's direction in the
-  world: 'x' or '-x' (from the booth's +x or -x face), across a belt that runs along y; 'y', across a belt that runs
+  SignoffGate: the sign-off post next to the belt to the research hub. A small booth on its own pad.
+  A striped barrier arm goes across the belt. When the arm is down, the find waits for you.
+  A lamp on the roof becomes green when you say Research this.
+  Its front face shows the two answers as lamps: a tick and a cross.
+  Moving parts: so-bar (the arm, which turns about its hinge), so-lamp (the green light).
+  It is drawn at its own origin (the centre of the pad on the floor).
+  Props: open (draw the arm up and the lamp lit, for a still image that shows the yes), axis (the direction of the
+  arm in the world: 'x' or '-x' (from the +x or -x face of the booth), across a belt along y; 'y', across a belt
   along x).
 -->
 <script module lang="ts">
@@ -17,13 +19,13 @@
   import { P, pts, ngon } from '../iso';
   let { open = false, axis = 'x' }: { open?: boolean; axis?: 'x' | '-x' | 'y' } = $props();
   const uid = $props.id();
-  // The hinge on the booth's +x (or +y) face, 30 units up; the arm reaches 52 along that axis, across the belt.
+  // The hinge is on the +x (or +y) face of the booth, 30 units up. The arm extends 52 along that axis, across the belt.
   const H = $derived(axis === 'x' ? P(9, 0, 30) : axis === '-x' ? P(-9, 0, 30) : P(0, 9, 30));
   const E = $derived(axis === 'x' ? P(61, 0, 30) : axis === '-x' ? P(-61, 0, 30) : P(0, 61, 30));
   const L = $derived(Math.hypot(E[0] - H[0], E[1] - H[1]));
   const A = $derived((Math.atan2(E[1] - H[1], E[0] - H[0]) * 180) / Math.PI);
-  // Up is a turn towards the sky: back over the hinge for an arm pointing down-right, forward for one pointing
-  // down-left, and a short turn for one pointing up-left (exported so the film keys the same angle).
+  // Up is a turn toward the sky: back over the hinge for an arm that points down-right, forward for an arm that
+  // points down-left, and a short turn for an arm that points up-left. It is exported so the film uses the same angle.
   const UP = $derived(GATE_UP[axis]);
 </script>
 
@@ -39,7 +41,7 @@
     <circle class="rd2" cx="9" cy="21" r="3.6" /><path class="ppr ln" stroke-width="1.3" d="M7.6 19.6 l2.8 2.8 M10.4 19.6 l-2.8 2.8" />
   {/snippet}
 </Box>
-<!-- the roof cap and its lamp -->
+<!-- The roof cap and its lamp. -->
 <polygon class="sl2" points={pts(P(-11, -11, 40), P(11, -11, 40), P(11, 11, 40), P(-11, 11, 40))} />
 <polygon class="sl3" points={pts(P(-11, 11, 40), P(11, 11, 40), P(11, 11, 37), P(-11, 11, 37))} />
 <polygon class="sl3" opacity="0.7" points={pts(P(11, -11, 40), P(11, 11, 40), P(11, 11, 37), P(11, -11, 37))} />
@@ -49,7 +51,7 @@
   <circle class="sg2" cx={P(0, 0, 46)[0]} cy={P(0, 0, 46)[1]} r="4.4" />
   <circle class="lit" cx={P(0, 0, 46)[0] - 1.4} cy={P(0, 0, 46)[1] - 1.6} r="1.4" />
 </g>
-<!-- the barrier arm: down across the belt, it turns up about its hinge to let the find through -->
+<!-- The barrier arm: it goes down across the belt, and it turns up about its hinge to let the find through. -->
 <g transform="translate({H[0]} {H[1]})">
   <g data-k="so-bar" style="transform-box: view-box; transform-origin: 0px 0px; rotate: {open ? UP : 0}deg">
     <g transform="rotate({A})">

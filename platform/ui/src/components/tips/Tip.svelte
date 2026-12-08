@@ -1,11 +1,12 @@
 <!--
-  Tip: tier 1 plain tooltip on Bits UI Tooltip. One sentence, max 280 px, a stem; a light card surface (tooltip.bg,
-  tooltip.border, shadow.dropdown, radius.control), 12/16 medium text. Keys (keys, or the older kbd) print as a quiet
-  keycap only when keys are on: the showKeys prop, else ui.showKeys, off by default.
-  Timing lives on the one Tooltip.Provider in +layout.svelte (200 open, 300 warm, 0 close); keyboard focus opens at 0 ms.
-  Props: text, keys (kbd is the older name), showKeys, side, trigger (snippet receiving the trigger props to spread on
+  Tip: the tier 1 plain tooltip, on Bits UI Tooltip. One sentence, max 280 px, with a stem.
+  Look: a light card surface (tooltip.bg, tooltip.border, shadow.dropdown, radius.control), 12/16 medium text.
+  Keys (keys, or its alias kbd) print as a quiet keycap only when keys are on.
+  Keys are on from the showKeys prop, else ui.showKeys. They are off by default.
+  The timing is set on the one Tooltip.Provider (200 open, 300 warm, 0 close). Keyboard focus opens it at 0 ms.
+  Props: text, keys (kbd is an alias), showKeys, side, trigger (a snippet that gets the trigger props to spread on
   your element), disabled.
-  Never holds required information and never equals the trigger's label.
+  It must not hold required information. Its text must not be the same as the trigger label.
 -->
 <script lang="ts">
   import { Tooltip } from 'bits-ui';
@@ -47,6 +48,6 @@
   .tip[data-side="bottom"] .tip-arrow { transform: rotate(180deg); }
   .tip[data-side="left"] .tip-arrow { transform: rotate(-90deg); }
   .tip[data-side="right"] .tip-arrow { transform: rotate(90deg); }
-  /* Tier 1 enter: opacity plus 4 px translate over motion.base (dialog-in carries the translate only under no-preference). */
+  /* Tier 1 enter: opacity and a 4 px translate over motion.base. dialog-in has the translate only under no-preference. */
   .tip[data-state="delayed-open"] { animation: dialog-in var(--motion-base) var(--ease-enter) both; }
 </style>

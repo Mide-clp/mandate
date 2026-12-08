@@ -5,19 +5,21 @@ import (
 	"fmt"
 )
 
-// SweepPlan is what the sweep moves to the pinned address:
-// every token, then every lamport but the last transaction's fee. Tokens
-// go first, in their own transaction, so the SOL sweep is computed from the
-// balance after them.
+// SweepPlan is what the sweep moves to the fixed address.
+// It moves all tokens, then all lamports except the fee of the last transaction.
+// Tokens go first, in their own transaction.
+// Thus the SOL sweep uses the balance after the token sweep.
 type SweepPlan struct {
-	Tokens []Instruction // one create, transfer and close per held account; a close per empty one
-	SOL    uint64        // lamports the final transfer moves, given the balance it was planned from
+	Tokens []Instruction // a create, transfer and close for each held account; a close for each empty account
+	SOL    uint64        // lamports that the final transfer moves, from the planned balance
 }
 
-// PlanTokenSweep builds the token half: for each held token account, the
-// sweep address's associated account is created (paid by the wallet), the
-// whole balance moved with TransferChecked, and the emptied account closed
-// back to the wallet (its rent then leaves with the SOL sweep).
+// PlanTokenSweep builds the token part.
+// For each held token account, it makes the associated account of the sweep address.
+// The wallet pays for that account.
+// It moves the full balance with TransferChecked.
+// It closes the empty account, and the rent goes back to the wallet.
+// The SOL sweep then moves that rent.
 func PlanTokenSweep(wallet, to PublicKey, tokens []TokenAccount) ([]Instruction, error) {
 	if to == wallet || to.IsZero() {
 		return nil, errors.New("sweep: the pinned address is the wallet itself or empty")
@@ -36,7 +38,7 @@ func PlanTokenSweep(wallet, to PublicKey, tokens []TokenAccount) ([]Instruction,
 	return out, nil
 }
 
-// PlanSOLSweep is the SOL half: everything but the transfer's own fee.
+// PlanSOLSweep is the SOL part: all lamports except the fee of the transfer.
 func PlanSOLSweep(wallet, to PublicKey, lamports uint64) (Instruction, uint64, error) {
 	if to == wallet || to.IsZero() {
 		return Instruction{}, 0, errors.New("sweep: the pinned address is the wallet itself or empty")

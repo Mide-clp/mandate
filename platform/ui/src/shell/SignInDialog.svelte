@@ -1,14 +1,19 @@
 <!--
-  SignInDialog: the one sign-in, with SignInArt (shared by platform/ui, so signing in looks the same in
-  every app). Anatomy: the picture beside the words on desk and above them on hand; the kind
-  label, the title, one plain sentence of why; one masked token field with a show and hide toggle and a hint of where
-  the token lives; an error line in the field's own place; then Not now (neutral) and Sign in (primary).
-  Enter in the field signs in. Pending: Checking..., Escape and Not now held. Success: the lock opens, the
-  title says so, and after a beat the dialog closes (onclose(true)). Not now or Escape: onclose(false). Outside clicks
-  never close it. A native modal dialog, so it sits in the top layer over any dialog that is already open. Hand: a bottom sheet, lg buttons stacked with Sign in on top. The token is passed once to signIn and
-  dropped; nothing typed is kept. A rejected signIn shows errorFor(error) and the lock shakes.
-  Props: open, signIn(token), onclose(ok), mark (snippet above the kind, e.g. an app's wordmark and PAPER), and the
-  words, all passed in by the app (the defaults are neutral and name no file, path or service): kind, title, why,
+  SignInDialog: the one sign-in, with SignInArt. Thus sign-in looks the same in each app.
+  Anatomy: the picture next to the words on desk, and above them on hand. Then:
+    the kind label, the title, and one plain sentence that says why;
+    one masked token field, with a show and hide toggle and a hint of where the token is;
+    an error line in the place of the field;
+    Not now (neutral) and Sign in (primary).
+  Enter in the field signs in. Pending: Checking..., and Escape and Not now do nothing.
+  Success: the lock opens, the title says so, and after a short time the dialog closes (onclose(true)).
+  Not now or Escape: onclose(false). Clicks outside never close it.
+  It is a native modal dialog, so it is in the top layer over any dialog that is already open.
+  Hand: a bottom sheet, with lg buttons stacked and Sign in on top.
+  The token goes to signIn one time and is then dropped. Nothing typed is kept.
+  A rejected signIn shows errorFor(error), and the lock shakes.
+  Props: open, signIn(token), onclose(ok), mark (snippet above the kind, for example the wordmark of an app and PAPER),
+  and the words, all from the app (the defaults are neutral and name no file, path or service): kind, title, why,
   fieldLabel, hint, emptyError, successTitle, successWhy, successDetail, pendingWait, notNowLabel, signInLabel,
   checkingLabel, showLabel, errorFor(err).
 -->
@@ -36,7 +41,7 @@
     kind?: string; title?: string; why?: string; fieldLabel?: string; hint?: string; emptyError?: string;
     successTitle?: string; successWhy?: string; successDetail?: string; pendingWait?: string; errorFor?: (e: unknown) => string;
     notNowLabel?: string; signInLabel?: string; checkingLabel?: string; showLabel?: string;
-    /** A reason shown as an alert when the dialog opens (a refused token), until the operator types. */
+    /** A reason shown as an alert when the dialog opens (a refused token). It stays until the operator types. */
     notice?: string | null; fieldName?: string;
   } = $props();
 
@@ -162,7 +167,7 @@
   .seal { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--radius-pill); background: var(--bg-surface, var(--bg-app)); color: var(--fg-success); flex: none; }
   .buttons { display: flex; justify-content: flex-end; gap: var(--size-2); margin-top: var(--size-3); }
 
-  /* Hand: a bottom sheet, the picture above the words, large targets stacked with Sign in on top. */
+  /* Hand: a bottom sheet, with the picture above the words and large targets stacked, with Sign in on top. */
   :global(.signin[data-hand="true"]) {
     top: auto; bottom: 0; left: 0; transform: none; width: 100%; grid-template-columns: minmax(0, 1fr);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0; padding-bottom: env(safe-area-inset-bottom);

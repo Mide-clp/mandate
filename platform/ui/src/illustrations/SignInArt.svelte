@@ -1,13 +1,18 @@
 <!--
-  SignInArt: the sign-in dialog's picture, drawn in the isometric kit (shared by platform/ui; isometric, the --illo-* palette, so night is the
-  same drawing re-lit): a steel padlock on a small sage platform with a brass key in its keyhole. It acts out the
-  dialog: at rest the key sways a little (idle); while a token is in the field the key sits pushed in (typing); a wrong
-  token jiggles it (error); while the core checks it holds still (pending); on success the key turns, the shackle lifts
-  and swings open and the keyhole lights (success). Decorative: the dialog's words say the same.
-  Motion is CSS keyed by data-state, inside prefers-reduced-motion: no-preference only; reduced motion keeps every
-  state (the open shackle, the lit keyhole) and drops the movement.
-  Props: state ('idle' | 'typing' | 'error' | 'pending' | 'success'), errors (bumped on each wrong token so the
-  jiggle replays).
+  SignInArt: the picture of the sign-in dialog, drawn in the isometric kit with the --illo-* palette.
+  Thus night is the same drawing with different light.
+  It shows a steel padlock on a small sage platform, with a brass key in its keyhole.
+  It acts out the dialog:
+    idle: the key sways a little.
+    typing: while a token is in the field, the key is pushed in.
+    error: a wrong token makes the key shake.
+    pending: while the core checks, the key does not move.
+    success: the key turns, the shackle lifts and swings open, and the keyhole lights.
+  It is decorative. The words of the dialog say the same.
+  The motion is CSS keyed by data-state, only inside prefers-reduced-motion: no-preference.
+  Reduced motion keeps each state (the open shackle, the lit keyhole) and stops the movement.
+  Props: state ('idle' | 'typing' | 'error' | 'pending' | 'success'), errors (increases on each wrong token, so the
+  shake plays again).
 -->
 <script lang="ts">
   import Frame from './kit/Frame.svelte';
@@ -22,13 +27,13 @@
 <div class="art" data-component="SignInArt" data-state={state}>
   <Frame view={[-90, -118, 180, 168]} name="sign-in">
     {#snippet children(uid)}
-      <!-- the warm glow that blooms behind the lock when it opens -->
+      <!-- The warm glow behind the lock when it opens. -->
       <ellipse class="lit glow-halo" cx="0" cy="-44" rx="58" ry="46" filter="url(#{uid}-blur)" />
       <Prism shape={octo(-42, -42, 84, 84, 16)} h={10} ramp="sg" band={5} bandClass="sg2" shadow={18} />
-      <!-- a printed rule round the plinth's top, the app's hairline -->
+      <!-- A printed rule around the top of the plinth: the hairline of the app. -->
       <polygon class="kl" stroke-width="1" opacity="0.5" points={pts(P(-27, -27, 10), P(27, -27, 10), P(27, 27, 10), P(-27, 27, 10))} />
 
-      <!-- the shackle, in the lock's middle plane; it lifts and swings on success -->
+      <!-- The shackle, in the middle plane of the lock. It lifts and swings on success. -->
       <g transform={LEFT(-19, 0, 50)}>
         <g class="shackle" data-k="shackle">
           <path class="sl3 ln" stroke-width="9" d="M4 8 V-12 a15 15 0 0 1 30 0 V8" />
@@ -38,7 +43,7 @@
 
       <Box x={-24} y={-10} z={10} w={48} d={20} h={40} ramp="sl" shadow={16}>
         {#snippet onLeft()}
-          <!-- a riveted plate and the keyhole on the lit face -->
+          <!-- A riveted plate and the keyhole on the lit face. -->
           <rect class="sl1" x="5" y="5" width="38" height="30" rx="4" opacity="0.35" />
           <circle class="ink" cx="9" cy="9" r="1.4" /><circle class="ink" cx="39" cy="9" r="1.4" />
           <circle class="ink" cx="9" cy="31" r="1.4" /><circle class="ink" cx="39" cy="31" r="1.4" />
@@ -47,7 +52,7 @@
         {/snippet}
       </Box>
 
-      <!-- the brass key, standing out of the keyhole towards us (in the y-z plane) -->
+      <!-- The brass key. It points out of the keyhole toward the viewer (in the y-z plane). -->
       <g transform={RIGHT(0, 10, 31)}>
         {#key errors}
           <g class="key" data-k="key">
@@ -63,7 +68,7 @@
         {/key}
       </g>
 
-      <!-- sparkles that pop when it opens -->
+      <!-- Sparkles that pop when it opens. -->
       <g class="sparks">
         <path class="lit spark s1" d={sparkle(7)} transform="translate(44 -96)" />
         <path class="sa1 spark s2" d={sparkle(5)} transform="translate(-48 -78)" />
@@ -83,7 +88,7 @@
   .art :global(.bow) { transform-box: fill-box; transform-origin: center; }
   .art :global(.shackle) { transform-box: fill-box; transform-origin: 0% 100%; }
 
-  /* States that hold without motion (reduced motion keeps them). */
+  /* States that stay without motion. Reduced motion keeps them. */
   .art[data-state="success"] :global(.keyglow) { opacity: 0.95; }
   .art[data-state="success"] :global(.glow-halo) { opacity: 0.5; }
   .art[data-state="success"] :global(.shackle) { translate: 0 -10px; rotate: -18deg; }
@@ -91,7 +96,7 @@
   .art[data-state="success"] :global(.spark) { opacity: 1; }
 
   @media (prefers-reduced-motion: no-preference) {
-    /* Pushed into the keyhole while a token is in the field or being checked. */
+    /* Pushed into the keyhole while a token is in the field or the core checks it. */
     .art:is([data-state="typing"], [data-state="pending"], [data-state="success"]) :global(.key) { translate: 3px 0; }
     .art[data-state="idle"] :global(.bow) { animation: signin-key-sway 3600ms ease-in-out infinite alternate; }
     .art[data-state="error"] :global(.key) { animation: signin-key-jiggle 420ms var(--ease-out) both; }

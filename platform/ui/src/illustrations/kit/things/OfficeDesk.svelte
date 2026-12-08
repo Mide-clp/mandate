@@ -1,7 +1,7 @@
 <!--
-  OfficeDesk: your desk, its front carrying the three answers as buttons (Watch, Reject, Not now), with the tray the case lands in, a mug and the desk lamp. Moving parts: b-watch, b-reject, b-later, lampOn.
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  OfficeDesk: your desk. Its front has the three answers as buttons (Watch, Reject, Not now). It has the tray for the case, a mug and the desk lamp. Moving parts: b-watch, b-reject, b-later, lampOn.
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import Box from '../Box.svelte';
@@ -13,7 +13,6 @@
   <linearGradient id="{uid}-cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sa1" stop-opacity="0.95" /><stop offset="1" class="sa1" stop-opacity="0.1" /></linearGradient>
 </defs>
 <g transform="translate(25 13.5)">
-    <!-- the desk, its three answers on the front -->
     <Box x={-66} y={-22} w={80} d={42} h={30} ramp="sa" shadow={24}>
       {#snippet onLeft()}
         <rect class="sa2" x="5" y="5" width="70" height="21" rx="4" opacity="0.6" />
@@ -31,7 +30,7 @@
         {/each}
       {/snippet}
     </Box>
-    <!-- on the desk: the tray the tube drops into, a mug, the lamp -->
+    <!-- On the desk: the tray for the tube, a mug and the lamp. -->
     <Box x={-12} y={-12} z={30} w={22} d={24} h={4} ramp="ppr" />
     <g transform="translate({at(-34, 8, 30)})">
       <path class="ppr" d="M-5 0 v-9 h10 v9 a5 2.5 0 0 1 -10 0z" />

@@ -70,8 +70,8 @@ func TestSuperviseRestartsAfterPanic(t *testing.T) {
 	}
 }
 
-// OnRestart hears each restart with the panic in words (the core's
-// notifications); a loop that returns normally is not a restart.
+// OnRestart receives each restart with the panic as text.
+// A loop that returns normally is not a restart.
 func TestOnRestartHearsEachRestart(t *testing.T) {
 	BackoffMin, BackoffMax = time.Millisecond, 2*time.Millisecond
 	heard := make(chan string, 4)
@@ -111,8 +111,8 @@ func TestCallTurnsPanicIntoError(t *testing.T) {
 	}
 }
 
-// TestDailyCatchesUpAtStart runs Daily against LONGTAIL_TEST_DSN with a fake
-// clock: a pass whose slot went by runs at start, once, and is recorded.
+// TestDailyCatchesUpAtStart runs Daily on LONGTAIL_TEST_DSN with a test clock.
+// A pass with a missed slot runs one time at start, and the table records it.
 func TestDailyCatchesUpAtStart(t *testing.T) {
 	dsn := dbtest.DSN(t)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -125,7 +125,7 @@ func TestDailyCatchesUpAtStart(t *testing.T) {
 	name := "test.daily." + time.Now().Format("150405.000000")
 	defer pool.Exec(context.Background(), `delete from loop_runs where name = $1`, name)
 
-	// recorded two days ago: overdue
+	// The last run is two days old, so the pass is overdue.
 	Finished(ctx, pool, name, at(9, 0, 51), nil)
 	clock := at(11, 10, 0)
 	Now = func() time.Time { return clock }

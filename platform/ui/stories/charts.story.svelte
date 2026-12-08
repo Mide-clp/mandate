@@ -5,7 +5,7 @@
   import { Sparkline, PriceSpark, PriceChart, BookCurve, EquityCurve, SpendGauge, Orbit, ShareBar, sol, price, shortDay, clockTime, forgetDrawn } from '../src/charts';
   import { BlockHead, Columns } from '../src';
   forgetDrawn();
-  // Seeded walk so the story is the same every run.
+  // A seeded walk, so the story is the same on each run.
   let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const t0 = Date.UTC(2026, 10, 8, 0, 0);

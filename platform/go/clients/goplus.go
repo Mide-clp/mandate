@@ -15,14 +15,14 @@ import (
 	"time"
 )
 
-// GoPlus is optional: without an app key and secret every check that needs
-// it reports skipped rather than failed. The access token is cached and
-// shared by concurrent calls under mu.
+// GoPlus is optional.
+// Without an app key and secret, each check that needs GoPlus reports "skipped", not "failed".
+// The client keeps the access token, and concurrent calls share it under mu.
 type GoPlus struct {
 	c           *Client
 	key, secret string
 	base        string // tests; "" is the public API
-	fresh       bool   // never read or fill the client's per run memo
+	fresh       bool   // never read or fill the memo of the run
 
 	mu          sync.Mutex
 	token       string
@@ -41,18 +41,17 @@ func (g *GoPlus) root() string {
 
 func (g *GoPlus) Enabled() bool { return g.key != "" && g.secret != "" }
 
-// NewDeskGoPlus is GoPlus for a trading desk: calls go through httpc (the vendor
-// queue's transport, so the queue sees each status), with no per host wait
-// and no snapshot files (the queue owns the rate; the desk keeps its own
-// bodies) and no per run memo. Without a key and secret the token security
-// route is called keyless. The route answers without a key.
+// NewDeskGoPlus is GoPlus for a trading desk.
+// Calls go through httpc, the transport of the vendor queue, so the queue sees each status.
+// It has no wait for each host, because the queue controls the rate.
+// It has no snapshot files, because the desk keeps its own bodies. It has no memo.
+// Without a key and secret, it calls the token security route without a key. The route accepts this.
 // base "" is the public API.
 func NewDeskGoPlus(httpc *http.Client, key, secret, base string) *GoPlus {
 	return &GoPlus{c: newDeskClient(httpc), key: key, secret: secret, base: strings.TrimRight(base, "/"), fresh: true}
 }
 
-// newDeskClient is a Client for a trading desk: the given HTTP client,
-// no host limiter, no snapshot directory.
+// newDeskClient is a Client for a trading desk: the given HTTP client, no host limiter and no snapshot directory.
 func newDeskClient(httpc *http.Client) *Client {
 	c := New("")
 	if httpc != nil {
@@ -97,9 +96,9 @@ func (g *GoPlus) auth(ctx context.Context) (string, error) {
 	return g.token, nil
 }
 
-// FlexString is a GoPlus scalar that arrives as a string or as a number
-// (the replies mix "0" and 0 for the same kind of field). It keeps the
-// text; null and absent are "".
+// FlexString is a GoPlus scalar that arrives as a string or a number.
+// The replies use "0" and 0 for the same type of field.
+// It keeps the text. null and a missing value give "".
 type FlexString string
 
 func (f *FlexString) UnmarshalJSON(b []byte) error {
@@ -120,28 +119,27 @@ func (f *FlexString) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// GoPlusAuthority is one authority GoPlus lists for a flag.
+// GoPlusAuthority is one authority that GoPlus lists for a flag.
 type GoPlusAuthority struct {
 	Address          string     `json:"address"`
 	MaliciousAddress FlexString `json:"malicious_address"`
 }
 
-// GoPlusFlag is a status ("1" set, "0" not) with the authorities behind it.
+// GoPlusFlag is a status ("1" set, "0" not set) with its authorities.
 type GoPlusFlag struct {
 	Status    FlexString        `json:"status"`
 	Authority []GoPlusAuthority `json:"authority"`
 }
 
-// Set reports whether the flag's status is "1".
+// Set reports if the status of the flag is "1".
 func (f GoPlusFlag) Set() bool { return f.Status == "1" }
 
-// GoPlusSolana is GoPlus's Solana token security record: every field of the
-// docs (docs.gopluslabs.io, solanatokensecurityusingget) and of the reply
-// recorded live. The non transferable flag is spelled
-// none_transferable in the docs and non_transferable in the live reply;
-// both are read, and NonTransferableStatus gives whichever is present.
-// Present lists the top level keys the reply carried (a fresh pump mint has
-// no holders, lp_holders or dex).
+// GoPlusSolana is the GoPlus Solana token security record.
+// It has all fields of the docs (docs.gopluslabs.io, solanatokensecurityusingget) and of a recorded live reply.
+// The docs spell the non-transferable flag none_transferable. The live reply spells it non_transferable.
+// The client reads the two. NonTransferableStatus gives the one that is present.
+// Present lists the top-level keys of the reply.
+// A new pump mint has no holders, lp_holders or dex.
 type GoPlusSolana struct {
 	Mintable struct {
 		Status    string            `json:"status"`
@@ -214,8 +212,8 @@ type GoPlusSolana struct {
 	Present []string `json:"-"`
 }
 
-// NonTransferableStatus is the non transferable flag under either spelling
-// ("" when the reply has neither).
+// NonTransferableStatus returns the non-transferable flag in either spelling.
+// It returns "" when the reply has neither.
 func (s *GoPlusSolana) NonTransferableStatus() string {
 	if s.NonTransferable != "" {
 		return string(s.NonTransferable)
@@ -223,9 +221,9 @@ func (s *GoPlusSolana) NonTransferableStatus() string {
 	return string(s.NoneTransferable)
 }
 
-// SolanaToken reads one mint's token security record. With a key and secret
-// the call carries an access token; without them (a desk client with no
-// key) it is made keyless.
+// SolanaToken reads the token security record of one mint.
+// With a key and secret, the call sends an access token.
+// Without them, for example from a desk client with no key, the call has no key.
 func (g *GoPlus) SolanaToken(ctx context.Context, mint string) (*GoPlusSolana, *Resp, error) {
 	ctx = g.ctx(ctx)
 	var headers map[string]string
@@ -247,8 +245,8 @@ func (g *GoPlus) SolanaToken(ctx context.Context, mint string) (*GoPlusSolana, *
 	}
 	raw, ok := out.Result[mint]
 	if !ok {
-		// GoPlus has keyed results by the address as given; take the one
-		// result when the key differs.
+		// GoPlus uses the given address as the result key.
+		// When the key is different, take the one result.
 		for _, v := range out.Result {
 			raw, ok = v, true
 			break

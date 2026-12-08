@@ -1,9 +1,11 @@
 <!--
-  RollingFigure: a figure whose changed digits roll (the asset page redesign, motion idea 2). When the text changes
-  (a new price from the stream), only the characters that differ roll in, up when the number rose and down when it
-  fell, 280 ms, and the cell takes the highlighter flash once (flashOnChange: not in the first second, not twice in a
-  second, never under reduced motion). Same length or not, each character keeps its own slot, so the width never
-  jumps more than the text itself. Reduced motion: the text swaps in place.
+  RollingFigure: a figure whose changed digits roll.
+  When the text changes (a new price from the stream), only the characters that are different roll in.
+  They roll up when the number increases and down when it decreases, over 280 ms.
+  The cell gets the highlighter flash one time (flashOnChange).
+  The flash does not occur in the first second, two times in one second, or with reduced motion.
+  Each character keeps its own slot, if the length changes or not. Thus the width changes only as much as the text.
+  Reduced motion: the text changes in place.
   Props: text (the formatted figure), value (the number, for the direction), class.
   Hooks: [data-component="RollingFigure"], [data-roll].
 -->

@@ -31,8 +31,8 @@ type LlamaProtocol struct {
 	Github   []string `json:"github"`
 	Symbol   string   `json:"symbol"`
 	GeckoID  string   `json:"gecko_id"`
-	// Address is the token, "solana:<mint>" or "<chain>:<address>" or a
-	// bare EVM address; null for protocols with no token.
+	// Address is the token: "solana:<mint>", "<chain>:<address>" or a plain EVM address.
+	// It is null for protocols with no token.
 	Address *string  `json:"address"`
 	Mcap    *float64 `json:"mcap"`
 }
@@ -55,7 +55,7 @@ func (l *DefiLlama) Fees(ctx context.Context, slug string) (*LlamaFees, *Resp, e
 	return &out, r, err
 }
 
-// TVLBySlug fetches the protocol list once per run and looks the slug up.
+// TVLBySlug gets the protocol list one time for each run and finds the slug in it.
 func (l *DefiLlama) TVLBySlug(ctx context.Context, slug string) (*LlamaProtocol, *Resp, error) {
 	all, r, err := l.Protocols(ctx)
 	if err != nil {
@@ -69,8 +69,8 @@ func (l *DefiLlama) TVLBySlug(ctx context.Context, slug string) (*LlamaProtocol,
 	return nil, r, nil
 }
 
-// LlamaFeeProtocol is one protocol's fees from the fees overview: the last
-// 7 days, the 7 before them, the last 30 and the 30 before them.
+// LlamaFeeProtocol holds the fees of one protocol from the fees overview.
+// The periods are the last 7 days, the 7 days before, the last 30 days and the 30 days before.
 type LlamaFeeProtocol struct {
 	Name         string   `json:"name"`
 	DisplayName  string   `json:"displayName"`
@@ -86,7 +86,7 @@ type LlamaFeeProtocol struct {
 	Parent       string   `json:"parentProtocol"`
 }
 
-// FeesOverview is every protocol's fees in one call (about 5 MB).
+// FeesOverview returns the fees of all protocols in one call (approximately 5 MB).
 func (l *DefiLlama) FeesOverview(ctx context.Context) ([]LlamaFeeProtocol, *Resp, error) {
 	var out struct {
 		Protocols []LlamaFeeProtocol `json:"protocols"`

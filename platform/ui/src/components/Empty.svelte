@@ -1,17 +1,21 @@
 <!--
-  Empty: the only way an empty area is rendered. Renders nothing unless the query is success with
-  zero rows, so "No events yet" can never show over a pending fetch. Text only, left-aligned on the block edge, 304 px,
-  24 px block padding, the height it needs, one underlined link at most, never a button.
-  Three looks: the block default (a 14 px weight 500 heading, the gray sentence under it 4 px apart); firstRun (the
-  Home first-run page: micro-label, the one illustration, 464 px, centred in the content column); and lede (a detail
-  panel with nothing researched yet: an eyebrow micro-label, the entity's name at h1 size, the sentence in ink; it
-  holds the panel's place, so it carries data-block="lede").
-  Scene look (platform/ui): a drawn scene (an EmptyScene, a desk scene from the isometric kit) passed
-  in the scene snippet sits above the heading, full width of the block, with the heading and line as its caption naming
-  what happens next and one link. The scene is aria-hidden; the caption carries the meaning. Use it for first use,
-  empty but running, halted and stopped. force shows the block without a query (a halted state is not a fetch).
+  Empty: the only way to render an empty area.
+  It renders nothing unless the query succeeds with zero rows. Thus "No events yet" never shows over a pending fetch.
+  It is text only: left-aligned on the block edge, 304 px, 24 px block padding, the height it needs.
+  It has one underlined link at most and no button.
+  Looks:
+    block (default): a 14 px weight 500 heading, with the gray sentence 4 px below it.
+    firstRun: the Home first-run page. A micro-label and the one illustration, 464 px, centred in the content column.
+    lede: a detail panel with no research yet. An eyebrow micro-label, the entity name at h1 size and the sentence in ink.
+      It keeps the place of the panel, so it has data-block="lede".
+    scene: a drawn scene (an EmptyScene, or a desk scene from the isometric kit) in the scene snippet.
+      The scene is above the heading, at the full width of the block.
+      The heading and the line are its caption. They say what happens next and give one link.
+      The scene is aria-hidden. The caption has the meaning.
+      Use it for first use, empty but running, halted and stopped.
+  force shows the block without a query, because a halted state is not a fetch.
   Props: status, count, type, heading, line, link, screen (data-screen for the acceptance test), replacesHeading (the
-  heading renders as the block's h2; true on every block-level use), firstRun, look ('block' | 'lede' | 'scene'),
+  heading renders as the h2 of the block; true for all block-level uses), firstRun, look ('block' | 'lede' | 'scene'),
   eyebrow (lede), scene (snippet), force.
 -->
 <script lang="ts">

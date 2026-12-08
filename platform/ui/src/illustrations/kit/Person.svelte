@@ -1,15 +1,18 @@
 <!--
-  Person: one character of the Guide's cast, feet at (x, y), 150 units tall at scale 1, built from the Storybook kit's
-  parts (after Humaaans' mix-and-match construction) so the same person stands in the isometric scenes (three-quarter,
-  small scale) and in the front-on close-ups (large scale). No outlines: every part is a fill, the side away from the
-  light (top left) takes the ramp's shade whichever way the figure faces (dir), and the face has a shade crescent.
-  Personality comes from hair, clothing layer, glasses, brows and mouth (mood); role from what the hands hold.
-  Limbs are [knee or elbow x, y, foot or hand x, y], in the figure's own space, from the hip or shoulder line.
-  Animation hooks (for the film's timeline): when k is set, the groups carry data-k = `${k}-body`, `${k}-head`,
-  `${k}-eyes`, `${k}-armN`, `${k}-armF`, `${k}-m1` and `${k}-m2` (the second mood's brows and mouth, hidden at rest).
+  Person: one character of the cast of the Guide. The feet are at (x, y). It is 150 units tall at scale 1.
+  It uses the parts of the Storybook kit, with mix-and-match construction.
+  Thus the same person can stand in the isometric scenes (three-quarter, small scale) and in the front-on
+  close-ups (large scale).
+  It has no outlines. Each part is a fill.
+  The side away from the light (top left) gets the shade of the ramp, in each direction that the figure faces (dir).
+  The face has a shade crescent.
+  Hair, clothing layer, glasses, brows and mouth (mood) give the personality. The items in the hands give the role.
+  Limbs are [knee or elbow x, y, foot or hand x, y], in the space of the figure, from the hip or shoulder line.
+  Animation hooks (for the film timeline): when k is set, the groups have data-k = `${k}-body`, `${k}-head`,
+  `${k}-eyes`, `${k}-armN`, `${k}-armF`, `${k}-m1` and `${k}-m2` (the brows and mouth of the second mood, hidden at rest).
   Nothing here moves by itself.
-  Snippets: hold (in front of the near hand), holdF (behind, with the far hand), back (behind everything). hideN (hideF) leaves
-  the near (far) arm out, for a scene that draws its own jointed arm (Arm.svelte).
+  Snippets: hold (in front of the near hand), holdF (behind, with the far hand), back (behind everything).
+  hideN (hideF) omits the near (far) arm, for a scene that draws its own jointed arm (Arm.svelte).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -29,7 +32,7 @@
   } = $props();
   const pN = $derived(pants === 'ink' ? 'ink' : `${pants}2`);
   const pF = $derived(pants === 'ink' ? 'ink' : `${pants}3`);
-  // Sleeves take the jacket or cardigan colour; a vest leaves the shirt's.
+  // Sleeves use the jacket or cardigan colour. A vest keeps the shirt colour.
   const sleeve = $derived(layer && layer !== 'vest' ? layerTone : shirt);
   const wrapTone = $derived(hairTone ?? 'pl');
   const m = (p: string) => (dir === 1 ? p : p.replace(/(-?\d+\.?\d*) (-?\d+\.?\d*)/g, (_, a, b) => `${-a} ${b}`));
@@ -82,7 +85,7 @@
   <g data-k={id('body')}>
     {#if back}{@render back()}{/if}
     <ellipse class="shd" opacity="0.16" cx={3 * dir} cy="1.5" rx="22" ry="4.4" />
-    <!-- far arm and far leg, in the shade -->
+    <!-- The far arm and the far leg, in the shade. -->
     {#if !hideF}
       <g data-k={id('armF')} style="transform-box: view-box; transform-origin: 9px -106px">
         {@render arm(armF, 9, sleeve, false)}
@@ -104,7 +107,7 @@
     {:else}
       <path class={pN} d="M-11.4 -72 h22.8 v9 a4 4 0 0 1 -4 4 h-14.8 a4 4 0 0 1 -4 -4z" />
     {/if}
-    <!-- torso and clothing layer -->
+    <!-- The torso and the clothing layer. -->
     {#if layer}
       <path class="{layerTone}2" d={torso} />
       <path class="{layerTone}3" d={shade} />
@@ -122,12 +125,12 @@
       <path class="{shirt}3" d={shade} />
       <path class="{shirt}1" opacity="0.55" d={m('M-11 -108 C-13 -98 -12.8 -86 -11 -76 C-12 -88 -11.4 -100 -9 -110z')} />
     {/if}
-    <!-- neck -->
+    <!-- The neck. -->
     <rect class={skin} x="-3.6" y="-120" width="7.6" height="10" rx="2" />
     <path class="shd" opacity="0.15" d="M-3.6 -116 h7.6 v3 q-3.8 2 -7.6 0z" />
     <path class={skin} d="M-4.4 -113.4 L0.4 -107 L4.8 -113.4z" />
     {#if collar}<path class="ppr" d={m('M-5 -114 L0.4 -108.6 L-1.4 -106 L-6.6 -111.6Z M5.6 -114 L0.8 -108.6 L3 -106 L7.6 -111.4Z')} />{/if}
-    <!-- head, a little large for appeal -->
+    <!-- The head. It is a little large, so that it looks friendly. -->
     <g transform="translate(0 -116) scale(1.12) translate(0 116)">
       <g data-k={id('head')} style="transform-box: view-box; transform-origin: 0px -116px">
         {#if hairStyle === 'long' || hairStyle === 'locs'}
@@ -168,7 +171,7 @@
           <path class={hair} d="M-9 -137 C-10.4 -134 -9.6 -130.6 -7.6 -129.4 L-5.4 -136z" />
         {/if}
         {#if horns}<path class="rd3" d="M-5 -146 C-8 -150 -9.4 -154 -9 -158.6 C-6 -156 -3 -152.6 -1 -149.4z M8.4 -148.4 C10.6 -152 13 -155 16.6 -157 C16.6 -152.4 15.4 -149 13.6 -146.4z" />{/if}
-        <!-- face -->
+        <!-- The face. -->
         <circle class="rd1" opacity="0.55" cx="11.6" cy="-129.6" r="2.8" />
         <g data-k={id('eyes')} style="transform-box: fill-box; transform-origin: center">
           <ellipse class="ink" cx="4.6" cy="-135.6" rx="1.45" ry="1.7" /><ellipse class="ink" cx="11.8" cy="-135.8" rx="1.35" ry="1.6" />
@@ -179,7 +182,7 @@
         {#if glasses}<path class="ink ln" stroke-width="1.2" d="M1 -135.6 a3.6 3.6 0 1 0 7.2 0 a3.6 3.6 0 1 0 -7.2 0 M8.2 -135.6 h0.8 M9 -135.6 a3.4 3.4 0 1 0 6.8 0 a3.4 3.4 0 1 0 -6.8 0 M1 -135.6 l-7 -1" />{/if}
       </g>
     </g>
-    <!-- near arm and what it holds -->
+    <!-- The near arm and what it holds. -->
     {#if !hideN}
       <g data-k={id('armN')} style="transform-box: view-box; transform-origin: -9px -106px">
         {@render arm(armN, -9, sleeve, true)}

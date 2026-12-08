@@ -1,14 +1,15 @@
 <!--
-  KillSwitch: the platform's stop control and its two-step dialog (shared by
-  platform/ui). Step one, the control, sends nothing: it opens the STOP EVERYTHING dialog with the copy
-  the app passes (naming what is running and the spend so far). Step two, the dialog's confirm, is the only thing
-  that calls onstop. Resume is the same place and the only thing that calls onresume. Both dialogs open at 0 ms with
-  the back-out focused; the control never scales on press and there is no toast. Unknown state: unavailable with the
-  reason. No motion anywhere on this control.
+  KillSwitch: the stop control of the platform and its two-step dialog.
+  Step one, the control, sends nothing. It opens the STOP EVERYTHING dialog with the copy from the app
+  (what is running and the spend so far).
+  Step two, the confirm of the dialog, is the only thing that calls onstop.
+  Resume is in the same place, and it is the only thing that calls onresume.
+  The two dialogs open at 0 ms with the back-out focused. The control does not scale on press, and there is no toast.
+  Unknown state: unavailable, with the reason. This control has no motion.
   Props: status (running | stopping | stopped | unknown), size (md in a top bar, kill on a phone bar), sentence (the
-  state sentence to show beside it), label (the control's words, default "Stop everything"; an app whose switch stops
-  less, such as signing only, names that), resumeLabel (default "Resume"), stoppingLabel (default "Stopping..."), stopCopy and resumeCopy ({ kind, title,
-  body, backOut, confirm }), onstop, onresume, unknownReason.
+  state sentence to show next to it), label (the words of the control, default "Stop everything"; an app whose switch
+  stops less, such as signing only, names that), resumeLabel (default "Resume"), stoppingLabel (default
+  "Stopping..."), stopCopy and resumeCopy ({ kind, title, body, backOut, confirm }), onstop, onresume, unknownReason.
 -->
 <script lang="ts">
   import Button from '../components/Button.svelte';

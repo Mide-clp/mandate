@@ -1,7 +1,7 @@
 <!--
-  Jar: the daily budget, a glass jar of coins with a red limit line it may not pass and a sun tag for the day. Moving parts: fill (the coins' level), drop1-3.
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  Jar: the daily budget. A glass jar of coins, with a red limit line that the coins must not pass, and a sun tag for the day. Moving parts: fill (the level of the coins), drop1-3.
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import Coin from '../Coin.svelte';
@@ -13,7 +13,6 @@
   <linearGradient id="{uid}-glass" x1="0" x2="1"><stop offset="0" class="sl1" stop-opacity="0.75" /><stop offset="0.3" class="lit" stop-opacity="0.45" /><stop offset="1" class="sl2" stop-opacity="0.45" /></linearGradient>
 </defs>
 <g transform="translate(46 49.0)">
-    <!-- the daily budget jar, its feed and the bill check -->
     <g transform="translate({at(-72, -26, 0)})">
       <ellipse class="shd" opacity="0.16" cx="14" cy="4" rx="38" ry="14" />
       <ellipse class="sl3" cx="0" cy="0" rx="30" ry="15" opacity="0.5" />

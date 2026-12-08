@@ -1,7 +1,7 @@
 <!--
-  StopButton: Stop everything, a big red button on a striped pedestal under a flip-up guard. Moving parts: cover, btn, ring.
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  StopButton: Stop everything. A big red button on a striped pedestal, below a flip-up guard. Moving parts: cover, btn, ring.
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import { at } from '../iso';
@@ -14,7 +14,6 @@
   <pattern id="{uid}-hz" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect class="sa2" width="10" height="10" /><rect class="ink" width="5" height="10" /></pattern>
 </defs>
 <g transform="translate(-6 -37.0)">
-    <!-- the stop button under its guard -->
     <g transform="translate({at(40, 34, 0)})">
       <ellipse class="shd" opacity="0.18" cx="16" cy="4" rx="40" ry="14" />
       <g data-k="ring" opacity="0" style="transform-box: view-box; transform-origin: 0px -30px"><ellipse class="rd2 ln" cx="0" cy="-30" rx="40" ry="20" stroke-width="4" /></g>

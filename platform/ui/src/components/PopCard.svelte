@@ -1,14 +1,17 @@
 <!--
-  PopCard: one card on the Home desk (the desk; the case panel's focus mode taken to
-  every section). At rest a card is a kicker, one big figure, one plain line and a small live illustration; it rises
-  into place the first time it scrolls into view (reveal), leans up to 3 degrees toward the pointer (tilt) and lifts
-  on hover (.fx-card: a filled card whose shadow rises; the Newsprint hard shadow only when a brand sets card.offset). A click opens the full detail: the card morphs into a centred
-  panel (a View Transition between the two, 280 ms), the page behind is inert, and Escape, the close button or a
-  click outside morphs it back into its card. Character shortcuts are off while it is open, so a key meant for the
-  panel never decides a coin behind it. With no View Transitions, or under reduced motion, the panel just appears.
+  PopCard: one card on the Home desk.
+  At rest, a card shows a kicker, one big figure, one plain line and a small live illustration.
+  It rises into place the first time it scrolls into view (reveal).
+  It leans up to 3 degrees toward the pointer (tilt).
+  It lifts on hover (.fx-card: a filled card with a shadow that rises). A hard shadow shows only when a brand sets card.offset.
+  A click opens the full detail. The card morphs into a centred panel (a View Transition, 280 ms).
+  The page behind the panel is inert.
+  Escape, the close button or a click outside morphs the panel back into its card.
+  Character shortcuts are off while the panel is open. Thus a key for the panel does not decide a coin behind it.
+  With no View Transitions, or with reduced motion, the panel only appears.
   Props: id, kicker, line, title (the panel heading), tone ('paper' or 'ink'), span (desk columns), i (stagger
-  index), open (bindable; set false from outside to close at once, e.g. before another dialog opens), and the
-  snippets figure, viz (decorative) and detail (rendered only while open).
+  index), open (bindable; set it to false from outside to close at once, for example before another dialog opens),
+  and the snippets figure, viz (decorative) and detail (rendered only while open).
   Hooks: [data-pop={id}] on the card button, [data-pop-panel={id}] on the open dialog.
 -->
 <script lang="ts">
@@ -32,8 +35,8 @@
   let unblock: (() => void) | null = null;
   const name = $derived(`pop-${id}`);
   type VT = { finished: Promise<void> };
-  /** Runs fn inside a View Transition when the browser has them and motion is welcome; otherwise runs it plainly and
-   * marks the dialog data-plain, so the panel uses its own short pop instead of the morph. */
+  /** Runs fn inside a View Transition when the browser has them and motion is allowed.
+   * Otherwise it runs fn directly and marks the dialog data-plain. Then the panel uses its own short pop, not the morph. */
   const morph = (fn: () => void): VT | null => {
     const d = document as Document & { startViewTransition?: (cb: () => void) => VT };
     const plain = !d.startViewTransition || motion.reduced;
@@ -57,7 +60,7 @@
     const vt = morph(() => { panel!.style.viewTransitionName = ''; card!.style.viewTransitionName = name; dlg!.close(); open = false; flushSync(); });
     if (vt) vt.finished.then(settle, settle); else settle();
   }
-  // Closed from outside (open set false): close at once, without the morph, so another dialog can take the top layer.
+  // Closed from outside (open set to false): close at once, with no morph. Thus another dialog can take the top layer.
   $effect(() => { if (!open) untrack(() => { if (dlg?.open) { dlg.close(); settle(); } }); });
   $effect(() => () => { unblock?.(); unblock = null; });
 </script>
@@ -98,16 +101,16 @@
   .figure { display: block; margin-top: var(--size-3); font-family: var(--font-figure); font-size: var(--text-display); line-height: var(--text-display-lh); letter-spacing: var(--tracking-display); font-weight: var(--weight-title, 600); font-variant-numeric: var(--figure-numeric); }
   .line { display: block; color: var(--fg-muted); max-width: 44ch; }
   .viz { display: block; align-self: end; margin-top: var(--size-4); min-width: 0; }
-  /* A card across the whole desk reads as a spread: the words on the left, the illustration on the right. */
+  /* A card across the full desk is a spread: the words on the left, the illustration on the right. */
   @media (width >= 1024px) {
     .cell[data-span="3"] .face { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto auto 1fr; column-gap: var(--size-7, 48px); }
     .cell[data-span="3"] .kicker { grid-column: 1 / -1; }
     .cell[data-span="3"] .viz { grid-column: 2; grid-row: 2 / span 2; align-self: center; margin-top: 0; }
   }
-  /* Ink tone: the one inverted card on the desk (the old InkSection's place). */
+  /* Ink tone: the one inverted card on the desk. */
   .cell[data-tone="ink"] .pop { color: var(--bg-app); }
   .cell[data-tone="ink"] .pop::after { background: var(--fg); box-shadow: none; }
-  .cell[data-tone="ink"] .pop::before { background: var(--fg-danger); } /* ink on an ink shadow would vanish */
+  .cell[data-tone="ink"] .pop::before { background: var(--fg-danger); } /* An ink shadow is not visible on ink. */
   .cell[data-tone="ink"] .kicker, .cell[data-tone="ink"] .line, .cell[data-tone="ink"] .open-hint { color: var(--bg-app); }
   .cell[data-tone="ink"] .line { opacity: 0.72; }
   .cell[data-tone="ink"] .pop:focus-visible { outline-color: var(--fg); }

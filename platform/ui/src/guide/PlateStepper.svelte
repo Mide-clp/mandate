@@ -1,15 +1,18 @@
 <!--
-  PlateStepper: the opening of every app's Guide, a construction drawing made of N plates:
-  plate 0 the empty sheet, then one component per plate, the lifecycle, the assembly. The reader steps through them
-  with Next and Back, or the arrow keys (Left and Right, Home and End) while focus is anywhere in the stepper; a
-  status line says "Plate n of N" and is announced politely. Each plate is the app's own drawing (the plate snippet,
-  given the plate and its index, so a drawing can add to what earlier plates drew). The new plate fades in with a
-  short slide in the direction of travel.
-  Reduced motion (the system setting or the app's own Motion setting, motion.reduced), or allAtOnce: every plate
-  shows at once as one sheet: the sheet snippet when the app passes one (the assembled drawing), then every plate's
-  title and note in order; without a sheet snippet, every plate's drawing in order. No buttons, no movement.
-  Look from tokens only (layout.plate for the sheet's width, radius, border, fg, type).
-  Props: plates (Plate[]), index (bindable, 0 based), label (the region's name), allAtOnce, onchange(index), and the
+  PlateStepper: the start of the Guide of each app. It is a construction drawing made of N plates.
+  Plate 0 is the empty sheet. Then there is one component for each plate, the lifecycle, and the assembly.
+  The reader steps through them with Next and Back.
+  While focus is in the stepper, the arrow keys also step (Left and Right, Home and End).
+  A status line says "Plate n of N" and is announced politely.
+  Each plate is a drawing from the app (the plate snippet). The snippet gets the plate and its index.
+  Thus a drawing can add to what earlier plates drew.
+  The new plate fades in with a short slide in the direction of travel.
+  Reduced motion (the system setting or the Motion setting of the app, motion.reduced), or allAtOnce:
+  all plates show at once as one sheet. It shows the sheet snippet when the app gives one (the assembled drawing),
+  then the title and note of each plate in order. Without a sheet snippet, it shows the drawing of each plate in order.
+  No buttons and no motion.
+  The look comes only from tokens (layout.plate for the sheet width, radius, border, fg, type).
+  Props: plates (Plate[]), index (bindable, 0 based), label (the region name), allAtOnce, onchange(index), and the
   words: nextLabel, backLabel, status(n, total) (n is 1 based), allStatus(total), firstReason, lastReason, keysHint;
   snippets plate(plate, i) and sheet().
   Hooks: [data-component="PlateStepper"][data-mode=step|sheet], [data-plate={id}], [data-plate-status].
@@ -114,7 +117,7 @@
   .buttons { display: flex; gap: var(--size-2); flex: none; }
   .no { color: var(--fg-muted); min-width: var(--size-6); }
 
-  /* One sheet: every plate at once. */
+  /* One sheet: all plates at once. */
   .plates, .legend { display: grid; gap: var(--size-6); margin: 0; padding: 0; list-style: none; }
   .plates { grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); }
   .one { display: grid; gap: var(--size-2); align-content: start; min-width: 0; }

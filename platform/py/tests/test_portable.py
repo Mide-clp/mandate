@@ -1,5 +1,5 @@
-"""The portable schema form, the per provider copies, the local check, the
-opt in request fields, and that a call which does not opt in is unchanged."""
+"""The portable schema form, the copies for each provider, the local check,
+the opt in request fields, and that a call that does not opt in does not change."""
 from __future__ import annotations
 
 import json
@@ -150,7 +150,7 @@ def test_complete_checked_retries_once_with_the_rules_it_broke_then_gives_up():
 
 def test_complete_checked_prepares_each_reply_before_the_check():
     p = portable.portable(DIRECTIVE)
-    reply = {"mint": MINT, "action": "hold", "reason": "r", "tags": []}  # trim_pct left out
+    reply = {"mint": MINT, "action": "hold", "reason": "r", "tags": []}  # trim_pct is absent.
     calls_made: list[int] = []
 
     def post(url, *, seconds, provider="", model="", **kw):

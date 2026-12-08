@@ -1,39 +1,40 @@
-// The platform design system's build: one token set for every app on the platform.
-// Reads platform/design/tokens/*.tokens.json (the single source) and writes, into the consuming app's folder:
-//   tokens.css   every token on :root (paper, the default), then the colour tokens re-resolved against the night
-//                base under :root[data-theme="night"]; no prefers-color-scheme block (each app resolves "system"
-//                and always writes data-theme)
-//   tokens.json  the resolved values per theme ({ paper, night }), read by scripts/check-contrast.mjs
-//   fonts.css    the @font-face rules for the two shared faces, pointing at --font-url (default /fonts/)
-// and, with --fonts <dir>, copies the shared font files (platform/design/fonts/*.woff2) into that folder.
+// The build of the platform design system: one token set for each app on the platform.
+// It reads platform/design/tokens/*.tokens.json (the single source) and writes these files into the folder of the app:
+//   tokens.css   each token on :root (paper, the default), then the colour tokens resolved again against the night
+//                base, under :root[data-theme="night"]. There is no prefers-color-scheme block, because each app
+//                resolves "system" and always writes data-theme.
+//   tokens.json  the resolved values for each theme ({ paper, night }). scripts/check-contrast.mjs reads it.
+//   fonts.css    the @font-face rules for the two shared faces, which point at --font-url (default /fonts/).
+// With --fonts <dir>, it also copies the shared font files (platform/design/fonts/*.woff2) into that folder.
 //
 //   node <repo>/platform/design/scripts/build-tokens.mjs --out <dir> [--fonts <dir>] [--font-url /fonts/]
 //                                                        [--brand <file.json>] [--brand-fonts <dir>]
 //
-// Paths are relative to the working directory. Style Dictionary is resolved from the working directory first (the
-// consuming app's node_modules) and then from platform/design, so an app needs no second install.
-// The transforms and the two-theme output are the app's build-tokens.mjs as it stood when the tokens
-// moved here, so an app reading this build gets the same CSS it had. Without --brand the output is unchanged.
+// Paths are relative to the working directory. Style Dictionary resolves from the working directory first (the
+// node_modules of the app), then from platform/design. Thus an app needs no second install.
+// The transforms and the two-theme output give the same CSS that the apps had before. Without --brand, the output
+// does not change.
 //
-// BRANDS (--brand <file>). Each app on the platform keeps its own design language in one DTCG JSON brand file that is
-// merged LAST onto the platform tokens. Top-level keys of the brand file:
-//   <any token group>  e.g. "font", "text", "space", "radius", "layout", "color", "fg": merged onto BOTH themes.
-//                      Deep merge: groups merge key by key; a token (an object with $value) replaces the platform
-//                      token whole, keeping only its $type, as the platform's own night file does (so a kind.*
-//                      night hex in $extensions.theme.night is dropped and the brand value holds in night too, unless
-//                      the brand token carries its own). New groups and tokens are added (e.g. layout.figure).
-//                      Arrays (font stacks) replace, never merge.
-//   "paper", "night"   token groups applied ONLY to that theme, after the shared groups.
+// BRANDS (--brand <file>). Each app keeps its own design language in one DTCG JSON brand file.
+// The build merges it LAST onto the platform tokens. Top-level keys of the brand file:
+//   <any token group>  for example "font", "text", "space", "radius", "layout", "color", "fg". Merged onto BOTH themes.
+//                      Deep merge: groups merge key by key. A token (an object with $value) replaces the platform
+//                      token fully and keeps only its $type, as the night file of the platform does.
+//                      Thus a kind.* night hex in $extensions.theme.night is dropped, and the brand value also applies
+//                      in night, unless the brand token has its own. New groups and tokens are added (for example
+//                      layout.figure). Arrays (font stacks) replace and do not merge.
+//   "paper", "night"   token groups that apply ONLY to that theme, after the shared groups.
 //   "theme"            { "default": "paper" | "night" }   (default "paper"). See THEME DEFAULT below.
 //   "fonts"            { "shared": true, "faces": [ { "family", "file", "weight", "style"?, "display"? } ] }
-//                      faces are the app's own woff2 files, read from --brand-fonts <dir> (required when faces are
-//                      listed) and copied next to the shared ones; each gets an @font-face rule in fonts.css after
-//                      the shared faces. "shared": false drops the shared Inter and JetBrains Mono faces (rules and
-//                      copies) for an app that uses only its own. Point font.sans / font.mono (or a new font.* token)
-//                      at the family to use it.
+//                      faces are the woff2 files of the app. They are read from --brand-fonts <dir> (required when
+//                      faces are listed) and copied next to the shared faces. Each gets an @font-face rule in
+//                      fonts.css after the shared faces. "shared": false drops the shared Inter and JetBrains Mono
+//                      faces (rules and copies), for an app that uses only its own faces. To use a family, point
+//                      font.sans / font.mono (or a new font.* token) at it.
 //   "$description", "$schema" and other $-keys at the top level are ignored.
-// References ({group.name}) anywhere resolve against the merged tree per theme, so overriding a base token (say
-// color.neutral.1) moves every token that references it, and a brand token may reference platform tokens.
+// References ({group.name}) resolve against the merged tree for each theme.
+// Thus an override of a base token (for example color.neutral.1) moves each token that references it.
+// A brand token can reference platform tokens.
 // Example:
 //   { "theme": { "default": "night" },
 //     "font": { "sans": { "$value": ["Example Grotesk", "system-ui", "sans-serif"] } },
@@ -41,11 +42,13 @@
 //     "night": { "color": { "neutral": { "1": { "$value": "oklch(0.150 0.005 260)" } } } },
 //     "fonts": { "faces": [ { "family": "Example Grotesk", "file": "example-grotesk.woff2", "weight": "100 900" } ] } }
 //
-// THEME DEFAULT. In a brand build tokens.css puts the default theme's full token set on :root and the other theme's
-// differing tokens under :root[data-theme="<other>"]: paper default -> :root + :root[data-theme="night"] (as without a
-// brand); night default -> :root (night) + :root[data-theme="paper"]. data-theme="<default>" matches :root, so both
-// attribute values work either way. The other-theme block carries the themed colour tokens as before plus any non-
-// primitive token whose value differs between the themes (brand per-theme overrides and whatever references them).
+// THEME DEFAULT. In a brand build, tokens.css puts the full token set of the default theme on :root.
+// It puts the tokens of the other theme that are different under :root[data-theme="<other>"]:
+//   paper default -> :root + :root[data-theme="night"] (the same as without a brand);
+//   night default -> :root (night) + :root[data-theme="paper"].
+// data-theme="<default>" matches :root, so the two attribute values work in each case.
+// The block of the other theme has the themed colour tokens, plus each non-primitive token whose value is different
+// between the themes (brand overrides for one theme, and the tokens that reference them).
 // The default is machine-readable as the token theme.default: --theme-default: night; in tokens.css, theme.default in
 // each theme of tokens.json, and a top-level "default" key in tokens.json (brand builds only).
 import { writeFileSync, mkdirSync, readdirSync, readFileSync, copyFileSync, existsSync } from 'node:fs';
@@ -59,14 +62,14 @@ const opt = (name, d) => { const i = args.indexOf(`--${name}`); return i >= 0 ? 
 const out = resolve(opt('out', join(here, 'build')));
 const brandFile = opt('brand', null);
 const brandFontsDir = opt('brand-fonts', null);
-// A brand that copies its own faces needs a fonts folder; without --fonts it is <out>/fonts.
+// A brand that copies its own faces needs a fonts folder. Without --fonts, it is <out>/fonts.
 const fontsDir = opt('fonts', null) ?? (brandFontsDir ? join(out, 'fonts') : null);
 const fontUrl = opt('font-url', '/fonts/');
 const fail = (msg) => { console.error(`build-tokens: ${msg}`); process.exit(1); };
 
 async function loadStyleDictionary() {
   for (const base of [join(process.cwd(), 'package.json'), join(here, 'package.json')]) {
-    try { return (await import(pathToFileURL(createRequire(base).resolve('style-dictionary')).href)).default; } catch { /* next */ }
+    try { return (await import(pathToFileURL(createRequire(base).resolve('style-dictionary')).href)).default; } catch { /* Try the next base. */ }
   }
   throw new Error('style-dictionary not found: run npm ci in the consuming console or in platform/design');
 }
@@ -76,12 +79,12 @@ const tok = (f) => join(here, 'tokens', f);
 const paperSources = ['primitives.tokens.json', 'semantic.tokens.json', 'component.tokens.json', 'kind.tokens.json', 'illustration.tokens.json'].map(tok);
 const nightSources = [...paperSources, tok('theme-night.tokens.json')];
 
-// A DEFAULT key is the group's own value and is dropped from the CSS name: fg.DEFAULT -> --fg.
+// A DEFAULT key is the value of the group itself. It is dropped from the CSS name: fg.DEFAULT -> --fg.
 StyleDictionary.registerTransform({
   name: 'name/kebab-default', type: 'name',
   transform: (t) => t.path.filter((p) => p !== 'DEFAULT').join('-').toLowerCase(),
 });
-// kind.* carry their night hex in $extensions.theme.night; the night build swaps it in.
+// kind.* tokens have their night hex in $extensions.theme.night. The night build uses it.
 const swapNight = (node) => {
   for (const v of Object.values(node)) {
     if (v && typeof v === 'object') {
@@ -100,7 +103,7 @@ const THEMES = ['paper', 'night'];
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isToken = (v) => isObj(v) && '$value' in v;
 const clone = (v) => structuredClone(v);
-// Merges b onto a in place (b wins). Groups merge key by key; a token replaces the token's value; arrays replace.
+// Merges b onto a in place (b has priority). Groups merge key by key. A token replaces the token value. Arrays replace.
 const merge = (a, b) => {
   for (const [k, v] of Object.entries(b)) {
     if (isToken(v) && isToken(a[k])) a[k] = { ...(a[k].$type ? { $type: a[k].$type } : {}), ...clone(v) };
@@ -134,12 +137,12 @@ if (brandFile) {
   brand = { file: resolve(brandFile), shared, perTheme: { paper, night }, def, faces, sharedFonts: fonts.shared !== false };
 }
 
-// The merged DTCG tree for one theme: platform sources, night extensions swapped in, then the brand on top.
+// The merged DTCG tree for one theme: platform sources, with night extensions applied, then the brand on top.
 const brandTree = (theme) => {
   const tree = {};
   for (const f of theme === 'night' ? nightSources : paperSources) merge(tree, JSON.parse(readFileSync(f, 'utf8')));
   if (theme === 'night') swapNight(tree);
-  merge(tree, theme === 'night' ? swapNight(clone(brand.shared)) : brand.shared); // honours a brand token's own night extension
+  merge(tree, theme === 'night' ? swapNight(clone(brand.shared)) : brand.shared); // Uses the night extension of a brand token, if it has one.
   merge(tree, { theme: { default: { $type: 'string', $value: brand.def, $description: 'The theme this app shows by default (brand build).' } } });
   merge(tree, brand.perTheme[theme]);
   return tree;
@@ -162,7 +165,7 @@ const make = (theme, { selector, filter }) => new StyleDictionary({
 });
 
 const render = async (sd, platform) => { await sd.hasInitialized; return (await sd.formatPlatform(platform))[0].output; };
-const strip = (o) => { // json/nested keeps $-metadata; keep only values
+const strip = (o) => { // json/nested keeps $-metadata. Keep only the values.
   if (o && typeof o === 'object') {
     if ('$value' in o) return o.$value;
     const r = {}; for (const [k, v] of Object.entries(o)) if (!k.startsWith('$')) r[k] = strip(v); return r;
@@ -178,7 +181,7 @@ if (!brand) {
   json = { paper: strip(JSON.parse(await render(paper, 'json'))), night: strip(JSON.parse(await render(night, 'json'))) };
 } else {
   const def = brand.def, other = def === 'paper' ? 'night' : 'paper';
-  // Resolved values first, so the other theme's block can carry every token that differs from the default.
+  // Resolved values first, so the block of the other theme can have each token that is different from the default.
   const values = {};
   for (const t of THEMES) values[t] = strip(JSON.parse(await render(make(t, { selector: ':root' }), 'json')));
   const at = (tree, path) => path.reduce((n, p) => n?.[p], tree);
@@ -189,7 +192,7 @@ if (!brand) {
   json = { default: def, paper: values.paper, night: values.night };
 }
 
-// The two shared faces (Inter 4.1, JetBrains Mono 2.304), variable, latin subsets; self-hosted, never a font host.
+// The two shared faces (Inter 4.1, JetBrains Mono 2.304): variable, Latin subsets, self-hosted, never from a font host.
 const face = { 'inter-4.1-latin.woff2': ['Inter', '100 900'], 'jetbrains-mono-2.304-latin.woff2': ['JetBrains Mono', '100 800'] };
 const fonts = brand && !brand.sharedFonts ? [] : readdirSync(join(here, 'fonts')).filter((f) => f.endsWith('.woff2')).sort();
 const faces = [

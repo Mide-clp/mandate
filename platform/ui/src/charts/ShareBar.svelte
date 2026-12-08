@@ -1,10 +1,11 @@
 <!--
-  ShareBar: where the money went as one bar split by share, the biggest first. Each part has its own texture (solid,
-  hatched, outlined, dotted), never colour alone, and its name and share are printed under it. The parts grow in
-  from the left one after another the first time the card scrolls into view and part slightly on hover, like
-  pages fanned apart.
-  Shared by platform/ui: marks itself for its first-sight growth; fmt prints each part's value
-  beside its share when given; max sets how many parts are drawn before the rest join "Other".
+  ShareBar: where the money went, as one bar split by share, the largest first.
+  Each part has its own texture (solid, hatched, outlined, dotted), so colour is not the only signal.
+  Its name and share are printed below it.
+  The first time the card scrolls into view, the parts grow in from the left, one after the other. It marks itself for this.
+  On hover, the parts move apart a little, as pages that fan out.
+  When fmt is given, it prints the value of each part next to its share.
+  max sets how many parts draw. The remaining parts join "Other".
   Props: parts ({ label, value }[], any order), max (default 4), fmt (optional value words), otherWord, label.
 -->
 <script lang="ts">

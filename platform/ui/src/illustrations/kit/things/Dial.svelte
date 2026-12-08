@@ -1,7 +1,7 @@
 <!--
-  Dial: the evidence score, a big dial on a plinth, its needle at 62 of 100. Moving part: needle.
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  Dial: the evidence score. A big dial on a plinth, with its needle at 62 of 100. Moving part: needle.
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import Box from '../Box.svelte';
@@ -15,7 +15,6 @@
 </script>
 
 <g transform="translate(-27 49.5)">
-    <!-- the dial on its plinth -->
     <Box x={-66} y={-70} w={60} d={14} h={22} ramp="sl" shadow={20} />
     <g transform={LEFT(-70, -56, 96)}>
       <path class="sl3" d="M2 74 V40 a34 34 0 0 1 68 0 V74z" />

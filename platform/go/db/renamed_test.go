@@ -9,8 +9,8 @@ import (
 	"github.com/mide-clp/longtail-platform/go/dbtest"
 )
 
-// A migration whose file is renamed after it ran is recorded under its new
-// name and not applied again.
+// When a migration file gets a new name after it ran, the runner records the new name.
+// The runner does not apply the file again.
 func TestRenamedMigrationIsNotAppliedTwice(t *testing.T) {
 	ctx := context.Background()
 	pool, err := db.ConnectTo(ctx, dbtest.Fresh(t))

@@ -1,11 +1,11 @@
 package clients
 
-// These tests decode the vendor replies recorded by meme/scripts/vendor-check
-// (gitignored; vendor data stays on the operator's machine). The
-// folder is named by the LONGTAIL_VENDOR_FIXTURES environment variable; the
-// tests read the files at test time and skip when the variable is unset or
-// the folder or file is absent, and they assert against values computed
-// from the same file, so no vendor data is copied into this repository.
+// These tests decode recorded vendor replies.
+// Git ignores the replies, because vendor data stays on the operator's machine.
+// The LONGTAIL_VENDOR_FIXTURES environment variable names the folder.
+// The tests read the files when they run.
+// They skip when the variable is not set, or when the folder or file is missing.
+// They compare with values from the same file, so the repository holds no vendor data.
 
 import (
 	"context"
@@ -22,8 +22,8 @@ import (
 // fixtureEnv names the folder of recorded vendor replies.
 const fixtureEnv = "LONGTAIL_VENDOR_FIXTURES"
 
-// fixtureDir is the recorded replies folder, or skips the test when
-// LONGTAIL_VENDOR_FIXTURES is unset or names no folder.
+// fixtureDir returns the folder of recorded replies.
+// It skips the test when LONGTAIL_VENDOR_FIXTURES is not set or names no folder.
 func fixtureDir(t *testing.T) string {
 	t.Helper()
 	dir := os.Getenv(fixtureEnv)
@@ -36,7 +36,7 @@ func fixtureDir(t *testing.T) string {
 	return dir
 }
 
-// recorded returns a fixture's response and its request URL, or skips.
+// recorded returns the response of a fixture and its request URL, or it skips the test.
 func recorded(t *testing.T, name string) (json.RawMessage, string) {
 	t.Helper()
 	b, err := os.ReadFile(filepath.Join(fixtureDir(t), name+".json"))
@@ -55,7 +55,7 @@ func recorded(t *testing.T, name string) (json.RawMessage, string) {
 	return f.Response, f.Request.URL
 }
 
-// serve answers every request with body.
+// serve answers each request with body.
 func serve(t *testing.T, body []byte) string {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(body) }))
 	t.Cleanup(srv.Close)
@@ -179,7 +179,7 @@ func TestRecordedGeckoTerminalReplies(t *testing.T) {
 			if p.Address != a["address"] || p.CreatedAt.IsZero() || p.DEX == "" || p.BaseMint == "" || strings.HasPrefix(p.BaseMint, "solana_") {
 				t.Fatalf("%s pool %d %+v", name, i, p)
 			}
-			// Null in the reply is nil here, never zero.
+			// Null in the reply gives nil, never zero.
 			if (a["market_cap_usd"] == nil) != (p.MarketCapUSD == nil) || (a["reserve_in_usd"] == nil) != (p.ReserveUSD == nil) {
 				t.Fatalf("%s pool %d nulls", name, i)
 			}

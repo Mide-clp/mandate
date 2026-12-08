@@ -16,9 +16,10 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Session is one signed-in browser as GET /api/session reports it. Subject is
-// the wallet address of a wallet sign-in; empty is the operator's token
-// sign-in (Role admin) or a session from before wallet sign-in.
+// Session is one signed-in browser, as GET /api/session reports it.
+// For a wallet sign-in, Subject is the wallet address.
+// An empty Subject is a sign-in with the operator token (Role admin).
+// It can also be a session older than wallet sign-in.
 type Session struct {
 	CreatedAt  time.Time
 	ExpiresAt  time.Time
@@ -27,31 +28,31 @@ type Session struct {
 	Role       Role
 }
 
-// Store keeps sessions by the SHA-256 of their id; the id itself is only ever
-// in the browser's cookie.
+// Store keeps each session under the SHA-256 of its id.
+// The id is only in the browser's cookie.
 type Store interface {
-	// Create saves a session for subject (empty for the operator) with role.
+	// Create saves a session for subject with role. The subject of the operator is empty.
 	Create(ctx context.Context, hash []byte, subject string, role Role, userAgent string, created, expires time.Time) error
-	// Get returns the unexpired session, or nil.
+	// Get returns the session if it has not expired, or nil.
 	Get(ctx context.Context, hash []byte, now time.Time) (*Session, error)
-	// Touch sets last_used_at on an unexpired session and returns it, or nil
-	// when there is none. It never moves expires_at.
+	// Touch sets last_used_at on a session that has not expired, and returns the session.
+	// It returns nil if there is no such session. It never changes expires_at.
 	Touch(ctx context.Context, hash []byte, now time.Time) (*Session, error)
 	Delete(ctx context.Context, hash []byte) error
-	// DeleteSubject deletes every session of subject and returns how many.
+	// DeleteSubject deletes all sessions of subject and returns the number deleted.
 	DeleteSubject(ctx context.Context, subject string) (int64, error)
-	// Prune deletes expired sessions and returns how many.
+	// Prune deletes expired sessions and returns the number deleted.
 	Prune(ctx context.Context, now time.Time) (int64, error)
 }
 
-// HashID is what the store keeps for a cookie value.
+// HashID gives the value that the store keeps for a cookie value.
 func HashID(id string) []byte {
 	h := sha256.Sum256([]byte(id))
 	return h[:]
 }
 
-// PGStore is the console_sessions table (migrations 0001 and 0003) and the
-// wallet_nonces table (0003).
+// PGStore uses the console_sessions table (migrations 0001 and 0003).
+// It also uses the wallet_nonces table (0003).
 type PGStore struct{ Pool *pgxpool.Pool }
 
 func (s PGStore) Create(ctx context.Context, hash []byte, subject string, role Role, ua string, created, expires time.Time) error {
@@ -142,7 +143,8 @@ func (s PGStore) PruneNonces(ctx context.Context, now time.Time) (int64, error) 
 	return tag.RowsAffected(), nil
 }
 
-// PruneLoop deletes expired sessions (and expired sign-in nonces) once at start and then once a day.
+// PruneLoop deletes expired sessions and expired sign-in nonces.
+// It runs one time at start, then one time each day.
 func (g *Guard) PruneLoop(ctx context.Context) {
 	if g.store == nil {
 		return
@@ -209,9 +211,9 @@ func (g *Guard) getSession(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, g.state(s))
 }
 
-// signIn checks the token and, when it is right, starts a 7 day session. The
-// token is never logged or echoed; failures are counted (5 a minute, then
-// 429 until the window frees).
+// signIn checks the token. If the token is correct, it starts a 7-day session.
+// It never logs or returns the token.
+// It counts failures. After 5 in a minute, it returns 429 until the window has space.
 func (g *Guard) signIn(w http.ResponseWriter, r *http.Request) {
 	if !g.Configured() || g.store == nil {
 		writeErr(w, http.StatusServiceUnavailable, "no API token configured; signing in is disabled")
@@ -240,16 +242,17 @@ func (g *Guard) signIn(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusUnauthorized, "That token was not right. Check secrets/core_token.")
 		return
 	}
-	// The operator's session: no wallet, role admin. A browser signing in
-	// again replaces its old session.
+	// The operator's session has no wallet and the role admin.
+	// A new sign-in from the same browser replaces its old session.
 	if sess := g.startSession(w, r, "", RoleAdmin, now); sess != nil {
 		writeJSON(w, http.StatusOK, g.state(sess))
 	}
 }
 
-// signOut deletes this browser's session (operator or wallet) and clears the
-// cookie. It works with an expired session too; a foreign Origin is refused.
-// POST /auth/signout is the same handler.
+// signOut deletes the session of this browser (operator or wallet) and clears the cookie.
+// It also works with an expired session.
+// It refuses a foreign Origin.
+// POST /auth/signout uses the same handler.
 func (g *Guard) signOut(w http.ResponseWriter, r *http.Request) {
 	if g.foreignOrigin(r) {
 		writeErr(w, http.StatusForbidden, "refused: sign out from the app's own page")
@@ -265,11 +268,13 @@ func (g *Guard) signOut(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, g.state(nil))
 }
 
-// sessionCookie is HttpOnly (page scripts never read it), SameSite=Strict
-// (no other site's page, link or form sends it) and Path=/. It is Secure when
-// the request came over TLS or the app set WithSecureCookies(true) (an app
-// behind a TLS-terminating proxy). It is not Secure by default because a
-// app on plain http://127.0.0.1 would never get a Secure cookie back.
+// sessionCookie is HttpOnly, so page scripts cannot read it.
+// It is SameSite=Strict, so no page, link or form of a different site sends it.
+// Its Path is /.
+// It is Secure when the request came over TLS.
+// It is also Secure when the app sets WithSecureCookies(true), for an app behind a TLS proxy.
+// By default it is not Secure.
+// A browser does not send a Secure cookie to an app on plain http://127.0.0.1.
 func (g *Guard) sessionCookie(r *http.Request, value string, maxAge int, expires time.Time) *http.Cookie {
 	return &http.Cookie{
 		Name: g.cookie, Value: value, Path: "/", MaxAge: maxAge, Expires: expires.UTC(),
@@ -278,7 +283,7 @@ func (g *Guard) sessionCookie(r *http.Request, value string, maxAge int, expires
 	}
 }
 
-// newSessionID is 32 random bytes, base64url: the cookie value.
+// newSessionID gives the cookie value: 32 random bytes in base64url.
 func newSessionID() (string, error) {
 	var raw [32]byte
 	if _, err := rand.Read(raw[:]); err != nil {
@@ -287,9 +292,9 @@ func newSessionID() (string, error) {
 	return base64.RawURLEncoding.EncodeToString(raw[:]), nil
 }
 
-// startSession saves a session for subject and role, replaces this browser's
-// old session and sets the cookie. It writes the error reply itself and
-// returns nil when it could not.
+// startSession saves a session for subject and role.
+// It replaces the old session of this browser and sets the cookie.
+// If it fails, it writes the error reply and returns nil.
 func (g *Guard) startSession(w http.ResponseWriter, r *http.Request, subject string, role Role, now time.Time) *Session {
 	id, err := newSessionID()
 	if err != nil {

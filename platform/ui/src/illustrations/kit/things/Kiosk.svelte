@@ -1,7 +1,7 @@
 <!--
-  Kiosk: the quick screen, a slate kiosk with three grade lamps (strong, fair, weak). Moving parts: grade1-3.
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  Kiosk: the quick screen. A slate kiosk with three grade lamps (strong, fair, weak). Moving parts: grade1-3.
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import Box from '../Box.svelte';
@@ -10,7 +10,6 @@
 </script>
 
 <g transform="translate(-145 -21.5)">
-    <!-- the quick-screen kiosk and its arm -->
     <Box x={78} y={-66} w={32} d={30} h={62} ramp="sl" shadow={30}>
       {#snippet onLeft()}
         <rect class="ink" x="4" y="6" width="24" height="22" rx="3" />

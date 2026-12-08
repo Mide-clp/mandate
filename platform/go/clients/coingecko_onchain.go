@@ -11,20 +11,19 @@ import (
 	"time"
 )
 
-// CoinGecko onchain endpoints (C3), the GeckoTerminal data on the CoinGecko
-// host under /api/v3/onchain with the client's key. Paths, parameters and
-// shapes follow docs.coingecko.com/reference (pool-address,
+// CoinGecko onchain endpoints: the GeckoTerminal data on the CoinGecko host under /api/v3/onchain.
+// They use the key of the client.
+// Paths, parameters and shapes follow docs.coingecko.com/reference (pool-address,
 // pools-addresses, pool-trades-contract-address and its -range,
 // pool-ohlcv-contract-address, pool-liquidity-events-contract-address,
 // token-info-contract-address, top-pools-contract-address,
 // top-token-holders-token-address, pools-megafilter, latest-pools-network,
 // onchain-simple-price, tokens-data-contract-addresses, dexes-list,
-// categories-list, wallet-token-balances, wallet-trades). Replies are
-// JSON:API documents (data, attributes, relationships, included), kept in
-// that shape: CGOne and CGList with typed attributes.
+// categories-list, wallet-token-balances, wallet-trades).
+// Replies are JSON:API documents (data, attributes, relationships, included).
+// The client keeps that shape: CGOne and CGList with typed attributes.
 //
-// Every method takes the network id ("solana", "eth", "base"); "" means
-// CGNetworkSolana.
+// Each method takes the network id ("solana", "eth", "base"). "" means CGNetworkSolana.
 
 // CGNetworkSolana is the default network.
 const CGNetworkSolana = "solana"
@@ -36,8 +35,8 @@ func cgNetwork(n string) string {
 	return n
 }
 
-// CGDec is a decimal CoinGecko sends as a JSON string (sometimes a number),
-// kept exactly as sent; "" for null. Float parses it.
+// CGDec is a decimal that CoinGecko sends as a JSON string, or sometimes a number.
+// The client keeps it exactly as sent. null gives "". Float parses it.
 type CGDec string
 
 // UnmarshalJSON accepts a string, a number or null.
@@ -62,7 +61,7 @@ func (d *CGDec) UnmarshalJSON(b []byte) error {
 	return nil
 }
 
-// Float is d as a float64; false for null or text that is not a number.
+// Float returns d as a float64. It returns false for null or for text that is not a number.
 func (d CGDec) Float() (float64, bool) {
 	if d == "" {
 		return 0, false
@@ -77,12 +76,12 @@ type CGRef struct {
 	Type string `json:"type"`
 }
 
-// CGRelationship is one relationship; its data is one CGRef or a list.
+// CGRelationship is one relationship. Its data is one CGRef or a list.
 type CGRelationship struct {
 	Data json.RawMessage `json:"data"`
 }
 
-// Refs is every identifier in the relationship.
+// Refs returns all identifiers in the relationship.
 func (r CGRelationship) Refs() []CGRef {
 	b := bytes.TrimSpace(r.Data)
 	if len(b) == 0 || string(b) == "null" {
@@ -100,7 +99,7 @@ func (r CGRelationship) Refs() []CGRef {
 	return []CGRef{one}
 }
 
-// Ref is the first identifier, or the zero CGRef.
+// Ref returns the first identifier, or the zero CGRef.
 func (r CGRelationship) Ref() CGRef {
 	if refs := r.Refs(); len(refs) > 0 {
 		return refs[0]
@@ -116,19 +115,18 @@ type CGResource[A any] struct {
 	Relationships map[string]CGRelationship `json:"relationships,omitempty"`
 }
 
-// Rel is the first identifier of the named relationship ("base_token",
-// "quote_token", "dex").
+// Rel returns the first identifier of the named relationship ("base_token", "quote_token", "dex").
 func (r CGResource[A]) Rel(name string) CGRef { return r.Relationships[name].Ref() }
 
-// CGIncluded is a resource from the top-level included list, attributes
-// left raw; DecodeIncluded reads them.
+// CGIncluded is a resource from the top-level included list.
+// Its attributes stay raw. DecodeIncluded reads them.
 type CGIncluded = CGResource[json.RawMessage]
 
-// DecodeIncluded unmarshals an included resource's attributes into v
-// (CGIncludedToken for a token).
+// DecodeIncluded unmarshals the attributes of an included resource into v.
+// For a token, v is a CGIncludedToken.
 func DecodeIncluded(in CGIncluded, v any) error { return json.Unmarshal(in.Attributes, v) }
 
-// CGIncludedToken is the attributes of an included token.
+// CGIncludedToken holds the attributes of an included token.
 type CGIncludedToken struct {
 	Address         string  `json:"address"`
 	Name            string  `json:"name"`
@@ -138,8 +136,8 @@ type CGIncludedToken struct {
 	CoinGeckoCoinID *string `json:"coingecko_coin_id"`
 }
 
-// CGMeta is the cursor the paginated onchain endpoints return; NextCursor
-// is nil on the last page.
+// CGMeta is the cursor from the paged onchain endpoints.
+// NextCursor is nil on the last page.
 type CGMeta struct {
 	NextCursor *string `json:"next_cursor"`
 }
@@ -157,7 +155,7 @@ type CGList[A any] struct {
 	Meta     CGMeta          `json:"meta"`
 }
 
-// Find is the included resource with this type and id.
+// Find returns the included resource with this type and id.
 func (l *CGList[A]) Find(typ, id string) (CGIncluded, bool) {
 	for _, in := range l.Included {
 		if in.Type == typ && in.ID == id {
@@ -167,7 +165,7 @@ func (l *CGList[A]) Find(typ, id string) (CGIncluded, bool) {
 	return CGIncluded{}, false
 }
 
-// merge appends o's resources and o's included resources not yet present.
+// merge appends the resources of o, and the included resources of o that are not yet present.
 func (l *CGList[A]) merge(o *CGList[A]) {
 	l.Data = append(l.Data, o.Data...)
 	seen := make(map[string]bool, len(l.Included))
@@ -183,7 +181,7 @@ func (l *CGList[A]) merge(o *CGList[A]) {
 	l.Meta = o.Meta
 }
 
-// CGTxCounts is one window's transaction counts.
+// CGTxCounts holds the transaction counts of one window.
 type CGTxCounts struct {
 	Buys    int `json:"buys"`
 	Sells   int `json:"sells"`
@@ -191,8 +189,8 @@ type CGTxCounts struct {
 	Sellers int `json:"sellers"`
 }
 
-// CGPoolAttrs is a pool's attributes. The maps are keyed by window (m5,
-// m15, m30, h1, h6, h24).
+// CGPoolAttrs holds the attributes of a pool.
+// The map keys are windows: m5, m15, m30, h1, h6, h24.
 type CGPoolAttrs struct {
 	Address                  string                `json:"address"`
 	Name                     string                `json:"name"`
@@ -216,7 +214,7 @@ type CGPoolAttrs struct {
 	PriceChangePct           map[string]CGDec      `json:"price_change_percentage"`
 	VolumeUSD                map[string]CGDec      `json:"volume_usd"`
 	Transactions             map[string]CGTxCounts `json:"transactions"`
-	// LaunchpadDetails is set for bonding curve (not yet graduated) pools.
+	// LaunchpadDetails is set for bonding-curve pools that have not graduated.
 	LaunchpadDetails json.RawMessage `json:"launchpad_details,omitempty"`
 }
 
@@ -226,11 +224,11 @@ type CGPools = CGList[CGPoolAttrs]
 // CGPool is one pool.
 type CGPool = CGOne[CGPoolAttrs]
 
-// CGOnchainMultiMax is the most addresses one pools multi or tokens multi
-// call takes; the methods split longer lists into calls of this size.
+// CGOnchainMultiMax is the maximum number of addresses in one pools multi or tokens multi call.
+// The methods split longer lists into calls of this size.
 const CGOnchainMultiMax = 50
 
-// CGOnchainPriceMax is the most addresses one onchain token price call takes.
+// CGOnchainPriceMax is the maximum number of addresses in one onchain token price call.
 const CGOnchainPriceMax = 100
 
 func (g *CoinGecko) onchain(ctx context.Context, path string, q url.Values, out any) (*Resp, error) {
@@ -247,7 +245,7 @@ func escJoin(addrs []string) string {
 	return strings.Join(esc, ",")
 }
 
-// batches splits s into runs of at most n.
+// batches splits s into runs of n items or fewer.
 func batches(s []string, n int) [][]string {
 	var out [][]string
 	for len(s) > n {
@@ -260,19 +258,20 @@ func batches(s []string, n int) [][]string {
 	return out
 }
 
-// OnchainPool is GET /onchain/networks/{network}/pools/{address}. q adds
-// include (base_token,quote_token,dex), include_volume_breakdown and
-// include_composition; it may be nil.
+// OnchainPool is GET /onchain/networks/{network}/pools/{address}.
+// q adds include (base_token,quote_token,dex), include_volume_breakdown and include_composition.
+// q can be nil.
 func (g *CoinGecko) OnchainPool(ctx context.Context, network, address string, q url.Values) (*CGPool, *Resp, error) {
 	var out CGPool
 	r, err := g.onchain(ctx, netPath(network)+"/pools/"+url.PathEscape(address), q, &out)
 	return &out, r, err
 }
 
-// OnchainPoolsMulti is GET /onchain/networks/{network}/pools/multi/{addresses},
-// one call per 50 addresses, merged in order (included resources once
-// each). Addresses CoinGecko does not know are absent from the reply. It
-// stops at the first failed call and returns what it has with the error.
+// OnchainPoolsMulti is GET /onchain/networks/{network}/pools/multi/{addresses}.
+// It makes one call for each 50 addresses and merges the replies in order.
+// Each included resource occurs one time.
+// The reply does not have addresses that CoinGecko does not know.
+// It stops at the first failed call and returns the data so far with the error.
 func (g *CoinGecko) OnchainPoolsMulti(ctx context.Context, network string, addresses []string, q url.Values) (*CGPools, []*Resp, error) {
 	out := &CGPools{}
 	var resps []*Resp
@@ -307,14 +306,13 @@ type CGTradeAttrs struct {
 	IsAnomalous              bool   `json:"is_anomalous"`
 }
 
-// CGTrades is a page of trades; Meta.NextCursor is the next page's cursor.
+// CGTrades is a page of trades. Meta.NextCursor is the cursor of the next page.
 type CGTrades = CGList[CGTradeAttrs]
 
-// CGTradesOpts are the optional pool trades parameters; zero values are
-// left out.
+// CGTradesOpts are the optional pool trades parameters. The request leaves out zero values.
 type CGTradesOpts struct {
 	TradeVolumeUSDGreaterThan float64
-	// Token is base, quote or a token address (inverts the view).
+	// Token is base, quote or a token address. A token address inverts the view.
 	Token string
 	// TradingPeriod is 1d, 7d or 30d (OnchainPoolTrades only).
 	TradingPeriod    string
@@ -341,17 +339,17 @@ func (g *CoinGecko) OnchainPoolTrades(ctx context.Context, network, pool string,
 	return &out, r, err
 }
 
-// CGTimeLayout is the ISO form the onchain from and to parameters take
-// (minute resolution, UTC); CGTime formats a time in it.
+// CGTimeLayout is the ISO form of the onchain from and to parameters (minute resolution, UTC).
+// CGTime formats a time in it.
 const CGTimeLayout = "2006-01-02T15:04"
 
 // CGTime is t in CGTimeLayout, in UTC.
 func CGTime(t time.Time) string { return t.UTC().Format(CGTimeLayout) }
 
-// OnchainPoolTradesRange is GET
-// /onchain/networks/{network}/pools/{pool}/trades/range between from and
-// to, both inclusive (YYYY-MM-DD, YYYY-MM-DDTHH:MM as CGTime writes, or
-// UNIX seconds). Analyst plan and up. o.TradingPeriod is ignored.
+// OnchainPoolTradesRange is GET /onchain/networks/{network}/pools/{pool}/trades/range.
+// It gets trades from from to to. Both limits are inclusive.
+// The forms are YYYY-MM-DD, YYYY-MM-DDTHH:MM (as CGTime writes) or UNIX seconds.
+// It needs the Analyst plan or higher. It ignores o.TradingPeriod.
 func (g *CoinGecko) OnchainPoolTradesRange(ctx context.Context, network, pool, from, to string, o CGTradesOpts) (*CGTrades, *Resp, error) {
 	o.TradingPeriod = ""
 	v := o.values()
@@ -362,11 +360,11 @@ func (g *CoinGecko) OnchainPoolTradesRange(ctx context.Context, network, pool, f
 	return &out, r, err
 }
 
-// CGOHLCVOpts are the pool OHLCV parameters; zero values are left out.
+// CGOHLCVOpts are the pool OHLCV parameters. The request leaves out zero values.
 type CGOHLCVOpts struct {
 	// Aggregate: day 1; hour 1, 4, 12; minute 1, 5, 15; second 1, 15, 30.
 	Aggregate int
-	// BeforeTimestamp (UNIX seconds) ends the series at the candle holding it.
+	// BeforeTimestamp (UNIX seconds) ends the series at the candle that holds it.
 	BeforeTimestamp int64
 	Limit           int    // up to 1000, default 100
 	Currency        string // usd or token
@@ -382,8 +380,8 @@ type CGOHLCVToken struct {
 	CoinGeckoCoinID *string `json:"coingecko_coin_id"`
 }
 
-// CGOHLCV is a pool's candles, each [unix seconds, open, high, low, close,
-// volume]; Candles reads them.
+// CGOHLCV holds the candles of a pool: [unix seconds, open, high, low, close, volume].
+// Candles reads them.
 type CGOHLCV struct {
 	Data CGResource[struct {
 		OHLCVList [][]float64 `json:"ohlcv_list"`
@@ -401,8 +399,8 @@ type CGCandle struct {
 	Volume                 float64
 }
 
-// Candles is the series as CGCandle, in the order sent (newest first);
-// rows shorter than six values are skipped.
+// Candles returns the series as CGCandle, in the order sent (newest first).
+// It skips rows with fewer than six values.
 func (o *CGOHLCV) Candles() []CGCandle {
 	out := make([]CGCandle, 0, len(o.Data.Attributes.OHLCVList))
 	for _, row := range o.Data.Attributes.OHLCVList {
@@ -414,9 +412,8 @@ func (o *CGOHLCV) Candles() []CGCandle {
 	return out
 }
 
-// OnchainPoolOHLCV is GET
-// /onchain/networks/{network}/pools/{pool}/ohlcv/{timeframe}, timeframe
-// day, hour, minute or second.
+// OnchainPoolOHLCV is GET /onchain/networks/{network}/pools/{pool}/ohlcv/{timeframe}.
+// timeframe is day, hour, minute or second.
 func (g *CoinGecko) OnchainPoolOHLCV(ctx context.Context, network, pool, timeframe string, o CGOHLCVOpts) (*CGOHLCV, *Resp, error) {
 	v := url.Values{}
 	setInt(v, "aggregate", o.Aggregate)
@@ -432,8 +429,8 @@ func (g *CoinGecko) OnchainPoolOHLCV(ctx context.Context, network, pool, timefra
 	return &out, r, err
 }
 
-// CGLiquidityEventAttrs is one add or remove liquidity event. Amounts are
-// always positive; Kind carries the direction.
+// CGLiquidityEventAttrs is one add or remove liquidity event.
+// Amounts are always positive. Kind gives the direction.
 type CGLiquidityEventAttrs struct {
 	BlockNumber          int64  `json:"block_number"`
 	BlockTimestamp       string `json:"block_timestamp"`
@@ -452,7 +449,7 @@ type CGLiquidityEventAttrs struct {
 // CGLiquidityEvents is a page of liquidity events.
 type CGLiquidityEvents = CGList[CGLiquidityEventAttrs]
 
-// CGLiquidityOpts are the liquidity events parameters; zero values are left out.
+// CGLiquidityOpts are the liquidity events parameters. The request leaves out zero values.
 type CGLiquidityOpts struct {
 	Kind                 string // add or remove; "" for both
 	VolumeUSDGreaterThan float64
@@ -460,9 +457,8 @@ type CGLiquidityOpts struct {
 	PerPage              int // 1 to 50
 }
 
-// OnchainPoolLiquidityEvents is GET
-// /onchain/networks/{network}/pools/{pool}/liquidity_events. The docs list
-// Solana PumpSwap and Meteora DAMM v2 pools only; others answer 400.
+// OnchainPoolLiquidityEvents is GET /onchain/networks/{network}/pools/{pool}/liquidity_events.
+// The docs list only Solana PumpSwap and Meteora DAMM v2 pools. Other pools return 400.
 func (g *CoinGecko) OnchainPoolLiquidityEvents(ctx context.Context, network, pool string, o CGLiquidityOpts) (*CGLiquidityEvents, *Resp, error) {
 	v := url.Values{}
 	setIf(v, "kind", o.Kind)
@@ -474,7 +470,7 @@ func (g *CoinGecko) OnchainPoolLiquidityEvents(ctx context.Context, network, poo
 	return &out, r, err
 }
 
-// CGTokenInfoAttrs is a token's metadata (/tokens/{address}/info).
+// CGTokenInfoAttrs holds the metadata of a token (/tokens/{address}/info).
 type CGTokenInfoAttrs struct {
 	Address  string  `json:"address"`
 	Name     string  `json:"name"`
@@ -502,7 +498,7 @@ type CGTokenInfoAttrs struct {
 	GTCategoryIDs   []string           `json:"gt_category_ids"`
 	Holders         struct {
 		Count *int64 `json:"count"`
-		// DistributionPct is keyed by band (top_10, 11_30, 31_50, rest; varies by chain).
+		// The keys of DistributionPct are bands: top_10, 11_30, 31_50, rest. The bands change by chain.
 		DistributionPct map[string]CGDec `json:"distribution_percentage"`
 		LastUpdated     string           `json:"last_updated"`
 	} `json:"holders"`
@@ -516,7 +512,7 @@ type CGTokenInfoAttrs struct {
 	LaunchpadDetails    json.RawMessage `json:"launchpad_details,omitempty"`
 }
 
-// CGTokenInfo is one token's metadata.
+// CGTokenInfo holds the metadata of one token.
 type CGTokenInfo = CGOne[CGTokenInfoAttrs]
 
 // OnchainTokenInfo is GET /onchain/networks/{network}/tokens/{address}/info.
@@ -526,17 +522,15 @@ func (g *CoinGecko) OnchainTokenInfo(ctx context.Context, network, address strin
 	return &out, r, err
 }
 
-// OnchainTokenPools is GET /onchain/networks/{network}/tokens/{token}/pools,
-// the token's top pools. q adds include, include_inactive_source, page,
-// sort and include_gt_community_data; it may be nil.
+// OnchainTokenPools is GET /onchain/networks/{network}/tokens/{token}/pools: the top pools of the token.
+// q adds include, include_inactive_source, page, sort and include_gt_community_data. q can be nil.
 func (g *CoinGecko) OnchainTokenPools(ctx context.Context, network, token string, q url.Values) (*CGPools, *Resp, error) {
 	var out CGPools
 	r, err := g.onchain(ctx, netPath(network)+"/tokens/"+url.PathEscape(token)+"/pools", q, &out)
 	return &out, r, err
 }
 
-// CGHolder is one top holder. The PnL fields are set only with
-// include_pnl_details.
+// CGHolder is one top holder. The PnL fields are set only with include_pnl_details.
 type CGHolder struct {
 	Rank               int     `json:"rank"`
 	Address            string  `json:"address"`
@@ -554,16 +548,15 @@ type CGHolder struct {
 	ExplorerURL        string  `json:"explorer_url"`
 }
 
-// CGTopHolders is a token's top holders.
+// CGTopHolders holds the top holders of a token.
 type CGTopHolders = CGOne[struct {
 	LastUpdatedAt string     `json:"last_updated_at"`
 	Holders       []CGHolder `json:"holders"`
 }]
 
-// OnchainTopHolders is GET
-// /onchain/networks/{network}/tokens/{address}/top_holders. holders is a
-// count or "max" ("" for the default 10; the docs cap it at 40 on Solana,
-// 50 elsewhere).
+// OnchainTopHolders is GET /onchain/networks/{network}/tokens/{address}/top_holders.
+// holders is a count or "max". "" gives the default of 10.
+// The docs set a limit of 40 on Solana and 50 on other networks.
 func (g *CoinGecko) OnchainTopHolders(ctx context.Context, network, address, holders string, includePnL bool) (*CGTopHolders, *Resp, error) {
 	v := url.Values{}
 	setIf(v, "holders", holders)
@@ -573,12 +566,13 @@ func (g *CoinGecko) OnchainTopHolders(ctx context.Context, network, address, hol
 	return &out, r, err
 }
 
-// CGMegafilter is the /onchain/pools/megafilter query; zero values are
-// left out. Min and Max take the range filters by stem, sent as
-// <stem>_min and <stem>_max: fdv_usd, reserve_in_usd, h24_volume_usd,
+// CGMegafilter is the /onchain/pools/megafilter query. The request leaves out zero values.
+// Min and Max hold the range filters by stem. The request sends them as <stem>_min and <stem>_max.
+// The stems are fdv_usd, reserve_in_usd, h24_volume_usd,
 // pool_created_hour, tx_count, buys, sells, price_change_percentage,
 // buy_tax_percentage, sell_tax_percentage, holder_count,
-// top_10_holders_percentage. Extra adds any other parameter as is.
+// top_10_holders_percentage.
+// Extra adds other parameters without change.
 type CGMegafilter struct {
 	Networks                     []string
 	Dexes                        []string // only with one network
@@ -586,7 +580,7 @@ type CGMegafilter struct {
 	QuoteTokenPreset             string   // rwa_stock
 	Include                      []string // base_token, quote_token, dex, network
 	Page                         int
-	Sort                         string   // h6_trending by default; see the docs for the list
+	Sort                         string   // default h6_trending; the docs give the list
 	Checks                       []string // no_honeypot, good_gt_score, on_coingecko, has_social
 	IncludeUnknownHoneypotTokens bool
 	Min, Max                     map[string]float64
@@ -595,7 +589,7 @@ type CGMegafilter struct {
 	Extra                                                             url.Values
 }
 
-// Values is the query the filter sends.
+// Values returns the query that the filter sends.
 func (f CGMegafilter) Values() url.Values {
 	v := cloneValues(f.Extra)
 	setIf(v, "networks", strings.Join(f.Networks, ","))
@@ -620,25 +614,24 @@ func (f CGMegafilter) Values() url.Values {
 	return v
 }
 
-// OnchainMegafilter is GET /onchain/pools/megafilter, 20 pools a page
-// across networks (Analyst plan and up).
+// OnchainMegafilter is GET /onchain/pools/megafilter.
+// It returns 20 pools a page, across networks. It needs the Analyst plan or higher.
 func (g *CoinGecko) OnchainMegafilter(ctx context.Context, f CGMegafilter) (*CGPools, *Resp, error) {
 	var out CGPools
 	r, err := g.onchain(ctx, "/pools/megafilter", f.Values(), &out)
 	return &out, r, err
 }
 
-// OnchainNewPools is GET /onchain/networks/{network}/new_pools, the
-// network's newest pools. q adds include, page and
-// include_gt_community_data; it may be nil.
+// OnchainNewPools is GET /onchain/networks/{network}/new_pools: the newest pools of the network.
+// q adds include, page and include_gt_community_data. q can be nil.
 func (g *CoinGecko) OnchainNewPools(ctx context.Context, network string, q url.Values) (*CGPools, *Resp, error) {
 	var out CGPools
 	r, err := g.onchain(ctx, netPath(network)+"/new_pools", q, &out)
 	return &out, r, err
 }
 
-// CGOnchainPriceAttrs is the onchain token price reply, every map keyed by
-// token address as sent.
+// CGOnchainPriceAttrs is the onchain token price reply.
+// The key of each map is the token address as sent.
 type CGOnchainPriceAttrs struct {
 	TokenPrices        map[string]CGDec `json:"token_prices"`
 	MarketCapUSD       map[string]CGDec `json:"market_cap_usd,omitempty"`
@@ -663,12 +656,11 @@ func mergeDec(dst *map[string]CGDec, src map[string]CGDec) {
 	}
 }
 
-// OnchainTokenPrice is GET
-// /onchain/simple/networks/{network}/token_price/{addresses} (USD), one
-// call per 100 addresses with the maps merged. q adds include_market_cap,
-// mcap_fdv_fallback, include_24hr_vol, include_24hr_price_change,
-// include_total_reserve_in_usd and include_inactive_source; it may be nil.
-// Unknown addresses are absent from the maps.
+// OnchainTokenPrice is GET /onchain/simple/networks/{network}/token_price/{addresses} (USD).
+// It makes one call for each 100 addresses and merges the maps.
+// q adds include_market_cap, mcap_fdv_fallback, include_24hr_vol, include_24hr_price_change,
+// include_total_reserve_in_usd and include_inactive_source. q can be nil.
+// The maps do not have unknown addresses.
 func (g *CoinGecko) OnchainTokenPrice(ctx context.Context, network string, addresses []string, q url.Values) (*CGOnchainPrices, []*Resp, error) {
 	out := &CGOnchainPrices{}
 	out.Data.Attributes.TokenPrices = map[string]CGDec{}
@@ -692,8 +684,8 @@ func (g *CoinGecko) OnchainTokenPrice(ctx context.Context, network string, addre
 	return out, resps, nil
 }
 
-// CGTokenAttrs is a token's market data (tokens multi). Relationships
-// carry top_pools; with include=top_pools the pools are in Included.
+// CGTokenAttrs holds the market data of a token (tokens multi).
+// Relationships hold top_pools. With include=top_pools, the pools are in Included.
 type CGTokenAttrs struct {
 	Address               string           `json:"address"`
 	Name                  string           `json:"name"`
@@ -715,10 +707,9 @@ type CGTokenAttrs struct {
 // CGTokens is a list of tokens.
 type CGTokens = CGList[CGTokenAttrs]
 
-// OnchainTokensMulti is GET
-// /onchain/networks/{network}/tokens/multi/{addresses}, one call per 50
-// addresses, merged in order. q adds include (top_pools),
-// include_composition and include_inactive_source; it may be nil.
+// OnchainTokensMulti is GET /onchain/networks/{network}/tokens/multi/{addresses}.
+// It makes one call for each 50 addresses and merges the replies in order.
+// q adds include (top_pools), include_composition and include_inactive_source. q can be nil.
 func (g *CoinGecko) OnchainTokensMulti(ctx context.Context, network string, addresses []string, q url.Values) (*CGTokens, []*Resp, error) {
 	out := &CGTokens{}
 	var resps []*Resp
@@ -734,13 +725,13 @@ func (g *CoinGecko) OnchainTokensMulti(ctx context.Context, network string, addr
 	return out, resps, nil
 }
 
-// CGDexes is the dexes on a network (id and name).
+// CGDexes holds the dexes on a network (id and name).
 type CGDexes = CGList[struct {
 	Name string `json:"name"`
 }]
 
-// OnchainDexes is GET /onchain/networks/{network}/dexes (page from 1; 0
-// for the first).
+// OnchainDexes is GET /onchain/networks/{network}/dexes.
+// page starts at 1. 0 gives the first page.
 func (g *CoinGecko) OnchainDexes(ctx context.Context, network string, page int) (*CGDexes, *Resp, error) {
 	v := url.Values{}
 	setInt(v, "page", page)
@@ -749,8 +740,7 @@ func (g *CoinGecko) OnchainDexes(ctx context.Context, network string, page int) 
 	return &out, r, err
 }
 
-// CGOnchainCategoryAttrs is one GeckoTerminal category (not a CoinGecko
-// coin category).
+// CGOnchainCategoryAttrs is one GeckoTerminal category. It is not a CoinGecko coin category.
 type CGOnchainCategoryAttrs struct {
 	Name            string           `json:"name"`
 	Description     string           `json:"description"`
@@ -764,8 +754,8 @@ type CGOnchainCategoryAttrs struct {
 // CGOnchainCategories is a page of 50 categories.
 type CGOnchainCategories = CGList[CGOnchainCategoryAttrs]
 
-// OnchainCategories is GET /onchain/categories (Analyst plan and up).
-// page 0 and sort "" use the defaults (1, h6_volume_percentage_desc).
+// OnchainCategories is GET /onchain/categories. It needs the Analyst plan or higher.
+// page 0 and sort "" use the defaults: 1 and h6_volume_percentage_desc.
 func (g *CoinGecko) OnchainCategories(ctx context.Context, page int, sort string) (*CGOnchainCategories, *Resp, error) {
 	v := url.Values{}
 	setInt(v, "page", page)
@@ -775,19 +765,19 @@ func (g *CoinGecko) OnchainCategories(ctx context.Context, page int, sort string
 	return &out, r, err
 }
 
-// CGWalletTradeAttrs is one trade by a wallet, with the pool it was in.
+// CGWalletTradeAttrs is one trade by a wallet, with its pool.
 type CGWalletTradeAttrs struct {
 	PoolAddress string `json:"pool_address"`
 	PoolDex     string `json:"pool_dex"`
 	CGTradeAttrs
 }
 
-// CGWalletTrades is a page of a wallet's trades.
+// CGWalletTrades is a page of the trades of a wallet.
 type CGWalletTrades = CGList[CGWalletTradeAttrs]
 
-// CGWalletTradesOpts are the wallet trades parameters; zero values are
-// left out. From and To go together, at most 30 days apart (omit both for
-// the last 7 days).
+// CGWalletTradesOpts are the wallet trades parameters. The request leaves out zero values.
+// Set From and To together, 30 days apart or less.
+// If both are empty, the reply covers the last 7 days.
 type CGWalletTradesOpts struct {
 	Token            string
 	From, To         string // YYYY-MM-DD, CGTime or UNIX seconds
@@ -796,8 +786,8 @@ type CGWalletTradesOpts struct {
 	PerPage          int
 }
 
-// OnchainWalletTrades is GET
-// /onchain/networks/{network}/wallets/{address}/trades (Analyst plan and up).
+// OnchainWalletTrades is GET /onchain/networks/{network}/wallets/{address}/trades.
+// It needs the Analyst plan or higher.
 func (g *CoinGecko) OnchainWalletTrades(ctx context.Context, network, wallet string, o CGWalletTradesOpts) (*CGWalletTrades, *Resp, error) {
 	if (o.From == "") != (o.To == "") {
 		return nil, nil, fmt.Errorf("coingecko: wallet trades need both from and to, or neither")
@@ -814,8 +804,9 @@ func (g *CoinGecko) OnchainWalletTrades(ctx context.Context, network, wallet str
 	return &out, r, err
 }
 
-// CGWalletBalance is one token a wallet holds. Balance is nil when the
-// token cannot be resolved; BalanceRaw / 10^Decimals is then the amount.
+// CGWalletBalance is one token of a wallet.
+// Balance is nil when CoinGecko cannot resolve the token.
+// Then the amount is BalanceRaw / 10^Decimals.
 type CGWalletBalance struct {
 	Network           string  `json:"network"`
 	Address           string  `json:"address"`
@@ -832,8 +823,8 @@ type CGWalletBalance struct {
 	TotalReserveInUSD CGDec   `json:"total_reserve_in_usd"`
 }
 
-// CGWalletBalances is a wallet's balances; the totals cover only the
-// networks and filters asked for.
+// CGWalletBalances holds the balances of a wallet.
+// The totals cover only the requested networks and filters.
 type CGWalletBalances = CGOne[struct {
 	WalletAddress string `json:"wallet_address"`
 	TotalValueUSD CGDec  `json:"total_value_usd"`
@@ -847,9 +838,9 @@ type CGWalletBalances = CGOne[struct {
 	Balances []CGWalletBalance `json:"balances"`
 }]
 
-// OnchainWalletBalances is GET /onchain/wallets/{address}/balances on the
-// given networks (nil means solana). q adds sort, token_type,
-// value_usd_min, reserve_in_usd_min, page and per_page; it may be nil.
+// OnchainWalletBalances is GET /onchain/wallets/{address}/balances on the given networks.
+// nil networks means solana.
+// q adds sort, token_type, value_usd_min, reserve_in_usd_min, page and per_page. q can be nil.
 func (g *CoinGecko) OnchainWalletBalances(ctx context.Context, wallet string, networks []string, q url.Values) (*CGWalletBalances, *Resp, error) {
 	v := cloneValues(q)
 	v.Set("networks", joinOr(networks, CGNetworkSolana))

@@ -1,24 +1,27 @@
 <!--
-  TipLayer: one designed quick tip for every element that carries a `title` or `data-tip` (operator, 11 Oct 2026: the
-  site had 77 native browser titles and no designed tips, so hints looked dead). Mounted once in the layout.
-  - On first hover or focus, a `title` moves into `data-tip` (so the browser's own grey tooltip never shows) and is
-    kept for assistive tech as aria-label when the element has no name of its own, else as aria-description.
-  - Hover shows the tip after 300 ms, or at once when another tip was open in the last 300 ms (warm, so scanning a
-    toolbar reads like one motion); keyboard focus shows it at once; leaving, blur, Escape, scroll or a press hides it.
-  - It sits above the element, or below when there is no room, kept 8 px inside the viewport, with its stem on the
-    element's centre. It pops out of the element's side: 180 ms, scale 0.92 to 1 and 4 px of travel, on the studio
-    ease. Reduced motion: a 120 ms fade, no travel.
-  - A trailing shortcut in brackets ("Focus the case (F)", "Close (Esc)") is split off the words; `data-tip-kbd` sets
-    one explicitly. It is drawn as a quiet keycap only when keys are on (the showKeys prop, else ui.showKeys; off by
-    default), so a tip explains in words, not key chips. Touch input never opens it (titles do nothing on touch either; InfoPopover is the touch face).
-  - Opt out with data-no-tip on the element or an ancestor. Elements inside a Bits UI tooltip trigger never carry a
-    title, so the two systems do not overlap.
+  TipLayer: one designed quick tip for each element that has a `title` or `data-tip`. Mount it one time in the layout.
+  - On the first hover or focus, a `title` moves into `data-tip`. Thus the grey tooltip of the browser never shows.
+    The words stay for assistive tech: as aria-label when the element has no name of its own, else as aria-description.
+  - Hover shows the tip after 300 ms. If another tip was open in the last 300 ms, it shows at once.
+    Thus a scan of a toolbar looks like one motion.
+    Keyboard focus shows it at once. Leave, blur, Escape, scroll or a press hides it.
+  - It is above the element, or below when there is no space, 8 px inside the viewport.
+    Its stem is on the centre of the element.
+    It pops out of the side of the element: 180 ms, scale 0.92 to 1 and 4 px of travel, on the studio ease.
+    Reduced motion: a 120 ms fade, with no travel.
+  - A shortcut in brackets at the end ("Focus the case (F)", "Close (Esc)") is split from the words.
+    `data-tip-kbd` sets one explicitly.
+    It shows as a quiet keycap only when keys are on (the showKeys prop, else ui.showKeys; off by default).
+    Thus a tip explains in words, not key chips.
+  - Touch input never opens it. Titles also do nothing on touch. InfoPopover is the touch form.
+  - To opt out, put data-no-tip on the element or an ancestor.
+    Elements inside a Bits UI tooltip trigger never have a title, so the two systems do not overlap.
 -->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { ui } from '../context/ui.svelte';
 
-  let { showKeys }: { /** Print the shortcut as a keycap. Defaults to ui.showKeys (off). */ showKeys?: boolean } = $props();
+  let { showKeys }: { /** Prints the shortcut as a keycap. Default: ui.showKeys (off). */ showKeys?: boolean } = $props();
   const keysOn = $derived(showKeys ?? ui.showKeys);
 
   const KEY = /^(Esc|Enter|Tab|Space|Shift\+\w+|⌘\s?\w|Ctrl\+\w+|[A-Z0-9?/[\]]|[A-Z] and [A-Z]|\[ and \])$/;
@@ -35,7 +38,7 @@
   let lastHide = 0;
   const id = 'longtail-tip';
 
-  /** Moves a native title into data-tip once, keeping its words for assistive tech. */
+  /** Moves a native title into data-tip one time. Its words stay for assistive tech. */
   function adopt(el: HTMLElement) {
     const t = el.getAttribute('title');
     if (t === null) return;
@@ -49,8 +52,8 @@
   function find(node: EventTarget | null): HTMLElement | null {
     const el = node instanceof Element ? node.closest<HTMLElement>('[title], [data-tip]') : null;
     if (!el || el.closest('[data-no-tip]') || el instanceof SVGElement) return null;
-    // A Bits UI tooltip trigger (an unavailable Button shows its reason there) keeps its own tip: only the browser's
-    // title is taken away, so two tips never show at once.
+    // A Bits UI tooltip trigger (an unavailable Button shows its reason there) keeps its own tip.
+    // Only the title of the browser is removed, so two tips never show at the same time.
     if (el.closest('[data-tooltip-trigger]')) { el.removeAttribute('title'); return null; }
     adopt(el);
     return el.dataset.tip ? el : null;
@@ -63,7 +66,7 @@
   async function place() {
     if (!target || !tip) return;
     const r = target.getBoundingClientRect();
-    // Layout size, not the bounding box: the pop starts at scale 0.92, which would place the tip too far out.
+    // Layout size, not the bounding box: the pop starts at scale 0.92, which puts the tip too far out.
     const t = { width: tip.offsetWidth, height: tip.offsetHeight };
     const gap = 8;
     side = r.top - t.height - gap < 8 ? 'bottom' : 'top';
@@ -77,7 +80,7 @@
     [text, kbd] = split(el.dataset.tip ?? '');
     const ids = (el.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
     if (!ids.includes(id)) el.setAttribute('aria-describedby', [...ids, id].join(' '));
-    // Lay out the new words while still hidden, place, then show: it never flashes at the last tip's spot.
+    // Lay out the new words while hidden, then place, then show. Thus it never flashes at the position of the last tip.
     await tick();
     if (target !== el) return;
     place();

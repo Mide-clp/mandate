@@ -12,9 +12,8 @@ import (
 	"testing"
 )
 
-// buildReply is the part of a Jupiter /swap/v2/build reply the tests read
-// (meme/fixtures/live, recorded keyless for a throwaway
-// taker whose private half was discarded).
+// buildReply is the part of a Jupiter /swap/v2/build reply that the tests read.
+// The reply was recorded without a key, for a temporary taker whose private half is deleted.
 type buildReply struct {
 	Taker string `json:"taker"`
 	Reply struct {
@@ -114,8 +113,8 @@ func TestBase58(t *testing.T) {
 	}
 }
 
-// The associated token account Jupiter's build reply creates for the
-// taker's wSOL is the one the derivation gives.
+// Jupiter's build reply makes an associated token account for the taker's wSOL.
+// The derivation gives the same account.
 func TestAssociatedTokenAddress(t *testing.T) {
 	taker, ixs, _, _, _ := loadBuild(t, "jupiter_build_buy.json")
 	var want PublicKey
@@ -138,8 +137,8 @@ func TestCompileDecodeSignVerify(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			// Compile for the fixture's taker and check the round trip,
-			// then sign a transfer with the ephemeral key.
+			// Compile for the taker of the fixture and check the round trip.
+			// Then sign a transfer with the temporary key.
 			payer := MustKey(mustTaker(t, name))
 			tx, err := Compile(payer, ixs, h, tables)
 			if err != nil {
@@ -174,7 +173,7 @@ func TestCompileDecodeSignVerify(t *testing.T) {
 					}
 				}
 			}
-			// A self transfer signed by the ephemeral key verifies.
+			// A transfer to self, signed by the temporary key, verifies.
 			stx, err := Compile(sg.PublicKey(), []Instruction{SystemTransfer(sg.PublicKey(), sg.PublicKey(), 1)}, h, nil)
 			if err != nil {
 				t.Fatal(err)
@@ -221,8 +220,8 @@ func TestParseTxMeta(t *testing.T) {
 	if n, _ := ParseTxMeta(json.RawMessage("null")); n != nil {
 		t.Fatal("null is not found")
 	}
-	// The decoded message and the inner instructions (a Jupiter swap runs
-	// its venues as CPIs).
+	// The decoded message and the inner instructions.
+	// A Jupiter swap calls its venues as CPIs.
 	if m.Message == nil || len(m.Message.Instructions) == 0 || m.Message.Header.NumRequiredSignatures == 0 {
 		t.Fatalf("message not decoded: %+v", m.Message)
 	}
@@ -261,7 +260,7 @@ func TestGetSignaturesForAddress(t *testing.T) {
 	}
 }
 
-// policyFor is the inspector's policy for the fixtures' taker.
+// policyFor is the inspector policy for the taker of the fixtures.
 func policyFor(w PublicKey) Policy {
 	return Policy{Wallet: w, Jupiter: JupiterV6, MaxComputeUnitPrice: 5_000_000}
 }
@@ -279,8 +278,8 @@ func TestInspectorAcceptsJupiterBuilds(t *testing.T) {
 	}
 }
 
-// TestInspectorRefuses (MW.C3): every refusal the inspector makes, each with
-// a transaction built in the test.
+// TestInspectorRefuses covers each refusal of the inspector.
+// The test builds a transaction for each refusal.
 func TestInspectorRefuses(t *testing.T) {
 	sg, _ := newTestSigner()
 	w := sg.PublicKey()
@@ -354,7 +353,7 @@ func TestInspectorRefuses(t *testing.T) {
 			}
 		})
 	}
-	// A lookup table the inspector was not given is refused.
+	// The inspector refuses a lookup table that it did not get.
 	tbl := LookupTable{Key: stranger, Addresses: []PublicKey{strangerATA}}
 	tx, err := Compile(w, []Instruction{{ProgramID: JupiterV6, Accounts: []AccountMeta{{PubKey: strangerATA}}, Data: []byte{1}}}, h, []LookupTable{tbl})
 	if err != nil {
@@ -364,7 +363,7 @@ func TestInspectorRefuses(t *testing.T) {
 	if err := Inspect(tx, nil, pol); !errors.As(err, &ie) || ie.Reason != RefuseLookup {
 		t.Fatalf("missing lookup table: %v", err)
 	}
-	// The sweep itself passes with AllowSweep.
+	// The sweep passes with AllowSweep.
 	ixs, err := PlanTokenSweep(w, pinned, []TokenAccount{{Account: selfATA, Mint: mint, Program: TokenProgram, Raw: 5, Decimals: 6}})
 	if err != nil {
 		t.Fatal(err)
@@ -396,8 +395,8 @@ func TestCap(t *testing.T) {
 	}
 }
 
-// testSigner signs in the tests only (a _test file is never linked into a
-// binary); the real signer is package hotkey.
+// testSigner signs only in the tests. A binary never links a _test file.
+// The real signer is in package hotkey.
 type testSigner struct {
 	priv ed25519.PrivateKey
 	pub  PublicKey
@@ -429,9 +428,10 @@ func (s *testSigner) SignTransaction(tx *Transaction) (Signature, error) {
 	return sig, nil
 }
 
-// TestInspectorTips: one tip of at most the cap to a pinned tip
-// account passes; a second tip, a tip over the cap, a tip with no pinned
-// accounts and a transfer to any other account are refused.
+// TestInspectorTips: one tip up to the limit to a fixed tip account passes.
+// The inspector refuses a second tip and a tip over the limit.
+// It refuses a tip when there are no fixed tip accounts.
+// It refuses a transfer to a different account.
 func TestInspectorTips(t *testing.T) {
 	sg, _ := newTestSigner()
 	w := sg.PublicKey()
@@ -466,8 +466,8 @@ func TestInspectorTips(t *testing.T) {
 	}
 }
 
-// TestParseSimResultBalances: a current RPC's simulation carries the fee,
-// the lamports and the token balances before and after.
+// TestParseSimResultBalances: the simulation of a current RPC gives the fee.
+// It also gives the lamports and the token balances before and after.
 func TestParseSimResultBalances(t *testing.T) {
 	raw := json.RawMessage(`{"err":null,"logs":[],"unitsConsumed":450,"fee":15000,"preBalances":[50100000,1],"postBalances":[50078000,1],
 		"preTokenBalances":[],"postTokenBalances":[{"accountIndex":1,"mint":"M","owner":"O","programId":"P","uiTokenAmount":{"amount":"7","decimals":6}}],
@@ -486,9 +486,10 @@ func TestParseSimResultBalances(t *testing.T) {
 	}
 }
 
-// readFixture reads a recorded vendor reply from the directory named by
-// LONGTAIL_WALLET_FIXTURES (default testdata). Recorded transactions carry
-// real addresses and are never committed, so the test skips without them.
+// readFixture reads a recorded vendor reply from the directory in LONGTAIL_WALLET_FIXTURES.
+// The default is testdata.
+// Recorded transactions hold real addresses, so git never holds them.
+// Without them, the test skips.
 func readFixture(t *testing.T, name string) []byte {
 	t.Helper()
 	dir := os.Getenv("LONGTAIL_WALLET_FIXTURES")
@@ -502,9 +503,9 @@ func readFixture(t *testing.T, name string) []byte {
 	return b
 }
 
-// TestInspectorMemo: a memo within MaxMemoBytes signed by the wallet
-// passes; one over the cap, any memo with no cap, and a memo naming an
-// account that did not sign are refused.
+// TestInspectorMemo: a memo up to MaxMemoBytes, signed by the wallet, passes.
+// The inspector refuses a memo over the limit, and all memos when there is no limit.
+// It refuses a memo that names an account that did not sign.
 func TestInspectorMemo(t *testing.T) {
 	sg, _ := newTestSigner()
 	w := sg.PublicKey()

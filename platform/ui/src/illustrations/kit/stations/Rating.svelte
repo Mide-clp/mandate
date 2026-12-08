@@ -1,8 +1,9 @@
 <!--
-  Station 4, the rating stand (The rating): a square stand raised high on legs. At the back, a big dial reads how
-  much solid evidence the report found (its needle swings up and settles), and beside it a board of ten lamps shows
-  the report's chance of being right, lit one by one; the final reviewer brings the report to the lectern.
-  Moving parts (data-k): needle, c1-c10 (the lamps), and the reviewer's rev-* hooks.
+  Station 4, the rating stand (The rating): a high square stand on legs.
+  At the back, a big dial shows how much solid evidence the report found. Its needle swings up and settles.
+  Next to it, a board of ten lamps shows the chance that the report is right. The lamps come on one by one.
+  The final reviewer brings the report to the lectern.
+  Moving parts (data-k): needle, c1-c10 (the lamps), and the rev-* hooks of the reviewer.
   Props: layer ('back' draws everything; this station has no front layer).
 -->
 <script lang="ts">
@@ -24,8 +25,7 @@
 
 <g transform="translate({at(-36, -63, 0)})"><Dial /></g>
   <g transform="translate({at(43, -64, 0)})"><Chance /></g>
-    <!-- the lectern beside the belt, and the final reviewer with the report -->
-  <!-- the lectern: a foot, a post and a slanted reading top with the report on it -->
+  <!-- The lectern: a foot, a post and a slanted reading top, with the report on it. -->
   <Box x={-26} y={42} w={20} d={20} h={4} ramp="pl" shadow={16} />
   <Box x={-19} y={49} z={4} w={6} d={6} h={30} ramp="pl" rim={false} />
   <polygon class="pl3" points={[P(-28, 38, 42), P(-6, 38, 34), P(-6, 64, 34), P(-28, 64, 42)].map((p) => p.join(',')).join(' ')} />

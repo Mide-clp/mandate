@@ -1,18 +1,20 @@
-# External database: the app uses your own Postgres through DATABASE_URL and
-# no Postgres container is started. compose.yaml is not changed; this file is
-# laid over it. Copy it beside compose.yaml as compose.db-external.yaml, name
-# the services as your compose.yaml does, and select it in .env:
+# External database: the app uses your own Postgres through DATABASE_URL.
+# No Postgres container starts.
+# This file goes over compose.yaml, and compose.yaml does not change.
+# Copy it next to compose.yaml as compose.db-external.yaml.
+# Use the service names of your compose.yaml, and select the file in .env:
 #
 #   COMPOSE_FILE=compose.yaml:compose.db-external.yaml
 #   DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require
 #
-# The role in DATABASE_URL must own the database (or have CREATE on it): the
-# app creates its schema and runs every migration on start, so an empty
-# database is all it needs. A migration must not need more than that (no
-# CREATE ROLE: roles are shared by every database on the server, and a hosted
-# Postgres rarely grants CREATEROLE). It waits for the database (DATABASE_WAIT, default
-# 2m), migrates, then starts serving and collecting. Postgres on the same
-# machine is HOST=host.docker.internal. Backups: pg_dump against the same URL.
+# The role in DATABASE_URL must own the database, or have CREATE on it.
+# The app makes its schema and runs all migrations at start, so an empty database is sufficient.
+# A migration must not need more access.
+# For example, it must not use CREATE ROLE. All databases on a server share the roles.
+# Also, a hosted Postgres seldom gives CREATEROLE.
+# The app waits for the database (DATABASE_WAIT, default 2m), migrates, then starts to serve and collect data.
+# For Postgres on the same machine, use HOST=host.docker.internal.
+# Backups: use pg_dump with the same URL.
 
 services:
   db:

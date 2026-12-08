@@ -1,10 +1,11 @@
 <!--
-  LiveFigures: a Guide's "Right now" block, figures read live from the running app (live.svelte.ts), under a feature.
-  The app builds the rows from its own reads (each value is the app's own words: "Running", "$0.01 of $0.10 today");
-  nothing is computed here. When the app has not answered, the block says so instead of showing a number.
+  LiveFigures: the "Right now" block of a Guide, below a feature.
+  Its figures are read live from the running app (live.svelte.ts).
+  The app builds the rows from its own reads. Each value is in the words of the app ("Running", "$0.01 of $0.10 today").
+  Nothing is calculated here. When the app has not answered, the block says so and does not show a number.
   Props: rows (LiveRow[]), ready (at least one read answered), heading (default "Right now"), source (the muted words
-  after it, e.g. "read live from the app"), waiting (shown before any read answers), none (shown when reads answered
-  but gave nothing for this block), wide (one column, for long values).
+  after it, for example "read live from the app"), waiting (shown before a read answers), none (shown when reads
+  answered but gave nothing for this block), wide (one column, for long values).
   Hooks: [data-component="LiveFigures"], [data-live-row], [data-tone].
 -->
 <script lang="ts">

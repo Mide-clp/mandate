@@ -1,17 +1,20 @@
 <!--
-  SessionTerminal: the stage on Activity, one AI session as a terminal (component-effects-studio "Terminal"). Each
-  line is a real step: the time in mono, the action in plain words, its argument (a page, a query, a file) in mono.
-  The current step carries the cursor band; click a line or use [ and ] to move it. A live session ends in a caret
-  that blinks once the screen has been still for 1.8 s (idle life) and a scanline sweeps once when a line arrives;
-  with Follow live on, the cursor rides the newest line. Fine static scanlines texture the glass; when the event
-  stream drops the Signal wrapper outside adds the split. A finished session closes with a quiet "end of session"
-  rule, and the glass is only as tall as its steps (200 to 320 px), so a two-step session is not a black void.
-  Looks: rows (default) is a plain list on the app's surface: sans throughout, times as tabular figures, the current
-  step on bg.element, and while live a quiet liveWord line instead of a caret; no glass, scanlines or sweep. terminal is
-  the glass described above, opt-in for an app whose design asks for it.
-  Props: lines, current (bindable index), live, loading, look, liveWord, empty (sentence when the session has no steps stored).
-Shared by platform/ui: plain SessionLine rows; the end and loading words are props (endWord, loadingWord). A reasoning trail
-  can use it for a review's steps.
+  SessionTerminal: the stage on Activity. It shows one AI session as a terminal.
+  Each line is a real step: the time in mono, the action in plain words, and its argument (a page, a query, a file) in mono.
+  The current step has the cursor band. Click a line or use [ and ] to move it.
+  A live session ends in a caret. The caret blinks after the screen does not change for 1.8 s (idle life).
+  A scanline sweeps one time when a line arrives. With Follow live on, the cursor follows the newest line.
+  Fine static scanlines give the glass a texture.
+  When the event stream drops, the Signal wrapper outside adds the split.
+  A finished session ends with a quiet "end of session" rule.
+  The glass is only as tall as its steps (200 to 320 px). Thus a two-step session is not a large black area.
+  Looks:
+    rows (default): a plain list on the surface of the app. Sans text, times as tabular figures, the current step on
+      bg.element. While live, a quiet liveWord line shows in place of a caret. No glass, scanlines or sweep.
+    terminal: the glass above. Use it only for an app whose design needs it.
+  A reasoning trail can use it for the steps of a review.
+  Props: lines (plain SessionLine rows), current (bindable index), live, loading, look, liveWord, empty (sentence when
+  the session has no stored steps), endWord, loadingWord.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -37,7 +40,7 @@ Shared by platform/ui: plain SessionLine rows; the end and loading words are pro
   });
   $effect(() => {
     const i = current;
-    // Scroll the log itself, never the page: the cursor line stays in view inside the glass.
+    // Scroll the log, not the page. The cursor line stays in view inside the glass.
     untrack(() => {
       const el = log?.querySelector<HTMLElement>(`[data-i="${i}"]`);
       if (!log || !el) return;

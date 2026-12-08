@@ -1,19 +1,22 @@
 <!--
-  SpendChart: the Money stage's plot, spend by UTC day with the budget line (console-charts day bar form, drawn in
-  HTML so every mark is a DOM node and the entrance runs on the compositor). One bar per UTC day from the server's day
-  totals; a day with no charges is a gap, a day whose charges all lack a price is an outlined stub. Four hairlines, y
-  labels in mono, x labels spaced for the window, today named. The budget is a dashed rule at its height; when it sits
-  far above the busiest day the rule pins to the top and says so, so the bars stay readable.
-  The day cursor (interaction-feel: the stage you scrub): hovering a day or pressing Left and Right moves it, and it
-  stays where it was left; the detail panel beside the plot reads it. Home and End jump; Enter or a click selects the
-  day, which narrows the AI sessions table. One tab stop for the whole plot (each day is too narrow to be a target).
-  Idle life: after 1.8 s untouched the cursor band breathes slowly; any input stops it; none under reduced motion.
-  Draws once per mount: bars rise left to right and the budget rule traces in; refetches swap geometry instantly.
-  Props: days (oldest first), budget (8-digit string or null), cursor (bindable day), selected (bindable day or
-  null), height (plot px), oninteract (first touch, for the stage hint).
-Shared by platform/ui: plain numbers (cost per day, budget) with a money formatter and day words as props; the detail id and the
-  budget words are props. Cost per review and AI spend per day use it.
-  Props also: fmt, dayShort, dayLong, budgetWord, detailId, label, today (YYYY-MM-DD, default today in UTC).
+  SpendChart: the plot of the Money stage. It shows spend by UTC day, with the budget line.
+  It is drawn in HTML. Thus each mark is a DOM node, and the entrance runs on the compositor.
+  There is one bar for each UTC day, from the day totals of the server.
+  A day with no charges is a gap. A day whose charges all have no price is an outlined stub.
+  Four hairlines, y labels in mono, x labels spaced for the window, and today named.
+  The budget is a dashed rule at its height. When it is far above the busiest day, the rule pins to the top and says
+  so. Thus the bars stay readable.
+  The day cursor: hover on a day or press Left and Right to move it. It stays where it was left.
+  The detail panel next to the plot reads it. Home and End go to the ends.
+  Enter or a click selects the day. This filters the AI sessions table.
+  The full plot is one tab stop, because each day is too narrow to be a target.
+  Idle life: after 1.8 s with no input, the cursor band pulses slowly. Any input stops it. Reduced motion: no pulse.
+  It draws one time for each mount. The bars rise from left to right, and the budget rule traces in.
+  Refetches change the geometry at once.
+  Cost per review and AI spend per day use it.
+  Props: days (oldest first; plain cost per day), budget (8-digit string or null), cursor (bindable day), selected
+  (bindable day or null), height (plot px), oninteract (first touch, for the stage hint), fmt (money), dayShort,
+  dayLong, budgetWord, detailId, label, today (YYYY-MM-DD; default today in UTC).
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -30,7 +33,7 @@ Shared by platform/ui: plain numbers (cost per day, budget) with a money formatt
   const long = (d: string) => dayLong(d);
   const formatUsd = (v: number | string | null) => (v === null ? 'n/a' : fmt(Number(v)));
   const num = (s: number | string | null) => (s === null ? 0 : Number(s));
-  /** niceStep: round up to 1, 2, 2.5 or 5 times a power of ten. */
+  /** niceStep: rounds up to 1, 2, 2.5 or 5 times a power of ten. */
   function niceStep(x: number): number {
     if (!(x > 0)) return 1;
     const p = 10 ** Math.floor(Math.log10(x));
@@ -39,7 +42,7 @@ Shared by platform/ui: plain numbers (cost per day, budget) with a money formatt
   }
   const maxDay = $derived(Math.max(0, ...days.map((d) => num(d.cost))));
   const cap = $derived(budget === null ? null : Number(budget));
-  /** The budget joins the scale only when it is within four times the busiest day; otherwise it pins to the top. */
+  /** The budget joins the scale only when it is four times the busiest day or less. Else it pins to the top. */
   const capOnScale = $derived(cap !== null && (maxDay === 0 ? false : cap <= maxDay * 4));
   const step = $derived(niceStep((capOnScale ? Math.max(maxDay, cap!) : maxDay) / 3));
   const top = $derived(step * 3);
@@ -74,7 +77,7 @@ Shared by platform/ui: plain numbers (cost per day, budget) with a money formatt
       if (rule) anims.push(rule.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 600, delay: 80, easing: ease, fill: 'backwards' }));
     }
     drawn = 'drawing';
-    const finish = () => { for (const a of anims) { try { a.finish(); } catch { /* already done */ } } };
+    const finish = () => { for (const a of anims) { try { a.finish(); } catch { /* Already finished. */ } } };
     const stop = () => { finish(); window.removeEventListener('pointerdown', stop, true); window.removeEventListener('keydown', stop, true); };
     window.addEventListener('pointerdown', stop, true);
     window.addEventListener('keydown', stop, true);

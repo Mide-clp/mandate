@@ -1,23 +1,24 @@
 /**
- * The help copy InfoTip reads (platform/ui). Each app calls setHelp() once in its layout with entries from its own
- * copy file: a key (say "holdings.value") gives one plain sentence (what this means for you) and, optionally, the
- * glossary slug it links to. The component never makes up words: a key with no entry shows no help mark.
- * The few words around the sentence (the mark's accessible name and the glossary link) are options with plain
- * defaults, so an app's copy file can own those too.
+ * The help copy that InfoTip reads. Each app calls setHelp() one time in its layout, with entries from its copy file.
+ * A key (for example "holdings.value") gives one plain sentence (what this means for you).
+ * Optionally, it also gives the glossary slug that it links to.
+ * The component never makes up words. A key with no entry shows no help mark.
+ * The few words around the sentence (the accessible name of the mark and the glossary link) are options with plain
+ * defaults. Thus the copy file of an app can also own them.
  */
 import { glossary, slugOf } from './glossary.svelte';
 
 export type HelpEntry = { text: string; term?: string };
 export type HelpOptions = {
-  /** Accessible name of the help mark, given what it explains (default "About Amount"). */
+  /** The accessible name of the help mark, given the item that it explains (default "About Amount"). */
   markLabel?: (label: string) => string;
-  /** Words of the glossary link, given the glossary term (default "Amount in All terms", the glossary's shared name). */
+  /** The words of the glossary link, given the glossary term (default "Amount in All terms", the shared name of the glossary). */
   moreLabel?: (term: string) => string;
-  /** Where a glossary slug lives (default "/guide#term-<slug>", the Guide's deep link). */
+  /** The location of a glossary slug (default "/guide#term-<slug>", the deep link of the Guide). */
   termHref?: (slug: string) => string;
-  /** Open the glossary in place instead of following the link (the link still carries termHref). */
+  /** Opens the glossary in place and does not follow the link. The link still has termHref. */
   onTerm?: (slug: string) => void;
-  /** Close an open bubble when anything scrolls, instead of moving it with its mark (default false). */
+  /** Closes an open bubble on any scroll, and does not move it with its mark (default false). */
   closeOnScroll?: boolean;
 };
 type Options = Required<Omit<HelpOptions, 'onTerm'>> & Pick<HelpOptions, 'onTerm'>;
@@ -26,7 +27,7 @@ class Help {
   entries = $state.raw<Record<string, HelpEntry>>({});
   options = $state.raw<Options>(defaults());
   find(key: string): HelpEntry | undefined { return this.entries[key]; }
-  /** The glossary link for an entry's term: its words and href, or undefined when there is no term. */
+  /** The glossary link for the term of an entry: its words and href, or undefined when there is no term. */
   link(term: string | undefined): { href: string; label: string; slug: string } | undefined {
     if (!term) return undefined;
     const slug = slugOf(term);

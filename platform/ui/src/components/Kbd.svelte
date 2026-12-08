@@ -1,8 +1,9 @@
 <!--
-  Kbd: one key cap or a chord. "mod+k" prints as the platform modifier, "g h" prints two caps joined by "then".
-  A quiet sans keycap: 12/16 medium on a filled pill (kbd.bg, kbd.fg), no border. Props: keys, muted
-  (inside a tooltip: the cap takes the tooltip's own colours). Used where showing keys is the job (the command bar, the
-  shortcut sheet) and in tooltips only when an app turns keys on (ui.showKeys).
+  Kbd: one key cap or a chord. "mod+k" prints as the platform modifier. "g h" prints two caps joined by "then".
+  It is a quiet sans keycap: 12/16 medium on a filled pill (kbd.bg, kbd.fg), with no border.
+  Props: keys, muted (inside a tooltip: the cap uses the tooltip colours).
+  Use it where the job is to show keys (the command bar, the shortcut sheet).
+  Use it in tooltips only when an app turns keys on (ui.showKeys).
 -->
 <script lang="ts">
   import { keyParts } from '../context/kbd';

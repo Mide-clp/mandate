@@ -5,11 +5,11 @@ import (
 	"sync"
 )
 
-// Queue runs jobs against a shared upstream (one API key, one RPC) with at
-// most Workers at once, taking subjects in turn: each subject has its own
-// first-in-first-out line, and a free worker takes the next job from the
-// next subject that has one. A subject that queues a thousand jobs delays
-// another subject's one job by at most one job per worker.
+// Queue runs jobs on a shared upstream, for example one API key or one RPC.
+// At most Workers jobs run at the same time.
+// Each subject has its own first-in-first-out line, and subjects take turns.
+// A free worker takes the next job from the next subject that has a job.
+// Thus a subject with a thousand jobs delays the job of a different subject by one job per worker or less.
 type Queue struct {
 	mu      sync.Mutex
 	lines   map[string][]*job
@@ -24,13 +24,13 @@ type job struct {
 	done chan error
 }
 
-// NewQueue runs at most workers jobs at once (1 when workers < 1).
+// NewQueue runs at most workers jobs at the same time. When workers < 1, it uses 1.
 func NewQueue(workers int) *Queue {
 	return &Queue{lines: map[string][]*job{}, workers: max(workers, 1)}
 }
 
-// Do queues fn for subject and waits for it. If ctx ends before fn starts,
-// the job is dropped and ctx's error returned.
+// Do queues fn for subject and waits for it.
+// If ctx ends before fn starts, Do removes the job and returns the error of ctx.
 func (q *Queue) Do(ctx context.Context, subject string, fn func(context.Context) error) error {
 	j := &job{ctx: ctx, fn: fn, done: make(chan error, 1)}
 	q.mu.Lock()
@@ -44,19 +44,19 @@ func (q *Queue) Do(ctx context.Context, subject string, fn func(context.Context)
 	case err := <-j.done:
 		return err
 	case <-ctx.Done():
-		// fn may already be running; its result is dropped.
+		// fn can already run. Do ignores its result.
 		return ctx.Err()
 	}
 }
 
-// Waiting is how many jobs are queued for subject (not running).
+// Waiting is the number of jobs in the queue for subject. Running jobs are not counted.
 func (q *Queue) Waiting(subject string) int {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	return len(q.lines[subject])
 }
 
-// dispatch starts jobs while workers are free. Caller holds q.mu.
+// dispatch starts jobs while workers are free. The caller must hold q.mu.
 func (q *Queue) dispatch() {
 	for q.running < q.workers && len(q.order) > 0 {
 		s := q.order[0]

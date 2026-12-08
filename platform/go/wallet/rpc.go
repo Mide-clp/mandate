@@ -17,31 +17,33 @@ import (
 	"time"
 )
 
-// Client is a JSON-RPC client for a Solana RPC (the Helius RPC through the
-// egress proxy in the executor; the fake chain in the drills). The URL may
-// carry an API key: it is never logged and is scrubbed from every error.
+// Client is a JSON-RPC client for a Solana RPC.
+// The executor uses the Helius RPC through the egress proxy. The drills use a test chain.
+// The URL can hold an API key.
+// The client never logs the key and removes it from each error.
 type Client struct {
 	url  string
 	http *http.Client
-	// Meter, when set, is called once per request with the method name: the
-	// executor counts its Helius calls in the desk's share.
+	// Meter, if set, gets one call for each request, with the method name.
+	// The executor uses it to count its Helius calls in the desk's share.
 	Meter func(method string)
-	// Do, when set, carries every call instead of the client's own HTTP
-	// (meme-core routes its calls through the vendor queue and the
-	// platform's Helius client, which meter the credits per consumer).
+	// Do, if set, sends each call instead of the client's own HTTP.
+	// An app can send its calls through the vendor queue and the platform's Helius client.
+	// These count the credits for each consumer.
 	Do func(ctx context.Context, method string, params any, out any) error
 	id atomic.Int64
 }
 
-// NewCallerClient makes a client whose calls all go through do.
+// NewCallerClient makes a client that sends all calls through do.
 func NewCallerClient(do func(ctx context.Context, method string, params any, out any) error) *Client {
 	return &Client{Do: do}
 }
 
 var _ RPC = (*Client)(nil)
 
-// NewClient makes a client. A nil hc uses a client with a 20 s timeout
-// whose transport honours HTTPS_PROXY (the executor's only route out).
+// NewClient makes a client.
+// If hc is nil, it uses a client with a 20 s timeout.
+// That transport uses HTTPS_PROXY, which is the only route out of the executor.
 func NewClient(rpcURL string, hc *http.Client) *Client {
 	if hc == nil {
 		hc = &http.Client{Timeout: 20 * time.Second, Transport: &http.Transport{Proxy: http.ProxyFromEnvironment}}
@@ -49,7 +51,7 @@ func NewClient(rpcURL string, hc *http.Client) *Client {
 	return &Client{url: rpcURL, http: hc}
 }
 
-// RPCError is an error the RPC answered with.
+// RPCError is an error from the RPC.
 type RPCError struct {
 	Method  string
 	Code    int
@@ -59,7 +61,7 @@ type RPCError struct {
 
 func (e *RPCError) Error() string { return fmt.Sprintf("rpc %s: %d %s", e.Method, e.Code, e.Message) }
 
-// scrub removes the URL's query (where Helius puts its key) from err.
+// scrub removes the query of the URL from err. Helius puts its key in the query.
 func (c *Client) scrub(err error) error {
 	if err == nil {
 		return nil
@@ -130,15 +132,14 @@ type ctxValue[T any] struct {
 	Value T `json:"value"`
 }
 
-// GetBalance is the owner's lamports at confirmed.
+// GetBalance returns the lamports of the owner at confirmed.
 func (c *Client) GetBalance(ctx context.Context, owner PublicKey) (uint64, error) {
 	var r ctxValue[uint64]
 	err := c.Call(ctx, "getBalance", []any{owner.String(), map[string]any{"commitment": Confirmed}}, &r)
 	return r.Value, err
 }
 
-// GetTokenAccountsByOwner reads the owner's SPL Token and Token-2022
-// accounts (jsonParsed).
+// GetTokenAccountsByOwner reads the SPL Token and Token-2022 accounts of the owner (jsonParsed).
 func (c *Client) GetTokenAccountsByOwner(ctx context.Context, owner PublicKey) ([]TokenAccount, error) {
 	var out []TokenAccount
 	for _, prog := range []PublicKey{TokenProgram, Token2022Program} {
@@ -180,14 +181,14 @@ func (c *Client) GetTokenAccountsByOwner(ctx context.Context, owner PublicKey) (
 	return out, nil
 }
 
-// GetMinimumBalanceForRentExemption is the rent exempt minimum for size.
+// GetMinimumBalanceForRentExemption returns the rent-exempt minimum for size.
 func (c *Client) GetMinimumBalanceForRentExemption(ctx context.Context, size int) (uint64, error) {
 	var n uint64
 	err := c.Call(ctx, "getMinimumBalanceForRentExemption", []any{size}, &n)
 	return n, err
 }
 
-// GetLatestBlockhash is the confirmed blockhash and its last valid height.
+// GetLatestBlockhash returns the confirmed blockhash and its last valid height.
 func (c *Client) GetLatestBlockhash(ctx context.Context) (Hash, uint64, error) {
 	var r ctxValue[struct {
 		Blockhash            string `json:"blockhash"`
@@ -200,7 +201,7 @@ func (c *Client) GetLatestBlockhash(ctx context.Context) (Hash, uint64, error) {
 	return h, r.Value.LastValidBlockHeight, err
 }
 
-// GetBlockHeight is the confirmed block height.
+// GetBlockHeight returns the confirmed block height.
 func (c *Client) GetBlockHeight(ctx context.Context) (uint64, error) {
 	var n uint64
 	err := c.Call(ctx, "getBlockHeight", []any{map[string]any{"commitment": Confirmed}}, &n)
@@ -229,8 +230,8 @@ func (c *Client) SimulateTransaction(ctx context.Context, tx []byte, o SimOption
 	return res, err
 }
 
-// ParseSimResult reads a simulateTransaction value, with its balance
-// fields when the RPC sends them.
+// ParseSimResult reads a simulateTransaction value.
+// It also reads the balance fields if the RPC sends them.
 func ParseSimResult(raw json.RawMessage) (*SimResult, error) {
 	var s SimResult
 	if err := json.Unmarshal(raw, &s); err != nil {
@@ -288,8 +289,8 @@ func (c *Client) SendTransaction(ctx context.Context, tx []byte) (Signature, err
 	return ParseSignature(s)
 }
 
-// GetSignatureStatuses reads statuses (recent only: a status older than
-// the status cache is read by GetTransaction instead).
+// GetSignatureStatuses reads recent statuses.
+// For a status older than the status cache, use GetTransaction.
 func (c *Client) GetSignatureStatuses(ctx context.Context, sigs []Signature) ([]*SignatureStatus, error) {
 	var a []string
 	for _, s := range sigs {
@@ -300,7 +301,7 @@ func (c *Client) GetSignatureStatuses(ctx context.Context, sigs []Signature) ([]
 	return r.Value, err
 }
 
-// GetTransaction reads a landed transaction's meta; nil when not found.
+// GetTransaction reads the meta of a landed transaction. It returns nil if it finds no transaction.
 func (c *Client) GetTransaction(ctx context.Context, sig Signature) (*TxMeta, error) {
 	var raw json.RawMessage
 	if err := c.Call(ctx, "getTransaction", []any{sig.String(), map[string]any{"encoding": "base64",
@@ -310,9 +311,10 @@ func (c *Client) GetTransaction(ctx context.Context, sig Signature) (*TxMeta, er
 	return ParseTxMeta(raw)
 }
 
-// GetSignaturesForAddress is one page of the address's signatures, newest
-// first, at confirmed: those after until (exclusive) and before before
-// (exclusive) when set, at most limit (1 to 1,000).
+// GetSignaturesForAddress returns one page of the signatures of the address, at confirmed.
+// The newest signature is first.
+// If set, until and before are exclusive limits.
+// The page has limit signatures or fewer (1 to 1,000).
 func (c *Client) GetSignaturesForAddress(ctx context.Context, addr PublicKey, until, before string, limit int) ([]SignatureInfo, error) {
 	opts := map[string]any{"commitment": Confirmed}
 	if limit > 0 {
@@ -329,8 +331,8 @@ func (c *Client) GetSignaturesForAddress(ctx context.Context, addr PublicKey, un
 	return out, err
 }
 
-// ParseTxMeta reads a getTransaction result (base64 encoding); nil for a
-// null result.
+// ParseTxMeta reads a getTransaction result (base64 encoding).
+// It returns nil for a null result.
 func ParseTxMeta(raw json.RawMessage) (*TxMeta, error) {
 	if len(raw) == 0 || string(raw) == "null" {
 		return nil, nil
@@ -386,9 +388,9 @@ func ParseTxMeta(raw json.RawMessage) (*TxMeta, error) {
 	}
 	for _, g := range r.Meta.InnerInstructions {
 		for _, ix := range g.Instructions {
-			// Inner instruction data is base58 in every encoding. One that
-			// does not decode keeps its program and accounts with no data:
-			// the inner list never fails a meta the executor books from.
+			// Inner instruction data is base58 in all encodings.
+			// If the data does not decode, the instruction keeps its program and accounts without data.
+			// Thus the inner list never causes a failure of the meta that the executor records.
 			data, err := Base58Decode(ix.Data)
 			if err != nil {
 				data = nil
@@ -430,7 +432,7 @@ func (b rawTokenBal) balance() TokenBalance {
 		Amount: b.UITokenAmount.Amount, Decimals: b.UITokenAmount.Decimals}
 }
 
-// GetPriorityFeeEstimate is Helius's getPriorityFeeEstimate on accounts.
+// GetPriorityFeeEstimate calls the Helius getPriorityFeeEstimate on accounts.
 func (c *Client) GetPriorityFeeEstimate(ctx context.Context, accounts []PublicKey, level string) (uint64, error) {
 	var a []string
 	for _, k := range accounts {
@@ -446,8 +448,8 @@ func (c *Client) GetPriorityFeeEstimate(ctx context.Context, accounts []PublicKe
 	return uint64(r.PriorityFeeEstimate), nil
 }
 
-// GetAddressLookupTable reads a lookup table's addresses (the account's
-// data: a 56 byte header, then 32 byte addresses).
+// GetAddressLookupTable reads the addresses of a lookup table.
+// The account data is a 56-byte header, then 32-byte addresses.
 func (c *Client) GetAddressLookupTable(ctx context.Context, key PublicKey) ([]PublicKey, error) {
 	var r ctxValue[*struct {
 		Data []string `json:"data"`
@@ -465,7 +467,7 @@ func (c *Client) GetAddressLookupTable(ctx context.Context, key PublicKey) ([]Pu
 	return ParseLookupTable(b)
 }
 
-// ParseLookupTable reads a lookup table account's addresses.
+// ParseLookupTable reads the addresses of a lookup table account.
 func ParseLookupTable(b []byte) ([]PublicKey, error) {
 	const header = 56
 	if len(b) < header || (len(b)-header)%32 != 0 {

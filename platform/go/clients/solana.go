@@ -8,19 +8,18 @@ import (
 	"strings"
 )
 
-// Solana speaks raw JSON-RPC, and Helius DAS when a key exists.
+// Solana uses raw JSON-RPC. It also uses Helius DAS when a key exists.
 type Solana struct {
 	c   *Client
 	rpc string
-	// rpcFn, when set, is read on every call (SolanaRPCURL re-reads the
-	// key file), so a URL the operator adds later is used without a restart.
+	// rpcFn, if set, is read at each call. SolanaRPCURL reads the key file again.
+	// Thus the client uses a URL that the operator adds later, without a restart.
 	rpcFn  func() string
 	helius string
 }
 
-// NewSolana is a JSON-RPC client whose endpoint is read from rpc() on every
-// call; pass SolanaRPCURL for SOLANA_RPC_URL_FILE, then SOLANA_RPC_URL, then
-// the public endpoint.
+// NewSolana is a JSON-RPC client. It reads its endpoint from rpc() at each call.
+// Give SolanaRPCURL to use SOLANA_RPC_URL_FILE, then SOLANA_RPC_URL, then the public endpoint.
 func NewSolana(c *Client, rpc func() string) *Solana { return &Solana{c: c, rpcFn: rpc} }
 
 func (s *Solana) endpoint() string {
@@ -35,8 +34,8 @@ func (s *Solana) endpoint() string {
 	return PublicSolanaRPC
 }
 
-// RPCURL is the key-free label of the RPC endpoint, the form evidence and
-// snapshots store; the keyed URL never leaves this client.
+// RPCURL returns the label of the RPC endpoint without the key.
+// Evidence and snapshots store this form. The URL with the key never leaves this client.
 func (s *Solana) RPCURL() string  { return SafeURL(s.endpoint()) }
 func (s *Solana) HasHelius() bool { return s.helius != "" }
 
@@ -132,7 +131,7 @@ func (s *Solana) LargestAccounts(ctx context.Context, mint string) ([]LargestAcc
 	return out.Value, r, err
 }
 
-// TopShare returns the share of supply held by the top n accounts.
+// TopShare returns the share of the supply in the top n accounts.
 func TopShare(accounts []LargestAccount, supply string, n int) (float64, error) {
 	total, err := strconv.ParseFloat(supply, 64)
 	if err != nil || total <= 0 {
@@ -149,9 +148,9 @@ func TopShare(accounts []LargestAccount, supply string, n int) (float64, error) 
 	return sum / total, nil
 }
 
-// HolderCountAtLeast pages Helius DAS token accounts until it has seen at
-// least `want` holders or runs out. Returns the count seen and whether the
-// threshold was reached.
+// HolderCountAtLeast reads Helius DAS token accounts page by page.
+// It stops when it finds `want` holders or when there are no more pages.
+// It returns the count and reports if the count reached `want`.
 func (s *Solana) HolderCountAtLeast(ctx context.Context, mint string, want int) (int, bool, *Resp, error) {
 	if s.helius == "" {
 		return 0, false, nil, fmt.Errorf("no helius key")

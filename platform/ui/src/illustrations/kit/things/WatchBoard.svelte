@@ -1,7 +1,7 @@
 <!--
-  WatchBoard: the coins you follow, pinned as cards on a board, one slot waiting, each card ready for its nightly check. Moving parts: nchk1-5, stars.
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  WatchBoard: the coins that you follow, as cards on a board, with one empty slot. Each card is ready for its nightly check. Moving parts: nchk1-5, stars.
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import Box from '../Box.svelte';
@@ -14,7 +14,6 @@
 </script>
 
 <g transform="translate(-43 78.5)">
-    <!-- the watch board, with the coins you follow -->
     {#each [BX + 8, BX + 100] as lx (lx)}<Box x={lx} y={BY - 3} w={4} d={4} h={98} ramp="sl" rim={false} />{/each}
     <g transform={LEFT(BX, BY, 98)}>
       <rect class="sl3" x="-3" y="-3" width="116" height="72" rx="4" />

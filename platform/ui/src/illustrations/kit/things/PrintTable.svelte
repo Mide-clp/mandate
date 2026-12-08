@@ -1,7 +1,7 @@
 <!--
-  PrintTable: the paper portfolio, a table with a small printer printing a practice trade as a paper certificate, a folder and paper coins. Moving part: cert.
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  PrintTable: the paper portfolio. A table with a small printer that prints a practice trade as a paper certificate, a folder and paper coins. Moving part: cert.
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import Box from '../Box.svelte';

@@ -10,10 +10,11 @@ import (
 	"strings"
 )
 
-// Serve writes the card as image/png at the app's stable address for it (say GET /r/{code}/card.png?size=wide).
-// The address stays the same while the image follows the data: the ETag is the content hash, so a client or a
-// link-preview crawler revalidates and gets 304 until the card changes. Answer 404 yourself, before calling
-// Serve, for a link that was taken back.
+// Serve writes the card as image/png at its fixed address, for example GET /r/{code}/card.png?size=wide.
+// The address does not change, but the image follows the data.
+// The ETag is the content hash.
+// Thus a client or a link-preview crawler gets 304 until the card changes.
+// For a link that the owner removed, send 404 before you call Serve.
 func (r *Renderer) Serve(w http.ResponseWriter, req *http.Request, c Card, s Size) {
 	b, key, err := r.png(c, s)
 	if err != nil {
@@ -53,20 +54,20 @@ func match(header, etag string) bool {
 	return false
 }
 
-// Meta is what a plain share link shows when pasted into a post or a chat: the page's title and one line,
-// and the card as its image. ImageURL and PageURL must be absolute (https://...); crawlers do not resolve
-// relative ones.
+// Meta is the preview of a share link in a post or a chat.
+// The preview shows the page title, one line, and the card as its image.
+// ImageURL and PageURL must be absolute (https://...), because crawlers do not resolve relative URLs.
 type Meta struct {
-	SiteName    string // the app's name
+	SiteName    string // the app name
 	Title       string
 	Description string
 	PageURL     string // the share link itself (og:url)
-	ImageURL    string // the wide card's stable address
+	ImageURL    string // the fixed address of the wide card
 	ImageAlt    string // Card.Alt
-	Size        Size   // the image's size; Wide unless set
+	Size        Size   // the image size; Wide if not set
 }
 
-// Tags renders the Open Graph and Twitter tags, every value escaped, one per line.
+// Tags renders the Open Graph and Twitter tags, one on each line. It escapes each value.
 func (m Meta) Tags() string {
 	s := m.Size
 	if s == "" {
@@ -106,9 +107,10 @@ func (m Meta) Tags() string {
 	return b.String()
 }
 
-// InjectMeta puts the tags into an app's HTML page (its built index.html) just before </head>, and sets
-// <title> to m.Title, so a share link's page carries its own preview without a server-rendered framework.
-// Tags already on the page with the same names are taken out first.
+// InjectMeta puts the tags into the app's built index.html, immediately before </head>.
+// It also sets <title> to m.Title.
+// Thus the page of a share link has its own preview without a server-rendered framework.
+// It first removes tags with the same names from the page.
 func InjectMeta(page []byte, m Meta) []byte {
 	out := dropTags(page)
 	if m.Title != "" {
@@ -124,7 +126,7 @@ func InjectMeta(page []byte, m Meta) []byte {
 	return append(append(append([]byte{}, out[:i]...), []byte(m.Tags())...), out[i:]...)
 }
 
-// dropTags removes <meta property="og:..."> and <meta name="twitter:..."> lines an app left in its page.
+// dropTags removes the <meta property="og:..."> and <meta name="twitter:..."> lines in the app page.
 func dropTags(page []byte) []byte {
 	var out []byte
 	rest := page

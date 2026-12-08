@@ -1,17 +1,22 @@
 <!--
-  OnThisPage: a slim map of a long page's parts that follows your scroll (scrollspy). The parts are the screen's
-  headings the page passes in (parts). Desk: a sticky rail
-  under the top bar, "On this page" then each part; the part you are reading is in ink with a 2 px rule that glides
-  under it, and a hairline along the bottom fills with how far down the page you are. Phone: one sticky button
-  naming the current part opens a small jump menu. Choosing a part lands on its heading (jumpTo: scroll, focus, one
-  ring). Parts whose heading is not on the page (yet) are left out. Reduced motion: no glide, no smooth scroll.
-  Looks (the asset page redesign, 18 Oct 2026): `strip` is the above; `rail` is a numbered outline down the left of a
-  long read (desk), each part with its number, the current part in ink with a 2 px rule that glides down beside it,
-  an optional flag per part (`flags`: a red mark for a broken thesis, an amber one for at risk) and the read progress
-  as a bar at its foot; `button` is the phone jump button alone, not sticky, for a bar that holds it (the asset page's
-  summary bar), opening the same menu.
-  Shared by platform/ui: the page passes its parts ({ anchor, label }, the ids of its headings).
-  Props: parts, look ('strip' | 'rail' | 'button'), flags (anchor to 'danger' | 'warn').
+  OnThisPage: a small map of the parts of a long page. It follows the scroll (scrollspy).
+  The parts are the headings that the page gives (parts).
+  Parts whose heading is not on the page are not shown.
+  Choosing a part goes to its heading (jumpTo: scroll, focus, one ring).
+  Reduced motion: no glide and no smooth scroll.
+  Looks:
+    strip: a sticky rail below the top bar, with "On this page" and then each part.
+      The part that you read is in ink, with a 2 px rule that glides below it.
+      A hairline along the bottom fills to show how far down the page you are.
+      Phone: one sticky button names the current part and opens a small jump menu.
+    rail: a numbered outline on the left of a long read (desk).
+      The current part is in ink, with a 2 px rule that glides down next to it.
+      Each part can have a flag (`flags`): a red mark for a broken thesis, an amber mark for at risk.
+      A bar at its foot shows the read progress.
+    button: only the phone jump button, not sticky, for a bar that holds it (the summary bar of the asset page).
+      It opens the same menu.
+  Props: parts ({ anchor, label }: the ids of the page headings), look ('strip' | 'rail' | 'button'),
+  flags (anchor to 'danger' | 'warn').
 -->
 <script lang="ts" module>
   export type PagePart = { anchor: string; label: string };
@@ -49,7 +54,7 @@
     let raf = 0;
     const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(measure); };
     untrack(measure);
-    // Headings arrive with the page's data, so the map looks again whenever the page grows.
+    // Headings arrive with the page data. Thus the map measures again each time the page grows.
     const ro = new ResizeObserver(on);
     ro.observe(document.body);
     addEventListener('scroll', on, { passive: true });
@@ -136,7 +141,7 @@
   @media (hover: hover) { a:hover { color: var(--fg); } }
   a[aria-current="true"] { color: var(--fg); font-weight: 500; }
   .rule { position: absolute; left: 0; bottom: 0; width: 1px; height: 2px; background: var(--fg); transform-origin: left; translate: var(--x) 0; scale: var(--w) 1; pointer-events: none; }
-  /* Reading progress: a hairline along the bottom that fills left to right as the page scrolls. */
+  /* Reading progress: a hairline along the bottom. It fills from left to right as the page scrolls. */
   .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--border-subtle); }
   .bar::after { content: ""; position: absolute; inset: 0; background: var(--fg); opacity: 0.4; transform-origin: left; scale: var(--p) 1; }
   @media (prefers-reduced-motion: no-preference) { .rule { transition: translate var(--motion-fill) var(--ease-studio), scale var(--motion-fill) var(--ease-studio); } }

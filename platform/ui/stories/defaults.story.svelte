@@ -2,9 +2,9 @@
   export const meta = { title: 'Defaults', group: 'Foundations', note: 'the platform look with no brand: shell, form, table, dialog, empty state, sign-in' };
 </script>
 <script lang="ts">
-  /* The default look, judged with no brand file: every value here comes from the platform tokens (neutral greys, the calm
-     accent, radius.control and radius.card, shadow.card and shadow.dropdown, the sans UI, figure and label roles). The
-     content is placeholder text only. */
+  /* The default look, with no brand file. Each value here comes from the platform tokens: neutral greys, the calm
+     accent, radius.control and radius.card, shadow.card and shadow.dropdown, and the sans UI, figure and label roles.
+     The content is placeholder text only. */
   import {
     Breadcrumbs, Button, Glyph, Screen, TileStrip, BlockHead, Sheet, StatusLozenge, Empty, Chip,
     TextField, ChoiceGroup, Checkbox, ConfirmDialog, WalletSignIn, SignInDialog, Tip, Menu, StageTabs, InfoTip, setHelp, type Status, type MenuEntry, type SheetColumn,
@@ -35,7 +35,7 @@
   let sort = $state<SortState>(null);
   let termOpened = $state('');
   let hero = $state<HTMLElement | null>(null);
-  // The app's copy file would hold these; the story stands in for it with placeholder sentences.
+  // The copy file of an app holds these. The story uses placeholder sentences in its place.
   setHelp({
     'entries.status': { text: 'Where this entry is in review. Only approved entries count toward the budget.', term: 'Review' },
     'entries.amount': { text: 'What this entry costs, in US dollars, before any refund.' },

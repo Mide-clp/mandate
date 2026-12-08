@@ -6,8 +6,8 @@ import (
 	"net/http"
 )
 
-// Role is what a request may do: a user acts on their own things, an admin
-// is the service operator.
+// Role tells what a request can do.
+// A user acts only on their own data. An admin is the service operator.
 type Role string
 
 const (
@@ -15,59 +15,59 @@ const (
 	RoleAdmin Role = "admin"
 )
 
-// Identity is who a request is.
+// Identity tells who sent a request.
 //
 //   - The bearer token is the operator: Role admin, Subject empty.
-//   - A session from the operator's token sign-in (POST /api/session) is the
-//     operator too: Role admin, Subject empty.
-//   - A wallet session: Subject is the wallet's base58 address; Role is user.
-//     No wallet is ever admin: admin access is the operator's token only.
+//   - A session from the operator token sign-in (POST /api/session) is also the operator.
+//     It has Role admin and an empty Subject.
+//   - A wallet session has the wallet's base58 address as Subject, and Role user.
+//     A wallet is never admin. Only the operator token gives admin access.
 type Identity struct {
 	Subject string
 	Role    Role
-	// Bearer is true when the request carried the bearer token (no cookie).
+	// Bearer is true when the request has the bearer token and no cookie.
 	Bearer bool
 }
 
-// IsAdmin reports whether the identity is the operator (the token or its session).
+// IsAdmin reports if the identity is the operator: the token or its session.
 func (i Identity) IsAdmin() bool { return i.Role == RoleAdmin }
 
 type identityKey struct{}
 
-// IdentityFrom returns the identity Identified, RequireUser or RequireAdmin
-// put in the request's context.
+// IdentityFrom returns the identity in the request context.
+// Identified, RequireUser or RequireAdmin put it there.
 func IdentityFrom(ctx context.Context) (Identity, bool) {
 	id, ok := ctx.Value(identityKey{}).(Identity)
 	return id, ok
 }
 
-// WithIdentity returns ctx carrying id (tests of handlers behind
-// RequireUser use it).
+// WithIdentity returns ctx with id.
+// Tests of handlers behind RequireUser use it.
 func WithIdentity(ctx context.Context, id Identity) context.Context {
 	return context.WithValue(ctx, identityKey{}, id)
 }
 
-// identityOf turns a stored session into the identity it grants now.
+// identityOf changes a stored session into the identity that it gives.
 func (g *Guard) identityOf(s *Session) Identity {
 	if s.Subject == "" {
-		// The operator's token sign-in (or a session from before wallets,
-		// which only the token could create; migration 0003 marks those admin).
+		// A sign-in with the operator token.
+		// A session older than wallet sign-in also comes from the token. Migration 0003 marks it admin.
 		role := s.Role
 		if role != RoleAdmin {
 			role = RoleUser
 		}
 		return Identity{Role: role}
 	}
-	// A wallet is a user, whatever role an older session row recorded.
+	// A wallet is always a user, whatever role an old session row has.
 	return Identity{Subject: s.Subject, Role: RoleUser}
 }
 
-// errStore is a session lookup that failed (the database did not answer), as
-// opposed to no session.
+// errStore is a failed session lookup, because the database did not answer.
+// It is different from the result "no session".
 var errStore = errors.New("could not check the sign-in: the database did not answer")
 
-// identify reads the bearer or the session cookie. It returns false with a
-// nil error when the request is anonymous.
+// identify reads the bearer or the session cookie.
+// For an anonymous request, it returns false and a nil error.
 func (g *Guard) identify(r *http.Request) (Identity, bool, error) {
 	if g.TokenMatches(bearerOf(r)) {
 		return Identity{Role: RoleAdmin, Bearer: true}, true, nil
@@ -86,9 +86,9 @@ func (g *Guard) identify(r *http.Request) (Identity, bool, error) {
 	return g.identityOf(s), true, nil
 }
 
-// Identify reports who r is: the bearer token, or a live session cookie. A
-// request that already went through Identified, RequireUser or RequireAdmin
-// is answered from its context. A failed lookup reads as anonymous.
+// Identify tells who sent r: the bearer token or a valid session cookie.
+// If Identified, RequireUser or RequireAdmin already ran, it reads the identity from the context.
+// A failed lookup counts as anonymous.
 func (g *Guard) Identify(r *http.Request) (Identity, bool) {
 	if id, ok := IdentityFrom(r.Context()); ok {
 		return id, true
@@ -97,8 +97,9 @@ func (g *Guard) Identify(r *http.Request) (Identity, bool) {
 	return id, ok
 }
 
-// Identified puts the identity, when there is one, in the request's context
-// and lets every request through (pages that show more to a signed-in user).
+// Identified puts the identity, if any, in the request context.
+// It lets all requests through.
+// Use it for pages that show more to a signed-in user.
 func (g *Guard) Identified(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, ok := IdentityFrom(r.Context()); !ok {
@@ -110,9 +111,10 @@ func (g *Guard) Identified(next http.Handler) http.Handler {
 	})
 }
 
-// require is RequireUser and RequireAdmin: an identity that passes want, and
-// for a write signed by cookie, the app's own Origin (the CSRF rule of
-// Check, so these hold even on a mux the write Middleware does not wrap).
+// require is the body of RequireUser and RequireAdmin.
+// The identity must pass want.
+// A cookie write must also come from the app's own Origin (the CSRF rule of Check).
+// Thus the rule applies also on a mux without the write Middleware.
 func (g *Guard) require(want func(Identity) (bool, int, string)) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -142,10 +144,10 @@ func (g *Guard) require(want func(Identity) (bool, int, string)) func(http.Handl
 	}
 }
 
-// RequireUser lets through a request signed in with a wallet (any role): the
-// handler reads IdentityFrom(ctx).Subject and scopes every query to it. The
-// bearer token and the operator's token session have no wallet, so they are
-// refused here (403); operator routes use RequireAdmin.
+// RequireUser lets through a request that a wallet signed in, with any role.
+// The handler reads IdentityFrom(ctx).Subject and limits each query to it.
+// The bearer token and the operator's session have no wallet, so they get 403.
+// Operator routes use RequireAdmin.
 func (g *Guard) RequireUser(next http.Handler) http.Handler {
 	return g.require(func(id Identity) (bool, int, string) {
 		if id.Subject == "" {
@@ -155,8 +157,8 @@ func (g *Guard) RequireUser(next http.Handler) http.Handler {
 	})(next)
 }
 
-// RequireAdmin lets through the bearer token and the operator's token
-// session; never a wallet.
+// RequireAdmin lets through the bearer token and the operator's session.
+// It never lets a wallet through.
 func (g *Guard) RequireAdmin(next http.Handler) http.Handler {
 	return g.require(func(id Identity) (bool, int, string) {
 		if !id.IsAdmin() {
@@ -170,10 +172,10 @@ func safeMethod(m string) bool {
 	return m == http.MethodGet || m == http.MethodHead || m == http.MethodOptions
 }
 
-// DeleteSubject deletes every session of a wallet (the user's "delete my
-// data", or the operator revoking an abuser) and its outstanding sign-in
-// nonces. It returns how many sessions were removed. An empty subject is
-// refused: it would sign the operator out.
+// DeleteSubject deletes all sessions and open sign-in nonces of a wallet.
+// The user's "delete my data" uses it. The operator also uses it to stop an abuser.
+// It returns the number of deleted sessions.
+// It refuses an empty subject, because that subject is the operator.
 func (g *Guard) DeleteSubject(ctx context.Context, subject string) (int64, error) {
 	if subject == "" {
 		return 0, errors.New("auth: DeleteSubject needs a subject")

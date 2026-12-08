@@ -7,9 +7,9 @@ import (
 	"testing"
 )
 
-// TestJupiterOrderFees: the v2 reply's fee fields decode, and FeeInsideOut
-// reads whether outAmount is the route's output less feeBps. The numbers
-// are made up; the shape is the recorded reply's.
+// TestJupiterOrderFees: the fee fields of the v2 reply decode.
+// FeeInsideOut reports if outAmount is the route output minus feeBps.
+// The numbers are invented. The shape comes from the recorded reply.
 func TestJupiterOrderFees(t *testing.T) {
 	reply := `{"requestId":"r1","inAmount":"10000000","outAmount":"998999","otherAmountThreshold":"900000",
 	"inputMint":"` + SOLMint + `","outputMint":"MintP","slippageBps":1500,"priceImpactPct":"-0.0075","priceImpact":-0.75,
@@ -37,7 +37,7 @@ func TestJupiterOrderFees(t *testing.T) {
 	if o.PriceImpact() != -0.0075 || o.RouteLabel() != "Pump.fun" {
 		t.Fatalf("existing accessors changed: %v %q", o.PriceImpact(), o.RouteLabel())
 	}
-	// 1,000,000 less 10 bps is 999,000; 998,999 is 0.01 bps away.
+	// 1,000,000 minus 10 bps is 999,000. 998,999 is 0.01 bps away.
 	if in, known := o.FeeInsideOut(0.5); !in || !known {
 		t.Fatalf("inside %v known %v", in, known)
 	}
@@ -55,8 +55,8 @@ func TestJupiterOrderFees(t *testing.T) {
 	}
 }
 
-// TestJupiterOrderLegacyShape: a reply without the fee fields still decodes
-// (the default client's quotes).
+// TestJupiterOrderLegacyShape: a reply without the fee fields decodes.
+// The quotes of the default client have this shape.
 func TestJupiterOrderLegacyShape(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte(`{"requestId":"r","inAmount":"5","outAmount":"7","routePlan":[{"swapInfo":{"label":"Raydium"}}]}`))
@@ -71,9 +71,8 @@ func TestJupiterOrderLegacyShape(t *testing.T) {
 	}
 }
 
-// TestJupiterOrderSplitRoute: a split route's legs carry fractional
-// percents. The reply must still decode. An integer field fails with
-// "cannot unmarshal number 10.31".
+// TestJupiterOrderSplitRoute: the legs of a split route have fractional percents.
+// The reply must decode. An integer field fails with "cannot unmarshal number 10.31".
 func TestJupiterOrderSplitRoute(t *testing.T) {
 	reply := `{"requestId":"r2","inAmount":"10000000","outAmount":"2000000","inputMint":"` + SOLMint + `","outputMint":"MintP",
 	"slippageBps":50,"priceImpactPct":"0","routePlan":[

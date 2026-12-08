@@ -20,8 +20,8 @@ import (
 const appDomain = "app.example"
 const appOrigin = "https://app.example"
 
-// testKey is a wallet made in memory for one test; addr is its base58
-// public key, as a Solana address is.
+// testKey is a wallet in memory for one test.
+// addr is its base58 public key, which is the form of a Solana address.
 type testKey struct {
 	priv ed25519.PrivateKey
 	addr string
@@ -40,8 +40,8 @@ func (k testKey) sign(msg string) string {
 	return wallet.Base58Encode(ed25519.Sign(k.priv, []byte(msg)))
 }
 
-// wrig is a guard with wallet sign-in over memStore, behind the write
-// middleware, with a user route, an admin route and a plain write route.
+// wrig is a guard with wallet sign-in on memStore, behind the write middleware.
+// It has a user route, an admin route and a plain write route.
 type wrig struct {
 	g     *Guard
 	w     *WalletAuth
@@ -121,7 +121,7 @@ func (r *wrig) verify(addr, msg, sig string, opts ...reqOpt) *httptest.ResponseR
 	return r.do("POST", PathVerify, map[string]string{"address": addr, "message": msg, "signature": sig}, append([]reqOpt{origin(appOrigin)}, opts...)...)
 }
 
-// signIn runs the whole flow for k and returns the session cookie.
+// signIn runs the full flow for k and returns the session cookie.
 func (r *wrig) signIn(t *testing.T, k testKey) *http.Cookie {
 	t.Helper()
 	n := r.nonce(t, k.addr)
@@ -184,7 +184,7 @@ func TestWalletSignInHappyPath(t *testing.T) {
 	if len(n.Nonce) != 32 || !n.ExpiresAt.Equal(r.clk.t.Add(NonceTTL)) {
 		t.Fatalf("nonce %q expires %v", n.Nonce, n.ExpiresAt)
 	}
-	// Only the nonce's hash is stored.
+	// The store keeps only the hash of the nonce.
 	if len(r.store.nonces) != 1 || r.store.nonces[string(nonceHash(n.Nonce))] == nil || r.store.nonces[n.Nonce] != nil {
 		t.Fatal("the store must key nonces on their SHA-256")
 	}
@@ -212,7 +212,7 @@ func TestWalletSignInHappyPath(t *testing.T) {
 	if g := r.do("GET", PathSession, nil, withCookie(c)); !strings.Contains(g.Body.String(), `"subject":"`+k.addr+`"`) {
 		t.Fatalf("GET %s: %s", PathSession, g.Body)
 	}
-	// A signed-in wallet writes through the global write rule from the app's page.
+	// A signed-in wallet can write from the app's page through the global write rule.
 	if w := r.do("POST", "/api/thing", nil, origin(appOrigin), withCookie(c)); w.Code != http.StatusNoContent || w.Header().Get("X-Passed") != "" {
 		t.Fatalf("wallet write: %d passed=%q", w.Code, w.Header().Get("X-Passed"))
 	}
@@ -249,7 +249,7 @@ func TestWalletWrongSignature(t *testing.T) {
 	if len(r.store.rows) != 0 {
 		t.Fatal("no session may be created")
 	}
-	// A bad signature does not burn the nonce: the owner can still finish.
+	// A bad signature does not use the nonce, so the owner can still finish.
 	if w := r.verify(k.addr, n.Message, k.sign(n.Message)); w.Code != http.StatusOK {
 		t.Fatalf("owner after bad tries: %d %s", w.Code, w.Body)
 	}
@@ -305,26 +305,23 @@ func TestWalletTamperedMessage(t *testing.T) {
 	n := r.nonce(t, k.addr)
 	m, _ := ParseSignIn(n.Message)
 
-	// Changed after signing: the signature no longer holds, and the text is
-	// not the one issued.
+	// The text changes after the signature. The signature fails, and the text is not the stored one.
 	changed := strings.Replace(n.Message, "Sign in to", "Sign in at", 1)
 	if w := r.verify(k.addr, changed, k.sign(n.Message)); w.Code != http.StatusUnauthorized || errOf(w) != ErrMessage.Error() {
 		t.Fatalf("changed statement: %d %s", w.Code, w.Body)
 	}
-	// The owner signs a later expiry: well-formed and signed, but not what
-	// was issued.
+	// The owner signs a later expiry. The message is correct and signed, but it is not the stored one.
 	longer := m
 	longer.ExpiresAt = m.ExpiresAt.Add(24 * time.Hour)
 	if w := r.verify(k.addr, longer.Message(), k.sign(longer.Message())); w.Code != http.StatusUnauthorized || errOf(w) != ErrNonce.Error() {
 		t.Fatalf("longer expiry: %d %s", w.Code, w.Body)
 	}
-	// Someone else's wallet with this message: the address in the body
-	// differs from the message's.
+	// A different wallet sends this message. The address in the body is not the address in the message.
 	if w := r.verify(other.addr, n.Message, other.sign(n.Message)); w.Code != http.StatusUnauthorized || errOf(w) != ErrMessage.Error() {
 		t.Fatalf("other address: %d %s", w.Code, w.Body)
 	}
-	// Someone else rewrites the address to their own and signs: the nonce
-	// was issued to k.
+	// A different user puts their own address in the message and signs it.
+	// The nonce belongs to k, so the check fails.
 	stolen := m
 	stolen.Address = other.addr
 	if w := r.verify(other.addr, stolen.Message(), other.sign(stolen.Message())); w.Code != http.StatusUnauthorized || errOf(w) != ErrNonce.Error() {
@@ -407,7 +404,7 @@ func TestIdentity(t *testing.T) {
 	if id, ok := identifyWith(r.g, withCookie(uc)); !ok || id.Role != RoleUser || id.Subject != user.addr || id.Bearer {
 		t.Fatalf("wallet: %+v %v", id, ok)
 	}
-	// No wallet is admin, not even one whose stored row says admin (an older session).
+	// A wallet is never admin, also when an old stored row says admin.
 	ac := r.signIn(t, r.admin)
 	if id, ok := identifyWith(r.g, withCookie(ac)); !ok || id.Role != RoleUser || id.Subject != r.admin.addr {
 		t.Fatalf("any wallet is a user: %+v %v", id, ok)
@@ -419,7 +416,7 @@ func TestIdentity(t *testing.T) {
 	if id, _ := identifyWith(r.g, withCookie(ac)); id.Role != RoleUser {
 		t.Fatalf("a stored admin role on a wallet session: %+v", id)
 	}
-	// The operator's token sign-in is admin with no wallet.
+	// A sign-in with the operator token is admin and has no wallet.
 	w := r.do("POST", "/api/session", map[string]string{"token": fakeToken}, origin(appOrigin))
 	oc := sessionCookieOf(t, w)
 	if id, ok := identifyWith(r.g, withCookie(oc)); !ok || id.Role != RoleAdmin || id.Subject != "" {
@@ -462,14 +459,14 @@ func TestRequireUserAndAdmin(t *testing.T) {
 	if !strings.Contains(w.Body.String(), user.addr) || !strings.Contains(w.Body.String(), `"role":"user"`) {
 		t.Fatalf("/me body: %s", w.Body)
 	}
-	// A user write from the app's page passes; from elsewhere it does not.
+	// A user write from the app's page passes. A user write from a different site fails.
 	if w := r.do("POST", "/me/things", nil, withCookie(uc), origin(appOrigin)); w.Code != 200 {
 		t.Fatalf("user write: %d %s", w.Code, w.Body)
 	}
 	if w := r.do("POST", "/me/things", nil, withCookie(uc), origin("https://evil.example")); w.Code != 403 {
 		t.Fatalf("foreign user write: %d", w.Code)
 	}
-	// RequireUser holds Origin on its own, without the write middleware.
+	// RequireUser applies the Origin rule without the write middleware.
 	h := r.g.RequireUser(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) }))
 	req := httptest.NewRequest("POST", "/x", nil)
 	req.AddCookie(uc)
@@ -478,7 +475,7 @@ func TestRequireUserAndAdmin(t *testing.T) {
 	if rec.Code != 403 {
 		t.Fatalf("cookie write with no Origin: %d", rec.Code)
 	}
-	// Passed (the proxy's "send on with the bearer") is for admins only.
+	// Passed is true only for admins. The proxy uses it before it adds the bearer.
 	if w := r.do("POST", "/api/thing", nil, withCookie(oc), origin(appOrigin)); w.Code != 204 || w.Header().Get("X-Passed") != "admin" {
 		t.Fatalf("operator write: %d passed=%q", w.Code, w.Header().Get("X-Passed"))
 	}
@@ -509,12 +506,12 @@ func TestWalletRateLimits(t *testing.T) {
 	if w := r2.do("POST", PathNonce, map[string]string{"address": newKey(t).addr}, origin(appOrigin), fromIP("198.51.100.9")); w.Code != http.StatusTooManyRequests {
 		t.Fatalf("IP limit: %d", w.Code)
 	}
-	r2.nonce(t, newKey(t).addr, fromIP("198.51.100.10")) // another network is not held up
-	// The window frees after a minute.
+	r2.nonce(t, newKey(t).addr, fromIP("198.51.100.10")) // the limit has no effect on a different network
+	// The window has space again after a minute.
 	r2.clk.t = r2.clk.t.Add(time.Minute)
 	r2.nonce(t, newKey(t).addr, fromIP("198.51.100.9"))
 
-	// Verify, per address: wrong signatures, then even the right one waits.
+	// Verify, per address: after wrong signatures, the correct signature also waits.
 	r3 := newWalletRig(t, fakeToken)
 	v := newKey(t)
 	n := r3.nonce(t, v.addr)
@@ -572,8 +569,8 @@ func TestWalletSignOutAndDeleteSubject(t *testing.T) {
 		t.Fatal("signed out session still identifies")
 	}
 
-	// Delete my data: every session of the wallet and its open nonces go;
-	// other wallets and the operator stay.
+	// "Delete my data" removes all sessions and open nonces of the wallet.
+	// The sessions of other wallets and of the operator stay.
 	a, b := r.signIn(t, k), r.signIn(t, k)
 	oc := r.signIn(t, other)
 	r.nonce(t, k.addr)
@@ -599,8 +596,8 @@ func TestWalletSignOutAndDeleteSubject(t *testing.T) {
 	}
 }
 
-// An app with wallet sign-in and no operator token: wallet users still
-// write; the bearer path is simply off.
+// An app with wallet sign-in and no operator token.
+// Wallet users can write. The bearer path is off.
 func TestWalletWithoutToken(t *testing.T) {
 	r := newWalletRig(t, "")
 	c := r.signIn(t, newKey(t))

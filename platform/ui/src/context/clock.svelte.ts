@@ -1,6 +1,6 @@
 /**
- * A one-second clock for relative times and datelines (platform/ui).
- * start() is idempotent; an app starts it in its layout. Time words are UTC.
+ * A one-second clock for relative times and datelines.
+ * start() is idempotent. An app starts it in its layout. Time words are in UTC.
  */
 const pad = (n: number) => String(n).padStart(2, '0');
 export const hhmmss = (d: Date) => `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
@@ -28,7 +28,7 @@ class Clock {
   private timer: ReturnType<typeof setInterval> | null = null;
   start() { if (!this.timer && typeof window !== 'undefined') this.timer = setInterval(() => { this.now = Date.now(); }, 1000); }
   stop() { if (this.timer) clearInterval(this.timer); this.timer = null; }
-  /** Pin the clock (stories, screenshots). */
+  /** Pins the clock (stories, screenshots). */
   set(ms: number) { this.stop(); this.now = ms; }
 }
 export const clock = new Clock();

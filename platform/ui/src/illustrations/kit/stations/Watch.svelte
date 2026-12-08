@@ -1,10 +1,12 @@
 <!--
-  Station 6, the watch deck and the paper portfolio (Watching and the paper portfolio): an L-shaped deck. On the
-  watch wing the coin is pinned to the watch board among the others you follow; at night the sky sign turns to the
-  moon, the deck dims, the binoculars sweep the board and each card gets its nightly check. On the portfolio wing a
-  small printer prints a practice trade as a paper certificate beside a tray of paper coins: no real money moves.
-  Moving parts (data-k): sun, moon, stars, bino, nchk1-5, cert, pcoin, and the operator's you6-* hooks.
-  Props: layer ('back' draws everything; the night itself is the film's, over the whole stage).
+  Station 6, the watch deck and the paper portfolio (Watching and the paper portfolio): an L-shaped deck.
+  Watch wing: the coin is pinned to the watch board, with the other coins that you follow.
+  At night, the sky sign changes to the moon and the deck becomes dim.
+  The binoculars sweep the board, and each card gets its nightly check.
+  Portfolio wing: a small printer prints a practice trade as a paper certificate, next to a tray of paper coins.
+  No real money moves.
+  Moving parts (data-k): sun, moon, stars, bino, nchk1-5, cert, pcoin, and the you6-* hooks of the operator.
+  Props: layer ('back' draws everything; the film draws the night over the full stage).
 -->
 <script lang="ts">
   import PrintTable from '../things/PrintTable.svelte';

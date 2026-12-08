@@ -1,7 +1,7 @@
 <!--
-  Mast: the data sources, a lattice mast carrying three dish aerials, each sending its signal. Moving parts: dish1-3, wave1-3.
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  Mast: the data sources. A lattice mast with three dish aerials. Each dish sends its signal. Moving parts: dish1-3, wave1-3.
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import Box from '../Box.svelte';
@@ -11,7 +11,6 @@
 </script>
 
 <g transform="translate(0 65.0)">
-    <!-- the mast and its three dishes -->
     <Box x={-70} y={-70} w={10} d={10} h={128} ramp="sl" shadow={30}
       onLeft={lattice} onRight={lattice} />
     <Box x={-74} y={-74} z={128} w={18} d={18} h={4} ramp="sl" />

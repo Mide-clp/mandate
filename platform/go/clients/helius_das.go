@@ -6,15 +6,15 @@ import (
 	"fmt"
 )
 
-// HeliusDAS is Helius's Digital Asset Standard API: getTokenAccounts by mint
-// for the holder sets and getAsset for a candidate's metadata.
-// 10 credits a call; 10 calls a second on Developer, shared by app.
+// HeliusDAS is the Helius Digital Asset Standard API.
+// getTokenAccounts by mint gives the holder sets. getAsset gives the metadata of a candidate.
+// Each call costs 10 credits. Developer allows 10 calls a second, shared by the apps.
 type HeliusDAS struct {
 	url string // keyed
 	vx  *vendorCaller
 }
 
-// DASPageMax is the most token accounts one getTokenAccounts page returns.
+// DASPageMax is the maximum number of token accounts on one getTokenAccounts page.
 const DASPageMax = 1000
 
 // DASTokenAccount is one token account of a mint. Amount is in base units.
@@ -27,8 +27,8 @@ type DASTokenAccount struct {
 	Frozen          bool   `json:"frozen"`
 }
 
-// DASTokenAccountsPage is one getTokenAccounts page. Cursor continues the
-// listing; an empty page or an empty cursor ends it.
+// DASTokenAccountsPage is one getTokenAccounts page.
+// Cursor gives the next page. An empty page or an empty cursor is the end.
 type DASTokenAccountsPage struct {
 	Total           int               `json:"total"`
 	Limit           int               `json:"limit"`
@@ -37,8 +37,8 @@ type DASTokenAccountsPage struct {
 	Accounts        []DASTokenAccount `json:"token_accounts"`
 }
 
-// TokenAccounts reads one page of a mint's token accounts (10 credits),
-// starting at cursor ("" for the first page).
+// TokenAccounts reads one page of the token accounts of a mint (10 credits).
+// It starts at cursor. "" gives the first page.
 func (d *HeliusDAS) TokenAccounts(ctx context.Context, mint, cursor string, limit int) (*DASTokenAccountsPage, *Resp, error) {
 	if limit <= 0 || limit > DASPageMax {
 		limit = DASPageMax
@@ -55,21 +55,22 @@ func (d *HeliusDAS) TokenAccounts(ctx context.Context, mint, cursor string, limi
 	return &page, r, nil
 }
 
-// HolderSet is a mint's holders from every page read: owner to the sum of
-// its accounts' amounts, owners with a zero balance left out.
+// HolderSet holds the holders of a mint from all read pages.
+// It maps each owner to the sum of the amounts in its accounts.
+// It leaves out owners with a zero balance.
 type HolderSet struct {
 	Mint            string
 	Owners          map[string]uint64
-	Accounts        int    // token accounts seen, zero balances included
+	Accounts        int    // token accounts read, including zero balances
 	Pages           int    // pages read (each 10 credits)
 	Complete        bool   // false when maxPages stopped the read
-	LastIndexedSlot uint64 // the highest the pages reported
+	LastIndexedSlot uint64 // the highest value on the pages
 }
 
-// HolderSet reads a mint's token accounts page by page by cursor, at most
-// maxPages pages (0 means no limit), and folds them into owners. A token
-// over the limit returns Complete false; the desk reads such a set less
-// often.
+// HolderSet reads the token accounts of a mint, page by page with the cursor.
+// It reads maxPages pages or fewer. 0 means no limit.
+// It adds the accounts together for each owner.
+// For a token over the limit, Complete is false. The desk reads such a set less often.
 func (d *HeliusDAS) HolderSet(ctx context.Context, mint string, maxPages int) (*HolderSet, error) {
 	set := &HolderSet{Mint: mint, Owners: map[string]uint64{}}
 	cursor := ""
@@ -100,8 +101,8 @@ func (d *HeliusDAS) HolderSet(ctx context.Context, mint string, maxPages int) (*
 	}
 }
 
-// DASAsset is the part of getAsset the desk keeps for meme_mints: name,
-// symbol, the metadata URI, the token program, supply and decimals.
+// DASAsset is the part of getAsset that the desk keeps for meme_mints.
+// It holds the name, symbol, metadata URI, token program, supply and decimals.
 type DASAsset struct {
 	ID            string
 	Interface     string
@@ -119,8 +120,8 @@ type DASAsset struct {
 	Raw           json.RawMessage
 }
 
-// Asset reads one asset's metadata (10 credits). A missing asset is an
-// RPCError from the vendor.
+// Asset reads the metadata of one asset (10 credits).
+// For a missing asset, the vendor returns an RPCError.
 func (d *HeliusDAS) Asset(ctx context.Context, id string) (*DASAsset, *Resp, error) {
 	var raw json.RawMessage
 	r, err := heliusCall(ctx, d.vx, d.url, "getAsset", 10, map[string]any{"id": id}, &raw)

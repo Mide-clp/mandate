@@ -1,9 +1,9 @@
 /**
- * The status toast's store (Toast.svelte shows it). One toast at a time: a new one replaces the current one.
+ * The store of the status toast. Toast.svelte shows it. One toast at a time: a new toast replaces the current one.
  *   toast('Saved.')                       shows it for the default 4 s
  *   toast('Copied.', { duration: 2000 })  its own time on screen, in ms
  *   dismissToast()                        closes it now
- * The timer runs in Toast.svelte, which pauses it while the toast is hovered or holds focus.
+ * The timer runs in Toast.svelte. It pauses while the toast is hovered or has focus.
  */
 export type ToastItem = { id: number; message: string; duration: number };
 export type ToastOptions = { duration?: number };

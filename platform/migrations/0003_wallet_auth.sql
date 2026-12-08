@@ -1,16 +1,17 @@
--- Sign in with a Solana wallet (go/auth wallet.go). Re-runnable.
+-- Sign in with a Solana wallet (go/auth wallet.go). You can run this file again.
 --
--- console_sessions gains an owner:
---   subject  the wallet address of a wallet sign-in; '' is the operator's
---            token sign-in (or a session from before this migration)
---   role     'user' or 'admin'. A wallet is always a user, whatever this
---            column says. For the operator ('' subject) it is the role.
--- Every session that exists before this migration came from the operator's
--- token, so those rows are marked admin.
+-- console_sessions gets an owner:
+--   subject  the wallet address of a wallet sign-in.
+--            '' is a sign-in with the operator token, or a session older than this migration.
+--   role     'user' or 'admin'. A wallet is always a user, whatever this column says.
+--            For the operator ('' subject), this column gives the role.
+-- All sessions older than this migration came from the operator token, so they get admin.
 --
--- wallet_nonces keeps issued sign-in messages: the SHA-256 of the nonce (never
--- the nonce), the address it was issued to, issued-at and expiry. used_at is
--- set once, when a signed message spends it. Expired rows are pruned daily.
+-- wallet_nonces keeps the sign-in messages that the app gives.
+-- It keeps the SHA-256 of the nonce, never the nonce.
+-- It also keeps the address, issued-at and expiry.
+-- used_at is set one time, when a signed message uses the nonce.
+-- A daily task deletes expired rows.
 
 alter table console_sessions add column if not exists subject text not null default '';
 alter table console_sessions add column if not exists role text;

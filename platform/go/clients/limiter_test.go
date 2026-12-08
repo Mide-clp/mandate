@@ -2,8 +2,8 @@ package clients
 
 import "testing"
 
-// CoinGecko's Demo limit belongs to the key, so every client in the process
-// (and internal/prices through WaitHost) shares one limiter for the host.
+// The CoinGecko Demo limit is for the key.
+// Thus all clients in the process share one limiter for the host, also through WaitHost.
 func TestCoinGeckoLimiterIsSharedAcrossClients(t *testing.T) {
 	a, b := New(""), New("")
 	la, lb := a.limiter("api.coingecko.com"), b.limiter("api.coingecko.com")

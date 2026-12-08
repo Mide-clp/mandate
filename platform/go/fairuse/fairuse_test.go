@@ -37,7 +37,7 @@ func TestRatePerSubject(t *testing.T) {
 	if !ok || le.Daily || le.RetryAfter != 10*time.Second || !strings.Contains(le.Message, "Try again in 10 seconds") {
 		t.Fatalf("third: %#v", err)
 	}
-	// another subject is not affected
+	// The limit has no effect on a different subject.
 	if err := l.Take(ctx, "user:b", "report"); err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +45,7 @@ func TestRatePerSubject(t *testing.T) {
 	if err := l.Take(ctx, "user:a", "report"); err != nil {
 		t.Fatalf("after refill: %v", err)
 	}
-	// an unlimited resource
+	// A resource with no limit.
 	for i := 0; i < 100; i++ {
 		if err := l.Take(ctx, "user:a", "other"); err != nil {
 			t.Fatal(err)
@@ -111,7 +111,7 @@ func TestDailyPG(t *testing.T) {
 		t.Fatal(err)
 	}
 	testDaily(t, PGCounter{Pool: pool})
-	// concurrent takers never exceed the allowance
+	// Concurrent takers never go above the allowance.
 	l := New(PGCounter{Pool: pool}, map[string]Limit{"race": {PerDay: 5}})
 	var wg sync.WaitGroup
 	var mu sync.Mutex
@@ -153,7 +153,7 @@ func TestMiddleware429(t *testing.T) {
 	if w.Code != 429 || w.Header().Get("Retry-After") != "60" || body.RetryAfterS != 60 || body.Error == "" {
 		t.Fatalf("second %d %v %+v", w.Code, w.Header(), body)
 	}
-	// another IP is its own subject
+	// A different IP is a different subject.
 	req.RemoteAddr = "192.0.2.8:5000"
 	w = httptest.NewRecorder()
 	h.ServeHTTP(w, req)

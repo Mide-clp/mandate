@@ -1,6 +1,6 @@
-"""The price tables: 2026-11-08.1 corrected Sonnet 5.5's cache read and
-scheduled Gemini 3.8 Flash's 2027 rates; 2026-12-03.1 adds Gemini 3.1
-Flash-Lite (checked on Google's pricing page on 3 Dec 2026)."""
+"""The price tables: 2026-11-08.1 sets the cache read rate of Sonnet 5.5 and
+the scheduled 2027 rates of Gemini 3.8 Flash. 2026-12-03.1 adds Gemini 3.1
+Flash-Lite."""
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -28,4 +28,4 @@ def test_gemini_flash_lite_is_priced_at_its_own_rate():
     t = prices.embedded()
     usage = {"promptTokenCount": 1_000_000, "candidatesTokenCount": 1_000_000}
     c = price_call("google", "gemini-3.1-flash-lite", usage, datetime(2026, 12, 3, tzinfo=timezone.utc), t)
-    assert c.cost_usd == Decimal("1.75")  # 0.25 in + 1.50 out per million
+    assert c.cost_usd == Decimal("1.75")  # 0.25 in + 1.50 out for each million.

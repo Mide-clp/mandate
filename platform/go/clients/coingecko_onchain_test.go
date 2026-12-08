@@ -11,12 +11,12 @@ import (
 	"testing"
 )
 
-// Every body and address here is synthetic: made-up base58-looking strings
-// (FakePool..., FakeMint..., FakeWallet...) and the public wrapped SOL mint.
+// All bodies and addresses here are invented.
+// They are strings in the base58 alphabet (FakePool..., FakeMint..., FakeWallet...) and the public wrapped SOL mint.
 
 const wsolMint = "So11111111111111111111111111111111111111112"
 
-// fakeAddr is a made-up base58-alphabet address: prefix then i in digits 1-9.
+// fakeAddr is an invented address in the base58 alphabet: prefix, then i in digits 1-9.
 func fakeAddr(prefix string, i int) string {
 	var d []byte
 	for n := i + 1; n > 0; n /= 9 {
@@ -34,7 +34,7 @@ type cgRecorded struct {
 	Demo  string
 }
 
-// cgServer records every request and answers with body(path).
+// cgServer records each request and answers with body(path).
 func cgServer(t *testing.T, body func(r *http.Request) string) (*CoinGecko, *[]cgRecorded) {
 	t.Helper()
 	var mu sync.Mutex

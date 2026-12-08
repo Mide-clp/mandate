@@ -1,15 +1,14 @@
 package db
 
-// The pre-migration snapshot. The core image is distroless and has no
-// pg_dump, so the core copies every table in the public schema out with
-// COPY ... TO STDOUT inside one repeatable read, read only transaction (one
-// consistent moment), one gzip file per table, plus a manifest naming the
-// migrations already applied. The schema is the migrations at that point,
-// so a restore is: a scratch database, the migrations in the manifest, then
-// COPY FROM for each file ("Restoring a
-// pre-migration snapshot"). The nightly pg_dump (scripts/backup.sh) remains
-// the primary backup; this is the safety net for the minute before a
-// migration runs.
+// The pre-migration snapshot.
+// The core image is distroless and has no pg_dump.
+// Thus the core copies each table in the public schema with COPY ... TO STDOUT.
+// It uses one repeatable-read, read-only transaction, so all tables show the same moment.
+// It writes one gzip file for each table, and a manifest of the applied migrations.
+// The migrations in the manifest give the schema.
+// To restore: make an empty database, apply the migrations in the manifest, then COPY FROM each file.
+// The nightly pg_dump (scripts/backup.sh) is the main backup.
+// The snapshot protects the data only at the moment before a migration.
 
 import (
 	"compress/gzip"
@@ -25,10 +24,10 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// SnapshotPrefix starts the name of every snapshot directory.
+// SnapshotPrefix is the start of the name of each snapshot directory.
 const SnapshotPrefix = "premigrate-"
 
-// Manifest describes one snapshot.
+// Manifest gives the contents of one snapshot.
 type Manifest struct {
 	CreatedAt time.Time        `json:"created_at"`
 	Applied   []string         `json:"applied"`
@@ -37,9 +36,9 @@ type Manifest struct {
 	Format    string           `json:"format"`
 }
 
-// Snapshot writes a data snapshot of the public schema under dir and returns
-// its directory. It is written to a ".partial" name and renamed when whole,
-// so a crash never leaves something that looks complete.
+// Snapshot writes a data snapshot of the public schema under dir and returns its directory.
+// It writes to a ".partial" name and renames the directory when it is complete.
+// Thus a crash never leaves a snapshot that looks complete.
 func Snapshot(ctx context.Context, conn *pgx.Conn, dir string, pending []string) (string, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
@@ -139,9 +138,9 @@ func copyTable(ctx context.Context, tx pgx.Tx, table, path string) (int64, error
 	return st.Size(), nil
 }
 
-// PruneSnapshots keeps the newest keep snapshot directories in dir and
-// removes the rest, and any ".partial" left by a crash. It only touches
-// names that start with SnapshotPrefix.
+// PruneSnapshots keeps the newest keep snapshot directories in dir and removes the others.
+// It also removes each ".partial" directory that a crash left.
+// It touches only names that start with SnapshotPrefix.
 func PruneSnapshots(dir string, keep int) ([]string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {

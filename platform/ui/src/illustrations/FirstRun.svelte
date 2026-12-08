@@ -1,7 +1,8 @@
 <!--
-  FirstRun: the app's one illustration, "the empty in-tray". Six ink strokes, no fills, 2 px
-  on screen at 240 by 160 and 180 by 120 (non-scaling stroke), fg.muted on paper, decorative (the heading labels it).
-  Props: small (180 by 120, under 640 px).
+  FirstRun: the one illustration of the app, "the empty in-tray".
+  Six ink strokes with no fills, 2 px on screen at 240 by 160 and 180 by 120 (non-scaling stroke), fg.muted on paper.
+  It is decorative. The heading labels it.
+  Props: small (180 by 120, below 640 px).
 -->
 <script lang="ts">
   let { small = false }: { small?: boolean } = $props();

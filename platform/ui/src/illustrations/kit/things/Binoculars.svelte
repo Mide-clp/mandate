@@ -1,7 +1,7 @@
 <!--
-  Binoculars: watching, a pair of binoculars on a tripod. Moving part: bino.
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  Binoculars: watching. A pair of binoculars on a tripod. Moving part: bino.
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import { at } from '../iso';
@@ -9,7 +9,6 @@
 </script>
 
 <g transform="translate(20 36.0)">
-    <!-- binoculars on a tripod, looking at the board -->
     <g transform="translate({at(-46, -26, 0)})">
       <ellipse class="shd" opacity="0.14" cx="10" cy="1" rx="16" ry="5" />
       <path class="ink ln" stroke-width="2" d="M0 -46 L-12 0 M0 -46 L10 2 M0 -46 L2 4" />

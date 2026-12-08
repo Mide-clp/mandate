@@ -1,15 +1,19 @@
 <!--
-  Banner: one banner at a time under the top bar (shared by platform/ui). Kinds and their
-  grounds: paused (the app paused or halted), unavailable (the service is not answering; a danger glyph and a heading),
-  stale (figures are old; masked in screenshots), stopped (the platform kill switch), info (a budget step and similar).
-  Copy is each app's. Three variants, every measure a token a brand file can change:
-    bar    (default) full width, layout.banner tall (40 px), a hairline below, pushes content and never overlays.
-    strip  a thin line, layout.strip tall (24 px), caption text, the action as an underlined text button; for a
-           status that must stay on screen without taking a row (a frozen edition).
-    note   a margin note, at most layout.margin-note wide (240 px), a rule on its leading edge in the kind's colour,
-           heading on its own line; sits in a reading column's margin or beside a figure.
-  Props: kind, heading, text, action ({ label, onclick, href }), variant (bar | strip | note), inset (a bar inside the
-  content column, rounded), children (extra inline content after the text).
+  Banner: one banner at a time, below the top bar.
+  Kinds and their grounds:
+    paused: the app is paused or halted.
+    unavailable: the service does not answer. It has a danger glyph and a heading.
+    stale: the figures are old. It is masked in screenshots.
+    stopped: the platform kill switch.
+    info: a budget step and similar events.
+  The copy comes from each app. There are three variants. Each measure is a token that a brand file can change:
+    bar    (default) full width, layout.banner tall (40 px), with a hairline below. It pushes content and never overlays it.
+    strip  a thin line, layout.strip tall (24 px), with caption text and the action as an underlined text button.
+           Use it for a status that must stay on screen without a full row (a frozen edition).
+    note   a margin note, layout.margin-note wide at most (240 px), with a rule in the kind colour on its leading edge.
+           The heading is on its own line. It goes in the margin of a reading column or next to a figure.
+  Props: kind, heading, text, action ({ label, onclick, href }), variant (bar | strip | note), inset (a rounded bar
+  inside the content column), children (extra inline content after the text).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -54,13 +58,13 @@
   :global(.banner .danger) { color: var(--fg-danger); }
   @media (width < 1024px) { .banner { padding-inline: var(--space-gutter); } }
 
-  /* Strip: one thin line; the words truncate rather than wrap, the full text stays in the accessible name. */
+  /* Strip: one thin line. The words truncate and do not wrap. The full text stays in the accessible name. */
   .banner[data-variant="strip"] { min-height: var(--layout-strip); padding-block: 0; gap: var(--size-2); }
   .banner[data-variant="strip"] .text { flex-wrap: nowrap; flex: 1 1 auto; }
   .banner[data-variant="strip"] .words { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .banner[data-variant="strip"] .text :global(.glyph) { width: 12px; height: 12px; }
 
-  /* Note: a margin note, a rule on its leading edge, no ground fill. */
+  /* Note: a margin note with a rule on its leading edge and no ground fill. */
   .banner[data-variant="note"] { display: grid; justify-items: start; gap: var(--size-2); min-height: 0; max-width: var(--layout-margin-note); padding: var(--size-1) 0 var(--size-1) var(--size-3); background: none; border: 0; border-inline-start: 2px solid var(--border-subtle); }
   .banner[data-variant="note"][data-banner="paused"] { border-inline-start-color: var(--banner-rule-paused); }
   .banner[data-variant="note"][data-banner="stale"] { border-inline-start-color: var(--banner-rule-stale); }

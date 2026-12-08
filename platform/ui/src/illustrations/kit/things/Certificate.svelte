@@ -1,6 +1,6 @@
 <!--
-  Certificate: one position on paper, a paper certificate with a rising line and a sand seal, propped on a little
-  stand beside a paper coin: practice money, no real money. Drawn at its own origin.
+  Certificate: one position on paper. A paper certificate with a rising line and a sand seal, on a small stand.
+  A paper coin is next to it. It shows practice money, not real money. It is drawn at its own origin.
 -->
 <script lang="ts">
   import Box from '../Box.svelte';

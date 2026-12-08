@@ -1,8 +1,9 @@
-// Package halflife is Half-Life's share-card theme: the paper tokens of web/src/lib/styles/hl.css (ember,
-// hue 44, on a white card), Inter with cv11 and ss01, Source Serif 4 for the name and the headline,
-// JetBrains Mono for the link, and the step mark.
+// Package halflife is Half-Life's share-card theme.
+// It uses the paper tokens of web/src/lib/styles/hl.css: ember, hue 44, on a white card.
+// The faces are Inter with cv11 and ss01, Source Serif 4 for the name and headline, and JetBrains Mono for the link.
+// The mark is the step mark.
 //
-// Part tones run down the ember ramp: 1 e4, 2 e3, 3 e2, 4 e1.
+// Part tones go down the ember ramp: 1 e4, 2 e3, 3 e2, 4 e1.
 package halflife
 
 import (
@@ -47,7 +48,7 @@ func Theme() sharecard.Theme {
 			Regular: font("sans-400"), Medium: font("sans-500"), Bold: font("sans-600"), Mono: font("mono-500"),
 			Brand: font("brand-600"), Headline: font("headline-500"),
 		},
-		// The header's mark: an ink square, the half-life steps in paper, the ember dot at the end.
+		// The header mark: an ink square, the half-life steps in paper, and the ember dot at the end.
 		Mark: sharecard.Mark{ViewBox: 24, Radius: 7.0 / 24, Shapes: []sharecard.Shape{
 			{D: "M5 6.5H9.5V11H13V15H16.5V17.5H19", Stroke: "on-mark", Width: 2, Join: sharecard.JoinRound},
 			{D: sharecard.Circle(19, 17.5, 1.6), Fill: "rule"},

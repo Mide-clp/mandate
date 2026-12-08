@@ -1,7 +1,9 @@
-// The brand build gate (npm run check:brand): builds the platform tokens with and without a brand file into temp
-// folders and asserts the brand path: overrides and additions in both themes, per-theme groups, references resolving
-// against the merged tree, theme.default in CSS and JSON, brand font copying, the contrast gate on each example brand,
-// and that a brand which changes nothing produces the plain build.
+// The brand build gate (npm run check:brand). It builds the platform tokens with and without a brand file into temp
+// folders, and checks the brand path:
+//   overrides and additions in the two themes; groups for each theme;
+//   references that resolve against the merged tree; theme.default in CSS and JSON;
+//   the copy of brand fonts; the contrast gate on each example brand;
+//   and that a brand that changes nothing gives the plain build.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -23,7 +25,7 @@ const run = (name, ...args) => {
   return { out, css: read('tokens.css'), json: JSON.parse(read('tokens.json')), fonts: read('fonts.css') };
 };
 const brandFile = (name, obj) => { const f = join(tmp, `${name}.brand.json`); writeFileSync(f, JSON.stringify(obj)); return f; };
-// The declarations inside one selector's block of tokens.css.
+// The declarations inside the block of one selector in tokens.css.
 const block = (css, selector) => {
   const i = css.indexOf(`${selector} {`);
   if (i < 0) return null;
@@ -61,7 +63,7 @@ test('tare example: night default, overrides, additions, references, fonts', () 
   const fontsOut = join(tmp, 'inst-fonts');
   const b = run('inst', '--brand', join(here, 'examples', 'tare.brand.json'), '--brand-fonts', brandFontsDir, '--fonts', fontsOut);
   const root = block(b.css, ':root'), paperBlk = block(b.css, ':root[data-theme="paper"]');
-  // theme default: night on :root, paper under its attribute, no night block, machine-readable in CSS and JSON
+  // Theme default: night on :root, paper under its attribute, no night block. Machine-readable in CSS and JSON.
   assert.ok(paperBlk, 'paper block');
   assert.equal(block(b.css, ':root[data-theme="night"]'), null);
   assert.equal(decl(root, 'theme-default'), 'night');
@@ -69,10 +71,10 @@ test('tare example: night default, overrides, additions, references, fonts', () 
   assert.equal(b.json.night.theme.default, 'night');
   assert.equal(decl(root, 'bg-app'), b.json.night.bg.app);
   assert.equal(decl(paperBlk, 'bg-app'), b.json.paper.bg.app);
-  // per-theme override (night neutral 1) propagates through the reference bg.app, paper untouched
+  // An override for one theme (night neutral 1) goes through the reference bg.app. Paper does not change.
   assert.equal(b.json.night.bg.app, 'oklch(0.150 0.005 260)');
   assert.equal(b.json.paper.bg.app, plain.json.paper.bg.app);
-  // shared overrides and additions in both themes
+  // Shared overrides and additions in the two themes.
   for (const t of ['paper', 'night']) {
     const j = b.json[t];
     assert.equal(j.radius.md, '2px');
@@ -80,13 +82,13 @@ test('tare example: night default, overrides, additions, references, fonts', () 
     assert.equal(j.layout.notes, '280px');
     assert.equal(j.layout.prose, plain.json[t].layout.prose);
     assert.match(j.font.sans, /^'Placeholder Grotesk', Inter/);
-    assert.equal(j.space.gutter, j.size['3']); // a brand reference to a platform token
-    assert.match(j.color.accent['9'], / 300\)$/); // a per-theme violet ladder
+    assert.equal(j.space.gutter, j.size['3']); // A brand reference to a platform token.
+    assert.match(j.color.accent['9'], / 300\)$/); // A violet ladder for each theme.
     assert.notEqual(j.color.accent['9'], plain.json[t].color.accent['9']);
-    assert.equal(j.solid.DEFAULT, j.color.accent['9']); // and every token over it follows
+    assert.equal(j.solid.DEFAULT, j.color.accent['9']); // Each token that references it follows.
   }
   assert.equal(decl(root, 'layout-figure'), '720px');
-  // fonts: shared and brand faces, all copied
+  // Fonts: shared faces and brand faces, all copied.
   assert.match(b.fonts, /font-family: "Placeholder Grotesk";[^}]*url\(\/fonts\/placeholder-grotesk-var\.woff2\)/);
   assert.match(b.fonts, /font-family: "Inter"/);
   assert.deepEqual(readdirSync(fontsOut).sort(), ['inter-4.1-latin.woff2', 'jetbrains-mono-2.304-latin.woff2', 'placeholder-grotesk-var.woff2']);
@@ -104,7 +106,7 @@ test('half-life example: paper default, new serif token, paper-only override, no
   assert.equal(b.json.paper.text.body, '16px');
   assert.equal(b.json.paper.bg.app, 'oklch(0.990 0.004 240)');
   assert.equal(b.json.paper.layout.prose, '680px');
-  for (const t of ['paper', 'night']) assert.equal(b.json[t].color.accent['9'], plain.json[t].color.warning['9']); // amber by reference
+  for (const t of ['paper', 'night']) assert.equal(b.json[t].color.accent['9'], plain.json[t].color.warning['9']); // Amber by reference.
   assert.equal(b.json.night.bg.app, plain.json.night.bg.app);
   assert.ok(!existsSync(join(b.out, 'fonts')));
   const c = spawnSync(process.execPath, [contrast, join(b.out, 'tokens.json'), '--brand', join(here, 'examples', 'half-life.brand.json')], { encoding: 'utf8' });
@@ -127,17 +129,17 @@ test('mandate example: paper default, teal accent in both themes, new pane measu
 test('night default carries non-colour per-theme overrides into the paper block', () => {
   const b = run('pertheme', '--brand', brandFile('pertheme', {
     theme: { default: 'night' },
-    size: { 4: { $value: '10px' } }, // a base token others reference: space.gutter ({size.4}) follows
+    size: { 4: { $value: '10px' } }, // A base token that others reference. space.gutter ({size.4}) follows it.
     night: { radius: { md: { $value: '0px' } } },
     paper: { radius: { md: { $value: '10px' } } },
-    kind: { gate: { $value: '#334455' } }, // shared: drops the platform's night extension
+    kind: { gate: { $value: '#334455' } }, // Shared: it drops the night extension of the platform.
   }));
   const root = block(b.css, ':root'), paperBlk = block(b.css, ':root[data-theme="paper"]');
   assert.equal(decl(root, 'radius-md'), '0px');
   assert.equal(decl(paperBlk, 'radius-md'), '10px');
   assert.equal(decl(root, 'space-gutter'), '10px');
   assert.equal(decl(root, 'kind-gate'), '#334455');
-  assert.equal(decl(paperBlk, 'kind-gate'), '#334455'); // colour tokens are always themed, so both themes have the same value
+  assert.equal(decl(paperBlk, 'kind-gate'), '#334455'); // Colour tokens are always themed, so the two themes have the same value.
   assert.equal(b.json.night.kind.gate, '#334455');
 });
 

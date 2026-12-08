@@ -1,7 +1,7 @@
-/** Reduced-motion preference as a rune-backed boolean; listens for change so a mid-session toggle applies. The
- *  app's own Motion setting (Settings, console_motion: full, reduced or none) can only ask for less motion than
- *  the system: reduced or none turns every script-driven entrance off, and CSS motion is cut by the layout's
- *  data-motion attribute (app.css). */
+/** The reduced-motion preference as a rune-backed boolean. It listens for change, so a change mid-session applies.
+ *  The Motion setting of the app (Settings, console_motion: full, reduced or none) can only ask for less motion than
+ *  the system. Reduced or none turns off each script-driven entrance.
+ *  The data-motion attribute of the layout (app.css) stops CSS motion. */
 class Motion {
   system = $state(false);
   pref = $state<'full' | 'reduced' | 'none'>('full');

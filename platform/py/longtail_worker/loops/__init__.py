@@ -1,17 +1,19 @@
-"""Loops run one agent role to a validated structured output. Two loops exist:
-the Claude Agent SDK session and the native tool loop over OpenAI-style
-function calling (DeepSeek, and Gemini through its compatible endpoint).
+"""Loops run one agent role to a validated structured output. There are two
+loops: the Claude Agent SDK session, and the native tool loop over
+OpenAI-style function calling (DeepSeek, and Gemini through its compatible
+endpoint).
 
-This module also prices calls: `price_call` turns one provider response's
-usage object into a ledger row, bucketed by the provider the policy chose
-(never by sniffing field names) and priced once with the versioned table.
-An unknown model or empty usage is an unpriced row with a reason, never a
-fallback price: its cost stays null and an estimate rides beside it
-(estimated_usd), so the budget still counts the call.
+This module also prices calls. `price_call` converts the usage object of one
+provider response into a ledger row. It uses the buckets of the provider that
+the policy chose (never a guess from field names), and it prices the row one
+time with the versioned table. An unknown model or empty usage gives an
+unpriced row with a reason, never a fallback price. Its cost stays null, and
+an estimate goes next to it (estimated_usd), so the budget still counts the
+call.
 
-Rows are written when each call returns, not at the end of a run: a loop
-inside `ledger_sink` hands every row to `emit_row`, which inserts it at
-once, so a job that times out, is reaped or crashes keeps its spend."""
+Rows are written when each call returns, not at the end of a run. A loop
+inside `ledger_sink` gives each row to `emit_row`, which inserts it at once.
+Thus a job that times out, is reaped or crashes keeps its spend."""
 from __future__ import annotations
 
 import contextvars
@@ -30,7 +32,7 @@ UNKNOWN_PROVIDER = "unknown_provider"
 SDK_ESTIMATE_ONLY = "sdk_estimate_only"
 NO_RESULT = "no_result"
 
-# The nominal call an estimate assumes when there is no usage at all.
+# The nominal call that an estimate uses when there is no usage.
 NOMINAL_INPUT_TOKENS = 20_000
 NOMINAL_OUTPUT_TOKENS = 2_000
 FALLBACK_ESTIMATE_USD = Decimal("0.05")
@@ -66,10 +68,10 @@ class LedgerRow:
     cost_usd: Decimal | None = None
     unpriced_reason: str | None = None
     estimated_usd: Decimal | None = None
-    ledger_id: int | None = None   # set once the row is in cost_ledger
+    ledger_id: int | None = None   # Set when the row is in cost_ledger.
 
     def money(self) -> dict[str, str | None]:
-        """The cost columns as 8-digit strings, the only form that crosses a wire."""
+        """The cost columns as 8-digit strings, the only form that goes over a wire."""
         return {k: (format(v, ".8f") if v is not None else None) for k, v in (
             ("cost_uncached_input", self.cost_uncached_input), ("cost_cache_write", self.cost_cache_write),
             ("cost_cache_read", self.cost_cache_read), ("cost_output", self.cost_output),
@@ -82,17 +84,17 @@ class LoopResult:
     turns: int
     error: str | None = None
     rows: list[LedgerRow] = field(default_factory=list)
-    # output was built from the role's evidence after the session stopped
-    # short of a final answer (flagged partial in the output itself)
+    # The output was built from the evidence of the role after the session
+    # stopped before a final answer (the output itself has the partial flag).
     partial: bool = False
-    # the session was stopped from outside (kill switch, a service turned
-    # off, the provider out of credit or failing): no more calls were made,
-    # the role counts as failed even when a partial output was kept
+    # The session was stopped from outside (kill switch, a service turned off,
+    # the provider out of credit or failing). No more calls were made. The
+    # role counts as failed, also when a partial output was kept.
     hard_stop: bool = False
 
     @property
     def ok(self) -> bool:
-        """The role delivered a report the bundle may use."""
+        """The role delivered a report that the bundle can use."""
         return self.output is not None and not self.hard_stop
 
     @property
@@ -106,14 +108,14 @@ class LoopResult:
 
     @property
     def counted_usd(self) -> Decimal:
-        """What the budget counts: priced rows plus the estimates of the rest."""
+        """What the budget counts: priced rows, plus the estimates of the other rows."""
         return counted(self.rows)
 
 
 def call_rates(provider: str, model: str, called_at: datetime, table: dict[str, Any]) -> tuple[Decimal, Decimal, Decimal]:
-    """(uncached input, cache read, output) USD per token for the tier a
-    call made now would be billed at; the provider's dearest rates when the
-    model has no price row, so a projection errs high."""
+    """(uncached input, cache read, output) USD for each token, for the tier
+    that a call made now uses. If the model has no price row, it uses the
+    highest rates of the provider, so a projection is too high, not too low."""
     price = find_price(table, provider, model, called_at)
     rates: dict[str, Any] | None = None
     if price is not None:
@@ -148,8 +150,8 @@ def _num(usage: Any, *keys: str) -> int | None:
 
 
 def buckets(provider: str, usage: dict[str, Any], row: LedgerRow) -> None:
-    """Split a usage object into the exclusive buckets of its provider. A
-    bucket the provider does not report stays None, never 0."""
+    """Splits a usage object into the exclusive buckets of its provider. A
+    bucket that the provider does not report stays None, never 0."""
     if provider == "anthropic":
         row.uncached_input = _num(usage, "input_tokens")
         w5 = _num(usage, "cache_creation", "ephemeral_5m_input_tokens")
@@ -185,10 +187,10 @@ def buckets(provider: str, usage: dict[str, Any], row: LedgerRow) -> None:
             row.cache_read = cached
             row.output = _num(usage, "completion_tokens")
             row.thoughts = _num(usage, "completion_tokens_details", "reasoning_tokens")
-            # Gemini's compatible endpoint (the native research loop) may
-            # leave its thinking out of completion_tokens while counting it
-            # in total_tokens; thinking is billed as output, so the gap is
-            # counted as output too and named as thoughts.
+            # The compatible endpoint of Gemini (the native research loop) can
+            # leave its thinking out of completion_tokens, but count it in
+            # total_tokens. Thinking is billed as output, so the gap is also
+            # counted as output and named as thoughts.
             total = _num(usage, "total_tokens")
             if total is not None and row.output is not None and total > prompt + row.output:
                 gap = total - prompt - row.output
@@ -197,8 +199,8 @@ def buckets(provider: str, usage: dict[str, Any], row: LedgerRow) -> None:
 
 
 def deepseek_tier(called_at: datetime, table: dict[str, Any]) -> str:
-    """Peak Monday to Friday in 01:00 to 03:59 and 06:00 to 09:59 UTC, unless
-    the UTC date is a listed holiday; everything else is off_peak."""
+    """Peak is Monday to Friday, 01:00 to 03:59 and 06:00 to 09:59 UTC, unless
+    the UTC date is a listed holiday. All other times are off_peak."""
     t = called_at.astimezone(timezone.utc)
     if t.weekday() >= 5:
         return "off_peak"
@@ -208,9 +210,9 @@ def deepseek_tier(called_at: datetime, table: dict[str, Any]) -> str:
 
 
 def find_price(table: dict[str, Any], provider: str, model: str, at: datetime | None = None) -> dict[str, Any] | None:
-    """The model's price row in force at `at` (now when None): the latest
-    of the table's scheduled rows that has started, else its row in models
-    (platform/go/ledger FindAt, the same rule)."""
+    """The price row of the model that applies at `at` (now when None): the
+    latest scheduled row of the table that has started, else its row in
+    models (the same rule as platform/go/ledger FindAt)."""
     when = (at or datetime.now(timezone.utc))
     if when.tzinfo is None:
         when = when.replace(tzinfo=timezone.utc)
@@ -254,8 +256,8 @@ def _per_million(tokens: int | None, price: str | None) -> Decimal | None:
 
 def price_call(provider: str, model: str, usage: dict[str, Any] | None, called_at: datetime,
                table: dict[str, Any]) -> LedgerRow:
-    """One ledger row for one provider response. Nothing is rounded: every
-    figure is a Decimal carried to the database as numeric(14,8)."""
+    """One ledger row for one provider response. Nothing is rounded. Each
+    figure is a Decimal that goes to the database as numeric(14,8)."""
     if called_at.tzinfo is None:
         called_at = called_at.replace(tzinfo=timezone.utc)
     row = LedgerRow(provider=provider, model=model, called_at=called_at.astimezone(timezone.utc),
@@ -295,8 +297,8 @@ def price_call(provider: str, model: str, usage: dict[str, Any] | None, called_a
 
 
 def _highest_rates(table: dict[str, Any], provider: str) -> dict[str, Any] | None:
-    """The dearest input and output rates the table lists for a provider:
-    an estimate errs high, never low."""
+    """The highest input and output rates that the table lists for a
+    provider. Thus an estimate is too high, never too low."""
     best: dict[str, Any] | None = None
     for m in table.get("models", []):
         if m.get("provider") != provider:
@@ -310,10 +312,10 @@ def _highest_rates(table: dict[str, Any], provider: str) -> dict[str, Any] | Non
 
 
 def estimate(row: LedgerRow, table: dict[str, Any]) -> LedgerRow:
-    """Fill estimated_usd on an unpriced row: its own tokens at the
-    provider's dearest listed rates, or a nominal call when there are no
-    tokens, or a flat figure when the provider has no rates at all. The cost
-    stays null and the reason stays, so the row is still flagged."""
+    """Fills estimated_usd on an unpriced row. It uses the tokens of the row
+    at the highest listed rates of the provider, or a nominal call when there
+    are no tokens, or a flat figure when the provider has no rates. The cost
+    stays null and the reason stays, so the row still has its flag."""
     if row.cost_usd is not None:
         return row
     rates = _highest_rates(table, row.provider)
@@ -333,9 +335,9 @@ def estimate(row: LedgerRow, table: dict[str, Any]) -> LedgerRow:
 
 def sdk_estimate_row(provider: str, model: str, called_at: datetime, total_cost_usd: float | None,
                      turns: int | None, table: dict[str, Any] | None = None) -> LedgerRow:
-    """The row for an SDK session that returned no usage: the SDK's local
-    list-price estimate is kept in usage_raw for the hover and is the row's
-    estimate, never its cost."""
+    """The row for an SDK session that returned no usage. The local list-price
+    estimate of the SDK goes in usage_raw for the hover. It is the estimate of
+    the row, never its cost."""
     if called_at.tzinfo is None:
         called_at = called_at.replace(tzinfo=timezone.utc)
     row = LedgerRow(provider=provider, model=model, called_at=called_at.astimezone(timezone.utc),
@@ -350,8 +352,8 @@ def sdk_estimate_row(provider: str, model: str, called_at: datetime, total_cost_
 
 def no_result_row(provider: str, model: str, called_at: datetime, note: str,
                   table: dict[str, Any] | None = None) -> LedgerRow:
-    """The row for a session that ended with no usage at all (a time limit,
-    a crash): the call was made and may have billed, so it is counted at an
+    """The row for a session that ended with no usage (a time limit, a
+    crash). The call was made and possibly billed, so it is counted at an
     estimate."""
     if called_at.tzinfo is None:
         called_at = called_at.replace(tzinfo=timezone.utc)
@@ -362,12 +364,14 @@ def no_result_row(provider: str, model: str, called_at: datetime, note: str,
 
 def timeout_row(provider: str, model: str, called_at: datetime, note: str, *, prompt_chars: int = 0,
                 max_output: int = 0, table: dict[str, Any] | None = None) -> LedgerRow:
-    """The row for a call that got no answer within its limit (calls.py):
-    nothing came back, but the provider may have billed what it read and
-    began to write, so it is unpriced (no_result) and counted at an
-    estimate: the prompt at about 3.5 characters a token plus `max_output`
-    at the model's own rates (the provider's dearest when the model has no
-    price row). With neither size known it is the nominal call."""
+    """The row for a call that got no answer within its limit (calls.py).
+
+    Nothing came back, but the provider possibly billed what it read and
+    started to write. Thus the row is unpriced (no_result) and counted at an
+    estimate: the prompt at about 3.5 characters for each token, plus
+    `max_output` at the rates of the model (the highest rates of the provider
+    when the model has no price row). With no known size, it is the nominal
+    call."""
     if called_at.tzinfo is None:
         called_at = called_at.replace(tzinfo=timezone.utc)
     table = table or {}
@@ -388,7 +392,7 @@ class _Sink:
     conn: Any
     run_id: str
     kind: str
-    write: Any = None   # callable(conn, run_id, row); None is the host's
+    write: Any = None   # callable(conn, run_id, row). None uses the writer of the host.
 
 
 _SINK: contextvars.ContextVar[_Sink | None] = contextvars.ContextVar("ledger_sink", default=None)
@@ -396,11 +400,11 @@ _SINK: contextvars.ContextVar[_Sink | None] = contextvars.ContextVar("ledger_sin
 
 @contextmanager
 def ledger_sink(conn, run_id: str, kind: str = "other", write=None):
-    """Inside this block every row handed to emit_row is inserted into
-    cost_ledger at once, tagged with the run and `kind`. Context local, so
-    the researchers running side by side each write to their own run.
-    `write(conn, run_id, row)` is where a row goes: the caller's own, else
-    the host's ledger_writer, else its db.write_ledger_row_now."""
+    """Inside this block, each row given to emit_row goes into cost_ledger at
+    once, tagged with the run and `kind`. It is context local, so the
+    researchers that run in parallel each write to their own run.
+    `write(conn, run_id, row)` is where a row goes: the writer of the caller,
+    else the ledger_writer of the host, else its db.write_ledger_row_now."""
     token = _SINK.set(_Sink(conn, run_id, kind, write))
     try:
         yield
@@ -409,8 +413,8 @@ def ledger_sink(conn, run_id: str, kind: str = "other", write=None):
 
 
 def emit_row(row: LedgerRow) -> LedgerRow:
-    """Write one row now when a sink is open; otherwise leave it for
-    finish_run. Never raises: a failed write leaves the row unwritten and
+    """Writes one row now when a sink is open. Else it leaves the row for
+    finish_run. It never raises: a failed write leaves the row unwritten, and
     finish_run writes it."""
     sink = _SINK.get()
     if sink is None or row.ledger_id is not None:
@@ -424,14 +428,14 @@ def emit_row(row: LedgerRow) -> LedgerRow:
             h = current()
             write = h.ledger_writer or h.need("db").write_ledger_row_now
         write(sink.conn, sink.run_id, row)
-    except Exception as exc:  # the row stays in memory and finish_run retries it
+    except Exception as exc:  # The row stays in memory, and finish_run tries again.
         print(f"ledger: write at call time failed ({type(exc).__name__}: {exc}); kept for the run's close", flush=True)
     return row
 
 
 def _model_usage_as_messages(entry: dict[str, Any]) -> dict[str, Any]:
-    """The SDK's per-model modelUsage entry (camelCase, passed through from
-    the CLI) in the Messages usage shape the anthropic buckets read."""
+    """The modelUsage entry of the SDK for each model (camelCase, from the
+    CLI), in the Messages usage shape that the anthropic buckets read."""
     out: dict[str, Any] = {}
     for src, dst in (("inputTokens", "input_tokens"), ("outputTokens", "output_tokens"),
                      ("cacheReadInputTokens", "cache_read_input_tokens"),
@@ -444,10 +448,12 @@ def _model_usage_as_messages(entry: dict[str, Any]) -> dict[str, Any]:
 
 
 def sdk_rows(model: str, result: Any, called_at: datetime, table: dict[str, Any]) -> list[LedgerRow]:
-    """Ledger rows for one Claude Agent SDK session, from its ResultMessage:
-    one row per model in model_usage when the SDK reports it (side calls on
-    another model get their own price row), else one row from the aggregate
-    usage, else one sdk_estimate_only row. total_cost_usd is never a cost."""
+    """Ledger rows for one Claude Agent SDK session, from its ResultMessage.
+
+    One row for each model in model_usage when the SDK reports it (side calls
+    on another model get their own price row). Else one row from the
+    aggregate usage. Else one sdk_estimate_only row. total_cost_usd is never
+    a cost."""
     if result is None:
         return []
     total = getattr(result, "total_cost_usd", None)
@@ -470,8 +476,8 @@ def sdk_rows(model: str, result: Any, called_at: datetime, table: dict[str, Any]
 
 
 def tag(rows: list[LedgerRow], kind: str) -> list[LedgerRow]:
-    """Set the kind on rows not yet written (a written row already carries
-    its sink's kind)."""
+    """Sets the kind on rows that are not written yet. A written row already
+    has the kind of its sink."""
     for r in rows:
         if r.ledger_id is None:
             r.kind = kind

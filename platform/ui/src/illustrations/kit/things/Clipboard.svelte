@@ -1,7 +1,7 @@
 <!--
-  Clipboard: the bill check, a receipt clipped to a board on a post, ticked when our count matches the bill. Moving part: billok.
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  Clipboard: the bill check. A receipt on a board on a post, ticked when our count agrees with the bill. Moving part: billok.
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import Box from '../Box.svelte';

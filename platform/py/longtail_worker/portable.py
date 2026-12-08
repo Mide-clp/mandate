@@ -1,26 +1,26 @@
-"""The portable schema form and its local check, opt in.
+"""The portable schema form and its local check. They are opt in.
 
-No provider enforces a schema as an app writes it: Anthropic's structured
-outputs refuse string and number bounds, DeepSeek's JSON mode checks only
-that the reply is JSON (its strict tools refuse lengths and item counts),
-and Gemini's constrained decoding ignores maxLength. So an app that opts in
-writes one portable form, the gateway trims it per provider, and the app
-checks the full rules locally:
+No provider enforces a schema as an app writes it. The structured outputs of
+Anthropic refuse string and number bounds. The JSON mode of DeepSeek checks
+only that the reply is JSON (its strict tools refuse lengths and item
+counts). The constrained decoding of Gemini ignores maxLength. Thus an app
+that opts in writes one portable form, the gateway trims it for each
+provider, and the app checks the full rules locally:
 
-- `portable(schema)`: every property listed in `required`; a value that was
-  optional becomes nullable (`anyOf: [T, {"type": "null"}]`);
-  `additionalProperties: false` on every object; `$ref` inlined.
-- `problems(schema)`: sentences for each place a schema breaks that form.
-- `for_provider(schema, provider)`: the copy a provider accepts, each
-  keyword it refuses or ignores removed and said in the field's
-  description instead, so the model still reads it.
+- `portable(schema)`: each property is listed in `required`. A value that was
+  optional becomes nullable (`anyOf: [T, {"type": "null"}]`).
+  `additionalProperties: false` on each object. `$ref` inlined.
+- `problems(schema)`: sentences for each place where a schema breaks that form.
+- `for_provider(schema, provider)`: the copy that a provider accepts. Each
+  keyword that it refuses or ignores is removed and stated in the
+  description of the field instead, so the model still reads it.
 - `validate(value, schema)`: the full rules (types, enums, required,
-  additionalProperties, lengths, ranges, item counts, patterns, anyOf),
-  as sentences a corrective prompt can quote; empty when the value passes.
-- `complete_checked(...)`: one single shot with the provider's own schema
-  form (and, when asked, a cached system prompt), checked locally against
-  the full schema and the caller's cross field rules, with one corrective
-  retry that quotes what was wrong.
+  additionalProperties, lengths, ranges, item counts, patterns, anyOf), as
+  sentences that a corrective prompt can quote. Empty when the value passes.
+- `complete_checked(...)`: one single shot with the schema form of the
+  provider (and, on request, a cached system prompt). It is checked locally
+  against the full schema and the cross field rules of the caller, with one
+  corrective retry that quotes the errors.
 
 Nothing here changes a call that does not use it.
 """
@@ -37,8 +37,8 @@ from .models import Choice
 
 NULL = {"type": "null"}
 
-# What each provider refuses or ignores, removed from its copy and stated in
-# the description.
+# What each provider refuses or ignores. It is removed from the copy of the
+# provider and stated in the description.
 TRIM: dict[str, tuple[str, ...]] = {
     "anthropic": ("minLength", "maxLength", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
                   "multipleOf", "minItems", "maxItems", "pattern"),
@@ -105,13 +105,13 @@ def _port(node: Any) -> Any:
 
 
 def portable(schema: dict[str, Any]) -> dict[str, Any]:
-    """The portable form of a JSON schema (a new dict; the input is kept)."""
+    """The portable form of a JSON schema (a new dict. The input does not change)."""
     defs = {**(schema.get("definitions") or {}), **(schema.get("$defs") or {})}
     return _port(_inline(copy.deepcopy(schema), defs))
 
 
 def problems(schema: dict[str, Any]) -> list[str]:
-    """Where a schema breaks the portable form, as sentences."""
+    """The places where a schema breaks the portable form, as sentences."""
     out: list[str] = []
 
     def walk(node: Any, path: str) -> None:
@@ -142,8 +142,8 @@ def problems(schema: dict[str, Any]) -> list[str]:
 
 
 def for_provider(schema: dict[str, Any], provider: str) -> dict[str, Any]:
-    """The copy of a portable schema a provider accepts: each keyword it
-    refuses or ignores removed and said in the description instead."""
+    """The copy of a portable schema that a provider accepts. Each keyword that
+    it refuses or ignores is removed and stated in the description instead."""
     drop = TRIM.get(provider, ())
 
     def walk(node: Any) -> Any:
@@ -197,7 +197,7 @@ def _where(path: str) -> str:
 
 
 def validate(value: Any, schema: dict[str, Any], path: str = "") -> list[str]:
-    """Every way `value` breaks `schema`, as sentences; empty when it passes."""
+    """Each way that `value` breaks `schema`, as sentences. Empty when it passes."""
     if schema is True or not isinstance(schema, dict):
         return []
     out: list[str] = []
@@ -275,8 +275,8 @@ def validate(value: Any, schema: dict[str, Any], path: str = "") -> list[str]:
 # --- one checked single shot ---
 
 class CheckFailed(Exception):
-    """The reply broke the rules twice. `rows` are every billed call's
-    ledger rows; `output` is the last reply as parsed, `problems` why."""
+    """The reply broke the rules two times. `rows` are the ledger rows of each
+    billed call. `output` is the last reply as parsed. `problems` says why."""
 
     def __init__(self, problems: list[str], rows: list, output: dict[str, Any] | None):
         super().__init__("; ".join(problems)[:500])
@@ -299,16 +299,18 @@ def complete_checked(choice: Choice, system: str, user: str, schema: dict[str, A
                      rules: Callable[[dict[str, Any]], list[str]] | None = None, cache_ttl: str | None = None,
                      prepare: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
                      **kwargs: Any) -> Checked:
-    """A single shot whose reply is checked here: the provider gets its own
-    form of the portable `schema` (for_provider), the reply is validated
-    against the full schema and then `rules(output)` (the role's cross
-    field rules, sentences), and one corrective call quotes what was wrong.
-    `cache_ttl` ("5m" or "1h") caches the system prompt on Anthropic.
-    `prepare(output)`, when given, runs on each parsed reply before the
-    check (the caller's defaults for a key a provider may leave out, such
-    as a nullable field the model omitted); its result is what is checked
-    and returned. Other keyword arguments go to oneshot.complete (max_tokens, kind, role,
-    deadline, thinking, host). Raises CheckFailed after the second miss."""
+    """A single shot whose reply is checked here.
+
+    The provider gets its own form of the portable `schema` (for_provider).
+    The reply is validated against the full schema, then against
+    `rules(output)` (the cross field rules of the role, as sentences). One
+    corrective call quotes the errors. `cache_ttl` ("5m" or "1h") caches the
+    system prompt on Anthropic. `prepare(output)`, when given, runs on each
+    parsed reply before the check (the defaults of the caller for a key that
+    a provider can omit, such as a nullable field). Its result is what is
+    checked and returned. Other keyword arguments go to oneshot.complete
+    (max_tokens, kind, role, deadline, thinking, host). Raises CheckFailed
+    after the second miss."""
     from . import oneshot
     bad = problems(schema)
     if bad:

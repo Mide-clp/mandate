@@ -1,10 +1,11 @@
 <!--
-  ChanceMeter: the research's confidence, "Confidence low (30%)", as ten cells, the nearest tenth filled in ink. The filled cells ink in one after another, 30 ms apart, when the meter mounts. A missing
-  confidence shows ten empty cells and "No confidence given yet". Reduced motion: filled at once.
-  Shared by platform/ui: with words, cells and filled it is any count toward a need, e.g. "needs 30
-  graded decisions (has 6)" or a gate check "waiting 3 of 7 days" (cells 7, filled 3).
-  Props: p (0 to 1 or null), words (overrides the confidence words), cells (default 10), filled (overrides the cells
-  p fills), tone ('warn' | 'danger' for the filled cells).
+  ChanceMeter: shows the confidence of the research ("Confidence low (30%)") as ten cells.
+  The nearest tenth is filled in ink. On mount, the filled cells ink in one after the other, 30 ms apart.
+  A missing confidence shows ten empty cells and "No confidence given yet". Reduced motion: filled at once.
+  With words, cells and filled, it shows any count toward a target.
+  Examples: "needs 30 graded decisions (has 6)", or a gate check "waiting 3 of 7 days" (cells 7, filled 3).
+  Props: p (0 to 1 or null), words (replaces the confidence words), cells (default 10), filled (replaces the
+  count of cells that p fills), tone ('warn' | 'danger' for the filled cells).
 -->
 <script lang="ts">
   import Termed from './Termed.svelte';

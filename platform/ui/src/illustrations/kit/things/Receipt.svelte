@@ -1,6 +1,6 @@
 <!--
-  Receipt: the activity log, a small paper printer with a long receipt of logged lines running out of it and curling
-  across the floor. Drawn at its own origin (the floor under the printer). Moving part (data-k): feed.
+  Receipt: the activity log. A small paper printer, with a long receipt of logged lines that curls across the floor.
+  It is drawn at its own origin (the floor below the printer). Moving part (data-k): feed.
 -->
 <script lang="ts">
   import Box from '../Box.svelte';

@@ -1,14 +1,15 @@
 <!--
-  SummaryBar: the header condensed (the asset page redesign, motion idea 1). Once the page header scrolls under the
-  top bar, a 48 px bar holds what the note is about: the name, the price with its move (digits roll when it updates),
-  the P&L when held and the thesis state as a small stamp; on desk the one action sits at its right, on a phone the
-  jump button naming the part you are reading. Its bottom rule fills with how far down the page you are.
-  The morph: as the bar arrives, the big price in the header glides into the bar's price (a shared element: the
-  bar's figure starts at the header figure's place and size and settles, 320 ms) and the rating box's stamp folds
-  into the bar's chip; reduced motion shows the bar at once. On a phone it covers the top bar, so the fixed chrome
-  stays one bar on top and the tabs below.
-  Props: watch (the id of the header element to follow), from ({ price, stamp }: ids of the header figures the
-  morph starts at), name, price (text), value (number, for the roll), move (text), moveDir, pnl (text | null),
+  SummaryBar: the condensed header.
+  When the page header scrolls below the top bar, a 48 px bar shows the subject of the note.
+  It shows the name, the price with its move (the digits roll on update), the P&L when held, and the thesis state
+  as a small stamp. On desk, the one action is on its right. On a phone, the jump button names the part that you read.
+  Its bottom rule fills to show how far down the page you are.
+  The morph: as the bar arrives, the big price in the header glides into the bar price (a shared element).
+  The bar figure starts at the place and size of the header figure and settles over 320 ms.
+  The stamp of the rating box folds into the chip of the bar. Reduced motion: the bar shows at once.
+  On a phone, it covers the top bar. Thus the fixed chrome stays one bar on top, with the tabs below.
+  Props: watch (the id of the header element to follow), from ({ price, stamp }: ids of the header figures where the
+  morph starts), name, price (text), value (number, for the roll), move (text), moveDir, pnl (text | null),
   pnlDir, stamp (ThesisStamp status), action (snippet), jump (snippet: the phone jump button).
   Hooks: [data-component="SummaryBar"], [data-on], [data-bar-price], [data-bar-stamp].
 -->
@@ -54,7 +55,7 @@
       const next = r.bottom < top() + 8;
       if (next && !on && !motion.reduced) requestAnimationFrame(() => { glide(from.price, figure); glide(from.stamp, chip); });
       on = next;
-      // the bar is fixed over the content column: it takes main's box, so it never covers the sidebar
+      // The bar is fixed over the content column. It uses the box of main, so it does not cover the sidebar.
       const m = document.querySelector('main')?.getBoundingClientRect();
       if (m) box = { left: m.left, width: m.width };
       const max = document.documentElement.scrollHeight - innerHeight;

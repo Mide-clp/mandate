@@ -1,14 +1,13 @@
 <!--
-  StopLanes: what stopping does to running jobs, drawn as three lanes of work crossing a dashed stop line. Cancel
-  mode: each bar runs up to the line and is cut there (a short mark where it was cut). Let them finish: the bars run
-  through the line to the end, and only the waiting dots behind it hold. The bars run on a loop while the card is in
-  view so the difference is seen, not read; under reduced motion they stand at their end state. The card's line
-  says the same in words.
-  Props: mode ('abort' | 'finish').
-Shared by platform/ui: the lanes and words are props, so an app draws its circuit breakers and stop rules as lanes cut at their lines:
-  each lane has a label, where its line sits (stop, 0 to 1), today's reading (0 to 1) and whether it was crossed.
-  Without lanes it draws three default stop lanes by mode.
-  Props also: lanes ({ label, stop, reading, crossed?, word? }[]), words ({ wait, stop, end }).
+  StopLanes: what a stop does to running jobs. It shows three lanes of work that cross a dashed stop line.
+  Cancel mode: each bar runs to the line and is cut there, with a short mark at the cut.
+  Let them finish: the bars run through the line to the end. Only the waiting dots behind it stop.
+  The bars run on a loop while the card is in view, so the user sees the difference.
+  With reduced motion, they stay at their end state. The line of the card says the same in words.
+  An app can draw its circuit breakers and stop rules as lanes cut at their lines.
+  Each lane has a label, the position of its line (stop, 0 to 1), the reading today (0 to 1) and if it was crossed.
+  Without lanes, it draws three default stop lanes by mode.
+  Props: mode ('abort' | 'finish'), lanes ({ label, stop, reading, crossed?, word? }[]), words ({ wait, stop, end }).
 -->
 <script lang="ts">
   import { reveal } from '../motion/reveal';

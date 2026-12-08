@@ -1,10 +1,11 @@
 <!--
-  ThesisStamp: the thesis state as a rubber stamp (the asset page redesign, motion idea 3). INTACT, AT RISK or BROKEN in
-  mono caps inside a double rule, set at a slight angle. When it first scrolls into view it inks in: it lands from
-  1.06 to 1 with the angle settling, and the ink spreads (a soft glow that tightens); a broken stamp leaves a faint red
-  bleed behind it. Under reduced motion it is simply there. The word is always text, so it reads without the colour.
-  Shared by platform/ui.
-  Props: word (overrides the stamped word), id (optional, the summary bar's morph source), status ('intact' | 'at_risk' | 'broken' | 'unchecked' | 'none'), size ('lg' header, 'sm' summary bar).
+  ThesisStamp: the thesis state as a rubber stamp.
+  It shows INTACT, AT RISK or BROKEN in mono caps inside a double rule, at a small angle.
+  When it first scrolls into view, it inks in. It lands from 1.06 to 1 as the angle settles.
+  The ink spreads as a soft glow that becomes tighter. A broken stamp leaves a faint red bleed behind it.
+  Reduced motion: it shows at once. The word is always text, so it is readable without the colour.
+  Props: word (replaces the stamped word), id (optional, the morph source of the summary bar), status ('intact' |
+  'at_risk' | 'broken' | 'unchecked' | 'none'), size ('lg' header, 'sm' summary bar).
   Hooks: [data-component="ThesisStamp"], [data-stamp={status}], [data-inked].
 -->
 <script lang="ts">
@@ -12,7 +13,7 @@
   import { onFirstSight } from '../motion/seen';
 
   type S = 'intact' | 'at_risk' | 'broken' | 'unchecked' | 'none';
-  let { status, size = 'lg', id, word }: { status: S; size?: 'lg' | 'sm'; id?: string; /** The stamped word, when the app's differs ("Marked to zero", "Hit 14:02"). */ word?: string } = $props();
+  let { status, size = 'lg', id, word }: { status: S; size?: 'lg' | 'sm'; id?: string; /** The stamped word, when the app uses a different word ("Marked to zero", "Hit 14:02"). */ word?: string } = $props();
   const WORD: Record<S, string> = { intact: 'Intact', at_risk: 'At risk', broken: 'Broken', unchecked: 'Not checked yet', none: 'No thesis' };
   let inked = $state(false);
 

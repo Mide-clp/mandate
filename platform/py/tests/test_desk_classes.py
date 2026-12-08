@@ -1,5 +1,5 @@
-"""The desk's task classes have runners and, once the desk turns it off,
-no automatic fallback; the research classes keep theirs."""
+"""The task classes of the desk have runners. After the desk turns it off, they
+have no automatic fallback. The research classes keep their fallback."""
 from longtail_worker import fallback, models
 from longtail_worker.models import Choice
 

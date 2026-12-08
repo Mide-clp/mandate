@@ -1,7 +1,7 @@
 <!--
-  LaptopDesk: a small desk with a laptop and an unrolled blueprint. Moving part: tap (the cursor).
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  LaptopDesk: a small desk with a laptop and an open blueprint. Moving part: tap (the cursor).
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import Box from '../Box.svelte';
@@ -10,7 +10,6 @@
 </script>
 
 <g transform="translate(167 6.5)">
-    <!-- the project researcher at the laptop, the blueprint unrolled -->
     <Box x={-112} y={60} w={44} d={34} h={24} ramp="sa" shadow={20} />
     <g transform={TOP(-110, 64, 24)}>
       <rect class="sl1" x="2" y="4" width="18" height="24" rx="1" />

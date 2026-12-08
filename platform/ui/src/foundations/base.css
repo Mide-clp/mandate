@@ -1,10 +1,9 @@
-/* Base layer of the platform design system (platform/ui;
-   src/lib/base.css): reset, element defaults, the nine type styles, focus ring, breakpoints and the allowed
-   keyframes. Import after the tokens (platform/design) and the Tailwind layers. Components never use raw colours or
-   sizes; every value here is a var() over tokens.css. The breakpoints are written as plain width queries so a
-   app needs no custom media plugin. */
+/* The base layer of the platform design system: reset, element defaults, the nine type styles, focus ring,
+   breakpoints and the allowed keyframes. Import it after the tokens (platform/design) and the Tailwind layers.
+   Components never use raw colours or sizes. Each value here is a var() over tokens.css.
+   The breakpoints are plain width queries, so an app needs no custom media plugin. */
 
-/* Breakpoints: 640, 1024, 1280 and 1536, written as plain width queries in every file. */
+/* Breakpoints: 640, 1024, 1280 and 1536, as plain width queries in each file. */
 
 @layer reset {
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -40,21 +39,21 @@
     text-align: left;
   }
 
-  /* Six sizes, nine styles. Elements take their style so a page that forgets a class is still right.
-     Every style reads a typography role token, so a brand file sets the whole look:
+  /* Six sizes, nine styles. Elements get their style, so a page with a missing class is still correct.
+     Each style reads a typography role token, so a brand file sets the full look:
        font.ui      UI text (titles, body, labels, buttons)          default sans
        font.figure  figures (.t-data, .num, .t-tile, data, time)     default sans, with figure.numeric (tabular-nums)
        font.code    code, samp, pre, addresses, hashes, ids          default mono (.mono, .t-code, .address, [data-mono])
        font.label   labels, kickers, table heads (.t-label, th)      default the UI face; label.case none, label.tracking 0,
                                                                      label.size and label.line-height 12/16, label.weight 500
        font.micro   micro text (.t-micro)                            default sans
-     The roles fall back to the base faces so an app on an older token build still renders. */
+     The roles fall back to the base faces, so an app on an older token build still renders. */
   .t-title, h1 { font-family: var(--font-ui, var(--font-sans)); font-size: var(--text-h1); line-height: var(--text-h1-lh); font-weight: var(--weight-title, 600); letter-spacing: var(--tracking-h1); }
   .t-heading, h2 { font-family: var(--font-ui, var(--font-sans)); font-size: var(--text-h2); line-height: var(--text-h2-lh); font-weight: var(--weight-title, 600); letter-spacing: var(--tracking-h2); }
   .t-body, h3, h4, h5, h6 { font-family: var(--font-ui, var(--font-sans)); font-size: var(--text-body); line-height: var(--text-body-lh); font-weight: 400; letter-spacing: 0; }
   h3, h4, h5, h6 { font-weight: 500; }
   .t-secondary { font-family: var(--font-ui, var(--font-sans)); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); font-weight: 400; letter-spacing: 0; }
-  /* Figures: the figure face (sans by default) with tabular, lining numerals so columns align without a mono face. */
+  /* Figures: the figure face (sans by default) with tabular, lining numerals. Thus columns align without a mono face. */
   .t-data, data, time, .num { font-family: var(--font-figure, var(--font-sans)); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); font-weight: 400; letter-spacing: 0; font-variant-numeric: var(--figure-numeric, tabular-nums lining-nums); white-space: nowrap; }
   /* Code, addresses, hashes and ids: the only default use of the mono face. */
   code, samp, .mono, .t-code, .address, [data-mono] { font-family: var(--font-code, var(--font-mono)); font-size: var(--text-secondary); line-height: var(--text-secondary-lh); font-weight: 400; letter-spacing: 0; font-feature-settings: "calt" 0; white-space: nowrap; }
@@ -64,7 +63,7 @@
   .t-caption.num, .t-secondary.num { font-family: var(--font-figure, var(--font-sans)); font-variant-numeric: var(--figure-numeric, tabular-nums lining-nums); }
   .t-caption[data-mono] { font-family: var(--font-code, var(--font-mono)); font-size: var(--text-label); line-height: var(--text-label-lh); }
   .t-micro { font-family: var(--font-micro, var(--font-sans)); font-size: var(--text-micro); line-height: var(--text-micro-lh); font-weight: 400; letter-spacing: 0; font-variant-numeric: var(--figure-numeric, tabular-nums lining-nums); white-space: nowrap; }
-  /* A key cap: a quiet sans chip, 12/16 medium on a filled pill, no border. */
+  /* A key cap: a quiet sans chip, 12/16 medium on a filled pill, with no border. */
   kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; padding: 2px 6px; border-radius: var(--radius-pill); background: var(--kbd-bg, var(--bg-element)); color: var(--kbd-fg, var(--fg-muted)); font-family: var(--font-ui, var(--font-sans)); font-size: var(--text-label); line-height: var(--text-label-lh); font-weight: 500; letter-spacing: 0; white-space: nowrap; }
   .t-tile { font-family: var(--font-figure, var(--font-sans)); font-size: var(--text-h1); line-height: var(--text-h1-lh); font-weight: var(--weight-title, 600); letter-spacing: var(--tracking-h1); font-variant-numeric: var(--figure-numeric, tabular-nums lining-nums); white-space: nowrap; }
   input, textarea, [cmdk-input], [data-command-input] { font-feature-settings: "calt" 1, "kern" 1, "ss02" 1; }
@@ -75,7 +74,7 @@
   .prose a, a.u, .link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; color: inherit; }
   mark { background: linear-gradient(transparent 58%, var(--bg-mark) 58%); color: var(--fg); padding-inline: 0; }
 
-  /* Focus ring: 2 px outline, 2 px offset, contrast bands either side; focus-visible only. */
+  /* Focus ring: 2 px outline, 2 px offset, contrast bands on each side. focus-visible only. */
   :where(button, a, [role="button"], [tabindex], input, select, textarea, summary):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
@@ -83,7 +82,7 @@
   }
   :focus:not(:focus-visible) { outline: none; }
 
-  /* Keyboard mode: nothing keyboard-initiated animates; exits shorten to motion.fast. */
+  /* Keyboard mode: nothing that the keyboard starts animates. Exits become motion.fast. */
   :root[data-input="keyboard"] [data-motion~="enter"] { animation-duration: 0ms; transition-duration: 0ms; }
   :root[data-input="keyboard"] [data-motion~="exit"][data-state="closed"] { transition-duration: var(--motion-fast); }
   .skip { position: absolute; left: var(--size-2); top: var(--size-2); z-index: var(--z-tooltip); padding: var(--size-1) var(--size-2); background: var(--bg-app); color: var(--fg); border: 1px solid var(--border); border-radius: var(--radius-md); transform: translateY(-200%); }
@@ -93,14 +92,14 @@
 @layer utilities {
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .up { color: var(--fg-success); } .down { color: var(--fg-danger); } .warn { color: var(--fg-warning); } .live { color: var(--solid); }
-  /* The highlighter pass: a band under the bottom 42 percent of the line box (Mainframe's highlighter proportion),
-     drawn from the left, held, then faded; the text stays fg on top. Compositor only (scale, opacity). */
+  /* The highlighter pass: a band below the bottom 42 percent of the line box.
+     It draws from the left, holds, then fades. The text stays fg on top. Compositor only (scale, opacity). */
   [data-flash="true"] { position: relative; isolation: isolate; }
   [data-flash="true"]::before { content: ""; position: absolute; z-index: -1; inset-inline: -2px; inset-block: 58% 0; background: var(--bg-mark); transform-origin: left; pointer-events: none; animation: flash var(--motion-flash) var(--ease-exit) both; }
 }
 
-/* The whole allowed keyframe list (eight names). The unguarded definition is opacity only; the
-   no-preference definition adds transform. Nothing is redefined inside a reduce query. */
+/* The full list of allowed keyframes (eight names). The unguarded definition is opacity only.
+   The no-preference definition adds transform. Nothing is redefined inside a reduce query. */
 @keyframes dim-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes skeleton-pulse { from { opacity: 1; } to { opacity: 0.5; } }
 @keyframes dot-pulse { from { opacity: 1; } to { opacity: 0.4; } }
@@ -110,8 +109,9 @@
 @keyframes panel-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes dialog-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: no-preference) {
-  /* The individual translate property composes with a component's own transform (the dialog centres itself with
-     translateX(-50%)); a transform keyframe replaced it and, held by fill-mode both, left dialogs 220 px off centre. */
+  /* The individual translate property composes with the transform of a component.
+     The dialog centres itself with translateX(-50%). A transform keyframe replaces that transform.
+     With fill-mode both, this moves dialogs 220 px off centre. */
   @keyframes panel-in { from { opacity: 0; translate: 8px 0; } to { opacity: 1; translate: none; } }
   @keyframes dialog-in { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: none; } }
   @keyframes flash { 0% { opacity: 1; scale: 0 1; animation-timing-function: var(--ease-enter); } 30% { opacity: 1; scale: 1 1; } 40% { opacity: 1; scale: 1 1; } 100% { opacity: 0; scale: 1 1; } }

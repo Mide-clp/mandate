@@ -1,10 +1,11 @@
 <!--
-  DayStrip: the Activity log's stage, one bar per hour (or per six hours over a week): the bar's height is the lines
-  written, the inked base is the failures. Click a bar, or Left and Right on the strip, to pick it; the picked bar is
-  outlined with a tick under it that breathes while the screen is still (idle life). Hour labels every few bars.
-  Props: bins ({ start, end, n, failed }[]), selected (bindable index), label (the accessible name).
-Shared by platform/ui: the words are props (unitWord for what the bar counts, failWord for its inked base, bars per hour or any span), and the bars grow once on first sight.
-  Props also: unitWord, failWord, height (px).
+  DayStrip: the stage of the Activity log. It has one bar for each hour (or for each six hours over a week).
+  The height of a bar is the lines written. The inked base is the failures.
+  Click a bar, or use Left and Right on the strip, to select it.
+  The selected bar has an outline and a tick below it. The tick pulses while the screen does not change (idle life).
+  Hour labels show every few bars. The bars grow one time on first view.
+  Props: bins ({ start, end, n, failed }[]), selected (bindable index), label (the accessible name), unitWord (what
+  the bar counts), failWord (its inked base), height (px).
 -->
 <script lang="ts">
   import { reveal } from '../motion/reveal';

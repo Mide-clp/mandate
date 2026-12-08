@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// The discriminators match the ones the Squads v4 SDK's generated
-// instructions carry (sdk/multisig/src/generated/instructions).
+// The discriminators match the generated instructions of the Squads v4 SDK.
+// Source: sdk/multisig/src/generated/instructions.
 func TestSquadsDiscriminators(t *testing.T) {
 	for name, want := range map[string][8]byte{
 		"vault_transaction_create":  {48, 250, 78, 168, 208, 226, 218, 211},
@@ -61,8 +61,8 @@ func TestSquadsAddressesAndBuilders(t *testing.T) {
 		t.Fatal("vault PDAs must differ per index and be off curve")
 	}
 	msg := f.message(t, f.vault)
-	// num_signers 1 (the vault, writable), num_writable_non_signers 1 (the
-	// recipient), 3 keys (vault, recipient, System), 1 instruction.
+	// num_signers 1 (the vault, writable), num_writable_non_signers 1 (the recipient).
+	// 3 keys (vault, recipient, System), 1 instruction.
 	if !bytes.Equal(msg[:4], []byte{1, 1, 1, 3}) || !bytes.Equal(msg[4:36], f.vault[:]) {
 		t.Fatalf("message header %v", msg[:4])
 	}
@@ -150,8 +150,8 @@ func TestInspectorSquads(t *testing.T) {
 	vault1, _ := SquadsVaultAddress(f.multisig, 1)
 	withData := func(ix Instruction, d []byte) Instruction { ix.Data = d; return ix }
 	disc := func(name string) []byte { d := anchorDiscriminator(name); return d[:] }
-	// A creator that is not the wallet (and not a signer, so the
-	// transaction keeps one signer).
+	// A creator that is not the wallet.
+	// It is also not a signer, so the transaction keeps one signer.
 	foreignCreator := create
 	foreignCreator.Accounts = append([]AccountMeta(nil), create.Accounts...)
 	foreignCreator.Accounts[2] = AccountMeta{PubKey: f.recipient}

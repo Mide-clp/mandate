@@ -1,7 +1,6 @@
-// Package db connects to Postgres and applies migration folders (the
-// connection helpers, the runner with its advisory lock and the
-// pre-migration snapshot are the platform's; each app keeps its own folder of
-// .sql files and hands it to the runner as a Folder.
+// Package db connects to Postgres and applies migration folders.
+// The platform supplies the connection helpers, the runner with its advisory lock and the pre-migration snapshot.
+// Each app keeps its own folder of .sql files and gives it to the runner as a Folder.
 package db
 
 import (
@@ -19,16 +18,16 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// DSN builds the connection string from DATABASE_URL and, when the URL has no
-// password, the file named by PGPASSWORD_FILE (a Docker secret).
+// DSN builds the connection string from DATABASE_URL.
+// If the URL has no password, DSN reads it from the file in PGPASSWORD_FILE (a Docker secret).
 func DSN() string {
 	return DSNFrom("DATABASE_URL", "PGPASSWORD_FILE")
 }
 
-// MigrateDSN is the connection the migrations run on. With the separate
-// roles switched on (docker-compose.roles.yml) the core runs as a role
-// that may not change the schema, and migrates as the owner named by
-// MIGRATE_DATABASE_URL and MIGRATE_PGPASSWORD_FILE. Unset, it is DSN().
+// MigrateDSN is the connection for the migrations.
+// With separate roles (docker-compose.roles.yml), the core runs as a role that cannot change the schema.
+// It then migrates as the owner in MIGRATE_DATABASE_URL and MIGRATE_PGPASSWORD_FILE.
+// If these are not set, MigrateDSN is DSN().
 func MigrateDSN() string {
 	if os.Getenv("MIGRATE_DATABASE_URL") == "" {
 		return DSN()
@@ -36,8 +35,8 @@ func MigrateDSN() string {
 	return DSNFrom("MIGRATE_DATABASE_URL", "MIGRATE_PGPASSWORD_FILE")
 }
 
-// DSNFrom reads the URL from urlEnv and fills in the password from the file
-// named by pwFileEnv when the URL carries none.
+// DSNFrom reads the URL from urlEnv.
+// If the URL has no password, DSNFrom reads it from the file in pwFileEnv.
 func DSNFrom(urlEnv, pwFileEnv string) string {
 	url := os.Getenv(urlEnv)
 	if url == "" {
@@ -78,40 +77,38 @@ func ConnectTo(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
-// MigrateLockKey is the Postgres advisory lock held while migrations run, so
-// two cores starting together (a deploy overlapping a restart) cannot apply
-// the same file twice.
-const MigrateLockKey int64 = 0x6861726e657373 // a fixed key every app shares
+// MigrateLockKey is the Postgres advisory lock that the runner holds during migrations.
+// Two cores can start at the same time, for example a deploy during a restart.
+// The lock makes sure that they do not apply the same file two times.
+const MigrateLockKey int64 = 0x6861726e657373 // all apps use this key
 
-// Options shape a migration run.
+// Options configure a migration run.
 type Options struct {
-	// SnapshotDir, when set, receives a data snapshot (see Snapshot) before
-	// any pending migration runs on a database that already has migrations
-	// applied. A fresh database is not snapshotted.
+	// SnapshotDir, if set, gets a data snapshot (see Snapshot) before pending migrations run.
+	// This occurs only on a database that already has migrations. A new database gets no snapshot.
 	SnapshotDir string
-	// SnapshotKeep is how many snapshots to keep in SnapshotDir (default 5).
+	// SnapshotKeep is the number of snapshots to keep in SnapshotDir. The default is 5.
 	SnapshotKeep int
-	// Logf receives progress lines; nil means log.Printf.
+	// Logf gets progress lines. If Logf is nil, the runner uses log.Printf.
 	Logf func(format string, args ...any)
 }
 
-// Folder is one migrations folder: the .sql files directly under Dir in FS,
-// applied in file order, each in its own transaction, and recorded in Table.
+// Folder is one migrations folder: the .sql files directly under Dir in FS.
+// The runner applies them in file order, each in its own transaction, and records them in Table.
 type Folder struct {
-	// Name labels the folder's files in the returned list and the logs
-	// ("platform/0001_platform.sql"); empty leaves the file names bare, as
-	// the first app folder has always been reported.
+	// Name is the label of the folder's files in the returned list and the logs ("platform/0001_platform.sql").
+	// If Name is empty, the file names have no label.
 	Name string
 	FS   fs.FS
 	Dir  string
-	// Schema, when set, is created if missing before Table (a schema
-	// qualified name such as platform.schema_migrations needs it).
+	// Schema, if set, is created before Table when it does not exist.
+	// A schema-qualified name, for example platform.schema_migrations, needs it.
 	Schema string
-	// Table records applied files; "schema_migrations" when empty.
+	// Table records the applied files. The default is "schema_migrations".
 	Table string
-	// Renamed maps an old file name to its new one, for a migration whose
-	// file was renamed after it was applied: before anything runs, a recorded
-	// old name is recorded as the new one, so the file is not applied again.
+	// Renamed maps an old file name to a new name, for a migration file renamed after it ran.
+	// Before a run, the runner changes each recorded old name to the new name.
+	// Thus the runner does not apply the file again.
 	Renamed map[string]string
 }
 
@@ -129,7 +126,7 @@ func (f Folder) label(name string) string {
 	return f.Name + "/" + name
 }
 
-// Names lists a folder's migrations in the order they apply.
+// Names lists the migrations of a folder in the order that they apply.
 func Names(f Folder) ([]string, error) {
 	entries, err := fs.ReadDir(f.FS, f.Dir)
 	if err != nil {
@@ -145,12 +142,12 @@ func Names(f Folder) ([]string, error) {
 	return names, nil
 }
 
-// MigrateWith applies every migration of every folder not yet recorded in
-// its folder's table, folders in the order given, under one advisory lock
-// held on one connection for the whole run. When something is pending and
-// the database already has migrations applied, a snapshot is written first
-// (opt.SnapshotDir); a snapshot that fails stops the run before anything
-// changes. It returns the files applied, labelled by folder.
+// MigrateWith applies each migration that is not in the table of its folder.
+// It does the folders in the given order.
+// One advisory lock on one connection covers the full run.
+// If a migration is pending and the database already has migrations, it first writes a snapshot (opt.SnapshotDir).
+// If the snapshot fails, the run stops before it changes anything.
+// It returns the applied files, with the folder label.
 func MigrateWith(ctx context.Context, pool *pgxpool.Pool, opt Options, folders ...Folder) ([]string, error) {
 	logf := opt.Logf
 	if logf == nil {
@@ -165,7 +162,7 @@ func MigrateWith(ctx context.Context, pool *pgxpool.Pool, opt Options, folders .
 		return nil, fmt.Errorf("migrate lock: %w", err)
 	}
 	defer func() {
-		// a fresh context: the caller's may be done, and the lock must go
+		// Use a new context: the caller's context can be done, and the lock must be released.
 		uctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if _, err := conn.Exec(uctx, `select pg_advisory_unlock($1)`, MigrateLockKey); err != nil {

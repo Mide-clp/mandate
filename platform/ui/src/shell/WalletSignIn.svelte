@@ -1,21 +1,26 @@
 <!--
-  WalletSignIn: how a user signs in to an app on the platform(accounts are a Solana wallet and a
-  signed message, never an app token). It depends on no wallet library: the app passes four callbacks and keeps
-  the wallet adapter, the nonce, the expiry and the cookie on its own side.
+  WalletSignIn: how a user signs in to an app on the platform.
+  Accounts are a Solana wallet and a signed message, never an app token.
+  It uses no wallet library. The app gives four callbacks, and it keeps the wallet adapter, the nonce, the expiry and
+  the cookie on its own side.
     connect()                              asks the wallet to connect; resolves to the address
-    fetchNonce(address)                    asks the app's server for the message to sign (nonce and expiry inside)
+    fetchNonce(address)                    asks the server of the app for the message to sign (nonce and expiry inside)
     signMessage(message)                   asks the wallet to sign it; resolves to the signature (bytes or encoded)
-    verify(address, message, signature)    the server checks it and starts the session; rejects when it does not
-  States (data-phase): idle (not connected), connecting (waiting for the wallet), signing (fetching the message, then
-  waiting for the signature, then checking it; the line says which), signed (signed in as a short address, with Sign
-  out when onsignout is passed), error (what went wrong and Try again), cancelled (the user said no in the wallet:
-  a calm line and Try again, never an error). Try again resumes from the step that stopped, keeping a connected address.
-  No field anywhere asks for a key, a seed phrase or a password: the wallet signs, and only the signature leaves it.
-  A press while a step is pending does nothing. Status lines are announced politely; an error as an alert.
-  Look from tokens only (control.*, radius, border, fg, fg.muted, fg.success, fg.danger, bg.*, font.mono).
-  Props: the four callbacks, address (bindable; pass a known address to show signed), onsignedin(address),
-  onsignout(), isCancel(err) (default: code 4001 or a name or message saying rejected, cancelled or denied), and the
-  words: title, why, assurance, connectLabel, connectingText, nonceText, signingText, verifyingText, signedAs(short,
+    verify(address, message, signature)    the server checks it and starts the session; rejects when it fails
+  States (data-phase):
+    idle: not connected.
+    connecting: waits for the wallet.
+    signing: gets the message, waits for the signature, then checks it. The line says which step.
+    signed: signed in as a short address, with Sign out when onsignout is given.
+    error: what went wrong, and Try again.
+    cancelled: the user said no in the wallet. A calm line and Try again. It is not an error.
+  Try again continues from the step that stopped, and it keeps a connected address.
+  No field asks for a key, a seed phrase or a password. The wallet signs, and only the signature leaves it.
+  A press while a step is pending does nothing. Status lines are announced politely. An error is announced as an alert.
+  The look comes only from tokens (control.*, radius, border, fg, fg.muted, fg.success, fg.danger, bg.*, font.mono).
+  Props: the four callbacks, address (bindable; give a known address to show signed), onsignedin(address),
+  onsignout(), isCancel(err) (default: code 4001, or a name or message that says rejected, cancelled or denied), and
+  the words: title, why, assurance, connectLabel, connectingText, nonceText, signingText, verifyingText, signedAs(short,
   address), signOutLabel, cancelledText, retryLabel, errorFor(err, step).
   Hooks: [data-component="WalletSignIn"][data-phase], [data-step].
 -->
@@ -58,7 +63,7 @@
 
   const uid = $props.id();
   type Phase = 'idle' | 'connecting' | 'signing' | 'signed' | 'error' | 'cancelled';
-  // A known address passed in shows signed at once; anything else starts idle.
+  // A known address that is given shows signed at once. Anything else starts idle.
   let phase = $state<Phase>(address ? 'signed' : 'idle');
   let step = $state<WalletStep>('connect');
   let error = $state('');
@@ -87,7 +92,7 @@
       onsignedin?.(candidate);
     } catch (e) {
       const failed = step;
-      // A refused message or signature starts again from a fresh nonce; a refused connection from the connection.
+      // A refused message or signature starts again from a new nonce. A refused connection starts again from the connection.
       if (step === 'verify' || step === 'sign') step = 'nonce';
       if (isCancel(e)) { phase = 'cancelled'; return; }
       error = errorFor(e, failed);

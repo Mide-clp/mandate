@@ -1,11 +1,16 @@
 <!--
-  BillTiles: our count against the AI companies' bills as a row of tiles, one per AI service and UTC day, oldest on
-  the left. Each check has its own face, never colour alone: matches is a filled tile with a tick, differs a tile
-  crossed out, no price yet half filled, and no bill (or not in yet) an empty dashed tile. The tiles flip over into
-  place one after another the first time the card scrolls into view (a quarter turn in 3D), and lean back on hover.
-  Props: tones (one 'success' | 'muted' | 'warning' | 'danger' per check, oldest first).
-Shared by platform/ui: it marks itself for its first-sight flip; the key words are props (for example reconciled, no fill yet, expired).
-  Props also: words ({ success, warning, muted, danger }), max (tiles shown, default 21), label.
+  BillTiles: our count against the bills of the AI companies, as a row of tiles.
+  There is one tile for each AI service and UTC day, oldest on the left.
+  Each check has its own face, so colour is not the only signal:
+    matches: a filled tile with a tick;
+    differs: a crossed-out tile;
+    no price yet: a half-filled tile;
+    no bill (or not received yet): an empty dashed tile.
+  The first time the card scrolls into view, the tiles flip into place one after the other (a quarter turn in 3D).
+  They lean back on hover. It marks itself for this first flip.
+  Props: tones (one 'success' | 'muted' | 'warning' | 'danger' for each check, oldest first), words ({ success,
+  warning, muted, danger }: the key words, for example reconciled, no fill yet, expired), max (tiles shown, default
+  21), label.
 -->
 <script lang="ts">
   import { reveal } from '../motion/reveal';

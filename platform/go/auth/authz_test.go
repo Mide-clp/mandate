@@ -16,13 +16,13 @@ import (
 	"time"
 )
 
-// fakeToken stands in for core_token; it is not a credential.
+// fakeToken replaces core_token in tests. It is not a credential.
 const fakeToken = "test-token-placeholder"
 
 const console = "http://127.0.0.1:8787"
 
-// memStore is Store in memory, so the rule is tested without a database
-// (the PG store has its own test against a throwaway Postgres).
+// memStore is Store in memory, so the rule test needs no database.
+// The PG store has its own test on a temporary Postgres.
 type memStore struct {
 	mu     sync.Mutex
 	rows   map[string]*memRow
@@ -153,8 +153,8 @@ type clock struct{ t time.Time }
 
 func (c *clock) now() time.Time { return c.t }
 
-// rig is a guard over memStore behind the middleware, with one write route
-// (a sub-router style Wrap as well) and the session routes.
+// rig is a guard on memStore behind the middleware.
+// It has one write route, one Wrap route as in a sub-router, and the session routes.
 type rig struct {
 	g     *Guard
 	store *memStore
@@ -251,7 +251,7 @@ func TestSignInRightSetsAStrictHttpOnlyCookieForSevenDays(t *testing.T) {
 	if out["signed_in"] != true || out["expires_at"] != "2026-10-18T09:00:00Z" {
 		t.Fatalf("body: %v", out)
 	}
-	// GET says signed in, until when.
+	// GET shows the session and its expiry.
 	g := r.do("GET", "/api/session", nil, nil, c)
 	_ = json.Unmarshal(g.Body.Bytes(), &out)
 	if out["signed_in"] != true || out["expires_at"] != "2026-10-18T09:00:00Z" {
@@ -286,8 +286,8 @@ func TestSignInRateLimitsFailures(t *testing.T) {
 			t.Fatalf("try %d: %d", i, w.Code)
 		}
 	}
-	// The sixth inside the minute is refused before the token is looked at,
-	// even when it is right.
+	// The guard refuses the sixth try in the minute before it reads the token.
+	// It refuses it also when the token is correct.
 	w := r.do("POST", "/api/session", map[string]string{"token": fakeToken}, nil)
 	if w.Code != http.StatusTooManyRequests || w.Header().Get("Retry-After") == "" {
 		t.Fatalf("got %d %v", w.Code, w.Header())
@@ -389,7 +389,7 @@ func TestBearerStillWritesForCurl(t *testing.T) {
 	if r.wrote != 1 {
 		t.Fatalf("wrote %d", r.wrote)
 	}
-	// Reads stay open.
+	// Reads do not need a session.
 	if w := r.do("GET", "/api/thing", nil, nil); w.Code != http.StatusOK {
 		t.Fatalf("read: %d", w.Code)
 	}
@@ -410,11 +410,11 @@ func TestNoTokenConfiguredRefusesEveryWrite(t *testing.T) {
 	}
 }
 
-// Every write check in the core goes through this package: no handler
-// compares the bearer itself with a plain, not constant-time, compare. The
-// walk covers the platform module.
+// All write checks in the core use this package.
+// No handler compares the bearer itself with a compare that is not constant-time.
+// The walk covers the platform module.
 func TestNoHandRolledTokenCompares(t *testing.T) {
-	// The platform's own Go tree; each app runs noHandRolled's rule on its own.
+	// The platform Go tree. Each app applies the noHandRolled rule to its own tree.
 	noHandRolled(t, filepath.Join("..", ".."))
 }
 

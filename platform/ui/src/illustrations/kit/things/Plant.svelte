@@ -1,7 +1,7 @@
 <!--
-  Plant: a potted plant, for a corner that needs life.
-  Drawn at its own origin (the point on the floor it stands on), so a station, a tour card or an icon can place it
-  with one translate. Moving parts keep the data-k hooks the film animates.
+  Plant: a plant in a pot, for an empty corner.
+  The origin is the point on the floor where it stands. Thus a station, a tour card or an icon can place it
+  with one translate. Moving parts keep the data-k hooks that the film animates.
 -->
 <script lang="ts">
   import { at } from '../iso';
@@ -9,7 +9,6 @@
 </script>
 
 <g transform="translate(-4 -60.0)">
-    <!-- a plant at the edge -->
     <g transform="translate({at(62, 58, 0)})">
       <ellipse class="shd" opacity="0.14" cx="10" cy="2" rx="14" ry="5" />
       <path class="pl2" d="M-9 0 v-14 h18 v14 a9 4.5 0 0 1 -18 0z" />

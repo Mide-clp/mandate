@@ -1,14 +1,14 @@
 <!--
-  BookCurve: the portfolio's value over time as an engraved line (the hero wave's language): a hatched area under the
-  value, a dashed line for what was put in, and a dot at today's value. The curve wipes in from the left
-  the first time its card scrolls into view ([data-reveal="in"] on the card); on hover of the card the end dot
-  breathes. With `axis` it prints the first and last dates and the two end values (the pop-out panel).
-  Shared by platform/ui: the curve marks itself for its own first-sight wipe when no card around it
-  does, and the words come in as props (fmt for values, day for dates, investedWord for the dashed line; a desk
-  passes a zero line as invested and "break even").
-  Props: points ({ date, value, invested }[], oldest first), height (px, default 84), axis, cursor (index of a point
-  to mark: a hairline drops through it and the dot moves there, for a stage that scrubs the curve; null marks today),
-  fmt, day, investedWord, label (accessible sentence).
+  BookCurve: the value of the portfolio over time, as an engraved line.
+  It has a hatched area below the value, a dashed line for the money put in, and a dot at the value today.
+  The first time its card scrolls into view ([data-reveal="in"] on the card), the curve wipes in from the left.
+  If no card around it marks the reveal, the curve marks itself.
+  On hover of the card, the end dot pulses.
+  With `axis`, it prints the first and last dates and the two end values (the pop-out panel).
+  A desk can give a zero line as invested, with the word "break even".
+  Props: points ({ date, value, invested }[], oldest first), height (px, default 84), axis, cursor (the index of a
+  point to mark: a hairline goes through it and the dot moves there, for a stage that scrubs the curve; null marks
+  today), fmt (value words), day (date words), investedWord (the dashed line), label (accessible sentence).
 -->
 <script lang="ts">
   import { reveal } from '../motion/reveal';
@@ -70,8 +70,8 @@
   .key { display: inline-flex; align-items: center; gap: 6px; }
   .k-inv { width: 14px; border-top: 1px dashed var(--fg-muted); }
   @media (prefers-reduced-motion: no-preference) {
-    /* A wipe from the left rather than a dash draw: the stretched viewBox keeps strokes even (non-scaling), which
-       breaks pathLength dashes. */
+    /* A wipe from the left, not a dash draw. The stretched viewBox keeps strokes even (non-scaling).
+       Non-scaling strokes break pathLength dashes. */
     :global([data-reveal="wait"]) .plot { clip-path: inset(-8px 100% -8px 0); }
     :global([data-reveal="in"]) .plot { animation: curve-draw 1100ms 200ms var(--ease-studio) both; }
     :global(.pop:hover) .dot { animation: curve-breathe 1600ms ease-in-out infinite; }

@@ -1,13 +1,16 @@
 <!--
-  Frame: one drawing in the Guide's isometric kit. An inline SVG that scales to its box, decorative (the words
-  beside it say the same thing), painted from the illustration palette (palette.css) so night is the same drawing
-  re-lit. It carries the shared filters, named from the frame's unique id: grain (a fine speckle clipped to the
-  painted shapes and weighted by how dark each shape is, so pale paper stays clean), soft (a blurred cast shadow,
-  light from the top left), lift (a near shadow) and blur.
+  Frame: one drawing in the isometric kit of the Guide. It is an inline SVG that scales to its box.
+  It is decorative, because the words next to it say the same.
+  The illustration palette (palette.css) paints it. Thus night is the same drawing with different light.
+  It has the shared filters, named from the unique id of the frame:
+    grain: a fine speckle, clipped to the painted shapes and weighted by how dark each shape is. Pale paper stays clean.
+    soft: a blurred cast shadow, with light from the top left.
+    lift: a near shadow.
+    blur.
   Props: view ([x, y, w, h] of the drawing), grain (default true), fit (preserveAspectRatio), name (the data-pic hook),
-  x, y, width, height (to nest the frame inside another drawing), children (receives the uid for its own gradient ids).
-  The viewBox always starts at 0 0 and the drawing is shifted into it, so a moving part's transform-origin (resolved
-  against the view box) means the same point in every frame.
+  x, y, width, height (to nest the frame inside another drawing), children (gets the uid for its own gradient ids).
+  The viewBox always starts at 0 0, and the drawing moves into it.
+  Thus the transform-origin of a moving part (resolved against the view box) is the same point in each frame.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

@@ -17,7 +17,7 @@ import (
 
 const fakeKey = "test-key-not-real"
 
-// fakeAddr is a 44-character address-shaped string that is no real account.
+// fakeAddr is a 44-character string in the form of an address. It is not a real account.
 func fakeAddr(prefix string, i int) string {
 	var d []byte
 	for n := i + 1; n > 0; n /= 9 {
@@ -217,7 +217,7 @@ func TestFilesHashBody(t *testing.T) {
 	if _, err := c.PostJSON(ctx, rpc, nil, map[string]any{"jsonrpc": "2.0", "id": 1, "method": "getVersion"}, nil); err == nil {
 		t.Fatal("a body with no file must fail")
 	}
-	// HashBody off: every POST to the URL is one name.
+	// HashBody off: all POSTs to the URL have one name.
 	if _, err := Client(&Files{Dir: dir}).PostJSON(ctx, rpc, nil, map[string]any{"method": "getSlot"}, nil); err == nil {
 		t.Fatal("HashBody off must miss the per-body files")
 	}

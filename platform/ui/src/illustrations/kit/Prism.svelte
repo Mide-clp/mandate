@@ -1,9 +1,11 @@
 <!--
-  Prism: a platform, plinth or drum in the isometric kit, from any footprint polygon in world units (a rectangle, an
-  octagon, a circle drawn as a 40-gon, an L). The top takes the ramp's highlight (or `top`), each visible side is
-  shaded by where it faces (a +y face the ramp's base, a +x face its shade, blended between, so a drum reads round),
-  the lit top edges carry a warm rim, an optional band draws a border round the top, and an optional cast shadow
-  falls along +x on the ground below.
+  Prism: a platform, plinth or drum in the isometric kit. It uses a footprint polygon in world units.
+  Examples: a rectangle, an octagon, a circle drawn as a 40-gon, an L.
+  The top gets the highlight of the ramp (or `top`).
+  The direction of each visible side sets its shade: a +y face gets the ramp base, a +x face gets its shade.
+  Faces between them get a blend. Thus a drum looks round.
+  The lit top edges have a warm rim. An optional band draws a border around the top.
+  An optional cast shadow goes along +x on the ground below.
   Props: shape (footprint), z (base height), h (height), ramp (sa, sg, sl, pl, rd), top (fill class for the top),
   band (border width) and bandClass, rim, shadow (length, 0 for none), children (drawn on the top, in screen space).
 -->
@@ -22,7 +24,7 @@
     shape.forEach((a, i) => {
       const b = shape[(i + 1) % shape.length];
       const ex = b[0] - a[0], ey = b[1] - a[1], l = Math.hypot(ex, ey) || 1;
-      let nx = ey / l, ny = -ex / l; // outward for a clockwise-on-screen polygon
+      let nx = ey / l, ny = -ex / l; // Outward normal for a polygon that is clockwise on screen.
       if (signed < 0) { nx = -nx; ny = -ny; }
       if (nx + ny <= 0.001) return;
       const k = Math.min(1, Math.max(0, ((nx - ny) / (Math.abs(nx) + Math.abs(ny))) * 0.5 + 0.5));

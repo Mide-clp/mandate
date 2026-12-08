@@ -1,12 +1,15 @@
 <!--
-  RunningStrip: "Now running", one card per live AI session (the presence line; "Hard
-  offset shadow" for a card you can pick up). Each card: the kind as a micro-label beside a breathing Live chip, the
-  session's name, the presence line (elapsed ticking each second, steps, spend so far in mono), and which AI and
-  its last action. Never a spinner: a session lasts minutes, so the line carries time and money instead. The card
-  opens the AI session page. Nothing running: the empty state names the next expected event.
-  Props: sessions, now (ms, the shared clock), status (the query's), next (the next-expected sentence), signal.
-Shared by platform/ui: plain session cards (RunningCard below) with the cost already in words; the empty heading, the live word and
-  the screen key are props. An app shows a running review or specialist call with it.
+  RunningStrip: "Now running", one card for each live AI session.
+  Each card has a hard offset shadow and shows:
+    the kind as a micro-label, next to a pulsing Live chip;
+    the name of the session;
+    the presence line: elapsed time (it ticks each second), steps and spend so far in mono;
+    the AI and its last action.
+  It does not use a spinner. A session lasts minutes, so the line shows time and money.
+  The card opens the AI session page. When nothing runs, the empty state names the next expected event.
+  Cards are plain session cards (RunningCard below), with the cost already in words.
+  Props: sessions, now (ms, the shared clock), status (of the query), next (the next-expected sentence), signal,
+  and the empty heading, the live word and the screen key.
 -->
 <script lang="ts">
   import Empty from '../components/Empty.svelte';
@@ -53,8 +56,8 @@ Shared by platform/ui: plain session cards (RunningCard below) with the cost alr
 <style>
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--size-4); margin: var(--size-3) 0 0; padding: 0; list-style: none; }
   li { position: relative; display: grid; }
-  /* The hard offset shadow: an ink plate behind the card; the card lifts 2 px and the plate drops 2 px, so the
-     cutting reads 4 px off the page. Transform only (the motion gate bans box-shadow transitions). */
+  /* The hard offset shadow: an ink plate behind the card. The card lifts 2 px and the plate drops 2 px.
+     Thus the card looks 4 px off the page. Transform only, because the motion gate does not allow box-shadow transitions. */
   li::before { content: ""; position: absolute; inset: 0; background: var(--fg); pointer-events: none; }
   .card { position: relative; z-index: 1; display: grid; gap: var(--size-2); padding: var(--size-3) var(--size-4); border: 1px solid var(--fg); background: var(--bg-app); color: inherit; text-decoration: none; }
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {

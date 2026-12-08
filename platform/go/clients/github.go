@@ -23,7 +23,7 @@ func (g *GitHub) root() string {
 
 var repoRe = regexp.MustCompile(`github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)`)
 
-// ParseRepo pulls owner and repo out of any GitHub URL, or returns false.
+// ParseRepo gets owner and repo from a GitHub URL. It returns false if it cannot.
 func ParseRepo(u string) (owner, repo string, ok bool) {
 	m := repoRe.FindStringSubmatch(u)
 	if m == nil {

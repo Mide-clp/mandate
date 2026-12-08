@@ -1,12 +1,15 @@
 <!--
-  Rate: one rate printed the way every app must: the figure, the count behind it and its
-  90% range, or, under the minimum, "Too few to judge" with the count so far and the size it needs. Three states,
-  as go/rate's Share.State(): none (nothing counted yet; `none` gives the words), counts, rate.
-  Props: share (a go/rate Share as served) or k, n and min (default 30); noun and one (plural and singular, e.g.
-  "tokens", "token"); what (what k counts, e.g. "still trading a week later"); none (words for nothing yet);
-  inline (one line in a sentence or table cell, no bar); label (a micro-label above the figure).
-  The range bar is drawn so it reads without colour: a band from low to high and a tick at the figure; the words
-  beside it carry the same numbers, so the bar is hidden from screen readers.
+  Rate: prints one rate in the one correct way.
+  It shows the figure, the count behind it and its 90% range.
+  Below the minimum, it shows "Too few to judge", with the count so far and the size it needs.
+  It has three states, the same as go/rate Share.State():
+    none: nothing is counted yet (`none` gives the words);
+    counts; rate.
+  Props: share (a go/rate Share as served) or k, n and min (default 30); noun and one (plural and singular, for
+  example "tokens", "token"); what (what k counts, for example "still trading a week later"); none (words for
+  nothing yet); inline (one line in a sentence or table cell, with no bar); label (a micro-label above the figure).
+  The range bar is readable without colour: a band from low to high and a tick at the figure.
+  The words next to it give the same numbers, so the bar is hidden from screen readers.
 -->
 <script lang="ts">
   import { share as shareOf, stateOf, pct, count, type Share } from './rate';

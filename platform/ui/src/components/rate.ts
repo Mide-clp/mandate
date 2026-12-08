@@ -1,6 +1,6 @@
-// The one rule for printing a rate, the same as go/rate: k of n with its 90% Wilson range, or no figure while
-// the sample is under its minimum. A server that already sends a go/rate Share passes it
-// straight through; otherwise share(k, n, min) works it out here.
+// The one rule to print a rate, the same as go/rate.
+// It shows k of n with its 90% Wilson range. While the sample is below its minimum, it shows no figure.
+// A server that sends a go/rate Share gives it directly. Otherwise, share(k, n, min) calculates it here.
 
 export const Z90 = 1.6449;
 export const MIN_SAMPLE = 30;
@@ -30,7 +30,7 @@ export function stateOf(s: Share): RateState {
   return s.n <= 0 ? 'none' : s.value === null || s.value === undefined ? 'counts' : 'rate';
 }
 
-/** "2.3%", "9.6%", "48%": one decimal under 10%, whole from 10%. */
+/** "2.3%", "9.6%", "48%": one decimal below 10%, whole numbers from 10%. */
 export function pct(v: number): string {
   if (v <= 0) return '0%';
   if (v >= 1) return '100%';

@@ -1,22 +1,24 @@
-// The platform contrast gate: reads a tokens.json written by build-tokens.mjs (resolved per theme),
-// converts OKLCH or hex to 8-bit sRGB, computes the WCAG 2.2 ratio without rounding, and fails on a miss or on a
-// value that escapes the sRGB gamut, in both themes. Also fails when a tier 3 token reaches into tier 1 (a {color.*}
-// reference in component.tokens.json). The pair list is the app's check-contrast.mjs as it stood when
-// the tokens moved here; an app that consumes the platform tokens runs this over its own build:
+// The platform contrast gate. It reads a tokens.json from build-tokens.mjs (resolved for each theme).
+// It converts OKLCH or hex to 8-bit sRGB and calculates the WCAG 2.2 ratio without rounding.
+// In the two themes, it fails on a miss, or on a value outside the sRGB gamut.
+// It also fails when a tier 3 token references tier 1 (a {color.*} reference in component.tokens.json).
+// The pair list is the same as the list that the apps used before. An app that uses the platform tokens runs this
+// over its own build:
 //   node <repo>/platform/design/scripts/check-contrast.mjs [path/to/tokens.json] [--brand <file>]   (default: platform/design/build)
-// A brand build (build-tokens.mjs --brand) is checked the same way, in both themes, whatever its default; pass the same
-// --brand file here to also hold the brand's component-tier groups (and their paper/night variants) to the tier 1 rule.
-// A brand may declare, in a top-level "$contrast" block (build-tokens ignores $-keys), pairs it treats as decoration
-// and why, and how to treat colours outside sRGB:
+// A brand build (build-tokens.mjs --brand) gets the same check, in the two themes, for any default.
+// Give the same --brand file here to also apply the tier 1 rule to the component-tier groups of the brand (and their
+// paper/night variants).
+// In a top-level "$contrast" block (build-tokens ignores $-keys), a brand can declare pairs that are decoration, with
+// the reason, and how to treat colours outside sRGB:
 //   "$contrast": {
 //     "decorative": [ { "pairs": ["border", "border.hover"], "reason": "Hairlines; every field also has a filled face" },
 //                     { "pairs": ["ring on solid.*"], "reason": "The ring sits 2 px outside the button, on the page" } ],
 //     "gamut": "warn"            // default "fail"
 //   }
-// A pattern is a foreground token, or "<fg> on <bg>"; * matches any run of characters. Each group needs a reason. An
-// excused pair is still measured and printed with its reason, never silently dropped; a pattern that matches nothing
-// is reported. A colour outside sRGB is listed in its own section, and its pairs are measured on the clipped colour
-// the browser shows.
+// A pattern is a foreground token, or "<fg> on <bg>". * matches any run of characters. Each group needs a reason.
+// The gate still measures an excused pair and prints it with its reason. It never drops it silently.
+// It reports a pattern that matches nothing.
+// It lists a colour outside sRGB in its own section, and measures its pairs on the clipped colour that the browser shows.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -26,7 +28,7 @@ const brandFile = bi >= 0 ? argv.splice(bi, 2)[1] : null;
 const file = argv[0] ? resolve(argv[0]) : new URL('../build/tokens.json', import.meta.url);
 const T = JSON.parse(readFileSync(file, 'utf8'));
 
-let escaped = false; // set by oklchToRgb when the last colour converted lies outside sRGB (it is clipped)
+let escaped = false; // oklchToRgb sets it when the last converted colour is outside sRGB (the colour is clipped).
 const oklchToRgb = (L, C, H) => {
   const h = (H * Math.PI) / 180;
   const a = C * Math.cos(h), b = C * Math.sin(h);
@@ -59,7 +61,7 @@ const lum = ([r, g, b]) => [r, g, b]
   .reduce((y, c, i) => y + c * [0.2126, 0.7152, 0.0722][i], 0);
 const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
 
-// Resolves a dotted name; a group's own value is its DEFAULT key; bg.n1..n5 are the neutral steps.
+// Resolves a dotted name. The value of a group itself is its DEFAULT key. bg.n1..n5 are the neutral steps.
 const get = (t, name) => {
   const nm = name.match(/^bg\.n([1-5])$/);
   if (nm) return t.color.neutral[nm[1]];
@@ -82,16 +84,16 @@ const pairs = (t) => [
   ]),
   ...Object.keys(t.kind).flatMap((k) => [1, 2, 3].map((n) => [`kind.${k}`, `bg.n${n}`, 3])),
   ['tooltip.fg', 'tooltip.bg', 4.5], ['tooltip.fg.muted', 'tooltip.bg', 4.5], ['sidebar.count.fg', 'sidebar.count.bg', 4.5],
-  // Buttons: every rest face and every fill face the label sits on; the tool's on state; the link underline and the
-  // optional hard card shadow as marks on the paper surfaces.
+  // Buttons: each rest face and each fill face below the label, the on state of the tool, and the link underline and
+  // the optional hard card shadow as marks on the paper surfaces.
   ['btn.primary.fg', 'btn.primary.bg', 4.5], ['btn.primary.fill.fg', 'btn.primary.fill', 4.5], ['btn.accent.fg', 'btn.accent.bg', 4.5], ['btn.accent.fill.fg', 'btn.accent.fill', 4.5], ['btn.neutral.fill.fg', 'btn.neutral.fill', 4.5],
   ['btn.danger.fill.fg', 'btn.danger.fill', 4.5], ['btn.danger-solid.fill.fg', 'btn.danger-solid.fill', 4.5], ['btn.ghost.fill.fg', 'btn.ghost.fill', 4.5],
   ['fg.danger', 'btn.ghost.fill', 4.5], ['fg.muted', 'btn.ghost.fill', 4.5], ['tool.on.fg', 'tool.on.bg', 4.5], ['ring', 'btn.primary.bg', 3],
-  // A neutral button's hairline is decoration (its label and filled face identify it, WCAG 1.4.11 asks nothing of it),
-  // so btn.border is not held to 3:1; the field and checkbox edge (border, border.hover) still are, above.
+  // The hairline of a neutral button is decoration. Its label and filled face identify it, and WCAG 1.4.11 has no
+  // requirement for it. Thus btn.border does not need 3:1. The field and checkbox edge (border, border.hover) still do.
   ...[1, 2, 3].flatMap((n) => [['tool.border.hover', `bg.n${n}`, 3], ['link.hover', `bg.n${n}`, 4.5], ['card.shadow', `bg.n${n}`, 3]]),
-  // Illustration palette (guide/study): the one lettering token on the two surfaces a drawing can letter on, and the
-  // red accent as a meaningful mark (the stop button, Reject) on the drawing's ground and floor.
+  // Illustration palette (guide/study): the one lettering token on the two surfaces where a drawing can letter, and
+  // the red accent as a meaningful mark (the stop button, Reject) on the ground and floor of the drawing.
   ['illo.label', 'illo.ground', 4.5], ['illo.label', 'illo.floor', 4.5], ['illo.red.2', 'illo.ground', 3], ['illo.red.2', 'illo.floor', 3],
 ];
 

@@ -1,16 +1,18 @@
 <!--
-  StageTallies: a stage's counts as a small print table, today beside the last 7 days, in the stage's own words
-  (Safety check: checked, passed, dropped; Verdict: researched, watched, rejected), then what waits there now and what
-  runs. Under it, when the stage has outcomes, one split bar for the week: the passed share in ink, the dropped share
-  hatched, the rest (still on its way) blank; it fills from the left once when the page opens (reduced motion: it is
-  simply there). Every figure is also in the table, so the bar is never the only place a number lives.
+  StageTallies: the counts of a stage as a small print table, today next to the last 7 days.
+  It uses the words of the stage (Safety check: checked, passed, dropped; Verdict: researched, watched, rejected).
+  Then it shows what waits there now and what runs.
+  When the stage has outcomes, one split bar for the week is below the table.
+  The passed share is in ink, the dropped share is hatched, and the remainder (still in progress) is blank.
+  The bar fills from the left one time when the page opens. Reduced motion: it shows at once.
+  Each figure is also in the table. Thus the bar is not the only place for a number.
   Props: stage (TallyStage: label, today, week, waiting, running, words; null while loading).
   Hooks: [data-component="StageTallies"], [data-tally=<in|passed|dropped|waiting|running>] rows.
 -->
 <script lang="ts" module>
   export type StageTally = { in: number; passed: number | null; dropped: number | null };
   export type TallyWords = { in: string; passed?: string; dropped?: string; waiting?: string };
-  /** One stage's counts in its own words (shared by platform/ui). */
+  /** The counts of one stage, in its own words. */
   export type TallyStage = { label: string; today: StageTally; week: StageTally; waiting: number | null; running: number; words: TallyWords };
 </script>
 

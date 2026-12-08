@@ -1,9 +1,10 @@
 <!--
-  Coin: the Guide's coin, deliberately generic (no mark of any real token): a milled edge, an inner ring and a plain
-  five-point star. Three views: stand (on its edge in the isometric kit, its face looking down-left, thickness going
-  back), lie (flat on a floor or a stack) and face (front-on, for the close-ups and icons).
-  Tones: gold (the coin we follow), pale (the noise every source lists), bad (a pale coin with a red cross badge,
-  failed a check), paper (a dashed paper cut-out: practice money). sparkle adds the "new" glints.
+  Coin: the coin of the Guide. It is generic on purpose: it has no mark of a real token.
+  It has a milled edge, an inner ring and a plain five-point star.
+  Views: stand (on its edge in the isometric kit; its face looks down-left, and its thickness goes back),
+  lie (flat on a floor or a stack) and face (front-on, for the close-ups and icons).
+  Tones: gold (the coin that we follow), pale (the noise that each source lists), bad (a pale coin with a red cross
+  badge: it failed a check), paper (a dashed paper cut-out: practice money). sparkle adds the "new" glints.
   Props: x, y (centre on screen), r, view, tone, sparkle.
 -->
 <script lang="ts">

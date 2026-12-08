@@ -1,6 +1,6 @@
-# Reckoner (Half-Life until the rename lands) behind the public edge. From its folder:
+# Reckoner behind the public edge. From its folder:
 #   PUBLIC_IP=203.0.113.10 docker compose -f compose.yaml -f platform/deploy/public/reckoner.public.yml up -d --build
-# Both prefixes are set so this works before and after the rename; the unused ones are ignored.
+# The file sets the HALFLIFE_ and RECKONER_ variables. The app ignores the names that it does not read.
 services:
   core:
     environment:
@@ -9,9 +9,10 @@ services:
       RECKONER_DOMAIN: reckoner.${PUBLIC_IP}.sslip.io
       RECKONER_TRUST_PROXY: "true"
 
-  # Nightly pg_dump of the app's own database (bundled or external), the newest 7 kept in DATA_DIR/backups.
+  # Nightly pg_dump of the app's own database (bundled or external).
+  # The newest 7 dumps stay in DATA_DIR/backups.
   # Copy that folder off the server (RUNBOOK, Back up).
-  # (replaces Reckoner's own six-hourly dump, which was never pruned)
+  # This service replaces Reckoner's own dump every six hours.
   backup:
     image: postgres:16-alpine
     depends_on: !override {}

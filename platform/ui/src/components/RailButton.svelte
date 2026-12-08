@@ -1,9 +1,10 @@
 <!--
-  RailButton: one 38 px round tool on a stage's rail (interaction-feel tool rail: tools where the object is, state
-  visible). Icon only, or a short text face for a cycling tool (24h, 7d), so it carries a label and a designed tooltip
-  (the tip, or the label when the tool has no other words); aria-pressed when it toggles, the on state filled (tool.on).
-  The face presses to .92 under the pointer. A 44 px touch target below 1024.
-  Props: label (accessible name), tip (tooltip sentence, defaults to the label), glyph (a Glyph name) or icon (24 px
+  RailButton: one 38 px round tool on the rail of a stage. Tools are near the object, and their state is visible.
+  It shows an icon only, or a short text face for a cycling tool (24h, 7d).
+  Thus it has a label and a designed tooltip (the tip, or the label when the tool has no other words).
+  It has aria-pressed when it toggles. The on state is filled (tool.on).
+  The face presses to .92 below the pointer. Below 1024, the touch target is 44 px.
+  Props: label (accessible name), tip (tooltip sentence; default: the label), glyph (a Glyph name) or icon (24 px
   path d strings drawn at 1.5 px), text (the short face), pressed (undefined for a plain or cycling action), flip
   (mirror the glyph), kbd (the key, shown in the tooltip only when keys are on), side (tooltip side, default right), onclick.
 -->

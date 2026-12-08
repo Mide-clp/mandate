@@ -1,10 +1,11 @@
 /**
- * Scroll rise for whole page blocks (Research and Activity, after the Home desk's reveal). An attachment like
- * reveal.ts (first sight from seen.ts, never hidden while it waits), with one difference that matters for blocks
- * that hold a stage: the node goes in, then done when its own rise ends, and the CSS animates only while it is "in"
- * with fill backwards. So no transform is left on the block afterwards, and a fixed child (the phone sheet, focus
- * mode) is never trapped in its containing box. Under reduced motion, or with no IntersectionObserver, nothing is
- * marked and the block is simply there.
+ * Scroll rise for full page blocks (Research and Activity). It is an attachment, as reveal.ts is.
+ * First view comes from seen.ts. The block is never hidden while it waits.
+ * One difference is important for blocks that hold a stage:
+ * the node goes to "in", then to "done" when its own rise ends. The CSS animates only while it is "in", with fill backwards.
+ * Thus no transform stays on the block after the rise.
+ * Thus a fixed child (the phone sheet, focus mode) is not trapped in its containing box.
+ * With reduced motion, or with no IntersectionObserver, nothing is marked, and the block shows at once.
  */
 import { motion } from './motion.svelte';
 import { onFirstSight, finishUnder } from './seen';

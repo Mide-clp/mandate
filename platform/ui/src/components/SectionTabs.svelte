@@ -1,15 +1,17 @@
 <!--
-  SectionTabs: one section's pages as an underline tab strip under the page head (shared by platform/ui;
-  each app passes its own pages): 14/20, a 1 px baseline, a count in a small filled badge. The
-  current page in ink, medium weight, with a 2 px rule under it
-  that slides from the page you came from (the rule's offset is kept between pages of the same section, then eased to
-  the new tab); the rest muted, each with its count where the data exists. Phone: the strip scrolls sideways inside
-  itself and keeps the current tab in view. With onselect the tabs are buttons (sub views on one page) instead of links.
-  Props: pages ({ id, label, href?, count? }[]), current (the current page id), section (memory key for the rule),
-  label (the nav's accessible name), onselect.
+  SectionTabs: the pages of one section as an underline tab strip below the page head.
+  Each app gives its own pages. Text is 14/20, with a 1 px baseline and a count in a small filled badge.
+  The current page is in ink, medium weight, with a 2 px rule below it.
+  The rule slides from the page that you came from.
+  The rule offset is kept between pages of the same section, then it eases to the new tab.
+  The other tabs are muted, each with its count where the data exists.
+  Phone: the strip scrolls horizontally inside itself and keeps the current tab in view.
+  With onselect, the tabs are buttons (sub views on one page), not links.
+  Props: pages ({ id, label, href?, count? }[]), current (the current page id), section (the memory key for the rule),
+  label (the accessible name of the nav), onselect.
 -->
 <script lang="ts" module>
-  /** Where the rule sat on the last page, so the next page's rule can travel from there. */
+  /** The position of the rule on the last page. The rule on the next page moves from there. */
   let lastRule: { section: string; left: number; width: number } | null = null;
   export type SectionPage = { id: string; label: string; href?: string; count?: number | string | null };
 </script>
@@ -63,7 +65,7 @@
   .tab { position: relative; display: inline-flex; align-items: center; gap: 6px; height: var(--size-10); padding: 0 2px; border: 0; background: none; font: inherit; color: var(--fg-muted); text-decoration: none; white-space: nowrap; cursor: pointer; }
   @media (hover: hover) { .tab:hover { color: var(--fg); } }
   .tab[aria-current="page"] { color: var(--fg); font-weight: 500; }
-  /* Hover hint: a faint rule draws under the tab you point at; the current tab's rule is the travelling one below. */
+  /* Hover hint: a faint rule draws below the tab under the pointer. The rule of the current tab is the moving rule below. */
   .tab::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--fg); opacity: 0.3; scale: 0 1; transform-origin: left; }
   @media (hover: hover) { .tab:not([aria-current="page"]):hover::after { scale: 1 1; } }
   .rule { position: absolute; left: 0; bottom: -1px; width: 1px; height: 2px; background: var(--fg); transform-origin: left; translate: var(--x) 0; scale: var(--w) 1; pointer-events: none; }

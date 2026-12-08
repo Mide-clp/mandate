@@ -1,9 +1,10 @@
 /**
- * Arming the press entrance (entrance.ts) at first paint. The app does this in an inline script in
- * app.html so the sheet covers the very first frame; pressScript() returns that script for any app's app.html,
- * and armPress() does the same from code (for a single page app whose first frame is its own). Never under reduced
- * motion, never twice a browser session, never with ?still in the address (screenshots), and always cleared after
- * SAFETY_MS so the page can never stay hidden.
+ * Arms the press entrance (entrance.ts) at first paint.
+ * The app does this in an inline script in app.html, so the sheet covers the first frame.
+ * pressScript() returns that script for the app.html of any app.
+ * armPress() does the same from code (for a single page app that owns its first frame).
+ * It does not run with reduced motion, two times in a browser session, or with ?still in the address (screenshots).
+ * It always clears after SAFETY_MS, so the page never stays hidden.
  */
 export const SAFETY_MS = 3200;
 
@@ -23,7 +24,7 @@ export function armPress({ key = 'longtail.press', when = () => true }: { key?: 
   }
 }
 
-/** The inline first-paint script, for an app's app.html. path is the one pathname the entrance plays on. */
+/** The inline first-paint script, for the app.html of an app. path is the one pathname where the entrance plays. */
 export const pressScript = (key: string, path: string) =>
   `try{var r=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;var s=sessionStorage.getItem(${JSON.stringify(key)})==='1';` +
   `if(location.pathname===${JSON.stringify(path)}&&!r&&!s&&!/[?&]still\\b/.test(location.search)){document.documentElement.classList.add('press','intro');` +

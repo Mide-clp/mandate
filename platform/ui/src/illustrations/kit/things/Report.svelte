@@ -1,6 +1,6 @@
 <!--
-  Report: the final review's report, a plum folder lying open with its pages and the reviewer's seal. Drawn at its own
-  origin (the middle of the folder on the surface it lies on).
+  Report: the report of the final review. A plum folder that lies open, with its pages and the seal of the reviewer.
+  It is drawn at its own origin (the middle of the folder on its surface).
 -->
 <script lang="ts">
   import { TOP } from '../iso';

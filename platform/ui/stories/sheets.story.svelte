@@ -57,7 +57,7 @@
 
 <style>
   .row { display: flex; flex-wrap: wrap; gap: var(--size-3); align-items: center; margin: var(--size-3) 0 var(--size-4); }
-  /* An app canvas on bg.muted, the page a floating card sits on. */
+  /* An app canvas on bg.muted: the page under a floating card. */
   .screen-box { margin-bottom: var(--size-8); background: var(--bg-muted); border-radius: var(--radius-card); }
   .list { list-style: none; margin: 0; padding: 0; display: grid; }
   .list li { display: flex; justify-content: space-between; padding: var(--size-3) 0; border-bottom: 1px solid var(--border-subtle); }
@@ -66,7 +66,7 @@
   .facts dt { color: var(--fg-muted); }
   .facts dd { margin: 0; }
   .muted { color: var(--fg-muted); }
-  /* A stand-in for an app's phone tab bar, so the sheet and the toast show their offset above it. */
+  /* A substitute for the phone tab bar of an app, so the sheet and the toast show their offset above it. */
   .tabbar { display: none; }
   @media (width < 1024px) {
     .tabbar { display: block; position: fixed; left: 0; right: 0; bottom: 0; height: var(--layout-tabbar); background: var(--bg-surface); border-top: 1px solid var(--border-subtle); z-index: var(--z-bar); }
