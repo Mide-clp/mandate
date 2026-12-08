@@ -29,3 +29,9 @@ __pycache__/
 
 # Local data (database, keys, app files): see DATA_DIR in .env
 /data/
+
+# Notes for the people who build the app
+/requests/
+CLAUDE.md
+AGENTS.md
+/.claude/
