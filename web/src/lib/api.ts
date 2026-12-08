@@ -22,13 +22,15 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   headers.set('Accept', 'application/json');
   let res: Response;
   const reading = !init.method || init.method === 'GET';
-  for (let tries = 0; ; tries++) {
+  // After a network error a read tries 3 more times, after 2, 5 and 8 seconds, about 15 seconds in all.
+  // The core may be restarting. The page keeps its reading state meanwhile. A write never repeats by itself.
+  const AGAIN = [2000, 5000, 8000];
+  for (let tries = 0, lost = 0; ; tries++) {
     try {
       res = await fetch(path, { credentials: 'same-origin', ...init, headers });
     } catch {
-      // A read tries once more after a second, as the core may be restarting. A write never repeats by itself.
-      if (reading && tries === 0) {
-        await new Promise((r) => setTimeout(r, 1000));
+      if (reading && lost < AGAIN.length) {
+        await new Promise((r) => setTimeout(r, AGAIN[lost++]));
         continue;
       }
       throw new ApiError(0, 'offline', 'Mandate could not be reached. Check your connection and try again.');
