@@ -67,6 +67,10 @@ type Card struct {
 	// A Note that breaks these rules fails with ErrNote. A Note on a different layout also fails.
 	// The card draws line breaks as spaces.
 	Note string `json:"note,omitempty"`
+	// SumLine is one line of small type under the figure on the Result layout.
+	// It shows the sum behind the figure ("Bought 12.4 · Sold 9.1 · Fees 0.6 · Held cost 3.0 → worth now 2.7 = −0.8 SOL").
+	// The card cuts it with an ellipsis when it is wider than the card. A SumLine on a different layout fails.
+	SumLine string `json:"sum_line,omitempty"`
 }
 
 // NoteMax is the maximum length of a Note, in characters.
@@ -199,6 +203,9 @@ func CheckNote(note string) error {
 // check refuses a card with an address that is not allowed, or with a note that breaks the rules.
 // The error names the slot, never the value.
 func (c Card) check() error {
+	if c.SumLine != "" && c.Layout != Result {
+		return errors.New("sharecard: only the result layout draws a sum line")
+	}
 	if c.Note != "" {
 		if c.Layout != Statement {
 			return fmt.Errorf("%w: only the statement layout draws a note", ErrNote)
@@ -211,7 +218,7 @@ func (c Card) check() error {
 		return nil
 	}
 	slots := map[string]string{"promise": c.Promise, "chip": c.Chip, "kicker": c.Kicker, "figure": c.Figure, "unit": c.Unit,
-		"headline": c.Headline, "sub": c.Sub, "link": c.Link, "source": c.Source}
+		"headline": c.Headline, "sub": c.Sub, "link": c.Link, "source": c.Source, "sum line": c.SumLine}
 	slots["emphasis"] = c.Emphasis
 	for i, p := range c.Parts {
 		slots[fmt.Sprintf("part %d", i+1)] = p.Name + " " + p.Value + " " + p.Unit + " " + p.Note
@@ -255,6 +262,7 @@ type Template struct {
 	Alt      string         `json:"alt,omitempty"`
 	Trend    string         `json:"trend,omitempty"`
 	Emphasis string         `json:"emphasis,omitempty"`
+	SumLine  string         `json:"sum_line,omitempty"`
 	// Findings, if set, makes the list of a Result from data[Findings.Each].
 	// A Chart holds numbers, so set it on the filled Card.
 	Findings *FindingsTemplate `json:"findings,omitempty"`
@@ -322,6 +330,7 @@ func (t Template) Fill(data map[string]any) (Card, error) {
 	c.Alt = one("alt", t.Alt, data)
 	c.Trend = one("trend", t.Trend, data)
 	c.Emphasis = one("emphasis", t.Emphasis, data)
+	c.SumLine = one("sum line", t.SumLine, data)
 	c.Layout = t.Layout
 	if err != nil {
 		return Card{}, err
