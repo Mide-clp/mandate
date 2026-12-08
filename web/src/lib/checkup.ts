@@ -167,6 +167,8 @@ export type CheckupView = {
   finished_at: string | null;
   /** The maker's browser; Share is the live share link, maker only. */
   mine: boolean;
+  /** the maker, or a signed-in member of the kept team it is of, can share it */
+  can_share?: boolean;
   share: ShareLink | null;
   shared: boolean;
 };

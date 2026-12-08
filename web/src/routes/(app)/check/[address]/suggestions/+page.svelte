@@ -79,7 +79,7 @@
             <span class="no"><b>Suggestion {s.id}</b><small>{ddt(s.created_at)}</small></span>
             <span class="what"><b>{s.title.replace(/\.?$/, '.')}</b><small>{s.why.reading}</small></span>
             <span class="stt"><Mark st={MARK[s.state][0]} word={MARK[s.state][1]} />{#if s.state !== 'open'}<small>{s.state_words}</small>{/if}</span>
-            <a class="more" href={`${base}/suggestions/${s.id}`}>Open<Icon name="right" /></a>
+            <a class="more" href={`${base}/suggestions/${s.id}`}>See it<Icon name="right" /></a>
           </li>
         {/each}
       </ul>

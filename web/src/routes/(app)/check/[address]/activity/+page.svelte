@@ -19,7 +19,7 @@
   let items = $state<ActItem[]>([]);
   let next = $state<string | null>(null);
   let backTo = $state<string | null>(null);
-  let counts = $state<Record<ActKind, number>>({ in: 0, out: 0, swap: 0, other: 0 });
+  let counts = $state<Record<ActKind, number>>({ in: 0, out: 0, swap: 0, failed: 0, other: 0 });
   let missed = $state('');
   let err = $state('');
   let more = $state('');
@@ -29,7 +29,7 @@
     items = [...items, ...p.items];
     next = p.next;
     backTo = p.read_back_to ?? backTo;
-    for (const k of ['in', 'out', 'swap', 'other'] as ActKind[]) counts[k] += p.counts[k] ?? 0;
+    for (const k of ['in', 'out', 'swap', 'failed', 'other'] as ActKind[]) counts[k] += p.counts[k] ?? 0;
     if (p.missed_words) missed = p.missed_words;
   }
   $effect(() => {
@@ -39,7 +39,7 @@
     items = [];
     next = null;
     backTo = null;
-    counts = { in: 0, out: 0, swap: 0, other: 0 };
+    counts = { in: 0, out: 0, swap: 0, failed: 0, other: 0 };
     missed = '';
     err = '';
     more = '';
@@ -61,10 +61,10 @@
       busy = false;
     }
   }
-  const MARK: Record<ActKind, [St, string]> = { in: ['holds', 'In'], out: ['out', 'Out'], swap: ['holds', 'Swap'], other: ['unknown', 'Other'] };
-  const n = $derived(counts.in + counts.out + counts.swap + counts.other);
+  const MARK: Record<ActKind, [St, string]> = { in: ['holds', 'In'], out: ['out', 'Out'], swap: ['holds', 'Swap'], failed: ['unknown', 'Failed'], other: ['unknown', 'Other'] };
+  const n = $derived(counts.in + counts.out + counts.swap + counts.failed + counts.other);
   const parts = $derived(
-    [counts.in && `${counts.in} in`, counts.out && `${counts.out} out`, counts.swap && `${counts.swap} ${counts.swap === 1 ? 'swap' : 'swaps'}`, counts.other && `${counts.other} with no coins moved`].filter(Boolean) as string[]
+    [counts.in && `${counts.in} coming in`, counts.out && `${counts.out} going out`, counts.swap && `${counts.swap} ${counts.swap === 1 ? 'swap' : 'swaps'}`, counts.failed && `${counts.failed} that failed`, counts.other && `${counts.other} with no coins moved`].filter(Boolean) as string[]
   );
   const and = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
   const head = $derived(!first ? '' : !n ? 'No transactions in 90 days.' : !next ? `In 90 days: ${and(parts)}.` : `Since ${dd(backTo)}: ${and(parts)}.`);

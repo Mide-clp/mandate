@@ -73,7 +73,19 @@
   const member = $derived(canWrite(me));
   const broken = $derived(lines.filter((l) => l.state === 'breached').length);
   const outside = $derived(lines.filter((l) => l.state === 'tripping').length);
-  const suggOpen = $derived(openSuggestions(sugg).length > 0);
+  // what is suggested, said apart from what is broken: a change for a broken rule, none yet for one, or a change
+  // for something else (who must sign)
+  const suggLine = $derived.by(() => {
+    if (paused) return '';
+    const open = openSuggestions(sugg), out: string[] = [];
+    const brokenNos = lines.filter((l) => l.state === 'breached').map((l) => l.number);
+    const forBroken = open.filter((x) => x.why.rule_number != null && brokenNos.includes(x.why.rule_number));
+    const bare = brokenNos.filter((n) => !forBroken.some((x) => x.why.rule_number === n)).length;
+    if (forBroken.length) out.push(`A change is suggested for ${forBroken.length === 1 && brokenNos.length === 1 ? 'it' : forBroken.length === 1 ? 'one of them' : 'them'}.`);
+    if (bare) out.push(`Mandate suggests no change for ${bare === 1 ? (brokenNos.length === 1 ? 'it' : 'one of them') : `${bare} of them`} yet.`);
+    for (const x of open.filter((x) => !forBroken.includes(x))) out.push(`${brokenNos.length ? 'For something else, Mandate suggests' : 'Mandate suggests'}: ${x.title.replace(/\.?$/, '.')}`);
+    return out.join(' ');
+  });
   const watchPart = $derived(ctl?.parts.find((p) => p.part === 'watch') ?? null);
   const paused = $derived(!!ctl?.killed || !!policy?.watch_paused || !!watchPart?.paused);
   const who = (by: string | null | undefined) => (!by ? '' : by === 'operator' ? 'Mandate' : by === app.wallet ? 'you' : short(by));
@@ -82,7 +94,7 @@
   const head = $derived.by(() => {
     if (paused) return 'Mandate is paused for this team. Nothing is checked or suggested.';
     const n = lines.length, first = `${n} ${n === 1 ? 'rule' : 'rules'}.`;
-    if (broken) return `${first} ${broken} ${broken === 1 ? 'is' : 'are'} broken${suggOpen ? ', and a change is suggested' : ''}.`;
+    if (broken) return `${first} ${broken} ${broken === 1 ? 'is' : 'are'} broken.`;
     if (outside) return `${first} ${outside} ${outside === 1 ? 'is outside its limit' : 'are outside their limits'}. None is broken.`;
     return `${first} ${lines.every((l) => l.state === 'holding') ? 'Every one is within its limit.' : 'None is outside its limit.'}`;
   });
@@ -249,6 +261,7 @@
     <p class="eyebrow">{@render crumb()} · Rules{#if team.name}{' · '}<span class="mono">{short(team.treasury.multisig)}</span>{/if}</p>
     <h1 class="h1">{head}</h1>
     <p class="lede">{#if paused}{#if pausedBy?.by}Paused by {who(pausedBy.by)}{pausedBy.at ? ` on ${ddt(pausedBy.at)}` : ''}. {/if}The rules and their history stay as they are.{:else}Mandate checks each rule {hourly} against what Solana and CoinGecko say. A rule breaks only after several checks in a row outside its limit, and each rule says how many.{/if}</p>
+    {#if suggLine}<p class="lede sg"><a href={`${back}/suggestions`}>{suggLine}</a></p>{/if}
     {#if !member}<p class="note vis">You are reading this as a visitor. A member of this Squads signs in to change a limit or pause Mandate.</p>{/if}
   </header>
   {#if said}<p class="saidline" role="status">{said}</p>{/if}
@@ -283,13 +296,13 @@
                     <text x={c.L} y={c.H - 6} font-size="12" fill="var(--ink-3)">{c.from}</text>
                     <text x={c.tx} y={c.H - 6} font-size="12" fill="var(--ink-3)" text-anchor="end">{c.to}</text>
                   </svg>
-                  <p class="cap">One point a day, then the last three checks.</p>
+                  <p class="cap">The line: one point a day for the last week, then the last three checks.</p>
                 {:else}
                   <p class="muted">There are not enough checks to draw yet. The chart starts after the second check.</p>
                 {/if}
                 {#if hs.length}
                   <div class="day" role="img" aria-label="The last {hs.length} hourly checks">{#each hs as h, i (i)}<i class={h}></i>{/each}</div>
-                  <p class="cap">The last {hs.length} hourly checks, oldest first.</p>
+                  <p class="cap">The boxes: each of the last {hs.length} hourly checks, oldest first.</p>
                 {/if}
               </div>
               <div>
@@ -397,6 +410,7 @@
 <style>
   .acts { margin-top: 22px; display: flex; gap: 8px; flex-wrap: wrap; }
   .vis { margin-top: 14px; }
+  .sg { margin-top: 10px; }
   .fl { margin-top: 16px; }
   .none { padding: 16px 0; }
   .saidline { margin-top: 18px; padding: 10px 14px; border-left: 3px solid var(--ink); background: var(--sunk); font-size: 14px; }

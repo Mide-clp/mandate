@@ -1,14 +1,13 @@
 <!-- Treasury research: the holdings page, for a Squads treasury. Every coin the treasury holds that is worth
      researching, with its note and conditions; each row opens the one shared coin page. Read by the Squads
-     address (GET /api/squads/{address}/coins); for a kept team a coin tied to a broken rule or a waiting proposal
+     address (GET /api/squads/{address}/coins); for a kept team a coin tied to a broken rule or an open suggestion
      comes first. -->
 <script lang="ts">
   import { page } from '$app/state';
   import { app } from '$lib/state/app.svelte';
   import { looksLikeAddress } from '$lib/checkup';
   import { whatIs } from '$lib/lookup';
-  import { FIXED, teamAt } from '$lib/squads/team';
-  import { kept } from '$lib/squads/kept.svelte';
+  import { teamAt } from '$lib/squads/team';
   import { short } from '$lib/format';
   import WalletPage from '$lib/kit/WalletPage.svelte';
   import Foot from '$lib/kit/Foot.svelte';
@@ -49,19 +48,13 @@
     })().catch(() => a === address && (st = 'failed')).finally(() => clearTimeout(slow));
     return () => clearTimeout(slow);
   });
-  const isKept = $derived(kept.of(address));
 </script>
 
 <svelte:head><title>Treasury research{name ? ` of ${name}` : ''} · Mandate</title><meta name="robots" content="noindex, nofollow" /></svelte:head>
 
 {#if st === 'ready' && vault}
-  <WalletPage address={vault} treasury={name || 'this Squads'} squads={squads || address} />
-  {#if isKept}
-    <section class="sec">
-      <header><h2 class="h2">When a coin's condition breaks</h2></header>
-      <p class="prose">Mandate says so here and on the Overview. When a rule of the team breaks and the rules allow it, Mandate works out a change and suggests it. {FIXED}</p>
-    </section>
-  {/if}
+  <!-- the team's address heads the page for every visitor; the coins are read by it -->
+  <WalletPage address={squads || address} treasury={name || 'this Squads'} squads={squads || address} />
 {:else if st === 'opening' || st === 'slow'}
   <header class="ph" aria-busy="true"><p class="eyebrow">Treasury research · <span class="mono">{short(address)}</span></p><h1 class="h1"><span class="skel h" aria-hidden="true"></span><span class="vh">Opening the treasury</span></h1><p class="lede say" role="status">{st === 'slow' ? 'Reading this treasury from Solana…' : ''}</p></header>
   <div class="skrows" aria-hidden="true">{#each [0, 1, 2, 3] as i (i)}<div><span class="skel" style="width:{[18, 24, 15, 21][i]}%"></span><span class="skel" style="width:{[42, 35, 48, 30][i]}%"></span></div>{/each}</div>

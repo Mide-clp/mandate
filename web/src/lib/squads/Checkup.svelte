@@ -404,11 +404,11 @@
         </div>
         <span class="btns">
           {#if !wallet}<a class="btn go" href={`/check/${encodeURIComponent(squads)}/keep`}>Check this {every(app.mode?.check_minutes)}</a>{/if}
-          <a class="btn" class:go={wallet} href={`/wallet/${encodeURIComponent(wallet ? rep.address : rep.vault || rep.address)}`}>See its coins</a>
+          <a class="btn" class:go={wallet} href={wallet ? `/wallet/${encodeURIComponent(rep.address)}` : `/check/${encodeURIComponent(squads)}/coins`}>See its coins</a>
           <button class="btn" disabled={!!busy} onclick={again}>Check it again</button>
         </span>
       </div>
-      {#if cu?.mine}
+      {#if cu?.can_share ?? cu?.mine}
         <div class="sharing">
           <h3 class="h3">Share</h3>
           {#if cu.share && !stopped}

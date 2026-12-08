@@ -65,9 +65,10 @@
   type Need = { st: St; head: string; line: string; href: string; go: string };
   const needs = $derived.by<Need[]>(() => {
     const out: Need[] = [];
+    // a broken rule first, then what is suggested: each on its own line, never joined
+    for (const l of brokenRules) out.push({ st: 'broken', head: 'A rule is broken', line: l.sentence.replace(/\.?$/, '.'), href: `${base}/rules?r=${l.number}`, go: 'Open the rule' });
     for (const s of opened) out.push({ st: 'out', head: 'A change is suggested', line: `${s.title.replace(/\.?$/, '.')} A member proposes it in Squads.`, href: `${base}/suggestions/${s.id}`, go: 'See the suggestion' });
     if (chainWaiting) out.push({ st: 'out', head: chainWaiting === 1 ? 'A proposal waits for your signers' : `${chainWaiting} proposals wait for your signers`, line: 'Your team made it in Squads; your signers approve it there.', href: `${base}/suggestions`, go: 'See proposals' });
-    for (const l of brokenRules) out.push({ st: 'broken', head: 'A rule is broken', line: l.sentence.replace(/\.?$/, '.'), href: `${base}/rules?r=${l.number}`, go: 'Open the rule' });
     for (const p of rep?.parts ?? []) if (p.grade === 'work') out.push({ st: 'broken', head: `${p.name} needs work`, line: p.line, href: `${base}/checkup`, go: 'Open the check-up' });
     return out;
   });
@@ -81,7 +82,9 @@
   const checkedOn = $derived(rep ? dd(rep.as_of) : '');
   const PARTS = ['signing', 'money', 'runway', 'days'];
   const SWORD: Record<Suggestion['state'], string> = { open: 'Open', done: 'Done', dismissed: 'Dismissed' };
-  const coinsLine = (cs: Vaults['vaults'][number]['coins']) => cs.slice(0, 3).map((c) => `${c.amount != null ? tokens(c.amount) + ' ' : ''}${c.symbol || short(c.mint)}`).join(' · ');
+  // a little of a coin is never "0": under 0.01 it shows two figures (0.00042 SOL)
+  const amt = (n: number) => (n > 0 && n < 0.01 ? String(Number(n.toPrecision(2))) : tokens(n));
+  const coinsLine = (cs: Vaults['vaults'][number]['coins']) => cs.slice(0, 3).map((c) => `${c.amount != null ? amt(c.amount) + ' ' : ''}${c.symbol || short(c.mint)}`).join(' · ');
 </script>
 
 <svelte:head><title>{m?.name || 'Squads'} {short(address)} · Mandate</title><meta name="robots" content="noindex, nofollow" /></svelte:head>

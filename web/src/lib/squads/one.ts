@@ -46,7 +46,7 @@ export type Vault = {
   read_at: string | null;
 };
 export type Vaults = { multisig: string; total_usd: number | null; sentence: string; read_at: string | null; vaults: Vault[] };
-export type ActKind = 'in' | 'out' | 'swap' | 'other';
+export type ActKind = 'in' | 'out' | 'swap' | 'failed' | 'other';
 export type ActItem = {
   signature: string;
   at: string;

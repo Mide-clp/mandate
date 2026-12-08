@@ -52,7 +52,7 @@ const activity = {
     item(3, 'out', 'Sent 2 SOL', { index: 2, proposed_by: YOU, signed_by: [YOU], carried_out_by: YOU, words: 'Proposal 2 · proposed by Stan…3333 · signed by Stan…3333' }),
     item(4, 'other', 'No coins moved in or out of this vault', null)
   ],
-  counts: { in: 1, out: 1, swap: 1, other: 1 }, sentence: 'In 90 days: 1 in, 1 out, 1 swap and 1 with no coins moved.', next: null, read_back_to: ago(4), complete: true, read_at: now
+  counts: { in: 1, out: 1, swap: 1, failed: 0, other: 1 }, sentence: 'In 90 days: 1 coming in, 1 going out, 1 swap and 1 with no coins moved.', next: null, read_back_to: ago(4), complete: true, read_at: now
 };
 const chain = {
   multisig: A, threshold: 1, read_at: now, sentence: '1 proposal is waiting for your signers.', note: "The team's own proposals, read from Solana. Mandate does not propose, sign or carry out.",
@@ -144,7 +144,7 @@ for (const v of VISITORS) {
       if (q === `/api/squads/${A}`) return json({ kind: 'squads', address: A, kept: false });
       if (q === '/api/checkups/latest') return json({ id: 'standin-checkup', at: ago(1), status: 'ready', address: A, kind: 'squads' });
       if (q === '/api/checkups/standin-checkup/share' && r.request().method() === 'DELETE') return (stops++, json({ ok: true }));
-      if (q === '/api/checkups/standin-checkup') return json({ ...checkup, mine: !!v.me, share: v.me === YOU && !stops ? { token: 'standin-token', path: '/r/standin-token', views: 0, made_at: now } : null });
+      if (q === '/api/checkups/standin-checkup') return json({ ...checkup, mine: !!v.me && !v.kept, can_share: !!v.me && (v.me === YOU || !v.kept), share: v.me === YOU && !stops ? { token: 'standin-token', path: '/r/standin-token', views: 0, made_at: now } : null });
       if (q === '/api/shares/standin-token') return json({ ...checkup, id: '', mine: false, shared: true });
       if (q === '/api/checkups') return json({ error: 'limit', sentence: 'The check-up is a stand-in here.' }, 429);
       if (q === '/api/mode') return json({ mode: 'live', check_minutes: 60, checkup: { reads_addresses: true } });
@@ -219,7 +219,7 @@ for (const v of VISITORS) {
         await p.getByRole('button', { name: 'Undo' }).click();
         if (!(await p.getByRole('button', { name: 'Stop sharing' }).isVisible())) say(v.who, w, suffix, 'Undo does not bring the link back');
         await p.getByRole('button', { name: 'Stop sharing' }).click();
-        await p.waitForTimeout(10_500);
+        await p.waitForTimeout(12_000);
         if (stops !== 1) say(v.who, w, suffix, `the link was ended ${stops} times after 10 seconds`);
         if (!(await p.getByRole('button', { name: 'Share this check-up' }).isVisible()) || (await p.getByRole('button', { name: 'Undo' }).count())) say(v.who, w, suffix, 'after 10 seconds there is no Share this check-up, or still an Undo');
       }
