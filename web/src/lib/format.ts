@@ -39,7 +39,14 @@ export const pct = (share: number | null | undefined, digits = 1) => {
   const p = share * 100, a = Math.abs(p), sign = p < 0 ? MINUS : '';
   if (a === 0) return '0%';
   if (a < 0.01) return 'under 0.01%';
-  return sign + a.toFixed(a < 1 ? Math.max(2, digits) : digits) + '%';
+  const d = a < 1 ? Math.max(2, digits) : digits;
+  // Almost all never rounds up to 100%: it prints 99.9%. A whole 100% prints with no decimals.
+  if (a < 100 && Number(a.toFixed(d)) >= 100) {
+    const e = Math.max(d, 1);
+    return sign + (Number(a.toFixed(e)) < 100 ? a.toFixed(e) : (100 - 10 ** -e).toFixed(e)) + '%';
+  }
+  if (a === 100) return sign + '100%';
+  return sign + a.toFixed(d) + '%';
 };
 
 /** An address in its short form, Abc1…xYz2, the same as the core's checkup.Short. The interface never prints the full form. */
