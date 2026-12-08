@@ -889,6 +889,15 @@ func (b *builder) money() error {
 			if l.Above {
 				mo.Grade = GradeWork
 			}
+			// a coin with no price may be most of it: that leads, and the
+			// share among the priced coins follows
+			if mo.Partial && mo.Grade == GradeGood {
+				mo.Line = fmt.Sprintf("Mandate cannot price %s, so it cannot say how much of %s is in one coin.", unpricedWords, your)
+				mo.Say = fmt.Sprintf("Of the coins it has prices for, %s is in one coin, %s. ", l.Share.Display, l.Symbol) + suggest
+				if mo.Exit != nil && mo.Exit.PoolDepth != nil && mo.Exit.PoolDepth.Value != nil && *mo.Exit.PoolDepth.Value > 0 {
+					mo.Say += fmt.Sprintf(" %s's biggest market holds %s.", l.Symbol, mo.Exit.PoolDepth.Display)
+				}
+			}
 		}
 		if mo.Partial && mo.Grade == GradeGood {
 			mo.Grade = GradeUnknown
