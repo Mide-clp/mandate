@@ -157,6 +157,9 @@ type Balances struct {
 	Slot     uint64         `json:"slot"`
 	ReadAt   time.Time      `json:"read_at"`
 	Raw      []Raw          `json:"-"`
+	// Unread counts token accounts the node returned unparsed: they hold
+	// something Mandate cannot read as a token balance
+	Unread int `json:"unread,omitempty"`
 }
 
 // NonZero is the token accounts holding more than zero.
@@ -208,18 +211,7 @@ func ReadBalances(ctx context.Context, c Caller, owner wallet.PublicKey) (*Balan
 			Value []struct {
 				Pubkey  string `json:"pubkey"`
 				Account struct {
-					Data struct {
-						Parsed struct {
-							Info struct {
-								Mint        string `json:"mint"`
-								Owner       string `json:"owner"`
-								TokenAmount struct {
-									Amount   string `json:"amount"`
-									Decimals int    `json:"decimals"`
-								} `json:"tokenAmount"`
-							} `json:"info"`
-						} `json:"parsed"`
-					} `json:"data"`
+					Data json.RawMessage `json:"data"`
 				} `json:"account"`
 			} `json:"value"`
 		}
@@ -227,7 +219,25 @@ func ReadBalances(ctx context.Context, c Caller, owner wallet.PublicKey) (*Balan
 			return nil, fmt.Errorf("getTokenAccountsByOwner: %w", err)
 		}
 		for _, a := range v.Value {
-			info := a.Account.Data.Parsed.Info
+			// an account the node could not parse comes back as
+			// [base64, "base64"]: no token balance Mandate can read
+			var data struct {
+				Parsed struct {
+					Info struct {
+						Mint        string `json:"mint"`
+						Owner       string `json:"owner"`
+						TokenAmount struct {
+							Amount   string `json:"amount"`
+							Decimals int    `json:"decimals"`
+						} `json:"tokenAmount"`
+					} `json:"info"`
+				} `json:"parsed"`
+			}
+			if len(a.Account.Data) == 0 || a.Account.Data[0] != '{' || json.Unmarshal(a.Account.Data, &data) != nil || data.Parsed.Info.Mint == "" {
+				b.Unread++
+				continue
+			}
+			info := data.Parsed.Info
 			if _, err := wallet.ParsePublicKey(a.Pubkey); err != nil {
 				return nil, fmt.Errorf("token account %q: %w", a.Pubkey, err)
 			}

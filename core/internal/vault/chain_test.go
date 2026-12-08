@@ -140,12 +140,14 @@ func TestReadBalancesBothPrograms(t *testing.T) {
 	owner := k(5)
 	f.lamports[owner.String()] = 2_500_000_000
 	f.tokens[wallet.TokenProgram.String()] = []string{tokenItem(k(6), k(7), owner, "41000000000", 9), tokenItem(k(8), k(10), owner, "0", 6)}
-	f.tokens[wallet.Token2022Program.String()] = []string{tokenItem(k(11), k(12), owner, "18446744073709551615", 2)}
+	f.tokens[wallet.Token2022Program.String()] = []string{tokenItem(k(11), k(12), owner, "18446744073709551615", 2),
+		// an account the node could not parse: base64 data, skipped and counted
+		fmt.Sprintf(`{"pubkey":%q,"account":{"data":["AAAA","base64"]}}`, k(13).String())}
 	b, err := ReadBalances(context.Background(), serve(t, f), owner)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b.Lamports != 2_500_000_000 || b.Slot != 4242 || len(b.Tokens) != 3 || len(b.NonZero()) != 2 {
+	if b.Lamports != 2_500_000_000 || b.Slot != 4242 || len(b.Tokens) != 3 || len(b.NonZero()) != 2 || b.Unread != 1 {
 		t.Fatalf("%+v", b)
 	}
 	if b.Tokens[2].Program != "token-2022" || b.Tokens[2].Amount != 18446744073709551615 {
