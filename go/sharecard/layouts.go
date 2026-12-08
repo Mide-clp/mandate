@@ -53,6 +53,7 @@ type resultGeometry struct {
 	column                              bool // square: the sentence under the figure
 	colGap                              float64
 	headPx, subPx, sGap                 float64
+	sumTop, sumPx                       float64
 	barTop, barH, barGap, barBottom     float64
 	legPx, legGap                       float64
 	wentTop, wentHPx, wentListTop       float64
@@ -60,9 +61,9 @@ type resultGeometry struct {
 }
 
 var resultGeo = map[Size]resultGeometry{
-	Wide: {kTop: 36, kBottom: 10, icon: 56, figPx: 96, unitPx: 40, figGap: 14, resGap: 36, headPx: 26, subPx: 22, sGap: 6,
+	Wide: {kTop: 36, kBottom: 10, icon: 56, figPx: 96, unitPx: 40, figGap: 14, resGap: 36, headPx: 26, subPx: 22, sGap: 6, sumTop: 14, sumPx: 19,
 		barTop: 28, barH: 24, barGap: 4, barBottom: 12, legPx: 22, legGap: 40, wentTop: 26, wentHPx: 18, wentListTop: 6, wentPx: 22, wentGap: 6, wentIcon: 20},
-	Square: {kTop: 56, kBottom: 10, icon: 72, figPx: 132, unitPx: 52, figGap: 14, column: true, colGap: 20, headPx: 34, subPx: 28, sGap: 6,
+	Square: {kTop: 56, kBottom: 10, icon: 72, figPx: 132, unitPx: 52, figGap: 14, column: true, colGap: 20, headPx: 34, subPx: 28, sGap: 6, sumTop: 18, sumPx: 24,
 		barTop: 44, barH: 32, barGap: 4, barBottom: 16, legPx: 26, legGap: 40, wentTop: 44, wentHPx: 22, wentListTop: 12, wentPx: 26, wentGap: 12, wentIcon: 24},
 }
 
@@ -153,6 +154,14 @@ func (r *Renderer) drawResult(c Card, s Size) (*image.RGBA, error) {
 		drawFig(y + (h-rowH)/2)
 		drawS(y + (h-sH)/2)
 		y += h
+	}
+
+	// The sum line: one line of small type under the figure, cut to the width of the card.
+	if c.SumLine != "" {
+		sum := r.st(r.reg, rg.sumPx, p.muted)
+		y += rg.sumTop
+		sum.draw(img, x0, y+sum.baseline(), sum.fit(strings.Join(strings.Fields(c.SumLine), " "), cw))
+		y += sum.line()
 	}
 
 	// The bar and its legend in one line. The parts are 4 px apart in a fully rounded track.

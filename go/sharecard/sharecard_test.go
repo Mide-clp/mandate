@@ -196,6 +196,13 @@ var reckonerBoth = func() sharecard.Card {
 	return c
 }()
 
+// Tare's review card with its sum line under the figure.
+func tareResultSum(t *testing.T) sharecard.Card {
+	c := tareResult(t)
+	c.SumLine = "Bought 42.10 · Sold 51.86 · Fees 5.48 · Held cost 3.20 → worth now 3.20 = +9.76 SOL"
+	return c
+}
+
 func renderer(t *testing.T, th sharecard.Theme, o sharecard.Options) *sharecard.Renderer {
 	t.Helper()
 	r, err := sharecard.New(th, o)
@@ -218,6 +225,7 @@ func TestGolden(t *testing.T) {
 		{"halflife", halflife.Theme(), func(*testing.T) sharecard.Card { return halfLifeCard }},
 		{"mandate", mandate.Theme(), func(*testing.T) sharecard.Card { return mandateCard }},
 		{"tare-result", tare.Theme(), tareResult},
+		{"tare-result-sum", tare.Theme(), tareResultSum},
 		{"reckoner-list", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerList }},
 		{"reckoner-narrative", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerNarrative }},
 		{"reckoner-note", reckoner.Theme(), func(*testing.T) sharecard.Card { return reckonerNote }},
@@ -638,5 +646,27 @@ func TestChartSpan(t *testing.T) {
 	c.Chart = &ch
 	if r.Key(c, sharecard.Wide) == r.Key(reckonerNarrative, sharecard.Wide) {
 		t.Error("a span did not change the key")
+	}
+}
+
+func TestSumLineOnlyOnResult(t *testing.T) {
+	r := renderer(t, tare.Theme(), sharecard.Options{})
+	c := tareCard(t)
+	c.SumLine = "Bought 1 · Sold 2 = +1 SOL"
+	if _, err := r.PNG(c, sharecard.Wide); err == nil {
+		t.Fatal("a sum line on the cost layout was drawn")
+	}
+	res := tareResult(t)
+	res.SumLine = "Paid from " + fakeAddr
+	if _, err := r.PNG(res, sharecard.Wide); !errors.Is(err, sharecard.ErrAddress) {
+		t.Fatalf("address in the sum line: %v", err)
+	}
+	tpl := tareResultTemplate
+	tpl.SumLine = "Total {{.net}} SOL"
+	if f, err := tpl.Fill(map[string]any{"sample": true, "who": "w", "period": "p", "checked": 1, "sold": 1, "made": true,
+		"net": "9.76", "from": "a", "to": "b", "rose": "1", "costs": "1", "code": "x", "parts": []any{}, "went": []any{}}); err != nil {
+		t.Fatalf("fill: %v", err)
+	} else if f.SumLine != "Total 9.76 SOL" {
+		t.Fatalf("filled sum line %q", f.SumLine)
 	}
 }

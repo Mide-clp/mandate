@@ -66,7 +66,7 @@ type Options struct {
 
 // Version changes when a release draws the same card differently.
 // Then the renderer draws cached images again.
-const Version = "2"
+const Version = "3"
 
 // New checks the theme and returns its renderer.
 // The colours must parse, and the fonts must load.

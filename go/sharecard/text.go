@@ -82,8 +82,29 @@ func (s style) baseline() float64 {
 	return (s.line()-(asc+desc))/2 + asc
 }
 
+// fallback is plain text for characters that a theme's font may not have.
+var fallback = map[rune]string{'→': "->", '←': "<-", '−': "-", '×': "x", '…': "...", '≈': "~"}
+
+// glyphs replaces each character the font does not have with its plain form from fallback.
+// The font leaves a blank space for a missing character, so "cost → worth" would read "cost   worth".
+func (s style) glyphs(text string) string {
+	ff := s.ff()
+	var b strings.Builder
+	for _, r := range text {
+		if _, ok := ff.GlyphAdvance(r); !ok {
+			if f, has := fallback[r]; has {
+				b.WriteString(f)
+				continue
+			}
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
+}
+
 // width measures the advance of a string in px.
 func (s style) width(text string) float64 {
+	text = s.glyphs(text)
 	ff := s.ff()
 	w := 0.0
 	prev := rune(-1)
@@ -103,6 +124,7 @@ func (s style) width(text string) float64 {
 
 // draw paints text with its baseline at (x, y) and returns the advance.
 func (s style) draw(dst draw.Image, x, y float64, text string) float64 {
+	text = s.glyphs(text)
 	ff := s.ff()
 	src := image.NewUniform(s.colour)
 	start := x
