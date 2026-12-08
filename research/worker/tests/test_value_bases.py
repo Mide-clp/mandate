@@ -36,11 +36,22 @@ class Bases(unittest.TestCase):
     def test_fees_sum_the_parent_protocol(self):
         f = vb.Fees.__new__(vb.Fees)
         f.table = [{"parentProtocol": "parent#jito", "total30d": 2.0e6}, {"parentProtocol": "parent#jito", "total30d": 3.5e6},
-                   {"parentProtocol": "parent#other", "total30d": 9e6}, {"name": "Raydium AMM", "total30d": 4e6}]
+                   {"parentProtocol": "parent#other", "total30d": 9e6}, {"name": "Raydium AMM", "total30d": 4e6},
+                   {"name": "Solana", "category": "Chain", "total30d": 11.7e6}]
         f.error, f.parents, f.alone = None, {"jito-governance-token": "parent#jito"}, {"raydium": "Raydium AMM"}
+        f.chains = {"solana": "Solana"}
         self.assertEqual(f.of("jito-governance-token")[0], 5.5e6)
         self.assertEqual(f.of("raydium")[0], 4e6)
         self.assertIsNone(f.of("bonk")[0])
+        self.assertEqual(f.of("solana"), (11.7e6, "DefiLlama, fees paid on Solana"))
+
+    def test_sol_is_solana_not_its_wrapper(self):
+        self.assertEqual(vb.resolve_id("So11111111111111111111111111111111111111112"), "solana")
+
+    def test_a_chain_is_not_compared_with_payment_coins(self):
+        self.assertIn("BTC", vb.PAYMENT_CHAINS)
+        self.assertNotIn("ETH", vb.PAYMENT_CHAINS)
+        self.assertEqual(vb.pick_category(["CoinList Launchpad", "Smart Contract Platform"]), ["Smart Contract Platform"])
 
 
 BASES = [{"key": "fees"}, {"key": "fdv_fees"}, {"key": "volume"}]

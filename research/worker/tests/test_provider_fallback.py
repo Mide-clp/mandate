@@ -18,6 +18,7 @@ import contextlib
 import io
 import json
 import tempfile
+import os
 import unittest
 import uuid
 from pathlib import Path
@@ -466,6 +467,13 @@ class DatabaseTests(unittest.TestCase):
         cls.raw = json.loads(CASES.read_text())["policy_13_oct"]
 
     def setUp(self):
+        # provider choice only asks whether a key is there; nothing is called,
+        # so a stand-in lets these run on a machine with no provider key
+        keys = {f"{k}_API_KEY": "fake-provider-key" for k in ("ANTHROPIC", "GEMINI", "DEEPSEEK")}
+        keys.update({f"{k}_API_KEY_FILE": "" for k in ("ANTHROPIC", "GEMINI", "DEEPSEEK")})
+        stub = mock.patch.dict(os.environ, keys)
+        stub.start()
+        self.addCleanup(stub.stop)
         self.saved = replay.save_state(self.conn)
         self.caps = {r["provider"]: (r["daily_cap_usd"], r["monthly_cap_usd"])
                      for r in self.conn.execute("select provider, daily_cap_usd, monthly_cap_usd from provider_settings").fetchall()}

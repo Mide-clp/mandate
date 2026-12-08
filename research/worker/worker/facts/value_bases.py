@@ -34,7 +34,7 @@ MIN_PEERS = 3  # a median of fewer peers is no basis
 
 # CoinGecko categories that say where or by whom, not what the coin does:
 # no peer set is drawn from them.
-GENERIC = ("ecosystem", "portfolio", "made in", "binance", "coinbase", "alleged", "world liberty",
+GENERIC = ("ecosystem", "portfolio", "launchpad", "made in", "binance", "coinbase", "alleged", "world liberty",
            "index", "gmci", "tokenized", "proof of", "fan token", "airdrop", "launchpool", "megadrop", "holdings",
            "top 100", "listing", "fdv", "dwf", "a16z", "jump", "multicoin", "pantera", "delphi", "galaxy")
 
@@ -82,12 +82,22 @@ def _llama_ids() -> tuple[dict[str, str], dict[str, str]]:
     return parents, alone
 
 
+def _llama_chains() -> dict[str, str]:
+    """CoinGecko id to DefiLlama chain name (solana: Solana, binancecoin:
+    BSC): a chain's fees are the fees table's row of category Chain."""
+    def ok(p: Any) -> Optional[str]:
+        return None if isinstance(p, list) and p else "DefiLlama gave no chain list"
+    p, _, _ = cached_json("llama_chains", "v2", "https://api.llama.fi/v2/chains", TTL_DEFILLAMA_SLUGS, timeout=40, validator=ok)
+    return {str(x["gecko_id"]): str(x.get("name") or "") for x in (p or []) if x.get("gecko_id")}
+
+
 class Fees:
     """30-day fees by CoinGecko id, from two cached DefiLlama tables."""
 
     def __init__(self) -> None:
         self.table, self.error = _llama_fees_table()
         self.parents, self.alone = _llama_ids() if self.table else ({}, {})
+        self.chains = _llama_chains() if self.table else {}
 
     def of(self, coin_id: str) -> tuple[Optional[float], str]:
         """The coin's protocol fees over 30 days and where they came from."""
@@ -103,6 +113,11 @@ class Fees:
             for x in self.table:
                 if x.get("name") == name and _num(x.get("total30d")) is not None:
                     return _num(x["total30d"]), f"DefiLlama, {name}"
+        if coin_id in self.chains:
+            name = self.chains[coin_id]
+            for x in self.table:
+                if (x.get("category") or "") == "Chain" and x.get("name") == name and _num(x.get("total30d")) is not None:
+                    return _num(x["total30d"]), f"DefiLlama, fees paid on {name}"
         return None, "DefiLlama has no fees for it"
 
 
@@ -137,9 +152,23 @@ GENERIC_EXACT = {"governance", "dao", "infrastructure"}
 # only after every narrower one.
 BROAD = ("decentralized finance (defi)", "smart contract platform", "layer 1 (l1)", "exchange-based tokens", "meme")
 
+# The categories a chain's own coin (SOL, ETH, BNB) is compared within.
+CHAIN_CATEGORIES = ("layer 1 (l1)", "smart contract platform")
+
+# Chains that move a coin and sell little else: their fees are a sliver of
+# their value, so beside them a chain that apps run on (SOL, ETH, BNB) would
+# read hundreds of times cheap. Not a chain coin's peers.
+PAYMENT_CHAINS = {"BTC", "XRP", "DOGE", "XMR", "ZEC", "LTC", "BCH", "XLM", "BSV", "ETC", "DASH", "KAS", "HBAR"}
+
 # Coins that are another coin in a wrapper, or a dollar: never a peer.
 NOT_A_PEER = re.compile(r"(?i)\b(wrapped|staked|restaked|bridged|stablecoin|usd|eur|dollar|euro)\b")
 STABLE_SYMBOLS = {"DAI", "USDC", "USDT", "USDS", "USDE", "FDUSD", "PYUSD", "USD1", "EURC"}
+
+
+# Addresses that stand for a chain's own coin, not a token on it: SOL's
+# address is the wrapped-SOL mint, which CoinGecko files as "wrapped-solana"
+# among crypto-backed tokens.
+NATIVE = {"So11111111111111111111111111111111111111112": "solana"}
 
 
 def resolve_id(mint: str) -> str:
@@ -148,6 +177,8 @@ def resolve_id(mint: str) -> str:
     contract lookup (one call, cached). '' when neither knows it."""
     if not mint:
         return ""
+    if mint in NATIVE:
+        return NATIVE[mint]
     p, _, _ = cached_json("llama_protocols2", "lite", "https://api.llama.fi/lite/protocols2", TTL_DEFILLAMA_SLUGS, timeout=40,
                           validator=lambda x: None if isinstance(x, dict) else "DefiLlama gave no protocol list")
     for x in ((p or {}).get("parentProtocols") or []) + ((p or {}).get("protocols") or []):
@@ -231,7 +262,11 @@ def build(coin_id: str, symbol: str = "", record: Optional[dict] = None) -> dict
 
     names = _categories()
     tried = 0
-    for cat in pick_category(list(record.get("categories") or [])):
+    cats = pick_category(list(record.get("categories") or []))
+    if coin_id in fees.chains:
+        # a chain's own coin is valued against other chains' coins
+        cats = [c for c in cats if c.lower() in CHAIN_CATEGORIES] + [c for c in cats if c.lower() not in CHAIN_CATEGORIES]
+    for cat in cats:
         cid = names.get(cat)
         if not cid:
             continue
@@ -239,7 +274,8 @@ def build(coin_id: str, symbol: str = "", record: Optional[dict] = None) -> dict
         rows = _largest(cid) or []
         peers = []
         for r in rows:
-            if r.get("id") == coin_id or len(peers) >= PEERS or not is_peer(r):
+            if r.get("id") == coin_id or len(peers) >= PEERS or not is_peer(r) or \
+                    (coin_id in fees.chains and str(r.get("symbol") or "").upper() in PAYMENT_CHAINS):
                 continue
             pf, _ = fees.of(r.get("id") or "")
             pm = multiples(_num(r.get("market_cap")), _num(r.get("fully_diluted_valuation")), pf, _num(r.get("total_volume")))
