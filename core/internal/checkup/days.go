@@ -275,7 +275,7 @@ func (b *builder) oneDay(ctx context.Context, nd namedDay, d *MarketDay) {
 				d.FixSaves.Display = aboutWords(reading.Money(about(math.Abs(saves))))
 				switch {
 				case saves >= 1:
-					d.FixLine = fmt.Sprintf("With the fix, you would have lost %s less.", d.FixSaves.Display)
+					d.FixLine = fmt.Sprintf("With the fix, it would have lost %s less.", d.FixSaves.Display)
 				case saves <= -1:
 					d.FixLine = fmt.Sprintf("The fix would not help on this day: it moves money into %s, which fell more than %s.", fx.BuySymbol, fx.SellSymbol)
 				}
@@ -305,13 +305,13 @@ func idsOf(t *dayToken) []int64 {
 	return t.ids
 }
 
-// daysPart is the fourth line from the two days: "You would have lost
+// daysPart is the fourth line from the two days: "This treasury would have lost
 // about $9,100 on 10 October 2025." and "And about $2,530 on 11 March 2023."
 // The grade (2 market days, or Could not check) never repeats the line.
 func daysPart(kind string, days []MarketDay) (grade, line, say string) {
-	who := "You"
+	who := "This treasury" // anyone may check any address
 	if kind == KindWallet {
-		who = "This wallet" // anyone may have entered it
+		who = "This wallet"
 	}
 	var done, failed []MarketDay
 	for _, d := range days {

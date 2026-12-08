@@ -475,7 +475,7 @@ func (s *Server) findCheckup(w http.ResponseWriter, r *http.Request) (store.Chec
 
 func (s *Server) view(cu store.Checkup) checkupView {
 	v := checkupView{ID: cu.ID, Address: cu.Address, Kind: cu.Kind, Status: cu.Status, Error: cu.Error, Step: cu.Step, StepDetail: cu.StepDetail,
-		Report: cu.Report, Retries: cu.Retries, CreatedAt: cu.CreatedAt, FinishedAt: cu.FinishedAt, FactsBase: "/api/checkups/" + cu.ID + "/"}
+		Report: checkup.Reword(cu.Report), Retries: cu.Retries, CreatedAt: cu.CreatedAt, FinishedAt: cu.FinishedAt, FactsBase: "/api/checkups/" + cu.ID + "/"}
 	if len(v.StepDetail) == 0 {
 		v.StepDetail = json.RawMessage("{}")
 	}

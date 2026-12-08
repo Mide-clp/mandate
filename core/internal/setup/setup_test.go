@@ -23,7 +23,7 @@ func TestPrototypeSample(t *testing.T) {
 	if g.Line != "2 of this team's 3 signers must approve before money moves." {
 		t.Fatal(g.Line)
 	}
-	if g.Say != "That is below the Solana security standard, which asks for at least 3 of 5 for a treasury of $1.3 million. You could lose only 1 signer before the treasury cannot move money. The standard asks for more than 1. There is no waiting time before money moves." {
+	if g.Say != "That is below the Solana security standard, which asks for at least 3 of 5 for a treasury of $1.3 million. This team could lose only 1 signer before the treasury cannot move money. The standard asks for more than 1. There is no waiting time before money moves." {
 		t.Fatal(g.Say)
 	}
 	want := map[string]string{"threshold": Work, "spare": Work, "timelock": Good, "config": Good, "limits": Good, "people": Unknown}
@@ -112,7 +112,7 @@ func TestHours(t *testing.T) {
 // signatures needed when those are what fails).
 func TestSayAgreesWithGrade(t *testing.T) {
 	g := Check(Input{Threshold: 2, Signers: 3, SpendingLimits: cnt(0), TreasuryUSD: usd(20_000)})
-	if g.Grade != Work || strings.Contains(g.Say, "meets") || !strings.HasPrefix(g.Line, "You could lose only 1 signer") ||
+	if g.Grade != Work || strings.Contains(g.Say, "meets") || !strings.HasPrefix(g.Line, "This team could lose only 1 signer") ||
 		!strings.HasPrefix(g.Say, "2 of this team's 3 signers must approve") {
 		t.Fatalf("%s %q %q", g.Grade, g.Line, g.Say)
 	}

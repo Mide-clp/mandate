@@ -177,15 +177,15 @@ func Check(in Input) Grade {
 
 	// Spare signers: one lost key must not lock the treasury.
 	spare := in.Signers - in.Threshold
-	sp := Row{Key: "spare", What: "Signers you could lose", Here: fmt.Sprintf("%d", spare),
+	sp := Row{Key: "spare", What: "Signers it could lose", Here: fmt.Sprintf("%d", spare),
 		Standard: "More than 1, so one lost key cannot lock the treasury", Grade: Good,
 		Formula: fmt.Sprintf("Members who can approve, less signatures needed = %d - %d.", in.Signers, in.Threshold)}
 	if spare < 2 {
 		sp.Grade = Work
 		if spare <= 0 {
-			fails = append(fails, "If any one signer loses a key, the treasury cannot move money. The standard asks for more than 1 signer you could lose.")
+			fails = append(fails, "If any one signer loses a key, the treasury cannot move money. The standard asks for more than 1 signer it could lose.")
 		} else {
-			fails = append(fails, fmt.Sprintf("You could lose only %s before the treasury cannot move money. The standard asks for more than 1.", plural(spare, "signer")))
+			fails = append(fails, fmt.Sprintf("This team could lose only %s before the treasury cannot move money. The standard asks for more than 1.", plural(spare, "signer")))
 		}
 	}
 	add(sp)

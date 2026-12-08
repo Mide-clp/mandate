@@ -386,7 +386,7 @@ func (s *Service) setupFacts(ctx context.Context, sc store.Scope, g *gathered, t
 		at = g.now
 	}
 	chain := func(name, label string, v float64, unit string, text *string) (int64, error) {
-		return s.Store.AddChain(ctx, sc, store.ChainFact{Name: name, Label: label, Subject: t.Multisig, SubjectLabel: "Your Squads",
+		return s.Store.AddChain(ctx, sc, store.ChainFact{Name: name, Label: label, Subject: t.Multisig, SubjectLabel: "This Squads",
 			Unit: unit, Value: &v, Text: text, Slot: t.Slot, At: at, ResponseHash: hash, JSONPath: name})
 	}
 	var err error
@@ -432,7 +432,7 @@ func (s *Service) spendingLimits(ctx context.Context, sc store.Scope, g *gathere
 		text = strconv.Itoa(n)
 	}
 	id, err := s.Store.AddChain(ctx, sc, store.ChainFact{Name: "spending_limits", Label: "Amounts a member can spend alone", Subject: multisig,
-		SubjectLabel: "Your Squads", Unit: "count", Value: &v, Text: &text, At: g.now, ResponseHash: hash, JSONPath: "result.length"})
+		SubjectLabel: "This Squads", Unit: "count", Value: &v, Text: &text, At: g.now, ResponseHash: hash, JSONPath: "result.length"})
 	if err != nil {
 		return
 	}
@@ -1028,7 +1028,7 @@ func (b *builder) signing() error {
 		return ""
 	}
 	spare := float64(in.Signers - in.Threshold)
-	id, err := b.s.Store.AddDerived(ctx, b.sc, store.Derived{Name: "spare_signers", Label: "Signers you could lose", Subject: g.found.Multisig, SubjectLabel: "Your Squads",
+	id, err := b.s.Store.AddDerived(ctx, b.sc, store.Derived{Name: "spare_signers", Label: "Signers it could lose", Subject: g.found.Multisig, SubjectLabel: "This Squads",
 		Unit: "count", Value: &spare, Formula: rowFormula("spare"), Parents: facts["threshold"], At: g.now})
 	if err != nil {
 		return err
