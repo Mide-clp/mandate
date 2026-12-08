@@ -15,6 +15,7 @@ import (
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/coinresearch"
 	"github.com/mide-clp/mandate/internal/desk"
+	"github.com/mide-clp/mandate/internal/holdings"
 	"github.com/mide-clp/mandate/internal/keys"
 	"github.com/mide-clp/mandate/internal/store"
 )
@@ -58,6 +59,15 @@ func useCoinResearch(ctx context.Context, srv *api.Server, st *store.Store, pool
 		})
 	}
 	srv.Desk = svc.Handler(srv.Desk)
+	// a wallet's or treasury's row counts the same conditions as the coin's page
+	srv.CoinConditions = func(ctx context.Context, mint string) (holdings.ConditionsSum, bool) {
+		o, err := svc.Research(ctx, mint)
+		if err != nil || o.AllConditions.Total == 0 {
+			return holdings.ConditionsSum{}, false
+		}
+		c := o.AllConditions
+		return holdings.ConditionsSum{State: c.State, Total: c.Total, Holding: c.Holding, Close: c.Close, Broken: c.Broken, NotChecked: c.NotChecked}, true
+	}
 	if diveStarter != nil && svc.Engine != nil {
 		diveStarter.Progress = svc.Progress // POST and GET /api/coin/{q}/dive read the research as it stands
 	}

@@ -23,3 +23,21 @@ func TestMergeHoldings(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 }
+
+// A row counts the research's conditions, as the coin's page does.
+func TestConditionsSum(t *testing.T) {
+	c := ConditionsSum{Total: 5, Holding: 5}
+	if c.Worst() != notes.Holds || c.Tally() != "5 of 5 within limit" {
+		t.Fatal(c.Worst(), c.Tally())
+	}
+	c = ConditionsSum{Total: 5, Holding: 3, Close: 1, NotChecked: 1}
+	if c.Worst() != notes.Close || c.Tally() != "3 of 5 within limit, 1 close to its limit, 1 not checked yet" {
+		t.Fatal(c.Worst(), c.Tally())
+	}
+	if c := (ConditionsSum{Total: 2, NotChecked: 2}); c.Worst() != notes.Unknown {
+		t.Fatal(c.Worst())
+	}
+	if c := (ConditionsSum{Total: 3, Holding: 1, Broken: 2}); c.Worst() != notes.Broken || c.Tally() != "1 of 3 within limit, 2 broken" {
+		t.Fatal(c.Worst(), c.Tally())
+	}
+}

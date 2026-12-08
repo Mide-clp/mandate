@@ -184,6 +184,10 @@ type Left struct {
 
 // Service builds Holdings pages.
 type Service struct {
+	// Conditions is the coin research's count of a coin's conditions, the
+	// one its page shows; ok false when the research has none. Nil: rows
+	// count their note's conditions.
+	Conditions func(ctx context.Context, mint string) (ConditionsSum, bool)
 	// Notes reads wallets and serves notes. Its Chain and Market are the
 	// wallets' own (their own daily cap); notes start only through
 	// StartNote.
@@ -478,6 +482,12 @@ func (s *Service) fill(ctx context.Context, p Page, address string, hs []notes.H
 			}
 			row.Note = &Note{ID: out.ID, Call: out.Call, WrittenAt: out.WrittenAt, Conditions: out.Conditions}
 			row.Worst, row.Tally = Worst(out.Conditions), Tally(out.Conditions)
+			// the coin's page leads with the research's conditions: the row says the same
+			if s.Conditions != nil {
+				if sum, ok := s.Conditions(ctx, row.Mint); ok && sum.Total > 0 {
+					row.Worst, row.Tally = sum.Worst(), sum.Tally()
+				}
+			}
 			if row.Worst == notes.Broken {
 				views, err := s.Notes.DB.Conditions(ctx, n.ID)
 				if err != nil {
@@ -690,6 +700,45 @@ func Worst(cs []notes.ConditionOut) string {
 		}
 	}
 	return w
+}
+
+// ConditionsSum is the coin research's one count of every condition on a
+// coin (the coin page's), by state.
+type ConditionsSum struct {
+	State      string // broken, close, unchecked or holds
+	Total      int
+	Holding    int
+	Close      int
+	Broken     int
+	NotChecked int
+}
+
+// Worst is the sum's state as a row's worst state.
+func (c ConditionsSum) Worst() string {
+	switch {
+	case c.Broken > 0:
+		return notes.Broken
+	case c.Close > 0:
+		return notes.Close
+	case c.Holding == 0:
+		return notes.Unknown
+	}
+	return notes.Holds
+}
+
+// Tally is the sum in a row's words: "4 of 5 within limit, 1 close to its limit".
+func (c ConditionsSum) Tally() string {
+	out := []string{fmt.Sprintf("%d of %d within limit", c.Holding, c.Total)}
+	if c.Close > 0 {
+		out = append(out, fmt.Sprintf("%d close to %s", c.Close, map[bool]string{true: "its limit", false: "their limits"}[c.Close == 1]))
+	}
+	if c.Broken > 0 {
+		out = append(out, fmt.Sprintf("%d broken", c.Broken))
+	}
+	if c.NotChecked > 0 {
+		out = append(out, fmt.Sprintf("%d not checked yet", c.NotChecked))
+	}
+	return strings.Join(out, ", ")
 }
 
 // Tally is a row's marks in words: "2 of 4 within limit,

@@ -23,6 +23,7 @@ import (
 	"github.com/mide-clp/mandate/internal/chainread"
 	"github.com/mide-clp/mandate/internal/check"
 	"github.com/mide-clp/mandate/internal/checkup"
+	"github.com/mide-clp/mandate/internal/holdings"
 	"github.com/mide-clp/mandate/internal/store"
 )
 
@@ -118,6 +119,9 @@ type Server struct {
 	Wallets http.Handler
 	// List serves /api/list (internal/list), a signed-in wallet's own list.
 	List http.Handler
+	// CoinConditions is the coin research's count of every condition on a
+	// coin, as its page shows it; ok false when it has none. Nil: none.
+	CoinConditions func(ctx context.Context, mint string) (holdings.ConditionsSum, bool)
 	// Forget removes what Mandate keeps for a wallet beyond its sessions
 	// and sign-in records (its list), for DELETE /api/me. Nil: nothing more.
 	Forget func(ctx context.Context, wallet string) error

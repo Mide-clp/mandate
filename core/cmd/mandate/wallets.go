@@ -43,6 +43,12 @@ func useWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 	// through StartNote, on the notes' own service and limits.
 	reader := &notes.Service{DB: notes.DB{Pool: pool}, Chain: chain, Market: cgc, Stables: check.DefaultStables}
 	svc := &holdings.Service{Notes: reader,
+		Conditions: func(ctx context.Context, mint string) (holdings.ConditionsSum, bool) {
+			if srv.CoinConditions == nil {
+				return holdings.ConditionsSum{}, false
+			}
+			return srv.CoinConditions(ctx, mint)
+		},
 		Connected: func() bool { return keys.Has(keys.SolanaRPC) && cgc.Live() },
 		Signed: func(r *http.Request) string {
 			if srv.Guard == nil {
@@ -64,8 +70,8 @@ func useWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 		}
 	}
 	srv.Wallets = svc.Handler()
-	myWallets(srv, st, pool, svc) // the switcher: a signed-in wallet's checked wallets, labels and teams
-	useSquads(srv, st, pool, svc) // a Squads treasury's coins, and whether a team keeps rules on it
+	myWallets(srv, st, pool, svc)     // the switcher: a signed-in wallet's checked wallets, labels and teams
+	useSquads(srv, st, pool, svc)     // a Squads treasury's coins, and whether a team keeps rules on it
 	useSquadsTeam(srv, st, pool, svc) // one Squads read from Solana: members, vaults, activity, proposals
-	mySquads(srv, st, pool, svc)  // Your Squads: saved with a name, and the ones the signed-in wallet is a member of
+	mySquads(srv, st, pool, svc)      // Your Squads: saved with a name, and the ones the signed-in wallet is a member of
 }
