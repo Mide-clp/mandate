@@ -359,6 +359,34 @@ func (s *Service) now() time.Time {
 	return time.Now().UTC()
 }
 
+// knownName names a coin its page could not: CoinGecko's Solana list, the
+// coin's own gathered facts, then any wallet's read that held it. Empty
+// when none knows it.
+func (s *Service) knownName(ctx context.Context, mint, name string) (string, string) {
+	if sym, n := s.Named(ctx, mint); sym != "" {
+		return sym, orName(name, n)
+	}
+	if s.Pool == nil {
+		return "", name
+	}
+	var sym, n string
+	if s.Pool.QueryRow(ctx, `select coalesce(nullif(pack->>'symbol', ''), symbol, ''), coalesce(nullif(pack->>'name', ''), name, '')
+		from mandate.coin_research where mint = $1`, mint).Scan(&sym, &n) == nil && sym != "" {
+		return sym, orName(name, n)
+	}
+	if s.Pool.QueryRow(ctx, `select symbol, name from mandate.analyst_holding where mint = $1 and symbol <> '' order by read_at desc limit 1`, mint).Scan(&sym, &n) == nil && sym != "" {
+		return sym, orName(name, n)
+	}
+	return "", name
+}
+
+func orName(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
 // ErrSource means a source could not be read while finding the coin.
 var ErrSource = coinpage.ErrSource
 
@@ -379,6 +407,9 @@ func (s *Service) Coin(ctx context.Context, q string) (Coin, error) {
 		return out, err
 	}
 	out.ID, out.Mint, out.Symbol, out.Name, out.FactsBase = base.Mint, base.Mint, base.Symbol, base.Name, base.FactsBase
+	if out.Symbol == "" && out.Mint != "" {
+		out.Symbol, out.Name = s.knownName(ctx, out.Mint, out.Name)
+	}
 	sym := out.Symbol
 	if sym == "" {
 		sym = notes.ShortAddress(out.Mint)
