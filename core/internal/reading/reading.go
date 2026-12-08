@@ -131,6 +131,9 @@ func Months(v float64, fixed bool) string {
 	if v >= 0 && v < 0.1 {
 		return "under a week"
 	}
+	if v >= 120 {
+		return "more than 10 years" // a runway that long is not a number anyone plans by
+	}
 	n := fmt.Sprintf("%.1f", v)
 	if !fixed {
 		n = trim(n)

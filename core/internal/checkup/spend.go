@@ -83,33 +83,50 @@ func (sp Spend) Value(prices map[string]float64) Valued {
 // the last SpendDays days and keeps those that took money out and brought
 // nothing back. progress is told how many have been read, of how many.
 func EstimateSpend(ctx context.Context, c vault.Caller, owner string, now time.Time, maxTx int, progress func(read, of int)) (Spend, error) {
+	return EstimateSpendAll(ctx, c, []string{owner}, now, maxTx, progress)
+}
+
+// EstimateSpendAll is EstimateSpend over a team's vaults read as one
+// treasury: a transaction counts once whichever vaults it touched, and money
+// moved from one of the vaults to another is not spending (the treasury
+// as a whole sent nothing). maxTx is shared by all the vaults.
+func EstimateSpendAll(ctx context.Context, c vault.Caller, owners []string, now time.Time, maxTx int, progress func(read, of int)) (Spend, error) {
 	from := now.Add(-SpendDays * 24 * time.Hour)
 	var sigs []sigInfo
-	before := ""
-	done, capped := false, false
-	for !done {
-		page, err := signatures(ctx, c, owner, min(1000, maxTx-len(sigs)+10), before)
-		if err != nil {
-			return Spend{}, err
-		}
-		for _, s := range page {
-			if !s.at().IsZero() && s.at().Before(from) {
+	seen := map[string]bool{}
+	capped := false
+	set := map[string]bool{}
+	for _, owner := range owners {
+		set[owner] = true
+	}
+	for _, owner := range owners {
+		before := ""
+		done := false
+		for !done {
+			page, err := signatures(ctx, c, owner, min(1000, maxTx-len(sigs)+10), before)
+			if err != nil {
+				return Spend{}, err
+			}
+			for _, s := range page {
+				if !s.at().IsZero() && s.at().Before(from) {
+					done = true
+					break
+				}
+				if s.failed() || seen[s.Signature] {
+					continue
+				}
+				if len(sigs) == maxTx { // more in the window than the cap reads
+					done, capped = true, true
+					break
+				}
+				seen[s.Signature] = true
+				sigs = append(sigs, s)
+			}
+			if len(page) == 0 {
 				done = true
-				break
+			} else {
+				before = page[len(page)-1].Signature
 			}
-			if s.failed() {
-				continue
-			}
-			if len(sigs) == maxTx { // more in the window than the cap reads
-				done, capped = true, true
-				break
-			}
-			sigs = append(sigs, s)
-		}
-		if len(page) == 0 {
-			done = true
-		} else {
-			before = page[len(page)-1].Signature
 		}
 	}
 	sp := Spend{Days: SpendDays, Capped: capped}
@@ -133,7 +150,7 @@ func EstimateSpend(ctx context.Context, c vault.Caller, owner string, now time.T
 		if !at.IsZero() && at.Before(oldest) {
 			oldest = at
 		}
-		if out := outflow(t, owner); len(out) > 0 {
+		if out := outflow(t, set); len(out) > 0 {
 			p := Payment{Signature: s.Signature, At: at, Slot: t.Slot, Out: out}
 			p.Body, _ = json.Marshal(map[string]any{"jsonrpc": "2.0", "result": raw})
 			sum := sha256.Sum256(p.Body)
@@ -157,13 +174,14 @@ const solDust = 0.01
 // wsol is the mint SOL is counted under.
 const wsol = "So11111111111111111111111111111111111111112"
 
-// outflow reads owner's balance changes in one transaction: what it sent,
-// or nothing when it sent nothing or something came back.
-func outflow(t *txResult, owner string) map[string]float64 {
+// outflow reads the owners' balance changes in one transaction, added
+// together: what they sent, or nothing when they sent nothing or something
+// came back.
+func outflow(t *txResult, owners map[string]bool) map[string]float64 {
 	delta := map[string]float64{}
 	add := func(bs []tokenBalance, sign float64) {
 		for _, b := range bs {
-			if b.Owner != owner {
+			if !owners[b.Owner] {
 				continue
 			}
 			n, err := strconv.ParseFloat(b.UITokenAmount.Amount, 64)
@@ -175,18 +193,18 @@ func outflow(t *txResult, owner string) map[string]float64 {
 	}
 	add(t.Meta.PreTokenBalances, -1)
 	add(t.Meta.PostTokenBalances, 1)
+	lamports := 0.0
 	for i, k := range t.keys() {
-		if k != owner || i >= len(t.Meta.PreBalances) || i >= len(t.Meta.PostBalances) {
+		if !owners[k] || i >= len(t.Meta.PreBalances) || i >= len(t.Meta.PostBalances) {
 			continue
 		}
-		lamports := float64(t.Meta.PostBalances[i]) - float64(t.Meta.PreBalances[i])
+		lamports += float64(t.Meta.PostBalances[i]) - float64(t.Meta.PreBalances[i])
 		if i == 0 {
 			lamports += float64(t.Meta.Fee) // the fee is not spending
 		}
-		if sol := lamports / 1e9; math.Abs(sol) >= solDust {
-			delta[wsol] += sol
-		}
-		break
+	}
+	if sol := lamports / 1e9; math.Abs(sol) >= solDust {
+		delta[wsol] += sol
 	}
 	out := map[string]float64{}
 	for m, d := range delta {

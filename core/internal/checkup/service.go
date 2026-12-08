@@ -218,12 +218,14 @@ func (s *Service) step(ctx context.Context, id, step string, detail map[string]a
 // gathered is everything read, before the report is worked out.
 type gathered struct {
 	// vaults is how many of the team's vaults were read as its treasury
-	vaults  int
-	found   *Found
-	now     time.Time
-	bals    *chainread.Balances
-	balHash string
-	cg      *cg.Client
+	vaults int
+	// vaultAddrs are the vaults read, the first the one found
+	vaultAddrs []string
+	found      *Found
+	now        time.Time
+	bals       *chainread.Balances
+	balHash    string
+	cg         *cg.Client
 	// Squads only
 	setupIn  *setup.Input
 	setupIDs map[string]int64 // threshold, signers, timelock, config, limits
@@ -305,7 +307,7 @@ func (s *Service) Run(ctx context.Context, cu store.Checkup) error {
 	if len(each) > 1 {
 		bals = mergeBalances(each)
 	}
-	g.vaults = len(each)
+	g.vaults, g.vaultAddrs = len(each), addrs
 	g.bals = bals
 	g.balHash = s.saveRaw(ctx, bals.Raw, reader.Recorded())
 	if !bals.ReadAt.IsZero() {
@@ -518,7 +520,11 @@ func (s *Service) spending(ctx context.Context, sc store.Scope, cu store.Checkup
 	if maxTx <= 0 {
 		maxTx = DefaultSpendTx
 	}
-	sp, err := EstimateSpend(ctx, solanaCaller{s.RPC()}, g.found.Vault, g.now, maxTx, func(read, of int) {
+	owners := g.vaultAddrs
+	if len(owners) == 0 {
+		owners = []string{g.found.Vault}
+	}
+	sp, err := EstimateSpendAll(ctx, solanaCaller{s.RPC()}, owners, g.now, maxTx, func(read, of int) {
 		if read%10 == 0 || read == of {
 			s.step(ctx, cu.ID, StepPayments, map[string]any{"read": read, "of": of})
 		}

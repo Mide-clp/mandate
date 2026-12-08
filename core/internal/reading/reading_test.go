@@ -49,6 +49,8 @@ func TestNumberWords(t *testing.T) {
 		{Exact(0.04772), "$0.04772"},
 		{Percent(0.004), "under 0.01%"},
 		{Percent(99.96), "100%"},
+		{Months(493605.9, true), "more than 10 years"},
+		{Months(119.9, true), "119.9 months"},
 		{Percent(100), "100%"},
 		{Percent(99.94), "99.9%"},
 		{Display(0.9997, "share"), "100%"},
