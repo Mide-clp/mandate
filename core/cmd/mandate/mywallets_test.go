@@ -84,6 +84,20 @@ func TestMyWallets(t *testing.T) {
 	time.Sleep(10 * time.Millisecond)
 	do("GET", "/api/wallets/"+b, "", asMe)
 	do("GET", "/api/wallets/"+a, "", "")
+	// a team's vault, opened from its Squads, is not kept as a checked wallet
+	vault := wallet.PublicKey(sha256.Sum256([]byte("my wallets test vault"))).String()
+	if _, err := pool.Exec(ctx, `insert into mandate.team (name, multisig, created_by) values ('T', 'MuLtisigVault' || repeat('1', 31), 'test')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into mandate.treasury (team_id, name, multisig, vault) select id, 'T', multisig, $1 from mandate.team where name = 'T'`, vault); err != nil {
+		t.Fatal(err)
+	}
+	do("GET", "/api/wallets/"+vault, "", asMe)
+	var kept int
+	_ = pool.QueryRow(ctx, `select count(*) from mandate.user_wallet where address = $1`, vault).Scan(&kept)
+	if kept != 0 {
+		t.Fatal("a team's vault was kept as a checked wallet")
+	}
 	v := 1500.5
 	if err := (notes.DB{Pool: pool}).SaveHoldings(ctx, notes.WalletHash(b), "b…", now, []notes.Holding{{Rank: 1, Mint: "m", Symbol: "M", ValueUSD: &v}}, 0); err != nil {
 		t.Fatal(err)

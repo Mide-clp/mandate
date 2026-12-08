@@ -93,7 +93,7 @@ func (s *Server) postViewAs(w http.ResponseWriter, r *http.Request) {
 // when it cannot tell.
 func (s *Server) viewOnly(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if safeMethod(r.Method) || signOut(r) || r.URL.Path == "/api/operator/view-as" || s.Guard == nil {
+		if safeMethod(r.Method) || signOut(r) || r.URL.Path == "/api/operator/view-as" || readOnlyPost(r) || s.Guard == nil {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -160,6 +160,25 @@ func (s *Server) viewAsKeep(r *http.Request) bool {
 		}
 	}
 	return false
+}
+
+// readOnlyPost is a POST that changes nothing: the rules preview.
+func readOnlyPost(r *http.Request) bool {
+	return r.Method == http.MethodPost && r.URL.Path == "/api/policy/preview"
+}
+
+// ViewOnly reports whether r comes from a view-only sign-in (view-as), so
+// a route keeps nothing on its behalf: no checked wallet, no visit.
+func (s *Server) ViewOnly(r *http.Request) bool {
+	if s.Guard == nil {
+		return false
+	}
+	c, err := r.Cookie(s.Guard.Cookie())
+	if err != nil || c.Value == "" {
+		return false
+	}
+	marked, err := s.viewOnlySession(r.Context(), auth.HashID(c.Value))
+	return err != nil || marked
 }
 
 func safeMethod(m string) bool {

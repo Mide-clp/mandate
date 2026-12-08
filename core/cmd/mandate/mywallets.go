@@ -220,8 +220,11 @@ func myWallets(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hs *holding
 		rec := &statusOnly{ResponseWriter: w, code: http.StatusOK}
 		inner.ServeHTTP(rec, r)
 		a := strings.TrimPrefix(r.URL.Path, "/api/wallets/")
-		if me := signed(r); me != "" && r.Method == http.MethodGet && rec.code == http.StatusOK && !strings.Contains(a, "/") {
-			if _, err := wallet.ParsePublicKey(a); err == nil {
+		if me := signed(r); me != "" && r.Method == http.MethodGet && rec.code == http.StatusOK && !strings.Contains(a, "/") && !srv.ViewOnly(r) {
+			// a team's vault, opened from its Squads, is not a wallet the person checked
+			var vault bool
+			_ = pool.QueryRow(r.Context(), `select exists (select 1 from mandate.treasury where vault = $1)`, a).Scan(&vault)
+			if _, err := wallet.ParsePublicKey(a); err == nil && !vault {
 				ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
 				defer cancel()
 				if err := keepChecked(ctx, pool, me, a, nil); err != nil {
