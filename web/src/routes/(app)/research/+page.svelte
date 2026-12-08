@@ -47,6 +47,8 @@
   type MineAsk = { id: string; state: string; question: string; asked_at: string };
   let own = $state<Recent[]>([]);
   let ownAsks = $state<Q[]>([]);
+  /** Why each of your other coins is researched, from its own read: on your list, or a question of yours. */
+  let ownWhy = $state<Record<string, 'list' | 'asked' | ''>>({});
   const KEY = (a: string) => `mandate.research.visit.${a}`;
   let run = 0; // each wallet's read is numbered, so an answer from an earlier read is let go
   $effect(() => {
@@ -57,6 +59,7 @@
     reports = {};
     asks = [];
     own = [];
+    ownWhy = {};
     ownAsks = [];
     err = '';
     if (!a) return;
@@ -85,8 +88,10 @@
         if (n !== run) return;
         own = (x?.coins ?? []).filter((c) => c.mint);
         for (const c of own)
-          api<{ asks?: MineAsk[] }>(`/api/coin/${encodeURIComponent(c.mint)}/mine`).then((m) => {
-            if (n !== run || !m?.asks?.length) return;
+          api<{ asks?: MineAsk[]; on_list?: boolean }>(`/api/coin/${encodeURIComponent(c.mint)}/mine`).then((m) => {
+            if (n !== run) return;
+            ownWhy = { ...ownWhy, [c.mint]: m?.on_list ? 'list' : m?.asks?.length ? 'asked' : '' };
+            if (!m?.asks?.length) return;
             const sym = c.symbol || short(c.mint), add = m.asks.map((q): Q => ({ key: q.id, sym, href: `/coin/${encodeURIComponent(c.mint)}#ask-${q.id}`, question: q.question, at: q.asked_at, status: q.state }));
             ownAsks = [...ownAsks.filter((q) => !add.some((y) => y.key === q.key)), ...add];
           }, () => {});
@@ -127,7 +132,14 @@
     for (const { id, ask } of asks) if (ask.status === 'done' && ask.finished_at && Date.parse(ask.finished_at) > t) out.push({ at: ask.finished_at, sym: symOf(byId.get(id)!), head: 'Your question was answered', text: `"${ask.question}"`, href: `${coinHref(byId.get(id))}#ask-${ask.id}` });
     return out.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 12);
   });
-  const leftOut = $derived(hold?.left_out?.length ?? 0);
+  // a coin researched for you is not left out, even when the wallet's own rules leave it out
+  const leftOut = $derived((hold?.left_out ?? []).filter((x) => !(coins ?? []).some((c) => c.identifier === x.mint) && !own.some((c) => c.mint === x.mint)).length);
+  const whyWords = $derived.by(() => {
+    const list = ownExtra.filter((c) => ownWhy[c.mint] === 'list').length, asked = ownExtra.filter((c) => ownWhy[c.mint] === 'asked').length;
+    if (!ownExtra.length || list + asked < ownExtra.length) return '';
+    const parts = [coins?.length ? `${coins.length} you hold` : '', list ? `${list} on your list` : '', asked ? `${asked} you asked about` : ''].filter(Boolean);
+    return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] ?? '';
+  });
 </script>
 
 <svelte:head><title>Research · Mandate</title></svelte:head>
@@ -163,7 +175,7 @@
   <header class="ph">
     {#if total}
       <h1 class="h1">Mandate is researching {total} of {mine ? 'your' : "this wallet's"} coins.</h1>
-      <p class="lede">{FOUR}{#if leftOut}{' '}{leftOut} {leftOut === 1 ? 'coin in the wallet is' : 'coins in the wallet are'} left out, <a href={view.home}>for the reason shown beside each</a>.{/if}</p>
+      <p class="lede">{#if whyWords}{whyWords.charAt(0).toUpperCase() + whyWords.slice(1)}.{' '}{/if}{FOUR}{#if leftOut}{' '}{leftOut} {leftOut === 1 ? 'coin in the wallet is' : 'coins in the wallet are'} left out, <a href={view.home}>for the reason shown beside each</a>.{/if}</p>
       <nav class="jump" aria-label="On this page">
         <a class="chip" href="#changed">What changed<span>{changed.length}</span></a><a class="chip" href="#coins">Coins<span>{total}</span></a><a class="chip" href="#dives">Deep dives<span>{dives.length}</span></a>{#if mine}<a class="chip" href="#asks">Your questions<span>{qs.length}</span></a>{/if}
       </nav>
