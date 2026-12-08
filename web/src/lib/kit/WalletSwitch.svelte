@@ -95,6 +95,8 @@
   const shown = $derived(app.signedIn ? app.wallet : here);
   const name = $derived(app.signedIn ? 'Your wallet' : here ? view.label(here) || 'Wallet' : 'Wallets');
   const noYear = (iso: string) => day(iso).replace(/ \d{4}$/, '');
+  // core names an unnamed Squads "Squads 5xyh…7MfK"; the row already prints the address, so that name is dropped
+  const given = (n: string | null | undefined) => (!n || /^Squads \S+(…|\.\.\.)\S+$/.test(n.trim()) ? '' : n.trim());
   const needs = (n: number | null | undefined) => (n == null ? '' : n === 0 ? 'No coin needs you' : `${n} ${n === 1 ? 'coin needs' : 'coins need'} you`);
   function said(total: number | null | undefined, n: number | null | undefined, at?: string) {
     // with no value there was no review either: the needs part waits for a read
@@ -272,7 +274,7 @@
             {@const k = 's:' + t.multisig}
             <div class="rw">
               <a href="/check/{encodeURIComponent(t.multisig)}" class="row" onclick={() => close(false)}>
-                <b>{t.name || 'Squads'} <span class="mono">{short(t.multisig)}</span></b>
+                <b>{given(t.name) || 'Squads'} <span class="mono">{short(t.multisig)}</span></b>
                 {#if t.small}<small>{t.small}</small>{/if}
               </a>
               {#if t.s}
