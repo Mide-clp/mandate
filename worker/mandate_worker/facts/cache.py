@@ -24,11 +24,6 @@ ROOT = Path(os.environ.get("MANDATE_WORK_DIR") or "/tmp/mandate")
 CACHE_DIR = ROOT / "cache" / "facts"
 COUNTER_DIR = CACHE_DIR / "counters"
 
-# Mirrors thesis_store.WATCHLIST_PORTFOLIO_ID. Kept as a literal rather than an
-# import because thesis_store imports nothing from here and the cycle is not
-# worth creating for one integer.
-WATCHLIST_PORTFOLIO_ID = None
-
 GENERIC_UA = "mandate/0.1"
 
 # Cache lifetimes, in seconds. CoinGecko is the one that matters: every
@@ -66,13 +61,6 @@ def _num(val: Any) -> Optional[float]:
     except (TypeError, ValueError):
         return None
 
-
-def _env(key: str) -> Optional[str]:
-    """Read a key from its secret file (KEY_FILE) or the environment."""
-    path = os.getenv(key + "_FILE")
-    if path and Path(path).exists():
-        return Path(path).read_text().strip() or None
-    return os.getenv(key) or None
 
 
 def _memo(key: str, ttl: float, producer: Callable[[], Any]) -> Any:

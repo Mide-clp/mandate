@@ -47,12 +47,6 @@ def _float(name: str, default: float) -> float:
         return default
 
 
-def _int(name: str, default: int) -> int:
-    try:
-        return int(os.environ.get(name, "") or default)
-    except ValueError:
-        return default
-
 
 @dataclass
 class Settings:

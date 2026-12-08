@@ -9,7 +9,7 @@ ceiling and stores every answer, so a number can point at the answer it
 came from (its sha256 rides along as the field's response_hash). The disk
 cache keeps a read for an hour, so one pack and the monitor's reads that
 day cost one call each. Social activity is never fetched here:
-the core reads each watch-set coin's public Telegram channel and Discord
+the core reads each user's coin's public Telegram channel and Discord
 server once a day, and the pack reads those stored rows (social_readings).
 """
 from .cache import *  # noqa: F401,F403

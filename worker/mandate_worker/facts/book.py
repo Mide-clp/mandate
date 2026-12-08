@@ -37,17 +37,8 @@ class Book:
         t = (ticker or "").strip()
         return self._assets.get(t) or self._assets.get(t.upper())
 
-    def list_portfolios(self) -> list[dict]:
-        return []
-
     def holdings(self, portfolio_id: Any) -> list[dict]:
         return []
-
-    def position_log(self, portfolio_id: Any, ticker: str) -> list[dict]:
-        return []
-
-    def get_position_notes(self, portfolio_id: Any) -> dict:
-        return {}
 
 
 def bind(book: Optional[Book]):

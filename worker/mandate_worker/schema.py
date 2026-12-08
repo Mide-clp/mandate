@@ -22,7 +22,6 @@ PARAGRAPH_CHARS = 1600
 Kind = Literal["price", "depth", "holders", "flow", "context"]
 Verdict = Literal["refuted", "weakened", "unverifiable"]
 Decision = Literal["propose", "decline", "escalate"]
-MEMO_HEADINGS = ("Finding", "Cause", "The case against", "Decision")
 
 
 def _cut(text: Any, limit: int) -> Any:
