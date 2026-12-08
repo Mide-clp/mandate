@@ -74,20 +74,18 @@ type Summary struct {
 type token struct {
 	address, symbol, name string
 	sources               []string
-	value                 float64
 }
 
 // ErrBudget stops a run that has used its calls.
 var ErrBudget = errors.New("the collection's CoinGecko calls for today are used")
 
 type run struct {
-	c       *Collector
-	day     time.Time
-	calls   int
-	budget  int
-	reads   int
-	notes   []string
-	private bool
+	c      *Collector
+	day    time.Time
+	calls  int
+	budget int
+	reads  int
+	notes  []string
 }
 
 func (r *run) spend() error {
