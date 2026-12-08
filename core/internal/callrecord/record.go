@@ -408,7 +408,7 @@ func plural(n int, one, many string) string {
 func (r *Record) notes(ctx context.Context, mints []string) ([]*Row, map[int64]notes.CanonicalCall, error) {
 	q, err := r.Pool.Query(ctx, `select id, mint, symbol, name, coin_id, written_at, call
 		from mandate.analyst_note where status = 'ready' and written_at is not null and ($1::text[] is null or mint = any($1))
-			and id in (`+usercoins.NotesSQL+`)
+			and ($1::text[] is not null or id in (`+usercoins.NotesSQL+`))
 		order by written_at desc, id desc`, mints)
 	if err != nil {
 		return nil, nil, err
@@ -514,7 +514,7 @@ func (r *Record) brokenThisWeek(ctx context.Context, now time.Time, mints []stri
 	var n int
 	err := r.Pool.QueryRow(ctx, `select count(*) from (`+conditionsSQL+`) b(note_id, state, changed) where b.state = 'broken' and b.changed >= $1
 		and ($2::text[] is null or b.note_id in (select id from mandate.analyst_note where mint = any($2)))
-		and b.note_id in (`+usercoins.NotesSQL+`)`,
+		and ($2::text[] is not null or b.note_id in (`+usercoins.NotesSQL+`))`,
 		now.Add(-7*24*time.Hour), mints).Scan(&n)
 	return n, err
 }

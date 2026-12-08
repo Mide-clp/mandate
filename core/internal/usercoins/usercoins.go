@@ -45,7 +45,9 @@ func Has(ctx context.Context, pool *pgxpool.Pool, mint string) bool {
 
 // NotesSQL selects the ids of the notes people brought (one column, id):
 // every note but those the daily watch-set rounds wrote, which ran until
-// 7 December 2026 and are kept, never listed, counted or linked.
+// 7 December 2026. Those are never counted in Mandate's overall figures; a
+// person's own Record and Activity, scoped to the coins they brought, show
+// every note on those coins.
 const NotesSQL = `select n.id from mandate.analyst_note n where not exists (
 		select 1 from mandate.analyst_note o
 		join mandate.watchset_batch b on o.created_at >= b.started_at and o.created_at <= coalesce(b.finished_at, b.started_at + interval '3 hours')

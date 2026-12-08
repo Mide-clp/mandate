@@ -42,7 +42,7 @@ func (s *Service) Changed(ctx context.Context, mints ...[]string) (Changed, erro
 		}
 	}
 	rows, err := s.Pool.Query(ctx, `select distinct on (mint) id from mandate.analyst_note where status = 'ready'
-		and ($1::text[] is null or mint = any($1)) and id in (`+usercoins.NotesSQL+`)
+		and ($1::text[] is null or mint = any($1)) and ($1::text[] is not null or id in (`+usercoins.NotesSQL+`))
 		order by mint, written_at desc limit 500`, only)
 	if err != nil {
 		return out, err

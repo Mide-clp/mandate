@@ -362,6 +362,26 @@ func TestRecordEmptyAndRate(t *testing.T) {
 	if w, err := rec.ForWallet(ctx, "all", "WaLLetCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC", fmt.Sprintf("Mint%039d", 5)); err != nil || w.Counts.Notes != 1 || w.Sentence == "Mandate has not read this wallet." {
 		t.Fatalf("own coins, wallet not read: %+v %q %v", w.Counts, w.Sentence, err)
 	}
+	// a note the old watch set wrote on a coin is still the person's own
+	// once they bring that coin; Mandate's overall figure leaves it out
+	ws := fmt.Sprintf("Mint%039d", 7)
+	before, _ := rec.ProofOf(ctx, nil)
+	if _, err := pool.Exec(ctx, `insert into mandate.watchset_coin (rank, coin_id, symbol, mint, market_cap_usd, frozen_at, response_hash) values (1, 'ws', 'WS', $1, 1, now(), 'h')`, ws); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into mandate.watchset_batch (day, started_at, finished_at, ranks)
+		select 1, min(created_at) - interval '1 minute', max(created_at) + interval '1 minute', '1' from mandate.analyst_note where mint = $1`, ws); err != nil {
+		t.Fatal(err)
+	}
+	if w, err := rec.ForWallet(ctx, "all", "WaLLetDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD", ws); err != nil || w.Counts.Notes != 1 {
+		t.Fatalf("a watch-set note on the person's own coin: %+v %v", w.Counts, err)
+	}
+	if after, _ := rec.ProofOf(ctx, nil); after.Graded != before.Graded-1 {
+		t.Fatalf("the overall figure counts a watch-set note: %d then %d", before.Graded, after.Graded)
+	}
+	if _, err := pool.Exec(ctx, `delete from mandate.watchset_batch; delete from mandate.watchset_coin`); err != nil {
+		t.Fatal(err)
+	}
 	if w, err := rec.ForWallet(ctx, "all", "WaLLetBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"); err != nil || w.Counts.Notes != 0 || w.Sentence != "Mandate has not read this wallet." {
 		t.Fatalf("unread: %+v %v", w, err)
 	}
