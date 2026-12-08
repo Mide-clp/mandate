@@ -34,8 +34,9 @@ What you need
      curl -sI https://tare.$PUBLIC_IP.sslip.io      | grep -iE '^HTTP|strict-transport|ratelimit-policy'
      curl -sI https://reckoner.$PUBLIC_IP.sslip.io  | grep -iE '^HTTP|strict-transport'
      curl -sI https://mandate.$PUBLIC_IP.sslip.io   | grep -iE '^HTTP|strict-transport'
-   Then open each address, sign in with a wallet on Mandate (the message must name mandate.<ip>.sslip.io),
-   and make a share link on Tare (it must start with https://tare.<ip>.sslip.io).
+   Then open each address and sign in with a wallet on each: the message the wallet shows must start with
+   that app's name (tare., reckoner., mandate.<ip>.sslip.io). The public settings files set it; nothing to add.
+   Make a share link on Tare (it must start with https://tare.<ip>.sslip.io).
    Cookies must be Secure (each Set-Cookie line ends with Secure):
      curl -s -o /dev/null -D - https://tare.$PUBLIC_IP.sslip.io/api/me | grep -i set-cookie
      curl -s -o /dev/null -D - -X POST -H "Origin: https://reckoner.$PUBLIC_IP.sslip.io" -H 'Content-Type: application/json' -d '{}' https://reckoner.$PUBLIC_IP.sslip.io/api/auth/signout | grep -i set-cookie
