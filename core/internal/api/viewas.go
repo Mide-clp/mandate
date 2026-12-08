@@ -16,6 +16,8 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mide-clp/longtail-platform/go/auth"
+
+	"github.com/mide-clp/mandate/internal/notes"
 )
 
 // View as a wallet, for local testing only. With MANDATE_DEV_VIEW_AS=1 and
@@ -80,7 +82,7 @@ func (s *Server) postViewAs(w http.ResponseWriter, r *http.Request) {
 		internalError(w, err)
 		return
 	}
-	log.Printf("view-as: the operator opened a view-only sign-in as wallet %s until %s", wallet, expires.Format(time.RFC3339))
+	log.Printf("view-as: the operator opened a view-only sign-in as wallet %s until %s", notes.ShortAddress(wallet), expires.Format(time.RFC3339))
 	http.SetCookie(w, &http.Cookie{
 		Name: s.Guard.Cookie(), Value: id, Path: "/", MaxAge: int(viewAsTTL.Seconds()), Expires: expires,
 		HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: r.TLS != nil,
