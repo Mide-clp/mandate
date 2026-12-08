@@ -532,3 +532,29 @@ func TestResearchedCoinsAreRows(t *testing.T) {
 		t.Fatal("a current read is read again")
 	}
 }
+
+// A wallet's stored read under an hour old is used as it is; an older one
+// is read from Solana again when the wallet is opened.
+func TestWalletReadAgainAfterAnHour(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	now := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
+	v := 10.0
+	save := func(w string, at time.Time) {
+		if err := (notes.DB{Pool: pool}).SaveHoldings(ctx, notes.WalletHash(w), notes.ShortAddress(w), at,
+			[]notes.Holding{{Rank: 1, Mint: usdc, Symbol: "USDC", ValueUSD: &v, Amount: &v, Judged: true}}, 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	asked := false
+	s := &Service{Notes: &notes.Service{DB: notes.DB{Pool: pool}}, Now: func() time.Time { return now },
+		Connected: func() bool { asked = true; return false }}
+	save(walletA, now.Add(-30*time.Minute))
+	if _, at, _, err := s.read(ctx, walletA); err != nil || at == nil || asked {
+		t.Fatalf("a read 30 minutes old: asked Solana %v, %v", asked, err)
+	}
+	save(walletB, now.Add(-2*time.Hour))
+	if _, _, _, err := s.read(ctx, walletB); err != nil || !asked {
+		t.Fatalf("a read 2 hours old was not read again: %v", err)
+	}
+}

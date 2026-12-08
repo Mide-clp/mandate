@@ -544,12 +544,16 @@ func (s *Service) read(ctx context.Context, address string) ([]notes.Holding, *t
 	return s.readStored(ctx, address)
 }
 
+// ReadEvery is how old a wallet's stored read may be when it is opened
+// before Solana is asked again.
+const ReadEvery = time.Hour
+
 func (s *Service) readStored(ctx context.Context, address string) ([]notes.Holding, *time.Time, int, error) {
 	_, at, hs, more, err := s.Notes.DB.Holdings(ctx, notes.WalletHash(address))
 	if err != nil {
 		return nil, nil, 0, err
 	}
-	if at != nil && s.now().Sub(*at) < notes.CacheFor && !notes.Outdated(hs) {
+	if at != nil && s.now().Sub(*at) < ReadEvery && !notes.Outdated(hs) {
 		return hs, at, more, nil
 	}
 	if s.Connected != nil && !s.Connected() {
