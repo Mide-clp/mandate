@@ -65,6 +65,11 @@ func near(t *testing.T, name string, r Result, want float64, tol float64) {
 func TestRecordedScenario(t *testing.T) {
 	in := scenario()
 	near(t, "runway", Compute("runway_months", nil, in), 942734.75/84000, 0.001)
+	// a stablecoin valued at $1 counts though a thin pool prices it otherwise
+	held := in
+	held.Holdings = append([]Holding{}, in.Holdings...)
+	held.Holdings[0].Flag = "prices_disagree"
+	near(t, "runway, pegged stable with two prices", Compute("runway_months", nil, held), 942734.75/84000, 0.001)
 	lp := Compute("largest_position_share", nil, in)
 	near(t, "largest", lp, 0.52, 0.001)
 	if lp.Subject != "ORBT" {
@@ -100,8 +105,10 @@ func TestCouldNotCheck(t *testing.T) {
 		edit   func(*Inputs)
 		reason string
 	}{
-		{"prices disagree on a stable", "runway_months", nil, func(in *Inputs) { in.Holdings[0].Flag = "prices_disagree" },
-			"Could not check: prices disagree on USDC."},
+		{"prices disagree on a stable off its peg", "runway_months", nil, func(in *Inputs) {
+			off := 0.9
+			in.Holdings[0].Flag, in.Holdings[0].PriceUSD = "prices_disagree", &off
+		}, "Could not check: prices disagree on USDC."},
 		{"no burn", "runway_months", nil, func(in *Inputs) { in.MonthlyBurnUSD = nil },
 			"Could not check: no monthly spending is set."},
 		{"no stables named", "runway_months", nil, func(in *Inputs) { in.StableMints = nil },

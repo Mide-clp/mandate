@@ -259,6 +259,11 @@ func priceProblem(h Holding) string {
 	return ""
 }
 
+// pegged reports whether a holding is valued within 2% of $1.
+func pegged(h Holding) bool {
+	return h.ValueUSD != nil && h.PriceUSD != nil && math.Abs(*h.PriceUSD-1) <= 0.02+1e-9
+}
+
 // priced sums the priced vault, refusing on any disagreement.
 func priced(in Inputs) (total float64, facts []int64, note string, problem string) {
 	unpriced := []string{}
@@ -315,7 +320,10 @@ func runway(p Params, in Inputs) Result {
 		if !isStable(in, h.Mint) {
 			continue
 		}
-		if why := priceProblem(h); why != "" {
+		// two prices that differ stop the runway only when the price used
+		// is off $1: a stablecoin holding its peg on the market counts even
+		// when a thin pool prices it otherwise
+		if why := priceProblem(h); why != "" && !(h.Flag == valuation.FlagPricesDisagree && pegged(h)) {
 			return fail(why)
 		}
 		stable += *h.ValueUSD
