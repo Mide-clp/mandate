@@ -222,7 +222,7 @@
     if (id === 'runway') {
       const r = rep.runway;
       add('Stablecoins', fv(r.stablecoins));
-      add('A typical month', fv(r.monthly_spend));
+      add('Spent a month', fv(r.monthly_spend));
       add('Covers', fv(r.months));
       add('If it happens again', fv(r.if_again));
     }
