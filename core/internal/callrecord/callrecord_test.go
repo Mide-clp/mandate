@@ -354,6 +354,14 @@ func TestRecordEmptyAndRate(t *testing.T) {
 	if w, err := rec.ForWallet(ctx, "all", wa); err != nil || w.Counts.Notes != 2 || len(w.Notes) != 2 || w.Counts.Graded != 2 || w.Wallet != notes.ShortAddress(wa) {
 		t.Fatalf("scoped: %+v %v", w.Counts, err)
 	}
+	// the signed-in wallet's own Record also counts the coins it brought: a
+	// held coin left out of research and a coin on its list
+	if w, err := rec.ForWallet(ctx, "all", wa, fmt.Sprintf("Mint%039d", 2), fmt.Sprintf("Mint%039d", 5), fmt.Sprintf("Mint%039d", 0)); err != nil || w.Counts.Notes != 4 {
+		t.Fatalf("own coins: %+v %v", w.Counts, err)
+	}
+	if w, err := rec.ForWallet(ctx, "all", "WaLLetCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC", fmt.Sprintf("Mint%039d", 5)); err != nil || w.Counts.Notes != 1 || w.Sentence == "Mandate has not read this wallet." {
+		t.Fatalf("own coins, wallet not read: %+v %q %v", w.Counts, w.Sentence, err)
+	}
 	if w, err := rec.ForWallet(ctx, "all", "WaLLetBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"); err != nil || w.Counts.Notes != 0 || w.Sentence != "Mandate has not read this wallet." {
 		t.Fatalf("unread: %+v %v", w, err)
 	}

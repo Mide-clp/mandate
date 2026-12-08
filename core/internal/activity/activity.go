@@ -110,15 +110,24 @@ func NoWallet(filter string) Out {
 
 // ForWallet is Activity on the researched coins of a wallet's latest
 // holdings read only. A wallet Mandate has not read has no steps.
-func (f *Feed) ForWallet(ctx context.Context, filter, address string) (Out, error) {
+func (f *Feed) ForWallet(ctx context.Context, filter, address string, own ...string) (Out, error) {
 	_, at, hs, _, err := notes.DB{Pool: f.Pool}.Holdings(ctx, notes.WalletHash(address))
 	if err != nil {
 		return Out{}, err
 	}
 	mints := []string{}
+	seen := map[string]bool{}
 	for _, h := range hs {
-		if h.Judged {
+		if h.Judged && !seen[h.Mint] {
+			seen[h.Mint] = true
 			mints = append(mints, h.Mint)
+		}
+	}
+	// the signed-in wallet's own Activity: every coin it brought too
+	for _, m := range own {
+		if m != "" && !seen[m] {
+			seen[m] = true
+			mints = append(mints, m)
 		}
 	}
 	out, err := f.BuildFor(ctx, filter, mints)
@@ -127,7 +136,7 @@ func (f *Feed) ForWallet(ctx context.Context, filter, address string) (Out, erro
 		out.FirstNotesAt = nil
 		out.Sentence = "Nothing yet on this wallet's coins."
 		out.Sub = "Activity lists each note Mandate writes on them, each daily check and what changed in it, and each call checked after 7 days."
-		if at == nil {
+		if at == nil && len(own) == 0 {
 			out.Sentence = "Mandate has not read this wallet."
 			out.Sub = "Open the wallet to see its coins. Activity then lists what Mandate does on them."
 		}

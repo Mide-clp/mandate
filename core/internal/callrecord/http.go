@@ -58,7 +58,11 @@ func (r *Record) Handler() http.Handler {
 				problem(w, http.StatusBadRequest, "bad_wallet", "That is not a Solana wallet address.")
 				return
 			}
-			out, err = r.ForWallet(req.Context(), q.Get("f"), a)
+			var own []string
+			if r.Own != nil {
+				own = r.Own(req, a)
+			}
+			out, err = r.ForWallet(req.Context(), q.Get("f"), a, own...)
 		} else {
 			// no wallet: a person sees no note, coin or call they did not
 			// bring, only the count

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"net/http"
 	"sort"
 	"time"
 
@@ -153,6 +154,10 @@ type Out struct {
 // Record builds the Record.
 type Record struct {
 	Pool *pgxpool.Pool
+	// Own are the coins a signed-in wallet brought (its list, what it asked
+	// about or had researched, its team's treasury) when the wallet in view
+	// is that wallet; nil for anyone else's.
+	Own func(r *http.Request, address string) []string
 	// Tracker gives "since then, against SOL"; nil leaves it out.
 	Tracker *Tracker
 	Now     func() time.Time
@@ -179,17 +184,27 @@ func (r *Record) Build(ctx context.Context, f string) (Out, error) {
 
 // ForWallet is the Record on the researched coins of a wallet's latest
 // holdings read only. A wallet Mandate has not read has no notes.
-func (r *Record) ForWallet(ctx context.Context, f, address string) (Out, error) {
+func (r *Record) ForWallet(ctx context.Context, f, address string, own ...string) (Out, error) {
 	_, at, hs, _, err := notes.DB{Pool: r.Pool}.Holdings(ctx, notes.WalletHash(address))
 	if err != nil {
 		return Out{}, err
 	}
 	mints := []string{}
+	seen := map[string]bool{}
 	for _, h := range hs {
-		if h.Judged {
+		if h.Judged && !seen[h.Mint] {
+			seen[h.Mint] = true
 			mints = append(mints, h.Mint)
 		}
 	}
+	// the signed-in wallet's own Record: every coin it brought too
+	for _, m := range own {
+		if m != "" && !seen[m] {
+			seen[m] = true
+			mints = append(mints, m)
+		}
+	}
+
 	out, err := r.build(ctx, f, mints)
 	if err != nil {
 		return out, err
@@ -203,7 +218,7 @@ func (r *Record) ForWallet(ctx context.Context, f, address string) (Out, error) 
 		out.ThirtyDays = ""
 		out.Sentence = "Mandate has no note on this wallet's coins yet."
 		out.Sub = "Every note it writes on them is kept here, right or wrong."
-		if at == nil {
+		if at == nil && len(own) == 0 {
 			out.Sentence = "Mandate has not read this wallet."
 			out.Sub = "Open the wallet to see its coins. The Record then keeps every note Mandate writes on them."
 		}

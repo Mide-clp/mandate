@@ -29,7 +29,11 @@ func (s *Server) getPublicActivity(w http.ResponseWriter, r *http.Request) {
 			problem(w, http.StatusBadRequest, "bad_wallet", "That is not a Solana wallet address.")
 			return
 		}
-		out, err = s.Activity.ForWallet(r.Context(), q.Get("f"), a)
+		var own []string
+		if s.OwnCoins != nil {
+			own = s.OwnCoins(r, a)
+		}
+		out, err = s.Activity.ForWallet(r.Context(), q.Get("f"), a, own...)
 		// what a wallet did itself only to that wallet, signed in
 		if id, ok := s.identify(r); ok && id.Subject != "" && id.Subject == a && err == nil {
 			out = yourActivity(out)
@@ -37,7 +41,11 @@ func (s *Server) getPublicActivity(w http.ResponseWriter, r *http.Request) {
 		}
 	} else if id, ok := s.identify(r); ok && id.Subject != "" {
 		// no wallet named: the signed-in wallet's coins
-		out, err = s.Activity.ForWallet(r.Context(), q.Get("f"), id.Subject)
+		var own []string
+		if s.OwnCoins != nil {
+			own = s.OwnCoins(r, id.Subject)
+		}
+		out, err = s.Activity.ForWallet(r.Context(), q.Get("f"), id.Subject, own...)
 		if err == nil {
 			out = yourActivity(out)
 			out, err = s.Activity.WithYours(r.Context(), out, id.Subject)

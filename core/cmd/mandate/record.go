@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"net/http"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -15,6 +16,7 @@ import (
 	"github.com/mide-clp/mandate/internal/callrecord"
 	"github.com/mide-clp/mandate/internal/cg"
 	"github.com/mide-clp/mandate/internal/keys"
+	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/store"
 )
 
@@ -41,7 +43,8 @@ func useRecord(srv *api.Server, st *store.Store, pool *pgxpool.Pool) {
 		}
 		return nil
 	}
-	rec := &callrecord.Record{Pool: pool, Tracker: &callrecord.Tracker{CG: cgc}}
+	rec := &callrecord.Record{Pool: pool, Tracker: &callrecord.Tracker{CG: cgc}, Own: ownCoins(pool, srv)}
+	srv.OwnCoins = ownCoins(pool, srv)
 	srv.PublicRecord = rec.Handler()
 }
 
@@ -80,4 +83,34 @@ func gradeLoop(ctx context.Context, pool *pgxpool.Pool, g *callrecord.Grader) {
 			}
 		}
 	})
+}
+
+// ownCoins are the coins the signed-in wallet brought, when the wallet in
+// view is that wallet: held, its team's treasury, its list, and the coins it
+// asked about or had researched. Anyone else's wallet: nil.
+func ownCoins(pool *pgxpool.Pool, srv *api.Server) func(r *http.Request, address string) []string {
+	return func(r *http.Request, address string) []string {
+		if srv.Guard == nil {
+			return nil
+		}
+		id, ok := srv.Guard.Identify(r)
+		if !ok || id.Subject == "" || id.Subject != address {
+			return nil
+		}
+		out := mineOf(r.Context(), pool, srv, r)
+		wh := notes.WalletHash(address)
+		rows, err := pool.Query(r.Context(), `select mint from mandate.user_event where wallet_hash = $1
+			union select s.mint from mandate.research_ask a join mandate.research_subject s on s.subject_id = a.subject_id where a.wallet_hash = $1`, wh)
+		if err != nil {
+			return out
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var m string
+			if rows.Scan(&m) == nil {
+				out = append(out, m)
+			}
+		}
+		return out
+	}
 }

@@ -127,6 +127,9 @@ type Server struct {
 	// local testing only): with the admin token too, it opens a view-only
 	// sign-in as any wallet (viewas.go). Off, the route answers 404.
 	ViewAs bool
+	// OwnCoins are the coins the signed-in wallet brought when address is
+	// that wallet (its list, asks, research, team treasury); nil otherwise.
+	OwnCoins func(r *http.Request, address string) []string
 	// ViewAsKeep are the Squads addresses (MANDATE_DEV_VIEW_AS_KEEP, local
 	// testing only) a view-only sign-in may keep rules on with POST
 	// /api/watch, as the member it views as; every other write stays refused.
