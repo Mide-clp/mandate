@@ -8,7 +8,7 @@ import { ddt } from '$lib/desk';
 import { plain } from '$lib/words';
 import { bad, fmtv } from '$lib/rules/rule';
 import type { St } from '$lib/kit/icons';
-import type { Activity, Line, Me, Policy, Treasury } from '$lib/types';
+import type { Line, Me, Policy, Treasury } from '$lib/types';
 
 export const FIXED = 'Mandate suggests the change; a member proposes and approves it in Squads.';
 
@@ -37,8 +37,6 @@ export type TeamAt = { id: number; name: string; treasury: Treasury };
 const given = (name: string | null | undefined) => (!name || /^Squads \S+(…|\.\.\.)\S+$/.test(name.trim()) ? '' : name.trim());
 /** A team in a title or a link: its name, else its address one time, in the short form. */
 export const teamTitle = (t: TeamAt) => t.name || short(t.treasury.multisig);
-/** A sentence from the core, as the pages show it. */
-export const say = (s: string | null | undefined, lines: Pick<Line, 'number' | 'metric'>[] = []) => plain(s, lines);
 
 let key = '';
 let mine: Promise<TeamAt[]> = Promise.resolve([]);
@@ -73,7 +71,6 @@ export const getPolicy = (team: number, range = '') => api<Policy>(teamPath(team
 export const getSuggestions = (team: number) => api<Suggestion[]>(teamPath(team, 'suggestions')).then((x) => x ?? []);
 export const getSuggestion = (team: number, id: number | string) => api<Suggestion>(teamPath(team, `suggestions/${id}`));
 export const dismissSuggestion = (team: number, id: number) => api<Suggestion>(teamPath(team, `suggestions/${id}/dismiss`), send('POST', {}));
-export const getTeamActivity = (team: number) => api<Activity[]>(teamPath(team, 'activity?limit=60')).then((x) => x ?? []);
 export const getControls = (team: number) => api<Controls>(teamPath(team, 'controls'));
 export const getTeamMe = (team: number) => api<Me>(teamPath(team, 'me'));
 export const canWrite = (me: Me | null) => !!me?.access && me.access !== 'viewer';
@@ -133,21 +130,6 @@ export function metricSentence(m: Metric): string {
 
 // ---- how a check-up's grade prints ----
 export const gradeSt = (g: string): St => (g === 'good' ? 'holds' : g === 'work' ? 'broken' : 'unknown');
-
-/** A team's events: the word and the mark of each kind of line. */
-export function actMark(a: Activity): [St, string] {
-  const s = a.sentence;
-  if (a.kind === 'line_breached') return ['broken', 'A rule broke'];
-  if (a.kind === 'line_tripped') return ['out', 'Outside its limit'];
-  if (a.kind === 'line_recovered') return ['holds', 'Within limit again'];
-  if (a.kind === 'check_done') return ['holds', 'Checked'];
-  if (a.kind === 'proposal') return /not filed|not proposed|expired|rejected|cancelled/i.test(s) ? ['unknown', 'Fix'] : /approved|signed|executed|carried out/i.test(s) ? ['holds', /signed|approved/i.test(s) && !/carried out|executed/i.test(s) ? 'Signed' : 'Fix carried out'] : ['unknown', 'Fix proposed'];
-  if (a.kind === 'policy_saved') return ['holds', 'Rules changed'];
-  if (a.kind === 'switch_set') return ['unknown', 'Switch changed'];
-  if (a.kind === 'team_registered') return ['holds', 'Started'];
-  if (a.kind === 'live_move') return ['out', 'Price moved'];
-  return ['unknown', 'Mandate'];
-}
 export const when = (iso: string | null | undefined) => ddt(iso).replace(/ UTC$/, '');
 
 // ---- the check-up of an address. This tab keeps it, so a reload shows the same check-up. ----

@@ -139,29 +139,11 @@ export type Desk = {
   so_far?: { points: number; day: number } | null;
 };
 export type Ask = { question: string; asked_at: string; fresh?: boolean; answer: string; would_change: string[]; sources: { claim: string; source: string; date: string }[]; gaps: string[] };
-export type ChangedOut = { rows: Change[]; more: number; last_check_at: string | null; first_day: boolean };
 /** A coin from CoinGecko's list, as the search gives it. It does not say if Mandate has research on the coin. */
 export type SearchMatch = { id: string; symbol: string; name: string; mint: string; image?: string | null; price_usd?: number | null };
 
 export const getDesk = (q: string) => api<Desk>(`/api/coin/${encodeURIComponent(q)}`);
-export const getChanged = () => api<ChangedOut>('/api/changed');
 export const searchCoins = (q: string) => api<{ coins: SearchMatch[] }>(`/api/search?q=${encodeURIComponent(q)}`).then((r) => r.coins);
-
-/** A condition's state as the page prints it, with its glyph. */
-export const STATE: Record<string, [string, 'check' | 'alert' | 'cross' | 'gap' | 'dot']> = {
-  holds: ['Within limit', 'check'],
-  out: ['Outside its limit', 'alert'],
-  broken: ['Broken', 'cross'],
-  unknown: ['Could not check', 'gap'],
-  fact: ['A fact moved', 'dot']
-};
-/** A check tile's level, with its glyph. */
-export const LEVEL: Record<string, [string, 'check' | 'eye' | 'alert' | 'gap']> = {
-  ok: ['OK', 'check'],
-  watch: ['Worth watching', 'eye'],
-  risk: ['At risk', 'alert'],
-  unknown: ['Could not check', 'gap']
-};
 /** The groups of facts, in the Facts tab's order. The tab prints "liquidity" as "Pools and trading". */
 export const GROUPS: [Group, string][] = [
   ['social', 'Social activity'],
@@ -189,49 +171,5 @@ export const ddt = (iso: string | null | undefined) => {
   const t = new Date(iso);
   return `${dd(iso)}, ${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')} UTC`;
 };
-/** "14:00 UTC on 8 Dec". */
-export const atOn = (iso: string | null | undefined) => {
-  if (!iso) return '';
-  const t = new Date(iso);
-  return `${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')} UTC on ${dd(iso)}`;
-};
 /** "5 Dec 2026". */
 export const ddy = (iso: string | null | undefined) => (iso ? `${dd(iso)} ${new Date(iso).getUTCFullYear()}` : '');
-
-/** A condition's state note: the streak, the day it broke, or why it could not be checked. */
-export function stateNote(c: Condition): string {
-  if (c.state === 'out') return `${c.streak} of ${c.persistence} checks in a row`;
-  if (c.state === 'broken' && c.broken_at) return `on ${dd(c.broken_at)}`;
-  if (c.state === 'unknown') return c.checks[c.checks.length - 1]?.reason ?? '';
-  return '';
-}
-
-/** The count line under the head, such as "All 6 conditions are within their limits." */
-export function condLine(cs: Condition[]): string {
-  const n = cs.length;
-  if (!n) return '';
-  const t = { holds: 0, out: 0, broken: 0, unknown: 0 } as Record<CondState, number>;
-  cs.forEach((c) => t[c.state]++);
-  if (t.holds === n) return n === 1 ? 'The one condition is within its limit.' : n === 2 ? 'Both conditions are within their limits.' : `All ${n} conditions are within their limits.`;
-  let s = `${t.holds} of ${n} conditions are within their limits.`;
-  if (t.out) s += ` ${t.out} ${t.out === 1 ? 'is outside its limit' : 'are outside their limits'}.`;
-  if (t.broken) s += ` ${t.broken} ${t.broken === 1 ? 'has' : 'have'} broken.`;
-  if (t.unknown) s += ` Mandate could not check ${t.unknown} at the last check.`;
-  return s;
-}
-
-/** The call as a sentence carries it: "ahead of SOL". */
-export const saidLower = (c: Call | null | undefined) => (c?.said_words ? c.said_words.charAt(0).toLowerCase() + c.said_words.slice(1) : '');
-
-/** The rule a call is right by. */
-export function rightIf(sym: string, c: Call): string {
-  const band = c.band_points || 5;
-  const bench = c.benchmark === 'BTC' ? 'Bitcoin' : c.benchmark || 'SOL';
-  if (c.said === 'within') return `Right if the two end the week within ${band} points of each other.`;
-  return `Right if ${sym} ends the week more than ${band} points ${c.said === 'ahead' ? 'ahead of' : 'behind'} ${bench}.`;
-}
-
-/** The fixed sentence on the coin and wallet pages. */
-export const NEVER_TRADES = 'Mandate only writes down and checks. It never trades.';
-/** The footer on every coin tab. */
-export const FOOT = 'Not financial advice. Each note shows its date and its sources · Times are UTC · Powered by CoinGecko API';

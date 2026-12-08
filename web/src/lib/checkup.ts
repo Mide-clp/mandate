@@ -3,7 +3,6 @@
 // The verdict, the four lines and the part grades are the core's words.
 // The page prints each figure through format.ts. Each figure opens its source ({facts_base}facts/{id}).
 import { dayUsed, api, send, ApiError } from '$lib/api';
-import type { FactFull } from '$lib/types';
 import { usd, pct, tokens, num, months } from '$lib/format';
 
 export type Figure = { value: number | null; unit: string; display: string; fact_ids?: number[] };
@@ -220,9 +219,6 @@ export async function share(id: string): Promise<ShareLink> {
 export async function stopSharing(id: string) {
   await api(`/api/checkups/${enc(id)}/share`, { method: 'DELETE', headers: maker(id) });
 }
-export async function getFact(base: string, id: number): Promise<FactFull> {
-  return api<FactFull>(`${base}facts/${id}`);
-}
 /** GET /api/checkups/latest: the newest check-up of a Squads, its vault or a wallet, by any person. Null when none. */
 export type Latest = { id: string; at: string; status: string; address: string; kind: string };
 export const latestCheckup = (address: string) =>
@@ -230,7 +226,6 @@ export const latestCheckup = (address: string) =>
     if (e instanceof ApiError && e.status === 404) return null;
     throw e;
   });
-export const factsBase = (id: string) => `/api/checkups/${enc(id)}/`;
 
 /** False while the copy cannot read Solana (/api/mode, checkup.reads_addresses).
  *  Then the front door says so before a person pastes an address. */
@@ -265,8 +260,6 @@ export function follow(id: string, on: (v: CheckupView) => void, onError: (e: un
 }
 
 // ---- reading a report ----
-/** The fact that the figure's dotted underline opens. The core lists it first. */
-export const fid = (f: Figure | null | undefined) => f?.fact_ids?.[0] ?? null;
 export function fv(f: Figure | null | undefined): string {
   if (!f) return '';
   // The core prints every figure in the house precision. format.ts prints a figure that has no words.
@@ -302,10 +295,6 @@ export function about(f: Figure | null | undefined): string {
   }
   return 'about ' + t;
 }
-/** A limit as a sentence says it: 40%. */
-export const limitWords = (f: Figure | null | undefined, fallback = 0.4) => pct(f?.value ?? fallback, 0);
-
-export const isWallet = (r: Report) => r.kind === 'wallet';
 export const fixShown = (r: Report) => r.fix.status === 'ready' || r.fix.status === 'yourself';
 export function joinAnd(xs: string[]) {
   return xs.length < 2 ? (xs[0] ?? '') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
@@ -322,15 +311,7 @@ export const READS: Read[] = [
 /** The front door checks an address before it sends it: 32 to 44 letters and numbers, with no 0, O, I or l. */
 export const looksLikeAddress = (v: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v);
 export { ApiError };
-
-/* The front door's box takes a ticker (2 to 10 letters, with an optional leading $), an address, or neither.
-   GET /api/resolve identifies an address before anything opens. */
-export type Pasted = '' | 'coin' | 'address' | 'bad';
-export const pastedKind = (v: string): Pasted =>
-  !v ? '' : looksLikeAddress(v) ? 'address' : /^\$?[A-Za-z][A-Za-z0-9]{1,9}$/.test(v) ? 'coin' : 'bad';
 export const ticker = (v: string) => v.replace(/^\$/, '').toUpperCase();
-/** The front door offers JUP as an example of the coin page (/coin/{ticker or mint}). */
-export const COIN_PAGE = true;
 /** Whether the last lookup was refused because the visitor's reads for the day are used. */
 export const lookups = { spent: false };
 export type Resolved = { kind: 'squads' | 'vault' | 'wallet' | 'mint' | 'coin' | 'unknown'; id: string; symbol?: string; name?: string };

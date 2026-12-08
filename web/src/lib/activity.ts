@@ -31,13 +31,6 @@ export type ActivityOut = {
 /** What Mandate did on the coins it researches in one wallet. */
 export const getActivity = (wallet: string) => api<ActivityOut>(`/api/activity?wallet=${encodeURIComponent(wallet)}`);
 
-export const ACTIVITY_FILTERS: [ActivityFilter, string][] = [
-  ['all', 'All'],
-  ['notes', 'Notes'],
-  ['checks', 'Daily checks'],
-  ['results', 'Results']
-];
-
 export type GuideFacts = {
   daily_check_hour: number;
   batch_hour: number;

@@ -29,8 +29,6 @@ export type Me = {
   access: 'viewer' | 'member' | 'admin';
 };
 
-export type Kill = { killed: boolean; at: string | null; by: string | null; by_service: boolean };
-
 export type Member = { address: string; label: string; permissions: string[] };
 export type Treasury = {
   name: string;
@@ -96,97 +94,6 @@ export type Policy = {
   vault_total_usd?: number | null;
 };
 
-export type LineDetail = {
-  line: Line;
-  readings: { at: string; check_id: number; display: string; state: string; value: number | null; sentence: string }[];
-  events: { kind: string; at: string }[];
-};
-
-export type Plan = {
-  id: number;
-  label: string;
-  sell_symbol: string;
-  buy_symbol: string;
-  sell_amount: number;
-  sell_usd: number;
-  expected_out: number;
-  reading_after: number;
-  restores_line: boolean;
-  within_caps: boolean;
-  steps: number;
-  step?: number;
-  sentence: string;
-  kind?: string;
-  pool_share?: number;
-  volume_share?: number;
-  price_impact_pct?: number;
-  refused_reason?: string | null;
-  fact_ids?: number[];
-};
-export type Claim = { id: number; role: string; text: string; kind: string; supports: boolean; fact_ids: number[]; status: string };
-export type Attack = { id: number; claim_id: number; verdict: string; reason: string; fact_ids: number[] };
-export type MemoPara = { n: number; heading: string; text: string; fact_ids: number[] };
-export type Memo = { headline: string; decision: string; plan_id: number | null; paragraphs: MemoPara[]; gaps?: string[]; could_not_support?: string[] };
-export type Role = { role: string; label: string; status: string; cost_usd: number; turns: number; wall_seconds: number; model: string; summary: string | null; session_id: number | null };
-export type StepLive = { id: number; role: string; seq: number; tool: string; ok: boolean; refused_reason: string | null; result_excerpt: string | null; fact_ids: number[]; started_at: string; ms: number };
-export type FactLite = { id: number; value: number | null; text_value: string | null; unit: string; display: string; label: string };
-export type RunFull = Run & {
-  line: Line | null;
-  line_sentence: string;
-  sentence: string;
-  claims: Claim[];
-  attacks: Attack[];
-  memo: Memo | null;
-  number_check: { ok: boolean; checked: number; unsourced: string[]; attempt: number } | null;
-  score: { parts: { kind: string; points: number; max: number; why: string }[] } | null;
-  score_total: number | null;
-  roles: Role[];
-  steps_live: StepLive[];
-  facts: Record<string, FactLite>;
-  lifecycle: { current: string; reached: string[]; exit: string | null } | null;
-  error: string | null;
-};
-export type Run = {
-  id: number;
-  status: string;
-  decision: string | null;
-  stamp: string;
-  cost_usd: number;
-  line_number: number;
-  chosen_plan_id: number | null;
-  plans: Plan[];
-  suggestion_id: number | null;
-  started_at: string;
-  finished_at: string | null;
-  waiting_for: unknown;
-};
-export type RunRow = { id: number; status: string; decision: string | null; stamp: string; line_number: number; suggestion_id: number | null; started_at: string };
-
-export type Message = { id: number; kind: string; sentence: string; link: string | null; read_at: string | null; at: string };
-export type Messages = { messages: Message[]; unread: number };
-
-export type Safety = { level: string; fact_ids: number[]; sentence: string; top10_share: number | null; mint_authority: string; freeze_authority: string };
-export type Holding = {
-  symbol: string;
-  name: string;
-  mint: string;
-  amount: number;
-  amount_fact: Fact | null;
-  price_a: Fact | null;
-  price_b: Fact | null;
-  gap_pct: number | null;
-  price_usd: number | null;
-  value_usd: number | null;
-  value_fact: Fact | null;
-  share: number | null;
-  stable: boolean;
-  flag: 'ok' | 'one_source' | 'prices_disagree' | 'unpriced' | string;
-  flag_sentence: string | null;
-  safety: Safety | null;
-};
-export type Vault = { holdings: Holding[]; total_usd: number | null; total_fact: Fact | null; total_note: string | null; taken_at: string; slot: number; status: string; gap_limit: number };
-export type Snapshot = { id: number; at: string; status: string; total_usd: number | null; holdings: { symbol: string; stable: boolean; share: number | null; value_usd: number | null }[] };
-
 /** A fact from GET /api/t/{team}/facts/{id}: the source of a figure, with its parents. */
 export type FactFull = {
   id: number;
@@ -211,4 +118,3 @@ export type FactFull = {
 
 /** A stored answer, unchanged from its source (GET /api/t/{team}/responses/{hash}). */
 export type StoredAnswer = { hash: string; source: string; endpoint: string; status: number; fetched_at: string; bytes: number; body: unknown; pruned: boolean };
-export type Activity = { id: number; kind: string; ref: string; sentence: string; at: string };

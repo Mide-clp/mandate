@@ -69,13 +69,3 @@ export const getProof = () => api<Proof>('/api/record');
 
 /** The Record. With a wallet, only the notes on the wallet's coins that Mandate researches. */
 export const getRecord = (wallet?: string | null) => api<RecordOut>(`/api/record${wallet ? `?wallet=${encodeURIComponent(wallet)}` : ''}`);
-
-export const FILTERS: [RecordFilter, string][] = [
-  ['all', 'All'],
-  ['right', 'Right'],
-  ['wrong', 'Wrong'],
-  ['broken', 'With a broken condition']
-];
-
-export const matches = (x: RecordRow, f: RecordFilter) =>
-  f === 'right' ? !!x.after_7_days?.right : f === 'wrong' ? !!x.after_7_days && !x.after_7_days.right : f === 'broken' ? x.conditions.broken > 0 : true;

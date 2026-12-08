@@ -1,18 +1,6 @@
 // Plain words for the core's code names: rule, treasury, problem, fix to sign.
 import type { Line } from '$lib/types';
 
-/** What a broken rule means, in a few words: "too much in one token". */
-export const problemOf: Record<string, string> = {
-  largest_position_share: 'too much in one token',
-  runway_months: 'runway too short',
-  stable_share: 'too little in stablecoins',
-  days_to_exit: 'too slow to sell',
-  authority_live: 'a token someone can still mint or freeze',
-  stable_peg_gap: 'a stablecoin off its dollar'
-};
-
-export const problemWords = (l: Pick<Line, 'metric'>) => problemOf[l.metric] ?? 'a rule is outside its limit';
-
 /** A rule's name. It is never a number or a section sign. */
 export const ruleNames: Record<string, string> = {
   largest_position_share: 'No token too big',
@@ -23,12 +11,6 @@ export const ruleNames: Record<string, string> = {
   stable_peg_gap: 'Stablecoins hold their dollar'
 };
 export const ruleName = (l: Pick<Line, 'metric'> & { name?: string }) => l.name ?? ruleNames[l.metric] ?? 'This rule';
-
-/** A problem has the name of its rule: "Too much in one token (JUP)". */
-export const problemTitle = (l: Pick<Line, 'metric'>, symbol?: string | null) => {
-  const w = problemWords(l);
-  return w.charAt(0).toUpperCase() + w.slice(1) + (symbol ? ` (${symbol})` : '');
-};
 
 /** Some core sentences say "vault" and use section signs. The interface says "treasury" and uses rule names.
     Give the team's rules, so "§2" becomes that rule's name in quotes. */
@@ -48,46 +30,3 @@ export const plain = (s: string | null | undefined, lines: Pick<Line, 'number' |
     .replace(/\bThe token analyst\b/g, 'The Token checker')
     .replace(/\bThe memo writer\b/g, 'The Note writer')
     .replace(/\bThe challenger did not finish, so no claim was tested\./g, 'The case against was not finished, so no finding was tested.');
-
-/** The eleven steps of a problem (the core's stations), in plain words. */
-export const STEPS: { id: string; name: string; mark?: string; says: string; could: string[]; couldnt: string[]; see: 'home' | 'case' | 'proposal' }[] = [
-  { id: 'written', name: 'Rules in force', says: 'The team put its rules in force. From then on Mandate checks each one every hour.', could: ['Read the treasury and prices'], couldnt: ['Change a rule'], see: 'home' },
-  { id: 'checked', name: 'Checked', says: 'Mandate read the treasury and prices and tested every rule against its limit.', could: ['Read the treasury and prices'], couldnt: ['Act on one check'], see: 'home' },
-  { id: 'tripping', name: 'Outside its limit', mark: 'Found', says: 'A check found the rule outside its limit. One check is not enough. It takes 3 in a row to count as broken.', could: ['Count the checks'], couldnt: ['Act on one check'], see: 'home' },
-  { id: 'breached', name: 'Broken 3 checks in a row', says: 'The rule was outside its limit on 3 checks in a row. It is now marked broken, and every member sees it on the team page.', could: ['Mark the rule broken', 'Show it on the team page'], couldnt: ['Change the limit'], see: 'home' },
-  { id: 'investigated', name: 'Looked into', mark: 'Looked into', says: "Mandate looked at the token's price, how easily it can be sold and who holds it. It also tested whether doing nothing would be better.", could: ['Read CoinGecko and Solana'], couldnt: ['Use a number it did not keep'], see: 'case' },
-  { id: 'sized', name: 'Fix worked out', says: 'Mandate worked out the possible sales. It picked one, or doing nothing, within the limits you set in Controls.', could: ['Pick a size, or suggest nothing'], couldnt: ['Sell more than its limits allow'], see: 'case' },
-  { id: 'guarded', name: 'Safety checks', says: 'Just before suggesting, Mandate checked the numbers again. The two prices agree, and the change stays within the limits you set.', could: ['Check the numbers again'], couldnt: ['Suggest with a check failing'], see: 'proposal' },
-  { id: 'proposed', name: 'Mandate suggests the change', mark: 'Suggested', says: 'Mandate suggests the change; a member proposes and approves it in Squads. Mandate is not a member and holds no key.', could: ['Suggest one change, with the values to enter'], couldnt: ['Propose it in Squads', 'Sign it', 'Move any money'], see: 'proposal' },
-  { id: 'signed', name: 'Signed', mark: 'Signed', says: 'Enough signers approved in Squads, each with their own wallet.', could: ['Take the signatures from Solana'], couldnt: ['Sign', 'Hurry a signer'], see: 'proposal' },
-  { id: 'executed', name: 'Carried out', says: 'A signer carried out the fix in Squads. The sale went through.', could: ['Read the result from Solana'], couldnt: ['Carry it out itself'], see: 'proposal' },
-  { id: 'checked_again', name: 'Back within limit', mark: 'Back within limit', says: 'The next check tested the rule again. It is back within its limit, so the problem is closed.', could: ['Check the rule again'], couldnt: ['Mark its own fix as good'], see: 'home' }
-];
-
-/** A rule's state as a Word kind: Holds, Broken, Could not check, or outside but not yet broken. */
-export const lineKind = (l: Pick<Line, 'state'>) => (l.state === 'holding' ? 'holds' : l.state === 'breached' ? 'breach' : l.state === 'tripping' ? 'tripping' : 'unchecked');
-
-/** The limit of a rule in its unit: "40%", "9 months". */
-export const limitText = (l: Pick<Line, 'threshold' | 'unit'>) => valueText(l.threshold, l.unit);
-export const valueText = (v: number | null | undefined, unit: string, digits = 1) => {
-  if (v == null) return '';
-  if (unit === 'share') return (v * 100).toFixed(v * 100 === Math.round(v * 100) ? 0 : digits) + '%';
-  if (unit === 'count') return String(Math.round(v));
-  const n = Number.isInteger(v) ? String(v) : v.toFixed(digits);
-  return unit ? `${n} ${unit === 'months' && v === 1 ? 'month' : unit === 'days' && v === 1 ? 'day' : unit}` : n;
-};
-
-/** A signature slot. An approval is a wallet signature, shown as words, never as a drawing. */
-export const SIG = {
-  approved: 'Approved in Squads',
-  at: (hhmm: string) => `at ${hhmm} UTC`,
-  signedIn: 'Message signed, nothing moved',
-  signedInLabel: 'Signed message',
-  agent: 'Proposed. Cannot approve.',
-  rejected: 'Rejected',
-  waiting: 'Waiting for your signature in Squads',
-  notYet: 'Not yet signed'
-};
-
-/** The phone's one sort control on Home's rules. */
-export const SORT_BY = 'Sort by';

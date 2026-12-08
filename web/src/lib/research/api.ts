@@ -70,7 +70,6 @@ export const getReport = (id: string) => get<ReportAnswer>(`reports/${enc(id)}`)
 export const getDive = (id: string) => get<Dive>(`bundles/${enc(id)}`);
 export const getDives = (subjectId: string) => get<DiveRow[]>(`bundles?subject_id=${enc(subjectId)}`);
 export const getAsks = (subjectId: string) => get<AskList>(`subjects/${enc(subjectId)}/asks`);
-export const postAsk = (subjectId: string, question: string, fresh: boolean) => api<unknown>(`${R}subjects/${enc(subjectId)}/asks`, { method: 'POST', body: JSON.stringify({ question, fresh }) });
 export const walletSubjects = (wallet: string) => get<SubjectListRow[]>(`subjects?wallet=${enc(wallet)}`);
 export const walletDives = (wallet: string) => get<DiveRow[]>(`bundles?wallet=${enc(wallet)}`);
 

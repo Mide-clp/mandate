@@ -1,6 +1,6 @@
 // "Check this every hour" (/watch/{address}): the core's three routes. Mandate reads Solana and changes nothing on it.
 // Mandate holds no key. This file never asks for or touches a private key.
-import { api, send, teamPath } from '$lib/api';
+import { api, send } from '$lib/api';
 
 export type RuleState = 'holds' | 'out' | 'unknown' | 'not_checked';
 export type WatchRule = {
@@ -63,23 +63,6 @@ export function stateAt(r: WatchRule, limit: number): RuleState {
   const n = r.now, e = 1e-9;
   const ok = r.op === 'lte' ? n <= limit + e : r.op === 'lt' ? n < limit : r.op === 'gte' ? n >= limit - e : r.op === 'gt' ? n > limit : Math.abs(n - limit) < e;
   return ok ? 'holds' : 'out';
-}
-
-/** The words and pill kind of each state. */
-export const STATE_WORDS: Record<RuleState, [string, '' | 'warn' | 'ok' | 'ink']> = {
-  holds: ['Within limit', 'ok'],
-  out: ['Outside its limit', ''],
-  unknown: ['Could not check', 'warn'],
-  not_checked: ['Waiting for its first check', 'ink']
-};
-
-/** The summary of step 4. Only this tab keeps it, so a reload still shows it. */
-export function keepWatched(w: Watched) {
-  try {
-    sessionStorage.setItem(`m-watched-${w.team.id}`, JSON.stringify(w));
-  } catch {
-    /* private mode */
-  }
 }
 export function watched(team: number | string): Watched | null {
   try {

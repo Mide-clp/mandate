@@ -2,7 +2,7 @@
 // Also its status and the RulesTable sort order. The data comes from the lines of GET /api/policy.
 import type { Line } from '$lib/types';
 import { firstCheck, hhmm, hoursOf, atLimit } from '$lib/format';
-import { plain, ruleName } from '$lib/words';
+import { plain } from '$lib/words';
 
 export type RuleState = 'breach' | 'tripping' | 'unchecked' | 'holds';
 export const stateOf = (l: Line): RuleState => (l.state === 'breached' ? 'breach' : l.state === 'tripping' ? 'tripping' : l.state === 'holding' ? 'holds' : 'unchecked');
@@ -34,19 +34,8 @@ export function fmtv(l: Pick<Line, 'unit'>, v: number | null | undefined, _long 
   if (l.unit === 'days') return n + (n === '1' ? ' day' : ' days');
   return l.unit ? `${n} ${l.unit}` : n;
 }
-/** A scale's end tick, with its unit word: "18 months". */
-export const fmtEnd = (l: Pick<Line, 'unit'>, v: number) => (l.unit === 'months' || l.unit === 'days' ? fmtv(l, v) : fmtv(l, v, false, 'scale'));
 /** The limit as the table prints it: "At most 40%", "At least 9 months", "None allowed". */
 export const limitCell = (l: Line) => (l.unit === 'count' ? fmtv(l, l.threshold, false, 'limit') : `${l.op === 'eq' ? 'Exactly' : ceiling(l) ? 'At most' : 'At least'} ${fmtv(l, l.threshold, false, 'limit')}`);
-
-/** The distance inside (positive) or outside (negative) the limit, as a share of the scale. No reading sorts last. */
-export function margin(l: Line) {
-  const v = reading(l);
-  if (v == null) return -1e9;
-  const span = (l.gauge.max - l.gauge.min) || 1;
-  return (ceiling(l) ? l.threshold - v : v - l.threshold) / span;
-}
-export const rank: Record<RuleState, number> = { breach: 0, tripping: 1, unchecked: 2, holds: 3 };
 
 /** The status cell's words: "Broken, since 11:00, 3 checks in a row", "Within limit, 13.1% of the treasury to spare". */
 export function status(l: Line): { cls: 'br' | 'wn' | 'ok'; icon: 'alert' | 'gap' | 'check'; word: string; small: string } {
@@ -79,4 +68,3 @@ export function pill(l: Line): { text: string; date: string; kind: '' | 'warn' |
 }
 
 export const text = (l: Line, lines: Line[]) => plain(l.sentence, lines);
-export const name = ruleName;

@@ -25,8 +25,6 @@ export const months = (n: number | null | undefined, fixed = true) => {
   const s = fixed ? n.toFixed(1) : String(Number(n.toFixed(1)));
   return s === '1' || s === '1.0' ? `${s} month` : `${s} months`;
 };
-/** The same rule, with a name for small costs such as AI fees. */
-export const usd2 = usd;
 export const num = (n: number | null | undefined) => (n == null ? '' : Math.round(n).toLocaleString('en-US'));
 /** A token amount, the same as the core's suggest.FewTokens: "19,315 JUP". The amount is cut down, never rounded up.
  *  Thus a sale and its minimum read the same on every screen. From 1,000: whole tokens. Below: two decimals. */
@@ -69,37 +67,7 @@ export const longDay = (iso: string | Date | null | undefined) => {
   return t.getUTCDate() + ' ' + LONG[t.getUTCMonth()] + ' ' + t.getUTCFullYear();
 };
 
-const isToday = (t: Date, now = new Date()) => t.toISOString().slice(0, 10) === now.toISOString().slice(0, 10);
-/** "04:53 today", else "04:53 on 3 Dec 2026". */
-export const atTime = (iso: string | Date | null | undefined) => {
-  if (!iso) return '';
-  const t = d(iso);
-  return isToday(t) ? `${hhmm(t)} today` : `${hhmm(t)} on ${day(t)}`;
-};
-/** "14:06" today, else "3 Dec 2026, 14:06". */
-export const when = (iso: string | Date | null | undefined, now = new Date()) => {
-  if (!iso) return '';
-  const t = d(iso);
-  return isToday(t, now) ? hhmm(t) : day(t) + ', ' + hhmm(t);
-};
-
-/** A figure rounded to 3 significant figures, for "about": 156,148 is 156,000. */
-export const sig3 = (n: number) => {
-  if (n === 0) return 0;
-  const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.abs(n))) - 2));
-  return Math.round(n / p) * p;
-};
-
 export const plural = (n: number, one: string, many: string) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
-/** Initials for a person's avatar: "Treasury lead" is TL. */
-export const initials = (label: string) =>
-  label
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
 
 /** "every hour", "every 30 minutes": how often the rules are checked. */
 /** For a rule with no reading: the time of its first check, from how often Mandate checks. */
@@ -118,9 +86,6 @@ export const price = (v: number | null | undefined) => (v == null ? '' : '$' + (
 
 /** Where a fact came from, in words. */
 export const sourceName: Record<string, string> = { coingecko: 'CoinGecko', solana_rpc: 'Solana', jupiter: 'Jupiter', derived: 'Worked out by Mandate', declared: 'Team setting', standard: 'Published standard', report: 'Published report' };
-
-/** An unknown value: "Not known", never "n/a". */
-export const NOT_KNOWN = 'Not known';
 
 /** A figure under one day, in hours, the same as core/internal/reading.Hours: "about 2 hours", "under an hour".
  *  Null from one day up, because those figures stay in days. */
