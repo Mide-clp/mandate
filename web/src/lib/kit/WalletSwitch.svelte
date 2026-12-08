@@ -54,7 +54,7 @@
     view.teams.length ? view.teams : teams.map((t) => ({ id: t.id, name: t.name, multisig: t.treasury.multisig, vault_total_usd: null, line: '' }))
   );
   const squads = $derived<SquadsRow[]>([
-    ...mySquads.list.map((s) => ({
+    ...mySquads.shown.map((s) => ({
       key: s.multisig,
       multisig: s.multisig,
       name: s.name,
@@ -146,6 +146,7 @@
     view.menu = false;
     rowMenu = naming = removing = sNaming = null;
     adding = false;
+    addingSq = false;
     bad = '';
     if (focus) {
       await tick();
@@ -163,7 +164,29 @@
     close(false);
     goto(address ? `/wallet/${encodeURIComponent(address)}` : '/');
   }
+  // Check a Squads: its own field, which opens the check-up and keeps the Squads in Your Squads
+  let addingSq = $state(false);
+  let sqAddr = $state('');
+  let sqBad = $state('');
+  let sqField: HTMLInputElement | undefined = $state();
+  async function anotherSquads() {
+    addingSq = true;
+    adding = false;
+    await tick();
+    sqField?.focus();
+  }
+  function checkSquads(e: Event) {
+    e.preventDefault();
+    const a = sqAddr.trim();
+    if (!looksLikeAddress(a)) return void (sqBad = 'That is not a Solana address. It is 32 to 44 letters and numbers.');
+    sqBad = '';
+    sqAddr = '';
+    mySquads.keep(a);
+    close(false);
+    goto(`/check/${encodeURIComponent(a)}`);
+  }
   async function another() {
+    addingSq = false;
     adding = true;
     await tick();
     field?.focus();
@@ -259,7 +282,7 @@
                   {#if rowMenu === k}
                     <span class="rpop" role="menu">
                       <button role="menuitem" onclick={() => renameSquads(s)}>Rename</button>
-                      {#if !s.member}<button role="menuitem" class="del" onclick={() => askRemove(k)}>Remove</button>{/if}
+                      <button role="menuitem" class:del={!s.member} onclick={() => askRemove(k)}>{s.member ? 'Hide from my list' : 'Remove'}</button>
                     </span>
                   {/if}
                 </span>
@@ -276,6 +299,7 @@
             {#if removing === k && t.s}<RemoveSquads s={t.s} onclose={() => (removing = null)} />{/if}
           {/each}
         {/if}
+        {#if app.signedIn && mySquads.hiddenOnes.length}<a class="row hidl" href="/check" onclick={() => close(false)}>Show hidden Squads ({mySquads.hiddenOnes.length})</a>{/if}
         <div class="addw" class:first={!app.signedIn && !others.length}>
           {#if adding}
             <form class="field" onsubmit={check}>
@@ -285,6 +309,15 @@
             {#if bad}<p class="bad" role="alert">{bad}</p>{/if}
           {:else}
             <button class="row act" onclick={another}><Icon name="plus" />{others.length || app.signedIn ? 'Check another wallet' : 'Check a wallet'}</button>
+          {/if}
+          {#if addingSq}
+            <form class="field" onsubmit={checkSquads}>
+              <input bind:this={sqField} bind:value={sqAddr} aria-label="A Squads address" placeholder="A Squads address" autocomplete="off" spellcheck="false" />
+              <button class="btn go">Check</button>
+            </form>
+            {#if sqBad}<p class="bad" role="alert">{sqBad}</p>{/if}
+          {:else}
+            <button class="row act" onclick={anotherSquads}><Icon name="people" />Check a Squads</button>
           {/if}
         </div>
         <div class="foot">
@@ -324,6 +357,7 @@
   .pop .row b { min-width: 0; overflow-wrap: anywhere; }
   .pop .row.act { display: flex; gap: 8px; align-items: center; color: var(--green, var(--ink)); font-weight: 600; }
   .pop .row.out { display: block; font-weight: 500; }
+  .pop .row.hidl { display: block; font-size: 13.5px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
   .pop .row.dd { color: var(--red); }
   .rw { position: relative; }
   .rw .row { padding-right: 48px; }

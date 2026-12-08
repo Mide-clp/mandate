@@ -16,6 +16,8 @@ export type MySquad = {
   line: string;
   checkup: { id: string; at: string; sentence: string; need_work: number } | null;
   added_at: string;
+  /** Hidden from this person's lists (a member's Squads is hidden, never removed); the team is unchanged. */
+  hidden?: boolean;
 };
 
 const noYear = (iso: string) => day(iso).replace(/ \d{4}$/, '');
@@ -51,6 +53,35 @@ class Mine {
       (x) => w === this.wallet && ((this.list = x.squads ?? []), (this.read = true)),
       () => w === this.wallet && (this.read = true)
     );
+  }
+  /** The Squads shown in this person's lists, and the ones they hid. */
+  get shown(): MySquad[] {
+    return this.list.filter((s) => !s.hidden);
+  }
+  get hiddenOnes(): MySquad[] {
+    return this.list.filter((s) => s.hidden);
+  }
+  /** True when a Squads (or its vault) is one this person hid. */
+  isHidden(multisig: string): boolean {
+    return !!this.of(multisig)?.hidden;
+  }
+  /** Hides a Squads from this person's lists, or shows it again. Hiding stops nothing: its rules keep being checked for
+   *  the other members. Answers the sentence to print when it fails. */
+  async hide(multisig: string, hidden = true): Promise<string> {
+    const before = this.list;
+    this.list = this.list.map((s) => (s.multisig === multisig ? { ...s, hidden } : s));
+    try {
+      await api(`/api/me/squads/${encodeURIComponent(multisig)}/hidden`, send('PUT', { hidden }));
+      return '';
+    } catch (e) {
+      this.list = before;
+      return e instanceof ApiError && e.sentence ? e.sentence : hidden ? 'The Squads was not hidden. Try again in a minute.' : 'The Squads was not shown again. Try again in a minute.';
+    }
+  }
+  /** Adds a Squads to this person's list when they check it, unless it is there already. */
+  keep(address: string) {
+    if (!app.signedIn || this.of(address)) return;
+    this.save(address, '').catch(() => {});
   }
   of(multisig: string): MySquad | undefined {
     return this.list.find((s) => s.multisig === multisig || (s.vault && s.vault === multisig));

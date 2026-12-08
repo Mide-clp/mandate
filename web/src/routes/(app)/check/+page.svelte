@@ -1,8 +1,9 @@
-<!-- Squads, with no address: one field and "Check this Squads". Signed in with a wallet that is a member of teams
-     Mandate checks, those teams come first, what needs a signer on top. A pasted wallet has nothing to check, and its page says so. -->
+<!-- Squads, with no address: one field and "Check this Squads". Signed in, the teams the wallet is a member of come
+     first (what needs a signer on top), then Your Squads, then Check another Squads; never a jump to one team. A
+     Squads checked here is kept in Your Squads. A member's Squads can be hidden from these lists (hiding stops
+     nothing for the team); a saved one can be removed. Hidden ones are listed at the foot. -->
 <script lang="ts">
   import { goto } from '$app/navigation';
-  import { page } from '$app/state';
   import { app } from '$lib/state/app.svelte';
   import { NOT_READING, looksLikeAddress, readsAddresses, resolve } from '$lib/checkup';
   import { every, hhmm, plural, short, usd } from '$lib/format';
@@ -37,16 +38,16 @@
         return { ...t, policy: p.status === 'fulfilled' ? p.value : null, fix: pr.status === 'fulfilled' ? (openSuggestions(pr.value)[0] ?? null) : null };
       })))
       .then((rows) => {
-        // one team only: Squads opens that team's Now page
-        if (rows.length === 1 && !page.url.searchParams.has('all')) return void goto(`/check/${encodeURIComponent(rows[0].treasury.multisig)}`, { replaceState: true });
         teams = rows.sort((a, b) => rank(a) - rank(b));
       }, () => (teams = []));
   });
   const broken = (r: Row) => (r.policy?.lines ?? []).filter((l) => l.state === 'breached').length;
   const outside = (r: Row) => (r.policy?.lines ?? []).filter((l) => l.state === 'tripping').length;
   const rank = (r: Row) => (r.fix ? 0 : broken(r) ? 1 : outside(r) ? 2 : 3);
-  const n = $derived(teams?.length ?? 0);
-  const waiting = $derived((teams ?? []).filter((t) => t.fix).length);
+  // a team the person hid is left out here, and listed under the hidden ones
+  const shownTeams = $derived((teams ?? []).filter((t) => !mine.isHidden(t.treasury.multisig)));
+  const n = $derived(shownTeams.length);
+  const waiting = $derived(shownTeams.filter((t) => t.fix).length);
   const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five'];
   const head = $derived(
     `You are a member of ${plural(n, 'Squads', 'Squads')} on Mandate.` + (waiting ? ` ${NUM[waiting] ?? waiting} ${waiting === 1 ? 'has' : 'have'} a change suggested.` : '')
@@ -58,7 +59,15 @@
     mine.load();
   });
   // a team kept on Mandate is shown above with its rules; the rest are listed here
-  const yours = $derived(mine.list.filter((s) => !(teams ?? []).some((t) => t.treasury.multisig === s.multisig)));
+  const yours = $derived(mine.shown.filter((s) => !(teams ?? []).some((t) => t.treasury.multisig === s.multisig)));
+  const hiddenList = $derived(mine.hiddenOnes);
+  let showHidden = $state(false);
+  let unhideSaid = $state('');
+  async function unhide(s: MySquad) {
+    unhideSaid = await mine.hide(s.multisig, false);
+  }
+  // a kept team's row in Your teams, as the Hide confirmation takes it
+  const asMine = (t: Row): MySquad => mine.of(t.treasury.multisig) ?? { multisig: t.treasury.multisig, name: t.name, saved: false, member: true, team_id: t.id, vault: t.treasury.vault ?? '', vault_total_usd: null, line: '', checkup: null, added_at: '' };
   let naming = $state<string | null>(null);
   let removing = $state<string | null>(null);
   let newName = $state('');
@@ -96,7 +105,10 @@
     going = false;
     // a plain wallet is not a Squads: the check-up page says there is nothing to check there, and offers its coins
     if (r && (r.kind === 'mint' || r.kind === 'coin')) goto(`/coin/${encodeURIComponent(r.id || v)}`);
-    else goto(`/check/${encodeURIComponent(v)}`);
+    else {
+      if (!r || r.kind === 'squads' || r.kind === 'vault') mine.keep(v);
+      goto(`/check/${encodeURIComponent(v)}`);
+    }
   }
 </script>
 
@@ -112,7 +124,7 @@
 {/snippet}
 
 {#snippet mySquads()}
-  {#if app.signedIn && yours.length}
+  {#if app.signedIn && (yours.length || hiddenList.length)}
     <section class="sec">
       <header><h2 class="h2">Your Squads</h2><span class="by">Saved by you, or with your wallet as a member</span></header>
       <div class="rows mine">
@@ -126,7 +138,7 @@
             <span class="acts2">
               <a class="btn sm" href={`/check/${encodeURIComponent(s.multisig)}`}>Open</a>
               <button class="btn sm" onclick={() => rename(s)}>Rename</button>
-              {#if !s.member}<button class="btn sm" onclick={() => ((naming = null), (removing = s.multisig))}>Remove</button>{/if}
+              <button class="btn sm" onclick={() => ((naming = null), (removing = s.multisig))}>{s.member ? 'Hide from my list' : 'Remove'}</button>
             </span>
           </div>
           {#if naming === s.multisig}
@@ -138,8 +150,25 @@
             {#if nameSaid}<p class="err" role="alert">{nameSaid}</p>{/if}
           {/if}
           {#if removing === s.multisig}<div class="rmw"><RemoveSquads {s} onclose={() => (removing = null)} /></div>{/if}
+        {:else}
+          <p class="muted none">Every Squads of yours is hidden.</p>
         {/each}
       </div>
+      {#if hiddenList.length}
+        <button class="lk showh" aria-expanded={showHidden} onclick={() => (showHidden = !showHidden)}>{showHidden ? 'Hide the hidden Squads' : `Show hidden Squads (${hiddenList.length})`}</button>
+        {#if showHidden}
+          <div class="rows mine hid">
+            {#each hiddenList as s (s.multisig)}
+              <div class="my">
+                <a class="r" href={`/check/${encodeURIComponent(s.multisig)}`}>{#if s.name}<b>{s.name}</b><small class="mono">{short(s.multisig)}</small>{:else}<b class="mono">{short(s.multisig)}</b>{/if}</a>
+                <span class="muted">Hidden from your list. Its rules keep being checked for the other members.</span>
+                <span class="acts2"><button class="btn sm" onclick={() => unhide(s)}>Show in my list</button></span>
+              </div>
+            {/each}
+          </div>
+          {#if unhideSaid}<p class="err" role="alert">{unhideSaid}</p>{/if}
+        {/if}
+      {/if}
     </section>
   {/if}
 {/snippet}
@@ -155,7 +184,7 @@
   <section class="sec">
     <header><h2 class="h2">Your teams</h2><span class="by">What needs a signer comes first</span></header>
     <div class="rows teams">
-      {#each teams as t (t.id)}
+      {#each shownTeams as t (t.id)}
         {@const b = broken(t)}
         {@const o = outside(t)}
         {@const lines = t.policy?.lines ?? []}
@@ -174,6 +203,7 @@
           </span>
           <span class="faint">Open</span>
         </a>
+        <p class="thide">{#if removing === 't:' + t.treasury.multisig}<span class="rmw"><RemoveSquads s={asMine(t)} onclose={() => (removing = null)} /></span>{:else}<button class="lk" onclick={() => ((naming = null), (removing = 't:' + t.treasury.multisig))}>Hide from my list</button>{/if}</p>
       {/each}
     </div>
   </section>
@@ -207,6 +237,12 @@
 {/if}
 
 <style>
+  .thide { margin: -4px 0 8px; font-size: 13.5px; }
+  .thide .rmw { display: block; max-width: 520px; }
+  .lk { background: none; border: 0; padding: 0; font: inherit; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .showh { margin-top: 12px; font-size: 14px; }
+  .none { padding: 12px 0; }
+  .hid { margin-top: 8px; }
   .fl { margin-top: 18px; }
   .sec .field { margin-top: 16px; }
   .after > li { grid-template-columns: 220px 1fr; }

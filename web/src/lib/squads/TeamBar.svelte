@@ -40,7 +40,7 @@
 </script>
 
 <nav class="teambar" aria-label="This Squads">
-  <span class="tn"><b>{name || 'Squads'}</b><span class="mono">{short(address)}</span></span>
+  <span class="tn"><b>{name || 'Squads'}</b><span class="mono">{short(address)}</span><a class="other" href="/check">Check another Squads</a></span>
   <span class="tl" class:fl={fadeL} class:fr={fadeR} bind:this={bar} onscroll={edges}>{#each L as [id, label, href] (id)}<a {href} aria-current={cur === id ? 'page' : undefined}>{label}{#if id === 'suggestions' && waiting > 0}<i class="ct" aria-label="{waiting} open">{waiting}</i>{/if}</a>{/each}</span>
 </nav>
 
@@ -49,6 +49,7 @@
   .tn { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; min-width: 0; }
   .tn b { font: 500 19px var(--serif); overflow: hidden; text-overflow: ellipsis; }
   .tn .mono { font-size: 12.5px; color: var(--ink-3); }
+  .tn .other { font-size: 13.5px; color: var(--ink-2); text-underline-offset: 3px; margin-left: 6px; }
   .tl { position: relative; display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
   .tl::-webkit-scrollbar { display: none; }
   .tl.fr { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
@@ -61,6 +62,7 @@
   @media (max-width: 1180px) {
     .teambar { flex-direction: column; align-items: stretch; gap: 2px; margin-bottom: 20px; }
     .tn { padding-top: 2px; }
+    .tn .other { margin-left: auto; }
     .tl { gap: 20px; margin: 0 calc(-1 * var(--gut)); padding: 0 var(--gut); }
   }
 </style>
