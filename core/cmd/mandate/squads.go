@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -22,6 +23,8 @@ import (
 	"github.com/mide-clp/mandate/internal/notes"
 	"github.com/mide-clp/mandate/internal/squads"
 	"github.com/mide-clp/mandate/internal/store"
+	"github.com/mide-clp/mandate/internal/teamread"
+	"github.com/mide-clp/mandate/internal/vault"
 )
 
 // Tie is what joins a treasury's coin to its team: a rule that is broken
@@ -138,7 +141,7 @@ func useSquads(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hold *holdi
 				bad(w)
 				return
 			}
-			p, err := hold.Build(r.Context(), vault, false, holdings.ParseSince(r.URL.Query().Get("since"), time.Now().UTC()))
+			p, err := hold.BuildAll(r.Context(), vaultsToRead(r.Context(), a, vault, team), holdings.ParseSince(r.URL.Query().Get("since"), time.Now().UTC()))
 			if err != nil {
 				log.Printf("squads: coins of %s: %s", notes.ShortAddress(a), clients.RedactText(strings.ReplaceAll(err.Error(), vault, notes.ShortAddress(vault))))
 				code, sentence := http.StatusInternalServerError, "Mandate could not build this page just now. Try again in a minute."
@@ -189,6 +192,51 @@ func useSquads(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hold *holdi
 			writeAnswer(w, http.StatusOK, out)
 		})
 	})
+}
+
+// vaultsToRead is every vault of a Squads opened by its multisig (vault 0,
+// any vault a proposal used and any other vault holding money), so its coins
+// add up to the Overview's total; a vault opened by its own address is that
+// vault alone. When Solana cannot list the vaults, the first vault.
+func vaultsToRead(ctx context.Context, a, vault string, team *store.Team) []string {
+	if a == vault || (team != nil && team.Multisig != a) {
+		return []string{vault}
+	}
+	pk, err := wallet.ParsePublicKey(a)
+	if err != nil {
+		return []string{vault}
+	}
+	idxs, err := vaultsOf(ctx, teamReader(), &teamread.Team{Address: pk})
+	if err != nil || len(idxs) == 0 {
+		if err != nil {
+			log.Printf("squads: vaults of %s: %s", notes.ShortAddress(a), clients.RedactText(err.Error()))
+		}
+		return []string{vault}
+	}
+	out := make([]string, 0, len(idxs))
+	for _, i := range idxs {
+		if v, _, err := squads.VaultAddress(pk, i); err == nil {
+			out = append(out, v.String())
+		}
+	}
+	if len(out) == 0 {
+		return []string{vault}
+	}
+	return out
+}
+
+var (
+	teamReaderOnce sync.Once
+	teamReaderOne  *teamread.Reader
+)
+
+// teamReader is the one Squads reader of this process, so its short-lived
+// answers (a team's vaults and proposals) are shared by every page.
+func teamReader() *teamread.Reader {
+	teamReaderOnce.Do(func() {
+		teamReaderOne = &teamread.Reader{RPC: func() vault.Caller { return solanaRPC() }}
+	})
+	return teamReaderOne
 }
 
 func writeAnswer(w http.ResponseWriter, code int, v any) {

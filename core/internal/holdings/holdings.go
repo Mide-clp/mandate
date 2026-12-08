@@ -275,6 +275,82 @@ func (s *Service) Build(ctx context.Context, address string, owner bool, since *
 	return s.fill(ctx, p, address, hs, at, more, since)
 }
 
+// BuildAll is Build over several addresses read as one, a treasury's
+// vaults: the same coin in two vaults is one row with the amounts and
+// values added, read_at is the oldest read, and a vault that cannot be read
+// fails the whole page (a partial treasury would understate it). One
+// address is Build.
+func (s *Service) BuildAll(ctx context.Context, addresses []string, since *time.Time) (Page, error) {
+	if len(addresses) <= 1 {
+		a := ""
+		if len(addresses) == 1 {
+			a = addresses[0]
+		}
+		return s.Build(ctx, a, false, since)
+	}
+	p := Page{Wallet: notes.ShortAddress(addresses[0]), Judged: []Row{}, Listed: []Row{}, LeftOut: []Left{}, Rules: s.Notes.HoldingRules(), Cap: VisitorCap}
+	var all []notes.Holding
+	var at *time.Time
+	more := 0
+	for _, a := range addresses {
+		hs, t, m, err := s.read(ctx, a)
+		switch {
+		case errors.Is(err, errNotConnected):
+			p.State, p.Sentence, p.Sub = StateUnavailable, "Mandate cannot read wallets right now.", "Try again later. Nothing was saved."
+			return p, nil
+		case errors.Is(err, cg.ErrAllowanceUsed):
+			p.State, p.Sentence, p.Sub = StateLimit, "Mandate cannot read wallets again until 00:00 UTC.", "Nothing was saved."
+			return p, nil
+		case err != nil:
+			return p, err
+		}
+		if t != nil && (at == nil || t.Before(*at)) {
+			at = t
+		}
+		all = append(all, hs...)
+		more += m
+	}
+	return s.fill(ctx, p, addresses[0], MergeHoldings(all), at, more, since)
+}
+
+// MergeHoldings adds up the same coin's rows (amounts and values; a row
+// researched in either is researched), largest first, ranked again.
+func MergeHoldings(hs []notes.Holding) []notes.Holding {
+	by := map[string]int{}
+	var out []notes.Holding
+	add := func(a, b *float64) *float64 {
+		switch {
+		case a == nil:
+			return b
+		case b == nil:
+			return a
+		}
+		v := *a + *b
+		return &v
+	}
+	for _, h := range hs {
+		i, ok := by[h.Mint]
+		if !ok {
+			by[h.Mint] = len(out)
+			out = append(out, h)
+			continue
+		}
+		o := &out[i]
+		o.ValueUSD, o.Amount = add(o.ValueUSD, h.ValueUSD), add(o.Amount, h.Amount)
+		if h.Judged && !o.Judged {
+			o.Judged, o.Rule, o.WhyNot = true, "", ""
+		}
+		if o.Symbol == "" {
+			o.Symbol, o.Name = h.Symbol, h.Name
+		}
+	}
+	sort.SliceStable(out, func(x, y int) bool { return val(out[x].ValueUSD) > val(out[y].ValueUSD) })
+	for i := range out {
+		out[i].Rank = i + 1
+	}
+	return out
+}
+
 // hasNote says whether a coin has a note, or one being written.
 func (s *Service) hasNote(ctx context.Context, mint string) bool {
 	if _, err := s.Notes.DB.Writing(ctx, mint); err == nil {
