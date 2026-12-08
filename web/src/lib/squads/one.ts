@@ -1,7 +1,6 @@
-// One Squads as anyone reads it from Solana: its members and settings, its vaults, a vault's transactions, and the
-// team's own proposals in it, read-only. GET /api/squads/{address}/members, /vaults, /activity and /proposals/solana (public, read-only; a
-// vault's address answers for its Squads). The members read is kept for a short while, so the bar and the page that
-// both need it ask once.
+// One Squads, public and read-only from Solana: its members and settings, its vaults, their transactions and its proposals.
+// Routes: GET /api/squads/{address}/members, /vaults, /activity and /proposals/solana. A vault address also works.
+// The members read is kept for a short time. Thus the bar and the page ask for it one time.
 import { api } from '$lib/api';
 
 export type Member = {
@@ -104,7 +103,7 @@ export type ChainProposals = {
 
 const enc = encodeURIComponent;
 const kept = new Map<string, { at: number; p: Promise<Members> }>();
-/** The members of a Squads, asked again after 30 seconds or when the signed-in wallet changes (`who`). */
+/** The members of a Squads. The read repeats after 30 seconds, or when the signed-in wallet (`who`) changes. */
 export function getMembers(address: string, who = ''): Promise<Members> {
   const k = `${address}:${who}`;
   const x = kept.get(k);

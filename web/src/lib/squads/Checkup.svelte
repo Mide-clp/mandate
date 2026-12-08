@@ -1,6 +1,7 @@
-<!-- The check-up of one address, read from Solana: the headline counts the parts, then four parts as ruled rows, each
-     with its grade, one paragraph, what to change where there is something, and its numbers at right. While it is
-     being read each part says so. Then "Keep it checked". The verdict, the grades and every sentence are the core's. -->
+<!-- The check-up of one address, read from Solana. The headline counts the parts. Then four parts show as ruled rows.
+     Each row has its grade, one paragraph, any change to make, and its numbers at right.
+     During the read, each part says so. Then "Keep it checked" follows.
+     The verdict, the grades and every sentence come from the core. -->
 <script lang="ts">
   import { limitOf, resetWords, reachedLine } from '$lib/limits';
   import { whatIs } from '$lib/lookup';
@@ -15,10 +16,10 @@
   import Mark from '$lib/kit/Mark.svelte';
   import Foot from '$lib/kit/Foot.svelte';
 
-  // token: a shared link's check-up (read-only, addresses shortened); address: a Squads or a wallet's own
+  // token: the check-up of a shared link, read-only, with short addresses. address: a Squads or a wallet.
   let { address = '', token = '' }: { address?: string; token?: string } = $props();
 
-  // signed in: keep this Squads in Your Squads, with a name
+  // Signed in: keep this Squads in Your Squads, with a name.
   let saving = $state(false);
   let saveName = $state('');
   let saveSaid = $state('');
@@ -50,7 +51,7 @@
   let said = $state('');
   let stop: (() => void) | undefined;
 
-  // an address like a Squads vault whose team is not in its recent transactions
+  // An address like a Squads vault, with no team in its recent transactions.
   const NO_TEAM: Err = {
     kind: 'noteam',
     line: 'Mandate could not find the Squads team for this address.',
@@ -60,16 +61,16 @@
     if (e instanceof ApiError && e.status === 429) {
       const [first, ...rest] = e.sentence.split(/(?<=\.)\s+/);
       const day = e.daily || /00:00 UTC/.test(e.sentence);
-      // the day's check-ups: which limit, what still opens, and the reset time in the visitor's own time
+      // The day's check-ups: which limit, what still opens, and the reset time in the visitor's own time.
       if (day) return { kind: 'limit', line: reachedLine('check-ups'), sub: `More check-ups at ${resetWords(limitOf(e).resets_at)}. Check-ups you already ran, and shared links, still open.`, day };
       return { kind: 'limit', line: first, sub: rest.join(' '), day };
     }
     if (e instanceof ApiError && e.code === 'unavailable') return { kind: 'unavailable', line: NOT_READING.line, sub: NOT_READING.sub };
-    // an address that is Solana's own (not a wallet or a Squads): the heading says there is nothing to check, core says why
-    // an address Solana knows as a plain wallet: it is not a Squads, and its coins are the way on
+    // A Solana system address, not a wallet or a Squads. The heading says there is nothing to check. The core says why.
+    // An address that Solana knows as a plain wallet. It is not a Squads, and its coins are the next step.
     if (e instanceof ApiError && e.code === 'wallet') return { kind: 'wallet', line: 'This is a wallet, not a Squads team.', sub: 'Mandate checks a Squads team. For a wallet it researches the coins in it.' };
     if (e instanceof ApiError && e.code === 'no_team') return NO_TEAM;
-    // Solana could not be read: the core's sentence says what could not be done
+    // The Solana read failed. The core's sentence says what failed.
     if (e instanceof ApiError && e.code === 'solana' && e.sentence) {
       const [first, ...rest] = e.sentence.split(/(?<=\.)\s+/);
       return { kind: 'failed', line: first, sub: rest.join(' ') || 'Nothing was saved. Try again in a minute.' };
@@ -79,7 +80,7 @@
     if (e instanceof ApiError && e.code === 'bad_address') return { kind: 'badinput', line: 'This is not a Solana address.', sub: 'A Solana address is 32 to 44 letters and numbers. Check that all of it was copied.' };
     return { kind: 'failed', line: 'Mandate could not check this address just now.', sub: 'Nothing was saved. Try again in a minute.' };
   }
-  // reading it again: the check-up on screen stays until the new one is ready, and the page says it is reading
+  // A new read: the check-up on screen stays until the new one is ready. The page says that it reads.
   let rereading = $state(false);
   function watch(id: string, missing?: () => void, keepOld = false) {
     stop?.();
@@ -105,7 +106,7 @@
       watch(r.id);
     }, (e) => {
       if (a !== address) return;
-      // refused (the day's check-ups are used) but one of this Squads exists: it opens, and the refusal is said above it
+      // The day's check-ups are used, but this Squads has a check-up. It opens, with the refusal above it.
       const l = e instanceof ApiError ? (e.body.latest as Latest | null | undefined) : null;
       if (l?.id) {
         const x = toErr(e);
@@ -114,9 +115,9 @@
       } else startErr = toErr(e);
     });
   }
-  /** Opens the newest check-up of this Squads when there is one (anyone's, readable by all), else starts one. */
+  /** Opens the newest check-up of this Squads, by any person. If there is none, it starts one. */
   function open(a: string) {
-    // Solana knows it as a plain wallet: nothing is started, and the page says so with the way to its coins
+    // Solana knows it as a plain wallet. Nothing starts. The page says so, with a link to its coins.
     whatIs(a).then((r) => {
       if (a !== address) return;
       if (r?.kind === 'wallet') startErr = { kind: 'wallet', line: 'This is a wallet, not a Squads team.', sub: 'Mandate checks a Squads team. For a wallet it researches the coins in it.' };
@@ -172,13 +173,13 @@
   const squads = $derived(rep?.multisig ?? address);
   const reads = $derived(cu?.reads?.length ? cu.reads : READS);
   const now = $derived(reads.find((r) => r.state === 'now') ?? null);
-  // the page has no figure that opens its source, so the core's closing line about selecting one is not shown
-  // A plain wallet: "who must sign" is said once, in its row.
+  // No figure on this page opens its source. Thus the core's last line about a figure's source does not show.
+  // A plain wallet: "who must sign" shows one time, in its row.
   const tidy = (t: string) => t;
   const sub = $derived(
     tidy((rep?.verdict.sub ?? '').replace(/\s*Select any number to see its source\.?/, '').replace(wallet ? /\s*Mandate only checks who must sign for a Squads\.?/ : /$^/, '')).trim()
   );
-  // the headline of a wallet counts only the parts that were checked
+  // The headline of a wallet counts only the checked parts.
   const NOT = ['none', 'unknown', 'not_checked'];
   const head = $derived.by(() => {
     if (!rep) return '';
@@ -188,7 +189,7 @@
     if (n === 1) return work ? 'The 1 part checked needs work.' : 'The 1 part checked needs no work.';
     return work ? `${work} of the ${n} parts checked ${work === 1 ? 'needs' : 'need'} work.` : `None of the ${n} parts checked needs work.`;
   });
-  /** A bad market day by its fall, when the numbers at right are falls: the sentence then says the same figures. */
+  /** A bad market day by its fall, when the numbers at right are falls. Then the sentence uses the same figures. */
   const daysByFall = $derived(!!rep && rep.market_days.length > 0 && rep.market_days.every((d) => d.fall?.value != null) && rep.market_days.some((d) => !(d.lost?.value != null && /^\$/.test(fv(d.lost)))));
   const daysSay = $derived(
     rep && daysByFall ? `This ${wallet ? 'wallet' : 'treasury'} would have fallen ${joinAnd(rep.market_days.map((d) => `${tidy(fv(d.fall))} on ${d.date}`))}.` : ''
@@ -202,11 +203,11 @@
   ];
   const part = (id: string) => (rep && (ready || rep.done?.includes(id)) ? (rep.parts.find((p) => p.id === id) ?? null) : null);
   const MINUS = String.fromCharCode(0x2212);
-  // a check-up read on an earlier day says so over its parts
+  // A check-up from an earlier day says so above its parts.
   const day = (iso: string) => iso.slice(0, 10);
   const oldDay = $derived(ready && rep?.as_of && day(rep.as_of) !== new Date().toISOString().slice(0, 10) ? new Date(rep.as_of).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '');
 
-  /** The numbers at the right of a part, each as the core printed it. */
+  /** The numbers at the right of a part, as the core printed them. */
   function numbers(id: string): [string, string][] {
     if (!rep) return [];
     const out: [string, string][] = [];
@@ -227,7 +228,7 @@
     if (id === 'days') for (const d of rep.market_days) add(d.date, daysByFall ? MINUS + fv(d.fall) : d.lost?.value != null && /^\$/.test(fv(d.lost)) ? MINUS + fv(d.lost) : fv(d.lost));
     return out;
   }
-  /** What to change, where the core says there is something. */
+  /** The change to make, when the core gives one. */
   function change(id: string): string {
     if (!rep) return '';
     if (id === 'signing') return (rep.signing?.change ?? []).join(' ');
@@ -235,7 +236,7 @@
     return '';
   }
 
-  // sharing: the maker's browser shares the check-up as a read-only link, and can stop sharing it
+  // Sharing: the maker's browser shares the check-up as a read-only link, and can stop the sharing.
   let copiedLink = $state(false);
   const link = $derived(cu?.share ? `${location.origin}${cu.share.path}` : '');
   async function shareIt() {
@@ -253,7 +254,7 @@
       busy = '';
     }
   }
-  // Stop sharing waits 10 seconds before the link is ended, so it can be undone; leaving the page ends it at once
+  // Stop sharing waits 10 seconds before it ends the link, so Undo is possible. Leaving the page ends it at once.
   let stopped = $state(false);
   let stopTimer: ReturnType<typeof setTimeout> | undefined;
   let pendingStop: string | null = null;
@@ -298,7 +299,7 @@
   async function again() {
     busy = 'all';
     said = '';
-    // the check-up on screen stays until a new one has started: a limit never hides a result that exists
+    // The check-up on screen stays until a new one starts. A limit never hides a result.
     const had = cu?.status === 'ready' ? cu : null;
     if (!had) ((startErr = null), (cu = null));
     try {
@@ -338,7 +339,7 @@
     <p class="lede">{err.sub}</p>
     <p class="acts">
       {#if err.kind === 'failed' && looksLikeAddress(address)}<button class="btn go" disabled={!!busy} onclick={again}>Check it again</button>{/if}
-      <!-- the day's check-ups are used: another address cannot be checked today, so the way out is the Squads page -->
+      <!-- The day's check-ups are used. No other address can be checked today, so the next step is the Squads page. -->
       {#if err.kind === 'wallet'}<a class="btn go" href="/wallet/{encodeURIComponent(address)}">See this wallet's coins</a>{/if}
       {#if err.kind === 'noteam'}<a class="btn go" href="/wallet/{encodeURIComponent(address)}">See this address's coins</a>{/if}
       <a class="btn" href="/check?all=1">{err.day ? 'Back to Squads' : 'Check another address'}</a>
@@ -380,7 +381,7 @@
         <div class="part" aria-busy="true"><div><h3>{P.name}</h3><span class="g mk unknown"><Icon name="clock" />Reading</span></div><p class="muted">Not ready yet.</p><span></span></div>
       {/if}
     {/each}
-    <!-- who must sign is read from Solana; what the treasury is worth is priced by CoinGecko -->
+    <!-- "Who must sign" comes from Solana. The treasury's value comes from CoinGecko prices. -->
     {#if ready}<Credit kind="price" />{/if}
   </section>
 

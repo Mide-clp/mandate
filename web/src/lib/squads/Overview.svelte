@@ -1,6 +1,7 @@
-<!-- The Overview of one Squads, for every visitor: what needs attention first, then its vaults and their coins, who
-     must sign, and its newest check-up. Read from Solana (members and vaults) and from the newest check-up anyone ran;
-     the Overview never starts a check-up. A kept team's member also sees the open suggestions and the broken rules. -->
+<!-- The Overview of one Squads, for every visitor. First the items that need attention.
+     Then its vaults and their coins, who must sign, and its newest check-up.
+     Members and vaults come from Solana. The rest comes from the newest check-up. The Overview never starts a check-up.
+     A member of a kept team also sees the open suggestions and the broken rules. -->
 <script lang="ts">
   import { app } from '$lib/state/app.svelte';
   import { ApiError, getCheckup, latestCheckup, type CheckupView } from '$lib/checkup';
@@ -65,7 +66,7 @@
   type Need = { st: St; head: string; line: string; href: string; go: string };
   const needs = $derived.by<Need[]>(() => {
     const out: Need[] = [];
-    // a broken rule first, then what is suggested: each on its own line, never joined
+    // A broken rule first, then the suggestion. Each has its own line.
     for (const l of brokenRules) out.push({ st: 'broken', head: 'A rule is broken', line: l.sentence.replace(/\.?$/, '.'), href: `${base}/rules?r=${l.number}`, go: 'Open the rule' });
     for (const s of opened) out.push({ st: 'out', head: 'A change is suggested', line: `${s.title.replace(/\.?$/, '.')} A member proposes it in Squads.`, href: `${base}/suggestions/${s.id}`, go: 'See the suggestion' });
     if (chainWaiting) out.push({ st: 'out', head: chainWaiting === 1 ? 'A proposal waits for your signers' : `${chainWaiting} proposals wait for your signers`, line: 'Your team made it in Squads; your signers approve it there.', href: `${base}/suggestions`, go: 'See proposals' });
@@ -82,7 +83,7 @@
   const checkedOn = $derived(rep ? dd(rep.as_of) : '');
   const PARTS = ['signing', 'money', 'runway', 'days'];
   const SWORD: Record<Suggestion['state'], string> = { open: 'Open', done: 'Done', dismissed: 'Dismissed' };
-  // a little of a coin is never "0": under 0.01 it shows two figures (0.00042 SOL)
+  // A small amount of a coin never shows as "0". Under 0.01, it has two significant figures (0.00042 SOL).
   const amt = (n: number) => (n > 0 && n < 0.01 ? String(Number(n.toPrecision(2))) : tokens(n));
   const coinsLine = (cs: Vaults['vaults'][number]['coins']) => cs.slice(0, 3).map((c) => `${c.amount != null ? amt(c.amount) + ' ' : ''}${c.symbol || short(c.mint)}`).join(' · ');
 </script>

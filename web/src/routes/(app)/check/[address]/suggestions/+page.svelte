@@ -1,6 +1,7 @@
-<!-- Suggestions of one kept team: each change Mandate suggested when a rule broke, open ones first, then newest, and how
-     each ended (done when Solana shows the change, or dismissed by a member). Below them, the team's own proposals in
-     Squads, read-only. Mandate builds no transaction and signs nothing; a member proposes the change in Squads. -->
+<!-- Suggestions of one kept team: each change that Mandate suggested when a rule broke. Open ones first, then newest.
+     Each shows its result: done when Solana shows the change, or dismissed by a member.
+     Below them are the team's own proposals in Squads, read-only.
+     Mandate builds no transaction and signs nothing. A member proposes the change in Squads. -->
 <script lang="ts">
   import { page } from '$app/state';
   import { app } from '$lib/state/app.svelte';

@@ -1,7 +1,7 @@
-<!-- Treasury research: the holdings page, for a Squads treasury. Every coin the treasury holds that is worth
-     researching, with its note and conditions; each row opens the one shared coin page. Read by the Squads
-     address (GET /api/squads/{address}/coins); for a kept team a coin tied to a broken rule or an open suggestion
-     comes first. -->
+<!-- Treasury research: the holdings page for a Squads treasury (GET /api/squads/{address}/coins).
+     It shows each coin of the treasury with enough value for research, with its note and conditions.
+     Each row opens the shared coin page.
+     For a kept team, a coin with a broken rule or an open suggestion comes first. -->
 <script lang="ts">
   import { page } from '$app/state';
   import { app } from '$lib/state/app.svelte';
@@ -36,7 +36,7 @@
         name = t.name;
         return void (st = 'ready');
       }
-      // not a member's team: Mandate says what the address is; a Squads has a treasury to read
+      // Not a member's team: Mandate says what the address is. A Squads has a treasury to read.
       const r = await whatIs(a);
       if (a !== address) return;
       if (!r) return void (st = 'failed');
@@ -53,7 +53,7 @@
 <svelte:head><title>Treasury research{name ? ` of ${name}` : ''} · Mandate</title><meta name="robots" content="noindex, nofollow" /></svelte:head>
 
 {#if st === 'ready' && vault}
-  <!-- the team's address heads the page for every visitor; the coins are read by it -->
+  <!-- For every visitor, the team's address is at the top of the page. The page reads the coins by this address. -->
   <WalletPage address={squads || address} treasury={name || 'this Squads'} squads={squads || address} />
 {:else if st === 'opening' || st === 'slow'}
   <header class="ph" aria-busy="true"><p class="eyebrow">Treasury research · <span class="mono">{short(address)}</span></p><h1 class="h1"><span class="skel h" aria-hidden="true"></span><span class="vh">Opening the treasury</span></h1><p class="lede say" role="status">{st === 'slow' ? 'Reading this treasury from Solana…' : ''}</p></header>

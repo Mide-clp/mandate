@@ -1,10 +1,12 @@
-// One Squads, all seven places, for four visitors: signed out; signed in, not a member; a member of a Squads nobody
-// keeps; a member of a kept team (with one suggested change, opened and dismissed). At 1440 and 390 wide. Every answer about the Squads is a stand-in made here (made-up
-// addresses), so the check reads nothing from Solana and starts no check-up:
+// One Squads, all seven places, at 1440 and 390 wide, for four visitors.
+// The visitors: signed out; signed in but not a member; a member of a Squads that nobody keeps; a member of a kept team.
+// The kept team has one suggested change, which the check opens and dismisses.
+// Every answer about the Squads is a stand-in with made-up addresses. The check reads nothing from Solana and starts no check-up:
 //   PLAYWRIGHT_FROM=<dir with node_modules/playwright> MANDATE_URL=http://127.0.0.1:5891 node tests/squads.mjs
-// SHOTS=<dir> saves a picture of each place. It fails when the bar does not show all seven places, a page stops with an
-// error, a page scrolls sideways, Rules or Proposals show a team's own data to someone who is not a member, or a page
-// says one of the words users never see.
+// SHOTS=<dir> saves a picture of each place.
+// It fails when the bar does not show all seven places, or when a page stops with an error or scrolls sideways.
+// It fails when Rules or Proposals show a team's data to a person who is not a member.
+// It fails when a page shows a banned word.
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const require = createRequire(path.resolve(process.env.PLAYWRIGHT_FROM ?? '.') + '/');
@@ -74,7 +76,7 @@ const report = {
 const checkup = { id: 'standin-checkup', address: A, kind: 'squads', status: 'ready', error: '', step: '', step_sentence: '', step_detail: {}, reads: [], waiting: 0, report, retries: 0, facts_base: '', created_at: ago(1), finished_at: ago(1), mine: false, share: null, shared: false };
 const wallet = { state: 'ready', wallet: 'Stan…2222', sentence: 'The treasury holds 2 coins.', sub: '', read_at: now, checked_at: now, total_usd: 12000, total_of: 2, count: 2, shown: 2, cap: 12, capped: false, owner: false, judged: [], listed: [], writing: 0, since: null, skipped: '', left_out: [], rules: null, counts: { total: 2, researched: 0 }, kept: false };
 
-// a kept team: its treasury, rules and one open suggestion, as the core gives them to a member
+// A kept team: its treasury, rules and one open suggestion, as the core gives them to a member.
 const TEAM = 7;
 const treasury = { name: 'Standin Team', multisig: A, vault: VAULT, threshold: 1, signers: 2, members: [], read_at: now, status: 'ok', warning: null };
 const policy = { in_force_since: ago(10), last_check: { at: now, id: 1, status: 'done', trigger: 'hourly' }, lifecycle: null, lines: [], vault_total_usd: 12840.5 };
@@ -181,7 +183,7 @@ for (const v of VISITORS) {
       if (v.kept && suffix === '' && !/A change is suggested/.test(main)) say(v.who, w, suffix, 'the Overview does not show the open suggestion');
       if (v.kept && suffix === '/suggestions' && !/One suggested change is open/.test(main)) say(v.who, w, suffix, 'the open suggestion is not counted');
       if (v.kept && suffix === '/suggestions') {
-        // one suggestion: the values to enter, the steps, Open this team in Squads; a member dismisses it
+        // One suggestion: the values to enter, the steps, and Open this team in Squads. A member dismisses it.
         await p.goto(`${base}/check/${A}/suggestions/1`, { waitUntil: 'networkidle' });
         await p.waitForTimeout(250);
         const one = await p.evaluate(() => document.querySelector('main')?.innerText ?? '');
@@ -193,7 +195,7 @@ for (const v of VISITORS) {
         const bad1 = one.match(NEVER);
         if (bad1) say(v.who, w, '/suggestions/1', `says "${bad1[0]}"`);
         if (shots) await p.screenshot({ path: `${shots}/kept-${w}-suggestion.png`, fullPage: true });
-        // a threshold row: core sends the reading and the after as figures, which print as Now → After
+        // A threshold row: the core sends the reading and the after as figures, and they print as Now → After.
         thresholdRow = true;
         await p.goto(`${base}/check/${A}/suggestions/1`, { waitUntil: 'networkidle' });
         await p.waitForTimeout(250);
@@ -209,7 +211,7 @@ for (const v of VISITORS) {
         dismissed = false;
       }
       if (suffix === '/checkup' && v.me === YOU) {
-        // the maker's sharing: not opened yet; Stop sharing waits 10 seconds with Undo, then ends the link
+        // The maker's sharing: not opened yet. Stop sharing waits 10 seconds with Undo, then ends the link.
         if (!/Shared as a read-only link, not opened yet\./.test(main)) say(v.who, w, suffix, 'the maker does not see an unopened link as "not opened yet"');
         if (shots) await p.locator('.sharing').screenshot({ path: `${shots}/${w}-sharing.png` });
         await p.getByRole('button', { name: 'Stop sharing' }).click();
@@ -225,7 +227,7 @@ for (const v of VISITORS) {
       }
       if (shots) await p.screenshot({ path: `${shots}/${v.who.replace(/\W+/g, '-')}-${w}-${label.replace(/\W+/g, '-')}.png`, fullPage: true });
     }
-    // the shared link: read-only, says it was shared, offers no re-check
+    // The shared link: read-only. It says that it is shared, and offers no new check.
     errs.length = 0;
     await p.goto(`${base}/r/standin-token`, { waitUntil: 'networkidle' });
     await p.waitForTimeout(300);

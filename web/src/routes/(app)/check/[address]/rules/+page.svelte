@@ -1,5 +1,5 @@
-<!-- A team's rules, in full: each rule with its number now, its limit and its hourly checks. A row opens in place.
-     A member changes a limit, removes a rule, adds one Mandate can check, or pauses Mandate for the team. -->
+<!-- A team's rules in full: each rule with its current number, its limit and its hourly checks. A row opens in place.
+     A member can change a limit, remove a rule, add a rule that Mandate can check, or pause Mandate for the team. -->
 <script lang="ts">
   import Credit from '$lib/research/Credit.svelte';
   import { page } from '$app/state';
@@ -73,8 +73,8 @@
   const member = $derived(canWrite(me));
   const broken = $derived(lines.filter((l) => l.state === 'breached').length);
   const outside = $derived(lines.filter((l) => l.state === 'tripping').length);
-  // what is suggested, said apart from what is broken: a change for a broken rule, none yet for one, or a change
-  // for something else (who must sign)
+  // The suggestions, apart from the broken rules: a change for a broken rule, no change yet, or another change.
+  // Another change is for something else, such as who must sign.
   const suggLine = $derived.by(() => {
     if (paused) return '';
     const open = openSuggestions(sugg), out: string[] = [];
@@ -99,7 +99,7 @@
     return `${first} ${lines.every((l) => l.state === 'holding') ? 'Every one is within its limit.' : 'None is outside its limit.'}`;
   });
 
-  // ---- the chart of one rule: one point a day at the hour of the last check, then the last three checks ----
+  // ---- the chart of one rule: one point for each day at the hour of the last check, then the last three checks ----
   type Pt = { v: number; at: Date; last: boolean };
   function points(l: Line): Pt[] {
     const s = l.series ?? [], n = s.length, to = policy?.series_to ? new Date(policy.series_to) : null;

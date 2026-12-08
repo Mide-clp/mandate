@@ -1,6 +1,7 @@
-<!-- Activity of one Squads, read from Solana for every visitor: a vault's transactions of the last 90 days, newest
-     first, 40 at a time. Each says what came in, went out or was swapped, and for one carried out through Squads, the
-     proposal, who proposed it and who signed. A vault picker when the Squads has more than one. -->
+<!-- Activity of one Squads, read from Solana, for every visitor: a vault's transactions of the last 90 days.
+     They show newest first, 40 at a time. Each says what came in, went out or was swapped.
+     A transaction through Squads also shows the proposal, its proposer and its signers.
+     A Squads with more than one vault has a vault picker. -->
 <script lang="ts">
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
