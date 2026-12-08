@@ -45,7 +45,9 @@
   });
 
   // one row a wallet, keyed by its address; never the signed-in wallet, which has its own row
-  const others = $derived(view.checked.filter((c, i, all) => c.address !== app.wallet && all.findIndex((x) => x.address === c.address) === i));
+  // a Squads' vault is that team's treasury, not a wallet the person checked: it is listed under Your Squads only
+  const vaults = $derived(new Set([...mySquads.list.map((s) => s.vault), ...view.teams.map((t) => t.vault ?? ''), ...teams.map((t) => t.treasury.vault ?? '')].filter(Boolean)));
+  const others = $derived(view.checked.filter((c, i, all) => c.address !== app.wallet && !vaults.has(c.address) && all.findIndex((x) => x.address === c.address) === i));
   const here = $derived(view.address);
   // Your Squads: the saved ones and the ones the wallet is a member of, with the newest check-up; then any team that
   // keeps rules on Mandate the list does not have yet
