@@ -317,7 +317,7 @@ func (s *Service) thesis(o *Out, c *desk.Coin, sym string, now time.Time) Part {
 	for _, k := range c.Conditions {
 		cd := Condition{ID: strconv.Itoa(k.N), Text: k.Text, Limit: k.Limit, NowDisplay: k.Now, BrokenAt: k.BrokenAt, Status: "unknown",
 			Weight: map[string]string{"fatal": "must_hold", "structural": "structural", "watch": "watch"}[k.Severity],
-			Kind:   "number", Why: k.BreachMeans, WhenWritten: k.ValueAtFreeze, WhenWrittenDisplay: k.AtFreeze,
+			Kind:   "number", Why: noteWhy(k.BreachMeans, n.WrittenAt), WhenWritten: k.ValueAtFreeze, WhenWrittenDisplay: k.AtFreeze,
 			Streak: k.Streak, Needed: max(k.Persistence, 1), Readings: []TrendPoint{}}
 		if k.Kind == "event" {
 			cd.Kind = "news"
@@ -997,4 +997,13 @@ func valueToday(o *Out, sym string) {
 	if v.WrittenAt != nil {
 		v.Line += " Mandate set this value on " + v.WrittenAt.UTC().Format("2 Jan") + "."
 	}
+}
+
+// noteWhy is a note condition's why with its day when it calls a figure
+// current (the note's own day, since the page prints a fresher now).
+func noteWhy(why string, at *time.Time) string {
+	if at == nil {
+		return why
+	}
+	return asWritten(why, *at)
 }

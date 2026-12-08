@@ -1400,6 +1400,73 @@ func written(o *Out, f *Found, p *Pack, sym string, now time.Time) {
 	}
 
 	valuation(o, f, p, sym)
+	if f.Report != nil {
+		dateResearch(o, f.Report.Report.CreatedAt)
+	}
+}
+
+// nowWords are the words a research sentence uses to say a figure is
+// today's; the page prints fresher readings beside it, so the sentence
+// gives its day instead.
+var (
+	nowLead  = regexp.MustCompile(`^(Current|Today's)\s+([a-z])`)
+	nowWords = regexp.MustCompile(`(?i)\s*\b(currently|at present|presently|right now|as of today)\b|\b(the\s+)?(current|today's)\s+`)
+	endStop  = regexp.MustCompile(`[.!?]?$`)
+)
+
+// asWritten is a sentence written at research time with its day: "Jupiter
+// market value currently stands at $699.03M." reads "Jupiter market value
+// stands at $699.03M (7 Dec)." A sentence with no such word is unchanged.
+func asWritten(text string, at time.Time) string {
+	if at.IsZero() || !nowWords.MatchString(text) {
+		return text
+	}
+	day := " (" + at.UTC().Format("2 Jan") + ")"
+	var out []string
+	for _, sent := range sentences(text) {
+		if !nowWords.MatchString(sent) {
+			out = append(out, sent)
+			continue
+		}
+		t := nowLead.ReplaceAllString(sent, "The $2")
+		t = nowWords.ReplaceAllStringFunc(t, func(m string) string {
+			if strings.HasPrefix(strings.ToLower(strings.TrimSpace(m)), "the") {
+				return "the "
+			}
+			return ""
+		})
+		t = spaces.ReplaceAllString(strings.TrimSpace(t), " ")
+		if t != "" {
+			t = strings.ToUpper(t[:1]) + t[1:]
+		}
+		end := endStop.FindString(t)
+		out = append(out, strings.TrimSuffix(t, end)+day+".")
+	}
+	return strings.Join(out, " ")
+}
+
+// dateResearch gives every research-time sentence that calls its figure
+// current the research's day, and the valuation's assumption its day.
+func dateResearch(o *Out, at time.Time) {
+	rs := &o.Research
+	rs.Summary, rs.Against = asWritten(rs.Summary, at), asWritten(rs.Against, at)
+	for i := range rs.Parts {
+		rs.Parts[i].Summary = asWritten(rs.Parts[i].Summary, at)
+	}
+	for i := range rs.Risks {
+		rs.Risks[i].Text = asWritten(rs.Risks[i].Text, at)
+	}
+	for i := range rs.Claims {
+		rs.Claims[i].Text = asWritten(rs.Claims[i].Text, at)
+	}
+	for i := range rs.View.Conditions {
+		rs.View.Conditions[i].Why = asWritten(rs.View.Conditions[i].Why, at)
+	}
+	for i, m := range o.Valuation.Method {
+		if strings.HasPrefix(m, "What today's price assumes: ") {
+			o.Valuation.Method[i] = "What the price on " + at.UTC().Format("2 Jan") + " assumed: " + strings.TrimPrefix(m, "What today's price assumes: ")
+		}
+	}
 }
 
 func trim(v float64) string {

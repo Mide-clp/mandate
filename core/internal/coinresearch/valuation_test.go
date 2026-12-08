@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 )
 
 // found decodes a report and its run as the engine answers them.
@@ -161,5 +162,22 @@ func TestClaimEndsWithSourceAndDay(t *testing.T) {
 	}
 	if !cappedHolders.MatchString("holders_count: 4993+") || cappedHolders.MatchString("holders_count: 825000") {
 		t.Error("cappedHolders")
+	}
+}
+
+// A research sentence that calls its figure current gives its day instead,
+// since the page prints a fresher reading beside it.
+func TestResearchSentencesGiveTheirDay(t *testing.T) {
+	at := time.Date(2026, 12, 7, 15, 0, 0, 0, time.UTC)
+	for in, want := range map[string]string{
+		"Jupiter market value currently stands at $699.03M. A drop below $450M is a 35% fall.": "Jupiter market value stands at $699.03M (7 Dec). A drop below $450M is a 35% fall.",
+		"Current price sits 53.5% above the 52-week low of $0.1376.":                           "The price sits 53.5% above the 52-week low of $0.1376 (7 Dec).",
+		"Pools prevent slippage, with current pool money at $3.0 million.":                     "Pools prevent slippage, with pool money at $3.0 million (7 Dec).",
+		"A holder decline worse than the current -54.6% over 7 days would signal a loss.":      "A holder decline worse than the -54.6% over 7 days would signal a loss (7 Dec).",
+		"Fees rose 20% in 30 days.": "Fees rose 20% in 30 days.",
+	} {
+		if got := asWritten(in, at); got != want {
+			t.Errorf("%q:\n got %q\nwant %q", in, got, want)
+		}
 	}
 }
