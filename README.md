@@ -14,9 +14,9 @@ Mandate writes a note on each coin you bring, says what would prove it wrong, an
 
    | Key | What it is | Where to get it | Needed? |
    | --- | --- | --- | --- |
-   | `MANDATE_COINGECKO_API_KEY` | CoinGecko Pro API key, a paid plan. | https://www.coingecko.com/en/api/pricing | Yes |
-   | `MANDATE_SOLANA_RPC_URL` | Solana mainnet RPC address. | Any Solana RPC provider. | Yes |
-   | `MANDATE_GEMINI_API_KEY` | Gemini API key. It writes the notes. | https://aistudio.google.com/apikey | Yes |
+   | `COINGECKO_API_KEY` | CoinGecko Pro API key, a paid plan. | https://www.coingecko.com/en/api/pricing | Yes |
+   | `SOLANA_RPC_URL` | Solana mainnet RPC address. | Any Solana RPC provider. | Yes |
+   | `GEMINI_API_KEY` | Gemini API key. It writes the notes. | https://aistudio.google.com/apikey | Yes |
    | `MANDATE_ADMIN_TOKEN` | Token for the operator controls. Empty turns them off. | Any random string of 32 characters or more, for example from `openssl rand -hex 32`. | Optional |
 
 3. Start Mandate:
@@ -135,9 +135,9 @@ Put these in `.env`. Docker Compose reads the ones marked *compose*. Compose pas
 | `COMPOSE_PROFILES` | Extra services to run: `research`, `analyst`, `collect`. *compose* | none | No |
 | `DATABASE_URL` | Your own Postgres. Used with the `COMPOSE_FILE` line above. With the bundled Postgres, compose sets it. | set by compose | With your own Postgres |
 | `DATABASE_WAIT` | How long Mandate waits for the database at start. | `2m` | No |
-| `MANDATE_COINGECKO_API_KEY` | CoinGecko key. Empty: the file `coingecko_api_key` in the keys folder. | the key file | Yes, here or as a file |
-| `MANDATE_SOLANA_RPC_URL` | Solana RPC address. Empty: the file `solana_rpc_url` in the keys folder. | the key file | Yes, here or as a file |
-| `MANDATE_GEMINI_API_KEY` | Gemini key. Empty: the file `gemini_api_key` in the keys folder. | the key file | Yes, here or as a file |
+| `COINGECKO_API_KEY` | CoinGecko key. Empty: the file `coingecko_api_key` in the keys folder. | the key file | Yes, here or as a file |
+| `SOLANA_RPC_URL` | Solana RPC address. Empty: the file `solana_rpc_url` in the keys folder. | the key file | Yes, here or as a file |
+| `GEMINI_API_KEY` | Gemini key. Empty: the file `gemini_api_key` in the keys folder. | the key file | Yes, here or as a file |
 | `MANDATE_ADMIN_TOKEN` | Token for the operator controls, 32 characters or more. Empty: the file `mandate_admin_token` in the keys folder. With neither, the controls answer 404. | the key file | No |
 | `MANDATE_DOMAIN` | The host and port people use, for wallet sign-in. Set it only behind your own domain. | `localhost:` and `MANDATE_PORT` | No |
 | `MANDATE_ORIGINS` | Addresses the browser may write from, comma-separated. Set it only behind your own domain. | `http://localhost:` and `http://127.0.0.1:` with `MANDATE_PORT` | No |
