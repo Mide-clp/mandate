@@ -61,9 +61,9 @@ const chain = {
   closed_note: 'A proposal the team closed in Squads is no longer on Solana and is not listed.', all: 3,
   counts: { waiting: 1, approved: 0, executed: 1, rejected: 0, cancelled: 0 }, squads_url: 'https://app.squads.so/squads/x/transactions',
   proposals: [
-    { index: 4, kind: 'vault', status: 'waiting', status_words: 'Waiting for signers', status_at: ago(0.2), creator: PROPOSER, approved: [], rejected: [], cancelled: [], have: 0, needed: 1, signatures_words: '0 of 1 signature', vault_index: 0, squads_url: 'https://app.squads.so/squads/x/transactions' },
-    { index: 3, kind: 'vault', status: 'executed', status_words: 'Carried out', status_at: ago(1), creator: PROPOSER, approved: [YOU], rejected: [], cancelled: [], have: 1, needed: 1, signatures_words: '1 of 1 signature', vault_index: 0, squads_url: 'https://app.squads.so/squads/x/transactions' },
-    { index: 2, kind: 'vault', status: 'executed', status_words: 'Carried out', status_at: ago(3), creator: YOU, approved: [YOU], rejected: [], cancelled: [], have: 1, needed: 1, signatures_words: '1 of 1 signature', vault_index: 0, squads_url: 'https://app.squads.so/squads/x/transactions' }
+    { index: 4, kind: 'vault', status: 'waiting', status_words: 'Waiting for signers', status_at: ago(0.2), creator: PROPOSER, approved: [], rejected: [], cancelled: [], have: 0, needed: 1, signatures_words: '0 of the 1 signature needed', vault_index: 0, squads_url: 'https://app.squads.so/squads/x/transactions' },
+    { index: 3, kind: 'vault', status: 'executed', status_words: 'Carried out', status_at: ago(1), creator: PROPOSER, approved: [YOU], rejected: [], cancelled: [], have: 1, needed: 1, signatures_words: '1 of the 1 signature needed', vault_index: 0, squads_url: 'https://app.squads.so/squads/x/transactions' },
+    { index: 2, kind: 'vault', status: 'executed', status_words: 'Carried out', status_at: ago(3), creator: YOU, approved: [YOU], rejected: [], cancelled: [], have: 1, needed: 2, signatures_words: '1 signature, enough when it was approved', threshold_note: 'It was approved when fewer signatures were needed; 2 of 2 must approve now.', vault_index: 0, squads_url: 'https://app.squads.so/squads/x/transactions' }
   ]
 };
 const part = (id, name, grade, words, line) => ({ id, name, grade, grade_words: words, line, say: '', retry: false });
@@ -109,6 +109,8 @@ const VISITORS = [
   { who: 'member, not kept', me: YOU },
   { who: 'member, kept', me: YOU, kept: true }
 ];
+// Every tab reads the members quickly to know it is a Squads. Only the Members page also asks when each member last signed.
+let fullAsked = false;
 const PLACES = [['', 'Overview'], ['/checkup', 'Check-up'], ['/coins', 'Treasury research'], ['/members', 'Members'], ['/activity', 'Activity'], ['/rules', 'Rules'], ['/suggestions', 'Suggestions']];
 const NEVER = /\b(multisig|PDA|program account|account index|transaction index|lamports?|undefined|null|NaN)\b|Mandate's key|agent key|only ever proposes/i;
 
@@ -151,7 +153,8 @@ for (const v of VISITORS) {
       if (q === `/api/squads/${A}/members`) {
         // only the Members page waits for when each member last signed
         const quick = u.searchParams.get('signed') === '0';
-        if (quick === (p.url().endsWith('/members'))) say(v.who, 0, new URL(p.url()).pathname, quick ? 'the Members page did not ask when each member last signed' : 'a page asked when each member last signed, which only Members needs');
+        if (!quick) fullAsked = true;
+        if (!quick && !p.url().endsWith('/members')) say(v.who, 0, new URL(p.url()).pathname, 'a page asked when each member last signed, which only Members needs');
         // the first slow read, once per visitor at the desk width: last signed is still being read
         if (!quick && pendingOnce && !pendingSent) return ((pendingSent = true), json({ ...members(v.me), signed_pending: true, history_words: 'Mandate is reading from Solana when each member last signed. It shows here in a minute.', members: members(v.me).members.map((x) => ({ ...x, last_signed_at: null, last_signed_words: '' })) }));
         return json(members(v.me));
@@ -171,6 +174,7 @@ for (const v of VISITORS) {
     });
     for (const [suffix, label] of PLACES) {
       errs.length = 0;
+      fullAsked = false;
       await p.goto(`${base}/check/${A}${suffix}`, { waitUntil: 'networkidle' });
       await p.waitForFunction(() => !document.querySelector('main [aria-busy="true"]') && !document.querySelector('main .wait'), null, { timeout: 15000 }).catch(() => {});
       await p.waitForTimeout(250);
@@ -178,6 +182,7 @@ for (const v of VISITORS) {
       const main = await p.evaluate(() => document.querySelector('main')?.innerText ?? '');
       const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (errs.length) say(v.who, w, suffix, `page error: ${errs[0]}`);
+      if (suffix === '/members' && !fullAsked) say(v.who, w, suffix, 'the Members page did not ask when each member last signed');
       if (wide > 0) say(v.who, w, suffix, `scrolls sideways by ${wide}px`);
       const names = tabs.map((t) => t.replace(/\d+$/, '').trim());
       for (const [, l] of PLACES) if (!names.includes(l)) say(v.who, w, suffix, `the bar has no "${l}" (has ${names.join(', ') || 'nothing'})`);
@@ -196,6 +201,7 @@ for (const v of VISITORS) {
       if (suffix === '/rules' && v.me !== YOU && !/Sign in with a member wallet to keep rules/.test(main)) say(v.who, w, suffix, 'does not ask for a member wallet');
       if (suffix === '/suggestions' && v.me !== YOU && !/Sign in with a member wallet to see Mandate.s suggestions/.test(main)) say(v.who, w, suffix, 'does not ask for a member wallet');
       if (suffix === '/suggestions' && v.me === YOU && !(/Proposal 4/.test(main) && /Proposal 2\b/.test(main))) say(v.who, w, suffix, "a member does not see the team's own proposals");
+      if (suffix === '/suggestions' && v.me === YOU && !/fewer signatures were needed; 2 of 2 must approve now/.test(main)) say(v.who, w, suffix, 'a proposal approved under a lower threshold does not say so');
       if (suffix === '/suggestions' && v.me === YOU && !v.kept && !/Mandate suggests nothing for this team yet/.test(main)) say(v.who, w, suffix, 'a member of a team nobody keeps is not told nothing is suggested');
       if (suffix === '/rules' && v.me === YOU && !v.kept && !/Choose rules to keep/.test(main)) say(v.who, w, suffix, 'a member is not offered rules to keep');
       if (v.kept && suffix === '' && !/A change is suggested/.test(main)) say(v.who, w, suffix, 'the Overview does not show the open suggestion');

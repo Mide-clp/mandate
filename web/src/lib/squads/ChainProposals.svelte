@@ -43,7 +43,7 @@
         <li class:wt={x.status === 'waiting'}>
           <span class="no"><b>Proposal {x.index}</b>{#if x.status_at}<small>{ddt(x.status_at)}</small>{/if}</span>
           <span class="what"><b>{x.kind === 'config' ? 'A change to the team’s settings.' : 'A transaction from the treasury.'}</b>{#if x.creator}<small>Proposed by {short(x.creator)}</small>{/if}</span>
-          <span class="stt"><Mark st={MARK[x.status]} word={x.status_words} /><small>{x.signatures_words}{x.approved.length ? `: ${and(x.approved.map(short))}` : ''}</small>{#if x.rejected.length}<small>Rejected by {and(x.rejected.map(short))}</small>{/if}</span>
+          <span class="stt"><Mark st={MARK[x.status]} word={x.status_words} /><small>{x.signatures_words}{x.approved.length ? `: ${and(x.approved.map(short))}` : ''}</small>{#if x.rejected.length}<small>Rejected by {and(x.rejected.map(short))}</small>{/if}{#if x.threshold_note}<small class="tn">{x.threshold_note}</small>{/if}</span>
           <a class="more" href={x.squads_url} target="_blank" rel="noopener noreferrer">Open it in Squads<Icon name="out" /></a>
         </li>
       {/each}
@@ -62,6 +62,7 @@
   .chain > li.wt { background: var(--amber-wash); margin: 0 -12px; padding: 18px 12px; }
   .chain small { display: block; color: var(--ink-3); font-size: 13.5px; margin-top: 3px; }
   .chain .no b { font-weight: 600; }
+  .chain small.tn { color: var(--ink-2); }
   .chain :global(.mk) { white-space: normal; }
   .chain .what b { font: 500 20px/1.25 var(--serif); display: block; }
   .more { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }

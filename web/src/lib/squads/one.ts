@@ -87,6 +87,8 @@ export type ChainProposal = {
   have: number;
   needed: number;
   signatures_words: string;
+  /** Set when it was approved under a lower threshold than today's, e.g. "5 of 9 must approve now". Null otherwise. */
+  threshold_note?: string | null;
   vault_index: number | null;
   squads_url: string;
 };
