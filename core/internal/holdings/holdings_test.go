@@ -550,11 +550,54 @@ func TestWalletReadAgainAfterAnHour(t *testing.T) {
 	s := &Service{Notes: &notes.Service{DB: notes.DB{Pool: pool}}, Now: func() time.Time { return now },
 		Connected: func() bool { asked = true; return false }}
 	save(walletA, now.Add(-30*time.Minute))
-	if _, at, _, err := s.read(ctx, walletA); err != nil || at == nil || asked {
+	if _, at, _, _, err := s.read(ctx, walletA); err != nil || at == nil || asked {
 		t.Fatalf("a read 30 minutes old: asked Solana %v, %v", asked, err)
 	}
 	save(walletB, now.Add(-2*time.Hour))
-	if _, _, _, err := s.read(ctx, walletB); err != nil || !asked {
+	if _, _, _, _, err := s.read(ctx, walletB); err != nil || !asked {
 		t.Fatalf("a read 2 hours old was not read again: %v", err)
+	}
+}
+
+// usedMarket is CoinGecko with today's wallet allowance used.
+type usedMarket struct{ fakeMarket }
+
+func (m *usedMarket) TokensMulti(context.Context, []string) (map[string]cg.TokenMeta, error) {
+	return nil, cg.ErrAllowanceUsed
+}
+
+// A read over an hour old that cannot be read again (today's allowance
+// used, as for Orca from 13:55) is given with a line saying so, not as if
+// it were fresh.
+func TestOldReadSaysWhy(t *testing.T) {
+	pool := testPool(t)
+	ctx := context.Background()
+	now := time.Now().UTC()
+	v := 10.0
+	at := now.Add(-2 * time.Hour)
+	if err := (notes.DB{Pool: pool}).SaveHoldings(ctx, notes.WalletHash(walletA), notes.ShortAddress(walletA), at,
+		[]notes.Holding{{Rank: 1, Mint: usdc, Symbol: "USDC", ValueUSD: &v, Amount: &v, Judged: true}}, 0); err != nil {
+		t.Fatal(err)
+	}
+	s := &Service{Notes: &notes.Service{DB: notes.DB{Pool: pool}, Chain: &fakeChain{}, Market: &usedMarket{}, Stables: []string{usdc}, Now: func() time.Time { return now }},
+		Now: func() time.Time { return now }, Connected: func() bool { return true }}
+	_, got, _, held, err := s.read(ctx, walletA)
+	if err != nil || held != heldLimit || got == nil || !got.Equal(at) {
+		t.Fatalf("held %q at %v: %v", held, got, err)
+	}
+	p, err := s.BuildAll(ctx, []string{walletA, walletB}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.ReadNote != "" {
+		t.Fatalf("walletB has no read: the page is the limit page, not an old read: %q", p.ReadNote)
+	}
+	p, err = s.Build(ctx, walletA, false, nil)
+	if err != nil || !strings.Contains(p.ReadNote, "Mandate has read all the wallets it can today, so these are the coins as read at ") ||
+		!strings.Contains(p.ReadNote, at.Format("15:04")+" UTC. It reads them again after 00:00 UTC.") {
+		t.Fatalf("read note %q: %v", p.ReadNote, err)
+	}
+	if readNote("", &at) != "" {
+		t.Fatal("a fresh read has a note")
 	}
 }

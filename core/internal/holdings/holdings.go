@@ -138,6 +138,10 @@ type Page struct {
 	Sentence string     `json:"sentence"`
 	Sub      string     `json:"sub"`
 	ReadAt   *time.Time `json:"read_at"`
+	// ReadNote says why read_at is older than an hour when Mandate could
+	// not read again: today's allowance for reading wallets is used, or it
+	// cannot read wallets right now; "" when the read is fresh.
+	ReadNote string `json:"read_note"`
 	// CheckedAt is the newest daily reading among the shown notes.
 	CheckedAt *time.Time `json:"checked_at"`
 	// TotalUSD is the value of every coin in the wallet with a price,
@@ -261,7 +265,8 @@ func (s *Service) Build(ctx context.Context, address string, owner bool, since *
 			return p, err
 		}
 	}
-	hs, at, more, err := s.read(ctx, address)
+	hs, at, more, held, err := s.read(ctx, address)
+	p.ReadNote = readNote(held, at)
 	switch {
 	case errors.Is(err, errNotConnected):
 		p.State = StateUnavailable
@@ -293,11 +298,15 @@ func (s *Service) BuildAll(ctx context.Context, addresses []string, since *time.
 		return s.Build(ctx, a, false, since)
 	}
 	p := Page{Wallet: notes.ShortAddress(addresses[0]), Judged: []Row{}, Listed: []Row{}, LeftOut: []Left{}, Rules: s.Notes.HoldingRules(), Cap: VisitorCap}
+	heldAny := ""
 	var all []notes.Holding
 	var at *time.Time
 	more := 0
 	for _, a := range addresses {
-		hs, t, m, err := s.read(ctx, a)
+		hs, t, m, held, err := s.read(ctx, a)
+		if held != "" {
+			heldAny = held
+		}
 		switch {
 		case errors.Is(err, errNotConnected):
 			p.State, p.Sentence, p.Sub = StateUnavailable, "Mandate cannot read wallets right now.", "Try again later. Nothing was saved."
@@ -314,6 +323,7 @@ func (s *Service) BuildAll(ctx context.Context, addresses []string, since *time.
 		all = append(all, hs...)
 		more += m
 	}
+	p.ReadNote = readNote(heldAny, at)
 	return s.fill(ctx, p, addresses[0], MergeHoldings(all), at, more, since)
 }
 
@@ -626,46 +636,76 @@ var errNotConnected = errors.New("not connected")
 // new read (when this copy is connected). Reading a wallet starts no
 // research: research in depth starts only when a signed-in wallet presses
 // Research it now on a coin.
-func (s *Service) read(ctx context.Context, address string) ([]notes.Holding, *time.Time, int, error) {
+//
+// held is why an older stored read is given instead of a new one:
+// heldLimit (today's CoinGecko allowance for wallet reads is used) or
+// heldOffline (this copy cannot read); "" when the read is under an hour
+// old or new.
+func (s *Service) read(ctx context.Context, address string) ([]notes.Holding, *time.Time, int, string, error) {
 	return s.readStored(ctx, address)
+}
+
+// Why an older read is given.
+const (
+	heldLimit   = "limit"
+	heldOffline = "offline"
+)
+
+// readNote is the page's line for an older read given because Mandate
+// could not read again.
+func readNote(held string, at *time.Time) string {
+	if at == nil {
+		return ""
+	}
+	when := at.UTC().Format("15:04") + " UTC"
+	if d := time.Now().UTC().Truncate(24 * time.Hour); at.UTC().Before(d) {
+		when = at.UTC().Format("2 Jan, 15:04") + " UTC"
+	}
+	switch held {
+	case heldLimit:
+		return "Mandate has read all the wallets it can today, so these are the coins as read at " + when + ". It reads them again after 00:00 UTC."
+	case heldOffline:
+		return "Mandate cannot read wallets right now, so these are the coins as read at " + when + "."
+	}
+	return ""
 }
 
 // ReadEvery is how old a wallet's stored read may be when it is opened
 // before Solana is asked again.
 const ReadEvery = time.Hour
 
-func (s *Service) readStored(ctx context.Context, address string) ([]notes.Holding, *time.Time, int, error) {
+func (s *Service) readStored(ctx context.Context, address string) ([]notes.Holding, *time.Time, int, string, error) {
 	_, at, hs, more, err := s.Notes.DB.Holdings(ctx, notes.WalletHash(address))
 	if err != nil {
-		return nil, nil, 0, err
+		return nil, nil, 0, "", err
 	}
 	if at != nil && s.now().Sub(*at) < ReadEvery && !notes.Outdated(hs) {
-		return hs, at, more, nil
+		return hs, at, more, "", nil
 	}
 	if s.Connected != nil && !s.Connected() {
 		if at != nil {
-			return hs, at, more, nil // an older read is better than none on a copy that cannot read
+			return hs, at, more, heldOffline, nil // an older read is better than none on a copy that cannot read
 		}
-		return nil, nil, 0, errNotConnected
+		return nil, nil, 0, "", errNotConnected
 	}
 	if _, err := s.Notes.ReadWalletNow(ctx, address); err != nil {
 		if errors.Is(err, cg.ErrAllowanceUsed) {
 			if at != nil {
-				return hs, at, more, nil
+				return hs, at, more, heldLimit, nil
 			}
-			return nil, nil, 0, err
+			return nil, nil, 0, "", err
 		}
-		return nil, nil, 0, fmt.Errorf("%w: %s", ErrSource, strings.ReplaceAll(err.Error(), address, notes.ShortAddress(address)))
+		return nil, nil, 0, "", fmt.Errorf("%w: %s", ErrSource, strings.ReplaceAll(err.Error(), address, notes.ShortAddress(address)))
 	}
 	_, at, hs, more, err = s.Notes.DB.Holdings(ctx, notes.WalletHash(address))
 	if err != nil {
-		return nil, nil, 0, err
+		return nil, nil, 0, "", err
 	}
 	if at == nil {
 		now := s.now()
 		at = &now // nothing CoinGecko can price: nothing was stored
 	}
-	return hs, at, more, nil
+	return hs, at, more, "", nil
 }
 
 // rowRank orders judged rows: the worst note state first, then notes being
