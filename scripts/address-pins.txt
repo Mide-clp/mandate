@@ -197,8 +197,6 @@ Tok6666666666666666666666666666666666666666
 WaLLetCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
 WaLLetDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
 # Synthetic test addresses for core/internal/snapshot (5 Dec 2026): a made-up Squads, member and memo signature.
-# Snapshot pins begin (mandate snapshot export): coin mints, the fingerprints' signatures on Solana and runs of hex hashes in core/internal/snapshot/data. No wallet.
-# Snapshot pins end
 # research/: public program and token ids, and synthetic test values and names (reviewed 5 Dec 2026).
 1111111111111111111111111111111111bonk
 4ACfpUFoaSD9bfPdeu6DBt89gB6ENTeHBXCAi87NhDEE
