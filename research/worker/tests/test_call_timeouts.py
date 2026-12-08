@@ -130,6 +130,14 @@ class Base(unittest.TestCase):
                                                         "google": f"{self.fake.base}/google/openai"})
         native_eps.start()
         self.addCleanup(native_eps.stop)
+        # the calls only reach the fake provider above, so each needs a key
+        # that is not one: the tests run with no provider key on the machine,
+        # and a key file, if one is mounted, is never read
+        keys = {f"{k}_API_KEY": "fake-provider-key" for k in ("ANTHROPIC", "GEMINI", "DEEPSEEK")}
+        keys.update({f"{k}_API_KEY_FILE": "" for k in ("ANTHROPIC", "GEMINI", "DEEPSEEK")})
+        stub = mock.patch.dict(os.environ, keys)
+        stub.start()
+        self.addCleanup(stub.stop)
 
 
 class LimitsTable(unittest.TestCase):

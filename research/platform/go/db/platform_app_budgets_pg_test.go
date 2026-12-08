@@ -30,6 +30,23 @@ func TestAppBudgets(t *testing.T) {
 		}
 		return s
 	}
+	// the test's own day: a cap of its own (an app's migrations, such as
+	// Mandate's $2, set the shared one below the lines tried here), and the
+	// one it found put back after
+	var had bool
+	var found *string
+	if err := conn.QueryRow(ctx, `select exists (select 1 from budgets where id = 1), (select daily_usd::text from budgets where id = 1)`).Scan(&had, &found); err != nil {
+		t.Fatal(err)
+	}
+	must(`insert into budgets (id, daily_usd) values (1, 10) on conflict (id) do update set daily_usd = 10`)
+	defer func() {
+		_ = exec(`reset session authorization`)
+		if had {
+			_ = exec(`update budgets set daily_usd = $1::numeric where id = 1`, found)
+		} else {
+			_ = exec(`delete from budgets where id = 1`)
+		}
+	}()
 	before := capOf()
 	role := fmt.Sprintf("meme_budget_test_%d", time.Now().UnixNano()%1_000_000)
 	must(`create role ` + role + ` nologin`)
@@ -41,10 +58,8 @@ func TestAppBudgets(t *testing.T) {
 	}()
 
 	must(`select platform.set_app_budget('meme', 4.00, '[{"step": "slow", "pct": 90}]', 'operator')`)
-	if before != "none" {
-		if err := exec(`select platform.set_app_budget('meme', (select daily_usd + 1 from budgets where id = 1), '[]', 'operator')`); err == nil {
-			t.Fatal("a line above the daily cap was accepted")
-		}
+	if err := exec(`select platform.set_app_budget('meme', (select daily_usd + 1 from budgets where id = 1), '[]', 'operator')`); err == nil {
+		t.Fatal("a line above the daily cap was accepted")
 	}
 	if err := exec(`insert into platform.app_budgets (app, ai_line_usd, updated_by) values ('research', 1, 'x')`); err == nil {
 		t.Fatal("a research line was written; the research budgets stay in public.budgets")
