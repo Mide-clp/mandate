@@ -4,16 +4,12 @@
 // result of the action it chose is at least the median of the other
 // actions' results.
 //
-// The actions are propose, decline and escalate; the reply is read from its
-// decision. Freeze builds a case: it keeps only facts fetched before the
-// moment.
+// The actions are propose, decline and escalate.
 package calibration
 
 import (
-	"encoding/json"
 	"fmt"
 	"slices"
-	"time"
 )
 
 // Action is a memo decision.
@@ -70,34 +66,6 @@ func Score(out Outcome, a Action) Verdict {
 	return Verdict{Action: a, Result: res, Median: med, Passed: res >= med}
 }
 
-// ParseReply reads the action from a reply: {"decision": "..."} as a memo
-// writes it, or {"action": "..."}.
-func ParseReply(raw json.RawMessage) (Action, bool) {
-	var r struct {
-		Decision Action `json:"decision"`
-		Action   Action `json:"action"`
-	}
-	if json.Unmarshal(raw, &r) != nil {
-		return "", false
-	}
-	if r.Decision.Valid() {
-		return r.Decision, true
-	}
-	if r.Action.Valid() {
-		return r.Action, true
-	}
-	return "", false
-}
-
-// ScoreReply parses a reply and scores it.
-func ScoreReply(out Outcome, raw json.RawMessage) Verdict {
-	a, ok := ParseReply(raw)
-	if !ok {
-		return Verdict{Reason: "the reply has no decision"}
-	}
-	return Score(out, a)
-}
-
 func median(v []float64) float64 {
 	s := slices.Clone(v)
 	slices.Sort(s)
@@ -106,55 +74,4 @@ func median(v []float64) float64 {
 		return s[n/2]
 	}
 	return (s[n/2-1] + s[n/2]) / 2
-}
-
-// FactRef is a fact with the time it was fetched.
-type FactRef struct {
-	ID        int64
-	FetchedAt time.Time
-}
-
-// Freeze keeps the ids of the facts fetched strictly before the moment, in
-// id order, so a case never sees what came after.
-func Freeze(facts []FactRef, moment time.Time) []int64 {
-	out := []int64{}
-	for _, f := range facts {
-		if f.FetchedAt.Before(moment) {
-			out = append(out, f.ID)
-		}
-	}
-	slices.Sort(out)
-	return slices.Compact(out)
-}
-
-// Case is one eval_case row.
-type Case struct {
-	BreachID int64     `json:"breach_id"`
-	Moment   time.Time `json:"moment"`
-	FactIDs  []int64   `json:"fact_ids"`
-	Outcomes Outcome   `json:"outcomes"`
-}
-
-// NewCase freezes a breach at a moment.
-func NewCase(breachID int64, moment time.Time, facts []FactRef, out Outcome) Case {
-	return Case{BreachID: breachID, Moment: moment.UTC(), FactIDs: Freeze(facts, moment), Outcomes: out}
-}
-
-// Tally counts passed of total, with the sentence the Track record page
-// shows (always with the count beside the rate).
-func Tally(vs []Verdict) (passed, total int, sentence string) {
-	for _, v := range vs {
-		total++
-		if v.Passed {
-			passed++
-		}
-	}
-	if total == 0 {
-		return 0, 0, "No case has been run yet."
-	}
-	word := "cases"
-	if total == 1 {
-		word = "case"
-	}
-	return passed, total, fmt.Sprintf("Passed %d of %d %s.", passed, total, word)
 }

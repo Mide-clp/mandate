@@ -17,7 +17,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 )
 
 // KnownModels are the model ids a policy may name: the Gemini rows of the
@@ -244,47 +243,6 @@ func (p Policy) RoleCaps() []float64 {
 		}
 	}
 	return out
-}
-
-// ---- versions ----
-
-// Version is one model_policy row.
-type Version struct {
-	Version   int       `json:"version"`
-	Policy    Policy    `json:"policy"`
-	Active    bool      `json:"active"`
-	CreatedBy string    `json:"created_by"`
-	CreatedAt time.Time `json:"created_at"`
-}
-
-// Active is the version in force, if any.
-func Active(vs []Version) (Version, bool) {
-	for _, v := range vs {
-		if v.Active {
-			return v, true
-		}
-	}
-	return Version{}, false
-}
-
-// NewVersion validates p and returns the next version, active, with every
-// earlier version left as it was apart from no longer being active. The
-// caller stores the new row and clears the old active flag in one
-// transaction.
-func NewVersion(vs []Version, p Policy, by string, now time.Time) (Version, error) {
-	if err := Check(p); err != nil {
-		return Version{}, err
-	}
-	next := 1
-	for _, v := range vs {
-		if v.Version >= next {
-			next = v.Version + 1
-		}
-	}
-	if by == "" {
-		by = "operator"
-	}
-	return Version{Version: next, Policy: p, Active: true, CreatedBy: by, CreatedAt: now.UTC()}, nil
 }
 
 // ---- resolve ----

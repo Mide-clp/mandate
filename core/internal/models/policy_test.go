@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 )
 
 func TestDefaultIsValid(t *testing.T) {
@@ -69,23 +68,6 @@ func TestValidate(t *testing.T) {
 		if !errors.As(err, &r) || r.Msg != c.want {
 			t.Errorf("%s: %v, want %q", c.name, err, c.want)
 		}
-	}
-}
-
-func TestVersions(t *testing.T) {
-	now := time.Date(2026, 12, 13, 10, 0, 0, 0, time.UTC)
-	vs := []Version{{Version: 1, Policy: Default()}, {Version: 2, Policy: Default(), Active: true}}
-	v, err := NewVersion(vs, Default(), "", now)
-	if err != nil || v.Version != 3 || !v.Active || v.CreatedBy != "operator" {
-		t.Fatalf("new version %+v %v", v, err)
-	}
-	if a, ok := Active(vs); !ok || a.Version != 2 {
-		t.Errorf("active %+v", a)
-	}
-	bad := Default()
-	bad[0].Models = []string{"gemini-unknown"}
-	if _, err := NewVersion(vs, bad, "", now); err == nil {
-		t.Error("saved an unknown model")
 	}
 }
 
