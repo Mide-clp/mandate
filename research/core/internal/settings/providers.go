@@ -180,12 +180,15 @@ func readKey(provider string) string {
 	if env == "" {
 		return ""
 	}
+	if v := strings.TrimSpace(os.Getenv(env)); v != "" {
+		return v
+	}
 	if f := strings.TrimSpace(os.Getenv(env + "_FILE")); f != "" {
 		if b, err := os.ReadFile(f); err == nil {
 			return string(bytes.TrimSpace(b))
 		}
 	}
-	return strings.TrimSpace(os.Getenv(env))
+	return ""
 }
 
 // ProviderInput is a PUT body; only given fields change. A cap set to null

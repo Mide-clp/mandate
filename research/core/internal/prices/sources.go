@@ -25,15 +25,18 @@ import (
 	"github.com/mide-clp/mandate/research/platform/go/clients"
 )
 
-// Secret reads NAME_FILE (a Docker secret path) and falls back to NAME, the
+// Secret reads NAME (.env) and falls back to NAME_FILE (a Docker secret path), the
 // convention every key in Mandate follows. Missing keys are "".
 func Secret(name string) string {
+	if v := strings.TrimSpace(os.Getenv(name)); v != "" {
+		return v
+	}
 	if path := os.Getenv(name + "_FILE"); path != "" {
 		if b, err := os.ReadFile(path); err == nil {
 			return strings.TrimSpace(string(b))
 		}
 	}
-	return strings.TrimSpace(os.Getenv(name))
+	return ""
 }
 
 // Sources holds the endpoints and keys. Every base is overridable so tests

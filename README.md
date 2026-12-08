@@ -38,13 +38,13 @@ DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require
 
 **Keys as files.** You can leave a key empty in `.env` and put it in a one-line file in `./data/keys` instead: `coingecko_api_key`, `solana_rpc_url`, `gemini_api_key` or `mandate_admin_token`. A value in `.env` wins over its file. Mandate reads a file again before each use, so a key file added while it runs is picked up within a few seconds.
 
-**The research engine.** The research engine writes the deep dives. It runs as two more services, `research-core` and `research-worker`, and is off by default. It reads its keys only from the files in `./data/keys`, never from `.env`. So put `coingecko_api_key`, `solana_rpc_url` and `gemini_api_key` there as files. Then make its token:
+**The research engine.** The research engine writes the deep dives. It runs as two more services, `research-core` and `research-worker`, and is off by default. It uses the same keys as Mandate, from `.env` (or from their files in `./data/keys`). It also needs a token that Mandate sends it. Make one:
 
 ```sh
-(umask 077; openssl rand -hex 32 > data/keys/research_core_token)
+openssl rand -hex 32
 ```
 
-Set `MANDATE_RESEARCH_URL=http://research-core:8787` and `COMPOSE_PROFILES=research` in `.env`, and run `docker compose up -d` again. It keeps its own database, `research`, in the same Postgres. With the bundled Postgres, that database is made for you. With your own Postgres, make an empty database owned by a role of its own, and set `MANDATE_RESEARCH_DATABASE_URL`.
+Put it in `.env` as `MANDATE_RESEARCH_TOKEN`. Set `MANDATE_RESEARCH_URL=http://research-core:8787` and `COMPOSE_PROFILES=research` in `.env` too, and run `docker compose up -d` again. It keeps its own database, `research`, in the same Postgres. With the bundled Postgres, that database is made for you. With your own Postgres, make an empty database owned by a role of its own, and set `MANDATE_RESEARCH_DATABASE_URL`.
 
 **After an update.** Run `docker compose up -d --build` to rebuild the images.
 
@@ -199,6 +199,7 @@ Put these in `.env`. Docker Compose reads the ones marked *compose*. Compose pas
 | `MANDATE_RESEARCH_FACTS_CG_PER_DAY` | CoinGecko calls a day for a coin's research facts. | `600` | No |
 | `MANDATE_CORE_COIN_RESEARCH` | `off` stops gathering new research facts. | `on` | No |
 | `MANDATE_RESEARCH_URL` | Address of the research engine. Empty turns it off. | none | With the research engine |
+| `MANDATE_RESEARCH_TOKEN` | The token Mandate sends the research engine (or the file `research_core_token` in the keys folder). | none | With the research engine |
 | `MANDATE_RESEARCH_SUBJECTS_PER_DAY` | New coins sent for research a day. `0` sends none. | `10` | No |
 | `MANDATE_RESEARCH_ASKS` | `true` lets signed-in wallets ask about a coin. | `true` | No |
 | `MANDATE_RESEARCH_PG_PASSWORD` | Password of the `research` role in the bundled Postgres. *compose* | `MANDATE_PG_PASSWORD` | No |

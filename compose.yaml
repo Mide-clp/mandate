@@ -118,6 +118,7 @@ services:
       # to research-core and its reports read back. Empty address: off.
       MANDATE_RESEARCH_URL: ${MANDATE_RESEARCH_URL:-}
       MANDATE_RESEARCH_TOKEN_FILE: /run/live-keys/research_core_token
+      MANDATE_RESEARCH_TOKEN: ${MANDATE_RESEARCH_TOKEN:-}
       # Operator controls (curl only, README): without this token (variable
       # or file) every admin address answers 404.
       MANDATE_ADMIN_TOKEN_FILE: /run/live-keys/mandate_admin_token
@@ -363,10 +364,15 @@ services:
       # together (0: none), and the CoinGecko key's plan: pro or demo.
       MANDATE_RESEARCH_CG_PER_DAY: ${MANDATE_RESEARCH_CG_PER_DAY:-150}
       MANDATE_RESEARCH_COINGECKO_PLAN: ${MANDATE_RESEARCH_COINGECKO_PLAN:-pro}
+      # Keys: the variables from .env when set, else the files in KEYS_DIR.
+      COINGECKO_API_KEY: ${MANDATE_COINGECKO_API_KEY:-}
+      GEMINI_API_KEY: ${MANDATE_GEMINI_API_KEY:-}
+      SOLANA_RPC_URL: ${MANDATE_SOLANA_RPC_URL:-}
       COINGECKO_API_KEY_FILE: /run/live-keys/coingecko_api_key
       GEMINI_API_KEY_FILE: /run/live-keys/gemini_api_key
       SOLANA_RPC_URL_FILE: /run/live-keys/solana_rpc_url
-      # The write token Mandate's core sends (no file: writes are refused).
+      # The write token Mandate's core sends (neither set: writes are refused).
+      CORE_TOKEN: ${MANDATE_RESEARCH_TOKEN:-}
       CORE_TOKEN_FILE: /run/live-keys/research_core_token
     volumes:
       - ${DATA_DIR:-./data}/research/workspace:/workspace
@@ -405,6 +411,10 @@ services:
       MANDATE_RESEARCH_USER_AGENT: "python:mandate-research:0.2"
       MANDATE_RESEARCH_CG_PER_DAY: ${MANDATE_RESEARCH_CG_PER_DAY:-150}
       MANDATE_RESEARCH_COINGECKO_PLAN: ${MANDATE_RESEARCH_COINGECKO_PLAN:-pro}
+      # Keys: the variables from .env when set, else the files in KEYS_DIR.
+      COINGECKO_API_KEY: ${MANDATE_COINGECKO_API_KEY:-}
+      GEMINI_API_KEY: ${MANDATE_GEMINI_API_KEY:-}
+      SOLANA_RPC_URL: ${MANDATE_SOLANA_RPC_URL:-}
       COINGECKO_API_KEY_FILE: /run/live-keys/coingecko_api_key
       GEMINI_API_KEY_FILE: /run/live-keys/gemini_api_key
       SOLANA_RPC_URL_FILE: /run/live-keys/solana_rpc_url

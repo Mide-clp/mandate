@@ -344,28 +344,23 @@ type Connection struct {
 }
 
 func secretPresent(env string) *bool {
-	v := false
-	if f := strings.TrimSpace(os.Getenv(env + "_FILE")); f != "" {
+	v := strings.TrimSpace(os.Getenv(env)) != ""
+	if f := strings.TrimSpace(os.Getenv(env + "_FILE")); !v && f != "" {
 		if b, err := os.ReadFile(f); err == nil && len(bytes.TrimSpace(b)) > 0 {
 			v = true
 		}
-	} else if strings.TrimSpace(os.Getenv(env)) != "" {
-		v = true
 	}
 	return &v
 }
 
 // tokenKind names a GitHub token's kind from its prefix only.
 func tokenKind(env string) string {
-	f := strings.TrimSpace(os.Getenv(env + "_FILE"))
-	if f == "" {
-		return ""
+	t := strings.TrimSpace(os.Getenv(env))
+	if f := strings.TrimSpace(os.Getenv(env + "_FILE")); t == "" && f != "" {
+		if b, err := os.ReadFile(f); err == nil {
+			t = string(bytes.TrimSpace(b))
+		}
 	}
-	b, err := os.ReadFile(f)
-	if err != nil {
-		return ""
-	}
-	t := string(bytes.TrimSpace(b))
 	switch {
 	case strings.HasPrefix(t, "github_pat_"):
 		return "fine-grained"

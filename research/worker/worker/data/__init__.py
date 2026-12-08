@@ -99,8 +99,11 @@ def chain_info(chain: str | None) -> dict[str, str]:
 # --- Keys (presence only; the values never leave the request) ------------
 
 def key(name: str) -> str:
-    """A data API key from its secret file (<NAME>_FILE) or environment, or
-    "" when not configured."""
+    """A data API key from the environment, else its secret file
+    (<NAME>_FILE), or "" when not configured."""
+    value = (os.environ.get(name) or "").strip()
+    if value:
+        return value
     path = os.environ.get(f"{name}_FILE")
     if path and Path(path).exists():
         try:

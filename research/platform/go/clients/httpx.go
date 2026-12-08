@@ -280,7 +280,7 @@ func (c *Client) PostJSON(ctx context.Context, u string, headers map[string]stri
 	return r, nil
 }
 
-// Keys are the optional per-service credentials, read from secret files.
+// Keys are the optional per-service credentials, from the environment or secret files.
 type Keys struct {
 	CoinGecko    string
 	Helius       string
@@ -290,13 +290,17 @@ type Keys struct {
 	SolanaRPC    string
 }
 
+// secret reads NAME first (.env), else the file NAME_FILE names.
 func secret(envName string) string {
+	if v := strings.TrimSpace(os.Getenv(envName)); v != "" {
+		return v
+	}
 	if p := os.Getenv(envName + "_FILE"); p != "" {
 		if b, err := os.ReadFile(p); err == nil {
 			return strings.TrimSpace(string(b))
 		}
 	}
-	return os.Getenv(envName)
+	return ""
 }
 
 func KeysFromEnv() Keys {

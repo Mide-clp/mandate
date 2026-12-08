@@ -46,13 +46,17 @@ func env(key, def string) string {
 	return def
 }
 
+// secret reads NAME first (.env), else the file NAME_FILE names.
 func secret(envName string) string {
+	if v := strings.TrimSpace(os.Getenv(envName)); v != "" {
+		return v
+	}
 	if path := os.Getenv(envName + "_FILE"); path != "" {
 		if b, err := os.ReadFile(path); err == nil {
 			return strings.TrimSpace(string(b))
 		}
 	}
-	return os.Getenv(envName)
+	return ""
 }
 
 func main() {

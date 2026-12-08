@@ -20,14 +20,17 @@ import (
 	"time"
 )
 
-// Secret reads NAME_FILE and falls back to NAME.
+// Secret reads NAME (.env) and falls back to NAME_FILE.
 func Secret(name string) string {
+	if v := strings.TrimSpace(os.Getenv(name)); v != "" {
+		return v
+	}
 	if path := os.Getenv(name + "_FILE"); path != "" {
 		if b, err := os.ReadFile(path); err == nil {
 			return strings.TrimSpace(string(b))
 		}
 	}
-	return strings.TrimSpace(os.Getenv(name))
+	return ""
 }
 
 // Delivery is what alerts.delivery records for one send.

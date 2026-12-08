@@ -154,14 +154,14 @@ func TestSolanaRPCURLFromItsKeyFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("HELIUS_API_KEY", "")
-	t.Setenv("SOLANA_RPC_URL", "https://plain.example.invalid/")
+	t.Setenv("SOLANA_RPC_URL", "")
 	t.Setenv("SOLANA_RPC_URL_FILE", f)
 	if k := KeysFromEnv(); k.SolanaRPC != "https://rpc.example.invalid/made-up-path-key/?api-key="+fakeKey {
 		t.Fatal("the RPC URL is not read from its key file")
 	}
-	t.Setenv("SOLANA_RPC_URL_FILE", "")
+	t.Setenv("SOLANA_RPC_URL", "https://plain.example.invalid/")
 	if k := KeysFromEnv(); k.SolanaRPC != "https://plain.example.invalid/" {
-		t.Fatal("the plain variable is the fallback")
+		t.Fatal("the variable (.env) comes before the key file")
 	}
 	err := safeErr("https://rpc.example.invalid/made-up-path-key/?api-key="+fakeKey, errors.New("connection refused"))
 	if strings.Contains(err.Error(), "made-up-path-key") || strings.Contains(err.Error(), fakeKey) {

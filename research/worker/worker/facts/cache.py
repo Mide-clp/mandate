@@ -32,13 +32,16 @@ WATCHLIST_PORTFOLIO_ID = None
 # SEC asks for a contact in the User-Agent; it comes from the environment so
 # no address is baked into the code.
 def _secret(name: str) -> Optional[str]:
+    value = (os.environ.get(name) or "").strip()
+    if value:
+        return value
     path = os.environ.get(name + "_FILE")
     if path:
         try:
             return Path(path).read_text().strip() or None
         except OSError:
             return None
-    return os.environ.get(name) or None
+    return None
 
 
 # The SEC line is a key file in the containers (sec_user_agent in the keys
@@ -88,11 +91,14 @@ def _num(val: Any) -> Optional[float]:
 
 
 def _env(key: str) -> Optional[str]:
-    """Read a key from its secret file (KEY_FILE) or the environment."""
+    """Read a key from the environment, else its secret file (KEY_FILE)."""
+    value = (os.getenv(key) or "").strip()
+    if value:
+        return value
     path = os.getenv(key + "_FILE")
     if path and Path(path).exists():
         return Path(path).read_text().strip() or None
-    return os.getenv(key) or None
+    return None
 
 
 def _memo(key: str, ttl: float, producer: Callable[[], Any]) -> Any:

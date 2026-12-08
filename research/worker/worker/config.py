@@ -13,10 +13,14 @@ from pathlib import Path
 
 
 def _read_secret(env_name: str) -> str | None:
+    """NAME first (.env), else the file NAME_FILE names."""
+    value = (os.environ.get(env_name) or "").strip()
+    if value:
+        return value
     path = os.environ.get(f"{env_name}_FILE")
     if path and Path(path).exists():
         return Path(path).read_text().strip()
-    return os.environ.get(env_name)
+    return None
 
 
 def _csv(name: str, default: str = "") -> list[str]:

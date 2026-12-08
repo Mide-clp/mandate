@@ -13,15 +13,17 @@ import (
 	"github.com/mide-clp/mandate/research/platform/go/clients"
 )
 
-// secret reads NAME_FILE (a Docker secret path), else NAME; "" when missing.
+// secret reads NAME (.env), else NAME_FILE (a Docker secret path); "" when missing.
 func secret(name string) string {
+	if v := strings.TrimSpace(os.Getenv(name)); v != "" {
+		return v
+	}
 	if p := os.Getenv(name + "_FILE"); p != "" {
 		if b, err := os.ReadFile(p); err == nil {
 			return strings.TrimSpace(string(b))
 		}
-		return ""
 	}
-	return strings.TrimSpace(os.Getenv(name))
+	return ""
 }
 
 // KeyEnv is the key's variable: COINMARKETCAP_API_KEY_FILE names the secret

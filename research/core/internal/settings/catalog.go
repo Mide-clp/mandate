@@ -420,26 +420,27 @@ func LiveListers() ([]Lister, map[string]CreditChecker, map[string]string) {
 	missing := map[string]string{}
 	if k := readKey("anthropic"); k != "" {
 		ws := ""
-		if f := os.Getenv("ANTHROPIC_WORKSPACE_ID_FILE"); f != "" {
+		ws = strings.TrimSpace(os.Getenv("ANTHROPIC_WORKSPACE_ID"))
+		if f := os.Getenv("ANTHROPIC_WORKSPACE_ID_FILE"); ws == "" && f != "" {
 			if b, err := os.ReadFile(f); err == nil {
 				ws = strings.TrimSpace(string(b))
 			}
 		}
 		ls = append(ls, &Anthropic{BaseURL: AnthropicURL, Key: k, WorkspaceID: ws, HTTP: hc})
 	} else {
-		missing["anthropic"] = "The core cannot read an Anthropic key (ANTHROPIC_API_KEY_FILE), so it cannot ask for the list."
+		missing["anthropic"] = "The core cannot read an Anthropic key (ANTHROPIC_API_KEY or ANTHROPIC_API_KEY_FILE), so it cannot ask for the list."
 	}
 	if k := readKey("google"); k != "" {
 		ls = append(ls, &Gemini{BaseURL: GeminiURL, Key: k, HTTP: hc})
 	} else {
-		missing["google"] = "The core cannot read a Google key (GEMINI_API_KEY_FILE), so it cannot ask for the list."
+		missing["google"] = "The core cannot read a Google key (GEMINI_API_KEY or GEMINI_API_KEY_FILE), so it cannot ask for the list."
 	}
 	if k := readKey("deepseek"); k != "" {
 		d := &DeepSeek{BaseURL: DeepSeekURL, Key: k, HTTP: hc}
 		ls = append(ls, d)
 		credit["deepseek"] = d
 	} else {
-		missing["deepseek"] = "The core cannot read a DeepSeek key (DEEPSEEK_API_KEY_FILE), so it cannot ask for the list."
+		missing["deepseek"] = "The core cannot read a DeepSeek key (DEEPSEEK_API_KEY or DEEPSEEK_API_KEY_FILE), so it cannot ask for the list."
 	}
 	return ls, credit, missing
 }
