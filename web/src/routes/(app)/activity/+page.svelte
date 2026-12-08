@@ -92,7 +92,7 @@
               <span class="t">{hhmm(s.at)}</span>
               {#if s.tone === 'broken'}<Mark st="broken" word="A condition broke" />
               {:else}{@const hd = s.kind === 'yours' ? (YOURS[s.glyph] ?? YOURS.list) : (HEAD[s.kind] ?? HEAD.checks)}<span class="mk {s.kind === 'notes' ? 'holds' : 'unknown'}"><Icon name={hd[0]} />{hd[1]}</span>{/if}
-              <span class="tx"><b>{s.lead}</b>{/^[:;,.]/.test(s.rest) ? '' : ' '}{s.rest}{#if s.quiet}{' '}<span class="faint">{s.quiet}</span>{/if}</span>
+              <span class="tx"><b>{s.lead}</b>{':;,.'.includes(s.rest[0] ?? 'x') ? '' : ' '}{s.rest}{#if s.quiet}{' '}<span class="faint">{s.quiet}</span>{/if}</span>
             {/snippet}
             {#if s.link?.href}<a href={href(s.link.href)}>{@render line()}</a>{:else}<div class="li">{@render line()}</div>{/if}
           {/each}
