@@ -126,3 +126,35 @@ func TestFearGreed(t *testing.T) {
 		t.Fatalf("global %+v %v", gl, err)
 	}
 }
+
+func TestSecretValueForTakesThePrefixedThenThePlainName(t *testing.T) {
+	dir := t.TempDir()
+	pf, f := filepath.Join(dir, "prefixed"), filepath.Join(dir, "plain")
+	for _, k := range []string{"APP_EXAMPLE_KEY", "EXAMPLE_KEY", "APP_EXAMPLE_KEY_FILE", "EXAMPLE_KEY_FILE"} {
+		t.Setenv(k, "")
+	}
+	if v := SecretValueFor("APP_", "EXAMPLE_KEY"); v != "" {
+		t.Fatalf("nothing set: %q", v)
+	}
+	os.WriteFile(f, []byte("plain-file\n"), 0o600)
+	t.Setenv("EXAMPLE_KEY_FILE", f)
+	if v := SecretValueFor("APP_", "EXAMPLE_KEY"); v != "plain-file" {
+		t.Fatalf("plain file: %q", v)
+	}
+	os.WriteFile(pf, []byte("prefixed-file\n"), 0o600)
+	t.Setenv("APP_EXAMPLE_KEY_FILE", pf)
+	if v := SecretValueFor("APP_", "EXAMPLE_KEY"); v != "prefixed-file" {
+		t.Fatalf("prefixed file: %q", v)
+	}
+	t.Setenv("EXAMPLE_KEY", " plain ")
+	if v := SecretValueFor("APP_", "EXAMPLE_KEY"); v != "plain" {
+		t.Fatalf("plain variable over files: %q", v)
+	}
+	t.Setenv("APP_EXAMPLE_KEY", "prefixed")
+	if v := SecretValueFor("APP_", "EXAMPLE_KEY"); v != "prefixed" {
+		t.Fatalf("prefixed variable first: %q", v)
+	}
+	if v := SecretValueFor("", "EXAMPLE_KEY"); v != "plain" {
+		t.Fatalf("no prefix: %q", v)
+	}
+}

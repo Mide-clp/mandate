@@ -13,7 +13,7 @@ Shared base for the Long Tail apps (Tare, Half-Life and Mandate), taken into eac
 ## Data, keys and start-up (Go)
 
 - `datadir.Dir()`, `datadir.KeysDir()`: `DATA_DIR` (default `./data`) and `KEYS_DIR` (default `$DATA_DIR/keys`).
-- `clients.SecretValue("NAME")` reads the variable `NAME` when set (a key pasted into `.env`), else the file in `NAME_FILE`, at each use; an empty value or file counts as absent.
+- `clients.SecretValue("NAME")` reads the variable `NAME` when set (a key pasted into `.env`), else the file in `NAME_FILE`, at each use; an empty value or file counts as absent. `clients.SecretValueFor("MANDATE_", "COINGECKO_API_KEY")` takes the prefixed variable, then the plain one, then their files, so every app accepts the plain names (`COINGECKO_API_KEY`, `SOLANA_RPC_URL`, `GEMINI_API_KEY`).
 - `hotkey.Ensure(path, log)` and `datadir.EnsureSecret(path, n, log)` create a key the app needs on first start; only the public address is logged. An existing empty file is never overwritten.
 - `db.Start(ctx, dsn, db.Options{}, migrations.Folder, appFolder)` waits for the database (`DATABASE_WAIT`, default 2 minutes, a line in the log every 10 seconds), then runs every pending migration, so an empty database is ready before the app serves or collects. `db.ConnectWait` and `db.MigrateWith` are its two halves.
 
