@@ -306,6 +306,7 @@ func (s *Server) getPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
 		}
 		count[l.State]++
 		lo := lineOut(l, rd, refs, br)
+		lo["suggestion_id"], lo["no_suggestion"] = suggestionOf(l, br, total)
 		if rd == nil && next != nil { // no reading yet: when its first check is due
 			if m, ok := lo["reading"].(map[string]any); ok {
 				m["next_check_at"] = next
@@ -326,6 +327,33 @@ func (s *Server) getPolicy(w http.ResponseWriter, r *http.Request, c Ctx) {
 		"watch_paused": watchPaused, "summary": policySummary(count, len(p.Lines), watchPaused), "lifecycle": lifecycle, "lines": lines,
 		"series_to": seriesTo,
 	})
+}
+
+// MinSuggestUSD is the least a treasury holds for Mandate to suggest a sale.
+const MinSuggestUSD = 10.0
+
+// suggestionOf is a rule's own suggestion (its id) when it is outside its
+// limit and one is open, else why there is none; both nil for a rule
+// within its limit. A suggestion about something else is never paired
+// with this rule.
+func suggestionOf(l store.Line, br *store.OpenBreachRow, total *float64) (any, any) {
+	switch l.State {
+	case monitor.Tripping:
+		return nil, fmt.Sprintf("No change is suggested yet: Mandate suggests one if it stays outside its limit on %d checks in a row.", max(1, l.ConsecutiveChecks))
+	case monitor.Breached:
+	default:
+		return nil, nil
+	}
+	if br != nil && br.ProposalID != nil {
+		return *br.ProposalID, nil
+	}
+	if total != nil && *total < MinSuggestUSD {
+		return nil, "No change is suggested for this rule: the treasury holds " + reading.Money(*total) + ", too little for a sale."
+	}
+	if br != nil && (br.Station == "breached" || br.Station == "investigated") {
+		return nil, "No change is suggested yet: Mandate is working one out for this rule."
+	}
+	return nil, "No change is suggested for this rule: no sale fits within the limits on pool depth and a day's trading."
 }
 
 // rangeHours is the number of hourly points a ?range= asks for, 0 for none.
