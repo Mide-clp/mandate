@@ -76,7 +76,32 @@ def target_offences(scs: list[dict[str, Any]], bases: list[dict[str, Any]] | Non
     ts = [by.get(n, {}).get("price_target_usd") for n in NAMES]
     if all(isinstance(t, (int, float)) and t > 0 for t in ts) and not ts[0] <= ts[1] <= ts[2]:
         out.append("the price targets must run bear at most base at most bull")
+    out += echo_offences(ts, bases or [])
     return out
+
+
+ECHO_BAND, FAR = 0.05, 0.20
+
+
+def echo_offences(ts: list, bases: list[dict[str, Any]]) -> list[str]:
+    """Every case at today's price while a basis puts the coin far from it:
+    the cases echo the price instead of the bases (8 Dec, SOL: fees at the
+    peers' median gave $150, the cases sat at $59.8 +/- 2%)."""
+    price, far = None, []
+    for b in bases:
+        imp, mine, med = b.get("implied_price_usd"), b.get("coin_multiple"), b.get("peer_median")
+        if not all(isinstance(x, (int, float)) and x > 0 for x in (imp, mine, med)):
+            continue
+        price = price or imp * mine / med
+        if abs(med / mine - 1) > FAR:
+            far.append(f"{b.get('key')} puts it at {imp:.4g}")
+    if not price or not far or not all(isinstance(t, (int, float)) and t > 0 for t in ts):
+        return []
+    if all(abs(t / price - 1) <= ECHO_BAND for t in ts):
+        return [f"every case sits within {ECHO_BAND:.0%} of today's price ({price:.4g}) while the bases do not "
+                f"({'; '.join(far)}): set at least one case from a basis at its peers' median, or say in that case's "
+                "target_basis why the market should keep pricing it away from its peers"]
+    return []
 
 
 def offences(report: dict[str, Any], known: Iterable[str], bases: list[dict[str, Any]] | None = None) -> list[str]:

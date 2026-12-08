@@ -84,3 +84,24 @@ class Targets(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Echo(unittest.TestCase):
+    BASES = [{"key": "fees", "coin_multiple": 249.7, "peer_median": 627.9, "implied_price_usd": 150.4},
+             {"key": "volume", "coin_multiple": 10.8, "peer_median": 20.3, "implied_price_usd": 113.0}]
+
+    def test_cases_at_the_price_beside_far_bases_are_sent_back(self):
+        from worker import review_check as rc
+        scs = [sc("bear", 58.6, "volume: 10.5x"), sc("base", 59.8, "volume: 10.77x"), sc("bull", 60.4, "volume: 10.9x")]
+        self.assertTrue(any("within 5%" in o for o in rc.target_offences(scs, self.BASES)))
+
+    def test_cases_from_the_bases_pass(self):
+        from worker import review_check as rc
+        scs = [sc("bear", 45, "volume: 8x"), sc("base", 59.8, "volume: 10.8x"), sc("bull", 150, "fees: 627.9x")]
+        self.assertEqual(rc.target_offences(scs, self.BASES), [])
+
+    def test_bases_near_the_price_let_cases_sit_there(self):
+        from worker import review_check as rc
+        near = [{"key": "fees", "coin_multiple": 2.0, "peer_median": 2.1, "implied_price_usd": 0.21}]
+        scs = [sc("bear", 0.196, "fees: 1.9x"), sc("base", 0.2, "fees: 2x"), sc("bull", 0.205, "fees: 2.1x")]
+        self.assertEqual(rc.target_offences(scs, near), [])
