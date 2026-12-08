@@ -245,6 +245,8 @@ type gathered struct {
 	spendFact  int64
 	valued     *Valued
 	paymentIDs []int64
+	// oneOffs are the payments left out of the typical month, largest first
+	oneOffs []oneOff
 }
 
 // noPricesWhy is the line and the reason when a check-up has no prices:
@@ -524,7 +526,11 @@ func (s *Service) spending(ctx context.Context, sc store.Scope, cu store.Checkup
 	if len(owners) == 0 {
 		owners = []string{g.found.Vault}
 	}
-	sp, err := EstimateSpendAll(ctx, solanaCaller{s.RPC()}, owners, g.now, maxTx, func(read, of int) {
+	var team []string
+	if g.found.Multisig != "" {
+		team = allVaults(g.found.Multisig) // money moved to another of its vaults is never spending
+	}
+	sp, err := EstimateSpendTeam(ctx, solanaCaller{s.RPC()}, owners, team, g.now, maxTx, func(read, of int) {
 		if read%10 == 0 || read == of {
 			s.step(ctx, cu.ID, StepPayments, map[string]any{"read": read, "of": of})
 		}
@@ -545,7 +551,11 @@ func (s *Service) spending(ctx context.Context, sc store.Scope, cu store.Checkup
 			prices[h.Mint] = *h.PriceUSD
 		}
 	}
-	v := sp.Value(prices)
+	total := 0.0
+	if pr.Vault.TotalUSD != nil {
+		total = *pr.Vault.TotalUSD
+	}
+	v := sp.Value(prices, total)
 	g.valued = &v
 	if v.MonthlyUSD == nil {
 		return nil
@@ -562,19 +572,40 @@ func (s *Service) spending(ctx context.Context, sc store.Scope, cu store.Checkup
 		if err != nil {
 			return err
 		}
-		g.paymentIDs = append(g.paymentIDs, id)
+		if v.OneOff[k] {
+			g.oneOffs = append(g.oneOffs, oneOff{Words: outWords(p.Out, pr.Labels), At: p.At, USD: usd, FactID: id})
+		} else {
+			g.paymentIDs = append(g.paymentIDs, id)
+		}
 	}
+	sort.SliceStable(g.oneOffs, func(i, j int) bool { return g.oneOffs[i].USD > g.oneOffs[j].USD })
 	m := *v.MonthlyUSD
+	var ws []string
+	for _, w := range v.Windows {
+		ws = append(ws, reading.Money(w))
+	}
+	formula := "the typical 30-day window of what left the treasury apart from swaps and one-off payments, at today's prices (the median of the windows read)"
+	worked := fmt.Sprintf("median of %s = %s", joinAnd(ws), reading.Money(m))
+	if v.Mean {
+		formula = "the average 30-day window of what left the treasury apart from swaps and one-off payments, at today's prices (most windows had nothing, so the average is used)"
+		worked = fmt.Sprintf("average of %s = %s", joinAnd(ws), reading.Money(m))
+	}
 	id, err := s.Store.AddDerived(ctx, sc, store.Derived{Name: "monthly_burn_usd", Label: "Monthly spending", Subject: g.found.Vault,
-		SubjectLabel: "Treasury", Unit: "usd", Value: &m,
-		Formula: "what left the treasury apart from swaps, at today's prices ÷ days read × 30",
-		Worked:  fmt.Sprintf("%s ÷ %s days × 30 = %s", reading.Exact(v.TotalUSD), strconv.FormatFloat(math.Round(sp.Days*10)/10, 'f', -1, 64), reading.Money(m)),
+		SubjectLabel: "Treasury", Unit: "usd", Value: &m, Formula: formula, Worked: worked,
 		Parents: g.paymentIDs, At: g.now})
 	if err != nil {
 		return err
 	}
 	g.spendFrom, g.spendUSD, g.spendFact = "estimated", &m, id
 	return nil
+}
+
+// oneOff is one payment left out of the typical month.
+type oneOff struct {
+	Words  string // "3,114,379 USDT"
+	At     time.Time
+	USD    float64
+	FactID int64
 }
 
 // outWords names what one payment sent: "3,000 USDC and 2.5 SOL".
@@ -1123,10 +1154,10 @@ func (b *builder) runway() error {
 	case "team":
 		how = "the spending the team set"
 	case "estimated":
-		how = "the average that left " + where + " over the last 90 days, apart from swaps"
+		how = "a usual month of what left " + where + " over the last 90 days, apart from swaps"
 		period := "over the last 90 days"
 		if g.spend.Capped {
-			how = fmt.Sprintf("the average that left %s over the last %s, apart from swaps", where, plural(rw.Days, "day", "days"))
+			how = fmt.Sprintf("a usual month of what left %s over the last %s, apart from swaps", where, plural(rw.Days, "day", "days"))
 			period = fmt.Sprintf("over the last %s (its %d most recent transactions)", plural(rw.Days, "day", "days"), rw.TransactionsRead)
 		}
 		rw.Note = fmt.Sprintf("Mandate valued what left %s %s at today's prices.", where, period)
@@ -1142,6 +1173,10 @@ func (b *builder) runway() error {
 		rw.Grade, rw.Line, rw.Say, rw.Retry = GradeUnknown, "Mandate could not work out "+whose(g.found.Kind)+" runway.", say, retry
 		return nil
 	}
+	rw.OneOffs = []string{}
+	for _, o := range g.oneOffs {
+		rw.OneOffs = append(rw.OneOffs, fmt.Sprintf("One payment of %s on %s is left out of monthly spending as a one-off.", o.Words, o.At.UTC().Format("2 Jan 2006")))
+	}
 	switch {
 	case g.noPrices:
 		line, _ := g.noPricesWhy()
@@ -1150,6 +1185,10 @@ func (b *builder) runway() error {
 		return unknown("Mandate could not get what left "+where+" from Solana just now.", true)
 	case g.spendUSD == nil:
 		return unknown(fmt.Sprintf("Nothing left %s in the last 90 days apart from swaps, so there is no spending to divide by. Give a monthly spend to work it out.", where), false)
+	}
+	if *g.spendUSD <= 0 && len(g.oneOffs) > 0 {
+		return unknown(fmt.Sprintf("Apart from one-off payments, nothing left %s in the last %s, so there is no usual spending to divide by. Give a monthly spend to work it out.",
+			where, plural(rw.Days, "day", "days")), false)
 	}
 	res := measures.Compute("runway_months", nil, b.in)
 	id, err := b.derive("runway_months", res)
@@ -1171,6 +1210,15 @@ func (b *builder) runway() error {
 	rw.Stablecoins = fig(sum, "usd", ids...)
 	rw.Grade = GradeGood
 	rw.Line = capFirst(whose(g.found.Kind)) + " stablecoins cover " + rw.Months.Display + " of spending."
+	if len(g.oneOffs) > 0 && rw.MonthlySpend != nil && rw.MonthlySpend.Value != nil {
+		// the runway if a payment the size of the largest one-off came on top of a usual month
+		again := sum / (*rw.MonthlySpend.Value + g.oneOffs[0].USD)
+		rw.IfAgain = fig(again, "months", id, g.oneOffs[0].FactID)
+		if rw.IfAgain.Display != rw.Months.Display {
+			rw.Line = fmt.Sprintf("%s stablecoins cover %s at the usual spending; %s if a payment that size happens again.",
+				capFirst(whose(g.found.Kind)), aboutWords(rw.Months.Display), rw.IfAgain.Display)
+		}
+	}
 	rw.Say = fmt.Sprintf("That is %s in stablecoins at %s a month, %s.", rw.Stablecoins.Display, rw.MonthlySpend.Display, how)
 	if *res.Value < b.limits.runway {
 		rw.Grade = GradeWork

@@ -94,3 +94,19 @@ func orStr(a, b string) string {
 	}
 	return b
 }
+
+// allVaults is every vault address a multisig can have (indexes 0 to 255):
+// money moved to any of them stays with the team.
+func allVaults(multisig string) []string {
+	ms, err := wallet.ParsePublicKey(multisig)
+	if err != nil {
+		return nil
+	}
+	out := make([]string, 0, 256)
+	for i := 0; i <= 255; i++ {
+		if v, _, err := squads.VaultAddress(ms, uint8(i)); err == nil {
+			out = append(out, v.String())
+		}
+	}
+	return out
+}

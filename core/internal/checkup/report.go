@@ -231,6 +231,12 @@ type Runway struct {
 	LeftOut          []string `json:"left_out"`
 	Note             string   `json:"note"`
 	Retry            bool     `json:"retry"`
+	// OneOffs name each payment left out of monthly spending as a
+	// one-off, one sentence each.
+	OneOffs []string `json:"one_offs"`
+	// IfAgain is the runway if a payment the size of the largest one-off
+	// came on top of a usual month (nil without one-offs).
+	IfAgain *Figure `json:"if_again,omitempty"`
 }
 
 // MarketDay is a named market day run against today's holdings: each of

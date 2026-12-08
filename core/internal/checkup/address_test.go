@@ -210,8 +210,10 @@ func TestEstimateSpend(t *testing.T) {
 		t.Fatalf("progress %v", last)
 	}
 	// Valued at today's prices; a token with no price is left out.
-	v := sp.Value(map[string]float64{usdc: 1, usdt: 1})
-	if v.TotalUSD != 5100 || v.MonthlyUSD == nil || *v.MonthlyUSD != 1700 || len(v.Counted) != 3 || len(v.LeftOut) != 1 || v.LeftOut[0] != other {
+	// The typical month is the median of the three 30-day windows: 3,000,
+	// 1,500 and 600.
+	v := sp.Value(map[string]float64{usdc: 1, usdt: 1}, 0)
+	if v.TotalUSD != 5100 || v.MonthlyUSD == nil || *v.MonthlyUSD != 1500 || len(v.Counted) != 3 || len(v.LeftOut) != 1 || v.LeftOut[0] != other || len(v.OneOffs()) != 0 {
 		t.Fatalf("valued %+v", v)
 	}
 	// A cap of 2 stops before the window's start: the estimate covers the
@@ -220,12 +222,12 @@ func TestEstimateSpend(t *testing.T) {
 	if err != nil || !sp.Capped || sp.Read != 2 || sp.Days != 10 || len(sp.Payments) != 1 {
 		t.Fatalf("capped: %+v %v", sp, err)
 	}
-	if v := sp.Value(map[string]float64{usdc: 1}); v.MonthlyUSD == nil || *v.MonthlyUSD != 9000 {
+	if v := sp.Value(map[string]float64{usdc: 1}, 0); v.MonthlyUSD == nil || *v.MonthlyUSD != 9000 {
 		t.Fatalf("capped value %+v", v)
 	}
 	// No payments: no monthly figure.
 	sp, err = EstimateSpend(context.Background(), f, key("quiet").String(), now, 50, nil)
-	if err != nil || len(sp.Payments) != 0 || sp.Read != 0 || sp.Value(nil).MonthlyUSD != nil {
+	if err != nil || len(sp.Payments) != 0 || sp.Read != 0 || sp.Value(nil, 0).MonthlyUSD != nil {
 		t.Fatalf("quiet: %+v %v", sp, err)
 	}
 }
