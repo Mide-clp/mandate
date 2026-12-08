@@ -45,7 +45,7 @@ func (g *GoPlus) Enabled() bool { return g.key != "" && g.secret != "" }
 // queue's transport, so the queue sees each status), with no per host wait
 // and no snapshot files (the queue owns the rate; the desk keeps its own
 // bodies) and no per run memo. Without a key and secret the token security
-// route is called keyless, as it answers (checked 8 Nov 2026).
+// route is called keyless, because it answers without a key.
 // base "" is the public API.
 func NewDeskGoPlus(httpc *http.Client, key, secret, base string) *GoPlus {
 	return &GoPlus{c: newDeskClient(httpc), key: key, secret: secret, base: strings.TrimRight(base, "/"), fresh: true}
@@ -137,7 +137,7 @@ func (f GoPlusFlag) Set() bool { return f.Status == "1" }
 
 // GoPlusSolana is GoPlus's Solana token security record: every field of the
 // docs (docs.gopluslabs.io, solanatokensecurityusingget) and of the reply
-// recorded on 8 Nov 2026. The non transferable flag is spelled
+// recorded live. The non transferable flag is spelled
 // none_transferable in the docs and non_transferable in the live reply;
 // both are read, and NonTransferableStatus gives whichever is present.
 // Present lists the top level keys the reply carried (a fresh pump mint has

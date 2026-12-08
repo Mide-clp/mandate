@@ -65,6 +65,6 @@ type Cap struct {
 func (c Cap) Ceiling() float64 { return c.MaxExposureSOL + c.ReserveSOL }
 
 // Over reports whether a SOL balance is above the ceiling: new buys are
-// refused and the operator is told to sweep the excess. The token value is
+// refused and the user is told to sweep the excess. The token value is
 // not counted: it is exposure the rails already cap.
 func (c Cap) Over(balanceSOL float64) bool { return balanceSOL > c.Ceiling()+1e-9 }

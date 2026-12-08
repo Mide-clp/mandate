@@ -15,7 +15,7 @@ import (
 )
 
 // The rug screen's client additions, on synthetic
-// replies shaped like the ones recorded on 8 Nov 2026.
+// replies shaped like recorded live ones.
 
 const t22Mint = `{"program":"spl-token-2022","parsed":{"type":"mint","info":{"decimals":6,"freezeAuthority":null,` +
 	`"isInitialized":true,"mintAuthority":null,"supply":"1000000000000000","extensions":[` +

@@ -251,7 +251,7 @@ func addTo(sum decimal.Decimal, parts ...*decimal.Decimal) decimal.Decimal {
 // the one the policy chose; the model is the exact string sent. Empty usage,
 // an unknown provider or a model without a price row give a row with a nil
 // cost and the reason. The price table version is written only when the
-// row was priced; "Price unpriced rows" stamps the rest later.
+// row is priced; "Price unpriced rows" stamps the rest later.
 func PriceCall(provider, model string, usage map[string]any, calledAt time.Time, table *Table) Row {
 	r := Row{Provider: provider, Model: model, CalledAt: calledAt.UTC(), Turn: 1}
 	raw, _ := json.Marshal(usage)

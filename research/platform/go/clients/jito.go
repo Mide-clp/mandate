@@ -12,7 +12,7 @@ import (
 
 // Jito reads the public tip floor (GET bundles.jito.wtf/api/v1/bundles/tip_floor):
 // the landed tip percentiles in SOL over the recent window. It needs no key
-// and is limited to 1 request a second per IP (V, 8 Nov 2026), so the client
+// and is limited to 1 request a second per IP, so the client
 // keeps its own limiter at that rate; callers cache the floor (the desk's
 // fee market keeps it 10 s). Not a metered vendor: it has no plan and no
 // credits.

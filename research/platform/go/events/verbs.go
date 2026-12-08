@@ -45,7 +45,7 @@ const (
 	Paused   Verb = "paused"
 	OpenedPR Verb = "opened_pr"
 
-	// The queue verb, migration 0029: the operator moved a queued job.
+	// The queue verb, migration 0029: the user moved a queued job.
 	Reordered Verb = "reordered"
 
 	// Migration 0031: a restart stopped a job and it went back in line.

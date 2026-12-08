@@ -1,7 +1,7 @@
 package clients
 
 // These tests decode the vendor replies recorded by meme/scripts/vendor-check
-// in meme/fixtures/vendors (gitignored; vendor data stays on the operator's
+// in meme/fixtures/vendors (gitignored; vendor data stays on the local
 // machine). They read the files at test time and skip when the
 // folder is absent, and they assert against values computed from the same
 // file, so no vendor data is copied into this repository.

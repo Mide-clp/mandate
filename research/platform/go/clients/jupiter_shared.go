@@ -9,15 +9,15 @@ import (
 
 // This app's Jupiter budget. Jupiter counts its
 // limit per organisation over a 60 second sliding window
-// (developers.jup.ag/docs/portal/rate-limit, 8 Nov 2026), and the research
+// (developers.jup.ag/docs/portal/rate-limit), and the research
 // app and Memecoin app share one organisation. Memecoin app keeps to its share
 // through NewVendors; NewJupiter, this app's constructor, gives each
 // client its own 1 a second limiter, and the research core builds two. With
 // JUPITER_SHARED_BUDGET=1 in the research process's environment, every
 // NewJupiter client in that process takes its turn from one limiter at the
 // plan's rate (JUPITER_PLAN, default free) times the research share
-// (DefaultShares), so both apps together stay at the plan's rate. Unset, the
-// old behaviour holds.
+// (DefaultShares), so both apps together stay at the plan's rate. Unset,
+// each client keeps its own limiter.
 
 var (
 	researchJupOnce sync.Once

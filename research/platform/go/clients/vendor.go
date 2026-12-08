@@ -104,7 +104,7 @@ var Buckets = map[string]Bucket{
 }
 
 // PlanRates are the keyed vendors' rates per plan, requests a second across
-// every app, by bucket (checked 8 Nov 2026). Jupiter counts per
+// every app, by bucket. Jupiter counts per
 // organisation in a sliding window; Solana Tracker documents no rate above
 // Free, so its 3 a second is kept as a ceiling on every plan.
 var PlanRates = map[string]map[string]map[string]float64{
@@ -132,9 +132,8 @@ var PlanMonthlyCaps = map[string]map[string]float64{
 }
 
 // DefaultPlans are the plans assumed when VendorOptions.Plans does not name
-// one: the plan each key was on when checked live (8 Nov 2026: Jupiter
-// answered with a 10 per 10 second window, Helius refused
-// transactionSubscribe as a free plan feature). The desk's sizing needs
+// one: the free plans. On them Jupiter answers with a 10 per 10 second
+// window, and Helius refuses transactionSubscribe. The desk's sizing needs
 // Jupiter and Helius Developer and Solana Tracker Advanced; name them in
 // Plans (the desk's meme.vendor_plans) once bought.
 var DefaultPlans = map[string]string{

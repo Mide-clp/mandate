@@ -11,10 +11,9 @@ import (
 // Free plan, which refuses transactionSubscribe, Memecoin app follows each
 // watched curve or pool by polling getSignaturesForAddress since its cursor
 // and fetching the new successful transactions. Credits
-// (helius.dev/docs/billing/credits, 8 Nov 2026): getSignaturesForAddress 1,
-// getTransaction 1. A JSON-RPC batch of getTransaction calls was accepted
-// on the free key (8 Nov 2026); its billing is not documented, so each item
-// is counted as one call (U).
+// (helius.dev/docs/billing/credits): getSignaturesForAddress 1,
+// getTransaction 1. The free key accepts a JSON-RPC batch of getTransaction
+// calls. Its billing is not documented, so each item counts as one call.
 
 // SignatureInfo is one row of getSignaturesForAddress. Err is the
 // transaction's error, null for a successful one.

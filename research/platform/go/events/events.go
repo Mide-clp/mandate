@@ -1,7 +1,7 @@
 // Package events writes Mandate events and streams them over SSE from the
 // table by sequence, so a client that reconnects with Last-Event-ID loses
 // nothing. A one-second poll on an indexed sequence is enough for one
-// operator; LISTEN and NOTIFY is the upgrade when workers multiply.
+// user. Use LISTEN and NOTIFY when there are many workers.
 package events
 
 import (

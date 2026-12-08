@@ -1,8 +1,7 @@
 package equity
 
-// Market data for the stock themes and the stock safety check
-//. The sources
-// and their rules:
+// Market data for the stock themes and the stock safety check.
+// The sources and their rules:
 //
 //   - Yahoo chart JSON (unofficial, against its terms for heavy automated
 //     use): daily history only, for the ETFs the themes measure and the

@@ -11,7 +11,7 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// The price table lives in model_prices since migration 0016 (the embedded
+// The price table lives in model_prices (migration 0016; the embedded
 // JSON files are its seed and the fallback when the database has no rows).
 // A database table's version is "db-<id>": the newest model_prices id it
 // includes, so a ledger row's price_table_version still names exactly the

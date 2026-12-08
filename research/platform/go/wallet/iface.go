@@ -85,8 +85,8 @@ type SimResult struct {
 	Logs          []string        `json:"logs"`
 	UnitsConsumed uint64          `json:"unitsConsumed"`
 	Raw           json.RawMessage `json:"-"`
-	// The balance fields a current RPC (Agave 2.3 and later; verified on
-	// mainnet 4.4.0, 9 Nov 2026) returns with every simulation: the fee
+	// The balance fields a current RPC (Agave 2.3 and later) returns with
+	// every simulation: the fee
 	// the transaction would pay, lamports before and after per account
 	// (static keys, then loaded writable, then loaded readonly), and token
 	// balances before and after. The post state includes the fee. Nil or

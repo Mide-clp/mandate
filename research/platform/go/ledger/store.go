@@ -653,7 +653,7 @@ func foreignCurrency(ctx context.Context, pool *pgxpool.Pool, provider, day stri
 	return &c
 }
 
-// ManualReport stores the operator's pasted figure for a day.
+// ManualReport stores the user's pasted figure for a day.
 func ManualReport(ctx context.Context, pool *pgxpool.Pool, provider, day string, reported decimal.Decimal, currency string) error {
 	if currency == "" {
 		currency = "USD"

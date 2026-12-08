@@ -31,8 +31,8 @@ import (
 // CookieName is the session cookie the console's browser holds.
 const CookieName = "mandate_research_session"
 
-// SessionTTL is how long a sign-in lasts (operator decision: 7 days). Using a
-// session does not extend it.
+// SessionTTL is how long a sign-in lasts: 7 days. Using a session does not
+// extend it.
 const SessionTTL = 7 * 24 * time.Hour
 
 // DefaultOrigins are the addresses the console is served from. The core

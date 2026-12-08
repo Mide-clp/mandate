@@ -72,8 +72,8 @@ func TestJupiterOrderLegacyShape(t *testing.T) {
 }
 
 // TestJupiterOrderSplitRoute: a split route's legs carry fractional
-// percents; the reply must still decode (three fill quotes were dead
-// lettered on 9 Nov 2026 with "cannot unmarshal number 10.31").
+// percents; the reply must still decode. An int field fails with
+// "cannot unmarshal number 10.31".
 func TestJupiterOrderSplitRoute(t *testing.T) {
 	reply := `{"requestId":"r2","inAmount":"10000000","outAmount":"2000000","inputMint":"` + SOLMint + `","outputMint":"MintP",
 	"slippageBps":50,"priceImpactPct":"0","routePlan":[

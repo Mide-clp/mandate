@@ -11,8 +11,8 @@ import (
 // 200,000; it answers 429 at the quota with no add on credits), so the
 // client counts requests and refuses past the cap (DefaultCaps) rather than
 // let the vendor refuse. The desk reads /lighthouse for the mood row and
-// /stats for unique buyers and sellers of tokens the stream does not cover
-// Raw replies stay on the operator's machine.
+// /stats for unique buyers and sellers of tokens the stream does not cover.
+// Raw replies stay on the local machine.
 type SolanaTracker struct {
 	base string
 	key  string

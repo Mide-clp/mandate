@@ -21,11 +21,9 @@ type FailedBackfill struct {
 	MissingBefore decimal.Decimal `json:"missing_before"` // sum(runs.cost_usd) over runs with no ledger row, before
 }
 
-// BackfillFailedRuns closes the gap the first backfill left: it ran once,
-// over runs that stored a usage object or were SDK sessions, and the worker
-// only wrote rows when a run closed normally, so failed, timed out and
-// reaped runs kept a cost figure in runs.cost_usd with nothing in the
-// ledger. For every run (any status) with no ledger row and a real model:
+// BackfillFailedRuns gives a ledger row to runs that have a cost figure in
+// runs.cost_usd but no ledger row, such as failed, timed out and reaped
+// runs. For every run (any status) with no ledger row and a real model:
 //
 //   - a stored usage object is priced with the table (a normal priced row;
 //     the run's cache is refreshed from it),

@@ -7,8 +7,8 @@ import (
 	"time"
 )
 
-// TestDeskSetSetting0004: the shared replacement of platform.set_setting
-//. The desk's role may also write
+// TestDeskSetSetting0004: the shared replacement of platform.set_setting.
+// The desk's role may also write
 // meme.tg.available, and the two budget step keys only as actor calibration,
 // each from 50 to 99 with the sells only step above the slower reviews step;
 // never meme.ai_line_usd. The platform API still writes any desk key.

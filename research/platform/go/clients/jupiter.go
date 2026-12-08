@@ -64,9 +64,9 @@ func (j *Jupiter) WithInterval(d time.Duration) *Jupiter {
 // JupiterKeyFromEnv reads JUPITER_API_KEY_FILE, then JUPITER_API_KEY.
 func JupiterKeyFromEnv() string { return secret("JUPITER_API_KEY") }
 
-// jupiterCredits is a call's credit cost (developers.jup.ag/docs/portal/plans,
-// 8 Nov 2026): Tokens v2 search 10, a category list 5, recent 1, Price v3 1.
-// Swap order and execute are not listed per call; 1 is assumed (U).
+// jupiterCredits is a call's credit cost (developers.jup.ag/docs/portal/plans):
+// Tokens v2 search 10, a category list 5, recent 1, Price v3 1.
+// Swap order and execute are not listed per call; 1 is assumed.
 func jupiterCredits(path string) float64 {
 	switch {
 	case path == "/tokens/v2/search":
@@ -260,14 +260,14 @@ type Order struct {
 			OutAmount  string `json:"outAmount"`
 		} `json:"swapInfo"`
 		// Percent is the leg's share of the input; a split route sends
-		// fractions (10.31, 89.69, seen 9 Nov 2026), so it is a float.
+		// fractions (10.31, 89.69), so it is a float.
 		Percent float64 `json:"percent"`
 		Bps     int     `json:"bps"`
 	} `json:"routePlan"`
 
-	// The fee fields of the v2 reply (developers.jup.ag, 8 Nov 2026). FeeBps
-	// is Jupiter's platform fee; live replies of 8 Nov 2026 (routed and
-	// pump curve, both sides) carried outAmount equal to the route's output
+	// The fee fields of the v2 reply (developers.jup.ag). FeeBps
+	// is Jupiter's platform fee; live replies (routed and
+	// pump curve, both sides) carry outAmount equal to the route's output
 	// less exactly FeeBps, so the fee is inside outAmount (FeeInsideOut
 	// checks it per reply). PriceImpactPP is priceImpact in percentage
 	// points; priceImpactPct is deprecated.

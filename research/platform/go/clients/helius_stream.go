@@ -20,8 +20,8 @@ import (
 // the gap and backfill it.
 //
 // Billing is by bytes: 2 credits per 0.1 MB of uncompressed streamed data
-// and 1 credit per connection opened (helius.dev/docs/billing/credits, 8 Nov
-// 2026). The client counts the payload bytes of every message it receives
+// and 1 credit per connection opened (helius.dev/docs/billing/credits).
+// The client counts the payload bytes of every message it receives
 // (no compression is negotiated) and meters them once a minute as one
 // vendor_usage row: units = bytes, credits = bytes x 20 / 1,000,000.
 type HeliusStream struct {

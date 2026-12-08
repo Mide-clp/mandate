@@ -21,7 +21,7 @@ import (
 //
 // Billing is by bytes, as for the enhanced stream: 2 credits per 0.1 MB of
 // streamed data and 1 credit per connection opened
-// (helius.dev/docs/billing/credits, 8 Nov 2026). The client counts the
+// (helius.dev/docs/billing/credits). The client counts the
 // payload bytes of every message it receives and meters them once a
 // minute as one vendor_usage row (endpoint logsSubscribe, units = bytes,
 // credits = bytes x 20 / 1,000,000). Stats().Bytes is the all time count,

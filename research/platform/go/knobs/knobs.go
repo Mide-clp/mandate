@@ -97,7 +97,7 @@ var Chains = []Option{
 }
 
 // GeckoNetworks are the GeckoTerminal networks the feed may read (its ids;
-// "robinhood" is Robinhood Chain, listed by GeckoTerminal on 12 Oct 2026).
+// "robinhood" is Robinhood Chain).
 var GeckoNetworks = []Option{
 	{"eth", "Ethereum"}, {"base", "Base"}, {"arbitrum", "Arbitrum"}, {"solana", "Solana"}, {"robinhood", "Robinhood Chain"},
 	{"bsc", "BNB Chain"}, {"polygon_pos", "Polygon"}, {"avax", "Avalanche"}, {"sui-network", "Sui"}, {"ton", "TON"},
@@ -211,7 +211,7 @@ var Registry = []Knob{
 		Help: "The confirmation signal: the median member's 30 day rise against BTC, with at least half the members up 10%.", ReadBy: "core theme scan"},
 	{Key: "themes_category_share_pct", Section: "themes", Label: "Category: least rise in market share", Kind: Number, Default: 25, Min: f(0), Max: f(1000), Unit: "%",
 		Help: "A category's share of the whole market up this much in 30 days, with volume up 1.5 times. Needs 30 days of Mandate's own snapshots.", ReadBy: "core theme scan"},
-	// Stock themes (13 Oct 2026): the same stage, measured against SPY.
+	// Stock themes: the same stage, measured against SPY.
 	{Key: "themes_stock_etf_rel_spy_pct", Section: "themes", Label: "Stocks: least ETF rise against SPY in 30 days", Kind: Number, Default: 10, Min: f(1), Max: f(200), Unit: "%",
 		Help: "A sector or thematic ETF this far ahead of SPY over 30 days, on the volume below, is an ETF breakout. A technology ETF must also be ahead of QQQ.", ReadBy: "core theme scan"},
 	{Key: "themes_stock_etf_volume_ratio", Section: "themes", Label: "Stocks: least ETF volume against its month", Kind: Number, Default: 1.3, Min: f(1), Max: f(10), Unit: "x",
@@ -230,7 +230,7 @@ var Registry = []Knob{
 		Help: "From the close before the report to the close of the session after it.", ReadBy: "core theme scan"},
 	{Key: "schedule_themes", Section: "themes", Label: "Look for themes at", Kind: Clock, Default: "20:30",
 		Help: "Before the fact packs, so theme theses are checked on that night's numbers.", ReadBy: "core theme scan"},
-	// The daily theme review (20 Oct 2026): code only, after the thesis
+	// The daily theme review: code only, after the thesis
 	// checks; its cheap notes are paid from the Themes budget.
 	{Key: "themes_review_enabled", Section: "themes", Label: "Review my themes every day", Kind: Boolean, Default: true,
 		Help:   "After the nightly thesis checks, Mandate works out in code what changed in each theme (its leader, breadth, strength, volume, conditions and news) and gives it a stage: emerging, building, leading, fading or ended. No AI unless a theme changed enough for a cheap note, at most the number below a day.",
@@ -240,7 +240,7 @@ var Registry = []Knob{
 	{Key: "schedule_theme_review", Section: "themes", Label: "Review my themes at", Kind: Clock, Default: "21:45",
 		Help: "After the thesis checks at 21:30, so the review reads that night's conditions.", ReadBy: "core daily theme review"},
 
-	// The lead agent (migration 0060, 22 Oct 2026): once a day it reads the
+	// The lead agent (migration 0060): once a day it reads the
 	// Mandate's own state and proposes chains of actions; nothing runs until
 	// you accept. Off until you switch it on from its page.
 	{Key: "lead_enabled", Section: "lead", Label: "Let the lead propose actions", Kind: Boolean, Default: false, Money: true,
@@ -259,7 +259,7 @@ var Registry = []Knob{
 	{Key: "lead_trust_min_accept_pct", Section: "lead", Label: "Acceptance before a type may be trusted", Kind: Number, Default: 85, Min: f(50), Max: f(100), Unit: "%",
 		ReadBy: "core lead trust panel"},
 
-	// Ask Mandate (migration 0062, 6 Nov 2026): a question you type on an
+	// Ask Mandate (migration 0062): a question you type on an
 	// asset's page, answered from stored data and, when you tick it, fresh
 	// web research. Off until you switch it on; nothing runs before you
 	// press Ask, and what it proposes waits for your Accept or Deny.
@@ -299,8 +299,8 @@ var Registry = []Knob{
 	{Key: "dead_token_days", Section: "portfolio", Label: "Drop a coin with no trading for", Kind: Integer, Default: 0, Min: f(0), Max: f(365), Unit: "days",
 		Help: "A watched or candidate token with no DexScreener trading pair for this many days is dropped, with the reason kept. Held coins are never dropped and nothing is deleted. 0 keeps every coin.", ReadBy: "core dead token rule, hourly"},
 
-	// The daily portfolio review (core/internal/portfolio/review.go, 14 Oct
-	// 2026): off until the operator turns it on, on the Portfolio jobs stage.
+	// The daily portfolio review (core/internal/portfolio/review.go): off
+	// until the user turns it on, on the Portfolio jobs stage.
 	{Key: "portfolio_review_enabled", Section: "portfolio", Label: "Review my positions every day", Kind: Boolean, Default: false,
 		Help:   "After the nightly fact packs and thesis checks: one cheap note per open position, a deep dive only when one is needed, and similar assets ranked into Portfolio ideas. Notes and lines are paid from the Portfolio jobs budget, deep dives from Deep research's. Nothing is added to the paper book.",
 		ReadBy: "core daily portfolio review"},

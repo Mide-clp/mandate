@@ -1,5 +1,5 @@
 // Package notify is the in-app notification store (migration 0042): one
-// row per thing worth telling the operator, read by the console's bell, its
+// row per thing worth telling the user, read by the console's bell, its
 // Notifications page and the Watchlist's Price alerts. Notify writes or
 // updates a row, Resolve closes one whose condition cleared, and both put a
 // verbless row on the events table (topic notification.created or

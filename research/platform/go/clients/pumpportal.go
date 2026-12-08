@@ -67,12 +67,12 @@ type PumpPortalConfig struct {
 // PPEvent is one stream message about a token. Kind is new_token
 // (txType create), migration (txType migrate), or other.
 //
-// Fields as seen live on 8 Nov 2026 for a create: signature,
+// Fields seen live for a create: signature,
 // traderPublicKey, txType, mint, solInPool, tokensInPool, initialBuy,
 // solAmount, newTokenBalance, marketCapSol, name, symbol, uri, pool. Pool
 // names the launchpad ("pump", "bonk", ...): the new token stream is not
-// pump.fun only. A migration message was not seen; its fields are parsed
-// the same way and kept raw.
+// pump.fun only. No live migration message is on record; its fields are
+// parsed the same way and kept raw.
 type PPEvent struct {
 	Kind            string          `json:"-"`
 	TxType          string          `json:"txType"`
