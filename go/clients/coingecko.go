@@ -41,7 +41,7 @@ func NewCoinGeckoPro(c *Client, key string) *CoinGecko {
 }
 
 // NewCoinGeckoProFrom is the Pro client. It reads its key from key() at each call.
-// An example is SecretFunc("COINGECKO_API_KEY"), which reads COINGECKO_API_KEY_FILE, then COINGECKO_API_KEY.
+// An example is SecretFunc("COINGECKO_API_KEY"), which reads COINGECKO_API_KEY, then COINGECKO_API_KEY_FILE.
 // Each call is live. When a key appears in the file, the client uses it without a restart.
 func NewCoinGeckoProFrom(c *Client, key func() string) *CoinGecko {
 	g := NewCoinGeckoPro(c, "")

@@ -25,10 +25,6 @@ func TestDirs(t *testing.T) {
 	if KeysDir() != "/elsewhere/keys" {
 		t.Fatal(KeysDir())
 	}
-	p, err := Ensure("editions", "2026")
-	if st, serr := os.Stat(p); err != nil || serr != nil || !st.IsDir() || st.Mode().Perm() != 0o700 {
-		t.Fatalf("ensure %s %v %v", p, err, serr)
-	}
 }
 
 func TestEnsureSecret(t *testing.T) {

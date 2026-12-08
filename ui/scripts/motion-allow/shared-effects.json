@@ -1,6 +1,6 @@
 {
-  "glitch-in": 260, "scan-drift": 1800, "resolve": 220,
-  "nav-landed": 1100, "ui-reveal": 520, "ui-rise": 560,
-  "press-up": 700, "press-down": 700, "press-title": 420,
-  "btn-progress": 1100, "bar-draw": 160
+  "nav-landed": 1100,
+  "ui-reveal": 520,
+  "ui-rise": 560,
+  "btn-progress": 1100
 }

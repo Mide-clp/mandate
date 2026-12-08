@@ -10,7 +10,7 @@ test('attribution: the guide\'s text forms, linked with the app\'s referral tag'
   await expect(chain).toHaveText([/^On-chain data provided by\s+GeckoTerminal/, /^Powered by\s+GeckoTerminal/, /^Source:\s+GeckoTerminal/, /^Powered by\s+CoinGecko API/]);
   await expect(chain.nth(0).locator('a')).toHaveAttribute('href', 'https://www.geckoterminal.com?utm_source=reckoner&utm_medium=referral');
   await expect(chain.nth(0).locator('a')).toHaveAttribute('rel', 'noopener noreferrer');
-  await expect(page.locator('[data-block="earlier"] [data-component="Attribution"]').first()).toHaveText(/^Data provided by\s+CoinGecko/);
+  await expect(market.nth(0)).toHaveText(/^Data provided by\s+CoinGecko/);
 });
 
 for (const theme of ['paper', 'night'] as const) {

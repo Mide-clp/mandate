@@ -17,17 +17,9 @@ func NewTestClients(base string) *Clients {
 	h.http = &http.Client{}
 	h.noLimit = true
 	return &Clients{
-		HTTP:        h,
-		DexScreener: &DexScreener{c: h, base: base},
-		CoinGecko:   &CoinGecko{c: h, base: base},
-		DefiLlama:   &DefiLlama{c: h, base: base},
-		Gecko:       &GeckoTerminal{c: h, base: base},
-		Exchanges:   &Exchanges{c: h, base: base},
-		RugCheck:    &RugCheck{c: h, base: base},
-		GoPlus:      &GoPlus{c: h},
-		GitHub:      &GitHub{c: h, base: base},
-		Solana:      &Solana{c: h, rpc: base + "/rpc"},
-		GDELT:       &GDELT{c: h, base: base},
+		HTTP:      h,
+		CoinGecko: &CoinGecko{c: h, base: base},
+		Solana:    &Solana{c: h, rpc: base + "/rpc"},
 	}
 }
 

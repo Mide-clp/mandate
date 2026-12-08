@@ -24,17 +24,6 @@ func DSN() string {
 	return DSNFrom("DATABASE_URL", "PGPASSWORD_FILE")
 }
 
-// MigrateDSN is the connection for the migrations.
-// With separate roles (docker-compose.roles.yml), the core runs as a role that cannot change the schema.
-// It then migrates as the owner in MIGRATE_DATABASE_URL and MIGRATE_PGPASSWORD_FILE.
-// If these are not set, MigrateDSN is DSN().
-func MigrateDSN() string {
-	if os.Getenv("MIGRATE_DATABASE_URL") == "" {
-		return DSN()
-	}
-	return DSNFrom("MIGRATE_DATABASE_URL", "MIGRATE_PGPASSWORD_FILE")
-}
-
 // DSNFrom reads the URL from urlEnv.
 // If the URL has no password, DSNFrom reads it from the file in pwFileEnv.
 func DSNFrom(urlEnv, pwFileEnv string) string {
@@ -57,11 +46,6 @@ func DSNFrom(urlEnv, pwFileEnv string) string {
 		}
 	}
 	return url
-}
-
-// Connect opens a pool on DSN() and pings it.
-func Connect(ctx context.Context) (*pgxpool.Pool, error) {
-	return ConnectTo(ctx, DSN())
 }
 
 // ConnectTo opens a pool on dsn and pings it.

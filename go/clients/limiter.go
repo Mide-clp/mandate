@@ -50,41 +50,16 @@ func (l *limiter) Wait(ctx context.Context) error {
 
 // sharedRates are hosts with a limit for each API key, not for each client.
 // All clients in the process use one limiter for each such host.
-// Examples are the gate's Client, the price history reader and the price refresh.
 //
 // The CoinGecko Demo key allows 100 calls a minute and 10,000 a month (coingecko.com/en/api/pricing).
 // The core makes one call every 3 seconds.
-// The worker uses the same key and makes one call every 2 seconds.
-//
-// SEC EDGAR allows 10 requests a second for each client on sec.gov (sec.gov/os/accessing-edgar-data).
-// The core makes 4 a second on each of its two hosts.
-// The worker makes 4 a second on each of its own hosts.
-// Thus together they stay below the limit.
-// The free FMP key has a daily count in the app.
-// The interval here makes sure that a burst does not go past its minute limit.
-//
-// Yahoo's chart JSON is not official.
-// The stock theme scan and the stock safety check read daily history from it.
-// They make one call every 2 seconds, under the host name "yahoo-history".
-// The quote calls of the price loop have their own interval.
-// The app counts each call for each day.
-//
-// The free CoinMarketCap Basic key allows 50 requests a minute (coinmarketcap.com/api/pricing).
-// The core is the only caller. It makes one call every 1.5 seconds (40 a minute).
-// The app counts its credits separately.
 //
 // The CoinGecko Pro host (paid key, NewCoinGeckoPro) gets one call every 400 ms for each process.
 // This is 150 a minute: a share of the paid plan limit with space for a second process on the same key.
 // A test client (NewTestClient) never waits.
 var sharedRates = map[string]time.Duration{
-	"api.coingecko.com":         3 * time.Second,
-	"pro-api.coingecko.com":     400 * time.Millisecond,
-	"pro-api.coinmarketcap.com": 1500 * time.Millisecond,
-	"www.sec.gov":               250 * time.Millisecond,
-	"data.sec.gov":              250 * time.Millisecond,
-	"efts.sec.gov":              250 * time.Millisecond,
-	"financialmodelingprep.com": time.Second,
-	"yahoo-history":             2 * time.Second,
+	"api.coingecko.com":     3 * time.Second,
+	"pro-api.coingecko.com": 400 * time.Millisecond,
 }
 
 var (
@@ -107,11 +82,11 @@ func sharedLimiter(host string) (*limiter, bool) {
 	return l, true
 }
 
-// WaitHost blocks until the shared limiter of host gives a turn.
-// For a host without a shared limit, it returns immediately.
-func WaitHost(ctx context.Context, host string) error {
-	if l, ok := sharedLimiter(host); ok {
-		return l.Wait(ctx)
-	}
-	return nil
+// SetRate changes the interval between calls for a host.
+// If the host already has a limiter, the client builds it again at the next use.
+func (c *Client) SetRate(host string, every time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.rates[host] = every
+	delete(c.limiters, host)
 }

@@ -4,6 +4,4 @@
 @import './generated/fonts.css' layer(base);
 @import './generated/tokens.css' layer(tokens);
 @import '../src/foundations/base.css';
-@import '../src/foundations/effects.css';
 @import '../src/foundations/layers.css';
-@import '../src/foundations/press.css';

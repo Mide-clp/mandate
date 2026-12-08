@@ -3,7 +3,6 @@
 // Go runs a loop in a goroutine that continues after a panic.
 // It logs the panic with its stack and starts the loop again after a short backoff.
 // Thus one bad row cannot stop the scheduler, the gate or the price poller.
-// Safe does the same for one-time goroutines, but does not restart them.
 //
 // The loop_runs table records the last start and end of each scheduled pass.
 // If the core is down at the time of a daily pass, the pass is Overdue.
@@ -76,12 +75,6 @@ func Supervise(ctx context.Context, name string, fn func(context.Context)) {
 			wait = BackoffMax
 		}
 	}
-}
-
-// Safe runs fn in a goroutine and recovers and logs a panic. It does not restart fn.
-// Use it for one-time background work, for example a manual refresh.
-func Safe(name string, fn func()) {
-	go runRecovered(name, fn)
 }
 
 // runRecovered calls fn and returns the panic value, if fn panicked.

@@ -76,7 +76,7 @@ async function loadStyleDictionary() {
 const StyleDictionary = await loadStyleDictionary();
 
 const tok = (f) => join(here, 'tokens', f);
-const paperSources = ['primitives.tokens.json', 'semantic.tokens.json', 'component.tokens.json', 'kind.tokens.json', 'illustration.tokens.json'].map(tok);
+const paperSources = ['primitives.tokens.json', 'semantic.tokens.json', 'component.tokens.json', 'kind.tokens.json'].map(tok);
 const nightSources = [...paperSources, tok('theme-night.tokens.json')];
 
 // A DEFAULT key is the value of the group itself. It is dropped from the CSS name: fg.DEFAULT -> --fg.

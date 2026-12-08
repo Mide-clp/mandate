@@ -1,7 +1,6 @@
 package clients
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -135,40 +134,4 @@ func safeErr(u string, err error) error {
 		return &hostError{msg: fmt.Sprintf("%s %s: %s", ue.Op, HostOnly(u), RedactText(ue.Err.Error())), cause: ue.Err}
 	}
 	return &hostError{msg: fmt.Sprintf("%s: %s", HostOnly(u), RedactText(err.Error())), cause: err}
-}
-
-// RedactValue goes through a decoded JSON value (maps and slices at all depths).
-// It redacts each string in the value.
-// It also covers strings that hold JSON, because the pattern works on the raw text.
-func RedactValue(v any) any {
-	switch t := v.(type) {
-	case string:
-		return RedactText(t)
-	case map[string]any:
-		for k, x := range t {
-			t[k] = RedactValue(x)
-		}
-		return t
-	case []any:
-		for i, x := range t {
-			t[i] = RedactValue(x)
-		}
-		return t
-	case []map[string]any:
-		for _, m := range t {
-			RedactValue(m)
-		}
-		return t
-	case []string:
-		for i, x := range t {
-			t[i] = RedactText(x)
-		}
-		return t
-	case []byte:
-		return []byte(RedactText(string(t)))
-	case json.RawMessage:
-		return json.RawMessage(RedactText(string(t)))
-	default:
-		return v
-	}
 }

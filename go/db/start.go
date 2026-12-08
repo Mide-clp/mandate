@@ -9,8 +9,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-
-	"github.com/mide-clp/longtail-platform/go/datadir"
 )
 
 // DefaultWait is the time that an app waits for its database at start, if DATABASE_WAIT is not set.
@@ -82,19 +80,6 @@ func dbHost(dsn string) string {
 
 func safeDBErr(dsn string, err error) error {
 	return fmt.Errorf("%s: %s", strings.TrimPrefix(dbHost(dsn), "the database at "), redactDSN(dsn, err.Error()))
-}
-
-// MigrateOnStart applies all pending migrations of folders when the app starts.
-// The platform's migrations.Folder goes first, then the app's folders.
-// Thus a new deployment works from an empty database.
-// An upgrade is `git pull && docker compose up`.
-// If the database already has migrations, it first writes a data snapshot to DATA_DIR/snapshots.
-// opt.SnapshotDir can set a different folder.
-func MigrateOnStart(ctx context.Context, pool *pgxpool.Pool, opt Options, folders ...Folder) ([]string, error) {
-	if opt.SnapshotDir == "" {
-		opt.SnapshotDir = datadir.Path("snapshots")
-	}
-	return MigrateWith(ctx, pool, opt, folders...)
 }
 
 // redactDSN removes the DSN password from s, in case a driver message quotes it.

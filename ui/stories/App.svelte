@@ -7,7 +7,8 @@
 -->
 <script lang="ts">
   import type { Component } from 'svelte';
-  import { UiProvider, clock, motion } from '../src';
+  import { UiProvider, clock } from '../src';
+  import { motion } from '../src/motion/motion.svelte';
 
   type Meta = { title: string; group: string; note?: string };
   type Mod = { default: Component; meta: Meta };

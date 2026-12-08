@@ -10,19 +10,19 @@ import (
 	"testing"
 )
 
-func TestSecretValueFileThenEnvTrimmedAndReread(t *testing.T) {
+func TestSecretValueEnvThenFileTrimmedAndReread(t *testing.T) {
 	dir := t.TempDir()
 	f := filepath.Join(dir, "example_key")
 	t.Setenv("EXAMPLE_KEY_FILE", f)
-	t.Setenv("EXAMPLE_KEY", "  from-env \n")
+	t.Setenv("EXAMPLE_KEY", "")
 
-	// no file yet: the plain variable, without surrounding whitespace
-	if v := SecretValue("EXAMPLE_KEY"); v != "from-env" {
-		t.Fatalf("missing file: %q", v)
+	// nothing set: no key
+	if v := SecretValue("EXAMPLE_KEY"); v != "" {
+		t.Fatalf("nothing: %q", v)
 	}
 	// an empty file, or a file with only whitespace, counts as missing
 	os.WriteFile(f, []byte(" \n\n"), 0o600)
-	if v := SecretValue("EXAMPLE_KEY"); v != "from-env" {
+	if v := SecretValue("EXAMPLE_KEY"); v != "" {
 		t.Fatalf("empty file: %q", v)
 	}
 	// a file filled in later: read again at the next use, without surrounding whitespace
@@ -34,6 +34,15 @@ func TestSecretValueFileThenEnvTrimmedAndReread(t *testing.T) {
 	os.WriteFile(f, []byte("rotated\n"), 0o600)
 	if v := get(); v != "rotated" {
 		t.Fatalf("rotated file: %q", v)
+	}
+	// the variable, when set, wins over the file; an empty or blank one does not
+	t.Setenv("EXAMPLE_KEY", "  from-env \n")
+	if v := get(); v != "from-env" {
+		t.Fatalf("variable over file: %q", v)
+	}
+	t.Setenv("EXAMPLE_KEY", "  ")
+	if v := get(); v != "rotated" {
+		t.Fatalf("blank variable: %q", v)
 	}
 }
 

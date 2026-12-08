@@ -58,12 +58,12 @@ func (s Snapshots) Save(u string, body []byte) (hash, path string, err error) {
 }
 
 // UserAgent is the User-Agent of all clients in this package.
-// These are Client.Do, the gated vendor transport, Jupiter, Jito and the websocket handshake.
+// This is Client.Do.
 // Apps set it one time at start, before the first request, to give their name:
 //
 //	clients.UserAgent = "tare/0.1"
 //
-// The UserAgent field of a Client, or VendorOptions.UserAgent, replaces it for that client only.
+// The UserAgent field of a Client replaces it for that client only.
 var UserAgent = "longtail-platform"
 
 // userAgentOr returns override if it is set. Otherwise it returns the package UserAgent.
@@ -151,21 +151,6 @@ type freshKey struct{}
 // Use it for callers with their own time-limited cache, for example the token safety check.
 func Fresh(ctx context.Context) context.Context { return context.WithValue(ctx, freshKey{}, true) }
 
-type onceKey struct{}
-
-// Once marks ctx so its request has only one try.
-// The call does not try again after a 429, a 5xx or a timeout.
-// GDELT counts each retry against its limit of one call in 5 seconds.
-// Thus the theme news read tries again hours later.
-func Once(ctx context.Context) context.Context { return context.WithValue(ctx, onceKey{}, true) }
-
-func tries(ctx context.Context) int {
-	if once, _ := ctx.Value(onceKey{}).(bool); once {
-		return 1
-	}
-	return 3
-}
-
 type noSnapshotKey struct{}
 
 // NoSnapshot marks ctx so the snapshot store does not keep its responses.
@@ -195,7 +180,7 @@ func (c *Client) Do(ctx context.Context, method, u string, headers map[string]st
 	}
 	safe := SafeURL(u)
 	var last error
-	n := tries(ctx)
+	const n = 3
 	for attempt := 0; attempt < n; attempt++ {
 		if err := c.limiter(parsed.Host).Wait(ctx); err != nil {
 			return nil, err
@@ -304,30 +289,29 @@ func (c *Client) PostJSON(ctx context.Context, u string, headers map[string]stri
 
 // Keys are the optional credentials for each service, read from secret files.
 type Keys struct {
-	CoinGecko    string
-	Helius       string
-	GoPlusKey    string
-	GoPlusSecret string
-	GitHub       string
-	SolanaRPC    string
+	CoinGecko string
+	Helius    string
+	SolanaRPC string
 }
 
 func secret(envName string) string { return SecretValue(envName) }
 
-// SecretValue reads a secret now: the file in <envName>_FILE, then the variable <envName>.
+// SecretValue reads a secret now: the variable <envName> when it is set, else the file in <envName>_FILE.
+// So a key pasted into .env (and passed by compose) wins over a key file.
 // It removes whitespace and newlines at the start and end.
-// An empty or unreadable file counts as missing. Then it tries the plain variable.
+// An empty variable, or an empty or unreadable file, counts as missing.
 // Call it at each use, not one time at start.
 // The operator can fill in or replace a key file while the app runs.
 func SecretValue(envName string) string {
+	if v := strings.TrimSpace(os.Getenv(envName)); v != "" {
+		return v
+	}
 	if p := strings.TrimSpace(os.Getenv(envName + "_FILE")); p != "" {
 		if b, err := os.ReadFile(p); err == nil {
-			if v := strings.TrimSpace(string(b)); v != "" {
-				return v
-			}
+			return strings.TrimSpace(string(b))
 		}
 	}
-	return strings.TrimSpace(os.Getenv(envName))
+	return ""
 }
 
 // SecretFunc returns a function that calls SecretValue(envName) each time.
@@ -338,8 +322,8 @@ func SecretFunc(envName string) func() string {
 // PublicSolanaRPC is the mainnet endpoint without a key. It is slow and has a rate limit.
 const PublicSolanaRPC = "https://api.mainnet-beta.solana.com"
 
-// SolanaRPCURL reads SOLANA_RPC_URL_FILE, then SOLANA_RPC_URL, now.
-// If neither is set, it uses a Helius URL when HELIUS_API_KEY(_FILE) is set.
+// SolanaRPCURL reads SOLANA_RPC_URL, then SOLANA_RPC_URL_FILE, now.
+// If neither is set, it uses a Helius URL when HELIUS_API_KEY (or its file) is set.
 // Otherwise it uses the public endpoint.
 // A configured URL usually holds a key in its query or path, so it is registered as a secret.
 // SafeURL and RedactText then show only its host in stores and logs.
@@ -358,30 +342,19 @@ func SolanaRPCURL() string {
 
 func KeysFromEnv() Keys {
 	k := Keys{
-		CoinGecko:    secret("COINGECKO_API_KEY"),
-		Helius:       secret("HELIUS_API_KEY"),
-		GoPlusKey:    secret("GOPLUS_APP_KEY"),
-		GoPlusSecret: secret("GOPLUS_APP_SECRET"),
-		GitHub:       secret("GITHUB_API_TOKEN"),
-		SolanaRPC:    SolanaRPCURL(),
+		CoinGecko: secret("COINGECKO_API_KEY"),
+		Helius:    secret("HELIUS_API_KEY"),
+		SolanaRPC: SolanaRPCURL(),
 	}
 	return k
 }
 
 // Clients holds all service clients behind one HTTP client.
 type Clients struct {
-	HTTP        *Client
-	Keys        Keys
-	DexScreener *DexScreener
-	CoinGecko   *CoinGecko
-	DefiLlama   *DefiLlama
-	Gecko       *GeckoTerminal
-	Exchanges   *Exchanges
-	RugCheck    *RugCheck
-	GoPlus      *GoPlus
-	GitHub      *GitHub
-	Solana      *Solana
-	GDELT       *GDELT
+	HTTP      *Client
+	Keys      Keys
+	CoinGecko *CoinGecko
+	Solana    *Solana
 }
 
 func NewClients(snapshotDir string) *Clients {
@@ -389,15 +362,7 @@ func NewClients(snapshotDir string) *Clients {
 	k := KeysFromEnv()
 	return &Clients{
 		HTTP: h, Keys: k,
-		DexScreener: &DexScreener{c: h},
-		CoinGecko:   &CoinGecko{c: h, key: k.CoinGecko, keyFn: SecretFunc("COINGECKO_API_KEY")},
-		DefiLlama:   &DefiLlama{c: h},
-		Gecko:       &GeckoTerminal{c: h},
-		Exchanges:   &Exchanges{c: h},
-		RugCheck:    &RugCheck{c: h},
-		GoPlus:      &GoPlus{c: h, key: k.GoPlusKey, secret: k.GoPlusSecret},
-		GitHub:      &GitHub{c: h, token: k.GitHub},
-		Solana:      &Solana{c: h, rpc: k.SolanaRPC, rpcFn: SolanaRPCURL, helius: k.Helius},
-		GDELT:       &GDELT{c: h},
+		CoinGecko: &CoinGecko{c: h, key: k.CoinGecko, keyFn: SecretFunc("COINGECKO_API_KEY")},
+		Solana:    &Solana{c: h, rpc: k.SolanaRPC, rpcFn: SolanaRPCURL, helius: k.Helius},
 	}
 }
