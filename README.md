@@ -41,7 +41,27 @@ Yours: the one part of a coin's page that only you see. What your wallet and you
 
 Research for your wallet: the coins Mandate researches for you and why, what changed since your last visit, and your questions.
 
-<img src="screenshots/coin-phone.png" alt="JUP's page on a phone" width="300">
+![Home, signed out](screenshots/home-signed-out.png)
+
+Home: two ways in. Bring a wallet or a coin for research, or bring a Squads address for a check-up of its treasury.
+
+![Your coins](screenshots/your-coins.png)
+
+Your coins, signed in: what Mandate researches in your wallet, what it leaves out and why, Your list for coins you do not hold, and your trading pattern.
+
+![The Record](screenshots/record.png)
+
+The Record: every note on your coins, its call for the next 7 days and its conditions. Each call is checked 7 days after it was written, right or wrong.
+
+![Activity](screenshots/activity.png)
+
+Activity: what Mandate did on your coins, one sentence each, newest first.
+
+![Your Squads](screenshots/squads.png)
+
+Squads: the teams you sign for, what is broken and the change Mandate suggests. A member proposes and approves it in Squads.
+
+<img src="screenshots/coin-phone.png" alt="JUP's page on a phone" width="300"> <img src="screenshots/home-signed-out-phone.png" alt="Home on a phone" width="300">
 
 ## What you need
 
