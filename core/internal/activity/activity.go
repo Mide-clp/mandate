@@ -323,7 +323,7 @@ func (f *Feed) checkSteps(ctx context.Context, mints []string) ([]Step, error) {
 			parts = append(parts, fmt.Sprintf("%d %s (%s)", n, pick(n, "is back within its limit", "are back within their limits"), names(by[desk.Holds])))
 		}
 		s := Step{ID: "daily-" + d.At.Format("2006-01-02"), At: d.At.UTC(), Kind: KindChecks, Glyph: "check", Lead: "Daily check:",
-			Rest: " No condition changed state.", Quiet: "Every condition is where it was at the check before"}
+			Rest: " No condition changed state.", Quiet: "Every condition is where it was at the check before."}
 		if len(parts) > 0 {
 			s.Rest = " " + capFirst(strings.Join(parts, ", ")) + "."
 			top := d.Changes[0]
@@ -369,7 +369,7 @@ func (f *Feed) gradeSteps(ctx context.Context, mints []string) ([]Step, error) {
 		}
 		out = append(out, Step{ID: "grades-" + key, At: at.UTC(), Kind: KindResults, Glyph: "record", Lead: lead,
 			Rest:  fmt.Sprintf(" %d %s right and %d %s wrong.", right, pick(right, "was", "were"), n-right, pick(n-right, "was", "were")),
-			Quiet: "Each coin against its benchmark, from CoinGecko prices 7 days apart", Link: &Link{Label: "See the Record", Href: "/record"}})
+			Quiet: "Each coin against its benchmark, from CoinGecko prices 7 days apart.", Link: &Link{Label: "See the Record", Href: "/record"}})
 	}
 	return out, rows.Err()
 }
