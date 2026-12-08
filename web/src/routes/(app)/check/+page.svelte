@@ -180,7 +180,7 @@
   <header class="ph">
     <p class="eyebrow">Squads · signed in as <span class="mono">{short(app.wallet)}</span></p>
     <h1 class="h1">{head}</h1>
-    <p class="lede">Mandate checks the rules of each {every(app.mode?.check_minutes)}. When a rule breaks it suggests a change, and a member proposes and approves it in Squads.</p>
+    <p class="lede">Mandate checks {n === 1 ? 'its' : "each team's"} rules {every(app.mode?.check_minutes)}. When a rule breaks it suggests a change, and a member proposes and approves it in Squads.</p>
   </header>
   <section class="sec">
     <header><h2 class="h2">Your teams</h2><span class="by">What needs a signer comes first</span></header>
@@ -238,7 +238,7 @@
 {/if}
 
 <style>
-  .thide { margin: -4px 0 8px; font-size: 13.5px; }
+  .thide { margin: 8px 0 14px; font-size: 13.5px; }
   .thide .rmw { display: block; max-width: 520px; }
   .lk { background: none; border: 0; padding: 0; font: inherit; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .showh { margin-top: 12px; font-size: 14px; }
