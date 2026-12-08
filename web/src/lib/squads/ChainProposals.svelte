@@ -62,9 +62,10 @@
   .chain > li.wt { background: var(--amber-wash); margin: 0 -12px; padding: 18px 12px; }
   .chain small { display: block; color: var(--ink-3); font-size: 13.5px; margin-top: 3px; }
   .chain .no b { font-weight: 600; }
+  .chain :global(.mk) { white-space: normal; }
   .chain .what b { font: 500 20px/1.25 var(--serif); display: block; }
   .more { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
   @media (max-width: 860px) {
-    .chain > li { grid-template-columns: 1fr; gap: 6px; }
+    .chain > li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   }
 </style>
