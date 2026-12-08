@@ -315,7 +315,7 @@ func (s *Service) thesis(o *Out, c *desk.Coin, sym string, now time.Time) Part {
 	}
 	broken, out := []string{}, []string{}
 	for _, k := range c.Conditions {
-		cd := Condition{ID: strconv.Itoa(k.N), Text: k.Text, Limit: k.Limit, NowDisplay: k.Now, BrokenAt: k.BrokenAt, Status: "unknown",
+		cd := Condition{ID: strconv.Itoa(k.N), Text: plainTerms(k.Text), Limit: k.Limit, NowDisplay: k.Now, BrokenAt: k.BrokenAt, Status: "unknown",
 			Weight: map[string]string{"fatal": "must_hold", "structural": "structural", "watch": "watch"}[k.Severity],
 			Kind:   "number", Why: noteWhy(k.BreachMeans, n.WrittenAt), WhenWritten: k.ValueAtFreeze, WhenWrittenDisplay: k.AtFreeze,
 			Streak: k.Streak, Needed: max(k.Persistence, 1), Readings: []TrendPoint{}}
@@ -1003,7 +1003,7 @@ func valueToday(o *Out, sym string) {
 // current (the note's own day, since the page prints a fresher now).
 func noteWhy(why string, at *time.Time) string {
 	if at == nil {
-		return why
+		return plainTerms(why)
 	}
-	return asWritten(why, *at)
+	return asWritten(plainTerms(why), *at)
 }

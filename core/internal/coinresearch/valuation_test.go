@@ -181,3 +181,24 @@ func TestResearchSentencesGiveTheirDay(t *testing.T) {
 		}
 	}
 }
+
+// The walk's examples of trading jargon in conditions and answers.
+func TestWalkJargonReadsPlain(t *testing.T) {
+	for in, want := range map[string]string{
+		"FDV/market-cap ratio remains below 3.0.":                         "Ratio of value with every coin out to market value remains below 3.0.",
+		"An uncirculated overhang weighs on it.":                          "A pile of coins still to come out weighs on it.",
+		"DEX aggregator volume share stays above 50%.":                    "Swap service volume share stays above 50%.",
+		"Its competitive moat narrows.":                                   "Its edge over rivals narrows.",
+		"Multiples re-rate toward lower-quartile peer trading multiples.": "Multiples move toward cheapest-quarter peer trading multiples.",
+		"Thin pools mean severe price slippage.":                          "Thin pools mean severe price moves on large trades.",
+		"A fee velocity contraction followed.":                            "A slowdown in fees followed.",
+		"It reclaims the 50-day EMA at $84.14.":                           "It reclaims the average price over 50 days at $84.14.",
+		"SIMD-0096 directs priority fees to validators.":                  "A Solana rule change (proposal 0096) directs priority fees to validators.",
+		"Trailing 90 day price change does not fall below -55%.":          "90-day price change does not fall below −55%.",
+		"Dates like 2026-12-07 and on-chain stay.":                        "Dates like 2026-12-07 and on-chain stay.",
+	} {
+		if got := plainTerms(in); got != want {
+			t.Errorf("%q:\n got %q\nwant %q", in, got, want)
+		}
+	}
+}

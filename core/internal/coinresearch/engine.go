@@ -668,7 +668,9 @@ var plainTermList = []struct {
 	{regexp.MustCompile(`(?i)\b(?:an?\s+)?(?:total value locked\s*\(tvl\)|tvl\s*\(total value locked\))`), "deposits"},
 	{regexp.MustCompile(`(?i)\b(tvl|total value locked)\b`), "deposits"},
 	{regexp.MustCompile(`(?i)\b(market[- ]cap(itali[sz]ation)?|mcap)\b`), "market value"},
-	{regexp.MustCompile(`(?i)\b((supply|token|unlock|vesting)\s+)*overhang\b`), "pile of coins still to come out"},
+	{regexp.MustCompile(`(?i)\ban\s+((supply|token|unlock|vesting|uncirculated|locked|unvested)\s+)*overhang\b`), "a pile of coins still to come out"},
+	{regexp.MustCompile(`(?i)\b((supply|token|unlock|vesting|uncirculated|locked|unvested)\s+)*overhang\b`), "pile of coins still to come out"},
+	{regexp.MustCompile(`(?i)\b(uncirculated|unvested|locked)\s+pile of coins\b`), "pile of coins"},
 	{regexp.MustCompile(`(?i)\btokenomics\s+are\b`), "coin supply plan is"},
 	{regexp.MustCompile(`(?i)\btokenomics\s+were\b`), "coin supply plan was"},
 	{regexp.MustCompile(`(?i)\btokenomics\b`), "coin supply plan"},
@@ -688,6 +690,22 @@ var plainTermList = []struct {
 	{regexp.MustCompile(`(?i)\btailwind\b`), "boost"},
 	{regexp.MustCompile(`(?i)\bbullish\b`), "hopeful"},
 	{regexp.MustCompile(`(?i)\bbearish\b`), "gloomy"},
+	{regexp.MustCompile(`(?i)\bdex\s+aggregators?\b`), "swap service"},
+	{regexp.MustCompile(`(?i)\bdexs\b|\bdexes\b`), "on-chain exchanges"},
+	{regexp.MustCompile(`\bDEX\b`), "on-chain exchange"},
+	{regexp.MustCompile(`(?i)\bcompetitive\s+moats?\b`), "edge over rivals"},
+	{regexp.MustCompile(`(?i)\bmoats?\b`), "edge over rivals"},
+	{regexp.MustCompile(`(?i)\bre-?rat(e|es|ed|ing)\s+(toward|towards|to)\b`), "move $2"},
+	{regexp.MustCompile(`(?i)\bre-?rating\b`), "repricing"},
+	{regexp.MustCompile(`(?i)\blower[- ]quartile\b`), "cheapest-quarter"},
+	{regexp.MustCompile(`(?i)\bupper[- ]quartile\b`), "dearest-quarter"},
+	{regexp.MustCompile(`(?i)\b(price\s+)?slippage\b`), "price moves on large trades"},
+	{regexp.MustCompile(`(?i)\bfee\s+velocity\s+contraction\b`), "slowdown in fees"},
+	{regexp.MustCompile(`(?i)\bfee\s+velocity\b`), "pace of fees"},
+	{regexp.MustCompile(`(?i)\b(\d+)-day\s+(ema|sma|moving average)\b`), "average price over $1 days"},
+	{regexp.MustCompile(`\b(EMA|SMA)\b`), "average price"},
+	{regexp.MustCompile(`\bSIMD-(\d+)\b`), "a Solana rule change (proposal $1)"},
+	{regexp.MustCompile(`(?i)\btrailing\s+(\d+)[- ]day\b`), "$1-day"},
 }
 
 // cappedHolders is the quote of a holder count the engine's scan cut short.
@@ -724,6 +742,13 @@ var bigMoney = regexp.MustCompile(`\$(\d+\.\d+) (billion|million|thousand)\b`)
 // ratioTerm is "FDV/market-cap ratio", "liquidity-to-market-cap ratio".
 var ratioTerm = regexp.MustCompile(`(?i)\b(fdv|liquidity|volume|tvl)\s*(?:/|-to-|\s+to\s+)\s*(?:market[- ]cap|mcap)\s+ratio\b`)
 
+// ratioLead is a sentence the ratio words start; minusSign a negative
+// figure written with a hyphen ("-55%").
+var (
+	ratioLead = regexp.MustCompile(`(^|[.!?]\s+)ratio of`)
+	minusSign = regexp.MustCompile(`(^|[\s(:])-(\d)`)
+)
+
 var anRatio = regexp.MustCompile(`\b([Aa])n ratio of`)
 
 var ratioWords = map[string]string{"fdv": "value with every coin out", "liquidity": "money in its trading pools",
@@ -734,6 +759,8 @@ func plainTerms(s string) string {
 		return "ratio of " + ratioWords[strings.ToLower(ratioTerm.FindStringSubmatch(m)[1])] + " to market value"
 	})
 	s = anRatio.ReplaceAllString(s, "${1} ratio of")
+	s = ratioLead.ReplaceAllString(s, "${1}Ratio of")
+	s = minusSign.ReplaceAllString(s, "${1}−$2")
 	for _, t := range plainTermList {
 		var b strings.Builder
 		last := 0
