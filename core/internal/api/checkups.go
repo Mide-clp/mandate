@@ -32,8 +32,8 @@ import (
 //	GET    /api/checkups/{id}/facts/{fact_id}  a fact behind a figure
 //	GET    /api/checkups/{id}/responses/{hash} the stored answer behind a fact
 //	POST   /api/checkups/{id}/retry?part=...   read again a part that could not be checked (not counted)
-//	POST   /api/checkups/{id}/share            make (or read) the share link; maker only
-//	DELETE /api/checkups/{id}/share            stop sharing; maker only
+//	POST   /api/checkups/{id}/share            make (or read) the share link; the maker or a team member
+//	DELETE /api/checkups/{id}/share            stop sharing; the maker or a team member
 //	GET    /api/shares/{token}                 a shared report, read-only, addresses shortened
 //	GET    /api/shares/{token}/facts/{fact_id}
 //	GET    /api/shares/{token}/responses/{hash}
@@ -140,6 +140,40 @@ func (s *Server) isMaker(r *http.Request, cu store.Checkup) bool {
 		return false
 	}
 	return hmac.Equal([]byte(s.keyed("checkup maker", secret)), []byte(cu.Maker))
+}
+
+// isTeamMember reports whether the signed-in wallet is a member of the
+// team kept for the check-up's Squads. The team is the report's multisig, so
+// a check-up opened from a vault's address finds it too.
+func (s *Server) isTeamMember(r *http.Request, cu store.Checkup) bool {
+	if s.Guard == nil || s.Store == nil || !strings.HasPrefix(cu.Kind, "squads") {
+		return false
+	}
+	id, ok := s.Guard.Identify(r)
+	if !ok || id.Subject == "" {
+		return false
+	}
+	ms := cu.Address
+	var rep struct {
+		Multisig string `json:"multisig"`
+	}
+	if json.Unmarshal(cu.Report, &rep) == nil && rep.Multisig != "" {
+		ms = rep.Multisig
+	}
+	team, err := s.Store.TeamByMultisig(r.Context(), ms)
+	if err != nil {
+		return false
+	}
+	teams, err := s.Store.TeamsForWallet(r.Context(), id.Subject)
+	if err != nil {
+		return false
+	}
+	for _, t := range teams {
+		if t.ID == team.ID {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Server) sameOrigin(w http.ResponseWriter, r *http.Request) bool {
@@ -399,10 +433,12 @@ type checkupView struct {
 	FactsBase  string     `json:"facts_base"`
 	CreatedAt  time.Time  `json:"created_at"`
 	FinishedAt *time.Time `json:"finished_at"`
-	// Mine is true for the maker; Share is the live share link, maker only.
-	Mine   bool       `json:"mine"`
-	Share  *shareView `json:"share"`
-	Shared bool       `json:"shared"`
+	// Mine is true for the maker; CanShare for the maker and the team's
+	// members; Share is the live share link, for those who can share.
+	Mine     bool       `json:"mine"`
+	CanShare bool       `json:"can_share"`
+	Share    *shareView `json:"share"`
+	Shared   bool       `json:"shared"`
 }
 
 type readView struct {
@@ -492,8 +528,9 @@ func (s *Server) getCheckup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v := s.view(cu)
-	if s.isMaker(r, cu) {
-		v.Mine = true
+	v.Mine = s.isMaker(r, cu)
+	if v.Mine || s.isTeamMember(r, cu) {
+		v.CanShare = true
 		if sh, err := s.Store.LiveShare(r.Context(), cu.ID); err == nil {
 			v.Share = &shareView{Token: sh.Token, Path: "/r/" + sh.Token, Views: sh.Views, MadeAt: sh.CreatedAt}
 		}
@@ -684,8 +721,8 @@ func (s *Server) makerOnly(w http.ResponseWriter, r *http.Request) (store.Checku
 	if !ok {
 		return cu, false
 	}
-	if !s.isMaker(r, cu) {
-		problem(w, http.StatusForbidden, "not_maker", "Only the browser that ran this check-up can share it or stop sharing it.")
+	if !s.isMaker(r, cu) && !s.isTeamMember(r, cu) {
+		problem(w, http.StatusForbidden, "not_maker", "Only the browser that ran this check-up, or a member of its team, can share it or stop sharing it.")
 		return cu, false
 	}
 	return cu, true

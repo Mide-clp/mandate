@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mide-clp/longtail-platform/go/wallet"
 
@@ -132,6 +133,12 @@ func TestSquadsTeamWords(t *testing.T) {
 	}
 	if got := usdWords(12345.6); got != "$12,346" {
 		t.Errorf("usdWords = %q", got)
+	}
+	if got := usdWords(0.0625); got != "$0.062" {
+		t.Errorf("usdWords(0.0625) = %q", got)
+	}
+	if got := activitySentence(map[string]int{"in": 1, "failed": 1}, &teamread.VaultPage{Complete: true}, true, time.Now()); got != "In 90 days: 1 coming in and 1 that failed." {
+		t.Errorf("activitySentence = %q", got)
 	}
 	if got := proposalWords(3, "A", []string{"B"}, "B"); got != "Proposal 3 · proposed by A · signed by B" {
 		t.Errorf("proposalWords = %q", got)

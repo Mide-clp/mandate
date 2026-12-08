@@ -359,12 +359,12 @@ func useSquadsTeamWith(srv *api.Server, st *store.Store, pool *pgxpool.Pool, hol
 				}
 			}
 			syms := symbolsOf(ctx, pool, hold, va.String(), page.Items)
-			counts := map[string]int{"in": 0, "out": 0, "swap": 0, "other": 0}
+			counts := map[string]int{"in": 0, "out": 0, "swap": 0, "failed": 0, "other": 0}
 			items := []map[string]any{}
 			for _, it := range page.Items {
 				kind := teamread.Kind(it.Moves)
 				if it.Failed {
-					kind = "other"
+					kind = "failed"
 				}
 				counts[kind]++
 				moves := []map[string]any{}
@@ -577,6 +577,10 @@ func timeWords(t time.Time) string { return t.UTC().Format("2 Jan, 15:04") + " U
 
 // usdWords is a dollar amount as the pages print it: "$1,234", "$12.50".
 func usdWords(v float64) string {
+	if v > 0 && v < 0.1 {
+		// as the pages print it: two figures under 10 cents ($0.062)
+		return "$" + strconv.FormatFloat(v, 'g', 2, 64)
+	}
 	if v < 100 {
 		return "$" + strconv.FormatFloat(math.Round(v*100)/100, 'f', 2, 64)
 	}
@@ -765,18 +769,21 @@ func proposalState(p teamread.Proposal, stale uint64) (string, string) {
 func activitySentence(c map[string]int, p *teamread.VaultPage, first bool, since time.Time) string {
 	var parts []string
 	if c["in"] > 0 {
-		parts = append(parts, fmt.Sprintf("%d in", c["in"]))
+		parts = append(parts, fmt.Sprintf("%d coming in", c["in"]))
 	}
 	if c["out"] > 0 {
-		parts = append(parts, fmt.Sprintf("%d out", c["out"]))
+		parts = append(parts, fmt.Sprintf("%d going out", c["out"]))
 	}
 	if c["swap"] > 0 {
 		parts = append(parts, plural(c["swap"], "swap", "swaps"))
 	}
+	if c["failed"] > 0 {
+		parts = append(parts, fmt.Sprintf("%d that failed", c["failed"]))
+	}
 	if c["other"] > 0 {
 		parts = append(parts, fmt.Sprintf("%d with no coins moved", c["other"]))
 	}
-	n := c["in"] + c["out"] + c["swap"] + c["other"]
+	n := c["in"] + c["out"] + c["swap"] + c["failed"] + c["other"]
 	switch {
 	case n == 0 && first:
 		return fmt.Sprintf("No transactions in %d days.", ActivityDays)
